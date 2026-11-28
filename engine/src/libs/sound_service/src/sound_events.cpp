@@ -171,8 +171,7 @@ void SoundEvents::start(Instance &inst, size_t placement, storm_audio::Vec3 list
         request.maxDistance = 1e7f + 1;
     }
     Voice voice{placement, 0, sounding, static_cast<double>(p.start) + p.length};
-    if (request.loop && ev.loopRegion && p.start <= ev.loopRegion->first &&
-        p.start + p.length >= ev.loopRegion->second)
+    if (request.loop && ev.loopRegion && p.start <= ev.loopRegion->first && p.start + p.length >= ev.loopRegion->second)
         voice.end = kNever; // a looping sound across the whole loop region plays until the event stops
     request.gain = gain(inst, voice, listener);
     request.fade = std::max(0.0f, inst.fadeIn - inst.elapsed);

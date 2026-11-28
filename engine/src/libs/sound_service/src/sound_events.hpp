@@ -55,8 +55,7 @@ class SoundEvents
     }
 
     // Instance id, or 0 for an event no bank holds (logged once per name).
-    uint32_t play(const std::string &name, std::optional<storm_audio::Vec3> position, float fadeSeconds,
-                  float volume);
+    uint32_t play(const std::string &name, std::optional<storm_audio::Vec3> position, float fadeSeconds, float volume);
     void stop(uint32_t instance, float fadeSeconds);
     void volume(uint32_t instance, float volume);
     void pause(uint32_t instance, bool paused);

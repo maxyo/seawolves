@@ -208,7 +208,7 @@ TEST_CASE("a loop region repeats until the event stops")
     const Recorded &looping = sink.voices.at(2);
     CHECK((looping.request.file == "0:0:10" && looping.request.loop));
     for (int i = 0; i < 25; ++i)
-        events.update(0.1f, {}); // 2.5 s: two laps of the 2 s region
+        events.update(0.1f, {});      // 2.5 s: two laps of the 2 s region
     CHECK(sink.voices.at(2).playing); // the looping sound is not restarted
     size_t firsts = 0, loops = 0;
     for (const auto &[v, r] : sink.voices)

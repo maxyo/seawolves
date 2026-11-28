@@ -226,9 +226,8 @@ void WEATHER::UpdateSounds()
                : sea                  ? SoundPlace::Sea
                                       : SoundPlace::Land;
     };
-    const auto wanted =
-        storm::weather::DecideWeatherSounds(place(pipeline_.wind), place(pipeline_.rain_render), state_.wind_speed,
-                                            state_.rain);
+    const auto wanted = storm::weather::DecideWeatherSounds(place(pipeline_.wind), place(pipeline_.rain_render),
+                                                            state_.wind_speed, state_.rain);
     // Starts, swaps or stops a loop; sets its parameters every frame. Only events the game's banks hold play: the
     // games without them keep the sounds their scripts start.
     const auto follow = [&](SoundLoopState &loop, const std::optional<storm::weather::SoundLoop> &want) {
@@ -247,10 +246,10 @@ void WEATHER::UpdateSounds()
     };
     follow(wind_sound_, wanted.wind);
     follow(rain_sound_, wanted.rain);
-    follow(thunder_sound_, wanted.thunder ? std::optional<storm::weather::SoundLoop>(
-                                                storm::weather::SoundLoop{"Weather/WTR_Thunder", wanted.rain->inside,
-                                                                          "RainIntensity", wanted.rain->value})
-                                          : std::nullopt);
+    follow(thunder_sound_, wanted.thunder
+                               ? std::optional<storm::weather::SoundLoop>(storm::weather::SoundLoop{
+                                     "Weather/WTR_Thunder", wanted.rain->inside, "RainIntensity", wanted.rain->value})
+                               : std::nullopt);
 }
 
 void WEATHER::StopSounds()

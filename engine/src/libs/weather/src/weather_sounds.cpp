@@ -19,8 +19,9 @@ WeatherSounds DecideWeatherSounds(SoundPlace wind, SoundPlace rain, float wind_s
                              std::clamp((wind_speed - kWindFloor) / kWindSpan, 0.0f, 1.0f)};
     if (rain != SoundPlace::None && rain_now > 0)
     {
-        out.rain = SoundLoop{rain == SoundPlace::Sea ? "Weather/WTR_RainSea" : "Weather/WTR_RainLand",
-                             rain == SoundPlace::Inside ? 1.0f : 0.0f, "RainIntensity", std::clamp(rain_now, 0.0f, 1.0f)};
+        out.rain =
+            SoundLoop{rain == SoundPlace::Sea ? "Weather/WTR_RainSea" : "Weather/WTR_RainLand",
+                      rain == SoundPlace::Inside ? 1.0f : 0.0f, "RainIntensity", std::clamp(rain_now, 0.0f, 1.0f)};
         out.thunder = rain_now > kThunderRain;
     }
     return out;
