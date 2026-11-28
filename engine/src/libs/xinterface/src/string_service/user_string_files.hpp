@@ -1,6 +1,7 @@
 #pragma once
 
 #include "istring.hpp"
+#include "named_texts.hpp"
 
 #include <cstdint>
 #include <functional>
@@ -9,7 +10,6 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
-#include <utility>
 #include <vector>
 
 namespace storm::strings
@@ -35,9 +35,7 @@ inline std::string FoldedName(std::string_view text)
 class UserStringFiles
 {
   public:
-    // One "name {text}" entry of a file; either part may be missing in a malformed file.
-    using Row = std::pair<std::optional<std::string>, std::optional<std::string>>;
-    using Rows = std::vector<Row>;
+    using Rows = std::vector<NamedText>;
     // Reads and parses one file of the current language; none when it cannot be read.
     using Loader = std::function<std::optional<Rows>(const std::string &fileName)>;
 
@@ -77,8 +75,7 @@ class UserStringFiles
         Trim();
     }
 
-    // The text of `name` in the open file `id`; nullptr for an unknown name, a missing text, or an
-    // id that is not open.
+    // The text of `name` in the open file `id`; nullptr for an unknown name or an id that is not open.
     const char *Translate(int32_t id, std::string_view name) const
     {
         const auto found = files_.find(id);
@@ -88,8 +85,7 @@ class UserStringFiles
         const auto row = file.index.find(FoldedName(name));
         if (row == file.index.end())
             return nullptr;
-        const auto &text = file.rows[row->second].second;
-        return text ? text->c_str() : nullptr;
+        return file.rows[row->second].text.c_str();
     }
 
     // The number of named strings of an open file; -1 for an id that is not open.
@@ -137,10 +133,10 @@ class UserStringFiles
             fresh.Index(std::move(*rows));
             for (const auto &[name, row] : fresh.index)
                 if (!file.index.count(name))
-                    problems.push_back(file.name + ": string <" + *fresh.rows[row].first + "> is new");
+                    problems.push_back(file.name + ": string <" + fresh.rows[row].name + "> is new");
             for (const auto &[name, row] : file.index)
                 if (!fresh.index.count(name))
-                    problems.push_back(file.name + ": string <" + *file.rows[row].first + "> not found");
+                    problems.push_back(file.name + ": string <" + file.rows[row].name + "> not found");
             file = std::move(fresh);
             ++it;
         }
@@ -167,8 +163,7 @@ class UserStringFiles
         {
             rows = std::move(parsed);
             for (size_t i = 0; i < rows.size(); ++i)
-                if (rows[i].first)
-                    index.emplace(FoldedName(*rows[i].first), i);
+                index.emplace(FoldedName(rows[i].name), i);
         }
     };
 

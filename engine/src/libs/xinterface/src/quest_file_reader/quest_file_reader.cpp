@@ -1,9 +1,6 @@
 #include "quest_file_reader.h"
 
 #include <algorithm>
-#include <cctype>
-#include <cstdlib>
-#include <map>
 
 #include "core.h"
 
@@ -11,78 +8,6 @@
 
 namespace
 {
-
-enum class Token
-{
-    Invalid,
-    Quest,
-    Text,
-
-    Unknown,
-};
-
-const std::map<std::string_view, Token> kTokenMap = {{"#QUEST", Token::Quest}, {"#TEXT", Token::Text}};
-
-/// @brief Read text until whitespace or newline
-/// @param[in] str Text buffer to read from
-/// @param[in,out] it An iterator pointing to place where reading needs to be started,
-///                   will be set to the character right after the text that was read from str
-/// @return Text that was read
-/// @note If there is whitespaces in the beginning, they will be trimmed before reading
-std::string_view ReadWord(const std::string_view &str, std::string_view::const_iterator &it)
-{
-    auto begin = std::find_if(it, str.cend(), [](const char ch) { return !isspace(static_cast<unsigned char>(ch)); });
-    auto end = std::find_if(begin, str.cend(), [](const char ch) { return isspace(static_cast<unsigned char>(ch)); });
-
-    it = end;
-
-    return std::string_view(begin, end);
-}
-
-/// @brief Read text until new token starts ('#' symbol)
-/// @param[in] str Text buffer to read from
-/// @param[in,out] it An iterator pointing to place where reading needs to be started,
-///                   will be set to the '#' character right after the text that was read from str
-/// @return Text that was read
-/// @note If there is whitespaces in the beginning, they will be trimmed before reading. Trailing whitespaces will be
-/// trimmed too.
-std::string_view ReadText(const std::string_view &str, std::string_view::const_iterator &it)
-{
-    auto begin = std::find_if(it, str.cend(), [](const char ch) { return !isspace(static_cast<unsigned char>(ch)); });
-    auto end = std::find_if(begin, str.cend(), [](const char ch) { return ch == '#'; }); ///< move until next token
-
-    it = end;
-
-    /// Trim trailing whitespaces
-    auto text = std::string_view(begin, end);
-    end = std::find_if(text.crbegin(), text.crend(), [](const char ch) {
-              return !isspace(static_cast<unsigned char>(ch));
-          }).base();
-
-    return std::string_view(text.begin(), end); ///< We must use text.begin() because end is now belongs to text
-}
-
-/// @brief Read token with all related data
-/// @param[in] str Text buffer to read from
-/// @param[in,out] it An iterator pointing to place where reading needs to be started,
-///                   will be set to the character right after the text that was read from str
-/// @return Token, id (questID or textID) and text (quest title for the QUEST token, and text for the TEXT token)
-/// @note If there is whitespaces in the beginning, they will be trimmed before reading. Trailing whitespaces will be
-/// trimmed too.
-std::tuple<Token, std::string_view, std::string_view> ReadFullToken(const std::string_view &str,
-                                                                    std::string_view::const_iterator &it)
-{
-    if (str.empty() || it == str.cend())
-        return {Token::Invalid, "", ""};
-
-    const auto tokenString = ReadWord(str, it);
-    const auto token = kTokenMap.contains(tokenString) ? kTokenMap.at(tokenString) : Token::Unknown;
-
-    const auto id = ReadWord(str, it);
-    const auto text = ReadText(str, it);
-
-    return {token, id, text};
-};
 
 /// @brief Read UserDataID, that is placed in special pattern
 /// @param[in] str Text buffer to read from
@@ -135,28 +60,22 @@ bool QuestFileReader::GetQuestTitle(const std::string_view &questId, const std::
 
     buffer.clear();
 
-    const auto n = FindQuestByID(questId);
-    if (!n.has_value())
+    const std::string *title = texts_.Title(questId);
+    if (!title)
     {
-        spdlog::warn("Can`t find title whith ID = %s", questId);
+        spdlog::warn("Can`t find title whith ID = {}", questId);
         return false;
     }
-
-    const auto &quest = quests_[n.value()];
-    AssembleStringToBuffer(quest.title.c_str(), buffer, questData_);
+    AssembleStringToBuffer(*title, buffer, questData_);
     return true;
 }
 
 std::string QuestFileReader::GetRecordText(const std::string_view &questID, const std::string_view &textID,
                                            const std::string_view &userData)
 {
-    const auto questNum = FindQuestByID(questID);
-    if (!questNum.has_value())
-        return {};
-
-    auto &quest = quests_[questNum.value()];
-    const auto textNum = FindTextByID(quest, textID);
-    if (!textNum.has_value())
+    // an absent record is an answer: the scripts ask for optional ones (a quest's call to action)
+    const std::string *text = texts_.Record(questID, textID);
+    if (!text)
         return {};
 
     curQuestID_ = "";
@@ -164,8 +83,7 @@ std::string QuestFileReader::GetRecordText(const std::string_view &questID, cons
     FillUserDataList((char *)userData.data(), questData_);
 
     std::string buffer;
-    const auto &unwrappedText = quest.texts[textNum.value()];
-    AssembleStringToBuffer(unwrappedText.str.c_str(), buffer, questData_);
+    AssembleStringToBuffer(*text, buffer, questData_);
 
     return buffer;
 }
@@ -282,102 +200,16 @@ void QuestFileReader::SetQuestTextFileName(const std::string_view &fileName)
     std::string buffer(filesize, '\0');
     Assert(!buffer.empty());
 
-    if (!fio->_ReadFile(fileS, buffer.data(), filesize))
+    const bool read = fio->_ReadFile(fileS, buffer.data(), filesize);
+    fio->_CloseFile(fileS);
+    if (!read)
     {
         core.Trace("Can`t read quest log file: %s", std::string(fileName).c_str());
-    }
-    fio->_CloseFile(fileS);
-
-    AddQuestsFromBuffer(std::string_view(buffer.c_str()));
-}
-
-void QuestFileReader::AddQuestsFromBuffer(const std::string_view &srcBuffer)
-{
-    if (srcBuffer.empty())
-        return;
-
-    std::string_view curQuestId;
-    for (auto it = srcBuffer.cbegin(); it != srcBuffer.cend();)
-    {
-        auto [token, id, text] = ReadFullToken(srcBuffer, it);
-        if (token == Token::Quest)
-        {
-            AddQuestToList(id, text);
-            curQuestId = id;
-        }
-        else if (token == Token::Text)
-        {
-            AddTextToQuest(curQuestId, id, text);
-        }
-    }
-}
-
-void QuestFileReader::AddQuestToList(const std::string_view &questID, const std::string_view &titleText)
-{
-    if (questID.empty())
-        return;
-
-    auto q = FindQuestByID(questID);
-    if (!q.has_value())
-    {
-        QuestDescribe descr;
-        descr.questID = questID;
-        descr.title = titleText;
-        quests_.push_back(descr);
-    }
-    else
-    {
-        spdlog::warn("Quest with id \"%s\" is already in list", questID);
-    }
-}
-
-void QuestFileReader::AddTextToQuest(const std::string_view &questID, const std::string_view &textID,
-                                     const std::string_view &questText)
-{
-    if (questID.empty() || textID.empty())
-        return;
-
-    auto q = FindQuestByID(questID);
-    if (!q.has_value())
-    {
-        spdlog::warn("Quest with id \"%s\" is not found in list", questID);
         return;
     }
 
-    auto &quest = quests_[q.value()];
-    const auto t = FindTextByID(quest, textID);
-    if (!t.has_value())
-    {
-        QuestDescribe::TextDescribe descr;
-        descr.id = textID;
-        descr.str = questText;
-        quest.texts.push_back(descr);
-    }
+    for (const auto &problem : texts_.Add(fileName, buffer))
+        spdlog::warn("Quest book: {}", problem);
 }
 
-std::optional<size_t> QuestFileReader::FindQuestByID(const std::string_view &questID)
-{
-    if (questID.empty())
-        return std::nullopt;
-
-    for (size_t i = 0; i < quests_.size(); ++i)
-        if (quests_[i].questID == questID)
-            return i;
-
-    return std::nullopt;
-}
-
-std::optional<size_t> QuestFileReader::FindTextByID(QuestFileReader::QuestDescribe &nQuest,
-                                                    const std::string_view &textID)
-{
-    if (textID.empty())
-        return std::nullopt;
-
-    auto &questTexts = nQuest.texts;
-    for (size_t i = 0; i < questTexts.size(); ++i)
-        if (questTexts[i].id == textID)
-            return i;
-
-    return std::nullopt;
-}
 } // namespace storm

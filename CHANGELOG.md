@@ -277,6 +277,10 @@
 - В шапке экранов героя (персонаж, корабль, журнал, торговая книга, нации, снаряжение) только те разделы, которые окно
   игры открывает отсюда: в Caribbean Legend нет кнопок разделов, которых у неё нет и нажатие которых давало ошибку.
 - Атлас без единой карты показывает слова самой игры о том, что карт нет, вместо красной надписи «не удалось показать».
+- Caribbean Legend: в журнале появились задания — их названия и записи (раньше список был пуст, хотя у героя были
+  задания). Разметка ключевых слов в тексте записей пока показывается как есть.
+- В файлах текстов игры строка вне блока «имя {текст}» больше не становится именем следующего текста: такая строка
+  попадает в журнал движка с файлом и номером строки, а текст получает своё имя (в «Каждому своё» — подпись «Beach»).
 
 **English**
 
@@ -558,6 +562,10 @@
 - The hero screens' header (character, ship, journal, trade book, nations, items) offers only the sections the game's
   window opens from there: Caribbean Legend no longer shows section buttons it lacks, whose tap raised an error.
 - The atlas without a single map shows the game's own words that there are none instead of a red "cannot show" banner.
+- Caribbean Legend: the journal lists the hero's quests with their titles and records (it was empty although the hero
+  had quests). The keyword markup inside the records still shows as written.
+- In the game's text files a line outside a "name {text}" block no longer becomes the next text's name: the engine
+  log names the file and line, and the text keeps its own name (in To Each His Own, the "Beach" label).
 
 ## 1.0.0-alpha.1 — 2026-11-26
 

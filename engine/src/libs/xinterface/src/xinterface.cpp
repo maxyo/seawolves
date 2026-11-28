@@ -401,6 +401,9 @@ void XINTERFACE::SetDevice()
             pQuestService->SetQuestTextFileName(pstr);
         }
     }
+    // Caribbean Legend names no files: its quest book is the language's QuestBook folder
+    for (const auto &file : pStringService->LanguageFiles("QuestBook"))
+        pQuestService->SetQuestTextFileName(file);
 
     core.SetLayerType(INTERFACE_EXECUTE, layer_type_t::execute);
     core.SetLayerType(INTERFACE_REALIZE, layer_type_t::realize);

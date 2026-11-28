@@ -479,6 +479,9 @@ storm_host_check(picture_fan INCLUDES ${src}/libs/xinterface/src/nodes OPTIONS $
 storm_host_check(windrose_shape INCLUDES ${src}/libs/xinterface/src/nodes OPTIONS ${warnings} ${asan} CATCH2)
 storm_host_check(user_string_files INCLUDES ${util_include} ${src}/libs/xinterface/src/string_service
     OPTIONS ${warnings} ${asan} CATCH2)
+storm_host_check(quest_texts SOURCES check.cpp ${src}/libs/xinterface/src/quest_file_reader/quest_texts.cpp
+    INCLUDES ${util_include} ${src}/libs/xinterface/src ${fmt_headers} DEFINES FMT_HEADER_ONLY OPTIONS ${warnings} ${asan}
+    CATCH2)
 storm_host_check(common_strings INCLUDES ${util_include} ${src}/libs/xinterface/src/string_service
     OPTIONS ${warnings} ${asan} CATCH2)
 storm_host_check(utf8 INCLUDES ${util_include}

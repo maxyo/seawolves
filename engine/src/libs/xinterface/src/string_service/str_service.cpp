@@ -11,14 +11,12 @@
 #include "s_import_func.h"
 #include "v_s_stack.h"
 
+#include <algorithm>
 #include <filesystem>
 #include <map>
 
 #include <fmt/format.h>
 #include <spdlog/spdlog.h>
-
-#define USER_BLOCK_BEGINER '{'
-#define USER_BLOCK_ENDING '}'
 
 static const char *sLanguageFile = "resource\\ini\\TEXTS\\language.ini";
 
@@ -345,14 +343,24 @@ std::optional<std::string> STRSERVICE::Value(std::string_view file, std::string_
     return result;
 }
 
+std::vector<std::string> STRSERVICE::LanguageFiles(std::string_view folder)
+{
+    const std::string root =
+        fmt::format("resource\\ini\\texts\\{}\\{}", m_sLanguageDir ? m_sLanguageDir : "", folder);
+    if (!fio->_FileOrDirectoryExists(root.c_str()))
+        return {}; // a game without this folder
+    auto paths = fio->_GetPathsOrFilenamesByMask(root.c_str(), "*.txt", true, false, true, true);
+    std::sort(paths.begin(), paths.end());
+    return paths;
+}
+
 std::optional<std::string> STRSERVICE::KeyValue(std::string_view key)
 {
     if (!m_keyFilesLoaded)
     {
         m_keyFilesLoaded = true;
         constexpr std::string_view folder = "Localization_Assets";
-        const std::string root = fmt::format("resource\\ini\\texts\\{}\\{}", m_sLanguageDir ? m_sLanguageDir : "", folder);
-        for (const auto &path : fio->_GetPathsOrFilenamesByMask(root.c_str(), "*.txt", true, false, true, true))
+        for (const auto &path : LanguageFiles(folder))
         {
             const std::string folded = storm::strings::FoldedName(path);
             const size_t at = folded.rfind(storm::strings::FoldedName(folder));
@@ -364,7 +372,7 @@ std::optional<std::string> STRSERVICE::KeyValue(std::string_view key)
                 m_keyIndex.emplace(std::move(name), id);
         }
         if (m_keyFiles.empty())
-            spdlog::error("StringFromKey: no text files under {}", root);
+            spdlog::error("StringFromKey: no text files under {}", folder);
     }
     const auto found = m_keyIndex.find(storm::strings::FoldedName(key));
     if (found == m_keyIndex.end())
@@ -488,7 +496,7 @@ std::optional<storm::strings::UserStringFiles::Rows> STRSERVICE::LoadUsersString
         return {};
     }
 
-    std::vector<char> fileBuf(filesize + 1);
+    std::string fileBuf(filesize, '\0');
     if (!fio->_ReadFile(fileS, fileBuf.data(), filesize))
     {
         core.Trace("Can`t read strings file: %s", fileName.c_str());
@@ -496,20 +504,15 @@ std::optional<storm::strings::UserStringFiles::Rows> STRSERVICE::LoadUsersString
         return {};
     }
     fio->_CloseFile(fileS);
-    fileBuf[filesize] = 0;
 
-    storm::strings::UserStringFiles::Rows rows;
-    int32_t stridx = 0;
-    while (true)
-    {
-        storm::strings::UserStringFiles::Row row;
-        if (!GetNextUsersString(fileBuf.data(), stridx, &row.first, &row.second))
-            break;
-        rows.push_back(std::move(row));
-    }
-    if (rows.empty())
+    auto parsed = storm::strings::ParseNamedTexts(fileBuf);
+    for (const auto &problem : parsed.problems)
+        spdlog::warn("Strings file {} line {}: {}", fileName, problem.line, problem.what);
+    for (const auto &entry : parsed.entries)
+        Assert(storm::jni_text::IsUtf8(entry.text));
+    if (parsed.entries.empty())
         core.Trace("WARNING! Strings file \"%s\" not contain strings", fileName.c_str());
-    return rows;
+    return std::move(parsed.entries);
 }
 
 void STRSERVICE::CloseUsersStringFile(int32_t id)
@@ -523,152 +526,6 @@ char *STRSERVICE::TranslateFromUsers(int32_t id, const char *inStr)
         return nullptr;
     // The interface keeps char * for its callers; nobody writes through it.
     return const_cast<char *>(m_usersFiles.Translate(id, inStr));
-}
-
-bool STRSERVICE::GetNextUsersString(char *src, int32_t &idx, std::optional<std::string> *strName,
-                                    std::optional<std::string> *strData) const
-{
-    char *tmpStr;
-    char *dataBeg;
-    char *dataEnd;
-    char *nameBeg;
-    char *nameEnd;
-
-    if (strName != nullptr)
-        strName->reset();
-    if (strData != nullptr)
-        strData->reset();
-    if (src == nullptr || idx < 0)
-        return false;
-
-    dataBeg = strchr(&src[idx], USER_BLOCK_BEGINER);
-    if (dataBeg == nullptr)
-    {
-        idx = strlen(src);
-        return false;
-    }
-    dataBeg += 1;
-    dataEnd = strchr(dataBeg, USER_BLOCK_ENDING);
-    if (dataEnd == nullptr)
-    {
-        idx = strlen(src);
-        return false;
-    }
-    dataEnd -= 1;
-
-    nameEnd = nameBeg = &src[idx];
-    if ((tmpStr = strchr(nameEnd, '\n')) < dataBeg)
-        do
-        {
-            if (tmpStr == nullptr)
-                break;
-            nameBeg = nameEnd;
-            nameEnd = tmpStr;
-        } while ((tmpStr = strchr(nameEnd + 2, '\n')) < dataBeg);
-    idx = dataEnd - src + 2;
-
-    // get rid of the spaces on the left
-    while (nameBeg <= nameEnd)
-    {
-        if (*nameBeg == '\n')
-        {
-            nameBeg++;
-            continue;
-        }
-        if (*nameBeg == '\r')
-        {
-            nameBeg++;
-            continue;
-        }
-        if (*nameBeg == '\t')
-        {
-            nameBeg++;
-            continue;
-        }
-        if (*nameBeg == ' ')
-        {
-            nameBeg++;
-            continue;
-        }
-        break;
-    }
-    if (nameEnd - nameBeg <= 1)
-        nameEnd = dataBeg - 2;
-    // get rid of the spaces on the right
-    while (nameBeg < nameEnd)
-    {
-        if (*nameBeg == '\n')
-        {
-            nameBeg++;
-            continue;
-        }
-        if (*nameBeg == '\r')
-        {
-            nameBeg++;
-            continue;
-        }
-        if (*nameBeg == '\t')
-        {
-            nameBeg++;
-            continue;
-        }
-        if (*nameBeg == ' ')
-        {
-            nameBeg++;
-            continue;
-        }
-        if (*nameEnd == '\n')
-        {
-            nameEnd--;
-            continue;
-        }
-        if (*nameEnd == '\r')
-        {
-            nameEnd--;
-            continue;
-        }
-        if (*nameEnd == '\t')
-        {
-            nameEnd--;
-            continue;
-        }
-        if (*nameEnd == ' ')
-        {
-            nameEnd--;
-            continue;
-        }
-        break;
-    }
-    // get rid of spaces on the left and right in the data
-    while (dataBeg < dataEnd)
-    {
-        if (*dataEnd == ' ' || *dataEnd == '\t' || *dataEnd == '\r' || *dataEnd == '\n')
-        {
-            dataEnd--;
-            continue;
-        }
-        if (*dataBeg == ' ' || *dataBeg == '\t' || *dataBeg == '\r' || *dataBeg == '\n')
-        {
-            dataBeg++;
-            continue;
-        }
-        break;
-    }
-
-    // strncpy semantics: a name or text stops at an embedded NUL
-    const auto part = [](const char *begin, const char *end) {
-        return std::string(begin, strnlen(begin, end - begin + 1));
-    };
-    if (strName != nullptr && nameBeg <= nameEnd)
-        *strName = part(nameBeg, nameEnd);
-
-    if (strData != nullptr && dataBeg <= dataEnd)
-    {
-        *strData = part(dataBeg, dataEnd);
-        Assert(storm::jni_text::IsUtf8(*strData));
-    }
-
-    return true;
 }
 
 // SCRIPT LIBS SECTION

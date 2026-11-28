@@ -3,6 +3,10 @@
 #include "service.h"
 #include "vma.hpp"
 
+#include <string>
+#include <string_view>
+#include <vector>
+
 class VSTRSERVICE : public SERVICE
 {
   public:
@@ -24,4 +28,6 @@ class VSTRSERVICE : public SERVICE
     virtual void CloseUsersStringFile(int32_t id) = 0;
     virtual char *TranslateFromUsers(int32_t id, const char *inStr) = 0;
     virtual void MergeCommonStrings(const char *fileName) = 0;
+    // The text files (*.txt) under a folder of the current language's texts, sorted by path; none without the folder.
+    virtual std::vector<std::string> LanguageFiles(std::string_view folder) = 0;
 };

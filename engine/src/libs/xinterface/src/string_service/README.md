@@ -5,6 +5,11 @@
 keeps the recently closed ones parsed). `LanguageSetLanguage` switches all of them and tells the compiler, so that
 scripts compiled afterwards include that language's `%language%` files.
 
+The text files are `name {text}` blocks (`named_texts.hpp`, one parser for every reader of them, the quest book's
+second format included: `../quest_file_reader/quest_texts.hpp`). A line outside a block or an unclosed block is logged
+with the file and line. `LanguageFiles(folder)` lists a folder of the language (`Localization_Assets` for
+`StringFromKey`, `QuestBook` for Caribbean Legend's quest book).
+
 ## Text templates
 
 Games whose texts are templates (Caribbean Legend) expand them with the natives `DLGO(text[, context])`,

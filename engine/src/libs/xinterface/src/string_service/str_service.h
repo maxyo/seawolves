@@ -6,6 +6,7 @@
 #include "../string_service.h"
 #include "text_templates.hpp"
 #include "common_strings.hpp"
+#include "named_texts.hpp"
 #include "user_string_files.hpp"
 
 #include <string>
@@ -36,6 +37,7 @@ class STRSERVICE : public VSTRSERVICE, public storm::strings::TemplateTexts
     void CloseUsersStringFile(int32_t id) override;
     char *TranslateFromUsers(int32_t id, const char *inStr) override;
     void MergeCommonStrings(const char *fileName) override;
+    std::vector<std::string> LanguageFiles(std::string_view folder) override;
 
     void SetDialogSourceFile(const char *fileName);
 
@@ -60,8 +62,6 @@ class STRSERVICE : public VSTRSERVICE, public storm::strings::TemplateTexts
   protected:
     void LoadIni();
     std::optional<storm::strings::UserStringFiles::Rows> LoadUsersStringFile(const std::string &fileName) const;
-    bool GetNextUsersString(char *src, int32_t &idx, std::optional<std::string> *strName,
-                            std::optional<std::string> *strData) const;
 
   protected:
     char *m_sLanguage;

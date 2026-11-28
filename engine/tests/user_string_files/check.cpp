@@ -38,7 +38,7 @@ TEST_CASE("user_string_files")
 {
     Disk ru;
     ru.files["ItemsDescribe.txt"] = {
-        {"blade1", "Сабля"}, {"BLADE1", "second of the same name"}, {std::nullopt, "orphan"}, {"empty", std::nullopt}};
+        {"blade1", "Сабля"}, {"BLADE1", "second of the same name"}, {"dagger", "Кинжал"}};
     ru.files["AbilityDescribe.txt"] = {{"Sliding", "Скольжение"}};
     UserStringFiles files(2);
     const auto load = ru.Loader();
@@ -47,7 +47,6 @@ TEST_CASE("user_string_files")
     const int32_t items = files.Open("ItemsDescribe.txt", load);
     CHECK(items == 0);                                    // first file gets id 0
     CHECK(Is(files.Translate(items, "Blade1"), "Сабля")); // case-insensitive lookup, first row of a name
-    CHECK(files.Translate(items, "empty") == nullptr);    // a name without text translates to nothing
     CHECK(files.Translate(items, "missing") == nullptr);  // unknown name
     // Reference counting: a second open shares the id, one close keeps it open.
     CHECK(files.Open("itemsdescribe.TXT", load) == items); // file names compare case-insensitively
@@ -105,4 +104,35 @@ TEST_CASE("user_string_files")
     CHECK((lost.size() == 1 && files.Translate(b, "b") == nullptr)); // file missing in the new language is closed
 
     std::puts("PASS user string files: one read per file, ids and reference counts kept, reload on language change");
+}
+
+TEST_CASE("named_texts")
+{
+    using storm::strings::ParseNamedTexts;
+    // Invented file: one-line and multi-line blocks, a comment, a blank text, CRLF.
+    const auto good = ParseNamedTexts("; a comment\r\n"
+                                      "Sword {A sword}\r\n"
+                                      "Map.1\r\n"
+                                      "{\r\n"
+                                      "First line\r\n"
+                                      "second line\r\n"
+                                      "}\r\n"
+                                      "Space { }\r\n");
+    REQUIRE(good.entries.size() == 3);
+    CHECK(good.problems.empty());
+    CHECK((good.entries[0].name == "Sword" && good.entries[0].text == "A sword" && good.entries[0].line == 2));
+    CHECK((good.entries[1].name == "Map.1" && good.entries[1].text == "First line\r\nsecond line" &&
+           good.entries[1].line == 3)); // the name on its own line, the text trimmed, inner breaks kept
+    CHECK(good.entries[2].text == " "); // a blank text stays one blank
+
+    // Malformed: a stray line before a name, a block without a name, an unclosed block, each with its line.
+    const auto stray = ParseNamedTexts("A {1}\nleft over\nB\n{2}\n");
+    REQUIRE(stray.problems.size() == 1);
+    CHECK((stray.problems[0].line == 2 && stray.entries.size() == 2 && stray.entries[1].name == "B"));
+    const auto nameless = ParseNamedTexts("A {1}\n\n{2}\n");
+    CHECK((nameless.entries.size() == 1 && nameless.problems.size() == 1 && nameless.problems[0].line == 3));
+    const auto open = ParseNamedTexts("A {1}\nB\n{2\n");
+    CHECK((open.entries.size() == 1 && open.problems.size() == 1 && open.problems[0].line == 3));
+    const auto tail = ParseNamedTexts("A {1}\nB\n");
+    CHECK((tail.entries.size() == 1 && tail.problems.size() == 1 && tail.problems[0].line == 2));
 }

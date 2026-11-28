@@ -1,7 +1,9 @@
 #pragma once
 
+#include "quest_texts.hpp"
 #include "vma.hpp"
-#include <optional>
+
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -19,19 +21,6 @@ class QuestFileReader
 
         std::string id;
         std::string str;
-    };
-
-    struct QuestDescribe
-    {
-        struct TextDescribe
-        {
-            std::string id;
-            std::string str;
-        };
-
-        std::string questID;
-        std::string title;
-        std::vector<TextDescribe> texts;
     };
 
   public:
@@ -53,17 +42,10 @@ class QuestFileReader
   private:
     void ReadUserData(const std::string_view &questID, int32_t recordIndex);
 
-    void AddQuestsFromBuffer(const std::string_view &srcBuffer);
-    void AddQuestToList(const std::string_view &questID, const std::string_view &titleText);
-    void AddTextToQuest(const std::string_view &questID, const std::string_view &textID,
-                        const std::string_view &questText);
-    std::optional<size_t> FindQuestByID(const std::string_view &questID);
-    std::optional<size_t> FindTextByID(QuestDescribe &nQuest, const std::string_view &textID);
-
   private:
     std::vector<std::string> questFileNames_;
 
-    std::vector<QuestDescribe> quests_;
+    QuestTexts texts_;
 
     std::string curQuestID_;
     std::vector<UserData> questData_;
