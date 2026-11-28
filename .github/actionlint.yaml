@@ -1,0 +1,10 @@
+# GitHub-hosted labels missing from actionlint's built-in list (still absent
+# from the latest release, 1.7.12): without them every `runs-on` fails the
+# `runner-label` rule. Check:
+# https://github.com/rhysd/actionlint/issues/682
+
+paths:
+  .github/workflows/*.yml:
+    ignore:
+      - 'label "ubuntu-26.04" is unknown'
+      - 'label "ubuntu-26.04-arm" is unknown'
