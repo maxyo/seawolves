@@ -5,6 +5,7 @@
 #include "../xdefines.h"
 #include "xi_image.h"
 
+#include <memory>
 #include <string_view>
 
 class CXI_TABLE;
@@ -23,21 +24,11 @@ class XI_TableCellDescribe
         FPOINT offset;
     };
 
+    // Owns its image: the cell's vector moves these when it grows (a raw owner was freed by the copy it left).
     struct ImgDescribe
     {
-        CXI_IMAGE *pImage;
-        POINT offset;
-
-        ImgDescribe()
-        {
-            pImage = nullptr;
-            offset.x = offset.y = 0;
-        }
-
-        ~ImgDescribe()
-        {
-            STORM_DELETE(pImage);
-        }
+        std::unique_ptr<CXI_IMAGE> pImage;
+        POINT offset{0, 0};
     };
 
   public:

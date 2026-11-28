@@ -309,8 +309,7 @@ void XI_TableCellDescribe::LoadImageParam(ImgDescribe *pImg, ATTRIBUTES *pA) con
 
     if (!pImg->pImage)
     {
-        pImg->pImage = new CXI_IMAGE;
-        Assert(pImg->pImage);
+        pImg->pImage = std::make_unique<CXI_IMAGE>();
     }
 
     if (pA->GetAttribute("group"))
