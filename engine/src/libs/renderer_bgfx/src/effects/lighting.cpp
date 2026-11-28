@@ -1277,7 +1277,7 @@ void Lighting::prepare_material(DrawPrep &p)
     {
         lights.input.sun_dir = environment_.light_dir;
         lights.input.sun_diffuse = glm::sqrt(glm::max(environment_.light_color, glm::vec3(0.0f)));
-        lights.input.ambient = glm::sqrt(glm::max(environment_.ambient, glm::vec3(0.0f)));
+        lights.input.ambient = glm::sqrt(glm::max(environment_.ambient + environment_.sky_light, glm::vec3(0.0f)));
     }
     else if (render::Once(environment_reported_))
         render::Log().warn("effects: a material draw without a scene environment: the device's lights at exposure 1");

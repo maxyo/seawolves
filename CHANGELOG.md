@@ -85,6 +85,10 @@
 - Caribbean Legend: облака неба — три слоя облачных текстур самой игры (дождевые тучи, основные облака, перистые),
   освещённые и медленно вращающиеся, как в её движке; экспозиция и цветокоррекция камеры берутся из её периодов суток,
   а заполняющий свет сцены — от нарисованного неба без облаков, поэтому ночь больше не почти чёрная.
+- Рассеянный свет неба падает только на то, что смотрит вверх; стена или парус видят половину неба и половину земли.
+  В Caribbean Legend паруса, корабли и персонажи днём больше не зеленовато-голубые, а ночью светятся слабее.
+  Трава берёт свет сцены как всё остальное: ночью в джунглях она больше не светится жёлто-зелёным (и в «Каждому
+  своё» ночная трава темнее и по цвету как окружение).
 - Caribbean Legend: в дождливый час свет солнца и луны на сцене, на облаках и на дисках берётся из дождевого
   пресета игры, как в её движке, — днём под дождём пасмурно: свет тусклее и ровнее, тени слабые.
 - В «Каждому своё» тени от солнца теперь падают по направлению света самого часа, как его задаёт погода игры.
@@ -365,6 +369,10 @@
 - Caribbean Legend: the sky's clouds are the game's own three cloud texture layers (rain clouds, the main clouds,
   cirrus), lit and slowly turning as its engine draws them; the camera's exposure and grade come from its periods of
   the day, and the scene's fill light from the drawn sky without its clouds, so the night is no longer nearly black.
+- The sky's fill light falls only on what faces up; a wall or a sail sees half the sky and half the ground. In
+  Caribbean Legend sails, ships and characters are no longer greenish-cyan by day and glow less at night. Grass
+  takes the scene's light as everything else does: at night it no longer glows yellow-green in the jungle (in To Each
+  His Own night grass is darker too and takes the colour of its surroundings).
 - Caribbean Legend: at a rainy hour the sun's and the moon's light on the scene, on the clouds and on the discs comes
   from the game's rain preset, as in its engine: a rainy day is overcast, with dimmer, flatter light and faint
   shadows.

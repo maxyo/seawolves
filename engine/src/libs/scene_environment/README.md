@@ -32,7 +32,9 @@ A game that ships `Resource/INI/time_of_day.json` (Caribbean Legend) is evaluate
   them, and the sun's and the moon's light on the clouds and the discs is the rain's too. Indoors the table alone
   lights. Outdoors the fill multiplies the light of the sky as it is drawn (the mean of the clear sky above, without
   its clouds, `ResolveSkyFill` in the renderer), tinted by the periods' sky tint, and the ground's bounce that
-  light's luminance; indoors, without a sky, a constant irradiance. The exposure is the periods' base
+  light's luminance; indoors, without a sky, a constant irradiance. The sky's light reaches upward faces and the
+  ground's downward ones; one ambient for faces of every direction (the fixed-function device's, a lit model's flat
+  ambient) is a sideways face's, half of each (`SideAmbient`). The exposure is the periods' base
   exposure times two to their camera's `exposure_ev`; the camera's contrast, saturation, white balance, lift, gamma
   and gain grade the picture after the tone curve (indoors `aces.json`'s camera). The fog is the table's where its hours have fog
   (densities per 100 m), the height fog's for the rest, reaching the sky at its greatest distance; the haze band is

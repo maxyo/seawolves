@@ -254,8 +254,11 @@ TEST_CASE("a frame's state")
     lit.sky_tint = {1.0f, 0.5f, 1.0f};
     lit.ground_fill = glm::vec3(0.5f);
     ResolveSkyFill(lit, glm::vec3(0.2f));
-    CHECK((lit.ambient.x == Approx(0.2f) && lit.ambient.y == Approx(0.1f)));
-    CHECK(lit.ground.x == Approx(0.5f * glm::dot(glm::vec3(0.2f, 0.1f, 0.2f), glm::vec3(0.2126f, 0.7152f, 0.0722f))));
+    CHECK((lit.sky_light.x == Approx(0.2f) && lit.sky_light.y == Approx(0.1f) && lit.ambient == glm::vec3(0.0f)));
+    const float ground = 0.5f * glm::dot(glm::vec3(0.2f, 0.1f, 0.2f), glm::vec3(0.2126f, 0.7152f, 0.0722f));
+    CHECK(lit.ground.x == Approx(ground));
+    // A face looking sideways sees half the sky and half the ground.
+    CHECK(SideAmbient(lit).x == Approx(0.5f * (0.2f + ground)));
 
     // The period's camera: its exposure_ev on top of the base exposure, its grade kept for the post chain.
     scene_data::TimeOfDay graded = tod;

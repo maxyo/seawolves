@@ -478,14 +478,17 @@ void Grass::Realize(uint32_t delta_time)
     // If there is no map, then there is no drawing
     if (!block)
         return;
-    // Light source parameters
+    // Light source parameters. The shader adds the colours to the blade's as red, green, blue (vs_port_grass oD0).
+    uint32_t aclr;
+    if (rs->GetRenderState(D3DRS_AMBIENT, &aclr) != D3D_OK)
+        aclr = 0xffffffff;
+    aColor = glm::vec3((aclr >> 16) & 255, (aclr >> 8) & 255, aclr & 255) * (1.0f / 255.0f);
     BOOL isLight = FALSE;
     rs->GetLightEnable(0, &isLight);
     D3DLIGHT9 light;
     if (isLight && rs->GetLight(0, &light))
     {
         // Installed source
-        // Direction
         lDir.x = light.Direction.x;
         lDir.y = 0.0f;
         lDir.z = light.Direction.z;
@@ -494,61 +497,13 @@ void Grass::Realize(uint32_t delta_time)
             lDir *= 1.0f / sqrtf(len);
         else
             lDir = storm::math::normalizeOrZero(glm::vec3(0.9f, 0.0f, 0.5f));
-        // Direction color
-        lColor.z = light.Diffuse.r;
-        lColor.y = light.Diffuse.g;
-        lColor.x = light.Diffuse.b;
-        if (lColor.x < 0.0f)
-            lColor.x = 0.0f;
-        if (lColor.x > 1.0f)
-            lColor.x = 1.0f;
-        if (lColor.y < 0.0f)
-            lColor.y = 0.0f;
-        if (lColor.y > 1.0f)
-            lColor.y = 1.0f;
-        if (lColor.z < 0.0f)
-            lColor.z = 0.0f;
-        if (lColor.z > 1.0f)
-            lColor.z = 1.0f;
-        lColor.x = powf(lColor.x, 0.2f);
-        lColor.y = powf(lColor.y, 0.2f);
-        lColor.z = powf(lColor.z, 0.2f);
-        // Diffused light
-        uint32_t aclr;
-        if (rs->GetRenderState(D3DRS_AMBIENT, &aclr) != D3D_OK)
-            aclr = 0xffffffff;
-        aColor.z = static_cast<uint8_t>(aclr >> 16) * 1.0f / 255.0f;
-        aColor.y = static_cast<uint8_t>(aclr >> 8) * 1.0f / 255.0f;
-        aColor.x = static_cast<uint8_t>(aclr >> 0) * 1.0f / 255.0f;
-        if (aColor.x > 1.0f)
-            aColor.x = 1.0f;
-        if (aColor.y > 1.0f)
-            aColor.y = 1.0f;
-        if (aColor.z > 1.0f)
-            aColor.z = 1.0f;
-        float y = aColor.z * 0.299f + aColor.y * 0.587f + aColor.x * 0.114f;
-        aColor = y * 0.7f + aColor * 0.3f;
+        lColor = glm::clamp(glm::vec3(light.Diffuse.r, light.Diffuse.g, light.Diffuse.b), 0.0f, 1.0f);
         aColor *= 0.8f;
     }
     else
     {
         // Default source
-        // Diffused light
-        uint32_t aclr;
-        if (rs->GetRenderState(D3DRS_AMBIENT, &aclr) != D3D_OK)
-            aclr = 0xffffffff;
-        aColor.z = static_cast<uint8_t>(aclr >> 16) * 1.0f / 255.0f;
-        aColor.y = static_cast<uint8_t>(aclr >> 8) * 1.0f / 255.0f;
-        aColor.x = static_cast<uint8_t>(aclr >> 0) * 1.0f / 255.0f;
-        if (aColor.x > 1.0f)
-            aColor.x = 1.0f;
-        if (aColor.y > 1.0f)
-            aColor.y = 1.0f;
-        if (aColor.z > 1.0f)
-            aColor.z = 1.0f;
-        // Direction
         lDir = storm::math::normalizeOrZero(glm::vec3(0.9f, 0.0f, 0.5f));
-        // Direction color
         lColor = glm::vec3(0.3f);
     }
 

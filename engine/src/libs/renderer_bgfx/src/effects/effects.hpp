@@ -103,7 +103,7 @@ class Host
     }
     glm::vec3 scene_ambient() const
     {
-        return env_.ambient;
+        return environment::SideAmbient(env_);
     }
     const environment::State &environment() const
     {
