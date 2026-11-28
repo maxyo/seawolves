@@ -2,24 +2,24 @@
 
 // Where the script references of a save point.
 //
-// A save stores a `ref` as the global variable (and array element) it names, and an `aref`
-// as the global object variable that owns the attribute plus the attribute's path. The
-// script language does not track references: deleting an attribute (DeleteAttribute, a
-// rebuilt branch), resizing an array or reloading a segment leaves every `ref` / `aref` to it
-// pointing at freed memory. A save visits every global variable, so it meets those pointers
-// even when no script would use them again.
+// A save stores a `ref` as the global variable (and array element) it names, and an `aref` as the
+// object that owns the attribute (a global object variable, or an object of a saved `new` array)
+// plus the attribute's path. The script language does not track a `ref`: resizing an array or
+// reloading a segment leaves every `ref` to it pointing at freed memory. A save visits every global
+// variable, so it meets those pointers even when no script would use them again.
 //
-// The pointers are therefore never followed. Before the variables are written, the index
-// records the address of every global variable and array element, and looks for the target
-// of every global `aref` among the attributes that global object variables own. A pointer
-// found there is alive (or names the live variable or attribute that now occupies that
-// address, which is also what a script reading the reference would get); a pointer not found
-// is a reference to nothing that can be saved and is written as empty, with an error line.
+// A `ref` is therefore never followed. Before the variables are written, the index records the
+// address of every global variable (an array also as a whole) and array element; a `ref` found
+// there names the live variable that now occupies that address, which is also what a script
+// reading it would get. An `aref` knows whether its attribute still lives
+// (DATA::AReferenceDangling); only a live one is followed, up to its root to find the `new` array
+// that owns it, and looked for among the attributes the saved objects own. A reference to nothing
+// that can be saved is written as empty, with an error line.
 //
-// Arrays made by `new type[n]` belong to no variable: the ones a saved reference reaches
-// (directly, or through the references in another such array) are written after the globals as
-// entries of their own, named so that no script can declare them, and their places are numbered
-// from kNewArrayPlace on.
+// Arrays made by `new type[n]` belong to no variable: the ones a saved reference reaches (directly,
+// through an `aref` into one of its objects, or through the references in another such array) are
+// written after the globals as entries of their own, named so that no script can declare them, and
+// their places are numbered from kNewArrayPlace on.
 //
 // The original engine walked up from the attribute through its parents instead
 // (TraceARoot) and relied on Windows structured exceptions for the dangling case. Elsewhere
@@ -55,7 +55,7 @@ struct VariablePlace
     uint32_t element = kNoElement;
 };
 
-// An attribute of a global object variable.
+// An attribute of a saved object: a global object variable, or an object of a saved `new` array.
 struct AttributePlace
 {
     VariablePlace owner;
@@ -80,11 +80,9 @@ class ReferenceIndex
             if (info == nullptr || info->value == nullptr || (saved && !saved(*info)))
                 continue;
             DATA *value = info->value.get();
+            Add(value, VariablePlace{n, kNoElement}); // a single value, or the whole array (makeref(r, array))
             if (!value->IsArray())
-            {
-                Add(value, VariablePlace{n, kNoElement});
                 continue;
-            }
             // The array as it is now: `@a = n` resizes it without its declaration.
             for (uint32_t i = 0; i < value->GetArraySize(); ++i)
                 Add(value->GetArrayElement(i), VariablePlace{n, i});
@@ -92,22 +90,18 @@ class ReferenceIndex
         if (pool != nullptr)
             IndexNewArrays(variables, saved, *pool);
 
-        // Only attributes of global object variables can be saved as a reference target.
+        // Only attributes of saved objects can be saved as a reference target.
         unresolved_ = attributes_.size();
         for (uint32_t n = 0; n < count && unresolved_ != 0; ++n)
         {
             const VarInfo *info = variables.GetVarX(n);
             if (info == nullptr || info->value == nullptr || info->type != VAR_OBJECT || (saved && !saved(*info)))
                 continue;
-            DATA *value = info->value.get();
-            if (!value->IsArray())
-            {
-                Visit(value->AttributesClass, VariablePlace{n, kNoElement});
-                continue;
-            }
-            for (uint32_t i = 0; i < value->GetArraySize() && unresolved_ != 0; ++i)
-                Visit(value->GetArrayElement(i)->AttributesClass, VariablePlace{n, i});
+            VisitObjects(info->value.get(), n);
         }
+        for (uint32_t n = 0; n < new_arrays_.size() && unresolved_ != 0; ++n)
+            if (new_arrays_[n]->GetType() == VAR_OBJECT)
+                VisitObjects(new_arrays_[n], kNewArrayPlace + n);
     }
 
     // The variable the reference chain starting at the `ref` variable `reference` ends in;
@@ -136,7 +130,7 @@ class ReferenceIndex
         return found == variables_.end() ? std::nullopt : std::optional(found->second);
     }
 
-    // Where the target of an `aref` is; nullptr when no global object variable owns it.
+    // Where the target of an `aref` is; nullptr when no saved object owns it.
     const AttributePlace *Attribute(const ATTRIBUTES *target) const
     {
         const auto found = attributes_.find(target);
@@ -155,11 +149,17 @@ class ReferenceIndex
                         std::deque<DATA> &pool)
     {
         std::unordered_map<const DATA *, std::pair<DATA *, uint32_t>> in_pool; // element or array -> array, element
+        std::unordered_map<const ATTRIBUTES *, DATA *> object_roots;           // an object element's root -> element
         for (DATA &array : pool)
         {
             in_pool.try_emplace(&array, &array, kNoElement);
             for (uint32_t i = 0; array.IsArray() && i < array.GetArraySize(); ++i)
-                in_pool.try_emplace(array.GetArrayElement(i), &array, i);
+            {
+                DATA *element = array.GetArrayElement(i);
+                in_pool.try_emplace(element, &array, i);
+                if (array.GetType() == VAR_OBJECT && element->AttributesClass != nullptr)
+                    object_roots.try_emplace(element->AttributesClass, element);
+            }
         }
         // The targets of the references to follow: of `ref` values, and of attributes that hold a script reference.
         std::vector<DATA *> targets;
@@ -173,7 +173,7 @@ class ReferenceIndex
         };
         const auto collect = [&](DATA *value) {
             const auto type = value->GetType();
-            if (type != VAR_REFERENCE && type != VAR_OBJECT)
+            if (type != VAR_REFERENCE && type != VAR_OBJECT && type != VAR_AREFERENCE)
                 return;
             const uint32_t count = value->IsArray() ? value->GetArraySize() : 1;
             for (uint32_t i = 0; i < count; ++i)
@@ -181,8 +181,17 @@ class ReferenceIndex
                 DATA *element = value->IsArray() ? value->GetArrayElement(i) : value;
                 if (type == VAR_REFERENCE)
                     targets.push_back(element->GetReference());
-                else
+                else if (type == VAR_OBJECT)
                     attributes(element->AttributesClass);
+                else if (element->AttributesClass != nullptr && !element->AReferenceDangling())
+                {
+                    // an aref into an object of a `new` array reaches that array
+                    const ATTRIBUTES *root = element->AttributesClass;
+                    while (root->GetParent() != nullptr)
+                        root = root->GetParent();
+                    if (const auto found = object_roots.find(root); found != object_roots.end())
+                        targets.push_back(found->second);
+                }
             }
         };
         for (uint32_t n = 0; n < static_cast<uint32_t>(variables.GetVarNum()); ++n)
@@ -210,6 +219,17 @@ class ReferenceIndex
         variables_.try_emplace(value, place);
         if (value->GetType() == VAR_AREFERENCE && value->AttributesClass != nullptr && !value->AReferenceDangling())
             attributes_.try_emplace(value->AttributesClass, std::nullopt);
+    }
+
+    void VisitObjects(DATA *value, uint32_t variable)
+    {
+        if (!value->IsArray())
+        {
+            Visit(value->AttributesClass, VariablePlace{variable, kNoElement});
+            return;
+        }
+        for (uint32_t i = 0; i < value->GetArraySize() && unresolved_ != 0; ++i)
+            Visit(value->GetArrayElement(i)->AttributesClass, VariablePlace{variable, i});
     }
 
     void Visit(const ATTRIBUTES *root, VariablePlace owner)
@@ -243,7 +263,7 @@ class ReferenceIndex
 
     std::unordered_map<const DATA *, VariablePlace> variables_;
     std::vector<DATA *> new_arrays_;
-    // The targets of the global `aref` variables; a value once a global object owns the address.
+    // The targets of the saved `aref` values; a value once a saved object owns the address.
     std::unordered_map<const ATTRIBUTES *, std::optional<AttributePlace>> attributes_;
     size_t unresolved_ = 0;
 };

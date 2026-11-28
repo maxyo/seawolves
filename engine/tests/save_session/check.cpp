@@ -176,6 +176,50 @@ int CheckOddNamesAndNewOwner()
 	return found;
 }
 
+int gWhole[3];
+ref gWholeRef;
+aref gNewAttribute;
+aref gOnlyAttribute;
+
+int MakeWholeAndNewArefs()
+{
+	gWhole[2] = 9;
+	makeref(gWholeRef, gWhole);
+	ref objs = new object[2];
+	gObjs = objs;
+	objs[1].crew.boatswain = "Hans";
+	makearef(gNewAttribute, objs[1].crew);
+	ref alone = new object[2];
+	alone[1].hold.deep = "rum";
+	makearef(gOnlyAttribute, alone[1].hold.deep);
+	return 1;
+}
+
+object gHolder;
+aref gDeleted;
+
+int MakeDeletedAref()
+{
+	gHolder.locator.x = "1";
+	makearef(gDeleted, gHolder.locator);
+	DeleteAttribute(&gHolder, "locator");
+	return 1;
+}
+
+int CheckWholeAndNewArefs()
+{
+	int found = 0;
+	if (gWholeRef[2] == 9) found = found + 1;
+	gWhole[2] = 10;
+	if (gWholeRef[2] == 10) found = found + 2;
+	if (gNewAttribute.boatswain == "Hans") found = found + 4;
+	ref objs = gObjs;
+	objs[1].crew.boatswain = "Piet";
+	if (gNewAttribute.boatswain == "Piet") found = found + 8;
+	if (GetAttributeValue(gOnlyAttribute) == "rum") found = found + 16;
+	return found;
+}
+
 int Spin()
 {
 	while (true)
@@ -571,6 +615,35 @@ TEST_CASE("arrays made by new come back from a save as the references left them"
     // all of it: the rows, one array behind both of their references, a reference to an element, an array reached only
     // through another new array
     CHECK(game.Run("CheckArrays") == 31);
+    CHECK(game.diagnostics.empty());
+}
+
+TEST_CASE("a reference to a whole global array and arefs into new objects come back from a save")
+{
+    Game game;
+    REQUIRE(game.Run("MakeWholeAndNewArefs") == 1);
+    REQUIRE(game.Run("CheckWholeAndNewArefs") == 31); // the program itself, before any save
+    REQUIRE(game.Run("MakeWholeAndNewArefs") == 1);
+    REQUIRE(Save(Description(18)));
+    CHECK(game.diagnostics.empty());
+    game.diagnostics.clear();
+    REQUIRE(Load());
+    // the whole array, an aref into a new object a ref also reaches, one deep into element 1 of a new array only the
+    // aref reaches
+    CHECK(game.Run("CheckWholeAndNewArefs") == 31);
+    CHECK(game.diagnostics.empty());
+}
+
+TEST_CASE("an aref to a deleted attribute is saved empty")
+{
+    Game game;
+    REQUIRE(game.Run("MakeDeletedAref") == 1);
+    REQUIRE(Save(Description(20)));
+    CHECK(game.diagnostics.size() == 1); // the warning that the aref is cleared
+    game.diagnostics.clear();
+    REQUIRE(Save(Description(20)));
+    CHECK(game.diagnostics.empty());
+    REQUIRE(Load());
     CHECK(game.diagnostics.empty());
 }
 

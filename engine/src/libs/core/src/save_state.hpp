@@ -893,7 +893,7 @@ class StateWriter
             if (place == nullptr)
             {
                 // An attribute of a local object or of an entity.
-                compiler_.SetError("Ghost A reference: '%s' names no attribute of a global object and is saved empty",
+                compiler_.SetError("Ghost A reference: '%s' names no attribute of a saved object and is saved empty",
                                    name_);
                 vdword(0xffffffff);
                 break;
