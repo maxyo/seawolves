@@ -89,7 +89,9 @@ void TouchTradebook_Build()
 	aref view;
 	makearef(view, TouchTradebook_View);
 	view.title = game.title;
-	TouchLib_SectionHead(view, &TouchTradebook_Header, "tradebook", sti(game.sections));
+	aref sections;
+	makearef(sections, game.sections);
+	TouchLib_SectionHead(view, &TouchTradebook_Header, "tradebook", sections);
 	TouchTradebook_Places(game, view);
 	TouchTradebook_Prices(game, view);
 	UiOn("towns", "row");

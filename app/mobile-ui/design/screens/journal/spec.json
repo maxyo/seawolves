@@ -6,6 +6,7 @@
       "type": "text",
       "default": ""
     },
+    "headerSections": {"type": "text", "default": ""},
     "headerSection": {
       "type": "text",
       "default": ""

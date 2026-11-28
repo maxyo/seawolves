@@ -4,7 +4,7 @@
 // out.nations (the game's order). Which flags may be flown and when is the game's: the adapter asks its window.
 //
 // State(ui, out), once a build:
-//   title ("" none)
+//   title ("" none); sections.<id> (the hero sections the window opens from here, as in contracts/journal.c)
 //   nations.n<k>.{key, label, icon (our flag icon of it, "" none: its image), image.{kind, group, image},
 //     relations.r<j>.{self (j is k), kind ("ally", "neutral", "war"; "" another: its image), label, image},
 //     flown (the flag the ship would raise now), flag (it can be asked for now)}

@@ -783,6 +783,7 @@
      "title": "Anne Bonny"
     },
     "dialog": null,
+    "headerSections": " hero ship journal tradebook nations items ",
     "headerSection": "hero",
     "personal": {
      "columns": [
@@ -1753,6 +1754,7 @@
      "title": "Critical hit"
     },
     "dialog": null,
+    "headerSections": " hero ship journal tradebook nations items ",
     "headerSection": "hero",
     "perkInfo": "<hero.free_points> 1 · <hero.next_point> 340 / 1 000",
     "perkInfoNudge": false,
@@ -2663,6 +2665,7 @@
      "title": "Anne Bonny"
     },
     "dialog": null,
+    "headerSections": " hero ship journal tradebook nations items ",
     "headerSection": "hero",
     "personal": {
      "columns": [
@@ -3700,6 +3703,7 @@
      "subtitle": "Navigator",
      "title": "Jack Rackham"
     },
+    "headerSections": " hero ship journal tradebook nations items ",
     "headerSection": "hero",
     "personal": {
      "columns": [
@@ -5385,6 +5389,7 @@
      ],
      "title": "Boatswain"
     },
+    "headerSections": " hero ship journal tradebook nations items ",
     "headerSection": "hero",
     "personal": {
      "columns": [
@@ -7224,6 +7229,7 @@
      "title": "Навык основной защиты"
     },
     "dialog": null,
+    "headerSections": "",
     "headerSection": "",
     "perkInfo": "",
     "perkInfoNudge": false,
@@ -9108,6 +9114,7 @@
      "title": "Шарль де Мор"
     },
     "dialog": null,
+    "headerSections": "",
     "headerSection": "",
     "personal": {
      "columns": [
@@ -10388,6 +10395,7 @@
      "title": "Anne Bonny"
     },
     "dialog": null,
+    "headerSections": " hero ship journal tradebook nations items ",
     "headerSection": "hero",
     "personal": {
      "columns": [
@@ -10722,6 +10730,7 @@
      "text": "Commerce text\n\nmore",
      "title": "Commerce"
     },
+    "headerSections": " hero ship journal tradebook nations items ",
     "headerSection": "hero",
     "personal": {
      "columns": [
@@ -11761,6 +11770,7 @@
      "title": "Anne Bonny"
     },
     "dialog": null,
+    "headerSections": " hero ship journal tradebook nations items ",
     "headerSection": "hero",
     "personal": {
      "columns": [
@@ -12090,6 +12100,7 @@
      "text": "Commerce text\n\nmore",
      "title": "Commerce"
     },
+    "headerSections": " hero ship journal tradebook nations items ",
     "headerSection": "hero",
     "personal": {
      "columns": [

@@ -714,7 +714,9 @@ void TouchCharacter_Build()
 	makearef(view, TouchCharacter_View);
 	view.title = game.title;
 	view.tab = TouchCharacter.tab;
-	TouchLib_SectionHead(view, &TouchCharacter_Header, "hero", sti(game.full) && sti(game.sections));
+	aref sections;
+	makearef(sections, game.sections);
+	TouchLib_SectionHead(view, &TouchCharacter_Header, "hero", sections);
 	TouchCharacter_Tabs(game, view);
 	UiOn("header-tabs", "select");
 	UiOn("header", "tab");

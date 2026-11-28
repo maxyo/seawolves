@@ -358,16 +358,18 @@ string TouchLegLib_SectionNode(aref model, string section)
 	return "";
 }
 
-// The window has a hero section's button: the sections are drawn.
-bool TouchLegLib_Sections(aref model)
+// The hero sections the window has a button of: out.sections.<section> (the contracts' `sections`).
+void TouchLegLib_Sections(aref model, aref out)
 {
 	object nodes;
 	TouchLegLib_SectionNodes(&nodes);
+	aref sections;
+	makearef(sections, out.sections);
 	for (int k = 0; k < GetAttributesNum(&nodes); k++)
 	{
-		if (TouchLegLib_SectionNode(model, GetAttributeName(GetAttributeN(&nodes, k))) != "") return true;
+		string section = GetAttributeName(GetAttributeN(&nodes, k));
+		if (TouchLegLib_SectionNode(model, section) != "") sections.(section) = true;
 	}
-	return false;
 }
 
 void TouchLegLib_Section(aref model, string section)

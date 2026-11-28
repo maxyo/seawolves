@@ -1,4 +1,4 @@
-<c-screen id="header" key="header" title="{{title}}" sections="{{headerSection}}" actions="{{ json(extras.actions) }}">
+<c-screen id="header" key="header" title="{{title}}" sections="{{headerSection}}" offered="{{headerSections}}" actions="{{ json(extras.actions) }}">
 <div class="tk-towns"><c-panel tone="parchment" pad="0" gap="0">
 <c-table id="towns" surface="parchment" columns="{{ json(townColumns) }}" rows="{{ json(towns) }}" row-height="56" empty="{{ tr('tradebook.empty') }}" empty-icon="journal" style="flex: 1 1 0; height: auto"/>
 </c-panel></div>

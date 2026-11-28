@@ -3,6 +3,7 @@
   "doc": "Hero section «Нации» (interface nationrelation), filled by the script interface/touch/screens/hero/nations.c through the shapes of its json props: relations matrix with its legend, the hero's reputation, the flag the ship raises. A nation's picture is our flag `icon`, else the game's `image`.",
   "props": {
     "title": {"type": "text", "default": ""},
+    "headerSections": {"type": "text", "default": ""},
     "headerSection": {"type": "text", "default": ""},
     "columns": {"type": "json", "default": [], "shape": [{"label": "text", "icon": "text", "image": {"$of": "c-row-image.image"}}]},
     "rows": {"type": "json", "default": [], "shape": [{"label": "text", "icon": "text", "image": {"$of": "c-row-image.image"}, "cells": [{"self": "bool", "label": "text", "icon": "text", "image": {"$of": "c-row-image.image"}}]}]},

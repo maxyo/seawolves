@@ -862,6 +862,7 @@
      "title": "Swallow"
     },
     "empty": "",
+    "headerSections": " ship hero journal tradebook nations items ",
     "headerSection": "ship",
     "left": [
      {
@@ -1872,6 +1873,7 @@
      "title": "Swallow"
     },
     "empty": "",
+    "headerSections": " ship hero journal tradebook nations items ",
     "headerSection": "ship",
     "left": [
      {
@@ -2928,6 +2930,7 @@
      "title": "Raise morale"
     },
     "empty": "",
+    "headerSections": " ship hero journal tradebook nations items ",
     "headerSection": "ship",
     "left": [
      {
@@ -3981,6 +3984,7 @@
      "title": "Companion ship"
     },
     "empty": "",
+    "headerSections": " ship hero journal tradebook nations items ",
     "headerSection": "ship",
     "left": [
      {
@@ -5188,6 +5192,7 @@
      "title": "<ship.shares>"
     },
     "empty": "",
+    "headerSections": " ship hero journal tradebook nations items ",
     "headerSection": "ship",
     "left": [
      {
@@ -6428,6 +6433,7 @@
      "title": "Swallow"
     },
     "empty": "",
+    "headerSections": " ship hero journal tradebook nations items ",
     "headerSection": "ship",
     "left": [
      {
@@ -7560,6 +7566,7 @@
      "title": "Swallow"
     },
     "empty": "",
+    "headerSections": " ship hero journal tradebook nations items ",
     "headerSection": "ship",
     "left": [
      {

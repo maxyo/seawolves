@@ -100,6 +100,7 @@ void TouchAdpNations_State(aref ui, aref out)
 	TouchLegNations_Step(ui, current);
 	TouchLegNations_Raised(ui);
 	out.title = UiOneLine(TouchLegLib_Label(model, "TITLE"));
+	TouchLegLib_Sections(model, out);
 	out.flags = false;
 	if (CheckAttribute(model, "RIGHTCHANGE_NATION")) out.flags = UiOffers("RIGHTCHANGE_NATION", "press");
 	aref nations;

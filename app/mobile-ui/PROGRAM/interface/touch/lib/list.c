@@ -231,11 +231,21 @@ bool TouchLib_SectionAsk(aref state, string own, string tapped)
 	return true;
 }
 
-// The hero sections of a screen's header where its window has them (`shown`): the one TouchLib_Section shows, bound.
-void TouchLib_SectionHead(aref view, aref state, string own, bool shown)
+// The hero sections of a screen's header: its own and those the game's window opens from here (`sections`.<id>; none:
+// the header has no sections); the one TouchLib_Section shows, bound.
+void TouchLib_SectionHead(aref view, aref state, string own, aref sections)
 {
 	view.headerSection = "";
-	if (!shown) return;
+	view.headerSections = "";
+	int count = GetAttributesNum(sections);
+	if (count == 0) return;
+	string offered = " " + own + " ";
+	for (int k = 0; k < count; k++)
+	{
+		string section = GetAttributeName(GetAttributeN(sections, k));
+		if (section != own) offered = offered + section + " ";
+	}
+	view.headerSections = offered;
 	view.headerSection = TouchLib_Section(state, own);
 	UiOn("header", "section");
 }

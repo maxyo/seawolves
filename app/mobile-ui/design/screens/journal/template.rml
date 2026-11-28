@@ -1,4 +1,4 @@
-<c-screen id="header" key="header" title="{{title}}" sections="{{headerSection}}" actions="{{ json(extras.actions) }}">
+<c-screen id="header" key="header" title="{{title}}" sections="{{headerSection}}" offered="{{headerSections}}" actions="{{ json(extras.actions) }}">
 <div class="jo-cols">
 <c-panel class="jo-rail" pad="0" gap="0"><t-for each="sections" as="s"><c-list-row id="section-{{s.id}}" title="{{s.label}}" value="{{opt(s.count)}}" selected="{{ s.selected ? 1 : 0 }}" dense="1"/></t-for></c-panel>
 <t-if test="section == 'quests' || section == 'docs'">

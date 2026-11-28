@@ -4,7 +4,7 @@
 // the screen's object its events hand over.
 //
 // State(ui, out), once a build:
-//   title, date ("" none); sections (the hero sections open from here); part: the part of the page shown
+//   title, date ("" none); sections.<id> (the hero sections the window opens from here: hero, ship, journal, tradebook, nations, items; none: no header sections); part: the part of the page shown
 //   pages.p<k>.{id, part ("quests", "docs", "assets", "stats"), label, selected, count (absent: not known)}
 //   entries (the page lists entries).e<k>.{key (the game's quest), label, open}; text (absent: none open).{title,
 //     records.r<k>.{date ("" none), text}}

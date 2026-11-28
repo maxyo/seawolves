@@ -122,7 +122,9 @@ void TouchNations_Show(aref game)
 	aref view;
 	makearef(view, TouchNations_View);
 	view.title = game.title;
-	view.headerSection = TouchLib_Section(&TouchNations_Header, "nations");
+	aref sections;
+	makearef(sections, game.sections);
+	TouchLib_SectionHead(view, &TouchNations_Header, "nations", sections);
 	TouchNations_Matrix(game, view);
 	TouchNations_Standing(game, view);
 	view.helpReputation = sti(game.help.standing);
@@ -139,7 +141,6 @@ void TouchNations_Build()
 	makearef(game, TouchNations.game);
 	TouchAdpNations_State(ui, game);
 	TouchNations_Show(game);
-	UiOn("header", "section");
 	UiOn("header-back", "");
 	UiOn("flags", "pick");
 	UiOn("flag-apply", "");

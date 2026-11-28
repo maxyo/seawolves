@@ -1,4 +1,4 @@
-<c-screen id="header" key="header" title="{{title}}" sections="{{headerSection}}" actions="{{ json(extras.actions) }}">
+<c-screen id="header" key="header" title="{{title}}" sections="{{headerSection}}" offered="{{headerSections}}" actions="{{ json(extras.actions) }}">
 <div class="na-cols">
 <c-panel class="na-matrix" pad="0" gap="0">
 <div class="na-grid">

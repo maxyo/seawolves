@@ -519,7 +519,7 @@ void TouchAdpCharacter_State(aref ui, aref out)
 	if (!CheckAttribute(&TouchLegCharacter, "step")) TouchLegCharacter_Step("", "", "");
 	out.title = UiOneLine(TouchLegLib_Label(model, "TITLE"));
 	out.full = sti(ui.data.full);
-	out.sections = TouchLegLib_Sections(model);
+	if (sti(out.full)) TouchLegLib_Sections(model, out);
 	// Salaries divide by the hero's skills, which the game keeps for a while with the posts of that moment: dropped
 	// as the game's own windows drop it before they fill their tables (character_all.c FillSkillTables).
 	DelBakSkillAttr(GetMainCharacter());

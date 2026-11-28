@@ -373,6 +373,7 @@
     "date": "14 сентября 1654",
     "empty": "<journal.no_quests>",
     "entry": null,
+    "headerSections": " journal hero ship tradebook nations items ",
     "headerSection": "journal",
     "list": [
      {
@@ -778,6 +779,7 @@
      ],
      "title": ""
     },
+    "headerSections": " journal hero ship tradebook nations items ",
     "headerSection": "journal",
     "list": [],
     "section": "quests",
@@ -2217,6 +2219,7 @@
    "name": "questbook-statistic",
    "props": {
     "date": "14 сентября 1654",
+    "headerSections": " journal hero ship tradebook nations items ",
     "headerSection": "journal",
     "noTables": "<journal.nothing>",
     "section": "stats",
@@ -2887,6 +2890,7 @@
    "name": "questbook-cashbook",
    "props": {
     "date": "14 сентября 1654",
+    "headerSections": " journal hero ship tradebook nations items ",
     "headerSection": "journal",
     "noTables": "<journal.nothing>",
     "section": "assets",
@@ -3596,6 +3600,7 @@
    "name": "questbook-storebook",
    "props": {
     "date": "14 сентября 1654",
+    "headerSections": " journal hero ship tradebook nations items ",
     "headerSection": "journal",
     "noTables": "<journal.nothing>",
     "section": "assets",
@@ -4196,6 +4201,7 @@
    "name": "questbook-shipplace",
    "props": {
     "date": "14 сентября 1654",
+    "headerSections": " journal hero ship tradebook nations items ",
     "headerSection": "journal",
     "noTables": "<journal.nothing>",
     "section": "assets",
@@ -4638,6 +4644,7 @@
     "date": "14 сентября 1654",
     "empty": "<journal.no_quests>",
     "entry": null,
+    "headerSections": " journal hero ship tradebook nations items ",
     "headerSection": "journal",
     "list": [
      {
@@ -5001,6 +5008,7 @@
     "date": "14 сентября 1654",
     "empty": "<journal.no_quests>",
     "entry": null,
+    "headerSections": " journal hero ship tradebook nations items ",
     "headerSection": "journal",
     "list": [],
     "section": "quests",
@@ -5387,6 +5395,7 @@
     "date": "14 сентября 1654",
     "empty": "<journal.no_quests>",
     "entry": null,
+    "headerSections": " journal hero ship tradebook nations items ",
     "headerSection": "journal",
     "list": [
      {

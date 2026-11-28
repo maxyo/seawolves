@@ -302,6 +302,7 @@
      }
     ],
     "flagsDisabled": false,
+    "headerSections": " nations hero ship journal tradebook items ",
     "headerSection": "nations",
     "helpFlag": true,
     "helpReputation": true,
@@ -843,6 +844,7 @@
      }
     ],
     "flagsDisabled": false,
+    "headerSections": " nations hero ship journal tradebook items ",
     "headerSection": "nations",
     "helpFlag": true,
     "helpReputation": true,
@@ -1147,6 +1149,7 @@
      }
     ],
     "flagsDisabled": false,
+    "headerSections": " nations hero ship journal tradebook items ",
     "headerSection": "nations",
     "helpFlag": true,
     "helpReputation": true,
@@ -1442,6 +1445,7 @@
      }
     ],
     "flagsDisabled": false,
+    "headerSections": " nations hero ship journal tradebook items ",
     "headerSection": "nations",
     "helpFlag": true,
     "helpReputation": true,

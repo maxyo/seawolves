@@ -8,7 +8,7 @@ void TouchAdpTradebook_State(aref ui, aref out)
 {
 	aref model = TouchLegLib_Model(ui);
 	out.title = TouchLib_Trim(UiOneLine(TouchLegLib_Label(model, "TITLE")));
-	out.sections = TouchLegLib_Sections(model);
+	TouchLegLib_Sections(model, out);
 	// Before the player picks a town the game shows the first one's prices without marking its row.
 	int shown = TouchLegLib_Selected(model, "TABLE_CITY");
 	if (shown < 0) shown = 0;

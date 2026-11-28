@@ -3,7 +3,7 @@
 // list of one of them, as the game recorded it. `ui` is the screen's object its events hand over.
 //
 // State(ui, out), once a build:
-//   title ("" none); sections (the hero sections open from here)
+//   title ("" none); sections.<id> (the hero sections the window opens from here, as in contracts/journal.c)
 //   places.p<k>.{key, label, sub (where it lies, "" none), flag (our flag icon, "" none), date (of its prices, ""
 //     the game has none), hour ("" none), shown (its prices are the list), can}
 //   columns.{sell, buy, stock}: the game's headings of the price list

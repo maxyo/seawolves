@@ -24,7 +24,7 @@ void TouchAdpShip_State(aref ui, aref out)
 	aref model = TouchLegLib_Model(ui);
 	DeleteAttribute(out, "");
 	out.title = TouchLib_Trim(UiOneLine(TouchLegLib_Label(model, "TITLE")));
-	out.sections = TouchLegLib_Sections(model);
+	TouchLegLib_Sections(model, out);
 	aref ships;
 	makearef(ships, out.ships);
 	TouchLegLib_Choices(model, "SHIPS_SCROLL", ships);

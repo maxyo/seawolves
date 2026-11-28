@@ -448,6 +448,7 @@
       "w": "72px"
      }
     ],
+    "headerSections": " tradebook hero ship journal nations items ",
     "headerSection": "tradebook",
     "prices": [
      {
@@ -948,6 +949,7 @@
       "w": "72px"
      }
     ],
+    "headerSections": " tradebook hero ship journal nations items ",
     "headerSection": "tradebook",
     "prices": [
      {
@@ -1244,6 +1246,7 @@
       "w": "72px"
      }
     ],
+    "headerSections": " tradebook hero ship journal nations items ",
     "headerSection": "tradebook",
     "prices": [],
     "title": "Книга цен",

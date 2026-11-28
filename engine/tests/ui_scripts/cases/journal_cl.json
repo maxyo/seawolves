@@ -539,6 +539,7 @@
     "date": "23 xxxxxxxx 1654 12:00",
     "empty": "<journal.no_quests>",
     "entry": null,
+    "headerSections": " journal ship nations ",
     "headerSection": "journal",
     "list": [],
     "section": "quests",

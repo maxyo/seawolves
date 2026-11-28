@@ -6,7 +6,7 @@
 // adapter performs it on the game's own controls and reads the answer.
 //
 // State(ui, out), once a build:
-//   title; full (the hero's window: people, officers, sections); sections (the window has the hero sections)
+//   title; full (the hero's window: people, officers, sections); sections.<id> (the hero sections the hero's window opens from here, as in contracts/journal.c)
 //   people.p<k>.{key, label, meta (the captions of their slots), image (picture, "" none)}; shown (k the game shows, -1
 //     none listed); waiting (the game is still to show the person picked: this build is a step)
 //   card.{name, rank (caption), rankValue, portrait (texture, "" none), health.{now, max}, energy.{now, max},

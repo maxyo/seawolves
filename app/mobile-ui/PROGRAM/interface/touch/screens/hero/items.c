@@ -166,7 +166,9 @@ void TouchItems_Show(aref game)
 	aref view;
 	makearef(view, TouchItems_View);
 	view.title = game.title;
-	view.headerSection = TouchLib_Section(&TouchItems_Header, "items");
+	aref sections;
+	makearef(sections, game.sections);
+	TouchLib_SectionHead(view, &TouchItems_Header, "items", sections);
 	if (CheckAttribute(game, "map"))
 	{
 		view.headerSection = "";
@@ -228,7 +230,6 @@ void TouchItems_Build()
 	aref people;
 	makearef(people, game.people);
 	TouchLib_SubjectOn(people, sti(TouchItems.open));
-	UiOn("header", "section");
 	UiOn("header-back", "");
 	UiOn("item-tabs", "select");
 	UiOn("items", "row");

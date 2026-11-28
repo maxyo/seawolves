@@ -279,6 +279,7 @@ void TouchAdpItems_State(aref ui, aref out)
 {
 	aref model = TouchLegLib_Model(ui);
 	out.title = UiOneLine(TouchLegLib_Label(model, "TITLE"));
+	TouchLegLib_Sections(model, out);
 	out.load = UiDecimal(UiOneLine(TouchLib_AfterColon(TouchLegLib_Label(model, "Weight_TEXT"))));
 	int listed = TouchLegLib_People(model, out);
 	int shown = TouchLegItems_Shown(model, out, listed);

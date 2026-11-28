@@ -441,6 +441,7 @@
      "title": "Rapier"
     },
     "empty": "<items.none>",
+    "headerSections": " items hero ship journal tradebook nations ",
     "headerSection": "items",
     "rows": [
      {
@@ -1064,6 +1065,7 @@
      "title": "Dagger"
     },
     "empty": "<items.none>",
+    "headerSections": " items hero ship journal tradebook nations ",
     "headerSection": "items",
     "rows": [
      {
@@ -1674,6 +1676,7 @@
      "title": "Rapier"
     },
     "empty": "<items.none>",
+    "headerSections": " items hero ship journal tradebook nations ",
     "headerSection": "items",
     "rows": [
      {
@@ -2279,6 +2282,7 @@
      "title": "Rapier"
     },
     "empty": "<items.none>",
+    "headerSections": " items hero ship journal tradebook nations ",
     "headerSection": "items",
     "rows": [
      {
@@ -2836,6 +2840,7 @@
      "title": "Rapier"
     },
     "empty": "<items.none>",
+    "headerSections": " items hero ship journal tradebook nations ",
     "headerSection": "items",
     "rows": [
      {
@@ -3399,6 +3404,7 @@
      "title": "Worn charm"
     },
     "empty": "<items.none>",
+    "headerSections": " items hero ship journal tradebook nations ",
     "headerSection": "items",
     "rows": [
      {
@@ -3993,6 +3999,7 @@
     ]
    ],
    "props": {
+    "headerSections": " items hero ship journal tradebook nations ",
     "headerSection": "",
     "map": {
      "image": {
@@ -4493,6 +4500,7 @@
      "title": "Rapier"
     },
     "empty": "<items.none>",
+    "headerSections": " items hero ship journal tradebook nations ",
     "headerSection": "items",
     "rows": [
      {
@@ -4716,6 +4724,7 @@
    ],
    "after": {
     "empty": "<items.none_fits>",
+    "headerSections": " items hero ship journal tradebook nations ",
     "headerSection": "items",
     "rows": [
      {

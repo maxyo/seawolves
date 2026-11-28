@@ -164,7 +164,9 @@ void TouchJournal_Build()
 	view.title = game.title;
 	view.date = game.date;
 	view.section = game.part;
-	TouchLib_SectionHead(view, &TouchJournal_Header, "journal", sti(game.sections));
+	aref sections;
+	makearef(sections, game.sections);
+	TouchLib_SectionHead(view, &TouchJournal_Header, "journal", sections);
 	TouchJournal_Rail(game, view);
 	TouchJournal_Subtabs(game, view);
 	UiOn("journal-tabs", "select");

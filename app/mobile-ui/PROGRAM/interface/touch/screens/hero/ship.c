@@ -542,7 +542,9 @@ void TouchShip_Build()
 	aref view;
 	makearef(view, TouchShip_View);
 	view.title = game.title;
-	TouchLib_SectionHead(view, &TouchShip_Header, "ship", sti(game.sections));
+	aref sections;
+	makearef(sections, game.sections);
+	TouchLib_SectionHead(view, &TouchShip_Header, "ship", sections);
 	string tab = TouchShip.tab;
 	aref tabs;
 	makearef(tabs, view.tabs);

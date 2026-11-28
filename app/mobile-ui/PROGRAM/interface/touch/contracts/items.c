@@ -6,7 +6,8 @@
 // taken off or used, and what that does, is the game's.
 //
 // State(ui, out), once a build:
-//   title; load (the weight carried as the game writes it, "" none)
+//   title; load (the weight carried as the game writes it, "" none); sections.<id> (the hero sections the window opens
+//     from here, as in contracts/journal.c)
 //   people.p<k>.{key, label, meta (the slots' captions), image (picture, "" none)}; shown (k whose things the game
 //     shows); waiting (the game is still to show the person picked, k picked: this build is a step)
 //   tabs.t<n>.{id, label, selected, can} (none: the game has no categories)

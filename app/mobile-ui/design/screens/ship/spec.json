@@ -3,6 +3,7 @@
   "doc": "Hero section «Корабль» (interface ship), filled by the script interface/touch/screens/hero/ship.c through the shapes of its json props: three tabs over the one game window. «Обзор»: the ship card and the game's figures, the guns row opening the guns' window as a sheet; «Команда»: the crew, its quality and morale, food and upkeep, the shares and the morale's raise; «Трюм»: the goods, the open one with the game's overboard window as its amount. The game's questions are dialogs.",
   "props": {
     "title": {"type": "text", "default": ""},
+    "headerSections": {"type": "text", "default": ""},
     "headerSection": {"type": "text", "default": ""},
     "tabs": {"type": "json", "default": [], "shape": {"$of": "c-screen.tabs"}},
     "tab": {"type": "text", "default": "overview"},
