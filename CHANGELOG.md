@@ -281,6 +281,8 @@
   задания). Разметка ключевых слов в тексте записей пока показывается как есть.
 - В файлах текстов игры строка вне блока «имя {текст}» больше не становится именем следующего текста: такая строка
   попадает в журнал движка с файлом и номером строки, а текст получает своё имя (в «Каждому своё» — подпись «Beach»).
+- Caribbean Legend: портрет героя на HUD открывает окно снаряжения героя (раньше — чёрный экран, и игра переставала
+  отвечать).
 
 **English**
 
@@ -566,6 +568,8 @@
   had quests). The keyword markup inside the records still shows as written.
 - In the game's text files a line outside a "name {text}" block no longer becomes the next text's name: the engine
   log names the file and line, and the text keeps its own name (in To Each His Own, the "Beach" label).
+- Caribbean Legend: the hero's portrait on the HUD opens the hero's inventory window (it gave a black screen and the
+  game stopped answering).
 
 ## 1.0.0-alpha.1 — 2026-11-26
 

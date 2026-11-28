@@ -5,7 +5,7 @@
 // whatever section F2 would reopen. It presses F2 (the "Interface" control: ProcessControls and
 // ProcessInterfaceKey refuse it in a dialogue, under water, for a dead hero, in fight mode, with an open
 // command menu, a locked menu or in a boarding fight), with the screen named the way the screens name
-// themselves for F2 (InterfaceStack.SelectMenu_node): the game has no other way to open one screen with
+// themselves for F2 (InterfaceStack.SelectMenu_node, the set's adapter:screens): the game has no other way to open one screen with
 // F2's refusals. A refused opening puts the player's previous F2 screen back.
 // The UI selects the tapped person or ship, the quest or the tab in the opened screen. No game
 // rules here.
@@ -13,11 +13,7 @@
 void AndroidOpenScreen()
 {
 	string screen = GetEventData();
-	string node = "";
-	if (screen == "character") node = "LaunchMainCharacter";
-	if (screen == "ship") node = "LaunchShipState";
-	if (screen == "journal") node = "LaunchQuestBook";
-	if (screen == "items") node = "LaunchItems";
+	string node = TouchAdpScreens_Launcher(screen);
 	if (node == "")
 	{
 		trace("AndroidOpenScreen: unknown screen " + screen);

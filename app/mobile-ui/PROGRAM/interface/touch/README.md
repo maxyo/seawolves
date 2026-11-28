@@ -240,6 +240,8 @@ keys), not flags that switch behaviours, and computes nothing the game computes.
 - the records as the running game names them (contract `records.c`, a part each game's set replaces:
   `lineages/legacy/records.c`, `lineages/cl/records.c`): `TouchAdpRecords_Quick` (the record the game's quick load
   takes), `TouchAdpRecords_Title` (a record titled as the game's own save list titles it).
+- the hero screens as the running game opens them by F2 (contract `screens.c`, a part each game's set replaces):
+  `TouchAdpScreens_Launcher` (the F2 name of the window that shows a screen; read by `android_open_screen.c`).
 - `lineages/cl/lib.c` (Caribbean Legend's set, beside the common readers): `TouchClLib_Pages` (a window's pages
   `TABBTN_<n>` with their captions and the one shown).
 

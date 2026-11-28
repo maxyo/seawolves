@@ -71,6 +71,7 @@
     {"file": "interface/touch/contracts/musket.c"},
     {"file": "interface/touch/contracts/saves.c"},
     {"file": "interface/touch/contracts/records.c"},
+    {"file": "interface/touch/contracts/screens.c"},
     {"file": "interface/touch/contracts/goods_sections.c"},
     {"file": "interface/touch/contracts/settings.c"},
     {"file": "interface/touch/contracts/hud.c"},
@@ -79,6 +80,10 @@
     {"file": "interface/android_ui_bootstrap.c"},
     {"file": "interface/touch/lineages/legacy/lib.c", "requires": ["var:GameInterface", "var:Characters", "fn:GetCharacter/1", "fn:GetFullName/1"]},
     {"file": "interface/touch/lineages/legacy/records.c", "requires": ["var:PlayerProfile"], "provides": ["adapter:records"]},
+    {
+      "file": "interface/touch/lineages/legacy/screens.c", "provides": ["adapter:screens"],
+      "requires": ["fn:LaunchMainCharacter/0", "fn:LaunchShipState/0", "fn:LaunchQuestBook/0", "fn:LaunchItems/0"]
+    },
     {
       "file": "interface/touch/lineages/legacy/rest.c",
       "provides": ["adapter:rest"],
@@ -729,6 +734,11 @@
       "binds": [{"capability": "menu_title", "interface": "mainmenu", "nodes": [["ANDROID_CONTINUE", "text"]]}]
     },
     {"file": "interface/touch/lineages/cl/lib.c", "set": "caribbean_legend"},
+    {
+      "file": "interface/touch/lineages/cl/screens.c", "set": "caribbean_legend",
+      "replaces": "interface/touch/lineages/legacy/screens.c", "provides": ["adapter:screens"],
+      "requires": ["fn:LaunchInventory/0", "fn:LaunchShipState/0", "fn:LaunchQuestBook/0"]
+    },
     {
       "file": "interface/touch/lineages/cl/records.c", "set": "caribbean_legend",
       "replaces": "interface/touch/lineages/legacy/records.c", "provides": ["adapter:records"],
