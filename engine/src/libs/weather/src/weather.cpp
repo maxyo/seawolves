@@ -193,6 +193,7 @@ void WEATHER::PushLegacyEnvironment()
 
 void WEATHER::CleanUP()
 {
+    StopSounds();
     storm::render::SetSkyClouds({});
     storm::environment::SetPointLightHours(nullptr, 0.0f);
     for (const int32_t texture : cloud_textures_)

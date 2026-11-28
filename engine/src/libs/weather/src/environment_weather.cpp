@@ -7,6 +7,7 @@
 #include "shared/layers.h"
 #include "storm/render/effects.hpp"
 #include "v_data.h"
+#include "v_sound_service.h"
 
 #include <spdlog/spdlog.h>
 
@@ -208,6 +209,59 @@ void WEATHER::UpdateEnvironment()
     state_.wind_dir = {std::sin(fFloats[whf_wind_angle]), std::cos(fFloats[whf_wind_angle])};
     state_.wind_speed = fFloats[whf_wind_speed];
     ApplyEnvironment();
+    UpdateSounds();
+}
+
+void WEATHER::UpdateSounds()
+{
+    auto *sound = static_cast<VSoundService *>(core.GetService("SoundService"));
+    if (!sound)
+        return;
+    using Proc = Pipeline::Proc;
+    using storm::weather::SoundPlace;
+    const bool sea = pipeline_.lighting == Proc::Sea;
+    const auto place = [sea](Proc proc) {
+        return proc == Proc::Noop     ? SoundPlace::None
+               : proc == Proc::Inside ? SoundPlace::Inside
+               : sea                  ? SoundPlace::Sea
+                                      : SoundPlace::Land;
+    };
+    const auto wanted =
+        storm::weather::DecideWeatherSounds(place(pipeline_.wind), place(pipeline_.rain_render), state_.wind_speed,
+                                            state_.rain);
+    // Starts, swaps or stops a loop; sets its parameters every frame. Only events the game's banks hold play: the
+    // games without them keep the sounds their scripts start.
+    const auto follow = [&](SoundLoopState &loop, const std::optional<storm::weather::SoundLoop> &want) {
+        const std::string event = want && sound->HasEvent(want->event.c_str()) ? want->event : std::string();
+        if (event != loop.event)
+        {
+            if (loop.id)
+                sound->EventStop(loop.id, 1000);
+            loop = {event, event.empty() ? 0u : sound->EventPlay(event.c_str(), nullptr, 1000, 1.0f)};
+        }
+        if (loop.id && want)
+        {
+            sound->EventSetParameter(loop.id, "Inside", want->inside);
+            sound->EventSetParameter(loop.id, want->parameter.c_str(), want->value);
+        }
+    };
+    follow(wind_sound_, wanted.wind);
+    follow(rain_sound_, wanted.rain);
+    follow(thunder_sound_, wanted.thunder ? std::optional<storm::weather::SoundLoop>(
+                                                storm::weather::SoundLoop{"Weather/WTR_Thunder", wanted.rain->inside,
+                                                                          "RainIntensity", wanted.rain->value})
+                                          : std::nullopt);
+}
+
+void WEATHER::StopSounds()
+{
+    auto *sound = static_cast<VSoundService *>(core.GetService("SoundService"));
+    for (SoundLoopState *loop : {&wind_sound_, &rain_sound_, &thunder_sound_})
+    {
+        if (sound && loop->id)
+            sound->EventStop(loop->id, 500);
+        *loop = {};
+    }
 }
 
 void WEATHER::ApplyEnvironment()

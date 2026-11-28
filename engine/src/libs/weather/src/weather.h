@@ -7,6 +7,7 @@
 #include "sky.h"
 #include "weather_base.h"
 #include "typedef.h"
+#include "weather_sounds.hpp"
 
 #include <set>
 
@@ -60,6 +61,15 @@ class WEATHER : public WEATHER_BASE
     int event_hour_ = -1;
     bool lightning_ = false, tornado_ = false;
     std::set<std::string> reported_; // problems with the data, each logged once
+    // The weather's own sound loops (weather_sounds.hpp): the event playing and its sound event id.
+    struct SoundLoopState
+    {
+        std::string event;
+        uint32_t id = 0;
+    };
+    SoundLoopState wind_sound_, rain_sound_, thunder_sound_;
+    void UpdateSounds();
+    void StopSounds();
 
     void SetBeginData();
     // The game's textured cloud layers (texture_library.json) into the drawn sky.
