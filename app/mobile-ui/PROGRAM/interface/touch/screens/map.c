@@ -79,6 +79,13 @@ void TouchMap_Build()
 	DeleteAttribute(&TouchMap, "");
 	TouchMap.title = game.title;
 	if (game.title == "") TouchMap.title = UiText("map.title");
+	UiOn("header-back", "");
+	if (game.empty != "")
+	{
+		TouchMap.empty = game.empty;
+		UiShow(&TouchMap);
+		return;
+	}
 	TouchLib_Copy(&TouchMap, "map", &game, "map");
 	aref map;
 	makearef(map, TouchMap.map);
@@ -99,7 +106,6 @@ void TouchMap_Build()
 	}
 	UiOn("map", "point");
 	UiOn("maps", "row");
-	UiOn("header-back", "");
 	UiOn("info-close", "");
 	if (CheckAttribute(&game, "colony"))
 	{

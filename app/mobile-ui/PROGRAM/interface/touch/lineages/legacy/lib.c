@@ -63,16 +63,7 @@ void TouchLegLib_Asked(aref model, aref out)
 {
 	object set;
 	if (!TouchLegLib_Question(model, &set)) UiError("no question of the game is open");
-	object lines;
-	TouchLegLib_Lines(model, set.text, &lines, "l");
-	string text = "";
-	for (int k = 0; k < GetAttributesNum(&lines); k++)
-	{
-		aref line = GetAttributeN(&lines, k);
-		if (k > 0) text += TouchLib_Newline();
-		text += line.text;
-	}
-	out.question = text;
+	out.question = TouchLegLib_Text(model, set.text);
 	out.canNo = set.no != "" && CheckAttribute(model, set.no);
 	out.no = "";
 	if (sti(set.names)) out.no = TouchLegLib_Label(model, set.no);
@@ -131,6 +122,21 @@ void TouchLegLib_Lines(aref model, string node, aref out, string prefix)
 			line.text = row.label;
 		}
 	}
+}
+
+// The texts of an optional node (TouchLegLib_Lines) as one text, a line each; "" for none.
+string TouchLegLib_Text(aref model, string node)
+{
+	object lines;
+	TouchLegLib_Lines(model, node, &lines, "l");
+	string text = "";
+	for (int k = 0; k < GetAttributesNum(&lines); k++)
+	{
+		aref line = GetAttributeN(&lines, k);
+		if (k > 0) text += TouchLib_Newline();
+		text += line.text;
+	}
+	return text;
 }
 
 // A node's first picture copied to `out` ({kind, group, image, uv}), false without one.

@@ -276,6 +276,7 @@
   списке сохранений названы так же, как в окне самой игры, без приписок «.manual» и «.quick».
 - В шапке экранов героя (персонаж, корабль, журнал, торговая книга, нации, снаряжение) только те разделы, которые окно
   игры открывает отсюда: в Caribbean Legend нет кнопок разделов, которых у неё нет и нажатие которых давало ошибку.
+- Атлас без единой карты показывает слова самой игры о том, что карт нет, вместо красной надписи «не удалось показать».
 
 **English**
 
@@ -556,6 +557,7 @@
   names records as the game's own window does, without the ".manual" and ".quick" endings.
 - The hero screens' header (character, ship, journal, trade book, nations, items) offers only the sections the game's
   window opens from there: Caribbean Legend no longer shows section buttons it lacks, whose tap raised an error.
+- The atlas without a single map shows the game's own words that there are none instead of a red "cannot show" banner.
 
 ## 1.0.0-alpha.1 — 2026-11-26
 

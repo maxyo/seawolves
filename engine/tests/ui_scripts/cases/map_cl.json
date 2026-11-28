@@ -1,0 +1,75 @@
+{
+ "$comment": "The atlas of a game that hides its map when the hero carries none and says so in its own caption (a recorded model, every text a placeholder): the screen shows the game's words, not the map.",
+ "fixture": "game-cl",
+ "cases": [
+  {
+   "name": "the atlas without maps: the game's caption, no map, the way back",
+   "capability": "map_atlas",
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 1,
+    "screenRevision": 8,
+    "screen": "mapview",
+    "widgets": [
+     {
+      "node": "FADER",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 72,
+        "imageRevision": 72,
+        "source": {
+         "group": "fader",
+         "image": "fader",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TITLE",
+      "type": "heading",
+      "label": "xxxxxxxxxxxxxxxx xxxxx",
+      "index": -1
+     },
+     {
+      "node": "STR_NOMAP",
+      "type": "text",
+      "label": "x xxx xxx xx xxxxx xxxxx",
+      "index": 0
+     },
+     {
+      "node": "STR_NOMAP",
+      "type": "text",
+      "label": "xxxxx xxxxx xxxxxx, xxxxxxxx x xxx, xxxxx x xxxxxx xxx x xxxxx xxxxxxx xxxxxx",
+      "index": 1
+     },
+     {
+      "node": "STR_NOMAP",
+      "type": "text",
+      "label": "xxxxxxxx xxxxxxxxxxxxxxx xxxxxxx, x xxxxx xxxxxx xxxxxxx xx xxxxxx xxxxxxx",
+      "index": 2
+     }
+    ]
+   },
+   "props": {
+    "empty": "x xxx xxx xx xxxxx xxxxx\nxxxxx xxxxx xxxxxx, xxxxxxxx x xxx, xxxxx x xxxxxx xxx x xxxxx xxxxxxx xxxxxx\nxxxxxxxx xxxxxxxxxxxxxxx xxxxxxx, x xxxxx xxxxxx xxxxxxx xx xxxxxx xxxxxxx",
+    "title": "xxxxxxxxxxxxxxxx xxxxx"
+   },
+   "modals": [],
+   "events": [
+    [
+     "header-back",
+     "click",
+     ""
+    ]
+   ],
+   "calls": [
+    "back "
+   ]
+  }
+ ]
+}

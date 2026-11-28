@@ -24,7 +24,7 @@
       ["INFO_BORDERS", "image"], ["STATICIMAGES", "image"]
     ],
     "map": [
-      ["MAP", "map|map_marker", true], ["TITLE", "heading|text"], ["EXIT_BTN", "button"], ["OK", "button"],
+      ["MAP", "map|map_marker"], ["STR_NOMAP", "text"], ["TITLE", "heading|text"], ["EXIT_BTN", "button"], ["OK", "button"],
       ["TABLE_MAPS", "choice"], ["STR_1", "text"], ["MAPS_LIST", "text"], ["INFO_CAPTION", "text|heading"],
       ["INFO_NATION_PICTURE", "image"], ["COLONY_*", "text"], ["IMPORT*", "text|image"], ["EXPORT*", "text|image"],
       ["CONTRABAND_CAPTION", "text"], ["AGGRESSIVE_CAPTION", "text"], ["TRADEASSISTANT_*", "text"],

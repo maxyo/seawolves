@@ -313,6 +313,14 @@ void TouchAdpMap_State(aref ui, aref out)
 	aref data;
 	makearef(data, ui.data);
 	out.title = TouchLegLib_Label(model, "TITLE");
+	out.empty = "";
+	// The game hides its map and says so in STR_NOMAP when the hero carries none (Caribbean Legend's atlas).
+	if (!CheckAttribute(model, "MAP"))
+	{
+		out.empty = TouchLegLib_Text(model, "STR_NOMAP");
+		if (out.empty == "") UiError("map: the window has no MAP and says nothing of it (STR_NOMAP)");
+		return;
+	}
 	aref map, image;
 	makearef(map, out.map);
 	makearef(image, map.image);

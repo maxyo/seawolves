@@ -6,6 +6,7 @@
       "type": "text",
       "default": ""
     },
+    "empty": {"type": "text", "default": ""},
     "map": {
       "type": "json",
       "default": {},
