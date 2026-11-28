@@ -262,6 +262,7 @@ TEST_CASE("atmosphere")
                 "twilight_ambient_intensity": 1.4, "twilight_tint": [0.4, 0.5, 0.7]})";
         };
         const std::string clouds = R"({"version": 1, "enabled": true, "rotation_speeds": [0.1, 0.3, 1],
+            "layers": {"cirrus": ["high.bmsky"], "cumulus": ["a.bmsky", "b.bmsky"], "rain": []},
             "periods": {"dawn": )" +
                                    cloud(0.67f) + R"(, "day": )" + cloud(0.28f) + R"(, "sunset": )" + cloud(0.53f) +
                                    R"(, "night": )" + cloud(1.0f) + "}}";
@@ -284,6 +285,9 @@ TEST_CASE("atmosphere")
     CHECK((atmosphere.textured_clouds->enabled && atmosphere.textured_clouds->rotation_speeds[1] == 0.3f &&
            atmosphere.textured_clouds->periods[kDay].opacity == 0.28f &&
            atmosphere.textured_clouds->periods[kNight].twilight_tint[2] == 0.7f));
+    CHECK((atmosphere.textured_clouds->layer_files[0] == std::vector<std::string>{"high.bmsky"} &&
+           atmosphere.textured_clouds->layer_files[1] == std::vector<std::string>{"a.bmsky", "b.bmsky"} &&
+           atmosphere.textured_clouds->layer_files[2].empty()));
     CHECK((atmosphere.horizon_haze->sky_width_degrees == 8.6f &&
            atmosphere.horizon_haze->colors[kNight].brightness == 0.9f));
     CHECK((atmosphere.land->periods[kNight].attenuation_distance == 30 &&

@@ -72,8 +72,9 @@ class WEATHER : public WEATHER_BASE
     void StopSounds();
 
     void SetBeginData();
-    // The game's textured cloud layers (texture_library.json) into the drawn sky.
+    // The game's textured cloud layers (texture_library.json, else the atmosphere's cloud files) into the drawn sky.
     void LoadClouds();
+    void LoadCloudFiles();
     // The environment of the scripts' attributes (environment::EvaluateLegacy).
     void PushLegacyEnvironment();
     // state_ to the renderer, the device and those that ask WEATHER where the light stands.

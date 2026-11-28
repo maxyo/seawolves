@@ -591,13 +591,16 @@ GeneratedClouds::Remap GeneratedClouds::ForCover(float cover) const
     return {t - 0.5f * kCloudEdgeWidth, 1.0f / kCloudEdgeWidth};
 }
 
-GeneratedClouds GenerateClouds()
+GeneratedClouds GenerateClouds(bool base)
 {
     ParallelFor workers;
     GeneratedClouds out;
-    const std::vector<Texel> base = MakeCumulus(workers);
-    out.threshold = CoverThresholds(base);
-    out.base = Pack(base, kBaseCloudSize, kCumulusPositive, kCumulusNegative, out.ForCover(0.5f));
+    if (base)
+    {
+        const std::vector<Texel> cumulus = MakeCumulus(workers);
+        out.threshold = CoverThresholds(cumulus);
+        out.base = Pack(cumulus, kBaseCloudSize, kCumulusPositive, kCumulusNegative, out.ForCover(0.5f));
+    }
     out.rain = Pack(MakeDeck(workers), kRainCloudSize, kRainPositive, kRainNegative, {0.0f, 1.0f});
     return out;
 }

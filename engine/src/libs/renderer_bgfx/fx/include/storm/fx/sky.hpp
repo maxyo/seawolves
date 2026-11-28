@@ -7,6 +7,9 @@
 
 #include <bgfx/bgfx.h>
 
+#include <array>
+#include <filesystem>
+
 namespace storm::fx
 {
 
@@ -28,8 +31,13 @@ class Sky
     // The game's sun and moon sprites (bgfx::TextureHandle::idx, 0xffff: none, no disc). The caller keeps them alive.
     void SetDiscs(uint16_t sun, uint16_t moon);
     // A game's textured cloud layers; without a base layer the clouds are layers made here (GenerateClouds), made on
-    // the first call without one. The caller keeps the game's cubes alive.
+    // the first call without one, and so is the rain layer of a game without one. The caller keeps the game's cubes
+    // alive.
     void SetCloudLayers(const CloudLayers &layers);
+    // A game's baked cloud files (cloud_file.hpp; base, upper, rain, an empty path for a layer without one) as its
+    // textured layers, read again only when they differ from the last call's. A file that cannot be read is
+    // reported and its layer is drawn as SetCloudLayers draws a missing one.
+    void SetCloudFiles(const std::array<std::filesystem::path, 3> &files);
 
     // FX_AERIAL variant of the fixed-function emulator: set u_fxAerial (needs the scene's world -> view matrix)
     // for the next draw call.
@@ -47,7 +55,7 @@ class Sky
     void EnsureResources();
     bool Textured() const; // the game's base layer's cubes are there
     void EnsureGenerated();
-    const CloudLayers &Layers() const; // the game's layers, or the generated ones
+    CloudLayers Layers() const; // the game's layers (the generated rain layer where it has none), or the generated ones
 
     WeatherInput weather_{};
     SkyState state_{};
@@ -65,6 +73,11 @@ class Sky
     std::array<bgfx::TextureHandle, 4> generated_cubes_ = {
         {BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE}};
     GeneratedClouds generated_cover_{};
+    // The cloud files' layers, their paths and cubes (base A, B, upper A, B, rain A, B).
+    CloudLayers file_layers_{};
+    std::array<std::filesystem::path, 3> files_{};
+    std::array<bgfx::TextureHandle, 6> file_cubes_ = {{BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE,
+                                                       BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE}};
     // base, upper, rain: positive, negative. Each starts invalid: a zeroed handle is uniform 0, not "none".
     std::array<bgfx::UniformHandle, 6> s_cubes_ = {{BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE,
                                                     BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE}};

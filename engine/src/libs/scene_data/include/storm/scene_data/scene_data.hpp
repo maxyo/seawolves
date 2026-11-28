@@ -294,6 +294,9 @@ struct TexturedClouds
     bool enabled = false;
     std::array<float, 3> rotation_speeds{}; // the upper, base and rain layers'; 0 holds a layer, below 0 reverses it
     std::array<CloudPeriod, kPeriods> periods{};
+    // The baked cloud files (.bmsky, under Resource/Textures/WEATHER/Cloud) each layer may draw, as written: the
+    // upper (cirrus), base (cumulus) and rain layers'. Empty: the layer has none.
+    std::array<std::vector<std::string>, 3> layer_files;
 };
 
 struct Atmosphere

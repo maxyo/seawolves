@@ -101,6 +101,10 @@ class Host
     {
         sky_.SetCloudLayers(layers);
     }
+    void set_sky_cloud_files(const std::array<std::filesystem::path, 3> &files)
+    {
+        sky_.SetCloudFiles(files);
+    }
     glm::vec3 scene_ambient() const
     {
         return environment::SideAmbient(env_);

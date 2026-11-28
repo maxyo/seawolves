@@ -2,6 +2,8 @@
 
 #include "gpu_util.hpp"
 
+#include "storm/fx/cloud_file.hpp"
+
 #include "storm/render/log.hpp"
 
 #include <algorithm>
@@ -18,13 +20,24 @@ namespace
 constexpr uint16_t kSkyUniforms = 23 + kHazeAzimuths; // u_fxSky, fs_fx_sky.sc
 constexpr uint8_t kFirstCube = 3;                     // s_fxCloud*, fs_fx_sky.sc
 
+bool Drawn(const CloudLayer &layer)
+{
+    return layer.positive != bgfx::kInvalidHandle && layer.negative != bgfx::kInvalidHandle;
+}
+
 // A textured layer's uniform: its turn's cosine and sine, its radiance scale (0: no layer) and its ambient response's
 // scale (below 0: the mean of its six responses).
 glm::vec4 LayerUniform(const CloudLayer &layer, float turn)
 {
-    const bool drawn = layer.positive != bgfx::kInvalidHandle && layer.negative != bgfx::kInvalidHandle;
-    return {std::cos(turn), std::sin(turn), drawn ? layer.radiance_scale : 0.0f,
+    return {std::cos(turn), std::sin(turn), Drawn(layer) ? layer.radiance_scale : 0.0f,
             layer.has_ambient ? layer.ambient_scale : -1.0f};
+}
+
+// One cube of RGBA8 faces (cloud_cubes.hpp's order) with the given creation flags.
+bgfx::TextureHandle Cube(const std::vector<uint8_t> &texels, int size, uint64_t flags)
+{
+    return bgfx::createTextureCube(uint16_t(size), false, 1, bgfx::TextureFormat::RGBA8, flags,
+                                   bgfx::copy(texels.data(), uint32_t(texels.size())));
 }
 } // namespace
 
@@ -44,7 +57,10 @@ void Sky::Shutdown()
         Destroy(cube);
     for (bgfx::TextureHandle &cube : generated_cubes_)
         Destroy(cube);
+    for (bgfx::TextureHandle &cube : file_cubes_)
+        Destroy(cube);
     generated_ = {};
+    files_ = {};
     Destroy(program_);
     resources_ = false;
 }
@@ -70,42 +86,88 @@ void Sky::SetCloudLayers(const CloudLayers &layers)
 {
     clouds_ = layers;
     state_valid_ = false;
-    if (!Textured())
-        EnsureGenerated();
+    EnsureGenerated();
+}
+
+void Sky::SetCloudFiles(const std::array<std::filesystem::path, 3> &files)
+{
+    if (files != files_)
+    {
+        files_ = files;
+        for (bgfx::TextureHandle &cube : file_cubes_)
+            Destroy(cube);
+        file_layers_ = {};
+        file_layers_.ambient_strength = kGeneratedCloudAmbient;
+        const std::array<CloudLayer *, 3> layers = {&file_layers_.base, &file_layers_.upper, &file_layers_.rain};
+        for (size_t i = 0; i < files.size(); ++i)
+        {
+            if (files[i].empty())
+                continue;
+            const auto started = std::chrono::steady_clock::now();
+            std::string error;
+            const std::optional<CloudFile> file = ReadCloudFile(files[i], kCloudFileFace, error);
+            if (!file)
+            {
+                render::Log().error("fx: the cloud file {} is not read ({}): its layer is not drawn", files[i].string(),
+                                    error);
+                continue;
+            }
+            // The file's responses are linear.
+            file_cubes_[2 * i] = Cube(file->cube.a, file->cube.size, 0);
+            file_cubes_[2 * i + 1] = Cube(file->cube.b, file->cube.size, 0);
+            *layers[i] = {file_cubes_[2 * i].idx, file_cubes_[2 * i + 1].idx, file->cube.radiance_scale,
+                          file->ambient_scale, file->has_ambient};
+            render::Log().info(
+                "fx: sky clouds from {} ({} texels a face) in {:.0f} ms", files[i].filename().string(), file->cube.size,
+                std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count());
+        }
+    }
+    SetCloudLayers(file_layers_);
 }
 
 bool Sky::Textured() const
 {
-    return clouds_.base.positive != bgfx::kInvalidHandle && clouds_.base.negative != bgfx::kInvalidHandle;
+    return Drawn(clouds_.base);
 }
 
-const CloudLayers &Sky::Layers() const
+CloudLayers Sky::Layers() const
 {
-    return Textured() ? clouds_ : generated_;
+    if (!Textured())
+        return generated_;
+    CloudLayers layers = clouds_;
+    if (!Drawn(layers.rain))
+        layers.rain = generated_.rain;
+    return layers;
 }
 
 void Sky::EnsureGenerated()
 {
-    if (bgfx::isValid(generated_cubes_[0]))
+    // The base layer for a game without its own; the rain layer for one without its own rain layer.
+    const bool base = !Textured() && !bgfx::isValid(generated_cubes_[0]);
+    const bool rain = (!Textured() || !Drawn(clouds_.rain)) && !bgfx::isValid(generated_cubes_[2]);
+    if (!base && !rain)
         return;
     const auto started = std::chrono::steady_clock::now();
-    generated_cover_ = GenerateClouds();
-    const auto cube = [](const std::vector<uint8_t> &texels, int size, uint64_t format) {
-        return bgfx::createTextureCube(uint16_t(size), false, 1, bgfx::TextureFormat::RGBA8, format,
-                                       bgfx::copy(texels.data(), uint32_t(texels.size())));
-    };
+    const GeneratedClouds made = GenerateClouds(base);
     // The responses are sRGB-encoded, the alpha linear (cloud_cubes.hpp).
     constexpr uint64_t kSrgb = BGFX_TEXTURE_SRGB;
-    const CloudCube &base = generated_cover_.base, &rain = generated_cover_.rain;
-    generated_cubes_ = {cube(base.a, base.size, kSrgb), cube(base.b, base.size, kSrgb), cube(rain.a, rain.size, kSrgb),
-                        cube(rain.b, rain.size, kSrgb)};
-    generated_.base = {generated_cubes_[0].idx, generated_cubes_[1].idx, base.radiance_scale, 0.0f, false};
-    generated_.rain = {generated_cubes_[2].idx, generated_cubes_[3].idx, rain.radiance_scale, 0.0f, false};
+    if (base)
+    {
+        generated_cover_.threshold = made.threshold;
+        generated_cubes_[0] = Cube(made.base.a, made.base.size, kSrgb);
+        generated_cubes_[1] = Cube(made.base.b, made.base.size, kSrgb);
+        generated_.base = {generated_cubes_[0].idx, generated_cubes_[1].idx, made.base.radiance_scale, 0.0f, false};
+    }
+    if (rain)
+    {
+        generated_cubes_[2] = Cube(made.rain.a, made.rain.size, kSrgb);
+        generated_cubes_[3] = Cube(made.rain.b, made.rain.size, kSrgb);
+        generated_.rain = {generated_cubes_[2].idx, generated_cubes_[3].idx, made.rain.radiance_scale, 0.0f, false};
+    }
     generated_.ambient_strength = kGeneratedCloudAmbient;
-    render::Log().info("fx: sky clouds made in {:.0f} ms",
-                       std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count());
-    generated_cover_.base = {};
-    generated_cover_.rain = {};
+    render::Log().info("fx: sky clouds made in {:.0f} ms ({})",
+                       std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count(),
+                       base ? "base and rain layers" : "the rain layer: the game's clouds have none");
 }
 
 void Sky::EnsureResources()
@@ -129,11 +191,10 @@ void Sky::EnsureResources()
 void Sky::Draw(bgfx::ViewId view, const std::array<glm::vec3, 3> &corners, bool flip_y)
 {
     EnsureResources();
-    if (!Textured())
-        EnsureGenerated();
+    EnsureGenerated();
     if (!bgfx::isValid(program_))
         return;
-    const CloudLayers &clouds = Layers();
+    const CloudLayers clouds = Layers();
     // A game's layers show as their alpha says; the generated base layer's alpha is cut at its cover's threshold.
     const GeneratedClouds::Remap base =
         Textured() ? GeneratedClouds::Remap{} : generated_cover_.ForCover(weather_.clouds);

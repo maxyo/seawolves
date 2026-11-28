@@ -59,7 +59,7 @@ void WEATHER::LoadClouds()
 {
     if (!data_ || !data_->clouds)
     {
-        storm::render::SetSkyClouds({});
+        LoadCloudFiles();
         return;
     }
     const storm::scene_data::CloudPreset &preset = *data_->clouds;
@@ -98,6 +98,28 @@ void WEATHER::LoadClouds()
     layers.rain = layer(preset.rain, "rain");
     layers.ambient_strength = preset.ambient_strength;
     storm::render::SetSkyClouds(layers);
+}
+
+void WEATHER::LoadCloudFiles()
+{
+    const storm::scene_data::TexturedClouds *clouds =
+        data_ && data_->atmosphere && data_->atmosphere->textured_clouds && data_->atmosphere->textured_clouds->enabled
+            ? &*data_->atmosphere->textured_clouds
+            : nullptr;
+    if (!clouds || std::ranges::all_of(clouds->layer_files, [](const auto &files) { return files.empty(); }))
+    {
+        storm::render::SetSkyClouds({});
+        return;
+    }
+    // The atmosphere lists the upper, base and rain layers' files; the sky takes base, upper, rain. Of several files
+    // for a layer the first: which one their engine draws when is not known.
+    std::array<std::filesystem::path, 3> paths;
+    constexpr std::array<size_t, 3> kSkyLayer = {1, 0, 2};
+    for (size_t i = 0; i < clouds->layer_files.size(); ++i)
+        if (!clouds->layer_files[i].empty())
+            paths[kSkyLayer[i]] = std::filesystem::path(
+                fio->ConvertPathResource(("resource\\textures\\weather\\cloud\\" + clouds->layer_files[i].front()).c_str()));
+    storm::render::SetSkyCloudFiles(paths);
 }
 
 void WEATHER::SetBeginData()
@@ -194,7 +216,10 @@ void WEATHER::PushLegacyEnvironment()
 void WEATHER::CleanUP()
 {
     StopSounds();
-    storm::render::SetSkyClouds({});
+    // The sky lets go of the cloud textures released here; the renderer keeps the cloud files' cubes it owns for the
+    // next place (made anew, the sky's layers would be generated in between).
+    if (!cloud_textures_.empty())
+        storm::render::SetSkyClouds({});
     storm::environment::SetPointLightHours(nullptr, 0.0f);
     for (const int32_t texture : cloud_textures_)
         pRS->TextureRelease(texture);

@@ -112,6 +112,9 @@ void SetSkyDiscs(uint16_t sun, uint16_t moon);
 // A game's textured cloud layers for the drawn sky (a base layer without cubes: clouds from noise), kept alive by the
 // caller until it replaces them.
 void SetSkyClouds(const fx::CloudLayers &layers);
+// A game's baked cloud files for the drawn sky (base, upper, rain; an empty path: none), read by the renderer when
+// they change (fx::Sky::SetCloudFiles).
+void SetSkyCloudFiles(const std::array<std::filesystem::path, 3> &files);
 // The drawn sky's colour at the horizon (linear, on the display's scale), for fog that takes the sky's colour.
 glm::vec3 SkyHorizon();
 // The scene's fill light of this frame's environment with the drawn sky's part in it (linear, scene units).

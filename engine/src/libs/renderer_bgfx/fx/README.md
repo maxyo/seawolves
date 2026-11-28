@@ -103,6 +103,14 @@ game's layers show their alpha as it is).
 
 - A game that ships cloud textures (`render::SetSkyClouds`, from `texture_library.json`'s cloud preset) draws its
   own. The cubes load as shipped (2048² BC3, one level: 25 MB per cube, 150 MB for the three layers).
+- A game whose atmosphere lists baked cloud files (`render::SetSkyCloudFiles`, Caribbean Legend 2.0's `.bmsky` in
+  `atmosphere.json` `textured_clouds.layers`: the first file of each layer) draws those (`cloud_file.cpp`). A file is
+  a zip archive: a JSON manifest (format, model `scalar-six-way-v1`, the light and ambient scales) and BC5 cubes of
+  1024² or 2048² faces with their mips, two channels each: the responses to light from +x and +y, +z and -x, -y and
+  -z, and the coverage and the ambient response (the responses premultiplied by the coverage, linear), and a horizon
+  map of a cube per sun direction of the bake, which is not read. The level of at most 512² is decoded into the two
+  RGBA8 cubes of the textured layers (12.6 MB a layer; 48 ms for a 1024² file, 170 ms for a 2048² one on a desktop
+  CPU). Its rain layer lists no file: the rain layer is generated (below, the rain deck alone, 25 ms).
 - For a game without them the sky makes a base and a rain layer at load (`GenerateClouds`, `cloud_cubes.cpp`; about
   1 s on four threads of a desktop CPU; 256² and 128² RGBA8 faces, 3.9 MB, and 1.9 MB of noise while it
   works). The base layer is Schneider's cumulus ("The Real-time Volumetric Cloudscapes of Horizon Zero Dawn",

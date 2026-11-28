@@ -339,7 +339,7 @@ void CheckSky()
     // The generated layers (cloud_cubes.hpp): the cut leaves the share of the sky above the horizon the cover asks
     // for; the clouds have a lit and a shadowed side and are not of one tone; the rain deck is opaque above the
     // horizon and empty below.
-    const GeneratedClouds clouds = GenerateClouds();
+    const GeneratedClouds clouds = GenerateClouds(true);
     const auto direction = [](int face, int x, int y, int size) {
         const float u = 2.0f * (float(x) + 0.5f) / float(size) - 1.0f,
                     v = 2.0f * (float(y) + 0.5f) / float(size) - 1.0f;

@@ -1,6 +1,8 @@
 // Resource/INI/atmosphere.json: the haze band at the horizon, the height fog of land and sea and the textured clouds'
-// look, per period.
+// look, per period, and the files of its layers.
 #include "json_reader.hpp"
+
+#include <algorithm>
 
 namespace storm::scene_data
 {
@@ -186,6 +188,15 @@ void ReadClouds(Reader &reader, const Json &object, const std::string &path, Tex
             reader.Bool(value, child, clouds.enabled);
         else if (key == "rotation_speeds")
             reader.Floats(value, child, clouds.rotation_speeds);
+        else if (key == "layers")
+            reader.Object(value, child, [&](const std::string &layer, const Json &files, const std::string &at) {
+                constexpr std::array<std::string_view, 3> kLayers = {"cirrus", "cumulus", "rain"};
+                const auto found = std::ranges::find(kLayers, layer);
+                if (found == kLayers.end())
+                    return false;
+                reader.StringList(files, at, clouds.layer_files[size_t(found - kLayers.begin())]);
+                return true;
+            });
         else if (key == "periods")
             ReadPeriods(reader, value, child, {"dawn", "day", "sunset", "night"}, clouds.periods,
                         [&](const Json &v, const std::string &p, CloudPeriod &period) {

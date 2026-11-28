@@ -41,6 +41,7 @@ inline constexpr int kBaseCloudSize = 256, kRainCloudSize = 128;
 // The layers' base (metres); the height of the highest cumulus top over it; the rain deck's depth.
 inline constexpr float kCloudBase = 1500.0f, kCloudDepth = 2200.0f, kRainDepth = 2000.0f;
 
-GeneratedClouds GenerateClouds();
+// The rain layer, and the base layer when `base` (a game's own base layer needs none).
+GeneratedClouds GenerateClouds(bool base);
 
 } // namespace storm::fx

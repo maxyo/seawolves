@@ -1379,6 +1379,11 @@ void SetSkyClouds(const fx::CloudLayers &layers)
     effects::Host::instance().set_sky_clouds(layers);
 }
 
+void SetSkyCloudFiles(const std::array<std::filesystem::path, 3> &files)
+{
+    effects::Host::instance().set_sky_cloud_files(files);
+}
+
 glm::vec3 SkyHorizon()
 {
     return effects::Host::instance().sky_horizon();
