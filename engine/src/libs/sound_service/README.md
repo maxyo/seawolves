@@ -26,6 +26,10 @@ describes it, without FMOD:
 - not interpreted: effects and their automations, modulators, point shapes, buses, snapshots.
 
 An unknown event name is logged once and not played; each event logs one line the first time it plays. Event voices
-are ordinary FX voices. Their samples are Ogg files under the cache root (`Sounds/<bank>-<size>-<time>/`): the first
-sample asked of a bank converts all of its samples in one read of the bank (logged with its time), so a cleared
-cache converts again.
+are ordinary FX voices. Their samples are Ogg files under the cache root (`Sounds/<bank>-<size>-<time>/`): where each
+sample lies in its bank is read at start, and a sample is read and converted when it first plays (each new slowest
+conversion is logged), so a cleared cache converts again.
+
+The engine starts some events itself where the game's engine did: the weather's wind, rain and thunder loops
+(`libs/weather`, `weather_sounds.hpp`), only for events the banks hold (`HasEvent`); a ship keeps a bound event at
+its place (`MSG_SHIP_BIND_SOUND`, `libs/ship`).

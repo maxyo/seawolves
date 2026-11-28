@@ -118,6 +118,9 @@ class VSoundService : public SERVICE
     virtual void EventSetPosition(uint32_t id, const glm::vec3 &position) = 0;
     virtual void EventRelease(const char *name) = 0;
     virtual uint32_t EventFind(const char *name) = 0;
+    // Whether the game's sound banks hold the event (for sounds the engine itself starts).
+    virtual bool HasEvent(const char *name) = 0;
+    virtual bool EventPlaying(uint32_t id) = 0;
 
     // Service functions
     virtual void SetMasterVolume(float _fxVolume, float _musicVolume, float _speechVolume) = 0;

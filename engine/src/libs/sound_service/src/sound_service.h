@@ -32,6 +32,15 @@ class SoundService : public VSoundService
     std::unique_ptr<MixerVoices> eventVoices;
     std::unique_ptr<storm::sound::SoundEvents> events;
     std::vector<std::filesystem::path> bankFiles;
+    // Where each bank sample lies in its bank file ([bank][image][sample]), read at start; a sample is read and
+    // converted into the cache when it first plays.
+    struct BankSample
+    {
+        storm::audio_import::Fsb5Sample sample; // data: empty
+        uint64_t offset = 0, size = 0;
+    };
+    std::vector<std::vector<std::vector<BankSample>>> bankSamples;
+    double slowestConversion = 0;
     std::chrono::steady_clock::time_point lastEventUpdate{};
     void LoadSoundBanks();
     std::string BankSampleFile(size_t bank, const storm::audio_import::BankWaveform &waveform);
@@ -138,6 +147,8 @@ class SoundService : public VSoundService
     void EventSetPosition(uint32_t id, const glm::vec3 &position) override;
     void EventRelease(const char *name) override;
     uint32_t EventFind(const char *name) override;
+    bool HasEvent(const char *name) override;
+    bool EventPlaying(uint32_t id) override;
 
     // Service functions
     void SetMasterVolume(float _fxVolume, float _musicVolume, float _speechVolume) override;

@@ -251,6 +251,7 @@ void SoundService::LoadSoundBanks()
     std::error_code ec;
     if (!std::filesystem::is_directory(dir, ec))
         return; // the game has no sound banks: no sound events (its sounds are the aliases' files)
+    const auto started = std::chrono::steady_clock::now();
     std::vector<storm::audio_import::BankEvents> loaded;
     std::vector<storm::audio_import::StringEntry> strings;
     for (const auto &entry : std::filesystem::recursive_directory_iterator(dir))
@@ -270,8 +271,25 @@ void SoundService::LoadSoundBanks()
             auto data = storm::audio_import::readBankEvents(bytes);
             if (data.events.empty())
                 continue; // Master.bank: buses only
+            std::vector<std::vector<BankSample>> images;
+            for (const auto image : storm::audio_import::findFsb5(bytes))
+            {
+                const auto fsb = storm::audio_import::parseFsb5(image);
+                if (fsb.codec != static_cast<uint32_t>(storm::audio_import::Fsb5Codec::Vorbis))
+                    throw storm::audio_import::ImportError(
+                        std::format("FSB5 codec {} is not supported (only Vorbis)", fsb.codec));
+                auto &samples = images.emplace_back();
+                for (auto sample : fsb.samples)
+                {
+                    const uint64_t offset = static_cast<uint64_t>(sample.data.data() - bytes.data());
+                    const uint64_t size = sample.data.size();
+                    sample.data = {};
+                    samples.push_back({std::move(sample), offset, size});
+                }
+            }
             loaded.push_back(std::move(data));
             bankFiles.push_back(entry.path());
+            bankSamples.push_back(std::move(images));
         }
         catch (const std::exception &e)
         {
@@ -295,11 +313,13 @@ void SoundService::LoadSoundBanks()
         count += bank.events.size();
         events->addBank(std::move(bank));
     }
-    core.Trace("Sound events: %zu events in %zu banks, %zu names", count, bankFiles.size(), strings.size());
+    core.Trace("Sound events: %zu events in %zu banks, %zu names, read in %.0f ms", count, bankFiles.size(),
+               strings.size(),
+               std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count());
 }
 
-// The Ogg file of a bank sample under the cache root. The first sample asked of a bank converts all of its samples
-// (one read of the bank), named by the bank's size and time so a changed bank converts again.
+// The Ogg file of a bank sample under the cache root, made from the sample's bytes in the bank when it first plays
+// (a few milliseconds). The folder is named by the bank's size and time, so a changed bank converts again.
 std::string SoundService::BankSampleFile(size_t bank, const storm::audio_import::BankWaveform &waveform)
 {
     namespace ai = storm::audio_import;
@@ -307,40 +327,39 @@ std::string SoundService::BankSampleFile(size_t bank, const storm::audio_import:
     const auto stamp = std::filesystem::last_write_time(file).time_since_epoch().count();
     const auto dir = fs::GetCachePath() / "Sounds" /
                      std::format("{}-{}-{}", file.stem().string(), std::filesystem::file_size(file), stamp);
-    const auto name = [&](uint32_t image, uint32_t sample) {
-        return dir / std::format("{}-{}.ogg", image, sample);
-    };
-    const auto wanted = name(waveform.image, waveform.sample);
-    if (std::filesystem::exists(dir / "complete"))
-        return wanted.string();
+    const auto ogg = dir / std::format("{}-{}.ogg", waveform.image, waveform.sample);
+    if (std::filesystem::exists(ogg))
+        return ogg.string();
+    const BankSample &entry = bankSamples.at(bank).at(waveform.image).at(waveform.sample);
     const auto started = std::chrono::steady_clock::now();
+    ai::Bytes data(entry.size);
     std::ifstream in(file, std::ios::binary);
-    const ai::Bytes bytes((std::istreambuf_iterator<char>(in)), {});
+    in.seekg(static_cast<std::streamoff>(entry.offset));
+    if (!in.read(reinterpret_cast<char *>(data.data()), static_cast<std::streamsize>(data.size())))
+        throw ai::ImportError("cannot read the sample from " + file.string());
+    ai::Fsb5Sample sample = entry.sample;
+    sample.data = data;
+    const ai::Bytes bytes = ai::remuxFsb5Vorbis(sample, ai::VorbisSetupTable::builtIn());
     std::filesystem::create_directories(dir);
-    size_t samples = 0;
-    const auto images = ai::findFsb5(bytes);
-    for (uint32_t i = 0; i < images.size(); ++i)
+    const auto part = std::filesystem::path(ogg).concat(".part");
+    std::ofstream(part, std::ios::binary).write(reinterpret_cast<const char *>(bytes.data()), bytes.size());
+    std::filesystem::rename(part, ogg);
+    const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count();
+    if (ms > slowestConversion)
     {
-        const ai::Fsb5 fsb = ai::parseFsb5(images[i]);
-        if (fsb.codec != static_cast<uint32_t>(ai::Fsb5Codec::Vorbis))
-            throw ai::ImportError(std::format("FSB5 codec {} is not supported (only Vorbis)", fsb.codec));
-        for (uint32_t s = 0; s < fsb.samples.size(); ++s, ++samples)
-        {
-            const ai::Bytes ogg = ai::remuxFsb5Vorbis(fsb.samples[s], ai::VorbisSetupTable::builtIn());
-            std::ofstream(name(i, s), std::ios::binary).write(reinterpret_cast<const char *>(ogg.data()), ogg.size());
-        }
+        slowestConversion = ms; // each new slowest one, to see the cost of a first play
+        core.Trace("Sound sample '%s' of '%s' converted into the cache in %.1f ms (%zu KB)", entry.sample.name.c_str(),
+                   file.filename().string().c_str(), ms, bytes.size() / 1024);
     }
-    std::ofstream(dir / "complete") << samples << "\n";
-    core.Trace("Sound bank '%s': %zu samples converted into the cache in %.0f ms", file.filename().string().c_str(),
-               samples, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count());
-    return wanted.string();
+    return ogg.string();
 }
 
 uint32_t SoundService::EventPlay(const char *name, const glm::vec3 *position, int32_t fadeMs, float volume)
 {
     if (!events)
     {
-        spdlog::warn("Sound event '{}': the game has no sound banks; not played", name);
+        if (missingFiles.insert(std::string("event:") + name).second)
+            spdlog::warn("Sound event '{}': the game has no sound banks; not played", name);
         return 0;
     }
     std::optional<storm_audio::Vec3> at;
@@ -381,6 +400,14 @@ void SoundService::EventRelease(const char *name)
 uint32_t SoundService::EventFind(const char *name)
 {
     return events ? events->find(name) : 0;
+}
+bool SoundService::EventPlaying(uint32_t id)
+{
+    return events && events->playing(id);
+}
+bool SoundService::HasEvent(const char *name)
+{
+    return events && events->has(name);
 }
 
 // These four legacy entry points intentionally retain their existing behavior.

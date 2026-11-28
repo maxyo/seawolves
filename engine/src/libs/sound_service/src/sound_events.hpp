@@ -67,6 +67,10 @@ class SoundEvents
     // The oldest playing instance of the event, or 0.
     uint32_t find(const std::string &name) const;
     bool playing(uint32_t instance) const;
+    bool has(const std::string &name) const
+    {
+        return lookup(name).has_value();
+    }
 
     // Advances the timelines by `seconds`: starts placements that are due, laps loop regions, follows the parameters
     // and the listener distance, and forgets instances whose sounds have all ended.
