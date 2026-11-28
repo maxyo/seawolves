@@ -16,11 +16,13 @@
 #include "platform/frame_work.hpp"
 #include "script_state.hpp"
 #include "platform/host_hooks.hpp"
+#include "platform/stall_watch.hpp"
 #include "profiler.hpp"
 #include "save_autosave.hpp"
 #include "save_file.hpp"
 #include "save_state.hpp"
 #include "save_trash.hpp"
+#include "scene_sweep.hpp"
 
 #include <chrono>
 #include <fstream>
@@ -825,7 +827,7 @@ bool CoreImpl::ReadStateFile(const char *file_name, storm::save::Bytes &raw, sto
         spdlog::warn("Save '{}': {}", file_name, error);
     if (!storm::save::parseState(raw.data(), raw.size(), state, error))
     {
-        problem = "the script state is damaged: " + error;
+        problem = "the script state is damaged or written by another engine: " + error;
         return false;
     }
     problem = Compiler->BindStateProgram(state);
@@ -913,8 +915,9 @@ void CoreImpl::ProcessStateLoading()
 }
 
 // The load watchdog (load_watch.hpp): a load the player asked for that was refused or never
-// started. Said aloud in the log, then the game's scripts bring the menu back (the event
-// AndroidLoadFailed: app script interface/android_load_failure.c) and the UI tells the player.
+// started. Said aloud in the log and to the scripts (AndroidLoadFailed: the touch interface's
+// interface/android_load_failure.c brings the menu back), then the player is told: by the touch
+// interface, or on the desktop by a message box (engine README.md, "A refused load").
 void CoreImpl::ReportFailedLoad()
 {
     // Wall-clock time: the core's frame delta is clamped to 100 ms and would stretch the
@@ -925,13 +928,28 @@ void CoreImpl::ReportFailedLoad()
     last = now;
     if (!failure)
         return;
-    spdlog::error("LOAD FAILED: record '{}': {}; the menu is brought back", failure->record, failure->reason);
+    spdlog::error("LOAD FAILED: record '{}': {}", failure->record, failure->reason);
     if (!Compiler->HasActiveEventHandler(storm::app::script_event::AndroidLoadFailed, storm::app::script_event::AndroidLoadFailed))
-        spdlog::error("LOAD FAILED: no script handles AndroidLoadFailed; nothing brings the menu back");
+        spdlog::error("LOAD FAILED: no script handles AndroidLoadFailed; nothing but the game's own scripts brings the menu back");
     Core::Event(storm::app::script_event::AndroidLoadFailed, "ss", failure->record.c_str(), failure->reason.c_str());
 #ifdef STORM_TOUCH_UI
     storm::android::ui::state("loadFailure",
                               storm::android::uiJson({{"record", failure->record}, {"reason", failure->reason}}));
+#else
+    if (SDL_WasInit(SDL_INIT_VIDEO) == 0)
+        return; // no window, no player to tell (host checks)
+#ifdef STORM_SCENE_SWEEP
+    if (storm::scene_sweep::running())
+        return; // nobody would dismiss the box: the sweep's script takes the event as its scene's verdict
+#endif
+    // The desktop build has no string tables of its own (main.cpp ShowEngineError): the reason stays in the log.
+    const std::string name = failure->record.substr(failure->record.find_last_of("\\/") + 1);
+    const std::string text = "The save \"" + name +
+                             "\" could not be loaded. Your saves are not changed.\n\nIf the game does not respond afterwards, close it and start it again.";
+    storm::platform::stall_watch::PlayerDialog(true);
+    if (SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Load failed", text.c_str(), nullptr) != 0)
+        spdlog::error("cannot show the dialog \"Load failed\": {}", SDL_GetError());
+    storm::platform::stall_watch::PlayerDialog(false);
 #endif
 }
 

@@ -7,14 +7,15 @@
 // refused by CoreImpl::InitiateStateLoading for a damaged record. Each of those left the
 // player in front of the bare menu scene or an unchanged game, with no message.
 //
-// Whoever accepts the player's load (xinterface: the confirmed load of a save list record)
+// Whoever accepts the player's load (xinterface: the confirmed load of a save list record; COMPILER::WatchGameLoad:
+// the evntLoad the games' save windows post with the record)
 // calls Requested(); CoreImpl::ProcessStateLoading calls Loaded() once the record's state is
 // applied. Every known refusal (the description guard, InitiateStateLoading,
 // ProcessStateLoading) calls Refused() with its reason. The core frame loop calls Poll() with
 // the wall-clock time since its last call: it returns the failure once — at the first
 // refusal, or when the load is not done within kTimeoutSeconds (a frame counts
-// kMaxFrameSeconds at most, so a suspension of the app does not count). The caller then logs it, brings the menu back
-// and tells the player.
+// kMaxFrameSeconds at most, so a suspension of the app does not count). The caller then logs it and tells the scripts
+// and the player (CoreImpl::ReportFailedLoad).
 #include <optional>
 #include <string>
 

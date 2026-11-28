@@ -164,7 +164,18 @@ TEST_CASE("stall_watchdog")
         CHECK(Count(taken, "went to the background") == 1);
         CHECK(Count(taken, "moves again") == 0);
 
-        // 5. The game thread waiting on the fatal error dialog is no stall (it stays there until the process ends).
+        // 5. The game thread waiting on a message to the player is no stall; the count starts again when it is
+        // dismissed.
+        sw::PlayerDialog(true);
+        StallBlockingGameFunction(0.6);
+        sw::PlayerDialog(false);
+        StallBlockingGameFunction(0.15);
+        Frames(3);
+        taken = Take();
+        INFO(Lines(taken));
+        CHECK(Count(taken, "the game thread (tid ") == 0);
+
+        // 6. The game thread waiting on the fatal error dialog is no stall (it stays there until the process ends).
         sw::FatalDialog();
         StallBlockingGameFunction(0.6);
         taken = Take();

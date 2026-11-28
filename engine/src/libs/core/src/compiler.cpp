@@ -23,6 +23,7 @@
 #include "platform/path_fingerprint.hpp"
 #include "save_file.hpp"
 #include "save_references.hpp"
+#include "load_watch.hpp"
 #include "save_state.hpp"
 #include "script_cache.h"
 #include "script_cache_files.hpp"
@@ -1085,6 +1086,7 @@ void COMPILER::ProcessFrame(uint32_t DeltaTime)
         {
             pMsg->Invalidate();
             ForgetDeletedAttributes(pMsg);
+            WatchGameLoad(*pMsg);
             ProcessEvent(pMsg->pEventName, pMsg->pMessageClass);
         }
     }
@@ -7411,6 +7413,20 @@ bool COMPILER::LoadState(const std::vector<char> &raw, const storm::save::Parsed
     OnLoad();
 
     return true;
+}
+
+void COMPILER::WatchGameLoad(S_EVENTMSG &event)
+{
+    // The games' save windows load a record by posting this event with it (their LoadGame handles it): the player's
+    // load, watched until the record is applied (load_watch.hpp).
+    constexpr char kLoadEvent[] = "evntLoad";
+    MESSAGE *message = event.pMessageClass;
+    if (!storm::iEquals(event.pEventName, kLoadEvent) || message == nullptr || message->GetFormat().empty() ||
+        message->GetFormat()[0] != 's')
+        return;
+    const std::string record = message->String();
+    spdlog::info("load watch: '{}' asked for", record);
+    storm::loadWatch().Requested(record);
 }
 
 bool COMPILER::EventPosted(const char *name)

@@ -67,6 +67,13 @@ build installs the layers the engine lays over the game beside the executable (b
 names the application's `script-patches` folder (default: the repository's `app/script-patches`). Run it with
 `<build>/engine --game <game folder>`.
 
+**A refused load on the desktop.** A save that cannot be loaded (damaged, cut, or written by another engine) is
+refused before the running game is torn down; the reason is in the log (`LOAD FAILED`) and a message box tells the
+player. What follows is the game's own scripts' doing: a running game goes on, and Caribbean Legend returns to its
+menu, but a refusal from the main menu of «Каждому своё» leaves the menu picture without a working interface (its
+load window has closed and no script of the plain build opens the menu again): the player closes the game and starts
+it again. The touch build brings the menu back with its own script (`interface/android_load_failure.c`).
+
 **Touch interface on the desktop — development only.** `-DSTORM_TOUCH_UI=ON` (in its own build directory) builds
 the touch interface in, as on Android: the game's interfaces go to the script screens, the touch HUD is drawn, the
 left mouse button is one finger, the wheel a short drag, Escape is Back. The build also installs `layers/mobile-ui`

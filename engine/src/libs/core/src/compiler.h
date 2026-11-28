@@ -325,6 +325,7 @@ class COMPILER : public VIRTUAL_COMPILER, public storm::script::Program
 
     void AddPostEvent(S_EVENTMSG *pEM);
     bool EventPosted(const char *name);
+    static void WatchGameLoad(S_EVENTMSG &event);
     void ForgetDeletedAttributes(S_EVENTMSG *pEM);
 
     void LoadPreprocess();

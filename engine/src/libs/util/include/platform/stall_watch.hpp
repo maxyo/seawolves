@@ -11,7 +11,7 @@
 //     it hands over (Handed), the render thread each frame it finished (Done) and its present (PresentScope:
 //     Swappy / vkQueuePresentKHR / eglSwapBuffers). Busy = a handed frame not done yet.
 //   * The app's lifecycle (Background): the game thread is paused by SDL in the background, which is no stall; nor is
-//     its wait on the fatal error dialog (FatalDialog).
+//     its wait on the fatal error dialog (FatalDialog) or on a message to the player (PlayerDialog).
 #pragma once
 
 #include <array>
@@ -110,8 +110,9 @@ inline Render &render()
     return value;
 }
 inline std::atomic<bool> background{false};
-inline std::atomic<int64_t> resumed{0};       // ns of the last return to the foreground
-inline std::atomic<bool> fatal_dialog{false}; // the game thread has stopped on a fatal error and shows its dialog
+inline std::atomic<int64_t> resumed{0};        // ns of the last return to the foreground
+inline std::atomic<bool> fatal_dialog{false};  // the game thread has stopped on a fatal error and shows its dialog
+inline std::atomic<bool> player_dialog{false}; // the game thread waits on a message the player dismisses
 
 // The thread publishing its phases: the registered game thread only.
 inline thread_local bool tPublishing = false;
@@ -251,6 +252,14 @@ inline void Background(bool in_background)
 inline void FatalDialog()
 {
     fatal_dialog.store(true, std::memory_order_relaxed);
+}
+
+// The game thread waits on a message to the player and goes on once it is dismissed: no stall meanwhile.
+inline void PlayerDialog(bool open)
+{
+    if (!open)
+        resumed.store(Now(), std::memory_order_relaxed);
+    player_dialog.store(open, std::memory_order_relaxed);
 }
 
 } // namespace storm::platform::stall_watch

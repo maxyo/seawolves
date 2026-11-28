@@ -392,7 +392,16 @@ void SceneSweep_Finish()
 void SceneSweep_LoadSave()
 {
 	SetEventHandler("evntLoad", "LoadGame", 0);
+	SetEventHandler("AndroidLoadFailed", "SceneSweep_LoadFailed", 0);
 	PostEvent("evntLoad", 0, "s", SceneSweepSave());
+}
+
+// The engine refused the save (its load watch): the scene's verdict at once, not the sweep's timeout.
+void SceneSweep_LoadFailed()
+{
+	string record = GetEventData();
+	string reason = GetEventData();
+	SceneSweep_Fail("load failed: " + reason);
 }
 
 // The scene that was running when the save replaced the script state (its "begin" was written before the load).

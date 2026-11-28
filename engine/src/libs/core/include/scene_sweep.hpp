@@ -12,6 +12,8 @@
 namespace storm::scene_sweep
 {
 
+// The runner drives this engine (STORM_SCENE_SWEEP_DIR named its control directory): nobody is at the window.
+bool running();
 // Called by the renderer after each presented frame.
 void framePresented(uint32_t drawCalls);
 // Set by the renderer: returns its counters since the previous call as key=value pairs.

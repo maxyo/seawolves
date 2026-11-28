@@ -548,6 +548,11 @@ CREATE_SCRIPTLIBRIARY(SceneSweepLibrary)
 
 } // namespace
 
+bool storm::scene_sweep::running()
+{
+    return !directory.empty();
+}
+
 void storm::scene_sweep::framePresented(uint32_t drawCalls)
 {
     ++windowFrames;

@@ -56,6 +56,43 @@ void AndroidLoadFailed()
 	gLoadFailedReason = GetEventData();
 }
 
+// what the games' save window does for a load: the record goes to their LoadGame through this event
+void LoadGame()
+{
+	string record = GetEventData();
+	DelEventHandler("evntLoad", "LoadGame");
+	LoadEngineState(record);
+}
+
+int AskLoad()
+{
+	SetEventHandler("evntLoad", "LoadGame", 1);
+	PostEvent("evntLoad", 0, "s", "SAVE\Hero\Port Royal");
+	return 1;
+}
+
+int gLoadHandled = 0;
+
+void CountLoad()
+{
+	gLoadHandled = gLoadHandled + 1;
+	DelEventHandler("evntLoad", "CountLoad");
+}
+
+// events that are no load of a record: evntLoad with a number, another event with a record
+int AskNoLoad()
+{
+	SetEventHandler("evntLoad", "CountLoad", 0);
+	PostEvent("evntLoad", 0, "l", 3);
+	PostEvent("evntSaveRecord", 0, "s", "SAVE\Hero\Port Royal");
+	return 1;
+}
+
+int LoadHandled()
+{
+	return gLoadHandled;
+}
+
 void OnLoad()
 {
 }
@@ -782,6 +819,31 @@ TEST_CASE("a save the running program cannot take is refused with the game still
     CHECK(!game.Text("gLoadFailedReason").empty());
     CHECK(game.compiler.BC_SegmentIsLoaded("main.c"));
     CHECK(game.Run("Bump") == 9); // the program and its state are as they were
+}
+
+TEST_CASE("a load the game's own window asks for is watched: a record that cannot load is reported")
+{
+    Game game;
+    REQUIRE(Save(Description(19)));
+    CutState(StateSize() - 1);
+    REQUIRE(game.Run("AskLoad") == 1);
+    for (int frame = 0; frame < 2; ++frame) // the posted event runs at the next frame: LoadGame, refused
+        game.compiler.ProcessFrame(0);
+    core_internal.ProcessSaveLoad();
+    CHECK(game.Text("gLoadFailedRecord") == kSlot);
+    CHECK(!game.Text("gLoadFailedReason").empty());
+}
+
+TEST_CASE("only evntLoad with a record arms the load watch")
+{
+    Game game;
+    REQUIRE(Save(Description(21)));
+    storm::loadWatch().Loaded(); // nothing watched before
+    REQUIRE(game.Run("AskNoLoad") == 1);
+    for (int frame = 0; frame < 2; ++frame)
+        game.compiler.ProcessFrame(0);
+    CHECK(game.Run("LoadHandled") == 1);
+    CHECK(!storm::loadWatch().Armed());
 }
 
 TEST_CASE("a script call over its limit stops the scripts and every save after it")
