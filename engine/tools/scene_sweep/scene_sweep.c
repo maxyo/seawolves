@@ -227,6 +227,9 @@ void SceneSweep_Frame()
 		if(ssTime > SceneSweepLoadTimeoutMs()) SceneSweep_Fail("not loaded after " + ssTime + " ms, step " + ssStep);
 		break;
 	case SS_SETTLE:
+		// A new game that opens at sea raises its tutorial windows one after another, some seconds apart, and a
+		// window stops the game's time (the settle would never end): each is closed as it opens, until the capture.
+		if(ssKind == "newgame" && SceneSweep_AtSea() && SceneSweep_CloseWindow()) break;
 		// The loading picture fades out first; the capture must show the scene itself.
 		ssSettleTime += GetDeltaTime();
 		if(GetEntity(fader, "fader"))
@@ -580,6 +583,14 @@ bool SceneSweep_SkyLoaded()
 }
 
 // True when the current scene is on screen; advances multi-step scenes.
+// Closes the open window as the player's Escape does; false when none is open.
+bool SceneSweep_CloseWindow()
+{
+	if(!sti(InterfaceStates.Launched)) return false;
+	Event("exitCancel");
+	return true;
+}
+
 bool SceneSweep_Loaded()
 {
 	aref fader;
@@ -598,12 +609,7 @@ bool SceneSweep_Loaded()
 		if(FindLoadedLocation() >= 0) return DialogRun;
 		// A new game that opens at sea: its first window (a tutorial) is closed as the player's Escape closes it.
 		if(!SceneSweep_AtSea()) return false;
-		if(sti(InterfaceStates.Launched))
-		{
-			Event("exitCancel");
-			return false;
-		}
-		return true;
+		return !SceneSweep_CloseWindow();
 		break;
 	case "save":
 		if(SceneSweepLoads() < 2) return false;	// the game refused the save: the load timeout fails the boot
