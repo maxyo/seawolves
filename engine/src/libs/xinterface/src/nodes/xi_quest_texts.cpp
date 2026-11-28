@@ -1,5 +1,11 @@
 #include "xi_quest_texts.h"
 
+#ifdef STORM_TOUCH_UI
+#include "../rich_text.hpp"
+
+#include <spdlog/spdlog.h>
+#endif
+
 CXI_QUESTTEXTS::STRING_DESCRIBER::STRING_DESCRIBER(const char *ls)
 {
     const auto len = strlen(ls) + 1;
@@ -366,7 +372,12 @@ void CXI_QUESTTEXTS::StartQuestShow(ATTRIBUTES *pA, int qn)
             asStringList.clear();
             GetStringListForQuestRecord(asStringList, pAttr->GetThisAttr(), pAttr->GetAttribute("UserData"));
 #ifdef STORM_TOUCH_UI
-            MobileJournalAppend(m_mobileText, asStringList);
+            // the model carries a record without its rich-text markup (Caribbean Legend's expanded templates)
+            std::vector<std::string> plain;
+            for (const auto &paragraph : asStringList)
+                plain.push_back(storm::xi::RichPlainText(storm::xi::ParseRichText(
+                    paragraph, [](std::string_view tag) { spdlog::warn("quest text: unknown tag {}", tag); })));
+            MobileJournalAppend(m_mobileText, plain);
 #endif
             for (int32_t i = 0; i < asStringList.size(); i++)
             {

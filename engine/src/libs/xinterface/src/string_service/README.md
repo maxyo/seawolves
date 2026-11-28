@@ -34,4 +34,8 @@ looks in the common strings and then in the file being expanded; `$key`, `$ctx` 
 `StringFromKey` reads the files under `Localization_Assets` and replaces each `@<...>` with the next argument. What
 cannot be expanded stays in the text as written and is logged once.
 
+The engine expands a text it reads itself with `storm::texts::ExpandTemplate` (DLGO without a context, outside a
+native call): the quest book's `name {text}` texts, when they are looked up, as Caribbean Legend's engine does in its
+string service's lookup.
+
 `GetRichTextWidth(text, font, scale)` measures the rich-text markup of `../rich_text.hpp`.

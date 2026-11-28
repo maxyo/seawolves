@@ -63,6 +63,11 @@ class TextTemplates
 // nullptr while no string service exists: the natives then fail loudly
 void InstallTextTemplates(TextTemplates *templates);
 
+// A text the engine itself reads expanded as DLGO without a context expands it (Caribbean Legend's quest book: its
+// engine expands a quest text where it looks it up); the scripts' player and dialogue partner are read. Without a
+// string service the error is reported and the text comes back as it is.
+std::string ExpandTemplate(std::string_view text);
+
 // The game language changed: scripts compiled from now on include its `%language%` files.
 void SetScriptLanguage(std::string language);
 } // namespace storm::texts

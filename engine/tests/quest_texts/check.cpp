@@ -6,9 +6,9 @@ using storm::QuestTexts;
 
 namespace
 {
-bool Is(const std::string *text, const char *expected)
+bool Is(const QuestTexts::Text *text, const char *expected)
 {
-    return text && *text == expected;
+    return text && text->text == expected;
 }
 } // namespace
 
@@ -23,12 +23,14 @@ TEST_CASE("quest_texts")
     CHECK(Is(texts.Title("Treasure"), "The treasure"));
     CHECK(Is(texts.Record("Treasure", "1"), "Found a map of @<sIsland>."));
     CHECK(Is(texts.Record("treasure", "2"), "Dug it up.")); // ids compare without case
+    CHECK(!texts.Title("Treasure")->templated);             // the tagged format has no templates
 
     const auto blocks = texts.Add("Blocks.txt", "Hunt\r\n{\r\nThe hunt\r\n}\r\n\r\n"
                                                 "Hunt.0.1\r\n{\r\nTrack the $character(beast).\r\n}\r\n"
                                                 "Hunt.0.1_CTA {Track it}\r\n");
     CHECK(blocks.empty());
     CHECK(Is(texts.Title("Hunt"), "The hunt"));
+    CHECK((texts.Title("Hunt")->templated && texts.Record("Hunt", "0.1")->templated)); // blocks are templates
     CHECK(Is(texts.Record("Hunt", "0.1"), "Track the $character(beast).")); // a text id may hold dots
     CHECK(Is(texts.Record("Hunt", "0.1_CTA"), "Track it"));
     CHECK(texts.Record("Hunt", "2") == nullptr); // an absent record is no text

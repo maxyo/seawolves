@@ -3,6 +3,7 @@
 #include <algorithm>
 
 #include "core.h"
+#include "script_texts.hpp"
 
 #include "storm_assert.h"
 
@@ -47,6 +48,12 @@ std::pair<std::string_view, std::string_view::const_iterator> ReadUserDataID(con
 
 namespace storm
 {
+// As Caribbean Legend's engine: a template is expanded when it is looked up, before the record's @<...> data goes in.
+std::string QuestFileReader::Expanded(const QuestTexts::Text &text)
+{
+    return text.templated ? texts::ExpandTemplate(text.text) : text.text;
+}
+
 QuestFileReader::QuestFileReader() = default;
 QuestFileReader::~QuestFileReader() = default;
 
@@ -60,13 +67,13 @@ bool QuestFileReader::GetQuestTitle(const std::string_view &questId, const std::
 
     buffer.clear();
 
-    const std::string *title = texts_.Title(questId);
+    const auto *title = texts_.Title(questId);
     if (!title)
     {
         spdlog::warn("Can`t find title whith ID = {}", questId);
         return false;
     }
-    AssembleStringToBuffer(*title, buffer, questData_);
+    AssembleStringToBuffer(Expanded(*title), buffer, questData_);
     return true;
 }
 
@@ -74,7 +81,7 @@ std::string QuestFileReader::GetRecordText(const std::string_view &questID, cons
                                            const std::string_view &userData)
 {
     // an absent record is an answer: the scripts ask for optional ones (a quest's call to action)
-    const std::string *text = texts_.Record(questID, textID);
+    const auto *text = texts_.Record(questID, textID);
     if (!text)
         return {};
 
@@ -83,7 +90,7 @@ std::string QuestFileReader::GetRecordText(const std::string_view &questID, cons
     FillUserDataList((char *)userData.data(), questData_);
 
     std::string buffer;
-    AssembleStringToBuffer(*text, buffer, questData_);
+    AssembleStringToBuffer(Expanded(*text), buffer, questData_);
 
     return buffer;
 }

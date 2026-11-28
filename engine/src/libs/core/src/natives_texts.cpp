@@ -31,6 +31,11 @@ void SetScriptLanguage(std::string language)
 {
     core_internal.Compiler->SetScriptLanguage(std::move(language));
 }
+
+std::string ExpandTemplate(std::string_view text)
+{
+    return core_internal.Compiler->ExpandTextTemplate(text);
+}
 } // namespace storm::texts
 
 namespace storm::natives
@@ -282,3 +287,15 @@ DATA *callTextNative(TextNative native, NativeCall &call, DATA *&result)
     return result = v;
 }
 } // namespace storm::natives
+
+std::string COMPILER::ExpandTextTemplate(std::string_view text)
+{
+    if (!storm::texts::g_templates)
+    {
+        SetError("text templates: no string service");
+        return std::string(text);
+    }
+    storm::natives::NativeCall call{*this, SStack, EventMsg, {}, {}, 0, 0, FuncTab, VarTab, DefTab};
+    storm::natives::VmAccess scripts(call, nullptr);
+    return storm::texts::g_templates->Expand(text, scripts);
+}

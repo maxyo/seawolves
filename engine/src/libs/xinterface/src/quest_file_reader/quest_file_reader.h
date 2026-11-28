@@ -41,6 +41,7 @@ class QuestFileReader
 
   private:
     void ReadUserData(const std::string_view &questID, int32_t recordIndex);
+    static std::string Expanded(const QuestTexts::Text &text);
 
   private:
     std::vector<std::string> questFileNames_;

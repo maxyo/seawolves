@@ -44,7 +44,7 @@
 
 namespace fs = std::filesystem;
 
-// "script_check_test_library" for the script tests: one native the tests declare and one they do not
+// "script_check_test_library" for the script tests: natives the tests declare and one they do not
 namespace
 {
 uint32_t ScriptCheckAddOne(VS_STACK *stack)
@@ -71,6 +71,15 @@ uint32_t ScriptCheckSetReference(VS_STACK *stack)
     auto *target = static_cast<VDATA *>(stack->Pop());
     auto *holder = static_cast<VDATA *>(stack->Pop());
     holder->GetAClass()->VerifyAttributeClass("target")->SetReference(target->GetVarPointer());
+    return IFUNCRESULT_OK;
+}
+
+// ScriptCheckEngineExpand(text): the text as the engine expands one it reads (storm::texts::ExpandTemplate)
+uint32_t ScriptCheckEngineExpand(VS_STACK *stack)
+{
+    auto *text = static_cast<VDATA *>(stack->Pop());
+    const std::string expanded = storm::texts::ExpandTemplate(text->GetString());
+    static_cast<VDATA *>(stack->Push())->Set(expanded);
     return IFUNCRESULT_OK;
 }
 
@@ -101,6 +110,11 @@ class script_check_test_library : public SCRIPT_LIBRIARY
         info.pFuncName = "ScriptCheckSetReference";
         info.pFuncAddress = ScriptCheckSetReference;
         info.nArguments = 2;
+        core.SetScriptFunction(&info);
+        info.pReturnValueName = "string";
+        info.pFuncName = "ScriptCheckEngineExpand";
+        info.pFuncAddress = ScriptCheckEngineExpand;
+        info.nArguments = 1;
         core.SetScriptFunction(&info);
         info.pReturnValueName = "int";
         info.pFuncName = "ScriptCheckUnused";

@@ -138,6 +138,8 @@ class COMPILER : public VIRTUAL_COMPILER, public storm::script::Program
     VDATA *ProcessEvent(const char *event_name);
     // core.CallFunction (script_calls.cpp)
     std::optional<VDATA *> CallFunction(const char *name, MESSAGE &arguments);
+    // A text template expanded by the engine, outside a native call: DLGO without a context (natives_texts.cpp)
+    std::string ExpandTextTemplate(std::string_view text);
     void SetEventHandler(const char *event_name, const char *func_name, int32_t flag, bool bStatic = false);
     void DelEventHandler(const char *event_name, const char *func_name);
     bool HasActiveEventHandler(const char *event_name, const char *func_name);

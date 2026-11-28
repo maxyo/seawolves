@@ -39,25 +39,26 @@ std::vector<std::string> QuestTexts::Add(std::string_view fileName, std::string_
     return problems;
 }
 
-const std::string *QuestTexts::Title(std::string_view quest) const
+const QuestTexts::Text *QuestTexts::Title(std::string_view quest) const
 {
     return Find(strings::FoldedName(quest));
 }
 
-const std::string *QuestTexts::Record(std::string_view quest, std::string_view text) const
+const QuestTexts::Text *QuestTexts::Record(std::string_view quest, std::string_view text) const
 {
     return Find(RecordKey(quest, text));
 }
 
-const std::string *QuestTexts::Find(const std::string &key) const
+const QuestTexts::Text *QuestTexts::Find(const std::string &key) const
 {
     const auto found = texts_.find(key);
-    return found == texts_.end() ? nullptr : &found->second.text;
+    return found == texts_.end() ? nullptr : &found->second;
 }
 
-void QuestTexts::Put(std::string_view key, std::string_view text, std::string where, std::vector<std::string> &problems)
+void QuestTexts::Put(std::string_view key, Text text, std::vector<std::string> &problems)
 {
-    const auto [at, added] = texts_.try_emplace(strings::FoldedName(key), Text{std::string(text), where});
+    const std::string where = text.where;
+    const auto [at, added] = texts_.try_emplace(strings::FoldedName(key), std::move(text));
     if (!added)
         problems.push_back(fmt::format("{}: \"{}\" is already in {}", where, key, at->second.where));
 }
@@ -97,14 +98,14 @@ void QuestTexts::AddTagged(std::string_view fileName, std::string_view content, 
         else if (token == "#QUEST")
         {
             quest = id;
-            Put(id, text, where, problems);
+            Put(id, {std::string(text), false, where}, problems);
         }
         else if (token == "#TEXT")
         {
             if (quest.empty())
                 problems.push_back(fmt::format("{}: text \"{}\" before any quest", where, id));
             else
-                Put(fmt::format("{}.{}", quest, id), text, where, problems);
+                Put(fmt::format("{}.{}", quest, id), {std::string(text), false, where}, problems);
         }
         else
             problems.push_back(fmt::format("{}: unknown \"{}\"", where, token));
@@ -117,6 +118,6 @@ void QuestTexts::AddBlocks(std::string_view fileName, std::string_view content, 
     for (const auto &problem : parsed.problems)
         problems.push_back(fmt::format("{}: {}", Where(fileName, problem.line), problem.what));
     for (const auto &entry : parsed.entries)
-        Put(entry.name, entry.text, Where(fileName, entry.line), problems);
+        Put(entry.name, {entry.text, true, Where(fileName, entry.line)}, problems);
 }
 } // namespace storm
