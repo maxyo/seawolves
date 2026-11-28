@@ -49,11 +49,12 @@ class Player : public NPCharacter
     void StrafeWhenStop(float dltTime);
 
     bool IsDoBlock();
-    bool IsDoParry();
-    bool IsDoAttackForce();
-    bool IsDoAttackFast();
-    bool IsDoAttackRound();
-    bool IsDoAttackBreak();
+    // `classic`: what the classic scheme's keys ask for this frame (ClassicStrike)
+    bool IsDoParry(storm::location::Strike classic);
+    bool IsDoAttackForce(storm::location::Strike classic);
+    bool IsDoAttackFast(storm::location::Strike classic);
+    bool IsDoAttackRound(storm::location::Strike classic);
+    bool IsDoAttackBreak(storm::location::Strike classic);
     bool IsDoAttackFeint();
     bool IsFire();
     bool IsChangeFightMode();
@@ -66,6 +67,8 @@ class Player : public NPCharacter
     void ShootParticles(const glm::vec3 &pos, const glm::vec3 &ndir, float size, uint32_t color, int32_t num);
 
     float GetRotateH();
+    // The classic combat scheme's keys: an attack key and the modifier (fight_input.hpp).
+    storm::location::Strike ClassicStrike() const;
     // The character's "alwaysrun" (the scripts' option, run by default).
     bool alwaysRun() const;
     // The character's "input_lag_shift": how long a released sprint key still counts, seconds.

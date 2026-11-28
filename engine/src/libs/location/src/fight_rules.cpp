@@ -175,13 +175,15 @@ float FightRules::FireRepulse(float distance, const AskFloat &ask) const
 BlockOutcome FightRules::Block(const BlockInput &input, const AskFloat &backAngle) const
 {
     if (!input.victimBlocking)
-        return {false, false};
+        return {false, false, BlockBreak::front};
     constexpr float kBackAngle = 2.6179939f; // 150 degrees: a block holds within this of the facing
     if (input.defenceAngle > backAngle("Event_GetBackBlockAngle").value_or(kBackAngle))
-        return {false, true};
+        return {false, true, BlockBreak::back};
     if (input.breakAttack)
-        return {false, true};
-    return {true, false};
+        return {false, true, BlockBreak::front};
+    if (input.bypassAttack)
+        return {false, true, BlockBreak::bypass};
+    return {true, false, BlockBreak::front};
 }
 
 void FightRules::ResetAttackEvent(MESSAGE &message, LandEventLayout layout, const AttackReport &r) const

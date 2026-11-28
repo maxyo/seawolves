@@ -1,5 +1,7 @@
 #include "locomotion.hpp"
 
+#include <algorithm>
+
 #include <cmath>
 
 namespace storm::location
@@ -100,6 +102,13 @@ std::string stairsAttribute(bool fight, size_t stairsDir, bool up)
 {
     return (fight ? "fight_" : "") + std::string(dirName(static_cast<MoveDir>(stairsDir + 1))) + "_walk_stairs_" +
            (up ? "up" : "down");
+}
+
+std::string blockAttribute(bool axe, MoveDir dir)
+{
+    std::string name = std::string(axe ? "block_axe_" : "block_") + std::string(dirName(dir));
+    std::replace(name.begin(), name.end(), '-', '_');
+    return name;
 }
 
 std::optional<Easing> parseEasing(std::string_view name)

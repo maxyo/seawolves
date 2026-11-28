@@ -40,6 +40,9 @@ void Character::ReadDirectionalActions(ATTRIBUTES *actions)
         for (size_t d = 0; d < kStairsDirs; d++)
             for (size_t u = 0; u < 2; u++)
                 read(t.stairs[f][d][u], stairsAttribute(f != 0, d, u == 0));
+    for (size_t axe = 0; axe < 2; axe++)
+        for (size_t d = 0; d < kMoveDirs; d++)
+            read(t.block[axe][d], blockAttribute(axe != 0, static_cast<MoveDir>(d + 1)));
 }
 
 void Character::UpdateDirectionalData(Animation *a)
@@ -61,6 +64,25 @@ void Character::UpdateDirectionalData(Animation *a)
         for (auto &dir : fight)
             for (auto &am : dir)
                 UpdateActionMoveData(am, a);
+    for (auto &weapon : t.block)
+        for (auto &am : weapon)
+            UpdateActionMoveData(am, a);
+}
+
+MoveDir Character::BlockDir() const
+{
+    // The direction the legs are asked for while the block is held; standing without walking clips for blocks.
+    const MoveDir dir = isMove ? wantDir : MoveDir::none;
+    if (!directional || dir == MoveDir::none || !directional->block[0][dirIndex(dir)].inAnimation)
+        return MoveDir::none;
+    return dir;
+}
+
+MoveDir Character::TravelDir() const
+{
+    if (fgtCurType == fgt_block && fgtCurIndex > 0)
+        return static_cast<MoveDir>(fgtCurIndex);
+    return stride.dir;
 }
 
 void Character::StartMove(const MoveIntent &intent)
@@ -166,4 +188,23 @@ float Character::DirectionalPace() const
     MODEL *m = Model();
     Animation *a = m ? m->GetAnimation() : nullptr;
     return a ? ease(curMove->easing, a->Player(0).GetPosition()) : 1.0f;
+}
+
+bool Character::PlayBlockWalk(MoveDir dir, bool axe, bool keepPhase)
+{
+    auto &blocks = directional->block;
+    ActionMove &clip =
+        axe && blocks[1][dirIndex(dir)].inAnimation ? blocks[1][dirIndex(dir)] : blocks[0][dirIndex(dir)];
+    // A change of direction under the block goes on at the same point of the stride.
+    MODEL *m = Model();
+    Animation *a = m ? m->GetAnimation() : nullptr;
+    const float phase = keepPhase && a ? a->Player(0).GetPosition() : 0.0f;
+    if (!SetAction(clip.name, clip.tblend, std::fabs(clip.speed), clip.turnspd, true))
+    {
+        core.Trace("Character animation: not set block walk action: \"%s\"", clip.name ? clip.name : "");
+        return false;
+    }
+    if (keepPhase && a)
+        a->Player(0).SetPosition(phase);
+    return true;
 }

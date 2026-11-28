@@ -157,6 +157,7 @@ void Player::Move(float dltTime)
             }
             if (IsFight())
             {
+                const auto classic = ClassicStrike();
                 if (IsDoBlock())
                 {
                     // boal -->
@@ -169,7 +170,7 @@ void Player::Move(float dltTime)
                     // boal <--
                     Block();
                 }
-                else if (IsDoParry())
+                else if (IsDoParry(classic))
                 {
                     // boal -->
                     if (fgtCurType == fgt_block || fgtCurType == fgt_blockhit || fgtCurType == fgt_blockbreak ||
@@ -180,7 +181,7 @@ void Player::Move(float dltTime)
                     // boal <--
                     Parry();
                 }
-                else if (IsDoAttackForce())
+                else if (IsDoAttackForce(classic))
                 {
                     // boal -->
                     if (fgtCurType == fgt_block || fgtCurType == fgt_blockhit || fgtCurType == fgt_blockbreak)
@@ -190,7 +191,7 @@ void Player::Move(float dltTime)
                     // boal <--
                     Attack(FindAttackCharacter(), fgt_attack_force);
                 }
-                else if (IsDoAttackFast())
+                else if (IsDoAttackFast(classic))
                 {
                     if (fgtCurType == fgt_block || fgtCurType == fgt_blockhit || fgtCurType == fgt_blockbreak)
                     {
@@ -198,7 +199,7 @@ void Player::Move(float dltTime)
                     }
                     Attack(FindAttackCharacter(), fgt_attack_fast);
                 }
-                else if (IsDoAttackRound())
+                else if (IsDoAttackRound(classic))
                 {
                     if (fgtCurType == fgt_block || fgtCurType == fgt_blockhit || fgtCurType == fgt_blockbreak ||
                         fgtCurType == fgt_hit_attack)
@@ -207,7 +208,7 @@ void Player::Move(float dltTime)
                     }
                     Attack(FindAttackCharacter(), fgt_attack_round);
                 }
-                else if (IsDoAttackBreak())
+                else if (IsDoAttackBreak(classic))
                 {
                     if (fgtCurType == fgt_block || fgtCurType == fgt_blockhit || fgtCurType == fgt_blockbreak)
                     {
@@ -534,7 +535,7 @@ bool Player::IsDoBlock()
 #endif
 }
 
-bool Player::IsDoParry()
+bool Player::IsDoParry(storm::location::Strike classic)
 {
     CONTROL_STATE cs;
     auto bPressed = false;
@@ -544,10 +545,10 @@ bool Player::IsDoParry()
     core.Controls->GetControlState("ChrParry2", cs);
     if (cs.state == CST_ACTIVATED)
         bPressed = true;
-    return bPressed;
+    return bPressed || classic == storm::location::Strike::parry;
 }
 
-bool Player::IsDoAttackForce()
+bool Player::IsDoAttackForce(storm::location::Strike classic)
 {
     CONTROL_STATE cs;
     auto bPressed = false;
@@ -557,10 +558,10 @@ bool Player::IsDoAttackForce()
     core.Controls->GetControlState("ChrAttackForce2", cs);
     if (cs.state == CST_ACTIVATED)
         bPressed = true;
-    return bPressed;
+    return bPressed || classic == storm::location::Strike::force;
 }
 
-bool Player::IsDoAttackFast()
+bool Player::IsDoAttackFast(storm::location::Strike classic)
 {
     CONTROL_STATE cs;
     auto bPressed = false;
@@ -570,10 +571,10 @@ bool Player::IsDoAttackFast()
     core.Controls->GetControlState("ChrAttackFast2", cs);
     if (cs.state == CST_ACTIVATED)
         bPressed = true;
-    return bPressed;
+    return bPressed || classic == storm::location::Strike::fast;
 }
 
-bool Player::IsDoAttackRound()
+bool Player::IsDoAttackRound(storm::location::Strike classic)
 {
     CONTROL_STATE cs;
     auto bPressed = false;
@@ -583,10 +584,10 @@ bool Player::IsDoAttackRound()
     core.Controls->GetControlState("ChrAttackRound2", cs);
     if (cs.state == CST_ACTIVATED)
         bPressed = true;
-    return bPressed;
+    return bPressed || classic == storm::location::Strike::round;
 }
 
-bool Player::IsDoAttackBreak()
+bool Player::IsDoAttackBreak(storm::location::Strike classic)
 {
     CONTROL_STATE cs;
     auto bPressed = false;
@@ -596,7 +597,7 @@ bool Player::IsDoAttackBreak()
     core.Controls->GetControlState("ChrAttackBreak2", cs);
     if (cs.state == CST_ACTIVATED)
         bPressed = true;
-    return bPressed;
+    return bPressed || classic == storm::location::Strike::breakAttack;
 }
 
 bool Player::IsDoAttackFeint()
@@ -610,6 +611,17 @@ bool Player::IsDoAttackFeint()
     if (cs.state == CST_ACTIVATED)
         bPressed = true;
     return bPressed;
+}
+
+storm::location::Strike Player::ClassicStrike() const
+{
+    // A held key counts, as in the classic scheme a held attack key strikes again.
+    CONTROL_STATE cs;
+    const auto held = [&cs](const char *control) {
+        return core.Controls->GetControlState(control, cs) && (cs.state == CST_ACTIVE || cs.state == CST_ACTIVATED);
+    };
+    return storm::location::classicStrike(held("ChrAttackBase"), held("ChrAltAttackBase"), held("ChrAttackBreakBase"),
+                                          held("ChrAttackChoseBase"));
 }
 
 bool Player::IsFire()

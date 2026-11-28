@@ -4,6 +4,7 @@
 // host checks.
 #pragma once
 
+#include "fight_input.hpp"
 #include "land_protocol.hpp"
 #include "message.h"
 #include "npc_tactics.hpp"
@@ -76,12 +77,14 @@ struct BlockInput
     bool victimBlocking; // block or block hit
     bool breakAttack;    // a break attack
     float defenceAngle;  // radians in [0, pi] between the victim's facing and the attacker
+    bool bypassAttack;   // the strike's "Block bypass" event (not its "Attack")
 };
 
 struct BlockOutcome
 {
     bool blocked;
-    bool blockBreaks; // the victim reacts with a broken block instead of the attack's reaction
+    bool blockBreaks;     // the victim reacts with a broken block instead of the attack's reaction
+    BlockBreak breakKind; // which of the broken block's variants, when it breaks
 };
 
 // One victim hit, for the Location_CharacterAttack event.

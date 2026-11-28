@@ -109,6 +109,10 @@ struct Motion
     {
         return 1.0f;
     }
+    storm::location::MoveDir TravelDir() const
+    {
+        return stride.dir;
+    }
     Vec3 androidMotionDirection{1, 0, 0}, curPos, impulse;
     // One frame of Character::Move's travel (no animation, collision or turning).
     void step()

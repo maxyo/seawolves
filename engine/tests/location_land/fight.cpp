@@ -137,19 +137,24 @@ TEST_CASE("reach, special strikes and the shot's push follow the answers; no ans
     CHECK(rules.FireRepulse(1.0f, quiet.Float()) == 0.0f);
 }
 
-TEST_CASE("a block holds in front, breaks from behind or to a break attack")
+TEST_CASE("a block holds in front, breaks from behind, to a break attack or a bypass strike")
 {
     Scripts none;
-    CHECK_FALSE(rules.Block({false, false, 0.0f}, none.Float()).blocked);
+    CHECK_FALSE(rules.Block({false, false, 0.0f, false}, none.Float()).blocked);
     CHECK(none.asked.empty()); // the back angle is asked for a block only
-    const auto front = rules.Block({true, false, 2.0f}, none.Float());
+    const auto front = rules.Block({true, false, 2.0f, false}, none.Float());
     CHECK((front.blocked && !front.blockBreaks)); // 150 degrees without an answer
-    const auto behind = rules.Block({true, false, 2.7f}, none.Float());
-    CHECK((!behind.blocked && behind.blockBreaks));
-    CHECK(rules.Block({true, true, 0.0f}, none.Float()).blockBreaks);
+    const auto behind = rules.Block({true, false, 2.7f, false}, none.Float());
+    CHECK((!behind.blocked && behind.blockBreaks && behind.breakKind == BlockBreak::back));
+    const auto broken = rules.Block({true, true, 0.0f, false}, none.Float());
+    CHECK((broken.blockBreaks && broken.breakKind == BlockBreak::front));
+    const auto bypassed = rules.Block({true, false, 0.5f, true}, none.Float());
+    CHECK((!bypassed.blocked && bypassed.blockBreaks && bypassed.breakKind == BlockBreak::bypass));
+    // from behind the back variant wins over the strike's own
+    CHECK(rules.Block({true, true, 2.7f, true}, none.Float()).breakKind == BlockBreak::back);
     Scripts narrow;
     narrow.floats = {{"Event_GetBackBlockAngle", 1.0f}};
-    CHECK(rules.Block({true, false, 1.5f}, narrow.Float()).blockBreaks);
+    CHECK(rules.Block({true, false, 1.5f, false}, narrow.Float()).blockBreaks);
 }
 
 TEST_CASE("the attack and fire events in each game's layout")

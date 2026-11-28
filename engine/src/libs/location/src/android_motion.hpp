@@ -73,7 +73,7 @@ struct CharacterMotion
         if (self.directional)
         {
             // The clip's speed along the stride's direction turned by the heading; the speed's sign means nothing.
-            const auto travel = worldTravel(self.stride.dir, self.ay);
+            const auto travel = worldTravel(self.TravelDir(), self.ay);
             const float step = dltTime * std::fabs(self.speed) * k * self.DirectionalPace();
             self.curPos += glm::vec3(travel.x, 0.0f, travel.z) * step;
         }

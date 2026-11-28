@@ -1,5 +1,7 @@
 // Directional locomotion (src/libs/location/src/locomotion.hpp): which direction an input asks for, where a direction
-// takes the mover, the action names the scripts set, the clips' speed curves and the legs' state.
+// takes the mover, the action names the scripts set, the clips' speed curves and the legs' state; the fight input
+// (fight_input.hpp): the classic scheme's strikes and the broken block's clip order.
+#include "fight_input.hpp"
 #include "locomotion.hpp"
 
 #include <cmath>
@@ -79,6 +81,8 @@ TEST_CASE("locomotion.names")
     REQUIRE(stairsAttribute(true, stairsIndex(MoveDir::backRight), false) == "fight_back_walk_stairs_down");
     REQUIRE(stairsAttribute(false, stairsIndex(MoveDir::forwardLeft), true) == "forward_walk_stairs_up");
     REQUIRE(stairsAttribute(false, stairsIndex(MoveDir::left), true) == "left_walk_stairs_up");
+    REQUIRE(blockAttribute(false, MoveDir::backLeft) == "block_back_left");
+    REQUIRE(blockAttribute(true, MoveDir::forward) == "block_axe_forward");
 }
 
 TEST_CASE("locomotion.easing")
@@ -188,4 +192,30 @@ TEST_CASE("locomotion.dodge")
     REQUIRE(dodgeFor(false, true, false, true, false, false) == Dodge::none); // out of a fight it walks back
     REQUIRE(dodgeFor(true, false, false, true, false, false) == Dodge::none); // without the sprint key it walks
     REQUIRE(dodgeFor(true, true, false, false, false, false) == Dodge::none);
+}
+
+TEST_CASE("fight.classic_scheme")
+{
+    REQUIRE(classicStrike(false, false, false, false) == Strike::none);
+    REQUIRE(classicStrike(false, false, false, true) == Strike::none); // the modifier alone
+    REQUIRE(classicStrike(true, false, false, false) == Strike::force);
+    REQUIRE(classicStrike(true, false, false, true) == Strike::parry);
+    REQUIRE(classicStrike(false, true, false, false) == Strike::fast);
+    REQUIRE(classicStrike(false, true, false, true) == Strike::round);
+    REQUIRE(classicStrike(false, false, true, false) == Strike::breakAttack);
+    REQUIRE(classicStrike(false, false, true, true) == Strike::none);
+    REQUIRE(classicStrike(true, true, true, false) == Strike::force); // the attack key first
+    REQUIRE(classicStrike(false, true, true, false) == Strike::fast);
+}
+
+TEST_CASE("fight.block_break_clips")
+{
+    ClipBag bag;
+    int seen[3] = {};
+    for (uint32_t roll : {7u, 7u, 7u})
+        seen[bag.take(3, roll)]++;
+    REQUIRE((seen[0] == 1 && seen[1] == 1 && seen[2] == 1)); // every clip once before any repeats
+    const int next = bag.take(3, 0);                         // refilled
+    REQUIRE((next >= 0 && next < 3));
+    REQUIRE(ClipBag{}.take(1, 12345u) == 0);
 }

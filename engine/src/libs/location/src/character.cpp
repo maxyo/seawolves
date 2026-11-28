@@ -1016,7 +1016,7 @@ uint32_t Character::AttributeChanged(ATTRIBUTES *apnt)
         blockaxe.ChangeName(apnt->GetAttribute("block_axe"));
         blockhit.ChangeName(apnt->GetAttribute("blockhit"));
         blockaxehit.ChangeName(apnt->GetAttribute("blockaxehit"));
-        blockbreak.ChangeName(apnt->GetAttribute("blockbreak"));
+        ReadBlockBreaks(apnt);
         recoil.ChangeName(apnt->GetAttribute("recoil"));
         strafe_l.ChangeName(apnt->GetAttribute("strafeleft"));
         strafe_r.ChangeName(apnt->GetAttribute("straferight"));
@@ -1181,6 +1181,36 @@ void Character::ReadFightActions(ATTRIBUTES *at, ActionCharacter actions[4], int
     {
         counter = 1;
     }
+}
+
+// The broken block: one clip (actions.blockbreak), or groups of clips per variant.
+void Character::ReadBlockBreaks(ATTRIBUTES *actions)
+{
+    static constexpr const char *groups[storm::location::kBlockBreaks] = {"blockbreak", "blockbreak_back",
+                                                                         "blockbreak_bypass", "blockbreak_fire"};
+    ATTRIBUTES *front = actions->FindAClass(actions, groups[0]);
+    for (auto &n : numBlockBreaks)
+        n = 0;
+    if (!front || front->GetAttributesNum() == 0)
+    {
+        blockbreak.ChangeName(actions->GetAttribute("blockbreak"));
+        return;
+    }
+    for (size_t k = 0; k < storm::location::kBlockBreaks; k++)
+    {
+        ATTRIBUTES *group = actions->FindAClass(actions, groups[k]);
+        const uint32_t num = group ? group->GetAttributesNum() : 0;
+        for (uint32_t i = 0; i < num && numBlockBreaks[k] < 4; i++)
+            if (const char *name = group->GetAttribute(i); name && name[0])
+                blockBreaks[k][numBlockBreaks[k]++].SetName(name);
+    }
+}
+
+const Character::ActionCharacter &Character::BlockBreakClip(int32_t kind)
+{
+    if (kind < 0 || static_cast<size_t>(kind) >= storm::location::kBlockBreaks || numBlockBreaks[kind] == 0)
+        return blockbreak;
+    return blockBreaks[kind][blockBreakBags[kind].take(numBlockBreaks[kind], static_cast<uint32_t>(rand()))];
 }
 
 // Character model
@@ -1697,7 +1727,7 @@ void Character::Block()
         fgtSetType != fgt_blockbreak)
     {
         fgtSetType = fgt_block;
-        fgtSetIndex = 0;
+        fgtSetIndex = static_cast<int32_t>(BlockDir()); // 0: standing
         isTurnLock = false;
     }
 }
@@ -1837,7 +1867,7 @@ void Character::StrafeRight()
 }
 
 // Feint
-void Character::Hit(FightAction type)
+void Character::Hit(FightAction type, storm::location::BlockBreak breakKind)
 {
     /*
     entid_t eid;
@@ -1862,6 +1892,7 @@ void Character::Hit(FightAction type)
     }
     impulse = glm::vec3(0.0f);
     const bool restBlockBreak = (fgtSetType == fgt_blockbreak);
+    const int32_t restBreakKind = fgtSetIndex;
     switch (type)
     {
     case fgt_hit_attack:
@@ -1906,7 +1937,7 @@ void Character::Hit(FightAction type)
         {
             HitChild(true);
             fgtSetType = fgt_blockbreak;
-            fgtSetIndex = 0;
+            fgtSetIndex = static_cast<int32_t>(breakKind);
         }
         break;
     case fgt_hit_feint:
@@ -1920,6 +1951,15 @@ void Character::Hit(FightAction type)
         fgtSetIndex = 0;
         break;
     case fgt_hit_fire:
+        if ((fgtCurType == fgt_block || fgtCurType == fgt_blockhit) &&
+            numBlockBreaks[static_cast<size_t>(storm::location::BlockBreak::fire)] > 0)
+        {
+            // a shot breaks the block of a character whose scripts give it the broken block for a shot
+            HitChild(true);
+            fgtSetType = fgt_blockbreak;
+            fgtSetIndex = static_cast<int32_t>(storm::location::BlockBreak::fire);
+            break;
+        }
         HitChild(false);
         fgtSetType = fgt_hit_fire;
         fgtSetIndex = 0;
@@ -1930,7 +1970,10 @@ void Character::Hit(FightAction type)
         fgtSetIndex = rand() % numHits;
     }
     if (restBlockBreak)
+    {
         fgtSetType = fgt_blockbreak;
+        fgtSetIndex = restBreakKind;
+    }
 }
 
 // Shot
@@ -2924,11 +2967,15 @@ void Character::ActionEvent(Animation *animation, int32_t playerIndex, const cha
         }
         else if (storm::iEquals(eventName, "Attack"))
         {
-            CheckAttackHit(false);
+            CheckAttackHit(false, false);
+        }
+        else if (storm::iEquals(eventName, "Block bypass"))
+        {
+            CheckAttackHit(false, true);
         }
         else if (storm::iEquals(eventName, "GBAttack"))
         {
-            CheckAttackHit(true);
+            CheckAttackHit(true, false);
         }
         else if (storm::iEquals(eventName, "Parry start"))
         {
@@ -3980,6 +4027,9 @@ void Character::UpdateActionsData()
     UpdateActionCharacterData(blockhit, a);
     UpdateActionCharacterData(blockaxehit, a);
     UpdateActionCharacterData(blockbreak, a);
+    for (size_t k = 0; k < storm::location::kBlockBreaks; k++)
+        for (int32_t j = 0; j < numBlockBreaks[k]; j++)
+            UpdateActionCharacterData(blockBreaks[k][j], a);
     UpdateActionCharacterData(recoil, a);
     // Turn in place actions
     UpdateActionCharacterData(actionTurnL, a);
@@ -4509,7 +4559,9 @@ void Character::UpdateAnimation()
                 int i = 0;
             }
 
-            if (!fightTbl[fgtCurType][fgtSetType])
+            // a block held while walking changes its clip with the direction
+            const bool blockTurns = fgtCurType == fgt_block && fgtSetType == fgt_block && fgtSetIndex != fgtCurIndex;
+            if (!fightTbl[fgtCurType][fgtSetType] && !blockTurns)
                 return;
             bool isSet = false;
             if (fgtSetType != fgt_none)
@@ -4685,11 +4737,14 @@ void Character::UpdateAnimation()
                 }
                 case fgt_blockbreak: // The reaction of hitting a character putting him into the stall
                     core.Send_Message(blade, "ll", MSG_BLADE_TRACE_OFF, 0);
-                    if (!(isSet = SetAction(blockbreak.name, blockbreak.tblend, 0.0f, 1.0f, true)))
+                {
+                    const ActionCharacter &clip = BlockBreakClip(fgtSetIndex);
+                    if (!(isSet = SetAction(clip.name, clip.tblend, 0.0f, 1.0f, true)))
                     {
-                        core.Trace("Character animation: not set fight blockbreak action: \"%s\"", blockbreak.name);
+                        core.Trace("Character animation: not set fight blockbreak action: \"%s\"", clip.name);
                     }
                     break;
+                }
                 case fgt_hit_feint: // The reaction from the feint putting him into the stall
                     core.Send_Message(blade, "ll", MSG_BLADE_TRACE_OFF, 0);
                     if (!(isSet = SetAction(hitFeint.name, hitFeint.tblend, 0.0f, 0.0f, true)))
@@ -4740,7 +4795,12 @@ void Character::UpdateAnimation()
                 }
                 case fgt_block: // Saber protection
                     core.Send_Message(blade, "ll", MSG_BLADE_TRACE_OFF, 0);
-                    if (storm::iEquals(weapon_id, "topor"))
+                    if (fgtSetIndex > 0)
+                    {
+                        isSet = PlayBlockWalk(static_cast<storm::location::MoveDir>(fgtSetIndex),
+                                              storm::iEquals(weapon_id, "topor"), blockTurns);
+                    }
+                    else if (storm::iEquals(weapon_id, "topor"))
                     {
                         if (!(isSet = SetAction(blockaxe.name, blockaxe.tblend, 0.0f, 5.0f, true)))
                         {
@@ -5180,7 +5240,7 @@ bool Character::SetPriorityAction(const char *action)
     return true;
 }
 
-inline void Character::CheckAttackHit(bool isGunBlade)
+inline void Character::CheckAttackHit(bool isGunBlade, bool blockBypass)
 {
     // Get the name of the attack and the reaction
     bool isBlockBreak = false;
@@ -5289,7 +5349,8 @@ inline void Character::CheckAttackHit(bool isGunBlade)
             if (defenceAngle > PI)
                 defenceAngle = PIm2 - defenceAngle;
             const auto block = rules.Block(
-                {fc.c->fgtCurType == fgt_block || fc.c->fgtCurType == fgt_blockhit, isBlockBreak, defenceAngle},
+                {fc.c->fgtCurType == fgt_block || fc.c->fgtCurType == fgt_blockhit, isBlockBreak, defenceAngle,
+                 blockBypass},
                 [this, &fc](const char *event) -> std::optional<float> {
                     float value;
                     if (VDATA *vd = core.Event(event, "ii", GetId(), fc.c->GetId()); vd && vd->Get(value))
@@ -5315,7 +5376,7 @@ inline void Character::CheckAttackHit(bool isGunBlade)
                     core.Event("Event_ChrSnd_Hit", "i", fc.c->GetId());
                 }
             }
-            fc.c->Hit(block.blockBreaks ? fgt_blockbreak : hitReaction);
+            fc.c->Hit(block.blockBreaks ? fgt_blockbreak : hitReaction, block.breakKind);
             const bool victimBlocks = fc.c->fgtCurType == fgt_block || fc.c->fgtCurType == fgt_blockhit;
             const auto blockHeld = victimBlocks ? std::optional(std::chrono::steady_clock::now() - fc.c->blockStart)
                                                 : std::nullopt;

@@ -169,6 +169,9 @@ inline constexpr size_t kStairsDirs = 4;
 size_t stairsIndex(MoveDir dir);
 std::string stairsAttribute(bool fight, size_t stairsDir, bool up);
 
+// The block held while walking: attribute "block_back_left" (an axe: "block_axe_back_left").
+std::string blockAttribute(bool axe, MoveDir dir);
+
 // The speed curve of a start or stop clip (the ani's "Easing" data) over its progress t in 0..1.
 enum class Easing : uint8_t
 {

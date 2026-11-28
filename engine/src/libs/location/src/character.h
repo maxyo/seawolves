@@ -10,6 +10,7 @@
 
 #include "animation.h"
 #include "character_interaction.hpp"
+#include "fight_input.hpp"
 #include "locomotion.hpp"
 #include "storm_glm.h"
 #include "model.h"
@@ -212,6 +213,9 @@ class Character : public Entity
     void SetSignModel();
     void SetSignTechnique();
     void ReadFightActions(ATTRIBUTES *at, ActionCharacter actions[4], int32_t &counter);
+    void ReadBlockBreaks(ATTRIBUTES *actions);
+    // The clip of a broken block of variant `kind` (BlockBreak), each variant's clips in turn without repeats
+    const ActionCharacter &BlockBreakClip(int32_t kind);
 
     virtual bool PostInit()
     {
@@ -330,8 +334,8 @@ class Character : public Entity
     void StrafeLeft();
     // Jump right
     void StrafeRight();
-    // Hit
-    void Hit(FightAction type);
+    // Hit; `breakKind`: the variant of a broken block (fgt_blockbreak)
+    void Hit(FightAction type, storm::location::BlockBreak breakKind = storm::location::BlockBreak::front);
     // Shot
     void Fire();
     // Check if the gun is loaded
@@ -446,6 +450,11 @@ class Character : public Entity
     ActionMove *DirectionalClip();
     bool StepStride();
     void PlayDirectionalClip();
+    // The direction of a block held while walking (none: standing), and the clip of such a block.
+    storm::location::MoveDir BlockDir() const;
+    bool PlayBlockWalk(storm::location::MoveDir dir, bool axe, bool keepPhase);
+    // The direction the character travels in: its stride's, or its walking block's.
+    storm::location::MoveDir TravelDir() const;
     float DirectionalPace() const;
     void UpdateActionMoveData(ActionMove &am, Animation *a);
     void UpdateActionCharacterData(ActionCharacter &ac, Animation *a);
@@ -458,7 +467,7 @@ class Character : public Entity
     const char *FindFightIdleAnimation(float &tstart);
     bool SetPriorityAction(const char *action);
     // Check another character for hit by us
-    void CheckAttackHit(bool isGunBlade);
+    void CheckAttackHit(bool isGunBlade, bool blockBypass);
     // Refresh weapon state
     void UpdateWeapons();
     // Get direction towards the enemy to bounce on hit
@@ -624,6 +633,7 @@ class Character : public Entity
         ActionMove start[2][storm::location::kGaits][storm::location::kMoveDirs];
         ActionMove stop[storm::location::kGaits][storm::location::kMoveDirs][storm::location::kStopSteps];
         ActionMove stairs[2][storm::location::kStairsDirs][2]; // [fight][direction][up, down]
+        ActionMove block[2][storm::location::kMoveDirs];        // [blade, axe][direction]: the block held walking
     };
     std::unique_ptr<DirectionalActions> directional;
     storm::location::MoveDir wantDir = storm::location::MoveDir::none;
@@ -658,6 +668,11 @@ class Character : public Entity
     ActionCharacter blockhit;          // Hitting a character in a block
     ActionCharacter blockaxehit;       // Hitting a character in a block with an ax
     ActionCharacter blockbreak;        // Punching the block
+    // The broken block as variants (actions.blockbreak, blockbreak_back, _bypass, _fire as groups of clips): when the
+    // scripts give them, the clip follows the kind of the strike that broke the block
+    ActionCharacter blockBreaks[storm::location::kBlockBreaks][4];
+    int32_t numBlockBreaks[storm::location::kBlockBreaks] = {};
+    storm::location::ClipBag blockBreakBags[storm::location::kBlockBreaks];
     ActionCharacter recoil;            // Bounce back
     ActionCharacter strafe_l;          // Bounce to the left
     ActionCharacter strafe_r;          // Bounce to the right
