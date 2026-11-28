@@ -1,6 +1,7 @@
 // profile: Caribbean Legend
-// an array of references assigned to another one: each element refers to what the other's refers to, the size follows
-// (Caribbean Legend moves its weather to the next day with `WeatherState = WeatherStateNext`)
+// an array of references assigned to another one: an element bound to nothing refers to what the other's refers to, a
+// bound one takes its value; the size follows (Caribbean Legend moves its weather to the next day with
+// `WeatherState = WeatherStateNext`, then refills WeatherStateNext)
 ref today[];
 ref tomorrow[];
 
@@ -25,4 +26,22 @@ int test_local_arrays()
 	first[1][0] = "b";
 	second = first;
 	return second[1][0] == "b";
+}
+
+ref day[];
+ref next[];
+
+int test_bound_rows_stay_apart()
+{
+	@day = 2;
+	@next = 2;
+	for (int i = 0; i < 2; i++)
+	{
+		day[i] = new string[2];
+		next[i] = new string[2];
+		next[i][0] = "rain" + i;
+	}
+	day = next;
+	next[0][0] = "clear";
+	return day[0][0] == "rain0" && day[1][0] == "rain1" && next[0][0] == "clear";
 }

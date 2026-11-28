@@ -5982,10 +5982,24 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
             if (pVSrc->GetType() == VAR_REFERENCE && pVDst->GetType() == VAR_REFERENCE && pVSrc->IsArray() &&
                 pVDst->IsArray() && nLeftOperandIndex == INVALID_ARRAY_INDEX)
             {
-                // refs = otherRefs: each element refers to what the other's element refers to
+                // refs = otherRefs: an element bound to something takes the value of what the other's element
+                // refers to, so the two arrays' rows stay apart (Caribbean Legend refills its next day's weather
+                // rows after copying them to today's); an element bound to nothing is bound to it
                 ResizeArray(*pVDst, pVSrc->GetArraySize());
                 for (uint32_t i = 0; i < pVSrc->GetArraySize(); ++i)
-                    pVDst->GetArrayElement(i)->SetReference(pVSrc->GetArrayElement(i)->GetReference());
+                {
+                    DATA *element = pVDst->GetArrayElement(i);
+                    DATA *other = pVSrc->GetArrayElement(i);
+                    if (element->GetReference() == nullptr)
+                        element->SetReference(other->GetReference());
+                    else if (other->GetVarPointer() == nullptr)
+                    {
+                        SetError("[%u] = a reference bound to nothing", i);
+                        return false;
+                    }
+                    else if (!AssignValue(element->GetVarPointer(), other))
+                        return false;
+                }
                 break;
             }
             if (pVSrc->GetType() == VAR_REFERENCE && pVDst->GetType() == VAR_REFERENCE)
