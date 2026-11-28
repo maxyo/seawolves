@@ -162,7 +162,7 @@ void Sky::Draw(bgfx::ViewId view, const std::array<glm::vec3, 3> &corners, bool 
         w.cloud_day,
         {glm::vec3(w.cloud_twilight), clouds.ambient_strength},
         w.cloud_tint,
-        {w.fill_color, w.fill_intensity},
+        {w.fill_color, state_.cloud_fill},
         LayerUniform(clouds.upper, w.cloud_turn[0]),
         LayerUniform(clouds.base, w.cloud_turn[1]),
         LayerUniform(clouds.rain, w.cloud_turn[2]),

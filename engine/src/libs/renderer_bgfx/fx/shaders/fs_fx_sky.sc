@@ -39,7 +39,7 @@ SAMPLERCUBE(s_fxCloudRainB, 8);
 // [17] the twilight: x its strength away from the sun, y the width of that side (degrees), z its ambient light;
 //      w the sky's light on the clouds
 // [18] rgb the twilight's tint, w the moon's light on the clouds
-// [19] rgb the fill light's colour, w its intensity
+// [19] rgb the fill light's colour, w its intensity on the clouds (sky_model.hpp CloudFill)
 // [20..22] the upper, base and rain layers: xy the cosine and sine of its turn, z its radiance scale (0: no cubes),
 //      w its ambient response's scale (below 0: the mean of its six responses)
 // [23..30] rgb the haze band's colour at the azimuths 0, 45 .. 315 degrees from +x towards +z

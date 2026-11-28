@@ -213,6 +213,14 @@ glm::vec3 SkyUnderRain(const WeatherInput &w, float cloud_ambient, glm::vec3 dir
     return glm::mix(sky, rain, glm::clamp(w.rain_clouds, 0.0f, 1.0f));
 }
 
+float CloudFill(const WeatherInput &weather, glm::vec3 dome)
+{
+    if (weather.sky_fill == glm::vec3(0.0f))
+        return weather.fill_intensity;
+    const float colour = glm::dot(weather.fill_color, kLumaRec709);
+    return colour > 0.0f ? glm::dot(dome * weather.sky_fill, kLumaRec709) / colour : 0.0f;
+}
+
 SkyState ComputeSky(const WeatherInput &weather, float cloud_ambient)
 {
     SkyState sky;
@@ -220,23 +228,39 @@ SkyState ComputeSky(const WeatherInput &weather, float cloud_ambient)
     sky.fog_density = weather.fog_density;
     sky.fog_layer = weather.fog_layer;
     sky.night = 1.0f - glm::clamp(weather.daylight, 0.0f, 1.0f);
+    // The dome: the cosine-weighted mean of the clear sky above (linear), the light the sky gives; Caribbean Legend
+    // lights its scenes from the atmosphere without the clouds, under a rain too.
+    constexpr int kAzimuths = 16;
+    glm::vec3 dome{0.0f};
+    float dome_weight = 0.0f;
+    for (int i = 0; i < kAzimuths; i += 2)
+    {
+        const float angle = 2.0f * kPi * (static_cast<float>(i) + 0.5f) / static_cast<float>(kAzimuths);
+        for (const float y : {0.3f, 0.65f, 0.95f})
+        {
+            const float r = std::sqrt(1.0f - y * y);
+            dome += SkyBackground(weather, {std::cos(angle) * r, y, std::sin(angle) * r}) * y;
+            dome_weight += y;
+        }
+    }
+    sky.dome = dome / dome_weight;
+    sky.cloud_fill = CloudFill(weather, sky.dome);
+    WeatherInput lit = weather;
+    lit.fill_intensity = sky.cloud_fill;
     // Under the rain clouds' cover: the haze band's colour round the horizon; the horizon under its haze, on the
-    // display's scale. The dome: the cosine-weighted mean of the clear sky above (linear), the light the sky gives;
-    // Caribbean Legend lights its scenes from the atmosphere without the clouds, under a rain too.
+    // display's scale.
     for (int i = 0; i < kHazeAzimuths; ++i)
     {
         const float angle = 2.0f * kPi * static_cast<float>(i) / static_cast<float>(kHazeAzimuths);
         sky.haze[size_t(i)] =
             weather.haze_from_sky
                 ? weather.haze_color *
-                      SkyUnderRain(weather, cloud_ambient,
+                      SkyUnderRain(lit, cloud_ambient,
                                    glm::normalize(glm::vec3(std::cos(angle), weather.haze_sample, std::sin(angle))))
                 : weather.haze_color;
     }
-    constexpr int kAzimuths = 16;
     const float haze = SkyHazeAmount(weather, 0.0f);
-    glm::vec3 sum{0.0f}, dome{0.0f};
-    float dome_weight = 0.0f;
+    glm::vec3 sum{0.0f};
     for (int i = 0; i < kAzimuths; ++i)
     {
         const float angle = 2.0f * kPi * (static_cast<float>(i) + 0.5f) / static_cast<float>(kAzimuths);
@@ -245,19 +269,10 @@ SkyState ComputeSky(const WeatherInput &weather, float cloud_ambient)
         const float at = (static_cast<float>(i) + 0.5f) * static_cast<float>(kHazeAzimuths) / kAzimuths;
         const int k = static_cast<int>(at);
         const glm::vec3 band = glm::mix(sky.haze[size_t(k)], sky.haze[size_t((k + 1) % kHazeAzimuths)], at - float(k));
-        const glm::vec3 c = glm::mix(SkyUnderRain(weather, cloud_ambient, dir), band, haze);
-        sum += c;
-        if (i % 2 == 0)
-            for (const float y : {0.3f, 0.65f, 0.95f})
-            {
-                const float r = std::sqrt(1.0f - y * y);
-                dome += SkyBackground(weather, {dir.x * r, y, dir.z * r}) * y;
-                dome_weight += y;
-            }
+        sum += glm::mix(SkyUnderRain(lit, cloud_ambient, dir), band, haze);
     }
     const glm::vec3 hdr = glm::max(sum / static_cast<float>(kAzimuths), 0.0f) * weather.exposure;
     sky.horizon = hdr / (1.0f + 0.6666667f * glm::dot(hdr, kLumaRec709)); // fxCompressHdr (fx_tonemap.sh)
-    sky.dome = dome / dome_weight;
     return sky;
 }
 

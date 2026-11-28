@@ -363,6 +363,12 @@ int main()
             raining.rain_clouds = 1.0f;
             expect(Pixel(harness.render(raining), 128, 128, {125.8f, 125.7f, 126.3f}),
                    "the rain layer's full cover replaces the sky");
+            // Where the fill multiplies the clear sky's light (Caribbean Legend's), the clouds take that light: the
+            // noon dome's, a third of the fill alone.
+            environment::State of_sky = CloudNoon();
+            of_sky.sky_fill = of_sky.fill_color * of_sky.fill_intensity;
+            expect(Pixel(harness.render(of_sky), 128, 128, {133.0f, 142.0f, 160.0f}),
+                   "a fill that multiplies the sky's light lights the clouds by the sky");
             // Part of a cover: the reveal shows the rain layer over a share of the sky that grows with it.
             const auto rained = [&](float cover) {
                 environment::State state = CloudNoon();

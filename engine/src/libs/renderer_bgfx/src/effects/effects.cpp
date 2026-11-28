@@ -560,6 +560,7 @@ fx::WeatherInput Host::weather_input() const
     input.cloud_tint = {c.twilight_tint, c.moon_intensity};
     input.fill_color = env_.fill_color;
     input.fill_intensity = env_.fill_intensity;
+    input.sky_fill = env_.sky_fill;
     input.cloud_turn = env_.cloud_turn;
     return input;
 }

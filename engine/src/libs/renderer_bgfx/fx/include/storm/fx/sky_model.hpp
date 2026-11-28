@@ -46,6 +46,8 @@ struct WeatherInput
         cloud_tint{0.0f};
     glm::vec3 fill_color{0.0f}; // the fill light: its colour and intensity apart
     float fill_intensity = 0.0f;
+    // The fill that multiplies the clear sky's light (environment::State); 0: the fill is a light of its own.
+    glm::vec3 sky_fill{0.0f};
     std::array<float, 3> cloud_turn{}; // the textured layers' turn about the vertical (radians: upper, base, rain)
 };
 
@@ -84,6 +86,7 @@ struct SkyState
     glm::vec3 sun_dir{0.0f, 1.0f, 0.0f};
     glm::vec3 horizon{0.5f, 0.6f, 0.7f}; // the sky round the horizon under its haze, on the display's scale (0..1)
     glm::vec3 dome{0.3f, 0.45f, 0.7f};   // linear, the cosine-weighted mean of the sky above
+    float cloud_fill = 0.0f;             // CloudFill of this sky
     float fog_density = 0.003f;
     float fog_layer = 0.0f; // WeatherInput::fog_layer
     float night = 0.0f;     // 0 day .. 1 night
@@ -91,11 +94,18 @@ struct SkyState
     std::array<glm::vec3, kHazeAzimuths> haze{};
 };
 
+// The fill's intensity on the clouds, at the fill colour's luminance (fxCloudShade multiplies the two). Where the fill
+// multiplies the light of the clear `dome` (sky_fill, as on a lit surface) a cloud takes that light, not the
+// multiplier alone (6 at Caribbean Legend's night under a dark sky); a fill that is a light of its own (the scripts'
+// ambient) is taken as it is.
+float CloudFill(const WeatherInput &weather, glm::vec3 dome);
+
 // `cloud_ambient`: the strength of the sky's light on the clouds (the game's cloud preset's).
 SkyState ComputeSky(const WeatherInput &weather, float cloud_ambient);
 
 // A cloud lit as fs_fx_sky.sc's fxCloudShade lights it (no layer turned, all its light reaching it): its six-way
-// responses, opacity and ambient response, seen along `view` against the atmosphere `sky` there. rgb linear, a opacity.
+// responses, opacity and ambient response, seen along `view` against the atmosphere `sky` there; `weather`'s fill
+// intensity is the one on the clouds (CloudFill). rgb linear, a opacity.
 glm::vec4 CloudShade(const WeatherInput &weather, float cloud_ambient, glm::vec3 positive, glm::vec3 negative,
                      float opacity, float ambient, glm::vec3 view, glm::vec3 sky);
 // The sky along `dir` under the rain clouds' cover (their mean over the reveal), linear.
