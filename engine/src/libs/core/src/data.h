@@ -32,14 +32,15 @@ class DATA final : public VDATA
     S_TOKEN_TYPE Data_type;
     uint32_t Number_of_elements;
     bool bArray;
-    int32_t lValue;
+    bool bEntity;
+    uint32_t Segment_id;
+    // Wide for every game; the number model keeps them within int32 and float32 where it is narrow (script_numbers.hpp).
+    int64_t lValue;
+    double fValue;
     uintptr_t pValue;
-    float fValue;
     std::string sValue;
 
-    bool bEntity;
     entid_t object_id;
-    uint32_t Segment_id;
 
     DATA *pReference;
 
@@ -87,6 +88,10 @@ class DATA final : public VDATA
     ~DATA() override;
     void Set(int32_t value) override
     {
+        SetInteger(value);
+    }
+    void SetInteger(int64_t value)
+    {
         if (Data_type == VAR_REFERENCE || bArray)
         {
             SetThroughReference(value);
@@ -99,6 +104,7 @@ class DATA final : public VDATA
     bool GetPtr(uintptr_t &value) override;
 
     void Set(float value) override;
+    void SetFloat(double value);
     void Set(std::string value) override;
     // As Set(std::string), into the storage the value already has.
     void SetText(std::string_view value);
@@ -253,7 +259,6 @@ class DATA final : public VDATA
     bool Modul(DATA *pV) override;
     bool Plus(DATA *pV) override;
     bool Minus(DATA *pV) override;
-    bool Compare(DATA *pV, char opA, char opB) override;
     bool Neg() override;
     bool CompareAndSetResult(DATA *pV, S_TOKEN_TYPE op);
 
@@ -276,7 +281,7 @@ class DATA final : public VDATA
     void Release();
 
   private:
-    void SetThroughReference(int32_t value);
+    void SetThroughReference(int64_t value);
     bool CopyAny(DATA *pV);
     void MakeArray(uint32_t array_size);
     DATA *GetReferencedVar();

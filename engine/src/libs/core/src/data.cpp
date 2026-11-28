@@ -1,4 +1,5 @@
 #include "data.h"
+#include "script_numbers.hpp"
 
 #include <charconv>
 #include <cmath>
@@ -6,7 +7,6 @@
 #include "platform/platform.hpp"
 #include "string_compare.hpp"
 
-#include <fast_float/fast_float.h>
 
 const char *UNINIT_REF = {"Using reference variable without initializing"};
 const char *INVALID_REF_OP = {"Invalid operation on reference object"};
@@ -262,13 +262,13 @@ void DATA::SetPtr(uintptr_t value)
     pValue = value;
 }
 
-void DATA::SetThroughReference(int32_t value)
+void DATA::SetThroughReference(int64_t value)
 {
     if (Data_type == VAR_REFERENCE)
     {
         if (pReference)
         {
-            pReference->Set(value);
+            pReference->SetInteger(value);
             return;
         }
         Error(UNINIT_REF);
@@ -286,11 +286,16 @@ void DATA::SetThroughReference(int32_t value)
 
 void DATA::Set(float value)
 {
+    SetFloat(storm::script::fromNativeFloat(value));
+}
+
+void DATA::SetFloat(double value)
+{
     if (Data_type == VAR_REFERENCE)
     {
         if (pReference)
         {
-            pReference->Set(value);
+            pReference->SetFloat(value);
             return;
         }
         Error(UNINIT_REF);
@@ -502,7 +507,7 @@ bool DATA::Get(int32_t &value)
     }
     if (Data_type == VAR_INTEGER)
     {
-        value = lValue;
+        value = storm::script::toNativeInt(lValue);
         return true;
     }
     return false;
@@ -526,7 +531,7 @@ bool DATA::Get(float &value)
     }
     if (Data_type == VAR_FLOAT)
     {
-        value = fValue;
+        value = storm::script::toNativeFloat(fValue);
         return true;
     }
     return false;
@@ -925,11 +930,11 @@ bool DATA::Convert(S_TOKEN_TYPE type)
             return true;
         case VAR_PTR:
             Data_type = type;
-            pValue = lValue;
+            pValue = static_cast<uintptr_t>(lValue);
             return true;
         case VAR_FLOAT:
             Data_type = type;
-            fValue = static_cast<float>(lValue);
+            fValue = storm::script::Numbers::toFloat(lValue);
             return true;
         case VAR_STRING:
             Data_type = type;
@@ -946,18 +951,13 @@ bool DATA::Convert(S_TOKEN_TYPE type)
         {
         case VAR_INTEGER:
             Data_type = type;
-            lValue = static_cast<int32_t>(fValue);
+            lValue = storm::script::Numbers::toInt(fValue);
             return true;
         case VAR_FLOAT:
             return true;
         case VAR_STRING:
             Data_type = type;
-#ifdef __ANDROID__
-            snprintf(buffer, sizeof(buffer), "%.10g", static_cast<double>(fValue));
-#else
-            gcvt(fValue, 10, buffer);
-#endif
-            Set(buffer);
+            Set(storm::script::Numbers::text(fValue));
             return true;
         default:
             ConversionError(type);
@@ -970,14 +970,12 @@ bool DATA::Convert(S_TOKEN_TYPE type)
         case NUMBER:
         case VAR_INTEGER:
             Data_type = VAR_INTEGER;
-            lValue = 0;
-            std::from_chars(sValue.data(), sValue.data() + sValue.length(), lValue);
+            lValue = storm::script::Numbers::parseInt(sValue);
             return true;
         case FLOAT_NUMBER:
         case VAR_FLOAT:
             Data_type = VAR_FLOAT;
-            fValue = 0.0f;
-            fast_float::from_chars(sValue.data(), sValue.data() + sValue.length(), fValue);
+            fValue = storm::script::Numbers::parseFloat(sValue);
             return true;
         case STRING:
         case VAR_STRING:
@@ -1018,8 +1016,7 @@ bool DATA::Convert(S_TOKEN_TYPE type)
             Set(to_string(AttributesClass->GetThisAttr()));
             AttributesClass = nullptr;
             Data_type = VAR_INTEGER;
-            lValue = 0;
-            std::from_chars(sValue.data(), sValue.data() + sValue.length(), lValue);
+            lValue = storm::script::Numbers::parseInt(sValue);
             return true;
         case FLOAT_NUMBER:
         case VAR_FLOAT:
@@ -1030,8 +1027,7 @@ bool DATA::Convert(S_TOKEN_TYPE type)
             Set(to_string(AttributesClass->GetThisAttr()));
             AttributesClass = nullptr;
             Data_type = VAR_FLOAT;
-            fValue = 0.0f;
-            fast_float::from_chars(sValue.data(), sValue.data() + sValue.length(), fValue);
+            fValue = storm::script::Numbers::parseFloat(sValue);
             return true;
         }
         break;
@@ -1042,7 +1038,7 @@ bool DATA::Convert(S_TOKEN_TYPE type)
             return true;
         case VAR_INTEGER:
             Data_type = type;
-            lValue = static_cast<int32_t>(pValue);
+            lValue = storm::script::Numbers::wrap(static_cast<int64_t>(pValue));
             return true;
         default:
             ConversionError(type);
@@ -1095,7 +1091,7 @@ bool DATA::Truth()
     case VAR_PTR:
         return pValue != 0;
     case VAR_FLOAT:
-        return fValue != 0.0f;
+        return fValue != 0.0;
     case VAR_STRING:
         // attribute values are strings: "0", "" and "false" are false
         return !sValue.empty() && sValue != "0" && !storm::iEquals(sValue, "false");
@@ -1189,7 +1185,7 @@ bool DATA::Inc()
         Error("Invalid data type for INC operation");
         return false;
     }
-    lValue++;
+    lValue = storm::script::Numbers::addInt(lValue, 1);
     return true;
 }
 
@@ -1209,7 +1205,7 @@ bool DATA::Dec()
         Error("Invalid data type for DEC operation");
         return false;
     }
-    lValue--;
+    lValue = storm::script::Numbers::subInt(lValue, 1);
     return true;
 }
 
@@ -1226,7 +1222,7 @@ bool DATA::Neg()
             lValue = 0;
         else
             lValue = 1;
-        Set(lValue);
+        SetInteger(lValue);
         break;
     case VAR_STRING:
         if (sValue.empty())
@@ -1234,7 +1230,7 @@ bool DATA::Neg()
         else
             lValue = 0;
         Convert(VAR_INTEGER);
-        Set(lValue);
+        SetInteger(lValue);
         break;
     default:
         Error("Invalid argument type for '!' opearator");
@@ -1259,7 +1255,7 @@ bool DATA::Inverse()
     switch (Data_type)
     {
     case VAR_INTEGER:
-        lValue = -lValue;
+        lValue = storm::script::Numbers::subInt(0, lValue);
         break;
     case VAR_FLOAT:
         fValue = -fValue;
@@ -1295,8 +1291,8 @@ bool DATA::Power(int32_t Deg)
         return false;
 
     int32_t n;
-    int32_t lBase;
-    float fBase;
+    int64_t lBase;
+    double fBase;
 
     if (IsArray())
         return false;
@@ -1312,13 +1308,13 @@ bool DATA::Power(int32_t Deg)
         if (Deg > 0)
         {
             for (n = (Deg - 1); n > 0; --n)
-                lValue = lValue * lBase;
+                lValue = storm::script::Numbers::mulInt(lValue, lBase);
         }
         else
         {
             Deg = -Deg;
             for (n = (Deg - 1); n > 0; --n)
-                lValue = 1 / lBase;
+                lValue = storm::script::Numbers::divInt(1, lBase);
         }
         break;
     case VAR_FLOAT:
@@ -1331,13 +1327,13 @@ bool DATA::Power(int32_t Deg)
         if (Deg > 0)
         {
             for (n = (Deg - 1); n > 0; --n)
-                fValue = fValue * fBase;
+                fValue = storm::script::Numbers::mulFloat(fValue, fBase);
         }
         else
         {
             Deg = -Deg;
             for (n = (Deg - 1); n > 0; --n)
-                fValue = 1.0f / fBase;
+                fValue = storm::script::Numbers::divFloat(1.0, fBase);
         }
 
         break;
@@ -1370,11 +1366,11 @@ bool DATA::Multiply(DATA *pV)
         switch (pV->GetType())
         {
         case VAR_INTEGER:
-            lValue = lValue * pV->lValue;
+            lValue = storm::script::Numbers::mulInt(lValue, pV->lValue);
             break;
         case VAR_FLOAT:
             Convert(VAR_FLOAT);
-            fValue = fValue * pV->fValue;
+            fValue = storm::script::Numbers::mulFloat(fValue, pV->fValue);
             break;
         default:
             return false;
@@ -1384,10 +1380,10 @@ bool DATA::Multiply(DATA *pV)
         switch (pV->GetType())
         {
         case VAR_INTEGER:
-            fValue = fValue * pV->lValue;
+            fValue = storm::script::Numbers::mulFloat(fValue, storm::script::Numbers::toFloat(pV->lValue));
             break;
         case VAR_FLOAT:
-            fValue = fValue * pV->fValue;
+            fValue = storm::script::Numbers::mulFloat(fValue, pV->fValue);
             break;
         default:
             return false;
@@ -1428,7 +1424,7 @@ bool DATA::Divide(DATA *pV)
                 Error("Divide by zero");
                 return false;
             }
-            lValue = lValue / pV->lValue;
+            lValue = storm::script::Numbers::divInt(lValue, pV->lValue);
             break;
         case VAR_FLOAT:
             if (pV->fValue == 0)
@@ -1437,7 +1433,7 @@ bool DATA::Divide(DATA *pV)
                 return false;
             }
             Convert(VAR_FLOAT);
-            fValue = fValue / pV->fValue;
+            fValue = storm::script::Numbers::divFloat(fValue, pV->fValue);
             break;
         default:
             return false;
@@ -1452,7 +1448,7 @@ bool DATA::Divide(DATA *pV)
                 Error("Divide by zero");
                 return false;
             }
-            fValue = fValue / pV->lValue;
+            fValue = storm::script::Numbers::divFloat(fValue, storm::script::Numbers::toFloat(pV->lValue));
             break;
         case VAR_FLOAT:
             if (pV->fValue == 0)
@@ -1460,7 +1456,7 @@ bool DATA::Divide(DATA *pV)
                 Error("Divide by zero");
                 return false;
             }
-            fValue = fValue / pV->fValue;
+            fValue = storm::script::Numbers::divFloat(fValue, pV->fValue);
             break;
         default:
             return false;
@@ -1501,7 +1497,7 @@ bool DATA::Modul(DATA *pV)
                 Error("Divide by zero");
                 return false;
             }
-            lValue = lValue % pV->lValue;
+            lValue = storm::script::Numbers::modInt(lValue, pV->lValue);
             break;
         case VAR_FLOAT:
             if (pV->fValue == 0)
@@ -1509,7 +1505,7 @@ bool DATA::Modul(DATA *pV)
                 Error("Divide by zero");
                 return false;
             }
-            lValue = lValue % static_cast<int32_t>(floor(pV->fValue));
+            lValue = storm::script::Numbers::modInt(lValue, storm::script::Numbers::toInt(std::floor(pV->fValue)));
             break;
         default:
             return false;
@@ -1524,8 +1520,8 @@ bool DATA::Modul(DATA *pV)
                 Error("Divide by zero");
                 return false;
             }
-            fValue = fValue / pV->lValue;
-            fValue = static_cast<float>(floor(fValue));
+            fValue = storm::script::Numbers::divFloat(fValue, storm::script::Numbers::toFloat(pV->lValue));
+            fValue = std::floor(fValue);
             break;
         case VAR_FLOAT:
             if (pV->fValue == 0)
@@ -1533,8 +1529,8 @@ bool DATA::Modul(DATA *pV)
                 Error("Divide by zero");
                 return false;
             }
-            fValue = fValue / pV->fValue;
-            fValue = static_cast<float>(floor(fValue));
+            fValue = storm::script::Numbers::divFloat(fValue, pV->fValue);
+            fValue = std::floor(fValue);
             break;
         default:
             return false;
@@ -1571,11 +1567,11 @@ bool DATA::Plus(DATA *pV)
         switch (pV->GetType())
         {
         case VAR_INTEGER:
-            lValue = lValue + pV->lValue;
+            lValue = storm::script::Numbers::addInt(lValue, pV->lValue);
             break;
         case VAR_FLOAT:
             Convert(VAR_FLOAT);
-            fValue = fValue + pV->fValue;
+            fValue = storm::script::Numbers::addFloat(fValue, pV->fValue);
             break;
         case VAR_STRING:
             Convert(VAR_STRING);
@@ -1589,10 +1585,10 @@ bool DATA::Plus(DATA *pV)
         switch (pV->GetType())
         {
         case VAR_INTEGER:
-            fValue = fValue + pV->lValue;
+            fValue = storm::script::Numbers::addFloat(fValue, storm::script::Numbers::toFloat(pV->lValue));
             break;
         case VAR_FLOAT:
-            fValue = fValue + pV->fValue;
+            fValue = storm::script::Numbers::addFloat(fValue, pV->fValue);
             break;
         case VAR_STRING:
             Convert(VAR_STRING);
@@ -1614,7 +1610,7 @@ bool DATA::Plus(DATA *pV)
             Set(sValue + std::to_string(pV->lValue));
             break;
         case VAR_FLOAT:
-            Set(sValue + fmt::format("{}", pV->fValue));
+            Set(sValue + storm::script::Numbers::appendText(pV->fValue));
             break;
         case VAR_STRING:
             Set(sValue + pV->sValue);
@@ -1656,11 +1652,11 @@ bool DATA::Minus(DATA *pV)
         switch (pV->GetType())
         {
         case VAR_INTEGER:
-            lValue = lValue - pV->lValue;
+            lValue = storm::script::Numbers::subInt(lValue, pV->lValue);
             break;
         case VAR_FLOAT:
             Convert(VAR_FLOAT);
-            fValue = fValue - pV->fValue;
+            fValue = storm::script::Numbers::subFloat(fValue, pV->fValue);
             break;
         default:
             return false;
@@ -1670,231 +1666,10 @@ bool DATA::Minus(DATA *pV)
         switch (pV->GetType())
         {
         case VAR_INTEGER:
-            fValue = fValue - pV->lValue;
+            fValue = storm::script::Numbers::subFloat(fValue, storm::script::Numbers::toFloat(pV->lValue));
             break;
         case VAR_FLOAT:
-            fValue = fValue - pV->fValue;
-            break;
-        default:
-            return false;
-        }
-        break;
-    default:
-        return false;
-    }
-    return true;
-}
-
-bool DATA::Compare(DATA *pV, char opA, char opB)
-{
-    if (Data_type == VAR_REFERENCE)
-    {
-        if (pReference)
-        {
-            return pReference->Compare(pV, opA, opB);
-        }
-        Error(UNINIT_REF);
-        return false;
-    }
-    if (IsArray())
-        return false;
-    if (pV == nullptr)
-        return false;
-    pV = pV->GetVarPointer();
-    if (pV == nullptr)
-        return false;
-    switch (Data_type)
-    {
-    case VAR_INTEGER:
-        switch (pV->GetType())
-        {
-        case VAR_INTEGER:
-            switch (opA)
-            {
-            case '=':
-                if (lValue == pV->lValue)
-                    return true;
-                return false;
-            case '!':
-                if (lValue != pV->lValue)
-                    return true;
-                return false;
-            case '>':
-                if (opB == '=')
-                {
-                    if (lValue >= pV->lValue)
-                        return true;
-                }
-                else
-                {
-                    if (lValue > pV->lValue)
-                        return true;
-                }
-                return false;
-            case '<':
-                if (opB == '=')
-                {
-                    if (lValue <= pV->lValue)
-                        return true;
-                }
-                else
-                {
-                    if (lValue < pV->lValue)
-                        return true;
-                }
-                return false;
-            }
-            break;
-
-        case VAR_FLOAT:
-            switch (opA)
-            {
-            case '=':
-                if (lValue == pV->fValue)
-                    return true;
-                return false;
-            case '!':
-                if (lValue != pV->fValue)
-                    return true;
-                return false;
-            case '>':
-                if (opB == '=')
-                {
-                    if (lValue >= pV->fValue)
-                        return true;
-                }
-                else
-                {
-                    if (lValue > pV->fValue)
-                        return true;
-                }
-                return false;
-            case '<':
-                if (opB == '=')
-                {
-                    if (lValue <= pV->fValue)
-                        return true;
-                }
-                else
-                {
-                    if (lValue < pV->fValue)
-                        return true;
-                }
-                return false;
-            }
-            break;
-        default:
-            return false;
-        }
-        break;
-    case VAR_FLOAT:
-        switch (pV->GetType())
-        {
-        case VAR_INTEGER:
-            switch (opA)
-            {
-            case '=':
-                if (fValue == pV->lValue)
-                    return true;
-                return false;
-            case '!':
-                if (fValue != pV->lValue)
-                    return true;
-                return false;
-            case '>':
-                if (opB == '=')
-                {
-                    if (fValue >= pV->lValue)
-                        return true;
-                }
-                else
-                {
-                    if (fValue > pV->lValue)
-                        return true;
-                }
-                return false;
-            case '<':
-                if (opB == '=')
-                {
-                    if (fValue <= pV->lValue)
-                        return true;
-                }
-                else
-                {
-                    if (fValue < pV->lValue)
-                        return true;
-                }
-                return false;
-            }
-            break;
-        case VAR_FLOAT:
-            switch (opA)
-            {
-            case '=':
-                if (fValue == pV->fValue)
-                    return true;
-                return false;
-            case '!':
-                if (fValue != pV->fValue)
-                    return true;
-                return false;
-            case '>':
-                if (opB == '=')
-                {
-                    if (fValue >= pV->fValue)
-                        return true;
-                }
-                else
-                {
-                    if (fValue > pV->fValue)
-                        return true;
-                }
-                return false;
-            case '<':
-                if (opB == '=')
-                {
-                    if (fValue <= pV->fValue)
-                        return true;
-                }
-                else
-                {
-                    if (fValue < pV->fValue)
-                        return true;
-                }
-                return false;
-            }
-            break;
-        default:
-            return false;
-        }
-        break;
-    case VAR_STRING:
-        switch (pV->GetType())
-        {
-        case VAR_STRING:
-            switch (opA)
-            {
-            case '=':
-                return sValue == pV->sValue;
-
-            case '!':
-                return sValue!= pV->sValue;
-
-            case '>':
-                if (opB == '=')
-                {
-                    return std::size(sValue) >= std::size(pV->sValue);
-                }
-                return std::size(sValue) > std::size(pV->sValue);
-
-            case '<':
-                if (opB == '=')
-                {
-                    return std::size(sValue) <= std::size(pV->sValue);
-                }
-
-                return std::size(sValue) < std::size(pV->sValue);
-            }
+            fValue = storm::script::Numbers::subFloat(fValue, pV->fValue);
             break;
         default:
             return false;
@@ -1999,13 +1774,13 @@ bool DATA::CopyAny(DATA *pV)
     switch (pV->Data_type)
     {
     case VAR_INTEGER:
-        Set(pV->lValue);
+        SetInteger(pV->lValue);
         break;
     case VAR_PTR:
         SetPtr(pV->pValue);
         break;
     case VAR_FLOAT:
-        Set(pV->fValue);
+        SetFloat(pV->fValue);
         break;
     case VAR_STRING:
         SetText(pV->sValue);
@@ -2414,37 +2189,37 @@ bool DATA::CompareAndSetResult(DATA *pV, S_TOKEN_TYPE op)
             switch (op)
             {
             case OP_BOOL_EQUAL:
-                if (lValue == pV->fValue)
+                if (storm::script::Numbers::toFloat(lValue) == pV->fValue)
                     Set(1);
                 else
                     Set(0);
                 break;
             case OP_GREATER:
-                if (lValue > pV->fValue)
+                if (storm::script::Numbers::toFloat(lValue) > pV->fValue)
                     Set(1);
                 else
                     Set(0);
                 break;
             case OP_GREATER_OR_EQUAL:
-                if (lValue >= pV->fValue)
+                if (storm::script::Numbers::toFloat(lValue) >= pV->fValue)
                     Set(1);
                 else
                     Set(0);
                 break;
             case OP_LESSER:
-                if (lValue < pV->fValue)
+                if (storm::script::Numbers::toFloat(lValue) < pV->fValue)
                     Set(1);
                 else
                     Set(0);
                 break;
             case OP_LESSER_OR_EQUAL:
-                if (lValue <= pV->fValue)
+                if (storm::script::Numbers::toFloat(lValue) <= pV->fValue)
                     Set(1);
                 else
                     Set(0);
                 break;
             case OP_NOT_EQUAL:
-                if (lValue != pV->fValue)
+                if (storm::script::Numbers::toFloat(lValue) != pV->fValue)
                     Set(1);
                 else
                     Set(0);
@@ -2475,37 +2250,37 @@ bool DATA::CompareAndSetResult(DATA *pV, S_TOKEN_TYPE op)
             switch (op)
             {
             case OP_BOOL_EQUAL:
-                if (fValue == pV->lValue)
+                if (fValue == storm::script::Numbers::toFloat(pV->lValue))
                     Set(1);
                 else
                     Set(0);
                 break;
             case OP_GREATER:
-                if (fValue > pV->lValue)
+                if (fValue > storm::script::Numbers::toFloat(pV->lValue))
                     Set(1);
                 else
                     Set(0);
                 break;
             case OP_GREATER_OR_EQUAL:
-                if (fValue >= pV->lValue)
+                if (fValue >= storm::script::Numbers::toFloat(pV->lValue))
                     Set(1);
                 else
                     Set(0);
                 break;
             case OP_LESSER:
-                if (fValue < pV->lValue)
+                if (fValue < storm::script::Numbers::toFloat(pV->lValue))
                     Set(1);
                 else
                     Set(0);
                 break;
             case OP_LESSER_OR_EQUAL:
-                if (fValue <= pV->lValue)
+                if (fValue <= storm::script::Numbers::toFloat(pV->lValue))
                     Set(1);
                 else
                     Set(0);
                 break;
             case OP_NOT_EQUAL:
-                if (fValue != pV->lValue)
+                if (fValue != storm::script::Numbers::toFloat(pV->lValue))
                     Set(1);
                 else
                     Set(0);
@@ -2703,13 +2478,13 @@ int32_t DATA::GetInt()
     switch (Data_type)
     {
     case VAR_FLOAT:
-        return static_cast<int32_t>(fValue);
+        return storm::script::toNativeInt(storm::script::Numbers::toInt(fValue));
     case VAR_STRING:
         return static_cast<int32_t>(strtoll(sValue.c_str(), nullptr, 10));
     case VAR_REFERENCE:
-        return pReference ? pReference->GetInt() : lValue;
+        return pReference ? pReference->GetInt() : storm::script::toNativeInt(lValue);
     default:
-        return lValue;
+        return storm::script::toNativeInt(lValue);
     }
 }
 
@@ -2723,13 +2498,13 @@ float DATA::GetFloat()
     switch (Data_type)
     {
     case VAR_INTEGER:
-        return static_cast<float>(lValue);
+        return storm::script::toNativeFloat(storm::script::Numbers::toFloat(lValue));
     case VAR_STRING:
         return static_cast<float>(atof(sValue.c_str()));
     case VAR_REFERENCE:
-        return pReference ? pReference->GetFloat() : fValue;
+        return pReference ? pReference->GetFloat() : storm::script::toNativeFloat(fValue);
     default:
-        return fValue;
+        return storm::script::toNativeFloat(fValue);
     }
 }
 

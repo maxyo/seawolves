@@ -4611,13 +4611,13 @@ bool COMPILER::BC_Jump(SEGMENT_DESC &Segment, uint32_t offset)
     return true;
 }
 
-// The expression register as the integer a conditional jump tests. A register that does not convert leaves `value`
-// as it was (the jump then follows the previous condition, as it always did).
+// The expression register as the integer a conditional jump tests (only for zero). A register that does not convert
+// leaves `value` as it was (the jump then follows the previous condition, as it always did).
 inline void COMPILER::ReadCondition(int32_t &value)
 {
     if (ExpressionResult.Data_type == VAR_INTEGER && !ExpressionResult.bArray)
     {
-        value = ExpressionResult.lValue;
+        value = ExpressionResult.lValue != 0;
         return;
     }
     ExpressionResult.Convert(VAR_INTEGER);

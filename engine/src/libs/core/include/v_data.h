@@ -62,7 +62,6 @@ class VDATA
     virtual bool Modul(DATA *pV) = 0;
     virtual bool Plus(DATA *pV) = 0;
     virtual bool Minus(DATA *pV) = 0;
-    virtual bool Compare(DATA *pV, char opA, char opB) = 0;
     virtual bool Neg() = 0;
 
     virtual void SetElementsNum(uint32_t asize) = 0;
