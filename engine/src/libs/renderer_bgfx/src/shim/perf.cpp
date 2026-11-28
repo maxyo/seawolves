@@ -102,6 +102,7 @@ void perf_frame_presented(double wait_ms)
             used_vb / 1024.0, caps->limits.maxTransientVbSize / 1024.0, used_ib / 1024.0,
             caps->limits.maxTransientIbSize / 1024.0);
     }
+    totals.triangles += stats->numPrims[bgfx::Topology::TriList] + stats->numPrims[bgfx::Topology::TriStrip];
     totals.texture_memory = static_cast<uint64_t>(std::max<int64_t>(0, stats->textureMemoryUsed));
     totals.render_target_memory = static_cast<uint64_t>(std::max<int64_t>(0, stats->rtMemoryUsed));
 }
@@ -165,6 +166,9 @@ PerfCounters PerfCounters::Since(const PerfCounters &start) const
     d.lamp_atlas_clears -= start.lamp_atlas_clears;
     d.lamp_map_bakes -= start.lamp_map_bakes;
     d.specialised_draws -= start.specialised_draws;
+    d.triangles -= start.triangles;
+    d.instanced_draws -= start.instanced_draws;
+    d.instances -= start.instances;
     d.shim_ms -= start.shim_ms;
     d.shim_caster_ms -= start.shim_caster_ms;
     d.shim_realize_ms -= start.shim_realize_ms;
@@ -191,7 +195,8 @@ std::string PerfCounters::Summary() const
              "buf_kb=%.1f buf_creates=%.2f tex_uploads=%.2f tex_kb=%.1f tex_realizes=%.2f tex_realize_ms=%.3f "
              "tex_realize_waits=%.2f shim_ms=%.3f submit_ms=%.3f wait_ms=%.3f gpu_ms=%.3f tex_mb=%.1f rt_mb=%.1f "
              "tex_shadow_mb=%.1f buf_shadow_mb=%.1f buf_gpu_mb=%.1f tvb_max_kb=%.0f tib_max_kb=%.0f "
-             "lamp_face_draws=%.2f lamp_atlas_clears=%.2f specialised=%.1f lamp_map_bakes=%.3f",
+             "lamp_face_draws=%.2f lamp_atlas_clears=%.2f specialised=%.1f lamp_map_bakes=%.3f tris=%.0f "
+             "instanced_draws=%.1f instances=%.0f",
              mean(draws), mean(skipped_draws), mean(views), mean(program_changes), mean(state_changes),
              mean(uniform_updates), kb(uniform_bytes), mean(uniform_draws), mean(gl_uniform_calls),
              kb(gl_uniform_bytes), mean(texture_binds), mean(texture_changes), kb(transient_vb_bytes),
@@ -201,7 +206,8 @@ std::string PerfCounters::Summary() const
              gpu_frames ? gpu_ms / static_cast<double>(gpu_frames) : 0.0, texture_memory / 1048576.0,
              render_target_memory / 1048576.0, texture_shadow_bytes / 1048576.0, buffer_shadow_bytes / 1048576.0,
              buffer_gpu_bytes / 1048576.0, transient_vb_frame_max / 1024.0, transient_ib_frame_max / 1024.0,
-             mean(lamp_face_draws), mean(lamp_atlas_clears), mean(specialised_draws), mean(lamp_map_bakes));
+             mean(lamp_face_draws), mean(lamp_atlas_clears), mean(specialised_draws), mean(lamp_map_bakes),
+             mean(triangles), mean(instanced_draws), mean(instances));
     return text;
 }
 } // namespace storm::render
