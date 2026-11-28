@@ -26,6 +26,7 @@
 //   scenes.txt  one scene per line, read by SceneSweepNext()
 //   events.log  "<ms since start> <text>" lines appended by SceneSweepEvent()/SceneSweepCapture()
 //   STORM_SCENE_SWEEP_SETTLE_MS  rendering time per scene before its capture (default 300)
+//   STORM_SCENE_SWEEP_WIND  the wind every scene gets, "<speed>,<angle>" (run.py --wind; empty: the game's)
 //   ack         created by the runner once it has taken the screenshot and read the logs
 //   STORM_SCENE_SWEEP_SAVE  the save the sweep boots into instead of a new game (run.py --save), read by
 //   SceneSweepSave()
@@ -447,6 +448,41 @@ uint32_t loadTimeoutMs(VS_STACK *stack)
     return pushInt(stack, value);
 }
 
+// The wind every scene gets (run.py --wind): STORM_SCENE_SWEEP_WIND "<speed m/s>,<angle rad>", empty for the game's
+// own; SceneSweepWindSpeed() is then -1.
+std::array<float, 2> sweepWind()
+{
+    const char *text = std::getenv("STORM_SCENE_SWEEP_WIND");
+    std::array<float, 2> wind{-1.0f, 0.0f};
+    if (text && *text && std::sscanf(text, "%f,%f", &wind[0], &wind[1]) != 2)
+    {
+        spdlog::critical("Scene sweep: STORM_SCENE_SWEEP_WIND '{}' is not <speed>,<angle>", text);
+        wind = {-1.0f, 0.0f};
+    }
+    return wind;
+}
+
+uint32_t pushFloat(VS_STACK *stack, float value)
+{
+    auto *result = static_cast<VDATA *>(stack->Push());
+    if (!result)
+        return IFUNCRESULT_FAILED;
+    result->Set(value);
+    return IFUNCRESULT_OK;
+}
+
+uint32_t windSpeed(VS_STACK *stack)
+{
+    static const float value = sweepWind()[0];
+    return pushFloat(stack, value);
+}
+
+uint32_t windAngle(VS_STACK *stack)
+{
+    static const float value = sweepWind()[1];
+    return pushFloat(stack, value);
+}
+
 void registerFunction(const char *name, const char *returns, uint32_t arguments, SIMPORTFUNC address)
 {
     IFUNCINFO info;
@@ -582,6 +618,8 @@ class SceneSweepLibrary : public SCRIPT_LIBRIARY
         registerFunction("SceneSweepCapture", "void", 0, capture);
         registerFunction("SceneSweepSettleMs", "int", 0, settleMs);
         registerFunction("SceneSweepLoadTimeoutMs", "int", 0, loadTimeoutMs);
+        registerFunction("SceneSweepWindSpeed", "float", 0, windSpeed);
+        registerFunction("SceneSweepWindAngle", "float", 0, windAngle);
         registerFunction("SceneSweepVariants", "int", 0, variantCount);
         registerFunction("SceneSweepVariant", "void", 1, variant);
         registerFunction("SceneSweepVariantHour", "float", 0, variantHour);

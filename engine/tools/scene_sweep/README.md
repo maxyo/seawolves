@@ -58,6 +58,9 @@ python3 tools/scene_sweep/run.py --game <game dir> --engine <build>/engine --out
 - `--timeout S` seconds without progress before an engine is killed (default 240); `--settle MS` render time
   before each capture (default 300; raise it with `--only` and `--jobs 1` for performance measurements).
 - `--size WxH` (default 1280x720), `--lossless` PNG shots, `--keep-work`.
+- `--wind SPEED,ANGLE` the wind (m/s, the game's angle in radians) every scene but `wake:*` gets, held through its
+  settle: the game draws the wind at random per load, and the sea's waves and whitecaps follow it. The report
+  records the wind each capture had (`wind`).
 
 A scene fails on a crash, a timeout, script errors, missing textures or models, error-level log lines, a fader
 that never goes, or a picture that cannot be the scene (black, unlit lower half, HUD not drawn, identical to the

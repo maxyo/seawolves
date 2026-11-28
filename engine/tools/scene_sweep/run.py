@@ -190,6 +190,13 @@ def parse_arguments():
         'counters are means over this window (raise it for performance measurements)',
     )
     parser.add_argument(
+        '--wind',
+        metavar='SPEED,ANGLE',
+        default='',
+        help='the wind every scene but wake:* gets, m/s and radians (the game\'s wind angle: it blows towards '
+        '(sin a, cos a)): frames of one weather comparable between runs; default the game\'s own, random per load',
+    )
+    parser.add_argument(
         '--program-cache',
         type=Path,
         metavar='DIR',
@@ -727,6 +734,7 @@ class Shard(threading.Thread):
             SDL_AUDIODRIVER='dummy',
             STORM_SCENE_SWEEP_DIR=str(control),
             STORM_SCENE_SWEEP_SETTLE_MS=str(self.arguments.settle),
+            STORM_SCENE_SWEEP_WIND=self.arguments.wind,
             # The script fails a scene that does not load with its own reason before the kill.
             STORM_SCENE_SWEEP_LOAD_TIMEOUT_MS=str(max(10, self.arguments.timeout - 30) * 1000),
             # ... and a variant whose wait=<product> is still generating, as long after it became active.
@@ -832,6 +840,10 @@ class Shard(threading.Thread):
                 elif kind == 'steady':
                     # From loaded to the scene shown: the loading fader (held while Vulkan pipelines are prepared).
                     metrics.setdefault('reveal_ms', round((time.monotonic() - loaded) * 1000))
+                elif kind == 'wind':
+                    # The weather's wind at the capture: m/s and the game's angle.
+                    speed, angle = rest.split()
+                    metrics['wind'] = {'speed': round(float(speed), 2), 'angle': round(float(angle), 3)}
                 elif kind == 'window':
                     # The frame times of a window that was not captured (incomplete), first window first.
                     values = dict(item.split('=') for item in rest.split())
@@ -1163,6 +1175,7 @@ def main():
         'script': file_digest(HERE / 'scene_sweep.c'),
         'renderer': arguments.render,
         **({'save': file_digest(arguments.save)} if arguments.save else {}),
+        **({'wind': arguments.wind} if arguments.wind else {}),
     }
     if arguments.scenario:
         scenarios.check_name(arguments.scenario)

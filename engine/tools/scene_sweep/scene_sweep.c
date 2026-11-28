@@ -46,6 +46,8 @@ native void SceneSweepEvent(string text);
 native void SceneSweepCapture();
 native int SceneSweepSettleMs();
 native int SceneSweepLoadTimeoutMs();
+native float SceneSweepWindSpeed();
+native float SceneSweepWindAngle();
 native int SceneSweepVariants();
 native void SceneSweepVariant(int index);
 native float SceneSweepVariantHour();
@@ -213,10 +215,23 @@ bool SceneSweep_HasVariants()
 	return SceneSweepVariants() > 0;
 }
 
+// run.py --wind: every scene but a wake's (it sets its own) gets this wind, before its sea loads (pchar.wind, which the
+// weather takes) and every frame after (the wind the game's gusts swing about, fWeather*): the world map's storm
+// brings the map's wind. Frames of one weather so compare between runs; the capture logs the wind it had.
+void SceneSweep_HoldWind()
+{
+	if(SceneSweepWindSpeed() < 0.0 || ssKind == "wake") return;
+	pchar.wind.speed = SceneSweepWindSpeed();
+	pchar.wind.angle = SceneSweepWindAngle();
+	fWeatherSpeed = SceneSweepWindSpeed();
+	fWeatherAngle = SceneSweepWindAngle();
+}
+
 void SceneSweep_Frame()
 {
 	aref fader;
 	ssFrames++;
+	SceneSweep_HoldWind();
 	if(ssFrozen) ssTime += SS_FROZEN_FRAME_MS;
 	else ssTime += GetDeltaTime();
 	switch(ssState)
@@ -319,6 +334,7 @@ void SceneSweep_Frame()
 			ssTime = 0;
 			break;
 		}
+		if(CheckAttribute(&Weather, "Wind.Speed")) SceneSweepEvent("wind " + Weather.Wind.Speed + " " + Weather.Wind.Angle);
 		SceneSweepCapture();
 		if(SceneSweep_HasVariants() && ssVariant + 1 < SceneSweepVariants())
 		{
@@ -945,6 +961,7 @@ void SceneSweep_StartSea(bool withEnemy)
 		DelEventHandler(CANNON_FIRE, "SceneSweep_CannonFire");
 		SetEventHandler(CANNON_FIRE, "SceneSweep_CannonFire", 0);
 	}
+	SceneSweep_HoldWind();
 	QuestToSeaLogin_Launch();
 }
 
