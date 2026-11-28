@@ -5,7 +5,9 @@ void AndroidLandRefresh()
 {
 	DeleteAttribute(&objLandInterface, "AndroidLand");
 	string pending = GetEventData();
-	BLI_SetPossibleCommands();
+	// Through its event, with the hero as the commanded character: a game whose handler reads that index
+	// (Caribbean Legend's) gets it, one that reads nothing ignores it.
+	Event("BI_SetPossibleCommands", "l", GetMainCharacterIndex());
 	int pendingAllowed = true;
 	if (pending != "")
 	{
