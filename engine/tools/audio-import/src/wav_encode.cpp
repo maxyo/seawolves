@@ -1,5 +1,10 @@
 // RIFF/WAVE PCM or float -> Ogg Vorbis with the libvorbis VBR encoder.
-#include "ogg_writer.hpp"
+#include "audio_import/encode.hpp"
+#include "audio_import/reader.hpp"
+#include "audio_import/ogg.hpp"
+
+#include <algorithm>
+#include <cstring>
 
 #include <vorbis/vorbisenc.h>
 
@@ -151,15 +156,20 @@ Bytes encodeWavToVorbis(ByteView data, float quality)
 {
     const Wav wav = parseWav(data);
     Encoder encoder(wav.info, quality);
-    detail::CommentHeader comments;
+    vorbis_comment comments;
+    vorbis_comment_init(&comments);
     ogg_packet identification, comment, setup;
-    if (vorbis_analysis_headerout(&encoder.dsp_, &comments.comment(), &identification, &comment, &setup) != 0)
+    const int headers = vorbis_analysis_headerout(&encoder.dsp_, &comments, &identification, &comment, &setup);
+    vorbis_comment_clear(&comments);
+    if (headers != 0)
         throw ImportError("vorbis_analysis_headerout failed");
+    const auto view = [](const ogg_packet &p) { return ByteView(p.packet, static_cast<size_t>(p.bytes)); };
 
-    detail::OggWriter writer(static_cast<int>(crc32(data.first(std::min<size_t>(data.size(), 4096)))));
-    writer.packet(identification);
-    writer.packet(comment);
-    writer.packet(setup);
+    OggWriter writer(crc32(data.first(std::min<size_t>(data.size(), 4096))));
+    writer.packet(view(identification), 0);
+    writer.flush(); // the identification header has the first page to itself
+    writer.packet(vorbisCommentHeader({}), 0);
+    writer.packet(view(setup), 0);
     writer.flush();
 
     const auto drain = [&] {
@@ -169,7 +179,7 @@ Bytes encodeWavToVorbis(ByteView data, float quality)
             vorbis_bitrate_addblock(&encoder.block_);
             ogg_packet packet;
             while (vorbis_bitrate_flushpacket(&encoder.dsp_, &packet) == 1)
-                writer.packet(packet);
+                writer.packet(view(packet), packet.granulepos, packet.e_o_s != 0);
         }
     };
     const size_t frameBytes = wav.info.channels * (wav.info.bitsPerSample / 8);

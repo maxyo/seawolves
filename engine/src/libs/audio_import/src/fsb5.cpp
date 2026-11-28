@@ -1,7 +1,7 @@
 // FSB5 container parsing. Layout per the MIT-licensed python-fsb5
 // (Simon Pinfold, https://github.com/HearthSim/python-fsb5) and the public
 // vgmstream format notes; see README.md.
-#include "reader.hpp"
+#include "audio_import/reader.hpp"
 
 namespace storm::audio_import
 {

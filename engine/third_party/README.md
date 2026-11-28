@@ -60,6 +60,7 @@ Texts kept in this repository: [licenses/](licenses) and [../android/archive/lic
 | bzip2 | 1.0.8, pin `bzip2` | bzip2-1.0.6 | fetched: `android/archive/sources/CMakeLists.txt` | `archive-bzip2-1.0.8.txt` |
 | zlib | 1.3.2, pin `zlib` | Zlib | fetched: `android/archive/sources/CMakeLists.txt` (the archive reader; the engine itself uses Android's system zlib) | `archive-zlib-1.3.2.txt` |
 | innoextract | 1.9, pin `innoextract` | Zlib | fetched: `android/archive/sources/CMakeLists.txt` | `archive-innoextract-1.9.txt` |
+| libvorbis encoder setup headers (data, no code): the Vorbis setup table of `src/libs/audio_import`, made at build time by the pinned libvorbis | as libvorbis | BSD-3-Clause | made by `src/libs/audio_import/cmake/vorbis_setups.cmake`; in `libengine.so` | `libvorbis-BSD-3-Clause.txt` (from the fetched `COPYING`) |
 
 The fonts, icons and pictures of the application are listed in [../../NOTICE](../../NOTICE).
 
@@ -82,4 +83,4 @@ reserved.
 | AOSP org.json (`com.vaadin.external.google:android-json`) | 0.0.20131108.vaadin1 | Apache-2.0 | fetched: `app/tests/java_check.py` | Android's own `org.json` on the classpath of the app's Java host checks; never packaged |
 | the host's SDL2 and zlib | the distribution's | Zlib | system packages (`cmake/host.cmake`) | the Linux host engine; zlib also the audio import tool |
 | libogg | 1.3.6, pin `libogg` | BSD-3-Clause | fetched: `tools/audio-import/cmake/xiph.cmake` | the audio import tool (`tools/audio-import`) and its checks; never packaged |
-| libvorbis (with vorbisenc) | 1.3.7, pin `libvorbis` | BSD-3-Clause | fetched: `tools/audio-import/cmake/xiph.cmake` | the audio import tool and its checks; never packaged |
+| libvorbis (with vorbisenc) | 1.3.7, pin `libvorbis` | BSD-3-Clause | fetched: `tools/audio-import/cmake/xiph.cmake` | the audio import tool and its checks; its encoder's setup headers are the engine's Vorbis setup table (next table) |

@@ -2,7 +2,7 @@
 // decoded with stb_vorbis. "[corpus]": every bank and WAV of the installed game in $STORM_GAME_DIR (not run without
 // one): each bank sample remuxes and decodes to its FSB5 length, channels and rate, each string table reads, one WAV
 // of every format encodes and decodes.
-#include "audio_import/audio_import.hpp"
+#include "audio_import/encode.hpp"
 
 #define STB_VORBIS_HEADER_ONLY
 #include "stb_vorbis.c"
@@ -355,7 +355,11 @@ TEST_CASE("FSB5 Vorbis remux")
            std::equal(images[0].begin(), images[0].end(), fsb.begin())));
     const Fsb5 parsed = parseFsb5(images.at(0));
     CHECK((parsed.codec == static_cast<uint32_t>(Fsb5Codec::Vorbis) && parsed.samples.size() == specs.size()));
-    VorbisHeaderCache cache;
+    // The test's formats, as the build step makes the built-in table for the games' formats.
+    VorbisSetupTable cache;
+    const uint32_t channels[] = {1, 2, 6}, rates[] = {48000, 44100, 32000};
+    for (auto &setup : generateVorbisSetups(channels, rates))
+        cache.add(std::move(setup));
     const std::vector<const std::vector<float> *> sources{&monoPcm, &stereoPcm, &surroundPcm};
     for (size_t i = 0; i < specs.size(); ++i)
     {
@@ -370,7 +374,10 @@ TEST_CASE("FSB5 Vorbis remux")
         const Bytes ogg = remuxFsb5Vorbis(sample, cache);
         const OggPackets packets = readOgg(ogg);
         CHECK(packets.packets.size() == spec.encoded.audio.size() + 3);
-        CHECK((packets.packets.size() > 3 && packets.packets[0] == spec.encoded.identification &&
+        // The identification header is rebuilt without the encoder's bitrate hints; the rest must be the encoder's.
+        auto identification = spec.encoded.identification;
+        std::fill(identification.begin() + 16, identification.begin() + 28, 0);
+        CHECK((packets.packets.size() > 3 && packets.packets[0] == identification &&
                packets.packets[2] == spec.encoded.setup));
         bool same = packets.packets.size() == spec.encoded.audio.size() + 3;
         for (size_t p = 0; same && p < spec.encoded.audio.size(); ++p)
@@ -563,6 +570,221 @@ std::string lower(std::string text)
 }
 } // namespace
 
+// ---- bank events (invented bytes laid out as README.md "Bank events" describes) ----
+Bytes guidBytes(uint8_t id)
+{
+    Bytes g(16, 0);
+    g[0] = id;
+    g[15] = 0xa5;
+    return g;
+}
+void append(Bytes &out, const Bytes &part)
+{
+    out.insert(out.end(), part.begin(), part.end());
+}
+void putF(Bytes &out, float v)
+{
+    uint32_t bits;
+    std::memcpy(&bits, &v, 4);
+    put32(out, bits);
+}
+Bytes instChunk(uint8_t owner, float volume, float pitch, bool loop, float probability, uint8_t track)
+{
+    Bytes b = guidBytes(owner);
+    putF(b, volume);
+    putF(b, pitch);
+    put32(b, loop ? 0xffffffffu : 0);
+    put32(b, 0);
+    put32(b, 0);
+    putF(b, probability);
+    b.resize(84, 0);
+    put16(b, 0x18);
+    append(b, guidBytes(track));
+    b.resize(130, 0);
+    return chunk("INST", b);
+}
+Bytes busList(const std::string &type, const std::string &head, uint8_t id, float volume)
+{
+    Bytes bus;
+    put32(bus, 0);
+    put32(bus, 2);
+    put16(bus, 1);
+    put16(bus, 1);
+    put16(bus, 8);
+    putF(bus, volume);
+    bus.resize(44, 0);
+    Bytes headBody = guidBytes(id);
+    headBody.resize(42, 0);
+    return list(type, {chunk(head, headBody), chunk("BUS ", bus)});
+}
+
+Bytes buildEventBank()
+{
+    // Event 1: timeline 2 places waveform instrument 3 at frame 4800 and multi instrument 4 (instruments 5, 6 at
+    // 25/75 percent) at 0, with a loop region 0..96000. Track 7 (+3 dB) is automated by parameter 8 ("Wind", 0..1).
+    std::vector<Bytes> proj;
+    Bytes evtb = guidBytes(1);
+    append(evtb, Bytes(16, 0));
+    append(evtb, guidBytes(2));
+    append(evtb, guidBytes(9));  // input bus
+    append(evtb, guidBytes(10)); // master track
+    evtb.resize(evtb.size() + 40, 0);
+    putF(evtb, 2.0f);
+    putF(evtb, 50.0f);
+    proj.push_back(list("EVTS", {list("EVNT", {chunk("EVTB", evtb)})}));
+    Bytes tlnb = guidBytes(2);
+    put16(tlnb, 1); // first placement array empty
+    put16(tlnb, 2 << 1 | 1);
+    put16(tlnb, 24);
+    append(tlnb, guidBytes(3));
+    put32(tlnb, 4800);
+    put32(tlnb, 48000);
+    append(tlnb, guidBytes(4));
+    put32(tlnb, 0);
+    put32(tlnb, 96000);
+    put16(tlnb, 0);
+    put16(tlnb, 1 << 1);
+    put16(tlnb, 26);
+    append(tlnb, guidBytes(11));
+    put32(tlnb, 0);
+    put16(tlnb, 0);
+    put32(tlnb, 96000);
+    put16(tlnb, 1);
+    proj.push_back(list("TLNS", {list("TMLN", {chunk("TLNB", tlnb)})}));
+    proj.push_back(list("GBSS", {busList("GBUS", "GBSB", 7, 3.0f)}));
+    proj.push_back(list("MBSS", {busList("MBUS", "MBSB", 10, -2.0f)}));
+    Bytes pmlb = guidBytes(12);
+    append(pmlb, guidBytes(8));
+    pmlb.resize(38, 0);
+    Bytes ctro;
+    put16(ctro, 1 << 1 | 1);
+    put16(ctro, 16);
+    append(ctro, guidBytes(13));
+    proj.push_back(list("PMLS", {list("PMLO", {chunk("PMLB", pmlb), chunk("CTRO", ctro)})}));
+    Bytes prmb = guidBytes(8);
+    put32(prmb, 0);
+    put32(prmb, 0);
+    put16(prmb, 4);
+    putText(prmb, "Wind");
+    putF(prmb, 0.0f);
+    putF(prmb, 1.0f);
+    proj.push_back(list("PRMS", {list("PARM", {chunk("PRMB", prmb)})}));
+    Bytes ctrl = guidBytes(13);
+    append(ctrl, guidBytes(7));
+    append(ctrl, guidBytes(14));
+    put32(ctrl, 0);
+    proj.push_back(list("CTRS", {chunk("CTRL", ctrl)}));
+    Bytes curv = guidBytes(14);
+    append(curv, guidBytes(14));
+    put16(curv, 2 << 1 | 1);
+    put16(curv, 16);
+    for (auto [x, y] : {std::pair{0.0f, -40.0f}, std::pair{1.0f, 0.0f}})
+    {
+        putF(curv, x);
+        putF(curv, y);
+        put32(curv, 0);
+        put32(curv, 0);
+    }
+    proj.push_back(list("CRVS", {chunk("CURV", curv)}));
+    Bytes plst;
+    put32(plst, 2);
+    put32(plst, 1);
+    put16(plst, 2 << 1 | 1);
+    put16(plst, 20);
+    append(plst, guidBytes(5));
+    putF(plst, 25.0f);
+    append(plst, guidBytes(6));
+    putF(plst, 75.0f);
+    proj.push_back(list("MUIS", {list("MUIT", {chunk("MUIB", guidBytes(4)), chunk("PLST", plst),
+                                               instChunk(2, -6.0f, 1.5f, true, 80.0f, 7)})}));
+    std::vector<Bytes> waits;
+    for (auto [instrument, waveform] : {std::pair<uint8_t, uint8_t>{3, 20}, {5, 21}, {6, 22}})
+    {
+        Bytes waib = guidBytes(instrument);
+        append(waib, guidBytes(waveform));
+        waits.push_back(list("WAIT", {chunk("WAIB", waib), instChunk(instrument == 3 ? 2 : 0, 0, 0, false, 100, 0)}));
+    }
+    proj.push_back(list("WAIS", waits));
+    std::vector<Bytes> wavs;
+    for (uint8_t i = 0; i < 3; ++i)
+    {
+        Bytes w = guidBytes(static_cast<uint8_t>(20 + i));
+        put32(w, 12);
+        put16(w, 0);
+        put16(w, 7 + i);
+        put16(w, 0);
+        put32(w, 1);
+        wavs.push_back(chunk("WAV ", w));
+    }
+    proj.push_back(list("WAVS", wavs));
+    Bytes body;
+    putText(body, "FEV ");
+    append(body, chunk("FMT ", Bytes(8, 0)));
+    append(body, list("PROJ", proj));
+    Bytes riff;
+    putText(riff, "RIFF");
+    put32(riff, static_cast<uint32_t>(body.size()));
+    append(riff, body);
+    return riff;
+}
+
+TEST_CASE("bank events")
+{
+    const BankEvents data = readBankEvents(buildEventBank());
+    REQUIRE(data.events.size() == 1);
+    const BankEvent &event = data.events[0];
+    CHECK(
+        (event.guid.bytes[0] == 1 && event.master.bytes[0] == 10 && event.minDistance == 2 && event.maxDistance == 50));
+    CHECK((event.loopRegion && event.loopRegion->first == 0 && event.loopRegion->second == 96000));
+    REQUIRE(event.placements.size() == 2);
+    const BankInstrument &first = data.instruments.at(event.placements[0].instrument);
+    CHECK((first.kind == BankInstrument::Kind::Waveform && first.waveform.sample == 7 &&
+           event.placements[0].start == 4800 && event.placements[0].length == 48000));
+    const BankInstrument &multi = data.instruments.at(event.placements[1].instrument);
+    REQUIRE((multi.kind == BankInstrument::Kind::Multi && multi.playlist.size() == 2));
+    CHECK((multi.volumeDb == -6 && multi.pitchSemitones == 1.5f && multi.loop && multi.probability == 80 &&
+           multi.track.bytes[0] == 7));
+    CHECK((data.instruments.at(multi.playlist[1].first).waveform.sample == 9 && multi.playlist[1].second == 75));
+    REQUIRE(data.tracks.size() == 2);
+    CHECK((data.tracks[0].guid.bytes[0] == 7 && data.tracks[0].volumeDb == 3 && data.tracks[1].volumeDb == -2));
+    REQUIRE(data.parameters.size() == 1);
+    CHECK((data.parameters[0].name == "Wind" && data.parameters[0].maximum == 1));
+    REQUIRE(data.automations.size() == 1);
+    const BankAutomation &a = data.automations[0];
+    CHECK((a.parameter.bytes[0] == 8 && a.target.bytes[0] == 7 && a.property == 0 && a.points.size() == 2 &&
+           a.points[0].y == -40));
+
+    Bytes broken = buildEventBank();
+    const std::string needle = "WAV ";
+    auto at = std::search(broken.begin(), broken.end(), needle.begin(), needle.end());
+    REQUIRE(at != broken.end());
+    *(at + 8) = 99; // the first waveform's GUID no longer matches its instrument
+    CHECK_THROWS_WITH(readBankEvents(broken), Catch::Contains("waveform the bank does not hold"));
+}
+
+TEST_CASE("built-in style Vorbis setup table")
+{
+    // The serialised form survives a round trip and a missing CRC names itself.
+    const uint32_t channels[] = {1}, rates[] = {48000};
+    const auto setups = generateVorbisSetups(channels, rates);
+    REQUIRE(!setups.empty());
+    Bytes raw;
+    for (const auto &s : setups)
+    {
+        raw.push_back(static_cast<uint8_t>(s.channels));
+        raw.push_back(s.blockSizeExponents);
+        raw.push_back(static_cast<uint8_t>(s.blockFlags.size()));
+        for (bool f : s.blockFlags)
+            raw.push_back(f);
+        put32(raw, static_cast<uint32_t>(s.setup.size()));
+        append(raw, s.setup);
+    }
+    const VorbisSetupTable table = VorbisSetupTable::parse(raw);
+    CHECK(table.size() == setups.size());
+    CHECK(table.find(1, crc32(setups[0].setup)).setup == setups[0].setup);
+    CHECK_THROWS_WITH(table.find(2, crc32(setups[0].setup)), Catch::Contains("for 2 channels"));
+}
+
 TEST_CASE("audio of an installed game", "[.corpus]")
 {
     const char *root = std::getenv("STORM_GAME_DIR");
@@ -571,7 +793,9 @@ TEST_CASE("audio of an installed game", "[.corpus]")
         std::puts("NOT_RUN: set STORM_GAME_DIR to an installed game");
         std::exit(77);
     }
-    VorbisHeaderCache cache;
+    VorbisSetupTable cache;
+    for (auto &setup : generateVorbisSetups(kTableChannels, kTableRates))
+        cache.add(std::move(setup));
     size_t banks = 0, samples = 0, remuxed = 0, strings = 0, wavs = 0, encoded = 0;
     std::set<std::tuple<uint32_t, uint32_t, uint32_t, bool>> formats;
     for (const auto &entry : std::filesystem::recursive_directory_iterator(root))

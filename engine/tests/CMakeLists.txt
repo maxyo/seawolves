@@ -517,13 +517,13 @@ add_subdirectory(${src}/libs/scene_environment scene_environment_library)
 storm_host_check(scene_environment.check OPTIONS ${warnings} LIBS scene_environment CATCH2)
 storm_check_test(scene_environment.corpus COMMAND scene_environment.check "[corpus]" LABELS game TIMEOUT 600)
 
-# The audio import tool and its library (tools/audio-import), checked with stb_vorbis (the copy in the pinned
+# The bank library (src/libs/audio_import) and the import tool's encoder parts (tools/audio-import), checked with stb_vorbis (the copy in the pinned
 # miniaudio); "[corpus]" reads the installed game in $STORM_GAME_DIR.
 add_subdirectory(${STORM_ROOT}/tools/audio-import audio_import_tool)
 set(stb_vorbis "${storm_miniaudio_SOURCE_DIR}/extras/stb_vorbis.c")
 set_source_files_properties("${stb_vorbis}" PROPERTIES COMPILE_OPTIONS -w)
 storm_host_check(audio_import.check SOURCES check.cpp "${stb_vorbis}" INCLUDES "${storm_miniaudio_SOURCE_DIR}/extras"
-    LIBS audio_import CATCH2)
+    LIBS audio_import_encode CATCH2)
 storm_check_test(audio_import.corpus COMMAND audio_import.check "[corpus]" LABELS game TIMEOUT 1800)
 
 # Checks with a CMake file of their own.

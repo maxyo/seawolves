@@ -1,7 +1,7 @@
 #pragma once
 // FMOD Studio bank RIFF helpers shared by bank.cpp and string_table.cpp.
 
-#include "reader.hpp"
+#include "audio_import/reader.hpp"
 
 namespace storm::audio_import::detail
 {

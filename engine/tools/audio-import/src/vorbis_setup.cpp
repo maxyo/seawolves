@@ -1,80 +1,87 @@
-// Regenerates the Vorbis identification/setup headers that FSB5 strips.
-// The FSB5 VORBISDATA chunk stores the CRC-32 of the original setup packet,
-// which FMOD produced with the libvorbis encoder. The same encoder (pinned
-// libvorbis) is run over its quality range for the sample's channel count
-// and rate until a setup packet with that CRC appears. No pre-extracted
-// header table is shipped. Details: README.md "Vorbis setup headers".
-#include "reader.hpp"
-
-#include <vorbis/vorbisenc.h>
-#include <zlib.h>
+// The Vorbis setup table: every distinct setup header the pinned libvorbis encoder makes (README.md "Vorbis setup
+// headers"). FMOD encoded its FSB5 Vorbis with libvorbis and kept only the setup packet's CRC-32.
+#include "audio_import/encode.hpp"
 
 #include <format>
+#include <zlib.h>
+#include <set>
+
+#include <vorbis/vorbisenc.h>
+
+#include "vorbis_modes.h"
 
 namespace storm::audio_import
 {
-namespace
+std::vector<VorbisSetup> generateVorbisSetups(std::span<const uint32_t> channels, std::span<const uint32_t> rates)
 {
-Bytes packetBytes(const ogg_packet &packet)
-{
-    return Bytes(packet.packet, packet.packet + packet.bytes);
+    std::vector<VorbisSetup> out;
+    std::set<std::pair<uint32_t, uint32_t>> seen; // channels, CRC
+    for (const uint32_t ch : channels)
+        for (const uint32_t rate : rates)
+            for (int q = -10; q <= 100; ++q)
+            {
+                vorbis_info info;
+                vorbis_info_init(&info);
+                if (vorbis_encode_init_vbr(&info, static_cast<long>(ch), static_cast<long>(rate), q / 100.0f) != 0)
+                {
+                    vorbis_info_clear(&info); // libvorbis has no mode for this format/quality
+                    continue;
+                }
+                vorbis_dsp_state dsp;
+                vorbis_comment comment;
+                vorbis_comment_init(&comment);
+                ogg_packet identification, commentPacket, setup;
+                const bool ok = vorbis_analysis_init(&dsp, &info) == 0 &&
+                                vorbis_analysis_headerout(&dsp, &comment, &identification, &commentPacket, &setup) == 0;
+                if (ok)
+                {
+                    VorbisSetup s;
+                    s.channels = ch;
+                    s.blockSizeExponents = identification.packet[28];
+                    int flags[64];
+                    const int modes = storm_vorbis_mode_flags(&info, flags, 64);
+                    if (modes <= 0)
+                        throw ImportError(std::format("libvorbis modes unreadable for {} ch {} Hz", ch, rate));
+                    for (int m = 0; m < modes; ++m)
+                        s.blockFlags.push_back(flags[m] != 0);
+                    s.setup.assign(setup.packet, setup.packet + setup.bytes);
+                    if (seen.emplace(ch, crc32(s.setup)).second)
+                        out.push_back(std::move(s));
+                    vorbis_dsp_clear(&dsp);
+                }
+                vorbis_comment_clear(&comment);
+                vorbis_info_clear(&info);
+                if (!ok)
+                    throw ImportError(std::format("libvorbis header generation failed for {} ch {} Hz", ch, rate));
+            }
+    return out;
 }
 
-// Quality sweeps, in libvorbis hundredths (-10 .. 100): tenths first, then all.
-constexpr int kQualitySteps[] = {10, 1};
-} // namespace
-
-uint32_t crc32(ByteView data)
+std::string vorbisSetupSource(const std::vector<VorbisSetup> &setups)
 {
-    return static_cast<uint32_t>(::crc32_z(::crc32_z(0, nullptr, 0), data.data(), data.size()));
-}
-
-void VorbisHeaderCache::generate(uint32_t channels, uint32_t rate, int qualityStep)
-{
-    for (int q = -10; q <= 100; q += qualityStep)
+    // Serialised as VorbisSetupTable::parse reads it, then zlib-compressed: 105 setups are 384 KB raw, 60 KB packed.
+    Bytes raw;
+    for (const auto &s : setups)
     {
-        vorbis_info info;
-        vorbis_info_init(&info);
-        if (vorbis_encode_init_vbr(&info, static_cast<long>(channels), static_cast<long>(rate), q / 100.0f) != 0)
-        {
-            vorbis_info_clear(&info); // libvorbis has no mode for this format/quality
-            continue;
-        }
-        vorbis_dsp_state dsp;
-        vorbis_comment comment;
-        vorbis_comment_init(&comment);
-        ogg_packet identification, commentPacket, setup;
-        const bool ok = vorbis_analysis_init(&dsp, &info) == 0;
-        if (ok && vorbis_analysis_headerout(&dsp, &comment, &identification, &commentPacket, &setup) == 0)
-        {
-            const uint32_t crc = crc32(ByteView(setup.packet, static_cast<size_t>(setup.bytes)));
-            headers_.try_emplace({channels, rate, crc}, Headers{packetBytes(identification), packetBytes(setup)});
-        }
-        if (ok)
-            vorbis_dsp_clear(&dsp);
-        vorbis_comment_clear(&comment);
-        vorbis_info_clear(&info);
-        if (!ok)
-            throw ImportError("libvorbis analysis init failed for " + std::to_string(channels) + " ch " +
-                              std::to_string(rate) + " Hz");
+        raw.push_back(static_cast<uint8_t>(s.channels));
+        raw.push_back(s.blockSizeExponents);
+        raw.push_back(static_cast<uint8_t>(s.blockFlags.size()));
+        for (const bool flag : s.blockFlags)
+            raw.push_back(flag ? 1 : 0);
+        for (int i = 0; i < 4; ++i)
+            raw.push_back(static_cast<uint8_t>(s.setup.size() >> 8 * i));
+        raw.insert(raw.end(), s.setup.begin(), s.setup.end());
     }
-}
-
-const VorbisHeaderCache::Headers &VorbisHeaderCache::find(uint32_t channels, uint32_t rate, uint32_t setupCrc)
-{
-    const auto key = std::make_tuple(channels, rate, setupCrc);
-    uint32_t &passes = sweptPasses_[{channels, rate}];
-    for (;;)
-    {
-        if (auto it = headers_.find(key); it != headers_.end())
-            return it->second;
-        if (passes == std::size(kQualitySteps))
-        {
-            throw ImportError(
-                std::format("no libvorbis encoder setting reproduces Vorbis setup CRC {:08x} for {} ch {} Hz", setupCrc,
-                            channels, rate));
-        }
-        generate(channels, rate, kQualitySteps[passes++]);
-    }
+    uLongf packedSize = compressBound(static_cast<uLong>(raw.size()));
+    Bytes packed(packedSize);
+    if (compress2(packed.data(), &packedSize, raw.data(), static_cast<uLong>(raw.size()), 9) != Z_OK)
+        throw ImportError("zlib compress2 failed");
+    std::string out =
+        std::format("// Generated by storm-audio-import setup-table from the pinned libvorbis (BSD-3-Clause): "
+                    "{} setups.\nconstexpr size_t kRawSize = {};\nconstexpr unsigned char kPacked[] = {{",
+                    setups.size(), raw.size());
+    for (uLongf i = 0; i < packedSize; ++i)
+        out += std::format("{}{}", i == 0 ? "\n" : i % 32 ? "," : ",\n", packed[i]);
+    return out + "};\n";
 }
 } // namespace storm::audio_import
