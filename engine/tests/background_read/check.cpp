@@ -67,7 +67,7 @@ void reads(const std::filesystem::path &directory)
         CHECK((many[size_t(i)]->ready() && text(many[size_t(i)]->bytes()) == std::to_string(i))); // a queued read
 }
 
-// A model file with the given texture name offsets into its names.
+// A model file with the given texture name offsets into its names; one material per texture slot draws with it.
 std::vector<char> model(const std::string &names, const std::vector<int32_t> &textures, int32_t indices = 2)
 {
     RDF_HEAD head{};
@@ -75,6 +75,7 @@ std::vector<char> model(const std::string &names, const std::vector<int32_t> &te
     head.name_size = static_cast<int32_t>(names.size());
     head.names = indices;
     head.ntextures = static_cast<int32_t>(textures.size());
+    head.nmaterials = head.ntextures;
     std::vector<char> file(sizeof(head));
     std::memcpy(file.data(), &head, sizeof(head));
     file.insert(file.end(), names.begin(), names.end());
@@ -83,6 +84,14 @@ std::vector<char> model(const std::string &names, const std::vector<int32_t> &te
     {
         const char *bytes = reinterpret_cast<const char *>(&offset);
         file.insert(file.end(), bytes, bytes + sizeof(offset));
+    }
+    for (int32_t slot = 0; slot < head.ntextures; ++slot)
+    {
+        RDF_MATERIAL material{};
+        material.texture_type[0] = TEXTURE_BASE;
+        material.texture[0] = slot;
+        const char *bytes = reinterpret_cast<const char *>(&material);
+        file.insert(file.end(), bytes, bytes + sizeof(material));
     }
     return file;
 }
