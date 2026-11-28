@@ -195,41 +195,7 @@ void Location::RemoveDynamicObjects(const std::vector<entid_t> &models)
 
 uint64_t Location::DynamicObjectMessage(MESSAGE &message)
 {
-    const std::string action = message.String();
-    if (!dynamicObjects)
-    {
-        spdlog::warn("Dynamic objects: '{}' asked of a location without object containers", action);
-        return 0;
-    }
-    auto &registry = dynamicObjects->registry;
-    if (message.GetCurrentFormatType() == 's') // "lssea" record, "lsseaa" entity
-    {
-        const std::string id = message.String();
-        auto *result = static_cast<VDATA *>(message.ScriptVariablePointer());
-        ATTRIBUTES *instance = action == "entity" ? message.AttributePointer() : nullptr;
-        ATTRIBUTES *data = message.GetCurrentFormatType() == 'a' ? message.AttributePointer() : nullptr;
-        if (action == "record")
-        {
-            ATTRIBUTES *record = registry.Record(id, data);
-            result->SetAReference(record);
-            return record != nullptr;
-        }
-        if (action == "entity")
-        {
-            const auto entity = registry.Entity(id, instance, data);
-            result->Set(entity.value_or(entid_t{}));
-            return entity.has_value();
-        }
-        storm::location::ReportUnknownCommand("MSG_LOCATION_DYNAMIC_OBJECT", action);
-        return 0;
-    }
-    ATTRIBUTES *data = message.AttributePointer();
-    ATTRIBUTES *instance = message.GetCurrentFormatType() == 'a' ? message.AttributePointer() : nullptr;
-    const int32_t answer = registry.Request(action, *data, instance);
-    if (answer == 0 && action != "interaction" && action != "exists" && data->GetAttribute("error") &&
-        !data->GetAttribute("error")[0])
-        data->SetAttribute("error", std::string_view("failed"));
-    return answer;
+    return storm::location::DynamicObjectMessage(dynamicObjects ? &dynamicObjects->registry : nullptr, message);
 }
 
 void Location::UpdateDynamicObjects(float seconds)

@@ -2,6 +2,7 @@
 #include "dynamic_objects.hpp"
 
 #include "core_fake.hpp"
+#include "message.h"
 
 #include <catch2/catch.hpp>
 
@@ -427,4 +428,19 @@ TEST_CASE("only a character becomes the actor of a request: a value on the scrip
     CHECK(!storm::location::SetDynamicObjectActor(context, nullptr));
     REQUIRE(storm::location::SetDynamicObjectActor(context, &character));
     CHECK(context.GetAttributeClass("actor")->GetReference() == &character);
+}
+
+TEST_CASE("a location unloading sends the abort of seat sessions with no data, also where no registry is")
+{
+    storm::test::Codec codec;
+    Host host;
+    const auto library = Library();
+    DynamicObjects objects(codec, "Test_Hall", library, host);
+    for (DynamicObjects *registry : {static_cast<DynamicObjects *>(nullptr), &objects})
+    {
+        MESSAGE message;
+        message.Reset("ls", 30104, "abort_seat_sessions"); // locations_loader.c, UnloadLocation
+        message.Long();
+        CHECK(storm::location::DynamicObjectMessage(registry, message) == 1);
+    }
 }

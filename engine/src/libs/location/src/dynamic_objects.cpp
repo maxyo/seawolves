@@ -1,5 +1,6 @@
 #include "dynamic_objects.hpp"
 
+#include "message.h"
 #include "v_data.h"
 
 #include "istring.hpp"
@@ -234,6 +235,64 @@ bool SetDynamicObjectActor(ATTRIBUTES &context, DATA *actor)
     }
     context.VerifyAttributeClass("actor")->SetReference(actor);
     return true;
+}
+
+uint64_t DynamicObjectMessage(DynamicObjects *registry, MESSAGE &message)
+{
+    const std::string action = message.String();
+    // Sent with no arguments when any location unloads ("ls"): no registry has no session to abort.
+    if (action == "abort_seat_sessions" && message.GetCurrentFormatType() == '\0')
+    {
+        if (registry != nullptr)
+            registry->AbortSeatSessions();
+        return 1;
+    }
+    if (registry == nullptr)
+    {
+        spdlog::warn("Dynamic objects: '{}' asked of a location without object containers", action);
+        return 0;
+    }
+    if (message.GetCurrentFormatType() == 's') // "lssea" record, "lsseaa" entity
+    {
+        const std::string id = message.String();
+        auto *result = message.ScriptVariablePointer();
+        ATTRIBUTES *instance = action == "entity" ? message.AttributePointer() : nullptr;
+        ATTRIBUTES *data = message.GetCurrentFormatType() == 'a' ? message.AttributePointer() : nullptr;
+        if (action == "record")
+        {
+            ATTRIBUTES *record = registry->Record(id, data);
+            result->SetAReference(record);
+            return record != nullptr;
+        }
+        if (action == "entity")
+        {
+            const auto entity = registry->Entity(id, instance, data);
+            result->Set(entity.value_or(entid_t{}));
+            return entity.has_value();
+        }
+        ReportUnknownCommand("MSG_LOCATION_DYNAMIC_OBJECT", action);
+        return 0;
+    }
+    if (message.GetCurrentFormatType() != 'a')
+    {
+        spdlog::error("Dynamic objects: '{}' sent without its data", action);
+        return 0;
+    }
+    ATTRIBUTES *data = message.AttributePointer();
+    ATTRIBUTES *instance = message.GetCurrentFormatType() == 'a' ? message.AttributePointer() : nullptr;
+    const int32_t answer = registry->Request(action, *data, instance);
+    if (answer == 0 && action != "interaction" && action != "exists" && data->GetAttribute("error") &&
+        !data->GetAttribute("error")[0])
+        data->SetAttribute("error", std::string_view("failed"));
+    return answer;
+}
+
+void DynamicObjects::AbortSeatSessions()
+{
+    for (const auto &instance : instances_)
+        instance->occupants.clear();
+    seated_.clear();
+    transitions_.clear();
 }
 
 std::string DynamicObjectId(std::string_view location, std::string_view container, std::string_view group,
@@ -1046,10 +1105,7 @@ int32_t DynamicObjects::Request(std::string_view action, ATTRIBUTES &data, ATTRI
         return Nearest(data);
     if (action == "abort_seat_sessions")
     {
-        for (const auto &instance : instances_)
-            instance->occupants.clear();
-        seated_.clear();
-        transitions_.clear();
+        AbortSeatSessions();
         return 1;
     }
     if (action == "execute_interaction" || action == "command" || action == "seat_query" || action == "seat_release")

@@ -51,6 +51,12 @@ struct DynamicObjectActor
 // anything else (missing, a value on the script stack) is refused with actor_unavailable in the context.
 bool SetDynamicObjectActor(ATTRIBUTES &context, DATA *actor);
 
+// MSG_LOCATION_DYNAMIC_OBJECT after its code: the action, then its arguments, which differ by action ("ls" for
+// abort_seat_sessions, "lssea"/"lsseaa" for record/entity, "lsa"/"lsaa" for the requests). `registry` is null in a
+// location without object containers.
+class DynamicObjects;
+uint64_t DynamicObjectMessage(DynamicObjects *registry, MESSAGE &message);
+
 // What the registry needs from the location and the scripts.
 class DynamicObjectsHost
 {
@@ -91,6 +97,8 @@ class DynamicObjects
 
     // MSG_LOCATION_DYNAMIC_OBJECT "lsa" / "lsaa": the request's answer (0 or 1); data.error says why not.
     int32_t Request(std::string_view action, ATTRIBUTES &data, ATTRIBUTES *instance);
+    // Every seat session ends and every seat is free (a location unloads).
+    void AbortSeatSessions();
     // "lssea" record: the record of the instance with this id, nullptr (and data.error) when there is none.
     ATTRIBUTES *Record(std::string_view id, ATTRIBUTES *data);
     // "lsseaa" entity: the model of the instance (by record when given, else by id).
