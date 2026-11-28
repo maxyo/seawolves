@@ -71,6 +71,7 @@
 #define MSG_SHIP_CURVES 50400
 #define MSG_SHIP_LIGHTSRESET 50402 // ugeen 25.12.19
 #define MSG_SHIP_DO_FAKE_FIRE 50403
+#define MSG_SHIP_BIND_SOUND 50404 // "llfff" sound event id, bound, offset in the ship's frame
 
 // Weather Messages
 #define MSG_WHR_LIGHTNING_ADD 54000

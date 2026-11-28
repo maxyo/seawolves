@@ -99,6 +99,9 @@ class SHIP : public SHIP_BASE
 
     // Fire places
     std::vector<FirePlace> aFirePlaces;
+    // Sound events that move with the ship (MSG_SHIP_BIND_SOUND): id and position in the ship's frame.
+    std::vector<std::pair<uint32_t, glm::vec3>> boundSounds_;
+    void MoveBoundSounds();
 
     // Sound section
 

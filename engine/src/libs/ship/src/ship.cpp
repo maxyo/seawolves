@@ -10,6 +10,7 @@
 #include <fmt/format.h>
 
 #include "ai_flow_graph.h"
+#include "v_sound_service.h"
 #include "character.h"
 #include "math_inlines.h"
 #include "shared/mast_msg.h"
@@ -755,6 +756,7 @@ void SHIP::Execute(uint32_t DeltaTime)
     }
     mRoot = storm::math::eulerMatrix(vAng.x + vCurDeadDir.x, vAng.y, vAng.z + vCurDeadDir.z, vPos.x + fXOffset, vPos.y - State.fShipImmersion - SP.fWaterLine, vPos.z + fZOffset);
     SetMatrix(mRoot);
+    MoveBoundSounds();
 
     auto matrix = UpdateModelMatrix();
 
@@ -1218,6 +1220,21 @@ int32_t SHIP::AddStrength(STRENGTH *strength)
     return -1;
 }
 
+void SHIP::MoveBoundSounds()
+{
+    if (boundSounds_.empty())
+        return;
+    auto *sound = static_cast<VSoundService *>(core.GetService("SoundService"));
+    if (!sound)
+        return;
+    std::erase_if(boundSounds_, [&](const auto &bound) {
+        if (!sound->EventPlaying(bound.first))
+            return true;
+        sound->EventSetPosition(bound.first, glm::vec3(mRoot * glm::vec4(bound.second, 1.0f)));
+        return false;
+    });
+}
+
 uint64_t SHIP::ProcessMessage(MESSAGE &message)
 {
     entid_t entity;
@@ -1234,6 +1251,18 @@ uint64_t SHIP::ProcessMessage(MESSAGE &message)
         ExecuteLayer = message.Long();
         RealizeLayer = message.Long();
         break;
+    case MSG_SHIP_BIND_SOUND: {
+        const auto id = static_cast<uint32_t>(message.Long());
+        const bool bind = message.Long() != 0;
+        glm::vec3 offset;
+        offset.x = message.Float();
+        offset.y = message.Float();
+        offset.z = message.Float();
+        std::erase_if(boundSounds_, [id](const auto &bound) { return bound.first == id; });
+        if (bind && id != 0)
+            boundSounds_.emplace_back(id, offset);
+        break;
+    }
     case MSG_SHIP_CREATE:
         SetACharacter(message.AttributePointer());
         Mount(message.AttributePointer());
