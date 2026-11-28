@@ -15,7 +15,7 @@
 //   a puddle mesh lies over its ground only where its bed passes the wetness's threshold: nothing of it when dry,
 //   its deeper bed under water first; the wind bends a plant's vertices its colour marks and leaves unmarked ones
 //   where they are; an instanced draw (render::EffectsInstances) places the quad once per record, every record where
-//   it says.
+//   it says; a vertex occlusion darkens the ambient by the second texture coordinates' u.
 #include "device.hpp"
 #include "check_backend.hpp"
 #include "effects/layer_arrays.hpp"
@@ -665,5 +665,26 @@ TEST_CASE("an instanced draw places the quad once per record, every record where
     CHECK(quarters[2] < 2.0f);
     CHECK(quarters[3] > 20.0f);
     h.instances = nullptr;
+    h.columns = {kSize / 4, 3 * kSize / 4};
+}
+
+TEST_CASE("a vertex occlusion darkens the ambient by the second texture coordinates' u")
+{
+    Harness &h = harness();
+    h.Settle(2);
+    h.sun = 0.0f; // the ambient alone
+    render::EffectsSurfaceMaterial material{};
+    material.vertex_occlusion = true;
+    // u runs 0..1 along the picture's x: the left quarter is nearly occluded, the right one hardly.
+    h.columns = {2, kSize / 4 - 2};
+    const float left = h.Render(&material).luma();
+    h.columns = {3 * kSize / 4 + 2, kSize - 2};
+    const float right = h.Render(&material).luma();
+    material.vertex_occlusion = false;
+    const float plain = h.Render(&material).luma();
+    INFO("left " << left << ", right " << right << ", without " << plain);
+    CHECK(left < 0.5f * right);
+    CHECK(std::fabs(right - plain) < 0.25f * plain);
+    h.sun = 0.8f;
     h.columns = {kSize / 4, 3 * kSize / 4};
 }

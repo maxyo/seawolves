@@ -46,7 +46,8 @@ SAMPLER2D(s_fxPuddleNormal, 4); // its water's normal map (second texture coordi
 //     G metal, B occlusion), w 1 = stage 1 is the occlusion
 // [1] x the exposure, y the emission's strength (0: no map), z 1 = a puddle mesh, w the normal map's y: 1 along the
 //     texture's v, -1 against it
-// [2] x 1 = an instanced draw: v_color1.a is its dither code (ff_instances.sh)
+// [2] x 1 = an instanced draw: v_color1.a is its dither code (ff_instances.sh), y 1 = the second texture coordinates'
+// u is the ambient's occlusion (EffectsSurfaceMaterial::vertex_occlusion)
 uniform vec4 u_fxPbr[3];
 
 #ifdef FX_FF_LAYER
@@ -133,6 +134,8 @@ void main()
         metal = rma.g;
         occlusion = rma.b;
     }
+    if (u_fxPbr[2].y > 0.5)
+        occlusion *= v_texcoord1.x;
     // GGX stays finite; the highlight fades out towards full roughness, as the materials were authored (a map's
     // roughness 1 is a matte surface without one).
     vec3 Pw = mul(u_fxLampView, vec4(P, 1.0)).xyz;

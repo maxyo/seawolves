@@ -40,7 +40,8 @@ void ConvertMesh(const Mesh &mesh, std::vector<DrawVertex> &vertices, std::vecto
         const MeshVertex &v = mesh.vertices[i];
         vertices[i] = {{v.position[0], v.position[1], -v.position[2]},
                        {v.normal[0], v.normal[1], -v.normal[2]},
-                       {v.uv[0], 1.f - v.uv[1]}};
+                       {v.uv[0], 1.f - v.uv[1]},
+                       {v.occlusion, 0.f}};
     }
     indices.resize(mesh.indices.size());
     for (size_t t = 0; t + 2 < indices.size(); t += 3)

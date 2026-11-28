@@ -56,6 +56,8 @@ struct Corner
 constexpr Corner kQuad[4] = {
     {0, 0, 0, 0, 0, -1, 0, 0}, {1, 0, 0, 0, 0, -1, 1, 0}, {0, 1, 0, 0, 0, -1, 0, 1}, {1, 1, 0, 0, 0, -1, 1, 1}};
 constexpr uint16_t kQuadIndices[6] = {0, 1, 2, 2, 1, 3};
+// A mesh level's vertex (lods.hpp DrawVertex): the second coordinates carry its occlusion.
+constexpr uint32_t kMeshFvf = D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX2;
 // Cells of the grid the trees are picked by (DESIGN: a land location is a few hundred metres, an island kilometres).
 constexpr float kLandCell = 64.f, kIslandCell = 256.f;
 
@@ -262,8 +264,7 @@ bool LoadLevel(VRenderer &renderer, AssetDraw &asset, uint32_t lod)
         MeshDraw draw{.material = mesh.material,
                       .vertex_count = static_cast<uint32_t>(vertices.size()),
                       .triangles = static_cast<uint32_t>(indices.size() / 3)};
-        draw.vertices = renderer.CreateVertexBuffer(D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1,
-                                                    vertices.size() * sizeof(DrawVertex), D3DUSAGE_WRITEONLY);
+        draw.vertices = renderer.CreateVertexBuffer(kMeshFvf, vertices.size() * sizeof(DrawVertex), D3DUSAGE_WRITEONLY);
         draw.indices = renderer.CreateIndexBuffer(indices.size() * sizeof(uint16_t));
         void *vertex_data = draw.vertices >= 0 ? renderer.LockVertexBuffer(draw.vertices) : nullptr;
         void *index_data = draw.indices >= 0 ? renderer.LockIndexBuffer(draw.indices) : nullptr;
@@ -501,7 +502,7 @@ void PlaceDrawer::Draw(const glm::vec3 &offset)
         s.place_meshes(camera, offset, glm::make_mat4(&projection._11) * rotation, projection._22);
     }
 
-    uint32_t alpha_test, alpha_ref, alpha_func, cull, blend, lighting, stage1;
+    uint32_t alpha_test, alpha_ref, alpha_func, cull, blend, lighting, stage1, stage1_coords;
     rs.GetRenderState(D3DRS_ALPHATESTENABLE, &alpha_test);
     rs.GetRenderState(D3DRS_ALPHAREF, &alpha_ref);
     rs.GetRenderState(D3DRS_ALPHAFUNC, &alpha_func);
@@ -509,6 +510,7 @@ void PlaceDrawer::Draw(const glm::vec3 &offset)
     rs.GetRenderState(D3DRS_ALPHABLENDENABLE, &blend);
     rs.GetRenderState(D3DRS_LIGHTING, &lighting);
     rs.GetTextureStageState(1, D3DTSS_COLOROP, &stage1);
+    rs.GetTextureStageState(1, D3DTSS_TEXCOORDINDEX, &stage1_coords);
     D3DMATRIX world;
     rs.GetTransform(D3DTS_WORLD, &world);
     rs.SetRenderState(D3DRS_ALPHATESTENABLE, TRUE);
@@ -516,6 +518,7 @@ void PlaceDrawer::Draw(const glm::vec3 &offset)
     rs.SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
     rs.SetRenderState(D3DRS_LIGHTING, TRUE);
     rs.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    rs.SetTextureStageState(1, D3DTSS_TEXCOORDINDEX, 1); // the meshes' occlusion
     rs.SetTransform(D3DTS_WORLD, storm::math::d3dMatrix(storm::math::translation(offset.x, offset.y, offset.z)));
     D3DMATERIAL9 material{};
     material.Diffuse = material.Ambient = {1.f, 1.f, 1.f, 1.f};
@@ -530,7 +533,7 @@ void PlaceDrawer::Draw(const glm::vec3 &offset)
         instances.band.height = asset->impostor.height;
         instances.band.share = kFadeShare;
         instances.band.near_cap = instances.band.far_cap = mesh_distance;
-        rs.SetFVF(D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX1);
+        rs.SetFVF(kMeshFvf);
         for (size_t i = 0; mesh_distance > 0.f && i < bands.edges.size(); ++i)
         {
             const uint32_t lod = bands.first + static_cast<uint32_t>(i);
@@ -561,6 +564,7 @@ void PlaceDrawer::Draw(const glm::vec3 &offset)
                 render::EffectsSurfaceMaterial surface;
                 surface.normal = textures.normal >= 0 ? rs.GetTextureFromID(textures.normal) : nullptr;
                 surface.normal_y_against_v = true;
+                surface.vertex_occlusion = true;
                 surface.roughness = 0.8f;
                 rs.TextureSet(0, textures.color);
                 render::SetEffectsSurfaceMaterial(&surface);
@@ -604,6 +608,7 @@ void PlaceDrawer::Draw(const glm::vec3 &offset)
     rs.SetRenderState(D3DRS_ALPHABLENDENABLE, blend);
     rs.SetRenderState(D3DRS_LIGHTING, lighting);
     rs.SetTextureStageState(1, D3DTSS_COLOROP, stage1);
+    rs.SetTextureStageState(1, D3DTSS_TEXCOORDINDEX, stage1_coords);
     rs.SetTransform(D3DTS_WORLD, &world);
 }
 

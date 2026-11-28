@@ -166,6 +166,7 @@ struct EffectsSurfaceMaterial
     float roughness = 1.0f, metallic = 0.0f; // without an rma map
     float emission_strength = 0.0f;          // the emission map's, times the environment's emission
     bool occlusion_uv1 = false;
+    bool vertex_occlusion = false; // the second texture coordinates' u is the ambient's occlusion (0..1)
     // A layered material (with `layers`): the base (stage 0, the maps above) and the layers blended by the mask's R,
     // G, B on stage 1's texture coordinates (the first ones without `occlusion_uv1`), which then hold no occlusion.
     EffectsLayerSet *layers = nullptr;

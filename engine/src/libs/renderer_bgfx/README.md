@@ -235,7 +235,8 @@ once each.
 - Units: 0 the albedo (stage 0), 1 the occlusion on the second texture coordinates (stage 1: twice its texel, the
   modulate-2x stage the models were made for), 2 the emission (`fx::kEmissionStage`: stage 2's unit, which a material's
   draw does not read), 7 the rma map (R roughness, G metal, B occlusion of the ambient) and 14 the normal map: the units
-  of the generated material and relief maps, which a game that ships its own never has. The technique's stage
+  of the generated material and relief maps, which a game that ships its own never has. A material with
+  `vertex_occlusion` multiplies the ambient's occlusion by the second texture coordinates' u (a tree's own). The technique's stage
   operations do not apply.
 - Colour and data: the albedo and the emission are colour (squared: the targets' gamma 2.0); normal and rma maps are
   numbers (`render::DeclareMaterialMap`): their rebuilt mips are plain averages (`texture::TexelSpace::Data`, its own
