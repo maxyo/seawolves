@@ -38,6 +38,7 @@
 //                  towards the first door, a fixed camera beside him; he starts once the scene is steady
 //   map:world      world map
 //   storm:world    storm entered from the world map
+//   storm:low      the same storm seen from the hero's deck, looking off the wind's eye: the crests' breaking faces
 //   scenario:<name> the test scenario run.py --scenario put into the game (scenarios/README.md): it ran while the save
 //                  of save:boot loaded; the scene waits until it has saved its game (pchar.ScenarioTest.done)
 
@@ -316,6 +317,7 @@ void SceneSweep_Frame()
 			break;
 		}
 		if(ssKind == "wake") SceneSweep_WakeAnimate();
+		if(ssScene == "storm:low") SceneSweep_StormLook();
 		if(ssFrames < SS_SETTLE_FRAMES) break;
 		if(SceneSweep_HasVariants() && ssFrames < SS_VARIANT_FRAMES) break;
 		if(ssTime < SceneSweepSettleMs()) break;
@@ -750,7 +752,17 @@ bool SceneSweep_Loaded()
 			return false;
 		}
 		if(!SceneSweep_AtSea()) return false;
-		return SceneSweep_Storm();
+		if(!SceneSweep_Storm()) return false;
+		if(ssId == "low" && ssStep == 2)
+		{
+			ssStep = 3;
+			// The deck camera: the ship camera keeps the hull in sight over the storm's swell and so rises far above it.
+			// The crew is hidden, as the game does when it shows no sailors on deck.
+			SeaCameras.Camera = "SeaDeckCamera";
+			Sailors.IsOnDeck = 1;
+			SeaCameras_UpdateCamera();
+		}
+		return true;
 		break;
 	}
 	return false;
@@ -1040,6 +1052,16 @@ bool SceneSweep_WakeLoaded()
 		}
 	}
 	return true;
+}
+
+// Every frame of storm:low's settle window: the deck camera looks 150 m away, 6 m below the hull's centre (a few
+// degrees below the eye's level as the ship rides the swell), half a right angle off the wind's eye (the waves'
+// downwind faces, where they break, turned to it), whichever way the ship heads.
+void SceneSweep_StormLook()
+{
+	float look = SceneSweepWindAngle() + PI + 0.785;
+	ref ship = &Characters[nMainCharacterIndex];
+	SendMessage(&SeaDeckCamera, "lfff", 41800, stf(ship.Ship.Pos.x) + 150.0 * sin(look), stf(ship.Ship.Pos.y) - 6.0, stf(ship.Ship.Pos.z) + 150.0 * cos(look)); // MSG_DECK_CAMERA_SET_VIEWPOINT
 }
 
 // Every frame of a wake scene's settle window: the orbit view goes round the ship (from abeam, 1.5 radians a second),

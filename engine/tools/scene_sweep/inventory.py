@@ -265,7 +265,9 @@ def build(game):
     scene = next((item for item in land if item.category == 'seashore' and item.attributes['sea']), None)
     if scene:
         scenes.append(Scene('wade:' + scene.id.split(':', 1)[1], 'wading', scene.fingerprint + scripts, scene.source))
-    scenes.append(Scene('storm:world', 'storm', worldmap + tree_fingerprint(game, 'PROGRAM/weather')))
+    storm = worldmap + tree_fingerprint(game, 'PROGRAM/weather')
+    scenes.append(Scene('storm:world', 'storm', storm))
+    scenes.append(Scene('storm:low', 'storm', storm))
     return scenes
 
 
