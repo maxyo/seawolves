@@ -5663,7 +5663,13 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
             }
             if (bUseIndex)
             {
-                pVV = pVV->GetArrayElement(dwBXIndex);
+                pVV = pVV->GetVarPointer(); // r[i].name: r may be a reference to the array
+                pVV = pVV ? pVV->GetArrayElement(dwBXIndex) : nullptr;
+                if (!pVV)
+                {
+                    SetError("invalid array index");
+                    return false;
+                }
             }
 
             if (!(pVV->GetType() == VAR_AREFERENCE || pVV->GetType() == VAR_REFERENCE || pVV->GetType() == VAR_OBJECT))
@@ -6976,7 +6982,10 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
                 if (!pVV)
                     return false;
                 if (bUseIndex)
-                    pVV = pVV->GetArrayElement(dwBXIndex);
+                {
+                    pVV = pVV->GetVarPointer(); // r[i].name: r may be a reference to the array
+                    pVV = pVV ? pVV->GetArrayElement(dwBXIndex) : nullptr;
+                }
                 if (!pVV)
                 {
                     SetError("invalid array index");
