@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include "storm/foliage/place_drawer.hpp"
 #include "storm_glm.h"
 #include "vma.hpp"
 #include <cstdint>
@@ -196,6 +197,8 @@ class Location : public Entity
     std::unordered_map<std::string, std::vector<entid_t>> objectContainers;
     class DynamicObjectsLink;
     std::unique_ptr<DynamicObjectsLink> dynamicObjects; // at the first object container
+    std::unique_ptr<storm::foliage::PlaceDrawer> foliage_; // the trees of the models folder
+    std::string foliageFolder_;                            // the folder they were read for
 
     // Grass
     entid_t grass;

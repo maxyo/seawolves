@@ -1,6 +1,7 @@
 // The foliage readers over small invented files (good ones, and each kind of broken one refused with its reason) and
-// the selection: the same trees every time, a larger share only adds, each tree in one cell.
+// the selection: the same trees every time, a larger share only adds, each tree in one cell; the impostor's views.
 #include <foliage_files.hpp>
+#include <impostor.hpp>
 #include <selection.hpp>
 #include <zip_archive.hpp>
 
@@ -433,4 +434,67 @@ TEST_CASE("a share draws the same trees each time and a larger share only adds")
     CHECK(Drawn(again, BuildCells(again, 64.f), 0.37f) == Drawn(place, cells, 0.37f));
     // And by tree, whatever the cell size.
     CHECK(Drawn(place, BuildCells(place, 256.f), 0.37f) == Drawn(place, cells, 0.37f));
+}
+
+namespace
+{
+// A billboard level of eight vertical planes, plane k seen from the engine-frame azimuth k·45° (file frame: z
+// mirrored), 5 m wide across, 10 m high; its u starts at k / 10 and grows across, its file v grows with the height.
+Asset BillboardAsset(size_t planes = kViews, float tilt = 0)
+{
+    Asset asset;
+    asset.lods = 2;
+    asset.materials.resize(2);
+    asset.materials[1].billboard = true;
+    asset.materials[1].alpha_cutoff = 0.35f;
+    Mesh mesh;
+    mesh.lod = 1;
+    mesh.material = 1;
+    for (size_t k = 0; k < planes; ++k)
+    {
+        const float angle = glm::radians(k * 45.f + tilt);
+        const glm::vec3 normal(std::cos(angle), 0, std::sin(angle));
+        const glm::vec3 across = glm::cross(glm::vec3(0, 1, 0), normal);
+        for (const float x : {-2.f, 3.f})
+            for (const float y : {0.f, 10.f})
+            {
+                const glm::vec3 p = across * x + glm::vec3(0, y, 0);
+                mesh.vertices.push_back(
+                    {{p.x, p.y, -p.z}, {normal.x, 0, -normal.z}, {k * 0.1f + (x + 2) * 0.01f, y * 0.05f}, 1, 0});
+            }
+    }
+    asset.meshes.push_back(mesh);
+    return asset;
+}
+} // namespace
+
+TEST_CASE("an impostor's views are the billboard planes seen from their azimuths in the engine's frame")
+{
+    std::string error;
+    const std::optional<Impostor> impostor = MakeImpostor(BillboardAsset(), error);
+    REQUIRE(impostor);
+    CHECK(impostor->material == 1);
+    CHECK(impostor->alpha_cutoff == Approx(0.35f));
+    CHECK(impostor->height == Approx(10.f));
+    for (size_t k = 0; k < kViews; ++k)
+    {
+        INFO("view " << k);
+        CHECK(impostor->extent[k].x == Approx(-2.f));
+        CHECK(impostor->extent[k].y == Approx(3.f));
+        CHECK(impostor->extent[k].z == Approx(0.f).margin(1e-5));
+        CHECK(impostor->extent[k].w == Approx(10.f));
+        CHECK(impostor->uv[k].x == Approx(k * 0.1f));
+        CHECK(impostor->uv[k].y == Approx(k * 0.1f + 0.05f));
+        CHECK(impostor->uv[k].z == Approx(1.f)); // v down: the foot is at the atlas's bottom
+        CHECK(impostor->uv[k].w == Approx(0.5f));
+    }
+}
+
+TEST_CASE("an impostor needs a plane for each of the eight views")
+{
+    std::string error;
+    CHECK_FALSE(MakeImpostor(BillboardAsset(7), error));
+    CHECK(error.find("315") != std::string::npos);
+    CHECK_FALSE(MakeImpostor(BillboardAsset(kViews, 10.f), error));
+    CHECK(error.find("between") != std::string::npos);
 }

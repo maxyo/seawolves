@@ -153,6 +153,8 @@ void ISLAND::Realize(uint32_t Delta_Time)
         pRS->SetNearFarPlane((j == 0) ? fOldNear : fOldFar * static_cast<float>(j),
                              fOldFar * static_cast<float>(j + 1));
         pModel->ProcessStage(storm::loading::active ? Stage::loading_realize : Stage::realize, Delta_Time);
+        if (foliage_ && !bDrawReflections)
+            foliage_->Draw({0.0f, -fCurrentImmersion, 0.0f});
         pRS->SetRenderState(D3DRS_LIGHTING, true);
         D3DLIGHT9 lt, ltold;
         pRS->GetLight(0, &ltold);
@@ -265,6 +267,7 @@ uint64_t ISLAND::ProcessMessage(MESSAGE &message)
         cModelsID = message.String();
         Mount(cModelsID, cModelsDir, nullptr);
         CreateHeightMap(cFoamDir, cModelsID);
+        foliage_ = storm::foliage::PlaceDrawer::Load(*pRS, cModelsDir, storm::foliage::Scene::Island);
     }
     break;
     case MSG_ISLAND_START: // from location

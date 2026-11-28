@@ -8,6 +8,7 @@
 #include "model.h"
 #include "vma.hpp"
 #include "map_zipper.h"
+#include "storm/foliage/place_drawer.hpp"
 
 class ISLAND : public ISLAND_BASE
 {
@@ -37,6 +38,7 @@ class ISLAND : public ISLAND_BASE
     bool dynamicLightsOn; 		//dynamic lighting
 
     std::string cModelsDir, cModelsID, cFoamDir;
+    std::unique_ptr<storm::foliage::PlaceDrawer> foliage_; // the island's trees, seen from the sea
 
     float fDepthHeight[256];
 

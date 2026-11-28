@@ -17,6 +17,10 @@ uint32_t Rank(std::string_view id);
 // Trees whose rank is below this are drawn at `share` (clamped to 0..1); 1 draws all.
 uint64_t RankLimit(float share);
 
+// The player's share of the islands' trees (the game's Graphics_SetIslandFoliageDensity, 0..1). Game thread.
+void SetPlayerDensity(float share);
+float PlayerDensity();
+
 // The place's trees on a square grid in the xz plane.
 struct Cells
 {

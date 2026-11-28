@@ -14,6 +14,21 @@ uint32_t Rank(std::string_view id)
     return static_cast<uint32_t>(hash::fnv1a(id) >> 32);
 }
 
+namespace
+{
+float player_density = 1.0f;
+}
+
+void SetPlayerDensity(float share)
+{
+    player_density = std::clamp(share, 0.0f, 1.0f);
+}
+
+float PlayerDensity()
+{
+    return player_density;
+}
+
 uint64_t RankLimit(float share)
 {
     const double clamped = std::clamp(static_cast<double>(share), 0.0, 1.0);

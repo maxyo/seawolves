@@ -4,6 +4,7 @@
 
 #include "core.h"
 #include "renderer_impl.h"
+#include "selection.hpp"
 #include "s_import_func.h"
 #include "storm/render/perf_stats.hpp"
 #include "v_file_service.h"
@@ -296,20 +297,16 @@ uint32_t GetFSR(VS_STACK *stack)
     return Return(stack, int32_t{-1});
 }
 
-// The game's island foliage (Resource/INI/foliage.json) is not drawn by this renderer: the density is kept for the
-// options screen only.
-float islandFoliageDensity = 1.0f;
-
+// The share of the islands' trees drawn (foliage/selection.hpp), applied at once.
 uint32_t SetIslandFoliageDensity(VS_STACK *stack)
 {
-    islandFoliageDensity = FloatArg(stack);
-    NotAvailable("Graphics_SetIslandFoliageDensity", "island foliage (foliage.json) is not drawn");
+    storm::foliage::SetPlayerDensity(FloatArg(stack));
     return IFUNCRESULT_OK;
 }
 
 uint32_t GetIslandFoliageDensity(VS_STACK *stack)
 {
-    return Return(stack, islandFoliageDensity);
+    return Return(stack, storm::foliage::PlayerDensity());
 }
 
 uint32_t SetVSync(VS_STACK *stack)

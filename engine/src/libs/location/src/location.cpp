@@ -420,6 +420,8 @@ void Location::Realize(uint32_t delta_time)
     const auto fDeltaTime = static_cast<float>(delta_time) * 0.001f;
 
     fCausticFrame += fDeltaTime * fCausticSpeed;
+    if (foliage_)
+        foliage_->Draw({});
 
     while (fCausticFrame >= 32.0f)
         fCausticFrame -= 32.0f;
@@ -614,6 +616,12 @@ uint64_t Location::ProcessMessage(MESSAGE &message)
     case MSG_LOCATION_MODELSPATH:
         model.modelspath = message.String();
         model.UpdateModelsPath();
+        // The scripts send the same folder again for the location's other models.
+        if (model.modelspath != foliageFolder_)
+        {
+            foliageFolder_ = model.modelspath;
+            foliage_ = storm::foliage::PlaceDrawer::Load(*rs, model.modelspath, storm::foliage::Scene::Land);
+        }
 
         core.Send_Message(lighter, "ss", "ModelsPath", model.modelspath.c_str());
 

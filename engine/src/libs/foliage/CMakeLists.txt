@@ -1,6 +1,6 @@
 # Caribbean Legend's foliage files and the trees a density draws (README.md). No engine dependencies but GLM,
 # nlohmann/json and zlib: tests/foliage builds it alone.
-add_library(storm_foliage STATIC foliage_files.cpp foliage_files.hpp selection.cpp selection.hpp)
+add_library(storm_foliage STATIC foliage_files.cpp foliage_files.hpp impostor.cpp impostor.hpp selection.cpp selection.hpp)
 target_compile_features(storm_foliage PUBLIC cxx_std_20)
 target_include_directories(storm_foliage PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/../util/include"
                                                 "${CMAKE_CURRENT_SOURCE_DIR}/../math/include")

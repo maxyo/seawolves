@@ -4,6 +4,9 @@
 
 **Русский**
 
+- Caribbean Legend: деревья новой сборки (25.11.26) на островах и в местах на суше нарисованы — пока каждое дерево
+  плоским изображением, повёрнутым к камере (вблизи плоское; объёмные деревья — следующий шаг). Ползунок густоты
+  растительности островов в настройках игры сразу добавляет или убирает деревья, всегда одни и те же.
 - Загрузка записи и «Продолжить» оставляют на экране меню, пока не появится экран загрузки: раньше между ними на
   долю секунды мелькали кнопки игры поверх старой сцены.
 - Автосохранение при сворачивании игры, сделанное, пока открыт экран сохранений или другое меню, получает картинку
@@ -292,6 +295,9 @@
 
 **English**
 
+- Caribbean Legend: the trees of its new build (25.11.26) on the islands and in outdoor locations are drawn — for now
+  each tree as a flat picture turned to the camera (flat up close; trees with volume come next). The game's island
+  foliage density slider adds or removes trees at once, always the same ones.
 - Loading a record and «Continue» keep the menu on the screen until the loading screen is up: the game's buttons
   flashed over the old scene for a moment between them.
 - An autosave made as the game goes to the background while the save screen or another menu is open shows the

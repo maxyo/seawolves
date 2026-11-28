@@ -1,7 +1,7 @@
 STORM_SETUP(
     TARGET_NAME renderer
     TYPE storm_module
-    DEPENDENCIES core util storm_bgfx
+    DEPENDENCIES core util storm_bgfx storm_foliage
 )
 
 # Renderer-neutral resource contracts use bounded std::span views.
