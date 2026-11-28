@@ -101,6 +101,10 @@ class NPCharacter : public AICharacter
 
     // Executing tasks
   protected:
+    // The NPC AI values of the location's game
+    const storm::location::NpcTuning &Tuning();
+    // Where a run to a point stops
+    float RunStopDistance();
     // Completing the task of following a character
     void UpdateFollowCharacter(float dltTime);
     // Execution of the escape task

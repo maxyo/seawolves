@@ -23,24 +23,6 @@ namespace storm::location
 using AskFloat = std::function<std::optional<float>(const char *event)>;
 using AskInt = std::function<std::optional<int32_t>(const char *event)>;
 
-// The tunable constants of the NPC fight that Caribbean Legend reads from resource/ini/npc_ai_tuning.json
-// ({"version": 1, "values": {NAME: number}}); the defaults are that file's values.
-struct NpcTuning
-{
-    float attackCancelTargetDistance = 2.5f; // NPC_ATTACK_CANCEL_TARGET_DISTANCE, m
-    float cancelFastCounterResetTime = 4.0f; // NPC_CANCEL_FAST_COUNTER_RESET_TIME, s
-    float cancelBlockDuration = 0.2f;        // NPC_CANCEL_BLOCK_DURATION, s
-    float cancelDistReactionMin = 0.1f;      // NPC_DEFAULT_CANCEL_DIST_REACTION_MIN, s
-    float cancelDistReactionMax = 0.4f;      // NPC_DEFAULT_CANCEL_DIST_REACTION_MAX, s
-    float cancelParryReactionMin = 0.1f;     // NPC_DEFAULT_CANCEL_PARRY_REACTION_MIN, s
-    float cancelParryReactionMax = 0.4f;     // NPC_DEFAULT_CANCEL_PARRY_REACTION_MAX, s
-    float cancelParryRefresh = 2.0f;         // NPC_DEFAULT_CANCEL_PARRY_REFRESH, s
-    TacticalTuning tactical;
-};
-
-// Applies the values of the file to `tuning`; on an error returns it and leaves `tuning` as it was.
-std::optional<std::string> ApplyNpcTuning(std::string_view json, NpcTuning &tuning);
-
 struct NpcCancelParams
 {
     bool enabled = false;
@@ -53,11 +35,11 @@ struct NpcCancelParams
 // What an NPC's fight AI is given by the scripts (NPC init and MSG_NPCHARACTER_FIGHTPROBABILITIES_UPDATE).
 struct NpcFightParams
 {
-    float attackActive = 0.5f;
-    float weightFast = 0.2f, weightForce = 0.5f, weightRound = 0.1f, weightBreak = 0.1f,
+    float attackActive = 0.0f; // the probabilities and weights start from NpcTuning::defaults
+    float weightFast = 0.0f, weightForce = 0.0f, weightRound = 0.0f, weightBreak = 0.0f,
           weightFeint = 0.0f; // no feints unless asked
-    float defenceActive = 0.05f;
-    float weightBlock = 0.9f, weightParry = 0.1f;
+    float defenceActive = 0.0f;
+    float weightBlock = 0.0f, weightParry = 0.0f;
     bool recoilEnabled = true;
     float fireActive = 0.0f;
     bool fireEnabled = true;
@@ -144,6 +126,31 @@ inline const FightRules &fightRules()
     static const FightRules rules;
     return rules;
 }
+
+// The NPC fight's decisions from what it sees; `fightLevel` is the NPC's skill in [0, 1].
+// How long a raised block is held, s: a random time in [min, max]; a better fencer lowers it sooner.
+struct BlockTime
+{
+    float min, max;
+};
+BlockTime BlockTimeRange(float fightLevel, const DefenceTuning &tuning);
+// An enemy's worth as the target of an attack: the weaker and the more in front of the NPC, the higher. `hp` and
+// `energy` in [0, 1]; `ahead`: the cosine between the NPC's facing and the enemy. The fight model of a game that
+// ships the tuning file does not weigh the energy.
+float TargetScore(float hp, float energy, float ahead, const NpcTuning &tuning);
+// The cosine within which an enemy that looks at the NPC counts as a danger.
+float DangerCos(const FightTuning &tuning);
+// A round attack is chosen only against enough enemies that look at the NPC (one fewer when it also wants to
+// defend).
+bool RoundAttackAllowed(int32_t dangers, bool wishDefence, const FightTuning &tuning);
+// The chance to see a break attack coming.
+float BreakRecognitionChance(float fightLevel, const DefenceTuning &tuning);
+// Against a seen break attack with room behind: the chance to step back rather than parry.
+float BreakRecoilChance(size_t enemies, float fightLevel, const DefenceTuning &tuning);
+// With room behind: the chance to step back from `attackers` striking at once rather than block.
+float RecoilChance(int32_t attackers, float fightLevel, const DefenceTuning &tuning);
+// Room behind: the patch lets the NPC move `clearance` m back toward the probe point.
+bool RecoilClear(float clearance, const DefenceTuning &tuning);
 
 // The NPC attack cancel, run each frame of an NPC's fight; off unless the scripts enable it.
 struct CancelInput

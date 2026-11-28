@@ -3,6 +3,8 @@
 // never set the attribute never reaches this code.
 #pragma once
 
+#include "npc_tuning.hpp"
+
 #include <glm/vec3.hpp>
 
 #include <cstdint>
@@ -12,22 +14,6 @@
 
 namespace storm::location
 {
-
-// The NPC_TACTICAL_* values of resource/ini/npc_ai_tuning.json; the defaults are the engine values of the game that
-// ships the file.
-struct TacticalTuning
-{
-    float defaultZoneRadius = 7.0f;          // NPC_TACTICAL_DEFAULT_ZONE_RADIUS, m: an order without a radius
-    float defaultZoneHeight = 1.5f;          // NPC_TACTICAL_DEFAULT_ZONE_HEIGHT, m: an order without a height
-    float zoneOuterMargin = 0.35f;           // NPC_TACTICAL_ZONE_OUTER_MARGIN, m: beyond radius + this, return
-    float zoneInnerMargin = 0.5f;            // NPC_TACTICAL_ZONE_INNER_MARGIN, m: back within radius - this
-    float centerStopDistance = 0.8f;         // NPC_TACTICAL_CENTER_STOP_DISTANCE, m: no move closer to the centre
-    float returnStopDistance = 0.6f;         // NPC_TACTICAL_RETURN_STOP_DISTANCE, m: the move to the centre stops
-    float moveRetryTime = 1.0f;              // NPC_TACTICAL_MOVE_RETRY_TIME, s: after a move that could not start
-    float repathDistanceSquared = 1.0f;      // NPC_TACTICAL_REPATH_DISTANCE_SQUARED, m^2: the centre moved this far
-    float escapeStartDistanceSquared = 1.0f; // NPC_TACTICAL_ESCAPE_START_DISTANCE_SQUARED, m^2
-    float targetCheckInterval = 0.2f;        // NPC_TACTICAL_TARGET_CHECK_INTERVAL, s: between target scans
-};
 
 // The order's string: "hold" and "guard" by name, anything else attacks.
 enum class OfficerOrder

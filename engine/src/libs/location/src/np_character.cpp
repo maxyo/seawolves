@@ -9,27 +9,22 @@
 #include "npc_navigation.hpp"
 #include "shared/messages.h"
 
-// Goto
-#define NPC_STOP_GOTODIST 0.3f // Distance in meters at which it is considered that the character has reached the point
+#include <cmath>
+#include <numbers>
 
-// Follow
-#define NPC_STOP_DIST_NPC 1.5f  // Distance to the character, at which it is necessary to stop and stand
-#define NPC_START_DIST_NPC 2.5f // Distance to the character at which to start moving
-#define NPC_RUN_DIST_NPC 10.0f  // Distance to the character, at which to run
-#define NPC_WALK_DIST_NPC 4.0f  // Distance to the character, at which running turns into walking
+// The fight's switch from running to walking toward its target, m; the tuning file has no name for it.
+constexpr float kFightWalkDistance = 2.5f;
 
-// Area: the stop radius of the move toward the centre (Caribbean Legend's engine)
-#define NPC_AREA_APPROACH_STOP_DIST 0.6f
+const storm::location::NpcTuning &NPCharacter::Tuning()
+{
+    return GetLocation()->GetNpcTuning();
+}
 
-// Escape
-#define NPC_STOP_ESCAPE 20.0f // Distance at which to stop the escape
-
-// Fight
-#define NPC_FIGHT_STOP_DIST 2.0f  // Distance to the character at which to stop
-#define NPC_FIGHT_GO_DIST 2.4f    // Distance to the character, at which to start moving towards the goal
-#define NPC_FIGHT_RUN_DIST 4.0f   // Distance to the character, at which to switch to running mode
-#define NPC_FIGHT_WALK_DIST 2.5f  // Distance to the character, at which to switch to walking mode
-#define NPC_FIGHT_FIRE_DIST 25.0f // Distance to the character, at which you can shoot
+float NPCharacter::RunStopDistance()
+{
+    const auto &movement = Tuning().movement;
+    return movement.stopGotoDist * movement.runStopDistanceScale;
+}
 
 NPCharacter::NPCharacter() : task{}, taskstack{}
 {
@@ -326,7 +321,7 @@ void NPCharacter::SetEscapeTask(Character *c)
         glm::vec3 vDir1 = storm::math::transformPoint(mRot, vDir);
 
         task.to = vPos + vDir1 * (fMusketerDistance * 0.8f);
-        if (CmdGotoPoint(task.to.x, task.to.y, task.to.z, NPC_STOP_GOTODIST * 2.0f))
+        if (CmdGotoPoint(task.to.x, task.to.y, task.to.z, RunStopDistance()))
             break;
     }
 }
@@ -386,9 +381,9 @@ bool NPCharacter::SetNewTask(NPCTask tsk, MESSAGE &message)
         task.to.x = message.Float();
         task.to.y = message.Float();
         task.to.z = message.Float();
-        task.stopRadius = NPC_STOP_GOTODIST;
+        task.stopRadius = Tuning().movement.stopGotoDist;
         if (message.ParamValid())
-            task.stopRadius = storm::location::GotoStopRadius(message.Float(), NPC_STOP_GOTODIST);
+            task.stopRadius = storm::location::GotoStopRadius(message.Float(), Tuning().movement.stopGotoDist);
         task.isCheckBusy = checkBusy;
         return CmdGotoPoint(task.to.x, task.to.y, task.to.z, task.stopRadius, -1, checkBusy);
     }
@@ -399,7 +394,7 @@ bool NPCharacter::SetNewTask(NPCTask tsk, MESSAGE &message)
         task.to.x = message.Float();
         task.to.y = message.Float();
         task.to.z = message.Float();
-        task.stopRadius = NPC_STOP_GOTODIST * 2.0f;
+        task.stopRadius = RunStopDistance();
         task.isCheckBusy = checkBusy;
         return CmdGotoPoint(task.to.x, task.to.y, task.to.z, task.stopRadius, -1, checkBusy);
     }
@@ -469,25 +464,25 @@ void NPCharacter::UpdateFollowCharacter(float dltTime)
     if (task.isFollowInit == 0)
     {
         task.isFollowInit = 1;
-        if (dst <= NPC_START_DIST_NPC * NPC_START_DIST_NPC)
+        if (dst <= Tuning().movement.startDistNpc * Tuning().movement.startDistNpc)
             EndGotoCommand();
     }
     if (command.cmd != aicmd_gotopoint)
     {
         SetRunMode(false);
-        if (dst > NPC_START_DIST_NPC * NPC_START_DIST_NPC)
+        if (dst > Tuning().movement.startDistNpc * Tuning().movement.startDistNpc)
         {
-            CmdGotoPoint(c->curPos.x, c->curPos.y, c->curPos.z, NPC_STOP_DIST_NPC, c->currentNode, false);
+            CmdGotoPoint(c->curPos.x, c->curPos.y, c->curPos.z, Tuning().movement.stopDistNpc, c->currentNode, false);
             core.Event("Location_CharacterFollowGo", "si", GetTaskName(npct_followcharacter), GetId());
         }
     }
     else
     {
-        if (dst > NPC_RUN_DIST_NPC * NPC_RUN_DIST_NPC)
+        if (dst > Tuning().movement.runDistNpc * Tuning().movement.runDistNpc)
             SetRunMode(true);
-        if (dst < NPC_WALK_DIST_NPC * NPC_WALK_DIST_NPC)
+        if (dst < Tuning().movement.walkDistNpc * Tuning().movement.walkDistNpc)
             SetRunMode(false);
-        CmdGotoPoint(c->curPos.x, c->curPos.y, c->curPos.z, NPC_STOP_DIST_NPC, c->currentNode, false);
+        CmdGotoPoint(c->curPos.x, c->curPos.y, c->curPos.z, Tuning().movement.stopDistNpc, c->currentNode, false);
     }
     SetExCharacter(c);
 }
@@ -506,7 +501,7 @@ void NPCharacter::UpdateEscapeCharacter(float dltTime)
         return;
     }
     // leave along the radial line
-    const float fDist = (bMusketer) ? fMusketerDistance * 0.7f : NPC_STOP_ESCAPE;
+    const float fDist = (bMusketer) ? fMusketerDistance * 0.7f : Tuning().movement.stopEscape;
     CmdEscape(c->curPos.x, c->curPos.y, c->curPos.z, fDist);
     if (isSlide)
     {
@@ -529,7 +524,7 @@ void NPCharacter::UpdateAreaTask()
     task.isAreaPending = 0;
     SetRunMode(task.task == npct_runtoarea);
     if (!storm::location::PositiveFinite(task.areaRadius) ||
-        !CmdGotoPoint(task.to.x, task.to.y, task.to.z, NPC_AREA_APPROACH_STOP_DIST, -1, true, task.areaRadius))
+        !CmdGotoPoint(task.to.x, task.to.y, task.to.z, RunStopDistance(), -1, true, task.areaRadius))
     {
         const NPCTask tsk = task.task;
         task.task = npct_none;
@@ -689,24 +684,24 @@ void NPCharacter::UpdateFightCharacter(float dltTime)
     fightTick -= dltTime;
     if (fightTick <= 0.0f)
     {
-        fightTick = 0.2f; // k3 fix 0.5f;
+        fightTick = Tuning().fight.decisionInterval;
         FightTick();
     }
     // check the distance to the target
     const float dst = storm::math::lengthSquared(c->curPos - curPos);
     // Switching to combat mode
-    if (dst > NPC_FIGHT_RUN_DIST * NPC_FIGHT_RUN_DIST)
+    if (dst > Tuning().fight.runDist * Tuning().fight.runDist)
     {
         SetRunMode(true);
     }
-    else if (dst < NPC_FIGHT_WALK_DIST * NPC_FIGHT_WALK_DIST)
+    else if (dst < kFightWalkDistance * kFightWalkDistance)
     {
         SetRunMode(false);
     }
     if (task.isFollowInit == 0)
     {
         task.isFollowInit = 1;
-        if (dst < NPC_STOP_DIST_NPC * NPC_STOP_DIST_NPC)
+        if (dst < Tuning().movement.stopDistNpc * Tuning().movement.stopDistNpc)
             EndGotoCommand();
     }
     // Navigation
@@ -771,7 +766,7 @@ void NPCharacter::UpdateFightCharacter(float dltTime)
                 glm::vec3 vDir1 = storm::math::transformPoint(mRot, vDir);
 
                 task.to = vPos + vDir1 * fCurDist;
-                if (CmdGotoPoint(task.to.x, task.to.y, task.to.z, NPC_STOP_GOTODIST * 2.0f))
+                if (CmdGotoPoint(task.to.x, task.to.y, task.to.z, RunStopDistance()))
                     break;
             }
         }
@@ -780,8 +775,8 @@ void NPCharacter::UpdateFightCharacter(float dltTime)
     {
         if (command.cmd != aicmd_gotopoint && !bCurrentActionIsFire)
         {
-            const float fDist = (bMusketer && !bMusketerNoMove) ? fMusketerDistance * 0.9f : NPC_FIGHT_GO_DIST;
-            const float fDistTo = (bMusketer && !bMusketerNoMove) ? fMusketerDistance * 0.7f : NPC_FIGHT_GO_DIST;
+            const float fDist = (bMusketer && !bMusketerNoMove) ? fMusketerDistance * 0.9f : Tuning().fight.goDist;
+            const float fDistTo = (bMusketer && !bMusketerNoMove) ? fMusketerDistance * 0.7f : Tuning().fight.goDist;
             if (dst > fDist * fDist)
             {
                 // must come closer
@@ -801,8 +796,8 @@ void NPCharacter::UpdateFightCharacter(float dltTime)
         bool bFired = false;
         if (bTryFire && wantToFire && isFireEnable)
         {
-            if (dst < NPC_FIGHT_FIRE_DIST * NPC_FIGHT_FIRE_DIST &&
-                (dst > NPC_FIGHT_GO_DIST * NPC_FIGHT_GO_DIST || fightLevel > 0.6f))
+            if (dst < Tuning().fight.fireDist * Tuning().fight.fireDist &&
+                (dst > Tuning().fight.goDist * Tuning().fight.goDist || fightLevel > Tuning().fight.closeFireSkill))
             {
                 if (IsGunLoad())
                 {
@@ -814,7 +809,7 @@ void NPCharacter::UpdateFightCharacter(float dltTime)
                         auto ang = static_cast<float>(acos(dz));
                         if (dx < 0)
                             ang = -ang;
-                        if (dx * sinf(ay) + dz * cosf(ay) > 0.65f)
+                        if (dx * sinf(ay) + dz * cosf(ay) > Tuning().fight.fireForwardAlignment)
                         {
                             // Determine the current goal
                             const float _ay = ay;
@@ -827,7 +822,7 @@ void NPCharacter::UpdateFightCharacter(float dltTime)
                                 Turn(ang);
                                 Fire();
                                 bFired = true;
-                                fMusketerFireTime = 1.5f;
+                                fMusketerFireTime = Tuning().fight.fireCooldown;
                             }
                         }
                     }
@@ -835,7 +830,7 @@ void NPCharacter::UpdateFightCharacter(float dltTime)
             }
         }
 
-        if (!bFired && dst <= NPC_FIGHT_GO_DIST * NPC_FIGHT_GO_DIST)
+        if (!bFired && dst <= Tuning().fight.goDist * Tuning().fight.goDist)
         {
             if (fgtCurType == fgt_none && priorityAction.name && shot.name)
                 ;
@@ -944,7 +939,7 @@ void NPCharacter::UpdateAttackCancel(float dltTime, NPCharacter *enemy)
     if (fast)
         Attack(enemy, fgt_attack_fast);
     else
-        blockTime = GetLocation()->GetNpcTuning().cancelBlockDuration;
+        blockTime = GetLocation()->GetNpcTuning().cancel.blockDuration;
 }
 
 // Combat behavior - idle
@@ -1046,7 +1041,8 @@ void NPCharacter::DoFightActionAnalysisNone(float dltTime, NPCharacter *enemy)
     const glm::vec3 dir(sinf(ay), 0.0f, cosf(ay));
     // Calculating enemies
     bool isFreeBack = isRecoilEnable;
-    static const float backAng = -cosf(45.0f * (3.1415926535f / 180.0f));
+    const storm::location::NpcTuning &tuning = Tuning();
+    const float backAng = -std::cos(tuning.defence.recoilRearHalfAngle * (std::numbers::pi_v<float> / 180.0f));
     for (size_t i = 0; i < fndCharacter.size(); i++)
     {
         Supervisor::FindCharacter &fc = fndCharacter[i];
@@ -1098,14 +1094,13 @@ void NPCharacter::DoFightActionAnalysisNone(float dltTime, NPCharacter *enemy)
             if (hp > 1.0f)
                 hp = 1.0f;
             float energy = 1.0f;
-            vd = core.Event("NpcEvtEgy", "i", chr->GetId());
-            if (vd)
-                vd->Get(energy);
-            if (energy < 0.0f)
-                energy = 0.0f;
-            if (energy > 1.0f)
-                energy = 1.0f;
-            found_enemy.state = 0.1f / (hp + 0.05f) + 0.2f / (energy + 0.5f);
+            if (!tuning.fromGame)
+            {
+                vd = core.Event("NpcEvtEgy", "i", chr->GetId());
+                if (vd)
+                    vd->Get(energy);
+            }
+            found_enemy.state = storm::location::TargetScore(hp, energy, found_enemy.dir, tuning);
         }
     }
     // If there is no one malicious, do nothing
@@ -1116,11 +1111,12 @@ void NPCharacter::DoFightActionAnalysisNone(float dltTime, NPCharacter *enemy)
     {
         float kSel;
         int32_t counter = 0;
+        const float dangerAng = storm::location::DangerCos(tuning.fight);
         Character *enemy = nullptr;
         for (size_t i = 0; i < enemies.size(); i++)
         {
             EnemyState &es = enemies[i];
-            const float k = es.state * 1.0f + (es.dir + 1.0f) * 0.5f;
+            const float k = es.state;
             if (enemy)
             {
                 if (kSel < k)
@@ -1134,7 +1130,6 @@ void NPCharacter::DoFightActionAnalysisNone(float dltTime, NPCharacter *enemy)
                 kSel = k;
                 enemy = es.chr;
             }
-            static const float dangerAng = cosf(0.7f * CHARACTER_ATTACK_ANG * (3.1415926535f / 180.0f));
             if (es.look > dangerAng)
                 counter++;
         }
@@ -1160,13 +1155,13 @@ void NPCharacter::DoFightActionAnalysisNone(float dltTime, NPCharacter *enemy)
             }
         }
     }
-    // Check the full rebound capability
+    // Room behind for a step back
     glm::vec3 p = curPos;
-    if (location->GetPtcData().Move(currentNode, curPos + dir * 2.0f, p) >= 0)
+    if (location->GetPtcData().Move(currentNode, curPos - dir * tuning.defence.recoilProbeDistance, p) >= 0)
     {
         p -= curPos;
         p.y = 0.0f;
-        if (storm::math::lengthSquared(p) < 1.8f)
+        if (!storm::location::RecoilClear(glm::length(p), tuning.defence))
         {
             isFreeBack = false;
         }
@@ -1185,8 +1180,7 @@ void NPCharacter::DoFightActionAnalysisNone(float dltTime, NPCharacter *enemy)
     if (isBreakAttack)
     {
         // Probability of recognizing a penetrating attack
-        const float prbDetect = fightLevel * fightLevel * 0.9f;
-        if (PrTest(prbDetect))
+        if (PrTest(storm::location::BreakRecognitionChance(fightLevel, tuning.defence)))
         {
             if (!isFreeBack)
             {
@@ -1195,7 +1189,7 @@ void NPCharacter::DoFightActionAnalysisNone(float dltTime, NPCharacter *enemy)
             else
             {
                 // There is a choice - parry or bounce
-                if (PrTest(0.4f + enemies.size() * (0.1f + fightLevel * 0.1f)))
+                if (PrTest(storm::location::BreakRecoilChance(enemies.size(), fightLevel, tuning.defence)))
                 {
                     Recoil();
                 }
@@ -1210,10 +1204,7 @@ void NPCharacter::DoFightActionAnalysisNone(float dltTime, NPCharacter *enemy)
     // Deciding how to protect yourself
     if (isFreeBack)
     {
-        float reciolPrb = attacked * attacked * 0.1f * (fightLevel + 0.3f);
-        if (reciolPrb > 0.9f)
-            reciolPrb = 0.9f;
-        if (PrTest(reciolPrb))
+        if (PrTest(storm::location::RecoilChance(attacked, fightLevel, tuning.defence)))
         {
             Recoil();
             return;
@@ -1250,7 +1241,7 @@ void NPCharacter::DoFightAttack(Character *enemy, int32_t enemyCounter, bool wis
     }
     if (attackPrbRound > 0.0f)
     {
-        if (enemyCounter > 3 - (wishDefence ? 1 : 0))
+        if (storm::location::RoundAttackAllowed(enemyCounter, wishDefence, Tuning().fight))
         {
             attack[count].prb = attackPrbRound;
             attack[count].action = fgt_attack_round;
@@ -1299,8 +1290,7 @@ void NPCharacter::DoFightBlock(bool needParry)
         return;
     const float parryEnergy = GetActEnergy("parry");
     const float used = GetEnergy() - parryEnergy;
-    const float minTime = 0.8f + (1.0f - fightLevel) * 0.8f;
-    const float maxTime = minTime + (1.1f - fightLevel) * 2.5f;
+    const auto [minTime, maxTime] = storm::location::BlockTimeRange(fightLevel, Tuning().defence);
     blockTime = minTime + rand() * (1.0f / RAND_MAX) * (maxTime - minTime);
     if (used < 0.0f)
     {
@@ -1441,7 +1431,7 @@ bool NPCharacter::PopTask()
         return CmdGotoPoint(task.to.x, task.to.y, task.to.z, task.stopRadius, -1, task.isCheckBusy);
     case npct_runtopoint:
         SetRunMode(true);
-        return CmdGotoPoint(task.to.x, task.to.y, task.to.z, NPC_STOP_GOTODIST, -1, task.isCheckBusy);
+        return CmdGotoPoint(task.to.x, task.to.y, task.to.z, Tuning().movement.stopGotoDist, -1, task.isCheckBusy);
     case npct_runtoarea:
     case npct_gotoarea:
         task.isAreaPending = 1;

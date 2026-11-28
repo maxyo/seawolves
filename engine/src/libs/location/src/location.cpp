@@ -29,7 +29,10 @@
 #include "land_messages.hpp"
 #include "land_protocol.hpp"
 
+#include <fmt/ranges.h>
 #include <spdlog/spdlog.h>
+
+#include <utility>
 
 float fCausticScale, fCausticDelta, fFogDensity, fCausticDistance;
 glm::vec4 v4CausticColor;
@@ -876,8 +879,18 @@ void Location::LoadNpcTuning()
         return;
     }
     const std::unique_ptr<char[]> owned(data);
-    if (const auto error = storm::location::ApplyNpcTuning(std::string_view(data, size), npcTuning))
-        spdlog::error("NPC AI settings: {}: {}; the defaults are used", file, *error);
+    const auto load = storm::location::ApplyNpcTuning(std::string_view(data, size), npcTuning);
+    if (!load.error.empty())
+        spdlog::error("NPC AI settings: {}: {}; the defaults are used", file, load.error);
+    // Every location reads the file again: what it lacks is said once.
+    static bool reported = false;
+    if (std::exchange(reported, true))
+        return;
+    if (!load.missing.empty())
+        spdlog::warn("NPC AI settings: {} leaves out {}: the engine's values are used", file,
+                     fmt::join(load.missing, ", "));
+    if (!load.unknown.empty())
+        spdlog::warn("NPC AI settings: {} names {}, which the engine does not read", file, fmt::join(load.unknown, ", "));
 }
 
 bool Location::AddObjectContainer(const std::string &name, const char *tech, int32_t level, bool useDynamicLights)
