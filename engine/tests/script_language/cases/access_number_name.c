@@ -17,3 +17,15 @@ int test_through_a_reference()
 	owner.caps.(slot) = "Jan";
 	return colony.caps.7 == "Jan";
 }
+
+int test_local_object_from_an_attribute_value()
+{
+	colony.passengers.a = "4";
+	object unique;
+	for (aref passenger: colony.passengers)
+	{
+		int index = int(passenger);
+		unique.(index) = index;
+	}
+	return unique.4 == "4";
+}
