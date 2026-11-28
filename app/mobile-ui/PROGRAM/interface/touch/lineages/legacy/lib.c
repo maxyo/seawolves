@@ -95,6 +95,17 @@ string TouchLegLib_Label(aref model, string node)
 	return model.(node).label;
 }
 
+// A tab of the window is the one shown: the engine's mark (value "1" or "0") where it gives one, else the game draws
+// it with its selected picture ("TabSelected", "TabSelected<n>": Caribbean Legend's picture tabs; the mark's games use
+// those pictures the other way round).
+bool TouchLegLib_TabShown(aref model, string node)
+{
+	if (!CheckAttribute(model, node)) return false;
+	if (model.(node).value != "") return model.(node).value == "1";
+	if (!CheckAttribute(model, node + ".images.i0.image")) return false;
+	return TouchLib_StartsWith(model.(node).images.i0.image, "TabSelected");
+}
+
 // The texts of an optional node in its order as {text} entries <prefix><n> of `out`: the rows of a multi-line text,
 // else its label; an empty one is left out.
 void TouchLegLib_Lines(aref model, string node, aref out, string prefix)
@@ -320,13 +331,31 @@ bool TouchLegLib_Purse(aref model, aref out)
 	return true;
 }
 
-// The hero sections' windows (character, ship, journal, trade book, nations, items) open one another by their
-// buttons I_<SECTION>; a section the window has no button for is the screen's defect.
+// The hero sections and the buttons that open them, by the window's names: each a list of candidates, each name
+// also with the suffix "_2" (Caribbean Legend's section buttons; its inventory is the items' section).
 void TouchLegLib_SectionNodes(aref out)
 {
 	object nodes = {hero = "I_CHARACTER", ship = "I_SHIP", journal = "I_QUESTBOOK", tradebook = "I_TRADEBOOK",
-	                nations = "I_NATIONS", items = "I_ITEMS"};
+	                nations = "I_NATIONS", items = "I_ITEMS I_INVENTORY"};
 	CopyAttributes(out, &nodes);
+}
+
+// The button of the window that opens `section`, "" when the window has none.
+string TouchLegLib_SectionNode(aref model, string section)
+{
+	object nodes;
+	TouchLegLib_SectionNodes(&nodes);
+	if (!CheckAttribute(&nodes, section)) UiError("no hero section " + section);
+	object names;
+	TouchLib_Words(nodes.(section), &names);
+	for (int k = 0; k < GetAttributesNum(&names); k++)
+	{
+		aref name = GetAttributeN(&names, k);
+		string node = name.text;
+		if (CheckAttribute(model, node)) return node;
+		if (CheckAttribute(model, node + "_2")) return node + "_2";
+	}
+	return "";
 }
 
 // The window has a hero section's button: the sections are drawn.
@@ -336,20 +365,16 @@ bool TouchLegLib_Sections(aref model)
 	TouchLegLib_SectionNodes(&nodes);
 	for (int k = 0; k < GetAttributesNum(&nodes); k++)
 	{
-		aref node = GetAttributeN(&nodes, k);
-		if (CheckAttribute(model, GetAttributeValue(node))) return true;
+		if (TouchLegLib_SectionNode(model, GetAttributeName(GetAttributeN(&nodes, k))) != "") return true;
 	}
 	return false;
 }
 
 void TouchLegLib_Section(aref model, string section)
 {
-	object nodes;
-	TouchLegLib_SectionNodes(&nodes);
-	if (!CheckAttribute(&nodes, section)) UiError("no hero section " + section);
-	string node = nodes.(section);
+	string node = TouchLegLib_SectionNode(model, section);
 	bool can = false;
-	if (CheckAttribute(model, node)) can = UiOffers(node, "press");
+	if (node != "") can = UiOffers(node, "press");
 	if (!can) UiError("the section " + section + " cannot be opened here (" + node + ")");
 	UiSend(node, "press", "");
 }

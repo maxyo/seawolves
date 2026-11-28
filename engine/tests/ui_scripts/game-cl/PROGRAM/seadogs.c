@@ -1,7 +1,7 @@
 // A later game of the family as the touch interface's scripts meet it: its windows are its own buttons (the title's
 // commands are nodes of its window). Only what the common readers (lineages/legacy/lib.c) and the set's adapters
 // require of the game, added with them.
-object Interfaces[6];
+object Interfaces[7];
 object GameInterface;
 object Characters[1];
 
@@ -19,6 +19,7 @@ void Main()
 	Interfaces[3].IniFile = "RESOURCE\INI\INTERFACES\option_screen.ini";
 	Interfaces[4].IniFile = "RESOURCE\INI\INTERFACES\tutorial.ini";
 	Interfaces[5].IniFile = "RESOURCE\INI\INTERFACES\message.ini";
+	Interfaces[6].IniFile = "RESOURCE\INI\INTERFACES\QuestBook.ini";
 }
 
 ref GetCharacter(int index)

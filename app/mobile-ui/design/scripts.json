@@ -398,7 +398,7 @@
         {
           "capability": "journal", "interface": "questbook",
           "nodes": [
-            ["TABBTN_QUEST", "image", true], ["TABBTN_*", "image"], ["TABSTR_*", "text"], ["TITLE", "heading"],
+            ["TABBTN_QUEST", "image", true], ["TABBTN_*", "image"], ["TABSTR_*", "text"], ["TITLE", "heading"], ["STR_TITLE", "text"],
             ["QUEST_TITLE", "choice|text"], ["QUEST_TEXT", "text"], ["CURRENT_DATE_CAPTION", "text"],
             ["TABLE_*", "choice|table"], ["MAIN_BACK", "image"], ["EXIT_BTN", "button"], "@hero-sections",
             ["I_*", "button"]

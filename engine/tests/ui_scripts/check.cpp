@@ -1215,6 +1215,7 @@ TEST_CASE("the ship exchange's script gives the pack screen the props and action
 TEST_CASE("the journal's script gives the pack screen the props and actions of the recorded models")
 {
     CheckCases("journal", "journal");
+    CheckCases("journal", "journal_cl");
 }
 
 TEST_CASE("the new game's script gives the pack screen the props and actions of the recorded models")

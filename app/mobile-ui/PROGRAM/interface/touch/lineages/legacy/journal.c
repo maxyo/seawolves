@@ -19,7 +19,7 @@ string TouchLegJournal_Active(aref ui, aref model)
 	{
 		aref page = GetAttributeN(pages, k);
 		string node = page.node;
-		if (CheckAttribute(model, node)) { if (model.(node).value == "1") return node; }
+		if (TouchLegLib_TabShown(model, node)) return node;
 	}
 	return "";
 }
@@ -216,6 +216,7 @@ void TouchAdpJournal_State(aref ui, aref out)
 	}
 	TouchLegJournal_Step(ui, model, active, text);
 	out.title = TouchLib_Trim(TouchLegLib_Label(model, "TITLE"));
+	if (out.title == "") out.title = TouchLib_Trim(TouchLegLib_Label(model, "STR_TITLE")); // Caribbean Legend's header part
 	out.date = TouchLib_Trim(TouchLegLib_Label(model, "CURRENT_DATE_CAPTION"));
 	out.sections = TouchLegLib_Sections(model);
 	out.part = "";
@@ -234,7 +235,10 @@ void TouchAdpJournal_State(aref ui, aref out)
 			at = TouchLib_Add(shown, "p");
 			at.id = node;
 			at.part = page.part;
-			at.label = TouchLib_Trim(TouchLegLib_Label(model, "TABSTR_" + TouchLib_Cut(node, 7, strlen(node))));
+			// The caption TABSTR_<page>, or TABSTR_<page>N where the game shows that one (Caribbean Legend).
+			string caption = "TABSTR_" + TouchLib_Cut(node, 7, strlen(node));
+			at.label = TouchLib_Trim(TouchLegLib_Label(model, caption));
+			if (at.label == "") at.label = TouchLib_Trim(TouchLegLib_Label(model, caption + "N"));
 			if (page.label != "") at.label = UiText(page.label);
 			at.selected = node == active;
 			if (CheckAttribute(&TouchLegJournal, "titles." + node)) at.count = TouchLib_Count(&TouchLegJournal, "titles." + node);

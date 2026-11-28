@@ -268,6 +268,10 @@
 - Caribbean Legend: портреты и картинки игры на сенсорных экранах (герой новой игры, отряд на HUD, подзорная труба,
   игры за столом) берутся из её списков картинок — папки списков, как у самой игры, а не одного файла, которого в ней
   нет.
+- Caribbean Legend: загрузка записи с титульного экрана возвращает в игру с её HUD (раньше оставалась только кнопка
+  меню и игра не отвечала на касания); окно наций открывается без вылета; меню действий на суше снова наполняется.
+- Caribbean Legend: журнал на сенсорном экране — его страницы (задания, архив, документы, имущество, статистика)
+  переключаются, показана открытая игрой страница, кнопки разделов героя ведут в корабли и нации.
 
 **English**
 
@@ -540,6 +544,10 @@
 - Caribbean Legend: the game's portraits and pictures on the touch screens (the new game's hero, the party on the HUD,
   the spyglass, the table games) come from its picture lists — the folder of lists, as the game reads them, not one
   file it does not have.
+- Caribbean Legend: loading a record from the title returns to the game with its HUD (only the menu button was left and
+  the game took no touch); the nations window opens without a crash; the land action menu fills again.
+- Caribbean Legend: the journal on the touch screen — its pages (quests, archive, documents, assets, statistics) switch,
+  the page the game shows is the one marked, the hero's section buttons lead to the ships and the nations.
 
 ## 1.0.0-alpha.1 — 2026-11-26
 
