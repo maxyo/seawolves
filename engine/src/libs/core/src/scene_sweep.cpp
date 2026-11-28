@@ -62,6 +62,8 @@ struct Variant
     std::string options;                     // graphics options for the renderer
     std::array<bool, kProductCount> waits{}; // wait=<product>
     float hour = -1.0f;                      // hour=<h>: the script sets the game's time of day (-1: as it is)
+    float look = -1.0f;                      // look=<degrees>: the location camera's azimuth (-1: the game's camera)
+    float look_up = -100.0f;                 // look_up=<degrees>: from the hero's eyes, raised by that (-100: unset)
 };
 std::vector<Variant> variants; // STORM_SCENE_SWEEP_VARIANTS split at ';'
 int currentVariant = -1;
@@ -230,6 +232,26 @@ uint32_t variantHour(VS_STACK *stack)
     if (!result)
         return IFUNCRESULT_FAILED;
     result->Set(currentVariant >= 0 ? variants[currentVariant].hour : -1.0f);
+    return IFUNCRESULT_OK;
+}
+
+// The location camera's azimuth the current variant sets (look=<degrees>), -1 when it keeps the game's camera.
+uint32_t variantLook(VS_STACK *stack)
+{
+    auto *result = static_cast<VDATA *>(stack->Push());
+    if (!result)
+        return IFUNCRESULT_FAILED;
+    result->Set(currentVariant >= 0 ? variants[currentVariant].look : -1.0f);
+    return IFUNCRESULT_OK;
+}
+
+// The current variant's look_up=<degrees>, -100 when unset.
+uint32_t variantLookUp(VS_STACK *stack)
+{
+    auto *result = static_cast<VDATA *>(stack->Push());
+    if (!result)
+        return IFUNCRESULT_FAILED;
+    result->Set(currentVariant >= 0 ? variants[currentVariant].look_up : -100.0f);
     return IFUNCRESULT_OK;
 }
 
@@ -435,8 +457,8 @@ void registerFunction(const char *name, const char *returns, uint32_t arguments,
     core.SetScriptFunction(&info);
 }
 
-// One entry of STORM_SCENE_SWEEP_VARIANTS: its wait=<product> and hour=<h> items are the sweep's, the rest goes to the
-// renderer.
+// One entry of STORM_SCENE_SWEEP_VARIANTS: its wait=<product>, hour=<h>, look=<degrees> and look_up=<degrees> items are
+// the sweep's, the rest goes to the renderer.
 Variant parseVariant(const std::string &text)
 {
     Variant variant;
@@ -453,6 +475,31 @@ Variant parseVariant(const std::string &text)
             if (rest == item.c_str() + 5 || *rest || variant.hour < 0.0f || variant.hour >= 24.0f)
             {
                 spdlog::critical("Scene sweep: variant '{}': hour= wants a time of day 0..24 (e.g. hour=7.5)", text);
+                spdlog::apply_all([](const std::shared_ptr<spdlog::logger> &logger) { logger->flush(); });
+                std::_Exit(EXIT_FAILURE);
+            }
+            continue;
+        }
+        if (item.rfind("look=", 0) == 0)
+        {
+            char *rest = nullptr;
+            variant.look = std::strtof(item.c_str() + 5, &rest);
+            if (rest == item.c_str() + 5 || *rest || variant.look < 0.0f || variant.look >= 360.0f)
+            {
+                spdlog::critical("Scene sweep: variant '{}': look= wants an azimuth 0..360 (e.g. look=90)", text);
+                spdlog::apply_all([](const std::shared_ptr<spdlog::logger> &logger) { logger->flush(); });
+                std::_Exit(EXIT_FAILURE);
+            }
+            continue;
+        }
+        if (item.rfind("look_up=", 0) == 0)
+        {
+            char *rest = nullptr;
+            variant.look_up = std::strtof(item.c_str() + 8, &rest);
+            if (rest == item.c_str() + 8 || *rest || variant.look_up < -89.0f || variant.look_up > 89.0f)
+            {
+                spdlog::critical("Scene sweep: variant '{}': look_up= wants an elevation -89..89 (e.g. look_up=60)",
+                                 text);
                 spdlog::apply_all([](const std::shared_ptr<spdlog::logger> &logger) { logger->flush(); });
                 std::_Exit(EXIT_FAILURE);
             }
@@ -538,6 +585,8 @@ class SceneSweepLibrary : public SCRIPT_LIBRIARY
         registerFunction("SceneSweepVariants", "int", 0, variantCount);
         registerFunction("SceneSweepVariant", "void", 1, variant);
         registerFunction("SceneSweepVariantHour", "float", 0, variantHour);
+        registerFunction("SceneSweepVariantLook", "float", 0, variantLook);
+        registerFunction("SceneSweepVariantLookUp", "float", 0, variantLookUp);
         registerFunction("SceneSweepVariantReady", "int", 0, variantReady);
         registerFunction("SceneSweepVariantProblem", "string", 0, variantProblem);
         registerFunction("SceneSweepWindowComplete", "int", 0, windowComplete);

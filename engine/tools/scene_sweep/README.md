@@ -77,6 +77,10 @@ products are reported in `report.json` (`background`) unless the variant waits f
 - `wait=upscale` the neural ×2 textures (`texture_upscale=1`), `wait=relief` relief generation, `wait=bakes` the
   bake queue (town light, visibility, AO volume, far LODs); repeatable.
 - `hour=<h>` (0..24) shows the variant at that time of day.
+- `look=<degrees>` (0..360, locations): instead of following the hero, the camera stands 6 m above him and 4 m behind
+  and looks towards that azimuth (from +x towards +z), at a point 25 m ahead and 4 m above his feet.
+  With `look_up=<degrees>` (-89..89) it stands 1 m behind him at eye height (1.7 m) and looks along that azimuth
+  raised by that elevation (under a tree: its crown from below).
 
 In locations game time stops from the first variant on, so every variant shows the same picture. A/B: switch one
 product per variant over the same preset, e.g.

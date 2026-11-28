@@ -49,6 +49,8 @@ native int SceneSweepLoadTimeoutMs();
 native int SceneSweepVariants();
 native void SceneSweepVariant(int index);
 native float SceneSweepVariantHour();
+native float SceneSweepVariantLook();
+native float SceneSweepVariantLookUp();
 native int SceneSweepVariantReady();
 native string SceneSweepVariantProblem();
 native int SceneSweepWindowComplete();
@@ -168,6 +170,27 @@ void SceneSweep_Quit()
 void SceneSweep_ApplyVariant(int index)
 {
 	SceneSweepVariant(index);
+	// look=<degrees>: in a location, from 6 m above the hero and 4 m behind him towards that azimuth (from +x towards
+	// +z), 25 m ahead and 4 m above his feet.
+	float look = SceneSweepVariantLook();
+	if(look >= 0.0 && ssKind == "loc")
+	{
+		float x, y, z;
+		GetCharacterPos(pchar, &x, &y, &z);
+		float a = look * PI / 180.0;
+		float up = SceneSweepVariantLookUp();
+		if(up > -90.0)
+		{
+			// look_up=<degrees>: from 1 m behind the hero at eye height, the view raised by that elevation.
+			float e = up * PI / 180.0;
+			locCameraFromToPos(x - cos(a), y + 1.7, z - sin(a), true, x + 25.0 * cos(e) * cos(a), y + 1.7 + 25.0 * sin(e), z + 25.0 * cos(e) * sin(a));
+		}
+		else
+		{
+			locCameraFromToPos(x - 4.0 * cos(a), y + 6.0, z - 4.0 * sin(a), true, x + 25.0 * cos(a), y + 4.0, z + 25.0 * sin(a));
+		}
+		SceneSweepEvent("variant " + index + " look " + look);
+	}
 	float hour = SceneSweepVariantHour();
 	if(hour < 0.0) return;
 	SetCurrentTime(makeint(hour), makeint((hour - makeint(hour)) * 60.0));
