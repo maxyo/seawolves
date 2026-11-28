@@ -109,6 +109,8 @@ class NPCharacter : public AICharacter
     void UpdateFollowCharacter(float dltTime);
     // Execution of the escape task
     void UpdateEscapeCharacter(float dltTime);
+    // Sprint or run toward a goal this far away (squared)
+    void UpdateSprint(float distanceSquared);
     // Starting the move of an area task
     void UpdateAreaTask();
     // Completing the task of fighting a character
@@ -219,6 +221,9 @@ class NPCharacter : public AICharacter
     storm::location::TargetMemory orderTarget;
     float orderMoveRetry = 0.0f;
     std::string_view orderLabel; // the last decision, for the debug view; empty without an order
+    // NPC sprint
+    bool canSprint = false;         // its scripts set chr_ai.type.can_sprint
+    float sprintEnergyCost = -1.0f; // NPC_Event_GetSprintEnergyCost; negative: none
 };
 
 // Get attacking character

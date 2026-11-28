@@ -9,6 +9,7 @@
 #include "npc_navigation.hpp"
 #include "shared/messages.h"
 
+#include <algorithm>
 #include <cmath>
 #include <numbers>
 
@@ -109,6 +110,24 @@ void NPCharacter::ReadFightParams()
     if (p.stunChance)
         stunChance = p.stunChance;
     cancelParams = p.cancel;
+    sprintEnergyCost = p.sprintEnergyCost;
+    canSprint = AttributesPointer && AttributesPointer->FindAClass(AttributesPointer, "chr_ai.type.can_sprint");
+}
+
+void NPCharacter::UpdateSprint(float distanceSquared)
+{
+    if (!canSprint)
+        return;
+    storm::location::SprintSituation s;
+    s.sprinting = sprinting;
+    s.able = !isSwim && !isRunDisable;
+    s.free = fgtCurType == fgt_none && !IsInInteractionSession();
+    s.distanceSquared = distanceSquared;
+    s.fightMode = IsFight();
+    s.energyCost = sprintEnergyCost;
+    if (s.fightMode && AttributesPointer)
+        s.energy = AttributesPointer->GetAttributeAsFloat("chr_ai.energy", 0.0f);
+    SetSprint(storm::location::DecideSprint(s, Tuning().sprint));
 }
 
 uint32_t NPCharacter::ChlProcessMessage(int32_t messageID, MESSAGE &message)
@@ -179,6 +198,9 @@ void NPCharacter::Update(float dltTime)
             break;
         case npct_gotopoint:
             break;
+        case npct_runtopoint:
+            UpdateSprint(storm::math::lengthSquared(task.to - curPos));
+            break;
         case npct_followcharacter:
             UpdateFollowCharacter(dltTime);
             break;
@@ -191,6 +213,8 @@ void NPCharacter::Update(float dltTime)
         case npct_runtoarea:
         case npct_gotoarea:
             UpdateAreaTask();
+            if (task.task == npct_runtoarea && !task.isAreaPending)
+                UpdateSprint(storm::math::lengthSquared(task.to - curPos));
             break;
         case npct_dead:
             break;
@@ -484,6 +508,7 @@ void NPCharacter::UpdateFollowCharacter(float dltTime)
             SetRunMode(false);
         CmdGotoPoint(c->curPos.x, c->curPos.y, c->curPos.z, Tuning().movement.stopDistNpc, c->currentNode, false);
     }
+    UpdateSprint(dst);
     SetExCharacter(c);
 }
 
@@ -503,6 +528,8 @@ void NPCharacter::UpdateEscapeCharacter(float dltTime)
     // leave along the radial line
     const float fDist = (bMusketer) ? fMusketerDistance * 0.7f : Tuning().movement.stopEscape;
     CmdEscape(c->curPos.x, c->curPos.y, c->curPos.z, fDist);
+    const float left = std::max(0.0f, fDist - glm::length(c->curPos - curPos));
+    UpdateSprint(left * left);
     if (isSlide)
     {
         NPCTask tsk = task.task;
@@ -654,6 +681,7 @@ bool NPCharacter::UpdateOfficerOrder(float dltTime)
         if (NeedOrderMove(command.cmd == aicmd_gotopoint, command.pnt, centre, orderMoveRetry, tuning) &&
             !CmdGotoPoint(centre.x, centre.y, centre.z, tuning.returnStopDistance, -1, true))
             orderMoveRetry = tuning.moveRetryTime;
+        UpdateSprint(storm::math::lengthSquared(centre - curPos));
         return true;
     }
     case OrderAction::stay:
@@ -698,6 +726,7 @@ void NPCharacter::UpdateFightCharacter(float dltTime)
     {
         SetRunMode(false);
     }
+    UpdateSprint(dst);
     if (task.isFollowInit == 0)
     {
         task.isFollowInit = 1;

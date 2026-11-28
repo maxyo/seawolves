@@ -1,4 +1,4 @@
-// Officer orders (location/src/npc_tactics.hpp): the order decision and the target choice over invented situations.
+// The tactical layer (location/src/npc_tactics.hpp) over invented situations: officer orders, NPC sprint.
 #include "npc_tactics.hpp"
 
 #include <catch2/catch.hpp>
@@ -198,4 +198,52 @@ TEST_CASE("after a scan that found no one the next scan waits for the interval")
     std::vector<TargetCandidate> c = {{1, {3, 0, 0}}};
     CHECK_FALSE(ChooseOrderTarget(c, {}, zone, true, memory, 0.1f, tuning));
     CHECK(ChooseOrderTarget(c, {}, zone, true, memory, 0.11f, tuning) == 0);
+}
+
+TEST_CASE("an NPC sprints far from its goal and runs again near it or short of energy in a fight")
+{
+    SprintTuning t;
+    t.startDist = 8.0f;
+    t.stopDist = 4.0f;
+    t.startEnergy = 5.0f;
+    t.stopEnergy = 2.0f;
+    SprintSituation s;
+    s.able = true;
+    s.free = true;
+    s.distanceSquared = 8.1f * 8.1f;
+    CHECK(DecideSprint(s, t));
+    s.distanceSquared = 7.9f * 7.9f;
+    CHECK_FALSE(DecideSprint(s, t)); // not yet
+    s.sprinting = true;
+    CHECK(DecideSprint(s, t)); // keeps sprinting down to the stop distance
+    s.distanceSquared = 3.9f * 3.9f;
+    CHECK_FALSE(DecideSprint(s, t));
+    s.distanceSquared = 9.0f * 9.0f;
+    s.able = false;
+    CHECK_FALSE(DecideSprint(s, t)); // swimming or running forbidden ends it
+    s.able = true;
+    s.free = false;
+    CHECK(DecideSprint(s, t)); // a fight action only keeps one from starting
+    s.sprinting = false;
+    CHECK_FALSE(DecideSprint(s, t));
+
+    // In fight mode it needs the energy for it, and none without a cost from the scripts.
+    s.free = true;
+    s.fightMode = true;
+    s.energyCost = 2.0f;
+    s.energy = 10.0f;
+    CHECK(DecideSprint(s, t));
+    s.energy = 9.9f;
+    CHECK_FALSE(DecideSprint(s, t));
+    s.sprinting = true;
+    CHECK(DecideSprint(s, t));
+    s.energy = 4.0f;
+    CHECK_FALSE(DecideSprint(s, t));
+    s.energy = 100.0f;
+    s.energyCost = -1.0f;
+    CHECK_FALSE(DecideSprint(s, t));
+    s.sprinting = false;
+    CHECK_FALSE(DecideSprint(s, t));
+    s.fightMode = false;
+    CHECK(DecideSprint(s, t)); // out of a fight the energy is not asked
 }

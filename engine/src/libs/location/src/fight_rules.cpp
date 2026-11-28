@@ -332,6 +332,8 @@ NpcFightParams FightRules::ReadNpcParams(const AskFloat &askFloat, const AskInt 
     ReadDefenceAndFireParams(p, askFloat, askInt);
     if (!tuning.fromGame)
         p.stunChance = askInt("NPC_Event_StunChance");
+    if (const auto cost = askFloat("NPC_Event_GetSprintEnergyCost"))
+        p.sprintEnergyCost = *cost;
     if (const auto enabled = askInt("NPC_Event_EnableCancel"))
         p.cancel.enabled = *enabled != 0;
     auto &c = p.cancel;

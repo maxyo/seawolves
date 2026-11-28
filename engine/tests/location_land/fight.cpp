@@ -96,6 +96,7 @@ TEST_CASE("NPC parameters with Caribbean Legend's answers: no feints, cancels wi
                       {"NPC_Event_GetCancelParryReactionMin", 0.5f}, {"NPC_Event_GetCancelParryReactionMax", 0.2f}};
     scripts.ints = {{"NPC_Event_EnableCancel", 1}};
     scripts.ints["NPC_Event_StunChance"] = 30;
+    scripts.floats["NPC_Event_GetSprintEnergyCost"] = 1.5f;
     NpcTuning tuning;
     tuning.fromGame = true; // its fight model: no feints, no stun, though its scripts still answer the asks
     tuning.cancel.parryRefresh = 7.0f;
@@ -106,6 +107,7 @@ TEST_CASE("NPC parameters with Caribbean Legend's answers: no feints, cancels wi
     CHECK(p.weightFast == Approx(0.75f));
     CHECK(p.weightFeint == 0.0f);
     CHECK_FALSE(p.stunChance);
+    CHECK(p.sprintEnergyCost == 1.5f);
     CHECK(std::ranges::find(scripts.asked, "NPC_Event_GetAttackWeightFeint") == scripts.asked.end());
     CHECK(p.cancel.enabled);
     CHECK(p.cancel.distProb == Approx(0.3f));

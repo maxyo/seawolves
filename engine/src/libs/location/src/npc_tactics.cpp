@@ -149,4 +149,16 @@ bool NeedOrderMove(bool movingToPoint, const glm::vec3 &goal, const glm::vec3 &c
     return !movingToPoint || DistanceSquared(goal, centre) > tuning.repathDistanceSquared;
 }
 
+bool DecideSprint(const SprintSituation &s, const SprintTuning &t)
+{
+    if (!s.able)
+        return false;
+    if (!s.sprinting)
+        return s.free && s.distanceSquared > t.startDist * t.startDist &&
+               (!s.fightMode || (s.energyCost >= 0.0f && s.energyCost * t.startEnergy <= s.energy));
+    if (s.distanceSquared < t.stopDist * t.stopDist)
+        return false;
+    return !s.fightMode || (s.energyCost >= 0.0f && s.energy > s.energyCost * t.stopEnergy);
+}
+
 } // namespace storm::location

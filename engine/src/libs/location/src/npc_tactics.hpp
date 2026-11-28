@@ -106,4 +106,18 @@ OrderDecision DecideOrder(const OrderSituation &situation, OrderState &state, co
 bool NeedOrderMove(bool movingToPoint, const glm::vec3 &goal, const glm::vec3 &centre, float retryTimer,
                    const TacticalTuning &tuning);
 
+// A run turns into a sprint for a character whose scripts allow it (chr_ai.type.can_sprint): beyond the start
+// distance from its goal and, in fight mode, with the energy for it; back to a run near the goal or short of energy.
+struct SprintSituation
+{
+    bool sprinting = false;
+    bool able = false;            // may run at all: not swimming, running not forbidden
+    bool free = false;            // no fight action and no interaction session: a sprint may start
+    float distanceSquared = 0.0f; // to the goal of the run
+    bool fightMode = false;
+    float energyCost = -1.0f; // the scripts' answer; negative: none, no sprint in fight mode
+    float energy = 0.0f;      // chr_ai.energy
+};
+bool DecideSprint(const SprintSituation &situation, const SprintTuning &tuning);
+
 } // namespace storm::location

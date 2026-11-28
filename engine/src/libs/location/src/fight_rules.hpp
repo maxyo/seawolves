@@ -44,6 +44,7 @@ struct NpcFightParams
     float fireActive = 0.0f;
     bool fireEnabled = true;
     std::optional<int32_t> stunChance; // the chance a hit stuns, when the scripts give one
+    float sprintEnergyCost = -1.0f;    // per second of an NPC sprint; negative: the scripts give none
     NpcCancelParams cancel;
 };
 
