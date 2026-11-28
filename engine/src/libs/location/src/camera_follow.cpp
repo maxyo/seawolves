@@ -7,6 +7,8 @@
 #include "location.h"
 #include "location_camera.h"
 
+#include <algorithm>
+
 //#define LFC_DEBUG
 
 #define LCF_RADIUS 0.25f
@@ -128,9 +130,10 @@ void CameraFollow::MoveMobile(float dltTime)
 // Reinitialize camera position
 void CameraFollow::BornCamera()
 {
-    // New camera options
+    // New camera options: born at the distance the walls leave, as MoveCamera would settle; at the full radius it
+    // would show a room from outside its walls until it has pulled in.
     camay = lc->chay;
-    camradius = lc->radius;
+    camradius = std::min(FindRadius(camay, lc->ax), lc->radius);
 #ifdef STORM_TOUCH_UI
     raise.reset();
     swing.reset();
@@ -144,12 +147,6 @@ void CameraFollow::BornCamera()
     lookTo.y += lc->lheight;
     // Where are we looking from
     CalcPosition(camay, camradius, 0.0f, camPos);
-    // Checking the ray intersection
-    constexpr auto kp = 2.0f;
-    // ~!~
-    lc->Trace(lookTo, camPos);
-    if constexpr (kp < 1.0f)
-        camPos = lookTo + (camPos - lookTo) * (kp * 0.9f);
 }
 
 // Calculate camera position for a given angle
