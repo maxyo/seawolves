@@ -429,6 +429,14 @@ class Character : public Entity
     std::optional<uint32_t> zExMessageCaribbeanLegend(const std::string &msg, MESSAGE &message);
     // The interaction session commands (character_interaction_commands.cpp); nullopt: not one of them
     std::optional<uint32_t> zExMessageInteraction(const std::string &msg, MESSAGE &message);
+    // A running position blend places the character this frame (true), instead of its fall and the floor.
+    bool StepInteraction(float dltTime);
+    // BlendNextAction's blend for the change to `actionName` (a named action only), once.
+    std::optional<storm::location::NextActionBlend> TakeNextActionBlend(const char *actionName);
+    // The action just started waits at its first frame until the running position blend ends.
+    void HoldActionUntilBlendEnd(Animation &animation);
+    void StopForBlend();
+    [[nodiscard]] bool IsMovementStopped() const;
     storm::location::InteractionState interaction_;
     uint64_t ProcessPositionMessage(int32_t messageID, MESSAGE &message);
     const ActionCharacter *ChooseSpecialAttack(Character *enemy, const char *type);

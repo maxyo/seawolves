@@ -3,11 +3,12 @@
 #include "land_protocol.hpp"
 #include "location.h"
 
+#include "animation.h"
+
 #include "core.h"
 #include "string_compare.hpp"
 #include "v_s_stack.h"
 
-#include <array>
 #include <cmath>
 #include <string_view>
 
@@ -15,18 +16,88 @@ namespace
 {
 // A spot's floor may be this far above or below it (Caribbean Legend's patch projection).
 constexpr float kFloorTolerance = 0.25f;
-
-// Commands of the same family that move the character: they wait for the movement layer, and are refused by name.
-constexpr std::array<std::string_view, 6> kNotYet = {"BlendToPosition",    "BlendAnimationToPosition",
-                                                     "PositionBlendState", "CancelPositionBlend",
-                                                     "BlendNextAction",    "IsMovementStopped"};
-constexpr std::string_view kWithoutBlends =
-    "position blends of characters: a character does not walk onto a seat or stand up from it";
 } // namespace
 
 bool Character::IsInInteractionSession() const
 {
     return interaction_.SessionActive();
+}
+
+bool Character::StepInteraction(float dltTime)
+{
+    using storm::location::BlendState;
+    auto &blend = interaction_.blend;
+    MODEL *model = Model();
+    Animation *animation = model ? model->GetAnimation() : nullptr;
+    if (interaction_.heldUntilBlend != 0 && blend.State(interaction_.heldUntilBlend) != BlendState::running)
+    {
+        interaction_.heldUntilBlend = 0;
+        if (animation)
+            animation->Player(0).Play();
+    }
+    if (!blend.Running())
+        return false;
+    storm::location::BlendPose pose;
+    if (!blend.Aligned())
+        pose = blend.Advance(dltTime);
+    else
+    {
+        // The clip drives the blend from the frame it plays (the priority action starts it in UpdateAnimation); any
+        // other action before its end cancels the blend.
+        ActionPlayer *player = animation ? &animation->Player(0) : nullptr;
+        const char *playing = player ? player->GetAction() : nullptr;
+        if (playing && storm::iEquals(playing, interaction_.alignedClip))
+        {
+            interaction_.alignedClipSeen = true;
+            pose = blend.AlignTo(player->IsPlaying() ? player->GetPosition() : 1.0f);
+        }
+        else if (!interaction_.alignedClipSeen && priorityAction.name &&
+                 storm::iEquals(priorityAction.name, interaction_.alignedClip))
+            pose = blend.AlignTo(0.0f);
+        else
+        {
+            blend.Cancel(blend.Id());
+            return false;
+        }
+    }
+    curPos = oldPos = pose.position;
+    ay = nay = pose.yaw;
+    vy = 0.0f;
+    if (Location *location = GetLocation())
+    {
+        float floor;
+        currentNode = location->GetPtcData().FindNode(curPos, floor);
+    }
+    return true;
+}
+
+// A blend carries the character: its own movement stops (Caribbean Legend resets the locomotion state).
+void Character::StopForBlend()
+{
+    StartMove(storm::location::MoveIntent{});
+    stride.reset();
+}
+
+bool Character::IsMovementStopped() const
+{
+    return !isMove && wantDir == storm::location::MoveDir::none &&
+           stride.phase == storm::location::StridePhase::still && !interaction_.blend.Running();
+}
+
+std::optional<storm::location::NextActionBlend> Character::TakeNextActionBlend(const char *actionName)
+{
+    if (!actionName || !actionName[0])
+        return std::nullopt;
+    return interaction_.TakeNextActionBlend();
+}
+
+void Character::HoldActionUntilBlendEnd(Animation &animation)
+{
+    if (!interaction_.blend.Running())
+        return;
+    animation.Player(0).SetPosition(0.0f);
+    animation.Player(0).Pause();
+    interaction_.heldUntilBlend = interaction_.blend.Id();
 }
 
 std::optional<uint32_t> Character::zExMessageInteraction(const std::string &msg, MESSAGE &message)
@@ -104,11 +175,62 @@ std::optional<uint32_t> Character::zExMessageInteraction(const std::string &msg,
         outZ->Set(found->z);
         return 1;
     }
-    for (const std::string_view name : kNotYet)
-        if (iEquals(msg, name))
+    if (iEquals(msg, "BlendToPosition"))
+    {
+        storm::location::BlendPose to;
+        to.position.x = message.Float();
+        to.position.y = message.Float();
+        to.position.z = message.Float();
+        to.yaw = message.Float();
+        const float duration = message.Float();
+        if (!hasModel)
+            return 0;
+        const uint32_t id = interaction_.blend.Start({curPos, ay}, to, duration);
+        if (id != 0)
+            StopForBlend();
+        return id;
+    }
+    if (iEquals(msg, "BlendAnimationToPosition"))
+    {
+        const std::string clip = message.String();
+        storm::location::BlendPose to;
+        to.position.x = message.Float();
+        to.position.y = message.Float();
+        to.position.z = message.Float();
+        to.yaw = message.Float();
+        const float blendIn = message.Float();
+        const float alignStart = message.Float();
+        const float alignEnd = message.Float();
+        if (!hasModel || clip.empty() || !std::isfinite(blendIn) || blendIn < 0.0f)
+            return 0;
+        const uint32_t id = interaction_.blend.StartAligned({curPos, ay}, to, alignStart, alignEnd);
+        if (id == 0)
+            return 0;
+        // The clip plays as a priority action: nothing of the character's own state machine replaces it before its end.
+        if (!SetPriorityAction(clip.c_str()))
         {
-            storm::location::ReportNotImplemented(fmt::format("character command '{}'", name), kWithoutBlends);
+            interaction_.blend.Cancel(id);
             return 0;
         }
+        priorityAction.tblend = blendIn;
+        interaction_.alignedClip = clip;
+        interaction_.alignedClipSeen = false;
+        StopForBlend();
+        return id;
+    }
+    if (iEquals(msg, "PositionBlendState"))
+        return static_cast<uint32_t>(interaction_.blend.State(static_cast<uint32_t>(message.Long())));
+    if (iEquals(msg, "CancelPositionBlend"))
+    {
+        interaction_.blend.Cancel(static_cast<uint32_t>(message.Long()));
+        return 1;
+    }
+    if (iEquals(msg, "BlendNextAction"))
+    {
+        const float seconds = message.Float();
+        return interaction_.SetNextActionBlend(seconds, message.Long() != 0) ? 1 : 0;
+    }
+    if (iEquals(msg, "IsMovementStopped"))
+        return IsMovementStopped() ? 1 : 0;
     return std::nullopt;
 }

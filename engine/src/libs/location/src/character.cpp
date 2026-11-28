@@ -2526,7 +2526,11 @@ void Character::Update(float dltTime)
     MODEL *m = Model();
     if (!m)
         return;
-    if (const auto held = interaction_.HeldHeight(); held && !isJump)
+    if (StepInteraction(dltTime))
+    {
+        // placed by a position blend: no fall and no floor this frame
+    }
+    else if (const auto held = interaction_.HeldHeight(); held && !isJump)
     {
         // Held on a seat: no fall and no floor under it (the seat is above the walking patch).
         curPos.y = oldPos.y = *held;
@@ -4185,7 +4189,10 @@ bool Character::SetAction(const char *actionName, float tblend, float movespeed,
         if (!forceStart && curAction && actionName && storm::iEquals(curAction, actionName))
             return true;
     }
-    if (noBlendTime > 0.0f)
+    const auto next = TakeNextActionBlend(actionName);
+    if (next)
+        tblend = next->seconds;
+    else if (noBlendTime > 0.0f)
         tblend = 0.0f;
     bspeed.Blend(speed, movespeed, tblend);
     bturn.Blend(turnspd, trnspeed, tblend * 0.1f);
@@ -4233,6 +4240,8 @@ bool Character::SetAction(const char *actionName, float tblend, float movespeed,
         a->CopyPlayerState(0, 1);
     a->Player(0).SetAction(nullptr);
     const bool res = a->Player(0).SetAction(actionName) && a->Player(0).Play();
+    if (res && next && next->holdUntilBlendEnd)
+        HoldActionUntilBlendEnd(*a);
     if (res && playbackDlt != 0.0f)
         a->Player(0).SetSpeed(a->Player(0).GetDefSpeed() + playbackDlt);
     a->Timer(0).ResetTimer();

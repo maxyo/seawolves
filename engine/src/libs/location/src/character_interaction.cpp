@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <numbers>
+#include <utility>
 
 namespace storm::location
 {
@@ -73,6 +74,113 @@ void InteractionState::UnlockHeight(uint32_t token)
 std::optional<float> InteractionState::HeldHeight() const
 {
     return heightLock_ != 0 ? std::optional(height_) : std::nullopt;
+}
+
+bool InteractionState::SetNextActionBlend(float seconds, bool holdUntilBlendEnd)
+{
+    if (!std::isfinite(seconds) || seconds < 0.0f)
+        return false;
+    nextAction_ = NextActionBlend{seconds, holdUntilBlendEnd};
+    return true;
+}
+
+std::optional<NextActionBlend> InteractionState::TakeNextActionBlend()
+{
+    return std::exchange(nextAction_, std::nullopt);
+}
+
+namespace
+{
+bool Finite(const BlendPose &pose)
+{
+    return std::isfinite(pose.position.x) && std::isfinite(pose.position.y) && std::isfinite(pose.position.z) &&
+           std::isfinite(pose.yaw);
+}
+} // namespace
+
+uint32_t PositionBlend::Start(const BlendPose &from, const BlendPose &to, float duration)
+{
+    if (!Finite(from) || !Finite(to) || !std::isfinite(duration) || duration <= 0.0f)
+        return 0;
+    id_ = id_ % 0x7fffffffu + 1;
+    state_ = BlendState::running;
+    aligned_ = false;
+    from_ = from;
+    to_ = to;
+    turn_ = std::remainder(to.yaw - from.yaw, 2.0f * std::numbers::pi_v<float>);
+    duration_ = duration;
+    elapsed_ = 0.0f;
+    return id_;
+}
+
+uint32_t PositionBlend::StartAligned(const BlendPose &from, const BlendPose &to, float alignStart, float alignEnd)
+{
+    if (!std::isfinite(alignStart) || !std::isfinite(alignEnd) || alignStart < 0.0f || alignStart >= alignEnd ||
+        alignEnd > 1.0f)
+        return 0;
+    // Caribbean Legend starts the aligned blend as a timed one of a placeholder second; the clip's time drives it.
+    const uint32_t id = Start(from, to, 1.0f);
+    if (id == 0)
+        return 0;
+    aligned_ = true;
+    alignStart_ = alignStart;
+    alignEnd_ = alignEnd;
+    return id;
+}
+
+BlendState PositionBlend::State(uint32_t id) const
+{
+    if (id == 0 || id_ == 0)
+        return BlendState::unknown;
+    return id == id_ ? state_ : BlendState::superseded;
+}
+
+void PositionBlend::Cancel(uint32_t id)
+{
+    if (state_ == BlendState::running && (id == 0 || id == id_))
+        state_ = BlendState::cancelled;
+}
+
+bool PositionBlend::Running() const
+{
+    return state_ == BlendState::running;
+}
+
+bool PositionBlend::Aligned() const
+{
+    return aligned_;
+}
+
+uint32_t PositionBlend::Id() const
+{
+    return id_;
+}
+
+BlendPose PositionBlend::Pose(float t) const
+{
+    const float s = t * t * (3.0f - 2.0f * t);
+    return {from_.position + (to_.position - from_.position) * s, from_.yaw + turn_ * s};
+}
+
+BlendPose PositionBlend::Advance(float seconds)
+{
+    elapsed_ = std::min(elapsed_ + std::max(seconds, 0.0f), duration_);
+    if (elapsed_ >= duration_)
+    {
+        state_ = BlendState::completed;
+        return to_;
+    }
+    return Pose(elapsed_ / duration_);
+}
+
+BlendPose PositionBlend::AlignTo(float phase)
+{
+    if (phase >= 1.0f)
+    {
+        state_ = BlendState::completed;
+        return to_;
+    }
+    return Pose(std::clamp((phase - alignStart_) / (alignEnd_ - alignStart_), 0.0f, 1.0f));
 }
 
 std::optional<glm::vec3> FindFreePositionNear(const glm::vec3 &center, float radius, const glm::vec3 &towards,

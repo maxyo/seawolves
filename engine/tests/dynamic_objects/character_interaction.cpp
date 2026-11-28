@@ -64,3 +64,65 @@ TEST_CASE("a free spot: the centre first, then rings outwards starting towards t
     CHECK(!FindFreePositionNear(center, 1.5f, character, [](glm::vec3 &) { return false; }));
     CHECK(!FindFreePositionNear(center, 3.5f, character, [](glm::vec3 &) { return true; }));
 }
+
+TEST_CASE("a timed position blend follows a smoothstep, turns the short way and ends at its target")
+{
+    using storm::location::BlendPose;
+    using storm::location::BlendState;
+    storm::location::PositionBlend blend;
+    CHECK(blend.Start({}, {}, 0.0f) == 0);
+    const BlendPose from{{0.0f, 0.0f, 0.0f}, 3.0f};
+    const BlendPose to{{2.0f, 1.0f, 0.0f}, -3.0f}; // 6 radians apart one way, 0.28 the other
+    const uint32_t id = blend.Start(from, to, 2.0f);
+    REQUIRE(id != 0);
+    CHECK(blend.State(id) == BlendState::running);
+    const BlendPose quarter = blend.Advance(0.5f); // t = 0.25: s = 0.15625
+    CHECK(std::fabs(quarter.position.x - 2.0f * 0.15625f) < 1e-5f);
+    CHECK(std::fabs(quarter.position.y - 0.15625f) < 1e-5f);
+    CHECK(quarter.yaw > 3.0f); // through pi, not back through 0
+    const BlendPose end = blend.Advance(5.0f);
+    CHECK(end.position == to.position);
+    CHECK(end.yaw == to.yaw);
+    CHECK(blend.State(id) == BlendState::completed);
+    CHECK(!blend.Running());
+    const uint32_t next = blend.Start(from, to, 1.0f);
+    CHECK(next == id + 1);
+    CHECK(blend.State(id) == BlendState::superseded);
+    CHECK(blend.State(0) == BlendState::unknown);
+    blend.Cancel(id); // an older id cancels nothing
+    CHECK(blend.State(next) == BlendState::running);
+    blend.Cancel(0);
+    CHECK(blend.State(next) == BlendState::cancelled);
+}
+
+TEST_CASE("an aligned blend moves only inside its window of the clip and ends with the clip")
+{
+    using storm::location::BlendPose;
+    using storm::location::BlendState;
+    storm::location::PositionBlend blend;
+    const BlendPose from{{0.0f, 0.0f, 0.0f}, 0.0f};
+    const BlendPose to{{1.0f, 0.0f, 0.0f}, 0.0f};
+    CHECK(blend.StartAligned(from, to, 0.5f, 0.5f) == 0);
+    CHECK(blend.StartAligned(from, to, 0.2f, 1.5f) == 0);
+    const uint32_t id = blend.StartAligned(from, to, 0.2f, 0.6f);
+    REQUIRE(id != 0);
+    CHECK(blend.AlignTo(0.1f).position.x == 0.0f);
+    CHECK(std::fabs(blend.AlignTo(0.4f).position.x - 0.5f) < 1e-5f);
+    CHECK(blend.AlignTo(0.8f).position.x == 1.0f);
+    CHECK(blend.State(id) == BlendState::running); // the clip is still playing
+    blend.AlignTo(1.0f);
+    CHECK(blend.State(id) == BlendState::completed);
+}
+
+TEST_CASE("the next action's blend is taken once")
+{
+    InteractionState state;
+    CHECK(!state.SetNextActionBlend(-0.1f, false));
+    CHECK(!state.TakeNextActionBlend());
+    REQUIRE(state.SetNextActionBlend(0.3f, true));
+    const auto next = state.TakeNextActionBlend();
+    REQUIRE(next);
+    CHECK(next->seconds == 0.3f);
+    CHECK(next->holdUntilBlendEnd);
+    CHECK(!state.TakeNextActionBlend());
+}
