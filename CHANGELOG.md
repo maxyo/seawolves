@@ -272,6 +272,8 @@
   меню и игра не отвечала на касания); окно наций открывается без вылета; меню действий на суше снова наполняется.
 - Caribbean Legend: журнал на сенсорном экране — его страницы (задания, архив, документы, имущество, статистика)
   переключаются, показана открытая игрой страница, кнопки разделов героя ведут в корабли и нации.
+- Caribbean Legend: «Быстрая загрузка» в меню паузы доступна, когда есть быстрое сохранение, и загружает его; записи в
+  списке сохранений названы так же, как в окне самой игры, без приписок «.manual» и «.quick».
 
 **English**
 
@@ -548,6 +550,8 @@
   the game took no touch); the nations window opens without a crash; the land action menu fills again.
 - Caribbean Legend: the journal on the touch screen — its pages (quests, archive, documents, assets, statistics) switch,
   the page the game shows is the one marked, the hero's section buttons lead to the ships and the nations.
+- Caribbean Legend: «Quick load» in the pause menu is offered once there is a quick save and loads it; the save list
+  names records as the game's own window does, without the ".manual" and ".quick" endings.
 
 ## 1.0.0-alpha.1 — 2026-11-26
 

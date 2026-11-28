@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The menus of this lineage: the pause menu (game_menu: MB_* buttons, its exit question: TouchLegLib_Question), the
 // quick save's plate (quick_save) and the death screen the engine makes of the game's death picture (game_over: KIND,
-// END). The engine adds ANDROID_GAME (context gameDate YYYY-MM-DD), ANDROID_QUICK_LOAD and MB_RESUME's context
-// resumeOnCancel. Implements contracts/menu.c.
+// END). The engine adds ANDROID_GAME (context gameDate YYYY-MM-DD), ANDROID_RECORDS (every record: the game's quick
+// load is offered when its record, records.c, is one) and MB_RESUME's context resumeOnCancel. Implements contracts/menu.c.
 
 void TouchLegMenu_Button(aref model, string node, aref buttons, string id)
 {
@@ -21,6 +21,17 @@ string TouchLegMenu_Exit(aref model)
 	if (CheckAttribute(model, "MB_EXITGAME")) return "MB_EXITGAME";
 	if (CheckAttribute(model, "MB_QUIT")) return "MB_QUIT";
 	return "";
+}
+
+// The engine lists every record (ANDROID_RECORDS): is the one of identity `key` among them.
+bool TouchLegMenu_Listed(aref model, string key)
+{
+	if (key == "") return false;
+	for (int k = 0; k < TouchLib_Count(model, "ANDROID_RECORDS.rows"); k++)
+	{
+		if (TouchLegLib_RecordKey(TouchLib_Item(model, "ANDROID_RECORDS.rows", k)) == key) return true;
+	}
+	return false;
 }
 
 void TouchAdpMenu_Pause(aref ui, aref out)
@@ -56,7 +67,7 @@ void TouchAdpMenu_Pause(aref ui, aref out)
 	if (way != "") TouchLegMenu_Button(model, way, buttons, "exit");
 	TouchLegMenu_Button(model, "MB_UPDATES", buttons, "updates");
 	out.home = way == "MB_EXITMENU";
-	out.quickLoad = CheckAttribute(model, "ANDROID_QUICK_LOAD");
+	out.quickLoad = TouchLegMenu_Listed(model, TouchAdpRecords_Quick());
 	object set;
 	if (!TouchLegLib_Question(model, &set)) return;
 	makearef(at, out.confirm);

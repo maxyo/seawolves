@@ -235,7 +235,11 @@ keys), not flags that switch behaviours, and computes nothing the game computes.
   (`Edit`, `Window`, `Open`, `Cancel`, `Offer`, `Confirm`), `Tabs`, hero sections (`Sections`, `Section`), `StockText`, `Crew`, `ScrollCaptain`, `Flag`, `FlagOf`, the character
   list (`People`, `PickPerson`; `ListCharacter`: the character a row of a portrait list shows), `ShipSkills`,
   `Facts` (a two-column table's rows), `Officers` (the game's captain choice, for `TouchLib_Captains`), a settings
-  option of the window (`Option`, `OptionToggle`, `OptionSlide`; a slider's `SliderPercent`, `SliderPosition`).
+  option of the window (`Option`, `OptionToggle`, `OptionSlide`; a slider's `SliderPercent`, `SliderPosition`),
+  `RecordKey` (the identity "<profile>/<file>" of a row of the engine's record lists).
+- the records as the running game names them (contract `records.c`, a part each game's set replaces:
+  `lineages/legacy/records.c`, `lineages/cl/records.c`): `TouchAdpRecords_Quick` (the record the game's quick load
+  takes), `TouchAdpRecords_Title` (a record titled as the game's own save list titles it).
 - `lineages/cl/lib.c` (Caribbean Legend's set, beside the common readers): `TouchClLib_Pages` (a window's pages
   `TABBTN_<n>` with their captions and the one shown).
 

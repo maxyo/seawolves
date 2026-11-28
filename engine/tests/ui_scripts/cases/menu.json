@@ -304,7 +304,8 @@
    ]
   },
   {
-   "name": "the pause menu: the game in progress, the game's buttons, the quick save and load",
+   "name": "the pause menu: the game in progress, the game's buttons, the quick save and load (the quick record of another profile is not ours)",
+   "game": {"PlayerProfile.name": "Герой", "PlayerProfile.QuickSaveIndex": 2},
    "capability": "menu_game",
    "folder": "game-menu",
    "model": {
@@ -314,6 +315,13 @@
     "screenRevision": 4,
     "screen": "game_menu",
     "widgets": [
+     {
+      "node": "ANDROID_RECORDS",
+      "type": "text",
+      "label": "Герой QuickSave 2",
+      "index": 0,
+      "context": {"profile": "Другой"}
+     },
      {
       "node": "LOGO",
       "type": "image",
@@ -495,6 +503,7 @@
   },
   {
    "name": "the pause menu with a quick save's record: the quick load resumes and presses the game's key",
+   "game": {"PlayerProfile.name": "Герой", "PlayerProfile.QuickSaveIndex": 2},
    "capability": "menu_game",
    "folder": "game-menu",
    "model": {
@@ -570,10 +579,18 @@
       "index": -1
      },
      {
-      "node": "ANDROID_QUICK_LOAD",
+      "node": "ANDROID_RECORDS",
       "type": "text",
-      "label": "Герой QuickSave 1",
-      "index": -1
+      "label": "Герой QuickSave 2",
+      "index": 0,
+      "context": {"profile": "Другой"}
+     },
+     {
+      "node": "ANDROID_RECORDS",
+      "type": "text",
+      "label": "Герой QuickSave 2",
+      "index": 1,
+      "context": {"profile": "Герой"}
      }
     ]
    },

@@ -18,7 +18,7 @@ string TouchSaves_Identity(aref record)
 	if (record.location == "")
 	{
 		if (sti(record.fresh)) return "";
-		return record.file;
+		return record.title;
 	}
 	if (record.hero == "") return record.location;
 	return record.hero + " · " + record.location;
@@ -31,13 +31,12 @@ string TouchSaves_RowId(string key)
 	return "file:" + key;
 }
 
-// What the player sees as the record's name: the new record, an autosave, else the name the game gave it (its file:
-// the location, «<profile> QuickSave <n>»).
+// What the player sees as the record's name: the new record, an autosave, else the game's title of it.
 string TouchSaves_Name(aref record)
 {
 	if (sti(record.fresh)) return UiText("save.new");
 	if (sti(record.autosave)) return UiText("save.autosave");
-	return record.file;
+	return record.title;
 }
 
 // "2 окт. 1654" of "1654-10-02"; "" for a date the record does not carry.
@@ -265,7 +264,7 @@ void TouchSaves_View(aref ui, aref game, aref state)
 			continue;
 		}
 		string identity = TouchSaves_Identity(record);
-		if (identity == record.file) identity = "";
+		if (identity == record.title) identity = "";
 		TouchSaves_Cell(cells, TouchSaves_Name(record), identity);
 		// the game date over when it was saved: one column, so the name keeps its room
 		TouchSaves_Cell(cells, TouchSaves_Date(record.gameDate), TouchSaves_Created(record));

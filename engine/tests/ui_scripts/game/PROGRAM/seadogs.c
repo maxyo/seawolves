@@ -2,6 +2,8 @@
 // and an event handler.
 object Interfaces[41];
 object GameInterface;
+// The player's profile (Main names it): its name (the records' folder) and the quick save's index.
+object PlayerProfile;
 int GameValue;
 string GameName;
 
@@ -453,6 +455,7 @@ int GetBortCannonsQtyMax(ref chr, string side)
 
 void Main()
 {
+	PlayerProfile.name = "Player";
 	Interfaces[0].IniFile = "RESOURCE\INI\INTERFACES\TavernWait.ini";
 	Interfaces[1].IniFile = "RESOURCE\INI\INTERFACES\store.ini";
 	Interfaces[2].IniFile = "RESOURCE\INI\INTERFACES\itemsbox.ini";

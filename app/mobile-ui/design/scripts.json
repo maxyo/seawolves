@@ -70,6 +70,7 @@
     {"file": "interface/touch/contracts/flag_change.c"},
     {"file": "interface/touch/contracts/musket.c"},
     {"file": "interface/touch/contracts/saves.c"},
+    {"file": "interface/touch/contracts/records.c"},
     {"file": "interface/touch/contracts/goods_sections.c"},
     {"file": "interface/touch/contracts/settings.c"},
     {"file": "interface/touch/contracts/hud.c"},
@@ -77,6 +78,7 @@
     {"file": "interface/touch/contracts/goods_order.c"},
     {"file": "interface/android_ui_bootstrap.c"},
     {"file": "interface/touch/lineages/legacy/lib.c", "requires": ["var:GameInterface", "var:Characters", "fn:GetCharacter/1", "fn:GetFullName/1"]},
+    {"file": "interface/touch/lineages/legacy/records.c", "requires": ["var:PlayerProfile"], "provides": ["adapter:records"]},
     {
       "file": "interface/touch/lineages/legacy/rest.c",
       "provides": ["adapter:rest"],
@@ -728,6 +730,11 @@
     },
     {"file": "interface/touch/lineages/cl/lib.c", "set": "caribbean_legend"},
     {
+      "file": "interface/touch/lineages/cl/records.c", "set": "caribbean_legend",
+      "replaces": "interface/touch/lineages/legacy/records.c", "provides": ["adapter:records"],
+      "requires": ["var:PlayerProfile", "fn:GetClampedSaveName/2", "fn:XI_ConvertString/1"]
+    },
+    {
       "file": "interface/touch/lineages/cl/title.c",
       "set": "caribbean_legend",
       "replaces": "interface/touch/lineages/legacy/title.c",
@@ -750,7 +757,7 @@
         {
           "capability": "menu_game", "interface": "game_menu",
           "nodes": [
-            ["MB_RESUME", "button", true], ["ANDROID_GAME", "text"], ["ANDROID_QUICK_LOAD", "text"], ["MB_SAVE", "button"],
+            ["MB_RESUME", "button", true], ["ANDROID_GAME", "text"], ["ANDROID_RECORDS", "text"], ["MB_SAVE", "button"],
             ["MB_LOAD", "button"], ["MB_OPTIONS", "button"], ["MB_EXITMENU", "button"], ["MB_EXITGAME", "button"],
             ["MB_QUIT", "button"], ["MB_UPDATES", "button"], ["CONFIRM_EXIT_TEXT", "text"], ["CONFIRM_EXIT_YES", "button"],
             ["CONFIRM_EXIT_NO", "button"], ["CONFIRM_WINDOW_STRINGS", "text"], ["CONFIRM_WINDOW_MB_YES", "button"],

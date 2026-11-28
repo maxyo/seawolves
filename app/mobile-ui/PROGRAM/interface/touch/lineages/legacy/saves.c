@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The save list of this lineage (save_load): the engine lists every record of every profile as ANDROID_SAVE_LIST rows
 // under ANDROID_SAVES (label: the file name; the new record's reason "new"; the row's context: its profile and what the
-// record says about itself, mobile_save_list.hpp SaveFacts) with the verbs activate and delete, each sent with the row's identity
+// record says about itself, mobile_save_list.hpp SaveFacts; its title: the game's, records.c) with the verbs activate and delete, each sent with the row's identity
 // (the engine picks the record in the game's window, of either kind of slots). The game's questions are
 // TouchLegLib_Question's CONFIRM_* (a notice with one answer included), its name editor CUSTOM_SAVE_*; the window's
 // exit is its BTN_EXIT, else the game's cancel. Implements contracts/saves.c.
@@ -12,11 +12,11 @@ string TouchLegSaves_Fact(aref row, string key)
 	return row.context.(key);
 }
 
-// A record's identity: its profile and file (two profiles can name a record alike); "" for the new record.
+// A record's identity; "" for the new record.
 string TouchLegSaves_Key(aref row)
 {
 	if (row.reason == "new") return "";
-	return TouchLegSaves_Fact(row, "profile") + "/" + row.label;
+	return TouchLegLib_RecordKey(row);
 }
 
 void TouchAdpSaves_State(aref ui, aref out)
@@ -36,6 +36,8 @@ void TouchAdpSaves_State(aref ui, aref out)
 		if (sti(at.fresh)) out.saving = true;
 		at.key = TouchLegSaves_Key(row);
 		at.file = row.label;
+		at.title = "";
+		if (!sti(at.fresh)) at.title = TouchAdpRecords_Title(row);
 		at.autosave = TouchLegSaves_Fact(row, "autosave") == "1";
 		at.unreadable = TouchLegSaves_Fact(row, "unreadable") == "1";
 		at.hero = TouchLegSaves_Fact(row, "hero");

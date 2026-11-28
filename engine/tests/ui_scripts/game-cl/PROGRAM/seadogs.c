@@ -4,6 +4,7 @@
 object Interfaces[7];
 object GameInterface;
 object Characters[1];
+object PlayerProfile;
 
 #event_handler("GameTick", "GameTick");
 
@@ -30,4 +31,16 @@ ref GetCharacter(int index)
 string GetFullName(ref chr)
 {
 	return chr.name;
+}
+
+string XI_ConvertString(string key)
+{
+	return key;
+}
+
+// The quick record's name: the text with its number when it has one.
+string GetClampedSaveName(string text, int number)
+{
+	if (number > 0) return text + " " + number;
+	return text;
 }

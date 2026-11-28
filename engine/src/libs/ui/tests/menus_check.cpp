@@ -54,6 +54,8 @@ static void GameMenu(const std::string &models)
                     std::string(id) + " presses its button");
     }
     {
+        ScriptGame::Get().Set("PlayerProfile.name",
+                              "QA_Skip_ead2f9d7a4d94946"); // the game's quick load takes its record
         InterfaceModel quick = Load(models, "real-game-menu.json");
         quick.opening = 95;
         router.SetInterface(quick);

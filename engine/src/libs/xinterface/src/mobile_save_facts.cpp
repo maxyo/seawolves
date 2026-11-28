@@ -56,19 +56,20 @@ std::optional<MobileWidget> GameIdentityWidget(uint64_t opening)
     return widget;
 }
 
-std::optional<MobileWidget> QuickLoadWidget()
+std::vector<MobileWidget> RecordWidgets(uint64_t opening)
 {
-    auto *profile = static_cast<VDATA *>(core.GetScriptVariable("PlayerProfile"));
-    auto *attributes = profile ? profile->GetAClass() : nullptr;
-    auto *name = attributes ? attributes->FindAClass(attributes, "name") : nullptr;
-    if (!name || !name->HasValue() || name->GetValue().empty())
-        return {};
-    auto *index = attributes->FindAClass(attributes, "QuickSaveIndex");
-    const std::string file = std::string(name->GetValue()) + " QuickSave " +
-                             (index && index->HasValue() ? std::string(index->GetValue()) : "1");
-    if (!fio->_FileOrDirectoryExists(("SAVE\\" + std::string(name->GetValue()) + "\\" + file).c_str()))
-        return {};
-    return MobileWidget{"ANDROID_QUICK_LOAD", "text", file, "", -1, -1, true};
+    static std::pair<uint64_t, std::vector<SaveRecord>> listed{~0ull, {}};
+    if (listed.first != opening)
+        listed = {opening, SaveRecordsOfAllProfiles()};
+    std::vector<MobileWidget> rows;
+    for (size_t i = 0; i < listed.second.size(); ++i)
+    {
+        MobileWidget row{"ANDROID_RECORDS",   "text", listed.second[i].file, "", static_cast<int>(i),
+                         static_cast<int>(i), true};
+        row.context["profile"] = listed.second[i].profile;
+        rows.push_back(std::move(row));
+    }
+    return rows;
 }
 
 const SaveFactsCache::Entry &SaveFactsCache::get(const std::string &path)
@@ -167,7 +168,8 @@ std::map<std::string, std::string> SaveRowContext(const SaveListSnapshot &state,
                                      {"location", facts.location},
                                      {"gameDate", facts.gameDate},
                                      {"gameTime", facts.gameTime},
-                                     {"created", facts.created}})
+                                     {"created", facts.created},
+                                     {"name", facts.name}})
         if (!value.empty())
             context[key] = value;
     if (!facts.created.empty())

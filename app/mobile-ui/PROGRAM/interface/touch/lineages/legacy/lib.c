@@ -704,3 +704,11 @@ void TouchLegLib_OptionSlide(aref model, string node, int percent)
 	makearef(slider, model.(node));
 	UiSend(node, "set", TouchLegLib_SliderPosition(slider, percent));
 }
+
+// The identity of a row of the engine's record lists (ANDROID_SAVE_LIST, ANDROID_RECORDS): its profile and file, as two
+// profiles can name a record alike.
+string TouchLegLib_RecordKey(aref row)
+{
+	if (!CheckAttribute(row, "context.profile")) UiError("records: the engine's row " + row.label + " has no profile");
+	return row.context.profile + "/" + row.label;
+}

@@ -554,6 +554,7 @@ TEST_CASE("a description gives the hero, the location, the game's date and time 
     CHECK(f.gameDate.empty());
     f = ParseSaveDescription("Label@*@12:00  01.10.1654@1 hours 1 min.@russian@hero@");
     CHECK(f.location == "Label");
+    CHECK(f.name == "Label");
     CHECK(f.hero == "hero");
     f = ParseSaveDescription("x@*@99:99  45.13.1654@1 hours 1 min.@russian");
     CHECK(f.gameDate.empty());
@@ -562,6 +563,7 @@ TEST_CASE("a description gives the hero, the location, the game's date and time 
     f = ParseSaveDescription("locname=Label\rfaceinfo=*,*\rtimestr=13:25  01.10.1654\rplaytime=1days- 26 hours "
                              "5 min\rlocation=Place\rsavever=1");
     CHECK(f.location == "Place");
+    CHECK(f.name == "Label"); // the game's own list titles the record by it, not by the place
     CHECK(f.gameDate == "1654-10-01");
     CHECK(f.gameTime == "13:25");
     CHECK(f.playMinutes == 26 * 60 + 5);

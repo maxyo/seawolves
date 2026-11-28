@@ -1,7 +1,7 @@
 // What the menus show of saves and of the game in progress, read from the engine and the
 // script (the pure parsing is in mobile_save_list.hpp): the facts of each record of the save
 // list, the identity of the game in progress (AndroidSaveIdentity script handler), the pause
-// menu's line and the record «Продолжить» loads.
+// menu's line and records, and the record «Продолжить» loads.
 #pragma once
 #include "mobile_save_list.hpp"
 
@@ -46,10 +46,9 @@ std::map<std::string, std::string> SaveRowContext(const SaveListSnapshot &state,
 // once per opening of the menu.
 std::optional<MobileWidget> GameIdentityWidget(uint64_t opening);
 
-// The pause menu's quick load (the game's F9, interface.c MakeQuickLoad): the ANDROID_QUICK_LOAD text naming
-// the record it loads, "SAVE\\<PlayerProfile.name>\\<name> QuickSave <PlayerProfile.QuickSaveIndex>"; nothing
-// while that record does not exist (no quick save yet) or the script has no profile.
-std::optional<MobileWidget> QuickLoadWidget();
+// Every profile's records as rows of ANDROID_RECORDS (label: the file, context: its profile), listed once per opening
+// of the pause menu: the running game's adapter names the record its quick load takes (contracts/menu.c quickLoad).
+std::vector<MobileWidget> RecordWidgets(uint64_t opening);
 
 // Every profile's records (SAVE\\<profile>\\<file>, the game's profile folders without
 // "netsave"), newest first: the rows of the save list when loading.

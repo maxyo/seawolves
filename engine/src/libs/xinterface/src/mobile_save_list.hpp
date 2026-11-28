@@ -81,11 +81,12 @@ bool ChooseSaveProfile(const std::string &profile);
 // before that has no hero; its label (the name the game gave it: the location) stands for
 // the location. Published as the row's context: hero, location, gameDate (YYYY-MM-DD),
 // gameTime (HH:MM), created (local YYYY-MM-DD HH:MM of the file), createdWhen (today, yesterday, year: this year, ""
-// another), playMinutes; autosave = "1" for an autosave record; unreadable = "1" for a record without a readable
-// description (the game cannot load it).
+// another), playMinutes, name (the label the game wrote into the description: a game's own list may title the record
+// by it); autosave = "1" for an autosave record; unreadable = "1" for a record without a readable description (the
+// game cannot load it).
 struct SaveFacts
 {
-    std::string hero, location, gameDate, gameTime, created;
+    std::string hero, location, gameDate, gameTime, created, name;
     int playMinutes = -1;
 };
 
@@ -146,7 +147,8 @@ inline SaveFacts ParseSaveAttributes(const std::string &text)
     SaveFacts facts;
     if (!values.contains("timestr"))
         return facts;
-    facts.location = !values["location"].empty() ? values["location"] : values["locname"];
+    facts.name = values["locname"];
+    facts.location = !values["location"].empty() ? values["location"] : facts.name;
     SaveStamp(values["timestr"], facts);
     facts.playMinutes = SavePlayMinutes(values["playtime"]);
     return facts;
@@ -158,6 +160,7 @@ inline SaveFacts ParseSaveDescription(const std::string &text)
     const auto fields = SplitSaveDescription(text);
     if (fields.size() < 5)
         return ParseSaveAttributes(text);
+    facts.name = fields[0];
     facts.location = fields.size() >= 7 && !fields[6].empty() ? fields[6] : fields[0];
     if (fields.size() >= 7)
         facts.hero = fields[5];
