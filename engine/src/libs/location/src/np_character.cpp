@@ -520,7 +520,8 @@ void NPCharacter::UpdateEscapeCharacter(float dltTime)
 
 void NPCharacter::UpdateAreaTask()
 {
-    if (!task.isAreaPending)
+    // A character held by an interaction session (seated, using an object) keeps the area move for after it.
+    if (!task.isAreaPending || IsInInteractionSession())
         return;
     SetFightMode(false);
     if (IsFight())

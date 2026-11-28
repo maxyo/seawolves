@@ -57,7 +57,7 @@ class NPCharacter : public AICharacter
                 uint32_t isRun : 1;
                 uint32_t isFight : 1;
                 uint32_t isFollowInit : 1;
-                uint32_t isAreaPending : 1; // the area move starts once the character is out of fight mode
+                uint32_t isAreaPending : 1; // the area move starts once out of fight mode and of any interaction session
                 uint32_t isCheckBusy : 1;   // a goto waits while its point is taken
             };
         };
