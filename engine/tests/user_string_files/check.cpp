@@ -37,8 +37,7 @@ bool Is(const char *text, const char *expected)
 TEST_CASE("user_string_files")
 {
     Disk ru;
-    ru.files["ItemsDescribe.txt"] = {
-        {"blade1", "Сабля"}, {"BLADE1", "second of the same name"}, {"dagger", "Кинжал"}};
+    ru.files["ItemsDescribe.txt"] = {{"blade1", "Сабля"}, {"BLADE1", "second of the same name"}, {"dagger", "Кинжал"}};
     ru.files["AbilityDescribe.txt"] = {{"Sliding", "Скольжение"}};
     UserStringFiles files(2);
     const auto load = ru.Loader();

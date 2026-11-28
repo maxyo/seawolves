@@ -31,7 +31,7 @@ TEST_CASE("quest_texts")
     CHECK(blocks.empty());
     CHECK(Is(texts.Title("Hunt"), "The hunt"));
     CHECK((texts.Title("Hunt")->templated && texts.Record("Hunt", "0.1")->templated)); // blocks are templates
-    CHECK(Is(texts.Record("Hunt", "0.1"), "Track the $character(beast).")); // a text id may hold dots
+    CHECK(Is(texts.Record("Hunt", "0.1"), "Track the $character(beast)."));            // a text id may hold dots
     CHECK(Is(texts.Record("Hunt", "0.1_CTA"), "Track it"));
     CHECK(texts.Record("Hunt", "2") == nullptr); // an absent record is no text
     CHECK(texts.Title("Missing") == nullptr);
