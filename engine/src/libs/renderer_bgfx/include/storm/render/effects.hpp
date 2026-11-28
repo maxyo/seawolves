@@ -70,6 +70,8 @@ struct EffectsReport
 // Returns the report of the request.
 EffectsReport ConfigureEffects(int preset, const std::vector<EffectsOption> &options);
 EffectsReport CurrentEffects();
+// The preset drawing now (CurrentEffects().preset without the report's copy): cheap enough to ask every frame.
+int CurrentEffectsPreset();
 // Whether the settings to draw (the last request as the device can do it) are what `options` ask: applying them over
 // those settings changes nothing.
 bool EffectsHonour(const std::vector<EffectsOption> &options);

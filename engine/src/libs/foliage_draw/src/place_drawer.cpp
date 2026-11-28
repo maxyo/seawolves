@@ -154,7 +154,6 @@ struct PlaceDrawer::State
     // What the drawn set was picked for.
     glm::vec2 picked_at{INFINITY};
     float picked_distance = -1, picked_share = -1;
-    int frames_to_preset = 0;
     int preset = 2;
 
     ~State()
@@ -455,8 +454,7 @@ std::unique_ptr<PlaceDrawer> PlaceDrawer::Load(VRenderer &renderer, std::string_
         if (const std::optional<AssetDraw> &asset = state->assets[instance.asset])
             tallest = std::max(tallest, asset->impostor.height * glm::length(glm::vec3(instance.transform[1])));
     }
-    state->preset = std::clamp(render::CurrentEffects().preset, 0, static_cast<int>(kPresets.size()) - 1);
-    state->frames_to_preset = 60;
+    state->preset = std::clamp(render::CurrentEffectsPreset(), 0, static_cast<int>(kPresets.size()) - 1);
     state->load_levels();
     state->center = (low + high) * 0.5f;
     state->radius = glm::distance(low, high) * 0.5f + tallest;
@@ -471,15 +469,12 @@ void PlaceDrawer::Draw(const glm::vec3 &offset)
 {
     State &s = *state_;
     VRenderer &rs = *s.renderer;
-    if (--s.frames_to_preset <= 0)
+    // The preset switches at a Present (the options screen, a sweep's variant): the next frame draws its bands.
+    const int preset = std::clamp(render::CurrentEffectsPreset(), 0, static_cast<int>(kPresets.size()) - 1);
+    if (preset != s.preset)
     {
-        const int preset = std::clamp(render::CurrentEffects().preset, 0, static_cast<int>(kPresets.size()) - 1);
-        s.frames_to_preset = 60; // the preset changes from the options screen: a second late is enough
-        if (preset != s.preset)
-        {
-            s.preset = preset;
-            s.load_levels();
-        }
+        s.preset = preset;
+        s.load_levels();
     }
     glm::vec3 camera, angles;
     float perspective = 0;

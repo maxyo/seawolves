@@ -1359,6 +1359,11 @@ EffectsReport CurrentEffects()
     return effects::Host::instance().report();
 }
 
+int CurrentEffectsPreset()
+{
+    return effects::Host::instance().report().preset;
+}
+
 void SetSceneEnvironment(const environment::State &state)
 {
     effects::Host::instance().set_environment(state);
