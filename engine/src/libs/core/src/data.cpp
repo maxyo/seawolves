@@ -1073,7 +1073,8 @@ bool DATA::IsNull()
     switch (Data_type)
     {
     case VAR_REFERENCE:
-        return pReference == nullptr || pReference->IsNull();
+        // an array of references is an array, never a null reference
+        return !bArray && (pReference == nullptr || pReference->IsNull());
     case VAR_AREFERENCE:
         return AttributesClass == nullptr;
     case VAR_FREF:
