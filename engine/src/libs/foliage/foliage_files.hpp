@@ -68,6 +68,7 @@ struct Material
 struct Mesh
 {
     uint32_t lod = 0, material = 0;
+    std::string geometry, attributes_entry; // archive entries, read by ReadLevel
     std::vector<MeshVertex> vertices;
     std::vector<uint32_t> indices; // triangle list
     std::vector<float> attributes; // kAttributeChannels * 2 per vertex
@@ -86,6 +87,9 @@ struct Asset
     std::vector<Mesh> meshes;
     std::vector<Texture> textures;
 };
+// The manifest: every mesh named, none read (ReadLevel).
 std::optional<Asset> ReadAsset(const zip::Archive &archive, std::string &error);
+// Reads the meshes of level `lod` that are not read yet; false with the problem named (those meshes stay unread).
+bool ReadLevel(const zip::Archive &archive, Asset &asset, uint32_t lod, std::string &error);
 
 } // namespace storm::foliage

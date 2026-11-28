@@ -76,6 +76,9 @@ int main()
                 }
                 const auto archive = storm::zip::Archive::Open(file->second, error);
                 auto asset = archive ? ReadAsset(*archive, error) : std::nullopt;
+                for (uint32_t level = 0; asset && level < asset->lods; ++level)
+                    if (!ReadLevel(*archive, *asset, level, error))
+                        asset.reset();
                 if (!asset)
                 {
                     std::printf("FAIL %s %s\n", file->second.c_str(), error.c_str());

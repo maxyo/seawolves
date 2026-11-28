@@ -1,7 +1,9 @@
 // The foliage readers over small invented files (good ones, and each kind of broken one refused with its reason) and
-// the selection: the same trees every time, a larger share only adds, each tree in one cell; the impostor's views.
+// the selection: the same trees every time, a larger share only adds, each tree in one cell; the impostor's views; the
+// mesh levels' bands and cross-fades.
 #include <foliage_files.hpp>
 #include <impostor.hpp>
+#include <lods.hpp>
 #include <selection.hpp>
 #include <zip_archive.hpp>
 
@@ -197,7 +199,11 @@ struct Tree
         files["manifest.json"] = Bytes(text.begin(), text.end());
         const auto archive = storm::zip::Archive::Open(WriteZip("tree.bmfoliage", files), error);
         REQUIRE(archive);
-        return ReadAsset(*archive, error);
+        std::optional<Asset> asset = ReadAsset(*archive, error);
+        for (uint32_t level = 0; asset && level < asset->lods; ++level)
+            if (!ReadLevel(*archive, *asset, level, error))
+                return std::nullopt;
+        return asset;
     }
 };
 
@@ -497,4 +503,86 @@ TEST_CASE("an impostor needs a plane for each of the eight views")
     CHECK(error.find("315") != std::string::npos);
     CHECK_FALSE(MakeImpostor(BillboardAsset(kViews, 10.f), error));
     CHECK(error.find("between") != std::string::npos);
+}
+
+TEST_CASE("a level's meshes are read only when that level is asked for")
+{
+    Tree tree;
+    std::string error;
+    auto files = tree.entries;
+    const std::string text = tree.manifest.dump();
+    files["manifest.json"] = Bytes(text.begin(), text.end());
+    files["meshes/0.bin"][3] = 'X'; // broken, and never read below
+    const auto archive = storm::zip::Archive::Open(WriteZip("lazy.bmfoliage", files), error);
+    REQUIRE(archive);
+    std::optional<Asset> asset = ReadAsset(*archive, error);
+    INFO(error);
+    REQUIRE(asset);
+    CHECK(asset->meshes[0].vertices.empty());
+    CHECK(asset->meshes[1].vertices.empty());
+    REQUIRE(ReadLevel(*archive, *asset, 1, error));
+    CHECK(asset->meshes[1].indices.size() == 6);
+    CHECK(asset->meshes[0].vertices.empty());
+    CHECK_FALSE(ReadLevel(*archive, *asset, 0, error));
+    CHECK_THAT(error, Catch::Contains("meshes/0.bin"));
+}
+
+TEST_CASE("a level gives way where the tree takes its screen-height share")
+{
+    Asset asset;
+    asset.lods = 4; // three mesh levels and the billboard
+    asset.lod_screen_heights = {0.5f, 0.2f, 0.08f, 0.03f};
+    // A projection scale of 2 (90° field of view): a tree of height h at distance d takes h / d of the screen.
+    const LodBands all = MakeLodBands(asset, 2.f, 1.f, 0);
+    CHECK(all.first == 0);
+    REQUIRE(all.edges.size() == 3);
+    CHECK(all.edges[0] == Approx(2.f)); // half the screen at two heights away
+    CHECK(all.edges[1] == Approx(5.f));
+    CHECK(all.edges[2] == Approx(12.5f)); // the last mesh level gives way to the impostor
+    const LodBands coarse = MakeLodBands(asset, 2.f, 0.5f, 2);
+    CHECK(coarse.first == 2);
+    REQUIRE(coarse.edges.size() == 1);
+    CHECK(coarse.edges[0] == Approx(6.25f));
+    CHECK(MakeLodBands(asset, 2.f, 1.f, 7).first == 2); // past the last mesh level: the last one
+}
+
+TEST_CASE("across a level's edge every pixel is drawn by exactly one of the two levels")
+{
+    const float share = 0.1f, edge = 40.f;
+    for (float distance = 30.f; distance < 50.f; distance += 0.37f)
+    {
+        const float nearer = FadeCode(distance, 10.f, edge, share), farther = FadeCode(distance, edge, 200.f, share);
+        INFO("distance " << distance);
+        CHECK(InBand(distance, 10.f, edge, share) == (nearer != 3.f));
+        CHECK(InBand(distance, edge, 200.f, share) == (farther != 0.f));
+        for (float noise = 0.f; noise < 1.f; noise += 0.0625f)
+            CHECK(FadeDraws(nearer, noise) != FadeDraws(farther, noise));
+    }
+    CHECK(FadeCode(5.f, 0.f, edge, share) == 1.f); // no near edge: drawn from the camera
+    CHECK_FALSE(InBand(15.f, 20.f, 20.f, share));  // an empty band draws nothing
+}
+
+TEST_CASE("a mesh is mirrored into the engine's frame with its winding kept facing out")
+{
+    Mesh mesh;
+    mesh.vertices = {{{0, 0, 1}, {0, 0, 1}, {0.25f, 0.f}, 1, 0},
+                     {{1, 0, 1}, {0, 0, 1}, {1.f, 0.f}, 1, 0},
+                     {{0, 1, 1}, {0, 0, 1}, {0.f, 1.f}, 1, 0}};
+    mesh.indices = {0, 1, 2}; // counter-clockwise seen from +z, the side its normal faces
+    std::vector<DrawVertex> vertices;
+    std::vector<uint16_t> indices;
+    ConvertMesh(mesh, vertices, indices);
+    REQUIRE(vertices.size() == 3);
+    CHECK(vertices[1].position[2] == -1.f);
+    CHECK(vertices[1].normal[2] == -1.f);
+    CHECK(vertices[0].uv[0] == 0.25f);
+    CHECK(vertices[2].uv[1] == 0.f);
+    // Seen from -z (where the normal now faces) the triangle must still turn the same way.
+    const auto turn = [&](size_t a, size_t b, size_t c) {
+        const glm::vec2 p(vertices[a].position[0], vertices[a].position[1]),
+            q(vertices[b].position[0], vertices[b].position[1]), r(vertices[c].position[0], vertices[c].position[1]);
+        // Seen from -z the x axis runs the other way.
+        return -((q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x));
+    };
+    CHECK(turn(indices[0], indices[1], indices[2]) > 0.f);
 }

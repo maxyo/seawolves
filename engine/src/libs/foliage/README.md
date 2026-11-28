@@ -17,7 +17,8 @@ and decides which trees a density draws; it has no engine dependencies but GLM, 
   per channel), and the DDS textures. The last level is the billboard: an atlas of views drawn with billboard
   materials, which no other level uses.
 
-Each reader checks its whole input and refuses it with the first problem named.
+Each reader checks its whole input and refuses it with the first problem named. An asset's meshes are read level by
+level when asked for (`ReadLevel`): the islands draw only the billboard level on most presets.
 
 ## Selection
 
@@ -31,12 +32,24 @@ rank order, so the trees a share draws in a cell are a prefix of it.
 draws: per view the quad's width and height range and the atlas coordinates at its edges (the file's v points up; the
 engine's down). The asset's right-handed frame is mirrored into the engine's left-handed one by negating z.
 
+## Levels
+
+`lods.hpp`: a tree near the camera is drawn as the mesh of one level, the level changing where the tree takes the
+asset's `LodScreenHeights` of the screen's height (the screen share of a tree of height h at distance d is
+h · projection scale / 2d), times a level scale; farther, as its impostor. Each level is drawn within a band of
+distances and cross-fades into the next over a tenth of the edge's distance by screen-space dither: a pixel is drawn
+by exactly one of the two levels. The meshes are mirrored into the engine's left-handed frame (z negated, winding
+reversed, v down). Normal maps of the assets (and the atlas's, whose RGB is the normal in the frame of its view: x
+along u, y up, z towards the viewer) have y against the engine's v.
+
 ## Drawing
 
 `src/libs/foliage_draw` (`PlaceDrawer`): the island (`MSG_ISLAND_LOAD_GEO`, drawn in each of its depth slices, sunk
 with it, not in the sea's reflection) and the location (`MSG_LOCATION_MODELSPATH`) load their folder's trees. Each
 asset's billboard textures go through the renderer's texture service (`TextureCreateFromFile`, named by their entry;
-BC3 is transcoded where the GPU lacks it); every tree is an impostor, an instanced draw per asset
+BC3 is transcoded where the GPU lacks it); the trees within the preset's mesh distance are drawn as mesh levels (read and
+put into buffers when the place loads, their textures made when a level is first drawn; one instanced draw per level
+and material, the trees outside the view left out), the rest as impostors, an instanced draw per asset
 (renderer_bgfx README, "Instances"). The trees drawn are those of the cells within the preset's distance (capped by
 `foliage.json`), at the share: on islands `island_density` × the player's density × the preset's share, on land all.
 They are picked again when the camera crosses a quarter of a cell or the distance or share changes. The per-preset

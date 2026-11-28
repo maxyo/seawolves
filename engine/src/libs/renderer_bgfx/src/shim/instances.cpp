@@ -107,20 +107,23 @@ namespace storm::shim
 {
 namespace
 {
-bgfx::UniformHandle u_impostor = BGFX_INVALID_HANDLE;
+bgfx::UniformHandle u_impostor = BGFX_INVALID_HANDLE, u_band = BGFX_INVALID_HANDLE;
 }
 
 void ReleaseInstanceBuffers()
 {
-    u_impostor = BGFX_INVALID_HANDLE; // gone with bgfx::shutdown
+    u_impostor = u_band = BGFX_INVALID_HANDLE; // gone with bgfx::shutdown
     for (render::InstanceBuffer *buffer : render::InstanceBuffer::live())
         buffer->release();
 }
 
 uint32_t Device::instanced_variant(uint32_t vs_id) const
 {
-    static const uint32_t lit = shader_id_by_name("vs_ff_lit"), impostor = shader_id_by_name("vs_ff_lit_impostor");
-    return vs_id == lit && instances->kind == render::EffectsInstances::Kind::Impostor ? impostor : UINT32_MAX;
+    static const uint32_t lit = shader_id_by_name("vs_ff_lit"), impostor = shader_id_by_name("vs_ff_lit_impostor"),
+                          mesh = shader_id_by_name("vs_ff_lit_foliage");
+    if (vs_id != lit)
+        return UINT32_MAX;
+    return instances->kind == render::EffectsInstances::Kind::Impostor ? impostor : mesh;
 }
 
 bool Device::bind_instances()
@@ -135,14 +138,19 @@ bool Device::bind_instances()
     if (instances->kind == render::EffectsInstances::Kind::Impostor)
     {
         if (!bgfx::isValid(u_impostor))
-            u_impostor = bgfx::createUniform("u_fxImpostor", bgfx::UniformType::Vec4, 2 * render::kImpostorViews + 1);
+            u_impostor = bgfx::createUniform("u_fxImpostor", bgfx::UniformType::Vec4, 2 * render::kImpostorViews);
         const render::ImpostorViews &views = *instances->impostor;
-        glm::vec4 values[2 * render::kImpostorViews + 1];
+        glm::vec4 values[2 * render::kImpostorViews];
         std::copy(views.extent.begin(), views.extent.end(), values);
         std::copy(views.uv.begin(), views.uv.end(), values + render::kImpostorViews);
-        values[2 * render::kImpostorViews] = {views.fade_end, 1.f / std::max(views.fade_length, 1e-3f), 0.f, 0.f};
-        bgfx::setUniform(u_impostor, values, 2 * render::kImpostorViews + 1);
+        bgfx::setUniform(u_impostor, values, 2 * render::kImpostorViews);
     }
+    if (!bgfx::isValid(u_band))
+        u_band = bgfx::createUniform("u_fxInstanceBand", bgfx::UniformType::Vec4, 2);
+    const render::InstanceBand &band = instances->band;
+    const glm::vec4 band_values[2] = {{band.near_heights, band.far_heights, band.near_cap, band.far_cap},
+                                      {band.height, band.share, 0.f, 0.f}};
+    bgfx::setUniform(u_band, band_values, 2);
     bgfx::setInstanceDataBuffer(handle, instances->first, instances->count);
     ++perf().instanced_draws;
     perf().instances += instances->count;

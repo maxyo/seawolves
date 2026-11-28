@@ -1317,6 +1317,10 @@ void Lighting::prepare_material(DrawPrep &p)
                         exposure,
                         surface.emission ? surface.emission_strength * emission : 0.0f,
                         puddle ? 1.0f : 0.0f,
+                        surface.normal_y_against_v ? -1.0f : 1.0f,
+                        p.device.instances ? 1.0f : 0.0f,
+                        0.0f,
+                        0.0f,
                         0.0f};
     draw.layer = false;
     if (surface.layers && surface.layer_mask)
@@ -1665,10 +1669,10 @@ void Lighting::submit(const FfDraw &draw)
     {
         if (!bgfx::isValid(u_pbr_))
         {
-            u_pbr_ = bgfx::createUniform("u_fxPbr", bgfx::UniformType::Vec4, 2);
+            u_pbr_ = bgfx::createUniform("u_fxPbr", bgfx::UniformType::Vec4, 3);
             s_emission_ = bgfx::createUniform("s_fxEmission", bgfx::UniformType::Sampler);
         }
-        bgfx::setUniform(u_pbr_, draw.pbr_uniform.data(), 2);
+        bgfx::setUniform(u_pbr_, draw.pbr_uniform.data(), 3);
         if (draw.layer)
             bind_layers(draw);
         else if (bgfx::isValid(draw.emission))

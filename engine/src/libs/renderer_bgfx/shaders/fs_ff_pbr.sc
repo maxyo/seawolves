@@ -14,6 +14,7 @@ $input v_color0, v_color1, v_texcoord0, v_texcoord1, v_texcoord2, v_texcoord3, v
 #include "fx_lighting.sh"
 #include "fx_tonemap.sh"
 #include "ff_volumes.sh"
+#include "fx_common.sh"
 #ifdef FX_FF_LAMPS
 #include "ff_lamps.sh"
 #endif
@@ -43,8 +44,10 @@ SAMPLER2D(s_fxPuddleNormal, 4); // its water's normal map (second texture coordi
 #endif
 // [0] x roughness, y metal (the material's, without a map), z 1 = the rma map is bound (s_fxMaterial: R roughness,
 //     G metal, B occlusion), w 1 = stage 1 is the occlusion
-// [1] x the exposure, y the emission's strength (0: no map), z 1 = a puddle mesh
-uniform vec4 u_fxPbr[2];
+// [1] x the exposure, y the emission's strength (0: no map), z 1 = a puddle mesh, w the normal map's y: 1 along the
+//     texture's v, -1 against it
+// [2] x 1 = an instanced draw: v_color1.a is its dither code (ff_instances.sh)
+uniform vec4 u_fxPbr[3];
 
 #ifdef FX_FF_LAYER
 // The shares of the base and of the layers r, g, b: b over g over r over the base, each by its mask weight.
@@ -87,6 +90,15 @@ void main()
     if (u_fxPbr[0].w > 0.5)
         albedo.rgb *= 2.0 * texture2D(s_tex1, v_texcoord1.xy).g;
 #endif
+    // An instance between two levels of detail: the pixels of one level, by screen-space noise; the alpha test or the
+    // coverage drops the others.
+    if (u_fxPbr[2].x > 0.5)
+    {
+        float code = v_color1.a;
+        float noise = fxNoise(gl_FragCoord.xy);
+        if (code < 1.5 ? noise >= code : noise < code - 2.0)
+            albedo.a = 0.0;
+    }
     vec3 base = albedo.rgb * albedo.rgb; // gamma 2.0, as every target (fx_common.sh)
 
     vec3 N = Ng;
@@ -101,6 +113,8 @@ void main()
 #else
     vec2 relief = texture2D(s_fxNormalMap, uv).rg;
 #endif
+    if (u_fxPbr[1].w < 0.0)
+        relief.y = 1.0 - relief.y;
     N = fxPerturbNormal(Ng, gu, gv, relief);
 #endif
     float roughness = u_fxPbr[0].x;

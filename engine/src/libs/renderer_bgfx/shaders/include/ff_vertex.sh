@@ -8,7 +8,8 @@
 // palette in s_vtex exactly like the former CPU kernel (src/libs/model/src/skinning.hpp), before world*view; with
 // FX_FF_LIT v_normal.w carries the vertex's skin weight (0 for draws that are not skinned). The lit programs that are
 // not skinned bend plants and tents in the wind (ff_sway.sh). FF_IMPOSTOR (vs_ff_lit_impostor.sc) draws an instanced
-// impostor's quad (ff_impostor.sh).
+// impostor's quad, FF_FOLIAGE_MESH (vs_ff_lit_foliage.sc) an instanced mesh (ff_instances.sh); both pass their dither
+// code in v_color1.a (fs_ff_pbr.sc).
 #include "storm_common.sh"
 
 // World * view comes through bgfx's per-draw transform (u_model[0], bgfx::setTransform): changing it
@@ -43,11 +44,11 @@ uniform vec4 u_fxShadow[4];
 #endif
 uniform vec4 u_ffTexCfg[5];
 uniform mat4 u_ffTexMtx[5];
-#if defined(FX_FF_LIT) && !defined(FF_SKIN) && !defined(FF_IMPOSTOR)
+#if defined(FF_IMPOSTOR) || defined(FF_FOLIAGE_MESH)
+#define FF_INSTANCED 1
+#include "ff_instances.sh"
+#elif defined(FX_FF_LIT) && !defined(FF_SKIN)
 #include "ff_sway.sh"
-#endif
-#ifdef FF_IMPOSTOR
-#include "ff_impostor.sh"
 #endif
 
 vec4 stageCoord(int i, vec4 t0, vec4 t1, vec4 t2, vec4 t3, vec3 P, vec3 N)
@@ -99,10 +100,12 @@ void main()
     vec4 specular = u_ffVs[0].w > 0.5 ? D3DCOLOR_TO_RGBA(a_color1) : vec4_splat(0.0);
     vec3 P = vec3_splat(0.0);
     vec3 N = vec3(0.0, 0.0, 1.0);
+#ifdef FF_INSTANCED
+    vec3 instanceNormal = N;
+    float instanceFade = 1.0;
+#endif
 #ifdef FF_IMPOSTOR
-    vec3 impostorNormal = N;
     vec4 impostorUv = vec4(0.0, 0.0, 0.0, 1.0);
-    float impostorFade = 1.0;
 #endif
     if (u_ffVs[0].x > 0.5)
     {
@@ -124,7 +127,10 @@ void main()
     {
 #ifdef FF_IMPOSTOR
         vec4 viewPos;
-        ffImpostor(a_position.xy, i_data0, i_data1, viewPos, impostorNormal, impostorUv, impostorFade);
+        ffImpostor(a_position.xy, i_data0, i_data1, viewPos, instanceNormal, impostorUv, instanceFade);
+#elif defined(FF_FOLIAGE_MESH)
+        vec4 viewPos;
+        ffFoliageMesh(modelPos, modelNormal, i_data0, i_data1, viewPos, instanceNormal, instanceFade);
 #elif defined(FX_FF_LIT) && !defined(FF_SKIN)
         float swayNormal;
         vec3 swayView = ffSway(modelPos, modelNormal, D3DCOLOR_TO_RGBA(a_color0), a_texcoord1.xy,
@@ -137,8 +143,11 @@ void main()
 #endif
         P = viewPos.xyz;
         gl_Position = mul(u_ffProj, viewPos);
-#ifdef FF_IMPOSTOR
-        N = impostorNormal;
+#ifdef FF_INSTANCED
+        N = instanceNormal;
+        // An instance outside its band is not rasterised at all.
+        if (instanceFade <= 0.0 || instanceFade >= 3.0)
+            gl_Position = vec4(0.0, 0.0, 0.0, 0.0);
 #else
         if (u_ffVs[1].w > 0.5)
         {
@@ -210,8 +219,10 @@ void main()
         }
 #endif
     }
+#ifdef FF_INSTANCED
+    specular.a = instanceFade;
+#endif
 #ifdef FF_IMPOSTOR
-    diffuse.a *= impostorFade;
     vec4 texcoord0 = impostorUv;
 #else
     vec4 texcoord0 = a_texcoord0;

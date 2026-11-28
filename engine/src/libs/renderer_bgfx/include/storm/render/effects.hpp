@@ -160,6 +160,7 @@ std::shared_ptr<EffectsLayerSet> MakeEffectsLayerSet(const EffectsLayerFiles &fi
 struct EffectsSurfaceMaterial
 {
     shim::BaseTexture *normal = nullptr;     // tangent space: x, y in R, G; y along the texture's v
+    bool normal_y_against_v = false;         // y points against v (maps made for v up)
     shim::BaseTexture *rma = nullptr;        // R roughness, G metal, B occlusion
     shim::BaseTexture *emission = nullptr;   // colour, encoded as the albedo
     float roughness = 1.0f, metallic = 0.0f; // without an rma map

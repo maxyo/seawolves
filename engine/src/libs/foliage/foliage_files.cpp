@@ -141,6 +141,11 @@ bool ReadGeometry(const std::vector<uint8_t> &bytes, Mesh &mesh, std::string &er
                 " indices that do not fill its " + std::to_string(bytes.size()) + " bytes";
         return false;
     }
+    if (vertices > 65536)
+    {
+        error = "has " + std::to_string(vertices) + " vertices, more than 16-bit indices reach";
+        return false;
+    }
     mesh.vertices.resize(vertices);
     mesh.indices.resize(indices);
     std::memcpy(mesh.vertices.data(), bytes.data() + 20, size_t{vertices} * stride);
@@ -378,19 +383,8 @@ std::optional<Asset> ReadAsset(const zip::Archive &archive, std::string &error)
             if (out.material >= asset.materials.size())
                 mesh.fail("names material " + std::to_string(out.material));
         }
-        std::string problem;
-        if (mesh.ok())
-        {
-            const auto bytes = archive.read(geometry, problem);
-            if (!bytes || !ReadGeometry(*bytes, out, problem))
-                mesh.fail(geometry + " " + problem);
-        }
-        if (mesh.ok())
-        {
-            const auto bytes = archive.read(attributes, problem);
-            if (!bytes || !ReadAttributes(*bytes, out, problem))
-                mesh.fail(attributes + " " + problem);
-        }
+        out.geometry = geometry;
+        out.attributes_entry = attributes;
         if (!mesh.ok())
             fields.fail(mesh.error());
         asset.meshes.push_back(std::move(out));
@@ -406,6 +400,8 @@ std::optional<Asset> ReadAsset(const zip::Archive &archive, std::string &error)
             fields.fail("has levels that are not 0.." + std::to_string(asset.lods) + "-1");
         else if (asset.lods < 2)
             fields.fail("has no mesh level before its billboard level");
+        else if (asset.lod_screen_heights.size() + 1 < asset.lods)
+            fields.fail("has fewer LodScreenHeights than levels after the first");
         for (const Mesh &mesh : asset.meshes)
         {
             if (fields.ok() && asset.materials[mesh.material].billboard != (mesh.lod + 1 == asset.lods))
@@ -418,6 +414,34 @@ std::optional<Asset> ReadAsset(const zip::Archive &archive, std::string &error)
         return std::nullopt;
     }
     return asset;
+}
+
+bool ReadLevel(const zip::Archive &archive, Asset &asset, uint32_t lod, std::string &error)
+{
+    for (size_t i = 0; i < asset.meshes.size(); ++i)
+    {
+        Mesh &mesh = asset.meshes[i];
+        if (mesh.lod != lod || !mesh.indices.empty())
+            continue;
+        std::string problem;
+        const std::string *entry = &mesh.geometry;
+        auto bytes = archive.read(*entry, problem);
+        bool read = bytes && ReadGeometry(*bytes, mesh, problem);
+        if (read)
+        {
+            entry = &mesh.attributes_entry;
+            bytes = archive.read(*entry, problem);
+            read = bytes && ReadAttributes(*bytes, mesh, problem);
+        }
+        if (!read)
+        {
+            mesh.vertices.clear();
+            mesh.indices.clear();
+            error = "mesh " + std::to_string(i) + " " + *entry + " " + problem;
+            return false;
+        }
+    }
+    return true;
 }
 
 } // namespace storm::foliage
