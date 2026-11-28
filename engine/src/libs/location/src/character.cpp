@@ -2448,6 +2448,32 @@ void Character::Move(float dltTime)
 }
 
 // Update character position
+// Caribbean Legend's engine: the cylinder (half the character's radius: wider in a fight, its height) slides along
+// the props from where the frame started; the slid position goes back on the patch, and a patch step that would carry
+// it into a prop is cut short there.
+void Character::CollideWithProps(const glm::vec3 &start, int32_t startNode, PtcData &ptc)
+{
+    const storm::location::PropCollision &props = GetLocation()->Props();
+    if (props.Empty())
+        return;
+    const float r = radius * 0.5f;
+    bool hit = false;
+    const glm::vec3 slid = props.MoveAndSlide(start, curPos, r, height, hit);
+    if (!hit)
+        return;
+    oldPos = start;
+    currentNode = ptc.Move(startNode, slid, oldPos);
+    curPos = oldPos;
+    const storm::location::PropHit cut = props.Sweep(start, curPos, r, height);
+    if (!cut.hit)
+        return;
+    const glm::vec3 move = curPos - start;
+    const float length = std::max(std::sqrt(move.x * move.x + move.z * move.z), 0.001f);
+    oldPos = start;
+    currentNode = ptc.Move(startNode, start + move * std::max(0.0f, cut.t - props.kSkin / length), oldPos);
+    curPos = oldPos;
+}
+
 void Character::Update(float dltTime)
 {
     auto *const location = GetLocation();
@@ -2542,8 +2568,12 @@ void Character::Update(float dltTime)
         vy -= 9.8f * dltTime;
         curPos.y += vy * dltTime;
         // Checking the patch
+        const glm::vec3 start = oldPos;
+        const int32_t startNode = currentNode;
         currentNode = ptc.Move(currentNode, curPos, oldPos);
         curPos = oldPos;
+        if (!ignoreCollision)
+            CollideWithProps(start, startNode, ptc);
         if (ptc.isBearing)
             vy = 0.0f;
         isSlide = ptc.isSlide;
@@ -2568,6 +2598,11 @@ void Character::Update(float dltTime)
     else
     {
         vy = 0.0f;
+        if (!ignoreCollision && !location->Props().Empty())
+        {
+            bool hit = false;
+            curPos = location->Props().MoveAndSlide(oldPos, curPos, radius * 0.5f, height, hit);
+        }
     }
     // Wave height at a given point
     glm::vec3 chrPos = curPos;

@@ -7,7 +7,9 @@
 #include "location_dynamic_objects.hpp"
 
 #include <chrono>
+#include <limits>
 #include <string>
+#include <unordered_set>
 #include <optional>
 #include <memory>
 #include <cstring>
@@ -970,6 +972,7 @@ bool Location::AddObjectContainer(const std::string &name, const char *tech, int
         placed.push_back(model.ID(im));
         AddDynamicObject(storm::AsciiLower(containerPath), instance, model.ID(im));
     }
+    propsDirty_ = true;
     model.modelspath = locationModels;
     core.Send_Message(lighter, "ss", "ModelsPath", model.modelspath.c_str());
     spdlog::info("LocationObjects: spawned {} instances from container '{}'", placed.size(), name);
@@ -991,6 +994,52 @@ void Location::DeleteObjectContainer(const std::string &name)
                 break;
             }
     objectContainers.erase(found);
+    propsDirty_ = true;
+}
+
+const storm::location::PropCollision &Location::Props()
+{
+    if (propsDirty_)
+        BuildProps();
+    return props_;
+}
+
+namespace
+{
+std::vector<storm::location::PropTriangle> *propTriangles = nullptr; // MODEL::Clip takes a plain callback
+
+bool AddPropPolygon(const glm::vec3 *v, int32_t n)
+{
+    for (int32_t k = 1; k + 1 < n; ++k)
+        propTriangles->push_back({v[0], v[k], v[k + 1]});
+    return true;
+}
+} // namespace
+
+void Location::BuildProps()
+{
+    propsDirty_ = false;
+    std::unordered_set<entid_t> placed;
+    for (const auto &[name, ids] : objectContainers)
+        placed.insert(ids.begin(), ids.end());
+    // The props' collision geometry, as Caribbean Legend's engine takes it: every visible prop that stands still.
+    std::vector<std::vector<storm::location::PropTriangle>> props;
+    for (int32_t i = 0; i < model.Models(); ++i)
+    {
+        MODEL *m = model[i];
+        if (!m || !placed.contains(model.ID(i)) || !model.IsVisible(i) || !model.IsStill(i))
+            continue;
+        m->Update(); // node matrices from the placement, before the first frame draws it
+        propTriangles = &props.emplace_back();
+        const glm::vec3 centre(m->mtx[3]);
+        m->Clip(nullptr, 0, centre, std::numeric_limits<float>::max(), AddPropPolygon); // all of its collision
+        propTriangles = nullptr;
+        if (props.back().empty())
+            props.pop_back();
+    }
+    props_.Build(props);
+    spdlog::info("LocationObjects: {} of {} props collide ({} triangles)", props.size(), placed.size(),
+                 props_.Triangles());
 }
 
 bool Location::LoadCharacterPatch(const char *ptcName)

@@ -23,6 +23,7 @@ class Animation;
 class LocatorArray;
 class Supervisor;
 class VSoundService;
+class PtcData;
 
 #define CHARACTER_ATTACK_DIST 2.4f // Maximum attack distance (m)
 #define CHARACTER_ATTACK_ANG 60.0f // Maximum angle of attack (degrees)
@@ -431,6 +432,8 @@ class Character : public Entity
     std::optional<uint32_t> zExMessageInteraction(const std::string &msg, MESSAGE &message);
     // A running position blend places the character this frame (true), instead of its fall and the floor.
     bool StepInteraction(float dltTime);
+    // The frame's move from `start` (on the patch at `startNode`) against the location's props.
+    void CollideWithProps(const glm::vec3 &start, int32_t startNode, PtcData &ptc);
     // BlendNextAction's blend for the change to `actionName` (a named action only), once.
     std::optional<storm::location::NextActionBlend> TakeNextActionBlend(const char *actionName);
     // The action just started waits at its first frame until the running position blend ends.

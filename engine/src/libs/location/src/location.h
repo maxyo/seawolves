@@ -18,6 +18,7 @@
 #include "model_array.h"
 #include "fight_rules.hpp"
 #include "object_library.hpp"
+#include "prop_collision.hpp"
 #include "ptc_data.h"
 #include "supervisor.h"
 
@@ -99,6 +100,8 @@ class Location : public Entity
 
     // Trace the ray through the location
     float Trace(const glm::vec3 &src, const glm::vec3 &dst);
+    // The placed props characters collide with (empty without object containers)
+    const storm::location::PropCollision &Props();
     void Clip(PLANE *p, int32_t numPlanes, glm::vec3 &cnt, float rad, bool (*fnc)(const glm::vec3 *vtx, int32_t num),
               ModelArray::ClipModels which);
     uint64_t StillSignature()
@@ -195,6 +198,9 @@ class Location : public Entity
     std::optional<storm::location::ObjectLibrary> objectLibrary;
     // Folded models path + container name -> the props it placed
     std::unordered_map<std::string, std::vector<entid_t>> objectContainers;
+    storm::location::PropCollision props_;
+    bool propsDirty_ = false; // a container came or went: Props() rebuilds
+    void BuildProps();
     class DynamicObjectsLink;
     std::unique_ptr<DynamicObjectsLink> dynamicObjects; // at the first object container
     std::unique_ptr<storm::foliage::PlaceDrawer> foliage_; // the trees of the models folder

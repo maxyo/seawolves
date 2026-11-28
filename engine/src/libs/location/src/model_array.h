@@ -89,6 +89,7 @@ class ModelArray
     bool Moving(int32_t modelIndex);
     // Neither animated nor moved by a rotation or UV slide: part of the location's still geometry
     bool IsStill(int32_t modelIndex);
+    bool IsVisible(int32_t modelIndex) const;
     // Getting the renderer ID by index
     entid_t RealizerID(int32_t modelIndex);
 
@@ -152,6 +153,11 @@ inline bool ModelArray::IsValidateIndex(int32_t index) const
 }
 
 // Get model name
+inline bool ModelArray::IsVisible(int32_t modelIndex) const
+{
+    return model[modelIndex].isVisible;
+}
+
 inline const char *ModelArray::GetModelName(int32_t index)
 {
     if (index >= 0 && index < numModels)
