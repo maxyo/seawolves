@@ -6077,7 +6077,10 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
             }
             pVTTSrc = pVSrc->GetVarPointer();
 
-            if (pVTTSrc->GetType() != pVTTDst->GetType())
+            // aref = object: the aref names the object's root attribute (DATA::Copy), the object is not converted
+            if (pVTTSrc->GetType() != pVTTDst->GetType() &&
+                !(pVTTDst->GetType() == VAR_AREFERENCE && !pVTTDst->IsArray() && pVTTSrc->GetType() == VAR_OBJECT &&
+                  !pVTTSrc->IsArray()))
             {
                 // ??? think about a little later
                 ExpressionResult.ClearType();
