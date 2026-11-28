@@ -5,9 +5,6 @@
 #include "texture_fades.hpp"
 #include "texture_tier.hpp"
 
-#include <chrono>
-#include <thread>
-
 #include "../texture/core/service.hpp"
 
 #include <bx/error.h>
@@ -420,10 +417,11 @@ const bgfx::Memory *make_dds(const TexStore &store, bgfx::TextureFormat::Enum gp
     return memory;
 }
 
-void submit_transcode(TexStore &store, bool bc)
+// `now`: the caller completes the job at once (Service::complete_now), whatever the queue holds.
+void submit_transcode(TexStore &store, bool bc, bool now = false)
 {
     texture::Service &service = texture::Service::instance();
-    if (!service.has_room())
+    if (!now && !service.has_room())
         return;
     for (const TexStore::Sub &sub : store.subs)
         if (sub.data.empty())
@@ -440,7 +438,7 @@ void submit_transcode(TexStore &store, bool bc)
         input.insert(input.end(), sub.data.begin(), sub.data.end());
     const texture::Layout layout = layout_of(store);
     const texture::GpuFormat format = texture::choose_gpu_format(layout.format, input.data(), input.size(), bc);
-    store.transcode_job = service.submit(layout, store.transcode_key, format, std::move(input));
+    store.transcode_job = service.submit(layout, store.transcode_key, format, std::move(input), now);
 }
 
 bgfx::TextureFormat::Enum bgfx_format(texture::GpuFormat format)
@@ -615,22 +613,31 @@ void TexStore::finish_transcode()
 }
 
 // For holders of the bgfx handle outside the shim (UI game pictures): the handle must not change
-// afterwards, so a pending transcode is completed here instead of being swapped in later.
+// afterwards, so a pending transcode is completed here instead of being swapped in later. The job runs on
+// this thread if no worker has taken it (Service::complete_now): it does not wait behind a scene's queue.
 void TexStore::settle()
 {
-    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(20);
-    while (transcoded && fallback_bytes)
+    if (!transcoded || !fallback_bytes)
+        return;
+    if (!transcode_job)
     {
-        finish_transcode();
-        if (!fallback_bytes)
-            break;
-        if (std::chrono::steady_clock::now() > deadline)
+        if (shadow_released)
         {
-            keep_interim("transcode of a pinned texture did not finish; it keeps its interim copy");
-            break;
+            keep_interim("transcode of a pinned texture cannot be retried: the DXT data was already released");
+            return;
         }
-        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        submit_transcode(*this, select_tier(*this) == Tier::Bc, true);
+        if (!transcode_job)
+        {
+            keep_interim("transcode of a pinned texture could not be submitted; it keeps its interim copy");
+            return;
+        }
+        release_shadow();
     }
+    texture::Service::instance().complete_now(transcode_job);
+    finish_transcode();
+    if (fallback_bytes)
+        keep_interim("transcode of a pinned texture failed; it keeps its interim copy");
 }
 
 void TexStore::destroy_sampled()

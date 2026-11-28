@@ -96,7 +96,8 @@ bool Service::has_room() const
     return queue_.size() < kMaxQueuedJobs && queued_bytes_ < kMaxQueuedBytes;
 }
 
-std::shared_ptr<Job> Service::submit(const Layout &layout, uint64_t key, GpuFormat format, std::vector<uint8_t> input)
+std::shared_ptr<Job> Service::submit(const Layout &layout, uint64_t key, GpuFormat format, std::vector<uint8_t> input,
+                                     bool now)
 {
     std::unique_lock lock(mutex_);
     if (stopping_)
@@ -107,7 +108,7 @@ std::shared_ptr<Job> Service::submit(const Layout &layout, uint64_t key, GpuForm
             ++job->holders; // the same contents are already being transcoded
             return job;
         }
-    if (queue_.size() >= kMaxQueuedJobs || queued_bytes_ >= kMaxQueuedBytes)
+    if (!now && (queue_.size() >= kMaxQueuedJobs || queued_bytes_ >= kMaxQueuedBytes))
         return nullptr;
     auto job = std::make_shared<Job>();
     job->layout = layout;
@@ -229,6 +230,64 @@ void Service::end_loading_cache_scope()
     loading_generation_ = 0;
 }
 
+void Service::complete_now(const std::shared_ptr<Job> &job)
+{
+    std::unique_lock lock(mutex_);
+    if (const auto it = std::find(queue_.begin(), queue_.end(), job); it != queue_.end())
+    {
+        queue_.erase(it);
+        queued_bytes_ -= job->input.size();
+        ++running_;
+        lock.unlock();
+        run(*job);
+        lock.lock();
+        --running_;
+        finished(job);
+        return;
+    }
+    done_.wait(lock, [&] {
+        const int state = job->state.load();
+        return state == Job::Done || state == Job::Failed;
+    });
+}
+
+void Service::run(Job &job)
+{
+    if (job.cancelled)
+    {
+        job.state = Job::Failed;
+        return;
+    }
+    job.state = Job::Running;
+    const auto start = std::chrono::steady_clock::now();
+    Blob blob = transcode_to_ktx(job.layout, job.input.data(), job.format);
+    const auto elapsed = std::chrono::steady_clock::now() - start;
+    uint64_t pixels = 0;
+    const Layout out = output_layout(job.layout);
+    for (uint32_t level = 0; level < out.levels; ++level)
+        pixels += uint64_t(out.level_width(level)) * out.level_height(level);
+    encoded_pixels_ += pixels * job.layout.faces;
+    encode_nanoseconds_ += std::chrono::duration_cast<std::chrono::nanoseconds>(elapsed).count();
+    if (!config_.directory.empty())
+        if (const uint64_t written = write_cache_file(config_.directory, job.key, out, job.format, blob))
+        {
+            cache_bytes_ += written;
+            if (++writes_ % kEvictEveryWrites == 0 || cache_bytes_ > config_.max_bytes)
+                evict_requested_ = true;
+        }
+    std::vector<uint8_t>().swap(job.input);
+    job.result = std::make_shared<const Blob>(std::move(blob));
+    ++transcoded_;
+    job.state = Job::Done;
+}
+
+void Service::finished(const std::shared_ptr<Job> &job)
+{
+    if (auto it = in_flight_.find(job->key); it != in_flight_.end() && it->second.lock() == job)
+        in_flight_.erase(it);
+    done_.notify_all();
+}
+
 void Service::release(std::shared_ptr<Job> &job)
 {
     if (!job)
@@ -256,7 +315,6 @@ void Service::start_workers()
 void Service::worker(unsigned index)
 {
     lower_thread_priority();
-    uint32_t writes = 0;
     auto last_report = std::chrono::steady_clock::now();
     std::unique_lock lock(mutex_);
     while (!stopping_)
@@ -310,35 +368,7 @@ void Service::worker(unsigned index)
         ++running_;
         lock.unlock();
 
-        if (!job->cancelled)
-        {
-            job->state = Job::Running;
-            const auto start = std::chrono::steady_clock::now();
-            Blob blob = transcode_to_ktx(job->layout, job->input.data(), job->format);
-            const auto elapsed = std::chrono::steady_clock::now() - start;
-            uint64_t pixels = 0;
-            const Layout out = output_layout(job->layout);
-            for (uint32_t level = 0; level < out.levels; ++level)
-                pixels += uint64_t(out.level_width(level)) * out.level_height(level);
-            encoded_pixels_ += pixels * job->layout.faces;
-            encode_nanoseconds_ += std::chrono::duration_cast<std::chrono::nanoseconds>(elapsed).count();
-            if (!config_.directory.empty())
-            {
-                const uint64_t written = write_cache_file(config_.directory, job->key, out, job->format, blob);
-                if (written)
-                {
-                    cache_bytes_ += written;
-                    if (++writes % kEvictEveryWrites == 0 || cache_bytes_ > config_.max_bytes)
-                        evict_requested_ = true;
-                }
-            }
-            std::vector<uint8_t>().swap(job->input);
-            job->result = std::make_shared<const Blob>(std::move(blob));
-            ++transcoded_;
-            job->state = Job::Done;
-        }
-        else
-            job->state = Job::Failed;
+        run(*job);
 
         if (index == 0 && std::chrono::steady_clock::now() - last_report >= kReportInterval)
         {
@@ -347,8 +377,7 @@ void Service::worker(unsigned index)
         }
         lock.lock();
         --running_;
-        if (auto it = in_flight_.find(job->key); it != in_flight_.end() && it->second.lock() == job)
-            in_flight_.erase(it);
+        finished(job);
     }
 }
 

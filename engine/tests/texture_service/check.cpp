@@ -21,6 +21,7 @@ namespace
 std::mutex mutex;
 std::condition_variable changed;
 unsigned gated = 0, permits = 0;
+int allowed = -1; // a held job let through by its id
 bool release_all = false;
 std::vector<int> events;
 
@@ -50,6 +51,7 @@ void reset()
 {
     std::lock_guard lock(mutex);
     gated = permits = 0;
+    allowed = -1;
     release_all = false;
     events.clear();
 }
@@ -138,8 +140,9 @@ Blob transcode_to_ktx(const Layout &, const uint8_t *input, GpuFormat)
         std::unique_lock lock(mutex);
         ++gated;
         changed.notify_all();
-        changed.wait(lock, [] { return permits || release_all; });
-        if (!release_all)
+        const int id = *input;
+        changed.wait(lock, [id] { return permits || release_all || allowed == id; });
+        if (!release_all && allowed != id)
             --permits;
     }
     else
@@ -170,6 +173,48 @@ TEST_CASE("texture_service")
     service.post_cache(io, [] { event(100); });
     step("cache IO finishes while every transcode worker is held");
     wait([] { return events.size() == 1; });
+    finish(service);
+
+    // A texture needed now (TexStore::settle) completes while every worker is held by the scene's transcodes: a
+    // queued job runs on the caller, one a worker runs is waited for until that worker finishes it.
+    reset();
+    service.configure({});
+    {
+        std::vector<std::shared_ptr<Job>> held;
+        for (unsigned i = 0; i < Service::worker_count(); ++i)
+            held.push_back(transcode(service, static_cast<int>(i)));
+        step("all real Service workers occupied by the scene");
+        wait([] { return gated == Service::worker_count(); });
+        const int needed = static_cast<int>(Service::worker_count());
+        auto job = transcode(service, needed);
+        step("a needed job completes on the caller while every worker is held");
+        service.complete_now(job);
+        CHECK(job->state == Job::Done);
+        {
+            std::lock_guard lock(mutex);
+            CHECK(events == std::vector<int>{needed});
+        }
+        service.release(job);
+        std::atomic<bool> waiting{false};
+        int seen = Job::Queued;
+        std::thread waiter([&] {
+            waiting = true;
+            service.complete_now(held[0]);
+            seen = held[0]->state.load();
+        });
+        while (!waiting)
+            std::this_thread::yield();
+        {
+            std::lock_guard lock(mutex);
+            allowed = 0;
+        }
+        changed.notify_all();
+        step("a needed job a worker runs is waited for");
+        waiter.join();
+        CHECK(seen == Job::Done);
+        for (auto &h : held)
+            service.release(h);
+    }
     finish(service);
 
     // IO fairness, capacity and cancellation, independent of occupied CPU transcodes.

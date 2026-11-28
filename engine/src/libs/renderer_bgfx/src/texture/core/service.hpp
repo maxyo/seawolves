@@ -82,9 +82,15 @@ class Service
 
     // Main thread. Counts a hit or a miss.
     std::optional<Blob> lookup(uint64_t key, const Layout &layout);
-    // Main thread. Returns nullptr when the queue is full (try again later).
+    // Main thread. Returns nullptr when the queue is full (try again later), unless `now`: the caller completes the
+    // job at once (complete_now), so it is not held back by the queue's bounds.
     // Returns a job the caller holds until it calls release(); identical contents share one job.
-    std::shared_ptr<Job> submit(const Layout &layout, uint64_t key, GpuFormat format, std::vector<uint8_t> input);
+    std::shared_ptr<Job> submit(const Layout &layout, uint64_t key, GpuFormat format, std::vector<uint8_t> input,
+                                bool now = false);
+    // A holder that needs the result now: returns once `job` is Done or Failed. A job still queued is taken out of
+    // the queue and transcoded on the calling thread instead of waiting behind a scene's queue; one a worker runs
+    // already is waited for.
+    void complete_now(const std::shared_ptr<Job> &job);
     // Drops the caller's hold and resets `job`; the job is cancelled when no holder is left.
     void release(std::shared_ptr<Job> &job);
     bool has_room() const;
@@ -122,12 +128,17 @@ class Service
   private:
     void start_workers();
     void worker(unsigned index);
+    // Transcodes a job taken out of the queue (running_ counted by the caller); under no lock.
+    void run(Job &job);
+    // Under mutex_: a job run by run() leaves the in-flight table and its waiters are woken.
+    void finished(const std::shared_ptr<Job> &job);
     void cache_worker();
     void report(const char *when);
 
     Config config_;
     mutable std::mutex mutex_;
     std::condition_variable wake_;
+    std::condition_variable done_; // a job became Done or Failed (complete_now)
     std::deque<std::shared_ptr<Job>> queue_;
     struct Task
     {
@@ -146,12 +157,13 @@ class Service
     size_t queued_bytes_ = 0;
     std::vector<std::thread> workers_;
     bool stopping_ = false;
-    bool evict_requested_ = true;
-    bool empty_logged_ = false; // the cache directory was found empty or gone (worker 0 only)
+    std::atomic<bool> evict_requested_{true}; // set by transcodes outside mutex_
+    bool empty_logged_ = false;               // the cache directory was found empty or gone (worker 0 only)
 
     std::atomic<uint64_t> hits_{0}, misses_{0}, transcoded_{0};
     std::atomic<uint64_t> encoded_pixels_{0}, encode_nanoseconds_{0};
     std::atomic<uint64_t> cache_bytes_{0};
+    std::atomic<uint32_t> writes_{0};
     std::atomic<int64_t> fallback_bytes_{0};
     std::atomic<int> running_{0};
     uint64_t reported_transcoded_ = UINT64_MAX;
