@@ -332,6 +332,7 @@ class XINTERFACE : public XINTERFACE_BASE
     storm::mobile::ActionOutcome MobileApplyAction(const storm::ui::Action &action);
     void MobileAnswer(uint64_t request, const storm::mobile::ActionOutcome &outcome, bool queuedEvents);
     void MobileFlushAnswers();
+    void MobileScreenEnded(); // the open interface is gone: released, or this entity deleted
     std::vector<uint64_t> mobileHeldAnswers_; // applied actions whose script events have not run yet
     // The interface model (Realize): collected again only when an input of the last collection
     // changed (MobileModelDue), published when the collection differs from the last one.

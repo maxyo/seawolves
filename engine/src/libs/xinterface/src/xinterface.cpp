@@ -325,6 +325,16 @@ XINTERFACE::XINTERFACE()
 
 XINTERFACE::~XINTERFACE()
 {
+#ifdef STORM_TOUCH_UI
+    // A load deletes every entity before the game's own release of its open interface (Caribbean Legend's load
+    // from the save window): the interface ends with this entity, or gameplay waits for a screen nobody shows.
+    if (!storm::android::mobileScreen.empty())
+    {
+        spdlog::info("UI: interface {} ended with the interface entity (deleted before its release)",
+                     storm::android::mobileScreen);
+        MobileScreenEnded();
+    }
+#endif
     core.Controls->SetInterfaceCursor(false);
     ReleaseOld();
 
@@ -1070,11 +1080,7 @@ uint64_t XINTERFACE::ProcessMessage(MESSAGE &message)
 
     case MSG_INTERFACE_RELEASE: {
 #ifdef STORM_TOUCH_UI
-        MobileFlushAnswers(); // actions whose events released the interface took effect
-        storm::ScriptStateForget(); // no interface, no cached facts: gameplay writes are not looked at
-        storm::android::showMobileScreen("");
-        inventoryEquipCapability.invalidate();
-        storm::mobile::ResetImages();
+        MobileScreenEnded();
 #endif
         ReleaseOld();
         m_bUse = false;
@@ -2621,6 +2627,15 @@ void XINTERFACE::MobileAnswer(uint64_t request, const storm::mobile::ActionOutco
         mobileHeldAnswers_.push_back(request);
     else
         storm::android::ui::answer(request, true, outcome.reason);
+}
+
+void XINTERFACE::MobileScreenEnded()
+{
+    MobileFlushAnswers(); // actions whose events released the interface took effect
+    storm::ScriptStateForget(); // no interface, no cached facts: gameplay writes are not looked at
+    storm::android::showMobileScreen("");
+    inventoryEquipCapability.invalidate();
+    storm::mobile::ResetImages();
 }
 
 // The script events of the actions held in mobileHeldAnswers_ have run (or never will: the interface
