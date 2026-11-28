@@ -6,6 +6,7 @@
 
 #include <catch2/catch.hpp>
 
+#include <functional>
 #include <map>
 
 using storm::location::DynamicObjectActor;
@@ -83,11 +84,14 @@ struct Host final : storm::location::DynamicObjectsHost
             return true;
         return handlerAccepts;
     }
-    int transitionFrames = 0; // frames the scripts still advance a session
+    int transitionFrames = 0;           // frames the scripts still advance a session
+    std::function<void()> duringUpdate; // what the scripts' update does to the registry
     std::optional<bool> UpdateSeatSession(DATA *actor, float) override
     {
         REQUIRE(actor == &hero);
         calls.emplace_back("UpdateActor");
+        if (duringUpdate)
+            duringUpdate();
         return transitionFrames-- > 0;
     }
     std::optional<bool> CanOfferInteractionAt(ATTRIBUTES &owner, const std::string &, const DynamicObjectActor &actor,
@@ -414,6 +418,22 @@ TEST_CASE("the hero takes a seat, is offered to stand up, and the seat is his un
     host.heroAt = {-0.5f, 0.0f, 1.0f};
     REQUIRE(objects.Request("interaction", offers, nullptr) == 1);
     CHECK(Text(offers, "items.item0.command") == "hasseats.sit");
+
+    // The scripts' last update of a session releases its seat (the end of a stand-up) and answers that it is over.
+    ATTRIBUTES resit = context("a");
+    resit.SetAttribute("command", std::string_view("hasseats.sit"));
+    REQUIRE(objects.Request("command", resit, bench) == 1);
+    host.transitionFrames = 0;
+    host.duringUpdate = [&] {
+        ATTRIBUTES released = context("a");
+        objects.Request("seat_release", released, bench);
+    };
+    host.calls.clear();
+    objects.Tick();
+    objects.Tick();
+    CHECK(host.calls == std::vector<std::string>{"UpdateActor"});
+    CHECK(objects.Request("seat_query", query, bench) == 0);
+    host.duringUpdate = nullptr;
 }
 
 TEST_CASE("only a character becomes the actor of a request: a value on the script stack is refused")

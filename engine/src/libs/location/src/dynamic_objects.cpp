@@ -1035,12 +1035,16 @@ int32_t DynamicObjects::Execute(Instance &owner, ATTRIBUTES &data)
 
 void DynamicObjects::Tick()
 {
-    // A session the scripts no longer advance (seated, or ended) leaves the list; the scripts release its seat.
-    for (size_t n = 0; n < transitions_.size();)
-        if (host_.UpdateSeatSession(transitions_[n], host_.Time()).value_or(false))
-            ++n;
-        else
-            transitions_.erase(transitions_.begin() + static_cast<ptrdiff_t>(n));
+    // A session the scripts no longer advance (seated, or ended) leaves the list; the scripts release its seat. Their
+    // update may change the list itself (seat_release, a new sit, abort_seat_sessions): the tick walks a copy.
+    const std::vector<DATA *> ticking = transitions_;
+    for (DATA *actor : ticking)
+    {
+        if (std::ranges::find(transitions_, actor) == transitions_.end())
+            continue; // released by an earlier update of this tick
+        if (!host_.UpdateSeatSession(actor, host_.Time()).value_or(false))
+            std::erase(transitions_, actor);
+    }
 }
 
 int32_t DynamicObjects::Request(std::string_view action, ATTRIBUTES &data, ATTRIBUTES *record)
