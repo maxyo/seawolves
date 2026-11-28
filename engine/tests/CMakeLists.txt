@@ -525,6 +525,10 @@ set_source_files_properties("${stb_vorbis}" PROPERTIES COMPILE_OPTIONS -w)
 storm_host_check(audio_import.check SOURCES check.cpp "${stb_vorbis}" INCLUDES "${storm_miniaudio_SOURCE_DIR}/extras"
     LIBS audio_import_encode CATCH2)
 storm_check_test(audio_import.corpus COMMAND audio_import.check "[corpus]" LABELS game TIMEOUT 1800)
+# The sound events' decisions on bank data made in the check, with a recording voice sink.
+storm_host_check(sound_events.check SOURCES check.cpp ${src}/libs/sound_service/src/sound_events.cpp
+    INCLUDES ${src}/libs/sound_service/src ${STORM_ROOT}/android/audio "${storm_miniaudio_SOURCE_DIR}" ${fmt_headers}
+    DEFINES FMT_HEADER_ONLY SPDLOG_FMT_EXTERNAL OPTIONS ${warnings} ${asan_strict} LIBS audio_import CATCH2)
 
 # Checks with a CMake file of their own.
 add_subdirectory(far_lod)

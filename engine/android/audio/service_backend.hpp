@@ -126,6 +126,8 @@ class Mixer
     std::unique_ptr<PcmStream> stream(unsigned capacityFrames = 48000);
     void stop(uint32_t, float fade = 0);
     void resume(uint32_t);
+    // Holds the voice where it is until resume(); 0 means all.
+    void pause(uint32_t);
     // Gains reach physical voices immediately; voice selection is coalesced in
     // update() (or the next play/stop/resume/pitch operation).
     void volume(uint32_t, float);

@@ -3,6 +3,8 @@
 #include "renderer.h"
 #include "entity.h"
 
+#include <set>
+
 // SoundPlay (..., type, ...)
 #define SOUND_WAV_3D 1
 #define SOUND_MP3_STEREO 2
@@ -36,4 +38,5 @@ class SOUND : public Entity
   private:
     VSoundService *soundService;
     VRenderer *renderer;
+    std::set<int32_t> unknownMessages; // reported once each
 };

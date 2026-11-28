@@ -107,6 +107,17 @@ class VSoundService : public SERVICE
     virtual float SoundGetPosition(TSD_ID _id) = 0;
     virtual void SoundRestart(TSD_ID _id) = 0;
     virtual void SoundResume(TSD_ID _id, int32_t _time = 0) = 0;
+    virtual void SoundPause(TSD_ID _id) = 0;
+
+    // Sound events of the game's sound banks (sound_service README "Sound events"). An id of 0 is "no event".
+    virtual uint32_t EventPlay(const char *name, const glm::vec3 *position, int32_t fadeMs, float volume) = 0;
+    virtual void EventStop(uint32_t id, int32_t fadeMs) = 0;
+    virtual void EventSetVolume(uint32_t id, float volume) = 0;
+    virtual void EventPause(uint32_t id, bool paused) = 0;
+    virtual void EventSetParameter(uint32_t id, const char *name, float value) = 0;
+    virtual void EventSetPosition(uint32_t id, const glm::vec3 &position) = 0;
+    virtual void EventRelease(const char *name) = 0;
+    virtual uint32_t EventFind(const char *name) = 0;
 
     // Service functions
     virtual void SetMasterVolume(float _fxVolume, float _musicVolume, float _speechVolume) = 0;

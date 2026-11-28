@@ -12,6 +12,16 @@
 CREATE_CLASS(SOUND)
 
 #define MSG_SOUND_ALIAS_ADD 77017 //"s"          alias_name
+// The sound event family of games that ship sound banks (their shared/messages.h); unused by the others.
+#define MSG_SOUND_EVENT_PLAY 77018       //"sl" name, fade ms; then "ll" looped, priority or "fff" position [+ "fff"]
+#define MSG_SOUND_EVENT_STOP 77019       //"ll" id, fade ms
+#define MSG_SOUND_EVENT_SET_VOLUME 77020 //"lf" id, volume
+#define MSG_SOUND_BANK_ADD 77023         //"sl" bank, load data
+#define MSG_SOUND_UPDATE_POS 77024       //"lfff[l]" id, position
+#define MSG_SOUND_EVENT_SET_PARAM 77025  //"lsf[l]" id, parameter, value
+#define MSG_SOUND_EVENT_PAUSE 77026      //"ll" id, paused
+#define MSG_SOUND_EVENT_RELEASE 77027    //"s" name
+#define MSG_SOUND_EVENT_FIND 77028       //"s" name
 
 SOUND::SOUND()
     : soundService(nullptr), renderer(nullptr)
@@ -104,7 +114,7 @@ uint64_t SOUND::ProcessMessage(MESSAGE &message)
         if (storm::collidingIdMeaning(storm::gameProfile(), storm::CollidingIdDomain::SoundPlayType, temp) ==
             storm::CollidingIdMeaning::SoundTypeFmodEvent)
         {
-            spdlog::error("MSG_SOUND_PLAY '{}': FMOD event sounds are not supported; not played", tempString);
+            outValue = soundService->EventPlay(tempString.c_str(), nullptr, 0, 1.f);
             break;
         }
         // defaults
@@ -222,7 +232,7 @@ uint64_t SOUND::ProcessMessage(MESSAGE &message)
             if (temp == 0)
                 soundService->SoundResume(id, 0);
             else
-                spdlog::error("MSG_SOUND_PAUSE: the sound service cannot pause sound {}; it keeps playing", id);
+                soundService->SoundPause(id);
             break;
         }
         soundService->SoundResume(id, temp);
@@ -250,6 +260,70 @@ uint64_t SOUND::ProcessMessage(MESSAGE &message)
         soundService->LoadAliasFile(tempString.c_str());
         break;
     }
+    case MSG_SOUND_EVENT_PLAY: {
+        const std::string name = message.String();
+        const int32_t fade = message.GetCurrentFormatType() ? message.Long() : 0;
+        // The tail is either "ll" (looped, priority: the event's own data decides both) or a position, optionally
+        // followed by volume, minimum and maximum distance (the bank's distances stay in force).
+        float volumeScale = 1.f;
+        bool positioned = false;
+        if (message.GetCurrentFormatType() == 'l')
+        {
+            message.Long();
+            if (message.GetCurrentFormatType())
+                message.Long();
+        }
+        else if (message.GetCurrentFormatType() == 'f')
+        {
+            vector.x = message.Float();
+            vector.y = message.Float();
+            vector.z = message.Float();
+            positioned = true;
+            if (message.GetCurrentFormatType())
+                volumeScale = message.Float();
+        }
+        outValue = soundService->EventPlay(name.c_str(), positioned ? &vector : nullptr, fade, volumeScale);
+        break;
+    }
+    case MSG_SOUND_EVENT_STOP:
+        id = message.Long();
+        soundService->EventStop(static_cast<uint32_t>(id), message.Long());
+        break;
+    case MSG_SOUND_EVENT_SET_VOLUME:
+        id = message.Long();
+        soundService->EventSetVolume(static_cast<uint32_t>(id), message.Float());
+        break;
+    case MSG_SOUND_EVENT_PAUSE:
+        id = message.Long();
+        soundService->EventPause(static_cast<uint32_t>(id), message.Long() != 0);
+        break;
+    case MSG_SOUND_EVENT_SET_PARAM: {
+        id = message.Long();
+        const std::string name = message.String();
+        soundService->EventSetParameter(static_cast<uint32_t>(id), name.c_str(), message.Float());
+        break;
+    }
+    case MSG_SOUND_UPDATE_POS:
+        id = message.Long();
+        vector.x = message.Float();
+        vector.y = message.Float();
+        vector.z = message.Float();
+        soundService->EventSetPosition(static_cast<uint32_t>(id), vector);
+        break;
+    case MSG_SOUND_EVENT_RELEASE:
+        soundService->EventRelease(message.String().c_str());
+        break;
+    case MSG_SOUND_EVENT_FIND:
+        outValue = soundService->EventFind(message.String().c_str());
+        break;
+    case MSG_SOUND_BANK_ADD:
+        // Every bank of the game's banks folder is loaded when the sound service starts.
+        spdlog::info("MSG_SOUND_BANK_ADD '{}': the banks are already loaded", message.String());
+        break;
+    default:
+        if (unknownMessages.insert(code).second)
+            spdlog::error("SOUND: message {} is not handled; ignored", code);
+        break;
     }
 
     return outValue;

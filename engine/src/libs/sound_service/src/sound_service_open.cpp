@@ -2,8 +2,66 @@
 #include "core.h"
 #include "storm_glm.h"
 #include "v_file_service.h"
+#include "fs.h"
+#include <format>
+#include <fstream>
 #include <thread>
 #include <spdlog/spdlog.h>
+
+// The mixer as the sound events' voice sink: event voices are ordinary FX voices.
+class SoundService::MixerVoices final : public storm::sound::VoiceSink
+{
+  public:
+    explicit MixerVoices(SoundService &service) : service_(service)
+    {
+    }
+    uint32_t play(const storm::sound::VoiceRequest &r) override
+    {
+        storm_audio::Play p;
+        p.spatial = r.spatial;
+        p.loop = r.loop;
+        p.category = VOLUME_FX;
+        p.volume = r.gain;
+        p.pitch = r.pitch * service_.fPitch;
+        p.fade = r.fade;
+        p.minDistance = r.minDistance;
+        p.maxDistance = r.maxDistance;
+        p.position = r.position;
+        try
+        {
+            return service_.audio->play(r.file, p);
+        }
+        catch (const storm_audio::MissingFile &e)
+        {
+            spdlog::error("Sound event sample '{}' cannot play: {}", r.file, e.what());
+            return 0;
+        }
+    }
+    void stop(uint32_t voice, float fade) override
+    {
+        service_.audio->stop(voice, fade);
+    }
+    void gain(uint32_t voice, float gain) override
+    {
+        service_.audio->volume(voice, gain);
+    }
+    void position(uint32_t voice, storm_audio::Vec3 p) override
+    {
+        const float xyz[3] = {p.x, p.y, p.z};
+        service_.audio->spatial(voice, SM_POSITION, xyz);
+    }
+    void pause(uint32_t voice, bool paused) override
+    {
+        paused ? service_.audio->pause(voice) : service_.audio->resume(voice);
+    }
+    bool playing(uint32_t voice) const override
+    {
+        return service_.audio->playing(voice);
+    }
+
+  private:
+    SoundService &service_;
+};
 
 SoundService::SoundService()
     : bShowDebugInfo(false), initialized(false), fFXVolume(.5f), fMusicVolume(.5f), fSpeechVolume(.5f), fPitch(1)
@@ -41,6 +99,7 @@ bool SoundService::Init()
                    budget, unsigned(limits.cacheBytes >> 20), unsigned(limits.streamBytes >> 20),
                    limits.asyncDecode ? "background" : "inline");
         InitAliases();
+        LoadSoundBanks();
         CreateEntityIfNeed();
         initialized = true;
         return true;
@@ -63,6 +122,15 @@ void SoundService::RunStart()
     SetCameraOrientation(storm::math::vz(view), storm::math::vy(view));
     try
     {
+        if (events)
+        {
+            const auto now = std::chrono::steady_clock::now();
+            const float seconds = lastEventUpdate == std::chrono::steady_clock::time_point{}
+                                      ? 0
+                                      : std::chrono::duration<float>(now - lastEventUpdate).count();
+            lastEventUpdate = now;
+            events->update(seconds, listenerPos);
+        }
         audio->update(false); // RunEnd ranks the frame's final gains once.
         for (unsigned slot : audio->takeEnded())
             core.Event("SoundEnded", "l", slot + 2); // Preserve legacy event payload.
@@ -171,6 +239,150 @@ void SoundService::SoundResume(TSD_ID id, int32_t)
     if (audio)
         audio->resume(id.master() || id.index() == 0 || int32_t(id) == -1 ? 0 : uint32_t(int32_t(id)));
 }
+void SoundService::SoundPause(TSD_ID id)
+{
+    if (audio)
+        audio->pause(id.master() || id.index() == 0 || int32_t(id) == -1 ? 0 : uint32_t(int32_t(id)));
+}
+
+void SoundService::LoadSoundBanks()
+{
+    const std::filesystem::path dir = fio->ConvertPathResource("resource\\sounds\\banks");
+    std::error_code ec;
+    if (!std::filesystem::is_directory(dir, ec))
+        return; // the game has no sound banks: no sound events (its sounds are the aliases' files)
+    std::vector<storm::audio_import::BankEvents> loaded;
+    std::vector<storm::audio_import::StringEntry> strings;
+    for (const auto &entry : std::filesystem::recursive_directory_iterator(dir))
+    {
+        if (!entry.is_regular_file() || entry.path().extension() != ".bank")
+            continue;
+        try
+        {
+            std::ifstream in(entry.path(), std::ios::binary);
+            const storm::audio_import::Bytes bytes((std::istreambuf_iterator<char>(in)), {});
+            if (entry.path().filename().string().ends_with(".strings.bank"))
+            {
+                auto table = storm::audio_import::readStringTable(bytes);
+                strings.insert(strings.end(), table.begin(), table.end());
+                continue;
+            }
+            auto data = storm::audio_import::readBankEvents(bytes);
+            if (data.events.empty())
+                continue; // Master.bank: buses only
+            loaded.push_back(std::move(data));
+            bankFiles.push_back(entry.path());
+        }
+        catch (const std::exception &e)
+        {
+            core.Trace("Sound bank '%s' unreadable, its events will not play: %s", entry.path().string().c_str(),
+                       e.what());
+        }
+    }
+    if (loaded.empty())
+    {
+        core.Trace("Sound banks folder '%s' holds no events", dir.string().c_str());
+        return;
+    }
+    eventVoices = std::make_unique<MixerVoices>(*this);
+    events = std::make_unique<storm::sound::SoundEvents>(
+        *eventVoices, [this](size_t bank, const auto &waveform) { return BankSampleFile(bank, waveform); },
+        std::random_device{}());
+    events->addStrings(strings);
+    size_t count = 0;
+    for (auto &bank : loaded)
+    {
+        count += bank.events.size();
+        events->addBank(std::move(bank));
+    }
+    core.Trace("Sound events: %zu events in %zu banks, %zu names", count, bankFiles.size(), strings.size());
+}
+
+// The Ogg file of a bank sample under the cache root. The first sample asked of a bank converts all of its samples
+// (one read of the bank), named by the bank's size and time so a changed bank converts again.
+std::string SoundService::BankSampleFile(size_t bank, const storm::audio_import::BankWaveform &waveform)
+{
+    namespace ai = storm::audio_import;
+    const auto &file = bankFiles.at(bank);
+    const auto stamp = std::filesystem::last_write_time(file).time_since_epoch().count();
+    const auto dir = fs::GetCachePath() / "Sounds" /
+                     std::format("{}-{}-{}", file.stem().string(), std::filesystem::file_size(file), stamp);
+    const auto name = [&](uint32_t image, uint32_t sample) {
+        return dir / std::format("{}-{}.ogg", image, sample);
+    };
+    const auto wanted = name(waveform.image, waveform.sample);
+    if (std::filesystem::exists(dir / "complete"))
+        return wanted.string();
+    const auto started = std::chrono::steady_clock::now();
+    std::ifstream in(file, std::ios::binary);
+    const ai::Bytes bytes((std::istreambuf_iterator<char>(in)), {});
+    std::filesystem::create_directories(dir);
+    size_t samples = 0;
+    const auto images = ai::findFsb5(bytes);
+    for (uint32_t i = 0; i < images.size(); ++i)
+    {
+        const ai::Fsb5 fsb = ai::parseFsb5(images[i]);
+        if (fsb.codec != static_cast<uint32_t>(ai::Fsb5Codec::Vorbis))
+            throw ai::ImportError(std::format("FSB5 codec {} is not supported (only Vorbis)", fsb.codec));
+        for (uint32_t s = 0; s < fsb.samples.size(); ++s, ++samples)
+        {
+            const ai::Bytes ogg = ai::remuxFsb5Vorbis(fsb.samples[s], ai::VorbisSetupTable::builtIn());
+            std::ofstream(name(i, s), std::ios::binary).write(reinterpret_cast<const char *>(ogg.data()), ogg.size());
+        }
+    }
+    std::ofstream(dir / "complete") << samples << "\n";
+    core.Trace("Sound bank '%s': %zu samples converted into the cache in %.0f ms", file.filename().string().c_str(),
+               samples, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count());
+    return wanted.string();
+}
+
+uint32_t SoundService::EventPlay(const char *name, const glm::vec3 *position, int32_t fadeMs, float volume)
+{
+    if (!events)
+    {
+        spdlog::warn("Sound event '{}': the game has no sound banks; not played", name);
+        return 0;
+    }
+    std::optional<storm_audio::Vec3> at;
+    if (position)
+        at = storm_audio::Vec3{position->x, position->y, position->z};
+    return events->play(name, at, std::max(0, fadeMs) * .001f, volume);
+}
+void SoundService::EventStop(uint32_t id, int32_t fadeMs)
+{
+    if (events)
+        events->stop(id, std::max(0, fadeMs) * .001f);
+}
+void SoundService::EventSetVolume(uint32_t id, float volume)
+{
+    if (events)
+        events->volume(id, volume);
+}
+void SoundService::EventPause(uint32_t id, bool paused)
+{
+    if (events)
+        events->pause(id, paused);
+}
+void SoundService::EventSetParameter(uint32_t id, const char *name, float value)
+{
+    if (events)
+        events->parameter(id, name, value);
+}
+void SoundService::EventSetPosition(uint32_t id, const glm::vec3 &position)
+{
+    if (events)
+        events->position(id, {position.x, position.y, position.z});
+}
+void SoundService::EventRelease(const char *name)
+{
+    if (events)
+        events->release(name);
+}
+uint32_t SoundService::EventFind(const char *name)
+{
+    return events ? events->find(name) : 0;
+}
+
 // These four legacy entry points intentionally retain their existing behavior.
 TSD_ID SoundService::SoundDuplicate(TSD_ID)
 {

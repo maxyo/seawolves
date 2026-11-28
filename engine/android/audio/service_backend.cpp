@@ -568,6 +568,13 @@ void Mixer::resume(uint32_t id)
             v->parameters.paused = false;
     rebalance();
 }
+void Mixer::pause(uint32_t id)
+{
+    for (auto &v : voices)
+        if (v && (id == 0 || v->id == id))
+            v->parameters.paused = true;
+    rebalance();
+}
 void Mixer::volume(uint32_t id, float value)
 {
     value = nonnegative(value);

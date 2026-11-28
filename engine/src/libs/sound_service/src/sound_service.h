@@ -10,6 +10,10 @@
 #include "v_sound_service.h"
 
 #include "service_backend.hpp"
+#include "sound_events.hpp"
+
+#include <chrono>
+#include <filesystem>
 
 class INIFILE;
 // debug....
@@ -23,6 +27,14 @@ class SoundService : public VSoundService
     bool initialized;
 
     std::unique_ptr<storm_audio::Mixer> audio;
+    // Sound events: present when the game ships sound banks (Resource/Sounds/Banks).
+    class MixerVoices;
+    std::unique_ptr<MixerVoices> eventVoices;
+    std::unique_ptr<storm::sound::SoundEvents> events;
+    std::vector<std::filesystem::path> bankFiles;
+    std::chrono::steady_clock::time_point lastEventUpdate{};
+    void LoadSoundBanks();
+    std::string BankSampleFile(size_t bank, const storm::audio_import::BankWaveform &waveform);
     // Files reported missing once; later plays of them are not retried.
     std::unordered_set<std::string> missingFiles;
   public:
@@ -116,6 +128,16 @@ class SoundService : public VSoundService
     float SoundGetPosition(TSD_ID _id) override;
     void SoundRestart(TSD_ID _id) override;
     void SoundResume(TSD_ID _id, int32_t _time = 0) override;
+    void SoundPause(TSD_ID _id) override;
+
+    uint32_t EventPlay(const char *name, const glm::vec3 *position, int32_t fadeMs, float volume) override;
+    void EventStop(uint32_t id, int32_t fadeMs) override;
+    void EventSetVolume(uint32_t id, float volume) override;
+    void EventPause(uint32_t id, bool paused) override;
+    void EventSetParameter(uint32_t id, const char *name, float value) override;
+    void EventSetPosition(uint32_t id, const glm::vec3 &position) override;
+    void EventRelease(const char *name) override;
+    uint32_t EventFind(const char *name) override;
 
     // Service functions
     void SetMasterVolume(float _fxVolume, float _musicVolume, float _speechVolume) override;
