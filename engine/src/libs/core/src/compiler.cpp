@@ -2368,6 +2368,24 @@ ATTRIBUTES *COMPILER::AttributesOf(DATA *pV)
     return nullptr;
 }
 
+bool COMPILER::PushAttributeChild(DATA *result, DATA *variable, int32_t index)
+{
+    // r[i] where r, declared ref, holds an attribute reference: its i-th child, as aref[i] gives
+    DATA *value = Deref(variable);
+    if (value == nullptr || value->IsArray() || value->GetType() != VAR_AREFERENCE)
+        return false;
+    ATTRIBUTES *parent = value->AttributesClass;
+    ATTRIBUTES *child = parent && index >= 0 && static_cast<size_t>(index) < parent->GetAttributesNum()
+                            ? parent->GetAttributeClass(static_cast<uint32_t>(index))
+                            : nullptr;
+    if (!child)
+        SetError("aref[%d]: no such attribute", index);
+    result->ClearType();
+    result->SetType(VAR_AREFERENCE);
+    result->SetAReference(child);
+    return true;
+}
+
 int32_t COMPILER::TypeidOf(DATA *pV)
 {
     DATA *value = Deref(pV);
@@ -6089,6 +6107,8 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
                 }
 
                 pVV = real_var->value.get();
+                if (bUseIndex && PushAttributeChild(pV, pVV, dwBXIndex))
+                    break;
                 if (pVV->IsReference() && !pVV->IsArray()) // an array of references indexes as any array
                 {
                     if (bUseIndex)
@@ -6133,6 +6153,8 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
                     SetError("Local variable not found");
                     return false;
                 }
+                if (bUseIndex && PushAttributeChild(pV, pVar, dwBXIndex))
+                    break;
                 if (pVar->IsReference() && !pVar->IsArray()) // an array of references indexes as any array
                 {
                     if (bUseIndex)

@@ -250,6 +250,7 @@ class COMPILER : public VIRTUAL_COMPILER, public storm::script::Program
     int32_t IntValue(DATA *pV);
     static DATA *Deref(DATA *pV);
     static ATTRIBUTES *AttributesOf(DATA *pV);
+    bool PushAttributeChild(DATA *result, DATA *variable, int32_t index);
     int32_t TypeidOf(DATA *pV);
     bool IsOfType(DATA *pV, int32_t test);
     bool CastValue(DATA *pV, S_TOKEN_TYPE target);
