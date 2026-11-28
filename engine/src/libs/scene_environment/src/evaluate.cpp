@@ -381,7 +381,9 @@ HourTable BuildHourTable(const Hours &base, const WeatherDay *weather, bool sea,
         const std::string &name = weather->hours[h].preset;
         if (name.empty())
             continue;
-        const Hours *rain = rain_preset(sea ? name + "_sea" : name);
+        const Hours *rain = sea ? rain_preset(name + "_sea") : nullptr;
+        if (!rain)
+            rain = rain_preset(name);
         if (!rain)
             continue;
         const LightingHour &over = (*rain)[h];

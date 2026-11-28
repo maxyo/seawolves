@@ -86,8 +86,9 @@ struct HourTable
     Hours hours;
     std::array<bool, 24> rain{}; // the hour's light comes from a rain preset
 };
-// `rain_preset` finds a rain preset by name (nullptr: none of that name, the caller reports it); at sea a preset
-// "<name>_sea" is asked for. A rain preset replaces the sun, ambient, shadow and fog density of its hours, and none
+// `rain_preset` finds a rain preset by name (nullptr: none of that name, the caller reports it). At sea "<name>_sea"
+// is asked for first and "<name>" where the game has no sea variant (Caribbean Legend ships one for every rain type
+// but the storm's). A rain preset replaces the sun, ambient, shadow and fog density of its hours, and none
 // is used where `rain_allowed` is false (interiors, places without rain).
 HourTable BuildHourTable(const Hours &base, const WeatherDay *weather, bool sea, bool rain_allowed,
                          const std::function<const Hours *(const std::string &)> &rain_preset);

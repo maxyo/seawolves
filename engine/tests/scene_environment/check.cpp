@@ -216,6 +216,16 @@ TEST_CASE("rain presets over the place's hours")
     CHECK((!land.rain[5] && land.hours[5].sun_intensity == 1.0f));
     const HourTable inside = BuildHourTable(base, &day, true, false, find);
     CHECK((!inside.rain[5] && inside.hours[5].sun_intensity == 1.0f));
+    // A rain type without a sea variant lights the sea with its own preset.
+    asked.clear();
+    const WeatherDay storm = Weather({5}, 1.0f, "rain_4");
+    const auto land_only = [&](const std::string &name) -> const Hours * {
+        asked.push_back(name);
+        return name == "rain_4" ? &rain : nullptr;
+    };
+    const HourTable stormy = BuildHourTable(base, &storm, true, true, land_only);
+    CHECK(asked == std::vector<std::string>{"rain_4_sea", "rain_4"});
+    CHECK((stormy.rain[5] && stormy.hours[5].sun_intensity == 0.2f));
 }
 
 TEST_CASE("a frame's state")

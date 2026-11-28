@@ -169,13 +169,14 @@ void WEATHER::BuildTable()
         return;
     }
     const bool rain = pipeline_.rain_render != Proc::Noop && pipeline_.rain_render != Proc::Inside;
-    table_ = storm::environment::BuildHourTable(place_->hours, day_ ? &*day_ : nullptr, sea, rain,
-                                                [this](const std::string &name) {
-                                                    const storm::environment::Hours *hours = data_->Rain(name);
-                                                    if (!hours)
-                                                        ReportOnce("no rain preset " + name);
-                                                    return hours;
-                                                });
+    table_ = storm::environment::BuildHourTable(
+        place_->hours, day_ ? &*day_ : nullptr, sea, rain, [this](const std::string &name) {
+            const storm::environment::Hours *hours = data_->Rain(name);
+            if (!hours)
+                ReportOnce(name.ends_with("_sea") ? "no rain preset " + name + ": the rain's own preset lights the sea"
+                                                  : "no rain preset " + name);
+            return hours;
+        });
 }
 
 std::optional<storm::scene_data::Fog> WEATHER::HourFog() const

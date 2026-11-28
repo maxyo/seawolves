@@ -85,6 +85,8 @@
 - Caribbean Legend: облака неба — три слоя облачных текстур самой игры (дождевые тучи, основные облака, перистые),
   освещённые и медленно вращающиеся, как в её движке; экспозиция и цветокоррекция камеры берутся из её периодов суток,
   а заполняющий свет сцены — от нарисованного неба без облаков, поэтому ночь больше не почти чёрная.
+- Caribbean Legend: шторм в море освещается собственным пресетом шторма (у игры нет его морского варианта): небо
+  и море в шторм серые и тёмные, а не в закатных красках ясной погоды.
 - Рассеянный свет неба падает только на то, что смотрит вверх; стена или парус видят половину неба и половину земли.
   В Caribbean Legend паруса, корабли и персонажи днём больше не зеленовато-голубые, а ночью светятся слабее.
   Трава берёт свет сцены как всё остальное: ночью в джунглях она больше не светится жёлто-зелёным (и в «Каждому
@@ -369,6 +371,8 @@
 - Caribbean Legend: the sky's clouds are the game's own three cloud texture layers (rain clouds, the main clouds,
   cirrus), lit and slowly turning as its engine draws them; the camera's exposure and grade come from its periods of
   the day, and the scene's fill light from the drawn sky without its clouds, so the night is no longer nearly black.
+- Caribbean Legend: a storm at sea is lit by the storm's own preset (the game has no sea variant of it): the sky and
+  the sea in a storm are grey and dark, not in the clear weather's sunset colours.
 - The sky's fill light falls only on what faces up; a wall or a sail sees half the sky and half the ground. In
   Caribbean Legend sails, ships and characters are no longer greenish-cyan by day and glow less at night. Grass
   takes the scene's light as everything else does: at night it no longer glows yellow-green in the jungle (in To Each
