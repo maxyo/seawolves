@@ -516,8 +516,10 @@ void FLAG::AddLabel(GEOS::LABEL &gl, NODE *nod, bool isSpecialFlag, bool isShip,
     cv.x = gl.m[3][0] + storm::math::data(nod->loc_mtx)[3];
     cv.y = gl.m[3][1] + storm::math::data(nod->loc_mtx)[7];
     cv.z = gl.m[3][2] + storm::math::data(nod->loc_mtx)[11];
-    // set flag point
-    switch (gl.name[1])
+    // The corner is the number that ends the label's name: "e1".."e4" in the older games' models, "flag1".."flag4"
+    // in Caribbean Legend's.
+    const std::string_view name = gl.name;
+    switch (name.empty() ? '\0' : name.back())
     {
     case '2': // bottom begin of flag
         fd->dhv = cv;
@@ -529,8 +531,11 @@ void FLAG::AddLabel(GEOS::LABEL &gl, NODE *nod, bool isSpecialFlag, bool isShip,
         fd->dv = cv;
         fd->triangle = false; // this not Vimpel - that Flag
         break;
-    default: // case 1: top begin of flag
+    case '1': // top begin of flag
         fd->spos = cv;
+        break;
+    default:
+        core.Trace("FLAG: label '%s' of group '%s' names no corner (1..4): not used", gl.name, gl.group_name);
     }
 }
 
