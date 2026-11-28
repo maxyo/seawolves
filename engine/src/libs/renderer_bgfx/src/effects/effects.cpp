@@ -601,9 +601,9 @@ uint16_t Host::submit_post(const PostTargets &targets)
             // shim's targets keep D3D's row order on every backend, which on GL is fx's flipped convention.
             const float v_top = 0.5f - 0.5f * y;
             frame.sun_uv = {0.5f + 0.5f * x, bgfx::getCaps()->originBottomLeft ? 1.0f - v_top : v_top};
-            // Fades in as the sun clears the horizon; clouds hide it.
-            frame.sun_visibility =
-                std::clamp(env_.light_dir[1] * 8.0f, 0.0f, 1.0f) * (1.0f - std::clamp(env_.overcast, 0.0f, 1.0f));
+            // Fades in as the sun clears the horizon; as much of it as the sky shows of the sun's disc, like the
+            // sun sprite and the sea's glint.
+            frame.sun_visibility = std::clamp(env_.light_dir[1] * 8.0f, 0.0f, 1.0f) * env_.DiscShown();
         }
         frame.sun_color = sun_display_;
         frame.sun_glare = sun_glare_;
