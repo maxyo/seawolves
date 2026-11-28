@@ -2368,6 +2368,22 @@ ATTRIBUTES *COMPILER::AttributesOf(DATA *pV)
     return nullptr;
 }
 
+bool COMPILER::AccessName(DATA *variable, std::string &name)
+{
+    // a.(v) = x: the attribute named by v's value as text, a number as its digits (as a.(v) reads it)
+    DATA text;
+    text.SetVCompiler(this);
+    text.Copy(variable);
+    const char *value = nullptr;
+    if (!text.Convert(VAR_STRING) || !text.Get(value))
+    {
+        SetError("invalid type for attribute var");
+        return false;
+    }
+    name = value ? value : "";
+    return true;
+}
+
 bool COMPILER::PushAttributeChild(DATA *result, DATA *variable, int32_t index)
 {
     // r[i] where r, declared ref, holds an attribute reference: its i-th child, as aref[i] gives
@@ -4783,6 +4799,7 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
     DATA *pVV;
     uint32_t var_code;
     const char *pAccess_string;
+    std::string accessName;
     DATA *pVar;
     // AbortExecution unwinds every frame (CALL_FUNCTION returns false); the outermost one drops the stack values
     // the aborted frames left and clears the request.
@@ -5253,9 +5270,9 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
                         return false;
                     }
                 }
-                pVV->Get(pAccess_string);
-
-                pLeftOperandAClass = pLeftOperandAClass->CreateSubAClass(pLeftOperandAClass, pAccess_string);
+                if (!AccessName(pVV, accessName))
+                    return false;
+                pLeftOperandAClass = pLeftOperandAClass->CreateSubAClass(pLeftOperandAClass, accessName.c_str());
                 break;
             }
             if (pLeftOperandAClass == nullptr)
@@ -5315,9 +5332,9 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
                     return false;
                 }
             }
-            pVV->Get(pAccess_string);
-
-            pLeftOperandAClass = pLeftOperandAClass->CreateSubAClass(pLeftOperandAClass, pAccess_string);
+            if (!AccessName(pVV, accessName))
+                return false;
+            pLeftOperandAClass = pLeftOperandAClass->CreateSubAClass(pLeftOperandAClass, accessName.c_str());
 
             break;
             break;
