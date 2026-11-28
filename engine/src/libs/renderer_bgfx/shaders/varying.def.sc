@@ -38,3 +38,5 @@ vec3 a_bitangent : BITANGENT;
 // Instance data of a GPU-skinned draw (one instance): x = its first row in the frame's bone palette texture
 // (shim bone_palettes.hpp), outside the uniforms so that it does not re-commit the program's uniform block per draw.
 vec4 i_data0     : TEXCOORD7;
+// Instanced draws (render/instances.hpp): the instance's record.
+vec4 i_data1     : TEXCOORD6;

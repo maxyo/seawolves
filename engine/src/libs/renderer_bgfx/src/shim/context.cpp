@@ -875,6 +875,7 @@ void Context::shutdown()
     effects::Host::instance().shutdown();
     texture_fades().shutdown(); // after the effects retired their last lightmaps
     bone_palettes_.shutdown();
+    ReleaseInstanceBuffers();
     stop_backend();
     overlap_ = {};
     overlap_logged_ = false;

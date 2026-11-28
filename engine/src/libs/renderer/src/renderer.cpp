@@ -2793,6 +2793,59 @@ bool Renderer::TextureLoadFile(int32_t t, const char *fn, TextureFileReader &fil
     fileS.close();
     if (!read)
         return fail("short read");
+    return TextureFromFile(t, fn, std::move(bytes), container);
+}
+
+int32_t Renderer::TextureCreateFromFile(const char *name, std::vector<uint8_t> bytes)
+{
+    const uint32_t hash = MakeHashValue(name);
+    if (const int32_t t = FindLoadedTexture(name, hash); t >= 0)
+    {
+        Textures[t].ref++;
+        storm::render::RequireSceneTexture(Textures[t].d3dtex);
+        return t;
+    }
+    int32_t t = 0;
+    while (t < MAX_STEXTURES && Textures[t].ref != 0)
+        ++t;
+    if (t == MAX_STEXTURES)
+    {
+        spdlog::error("texture {}: all {} texture slots are taken, not loading it", name, MAX_STEXTURES);
+        return -1;
+    }
+    const auto container = storm::texture::DetectTextureContainer(bytes);
+    if (container == storm::texture::TextureContainer::Tx)
+    {
+        spdlog::error("texture {}: not a DDS or TXX file, not loading it", name);
+        return -1;
+    }
+    Textures[t].hash = hash;
+    const size_t length = strlen(name) + 1;
+    Textures[t].name = new char[length];
+    strcpy_s(Textures[t].name, length, name);
+    Textures[t].isCubeMap = false;
+    Textures[t].loaded = false;
+    Textures[t].dwSize = 0;
+    Textures[t].ref++;
+    if (TextureFromFile(t, name, std::move(bytes), container))
+    {
+        storm::render::RequireSceneTexture(Textures[t].d3dtex);
+        return t;
+    }
+    Textures[t].ref--; // TextureFromFile released the name
+    return -1;
+}
+
+bool Renderer::TextureFromFile(int32_t t, const char *fn, std::vector<uint8_t> bytes,
+                               storm::texture::TextureContainer container)
+{
+    using storm::texture::TextureFile;
+    const auto fail = [&](std::string_view reason) {
+        spdlog::error("texture {}: {}, not loading it", fn, reason);
+        delete[] Textures[t].name;
+        Textures[t].name = nullptr;
+        return false;
+    };
     TextureFile file;
     const auto problem = container == storm::texture::TextureContainer::Dds
                              ? storm::texture::ParseDdsTexture(std::move(bytes), file)

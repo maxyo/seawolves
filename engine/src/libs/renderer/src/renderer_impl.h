@@ -185,6 +185,7 @@ class Renderer : public VRenderer
 
     // Renderer: Textures Section
     int32_t TextureCreate(const char *fname) override;
+    int32_t TextureCreateFromFile(const char *name, std::vector<uint8_t> bytes) override;
     std::vector<std::string> TextureFileCandidates(const char *fname) override;
     std::optional<std::string> TextureFilePath(const char *fname) override;
     int32_t TextureLevelsSkipped() const override
@@ -606,6 +607,9 @@ private:
 
     bool TextureLoad(int32_t texid);
     // A DDS or TXX file TextureLoad found by its first bytes (`head`, already read from `fileS`).
+    // The texture `texid` from a whole DDS or TXX file.
+    bool TextureFromFile(int32_t texid, const char *fn, std::vector<uint8_t> bytes,
+                         storm::texture::TextureContainer container);
     bool TextureLoadFile(int32_t texid, const char *fn, TextureFileReader &fileS, std::span<const uint8_t> head,
                          storm::texture::TextureContainer container);
     // The statistics of a loaded texture and its last steps.

@@ -204,6 +204,14 @@ terms move to the fragment shader (`fx_lighting.sh`, `fx_coverage.sh`), then cal
   (`fx_aerial.sh`); draws with a ported vertex shader keep the fixed-function fog (reported once), and without weather
   (interiors) the game's fog stays.
 - Cube-mapped draws (`fs_ff_cube*`) have no lighting or coverage variant: they keep the legacy path, reported once.
+- Instances (`include/storm/render/instances.hpp`, `src/shim/instances.cpp`): a caller sets `render::SetEffectsInstances`
+  around its draws and each draw is repeated once per record of an `InstanceBuffer` (a CPU list, its GPU copy made
+  again after a lost device) through bgfx instancing. The draw is otherwise an ordinary lit draw (its program family,
+  shadows received, fog, coverage); its lights are chosen for the instances' sphere, not its vertices. Only the lit
+  vertex shader has an instanced variant: `vs_ff_lit_impostor` (`ff_impostor.sh`), a camera-facing quad per record
+  showing the atlas view nearest the camera's azimuth, fading out over the last stretch before its distance by its
+  albedo's alpha (cut by the alpha test or alpha to coverage). Instanced draws cast no shadow and stay out of the sea's
+  backdrop. User: the foliage (`src/libs/foliage`).
 
 ### Materials (`render::EffectsSurfaceMaterial`, `shaders/fs_ff_pbr.sc`)
 

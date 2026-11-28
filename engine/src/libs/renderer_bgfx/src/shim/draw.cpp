@@ -1,5 +1,6 @@
 #include "effects/scene_reveal.hpp"
 #include "device.hpp"
+#include "storm/render/instances.hpp"
 #include "effects/effects.hpp"
 #include "effects/upscale.hpp"
 #include "storm/fx/skin_tone.hpp"
@@ -1306,6 +1307,14 @@ HRESULT Device::issue(const DrawCall &call)
         return D3D_OK;
     }
     const bool offscreen = effects::Host::instance().lighting().shadow_casters().only();
+    // Instanced draws cast no shadow: the casters' programs have no instanced variant.
+    if (instances && offscreen)
+        return D3D_OK;
+    if (instances)
+    {
+        draw(call, *layout, element_count);
+        return D3D_OK;
+    }
     if (offscreen || draw(call, *layout, element_count))
     {
         // From the colour draw's submit on: one clock read less per draw.
@@ -1352,6 +1361,8 @@ bool Device::draw(const DrawCall &call, const LayoutInfo &layout, uint32_t eleme
         return false;
 
     if (layout.skinned && !bind_palette())
+        return false;
+    if (instances && !bind_instances())
         return false;
     if (vs_port && s.vs->port->vertex_texture && !bind_vertex_texture(program.vs_id))
         return false;
@@ -1451,6 +1462,13 @@ bool Device::choose_program(const DrawCall &call, const LayoutInfo &layout, uint
         [](const void *context) {
             const auto &c = *static_cast<const SphereContext *>(context);
             effects::DrawSphere result;
+            if (const render::EffectsInstances *instances = c.device->instances)
+            {
+                result.center = instances->center - effects::Host::instance().lighting().world_origin(); // device world
+                result.radius = instances->radius;
+                result.valid = true;
+                return result;
+            }
             glm::vec3 center;
             float radius = 0.0f;
             if (c.device->draw_bounds(*c.call, *c.layout, c.element_count, center, radius))
@@ -1497,6 +1515,15 @@ bool Device::choose_program(const DrawCall &call, const LayoutInfo &layout, uint
         if (vs_id == UINT32_MAX)
         {
             skip_draw("skinned draw with a vertex shader that has no skinned variant");
+            return false;
+        }
+    }
+    if (instances)
+    {
+        vs_id = layout.skinned ? UINT32_MAX : instanced_variant(vs_id);
+        if (vs_id == UINT32_MAX)
+        {
+            skip_draw("instanced draw with a vertex shader that has no instanced variant");
             return false;
         }
     }
@@ -2019,7 +2046,8 @@ bool Device::submit_draw(uint16_t view_id, bgfx::ProgramHandle handle, const Lay
     }
     // Effects: a draw before the sea keeps its buffers for its copy into the sea's backdrop (Host::sea_backdrop).
     auto &effects_host = effects::Host::instance();
-    const bool backdrop = effects_host.sea_backdrop(*this, layout, vs_port);
+    // An instanced draw stays out of it: the backdrop's copy has no instance data.
+    const bool backdrop = !instances && effects_host.sea_backdrop(*this, layout, vs_port);
     const bool pre = bgfx::isValid(prepass);
     bgfx::submit(view_id, handle, 0, backdrop || pre ? BGFX_DISCARD_NONE : BGFX_DISCARD_ALL);
     if (pre)

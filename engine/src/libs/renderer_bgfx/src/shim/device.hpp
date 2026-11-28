@@ -25,6 +25,11 @@ class Lighting;
 class Upscales;
 } // namespace storm::effects
 
+namespace storm::render
+{
+struct EffectsInstances;
+}
+
 namespace storm::shim
 {
 
@@ -33,6 +38,9 @@ namespace storm::shim
 // the bone palette of skinned draws, ff_skin.sh; the sea's height field, sea_surface.sh).
 inline constexpr uint32_t kSamplerUnits = 14;
 inline constexpr uint32_t kVertexTextureUnit = 13;
+
+// The GPU copies of the instance buffers (instances.cpp) go with the device; their next draw makes them again.
+void ReleaseInstanceBuffers();
 
 // What the GPU and its driver say about themselves. OpenGL ES: read once on bgfx's render thread (the only thread
 // with the GL context). Vulkan: from the probe made before bgfx::init (backend_select.hpp). Empty strings on the
@@ -610,6 +618,10 @@ struct Device final : Object
     bool bind_indices(const DrawCall &call, uint32_t element_count, uint64_t frame, const GeometryBind &g);
     bool bind_palette();
     bool bind_vertex_texture(uint32_t vs_id);
+    // The instanced variant of a vertex shader for `instances` (instances.cpp), UINT32_MAX if none.
+    uint32_t instanced_variant(uint32_t vs_id) const;
+    // Last before the submit, like bind_palette(): the instance data and the variant's uniforms. False: skipped.
+    bool bind_instances();
     // The vertices the draw reaches (D3D's MinVertexIndex / NumVertices for indexed draws) in its vertex buffer's CPU
     // copy or its user pointer: false when they cannot be read.
     bool draw_vertices(const DrawCall &call, const LayoutInfo &layout, uint32_t element_count, const uint8_t *&data,
@@ -701,6 +713,8 @@ struct Device final : Object
     SDL_Window *window = nullptr;
     D3DPRESENT_PARAMETERS params{};
     DeviceState s;
+    // The instances of the draws that follow (render::SetEffectsInstances); null: each draw is drawn once.
+    const render::EffectsInstances *instances = nullptr;
     // The draw being prepared has an alpha test that can discard (choose_program, alpha_test_discards): false also
     // when the test is on but the alpha it tests cannot fall below its reference.
     bool draw_alpha_test = false;

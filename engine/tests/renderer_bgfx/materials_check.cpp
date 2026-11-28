@@ -14,11 +14,13 @@
 //   layer whose file is missing draws the base. The layers are DXT1 files the check writes (nothing of a game);
 //   a puddle mesh lies over its ground only where its bed passes the wetness's threshold: nothing of it when dry,
 //   its deeper bed under water first; the wind bends a plant's vertices its colour marks and leaves unmarked ones
-//   where they are.
+//   where they are; an instanced draw (render::EffectsInstances) places the quad once per record, every record where
+//   it says.
 #include "device.hpp"
 #include "check_backend.hpp"
 #include "effects/layer_arrays.hpp"
 #include "storm/render/effects.hpp"
+#include "storm/render/instances.hpp"
 
 #include <storm_glm.h>
 
@@ -145,6 +147,7 @@ class Harness
     bool blended = false;        // as GEOM sets a blended surface's states
     uint32_t color = 0xFFFFFFFF; // the vertices'
     const render::EffectsSway *sway = nullptr;
+    const render::EffectsInstances *instances = nullptr;
     float wind = 0.0f; // the environment's wind speed, blowing along the picture's x
     std::array<uint32_t, 2> columns{kSize / 4, 3 * kSize / 4}; // of the picture the mean takes
 
@@ -230,7 +233,9 @@ class Harness
         device_->SetFVF(D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_DIFFUSE | D3DFVF_TEX2);
         render::SetEffectsSurfaceMaterial(material);
         render::SetEffectsSway(sway);
+        render::SetEffectsInstances(instances);
         check(device_->DrawPrimitiveUP(D3DPT_TRIANGLELIST, 2, quad.data(), sizeof(Vertex)), "draw");
+        render::SetEffectsInstances(nullptr);
         render::SetEffectsSurfaceMaterial(nullptr);
         render::SetEffectsSway(nullptr);
         check(device_->EndScene(), "EndScene");
@@ -627,5 +632,38 @@ TEST_CASE("the wind bends a plant's marked vertices and leaves the unmarked ones
     h.sway = nullptr;
     h.color = 0xFFFFFFFF;
     h.wind = 0.0f;
+    h.columns = {kSize / 4, 3 * kSize / 4};
+}
+
+TEST_CASE("an instanced draw places the quad once per record, every record where it says")
+{
+    Harness &h = harness();
+    h.Settle(2);
+    // Three records, each the quad at a quarter of its width: the picture's first, second and last quarters (x -2..-1,
+    // -1..0 and 1..2 of the camera's -2..2), the third left empty. Records of a draw's mesh: render/instances.hpp.
+    const std::vector<glm::vec4> records = {{-1.5f, 0.f, 0.f, 1.f}, {0.25f, 0.f, 0.f, 1.f}, {-0.5f, 0.f, 0.f, 1.f},
+                                            {0.25f, 0.f, 0.f, 1.f}, {1.5f, 0.f, 0.f, 1.f},  {0.25f, 0.f, 0.f, 1.f}};
+    const std::shared_ptr<render::InstanceBuffer> buffer = render::MakeInstanceBuffer(2);
+    render::UpdateInstanceBuffer(*buffer, records);
+    render::EffectsInstances instances{.kind = render::EffectsInstances::Kind::Mesh,
+                                       .buffer = buffer.get(),
+                                       .count = 3,
+                                       .center = {0.f, 0.f, 5.f},
+                                       .radius = 4.f};
+    instances.band = {.near_heights = 0.f, .far_heights = 100.f, .near_cap = 100.f, .far_cap = 100.f, .height = 1.f};
+    h.instances = &instances;
+    const render::EffectsSurfaceMaterial matte{};
+    float quarters[4];
+    for (uint32_t q = 0; q < 4; ++q)
+    {
+        h.columns = {q * kSize / 4 + 2, (q + 1) * kSize / 4 - 2};
+        quarters[q] = h.Render(&matte).luma();
+    }
+    INFO("quarters " << quarters[0] << " " << quarters[1] << " " << quarters[2] << " " << quarters[3]);
+    CHECK(quarters[0] > 20.0f);
+    CHECK(quarters[1] > 20.0f);
+    CHECK(quarters[2] < 2.0f);
+    CHECK(quarters[3] > 20.0f);
+    h.instances = nullptr;
     h.columns = {kSize / 4, 3 * kSize / 4};
 }
