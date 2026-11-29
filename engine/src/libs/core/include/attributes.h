@@ -82,7 +82,11 @@ class ATTRIBUTES final
     [[nodiscard]] const char *GetAttributeName(size_t n) const;
     [[nodiscard]] uint32_t GetAttributeAsDword(const char *name = nullptr, uint32_t def = 0) const;
     [[nodiscard]] float GetAttributeAsFloat(const char *name = nullptr, float def = 0) const;
+    // A bit pattern (a colour, a handle): its unsigned 32-bit decimal text.
     bool SetAttributeUseDword(const char *name, uint32_t val);
+    // A signed number: its text as the number model writes an engine int (core README "Script numbers"); defined with
+    // DATA (data.cpp).
+    bool SetAttributeUseInt(const char *name, int64_t val);
     bool SetAttributeUseFloat(const char *name, float val);
     ATTRIBUTES &CreateAttribute(const std::string_view &name);
     ATTRIBUTES *CreateAttribute(const std::string_view &name, const char *attribute);

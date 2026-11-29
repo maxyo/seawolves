@@ -228,6 +228,18 @@ void DATA::SetReference(DATA *pRef)
     pReference = pRef;
 }
 
+bool ATTRIBUTES::SetAttributeUseInt(const char *name, int64_t val)
+{
+    // The narrow model keeps the unsigned text SetAttributeUseDword always wrote (its saves hold it); the wide model
+    // reads 64 bits, so it gets the signed number.
+    const std::string text =
+        storm::script::Numbers::wide() ? std::to_string(val) : std::to_string(static_cast<uint32_t>(val));
+    if (name)
+        return SetAttribute(name, text) != 0;
+    SetValue(text);
+    return true;
+}
+
 void DATA::SetAReference(ATTRIBUTES *pARef)
 {
     if (Data_type != VAR_AREFERENCE)

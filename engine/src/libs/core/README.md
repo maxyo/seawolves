@@ -32,7 +32,9 @@ arm64 would saturate) and the platform's in the narrow one.
 internal functions above go through `Numbers`. The boundary: natives and entity code see 32-bit values through
 `VDATA`'s `Get(int32_t&)`, `Get(float&)`, `GetInt()`, `GetFloat()` (`toNativeInt`: the low 32 bits; `toNativeFloat`:
 rounded to float32; a NaN by its bits), and `Set(int32_t)` / `Set(float)` widen; the VM's own readers use
-`Get(int64_t&)` / `Get(double&)`. Event and message arguments are 32-bit. A save (`save_state.hpp`) holds int and
+`Get(int64_t&)` / `Get(double&)`. Engine code writes a signed int into an attribute with
+`ATTRIBUTES::SetAttributeUseInt` (the wide model's text is the signed number; the narrow one keeps the unsigned
+32-bit text `SetAttributeUseDword` writes, which is for bit patterns). Event and message arguments are 32-bit. A save (`save_state.hpp`) holds int and
 float values in the width of the model: 4 bytes under the narrow one, 8 under the wide one, whose state is marked at
 its start (until Caribbean Legend's saves are written in its own engine's format); a state of the other model is
 refused.

@@ -74,6 +74,15 @@ uint32_t ScriptCheckSetReference(VS_STACK *stack)
     return IFUNCRESULT_OK;
 }
 
+// ScriptCheckSetSigned(ref holder, int value): holder.number set by engine code to a signed number (SetAttributeUseInt)
+uint32_t ScriptCheckSetSigned(VS_STACK *stack)
+{
+    auto *value = static_cast<VDATA *>(stack->Pop());
+    auto *holder = static_cast<VDATA *>(stack->Pop());
+    holder->GetAClass()->SetAttributeUseInt("number", value->GetInt());
+    return IFUNCRESULT_OK;
+}
+
 // ScriptCheckEngineExpand(text): the text as the engine expands one it reads (storm::texts::ExpandTemplate)
 uint32_t ScriptCheckEngineExpand(VS_STACK *stack)
 {
@@ -110,6 +119,9 @@ class script_check_test_library : public SCRIPT_LIBRIARY
         info.pFuncName = "ScriptCheckSetReference";
         info.pFuncAddress = ScriptCheckSetReference;
         info.nArguments = 2;
+        core.SetScriptFunction(&info);
+        info.pFuncName = "ScriptCheckSetSigned";
+        info.pFuncAddress = ScriptCheckSetSigned;
         core.SetScriptFunction(&info);
         info.pReturnValueName = "string";
         info.pFuncName = "ScriptCheckEngineExpand";
