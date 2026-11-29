@@ -928,6 +928,16 @@ class Character : public Entity
     entid_t loc_id;
 
     std::chrono::steady_clock::time_point blockStart{};
+    // The newer fight model's raise of a block (CL 0x140612f60): a block taken up from another action counts against
+    // strikes, and lets the character strike, only once its clip's blend time has passed; the time since it was taken
+    // up goes to the scripts with every strike it meets.
+    bool blockRaising = false;
+    float blockRaised = 0.0f;     // s since the raise began
+    float blockRaiseTime = 0.3f;  // s: the blend time of the block clip it raised with
+    bool BlockStillRising() const
+    {
+        return blockRaising && blockRaised < blockRaiseTime;
+    }
 };
 
 inline void Character::AlreadyDeleted()

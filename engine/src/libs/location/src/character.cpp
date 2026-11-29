@@ -1666,6 +1666,8 @@ void Character::Block()
         const auto dir = static_cast<int32_t>(BlockDir()); // 0: standing
         if (fgtCurType == fgt_block && fgtCurIndex == dir)
             return;
+        if (FightsByNewerModel() && !blockRaising && fgtCurType != fgt_block)
+            blockRaising = true;
         fgtSetType = fgt_block;
         fgtSetIndex = dir;
         isTurnLock = false;
@@ -1832,7 +1834,9 @@ void Character::Hit(FightAction type, storm::location::BlockBreak breakKind)
                   fgt_hit_round == static_cast<int32_t>(storm::location::HitKind::round) &&
                   fgt_hit_fire == static_cast<int32_t>(storm::location::HitKind::fire) &&
                   fgt_blockbreak == static_cast<int32_t>(storm::location::HitKind::blockBreak));
-    if (FightsByNewerModel() && !hitStun.Take(type, fgtCurType == fgt_block || fgtCurType == fgt_blockhit))
+    // a block still being raised does not hold yet
+    const bool blocking = (fgtCurType == fgt_block || fgtCurType == fgt_blockhit) && !BlockStillRising();
+    if (FightsByNewerModel() && !hitStun.Take(type, blocking))
         return;
     isNFHit = false;
     {
@@ -1847,7 +1851,7 @@ void Character::Hit(FightAction type, storm::location::BlockBreak breakKind)
     switch (type)
     {
     case fgt_hit_attack:
-        if (fgtCurType != fgt_block && fgtCurType != fgt_blockhit)
+        if (!blocking)
         {
             HitChild(false);
             if (fgtSetType < fgt_hit_attack)
@@ -1864,7 +1868,7 @@ void Character::Hit(FightAction type, storm::location::BlockBreak breakKind)
         }
         break;
     case fgt_hit_round:
-        if (fgtCurType != fgt_block && fgtCurType != fgt_blockhit)
+        if (!blocking)
         {
             HitChild(false);
             fgtSetType = fgt_hit_round;
@@ -1878,7 +1882,7 @@ void Character::Hit(FightAction type, storm::location::BlockBreak breakKind)
         }
         break;
     case fgt_blockbreak:
-        if (fgtCurType != fgt_block && fgtCurType != fgt_blockhit)
+        if (!blocking)
         {
             HitChild(false);
             fgtSetType = fgt_hit_attack;
@@ -1902,7 +1906,7 @@ void Character::Hit(FightAction type, storm::location::BlockBreak breakKind)
         fgtSetIndex = 0;
         break;
     case fgt_hit_fire:
-        if ((fgtCurType == fgt_block || fgtCurType == fgt_blockhit) &&
+        if (blocking &&
             numBlockBreaks[static_cast<size_t>(storm::location::BlockBreak::fire)] > 0)
         {
             // a shot breaks the block of a character whose scripts give it the broken block for a shot
@@ -2436,6 +2440,7 @@ void Character::Update(float dltTime)
     UpdatePendingShot(dltTime);
     UpdateAiming(dltTime);
     hitStun.Update(dltTime);
+    blockRaised = blockRaising ? blockRaised + dltTime : 0.0f;
     location->GetOverheadHud().Update(*this, dltTime);
 
     // Updating bars
@@ -4499,6 +4504,13 @@ void Character::UpdateAnimation()
             const bool blockTurns = fgtCurType == fgt_block && fgtSetType == fgt_block && fgtSetIndex != fgtCurIndex;
             if (!fightTbl[fgtCurType][fgtSetType] && !blockTurns)
                 return;
+            // A strike asked for while the block is still being raised waits for the raise to end.
+            if (blockRaising && fgtSetType < fgt_fire)
+            {
+                if (BlockStillRising())
+                    return;
+                blockRaising = false;
+            }
             bool isSet = false;
             if (fgtSetType != fgt_none)
             {
@@ -4742,6 +4754,8 @@ void Character::UpdateAnimation()
                         {
                             core.Trace("Character animation: not set block action: \"%s\"", blockaxe.name);
                         }
+                        else if (blockRaising)
+                            blockRaiseTime = blockaxe.tblend;
                     }
                     else
                     {
@@ -4749,6 +4763,8 @@ void Character::UpdateAnimation()
                         {
                             core.Trace("Character animation: not set block action: \"%s\"", block.name);
                         }
+                        else if (blockRaising)
+                            blockRaiseTime = block.tblend;
                     }
                     break;
                 case fgt_blockhit: // Saber protection
@@ -5289,8 +5305,8 @@ inline void Character::CheckAttackHit(bool isGunBlade, bool blockBypass)
             if (defenceAngle > PI)
                 defenceAngle = PIm2 - defenceAngle;
             const auto block = rules.Block(
-                {fc.c->fgtCurType == fgt_block || fc.c->fgtCurType == fgt_blockhit, isBlockBreak, defenceAngle,
-                 blockBypass},
+                {(fc.c->fgtCurType == fgt_block || fc.c->fgtCurType == fgt_blockhit) && !fc.c->BlockStillRising(),
+                 isBlockBreak, defenceAngle, blockBypass},
                 [this, &fc](const char *event) -> std::optional<float> {
                     float value;
                     if (VDATA *vd = core.Event(event, "ii", GetId(), fc.c->GetId()); vd && vd->Get(value))
@@ -5318,8 +5334,11 @@ inline void Character::CheckAttackHit(bool isGunBlade, bool blockBypass)
             }
             fc.c->Hit(block.blockBreaks ? fgt_blockbreak : hitReaction, block.breakKind);
             const bool victimBlocks = fc.c->fgtCurType == fgt_block || fc.c->fgtCurType == fgt_blockhit;
-            const auto blockHeld = victimBlocks ? std::optional(std::chrono::steady_clock::now() - fc.c->blockStart)
-                                                : std::nullopt;
+            auto blockHeld = victimBlocks ? std::optional(std::chrono::steady_clock::now() - fc.c->blockStart)
+                                          : std::nullopt;
+            if (fc.c->FightsByNewerModel())
+                blockHeld = std::chrono::duration_cast<std::chrono::steady_clock::duration>(
+                    std::chrono::duration<float>(fc.c->blockRaised));
             MESSAGE attackEvent;
             rules.ResetAttackEvent(attackEvent, storm::location::landFacts().events,
                                    {GetId(), fc.c->GetId(), aname, isBlocked, isGunBlade, blockHeld, defenceAngle});

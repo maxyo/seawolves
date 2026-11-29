@@ -268,5 +268,7 @@ bool Character::PlayBlockWalk(MoveDir dir, bool axe, bool keepPhase)
     }
     if (keepPhase && a)
         a->Player(0).SetPosition(phase);
+    if (blockRaising)
+        blockRaiseTime = clip.tblend;
     return true;
 }
