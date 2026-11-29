@@ -6,6 +6,13 @@ int test_positions_are_bytes()
 	       findSubStr("Hello", "LL", 0) == 2 && GetSymbol(word, 1) == "р" && word[0 .. 2] == "П" && word[-2 ..] == "т";
 }
 
+// a slice bound outside the text clamps to it, without an error (Caribbean Legend's refusals are its profile's only)
+int test_slices_outside_the_text_clamp()
+{
+	string word = "abc";
+	return word[.. -99] == "" && word[9 ..] == "" && word[1 .. 99] == "bc";
+}
+
 // expect-runtime-error: Invalid range
 int fail_strcut_before_the_text()
 {
