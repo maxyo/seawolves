@@ -4,9 +4,11 @@ Reads the save files Caribbean Legend's own engine writes into typed values (`in
 `parse` takes a whole file image, `parseDescription` only the description and picture a save list shows. Nothing here
 touches the script VM; the values keep their full width (64-bit integers, doubles).
 
-A save is untrusted input and this is where it enters: anything the reader does not know is refused with the section,
-the byte offset and the reason, never skipped or defaulted. Every byte of an accepted file is accounted for. What a
-file says about sizes and counts is checked against the bytes that are left before anything is allocated for it.
+A save is untrusted input and this is where it enters: anything the reader does not know is refused (`Error`: the
+part of the file, a typed `Problem`, the byte offset and a text quoting at most 64 bytes of the file), never skipped
+or defaulted. Every byte of an accepted file is accounted for. A count is checked against the bytes left, and the
+memory its values take is charged to a budget of 8 bytes per byte of the unpacked state (the game's saves take about
+4). Values and attributes nest at most 64 deep (the game's saves: 9).
 
 ## The file
 
@@ -19,11 +21,12 @@ file says about sizes and counts is checked against the bytes that are left befo
 
 Each part is one zstd frame or one zlib stream (newer builds of the game write zstd, older ones zlib) that unpacks to
 exactly its declared size. A declared size no stream of that length can reach (deflate: 1032 bytes per byte, zstd:
-32768) is refused before its buffer is allocated.
+32768) is refused; otherwise the declared size is allocated, up to their loader's limits (128 MiB state, 64 MiB
+description), even for a small file.
 
 The description: u32 text bytes, u32 picture bytes, the text (`key=value` lines ending in `\r`, then one zero), the
-picture: a JPEG, raw 960x540 RGBA, or none. A 256x256 RGBA picture marks the game's oldest saves, whose array counts
-are read differently: refused.
+picture: a JPEG, raw 960x540 RGBA, or none. A picture of 256x256 RGBA's size, whatever its bytes, marks the game's
+oldest saves, whose array counts are read differently: refused.
 
 ## The state
 
@@ -61,11 +64,17 @@ The global `__eventsData` holds the event system as attributes, read into `Event
 <function> = flags` and an empty `object`; `postEventTable.<n>` with `nPeriod`, `pEventName`, `bNoTimeScale` (newer
 files) and an optional `pEventMsg` (`format`, `isThisObject`, `params.<n>` = `value` or `varName` + `indexes.<n>`).
 
-## Refused until a file needs them
+## What the reader refuses that the game knows
 
-The game's reader knows these, its writer does not produce them, and no save seen has them: kstring values (0xc4),
-flag 0x1 (a variable made at run time), headers without 0x2 or 0x8, positive counts, references by variable index,
-non-empty observer lists, event handlers of objects, an event's `format`, the 256x256 picture.
+- Written by the game's current writer, refused here until the reader takes them: posted-event parameters other than
+  a `value` text or a `varName` with `indexes` (a whole global as `varName` alone, an attribute path below it as
+  `attributes.<n>`, a `value` holding a copied attribute tree for an aref outside the globals). The game's scripts
+  post such events.
+- Written by the current writer only for what the game's scripts never do (natives and features mods could use):
+  kstring values (0xc4), flag 0x1 (a variable made through the Lua binding), non-empty observer lists, event handlers
+  of objects, an event's `format`.
+- Old forms the current writer never emits: headers without 0x2 or 0x8, positive counts, references by variable
+  index, the 256x256 picture.
 
 Checks: `tests/save_highseas` (the reader on fixtures its own writer makes; a fuzz run; `save_highseas.corpus` dumps
 the game's own saves from `$STORM_HIGHSEAS_SAVES` with counts and digests to compare two engines' files).

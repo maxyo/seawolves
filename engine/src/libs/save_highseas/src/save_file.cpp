@@ -17,11 +17,13 @@ constexpr size_t kStateAt = kInfoBytes + 4 * sizeof(uint32_t);
 // Their loader's limits on the unpacked sizes.
 constexpr uint32_t kMaxStateBytes = 0x8000000;
 constexpr uint32_t kMaxDescriptionBytes = 0x4000000;
-// The most a byte of the stream can unpack to, so a size no stream of that length can reach is refused before its
-// buffer is allocated: deflate's maximum ratio, and zstd's 128 KiB block from 4 bytes (an RLE block).
+// The most a byte of the stream can unpack to (deflate's maximum ratio; zstd's 128 KiB block from a 4-byte RLE
+// block): a declared size no stream of that length can reach is refused. A small file may still ask for the full
+// limit above: that is their loader's.
 constexpr uint64_t kZlibMaxRatio = 1032;
 constexpr uint64_t kZstdMaxRatio = 32768;
-// A picture is a JPEG or 960x540 RGBA; a 256x256 RGBA one marks the oldest saves, whose array counts differ.
+// A picture is a JPEG or 960x540 RGBA. A picture of 256x256 RGBA's size, whatever its bytes, marks the oldest saves,
+// whose array counts their loader reads differently.
 constexpr uint32_t kRgbaPictureBytes = 960 * 540 * 4;
 constexpr uint32_t kOldestPictureBytes = 256 * 256 * 4;
 constexpr unsigned char kZstdMagic[] = {0x28, 0xb5, 0x2f, 0xfd};
@@ -136,6 +138,9 @@ bool readDescription(const std::vector<char> &bytes, Description &description, E
         lines = end == std::string_view::npos ? std::string_view() : lines.substr(end + 1);
     }
     const auto picture = all.subspan(8 + textBytes);
+    if (picture.size() == kOldestPictureBytes)
+        return fail(Problem::OldestPicture, 8 + textBytes,
+                    "a 256x256 picture marks a save of the game's oldest builds: not supported");
     if (picture.empty())
         description.pictureFormat = PictureFormat::None;
     else if (picture.size() >= 3 && static_cast<unsigned char>(picture[0]) == 0xff &&
@@ -143,9 +148,6 @@ bool readDescription(const std::vector<char> &bytes, Description &description, E
         description.pictureFormat = PictureFormat::Jpeg;
     else if (picture.size() == kRgbaPictureBytes)
         description.pictureFormat = PictureFormat::Rgba960x540;
-    else if (picture.size() == kOldestPictureBytes)
-        return fail(Problem::OldestPicture, 8 + textBytes,
-                    "a 256x256 picture marks a save of the game's oldest builds: not supported");
     else
         return fail(Problem::UnknownPicture, 8 + textBytes,
                     "a picture of " + std::to_string(picture.size()) + " bytes is neither JPEG nor 960x540");

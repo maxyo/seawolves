@@ -592,6 +592,10 @@ TEST_CASE("a description the reader cannot take is refused")
     CHECK(refusal(Description("a=1\r", Bytes(1000, '\0'))) == hs::Problem::UnknownPicture);
     CHECK(refusal(Description("a=1\rnot a pair\r", {})) == hs::Problem::NotKeyValue);
     CHECK(refusal(Description("a=1\ra=2\r", {})) == hs::Problem::DuplicateKey);
+    // The game marks its oldest saves by the picture's size alone, whatever the bytes.
+    Bytes jpegOfOldestSize(256 * 256 * 4, '\0');
+    std::copy_n(JpegPicture().begin(), 3, jpegOfOldestSize.begin());
+    CHECK(refusal(Description("a=1\r", jpegOfOldestSize)) == hs::Problem::OldestPicture);
     CHECK(refusal(Description("=1\r", {})) == hs::Problem::NotKeyValue);
     CHECK(refusal(Description("a=1", Bytes{'\xff', '\xd8', '\0', '\0'})) == hs::Problem::UnknownPicture);
     Writer innerZero;
