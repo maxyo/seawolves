@@ -6,6 +6,9 @@
 #include "wdm_ship.h"
 #include "wdm_islands.h"
 
+#include "core.h"
+#include "v_data.h"
+
 
 #define WDM_SHIP_MAXDTIME 0.1f   // The largest allowed time period for calculations
 #define WDM_SHIP_CLAMPDTIME 0.5f // Longest valid time period in Update
@@ -299,7 +302,75 @@ void WdmShip::LRender(VRenderer *rs)
         isWMRender = true;
         // Draw a model
         WdmRenderModel::LRender(rs);
+        if (icon_)
+            DrawIcon(rs);
     }
+}
+
+bool WdmShip::SetIcon(const std::string &name)
+{
+    auto *icons = static_cast<VDATA *>(core.GetScriptVariable("gWdmIcons"));
+    ATTRIBUTES *root = icons ? icons->GetAClass() : nullptr;
+    ATTRIBUTES *atlas = root ? root->FindAClass(root, "Atlas") : nullptr;
+    ATTRIBUTES *entry = root ? root->FindAClass(root, name.c_str()) : nullptr;
+    if (!atlas || !entry)
+    {
+        core.Trace("ERROR: Ship icon %s not found in gWdmIcons!", name.c_str());
+        return false;
+    }
+    if (wdmObjects->shipIconAtlas < 0)
+    {
+        const char *texture = atlas->GetAttribute("texture");
+        wdmObjects->shipIconAtlas = texture ? wdmObjects->rs->TextureCreate(texture) : -1;
+        if (wdmObjects->shipIconAtlas < 0)
+        {
+            core.Trace("World map: the encounter icon atlas '%s' cannot be loaded", texture ? texture : "");
+            return false;
+        }
+    }
+    // The atlas is a grid of sub-textures, numbered by rows.
+    const uint32_t columns = std::max(atlas->GetAttributeAsDword("dwSubTexturesX", 1), 1u);
+    const uint32_t rows = std::max(atlas->GetAttributeAsDword("dwSubTexturesY", 1), 1u);
+    const uint32_t index = entry->GetAttributeAsDword("dwSubTexture", 0);
+    const float du = 1.0f / float(columns), dv = 1.0f / float(rows);
+    const float u0 = float(index % columns) * du, v0 = float(index / columns % rows) * dv;
+    icon_ = Icon{u0, v0, u0 + du, v0 + dv, entry->GetAttributeAsFloat("size", 1.0f),
+                 entry->GetAttributeAsDword("color", 0xff808080)};
+    return true;
+}
+
+void WdmShip::DrawIcon(VRenderer *rs) const
+{
+    // Caribbean Legend's engine draws it facing the camera at the ship's point moved 5 units along +x and +z, its colour
+    // doubled (the scripts' grey is white) and faded with the ship.
+    glm::mat4 view, projection;
+    rs->GetTransform(D3DTS_VIEW, storm::math::d3dMatrix(view));
+    rs->GetTransform(D3DTS_PROJECTION, storm::math::d3dMatrix(projection));
+    const glm::vec3 at = storm::math::pos(mtx) + glm::vec3(5.0f, 0.0f, 5.0f);
+    const glm::vec4 eye = view * glm::vec4(at, 1.0f);
+    if (eye.z <= 0.1f)
+        return;
+    float w, h;
+    wdmObjects->GetVPSize(w, h);
+    const glm::vec4 clip = projection * eye;
+    const float x = (clip.x / clip.w * 0.5f + 0.5f) * w, y = (0.5f - clip.y / clip.w * 0.5f) * h;
+    const float rx = icon_->size * projection[0][0] / eye.z * 0.5f * w;
+    const float ry = icon_->size * projection[1][1] / eye.z * 0.5f * h;
+    const auto channel = [&](int shift) { return std::min(((icon_->color >> shift) & 0xffu) * 2u, 255u); };
+    const uint32_t a = static_cast<uint32_t>(std::clamp(alpha, 0.0f, 1.0f) * float((icon_->color >> 24) & 0xffu));
+    const uint32_t color = (a << 24) | (channel(16) << 16) | (channel(8) << 8) | channel(0);
+    struct
+    {
+        float x, y, z, rhw;
+        uint32_t c;
+        float tu, tv;
+    } quad[4] = {{x - rx, y - ry, 0.0f, 0.5f, color, icon_->u0, icon_->v0},
+                 {x - rx, y + ry, 0.0f, 0.5f, color, icon_->u0, icon_->v1},
+                 {x + rx, y - ry, 0.0f, 0.5f, color, icon_->u1, icon_->v0},
+                 {x + rx, y + ry, 0.0f, 0.5f, color, icon_->u1, icon_->v1}};
+    rs->TextureSet(0, wdmObjects->shipIconAtlas);
+    rs->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1, 2, quad, sizeof(quad[0]),
+                        "WdmDrawIcon");
 }
 
 void WdmShip::UpdateWaterMark(float dltTime)

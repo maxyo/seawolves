@@ -5,6 +5,8 @@
 
 #pragma once
 #include <algorithm>
+#include <optional>
+#include <string>
 
 #include "wdm_render_model.h"
 
@@ -52,6 +54,10 @@ class WdmShip : public WdmRenderModel
     // true if free
     static bool CheckPosition(float x, float z, float objRadius);
 
+    // The icon the scripts give an encounter (an entry of their gWdmIcons atlas: a perk shows what it is); false with
+    // the reason logged when the atlas has no such entry.
+    bool SetIcon(const std::string &name);
+
     bool isLive;
     bool isSelect;
 
@@ -88,4 +94,14 @@ class WdmShip : public WdmRenderModel
     bool isWMRender = false;
 
     Line lines[8];
+
+    // The encounter's icon: its atlas rectangle, size (world units from its centre to its edge) and colour.
+    struct Icon
+    {
+        float u0, v0, u1, v1;
+        float size;
+        uint32_t color;
+    };
+    std::optional<Icon> icon_;
+    void DrawIcon(VRenderer *rs) const;
 };

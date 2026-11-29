@@ -289,6 +289,62 @@ technique WdmDrawMapBlend
     }
 }
 
+technique WdmDrawIcon
+{
+    pass p0
+    {
+        Lighting = false;
+        FogEnable = false;
+
+        ZEnable = false;
+        ZWriteEnable = false;
+
+        SrcBlend = srcalpha;
+        DestBlend = invsrcalpha;
+        CullMode = none;
+
+        AlphaTestEnable = false;
+        AlphaBlendEnable = true;
+
+        ColorArg1[0] = texture;
+        ColorArg2[0] = diffuse;
+        ColorOp[0] = modulate;
+        ColorOp[1] = disable;
+        AlphaArg1[0] = texture;
+        AlphaArg2[0] = diffuse;
+        AlphaOp[0] = modulate;
+        AlphaOp[1] = disable;
+    }
+}
+
+technique WdmDrawCircle
+{
+    pass p0
+    {
+        Lighting = false;
+        FogEnable = false;
+
+        ZEnable = true;
+        ZWriteEnable = false;
+
+        SrcBlend = srcalpha;
+        DestBlend = invsrcalpha;
+        CullMode = none;
+
+        AlphaTestEnable = false;
+        AlphaBlendEnable = true;
+
+        ColorArg1[0] = texture;
+        ColorArg2[0] = diffuse;
+        ColorOp[0] = modulate;
+        ColorOp[1] = disable;
+        AlphaArg1[0] = texture;
+        AlphaArg2[0] = diffuse;
+        AlphaOp[0] = modulate;
+        AlphaOp[1] = disable;
+    }
+}
+
 technique WdmMapSea
 {
     pass p0

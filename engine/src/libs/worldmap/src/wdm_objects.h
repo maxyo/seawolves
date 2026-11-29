@@ -132,6 +132,8 @@ class WdmObjects
     // The angle of the seasons ring the wind interface last asked the scripts for (WorldMap_GetSeasonsRingAngle);
     // none before it draws one.
     std::optional<float> seasonsRingAngle;
+    // The texture of the scripts' encounter icon atlas (gWdmIcons.Atlas), loaded with the first icon; -1: none.
+    int32_t shipIconAtlas = -1;
     float worldSizeX;  // The size of the world by X
     float worldSizeZ;  // The size of the world by Z
 

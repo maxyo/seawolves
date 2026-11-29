@@ -58,6 +58,8 @@ WdmPlayerShip::WdmPlayerShip() : controls(ChooseSailControls()), hasStick(GameDe
 WdmPlayerShip::~WdmPlayerShip()
 {
     wdmObjects->playerShip = nullptr;
+    if (circleTexture >= 0)
+        wdmObjects->rs->TextureRelease(circleTexture);
 }
 
 void WdmPlayerShip::PushOutFromIsland()
@@ -114,6 +116,7 @@ void WdmPlayerShip::Update(float dltTime)
     ApplyPlayerMaxSpeed();
     WdmShip::Update(dltTime);
     Move(dltTime);
+    UpdateCircle(dltTime);
     // Test getting into our encounter area
     if (stormEventTime > 0.0f)
         stormEventTime -= dltTime;
@@ -132,6 +135,7 @@ void WdmPlayerShip::Update(float dltTime)
     wdmObjects->playarInStorm = (i == -2);
     // The ships
     wdmObjects->enableSkipEnemy = false;
+    chaserInside = false;
     for (i = 0; i < wdmObjects->ships.size(); i++)
     {
         // skip unnecessary
@@ -154,6 +158,7 @@ void WdmPlayerShip::Update(float dltTime)
             {
                 if (r < actionRadius * actionRadius)
                 {
+                    chaserInside = true;
                     // Caught up
                     wdmObjects->ships[i]->isSelect = true;
                     if (es->attack)
@@ -262,9 +267,70 @@ void WdmPlayerShip::Update(float dltTime)
         core.Event("WM_UpdateCurrentAction");
 }
 
+void WdmPlayerShip::UpdateCircle(float dltTime)
+{
+    CONTROL_STATE cs;
+    core.Controls->GetControlState("WMapDrawCircle", cs);
+    const bool held = cs.state == CST_ACTIVE || cs.state == CST_ACTIVATED;
+    if (circleAlpha == 0.0f)
+    {
+        if (!held)
+            return;
+        circleRed = chaserInside ? 1.0f : 0.0f;
+        circleRising = true;
+    }
+    const float step = dltTime * 0.5f;
+    if (!held)
+        circleAlpha = std::max(circleAlpha - step, 0.0f);
+    else if (!chaserInside)
+        circleAlpha = std::min(circleAlpha + step, 1.0f);
+    else
+    {
+        circleAlpha += circleRising ? step : -step;
+        if (circleAlpha >= 1.0f)
+            circleAlpha = 1.0f, circleRising = false;
+        else if (!circleRising && circleAlpha <= 0.3f)
+            circleAlpha = 0.3f, circleRising = true;
+    }
+    circleRed = std::clamp(circleRed + (chaserInside ? dltTime : -dltTime), 0.0f, 1.0f);
+}
+
+void WdmPlayerShip::DrawCircle(VRenderer *rs)
+{
+    // That game's engine draws its ring texture at 1.1265 times the area's radius, between a pale yellow and red.
+    constexpr glm::vec3 kCalm{0.902f, 0.902f, 0.706f}, kChased{1.0f, 0.196f, 0.196f};
+    if (circleTexture < 0)
+    {
+        circleTexture = rs->TextureCreate("Interfaces\\LE\\Battle_interface\\Worldmap\\wm_circle.tga");
+        if (circleTexture < 0)
+            return;
+    }
+    const glm::vec3 c = glm::mix(kCalm, kChased, circleRed) * 255.0f;
+    const uint32_t color = (static_cast<uint32_t>(circleAlpha * 255.0f) << 24) | (static_cast<uint32_t>(c.x) << 16) |
+                           (static_cast<uint32_t>(c.y) << 8) | static_cast<uint32_t>(c.z);
+    const float r = actionRadius * 1.1265f;
+    const glm::vec3 at = storm::math::pos(mtx);
+    struct
+    {
+        float x, y, z;
+        uint32_t c;
+        float tu, tv;
+    } quad[4] = {{at.x - r, 0.05f, at.z - r, color, 0.0f, 0.0f},
+                 {at.x - r, 0.05f, at.z + r, color, 0.0f, 1.0f},
+                 {at.x + r, 0.05f, at.z - r, color, 1.0f, 0.0f},
+                 {at.x + r, 0.05f, at.z + r, color, 1.0f, 1.0f}};
+    static const glm::mat4 identity{1.0f};
+    rs->SetTransform(D3DTS_WORLD, storm::math::d3dMatrix(identity));
+    rs->TextureSet(0, circleTexture);
+    rs->DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1, 2, quad, sizeof(quad[0]),
+                        "WdmDrawCircle");
+}
+
 void WdmPlayerShip::LRender(VRenderer *rs)
 {
     WdmShip::LRender(rs);
+    if (circleAlpha > 0.0f && isWMRender) // with the model, not its trail
+        DrawCircle(rs);
     if (wdmObjects->isDebug)
     {
         glm::mat4 mtx = storm::math::eulerMatrix(glm::vec3(0.0f), storm::math::pos(mtx));

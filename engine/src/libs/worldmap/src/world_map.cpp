@@ -81,6 +81,8 @@ WorldMap::~WorldMap()
     StoreWind();
     delete camera;
     WdmRenderObject::DeleteAllObjects();
+    if (wdmObjects->shipIconAtlas >= 0)
+        rs->TextureRelease(wdmObjects->shipIconAtlas);
     wdmObjects->Clear();
 
     delete wdmObjects;
@@ -575,8 +577,9 @@ uint64_t WorldMap::ProcessMessage(MESSAGE &message)
         const std::string &buf = message.String();
         const std::string &sName2 = message.String();
         const auto kSpeed = message.Float();
-        const auto timeOut = message.Float();                                                   // boal
-        return CreateMerchantShip(sName.c_str(), buf.c_str(), sName2.c_str(), kSpeed, timeOut); // boal
+        const auto timeOut = message.Float(); // boal
+        const std::string icon = message.GetCurrentFormatType() == 's' ? message.String() : std::string();
+        return CreateMerchantShip(sName.c_str(), buf.c_str(), sName2.c_str(), kSpeed, timeOut, nullptr, icon.c_str());
     }
     break;
         // boal 04/01/06 -->
@@ -588,7 +591,8 @@ uint64_t WorldMap::ProcessMessage(MESSAGE &message)
         const auto fz2 = message.Float();
         const auto kSpeed = message.Float();
         const auto timeOut = message.Float();
-        return CreateMerchantShipXZ(sName.c_str(), fx1, fz1, fx2, fz2, kSpeed, timeOut);
+        const std::string icon = message.GetCurrentFormatType() == 's' ? message.String() : std::string();
+        return CreateMerchantShipXZ(sName.c_str(), fx1, fz1, fx2, fz2, kSpeed, timeOut, nullptr, icon.c_str());
     }
     break;
         // boal <--
@@ -596,14 +600,18 @@ uint64_t WorldMap::ProcessMessage(MESSAGE &message)
         const std::string &sName = message.String();
         const auto kSpeed = message.Float();
         const auto timeOut = message.Float();
-        return CreateFollowShip(sName.c_str(), kSpeed, timeOut);
+        const std::string icon = message.GetCurrentFormatType() == 's' ? message.String() : std::string();
+        return CreateFollowShip(sName.c_str(), kSpeed, timeOut, nullptr, icon.c_str());
     }
     break;
     case MSG_WORLDMAP_CREATEENC_WAR: {
         const std::string &sName = message.String();
         const std::string &sName2 = message.String();
         const auto timeOut = message.Float();
-        return CreateWarringShips(sName.c_str(), sName2.c_str(), timeOut);
+        const std::string icon1 = message.GetCurrentFormatType() == 's' ? message.String() : std::string();
+        const std::string icon2 = message.GetCurrentFormatType() == 's' ? message.String() : std::string();
+        return CreateWarringShips(sName.c_str(), sName2.c_str(), timeOut, nullptr, nullptr, icon1.c_str(),
+                                  icon2.c_str());
     }
     break;
     case MSG_WORLDMAP_CREATEENC_RELEASE:
@@ -1014,7 +1022,7 @@ bool WorldMap::CreateStorm(bool isTornado, float time, ATTRIBUTES *save)
 
 // Create a merchant's ship
 bool WorldMap::CreateMerchantShip(const char *modelName, const char *locNameStart, const char *locNameEnd, float kSpeed,
-                                  float time, ATTRIBUTES *save)
+                                  float time, ATTRIBUTES *save, const char *icon)
 {
     if (kSpeed < 0.1f)
         kSpeed = 0.1f;
@@ -1085,12 +1093,13 @@ bool WorldMap::CreateMerchantShip(const char *modelName, const char *locNameStar
         save->SetAttribute("modelName", (char *)modelName);
     }
     static_cast<WdmEnemyShip *>(ship)->SetSaveAttribute(save);
+    SetShipIcon(ship, save, icon);
     return true;
 }
 
 // boal Create a merchant's ship in coordinates
 bool WorldMap::CreateMerchantShipXZ(const char *modelName, float x1, float z1, float x2, float z2, float kSpeed,
-                                    float time, ATTRIBUTES *save)
+                                    float time, ATTRIBUTES *save, const char *icon)
 {
     if (kSpeed < 0.1f)
         kSpeed = 0.1f;
@@ -1128,11 +1137,12 @@ bool WorldMap::CreateMerchantShipXZ(const char *modelName, float x1, float z1, f
         save->SetAttribute("modelName", (char *)modelName);
     }
     static_cast<WdmEnemyShip *>(ship)->SetSaveAttribute(save);
+    SetShipIcon(ship, save, icon);
     return true;
 }
 
 // Create a ship that follows us
-bool WorldMap::CreateFollowShip(const char *modelName, float kSpeed, float time, ATTRIBUTES *save)
+bool WorldMap::CreateFollowShip(const char *modelName, float kSpeed, float time, ATTRIBUTES *save, const char *icon)
 {
     if (kSpeed < 0.1f)
         kSpeed = 0.1f;
@@ -1170,11 +1180,13 @@ bool WorldMap::CreateFollowShip(const char *modelName, float kSpeed, float time,
         save->SetAttribute("modelName", (char *)modelName);
     }
     static_cast<WdmEnemyShip *>(ship)->SetSaveAttribute(save);
+    SetShipIcon(ship, save, icon);
     return true;
 }
 
 bool WorldMap::CreateWarringShips(const char *modelName1, const char *modelName2, float time, ATTRIBUTES *save1,
-                                  ATTRIBUTES *save2)
+                                  ATTRIBUTES *save2, const char *icon1,
+                                  const char *icon2)
 {
     static const float pi = 3.14159265359f;
     // Create ships
@@ -1239,6 +1251,8 @@ bool WorldMap::CreateWarringShips(const char *modelName1, const char *modelName2
     }
     ship1->SetSaveAttribute(save1);
     ship2->SetSaveAttribute(save2);
+    SetShipIcon(ship1, save1, icon1);
+    SetShipIcon(ship2, save2, icon2);
     return true;
 }
 
@@ -1290,6 +1304,19 @@ void WorldMap::ReleaseEncounters()
 }
 
 // Create an attribute to save the encounter parameters
+void WorldMap::SetShipIcon(WdmShip *ship, ATTRIBUTES *save, const char *icon)
+{
+    if (icon && icon[0])
+    {
+        if (save)
+            save->SetAttribute("icon", std::string_view(icon));
+    }
+    else if (save)
+        icon = save->GetAttribute("icon");
+    if (icon && icon[0])
+        ship->SetIcon(icon);
+}
+
 ATTRIBUTES *WorldMap::GetEncSaveData(const char *type, const char *retName)
 {
     if (!saveData)

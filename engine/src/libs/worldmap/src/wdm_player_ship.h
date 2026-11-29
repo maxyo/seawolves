@@ -49,6 +49,14 @@ class WdmPlayerShip : public WdmShip
     void ApplyPlayerMaxSpeed();
     bool SteerByStick(float dltTime);
 
+    // The ring of the area an encounter is met in (WMapDrawCircle held): it fades in and out at half its opacity a
+    // second and, while a chaser is inside, turns red over a second and pulses between 0.3 and 1.
+    void UpdateCircle(float dltTime);
+    void DrawCircle(VRenderer *rs);
+    float circleAlpha = 0.0f, circleRed = 0.0f;
+    bool circleRising = true, chaserInside = false;
+    int32_t circleTexture = -1;
+
     const SailControls &controls;
     bool hasStick;
     bool goForward;

@@ -18,6 +18,7 @@ class WdmRenderModel;
 class VRenderer;
 class WdmCamera;
 class WdmMapSea;
+class WdmShip;
 class WdmWindUI;
 class WdmEventWindow;
 class WdmWaitMenu;
@@ -102,15 +103,19 @@ class WorldMap : public Entity
     bool CreateStorm(bool isTornado, float time = -1.0f, ATTRIBUTES *save = nullptr);
     // Create a merchant's ship
     bool CreateMerchantShip(const char *modelName, const char *locNameStart, const char *locNameEnd, float kSpeed,
-                            float time = -1.0f, ATTRIBUTES *save = nullptr);
+                            float time = -1.0f, ATTRIBUTES *save = nullptr, const char *icon = nullptr);
     // boal Create a merchant's ship in coordinates
     bool CreateMerchantShipXZ(const char *modelName, float x1, float z1, float x2, float z2, float kSpeed,
-                              float time = -1.0f, ATTRIBUTES *save = nullptr);
+                              float time = -1.0f, ATTRIBUTES *save = nullptr, const char *icon = nullptr);
     // Create a ship that follows us
-    bool CreateFollowShip(const char *modelName, float kSpeed, float time = -1.0f, ATTRIBUTES *save = nullptr);
+    bool CreateFollowShip(const char *modelName, float kSpeed, float time = -1.0f, ATTRIBUTES *save = nullptr,
+                          const char *icon = nullptr);
     // Create a pair of warring ships
     bool CreateWarringShips(const char *modelName1, const char *modelName2, float time = -1.0f,
-                            ATTRIBUTES *save1 = nullptr, ATTRIBUTES *save2 = nullptr);
+                            ATTRIBUTES *save1 = nullptr, ATTRIBUTES *save2 = nullptr, const char *icon1 = nullptr,
+                            const char *icon2 = nullptr);
+    // A new encounter takes the icon the scripts name (kept in its save), one restored from a save the icon it saved.
+    static void SetShipIcon(WdmShip *ship, ATTRIBUTES *save, const char *icon);
     // Delete all encounters
     void ReleaseEncounters();
     // Create an attribute to save the encounter parameters
