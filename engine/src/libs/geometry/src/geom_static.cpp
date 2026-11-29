@@ -517,10 +517,19 @@ void GEOM::LoadSurfaces(const char *fname)
         SURFACE &surface = surface_[o];
         const MATERIAL &m = material[object[o].material];
         surface.occlusion_uv1 = m.texture_type[1] != TEXTURE_NONE && m.texture[1] >= 0;
-        const auto found = file.models.find(object[o].name);
-        if (found == file.models.end())
+        const auto find = [&](int32_t of) -> const scene::ModelMaterial * {
+            const auto found = file.models.find(object[of].name);
+            return found == file.models.end() ? nullptr : &found->second;
+        };
+        // A level of detail draws as the object it stands in for unless its entry says otherwise.
+        const int32_t chain = mesh_lods_.chain[o];
+        const bool level_of_detail = chain >= 0 && mesh_lods_.level[o] > 0;
+        const std::optional<scene::ModelMaterial> lod =
+            level_of_detail ? scene::LodMaterial(find(mesh_lods_.measured[size_t(chain)]), find(o)) : std::nullopt;
+        const scene::ModelMaterial *const own = level_of_detail ? (lod ? &*lod : nullptr) : find(o);
+        if (!own)
             continue;
-        const scene::ModelMaterial &entry = found->second;
+        const scene::ModelMaterial &entry = *own;
         if (entry.seabed)
         {
             seabed_.resize(rhead.nobjects);

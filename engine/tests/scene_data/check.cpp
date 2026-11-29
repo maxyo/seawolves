@@ -608,3 +608,22 @@ TEST_CASE("scene data of an installed game", "[.corpus]")
     }
     REQUIRE(failed == 0);
 }
+
+TEST_CASE("model materials: a level of detail takes its base object's")
+{
+    Report report;
+    const ModelSidecar sidecar = ParseModelSidecar(
+        R"({"models": {"House": {"rma_texture": "h_rma.dds", "PointLight": true, "point_shadow": true,
+                                 "fonar": {"halo_size": 1.0}},
+                       "House_lod2": {"rma_texture": "lod_rma.dds"},
+                       "Own_lod1": {"rma_texture": "own.dds", "separate_lod_material": true}}})",
+        report);
+    REQUIRE(report.ok());
+    const auto &m = sidecar.models;
+    const std::optional<ModelMaterial> lod = LodMaterial(&m.at("House"), &m.at("House_lod2"));
+    REQUIRE(lod);
+    CHECK((lod->rma_texture == "h_rma.dds" && !lod->point_light && !lod->point_shadow && !lod->fonar));
+    CHECK(LodMaterial(&m.at("House"), &m.at("Own_lod1"))->rma_texture == "own.dds");
+    CHECK(LodMaterial(nullptr, &m.at("Own_lod1"))->rma_texture == "own.dds");
+    CHECK(!LodMaterial(nullptr, &m.at("House_lod2")));
+}

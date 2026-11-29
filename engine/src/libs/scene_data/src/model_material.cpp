@@ -99,6 +99,8 @@ void ReadMaterial(Reader &reader, const Json &object, const std::string &path, M
             reader.Bool(value, child, material.alpha_ccw);
         else if (key == "shadow_cw")
             reader.Bool(value, child, material.shadow_cw);
+        else if (key == "separate_lod_material")
+            reader.Bool(value, child, material.separate_lod_material);
         else if (key == "point_shadow")
             reader.Bool(value, child, material.point_shadow);
         else if (key == "PointLight")
@@ -194,6 +196,19 @@ std::optional<std::string> MaterialTextureName(std::string_view path)
     if (!starts(kTextures) || name.size() == kTextures.size())
         return std::nullopt;
     return name.substr(kTextures.size());
+}
+
+std::optional<ModelMaterial> LodMaterial(const ModelMaterial *base, const ModelMaterial *own)
+{
+    if (own && own->separate_lod_material)
+        return *own;
+    if (!base)
+        return std::nullopt;
+    ModelMaterial material = *base;
+    material.fonar.reset();
+    material.point_light = false;
+    material.point_shadow = false;
+    return material;
 }
 
 std::vector<std::string> UndrawnMaterialKeys(const ModelMaterial &material)

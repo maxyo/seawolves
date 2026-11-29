@@ -87,6 +87,7 @@ struct ModelMaterial
     bool puddle_material = false;
     std::string puddle_mask_texture, puddle_normal_texture;
     std::optional<Fonar> fonar;
+    bool separate_lod_material = false; // a level of detail drawn with its own entry, not its base object's
 };
 
 struct ModelSidecar
@@ -99,6 +100,10 @@ ModelSidecar ParseModelSidecar(std::string_view json, Report &report);
 // A texture path of a material file ("Resource\\Textures\\Props\\Box_RMA.dds", or "Props\\Box_RMA.dds" written relative
 // to resource\textures) as the renderer names textures ("Props\\Box_RMA.dds"); nullopt for another resource folder.
 std::optional<std::string> MaterialTextureName(std::string_view path);
+// The material of a level of detail <base>_lod<N> (Caribbean Legend's rule): its own entry where that entry sets
+// separate_lod_material, else its base object's without the lamp (fonar, PointLight, point_shadow); nullopt: the
+// default material (no entry of its own that says so, and none for the base).
+std::optional<ModelMaterial> LodMaterial(const ModelMaterial *base, const ModelMaterial *own);
 // The keys of a material that the renderer's material programs do not draw (renderer_bgfx README, "Materials").
 std::vector<std::string> UndrawnMaterialKeys(const ModelMaterial &material);
 
