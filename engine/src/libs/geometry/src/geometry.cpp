@@ -433,8 +433,6 @@ const storm::scene_data::MeshLodProfile *GEOM_SERVICE_R::MeshLodProfile(const st
                 spdlog::error("mesh LODs: {}: {}", kFile, error);
             for (const std::string &key : report.unknown_keys)
                 spdlog::warn("mesh LODs: {}: {} is not read", kFile, key);
-            if (std::ranges::any_of(lod_profiles_->profiles, [](const auto &p) { return p.second.transition_ms > 0; }))
-                spdlog::warn("mesh LODs: the cross-fade between levels (transition_ms) is not drawn: they switch at once");
         }
     }
     const auto found = lod_profiles_->profiles.find(name);

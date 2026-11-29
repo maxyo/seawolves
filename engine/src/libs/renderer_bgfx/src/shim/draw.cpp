@@ -771,6 +771,7 @@ void Device::apply_ff_fragment(bool ps_port, bool specialised, uint32_t fog_mode
     fs[3][1] = rs[D3DRS_SPECULARENABLE] && !ps_port ? 1.0f : 0.0f;
     fs[3][2] = static_cast<float>(stage_count);
     set_uniform(U_FS, &fs[0][0], 4);
+    set_uniform(U_LOD_FADE, lod_fade_, 1);
 }
 
 // ---------------------------------------------------------------------------
@@ -1559,7 +1560,7 @@ bool Device::choose_program(const DrawCall &call, const LayoutInfo &layout, uint
     // Nothing of this draw can be discarded (no user clip plane, no alpha test that can fail): its shader's opaque
     // twin, which keeps early depth and the tile GPUs' hidden-surface removal (ff_finish.sh FF_OPAQUE; the ports'
     // twins: CMakeLists.txt).
-    if (!(s.rs[D3DRS_CLIPPLANEENABLE] & 1) && !draw_alpha_test)
+    if (!(s.rs[D3DRS_CLIPPLANEENABLE] & 1) && !draw_alpha_test && lod_fade_[2] < 0.5f)
         if (const uint32_t twin = opaque_twin(fs_id); twin != UINT32_MAX)
         {
             fs_id = twin;

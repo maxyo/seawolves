@@ -145,6 +145,7 @@ Device::Device(SDL_Window *sdl_window, const D3DPRESENT_PARAMETERS &present) : w
         {U_STAGE, "u_ffStage", bgfx::UniformType::Vec4, kFfStages * 3},
         {U_FADE, "u_ffFade", bgfx::UniformType::Vec4, 1},
         {U_FS, "u_ffFs", bgfx::UniformType::Vec4, 4},
+        {U_LOD_FADE, "u_ffLodFade", bgfx::UniformType::Vec4, 1},
         {U_TOWN_RATIO, "u_ffTownRatio", bgfx::UniformType::Vec4, 1},
         {U_VSC, "u_vsc", bgfx::UniformType::Vec4, kVsConstants},
         {U_PSC, "u_psc", bgfx::UniformType::Vec4, kPsConstants},

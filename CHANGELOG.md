@@ -4,6 +4,8 @@
 
 **Русский**
 
+- Caribbean Legend: уровни детализации зданий и предметов сменяют друг друга плавно, как в самой игре (за доли
+  секунды, растворением), а не скачком.
 - Caribbean Legend: поле зрения камеры — как в самой игре: на вытянутом экране телефона (20:9) видно больше по бокам
   и по высоте, на экране 4:3 — уже; на 16:9 ничего не меняется. «Каждому своё» — как раньше.
 - Caribbean Legend: лучи солнца и луны — как в самой игре: свет неба вокруг светила расходится лучами между крышами
@@ -340,6 +342,8 @@
 
 **English**
 
+- Caribbean Legend: the detail levels of buildings and props blend into each other as in the game (a dissolve over a
+  fraction of a second) instead of popping.
 - Caribbean Legend: the camera's field of view as in the game: a long phone screen (20:9) shows more to the sides and
   in height, a 4:3 screen less; nothing changes at 16:9. To Each His Own is unchanged.
 - Caribbean Legend: sun and moon shafts as the game draws them: the sky's light round the sun or moon streams between

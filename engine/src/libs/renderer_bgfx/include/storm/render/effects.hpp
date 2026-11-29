@@ -199,6 +199,9 @@ void SetEffectsWorldOrigin(const glm::vec3 &origin);
 // Renderer, whenever it sets its camera: the device view of the camera. The effects that place the sun on the screen
 // use it, not the view of the scene's last draw, which may be one in camera space (an identity view).
 void SetEffectsCameraView(const glm::mat4 &view);
+// GEOM, around the draws of one level of a mesh LOD cross-fade: `progress` 0..1 of the fade, the level coming in or
+// going out; each covers its share of an 8x8 dither (ff_finish.sh). Progress < 0: the draws that follow are whole.
+void SetEffectsLodFade(float progress, bool incoming);
 
 // The actual controlled character/main ship, in absolute world coordinates: prioritises pending texture generation.
 // Separate from the camera (third-person, dialogue and free-camera views must not move the priority anchor).

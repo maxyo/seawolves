@@ -91,6 +91,10 @@ class GEOM_SERVICE_R final : public GEOM_SERVICE
     {
         storm::render::SetEffectsSway(sway);
     }
+    void SetLodFade(float progress, bool incoming) override
+    {
+        storm::render::SetEffectsLodFade(progress, incoming);
+    }
     void ReleaseTexture(GEOS::ID tex);
 
     GEOS::ID CreateVertexBuffer(int32_t type, int32_t size);

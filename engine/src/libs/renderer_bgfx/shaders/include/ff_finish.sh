@@ -12,6 +12,22 @@
 // [2] fog start, fog end, fog density, alpha ref  [3] alpha func (0 = off, else D3DCMP), specular add, stage count, fog depth is in v_fog.z
 uniform vec4 u_ffFs[4];
 uniform vec4 u_ffDepthBias; // x: D3DRS_SLOPESCALEDEPTHBIAS (STORM_SLOPE_BIAS shaders only)
+// A mesh LOD cross-fade (render::SetEffectsLodFade). x: progress 0..512, y: 1 = the level coming in, z: 1 = on
+uniform vec4 u_ffLodFade;
+
+// The two levels of a mesh LOD cross-fade cover complementary pixels of an 8x8 ordered dither, the incoming one
+// those whose rank is below the progress (Caribbean Legend's mesh_lod_dither.h).
+bool ffLodFadeKilled(vec2 fragCoord)
+{
+    if (u_ffLodFade.z < 0.5)
+        return false;
+    ivec2 p = ivec2(fragCoord) & ivec2(7, 7);
+    int xy = p.x ^ p.y;
+    int rank = ((xy & 1) << 5) | ((p.y & 1) << 4) | ((xy & 2) << 2) | ((p.y & 2) << 1) | ((xy & 4) >> 1) |
+               ((p.y & 4) >> 2);
+    bool incoming = float(rank * 4 + 2) < u_ffLodFade.x;
+    return u_ffLodFade.y > 0.5 ? !incoming : incoming;
+}
 
 #ifdef FX_FF_COVERAGE
 #include "fx_coverage.sh"
@@ -20,15 +36,16 @@ uniform vec4 u_ffDepthBias; // x: D3DRS_SLOPESCALEDEPTHBIAS (STORM_SLOPE_BIAS sh
 uniform vec4 u_fxCoverage;
 #endif
 
-// fog: v_fog; uv0: v_texcoord0.xy; specular: v_color1.rgb (stage inputs, passed in: storm_common.sh).
-vec4 ffFinishWith(vec4 color, vec4 fog, vec2 uv0, vec3 specular)
+// fog: v_fog; uv0: v_texcoord0.xy; specular: v_color1.rgb (stage inputs, passed in: storm_common.sh); fragCoord:
+// gl_FragCoord.xy, which only main() can read (shaderc's HLSL path): ffFinishWith passes it.
+vec4 ffFinishAt(vec4 color, vec4 fog, vec2 uv0, vec3 specular, vec2 fragCoord)
 {
     // FF_OPAQUE: the twin of a shader for draws without a clip plane and without an alpha test (the shim picks it,
     // draw.cpp opaque_twin): a shader that can discard loses early depth and hidden-surface removal on tile GPUs.
 #ifndef FF_OPAQUE
     // One discard, at the end, outside every branch: the clip plane and the alpha test only decide it here. With a
     // discard in each nested branch PowerVR's Vulkan compiler failed the pipeline (VK_ERROR_UNKNOWN, D-Series).
-    bool killed = fog.y < 0.0;
+    bool killed = fog.y < 0.0 || ffLodFadeKilled(fragCoord);
     float func = u_ffFs[3].x;
 #ifdef FX_FF_COVERAGE
     // Only for GREATER / GREATEREQUAL tests against the stage-0 texture's alpha (the CPU checks it).
@@ -72,6 +89,7 @@ vec4 ffFinishWith(vec4 color, vec4 fog, vec2 uv0, vec3 specular)
 #endif
     return color;
 }
+#define ffFinishWith(color, fog, uv0, specular) ffFinishAt(color, fog, uv0, specular, gl_FragCoord.xy)
 #define ffFinish(color) ffFinishWith(color, v_fog, v_texcoord0.xy, v_color1.rgb)
 
 // D3DRS_SLOPESCALEDEPTHBIAS (bgfx has no polygon offset): depth + bias * max(|dz/dx|, |dz/dy|), written by the

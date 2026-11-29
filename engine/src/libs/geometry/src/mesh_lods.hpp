@@ -1,6 +1,7 @@
 // Mesh LOD chains: a model's objects <name>_lod1.._lodN are coarser copies of its object <name>, one of them drawn at a
 // time by the size the object takes on screen (storm::scene_data::MeshLodProfile, the profile named by the model's
-// material file, else "Default"). Levels switch at once: the profile's cross-fade is not drawn.
+// material file, else "Default"); over the profile's transition_ms the level before and the new one draw together,
+// dithered (GEOM::Draw, render::SetEffectsLodFade).
 #pragma once
 
 #include <algorithm>

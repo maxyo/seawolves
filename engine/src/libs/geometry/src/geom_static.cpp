@@ -16,6 +16,7 @@ Import library main file
 #include <storm/scene_data/scene_data.hpp>
 
 #include <cfloat>
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -453,6 +454,8 @@ GEOM::GEOM(const char *fname, const char *lightname, GEOM_SERVICE &_srv, int32_t
         for (auto &passes : lod_chosen_)
             passes.fill(-1);
         lod_drawn_.assign(mesh_lods_.measured.size(), 0);
+        lod_fade_.assign(mesh_lods_.measured.size(), {});
+        lod_progress_.assign(mesh_lods_.measured.size(), 1.0f);
     }
 }
 
@@ -629,8 +632,10 @@ void GEOM::ChooseMeshLods() const
 {
     namespace render_lod = storm::render::far_lod;
     const render_lod::View &view = render_lod::view;
+    const double now = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
     for (size_t c = 0; c < mesh_lods_.measured.size(); ++c)
     {
+        lod_progress_[c] = 1.0f;
         if (!view.valid || !lod_profile_)
         {
             lod_drawn_[c] = 0;
@@ -642,8 +647,20 @@ void GEOM::ChooseMeshLods() const
         if (!view.ortho)
             screen /= std::max(glm::distance(center, view.camera) * view.scale, 0.01f);
         int8_t &chosen = lod_chosen_[c][render_lod::pass];
+        const bool first = chosen < 0; // the first level a pass shows comes in whole
         chosen = int8_t(storm::geometry::MeshLodLevel(screen, chosen, lod_profile_->screen_size, lod_profile_->hysteresis));
         lod_drawn_[c] = uint8_t(storm::geometry::MeshLodDrawn(chosen, mesh_lods_.levels[c]));
+        LodFade &fade = lod_fade_[c][render_lod::pass];
+        if (first)
+            fade = {lod_drawn_[c], lod_drawn_[c], now};
+        if (fade.to != lod_drawn_[c])
+        {
+            fade.from = fade.to;
+            fade.to = lod_drawn_[c];
+            fade.start = now;
+        }
+        if (fade.from != fade.to && lod_profile_->transition_ms > 0.0f)
+            lod_progress_[c] = float((now - fade.start) * 1000.0 / lod_profile_->transition_ms);
     }
 }
 
@@ -657,8 +674,20 @@ void GEOM::Draw(const PLANE *pl, int32_t np, MATERIAL_FUNC mtf) const
     {
         if (!(object[o].flags & VISIBLE))
             continue;
-        if (const int32_t chain = mesh_lods_.chain[o]; chain >= 0 && mesh_lods_.level[o] != lod_drawn_[size_t(chain)])
-            continue;
+        // A chain shows its chosen level; while it fades from the one before, both, each on its share of a dither.
+        float fade = -1.0f;
+        bool incoming = false;
+        if (const int32_t chain = mesh_lods_.chain[o]; chain >= 0)
+        {
+            const size_t c = size_t(chain);
+            incoming = mesh_lods_.level[o] == lod_drawn_[c];
+            const bool fading = lod_progress_[c] < 1.0f;
+            if (!incoming &&
+                !(fading && mesh_lods_.level[o] == lod_fade_[c][storm::render::far_lod::pass].from))
+                continue;
+            if (fading)
+                fade = lod_progress_[c];
+        }
         // clip by external planes
         int32_t cp;
         for (cp = 0; cp < np; cp++)
@@ -693,8 +722,12 @@ void GEOM::Draw(const PLANE *pl, int32_t np, MATERIAL_FUNC mtf) const
             srv.SetIndexBuffer(idx_buff);
             continue;
         }
+        if (fade >= 0.0f)
+            srv.SetLodFade(fade, incoming);
         srv.DrawIndexedPrimitive(object[o].start_vertex, object[o].num_vertices, vb->stride, object[o].striangle * 3,
                                  object[o].ntriangles);
+        if (fade >= 0.0f)
+            srv.SetLodFade(-1.0f, false);
     }
     if (!surface_.empty())
         srv.SetSurface(nullptr);

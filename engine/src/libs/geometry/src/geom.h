@@ -87,12 +87,20 @@ class GEOM : public GEOS
     // object's lowest and highest vertex y).
     std::vector<std::optional<storm::render::EffectsSway>> sway_;
     // The mesh LOD chains (empty: none), their profile (null: each draws its level 0), and per chain the level chosen
-    // last in each pass and the one this draw shows.
+    // last in each pass and the one this draw shows; per chain and pass the cross-fade from the level shown before
+    // (the profile's transition_ms: both levels draw, dithered).
     storm::geometry::MeshLods mesh_lods_;
     std::string lod_profile_name_; // the material file's "lod" profile
     const storm::scene_data::MeshLodProfile *lod_profile_ = nullptr;
     mutable std::vector<std::array<int8_t, storm::render::far_lod::kPasses>> lod_chosen_;
     mutable std::vector<uint8_t> lod_drawn_;
+    struct LodFade
+    {
+        uint8_t from = 0, to = 0;
+        double start = 0.0; // seconds (steady clock) when `to` was chosen
+    };
+    mutable std::vector<std::array<LodFade, storm::render::far_lod::kPasses>> lod_fade_;
+    mutable std::vector<float> lod_progress_; // this draw's fade per chain: 0..1, 1 or more = only lod_drawn_ shows
     void ChooseMeshLods() const;
     void GuessSway(const std::vector<glm::vec2> &heights, const std::vector<bool> &plants);
     void LoadSurfaces(const char *fname);

@@ -404,6 +404,9 @@ class GEOM_SERVICE
     virtual void SetSurface(const GEOS::SURFACE *surface) = 0;
     // The draws that follow bend in the wind so (null: they stand still).
     virtual void SetSway(const storm::render::EffectsSway *sway) = 0;
+    // The draws that follow are one level of a mesh LOD cross-fade, `progress` 0..1, coming in or going out
+    // (progress < 0: whole).
+    virtual void SetLodFade(float progress, bool incoming) = 0;
 
     virtual GEOS::ID CreateVertexBuffer(int32_t type, int32_t size) = 0;
     virtual void *LockVertexBuffer(GEOS::ID vb) = 0;

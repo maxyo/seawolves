@@ -711,6 +711,14 @@ struct Device final : Object
     // A view for a bgfx::blit out of `source` into a read-back texture (Target lane, ViewSchedule).
     uint16_t blit_view(bgfx::TextureHandle source);
     static Device *current; // the one device (effects hooks reach it through the public render API)
+    // The next draws are one level of a mesh LOD cross-fade (render::SetEffectsLodFade): `progress` 0..1 of it, the
+    // level coming in or going out; progress < 0: none. Such a draw keeps its discarding shader (ff_finish.sh).
+    void set_lod_fade(float progress, bool incoming)
+    {
+        lod_fade_[0] = progress * 512.0f;
+        lod_fade_[1] = incoming ? 1.0f : 0.0f;
+        lod_fade_[2] = progress >= 0.0f ? 1.0f : 0.0f;
+    }
     bgfx::ProgramHandle program(uint32_t vs_id, uint32_t fs_id);
     // Creates program(vs_id, fs_id) unless it exists, within `budget` (reduced when one is created): the effects
     // prepare the programs of new settings ahead of their first draw. False when the budget is spent.
@@ -782,7 +790,8 @@ struct Device final : Object
     // D3DSAMP_BORDERCOLOR values in bgfx palette entries (BGFX_SAMPLER_BORDER_COLOR), allocated on first use.
     mutable std::vector<DWORD> border_colors;
     uint32_t border_color_index(DWORD color) const;
-    D3DMATRIX scene_proj{}; // projection of the last perspective draw into the game picture
+    float lod_fade_[4] = {}; // set_lod_fade: x progress 0..512, y incoming, z on
+    D3DMATRIX scene_proj{};  // projection of the last perspective draw into the game picture
     uint16_t view = 0;
     // The current view's depth pre-pass twin, run right before it on the same frame buffer (UINT16_MAX: none), and
     // the position uniforms its draws last sent: the twin runs before every draw of its view.
@@ -849,6 +858,7 @@ struct Device final : Object
         U_STAGE,
         U_FADE,
         U_FS,
+        U_LOD_FADE,
         U_TOWN_RATIO,
         U_VSC,
         U_PSC,

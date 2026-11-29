@@ -284,6 +284,9 @@ class Service final : public GEOM_SERVICE
     void SetSurface(const GEOS::SURFACE *) override
     {
     }
+    void SetLodFade(float, bool) override
+    {
+    }
     void SetSway(const storm::render::EffectsSway *) override
     {
     }
