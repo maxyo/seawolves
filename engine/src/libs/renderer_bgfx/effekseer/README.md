@@ -31,8 +31,9 @@ Only the runtime and the generator are built from the pinned trees; nothing is v
   scene. The projection is the scene's D3D projection in the backend's clip space (`effects::BackendProjection`, the
   same as the fx world passes); a bottom-left-origin target flips Y, so culling swaps its winding (`mirror_winding`).
 - Light: lit nodes take the scene's light each frame as Caribbean Legend's engine hands it to its effect renderer: the
-  direction towards the sun or the moon, the direct light's colour and the sky's fill (`environment::State`
-  `light_color`, `fill_color` x `fill_intensity`), each clipped to 1. The effects `SetNightAmbient` lists (the game's
+  direction the light travels, from the sun or the moon (its six-way smoke materials face the light by negating it),
+  the direct light's colour and the sky's fill (`environment::State` `light_color`, `fill_color` x `fill_intensity`),
+  each clipped to 1, without the exposure and without the surfaces' scale (`surface_scale`). The effects `SetNightAmbient` lists (the game's
   `_smoke_lighting`) play on a layer of their own and are drawn in a second pass whose fill is scaled by the night
   scale, blended to 1 by the sky's daylight (`twilight`); indoors it is 1.
 - Not drawn, reported by name per effect when it loads: distortion nodes (no copy of the scene behind them), nodes

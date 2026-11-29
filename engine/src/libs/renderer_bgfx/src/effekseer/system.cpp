@@ -275,10 +275,11 @@ Effekseer::Color color8(const glm::vec3 &c)
 }
 
 // The light a lit effect node takes, as Caribbean Legend's engine hands it to its effect renderer each frame: the
-// direction towards the sun or the moon, the direct light's colour and the sky's fill, each clipped to 1.
+// direction the light travels (from the sun or the moon: that game's six-way smoke materials negate it to face the
+// light), the direct light's colour and the sky's fill, each clipped to 1.
 void set_scene_light(EffekseerRenderer::Renderer &renderer, const environment::State &env, float fill_scale)
 {
-    renderer.SetLightDirection({env.light_dir.x, env.light_dir.y, env.light_dir.z});
+    renderer.SetLightDirection({-env.light_dir.x, -env.light_dir.y, -env.light_dir.z});
     renderer.SetLightColor(color8(env.light_color));
     renderer.SetLightAmbientColor(color8(env.fill_color * env.fill_intensity * fill_scale));
 }
