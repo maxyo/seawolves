@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <numbers>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -52,6 +53,29 @@ inline float SliderHeight(float slider, float distance, float cameraY)
         return k - (slider + 100.0f) * k * 0.01f;
     }
     return 0.0f;
+}
+
+// A fort cannon `along` the aim's line and `across` it from the camera, the aim at `distance`: its score as the
+// aim's target (smaller is better), none beyond 15 m across, nearer than 25 m or 25 m off the aim's distance.
+inline std::optional<float> FortCannonScore(float along, float across, float distance)
+{
+    const float off = along - distance;
+    if (along < kMinDistance || across > 15.0f || std::abs(off) > 25.0f)
+        return std::nullopt;
+    return across * across / 225.0f + off * off / 625.0f;
+}
+
+// A fort passed over by CannonTargetSwitch stays passed over while one of its cannons is ahead within 30 m of the
+// aim's line and 50 m of its distance.
+inline bool FortStaysPassedOver(float along, float across, float distance)
+{
+    return along > 0.0f && across <= 30.0f && std::abs(along - distance) <= 50.0f;
+}
+
+// A trace towards a target `distance` away sees it when it reaches within 1 % of the way, 2 m at most.
+inline bool TraceSees(float reached, float distance)
+{
+    return distance > 0.001f && reached >= 1.0f - std::min(2.0f / distance, 0.01f);
 }
 
 // The aim's first distance: where the camera's heading leaves the circle of half the range around the ship.

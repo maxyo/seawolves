@@ -70,3 +70,26 @@ TEST_CASE("the crosshair balls gather by the density and chase with their axes a
     REQUIRE(moved.height == Approx(0.1f));
     REQUIRE(SliderToDistance(DistanceToSlider(300.0f, 700.0f), 700.0f) == Approx(300.0f));
 }
+
+TEST_CASE("the aim takes the fort cannon nearest its line and distance, one it sees")
+{
+    using namespace storm::sea_ai::aim;
+    // within 15 m across, 25 m along of the aim, beyond the nearest aim
+    REQUIRE(FortCannonScore(300.0f, 0.0f, 300.0f) == Approx(0.0f));
+    REQUIRE(FortCannonScore(310.0f, 6.0f, 300.0f) == Approx(36.0f / 225.0f + 100.0f / 625.0f));
+    REQUIRE_FALSE(FortCannonScore(300.0f, 15.5f, 300.0f));
+    REQUIRE_FALSE(FortCannonScore(330.0f, 0.0f, 300.0f));
+    REQUIRE_FALSE(FortCannonScore(20.0f, 0.0f, 20.0f));
+    // across weighs by 15 m, along by 25 m: 10 m across loses to 10 m along
+    REQUIRE(*FortCannonScore(300.0f, 10.0f, 300.0f) > *FortCannonScore(310.0f, 0.0f, 300.0f));
+    // a passed-over fort stays so while a cannon is ahead within 30 m across and 50 m of the distance
+    REQUIRE(FortStaysPassedOver(340.0f, 30.0f, 300.0f));
+    REQUIRE_FALSE(FortStaysPassedOver(360.0f, 0.0f, 300.0f));
+    REQUIRE_FALSE(FortStaysPassedOver(-10.0f, 0.0f, 30.0f));
+    // seen: the trace reaches within 1 % of the way, 2 m at most
+    REQUIRE(TraceSees(2.0f, 400.0f));
+    REQUIRE(TraceSees(0.996f, 400.0f));
+    REQUIRE_FALSE(TraceSees(0.994f, 400.0f));
+    REQUIRE(TraceSees(0.991f, 100.0f));
+    REQUIRE_FALSE(TraceSees(0.5f, 100.0f));
+}

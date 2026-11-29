@@ -13,6 +13,7 @@
 
 #include <spdlog/spdlog.h>
 
+#include <limits>
 #include <stdexcept>
 
 namespace aim = storm::sea_ai::aim;
@@ -112,6 +113,8 @@ void AICannonAim::Enter()
     lockHold_ = lockGrace_ = 0.0f;
     target_ = passedOver_ = nullptr;
     targetShip_ = nullptr;
+    fort_ = -1;
+    fortLost_ = fortLift_ = 0.0f;
     aimValid_ = false;
     balls_.assign(bort->aCannons.size(), Ball{});
     for (size_t i = 0; i < balls_.size(); i++)
@@ -138,6 +141,7 @@ void AICannonAim::Leave()
     lockGrace_ = 0.0f;
     target_ = passedOver_ = nullptr;
     targetShip_ = nullptr;
+    fort_ = -1;
     core.Send_Message(FireCamera(), "llffffff", MSG_FIRE_CAMERA_SET_RETICLE, 0, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
 }
 
@@ -224,7 +228,6 @@ bool AICannonAim::OnShipScreen(const AIShip &ship, const glm::vec3 &p) const
 AIShip *AICannonAim::FindTargetShip(float azimuth, float aimHeight, const glm::vec3 &camera, float &nearSide)
 {
     AIShip *best = nullptr;
-    bool keepPassedOver = false;
     const glm::vec3 dir(sinf(azimuth), 0.0f, cosf(azimuth));
     for (auto *other : AIShip::AIShips)
     {
@@ -275,7 +278,7 @@ AIShip *AICannonAim::FindTargetShip(float azimuth, float aimHeight, const glm::v
             continue;
         if (passed)
         {
-            keepPassedOver = true;
+            keepPassedOver_ = true;
             continue;
         }
         if (distance_ >= nearS - 25.0f && distance_ <= farS + 25.0f && moved_ && nearS < nearSide)
@@ -284,9 +287,123 @@ AIShip *AICannonAim::FindTargetShip(float azimuth, float aimHeight, const glm::v
             nearSide = nearS;
         }
     }
-    if (!keepPassedOver)
-        passedOver_ = nullptr;
     return best;
+}
+
+// The live cannon of a fort in normal mode nearest the aim's line within 15 m across and 25 m of the aim's distance,
+// in the board's zone, seen from the camera (nothing between); a fort passed over by CannonTargetSwitch stays passed
+// over while one of its cannons is within 30 m of the line and 50 m of the distance.
+bool AICannonAim::FindTargetFort(float azimuth, const glm::vec3 &camera, int32_t &fortIndex, uint32_t &cannonIndex)
+{
+    if (!AIFort::pAIFort)
+        return false;
+    const glm::vec2 dir(sinf(azimuth), cosf(azimuth));
+    float best = std::numeric_limits<float>::infinity();
+    for (uint32_t f = 0; f < AIFort::pAIFort->GetNumForts(); f++)
+    {
+        auto *fort = AIFort::pAIFort->GetFort(f);
+        if (!fort->isNormalMode())
+            continue;
+        const bool passed = fort->GetACharacter() == passedOver_;
+        for (uint32_t i = 0; i < fort->GetAllCannonsNum(); i++)
+        {
+            const AICannon *cannon = fort->GetCannon(i);
+            if (cannon->isDamaged())
+                continue;
+            const glm::vec3 p = cannon->GetPos();
+            const glm::vec2 d(p.x - camera.x, p.z - camera.z);
+            const float along = glm::dot(d, dir), across = std::abs(dir.y * d.x - dir.x * d.y);
+            if (passed)
+            {
+                keepPassedOver_ = keepPassedOver_ || aim::FortStaysPassedOver(along, across, distance_);
+                continue;
+            }
+            const auto score = aim::FortCannonScore(along, across, distance_);
+            if (!moved_ || !score || glm::length(d) > range_ || !InBoardZone(p))
+                continue;
+            if (*score < best)
+            {
+                best = *score;
+                fortIndex = static_cast<int32_t>(f);
+                cannonIndex = i;
+            }
+        }
+    }
+    if (fortIndex < 0)
+        return false;
+    // seen from the camera: nothing between
+    auto *fort = AIFort::pAIFort->GetFort(fortIndex);
+    const glm::vec3 p = fort->GetCannon(cannonIndex)->GetPos();
+    const float distance = glm::length(p - camera);
+    const entid_t exclude[] = {ship_->GetShipEID(), fort->GetModelEID()};
+    const float reached = AIHelper::pCollide->Trace(core.GetEntityIds(SUN_TRACE), camera, p, exclude, 2);
+    if (aim::TraceSees(reached, distance))
+        return true;
+    fortIndex = -1;
+    return false;
+}
+
+// Whether `p` falls within the screen rectangle of the fort's model.
+bool AICannonAim::OnFortScreen(int32_t fortIndex, const glm::vec3 &p) const
+{
+    MODEL *model = AIFort::pAIFort->GetFort(fortIndex)->GetModel();
+    NODE *node = model ? model->GetNode(0) : nullptr;
+    if (!node || !node->geo)
+        return false;
+    glm::vec2 sp;
+    float w;
+    if (!ProjectToScreen(p, sp, w))
+        return false;
+    GEOS::INFO info;
+    node->geo->GetInfo(info);
+    const glm::vec3 centre(info.boxcenter.x, info.boxcenter.y, info.boxcenter.z);
+    const glm::vec3 half(info.boxsize.x * 0.5f, info.boxsize.y * 0.5f, info.boxsize.z * 0.5f);
+    glm::vec2 lo(1e9f), hi(-1e9f);
+    bool any = false;
+    for (int i = 0; i < 8; i++)
+    {
+        const glm::vec3 corner =
+            centre + glm::vec3((i & 1 ? 1 : -1) * half.x, (i & 2 ? 1 : -1) * half.y, (i & 4 ? 1 : -1) * half.z);
+        glm::vec2 s;
+        float cw;
+        if (!ProjectToScreen(storm::math::transformPoint(node->glob_mtx, corner), s, cw))
+            continue;
+        lo = glm::min(lo, s);
+        hi = glm::max(hi, s);
+        any = true;
+    }
+    return any && sp.x >= lo.x && sp.x <= hi.x && sp.y >= lo.y && sp.y <= hi.y;
+}
+
+// The held fort cannon stays while its fort lives and the aim's line, at the cannon's distance, stays on the fort's
+// screen rectangle; off it for 0.2 s the fort is let go and passed over.
+bool AICannonAim::HeldFort(float azimuth, float aimHeight, const glm::vec3 &camera, float dt, bool &release)
+{
+    if (release)
+        return false;
+    auto *fort = AIFort::pAIFort && static_cast<uint32_t>(fort_) < AIFort::pAIFort->GetNumForts()
+                     ? AIFort::pAIFort->GetFort(fort_)
+                     : nullptr;
+    if (!fort || !fort->isNormalMode())
+    {
+        passedOver_ = target_;
+        release = true;
+        return false;
+    }
+    const float d =
+        std::max(glm::length(glm::vec2(fortCannonPos_.x - camera.x, fortCannonPos_.z - camera.z)), aim::kMinDistance);
+    const glm::vec3 p = ClampToBoard(glm::vec3(camera.x + sinf(azimuth) * d, aimHeight, camera.z + cosf(azimuth) * d));
+    if (OnFortScreen(fort_, p))
+    {
+        fortLost_ = 0.0f;
+        return true;
+    }
+    fortLost_ += std::max(dt, 0.0f);
+    if (fortLost_ < 0.2f)
+        return true;
+    passedOver_ = target_;
+    release = true;
+    return false;
 }
 
 AICannonAim::BoardChase &AICannonAim::Chase(const std::string &board)
@@ -437,6 +554,7 @@ void AICannonAim::Execute(float dt)
         for (auto *other : AIShip::AIShips)
             if (other != ship_ && !other->isDead() && other->GetACharacter() == target_)
                 lockedShip = other;
+    const bool lockedFort = locked_ && fort_ >= 0;
 
     // distance and height
     const auto unlocked = [&] {
@@ -448,7 +566,7 @@ void AICannonAim::Execute(float dt)
     else
     {
         heightSlider_ = std::min(heightSlider_ + v, 300.0f);
-        if (!lockedShip && heightSlider_ < -100.0f)
+        if (!lockedShip && !lockedFort && heightSlider_ < -100.0f)
         {
             locked_ = false;
             lockHold_ = 0.0f;
@@ -469,7 +587,7 @@ void AICannonAim::Execute(float dt)
         distance_ = std::clamp(glm::length(glm::vec2(p1.x - camera.x, p1.z - camera.z)), aim::kMinDistance, range_);
         ay_ = aim::WrapPi(atan2f(p1.x - camera.x, p1.z - camera.z) - base);
     }
-    const float azimuth = base + ay_;
+    float azimuth = base + ay_;
 
     const float hy = aim::SliderHeight(heightSlider_, distance_, camera.y);
     if (!locked_ && sea_)
@@ -477,15 +595,16 @@ void AICannonAim::Execute(float dt)
         const float h = sea_->WaveXZ(camera.x + sinf(azimuth) * distance_, camera.z + cosf(azimuth) * distance_);
         seaHeight_ = StepTowards(seaHeight_, h, 4.0f * std::max(dt, 0.0f));
     }
-    const float height = hy + seaHeight_;
+    const float height = hy + seaHeight_ + fortLift_;
 
     // the locked ship must stay on the aim's line
     float nearSide = range_;
     AIShip *shipTarget = nullptr;
     if (lockedShip)
     {
+        const glm::vec3 at = lockedShip->GetPos();
         const float dist =
-            std::clamp(glm::length(glm::vec2(ship.x - camera.x, ship.z - camera.z)), aim::kMinDistance, range_);
+            std::clamp(glm::length(glm::vec2(at.x - camera.x, at.z - camera.z)), aim::kMinDistance, range_);
         const glm::vec3 p = ClampToBoard(
             glm::vec3(camera.x + sinf(azimuth) * dist, height + aim::kAimLift, camera.z + cosf(azimuth) * dist));
         if (!OnShipScreen(*lockedShip, p))
@@ -501,10 +620,38 @@ void AICannonAim::Execute(float dt)
             nearSide = dist;
         }
     }
-    if (!shipTarget && !release)
+
+    // forts, before ships: a held fort cannon stays while the aim stays on its fort, else the best cannon on the line
+    keepPassedOver_ = false;
+    int32_t fortTarget = -1;
+    uint32_t fortCannon = 0;
+    bool fortHeld = false;
+    if (!lockedShip)
+    {
+        if (lockedFort)
+        {
+            fortHeld = HeldFort(azimuth, height + aim::kAimLift, camera, dt, release);
+            if (fortHeld)
+            {
+                fortTarget = fort_;
+                fortCannon = fortCannon_;
+            }
+            else
+            {
+                locked_ = false;
+                lockHold_ = 0.0f;
+            }
+        }
+        else if (!release)
+            FindTargetFort(azimuth, camera, fortTarget, fortCannon);
+    }
+
+    if (!shipTarget && !release && fortTarget < 0)
         shipTarget = FindTargetShip(azimuth, height + aim::kAimLift, camera, nearSide);
     else
         FindTargetShip(azimuth, height + aim::kAimLift, camera, nearSide); // keeps the passed-over target's mark
+    if (!keepPassedOver_ && !release)
+        passedOver_ = nullptr;
 
     if (shipTarget)
     {
@@ -512,19 +659,46 @@ void AICannonAim::Execute(float dt)
         slider_ = aim::DistanceToSlider(distance_, range_);
         target_ = shipTarget->GetACharacter();
         targetRelation_ = Helper.GetRelation(ship_->GetACharacter(), target_);
+        fort_ = -1;
+    }
+    else if (fortTarget >= 0)
+    {
+        auto *fort = AIFort::pAIFort->GetFort(fortTarget);
+        if (!fortHeld)
+        {
+            fortCannonPos_ = fort->GetCannon(fortCannon)->GetPos();
+            fortLost_ = 0.0f;
+        }
+        fort_ = fortTarget;
+        fortCannon_ = fortCannon;
+        target_ = fort->GetACharacter();
+        targetRelation_ = Helper.GetRelation(ship_->GetACharacter(), target_);
+        distance_ = std::clamp(glm::length(glm::vec2(fortCannonPos_.x - camera.x, fortCannonPos_.z - camera.z)),
+                               aim::kMinDistance, range_);
+        slider_ = aim::DistanceToSlider(distance_, range_);
+        if (!fortHeld)
+        {
+            // a new cannon: the aim turns onto it, its height kept as the lift
+            fortLift_ += hy;
+            heightSlider_ = 0.0f;
+            ay_ = aim::WrapPi(atan2f(fortCannonPos_.x - camera.x, fortCannonPos_.z - camera.z) - base);
+            azimuth = base + ay_;
+        }
     }
     else
     {
         target_ = nullptr;
         targetRelation_ = 0;
+        fort_ = -1;
     }
     targetShip_ = shipTarget;
+    const bool hasTarget = shipTarget || fortTarget >= 0;
 
     // the lock
     if (!release)
     {
-        lockHold_ = shipTarget ? kLockHold : std::max(lockHold_ - dt, 0.0f);
-        if (!shipTarget && lockHold_ <= 0.0f)
+        lockHold_ = hasTarget ? kLockHold : std::max(lockHold_ - dt, 0.0f);
+        if (!hasTarget && lockHold_ <= 0.0f)
         {
             locked_ = false;
             lockGrace_ = 0.0f;
@@ -532,7 +706,7 @@ void AICannonAim::Execute(float dt)
         else
         {
             locked_ = true;
-            if (!wasLocked || (shipTarget && target_ != prevTarget))
+            if (!wasLocked || (hasTarget && target_ != prevTarget))
                 lockGrace_ = kLockGrace;
         }
     }
@@ -543,8 +717,15 @@ void AICannonAim::Execute(float dt)
         lockGrace_ = 0.0f;
     }
 
+    // the lift eases towards the held cannon (2 m under its height over the sea) at 40 m/s, else back to none
+    const float liftGoal = fort_ >= 0 ? fortCannonPos_.y - aim::kAimLift - seaHeight_ : 0.0f;
+    fortLift_ = StepTowards(fortLift_, liftGoal, 40.0f * std::max(dt, 0.0f));
+    if (fort_ < 0)
+        fortLost_ = 0.0f;
+
     // the final aim point
-    const glm::vec3 a(camera.x + sinf(azimuth) * distance_, aim::kAimLift + height,
+    const float aimHeight = aim::SliderHeight(heightSlider_, distance_, camera.y) + seaHeight_ + fortLift_;
+    const glm::vec3 a(camera.x + sinf(azimuth) * distance_, aim::kAimLift + aimHeight,
                       camera.z + cosf(azimuth) * distance_);
     aim_ = ClampToBoard(a);
     distance_ = glm::length(glm::vec2(aim_.x - camera.x, aim_.z - camera.z));
@@ -552,7 +733,7 @@ void AICannonAim::Execute(float dt)
     aimValid_ = true;
 
     // the balls: the aimed board chases its pattern, the others rest
-    ChaseBoard(board_, aim_, shipTarget != nullptr, dt);
+    ChaseBoard(board_, aim_, hasTarget, dt);
     const auto &chase = chases_[board_];
     for (size_t i = 0; i < balls_.size() && i < chase.shown.size(); i++)
     {
@@ -803,6 +984,8 @@ void AICannonAim::DrawRangefinder()
                 chart.cannons.push_back({p.x, p.z});
             }
             chart.color = relationColor(fort->GetACharacter());
+            if (locked_ && static_cast<int32_t>(f) == fort_ && !fort->GetCannon(fortCannon_)->isDamaged())
+                chart.lockedCannon = static_cast<int32_t>(fortCannon_);
             in.forts.push_back(std::move(chart));
         }
     in.fontHeight = AIHelper::pRS->CharHeight(FONT_DEFAULT);

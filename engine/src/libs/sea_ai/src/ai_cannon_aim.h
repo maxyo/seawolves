@@ -13,8 +13,9 @@ class ATTRIBUTES;
 class SEA_BASE;
 
 // The broadside aim of games whose scripts drive the aiming camera (FIRE_CAMERA, AI_MESSAGE_FIRE_CAMERA_RESET): the
-// aim point follows the camera's heading at a distance the player sets with FireCamera_Turn_V, snaps to a ship in its
-// line, and one crosshair ball per cannon chases its place in the volley; the volley fires each cannon at its ball.
+// aim point follows the camera's heading at a distance the player sets with FireCamera_Turn_V, snaps to a ship or a
+// fort cannon in its line, and one crosshair ball per cannon chases its place in the volley; the volley fires each
+// cannon at its ball.
 class AICannonAim
 {
   public:
@@ -27,7 +28,7 @@ class AICannonAim
     void Enter();
     // The aiming camera is left: its reticle off, the target dropped.
     void Leave();
-    // The ship the aim is on, nullptr outside the aiming camera.
+    // The character of the ship or fort the aim is on, nullptr outside the aiming camera.
     ATTRIBUTES *Target() const
     {
         return board_.empty() ? nullptr : target_;
@@ -69,6 +70,9 @@ class AICannonAim
     bool ProjectToScreen(const glm::vec3 &p, glm::vec2 &screen, float &w) const;
     bool OnShipScreen(const AIShip &ship, const glm::vec3 &p) const;
     AIShip *FindTargetShip(float azimuth, float aimHeight, const glm::vec3 &camera, float &nearSide);
+    bool FindTargetFort(float azimuth, const glm::vec3 &camera, int32_t &fort, uint32_t &cannon);
+    bool OnFortScreen(int32_t fort, const glm::vec3 &p) const;
+    bool HeldFort(float azimuth, float aimHeight, const glm::vec3 &camera, float dt, bool &release);
     BoardChase &Chase(const std::string &board);
     void ChaseBoard(const std::string &board, const glm::vec3 &aim, bool locked, float dt);
     bool Reach(size_t cannon, glm::vec3 &target) const;
@@ -100,6 +104,13 @@ class AICannonAim
     ATTRIBUTES *target_ = nullptr;
     ATTRIBUTES *passedOver_ = nullptr;
     AIShip *targetShip_ = nullptr;
+    bool keepPassedOver_ = false; // the passed-over target is still on the aim's line this frame
+    // a fort cannon the aim holds: the fort's index, the cannon, where it stood when taken
+    int32_t fort_ = -1;
+    uint32_t fortCannon_ = 0;
+    glm::vec3 fortCannonPos_{};
+    float fortLost_ = 0.0f; // seconds the held fort has been off the aim's line
+    float fortLift_ = 0.0f; // the aim's lift towards the held cannon's height, eased
     uint32_t targetRelation_ = 0;
     glm::vec3 aim_{};
     bool aimValid_ = false;
