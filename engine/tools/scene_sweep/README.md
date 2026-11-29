@@ -50,7 +50,8 @@ python3 tools/scene_sweep/run.py --game <game dir> --engine <build>/engine --out
   `--single-session` one engine without retries in `--only` order (with `--jobs 1`).
 - `--only PATTERN...` scenes by shell pattern on `kind:name` or by category (`'loc:*_town' tavern map:world`).
   Some scenes are only taken when a pattern names them: the wading scene of every shore but the first
-  (`wade:Shore29`, `'wade:*'`).
+  (`wade:Shore29`, `'wade:*'`) and the midnight scene of every location but the first of its type
+  (`night:Beliz_town`).
 - `--smoke` one scene of every category (a few minutes; the quick check before a full sweep).
 - `--fail-fast` stops at the first failing scene.
 - `--failed` reruns the previous report's failures; `--changed` only scenes whose scripts or models changed

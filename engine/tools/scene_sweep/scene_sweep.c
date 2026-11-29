@@ -227,7 +227,7 @@ void SceneSweep_ApplyVariant(int index)
 	if(atGroup != "")
 	{
 		string atLocator = SceneSweepVariantAt(1);
-		if(ssKind != "loc")
+		if(ssKind != "loc" && ssKind != "night")
 		{
 			SceneSweep_Fail("at=" + atGroup + "." + atLocator + ": only a location places the hero at a locator");
 			return;
@@ -243,7 +243,7 @@ void SceneSweep_ApplyVariant(int index)
 	// (y at or under it: the teleport only lifts him).
 	if(SceneSweepVariantPos(2) > 0.5)
 	{
-		if(ssKind != "loc")
+		if(ssKind != "loc" && ssKind != "night")
 		{
 			SceneSweep_Fail("pos=: only a location places the hero at a point");
 			return;
@@ -263,7 +263,7 @@ void SceneSweep_ApplyVariant(int index)
 	// look=<degrees>: in a location, from 6 m above the hero and 4 m behind him towards that azimuth (from +x towards
 	// +z), 25 m ahead and 4 m above his feet.
 	float look = SceneSweepVariantLook();
-	if(look >= 0.0 && ssKind == "loc")
+	if(look >= 0.0 && (ssKind == "loc" || ssKind == "night"))
 	{
 		float x, y, z;
 		GetCharacterPos(pchar, &x, &y, &z);

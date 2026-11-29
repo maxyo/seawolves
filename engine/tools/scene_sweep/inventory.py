@@ -242,10 +242,13 @@ def build(game):
     for name, mark, source in sea:
         scenes.append(Scene(f'sea:{name}', 'sea', mark, source))
     scripts = tree_fingerprint(game, 'PROGRAM')
-    # One location of every type again at midnight (night models, lights, sky).
-    for scene in first_of_each_category(land):
+    # One location of every type again at midnight (night models, lights, sky); every other one can be named
+    # (--only night:<id>).
+    first = {scene.id for scene in first_of_each_category(land)}
+    for scene in land:
         name = scene.id.split(':', 1)[1]
-        scenes.append(Scene(f'night:{name}', 'night', scene.fingerprint, scene.source))
+        scenes.append(
+            Scene(f'night:{name}', 'night', scene.fingerprint, scene.source, {'on_demand': scene.id not in first}))
     # Land combat where the game stages it: outdoors, in a town, underground. The decks' fights are the boarding's
     # (boarding:<island>): a deck loaded as a plain location lacks what the game's boarding sets up (README).
     for category in ('jungle', 'town', 'cave'):
