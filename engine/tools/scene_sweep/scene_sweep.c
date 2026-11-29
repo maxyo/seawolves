@@ -145,6 +145,18 @@ void SceneSweep_Begin(string scene)
 	SceneSweep_SetState(SS_LOAD);
 }
 
+// Where the game's sea HUD puts its compass (the navigator reads these attributes: centre rightPos - width / 2,
+// topPos + height / 2), in the game's screen of showWindow.width x height: the runner looks for it there.
+void SceneSweep_ReportCompass()
+{
+	if(!CheckAttribute(&BattleInterface, "navigation.rightPos") || !CheckAttribute(&showWindow, "width")) return;
+	aref nav;
+	makearef(nav, BattleInterface.navigation);
+	int width = sti(nav.navigatorWidth);
+	int height = sti(nav.navigatorHeight);
+	SceneSweepEvent("compass " + (sti(nav.rightPos) - width / 2) + " " + (sti(nav.topPos) + height / 2) + " " + width + " " + height + " " + showWindow.width + " " + showWindow.height);
+}
+
 void SceneSweep_Fail(string reason)
 {
 	SceneSweepEvent("fail " + ssScene + " " + reason);
@@ -476,6 +488,7 @@ void SceneSweep_Frame()
 			break;
 		}
 		if(CheckAttribute(&Weather, "Wind.Speed")) SceneSweepEvent("wind " + Weather.Wind.Speed + " " + Weather.Wind.Angle);
+		SceneSweep_ReportCompass();
 		SceneSweepCapture();
 		if(SceneSweep_HasVariants() && ssVariant + 1 < SceneSweepVariants())
 		{

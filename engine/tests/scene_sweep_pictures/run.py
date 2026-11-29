@@ -19,8 +19,17 @@ from PIL import Image, ImageDraw  # noqa: E402  (run.py has checked that Pillow 
 W, H = 1280, 720
 
 
-def frame(upper=(120, 170, 220), lower=(30, 80, 100), portrait=True, compass=True, dialogue=False):
-    """A noisy two-part scene with the game's gold HUD elements where the sweep expects them."""
+# Where the scene reports the compass: centre, size, the game's screen (TEHO's top right; Caribbean Legend's can be
+# at the bottom right, with silver rims).
+TOP_RIGHT = (1190, 70, 128, 128, W, H)
+BOTTOM_RIGHT = (1130, 570, 256, 256, W, H)
+GOLD, SILVER = (220, 170, 60), (200, 200, 205)
+
+
+def frame(
+    upper=(120, 170, 220), lower=(30, 80, 100), portrait=True, compass=True, dialogue=False, at=TOP_RIGHT, rim=GOLD
+):
+    """A noisy two-part scene with the game's HUD elements where the scene reports them."""
     rng = random.Random(1)
     image = Image.new('RGB', (W, H))
     draw = ImageDraw.Draw(image)
@@ -30,16 +39,17 @@ def frame(upper=(120, 170, 220), lower=(30, 80, 100), portrait=True, compass=Tru
             n = rng.randint(-12, 12) if base != (0, 0, 0) else 0
             draw.rectangle((x, y, x + 7, y + 7), fill=tuple(max(0, min(255, c + n)) for c in base))
     if portrait:
-        draw.ellipse((8, 8, 92, 92), outline=(220, 170, 60), width=8)
+        draw.ellipse((8, 8, 92, 92), outline=rim, width=8)
     if compass:
-        draw.ellipse((1130, 10, 1250, 130), outline=(220, 170, 60), width=10)
+        x, y, size = at[0], at[1], at[2] * 0.45
+        draw.ellipse((x - size, y - size, x + size, y + size), outline=rim, width=10)
     if dialogue:
         draw.rectangle((70, 615, 1210, 690), fill=(170, 130, 70))
     return image
 
 
-def reasons(image, kind):
-    return sweep.frame_reasons(image, None, kind)[0]
+def reasons(image, kind, at=TOP_RIGHT):
+    return sweep.frame_reasons(image, None, kind, compass=at)[0]
 
 
 def expect(name, found, wanted):
@@ -57,6 +67,17 @@ expect(
     ['HUD not drawn (portrait and compass missing)'],
 )
 expect('at sea the compass alone missing', reasons(frame(compass=False), 'ship'), ['compass missing'])
+expect(
+    'silver rims, the compass at the bottom right',
+    reasons(frame(at=BOTTOM_RIGHT, rim=SILVER), 'sea', BOTTOM_RIGHT),
+    [],
+)
+expect(
+    'the compass drawn elsewhere than the game puts it',
+    reasons(frame(at=TOP_RIGHT, rim=SILVER), 'sea', BOTTOM_RIGHT),
+    ['compass missing'],
+)
+expect('a sea scene that reports no navigator', reasons(frame(), 'sea', None), ['the scene reports no navigator'])
 expect('a location with its portrait', reasons(frame(compass=False), 'loc'), [])
 expect('a location without portrait', reasons(frame(portrait=False, compass=False), 'loc'), ['portrait missing'])
 expect(
@@ -66,8 +87,12 @@ expect('a dark interior (dark everywhere)', reasons(frame(upper=(4, 4, 4), lower
 expect('the main menu has no HUD', reasons(frame(portrait=False, compass=False), 'menu'), [])
 expect('a black frame', reasons(frame(upper=(0, 0, 0), lower=(0, 0, 0)), 'sea'), ['black frame'])
 same = frame()
-digest = sweep.frame_reasons(same, None, 'sea')[1]
-expect('the same frame as the previous scene', sweep.frame_reasons(same, digest, 'sea')[0], ['identical'])
+digest = sweep.frame_reasons(same, None, 'sea', compass=TOP_RIGHT)[1]
+expect(
+    'the same frame as the previous scene',
+    sweep.frame_reasons(same, digest, 'sea', compass=TOP_RIGHT)[0],
+    ['identical'],
+)
 
 
 def shard(render):

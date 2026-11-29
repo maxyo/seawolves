@@ -470,14 +470,14 @@ def read_frame(path, size):
     raise RuntimeError(f'{path} is not a {width}x{height} 32-bit framebuffer')
 
 
-# The game's own HUD, which every scene but the boot ones shows: the hero's portrait at the top left (gold rim) and,
-# at sea, the compass at the top right (gold ring). Boxes in fractions of the frame; calibrated on 1280x720 sweeps:
-# a drawn element has 6-8 % gold pixels in its box, a missing one none.
+# The game's own HUD, which every scene but the boot ones shows: the hero's portrait at the top left and, at sea, the
+# compass where the game's navigator attributes put it (the scene reports them: `compass`). Their rims are gold (TEHO)
+# or silver (Caribbean Legend). Boxes in fractions of the frame; calibrated on 1280x720 sweeps: a drawn element has
+# 6-14 % rim pixels in its box, a missing one under 1 %.
 NO_HUD_KINDS = ('menu', 'newgame')
 SEA_HUD_KINDS = ('sea', 'battle', 'dusk', 'dawn', 'moon', 'skynight', 'skyday', 'ship', 'wake', 'storm', 'crest')
 PORTRAIT_BOX = (0.0, 0.0, 0.08, 0.14)
-COMPASS_BOX = (0.86, 0.0, 1.0, 0.22)
-HUD_GOLD_MIN = 0.02
+HUD_RIM_MIN = 0.02
 # A dialogue hides the portrait and shows its parchment panel across the bottom.
 DIALOGUE_BOX = (0.06, 0.86, 0.94, 0.95)
 DIALOGUE_TAN_MIN = 0.4
@@ -493,6 +493,22 @@ def share(image, box, test, size=(80, 40)):
 
 def gold(r, g, b):
     return r > 140 and g > 100 and b < 120 and r - b > 60
+
+
+def rim(r, g, b):
+    """A HUD rim pixel: gold, or a light grey without a hue (sky and sea have one)."""
+    return gold(r, g, b) or (min(r, g, b) > 150 and max(r, g, b) - min(r, g, b) < 25)
+
+
+def compass_box(compass):
+    """The compass's box in fractions of the frame from the scene's report: centre, size and the game's screen."""
+    x, y, width, height, screen_width, screen_height = compass
+    return (
+        max(0.0, (x - width / 2) / screen_width),
+        max(0.0, (y - height / 2) / screen_height),
+        min(1.0, (x + width / 2) / screen_width),
+        min(1.0, (y + height / 2) / screen_height),
+    )
 
 
 def tan(r, g, b):
@@ -553,9 +569,9 @@ XDOTOOL_KEYS = {
 }
 
 
-def frame_reasons(image, previous_digest, kind, hud=None):
+def frame_reasons(image, previous_digest, kind, hud=None, compass=None):
     """Detects frames that cannot be a rendered scene. Returns (reasons, digest). `hud`: a touch build's report,
-    which replaces the game HUD's pixel test."""
+    which replaces the game HUD's pixel test; `compass`: the scene's report of the compass's place (compass_box)."""
     small = image.convert('L').resize((160, 90))
     digest = hashlib.sha1(small.tobytes()).hexdigest()
     # The HUD is drawn even when the scene is not: judge the middle of the frame.
@@ -579,14 +595,16 @@ def frame_reasons(image, previous_digest, kind, hud=None):
         reasons += hud.reasons(kind)
     elif kind not in NO_HUD_KINDS:
         missing = []
-        if share(image, PORTRAIT_BOX, gold) < HUD_GOLD_MIN and (
+        if share(image, PORTRAIT_BOX, rim) < HUD_RIM_MIN and (
             kind in SEA_HUD_KINDS or share(image, DIALOGUE_BOX, tan) < DIALOGUE_TAN_MIN
         ):
             missing.append('portrait')
-        if kind in SEA_HUD_KINDS and share(image, COMPASS_BOX, gold) < HUD_GOLD_MIN:
+        if kind in SEA_HUD_KINDS and compass is not None and share(image, compass_box(compass), rim) < HUD_RIM_MIN:
             missing.append('compass')
         if missing:
             reasons.append(f'HUD not drawn ({" and ".join(missing)} missing)')
+        if kind in SEA_HUD_KINDS and compass is None:
+            reasons.append('HUD not checked: the scene reports no navigator (BattleInterface.navigation)')
     if previous_digest is not None and digest == previous_digest:
         reasons.append('frame identical to the previous scene (nothing new was drawn)')
     return reasons, digest
@@ -825,6 +843,7 @@ class Shard(threading.Thread):
         finished = False
         pending = []  # log lines not yet attributed to a scene
         previous_frame = None
+        compass = None  # the compass the scene reported (frame_reasons)
         hud = HudReport()
 
         def take(final=False):
@@ -858,6 +877,7 @@ class Shard(threading.Thread):
                 if kind == 'begin':
                     # begin_ms: when the scene began, in ms since its engine started (menu:main: the boot's time).
                     current, begun, metrics = rest, time.monotonic(), {'begin_ms': int(stamp)}
+                    compass = None
                 elif kind == 'loaded':
                     loaded = time.monotonic()
                     metrics['load_ms'] = round((loaded - begun) * 1000)
@@ -868,6 +888,9 @@ class Shard(threading.Thread):
                     # The weather's wind at the capture: m/s and the game's angle.
                     speed, angle = rest.split()
                     metrics['wind'] = {'speed': round(float(speed), 2), 'angle': round(float(angle), 3)}
+                elif kind == 'compass':
+                    # Where the game's navigator draws the compass, for the HUD check of this capture.
+                    compass = tuple(float(value) for value in rest.split())
                 elif kind == 'press':
                     # press=<control> of a variant: the key the game binds to it, pressed as the player does.
                     name, code = rest.split()
@@ -919,11 +942,11 @@ class Shard(threading.Thread):
                     kind = current.split(':', 1)[0]
                     if variant is None or variant == '0':
                         # Later variants show the same scene: only the first is checked against the previous scene.
-                        reasons, previous_frame = frame_reasons(image, previous_frame, kind, hud)
+                        reasons, previous_frame = frame_reasons(image, previous_frame, kind, hud, compass)
                         metrics.update(measured)
                         metrics.setdefault('capture_reasons', []).extend(reasons)
                     else:
-                        reasons, _ = frame_reasons(image, None, kind, hud)
+                        reasons, _ = frame_reasons(image, None, kind, hud, compass)
                         metrics.setdefault('capture_reasons', []).extend(
                             f'variant {variant}: {reason}' for reason in reasons
                         )
