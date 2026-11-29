@@ -31,6 +31,8 @@
 //   ack         created by the runner once it has taken the screenshot and read the logs
 //   STORM_SCENE_SWEEP_SAVE  the save the sweep boots into instead of a new game (run.py --save), read by
 //   SceneSweepSave()
+//   SceneSweepScene()  the scene of the last "begin" event, the one a loaded save goes on with
+//   SceneSweepPosted() the game's posted events (COMPILER::PostedEventsText), for the save and load scene
 // A loaded save replaces the whole script state: COMPILER::OnLoad loads the segment again (SceneSweepLoads() counts the
 // loads, so the script knows it runs in the loaded game); the files and the scene queue stay where they were.
 namespace
@@ -126,6 +128,7 @@ std::string busyProducts(const storm::scene_sweep::VariantState &state)
 storm::scene_sweep::IncompleteFrameHook incompleteFrameHook = nullptr;
 uint32_t windowIncompleteMark = 0; // incompleteFrameHook() when the window started
 int segmentLoads = 0;              // times scene_sweep.c was loaded: 1 at the boot, +1 after every loaded save
+std::string currentScene;          // of the last "begin" event: the scene a loaded save goes on with
 
 // The window's frame times: " p50=.. p95=.. p99=.. max=.." (milliseconds).
 std::string windowFrameStats()
@@ -176,6 +179,8 @@ uint32_t event(VS_STACK *stack)
     if (!text)
         return IFUNCRESULT_FAILED;
     const std::string line = text->GetString();
+    if (line.rfind("begin ", 0) == 0)
+        currentScene = line.substr(6);
     // A window not captured (Vulkan draws waited for pipelines): its frame times still count for the scene.
     if (line.rfind("incomplete ", 0) == 0)
         writeEvent("window frames=" + std::to_string(windowFrames) + windowFrameStats());
@@ -736,6 +741,24 @@ uint32_t loads(VS_STACK *stack)
     return pushInt(stack, segmentLoads);
 }
 
+uint32_t posted(VS_STACK *stack)
+{
+    auto *result = static_cast<VDATA *>(stack->Push());
+    if (!result)
+        return IFUNCRESULT_FAILED;
+    result->Set(core_internal.Compiler->PostedEventsText());
+    return IFUNCRESULT_OK;
+}
+
+uint32_t scene(VS_STACK *stack)
+{
+    auto *result = static_cast<VDATA *>(stack->Push());
+    if (!result)
+        return IFUNCRESULT_FAILED;
+    result->Set(currentScene);
+    return IFUNCRESULT_OK;
+}
+
 // Loaded by `#libriary "SceneSweepLibrary"` in tools/scene_sweep/scene_sweep.c, again after every loaded save (the
 // script's functions are registered anew; the files, the scene queue and the variants are opened and read once).
 class SceneSweepLibrary : public SCRIPT_LIBRIARY
@@ -745,6 +768,8 @@ class SceneSweepLibrary : public SCRIPT_LIBRIARY
     {
         registerFunction("SceneSweepSave", "string", 0, save);
         registerFunction("SceneSweepLoads", "int", 0, loads);
+        registerFunction("SceneSweepScene", "string", 0, scene);
+        registerFunction("SceneSweepPosted", "string", 0, posted);
         registerFunctions();
         if (events)
             return true;
@@ -860,6 +885,23 @@ void COMPILER::WriteStateDump(const char *label)
     }
 }
 
+std::string COMPILER::PostedEventsText()
+{
+    std::string text;
+    for (uint32_t n = 0; n < EventMsg.GetClassesNum(); n++)
+    {
+        const S_EVENTMSG *event = EventMsg.Read(n);
+        if (event == nullptr || event->bInvalide || event->attached || event->pEventName == nullptr)
+            continue;
+        const std::string format(event->pMessageClass ? event->pMessageClass->GetFormat() : std::string_view());
+        text += (text.empty() ? "" : ", ") + std::string(event->pEventName) + "(" + format + ") " +
+                std::to_string(event->nPeriod > event->nTime ? event->nPeriod - event->nTime : 0) + "ms";
+    }
+    return text;
+}
+
+// The sweep's segment is the engine's own, attached as the touch interface's scripts are (COMPILER::Attach): nothing
+// of it is state of the game, and a save the sweep makes loads into a program without it.
 void COMPILER::LoadSceneSweep()
 {
     const char *path = std::getenv("STORM_SCENE_SWEEP_DIR");
@@ -867,10 +909,8 @@ void COMPILER::LoadSceneSweep()
         return;
     directory = path;
     constexpr const char *segment = "scene_sweep.c";
-    if (BC_SegmentIsLoaded(segment))
-        return; // a save made by a sweep holds the segment already
     ++segmentLoads;
-    if (!BC_LoadSegment(segment))
+    if (Attach(segment) != storm::script::Attached::Yes)
     {
         spdlog::critical("Scene sweep: script segment '{}' did not load, see error.log", segment);
         spdlog::apply_all([](const std::shared_ptr<spdlog::logger> &logger) { logger->flush(); });

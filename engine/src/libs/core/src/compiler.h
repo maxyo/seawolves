@@ -321,6 +321,8 @@ class COMPILER : public VIRTUAL_COMPILER, public storm::script::Program
     std::string SaveFileInfo();
 #ifdef STORM_SCENE_SWEEP
     void WriteStateDump(const char *label); // scene_sweep.cpp
+    // The posted events that are state of the game, "name(format) ms left" each (scene_sweep.cpp).
+    std::string PostedEventsText();
 #endif
     std::vector<char> SerializeState(); // the script state of a save (save_state.hpp)
     // The handlers and posted events as data, and back (script_events.cpp, HighSeas state model).

@@ -13,7 +13,7 @@ import hashlib
 from pathlib import Path
 import re
 
-LAND_KINDS = ('loc', 'night', 'combat', 'surface')
+LAND_KINDS = ('loc', 'night', 'combat', 'surface', 'saveload')
 # Kinds that are entered from land (see SceneSweep_StartSea in scene_sweep.c).
 SEA_KINDS = ('sea', 'battle', 'boarding', 'map', 'storm')
 BOOT_SCENES = ('menu:main', 'newgame:intro')
@@ -126,10 +126,13 @@ def defines(scripts, kind, name):
 
 def game_calls(game):
     """The sweep's files for the calls that differ between games, chosen by what the game's scripts define:
-    the main menu (commands by name or interface nodes) and the weather (named per hour, or made from the hour)."""
+    the main menu (commands by name or interface nodes), the weather (named per hour, or made from the hour) and the
+    save's describer (by label, or by label and kind of save)."""
     program = program_directory(game)
 
     menu_script = find_case_insensitive(program, 'interface/mainmenu.c')
+    interface_script = find_case_insensitive(program, 'interface/interface.c')
+    interface_all = strip_comments(read_script(interface_script)) if interface_script else ''
     interface = strip_comments(read_script(menu_script)) if menu_script else ''
     folder = find_case_insensitive(program, 'weather')
     weather = ''.join(strip_comments(read_script(path)) for path in sorted(folder.glob('*.c'))) if folder else ''
@@ -139,13 +142,19 @@ def game_calls(game):
         menu = 'menu_by_node.c'
     else:
         raise SystemExit(f'{game}: interface/mainmenu.c has no main menu command handler the sweep knows (ProcCommand, ProcessCommandExecute)')
+    if re.search(r'^\s*string\s+GetSaveDataString\s*\(\s*string\s+\w+\s*,\s*string\s+\w+\s*\)', interface_all, flags=re.M):
+        save = 'save_by_kind.c'
+    elif defines(interface_all, 'string', 'GetSaveDataString'):
+        save = 'save_by_label.c'
+    else:
+        raise SystemExit(f'{game}: interface/interface.c defines no GetSaveDataString the sweep knows')
     if defines(weather, 'void', 'SetNextWeather'):
         hours = 'weather_by_name.c'
     elif defines(weather, 'bool', 'Whr_IsStorm'):
         hours = 'weather_by_hour.c'
     else:
         raise SystemExit(f'{game}: the weather scripts define neither SetNextWeather nor Whr_IsStorm')
-    return [menu, hours]
+    return [menu, hours, save]
 
 
 def locations(game):
@@ -240,6 +249,12 @@ def build(game):
             scenes.append(
                 Scene('combat:' + scene.id.split(':', 1)[1], 'combat', scene.fingerprint + scripts, scene.source)
             )
+    # The game's own save and load in the first town: the town again from the loaded save.
+    scene = next((item for item in land if item.category == 'town'), None)
+    if scene:
+        scenes.append(
+            Scene('saveload:' + scene.id.split(':', 1)[1], 'save and load', scene.fingerprint + scripts, scene.source)
+        )
     # The sea surface seen from below, in the first underwater location with a sea (SEA's underwater mode).
     scene = next((item for item in land if item.category == 'underwater' and item.attributes['sea']), None)
     if scene:

@@ -8,11 +8,13 @@ part of per-push/PR CI, pre-commit hooks or any other automatic check, and must 
 to them: a full sweep takes tens of minutes of CPU and needs the player's game files.
 
 `inventory.py` derives the scenes from the game's own scripts (locations, the sea around every island, plus
-special scenes: main menu, new-game intro, night, fights, underwater, sunrise/sunset, night sky, sea battle,
+special scenes: main menu, new-game intro, night, fights, the game's own save and load of the first town,
+underwater, sunrise/sunset, night sky, sea battle,
 boarding, an open-sea duel, world map, storm). `python3 tools/scene_sweep/run.py --game <game dir> --list` prints the counts by
 category. The engine built with `-DSTORM_SCENE_SWEEP=ON` (never shipped) runs `scene_sweep.c` when
 `STORM_SCENE_SWEEP_DIR` is set; `run.py` shards the scenes over engines, each with its own Xvfb display, a
-hard-linked copy of the game that gets only the sweep's own scripts (`scene_sweep.c`, a scenario), and its own
+hard-linked copy of the game that gets only the sweep's own scripts (`scene_sweep.c`, a scenario, the application's
+`android_save_identity.c` for a scene that saves), and its own
 player's folders (`XDG_*` in the run directory: the engine's `engine.ini` with the sweep's settings, the boot save,
 the caches, the logs, at the places `engine --folders` names). The engine runs as a player's does: `--game`, the
 layers installed beside it (its techniques, the desktop script fixes; `../../README.md`, "Where files live"),

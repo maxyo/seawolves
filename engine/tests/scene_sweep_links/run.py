@@ -28,6 +28,7 @@ def make_game(game, resource=None):
     # The scripts the sweep picks its per-game calls by (inventory.game_calls).
     (game / 'PROGRAM' / 'interface').mkdir(parents=True)
     (game / 'PROGRAM' / 'interface' / 'mainmenu.c').write_text('void ProcCommand()\n{\n}\n')
+    (game / 'PROGRAM' / 'interface' / 'interface.c').write_text('string GetSaveDataString(string label)\n{\n}\n')
     (game / 'PROGRAM' / 'weather').mkdir()
     (game / 'PROGRAM' / 'weather' / 'WhrWeather.c').write_text('void SetNextWeather(string id)\n{\n}\n')
     (game / 'SAVE').mkdir()

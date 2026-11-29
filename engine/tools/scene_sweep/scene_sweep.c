@@ -17,6 +17,8 @@
 //   loc:<id>       location <id> at noon
 //   night:<id>     location <id> at midnight
 //   combat:<id>    location <id> with a sword fight against a spawned enemy
+//   saveload:<id>  location <id> again from the game's own save of it, saved and loaded as a player's save is; the
+//                  game's posted events are logged before the save, after the load and at the capture
 //   surface:<id>   underwater location <id> at noon, the camera looking up at the sea surface
 //   sea:<island>   sea around <island> ("sea:" is open sea)
 //   dusk:open      the open sea at sunset (19:00 and its weather: the sunset sky), heading towards the sun
@@ -77,6 +79,8 @@ native float SceneSweepDuel(int index);
 native int SceneSweepWindowComplete();
 native string SceneSweepSave();
 native int SceneSweepLoads();
+native string SceneSweepScene();
+native string SceneSweepPosted();
 #libriary "SceneSweepLibrary"
 
 // The calls that differ between the games' scripts: run.py joins the menu_*.c and weather_*.c that fit this game.
@@ -416,8 +420,9 @@ void SceneSweep_Frame()
 		SceneSweep_SkipVideo();
 		if(SceneSweepLoads() > 1)
 		{
-			// This copy of the script was loaded with the save (SceneSweep_LoadSave): its scene goes on.
-			SceneSweep_Resume("save:boot");
+			// This copy of the script was attached again after a loaded save (save:boot, saveload:...): its scene
+			// goes on.
+			SceneSweep_Resume(SceneSweepScene());
 			break;
 		}
 		if(CurrentInterface == INTERFACE_MAINMENU)
@@ -544,6 +549,7 @@ void SceneSweep_Frame()
 		}
 		if(CheckAttribute(&Weather, "Wind.Speed")) SceneSweepEvent("wind " + Weather.Wind.Speed + " " + Weather.Wind.Angle);
 		SceneSweep_ReportCompass();
+		if(ssKind == "saveload") SceneSweepEvent("posted at the capture: " + SceneSweepPosted());
 		if(ssKind == "map" && SceneSweep_OnMap()) SceneSweepEvent("mapship " + worldMap.playerShipX + " " + worldMap.playerShipZ);
 		SceneSweepCapture();
 		if(SceneSweep_HasVariants() && ssVariant + 1 < SceneSweepVariants())
@@ -661,6 +667,7 @@ void SceneSweep_Resume(string scene)
 	ssKind = strcut(scene, 0, split - 1);
 	ssId = strcut(scene, split + 1, strlen(scene) - 1);
 	ssStep = 0;
+	if(ssKind == "saveload") ssStep = 2;	// past its save and load: this is the loaded game
 	SceneSweep_SetState(SS_LOAD);
 }
 
@@ -737,7 +744,7 @@ bool SceneSweep_InLocation(string id)
 bool SceneSweep_NeedsLand()
 {
 	if(ssKind == "scenario") return false;
-	if(ssKind == "loc" || ssKind == "night" || ssKind == "combat" || ssKind == "surface" || ssKind == "wade") return false;
+	if(ssKind == "loc" || ssKind == "night" || ssKind == "combat" || ssKind == "surface" || ssKind == "wade" || ssKind == "saveload") return false;
 	if(ssKind == "map" || ssKind == "storm")
 	{
 		if(SceneSweep_OnMap()) return false;
@@ -771,6 +778,7 @@ void SceneSweep_Start()
 	case "loc":		SceneSweep_StartLocation(12);	break;
 	case "combat":	SceneSweep_StartLocation(12);	break;
 	case "night":	SceneSweep_StartLocation(0);	break;
+	case "saveload":	SceneSweep_StartLocation(12);	break;
 	case "surface":	SceneSweep_StartLocation(12);	break;
 	case "wade":	SceneSweep_StartLocation(12);	break;
 	case "wake":	SceneSweep_StartSea(false);		break;
@@ -813,7 +821,7 @@ void SceneSweep_Start()
 		}
 		break;
 	}
-	if(ssKind != "loc" && ssKind != "combat" && ssKind != "night" && ssKind != "surface" && ssKind != "sea" && ssKind != "crest" && ssKind != "dusk" && ssKind != "dawn" && ssKind != "skynight" && ssKind != "skyday" && ssKind != "moon" && ssKind != "ship" &&
+	if(ssKind != "loc" && ssKind != "combat" && ssKind != "saveload" && ssKind != "night" && ssKind != "surface" && ssKind != "sea" && ssKind != "crest" && ssKind != "dusk" && ssKind != "dawn" && ssKind != "skynight" && ssKind != "skyday" && ssKind != "moon" && ssKind != "ship" &&
 		ssKind != "wake" && ssKind != "wade" && ssKind != "battle" && ssKind != "duel" && ssKind != "boarding" && ssKind != "map" && ssKind != "storm" && ssKind != "scenario")
 	{
 		SceneSweep_Fail("unknown scene kind");
@@ -883,6 +891,20 @@ bool SceneSweep_Loaded()
 		return CheckAttribute(pchar, "ScenarioTest.done");
 		break;
 	case "night":	return SceneSweep_InLocationAtEntry();	break;
+	case "saveload":
+		if(ssStep == 0)
+		{
+			if(!SceneSweep_InLocationAtEntry()) return false;
+			if(GetEntity(&fader, "fader")) return false;
+			SceneSweep_SaveAndLoad();
+			return false;
+		}
+		if(ssStep == 1) return false;	// saved: the load replaces this copy of the script (SceneSweep_Resume)
+		if(GetEntity(&fader, "fader")) return false;
+		if(!SceneSweep_InLocation(ssId)) return false;
+		SceneSweepEvent("posted after the load: " + SceneSweepPosted());
+		return true;
+		break;
 	case "surface":
 		if(!SceneSweep_InLocationAtEntry()) return false;
 		if(ssStep == 0)
@@ -1016,6 +1038,28 @@ bool SceneSweep_InLocationAtEntry()
 		return false;
 	}
 	return true;
+}
+
+// saveload:<location>: the game saves itself as a player's save does (SaveGame on evntSave) and loads that save
+// (LoadGame on evntLoad). This segment is attached again after the load and goes on with the scene (SceneSweep_Resume).
+void SceneSweep_SaveAndLoad()
+{
+	ssStep = 1;
+	SceneSweepEvent("step " + ssStep);
+	SceneSweepEvent("posted at the save: " + SceneSweepPosted());
+	// The engine names every save record by the hero and the place (AndroidSaveIdentity): the application's script,
+	// which run.py puts into the game copy (the host sweep runs without the application's UI).
+	if(!SegmentIsLoaded("interface/android_save_identity.c") && !LoadSegment("interface/android_save_identity.c"))
+	{
+		SceneSweep_Fail("no AndroidSaveIdentity: interface/android_save_identity.c did not load");
+		return;
+	}
+	string saveName = "SAVE\" + PlayerProfile.name + "\scene-sweep";
+	SetEventHandler("evntSave", "SaveGame", 1);
+	PostEvent("evntSave", 0, "ss", saveName, SceneSweep_SaveDescriber(GetCurLocationName()));
+	SetEventHandler("evntLoad", "LoadGame", 0);
+	SetEventHandler("AndroidLoadFailed", "SceneSweep_LoadFailed", 0);
+	PostEvent("evntLoad", 1, "s", saveName);
 }
 
 void SceneSweep_StartLocation(int hour)
