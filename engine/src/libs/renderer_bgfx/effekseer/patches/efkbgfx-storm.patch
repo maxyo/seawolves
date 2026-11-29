@@ -15,7 +15,7 @@ efkbgfx on Effekseer 1.80 inside the engine's bgfx build.
   counted for Effekseer's statistics; the view is set per frame (SetViewId).
 
 diff --git a/renderer/bgfxrenderer.cpp b/renderer/bgfxrenderer.cpp
-index 6124dad..b95aee6 100644
+index 6124dad..d659c18 100644
 --- a/renderer/bgfxrenderer.cpp
 +++ b/renderer/bgfxrenderer.cpp
 @@ -11,18 +11,21 @@
@@ -316,21 +316,23 @@ index 6124dad..b95aee6 100644
  	class StaticIndexBuffer : public Effekseer::Backend::IndexBuffer {
  	private:
  		const RendererImplemented * m_render;
-@@ -437,6 +225,13 @@ private:
+@@ -437,6 +225,15 @@ private:
  	public:
  		BGFXStandardRenderer(RendererImplemented* renderer) : StandardRenderer(renderer) , m_renderer(renderer) {}
  		void BeginRenderingAndRenderingIfRequired(const EffekseerRenderer::StandardRendererState& state, int32_t count, int& stride, void*& data) {
 +			if (state.MaterialType == Effekseer::RendererMaterialType::File && state.Collector.ShaderType != EffekseerRenderer::RendererShaderType::Material) {
 +				// A material node whose material cannot be drawn: Effekseer's collector would draw it as a plain unlit
 +				// node without its textures. Its vertices go to a scratch buffer and nothing is submitted.
++				// The node writes its vertices of its own type at this stride, which can be larger than the stride
++				// (a material node falling back to an unlit state): room for the largest type.
 +				stride = CalculateCurrentStride(state);
-+				data = m_renderer->DiscardVertices(count * stride);
++				data = m_renderer->DiscardVertices(count * EffekseerRenderer::GetMaximumVertexSizeInAllTypes());
 +				return;
 +			}
  			if (state != m_state) {
  				DoRendering();
  				m_state = state;
-@@ -489,10 +284,22 @@ private:
+@@ -489,10 +286,22 @@ private:
  		} 
  	};
  public:
@@ -353,7 +355,7 @@ index 6124dad..b95aee6 100644
  	public:
  		ModelRenderer(RendererImplemented* renderer) : m_render(renderer) {
  			int i;
-@@ -544,9 +351,7 @@ public:
+@@ -544,9 +353,7 @@ public:
  					assert(false);
  					break;
  				}
@@ -364,7 +366,7 @@ index 6124dad..b95aee6 100644
  					return false;
  				}
  			}
-@@ -601,12 +406,20 @@ public:
+@@ -601,12 +408,20 @@ public:
  			return true;
  		}
  		void BeginRendering(const Effekseer::ModelRenderer::NodeParameter& parameter, int32_t count, void* userData) override {
@@ -385,7 +387,7 @@ index 6124dad..b95aee6 100644
  			Effekseer::ModelRef model = nullptr;
  
  			if (parameter.IsProceduralMode)
-@@ -635,11 +448,10 @@ private:
+@@ -635,11 +450,10 @@ private:
  	EffekseerRenderer::DistortingCallback* m_distortingCallback = nullptr;
  	StaticIndexBuffer* m_indexBuffer = nullptr;
  	Shader* m_currentShader = nullptr;
@@ -398,7 +400,7 @@ index 6124dad..b95aee6 100644
  	bgfx_vertex_layout_t m_modellayout;
  
  	struct VertexLayoutInfo {
-@@ -653,14 +465,8 @@ private:
+@@ -653,14 +467,8 @@ private:
  	int m_current_layout = 0;
  	InitArgs m_initArgs;
  	bgfx_encoder_t *m_encoder = nullptr;
@@ -414,7 +416,7 @@ index 6124dad..b95aee6 100644
  	//! because gleDrawElements has only index offset
  	int32_t GetIndexSpriteCount() const {
  		int vsSize = EffekseerRenderer::GetMaximumVertexSizeInAllTypes() * m_squareMaxCount * 4;
-@@ -783,6 +589,7 @@ private:
+@@ -783,6 +591,7 @@ private:
  			BGFX(vertex_layout_add)(layout, BGFX_ATTRIB_BITANGENT, 3, BGFX_ATTRIB_TYPE_FLOAT, false, false);
  			BGFX(vertex_layout_add)(layout, BGFX_ATTRIB_TANGENT, 3, BGFX_ATTRIB_TYPE_FLOAT, false, false);
  			BGFX(vertex_layout_add)(layout, BGFX_ATTRIB_TEXCOORD0, 2, BGFX_ATTRIB_TYPE_FLOAT, false, false);
@@ -422,7 +424,7 @@ index 6124dad..b95aee6 100644
  			BGFX(vertex_layout_add)(layout, BGFX_ATTRIB_COLOR0, 4, BGFX_ATTRIB_TYPE_UINT8, true, false);
  		BGFX(vertex_layout_end)(layout);
  		
-@@ -791,7 +598,6 @@ private:
+@@ -791,7 +600,6 @@ private:
  		GenVertexLayout(&m_layouts[LAYOUT_ADVLIGHTING].layout, 	EffekseerRenderer::RendererShaderType::AdvancedLit);
  		GenVertexLayout(&m_layouts[LAYOUT_ADVSIMPLE].layout, 	EffekseerRenderer::RendererShaderType::AdvancedUnlit);
  
@@ -430,7 +432,7 @@ index 6124dad..b95aee6 100644
  	}
  	void SetPixelConstantBuffer(Shader *shaders[]) const {
  		for (auto t: {
-@@ -916,9 +722,7 @@ private:
+@@ -916,9 +724,7 @@ private:
  				assert(false);
  				break;
  			}
@@ -441,7 +443,7 @@ index 6124dad..b95aee6 100644
  				return false;
  			}
  			s->SetVertexConstantBufferSize(sizeof(EffekseerRenderer::StandardRendererVertexBuffer));
-@@ -941,13 +745,6 @@ private:
+@@ -941,13 +747,6 @@ private:
  		GetImpl()->ShaderAdDistortion = std::unique_ptr<EffekseerRenderer::ShaderBase>(shaders[(int)EffekseerRenderer::RendererShaderType::AdvancedBackDistortion]);
  		return true;
  	}
@@ -455,7 +457,7 @@ index 6124dad..b95aee6 100644
  public:
  	RendererImplemented() {
  		m_device = Effekseer::MakeRefPtr<GraphicsDevice>(this);
-@@ -969,19 +766,19 @@ public:
+@@ -969,19 +768,19 @@ public:
  		if (!InitShaders(init)) {
  			return false;
  		}
@@ -479,7 +481,7 @@ index 6124dad..b95aee6 100644
  		GetImpl()->CreateProxyTextures(this);
  		return true;
  	}
-@@ -1041,15 +838,14 @@ public:
+@@ -1041,15 +840,14 @@ public:
  	Effekseer::TrackRendererRef CreateTrackRenderer() override {
  		return Effekseer::TrackRendererRef(new EffekseerRenderer::TrackRendererBase<RendererImplemented, false>(this));
  	}
@@ -500,7 +502,7 @@ index 6124dad..b95aee6 100644
  	}
  	EffekseerRenderer::DistortingCallback* GetDistortingCallback() override {
  		return m_distortingCallback;
-@@ -1059,11 +855,14 @@ public:
+@@ -1059,11 +857,14 @@ public:
  		m_distortingCallback = callback;
  	}
  	const Effekseer::Backend::TextureRef& GetBackground() override {
@@ -517,7 +519,7 @@ index 6124dad..b95aee6 100644
  	}
  
  	BGFXStandardRenderer* GetStandardRenderer() {
-@@ -1084,6 +883,12 @@ public:
+@@ -1084,6 +885,12 @@ public:
  	}
  	void SetLayout(Shader* shader) {}
  
@@ -530,7 +532,7 @@ index 6124dad..b95aee6 100644
  	void AllocVertexBuffer() {
  		auto &info = m_layouts[m_current_layout];
  		info.offset = 0;
-@@ -1108,8 +913,7 @@ public:
+@@ -1108,8 +915,7 @@ public:
  			m_current_layout = LAYOUT_ADVSIMPLE;
  			break;
  		default:
@@ -540,7 +542,7 @@ index 6124dad..b95aee6 100644
  			return;
  		}
  		if (m_layouts[m_current_layout].cap == 0) {
-@@ -1118,12 +922,6 @@ public:
+@@ -1118,12 +924,6 @@ public:
  		}
  	}
  	bool AppendSprites(int count, int& stride, void*& data) {
@@ -553,7 +555,7 @@ index 6124dad..b95aee6 100644
  		auto& layout = m_layouts[m_current_layout];
  		assert(layout.cap > 0);
  		stride = layout.tvb.stride;
-@@ -1155,6 +953,8 @@ public:
+@@ -1155,6 +955,8 @@ public:
  		const uint32_t indexCount = count / 4 * 6;
  		BGFX(encoder_set_index_buffer)(m_encoder, m_indexBuffer->GetInterface(), 0, indexCount);
  		BGFX(encoder_submit)(m_encoder, m_viewid, m_currentShader->m_program, 0, BGFX_DISCARD_ALL);
@@ -562,7 +564,7 @@ index 6124dad..b95aee6 100644
  	}
  	void DrawPolygon(int32_t vertexCount, int32_t indexCount) {
  		// todo:
-@@ -1162,6 +962,8 @@ public:
+@@ -1162,6 +964,8 @@ public:
  	void DrawPolygonInstanced(int32_t vertexCount, int32_t indexCount, int32_t instanceCount) {
  		BGFX(encoder_set_instance_count)(m_encoder, instanceCount);
  		BGFX(encoder_submit)(m_encoder, m_viewid, m_currentShader->m_program, 0, BGFX_DISCARD_ALL);
@@ -571,7 +573,7 @@ index 6124dad..b95aee6 100644
  	}
  	void BeginShader(Shader* shader) {
  		assert(m_currentShader == nullptr);
-@@ -1194,14 +996,7 @@ public:
+@@ -1194,14 +998,7 @@ public:
  				if (state.TextureWrapTypes[ii] == Effekseer::TextureWrapType::Clamp){
  					flags |= BGFX_SAMPLER_U_CLAMP|BGFX_SAMPLER_V_CLAMP;
  				}
@@ -587,7 +589,7 @@ index 6124dad..b95aee6 100644
  			}
  		}
  	}
-@@ -1219,20 +1014,26 @@ public:
+@@ -1219,20 +1016,26 @@ public:
  	virtual int AddRef() override { return Effekseer::ReferenceObject::AddRef(); }
  	virtual int Release() override { return Effekseer::ReferenceObject::Release(); }
  
@@ -619,7 +621,7 @@ index 6124dad..b95aee6 100644
  			s->m_render = nullptr;
  			return false;
  		}
-@@ -1324,16 +1125,35 @@ public:
+@@ -1324,16 +1127,35 @@ public:
  		return i;
  	}
  
@@ -664,7 +666,7 @@ index 6124dad..b95aee6 100644
  	}
  	void ReleaseTexture(Texture *t) const {
  		bgfx_texture_handle_t h = t->RemoveInterface();
-@@ -1366,43 +1186,6 @@ public:
+@@ -1366,43 +1188,6 @@ public:
  			return false;
  		return true;
  	}
@@ -708,7 +710,7 @@ index 6124dad..b95aee6 100644
  };
  
  void RenderState::Update(bool forced) {
-@@ -1413,43 +1196,43 @@ void RenderState::Update(bool forced) {
+@@ -1413,43 +1198,43 @@ void RenderState::Update(bool forced) {
  		| BGFX_STATE_FRONT_CCW
  		| BGFX_STATE_MSAA;
  
@@ -765,7 +767,7 @@ index 6124dad..b95aee6 100644
  }
  
  Effekseer::Backend::TextureRef GraphicsDevice::CreateTexture(const Effekseer::Backend::TextureParameter& param, const Effekseer::CustomVector<uint8_t>& initialData) {
-@@ -1469,6 +1252,11 @@ Texture::~Texture() {
+@@ -1469,6 +1254,11 @@ Texture::~Texture() {
  	m_render->ReleaseTexture(this);
  }
  
@@ -777,7 +779,7 @@ index 6124dad..b95aee6 100644
  // Create Renderer
  
  EffekseerRenderer::RendererRef CreateRenderer(struct InitArgs *init) {
-@@ -1484,4 +1272,17 @@ Effekseer::ModelRendererRef CreateModelRenderer(EffekseerRenderer::RendererRef r
+@@ -1484,4 +1274,17 @@ Effekseer::ModelRendererRef CreateModelRenderer(EffekseerRenderer::RendererRef r
  	return modelRenderer.DownCast<RendererImplemented::ModelRenderer>()->Initialize(init) ? modelRenderer : nullptr;
  }
  
