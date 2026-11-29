@@ -154,7 +154,7 @@ struct NarrowNumbers
     }
 };
 
-// 64-bit ints and doubles, as Caribbean Legend's own VM computes them (cl20 design note, stage 0).
+// 64-bit ints and doubles, as Caribbean Legend's own VM computes them.
 struct WideNumbers
 {
     static int64_t wrap(int64_t value)
