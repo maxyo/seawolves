@@ -99,6 +99,8 @@ void BIManSign::Draw()
         vitals->loaded=std::clamp(static_cast<int>(icons->GetAttributeAsDword("shootCur",0)),0,vitals->capacity);
         vitals->reload=ratio("gunprogress");
         storm::android::readLandStatus(m_pARoot, allIcons, *vitals);
+        if (const auto live = storm::location::CharacterVitalsOf(m_characters[0]))
+            storm::android::landLiveVitals(*vitals, live->hp, live->energy, live->poisoned, live->heal > 0.f);
         storm::android::publishVitals(vitals, storm::android::landPortraitPicture);
     } else storm::android::publishVitals(std::nullopt);
 #else

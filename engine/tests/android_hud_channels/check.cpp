@@ -66,6 +66,20 @@ void walkOnly()
     std::printf("  %-14s only while the run animation is the walk\n", "walk-only");
 }
 
+// Live vitals (a game that gives the man sign its characters): the bars and the poison/heal states come from them.
+void liveVitals()
+{
+    LandVitals v;
+    v.health = 0.9f;
+    v.effects = {"poison", "drunk"};
+    landLiveVitals(v, 0.25f, std::nanf(""), false, true);
+    REQUIRE((v.health == 0.25f && v.energy == 0.f));
+    REQUIRE(v.effects == std::vector<std::string>{"drunk", "healing"});
+    landLiveVitals(v, 2.f, 0.5f, true, true);
+    REQUIRE((v.health == 1.f && v.effects == std::vector<std::string>{"drunk", "healing", "poison"}));
+    std::printf("  %-14s bars and poison/heal from the character\n", "live");
+}
+
 } // namespace
 
 // An ability's state from the scripts' perk counters (android_gameplay.hpp battleAbilityTiming) and
@@ -310,6 +324,7 @@ TEST_CASE("android_hud_channels")
     vitalsState();
     boardingMen();
     walkOnly();
+    liveVitals();
     battleAbilities();
     std::puts("android_hud_channels: ok");
 }

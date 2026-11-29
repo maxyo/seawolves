@@ -86,6 +86,24 @@ struct LandVitals
     std::vector<BattleAbility> abilities; // the land abilities (land_status.hpp readLandAbilities)
     bool operator==(const LandVitals &) const = default;
 };
+// The hero's bars and his poison and heal live from his character (location CharacterVitalsOf), for a game whose
+// scripts give the man sign its characters (MSG_BATTLE_LAND_SET_CHARACTER): the interface's data.icons.id0 values
+// are refreshed only when the scripts redraw it.
+inline void landLiveVitals(LandVitals &v, float hp, float energy, bool poisoned, bool healing)
+{
+    const auto ratio = [](float n) { return std::isfinite(n) ? std::clamp(n, 0.f, 1.f) : 0.f; };
+    v.health = ratio(hp);
+    v.energy = ratio(energy);
+    const auto state = [&v](const char *name, bool on) {
+        const auto at = std::find(v.effects.begin(), v.effects.end(), name);
+        if (on && at == v.effects.end())
+            v.effects.emplace_back(name);
+        else if (!on && at != v.effects.end())
+            v.effects.erase(at);
+    };
+    state("poison", poisoned);
+    state("healing", healing);
+}
 // When the vitals go to the UI: a change at most every 100 ms, the hero's disappearance at once, the same state
 // never again.
 class VitalsPublication

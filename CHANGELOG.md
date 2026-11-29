@@ -4,6 +4,9 @@
 
 **Русский**
 
+- Caribbean Legend: на суше на сенсорном экране полоски здоровья и энергии героя меняются сразу, как в самой игре,
+  а не при очередном обновлении интерфейса; отравление и лечение показаны у портрета. Команды на суше больше не
+  сбиваются ошибкой скрипта, когда рядом нет собеседника.
 - Caribbean Legend: в окне орудий корабля — кнопка каждого борта, которая ставит выбранные орудия на борт (или
   снимает их с полного борта), как в самой игре; список орудий в трюме больше не ломает экран.
 - Caribbean Legend: в способностях — портрет героя и вкладки «Офицеры» и «Пассажиры» игры в списке людей; из окон
@@ -359,6 +362,9 @@
 
 **English**
 
+- Caribbean Legend: on land the touch HUD's health and energy bars follow the hero at once, as the game's own do, not
+  at the interface's next refresh; poison and healing show by the portrait. The land commands no longer break on a
+  script error when there is no one to talk to.
 - Caribbean Legend: the ship's guns window has each side's button that fits the chosen guns on that side (or takes
   them off a full side), as the game does; the guns in the hold no longer break the screen.
 - Caribbean Legend: the abilities show the hero's portrait and the people list has the game's officers and passengers
