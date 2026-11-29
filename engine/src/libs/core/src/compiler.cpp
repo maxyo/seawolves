@@ -5261,8 +5261,8 @@ bool COMPILER::LoadState(const storm::save::LoadedState &loaded)
 
     if (loaded.theirs)
     {
-        // ReadStateFile refused a state with handlers or posted events: none to restore.
         const auto summary = ApplyHighSeasState(*loaded.theirs, [this](const std::string &line) { LoadWarning(line); });
+        RestoreEvents(loaded.theirs->restored, {}); // their places name globals only, never a `new` array
         spdlog::info("Load: a save of Caribbean Legend's own engine: {} variables restored, {} not declared by the "
                      "program, {} references left empty",
                      summary.applied, summary.unknown, summary.emptied);
@@ -5411,21 +5411,6 @@ void *COMPILER::GetSaveData(const char *file_name, int32_t &data_size)
     {
         SetError("cant open save file: %s", file_name);
         return nullptr;
-    }
-    // A save of Caribbean Legend's own engine is not offered as loadable while this build cannot load it: without its
-    // description the save lists show it as unreadable. Only the start of its state is decoded.
-    if (storm::gameProfileFacts().state_model == storm::StateModel::HighSeas)
-    {
-        storm::save::Bytes head;
-        if (storm::save::readStateHead(path, 5, head, error) && !storm::save::hasWideMark(head.data(), head.size()))
-        {
-            static std::set<std::string> reported;
-            if (reported.insert(path.string()).second)
-                spdlog::warn("Save '{}' was written by Caribbean Legend's own engine; this build does not load such "
-                             "saves yet: listed without its description",
-                             file_name);
-            return nullptr;
-        }
     }
     // Corrupt or truncated extended data is reported as "no data" instead of
     // handing the caller a buffer of uninitialized bytes.

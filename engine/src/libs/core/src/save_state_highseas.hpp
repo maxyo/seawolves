@@ -22,10 +22,13 @@
 #include "s_vartab.h"
 #include "save_file.hpp"
 #include "save_state.hpp"
+#include "script_events.hpp"
 #include "storm/save_highseas/save_file.hpp"
 
 #include <spdlog/spdlog.h>
 
+#include <charconv>
+#include <cmath>
 #include <functional>
 #include <limits>
 #include <memory>
@@ -43,6 +46,7 @@ struct HighSeasState
     highseas::State state;
     highseas::Events events;
     std::vector<std::string> segments; // the state's, bound to the running program (COMPILER::BindStateProgram)
+    script::EventState restored;       // its event table as this VM's (eventsOf)
 };
 
 // A record read for a load: this engine's state (`raw` and `ours`) or the game's own engine's (`theirs`).
@@ -490,4 +494,116 @@ class HighSeasApplier
     std::vector<HeldReference> heldReferences_;
     HighSeasSummary summary_;
 };
+// The event table of the state (`__eventsData`, save_highseas) as this VM's handlers and posted events
+// (script_events.hpp), or why it cannot be taken ("" in `problem` when it can), asked at the entry. Ported: handlers
+// (flags 0), posted events without arguments and with arguments of the letters l, f, s and a, i, e naming a global (an
+// element of it at most one index deep, an attribute path for a). Refused until they are ported: the letters b, w,
+// p, c, an argument holding a copy of an attribute no global owns, handler flags other than 0, a message of an
+// object (isThisObject) and the real-time mark (bNoTimeScale 1); the two saves of the game read here hold none.
+inline script::EventState eventsOf(const HighSeasState &loaded, std::string &problem)
+{
+    script::EventState state;
+    problem.clear();
+    const auto fail = [&](const std::string &what) {
+        problem = "its event table holds " + what + ", which this build does not restore yet";
+        return script::EventState{};
+    };
+    for (const auto &event : loaded.events.handlers)
+        for (const auto &handler : event.handlers)
+        {
+            if (handler.flags.view() != "0")
+                return fail("a handler with the flags '" + std::string(handler.flags.view()) + "'");
+            state.handlers.push_back({std::string(event.name.view()), std::string(handler.function.view())});
+        }
+    for (const auto &posted : loaded.events.posted)
+    {
+        const std::string name(posted.name.view());
+        double period = 0;
+        const auto text = posted.period.view();
+        if (const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), period);
+            error != std::errc() || end != text.data() + text.size() || !std::isfinite(period) ||
+            period > std::numeric_limits<uint32_t>::max())
+            return fail("the delay '" + std::string(text) + "' of event '" + name + "'");
+        if (!posted.noTimeScale.null() && posted.noTimeScale.view() != "0")
+            return fail("the real-time mark of event '" + name + "'");
+        auto &out = state.posted.emplace_back();
+        out.name = name;
+        // Milliseconds left; one already due (a negative remainder) runs at the next frame, as in the game's engine.
+        out.remaining = period <= 0 ? 0u : static_cast<uint32_t>(std::lround(period));
+        if (!posted.hasMessage)
+            continue;
+        if (posted.isThisObject.view() != "0")
+            return fail("a message of an object (event '" + name + "')");
+        out.format = std::string(posted.format.view());
+        for (size_t n = 0; n < posted.parameters.size(); ++n)
+        {
+            const auto &parameter = posted.parameters[n];
+            const char letter = (*out.format)[n];
+            const auto argument = [&] { return "argument " + std::to_string(n + 1) + " of event '" + name + "'"; };
+            const auto value = parameter.value.view();
+            const auto place = [&]() -> std::optional<script::NamedVariable> {
+                script::NamedVariable variable{std::string(parameter.variable.view()), std::nullopt};
+                if (parameter.indexes.size() > 1)
+                    return std::nullopt;
+                if (!parameter.indexes.empty())
+                {
+                    uint32_t element = 0;
+                    const auto digits = parameter.indexes.front().view();
+                    if (const auto [end, error] =
+                            std::from_chars(digits.data(), digits.data() + digits.size(), element);
+                        error != std::errc() || end != digits.data() + digits.size())
+                        return std::nullopt;
+                    variable.element = element;
+                }
+                return variable;
+            };
+            switch (letter)
+            {
+            case 'l': {
+                int64_t number = 0;
+                if (const auto [end, error] = std::from_chars(value.data(), value.data() + value.size(), number);
+                    error != std::errc() || end != value.data() + value.size())
+                    return fail("the number '" + std::string(value) + "' as " + argument());
+                out.parameters.emplace_back(number);
+                break;
+            }
+            case 'f': {
+                double number = 0;
+                if (const auto [end, error] = std::from_chars(value.data(), value.data() + value.size(), number);
+                    error != std::errc() || end != value.data() + value.size())
+                    return fail("the number '" + std::string(value) + "' as " + argument());
+                out.parameters.emplace_back(number);
+                break;
+            }
+            case 's':
+                out.parameters.emplace_back(std::string(value));
+                break;
+            case 'a':
+            case 'i':
+            case 'e': {
+                if (parameter.tree != nullptr)
+                    return fail("a copy of an attribute no global owns as " + argument());
+                const auto variable = place();
+                if (!variable)
+                    return fail("a place more than one index deep as " + argument());
+                if (letter == 'a')
+                {
+                    script::NamedAttribute attribute{*variable, {}};
+                    for (const auto &step : parameter.attributes)
+                        attribute.path.emplace_back(step.view());
+                    out.parameters.emplace_back(script::EventAttribute{std::move(attribute)});
+                }
+                else if (letter == 'i')
+                    out.parameters.emplace_back(script::EventEntity{*variable});
+                else
+                    out.parameters.emplace_back(script::EventVariable{*variable});
+                break;
+            }
+            default:
+                return fail(std::string("an argument of the letter '") + letter + "' (" + argument() + ")");
+            }
+        }
+    }
+    return state;
+}
 } // namespace storm::save

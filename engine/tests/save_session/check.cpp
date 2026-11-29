@@ -554,9 +554,30 @@ aref gSelf;
 int gKept = 9;
 int gTouched = 0;
 
-int Fn()
+int gCalls = 0;
+string gArgs = "";
+
+int Answer()
 {
 	return 1;
+}
+
+// The handler the saves below keep for their event "Tick": the second call is the event posted with arguments.
+void fn()
+{
+	gCalls = gCalls + 1;
+	if (gCalls == 2)
+	{
+		int number = GetEventData();
+		string text = GetEventData();
+		aref attribute = GetEventData();
+		gArgs = "" + number + text + GetAttributeName(attribute);
+	}
+}
+
+int Calls()
+{
+	return gCalls;
 }
 
 void OnLoad()
@@ -1500,7 +1521,7 @@ Bytes TheirState(std::string_view segment = "theirs.c")
     w.String("gReal").Single(Float).Raw(0.1);
     w.String("gFlag").Single(Bool).Raw(int64_t{1});
     w.String("gTexts").Array(String, 3).String(std::nullopt).String("").String("Привет");
-    w.String("gFn").Single(String).String("Fn");
+    w.String("gFn").Single(String).String("Answer");
     w.String("gHero").Single(Object).Raw(uint64_t{0x1122334455667788});
     w.Attribute(7, Code("hero"), std::nullopt);
     w.Attribute(0, Code("name"), "Charles");
@@ -1520,7 +1541,30 @@ Bytes TheirState(std::string_view segment = "theirs.c")
     w.String("x");
     w.String("gGone").Single(Int).Raw(int64_t{1});
     w.String("gKept").Single(Int).Raw(int64_t{9});
-    EmptyEvents(w);
+    // The handler fn of "Tick"; "Tick" posted now without arguments, now with l, s and a, and in 250.4 ms.
+    w.String("__eventsData").Single(Object).Raw(uint64_t{0});
+    w.Attribute(2, Code("__eventsData"), std::nullopt);
+    w.Attribute(1, Code("eventTable"), std::nullopt);
+    w.Attribute(2, Code("Tick"), std::nullopt);
+    w.Attribute(1, Code("common"), std::nullopt).Attribute(0, Code("fn"), "0");
+    w.Attribute(0, Code("object"), std::nullopt);
+    w.Attribute(3, Code("postEventTable"), std::nullopt);
+    w.Attribute(3, Code("0"), std::nullopt);
+    w.Attribute(0, Code("nPeriod"), "0").Attribute(0, Code("pEventName"), "Tick");
+    w.Attribute(0, Code("bNoTimeScale"), "0");
+    w.Attribute(4, Code("1"), std::nullopt);
+    w.Attribute(0, Code("nPeriod"), "0").Attribute(0, Code("pEventName"), "Tick");
+    w.Attribute(0, Code("bNoTimeScale"), "0");
+    w.Attribute(3, Code("pEventMsg"), std::nullopt);
+    w.Attribute(0, Code("format"), "lsa").Attribute(0, Code("isThisObject"), "0");
+    w.Attribute(3, Code("params"), std::nullopt);
+    w.Attribute(1, Code("0"), std::nullopt).Attribute(0, Code("value"), "7");
+    w.Attribute(1, Code("1"), std::nullopt).Attribute(0, Code("value"), "seven");
+    w.Attribute(2, Code("2"), std::nullopt).Attribute(0, Code("varName"), "gHero");
+    w.Attribute(1, Code("attributes"), std::nullopt).Attribute(0, Code("0"), "Ship");
+    w.Attribute(3, Code("2"), std::nullopt);
+    w.Attribute(0, Code("nPeriod"), "250.4").Attribute(0, Code("pEventName"), "Tick");
+    w.Attribute(0, Code("bNoTimeScale"), "0");
     return w.bytes;
 }
 
@@ -1538,7 +1582,7 @@ void PutTheirs(const Bytes &state)
 TEST_CASE("a save of Caribbean Legend's own engine loads every kind of value it keeps")
 {
     Game game(storm::GameProfile::CaribbeanLegend, "theirs.c");
-    REQUIRE(game.Run("Fn") == 1);
+    REQUIRE(game.Run("Answer") == 1);
     const Bytes state = TheirState();
     SECTION("zstd")
     {
@@ -1550,9 +1594,10 @@ TEST_CASE("a save of Caribbean Legend's own engine loads every kind of value it 
             fixture::File(state, fixture::Description("savever=150\r", {}), fixture::Pack::Zlib, fixture::Pack::Zlib);
         std::ofstream(SlotFile(), std::ios::binary).write(file.data(), static_cast<std::streamsize>(file.size()));
     }
-    // Not offered in the save lists while the game's own saves, which keep events, cannot load.
     int32_t size = 0;
-    CHECK(std::unique_ptr<char[]>(static_cast<char *>(core_internal.GetSaveData(kSlot, size))) == nullptr);
+    const std::unique_ptr<char[]> data(static_cast<char *>(core_internal.GetSaveData(kSlot, size)));
+    REQUIRE(data);
+    CHECK(std::string_view(data.get() + 8, 7) == "savever");
 
     INFO(core_internal.StateFileProblem(kSlot));
     game.diagnostics.clear();
@@ -1560,13 +1605,21 @@ TEST_CASE("a save of Caribbean Legend's own engine loads every kind of value it 
     CHECK(game.Run("IntsBack") == 1);
     CHECK(game.Run("NumbersBack") == 1);
     CHECK(game.Run("TextsBack") == 1);
-    CHECK(game.Text("gFn") == "Fn");
+    CHECK(game.Text("gFn") == "Answer");
     CHECK(game.Run("HeroBack") == 1);
     CHECK(game.Run("HeldBack") == 1);
     CHECK(game.Run("RefsBack") == 7);
     CHECK(game.Run("WildBack") == 1);
     CHECK(game.Run("SelfEmpty") == 1);
     CHECK(game.Run("KeptBack") == 1);
+    // The handler and the posted events are back: the two due ones run at the next frame, the third 250 ms later.
+    CHECK(game.Run("Calls") == 0);
+    game.compiler.ProcessFrame(0);
+    game.compiler.ProcessFrame(0);
+    CHECK(game.Run("Calls") == 2);
+    CHECK(game.Text("gArgs") == "7sevenShip");
+    game.compiler.ProcessFrame(300);
+    CHECK(game.Run("Calls") == 3);
     // Each value left is reported: gGone (not declared), gSelf (no object).
     CHECK(game.diagnostics.size() == 2);
 }
@@ -1637,25 +1690,37 @@ TEST_CASE("a save of Caribbean Legend's own engine that this VM cannot take is r
         });
         expected = "an aref names another aref";
     }
-    SECTION("a posted event")
-    {
+    // Event shapes not ported yet: an event posted to run by real time, a handler with other flags.
+    const auto events = [](const char *flags, const char *realTime) {
         Writer w;
         Head(w, 1, "theirs.c");
         w.String("__eventsData").Single(Object).Raw(uint64_t{0});
         w.Attribute(2, Code("__eventsData"), std::nullopt);
-        w.Attribute(0, Code("eventTable"), std::nullopt);
+        w.Attribute(1, Code("eventTable"), std::nullopt);
+        w.Attribute(2, Code("Tick"), std::nullopt);
+        w.Attribute(1, Code("common"), std::nullopt).Attribute(0, Code("fn"), flags);
+        w.Attribute(0, Code("object"), std::nullopt);
         w.Attribute(1, Code("postEventTable"), std::nullopt);
         w.Attribute(3, Code("0"), std::nullopt);
         w.Attribute(0, Code("nPeriod"), "10").Attribute(0, Code("pEventName"), "Tick");
-        w.Attribute(0, Code("bNoTimeScale"), "0");
-        state = w.bytes;
-        expected = "posted events";
+        w.Attribute(0, Code("bNoTimeScale"), realTime);
+        return w.bytes;
+    };
+    SECTION("an event posted by real time")
+    {
+        state = events("0", "1");
+        expected = "real-time mark";
+    }
+    SECTION("a handler with other flags")
+    {
+        state = events("4", "0");
+        expected = "a handler with the flags";
     }
     PutTheirs(state);
     const std::string problem = core_internal.StateFileProblem(kSlot);
     INFO(problem);
     CHECK(problem.find(expected) != std::string::npos);
-    REQUIRE(game.Run("Fn") == 1);
+    REQUIRE(game.Run("Answer") == 1);
     CHECK(!Load());
     core_internal.ProcessSaveLoad();
     CHECK(game.compiler.BC_SegmentIsLoaded("theirs.c"));
