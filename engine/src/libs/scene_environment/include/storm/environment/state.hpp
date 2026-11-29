@@ -78,8 +78,7 @@ struct State
     glm::vec3 sky_light{0.0f}; // light from the drawn sky onto upward faces, on top of the ambient (0: none)
     glm::vec3 ground{0.0f};    // light from the ground onto downward faces, on top of the ambient (0: none)
     // The fill the drawn sky gives (renderer: ResolveSkyFill): sky_fill times the cosine-weighted mean of the sky
-    // above, tinted by sky_tint, onto upward faces; onto downward ones that of the sky under the horizon, tinted, and
-    // ground_fill times the mean above's luminance.
+    // above, tinted by sky_tint, onto upward faces; onto downward ones ground_fill times that mean's luminance.
     glm::vec3 sky_fill{0.0f}, sky_tint{1.0f}, ground_fill{0.0f};
     // The fill light's colour and intensity apart (the clouds' ambient light takes them so).
     glm::vec3 fill_color{0.0f};
@@ -152,15 +151,15 @@ inline float WindStrength(float speed)
     return glm::clamp((speed - 7.0f) / 11.0f, 0.0f, 1.0f);
 }
 
-// Adds the drawn sky's fill to `state`'s sky light and ground: `dome` and `below` are the cosine-weighted means of the
-// sky above and under the horizon (linear). A face looking down takes the sky beneath the horizon and the ground's
-// bounce, which the sky straight above sets (Caribbean Legend's irradiance cube and its ground term).
-inline void ResolveSkyFill(State &state, const glm::vec3 &dome, const glm::vec3 &below)
+// Adds the drawn sky's fill to `state`'s sky light and ground: `dome` is the cosine-weighted mean of the sky above
+// (linear). A face looking down takes only the ground's bounce, which the sky straight above sets: Caribbean Legend
+// filters its irradiance cube from a sky pass that leaves the lower hemisphere black (sky_reflection's environment
+// pass) and adds the ground analytically (its diffuse hemisphere term).
+inline void ResolveSkyFill(State &state, const glm::vec3 &dome)
 {
     const glm::vec3 sky = dome * state.sky_tint;
     state.sky_light += state.sky_fill * sky;
-    state.ground += state.sky_fill *
-                    (below * state.sky_tint + state.ground_fill * glm::dot(sky, glm::vec3(0.2126f, 0.7152f, 0.0722f)));
+    state.ground += state.sky_fill * state.ground_fill * glm::dot(sky, glm::vec3(0.2126f, 0.7152f, 0.0722f));
 }
 
 // The fill on a face that looks sideways: half of it sees the sky, half the ground. One ambient for every face (the

@@ -934,10 +934,9 @@ void Lighting::set_environment(const environment::State &state)
     environment_ = state;
     environment_set_ = true;
     interior_.set_periods(state.periods);
-    // A wall looking out sees half sky, half ground (the hemisphere ambient's mix at the horizon).
-    const glm::vec3 above = glm::sqrt(glm::max(state.ambient + state.sky_light, glm::vec3(0.0f)));
-    const glm::vec3 below = glm::sqrt(glm::max(state.ambient + state.ground, glm::vec3(0.0f)));
-    interior_.set_window_sky(state.twilight, 0.25f * (above + below) * (above + below));
+    // A window's colour is the game's irradiance cube looking out times the place's fill: the sky above the horizon
+    // only (the cube holds no ground), whose colour the dome's mean stands for.
+    interior_.set_window_sky(state.twilight, state.sky_light);
     sway_time_ = static_cast<float>(std::fmod(
         std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(), kSwaySeconds));
 }

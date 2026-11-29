@@ -489,9 +489,9 @@ bool Host::needs_self_test(const fx::Settings &settings)
 void Host::set_environment(const environment::State &state)
 {
     env_ = state;
-    // The fill the clear sky gives: its means above and under the horizon (indoors too where the fill asks for it).
+    // The fill the clear sky gives: its mean above the horizon (indoors too where the fill asks for it).
     if (state.sky || state.sky_fill != glm::vec3(0.0f))
-        environment::ResolveSkyFill(env_, sky_state().dome, sky_state().below);
+        environment::ResolveSkyFill(env_, sky_state().dome);
     // A game's interior volume raises the camera's exposure while the camera stands in it.
     env_.exposure *= std::exp2(lighting_.interior_light().exposure_ev());
     lighting_.set_environment(env_);
