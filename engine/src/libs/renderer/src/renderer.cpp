@@ -2852,9 +2852,7 @@ bool Renderer::TextureFromFile(int32_t t, const char *fn, std::vector<uint8_t> b
                              : storm::texture::ParseTxxTexture(std::move(bytes), file);
     if (problem)
         return fail(problem->reason);
-    const D3DFORMAT format = file.layout.format == storm::texture::DxtFormat::Bc1   ? D3DFMT_DXT1
-                             : file.layout.format == storm::texture::DxtFormat::Bc2 ? D3DFMT_DXT3
-                                                                                    : D3DFMT_DXT5;
+    const auto format = static_cast<D3DFORMAT>(storm::texture::dxt_d3d_format(file.layout.format));
     // Skipping mips, with the .tx textures' limit
     uint32_t first = 0;
     for (int32_t nTD = nTextureDegradation; nTD > 0; nTD--)

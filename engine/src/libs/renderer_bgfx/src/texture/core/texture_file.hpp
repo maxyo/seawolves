@@ -1,6 +1,6 @@
 // Texture files beside the game's .tx, told apart by their first bytes: DirectDraw Surface (parsed by bimg) and TXX
 // (a "TXX 1.0 " header and a BC mip chain). Their BC1-3 blocks reach the renderer as D3D DXT1/3/5 levels, the same
-// upload, transcode and cache as .tx textures.
+// upload, transcode and cache as .tx textures; BC4 blocks as D3D ATI1 levels.
 #pragma once
 
 #include "formats.hpp"
@@ -69,7 +69,7 @@ struct TextureFile
     std::span<const uint8_t> level(uint32_t face, uint32_t level) const;
 };
 
-// Why a file cannot be used: a variant the renderer does not read (any format other than BC1-3, volumes, arrays) or a
+// Why a file cannot be used: a variant the renderer does not read (any format other than BC1-4, volumes, arrays) or a
 // damaged file.
 struct TextureFileProblem
 {

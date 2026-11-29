@@ -4,10 +4,12 @@
 // converts with bimg) into an A8R8G8B8 and an R5G6B5 surface. The picture must be the texels as texture::decode_rgba8
 // reads them: the D3D bytes uploaded natively (or converted by bgfx where the GPU lacks the format), the X formats with
 // alpha 1. Then the texture is locked and rewritten (the shim's update path) and must show the new texels.
+// --bc4-r8: only BC4, with texture_compression=etc2, where the shim decodes it to R8 as on GPUs without BC4.
 #include "device.hpp"
 #include "texture/core/formats.hpp"
 
 #include "check_backend.hpp"
+#include "storm/render/texture_cache.hpp"
 
 #include <SDL2/SDL.h>
 #include <bx/allocator.h>
@@ -158,7 +160,8 @@ bool compare(const char *name, D3DFORMAT format, uint32_t seed, const std::vecto
     // 1/255: a GPU may round an 8-bit value through its float pipeline differently by one step. A hardware block
     // decoder interpolates DXT's two in-between colours its own way (NVIDIA: up to 4/255 from the reference; the
     // software rasterisers of CI decode exactly).
-    const uint32_t tolerance = format == D3DFMT_DXT1 || format == D3DFMT_DXT3 || format == D3DFMT_DXT5 ? 5 : 1;
+    const uint32_t tolerance =
+        format == D3DFMT_DXT1 || format == D3DFMT_DXT3 || format == D3DFMT_DXT5 || format == D3DFMT_ATI1 ? 5 : 1;
     const bool ok = worst <= tolerance && worst565 == 0;
     std::printf("%s %s: worst channel difference %u/255, R5G6B5 readback %s\n", ok ? "PASS" : "FAIL", name, worst,
                 worst565 ? "differs" : "equal");
@@ -166,8 +169,11 @@ bool compare(const char *name, D3DFORMAT format, uint32_t seed, const std::vecto
 }
 } // namespace
 
-int main()
+int main(int argc, char **argv)
 {
+    const bool bc4_r8 = argc > 1 && std::strcmp(argv[1], "--bc4-r8") == 0;
+    if (bc4_r8)
+        render::ConfigureTextureCache({.mode = render::TextureCompression::Etc2});
     if (SDL_Init(SDL_INIT_VIDEO) != 0)
     {
         std::fprintf(stderr, "FAIL: SDL video: %s (an X display is needed)\n", SDL_GetError());
@@ -194,9 +200,11 @@ int main()
                 const char *name;
             } formats[] = {{D3DFMT_A8R8G8B8, "A8R8G8B8"}, {D3DFMT_X8R8G8B8, "X8R8G8B8"}, {D3DFMT_R5G6B5, "R5G6B5"},
                            {D3DFMT_A1R5G5B5, "A1R5G5B5"}, {D3DFMT_A4R4G4B4, "A4R4G4B4"}, {D3DFMT_A8B8G8R8, "A8B8G8R8"},
-                           {D3DFMT_DXT1, "DXT1"}};
+                           {D3DFMT_DXT1, "DXT1"},         {D3DFMT_ATI1, "BC4"}};
             for (const auto &f : formats)
             {
+                if (bc4_r8 && f.format != D3DFMT_ATI1)
+                    continue;
                 shim::Texture2D *texture = nullptr;
                 check(device->CreateTexture(kSize, kSize, kLevels, 0, f.format, D3DPOOL_MANAGED, &texture, nullptr),
                       "CreateTexture");
@@ -206,7 +214,13 @@ int main()
                 char name[64];
                 std::snprintf(name, sizeof(name), "%s created", f.name);
                 ok &= compare(name, f.format, 1, bgra, rgb565);
-                if (f.format != D3DFMT_DXT1) // DXT is recreated on a new lock, not updated
+                if (bc4_r8 && shim::store_of(texture)->gpu_format != bgfx::TextureFormat::R8)
+                {
+                    std::printf("FAIL: BC4 with texture_compression=etc2 is not decoded to R8\n");
+                    ok = false;
+                }
+                // block formats drop their CPU copy once uploaded: a new lock recreates them, not updates
+                if (!bimg::isCompressed(texture::d3d_format(static_cast<uint32_t>(f.format)).format))
                 {
                     fill(texture, f.format, 2);
                     harness.draw(texture, bgra, rgb565);

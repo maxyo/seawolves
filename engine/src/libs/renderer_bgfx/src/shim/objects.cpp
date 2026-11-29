@@ -234,7 +234,7 @@ const bgfx::Memory *ref_blob(std::shared_ptr<const texture::Blob> blob)
 
 enum class Tier
 {
-    Direct, // formats other than DXT: uploaded as they are
+    Direct, // formats other than DXT: uploaded as they are (BC4: bc4_format)
     Bc,     // DXT: BC with the rebuilt mip chain, from the cache or the transcode workers (GPU supports S3TC)
     Etc2,   // DXT: ETC2 with the rebuilt mip chain, from the cache or the transcode workers
     Rgba,   // DXT decoded to RGBA8 here, with the game's own mips (texture_compression=rgba, or a GPU without either)
@@ -299,12 +299,46 @@ Tier tier_2d()
     return tier;
 }
 
+Tier dxt_tier(TexKind kind)
+{
+    static const Tier tier_cube = resolve_tier(BGFX_CAPS_FORMAT_TEXTURE_CUBE, "cube");
+    return kind == TexKind::Cube ? tier_cube : tier_2d();
+}
+
+bool is_bc4(D3DFORMAT format)
+{
+    return static_cast<uint32_t>(format) == texture::dxt_d3d_format(texture::DxtFormat::Bc4);
+}
+
 Tier select_tier(const TexStore &store)
 {
-    if (!format_info(store.format).block_bytes)
+    if (!format_info(store.format).block_bytes || is_bc4(store.format))
         return Tier::Direct;
-    static const Tier tier_cube = resolve_tier(BGFX_CAPS_FORMAT_TEXTURE_CUBE, "cube");
-    return store.kind == TexKind::Cube ? tier_cube : tier_2d();
+    return dxt_tier(store.kind);
+}
+
+uint16_t native_caps(TexKind kind)
+{
+    return kind == TexKind::Cube     ? BGFX_CAPS_FORMAT_TEXTURE_CUBE
+           : kind == TexKind::Volume ? BGFX_CAPS_FORMAT_TEXTURE_3D
+                                     : BGFX_CAPS_FORMAT_TEXTURE_2D;
+}
+
+// BC4 as it is on the bc tier of a GPU that samples it; elsewhere (OpenGL ES 3.0 has no BC4) decoded here to R8, which
+// samples the same (r, 0, 0, 1): lossless and only a bimg decode, where EAC R11 would re-encode the blocks. Logged once
+// per kind.
+bgfx::TextureFormat::Enum bc4_format(const TexStore &store)
+{
+    const bool native = dxt_tier(store.kind) == Tier::Bc &&
+                        (Context::instance().caps()->formats[bgfx::TextureFormat::BC4] & native_caps(store.kind));
+    static bool reported[3] = {};
+    if (render::Once(reported[static_cast<int>(store.kind)]))
+        render::Log().info("texture format BC4 (D3DFORMAT ATI1) for {} textures: {}",
+                           store.kind == TexKind::Cube     ? "cube"
+                           : store.kind == TexKind::Volume ? "3D"
+                                                           : "2D",
+                           native ? "native" : "decoded to R8");
+    return native ? bgfx::TextureFormat::BC4 : bgfx::TextureFormat::R8;
 }
 
 // The bgfx format of a sampled texture's D3D texels as they are (texture/core d3d_format). Its support on this GPU
@@ -313,9 +347,7 @@ bgfx::TextureFormat::Enum texel_format(const TexStore &store)
 {
     const auto format =
         static_cast<bgfx::TextureFormat::Enum>(texture::d3d_format(static_cast<uint32_t>(store.format)).format);
-    const uint16_t native = store.kind == TexKind::Cube     ? BGFX_CAPS_FORMAT_TEXTURE_CUBE
-                            : store.kind == TexKind::Volume ? BGFX_CAPS_FORMAT_TEXTURE_3D
-                                                            : BGFX_CAPS_FORMAT_TEXTURE_2D;
+    const uint16_t native = native_caps(store.kind);
     const uint16_t emulated = store.kind == TexKind::Cube     ? BGFX_CAPS_FORMAT_TEXTURE_CUBE_EMULATED
                               : store.kind == TexKind::Volume ? BGFX_CAPS_FORMAT_TEXTURE_3D_EMULATED
                                                               : BGFX_CAPS_FORMAT_TEXTURE_2D_EMULATED;
@@ -344,12 +376,19 @@ bgfx::TextureFormat::Enum texel_format(const TexStore &store)
 }
 
 // One level of the CPU copy as the GPU takes it in `gpu_format`: the texels as they are, the unused bits of the X
-// formats set (texture::set_opaque), or DXT decoded to RGBA8 (the Rgba tier). `out`: level_upload_size() bytes.
+// formats set (texture::set_opaque), or blocks decoded: DXT to RGBA8 (the Rgba tier), BC4 to R8 (bc4_format).
+// `out`: level_upload_size() bytes.
+bool decoded(const TexStore &store, bgfx::TextureFormat::Enum gpu_format)
+{
+    return format_info(store.format).block_bytes &&
+           (gpu_format == bgfx::TextureFormat::RGBA8 || gpu_format == bgfx::TextureFormat::R8);
+}
+
 size_t level_upload_size(const TexStore &store, bgfx::TextureFormat::Enum gpu_format, uint32_t level)
 {
     const uint32_t w = store.level_width(level), h = store.level_height(level);
-    const size_t slice = format_info(store.format).block_bytes && gpu_format == bgfx::TextureFormat::RGBA8
-                             ? static_cast<size_t>(w) * h * 4
+    const size_t slice = decoded(store, gpu_format)
+                             ? static_cast<size_t>(w) * h * (gpu_format == bgfx::TextureFormat::R8 ? 1 : 4)
                              : level_size(store.format, w, h);
     return slice * store.level_depth(level);
 }
@@ -364,12 +403,23 @@ void write_level(const TexStore &store, const TexStore::Sub &sub, bgfx::TextureF
         return;
     }
     const uint32_t w = store.level_width(level), h = store.level_height(level), d = store.level_depth(level);
-    if (format_info(store.format).block_bytes && gpu_format == bgfx::TextureFormat::RGBA8)
+    if (decoded(store, gpu_format))
     {
-        const size_t slice_bytes = level_size(store.format, w, h);
+        const size_t slice_bytes = level_size(store.format, w, h), texels = static_cast<size_t>(w) * h;
+        std::vector<uint8_t> rgba(gpu_format == bgfx::TextureFormat::R8 ? texels * 4 : 0);
         for (uint32_t z = 0; z < d; ++z)
+        {
+            if (rgba.empty())
+            {
+                texture::decode_rgba8(static_cast<uint32_t>(store.format), sub.data.data() + z * slice_bytes, w, h,
+                                      out + z * texels * 4);
+                continue;
+            }
             texture::decode_rgba8(static_cast<uint32_t>(store.format), sub.data.data() + z * slice_bytes, w, h,
-                                  out + static_cast<size_t>(z) * w * h * 4);
+                                  rgba.data());
+            for (size_t i = 0; i < texels; ++i)
+                out[z * texels + i] = rgba[i * 4];
+        }
         return;
     }
     memcpy(out, sub.data.data(), bytes);
@@ -496,10 +546,11 @@ void TexStore::create_sampled()
         release_shadow();
         return;
     }
-    gpu_compressed = format_info(format).block_bytes != 0 && tier != Tier::Rgba;
-    gpu_format = !format_info(format).block_bytes ? texel_format(*this)
-                 : gpu_compressed                 ? bc_format(format)
-                                                  : bgfx::TextureFormat::RGBA8;
+    gpu_format = is_bc4(format)                     ? bc4_format(*this)
+                 : !format_info(format).block_bytes ? texel_format(*this)
+                 : tier != Tier::Rgba               ? bc_format(format)
+                                                    : bgfx::TextureFormat::RGBA8;
+    gpu_compressed = bimg::isCompressed(static_cast<bimg::TextureFormat::Enum>(gpu_format));
     handle = bgfx::createTexture(counted_texture_upload(make_dds(*this, gpu_format)));
     gpu_failed = !bgfx::isValid(handle);
     if (gpu_failed)
@@ -507,7 +558,7 @@ void TexStore::create_sampled()
             "texture creation failed: {}x{} levels={} d3dformat={}; drawn with the missing-texture stand-in", width,
             height, levels, static_cast<uint32_t>(format));
     // a decoded DXT texture cannot take partial DXT updates: re-locking recreates it
-    transcoded = tier == Tier::Rgba && format_info(format).block_bytes != 0;
+    transcoded = tier == Tier::Rgba;
     for (Sub &s : subs)
         s.dirty = false;
     any_dirty = false;

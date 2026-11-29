@@ -19,8 +19,10 @@ on Android and on the Linux development host alike.
 - `include/storm/render/frame_owner.hpp` — the frame owner contract (the header is the documentation).
 - `src/texture/` — GPU copies of the game's DXT textures with rebuilt mip chains, made in the background
   with an on-device cache; the tier (bc / etc2 / rgba8) is chosen per GPU and logged. The textures come from
-  `.tx` files or, told apart by their first bytes, DDS (BC1-3, read by bimg) and TXX files
-  (`src/texture/core/texture_file.hpp`); other DDS formats are refused with the file named.
+  `.tx` files or, told apart by their first bytes, DDS (BC1-4, read by bimg) and TXX files
+  (`src/texture/core/texture_file.hpp`); other DDS formats are refused with the file named. BC4 (one channel, read
+  in `.r`) is not transcoded: it is uploaded as it is on the bc tier of a GPU that samples BC4, and decoded to R8
+  everywhere else (OpenGL ES 3.0 has no BC4; R8 is lossless and needs no encode).
 - `fx/` — optional effects package ([fx/README.md](fx/README.md)), driven by `src/effects/`.
 - `effekseer/` — Effekseer effects at their pins, drawn into the game's scene after its opaque geometry
   ([effekseer/README.md](effekseer/README.md)), driven by `src/effekseer/`.

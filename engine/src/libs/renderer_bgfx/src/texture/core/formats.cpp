@@ -26,6 +26,22 @@ uint32_t read32(const uint8_t *p)
 bx::DefaultAllocator allocator; // stateless (malloc); shared by the transcode workers
 } // namespace
 
+uint32_t dxt_d3d_format(DxtFormat format)
+{
+    switch (format)
+    {
+    case DxtFormat::Bc1:
+        return 0x31545844;
+    case DxtFormat::Bc2:
+        return 0x33545844;
+    case DxtFormat::Bc3:
+        return 0x35545844;
+    case DxtFormat::Bc4:
+        return 0x31495441;
+    }
+    return 0;
+}
+
 size_t dxt_payload_size(const Layout &layout)
 {
     size_t total = 0;
@@ -99,6 +115,8 @@ D3dFormat d3d_format(uint32_t d3d)
     case 0x34545844: // 'DXT4', 'DXT5'
     case 0x35545844:
         return {bimg::TextureFormat::BC3, false};
+    case 0x31495441: // 'ATI1'
+        return {bimg::TextureFormat::BC4, false};
     }
     return {};
 }

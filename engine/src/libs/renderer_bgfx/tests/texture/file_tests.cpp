@@ -150,6 +150,32 @@ void test_dds()
           file.level(5, 2).data() + 16 == file.bytes.data() + file.bytes.size());
 }
 
+// BC4 under its FOURCC and its DXGI code: one 8-byte block per 4x4 texels, read in the red channel.
+void test_dds_bc4()
+{
+    TextureFile file;
+    CHECK(!ParseDdsTexture(make_dds({.fourcc = "BC4U"}), file) && file.layout.format == DxtFormat::Bc4);
+    CHECK(!ParseDdsTexture(make_dds({.fourcc = "DX10", .dxgi = 80}), file) && file.layout.format == DxtFormat::Bc4);
+    std::vector<uint8_t> bytes = make_dds({.width = 8, .height = 4, .levels = 2, .fourcc = "ATI1"});
+    // Level 0, two blocks: endpoints 200 and 40; the left block's texels all index 0, the right one's all index 1.
+    const uint8_t blocks[16] = {200, 40, 0, 0, 0, 0, 0, 0, 200, 40, 0x49, 0x92, 0x24, 0x49, 0x92, 0x24};
+    std::memcpy(bytes.data() + 128, blocks, sizeof(blocks));
+    const bool parsed = !ParseDdsTexture(bytes, file);
+    CHECK(parsed);
+    if (!parsed)
+        return;
+    CHECK(file.layout.format == DxtFormat::Bc4 && file.level(0, 0).size() == 16 && file.level(0, 1).size() == 8);
+    uint8_t rgba[8 * 4 * 4];
+    CHECK(decode_rgba8(dxt_d3d_format(file.layout.format), file.level(0, 0).data(), 8, 4, rgba));
+    bool red = true;
+    for (uint32_t i = 0; i < 32; ++i)
+    {
+        const uint8_t expected = i % 8 < 4 ? 200 : 40;
+        red &= rgba[i * 4] == expected && rgba[i * 4 + 1] == 0 && rgba[i * 4 + 2] == 0 && rgba[i * 4 + 3] == 255;
+    }
+    CHECK(red);
+}
+
 void test_dds_refused()
 {
     TextureFile file;
@@ -159,8 +185,8 @@ void test_dds_refused()
     CHECK(damaged(ParseDdsTexture({'D', 'D', 'S', ' ', 1, 2}, file)));
     CHECK(damaged(ParseDdsTexture(make_dds({.width = 8, .height = 4, .cube = true}), file)));
     CHECK(damaged(ParseDdsTexture(make_dds({.width = 0, .height = 4}), file)));
-    // BC4 (DXGI 80) and uncompressed A8R8G8B8 are DDS the renderer does not read.
-    CHECK(unsupported(ParseDdsTexture(make_dds({.fourcc = "DX10", .dxgi = 80}), file)));
+    // BC5 (DXGI 83) and uncompressed A8R8G8B8 are DDS the renderer does not read.
+    CHECK(unsupported(ParseDdsTexture(make_dds({.fourcc = "DX10", .dxgi = 83, .block_bytes = 16}), file)));
     CHECK(unsupported(ParseDdsTexture(make_dds({.width = 4, .height = 2, .block_bytes = 0}), file)));
 }
 
@@ -321,6 +347,7 @@ int main(int argc, char **argv)
         return corpus();
     test_container();
     test_dds();
+    test_dds_bc4();
     test_dds_refused();
     test_txx();
     test_names();

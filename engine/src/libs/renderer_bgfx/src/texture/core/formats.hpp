@@ -17,7 +17,10 @@ enum class DxtFormat : uint8_t
     Bc1 = 1, // DXT1 (with optional 1-bit punch-through alpha)
     Bc2 = 2, // DXT2/DXT3
     Bc3 = 3, // DXT4/DXT5
+    Bc4 = 4, // ATI1: one channel, sampled in .r; never transcoded (the shim uploads it as it is or as R8)
 };
+// The D3DFORMAT code of a block format ('DXT1', 'DXT3', 'DXT5', 'ATI1').
+uint32_t dxt_d3d_format(DxtFormat format);
 
 // What the transcode workers make of a DXT texture (service.hpp): its mip chain rebuilt from the top level
 // (mips.hpp), encoded for the GPU's tier: ETC2, or the DXT format it came in on GPUs with S3TC.
@@ -64,7 +67,7 @@ inline uint32_t blocks_x(uint32_t width)
 }
 inline uint32_t dxt_block_bytes(DxtFormat format)
 {
-    return format == DxtFormat::Bc1 ? 8 : 16;
+    return format == DxtFormat::Bc1 || format == DxtFormat::Bc4 ? 8 : 16;
 }
 inline uint32_t gpu_block_bytes(GpuFormat format)
 {

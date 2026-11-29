@@ -97,9 +97,11 @@ std::optional<LayerFile> ReadLayer(const std::string &path)
     const auto problem = container == texture::TextureContainer::Dds
                              ? texture::ParseDdsTexture(std::move(layer.bytes), file)
                              : texture::ParseTxxTexture(std::move(layer.bytes), file);
-    if (problem || file.layout.faces != 1)
+    if (problem || file.layout.faces != 1 || file.layout.format == texture::DxtFormat::Bc4)
     {
-        ReportOnce(path, problem ? problem->reason : "a cube map");
+        ReportOnce(path, problem                  ? problem->reason
+                         : file.layout.faces != 1 ? "a cube map"
+                                                  : "a one-channel BC4 texture");
         return std::nullopt;
     }
     layer.source.layout = file.layout;
