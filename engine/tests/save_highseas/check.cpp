@@ -244,14 +244,14 @@ TEST_CASE("a state the reader cannot take is refused with its reason")
         {"values nested deeper", hs::Problem::TooDeep, 1,
          [](Writer &w) {
              w.String("x").Single(Ref);
-             for (int depth = 0; depth < 600; ++depth)
+             for (int depth = 0; depth < 100; ++depth)
                  w.VDword(kInline).Single(Ref, kWild);
              w.VDword(kEmpty);
          }},
         {"attributes nested deeper", hs::Problem::TooDeep, 1,
          [](Writer &w) {
              w.String("x").Single(Object).Raw(uint64_t{0});
-             for (int depth = 0; depth < 600; ++depth)
+             for (int depth = 0; depth < 100; ++depth)
                  w.Attribute(1, Code("hero"), std::nullopt);
              w.Attribute(0, Code("hero"), std::nullopt);
          }},
@@ -261,6 +261,25 @@ TEST_CASE("a state the reader cannot take is refused with its reason")
         INFO(c.name);
         CHECK(Refusal(File(StateWith(c.variables, c.write))) == c.problem);
     }
+}
+
+// The recursion's limit stays far above the game's own nesting (9 levels in its saves) and far below the stack.
+TEST_CASE("values and attributes nested 16 deep are read")
+{
+    const auto nested = [](int depth) {
+        return File(StateWith(2, [&](Writer &w) {
+            w.String("x").Single(Ref);
+            for (int level = 0; level < depth; ++level)
+                w.VDword(kInline).Single(Ref, kWild);
+            w.VDword(kEmpty);
+            w.String("o").Single(Object).Raw(uint64_t{0});
+            for (int level = 0; level < depth; ++level)
+                w.Attribute(1, Code("hero"), std::nullopt);
+            w.Attribute(0, Code("hero"), std::nullopt);
+        }));
+    };
+    hs::SaveFile save;
+    CHECK(Parse(nested(16), save) == "");
 }
 
 TEST_CASE("a damaged head is refused")

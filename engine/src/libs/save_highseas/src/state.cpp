@@ -44,8 +44,9 @@ constexpr uint32_t kByName = 0xffffffaa;
 constexpr uint32_t kInline = 0xffffffbb;
 constexpr uint32_t kEarlier = 0xffffffcc;
 constexpr uint16_t kKString = 0xc4;
-// Bounds the recursion on a damaged file; the game's saves nest attributes 9 deep at most (two files).
-constexpr int kMaxDepth = 512;
+// Bounds the recursion on a damaged file: the game's saves nest 9 deep (two files). A level of nested references
+// takes 480 bytes of stack on arm64 at -O2 (1.8 KB at -O0 on x86-64): 64 levels need 31 KB, on a game thread of 1 MB.
+constexpr int kMaxDepth = 64;
 // The smallest encodings, to refuse a count before anything is allocated for it.
 constexpr size_t kMinAttributeBytes = 4; // children, name code, holds, null text
 constexpr size_t kMinVariableBytes = 12; // a one-letter name, the header, a one-byte value
