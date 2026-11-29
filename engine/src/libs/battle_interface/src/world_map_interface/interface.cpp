@@ -1,4 +1,5 @@
 #include "interface.h"
+#include "../dynamic_interface.h"
 #include "core.h"
 #include "message.h"
 #include "shared/battle_interface/msg_control.h"
@@ -68,6 +69,7 @@ void WM_INTERFACE::Realize(uint32_t delta_time)
             }
             m_pCommandList->Draw();
         }
+        DynamicInterfaceService::Draw(DynamicInterfaceService::Host::WorldMap);
     }
 }
 

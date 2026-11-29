@@ -109,6 +109,11 @@ class BIUtils
     static float GetFromStr_Float(const char *&pcStr, float fDefault);
 
     static void FillTextInfoArray(VRenderer *pRS, ATTRIBUTES *pA, std::vector<BITextInfo> &tia);
+    // The texture and uv of `picture` in `group` of the game's picture lists; false (logged once) when there is none.
+    static bool ResolvePicture(const char *group, const char *picture, std::string &texture, FRECT &uv);
+    // An image element the scripts describe in attributes (the dynamic interface's groups, the land crosshair):
+    // texture and uv, or group and picture; technique, priority, color, pos "left,top,right,bottom".
+    static IBIImage *CreateImageElement(BIImageRender &render, ATTRIBUTES *element);
     static void PrintTextInfoArray(std::vector<BITextInfo> &tia);
   public: // data
     static entid_t idBattleInterface;

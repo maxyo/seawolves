@@ -3,6 +3,7 @@
 #include <stdio.h>
 
 #include "i_battle.h"
+#include "../dynamic_interface.h"
 #ifdef STORM_TOUCH_UI
 #include "android_sea_orders_source.hpp"
 #include "../../../xinterface/src/string_service.h"
@@ -195,6 +196,7 @@ void BATTLE_INTERFACE::Realize(uint32_t delta_time)
                     m_BattleBorder.Draw();
             }
 #endif
+            DynamicInterfaceService::Draw(DynamicInterfaceService::Host::Sea);
         }
     }
     else

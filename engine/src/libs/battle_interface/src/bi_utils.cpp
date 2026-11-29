@@ -5,6 +5,12 @@
 
 #include "image/img_render.h"
 #include "vma.hpp"
+#include "../../xinterface/src/xservice.h"
+
+#include <spdlog/spdlog.h>
+
+#include <memory>
+#include <set>
 
 // extern data
 entid_t BIUtils::idBattleInterface;
@@ -446,14 +452,7 @@ void BIImagesInfo::Init(VRenderer *rs, ATTRIBUTES *pA)
         ATTRIBUTES *pAImg = pA->GetAttributeClass(n);
         if (!pAImg)
             continue;
-        FRECT rUV;
-        FULLRECT(rUV);
-        BIUtils::ReadRectFromAttr(pAImg, "uv", rUV, rUV);
-        RECT rPos{};
-        BIUtils::ReadRectFromAttr(pAImg, "pos", rPos, rPos);
-        IBIImage *pCurImg =
-            pImgRender->CreateImage(BIType_square, pAImg->GetAttribute("texture"),
-                                    pAImg->GetAttributeAsDword("color", ARGB(255, 128, 128, 128)), rUV, rPos);
+        IBIImage *pCurImg = BIUtils::CreateImageElement(*pImgRender, pAImg);
         if (pCurImg)
             images.push_back(pCurImg);
     }
@@ -582,4 +581,44 @@ void BIBorderInfo::Draw()
 
     pRS->TextureSet(0, nTexID);
     pRS->DrawPrimitive(D3DPT_TRIANGLESTRIP, nVBuf, sizeof(BI_COLOR_VERTEX), 0, 8, "battle_msg");
+}
+
+bool BIUtils::ResolvePicture(const char *group, const char *picture, std::string &texture, FRECT &uv)
+{
+    static const auto lists = [] {
+        auto service = std::make_unique<XSERVICE>();
+        service->Init(static_cast<VRenderer *>(core.GetService("renderer")), 0, 0);
+        return service;
+    }();
+    FXYRECT rect;
+    int32_t width = 0, height = 0;
+    if (lists->ResolveImageSource(group, picture, texture, rect, width, height))
+    {
+        uv = {rect.left, rect.top, rect.right, rect.bottom};
+        return true;
+    }
+    static std::set<std::string> reported;
+    if (reported.insert(std::string(group ? group : "") + "/" + (picture ? picture : "")).second)
+        spdlog::error("battle interface: no picture '{}' in the group '{}'", picture ? picture : "", group ? group : "");
+    return false;
+}
+
+IBIImage *BIUtils::CreateImageElement(BIImageRender &render, ATTRIBUTES *element)
+{
+    std::string texture;
+    FRECT uv;
+    FULLRECT(uv);
+    if (const char *name = element->GetAttribute("texture"); name && *name)
+    {
+        texture = name;
+        ReadRectFromAttr(element, "uv", uv, uv);
+    }
+    else if (!ResolvePicture(element->GetAttribute("group"), element->GetAttribute("picture"), texture, uv))
+        return nullptr;
+    RECT pos{};
+    ReadRectFromAttr(element, "pos", pos, pos);
+    const char *technique = element->GetAttribute("technique");
+    return render.CreateImage(BIType_square, texture.c_str(), element->GetAttributeAsDword("color", ARGB(255, 128, 128, 128)),
+                              uv, pos, static_cast<int32_t>(element->GetAttributeAsDword("priority", ImagePrioritet_DefaultValue)),
+                              technique && *technique ? technique : nullptr);
 }

@@ -7,6 +7,7 @@
 #endif
 #include <platform/android_ui.hpp>
 #include "log_and_action.h"
+#include "dynamic_interface.h"
 #include "sea_quick_action_source.hpp"
 #include "reload_place_source.hpp"
 #include "game_message_target.hpp"
@@ -282,6 +283,7 @@ void ILogAndActions::Realize(uint32_t delta_time)
         return;
     if (rs == nullptr)
         return;
+    DynamicInterfaceService::Draw(DynamicInterfaceService::Host::Log);
     if (m_bDontShowAll)
         return;
 #ifdef STORM_TOUCH_UI

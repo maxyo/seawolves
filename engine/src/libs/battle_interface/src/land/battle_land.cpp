@@ -5,6 +5,7 @@
 #include "battle_land.h"
 #include "platform/android_land_diagnostics.hpp"
 #include "battle_man_sign.h"
+#include "../dynamic_interface.h"
 #include "core.h"
 #include "message.h"
 #include "string_compare.hpp"
@@ -98,6 +99,7 @@ void BATTLE_LAND_INTERFACE::Realize(uint32_t delta_time)
 #else
         BIUtils::PrintTextInfoArray(m_TextInfo);
 #endif
+        DynamicInterfaceService::Draw(DynamicInterfaceService::Host::Land);
     }
 }
 
