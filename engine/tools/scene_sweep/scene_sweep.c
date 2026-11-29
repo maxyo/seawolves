@@ -64,6 +64,7 @@ native float SceneSweepVariantLook();
 native float SceneSweepVariantLookUp();
 native string SceneSweepVariantAt(int part);
 native float SceneSweepVariantBack();
+native float SceneSweepVariantPos(int part);
 native int SceneSweepVariantReady();
 native string SceneSweepVariantProblem();
 native float SceneSweepVariantAbove();
@@ -219,6 +220,21 @@ void SceneSweep_ApplyVariant(int index)
 			return;
 		}
 		SceneSweepEvent("variant " + index + " at " + atGroup + "." + atLocator);
+	}
+	// pos=<x>/<z>: the hero stands on the location's walkable ground at that point (the lowest there).
+	if(SceneSweepVariantPos(2) > 0.5)
+	{
+		if(ssKind != "loc")
+		{
+			SceneSweep_Fail("pos=: only a location places the hero at a point");
+			return;
+		}
+		if(SendMessage(pchar, "lfff", 30210, SceneSweepVariantPos(0), -1000.0, SceneSweepVariantPos(1)) == 0) // MSG_CHARACTER_TELEPORT
+		{
+			SceneSweep_Fail("pos=: the hero cannot stand there");
+			return;
+		}
+		SceneSweepEvent("variant " + index + " pos " + SceneSweepVariantPos(0) + " " + SceneSweepVariantPos(1));
 	}
 	// look=<degrees>: in a location, from 6 m above the hero and 4 m behind him towards that azimuth (from +x towards
 	// +z), 25 m ahead and 4 m above his feet.

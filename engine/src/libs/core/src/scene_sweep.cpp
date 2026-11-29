@@ -68,6 +68,8 @@ struct Variant
     float look_up = -100.0f;                 // look_up=<degrees>: from the hero's eyes, raised by that (-100: unset)
     float back = -1.0f;                      // back=<m>: ... from this far back along the view (-1: 1 m level behind)
     std::string at_group, at_locator;        // at=<group>.<locator>: the hero stands at that locator of the location
+    bool has_pos = false;                    // pos=<x>/<z>: the hero stands on the location's ground at that point
+    float pos_x = 0.0f, pos_z = 0.0f;
     float above = -1.0f;              // above=<m>: a sea scene's camera this high over the water (-1: the game's)
     float away = 0.0f;                // away=<m>: ... and this far from the hero's ship, back from where it looks
     int after = -1;                   // after=<ms>: the capture this long after the variant draws (-1: --settle)
@@ -286,6 +288,25 @@ uint32_t variantAt(VS_STACK *stack)
         return IFUNCRESULT_FAILED;
     const Variant *current = currentVariant >= 0 ? &variants[currentVariant] : nullptr;
     result->Set(current ? (value == 0 ? current->at_group : current->at_locator) : std::string());
+    return IFUNCRESULT_OK;
+}
+
+// The current variant's pos=<x>/<z>: x (part 0), z (part 1), or 1 when it has one, 0 when not (part 2).
+uint32_t variantPos(VS_STACK *stack)
+{
+    auto *part = static_cast<VDATA *>(stack->Pop());
+    if (!part)
+        return IFUNCRESULT_FAILED;
+    int32_t value = 0;
+    part->Get(value);
+    auto *result = static_cast<VDATA *>(stack->Push());
+    if (!result)
+        return IFUNCRESULT_FAILED;
+    const Variant *current = currentVariant >= 0 ? &variants[currentVariant] : nullptr;
+    if (!current || !current->has_pos)
+        result->Set(0.0f);
+    else
+        result->Set(value == 0 ? current->pos_x : value == 1 ? current->pos_z : 1.0f);
     return IFUNCRESULT_OK;
 }
 
@@ -611,8 +632,8 @@ float variantNumber(const std::string &text, const std::string &item, size_t pre
     return value;
 }
 
-// One entry of STORM_SCENE_SWEEP_VARIANTS: its wait=, hour=, look=, look_up=, back=, at=, above=, away=, press= and
-// after= items are the sweep's, the rest goes to the renderer.
+// One entry of STORM_SCENE_SWEEP_VARIANTS: its wait=, hour=, look=, look_up=, back=, at=, pos=, above=, away=, press=
+// and after= items are the sweep's, the rest goes to the renderer.
 Variant parseVariant(const std::string &text)
 {
     Variant variant;
@@ -641,6 +662,16 @@ Variant parseVariant(const std::string &text)
             variant.at_group = item.substr(3, dot - 3);
             variant.at_locator = item.substr(dot + 1);
         }
+        else if (has("pos="))
+        {
+            const size_t slash = item.find('/', 4);
+            if (slash == std::string::npos)
+                refuseVariant(text, "pos= wants a point of the location as x/z in metres (e.g. pos=-7.5/-20)");
+            variant.pos_x = variantNumber(text, item.substr(0, slash), 4, -20000.0f, 20000.0f, "x/z in metres");
+            variant.pos_z =
+                variantNumber(text, "pos=" + item.substr(slash + 1), 4, -20000.0f, 20000.0f, "x/z in metres");
+            variant.has_pos = true;
+        }
         else if (has("away="))
             variant.away = variantNumber(text, item, 5, 0.0f, 3000.0f, "a distance 0..3000 m (e.g. away=60)");
         else if (has("after="))
@@ -664,6 +695,8 @@ Variant parseVariant(const std::string &text)
         else
             variant.options += (variant.options.empty() ? "" : ",") + item;
     }
+    if (variant.has_pos && !variant.at_group.empty())
+        refuseVariant(text, "at= and pos= both place the hero: give one");
     if (variant.back >= 0.0f && variant.look_up < -90.0f)
         refuseVariant(text, "back= moves the eye camera of look_up=: give both");
     if (variant.away > 0.0f && variant.above < 0.0f)
@@ -738,6 +771,7 @@ class SceneSweepLibrary : public SCRIPT_LIBRIARY
         registerFunction("SceneSweepVariantLookUp", "float", 0, variantLookUp);
         registerFunction("SceneSweepVariantAt", "string", 1, variantAt);
         registerFunction("SceneSweepVariantBack", "float", 0, variantBack);
+        registerFunction("SceneSweepVariantPos", "float", 1, variantPos);
         registerFunction("SceneSweepVariantReady", "int", 0, variantReady);
         registerFunction("SceneSweepVariantProblem", "string", 0, variantProblem);
         registerFunction("SceneSweepWindowComplete", "int", 0, windowComplete);
