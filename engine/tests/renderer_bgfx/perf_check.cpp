@@ -399,12 +399,12 @@ const Expected kExpected[] = {
     {"uniform_draws", &render::PerfCounters::uniform_draws, 46},
     {"texture_binds", &render::PerfCounters::texture_binds, 182},
     {"texture_changes", &render::PerfCounters::texture_changes, 122},
-    {"transient_vb_bytes", &render::PerfCounters::transient_vb_bytes, 144192},
-    {"transient_ib_bytes", &render::PerfCounters::transient_ib_bytes, 828},
+    {"transient_vb_bytes", &render::PerfCounters::transient_vb_bytes, 134976},
+    {"transient_ib_bytes", &render::PerfCounters::transient_ib_bytes, 576},
     {"fan_draws", &render::PerfCounters::fan_draws, 12},
     // The rewritten buffer, drawn in frame 7 from what frame 6 wrote: updated in place, no new bgfx buffer.
-    {"buffer_uploads", &render::PerfCounters::buffer_uploads, 1},
-    {"buffer_upload_bytes", &render::PerfCounters::buffer_upload_bytes, 3072},
+    {"buffer_uploads", &render::PerfCounters::buffer_uploads, 3},
+    {"buffer_upload_bytes", &render::PerfCounters::buffer_upload_bytes, 9216},
     {"buffer_creates", &render::PerfCounters::buffer_creates, 0},
     {"texture_uploads", &render::PerfCounters::texture_uploads, 0},
 };

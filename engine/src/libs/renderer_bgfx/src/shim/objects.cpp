@@ -949,7 +949,6 @@ void BufferBase::mark(uint32_t offset, uint32_t size)
 {
     dirty_begin = std::min(dirty_begin, offset);
     dirty_end = std::max(dirty_end, offset + size);
-    write_frame = Context::instance().frame_index();
     ++write_serial;
 }
 

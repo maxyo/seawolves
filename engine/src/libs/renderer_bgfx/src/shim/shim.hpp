@@ -315,12 +315,18 @@ struct BufferBase
     Device *device = nullptr;
     std::vector<uint8_t> shadow;
     uint32_t dirty_begin = UINT32_MAX, dirty_end = 0; // bytes not yet sent to the GPU copy
-    uint64_t write_frame = UINT64_MAX;                // frame of the last Unlock
-    uint32_t write_serial = 0;                        // incremented by every writing Lock
-    size_t gpu_bytes = 0;                             // size of the bgfx snapshot (perf accounting)
+    // The bgfx frame (Context::submitted_frames) a draw last read the GPU copy. bgfx applies a frame's buffer updates
+    // before all its draws, so bytes written after such a draw go to the frame's later draws as transient copies.
+    uint32_t gpu_draw_frame = UINT32_MAX;
+    uint32_t write_serial = 0; // incremented by every writing Lock
+    size_t gpu_bytes = 0;      // size of the bgfx snapshot (perf accounting)
     uint32_t lock_count = 0;
     DWORD usage = 0;
     void mark(uint32_t offset, uint32_t size);
+    [[nodiscard]] bool rewritten_after_draw(uint32_t bgfx_frame) const
+    {
+        return gpu_draw_frame == bgfx_frame && dirty_begin < dirty_end;
+    }
 };
 
 struct VertexBuffer final : Object, BufferBase

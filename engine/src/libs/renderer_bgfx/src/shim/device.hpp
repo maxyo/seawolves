@@ -619,11 +619,12 @@ struct Device final : Object
     // The steps of bind_geometry() (draw.cpp).
     struct GeometryBind;
     bool geometry_indices(const DrawCall &call, uint32_t element_count, GeometryBind &g);
-    bool geometry_range(const DrawCall &call, const LayoutInfo &layout, uint32_t element_count, uint64_t frame,
+    bool geometry_range(const DrawCall &call, const LayoutInfo &layout, uint32_t element_count, uint32_t bgfx_frame,
                         GeometryBind &g);
     bool bind_transient_vertices(const DrawCall &call, const LayoutInfo &layout, const GeometryBind &g);
-    void bind_vertex_buffers(const DrawCall &call, const LayoutInfo &layout, const GeometryBind &g);
-    bool bind_indices(const DrawCall &call, uint32_t element_count, uint64_t frame, const GeometryBind &g);
+    void bind_vertex_buffers(const DrawCall &call, const LayoutInfo &layout, const GeometryBind &g,
+                             uint32_t bgfx_frame);
+    bool bind_indices(const DrawCall &call, uint32_t element_count, uint32_t bgfx_frame, const GeometryBind &g);
     bool bind_palette();
     bool bind_vertex_texture(uint32_t vs_id);
     // The instanced variant of a vertex shader for `instances` (instances.cpp), UINT32_MAX if none.

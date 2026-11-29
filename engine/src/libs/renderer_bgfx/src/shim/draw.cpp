@@ -2244,13 +2244,14 @@ struct Device::GeometryBind
     }
 };
 
-// Sets the draw's vertex streams and indices on the encoder: buffers written this frame and user-pointer data as
-// transient copies, triangle fans as lists. False: the draw cannot be issued (skip_draw() said why).
+// Sets the draw's vertex streams and indices on the encoder: buffers rewritten after a draw in this frame and
+// user-pointer data as transient copies, triangle fans as lists. False: the draw cannot be issued (skip_draw() said
+// why).
 bool Device::bind_geometry(const DrawCall &call, const LayoutInfo &layout, uint32_t element_count)
 {
-    const uint64_t frame = Context::instance().frame_index();
+    const uint32_t bgfx_frame = Context::instance().submitted_frames();
     GeometryBind g;
-    if (!geometry_indices(call, element_count, g) || !geometry_range(call, layout, element_count, frame, g))
+    if (!geometry_indices(call, element_count, g) || !geometry_range(call, layout, element_count, bgfx_frame, g))
         return false;
     if (g.transient_vertices)
     {
@@ -2258,8 +2259,8 @@ bool Device::bind_geometry(const DrawCall &call, const LayoutInfo &layout, uint3
             return false;
     }
     else
-        bind_vertex_buffers(call, layout, g);
-    return bind_indices(call, element_count, frame, g);
+        bind_vertex_buffers(call, layout, g, bgfx_frame);
+    return bind_indices(call, element_count, bgfx_frame, g);
 }
 
 // The index source: the caller's pointer or the bound index buffer's CPU copy.
@@ -2294,7 +2295,7 @@ bool Device::geometry_indices(const DrawCall &call, uint32_t element_count, Geom
 }
 
 // Whether the vertices go as transient copies, and the range of them the draw reaches.
-bool Device::geometry_range(const DrawCall &call, const LayoutInfo &layout, uint32_t element_count, uint64_t frame,
+bool Device::geometry_range(const DrawCall &call, const LayoutInfo &layout, uint32_t element_count, uint32_t bgfx_frame,
                             GeometryBind &g)
 {
     g.transient_vertices = call.up_vertices != nullptr;
@@ -2307,7 +2308,7 @@ bool Device::geometry_range(const DrawCall &call, const LayoutInfo &layout, uint
                 skip_draw("no vertex buffer bound");
                 return false;
             }
-            if (vb->write_frame == frame || (s.stream_offset[i] % layout.stride[i]) != 0)
+            if (vb->rewritten_after_draw(bgfx_frame) || (s.stream_offset[i] % layout.stride[i]) != 0)
                 g.transient_vertices = true;
         }
 
@@ -2397,27 +2398,30 @@ bool Device::bind_transient_vertices(const DrawCall &call, const LayoutInfo &lay
 }
 
 // The streams' own buffers, uploaded when they changed.
-void Device::bind_vertex_buffers(const DrawCall &call, const LayoutInfo &layout, const GeometryBind &g)
+void Device::bind_vertex_buffers(const DrawCall &call, const LayoutInfo &layout, const GeometryBind &g,
+                                 uint32_t bgfx_frame)
 {
     for (uint32_t i = 0; i < layout.stream_count; ++i)
     {
         VertexBuffer *vb = s.stream[i];
         upload_buffer(*vb, layout.layout[i]);
+        vb->gpu_draw_frame = bgfx_frame;
         const uint32_t start = s.stream_offset[i] / layout.stride[i] + g.first_vertex;
         const uint32_t count = call.indexed ? UINT32_MAX : g.vertex_count;
         bgfx::setVertexBuffer(static_cast<uint8_t>(i), vb->handle, start, count, layout.handle[i]);
     }
 }
 
-// The indices: the bound buffer's own, or a transient copy (rebased, a fan as a list, written this frame).
-bool Device::bind_indices(const DrawCall &call, uint32_t element_count, uint64_t frame, const GeometryBind &g)
+// The indices: the bound buffer's own, or a transient copy (rebased, a fan as a list, rewritten after a draw this
+// frame).
+bool Device::bind_indices(const DrawCall &call, uint32_t element_count, uint32_t bgfx_frame, const GeometryBind &g)
 {
     const uint32_t index_bias = g.index_bias, vertex_count = g.vertex_count;
     const bool index32 = g.index32;
     IndexBuffer *ib = g.ib;
     const bool fan = call.type == D3DPT_TRIANGLEFAN;
     const bool transient_indices =
-        fan || (call.indexed && (call.up_indices || index_bias != 0 || (ib && ib->write_frame == frame)));
+        fan || (call.indexed && (call.up_indices || index_bias != 0 || (ib && ib->rewritten_after_draw(bgfx_frame))));
     if (transient_indices)
     {
         const uint32_t out_count = fan ? call.primitive_count * 3 : element_count;
@@ -2447,7 +2451,7 @@ bool Device::bind_indices(const DrawCall &call, uint32_t element_count, uint64_t
         }
         else if (call.indexed && index_bias == 0 && out32 == index32)
             memcpy(tib.data, g.index_source,
-                   static_cast<size_t>(out_count) * (out32 ? 4 : 2)); // indices written this frame
+                   static_cast<size_t>(out_count) * (out32 ? 4 : 2)); // indices rewritten after a draw this frame
         else
             for (uint32_t i = 0; i < out_count; ++i)
                 put(i, source(i));
@@ -2458,6 +2462,7 @@ bool Device::bind_indices(const DrawCall &call, uint32_t element_count, uint64_t
     else if (call.indexed)
     {
         upload_buffer(*ib, index32);
+        ib->gpu_draw_frame = bgfx_frame;
         bgfx::setIndexBuffer(ib->handle, call.start_index, element_count);
     }
     return true;

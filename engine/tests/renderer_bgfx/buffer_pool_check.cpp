@@ -133,6 +133,32 @@ class Scene
     // Every quad that has buffers: from them, or from client memory.
     Picture render(const std::vector<Quad> &quads, bool from_buffers)
     {
+        return frame([&] {
+            for (const Quad &quad : quads)
+                if (quad.vb)
+                    draw(quad, from_buffers);
+        });
+    }
+
+    void draw(const Quad &quad, bool from_buffer)
+    {
+        d_.SetFVF(quad.fvf);
+        if (from_buffer)
+        {
+            d_.SetStreamSource(0, quad.vb, 0, quad.stride);
+            d_.SetIndices(quad.ib);
+            check(d_.DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, 0, 4, 0, 2), "DrawIndexedPrimitive");
+        }
+        else
+            check(d_.DrawIndexedPrimitiveUP(D3DPT_TRIANGLELIST, 0, 4, 2, quad.indices.data(),
+                                            quad.index32 ? D3DFMT_INDEX32 : D3DFMT_INDEX16, quad.vertices.data(),
+                                            quad.stride),
+                  "DrawIndexedPrimitiveUP");
+    }
+
+    // One frame of `draws`, read back.
+    template <typename Draws> Picture frame(Draws &&draws)
+    {
         check(d_.BeginScene(), "BeginScene");
         check(d_.SetRenderTarget(0, back_), "SetRenderTarget");
         check(d_.Clear(0, nullptr, D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER, 0xFF000000, 1.0f, 0), "Clear");
@@ -144,23 +170,7 @@ class Scene
         d_.SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
         d_.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
         d_.SetTexture(0, nullptr);
-        for (const Quad &quad : quads)
-        {
-            if (!quad.vb)
-                continue;
-            d_.SetFVF(quad.fvf);
-            if (from_buffers)
-            {
-                d_.SetStreamSource(0, quad.vb, 0, quad.stride);
-                d_.SetIndices(quad.ib);
-                check(d_.DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, 0, 4, 0, 2), "DrawIndexedPrimitive");
-            }
-            else
-                check(d_.DrawIndexedPrimitiveUP(D3DPT_TRIANGLELIST, 0, 4, 2, quad.indices.data(),
-                                                quad.index32 ? D3DFMT_INDEX32 : D3DFMT_INDEX16, quad.vertices.data(),
-                                                quad.stride),
-                      "DrawIndexedPrimitiveUP");
-        }
+        draws();
         check(d_.EndScene(), "EndScene");
         check(d_.GetRenderTargetData(back_, readback_), "GetRenderTargetData");
         D3DLOCKED_RECT locked;
@@ -172,6 +182,15 @@ class Scene
         readback_->UnlockRect();
         check(d_.Present(), "Present");
         return pixels;
+    }
+
+    // Rewrites the quad's whole vertex buffer with its vertices.
+    static void rewrite(const Quad &quad)
+    {
+        void *data = nullptr;
+        check(quad.vb->Lock(0, 0, &data, 0), "Lock(rewrite all)");
+        std::memcpy(data, quad.vertices.data(), quad.vertices.size());
+        quad.vb->Unlock();
     }
 
   private:
@@ -320,6 +339,48 @@ int main()
                          "a buffer drawn with another stride draws its data");
             ok &= expect(moved_creates == 0, "it is created again in the shared buffers");
             for (Quad &quad : moved)
+                Scene::release(quad);
+
+            // Buffers written and drawn in the same frame (a scene's models in the frame they load): the normal upload,
+            // no transient copies.
+            std::vector<Quad> fresh;
+            for (uint32_t cell = 0; cell < 24; ++cell)
+                fresh.push_back(make_quad(cell, 2));
+            for (Quad &quad : fresh)
+                scene.create(quad);
+            const render::PerfCounters fresh_start = render::PerfTotals();
+            const Picture fresh_picture = scene.render(fresh, true);
+            const uint64_t fresh_transient = render::PerfTotals().Since(fresh_start).transient_vb_bytes;
+            scene.render({}, false);
+            const Picture fresh_reference = scene.render(fresh, false);
+            std::printf("     written and drawn in one frame: %llu transient vertex bytes, %u of %u pixels differ\n",
+                        static_cast<unsigned long long>(fresh_transient), differing(fresh_picture, fresh_reference),
+                        lit(fresh_reference));
+            ok &= expect(differing(fresh_picture, fresh_reference) == 0 && fresh_transient == 0,
+                         "a buffer written then drawn in one frame takes the normal upload");
+
+            // Drawn, rewritten and drawn again in one frame: each draw shows the bytes it was given.
+            Quad first = make_quad(30, 0);
+            scene.create(first);
+            scene.render({}, false);
+            const Quad again_quad = first;
+            Quad moved_quad = make_quad(45, 0); // the same vertex kind as cell 30: (45 + 0) % 3 == (30 + 0) % 3
+            moved_quad.vb = first.vb;
+            moved_quad.ib = first.ib;
+            const Picture twice_reference = scene.frame([&] {
+                scene.draw(again_quad, false);
+                scene.draw(moved_quad, false);
+            });
+            const Picture twice = scene.frame([&] {
+                scene.draw(again_quad, true);
+                Scene::rewrite(moved_quad);
+                scene.draw(moved_quad, true);
+            });
+            std::printf("     drawn, rewritten, drawn: %u pixels differ\n", differing(twice, twice_reference));
+            ok &= expect(differing(twice, twice_reference) == 0 && lit(twice_reference) > 0,
+                         "draws before and after a rewrite in one frame show their own bytes");
+            Scene::release(first);
+            for (Quad &quad : fresh)
                 Scene::release(quad);
             for (Quad &quad : quads)
                 Scene::release(quad);
