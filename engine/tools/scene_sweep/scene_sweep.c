@@ -224,7 +224,8 @@ void SceneSweep_ApplyVariant(int index)
 		}
 		SceneSweepEvent("variant " + index + " at " + atGroup + "." + atLocator);
 	}
-	// pos=<x>/<z>: the hero stands on the location's walkable ground at that point (the lowest there).
+	// pos=<x>/<z>[/<y>]: the hero stands on the location's walkable ground at that point, on the floor nearest y
+	// (y at or under it: the teleport only lifts him).
 	if(SceneSweepVariantPos(2) > 0.5)
 	{
 		if(ssKind != "loc")
@@ -232,7 +233,7 @@ void SceneSweep_ApplyVariant(int index)
 			SceneSweep_Fail("pos=: only a location places the hero at a point");
 			return;
 		}
-		if(SendMessage(pchar, "lfff", 30210, SceneSweepVariantPos(0), -1000.0, SceneSweepVariantPos(1)) == 0) // MSG_CHARACTER_TELEPORT
+		if(SendMessage(pchar, "lfff", 30210, SceneSweepVariantPos(0), SceneSweepVariantPos(3), SceneSweepVariantPos(1)) == 0) // MSG_CHARACTER_TELEPORT
 		{
 			SceneSweep_Fail("pos=: the hero cannot stand there");
 			return;

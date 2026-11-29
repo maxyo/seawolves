@@ -68,8 +68,9 @@ struct Variant
     float look_up = -100.0f;                 // look_up=<degrees>: from the hero's eyes, raised by that (-100: unset)
     float back = -1.0f;                      // back=<m>: ... from this far back along the view (-1: 1 m level behind)
     std::string at_group, at_locator;        // at=<group>.<locator>: the hero stands at that locator of the location
-    bool has_pos = false;                    // pos=<x>/<z>: the hero stands on the location's ground at that point
-    float pos_x = 0.0f, pos_z = 0.0f;
+    bool has_pos = false;                    // pos=<x>/<z>[/<y>]: the hero stands on the location's ground there,
+    float pos_x = 0.0f, pos_z = 0.0f;        // on the floor nearest the height y (-1000: the lowest)
+    float pos_y = -1000.0f;
     float above = -1.0f;              // above=<m>: a sea scene's camera this high over the water (-1: the game's)
     float away = 0.0f;                // away=<m>: ... and this far from the hero's ship, back from where it looks
     int after = -1;                   // after=<ms>: the capture this long after the variant draws (-1: --settle)
@@ -292,7 +293,7 @@ uint32_t variantAt(VS_STACK *stack)
     return IFUNCRESULT_OK;
 }
 
-// The current variant's pos=<x>/<z>: x (part 0), z (part 1), or 1 when it has one, 0 when not (part 2).
+// The current variant's pos=<x>/<z>[/<y>]: x (part 0), z (part 1), 1 when it has one, 0 when not (part 2), y (part 3).
 uint32_t variantPos(VS_STACK *stack)
 {
     auto *part = static_cast<VDATA *>(stack->Pop());
@@ -307,7 +308,7 @@ uint32_t variantPos(VS_STACK *stack)
     if (!current || !current->has_pos)
         result->Set(0.0f);
     else
-        result->Set(value == 0 ? current->pos_x : value == 1 ? current->pos_z : 1.0f);
+        result->Set(value == 0 ? current->pos_x : value == 1 ? current->pos_z : value == 3 ? current->pos_y : 1.0f);
     return IFUNCRESULT_OK;
 }
 
@@ -673,10 +674,16 @@ Variant parseVariant(const std::string &text)
         {
             const size_t slash = item.find('/', 4);
             if (slash == std::string::npos)
-                refuseVariant(text, "pos= wants a point of the location as x/z in metres (e.g. pos=-7.5/-20)");
-            variant.pos_x = variantNumber(text, item.substr(0, slash), 4, -20000.0f, 20000.0f, "x/z in metres");
-            variant.pos_z =
-                variantNumber(text, "pos=" + item.substr(slash + 1), 4, -20000.0f, 20000.0f, "x/z in metres");
+                refuseVariant(text, "pos= wants a point of the location as x/z[/y] in metres (e.g. pos=-7.5/-20/12)");
+            const size_t height = item.find('/', slash + 1);
+            const auto number = [&](size_t from, size_t to) {
+                return variantNumber(text, "pos=" + item.substr(from, to == std::string::npos ? to : to - from), 4,
+                                     -20000.0f, 20000.0f, "x/z[/y] in metres");
+            };
+            variant.pos_x = number(4, slash);
+            variant.pos_z = number(slash + 1, height);
+            if (height != std::string::npos)
+                variant.pos_y = number(height + 1, std::string::npos);
             variant.has_pos = true;
         }
         else if (has("away="))

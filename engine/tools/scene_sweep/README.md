@@ -97,7 +97,8 @@ products are reported in `report.json` (`background`) unless the variant waits f
   through the hero's eyes (`look_up=-15,back=3.5`: about the game's follow camera).
 - `at=<group>.<locator>` (locations): the hero stands at that locator of the location (e.g. `at=reload.reload7`, the
   church door), the place `look=` then views from; a locator the location does not have fails the scene.
-- `pos=<x>/<z>` (locations): the hero stands on the location's walkable ground at that point (the lowest floor there),
+- `pos=<x>/<z>[/<y>]` (locations): the hero stands on the location's walkable ground at that point, on the floor
+  nearest the height `y`, which is at or under that floor (the teleport only lifts him; without it the lowest floor),
   for places no locator marks; not together with `at=`.
 - `above=<metres>` (sea scenes): the free camera stands that high over the water above the hero's ship (with
   `away=<metres>`, that far back from it) and looks along `look=` from the ship's bow (clockwise from above) raised by
