@@ -175,6 +175,11 @@ TEST_CASE("text_templates.keys_and_files")
     CHECK(language.Convert("Other.txt", "far", false, scripts) == "$key(own)"); // not in Other.txt
     CHECK(language.Expand("$key(near|Other.txt)", scripts) == "near");
     CHECK(language.Convert("Dialogs\\Roger.txt", "loop", false, scripts).find("$key(loop)") != std::string::npos);
+    // a key's text, expanded, is expanded again as any function's answer: three backslashes leave none
+    texts.values[{"Other.txt", "icon"}] = R"([icon:group=A\\\_B])";
+    CHECK(language.Expand("$key(icon|Other.txt)", scripts) == "[icon:group=A_B]");
+    texts.keys["linked"] = R"(C\\\_D)";
+    CHECK(language.Expand("$link(linked)", scripts) == "C_D");
 
     texts.keys["Ship_3"] = "Sold @<GetShipName(i)> for @<price> gold";
     const std::string both[] = {"Fortune", "300"};

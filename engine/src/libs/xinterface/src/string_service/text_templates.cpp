@@ -466,7 +466,8 @@ size_t TextTemplateLanguage::ExpandConstruct(Run &run, std::string &out, std::st
 }
 
 // A function's answer is a template too, as in the game's engine: the scripts write `\_` in the picture and font
-// names they return (`QUEST\_CTA\_SIGNS`) and the expansion drops the backslash.
+// names they return (`QUEST\_CTA\_SIGNS`) and the expansion drops the backslash. $key and $link answer their key's
+// text already expanded, and that answer is expanded again: the texts write a picture group there as `A\\\_B`.
 void TextTemplateLanguage::ExpandResult(Run &run, std::string &out, const Construct &c, std::string_view result,
                                         int depth)
 {
@@ -650,14 +651,27 @@ bool TextTemplateLanguage::Builtin(Run &run, std::string &out, const Construct &
             return fail(fmt::format("no key {}", key));
         if (depth + 1 >= kMaxDepth)
             return fail("nested too deep");
+        std::string answer;
         if (file.empty())
-            ExpandInto(run, out, *raw, depth + 1);
+            ExpandInto(run, answer, *raw, depth + 1);
         else
-            out += ExpandInFile(run, *raw, file, depth + 1);
+            answer = ExpandInFile(run, *raw, file, depth + 1);
+        ExpandResult(run, out, c, answer, depth + 1);
         return true;
     }
-    case BuiltinId::Link:
-        return !takes(1, 1) || expanded("key", texts_.KeyValue(arg(0)));
+    case BuiltinId::Link: {
+        if (!takes(1, 1))
+            return true;
+        const auto raw = texts_.KeyValue(arg(0));
+        if (!raw)
+            return fail("no key");
+        if (depth + 1 >= kMaxDepth)
+            return fail("nested too deep");
+        std::string answer;
+        ExpandInto(run, answer, *raw, depth + 1);
+        ExpandResult(run, out, c, answer, depth + 1);
+        return true;
+    }
     case BuiltinId::Value: {
         if (!takes(1, 1))
             return true;
