@@ -310,8 +310,12 @@ void Host::prepare_sea(shim::Device &device)
                          BGFX_SAMPLER_UVW_CLAMP | BGFX_SAMPLER_POINT);
         device.note_read(sea_depth_.Texture());
     }
+    // The lace is read at grazing views across the surf: the world textures' anisotropic filter keeps its thin strands
+    // (the shim gives it to every mip-mapped world texture it binds; this unit is bound here).
     if (sea_frame_.shore_lace != UINT16_MAX) // the sea's constants say whether its program reads it
-        bgfx::setTexture(kSeaLaceStage, s_sea_lace_, bgfx::TextureHandle{sea_frame_.shore_lace});
+        bgfx::setTexture(kSeaLaceStage, s_sea_lace_, bgfx::TextureHandle{sea_frame_.shore_lace},
+                         device.world_anisotropy ? BGFX_SAMPLER_MIN_ANISOTROPIC | BGFX_SAMPLER_MAG_ANISOTROPIC
+                                                 : UINT32_MAX);
     if (scene_colour)
     {
         bgfx::setTexture(kSeaSceneStage, s_sea_scene_, sea_depth_.Colour(),
