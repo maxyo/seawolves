@@ -59,4 +59,7 @@ class Attacher
 
 // Set before the game's program starts, by the module that attaches; nullptr removes it.
 void SetAttacher(Attacher *attacher);
+// The running program will run no more scripts (the game exits): the attacher's Released, ahead of the engine's
+// shutdown.
+void ProgramEnded();
 } // namespace storm::script

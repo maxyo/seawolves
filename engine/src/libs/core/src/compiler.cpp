@@ -495,6 +495,12 @@ void storm::script::SetAttacher(Attacher *engine)
     attacher = engine;
 }
 
+void storm::script::ProgramEnded()
+{
+    if (attacher)
+        attacher->Released();
+}
+
 void COMPILER::AttachEngineSegments()
 {
     if (attacher)
@@ -801,6 +807,13 @@ VDATA *COMPILER::ProcessEvent(const char *event_name)
         BC_Execute(func_code, pResult, nullptr, passed);
 
         pEventMessage = pMem;
+        if (abort_execution_)
+        {
+            // The handler ran inside a script call that is being aborted: that call's outermost frame drops the
+            // stack, and no further handler runs.
+            SStack.InvalidateFrom(nStackVars);
+            return nullptr;
+        }
         if (pResult)
             pVD = pResult->GetVarPointer();
         if (pResult)
@@ -5026,8 +5039,8 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
 
     pVReturnResult = nullptr;
     pVResult = nullptr;
-    if (!scriptsStopped_.empty())
-        return false;
+    if (!scriptsStopped_.empty() || abort_execution_)
+        return false; // also a call made while an aborted script call returns (an event its native raised)
 
     if (pDbgExpSource == nullptr)
     {
@@ -5166,7 +5179,12 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
         {
             Token_type = BC_TokenGet(ip, token_data_size);
             if (Token_type == DEBUG_LINE_CODE && core_internal.Exit_flag)
+            {
+                // The program is exiting: this call's frames end as an aborted call's do. Returning alone left this
+                // frame's variables on the stack, under the events the engine raises in what is left of the frame.
+                AbortExecution();
                 return false;
+            }
         } while (Token_type == DEBUG_LINE_CODE || Token_type == SEPARATOR);
 
         switch (Token_type)

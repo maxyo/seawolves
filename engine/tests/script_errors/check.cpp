@@ -8,6 +8,7 @@
 #include <catch2/catch.hpp>
 
 #include <fstream>
+#include <utility>
 
 namespace fs = std::filesystem;
 using storm::android::ScriptErrorScope;
@@ -22,10 +23,21 @@ void WriteProgram()
     written = true;
     const fs::path game = fs::temp_directory_path() / "script_errors_game";
     fs::create_directories(game / "PROGRAM");
-    std::ofstream(game / "PROGRAM" / "main.c") << "#include \"first.c\"\n#include \"second.c\"\n"
+    std::ofstream(game / "PROGRAM" / "main.c") << "#include \"first.c\"\n#include \"second.c\"\n#include \"leave.c\"\n"
                                                   "int Both()\n{\n\tFirst();\n\tSecond();\n\treturn 1;\n}\n";
     std::ofstream(game / "PROGRAM" / "first.c") << "void First()\n{\n\tint zero = 0;\n\tint value = 1 / zero;\n}\n";
     std::ofstream(game / "PROGRAM" / "second.c") << "void Second()\n{\n\tint values[2];\n\tvalues[5] = 1;\n}\n";
+    std::ofstream(game / "PROGRAM" / "leave.c")
+        << "int reached = 0;\n"
+           "void Arm()\n{\n\tSetEventHandler(\"Leave\", \"Caller\", 0);\n\tSetEventHandler(\"Build\", \"Build\", 0);\n"
+           "\tSetEventHandler(\"Raise\", \"Raise\", 0);\n\tSetEventHandler(\"Raised\", \"Leave\", 0);\n"
+           "\tSetEventHandler(\"Raised\", \"Build\", 0);\n}\n"
+           "void Leave()\n{\n\tint left = 1;\n\tExitProgram();\n\treached = reached + 1;\n}\n"
+           "void Caller()\n{\n\tint called = 1;\n\tLeave();\n\treached = reached + 10;\n}\n"
+           "void Build()\n{\n\tint count;\n\tstring name;\n\tint data = GetEventData();\n"
+           "\treached = reached + 100;\n}\n"
+           "void Raise()\n{\n\tint raised = 1;\n\tEvent(\"Raised\", \"l\", raised);\n\treached = reached + 1000;\n}\n"
+           "int HowFar()\n{\n\treturn reached;\n}\n";
     fs::current_path(game);
     storm::setGameProfile(storm::GameProfile::Legacy);
     storm::storage::select({.game = game, .saves = game / "saves"});
@@ -88,4 +100,39 @@ TEST_CASE("without debug information an error is placed in its segment, without 
         CHECK(error.file == "main.c");
         CHECK(error.line == 0);
     }
+}
+
+// TEHO's engine.ini compiles with debug information: once the program asked to exit, a running function stops at its
+// next line. It ends as a returned one does: the engine raises events in what is left of that frame.
+TEST_CASE("functions stopped by the program's exit leave the script stack as they found it")
+{
+    Program program(true);
+    std::string value;
+    REQUIRE(program.compiler.RunScriptFunction("Arm", value));
+    program.compiler.ProcessFrame(0); // the handlers are armed from the next frame on
+    const auto reached = [&] {
+        const bool exiting = std::exchange(core_internal.Exit_flag, false);
+        REQUIRE(program.compiler.RunScriptFunction("HowFar", value));
+        core_internal.Exit_flag = exiting;
+        return value;
+    };
+    {
+        ScriptErrorScope errors;
+        SECTION("the function that asked, and its caller")
+        {
+            core.Event("Leave");
+        }
+        SECTION("an event raised after it, with a value for its handler")
+        {
+            core.Event("Leave");
+            core.Event("Build", "l", 7);
+        }
+        SECTION("the handlers of an event a running function raised, and that function")
+        {
+            core.Event("Raise");
+        }
+        CHECK(errors.errors().empty());
+    }
+    CHECK(reached() == "0");
+    core_internal.Exit_flag = false;
 }

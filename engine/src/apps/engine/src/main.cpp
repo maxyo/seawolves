@@ -42,6 +42,7 @@
 #include "platform/layer_files.hpp"
 #include "platform/script_patches.hpp"
 #include "profiler.hpp"
+#include "script_program.hpp"
 #ifdef STORM_TRACY
 #include <common/TracyVersion.hpp>
 #endif
@@ -103,6 +104,9 @@ void RunFrame()
     if (!core_private->Run())
     {
         isRunning = false;
+        // The game asked to exit and its scripts no longer run: the touch interface's script screens go here, before
+        // this iteration and the shutdown publish the ended game to them (a screen would ask its script to build).
+        storm::script::ProgramEnded();
     }
     SessionMarkerResult(sessionMarker.load()->Beat(std::time(nullptr)));
 }
