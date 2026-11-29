@@ -168,30 +168,46 @@ void DATA::Error(const char *text)
     pVCompiler->SetError(text);
 }
 
+namespace
+{
+const char *ValueTypeName(S_TOKEN_TYPE value_type)
+{
+    switch (value_type)
+    {
+    case VAR_INTEGER:
+        return "int";
+    case VAR_FLOAT:
+        return "float";
+    case VAR_STRING:
+        return "string";
+    case VAR_OBJECT:
+        return "object";
+    case VAR_REFERENCE:
+        return "ref";
+    case VAR_AREFERENCE:
+        return "aref";
+    case VAR_FREF:
+        return "fref";
+    case VAR_PTR:
+        return "pointer";
+    default:
+        return "untyped";
+    }
+}
+} // namespace
+
+bool DATA::OperationRefused(const char *operation, const DATA *right)
+{
+    // An operation the VM has no rule for leaves the value and says so: a silent no-op hid `array += {list}`.
+    pVCompiler->SetError("'%s' is not defined for %s%s and %s%s; the value is left", operation, ValueTypeName(Data_type),
+                         bArray ? " array" : "", right == nullptr ? "an unset reference" : ValueTypeName(right->Data_type),
+                         right != nullptr && right->bArray ? " array" : "");
+    return false;
+}
+
 void DATA::ConversionError(S_TOKEN_TYPE type)
 {
-    const auto name = [](S_TOKEN_TYPE value_type) {
-        switch (value_type)
-        {
-        case VAR_INTEGER:
-            return "int";
-        case VAR_FLOAT:
-            return "float";
-        case VAR_STRING:
-            return "string";
-        case VAR_OBJECT:
-            return "object";
-        case VAR_REFERENCE:
-            return "ref";
-        case VAR_AREFERENCE:
-            return "aref";
-        case VAR_FREF:
-            return "fref";
-        default:
-            return "untyped";
-        }
-    };
-    pVCompiler->SetError("Invalid conversation: %s to %s", name(Data_type), name(type));
+    pVCompiler->SetError("Invalid conversation: %s to %s", ValueTypeName(Data_type), ValueTypeName(type));
 }
 
 void DATA::SetReference(DATA *pRef)
@@ -1369,12 +1385,12 @@ bool DATA::Multiply(DATA *pV)
     }
 
     if (IsArray())
-        return false;
+        return OperationRefused("*", pV);
     if (pV == nullptr)
-        return false;
+        return OperationRefused("*", pV);
     pV = pV->GetVarPointer();
     if (pV == nullptr)
-        return false;
+        return OperationRefused("*", pV);
     switch (Data_type)
     {
     case VAR_INTEGER:
@@ -1388,7 +1404,7 @@ bool DATA::Multiply(DATA *pV)
             fValue = storm::script::Numbers::mulFloat(fValue, pV->fValue);
             break;
         default:
-            return false;
+            return OperationRefused("*", pV);
         }
         break;
     case VAR_FLOAT:
@@ -1401,11 +1417,11 @@ bool DATA::Multiply(DATA *pV)
             fValue = storm::script::Numbers::mulFloat(fValue, pV->fValue);
             break;
         default:
-            return false;
+            return OperationRefused("*", pV);
         }
         break;
     default:
-        return false;
+        return OperationRefused("*", pV);
     }
     return true;
 }
@@ -1422,12 +1438,12 @@ bool DATA::Divide(DATA *pV)
         return false;
     }
     if (IsArray())
-        return false;
+        return OperationRefused("/", pV);
     if (pV == nullptr)
-        return false;
+        return OperationRefused("/", pV);
     pV = pV->GetVarPointer();
     if (pV == nullptr)
-        return false;
+        return OperationRefused("/", pV);
     switch (Data_type)
     {
     case VAR_INTEGER:
@@ -1451,7 +1467,7 @@ bool DATA::Divide(DATA *pV)
             fValue = storm::script::Numbers::divFloat(fValue, pV->fValue);
             break;
         default:
-            return false;
+            return OperationRefused("/", pV);
         }
         break;
     case VAR_FLOAT:
@@ -1474,11 +1490,11 @@ bool DATA::Divide(DATA *pV)
             fValue = storm::script::Numbers::divFloat(fValue, pV->fValue);
             break;
         default:
-            return false;
+            return OperationRefused("/", pV);
         }
         break;
     default:
-        return false;
+        return OperationRefused("/", pV);
     }
     return true;
 }
@@ -1576,12 +1592,12 @@ bool DATA::Plus(DATA *pV)
         return false;
     }
     if (IsArray())
-        return false;
+        return OperationRefused("+", pV);
     if (pV == nullptr)
-        return false;
+        return OperationRefused("+", pV);
     pV = pV->GetVarPointer();
     if (pV == nullptr)
-        return false;
+        return OperationRefused("+", pV);
 
     switch (Data_type)
     {
@@ -1600,7 +1616,7 @@ bool DATA::Plus(DATA *pV)
             Set(sValue + pV->sValue);
             break;
         default:
-            return false;
+            return OperationRefused("+", pV);
         }
         break;
     case VAR_FLOAT:
@@ -1617,7 +1633,7 @@ bool DATA::Plus(DATA *pV)
             Set(sValue + pV->sValue);
             break;
         default:
-            return false;
+            return OperationRefused("+", pV);
         }
         break;
     case VAR_STRING:
@@ -1641,11 +1657,11 @@ bool DATA::Plus(DATA *pV)
             Set(sValue + std::to_string(pV->pValue));
             break;
         default:
-            return false;
+            return OperationRefused("+", pV);
         }
         break;
     default:
-        return false;
+        return OperationRefused("+", pV);
     }
     return true;
 }
@@ -1662,12 +1678,12 @@ bool DATA::Minus(DATA *pV)
         return false;
     }
     if (IsArray())
-        return false;
+        return OperationRefused("-", pV);
     if (pV == nullptr)
-        return false;
+        return OperationRefused("-", pV);
     pV = pV->GetVarPointer();
     if (pV == nullptr)
-        return false;
+        return OperationRefused("-", pV);
     switch (Data_type)
     {
     case VAR_INTEGER:
@@ -1681,7 +1697,7 @@ bool DATA::Minus(DATA *pV)
             fValue = storm::script::Numbers::subFloat(fValue, pV->fValue);
             break;
         default:
-            return false;
+            return OperationRefused("-", pV);
         }
         break;
     case VAR_FLOAT:
@@ -1694,11 +1710,11 @@ bool DATA::Minus(DATA *pV)
             fValue = storm::script::Numbers::subFloat(fValue, pV->fValue);
             break;
         default:
-            return false;
+            return OperationRefused("-", pV);
         }
         break;
     default:
-        return false;
+        return OperationRefused("-", pV);
     }
     return true;
 }

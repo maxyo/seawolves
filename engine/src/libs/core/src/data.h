@@ -163,6 +163,8 @@ class DATA final : public VDATA
     bool Convert(S_TOKEN_TYPE type);
     void Error(const char *);
     void ConversionError(S_TOKEN_TYPE type);
+    // A refused arithmetic operation, reported; always false.
+    bool OperationRefused(const char *operation, const DATA *right);
     DATA *GetArrayElement(uint32_t index) override;
 
     S_TOKEN_TYPE GetType()

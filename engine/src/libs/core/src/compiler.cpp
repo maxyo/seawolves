@@ -4636,6 +4636,39 @@ bool COMPILER::CompileBlock(SEGMENT_DESC &Segment, bool &bFunctionBlock, uint32_
     return true;
 }
 
+// array += value / array += {list} / array += other: the value, or each element, appended as a copy (Caribbean
+// Legend's engine, its `+` with an array on the left); the element type must be the array's.
+void COMPILER::AppendToArray(DATA &array, DATA *source)
+{
+    DATA *value = Deref(source);
+    if (value == nullptr)
+    {
+        SetError("'+=': cannot append an unset reference to an array");
+        return;
+    }
+    if (value->GetType() != array.GetType())
+    {
+        SetError("Unable to concatenate %s array and %s%s", Token.GetTypeName(array.GetType()),
+                 Token.GetTypeName(value->GetType()), value->IsArray() ? " array" : "");
+        return;
+    }
+    const uint32_t start = array.GetArraySize();
+    if (!value->IsArray())
+    {
+        // copied before the resize: the value may be an element of the array, which the resize moves
+        DATA single;
+        single.SetVCompiler(this);
+        single.Copy(value);
+        ResizeArray(array, start + 1);
+        array.GetArrayElement(start)->Copy(&single);
+        return;
+    }
+    const uint32_t added = value->GetArraySize();
+    ResizeArray(array, start + added); // `value` may be the array itself: its elements are read after the resize
+    for (uint32_t n = 0; n < added; n++)
+        array.GetArrayElement(start + n)->Copy(value->GetArrayElement(n));
+}
+
 void COMPILER::ResizeArray(DATA &array, uint32_t elements)
 {
     array.SetElementsNum(elements);
@@ -5612,6 +5645,11 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
                 }
             }
             pVV = SStack.Read();
+            if (DATA *array = pV->GetVarPointer(); OpType == OP_INCADD && array != nullptr && array->IsArray())
+            {
+                AppendToArray(*array, pVV);
+                break;
+            }
             switch (OpType)
             {
             case OP_INCADD:
