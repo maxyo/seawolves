@@ -31,6 +31,7 @@ class Scene:
     category: str
     fingerprint: str = ''  # changes when the scene's definition or model files change
     source: str = ''  # script file that defines it
+    # on_demand: only an --only pattern that matches the id selects it (not a category, not a whole sweep)
     attributes: dict = field(default_factory=dict)
 
     @property
@@ -258,14 +259,17 @@ def build(game):
     scenes.append(Scene('moon:open', 'sea at midnight', weather))
     scenes.append(Scene('ship:night', 'ship at night', weather + tree_fingerprint(game, 'PROGRAM/sea_ai')))
     # The hero's ship's wake at two speeds and from three sides, coming to rest, and with the camera
-    # going round the ship (its reflections); the hero wading in at every shore with a sea.
+    # going round the ship (its reflections); the hero wading in at a shore.
     ships = weather + tree_fingerprint(game, 'PROGRAM/sea_ai', 'PROGRAM/ships')
     for view in ('stern-full', 'stern-half', 'beam-full', 'beam-half', 'high-full', 'beam-full-stop', 'orbit-full', 'pitch-full'):
         scenes.append(Scene(f'wake:{view}', 'ship wake', ships))
-    for scene in land:
-        if scene.category == 'seashore' and scene.attributes['sea']:
-            name = scene.id.split(':', 1)[1]
-            scenes.append(Scene('wade:' + name, 'wading', scene.fingerprint + scripts, scene.source))
+    # Every shore's wading scene can be named (--only wade:<id>); a sweep without --only takes the first one.
+    shores = [item for item in land if item.category == 'seashore' and item.attributes['sea']]
+    for index, scene in enumerate(shores):
+        name = scene.id.split(':', 1)[1]
+        scenes.append(
+            Scene('wade:' + name, 'wading', scene.fingerprint + scripts, scene.source, {'on_demand': index > 0})
+        )
     storm = worldmap + tree_fingerprint(game, 'PROGRAM/weather')
     scenes.append(Scene('storm:world', 'storm', storm))
     scenes.append(Scene('storm:low', 'storm', storm))

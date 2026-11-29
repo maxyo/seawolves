@@ -377,12 +377,16 @@ def check_game_unchanged(game, snapshot, when):
 
 
 def select(scenes, arguments, previous, build):
-    chosen = scenes
+    chosen = [scene for scene in scenes if not scene.attributes.get('on_demand')]
     if arguments.only:
         chosen = [
             scene
-            for scene in chosen
-            if any(fnmatch.fnmatchcase(scene.id, pattern) or scene.category == pattern for pattern in arguments.only)
+            for scene in scenes
+            if any(
+                fnmatch.fnmatchcase(scene.id, pattern)
+                or (scene.category == pattern and not scene.attributes.get('on_demand'))
+                for pattern in arguments.only
+            )
         ]
         if arguments.single_session:
             chosen.sort(
