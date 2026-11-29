@@ -82,7 +82,7 @@ int CXI_FOURIMAGE::CommandExecute(int wActCode)
             m_nSelectItem = newSelectItem;
 
         auto *tmpAttr = core.Entity_GetAttributeClass(g_idInterface, "FourImage");
-        tmpAttr->SetAttributeUseDword("current", m_nSelectItem);
+        tmpAttr->SetAttributeUseInt("current", m_nSelectItem);
     }
     return retVal;
 }

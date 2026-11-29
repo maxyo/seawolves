@@ -211,7 +211,7 @@ int CXI_CHANGER::CommandExecute(int wActCode)
             SetRectanglesToPosition(m_nCurrentPos);
             auto *pAttr = core.Entity_GetAttributeClass(g_idInterface, m_nodeName);
             if (pAttr != nullptr)
-                pAttr->SetAttributeUseDword("current", m_nCurrentPos);
+                pAttr->SetAttributeUseInt("current", m_nCurrentPos);
         }
     }
     return -1;
@@ -316,7 +316,7 @@ uint64_t CXI_CHANGER::MessageProc(int32_t msgcode, MESSAGE &message)
             SetRectanglesToPosition(m_nCurrentPos);
             auto *pAttr = core.Entity_GetAttributeClass(g_idInterface, m_nodeName);
             if (pAttr != nullptr)
-                pAttr->SetAttributeUseDword("current", m_nCurrentPos);
+                pAttr->SetAttributeUseInt("current", m_nCurrentPos);
         }
     }
     break;

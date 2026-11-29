@@ -52,8 +52,8 @@ void AIShip::SetSeaAIAttributes(ATTRIBUTES *pAAttr, VAI_INNEROBJ *pObj) const
     pAAttr = pAAttr->CreateAttribute(str, "");
 
     // set common attributes
-    pAAttr->SetAttributeUseDword("relation", Helper.GetScriptRelationSafe(GetACharacter(), pObj->GetACharacter()));
-    pAAttr->SetAttributeUseDword("idx", GetIndex(pObj->GetACharacter()));
+    pAAttr->SetAttributeUseInt("relation", Helper.GetScriptRelationSafe(GetACharacter(), pObj->GetACharacter()));
+    pAAttr->SetAttributeUseInt("idx", GetIndex(pObj->GetACharacter()));
     pAAttr->SetAttributeUseFloat("distance", GetDistance(*pObj));
 
     // calc angle between our ship and other object

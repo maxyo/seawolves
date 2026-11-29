@@ -1050,7 +1050,7 @@ uint64_t CXI_FORMATEDTEXT::MessageProc(int32_t msgcode, MESSAGE &message)
             }
             else if (idx == 0)
             {
-                pAttr->SetAttributeUseDword("line0", -1);
+                pAttr->SetAttributeUseInt("line0", -1);
                 idx++;
             }
         }
@@ -1075,12 +1075,12 @@ uint64_t CXI_FORMATEDTEXT::MessageProc(int32_t msgcode, MESSAGE &message)
                 oldgroup = sd->strGroup;
                 char atrName[128];
                 sprintf_s(atrName, "line%d", idx);
-                pAttr->SetAttributeUseDword(atrName, m_rect.top + m_vertOffset * i - m_hostRect.top);
+                pAttr->SetAttributeUseInt(atrName, m_rect.top + m_vertOffset * i - m_hostRect.top);
                 idx++;
             }
             else if (idx == 0)
             {
-                pAttr->SetAttributeUseDword("line0", -1);
+                pAttr->SetAttributeUseInt("line0", -1);
                 idx++;
             }
         }

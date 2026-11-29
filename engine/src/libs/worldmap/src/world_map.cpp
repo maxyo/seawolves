@@ -647,7 +647,7 @@ uint32_t WorldMap::AttributeChanged(ATTRIBUTES *apnt)
             }
             else
             {
-                pa->SetAttributeUseDword("cur", -1);
+                pa->SetAttributeUseInt("cur", -1);
             }
         }
         else if (pa == aEncounter)
@@ -692,16 +692,16 @@ uint32_t WorldMap::AttributeChanged(ATTRIBUTES *apnt)
                     }
                     if (i >= wdmObjects->ships.size())
                         j = -1;
-                    pa->SetAttributeUseDword("attack", j);
+                    pa->SetAttributeUseInt("attack", j);
                 }
                 else
                 {
-                    pa->SetAttributeUseDword("attack", -1);
+                    pa->SetAttributeUseInt("attack", -1);
                 }
             }
             else
             {
-                pa->SetAttributeUseDword("cur", -1);
+                pa->SetAttributeUseInt("cur", -1);
             }
         }
     }
@@ -1156,8 +1156,8 @@ void WorldMap::ResetScriptInterfaces() const
         aEncounter->SetAttributeUseDword("ay", 0);
         aEncounter->SetAttributeUseDword("time", 0);
         aEncounter->SetAttribute("type", "-1");
-        aEncounter->SetAttributeUseDword("attack", -1);
-        aEncounter->SetAttributeUseDword("nation", -1);
+        aEncounter->SetAttributeUseInt("attack", -1);
+        aEncounter->SetAttributeUseInt("nation", -1);
         aEncounter->SetAttribute("id", "");
     }
     if (aInfo)

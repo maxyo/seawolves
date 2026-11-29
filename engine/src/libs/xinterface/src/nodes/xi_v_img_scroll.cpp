@@ -73,7 +73,7 @@ void CXI_VIMAGESCROLL::Draw(bool bSelected, uint32_t Delta_Time)
 
                 auto *tmpAttr = core.Entity_GetAttributeClass(g_idInterface, m_nodeName);
                 if (tmpAttr != nullptr)
-                    tmpAttr->SetAttributeUseDword("current", m_nCurImage);
+                    tmpAttr->SetAttributeUseInt("current", m_nCurImage);
 
                 ChangeDinamicParameters(0);
             }
@@ -1136,7 +1136,7 @@ void CXI_VIMAGESCROLL::DeleteImage(int imgNum)
     ATTRIBUTES *pA = core.Entity_GetAttributeClass(g_idInterface, m_nodeName);
     if (pA != nullptr)
     {
-        pA->SetAttributeUseDword("current", m_nCurImage);
+        pA->SetAttributeUseInt("current", m_nCurImage);
     }
     ChangeDinamicParameters(0);
 }
@@ -1386,7 +1386,7 @@ void CXI_VIMAGESCROLL::RefreshScroll()
     ATTRIBUTES *pA = core.Entity_GetAttributeClass(g_idInterface, m_nodeName);
     if (pA != nullptr)
     {
-        pA->SetAttributeUseDword("current", m_nCurImage);
+        pA->SetAttributeUseInt("current", m_nCurImage);
     }
 
     ChangeDinamicParameters(0);

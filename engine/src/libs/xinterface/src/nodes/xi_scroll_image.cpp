@@ -70,7 +70,7 @@ void CXI_SCROLLIMAGE::Draw(bool bSelected, uint32_t Delta_Time)
 
                 auto *tmpAttr = core.Entity_GetAttributeClass(g_idInterface, m_nodeName);
                 if (tmpAttr != nullptr)
-                    tmpAttr->SetAttributeUseDword("current", m_nCurImage);
+                    tmpAttr->SetAttributeUseInt("current", m_nCurImage);
 
                 ChangeDinamicParameters(0);
             }
@@ -453,7 +453,7 @@ void CXI_SCROLLIMAGE::LoadIni(INIFILE *ini1, const char *name1, INIFILE *ini2, c
         m_nCurImage = pAttribute->GetAttributeAsDword("current", 0);
         if (m_nCurImage >= m_Image.size() || m_nCurImage < 0)
             m_nCurImage = 0;
-        pAttribute->SetAttributeUseDword("current", m_nCurImage);
+        pAttribute->SetAttributeUseInt("current", m_nCurImage);
 
         ATTRIBUTES *pA = pAttribute->GetAttributeClass("ImagesGroup");
         if (pA != nullptr)
@@ -1072,7 +1072,7 @@ void CXI_SCROLLIMAGE::ChangeScroll(int nScrollItemNum)
     ATTRIBUTES *pA = core.Entity_GetAttributeClass(g_idInterface, m_nodeName);
     if (pA != nullptr)
     {
-        pA->SetAttributeUseDword("current", m_nCurImage);
+        pA->SetAttributeUseInt("current", m_nCurImage);
     }
     ChangeDinamicParameters(0);
 }
@@ -1093,7 +1093,7 @@ void CXI_SCROLLIMAGE::DeleteImage(int imgNum)
     ATTRIBUTES *pA = core.Entity_GetAttributeClass(g_idInterface, m_nodeName);
     if (pA != nullptr)
     {
-        pA->SetAttributeUseDword("current", m_nCurImage);
+        pA->SetAttributeUseInt("current", m_nCurImage);
     }
     ChangeDinamicParameters(0);
 }
@@ -1299,7 +1299,7 @@ void CXI_SCROLLIMAGE::RefreshScroll()
     ATTRIBUTES *pA = core.Entity_GetAttributeClass(g_idInterface, m_nodeName);
     if (pA != nullptr)
     {
-        pA->SetAttributeUseDword("current", m_nCurImage);
+        pA->SetAttributeUseInt("current", m_nCurImage);
     }
 
     ChangeDinamicParameters(0);
@@ -1490,7 +1490,7 @@ uint64_t CXI_SCROLLIMAGE::MessageProc(int32_t msgcode, MESSAGE &message)
 
         ATTRIBUTES *tmpAttr = core.Entity_GetAttributeClass(g_idInterface, m_nodeName);
         if (tmpAttr != nullptr)
-            tmpAttr->SetAttributeUseDword("current", m_nCurImage);
+            tmpAttr->SetAttributeUseInt("current", m_nCurImage);
 
         ChangeDinamicParameters(0);
     }

@@ -142,7 +142,9 @@ CREATE_SCRIPTLIBRIARY(script_check_test_library)
 namespace
 {
 // ScriptCheckAnswers: an entity whose messages answer as the engine's entities do, through ProcessMessage's 64 bits:
-// message 1 a signed "none" (-1), message 2 an unsigned 32-bit value (a colour 0xFFFFFFFF), message 3 the int argument.
+// message 1 a signed "none" (-1), message 2 an unsigned 32-bit value (a colour 0xFFFFFFFF), message 3 the int argument;
+// as attributes the engine writes for the scripts, message 4 sets "signed" to -1 (SetAttributeUseInt) and message 5
+// sets "unsigned" to 0xFFFFFFFF (SetAttributeUseDword).
 class ScriptCheckAnswers final : public Entity
 {
   public:
@@ -163,6 +165,12 @@ class ScriptCheckAnswers final : public Entity
             return Colour();
         case 3:
             return message.Long();
+        case 4:
+            AttributesPointer->SetAttributeUseInt("signed", None());
+            return 0;
+        case 5:
+            AttributesPointer->SetAttributeUseDword("unsigned", Colour());
+            return 0;
         default:
             return 0;
         }

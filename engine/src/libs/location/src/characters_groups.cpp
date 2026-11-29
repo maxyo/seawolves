@@ -1193,12 +1193,12 @@ void CharactersGroups::SaveData()
             grp->SetAttributeUseFloat("look1", groups[i]->look);
             grp->SetAttributeUseFloat("hear1", groups[i]->hear);
             grp->SetAttributeUseFloat("say1", groups[i]->say);
-            grp->SetAttributeUseDword("prt1", groups[i]->priority);
+            grp->SetAttributeUseInt("prt1", groups[i]->priority);
             grp->SetAttribute("name2", groups[j]->name.name);
             grp->SetAttributeUseFloat("look2", groups[j]->look);
             grp->SetAttributeUseFloat("hear2", groups[j]->hear);
             grp->SetAttributeUseFloat("say2", groups[j]->say);
-            grp->SetAttributeUseDword("prt2", groups[j]->priority);
+            grp->SetAttributeUseInt("prt2", groups[j]->priority);
             // keep the relationship
             auto &r = FindRelation(i, j);
             grp->SetAttributeUseFloat("alarm", r.alarm);

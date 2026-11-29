@@ -727,7 +727,7 @@ void SHIP::Execute(uint32_t DeltaTime)
         if (glm::dot(vResDir, vCurDir) >= 0.9f)
         {
             bPerkTurnActive = false;
-            pAPerks->SetAttributeUseDword("turn", -1);
+            pAPerks->SetAttributeUseInt("turn", -1);
         }
     }
 
