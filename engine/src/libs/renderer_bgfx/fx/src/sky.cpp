@@ -17,7 +17,7 @@ using namespace detail;
 
 namespace
 {
-constexpr uint16_t kSkyUniforms = 23 + kHazeAzimuths; // u_fxSky, fs_fx_sky.sc
+constexpr uint16_t kSkyUniforms = 24 + kHazeAzimuths; // u_fxSky, fs_fx_sky.sc
 constexpr uint8_t kFirstCube = 3;                     // s_fxCloud*, fs_fx_sky.sc
 
 bool Drawn(const CloudLayer &layer)
@@ -212,7 +212,7 @@ void Sky::Draw(bgfx::ViewId view, const std::array<glm::vec3, 3> &corners, bool 
         {w.moon_light, moon_disc ? w.moon_size : 0.0f},
         {w.haze, 1.0f / std::max(w.haze_height, 1e-3f), 1.0f / std::max(w.haze_edge, 0.05f), 0.0f},
         {w.fog_density, w.fog_base, w.fog_layer > 0.0f ? 1.0f / w.fog_layer : 0.0f, w.fog_max},
-        {w.fog_start, w.fog_end, camera_height_, w.fog_from_sky ? 1.0f : 0.0f},
+        {w.fog_start, w.fog_end, camera_height_, 0.0f},
         {w.fog_color, 0.0f},
         {std::cos(yaw), std::sin(yaw), 0.0f, 0.0f},
         {0.0f, base.from, 0.0f, w.rain_clouds},
@@ -230,6 +230,7 @@ void Sky::Draw(bgfx::ViewId view, const std::array<glm::vec3, 3> &corners, bool 
     }};
     for (int i = 0; i < kHazeAzimuths; ++i)
         u[size_t(23 + i)] = {state_.haze[size_t(i)], 0.0f};
+    u[size_t(23 + kHazeAzimuths)] = {w.fog_sky_tint, 0.0f};
     bgfx::setUniform(u_sky_, u.data(), kSkyUniforms);
     // Without a sprite its disc is off (size 0); the sampler still needs a texture.
     bgfx::setTexture(1, s_sun_disc_, sun_disc ? sun_disc_ : blank_, kClampLinear);

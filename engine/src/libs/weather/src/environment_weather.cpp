@@ -277,8 +277,10 @@ void WEATHER::ApplyEnvironment()
     fFloats[whf_sun_azimuth_angle] = std::atan2(-state_.light_dir.z, state_.light_dir.x);
 
     // The fixed-function device takes the light through the exposure, its colours stopping at 1.
-    const glm::vec3 fog = state_.fog_from_sky ? storm::render::SkyHorizon() * state_.fog_color
-                                              : storm::environment::DisplayLight(state_.fog_color, state_.exposure);
+    const glm::vec3 fog =
+        storm::environment::DisplayLight(storm::environment::DisplayLight(state_.fog_color, state_.exposure) +
+                                             storm::render::SkyHorizon() * state_.fog_sky_tint,
+                                         1.0f);
     // A fog that thins with height reaches the device at the eye's density (the renderer's aerial fog lays it out).
     float density = state_.fog_density;
     if (state_.fog_layer > 0.0f)

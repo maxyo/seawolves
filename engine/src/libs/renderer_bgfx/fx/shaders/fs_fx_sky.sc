@@ -25,8 +25,7 @@ SAMPLERCUBE(s_fxCloudRainB, 8);
 // [5] rgb the moon's light, w its disc's half size
 // [6] haze: x opacity at the horizon, y 1 / the sine of its height, z 1 / its edge's fade
 // [7] fog: x density per metre at its base, y the base's height, z 1 / the layer's thickness (0: even), w most opacity
-// [8] fog: x where it begins, y how far the sky stands (0: no fog over the sky), z the eye's height, w its colour is a
-//     tint of the atmosphere's
+// [8] fog: x where it begins, y how far the sky stands (0: no fog over the sky), z the eye's height
 // [9] rgb the fog's colour
 // [10] xy cos and sin of the camera's yaw (the sun's sprite turns with it)
 // [11] xyz the upper, base and rain layers' opacity: where their alpha passes this, w the rain clouds' cover
@@ -43,7 +42,8 @@ SAMPLERCUBE(s_fxCloudRainB, 8);
 // [20..22] the upper, base and rain layers: xy the cosine and sine of its turn, z its radiance scale (0: no cubes),
 //      w its ambient response's scale (below 0: the mean of its six responses)
 // [23..30] rgb the haze band's colour at the azimuths 0, 45 .. 315 degrees from +x towards +z
-uniform vec4 u_fxSky[31];
+// [31] rgb the fog's tint of the sky's light, added to its colour
+uniform vec4 u_fxSky[32];
 
 // ---- the atmosphere: three shells of air over a planet (fx::SkyAtmosphere) ----
 #define FX_EARTH_RADIUS 6371000.0
@@ -483,8 +483,8 @@ void main()
         float depth = fog.x * fxFogIntegral(reach.z + dir.y * reach.x, reach.z + dir.y * reach.y, reach.y - reach.x,
                                             fog.y, fog.z);
         vec3 colour = u_fxSky[9].rgb;
-        if (reach.w > 0.5)
-            colour *= fxSkyAtmosphere(normalize(vec3(dir.x, max(dir.y, 0.02), dir.z))).rgb;
+        if (u_fxSky[31].r + u_fxSky[31].g + u_fxSky[31].b > 0.0)
+            colour += fxSkyAtmosphere(normalize(vec3(dir.x, max(dir.y, 0.02), dir.z))).rgb * u_fxSky[31].rgb;
         sky = mix(sky, colour, min(1.0 - exp(-depth), fog.w));
     }
 

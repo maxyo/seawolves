@@ -31,7 +31,7 @@ struct WeatherInput
     // Height fog (environment::State's fog fields); fog_end: how far the sky stands in it (0: the fog leaves the sky).
     glm::vec3 fog_color{0.0f};
     float fog_density = 0.0f, fog_base = 0.0f, fog_layer = 0.0f, fog_start = 0.0f, fog_end = 0.0f, fog_max = 1.0f;
-    bool fog_from_sky = false;
+    glm::vec3 fog_sky_tint{0.0f}; // the sky's light towards the view times this adds to fog_color
     // The clouds: the cover of the fair-weather and the rain clouds (0..1); they are lit by the sun's and the moon's
     // lights above and the fill.
     float clouds = 0.0f;

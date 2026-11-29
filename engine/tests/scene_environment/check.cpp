@@ -361,8 +361,9 @@ TEST_CASE("fog of the hour and of the height")
         p.start_distance = 10.0f;
         p.max_distance = 4000.0f;
         p.color = {0.2f, 0.4f, 0.6f};
-        p.tint = {1, 1, 1};
+        p.tint = {0.5f, 1, 1};
     }
+    land.periods[size_t(scene_data::kDay)].sky_color = true;
     atmosphere.land = land;
     HourTable table{Flat(1.0f), {}};
     table.hours[12].fog = scene_data::Fog{{1.0f, 0.0f, 0.0f}, 3.0f};
@@ -378,6 +379,8 @@ TEST_CASE("fog of the hour and of the height")
     CHECK(clear.fog_density == Approx(0.001f));
     CHECK((clear.fog_color.z == Approx(0.6f) && clear.fog_layer == Approx(40.0f) && clear.fog_max == Approx(0.9f)));
     CHECK((clear.fog_start == Approx(10.0f) && clear.fog_end == Approx(4000.0f)));
+    // A period that takes the sky's light: its tint goes to the sky's light, its colour stays as it is.
+    CHECK((clear.fog_color.x == Approx(0.2f) && clear.fog_sky_tint == glm::vec3(0.5f, 1.0f, 1.0f)));
     in.hour = 12.5f; // half the hour's fog, half the height fog
     CHECK(Evaluate(in).fog_density == Approx(0.0155f));
     in.sea = true; // no sea profile

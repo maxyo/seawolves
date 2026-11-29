@@ -4,6 +4,8 @@
 
 **Русский**
 
+- Caribbean Legend: дымка у земли и над морем окрашена так, как в самой игре: её цвет из настроек времени суток больше
+  не умножается на оттенок, а днём к нему добавляется свет неба — даль днём светлая, вечером тёплая.
 - Caribbean Legend: тон и цвет картинки по часам суток — как в самой игре: её кривая ACES с контрастом, насыщенностью
   и балансом белого каждого времени суток из её настроек (на «Средней» и «Высокой»). Закат и ночь стали спокойнее и
   менее пёстрыми; «Каждому своё» выглядит как раньше.
@@ -307,6 +309,9 @@
 
 **English**
 
+- Caribbean Legend: the height haze over land and sea is coloured as in the game itself: the period's colour is no
+  longer multiplied by its tint, and by day the sky's light is added to it, so the distance is pale by day and warm at
+  dusk.
 - Caribbean Legend: the picture's tone and colour per hour as in the game itself: its ACES curve with each period's
   contrast, saturation and white balance from its settings (on «Средняя» and «Высокая»). Sunsets and nights are calmer
   and less garish; To Each His Own looks as before.

@@ -548,7 +548,7 @@ fx::WeatherInput Host::weather_input() const
     input.fog_start = env_.fog_start;
     input.fog_end = env_.fog_end;
     input.fog_max = env_.fog_max;
-    input.fog_from_sky = env_.fog_from_sky;
+    input.fog_sky_tint = env_.fog_sky_tint;
     input.clouds = env_.clouds;
     input.rain_clouds = env_.rain_clouds;
     const environment::CloudLook &c = env_.cloud_look;
