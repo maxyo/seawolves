@@ -26,8 +26,7 @@ namespace storm::shim
 namespace
 {
 // The game's last view id takes the draws of a frame that ran out of views: nothing of them reaches a target.
-constexpr uint16_t kSinkView = render::kGameViewEnd - 1;
-constexpr uint16_t kViewBudget = kSinkView - render::kGameViewBegin;
+constexpr uint16_t kSinkView = render::kGameViewBegin + Device::kViewBudget;
 } // namespace
 
 Direct3D *CreateDirect3D()
@@ -606,7 +605,7 @@ HRESULT Device::Present()
     {
         render::Log().error("view budget exhausted: a frame needed {} views more than its {}; their passes were left "
                             "out (reported again when a frame needs more)",
-                            views_refused, kViewBudget);
+                            views_refused, view_budget);
         views_refused_reported = views_refused;
     }
     views_refused = 0;
@@ -670,7 +669,7 @@ void Device::scene_complete()
     TexStore *out = scaled ? held_color.get() : post_color.get();
     out->sync();
     clear_if_new(out);
-    const uint16_t budget = kViewBudget;
+    const uint16_t budget = view_budget;
     if (views_used + fx::PostChain::kMaxViews > budget)
     {
         if (render::Once(post_view_logged))
@@ -771,10 +770,10 @@ uint16_t Device::effects_target_view(const char *name, std::initializer_list<uin
 
 uint16_t Device::side_view(const char *name, uint16_t writes)
 {
-    if (views_used >= kViewBudget)
+    if (views_used >= view_budget)
     {
         if (render::Once(view_overflow_logged))
-            render::Log().error("view budget exhausted ({}): '{}' left out", kViewBudget, name);
+            render::Log().error("view budget exhausted ({}): '{}' left out", view_budget, name);
         return UINT16_MAX;
     }
     const uint16_t id = render::kGameViewBegin + views_used++;
@@ -896,7 +895,7 @@ void Device::clear_if_new(TexStore *store)
     for (uint32_t face = 0; face < store->faces(); ++face)
         for (uint32_t level = 0; level < store->levels; ++level)
         {
-            if (views_used >= kViewBudget)
+            if (views_used >= view_budget)
             {
                 trap("view budget exhausted: a new render target stays uncleared");
                 return;
@@ -977,7 +976,7 @@ uint16_t Device::new_view()
     // A never-written target is cleared in views ordered before the one that renders into it.
     rt->store->sync();
     clear_if_new(rt->store.get());
-    if (views_used >= kViewBudget)
+    if (views_used >= view_budget)
     {
         // Out of views: what this pass draws is left out (counted and reported at the frame's end), never drawn into
         // the last view's target, which belongs to another pass.
@@ -1068,12 +1067,12 @@ uint16_t Device::new_view()
 
 bool Device::open_prepass_view()
 {
-    if (views_used >= kViewBudget)
+    if (views_used >= view_budget)
     {
         if (render::Once(prepass_overflow_logged))
             render::Log().error("view budget exhausted ({}): the depth pre-pass leaves the scene's later draws without "
                                 "their copies (logged once)",
-                                kViewBudget);
+                                view_budget);
         return false;
     }
     prepass_view = render::kGameViewBegin + views_used++;

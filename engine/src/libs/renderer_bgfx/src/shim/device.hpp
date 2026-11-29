@@ -832,6 +832,10 @@ struct Device final : Object
     bool view_has_content = false;
     bool pair_see_through = false; // the current view drew a prepass_see_through draw
     bool view_overflow_logged = false;
+    // The game views a frame may open: all but the last, the sink of the passes beyond them (sink_view). A check
+    // lowers it to reach that path in a small frame.
+    static constexpr uint16_t kViewBudget = render::kGameViewEnd - 1 - render::kGameViewBegin;
+    uint16_t view_budget = kViewBudget;
     uint32_t views_refused = 0;          // passes of this frame that found no view (their draws went to the sink)
     uint32_t views_refused_reported = 0; // the most a frame has refused so far (logged)
     bgfx::FrameBufferHandle sink_fb = BGFX_INVALID_HANDLE;
