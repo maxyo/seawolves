@@ -1080,6 +1080,11 @@ void SetEffectsSeaFrame(const EffectsSeaFrame &frame)
     effects::Host::instance().set_sea_frame(frame);
 }
 
+void SetEffectsCharacterWater(const EffectsCharacterWater *water)
+{
+    effects::Host::instance().lighting().set_character_water(water);
+}
+
 void SetEffectsLodFade(float progress, bool incoming)
 {
     if (shim::Device *device = shim::Device::current)

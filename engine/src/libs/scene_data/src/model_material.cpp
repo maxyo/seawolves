@@ -114,6 +114,8 @@ void ReadMaterial(Reader &reader, const Json &object, const std::string &path, M
             reader.Bool(value, child, material.seabed);
         else if (key == "shore_wetness")
             reader.Bool(value, child, material.shore_wetness);
+        else if (key == "characters_wetness")
+            reader.Bool(value, child, material.characters_wetness);
         else if (key == "layer_material")
             reader.Bool(value, child, material.layer_material);
         else if (key == "puddle_material")

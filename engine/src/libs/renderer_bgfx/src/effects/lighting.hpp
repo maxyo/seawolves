@@ -234,6 +234,9 @@ struct FfDraw
     bgfx::TextureHandle emission = BGFX_INVALID_HANDLE;
     uint32_t emission_flags = 0;
     std::array<float, 32> pbr_uniform{};
+    // A wet character's material (u_fxPbr[7].w 1): its wetness at 32 heights from its feet up, then its feet's
+    // height, 1 / its height, the darkening and the wet roughness (u_fxCharWet).
+    std::array<float, 36> character_wet{};
     // A layered material (the pbr_layer families): its mask (made with the maps), its arrays (albedo, rma, normal;
     // invalid: the empty one) sampled as stage 0, u_fxLayer.
     bool layer = false;
@@ -378,6 +381,21 @@ class Lighting
     {
         shore_wetness_ = wetness;
         shore_wetness_frame_ = frame;
+    }
+    // This frame's characters' wetness (render::EffectsSeaFrame::characters_wetness), the frame's game seconds.
+    void set_characters_wetness(const std::optional<render::EffectsCharactersWetness> &wetness, float dt,
+                                uint32_t frame)
+    {
+        characters_wetness_ = wetness;
+        characters_dt_ = dt;
+        characters_wetness_frame_ = frame;
+        if (!wetness)
+            character_wet_.clear(); // no sea: the characters of the next place start dry
+    }
+    // The character whose draws follow (render::SetEffectsCharacterWater; null: none).
+    void set_character_water(const render::EffectsCharacterWater *water)
+    {
+        character_water_ = water ? std::optional(*water) : std::nullopt;
     }
     // Where the device's camera-relative world has its origin in absolute world (the camera position the game's
     // Renderer subtracted from every world matrix and D3D light; render::SetEffectsWorldOrigin).
@@ -582,6 +600,7 @@ class Lighting
     bgfx::UniformHandle s_emission_ = BGFX_INVALID_HANDLE;
     static bool mask_coordinates(const DrawPrep &p);
     void prepare_layers(DrawPrep &p, bool normal);
+    void prepare_character_wet(FfDraw &draw, const render::EffectsSurfaceMaterial &surface);
     void bind_layers(const FfDraw &draw);
     bgfx::UniformHandle u_layer_ = BGFX_INVALID_HANDLE;
     std::array<bgfx::UniformHandle, 4> s_layer_{{BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE,
@@ -649,6 +668,17 @@ class Lighting
     uint32_t caustics_frame_ = 0; // submitted frame the sea last set them in
     std::optional<render::EffectsShoreWetness> shore_wetness_;
     uint32_t shore_wetness_frame_ = 0;
+    std::optional<render::EffectsCharactersWetness> characters_wetness_;
+    float characters_dt_ = 0.0f;
+    uint32_t characters_wetness_frame_ = 0;
+    std::optional<render::EffectsCharacterWater> character_water_;
+    struct CharacterWet
+    {
+        std::array<float, 32> heights{}; // the wetness from the feet (0) to the top (31)
+        uint32_t frame = 0;              // the submitted frame it was last brought up to
+    };
+    std::unordered_map<uint64_t, CharacterWet> character_wet_;
+    bgfx::UniformHandle u_character_wet_ = BGFX_INVALID_HANDLE;
     bool caustics_ao_logged_ = false;
     bgfx::UniformHandle s_caustics_ = BGFX_INVALID_HANDLE;
     bgfx::UniformHandle u_caustics_ = BGFX_INVALID_HANDLE;

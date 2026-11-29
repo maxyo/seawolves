@@ -182,9 +182,10 @@ struct EffectsSurfaceMaterial
     // Stage 0's coordinates: uv * xy + zw (an atlas region; the other maps keep the model's).
     std::array<float, 4> albedo_uv{1.0f, 1.0f, 0.0f, 0.0f};
     bool occlusion_uv1 = false;
-    bool vertex_occlusion = false; // the second texture coordinates' u is the ambient's occlusion (0..1)
-    bool two_sided = false;        // drawn without culling: a back face is lit as the side the viewer sees
-    bool shore_wetness = false;    // wetted by the sea where it reaches (EffectsSeaFrame::shore_wetness)
+    bool vertex_occlusion = false;   // the second texture coordinates' u is the ambient's occlusion (0..1)
+    bool two_sided = false;          // drawn without culling: a back face is lit as the side the viewer sees
+    bool shore_wetness = false;      // wetted by the sea where it reaches (EffectsSeaFrame::shore_wetness)
+    bool characters_wetness = false; // a character's: wet up to where it waded (SetEffectsCharacterWater)
     // A layered material (with `layers`): the base (stage 0, the maps above) and the layers blended by the mask's R,
     // G, B on the second texture coordinates, which then hold no occlusion.
     EffectsLayerSet *layers = nullptr;
@@ -268,6 +269,13 @@ struct EffectsShoreWetness
     float speed = 0.0f, drying = 0.0f, film_drying = 0.0f, darkening = 0.0f, roughness = 0.0f, edge = 0.0f;
 };
 
+// The sea wetting the characters who wade (EffectsSurfaceMaterial::characters_wetness; a game's characters_wetness_*,
+// scene_data FftCharactersWetness).
+struct EffectsCharactersWetness
+{
+    float speed = 0.0f, drying = 0.0f, darkening = 0.0f, roughness = 0.0f, edge = 0.0f;
+};
+
 struct EffectsSeaFrame
 {
     glm::vec3 vertex_origin{}; // absolute world of the sea vertices' origin (the sea's camera offset)
@@ -283,10 +291,23 @@ struct EffectsSeaFrame
     // The surf foam's lace pattern of a game's FFT shore foam (bgfx::TextureHandle::idx of its foam_pattern2.dds;
     // UINT16_MAX: none, the sea draws a noise instead), kept alive by the sea.
     uint16_t shore_lace = UINT16_MAX;
-    std::optional<EffectsCaustics> caustics;          // none: no caustics this frame
-    std::optional<EffectsShoreWetness> shore_wetness; // none: the shore stays dry this frame
+    std::optional<EffectsCaustics> caustics;                    // none: no caustics this frame
+    std::optional<EffectsShoreWetness> shore_wetness;           // none: the shore stays dry this frame
+    std::optional<EffectsCharactersWetness> characters_wetness; // none: the characters stay dry this frame
 };
 void SetEffectsSeaFrame(const EffectsSeaFrame &frame);
+
+// The character whose draws follow (set before them, null after): its stable identity, its feet's height and its own
+// (world y, metres) and the water's height where it stands (world y; below its feet when it is on dry land). The
+// renderer keeps each character's wetness over its height as the game's engine does (EffectsSeaFrame::
+// characters_wetness): it rises where the water reaches and dries after.
+struct EffectsCharacterWater
+{
+    uint64_t identity = 0;
+    float feet = 0.0f, height = 0.0f;
+    float water = 0.0f;
+};
+void SetEffectsCharacterWater(const EffectsCharacterWater *water);
 
 // Point lights of this frame that no baked vertex colours contain (lanterns and torches carried by characters), world
 // space, D3DLIGHT9 attenuation. Static location geometry, drawn with its baked colours, is lit only by these; the

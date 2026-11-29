@@ -837,6 +837,13 @@ void SEA::Realize(uint32_t dwDeltaTime)
                                                                      w.speed,     w.drying,    w.film_drying,
                                                                      w.darkening, w.roughness, w.edge};
         }
+        // The wading characters' wetness in a location.
+        if (fft_ && fft_->characters_wetness && storm::sea::CurrentSceneShore().location)
+        {
+            const storm::scene_data::FftCharactersWetness &w = *fft_->characters_wetness;
+            waves.characters_wetness = storm::render::EffectsCharactersWetness{w.speed, w.drying, w.darkening,
+                                                                               w.roughness, w.edge};
+        }
         waves.shore_lace = shoreLace_ >= 0 ? storm::render::BgfxTextureOf(rs->GetTextureFromID(shoreLace_), nullptr, nullptr)
                                            : UINT16_MAX;
         storm::render::SetEffectsSeaFrame(waves);

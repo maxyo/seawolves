@@ -250,6 +250,12 @@ once each.
 - An atlas albedo (`albedo_texture` with `uv_region`: a canopy's cloth, a painting): the geometry binds that texture as
   stage 0 and `EffectsSurfaceMaterial::albedo_uv` (u_fxPbr[5]) maps the first texture coordinates into its region for
   the albedo only; the normal, rma and emission maps keep the model's coordinates, as in Caribbean Legend.
+- The sea's wetness (a game's fft_shore_wetness_* and characters_wetness_*, handed over by the sea in a location,
+  `render::EffectsSeaFrame`): a material marked `shore_wetness` is wet where the history of the water's contact settles
+  at the still level (u_fxPbr[6..7]); a character's material marked `characters_wetness` is wet at 32 heights from its
+  feet up as the water it stood in rose and fell (`render::SetEffectsCharacterWater`, the history kept per character in
+  `Lighting`; u_fxCharWet). Wet darkens the albedo by exp2(-2 darkening wet) and lowers the roughness, as Caribbean
+  Legend's engine does.
 - Colour and data: the albedo and the emission are colour (squared: the targets' gamma 2.0); normal and rma maps are
   numbers (`render::DeclareMaterialMap`): their rebuilt mips are plain averages (`texture::TexelSpace::Data`, its own
   cache key), whatever the file's header says; the GPU format is the transcode tier's as for every texture.

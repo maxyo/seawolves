@@ -839,3 +839,35 @@ TEST_CASE("the sea wets a shore material: under its still water the albedo darke
     CHECK(under > 0.35f * dry);
     CHECK(std::fabs(other - dry) < 2.0f);
 }
+
+TEST_CASE("a character is wet up to where it waded, and dries after")
+{
+    Harness &h = harness();
+    h.Settle(2);
+    render::EffectsSurfaceMaterial body{.characters_wetness = true};
+    render::EffectsSeaFrame frame;
+    frame.dt = 1.0f; // a second of game time a frame
+    frame.characters_wetness = render::EffectsCharactersWetness{
+        .speed = 4.0f, .drying = 20.0f, .darkening = 1.5f, .roughness = 0.5f, .edge = 0.1f};
+    const auto render_in = [&](float water, int frames) {
+        float luma = 0.0f;
+        for (int i = 0; i < frames; ++i)
+        {
+            render::SetEffectsSeaFrame(frame);
+            const render::EffectsCharacterWater character{
+                .identity = 7, .feet = -1000.0f, .height = 2000.0f, .water = water};
+            render::SetEffectsCharacterWater(&character);
+            luma = h.Render(&body).luma();
+            render::SetEffectsCharacterWater(nullptr);
+        }
+        return luma;
+    };
+    const float dry = render_in(-2000.0f, 1);
+    const float soaked = render_in(2000.0f, 3);   // under water from head to foot
+    const float drying = render_in(-2000.0f, 10); // half of the 20 s drying
+    render::SetEffectsSeaFrame({});
+    INFO("dry " << dry << ", soaked " << soaked << ", 10 s out of the water " << drying);
+    CHECK(soaked < 0.5f * dry); // exp2(-3) of the albedo
+    CHECK(drying > soaked + 5.0f);
+    CHECK(drying < dry - 5.0f);
+}

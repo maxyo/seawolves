@@ -65,9 +65,10 @@ struct ModelMaterial
     bool alpha = false;
     bool alpha_ccw = false; // alpha blended, the faces culled the other way round (the back ones drawn)
     bool point_shadow = false;
-    bool point_light = false;   // "PointLight"
-    bool seabed = false;        // the place's sea floor under its water (the colour of the water over it)
-    bool shore_wetness = false; // wetted by the sea where it reaches
+    bool point_light = false;        // "PointLight"
+    bool seabed = false;             // the place's sea floor under its water (the colour of the water over it)
+    bool shore_wetness = false;      // wetted by the sea where it reaches
+    bool characters_wetness = false; // a character's: wet up to where it waded
     std::string rma_texture, normal_texture,
         emission_texture;       // as written, e.g. "Resource\\Textures\\Props\\Box_RMA.dds"
     std::string albedo_texture; // in place of the model's own colour texture (an atlas, with uv_region)

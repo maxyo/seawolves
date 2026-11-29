@@ -1430,6 +1430,7 @@ void Lighting::prepare_material(DrawPrep &p)
     }
     else
         std::fill(draw.pbr_uniform.begin() + 24, draw.pbr_uniform.end(), 0.0f);
+    prepare_character_wet(draw, surface);
     draw.layer = false;
     if (surface.layers && surface.layer_mask)
     {
@@ -1442,6 +1443,37 @@ void Lighting::prepare_material(DrawPrep &p)
     finish_lit(p, lights, normal ? 1 : 0, std::max(budget_, kMaterialPointLights));
     if (draw.layer)
         draw.light.u_fxLight[5][0] = surface.normal_strength;
+}
+
+// A character's wetness by Caribbean Legend's rule, once a frame: at each of 32 heights from its feet it rises with the
+// water's contact (soft over the edge) at the game's speed and dries over its drying time.
+void Lighting::prepare_character_wet(FfDraw &draw, const render::EffectsSurfaceMaterial &surface)
+{
+    const uint32_t frame = shim::Context::instance().submitted_frames();
+    if (!surface.characters_wetness || !character_water_ || !characters_wetness_ ||
+        characters_wetness_frame_ + 1 < frame || character_water_->height <= 0.0f)
+        return;
+    const render::EffectsCharactersWetness &w = *characters_wetness_;
+    const render::EffectsCharacterWater &water = *character_water_;
+    CharacterWet &state = character_wet_[water.identity];
+    if (state.frame != frame)
+    {
+        state.frame = frame;
+        const float rise = 1.0f - std::exp(-w.speed * characters_dt_);
+        const float dry = characters_dt_ / w.drying;
+        for (size_t i = 0; i < state.heights.size(); ++i)
+        {
+            const float height = water.feet + water.height * float(i) / float(state.heights.size() - 1);
+            const float t = std::clamp((water.water - height + w.edge) / (2.0f * w.edge), 0.0f, 1.0f);
+            const float contact = t * t * (3.0f - 2.0f * t);
+            float &wet = state.heights[i];
+            wet = std::clamp(wet + contact * rise * (1.0f - wet) - (1.0f - contact) * dry, 0.0f, 1.0f);
+        }
+    }
+    std::copy(state.heights.begin(), state.heights.end(), draw.character_wet.begin());
+    std::copy_n(std::array<float, 4>{water.feet, 1.0f / water.height, w.darkening, w.roughness}.data(), 4,
+                draw.character_wet.begin() + 32);
+    draw.pbr_uniform[31] = 1.0f;
 }
 
 // The mask of a layered material spans the place on the models' second texture coordinates (Caribbean Legend's layered
@@ -1794,6 +1826,12 @@ void Lighting::submit(const FfDraw &draw)
             s_emission_ = bgfx::createUniform("s_fxEmission", bgfx::UniformType::Sampler);
         }
         bgfx::setUniform(u_pbr_, draw.pbr_uniform.data(), 8);
+        if (draw.pbr_uniform[31] > 0.5f)
+        {
+            if (!bgfx::isValid(u_character_wet_))
+                u_character_wet_ = bgfx::createUniform("u_fxCharWet", bgfx::UniformType::Vec4, 9);
+            bgfx::setUniform(u_character_wet_, draw.character_wet.data(), 9);
+        }
         if (draw.layer)
             bind_layers(draw);
         else if (bgfx::isValid(draw.emission))
@@ -2206,6 +2244,7 @@ void Lighting::shutdown()
                                    &u_visibility_params_,
                                    &u_town_wall_,
                                    &u_pbr_,
+                                   &u_character_wet_,
                                    &s_emission_,
                                    &u_layer_,
                                    &s_layer_[0],

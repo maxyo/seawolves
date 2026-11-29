@@ -18,6 +18,7 @@
 #include "debug-trap.h"
 #include "geometry.h"
 #include "sea_base.h"
+#include "storm/render/effects.hpp"
 #include "shared/messages.h"
 #include "v_sound_service.h"
 
@@ -287,6 +288,15 @@ Character::RTuner::RTuner()
 
 void Character::RTuner::Set(MODEL *model, VRenderer *rs)
 {
+    // The water where the character stands, for its wetness (a place with a sea; the renderer keeps the history).
+    if (auto *sb = static_cast<SEA_BASE *>(core.GetEntityPointer(character->sea)))
+    {
+        const storm::render::EffectsCharacterWater water{.identity = reinterpret_cast<uintptr_t>(character),
+                                                         .feet = character->curPos.y,
+                                                         .height = character->height,
+                                                         .water = sb->WaveXZ(character->curPos.x, character->curPos.z)};
+        storm::render::SetEffectsCharacterWater(&water);
+    }
     auto *n = model->GetNode(0);
     if (!n)
         return;
@@ -351,6 +361,7 @@ void Character::RTuner::Set(MODEL *model, VRenderer *rs)
 
 void Character::RTuner::Restore(MODEL *model, VRenderer *rs)
 {
+    storm::render::SetEffectsCharacterWater(nullptr);
     if (auto *const location = character->GetLocation())
     {
         auto *ls = location->GetLights();

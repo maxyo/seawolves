@@ -61,8 +61,11 @@ SAMPLER2D(s_fxPuddleNormal, 4); // its water's normal map (second texture coordi
 //     the model's
 // [6], [7] the sea's wetness on a shore material (render::EffectsShoreWetness; [7].z 1, else all 0): [6] x the water's
 //     still level (world y), y the edge, z the darkening, w the wet roughness; [7] x 1 / (speed x drying), y the same
-//     for the film's drying
+//     for the film's drying; [7].w 1 = a wet character (u_fxCharWet)
 uniform vec4 u_fxPbr[8];
+// A character's wetness by Caribbean Legend's characters_wetness: [0..7] its wetness at 32 heights from its feet up,
+// [8] x its feet's height (world y), y 1 / its height, z the darkening, w the wet roughness
+uniform vec4 u_fxCharWet[9];
 
 #ifdef FX_FF_LAYER
 // The shares of the base and of the layers r, g, b: b over g over r over the base, each by its mask weight.
@@ -205,6 +208,19 @@ void main()
                                  : vec2_splat(0.0);
         base *= exp2(-2.0 * u_fxPbr[6].z * wet.x);
         roughness = mix(roughness, min(roughness, clamp(u_fxPbr[6].w, 0.045, 1.0)), max(wet.y, wet.x * 0.2));
+    }
+    if (u_fxPbr[7].w > 0.5)
+    {
+        // The wetness at this pixel's height on the character, between its two nearest heights (their
+        // apply_character_wetness): it darkens the albedo and lowers the roughness.
+        float at = clamp((Pw.y - u_fxCharWet[8].x) * u_fxCharWet[8].y, 0.0, 1.0) * 31.0;
+        int low = int(at);
+        int high = min(low + 1, 31);
+        float a = u_fxCharWet[low / 4][low - (low / 4) * 4];
+        float b = u_fxCharWet[high / 4][high - (high / 4) * 4];
+        float wet = mix(a, b, smoothstep(0.0, 1.0, fract(at)));
+        base *= exp2(-u_fxCharWet[8].z * wet * 2.0);
+        roughness = mix(roughness, min(roughness, clamp(u_fxCharWet[8].w, 0.045, 1.0)), wet);
     }
 #ifdef FX_FF_WET
     float wetHere = ffWetAt(Nw.y, skySeen.y);

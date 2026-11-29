@@ -532,6 +532,7 @@ void GEOM_SERVICE_R::SetSurface(const GEOS::SURFACE *surface)
                 .occlusion_uv1 = surface->occlusion_uv1,
                 .two_sided = surface->two_sided,
                 .shore_wetness = surface->shore_wetness,
+                .characters_wetness = surface->characters_wetness,
                 .layers = surface->layers.get(),
                 .layer_mask = texture(surface->layer_mask),
                 .layer_tiling = surface->layer_tiling,

@@ -547,6 +547,7 @@ void GEOM::LoadSurfaces(const char *fname)
         surface.emission_strength = entry.emission.value_or(0.0f);
         surface.blended = entry.alpha || entry.alpha_ccw;
         surface.shore_wetness = entry.shore_wetness;
+        surface.characters_wetness = entry.characters_wetness;
         surface.reversed_cull = entry.alpha_ccw; // Caribbean Legend's models_alpha_ccw: the other front-face winding
         if (entry.animation == "plant" || entry.animation == "tent")
         {
