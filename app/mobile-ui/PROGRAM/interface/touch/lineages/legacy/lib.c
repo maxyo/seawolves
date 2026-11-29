@@ -531,12 +531,7 @@ int TouchLegLib_People(aref model, aref out)
 			person.label = GetFullName(chr);
 			person.meta = caption;
 			person.row = slot;
-			person.image = "";
-			if (CheckAttribute(chr, "FaceId"))
-			{
-				person.image.kind = "portrait";
-				person.image.image = chr.FaceId;
-			}
+			TouchLegLib_Face(chr, person);
 		}
 		else
 		{
@@ -546,6 +541,21 @@ int TouchLegLib_People(aref model, aref out)
 		if (row.value == "1") listed = k;
 	}
 	return listed;
+}
+
+// The person's portrait as out.image ("" none).
+void TouchLegLib_Face(ref chr, aref out)
+{
+	out.image = "";
+	if (!CheckAttribute(chr, "FaceId")) return;
+	out.image.kind = "portrait";
+	out.image.image = chr.FaceId;
+}
+
+// The loyalty word as the game's officer windows write it (interface_utils.c SetOTHERMiniTable).
+string TouchLegLib_Loyalty(ref chr)
+{
+	return XI_ConvertString(GetLoyalityName(makeint(GetCharacterLoyality(chr) * 100 / MAX_LOYALITY)));
 }
 
 // Person k of TouchLegLib_People chosen in the character list: their first slot selected.

@@ -66,6 +66,7 @@
     {"file": "interface/touch/contracts/title.c"},
     {"file": "interface/touch/contracts/ship_change.c"},
     {"file": "interface/touch/contracts/character.c"},
+    {"file": "interface/touch/contracts/character_window.c"},
     {"file": "interface/touch/contracts/alchemy.c"},
     {"file": "interface/touch/contracts/skill_post.c"},
     {"file": "interface/touch/contracts/new_game.c"},
@@ -80,11 +81,21 @@
     {"file": "interface/touch/contracts/dialogue.c"},
     {"file": "interface/touch/contracts/goods_order.c"},
     {"file": "interface/android_ui_bootstrap.c"},
-    {"file": "interface/touch/lineages/legacy/lib.c", "requires": ["var:GameInterface", "var:Characters", "fn:GetCharacter/1", "fn:GetFullName/1"]},
+    {
+      "file": "interface/touch/lineages/legacy/lib.c",
+      "requires": [
+        "var:GameInterface", "var:Characters", "fn:GetCharacter/1", "fn:GetFullName/1", "fn:GetLoyalityName/1",
+        "fn:GetCharacterLoyality/1", "fn:XI_ConvertString/1"
+      ]
+    },
     {"file": "interface/touch/lineages/legacy/records.c", "requires": ["var:PlayerProfile"], "provides": ["adapter:records"]},
     {
       "file": "interface/touch/lineages/legacy/screens.c", "provides": ["adapter:screens"],
       "requires": ["fn:LaunchMainCharacter/0", "fn:LaunchShipState/0", "fn:LaunchQuestBook/0", "fn:LaunchItems/0"]
+    },
+    {
+      "file": "interface/touch/lineages/legacy/nations_standing.c", "provides": ["adapter:nations_standing"],
+      "requires": ["fn:GetMainCharacter/0", "fn:ChangeCharacterNationReputation/3"]
     },
     {
       "file": "interface/touch/lineages/legacy/rest.c",
@@ -99,10 +110,6 @@
           ]
         }
       ]
-    },
-    {
-      "file": "interface/touch/lineages/legacy/nations_standing.c", "provides": ["adapter:nations_standing"],
-      "requires": ["fn:GetMainCharacter/0", "fn:ChangeCharacterNationReputation/3"]
     },
     {
       "file": "interface/touch/lineages/legacy/trade.c",
@@ -453,18 +460,24 @@
       "file": "interface/touch/lineages/legacy/character.c",
       "requires": [
         "fn:GetCharacter/1", "fn:GetFullName/1", "fn:GetMainCharacter/0", "fn:GetMainCharacterIndex/0",
-        "fn:GetMoneyForOfficerFull/1", "fn:GetLoyalityName/1", "fn:GetCharacterLoyality/1", "fn:XI_ConvertString/1",
-        "fn:GetSkillValue/3", "fn:GetOfficerTypeByNum/1", "fn:GetSkillNameByIdx/1", "fn:GetPassengersQuantity/1", "fn:GetPassenger/2",
-        "fn:DelBakSkillAttr/1", "fn:GetFreePoints_SelfRate/1", "fn:GetFreePoints_ShipRate/1",
-        "fn:CheckCharacterPerk/2", "fn:GetOfficersPerkUsing/2", "fn:GetConvertStr/2", "fn:GetRPGText/1",
-        "fn:GetCharacterSPECIALSimple/2", "fn:GetCharacterSkillSimple/2", "fn:GetSummonSkillFromNameSimple/2",
-        "fn:ApplayNavyPenaltyToSkill/3", "fn:ApplayNavyPenalty/3", "fn:GetCharacterShipClass/1",
-        "fn:GetShipClassNavySkill/1", "fn:GetCharacterEquipSuitID/1", "fn:GetCharacterEquipByGroup/2",
-        "fn:FindItem/1", "fn:GetHealthNum/1", "fn:LanguageOpenFile/1", "fn:LanguageConvertString/2",
-        "fn:LanguageCloseFile/1", "var:GameInterface", "var:Characters", "var:ChrPerksList", "var:Items"
+        "fn:GetMoneyForOfficerFull/1", "fn:XI_ConvertString/1", "fn:GetSkillValue/3", "fn:GetOfficerTypeByNum/1",
+        "fn:GetSkillNameByIdx/1", "fn:GetPassengersQuantity/1", "fn:GetPassenger/2", "fn:DelBakSkillAttr/1",
+        "fn:GetFreePoints_SelfRate/1", "fn:GetFreePoints_ShipRate/1", "var:GameInterface", "var:Characters"
       ],
-      "provides": ["adapter:character"],
-      "optional": ["adapter:skill_post"],
+      "provides": ["adapter:character"]
+    },
+    {
+      "file": "interface/touch/lineages/legacy/character_window.c", "provides": ["adapter:character_window"],
+      "uses": ["adapter:character"], "optional": ["adapter:skill_post"],
+      "requires": [
+        "fn:GetMainCharacter/0", "fn:GetMainCharacterIndex/0", "fn:GetMoneyForOfficerFull/1", "fn:GetLoyalityName/1",
+        "fn:GetCharacterLoyality/1", "fn:XI_ConvertString/1", "fn:CheckCharacterPerk/2", "fn:GetOfficersPerkUsing/2",
+        "fn:GetConvertStr/2", "fn:GetRPGText/1", "fn:DelBakSkillAttr/1", "fn:GetCharacterSPECIALSimple/2",
+        "fn:GetCharacterSkillSimple/2", "fn:GetSummonSkillFromNameSimple/2", "fn:ApplayNavyPenaltyToSkill/3",
+        "fn:ApplayNavyPenalty/3", "fn:GetCharacterShipClass/1", "fn:GetShipClassNavySkill/1",
+        "fn:GetCharacterEquipSuitID/1", "fn:GetCharacterEquipByGroup/2", "fn:FindItem/1", "fn:GetHealthNum/1",
+        "fn:LanguageOpenFile/1", "fn:LanguageConvertString/2", "fn:LanguageCloseFile/1", "var:ChrPerksList", "var:Items"
+      ],
       "binds": [
         {
           "capability": "character", "interface": "lscchar_all",
@@ -484,7 +497,7 @@
             ["CANCEL_ADD_OFFICER", "button"]
           ],
           "data": {
-            "full": true,
+            "full": true, "value": "base", "groups": {"self": "TABBTN_1", "ship": "TABBTN_2"},
             "skillIcons": {
               "Leadership": "leadership", "FencingL": "rapier", "FencingS": "sabre", "FencingH": "axe", "Pistol": "pistol",
               "Fortune": "fortune", "Sneak": "sneak", "Sailing": "wheel", "Accuracy": "accuracy", "Cannons": "cannon",
@@ -522,7 +535,7 @@
             ["GAME_CANCEL", "button"], ["MSG_*", "text|button"]
           ],
           "data": {
-            "full": false,
+            "full": false, "value": "base", "groups": {"self": "TABBTN_1", "ship": "TABBTN_2"},
             "skillIcons": {
               "Leadership": "leadership", "FencingL": "rapier", "FencingS": "sabre", "FencingH": "axe", "Pistol": "pistol",
               "Fortune": "fortune", "Sneak": "sneak", "Sailing": "wheel", "Accuracy": "accuracy", "Cannons": "cannon",
@@ -777,6 +790,11 @@
       "requires": ["fn:LaunchInventory/0", "fn:LaunchShipState/0", "fn:LaunchQuestBook/0"]
     },
     {
+      "file": "interface/touch/lineages/cl/nations_standing.c", "set": "caribbean_legend",
+      "replaces": "interface/touch/lineages/legacy/nations_standing.c", "provides": ["adapter:nations_standing"],
+      "requires": ["fn:GetMainCharacter/0", "fn:ChangeCharacterNationReputation/4"]
+    },
+    {
       "file": "interface/touch/lineages/cl/records.c", "set": "caribbean_legend",
       "replaces": "interface/touch/lineages/legacy/records.c", "provides": ["adapter:records"],
       "requires": ["var:PlayerProfile", "fn:GetClampedSaveName/2", "fn:XI_ConvertString/1"]
@@ -796,11 +814,6 @@
           ]
         }
       ]
-    },
-    {
-      "file": "interface/touch/lineages/cl/nations_standing.c", "set": "caribbean_legend",
-      "replaces": "interface/touch/lineages/legacy/nations_standing.c", "provides": ["adapter:nations_standing"],
-      "requires": ["fn:GetMainCharacter/0", "fn:ChangeCharacterNationReputation/4"]
     },
     {
       "file": "interface/touch/lineages/legacy/menu.c",
@@ -1003,6 +1016,51 @@
             "stats": "TABLE_ITEM_STATS",
             "facts": {"RANK": "rank", "LOYALITY_STR": "reputation", "MONEY": "money"},
             "load": "WEIGHT"
+          }
+        }
+      ]
+    },
+    {
+      "file": "interface/touch/lineages/cl/character_window.c", "set": "caribbean_legend",
+      "replaces": "interface/touch/lineages/legacy/character_window.c", "provides": ["adapter:character_window"],
+      "uses": ["adapter:character"], "optional": ["adapter:skill_post"],
+      "requires": [
+        "fn:GetFullName/1", "fn:XI_ConvertString/1", "fn:GetMainCharacterIndex/0", "fn:GetMoneyForOfficerFull/1",
+        "fn:LAi_GetCharacterHP/1", "fn:LAi_GetCharacterMaxHP/1", "fn:LAi_GetCharacterMaxEnergy/1",
+        "fn:CanTakePerk/3", "fn:GetOfficersPerkUsing/2", "fn:GetConvertStrB/2", "fn:GetPerkDescribe/2", "fn:GetRPGText/1",
+        "var:ChrPerksList", "var:GameInterface"
+      ],
+      "binds": [
+        {
+          "capability": "character", "interface": "abilities",
+          "nodes": [
+            ["TABLE_SKILL_1", "choice", true], ["TABLE_SKILL_2", "choice", true], ["TABLE_SPECIAL", "choice", true],
+            ["CHARACTERS_SCROLL", "choice", true], ["HERO_NAME", "text"], ["STR_TITLE", "text"], ["STR_TABLES", "text"],
+            ["TABBTN_*", "image"], ["TABSTR_*", "text"], ["FREE_POINTS", "text"], ["FREE_POINTS_VALUE", "text"],
+            ["FREE_POINTS_SHIP", "text"], ["FREE_POINTS_SHIP_VALUE", "text"], ["PERSONAL_PROGRESS", "text"],
+            ["FREE_SKILL", "text"], ["FREE_SPECIAL", "text"], ["B_SKILLUP", "button"], ["B_SKILLDOWN", "button"],
+            ["PERK_*", "image"], ["PERKWINDOW_CAPTION", "text"], ["PERKWINDOW_TEXT", "text"], ["PERKACCEPT", "button"],
+            ["PERKPRICE", "text"], ["TEXT_PERK_TREE_*", "text"], ["CHARACTER_BIG_PICTURE", "image"],
+            ["REPUTATION_STR", "text"], ["LOYALITY_STR", "text"], ["UP_BUTTON", "button"], ["DOWN_BUTTON", "button"],
+            "@hero-sections", ["I_*", "button"], ["A_*", "image"], ["STR_BUTTONS", "text"], ["KEY_STRS", "text"],
+            ["MAIN_BACK", "image"], ["16x9_BACKGROUND", "image"], ["MONEY", "text"], ["WEIGHT", "text"],
+            ["Dublon", "text"], ["OFFICERS_WINDOW_CAPTION", "text"], ["OFFICER_NAME", "text"], ["OFFICER_JOB", "text"],
+            ["PASSENGERSLIST", "choice"], ["LEFTSCROLLBUTTON", "button"], ["RIGHTSCROLLBUTTON", "button"],
+            ["TABLE_SMALLSKILL", "choice"], ["TABLE_SMALLOTHER", "choice"], ["ACCEPT_ADD_OFFICER", "button"],
+            ["CANCEL_ADD_OFFICER", "button"]
+          ],
+          "data": {
+            "full": true, "value": "effective", "groups": {"self": "TABBTN_SELF_PERKS", "ship": "TABBTN_SHIP_PERKS"},
+            "skillIcons": {
+              "Leadership": "leadership", "FencingL": "rapier", "FencingS": "sabre", "FencingH": "axe", "Pistol": "pistol",
+              "Fortune": "fortune", "Sneak": "sneak", "Sailing": "wheel", "Accuracy": "accuracy", "Cannons": "cannon",
+              "Grappling": "grapple", "Defence": "shield", "Repair": "repair", "Commerce": "commerce"
+            },
+            "postIcons": {
+              "navigator": "wheel", "boatswain": "grapple", "cannoner": "cannon", "doctor": "medicine",
+              "treasurer": "commerce", "carpenter": "repair"
+            },
+            "fighters": {"f0": "axe", "f1": "rapier", "f2": "sabre"}
           }
         }
       ]

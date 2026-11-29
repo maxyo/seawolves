@@ -312,6 +312,8 @@
   кнопки: как в самой игре, они появляются в строках событий HUD, когда игра снова на экране.
 - Caribbean Legend: окно наций — общий экран наций: отношения наций между собой, отношение каждой к герою и выбор
   флага с кнопкой «Сменить флаг» самой игры.
+- Caribbean Legend: окно навыков — общий экран персонажа: характеристики и умения с бонусами игры, способности
+  выбранной группы картинками самой игры (изучение — кнопкой окна игры), офицеры отряда.
 
 **English**
 
@@ -631,6 +633,8 @@
   tabs and buttons: as in the game itself, they appear in the HUD's event lines once the game is back on the screen.
 - Caribbean Legend: the nations window opens the common nations screen: the nations' relations with each other, each
   one's standing with the hero and the flag chosen, raised with the game's own button.
+- Caribbean Legend: the abilities window opens the common character screen: characteristics and skills with the game's
+  bonuses, the perks of the group shown as the game's own pictures (learned through the game's window), the officers.
 
 ## 1.0.0-alpha.1 — 2026-11-26
 

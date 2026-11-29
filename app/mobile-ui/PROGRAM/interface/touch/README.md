@@ -237,7 +237,8 @@ keys), not flags that switch behaviours, and computes nothing the game computes.
   header part's STR_TITLE, `Label`, `Lines`, `NodeImage`, `Purse`), tables (`Cell`, `Amount`, `Picture`,
   `Image`), `Text` (a node's lines as one text), the tab shown (`TabShown`: marked, or drawn with its selected picture), the open question of a window (`Question`, `Asked`, `Reply`: its node sets, a one-answer notice included), rows (`Choices`, `Choose`, `Act`: a verb to row k, `RowOf`: by id, `Selected`), the amount window
   (`Edit`, `Window`, `Open`, `Cancel`, `Offer`, `Confirm`), `Tabs`, hero sections (`Sections`, `Section`), `StockText`, `Crew`, `ScrollCaptain`, `Flag`, `FlagOf`, the character
-  list (`People`, `PickPerson`; `ListCharacter`: the character a row of a portrait list shows), `ShipSkills`,
+  list (`People`, `PickPerson`; `ListCharacter`: the character a row of a portrait list shows), a person's `Face` and
+  `Loyalty` word, `ShipSkills`,
   `Facts` (a two-column table's rows), `Officers` (the game's captain choice, for `TouchLib_Captains`), a settings
   option of the window (`Option`, `OptionToggle`, `OptionSlide`; a slider's `SliderPercent`, `SliderPosition`),
   `RecordKey` (the identity "<profile>/<file>" of a row of the engine's record lists).
@@ -247,6 +248,11 @@ keys), not flags that switch behaviours, and computes nothing the game computes.
 - the ship's own lines as the running game's ship window writes them, and that window's binding (contract
   `ship_figures.c`, a part each game's set replaces: `lineages/legacy/ship_figures.c`, `lineages/cl/ship_figures.c`):
   `TouchAdpShipFigures_Read` (the card, the figures or the lines written in words, the crew, for the ship adapter).
+- the hero's standing with a nation as the running game keeps it (contract `nations_standing.c`, a part each game's set
+  replaces): `TouchAdpNationsStanding_Score`.
+- the parts of the character window the running game draws its own way, and that window's binding (contract
+  `character_window.c`, a part each game's set replaces: `lineages/legacy/character_window.c`,
+  `lineages/cl/character_window.c`): the card, the perks and learning one, the help of a skill.
 - the hero screens as the running game opens them by F2 (contract `screens.c`, a part each game's set replaces):
   `TouchAdpScreens_Launcher` (the F2 name of the window that shows a screen; read by `android_open_screen.c`).
 - `lineages/cl/lib.c` (Caribbean Legend's set, beside the common readers): `TouchClLib_Pages` (a window's pages

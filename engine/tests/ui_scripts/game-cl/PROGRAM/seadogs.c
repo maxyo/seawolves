@@ -28,6 +28,8 @@ void Main()
 	TestShip();
 }
 
+#define MAX_LOYALITY 35
+
 ref GetCharacter(int index)
 {
 	return &Characters[index];
@@ -41,6 +43,16 @@ string GetFullName(ref chr)
 string XI_ConvertString(string key)
 {
 	return key;
+}
+
+string GetLoyalityName(int loyalty)
+{
+	return "Good";
+}
+
+int GetCharacterLoyality(ref chr)
+{
+	return 20;
 }
 
 // The quick record's name: the text with its number when it has one.

@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The character windows (lscchar_all: the hero's company, character: one person's card): the skill tables, the perk
-// table of the group shown, the character list CHARACTERS_SCROLL and the game's windows over them (the perk window,
-// the post chooser, the dismissal, a message). Implements contracts/character.c.
+// The character windows (TEHO's lscchar_all: the hero's company, character: one person's card; Caribbean Legend's
+// abilities): the skill tables, the character list CHARACTERS_SCROLL and the game's windows over them (the post
+// chooser, the dismissal, a message). Implements contracts/character.c; what each game's window draws its own way
+// (the card, the perks, the help) is its part's, contracts/character_window.c, whose provider binds the windows.
+// data: groups.{self, ship} (the perk group tabs), value ("base" or "effective": the number a skill row ends in),
+// full, skillIcons, postIcons, fighters.
 
 // The move the game answers in several steps, until it is complete: kind "skill" (row id of table, then its arrow
-// up), "learn" (perk: its row selected, its window opened, then accepted), "post" (slot: selected, then opened),
-// "assign" (candidate of the chooser for character on post: selected, then accepted), "section" (the window open
-// closed first); stage "open" once the row was opened. added.<row id>: the points put in this visit; refused: the
-// state in which the game refused a perk (TouchLegCharacter_LearnKey).
+// up), "post" (slot: selected, then opened), "assign" (candidate of the chooser for character on post: selected,
+// then accepted), "section" (the window open closed first); stage "open" once the row was opened. added.<row id>:
+// the points put in this visit.
 object TouchLegCharacter;
 
 string TouchLegCharacter_Node(string table)
@@ -21,6 +23,7 @@ string TouchLegCharacter_Node(string table)
 
 void TouchLegCharacter_Step(string kind, string what, string stage)
 {
+	TouchAdpCharacterWindow_Drop();
 	object step = {kind = kind, what = what, stage = stage, up = false, character = -1, post = -1};
 	aref at;
 	makearef(at, TouchLegCharacter.step);
@@ -56,7 +59,7 @@ void TouchLegCharacter_Send(aref model, string node, string key, string verb)
 // The game's window open over the screen: "perk", "remove", "assign", "message", "" none.
 string TouchLegCharacter_Window(aref model)
 {
-	if (CheckAttribute(model, "PERK_ACCEPT") || CheckAttribute(model, "PERK_CANCEL")) return "perk";
+	if (TouchAdpCharacterWindow_Open(model)) return "perk";
 	if (CheckAttribute(model, "REMOVE_ACCEPT_OFFICER") || CheckAttribute(model, "REMOVE_CANCEL_OFFICER")) return "remove";
 	if (CheckAttribute(model, "ACCEPT_ADD_OFFICER") || CheckAttribute(model, "CANCEL_ADD_OFFICER")) return "assign";
 	if (CheckAttribute(model, "MSG_OK")) return "message";
@@ -67,11 +70,10 @@ string TouchLegCharacter_Window(aref model)
 bool TouchLegCharacter_CloseWindow(aref model)
 {
 	string window = TouchLegCharacter_Window(model);
-	object cancels = {perk = "PERK_CANCEL", remove = "REMOVE_CANCEL_OFFICER", assign = "CANCEL_ADD_OFFICER",
-	                  message = "MSG_OK"};
-	object exits = {perk = "PERK_EXIT_BTN", remove = "REMOVE_EXIT_BTN", assign = "OFFICER_EXIT_BTN",
-	                message = "MSG_EXIT_BTN"};
+	object cancels = {remove = "REMOVE_CANCEL_OFFICER", assign = "CANCEL_ADD_OFFICER", message = "MSG_OK"};
+	object exits = {remove = "REMOVE_EXIT_BTN", assign = "OFFICER_EXIT_BTN", message = "MSG_EXIT_BTN"};
 	if (window == "") return false;
+	if (window == "perk") return TouchAdpCharacterWindow_Close(model);
 	string node = cancels.(window);
 	if (CheckAttribute(model, node) && UiOffers(node, "press")) { UiSend(node, "press", ""); return true; }
 	node = exits.(window);
@@ -79,11 +81,16 @@ bool TouchLegCharacter_CloseWindow(aref model)
 	return false;
 }
 
-// The character the window shows: the hero's window names its person in HERO_NAME (one of its list), the card
-// window keeps it in its global xi_refCharacter.
-int TouchLegCharacter_Shown(aref model, aref out)
+// The character the window shows: the hero's window names its person in HERO_NAME (one of its list) or, without that
+// node (Caribbean Legend's), shows the one selected in its list; the card window keeps it in xi_refCharacter.
+int TouchLegCharacter_Shown(aref model, aref out, int listed)
 {
 	if (!sti(out.full)) return -1;
+	if (!CheckAttribute(model, "HERO_NAME"))
+	{
+		if (listed < 0) UiError("character: the game's list selects no one and the window names no one");
+		return listed;
+	}
 	string name = TouchLib_Trim(TouchLegLib_Label(model, "HERO_NAME"));
 	for (int k = 0; k < TouchLib_Count(out, "people"); k++)
 	{
@@ -94,6 +101,13 @@ int TouchLegCharacter_Shown(aref model, aref out)
 	return -1;
 }
 
+// The caption node of a group tab: TABBTN_<x> is captioned by TABSTR_<x>.
+string TouchLegCharacter_Caption(string tab)
+{
+	if (!TouchLib_StartsWith(tab, "TABBTN_")) UiError("character: the group tab " + tab + " is not a TABBTN_ node");
+	return "TABSTR_" + TouchLib_Cut(tab, 7, strlen(tab));
+}
+
 // "Personal 1" (the game's caption with the group's free points): the caption alone.
 string TouchLegCharacter_Group(aref model, string node)
 {
@@ -102,29 +116,6 @@ string TouchLegCharacter_Group(aref model, string node)
 	while (at >= 0 && TouchLib_Digit(text, at)) at--;
 	if (at < 0 || at == strlen(text) - 1) return text;
 	return TouchLib_Trim(TouchLib_Cut(text, 0, at));
-}
-
-// "90 / 120" of a TABLE_OTHER row as {now, max}.
-void TouchLegCharacter_Bar(string text, string what, aref out)
-{
-	int slash = findSubStr(text, "/", 0);
-	if (slash < 0) UiError("character: the game's " + what + " row has no maximum: '" + text + "'");
-	out.now = UiAmount(TouchLib_Cut(text, 0, slash), what);
-	out.max = UiAmount(TouchLib_Cut(text, slash + 1, strlen(text)), what);
-}
-
-// The loyalty word as the game's officer windows write it (interface_utils.c SetOTHERMiniTable).
-string TouchLegCharacter_Loyalty(ref chr)
-{
-	return XI_ConvertString(GetLoyalityName(makeint(GetCharacterLoyality(chr) * 100 / MAX_LOYALITY)));
-}
-
-void TouchLegCharacter_Face(ref chr, aref out)
-{
-	out.image = "";
-	if (!CheckAttribute(chr, "FaceId")) return;
-	out.image.kind = "portrait";
-	out.image.image = chr.FaceId;
 }
 
 // The key skill shown for a post: of the skills the game lends the main character from that post (GetSkillOfficerPost,
@@ -149,84 +140,28 @@ string TouchLegCharacter_PostSkill(aref ui, ref chr, string post)
 	return best;
 }
 
-void TouchLegCharacter_Card(aref ui, ref chr, aref out)
-{
-	aref model = TouchLegLib_Model(ui);
-	aref card;
-	makearef(card, out.card);
-	card.name = TouchLib_Trim(TouchLegLib_Label(model, "HERO_NAME"));
-	card.rank = "";
-	card.rankValue = "";
-	card.healthWord = "";
-	card.healthCaption = "";
-	card.healthBad = false;
-	aref bar;
-	aref facts;
-	makearef(facts, card.facts);
-	for (int k = 0; k < TouchLib_Count(model, "TABLE_OTHER.rows"); k++)
-	{
-		aref row = TouchLib_Item(model, "TABLE_OTHER.rows", k);
-		string caption = TouchLib_Trim(TouchLegLib_Cell(row, 1));
-		string value = TouchLib_Trim(TouchLegLib_Cell(row, 2));
-		if (row.id == "Rank") { card.rank = caption; card.rankValue = value; }
-		if (row.id == "Life") { makearef(bar, card.health); TouchLegCharacter_Bar(value, "Life", bar); continue; }
-		if (row.id == "Energy") { makearef(bar, card.energy); TouchLegCharacter_Bar(value, "Energy", bar); continue; }
-		if (row.id == "Health")
-		{
-			// The game colours a bad health word (character_all.c SetVariable): not white, little green.
-			card.healthWord = value;
-			card.healthCaption = caption;
-			card.healthBad = false;
-			if (CheckAttribute(row, "cells.c2.color"))
-			{
-				string color = row.cells.c2.color;
-				card.healthBad = color != "ffffff" && findSubStr("01234567", TouchLib_Cut(color, 2, 3), 0) >= 0;
-			}
-			continue;
-		}
-		if (value == "") continue;
-		aref fact = TouchLib_Add(facts, "f");
-		fact.caption = caption;
-		fact.value = value;
-	}
-	// character_all.c FillSkillTables always writes both rows
-	if (!CheckAttribute(card, "health.now")) UiError("character: the game's TABLE_OTHER has no Life row");
-	if (!CheckAttribute(card, "energy.now")) UiError("character: the game's TABLE_OTHER has no Energy row");
-	card.reputation = TouchLib_Trim(TouchLegLib_Label(model, "REPUTATION_STR"));
-	card.portrait = "";
-	aref portrait;
-	makearef(portrait, card.portrait);
-	TouchLegLib_NodeImage(model, "CHARACTER_BIG_PICTURE", portrait);
-	// The game's LOYALITY bar: the hero's authority (character_all.c SetVariable), an officer's loyalty word.
-	card.standing.caption = TouchLib_Trim(TouchLegLib_Label(model, "LOYALITY_STR"));
-	card.standing.value = "";
-	card.standing.authority = false;
-	card.salary = 0;
-	if (sti(chr.index) == GetMainCharacterIndex())
-	{
-		if (CheckAttribute(chr, "reputation.authority"))
-		{
-			card.standing.value = chr.reputation.authority;
-			card.standing.authority = true;
-		}
-		return;
-	}
-	card.standing.value = TouchLegCharacter_Loyalty(chr);
-	card.salary = GetMoneyForOfficerFull(chr);
-}
-
-// A skill table's bonus column (character_all.c FillSkillTables): "" when the value used is the base, else "(+N)"
-// or "(-N)". Anything else the game never writes.
+// A skill table's bonus column (FillSkillTables): "" when the value used is the base, else "(+N)" or "(-N)" (TEHO),
+// or "+N" or "-N" after the "~" Caribbean Legend pads a short one with. Anything else the games never write.
 int TouchLegCharacter_Bonus(string text, string what)
 {
 	text = TouchLib_Trim(text);
+	while (TouchLib_StartsWith(text, "~")) text = TouchLib_Cut(text, 1, strlen(text));
 	if (text == "") return 0;
 	int n = strlen(text);
-	string sign = TouchLib_Cut(text, 1, 2);
-	if (n < 4 || TouchLib_Cut(text, 0, 1) != "(" || TouchLib_Cut(text, n - 1, n) != ")" || (sign != "+" && sign != "-"))
-		UiError("character: the bonus of " + what + " is '" + text + "', not (+N) or (-N)");
-	int value = UiAmount(TouchLib_Cut(text, 2, n - 1), what);
+	if (TouchLib_Cut(text, 0, 1) == "(" && TouchLib_Cut(text, n - 1, n) == ")") { text = TouchLib_Cut(text, 1, n - 1); n = n - 2; }
+	string sign = TouchLib_Cut(text, 0, 1);
+	if (n < 2 || (sign != "+" && sign != "-"))
+		UiError("character: the bonus of " + what + " is '" + text + "', not +N or -N");
+	int value = UiAmount(TouchLib_Cut(text, 1, n), what);
 	if (sign == "-") return -value;
+	return value;
+}
+
+// The base of a row whose number is `value`: the number itself, or (data.value "effective") the effective value the
+// game wrote beside its bonus, which the bonus is the difference of.
+int TouchLegCharacter_Base(aref ui, int value, int bonus)
+{
+	if (ui.data.value == "effective") return value - bonus;
 	return value;
 }
 
@@ -238,8 +173,8 @@ void TouchLegCharacter_Table(aref ui, string table, aref out)
 	aref at;
 	makearef(at, out.tables.(table));
 	at.heading = "";
-	if (table == "personal") at.heading = TouchLegCharacter_Group(model, "TABSTR_1");
-	if (table == "ship") at.heading = TouchLegCharacter_Group(model, "TABSTR_2");
+	if (table == "personal") at.heading = TouchLegCharacter_Group(model, TouchLegCharacter_Caption(ui.data.groups.self));
+	if (table == "ship") at.heading = TouchLegCharacter_Group(model, TouchLegCharacter_Caption(ui.data.groups.ship));
 	aref rows;
 	makearef(rows, at.rows);
 	for (int k = 0; k < TouchLib_Count(model, node + ".rows"); k++)
@@ -257,117 +192,14 @@ void TouchLegCharacter_Table(aref ui, string table, aref out)
 		{
 			entry.experience = "";
 			entry.bonus = TouchLegCharacter_Bonus(TouchLegLib_Cell(row, 2), node + " " + id);
-			entry.base = UiAmount(TouchLegLib_Cell(row, 3), node + " " + id);
+			entry.base = TouchLegCharacter_Base(ui, UiAmount(TouchLegLib_Cell(row, 3), node + " " + id), sti(entry.bonus));
 			continue;
 		}
 		// A skill at its maximum has no experience left to gain: the game writes no number.
 		entry.experience = TouchLib_Trim(TouchLegLib_Cell(row, 2));
 		entry.bonus = TouchLegCharacter_Bonus(TouchLegLib_Cell(row, 3), node + " " + id);
-		entry.base = UiAmount(TouchLegLib_Cell(row, 4), node + " " + id);
+		entry.base = TouchLegCharacter_Base(ui, UiAmount(TouchLegLib_Cell(row, 4), node + " " + id), sti(entry.bonus));
 	}
-}
-
-// The picture of a perk: our token where the binding names one, else the table row's, else the game's atlas.
-void TouchLegCharacter_PerkImage(aref ui, aref model, string perk, string key, bool learned, aref out)
-{
-	if (CheckAttribute(ui, "data.perkIcons." + perk))
-	{
-		out.kind = "token";
-		out.icon = ui.data.perkIcons.(perk);
-		out.enamel = "iron";
-		if (learned) out.enamel = "red";
-		return;
-	}
-	if (key != "")
-	{
-		aref row;
-		makearef(row, model.TABLE_PERKS.rows.(key));
-		if (TouchLegLib_Image(row.cells.c0, out)) return;
-	}
-	out.kind = "atlas";
-	out.group = "PERK_DISABLE";
-	if (learned) out.group = "PERK_ENABLE";
-	out.image = perk;
-}
-
-// The perks of the shown group's table and, as the game links them (ChrPerksList.list.<perk>.condition: every one
-// of them needed), each perk they need, also of the other group, breadth first in the table's order.
-void TouchLegCharacter_Perks(aref ui, ref chr, aref out)
-{
-	aref model = TouchLegLib_Model(ui);
-	aref nodes, edges;
-	makearef(nodes, out.perks.nodes);
-	makearef(edges, out.perks.edges);
-	object seen; // perk id -> listed (attribute names compare without case, as the game's ids do)
-	for (int k = 0; k < TouchLib_Count(model, "TABLE_PERKS.rows"); k++)
-	{
-		aref row = TouchLib_Item(model, "TABLE_PERKS.rows", k);
-		string id = row.id;
-		if (CheckAttribute(&seen, id)) continue;
-		seen.(id) = true;
-		aref node = TouchLib_Add(nodes, "n");
-		node.id = id;
-		node.key = GetAttributeName(row);
-	}
-	bool hero = sti(chr.index) == GetMainCharacterIndex();
-	for (int n = 0; n < GetAttributesNum(nodes); n++)
-	{
-		node = GetAttributeN(nodes, n);
-		string perk = node.id;
-		if (!CheckAttribute(&ChrPerksList, "list." + perk)) UiError("character: the game has no perk " + perk);
-		node.table = node.key != "";
-		// The table's own caption names its perks; the game's text the others.
-		node.label = GetConvertStr(perk, "AbilityDescribe.txt");
-		if (node.key != "")
-		{
-			string key = node.key;
-			aref listed;
-			makearef(listed, model.TABLE_PERKS.rows.(key));
-			node.label = TouchLib_Trim(TouchLegLib_Cell(listed, 1));
-		}
-		node.text = TouchLegLib_StockText(GetConvertStr("perk" + perk, "AbilityDescribe.txt"));
-		node.ship = CheckAttribute(&ChrPerksList, "list." + perk + ".BaseType") && ChrPerksList.list.(perk).BaseType == "ship";
-		node.learned = CheckCharacterPerk(chr, perk);
-		node.officer = hero && !sti(node.learned) && GetOfficersPerkUsing(chr, perk);
-		aref image;
-		makearef(image, node.image);
-		TouchLegCharacter_PerkImage(ui, model, perk, node.key, sti(node.learned), image);
-		if (!CheckAttribute(&ChrPerksList, "list." + perk + ".condition")) continue;
-		aref conditions;
-		makearef(conditions, ChrPerksList.list.(perk).condition);
-		for (int c = 0; c < GetAttributesNum(conditions); c++)
-		{
-			string need = GetAttributeName(GetAttributeN(conditions, c));
-			aref edge = TouchLib_Add(edges, "e");
-			edge.from = need;
-			edge.to = perk;
-			edge.met = CheckCharacterPerk(chr, need);
-			if (CheckAttribute(&seen, need)) continue;
-			seen.(need) = true;
-			aref more = TouchLib_Add(nodes, "n");
-			more.id = need;
-			more.key = "";
-		}
-	}
-	for (n = 0; n < GetAttributesNum(nodes); n++)
-	{
-		node = GetAttributeN(nodes, n);
-		DeleteAttribute(node, "key");
-	}
-}
-
-// What the game's answer to a perk depends on: whose, the group, the free points and the perks learned.
-string TouchLegCharacter_LearnKey(aref out, string perk)
-{
-	string group = "self";
-	if (sti(out.groupShip)) group = "ship";
-	int learned = 0;
-	for (int n = 0; n < TouchLib_Count(out, "perks.nodes"); n++)
-	{
-		aref node = TouchLib_Item(out, "perks.nodes", n);
-		if (sti(node.learned)) learned++;
-	}
-	return out.character + "/" + group + "/" + perk + "/" + out.free.(group) + "/" + learned;
 }
 
 // The officers on their posts (CHARACTERS_SCROLL slots that are posts, character_all.h FillCharactersScroll: a free
@@ -398,7 +230,7 @@ void TouchLegCharacter_Posts(aref ui, aref out)
 		if (sti(at.character) <= 0) { at.character = -1; continue; }
 		ref chr = GetCharacter(sti(at.character));
 		at.label = GetFullName(chr);
-		TouchLegCharacter_Face(chr, at);
+		TouchLegLib_Face(chr, at);
 	}
 	aref passengers;
 	makearef(passengers, out.passengers);
@@ -413,7 +245,7 @@ void TouchLegCharacter_Posts(aref ui, aref out)
 		at = TouchLib_Add(passengers, "p");
 		at.label = GetFullName(chr);
 		at.rank = chr.rank;
-		TouchLegCharacter_Face(chr, at);
+		TouchLegLib_Face(chr, at);
 	}
 }
 
@@ -456,7 +288,7 @@ void TouchLegCharacter_Windows(aref ui, aref out)
 		ref chr = GetCharacter(idx);
 		string skill = TouchLegCharacter_PostSkill(ui, chr, post);
 		object remove = {slot = slot, label = GetFullName(chr), role = role, skill = XI_ConvertString(skill),
-		                 skillValue = GetSkillValue(chr, "Skill", skill), loyalty = TouchLegCharacter_Loyalty(chr),
+		                 skillValue = GetSkillValue(chr, "Skill", skill), loyalty = TouchLegLib_Loyalty(chr),
 		                 salary = GetMoneyForOfficerFull(chr), can = UiOffers("REMOVE_ACCEPT_OFFICER", "press")};
 		aref at;
 		makearef(at, out.remove);
@@ -481,7 +313,7 @@ void TouchLegCharacter_Windows(aref ui, aref out)
 			entry.skill = XI_ConvertString(skill);
 			entry.skillValue = GetSkillValue(chr, "Skill", skill);
 			entry.busy = TouchLegCharacter.step.kind == "assign" && sti(TouchLegCharacter.step.character) == character;
-			TouchLegCharacter_Face(chr, entry);
+			TouchLegLib_Face(chr, entry);
 		}
 	}
 	if (out.window == "message")
@@ -529,7 +361,7 @@ void TouchAdpCharacter_State(aref ui, aref out)
 	if (sti(out.full))
 	{
 		int listed = TouchLegLib_People(model, out);
-		out.shown = TouchLegCharacter_Shown(model, out);
+		out.shown = TouchLegCharacter_Shown(model, out, listed);
 		aref person = TouchLib_Item(out, "people", sti(out.shown));
 		character = sti(person.character);
 		out.waiting = listed >= 0 && listed != sti(out.shown);
@@ -544,7 +376,7 @@ void TouchAdpCharacter_State(aref ui, aref out)
 	out.character = character;
 	TouchLegCharacter.character = character;
 	ref chr = GetCharacter(character);
-	TouchLegCharacter_Card(ui, chr, out);
+	TouchAdpCharacterWindow_Card(ui, chr, out);
 	TouchLegCharacter_Actions(ui, out);
 	out.free.skill = 0;
 	if (TouchLegLib_Label(model, "FREE_SKILL") != "") out.free.skill = UiAmount(TouchLegLib_Label(model, "FREE_SKILL"), "FREE_SKILL");
@@ -561,10 +393,12 @@ void TouchAdpCharacter_State(aref ui, aref out)
 	if (CheckAttribute(chr, "perks.FreePoints_ship_exp")) out.next.ship.exp = sti(chr.perks.FreePoints_ship_exp);
 	out.next.self.rate = GetFreePoints_SelfRate(chr);
 	out.next.ship.rate = GetFreePoints_ShipRate(chr);
-	out.groups.self = TouchLegCharacter_Group(model, "TABSTR_1");
+	string self = ui.data.groups.self;
+	string ship = ui.data.groups.ship;
+	out.groups.self = TouchLegCharacter_Group(model, TouchLegCharacter_Caption(self));
 	out.groups.ship = "";
-	if (CheckAttribute(model, "TABBTN_2")) out.groups.ship = TouchLegCharacter_Group(model, "TABSTR_2");
-	out.groupShip = CheckAttribute(model, "TABBTN_2") && model.TABBTN_2.value == "1";
+	if (CheckAttribute(model, ship)) out.groups.ship = TouchLegCharacter_Group(model, TouchLegCharacter_Caption(ship));
+	out.groupShip = CheckAttribute(model, ship) && model.(ship).value == "1";
 	TouchLegCharacter_Table(ui, "special", out);
 	TouchLegCharacter_Table(ui, "personal", out);
 	TouchLegCharacter_Table(ui, "ship", out);
@@ -575,15 +409,11 @@ void TouchAdpCharacter_State(aref ui, aref out)
 		aref first = TouchLib_Item(model, "TABLE_SPECIAL.rows", 0);
 		out.specialPoints = CheckAttribute(first, "offers.select");
 	}
-	TouchLegCharacter_Perks(ui, chr, out);
+	TouchAdpCharacterWindow_Perks(ui, chr, out);
 	TouchLegCharacter_Posts(ui, out);
 	TouchLegCharacter_Windows(ui, out);
-	if (TouchLegCharacter_Follow(ui, out)) UiAwait();
-	out.learning = TouchLegCharacter.step.kind == "learn";
-	out.refused = "";
-	if (CheckAttribute(&TouchLegCharacter, "refused.key"))
-		if (TouchLegCharacter.refused.key == TouchLegCharacter_LearnKey(out, TouchLegCharacter.refused.perk))
-			out.refused = TouchLegCharacter.refused.perk;
+	if (TouchAdpCharacterWindow_Follow(ui, out)) UiAwait();
+	else { if (TouchLegCharacter_Follow(ui, out)) UiAwait(); }
 }
 
 // The next step of the move asked for, in this model; true when one was sent (its answer comes in a later frame).
@@ -595,8 +425,7 @@ bool TouchLegCharacter_Follow(aref ui, aref out)
 	string kind = TouchLegCharacter.step.kind;
 	string what = TouchLegCharacter.step.what;
 	string window = out.window;
-	// The game's perk window is a step of learning and never drawn by itself: one left open is closed.
-	if (kind == "") return window == "perk" && TouchLegCharacter_CloseWindow(model);
+	if (kind == "") return false;
 	if (answer == "waiting") return false;
 	string key;
 	if (kind == "skill")
@@ -608,29 +437,6 @@ bool TouchLegCharacter_Follow(aref ui, aref out)
 		bool up = sti(TouchLegCharacter.step.up);
 		TouchLegCharacter_Step("", "", "");
 		return TouchLegCharacter_Arrow(what, up);
-	}
-	if (kind == "learn")
-	{
-		key = TouchLegCharacter_Row(model, "TABLE_PERKS", what);
-		bool chosen = TouchLegCharacter_Selected(model, "TABLE_PERKS", key);
-		if (window == "perk")
-		{
-			TouchLegCharacter_Step("", "", "");
-			if (chosen && UiOffers("PERK_ACCEPT", "press")) { UiSend("PERK_ACCEPT", "press", ""); return true; }
-			// The game's answer: not now. The button stays off in this state.
-			if (chosen)
-			{
-				TouchLegCharacter.refused.perk = what;
-				TouchLegCharacter.refused.key = TouchLegCharacter_LearnKey(out, what);
-			}
-			return TouchLegCharacter_CloseWindow(model);
-		}
-		if (window != "") return TouchLegCharacter_CloseWindow(model);
-		if (key == "") UiError("character: the perk " + what + " is not in the game's list");
-		if (!chosen || TouchLegCharacter.step.stage == "open") return false;
-		TouchLegCharacter.step.stage = "open";
-		TouchLegCharacter_Send(model, "TABLE_PERKS", key, "activate");
-		return true;
 	}
 	if (kind == "post")
 	{
@@ -694,127 +500,6 @@ bool TouchLegCharacter_Arrow(string id, bool up)
 	return true;
 }
 
-// What the value of a skill row is made of: the game's own steps, recorded while it computes the value (while
-// chr.SkillTrace exists GetCharacterSPECIALSimple / GetCharacterSkillSimple record their running value after each
-// step), then the two steps outside those functions: an officer's higher skill taking the hero's place and a ship of
-// a class the navigation does not reach.
-void TouchAdpCharacter_Help(aref ui, string table, int k, aref out)
-{
-	aref model = TouchLegLib_Model(ui);
-	string node = TouchLegCharacter_Node(table);
-	aref row = TouchLib_Item(model, node + ".rows", k);
-	string id = row.id;
-	out.text = TouchLegLib_StockText(GetRPGText(id));
-	out.base = "";
-	aref steps;
-	makearef(steps, out.steps);
-	ref chr = GetCharacter(sti(TouchLegCharacter.character));
-	bool special = table == "special";
-	DelBakSkillAttr(chr);
-	DeleteAttribute(chr, "SkillTrace");
-	chr.SkillTrace = id;
-	int own;
-	if (special) own = GetCharacterSPECIALSimple(chr, id);
-	else own = GetCharacterSkillSimple(chr, id);
-	// The recorded steps are read before any other skill function runs (each would record into them).
-	object recorded;
-	aref traced;
-	makearef(traced, chr.SkillTrace);
-	CopyAttributes(&recorded, traced);
-	DeleteAttribute(chr, "SkillTrace");
-	int n = GetAttributesNum(&recorded);
-	if (n == 0) return; // no such characteristic or skill: the game's functions return a constant
-	aref step = GetAttributeN(&recorded, 0);
-	if (GetAttributeValue(step) != "base") UiError("character: the first step of " + id + " is " + GetAttributeValue(step));
-	out.base = step.value;
-	int prev = sti(step.value);
-	string last = "";
-	aref line;
-	int idLngFile = LanguageOpenFile("ItemsDescribe.txt");
-	for (int i = 1; i < n; i++)
-	{
-		step = GetAttributeN(&recorded, i);
-		int value = sti(step.value);
-		if (value == prev) continue;
-		string source = GetAttributeValue(step);
-		// one source spread over several of the game's lines (an item raising four skills) is one line
-		if (source == last)
-		{
-			line.value = sti(line.value) + value - prev;
-			prev = value;
-			continue;
-		}
-		line = TouchLegCharacter_StepLine(steps, value - prev);
-		TouchLegCharacter_Source(line, chr, source, idLngFile);
-		last = source;
-		prev = value;
-	}
-	LanguageCloseFile(idLngFile);
-	int result = own;
-	if (!special)
-	{
-		result = GetSummonSkillFromNameSimple(chr, id);
-		if (result != own)
-		{
-			line = TouchLegCharacter_StepLine(steps, result - own);
-			line.kind = "officer";
-			int officer = TouchLegCharacter_Officer(ui, id);
-			if (officer >= 0) line.label = GetFullName(GetCharacter(officer));
-		}
-		own = result;
-		result = ApplayNavyPenaltyToSkill(chr, id, own);
-	}
-	else result = ApplayNavyPenalty(chr, id, own);
-	if (result != own)
-	{
-		line = TouchLegCharacter_StepLine(steps, result - own);
-		line.kind = "navy";
-		line.a1 = GetCharacterShipClass(chr);
-		line.a2 = GetSummonSkillFromNameSimple(chr, "Sailing");
-		line.a3 = GetShipClassNavySkill(GetCharacterShipClass(chr));
-	}
-}
-
-aref TouchLegCharacter_StepLine(aref steps, int value)
-{
-	object fresh = {kind = "", label = "", value = value, a1 = "", a2 = "", a3 = ""};
-	aref line = TouchLib_Add(steps, "s");
-	CopyAttributes(line, &fresh);
-	return line;
-}
-
-// A recorded step's kind (the screen words it) and, for an item (worn, carried, the suit, the blade), the game's name
-// of the item in the player's language.
-void TouchLegCharacter_Source(aref line, ref chr, string source, int idLngFile)
-{
-	string item = "";
-	if (TouchLib_StartsWith(source, "item:")) item = TouchLib_Cut(source, 5, strlen(source));
-	if (source == "suit") item = GetCharacterEquipSuitID(chr);
-	if (source == "blade") item = GetCharacterEquipByGroup(chr, "blade");
-	if (item != "")
-	{
-		line.kind = "item";
-		int idx = FindItem(item);
-		if (idx < 0) UiError("character: no item " + item + " (step " + source + ")");
-		line.label = LanguageConvertString(idLngFile, Items[idx].name);
-		return;
-	}
-	line.kind = source; // health, mangarosa, curse, drunk, herotype, overload, limit
-	if (source == "health") line.a1 = GetHealthNum(chr);
-}
-
-// The officer whose skill GetSummonSkillFromNameSimple took: the holder of the post the game lends that skill from
-// (GetSkillOfficerPost); -1 in a game that cannot say, whose step then names no one.
-int TouchLegCharacter_Officer(aref ui, string id)
-{
-	if (!sti(ui.data.optional.skill_post)) return -1;
-	string post = TouchAdpSkillPost_Of(id);
-	ref mc = GetMainCharacter();
-	if (post == "" || !CheckAttribute(mc, "Fellows.Passengers." + post))
-		UiError("character: the game lends " + id + " from no post it has");
-	return sti(mc.Fellows.Passengers.(post));
-}
-
 void TouchAdpCharacter_Person(aref ui, int person)
 {
 	aref model = TouchLegLib_Model(ui);
@@ -826,9 +511,9 @@ void TouchAdpCharacter_Person(aref ui, int person)
 
 void TouchAdpCharacter_Group(aref ui, bool ship)
 {
-	string node = "TABBTN_1";
-	if (ship) node = "TABBTN_2";
-	if (TouchLegCharacter.step.kind == "learn") TouchLegCharacter_Step("", "", "");
+	string node = ui.data.groups.self;
+	if (ship) node = ui.data.groups.ship;
+	TouchAdpCharacterWindow_Drop();
 	UiSend(node, "press", "");
 }
 
@@ -850,17 +535,14 @@ void TouchAdpCharacter_Skill(aref ui, string table, int k, bool up)
 
 void TouchAdpCharacter_Learn(aref ui, string perk)
 {
-	aref model = TouchLegLib_Model(ui);
-	string key = TouchLegCharacter_Row(model, "TABLE_PERKS", perk);
-	if (key == "") UiError("character: the perk " + perk + " is not in the game's list");
-	if (TouchLegCharacter_Selected(model, "TABLE_PERKS", key))
-	{
-		TouchLegCharacter_Step("learn", perk, "open");
-		TouchLegCharacter_Send(model, "TABLE_PERKS", key, "activate");
-		return;
-	}
-	TouchLegCharacter_Step("learn", perk, "");
-	TouchLegCharacter_Send(model, "TABLE_PERKS", key, "select");
+	TouchLegCharacter_Step("", "", "");
+	TouchAdpCharacterWindow_Learn(ui, perk);
+}
+
+void TouchAdpCharacter_Help(aref ui, string table, int k, aref out)
+{
+	aref row = TouchLib_Item(TouchLegLib_Model(ui), TouchLegCharacter_Node(table) + ".rows", k);
+	TouchAdpCharacterWindow_Help(ui, table, row.id, GetCharacter(sti(TouchLegCharacter.character)), out);
 }
 
 void TouchAdpCharacter_Post(aref ui, int slot)
