@@ -4,6 +4,7 @@
 #include "string_compare.hpp"
 
 #include "image/img_render.h"
+#include "image_source.hpp"
 #include "vma.hpp"
 #include "../../xinterface/src/xservice.h"
 
@@ -608,13 +609,23 @@ IBIImage *BIUtils::CreateImageElement(BIImageRender &render, ATTRIBUTES *element
     std::string texture;
     FRECT uv;
     FULLRECT(uv);
-    if (const char *name = element->GetAttribute("texture"); name && *name)
+    const char *group = element->GetAttribute("group");
+    const char *picture = element->GetAttribute("picture");
+    const char *textureName = element->GetAttribute("texture");
+    switch (storm::bi::ElementImageSource(textureName, group, picture))
     {
-        texture = name;
+    case storm::bi::ImageSource::Picture:
+        if (!ResolvePicture(group, picture, texture, uv))
+            return nullptr;
+        break;
+    case storm::bi::ImageSource::Texture:
+        texture = textureName;
         ReadRectFromAttr(element, "uv", uv, uv);
+        break;
+    case storm::bi::ImageSource::None:
+        // An empty texture name makes a material with no texture, which draws nothing.
+        break;
     }
-    else if (!ResolvePicture(element->GetAttribute("group"), element->GetAttribute("picture"), texture, uv))
-        return nullptr;
     RECT pos{};
     ReadRectFromAttr(element, "pos", pos, pos);
     const char *technique = element->GetAttribute("technique");
