@@ -444,9 +444,10 @@ void SceneSweep_Frame()
 		// At sea the game raises windows of its own: a new game's tutorials one after another, the first aimed volley's
 		// tutorial, the crew's pay when a month turns. A window stops the game's time (the settle would never end):
 		// each is closed as it opens, until the capture.
-		// The world map's encounter card is one too. One the game does not let the player skip stays, with the
-		// game's time stopped under it: said, instead of a wait that cannot end.
-		if(SceneSweep_AtSea() || SceneSweep_OnMap())
+		// Caribbean Legend raises its tutorials in locations too, and the world map's encounter card is one as well.
+		// One the game does not let the player skip stays, with the game's time stopped under it: said, instead of a
+		// wait that cannot end.
+		if(SceneSweep_AtSea() || SceneSweep_OnMap() || ssKind == "loc")
 		{
 			if(SceneSweep_CloseWindow())
 			{
