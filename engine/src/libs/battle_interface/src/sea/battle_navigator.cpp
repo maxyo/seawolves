@@ -156,7 +156,7 @@ void BATTLE_NAVIGATOR::Draw() const
     }
 
     // show heading angles
-    if (m_idCourseVBuf != -1L && m_idBestCourseTex != -1L)
+    if (m_bBestCourseVisible && m_idCourseVBuf != -1L && m_idBestCourseTex != -1L)
     {
         rs->TextureSet(0, m_idBestCourseTex);
         rs->DrawPrimitive(D3DPT_TRIANGLESTRIP, m_idCourseVBuf, sizeof(BI_ONETEXTURE_VERTEX), 0, 2, "battle_rectangle");
@@ -794,6 +794,8 @@ void BATTLE_NAVIGATOR::Init(VRenderer *RenderService, Entity *pOwnerEI)
         throw std::runtime_error("Can`t create vertex or index buffer");
     }
     m_nvShips = 0;
+    if (VDATA *answer = core.Event("Event_GetBestCourseVisible"))
+        m_bBestCourseVisible = answer->GetInt() > 0;
     InitSpeedRing();
 
     // fill constant value for vertex buffer

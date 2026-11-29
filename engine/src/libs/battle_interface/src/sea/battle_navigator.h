@@ -216,6 +216,8 @@ class BATTLE_NAVIGATOR
     int32_t m_idIslandTexture{-1}; // Isle
     int32_t m_idWindTex{-1};       // wind
     int32_t m_idBestCourseTex{-1}; // best direction pointers
+    // Event_GetBestCourseVisible at init: the player's option to hide the pointers; games without the event show them.
+    bool m_bBestCourseVisible{true};
     int32_t m_idChargeTexture{-1}; // current cannon charge type
     int32_t m_idPowderTexture{-1}; // current gunpowder
     int32_t m_idWindTexture{-1};   // wind speed
