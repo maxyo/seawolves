@@ -86,7 +86,11 @@ when the last of them does (a few updates after the unload, when the manager has
 ## Checks
 
 `tests/renderer_bgfx/effekseer_check.cpp` (on OpenGL ES and Vulkan) draws the samples of the pinned efkbgfx sources
-through the shim, with materials of its own written in the `.efkmat` layout (their colour drawn, a broken one refused,
-the cache read back and a damaged entry rebuilt); `renderer_bgfx.effekseer_check.corpus` loads, plays and draws every effect of the installed game in
-`$STORM_GAME_DIR`, compiles every material they name and prints what each uses and its instances at its peak, the measurement behind the manager's budgets
-(`src/effekseer/system.cpp`); not run without a game.
+through the shim with materials of its own written in the `.efkmat` layout, and compares pictures: Light.efk with a fixed
+seed, its plain nodes' textures served transparent, gives its material nodes' green at a known size and centre (a matrix
+or an offset at a wrong place moves it); a material that checks what it reads (each texture's colour, two parameters,
+the camera position, the time, the vertex colour) stays green; material nodes without a material leave the same
+picture as materials that draw nothing. One material per refusal is refused by name, the cache is read back and a
+damaged entry rebuilt. `renderer_bgfx.effekseer_check.corpus` (and `.corpus.vulkan`) loads every effect of the
+installed game in `$STORM_GAME_DIR`, waits until every material they name is compiled, then plays and draws each and
+prints what it uses and its instances at its peak; not run without a game.

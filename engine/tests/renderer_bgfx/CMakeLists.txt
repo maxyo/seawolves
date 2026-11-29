@@ -161,7 +161,10 @@ storm_renderer_check(start_memory_check CATCH2 INCLUDES ${renderer} ${src}/libs/
 storm_renderer_check(wet_surfaces_check GPU)
 # The sample effects of the pinned efkbgfx sources (MIT) drawn through the shim.
 FetchContent_GetProperties(storm_efkbgfx)
-storm_renderer_check(effekseer_check GPU CATCH2 ENV "STORM_EFFEKSEER_SAMPLES=${storm_efkbgfx_SOURCE_DIR}/examples/resources")
+storm_renderer_check(effekseer_check GPU CATCH2 INCLUDES ${renderer}
+    ENV "STORM_EFFEKSEER_SAMPLES=${storm_efkbgfx_SOURCE_DIR}/examples/resources")
+# The material containers' serialisation is called directly; the solid test textures are PNGs bimg writes.
+target_link_libraries(effekseer_check PRIVATE storm_effekseer_runtime bimg_encode bimg bx)
 storm_renderer_check(materials_check GPU CATCH2 INCLUDES ${renderer})
 # A game's real models with their materials, when STORM_GAME_DIR names a game that ships them.
 storm_renderer_check(game_materials_check GPU CATCH2 INCLUDES ${renderer} ${src}/libs/geometry/src)
@@ -218,6 +221,9 @@ set_tests_properties(renderer_bgfx.scene_passes_check.vulkan_resolve_pass PROPER
 # Every effect of the installed game in $STORM_GAME_DIR (Caribbean Legend's Resource/Effects).
 storm_check_test(renderer_bgfx.effekseer_check.corpus COMMAND effekseer_check "[corpus]"
     ENV "STORM_EFFEKSEER_SAMPLES=${storm_efkbgfx_SOURCE_DIR}/examples/resources" LABELS gpu display game)
+storm_check_test(renderer_bgfx.effekseer_check.corpus.vulkan COMMAND effekseer_check "[corpus]"
+    ENV "STORM_EFFEKSEER_SAMPLES=${storm_efkbgfx_SOURCE_DIR}/examples/resources" STORM_CHECK_BACKEND=vulkan
+    LABELS gpu display game vulkan)
 # The scene's targets, the effects' self-test and the sea's backdrop as on a device that renders to no D24S8
 # (no_d24s8.hpp).
 foreach(check preset_switch_check sea_edge_check)

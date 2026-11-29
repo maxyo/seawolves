@@ -62,6 +62,8 @@ void SetColor(InstanceId instance, uint8_t r, uint8_t g, uint8_t b, uint8_t a);
 void SetDynamicInput(InstanceId instance, int32_t index, float value);
 float GetDynamicInput(InstanceId instance, int32_t index);
 void SendTrigger(InstanceId instance, int32_t index);
+// The seed of an instance's random values: set before its first Update, it plays the same each time (checks).
+void SetRandomSeed(InstanceId instance, int32_t seed);
 
 // Advances every instance by `frames` of Effekseer's clock (in whole-frame steps; a remainder waits for the next
 // call), the materials' time by `seconds`, and swaps finished texture transcodes in.

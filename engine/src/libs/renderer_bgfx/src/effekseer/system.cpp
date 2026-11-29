@@ -505,6 +505,12 @@ void SendTrigger(InstanceId instance, int32_t index)
         m->SendTrigger(instance, index);
 }
 
+void SetRandomSeed(InstanceId instance, int32_t seed)
+{
+    if (Effekseer::Manager *m = live(instance))
+        m->SetRandomSeed(instance, seed);
+}
+
 void Update(float frames, float seconds)
 {
     if (sys().manager == nullptr)

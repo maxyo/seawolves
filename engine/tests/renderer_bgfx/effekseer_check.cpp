@@ -4,11 +4,14 @@
 #include "device.hpp"
 
 #include "check_backend.hpp"
+#include "effekseer/material_compiler.hpp"
 #include "storm/render/effekseer.hpp"
 #include "istring.hpp"
 #include "storm/render/texture_cache.hpp"
 
 #include <SDL2/SDL.h>
+#include <bimg/bimg.h>
+#include <bx/readerwriter.h>
 #include <bx/math.h>
 #include <catch2/catch.hpp>
 
@@ -28,6 +31,11 @@ namespace efk = storm::render::effekseer;
 namespace
 {
 constexpr uint32_t kSize = 96;
+// The green of Light.efk's material nodes after 90 and 150 frames (seed 7; the effect draws from about frame 70):
+// pixels and their centre ("material nodes are drawn where Effekseer's renderer draws them"), the same on OpenGL ES
+// (llvmpipe) and Vulkan within its tolerance.
+constexpr uint32_t kGreen90 = 593, kGreen150 = 671;
+constexpr float kX90 = 48.0f, kY90 = 40.0f, kX150 = 48.1f, kY150 = 39.9f;
 
 std::filesystem::path samples()
 {
@@ -45,7 +53,10 @@ struct Scene
     std::map<std::string, int> reads; // file reads by path
     // Files served instead of the samples' (nothing: served as missing), and pixels of the last frame that are green.
     std::map<std::string, std::optional<std::vector<uint8_t>>> served;
-    uint32_t green = 0;
+    // Of the last frame: pixels that are green, pixels with red in them, the green ones' centre, all channels' sum.
+    uint32_t green = 0, red = 0;
+    float green_x = 0, green_y = 0;
+    uint64_t sum = 0;
 
     Scene()
     {
@@ -108,22 +119,51 @@ struct Scene
         D3DLOCKED_RECT locked{};
         REQUIRE(SUCCEEDED(readback->LockRect(&locked, nullptr, D3DLOCK_READONLY)));
         uint32_t lit = 0;
-        green = 0;
+        green = red = 0;
+        green_x = green_y = 0;
+        sum = 0;
         for (uint32_t y = 0; y < kSize; ++y)
             for (uint32_t x = 0; x < kSize; ++x)
             {
                 const auto *p = static_cast<const uint8_t *>(locked.pBits) + y * locked.Pitch + 4 * x; // B, G, R
                 lit += p[0] > 24 || p[1] > 24 || p[2] > 24;
-                green += p[1] > 64 && p[1] > p[0] + 48 && p[1] > p[2] + 48;
+                red += p[2] > 64;
+                sum += p[0] + p[1] + p[2];
+                if (p[1] > 64 && p[1] > p[0] + 48 && p[1] > p[2] + 48)
+                {
+                    ++green;
+                    green_x += float(x);
+                    green_y += float(y);
+                }
             }
+        if (green > 0)
+        {
+            green_x /= float(green);
+            green_y /= float(green);
+        }
         REQUIRE(SUCCEEDED(readback->UnlockRect()));
         REQUIRE(SUCCEEDED(device->SetRenderTarget(0, back)));
         REQUIRE(SUCCEEDED(device->Present()));
         return lit;
     }
 
+    // Until the effect textures' compressed copies replace the interim ones (pictures of two runs compare equal only
+    // with the same textures), or a minute.
+    void wait_for_textures()
+    {
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::minutes(1);
+        while (efk::GetStats().textures_encoding > 0 && std::chrono::steady_clock::now() < deadline)
+        {
+            advance(0);
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+        REQUIRE(efk::GetStats().textures_encoding == 0);
+    }
+
     void advance(int frames)
     {
+        if (frames == 0)
+            efk::Update(0.0f, 0.0f);
         for (int i = 0; i < frames; ++i)
             efk::Update(1.0f, 1.0f / 60.0f);
     }
@@ -145,13 +185,22 @@ Scene &scene()
     return s;
 }
 
-// A material file of our own in Effekseer's .efkmat layout (version 1703: Effekseer::MaterialFile::Load), unlit, with
+// What a material file declares beyond its code: by default what the renderer draws.
+struct MaterialHeader
+{
+    int32_t shading = 1; // unlit
+    int32_t refraction = 0, custom_data1 = 0, custom_data2 = 0;
+    int32_t gradients = 0;
+    std::vector<int32_t> texture_indices; // empty: 0..n-1
+};
+
+// A material file of our own in Effekseer's .efkmat layout (version 1703: Effekseer::MaterialFile::Load) with
 // `textures` textures and `uniforms` parameters (counts an effect's node must match) and generic code whose emissive
 // colour is `emissive` at full opacity, then `tail`; the first parameter is called `first_param`, the first texture
 // `first_texture`.
 std::vector<uint8_t> invented_material(int textures, int uniforms, const std::string &emissive,
                                        const std::string &tail = "", const std::string &first_param = "inv_param0",
-                                       const std::string &first_texture = "inv_tex0")
+                                       const std::string &first_texture = "inv_tex0", const MaterialHeader &header = {})
 {
     std::vector<uint8_t> out;
     const auto i32 = [](std::vector<uint8_t> &to, int32_t v) {
@@ -172,8 +221,8 @@ std::vector<uint8_t> invented_material(int textures, int uniforms, const std::st
     const uint64_t guid = 0x5eaf00d5eaf00dull;
     out.insert(out.end(), reinterpret_cast<const uint8_t *>(&guid), reinterpret_cast<const uint8_t *>(&guid) + 8);
     std::vector<uint8_t> prm;
-    for (int32_t v : {1, 0, 0, 0, 0, 0}) // unlit, no normal, no refraction, no custom data, no required methods
-        i32(prm, v);
+    for (int32_t v : {header.shading, 0, header.refraction, header.custom_data1, header.custom_data2, 0})
+        i32(prm, v); // shading, no normal, refraction, custom data, no required methods
     i32(prm, textures);
     for (int t = 0; t < textures; ++t)
     {
@@ -181,7 +230,8 @@ std::vector<uint8_t> invented_material(int textures, int uniforms, const std::st
         str(prm, name);
         str(prm, name);
         str(prm, "");
-        for (int32_t v : {t, 0, 0, 1, 0}) // index, priority, parameter, colour type "value", wrap repeat
+        const int32_t index = header.texture_indices.empty() ? t : header.texture_indices[size_t(t)];
+        for (int32_t v : {index, 0, 0, 1, 0}) // index, priority, parameter, colour type "value", wrap repeat
             i32(prm, v);
     }
     i32(prm, uniforms);
@@ -193,7 +243,14 @@ std::vector<uint8_t> invented_material(int textures, int uniforms, const std::st
         for (int32_t v : {0, 0, 0, 0, 0, 0, 0}) // offset, priority, type, defaults
             i32(prm, v);
     }
-    i32(prm, 0); // gradients
+    i32(prm, header.gradients);
+    for (int g = 0; g < header.gradients; ++g)
+    {
+        str(prm, "inv_gradient");
+        str(prm, "inv_gradient");
+        for (int32_t v : {0, 0, 0, 0}) // offset, priority, no colour keys, no alpha keys
+            i32(prm, v);
+    }
     i32(prm, 0); // fixed gradients
     chunk("PRM_", prm);
     std::vector<uint8_t> gene;
@@ -221,6 +278,36 @@ void serve_materials(Scene &s, const std::string &emissive)
     s.served["Parts/ToonWaterTube.efkmat"] = invented_material(4, 7, emissive);
 }
 
+// A 4 x 4 PNG of one colour.
+std::vector<uint8_t> solid_png(uint8_t r, uint8_t g, uint8_t b, uint8_t a)
+{
+    std::array<uint8_t, 4 * 4 * 4> rgba;
+    for (size_t i = 0; i < rgba.size(); i += 4)
+        std::memcpy(rgba.data() + i, std::array<uint8_t, 4>{r, g, b, a}.data(), 4);
+    bx::DefaultAllocator allocator;
+    bx::MemoryBlock block(&allocator);
+    bx::MemoryWriter writer(&block);
+    const int32_t size = bimg::imageWritePng(&writer, 4, 4, 16, rgba.data(), bimg::TextureFormat::RGBA8, false);
+    REQUIRE(size > 0);
+    const auto *data = static_cast<const uint8_t *>(block.more(0));
+    return std::vector<uint8_t>(data, data + size);
+}
+
+// Light.efk's textures, each of one colour with an alpha of 1/255: the plain nodes, whose colour is their texture's
+// times its alpha, draw nothing, while a material reads each texture's colour. Its materials' nodes take, sprites
+// (Parts/RadiarNoise.efkmat): Particle1 green, Aura blue, ColorNoise red; models (Parts/AuraTube.efkmat): Noise2 green,
+// Gradient__1 blue, ColorNoise red.
+void serve_light_textures(Scene &s)
+{
+    for (const char *path : {"Parts/Gradient__3.png", "Parts/Null.png", "Parts/ParticleCore.png", "Parts/Ring2.png"})
+        s.served[path] = solid_png(0, 0, 0, 1);
+    for (const char *path : {"Parts/Particle1.png", "Parts/Noise2.png"})
+        s.served[path] = solid_png(0, 255, 0, 1);
+    for (const char *path : {"Parts/Aura.png", "Parts/Gradient__1.png"})
+        s.served[path] = solid_png(0, 0, 255, 1);
+    s.served["Parts/ColorNoise.png"] = solid_png(255, 0, 0, 1);
+}
+
 // Until no material is pending, or two minutes (a texture worker on a loaded machine; a material takes milliseconds).
 void wait_for_materials(Scene &s)
 {
@@ -230,6 +317,22 @@ void wait_for_materials(Scene &s)
         s.advance(1);
         std::this_thread::sleep_for(std::chrono::milliseconds(5));
     }
+}
+
+// Light.efk played with a fixed seed until `frames` frames, once its materials and textures are ready: that frame.
+void play_light(Scene &s, int frames)
+{
+    const efk::EffectId light = efk::LoadEffect("Light.efk");
+    REQUIRE(light != 0);
+    wait_for_materials(s);
+    REQUIRE(efk::GetStats().materials_pending == 0);
+    s.wait_for_textures();
+    const efk::InstanceId instance = efk::Play(light, {});
+    efk::SetRandomSeed(instance, 7);
+    s.advance(frames);
+    s.frame(1.0f);
+    efk::StopAll();
+    s.advance(2);
 }
 
 // Plays toonwater.efk once its materials are ready; the most green pixels of a few frames.
@@ -309,32 +412,87 @@ TEST_CASE("effect textures are compressed in the background and read from the ca
     CHECK(reloaded.textures_encoding == 0);
 }
 
-TEST_CASE("material nodes whose material is not drawn are skipped, model nodes included")
+TEST_CASE("material nodes whose material is not drawn are skipped, sprites and models")
 {
-    // The samples' material nodes (sprites and models; Parts/*.efkmat) with no material loaded: Effekseer would draw
-    // them as plain unlit nodes without textures (a model node crashed in SetTextures). The other nodes still draw.
+    // Light.efk's material nodes (sprites: Parts/RadiarNoise.efkmat; models: Parts/AuraTube.efkmat) with no material
+    // loaded must leave the same picture as with materials that draw nothing: Effekseer itself would draw them as
+    // plain unlit nodes without textures (a model node crashed in SetTextures). The other nodes draw as usual.
     Scene &s = scene();
     s.unload_all();
-    for (const char *material :
-         {"Parts/AuraTube.efkmat", "Parts/RadiarNoise.efkmat", "Parts/ToonImpact.efkmat", "Parts/ToonWaterTube.efkmat"})
-        s.served[material] = std::nullopt;
-    for (const char *name : {"Light.efk", "toonwater.efk"})
+    const std::string nothing = "opacity = 0.0;\n";
+    s.served["Parts/RadiarNoise.efkmat"] = invented_material(3, 5, "$F3$(0.0,1.0,0.0)", nothing);
+    s.served["Parts/AuraTube.efkmat"] = invented_material(3, 4, "$F3$(0.0,1.0,0.0)", nothing);
+    play_light(s, 100);
+    const uint64_t drawn_nothing = s.sum;
+    s.unload_all();
+    s.served["Parts/RadiarNoise.efkmat"] = std::nullopt;
+    s.served["Parts/AuraTube.efkmat"] = std::nullopt;
+    play_light(s, 100);
+    CHECK(efk::GetStats().materials_refused > 0);
+    CHECK(drawn_nothing > 0);
+    CHECK(s.sum == drawn_nothing);
+    s.served.clear();
+    s.unload_all();
+}
+
+TEST_CASE("a material reads its textures, parameters, camera, time and vertex colour where its node puts them")
+{
+    // Every check that holds leaves the pixel green; one that fails puts red in it. The node's parameter values are
+    // Light.efk's own.
+    Scene &s = scene();
+    s.unload_all();
+    serve_light_textures(s);
+    const std::string reads = "$F4$ t0 = $TEX_P0$$UV$1$TEX_S0$;\n$F4$ t1 = $TEX_P1$$UV$1$TEX_S1$;\n"
+                              "$F4$ t2 = $TEX_P2$$UV$1$TEX_S2$;\n"
+                              "$F1$ ok = step(0.9, t0.g) * step(t0.r + t0.b, 0.1) * step(0.9, t1.b) * "
+                              "step(t1.r + t1.g, 0.1) * step(0.9, t2.r) * step(t2.g + t2.b, 0.1);\n"
+                              "ok *= step(length(cameraPosition.xyz - $F3$(0.0, 5.0, -20.0)), 0.01);\n"
+                              "ok *= step(0.001, predefined_uniform.x);\n"
+                              "ok *= step(0.01, vcolor.x + vcolor.y + vcolor.z);\n";
+    // The two sprite nodes share the fifth parameter and differ in the first (0.1 and 0.25).
+    const std::string sprite_params = "ok *= step(abs(inv_param4.x - 1.2) + abs(inv_param4.y - 2.0) + "
+                                      "min(abs(inv_param0.x - 0.1), abs(inv_param0.x - 0.25)), 0.01);\n";
+    const std::string model_params = "ok *= step(abs(inv_param3.x - 5.0) + abs(inv_param3.y - 1.0) + "
+                                     "abs(inv_param0.x - 3.0) + abs(inv_param2.x - 1.0), 0.01);\n";
+    const std::string verdict = "emissive = $F3$(1.0 - ok, ok, 0.0);\n";
+    s.served["Parts/RadiarNoise.efkmat"] =
+        invented_material(3, 5, "$F3$(0.0,0.0,0.0)", reads + sprite_params + verdict);
+    s.served["Parts/AuraTube.efkmat"] = invented_material(3, 4, "$F3$(0.0,0.0,0.0)", reads + model_params + verdict);
+    for (const int frames : {90, 150})
     {
-        INFO(name);
-        const efk::EffectId effect = efk::LoadEffect(name);
-        REQUIRE(effect != 0);
-        CHECK(efk::GetEffectInfo(effect)->material_nodes > 0);
-        efk::Play(effect, {});
+        INFO(frames << " frames");
+        play_light(s, frames);
+        CHECK(s.green > 20);
+        CHECK(s.red == 0);
     }
-    uint32_t lit = 0;
-    for (int frame = 0; frame < 4; ++frame)
+    s.served.clear();
+    s.unload_all();
+}
+
+TEST_CASE("material nodes are drawn where Effekseer's renderer draws them")
+{
+    // The picture of Light.efk's material nodes alone (one green, the plain nodes drawing nothing) at fixed frames
+    // and seed: a camera, projection or model matrix at a wrong place moves or scales it far beyond the tolerance.
+    Scene &s = scene();
+    s.unload_all();
+    serve_light_textures(s);
+    s.served["Parts/RadiarNoise.efkmat"] = invented_material(3, 5, "$F3$(0.0,1.0,0.0)");
+    s.served["Parts/AuraTube.efkmat"] = invented_material(3, 4, "$F3$(0.0,1.0,0.0)");
+    const struct
     {
-        s.advance(15);
-        lit = std::max(lit, s.frame(1.0f));
+        int frames;
+        uint32_t green;
+        float x, y;
+    } expected[] = {{90, kGreen90, kX90, kY90}, {150, kGreen150, kX150, kY150}};
+    for (const auto &e : expected)
+    {
+        play_light(s, e.frames);
+        INFO(e.frames << " frames: green " << s.green << " at " << s.green_x << ", " << s.green_y);
+        CHECK(s.red == 0);
+        CHECK(std::abs(int(s.green) - int(e.green)) <= int(e.green) / 8 + 4);
+        CHECK(std::abs(s.green_x - e.x) <= 3.0f);
+        CHECK(std::abs(s.green_y - e.y) <= 3.0f);
     }
-    CHECK(lit > 0);
-    efk::StopAll();
-    s.advance(2);
     s.served.clear();
     s.unload_all();
 }
@@ -449,6 +607,62 @@ TEST_CASE("a material out of the bounds of the game's own is refused by name and
         s.served.clear();
         s.unload_all();
     }
+}
+
+TEST_CASE("a material of a kind the renderer does not draw is refused by name for each reason")
+{
+    MaterialHeader lit, refracting, custom, gradient, indices, seven;
+    lit.shading = 0;
+    refracting.refraction = 1;
+    custom.custom_data1 = 2;
+    gradient.gradients = 1;
+    indices.texture_indices = {0, 0, 2, 3};
+    const struct
+    {
+        const char *what;
+        MaterialHeader header;
+        int textures;
+    } cases[] = {
+        {"a lit shading model", lit, 4}, {"refraction", refracting, 4},   {"custom data", custom, 4},
+        {"a gradient", gradient, 4},     {"texture indices", indices, 4}, {"seven textures", seven, 7},
+    };
+    for (const auto &c : cases)
+    {
+        INFO(c.what);
+        Scene &s = scene();
+        s.unload_all();
+        const efk::Stats before = efk::GetStats();
+        MaterialHeader three = c.header;
+        if (!three.texture_indices.empty())
+            three.texture_indices.resize(3);
+        s.served["Parts/ToonImpact.efkmat"] =
+            invented_material(c.textures == 7 ? 7 : 3, 7, "$F3$(0.0,1.0,0.0)", "", "inv_param0", "inv_tex0", three);
+        s.served["Parts/ToonWaterTube.efkmat"] =
+            invented_material(c.textures, 7, "$F3$(0.0,1.0,0.0)", "", "inv_param0", "inv_tex0", c.header);
+        const efk::EffectId effect = efk::LoadEffect("toonwater.efk");
+        REQUIRE(effect != 0);
+        CHECK(green_of(s, effect) < 10);
+        CHECK(efk::GetStats().materials_refused == before.materials_refused + 2);
+        s.served.clear();
+        s.unload_all();
+    }
+}
+
+TEST_CASE("a cached payload shorter than its containers say is not read")
+{
+    render::effekseer::MaterialShaders shaders;
+    for (int i = 0; i < 2; ++i)
+    {
+        shaders.vertex[size_t(i)] = std::vector<uint8_t>(40, uint8_t(i + 1));
+        shaders.fragment[size_t(i)] = std::vector<uint8_t>(24, uint8_t(i + 3));
+    }
+    std::vector<uint8_t> bytes = render::effekseer::SerializeMaterialShaders(shaders);
+    REQUIRE(render::effekseer::DeserializeMaterialShaders(bytes).has_value());
+    bytes.pop_back();
+    CHECK_FALSE(render::effekseer::DeserializeMaterialShaders(bytes).has_value());
+    bytes.push_back(0);
+    bytes.push_back(0);
+    CHECK_FALSE(render::effekseer::DeserializeMaterialShaders(bytes).has_value());
 }
 
 TEST_CASE("a compiled material is read from the cache next time, and a damaged entry is compiled again")
@@ -591,14 +805,33 @@ TEST_CASE("every effect of an installed game loads, plays and draws", "[.corpus]
         std::ifstream file(found->second, std::ios::binary);
         return std::vector<uint8_t>(std::istreambuf_iterator<char>(file), {});
     });
-    std::printf("%-40s %5s %5s %5s %5s %5s %5s %8s %6s\n", "effect", "nodes", "sound", "dist", "soft", "mat", "gpu",
-                "peak", "lit");
-    int32_t peak_all = 0;
+    // Every effect loaded first, so that its materials compile meanwhile; played once they are ready, so that what
+    // is drawn is the materials' (a texture worker on a loaded machine: minutes for all of them).
+    std::vector<std::pair<std::string, efk::EffectId>> loaded;
     for (const std::string &path : effects)
     {
         INFO(path);
         const efk::EffectId effect = efk::LoadEffect(path);
         REQUIRE(effect != 0);
+        loaded.emplace_back(path, effect);
+    }
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::minutes(10);
+    while (efk::GetStats().materials_pending > 0 && std::chrono::steady_clock::now() < deadline)
+    {
+        s.advance(0);
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    const efk::Stats stats = efk::GetStats();
+    std::printf("materials: %u loaded, %u compiled, %u from the cache, %u refused, %u pending\n", stats.materials,
+                stats.materials_compiled, stats.materials_from_cache, stats.materials_refused, stats.materials_pending);
+    CHECK(stats.materials_pending == 0);
+    CHECK(stats.materials_refused == 0);
+    std::printf("%-40s %5s %5s %5s %5s %5s %5s %8s %6s\n", "effect", "nodes", "sound", "dist", "soft", "mat", "gpu",
+                "peak", "lit");
+    int32_t peak_all = 0;
+    for (const auto &[path, effect] : loaded)
+    {
+        INFO(path);
         const efk::EffectInfo info = *efk::GetEffectInfo(effect);
         CHECK(info.missing_textures == 0);
         CHECK(info.missing_models == 0);
@@ -607,11 +840,11 @@ TEST_CASE("every effect of an installed game loads, plays and draws", "[.corpus]
         efk::Play(effect, {});
         int32_t peak = 0;
         uint32_t lit = 0;
-        for (int frame = 0; frame < 120; ++frame)
+        for (int frame = 0; frame < 200; ++frame)
         {
             s.advance(1);
             peak = std::max(peak, efk::GetStats().instances);
-            if (frame % 30 == 29)
+            if (frame % 40 == 39)
                 lit = std::max(lit, s.frame(1.0f));
         }
         peak_all += peak;
@@ -622,15 +855,4 @@ TEST_CASE("every effect of an installed game loads, plays and draws", "[.corpus]
         s.advance(2);
     }
     std::printf("instances of all effects at their peaks: %d\n", peak_all);
-    // Every material the effects name is compiled (a refused one is logged with its name and the reason).
-    for (int i = 0; i < 6000 && efk::GetStats().materials_pending > 0; ++i)
-    {
-        s.advance(1);
-        std::this_thread::sleep_for(std::chrono::milliseconds(10));
-    }
-    const efk::Stats stats = efk::GetStats();
-    std::printf("materials: %u loaded, %u compiled, %u from the cache, %u refused, %u pending\n", stats.materials,
-                stats.materials_compiled, stats.materials_from_cache, stats.materials_refused, stats.materials_pending);
-    CHECK(stats.materials_pending == 0);
-    CHECK(stats.materials_refused == 0);
 }
