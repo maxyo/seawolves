@@ -3,7 +3,7 @@ int test_positions_are_bytes()
 {
 	string word = "Привет";
 	return strlen(word) == 12 && strcut(word, 2, 3) == "р" && findSubStr("Привет, мир", "мир", 0) == 14 &&
-	       findSubStr("Hello", "LL", 0) == 2 && GetSymbol(word, 1) == "р";
+	       findSubStr("Hello", "LL", 0) == 2 && GetSymbol(word, 1) == "р" && word[0 .. 2] == "П" && word[-2 ..] == "т";
 }
 
 // expect-runtime-error: Invalid range

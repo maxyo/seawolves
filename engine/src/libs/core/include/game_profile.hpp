@@ -84,8 +84,9 @@ struct GameProfileFacts
     // otherwise the horizontal angle (renderer/src/projection.hpp).
     bool camera_keeps_vertical_angle;
     NumberModel number_model;
-    // strlen, strcut and findSubStr count UTF-8 characters (Caribbean Legend's engine; its findSubStr also ignores
-    // the case of Latin and Cyrillic letters); otherwise bytes. GetSymbol and @ count characters for every game.
+    // strlen, strcut, findSubStr, text[a .. b] and text[i] count UTF-8 characters (Caribbean Legend's engine; its
+    // findSubStr also ignores the case of Latin and Cyrillic letters); otherwise bytes. GetSymbol and @ count
+    // characters for every game.
     bool text_positions_in_characters;
 };
 

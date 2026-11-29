@@ -6670,10 +6670,18 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
                 SetError("slice of a value that is not text");
                 return false;
             }
-            const auto length = static_cast<int32_t>(strlen(chars));
+            // positions are characters where the game's engine counts them so (strlen and strcut alike)
+            const bool characters = storm::gameProfileFacts().text_positions_in_characters;
+            const auto length = characters ? utf8::Utf8StringLength(chars) : static_cast<int32_t>(strlen(chars));
             auto clamp = [length](int32_t i) { return std::clamp(i < 0 ? length + i : i, 0, length); };
             start = clamp(start);
             end = character ? std::min(start + 1, length) : clamp(end);
+            if (characters)
+            {
+                const int32_t from = utf8::u8_offset(chars, start);
+                end = from + utf8::u8_offset(chars + from, end - start);
+                start = from;
+            }
             const std::string slice = start < end ? std::string(chars + start, end - start) : std::string();
             pV->ClearType();
             pV->Set(slice);

@@ -25,6 +25,13 @@ int test_findsubstr_finds_characters_in_any_case()
 	       findSubStr("Ёж", "ЁЖ", 0) == 0 && findSubStr("ĀŁŊ", "āłŋ", 0) == 0;
 }
 
+// slices and indexing count characters too
+int test_slices_count_characters()
+{
+	string word = "Привет";
+	return word[1 .. 3] == "ри" && word[-1 ..] == "т" && word[.. 2] == "Пр" && word[0] == "П" && word[5] == "т";
+}
+
 int test_findsubstr_start_at_the_int_limit()
 {
 	return findSubStr("a text of more than sixteen bytes", "z", 2147483647) == -1;
