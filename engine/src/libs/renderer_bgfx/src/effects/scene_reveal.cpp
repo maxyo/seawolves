@@ -414,6 +414,26 @@ const KnownMissing *FindKnownMissing(const std::string &normalized)
         {"lighting/*/locations/inside/fort_3/shadow", "RESOURCE/MODELS/Locations/Inside/fort_3/fort3.gm"},
         {"lighting/*/locations/outside/jungles/terrain/shadow",
          "RESOURCE/MODELS/Locations/Outside/Jungles/Terrain/Terrain.gm"},
+        // Caribbean Legend, checked against Resource/Textures of its Steam copy: named and shipped in no folder.
+        {"basecolor", "Resource/Models/Locations/Town_Martinique/Town/Martinique.gm"},
+        {"shadow_martinique5", "Resource/Models/Locations/Town_Martinique/Town/Martinique_locators.gm"},
+        {"house_martinique_kns3_1_emission",
+         "Resource/Models/Locations/Town_Martinique/Town/Martinique.gm and Resource/Models/object/House36.gm"},
+        {"aset_rock_granite_m_rjznd_4k_albedo.jpg", "Resource/Models/object/Jrock_03.gm"},
+        {"aset_rock_granite_m_rkksb_4k_albedo.jpg", "Resource/Models/object/Jrock_02.gm"},
+        {"tixecdmfa_4k_albedo.jpg", "Resource/Models/object/Jrock_04.gm"},
+        {"lanterns1n", "Resource/Models/Ships/Lugger1/Lugger1_fonar_night.gm"},
+        {"path", "Resource/Models/Ships/Lugger1/Lugger1_path.gm"},
+        // Caribbean Legend: model sidecars name these with an exporter's ".001" suffix; the files have none.
+        {"buildings/housek2_kns_3_1_nom.dds.001", "Resource/Models/Locations/Town_Martinique/Town/Martinique.json"},
+        {"buildings/housek2_kns_3_1_rma.dds.001", "Resource/Models/Locations/Town_Martinique/Town/Martinique.json"},
+        {"kitchen_props_nom.dds.001", "Resource/Models/object/Knife_02.json"},
+        {"kitchen_props_rma.dds.001", "Resource/Models/object/Knife_02.json"},
+        // Caribbean Legend: named without its folder; Textures/Location/ and Textures/buildings/ both ship one.
+        {"bump_city", "Resource/Models/Locations/Town_Antigua/Town/Antigua_locators.gm"},
+        // Caribbean Legend: the tutorial window's default picture; Textures/Interfaces/LE/ ships it, not
+        // Textures/LE/ (the script sets the right path before the window shows).
+        {"le/salary", "Resource/INI/interfaces/tutorial.ini (INFO_PICTURE)"},
     };
     const size_t slash = normalized.rfind('/');
     const std::string_view file =

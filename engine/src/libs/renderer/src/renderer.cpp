@@ -2074,7 +2074,8 @@ void Renderer::FindTextureInTree(const std::string &name)
         spdlog::info("texture {}: the game ships it as {}", name, *found.file);
         textureFiles_.emplace(name, std::move(*found.file));
     }
-    else if (!found.folders.empty() && textureTreeReported_.insert(name).second)
+    else if (!found.folders.empty() && textureTreeReported_.insert(name).second &&
+             !storm::render::KnownMissingGameTexture(name.c_str()))
         spdlog::error("texture {}: not where it is named, and {} folders hold that name: {}", name,
                       found.folders.size(), fmt::join(found.folders, ", "));
 }

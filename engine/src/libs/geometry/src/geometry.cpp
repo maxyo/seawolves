@@ -450,7 +450,17 @@ GEOS::ID GEOM_SERVICE_R::CreateMaterialTexture(const char *name, bool map, const
     const int32_t texture = RenderService->TextureCreate(name);
     if (texture < 0)
     {
-        spdlog::error("materials: {} of {} cannot be loaded: drawn without it", name, requester);
+        if (const char *namedBy = storm::render::KnownMissingGameTexture(name))
+        {
+            // The same in every session and scene: one line per texture per session.
+            static std::set<std::string, std::less<>> reported;
+            if (reported.emplace(name).second)
+                spdlog::warn("materials: known game data defect: {} of {} is not shipped by the game (named by {}): "
+                             "drawn without it",
+                             name, requester, namedBy);
+        }
+        else
+            spdlog::error("materials: {} of {} cannot be loaded: drawn without it", name, requester);
         return INVALID_TEXTURE_ID;
     }
     if (map)
