@@ -337,6 +337,9 @@ bool AIShip::Fire(bool bCameraOutside)
     {
         return GetCameraController()->Fire();
     }
+    // A target locked in the outside camera takes the volley alone.
+    if (isMainCharacter() && bCameraOutside && GetCameraController()->HasLock())
+        return GetCameraController()->FireAtLock();
     // The player's ship seen from outside: the gun side the camera faces fires -
     // at the nearest enemy in that direction, otherwise as far as it reaches along the view.
     glm::vec3 vLook{};

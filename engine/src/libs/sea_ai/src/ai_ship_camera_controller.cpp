@@ -2,6 +2,7 @@
 #include "ai_cannon_aim.h"
 #include "ai_ship.h"
 #include "controls.h"
+#include "player_cannon_target.hpp"
 #include "storm/cosmetic_time.hpp"
 
 AIShipCameraController::AIShipCameraController(AIShip *_pAIShip)
@@ -53,7 +54,8 @@ void AIShipCameraController::ReadAimControls()
     };
     CONTROL_STATE cs;
     core.Controls->GetControlState("CannonTargetSwitch", cs);
-    if (cs.state == CST_ACTIVATED && aim_ && allowed("CannonTargetSwitch"))
+    targetSwitch_ = cs.state == CST_ACTIVATED && allowed("CannonTargetSwitch");
+    if (targetSwitch_ && aim_ && !bCameraOutside)
         aim_->SwitchTarget();
     core.Controls->GetControlState("FleetCommandHints", cs);
     const bool held = (cs.state == CST_ACTIVE || cs.state == CST_ACTIVATED) && allowed("FleetCommandHints");
@@ -68,8 +70,14 @@ void AIShipCameraController::Execute(float fDeltaTime)
 {
     const bool wasOutside = bCameraOutside;
     bCameraOutside = pACrosshair->GetAttributeAsDword("OutsideCamera") != 0;
+    targetSwitch_ = false;
     if (!GetAIShip()->isDead())
         ReadAimControls();
+    // Coming out of the aiming camera starts without a lock; outside it CannonTargetSwitch takes or lets go one.
+    if (bCameraOutside && !wasOutside)
+        lock_.Clear();
+    if (bCameraOutside && !GetAIShip()->isDead())
+        lock_.Update(GetAIShip(), targetSwitch_);
     if (aim_)
     {
         if (bCameraOutside && !wasOutside)
@@ -192,10 +200,25 @@ bool AIShipCameraController::Fire()
     return GetAIShip()->GetCannonController()->Fire(storm::math::pos(m), vZ);
 }
 
+bool AIShipCameraController::FireAtLock()
+{
+    return lock_.Fire(GetAIShip());
+}
+
+ATTRIBUTES *AIShipCameraController::CannonTarget() const
+{
+    if (!bCameraOutside)
+        return aim_ ? aim_->Target() : nullptr;
+    return lock_.Character();
+}
+
 void AIShipCameraController::SetAIShip(AIShip *pShip)
 {
     if (pShip != pOurAIShip)
+    {
         aim_.reset();
+        lock_.Clear();
+    }
     pOurAIShip = pShip;
 }
 
@@ -267,4 +290,12 @@ void AIShipCameraController::Load(CSaveLoad *pSL)
     bCameraOutside = pSL->LoadDword() != 0;
 
     pACrosshair->SetAttributeUseDword("OutsideCamera", bCameraOutside);
+}
+
+ATTRIBUTES *storm::sea_ai::PlayerCannonTarget()
+{
+    for (auto *ship : AIShip::AIShips)
+        if (ship->isMainCharacter() && !ship->isDead() && ship->GetCameraController())
+            return ship->GetCameraController()->CannonTarget();
+    return nullptr;
 }

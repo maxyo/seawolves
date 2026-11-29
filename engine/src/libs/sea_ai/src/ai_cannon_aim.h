@@ -27,6 +27,11 @@ class AICannonAim
     void Enter();
     // The aiming camera is left: its reticle off, the target dropped.
     void Leave();
+    // The ship the aim is on, nullptr outside the aiming camera.
+    ATTRIBUTES *Target() const
+    {
+        return board_.empty() ? nullptr : target_;
+    }
     // CannonTargetSwitch: the locked target is let go and passed over until the aim leaves it.
     void SwitchTarget()
     {
