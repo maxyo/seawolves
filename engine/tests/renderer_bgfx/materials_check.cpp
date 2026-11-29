@@ -793,3 +793,20 @@ TEST_CASE("a two-sided material lights a back face as the side the viewer sees")
     CHECK(back < 0.6f * front);
     CHECK(std::fabs(two_sided - front) < 0.1f * front);
 }
+
+TEST_CASE("an atlas albedo is read in its region of the texture")
+{
+    Harness &h = harness();
+    h.Settle(2);
+    shim::Texture2D *const albedo = h.albedo;
+    h.albedo = h.Texture([](uint32_t x, uint32_t) { return x < 2 ? 0xFF000000 : 0xFFFFFFFF; }); // black | white
+    render::EffectsSurfaceMaterial material{};
+    h.columns = {4, 28};
+    const float whole = h.Render(&material).luma();
+    material.albedo_uv = {0.5f, 1.0f, 0.5f, 0.0f}; // the right half of the texture over the whole quad
+    const float region = h.Render(&material).luma();
+    h.columns = {kSize / 4, 3 * kSize / 4};
+    h.albedo = albedo;
+    INFO("the quad's left, the whole texture " << whole << ", its right half " << region);
+    CHECK(region > whole + 80.0f);
+}

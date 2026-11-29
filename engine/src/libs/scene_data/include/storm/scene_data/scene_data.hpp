@@ -69,7 +69,11 @@ struct ModelMaterial
     bool point_light = false; // "PointLight"
     bool seabed = false;      // the place's sea floor under its water (the colour of the water over it)
     std::string rma_texture, normal_texture,
-        emission_texture;    // as written, e.g. "Resource\\Textures\\Props\\Box_RMA.dds"
+        emission_texture;       // as written, e.g. "Resource\\Textures\\Props\\Box_RMA.dds"
+    std::string albedo_texture; // in place of the model's own colour texture (an atlas, with uv_region)
+    // "uv_region": {"from": [u0, v0, u1, v1], "to": [...]}: the colour texture's coordinates map the rectangle `from`
+    // onto `to`, as uv * xy + zw; the normal and rma maps keep the model's coordinates.
+    std::optional<std::array<float, 4>> albedo_uv;
     std::string path_preset; // texture search preset: NONE, Props, Location, Vegetation, WorldMap, ShipOther
     std::string animation;   // vertex animation preset: plant, tent, river
     std::optional<float> emission, metallic, roughness;

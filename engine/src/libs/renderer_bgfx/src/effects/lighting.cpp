@@ -1408,7 +1408,8 @@ void Lighting::prepare_material(DrawPrep &p)
                     8, draw.pbr_uniform.begin() + 12);
     }
     else
-        std::fill(draw.pbr_uniform.begin() + 12, draw.pbr_uniform.end(), 0.0f);
+        std::fill(draw.pbr_uniform.begin() + 12, draw.pbr_uniform.begin() + 20, 0.0f);
+    std::copy(surface.albedo_uv.begin(), surface.albedo_uv.end(), draw.pbr_uniform.begin() + 20);
     draw.layer = false;
     if (surface.layers && surface.layer_mask)
     {
@@ -1769,10 +1770,10 @@ void Lighting::submit(const FfDraw &draw)
     {
         if (!bgfx::isValid(u_pbr_))
         {
-            u_pbr_ = bgfx::createUniform("u_fxPbr", bgfx::UniformType::Vec4, 5);
+            u_pbr_ = bgfx::createUniform("u_fxPbr", bgfx::UniformType::Vec4, 6);
             s_emission_ = bgfx::createUniform("s_fxEmission", bgfx::UniformType::Sampler);
         }
-        bgfx::setUniform(u_pbr_, draw.pbr_uniform.data(), 5);
+        bgfx::setUniform(u_pbr_, draw.pbr_uniform.data(), 6);
         if (draw.layer)
             bind_layers(draw);
         else if (bgfx::isValid(draw.emission))

@@ -78,6 +78,34 @@ TEST_CASE("model materials")
     CHECK(broken.errors.size() == 1);
 }
 
+TEST_CASE("model materials: an atlas colour texture and its region")
+{
+    Report report;
+    const ModelSidecar sidecar = ParseModelSidecar(
+        R"({"models": {"Tent": {"albedo_texture": "Props/Atlas.dds",
+                                "uv_region": {"from": [0, 0, 1, 1], "to": [0.25, 0.5, 0.75, 1.0]}},
+                       "Half": {"uv_region": {"from": [0.5, 0, 1, 0.5], "to": [0, 0, 1, 1]}}}})",
+        report);
+    REQUIRE(report.ok());
+    const ModelMaterial &tent = sidecar.models.at("Tent");
+    CHECK(tent.albedo_texture == "Props/Atlas.dds");
+    REQUIRE(tent.albedo_uv);
+    CHECK((*tent.albedo_uv == std::array<float, 4>{0.5f, 0.5f, 0.25f, 0.5f}));
+    // (0.5, 0) .. (1, 0.5) onto the whole texture: u' = 2u - 1, v' = 2v.
+    CHECK((*sidecar.models.at("Half").albedo_uv == std::array<float, 4>{2.0f, 2.0f, -1.0f, 0.0f}));
+
+    for (const char *region :
+         {R"({"from": [0, 0, 1, 1], "to": [0.5, 0, 0.5, 1]})", R"({"from": [0, 0, 1, 1], "to": [1, 0, 0, 1]})",
+          R"({"from": [0, 0, 0, 1], "to": [0, 0, 1, 1]})", R"({"to": [0, 0, 1, 1]})"})
+    {
+        Report wrong;
+        const ModelSidecar bad =
+            ParseModelSidecar(std::string(R"({"models": {"A": {"uv_region": )") + region + "}}}", wrong);
+        CHECK(wrong.errors.size() == 1);
+        CHECK(!bad.models.at("A").albedo_uv);
+    }
+}
+
 TEST_CASE("mesh LOD profiles")
 {
     Report report;

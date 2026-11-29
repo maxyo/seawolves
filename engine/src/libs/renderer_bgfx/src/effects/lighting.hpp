@@ -232,7 +232,7 @@ struct FfDraw
     std::array<shim::BaseTexture *, 6> pbr_maps{}; // and the layer mask, the puddle's mask and normal map
     bgfx::TextureHandle emission = BGFX_INVALID_HANDLE;
     uint32_t emission_flags = 0;
-    std::array<float, 20> pbr_uniform{};
+    std::array<float, 24> pbr_uniform{};
     // A layered material (the pbr_layer families): its mask (made with the maps), its arrays (albedo, rma, normal;
     // invalid: the empty one) sampled as stage 0, u_fxLayer.
     bool layer = false;

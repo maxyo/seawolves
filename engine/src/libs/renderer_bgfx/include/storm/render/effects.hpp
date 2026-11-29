@@ -178,6 +178,8 @@ struct EffectsSurfaceMaterial
     shim::BaseTexture *emission = nullptr;   // colour, encoded as the albedo
     float roughness = 1.0f, metallic = 0.0f; // without an rma map
     float emission_strength = 0.0f;          // the emission map's, times the environment's emission
+    // Stage 0's coordinates: uv * xy + zw (an atlas region; the other maps keep the model's).
+    std::array<float, 4> albedo_uv{1.0f, 1.0f, 0.0f, 0.0f};
     bool occlusion_uv1 = false;
     bool vertex_occlusion = false; // the second texture coordinates' u is the ambient's occlusion (0..1)
     bool two_sided = false;        // drawn without culling: a back face is lit as the side the viewer sees

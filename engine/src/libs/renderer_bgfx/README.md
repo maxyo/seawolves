@@ -247,6 +247,9 @@ once each.
   of the generated material and relief maps, which a game that ships its own never has. A material with
   `vertex_occlusion` multiplies the ambient's occlusion by the second texture coordinates' u (a tree's own). The technique's stage
   operations do not apply.
+- An atlas albedo (`albedo_texture` with `uv_region`: a canopy's cloth, a painting): the geometry binds that texture as
+  stage 0 and `EffectsSurfaceMaterial::albedo_uv` (u_fxPbr[5]) maps the first texture coordinates into its region for
+  the albedo only; the normal, rma and emission maps keep the model's coordinates, as in Caribbean Legend.
 - Colour and data: the albedo and the emission are colour (squared: the targets' gamma 2.0); normal and rma maps are
   numbers (`render::DeclareMaterialMap`): their rebuilt mips are plain averages (`texture::TexelSpace::Data`, its own
   cache key), whatever the file's header says; the GPU format is the transcode tier's as for every texture.

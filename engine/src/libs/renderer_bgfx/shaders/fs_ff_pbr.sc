@@ -54,7 +54,9 @@ SAMPLER2D(s_fxPuddleNormal, 4); // its water's normal map (second texture coordi
 // [3], [4] a tree (EffectsSurfaceMaterial::foliage; [4].w 1, else all 0): [3] x brightness, y saturation, z contrast
 //     of the albedo, w the power of the ambient's occlusion; [4] x the roughness's scale over the normal map's 1 -
 //     alpha, y the normal map's slope, z the sun through the leaves; the emission stage holds its subsurface map
-uniform vec4 u_fxPbr[5];
+// [5] the albedo's coordinates (an atlas region, EffectsSurfaceMaterial::albedo_uv): uv * xy + zw; the other maps keep
+//     the model's
+uniform vec4 u_fxPbr[6];
 
 #ifdef FX_FF_LAYER
 // The shares of the base and of the layers r, g, b: b over g over r over the base, each by its mask weight.
@@ -101,14 +103,14 @@ void main()
     vec3 uvG = vec3(frameUv * u_fxLayer[0].z, 1.0);
     vec3 uvB = vec3(frameUv * u_fxLayer[0].w, 2.0);
     vec3 weight = texture2D(s_fxLayerMask, v_texcoord1.xy).rgb;
-    vec4 albedo = ffLayerBlend(texture2D(s_tex0, uv), ffLayerShares(weight * u_fxLayer[1].xyz),
+    vec4 albedo = ffLayerBlend(texture2D(s_tex0, uv * u_fxPbr[5].xy + u_fxPbr[5].zw), ffLayerShares(weight * u_fxLayer[1].xyz),
                                texture2DArray(s_fxLayerAlbedo, uvR), texture2DArray(s_fxLayerAlbedo, uvG),
                                texture2DArray(s_fxLayerAlbedo, uvB));
     albedo.a = v_color0.a;
 #else
     vec2 frameUv = v_texcoord0.xy;
     vec2 uv = frameUv;
-    vec4 albedo = texture2D(s_tex0, uv);
+    vec4 albedo = texture2D(s_tex0, uv * u_fxPbr[5].xy + u_fxPbr[5].zw);
     albedo.a *= v_color0.a;
     // The second texture's occlusion multiplies the colour as the modulate-2x stage the models were made for.
     if (u_fxPbr[0].w > 0.5)

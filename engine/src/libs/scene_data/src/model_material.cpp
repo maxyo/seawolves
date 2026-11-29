@@ -3,6 +3,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 
 namespace storm::scene_data
 {
@@ -56,6 +57,36 @@ void ReadFonar(Reader &reader, const Json &object, const std::string &path, Fona
     });
 }
 
+// The atlas transform of "uv_region": `from` mapped onto `to` per axis. A degenerate or mirrored rectangle is an error
+// (Caribbean Legend's loader drops it too): the colour texture keeps the model's coordinates.
+void ReadUvRegion(Reader &reader, const Json &object, const std::string &path, std::optional<std::array<float, 4>> &out)
+{
+    std::array<float, 4> from{}, to{};
+    std::optional<bool> read_from, read_to; // present: whether it read
+    reader.Object(object, path, [&](const std::string &key, const Json &value, const std::string &child) {
+        if (key == "from")
+            read_from = reader.Floats(value, child, from);
+        else if (key == "to")
+            read_to = reader.Floats(value, child, to);
+        else
+            return false;
+        return true;
+    });
+    if (!read_from || !read_to)
+        reader.Error(path, "needs both \"from\" and \"to\"");
+    if (!read_from.value_or(false) || !read_to.value_or(false))
+        return;
+    const float su = (to[2] - to[0]) / (from[2] - from[0]), sv = (to[3] - to[1]) / (from[3] - from[1]);
+    const std::array<float, 4> transform{su, sv, to[0] - su * from[0], to[1] - sv * from[1]};
+    if (!(su > 0.0f) || !(sv > 0.0f) ||
+        !std::all_of(transform.begin(), transform.end(), [](float f) { return std::isfinite(f); }))
+    {
+        reader.Error(path, "maps no rectangle onto a rectangle of the same orientation");
+        return;
+    }
+    out = transform;
+}
+
 void ReadMaterial(Reader &reader, const Json &object, const std::string &path, ModelMaterial &material)
 {
     reader.Object(object, path, [&](const std::string &key, const Json &value, const std::string &child) {
@@ -86,6 +117,10 @@ void ReadMaterial(Reader &reader, const Json &object, const std::string &path, M
             reader.String(value, child, material.rma_texture);
         else if (key == "normal_texture")
             reader.String(value, child, material.normal_texture);
+        else if (key == "albedo_texture")
+            reader.String(value, child, material.albedo_texture);
+        else if (key == "uv_region")
+            ReadUvRegion(reader, value, child, material.albedo_uv);
         else if (key == "emission_texture")
             reader.String(value, child, material.emission_texture);
         else if (key == "mask_texture")

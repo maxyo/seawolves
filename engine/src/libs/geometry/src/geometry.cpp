@@ -510,10 +510,13 @@ void GEOM_SERVICE_R::SetSurface(const GEOS::SURFACE *surface)
         storm::render::SetEffectsSurfaceMaterial(nullptr);
         return;
     }
+    if (surface->albedo >= 0)
+        RenderService->TextureSet(0, surface->albedo);
     const auto texture = [this](GEOS::ID id) { return id >= 0 ? RenderService->GetTextureFromID(id) : nullptr; };
     surface_ = {.normal = texture(surface->normal),
                 .rma = texture(surface->rma),
                 .emission = texture(surface->emission),
+                .albedo_uv = surface->albedo_uv,
                 .roughness = surface->roughness,
                 .metallic = surface->metallic,
                 .emission_strength = surface->emission_strength,

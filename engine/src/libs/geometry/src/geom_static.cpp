@@ -531,6 +531,8 @@ void GEOM::LoadSurfaces(const char *fname)
         surface.normal = texture(entry.normal_texture, true);
         surface.rma = texture(entry.rma_texture, true);
         surface.emission = texture(entry.emission_texture, false);
+        surface.albedo = texture(entry.albedo_texture, false);
+        surface.albedo_uv = entry.albedo_uv.value_or(surface.albedo_uv);
         surface.roughness = entry.roughness.value_or(1.0f);
         surface.metallic = entry.metallic.value_or(0.0f);
         surface.emission_strength = entry.emission.value_or(0.0f);

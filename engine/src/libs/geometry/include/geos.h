@@ -151,6 +151,8 @@ class GEOS
     struct SURFACE
     {
         ID normal = -1, rma = -1, emission = -1;
+        ID albedo = -1; // in place of the material's own colour texture (stage 0); -1: the material's
+        std::array<float, 4> albedo_uv{1.0f, 1.0f, 0.0f, 0.0f}; // the colour texture's coordinates: uv * xy + zw
         float roughness = 1.0f, metallic = 0.0f;
         float emission_strength = 0.0f;
         bool occlusion_uv1 = false; // the material's second texture is the occlusion on the second uv set
