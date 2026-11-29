@@ -6,6 +6,29 @@ technique DLightModel
     }
 }
 
+// The quest signs over characters (chr.quest.questflag): unlit, texture * 2, opaque where alpha > 0.1, as the
+// sign shader of the game that uses them.
+technique QuestMark
+{
+    pass p0
+    {
+        Lighting = false;
+        CullMode = CW;
+        AlphaTestEnable = true;
+        AlphaFunc = greater;
+        AlphaRef = 25;
+        AlphaBlendEnable = false;
+        TextureFactor = 0xFFFFFFFF;
+        ColorOp[0] = modulate2x;
+        ColorArg1[0] = texture;
+        ColorArg2[0] = tfactor;
+        ColorOp[1] = disable;
+        AlphaOp[0] = SelectArg1;
+        AlphaArg1[0] = texture;
+        AlphaOp[1] = disable;
+    }
+}
+
 technique LighthouseLight
 {
     pass p0
