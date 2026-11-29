@@ -575,6 +575,7 @@ struct Lighting::DrawPrep
     const shim::TexStore *lightmap = nullptr;
     bool town_wall = false;
     bool wet = false;
+    bool game_canvas = false; // a sail lit as its game's own engine lights canvas (compute_light_terms)
 };
 
 // The device's lights of a lit or baked draw: the sun's slot and the point lights the draw may take per pixel.
@@ -1078,6 +1079,32 @@ bool Lighting::compute_light_terms(DrawPrep &p, const DrawLights &lights)
     if (!per_pixel || !(flags_ & fx::kLightingRim))
         u[5][1] = 0.0f;
     u[5][0] *= p.relief_fade * (p.character ? settings_.character_relief_strength : 1.0f);
+    p.game_canvas = material_ == Material::Sail && lit && per_pixel && environment_set_ &&
+                    !environment_.legacy_materials && sun_slot >= 0;
+    if (p.game_canvas)
+    {
+        // A game lit by its hours draws its sails in its material pass (Caribbean Legend's scene_lighting.h, ID_SAIL):
+        // the scene's light as on any surface, the sun at pbr_sail_dir_light_intensity and light through the canvas
+        // at sail_cloth_params.x, both their engine's defaults (its settings constructor: 0.2 and 1.4; ambient 1.0).
+        constexpr float kDirect = 0.2f, kTransmission = 1.4f;
+        const float exposure = environment_.exposure;
+        const auto form = [exposure](const glm::vec3 &c) { return glm::sqrt(glm::max(c * exposure, 0.0f)); };
+        for (int i = 0; i < 3; ++i)
+            u[1][i] *= std::sqrt(kDirect); // the device's sun is in square-root form (fxLightColor)
+        if (hemisphere)
+        {
+            const glm::vec3 above = form(environment_.ambient + environment_.sky_light);
+            const glm::vec3 below = form(environment_.ambient + environment_.ground);
+            for (int i = 0; i < 3; ++i)
+            {
+                u[3][i] = above[i];
+                u[4][i] = below[i];
+            }
+        }
+        u[3][3] = 0.0f; // no wrap: their direct light is the plain cosine
+        if (u[2][3] > 0.0f)
+            u[2][3] = kTransmission * std::max(settings_.sail_light, 0.0f);
+    }
     return two_sided;
 }
 
@@ -1101,8 +1128,8 @@ int Lighting::choose_relief_variant(DrawPrep &p, bool two_sided)
         draw.skin_tone = atlas.skin.tone(atlas.skin.needs_vertices() ? p.sphere_source.vertices() : DrawVertices{},
                                          std::max(atlas.width, atlas.height), atlas.name);
     }
-    draw.ff = {two_sided && u[2][3] > 0.0f ? 1.0f : 0.0f, has_relief ? static_cast<float>(relief_stage) : 0.0f, 0.0f,
-               0.0f};
+    draw.ff = {two_sided && u[2][3] > 0.0f ? 1.0f : 0.0f, has_relief ? static_cast<float>(relief_stage) : 0.0f,
+               p.game_canvas ? 1.0f : 0.0f, 0.0f};
     int relief = 0;
     if (has_relief)
     {

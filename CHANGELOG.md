@@ -4,6 +4,9 @@
 
 **Русский**
 
+- Caribbean Legend: паруса освещены так, как в самой игре: светом неба и земли, как любая поверхность, слабым прямым
+  солнцем и светом, проходящим сквозь холст против солнца. Ночью паруса больше не ярко-синие на фоне тёмного корпуса,
+  днём на обращённых вверх частях парусов нет бледно-голубых пятен.
 - Caribbean Legend: помещения в каждое время суток показаны камерой помещений из настроек игры (своя яркость,
   контраст, насыщенность, тёплый оттенок днём); в море — свечение и светящиеся материалы этого времени суток.
 - Caribbean Legend: свечение ярких мест (bloom) по часам — как в самой игре: порог, мягкость и сила из её пресетов
@@ -321,6 +324,9 @@
 
 **English**
 
+- Caribbean Legend: sails are lit as in the game itself: by the sky's and the ground's light like any surface, a weak
+  direct sun and the light coming through the canvas against the sun. At night sails are no longer bright blue against
+  a dark hull; by day their upward-facing parts show no pale-blue patches.
 - Caribbean Legend: interiors use the game's interior camera of each period (its own brightness, contrast, saturation,
   warm tint by day); at sea the period's bloom and glowing materials apply.
 - Caribbean Legend: the glow of bright places (bloom) per hour as in the game itself: threshold, softness and strength

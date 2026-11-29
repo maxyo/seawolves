@@ -202,6 +202,23 @@ vec3 fxSunTransmission(vec3 N, vec3 V, float weave)
     float through = (1.2 * back / (back + 0.2)) * (0.3 + 1.7 * toward2 * toward2);
     return fxLightColor(u_fxLight[1].rgb * vec3(1.0, 0.85, 0.6)) * (through * weave * u_fxLight[2].w);
 }
+
+// The same light as Caribbean Legend's engine passes it through canvas (its sail_lighting.h, numbers theirs): back
+// scatter that starts before the sun is behind, a forward lobe sharpening towards the sun, blue absorbed along the
+// slant path; tinted by the canvas's colour. Their 1/pi of the diffuse is dropped as fxSunDiffuse drops it.
+vec3 fxCanvasTransmission(vec3 N, vec3 V, vec3 albedo)
+{
+    float nl = dot(N, u_fxLight[0].xyz);
+    float back = clamp((0.35 - nl) / 1.35, 0.0, 1.0);
+    float a = max(-dot(V, u_fxLight[0].xyz), 0.0);
+    float a4 = a * a * a * a;
+    float a32 = pow(a, 32.0);
+    float lobe = 0.65 + 0.35 * a4 + 1.5 * a32 + 4.0 * a32 * a32 * a32 * a32 * a32 * a32 * a32 * a32;
+    vec3 through = exp(vec3(-0.18, -0.28, -0.48) / max(abs(nl), 0.25));
+    if (fxLinear())
+        albedo *= albedo;
+    return fxLightColor(u_fxLight[1].rgb) * albedo * through * (back * lobe * u_fxLight[2].w);
+}
 #endif
 
 vec3 fxAmbient(vec3 N)

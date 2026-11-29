@@ -318,8 +318,10 @@ void main()
     // Sails and flags with the sun behind them: its light comes through the canvas (fx_lighting.sh). The visibility
     // is the sun's on the sail's sunlit side, so a sail does not shadow itself; a sail behind another one still gets
     // part of it (canvas passes light on, the shadow map cannot tell canvas from wood).
+    // u_fxFf.z: the game's own canvas light (effects lighting.cpp game_canvas).
     if (u_fxLight[2].w > 0.0)
-        current.rgb = fxAddSpecular(current.rgb, fxSunTransmission(Ng, V, dot(tex0.rgb, vec3(0.299, 0.587, 0.114))) *
+        current.rgb = fxAddSpecular(current.rgb, (u_fxFf.z > 0.5 ? fxCanvasTransmission(Ng, V, tex0.rgb)
+                                                                  : fxSunTransmission(Ng, V, dot(tex0.rgb, vec3(0.299, 0.587, 0.114)))) *
                                                      mix(0.4, 1.0, fxSunShadow(P, -Ng)));
 #endif
 #endif
