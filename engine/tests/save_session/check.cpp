@@ -16,6 +16,7 @@
 #include <catch2/catch.hpp>
 
 #include <bit>
+#include <functional>
 #include <cmath>
 #include <csignal>
 #include <random>
@@ -353,10 +354,100 @@ int HoldDeletedAref()
 	return 1;
 }
 
-// An event whose delay runs by real time (the game's own engine saves the mark with it).
+// An event whose delay runs by real time (the game's own engine saves the mark with it), with a wide argument.
+int gRealValue = 0;
+
+void OnReal(int value)
+{
+	gRealValue = value;
+}
+
 int PostRealTime()
 {
-	PostEventNoTimeScale("evReal", 100);
+	SetEventHandler("evReal", "OnReal", 0);
+	PostEventNoTimeScale("evReal", 100, "l", 1099511627779);
+	return 1;
+}
+
+int RealValueIsWide()
+{
+	return gRealValue == 1099511627779;
+}
+
+// What a save holds back: a handler the scripts set statically (it comes with its segment), one deleted in this frame,
+// the event being run when the save is made.
+#event_handler("evStatic", "OnStatic");
+
+void OnStatic()
+{
+}
+
+int DeleteDelayedHandler()
+{
+	DelEventHandler("evDelayed", "OnDelayed");
+	return 1;
+}
+
+void SaveInHandler()
+{
+	SaveEngineState("SAVE\Hero\Port Royal");
+}
+
+int PostSaving()
+{
+	SetEventHandler("evSaving", "SaveInHandler", 0);
+	PostEvent("evSaving", 0);
+	return 1;
+}
+
+// Attribute arguments: written to by the handler (the attribute itself, not a copy), deleted before the save or
+// after the load.
+void OnWrite(aref attribute)
+{
+	attribute.seen = "yes";
+}
+
+int PostWrite()
+{
+	SetEventHandler("evWrite", "OnWrite", 0);
+	PostEvent("evWrite", 100, "a", &gShop.child);
+	return 1;
+}
+
+int WriteSeen()
+{
+	return gShop.child.seen == "yes";
+}
+
+int PostDeleted()
+{
+	gShop.temporary = "1";
+	SetEventHandler("evDeleted", "OnWrite", 0);
+	PostEvent("evDeleted", 100, "a", &gShop.temporary);
+	DeleteAttribute(&gShop, "temporary");
+	return 1;
+}
+
+int DeleteChild()
+{
+	DeleteAttribute(&gShop, "child");
+	return 1;
+}
+
+// Variable arguments the edited state no longer resolves.
+int gNamedTarget = 0;
+int gList[3];
+
+void OnVariable(ref variable)
+{
+}
+
+int PostVariables()
+{
+	SetEventHandler("evNamed", "OnVariable", 0);
+	PostEvent("evNamed", 100, "e", &gNamedTarget);
+	SetEventHandler("evElement", "OnVariable", 0);
+	PostEvent("evElement", 100, "e", &gList[2]);
 	return 1;
 }
 
@@ -636,6 +727,51 @@ void RewriteProgram(const std::optional<std::string> &directory, const std::vect
     REQUIRE(storm::save::appendExtData(image, "save", description.data(), static_cast<uint32_t>(description.size()),
                                        error));
     std::ofstream(SlotFile(), std::ios::binary | std::ios::trunc).write(image.data(), image.size());
+}
+
+// The record's file with its state changed by `edit`.
+void RewriteState(const std::function<void(Bytes &)> &edit)
+{
+    const Bytes file = File(SlotFile());
+    Bytes raw, description, image;
+    std::string error;
+    REQUIRE(storm::save::readState(file, raw, error));
+    REQUIRE(storm::save::readExtData(file, description, error));
+    edit(raw);
+    REQUIRE(storm::save::buildState("save", raw.data(), static_cast<uint32_t>(raw.size()), image, error));
+    REQUIRE(storm::save::appendExtData(image, "save", description.data(), static_cast<uint32_t>(description.size()),
+                                       error));
+    std::ofstream(SlotFile(), std::ios::binary | std::ios::trunc).write(image.data(), image.size());
+}
+
+// The events the record's state keeps.
+storm::script::EventState SavedEvents(COMPILER &compiler)
+{
+    Bytes raw;
+    std::string error;
+    REQUIRE(storm::save::readState(File(SlotFile()), raw, error));
+    storm::save::ParsedState state;
+    REQUIRE(storm::save::parseState(raw.data(), raw.size(), state, error));
+    storm::script::EventState events;
+    storm::save::StateReader in(raw.data(), raw.size(), state.events, state.format);
+    REQUIRE(storm::save::readEvents(in, &events, &compiler, error));
+    return events;
+}
+
+std::vector<std::string> SavedHandlers(COMPILER &compiler)
+{
+    std::vector<std::string> handlers;
+    for (const auto &handler : SavedEvents(compiler).handlers)
+        handlers.push_back(handler.event + ":" + handler.function);
+    return handlers;
+}
+
+std::vector<std::string> SavedPosted(COMPILER &compiler)
+{
+    std::vector<std::string> posted;
+    for (const auto &event : SavedEvents(compiler).posted)
+        posted.push_back(event.name);
+    return posted;
 }
 
 // The record's file with its state cut to `size` bytes.
@@ -1080,16 +1216,8 @@ TEST_CASE("a Caribbean Legend save marks the events whose delay runs by real tim
     REQUIRE(game.Run("Prepare") == 1);
     REQUIRE(game.Run("PostRealTime") == 1);
     const auto saved = [&] {
-        Bytes raw;
-        std::string error;
-        REQUIRE(storm::save::readState(File(SlotFile()), raw, error));
-        storm::save::ParsedState state;
-        REQUIRE(storm::save::parseState(raw.data(), raw.size(), state, error));
-        storm::script::EventState events;
-        storm::save::StateReader in(raw.data(), raw.size(), state.events, state.format);
-        REQUIRE(storm::save::readEvents(in, &events, &game.compiler, error));
         std::vector<std::pair<std::string, bool>> marks;
-        for (const auto &event : events.posted)
+        for (const auto &event : SavedEvents(game.compiler).posted)
             marks.emplace_back(event.name, event.noTimeScale);
         return marks;
     };
@@ -1100,7 +1228,85 @@ TEST_CASE("a Caribbean Legend save marks the events whose delay runs by real tim
     REQUIRE(Load());
     REQUIRE(Save(Description(41))); // the loaded event keeps its mark
     CHECK(saved() == expected);
+    game.compiler.ProcessFrame(0);
+    game.compiler.ProcessFrame(100);
+    CHECK(game.Run("RealValueIsWide") == 1);
     CHECK(game.diagnostics.empty());
+}
+
+TEST_CASE("a Caribbean Legend save holds back what is no state of the game")
+{
+    Game game(storm::GameProfile::CaribbeanLegend, "highseas.c");
+    REQUIRE(game.Run("Prepare") == 1);
+    SECTION("a static handler and a handler deleted in this frame")
+    {
+        REQUIRE(game.compiler.HasActiveEventHandler("evStatic", "OnStatic"));
+        REQUIRE(game.Run("DeleteDelayedHandler") == 1);
+        REQUIRE(Save(Description(42)));
+        CHECK(SavedHandlers(game.compiler).empty());
+        REQUIRE(Load());
+        CHECK(!game.compiler.HasActiveEventHandler("evDelayed", "OnDelayed"));
+    }
+    SECTION("the event being run")
+    {
+        REQUIRE(game.Run("PostSaving") == 1);
+        game.compiler.ProcessFrame(0);
+        game.compiler.ProcessFrame(0); // the event runs: its handler asks for the save
+        Bytes data = Description(43);
+        REQUIRE(core_internal.SetSaveData(kSlot, data.data(), static_cast<int32_t>(data.size())));
+        core_internal.ProcessSaveLoad();
+        CHECK(SavedPosted(game.compiler) == std::vector<std::string>{"evDelayed", "evPlain"});
+    }
+    SECTION("an attribute argument deleted before the save")
+    {
+        REQUIRE(game.Run("PostDeleted") == 1);
+        REQUIRE(Save(Description(44)));
+        const auto events = SavedEvents(game.compiler);
+        REQUIRE(events.posted.size() == 3);
+        const auto &argument = std::get<storm::script::EventAttribute>(events.posted[2].parameters[0]);
+        CHECK(std::holds_alternative<std::monostate>(argument.target)); // saved empty, never read
+    }
+    SECTION("an attribute argument is the attribute itself, and one deleted after the load is reported")
+    {
+        REQUIRE(game.Run("PostWrite") == 1);
+        REQUIRE(Save(Description(45)));
+        REQUIRE(Load());
+        game.compiler.ProcessFrame(0);
+        game.compiler.ProcessFrame(100);
+        CHECK(game.Run("WriteSeen") == 1);
+        CHECK(game.diagnostics.empty());
+        REQUIRE(Load());
+        REQUIRE(game.Run("DeleteChild") == 1);
+        game.compiler.ProcessFrame(0);
+        game.compiler.ProcessFrame(100);
+        REQUIRE(!game.diagnostics.empty()); // then the handler's own use of the empty aref
+        CHECK_THAT(game.diagnostics[0], Catch::Matchers::Contains("deleted attribute"));
+    }
+    SECTION("an argument the loaded state does not have drops its event")
+    {
+        REQUIRE(game.Run("PostVariables") == 1);
+        REQUIRE(Save(Description(46)));
+        // the events are the state's last bytes: the last mention of each name is its argument's place
+        RewriteState([](Bytes &raw) {
+            const std::string named("gNamedTarget");
+            auto at = std::find_end(raw.begin(), raw.end(), named.begin(), named.end());
+            REQUIRE(at != raw.end());
+            at[named.size() - 1] = 'X';
+            const std::string list("gList");
+            at = std::find_end(raw.begin(), raw.end(), list.begin(), list.end());
+            REQUIRE(at != raw.end());
+            const auto element = at + static_cast<ptrdiff_t>(list.size()) + 1; // after the name's zero
+            REQUIRE(static_cast<uint8_t>(*element) == 2);
+            *element = 7;
+        });
+        REQUIRE(Load());
+        CHECK(!game.compiler.EventPosted("evNamed"));
+        CHECK(!game.compiler.EventPosted("evElement"));
+        CHECK(game.compiler.EventPosted("evDelayed"));
+        REQUIRE(game.diagnostics.size() == 2);
+        CHECK_THAT(game.diagnostics[0], Catch::Matchers::Contains("evNamed") && Catch::Matchers::Contains("dropped"));
+        CHECK_THAT(game.diagnostics[1], Catch::Matchers::Contains("evElement") && Catch::Matchers::Contains("dropped"));
+    }
 }
 
 TEST_CASE("a To Each His Own save keeps no posted events, as before")

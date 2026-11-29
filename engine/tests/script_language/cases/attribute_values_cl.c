@@ -80,3 +80,20 @@ int fail_object_is_not_held()
 	shop.child := other;
 	return 1;
 }
+
+int test_aref_converts_held_value_itself()
+{
+	// a double beyond int64: the held value converts to the lowest int, its text would read as 0
+	shop.big := 100000000000000000000.0;
+	aref big = &shop.big;
+	int read = big;
+	return read < -9000000000000000000;
+}
+
+// expect-runtime-error: the value is an unset reference
+int fail_unset_reference_is_not_held()
+{
+	ref unset;
+	shop.money := unset;
+	return 1;
+}

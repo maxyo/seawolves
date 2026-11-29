@@ -776,7 +776,7 @@ void otherModelRefused()
             "an unmarked state was not refused under the wide model: " + error);
     std::vector<char> otherFormat = wide;
     // 2: the word between held values and events, which no build wrote
-    for (const uint32_t word : {uint32_t{2}, storm::save::kWideFormat + 1})
+    for (const uint32_t word : {uint32_t{0}, uint32_t{2}, storm::save::kWideFormat + 1})
     {
         otherFormat[5] = static_cast<char>(word);
         require(!storm::save::parseState(otherFormat.data(), otherFormat.size(), state, error) &&
@@ -1001,6 +1001,54 @@ void eventsSection()
     damaged[kindAt] = 3;
     refused(damaged, "an attribute argument of kind 3", "attribute argument of kind 3");
     refused(std::vector<char>(image.begin(), image.end() - 1), "a cut events section", "truncated");
+
+    // An event of one argument: the argument is the state's last bytes.
+    const auto single = [&](PostedEvent event) {
+        COMPILER one;
+        one.events.posted = {std::move(event)};
+        return one.save();
+    };
+    damaged = single(PostedEvent{"evOne", 0, false, std::string("e"), {EventVariable{}}});
+    require(damaged.back() == 0, "the variable argument's kind is not last");
+    damaged.back() = 2;
+    refused(damaged, "a variable argument of kind 2", "variable argument of kind 2");
+    damaged = single(PostedEvent{"evOne", 0, false, std::string("s"), {std::string()}});
+    require(damaged[damaged.size() - 2] == 1 && damaged.back() == 0, "the empty text is not last");
+    damaged.pop_back();
+    damaged.back() = 0; // a null string where the text was
+    refused(damaged, "a null text argument", "truncated argument");
+    COMPILER unnamed;
+    unnamed.events.handlers = {{"", "OnNothing"}};
+    refused(unnamed.save(), "a handler of an unnamed event", "no event name");
+
+    // An attribute reference of a type no reference has (the section's entries, written by hand after the variables).
+    COMPILER held;
+    held.add("Sessions", VAR_OBJECT).GetAClass()->CreateAttribute("actor");
+    const std::vector<char> plain = held.save(); // ends: no attribute references, no handlers, no posted events
+    require(plain.size() > 3 && plain[plain.size() - 3] == 0 && plain[plain.size() - 2] == 0 && plain.back() == 0,
+            "the plain state does not end with its empty sections");
+    for (const uint32_t type : {uint32_t{VAR_REFERENCE}, uint32_t{99}})
+    {
+        storm::save::StateWriter out(held);
+        out.vdword(1);
+        out.vdword(0); // Sessions
+        out.vdword(0xffffffff);
+        out.string("actor");
+        out.data(&type, sizeof(type));
+        out.vdword(0xffffffff); // saved empty
+        out.vdword(0);
+        out.vdword(0);
+        std::vector<char> bytes(plain.begin(), plain.end() - 3);
+        const std::vector<char> tail = out.take();
+        bytes.insert(bytes.end(), tail.begin(), tail.end());
+        storm::save::ParsedState parsed;
+        std::string why;
+        if (type == VAR_REFERENCE)
+            require(storm::save::parseState(bytes.data(), bytes.size(), parsed, why),
+                    "the intact attribute reference was refused: " + why);
+        else
+            refused(bytes, "an attribute reference of type 99", "attribute reference of type 99");
+    }
     storm::script::Numbers::select(false);
 }
 
