@@ -147,14 +147,14 @@ class COMPILER final : public VIRTUAL_COMPILER
             SCodec.Convert(name.c_str());
         const auto report = [this](const std::string &line) { errors.push_back(line); };
         const std::vector<DATA *> loaded = storm::save::applyVariables(
-            bytes.data(), bytes.size(), state.variables, VarTab, &SCodec, report,
+            bytes.data(), bytes.size(), state.variables, VarTab, *this, report,
             [this] {
                 DATA &array = newArrays.emplace_back();
                 array.SetVCompiler(this);
                 return &array;
             },
             state.format);
-        storm::save::applyAttributeReferences(state.attributeReferences, VarTab, loaded, report);
+        storm::save::applyAttributeReferences(state.attributeReferences, VarTab, loaded, *this, report);
     }
 };
 
@@ -457,6 +457,7 @@ void attributeReferences()
                 }),
                 "the intact form of the entries above was refused");
         DATA ghost(VAR_OBJECT);
+        ghost.SetVCompiler(&game);
         session->GetAttributeClass("actor")->SetReference(&ghost);
         game.save();
         require(reported(game, "Ghost reference: attribute 'Sessions.Bartender.actor'"),
@@ -803,15 +804,19 @@ void heldValues()
         COMPILER game;
         ATTRIBUTES &shop = build(game);
         DATA value(VAR_INTEGER);
+        value.SetVCompiler(&game);
         value.SetInteger(big);
         shop.CreateAttribute("money").Hold(value);
         DATA rate(VAR_FLOAT);
+        rate.SetVCompiler(&game);
         rate.SetFloat(0.1);
         shop.CreateAttribute("rate").Hold(rate);
         DATA name(VAR_STRING);
+        name.SetVCompiler(&game);
         name.Set("Tortuga");
         shop.CreateAttribute("name").Hold(name);
         DATA function(VAR_FREF);
+        function.SetVCompiler(&game);
         function.SetFref("Shop_Price");
         shop.CreateAttribute("price").Hold(function);
         shop.CreateAttribute("owner").SetReference(game.VarTab.GetVar(0)->value->GetArrayElement(1));
@@ -819,6 +824,7 @@ void heldValues()
             game.VarTab.GetVar(0)->value->GetAClass(1), "ship.name");
         id->SetValue(std::string_view("Black Pearl"));
         DATA aref(VAR_AREFERENCE);
+        aref.SetVCompiler(&game);
         aref.SetAReference(id);
         shop.CreateAttribute("ship").Hold(aref);
         shop.CreateAttribute("plain").SetValue(std::string_view("text"));
@@ -942,7 +948,7 @@ void eventsSection()
     require(state.format == 3 && state.events != 0, "the state has no events section");
     EventState read;
     storm::save::StateReader in(image.data(), image.size(), state.events, state.format);
-    require(storm::save::readEvents(in, &read, &game.SCodec, error), "the events do not read: " + error);
+    require(storm::save::readEvents(in, &read, &game, error), "the events do not read: " + error);
     require(read.handlers.size() == 2 && read.handlers[1].event == "evDay" && read.handlers[1].function == "OnDay",
             "the handlers did not come back");
     require(read.posted.size() == 2 && !read.posted[1].format && read.posted[1].name == "evPlain",

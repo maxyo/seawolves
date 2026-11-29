@@ -321,6 +321,10 @@ std::unique_ptr<VDATA> DATA::Clone() const
 
 void ATTRIBUTES::Hold(const DATA &value)
 {
+    // A held value is a value of the VM (reads, conversions and operations reach it) and reports through the compiler
+    // as every such value does: one without it would report through a null pointer.
+    if (value.pVCompiler == nullptr)
+        throw std::logic_error("an attribute is given a value to hold that has no compiler to report through");
     std::unique_ptr<VDATA> held = value.Clone();
     const auto &data = static_cast<const DATA &>(*held);
     std::optional<std::string> text;
@@ -328,6 +332,7 @@ void ATTRIBUTES::Hold(const DATA &value)
     {
     case VAR_INTEGER: {
         DATA rendered(VAR_INTEGER);
+        rendered.pVCompiler = data.pVCompiler;
         rendered.lValue = data.lValue;
         rendered.Convert(VAR_STRING);
         text = rendered.sValue;
@@ -354,6 +359,7 @@ void ATTRIBUTES::SetReference(DATA *target)
         return;
     }
     DATA reference(VAR_REFERENCE);
+    reference.pVCompiler = target->pVCompiler; // a script variable's
     reference.SetReference(target);
     Hold(reference);
 }

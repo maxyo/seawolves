@@ -10,8 +10,9 @@
 
 TEST_CASE("text written into an attribute replaces its script reference")
 {
-    storm::test::Codec codec;
-    DATA target{VAR_OBJECT};
+    storm::test::Scripts scripts;
+    storm::test::Codec &codec = scripts.codec;
+    DATA &target = scripts.variable("target", VAR_OBJECT);
     ATTRIBUTES root(codec);
 
     root.SetReference(&target);
@@ -37,8 +38,9 @@ TEST_CASE("text written into an attribute replaces its script reference")
 
 TEST_CASE("a script reference replaces the text, and a moved attribute keeps it")
 {
-    storm::test::Codec codec;
-    DATA target{VAR_OBJECT};
+    storm::test::Scripts scripts;
+    storm::test::Codec &codec = scripts.codec;
+    DATA &target = scripts.variable("target", VAR_OBJECT);
     ATTRIBUTES attribute(codec);
     attribute.SetValue("text");
     attribute.SetReference(&target);

@@ -7680,18 +7680,18 @@ bool COMPILER::LoadState(const std::vector<char> &raw, const storm::save::Parsed
     // 5. Variables table, all variables created during previous step, just read value
     const auto report = [this](const std::string &line) { SetError("%s", line.c_str()); };
     const std::vector<DATA *> loadedNewArrays =
-        storm::save::applyVariables(raw.data(), raw.size(), state.variables, VarTab, &SCodec, report, [this] {
+        storm::save::applyVariables(raw.data(), raw.size(), state.variables, VarTab, *this, report, [this] {
             DATA &array = newArrays_.emplace_back();
             array.SetVCompiler(this);
             return &array;
         }, state.format);
-    storm::save::applyAttributeReferences(state.attributeReferences, VarTab, loadedNewArrays, report);
+    storm::save::applyAttributeReferences(state.attributeReferences, VarTab, loadedNewArrays, *this, report);
     if (state.events != 0 && storm::gameProfileFacts().state_model == storm::StateModel::HighSeas)
     {
         storm::script::EventState events;
         storm::save::StateReader in(raw.data(), raw.size(), state.events, state.format);
         // parseState accepted these bytes: a failure here is a defect of this reader.
-        if (std::string error; !storm::save::readEvents(in, &events, &SCodec, error))
+        if (std::string error; !storm::save::readEvents(in, &events, this, error))
             throw std::logic_error("Load: the events no longer read: " + error);
         RestoreEvents(events, loadedNewArrays, report);
     }

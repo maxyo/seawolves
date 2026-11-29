@@ -15,6 +15,8 @@
 
 #include <catch2/catch.hpp>
 
+#include <bit>
+#include <cmath>
 #include <csignal>
 #include <random>
 #include <sys/resource.h>
@@ -312,6 +314,14 @@ int Prepare()
 	SetEventHandler("evDelayed", "OnDelayed", 0);
 	PostEvent("evDelayed", 5000, "lfsaae", 1099511627779, 0.1, "text", &gShop.child, objects[0], &gTarget);
 	PostEvent("evPlain", 7000);
+	return 1;
+}
+
+int HoldNaN()
+{
+	float big = 1000000000.0;
+	for (int i = 0; i < 6; i++) { big = big * big; }
+	gShop.nan := big - big;
 	return 1;
 }
 
@@ -822,6 +832,42 @@ TEST_CASE("a Caribbean Legend save keeps held attribute values, handlers and pos
     CHECK(!game.compiler.EventPosted("evDelayed"));
     CHECK(game.compiler.EventPosted("evPlain"));
     CHECK(game.diagnostics.empty());
+}
+
+// A NaN is a value an attribute can hold (the script's inf - inf; any NaN a file carries): its own save must neither
+// refuse nor fail on it, and it comes back with its bits.
+TEST_CASE("a Caribbean Legend attribute holding a NaN is saved and loaded with its bits")
+{
+    Game game(storm::GameProfile::CaribbeanLegend, "highseas.c");
+    REQUIRE(game.Run("HoldNaN") == 1);
+    const auto shop = [] { return static_cast<VDATA *>(core_internal.GetScriptVariable("gShop"))->GetAClass(); };
+    const auto bits = [&](const char *name) {
+        const ATTRIBUTES *attribute = shop()->GetAttributeClass(name);
+        REQUIRE(attribute != nullptr);
+        auto *held = static_cast<DATA *>(attribute->GetHeld());
+        REQUIRE(held != nullptr);
+        REQUIRE(held->GetType() == VAR_FLOAT);
+        double value = 0;
+        REQUIRE(held->Get(value));
+        return std::bit_cast<uint64_t>(value);
+    };
+    constexpr uint64_t kPayload = 0x7ff4000000000123; // a signalling NaN with a payload: only bytes carry one
+    DATA payload(VAR_FLOAT);
+    payload.SetVCompiler(&game.compiler);
+    payload.SetFloat(std::bit_cast<double>(kPayload));
+    shop()->CreateAttribute("payload").Hold(payload);
+    const uint64_t scripted = bits("nan");
+    REQUIRE(std::isnan(std::bit_cast<double>(scripted)));
+    game.diagnostics.clear();
+    REQUIRE(Save(Description(32)));
+    CHECK(game.diagnostics.empty());
+    REQUIRE(Load());
+    CHECK(bits("nan") == scripted);
+    CHECK(bits("payload") == kPayload);
+    // the load reports each NaN it sets, as it reports a NaN variable
+    CHECK(game.diagnostics.size() == 2);
+    for (const auto &line : game.diagnostics)
+        CHECK_THAT(line, Catch::Matchers::Contains("NAN"));
 }
 
 TEST_CASE("a To Each His Own save keeps no posted events, as before")

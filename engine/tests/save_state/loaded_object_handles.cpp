@@ -106,7 +106,7 @@ class SaveReader final : public VIRTUAL_COMPILER
         require(storm::save::parseVariables(in, variables, error), "reader rejected variable");
         require(in.Remaining() == 0, "legacy stream alignment changed");
         storm::save::applyVariables(
-            input.data(), input.size(), variables, VarTab, &SCodec,
+            input.data(), input.size(), variables, VarTab, *this,
             [](const std::string &line) { throw std::runtime_error("reader reported: " + line); },
             []() -> DATA * { throw std::runtime_error("a new array in this state"); });
     }

@@ -60,7 +60,9 @@ The game profile's `state_model` says what the script state holds besides variab
   `GetAttributeValue` and dumps read) is the value's text by the number model (a function: its name; a reference:
   none). Any text written to the attribute (`=`, engine setters) drops the held value; deleting the attribute drops
   it; copying the tree (`CopyAttributes`, `obj = other`) copies it. Our VM has no uint or bool type: such a value is
-  an int. A dynamic object's actor (`ATTRIBUTES::SetReference`) is a held `ref` under both models.
+  an int. A dynamic object's actor (`ATTRIBUTES::SetReference`) is a held `ref` under both models. A held value is a
+  value of the VM and reports through the compiler like a variable: `Hold` refuses a value without one, and a load
+  gives every held value it reads the program's compiler (a held NaN loads as a NaN variable does, bits and report).
 - HighSeas also: a save keeps the handlers set at run time and the posted events with their time left and their
   arguments (`script_events.hpp`; COMPILER `CaptureEvents` / `RestoreEvents`, the interim format's events section in
   `save_state.hpp`). An argument naming an attribute or a variable is saved by the global it belongs to, by name; an

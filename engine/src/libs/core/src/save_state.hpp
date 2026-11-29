@@ -258,6 +258,10 @@ struct NoSink
     {
         return nullptr;
     }
+    VIRTUAL_COMPILER *Compiler()
+    {
+        return nullptr;
+    }
     void Reference(uint32_t, uint32_t)
     {
     }
@@ -278,26 +282,36 @@ inline bool fail(std::string &error, const std::string &what, const StateReader 
 }
 
 // The value an attribute holds (format 2): uint32 type, then an int64, a double or a string (a string or a function's
-// name).
-inline bool readHeld(StateReader &in, std::optional<DATA> &held, std::string &error)
+// name). Made only for an attribute being filled (`compiler` set): a held value reports through the compiler, as a
+// variable does (a NaN as a variable's NaN).
+inline bool readHeld(StateReader &in, VIRTUAL_COMPILER *compiler, std::optional<DATA> &held, std::string &error)
 {
     uint32_t type;
     if (!in.Raw(type))
         return fail(error, "truncated held value", in);
+    const auto make = [&](S_TOKEN_TYPE as) -> DATA * {
+        if (compiler == nullptr)
+            return nullptr;
+        DATA &value = held.emplace(as);
+        value.SetVCompiler(compiler);
+        return &value;
+    };
     switch (type)
     {
     case VAR_INTEGER: {
         int64_t value;
         if (!in.Raw(value))
             return fail(error, "truncated held int", in);
-        held.emplace(VAR_INTEGER).SetInteger(value);
+        if (DATA *data = make(VAR_INTEGER))
+            data->SetInteger(value);
         return true;
     }
     case VAR_FLOAT: {
         double value;
         if (!in.Raw(value))
             return fail(error, "truncated held float", in);
-        held.emplace(VAR_FLOAT).SetFloat(value);
+        if (DATA *data = make(VAR_FLOAT))
+            data->SetFloat(value);
         return true;
     }
     case VAR_STRING:
@@ -307,10 +321,10 @@ inline bool readHeld(StateReader &in, std::optional<DATA> &held, std::string &er
             return fail(error, "truncated held string", in);
         if (text && !jni_text::IsUtf8(*text))
             spdlog::warn("Deserializing invalid utf8 string: {}", *text);
-        if (type == VAR_STRING)
-            held.emplace(VAR_STRING).Set(text ? text->c_str() : nullptr);
-        else
-            held.emplace(VAR_FREF).SetFref(text.value_or(""));
+        if (DATA *data = make(static_cast<S_TOKEN_TYPE>(type)); data != nullptr && type == VAR_STRING)
+            data->Set(text ? text->c_str() : nullptr);
+        else if (data != nullptr)
+            data->SetFref(text.value_or(""));
         return true;
     }
     default:
@@ -319,9 +333,12 @@ inline bool readHeld(StateReader &in, std::optional<DATA> &held, std::string &er
 }
 
 // An attribute and its children. `self` (the object's root) takes the name and value itself;
-// a child is created under `parent`. Both null: the attribute is only consumed.
-inline bool readAttribute(StateReader &in, ATTRIBUTES *self, ATTRIBUTES *parent, size_t depth, std::string &error)
+// a child is created under `parent`. Both null: the attribute is only consumed. `compiler`: see readHeld.
+inline bool readAttribute(StateReader &in, ATTRIBUTES *self, ATTRIBUTES *parent, size_t depth,
+                          VIRTUAL_COMPILER *compiler, std::string &error)
 {
+    if ((self != nullptr || parent != nullptr) && compiler == nullptr)
+        throw std::logic_error("an attribute is read into a tree without the compiler its held values report through");
     if (depth > kMaxAttributeDepth)
         return fail(error, "attributes nested deeper than " + std::to_string(kMaxAttributeDepth), in);
     uint32_t children, code, holds = 0;
@@ -333,7 +350,7 @@ inline bool readAttribute(StateReader &in, ATTRIBUTES *self, ATTRIBUTES *parent,
         return fail(error, "attribute holds " + std::to_string(holds), in);
     if (holds == 0 && !in.String(value))
         return fail(error, "truncated attribute", in);
-    if (holds == 1 && !readHeld(in, held, error))
+    if (holds == 1 && !readHeld(in, compiler, held, error))
         return false;
     if (value && !jni_text::IsUtf8(*value))
         spdlog::warn("Deserializing invalid utf8 string: {}", *value);
@@ -354,7 +371,7 @@ inline bool readAttribute(StateReader &in, ATTRIBUTES *self, ATTRIBUTES *parent,
     if (node != nullptr && held)
         node->Hold(*held);
     for (uint32_t n = 0; n < children; ++n)
-        if (!readAttribute(in, nullptr, node, depth + 1, error))
+        if (!readAttribute(in, nullptr, node, depth + 1, compiler, error))
             return false;
     return true;
 }
@@ -416,7 +433,7 @@ template <typename Sink> bool readValue(StateReader &in, uint32_t type, Sink &si
         uint64_t legacyEntity;
         if (!in.Raw(legacyEntity))
             return detail::fail(error, "truncated object", in);
-        return detail::readAttribute(in, sink.Object(), nullptr, 0, error);
+        return detail::readAttribute(in, sink.Object(), nullptr, 0, sink.Compiler(), error);
     }
     case VAR_FREF: {
         std::optional<std::string> function;
@@ -515,9 +532,9 @@ inline bool parseAttributeReferences(StateReader &in, std::vector<SavedAttribute
     return true;
 }
 
-// The events (format 3, layout above) into `events`, or only checked when it is null; `codec` names the copied
-// attributes' codes (the program's, after the load registered the state's names).
-inline bool readEvents(StateReader &in, script::EventState *events, VSTRING_CODEC *codec, std::string &error)
+// The events (format 3, layout above) into `events`, or only checked when it is null; `compiler` is the program's,
+// whose codec names the copied attributes' codes (after the load registered the state's names).
+inline bool readEvents(StateReader &in, script::EventState *events, VIRTUAL_COMPILER *compiler, std::string &error)
 {
     using namespace script;
     const auto name = [&](std::string &value, const char *what) {
@@ -605,8 +622,8 @@ inline bool readEvents(StateReader &in, script::EventState *events, VSTRING_CODE
                 }
                 else if (kind == 2)
                 {
-                    auto tree = events ? std::make_shared<ATTRIBUTES>(*codec) : nullptr;
-                    if (!detail::readAttribute(in, tree.get(), nullptr, 0, error))
+                    auto tree = events ? std::make_shared<ATTRIBUTES>(*compiler->GetVSC()) : nullptr;
+                    if (!detail::readAttribute(in, tree.get(), nullptr, 0, events ? compiler : nullptr, error))
                         return false;
                     argument.target = std::move(tree);
                 }
@@ -739,13 +756,14 @@ inline DATA *referenceTarget(VarTable &table, const std::vector<DATA *> &newArra
 }
 } // namespace detail
 
-// Puts the parsed variables into `table` (the program the state was saved from, just loaded).
-// `data` is the buffer that parseVariables / parseState accepted. Reports every saved value that
-// is left (see the top of this file); `report` receives one line each.
+// Puts the parsed variables into `table` (the program the state was saved from, just loaded), `compiler` the program's:
+// its codec names the attributes' codes, its values report through it. `data` is the buffer that parseVariables /
+// parseState accepted. Reports every saved value that is left (see the top of this file); `report` receives one line
+// each.
 // `newArray` makes an empty value in the program's pool of `new` arrays, for each one the state saved; the loaded ones
 // are returned in the order of their places.
 inline std::vector<DATA *> applyVariables(const char *data, size_t size, const std::vector<SavedVariable> &saved,
-                                          VarTable &table, VSTRING_CODEC *codec,
+                                          VarTable &table, VIRTUAL_COMPILER &compiler,
                                           const std::function<void(const std::string &)> &report,
                                           const std::function<DATA *()> &newArray, uint32_t format = 0)
 {
@@ -820,7 +838,7 @@ inline std::vector<DATA *> applyVariables(const char *data, size_t size, const s
     {
         DATA *target;
         const std::string *name;
-        VSTRING_CODEC *codec;
+        VIRTUAL_COMPILER *compiler;
         const decltype(place) *resolve;
 
         void Integer(int64_t value)
@@ -847,8 +865,12 @@ inline std::vector<DATA *> applyVariables(const char *data, size_t size, const s
         {
             target->Set(invalid_entity);
             if (target->AttributesClass == nullptr)
-                target->AttributesClass = new ATTRIBUTES(codec);
+                target->AttributesClass = new ATTRIBUTES(*compiler->GetVSC());
             return target->AttributesClass;
+        }
+        VIRTUAL_COMPILER *Compiler()
+        {
+            return compiler;
         }
         void Reference(uint32_t variable, uint32_t element)
         {
@@ -865,7 +887,7 @@ inline std::vector<DATA *> applyVariables(const char *data, size_t size, const s
             if (owner == nullptr)
                 return;
             if (owner->AttributesClass == nullptr)
-                owner->AttributesClass = new ATTRIBUTES(codec);
+                owner->AttributesClass = new ATTRIBUTES(*compiler->GetVSC());
             // No path: the object's root attribute itself.
             target->SetAReference(path ? owner->AttributesClass->CreateSubAClass(owner->AttributesClass, path->c_str())
                                        : owner->AttributesClass);
@@ -881,7 +903,8 @@ inline std::vector<DATA *> applyVariables(const char *data, size_t size, const s
             StateReader in(data, size, variable->values, format);
             for (uint32_t element = 0; element < variable->elements; ++element)
             {
-                Sink sink{value->IsArray() ? value->GetArrayElement(element) : value, &variable->name, codec, &place};
+                Sink sink{value->IsArray() ? value->GetArrayElement(element) : value, &variable->name, &compiler,
+                          &place};
                 std::string error;
                 // parseVariables accepted these bytes: a failure here is a defect of this reader.
                 if (!readValue(in, variable->type, sink, error))
@@ -893,7 +916,7 @@ inline std::vector<DATA *> applyVariables(const char *data, size_t size, const s
 // Puts the saved attribute references into the attributes applyVariables restored (after it, so that every array has
 // its saved size). An attribute or a target the program no longer has is reported and left without the reference.
 inline void applyAttributeReferences(const std::vector<SavedAttributeReference> &saved, VarTable &table,
-                                     const std::vector<DATA *> &newArrays,
+                                     const std::vector<DATA *> &newArrays, VIRTUAL_COMPILER &compiler,
                                      const std::function<void(const std::string &)> &report)
 {
     for (const auto &reference : saved)
@@ -927,6 +950,7 @@ inline void applyAttributeReferences(const std::vector<SavedAttributeReference> 
             continue;
         }
         DATA aref(VAR_AREFERENCE);
+        aref.SetVCompiler(&compiler);
         aref.SetAReference(reference.targetPath ? target->AttributesClass->CreateSubAClass(
                                                       target->AttributesClass, reference.targetPath->c_str())
                                                 : target->AttributesClass);

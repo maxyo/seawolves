@@ -25,7 +25,8 @@ const std::map<std::string, std::string> kPrefabs{
 
 struct Host final : storm::location::DynamicObjectsHost
 {
-    DATA hero{VAR_OBJECT};
+    storm::test::Scripts scripts;
+    DATA &hero = scripts.variable("hero", VAR_OBJECT); // a script variable: an attribute holds a ref to it
     glm::vec3 heroAt{};
     bool offer = true;
     std::vector<std::string> offered; // owner ids the scripts were asked about
@@ -438,9 +439,9 @@ TEST_CASE("the hero takes a seat, is offered to stand up, and the seat is his un
 
 TEST_CASE("only a character becomes the actor of a request: a value on the script stack is refused")
 {
-    storm::test::Codec codec;
-    ATTRIBUTES context(codec);
-    DATA character{VAR_OBJECT};
+    storm::test::Scripts scripts;
+    ATTRIBUTES context(scripts.codec);
+    DATA &character = scripts.variable("character", VAR_OBJECT);
     DATA text{VAR_STRING}; // what `session.actor` reads as once its reference is gone, a stack temporary
     CHECK(!storm::location::SetDynamicObjectActor(context, &text));
     CHECK(Text(context, "error") == "actor_unavailable");
