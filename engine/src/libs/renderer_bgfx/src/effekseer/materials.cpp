@@ -133,10 +133,15 @@ Effekseer::MaterialRef MaterialLoader::Load(const char16_t *path)
     for (int32_t i = 0; i < material->TextureCount; ++i)
         material->TextureWrapTypes.at(size_t(i)) = file.GetTextureWrap(i);
     auto job = std::make_shared<Job>();
-    texture::Service::instance().post([job, bytes, backend = backend_] {
-        produce(*job, bytes, backend);
-        job->done.store(true, std::memory_order_release);
-    });
+    texture::Service::instance().post(
+        [job, bytes, backend = backend_] {
+            produce(*job, bytes, backend);
+            job->done.store(true, std::memory_order_release);
+        },
+        [job] {
+            job->error = "the texture service stopped before compiling it";
+            job->done.store(true, std::memory_order_release);
+        });
     pending_.push_back({material, job, name, std::move(bytes)});
     return material;
 }

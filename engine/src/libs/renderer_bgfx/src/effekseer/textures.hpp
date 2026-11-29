@@ -40,7 +40,8 @@ class TextureLoader final : public Effekseer::TextureLoader
     struct Encoding
     {
         std::atomic<bool> done{false};
-        texture::Blob ktx; // valid once done
+        texture::Blob ktx;    // valid once done
+        bool dropped = false; // the texture service stopped before making it
     };
     struct Pending
     {

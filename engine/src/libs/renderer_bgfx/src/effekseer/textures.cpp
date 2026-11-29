@@ -78,12 +78,17 @@ std::vector<uint8_t> decode_dds(const std::vector<uint8_t> &file, const std::str
         Log().error("effekseer: texture {}: a DDS file bimg cannot read", name);
         return {};
     }
-    bimg::ImageMip mip;
-    if (image.m_format != bimg::TextureFormat::BC7 || image.m_depth > 1 || image.m_cubeMap ||
-        !bimg::imageGetRawData(image, 0, 0, file.data(), uint32_t(file.size()), mip))
+    if (image.m_format != bimg::TextureFormat::BC7 || image.m_depth > 1 || image.m_cubeMap)
     {
         Log().error("effekseer: texture {}: a DDS of format {} ({}x{}); effect textures read only BC7 from DDS", name,
                     bimg::getName(image.m_format), image.m_width, image.m_height);
+        return {};
+    }
+    bimg::ImageMip mip;
+    if (!bimg::imageGetRawData(image, 0, 0, file.data(), uint32_t(file.size()), mip))
+    {
+        Log().error("effekseer: texture {}: a BC7 DDS shorter than its {}x{} top level", name, image.m_width,
+                    image.m_height);
         return {};
     }
     width = image.m_width;
@@ -165,7 +170,16 @@ Effekseer::TextureRef TextureLoader::load(const std::vector<uint8_t> &file, cons
     const bool bc = opaque_format == tex::GpuFormat::Bc1;
     const uint64_t key = tex::hash64(file.data(), file.size(), (bc ? kKeySeedBc : kKeySeedEtc2) + tex::kEncoderVersion);
     uint32_t width = 0, height = 0;
-    if (opaque_format && (png_size(file, width, height) || dds_size(file, width, height)))
+    const bool sized = png_size(file, width, height) || dds_size(file, width, height);
+    // A header may claim any size; the decoders allocate it before they find the data short (a 212-byte BC7 DDS of
+    // 65536 x 65536: 17 GB). The GPU could not make the texture anyway.
+    if (const uint32_t limit = bgfx::getCaps()->limits.maxTextureSize; sized && (width > limit || height > limit))
+    {
+        Log().error("effekseer: texture {}: {}x{} is larger than the GPU's {} texels a side; not loaded", name, width,
+                    height, limit);
+        return nullptr;
+    }
+    if (opaque_format && sized)
     {
         const tex::Layout layout{tex::DxtFormat::Bc1, width, height, 1, 1};
         if (const std::optional<tex::Blob> ktx = service.lookup(key, layout))
@@ -232,15 +246,20 @@ Effekseer::TextureRef TextureLoader::load(const std::vector<uint8_t> &file, cons
     bgfx::setName(interim, name.c_str());
     Effekseer::TextureRef texture = wrap(interim.idx, width, height, 1, rgba.size());
     auto encoding = std::make_shared<Encoding>();
-    service.post([encoding, rgba = std::move(rgba), width, height, format, key, directory = service.cache_directory()] {
-        encoding->ktx = tex::encode_rgba_to_ktx(rgba.data(), width, height, format);
-        if (!directory.empty())
-        {
-            const tex::Layout out{tex::DxtFormat::Bc1, width, height, tex::full_mip_levels(width, height), 1};
-            tex::write_cache_file(directory, key, out, format, encoding->ktx);
-        }
-        encoding->done.store(true, std::memory_order_release);
-    });
+    service.post(
+        [encoding, rgba = std::move(rgba), width, height, format, key, directory = service.cache_directory()] {
+            encoding->ktx = tex::encode_rgba_to_ktx(rgba.data(), width, height, format);
+            if (!directory.empty())
+            {
+                const tex::Layout out{tex::DxtFormat::Bc1, width, height, tex::full_mip_levels(width, height), 1};
+                tex::write_cache_file(directory, key, out, format, encoding->ktx);
+            }
+            encoding->done.store(true, std::memory_order_release);
+        },
+        [encoding] {
+            encoding->dropped = true;
+            encoding->done.store(true, std::memory_order_release);
+        });
     pending_.push_back({std::move(encoding), texture->GetBackend(), name});
     return texture;
 }
@@ -279,6 +298,13 @@ void TextureLoader::Poll()
     std::erase_if(pending_, [this](const Pending &pending) {
         if (!pending.encoding->done.load(std::memory_order_acquire))
             return false;
+        if (pending.encoding->dropped)
+        {
+            Log().warn("effekseer: texture {}: the texture service stopped before compressing it; it stays "
+                       "uncompressed",
+                       pending.name);
+            return true;
+        }
         const bgfx::TextureHandle handle = from_ktx(pending.encoding->ktx, pending.name);
         if (bgfx::isValid(handle))
         {

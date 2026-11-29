@@ -54,6 +54,7 @@ void Service::configure(const Config &config)
 
 void Service::shutdown()
 {
+    std::deque<Task> dropped;
     {
         std::lock_guard lock(mutex_);
         stopping_ = true;
@@ -62,13 +63,16 @@ void Service::shutdown()
         for (auto &job : queue_)
             job->state = Job::Failed;
         queue_.clear();
-        tasks_.clear();
+        dropped.swap(tasks_);
         for (auto &task : cache_tasks_)
             task.cache->cancelled = true;
         cache_tasks_.clear();
         queued_bytes_ = 0;
     }
     wake_.notify_all();
+    for (Task &task : dropped)
+        if (task.dropped)
+            task.dropped();
     for (std::thread &thread : workers_)
         thread.join();
     workers_.clear();
@@ -126,13 +130,18 @@ std::shared_ptr<Job> Service::submit(const Layout &layout, uint64_t key, GpuForm
     return job;
 }
 
-void Service::post(std::function<void()> task)
+void Service::post(std::function<void()> task, std::function<void()> dropped)
 {
     {
-        std::lock_guard lock(mutex_);
+        std::unique_lock lock(mutex_);
         if (stopping_)
+        {
+            lock.unlock();
+            if (dropped)
+                dropped();
             return;
-        tasks_.push_back({std::move(task), {}});
+        }
+        tasks_.push_back({std::move(task), {}, std::move(dropped)});
         if (workers_.empty())
             start_workers();
     }

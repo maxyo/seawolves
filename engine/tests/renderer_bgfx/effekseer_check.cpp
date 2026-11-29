@@ -497,6 +497,54 @@ TEST_CASE("a compiled material is read from the cache next time, and a damaged e
     s.unload_all();
 }
 
+TEST_CASE("an effect texture whose header claims more than the GPU can hold is refused before it is decoded")
+{
+    // 212 bytes: a BC7 DDS header of 65536 x 65536 and one block. Decoded, its top level alone would be 17 GB.
+    std::vector<uint8_t> dds(148 + 64, 0);
+    const auto u32 = [&](size_t at, uint32_t v) { std::memcpy(dds.data() + at, &v, 4); };
+    std::memcpy(dds.data(), "DDS ", 4);
+    u32(4, 124);
+    u32(8, 0x1007 | 0x80000); // caps, height, width, pixel format, linear size
+    u32(12, 65536);
+    u32(16, 65536);
+    u32(28, 1);
+    u32(76, 32);
+    u32(80, 4); // four-cc
+    std::memcpy(dds.data() + 84, "DX10", 4);
+    u32(108, 0x1000);
+    u32(128, 98); // DXGI_FORMAT_BC7_UNORM
+    u32(132, 3);  // 2D
+    u32(140, 1);
+    Scene &s = scene();
+    s.unload_all();
+    s.served["Texture/Arrow.png"] = dds;
+    const efk::EffectId arrow = efk::LoadEffect("Simple_Model_UV.efkefc");
+    REQUIRE(arrow != 0);
+    CHECK(efk::GetEffectInfo(arrow)->missing_textures == 1);
+    s.served.clear();
+    s.unload_all();
+}
+
+TEST_CASE("a material whose compile the texture service drops is reported, not left pending")
+{
+    Scene &s = scene();
+    s.unload_all();
+    const efk::Stats before = efk::GetStats();
+    serve_materials(s, "$F3$(0.0,0.7,0.1)");
+    // Stopped, the service drops what is posted to it.
+    render::ShutdownTextureCache();
+    const efk::EffectId effect = efk::LoadEffect("toonwater.efk");
+    REQUIRE(effect != 0);
+    s.advance(1);
+    CHECK(efk::GetStats().materials_pending == 0);
+    CHECK(efk::GetStats().materials_refused == before.materials_refused + 2);
+    render::TextureCacheConfig cache;
+    cache.cache_directory = std::filesystem::path(std::getenv("TMPDIR")) / "texture-cache";
+    render::ConfigureTextureCache(cache);
+    s.served.clear();
+    s.unload_all();
+}
+
 TEST_CASE("an effect file that cannot be read is refused once and nothing plays")
 {
     Scene &s = scene();

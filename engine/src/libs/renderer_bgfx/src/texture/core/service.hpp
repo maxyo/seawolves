@@ -95,9 +95,10 @@ class Service
     void release(std::shared_ptr<Job> &job);
     bool has_room() const;
     // Main thread. Other CPU work for the workers (normal maps derived from height textures,
-    // src/effects/normal_maps.cpp): runs when no transcode is queued. Dropped unrun at shutdown. (The ray bakes
-    // have a thread of their own: fx::PostBake.)
-    void post(std::function<void()> task);
+    // src/effects/normal_maps.cpp): runs when no transcode is queued. Dropped unrun when the service stops or is
+    // configured again; `dropped` then runs instead, on the thread that drops it, so that a caller waiting for the
+    // task learns it will not come. (The ray bakes have a thread of their own: fx::PostBake.)
+    void post(std::function<void()> task, std::function<void()> dropped = {});
     // One bounded IO lane, independent of CPU transcodes. False: caller must retry.
     bool post_cache(std::shared_ptr<CacheTask> ticket, std::function<void()> task);
     enum class CacheBytes
@@ -144,6 +145,7 @@ class Service
     {
         std::function<void()> work;
         std::shared_ptr<CacheTask> cache;
+        std::function<void()> dropped; // post(): run instead of `work` when the task is dropped
     };
     std::deque<Task> tasks_;
     std::deque<Task> cache_tasks_;
