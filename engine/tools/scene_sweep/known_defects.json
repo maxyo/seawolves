@@ -301,6 +301,13 @@
       "file": "Program/characters/characters_init.c and Program/globals.c",
       "error": "RUNTIME ERROR in globals.c(219): assertion failed: Incorrect Index for a character! Wrong Index is ",
       "reason": "CreateCharacters runs the per-town character creators while MAX_CHARACTERS still holds its initial 10 (globals.c); it is set to the real count only after all of them (characters_init.c). Creators that look up a character above 10 with GetCharacterSafe (Caracas, Beliz, Maracaibo: 233, 265, 274) fail its assert. The game's own engine evaluates assert in its release build and reports the same script error (its assert built-in: \"assertion failed: '%s'\" through the compiler's runtime error)."
+    },
+    {
+      "game": "TEHO 1.7.3",
+      "scene": "*",
+      "file": "PROGRAM/Loc_ai/types/LAi_merchant.c",
+      "error": "Audio load/play failed 'RESOURCE/Sounds/merchant'",
+      "reason": "The street merchants' AI template plays the sound \"merchant\" (LAi_merchant.c, LAi_CharacterPlaySound) when a merchant greets the hero; no alias ini of RESOURCE/INI/aliases names it and RESOURCE/Sounds ships no such file. The engine finds neither and reports it; the original game is silent there too. Shows wherever a merchant happens to speak (the boot save's town)."
     }
   ]
 }
