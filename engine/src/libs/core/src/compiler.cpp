@@ -4831,6 +4831,32 @@ bool COMPILER::BC_CallFunction(uint32_t func_code, uint32_t &ip, DATA *&pVResult
             SetError("function '%s' stack error", call_fi.name.c_str());
         SStack.DropStrayValues(check_sp, pVResult);
     }
+    if (call_segment_id == INTERNAL_SEGMENT_ID && pVResult == nullptr && call_return_type != TVOID)
+    {
+        // a built-in that refused its arguments has reported it and pushed nothing: the call still leaves its
+        // type's zero, as the code after it pops a value (an int for a built-in typed by its argument)
+        pVResult = SStack.Push();
+        switch (call_return_type)
+        {
+        case VAR_FLOAT:
+            pVResult->Set(0.0f);
+            break;
+        case VAR_STRING:
+            pVResult->Set(std::string());
+            break;
+        case VAR_PTR:
+            pVResult->SetPtr(0);
+            break;
+        case VAR_OBJECT:
+        case VAR_REFERENCE:
+        case VAR_AREFERENCE:
+            pVResult->SetType(call_return_type);
+            break;
+        default:
+            pVResult->Set(int32_t{0});
+            break;
+        }
+    }
 
     return true;
 }
