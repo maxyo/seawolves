@@ -621,7 +621,7 @@ struct Device final : Object
     // The instanced variant of a vertex shader for `instances` (instances.cpp), UINT32_MAX if none.
     uint32_t instanced_variant(uint32_t vs_id) const;
     // Last before the submit, like bind_palette(): the instance data and the variant's uniforms. False: skipped.
-    bool bind_instances();
+    bool bind_instances(uint32_t primitive_count);
     // The vertices the draw reaches (D3D's MinVertexIndex / NumVertices for indexed draws) in its vertex buffer's CPU
     // copy or its user pointer: false when they cannot be read.
     bool draw_vertices(const DrawCall &call, const LayoutInfo &layout, uint32_t element_count, const uint8_t *&data,

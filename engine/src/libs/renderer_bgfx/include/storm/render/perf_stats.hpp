@@ -58,8 +58,8 @@ struct PerfCounters
     uint64_t specialised_draws = 0;
     // Triangles the backend drew (bgfx::Stats::numPrims of the list and strip topologies), every client.
     uint64_t triangles = 0;
-    // Instanced draws (render/instances.hpp) and the instances they drew.
-    uint64_t instanced_draws = 0, instances = 0;
+    // Instanced draws (render/instances.hpp: the foliage), the triangles and the instances they drew.
+    uint64_t instanced_draws = 0, instanced_triangles = 0, instances = 0;
     // Time, milliseconds.
     double shim_ms = 0; // game thread inside the shim's draw path (D3D9 -> bgfx translation)
     // Its parts: the shadow caster entries (Device::draw_caster, without their textures' realizes), the GPU copies and
@@ -96,7 +96,8 @@ struct PerfCounters
     // draws skipped views programs states uniforms uniform_kb uniform_draws gl_uniforms gl_uniform_kb tex_binds
     // tex_changes tvb_kb tib_kb fans buf_uploads buf_kb tex_uploads tex_kb tex_realizes tex_realize_ms
     // tex_realize_waits shim_ms submit_ms wait_ms gpu_ms tex_mb rt_mb tex_shadow_mb buf_shadow_mb buf_gpu_mb tvb_max_kb
-    // tib_max_kb lamp_face_draws lamp_atlas_clears specialised lamp_map_bakes tris instanced_draws instances.
+    // tib_max_kb lamp_face_draws lamp_atlas_clears specialised lamp_map_bakes tris instanced_draws instanced_tris
+    // instances.
     std::string Summary() const;
 };
 

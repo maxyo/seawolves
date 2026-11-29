@@ -1362,7 +1362,7 @@ bool Device::draw(const DrawCall &call, const LayoutInfo &layout, uint32_t eleme
 
     if (layout.skinned && !bind_palette())
         return false;
-    if (instances && !bind_instances())
+    if (instances && !bind_instances(call.primitive_count))
         return false;
     if (vs_port && s.vs->port->vertex_texture && !bind_vertex_texture(program.vs_id))
         return false;

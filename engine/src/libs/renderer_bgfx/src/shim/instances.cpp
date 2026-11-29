@@ -126,7 +126,7 @@ uint32_t Device::instanced_variant(uint32_t vs_id) const
     return instances->kind == render::EffectsInstances::Kind::Impostor ? impostor : mesh;
 }
 
-bool Device::bind_instances()
+bool Device::bind_instances(uint32_t primitive_count)
 {
     render::InstanceBuffer *buffer = instances->buffer;
     const bgfx::DynamicVertexBufferHandle handle = buffer ? buffer->handle() : bgfx::DynamicVertexBufferHandle{};
@@ -153,6 +153,7 @@ bool Device::bind_instances()
     bgfx::setUniform(u_band, band_values, 2);
     bgfx::setInstanceDataBuffer(handle, instances->first, instances->count);
     ++perf().instanced_draws;
+    perf().instanced_triangles += uint64_t{primitive_count} * instances->count;
     perf().instances += instances->count;
     return true;
 }
