@@ -24,3 +24,9 @@ bool SceneSweep_Storm()
 {
 	return bStorm;
 }
+
+// weather=<kind>: the weathers of this game are named per hour; the sweep sets none of its own.
+void SceneSweep_SetWeather(string kind)
+{
+	SceneSweep_Fail("weather=" + kind + ": this game's weathers are named per hour (SetNextWeather), none is set");
+}

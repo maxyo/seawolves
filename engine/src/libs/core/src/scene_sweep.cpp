@@ -78,6 +78,7 @@ struct Variant
     int after = -1;                   // after=<ms>: the capture this long after the variant draws (-1: --settle)
     int tick = 0;                     // tick=<ms>: a frozen location's time runs this long before the variant settles
     std::vector<std::string> presses; // press=<control>: the game's controls pressed as the variant applies
+    std::string weather;              // weather=clear|cloudy|rain: the day's weather the script sets ("": the game's)
 };
 std::vector<Variant> variants; // STORM_SCENE_SWEEP_VARIANTS split at ';'
 int currentVariant = -1;
@@ -249,6 +250,16 @@ uint32_t variantHour(VS_STACK *stack)
     if (!result)
         return IFUNCRESULT_FAILED;
     result->Set(currentVariant >= 0 ? variants[currentVariant].hour : -1.0f);
+    return IFUNCRESULT_OK;
+}
+
+// The day's weather the current variant sets (weather=clear|cloudy|rain), "" when it keeps the game's.
+uint32_t variantWeather(VS_STACK *stack)
+{
+    auto *result = static_cast<VDATA *>(stack->Push());
+    if (!result)
+        return IFUNCRESULT_FAILED;
+    result->Set(currentVariant >= 0 ? variants[currentVariant].weather : std::string());
     return IFUNCRESULT_OK;
 }
 
@@ -645,8 +656,8 @@ float variantNumber(const std::string &text, const std::string &item, size_t pre
     return value;
 }
 
-// One entry of STORM_SCENE_SWEEP_VARIANTS: its wait=, hour=, look=, look_up=, back=, at=, pos=, above=, away=, press=,
-// after= and tick= items are the sweep's, the rest goes to the renderer.
+// One entry of STORM_SCENE_SWEEP_VARIANTS: its wait=, hour=, weather=, look=, look_up=, back=, at=, pos=, above=,
+// away=, press=, after= and tick= items are the sweep's, the rest goes to the renderer.
 Variant parseVariant(const std::string &text)
 {
     Variant variant;
@@ -704,6 +715,12 @@ Variant parseVariant(const std::string &text)
             if (item.size() == 6)
                 refuseVariant(text, "press= wants a control name of the game (e.g. press=Ship_Fire)");
             variant.presses.push_back(item.substr(6));
+        }
+        else if (has("weather="))
+        {
+            variant.weather = item.substr(8);
+            if (variant.weather != "clear" && variant.weather != "cloudy" && variant.weather != "rain")
+                refuseVariant(text, "weather= wants clear, cloudy or rain");
         }
         else if (has("wait="))
         {
@@ -809,6 +826,7 @@ class SceneSweepLibrary : public SCRIPT_LIBRIARY
         registerFunction("SceneSweepVariants", "int", 0, variantCount);
         registerFunction("SceneSweepVariant", "void", 1, variant);
         registerFunction("SceneSweepVariantHour", "float", 0, variantHour);
+        registerFunction("SceneSweepVariantWeather", "string", 0, variantWeather);
         registerFunction("SceneSweepVariantLook", "float", 0, variantLook);
         registerFunction("SceneSweepVariantLookUp", "float", 0, variantLookUp);
         registerFunction("SceneSweepVariantAt", "string", 1, variantAt);

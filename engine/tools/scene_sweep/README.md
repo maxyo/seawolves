@@ -97,6 +97,9 @@ products are reported in `report.json` (`background`) unless the variant waits f
 - `wait=upscale` the neural ×2 textures (`texture_upscale=1`), `wait=relief` relief generation, `wait=bakes` the
   bake queue (town light, visibility, AO volume, far LODs); repeatable.
 - `hour=<h>` (0..24) shows the variant at that time of day.
+- `weather=clear|cloudy|rain` sets the day's weather in the game's own weather state, the same in every run (the game
+  draws a day's clouds and rain at random): no clouds, the densest dry day its scripts draw, or its second rain type
+  all day. Only for a game that makes its weather from the hour (`weather_by_hour.c`); elsewhere the scene fails.
 - `look=<degrees>` (0..360, locations): instead of following the hero, the camera stands 6 m above him and 4 m behind
   and looks towards that azimuth (from +x towards +z), at a point 25 m ahead and 4 m above his feet.
   With `look_up=<degrees>` (-89..89) it stands 1 m behind him at eye height (1.7 m) and looks along that azimuth

@@ -62,6 +62,7 @@ native float SceneSweepWindAngle();
 native int SceneSweepVariants();
 native void SceneSweepVariant(int index);
 native float SceneSweepVariantHour();
+native string SceneSweepVariantWeather();
 native float SceneSweepVariantLook();
 native float SceneSweepVariantLookUp();
 native string SceneSweepVariantAt(int part);
@@ -280,10 +281,19 @@ void SceneSweep_ApplyVariant(int index)
 	}
 	if(SceneSweep_AtSea()) SceneSweep_ApplySeaVariant(index);
 	float hour = SceneSweepVariantHour();
-	if(hour < 0.0) return;
-	SetCurrentTime(makeint(hour), makeint((hour - makeint(hour)) * 60.0));
-	Weather.Time.time = hour;
-	SceneSweepEvent("variant " + index + " hour " + hour);
+	if(hour >= 0.0)
+	{
+		SetCurrentTime(makeint(hour), makeint((hour - makeint(hour)) * 60.0));
+		Weather.Time.time = hour;
+		SceneSweepEvent("variant " + index + " hour " + hour);
+	}
+	// weather=clear|cloudy|rain: the day's weather, the same every run (the game draws a day's clouds and rain at
+	// random).
+	// (Not "weather": the script's names ignore case, and the game's Weather object is used above.)
+	string dayWeather = SceneSweepVariantWeather();
+	if(dayWeather == "") return;
+	SceneSweep_SetWeather(dayWeather);
+	SceneSweepEvent("variant " + index + " weather " + dayWeather);
 }
 
 // At sea: above=<m> puts the free camera that high over the water (away=<m> back from the hero's ship), looking along
