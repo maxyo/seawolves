@@ -4,6 +4,9 @@
 
 **Русский**
 
+- Caribbean Legend: в описании колонии в книге колоний название колонии из общих строк игры больше не остаётся
+  нераскрытым шаблоном. На сенсорном экране поверх интерфейса больше не рисуются подсказки клавиш и панели игры,
+  которые сенсорный интерфейс показывает сам (имя корабля, состояние орудий по бортам, панель карты мира).
 - Caribbean Legend: на сенсорном экране при каждой загрузке под картинкой — совет игры, набранный крупным шрифтом
   интерфейса; новый уровень героя и уведомления игры с картинками приходят строкой сверху (строка уровня открывает
   способности героя); оглушение героя показано значком у портрета. Кнопка трекера заданий на суше теперь показывает и
@@ -371,6 +374,9 @@
 
 **English**
 
+- Caribbean Legend: the colony description of the colonies book no longer leaves the colony's name from the game's
+  common strings as an unexpanded template. On the touch screen the game's key-cap hints and the panels the touch
+  interface shows itself (the ship's name, the guns' state per side, the world map's panel) no longer draw over it.
 - Caribbean Legend: on the touch screen every load shows the game's tip under the loading picture in the interface's
   own type; the hero's level-up and the game's pictured notifications arrive as a line at the top (the level-up line
   opens the hero's abilities); a stunned hero shows an icon by the portrait. The land quest-tracker button now shows

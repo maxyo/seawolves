@@ -54,7 +54,7 @@ struct LegacyLayer
     std::string_view name;
     LegacyLayerKind kind;
 };
-inline constexpr std::array<LegacyLayer, 14> kLegacyLayers{{
+inline constexpr std::array<LegacyLayer, 15> kLegacyLayers{{
     {"land interface", LegacyLayerKind::Hud},        // location images and texts: the touch HUD's location line
     {"land equipment", LegacyLayerKind::Hud},        // weapon, potion and ammunition panel of the land interface
     {"land command list", LegacyLayerKind::Hud},     // stock action list: the touch HUD's sheet
@@ -62,6 +62,7 @@ inline constexpr std::array<LegacyLayer, 14> kLegacyLayers{{
     {"active perk icons", LegacyLayerKind::Hud},     // perk icons over the time control
     {"timer bar", LegacyLayerKind::Hud},             // countdown bar
     {"interface cursor", LegacyLayerKind::Hud},      // mouse pointer of the original interface
+    {"host dynamic groups", LegacyLayerKind::Hud},   // a host's `dynamic` groups (CL key-cap hints, ship name, guns)
     {"loading spinner", LegacyLayerKind::Hud},       // loading/saving spinner
     {"loading tip", LegacyLayerKind::Hud},           // the game's tip under the loading picture: the UI's cover
     {"world map instruments", LegacyLayerKind::Hud}, // compass, date, coordinates, flag: the touch HUD's instruments

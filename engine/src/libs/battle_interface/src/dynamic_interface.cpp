@@ -1,3 +1,6 @@
+#ifdef STORM_TOUCH_UI
+#include <platform/android_hud_presenter.hpp>
+#endif
 #include "dynamic_interface.h"
 
 #include "bi_utils.h"
@@ -168,6 +171,10 @@ void DynamicInterfaceService::DrawHost(uint32_t host, ATTRIBUTES *hostRoot, cons
     {
         if (group->root->GetAttributeAsDword("visible", 1) == 0)
             continue;
+#ifdef STORM_TOUCH_UI
+        if (group->implicit && storm::android::legacyDrawRefused("host dynamic groups"))
+            continue;
+#endif
         if (group->every_frame || group->refresh)
             Build(*group);
         group->images->Render();
