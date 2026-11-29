@@ -699,6 +699,7 @@
   "ship.morale": "Мораль",
   "ship.shares": "Доли команды",
   "ship.raise_morale": "Поднять мораль",
+  "ship.train_crew": "Тренировать команду",
   "ship.goods": "Товар",
   "ship.no_cargo": "Трюм пуст",
   "ship.overboard": "За борт",

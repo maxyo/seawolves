@@ -699,6 +699,7 @@
   "ship.morale": "Morale",
   "ship.shares": "Crew shares",
   "ship.raise_morale": "Raise morale",
+  "ship.train_crew": "Train the crew",
   "ship.goods": "Goods",
   "ship.no_cargo": "The hold is empty",
   "ship.overboard": "Overboard",

@@ -4,6 +4,9 @@
 
 **Русский**
 
+- Caribbean Legend: на экране корабля — специализация и черта корабля с описанием игры, боеприпасы корабля, строка
+  орудий открывает окно орудий игры, на вкладке «Команда» — кнопки «Поднять мораль» и «Тренировать команду» (их цену
+  спрашивает окно самой игры).
 - Caribbean Legend: в «Нациях» — мощь эскадры с её кораблями, угроза со значками наций и торговая лицензия, как их
   показывает окно игры, а не одной строкой текста в «Прочем».
 - Caribbean Legend: торговля предметами показана сенсорным экраном: предметы героя и торговца — одним списком, предмет,
@@ -346,6 +349,9 @@
 
 **English**
 
+- Caribbean Legend: the ship screen shows the ship's speciality and trait with the game's description, the ship's
+  ammunition, the guns' row opens the game's guns window, and the crew page has «Raise morale» and «Train the crew»
+  (the game's own popup asks their price).
 - Caribbean Legend: Nations shows the squadron's power with its ships, the threat with each nation's mark and the trade
   licence as the game's window shows them, instead of one line of text under «Other».
 - Caribbean Legend: the item trade is shown by the touch screen: the hero's and the merchant's items in one list, an

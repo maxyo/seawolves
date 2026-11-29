@@ -42,6 +42,14 @@ int GetGoodQuantityByWeight(int good, int weight)
 	return weight;
 }
 
+// The ship window's tooltip of a ship trait (ship.c's interface utils): a heading and the trait's name and description.
+void SetShipPerksTooltip(ref chr, string node, ref header, ref text, ref more, ref last, ref picture, ref group, ref groupPicture)
+{
+	header = "Trait heading " + node;
+	text = "Trait name\nWhat the trait does";
+	last = "More of it";
+}
+
 #define MAX_LOYALITY 35
 
 ref GetCharacter(int index)

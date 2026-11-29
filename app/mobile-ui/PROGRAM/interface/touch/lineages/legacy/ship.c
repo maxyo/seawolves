@@ -176,6 +176,17 @@ void TouchLegShip_Question(aref model, aref out)
 		TouchLegLib_Lines(model, "PARTITION_WINDOW_TEXT", lines, "l");
 		accept = "PARTITION_OK";
 	}
+	object asked;
+	if (accept == "" && TouchLegLib_Question(model, &asked))
+	{
+		// Caribbean Legend's own confirmation (the crew's morale and training): its text, its yes
+		object said;
+		TouchLegLib_Asked(model, &said);
+		out.question.kind = "question";
+		out.question.title = "";
+		out.question.text = TouchLib_Trim(UiPlainText(said.question));
+		accept = asked.yes;
+	}
 	if (accept == "") return;
 	aref button;
 	makearef(button, out.question.accept);
@@ -207,12 +218,14 @@ void TouchLegShip_Cannons(aref model, ref chr, aref out)
 	{
 		string letter = TouchLegShip_Letters[s];
 		string qty = "CANNONS_QTY_" + letter;
+		if (!CheckAttribute(model, qty)) continue; // a side the window writes no count of has no guns
 		bool can = false;
 		if (CheckAttribute(model, "CANNONS_LEFT_" + letter)) can = UiOffers("CANNONS_LEFT_" + letter, "press");
 		if (CheckAttribute(model, "CANNONS_RIGHT_" + letter))
 			can = can || UiOffers("CANNONS_RIGHT_" + letter, "press");
 		object side = {key = TouchLegShip_Sides[s], now = UiAmount(TouchLegLib_Label(model, qty), qty),
-		               most = GetBortCannonsQtyMax(chr, TouchLegShip_Borts[s]), can = can};
+		               most = GetBortCannonsQtyMax(chr, TouchLegShip_Borts[s]), can = can,
+		               text = TouchLib_Trim(UiOneLine(TouchLegLib_Label(model, "CANNONS_TEXT_" + letter)))};
 		aref at = TouchLib_Add(sides, "s");
 		CopyAttributes(at, &side);
 	}
@@ -271,15 +284,17 @@ void TouchAdpShip_Exchange(aref ui)
 
 void TouchAdpShip_Guns(aref ui)
 {
-	aref model = TouchLegLib_Model(ui);
-	int k = TouchLegLib_RowOf(model, "TABLE_OTHER", "CannonType");
-	if (k < 0) UiError("ship: no guns row to open");
-	TouchLegLib_Act(model, "TABLE_OTHER", k, "activate");
+	TouchAdpShipFigures_Guns(ui, TouchLegLib_Model(ui));
 }
 
 void TouchAdpShip_Morale(aref ui)
 {
 	UiSend("CREW_MORALE_BUTTON", "press", "");
+}
+
+void TouchAdpShip_Training(aref ui)
+{
+	UiSend("CREW_EXP_BUTTON", "press", "");
 }
 
 void TouchAdpShip_Shares(aref ui)
@@ -290,6 +305,13 @@ void TouchAdpShip_Shares(aref ui)
 void TouchAdpShip_Accept(aref ui)
 {
 	if (CheckAttribute(ui, "model.PARTITION_OK")) { UiSend("PARTITION_OK", "press", ""); return; }
+	aref model = TouchLegLib_Model(ui);
+	object asked;
+	if (!CheckAttribute(model, "REMOVE_ACCEPT_OFFICER") && TouchLegLib_Question(model, &asked))
+	{
+		UiSend(asked.yes, "press", "");
+		return;
+	}
 	if (!CheckAttribute(ui, "model.REMOVE_ACCEPT_OFFICER")) UiError("ship: an accept with no question open");
 	UiSend("REMOVE_ACCEPT_OFFICER", "press", "");
 }
@@ -306,6 +328,8 @@ void TouchAdpShip_Close(aref ui)
 			if (UiOffers(node, "press")) { UiSend(node, "press", ""); return; }
 		}
 	}
+	object asked;
+	if (TouchLegLib_Question(model, &asked) && asked.no != "") { UiSend(asked.no, "press", ""); return; }
 	UiError("ship: no window to close");
 }
 

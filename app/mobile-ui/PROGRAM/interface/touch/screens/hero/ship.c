@@ -155,6 +155,21 @@ void TouchShip_Overview(aref game, aref view)
 		aref fact = TouchLib_Item(game, "facts", f);
 		if (fact.icon == "money") TouchShip_Row(right, "money", UiText("ship.upkeep"), fact.title, UiText("hero.per_month"));
 	}
+	// The ship's traits: a row each, its description read on a tap.
+	for (int t = 0; t < TouchLib_Count(game, "traits"); t++)
+	{
+		aref trait = TouchLib_Item(game, "traits", t);
+		aref traitRow = TouchShip_Row(right, "", trait.title, trait.name + "  ›", "");
+		TouchLib_Copy(traitRow, "cells.c0.image", trait, "image");
+		traitRow.id = "trait-" + t;
+	}
+	// The supplies as the window writes them, a picture and its count each.
+	for (int u = 0; u < TouchLib_Count(game, "supplies"); u++)
+	{
+		aref supply = TouchLib_Item(game, "supplies", u);
+		aref supplyRow = TouchShip_Row(left, "", "", supply.value, "");
+		TouchLib_Copy(supplyRow, "cells.c0.image", supply, "image");
+	}
 	// The right column is a list that can be tapped (the guns' row opens their window); its other rows do nothing.
 	if (GetAttributesNum(right) > 0) UiOn("stats-right", "row");
 }
@@ -173,9 +188,14 @@ void TouchShip_Crew(aref game, aref view)
 		crew.mark = 0;
 		if (full >= 0)
 		{
-			crew.limits = UiText("common.of") + " " + full + " · " + UiText("ship.min_short") + " " + game.crew.least;
+			crew.limits = UiText("common.of") + " " + full;
 			crew.value = TouchShip_Percent(sti(game.crew.count), full);
-			crew.mark = TouchShip_Percent(sti(game.crew.least), full);
+			// a window that writes no least crew (-1) has no mark of it
+			if (sti(game.crew.least) >= 0)
+			{
+				crew.limits = crew.limits + " · " + UiText("ship.min_short") + " " + game.crew.least;
+				crew.mark = TouchShip_Percent(sti(game.crew.least), full);
+			}
 		}
 		TouchLib_Copy(crew, "groups", game, "quality.groups");
 		crew.moraleLabel = UiText("ship.morale");
@@ -195,6 +215,11 @@ void TouchShip_Crew(aref game, aref view)
 	{
 		makearef(from2, game.morale);
 		TouchLib_Button(actions, "crew-morale", UiText("ship.raise_morale"), "primary", from2);
+	}
+	if (CheckAttribute(game, "training"))
+	{
+		makearef(from2, game.training);
+		TouchLib_Button(actions, "crew-training", UiText("ship.train_crew"), "primary", from2);
 	}
 }
 
@@ -443,7 +468,9 @@ void TouchShip_Sheet(aref game, aref view)
 		if (now > ports) ports = now;
 		aref at = TouchLib_Add(sides, "s");
 		at.id = "guns-" + side.key;
-		object q = {value = now, min = 0, max = ports, label = UiText("yard." + side.key), all = false, dense = true,
+		string named = UiText("yard." + side.key);
+		if (side.text != "") named = side.text; // the game's words of a side name it
+		object q = {value = now, min = 0, max = ports, label = named, all = false, dense = true,
 		            disabled = most <= 0 || !sti(side.can)};
 		q.steps.s0 = 1;
 		aref to;
@@ -636,6 +663,12 @@ void TouchShip_Tap()
 	if (id == "ship-rename") { TouchAdpShip_Rename(ui, UiText("ship.rename")); return; }
 	if (id == "stats-right")
 	{
+		if (TouchLib_StartsWith(value, "trait-"))
+		{
+			aref read = TouchLib_Item(game, "traits", sti(TouchLib_Cut(value, 6, strlen(value))));
+			UiRead(read.title, read.text);
+			return;
+		}
 		if (value != "guns" || !sti(game.guns.can)) return;
 		TouchAdpShip_Guns(ui);
 		UiHold();
@@ -703,6 +736,7 @@ void TouchShip_Tap()
 	if (id == "ship-exchange") TouchAdpShip_Exchange(ui);
 	else if (id == "crew-shares") TouchAdpShip_Shares(ui);
 	else if (id == "crew-morale") TouchAdpShip_Morale(ui);
+	else if (id == "crew-training") TouchAdpShip_Training(ui);
 	else if (id == "dialog-accept") TouchAdpShip_Accept(ui);
 	else if (id == "goods-drop") TouchAdpShip_Overboard(ui);
 	else if (id == "goods-mine") TouchAdpShip_Mine(ui);

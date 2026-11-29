@@ -2,7 +2,9 @@
 // The ship's own lines of Caribbean Legend's window, which it binds (implements contracts/ship_figures.c): its window writes the ship's figures
 // as words and numbers of their own (TABLE_OTHER: the game's picture, caption and value) beside the gauges it fills
 // for the hull, the crew and the sails, the crew's experience and morale as words in TABLE_CREW with the figures it wrote them from in its
-// userdata, and the upkeep and the ship's power as captions.
+// userdata, and the upkeep and the ship's power as captions. Its guns' count row opens its guns' window
+// (CANNONS_BUTTON); its crew's morale and training are buttons whose costs the game asks in its own popup; the ship's
+// traits are pictures the window's own tooltip function describes; the supplies a table of pictures and counts.
 
 void TouchAdpShipFigures_Read(aref ui, aref model, ref chr, aref out)
 {
@@ -39,6 +41,13 @@ void TouchAdpShipFigures_Read(aref ui, aref model, ref chr, aref out)
 			continue;
 		}
 		if (gauges && row.id == "Crew") continue;
+		if (row.id == "CannonType" && CheckAttribute(model, "CANNONS_BUTTON"))
+		{
+			out.guns.label = label;
+			out.guns.text = value;
+			out.guns.can = UiOffers("CANNONS_BUTTON", "press");
+			continue;
+		}
 		aref line = TouchLib_Add(written, "r");
 		line.label = label;
 		line.value = value;
@@ -86,4 +95,68 @@ void TouchAdpShipFigures_Read(aref ui, aref model, ref chr, aref out)
 	aref quality;
 	makearef(quality, out.quality);
 	TouchLegLib_Crew(model, "TABLE_CREW", "", chr, quality);
+	TouchLegLib_ButtonAs(model, "CREW_MORALE_BUTTON", out, "morale");
+	TouchLegLib_ButtonAs(model, "CREW_EXP_BUTTON", out, "training");
+	TouchClShipFigures_Traits(model, chr, out);
+	TouchClShipFigures_Supplies(model, out);
+}
+
+// The ship's speciality and trait (SHIP_PERK1, SHIP_PERK2), described by the window's tooltip function.
+void TouchClShipFigures_Traits(aref model, ref chr, aref out)
+{
+	aref traits;
+	makearef(traits, out.traits);
+	for (int n = 1; n <= 2; n++)
+	{
+		string node = "SHIP_PERK" + n;
+		object image;
+		if (!TouchLegLib_NodeImage(model, node, &image)) continue;
+		string header = "";
+		string text = "";
+		string more = "";
+		string last = "";
+		string picture = "";
+		string group = "";
+		string groupPicture = "";
+		call ("SetShipPerksTooltip")(chr, node, &header, &text, &more, &last, &picture, &group, &groupPicture);
+		aref at = TouchLib_Add(traits, "t");
+		aref shown;
+		makearef(shown, at.image);
+		CopyAttributes(shown, &image);
+		at.title = TouchLib_Trim(UiPlainText(header));
+		string plain = TouchLib_Trim(UiPlainText(text));
+		int line = findSubStr(plain, TouchLib_Newline(), 0);
+		at.name = plain;
+		if (line > 0) at.name = TouchLib_Cut(plain, 0, line);
+		at.text = TouchLegLib_StockText(UiPlainText(text + TouchLib_Newline() + last));
+	}
+}
+
+// The supplies TABLE_SUPPLIES writes: each cell a good's picture and its count as the window writes it.
+void TouchClShipFigures_Supplies(aref model, aref out)
+{
+	aref supplies;
+	makearef(supplies, out.supplies);
+	for (int r = 0; r < TouchLib_Count(model, "TABLE_SUPPLIES.rows"); r++)
+	{
+		aref row = TouchLib_Item(model, "TABLE_SUPPLIES.rows", r);
+		aref cells;
+		makearef(cells, row.cells);
+		for (int c = 0; c < GetAttributesNum(cells); c++)
+		{
+			aref cell = GetAttributeN(cells, c);
+			object image;
+			if (!TouchLegLib_Image(cell, &image)) continue;
+			aref at = TouchLib_Add(supplies, "s");
+			aref shown;
+			makearef(shown, at.image);
+			CopyAttributes(shown, &image);
+			at.value = TouchLib_Trim(cell.text);
+		}
+	}
+}
+
+void TouchAdpShipFigures_Guns(aref ui, aref model)
+{
+	UiSend("CANNONS_BUTTON", "press", "");
 }

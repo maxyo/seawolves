@@ -1255,6 +1255,93 @@
         "icon": "",
         "image": {
          "kind": "item",
+         "texture": "atlas:GOODS/Balls"
+        },
+        "lines": 2,
+        "text": ""
+       },
+       {
+        "bold": true,
+        "text": "x�xx"
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "icon": "",
+        "image": {
+         "kind": "item",
+         "texture": "atlas:GOODS/Bombs"
+        },
+        "lines": 2,
+        "text": ""
+       },
+       {
+        "bold": true,
+        "text": "x�xx"
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "icon": "",
+        "image": {
+         "kind": "item",
+         "texture": "atlas:GOODS/Grapes"
+        },
+        "lines": 2,
+        "text": ""
+       },
+       {
+        "bold": true,
+        "text": "x�xx"
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "icon": "",
+        "image": {
+         "kind": "item",
+         "texture": "atlas:GOODS/Knippels"
+        },
+        "lines": 2,
+        "text": ""
+       },
+       {
+        "bold": true,
+        "text": "x�xx"
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "icon": "",
+        "image": {
+         "kind": "item",
+         "texture": "atlas:GOODS/Powder"
+        },
+        "lines": 2,
+        "text": ""
+       },
+       {
+        "bold": true,
+        "text": "x�xx"
+       }
+      ]
+     }
+    ],
+    "right": [
+     {
+      "cells": [
+       {
+        "icon": "",
+        "image": {
+         "kind": "item",
          "texture": "atlas:EQUIP_ICONS/Maneuver"
         },
         "lines": 2,
@@ -1265,9 +1352,7 @@
         "text": "xxxxxxxxxxxx"
        }
       ]
-     }
-    ],
-    "right": [
+     },
      {
       "cells": [
        {
@@ -1282,23 +1367,6 @@
        {
         "bold": true,
         "text": "12 / 16 xxxxxx"
-       }
-      ]
-     },
-     {
-      "cells": [
-       {
-        "icon": "",
-        "image": {
-         "kind": "item",
-         "texture": "atlas:EQUIP_ICONS/Cannon"
-        },
-        "lines": 2,
-        "text": "xxxxx"
-       },
-       {
-        "bold": true,
-        "text": "20 xxxxxx"
        }
       ]
      },
@@ -1329,6 +1397,57 @@
         "text": "110 / 110"
        }
       ]
+     },
+     {
+      "cells": [
+       {
+        "icon": "cannon",
+        "lines": 2,
+        "sub": "<ship.by_sides>",
+        "text": "xxxxx"
+       },
+       {
+        "bold": true,
+        "text": "20 xxxxxx  ›"
+       }
+      ],
+      "id": "guns"
+     },
+     {
+      "cells": [
+       {
+        "icon": "",
+        "image": {
+         "kind": "item",
+         "texture": "atlas:PERKS_SHIPS/special0"
+        },
+        "lines": 2,
+        "text": "Trait heading SHIP_PERK1"
+       },
+       {
+        "bold": true,
+        "text": "Trait name  ›"
+       }
+      ],
+      "id": "trait-0"
+     },
+     {
+      "cells": [
+       {
+        "icon": "",
+        "image": {
+         "kind": "item",
+         "texture": "atlas:PERKS_SHIPS/trait02"
+        },
+        "lines": 2,
+        "text": "Trait heading SHIP_PERK2"
+       },
+       {
+        "bold": true,
+        "text": "Trait name  ›"
+       }
+      ],
+      "id": "trait-1"
      }
     ],
     "tab": "overview",
@@ -2557,7 +2676,9 @@
         "text": "8.2 xxxx"
        }
       ]
-     },
+     }
+    ],
+    "right": [
      {
       "cells": [
        {
@@ -2574,9 +2695,7 @@
         "text": "xxxxxxxxxxxx"
        }
       ]
-     }
-    ],
-    "right": [
+     },
      {
       "cells": [
        {
@@ -2591,23 +2710,6 @@
        {
         "bold": true,
         "text": "12 / 16 xxxxxx"
-       }
-      ]
-     },
-     {
-      "cells": [
-       {
-        "icon": "",
-        "image": {
-         "kind": "item",
-         "texture": "atlas:EQUIP_ICONS/Cannon"
-        },
-        "lines": 2,
-        "text": "xxxxx"
-       },
-       {
-        "bold": true,
-        "text": "20 xxxxxx"
        }
       ]
      },
@@ -2638,6 +2740,57 @@
         "text": "110 / 110"
        }
       ]
+     },
+     {
+      "cells": [
+       {
+        "icon": "cannon",
+        "lines": 2,
+        "sub": "<ship.by_sides>",
+        "text": "xxxxx"
+       },
+       {
+        "bold": true,
+        "text": "20 xxxxxx  ›"
+       }
+      ],
+      "id": "guns"
+     },
+     {
+      "cells": [
+       {
+        "icon": "",
+        "image": {
+         "kind": "item",
+         "texture": "atlas:PERKS_SHIPS/special0"
+        },
+        "lines": 2,
+        "text": "Trait heading SHIP_PERK1"
+       },
+       {
+        "bold": true,
+        "text": "Trait name  ›"
+       }
+      ],
+      "id": "trait-0"
+     },
+     {
+      "cells": [
+       {
+        "icon": "",
+        "image": {
+         "kind": "item",
+         "texture": "atlas:PERKS_SHIPS/trait02"
+        },
+        "lines": 2,
+        "text": "Trait heading SHIP_PERK2"
+       },
+       {
+        "bold": true,
+        "text": "Trait name  ›"
+       }
+      ],
+      "id": "trait-1"
      }
     ],
     "tab": "overview",

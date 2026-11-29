@@ -796,7 +796,14 @@
             ["TABLE_CREW", "choice|table"], ["TEXT_MONEY_SHIP", "text"], ["TEXT_SHIP_POWER", "text"],
             ["NODE_TITLES", "text"], ["TABBTN_*", "image"], ["TABSTR_*", "text"], ["QTY_*", "text|button|edit|image"],
             ["REMOVE_*", "text|button"], ["I_*", "button"], ["A_*", "image"], ["STR_BUTTONS", "text"],
-            ["MONEY", "text"], ["WEIGHT", "text"], ["Dublon", "text"], ["KEY_STRS", "text"]
+            ["MONEY", "text"], ["WEIGHT", "text"], ["Dublon", "text"], ["KEY_STRS", "text"],
+            ["CREW_EXP_BUTTON", "button"], ["CREW_MORALE_BUTTON", "button"], ["CANNONS_BUTTON", "button"],
+            ["SHIP_PERK*", "image"], ["TABLE_SUPPLIES", "choice|table"], ["SUPPLYGOLD", "image"], ["BAR_Crew*", "image"],
+            ["CANNONS_*", "text|button|image|table|choice"], ["CANNON_*", "text|image"], ["cannon*", "image"],
+            ["SET_CANNONS_*", "button"], ["BORT_LAYOUT_*", "image"], ["TABLE_CANNON_STATS", "choice|table"],
+            ["PICTURE_CANNONS_WEIGHT", "image"], ["OK_BUTTON_CONFIRMATION_POPUP", "button"],
+            ["CANCEL_BUTTON_CONFIRMATION_POPUP", "button"], ["TEXT_CONFIRMATION_POPUP", "text"],
+            ["RICH_TEXT_CONFIRMATION_POPUP", "text"]
           ],
           "data": {"hold": "TABBTN_2"}
         }

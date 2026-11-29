@@ -18,7 +18,9 @@
 //   guns.{label, text (calibre and count as the game writes them), caliber (the biggest the ship takes), can (opens
 //     the guns' window)}
 //   facts.f<k>.{icon ("food", "money"), title, meta}: the game's lines on food and upkeep
-//   morale, shares (absent: not offered).{label, can, reason}: the game's buttons
+//   morale, training, shares (absent: not offered).{label, can, reason}: the game's buttons (training: the crew's)
+//   traits.t<k>.{image, title, name, text}: the ship's own traits as the game describes them (absent: none)
+//   supplies.s<k>.{image, value}: the ship's supplies as the window writes them (absent: none)
 //   holdPage (the window shows the hold on a page of its own, not shown now: Hold turns to it)
 //   heads.{name, count, weight, pack, packWeight}; goods.g<k>.{key, label, image (absent: none), count, weight, pack,
 //     packWeight, can}
@@ -28,13 +30,14 @@
 //     accept.{label, can, reason}}
 //   cannons (absent: the guns' window closed).{title, fitted, stock.{label, count}, calibres.c<k>.{key (the game's
 //     good of the guns), label, sub, image, count, selected, can}, sides.s<k>.{key ("bow", "port", "starboard",
-//     "stern"), now, most, can}, fit, remove, ok (absent: none).{label, can, reason}}
+//     "stern"), now, most, can, text (the game's words of the side, "" none)}, fit, remove, ok (absent: none).{label, can, reason}}
 extern void TouchAdpShip_State(aref ui, aref out);
 extern void TouchAdpShip_Ship(aref ui, int ship);              // ships s<k>
 extern void TouchAdpShip_Rename(aref ui, string title);        // in a tap: the player names the ship in the game's field
 extern void TouchAdpShip_Exchange(aref ui);
 extern void TouchAdpShip_Guns(aref ui);                        // the guns' window opened
 extern void TouchAdpShip_Morale(aref ui);
+extern void TouchAdpShip_Training(aref ui);
 extern void TouchAdpShip_Shares(aref ui);
 extern void TouchAdpShip_Accept(aref ui);                      // the question answered yes
 extern void TouchAdpShip_Close(aref ui);                       // the window open closed

@@ -699,6 +699,7 @@
   "ship.morale": "Moral",
   "ship.shares": "Partes de la tripulación",
   "ship.raise_morale": "Subir la moral",
+  "ship.train_crew": "Entrenar a la tripulación",
   "ship.goods": "Mercancía",
   "ship.no_cargo": "La bodega está vacía",
   "ship.overboard": "Por la borda",

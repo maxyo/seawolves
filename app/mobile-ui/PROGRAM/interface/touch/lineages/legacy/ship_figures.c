@@ -86,3 +86,10 @@ void TouchLegShipFigures_Pair(string text, string what, aref out)
 	if (slash >= 0) out.most = UiAmount(TouchLib_Cut(text, slash + 1, strlen(text)), what);
 }
 
+// The guns' row of the window's lines opens their window (its activate).
+void TouchAdpShipFigures_Guns(aref ui, aref model)
+{
+	int k = TouchLegLib_RowOf(model, "TABLE_OTHER", "CannonType");
+	if (k < 0) UiError("ship: no guns row to open");
+	TouchLegLib_Act(model, "TABLE_OTHER", k, "activate");
+}
