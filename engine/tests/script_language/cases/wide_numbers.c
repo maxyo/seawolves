@@ -57,6 +57,42 @@ int test_bit_functions_are_64_bit()
 	return shl(1, 40) == 1099511627776 && argb(255, 0, 0, 0) == 4278190080 && shr(-1099511627776, 40) == -1 && and(4294967297, 4294967296) == 4294967296;
 }
 
+// | & << >> ~ |= &= on 64 bits: >> fills with zeros, a count of 64 or more (a negative one too) gives 0
+int test_bit_operators_are_64_bit()
+{
+	int high = 4294967296;
+	int joined = high;
+	joined |= 1;
+	int masked = 8589934591;
+	masked &= high;
+	int one = 1;
+	int minus = -1;
+	int sixtyfour = 64;
+	return (4278190080 | one) == 4278190081 && (high | one) == 4294967297 && (8589934591 & high) == high && (one << 40) == 1099511627776 && (one << sixtyfour) == 0 && (one << minus) == 0 && (minus >> 60) == 15 && (high >> 32) == 1 && ~high == -4294967297 && joined == 4294967297 && masked == high;
+}
+
+// expect-runtime-error: bit operation on a
+int fail_bit_operation_on_a_float()
+{
+	float half = 0.5;
+	int result = 1 | half;
+	return 0;
+}
+
+// a NaN is false for && and || and bool(), as for if (storing it is an error; a 1 here fails the check)
+// expect-runtime-error: NAN ERROR
+int fail_nan_is_false_in_and_or()
+{
+	float nan = stf("nan");
+	int seen = 0;
+	if (nan && 1) seen++;
+	if (nan || 0) seen++;
+	if (1 && nan) seen++;
+	if (0 || nan) seen++;
+	if (bool(nan)) seen++;
+	return seen != 0;
+}
+
 int test_float_attribute_text()
 {
 	object holder;
@@ -91,6 +127,14 @@ int test_not_of_a_float()
 	float half = 0.5;
 	float zero = 0.0;
 	return !half == 0 && !zero == 1;
+}
+
+// !NaN is 1 (storing it is an error; a 1 here fails the check)
+// expect-runtime-error: NAN ERROR
+int fail_not_of_nan()
+{
+	float nan = stf("nan");
+	return !nan != 1;
 }
 
 int test_abs_sqr_rand_read_wide()
@@ -128,7 +172,29 @@ int Wide(int value = 4294967297, float tenth = 0.1)
 int test_defaults_globals_defines_literals()
 {
 	object holder = { tenth = 0.1 };
-	return Wide() && gWide == 4294967297 && string(gTenth) == "0.1" && WIDE_DEFINE == 4294967297 && WIDE_HEX == 4278190080 && WIDE_HEX_BEYOND_32_BITS == 8573157376 && gHolder.tenth == "0.1" && string(WIDE_TENTH) == "0.1" && holder.tenth == "0.1" && 18446744073709551615 == -1;
+	return Wide() && gWide == 4294967297 && string(gTenth) == "0.1" && WIDE_DEFINE == 4294967297 && WIDE_HEX == 4278190080 && WIDE_HEX_BEYOND_32_BITS == 8573157376 && gHolder.tenth == "0.1" && string(WIDE_TENTH) == "0.1" && holder.tenth == "0.1" && 18446744073709551615 == -1 && 18446744073709551616 == 0;
+}
+
+// expect-runtime-error: Negative func 'sqrt' argument
+int fail_sqrt_of_nan()
+{
+	float nan = stf("nan");
+	float root = sqrt(nan);
+	return 0;
+}
+
+// expect-runtime-error: Negative func 'sqrt' argument
+int fail_sqrt_of_a_negative_int()
+{
+	int root = sqrt(-4);
+	return 0;
+}
+
+// expect-runtime-error: Illegal func 'asin' argument
+int fail_asin_beyond_one()
+{
+	float angle = asin(2.0);
+	return 0;
 }
 
 // expect-runtime-error: Divide by zero

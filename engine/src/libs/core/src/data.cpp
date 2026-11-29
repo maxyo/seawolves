@@ -1119,7 +1119,7 @@ bool DATA::Truth()
     case VAR_PTR:
         return pValue != 0;
     case VAR_FLOAT:
-        return fValue != 0.0;
+        return storm::script::Numbers::boolOperand(fValue);
     case VAR_STRING:
         // attribute values are strings: "0", "" and "false" are false
         return !sValue.empty() && sValue != "0" && !storm::iEquals(sValue, "false");
@@ -1303,11 +1303,6 @@ bool DATA::Power(DATA *pV)
     }
     pV->Get(lV);
     return RaiseTo(lV);
-}
-
-bool DATA::Power(int32_t Deg)
-{
-    return RaiseTo(Deg);
 }
 
 bool DATA::RaiseTo(int64_t Deg)
@@ -2248,13 +2243,13 @@ bool DATA::CompareAndSetResult(DATA *pV, S_TOKEN_TYPE op)
                     Set(0);
                 break;
             case OP_BOOL_AND:
-                if (lValue != 0 && pV->fValue != 0)
+                if (lValue != 0 && storm::script::Numbers::boolOperand(pV->fValue))
                     Set(1);
                 else
                     Set(0);
                 break;
             case OP_BOOL_OR:
-                if (lValue != 0 || pV->fValue != 0)
+                if (lValue != 0 || storm::script::Numbers::boolOperand(pV->fValue))
                     Set(1);
                 else
                     Set(0);
@@ -2309,13 +2304,13 @@ bool DATA::CompareAndSetResult(DATA *pV, S_TOKEN_TYPE op)
                     Set(0);
                 break;
             case OP_BOOL_AND:
-                if (fValue != 0 && pV->lValue != 0)
+                if (storm::script::Numbers::boolOperand(fValue) && pV->lValue != 0)
                     Set(1);
                 else
                     Set(0);
                 break;
             case OP_BOOL_OR:
-                if (fValue != 0 || pV->lValue != 0)
+                if (storm::script::Numbers::boolOperand(fValue) || pV->lValue != 0)
                     Set(1);
                 else
                     Set(0);
@@ -2362,13 +2357,13 @@ bool DATA::CompareAndSetResult(DATA *pV, S_TOKEN_TYPE op)
                     Set(0);
                 break;
             case OP_BOOL_AND:
-                if (fValue != 0 && pV->fValue != 0)
+                if (storm::script::Numbers::boolOperand(fValue) && storm::script::Numbers::boolOperand(pV->fValue))
                     Set(1);
                 else
                     Set(0);
                 break;
             case OP_BOOL_OR:
-                if (fValue != 0 || pV->fValue != 0)
+                if (storm::script::Numbers::boolOperand(fValue) || storm::script::Numbers::boolOperand(pV->fValue))
                     Set(1);
                 else
                     Set(0);
@@ -2444,7 +2439,7 @@ bool DATA::BoolConvert()
             Set(0);
         break;
     case VAR_FLOAT:
-        if (fValue != 0)
+        if (storm::script::Numbers::boolOperand(fValue))
             Set(1);
         else
             Set(0);

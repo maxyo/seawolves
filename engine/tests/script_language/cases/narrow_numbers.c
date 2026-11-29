@@ -136,3 +136,10 @@ int fail_int_modulo_a_float_below_one()
 	int result = 7 % 0.5;
 	return 0;
 }
+
+// !x of a float tests the float converted to an int: !0.5 is 1
+int test_not_of_a_float_truncates()
+{
+	float half = 0.5;
+	return !half == 1;
+}

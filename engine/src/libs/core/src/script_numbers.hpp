@@ -49,6 +49,27 @@ struct NarrowNumbers
     {
         return b == -1 ? 0 : static_cast<int32_t>(a) % static_cast<int32_t>(b);
     }
+    // | & << >> ~ on 32 bits; >> fills with zeros, and a count of 32 or more (a negative one too) gives 0
+    static int64_t bitOr(int64_t a, int64_t b)
+    {
+        return static_cast<int32_t>(a | b);
+    }
+    static int64_t bitAnd(int64_t a, int64_t b)
+    {
+        return static_cast<int32_t>(a & b);
+    }
+    static int64_t shiftLeft(int64_t a, int64_t count)
+    {
+        return static_cast<uint32_t>(count) < 32 ? static_cast<int32_t>(static_cast<uint32_t>(a) << count) : 0;
+    }
+    static int64_t shiftRight(int64_t a, int64_t count)
+    {
+        return static_cast<uint32_t>(count) < 32 ? static_cast<int32_t>(static_cast<uint32_t>(a) >> count) : 0;
+    }
+    static int64_t bitNot(int64_t a)
+    {
+        return static_cast<int32_t>(~a);
+    }
     // Of two NaNs the left one, as x86's addss/mulss on the old float32 slots gave it; the compiler may put the
     // operands of a commutative operation either way round, so the choice is made here.
     static double addFloat(double a, double b)
@@ -120,10 +141,15 @@ struct NarrowNumbers
     {
         return static_cast<float>(atof(text));
     }
-    // a float tested by if, while, && and ||: converted to an int first
+    // a float tested by if and while: converted to an int first
     static bool truth(double value)
     {
         return toInt(value) != 0;
+    }
+    // a float operand of &&, || and bool(): any nonzero value, a NaN too
+    static bool boolOperand(double value)
+    {
+        return value != 0;
     }
     // !x of a float: converted to an int first
     static bool isZero(double value)
@@ -181,6 +207,27 @@ struct WideNumbers
     static int64_t modInt(int64_t a, int64_t b)
     {
         return b == -1 ? 0 : a % b;
+    }
+    // the same rules on 64 bits, as their engine
+    static int64_t bitOr(int64_t a, int64_t b)
+    {
+        return a | b;
+    }
+    static int64_t bitAnd(int64_t a, int64_t b)
+    {
+        return a & b;
+    }
+    static int64_t shiftLeft(int64_t a, int64_t count)
+    {
+        return static_cast<uint64_t>(count) < 64 ? static_cast<int64_t>(static_cast<uint64_t>(a) << count) : 0;
+    }
+    static int64_t shiftRight(int64_t a, int64_t count)
+    {
+        return static_cast<uint64_t>(count) < 64 ? static_cast<int64_t>(static_cast<uint64_t>(a) >> count) : 0;
+    }
+    static int64_t bitNot(int64_t a)
+    {
+        return ~a;
     }
     static double addFloat(double a, double b)
     {
@@ -263,6 +310,11 @@ struct WideNumbers
     {
         return value != 0 && !std::isnan(value);
     }
+    // as if and while: a NaN is false
+    static bool boolOperand(double value)
+    {
+        return truth(value);
+    }
     // ucomisd against 0.0 + jne: a NaN is zero
     static bool isZero(double value)
     {
@@ -307,6 +359,11 @@ class Numbers
     STORM_NUMBERS_OPERATION(mulInt)
     STORM_NUMBERS_OPERATION(divInt)
     STORM_NUMBERS_OPERATION(modInt)
+    STORM_NUMBERS_OPERATION(bitOr)
+    STORM_NUMBERS_OPERATION(bitAnd)
+    STORM_NUMBERS_OPERATION(shiftLeft)
+    STORM_NUMBERS_OPERATION(shiftRight)
+    STORM_NUMBERS_OPERATION(bitNot)
     STORM_NUMBERS_OPERATION(addFloat)
     STORM_NUMBERS_OPERATION(subFloat)
     STORM_NUMBERS_OPERATION(mulFloat)
@@ -322,6 +379,7 @@ class Numbers
     STORM_NUMBERS_OPERATION(attributeText)
     STORM_NUMBERS_OPERATION(floatLiteral)
     STORM_NUMBERS_OPERATION(truth)
+    STORM_NUMBERS_OPERATION(boolOperand)
     STORM_NUMBERS_OPERATION(isZero)
     STORM_NUMBERS_OPERATION(powerNegative)
     STORM_NUMBERS_OPERATION(powerFloat)

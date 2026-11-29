@@ -251,6 +251,9 @@ class COMPILER : public VIRTUAL_COMPILER, public storm::script::Program
     uint32_t FindLocal(const char *name) const;
     bool AssignValue(DATA *destination, DATA *value);
     int32_t IntValue(DATA *pV);
+    // An operand of | & << >> ~ |= &=. The narrow model converts it as IntValue; the wide model takes only an int, as
+    // Caribbean Legend's engine: another type is an error and the left operand keeps its value.
+    bool BitOperand(DATA *pV, int64_t &value);
     static DATA *Deref(DATA *pV);
     static ATTRIBUTES *AttributesOf(DATA *pV);
     bool PushAttributeChild(DATA *result, DATA *variable, int32_t index);

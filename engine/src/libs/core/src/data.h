@@ -257,7 +257,6 @@ class DATA final : public VDATA
     bool Copy(DATA *pV, uint32_t index) override;
     bool CopyOnElement(DATA *pV, uint32_t index) override;
     bool Inverse() override;
-    bool Power(int32_t Deg) override;
     bool Power(DATA *pV) override;
     bool RaiseTo(int64_t Deg); // the exponent at the slot's width
     bool Multiply(DATA *pV) override;

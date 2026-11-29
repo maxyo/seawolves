@@ -1783,7 +1783,7 @@ DATA *COMPILER::BC_CallIntFunction(uint32_t func_code, DATA *&pVResult, uint32_t
             const bool integer = pV->GetType() == VAR_INTEGER;
             double value = 0;
             wideArgument(pV, value);
-            if (value < 0)
+            if (!(value >= 0)) // their engine refuses a NaN with the negatives
             {
                 SetError("Negative func 'sqrt' argument");
                 return nullptr;

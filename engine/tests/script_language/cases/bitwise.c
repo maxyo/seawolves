@@ -7,6 +7,16 @@ int test_bitwise()
 	return flags == 5 && masked == 1 && shifted == 112;
 }
 
+// 32 bits: >> fills with zeros, a count of 32 or more (a negative one too) gives 0, a float operand is truncated
+int test_bitwise_edges()
+{
+	int one = 1;
+	int minus = -1;
+	int thirtytwo = 32;
+	float half = 2.5;
+	return (one << thirtytwo) == 0 && (one << minus) == 0 && (minus >> 28) == 15 && ~0 == -1 && (one << 31) == -2147483648 && (half | one) == 3;
+}
+
 int test_or_assign()
 {
 	int state = 2;

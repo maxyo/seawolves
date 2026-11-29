@@ -2354,6 +2354,27 @@ int32_t COMPILER::IntValue(DATA *pV)
     }
 }
 
+bool COMPILER::BitOperand(DATA *pV, int64_t &value)
+{
+    if (!storm::script::Numbers::wide())
+    {
+        value = IntValue(pV);
+        return true;
+    }
+    DATA *operand = Deref(pV);
+    if (operand == nullptr)
+    {
+        SetError("integer operation on a null reference");
+        return false;
+    }
+    if (operand->GetType() != VAR_INTEGER)
+    {
+        SetError("bit operation on a %s value", Token.GetTypeName(operand->GetType()));
+        return false;
+    }
+    return operand->Get(value);
+}
+
 ATTRIBUTES *COMPILER::AttributesOf(DATA *pV)
 {
     if (pV->GetType() == VAR_AREFERENCE)
@@ -5571,8 +5592,10 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
                 break;
             case OP_OREQ:
             case OP_ANDEQ: {
-                const int32_t a = IntValue(pV), b = IntValue(pVV);
-                pV->Set(OpType == OP_OREQ ? (a | b) : (a & b));
+                int64_t a, b;
+                if (BitOperand(pV, a) && BitOperand(pVV, b))
+                    pV->SetInteger(OpType == OP_OREQ ? storm::script::Numbers::bitOr(a, b)
+                                                     : storm::script::Numbers::bitAnd(a, b));
                 break;
             }
             }
@@ -6378,36 +6401,40 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
             pVV = GetOperand(pCodeBase, ip);
             if (!pV || !pVV)
                 return false;
-            const auto a = static_cast<uint32_t>(IntValue(pV));
-            const auto b = static_cast<uint32_t>(IntValue(pVV));
-            uint32_t r = 0;
+            int64_t a, b;
+            if (!BitOperand(pV, a) || !BitOperand(pVV, b))
+                break;
+            int64_t r = 0;
             switch (Token_type)
             {
             case OP_BIT_OR:
-                r = a | b;
+                r = storm::script::Numbers::bitOr(a, b);
                 break;
             case OP_BIT_AND:
-                r = a & b;
+                r = storm::script::Numbers::bitAnd(a, b);
                 break;
             case OP_SHL:
-                r = b < 32 ? a << b : 0;
+                r = storm::script::Numbers::shiftLeft(a, b);
                 break;
             default:
-                r = b < 32 ? a >> b : 0;
+                r = storm::script::Numbers::shiftRight(a, b);
                 break;
             }
             pV->ClearType();
-            pV->Set(static_cast<int32_t>(r));
+            pV->SetInteger(r);
             break;
         }
-        case OP_BIT_NOT:
+        case OP_BIT_NOT: {
             pV = GetOperand(pCodeBase, ip);
             if (!pV)
                 return false;
-            lvalue = ~IntValue(pV);
+            int64_t a;
+            if (!BitOperand(pV, a))
+                break;
             pV->ClearType();
-            pV->Set(lvalue);
+            pV->SetInteger(storm::script::Numbers::bitNot(a));
             break;
+        }
         case OP_CAST: {
             // int(x) float(x) string(x) bool(x) fref(x): a converted copy of the value on the stack top
             uint32_t target;
