@@ -17,6 +17,9 @@ namespace
 {
 constexpr float kBroadside = 0.4799655f; // a zone wider than 55 degrees gets a centre line
 constexpr float kLift = 0.15f;           // the lines ride this far over the waves
+// The lines follow the waves at points this far apart: an 8 m chord dipped under the crests between its ends and
+// cut the label strokes (CL draws on the calm plane inside the sea's shader, never under a wave).
+constexpr float kPiece = 2.0f;
 constexpr glm::vec3 kPaper(0.90f, 0.85f, 0.72f);
 
 struct Vertex
@@ -50,7 +53,7 @@ class Strokes
     void Line(const glm::vec2 &a, const glm::vec2 &b, float alpha)
     {
         const float length = glm::length(b - a);
-        const int pieces = std::max(1, static_cast<int>(std::ceil(length / 8.0f)));
+        const int pieces = std::max(1, static_cast<int>(std::ceil(length / kPiece)));
         for (int i = 0; i < pieces; i++)
             Piece(glm::mix(a, b, static_cast<float>(i) / pieces), glm::mix(a, b, static_cast<float>(i + 1) / pieces),
                   alpha);
@@ -59,7 +62,7 @@ class Strokes
     // An arc about `centre` from azimuth `from` to `to`.
     void Arc(const glm::vec2 &centre, float radius, float from, float to, float alpha)
     {
-        const int pieces = std::max(1, static_cast<int>(std::ceil((to - from) * radius / 8.0f)));
+        const int pieces = std::max(1, static_cast<int>(std::ceil((to - from) * radius / kPiece)));
         const auto at = [&](float a) { return centre + radius * glm::vec2(sinf(a), cosf(a)); };
         for (int i = 0; i < pieces; i++)
             Piece(at(from + (to - from) * i / pieces), at(from + (to - from) * (i + 1) / pieces), alpha);
