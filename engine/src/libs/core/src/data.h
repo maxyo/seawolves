@@ -328,7 +328,7 @@ class DATA final : public VDATA
     // the text + appends for an operand: none for an attribute without a value
     std::optional<std::string> OperandText(DATA &right);
     bool Concatenate(DATA &right);
-    bool AttributeArithmetic(storm::script::Arithmetic operation, DATA &right);
+    bool AttributeArithmetic(storm::script::Arithmetic operation, DATA &right, bool compound);
     void SetThroughReference(int64_t value);
     bool CopyAny(DATA *pV);
     void MakeArray(uint32_t array_size);

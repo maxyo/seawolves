@@ -50,12 +50,13 @@ attribute reference, pointer, other) pick a rule from the model's table in `scri
 - Both models: numbers with numbers (an int beside a float becomes a float); `+` with text on either side
   concatenates (a number on the left becomes text); text + int, float, text, attribute or pointer appends its text.
   Anything else with text, objects, functions and unset references is refused.
-- Wide only, as Caribbean Legend's engine: an attribute operand stands for its value. Attributes hold text, so `+`
-  appends that text (a number on the left becomes text; an attribute without a value adds nothing), `- * /` refuse
-  it; an attribute on the left of `+` in an expression is its text. In `a.b op= x` (and `r op= x` with `r` an aref)
-  the attribute is the left operand: `+=` appends to its text, the others are refused. `x op= y` converts the result
-  back to the variable's type (`int i; i -= 0.5;` truncates, `i += "3"` reads the text back as an int). `-` of an
-  attribute reference is refused.
+- Wide only, as Caribbean Legend's engine: an attribute operand stands for its value. One holding a value (`:=`)
+  computes with it; in `a.b op= x` (and `r op= x` with `r` an aref) the result is held again, while an aref in an
+  expression gives the result and leaves the attribute as it was (their engine would change it). One holding text:
+  `+` appends that text (a number on the left becomes text; an attribute without text adds nothing) and `- * /`
+  refuse it; `a.b += x` appends to its text. An attribute on the left of `+` in an expression is its text. `x op= y`
+  converts the result back to the variable's type (`int i; i -= 0.5;` truncates, `i += "3"` reads the text back as
+  an int). `-` of an attribute reference negates its held value and refuses text.
 - Narrow: attribute references take part only after text in `+` (an attribute as the target of `op=` is refused);
   `x op= y` leaves the variable with the result's type.
 

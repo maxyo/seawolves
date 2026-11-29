@@ -1453,8 +1453,17 @@ bool DATA::Inverse()
     if (Data_type == VAR_AREFERENCE && storm::script::Numbers::wide())
     {
         // their engine negates only the value an attribute holds: one that holds text is refused
-        pVCompiler->SetError("'-' is not defined for aref; the value is left");
-        return false;
+        const ATTRIBUTES *target = AttributesClass ? AReferenceTarget() : nullptr;
+        const auto *held = target ? static_cast<const DATA *>(target->GetHeld()) : nullptr;
+        if (held == nullptr)
+        {
+            pVCompiler->SetError("'-' is not defined for aref; the value is left");
+            return false;
+        }
+        const std::unique_ptr<VDATA> copy = held->Clone();
+        ClearType();
+        Copy(static_cast<DATA *>(copy.get()));
+        return Inverse();
     }
     switch (Data_type)
     {
@@ -1607,7 +1616,7 @@ bool DATA::Arithmetic(storm::script::Arithmetic operation, DATA *pV, bool compou
         done = Concatenate(*pV);
         break;
     case ArithmeticRule::Attribute:
-        done = AttributeArithmetic(operation, *pV);
+        done = AttributeArithmetic(operation, *pV, compound);
         break;
     case ArithmeticRule::Refused:
         return OperationRefused(name, pV);
@@ -1710,15 +1719,36 @@ bool DATA::Concatenate(DATA &right)
     return true;
 }
 
-bool DATA::AttributeArithmetic(storm::script::Arithmetic operation, DATA &right)
+bool DATA::AttributeArithmetic(storm::script::Arithmetic operation, DATA &right, bool compound)
 {
-    // Attributes hold text: + appends it, - * / refuse it. The left one is the target of `a.b += x`.
+    // An attribute holding a value (`:=`) takes part with that value; one holding text: + appends it, - * / refuse it.
+    // The left one is the target of `a.b op= x` (or an aref in an expression, whose value is then the result).
     DATA &attribute = Data_type == VAR_AREFERENCE ? *this : right;
-    if (operation != storm::script::Arithmetic::Add)
+    if (attribute.AttributesClass == nullptr && operation != storm::script::Arithmetic::Add)
         return OperationRefused(OperationName(operation), &right);
     ATTRIBUTES *target = attribute.AReferenceTarget();
     if (target == nullptr)
         return false;
+    if (const auto *held = static_cast<const DATA *>(target->GetHeld()))
+    {
+        // a copy: their engine computes in the held value itself, so `x = a.b * k` would change a.b
+        const std::unique_ptr<VDATA> copy = held->Clone();
+        auto &value = static_cast<DATA &>(*copy);
+        if (&attribute == &right)
+            return Arithmetic(operation, &value, compound);
+        if (!value.Arithmetic(operation, &right, compound))
+            return false;
+        if (compound)
+            target->Hold(value);
+        else
+        {
+            ClearType();
+            Copy(&value);
+        }
+        return true;
+    }
+    if (operation != storm::script::Arithmetic::Add)
+        return OperationRefused(OperationName(operation), &right);
     if (&attribute == &right)
         return Concatenate(right);
     if (const auto text = OperandText(right))

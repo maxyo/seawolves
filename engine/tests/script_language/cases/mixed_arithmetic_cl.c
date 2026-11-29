@@ -107,3 +107,37 @@ int fail_object_appended_to_attribute()
 	holder.name += other;
 	return !(holder.name == "x");
 }
+
+// attributes holding values (`:=`) take part with them; reading one into an expression leaves it as it was
+int test_held_attributes_compute()
+{
+	object holder;
+	holder.current := 10;
+	holder.base := 20;
+	holder.current += holder.base / 4;
+	holder.years := 2;
+	int minutes = 1100000;
+	minutes -= holder.years * 525600;
+	aref years;
+	makearef(years, holder.years);
+	int scaled = years * 3;
+	int negated = -years;
+	aref current;
+	makearef(current, holder.current);
+	current *= 2;
+	int sum = 1 + current;
+	return holder.current == 30 && holder.base == 20 && minutes == 48800 && holder.years == 2 && scaled == 6 &&
+	       negated == -2 && sum == 31;
+}
+
+// an attribute holding text is refused by - * /, as their engine refuses it loudly; the text left in its place is then
+// appended to the held int and read back as an int, as theirs does
+// expect-runtime-error: '/' is not defined for string and int
+int fail_text_attribute_divided()
+{
+	object holder;
+	holder.current := 10;
+	holder.base = "20";
+	holder.current += holder.base / 4;
+	return !(holder.current == 1020);
+}
