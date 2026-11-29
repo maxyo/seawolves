@@ -373,6 +373,8 @@ struct RendererState
     uint16_t render_height = 0; // Settings::render_height: with RenderScale() < 1 the scene colour + depth target
                                 // is that fraction of the display size; PostChain upscales it, the interfaces
                                 // draw on the display-size picture
+    bool scene_depth_read = false; // the post chain samples the scene's depth at the display size too (a game's sun
+                                   // shafts find the sky by it): the depth target is a texture, not a render buffer
 };
 RendererState RendererStateFor(const Settings &settings);
 

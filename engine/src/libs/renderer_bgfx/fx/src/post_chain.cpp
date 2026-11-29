@@ -61,6 +61,8 @@ enum ProgramIndex
     kEasuDepth, // + the scene's depth (Frame::scene_depth)
     kRcasDepth,
     kBloomPrefilterGame, // the game's bright pass (Frame::game_bloom)
+    kShaftMask,          // a game's shafts (Frame::game_shafts): the source on the sky
+    kShaftBlur,          // ... smeared towards the light
 };
 
 constexpr const char *kFragmentNames[] = {
@@ -71,8 +73,9 @@ constexpr const char *kFragmentNames[] = {
     "fs_fx_smaa_weights", "fs_fx_smaa_blend",      "fs_fx_easu",
     "fs_fx_rcas",         "fs_fx_wobble",          "fs_fx_sprite",
     "fs_fx_easu_depth",   "fs_fx_rcas_depth",      "fs_fx_bloom_prefilter_g",
+    "fs_fx_shaft_mask",   "fs_fx_shaft_blur",
 };
-static_assert(std::size(kFragmentNames) == kBloomPrefilterGame + 1);
+static_assert(std::size(kFragmentNames) == kShaftBlur + 1);
 
 constexpr uint64_t kWriteColor = BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A;
 // The scene's depth into the target's: every pixel, whatever was there (Frame::scene_depth).
@@ -105,12 +108,17 @@ void PostChain::Shutdown()
     Destroy(smaa_area_);
     Destroy(smaa_search_);
     Destroy(wobbled_.fb);
+    Destroy(shaft_mask_.fb);
+    Destroy(shafts_.fb);
+    Destroy(black_);
     Destroy(lut_);
     Destroy(u_dither_);
     Destroy(u_wobble_);
     for (bgfx::UniformHandle *uniform :
-         {&s_scene_, &s_bloom_, &s_lut_, &u_bloom_, &u_shafts_, &u_tone_, &u_lut_, &u_smaa_, &s_smaa_edges_,
-          &s_smaa_area_, &s_smaa_search_, &s_smaa_weights_, &u_fsr_, &u_fsr_out_, &s_scene_depth_})
+         {&s_scene_,      &s_bloom_,      &s_lut_,         &u_bloom_,      &u_shafts_,      &u_tone_,
+          &u_lut_,        &u_smaa_,       &s_smaa_edges_,  &s_smaa_area_,  &s_smaa_search_, &s_smaa_weights_,
+          &u_fsr_,        &u_fsr_out_,    &s_scene_depth_, &s_shafts_,     &u_shaft_light_, &u_shaft_up_,
+          &u_shaft_view_, &u_shaft_blur_, &u_shaft_depth_, &u_shaft_color_})
         Destroy(*uniform);
     pending_slice_ = -1;
 }
@@ -137,6 +145,13 @@ void PostChain::EnsureUniforms()
         u_fsr_ = bgfx::createUniform("u_fxFsr", bgfx::UniformType::Vec4, 4);
         u_fsr_out_ = bgfx::createUniform("u_fxFsrOut", bgfx::UniformType::Vec4);
         s_scene_depth_ = bgfx::createUniform("s_fxSceneDepth", bgfx::UniformType::Sampler);
+        s_shafts_ = bgfx::createUniform("s_fxShaftTex", bgfx::UniformType::Sampler);
+        u_shaft_light_ = bgfx::createUniform("u_fxShaftLight", bgfx::UniformType::Vec4);
+        u_shaft_up_ = bgfx::createUniform("u_fxShaftUp", bgfx::UniformType::Vec4);
+        u_shaft_view_ = bgfx::createUniform("u_fxShaftView", bgfx::UniformType::Vec4);
+        u_shaft_blur_ = bgfx::createUniform("u_fxShaftBlur", bgfx::UniformType::Vec4);
+        u_shaft_depth_ = bgfx::createUniform("u_fxShaftDepth", bgfx::UniformType::Vec4);
+        u_shaft_color_ = bgfx::createUniform("u_fxShaftColor", bgfx::UniformType::Vec4);
     }
 }
 
@@ -170,7 +185,7 @@ bool PostChain::Prepare(const Settings &settings, int &budget)
     // The programs Submit() picks for these settings (a frame with the scene depth and the sun on screen).
     // A set over the program enum, not a list: it holds every program at most once, so no preset can overflow it.
     // std::bitset::set checks the index, so a new program past kCount fails loudly instead of writing the stack.
-    static_assert(Programs::kCount == kBloomPrefilterGame + 1, "Programs::kCount must cover the program enum");
+    static_assert(Programs::kCount == kShaftBlur + 1, "Programs::kCount must cover the program enum");
     std::bitset<Programs::kCount> needed;
     needed.set(kWobble); // underwater, on every preset
     needed.set(kCopy);   // a frame at the display size without post effects (or a scale that is 1 there)
@@ -192,6 +207,11 @@ bool PostChain::Prepare(const Settings &settings, int &budget)
             needed.set(kBloomUp);
             if (settings.sun_shafts)
                 needed.set(kShafts);
+            if (settings.sun_shafts && shafts_seen_)
+            {
+                needed.set(kShaftMask);
+                needed.set(kShaftBlur);
+            }
         }
         if (NeedsComposite(settings))
             needed.set(kComposite + (settings.bloom ? 1 : 0) + (settings.tonemap ? 2 : 0));
@@ -243,7 +263,8 @@ uint64_t PostChain::ReleaseTargets(uint32_t idle_submits)
     };
     for (Target &target : bloom_)
         release(target);
-    for (Target *target : {&graded_, &smaa_edges_, &smaa_weights_, &antialiased_, &upscaled_, &wobbled_})
+    for (Target *target :
+         {&graded_, &smaa_edges_, &smaa_weights_, &antialiased_, &upscaled_, &wobbled_, &shaft_mask_, &shafts_})
         release(*target);
     return released;
 }
@@ -344,6 +365,13 @@ uint16_t PostChain::Submit(const Settings &settings, const Frame &input)
         if (render::Once(reported_shafts_))
             render::Log().error("fx: sun shafts are on but bloom, which carries them, is off");
 
+    // A game's own shafts replace ours (SubmitBloom); they need the scene's depth for the sky.
+    shafts_seen_ |= frame.game_shafts.has_value();
+    shafts_drawn_ = settings.sun_shafts && settings.bloom && frame.game_shafts && DrawsAces(settings, frame) &&
+                    bgfx::isValid(frame.scene_depth) && SubmitGameShafts(frame, view);
+    if (settings.sun_shafts && frame.game_shafts && !bgfx::isValid(frame.scene_depth) && render::Once(reported_depth_))
+        render::Log().warn("fx: a game's sun shafts need the scene's depth, which this frame's scene target cannot "
+                           "give (multisampled without a depth resolve): none drawn");
     const int levels = settings.bloom ? SubmitBloom(settings, frame, view) : 0;
 
     // The composite (bloom, tone curve, grade), then SMAA and FSR. Different sizes: the scene is the internal picture
@@ -443,7 +471,7 @@ int PostChain::SubmitBloom(const Settings &settings, const Frame &frame, bgfx::V
         bgfx::setTexture(0, s_scene_, bgfx::getTexture(bloom_[i].fb), kClampLinear);
         SubmitScreenTriangle(view++, up, kWriteColor);
 
-        if (i == 2 && settings.sun_shafts && frame.sun_visibility > 0.0f)
+        if (i == 2 && settings.sun_shafts && !frame.game_shafts && frame.sun_visibility > 0.0f)
         {
             // Level 2 now holds a wide blur of the bright pass: smear it towards the sun into level 1.
             SetupView(view, "fx sun shafts", bloom_[1].fb, bloom_[1].width, bloom_[1].height);
@@ -488,7 +516,56 @@ void PostChain::SubmitComposite(const Settings &settings, const Frame &frame, bg
     if (levels > 0)
         bgfx::setTexture(1, s_bloom_, bgfx::getTexture(bloom_[0].fb), kClampLinear);
     bgfx::setTexture(2, s_lut_, lut_, kClampLinear);
+    if (aces)
+    {
+        // A game's shafts (fs_fx_composite.sc FX_ACES): their light, or none.
+        if (!bgfx::isValid(black_))
+        {
+            static const uint8_t kBlack[4] = {};
+            black_ = bgfx::createTexture2D(1, 1, false, 1, bgfx::TextureFormat::RGBA8, kClampPoint,
+                                           bgfx::copy(kBlack, sizeof(kBlack)));
+        }
+        const glm::vec3 c = shafts_drawn_ ? frame.game_shafts->color : glm::vec3(0.0f);
+        const float color[4] = {c.r, c.g, c.b, 0.0f};
+        bgfx::setUniform(u_shaft_color_, color);
+        bgfx::setTexture(3, s_shafts_, shafts_drawn_ ? bgfx::getTexture(shafts_.fb) : black_, kClampLinear);
+    }
     SubmitScreenTriangle(view++, composite, kWriteColor, composite_is_final && frame.flip_v);
+}
+
+// A game's shafts (Frame::game_shafts) into shafts_: their source on the sky, then smeared towards the light. False
+// when the light is off this frame.
+bool PostChain::SubmitGameShafts(const Frame &frame, bgfx::ViewId &view)
+{
+    const Frame::GameShafts &g = *frame.game_shafts;
+    if (g.intensity <= 0.0f)
+        return false;
+    const uint16_t width = std::max<uint16_t>(frame.scene_width / 2, 1),
+                   height = std::max<uint16_t>(frame.scene_height / 2, 1);
+    EnsureTarget(shaft_mask_, width, height, bgfx::TextureFormat::R8);
+    EnsureTarget(shafts_, width, height, bgfx::TextureFormat::R8);
+    const float light[4] = {g.light[0], g.light[1], g.light[2], g.radius};
+    const float up[4] = {g.up[0], g.up[1], g.up[2], bgfx::getCaps()->originBottomLeft ? 1.0f : 0.0f};
+    const float unproject[4] = {g.inv_proj_x, g.inv_proj_y, 0.0f, 0.0f};
+    SetupView(view, "fx shaft source", shaft_mask_.fb, width, height, true);
+    bgfx::setUniform(u_shaft_light_, light);
+    bgfx::setUniform(u_shaft_up_, up);
+    bgfx::setUniform(u_shaft_view_, unproject);
+    bgfx::setTexture(1, s_scene_depth_, frame.scene_depth, kClampPoint);
+    SubmitScreenTriangle(view++, Program(kShaftMask), kWriteColor);
+
+    const float light_v = bgfx::getCaps()->originBottomLeft ? 1.0f - g.uv[1] : g.uv[1];
+    const float shafts[4] = {g.uv[0], light_v, g.intensity, g.length};
+    const float blur[4] = {g.falloff, static_cast<float>(g.samples), g.near_fade, 0.0f};
+    const float depth[4] = {g.depth_a, g.depth_b, 0.0f, 0.0f};
+    SetupView(view, "fx shafts", shafts_.fb, width, height, true);
+    bgfx::setUniform(u_shafts_, shafts);
+    bgfx::setUniform(u_shaft_blur_, blur);
+    bgfx::setUniform(u_shaft_depth_, depth);
+    bgfx::setTexture(0, s_scene_, bgfx::getTexture(shaft_mask_.fb), kClampLinear);
+    bgfx::setTexture(1, s_scene_depth_, frame.scene_depth, kClampPoint);
+    SubmitScreenTriangle(view++, Program(kShaftBlur), kWriteColor);
+    return true;
 }
 
 // SMAA 1x at the scene size: edges, blending weights, neighbourhood blend. The picture it leaves.

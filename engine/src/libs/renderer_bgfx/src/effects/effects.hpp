@@ -145,11 +145,15 @@ class Host
         // Render scale: the scene's depth, which the chain writes into the target's depth (fx::PostChain::Frame).
         bgfx::TextureHandle scene_depth = BGFX_INVALID_HANDLE;
         bgfx::ViewId first_view = 0;
-        // The scene camera: D3D row-vector matrices of the last perspective draw into the scene.
-        std::array<float, 16> view{};
+        // The scene's projection: the D3D row-vector matrix of the last perspective draw into the scene (its view is
+        // the camera's, set_camera_view: that draw may be one in camera space, with an identity view).
         std::array<float, 16> projection{};
     };
     uint16_t submit_post(const PostTargets &targets);
+    std::optional<fx::PostChain::Frame::GameShafts> game_shafts(const PostTargets &targets) const;
+    // The scene light (env_.light_dir) on the screen: its direction in view space and its position in clip space
+    // (x, y in -1..1). False when it is behind the camera.
+    bool light_on_screen(const PostTargets &targets, glm::vec3 &in_view, float &x, float &y) const;
     // Bookkeeping after bgfx::frame(): `scene_frame` = this presented frame had a 3D scene. A frame without one
     // (loading screen) makes the next scene a cut: its grade is applied at once, not blended in.
     void end_frame(bool scene_frame, uint32_t frame);
@@ -184,6 +188,10 @@ class Host
     void prepare_sea(shim::Device &device);
     void bind_sea_sun_road(shim::Device &device);
     void set_sea_frame(const render::EffectsSeaFrame &frame);
+    void set_camera_view(const glm::mat4 &view)
+    {
+        camera_view_ = view;
+    }
     // The sea's soft edges and turbidity without a cut of the scene: what the scene draws before the sea (the island,
     // the town, the hulls) is drawn again, depth only, into a single-sample target of its own (Device::draw), whose
     // views run ahead of the scene (ViewSchedule) and which the sea's capture reads. True when the draw being
@@ -265,6 +273,7 @@ class Host
     environment::State env_{};
     // The direct light and the fog colour as the fixed-function pipeline's 0..1 gamma-encoded colours.
     glm::vec3 sun_display_{1.0f}, fog_display_{0.5f};
+    glm::mat4 camera_view_{1.0f};     // render::SetEffectsCameraView
     render::EffectsWobble wobble_{};  // set by the renderer every frame (Render.SeaEffect)
     bool weather_this_frame_ = false; // an environment open to the sky since the last presented frame
     float sun_glare_ = 0.0f;          // SetEffectsSunGlare since the last presented frame

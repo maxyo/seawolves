@@ -3117,6 +3117,7 @@ bool Renderer::SetCamera(const glm::vec3 &unshaken_pos, const glm::vec3 &unshake
         vWordRelationPos = -Pos;
     }
     storm::render::SetEffectsWorldOrigin({-vWordRelationPos.x, -vWordRelationPos.y, -vWordRelationPos.z});
+    storm::render::SetEffectsCameraView(mtx);
 
     d3d9->SetTransform(D3DTS_VIEW, storm::math::d3dMatrix(mtx));
     vViewRelationPos = -(storm::math::transformPoint(mtx, vWordRelationPos));
@@ -3150,6 +3151,7 @@ bool Renderer::SetCamera(glm::vec3 lookFrom, glm::vec3 lookTo, glm::vec3 up)
     glm::mat4 mtx;
     if (!storm::math::viewMatrix(mtx, lookFrom, lookTo, up))
         return false;
+    storm::render::SetEffectsCameraView(mtx);
     SetTransform(D3DTS_VIEW, storm::math::d3dMatrix(mtx));
     Pos = lookFrom;
 

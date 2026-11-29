@@ -196,6 +196,9 @@ void DeclareMaterialMap(shim::BaseTexture *texture);
 // from the origin). `origin` is that camera position: absolute world = device world + origin. Every effect that meets
 // absolute world data (the location's geometry, lamps, dynamic lights, lightmaps) converts with it.
 void SetEffectsWorldOrigin(const glm::vec3 &origin);
+// Renderer, whenever it sets its camera: the device view of the camera. The effects that place the sun on the screen
+// use it, not the view of the scene's last draw, which may be one in camera space (an identity view).
+void SetEffectsCameraView(const glm::mat4 &view);
 
 // The actual controlled character/main ship, in absolute world coordinates: prioritises pending texture generation.
 // Separate from the camera (third-person, dialogue and free-camera views must not move the priority anchor).

@@ -10,6 +10,8 @@ storm_fx_add_shader(fx_shaders fs_fx_bloom_prefilter_g "${fx_sc}/fs_fx_bloom_pre
 storm_fx_add_shader(fx_shaders fs_fx_bloom_down "${fx_sc}/fs_fx_bloom_down.sc")
 storm_fx_add_shader(fx_shaders fs_fx_bloom_up "${fx_sc}/fs_fx_bloom_up.sc")
 storm_fx_add_shader(fx_shaders fs_fx_shafts "${fx_sc}/fs_fx_shafts.sc")
+storm_fx_add_shader(fx_shaders fs_fx_shaft_mask "${fx_sc}/fs_fx_shaft_mask.sc")
+storm_fx_add_shader(fx_shaders fs_fx_shaft_blur "${fx_sc}/fs_fx_shaft_blur.sc")
 # Composite variants: every combination of bloom (b) and tone curve (t).
 foreach(variant "" b t bt)
     set(defines)

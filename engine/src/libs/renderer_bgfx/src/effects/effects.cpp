@@ -453,6 +453,7 @@ void Host::activate(const fx::Settings &settings, const fx::Support &support)
     renderer_state_changed_ =
         renderer_state_changed_ || (device_ready_ && (state.msaa_samples != renderer_state_.msaa_samples ||
                                                       state.render_height != renderer_state_.render_height ||
+                                                      state.scene_depth_read != renderer_state_.scene_depth_read ||
                                                       state.max_anisotropy != renderer_state_.max_anisotropy));
     renderer_state_ = state;
     // The level of every anisotropic sampler (patches/bgfx-anisotropy-level.patch: one cap per backend), applied
@@ -566,6 +567,58 @@ fx::WeatherInput Host::weather_input() const
     return input;
 }
 
+// A game lit by its hours draws its engine's shafts of the sun or the moon (Caribbean Legend: light_shaft_mask.frag,
+// light_shafts.frag; the numbers of its renderer and settings defaults: source radius 0.12 for the sun and 0.075 for
+// the moon times 1.0, intensity 1.2 and 0.12, length 1, falloff 2, 32 samples, faded in over 20 m; screen windows
+// of half the width 0.6 and of the height -0.1..1.1 with 0.12 wide edges; faded in by the light's height times 33.3).
+// The light's colour is the scene's; their engine reddens a low sun towards (1, 0.52, 0.22) and dims by the clouds'
+// cover, which ours do not. No light in front of the camera: none.
+bool Host::light_on_screen(const PostTargets &targets, glm::vec3 &in_view, float &x, float &y) const
+{
+    const auto &p = targets.projection;
+    in_view = glm::vec3(camera_view_ * glm::vec4(env_.light_dir, 0.0f));
+    float clip[4];
+    for (int c = 0; c < 4; ++c)
+        clip[c] = in_view[0] * p[0 * 4 + c] + in_view[1] * p[1 * 4 + c] + in_view[2] * p[2 * 4 + c];
+    if (clip[3] <= 1e-4f)
+        return false;
+    x = clip[0] / clip[3];
+    y = clip[1] / clip[3];
+    return true;
+}
+
+std::optional<fx::PostChain::Frame::GameShafts> Host::game_shafts(const PostTargets &targets) const
+{
+    const auto &p = targets.projection;
+    const glm::vec3 &d = env_.light_dir;
+    fx::PostChain::Frame::GameShafts g;
+    glm::vec3 light;
+    float x = 0.0f, y = 0.0f;
+    if (p[0] == 0.0f || p[5] == 0.0f || !light_on_screen(targets, light, x, y))
+        return std::nullopt;
+    for (int c = 0; c < 3; ++c)
+    {
+        g.light[c] = light[c];
+        g.up[c] = camera_view_[1][c];
+    }
+    const float v_top = 0.5f - 0.5f * y;
+    g.uv = {0.5f + 0.5f * x, bgfx::getCaps()->originBottomLeft ? 1.0f - v_top : v_top};
+    const auto edge = [](float inside) {
+        const float t = std::clamp(inside / 0.12f, 0.0f, 1.0f);
+        return t * t * (3.0f - 2.0f * t);
+    };
+    const float window = edge(0.6f - std::abs(0.5f * x)) * edge(std::min(v_top + 0.1f, 1.1f - v_top));
+    const bool sun = env_.light_is_sun;
+    g.radius = sun ? 0.12f : 0.075f;
+    g.intensity = (sun ? 1.2f : 0.12f) * window * std::clamp(d[1] * 33.3f, 0.0f, 1.0f);
+    g.color = sun ? glm::vec3(sun_display_) : glm::vec3(0.65f, 0.75f, 1.0f);
+    g.inv_proj_x = 1.0f / p[0];
+    g.inv_proj_y = 1.0f / p[5];
+    g.depth_a = p[14];
+    g.depth_b = p[10];
+    return g;
+}
+
 uint16_t Host::submit_post(const PostTargets &targets)
 {
     post_submitted_ = true;
@@ -587,18 +640,10 @@ uint16_t Host::submit_post(const PostTargets &targets)
     if (weather && env_.light_is_sun)
     {
         // Sun on the screen (lens flare, shafts): the direction through the camera rotation and the projection.
-        const auto &v = targets.view;
-        const auto &p = targets.projection;
-        const auto &d = env_.light_dir;
-        float e[3];
-        for (int c = 0; c < 3; ++c)
-            e[c] = d[0] * v[0 * 4 + c] + d[1] * v[1 * 4 + c] + d[2] * v[2 * 4 + c];
-        float clip[4];
-        for (int c = 0; c < 4; ++c)
-            clip[c] = e[0] * p[0 * 4 + c] + e[1] * p[1 * 4 + c] + e[2] * p[2 * 4 + c];
-        if (clip[3] > 1e-4f)
+        glm::vec3 in_view;
+        float x = 0.0f, y = 0.0f;
+        if (light_on_screen(targets, in_view, x, y))
         {
-            const float x = clip[0] / clip[3], y = clip[1] / clip[3];
             // fx takes the uv with the origin at the top-left of the picture on a top-left-origin backend; the
             // shim's targets keep D3D's row order on every backend, which on GL is fx's flipped convention.
             const float v_top = 0.5f - 0.5f * y;
@@ -611,6 +656,8 @@ uint16_t Host::submit_post(const PostTargets &targets)
         frame.sun_glare = sun_glare_;
         frame.sun_ghosts = sun_ghosts_;
     }
+    if (weather && !env_.legacy_materials)
+        frame.game_shafts = game_shafts(targets);
     // A game's own ACES camera where its data gives one; else our tone curve and a grade by the place's mood.
     if (env_.grade)
     {
@@ -1026,6 +1073,11 @@ void DeclareMaterialMap(storm::shim::BaseTexture *texture)
 void SetEffectsSeaFrame(const EffectsSeaFrame &frame)
 {
     effects::Host::instance().set_sea_frame(frame);
+}
+
+void SetEffectsCameraView(const glm::mat4 &view)
+{
+    effects::Host::instance().set_camera_view(view);
 }
 
 void SetEffectsWorldOrigin(const glm::vec3 &origin)

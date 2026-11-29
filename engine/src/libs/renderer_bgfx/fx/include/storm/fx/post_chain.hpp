@@ -60,6 +60,21 @@ class PostChain
             float intensity = 0.0f, threshold = 1.0f, soft_threshold = 1.0f;
         };
         std::optional<GameBloom> game_bloom;
+        // A game's own shafts of the sun or moon (its engine's technique, with `aces` and the scene's depth): the
+        // light in view space (D3D's, +z ahead) and up, the scene's projection terms, and its settings.
+        struct GameShafts
+        {
+            std::array<float, 3> light{}, up{};
+            std::array<float, 2> uv{0.5f, 0.5f};        // the light on screen, as sun_uv
+            float inv_proj_x = 1.0f, inv_proj_y = 1.0f; // 1 / projection[0][0], 1 / projection[1][1]
+            float depth_a = 0.0f, depth_b = 0.0f;       // view depth = depth_a / (depth - depth_b)
+            float radius = 0.12f;                       // the source's radius (radians)
+            float intensity = 0.0f;                     // times the screen window and the light's height
+            float length = 1.0f, falloff = 2.0f, near_fade = 20.0f;
+            int samples = 32;
+            glm::vec3 color{1.0f};
+        };
+        std::optional<GameShafts> game_shafts;
         // A cut (location loaded, interior entered, the camera jumped): the scene grade is applied in this
         // frame instead of being followed in the background.
         bool scene_cut = false;
@@ -118,6 +133,7 @@ class PostChain
     void SubmitFsr(const Settings &settings, const Frame &frame, bgfx::ViewId &view, bgfx::TextureHandle current,
                    bool upscale, bool then_sharpen);
     void SubmitLensFlare(const Settings &settings, const Frame &frame, bgfx::ViewId &view);
+    bool SubmitGameShafts(const Frame &frame, bgfx::ViewId &view);
     struct Target
     {
         bgfx::FrameBufferHandle fb = BGFX_INVALID_HANDLE;
@@ -140,7 +156,7 @@ class PostChain
     // destroyed with the last chain that uses them.
     struct Programs
     {
-        static constexpr int kCount = 21;
+        static constexpr int kCount = 23;
         std::array<bgfx::ProgramHandle, kCount> handles{};
         Programs()
         {
@@ -160,7 +176,16 @@ class PostChain
     Target upscaled_{};                                   // EASU output when sharpening follows, target size
     bgfx::TextureHandle smaa_area_ = BGFX_INVALID_HANDLE; // the reference's precomputed tables (RG8, R8)
     bgfx::TextureHandle smaa_search_ = BGFX_INVALID_HANDLE;
-    Target wobbled_{}; // the wobbled scene when more passes follow
+    Target wobbled_{};               // the wobbled scene when more passes follow
+    Target shaft_mask_{}, shafts_{}; // a game's shafts: the source and the smeared light, half the scene's size (R8)
+    bgfx::TextureHandle black_ = BGFX_INVALID_HANDLE; // the shafts of a frame without them
+    bool shafts_seen_ = false;
+    bool shafts_drawn_ = false; // this frame's composite adds shafts_
+    bool reported_depth_ = false;
+    bgfx::UniformHandle s_shafts_ = BGFX_INVALID_HANDLE, u_shaft_light_ = BGFX_INVALID_HANDLE,
+                        u_shaft_up_ = BGFX_INVALID_HANDLE, u_shaft_view_ = BGFX_INVALID_HANDLE,
+                        u_shaft_blur_ = BGFX_INVALID_HANDLE, u_shaft_depth_ = BGFX_INVALID_HANDLE,
+                        u_shaft_color_ = BGFX_INVALID_HANDLE;
     bgfx::TextureHandle lut_ = BGFX_INVALID_HANDLE;
     ColorGrade lut_grade_{}; // the player's grade in lut_
     SceneLook lut_scene_{};

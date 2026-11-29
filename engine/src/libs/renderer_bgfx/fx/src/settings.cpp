@@ -481,6 +481,7 @@ RendererState RendererStateFor(const Settings &settings)
     state.max_anisotropy = settings.anisotropy;
     state.depth_prepass = settings.depth_prepass;
     state.render_height = settings.render_height;
+    state.scene_depth_read = settings.sun_shafts && settings.bloom && !settings.PostIsIdentity();
     return state;
 }
 

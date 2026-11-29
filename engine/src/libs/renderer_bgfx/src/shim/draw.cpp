@@ -1408,7 +1408,6 @@ void Device::begin_draw(const LayoutInfo &layout)
     if (rt == back_color && !layout.rhw && s.proj.m[2][3] != 0.0f)
     {
         scene_drawn = true;
-        scene_view = s.view;
         scene_proj = s.proj;
     }
 }

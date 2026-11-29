@@ -248,3 +248,16 @@ drawn right after the lamp's object, into its view, with the depth test: the sce
 corona per pixel. Their engine instead dims the whole corona by the share of the lamp's area it sees (a depth read we
 do not have on every preset), and shapes it by the blurred emission mask where the object has one; their lens flares
 (`flare_*`) are not drawn. On «Средняя» and «Высокая» (`fx_lamp_halos`).
+
+### A game's sun shafts (`post_chain.hpp` `Frame::GameShafts`)
+
+A game lit by its hours (Caribbean Legend) draws its engine's shafts instead of ours (the bloom's smear towards the
+sun): the source is the sky (the cleared scene depth) above the horizon within a few radii of the sun or the moon,
+e^(-2 r^2) fading out by r^2 = 4 (`fs_fx_shaft_mask`, half the scene's size); it is smeared towards the light's place
+over its length in `samples` taps weighted e^(-falloff t), normalised, times the intensity, and faded in over the
+first metres of the scene's depth (`fs_fx_shaft_blur`); the ACES composite adds it times the light's colour. The
+numbers are their renderer's and their settings' defaults (effects.cpp `Host::game_shafts`). It needs the scene's
+depth: with shafts on the scene's depth target is a texture at the display size too (`RendererState::scene_depth_read`;
+a multisampled one only where its depth resolves, else none are drawn, logged once). The light is placed on the screen
+by the camera the game's renderer sets (`render::SetEffectsCameraView`), not by the scene's last draw, which may be one
+in camera space. Their clouds' transmission over the source and the low sun's reddening are not taken.

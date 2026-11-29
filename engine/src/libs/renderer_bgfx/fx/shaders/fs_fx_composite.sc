@@ -7,6 +7,10 @@ $input v_uv
 SAMPLER2D(s_fxScene, 0);
 SAMPLER2D(s_fxBloomTex, 1);
 SAMPLER3D(s_fxLut, 2);
+#ifdef FX_ACES
+SAMPLER2D(s_fxShaftTex, 3); // a game's shafts (post_chain.cpp SubmitGameShafts): the root of an eighth of their light
+uniform vec4 u_fxShaftColor;
+#endif
 uniform vec4 u_fxTone; // x: exposure * mid-grey bias, y: curve strength (FX_ACES: the share the bloom replaces), z: bloom
                        // intensity, w: exposure
 uniform vec4 u_fxLut;  // x: (N - 1) / N, y: 0.5 / N, z: log2 of the ACES table's darkest light, w: 1 / its stops
@@ -21,6 +25,8 @@ void main()
 #ifdef FX_BLOOM
     light = light * (1.0 - u_fxTone.y) + fxBloomDecode(texture2D(s_fxBloomTex, v_uv).rgb) * u_fxTone.z;
 #endif
+    float shaft = texture2D(s_fxShaftTex, v_uv).r;
+    light += u_fxShaftColor.rgb * (shaft * shaft * 8.0);
     c = clamp((log2(max(light * u_fxTone.x, vec3_splat(1e-10))) - vec3_splat(u_fxLut.z)) * u_fxLut.w, 0.0, 1.0);
 #elif defined(FX_BLOOM) || defined(FX_TONEMAP)
     vec3 lin = fxDecode(c);

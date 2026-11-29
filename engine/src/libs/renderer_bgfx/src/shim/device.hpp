@@ -782,7 +782,7 @@ struct Device final : Object
     // D3DSAMP_BORDERCOLOR values in bgfx palette entries (BGFX_SAMPLER_BORDER_COLOR), allocated on first use.
     mutable std::vector<DWORD> border_colors;
     uint32_t border_color_index(DWORD color) const;
-    D3DMATRIX scene_view{}, scene_proj{}; // camera of the last perspective draw into the game picture
+    D3DMATRIX scene_proj{}; // projection of the last perspective draw into the game picture
     uint16_t view = 0;
     // The current view's depth pre-pass twin, run right before it on the same frame buffer (UINT16_MAX: none), and
     // the position uniforms its draws last sent: the twin runs before every draw of its view.

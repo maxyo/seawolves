@@ -260,9 +260,11 @@ void Device::create_scene_stores(uint32_t width, uint32_t height)
     };
     if (!fits(back_color->store, width, height, picture_msaa))
         back_color->store = target(width, height, D3DFMT_A8R8G8B8, D3DUSAGE_RENDERTARGET, picture_msaa);
-    if (!fits(back_depth->store, width, height, depth_flags(picture_msaa, false)))
+    // A multisampled one only where its depth resolves (fx::Support::msaa_depth).
+    const bool depth_read = !scaled && state.scene_depth_read && (!picture_msaa || host.support().msaa_depth);
+    if (!fits(back_depth->store, width, height, depth_flags(picture_msaa, depth_read)))
         back_depth->store =
-            target(width, height, D3DFMT_D24S8, D3DUSAGE_DEPTHSTENCIL, depth_flags(picture_msaa, false));
+            target(width, height, D3DFMT_D24S8, D3DUSAGE_DEPTHSTENCIL, depth_flags(picture_msaa, depth_read));
     // The second display-size picture of the post chain's ping-pong; a scaled 3D frame needs none (the chain writes
     // the display-size picture directly), so it is made only when a 3D frame is drawn at the display size.
     if (!host.post_active() || scaled)
@@ -681,10 +683,12 @@ void Device::scene_complete()
     // the original renderer: the scaled depth is sampleable (create_scene_stores). Left cleared, those draws showed
     // through ships and islands.
     targets.target = framebuffer(out, 0, 0, scaled ? held_depth.get() : nullptr);
-    if (scaled)
+    // At the display size the chain samples it only for the effects that ask (RendererState::scene_depth_read).
+    const bool depth_read = scaled || (host.renderer_state().scene_depth_read &&
+                                       !(back_depth->store->target_flags & BGFX_TEXTURE_RT_WRITE_ONLY));
+    if (depth_read)
         targets.scene_depth = back_depth->store->handle;
     targets.first_view = static_cast<bgfx::ViewId>(render::kGameViewBegin + views_used);
-    memcpy(targets.view.data(), &scene_view.m[0][0], sizeof(float) * 16);
     memcpy(targets.projection.data(), &scene_proj.m[0][0], sizeof(float) * 16);
     const auto post_count = host.submit_post(targets);
     // The chain writes the processed picture (and targets of its own nothing else touches) and reads the scene.
@@ -693,10 +697,9 @@ void Device::scene_complete()
         schedule.open(targets.first_view + i, ViewSchedule::Lane::Post, "post chain", {out->handle.idx});
         schedule.read(targets.first_view + i, scene->handle.idx);
         if (scaled)
-        {
             schedule.write(targets.first_view + i, held_depth->handle.idx);
+        if (depth_read)
             schedule.read(targets.first_view + i, back_depth->store->handle.idx);
-        }
     }
     views_used += post_count;
     use_processed_picture(scaled);

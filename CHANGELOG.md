@@ -4,6 +4,8 @@
 
 **Русский**
 
+- Caribbean Legend: лучи солнца и луны — как в самой игре: свет неба вокруг светила расходится лучами между крышами
+  и деревьями (на «Высокой»).
 - Caribbean Legend: фонари, факелы и свечи светятся мягким ореолом, как в самой игре: размер, яркость и цвет из
   описаний их моделей; ореол не виден сквозь стены (на «Средней» и «Высокой»).
 - Caribbean Legend: паруса освещены так, как в самой игре: светом неба и земли, как любая поверхность, слабым прямым
@@ -336,6 +338,8 @@
 
 **English**
 
+- Caribbean Legend: sun and moon shafts as the game draws them: the sky's light round the sun or moon streams between
+  roofs and trees (on «Высокая»).
 - Caribbean Legend: lanterns, torches and candles glow with a soft halo as in the game itself: size, brightness and
   colour from their models' descriptions; the halo does not show through walls («Средняя» and «Высокая»).
 - Caribbean Legend: sails are lit as in the game itself: by the sky's and the ground's light like any surface, a weak
