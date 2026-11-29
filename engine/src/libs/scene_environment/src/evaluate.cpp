@@ -190,18 +190,18 @@ PeriodMix MixPeriods(const scene_data::TransitionHours &hours, float hour)
 Celestial EvaluateCelestial(const scene_data::CelestialTimes &times, float hour, float noon_elevation_deg,
                             float azimuth_deg)
 {
-    constexpr float kSunrise = 6.0f, kSunset = 20.0f;
     const float h = Wrap24(hour);
     const float elevation =
         glm::radians(std::isnan(noon_elevation_deg) ? 60.0f : std::clamp(noon_elevation_deg, 1.0f, 179.0f));
     const float azimuth = glm::radians(std::isnan(azimuth_deg) ? 0.0f : azimuth_deg);
     Celestial c;
-    c.sun_dir = Arc(h, kSunrise, kSunset, elevation, azimuth);
-    c.moon_dir = Arc(h, kSunset - times.moon_overlap_hours, kSunrise + times.moon_overlap_hours, elevation, azimuth);
+    c.sun_dir = Arc(h, kSunriseHour, kSunsetHour, elevation, azimuth);
+    c.moon_dir =
+        Arc(h, kSunsetHour - times.moon_overlap_hours, kSunriseHour + times.moon_overlap_hours, elevation, azimuth);
     const float handoff = times.handoff_hours, dusk = times.twilight_hours;
-    c.sun_weight = Smooth01((h - kSunrise) / handoff) * (1.0f - Smooth01((h - (kSunset - handoff)) / handoff));
-    c.twilight =
-        Smooth01((h - (kSunrise - dusk)) / (2.0f * dusk)) * (1.0f - Smooth01((h - (kSunset - dusk)) / (2.0f * dusk)));
+    c.sun_weight = Smooth01((h - kSunriseHour) / handoff) * (1.0f - Smooth01((h - (kSunsetHour - handoff)) / handoff));
+    c.twilight = Smooth01((h - (kSunriseHour - dusk)) / (2.0f * dusk)) *
+                 (1.0f - Smooth01((h - (kSunsetHour - dusk)) / (2.0f * dusk)));
     c.moon_shadows = h < times.shadow_morning_hour || h >= times.shadow_evening_hour;
     // Around the hours the shadows pass between the moon and the sun they fade out and in over the fade's minutes.
     const auto fade = [&](float at, float minutes) {

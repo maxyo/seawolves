@@ -33,7 +33,9 @@ struct Celestial
     float shadow_fade = 1.0f; // the shadows fade out while the light that casts them changes
     bool moon_shadows = false;
 };
-// The sun's day is 6..20; its noon elevation and the azimuth of its arc's plane in degrees.
+// The hours the sun rises and sets on its arc (Caribbean Legend's engine's), for every game lit by its hours.
+inline constexpr float kSunriseHour = 6.0f, kSunsetHour = 20.0f;
+// The sun's day is kSunriseHour..kSunsetHour; its noon elevation and the azimuth of its arc's plane in degrees.
 Celestial EvaluateCelestial(const scene_data::CelestialTimes &times, float hour, float noon_elevation_deg,
                             float azimuth_deg);
 
