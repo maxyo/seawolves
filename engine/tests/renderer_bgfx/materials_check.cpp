@@ -606,6 +606,25 @@ TEST_CASE("a layered material: the mask picks the layers, b over g over r over t
     }
 }
 
+TEST_CASE("overlapping mask weights share the layers among themselves and leave the base nothing")
+{
+    Harness &h = harness();
+    h.to_sun = {0.5f, 0.3f, -1.0f};
+    h.Settle(2);
+    const auto set = Layers({SolidLayer("red", kRed), SolidLayer("green", kGreen), SolidLayer("blue", kBlue)});
+    const Mean red = h.RenderLayered(Layered(set, h.Texture(0xFFFF0000, true)));
+    const Mean green = h.RenderLayered(Layered(set, h.Texture(0xFF00FF00, true)));
+    // r = g = 0.5: the layers cover all of it, r (1 - g) to g, i.e. a third and two thirds; no grey base.
+    const Mean both = h.RenderLayered(Layered(set, h.Texture(0xFF808000, true)));
+    INFO("red " << red.r << " " << red.g << " " << red.b << ", green " << green.r << " " << green.g << " " << green.b
+                << ", r = g = 0.5: " << both.r << " " << both.g << " " << both.b);
+    // The picture holds the square root of the light: the shares add in squares.
+    const auto mixed = [](float r, float g) { return std::sqrt(r * r / 3.0f + 2.0f * g * g / 3.0f); };
+    CHECK(std::fabs(both.r - mixed(red.r, green.r)) < 0.06f * both.r + 2.0f);
+    CHECK(std::fabs(both.g - mixed(red.g, green.g)) < 0.06f * both.g + 2.0f);
+    CHECK(std::fabs(both.b - mixed(red.b, green.b)) < 0.06f * both.b + 2.0f);
+}
+
 TEST_CASE("a layered material's mask lies on the second texture coordinates")
 {
     Harness &h = harness();

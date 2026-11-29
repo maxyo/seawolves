@@ -26,6 +26,9 @@ $input v_color0, v_color1, v_texcoord0, v_texcoord1, v_texcoord2, v_texcoord3, v
 #include "ff_wet.sh"
 #endif
 #include "ff_caustics.sh"
+#ifdef FX_FF_LAYER
+#include "ff_layers.sh"
+#endif
 #ifndef FX_FF_INTERIOR
 // The outdoor surface data (Lighting::bind_surface_data): layers 0, 1 the shore's wetness (darkening, film) at four
 // heights above the still level, one per channel.
@@ -78,22 +81,6 @@ uniform vec4 u_fxCharWet[9];
 // an sRGB format) into the colour as light, times its camera's ao_factor: the engine's default ao_texture_factor 5.
 #define FF_STAGE1_FACTOR 5.0
 
-#ifdef FX_FF_LAYER
-// The shares of the base and of the layers r, g, b: b over g over r over the base, each by its mask weight.
-vec4 ffLayerShares(vec3 weight)
-{
-    float b = weight.b;
-    float g = weight.g * (1.0 - b);
-    float r = weight.r * (1.0 - weight.g) * (1.0 - b);
-    return vec4(1.0 - r - g - b, r, g, b);
-}
-
-vec4 ffLayerBlend(vec4 base, vec4 share, vec4 r, vec4 g, vec4 b)
-{
-    return base * share.x + r * share.y + g * share.z + b * share.w;
-}
-#endif
-
 #ifndef FX_FF_LAYER
 // Caribbean Legend's foliage colour adjustment: saturation about the luminance, contrast about 0.18, brightness.
 vec3 ffFoliageAlbedo(vec3 color)
@@ -123,10 +110,13 @@ void main()
     vec3 uvG = vec3(frameUv * u_fxLayer[0].z, 1.0);
     vec3 uvB = vec3(frameUv * u_fxLayer[0].w, 2.0);
     vec3 weight = texture2D(s_fxLayerMask, v_texcoord1.xy).rgb;
-    vec4 albedo = ffLayerBlend(texture2D(s_tex0, uv * u_fxPbr[5].xy + u_fxPbr[5].zw), ffLayerShares(weight * u_fxLayer[1].xyz),
-                               texture2DArray(s_fxLayerAlbedo, uvR), texture2DArray(s_fxLayerAlbedo, uvG),
-                               texture2DArray(s_fxLayerAlbedo, uvB));
-    albedo.a = v_color0.a;
+    // Blended as light, each layer decoded first (that game samples its colour maps through sRGB views).
+    vec4 albedo = vec4(ffLayerBlend(vec4(fxSrgbDecode(texture2D(s_tex0, uv * u_fxPbr[5].xy + u_fxPbr[5].zw).rgb), 0.0),
+                                    ffLayerShares(weight * u_fxLayer[1].xyz),
+                                    vec4(fxSrgbDecode(texture2DArray(s_fxLayerAlbedo, uvR).rgb), 0.0),
+                                    vec4(fxSrgbDecode(texture2DArray(s_fxLayerAlbedo, uvG).rgb), 0.0),
+                                    vec4(fxSrgbDecode(texture2DArray(s_fxLayerAlbedo, uvB).rgb), 0.0)).rgb,
+                       v_color0.a);
 #else
     vec2 frameUv = v_texcoord0.xy;
     vec2 uv = frameUv;
@@ -148,7 +138,11 @@ void main()
         if (code < 1.5 ? noise >= code : noise < code - 2.0)
             albedo.a = 0.0;
     }
+#ifdef FX_FF_LAYER
+    vec3 base = albedo.rgb; // already light
+#else
     vec3 base = fxSrgbDecode(albedo.rgb);
+#endif
 #ifdef FX_FF_LAYER
     if (u_fxPbr[0].w > 0.5)
         base *= fxSrgbDecode(texture2D(s_fxLayerStage1, v_texcoord1.xy).rgb) * FF_STAGE1_FACTOR;
