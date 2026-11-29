@@ -3,6 +3,7 @@
 #include "entity.h"
 #include "core.h"
 #include "modelr.h"
+#include "node_cull.hpp"
 #include <storm/render/far_lod.hpp>
 #include <storm/render/shadow_casters.hpp>
 #include "string_compare.hpp"
@@ -346,6 +347,10 @@ void NODER::Draw()
         return;
 
     const glm::vec3 cnt = storm::math::transformPoint(glob_mtx, center);
+    // The radii are the mesh's own while the matrix may scale it (node_cull.hpp).
+    const float scale = storm::model::MatrixScale(glob_mtx);
+    const float world_radius = radius * scale;
+    const float world_geo_radius = geo_radius * scale;
 
     // visibility check
     int32_t p;
@@ -353,14 +358,14 @@ void NODER::Draw()
     {
         const auto dist =
             cnt.x * ViewPlane[p].nrm.x + cnt.y * ViewPlane[p].nrm.y + cnt.z * ViewPlane[p].nrm.z - ViewPlane[p].d;
-        if (dist > radius)
+        if (dist > world_radius)
             break;
     }
     // What the camera does not see may still cast into the picture: the lights decide (the frame's shadow volumes),
     // and such a subtree is drawn for them only. (Asked for the still owner around the model; the node's own
     // geometry is asked below.)
     const bool in_camera = p == 4;
-    if (!in_camera && !storm::render::ShadowCasterReach(cnt, radius))
+    if (!in_camera && !storm::render::ShadowCasterReach(cnt, world_radius))
         return;
     if (max_view_dist > 0.f)
     {
@@ -368,8 +373,8 @@ void NODER::Draw()
         float cpersp;
         rs->GetCamera(cpos, cang, cpersp);
         const float fdist = storm::math::lengthSquared(cpos - cnt);
-        const float fmindist = (max_view_dist + radius) * (max_view_dist + radius);
-        const float fmaxdist = (max_view_dist * 1.3f + radius) * (max_view_dist * 1.3f + radius);
+        const float fmindist = (max_view_dist + world_radius) * (max_view_dist + world_radius);
+        const float fmaxdist = (max_view_dist * 1.3f + world_radius) * (max_view_dist * 1.3f + world_radius);
         if (fdist > fmaxdist)
             distance_blend = 1.f;
         else if (fdist < fmindist)
@@ -407,7 +412,7 @@ void NODER::Draw()
         {
             const float dist =
                 cnt.x * ViewPlane[p].nrm.x + cnt.y * ViewPlane[p].nrm.y + cnt.z * ViewPlane[p].nrm.z - ViewPlane[p].d;
-            if (dist > geo_radius)
+            if (dist > world_geo_radius)
                 break;
         }
         const bool geo_in_camera = in_camera && p == 4;
@@ -415,10 +420,10 @@ void NODER::Draw()
         std::optional<storm::render::ShadowCasterStill> still;
         if (shadow_still != 0)
             still.emplace(shadow_still);
-        if (geo_in_camera || storm::render::ShadowCasterReach(cnt, geo_radius))
+        if (geo_in_camera || storm::render::ShadowCasterReach(cnt, world_geo_radius))
         {
             // The node's sphere bounds its draws in any pose (skinned vertices have no other bounds).
-            const storm::render::ShadowCasterBounds bounds(cnt, geo_radius);
+            const storm::render::ShadowCasterBounds bounds(cnt, world_geo_radius);
             std::optional<storm::render::ShadowCasterOnly> casts_only;
             if (!geo_in_camera)
                 casts_only.emplace();
@@ -431,25 +436,16 @@ void NODER::Draw()
                 dwTFColor = (static_cast<uint32_t>(255.f - 255.f * distance_blend) << 24) | 0xFFFFFF;
                 rs->SetRenderState(D3DRS_TEXTUREFACTOR, dwTFColor);
             }
-            // transform viewplanes
+            // the view planes in the mesh's frame
             for (p = 0; p < 4; p++)
             {
-                const float x = ViewPlane[p].d * ViewPlane[p].nrm.x - glob_mtx[3][0];
-                const float y = ViewPlane[p].d * ViewPlane[p].nrm.y - glob_mtx[3][1];
-                const float z = ViewPlane[p].d * ViewPlane[p].nrm.z - glob_mtx[3][2];
-                const float Nx = glob_mtx[0][0] * ViewPlane[p].nrm.x + glob_mtx[0][1] * ViewPlane[p].nrm.y +
-                                 glob_mtx[0][2] * ViewPlane[p].nrm.z;
-                const float Ny = glob_mtx[1][0] * ViewPlane[p].nrm.x + glob_mtx[1][1] * ViewPlane[p].nrm.y +
-                                 glob_mtx[1][2] * ViewPlane[p].nrm.z;
-                const float Nz = glob_mtx[2][0] * ViewPlane[p].nrm.x + glob_mtx[2][1] * ViewPlane[p].nrm.y +
-                                 glob_mtx[2][2] * ViewPlane[p].nrm.z;
-                const float lx = glob_mtx[0][0] * x + glob_mtx[0][1] * y + glob_mtx[0][2] * z;
-                const float ly = glob_mtx[1][0] * x + glob_mtx[1][1] * y + glob_mtx[1][2] * z;
-                const float lz = glob_mtx[2][0] * x + glob_mtx[2][1] * y + glob_mtx[2][2] * z;
-                TViewPlane[p].nrm.x = Nx;
-                TViewPlane[p].nrm.y = Ny;
-                TViewPlane[p].nrm.z = Nz;
-                TViewPlane[p].d = (Nx * lx + Ny * ly + Nz * lz) * glob_mtx[3][3];
+                const auto local = storm::model::ToMeshFrame(
+                    glob_mtx, glm::vec3(ViewPlane[p].nrm.x, ViewPlane[p].nrm.y, ViewPlane[p].nrm.z), ViewPlane[p].d,
+                    scale);
+                TViewPlane[p].nrm.x = local.normal.x;
+                TViewPlane[p].nrm.y = local.normal.y;
+                TViewPlane[p].nrm.z = local.normal.z;
+                TViewPlane[p].d = local.d;
             }
 
             // draw geos
