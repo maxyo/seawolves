@@ -8,6 +8,7 @@
 #include <array>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <vector>
 
 namespace storm::sea::ocean
@@ -98,6 +99,10 @@ class Field
     // A cascade's foam per sample (ocean_foam.hpp), into its samples and their half floats' fourth channel.
     void SetFoam(size_t cascade, const std::vector<float> &foam);
 
+    // Cascade `cascade` sampled as a game's FFT settings' main cascade (sea_surface_gpu.hpp main_warp and the second
+    // rotated sample): pushed by the warp of `strength` metres over cells of `cell` metres.
+    void SetMainSampling(size_t cascade, float strength, float cell);
+
     // The first `cascades` cascades' displacement of the still water's point (x, z), bilinear between samples.
     glm::vec3 Offset(float x, float z, size_t cascades) const;
     // One cascade's displacement of that point.
@@ -108,6 +113,9 @@ class Field
 
   private:
     void Sample(size_t cascade, float x, float z, SurfacePoint &sum) const;
+    // The bilinear sample of a cascade at sample coordinates (u, v): its displacement and the change per sample.
+    void Bilinear(size_t cascade, double u, double v, glm::vec3 &value, glm::vec3 &along_u, glm::vec3 &along_v) const;
+    void SampleMain(float x, float z, SurfacePoint &sum) const;
     glm::vec2 StillPoint(float x, float z, size_t cascades) const;
     float Mixed(float from, float to) const
     {
@@ -115,6 +123,12 @@ class Field
     }
 
     std::vector<Cascade> layout_;
+    struct MainSampling
+    {
+        size_t cascade = 0;
+        double strength = 0.0, cell = 0.0;
+    };
+    std::optional<MainSampling> main_sampling_;
     std::vector<CascadeSpectrum> spectra_, target_;
     float mean_level_ = 0.0f;
     float target_mean_level_ = 0.0f, weight_ = 0.0f;

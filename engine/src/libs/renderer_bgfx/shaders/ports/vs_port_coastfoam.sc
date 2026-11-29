@@ -17,7 +17,8 @@ $output v_color0, v_color1, v_texcoord0, v_texcoord1, v_texcoord2, v_texcoord3, 
 //   c7       x, y the camera's x, z, z the sea's reach squared (beyond it the sea is flat, as WaveXZ returns), w the
 //            still water's level plus the foam's lift
 //   c8       x the first foam of the draw
-//   c9 + i   foam (c8.x + i)'s strand of this draw: x move, y alpha, z texture offset, w 1 when drawn
+//   c9, c10  the main cascade's sampling for world positions (sea_gpu::main_sampling_registers)
+//   c11 + i  foam (c8.x + i)'s strand of this draw: x move, y alpha, z texture offset, w 1 when drawn
 //
 // s_vtex (D3DVERTEXTEXTURESAMPLER0): the sea's wave field.
 #include "port_registers.sh"
@@ -28,7 +29,7 @@ $output v_color0, v_color1, v_texcoord0, v_texcoord1, v_texcoord2, v_texcoord3, 
 void main()
 {
     float foam = floor(a_color0.z * 255.0 + 0.5) + floor(a_color0.w * 255.0 + 0.5) * 256.0;
-    vec4 strand = u_vsc[9 + int(foam - u_vsc[8].x)];
+    vec4 strand = u_vsc[11 + int(foam - u_vsc[8].x)];
     float row = floor(a_color0.x * 255.0 + 0.5);
     float dy = row / 7.0;
     vec4 oPos = vec4(0.0, 0.0, 2.0, 1.0); // a strand not drawn: every corner here, no area
@@ -43,7 +44,8 @@ void main()
         {
             vec3 normal;
             float foam;
-            offset = seaField(xz, 4, normal, foam);
+            vec4 coordinates, warp;
+            offset = seaField(xz, 4, normal, foam, coordinates, warp);
         }
         vec3 pos = vec3(xz.x + offset.x, u_vsc[7].w + offset.y, xz.y + offset.z);
         oPos = u_vsc[0] * pos.x + u_vsc[1] * pos.y + u_vsc[2] * pos.z + u_vsc[3];

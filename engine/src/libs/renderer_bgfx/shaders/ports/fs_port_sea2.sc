@@ -1,4 +1,4 @@
-$input v_texcoord0, v_texcoord1, v_texcoord4, v_fog, v_foam
+$input v_texcoord0, v_texcoord1, v_texcoord2, v_texcoord3, v_texcoord4, v_fog, v_foam
 // The sea's pixel program (technique Sea2 of src/techniques/weather/sea.fx, blended source + destination * alpha: the
 // alpha is how much of the scene behind the water shows through). Lit from the wave field's slopes per pixel:
 // - filtered slopes (LEAN mapping, Olano and Baker 2010): each cascade's texture holds the mean slope and mean square
@@ -49,7 +49,9 @@ uniform vec4 u_seaFx[6];
 // roughness; [5] rgb Sea2.WaterColor, w Reflection; [6] rgb Sea2.SkyColor, w Transparency; [7] x Sea2.Attenuation,
 // y Fresnel reflectance at normal incidence, zw the foam pattern's coordinate of the mesh's origin.
 // The water look (a game's FFT settings, the hour's appearance): [8] rgb the deep colour, w the water's brightness;
-// [9] x 1: the water look (0: the keys above), w the reflection's intensity; [10] the reflection's
+// [9] x 1: the water look (0: the keys above), y 1: the main cascade sampled twice and warped (v_texcoord2: its
+// two slope coordinates, v_texcoord3: the warp's derivatives; sea_surface.sh seaMainCascade), w the reflection's
+// intensity; [10] the reflection's
 // clarity, distortion, sky brightness, Fresnel power; [11] its facing and grazing weights, brightness limit, w the far
 // flat sea's strength; [12] the sun's glare intensity, sharpness, limit, w the far flat sea's end; [13] the moon's, w
 // its start; [14] the opacity deep, shallow, its depth and curve; [15] z the absorption per metre, w the shore's
@@ -72,6 +74,19 @@ uniform vec4 u_seaFx[6];
 void seaAddMoments(vec4 moments, inout vec4 sum)
 {
     sum += vec4(moments.xy, max(moments.zw - moments.xy * moments.xy, 0.0));
+}
+
+// The main cascade's moments read at its two coordinates (sea_surface.sh seaMainCascade): the second's mean slope
+// along the first's axes (rotated and scaled 0.83), both weighted and carried through the warp's derivatives; the
+// variances weighted squared (the second's scaled 0.83 squared).
+void seaAddMainMoments(vec4 first, vec4 second, vec4 warp, inout vec4 sum)
+{
+    vec2 m2 = vec2(0.73284836 * second.x + 0.38966059 * second.y, -0.38966059 * second.x + 0.73284836 * second.y);
+    vec2 m = 0.77395730 * first.xy + 0.63323779 * m2;
+    vec2 v1 = max(first.zw - first.xy * first.xy, 0.0);
+    vec2 v2 = max(second.zw - second.xy * second.xy, 0.0) * 0.6889;
+    sum.xy += vec2(m.x * (1.0 + warp.x) + m.y * warp.y, m.x * warp.z + m.y * (1.0 + warp.w));
+    sum.zw += 0.59900990 * v1 + 0.40099010 * v2;
 }
 
 float seaSchlick(float f0, float cosine)
@@ -103,12 +118,8 @@ float seaFoamCoarse(vec2 still)
     vec2 footprint = fwidth(still * u_psc[2].z * float(textureSize(s_vtex, 0).x));
     return clamp(max(footprint.x, footprint.y) - 1.0, 0.0, 1.0);
 }
-float seaFoamAt(vec2 still, float atVertex, float coarse)
+float seaFoamSample(vec2 t, float size)
 {
-    float size = float(textureSize(s_vtex, 0).x);
-    vec2 t = (still * u_psc[2].z + u_psc[2].xy) * size;
-    if (coarse >= 1.0)
-        return atVertex;
     vec2 i = floor(t);
     vec2 f = t - i;
     vec2 w0 = mod(i, size);
@@ -117,17 +128,28 @@ float seaFoamAt(vec2 still, float atVertex, float coarse)
     float b = texelFetch(s_vtex, ivec2(w1.x, w0.y + size), 0).w;
     float c = texelFetch(s_vtex, ivec2(w0.x, w1.y + size), 0).w;
     float d = texelFetch(s_vtex, ivec2(w1.x, w1.y + size), 0).w;
-    return mix(mix(mix(a, b, f.x), mix(c, d, f.x), f.y), atVertex, coarse);
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+// The main cascade sampled twice (u_psc[9].y): the two reads mixed as the game mixes them (0.45).
+float seaFoamAt(vec2 still, vec4 coordinates, float atVertex, float coarse)
+{
+    if (coarse >= 1.0)
+        return atVertex;
+    float size = float(textureSize(s_vtex, 0).x);
+    float foam = u_psc[9].y > 0.5 ? mix(seaFoamSample(coordinates.xy * size, size),
+                                        seaFoamSample(coordinates.zw * size, size), 0.45)
+                                  : seaFoamSample((still * u_psc[2].z + u_psc[2].xy) * size, size);
+    return mix(foam, atVertex, coarse);
 }
 
 // The whitecaps' cover at the still point (0: none) from the foam (`foamAt`: the vertices' accumulated foam, their
 // distance fade, seaFoamCoarse) and the roughness of the water there (its foam's blended in).
-float seaWhitecaps(vec2 still, vec3 foamAt, out float roughness)
+float seaWhitecaps(vec2 still, vec4 coordinates, vec3 foamAt, out float roughness)
 {
     roughness = SEA_WATER_ROUGHNESS;
     if (u_psc[0].x <= 0.0 || foamAt.y <= 0.0)
         return 0.0;
-    float base = smoothstep(u_psc[0].y, u_psc[0].y + u_psc[0].z, seaFoamAt(still, foamAt.x, foamAt.z));
+    float base = smoothstep(u_psc[0].y, u_psc[0].y + u_psc[0].z, seaFoamAt(still, coordinates, foamAt.x, foamAt.z));
     if (base <= 0.0)
         return 0.0;
     float pattern = clamp(texture2DLod(s_tex0, still * u_psc[0].w + u_psc[7].zw, 0.0).r, 0.0, 1.0);
@@ -201,7 +223,7 @@ vec3 seaLookGlare(vec3 n, vec3 e, float variance)
 // and the material's (1 - roughness, the foam's and the distance's added), the sky over it by the reflection's weight,
 // the glare, the whitecaps; beyond the near sea a flat sea's reflection takes over. Returns the linear colour times the
 // exposure; `behind` the weight of the scene behind, `body` the water's own colour.
-vec3 seaLook(vec3 n, vec3 e, float variance, float gap, float range, vec2 still, vec3 foamAt, out float behind,
+vec3 seaLook(vec3 n, vec3 e, float variance, float gap, float range, float foam, float foamRoughness, out float behind,
              out vec3 body)
 {
     float exposure = u_seaFx[0].x;
@@ -217,8 +239,6 @@ vec3 seaLook(vec3 n, vec3 e, float variance, float gap, float range, vec2 still,
     float sceneWeight = (0.21 * (1.0 - opacity) + (1.0 - absorbed) * opacity) * (1.0 - opacity);
     body = u_psc[8].rgb * (opacity + absorbed * opacity * (1.0 - opacity)) * exposure;
 
-    float foamRoughness;
-    float foam = seaWhitecaps(still, foamAt, foamRoughness);
     // The far water's added roughness, between 1200 and 7000 of the game's simulation units (0.36 m each).
     float far = smoothstep(432.0, 2520.0, range);
     float material = 1.0 - clamp(foamRoughness + 0.22 * far, 0.04, 1.0);
@@ -264,7 +284,7 @@ vec3 seaLook(vec3 n, vec3 e, float variance, float gap, float range, vec2 still,
 
 // The game's own sea keys (Sea2): Schlick's Fresnel of Sea.Frenel over the reflected scene, the body in its water
 // colour and transparency, the GGX glint, the turbidity; `water` the body's colour.
-vec4 seaClassic(vec3 n, vec3 e, float nv, vec4 slope, float gap, vec2 still, vec3 foamAt, out vec3 water)
+vec4 seaClassic(vec3 n, vec3 e, float nv, vec4 slope, float gap, float cover, float roughness, out vec3 water)
 {
     float f0 = u_psc[7].y;
     // The hidden slopes tilt part of a pixel's water towards the eye: its mean Fresnel term at a grazing view is far
@@ -323,8 +343,6 @@ vec4 seaClassic(vec3 n, vec3 e, float nv, vec4 slope, float gap, vec2 still, vec
         r0.rgb += clamp(u_seaFx[3].rgb, 0.0, 1.0) * scattered;
         r0.a *= transmission;
     }
-    float roughness;
-    float cover = seaWhitecaps(still, foamAt, roughness);
     if (cover > 0.0)
     {
         // The colour is linear; the water here is on the display's scale.
@@ -342,7 +360,9 @@ void main()
     vec4 slope = vec4(0.0, 0.0, SEA_RIPPLE_VARIANCE, SEA_RIPPLE_VARIANCE);
     if (u_psc[1].w > 0.0)
         seaAddMoments(texture2D(s_tex4, still * u_psc[1].z + u_psc[1].xy), slope);
-    if (u_psc[2].w > 0.0)
+    if (u_psc[2].w > 0.0 && u_psc[9].y > 0.5)
+        seaAddMainMoments(texture2D(s_cube0, v_texcoord2.xy), texture2D(s_cube0, v_texcoord2.zw), v_texcoord3, slope);
+    else if (u_psc[2].w > 0.0)
         seaAddMoments(texture2D(s_cube0, still * u_psc[2].z + u_psc[2].xy), slope);
     if (u_psc[3].w > 0.0)
         seaAddMoments(texture2D(s_cube1, still * u_psc[3].z + u_psc[3].xy), slope);
@@ -360,21 +380,22 @@ void main()
         float behind = dot(packed, vec3(1.0, 1.0 / 255.0, 1.0 / 65025.0)) * u_seaFx[0].w;
         gap = behind - v_fog.z;
     }
-    vec3 foamAt = vec3(v_foam.zw, seaFoamCoarse(still));
+    float foamRoughness;
+    float foam = seaWhitecaps(still, v_texcoord2, vec3(v_foam.zw, seaFoamCoarse(still)), foamRoughness);
     vec4 r0;
     vec3 water;
     if (u_psc[9].x > 0.5)
     {
         float behind;
         vec3 body;
-        vec3 color = seaLook(n, e, slope.z + slope.w, gap, length(v_texcoord1.xz), still, foamAt, behind,
+        vec3 color = seaLook(n, e, slope.z + slope.w, gap, length(v_texcoord1.xz), foam, foamRoughness, behind,
                                body);
         r0 = vec4(fxEncode(fxCompressHdr(color)), behind);
         water = fxEncode(fxCompressHdr(body * max(u_psc[8].w, 0.0)));
     }
     else
     {
-        r0 = seaClassic(n, e, nv, slope, gap, still, foamAt, water);
+        r0 = seaClassic(n, e, nv, slope, gap, foam, foamRoughness, water);
     }
     if (wake.x > 0.0)
     {

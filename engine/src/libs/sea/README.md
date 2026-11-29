@@ -21,6 +21,11 @@ The waves are a statistical wave field in the manner of Tessendorf's "Simulating
   settings' `fft_wind_speed` is the spectrum's wind. Such a sea stands about the still level; the scripts' Sea2
   heights do not enter (as in that game's own engine). The rest of what the settings describe, and the numbers that
   game's engine keeps beside them, are listed in `ocean_spectrum.cpp`. One fact selects the source: the file exists.
+  Its main cascade is sampled as that engine samples it (`Field::SetMainSampling`, `sea_surface_gpu.hpp`): where a
+  smooth noise of the settings' `mainWarpStrength` over cells of `mainWarpWorldSize` pushes the water, and again
+  rotated 28 degrees, scaled 0.83 and offset, its displacement turned back, the two weighted normalize(0.55, 0.45);
+  its 30 m patch no longer repeats visibly. The CPU (`WaveXZ`, the ships), the vertex shader, the pixel shader's
+  slopes and the whitecaps read it the same way; the self-check covers it.
 - `ocean_field` moves every wave by deep-water dispersion (w = sqrt(g k)) to the sea's clock and transforms each
   cascade to heights and horizontal (choppy) displacements (`ocean_fft`: libavutil's `av_tx`). The field depends
   only on the weather's numbers and the clock. Cascades are independent, one thread each.

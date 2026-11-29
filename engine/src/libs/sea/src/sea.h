@@ -97,6 +97,12 @@ class SEA : public SEA_BASE, private SeaBlockTree
     // (one mipmapped texture per cascade, stages kSlopeStage..), made for `textureCascades_` x `textureSize_`.
     storm::sea::ocean::Driver driver_;
     storm::sea::ocean::SeaInput keys_{};
+    // The field's main cascade is sampled as the FFT settings' (ocean_driver: the settings give its warp's cell).
+    bool MainSampled() const
+    {
+        return keys_.fft && keys_.fft->main_warp_cell > 0.0f &&
+               driver_.Current().Layout().size() > storm::sea::ocean::kFftMainCascade;
+    }
     int32_t fieldTexture_ = -1;
     std::array<int32_t, sea_gpu::kMaxCascades> slopeTextures_{-1, -1, -1};
     int textureCascades_ = 0, textureSize_ = 0;

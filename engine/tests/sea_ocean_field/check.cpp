@@ -313,6 +313,8 @@ static FftSea InventedFftSea()
 {
     return {{{{800.0f, 0.2f, 1.5f, 6.0f, 1.0f}, {200.0f, 0.6f, 1.0f, 2.0f, 1.5f}, {40.0f, 1.0f, 0.8f, 1.0f, 2.0f}}},
             15.0f,
+            0.0f,
+            0.0f,
             std::nullopt};
 }
 

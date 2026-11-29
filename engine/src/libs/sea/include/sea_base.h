@@ -15,6 +15,7 @@ struct SeaHeightField
     float lowest = 0.0f, highest = 0.0f; // bounds of the surface's height this frame
     glm::vec3 camera{};                  // beyond `reach` metres of it (in x, z) the sea is flat at mean_level
     float reach = 0.0f;
+    float main_sampling[2][4]{}; // the main cascade's sampling registers for world positions (sea_surface_gpu.hpp)
 };
 
 class SEA_BASE : public CANNON_TRACE_BASE

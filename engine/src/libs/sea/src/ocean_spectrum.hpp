@@ -88,6 +88,8 @@ struct FftSea
 {
     std::array<FftCascade, 3> cascades;
     float wind_speed = 0.0f;
+    // the main cascade's warp (sea_surface_gpu.hpp main_warp): metres of push over cells of `main_warp_cell` metres
+    float main_warp_strength = 0.0f, main_warp_cell = 0.0f;
     std::optional<Whitecaps> whitecaps;
     bool operator==(const FftSea &) const = default;
 };

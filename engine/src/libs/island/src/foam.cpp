@@ -154,6 +154,7 @@ void CoastFoam::DrawStrands(const SeaHeightField &field, const glm::mat4 &mWVP)
     c[7][1] = field.camera.z;
     c[7][2] = field.reach * field.reach;
     c[7][3] = field.mean_level + fFoamDeltaY;
+    memcpy(c[9], field.main_sampling, sizeof(field.main_sampling));
     rs->SetVertexDeclaration(vertexDecl_);
     rs->SetStreamSource(0, iVBuffer, sizeof(foam_gpu::Vertex));
     rs->TextureSet(D3DVERTEXTEXTURESAMPLER0, field.texture);

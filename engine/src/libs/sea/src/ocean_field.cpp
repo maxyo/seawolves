@@ -6,6 +6,7 @@
 #include <stdexcept>
 
 #include "half_float.hpp"
+#include "sea_surface_gpu.hpp"
 
 namespace storm::sea::ocean
 {
@@ -245,13 +246,9 @@ glm::vec3 SurfacePoint::Normal() const
 }
 
 // The bilinear sample and its derivatives exactly as sea_surface.sh computes them on the GPU.
-void Field::Sample(size_t cascade, float x, float z, SurfacePoint &sum) const
+void Field::Bilinear(size_t cascade, double u, double v, glm::vec3 &value, glm::vec3 &along_u, glm::vec3 &along_v) const
 {
-    const Cascade &layout = layout_[cascade];
-    const int n = layout.size;
-    const float per_metre = static_cast<float>(n) / layout.patch;
-    // Doubles: a world position of kilometres in samples of a short cascade keeps its fraction.
-    const double u = static_cast<double>(x) / layout.patch * n, v = static_cast<double>(z) / layout.patch * n;
+    const int n = layout_[cascade].size;
     const double fu = std::floor(u), fv = std::floor(v);
     const auto ix = static_cast<int64_t>(fu), iz = static_cast<int64_t>(fv);
     const float tx = static_cast<float>(u - fu), tz = static_cast<float>(v - fv);
@@ -260,9 +257,64 @@ void Field::Sample(size_t cascade, float x, float z, SurfacePoint &sum) const
         return glm::vec3(d.dx, d.h, d.dz);
     };
     const glm::vec3 a1 = at(ix, iz), a2 = at(ix + 1, iz), a3 = at(ix, iz + 1), a4 = at(ix + 1, iz + 1);
-    sum.offset += glm::mix(glm::mix(a1, a2, tx), glm::mix(a3, a4, tx), tz);
-    sum.along_x += glm::mix(a2 - a1, a4 - a3, tz) * per_metre;
-    sum.along_z += glm::mix(a3 - a1, a4 - a2, tx) * per_metre;
+    value = glm::mix(glm::mix(a1, a2, tx), glm::mix(a3, a4, tx), tz);
+    along_u = glm::mix(a2 - a1, a4 - a3, tz);
+    along_v = glm::mix(a3 - a1, a4 - a2, tx);
+}
+
+void Field::Sample(size_t cascade, float x, float z, SurfacePoint &sum) const
+{
+    if (main_sampling_ && main_sampling_->cascade == cascade)
+        return SampleMain(x, z, sum);
+    const Cascade &layout = layout_[cascade];
+    const int n = layout.size;
+    const float per_metre = static_cast<float>(n) / layout.patch;
+    // Doubles: a world position of kilometres in samples of a short cascade keeps its fraction.
+    const double u = static_cast<double>(x) / layout.patch * n, v = static_cast<double>(z) / layout.patch * n;
+    glm::vec3 value, along_u, along_v;
+    Bilinear(cascade, u, v, value, along_u, along_v);
+    sum.offset += value;
+    sum.along_x += along_u * per_metre;
+    sum.along_z += along_v * per_metre;
+}
+
+void Field::SampleMain(float x, float z, SurfacePoint &sum) const
+{
+    const MainSampling &m = *main_sampling_;
+    const Cascade &layout = layout_[m.cascade];
+    const double per_metre = layout.size / static_cast<double>(layout.patch);
+    double push[2], wx[2], wz[2];
+    sea_gpu::main_warp(x, z, m.strength, m.cell, push, wx, wz);
+    // The pushed point in samples, and the second sample's: rotated and scaled (M) and offset.
+    const double u = (x + push[0]) * per_metre, v = (z + push[1]) * per_metre;
+    const double c = std::cos(sea_gpu::kSecondaryAngle), s = std::sin(sea_gpu::kSecondaryAngle);
+    const double k = sea_gpu::kSecondaryScale;
+    const double u2 = k * (c * u - s * v) + sea_gpu::kSecondaryOffset[0] * layout.size;
+    const double v2 = k * (s * u + c * v) + sea_gpu::kSecondaryOffset[1] * layout.size;
+    glm::vec3 a, a_u, a_v, b, b_u, b_v;
+    Bilinear(m.cascade, u, v, a, a_u, a_v);
+    Bilinear(m.cascade, u2, v2, b, b_u, b_v);
+    // The second sample's change along the first's axes (through M), its displacement turned back (R transposed).
+    const glm::vec3 b_1u = b_u * static_cast<float>(k * c) + b_v * static_cast<float>(k * s);
+    const glm::vec3 b_1v = b_u * static_cast<float>(-k * s) + b_v * static_cast<float>(k * c);
+    const auto back = [&](glm::vec3 d) {
+        return glm::vec3(static_cast<float>(c * d.x + s * d.z), d.y, static_cast<float>(-s * d.x + c * d.z));
+    };
+    const auto w1 = static_cast<float>(sea_gpu::primary_weight()), w2 = static_cast<float>(sea_gpu::secondary_weight());
+    const glm::vec3 value = a * w1 + back(b) * w2;
+    const glm::vec3 along_u = (a_u * w1 + back(b_1u) * w2) * static_cast<float>(per_metre);
+    const glm::vec3 along_v = (a_v * w1 + back(b_1v) * w2) * static_cast<float>(per_metre);
+    // Per metre of the still water through the warp: d(pushed point)/dx = (1 + wx0, wx1), /dz = (wz0, 1 + wz1).
+    sum.offset += value;
+    sum.along_x += along_u * static_cast<float>(1.0 + wx[0]) + along_v * static_cast<float>(wx[1]);
+    sum.along_z += along_u * static_cast<float>(wz[0]) + along_v * static_cast<float>(1.0 + wz[1]);
+}
+
+void Field::SetMainSampling(size_t cascade, float strength, float cell)
+{
+    if (cascade >= layout_.size() || cell <= 0.0f)
+        throw std::invalid_argument("sea: main cascade sampling of a cascade the field has not, or without a cell");
+    main_sampling_ = MainSampling{cascade, strength, cell};
 }
 
 SurfacePoint Field::Point(float x, float z, size_t cascades) const

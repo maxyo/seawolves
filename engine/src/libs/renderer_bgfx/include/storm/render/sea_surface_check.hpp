@@ -29,7 +29,7 @@ struct SeaSurfaceSample
 };
 
 // Starts a check: `count` points (`points`: x, z pairs, metres from the mesh's origin) through sea_surface.sh with
-// `field` at D3DVERTEXTEXTURESAMPLER0 and the surface registers c4..c8 (`registers`: 5 x 4 floats,
+// `field` at D3DVERTEXTEXTURESAMPLER0 and the surface registers c4..c10 (`registers`: 7 x 4 floats,
 // sea_surface_gpu.hpp; c7.xy 0), in the frame being recorded. Returns its ticket for PollSeaSurfaceCheck, or 0 with
 // `why` set: `retry` when it may run in a later frame (no device ready yet, an earlier check still in flight, no
 // transient memory left in this frame), otherwise the device cannot run it (no float render target, no vertex texture

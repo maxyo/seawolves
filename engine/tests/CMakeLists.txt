@@ -412,7 +412,7 @@ storm_host_check(sea_ocean_field
     SOURCES check.cpp ${src}/libs/sea/src/ocean_fft.cpp ${src}/libs/sea/src/ocean_spectrum.cpp
             ${src}/libs/sea/src/ocean_field.cpp ${src}/libs/sea/src/ocean_driver.cpp ${src}/libs/sea/src/ocean_worker.cpp
             ${src}/libs/sea/src/ocean_foam.cpp
-    INCLUDES ${glm_headers} ${src}/libs/sea/src ${util_include}
+    INCLUDES ${glm_headers} ${src}/libs/sea/src ${src}/libs/sea/include ${util_include}
     OPTIONS -O1 -g ${asan_strict} -fno-omit-frame-pointer ${warnings}
     LIBS storm_ffmpeg CATCH2)
 storm_host_check(ship_script_protocol SOURCES ${src}/libs/core/src/message.cpp check.cpp

@@ -184,12 +184,12 @@ class Scene
         d_.SetPixelShader(ps_);
         d_.SetTexture(3, env_);
         d_.SetTexture(D3DVERTEXTEXTURESAMPLER0, field_);
-        float c[14][4] = {};
+        float c[16][4] = {};
         const auto set = [&](int r, float x, float y, float z, float w) {
             c[r][0] = x, c[r][1] = y, c[r][2] = z, c[r][3] = w;
         };
         set(0, 0.0f, 3.0f, 0.0f, 0.0f);  // no fog, no foam
-        set(13, 0.0f, 0.0f, 0.0f, 1.0f); // camera
+        set(15, 0.0f, 0.0f, 0.0f, 1.0f); // camera
         if (gpu_surface)
         {
             // One cascade 3 m below the still level at 0: 3 m below the camera; the other two absent.
@@ -199,10 +199,10 @@ class Scene
             set(7, 0.0f, 0.0f, 0.0f, 0.0f);
             set(8, 0.0f, 0.0f, 1.0e12f, 1.0f);
         }
-        // World-view-projection as the vertex shader reads it (c9..c12: the columns of the D3D matrix).
+        // World-view-projection as the vertex shader reads it (c11..c14: the columns of the D3D matrix).
         for (int r = 0; r < 4; ++r)
-            set(9 + r, projection.m[0][r], projection.m[1][r], projection.m[2][r], projection.m[3][r]);
-        d_.SetVertexShaderConstantF(0, &c[0][0], 14);
+            set(11 + r, projection.m[0][r], projection.m[1][r], projection.m[2][r], projection.m[3][r]);
+        d_.SetVertexShaderConstantF(0, &c[0][0], 16);
         // No slope textures (flat), the water and sky colours, Sea2 reflection, transparency, attenuation, Fresnel.
         const float p[8][4] = {{0.0f, 0.0f, 0.0f, 0.0f},  {0.0f, 0.0f, 0.0f, -1.0f}, {0.0f, 0.0f, 0.0f, -1.0f},
                                {0.0f, 0.0f, 0.0f, -1.0f}, {0.0f, 0.0f, 0.0f, 0.0f},  {0.04f, 0.22f, 0.39f, 0.7f},

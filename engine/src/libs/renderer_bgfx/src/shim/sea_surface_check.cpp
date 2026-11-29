@@ -185,9 +185,9 @@ uint32_t StartSeaSurfaceCheck(shim::BaseTexture *field, const float *registers, 
     bgfx::setViewRect(draw, 0, 0, width, 1);
     bgfx::setViewClear(draw, BGFX_CLEAR_COLOR, 0, 1.0f, 0);
     bgfx::setViewMode(draw, bgfx::ViewMode::Sequential);
-    float constants[9 * 4] = {};
-    std::memcpy(constants + 4 * 4, registers, 5 * 4 * sizeof(float));
-    bgfx::setUniform(device->uniforms[shim::Device::U_VSC].handle, constants, 9);
+    float constants[11 * 4] = {};
+    std::memcpy(constants + 4 * 4, registers, 7 * 4 * sizeof(float));
+    bgfx::setUniform(device->uniforms[shim::Device::U_VSC].handle, constants, 11);
     bgfx::setVertexBuffer(0, &vertices);
     // As Device::bind_vertex_texture binds the sea's field for its ports.
     bgfx::setTexture(static_cast<uint8_t>(shim::kVertexTextureUnit), context.sampler(shim::kVertexTextureUnit),

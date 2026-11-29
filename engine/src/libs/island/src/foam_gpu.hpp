@@ -9,8 +9,8 @@
 namespace foam_gpu
 {
 
-constexpr int32_t kFirstStrand = 9;
-constexpr int32_t kFoamsPerDraw = 64; // c9.. of vs_port_coastfoam.sc (PORT_VSC_COUNT 73)
+constexpr int32_t kFirstStrand = 11;
+constexpr int32_t kFoamsPerDraw = 64; // c11.. of vs_port_coastfoam.sc (PORT_VSC_COUNT 75)
 constexpr int32_t kRegisters = kFirstStrand + kFoamsPerDraw;
 constexpr int32_t kRows = 8; // rows of a strand
 

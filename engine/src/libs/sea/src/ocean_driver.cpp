@@ -15,6 +15,8 @@ void Driver::Layout(int cascades, int size, const SeaInput &keys)
     {
         field = std::make_unique<Field>(layout);
         field->SetSpectra(sea.spectra, sea.mean_level);
+        if (keys.fft && keys.fft->main_warp_cell > 0.0f && layout.size() > kFftMainCascade)
+            field->SetMainSampling(kFftMainCascade, keys.fft->main_warp_strength, keys.fft->main_warp_cell);
     }
     transforms_.clear();
     for (const Cascade &cascade : layout)

@@ -1,0 +1,18 @@
+/* Shader 7 source */
+#version 310 es
+precision mediump float;
+precision highp int;
+
+uniform highp vec4 bgfx_clear_color[8];
+
+layout(location = 0) out highp vec4 bgfx_FragData[2];
+
+void main()
+{
+    bgfx_FragData[0] = bgfx_clear_color[0];
+    bgfx_FragData[1] = bgfx_clear_color[1];
+}
+
+
+/* Compile status: ok */
+/* Log Info: */

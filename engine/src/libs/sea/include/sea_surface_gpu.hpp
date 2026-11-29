@@ -10,6 +10,7 @@
 
 #include <cmath>
 #include <cstdint>
+#include <numbers>
 
 namespace sea_gpu
 {
@@ -17,9 +18,9 @@ inline constexpr int32_t kMaxCascades = 3;
 // The pixel stages of the cascades' slope moments (one 2D texture each, mipmapped: ocean_field.hpp PackSlopeMoments).
 inline constexpr uint32_t kSlopeStage = 4;
 
-// Vertex constant registers of the surface (c4..c8: free in every sea vertex port).
+// Vertex constant registers of the surface (c4..c10: free in every sea vertex port).
 inline constexpr uint32_t kFirstRegister = 4;
-inline constexpr uint32_t kRegisters = 5;
+inline constexpr uint32_t kRegisters = 7;
 //   c4..c6  cascade 0..2 (cascade_register): x samples per metre, yz the sample coordinate of the mesh's origin
 //           (wrapped to one period), w the cascade's first row in the texture, -1 for a cascade the field has not
 //   c7      xy the mesh's origin minus the sea's vertex offset (x, z: the drawn positions are near the camera), z the
@@ -27,6 +28,7 @@ inline constexpr uint32_t kRegisters = 5;
 //   c8      xy the camera minus the mesh's origin (x, z), z the sea's reach squared (beyond it the sea is flat at the
 //           still level, as SEA::WaveXZ returns), w the source of the vertices: 1 the shader displaces the flat grid,
 //           0 the CPU wrote them displaced (position and normal; SEA's path until the self-check passed)
+//   c9, c10 the main cascade's sampling (main_sampling_registers; all 0: sampled as the others)
 inline constexpr float kSurfaceGpu = 1.0f;
 inline constexpr float kSurfaceCpu = 0.0f;
 
@@ -49,5 +51,86 @@ inline void absent_cascade(float out[4])
 {
     out[0] = out[1] = out[2] = 0.0f;
     out[3] = -1.0f;
+}
+
+// The main cascade of a game's FFT settings is sampled twice (Caribbean Legend 2.0's engine constants): once where
+// the water is pushed by a smooth noise of the settings' warp strength over cells of their warp size, and again,
+// rotated 28 degrees, scaled 0.83 and offset (0.371, 0.683) patches, its displacement turned back; the two weighted
+// normalize(0.55, 0.45). Its patch no longer repeats visibly. The foam mixes the two reads 0.45.
+inline constexpr double kSecondaryAngle = 28.0 * std::numbers::pi / 180.0;
+inline constexpr double kSecondaryScale = 0.83;
+inline constexpr double kSecondaryOffset[2] = {0.371, 0.683};
+inline constexpr double kSecondaryMix = 0.45;
+inline double primary_weight()
+{
+    return (1.0 - kSecondaryMix) / std::hypot(1.0 - kSecondaryMix, kSecondaryMix);
+}
+inline double secondary_weight()
+{
+    return kSecondaryMix / std::hypot(1.0 - kSecondaryMix, kSecondaryMix);
+}
+
+// The warp noise's value at an integer cell: two numbers in -1..1 from that engine's integer hash.
+inline void warp_hash(int64_t cellX, int64_t cellZ, double out[2])
+{
+    const auto x = static_cast<uint32_t>(static_cast<int32_t>(cellX));
+    const auto z = static_cast<uint32_t>(static_cast<int32_t>(cellZ));
+    const uint32_t seed = (x * 1597334677u) ^ (z * 3812015801u);
+    uint32_t v[2] = {seed, seed ^ 0x9e3779b9u};
+    for (uint32_t &value : v)
+    {
+        value ^= value >> 16u;
+        value *= 0x7feb352du;
+        value ^= value >> 15u;
+        value *= 0x846ca68bu;
+        value ^= value >> 16u;
+        out[&value - v] = static_cast<double>(value >> 8u) * (2.0 / 16777215.0) - 1.0;
+    }
+}
+
+// The push of the world point (x, z) in metres and its derivatives: `along_x` the push's change per metre along x,
+// `along_z` along z (quintic blend of the four cells' values).
+inline void main_warp(double x, double z, double strength, double cell, double push[2], double along_x[2],
+                      double along_z[2])
+{
+    const double nx = x / cell, nz = z / cell;
+    const double cx = std::floor(nx), cz = std::floor(nz);
+    const double lx = nx - cx, lz = nz - cz;
+    const auto blend = [](double t) { return t * t * t * (t * (t * 6.0 - 15.0) + 10.0); };
+    const auto slope = [](double t) { return 30.0 * t * t * (t - 1.0) * (t - 1.0); };
+    const double bx = blend(lx), bz = blend(lz), sx = slope(lx) * strength / cell, sz = slope(lz) * strength / cell;
+    double n00[2], n10[2], n01[2], n11[2];
+    warp_hash(static_cast<int64_t>(cx), static_cast<int64_t>(cz), n00);
+    warp_hash(static_cast<int64_t>(cx) + 1, static_cast<int64_t>(cz), n10);
+    warp_hash(static_cast<int64_t>(cx), static_cast<int64_t>(cz) + 1, n01);
+    warp_hash(static_cast<int64_t>(cx) + 1, static_cast<int64_t>(cz) + 1, n11);
+    for (int i = 0; i < 2; i++)
+    {
+        const double low = n00[i] + (n10[i] - n00[i]) * bx, high = n01[i] + (n11[i] - n01[i]) * bx;
+        push[i] = (low + (high - low) * bz) * strength;
+        along_x[i] = ((n10[i] - n00[i]) + ((n11[i] - n01[i]) - (n10[i] - n00[i])) * bz) * sx;
+        along_z[i] = (high - low) * sz;
+    }
+}
+
+// The main cascade's sampling registers (c9, c10) for a mesh origin (x, z, metres): c9 x the warp's strength (metres),
+// y 1 / its cell size (0: no second sample, no warp), zw the second sample's coordinate of the origin (samples,
+// wrapped); c10 xy the cell holding the origin, zw the origin's place in it (0..1).
+inline void main_sampling_registers(double originX, double originZ, int32_t size, float patch, double strength,
+                                    double cell, float c9[4], float c10[4])
+{
+    const double perMetre = static_cast<double>(size) / patch;
+    const double c = std::cos(kSecondaryAngle) * kSecondaryScale, s = std::sin(kSecondaryAngle) * kSecondaryScale;
+    const double u = originX * perMetre, v = originZ * perMetre;
+    const auto wrap = [&](double t) { return static_cast<float>(t - std::floor(t / size) * size); };
+    c9[0] = static_cast<float>(strength);
+    c9[1] = static_cast<float>(1.0 / cell);
+    c9[2] = wrap(c * u - s * v + kSecondaryOffset[0] * size);
+    c9[3] = wrap(s * u + c * v + kSecondaryOffset[1] * size);
+    const double nx = originX / cell, nz = originZ / cell;
+    c10[0] = static_cast<float>(std::floor(nx));
+    c10[1] = static_cast<float>(std::floor(nz));
+    c10[2] = static_cast<float>(nx - std::floor(nx));
+    c10[3] = static_cast<float>(nz - std::floor(nz));
 }
 } // namespace sea_gpu

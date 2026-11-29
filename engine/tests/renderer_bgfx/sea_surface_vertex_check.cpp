@@ -42,9 +42,13 @@ struct Case
     size_t cascades; // of the field's three the registers name
     double originX, originZ;
     float cameraDistance; // from the quad; beyond 1000 m the sea is flat
+    bool sampled = false; // the main cascade sampled as a game's FFT settings' (warped, a second rotated sample)
 };
+// The warp of Caribbean Legend 2.0's settings (mainWarpStrength, mainWarpWorldSize).
+constexpr float kWarpStrength = 11.85f, kWarpCell = 80.0f;
 
-void registers(const sea::ocean::Field &field, size_t cascades, double originX, double originZ, float out[5][4])
+void registers(const sea::ocean::Field &field, size_t cascades, double originX, double originZ, bool sampled,
+               float out[sea_gpu::kRegisters][4])
 {
     const int n = field.Layout()[0].size;
     for (int c = 0; c < sea_gpu::kMaxCascades; ++c)
@@ -53,6 +57,9 @@ void registers(const sea::ocean::Field &field, size_t cascades, double originX, 
         else
             sea_gpu::absent_cascade(out[c]);
     out[3][2] = field.MeanLevel();
+    if (sampled)
+        sea_gpu::main_sampling_registers(originX, originZ, n, field.Layout()[1].patch, kWarpStrength, kWarpCell, out[5],
+                                         out[6]);
 }
 } // namespace
 
@@ -87,6 +94,10 @@ int main()
         sea::ocean::Field wave(sea::ocean::CascadeLayout(3, 64));
         wave.SetState(sea::ocean::MapSea2({6.0f, 0.5f, 1.5f, 2.0f, 2.0f, 200.0f, 0.7f}));
         wave.Update(17.25);
+        sea::ocean::Field warped(sea::ocean::CascadeLayout(3, 64));
+        warped.SetState(sea::ocean::MapSea2({6.0f, 0.5f, 1.5f, 2.0f, 2.0f, 200.0f, 0.7f}));
+        warped.SetMainSampling(1, kWarpStrength, kWarpCell);
+        warped.Update(17.25);
         const int n = wave.Layout()[0].size;
         shim::Texture2D *field = nullptr;
         check(d->CreateTexture(n, 3 * n, 1, 0, D3DFMT_A16B16G16R16F, D3DPOOL_MANAGED, &field, nullptr));
@@ -140,14 +151,16 @@ int main()
             {"three cascades", 3, 0.0, 0.0, 10.0f},
             {"three cascades, far origin", 3, 9175.04, -2293.76, 10.0f},
             {"two cascades (the third absent)", 2, -1234.5, 777.25, 10.0f},
+            {"main cascade sampled twice, warped, far origin", 3, -7531.2, 4093.7, 10.0f, true},
         };
         // clip x = (x - 2.3) * 0.75, clip y = z * 0.35 + 0.2 y (D3D rows of the matrix c24..c27)
         constexpr float sx = 0.75f, cx = 2.3f, sz = 0.35f, sy = 0.2f, cz = 0.3f;
         for (const Case &test : cases)
         {
-            std::array<std::array<float, 4>, 14> c{};
+            std::array<std::array<float, 4>, 16> c{};
             float surface[sea_gpu::kRegisters][4]{};
-            registers(wave, test.cascades, test.originX, test.originZ, surface);
+            const sea::ocean::Field &field_of = test.sampled ? warped : wave;
+            registers(field_of, test.cascades, test.originX, test.originZ, test.sampled, surface);
             surface[4][0] = 2.3f + test.cameraDistance; // the camera minus the mesh's origin
             surface[4][1] = 0.3f;
             surface[4][2] = 1000.0f * 1000.0f;
@@ -162,8 +175,8 @@ int main()
                 const double wx = test.originX + corners[i][0], wz = test.originZ + corners[i][2];
                 sea::ocean::SurfacePoint point;
                 if (test.cameraDistance < 1000.0f)
-                    point = wave.Point(static_cast<float>(wx), static_cast<float>(wz), test.cascades);
-                const float h = wave.MeanLevel() + point.offset.y;
+                    point = field_of.Point(static_cast<float>(wx), static_cast<float>(wz), test.cascades);
+                const float h = field_of.MeanLevel() + point.offset.y;
                 const float x = corners[i][0] + point.offset.x, z = corners[i][2] + point.offset.z;
                 clipX[i] = (x - cx) * sx;
                 clipY[i] = (z - cz) * sz + h * sy;
@@ -176,11 +189,11 @@ int main()
             }
             // The rest of the port's registers as SEA sets them: no fog, no foam, the camera, the projection.
             c[0] = {0.0f, 1000.0f, 0.0f, 0.0f};
-            c[13] = {2.3f, 50.0f, 0.3f, 1.0f};
-            c[9] = {sx, 0, 0, -cx * sx};
-            c[10] = {0, sy, sz, -cz * sz - centre};
-            c[11] = {0, 0, 0, 0.5f};
-            c[12] = {0, 0, 0, 1};
+            c[15] = {2.3f, 50.0f, 0.3f, 1.0f};
+            c[11] = {sx, 0, 0, -cx * sx};
+            c[12] = {0, sy, sz, -cz * sz - centre};
+            c[13] = {0, 0, 0, 0.5f};
+            c[14] = {0, 0, 0, 1};
             const float p[8][4] = {{0.0f, 0.0f, 0.0f, 0.0f},  {0.0f, 0.0f, 0.0f, -1.0f},  {0.0f, 0.0f, 0.0f, -1.0f},
                                    {0.0f, 0.0f, 0.0f, -1.0f}, {0.0f, 0.0f, 0.0f, 0.0f},   {0.0f, 1.0f, 0.0f, 0.0f},
                                    {0.0f, 0.0f, 0.0f, 0.0f},  {1000.0f, 0.0f, 0.0f, 0.0f}};
@@ -261,7 +274,7 @@ int main()
         {
             const Case &test = cases[2];
             float surface[sea_gpu::kRegisters][4]{};
-            registers(wave, 3, test.originX, test.originZ, surface);
+            registers(wave, 3, test.originX, test.originZ, false, surface);
             surface[4][2] = 1.0e8f;
             constexpr uint32_t kPoints = render::kSeaSurfaceCheckMaxPoints;
             float points[kPoints][2];

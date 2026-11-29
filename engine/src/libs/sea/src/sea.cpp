@@ -22,10 +22,10 @@
 
 CREATE_CLASS(SEA)
 
-// The sea's vertex constant registers (vs_port_sea2.sc); c4..c8 are the surface's (sea_surface_gpu.hpp).
+// The sea's vertex constant registers (vs_port_sea2.sc); c4..c10 are the surface's (sea_surface_gpu.hpp).
 constexpr uint32_t kVsFog = 0;    // x the fog's exp2 factor per clip-space depth, yz the whitecaps' fade (metres)
-constexpr uint32_t kVsWvp = 9;    // c9..c12 world * view * projection, transposed
-constexpr uint32_t kVsCamera = 13; // the camera, minus the sea's vertex offset
+constexpr uint32_t kVsWvp = 11;    // c11..c14 world * view * projection, transposed
+constexpr uint32_t kVsCamera = 15; // the camera, minus the sea's vertex offset
 
 SEA *SEA::pSea = nullptr;
 
@@ -143,7 +143,10 @@ bool SEA::Init()
             return storm::sea::ocean::FftCascade{c.size, c.speed, c.intensity, c.spatial_scale, c.choppiness};
         };
         keys_.fft = storm::sea::ocean::FftSea{{cascade(fft_->macro), cascade(fft_->main), cascade(fft_->micro)},
-                                              fft_->wind_speed, std::nullopt};
+                                              fft_->wind_speed,
+                                              fft_->main_warp_strength,
+                                              fft_->main_warp_world_size,
+                                              std::nullopt};
         if (const auto &caps = fft_->whitecaps)
         {
             keys_.fft->whitecaps = storm::sea::ocean::Whitecaps{caps->threshold,  caps->softness,   caps->strength,
@@ -239,6 +242,11 @@ bool SEA::HeightField(SeaHeightField &field) const
     field.highest = current.Highest();
     field.camera = vCamPos;
     field.reach = fMaxSeaDistance;
+    if (MainSampled() && textureCascades_ > static_cast<int>(storm::sea::ocean::kFftMainCascade))
+        sea_gpu::main_sampling_registers(0.0, 0.0, textureSize_,
+                                         current.Layout()[storm::sea::ocean::kFftMainCascade].patch,
+                                         keys_.fft->main_warp_strength, keys_.fft->main_warp_cell,
+                                         field.main_sampling[0], field.main_sampling[1]);
     return true;
 }
 
@@ -523,6 +531,9 @@ void SEA::UpdateSurfaceCheck()
         const int n = layout[0].size, cascades = static_cast<int>(layout.size());
         checkField_ = std::make_unique<storm::sea::ocean::Field>(layout);
         checkField_->SetState(storm::sea::ocean::MapSea2({6.0f, 0.5f, 1.5f, 2.0f, 2.0f, 200.0f, 0.7f}));
+        const bool sampled = MainSampled();
+        if (sampled)
+            checkField_->SetMainSampling(storm::sea::ocean::kFftMainCascade, keys_.fft->main_warp_strength, keys_.fft->main_warp_cell);
         checkField_->Update(17.25);
         TEXTURE_RELEASE(rs, checkTexture_);
         checkTexture_ = rs->TextureCreate(n, n * cascades, 1, 0, D3DFMT_A16B16G16R16F, D3DPOOL_MANAGED);
@@ -543,6 +554,10 @@ void SEA::UpdateSurfaceCheck()
                 sea_gpu::cascade_register(kOriginX, kOriginZ, n, layout[c].patch, c, registers[c]);
             else
                 sea_gpu::absent_cascade(registers[c]);
+        if (sampled)
+            sea_gpu::main_sampling_registers(kOriginX, kOriginZ, n, layout[storm::sea::ocean::kFftMainCascade].patch,
+                                             keys_.fft->main_warp_strength, keys_.fft->main_warp_cell, registers[5],
+                                             registers[6]);
         registers[3][2] = checkField_->MeanLevel();
         registers[4][2] = 1.0e8f; // every point within reach (camera at the origin)
         std::string why;
@@ -782,6 +797,10 @@ void SEA::Realize(uint32_t dwDeltaTime)
             surface[4][1] = static_cast<float>(vCamPos.z - origin.y);
             surface[4][2] = fMaxSeaDistance * fMaxSeaDistance;
             surface[4][3] = bGpuSurface ? sea_gpu::kSurfaceGpu : sea_gpu::kSurfaceCpu;
+            if (MainSampled() && textureCascades_ > static_cast<int>(storm::sea::ocean::kFftMainCascade))
+                sea_gpu::main_sampling_registers(origin.x, origin.y, textureSize_,
+                                                 field.Layout()[storm::sea::ocean::kFftMainCascade].patch, keys_.fft->main_warp_strength,
+                                                 keys_.fft->main_warp_cell, surface[5], surface[6]);
             rs->SetVertexShaderConstantF(sea_gpu::kFirstRegister, &surface[0][0], sea_gpu::kRegisters);
             rs->TextureSet(D3DVERTEXTEXTURESAMPLER0, fieldTexture_);
         }
@@ -829,6 +848,9 @@ void SEA::Realize(uint32_t dwDeltaTime)
                 };
                 memcpy(constants[8], rows, sizeof(rows));
             }
+            constants[9][1] = MainSampled() && textureCascades_ > static_cast<int>(storm::sea::ocean::kFftMainCascade)
+                                  ? 1.0f
+                                  : 0.0f;
             for (int c = 0; c < sea_gpu::kMaxCascades; c++)
             {
                 float *cascade = constants[1 + c];
