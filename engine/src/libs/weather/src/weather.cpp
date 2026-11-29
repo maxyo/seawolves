@@ -7,7 +7,6 @@
 #include "sky.h"
 #include "sun_glow.h"
 #include "math_inlines.h"
-#include "storm/render/d3d_interop.hpp"
 #include "storm/render/effects.hpp"
 
 #include <algorithm>
@@ -50,57 +49,12 @@ bool WEATHER::Init()
     data_ = storm::weather::GameEnvironment();
     if (data_)
         sky_ = core.CreateEntity("Sky");
-    // Here, behind the location's loading screen: the sky makes its own layers for a game without cloud textures.
+    // Here, behind the location's loading screen: the sky makes its own layers for a game without cloud files.
     LoadClouds();
     return true;
 }
 
 void WEATHER::LoadClouds()
-{
-    if (!data_ || !data_->clouds)
-    {
-        LoadCloudFiles();
-        return;
-    }
-    const storm::scene_data::CloudPreset &preset = *data_->clouds;
-    // A cube of the renderer by the file the library names; 0xffff: not loaded (reported).
-    const auto cube = [this](const std::string &file) -> uint16_t {
-        const std::optional<std::string> name = storm::scene_data::MaterialTextureName(file);
-        const int32_t id = name ? pRS->TextureCreate(name->c_str()) : -1;
-        const uint16_t handle =
-            id >= 0 ? storm::render::BgfxTextureOf(pRS->GetTextureFromID(id), nullptr, nullptr) : 0xffff;
-        if (id >= 0)
-            cloud_textures_.push_back(id);
-        if (handle == 0xffff)
-            ReportOnce("the cloud texture " + file + " is not loaded: its layer is not drawn");
-        return handle;
-    };
-    const auto layer = [&](const storm::scene_data::CloudLayerFiles &files, const char *which) {
-        storm::fx::CloudLayer out;
-        if (files.albedo_texture.empty())
-            return out;
-        // Their engine draws only layers whose colours carry their opacity.
-        if (!files.premultiplied_alpha)
-        {
-            ReportOnce(std::string("the ") + which + " cloud layer's textures are not premultiplied: it is not drawn");
-            return out;
-        }
-        out.positive = cube(files.albedo_texture);
-        out.negative = cube(files.lighting_texture);
-        out.radiance_scale = files.radiance_scale;
-        out.ambient_scale = files.ambient_scale;
-        out.has_ambient = files.has_ambient;
-        return out;
-    };
-    storm::fx::CloudLayers layers;
-    layers.base = layer(preset.base, "base");
-    layers.upper = layer(preset.upper, "upper");
-    layers.rain = layer(preset.rain, "rain");
-    layers.ambient_strength = preset.ambient_strength;
-    storm::render::SetSkyClouds(layers);
-}
-
-void WEATHER::LoadCloudFiles()
 {
     const storm::scene_data::TexturedClouds *clouds =
         data_ && data_->atmosphere && data_->atmosphere->textured_clouds && data_->atmosphere->textured_clouds->enabled
@@ -216,14 +170,9 @@ void WEATHER::PushLegacyEnvironment()
 void WEATHER::CleanUP()
 {
     StopSounds();
-    // The sky lets go of the cloud textures released here; the renderer keeps the cloud files' cubes it owns for the
-    // next place (made anew, the sky's layers would be generated in between).
-    if (!cloud_textures_.empty())
-        storm::render::SetSkyClouds({});
+    // The renderer keeps the cloud files' cubes it owns for the next place (made anew, the sky's layers would be
+    // generated in between).
     storm::environment::SetPointLightHours(nullptr, 0.0f);
-    for (const int32_t texture : cloud_textures_)
-        pRS->TextureRelease(texture);
-    cloud_textures_.clear();
     if (sky_ != invalid_entity)
         core.EraseEntity(sky_);
     pRS->SetRenderState(D3DRS_FOGENABLE, false);

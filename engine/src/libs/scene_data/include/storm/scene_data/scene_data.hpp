@@ -5,7 +5,6 @@
 //  * the periods of the day               INI/time_of_day.json               {transition_hours, presets, celestial}
 //  * horizon haze, height fog, clouds     INI/atmosphere.json                {horizon_haze, height_fog,
 //  textured_clouds}
-//  * the cloud layers' textures           texture_library.json               {cloud_preset: {<variant>: ...}}
 //  * when a model's LOD objects draw      INI/mesh_lod_profiles.json         {profiles: {<name>: ...}}
 //  * the game's own FFT sea               INI/FFTSettings.json               {simulation, fft_wind_speed, ...}
 //  * a place's surf                       <folder>_surf.json                 {version, profile, strokes}
@@ -333,35 +332,6 @@ struct Atmosphere
 };
 
 Atmosphere ParseAtmosphere(std::string_view json, Report &report);
-
-// ---- texture library --------------------------------------------------------------------------
-
-// One cloud layer's cube textures and how their texels read (texture_library.json cloud_preset).
-struct CloudLayerFiles
-{
-    // As written ("resource/Textures/WEATHER/Cloud/cumulus_1/CloudA.dds"; MaterialTextureName gives the renderer's
-    // name): the response to light from +x, +y, +z with the opacity in alpha, and to light from -x, -y, -z with the
-    // ambient response in alpha.
-    std::string albedo_texture, lighting_texture;
-    float radiance_scale = 1.0f;
-    bool premultiplied_alpha = false;
-    float ambient_scale = 1.0f;
-    bool has_ambient = false; // the lighting texture's alpha is the ambient response
-};
-
-struct CloudPreset
-{
-    CloudLayerFiles base, upper, rain; // the preset's own files are the base layer's
-    float ambient_strength = 0.0f;
-};
-
-// Resource/texture_library.json: the cloud presets by variant name. The keys only the textured clouds' lighting
-// without time-of-day periods reads are reported as unknown.
-struct TextureLibrary
-{
-    std::map<std::string, CloudPreset> clouds;
-};
-TextureLibrary ParseTextureLibrary(std::string_view json, Report &report);
 
 // ---- FFT sea -----------------------------------------------------------------------------------
 

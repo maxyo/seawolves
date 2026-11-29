@@ -106,8 +106,6 @@ and opaque where full (it replaces the sky), the base layer over the upper one, 
 Each layer turns about the vertical at its own speed and shows where its alpha passes a cut (`u_fxSky[11..12]`; a
 game's layers show their alpha as it is).
 
-- A game that ships cloud textures (`render::SetSkyClouds`, from `texture_library.json`'s cloud preset) draws its
-  own. The cubes load as shipped (2048² BC3, one level: 25 MB per cube, 150 MB for the three layers).
 - A game whose atmosphere lists baked cloud files (`render::SetSkyCloudFiles`, Caribbean Legend 2.0's `.bmsky` in
   `atmosphere.json` `textured_clouds.layers`: the first file of each layer) draws those (`cloud_file.cpp`). A file is
   a zip archive: a JSON manifest (format, model `scalar-six-way-v1`, the light and ambient scales) and BC5 cubes of

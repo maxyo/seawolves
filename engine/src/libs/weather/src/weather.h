@@ -56,7 +56,6 @@ class WEATHER : public WEATHER_BASE
     storm::environment::WindGusts gusts_;
     float gust_now_ = 1.0f; // the gusts' gain this frame
     std::array<float, 3> cloud_turn_{}; // radians the textured cloud layers have turned (upper, base, rain)
-    std::vector<int32_t> cloud_textures_; // the renderer's textures of the game's cloud layers
     entid_t sky_ = invalid_entity; // the sky WEATHER created (environment from data); the scripts' own otherwise
     int event_hour_ = -1;
     bool lightning_ = false, tornado_ = false;
@@ -72,9 +71,8 @@ class WEATHER : public WEATHER_BASE
     void StopSounds();
 
     void SetBeginData();
-    // The game's textured cloud layers (texture_library.json, else the atmosphere's cloud files) into the drawn sky.
+    // The atmosphere's cloud files (the first of each layer, as the game's engine) into the drawn sky.
     void LoadClouds();
-    void LoadCloudFiles();
     // The environment of the scripts' attributes (environment::EvaluateLegacy).
     void PushLegacyEnvironment();
     // state_ to the renderer, the device and those that ask WEATHER where the light stands.

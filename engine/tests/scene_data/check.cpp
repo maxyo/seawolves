@@ -304,32 +304,6 @@ TEST_CASE("atmosphere")
     CHECK(zero.errors.size() == 1);
 }
 
-TEST_CASE("texture library")
-{
-    const char *json = R"({"grass_preset": {}, "cloud_preset": {"default": {
-        "albedo_texture": "resource/Textures/WEATHER/Cloud/cumulus_1/CloudA.dds",
-        "lighting_texture": "resource/Textures/WEATHER/Cloud/cumulus_1/CloudB.dds",
-        "radiance_scale": 4.0, "premultiplied_alpha": true, "ambient_scale": 1.0, "ambient_strength": 0.15,
-        "has_ambient": false, "day_sun_intensity": 1.05,
-        "rain_layer": {"albedo_texture": "a.dds", "lighting_texture": "b.dds", "radiance_scale": 2.0,
-                       "premultiplied_alpha": true, "has_ambient": true, "ambient_scale": 0.5}}}})";
-    Report report;
-    const TextureLibrary library = ParseTextureLibrary(json, report);
-    CHECK(report.ok());
-    // Only the cloud presets; the keys of the lighting without the time of day's periods are not used.
-    CHECK((contains(report.unknown_keys, "$.grass_preset") &&
-           contains(report.unknown_keys, "$.cloud_preset.default.day_sun_intensity")));
-    REQUIRE(library.clouds.contains("default"));
-    const CloudPreset &clouds = library.clouds.at("default");
-    CHECK((clouds.base.radiance_scale == 4.0f && clouds.base.premultiplied_alpha && clouds.ambient_strength == 0.15f));
-    CHECK(MaterialTextureName(clouds.base.albedo_texture) == "WEATHER\\Cloud\\cumulus_1\\CloudA.dds");
-    CHECK((clouds.rain.radiance_scale == 2.0f && clouds.rain.has_ambient && clouds.rain.ambient_scale == 0.5f &&
-           clouds.upper.albedo_texture.empty()));
-    Report missing;
-    ParseTextureLibrary(R"({"cloud_preset": {"default": {"albedo_texture": "x.dds"}}})", missing);
-    CHECK(!missing.ok());
-}
-
 TEST_CASE("fft sea settings")
 {
     const std::string look = R"("foam_color": [0.5, 0.5, 0.5], "foam_brightness": 0.8, "foam_roughness": 0.4,
