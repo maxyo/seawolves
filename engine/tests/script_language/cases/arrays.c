@@ -65,3 +65,21 @@ int test_object_array_reference()
 	CopyLabels(&targets);
 	return GetArraySize(&targets) == 4 && strlen(targets[3].label) == 2 && targets[0].label != "";
 }
+
+// an index converts to an int as in an assignment, on either side
+int test_float_index()
+{
+	int values[3];
+	float at = 1.0;
+	values[at] = 7;
+	return values[at] == 7 && "" + values[at] == "7";
+}
+
+// expect-runtime-error: array index or size is not a number
+int fail_object_index()
+{
+	object holder;
+	int values[3];
+	int read = values[holder];
+	return 0;
+}

@@ -4611,6 +4611,16 @@ bool COMPILER::BC_Jump(SEGMENT_DESC &Segment, uint32_t offset)
     return true;
 }
 
+// A register as an array index or size: a float or a text converts as in an assignment to an int; another type is
+// a script error and the statement stops.
+bool COMPILER::ReadIndex(DATA &value, int32_t &index)
+{
+    if (value.Convert(VAR_INTEGER) && value.Get(index))
+        return true;
+    SetError("array index or size is not a number");
+    return false;
+}
+
 // The expression register as the integer a conditional jump tests (only for zero). A register that does not convert
 // leaves `value` as it was (the jump then follows the previous condition, as it always did).
 inline void COMPILER::ReadCondition(int32_t &value)
@@ -5665,7 +5675,8 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
             if (Token_type == PUSH_OBJID_BXINDEX)
             {
                 bUseIndex = true;
-                rBX.Get(dwBXIndex);
+                if (!ReadIndex(rBX, dwBXIndex))
+                    return false;
             }
             else
                 bUseIndex = false;
@@ -5754,7 +5765,8 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
             if (Token_type == SETREF_BXINDEX)
             {
                 bUseIndex = true;
-                rBX.Get(dwBXIndex);
+                if (!ReadIndex(rBX, dwBXIndex))
+                    return false;
             }
             else
                 bUseIndex = false;
@@ -6113,7 +6125,8 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
             if (Token_type == STACK_WRITE_BXINDEX)
             {
                 bUseIndex = true;
-                rBX.Get(dwBXIndex);
+                if (!ReadIndex(rBX, dwBXIndex))
+                    return false;
             }
             else
                 bUseIndex = false;
@@ -6314,8 +6327,8 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
                 ExpressionResult.Copy(pV);
                 break;
             case LEFTOP_INDEX:
-                pV->Convert(VAR_INTEGER);
-                pV->Get(nLeftOperandIndex);
+                if (!ReadIndex(*pV, nLeftOperandIndex))
+                    return false;
                 break;
             default:
                 SetError("invalid argument for STACK_POP");
@@ -6508,8 +6521,8 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
                 SetError("'@x = size': x is not an array");
                 return false;
             }
-            rBX.Convert(VAR_INTEGER);
-            rBX.Get(lvalue);
+            if (!ReadIndex(rBX, lvalue))
+                return false;
             if (lvalue < 0)
             {
                 SetError("array size %d", lvalue);
@@ -6742,8 +6755,8 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
             // the stack top (an array or a reference to one) becomes a reference to its element BX
             pV = SStack.Read();
             DATA *array = Deref(pV);
-            rBX.Convert(VAR_INTEGER);
-            rBX.Get(lvalue);
+            if (!ReadIndex(rBX, lvalue))
+                return false;
             DATA *element = array && array->IsArray() ? array->GetArrayElement(lvalue) : nullptr;
             if (!element)
             {
@@ -6768,8 +6781,8 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
                            : nullptr;
             }
             DATA *array = base ? Deref(base) : nullptr;
-            rBX.Convert(VAR_INTEGER);
-            rBX.Get(lvalue);
+            if (!ReadIndex(rBX, lvalue))
+                return false;
             pLeftOperandElement = array && array->IsArray() ? array->GetArrayElement(lvalue) : nullptr;
             if (!pLeftOperandElement)
             {
@@ -6785,8 +6798,8 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
                 SetError("attribute of a call result that has no attributes");
             break;
         case AP_CHILD: // rAP = its BX-th attribute (aref[i])
-            rBX.Convert(VAR_INTEGER);
-            rBX.Get(lvalue);
+            if (!ReadIndex(rBX, lvalue))
+                return false;
             rAP = rAP && lvalue >= 0 && static_cast<size_t>(lvalue) < rAP->GetAttributesNum()
                       ? rAP->GetAttributeClass(static_cast<uint32_t>(lvalue))
                       : nullptr;
@@ -6859,8 +6872,8 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
             pV = GetOperand(pCodeBase, ip);
             if (!pV)
                 return false;
-            rBX.Convert(VAR_INTEGER);
-            rBX.Get(lvalue);
+            if (!ReadIndex(rBX, lvalue))
+                return false;
             if (lvalue < 0)
             {
                 SetError("negative array size %d", lvalue);
@@ -6984,7 +6997,8 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
             if (Token_type == MOVEAP_BXINDEX)
             {
                 bUseIndex = true;
-                rBX.Get(dwBXIndex);
+                if (!ReadIndex(rBX, dwBXIndex))
+                    return false;
             }
             else
                 bUseIndex = false;

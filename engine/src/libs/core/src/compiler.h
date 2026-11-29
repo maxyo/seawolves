@@ -191,6 +191,7 @@ class COMPILER : public VIRTUAL_COMPILER, public storm::script::Program
     S_TOKEN_TYPE BC_TokenGet(uint32_t &ip, uint32_t &token_data_size);
     S_TOKEN_TYPE BC_TokenGet();
     void ReadCondition(int32_t &value);
+    bool ReadIndex(DATA &value, int32_t &index);
 
     S_TOKEN_TYPE TokenLastReadResult;
     uint32_t execute_depth_ = 0;  // nested BC_Execute frames
