@@ -283,6 +283,13 @@
     },
     {
       "game": "Caribbean Legend",
+      "scene": "*:world",
+      "file": "Resource/Models/WorldMap/islands/islands.gm (its locator \"wdm\" of the group islands)",
+      "error": "resource\\models\\WorldMap\\islands\\wdm_area.gm",
+      "reason": "The world map model places its sea mesh (islands\\wdm.gm) with a locator of the group \"islands\", like an island, and the game ships no area model wdm_area.gm for it. The game's own engine walks the same list and reports the same (its \"can't load model of island's area\" message); the sea needs no area model."
+    },
+    {
+      "game": "Caribbean Legend",
       "scene": "*",
       "file": "Resource/Models/Locations/Town_Guadeloupe/Town/Guadeloupe_object.gm (object containers); Resource/INI/location_objects.json",
       "error": "group 'BarrelBig01' is not in location_objects.json",
