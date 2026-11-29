@@ -5229,11 +5229,13 @@ std::string COMPILER::BindStateProgram(std::string_view directory, std::vector<s
     return {};
 }
 
-// `raw` is the uncompressed script state (save_file.hpp) and `state` its structure, both checked before the caller
-// erased the running game (save_state.hpp, BindStateProgram): from here on nothing of the file can fail. What
-// remains is the program itself, which compiled in this session (a segment that does not compile again).
-bool COMPILER::LoadState(const std::vector<char> &raw, const storm::save::ParsedState &state)
+// `loaded` is the uncompressed script state (save_file.hpp) and its structure, both checked before the caller erased
+// the running game (save_state.hpp, BindStateProgram): from here on nothing of the file can fail. What remains is
+// the program itself, which compiled in this session (a segment that does not compile again).
+bool COMPILER::LoadState(const storm::save::LoadedState &loaded)
 {
+    const auto &raw = loaded.raw;
+    const auto &state = loaded.ours;
     char *const directory = std::exchange(ProgramDirectory, nullptr); // Release forgets it
     Release();
     ProgramDirectory = directory;
@@ -5375,6 +5377,21 @@ void *COMPILER::GetSaveData(const char *file_name, int32_t &data_size)
     {
         SetError("cant open save file: %s", file_name);
         return nullptr;
+    }
+    // A save of Caribbean Legend's own engine is not offered as loadable while this build cannot load it: without its
+    // description the save lists show it as unreadable. Only the start of its state is decoded.
+    if (storm::gameProfileFacts().state_model == storm::StateModel::HighSeas)
+    {
+        storm::save::Bytes head;
+        if (storm::save::readStateHead(path, 5, head, error) && !storm::save::hasWideMark(head.data(), head.size()))
+        {
+            static std::set<std::string> reported;
+            if (reported.insert(path.string()).second)
+                spdlog::warn("Save '{}' was written by Caribbean Legend's own engine; this build does not load such "
+                             "saves yet: listed without its description",
+                             file_name);
+            return nullptr;
+        }
     }
     // Corrupt or truncated extended data is reported as "no data" instead of
     // handing the caller a buffer of uninitialized bytes.

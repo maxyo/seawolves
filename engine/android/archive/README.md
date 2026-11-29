@@ -272,3 +272,4 @@ Versions, URLs and SHA-256 digests are pinned in `sources/CMakeLists.txt`; the o
 | bzip2 1.0.8 | bzip2 BSD-style license | https://sourceware.org/bzip2/ |
 | Boost 1.90.0 filesystem/iostreams/headers | BSL-1.0 | https://www.boost.org/ |
 | zlib 1.3.2 | zlib | https://zlib.net/ |
+| zstd 1.5.7, its decoder (pin `zstd`, `cmake/zstd.cmake`; the save check of `save_file.hpp`) | BSD-3-Clause | https://github.com/facebook/zstd |

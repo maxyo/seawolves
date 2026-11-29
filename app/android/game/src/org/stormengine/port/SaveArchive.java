@@ -12,7 +12,7 @@ import java.util.zip.ZipOutputStream;
 /**
  * The save archive «Отправить сохранение» writes ({@link SaveExport}) and «Восстановить сохранение» reads
  * ({@link SaveRestore}), and the save names the engine uses; android/game/README.md. {@link #checkSave} asks the
- * engine's own save reader whether a file would load.
+ * engine's own save reader whether a file is a whole save (its state is judged at the load).
  */
 final class SaveArchive {
     static final String TEMP_SUFFIX = ".storm-tmp";
@@ -110,7 +110,7 @@ final class SaveArchive {
         }
     }
 
-    /** Refuses (NOT_SAVE) a file the engine would not load, with the engine's reason. Reads the file only. */
+    /** Refuses (NOT_SAVE) a file that is no whole save container, with the engine's reason. Reads the file only. */
     static void checkSave(File file) throws Refused {
         String problem = NativeArchives.checkSave(file.getPath());
         if (problem != null) throw new Refused(Refused.NOT_SAVE, file.getName() + ": " + problem);

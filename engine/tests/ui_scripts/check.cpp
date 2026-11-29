@@ -1000,18 +1000,19 @@ TEST_CASE("the globals of attached segments never enter a save")
     }
     // A game global that refers to an attached one is saved empty: the attached one is not in the save.
     CHECK(log.Has("Ghost reference: 'ReferToUi'"));
-    storm::save::ParsedState state;
+    storm::save::LoadedState state;
+    state.raw = raw;
     std::string error;
-    REQUIRE(storm::save::parseState(raw.data(), raw.size(), state, error));
+    REQUIRE(storm::save::parseState(raw.data(), raw.size(), state.ours, error));
     std::vector<std::string> names;
-    for (const auto &variable : state.variables)
+    for (const auto &variable : state.ours.variables)
         names.push_back(variable.name);
     CHECK(std::ranges::find(names, "GameValue") != names.end());
     CHECK(std::ranges::find(names, "UiScreens") == names.end());
     CHECK(std::ranges::find(names, "TouchRest") == names.end());
 
     Vm loaded;
-    REQUIRE(loaded.compiler.LoadState(raw, state));
+    REQUIRE(loaded.compiler.LoadState(state));
     CHECK(loaded.Integer("GameValue") == 7);
     CHECK(loaded.Loaded("interface/touch/screens/rest.c")); // attached again after OnLoad
     CHECK(loaded.screens.size() == PackCapabilities().size());
@@ -1023,11 +1024,11 @@ TEST_CASE("a program replaced releases the attached screens and attaches them ag
 {
     Vm vm;
     vm.Start();
-    const auto raw = vm.compiler.SerializeState();
-    storm::save::ParsedState state;
+    storm::save::LoadedState state;
+    state.raw = vm.compiler.SerializeState();
     std::string error;
-    REQUIRE(storm::save::parseState(raw.data(), raw.size(), state, error));
-    REQUIRE(vm.compiler.LoadState(raw, state));
+    REQUIRE(storm::save::parseState(state.raw.data(), state.raw.size(), state.ours, error));
+    REQUIRE(vm.compiler.LoadState(state));
     CHECK(vm.released >= 1);
     CHECK(vm.screens.size() == PackCapabilities().size());
     CHECK(vm.attacher.Running() == &vm.compiler);

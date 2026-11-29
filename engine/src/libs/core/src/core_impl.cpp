@@ -826,13 +826,12 @@ bool CoreImpl::SetSaveData(const char *file_name, void *data_ptr, int32_t data_s
 // Reads a save for a load and checks everything the load takes from the file, while the running game is whole:
 // the file (save_file.hpp), the structure of its state (save_state.hpp) and the program it names
 // (COMPILER::BindStateProgram). False with the `problem`; nothing of the file is checked again afterwards.
-bool CoreImpl::ReadStateFile(const char *file_name, storm::save::Bytes &raw, storm::save::ParsedState &state,
-                             std::string &problem)
+bool CoreImpl::ReadStateFile(const char *file_name, storm::save::LoadedState &loaded, std::string &problem)
 {
     const auto path = std::filesystem::u8path(fio->ConvertPathResource(file_name));
     storm::save::Bytes image;
     std::string error;
-    const auto source = storm::save::loadWithRecovery(path, image, raw, error);
+    const auto source = storm::save::loadWithRecovery(path, image, loaded.raw, error);
     if (source == storm::save::Source::None)
     {
         problem = error.empty() ? std::string("unreadable") : error;
@@ -841,46 +840,46 @@ bool CoreImpl::ReadStateFile(const char *file_name, storm::save::Bytes &raw, sto
     if (source == storm::save::Source::Backup)
         spdlog::warn("Save '{}': {}", file_name, error);
     if (storm::gameProfileFacts().state_model == storm::StateModel::HighSeas &&
-        !storm::save::hasWideMark(raw.data(), raw.size()))
-        return ReadHighSeasState(std::move(raw), problem);
-    if (!storm::save::parseState(raw.data(), raw.size(), state, error))
+        !storm::save::hasWideMark(loaded.raw.data(), loaded.raw.size()))
+    {
+        problem = storm::save::kHighSeasRefusal;
+        return false;
+    }
+    if (!storm::save::parseState(loaded.raw.data(), loaded.raw.size(), loaded.ours, error))
     {
         problem = "the script state is damaged or written by another engine: " + error;
         return false;
     }
-    problem = Compiler->BindStateProgram(state.programDirectory.value_or(""), state.segments);
+    problem = Compiler->BindStateProgram(loaded.ours.programDirectory.value_or(""), loaded.ours.segments);
     return problem.empty();
 }
 
-// A state Caribbean Legend's own engine wrote (save_highseas): read whole and its program bound, so that a save of
-// another program or a damaged one is told apart from one this build does not load yet.
-bool CoreImpl::ReadHighSeasState(std::vector<char> raw, std::string &problem)
+// One read per load attempt: the description guard of the game's load (xinterface), InitiateStateLoading and the
+// frame that applies the load (ProcessStateLoading) all take the verdict of the record as it was read first, unless
+// the file changed since. The checked state is what the load applies; ProcessSaveLoad drops it when no load follows.
+const CoreImpl::CheckedRecord &CoreImpl::CheckRecord(const char *file_name)
 {
-    storm::save_highseas::State state;
-    storm::save_highseas::Events events;
-    if (storm::save_highseas::Error error; !storm::save_highseas::parseState(std::move(raw), state, events, error))
-    {
-        problem = "the script state is damaged or written by another engine: " + error.text;
-        return false;
-    }
-    std::vector<std::string> segments;
-    for (const auto &segment : state.segments)
-        segments.emplace_back(segment.view());
-    problem = Compiler->BindStateProgram(state.programDirectory.view(), segments);
-    if (problem.empty())
-        problem = "it was written by Caribbean Legend's own engine, whose saves this build does not load yet";
-    return false;
+    const auto path = std::filesystem::u8path(fio->ConvertPathResource(file_name));
+    const auto stamp = [&] {
+        std::error_code ec;
+        const auto written = std::filesystem::last_write_time(path, ec);
+        const auto size = std::filesystem::file_size(path, ec);
+        return std::make_pair(ec ? std::filesystem::file_time_type{} : written, ec ? uintmax_t{0} : size);
+    };
+    if (checked_ && checked_->record == file_name && checked_->stamp == stamp())
+        return *checked_;
+    checked_.emplace();
+    checked_->record = file_name;
+    ReadStateFile(file_name, checked_->loaded, checked_->problem);
+    checked_->stamp = stamp(); // after the read: a backup it restored took the name
+    return *checked_;
 }
 
 std::string CoreImpl::StateFileProblem(const char *file_name)
 {
     if (!file_name)
         return "no file name";
-    storm::save::Bytes raw;
-    storm::save::ParsedState state;
-    std::string problem;
-    ReadStateFile(file_name, raw, state, problem);
-    return problem;
+    return CheckRecord(file_name).problem;
 }
 
 // force core to load state file at the start of next game loop, return false if no state file
@@ -911,6 +910,7 @@ bool CoreImpl::InitiateStateLoading(const char *file_name)
 void CoreImpl::ProcessSaveLoad()
 {
     ProcessStateLoading();
+    checked_.reset(); // a record checked by a guard whose load did not follow
     ReportFailedLoad();
     FailUndescribedSave();
     ReportFailedSave();
@@ -926,20 +926,22 @@ void CoreImpl::ProcessStateLoading()
     delete[] State_file_name;
     State_file_name = nullptr;
 
-    // The file is read again: a save that changed since InitiateStateLoading must not cost the player the
-    // current session.
-    storm::save::Bytes raw;
-    storm::save::ParsedState state;
-    if (std::string problem; !ReadStateFile(record.c_str(), raw, state, problem))
+    // The record as InitiateStateLoading checked it, or read again if the file changed since: a save that changed
+    // must not cost the player the current session.
+    const CheckedRecord &checked = CheckRecord(record.c_str());
+    if (!checked.problem.empty())
     {
-        spdlog::error("Save '{}' cannot be loaded, load cancelled: {}", record, problem);
-        storm::loadWatch().Refused(record, "the record cannot be read: " + problem);
+        spdlog::error("Save '{}' cannot be loaded, load cancelled: {}", record, checked.problem);
+        storm::loadWatch().Refused(record, "the record cannot be read: " + checked.problem);
+        checked_.reset();
         return;
     }
+    const auto loaded = std::move(checked_->loaded);
+    checked_.reset();
 
     State_loading = true;
     EraseEntities();
-    const bool applied = Compiler->LoadState(raw, state);
+    const bool applied = Compiler->LoadState(loaded);
     State_loading = false;
     // The game is erased and its program, which ran until now, did not load again: no script is left to bring a
     // menu back. The frame loop shows the reason and ends the session.
@@ -982,8 +984,9 @@ void CoreImpl::ReportFailedLoad()
 #endif
     // The desktop build has no string tables of its own (main.cpp ShowEngineError): the reason stays in the log.
     const std::string name = failure->record.substr(failure->record.find_last_of("\\/") + 1);
-    const std::string text = "The save \"" + name +
-                             "\" could not be loaded. Your saves are not changed.\n\nIf the game does not respond afterwards, close it and start it again.";
+    const std::string text =
+        "The save \"" + name + "\" could not be loaded: " + failure->reason +
+        ".\nYour saves are not changed.\n\nIf the game does not respond afterwards, close it and start it again.";
     storm::platform::stall_watch::PlayerDialog(true);
     if (SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Load failed", text.c_str(), nullptr) != 0)
         spdlog::error("cannot show the dialog \"Load failed\": {}", SDL_GetError());

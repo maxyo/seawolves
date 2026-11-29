@@ -22,15 +22,13 @@ function(storm_script_vm target)
         FetchContent_GetProperties(storm_${pin} SOURCE_DIR storm_${pin}_SOURCE_DIR)
     endforeach()
     file(GLOB core_sources CONFIGURE_DEPENDS ${src}/libs/core/src/*.cpp)
-    # Core reads Caribbean Legend's own saves with this reader: built with the VM's own flags.
-    file(GLOB highseas_sources CONFIGURE_DEPENDS ${src}/libs/save_highseas/src/*.cpp)
     # The engine includes <SDL2/SDL.h>: the pinned headers under that name.
     set(generated "${CMAKE_CURRENT_BINARY_DIR}/${target}-include")
     file(MAKE_DIRECTORY "${generated}")
     file(REMOVE_RECURSE "${generated}/SDL2")
     file(CREATE_LINK "${storm_sdl_SOURCE_DIR}/include" "${generated}/SDL2" SYMBOLIC)
     storm_app_contract_headers()
-    add_library(${target} OBJECT ${core_sources} ${highseas_sources}
+    add_library(${target} OBJECT ${core_sources}
         ${src}/libs/diagnostics/src/logging.cpp ${src}/libs/diagnostics/src/lifecycle_diagnostics_service.cpp
         ${src}/libs/diagnostics/src/stall_watchdog.cpp ${src}/libs/diagnostics/src/spdlog_sinks/syncable_sink.cpp
         ${src}/libs/window/src/sdl_window.cpp ${src}/libs/window/src/app_events.cpp

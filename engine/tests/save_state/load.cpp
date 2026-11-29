@@ -760,7 +760,7 @@ void wideRoundTrip()
     storm::script::Numbers::select(false);
 }
 
-// A state of the other number model is refused where it enters, before anything of it is applied.
+// A wide state under the narrow model, and a wide state of a format no build wrote, are refused where they enter.
 void otherModelRefused()
 {
     COMPILER game;
@@ -771,9 +771,6 @@ void otherModelRefused()
     storm::save::ParsedState state;
     std::string error;
     require(storm::save::parseState(wide.data(), wide.size(), state, error), "the wide state does not parse: " + error);
-    require(!storm::save::parseState(narrow.data(), narrow.size(), state, error) &&
-                error.find("earlier test build") != std::string::npos,
-            "an unmarked state was not refused under the wide model: " + error);
     std::vector<char> otherFormat = wide;
     // 2: the word between held values and events, which no build wrote
     for (const uint32_t word : {uint32_t{0}, uint32_t{2}, storm::save::kWideFormat + 1})

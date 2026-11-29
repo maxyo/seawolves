@@ -106,7 +106,8 @@ namespace storm::save
 {
 class ReferenceIndex;
 struct ParsedState;
-}
+struct LoadedState;
+} // namespace storm::save
 
 class COMPILER : public VIRTUAL_COMPILER, public storm::script::Program
 {
@@ -383,7 +384,7 @@ class COMPILER : public VIRTUAL_COMPILER, public storm::script::Program
     void ForEachGlobal(const std::function<void(std::string_view name)> &visit) const override;
     void ForEachEvent(const std::function<void(std::string_view name)> &visit) const override;
     std::string BindStateProgram(std::string_view directory, std::vector<std::string> &segments) const;
-    bool LoadState(const std::vector<char> &raw, const storm::save::ParsedState &state);
+    bool LoadState(const storm::save::LoadedState &loaded);
     bool OnLoad();
 
     void AddPostEvent(S_EVENTMSG *pEM);

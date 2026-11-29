@@ -353,39 +353,103 @@ TEST_CASE("atomic_save")
 }
 
 // Caribbean Legend's own engine packs both parts as zstd frames (its older builds as zlib): the container unpacks a
-// frame that is the whole part and fits the declared size, and refuses any other.
-TEST_CASE("a part packed as one zstd frame unpacks; a frame that is not the whole part or overflows is refused")
+// frame that is the whole part, to at most the declared size and keeping the size it decodes to, as that engine's
+// loader does, and refuses any other part. The verdicts are checked, not the words of the refusal.
+namespace
+{
+// A zstd frame of compressed blocks (level 19, no checksum) of zstdText(): the fixture writer's frames are stored
+// blocks.
+const unsigned char kCompressedFrame[] = {
+    0x28, 0xb5, 0x2f, 0xfd, 0x60, 0xc8, 0x03, 0xbd, 0x05, 0x00, 0x02, 0x0a, 0x19, 0x12, 0xb0, 0x19, 0x1b, 0xc4,
+    0x49, 0x20, 0x60, 0x70, 0x12, 0x11, 0xda, 0x92, 0x76, 0xfa, 0xe2, 0x12, 0x07, 0x03, 0x23, 0xd4, 0x96, 0x75,
+    0xac, 0x6a, 0x50, 0x6e, 0x4d, 0xad, 0xda, 0x17, 0xb5, 0x8a, 0xea, 0x5e, 0x89, 0x92, 0xaa, 0xc7, 0x3c, 0x62,
+    0x3a, 0x08, 0x2e, 0x38, 0xf3, 0xd9, 0x05, 0x4f, 0x5b, 0x1d, 0xdd, 0x97, 0xe8, 0xe4, 0x5e, 0xde, 0x85, 0x89,
+    0xc1, 0xd9, 0x99, 0x6d, 0x97, 0xcf, 0xab, 0xdf, 0x75, 0xa9, 0x2d, 0xe6, 0x0f, 0xf3, 0xc1, 0xd5, 0x99, 0xed,
+    0xfa, 0xac, 0xbb, 0x1d, 0x81, 0x86, 0x50, 0x8c, 0x61, 0x19, 0x80, 0x58, 0x06, 0x64, 0x86, 0x29, 0x8e, 0xa1,
+    0x21, 0x92, 0x21, 0x41, 0x02, 0x4e, 0xa8, 0x11, 0xf0, 0x71, 0xd7, 0xff, 0x0d, 0xb0, 0xa3, 0x54, 0x1b, 0x11,
+    0x28, 0x04, 0x28, 0xd0, 0x09, 0x4f, 0x7d, 0x10, 0x30, 0x77, 0x24, 0xde, 0x5d, 0x94, 0x55, 0x3f, 0x73, 0x76,
+    0x9c, 0x06, 0x9e, 0xea, 0x6b, 0xb2, 0x2d, 0x99, 0x91, 0x6a, 0xb7, 0x8f, 0x5b, 0x9c, 0x5d, 0x2d, 0xdb, 0x2a,
+    0xc2, 0x6b, 0x80, 0xa1, 0x8a, 0x85, 0xa7, 0xa9, 0x93, 0x18, 0x54, 0xa2, 0x19, 0x09, 0x49, 0xe4, 0x9c, 0x64,
+    0x4a, 0x9b, 0x12, 0x04, 0x62, 0x26, 0x99, 0x20, 0xc3, 0xf1, 0x80, 0xad, 0x02,
+};
+
+std::string zstdText()
+{
+    std::string text;
+    for (int i = 0; i < 40; ++i)
+        text += "state " + std::to_string(i) + " of a save, value " + std::to_string(i * i) + "; ";
+    return text;
+}
+
+// A file image of `packed` as its state, declared `rawSize` bytes, and a small zlib description.
+Bytes zstdImage(const Bytes &packed, uint32_t rawSize)
+{
+    Bytes image;
+    Header header{};
+    append(image, &header, sizeof(header));
+    append(image, &rawSize, sizeof(rawSize));
+    const auto packedSize = static_cast<uint32_t>(packed.size());
+    append(image, &packedSize, sizeof(packedSize));
+    append(image, packed.data(), packed.size());
+    return image;
+}
+} // namespace
+
+TEST_CASE("a part packed as one zstd frame unpacks within its declared size; any other part is refused")
 {
     const Bytes state = pseudoState(300000, 7), description = fixture::Description("savever=150\r", {});
-    Bytes image = fixture::File(state, description), raw, data;
+    Bytes raw, data;
     std::string error;
-    REQUIRE(readState(image, raw, error));
-    CHECK(raw == state);
-    REQUIRE(readExtData(image, data, error));
-    CHECK(data == description);
-
-    const size_t packedSizeAt = sizeof(Header) + sizeof(uint32_t);
-    uint32_t packedSize;
-    std::memcpy(&packedSize, image.data() + packedSizeAt, sizeof(packedSize));
+    SECTION("stored blocks, both parts")
+    {
+        const Bytes image = fixture::File(state, description);
+        REQUIRE(readState(image, raw, error));
+        CHECK(raw == state);
+        REQUIRE(readExtData(image, data, error));
+        CHECK(data == description);
+    }
+    const Bytes frame = fixture::Zstd(state);
+    const auto size = static_cast<uint32_t>(state.size());
+    SECTION("compressed blocks")
+    {
+        const std::string text = zstdText();
+        const Bytes compressed(std::begin(kCompressedFrame), std::end(kCompressedFrame));
+        REQUIRE(readState(zstdImage(compressed, static_cast<uint32_t>(text.size())), raw, error));
+        CHECK(std::string(raw.begin(), raw.end()) == text);
+    }
+    SECTION("a frame shorter than the declared size: the size it decodes to")
+    {
+        REQUIRE(readState(zstdImage(frame, size + 100), raw, error));
+        CHECK(raw == state);
+    }
+    SECTION("a frame longer than the declared size")
+    {
+        CHECK(!readState(zstdImage(frame, size - 1), raw, error));
+    }
+    SECTION("two frames")
+    {
+        Bytes two = frame;
+        const Bytes second = fixture::Zstd(Bytes(10, 'x'));
+        two.insert(two.end(), second.begin(), second.end());
+        CHECK(!readState(zstdImage(two, size + 10), raw, error));
+    }
+    SECTION("a frame and a skippable frame")
+    {
+        Bytes skippable = frame;
+        const unsigned char skip[] = {0x50, 0x2a, 0x4d, 0x18, 0x04, 0x00, 0x00, 0x00, 'p', 'a', 'd', '!'};
+        skippable.insert(skippable.end(), std::begin(skip), std::end(skip));
+        CHECK(!readState(zstdImage(skippable, size), raw, error));
+    }
     SECTION("a byte after the frame")
     {
-        ++packedSize;
-        std::memcpy(image.data() + packedSizeAt, &packedSize, sizeof(packedSize));
-        CHECK(!readState(image, raw, error));
-        CHECK(error.find("not one zstd frame") != std::string::npos);
+        Bytes trailing = frame;
+        trailing.push_back(0);
+        CHECK(!readState(zstdImage(trailing, size), raw, error));
     }
     SECTION("a frame cut short")
     {
-        --packedSize;
-        std::memcpy(image.data() + packedSizeAt, &packedSize, sizeof(packedSize));
-        CHECK(!readState(image, raw, error));
-        CHECK(error.find("not one zstd frame") != std::string::npos);
-    }
-    SECTION("a frame that unpacks to more than the declared size")
-    {
-        const uint32_t smaller = static_cast<uint32_t>(state.size() - 1);
-        std::memcpy(image.data() + sizeof(Header), &smaller, sizeof(smaller));
-        CHECK(!readState(image, raw, error));
-        CHECK(error.find("do not unpack within") != std::string::npos);
+        Bytes cut = frame;
+        cut.pop_back();
+        CHECK(!readState(zstdImage(cut, size), raw, error));
     }
 }

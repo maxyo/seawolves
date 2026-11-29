@@ -225,17 +225,8 @@ enum class Section : uint8_t
 
 enum class Problem : uint8_t
 {
-    // the file and its packed parts
-    FileTooShort,
-    ExtOffset,
-    DescriptionPackedSize,
-    UnpackedSizeRange,
-    UnknownCompression,
-    ImpossibleRatio,
-    NotOneFrame,
-    UnpackedSizeMismatch,
-    CorruptStream,
-    BytesAfterStream,
+    // the file and its packed parts, as core's save container (save_file.hpp) refuses them
+    Container,
     // the description
     DescriptionSizes,
     DescriptionText,
@@ -292,7 +283,7 @@ enum class Problem : uint8_t
 struct Error
 {
     Section section = Section::File;
-    Problem problem = Problem::FileTooShort;
+    Problem problem = Problem::Container;
     size_t offset = 0;
     std::string text;
 };

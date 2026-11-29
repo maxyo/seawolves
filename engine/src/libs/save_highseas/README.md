@@ -5,7 +5,7 @@ Reads the save files Caribbean Legend's own engine writes into typed values (`in
 the state the engine's own save container (core `save_file.hpp`, which unpacks zlib and zstd alike) has unpacked.
 Nothing here touches the script VM; the values keep their full width (64-bit integers, doubles).
 
-A save is untrusted input and this is where it enters: anything the reader does not know is refused (`Error`: the
+A save is untrusted input and this is where its state enters: anything the reader does not know is refused (`Error`: the
 part of the file, a typed `Problem`, the byte offset and a text quoting at most 64 bytes of the file), never skipped
 or defaulted. Every byte of an accepted file is accounted for. A count is checked against the bytes left, and the
 memory its values take is charged to a budget of 8 bytes per byte of the unpacked state (the game's saves take about
@@ -20,10 +20,10 @@ memory its values take is charged to a budget of 8 bytes per byte of the unpacke
 | 40 | u32 rawSize (the unpacked state, at most 0x8000000), u32 packedSize, the packed state |
 | extOffset | u32 packed size, the packed description, then the end of the file |
 
-Each part is one zstd frame or one zlib stream (newer builds of the game write zstd, older ones zlib) that unpacks to
-exactly its declared size. A declared size no stream of that length can reach (deflate: 1032 bytes per byte, zstd:
-32768) is refused; otherwise the declared size is allocated, up to the game's limits (128 MiB state, 64 MiB
-description), even for a small file.
+Each part is one zstd frame or one zlib stream (newer builds of the game write zstd, older ones zlib). The container
+is core's (`src/libs/core/src/save_file.hpp`, the one production unpacks every save with): a part decodes to at most
+its declared size (up to 128 MiB) and keeps the size it decodes to, as their loader does; a description is required.
+Whatever it refuses is `Problem::Container`.
 
 The description: u32 text bytes, u32 picture bytes, the text (`key=value` lines ending in `\r`, then one zero), the
 picture: a JPEG, raw 960x540 RGBA, or none. A picture of 256x256 RGBA's size, whatever its bytes, marks the game's

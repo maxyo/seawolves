@@ -266,7 +266,8 @@ extern "C" JNIEXPORT jstring JNICALL Java_org_stormengine_port_NativeArchives_fo
         return nullptr;
     }
 }
-// null when the engine would load the save at `path`, else why not (the field at fault). Reads only.
+// null when the file at `path` is a whole save container (the engine's own reader: header, state and description
+// unpack), else why not (the field at fault). Whether the game loads its state is decided at the load. Reads only.
 extern "C" JNIEXPORT jstring JNICALL Java_org_stormengine_port_NativeArchives_checkSave(JNIEnv *env, jclass,
                                                                                         jstring path)
 {

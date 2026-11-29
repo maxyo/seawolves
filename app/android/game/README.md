@@ -52,7 +52,8 @@ The engine keeps saves as `<filesDir>/storm/SaveData/<profile>/<file>` and compa
 `<profile>/<file>`, with the save's modification time as the entry time: no folders, no game data, no manifest.
 
 «Восстановить сохранение» takes such an archive or one bare save file. It first stages every save in the cache and
-checks it as the engine would load it, so nothing reaches `SaveData` before the whole file is known to be good; then
+checks with the engine's own reader that it is a whole save (header, state and description unpack: the game judges
+the state itself at the load), so nothing reaches `SaveData` before the whole file is known to be good; then
 it writes each save as the engine does (a hidden `.storm-tmp`, synced, renamed over the name, the folder synced). A
 save goes to the profile its archive entry records, else to the profile of the last new game, else to `Player`.
 Profiles and names are matched the engine's way, so an existing `player` folder takes the saves of `Player`, and a

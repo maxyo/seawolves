@@ -239,6 +239,13 @@ struct ParsedState
     size_t events = 0; // the offset of the events (format 3), read again by readEvents at the load
 };
 
+// A record read for a load and checked (CoreImpl::ReadStateFile): the unpacked state and its structure.
+struct LoadedState
+{
+    std::vector<char> raw;
+    ParsedState ours;
+};
+
 // Where a value goes; NoSink only consumes it.
 struct NoSink
 {
@@ -665,8 +672,10 @@ inline bool readEvents(StateReader &in, script::EventState *events, VIRTUAL_COMP
     return true;
 }
 
-// The whole state, of the running game's number model; it must end exactly where its last variable (or its attribute
-// references section) ends.
+// Why the load entry refuses a state of Caribbean Legend's own engine (one without the wide mark, below).
+inline constexpr char kHighSeasRefusal[] =
+    "it was written by Caribbean Legend's own engine, whose saves this build does not load yet";
+
 // Whether a state begins with kWideMark, which only this engine's wide states carry: under the HighSeas state model a
 // state without it is one Caribbean Legend's own engine wrote (CoreImpl::ReadStateFile), whose program directory
 // string stands there.
@@ -677,29 +686,25 @@ inline bool hasWideMark(const char *data, size_t size)
     return head.VDword(mark) && mark == kWideMark;
 }
 
+// The whole state, of the running game's number model; it must end exactly where its last variable (or its attribute
+// references section) ends. Under the wide model it begins with the mark and the format word (the load entry sends a
+// state without the mark to the reader of the game's own engine's format).
 inline bool parseState(const char *data, size_t size, ParsedState &state, std::string &error)
 {
     StateReader in(data, size);
     state = {};
-    const bool marked = hasWideMark(data, size);
     if (script::Numbers::wide())
     {
-        if (!marked)
-        {
-            error = "it has 32-bit numbers: written by an earlier test build, or under the narrow number model";
-            return false;
-        }
         uint32_t mark, format;
-        in.VDword(mark);
-        if (!in.Raw(format))
-            return detail::fail(error, "truncated format word", in);
+        if (!in.VDword(mark) || mark != kWideMark || !in.Raw(format))
+            return detail::fail(error, "no wide mark and format word", in);
         // Format 1 (an earlier test build's) still loads: its attributes hold text only, it has no events.
         if (format != 1 && format != kWideFormat)
             return detail::fail(error, "unknown format word " + std::to_string(format), in);
         in.SetFormat(format);
         state.format = format;
     }
-    else if (marked)
+    else if (hasWideMark(data, size))
     {
         error = "it has 64-bit numbers: written under the wide number model";
         return false;

@@ -4,6 +4,7 @@
 
 #include "compiler.h"
 #include "loading_transaction.hpp"
+#include "save_state.hpp"
 #include "scene_load_status.hpp"
 #include "entity_manager.h"
 #include "services_list.h"
@@ -51,9 +52,18 @@ class CoreImpl final : public CorePrivate
 
     void ProcessExecute();
     void ProcessRealize();
-    bool ReadStateFile(const char *file_name, std::vector<char> &raw, storm::save::ParsedState &state,
-                       std::string &problem);
-    bool ReadHighSeasState(std::vector<char> raw, std::string &problem);
+    bool ReadStateFile(const char *file_name, storm::save::LoadedState &loaded, std::string &problem);
+    // A record read and checked for a load, with the file's stamp at that read (CheckRecord).
+    struct CheckedRecord
+    {
+        std::string record;
+        std::pair<std::filesystem::file_time_type, uintmax_t> stamp; // last write time, size
+        std::string problem;                                         // empty: `loaded` loads
+        storm::save::LoadedState loaded;
+    };
+    std::optional<CheckedRecord> checked_;
+    const CheckedRecord &CheckRecord(const char *file_name);
+
     void ProcessStateLoading();
     void ReportFailedLoad();
     void FailSave(const std::string &record, std::string reason, bool space = false);

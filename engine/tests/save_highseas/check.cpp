@@ -619,6 +619,9 @@ TEST_CASE("an event table the reader does not know is refused")
           })) == hs::Problem::ListEntryName);
 }
 
+// The file around the state is core's save container (src/libs/core/src/save_file.hpp, its checks in
+// tests/atomic_save): whatever it refuses, the reader refuses as a container problem; a file without a description
+// too (the game writes one with every save).
 TEST_CASE("a damaged file around the state is refused")
 {
     const Bytes state = StateWith(0, [](Writer &) {});
@@ -631,71 +634,21 @@ TEST_CASE("a damaged file around the state is refused")
         return file;
     };
     const Bytes good = File(state, description);
-    uint32_t extOffset, packedSize;
+    uint32_t extOffset;
     std::memcpy(&extOffset, good.data() + 32, 4);
-    std::memcpy(&packedSize, good.data() + 44, 4);
 
-    CHECK(Refusal(Bytes(good.begin(), good.begin() + 40)) == hs::Problem::FileTooShort);
-    CHECK(Refusal(patched(40, static_cast<uint32_t>(state.size() + 1))) == hs::Problem::UnpackedSizeMismatch);
-    Bytes zlibFile = File(state, description, Pack::Zlib);
-    const uint32_t longer = static_cast<uint32_t>(state.size() + 1);
-    std::memcpy(zlibFile.data() + 40, &longer, sizeof(longer));
-    CHECK(Refusal(zlibFile) == hs::Problem::UnpackedSizeMismatch);
-    CHECK(Refusal(patched(40, 0)) == hs::Problem::UnpackedSizeRange);
-    CHECK(Refusal(patched(40, 0x7fffffff)) == hs::Problem::UnpackedSizeRange);
-    CHECK(Refusal(patched(40, 0x8000001)) == hs::Problem::UnpackedSizeRange);
-    CHECK(Refusal(patched(36, 7)) == hs::Problem::UnpackedSizeRange);
-    // The most a stream can unpack to: 32768 bytes per byte of zstd (accepted, then too short), 1032 of zlib.
-    CHECK(Refusal(patched(40, packedSize * 32768)) == hs::Problem::UnpackedSizeMismatch);
-    Bytes zlibRatio = File(state, description, Pack::Zlib);
-    uint32_t zlibPacked;
-    std::memcpy(&zlibPacked, zlibRatio.data() + 44, 4);
-    const uint32_t beyond = zlibPacked * 1032 + 1;
-    std::memcpy(zlibRatio.data() + 40, &beyond, sizeof(beyond));
-    CHECK(Refusal(zlibRatio) == hs::Problem::ImpossibleRatio);
-    CHECK(Refusal(patched(40, packedSize * 32768 + 1)) == hs::Problem::ImpossibleRatio);
-    CHECK(Refusal(patched(32, extOffset + 1)) == hs::Problem::ExtOffset);
-    CHECK(Refusal(patched(extOffset, 1)) == hs::Problem::DescriptionPackedSize);
-    CHECK(Refusal(patched(36, static_cast<uint32_t>(description.size() + 1))) == hs::Problem::UnpackedSizeMismatch);
-    CHECK(Refusal(patched(36, 4)) == hs::Problem::UnpackedSizeRange);
-    // Sums that wrap in 32 bits: extOffset 8 from a packed size of 2^32 - 40, and description sizes of 2^32 - 4 and 16
-    // that would fill its 20 bytes.
-    Bytes wrapped = patched(32, 8);
-    const uint32_t wrapping = 0xffffffd8;
-    std::memcpy(wrapped.data() + 44, &wrapping, sizeof(wrapping));
-    CHECK(Refusal(wrapped) == hs::Problem::ExtOffset);
+    CHECK(Refusal(Bytes(good.begin(), good.begin() + 40)) == hs::Problem::Container);
+    CHECK(Refusal(patched(40, 0)) == hs::Problem::Container);
+    CHECK(Refusal(patched(40, 0x8000001)) == hs::Problem::Container);
+    CHECK(Refusal(patched(32, static_cast<uint32_t>(good.size()))) == hs::Problem::Container);
+    CHECK(Refusal(patched(extOffset, static_cast<uint32_t>(good.size()))) == hs::Problem::Container);
+    Bytes notPacked = good;
+    notPacked[48] = 'x';
+    CHECK(Refusal(notPacked) == hs::Problem::Container);
+    CHECK(Refusal(patched(36, 0)) == hs::Problem::Container); // no description
     Writer sizes32;
     sizes32.Raw(uint32_t{0xfffffffc}).Raw(uint32_t{16}).Raw(uint64_t{0}).Raw(uint32_t{0});
     CHECK(Refusal(File(state, sizes32.bytes)) == hs::Problem::DescriptionSizes);
-    Bytes notPacked = good;
-    notPacked[48] = 'x';
-    CHECK(Refusal(notPacked) == hs::Problem::UnknownCompression);
-
-    // Two zstd frames where one is expected, and a zlib stream followed by a stray byte.
-    Bytes twoFrames = Zstd(state);
-    const Bytes empty = Zstd(Bytes{'\0'});
-    twoFrames.insert(twoFrames.end(), empty.begin(), empty.end());
-    Writer header;
-    char info[32] = "ver 1.5.0";
-    for (char c : info)
-        header.Raw(c);
-    const auto wrap = [&](const Bytes &packed, uint32_t rawSize) {
-        const Bytes packedDescription = Zstd(description);
-        Writer w = header;
-        w.Raw(static_cast<uint32_t>(48 + packed.size())).Raw(static_cast<uint32_t>(description.size()));
-        w.Raw(rawSize).Raw(static_cast<uint32_t>(packed.size()));
-        w.bytes.insert(w.bytes.end(), packed.begin(), packed.end());
-        w.Raw(static_cast<uint32_t>(packedDescription.size()));
-        w.bytes.insert(w.bytes.end(), packedDescription.begin(), packedDescription.end());
-        return w.bytes;
-    };
-    CHECK(Refusal(wrap(twoFrames, static_cast<uint32_t>(state.size()))) == hs::Problem::NotOneFrame);
-    Bytes trailing = Zlib(state);
-    trailing.push_back('\0');
-    CHECK(Refusal(wrap(trailing, static_cast<uint32_t>(state.size()))) == hs::Problem::BytesAfterStream);
-    Bytes cut = Zlib(state);
-    cut.resize(cut.size() - 4);
-    CHECK(Refusal(wrap(cut, static_cast<uint32_t>(state.size()))) == hs::Problem::UnpackedSizeMismatch);
 }
 
 TEST_CASE("a description the reader cannot take is refused")

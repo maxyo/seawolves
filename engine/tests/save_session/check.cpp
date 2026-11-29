@@ -1405,58 +1405,46 @@ TEST_CASE("a save the running program cannot take is refused with the game still
     CHECK(game.Run("Bump") == 9); // the program and its state are as they were
 }
 
-// A file of Caribbean Legend's own engine (written by the reader's test writer): the save container unpacks its zstd,
-// so its description is listed; its state is read whole and its program bound at the entry, and until such a state
-// loads the load is refused for that reason, with the game still running. A damaged one is refused as damaged.
-TEST_CASE("a save of Caribbean Legend's own engine is described, and refused at the entry for the reason it has")
+// A file of Caribbean Legend's own engine (written by the reader's test writer): the save container unpacks its zstd
+// or zlib, and the state, which lacks this engine's wide mark, is refused right there, before any reader of that
+// format runs, with the game still running; the save lists get no description for it.
+TEST_CASE("a save of Caribbean Legend's own engine is not offered and its load is refused at the entry")
 {
     Game game(storm::GameProfile::CaribbeanLegend, "highseas.c");
-    const auto state = [](std::string_view segment) {
-        fixture::Writer w;
-        fixture::Head(w, 2, segment);
-        w.String("gWide").Single(fixture::Int).Raw(int64_t{5});
-        fixture::EmptyEvents(w);
-        return w.bytes;
-    };
+    fixture::Writer w;
+    fixture::Head(w, 2, "highseas.c");
+    w.String("gWide").Single(fixture::Int).Raw(int64_t{5});
+    fixture::EmptyEvents(w);
     const Bytes description = fixture::Description("savever=150\rlocname=Port\r", fixture::JpegPicture());
-    std::string expected;
     Bytes file;
-    SECTION("its own program, zstd")
+    SECTION("zstd")
     {
-        file = fixture::File(state("highseas.c"), description);
-        expected = "written by Caribbean Legend's own engine";
+        file = fixture::File(w.bytes, description);
     }
-    SECTION("its own program, zlib (the game's older builds)")
+    SECTION("zlib (the game's older builds)")
     {
-        file = fixture::File(state("highseas.c"), description, fixture::Pack::Zlib, fixture::Pack::Zlib);
-        expected = "written by Caribbean Legend's own engine";
-    }
-    SECTION("another program")
-    {
-        file = fixture::File(state("other.c"), description);
-        expected = "the save is of another program";
-    }
-    SECTION("a damaged state")
-    {
-        Bytes cut = state("highseas.c");
-        cut.pop_back();
-        file = fixture::File(cut, description);
-        expected = "the script state is damaged";
+        file = fixture::File(w.bytes, description, fixture::Pack::Zlib, fixture::Pack::Zlib);
     }
     std::ofstream(SlotFile(), std::ios::binary).write(file.data(), static_cast<std::streamsize>(file.size()));
 
     int32_t size = 0;
-    const std::unique_ptr<char[]> data(static_cast<char *>(core_internal.GetSaveData(kSlot, size)));
-    REQUIRE(data);
-    CHECK(Bytes(data.get(), data.get() + size) == description);
-
-    const std::string problem = core_internal.StateFileProblem(kSlot);
-    INFO(problem);
-    CHECK(problem.find(expected) != std::string::npos);
+    CHECK(std::unique_ptr<char[]>(static_cast<char *>(core_internal.GetSaveData(kSlot, size))) == nullptr);
+    CHECK(core_internal.StateFileProblem(kSlot) == storm::save::kHighSeasRefusal);
     CHECK(!Load());
     core_internal.ProcessSaveLoad();
     CHECK(game.compiler.BC_SegmentIsLoaded("highseas.c"));
     CHECK(game.Run("Three") == 3);
+}
+
+// The same record of this engine is described and loads: only a state without the wide mark is refused.
+TEST_CASE("a Caribbean Legend save of this engine is described and loads")
+{
+    Game game(storm::GameProfile::CaribbeanLegend, "highseas.c");
+    REQUIRE(Save(Description(31)));
+    int32_t size = 0;
+    const std::unique_ptr<char[]> data(static_cast<char *>(core_internal.GetSaveData(kSlot, size)));
+    CHECK(Bytes(data.get(), data.get() + size) == Description(31));
+    CHECK(Load());
 }
 
 TEST_CASE("a load the game's own window asks for is watched: a record that cannot load is reported")

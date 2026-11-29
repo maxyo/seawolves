@@ -13,11 +13,12 @@
 //   uint32 extPackedSize
 //   byte   extPacked[...]      the same of extSize bytes (description + thumbnail)
 //
-// This engine writes zlib. Caribbean Legend's own engine writes zstd in its newer builds and zlib in older ones; its
-// loader takes both, and so does this one: a save moves between the two engines. zlib streams end with an Adler-32
-// of the uncompressed data, so a stream that inflates with Z_OK to the declared size is intact; a zstd frame is
-// taken when it is the whole packed part and decodes within the declared size. Nothing here trusts a size field
-// before checking it against the file.
+// This engine writes zlib. Caribbean Legend's own engine writes zstd in its newer builds and zlib in older ones, and
+// its loader takes both and keeps the size a part decodes to: so does this container, for that engine's files too
+// (save_highseas reads their state through it). zlib streams end with an Adler-32 of the uncompressed data, so a
+// stream that inflates with Z_OK within the declared size is intact; a zstd frame is taken when it is the whole
+// packed part and decodes within the declared size. Nothing here trusts a size field before checking it against the
+// file.
 //
 // writeAtomic() never exposes a partially written save under the target name:
 // data goes to "<name>.storm-tmp", is fsync'ed and read back, the previous
@@ -29,6 +30,7 @@
 #include <cerrno>
 #include <cstdint>
 #include <cstdio>
+#include <algorithm>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -158,6 +160,13 @@ inline std::string field(const char *name, uint64_t value)
     return std::string(name) + " " + std::to_string(value);
 }
 
+// Whether a packed part is a zstd frame (by its magic number; anything else is read as zlib).
+inline bool isZstdFrame(const char *packed, size_t packedSize)
+{
+    static constexpr unsigned char kZstdMagic[] = {0x28, 0xb5, 0x2f, 0xfd};
+    return packedSize >= sizeof(kZstdMagic) && std::memcmp(packed, kZstdMagic, sizeof(kZstdMagic)) == 0;
+}
+
 // Inflate a section and require a clean stream of at most `declared` bytes.
 inline bool unpack(const char *packed, uint32_t packedSize, uint32_t declared, Bytes &out, std::string &error,
                    const Section &section)
@@ -173,8 +182,7 @@ inline bool unpack(const char *packed, uint32_t packedSize, uint32_t declared, B
         return false;
     }
     out.resize(declared);
-    static constexpr unsigned char kZstdMagic[] = {0x28, 0xb5, 0x2f, 0xfd};
-    if (packedSize >= sizeof(kZstdMagic) && std::memcmp(packed, kZstdMagic, sizeof(kZstdMagic)) == 0)
+    if (isZstdFrame(packed, packedSize))
     {
         const auto stream = field(section.packed, packedSize) + " bytes ";
         const size_t frame = ZSTD_findFrameCompressedSize(packed, packedSize);
@@ -363,6 +371,88 @@ inline bool readExtDataFromFile(const fs::path &path, Bytes &data, std::string &
         return false;
     }
     return unpack(packed.data(), packedSize, header.dwExtDataSize, data, error, kExtData);
+}
+
+// The first `size` bytes of the script state of a save on disk, decoded no further than that (a save list asks which
+// engine wrote a record without unpacking its state): the packed state is read from its start, a block at a time.
+// False when the file holds no state of that many bytes.
+inline bool readStateHead(const fs::path &path, size_t size, Bytes &head, std::string &error)
+{
+    head.clear();
+    std::ifstream file(path, std::ios::binary);
+    char fixed[sizeof(Header) + 2 * sizeof(uint32_t)];
+    if (!file || !file.read(fixed, sizeof(fixed)))
+    {
+        error = "the file is shorter than the save header";
+        return false;
+    }
+    uint32_t packedSize;
+    std::memcpy(&packedSize, fixed + sizeof(Header) + sizeof(uint32_t), sizeof(packedSize));
+    if (packedSize == 0 || packedSize > kMaxSectionSize)
+    {
+        error = field("packedSize", packedSize) + " is out of range";
+        return false;
+    }
+    head.resize(size);
+    Bytes packed;
+    size_t produced = 0;
+    bool done = false;
+    // zstd's frame or zlib's stream, fed a block at a time until `size` bytes came out or the part ended.
+    ZSTD_DCtx *zstd = nullptr;
+    z_stream zlib{};
+    bool zlibOpen = false;
+    constexpr size_t kBlock = 64 * 1024;
+    size_t left = packedSize;
+    while (!done && left > 0)
+    {
+        packed.resize(std::min(left, kBlock));
+        if (!file.read(packed.data(), static_cast<std::streamsize>(packed.size())))
+            break;
+        left -= packed.size();
+        if (zstd == nullptr && !zlibOpen)
+        {
+            if (isZstdFrame(packed.data(), packed.size()))
+                zstd = ZSTD_createDCtx();
+            else
+                zlibOpen = inflateInit(&zlib) == Z_OK;
+            if (zstd == nullptr && !zlibOpen)
+                break;
+        }
+        if (zstd != nullptr)
+        {
+            ZSTD_inBuffer in{packed.data(), packed.size(), 0};
+            while (in.pos < in.size && produced < size)
+            {
+                ZSTD_outBuffer out{head.data() + produced, size - produced, 0};
+                const size_t result = ZSTD_decompressStream(zstd, &out, &in);
+                produced += out.pos;
+                if (ZSTD_isError(result) || (result == 0 && produced < size) || (out.pos == 0 && in.pos == in.size))
+                    break;
+            }
+            done = produced == size || in.pos < in.size;
+        }
+        else
+        {
+            zlib.next_in = reinterpret_cast<Bytef *>(packed.data());
+            zlib.avail_in = static_cast<uInt>(packed.size());
+            zlib.next_out = reinterpret_cast<Bytef *>(head.data() + produced);
+            zlib.avail_out = static_cast<uInt>(size - produced);
+            const int result = inflate(&zlib, Z_SYNC_FLUSH);
+            produced = size - zlib.avail_out;
+            done = produced == size || (result != Z_OK && result != Z_BUF_ERROR);
+        }
+    }
+    if (zstd != nullptr)
+        ZSTD_freeDCtx(zstd);
+    if (zlibOpen)
+        inflateEnd(&zlib);
+    if (produced < size)
+    {
+        head.clear();
+        error = "the state does not begin with " + std::to_string(size) + " readable bytes";
+        return false;
+    }
+    return true;
 }
 
 // Whether a file image would load: the script state and the extended data.
