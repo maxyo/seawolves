@@ -15,7 +15,7 @@ class AIShipCameraController
     uint32_t dwTarget;
     float fDelta;
     int32_t iCrosshairTex;
-    bool bCameraOutside;
+    bool bCameraOutside = false;
 
     uint32_t Colors[RELATION_ALLIANCE + 1];
     std::unique_ptr<AICannonAim> aim_; // the broadside aim, once the scripts start the aiming camera
