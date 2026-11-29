@@ -533,6 +533,7 @@ fx::WeatherInput Host::weather_input() const
     input.exposure = env_.exposure;
     input.sky_day = env_.sky_day;
     input.sky_night = env_.sky_night;
+    input.celestial_cycle = !env_.legacy_materials;
     input.sun_light = env_.sun_light;
     input.moon_light = env_.moon_light;
     input.sun_size = env_.sun_size;

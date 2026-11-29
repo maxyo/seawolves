@@ -20,6 +20,10 @@ struct WeatherInput
     float exposure = 1.0f; // scene -> display
     glm::vec3 sky_day{2.0f};
     glm::vec3 sky_night{0.01f, 0.02f, 0.025f};
+    // The sun and the moon run through the day (a game lit by its hours, environment::State::legacy_materials false):
+    // Caribbean Legend's sky then lets grazing sunlight reach the upper air at sunset, dims the sun's forward glare as
+    // it sets and grades the low sky into its twilight colours; otherwise its older sunset tint.
+    bool celestial_cycle = false;
     // The discs: each body's own light and its sprite's half size (the tangent of the angle to its edge; 0: none).
     glm::vec3 sun_light{0.0f}, moon_light{0.0f};
     float sun_size = 0.0f, moon_size = 0.0f;

@@ -51,24 +51,63 @@ float Smooth(float a, float b, float x)
 }
 } // namespace
 
+namespace
+{
+// The twilight grade of a sky with a celestial cycle: the low sky towards the sun takes the sunset band's colour, the
+// rest a dusky blue that turns rose at the horizon; the upper air keeps a veil of sunlight for a while after the sun
+// has left the ground.
+glm::vec3 TwilightSky(glm::vec3 sky, glm::vec3 view, glm::vec3 sun, glm::vec3 radiance)
+{
+    const float dusk = 1.0f - Smooth(0.025f, 0.42f, sun.y);
+    if (dusk <= 0.0f)
+        return sky;
+    const float horizon = 1.0f - Smooth(0.0f, 0.52f, std::fabs(view.y));
+    const float along = (view.x * sun.x + view.z * sun.z) / std::max(std::sqrt(sun.x * sun.x + sun.z * sun.z), 0.001f);
+    const float sunward = Smooth(-0.42f, 0.92f, along);
+    const float last = 1.0f - Smooth(0.015f, 0.19f, sun.y);
+    const glm::vec3 band = glm::mix(glm::vec3(1.0f, 0.48f, 0.18f), glm::vec3(1.0f, 0.255f, 0.09f), last);
+    const glm::vec3 shade = glm::mix(glm::vec3(0.20f, 0.38f, 0.82f), glm::vec3(0.56f, 0.38f, 0.62f), horizon);
+    const glm::vec3 tint = glm::mix(shade, band, horizon * sunward);
+    const float peak = std::max(sky.r, std::max(sky.g, sky.b));
+    const glm::vec3 graded = glm::mix(sky, peak * tint, dusk * glm::mix(0.58f, 0.92f, horizon));
+    const float twilight = last * Smooth(-0.21f, -0.025f, sun.y);
+    const glm::vec3 veil = glm::mix(glm::vec3(0.016f, 0.034f, 0.082f), tint * 0.16f, horizon);
+    return graded + radiance * veil * twilight;
+}
+} // namespace
+
 glm::vec4 SkyAtmosphere(const WeatherInput &w, glm::vec3 dir, glm::vec3 light, bool solar)
 {
     const glm::vec3 thickness = Thickness(dir.y);
     const float mu = std::max(glm::dot(dir, light), 0.0f);
-    glm::vec3 scatter = thickness.x * (0.4f * mu * mu + 1.12f) * kRayleigh;
+    const glm::vec3 rayleigh = thickness.x * (0.4f * mu * mu + 1.12f) * kRayleigh;
     const float g = 0.8f - light.y * 0.15f - kMie * 1500.0f;
     const float g2 = g * g;
     const float a = 1.0f / std::sqrt(1.0f + g2 - 2.0f * g * mu);
-    scatter += glm::vec3(thickness.y * (0.4f + light.y * 0.1f + kMie * 7000.0f) * (1.0f - g2) * a * a * a * kMie);
-    const glm::vec3 to_light = OpticalDepth(Thickness(light.y));
+    const float mie = thickness.y * (0.4f + light.y * 0.1f + kMie * 7000.0f) * (1.0f - g2) * a * a * a * kMie;
+    // With a celestial cycle the sun's path approaches the tangent smoothly at sunset instead of crossing the ground.
+    glm::vec3 incident = light;
+    const bool cycle = w.celestial_cycle && solar;
+    if (cycle)
+    {
+        constexpr float kTangent = 0.06f;
+        const float shoulder = std::max(kTangent - std::fabs(light.y), 0.0f);
+        incident.y = std::max(light.y, 0.0f) + shoulder * shoulder / (4.0f * kTangent);
+    }
+    const glm::vec3 to_light = OpticalDepth(Thickness(incident.y));
     const glm::vec3 to_eye = OpticalDepth(thickness);
     const glm::vec3 d = glm::abs(to_light - to_eye) * kLn2;
     const glm::vec3 mean{MeanTransmission(d.x), MeanTransmission(d.y), MeanTransmission(d.z)};
-    const glm::vec3 lit = scatter * glm::exp2(-glm::min(to_eye, to_light)) * mean * (0.6f + light.y * 0.3f);
-    const glm::vec3 night = glm::clamp(w.sky_night * lit, 0.0f, 100.5f);
+    const glm::vec3 lit = glm::exp2(-glm::min(to_eye, to_light)) * mean * (0.6f + light.y * 0.3f);
+    const glm::vec3 night = glm::clamp(w.sky_night * (rayleigh + glm::vec3(mie)) * lit, 0.0f, 100.5f);
     if (!solar)
         return {night, to_light.x};
-    glm::vec3 sky = glm::clamp(w.sky_day * lit, 0.0f, 100.5f);
+    glm::vec3 solar_mie{mie};
+    if (cycle)
+        solar_mie *= glm::mix(glm::vec3(0.82f), glm::vec3(0.30f, 0.13f, 0.055f), 1.0f - Smooth(0.01f, 0.29f, light.y));
+    glm::vec3 sky = glm::clamp(w.sky_day * (rayleigh + solar_mie) * lit, 0.0f, 100.5f);
+    if (cycle)
+        return {TwilightSky(sky, dir, light, w.sky_day), to_light.x};
     const float up = std::max(dir.y, 0.0f);
     const float low = 1.0f - Smooth(0.08f, 0.35f, light.y);
     const float lowest = 1.0f - Smooth(0.025f, 0.10f, light.y);

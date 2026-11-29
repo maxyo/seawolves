@@ -295,6 +295,17 @@ void CheckSky()
     CHECK(
         near3(glm::vec3(SkyAtmosphere(w, unit({-1.0f, 0.04f, 0.0f}), setting, true)), {0.09664f, 0.05134f, 0.01466f}));
     CHECK(near3(glm::vec3(SkyAtmosphere(w, {0.0f, 1.0f, 0.0f}, setting, true)), {0.02710f, 0.03714f, 0.04781f}));
+    // With the sun and moon running through the day (Caribbean Legend's celestial sky) the same low sun grades the sky
+    // into its twilight: the horizon away from the sun rose (red and blue over green) where the older tint leaves it
+    // brown, and the zenith a deeper blue.
+    WeatherInput cycle = w;
+    cycle.celestial_cycle = true;
+    const glm::vec3 away = SkyAtmosphere(cycle, unit({-1.0f, 0.04f, 0.0f}), setting, true);
+    CHECK((away.r > away.g && away.b > away.g));
+    const glm::vec3 old_away = SkyAtmosphere(w, unit({-1.0f, 0.04f, 0.0f}), setting, true);
+    CHECK(old_away.b < old_away.g);
+    const glm::vec3 zenith = SkyAtmosphere(cycle, {0.0f, 1.0f, 0.0f}, setting, true);
+    CHECK(zenith.b > 1.5f * zenith.r);
     // The night's sky about the moon, and the optical depth towards it.
     const glm::vec4 night = SkyAtmosphere(w, {0.0f, 1.0f, 0.0f}, unit({0.0f, 0.5f, -1.0f}), false);
     CHECK(near3(glm::vec3(night), {0.00041271f, 0.00148464f, 0.00353559f}));

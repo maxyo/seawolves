@@ -20,7 +20,7 @@ SAMPLERCUBE(s_fxCloudRainB, 8);
 // [0] xyz towards the sun, w the sky's daylight (1 day .. 0 night)
 // [1] xyz towards the moon, w the scene's exposure
 // [2] rgb the day sky's radiance, w the stars' density (0..1: the share of cells without a star)
-// [3] rgb the night sky's radiance
+// [3] rgb the night sky's radiance, w 1 = the sun and moon run through the day (fx::WeatherInput::celestial_cycle)
 // [4] rgb the sun's light (linear), w its disc's half size (tangent of the angle; 0: no disc)
 // [5] rgb the moon's light, w its disc's half size
 // [6] haze: x opacity at the horizon, y 1 / the sine of its height, z 1 / its edge's fade
@@ -81,30 +81,61 @@ vec3 fxOpticalDepth(vec3 thickness)
     return (rayleigh * thickness.x + vec3_splat(FX_MIE * thickness.y) + ozone * thickness.z) * (1.0 / FX_LN2);
 }
 
+// fx::TwilightSky.
+vec3 fxTwilightSky(vec3 sky, vec3 view, vec3 sun, vec3 radiance)
+{
+    float dusk = 1.0 - smoothstep(0.025, 0.42, sun.y);
+    if (dusk <= 0.0)
+        return sky;
+    float horizon = 1.0 - smoothstep(0.0, 0.52, abs(view.y));
+    float sunward = smoothstep(-0.42, 0.92, dot(view.xz, sun.xz) / max(length(sun.xz), 0.001));
+    float last = 1.0 - smoothstep(0.015, 0.19, sun.y);
+    vec3 band = mix(vec3(1.0, 0.48, 0.18), vec3(1.0, 0.255, 0.09), last);
+    vec3 shade = mix(vec3(0.20, 0.38, 0.82), vec3(0.56, 0.38, 0.62), horizon);
+    vec3 tint = mix(shade, band, horizon * sunward);
+    float peak = max(sky.r, max(sky.g, sky.b));
+    vec3 graded = mix(sky, peak * tint, dusk * mix(0.58, 0.92, horizon));
+    float twilight = last * smoothstep(-0.21, -0.025, sun.y);
+    vec3 veil = mix(vec3(0.016, 0.034, 0.082), tint * 0.16, horizon);
+    return graded + radiance * veil * twilight;
+}
+
 // The sky along `dir` lit from `light` with the day's radiance (`solar`) or the night's; w the light's optical depth
 // (red, in powers of two), which dims the moon's halo.
 vec4 fxAtmosphere(vec3 dir, vec3 light, bool solar)
 {
     vec3 thickness = fxThickness(dir.y);
     float mu = max(dot(dir, light), 0.0);
-    vec3 scatter = thickness.x * (0.4 * mu * mu + 1.12) * vec3(5.6e-6, 1.25e-5, 2.9e-5);
+    vec3 rayleigh = thickness.x * (0.4 * mu * mu + 1.12) * vec3(5.6e-6, 1.25e-5, 2.9e-5);
     float g = 0.8 - light.y * 0.15 - FX_MIE * 1500.0;
     float g2 = g * g;
     float a = inversesqrt(1.0 + g2 - 2.0 * g * mu);
-    scatter += vec3_splat(thickness.y * (0.4 + light.y * 0.1 + FX_MIE * 7000.0) * (1.0 - g2) * a * a * a * FX_MIE);
-
-    vec3 toLight = fxOpticalDepth(fxThickness(light.y));
+    float mie = thickness.y * (0.4 + light.y * 0.1 + FX_MIE * 7000.0) * (1.0 - g2) * a * a * a * FX_MIE;
+    // With a celestial cycle the sun's path approaches the tangent smoothly at sunset instead of crossing the ground.
+    bool cycle = solar && u_fxSky[3].w > 0.5;
+    vec3 incident = light;
+    if (cycle)
+    {
+        float shoulder = max(0.06 - abs(light.y), 0.0);
+        incident.y = max(light.y, 0.0) + shoulder * shoulder / 0.24;
+    }
+    vec3 toLight = fxOpticalDepth(fxThickness(incident.y));
     vec3 toEye = fxOpticalDepth(thickness);
     // The light's path and the eye's differ: the mean transmission over that difference.
     vec3 d = abs(toLight - toEye) * FX_LN2;
     vec3 mean = vec3(d.x < 0.01 ? 1.0 - d.x * 0.5 + d.x * d.x / 6.0 : (1.0 - exp(-d.x)) / d.x,
                      d.y < 0.01 ? 1.0 - d.y * 0.5 + d.y * d.y / 6.0 : (1.0 - exp(-d.y)) / d.y,
                      d.z < 0.01 ? 1.0 - d.z * 0.5 + d.z * d.z / 6.0 : (1.0 - exp(-d.z)) / d.z);
-    vec3 lit = scatter * exp2(-min(toEye, toLight)) * mean * (0.6 + light.y * 0.3);
-    vec3 night = clamp(u_fxSky[3].rgb * lit, 0.0, 100.5);
+    vec3 lit = exp2(-min(toEye, toLight)) * mean * (0.6 + light.y * 0.3);
+    vec3 night = clamp(u_fxSky[3].rgb * (rayleigh + vec3_splat(mie)) * lit, 0.0, 100.5);
     if (!solar)
         return vec4(night, toLight.x);
-    vec3 sky = clamp(u_fxSky[2].rgb * lit, 0.0, 100.5);
+    vec3 solarMie = vec3_splat(mie);
+    if (cycle)
+        solarMie *= mix(vec3_splat(0.82), vec3(0.30, 0.13, 0.055), 1.0 - smoothstep(0.01, 0.29, light.y));
+    vec3 sky = clamp(u_fxSky[2].rgb * (rayleigh + solarMie) * lit, 0.0, 100.5);
+    if (cycle)
+        return vec4(fxTwilightSky(sky, dir, light, u_fxSky[2].rgb), toLight.x);
 
     // A low sun reddens the horizon on its side and darkens the other side towards the night's sky.
     float up = max(dir.y, 0.0);
