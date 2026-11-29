@@ -1476,6 +1476,14 @@ void Lighting::prepare_material(DrawPrep &p)
                                          1.0f / (w.speed * w.film_drying), 1.0f, 0.0f}
                         .data(),
                     8, draw.pbr_uniform.begin() + 24);
+        // Where the history covers the pixel it replaces the resting state (u_fxPbr[8], unit 8).
+        if (const ShoreWetness::History *history = current_shore_history())
+            std::copy_n(
+                std::array<float, 4>{history->origin_x, history->origin_z, 1.0f / history->side, ShoreWetness::kStep}
+                    .data(),
+                4, draw.pbr_uniform.begin() + 32);
+        else
+            std::fill(draw.pbr_uniform.begin() + 32, draw.pbr_uniform.end(), 0.0f);
     }
     else
         std::fill(draw.pbr_uniform.begin() + 24, draw.pbr_uniform.end(), 0.0f);
@@ -1885,10 +1893,10 @@ void Lighting::submit(const FfDraw &draw)
     {
         if (!bgfx::isValid(u_pbr_))
         {
-            u_pbr_ = bgfx::createUniform("u_fxPbr", bgfx::UniformType::Vec4, 8);
+            u_pbr_ = bgfx::createUniform("u_fxPbr", bgfx::UniformType::Vec4, 9);
             s_emission_ = bgfx::createUniform("s_fxEmission", bgfx::UniformType::Sampler);
         }
-        bgfx::setUniform(u_pbr_, draw.pbr_uniform.data(), 8);
+        bgfx::setUniform(u_pbr_, draw.pbr_uniform.data(), 9);
         if (draw.pbr_uniform[31] > 0.5f)
         {
             if (!bgfx::isValid(u_character_wet_))
@@ -2033,8 +2041,36 @@ void Lighting::bind_unit8(const FfDraw &draw, const FfFamilyRow &row)
 {
     if (row.blocks.interior && interior_.bind())
         return;
-    if (row.blocks.lamps && (!row.pbr || row.blocks.interior))
+    if (row.pbr && !row.blocks.interior)
+    {
+        bind_surface_data();
+        return;
+    }
+    if (row.blocks.lamps)
         lamps_.bind_room(draw.lamps, draw.room_light);
+}
+
+const ShoreWetness::History *Lighting::current_shore_history() const
+{
+    return shore_history_ && shore_history_frame_ + 1 >= shim::Context::instance().submitted_frames() ? &*shore_history_
+                                                                                                      : nullptr;
+}
+
+// The outdoor surface data at unit 8 of the outdoor material families: the shore's wetness history, else two dry
+// layers (the sampler is a 2D array: GL refuses a draw that leaves another type on its unit).
+void Lighting::bind_surface_data()
+{
+    if (!bgfx::isValid(s_surface_data_))
+    {
+        s_surface_data_ = bgfx::createUniform("s_fxSurfaceData", bgfx::UniformType::Sampler);
+        const bgfx::Memory *texels = bgfx::alloc(2 * 4);
+        std::memset(texels->data, 0, texels->size);
+        surface_data_off_ =
+            bgfx::createTexture2D(1, 1, false, 2, bgfx::TextureFormat::RGBA8, BGFX_SAMPLER_POINT, texels);
+    }
+    const ShoreWetness::History *history = current_shore_history();
+    bgfx::setTexture(fx::kRoomLightStage, s_surface_data_, history ? history->texture : surface_data_off_,
+                     BGFX_SAMPLER_UVW_CLAMP);
 }
 
 void Lighting::bind_unit12(const FfDraw &draw, const FfBlocks &blocks)
@@ -2305,6 +2341,10 @@ void Lighting::shutdown()
     if (bgfx::isValid(empty_layers_))
         bgfx::destroy(empty_layers_);
     empty_layers_ = BGFX_INVALID_HANDLE;
+    if (bgfx::isValid(surface_data_off_))
+        bgfx::destroy(surface_data_off_);
+    surface_data_off_ = BGFX_INVALID_HANDLE;
+    shore_history_.reset();
     for (bgfx::UniformHandle *u : {&u_coverage_,
                                    &u_ff_,
                                    &u_wet_,
@@ -2329,6 +2369,7 @@ void Lighting::shutdown()
                                    &s_layer_[2],
                                    &s_layer_[3],
                                    &s_layer_[4],
+                                   &s_surface_data_,
                                    &s_puddle_mask_,
                                    &s_puddle_normal_,
                                    &u_sway_})

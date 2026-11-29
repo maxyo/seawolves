@@ -11,6 +11,7 @@
 #include "effects/shadow_casters.hpp"
 #include "effects/lamp_shadows.hpp"
 #include "effects/interior_light.hpp"
+#include "effects/shore_wetness.hpp"
 #include "effects/normal_maps.hpp"
 #include "effects/shadows.hpp"
 #include "effects/town_light.hpp"
@@ -236,7 +237,7 @@ struct FfDraw
     std::array<shim::BaseTexture *, 7> pbr_maps{};
     bgfx::TextureHandle emission = BGFX_INVALID_HANDLE;
     uint32_t emission_flags = 0;
-    std::array<float, 32> pbr_uniform{};
+    std::array<float, 36> pbr_uniform{};
     // A wet character's material (u_fxPbr[7].w 1): its wetness at 32 heights from its feet up, then its feet's
     // height, 1 / its height, the darkening and the wet roughness (u_fxCharWet).
     std::array<float, 36> character_wet{};
@@ -393,6 +394,12 @@ class Lighting
     {
         shore_wetness_ = wetness;
         shore_wetness_frame_ = frame;
+    }
+    // The shore's wetness history the sea's frame `frame` updated (ShoreWetness; none: the resting state).
+    void set_shore_history(const std::optional<ShoreWetness::History> &history, uint32_t frame)
+    {
+        shore_history_ = history;
+        shore_history_frame_ = frame;
     }
     // This frame's characters' wetness (render::EffectsSeaFrame::characters_wetness), the frame's game seconds.
     void set_characters_wetness(const std::optional<render::EffectsCharactersWetness> &wetness, float dt,
@@ -678,13 +685,21 @@ class Lighting
     // families without it (ff_programs.cmake): the one place that decides what it holds for a draw.
     void bind_unit12(const FfDraw &draw, const FfBlocks &blocks);
     // Unit 8 (fx::kRoomLightStage): an interior family's light probes, else the lamps' room light in the lit and baked
-    // families with the lamps; the outdoor material families do not declare it (ff_lamps.sh FF_ROOM_LIGHT).
+    // families with the lamps; in the outdoor material families the outdoor surface data (the shore's wetness history,
+    // fs_ff_pbr.sc s_fxSurfaceData).
     void bind_unit8(const FfDraw &draw, const FfFamilyRow &row);
+    void bind_surface_data();
     void bind_caustics();
     std::optional<render::EffectsCaustics> caustics_;
     uint32_t caustics_frame_ = 0; // submitted frame the sea last set them in
     std::optional<render::EffectsShoreWetness> shore_wetness_;
     uint32_t shore_wetness_frame_ = 0;
+    std::optional<ShoreWetness::History> shore_history_;
+    uint32_t shore_history_frame_ = 0;
+    // A history updated this frame or the last, which the outdoor material families read at unit 8.
+    const ShoreWetness::History *current_shore_history() const;
+    bgfx::UniformHandle s_surface_data_ = BGFX_INVALID_HANDLE;
+    bgfx::TextureHandle surface_data_off_ = BGFX_INVALID_HANDLE; // bound when no history: two dry layers
     std::optional<render::EffectsCharactersWetness> characters_wetness_;
     float characters_dt_ = 0.0f;
     uint32_t characters_wetness_frame_ = 0;

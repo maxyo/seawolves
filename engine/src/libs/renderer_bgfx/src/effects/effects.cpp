@@ -261,6 +261,7 @@ void Host::shutdown()
     sea_depth_.Shutdown();
     sea_wakes_.Shutdown();
     sea_height_.Shutdown();
+    shore_wetness_.Shutdown();
     sea_height_frame_ = UINT32_MAX;
     sea_wakes_ready_ = false;
     sea_wakes_frame_ = UINT32_MAX;

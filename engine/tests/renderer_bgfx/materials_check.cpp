@@ -18,12 +18,16 @@
 //   marks and leaves unmarked ones where they are; an instanced draw (render::EffectsInstances) places the quad once
 //   per record, every record where it says; a vertex occlusion darkens the ambient by the second texture coordinates'
 //   u; a two-sided material lights a back face as its front; the material's own occlusion shades its direct light
-//   down to a tenth; the albedo is decoded with the sRGB curve; a tree's look
+//   down to a tenth; the albedo is decoded with the sRGB curve; the shore's wetness history (effects::ShoreWetness)
+//   wets each height the water reaches and dries at the game's times; a tree's look
 //   (render::EffectsFoliageLook) darkens the ambient by its subsurface map's alpha to the look's power and scales the
 //   albedo by its brightness.
 #include "device.hpp"
 #include "check_backend.hpp"
 #include "effects/layer_arrays.hpp"
+#include "effects/sea_height.hpp"
+#include "effects/shore_wetness.hpp"
+#include "half_float.hpp"
 #include "storm/render/effects.hpp"
 #include "storm/render/instances.hpp"
 
@@ -40,6 +44,7 @@
 #include <filesystem>
 #include <fstream>
 #include <functional>
+#include <optional>
 #include <vector>
 
 using namespace storm;
@@ -163,6 +168,7 @@ class Harness
     float wind = 0.0f;      // the environment's wind speed, blowing along the picture's x
     float uv0_shift = 0.0f; // added to the first texture coordinates' u (the second ones run 0..1 over the quad)
     std::array<uint32_t, 2> columns{kSize / 4, 3 * kSize / 4}; // of the picture the mean takes
+    std::function<void(Device &)> during; // within the frame, after the clear (side views of the effects)
 
     // A layered material's picture once its arrays are there (asked for by the first draw, made on a worker).
     Mean RenderLayered(const render::EffectsSurfaceMaterial &material)
@@ -198,6 +204,8 @@ class Harness
         render::SetSceneEnvironment(environment);
         check(device_->BeginScene(), "BeginScene");
         check(device_->Clear(0, nullptr, D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER, clear, 1.0f, 0), "Clear");
+        if (during)
+            during(*device_);
         D3DMATRIX identity{};
         identity.m[0][0] = identity.m[1][1] = identity.m[2][2] = identity.m[3][3] = 1.0f;
         D3DMATRIX projection{};
@@ -901,4 +909,92 @@ TEST_CASE("a character is wet up to where it waded, and dries after")
     CHECK(soaked < 0.5f * dry); // exp2(-3) of the albedo
     CHECK(drying > soaked + 5.0f);
     CHECK(drying < dry - 5.0f);
+}
+
+namespace
+{
+// The sea height's square: water `height` metres above the still level over the texels x < `wet_columns`, no water
+// (0) over the others.
+bgfx::TextureHandle SeaHeightTexture(float height, uint32_t wet_columns)
+{
+    constexpr uint16_t n = effects::SeaHeight::kSize;
+    const bgfx::Memory *texels = bgfx::alloc(uint32_t(n) * n * 2);
+    auto *h = reinterpret_cast<uint16_t *>(texels->data);
+    for (uint32_t y = 0; y < n; ++y)
+        for (uint32_t x = 0; x < n; ++x)
+            h[y * n + x] = HalfFromFloat(x < wet_columns ? height : 0.0f);
+    return bgfx::createTexture2D(n, n, false, 1, bgfx::TextureFormat::R16F, BGFX_SAMPLER_POINT, texels);
+}
+
+// Layer `layer` of the history at texel (x, y): its four heights' wetness.
+std::array<float, 4> HistoryTexel(Harness &h, bgfx::TextureHandle history, uint8_t layer, uint16_t x, uint16_t y)
+{
+    const bgfx::TextureHandle copy = bgfx::createTexture2D(1, 1, false, 1, bgfx::TextureFormat::RGBA16F,
+                                                           BGFX_TEXTURE_BLIT_DST | BGFX_TEXTURE_READ_BACK);
+    uint16_t texel[4] = {};
+    uint32_t ready = UINT32_MAX;
+    h.during = [&](Device &device) {
+        const uint16_t view = device.side_view("check shore history copy", copy.idx);
+        REQUIRE(view != UINT16_MAX);
+        bgfx::TextureRegion from, to;
+        from.init(history, x, y, 1, 1);
+        from.z = layer;
+        from.depth = 1;
+        to.init(copy);
+        bgfx::blit(view, to, from);
+        ready = bgfx::read(to, texel);
+    };
+    h.Render(nullptr);
+    h.during = nullptr;
+    for (int frame = 0; frame < 8 && bgfx::frame() < ready; ++frame)
+    {
+    }
+    bgfx::destroy(copy);
+    return {FloatFromHalf(texel[0]), FloatFromHalf(texel[1]), FloatFromHalf(texel[2]), FloatFromHalf(texel[3])};
+}
+} // namespace
+
+TEST_CASE("the shore's wetness history: each height wets where the water reaches it, and dries after")
+{
+    Harness &h = harness();
+    h.Settle(2);
+    // Caribbean Legend's numbers (INI/FFTSettings.json).
+    const render::EffectsShoreWetness game{
+        .speed = 12.1f, .drying = 10.0f, .film_drying = 5.0f, .darkening = 1.0f, .roughness = 0.4f, .edge = 0.4f};
+    effects::ShoreWetness wetness;
+    bgfx::TextureHandle sea = SeaHeightTexture(0.5f, 128);
+    render::EffectsSeaHeight height{.level = 0.0f, .origin_x = -32.0f, .origin_z = -32.0f, .side = 64.0f};
+    std::optional<effects::ShoreWetness::History> history;
+    uint32_t frame = 0;
+    const auto run = [&](int frames, float dt) {
+        height.texture = sea.idx;
+        for (int i = 0; i < frames; ++i)
+        {
+            h.during = [&](Device &device) { history = wetness.Update(device, height, game, dt, ++frame); };
+            h.Render(nullptr);
+        }
+        h.during = nullptr;
+        REQUIRE(history);
+    };
+    run(20, 0.05f); // a second of water 0.5 m up
+    const std::array<float, 4> wet = HistoryTexel(h, history->texture, 0, 32, 40);
+    const std::array<float, 4> dry = HistoryTexel(h, history->texture, 0, 200, 40);
+    INFO("under the water: " << wet[0] << " " << wet[1] << " " << wet[2] << " " << wet[3] << "; beyond it: " << dry[0]
+                             << " " << dry[1] << " " << dry[2] << " " << dry[3]);
+    // 0 m and 0.36 m: in contact (soft over the 0.4 m edge); 1.08 m: 0.58 m above the water, none.
+    CHECK(wet[0] > 0.95f);
+    CHECK(wet[1] > 0.5f);
+    CHECK(wet[3] < 0.01f);
+    CHECK(dry[0] < 0.01f);
+    // The water gone: the darkening dries over 10 s, the film over 5 s.
+    bgfx::destroy(sea);
+    sea = SeaHeightTexture(0.0f, 0);
+    run(10, 0.25f); // 2.5 s
+    const std::array<float, 4> drying = HistoryTexel(h, history->texture, 0, 32, 40);
+    const std::array<float, 4> film = HistoryTexel(h, history->texture, 1, 32, 40);
+    INFO("2.5 s later: " << drying[0] << ", its film " << film[0]);
+    CHECK(std::fabs(drying[0] - 0.75f) < 0.03f);
+    CHECK(std::fabs(film[0] - 0.5f) < 0.03f);
+    wetness.Shutdown();
+    bgfx::destroy(sea);
 }

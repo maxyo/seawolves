@@ -275,6 +275,10 @@ void Host::prepare_sea(shim::Device &device)
     {
         sea_height_drawn_ = *sea_frame_.height;
         sea_height_frame_ = frame;
+        if (sea_frame_.shore_wetness)
+            lighting_.set_shore_history(
+                shore_wetness_.Update(device, sea_height_drawn_, *sea_frame_.shore_wetness, sea_frame_.dt, frame),
+                frame);
     }
     if (bgfx::isValid(sea_wakes_.Target()))
         device.note_read(sea_wakes_.Target()); // bound when there are wakes

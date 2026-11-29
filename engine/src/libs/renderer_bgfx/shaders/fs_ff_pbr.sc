@@ -26,6 +26,11 @@ $input v_color0, v_color1, v_texcoord0, v_texcoord1, v_texcoord2, v_texcoord3, v
 #include "ff_wet.sh"
 #endif
 #include "ff_caustics.sh"
+#ifndef FX_FF_INTERIOR
+// The outdoor surface data (Lighting::bind_surface_data): layers 0, 1 the shore's wetness (darkening, film) at four
+// heights above the still level, one per channel.
+SAMPLER2DARRAY(s_fxSurfaceData, 8);
+#endif
 
 SAMPLER2D(s_tex0, 0); // the albedo (stage 0)
 #ifdef FX_FF_LAYER
@@ -63,7 +68,9 @@ SAMPLER2D(s_fxPuddleNormal, 4); // its water's normal map (second texture coordi
 // [6], [7] the sea's wetness on a shore material (render::EffectsShoreWetness; [7].z 1, else all 0): [6] x the water's
 //     still level (world y), y the edge, z the darkening, w the wet roughness; [7] x 1 / (speed x drying), y the same
 //     for the film's drying; [7].w 1 = a wet character (u_fxCharWet)
-uniform vec4 u_fxPbr[8];
+// [8] the shore's wetness history over the square at unit 8 (src/effects/shore_wetness.hpp), with [7].z: x, z of its
+//     smallest corner (world), 1 / its side, w the height step between its channels (0: none, the resting state)
+uniform vec4 u_fxPbr[9];
 // A character's wetness by Caribbean Legend's characters_wetness: [0..7] its wetness at 32 heights from its feet up,
 // [8] x its feet's height (world y), y 1 / its height, z the darkening, w the wet roughness
 uniform vec4 u_fxCharWet[9];
@@ -220,6 +227,17 @@ void main()
         float contact = smoothstep(-u_fxPbr[6].y, u_fxPbr[6].y, u_fxPbr[6].x - Pw.y);
         vec2 wet = contact > 0.0 ? clamp(1.0 - (1.0 - contact) * u_fxPbr[7].xy / contact, 0.0, 1.0)
                                  : vec2_splat(0.0);
+#ifndef FX_FF_INTERIOR
+        // Where the history covers the pixel: its wetness at the pixel's height, between the two nearest channels.
+        vec2 at = (Pw.xz - u_fxPbr[8].xy) * u_fxPbr[8].z;
+        if (u_fxPbr[8].w > 0.0 && all(greaterThanEqual(at, vec2_splat(0.0))) && all(lessThan(at, vec2_splat(1.0))))
+        {
+            float level = clamp((Pw.y - u_fxPbr[6].x) / u_fxPbr[8].w, 0.0, 3.0);
+            vec4 pick = max(1.0 - abs(vec4(0.0, 1.0, 2.0, 3.0) - level), 0.0);
+            wet = vec2(dot(texture2DArray(s_fxSurfaceData, vec3(at, 0.0)), pick),
+                       dot(texture2DArray(s_fxSurfaceData, vec3(at, 1.0)), pick));
+        }
+#endif
         base *= exp2(-2.0 * u_fxPbr[6].z * wet.x);
         roughness = mix(roughness, min(roughness, clamp(u_fxPbr[6].w, 0.045, 1.0)), max(wet.y, wet.x * 0.2));
     }

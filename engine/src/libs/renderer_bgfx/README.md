@@ -256,7 +256,12 @@ once each.
   at the still level (u_fxPbr[6..7]); a character's material marked `characters_wetness` is wet at 32 heights from its
   feet up as the water it stood in rose and fell (`render::SetEffectsCharacterWater`, the history kept per character in
   `Lighting`; u_fxCharWet). Wet darkens the albedo by exp2(-2 darkening wet) and lowers the roughness, as Caribbean
-  Legend's engine does.
+  Legend's engine does. Where the sea's height is drawn (below) the shore keeps a history instead
+  (`effects/shore_wetness.hpp`): on the height's own texels, the wetness at four heights above the still level (0 to
+  1.08 m, the game's highest surf profile height plus its contact edge), one per channel of two RGBA16F array layers
+  (darkening, film), rises where the water reaches each height and dries over the game's times, once a frame into one
+  of two arrays in turn (a view of its own ahead of the scene). The outdoor material families read the last one at
+  unit 8 (`s_fxSurfaceData`, `Lighting::bind_surface_data`; u_fxPbr[8]) between the two heights nearest the pixel.
 - Colour and data: the albedo and the emission are colour (squared: the targets' gamma 2.0); normal and rma maps are
   numbers (`render::DeclareMaterialMap`): their rebuilt mips are plain averages (`texture::TexelSpace::Data`, its own
   cache key), whatever the file's header says; the GPU format is the transcode tier's as for every texture.

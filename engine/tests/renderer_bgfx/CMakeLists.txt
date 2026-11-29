@@ -165,7 +165,7 @@ storm_renderer_check(effekseer_check GPU CATCH2 INCLUDES ${renderer}
     ENV "STORM_EFFEKSEER_SAMPLES=${storm_efkbgfx_SOURCE_DIR}/examples/resources")
 # The material containers' serialisation is called directly; the solid test textures are PNGs bimg writes.
 target_link_libraries(effekseer_check PRIVATE storm_effekseer_runtime bimg_encode bimg bx)
-storm_renderer_check(materials_check GPU CATCH2 INCLUDES ${renderer})
+storm_renderer_check(materials_check GPU CATCH2 INCLUDES ${renderer} ${src}/libs/util/include)
 # A game's real models with their materials, when STORM_GAME_DIR names a game that ships them.
 storm_renderer_check(game_materials_check GPU CATCH2 INCLUDES ${renderer} ${src}/libs/geometry/src)
 target_link_libraries(game_materials_check PRIVATE scene_data)
