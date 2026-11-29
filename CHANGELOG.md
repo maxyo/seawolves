@@ -327,6 +327,8 @@
   команд, количество и цена через окно самой игры.
 - Caribbean Legend: орудия в магазине — общий экран торговли: калибры с ценами, дальностью, уроном и перезарядкой.
 - Caribbean Legend: в снаряжении у выбранного пистолета или мушкета — кнопки зарядки окна игры, у карты — «Открыть».
+- Caribbean Legend: верфь — общий экран верфи: корабли на продажу, карточка корабля, продажа и ремонт, вопрос игры
+  перед сделкой; с одним кораблём он показан сам (у игры нет его прокрутки).
 - Caribbean Legend: подсказка умения в окне навыков — подсказка самой игры; описания способностей без служебной
   разметки цвета и шрифта.
 
@@ -674,6 +676,8 @@
 Первая публичная альфа Seawolves — неофициального фанатского порта «Корсаров: Каждому своё» на Android.
 **Файлов игры в приложении нет:** нужна своя легально полученная копия версии 1.7.3.
 
+- Caribbean Legend: the shipyard opens the common shipyard screen: the ships for sale, the ship's card, selling and
+  repair, the game's question before a deal; with one ship that ship is shown alone (the game has no scroll of it).
 - Caribbean Legend: a skill's help in the abilities window is the game's own tooltip; perk descriptions come without
   their colour and font markup.
 - Импорт игры из папки, архива ZIP, 7z или RAR либо установщика `setup.exe`; загрузка по вашему torrent-файлу.

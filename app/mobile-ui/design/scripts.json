@@ -641,9 +641,14 @@
           "capability": "shipyard",
           "interface": "shipyard",
           "nodes": [
-            ["SHIPS_SCROLL", "choice", true], ["TABLE_SHIPYARD", "choice|table", true], ["BUTTON_BUY", "button", true],
-            ["BUTTON_SELL", "button", true], ["BUTTON_REPAIR", "button", true], ["EXIT_BTN", "button"],
-            ["TITLE", "heading|text"], ["MAIN_BACK", "image"], ["SHIP_BIG_PICTURE", "image"],
+            ["SHIPS_SCROLL", "choice"], ["TABLE_SHIPYARD", "choice|table", true], ["BUTTON_BUY", "button"],
+            ["BUTTON_SELL", "button"], ["BUTTON_REPAIR", "button"], ["EXIT_BTN", "button"],
+            ["TITLE", "heading|text"], ["STORECAPTION", "heading|text"], ["OUR_GOLD", "text"],
+            ["INFO_CAPTION", "text|heading"], ["BUYSELL_PRICE", "text"], ["CHECKBOX_*", "check"],
+            ["REPAIR_MONEY_TEXT", "text"], ["OK_BUTTON_CONFIRMATION_POPUP", "button"],
+            ["CANCEL_BUTTON_CONFIRMATION_POPUP", "button"], ["TEXT_CONFIRMATION_POPUP", "text"],
+            ["RICH_TEXT_CONFIRMATION_POPUP", "text"], ["PAINT_CAPTION", "text|heading"], ["PAINT_MONEY", "text"],
+            ["PAINT_OK", "button"], ["PAINT_OK2", "button"], ["PAINT_CANCEL", "button"], ["MAIN_BACK", "image"], ["SHIP_BIG_PICTURE", "image"],
             ["MAIN_CHARACTER_PICTURE", "image"], ["TABLE_OTHER", "choice|table"], ["HERO_NAME", "text"],
             ["HERO_RANK", "text"], ["SHIP_RANK", "text"], ["EDIT_BOX", "edit"], ["FRAME_INFO_CAPTION", "text|heading"],
             ["INFO_TEXT", "text"], ["MONEY_TEXT", "text"], ["MONEY_PIC", "image"], ["LEFTSCROLLBUTTON", "button"],
@@ -660,7 +665,9 @@
             ["CANNONS_CAPTION", "text|heading"], ["CANNONS_TEXT", "text"], ["CANNONS_QTY_*", "text"],
             ["CANNONS_CANCEL", "button"], ["CANNONS_EXIT_BTN", "button"], ["CANNONS_SHIP", "image"],
             ["CANNONS_PIC", "image"], ["TOOLTIP_*", "text|heading|image"]
-          ]
+          ],
+          "data": {"title": "TITLE STORECAPTION", "money": "MONEY_TEXT OUR_GOLD",
+                   "caption": "FRAME_INFO_CAPTION INFO_CAPTION", "repairPrice": "REPAIR_WINDOW_TEXT REPAIR_MONEY_TEXT"}
         }
       ]
     },
