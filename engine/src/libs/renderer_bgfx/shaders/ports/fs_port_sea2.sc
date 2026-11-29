@@ -51,8 +51,9 @@ uniform vec4 u_seaFx[6];
 #define SEA_MOON_LOBES 8.0
 // The water's own roughness, into which the foam's blends (the material brightness of the whitecaps' colour).
 #define SEA_WATER_ROUGHNESS 0.24
-// The fixed-function finish (fog, alpha test); the technique has no vertex specular to add.
-#define seaFinish(color) ffFinishWith(color, v_fog, v_texcoord0.xy, vec3_splat(0.0))
+// The fixed-function finish (fog, alpha test); the technique has no vertex specular to add. Fog mode 5 (the scene's
+// height fog, ff_finish.sh) reads the distance and height in v_fog; any other the sea's own fog factor (v_foam.x).
+#define seaFinish(color) ffFinishWith(color, u_ffFs[1].w > 4.5 ? v_fog : vec4(v_foam.x, v_fog.yzw), v_texcoord0.xy, vec3_splat(0.0))
 
 // Adds one cascade's moments: x, y the mean slope; z, w the variance of the slope along x and z.
 void seaAddMoments(vec4 moments, inout vec4 sum)

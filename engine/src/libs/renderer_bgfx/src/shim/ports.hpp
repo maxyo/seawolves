@@ -19,6 +19,10 @@ struct ShaderPort
     // vertex ports that read D3DVERTEXTEXTURESAMPLER0 (s_vtex at kVertexTextureUnit): the sea's height field
     // (sea_surface.sh)
     bool vertex_texture = false;
+    // vertex ports that lay out v_fog as the fixed-function vertex does for the effects' aerial fog (distance, clip,
+    // -, height above the eye): they take it where the scene's fog is a game's height fog (the sea, its surface fogged
+    // as the land is)
+    bool aerial_fog = false;
     uint32_t shader_id() const;
 };
 // Reference blob: kShaderRefMagic, the key bytes zero-padded to whole DWORDs, 0x0000FFFF.

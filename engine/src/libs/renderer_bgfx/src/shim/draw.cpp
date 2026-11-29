@@ -453,6 +453,7 @@ void Device::apply_ff_uniforms(const LayoutInfo &layout, bool vs_port, bool ps_p
     const bool lighting = rs[D3DRS_LIGHTING] != 0 && !layout.rhw;
     const bool color_vertex = rs[D3DRS_COLORVERTEX] != 0;
     const bool fog = rs[D3DRS_FOGENABLE] != 0 && !layout.rhw;
+    const bool aerial_port = vs_port && s.vs->port->aerial_fog;
     // D3D9 fog: a table (pixel) mode wins and is evaluated from depth; otherwise the fixed-function
     // vertex mode is used, and with no mode at all the factor comes from the vertex (the vertex
     // shader's oFog, or the specular alpha of fixed-function vertices).
@@ -477,7 +478,10 @@ void Device::apply_ff_uniforms(const LayoutInfo &layout, bool vs_port, bool ps_p
     }
     // Effects: the game's exp fog with the aerial perspective (effects/lighting.hpp, ff_finish.sh mode 5).
     std::array<float, 2> aerial_haze{};
-    if (fog_mode == D3DFOG_EXP && effects::Host::instance().lighting().aerial_fog(s.view, vs_port, aerial_haze))
+    // A port that lays its fog out for the aerial fog takes it whatever its technique's fog mode (none: the port's
+    // own factor, which stays where the scene's fog is no height fog).
+    if ((fog_mode == D3DFOG_EXP || (aerial_port && fog)) &&
+        effects::Host::instance().lighting().aerial_fog(s.view, vs_port, aerial_port, aerial_haze))
         fog_mode = kFogAerial;
 
     if (!vs_port)

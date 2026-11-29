@@ -1908,11 +1908,15 @@ void Lighting::bind_town_wall(const FfDraw &draw)
     bgfx::setUniform(u_town_wall_, u.data(), 5);
 }
 
-bool Lighting::aerial_fog(const D3DMATRIX &view, bool vs_port, std::array<float, 2> &haze)
+bool Lighting::aerial_fog(const D3DMATRIX &view, bool vs_port, bool aerial_port, std::array<float, 2> &haze)
 {
     if (!(flags_ & fx::kLightingAerial) || !sky_)
         return false;
-    if (vs_port)
+    // A port that lays its fog out for it takes it only from a game's height fog (a fog layer): a scene fogged by
+    // the scripts' plain fog keeps the port's own (the sea's Fog.SeaDensity).
+    if (aerial_port && sky_->fog_layer <= 0.0f)
+        return false;
+    if (vs_port && !aerial_port)
     {
         if (render::Once(aerial_port_reported_))
             render::Log().info(

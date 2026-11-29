@@ -23,9 +23,11 @@ void main()
     v_texcoord0 = vec4(still, 0.0, 0.0);
     v_texcoord1 = vec4(u_vsc[13].xyz - pos.xyz, 0.0); // towards the eye
     v_texcoord4 = vec4(0.0, 0.0, pos.xz);              // the sea's own position, for the wakes (sea_wakes.sh)
-    v_fog = vec4(exp2(clip.z * u_vsc[0].x), 1.0, clip.w, 0.0);
+    // The fog: the scene's height fog as the land takes it (the effects' aerial fog: the distance and the height above
+    // the eye, as the fixed-function vertex lays them out), or the game's own sea fog factor (v_foam.x).
+    v_fog = vec4(length(v_texcoord1.xyz), 1.0, clip.w, pos.y - u_vsc[13].y);
     // The whitecaps' foam on the water here and their fade with the distance (1 near .. 0 far).
     float fade = u_vsc[0].z > u_vsc[0].y ? 1.0 - smoothstep(u_vsc[0].y, u_vsc[0].z, length(v_texcoord1.xyz)) : 0.0;
-    v_foam = vec4(0.0, 0.0, foam, fade);
+    v_foam = vec4(exp2(clip.z * u_vsc[0].x), 0.0, foam, fade);
     gl_Position = mul(u_ffProj, clip);
 }

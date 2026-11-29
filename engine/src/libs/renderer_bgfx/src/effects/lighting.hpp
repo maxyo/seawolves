@@ -326,7 +326,7 @@ class Lighting
     // Fog of a draw with fog enabled in D3DFOG_EXP mode (the game's): true when it takes the aerial perspective (fog
     // mode 5); u_fxAerialUp is then set for that draw and `haze` goes where fog mode 5 reads it (the fog start and end
     // slots of u_ffFs, unused by exp fog). `view`: the draw's world -> view.
-    bool aerial_fog(const D3DMATRIX &view, bool vs_port, std::array<float, 2> &haze);
+    bool aerial_fog(const D3DMATRIX &view, bool vs_port, bool aerial_port, std::array<float, 2> &haze);
 
     void set_technique(const char *name);
     // The frame's dynamic point lights (not in any baked colours, absolute world); kept until a frame passes without
