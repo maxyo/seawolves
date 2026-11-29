@@ -1,0 +1,175 @@
+{
+ "$comment": "The death screen of a game whose death is a window of its own (fixture game-cl: node ids only; every text a placeholder): its words are the title, its buttons the ways on, each pressing the game's own button; before the game shows them there are none.",
+ "fixture": "game-cl",
+ "cases": [
+  {
+   "name": "the window's buttons, each presses the game's own",
+   "capability": "menu_game_over",
+   "folder": "game-over",
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 1,
+    "screen": "death",
+    "widgets": [
+     {
+      "node": "DEATH_TEXT",
+      "type": "text",
+      "label": "\u0422\u0435\u043a\u0441\u0442 \u041e\u0434\u0438\u043d",
+      "index": -1
+     },
+     {
+      "node": "DEATH_PIC",
+      "type": "image",
+      "index": -1
+     },
+     {
+      "node": "MB_LOAD",
+      "type": "button",
+      "label": "\u041a\u043d\u043e\u043f\u043a\u0430 \u041e\u0434\u0438\u043d",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "MB_MENU",
+      "type": "button",
+      "label": "\u041a\u043d\u043e\u043f\u043a\u0430 \u0414\u0432\u0430",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     }
+    ]
+   },
+   "events": [
+    [
+     "way-load",
+     "click",
+     ""
+    ],
+    [
+     "way-title",
+     "click",
+     ""
+    ]
+   ],
+   "props": {
+    "actions": [
+     {
+      "busy": false,
+      "id": "way-load",
+      "label": "\u041a\u043d\u043e\u043f\u043a\u0430 \u041e\u0434\u0438\u043d"
+     },
+     {
+      "busy": false,
+      "id": "way-title",
+      "label": "\u041a\u043d\u043e\u043f\u043a\u0430 \u0414\u0432\u0430"
+     }
+    ],
+    "title": "\u0422\u0435\u043a\u0441\u0442 \u041e\u0434\u0438\u043d"
+   },
+   "modals": [],
+   "calls": [
+    "send MB_LOAD press ",
+    "send MB_MENU press "
+   ]
+  },
+  {
+   "name": "before the game shows its buttons: its words, no way on",
+   "capability": "menu_game_over",
+   "folder": "game-over",
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 1,
+    "screen": "death",
+    "widgets": [
+     {
+      "node": "DEATH_TEXT",
+      "type": "text",
+      "label": "\u0422\u0435\u043a\u0441\u0442 \u041e\u0434\u0438\u043d",
+      "index": -1
+     },
+     {
+      "node": "DEATH_PIC",
+      "type": "image",
+      "index": -1
+     }
+    ]
+   },
+   "events": [],
+   "props": {
+    "actions": [],
+    "title": "\u0422\u0435\u043a\u0441\u0442 \u041e\u0434\u0438\u043d"
+   },
+   "modals": [],
+   "calls": []
+  },
+  {
+   "name": "a button the game greys out is no way on",
+   "capability": "menu_game_over",
+   "folder": "game-over",
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 1,
+    "screen": "death",
+    "widgets": [
+     {
+      "node": "DEATH_TEXT",
+      "type": "text",
+      "label": "\u0422\u0435\u043a\u0441\u0442 \u041e\u0434\u0438\u043d",
+      "index": -1
+     },
+     {
+      "node": "DEATH_PIC",
+      "type": "image",
+      "index": -1
+     },
+     {
+      "node": "MB_LOAD",
+      "type": "button",
+      "label": "\u041a\u043d\u043e\u043f\u043a\u0430 \u041e\u0434\u0438\u043d",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "enabled": false
+     },
+     {
+      "node": "MB_MENU",
+      "type": "button",
+      "label": "\u041a\u043d\u043e\u043f\u043a\u0430 \u0414\u0432\u0430",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     }
+    ]
+   },
+   "events": [
+    [
+     "way-title",
+     "click",
+     ""
+    ]
+   ],
+   "props": {
+    "actions": [
+     {
+      "busy": false,
+      "id": "way-title",
+      "label": "\u041a\u043d\u043e\u043f\u043a\u0430 \u0414\u0432\u0430"
+     }
+    ],
+    "title": "\u0422\u0435\u043a\u0441\u0442 \u041e\u0434\u0438\u043d"
+   },
+   "modals": [],
+   "calls": [
+    "send MB_MENU press "
+   ]
+  }
+ ]
+}

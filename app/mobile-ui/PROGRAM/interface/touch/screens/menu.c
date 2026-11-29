@@ -121,9 +121,24 @@ void TouchMenu_Over(aref ui)
 {
 	object game;
 	TouchAdpMenu_Over(ui, &game);
-	TouchMenu.title = UiText("menu.game_over_" + game.kind);
 	aref actions;
 	makearef(actions, TouchMenu.actions);
+	if (game.kind == "")
+	{
+		// The game's death window: its words and the ways on it offers.
+		TouchMenu.title = game.text;
+		UiOn("header-back", ""); // the game leaves its window by itself
+		if (!CheckAttribute(&game, "buttons")) return;
+		aref ways;
+		makearef(ways, game.buttons);
+		for (int k = 0; k < GetAttributesNum(ways); k++)
+		{
+			aref way = GetAttributeN(ways, k);
+			TouchMenu_Button(actions, "way-" + GetAttributeName(way), way.label);
+		}
+		return;
+	}
+	TouchMenu.title = UiText("menu.game_over_" + game.kind);
 	TouchMenu_Button(actions, "go-load", UiText("menu.load"));
 	TouchMenu_Button(actions, "go-options", UiText("menu.settings"));
 	TouchMenu_Button(actions, "go-title", UiText("menu.main_menu"));
@@ -175,6 +190,11 @@ void TouchMenu_Tap()
 	string id = GetEventData(), verb = GetEventData(), value = GetEventData();
 	if (id == "header-back") return;
 	if (ui.look.mode == "pause") { TouchMenu_PauseTap(ui, id); return; }
+	if (ui.look.mode == "over" && TouchLib_StartsWith(id, "way-"))
+	{
+		TouchAdpMenu_OverPress(ui, TouchLib_Cut(id, 4, strlen(id)));
+		return;
+	}
 	if (ui.look.mode == "over")
 	{
 		// The choice ends the death picture at once; the title screen opens it.

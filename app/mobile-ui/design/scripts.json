@@ -885,7 +885,12 @@
             ["INFO_TEXT", "text", true], ["INFO_WINDOW_CAPTION", "text|heading"], ["INFO_WINDOW_FADER", "*"],
             ["INFO_FRAME", "*"], ["EXIT_BTN", "*"], ["B_OK", "*"]
           ]
-        },
+        }
+      ]
+    },
+    {
+      "file": "interface/touch/lineages/legacy/menu_windows.c", "uses": ["adapter:menu"],
+      "binds": [
         {
           "capability": "menu_game_over", "interface": "game_over", "engine": true,
           "nodes": [["KIND", "text", true], ["END", "button", true]]
@@ -1115,6 +1120,20 @@
               "t2": {"button": "TABBTN_SCROLL_2", "caption": "TABSTR_SCROLL_2"}
             }
           }
+        }
+      ]
+    },
+    {
+      "file": "interface/touch/lineages/cl/menu_windows.c", "set": "caribbean_legend",
+      "replaces": "interface/touch/lineages/legacy/menu_windows.c", "uses": ["adapter:menu"],
+      "binds": [
+        {
+          "capability": "menu_game_over", "interface": "death",
+          "nodes": [
+            ["DEATH_TEXT", "text", true], ["MB_LOAD", "button"], ["MB_MENU", "button"], ["DEATH_PIC", "*"],
+            ["MAIN_BACK", "*"], ["FOG_*", "*"]
+          ],
+          "data": {"text": "DEATH_TEXT", "buttons": {"load": "MB_LOAD", "title": "MB_MENU"}}
         }
       ]
     },

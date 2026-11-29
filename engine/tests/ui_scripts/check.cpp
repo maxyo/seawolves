@@ -1202,6 +1202,7 @@ TEST_CASE("the menus' script gives the pack screens the props and actions of the
 {
     CheckCases("title", "menu");
     CheckCases("title", "title_cl");
+    CheckCases("game-over", "menu_cl");
 }
 
 TEST_CASE("the colonies book's script gives the pack screen the props and actions of the recorded models")

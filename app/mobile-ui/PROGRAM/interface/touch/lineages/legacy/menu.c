@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The menus of this lineage: the pause menu (game_menu: MB_* buttons, its exit question: TouchLegLib_Question), the
-// quick save's plate (quick_save) and the death screen the engine makes of the game's death picture (game_over: KIND,
-// END). The engine adds ANDROID_GAME (context gameDate YYYY-MM-DD), ANDROID_RECORDS (every record: the game's quick
+// quick save's plate (quick_save) and the death screen: the engine's model of the game's death picture (game_over: KIND,
+// END) or the game's death window, whose binding names its text and buttons (data.text, data.buttons.<id>: node;
+// lineages/*/menu_windows.c). The engine adds ANDROID_GAME (context gameDate YYYY-MM-DD), ANDROID_RECORDS (every record: the game's quick
 // load is offered when its record, records.c, is one) and MB_RESUME's context resumeOnCancel. Implements contracts/menu.c.
 
 void TouchLegMenu_Button(aref model, string node, aref buttons, string id)
@@ -102,7 +103,33 @@ void TouchAdpMenu_Saving(aref ui, aref out)
 
 void TouchAdpMenu_Over(aref ui, aref out)
 {
-	out.kind = TouchLegLib_Label(TouchLegLib_Model(ui), "KIND");
+	aref model = TouchLegLib_Model(ui);
+	if (!CheckAttribute(ui, "data.buttons"))
+	{
+		out.kind = TouchLegLib_Label(model, "KIND");
+		out.text = "";
+		return;
+	}
+	out.kind = "";
+	out.text = UiOneLine(TouchLegLib_Label(model, ui.data.text));
+	aref ways;
+	makearef(ways, ui.data.buttons);
+	for (int k = 0; k < GetAttributesNum(ways); k++)
+	{
+		aref way = GetAttributeN(ways, k);
+		string id = GetAttributeName(way);
+		string node = ways.(id);
+		// The game shows its buttons a moment after the window opens: until then it offers none.
+		if (!CheckAttribute(model, node) || !UiOffers(node, "press")) continue;
+		out.buttons.(id).label = model.(node).label;
+	}
+}
+
+void TouchAdpMenu_OverPress(aref ui, string id)
+{
+	if (!CheckAttribute(ui, "data.buttons." + id)) UiError("menu: the game's death window has no button " + id);
+	string node = ui.data.buttons.(id);
+	if (UiOffers(node, "press")) UiSend(node, "press", "");
 }
 
 void TouchAdpMenu_End(aref ui)
