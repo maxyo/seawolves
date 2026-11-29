@@ -1,0 +1,1076 @@
+{
+ "$comment": "Caribbean Legend's item trade window (recorded 25.11 model, game texts replaced; the merchant's list TABLE_LIST2 filled after the recording with two items, one also ours): both lists make one list of rows, a good of both is one row; a deal opens in the list that holds the good, ours first.",
+ "fixture": "game-cl",
+ "cases": [
+  {
+   "name": "two lists: the merchant's row of a good we hold merges into ours; a deal on a good only the merchant has opens in his list",
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 1,
+    "screenRevision": 5,
+    "screen": "itemstrade",
+    "widgets": [
+     {
+      "node": "FADER",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 29,
+        "imageRevision": 29,
+        "source": {
+         "group": "fader",
+         "image": "fader",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "EXIT_BTNE",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 30,
+        "imageRevision": 30,
+        "source": {
+         "group": "le_icons",
+         "image": "eyes",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "STORECAPTION",
+      "type": "text",
+      "label": "  xxxxxxxx xxxxxxxxxx  ",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "MAIN_CHARACTER_PICTURE",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 31,
+        "imageRevision": 31,
+        "source": {
+         "image": "201",
+         "kind": "portrait"
+        }
+       }
+      ]
+     },
+     {
+      "node": "OTHER_PICTURE",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 32,
+        "imageRevision": 32,
+        "source": {
+         "image": "128",
+         "kind": "portrait"
+        }
+       }
+      ]
+     },
+     {
+      "node": "CHARACTERS_SCROLL",
+      "type": "choice",
+      "label": "xxxxx xx xxx",
+      "value": "1",
+      "index": 0,
+      "actions": [
+       "select"
+      ],
+      "images": [
+       {
+        "handle": 34,
+        "imageRevision": 34,
+        "source": {
+         "group": "FACE128_201",
+         "image": "face",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "rowId": "1:0"
+     },
+     {
+      "node": "CHARACTER_NAME",
+      "type": "text",
+      "label": "xxxxx xx xxx",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "STORE_CAPACITY",
+      "type": "text",
+      "label": "xxxxxx xxxxx\nxxxxxxxx",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "WEIGHT_ICON",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 33,
+        "imageRevision": 33,
+        "source": {
+         "group": "EQUIP_ICONS",
+         "image": "weight",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "CAPACITY",
+      "type": "text",
+      "label": "5.3 / 150",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "OUR_GOLD",
+      "type": "text",
+      "label": "200  000",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "TABSTR_1",
+      "type": "text",
+      "label": "xxx",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "TABSTR_2",
+      "type": "text",
+      "label": "xxxxxxxxxx",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "TABSTR_3",
+      "type": "text",
+      "label": "xxxxxxxx",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "TABSTR_4",
+      "type": "text",
+      "label": "xxxxxxx",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "TABSTR_5",
+      "type": "text",
+      "label": "xxxxxx",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "TABBTN_1",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 35,
+        "imageRevision": 35,
+        "source": {
+         "group": "TABS4",
+         "image": "TabSelected",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABBTN_2",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 36,
+        "imageRevision": 36,
+        "source": {
+         "group": "TABS4",
+         "image": "TabDeSelected",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABBTN_3",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 36,
+        "imageRevision": 36,
+        "source": {
+         "group": "TABS4",
+         "image": "TabDeSelected",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABBTN_4",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 36,
+        "imageRevision": 36,
+        "source": {
+         "group": "TABS4",
+         "image": "TabDeSelected",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABBTN_5",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 36,
+        "imageRevision": 36,
+        "source": {
+         "group": "TABS4",
+         "image": "TabDeSelected",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABLE_LIST",
+      "type": "choice",
+      "label": "xxxxxx\t1\t0.3\t337",
+      "value": "1",
+      "index": 0,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "rowId": "commerce:itemstrade:item:2:owner:1:role:0",
+      "cells": [
+       {
+        "text": "xxxxxx",
+        "images": [
+         {
+          "handle": 37,
+          "imageRevision": 37,
+          "source": {
+           "group": "ITEMS_37",
+           "image": "itm8",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "1"
+       },
+       {
+        "text": "0.3"
+       },
+       {
+        "text": "337"
+       }
+      ],
+      "columnHeaders": [
+       "xxxxxxxx",
+       "xxx-xx",
+       "xxx",
+       "xxxx"
+      ]
+     },
+     {
+      "node": "TABLE_LIST",
+      "type": "choice",
+      "label": "xxxxx\t20\t2.0\t472",
+      "value": "0",
+      "index": 1,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "rowId": "commerce:itemstrade:item:3:owner:1:role:0",
+      "cells": [
+       {
+        "text": "xxxxx",
+        "images": [
+         {
+          "handle": 38,
+          "imageRevision": 38,
+          "source": {
+           "group": "ITEMS_28",
+           "image": "itm3",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "20"
+       },
+       {
+        "text": "2.0"
+       },
+       {
+        "text": "472"
+       }
+      ],
+      "columnHeaders": [
+       "xxxxxxxx",
+       "xxx-xx",
+       "xxx",
+       "xxxx"
+      ]
+     },
+     {
+      "node": "TABLE_LIST",
+      "type": "choice",
+      "label": "xxxxx\t1\t0.1\t371",
+      "value": "0",
+      "index": 2,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "rowId": "commerce:itemstrade:item:4:owner:1:role:0",
+      "cells": [
+       {
+        "text": "xxxxx",
+        "images": [
+         {
+          "handle": 39,
+          "imageRevision": 39,
+          "source": {
+           "group": "ITEMS_28",
+           "image": "itm11",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "1"
+       },
+       {
+        "text": "0.1"
+       },
+       {
+        "text": "371"
+       }
+      ],
+      "columnHeaders": [
+       "xxxxxxxx",
+       "xxx-xx",
+       "xxx",
+       "xxxx"
+      ]
+     },
+     {
+      "node": "TABLE_LIST",
+      "type": "choice",
+      "label": "xxxxxxxxxx xxxx\t1\t0.1\t168",
+      "value": "0",
+      "index": 3,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "rowId": "commerce:itemstrade:item:5:owner:1:role:0",
+      "cells": [
+       {
+        "text": "xxxxxxxxxx xxxx",
+        "images": [
+         {
+          "handle": 40,
+          "imageRevision": 40,
+          "source": {
+           "group": "ITEMS_25",
+           "image": "itm3",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "1"
+       },
+       {
+        "text": "0.1"
+       },
+       {
+        "text": "168"
+       }
+      ],
+      "columnHeaders": [
+       "xxxxxxxx",
+       "xxx-xx",
+       "xxx",
+       "xxxx"
+      ]
+     },
+     {
+      "node": "TABLE_LIST",
+      "type": "choice",
+      "label": "xxxxx x xxxxxxxxxxx\t2\t0.2\t189",
+      "value": "0",
+      "index": 4,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "rowId": "commerce:itemstrade:item:6:owner:1:role:0",
+      "cells": [
+       {
+        "text": "xxxxx x xxxxxxxxxxx",
+        "images": [
+         {
+          "handle": 41,
+          "imageRevision": 41,
+          "source": {
+           "group": "ITEMS_25",
+           "image": "itm4",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "2"
+       },
+       {
+        "text": "0.2"
+       },
+       {
+        "text": "189"
+       }
+      ],
+      "columnHeaders": [
+       "xxxxxxxx",
+       "xxx-xx",
+       "xxx",
+       "xxxx"
+      ]
+     },
+     {
+      "node": "TABLE_LIST",
+      "type": "choice",
+      "label": "xxxxxxx xxxxxxx\t3\t0.3\t54",
+      "value": "0",
+      "index": 5,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "rowId": "commerce:itemstrade:item:7:owner:1:role:0",
+      "cells": [
+       {
+        "text": "xxxxxxx xxxxxxx",
+        "images": [
+         {
+          "handle": 42,
+          "imageRevision": 42,
+          "source": {
+           "group": "ITEMS_25",
+           "image": "itm7",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "3"
+       },
+       {
+        "text": "0.3"
+       },
+       {
+        "text": "54"
+       }
+      ],
+      "columnHeaders": [
+       "xxxxxxxx",
+       "xxx-xx",
+       "xxx",
+       "xxxx"
+      ]
+     },
+     {
+      "node": "TABLE_LIST2",
+      "type": "choice",
+      "label": "xxxxxx\t3\t2.3\t1 670",
+      "value": "0",
+      "index": 0,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "rowId": "commerce:itemstrade:item:1:owner:1:role:0",
+      "cells": [
+       {
+        "text": "xxxxxx",
+        "images": [
+         {
+          "handle": 37,
+          "imageRevision": 37,
+          "source": {
+           "group": "ITEMS_37",
+           "image": "itm1",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "3"
+       },
+       {
+        "text": "2.3"
+       },
+       {
+        "text": "1 670"
+       }
+      ],
+      "columnHeaders": [
+       "xxxxxxxx",
+       "xxx-xx",
+       "xxx",
+       "xxxx"
+      ]
+     },
+     {
+      "node": "TABLE_LIST2",
+      "type": "choice",
+      "label": "xxxxxx\t2\t0.3\t674",
+      "value": "0",
+      "index": 1,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "rowId": "commerce:itemstrade:item:2:owner:1:role:0",
+      "cells": [
+       {
+        "text": "xxxxxx",
+        "images": [
+         {
+          "handle": 37,
+          "imageRevision": 37,
+          "source": {
+           "group": "ITEMS_37",
+           "image": "itm8",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "2"
+       },
+       {
+        "text": "0.3"
+       },
+       {
+        "text": "674"
+       }
+      ],
+      "columnHeaders": [
+       "xxxxxxxx",
+       "xxx-xx",
+       "xxx",
+       "xxxx"
+      ]
+     },
+     {
+      "node": "QTY_CAPTION",
+      "type": "text",
+      "label": "xxxxxx",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "QTY_GOODS_PICTURE",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 43,
+        "imageRevision": 43,
+        "source": {
+         "group": "ITEMS_37",
+         "image": "itm8",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "ITEM_WEIGHT_VALUE",
+      "type": "text",
+      "label": "0.3",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "QTY_GOODS_INFO",
+      "type": "text",
+      "label": "xxxxxxxxx xxxxxx - xxxxxxxxxxx xxxxxxxx x xxxxxxx. xxxxxxxx xx xxxx, xxxxx xxxxxxxx xxxx xxxx x xxxxxx xxxxx xxxxx. xxxxxxxxxx xxxxx x xxxxxxx, xxxxxx x xxxxxxxxxxx. xxxxx xxxxxxxx x xxxxxxxxx xxxxx xxxxxxxx xx xxxxxx «x».",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "TABLE_ITEM_STATS",
+      "type": "table",
+      "value": "0",
+      "index": -1,
+      "enabled": false
+     },
+     {
+      "node": "QTY_INFO_SHIP_PRICE",
+      "type": "text",
+      "label": "xxxx xxxxxxx\n662",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "QTY_INFO_STORE_PRICE",
+      "type": "text",
+      "label": "xxxx xxxxxxx\n337",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "QTY_ADD_BUTTON",
+      "type": "button",
+      "label": "‹",
+      "index": -1
+     },
+     {
+      "node": "QTY_REMOVE_BUTTON",
+      "type": "button",
+      "label": "›",
+      "index": -1
+     },
+     {
+      "node": "QTY_EDIT",
+      "type": "edit",
+      "value": "0",
+      "index": -1
+     },
+     {
+      "node": "QTY_INFO_SHIP_QTY",
+      "type": "text",
+      "label": "1",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "QTY_INFO_STORE_QTY",
+      "type": "text",
+      "label": "0",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "KEY_STRS",
+      "type": "text",
+      "label": "xxxxxxxxxxx",
+      "index": 0
+     },
+     {
+      "node": "KEY_STRS",
+      "type": "text",
+      "label": "xxxxxxxxxxxxx",
+      "index": 1
+     }
+    ]
+   },
+   "game": {
+    "GameInterface.TABLE_LIST.tr1.index": 2,
+    "GameInterface.TABLE_LIST.tr2.index": 3,
+    "GameInterface.TABLE_LIST.tr3.index": 4,
+    "GameInterface.TABLE_LIST.tr4.index": 5,
+    "GameInterface.TABLE_LIST.tr5.index": 6,
+    "GameInterface.TABLE_LIST.tr6.index": 7,
+    "GameInterface.TABLE_LIST2.tr1.index": 1,
+    "GameInterface.TABLE_LIST2.tr2.index": 2
+   },
+   "props": {
+    "actions": [],
+    "deal": {
+     "all": true,
+     "allLabel": "<common.all>",
+     "disabled": false,
+     "label": "<trade.yours>",
+     "lessLabel": "<trade.sell>",
+     "max": 3,
+     "min": 0,
+     "moreLabel": "<trade.buy>",
+     "moreReason": "",
+     "origin": 1,
+     "reason": "",
+     "stack": true,
+     "steps": [
+      1,
+      10
+     ],
+     "summary": "-",
+     "surface": "wood",
+     "value": 1,
+     "zones": true
+    },
+    "dealing": true,
+    "info": false,
+    "infoLabel": "<common.description>",
+    "list": {
+     "cols": [
+      {
+       "icon": "hero",
+       "iconTone": "brass",
+       "label": "<trade.yours>",
+       "sort": "",
+       "sortable": true
+      },
+      {
+       "icon": "store",
+       "iconTone": "brass",
+       "label": "<trade.theirs>",
+       "sort": "",
+       "sortable": true
+      },
+      {
+       "icon": "price-buy",
+       "iconTone": "green",
+       "label": "<trade.buy>",
+       "sort": "",
+       "sortable": true
+      },
+      {
+       "icon": "price-sell",
+       "iconTone": "danger",
+       "label": "<trade.sell>",
+       "sort": "",
+       "sortable": true
+      }
+     ],
+     "filters": [
+      {
+       "disabled": false,
+       "id": "TABBTN_1",
+       "label": "xxx",
+       "selected": true
+      },
+      {
+       "disabled": false,
+       "id": "TABBTN_2",
+       "label": "xxxxxxxxxx",
+       "selected": false
+      },
+      {
+       "disabled": false,
+       "id": "TABBTN_3",
+       "label": "xxxxxxxx",
+       "selected": false
+      },
+      {
+       "disabled": false,
+       "id": "TABBTN_4",
+       "label": "xxxxxxx",
+       "selected": false
+      },
+      {
+       "disabled": false,
+       "id": "TABBTN_5",
+       "label": "xxxxxx",
+       "selected": false
+      }
+     ],
+     "label": "xxxxxxxx",
+     "quick": "",
+     "rows": [
+      {
+       "cells": [
+        "1",
+        "2",
+        {
+         "bold": true,
+         "text": "674"
+        },
+        {
+         "bold": true,
+         "text": "337"
+        }
+       ],
+       "disabled": false,
+       "facts": [
+        {
+         "icon": "price-buy",
+         "iconTone": "green",
+         "tone": "gold",
+         "v": "674"
+        },
+        {
+         "icon": "price-sell",
+         "iconTone": "danger",
+         "tone": "gold",
+         "v": "337"
+        },
+        {
+         "icon": "weight",
+         "v": "0.3"
+        }
+       ],
+       "id": "commerce:itemstrade:item:2:owner:1:role:0",
+       "image": {
+        "kind": "item",
+        "texture": "atlas:ITEMS_37/itm8"
+       },
+       "meta": "",
+       "metaTone": "",
+       "name": "xxxxxx",
+       "quick": false,
+       "reason": "",
+       "selected": true,
+       "sub": "",
+       "text": "xxxxxxxxx xxxxxx - xxxxxxxxxxx xxxxxxxx x xxxxxxx. xxxxxxxx xx xxxx, xxxxx xxxxxxxx xxxx xxxx x xxxxxx xxxxx xxxxx. xxxxxxxxxx xxxxx x xxxxxxx, xxxxxx x xxxxxxxxxxx. xxxxx xxxxxxxx x xxxxxxxxx xxxxx xxxxxxxx xx xxxxxx «x»."
+      },
+      {
+       "cells": [
+        "20",
+        "",
+        {
+         "bold": true,
+         "text": ""
+        },
+        {
+         "bold": true,
+         "text": "472"
+        }
+       ],
+       "disabled": false,
+       "id": "commerce:itemstrade:item:3:owner:1:role:0",
+       "image": {
+        "kind": "item",
+        "texture": "atlas:ITEMS_28/itm3"
+       },
+       "meta": "",
+       "metaTone": "",
+       "name": "xxxxx",
+       "quick": false,
+       "reason": "",
+       "selected": false,
+       "sub": ""
+      },
+      {
+       "cells": [
+        "1",
+        "",
+        {
+         "bold": true,
+         "text": ""
+        },
+        {
+         "bold": true,
+         "text": "371"
+        }
+       ],
+       "disabled": false,
+       "id": "commerce:itemstrade:item:4:owner:1:role:0",
+       "image": {
+        "kind": "item",
+        "texture": "atlas:ITEMS_28/itm11"
+       },
+       "meta": "",
+       "metaTone": "",
+       "name": "xxxxx",
+       "quick": false,
+       "reason": "",
+       "selected": false,
+       "sub": ""
+      },
+      {
+       "cells": [
+        "1",
+        "",
+        {
+         "bold": true,
+         "text": ""
+        },
+        {
+         "bold": true,
+         "text": "168"
+        }
+       ],
+       "disabled": false,
+       "id": "commerce:itemstrade:item:5:owner:1:role:0",
+       "image": {
+        "kind": "item",
+        "texture": "atlas:ITEMS_25/itm3"
+       },
+       "meta": "",
+       "metaTone": "",
+       "name": "xxxxxxxxxx xxxx",
+       "quick": false,
+       "reason": "",
+       "selected": false,
+       "sub": ""
+      },
+      {
+       "cells": [
+        "2",
+        "",
+        {
+         "bold": true,
+         "text": ""
+        },
+        {
+         "bold": true,
+         "text": "189"
+        }
+       ],
+       "disabled": false,
+       "id": "commerce:itemstrade:item:6:owner:1:role:0",
+       "image": {
+        "kind": "item",
+        "texture": "atlas:ITEMS_25/itm4"
+       },
+       "meta": "",
+       "metaTone": "",
+       "name": "xxxxx x xxxxxxxxxxx",
+       "quick": false,
+       "reason": "",
+       "selected": false,
+       "sub": ""
+      },
+      {
+       "cells": [
+        "3",
+        "",
+        {
+         "bold": true,
+         "text": ""
+        },
+        {
+         "bold": true,
+         "text": "54"
+        }
+       ],
+       "disabled": false,
+       "id": "commerce:itemstrade:item:7:owner:1:role:0",
+       "image": {
+        "kind": "item",
+        "texture": "atlas:ITEMS_25/itm7"
+       },
+       "meta": "",
+       "metaTone": "",
+       "name": "xxxxxxx xxxxxxx",
+       "quick": false,
+       "reason": "",
+       "selected": false,
+       "sub": ""
+      },
+      {
+       "cells": [
+        "",
+        "3",
+        {
+         "bold": true,
+         "text": "1 670"
+        },
+        {
+         "bold": true,
+         "text": ""
+        }
+       ],
+       "disabled": false,
+       "id": "commerce:itemstrade:item:1:owner:1:role:0",
+       "image": {
+        "kind": "item",
+        "texture": "atlas:ITEMS_37/itm1"
+       },
+       "meta": "",
+       "metaTone": "",
+       "name": "xxxxxx",
+       "quick": false,
+       "reason": "",
+       "selected": false,
+       "sub": ""
+      }
+     ]
+    },
+    "primary": null,
+    "stats": [
+     {
+      "icon": "money",
+      "tone": "gold",
+      "value": "200 000"
+     }
+    ],
+    "subject": null,
+    "title": "<trade.items>"
+   },
+   "events": [
+    [
+     "goods",
+     "row",
+     "commerce:itemstrade:item:1:owner:1:role:0"
+    ],
+    [
+     "goods",
+     "row",
+     "commerce:itemstrade:item:2:owner:1:role:0"
+    ]
+   ],
+   "calls": [
+    "deal commerce:itemstrade:item:2:owner:1:role:0 0..3 answer 1",
+    "send TABLE_LIST2#0 activate commerce:itemstrade:item:1:owner:1:role:0",
+    "hold"
+   ]
+  }
+ ]
+}

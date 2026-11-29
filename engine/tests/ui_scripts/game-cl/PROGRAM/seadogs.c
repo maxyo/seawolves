@@ -1,7 +1,7 @@
 // A later game of the family as the touch interface's scripts meet it: its windows are its own buttons (the title's
 // commands are nodes of its window). Only what the common readers (lineages/legacy/lib.c) and the set's adapters
 // require of the game, added with them.
-object Interfaces[10];
+object Interfaces[11];
 object GameInterface;
 object Characters[4];
 object PlayerProfile;
@@ -24,8 +24,22 @@ void Main()
 	Interfaces[7].IniFile = "RESOURCE\INI\INTERFACES\mapview.ini";
 	Interfaces[8].IniFile = "RESOURCE\INI\INTERFACES\inventory.ini";
 	Interfaces[9].IniFile = "RESOURCE\INI\INTERFACES\ship.ini";
+	Interfaces[10].IniFile = "RESOURCE\INI\INTERFACES\itemstrade.ini";
 	TestItems();
 	TestShip();
+}
+
+// What the trade adapter requires of the game (its item trade weighs pieces as Items[] write them: no goods).
+object Goods[1];
+
+int GetGoodWeightByType(int good, int quantity)
+{
+	return quantity;
+}
+
+int GetGoodQuantityByWeight(int good, int weight)
+{
+	return weight;
 }
 
 #define MAX_LOYALITY 35

@@ -1904,7 +1904,7 @@
    "name": "the amount window open on no row of the table: the build refuses it, no other row's deal stands for it",
    "like": 1,
    "unmark": "TABLE_LIST",
-   "fails": "the amount window is open on no row of TABLE_LIST"
+   "fails": "the amount window is open on no row of the game's lists"
   }
  ]
 }

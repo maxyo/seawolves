@@ -1083,6 +1083,22 @@
       "replaces": "interface/touch/lineages/legacy/trade_windows.c", "uses": ["adapter:trade"],
       "binds": [
         {
+          "capability": "trade_items",
+          "interface": "itemstrade",
+          "nodes": [
+            "@goods-head", ["TABLE_LIST2", "choice|table"], ["CHARACTERS_SCROLL", "choice"], ["TABBTN_*", "image|button"],
+            ["TABSTR_*", "text"], ["OUR_GOLD", "text"], ["STORE_GOLD", "text"], ["STORE_CAPACITY", "text"],
+            ["STORECAPTION", "text"], ["CHARACTER_NAME", "text"], "@qty-window", ["QTY_BUYSELL_BUTTON", "button"]
+          ],
+          "data": {
+            "own": 1, "other": -1, "name": 0, "buy": -1, "sell": 3, "pack": -1, "packWeight": -1, "items": true,
+            "goods": false, "pieces": true, "types": false, "owners": "CHARACTERS_SCROLL",
+            "second": {
+              "node": "TABLE_LIST2", "own": -1, "other": 1, "name": 0, "buy": 3, "sell": -1, "pack": -1, "packWeight": -1
+            }
+          }
+        },
+        {
           "capability": "trade_store",
           "interface": "store",
           "nodes": [

@@ -1126,6 +1126,7 @@ TEST_CASE("the trade screens' script gives the pack screen the props and actions
         INFO(capability);
         CheckCases("trade", capability, capability);
     }
+    CheckCases("trade", "trade_items_cl", "trade_items");
 }
 
 TEST_CASE("the nations screen's script gives the pack screen the props and actions of the recorded model")

@@ -461,6 +461,16 @@ TEST_CASE("trade rows are acted on only with the identity of the good and its ow
     ships->GetAttributeClass("pic1")->SetAttribute("companionIndex", "7");
     goods->SetAttribute("select", "0");
     CHECK_FALSE(storm::mobile::CommerceQuantityGuard("store", "QTY_OK_BUTTON", &f.root, guarded));
+    // The other side's list: the same good carries the same identity, and its selection guards the amount window.
+    auto *theirs = f.root.CreateAttribute("TABLE_LIST2", nullptr);
+    auto *their = theirs->CreateAttribute("tr1", nullptr);
+    their->SetAttribute("index", "42");
+    CHECK(storm::mobile::InterfaceTableRowId("store", "TABLE_LIST2", their, &f.root) == guarded);
+    theirs->SetAttribute("select", "1");
+    CHECK(storm::mobile::CommerceQuantityGuard("store", "QTY_OK_BUTTON", &f.root, guarded));
+    their->SetAttribute("index", "43");
+    CHECK_FALSE(storm::mobile::CommerceQuantityGuard("store", "QTY_OK_BUTTON", &f.root, guarded));
+    theirs->SetAttribute("select", "0");
 
     f.screen = "store";
     f.table.m_nLineQuantity = 1;

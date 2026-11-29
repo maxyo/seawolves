@@ -45,10 +45,11 @@ inline std::string MobileTableRowId(std::string_view node, ATTRIBUTES *row, ATTR
 // Stock commerce TABLE_LIST rows identify goods/items through `index`, not
 // UserData.ID. The selector is part of identity: the same good on another
 // companion or passenger is a different operation. Screen lifetime is carried
-// separately by the existing @screenRevision action envelope.
+// separately by the existing @screenRevision action envelope. A window may show the other side's items in a second
+// list (TABLE_LIST2): its rows are the same goods, so they carry the same identity.
 inline bool CommerceTable(std::string_view screen, std::string_view node)
 {
-    return node == "TABLE_LIST" &&
+    return (node == "TABLE_LIST" || node == "TABLE_LIST2") &&
            (screen == "store" || screen == "storage" || screen == "contraband" || screen == "cannons" ||
             screen == "itemstrade" || screen == "itemsbox" || screen == "colonycapture");
 }
@@ -163,19 +164,24 @@ inline bool CommerceQuantityNode(std::string_view node)
            node == "REMOVE_BUTTON" || node == "REMOVE_ALL_BUTTON";
 }
 
-// A quantity action guarded by `guard`, the row it was made for: true while that row is still the selected one.
+// A quantity action guarded by `guard`, the row it was made for: true while that row is still the selected one. With
+// two lists the game selects in one and clears the other's selection.
 inline bool CommerceQuantityGuard(std::string_view screen, std::string_view node, ATTRIBUTES *interfaceRoot,
                                   const std::string &guard)
 {
     if (!CommerceTable(screen, "TABLE_LIST") || !CommerceQuantityNode(node) || !interfaceRoot)
         return false;
-    auto *table = interfaceRoot->GetAttributeClass("TABLE_LIST");
-    const auto selected = InventoryNumber(table ? table->GetAttribute("select") : nullptr);
-    if (!selected || !*selected)
-        return false;
-    const auto id = InterfaceTableRowId(screen, "TABLE_LIST",
-                                        table->GetAttributeClass("tr" + std::to_string(*selected)), interfaceRoot);
-    return !id.empty() && guard == id;
+    for (const char *list : {"TABLE_LIST", "TABLE_LIST2"})
+    {
+        auto *table = interfaceRoot->GetAttributeClass(list);
+        const auto selected = InventoryNumber(table ? table->GetAttribute("select") : nullptr);
+        if (!selected || !*selected)
+            continue;
+        const auto id = InterfaceTableRowId(screen, list, table->GetAttributeClass("tr" + std::to_string(*selected)),
+                                            interfaceRoot);
+        return !id.empty() && guard == id;
+    }
+    return false;
 }
 
 inline std::string InventorySelectedRowId(ATTRIBUTES *table, ATTRIBUTES *characters)

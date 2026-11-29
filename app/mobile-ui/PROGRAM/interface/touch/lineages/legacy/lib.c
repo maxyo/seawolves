@@ -262,8 +262,7 @@ int TouchLegLib_RowOf(aref model, string node, string id)
 	return -1;
 }
 
-// The game's amount window QTY_*: its field (QTY_EDIT, or QTY_EDITBOX in the windows that name it so), and k of
-// the TABLE_LIST row it is open on, -1 none.
+// The game's amount window QTY_*: its field (QTY_EDIT, or QTY_EDITBOX in the windows that name it so).
 string TouchLegLib_Edit(aref model)
 {
 	if (CheckAttribute(model, "QTY_EDIT")) return "QTY_EDIT";
@@ -277,38 +276,31 @@ string TouchLegLib_Ok(aref model)
 	return TouchLegLib_Exit(model, "QTY_OK_BUTTON QTY_BUYSELL_BUTTON QTY_HIREFIRE_BUTTON");
 }
 
-int TouchLegLib_Window(aref model)
+// The amount window is shown (the game opens it on the selected row of its list and keeps that row selected).
+bool TouchLegLib_Window(aref model)
 {
-	if (!CheckAttribute(model, TouchLegLib_Edit(model))) return -1;
+	if (!CheckAttribute(model, TouchLegLib_Edit(model))) return false;
 	// Caribbean Legend's store shows its amount panel for the selected row, its confirm only once an amount is set.
-	bool shown = TouchLegLib_Ok(model) != "" || CheckAttribute(model, "QTY_CANCEL_BUTTON");
-	if (!shown && !CheckAttribute(model, "QTY_INFO_SHIP_QTY")) return -1;
-	int k = TouchLegLib_Selected(model, "TABLE_LIST");
-	// The game opens the window on the table's selected row and keeps it selected while it is open.
-	if (k < 0) UiError("the amount window is open on no row of TABLE_LIST");
-	return k;
+	if (TouchLegLib_Ok(model) != "" || CheckAttribute(model, "QTY_CANCEL_BUTTON")) return true;
+	return CheckAttribute(model, "QTY_INFO_SHIP_QTY");
 }
 
-// Row k as the player's tap opens it: activated where it offers it, else selected; true when a window comes.
-bool TouchLegLib_Open(aref model, int k)
+// Row k of list `node` as the player's tap opens it: activated where it offers it, else selected; true when a window
+// comes.
+bool TouchLegLib_Open(aref model, string node, int k)
 {
-	aref row = TouchLib_Item(model, "TABLE_LIST.rows", k);
+	aref row = TouchLib_Item(model, node + ".rows", k);
 	string verb = "select";
 	if (CheckAttribute(row, "offers.activate")) verb = "activate";
-	TouchLegLib_Act(model, "TABLE_LIST", k, verb);
+	TouchLegLib_Act(model, node, k, verb);
 	return verb == "activate";
 }
 
-// The open window closed with its cancel, guarded by its row; k of that row, -1 none open (or a window without a
-// cancel, which another row's selection moves).
-int TouchLegLib_Cancel(aref model)
+// The open window closed with its cancel, guarded by the id of the row it is open on.
+void TouchLegLib_Cancel(string guard)
 {
-	int open = TouchLegLib_Window(model);
-	if (open < 0 || !CheckAttribute(model, "QTY_CANCEL_BUTTON")) return -1;
-	aref row = TouchLib_Item(model, "TABLE_LIST.rows", open);
-	object action = {node = "QTY_CANCEL_BUTTON", verb = "press", value = "", guard = row.id};
+	object action = {node = "QTY_CANCEL_BUTTON", verb = "press", value = "", guard = guard};
 	UiSendTo(&action);
-	return open;
 }
 
 // The window takes `amount` (< 0 gives), guarded by the row it was opened on. Its edit box reads every number after a

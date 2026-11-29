@@ -4,6 +4,8 @@
 
 **Русский**
 
+- Caribbean Legend: торговля предметами показана сенсорным экраном: предметы героя и торговца — одним списком, предмет,
+  который есть у обоих, — одной строкой с ценой покупки и продажи; покупка и продажа идут через окно самой игры.
 - Caribbean Legend: уровни детализации зданий и предметов сменяют друг друга плавно, как в самой игре (за доли
   секунды, растворением), а не скачком.
 - Caribbean Legend: поле зрения камеры — как в самой игре: на вытянутом экране телефона (20:9) видно больше по бокам
@@ -342,6 +344,8 @@
 
 **English**
 
+- Caribbean Legend: the item trade is shown by the touch screen: the hero's and the merchant's items in one list, an
+  item both have in one row with its buying and selling price; buying and selling go through the game's own window.
 - Caribbean Legend: the detail levels of buildings and props blend into each other as in the game (a dissolve over a
   fraction of a second) instead of popping.
 - Caribbean Legend: the camera's field of view as in the game: a long phone screen (20:9) shows more to the sides and

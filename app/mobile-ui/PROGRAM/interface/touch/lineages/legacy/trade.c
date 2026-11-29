@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The trade windows (chests and bodies, the storage, the store, the smugglers, the cannons, the items trade): the goods
 // table TABLE_LIST with the columns of the binding's data, the amount window QTY_*, the side switch and the place's
-// buttons. Implements contracts/trade.c.
+// buttons. A window that lists the other side's goods in a list of its own names it in data.second (node and its
+// columns, as data's): a good of both lists is one row. Implements contracts/trade.c.
 
 // The game's step a deal is at while the screen waits for the answer: "open" (row key's window comes a frame after
 // its selection; `side`: a switch waiting for it), "quick" (then all of their stack is taken), "again" (a confirmed
@@ -15,18 +16,55 @@ void TouchLegTrade_Step(string step, string key, string name, int side)
 	CopyAttributes(&TouchLegTrade, &at);
 }
 
-// The good or item of a table row: the game keeps it beside the row it shows (GameInterface.TABLE_LIST.tr<n>.index).
-int TouchLegTrade_Good(aref row)
+// The good or item of a row of list `node`: the game keeps it beside the row it shows (GameInterface.<node>.tr<n>.index).
+int TouchLegTrade_Good(string node, aref row)
 {
 	string tr = "tr" + (sti(row.index) + 1);
-	if (!CheckAttribute(&GameInterface, "TABLE_LIST." + tr + ".index"))
-		UiError("trade: the game's table has no good for its row " + tr);
-	return sti(GameInterface.TABLE_LIST.(tr).index);
+	if (!CheckAttribute(&GameInterface, node + "." + tr + ".index"))
+		UiError("trade: the game's list " + node + " has no good for its row " + tr);
+	return sti(GameInterface.(node).(tr).index);
+}
+
+// The last State's rows in the game's lists: rows.r<k>.{own, theirs} (the row's position in TABLE_LIST and in the
+// second list, -1 none).
+object TouchLegTrade_Lists;
+
+aref TouchLegTrade_At(int k)
+{
+	return TouchLib_Item(&TouchLegTrade_Lists, "rows", k);
+}
+
+// The list a deal on row k is opened in: ours where the good is in it, else the second.
+bool TouchLegTrade_InOwn(int k)
+{
+	aref at = TouchLegTrade_At(k);
+	return sti(at.own) >= 0;
+}
+
+string TouchLegTrade_Node(aref ui, int k)
+{
+	if (TouchLegTrade_InOwn(k)) return "TABLE_LIST";
+	return ui.data.second.node;
+}
+
+aref TouchLegTrade_Columns(aref ui, int k)
+{
+	aref columns;
+	if (TouchLegTrade_InOwn(k)) makearef(columns, ui.data);
+	else makearef(columns, ui.data.second);
+	return columns;
+}
+
+int TouchLegTrade_Position(int k)
+{
+	aref at = TouchLegTrade_At(k);
+	if (sti(at.own) >= 0) return sti(at.own);
+	return sti(at.theirs);
 }
 
 aref TouchLegTrade_Row(aref ui, int k)
 {
-	return TouchLib_Item(ui, "model.TABLE_LIST.rows", k);
+	return TouchLib_Item(ui, "model." + TouchLegTrade_Node(ui, k) + ".rows", TouchLegTrade_Position(k));
 }
 
 string TouchLegTrade_Key(aref ui, int k)
@@ -35,11 +73,55 @@ string TouchLegTrade_Key(aref ui, int k)
 	return row.id;
 }
 
+string TouchLegTrade_Name(aref ui, int k)
+{
+	aref columns = TouchLegTrade_Columns(ui, k);
+	return TouchLegLib_Cell(TouchLegTrade_Row(ui, k), sti(columns.name));
+}
+
+// The window's deals have prices: a list of it has a price column.
+bool TouchLegTrade_Money(aref data)
+{
+	if (sti(data.buy) >= 0 || sti(data.sell) >= 0) return true;
+	if (!CheckAttribute(data, "second")) return false;
+	return sti(data.second.buy) >= 0 || sti(data.second.sell) >= 0;
+}
+
+// What the other side holds of row k, as its list writes it.
+int TouchLegTrade_Theirs(aref ui, int k)
+{
+	aref at = TouchLegTrade_At(k);
+	if (sti(at.theirs) >= 0)
+	{
+		aref row = TouchLib_Item(ui, "model." + ui.data.second.node + ".rows", sti(at.theirs));
+		return TouchLegLib_Amount(row, sti(ui.data.second.other), "the other amount column");
+	}
+	if (sti(ui.data.other) < 0) return 0;
+	return TouchLegLib_Amount(TouchLegTrade_Row(ui, k), sti(ui.data.other), "the other amount column");
+}
+
+// k of the row the game's lists have selected, -1 none.
+int TouchLegTrade_Selected()
+{
+	for (int k = 0; k < TouchLib_Count(&TouchLegTrade_Lists, "rows"); k++)
+		if (CheckAttribute(&TouchLegTrade_Lists, "rows.r" + k + ".selected")) return k;
+	return -1;
+}
+
+// k of the row the amount window is open on, -1 none: the game opens it on the selected row and keeps it selected.
+int TouchLegTrade_Open(aref model)
+{
+	if (!TouchLegLib_Window(model)) return -1;
+	int k = TouchLegTrade_Selected();
+	if (k < 0) UiError("trade: the amount window is open on no row of the game's lists");
+	return k;
+}
+
 // A row's trade type: its store's TradeType of the row's good (store.c's refStore, a global of the open interface),
 // named by the binding's data.types.t<type>.{word (a string key), tone, profit}; a type it does not name is plain.
 void TouchLegTrade_Type(aref types, aref row, aref out)
 {
-	string good = Goods[TouchLegTrade_Good(row)].name;
+	string good = Goods[TouchLegTrade_Good("TABLE_LIST", row)].name;
 	string slot = "t" + UiGameInt("refStore.Goods." + good + ".TradeType");
 	if (!CheckAttribute(types, slot)) return;
 	aref type;
@@ -77,12 +159,12 @@ string TouchLegTrade_WithoutPackLine(string text, int units)
 
 // The weight of what a row's figures are for: a pack of goods as the game counts it, or one of the game's items (the
 // row's index is its Items[] entry; "" for one that weighs nothing, such as gold, whose weight the game writes as "-").
-string TouchLegTrade_PieceWeight(aref data, aref row, aref at)
+string TouchLegTrade_PieceWeight(aref data, aref columns, string node, aref row, aref at)
 {
-	if (sti(data.packWeight) >= 0) return UiOneLine(TouchLegLib_Cell(row, sti(data.packWeight)));
-	if (sti(data.goods)) return "" + GetGoodWeightByType(TouchLegTrade_Good(row), sti(at.pack));
+	if (sti(columns.packWeight) >= 0) return UiOneLine(TouchLegLib_Cell(row, sti(columns.packWeight)));
+	if (sti(data.goods)) return "" + GetGoodWeightByType(TouchLegTrade_Good(node, row), sti(at.pack));
 	if (!sti(data.items)) return "";
-	int item = TouchLegTrade_Good(row);
+	int item = TouchLegTrade_Good(node, row);
 	if (!CheckAttribute(&Items[item], "Weight")) UiError("trade: the game's item " + item + " has no weight");
 	float weight = stf(Items[item].Weight);
 	if (weight <= 0.0) return "";
@@ -91,51 +173,129 @@ string TouchLegTrade_PieceWeight(aref data, aref row, aref at)
 
 void TouchLegTrade_Rows(aref data, aref model, aref out)
 {
+	DeleteAttribute(&TouchLegTrade_Lists, "");
 	aref headers;
 	makearef(headers, model.TABLE_LIST.headers);
+	bool second = CheckAttribute(data, "second");
 	// both sides named alike (or ours a part of theirs) is no name of a side
-	string own = UiOneLine(headers.("c" + data.own));
-	string other = UiOneLine(headers.("c" + data.other));
+	string own = TouchLegTrade_Header(headers, sti(data.own));
+	string other = TouchLegTrade_Header(headers, sti(data.other));
+	if (second)
+	{
+		aref theirs;
+		makearef(theirs, model.(data.second.node).headers);
+		other = TouchLegTrade_Header(theirs, sti(data.second.other));
+	}
 	if (own == "" || own == other) other = "";
 	if (other == "" || TouchLib_StartsWith(other, own)) own = "";
 	out.headers.own = own;
 	out.headers.other = other;
-	out.headers.name = UiOneLine(headers.("c" + data.name));
-	// an empty table is one widget without rows: its heads still name the sides
-	if (!CheckAttribute(model, "TABLE_LIST.rows")) return;
-	aref rows;
-	makearef(rows, model.TABLE_LIST.rows);
+	out.headers.name = TouchLegTrade_Header(headers, sti(data.name));
 	aref list;
 	makearef(list, out.rows);
+	object goods; // g<good>: k of its row
+	// an empty list is one widget without rows: its heads still name the sides
+	if (CheckAttribute(model, "TABLE_LIST.rows")) TouchLegTrade_List(data, data, "TABLE_LIST", model, list, &goods);
+	if (second)
+	{
+		aref columns;
+		makearef(columns, data.second);
+		if (CheckAttribute(model, columns.node + ".rows")) TouchLegTrade_List(data, columns, columns.node, model, list, &goods);
+	}
+}
+
+// A list's caption of a column, "" for a column it does not have.
+string TouchLegTrade_Header(aref headers, int column)
+{
+	if (column < 0) return "";
+	return UiOneLine(headers.("c" + column));
+}
+
+// The rows of list `node` by its `columns` (data's keys): a good a row already holds adds its figures to that row.
+void TouchLegTrade_List(aref data, aref columns, string node, aref model, aref list, aref goods)
+{
+	bool own = node == "TABLE_LIST";
+	aref rows;
+	makearef(rows, model.(node).rows);
+	aref headers;
+	makearef(headers, model.(node).headers);
 	aref types;
 	makearef(types, data.types);
-	for (int k = 0; k < GetAttributesNum(rows); k++)
+	aref places;
+	makearef(places, TouchLegTrade_Lists.rows);
+	for (int n = 0; n < GetAttributesNum(rows); n++)
 	{
-		aref row = GetAttributeN(rows, k);
-		aref at = TouchLib_Add(list, "r");
-		at.key = row.id;
-		at.name = TouchLegLib_Cell(row, sti(data.name));
-		at.ownText = TouchLegLib_Cell(row, sti(data.own));
-		at.otherText = TouchLegLib_Cell(row, sti(data.other));
-		at.own = TouchLegLib_Amount(row, sti(data.own), "the own amount column");
-		at.other = TouchLegLib_Amount(row, sti(data.other), "the other amount column");
-		at.can = CheckAttribute(row, "offers.activate") || CheckAttribute(row, "offers.select");
-		at.reason = row.reason;
-		at.selected = row.value == "1";
-		at.pack = 1;
-		if (sti(data.pack) >= 0) at.pack = UiAmount(TouchLegLib_Cell(row, sti(data.pack)), "the pack column");
-		at.weight = TouchLegTrade_PieceWeight(data, row, at);
-		if (sti(data.goods)) at.weight = at.weight + " " + UiText("transfer.cwt");
-		aref image;
-		makearef(image, at.image);
-		TouchLegLib_Picture(row, sti(data.name), image);
-		if (GetAttributesNum(types) > 0) TouchLegTrade_Type(types, row, at);
-		at.about = TouchLegTrade_About(data, headers, row);
-		at.buyText = TouchLegLib_Cell(row, sti(data.buy));
-		at.sellText = TouchLegLib_Cell(row, sti(data.sell));
+		aref row = GetAttributeN(rows, n);
+		string good = "g" + TouchLegTrade_Good(node, row);
+		aref at;
+		aref place;
+		if (!own && CheckAttribute(goods, good))
+		{
+			at = GetAttributeN(list, sti(goods.(good)));
+			place = TouchLegTrade_At(sti(goods.(good)));
+		}
+		else
+		{
+			goods.(good) = GetAttributesNum(list);
+			place = TouchLib_Add(places, "r");
+			place.own = -1;
+			place.theirs = -1;
+			at = TouchLegTrade_Fresh(data, columns, node, headers, row, list);
+			if (GetAttributesNum(types) > 0) TouchLegTrade_Type(types, row, at);
+		}
+		if (own) place.own = n;
+		else place.theirs = n;
+		TouchLegTrade_Amounts(columns, row, at);
+		if (row.value == "1")
+		{
+			at.selected = true;
+			place.selected = true;
+		}
+	}
+}
+// A new row of `list` from `row` of list `node`: what it is (name, picture, pack, weight, further columns); its figures
+// come from each list that holds it.
+aref TouchLegTrade_Fresh(aref data, aref columns, string node, aref headers, aref row, aref list)
+{
+	aref at = TouchLib_Add(list, "r");
+	object fresh = {key = row.id, name = TouchLegLib_Cell(row, sti(columns.name)), own = 0, other = 0, ownText = "",
+	                otherText = "", buyText = "", sellText = "", can = false, reason = row.reason, selected = false,
+	                pack = 1};
+	CopyAttributes(at, &fresh);
+	if (sti(columns.pack) >= 0) at.pack = UiAmount(TouchLegLib_Cell(row, sti(columns.pack)), "the pack column");
+	at.weight = TouchLegTrade_PieceWeight(data, columns, node, row, at);
+	if (sti(data.goods)) at.weight = at.weight + " " + UiText("transfer.cwt");
+	aref image;
+	makearef(image, at.image);
+	TouchLegLib_Picture(row, sti(columns.name), image);
+	at.about = TouchLegTrade_About(columns, headers, row);
+	return at;
+}
+
+// The figures list `row` writes of its good into `at`: the amounts and prices its `columns` have.
+void TouchLegTrade_Amounts(aref columns, aref row, aref at)
+{
+	if (sti(columns.own) >= 0)
+	{
+		at.ownText = TouchLegLib_Cell(row, sti(columns.own));
+		at.own = TouchLegLib_Amount(row, sti(columns.own), "the own amount column");
+	}
+	if (sti(columns.other) >= 0)
+	{
+		at.otherText = TouchLegLib_Cell(row, sti(columns.other));
+		at.other = TouchLegLib_Amount(row, sti(columns.other), "the other amount column");
+	}
+	if (sti(columns.buy) >= 0)
+	{
+		at.buyText = TouchLegLib_Cell(row, sti(columns.buy));
 		if (UiHasAmount(at.buyText)) at.buy = UiAmount(at.buyText, "the price column");
+	}
+	if (sti(columns.sell) >= 0)
+	{
+		at.sellText = TouchLegLib_Cell(row, sti(columns.sell));
 		if (UiHasAmount(at.sellText)) at.sell = UiAmount(at.sellText, "the price column");
 	}
+	if (CheckAttribute(row, "offers.activate") || CheckAttribute(row, "offers.select")) at.can = true;
 }
 
 // The game's further columns of a row as "caption value" (the cannons' range, damage and reload): the binding's
@@ -256,7 +416,7 @@ void TouchLegTrade_Answer(aref data, aref model, aref row, aref deal)
 	string result = TouchLegLib_Label(model, "QTY_Result");
 	if (!UiHasAmount(result)) return;
 	int from = 0;
-	if (sti(data.buy) >= 0)
+	if (TouchLegTrade_Money(data))
 	{
 		deal.total = UiAmount(result, "QTY_Result");
 		from = findSubStr(result, ",", 0);
@@ -327,7 +487,7 @@ void TouchLegTrade_Loot(aref ui, aref model, aref out)
 		aref pick = GetAttributeN(&ranked, n);
 		row = TouchLib_Item(out, "rows", sti(pick.k));
 		cells = TouchLegTrade_Row(ui, sti(pick.k));
-		int good = TouchLegTrade_Good(cells);
+		int good = TouchLegTrade_Good("TABLE_LIST", cells);
 		int amount = GetGoodQuantityByWeight(good, room);
 		if (amount > sti(row.other)) amount = sti(row.other);
 		if (amount <= 0) continue; // not a pack of it fits: a lighter good further down may
@@ -370,14 +530,14 @@ void TouchAdpTrade_State(aref ui, aref out)
 	DeleteAttribute(out, "");
 	out.title = TouchLegLib_Label(model, "TITLE");
 	if (out.title == "") out.title = UiOneLine(TouchLegLib_Label(model, "STORECAPTION1"));
-	out.money = sti(data.buy) >= 0;
+	out.money = TouchLegTrade_Money(data);
 	out.weighs = data.goods;
 	out.pieces = data.pieces;
 	aref types;
 	makearef(types, data.types);
 	out.types = GetAttributesNum(types) > 0;
 	TouchLegTrade_Rows(data, model, out);
-	int open = TouchLegLib_Window(model);
+	int open = TouchLegTrade_Open(model);
 	if (open >= 0) TouchLegTrade_Deal(data, model, open, out);
 	// a side switch closes an open deal with the game's cancel first
 	aref sides;
@@ -443,7 +603,7 @@ bool TouchLegTrade_Follow(aref ui, aref out)
 // A row opened as the player's tap opens it (step "open" for its window); true when a window comes.
 bool TouchLegTrade_Activate(aref ui, int k)
 {
-	if (!TouchLegLib_Open(TouchLegLib_Model(ui), k)) return false;
+	if (!TouchLegLib_Open(TouchLegLib_Model(ui), TouchLegTrade_Node(ui, k), TouchLegTrade_Position(k))) return false;
 	TouchLegTrade_Step("open", TouchLegTrade_Key(ui, k), "", -1);
 	return true;
 }
@@ -451,9 +611,11 @@ bool TouchLegTrade_Activate(aref ui, int k)
 // The open window closed with the game's cancel; the name of its goods, "" for none open.
 string TouchLegTrade_Cancel(aref ui)
 {
-	int open = TouchLegLib_Cancel(TouchLegLib_Model(ui));
-	if (open < 0) return "";
-	return TouchLegLib_Cell(TouchLegTrade_Row(ui, open), sti(ui.data.name));
+	aref model = TouchLegLib_Model(ui);
+	int open = TouchLegTrade_Open(model);
+	if (open < 0 || !CheckAttribute(model, "QTY_CANCEL_BUTTON")) return "";
+	TouchLegLib_Cancel(TouchLegTrade_Key(ui, open));
+	return TouchLegTrade_Name(ui, open);
 }
 
 // A row tapped while the game switches sides (its rows are still the old side's) opens by its goods once it has.
@@ -461,7 +623,7 @@ void TouchAdpTrade_Deal(aref ui, int row)
 {
 	if (TouchLegTrade.step == "side" || TouchLegTrade.step == "settle")
 	{
-		TouchLegTrade.name = TouchLegLib_Cell(TouchLegTrade_Row(ui, row), sti(ui.data.name));
+		TouchLegTrade.name = TouchLegTrade_Name(ui, row);
 		return;
 	}
 	TouchLegTrade_Cancel(ui);
@@ -477,7 +639,7 @@ void TouchAdpTrade_Close(aref ui)
 void TouchAdpTrade_Commit(aref ui, int amount, bool stay)
 {
 	aref model = TouchLegLib_Model(ui);
-	int open = TouchLegLib_Window(model);
+	int open = TouchLegTrade_Open(model);
 	if (open < 0) UiError("trade: a deal is confirmed with no amount window open");
 	aref row = TouchLegTrade_Row(ui, open);
 	string key = row.id;
@@ -489,7 +651,7 @@ void TouchAdpTrade_Commit(aref ui, int amount, bool stay)
 void TouchAdpTrade_Offer(aref ui, int amount)
 {
 	aref model = TouchLegLib_Model(ui);
-	int open = TouchLegLib_Window(model);
+	int open = TouchLegTrade_Open(model);
 	if (open < 0) UiError("trade: an amount is offered with no amount window open");
 	aref row = TouchLegTrade_Row(ui, open);
 	TouchLegLib_Offer(model, amount, row.id);
@@ -498,11 +660,9 @@ void TouchAdpTrade_Offer(aref ui, int amount)
 void TouchAdpTrade_Take(aref ui, int row)
 {
 	aref model = TouchLegLib_Model(ui);
-	aref at = TouchLegTrade_Row(ui, row);
-	if (TouchLegLib_Window(model) == row)
+	if (TouchLegTrade_Open(model) == row)
 	{
-		int all = TouchLegLib_Amount(at, sti(ui.data.other), "the other amount column");
-		TouchLegLib_Confirm(model, all, at.id);
+		TouchLegLib_Confirm(model, TouchLegTrade_Theirs(ui, row), TouchLegTrade_Key(ui, row));
 		return;
 	}
 	TouchLegTrade_Cancel(ui);
@@ -526,9 +686,10 @@ bool TouchLegTrade_Switch(aref ui, int side)
 {
 	string name = TouchLegTrade_Cancel(ui);
 	aref model = TouchLegLib_Model(ui);
-	int k = TouchLegLib_Selected(model, "TABLE_LIST");
-	if (name == "" && sti(ui.data.buy) >= 0 && k >= 0)
-		name = TouchLegLib_Cell(TouchLib_Item(model, "TABLE_LIST.rows", k), sti(ui.data.name));
+	aref data;
+	makearef(data, ui.data);
+	int k = TouchLegTrade_Selected();
+	if (name == "" && TouchLegTrade_Money(data) && k >= 0) name = TouchLegTrade_Name(ui, k);
 	TouchLegLib_Choose(model, ui.data.owners, side);
 	TouchLegTrade_Step("side", "", name, side);
 	return true;
@@ -573,6 +734,6 @@ void TouchAdpTrade_Leave(aref ui)
 	TouchLegTrade_Step("", "", "", -1);
 	aref model = TouchLegLib_Model(ui);
 	string leave = TouchLegLib_Exit(model, "EXIT_BTN");
-	if (TouchLegLib_Window(model) >= 0 && CheckAttribute(model, "QTY_CANCEL_BUTTON")) UiBack(leave);
+	if (TouchLegLib_Window(model) && CheckAttribute(model, "QTY_CANCEL_BUTTON")) UiBack(leave);
 	UiBack(leave);
 }
