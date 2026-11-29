@@ -27,9 +27,11 @@ namespace storm::render::effekseer
 {
 namespace
 {
-// Particle instances the manager holds: twice the 3794 of all 24 of Caribbean Legend's effects at their peaks together
-// (renderer_bgfx.effekseer_check.corpus).
-constexpr int32_t kMaxInstances = 8192;
+// Particle instances the manager holds (its pool is made up front): Caribbean Legend 28.11 had at most 893 alive at once
+// in a duel at sea with both ships firing by day and by night, 860 in Fort-de-France with its chimneys made eight
+// times over; the largest single effect is the tornado (2564, the corpus check). 4096 holds a tornado over that duel
+// and a fleet's broadsides; a spent pool is logged.
+constexpr int32_t kMaxInstances = 4096;
 // Sprites of one batch in the transient vertex buffer: more than three times the 2578 of its largest node (Tornado).
 constexpr int32_t kMaxSquares = 8192;
 
@@ -125,6 +127,7 @@ struct System
     EffectId next_id = 1;
     int32_t draw_calls = 0;
     bool pool_spent_logged = false;
+    int32_t peak = 0; // the most instances alive at once since the last report (report_peak)
 };
 
 System &sys()
@@ -409,8 +412,20 @@ void StopRoot(InstanceId instance)
         m->StopRoot(instance);
 }
 
+namespace
+{
+// When a place's effects go: the most instances they had alive at once, against the pool (kMaxInstances).
+void report_peak()
+{
+    if (sys().peak > 0)
+        Log().info("effekseer: at most {} of {} instances were alive at once", sys().peak, kMaxInstances);
+    sys().peak = 0;
+}
+} // namespace
+
 void StopAll()
 {
+    report_peak();
     if (sys().manager != nullptr)
         sys().manager->StopAllEffects();
 }
@@ -528,6 +543,7 @@ void Update(float frames, float seconds)
     parameter.SyncUpdate = true;
     sys().manager->Update(parameter);
     render::NoteEffectInstances(uint32_t(sys().manager->GetTotalInstanceCount()));
+    sys().peak = std::max(sys().peak, sys().manager->GetTotalInstanceCount());
     // Effekseer takes instances in chunks from its pool and creates nothing, silently, once the pool is spent.
     if (sys().manager->GetRestInstancesCount() == 0 && !std::exchange(sys().pool_spent_logged, true))
         Log().error("effekseer: all {} instances are taken: new particles are dropped ({} alive)", kMaxInstances,
@@ -616,6 +632,7 @@ void ShutdownDevice()
     System &s = sys();
     if (s.manager == nullptr)
         return;
+    report_peak();
     Log().info("effekseer: the device goes: {} effect(s) released", s.effects.size());
     s.manager->StopAllEffects();
     s.effects.clear();
