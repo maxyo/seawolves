@@ -28,6 +28,10 @@ chosen by what the game's scripts define: the main menu's new game (`menu_by_com
 `weather_by_hour.c`: the weather follows the time, `Whr_IsStorm`). A game that begins at sea gets its first
 window closed and takes the first location the sweep enters as the place the sea scenes return to.
 
+While a sea or world map scene settles, a window the game raises (a tutorial, the map's encounter card) is closed
+as the player's Escape closes it: it stops the game's time, which the waits count. One the game does not let the
+player leave (an encounter that cannot be skipped) fails the scene by name instead of a wait that cannot end.
+
 ## Running
 
 Needs a Linux host engine configured with `-DSTORM_SCENE_SWEEP=ON`, Xvfb, Pillow, a GPU driver and VirtualGL

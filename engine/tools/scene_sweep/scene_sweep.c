@@ -95,6 +95,7 @@ native int SceneSweepLoads();
 #define SS_VARIANT_FRAMES	12	// --variants: frames in the measured window
 #define SS_INCOMPLETE_TIMEOUT_MS	180000	// Vulkan: windows with draws still waiting for their pipelines, in all
 #define SS_FADE_TIMEOUT_MS	30000
+#define SS_WINDOW_FRAMES	60	// frames a window may stay up after exitCancel (the map's card went in 2)
 #define SS_ENEMY_FIRE_TIMEOUT_MS	90000	// game time at sea before the battle enemy must have fired
 #define SS_ENEMY_DISTANCE	350.0	// metres from the hero to the battle enemy; cannons reach ~700
 #define SS_OWN_WIND_SPEED	14.0	// wake and duel scenes without run.py --wind: a fresh breeze from the north
@@ -125,6 +126,7 @@ string ssGroup = "";		// locator the hero enters the current location at
 string ssLocator = "";
 int ssEnemyBalls = 0;		// cannons the battle enemy has fired
 int ssAtSeaTime = 0;		// game time at sea while waiting for them
+int ssWindowFrames = 0;		// frames in a row a window of the game stayed up after exitCancel
 
 void SceneSweep_SetState(int state)
 {
@@ -442,7 +444,23 @@ void SceneSweep_Frame()
 		// At sea the game raises windows of its own: a new game's tutorials one after another, the first aimed volley's
 		// tutorial, the crew's pay when a month turns. A window stops the game's time (the settle would never end):
 		// each is closed as it opens, until the capture.
-		if(SceneSweep_AtSea() && SceneSweep_CloseWindow()) break;
+		// The world map's encounter card is one too. One the game does not let the player skip stays, with the
+		// game's time stopped under it: said, instead of a wait that cannot end.
+		if(SceneSweep_AtSea() || SceneSweep_OnMap())
+		{
+			if(SceneSweep_CloseWindow())
+			{
+				ssWindowFrames++;
+				if(ssWindowFrames > SS_WINDOW_FRAMES)
+				{
+					ssWindowFrames = 0;
+					SceneSweep_Fail("the game's time is stopped by its window (interface " + CurrentInterface + "): it does not close on exitCancel");
+				}
+				break;
+			}
+			if(ssWindowFrames > 0) SceneSweepEvent("closed " + ssWindowFrames);
+			ssWindowFrames = 0;
+		}
 		// The loading picture fades out first; the capture must show the scene itself.
 		ssSettleTime += GetDeltaTime();
 		if(SceneSweep_HasVariants() && SceneSweepVariantAbove() > 0.0 && SceneSweep_AtSea()) SceneSweep_SeaCamera();
