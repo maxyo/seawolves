@@ -117,6 +117,10 @@ int main()
     assert(widgets.size() == 1 && widgets[0].label == "‹" && widgets[0].enabled);
     button.m_arrow = 1;
     assert(collect()[0].label == "›");
+    // Either game's arrow pictures, nothing else.
+    assert(MobileArrowOfPicture("left_arrow") == -1 && MobileArrowOfPicture("LeftButton") == -1);
+    assert(MobileArrowOfPicture("right_arrow") == 1 && MobileArrowOfPicture("rightbutton") == 1);
+    assert(MobileArrowOfPicture("left_darrow") == 0 && MobileArrowOfPicture("") == 0);
     std::cout << "PASS map close hidden/disabled/screen/command boundaries, legacy navigation, quantity arrows, arrow "
                  "pictures\n";
 }

@@ -12,7 +12,7 @@ void CXI_BUTTON::MobileCollect(std::vector<MobileWidget> &widgets) const
 
 void CXI_BUTTON::SetArrow(const char *picture)
 {
-    m_arrow = storm::iEquals(picture, "left_arrow") ? -1 : storm::iEquals(picture, "right_arrow") ? 1 : 0;
+    m_arrow = MobileArrowOfPicture(picture ? picture : "");
 }
 
 bool CXI_BUTTON::MobileApply(const storm::ui::Action &action)

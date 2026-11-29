@@ -312,7 +312,7 @@ storm_host_check(mobile_inventory SOURCES check.cpp ${src}/libs/core/src/attribu
     INCLUDES stubs ${src}/libs/core/include ${util_include} ${src}/libs/xinterface/src
     DEFINES EX_OFF OPTIONS -O1 -g -Wno-deprecated-declarations ${asan_strict} "SHELL:-include memory")
 storm_host_check(mobile_inventory.button SOURCES button.cpp
-    INCLUDES ${src}/libs/xinterface/src ${src}/libs/shared_headers/include OPTIONS -g ${asan_strict})
+    INCLUDES ${src}/libs/xinterface/src ${src}/libs/shared_headers/include ${util_include} OPTIONS -g ${asan_strict})
 storm_host_check(mobile_journal SOURCES check.cpp ${core_fake_sources}
     INCLUDES ${core_fake_includes} ${src}/libs/xinterface/src DEFINES ${core_fake_defines}
     OPTIONS -O1 -g -Wno-deprecated-declarations ${asan_strict} CATCH2)

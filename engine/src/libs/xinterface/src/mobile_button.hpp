@@ -1,10 +1,24 @@
 #pragma once
 #include "mobile_widget.hpp"
 #include "shared/interface/messages.h"
+#include "string_compare.hpp"
 
 #include <string>
 #include <string_view>
 #include <vector>
+
+// The step a button's picture draws: -1 the interface's left arrow, 1 its right arrow, 0 none. The games draw their
+// arrows with either picture of their interface groups (left_arrow, or Caribbean Legend's leftbutton).
+inline int MobileArrowOfPicture(std::string_view picture)
+{
+    for (const char *left : {"left_arrow", "leftbutton"})
+        if (storm::iEquals(picture, std::string_view(left)))
+            return -1;
+    for (const char *right : {"right_arrow", "rightbutton"})
+        if (storm::iEquals(picture, std::string_view(right)))
+            return 1;
+    return 0;
+}
 
 // What the touch UI gets of a button node (CXI_BUTTON) on the screen `screen`: a button with its text, or, for the
 // icon buttons of the screens ported to the portable UI, with a label the UI words itself; a button drawn as the
