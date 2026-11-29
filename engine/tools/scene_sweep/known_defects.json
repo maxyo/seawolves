@@ -242,6 +242,13 @@
     {
       "game": "TEHO 1.7.3",
       "scene": "*",
+      "file": "PROGRAM/dialogs/russian/GenQuests_Dialog.c",
+      "error": "COMPILE WARNING in dialogs\\russian\\GenQuests_Dialog.c(",
+      "reason": "An int variable followed by '(' where an assignment was meant, reported when the script compiles (COMPILE WARNING: a variable is not called): `iNation(rand(3));` (2889, 3128) leaves iNation as it was; the bracket's rand(3) still runs."
+    },
+    {
+      "game": "TEHO 1.7.3",
+      "scene": "*",
       "file": "PROGRAM/characters/characterUtilite.c",
       "error": "COMPILE WARNING in characters\\characterUtilite.c(",
       "reason": "A call with a wrong argument count, reported when the script compiles (COMPILE WARNING, tests/script_compiler): EquipOfficerByItem/EquipOfficerByArtefact call GetCharacterItem(pchar) without the item (2606, 2844). The app fixes it with its script patch call-argument-count; the sweep runs the game's scripts unpatched."

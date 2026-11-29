@@ -557,11 +557,8 @@ bool COMPILER::CompileExpression_L7(SEGMENT_DESC &Segment)
         if (CompileAuxiliaryTokens(Segment) == OPEN_BRACKET)
         {
             // "Name"(args): the function of that name, looked up when the call runs; its result replaces the name
-            uint32_t args;
-            if (!CompileCallArguments(Segment, args))
+            if (!CompileCallOnValue(Segment))
                 return false;
-            CompileToken(Segment, CALL_NAMED);
-            CompileToken(Segment, ARGS_NUM, 1, &args, sizeof(uint32_t));
             CompileAuxiliaryTokens(Segment);
         }
         return true;
@@ -594,13 +591,17 @@ bool COMPILER::CompileExpression_L7(SEGMENT_DESC &Segment)
         if (!bDynamicCall && Token.GetData() && IsAttributeIntrinsic(Token.GetData()))
             return CompileAttributeIntrinsic(Segment);
         if (!bDynamicCall)
-            if (const S_TOKEN_TYPE call_type = DetectCallThrough(); call_type != UNKNOWN)
+        {
+            if (const S_TOKEN_TYPE call_type = DetectCallThrough(); call_type == CALL_NAMED)
+                WarnVariableNotCalled();
+            else if (call_type != UNKNOWN)
             {
                 if (!CompileCallThrough(Segment, call_type))
                     return false;
                 CompileAuxiliaryTokens(Segment);
                 return true;
             }
+        }
         if (!bDynamicCall)
         {
             sttResult = DetectUnknown(dwRCode);
@@ -1142,8 +1143,8 @@ S_TOKEN_TYPE COMPILER::DetectCallThrough()
             if (FuncTab.GetVar(lvi, CurrentFuncCode, code))
                 type = lvi.type;
         }
-        if (type == VAR_FREF)
-            result = CALL;
+        // CALL_NAMED: a variable that names no function followed by '(' (nothing is called)
+        result = type == VAR_FREF ? CALL : CALL_NAMED;
     }
     Token.StepBack(); // back to the identifier: its data again
     Token.StepBack();
@@ -1153,6 +1154,27 @@ S_TOKEN_TYPE COMPILER::DetectCallThrough()
 
 // object->Method(args): calls the function its class table names for Method with the object as
 // the first argument; fref_variable(args): calls the function the reference names
+// on the '(' after a value on the stack: the arguments and the call of the function the value names (a function
+// reference or its name, looked up when the call runs); the result replaces the value
+bool COMPILER::CompileCallOnValue(SEGMENT_DESC &Segment)
+{
+    uint32_t func_args;
+    if (!CompileCallArguments(Segment, func_args))
+        return false;
+    CompileToken(Segment, CALL_NAMED);
+    CompileToken(Segment, ARGS_NUM, 1, &func_args, sizeof(uint32_t));
+    return true;
+}
+
+void COMPILER::WarnVariableNotCalled()
+{
+    // the brackets after it compile as an expression of their own: their content runs, the variable is not called
+    const char *name = Token.GetData() ? Token.GetData() : "";
+    logError_->warn("COMPILE WARNING in {}({}): '{}' is a variable, not a function: '{}(...)' does not call it (call "
+                    "{}(...) calls the function it names)",
+                    DebugSourceFileName, DebugSourceLine + 1, name, name, name);
+}
+
 bool COMPILER::CompileCallThrough(SEGMENT_DESC &Segment, S_TOKEN_TYPE call_type)
 {
     uint32_t var_code;
@@ -1632,11 +1654,8 @@ bool COMPILER::CompileChainTail(SEGMENT_DESC &Segment)
         // a.b(args): calls the function the attribute names (a function reference)
         CompileToken(Segment, STACK_WRITE);
         CompileToken(Segment, AP_VALUE);
-        uint32_t func_args;
-        if (!CompileCallArguments(Segment, func_args))
+        if (!CompileCallOnValue(Segment))
             return false;
-        CompileToken(Segment, CALL_NAMED);
-        CompileToken(Segment, ARGS_NUM, 1, &func_args, sizeof(uint32_t));
         if (CompileAuxiliaryTokens(Segment) == DOT)
         {
             CompileToken(Segment, AP_FROM_STACK); // a.f(x).name

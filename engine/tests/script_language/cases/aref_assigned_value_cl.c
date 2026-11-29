@@ -18,7 +18,7 @@ int test_value_written_to_the_attribute()
 	aref kept;
 	makearef(kept, holder.kept);
 	kept := 7;
-	return holder.power == "5" && holder.share == "0.25" && holder.label == "first" && holder.kept + 1 == 8;
+	return holder.power + 1 == "51" && holder.share == "0.25" && holder.label == "first" && holder.kept + 1 == 8;
 }
 
 // expect-runtime-error: a value assigned to an aref that names no attribute

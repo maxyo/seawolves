@@ -272,6 +272,8 @@ class COMPILER : public VIRTUAL_COMPILER, public storm::script::Program
     // the same, converted to `type`; false after the conversion reported why
     bool ConvertedValue(DATA &into, DATA *value, S_TOKEN_TYPE type);
     bool ToDeclaredType(DATA &value, S_TOKEN_TYPE declared, bool boolean);
+    // obj.attr = value: the attribute's text for the value (converted in place); false after a refused conversion
+    bool SetAttributeText(ATTRIBUTES &attribute, DATA &value);
     // an attribute of the object `owner` names was written by the script: its entity is told
     void AttributeChanged(DATA *owner, ATTRIBUTES *attribute);
     static ATTRIBUTES *AttributesOf(DATA *pV);
@@ -396,6 +398,8 @@ class COMPILER : public VIRTUAL_COMPILER, public storm::script::Program
     bool CompileAttributeRoot(SEGMENT_DESC &Segment);
     S_TOKEN_TYPE DetectCallThrough();
     bool CompileCallThrough(SEGMENT_DESC &Segment, S_TOKEN_TYPE call_type);
+    bool CompileCallOnValue(SEGMENT_DESC &Segment);
+    void WarnVariableNotCalled();
     bool CompileObjectLiteral(SEGMENT_DESC &Segment);
     bool IsAccessVariable();
     bool IsPlainAttributePath();

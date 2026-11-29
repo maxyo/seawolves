@@ -2418,6 +2418,22 @@ bool COMPILER::ToDeclaredType(DATA &value, S_TOKEN_TYPE declared, bool boolean)
     return true;
 }
 
+bool COMPILER::SetAttributeText(ATTRIBUTES &attribute, DATA &value)
+{
+    // a float by the attribute rule, anything else by its text; value is converted in place
+    if (value.GetType() == VAR_FLOAT)
+    {
+        double number;
+        value.Get(number);
+        value.Set(storm::script::Numbers::attributeText(number));
+    }
+    const char *text = nullptr;
+    if (!value.Convert(VAR_STRING) || !value.Get(text))
+        return false;
+    attribute.SetValue(std::string_view(text));
+    return true;
+}
+
 void COMPILER::AttributeChanged(DATA *owner, ATTRIBUTES *attribute)
 {
     entid_t eid = invalid_entity;
@@ -4079,10 +4095,8 @@ bool COMPILER::CompileBlock(SEGMENT_DESC &Segment, bool &bFunctionBlock, uint32_
                     SetError("call (name)(arguments) expected");
                     return false;
                 }
-                if (!CompileCallArguments(Segment, func_args))
+                if (!CompileCallOnValue(Segment))
                     return false;
-                CompileToken(Segment, CALL_NAMED);
-                CompileToken(Segment, ARGS_NUM, 1, &func_args, sizeof(uint32_t));
                 CompileToken(Segment, POP_NZ);
                 break;
             }
@@ -4171,28 +4185,15 @@ bool COMPILER::CompileBlock(SEGMENT_DESC &Segment, bool &bFunctionBlock, uint32_
                 Token.StepBack();
                 break;
             }
-            if (S_TOKEN_TYPE call_type = DetectCallThrough(); call_type != UNKNOWN)
+            if (S_TOKEN_TYPE call_type = DetectCallThrough(); call_type == CALL_NAMED)
+                WarnVariableNotCalled(); // said, not refused: To Each His Own has two such lines in one dialogue
+            else if (call_type != UNKNOWN)
             {
                 // object->Method(...) or fref_variable(...) as a statement
                 if (!CompileCallThrough(Segment, call_type))
                     return false;
                 CompileToken(Segment, POP_NZ); // drop a returned value
                 break;
-            }
-
-            if (const S_TOKEN_TYPE kind = DetectUnknown(func_code); kind == VARIABLE || kind == LOCAL_VARIABLE)
-            {
-                // a variable that is not a function reference followed by '(' calls nothing and compiles to nothing:
-                // said, not refused (To Each His Own has one such line, and its dialogue must still compile)
-                const std::string name = Token.GetData() ? Token.GetData() : "";
-                const bool called = Token.Get() == OPEN_BRACKET;
-                Token.StepBack();
-                Token.StepBack();
-                Token.Get();
-                if (called)
-                    logError_->warn("COMPILE WARNING in {}({}): '{}' is a variable, not a function: '{}(...)' calls "
-                                    "nothing (call {}(...) calls the function it names)",
-                                    DebugSourceFileName, DebugSourceLine + 1, name, name, name);
             }
             if (DetectUnknown(func_code) == CALL_FUNCTION)
             {
@@ -4757,29 +4758,25 @@ bool COMPILER::CompileBlock(SEGMENT_DESC &Segment, bool &bFunctionBlock, uint32_
         case FLOAT_NUMBER:
             CompileFloatNumber(Segment);
             break;
-        case STRING:
-            if (Token.Get() == OPEN_BRACKET)
-            {
-                // "Name"(args); calls the function of that name, looked up when the call runs: a segment loaded after
-                // this one compiled may define it (Caribbean Legend's trade presets)
-                Token.StepBack();
-                Token.StepBack();
-                Token.Get();
-                CompileToken(Segment, STACK_PUSH);
-                CompileString(Segment);
-                Token.Get(); // '('
-                if (!CompileCallArguments(Segment, func_args))
-                    return false;
-                CompileToken(Segment, CALL_NAMED);
-                CompileToken(Segment, ARGS_NUM, 1, &func_args, sizeof(uint32_t));
-                CompileToken(Segment, POP_NZ);
-                break;
-            }
+        case STRING: {
+            const bool called = Token.Get() == OPEN_BRACKET;
             Token.StepBack();
             Token.StepBack();
             Token.Get();
+            if (called)
+            {
+                // "Name"(args); an expression statement: the function of that name, looked up when the call runs (a
+                // segment loaded after this one compiled may define it)
+                Token.StepBack();
+                if (!CompileExpression(Segment))
+                    return false;
+                CompileToken(Segment, POP_NZ); // drop a returned value
+                Token.StepBack();
+                break;
+            }
             CompileString(Segment);
             break;
+        }
 
         case LABEL: // register label
 
@@ -6319,8 +6316,6 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
             }
             if (pLeftOperandAClass != nullptr)
             {
-                const char *pChar;
-
                 ExpressionResult.ClearType();
                 ExpressionResult.Copy(pVSrc);
                 if (hold)
@@ -6344,18 +6339,8 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
                     // the referenced value (copied above), so that the conversions below do not write into the variable
                     if (ExpressionResult.IsReference() && !ExpressionResult.RefConvert())
                         break;
-                    // 2 signs precision --------------------------------
-                    if (ExpressionResult.GetType() == VAR_FLOAT)
-                    {
-                        double value;
-                        ExpressionResult.Get(value);
-                        ExpressionResult.Set(storm::script::Numbers::attributeText(value));
-                    }
-                    // 2 signs precision --------------------------------
-                    ExpressionResult.Convert(VAR_STRING);
-                    if (!ExpressionResult.Get(pChar))
+                    if (!SetAttributeText(*pLeftOperandAClass, ExpressionResult))
                         break;
-                    pLeftOperandAClass->SetValue(pChar);
                 }
 
                 if (nLeftOperandIndex != INVALID_ARRAY_INDEX)
@@ -6478,19 +6463,9 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
                     if (!HoldInAttribute(*attribute, pVTTSrc))
                         return false;
                 }
-                else if (pVTTSrc->GetType() == VAR_FLOAT)
-                    attribute->SetValue(storm::script::Numbers::attributeText(pVTTSrc->fValue));
-                else
-                {
-                    DATA text;
-                    text.SetVCompiler(this);
-                    text.Copy(pVTTSrc);
-                    text.Convert(VAR_STRING);
-                    attribute->SetValue(std::string_view(text.sValue));
-                }
-                pVTTDst->Get(eid);
-                if (bEntityUpdate)
-                    core_internal.Entity_AttributeChanged(eid, attribute);
+                else if (!ValueOf(ExpressionResult, pVTTSrc) || !SetAttributeText(*attribute, ExpressionResult))
+                    return false;
+                AttributeChanged(pVTTDst, attribute);
                 break;
             }
 
