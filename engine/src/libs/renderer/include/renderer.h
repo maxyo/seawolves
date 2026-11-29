@@ -405,6 +405,9 @@ class VRenderer : public SERVICE, public storm::render::TextureColorReader
     virtual void SetProgressImage(const char *image) = 0;
     virtual void SetProgressBackImage(const char *image) = 0;
     virtual void SetTipsImage(const char *image) = 0;
+    // A fader starts a load (FADER_LOAD_PROCESS): the loading screen asks the scripts for its tip (Tips_GetText), when
+    // the game's ProgressView.ini lays one out.
+    virtual void LoadProgressTips() = 0;
     virtual void StartProgressView() = 0;
     virtual void ProgressView() = 0;
     virtual void EndProgressView() = 0;

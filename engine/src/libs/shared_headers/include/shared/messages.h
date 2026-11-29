@@ -276,6 +276,7 @@
 #define FADER_STARTFRAME 33002 //"l", if send, then make shot from next frame & show it
 #define FADER_PICTURE 33003    //"ls", texture name
 #define FADER_PICTURE0 33004   //"ls", texture name
+#define FADER_LOAD_PROCESS 33005 //"l", the load starts: the loading screen takes its tip
 
 // Particle system
 

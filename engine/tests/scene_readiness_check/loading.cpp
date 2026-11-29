@@ -3,6 +3,7 @@
 // (location/src/reload_progress.hpp), with a renderer, a core and the scene's readiness as doubles. No GPU or game.
 #include "core_fake.hpp"
 #include "loading_scene.hpp"
+#include "progress_tips.hpp"
 #include "progress_view.hpp"
 #include "reload_progress.hpp"
 #include "ship_fake.hpp"
@@ -45,6 +46,10 @@ struct TestRenderer : SERVICE
     float progressFramesPosX = 0.85f, progressFramesPosY = 0.8f, progressFramesWidth = 0.0625f,
           progressFramesHeight = 0.0625f, m_fHeightDeformator = 1;
     int32_t progressFramesCountX = 8, progressFramesCountY = 8;
+    storm::render::ProgressTips progressTips;
+    void DrawProgressTips()
+    {
+    }
     struct Device
     {
         int presents = 0, presenting = 0;

@@ -2,6 +2,7 @@
 
 #include "camera_shake.hpp"
 #include "game_pictures.hpp"
+#include "progress_tips.hpp"
 #ifdef __ANDROID__
 #include "android_render_resolution.hpp"
 #endif
@@ -363,6 +364,8 @@ class Renderer : public VRenderer
     void SetProgressImage(const char *image) override;
     void SetProgressBackImage(const char *image) override;
     void SetTipsImage(const char *image) override;
+    void LoadProgressTips() override;
+    void DrawProgressTips();
     void StartProgressView() override;
     void ProgressView() override;
     void EndProgressView() override;
@@ -398,6 +401,7 @@ class Renderer : public VRenderer
     float progressFramesHeight;
     int32_t progressFramesCountX;
     int32_t progressFramesCountY;
+    storm::render::ProgressTips progressTips;
 
     // new renderer settings
     bool vSyncEnabled;

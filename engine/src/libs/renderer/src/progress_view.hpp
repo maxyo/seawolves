@@ -280,6 +280,7 @@ struct LoadingScreen
             self.DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1, 2, v, sizeof(v[0]),
                                  "ProgressTech");
         }
+        self.DrawProgressTips();
         if (present)
         {
             const uint32_t started = SDL_GetTicks();
@@ -343,6 +344,7 @@ struct LoadingScreen
             core.Trace("Loading screen: %u progress frames presented in %u ms of loading, %u ms of it presenting them",
                        self.progressPresents, SDL_GetTicks() - self.progressShownAt, self.progressPresentMs);
         self.progressPresents = 0;
+        self.progressTips.lines.clear();
         if (self.progressTexture >= 0)
             self.TextureRelease(self.progressTexture);
         self.progressTexture = -1;

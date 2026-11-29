@@ -1493,29 +1493,33 @@ bool Renderer::Init()
             core.Trace("can not init start font: %s", str);
         idFontCurrent = 0L;
 
-        // Progress image parameters
-        progressFramesPosX = ini->GetFloat("ProgressImage", "RelativePosX", 0.85f);
-        progressFramesPosY = ini->GetFloat("ProgressImage", "RelativePosY", 0.8f);
-        progressFramesWidth = ini->GetFloat("ProgressImage", "RelativeWidth", 0.0625f);
-        if (progressFramesWidth < 0.0f)
-            progressFramesWidth = 0.0f;
-        if (progressFramesWidth > 10.0f)
-            progressFramesWidth = 10.0f;
-        progressFramesHeight = ini->GetFloat("ProgressImage", "RelativeHeight", 0.0625f);
-        if (progressFramesHeight < 0.0f)
-            progressFramesHeight = 0.0f;
-        if (progressFramesHeight > 10.0f)
-            progressFramesHeight = 10.0f;
-        progressFramesCountX = static_cast<int32_t>(ini->GetFloat("ProgressImage", "HorisontalFramesCount", 8));
-        if (progressFramesCountX < 1)
-            progressFramesCountX = 1;
-        if (progressFramesCountX > 64)
-            progressFramesCountX = 64;
-        progressFramesCountY = static_cast<int32_t>(ini->GetFloat("ProgressImage", "VerticalFramesCount", 8));
-        if (progressFramesCountY < 1)
-            progressFramesCountY = 1;
-        if (progressFramesCountY > 64)
-            progressFramesCountY = 64;
+        // The loading animation's place and frame grid: a game's own ProgressView.ini [IMAGE] (with its tip under
+        // [TIPS]), else engine.ini [ProgressImage].
+        auto progressView = fio->OpenIniFile("resource\\ini\\ProgressView.ini");
+        INIFILE &progressIni = progressView ? *progressView : *ini;
+        const char *progressSection = progressView ? "IMAGE" : "ProgressImage";
+        progressFramesPosX = progressIni.GetFloat(progressSection, "RelativePosX", 0.85f);
+        progressFramesPosY = progressIni.GetFloat(progressSection, "RelativePosY", 0.8f);
+        progressFramesWidth = std::clamp(progressIni.GetFloat(progressSection, "RelativeWidth", 0.0625f), 0.0f, 10.0f);
+        progressFramesHeight =
+            std::clamp(progressIni.GetFloat(progressSection, "RelativeHeight", 0.0625f), 0.0f, 10.0f);
+        progressFramesCountX = std::clamp(
+            static_cast<int32_t>(progressIni.GetFloat(progressSection, "HorisontalFramesCount", 8)), 1, 64);
+        progressFramesCountY =
+            std::clamp(static_cast<int32_t>(progressIni.GetFloat(progressSection, "VerticalFramesCount", 8)), 1, 64);
+        if (progressView && progressView->ReadString("TIPS", "font", str, sizeof(str) - 1, ""))
+        {
+            progressTips.configured = true;
+            progressTips.font = LoadFont(str);
+            if (progressTips.font < 0)
+                core.Trace("ERROR: ProgressView.ini [TIPS]: cannot load the font %s: loading tips are not drawn", str);
+            progressTips.lineSpace = static_cast<float>(progressView->GetInt("TIPS", "lineSpace", 50));
+            progressTips.width = progressView->GetFloat("TIPS", "RelativeWidth", 0.5f);
+            progressTips.color = static_cast<uint32_t>(progressView->GetInt("TIPS", "color", -1));
+            progressTips.scale = progressView->GetFloat("TIPS", "scale", 2.5f);
+            progressTips.posX = progressView->GetFloat("TIPS", "RelativePosX", 0.5f);
+            progressTips.posY = progressView->GetFloat("TIPS", "RelativePosY", 0.8f);
+        }
 
         CreateSphere();
         auto *pScriptRender = static_cast<VDATA *>(core.GetScriptVariable("Render"));
@@ -5104,6 +5108,43 @@ void Renderer::SetTipsImage(const char *image)
 char *Renderer::GetTipsImage()
 {
     return progressTipsImage;
+}
+
+void Renderer::LoadProgressTips()
+{
+    progressTips.lines.clear();
+    if (!progressTips.configured)
+        return;
+    VDATA *answer = core.Event("Tips_GetText");
+    const char *text = nullptr;
+    if (!answer || !answer->Get(text))
+    {
+        core.Trace("ERROR: Tips_GetText answered no text: the loading screen shows no tip");
+        return;
+    }
+    if (progressTips.font < 0 || !text)
+        return;
+    D3DVIEWPORT9 vp;
+    GetViewport(&vp);
+    const float scale = progressTips.scale * float(vp.Width) / storm::render::ProgressTips::kDesignWidth;
+    progressTips.lines = storm::render::ProgressTips::Wrap(
+        text, static_cast<int32_t>(progressTips.width * float(vp.Width)),
+        [&](const std::string &line) { return StringWidth(line, progressTips.font, scale); });
+}
+
+void Renderer::DrawProgressTips()
+{
+    if (progressTips.lines.empty())
+        return;
+    D3DVIEWPORT9 vp;
+    GetViewport(&vp);
+    const float design = float(vp.Width) / storm::render::ProgressTips::kDesignWidth;
+    const auto x = static_cast<int32_t>(progressTips.posX * float(vp.Width));
+    const float y = progressTips.posY * float(vp.Height);
+    for (size_t i = 0; i < progressTips.lines.size(); ++i)
+        ExtPrint(progressTips.font, progressTips.color, 0, PR_ALIGN_CENTER, true, progressTips.scale * design, 0, 0, x,
+                 static_cast<int32_t>(y + float(i) * progressTips.lineSpace * design), "%s",
+                 progressTips.lines[i].c_str());
 }
 
 void Renderer::StartProgressView()

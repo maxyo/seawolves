@@ -211,6 +211,9 @@ uint64_t Fader::ProcessMessage(MESSAGE &message)
         }
         break;
     }
+    case FADER_LOAD_PROCESS:
+        rs->LoadProgressTips();
+        break;
     case FADER_PICTURE0: {
         if (textureBackID >= 0 && rs)
             rs->TextureRelease(textureBackID);
