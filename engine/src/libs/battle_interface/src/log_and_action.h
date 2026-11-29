@@ -1,6 +1,7 @@
 #pragma once
 
 #include "bi_utils.h"
+#include "log_pictures.hpp"
 
 class ILogAndActions : public Entity
 {
@@ -82,4 +83,6 @@ class ILogAndActions : public Entity
 
     BITextInfo m_ActionHint1;
     BITextInfo m_ActionHint2;
+
+    LogPictures m_pictures;
 };

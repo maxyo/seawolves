@@ -156,6 +156,7 @@ void ILogAndActions::Execute(uint32_t delta_time)
         }
         top += m_nStringOffset;
     }
+    m_pictures.Execute(delta_time);
 }
 
 uint64_t ILogAndActions::ProcessMessage(MESSAGE &message)
@@ -218,6 +219,7 @@ uint64_t ILogAndActions::ProcessMessage(MESSAGE &message)
         const auto bfc = message.Long();
         const auto bls = message.Long();
         Create(bfc != 0, bls != 0);
+        m_pictures.Configure(rs, AttributesPointer);
     }
     break;
     case LOG_AND_ACTIONS_CHANGE: {
@@ -248,6 +250,25 @@ uint64_t ILogAndActions::ProcessMessage(MESSAGE &message)
         }
     }
     break;
+    case LOG_ADD_PIC: {
+        const std::string &text = message.String();
+        m_pictures.AddPicture(text, message.Long());
+    }
+    break;
+    case LOG_TIME_SPEED: {
+        const std::string &text = message.String();
+        m_pictures.SetTimeSpeed(text, message.Long() != 0);
+    }
+    break;
+    case LOG_LEVEL_UP: {
+        const std::string &text = message.String();
+        const std::string &rank = message.String();
+        m_pictures.LevelUp(text, rank);
+    }
+    break;
+    case LOG_REFRESH_PIC:
+        m_pictures.Refresh(AttributesPointer);
+        break;
     }
     return 0;
 }
@@ -312,6 +333,7 @@ void ILogAndActions::Realize(uint32_t delta_time)
     // Show log strings
     if (m_bShowLogStrings)
     {
+        m_pictures.Draw();
         if (m_sRoot == nullptr)
             return;
         auto *ptr = m_sRoot;
@@ -466,6 +488,7 @@ void ILogAndActions::Release()
     if (storm::android::seaQuickAction.frame().host == GetId()) storm::android::seaQuickAction.update({});
 #endif
     TEXTURE_RELEASE(rs, m_idIconTexture);
+    m_pictures.Release();
 
     rs->UnloadFont(m_fontID);
     while (m_sRoot != nullptr)
