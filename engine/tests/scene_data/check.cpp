@@ -106,6 +106,20 @@ TEST_CASE("model materials: an atlas colour texture and its region")
     }
 }
 
+TEST_CASE("model materials: the world map's sea")
+{
+    Report report;
+    const ModelSidecar sidecar = ParseModelSidecar(
+        R"({"models": {"sea": {"wdm_material": 1, "ocean_mask": "WorldMap/mask.dds", "small_normal_map": "s.dds",
+                               "foam_noise_map": "f.dds", "cloud_texture": "c.dds"}, "land": {}}})",
+        report);
+    REQUIRE((report.ok() && report.unknown_keys.empty()));
+    const ModelMaterial &sea = sidecar.models.at("sea");
+    CHECK((sea.wdm_material && sea.ocean_mask == "WorldMap/mask.dds" && sea.small_normal_map == "s.dds"));
+    CHECK((sea.foam_noise_map == "f.dds" && sea.cloud_texture == "c.dds" && sea.medium_normal_map.empty()));
+    CHECK(!sidecar.models.at("land").wdm_material);
+}
+
 TEST_CASE("mesh LOD profiles")
 {
     Report report;

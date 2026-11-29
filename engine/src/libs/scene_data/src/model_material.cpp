@@ -144,6 +144,17 @@ void ReadMaterial(Reader &reader, const Json &object, const std::string &path, M
             reader.Float(value, child, material.base_tiling);
         else if (key == "normal_strength")
             reader.Float(value, child, material.normal_strength);
+        else if (key == "wdm_material")
+            reader.Bool(value, child, material.wdm_material);
+        else if (std::string *map = key == "ocean_mask"            ? &material.ocean_mask
+                                    : key == "large_normal_map"    ? &material.large_normal_map
+                                    : key == "medium_normal_map"   ? &material.medium_normal_map
+                                    : key == "small_normal_map"    ? &material.small_normal_map
+                                    : key == "foam_noise_map"      ? &material.foam_noise_map
+                                    : key == "cloud_texture"       ? &material.cloud_texture
+                                    : key == "cloud_noise_texture" ? &material.cloud_noise_texture
+                                                                   : nullptr)
+            reader.String(value, child, *map);
         else if (key == "emission" || key == "metallic" || key == "roughness")
         {
             if (reader.Float(value, child, number))
