@@ -406,8 +406,8 @@ void clearPostEventsForEvent(NativeCall &call, const Args &args)
 // (CopyAttributes replaces dst).
 void appendAttributes(ATTRIBUTES *dst, const ATTRIBUTES *src)
 {
-    if (DATA *target = src->GetReference())
-        dst->SetReference(target);
+    if (const auto *held = static_cast<const DATA *>(src->GetHeld()))
+        dst->Hold(*held);
     else if (src->HasValue())
         dst->SetValue(std::string_view(src->GetValue()));
     for (size_t i = 0; i < src->GetAttributesNum(); ++i)

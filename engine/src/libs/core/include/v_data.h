@@ -2,6 +2,8 @@
 
 #include "entity.h"
 
+#include <memory>
+
 class DATA;
 
 class VDATA
@@ -10,6 +12,9 @@ class VDATA
     VDATA(){};
 
     virtual ~VDATA(){};
+
+    // A copy of this value (an attribute's held value is copied with its tree, ATTRIBUTES::Copy).
+    [[nodiscard]] virtual std::unique_ptr<VDATA> Clone() const = 0;
 
     virtual DATA *GetReference() = 0;
     virtual void SetReference(DATA *pRef) = 0;

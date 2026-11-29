@@ -102,6 +102,41 @@ class ReferenceIndex
         for (uint32_t n = 0; n < new_arrays_.size() && unresolved_ != 0; ++n)
             if (new_arrays_[n]->GetType() == VAR_OBJECT)
                 VisitObjects(new_arrays_[n], kNewArrayPlace + n);
+
+        // The objects' roots, for Locate.
+        for (uint32_t n = 0; n < count; ++n)
+            if (const VarInfo *info = variables.GetVarX(n);
+                info != nullptr && info->value != nullptr && info->type == VAR_OBJECT && (!saved || saved(*info)))
+                AddRoots(info->value.get(), n);
+        for (uint32_t n = 0; n < new_arrays_.size(); ++n)
+            if (new_arrays_[n]->GetType() == VAR_OBJECT)
+                AddRoots(new_arrays_[n], kNewArrayPlace + n);
+    }
+
+    // Where any attribute of a saved object is (an attribute holding an aref, a posted event's attribute argument):
+    // found from the attribute up, not indexed ahead as the targets of `aref` values are. Nothing for an attribute of
+    // no saved object.
+    std::optional<AttributePlace> Locate(const ATTRIBUTES *target) const
+    {
+        std::vector<const ATTRIBUTES *> steps;
+        const ATTRIBUTES *root = target;
+        for (; root->GetParent() != nullptr; root = root->GetParent())
+            steps.push_back(root);
+        const auto owner = roots_.find(root);
+        if (owner == roots_.end())
+            return {};
+        AttributePlace place{owner->second, {}, false};
+        for (auto step = steps.rbegin(); step != steps.rend(); ++step)
+        {
+            const std::string_view name = (*step)->GetThisName() ? (*step)->GetThisName() : "";
+            // a step a path cannot name again: empty, holding a dot, or the codec's empty name
+            place.nameless = place.nameless || (*step)->GetThisNameCode() == 0 || name.empty() ||
+                             name.find('.') != std::string_view::npos;
+            if (!place.path.empty())
+                place.path += '.';
+            place.path += (*step)->GetThisName();
+        }
+        return place;
     }
 
     // The variable the reference chain starting at the `ref` variable `reference` ends in;
@@ -221,6 +256,19 @@ class ReferenceIndex
             attributes_.try_emplace(value->AttributesClass, std::nullopt);
     }
 
+    void AddRoots(DATA *value, uint32_t variable)
+    {
+        if (!value->IsArray())
+        {
+            if (value->AttributesClass != nullptr)
+                roots_.try_emplace(value->AttributesClass, VariablePlace{variable, kNoElement});
+            return;
+        }
+        for (uint32_t i = 0; i < value->GetArraySize(); ++i)
+            if (const ATTRIBUTES *root = value->GetArrayElement(i)->AttributesClass)
+                roots_.try_emplace(root, VariablePlace{variable, i});
+    }
+
     void VisitObjects(DATA *value, uint32_t variable)
     {
         if (!value->IsArray())
@@ -266,5 +314,6 @@ class ReferenceIndex
     // The targets of the saved `aref` values; a value once a saved object owns the address.
     std::unordered_map<const ATTRIBUTES *, std::optional<AttributePlace>> attributes_;
     size_t unresolved_ = 0;
+    std::unordered_map<const ATTRIBUTES *, VariablePlace> roots_; // the saved objects' root attributes
 };
 } // namespace storm::save

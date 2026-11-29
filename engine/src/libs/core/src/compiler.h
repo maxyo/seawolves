@@ -256,6 +256,8 @@ class COMPILER : public VIRTUAL_COMPILER, public storm::script::Program
     // Caribbean Legend's engine: another type is an error and the left operand keeps its value.
     bool BitOperand(DATA *pV, int64_t &value);
     static DATA *Deref(DATA *pV);
+    // obj.attr := value (MOVE_HOLD): the attribute holds a copy of the value; false after a script error.
+    bool HoldInAttribute(ATTRIBUTES &attribute, DATA *source);
     static ATTRIBUTES *AttributesOf(DATA *pV);
     bool PushAttributeChild(DATA *result, DATA *variable, int32_t index);
     bool AccessName(DATA *variable, std::string &name);

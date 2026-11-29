@@ -2337,6 +2337,35 @@ DATA *COMPILER::Deref(DATA *pV)
     return pV->pReference ? pV->pReference->GetVarPointer() : nullptr;
 }
 
+bool COMPILER::HoldInAttribute(ATTRIBUTES &attribute, DATA *source)
+{
+    DATA *value = Deref(source);
+    if (value == nullptr)
+    {
+        SetError("':=': the value is an unset reference");
+        return false;
+    }
+    if (value->IsArray() || value->GetType() == VAR_OBJECT)
+    {
+        // A whole variable is held as a reference to it (the actor of a dynamic object); a copy of an object or array
+        // is not made (Caribbean Legend's scripts never hold one).
+        if (source->GetType() == VAR_REFERENCE)
+        {
+            attribute.SetReference(value);
+            return true;
+        }
+        SetError("':=': an attribute cannot hold a copy of %s", value->IsArray() ? "an array" : "an object");
+        return false;
+    }
+    if (value->GetType() == VAR_PTR)
+    {
+        SetError("':=': an attribute cannot hold a pointer");
+        return false;
+    }
+    attribute.Hold(*value);
+    return true;
+}
+
 int32_t COMPILER::IntValue(DATA *pV)
 {
     DATA *value = Deref(pV);
@@ -4241,13 +4270,16 @@ bool COMPILER::CompileBlock(SEGMENT_DESC &Segment, bool &bFunctionBlock, uint32_
 
             break;
 
-        case OP_COLON_EQUAL: // CL: assignment that keeps the value's type; attributes hold text anyway
+        case OP_COLON_EQUAL: // CL: an attribute holds the value (HighSeas state model), a variable is assigned
         case OP_EQUAL:
             if (inout == 0 && !bDebugExpressionRun)
                 break; // skip global vars initialization
             CompileExpression(Segment);
 
-            CompileToken(Segment, MOVE);
+            CompileToken(Segment, Token_type == OP_COLON_EQUAL &&
+                                          storm::gameProfileFacts().state_model == storm::StateModel::HighSeas
+                                      ? MOVE_HOLD
+                                      : MOVE);
             CompileToken(Segment, LEFT_OPERAND);
             CompileToken(Segment, STACK_TOP);
             CompileToken(Segment, STACK_POP_VOID);
@@ -4973,6 +5005,7 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
     entid_t eid;
     ATTRIBUTES *pLeftOperandAClass;
     bool quietAp = false; // the MOVEAP is a MOVEAP_QUIET
+    bool hold = false; // the MOVE is a MOVE_HOLD
     DATA *pLeftOperandElement = nullptr; // a[i][j] = ...: the element itself
     bool bDebugWaitForThisFunc;
     DATA *pVDst;
@@ -5994,8 +6027,9 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
             pVDst->SetReference(pVSrc->GetVarPointer());
 
             break;
+        case MOVE_HOLD:
         case MOVE:
-
+            hold = Token_type == MOVE_HOLD;
             pVDst = nullptr;
             pVSrc = nullptr;
             if (pLeftOperandElement)
@@ -6084,9 +6118,14 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
 
                 ExpressionResult.ClearType();
                 ExpressionResult.Copy(pVSrc);
+                if (hold)
+                {
+                    if (!HoldInAttribute(*pLeftOperandAClass, pVSrc))
+                        return false;
+                }
                 // an object (a variable, a reference to one or a literal) assigned to an attribute
                 // replaces the attribute's value and children with a copy of the object's tree
-                if (DATA *object = Deref(pVSrc); object && object->GetType() == VAR_OBJECT && !object->IsArray())
+                else if (DATA *object = Deref(pVSrc); object && object->GetType() == VAR_OBJECT && !object->IsArray())
                 {
                     if (!object->GetAClass())
                     {
@@ -6404,6 +6443,13 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
                     pV->SetReference(target);
                     break;
                 }
+                if (auto *held = static_cast<DATA *>(rAP->GetHeld()))
+                {
+                    // an attribute that holds a value (`:=`) reads as that value
+                    pV->ClearType();
+                    pV->Copy(held);
+                    break;
+                }
                 pV->SetText(rAP->HasValue() ? std::string_view(rAP->GetValue()) : std::string_view());
                 break;
             default:
@@ -6574,7 +6620,14 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
                 }
                 break;
             }
-            if (attribute != nullptr)
+            if (auto *held = attribute != nullptr ? static_cast<DATA *>(attribute->GetHeld()) : nullptr;
+                held != nullptr && held->GetType() != VAR_REFERENCE)
+            {
+                // a held value converts to the type itself, without a text between
+                pV->ClearType();
+                pV->Copy(held);
+            }
+            else if (attribute != nullptr)
             {
                 pV->ClearType();
                 pV->Set(to_string(attribute->GetThisAttr()));
@@ -7620,7 +7673,7 @@ bool COMPILER::LoadState(const std::vector<char> &raw, const storm::save::Parsed
             DATA &array = newArrays_.emplace_back();
             array.SetVCompiler(this);
             return &array;
-        });
+        }, state.format);
     storm::save::applyAttributeReferences(state.attributeReferences, VarTab, loadedNewArrays, report);
 #ifdef STORM_SCENE_SWEEP
     WriteStateDump("load"); // the state as loaded, before the game's OnLoad runs

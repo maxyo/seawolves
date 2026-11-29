@@ -3,6 +3,7 @@
 
 #include <charconv>
 #include <cmath>
+#include <stdexcept>
 
 #include "platform/platform.hpp"
 #include "string_compare.hpp"
@@ -285,6 +286,82 @@ bool ATTRIBUTES::SetAttributeUseInt(const char *name, int64_t val)
         return SetAttribute(name, text) != 0;
     SetValue(text);
     return true;
+}
+
+// A copy of a value an attribute holds: a number, a text, a function, a `ref` (the same variable) or an `aref` (the
+// same attribute). Not the copy constructor: that one copies an aref's attribute tree.
+std::unique_ptr<VDATA> DATA::Clone() const
+{
+    auto copy = std::make_unique<DATA>(Data_type);
+    copy->pVCompiler = pVCompiler;
+    switch (Data_type)
+    {
+    case VAR_INTEGER:
+        copy->lValue = lValue;
+        break;
+    case VAR_FLOAT:
+        copy->fValue = fValue;
+        break;
+    case VAR_STRING:
+    case VAR_FREF:
+        copy->sValue = sValue;
+        break;
+    case VAR_REFERENCE:
+        copy->pReference = pReference;
+        break;
+    case VAR_AREFERENCE:
+        copy->CopyAReference(*this);
+        break;
+    default:
+        // The VM holds only these (COMPILER::HoldInAttribute); a save's held value is checked where the file enters.
+        throw std::logic_error("an attribute cannot hold a value of type " + std::to_string(Data_type));
+    }
+    return copy;
+}
+
+void ATTRIBUTES::Hold(const DATA &value)
+{
+    std::unique_ptr<VDATA> held = value.Clone();
+    const auto &data = static_cast<const DATA &>(*held);
+    std::optional<std::string> text;
+    switch (data.Data_type)
+    {
+    case VAR_INTEGER: {
+        DATA rendered(VAR_INTEGER);
+        rendered.lValue = data.lValue;
+        rendered.Convert(VAR_STRING);
+        text = rendered.sValue;
+        break;
+    }
+    case VAR_FLOAT:
+        text = storm::script::Numbers::attributeText(data.fValue);
+        break;
+    case VAR_STRING:
+    case VAR_FREF: // a function's name: obj.attr(...) calls it
+        text = data.sValue;
+        break;
+    default:
+        break; // a reference has no text: a read gives the reference
+    }
+    SetHeld(std::move(held), std::move(text));
+}
+
+void ATTRIBUTES::SetReference(DATA *target)
+{
+    if (target == nullptr)
+    {
+        SetHeld(nullptr, std::nullopt);
+        return;
+    }
+    DATA reference(VAR_REFERENCE);
+    reference.SetReference(target);
+    Hold(reference);
+}
+
+DATA *ATTRIBUTES::GetReference() const noexcept
+{
+    auto *held = static_cast<DATA *>(GetHeld());
+    return held != nullptr && held->GetType() == VAR_REFERENCE ? held->GetReference() : nullptr;
 }
 
 void DATA::SetAReference(ATTRIBUTES *pARef)
@@ -999,7 +1076,16 @@ bool DATA::Convert(S_TOKEN_TYPE type)
     char buffer[128];
     if (Data_type == VAR_AREFERENCE && (type == VAR_STRING || type == VAR_INTEGER || type == VAR_FLOAT))
     {
-        // the attribute's value (CL passes attribute references where values are expected)
+        // the attribute's value (CL passes attribute references where values are expected); a held value converts
+        // itself, without a text between
+        if (auto *held = AttributesClass ? static_cast<DATA *>(AttributesClass->GetHeld()) : nullptr;
+            held != nullptr && held->Data_type != VAR_REFERENCE && held->Data_type != VAR_AREFERENCE)
+        {
+            DATA value(*held);
+            ClearType();
+            Copy(&value);
+            return Convert(type);
+        }
         const std::string text = AttributesClass ? to_string(AttributesClass->GetThisAttr()) : std::string();
         ClearType();
         Set(text);

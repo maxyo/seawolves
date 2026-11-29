@@ -143,12 +143,14 @@ class COMPILER final : public VIRTUAL_COMPILER
         for (const auto &name : state.codec)
             SCodec.Convert(name.c_str());
         const auto report = [this](const std::string &line) { errors.push_back(line); };
-        const std::vector<DATA *> loaded =
-            storm::save::applyVariables(bytes.data(), bytes.size(), state.variables, VarTab, &SCodec, report, [this] {
+        const std::vector<DATA *> loaded = storm::save::applyVariables(
+            bytes.data(), bytes.size(), state.variables, VarTab, &SCodec, report,
+            [this] {
                 DATA &array = newArrays.emplace_back();
                 array.SetVCompiler(this);
                 return &array;
-            });
+            },
+            state.format);
         storm::save::applyAttributeReferences(state.attributeReferences, VarTab, loaded, report);
     }
 };
@@ -726,7 +728,7 @@ void wideRoundTrip()
         game.VarTab.GetVar(3)->value->GetArrayElement(0)->SetInteger(big); // saved converted to the array's float
         image = game.save();
     }
-    const uint8_t head[] = {0xff, 0xff, 0xff, 0xff, 0xff, 1, 0, 0, 0};
+    const uint8_t head[] = {0xff, 0xff, 0xff, 0xff, 0xff, storm::save::kWideFormat, 0, 0, 0};
     require(image.size() > sizeof(head) && std::equal(head, head + sizeof(head), (const uint8_t *)image.data()),
             "the wide state does not begin with its mark and format word");
     COMPILER loaded;
@@ -769,9 +771,9 @@ void otherModelRefused()
                 error.find("earlier test build") != std::string::npos,
             "an unmarked state was not refused under the wide model: " + error);
     std::vector<char> otherFormat = wide;
-    otherFormat[5] = 2;
+    otherFormat[5] = storm::save::kWideFormat + 1;
     require(!storm::save::parseState(otherFormat.data(), otherFormat.size(), state, error) &&
-                error.find("unknown format word 2") != std::string::npos,
+                error.find("unknown format word " + std::to_string(storm::save::kWideFormat + 1)) != std::string::npos,
             "a state of another wide format was not refused: " + error);
     storm::script::Numbers::select(false);
     require(storm::save::parseState(narrow.data(), narrow.size(), state, error),
@@ -781,8 +783,134 @@ void otherModelRefused()
             "a marked state was not refused under the narrow model: " + error);
 }
 
+// Attributes holding values (Caribbean Legend's `:=`, format 2): an int, a double, a text, a function, a `ref` and an
+// `aref` come back held, with their texts; a damaged holds field or held type is refused; a state of format 1 (an
+// earlier test build's) still loads, its attributes as text.
+void heldValues()
+{
+    storm::script::Numbers::select(true);
+    constexpr int64_t big = (int64_t{1} << 40) + 3;
+    const auto build = [](COMPILER &game) -> ATTRIBUTES & {
+        game.add("Characters", VAR_OBJECT, 2);
+        DATA &shop = game.add("Shop", VAR_OBJECT);
+        return *shop.GetAClass();
+    };
+    std::vector<char> image;
+    {
+        COMPILER game;
+        ATTRIBUTES &shop = build(game);
+        DATA value(VAR_INTEGER);
+        value.SetInteger(big);
+        shop.CreateAttribute("money").Hold(value);
+        DATA rate(VAR_FLOAT);
+        rate.SetFloat(0.1);
+        shop.CreateAttribute("rate").Hold(rate);
+        DATA name(VAR_STRING);
+        name.Set("Tortuga");
+        shop.CreateAttribute("name").Hold(name);
+        DATA function(VAR_FREF);
+        function.SetFref("Shop_Price");
+        shop.CreateAttribute("price").Hold(function);
+        shop.CreateAttribute("owner").SetReference(game.VarTab.GetVar(0)->value->GetArrayElement(1));
+        ATTRIBUTES *id = game.VarTab.GetVar(0)->value->GetAClass(1)->CreateSubAClass(
+            game.VarTab.GetVar(0)->value->GetAClass(1), "ship.name");
+        id->SetValue(std::string_view("Black Pearl"));
+        DATA aref(VAR_AREFERENCE);
+        aref.SetAReference(id);
+        shop.CreateAttribute("ship").Hold(aref);
+        shop.CreateAttribute("plain").SetValue(std::string_view("text"));
+        image = game.save();
+        require(game.errors.empty(), "saving held values reported: " + (game.errors.empty() ? "" : game.errors[0]));
+    }
+    COMPILER loaded;
+    ATTRIBUTES &shop = build(loaded);
+    loaded.load(image);
+    require(loaded.errors.empty(), "loading held values reported: " + (loaded.errors.empty() ? "" : loaded.errors[0]));
+    const auto held = [&](const char *name) {
+        ATTRIBUTES *attribute = shop.GetAttributeClass(name);
+        require(attribute != nullptr, std::string("attribute ") + name + " is missing");
+        return static_cast<DATA *>(attribute->GetHeld());
+    };
+    int64_t integerValue = 0;
+    double realValue = 0;
+    require(held("money") && held("money")->GetType() == VAR_INTEGER && held("money")->Get(integerValue) &&
+                integerValue == big && shop.GetAttributeClass("money")->GetValue() == std::to_string(big),
+            "a held int did not come back");
+    require(held("rate") && held("rate")->GetType() == VAR_FLOAT && held("rate")->Get(realValue) && realValue == 0.1 &&
+                shop.GetAttributeClass("rate")->GetValue() == "0.1",
+            "a held double did not come back");
+    require(held("name") && held("name")->GetType() == VAR_STRING &&
+                shop.GetAttributeClass("name")->GetValue() == "Tortuga",
+            "a held text did not come back");
+    require(held("price") && held("price")->GetType() == VAR_FREF &&
+                shop.GetAttributeClass("price")->GetValue() == "Shop_Price",
+            "a held function did not come back");
+    require(shop.GetAttributeClass("owner")->GetReference() == loaded.VarTab.GetVar(0)->value->GetArrayElement(1),
+            "a held ref did not come back");
+    require(held("ship") && held("ship")->GetType() == VAR_AREFERENCE && held("ship")->AttributesClass &&
+                held("ship")->AttributesClass->GetValue() == "Black Pearl",
+            "a held aref did not come back");
+    require(!held("plain") && shop.GetAttributeClass("plain")->GetValue() == "text", "a text attribute came back held");
+    require(loaded.save() == image, "the loaded held values save differently");
+
+    // Damaged: find the holds field of "money" (its int follows: type 6, then the value).
+    const auto refused = [&](std::vector<char> bytes, const char *what, const char *reason) {
+        storm::save::ParsedState state;
+        std::string error;
+        require(!storm::save::parseState(bytes.data(), bytes.size(), state, error) &&
+                    error.find(reason) != std::string::npos,
+                std::string(what) + " was not refused for its reason: " + error);
+    };
+    const char needle[] = {6, 0, 0, 0};
+    std::vector<char> pattern(needle, needle + 4);
+    const int64_t bigBytes = big;
+    pattern.insert(pattern.end(), (const char *)&bigBytes, (const char *)&bigBytes + 8);
+    const auto at = std::search(image.begin(), image.end(), pattern.begin(), pattern.end());
+    require(at != image.end() && at != image.begin() && at[-1] == 1, "the held int's bytes were not found");
+    std::vector<char> damaged = image;
+    damaged[at - image.begin() - 1] = 2;
+    refused(damaged, "a holds field of 2", "attribute holds 2");
+    damaged = image;
+    damaged[at - image.begin()] = VAR_OBJECT;
+    refused(damaged, "a held object", "attribute holds a value of type");
+
+    // Format 1: the same tree without holds fields, no section.
+    storm::save::StateWriter out(loaded);
+    out.vdword(storm::save::kWideMark);
+    const uint32_t one = 1;
+    out.data(&one, sizeof(one));
+    out.string("PROGRAM\\");
+    out.vdword(loaded.SCodec.GetNum());
+    for (uint32_t n = 0; n < loaded.SCodec.GetNum(); n++)
+        out.string(n == 0 ? loaded.SCodec.Get() : loaded.SCodec.GetNext());
+    out.vdword(1);
+    out.string("seadogs.c");
+    out.vdword(1);
+    out.string("Shop");
+    const uint32_t object = VAR_OBJECT, single = 1;
+    out.data(&object, sizeof(object));
+    out.data(&single, sizeof(single));
+    const uint64_t entity = 0;
+    out.data(&entity, sizeof(entity));
+    out.vdword(1); // root: one child
+    out.vdword(loaded.SCodec.Convert("root"));
+    out.string(nullptr);
+    out.vdword(0);
+    out.vdword(loaded.SCodec.Convert("money"));
+    out.string("5");
+    const std::vector<char> old = out.take();
+    COMPILER earlier;
+    earlier.add("Shop", VAR_OBJECT);
+    earlier.load(old);
+    ATTRIBUTES *money = earlier.VarTab.GetVar(0)->value->GetAClass()->GetAttributeClass("money");
+    require(earlier.errors.empty() && money && !money->GetHeld() && money->GetValue() == "5",
+            "a format 1 state did not load its attributes as text");
+    storm::script::Numbers::select(false);
+}
+
 int main()
 {
+    heldValues();
     narrowLayout();
     wideRoundTrip();
     otherModelRefused();

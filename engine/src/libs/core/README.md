@@ -44,3 +44,18 @@ refused.
 An array's elements live in a `std::deque` behind a pointer (`DATA::ArrayPTR`, `ArrayElements`): growing it (`+=`, `SetArraySize`, `@a = n`) never
 moves an element, so a `ref` to one stays valid. Not covered: shrinking destroys the elements past the new size, and a
 `ref` to one of them dangles (Caribbean Legend's engine keeps each element alive behind a shared pointer).
+
+## Attribute values and saved events
+
+The game profile's `state_model` says what the script state holds besides variables and text attributes:
+
+- **Storm** (To Each His Own): an attribute holds a text; `:=` is `=`; event handlers and posted events are not part
+  of a save (the scripts set their handlers again when a save loads).
+- **HighSeas** (Caribbean Legend, as its own engine): `obj.attr := value` (opcode `MOVE_HOLD`) makes the attribute
+  hold a copy of the value (`ATTRIBUTES::Hold`): an int, a float, a text, a function reference, or a `ref` / `aref`
+  (an object or an array is refused; a `ref` to one is held as that reference). Reading the attribute gives the value
+  itself, `obj.attr$int(d)` and an aref's conversions convert it without a text between; its text (what engine code,
+  `GetAttributeValue` and dumps read) is the value's text by the number model (a function: its name; a reference:
+  none). Any text written to the attribute (`=`, engine setters) drops the held value; deleting the attribute drops
+  it; copying the tree (`CopyAttributes`, `obj = other`) copies it. Our VM has no uint or bool type: such a value is
+  an int. A dynamic object's actor (`ATTRIBUTES::SetReference`) is a held `ref` under both models.

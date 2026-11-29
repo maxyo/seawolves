@@ -66,6 +66,14 @@ enum class NumberModel : uint8_t
     Wide,   // 64-bit ints, doubles
 };
 
+// What the script state holds beyond values and text attributes (core README "Attribute values and saved events").
+enum class StateModel : uint8_t
+{
+    Storm,    // attributes hold text only; handlers and posted events are not part of a save
+    HighSeas, // Caribbean Legend's engine: `:=` makes an attribute hold a script value; a save keeps the handlers
+              // and the posted events
+};
+
 struct GameProfileFacts
 {
     std::string_view name;
@@ -88,6 +96,7 @@ struct GameProfileFacts
     // findSubStr also ignores the case of Latin and Cyrillic letters); otherwise bytes. GetSymbol and @ count
     // characters for every game.
     bool text_positions_in_characters;
+    StateModel state_model;
 };
 
 namespace profile_rows
@@ -120,9 +129,10 @@ inline constexpr std::array<GameProfileFacts, 2> kGameProfiles = {{
      true,
      false,
      NumberModel::Narrow,
-     false},
+     false,
+     StateModel::Storm},
     {"Caribbean Legend", "caribbean_legend", 2230981, profile_rows::kCaribbeanLegendReturns,
-     profile_rows::kCaribbeanLegendIds, false, false, true, NumberModel::Wide, true},
+     profile_rows::kCaribbeanLegendIds, false, false, true, NumberModel::Wide, true, StateModel::HighSeas},
 }};
 
 constexpr const GameProfileFacts &gameProfileFacts(GameProfile profile)

@@ -53,6 +53,7 @@ class DATA final : public VDATA
 {
     friend COMPILER;
     friend storm::save::StateWriter;
+    friend ATTRIBUTES; // Hold renders the value it copies
 
     VIRTUAL_COMPILER *pVCompiler;
     S_TOKEN_TYPE Data_type;
@@ -112,6 +113,7 @@ class DATA final : public VDATA
     DATA(S_TOKEN_TYPE _element_type);
     DATA(uint32_t num_of_elements, S_TOKEN_TYPE _element_type);
     ~DATA() override;
+    [[nodiscard]] std::unique_ptr<VDATA> Clone() const override;
     void Set(int32_t value) override
     {
         SetInteger(value);

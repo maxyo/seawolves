@@ -10,6 +10,7 @@
 #include "storm_assert.h"
 
 class DATA;
+class VDATA;
 
 class VSTRING_CODEC
 {
@@ -69,10 +70,17 @@ class ATTRIBUTES final
     [[deprecated("Pass attribute value by string_view instead")]]
     void SetValue(const char *new_value);
     void SetValue(const std::string_view &new_value);
-    // A script reference (CL's typed attributes, DynamicObject_SetActorNative): the attribute names a script variable
-    // as a `ref` does, and has no text. Setting a text value makes it plain again.
+    // A held script value (core README "Attribute values and saved events"): Caribbean Legend's `:=` makes an
+    // attribute hold a copy of a value, which reads give back as it is; its text is the value's text (a function
+    // reference: the function's name; a reference: none). The tree's copy copies it; setting a text drops it.
+    // Hold, SetReference and GetReference are defined with DATA (data.cpp).
+    void Hold(const DATA &value);
+    // Holds a `ref` to `target` (DynamicObject_SetActorNative); nullptr drops a held value.
     void SetReference(DATA *target);
+    // The variable a held `ref` names, else nullptr.
     [[nodiscard]] DATA *GetReference() const noexcept;
+    // The held value, or nullptr: a DATA.
+    [[nodiscard]] VDATA *GetHeld() const noexcept;
     [[nodiscard]] size_t GetAttributesNum() const;
     [[nodiscard]] ATTRIBUTES *GetAttributeClass(const std::string_view &name) const;
     [[nodiscard]] ATTRIBUTES *GetAttributeClass(uint32_t n) const;
@@ -130,7 +138,8 @@ private:
     uint32_t nameCode_{};
     uint32_t slot_; // see Handle
     std::optional<std::string> value_;
-    DATA *reference_{}; // see SetReference
+    std::unique_ptr<VDATA> held_; // see Hold
+    void SetHeld(std::unique_ptr<VDATA> held, std::optional<std::string> text);
     std::vector<std::unique_ptr<ATTRIBUTES>> attributes_;
     // The name codes of attributes_, in their order: a lookup scans these, not the children themselves.
     std::vector<uint32_t> codes_;

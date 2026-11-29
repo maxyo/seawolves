@@ -31,13 +31,12 @@
 //   aref              vdword variable (0xffffffff = empty), vdword element, string path
 //   fref              string function name (null = a null function reference)
 // Under the wide number model (script_numbers.hpp) the state begins with vdword kWideMark (bytes ff ff ff ff ff), a
-// program directory length no state can hold, and uint32 kWideFormat; its int values are int64, its floats double.
-// parseState refuses a state of the other model.
-// The `new` arrays the references reach follow the globals as variables of their own (save_references.hpp); a
-// reference to one names its place, kNewArrayPlace + n.
-//   after the variables and the `new` arrays, only when an attribute holds a script reference
-//   (ATTRIBUTES::SetReference): vdword n, n times: the attribute as an aref (never empty), the target as a ref. An
-//                     engine without this section refuses such a state ("bytes after the last variable").
+// program directory length no state can hold, and uint32 format; its int values are int64, its floats double.
+// parseState refuses a state of the other model. Format 1: as above. Format 2 (kWideFormat, written now):
+//   attribute         vdword children, vdword name code, vdword holds; holds 0: string value; holds 1: uint32 type
+//                     (int, float, string, fref) and a value of it (a held value, ATTRIBUTES::Hold); then the children
+//   the attribute references section is always there (vdword 0 when empty), each target with its uint32 type: ref
+//                     (ref layout) or aref (aref layout)
 
 #include "attributes.h"
 #include "data.h"
@@ -48,6 +47,7 @@
 
 #include <spdlog/spdlog.h>
 
+#include <algorithm>
 #include <cstring>
 #include <functional>
 #include <optional>
@@ -62,7 +62,8 @@ inline constexpr uint32_t kNoIndex = 0xffffffff;
 // Deeper attribute trees than any game writes; bounds the recursion on a damaged file.
 inline constexpr size_t kMaxAttributeDepth = 512;
 inline constexpr uint32_t kWideMark = 0xffffffff;
-inline constexpr uint32_t kWideFormat = 1;
+inline constexpr uint32_t kWideFormat = 2;
+inline constexpr uint32_t kHeldValuesFormat = 2; // the first format whose attributes say whether they hold a value
 
 static_assert(sizeof(S_TOKEN_TYPE) == sizeof(uint32_t), "the save stores the variable type as 4 bytes");
 
@@ -114,8 +115,18 @@ inline bool knownType(uint32_t type)
 class StateReader
 {
   public:
-    StateReader(const char *data, size_t size, size_t position = 0) : data_(data), size_(size), position_(position)
+    // format: the wide state's format word, 0 for a narrow state.
+    StateReader(const char *data, size_t size, size_t position = 0, uint32_t format = 0)
+        : data_(data), size_(size), position_(position), format_(format)
     {
+    }
+    [[nodiscard]] uint32_t Format() const
+    {
+        return format_;
+    }
+    void SetFormat(uint32_t format)
+    {
+        format_ = format;
     }
 
     template <typename T> bool Raw(T &value)
@@ -180,6 +191,7 @@ class StateReader
     const char *data_;
     size_t size_;
     size_t position_;
+    uint32_t format_;
 };
 
 struct SavedVariable
@@ -195,13 +207,16 @@ struct SavedAttributeReference
 {
     uint32_t variable = 0;
     uint32_t element = 0;
-    std::optional<std::string> path; // nullopt: the object's root attribute
+    std::optional<std::string> path;     // nullopt: the object's root attribute
+    uint32_t targetType = VAR_REFERENCE; // VAR_REFERENCE or VAR_AREFERENCE (format 2)
     uint32_t targetVariable = 0;
     uint32_t targetElement = 0;
+    std::optional<std::string> targetPath; // an aref's attribute below its target (nullopt: the root)
 };
 
 struct ParsedState
 {
+    uint32_t format = 0; // the wide state's format word, 0 for a narrow state
     std::optional<std::string> programDirectory;
     std::vector<std::string> codec; // name codec strings in saved order (null strings are not registered)
     std::vector<std::string> segments;
@@ -247,16 +262,64 @@ inline bool fail(std::string &error, const std::string &what, const StateReader 
     return false;
 }
 
+// The value an attribute holds (format 2): uint32 type, then an int64, a double or a string (a string or a function's
+// name).
+inline bool readHeld(StateReader &in, std::optional<DATA> &held, std::string &error)
+{
+    uint32_t type;
+    if (!in.Raw(type))
+        return fail(error, "truncated held value", in);
+    switch (type)
+    {
+    case VAR_INTEGER: {
+        int64_t value;
+        if (!in.Raw(value))
+            return fail(error, "truncated held int", in);
+        held.emplace(VAR_INTEGER).SetInteger(value);
+        return true;
+    }
+    case VAR_FLOAT: {
+        double value;
+        if (!in.Raw(value))
+            return fail(error, "truncated held float", in);
+        held.emplace(VAR_FLOAT).SetFloat(value);
+        return true;
+    }
+    case VAR_STRING:
+    case VAR_FREF: {
+        std::optional<std::string> text;
+        if (!in.String(text))
+            return fail(error, "truncated held string", in);
+        if (text && !jni_text::IsUtf8(*text))
+            spdlog::warn("Deserializing invalid utf8 string: {}", *text);
+        if (type == VAR_STRING)
+            held.emplace(VAR_STRING).Set(text ? text->c_str() : nullptr);
+        else
+            held.emplace(VAR_FREF).SetFref(text.value_or(""));
+        return true;
+    }
+    default:
+        return fail(error, "attribute holds a value of type " + std::to_string(type), in);
+    }
+}
+
 // An attribute and its children. `self` (the object's root) takes the name and value itself;
 // a child is created under `parent`. Both null: the attribute is only consumed.
 inline bool readAttribute(StateReader &in, ATTRIBUTES *self, ATTRIBUTES *parent, size_t depth, std::string &error)
 {
     if (depth > kMaxAttributeDepth)
         return fail(error, "attributes nested deeper than " + std::to_string(kMaxAttributeDepth), in);
-    uint32_t children, code;
+    uint32_t children, code, holds = 0;
     std::optional<std::string> value;
-    if (!in.VDword(children) || !in.VDword(code) || !in.String(value))
+    std::optional<DATA> held;
+    if (!in.VDword(children) || !in.VDword(code) || (in.Format() >= kHeldValuesFormat && !in.VDword(holds)))
         return fail(error, "truncated attribute", in);
+    if (holds > 1)
+        return fail(error, "attribute holds " + std::to_string(holds), in);
+    if (holds == 0 && !in.String(value))
+        return fail(error, "truncated attribute", in);
+    if (holds == 1 && !readHeld(in, held, error))
+        return false;
     if (value && !jni_text::IsUtf8(*value))
         spdlog::warn("Deserializing invalid utf8 string: {}", *value);
     // Every child takes at least three bytes.
@@ -273,6 +336,8 @@ inline bool readAttribute(StateReader &in, ATTRIBUTES *self, ATTRIBUTES *parent,
         self->SetNameCode(code);
         self->SetValue(value ? value->c_str() : nullptr);
     }
+    if (node != nullptr && held)
+        node->Hold(*held);
     for (uint32_t n = 0; n < children; ++n)
         if (!readAttribute(in, nullptr, node, depth + 1, error))
             return false;
@@ -409,19 +474,26 @@ inline bool parseAttributeReferences(StateReader &in, std::vector<SavedAttribute
                                      std::string &error)
 {
     references.clear();
-    if (in.Remaining() == 0)
+    const bool typed = in.Format() >= kHeldValuesFormat; // the section is always there, its targets typed
+    if (in.Remaining() == 0 && !typed)
         return true;
     const size_t trailing = in.Remaining();
     uint32_t count;
-    if (!in.VDword(count) || count == 0)
+    if (!in.VDword(count) || (count == 0 && !typed))
         return detail::fail(error, std::to_string(trailing) + " bytes after the last variable", in);
     // Entries are kept as they are read, never counted ahead: what is held is what the file's bytes hold.
     for (uint32_t n = 0; n < count; ++n)
     {
         SavedAttributeReference reference;
         if (!in.VDword(reference.variable) || reference.variable == kNoIndex || !in.VDword(reference.element) ||
-            !in.String(reference.path) || !in.VDword(reference.targetVariable) ||
-            (reference.targetVariable != kNoIndex && !in.VDword(reference.targetElement)))
+            !in.String(reference.path) || (typed && !in.Raw(reference.targetType)))
+            return detail::fail(error, "truncated attribute reference", in);
+        if (reference.targetType != VAR_REFERENCE && reference.targetType != VAR_AREFERENCE)
+            return detail::fail(error, "attribute reference of type " + std::to_string(reference.targetType), in);
+        if (!in.VDword(reference.targetVariable) ||
+            (reference.targetVariable != kNoIndex &&
+             (!in.VDword(reference.targetElement) ||
+              (reference.targetType == VAR_AREFERENCE && !in.String(reference.targetPath)))))
             return detail::fail(error, "truncated attribute reference", in);
         references.push_back(std::move(reference));
     }
@@ -448,8 +520,11 @@ inline bool parseState(const char *data, size_t size, ParsedState &state, std::s
         uint32_t format;
         if (!in.Raw(format))
             return detail::fail(error, "truncated format word", in);
-        if (format != kWideFormat)
+        // Format 1 (an earlier test build's) still loads: its attributes hold text only.
+        if (format == 0 || format > kWideFormat)
             return detail::fail(error, "unknown format word " + std::to_string(format), in);
+        in.SetFormat(format);
+        state.format = format;
     }
     else if (marked)
     {
@@ -524,7 +599,7 @@ inline DATA *referenceTarget(VarTable &table, const std::vector<DATA *> &newArra
 inline std::vector<DATA *> applyVariables(const char *data, size_t size, const std::vector<SavedVariable> &saved,
                                           VarTable &table, VSTRING_CODEC *codec,
                                           const std::function<void(const std::string &)> &report,
-                                          const std::function<DATA *()> &newArray)
+                                          const std::function<DATA *()> &newArray, uint32_t format = 0)
 {
     const auto isScalar = [](uint32_t type) { return type == VAR_INTEGER || type == VAR_FLOAT || type == VAR_STRING; };
     struct Target
@@ -655,7 +730,7 @@ inline std::vector<DATA *> applyVariables(const char *data, size_t size, const s
         {
             if ((variable->type == VAR_REFERENCE || variable->type == VAR_AREFERENCE) != references)
                 continue;
-            StateReader in(data, size, variable->values);
+            StateReader in(data, size, variable->values, format);
             for (uint32_t element = 0; element < variable->elements; ++element)
             {
                 Sink sink{value->IsArray() ? value->GetArrayElement(element) : value, &variable->name, codec, &place};
@@ -689,9 +764,25 @@ inline void applyAttributeReferences(const std::vector<SavedAttributeReference> 
         }
         if (reference.targetVariable == kNoIndex)
             continue; // saved empty
-        if (DATA *target = detail::referenceTarget(table, newArrays, name, reference.targetVariable,
-                                                   reference.targetElement, report))
+        DATA *target =
+            detail::referenceTarget(table, newArrays, name, reference.targetVariable, reference.targetElement, report);
+        if (target == nullptr)
+            continue;
+        if (reference.targetType == VAR_REFERENCE)
+        {
             attribute->SetReference(target);
+            continue;
+        }
+        if (target->AttributesClass == nullptr)
+        {
+            report("Load: the " + name + " held an aref to a variable without attributes; left empty");
+            continue;
+        }
+        DATA aref(VAR_AREFERENCE);
+        aref.SetAReference(reference.targetPath ? target->AttributesClass->CreateSubAClass(
+                                                      target->AttributesClass, reference.targetPath->c_str())
+                                                : target->AttributesClass);
+        attribute->Hold(aref);
     }
 }
 
@@ -759,18 +850,40 @@ class StateWriter
     }
     void attributes(ATTRIBUTES *root)
     {
+        const bool holds = script::Numbers::wide(); // format 2's nodes say whether they hold a value
         if (root == nullptr)
         {
             vdword(0);       // number of subclasses
             string(nullptr); // attribute name
+            if (holds)
+                vdword(0);
             string(nullptr); // attribute value
             return;
         }
-        if (DATA *target = root->GetReference())
-            attributeReference(target);
+        auto *held = static_cast<DATA *>(root->GetHeld());
+        if (held != nullptr && (held->GetType() == VAR_REFERENCE || held->GetType() == VAR_AREFERENCE))
+        {
+            attributeReference(*held);
+            held = nullptr; // the node itself has no text
+        }
         vdword(root->GetAttributesNum()); // number of subclasses
         vdword(root->GetThisNameCode());
-        string(root->GetThisAttr());
+        if (holds)
+            vdword(held != nullptr ? 1 : 0);
+        if (held != nullptr && holds)
+        {
+            const S_TOKEN_TYPE type = held->GetType();
+            data(&type, sizeof(type));
+            value(held, true);
+        }
+        else
+        {
+            if (held != nullptr)
+                compiler_.SetError("Save: attribute '%s.%s' holds a value this save format cannot keep; its text is "
+                                   "saved",
+                                   name_, path_.c_str());
+            string(root->GetThisAttr());
+        }
         for (uint32_t n = 0; n < root->GetAttributesNum(); n++)
         {
             const size_t length = path_.size();
@@ -788,10 +901,12 @@ class StateWriter
             pathUnnamed_ = unnamed;
         }
     }
-    // The attribute references section (layout above), after the last variable; nothing when there is none.
+    // The attribute references section (layout above), after the last variable; a narrow state has it only when
+    // there is one.
     void attributeReferences()
     {
-        if (attributeReferences_.empty())
+        const bool typed = script::Numbers::wide();
+        if (attributeReferences_.empty() && !typed)
             return;
         vdword(static_cast<uint32_t>(attributeReferences_.size()));
         for (const auto &reference : attributeReferences_)
@@ -799,9 +914,14 @@ class StateWriter
             vdword(reference.variable);
             vdword(reference.element);
             string(reference.path ? reference.path->c_str() : nullptr);
+            if (typed)
+                data(&reference.targetType, sizeof(reference.targetType));
             vdword(reference.targetVariable);
-            if (reference.targetVariable != kNoIndex)
-                vdword(reference.targetElement);
+            if (reference.targetVariable == kNoIndex)
+                continue;
+            vdword(reference.targetElement);
+            if (reference.targetType == VAR_AREFERENCE)
+                string(reference.targetPath ? reference.targetPath->c_str() : nullptr);
         }
     }
 
@@ -968,9 +1088,16 @@ class StateWriter
         data(&narrow, sizeof(narrow));
     }
 
-    // An attribute of the object being written holds a script reference to `target`.
-    void attributeReference(DATA *target)
+    // An attribute of the object being written holds a `ref` or an `aref`.
+    void attributeReference(DATA &held)
     {
+        const bool aref = held.GetType() == VAR_AREFERENCE;
+        if (aref && !script::Numbers::wide())
+        {
+            compiler_.SetError("Save: attribute '%s.%s' holds an aref, which this save format cannot keep; not saved",
+                               name_, path_.c_str());
+            return;
+        }
         const auto owner = references_ == nullptr ? std::nullopt : references_->Place(object_);
         if (!owner)
             return; // an object no global variable is (an element saved converted): nothing can name the attribute
@@ -982,8 +1109,26 @@ class StateWriter
             return;
         }
         SavedAttributeReference reference{owner->variable, owner->element,
-                                          path_.empty() ? std::nullopt : std::optional(path_), kNoIndex, 0};
-        if (const auto place = references_->Place(target))
+                                          path_.empty() ? std::nullopt : std::optional(path_)};
+        reference.targetType = held.GetType();
+        reference.targetVariable = kNoIndex;
+        if (aref)
+        {
+            if (held.AReferenceDangling() || held.AttributesClass == nullptr)
+                ; // saved empty, as an aref variable is
+            else if (const auto place = references_->Locate(held.AttributesClass); place && !place->nameless)
+            {
+                reference.targetVariable = place->owner.variable;
+                reference.targetElement = place->owner.element;
+                if (!place->path.empty())
+                    reference.targetPath = place->path;
+            }
+            else
+                compiler_.SetError("Ghost A reference: attribute '%s.%s' names no attribute of a saved object and is "
+                                   "saved empty",
+                                   name_, path_.c_str());
+        }
+        else if (const auto place = references_->Place(held.GetReference()))
         {
             reference.targetVariable = place->variable;
             reference.targetElement = place->element;

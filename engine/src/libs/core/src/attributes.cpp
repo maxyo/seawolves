@@ -1,5 +1,6 @@
 #include "attributes.h"
 #include "script_state.hpp"
+#include "v_data.h"
 
 #include "string_compare.hpp"
 #include "platform/frame_work.hpp"
@@ -231,7 +232,7 @@ ATTRIBUTES::ATTRIBUTES(VSTRING_CODEC *p): ATTRIBUTES(*p)
 
 ATTRIBUTES::ATTRIBUTES(ATTRIBUTES &&other) noexcept
     : stringCodec_(other.stringCodec_), nameCode_(other.stringCodec_.Convert("root")), slot_(lifetimes().Acquire()),
-      value_(std::move(other.value_)), reference_(other.reference_),
+      value_(std::move(other.value_)), held_(std::move(other.held_)),
       attributes_(std::move(other.attributes_)), codes_(std::move(other.codes_)), break_(other.break_)
 {
     AdoptChildren();
@@ -251,7 +252,7 @@ ATTRIBUTES & ATTRIBUTES::operator=(ATTRIBUTES &&other) noexcept
     stringCodec_ = other.stringCodec_;
     // Do not update name code
     value_ = std::move(other.value_);
-    reference_ = other.reference_;
+    held_ = std::move(other.held_);
     attributes_ = std::move(other.attributes_);
     codes_ = std::move(other.codes_);
     ChildrenReordered();
@@ -333,16 +334,17 @@ void ATTRIBUTES::SetName(const std::string_view &new_name)
 
 void ATTRIBUTES::SetValue(const char *new_value)
 {
-    reference_ = nullptr;
     if (new_value == nullptr)
     {
-        if (value_)
+        if (value_ || held_)
             storm::TreeChanged(this);
+        held_.reset();
         value_.reset();
     }
     else {
-        if (!value_ || *value_ != new_value)
+        if (!value_ || *value_ != new_value || held_)
             storm::TreeChanged(this);
+        held_.reset();
         value_ = new_value;
     }
 
@@ -352,29 +354,28 @@ void ATTRIBUTES::SetValue(const char *new_value)
 
 void ATTRIBUTES::SetValue(const std::string_view &new_value)
 {
-    reference_ = nullptr;
-    if (!value_ || *value_ != new_value)
+    if (!value_ || *value_ != new_value || held_)
         storm::TreeChanged(this);
+    held_.reset();
     value_ = new_value;
 
     if (break_)
         stringCodec_.VariableChanged();
 }
 
-void ATTRIBUTES::SetReference(DATA *target)
+void ATTRIBUTES::SetHeld(std::unique_ptr<VDATA> held, std::optional<std::string> text)
 {
-    if (reference_ != target || value_)
-        storm::TreeChanged(this);
-    value_.reset();
-    reference_ = target;
+    storm::TreeChanged(this);
+    held_ = std::move(held);
+    value_ = std::move(text);
     if (break_)
         stringCodec_.VariableChanged();
 }
 
-DATA *ATTRIBUTES::GetReference() const noexcept
+VDATA *ATTRIBUTES::GetHeld() const noexcept
 {
     storm::TreeRead(this);
-    return reference_;
+    return held_.get();
 }
 
 size_t ATTRIBUTES::GetAttributesNum() const
@@ -643,10 +644,10 @@ size_t ATTRIBUTES::SetAttribute(uint32_t name_code, const char *attribute)
 {
     if (const size_t n = ChildIndex(name_code); n != kNoIndex)
     {
-        attributes_[n]->reference_ = nullptr;
         auto &value = attributes_[n]->value_;
-        if (attribute ? !value || *value != attribute : value.has_value())
+        if (attribute ? !value || *value != attribute : value.has_value() || attributes_[n]->held_)
             storm::TreeChanged(this);
+        attributes_[n]->held_.reset();
         if (attribute)
         {
             value = attribute;
@@ -670,10 +671,10 @@ size_t ATTRIBUTES::SetAttribute(uint32_t name_code, const std::string_view &attr
 {
     if (const size_t n = ChildIndex(name_code); n != kNoIndex)
     {
-        attributes_[n]->reference_ = nullptr;
         auto &value = attributes_[n]->value_;
-        if (!value || *value != attribute)
+        if (!value || *value != attribute || attributes_[n]->held_)
             storm::TreeChanged(this);
+        attributes_[n]->held_.reset();
         value = attribute;
         return n;
     }
@@ -852,7 +853,7 @@ ATTRIBUTES ATTRIBUTES::Copy() const
     ATTRIBUTES result(stringCodec_, nullptr, nameCode_);
     const auto copy = [](const auto &self, const ATTRIBUTES &from, ATTRIBUTES &to) -> void {
         to.value_ = from.value_;
-        to.reference_ = from.reference_;
+        to.held_ = from.held_ ? from.held_->Clone() : nullptr;
         to.codes_ = from.codes_;
         to.attributes_.reserve(from.attributes_.size());
         for (const auto &attribute : from.attributes_)

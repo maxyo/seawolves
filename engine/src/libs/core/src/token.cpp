@@ -238,6 +238,7 @@ const char *TokenTypeName[] = { // in S_TOKEN_TYPE order
     "AP_FROM_STACK",
     "OP_IS_TYPE",
     "MOVEAP_QUIET",
+    "MOVE_HOLD",
 
 };
 
