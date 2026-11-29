@@ -1676,10 +1676,8 @@ bool CXI_VIMAGESCROLL::MobileOfficerRows(storm::mobile::OfficerListIdentity &sta
         storm::mobile::SayOwnerCurrentDefect(m_nodeName, true, attrs, m_nListSize);
         return false;
     }
-    // Other vertical image lists keep their existing behavior.
-    // The hero's officer list of the character and items screens (character_all.h FillCharactersScroll).
-    if ((storm::android::mobileScreen != "lscchar_all" && storm::android::mobileScreen != "items") || !m_nodeName ||
-        std::string(m_nodeName) != "CHARACTERS_SCROLL" || !m_bUse) return false;
+    // The hero's people list of the hero windows (FillCharactersScroll), whichever window shows it.
+    if (!m_nodeName || std::string(m_nodeName) != "CHARACTERS_SCROLL" || !m_bUse) return false;
     auto *profile = static_cast<VDATA *>(core.GetScriptVariable("PlayerProfile"));
     auto *attrs = core.Entity_GetAttributeClass(g_idInterface, m_nodeName);
     const char *name = profile && profile->GetAClass() ? profile->GetAClass()->GetAttribute("name") : nullptr;

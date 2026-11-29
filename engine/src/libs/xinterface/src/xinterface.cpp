@@ -763,10 +763,7 @@ void XINTERFACE::MobileModelFrame()
                         widget.context["currency"] = "doubloons";
         }
         std::stable_sort(widgets.begin(), widgets.end(), [](const auto &a, const auto &b) {return a.order < b.order;});
-        if (storm::android::mobileScreen == "items")
-            inventoryEquipCapability.published(storm::android::mobileScreenRevision, widgets);
-        else
-            inventoryEquipCapability.invalidate();
+        inventoryEquipCapability.published(storm::android::mobileScreenRevision, widgets);
         mobileVariableReads.End();
         reads.reset();
         MobilePublishModel(std::move(widgets), saves);
@@ -2763,9 +2760,8 @@ storm::mobile::ActionOutcome XINTERFACE::MobileApplyAction(const storm::ui::Acti
             }
         }
     }
-    const bool guardedEquip = action.screen == "items" && action.node == "EQUIP_BUTTON" && action.verb == "press" &&
-                              !action.value.empty();
-    if (action.screen == "items" && !guardedEquip)
+    const bool guardedEquip = action.node == "EQUIP_BUTTON" && action.verb == "press" && !action.value.empty();
+    if (!guardedEquip)
         inventoryEquipCapability.invalidate();
     const auto find = [&](const auto &self, CINODE *node, const std::string &target) -> CINODE * {
         for (; node; node = node->m_next)
