@@ -9,6 +9,7 @@ Import library main file
 ******************************************************************************/
 #include "geom.h"
 #include "geom_texture_names.hpp"
+#include "texture_preset.hpp"
 #include <storm/config.hpp>
 #include <storm/render/effects.hpp>
 #include <storm/render/effects_halo.hpp>
@@ -491,6 +492,8 @@ void GEOM::LoadSurfaces(const char *fname)
     const scene::ModelSidecar file = text.empty() ? scene::ModelSidecar{} : scene::ParseModelSidecar(text, report);
     lod_profile_name_ = file.lod_profile;
     light_group_ = file.light_group;
+    material_file_ = fname;
+    texture_presets_ = file.texture_presets;
     for (const std::string &error : report.errors)
         spdlog::error("materials: {}: {}", fname, error);
     static std::set<std::string> reported;
@@ -609,6 +612,51 @@ void GEOM::LoadSurfaces(const char *fname)
             }
             surface.blended |= surface.puddle_mask >= 0; // lies over its ground, nothing of it when dry
         }
+    }
+}
+
+// A preset puts its maps in place of an object's (ApplyTexturePreset); a level of detail takes its base object's unless
+// it is named itself.
+void GEOM::SetTexturePreset(const std::string &id)
+{
+    namespace scene = storm::scene_data;
+    const auto preset = texture_presets_.find(id);
+    if (surface_.empty())
+    {
+        spdlog::error("materials: {} draws without material files: texture preset '{}' is not drawn", material_file_,
+                      id);
+        return;
+    }
+    if (preset == texture_presets_.end())
+    {
+        spdlog::error("materials: {} has no texture preset '{}': drawn with its default textures", material_file_, id);
+        return;
+    }
+    const auto texture = [&](const std::string &path, bool map) {
+        const std::optional<std::string> name = scene::MaterialTextureName(path);
+        if (!name)
+        {
+            spdlog::error("materials: {} preset '{}' names {}, which is not under resource\\textures", material_file_,
+                          id, path);
+            return ID(-1);
+        }
+        const ID made = srv.CreateMaterialTexture(name->c_str(), map, material_file_.c_str());
+        if (made >= 0)
+            surface_textures_.push_back(made);
+        return made;
+    };
+    for (int32_t o = 0; o < rhead.nobjects && o < static_cast<int32_t>(surface_.size()); o++)
+    {
+        auto entry = preset->second.find(object[o].name);
+        const int32_t chain = mesh_lods_.chain[o];
+        if (entry == preset->second.end() && chain >= 0 && mesh_lods_.level[o] > 0)
+            entry = preset->second.find(object[mesh_lods_.measured[size_t(chain)]].name);
+        if (entry == preset->second.end())
+            continue;
+        if (!storm::geometry::ApplyTexturePreset(entry->second, surface_[o], texture))
+            spdlog::error("materials: {} preset '{}' gives {} an ao_texture, but its material has no second texture: "
+                          "not drawn",
+                          material_file_, id, object[o].name);
     }
 }
 

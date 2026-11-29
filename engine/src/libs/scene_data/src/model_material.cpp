@@ -87,6 +87,66 @@ void ReadUvRegion(Reader &reader, const Json &object, const std::string &path, s
     out = transform;
 }
 
+// "texture_presets": [{"id": <name>, "models": {<object>: {albedo_texture, uv_region, ao_texture, rma_texture,
+// normal_texture}}}], the looks a placement may choose between.
+void ReadTexturePresets(Reader &reader, const Json &value, const std::string &path,
+                        std::map<std::string, std::map<std::string, PresetMaterial>> &out)
+{
+    if (!value.is_array())
+    {
+        reader.Error(path, "is not a list");
+        return;
+    }
+    for (size_t i = 0; i < value.size(); ++i)
+    {
+        const std::string item = path + "[" + std::to_string(i) + "]";
+        reader.Require(value[i], item, {"id"});
+        std::string id;
+        if (!value[i].is_object() || !value[i].contains("id") || !reader.String(value[i].at("id"), item + ".id", id))
+            continue;
+        if (out.contains(id))
+        {
+            reader.Error(item, "repeats the preset \"" + id + "\"");
+            continue;
+        }
+        auto &preset = out[id];
+        reader.Object(value[i], item, [&](const std::string &key, const Json &field, const std::string &child) {
+            if (key == "id")
+                return true;
+            if (key != "models")
+                return false;
+            reader.Object(field, child, [&](const std::string &name, const Json &entry, const std::string &where) {
+                PresetMaterial &material = preset[name];
+                reader.Object(entry, where, [&](const std::string &map, const Json &file, const std::string &at) {
+                    std::optional<std::string> *texture = map == "albedo_texture"   ? &material.albedo_texture
+                                                          : map == "rma_texture"    ? &material.rma_texture
+                                                          : map == "normal_texture" ? &material.normal_texture
+                                                                                    : nullptr;
+                    if (texture)
+                    {
+                        if (std::string text; reader.String(file, at, text))
+                            *texture = text;
+                    }
+                    else if (map == "ao_texture")
+                    {
+                        if (file.is_null())
+                            material.ao_texture.emplace(std::nullopt);
+                        else if (std::string text; reader.String(file, at, text))
+                            material.ao_texture.emplace(text);
+                    }
+                    else if (map == "uv_region")
+                        ReadUvRegion(reader, file, at, material.albedo_uv);
+                    else
+                        return false;
+                    return true;
+                });
+                return true;
+            });
+            return true;
+        });
+    }
+}
+
 void ReadMaterial(Reader &reader, const Json &object, const std::string &path, ModelMaterial &material)
 {
     bool blends = false;
@@ -226,6 +286,11 @@ ModelSidecar ParseModelSidecar(std::string_view json, Report &report)
         if (key == "light_group")
         {
             reader.String(value, path, sidecar.light_group);
+            return true;
+        }
+        if (key == "texture_presets")
+        {
+            ReadTexturePresets(reader, value, path, sidecar.texture_presets);
             return true;
         }
         if (key != "models")

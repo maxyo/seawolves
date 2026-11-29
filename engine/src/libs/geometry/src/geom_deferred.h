@@ -63,6 +63,7 @@ class DeferredGeometry final : public GEOS
     void Draw(const PLANE *pl, int32_t np, MATERIAL_FUNC mtf) const override;
     bool HasFarLods() const override;
     bool HasMeshLods() const override;
+    void SetTexturePreset(const std::string &id) override;
     float Trace(VERTEX &src, VERTEX &dst) override;
     bool Clip(const PLANE *planes, int32_t nplanes, const VERTEX &center, float radius,
               ADD_POLYGON_FUNC addpoly) override;
@@ -100,4 +101,5 @@ class DeferredGeometry final : public GEOS
     std::shared_ptr<storm::io::BackgroundRead> model_, colours_;
     std::vector<std::shared_ptr<storm::io::BackgroundRead>> textures_;
     std::unique_ptr<GEOS> built_;
+    std::string preset_; // the texture preset asked before the model was built
 };

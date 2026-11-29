@@ -115,11 +115,23 @@ inline bool TerrainSource(const ModelMaterial &material, bool location_geometry)
     return !material.terrain_blending && material.terrain_source.value_or(location_geometry);
 }
 
+// An object's look in one of a prefab's "texture_presets" (the variant a placement names): the maps it puts in place of
+// its material's; an absent one keeps the material's.
+struct PresetMaterial
+{
+    std::optional<std::string> albedo_texture, rma_texture, normal_texture;
+    std::optional<std::array<float, 4>> albedo_uv; // its "uv_region", as ModelMaterial::albedo_uv
+    // In place of the model's second texture (the occlusion on the second uv set); null: drawn without one.
+    std::optional<std::optional<std::string>> ao_texture;
+};
+
 struct ModelSidecar
 {
     std::map<std::string, ModelMaterial> models; // keyed by the .gm object name
-    std::string lod_profile;                     // "lod": {"profile": <name>}; empty: none named
-    std::string light_group;                     // the prefab's light type (a lights.ini section); empty: none
+    // By preset id, then by .gm object name.
+    std::map<std::string, std::map<std::string, PresetMaterial>> texture_presets;
+    std::string lod_profile; // "lod": {"profile": <name>}; empty: none named
+    std::string light_group; // the prefab's light type (a lights.ini section); empty: none
 };
 
 ModelSidecar ParseModelSidecar(std::string_view json, Report &report);

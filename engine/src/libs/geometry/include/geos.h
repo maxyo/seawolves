@@ -153,6 +153,7 @@ class GEOS
     {
         ID normal = -1, rma = -1, emission = -1;
         ID albedo = -1; // in place of the material's own colour texture (stage 0); -1: the material's
+        ID occlusion = -1; // in place of the material's second texture (stage 1, with occlusion_uv1); -1: the material's
         std::array<float, 4> albedo_uv{1.0f, 1.0f, 0.0f, 0.0f}; // the colour texture's coordinates: uv * xy + zw
         float roughness = 1.0f, metallic = 0.0f;
         float emission_strength = 0.0f;
@@ -273,6 +274,9 @@ class GEOS
     {
         return false;
     }
+    // Draws its objects with the look `id` of its material file's "texture_presets" (Caribbean Legend's prefab variants,
+    // the one a placement names), once, over the default look.
+    virtual void SetTexturePreset(const std::string &id) = 0;
 
     // collision, ray shooting
     struct TRACE_INFO

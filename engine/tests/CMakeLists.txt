@@ -538,6 +538,9 @@ storm_host_check(mobile_images SOURCES check.cpp ${src}/libs/xinterface/src/mobi
 add_subdirectory(${src}/libs/scene_data scene_data_library)
 storm_host_check(scene_data.parsers OPTIONS ${warnings} LIBS scene_data CATCH2)
 storm_check_test(scene_data.corpus COMMAND scene_data.parsers "[corpus]" LABELS game TIMEOUT 600)
+# A prefab's texture presets read by scene_data and laid on a surface (geometry/src/texture_preset.hpp).
+storm_host_check(texture_preset OPTIONS ${warnings} LIBS scene_data
+    INCLUDES ${src}/libs/geometry/src ${src}/libs/geometry/include ${src}/libs/math/include ${glm_headers} CATCH2)
 # The scene environment's evaluation as the engine builds it; "[corpus]" evaluates the presets of the installed game
 # in $STORM_GAME_DIR.
 add_subdirectory(${src}/libs/scene_environment scene_environment_library)

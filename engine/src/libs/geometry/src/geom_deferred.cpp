@@ -91,6 +91,8 @@ void DeferredGeometry::Build()
     colours_.reset();
     textures_.clear();
     state_ = built_ ? State::Built : State::Failed;
+    if (built_ && !preset_.empty())
+        built_->SetTexturePreset(preset_);
     service_.Forget(this);
     if (!built_)
         spdlog::error("geometry: {} (loaded while the game is played) could not be built: it is not drawn", file_);
@@ -205,6 +207,13 @@ bool DeferredGeometry::HasFarLods() const
 bool DeferredGeometry::HasMeshLods() const
 {
     return built_ && built_->HasMeshLods();
+}
+void DeferredGeometry::SetTexturePreset(const std::string &id)
+{
+    if (built_)
+        built_->SetTexturePreset(id);
+    else
+        preset_ = id;
 }
 float DeferredGeometry::Trace(VERTEX &src, VERTEX &dst)
 {

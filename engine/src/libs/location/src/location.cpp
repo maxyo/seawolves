@@ -1214,6 +1214,16 @@ bool Location::AddObjectContainer(const std::string &name, const char *tech, int
         placed.push_back(model.ID(im));
         const auto own = state.find(id);
         AddDynamicObject(storm::AsciiLower(containerPath), instance, model.ID(im), own == state.end() ? nullptr : &*own);
+        if (own != state.end() && own->is_object() && own->contains("texture_preset"))
+        {
+            const auto &preset = own->at("texture_preset");
+            if (!preset.is_string())
+                spdlog::error("LocationObjects: container '{}': placement {}: texture_preset is not a name", name, id);
+            else
+                for (int32_t n = 0; NODE *node = model[im]->GetNode(n); n++)
+                    if (node->geo)
+                        node->geo->SetTexturePreset(preset.get<std::string>());
+        }
         AddPropLighting(model.ID(im), instance);
     }
     propsDirty_ = true;

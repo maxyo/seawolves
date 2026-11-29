@@ -16,18 +16,15 @@ Import library class
 
 #include <storm/render/far_lod.hpp>
 #include <storm/render/sway.hpp>
+#include <storm/scene_data/scene_data.hpp>
 
 #include <functional>
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
 #include <vector>
 
-namespace storm::scene_data
-{
-struct ModelMaterial;
-struct MeshLodProfile;
-}
 
 #define EPSILON 4e-7
 
@@ -95,6 +92,8 @@ class GEOM : public GEOS
     storm::geometry::MeshLods mesh_lods_;
     std::string lod_profile_name_; // the material file's "lod" profile
     std::string light_group_;      // the material file's light_group (the lamp glow follows its schedule)
+    std::string material_file_;    // the model the material file belongs to (named in errors)
+    std::map<std::string, std::map<std::string, storm::scene_data::PresetMaterial>> texture_presets_;
     const storm::scene_data::MeshLodProfile *lod_profile_ = nullptr;
     mutable std::vector<std::array<int8_t, storm::render::far_lod::kPasses>> lod_chosen_;
     mutable std::vector<uint8_t> lod_drawn_;
@@ -124,6 +123,7 @@ class GEOM : public GEOS
     {
         return !mesh_lods_.measured.empty();
     }
+    void SetTexturePreset(const std::string &id) override;
 
     virtual int32_t FindLabelN(int32_t start_index, int32_t name_id);
     virtual int32_t FindLabelG(int32_t start_index, int32_t group_name_id);

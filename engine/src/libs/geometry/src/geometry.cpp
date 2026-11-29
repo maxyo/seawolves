@@ -521,6 +521,8 @@ void GEOM_SERVICE_R::SetSurface(const GEOS::SURFACE *surface)
     }
     if (surface->albedo >= 0)
         RenderService->TextureSet(0, surface->albedo);
+    if (surface->occlusion >= 0)
+        RenderService->TextureSet(1, surface->occlusion);
     const auto texture = [this](GEOS::ID id) { return id >= 0 ? RenderService->GetTextureFromID(id) : nullptr; };
     surface_ = {.normal = texture(surface->normal),
                 .rma = texture(surface->rma),
