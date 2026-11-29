@@ -175,7 +175,7 @@ class Grass : public Entity
     std::vector<uint32_t> visibleIndices; // their indices, as written to ib
     std::vector<int32_t> nearCharacters; // characters touching a drawn blade this frame (CharacterContacts)
 
-    // The graphics preset's share of the game's distances (kPresetDistance in grass.cpp)
+    // The graphics preset (its share of the game's distances and quality, grass_quality.hpp)
     int32_t preset = 2;
     float minDist = 0.0f, maxDist = 0.0f; // this frame's LOD and visible distance (Realize)
     // Texture

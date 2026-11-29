@@ -5,6 +5,7 @@
 #include "grass.h"
 
 #include "core.h"
+#include "grass_quality.hpp"
 
 #include "character.h"
 #include "entity.h"
@@ -37,8 +38,6 @@ namespace
 constexpr float kCellMetres = 4.0f;          // the camera's cells of the visible set (Grass::UpdateVisible)
 constexpr float kBucketRadians = 0.1745329f; // 10 degrees: its direction buckets
 constexpr float kFadeShare = 0.15f;          // the share of the visible distance the grass fades out over
-// The visible and LOD distances per graphics preset (Низкая, Средняя, Высокая): Высокая keeps the game's own
-constexpr float kPresetDistance[3] = {0.6f, 0.8f, 1.0f};
 } // namespace
 
 Grass::Grass()
@@ -402,27 +401,19 @@ void Grass::Execute(uint32_t delta_time)
         initForce++;
     }
 
-    // The graphics preset (its distances, kPresetDistance), taken in the frame it changes.
+    // The graphics preset (its distances and quality steps, grass_quality.hpp), taken in the frame it changes.
     const int32_t current = storm::render::CurrentEffectsPreset();
     if (current != preset)
-        core.Trace("Grass: graphics preset %d: grass up to %.0f%% of its visible distance", current,
-                   100.0f * kPresetDistance[std::clamp(current, 0, 2)]);
+        core.Trace("Grass: graphics preset %d: grass up to %.0f%% of its visible distance, %d quality steps below "
+                   "the game's",
+                   current, 100.0f * grass_quality::ForPreset(current).distance, grass_quality::ForPreset(current).fewer);
     preset = current;
 
     VDATA *param = core.Event("GOpt_GetGrassQuality");
     int32_t res = rq_full;
-    if (param && param->Get(res))
-    {
-        if (res < rq_full)
-            res = rq_full;
-        if (res > rq_off)
-            res = rq_off;
-        quality = static_cast<RenderQuality>(res);
-    }
-    else
-    {
-        quality = rq_full;
-    }
+    if (param)
+        param->Get(res);
+    quality = static_cast<RenderQuality>(grass_quality::Drawn(res, preset));
     if (quality == rq_off)
         return;
     // The wind of the scene environment, as every plant takes it (WEATHER's state, gusts included).
@@ -623,8 +614,8 @@ void Grass::Realize(uint32_t delta_time)
     // c83..c86: the view matrix, for the lit fragment of a game lit by its hours (vs_port_grass.sc)
     rs->SetVertexShaderConstantF(83, &view[0][0], 4);
 
-    minDist = m_fMinVisibleDist * kPresetDistance[std::clamp(preset, 0, 2)];
-    maxDist = m_fMaxVisibleDist * kPresetDistance[std::clamp(preset, 0, 2)];
+    minDist = m_fMinVisibleDist * grass_quality::ForPreset(preset).distance;
+    maxDist = m_fMaxVisibleDist * grass_quality::ForPreset(preset).distance;
     // Camera position on the map
     int32_t camx = static_cast<int32_t>((pos.x / m_fDataScale - startX) / GRASS_BLK_DST);
     int32_t camz = static_cast<int32_t>((pos.z / m_fDataScale - startZ) / GRASS_BLK_DST);

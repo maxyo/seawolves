@@ -205,8 +205,8 @@ class Table
         return options;
     }
 
-    // The graphics choice is the preset; it also decides the game's grass and sea detail (renderer
-    // scene_detail.hpp). The graphics API in use is shown in «О программе».
+    // The graphics choice is the preset; it also decides the game's sea detail (renderer scene_detail.hpp) and its
+    // share of the game's grass (location grass_quality.hpp). The graphics API in use is shown in «О программе».
     Json GraphicsOptions() const
     {
         Json options = Json::array();

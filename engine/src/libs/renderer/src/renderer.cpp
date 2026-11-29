@@ -3794,7 +3794,7 @@ bool Renderer::ResetDevice()
 
 namespace
 {
-// The preset's grass and sea detail into the game's option state (scene_detail.hpp), once a second, only what differs.
+// The preset's sea detail into the game's option state (scene_detail.hpp), once a second, only what differs.
 void SyncSceneDetail()
 {
     static uint64_t last = 0;
@@ -3804,15 +3804,6 @@ void SyncSceneDetail()
     last = now;
     const int preset = storm::render::CurrentEffects().preset;
     const storm::render::SceneDetail detail = storm::render::PresetSceneDetail(preset);
-    if (auto *grass = static_cast<VDATA *>(core.GetScriptVariable("iGrassQuality")))
-    {
-        int32_t current = -1;
-        if (grass->Get(current) && current != detail.grass)
-        {
-            grass->Set(static_cast<int32_t>(detail.grass));
-            spdlog::info("scene detail: preset {} sets the game's grass quality {} (was {})", preset, detail.grass, current);
-        }
-    }
     if (auto *states = static_cast<VDATA *>(core.GetScriptVariable("InterfaceStates")))
         if (ATTRIBUTES *root = states->GetAClass())
         {

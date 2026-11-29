@@ -203,6 +203,7 @@ storm_host_check(generation_priority INCLUDES ${glm_headers} ${src}/libs/rendere
     OPTIONS ${warnings} ${asan_strict} CATCH2)
 storm_host_check(grass_pack INCLUDES ${src}/libs/location/src ${STORM_ROOT}/tools/game_checks/grass_pack
     OPTIONS -O2 ${warnings} ${asan_strict} CATCH2)
+storm_host_check(grass_quality INCLUDES ${src}/libs/location/src OPTIONS ${warnings} ${asan_strict} CATCH2)
 storm_host_check(haptics INCLUDES ${util_include} OPTIONS ${warnings} ${asan_strict} CATCH2)
 storm_host_check(host_hooks INCLUDES ${util_include} OPTIONS ${warnings} ${asan_strict} -pthread)
 foreach(program strings desktop android_queue)
