@@ -814,6 +814,20 @@
       "named_by": "Resource/Models/Locations/Outside/Shores/MountainPathDMChest/MountainPathDMChest_locators.gm",
       "reason": "Caribbean Legend: named without its folder; Textures/MainMenu/ and Textures/buildings/ both ship one. Their texture lookup reads the named path only (2.8.11 FUN_140196210).",
       "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "loading/farmfield",
+      "named_by": "Program/locations/init/QuestLocations.c (Clone_location)",
+      "reason": "Loading picture of a location nothing in the scripts enters; Caribbean Legend ships no Textures/Loading/Farmfield.",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "loading/art/open_sea_clear",
+      "named_by": "Program/locations/init/QuestLocations.c (Ship_deck)",
+      "reason": "Loading picture named by the location; Caribbean Legend ships no Textures/Loading/Art folder.",
+      "scene": "*"
     }
   ]
 }
