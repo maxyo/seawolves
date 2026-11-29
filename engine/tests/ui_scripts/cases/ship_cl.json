@@ -1157,11 +1157,23 @@
    "props": {
     "card": {
      "captain": "<ship.captain> Hero",
+     "crew": {
+      "text": "100",
+      "value": 66
+     },
+     "hull": {
+      "text": "75%",
+      "value": 75
+     },
      "image": {
       "kind": "item",
       "texture": "interfaces/le/ships/pinnace2"
      },
      "rename": true,
+     "sails": {
+      "text": "90%",
+      "value": 90
+     },
      "sub": "xxxxx · <yard.class> 3",
      "title": "xxxxx"
     },
@@ -1169,40 +1181,6 @@
     "headerSection": "ship",
     "headerSections": " ship journal nations items ",
     "left": [
-     {
-      "cells": [
-       {
-        "icon": "",
-        "image": {
-         "kind": "item",
-         "texture": "atlas:EQUIP_ICONS/Hull"
-        },
-        "lines": 2,
-        "text": "xxxxxx"
-       },
-       {
-        "bold": true,
-        "text": "3777"
-       }
-      ]
-     },
-     {
-      "cells": [
-       {
-        "icon": "",
-        "image": {
-         "kind": "item",
-         "texture": "atlas:EQUIP_ICONS/Crew"
-        },
-        "lines": 2,
-        "text": "xxxxxxx"
-       },
-       {
-        "bold": true,
-        "text": "113 xxxxxxx"
-       }
-      ]
-     },
      {
       "cells": [
        {
@@ -1287,7 +1265,9 @@
         "text": "xxxxxxxxxxxx"
        }
       ]
-     },
+     }
+    ],
+    "right": [
      {
       "cells": [
        {
@@ -1325,14 +1305,14 @@
      {
       "cells": [
        {
-        "icon": "",
+        "icon": "money",
         "image": null,
         "lines": 2,
-        "text": "xxxxxxxxxx 23  306 xxxx"
+        "text": "xxxxxxxxxx"
        },
        {
         "bold": true,
-        "text": ""
+        "text": "23  306 xxxx"
        }
       ]
      },
@@ -1342,16 +1322,15 @@
         "icon": "",
         "image": null,
         "lines": 2,
-        "text": "xxxx xxxxxxx 110 / 110"
+        "text": "xxxx xxxxxxx"
        },
        {
         "bold": true,
-        "text": ""
+        "text": "110 / 110"
        }
       ]
      }
     ],
-    "right": [],
     "tab": "overview",
     "tabs": [
      {
@@ -2487,11 +2466,23 @@
    "props": {
     "card": {
      "captain": "<ship.captain> Hero",
+     "crew": {
+      "text": "100",
+      "value": 66
+     },
+     "hull": {
+      "text": "75%",
+      "value": 75
+     },
      "image": {
       "kind": "item",
       "texture": "interfaces/le/ships/pinnace2"
      },
      "rename": true,
+     "sails": {
+      "text": "90%",
+      "value": 90
+     },
      "sub": "xxxxx · <yard.class> 3",
      "title": "xxxxx"
     },
@@ -2499,40 +2490,6 @@
     "headerSection": "ship",
     "headerSections": " ship journal nations items ",
     "left": [
-     {
-      "cells": [
-       {
-        "icon": "",
-        "image": {
-         "kind": "item",
-         "texture": "atlas:EQUIP_ICONS/Hull"
-        },
-        "lines": 2,
-        "text": "xxxxxx"
-       },
-       {
-        "bold": true,
-        "text": "3777"
-       }
-      ]
-     },
-     {
-      "cells": [
-       {
-        "icon": "",
-        "image": {
-         "kind": "item",
-         "texture": "atlas:EQUIP_ICONS/Crew"
-        },
-        "lines": 2,
-        "text": "xxxxxxx"
-       },
-       {
-        "bold": true,
-        "text": "113 xxxxxxx"
-       }
-      ]
-     },
      {
       "cells": [
        {
@@ -2617,7 +2574,9 @@
         "text": "xxxxxxxxxxxx"
        }
       ]
-     },
+     }
+    ],
+    "right": [
      {
       "cells": [
        {
@@ -2655,14 +2614,14 @@
      {
       "cells": [
        {
-        "icon": "",
+        "icon": "money",
         "image": null,
         "lines": 2,
-        "text": "xxxxxxxxxx 23  306 xxxx"
+        "text": "xxxxxxxxxx"
        },
        {
         "bold": true,
-        "text": ""
+        "text": "23  306 xxxx"
        }
       ]
      },
@@ -2672,16 +2631,15 @@
         "icon": "",
         "image": null,
         "lines": 2,
-        "text": "xxxx xxxxxxx 110 / 110"
+        "text": "xxxx xxxxxxx"
        },
        {
         "bold": true,
-        "text": ""
+        "text": "110 / 110"
        }
       ]
      }
     ],
-    "right": [],
     "tab": "overview",
     "tabs": [
      {

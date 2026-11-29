@@ -12,7 +12,7 @@
 //     own ship), image (absent: none), rename (the game takes a new name), exchange (the game offers the exchange
 //     with the hero's ship)}
 //   figures.f<k>.{key ("hull", "sails", "speed", "turn", "upwind", "capacity"), label, now, most (-1: none written)}
-//   written.r<k>.{image (the game's picture, "" none), label, value}: the ship's lines as the window writes them in
+//   written.r<k>.{image (the game's picture, "" none), icon (ours, "" none), label, value}: the ship's lines as the window writes them in
 //     words of its own, where it does not write them as figures
 //   crew.{count, least, full (-1: not written)}; quality.{groups.g<k>.{label, value, word}, morale, moraleWord} (TouchLegLib_Crew)
 //   guns.{label, text (calibre and count as the game writes them), caliber (the biggest the ship takes), can (opens

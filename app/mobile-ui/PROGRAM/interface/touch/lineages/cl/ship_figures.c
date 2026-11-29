@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The ship's own lines of Caribbean Legend's window, which it binds (implements contracts/ship_figures.c): its window writes the ship's figures
-// as words and numbers of their own (TABLE_OTHER: the game's picture, caption and value; the crew's count without
-// limits), the crew's experience and morale as words in TABLE_CREW with the figures it wrote them from in its
+// as words and numbers of their own (TABLE_OTHER: the game's picture, caption and value) beside the gauges it fills
+// for the hull, the crew and the sails, the crew's experience and morale as words in TABLE_CREW with the figures it wrote them from in its
 // userdata, and the upkeep and the ship's power as captions.
 
 void TouchAdpShipFigures_Read(aref ui, aref model, ref chr, aref out)
@@ -17,22 +17,50 @@ void TouchAdpShipFigures_Read(aref ui, aref model, ref chr, aref out)
 	aref image;
 	makearef(image, out.ship.image);
 	if (!TouchLegLib_NodeImage(model, "SHIP_BIG_PICTURE", image)) DeleteAttribute(out, "ship.image");
-	aref written;
+	// The window's gauges (XI_FillBar: GameInterface.StatusLine.<bar>.{Min, Max, Value}) are the hull's, the crew's and the
+	// sails' state; the lines of TABLE_OTHER they stand for are not repeated.
+	bool gauges = CheckAttribute(&GameInterface, "StatusLine.BAR_HP.Max");
+	aref written, figures;
 	makearef(written, out.written);
+	makearef(figures, out.figures);
 	for (int k = 0; k < TouchLib_Count(model, "TABLE_OTHER.rows"); k++)
 	{
 		aref row = TouchLib_Item(model, "TABLE_OTHER.rows", k);
+		string label = TouchLib_Trim(TouchLegLib_Cell(row, 1));
+		string value = TouchLib_Trim(UiOneLine(TouchLegLib_Cell(row, 2)));
+		if (row.id == "Crew") out.crew.count = UiAmount(value, "the crew");
+		if (gauges && row.id == "Hull")
+		{
+			aref hull = TouchLib_Add(figures, "f");
+			hull.key = "hull";
+			hull.label = label;
+			hull.now = sti(GameInterface.StatusLine.BAR_HP.Value);
+			hull.most = sti(GameInterface.StatusLine.BAR_HP.Max);
+			continue;
+		}
+		if (gauges && row.id == "Crew") continue;
 		aref line = TouchLib_Add(written, "r");
-		line.label = TouchLib_Trim(TouchLegLib_Cell(row, 1));
-		line.value = TouchLib_Trim(UiOneLine(TouchLegLib_Cell(row, 2)));
+		line.label = label;
+		line.value = value;
+		line.icon = "";
 		line.image = "";
 		makearef(image, line.image);
 		TouchLegLib_Picture(row, 0, image);
-		if (row.id == "Crew") out.crew.count = UiAmount(line.value, "the crew");
 	}
 	if (!CheckAttribute(out, "crew.count")) UiError("ship: the game's TABLE_OTHER has no crew row");
 	out.crew.least = -1;
 	out.crew.full = -1;
+	if (gauges)
+	{
+		out.crew.count = sti(GameInterface.StatusLine.BAR_CREW.Value);
+		out.crew.full = sti(GameInterface.StatusLine.BAR_CREW.Max);
+		aref sails = TouchLib_Add(figures, "f");
+		sails.key = "sails";
+		sails.label = "";
+		sails.now = sti(GameInterface.StatusLine.BAR_SP.Value);
+		sails.most = sti(GameInterface.StatusLine.BAR_SP.Max);
+	}
+	// The upkeep and the ship's power: a caption, then its figures.
 	string caption;
 	for (int c = 0; c < 2; c++)
 	{
@@ -42,8 +70,16 @@ void TouchAdpShipFigures_Read(aref ui, aref model, ref chr, aref out)
 		if (text != "")
 		{
 			aref fact = TouchLib_Add(written, "r");
+			int digit = TouchLib_FindDigit(text, 0, true);
 			fact.label = text;
 			fact.value = "";
+			if (digit > 0)
+			{
+				fact.label = TouchLib_Trim(TouchLib_Cut(text, 0, digit));
+				fact.value = TouchLib_Trim(TouchLib_Cut(text, digit, strlen(text)));
+			}
+			fact.icon = "";
+			if (c == 0) fact.icon = "money";
 			fact.image = "";
 		}
 	}

@@ -175,7 +175,8 @@ void TestItems()
 }
 
 // What the ship adapter calls of the game: ship.c's xi_refCharacter (the hero, whose ship the window shows), the
-// table of the crew's figures the window writes (GameInterface.TABLE_CREW.userdata), the hero's ship's ports.
+// figures the window writes for its crew table and its gauges (GameInterface.TABLE_CREW.userdata, StatusLine), the
+// hero's ship's ports.
 ref xi_refCharacter;
 
 ref GetMainCharacter()
@@ -199,4 +200,11 @@ void TestShip()
 	makeref(xi_refCharacter, Characters[1]);
 	GameInterface.TABLE_CREW.userdata.exp = 70;
 	GameInterface.TABLE_CREW.userdata.morale = 90;
+	// The window's gauges of the hull, the crew and the sails.
+	GameInterface.StatusLine.BAR_HP.Max = 4000;
+	GameInterface.StatusLine.BAR_HP.Value = 3000;
+	GameInterface.StatusLine.BAR_CREW.Max = 150;
+	GameInterface.StatusLine.BAR_CREW.Value = 100;
+	GameInterface.StatusLine.BAR_SP.Max = 100;
+	GameInterface.StatusLine.BAR_SP.Value = 90;
 }

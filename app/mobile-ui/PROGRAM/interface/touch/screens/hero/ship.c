@@ -90,7 +90,7 @@ void TouchShip_Card(aref game, aref view)
 	{
 		card.crew.value = TouchShip_Percent(sti(game.crew.count), sti(game.crew.full));
 		card.crew.text = game.crew.count;
-		card.crew.mark = TouchShip_Percent(sti(game.crew.least), sti(game.crew.full));
+		if (sti(game.crew.least) >= 0) card.crew.mark = TouchShip_Percent(sti(game.crew.least), sti(game.crew.full));
 	}
 	if (sti(ship.exchange))
 	{
@@ -124,13 +124,17 @@ void TouchShip_Overview(aref game, aref view)
 		if (key == "capacity") value += " " + UiText("transfer.cwt");
 		TouchShip_Row(left, icons.(key), figure.label, value, "");
 	}
-	for (int w = 0; w < TouchLib_Count(game, "written"); w++)
+	// The lines the window writes in words fill both columns, the first half on the left.
+	int lines = TouchLib_Count(game, "written");
+	for (int w = 0; w < lines; w++)
 	{
 		aref line = TouchLib_Item(game, "written", w);
-		aref lineRow = TouchShip_Row(left, "", line.label, line.value, "");
+		aref column = left;
+		if (w * 2 >= lines) column = right;
+		aref lineRow = TouchShip_Row(column, line.icon, line.label, line.value, "");
 		TouchLib_Copy(lineRow, "cells.c0.image", line, "image");
 	}
-	if (sti(game.crew.full) >= 0)
+	if (sti(game.crew.least) >= 0)
 		TouchShip_Row(left, "crew", UiText("ship.min_crew"),
 		              game.crew.least + " · " + UiText("ship.full_crew") + " " + game.crew.full, "");
 	if (CheckAttribute(game, "guns.text"))
@@ -143,7 +147,6 @@ void TouchShip_Overview(aref game, aref view)
 		if (sti(game.guns.can)) guns += "  ›";
 		aref gunsRow = TouchShip_Row(right, "cannon", game.guns.label, guns, UiText("ship.by_sides"));
 		gunsRow.id = "guns";
-		UiOn("stats-right", "row");
 	}
 	if (CheckAttribute(game, "guns.caliber"))
 		TouchShip_Row(right, "caliber", UiText("ship.caliber"), UiText("ship.up_to") + " " + game.guns.caliber, "");
@@ -152,6 +155,8 @@ void TouchShip_Overview(aref game, aref view)
 		aref fact = TouchLib_Item(game, "facts", f);
 		if (fact.icon == "money") TouchShip_Row(right, "money", UiText("ship.upkeep"), fact.title, UiText("hero.per_month"));
 	}
+	// The right column is a list that can be tapped (the guns' row opens their window); its other rows do nothing.
+	if (GetAttributesNum(right) > 0) UiOn("stats-right", "row");
 }
 
 void TouchShip_Crew(aref game, aref view)
