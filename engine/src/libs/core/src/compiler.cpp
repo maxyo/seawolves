@@ -6307,9 +6307,8 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
                 }
                 else
                 {
-                    // Caribbean Legend: the referenced value, so that the conversions below do not write into the
-                    // variable; the narrow model converts through the reference, as the original engine did
-                    if (storm::script::Numbers::wide() && !ValueOf(ExpressionResult, pVSrc))
+                    // the referenced value (copied above), so that the conversions below do not write into the variable
+                    if (ExpressionResult.IsReference() && !ExpressionResult.RefConvert())
                         break;
                     // 2 signs precision --------------------------------
                     if (ExpressionResult.GetType() == VAR_FLOAT)

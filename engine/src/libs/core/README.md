@@ -59,6 +59,10 @@ attribute reference, pointer, other) pick a rule from the model's table in `scri
   an int). `-` of an attribute reference negates its held value and refuses text.
 - Narrow: attribute references take part only after text in `+` (an attribute as the target of `op=` is refused);
   `x op= y` leaves the variable with the result's type.
+- Both models: a `ref` to a number assigned to an attribute gives the attribute the number's text (a float by the
+  attribute rule) and leaves the variable as it was. This deliberately differs from the original engine, which
+  converted the referenced variable itself to text (`count + 1` then gave "71"); no script of To Each His Own 1.7.3
+  does it (static scan of its 930 scripts).
 
 ## Arrays
 
