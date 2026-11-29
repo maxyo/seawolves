@@ -3528,6 +3528,13 @@ uint32_t Character::zExMessage(MESSAGE &message)
         return isMusketSet;
     if (storm::iEquals(msg, "IsMusMode"))
         return fightMode == storm::location::FightMode::musket;
+    // Pure observations for the touch HUD, which offers the aim and weapon switch controls only when they act.
+    if (storm::iEquals(msg, "CanAim"))
+        return CanAim();
+    if (storm::iEquals(msg, "CanChangeFightMode"))
+        return CanChangeFightMode();
+    if (storm::iEquals(msg, "AimStep"))
+        return static_cast<uint64_t>(GetAimStep());
     if (storm::iEquals(msg, "ForcedStopMove"))
     {
         forcedStopMove = true;
