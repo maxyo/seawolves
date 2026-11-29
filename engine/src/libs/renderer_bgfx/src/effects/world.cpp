@@ -261,13 +261,19 @@ void Host::prepare_sea(shim::Device &device)
     const float disc = sun_lit ? env_.sun_size : env_.moon_size;
     if (specular && !sun_lit && disc <= 0.0f && render::Once(sea_no_moon_disc_logged_))
         render::Log().error("effects: the moon has no disc size (sunglow Glow.MoonSize): no moon glint on the sea");
+    // The water look of a game's FFT settings lights in linear scene units: the light times the exposure (as much of
+    // the sun as the sky shows) and the exposure for its limits.
+    const float exposure = has_weather() ? env_.exposure : 1.0f;
+    const glm::vec3 light = has_weather() ? glm::max(env_.light_color, glm::vec3(0.0f)) * exposure *
+                                                (sun_lit ? clear_sky : 1.0f)
+                                          : glm::vec3(0.0f);
     const float sea_fx[24] = {
-        0.0f, soft_edges ? 1.0f : 0.0f, specular ? 1.0f : 0.0f, far_plane,
+        exposure, soft_edges ? 1.0f : 0.0f, specular ? 1.0f : 0.0f, far_plane,
         sun[0], sun[1], sun[2], disc * disc,
-        strength, 0.0f, 0.0f,
+        strength, light.r, light.g,
         1.0f / std::max(settings_.sea_edge_depth, 0.01f),
         water_color[0], water_color[1], water_color[2], turbidity ? 1.0f / 12.0f : 0.0f,
-        device.s.view.m[0][2], device.s.view.m[1][2], device.s.view.m[2][2], 0.0f,
+        device.s.view.m[0][2], device.s.view.m[1][2], device.s.view.m[2][2], light.b,
         sun_display_[0] * clear_sky, sun_display_[1] * clear_sky, sun_display_[2] * clear_sky, sun_lit ? 1.0f : 0.0f,
     };
     // clang-format on

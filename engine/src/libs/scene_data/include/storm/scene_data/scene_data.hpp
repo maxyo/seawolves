@@ -370,13 +370,34 @@ struct FftWhitecapSettings
     float fade_start = 0.0f, fade_end = 0.0f;
 };
 
-// One period's look of the sea ("appearance": dawn, day, sunset, night), the keys the sea draws.
+// One period's look of the sea ("appearance": dawn, day, sunset, night), the keys the sea draws: the whitecaps' colour
+// and opacity; the water's deep colour and its brightness; the sky's reflection (how strong, how sharp,
+// how far the waves bend it, its Fresnel curve between the facing and grazing weights, its brightness limit); the sun's
+// and moon's glare (strength, sharpness of the highlight, peak limit).
 struct FftSeaAppearance
 {
     Rgb foam_color{};
     float foam_brightness = 0.0f;
     float foam_roughness = 0.0f;
     float sea_foam_opacity = 0.0f;
+    Rgb deep_color{};
+    float water_brightness = 0.0f;
+    float reflection_intensity = 0.0f, reflection_clarity = 0.0f, reflection_distortion = 0.0f;
+    float reflection_sky_brightness = 0.0f, reflection_fresnel_power = 0.0f;
+    float reflection_facing_strength = 0.0f, reflection_grazing_limit = 0.0f, reflection_brightness_limit = 0.0f;
+    float sun_glare_intensity = 0.0f, sun_glare_sharpness = 0.0f, sun_glare_brightness_limit = 0.0f;
+    float moon_glare_intensity = 0.0f, moon_glare_sharpness = 0.0f, moon_glare_brightness_limit = 0.0f;
+};
+
+// The water's body (fft_deep_opacity .. fft_shore_fade): its opacity from `shallow_opacity` to `deep_opacity` over
+// `depth_opacity` metres of water behind the surface (curve `power_opacity`), the light absorbed per metre and the
+// shore's fade-in; and the far sea drawn flat (fft_horizon_sea_*: `horizon_strength` of it reached between
+// `horizon_start` and `horizon_end` metres).
+struct FftWaterSettings
+{
+    float deep_opacity = 0.0f, shallow_opacity = 0.0f, depth_opacity = 0.0f, power_opacity = 0.0f;
+    float absorption = 0.0f, shore_fade = 0.0f;
+    float horizon_strength = 0.0f, horizon_start = 0.0f, horizon_end = 0.0f;
 };
 
 // INI/FFTSettings.json: the keys the sea models; every other key is reported as unknown.
@@ -388,7 +409,12 @@ struct FftSeaSettings
     float wind_speed = 0.0f;                             // m/s of the wind the spectrum is made for (fft_wind_speed)
     std::optional<FftWhitecapSettings> whitecaps;        // all of its keys, or none (fft_sea_foam_enabled false: none)
     std::array<FftSeaAppearance, kPeriods> appearance{}; // by TimeOfDayPeriod index
+    // the water's look (its keys at the top level and in every period), or none of its keys (the sea's own look)
+    std::optional<FftWaterSettings> water;
 };
 FftSeaSettings ParseFftSeaSettings(std::string_view json, Report &report);
+// The look of an hour: the periods' appearance weighted by the hour's share of each (by TimeOfDayPeriod index).
+FftSeaAppearance BlendFftAppearance(const std::array<FftSeaAppearance, kPeriods> &appearance,
+                                    const std::array<float, kPeriods> &shares);
 
 } // namespace storm::scene_data

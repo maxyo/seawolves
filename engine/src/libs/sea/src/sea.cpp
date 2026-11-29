@@ -791,32 +791,43 @@ void SEA::Realize(uint32_t dwDeltaTime)
 
         {
             // The pixel shader's constants (fs_port_sea2.sc, u_psc): the whitecaps' drawing, per cascade the slope
-            // coordinate of the mesh's origin wrapped in double like the vertex shader's, and the game's water keys.
-            float constants[8][4]{};
+            // coordinate of the mesh's origin wrapped in double like the vertex shader's, the game's water keys and
+            // the water's look of a game's FFT settings.
+            float constants[16][4]{};
             double pattern = 0.0; // the foam pattern's repeats per metre
+            // The hour's look: the periods' appearance blended by their shares of the hour.
+            const storm::scene_data::FftSeaAppearance look =
+                fft_ ? storm::scene_data::BlendFftAppearance(fft_->appearance, storm::render::ScenePeriods())
+                     : storm::scene_data::FftSeaAppearance{};
             if (caps && foamPattern_ >= 0)
             {
-                // The hour's look: the periods' appearance blended by their shares of the hour.
-                const std::array<float, 4> periods = storm::render::ScenePeriods();
-                glm::vec3 color(0.0f);
-                float roughness = 0.0f, opacity = 0.0f;
-                for (size_t p = 0; p < periods.size(); p++)
-                {
-                    const storm::scene_data::FftSeaAppearance &look = fft_->appearance[p];
-                    color += periods[p] * look.foam_brightness *
-                             glm::vec3(look.foam_color[0], look.foam_color[1], look.foam_color[2]);
-                    roughness += periods[p] * look.foam_roughness;
-                    opacity += periods[p] * look.sea_foam_opacity;
-                }
                 pattern = 1.0 / std::max(caps->pattern_world_size, 0.001f);
-                constants[0][0] = opacity;
+                constants[0][0] = look.sea_foam_opacity;
                 constants[0][1] = caps->cutoff;
                 constants[0][2] = std::max(caps->draw_softness, 0.001f);
                 constants[0][3] = static_cast<float>(pattern);
-                constants[4][0] = color.r;
-                constants[4][1] = color.g;
-                constants[4][2] = color.b;
-                constants[4][3] = roughness;
+                for (int i = 0; i < 3; i++)
+                    constants[4][i] = look.foam_brightness * look.foam_color[i];
+                constants[4][3] = look.foam_roughness;
+            }
+            if (fft_ && fft_->water) // otherwise the game's Sea2 keys (constants[9][0] = 0)
+            {
+                const storm::scene_data::FftWaterSettings &water = *fft_->water;
+                const float rows[8][4] = {
+                    {look.deep_color[0], look.deep_color[1], look.deep_color[2], look.water_brightness},
+                    {1.0f, 0.0f, 0.0f, std::max(look.reflection_intensity, 0.0f)},
+                    {look.reflection_clarity, look.reflection_distortion, look.reflection_sky_brightness,
+                     look.reflection_fresnel_power},
+                    {look.reflection_facing_strength, look.reflection_grazing_limit, look.reflection_brightness_limit,
+                     water.horizon_strength},
+                    {look.sun_glare_intensity, look.sun_glare_sharpness, look.sun_glare_brightness_limit,
+                     water.horizon_end},
+                    {look.moon_glare_intensity, look.moon_glare_sharpness, look.moon_glare_brightness_limit,
+                     water.horizon_start},
+                    {water.deep_opacity, water.shallow_opacity, water.depth_opacity, water.power_opacity},
+                    {0.0f, 0.0f, water.absorption, water.shore_fade},
+                };
+                memcpy(constants[8], rows, sizeof(rows));
             }
             for (int c = 0; c < sea_gpu::kMaxCascades; c++)
             {
@@ -846,7 +857,7 @@ void SEA::Realize(uint32_t dwDeltaTime)
             memcpy(constants[5], &water, sizeof(water));
             memcpy(constants[6], &sky, sizeof(sky));
             memcpy(constants[7], &optics, sizeof(optics));
-            rs->SetPixelShaderConstantF(0, &constants[0][0], 8);
+            rs->SetPixelShaderConstantF(0, &constants[0][0], 16);
 
             // The program samples stages 0..6: none holds what another draw left there. Stage 0: the whitecaps' pattern.
             rs->TextureSet(0, constants[0][0] > 0.0f ? foamPattern_ : -1);

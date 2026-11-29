@@ -72,6 +72,16 @@ layout or a weather set while loading) and the share of sea frames that drew the
   faded between the settings' distances, at the hour's opacity and in the hour's foam colour darkened by the foam's
   roughness (the settings' "appearance" per period, blended by the hour's share of each period). A game without
   them (Sea Dogs: To Each His Own) draws none.
+- The water's look of a game whose FFT settings describe it (the "appearance" per period and `fft_deep_opacity` ..
+  `fft_horizon_sea_*`), drawn as that game's engine combines it, in linear scene units times the scene's exposure
+  like the lit materials: the body in the hour's deep colour, its opacity by the water behind (the depth capture),
+  times the hour's water brightness and the material brightness (1 - roughness, the whitecaps' and the far water's
+  added); the reflected scene (the sea's cube, blurred by the hour's clarity) at the hour's sky brightness, softly
+  limited, over it by a weight from the facing to the grazing limit along the hour's Fresnel power, with the normal's
+  tilt scaled by the hour's distortion; the sun's or moon's glare (a normalised Phong lobe of the hour's sharpness,
+  widened by the hidden slope variance, capped); the whitecaps; past the near sea a flat sea's reflection. Not drawn:
+  the shallow colour (that engine reads a baked map of the sea floor), its refraction and caustics. A game without
+  them keeps the Sea2 keys' look (Schlick's Fresnel of `Sea.Frenel`, `Sea2.WaterColor`, GGX glint).
 - Before the vertex shader displaces the sea on a device, the sea checks it there (`storm/render/sea_surface_check`
   of the renderer): a fixed field of the same layout through the same shader code, read back and compared with
   `Field::Point`. Until it passed, and for good when it failed (an error in the log), the CPU displaces the
