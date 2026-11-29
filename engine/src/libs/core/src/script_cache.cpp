@@ -77,17 +77,12 @@ void storm::script_cache::ReadScriptData(BufferReader &reader, S_TOKEN_TYPE type
     case VAR_OBJECT:
         ReadAttributes(reader, data->GetAClass());
         break;
-    case VAR_INTEGER: {
-        const auto value = reader.Read<int32_t>();
-        data->Set(value);
+    case VAR_INTEGER:
+        data->SetInteger(reader.Read<int64_t>());
         break;
-    }
-
-    case VAR_FLOAT: {
-        const auto value = reader.Read<float>();
-        data->Set(value);
+    case VAR_FLOAT:
+        data->SetFloat(reader.Read<double>());
         break;
-    }
     case VAR_STRING: {
         const auto value = reader.ReadArray();
         data->Set(std::string(value));
@@ -103,14 +98,15 @@ void storm::script_cache::WriteScriptData(BufferWriter &writer, S_TOKEN_TYPE typ
     case VAR_OBJECT:
         WriteAttributes(writer, data->GetAClass());
         break;
-    case VAR_INTEGER: {
-        const auto value = data->GetInt();
+    case VAR_INTEGER: { // the slot's width: a wide model's int64 or double
+        int64_t value = 0;
+        data->Get(value);
         writer.WriteData(value);
         break;
     }
-
     case VAR_FLOAT: {
-        const auto value = data->GetFloat();
+        double value = 0;
+        data->Get(value);
         writer.WriteData(value);
         break;
     }
