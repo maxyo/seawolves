@@ -102,9 +102,14 @@ period's contrast, takes the sun's light, reddened and warmed while the hour is 
 through the clouds near the sun; the sky's light is the fill tinted towards the atmosphere behind the cloud; at
 twilight the side away from the sun takes a tinted, dim sky light and the low sun lights the clouds' bases; the moon
 lights them by night; thin edges take a multiplier. The hour's look (`environment::CloudLook`) blends the periods.
+A game whose layers are its own cloud files and that is lit by its hours (Caribbean Legend 2.0, `GameCloudTerms`) takes
+its sky's newer terms: the fill weakened by the square root of the luminance of the atmosphere behind the cloud, dense
+clouds keeping their own light near the sun and the moon, the rain layer fading in evenly; generated clouds keep the
+older ones.
 
-Three layers of two cubes each draw them: the rain layer, revealed by its cover through three octaves of value noise
-and opaque where full (it replaces the sky), the base layer over the upper one, both shown by the hour's opacity.
+Three layers of two cubes each draw them: the rain layer, shown by its cover (faded in, or revealed through three
+octaves of value noise for the older terms) and opaque where full (it replaces the sky), the base layer over the upper one, both shown by the hour's opacity. The cubes are sRGB textures (the
+responses sRGB-encoded, the alphas linear).
 Each layer turns about the vertical at its own speed and shows where its alpha passes a cut (`u_fxSky[11..12]`; a
 game's layers show their alpha as it is).
 
@@ -112,10 +117,11 @@ game's layers show their alpha as it is).
   `atmosphere.json` `textured_clouds.layers`: the first file of each layer) draws those (`cloud_file.cpp`). A file is
   a zip archive: a JSON manifest (format, model `scalar-six-way-v1`, the light and ambient scales) and BC5 cubes of
   1024² or 2048² faces with their mips, two channels each: the responses to light from +x and +y, +z and -x, -y and
-  -z, and the coverage and the ambient response (the responses premultiplied by the coverage, linear), and a horizon
+  -z, and the coverage and the ambient response (the responses premultiplied by the coverage, linear; the maps hold
+  their square roots, which the game's sky squares), and a horizon
   map of a cube per sun direction of the bake, which is not read. The level of at most 512² is decoded into the two
   RGBA8 cubes of the textured layers (12.6 MB a layer; 48 ms for a 1024² file, 170 ms for a 2048² one on a desktop
-  CPU). Its rain layer lists no file: the rain layer is generated (below, the rain deck alone, 25 ms).
+  CPU). A rain layer that lists no file is generated (below, the rain deck alone, 25 ms).
 - For a game without them the sky makes a base and a rain layer at load (`GenerateClouds`, `cloud_cubes.cpp`; about
   1 s on four threads of a desktop CPU; 256² and 128² RGBA8 faces, 3.9 MB, and 1.9 MB of noise while it
   works). The base layer is Schneider's cumulus ("The Real-time Volumetric Cloudscapes of Horizon Zero Dawn",

@@ -13,6 +13,19 @@
 
 namespace storm::fx
 {
+uint8_t EncodeResponse(float response)
+{
+    const float v = std::clamp(response, 0.0f, 1.0f);
+    const float c = v <= 0.0031308f ? v * 12.92f : 1.055f * std::pow(v, 1.0f / 2.4f) - 0.055f;
+    return uint8_t(std::lround(c * 255.0f));
+}
+
+float DecodeResponse(uint8_t channel)
+{
+    const float c = float(channel) / 255.0f;
+    return c <= 0.04045f ? c / 12.92f : std::pow((c + 0.055f) / 1.055f, 2.4f);
+}
+
 namespace
 {
 // A cube of one float per texel, faces in bgfx's order.
@@ -501,19 +514,14 @@ CloudCube Pack(const std::vector<Texel> &texels, int size, glm::vec3 positive, g
     cube.a.resize(texels.size() * 4);
     cube.b.resize(texels.size() * 4);
     const auto byte = [](float v) { return uint8_t(std::lround(std::clamp(v, 0.0f, 1.0f) * 255.0f)); };
-    // sRGB-encoded: the dim responses inside the clouds keep their steps small.
-    const auto srgb = [&](float v) {
-        v = std::clamp(v, 0.0f, 1.0f);
-        return byte(v <= 0.0031308f ? v * 12.92f : 1.055f * std::pow(v, 1.0f / 2.4f) - 0.055f);
-    };
     for (size_t i = 0; i < texels.size(); ++i)
     {
         const Texel &t = texels[i];
         const float k = t.alpha / cube.radiance_scale;
         for (size_t c = 0; c < 3; ++c)
         {
-            cube.a[i * 4 + c] = srgb(t.response[c] * gain[c] * k);
-            cube.b[i * 4 + c] = srgb(t.response[c + 3] * gain[c + 3] * k);
+            cube.a[i * 4 + c] = EncodeResponse(t.response[c] * gain[c] * k);
+            cube.b[i * 4 + c] = EncodeResponse(t.response[c + 3] * gain[c + 3] * k);
         }
         cube.a[i * 4 + 3] = byte(t.alpha);
         cube.b[i * 4 + 3] = 255;

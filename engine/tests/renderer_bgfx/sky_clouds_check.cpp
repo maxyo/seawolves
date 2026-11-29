@@ -361,29 +361,55 @@ int main()
                    "the base layer over the upper one, both shown by the hour's opacity, lit as Caribbean Legend's");
             environment::State raining = CloudNoon();
             raining.rain_clouds = 1.0f;
-            expect(Pixel(harness.render(raining), 128, 128, {125.8f, 125.7f, 126.3f}),
-                   "the rain layer's full cover replaces the sky");
-            // Where the fill multiplies the clear sky's light (Caribbean Legend's), the clouds take that light: the
-            // noon dome's, a third of the fill alone.
+            const Picture deck = harness.render(raining);
+            expect(Pixel(deck, 128, 128, {125.8f, 125.7f, 126.3f}), "the rain layer's full cover replaces the sky");
+            // Where the fill multiplies the clear sky's light (Caribbean Legend's), the clouds take it weakened by the
+            // square root of the sky's luminance behind them.
             environment::State of_sky = CloudNoon();
             of_sky.sky_fill = of_sky.fill_color * of_sky.fill_intensity;
-            expect(Pixel(harness.render(of_sky), 128, 128, {133.0f, 142.0f, 160.0f}),
+            expect(Pixel(harness.render(of_sky), 128, 128, {135.0f, 144.0f, 163.0f}),
                    "a fill that multiplies the sky's light lights the clouds by the sky");
-            // Part of a cover: the reveal shows the rain layer over a share of the sky that grows with it.
+            // Part of a cover: an older game's rain layer shows over a share of the sky that grows with it.
             const auto rained = [&](float cover) {
                 environment::State state = CloudNoon();
                 state.rain_clouds = cover;
-                const Picture part = harness.render(state);
+                const Picture shown = harness.render(state);
                 int count = 0;
                 for (uint32_t y = 0; y < kSize; y += 2)
                     for (uint32_t x = 0; x < kSize; x += 2)
-                        count += glm::length(part.at(x, y) - layered.at(x, y)) > 0.02f;
+                        count += glm::length(shown.at(x, y) - layered.at(x, y)) > 0.02f;
                 return float(count) / float(kSize * kSize / 4);
             };
             const float little = rained(0.2f), half_rain = rained(0.5f);
             std::printf("rain layer share: cover 0.2 %.2f, 0.5 %.2f\n", little, half_rain);
             expect(little < half_rain && half_rain > 0.25f && half_rain < 0.85f,
                    "the rain clouds' reveal grows with their cover");
+            // Caribbean Legend 2.0's (its files lit by its hours): the rain layer fades in over the whole sky, as far
+            // as the cover goes.
+            environment::State partly = of_sky;
+            partly.rain_clouds = 0.5f;
+            const Picture part = harness.render(partly);
+            raining.sky_fill = of_sky.sky_fill;
+            const Picture deck_by_hours = harness.render(raining);
+            const Picture layered_by_hours = harness.render(of_sky);
+            int touched = 0, total = 0;
+            float shift = 0.0f, full = 0.0f;
+            for (uint32_t y = 0; y < kSize; y += 2)
+                for (uint32_t x = 0; x < kSize; x += 2)
+                {
+                    const float step = glm::length(part.at(x, y) - layered_by_hours.at(x, y));
+                    const float whole = glm::length(deck_by_hours.at(x, y) - layered_by_hours.at(x, y));
+                    if (whole < 0.04f)
+                        continue;
+                    ++total;
+                    touched += step > 0.01f;
+                    shift += step;
+                    full += whole;
+                }
+            std::printf("rain layer at cover 0.5: %d of %d pixels changed, by %.2f of the full cover's change\n",
+                        touched, total, shift / std::max(full, 1e-6f));
+            expect(total > 0 && touched == total && shift > 0.3f * full && shift < 0.7f * full,
+                   "the rain clouds fade in evenly with their cover");
             render::SetSkyClouds({});
             for (const bgfx::TextureHandle cube : cubes)
                 bgfx::destroy(cube);

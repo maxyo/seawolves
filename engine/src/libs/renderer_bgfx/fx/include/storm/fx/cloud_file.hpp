@@ -14,8 +14,8 @@ namespace storm::fx
 {
 
 // One layer: `cube.a` the response to light from +x, +y, +z (premultiplied by the opacity) with the opacity in alpha,
-// `cube.b` the response from -x, -y, -z with the ambient response in alpha, linear; `cube.radiance_scale` the file's
-// light scale.
+// `cube.b` the response from -x, -y, -z with the ambient response in alpha (cloud_cubes.hpp's encoding);
+// `cube.radiance_scale` the file's light scale.
 struct CloudFile
 {
     CloudCube cube;

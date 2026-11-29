@@ -8,8 +8,9 @@ $input v_wpos
 
 SAMPLER2D(s_fxSunDisc, 1); // the game's sun and moon sprites (fx::Sky::SetDiscs)
 SAMPLER2D(s_fxMoonDisc, 2);
-// The cloud layers (fx::Sky::SetCloudLayers: a game's, or made by GenerateClouds): A the response to light from +x,
-// +y, +z with the opacity in alpha, B the response to light from -x, -y, -z with the ambient response in alpha.
+// The cloud layers (fx::Sky::SetCloudLayers: a game's, or made by GenerateClouds), sRGB textures: A the response to
+// light from +x, +y, +z with the opacity in alpha, B the response to light from -x, -y, -z with the ambient response
+// in alpha.
 SAMPLERCUBE(s_fxCloudBaseA, 3);
 SAMPLERCUBE(s_fxCloudBaseB, 4);
 SAMPLERCUBE(s_fxCloudUpperA, 5);
@@ -27,7 +28,8 @@ SAMPLERCUBE(s_fxCloudRainB, 8);
 // [7] fog: x density per metre at its base, y the base's height, z 1 / the layer's thickness (0: even), w most opacity
 // [8] fog: x where it begins, y how far the sky stands (0: no fog over the sky), z the eye's height
 // [9] rgb the fog's colour
-// [10] xy cos and sin of the camera's yaw (the sun's sprite turns with it)
+// [10] xy cos and sin of the camera's yaw (the sun's sprite turns with it), z 1: Caribbean Legend 2.0's cloud terms
+//      (sky_model.hpp GameCloudTerms)
 // [11] xyz the upper, base and rain layers' opacity: where their alpha passes this, w the rain clouds' cover
 // [12] xyz times this (a game's layers 0 and 1: the alpha itself)
 // [13] the clouds' look: x their radiance multiplier, y how much of the textured base and upper layers shows, z the
@@ -38,7 +40,7 @@ SAMPLERCUBE(s_fxCloudRainB, 8);
 // [17] the twilight: x its strength away from the sun, y the width of that side (degrees), z its ambient light;
 //      w the sky's light on the clouds
 // [18] rgb the twilight's tint, w the moon's light on the clouds
-// [19] rgb the fill light's colour, w its intensity on the clouds (sky_model.hpp CloudFill)
+// [19] rgb the fill light's colour, w its intensity
 // [20..22] the upper, base and rain layers: xy the cosine and sine of its turn, z its radiance scale (0: no cubes),
 //      w its ambient response's scale (below 0: the mean of its six responses)
 // [23..30] rgb the haze band's colour at the azimuths 0, 45 .. 315 degrees from +x towards +z
@@ -237,7 +239,9 @@ float fxTransmission(float opacity, float alignment, float height, float strengt
     float distance = max(1.0 - clamp(alignment, -1.0, 1.0), 0.0) / spread;
     float mask = mix(0.75, 0.20, solar) * exp2(-4.0 * distance) +
                  mix(1.25, 3.80, solar) * exp2(-mix(24.0, 80.0, solar) * distance);
-    float presence = clamp(opacity, 0.0, 1.0) * (2.0 - clamp(opacity, 0.0, 1.0));
+    float o = clamp(opacity, 0.0, 1.0);
+    // Thin edges let the light through; with Caribbean Legend 2.0's cloud terms dense clouds keep their own light.
+    float presence = o * (2.0 - o) * (u_fxSky[10].z > 0.0 ? 1.0 - 0.82 * smoothstep(0.42, 0.96, o) : 1.0);
     return max(strength, 0.0) * mask * presence * smoothstep(-0.02, 0.02, height);
 }
 
@@ -292,8 +296,11 @@ vec4 fxCloudShade(vec3 positive, vec3 negative, float opacity, float ambient, ve
     float skyLuma = dot(max(sky, vec3_splat(0.0)), luma);
     vec3 skyHue = max(sky, vec3_splat(0.0)) * (dot(fill.rgb, luma) / max(skyLuma, 0.0001));
     vec3 ambientColour = mix(fill.rgb, skyHue, clamp(day.z, 0.0, 1.0) * smoothstep(0.0, 0.01, skyLuma));
-    float strength = dusk.w * max(day.y, 0.0);
-    vec3 radiance = sunRadiance + ambient * ambientColour * fill.w * strength;
+    // Caribbean Legend 2.0's cloud terms weaken the fill by the square root of the luminance behind (sky_model.hpp
+    // CloudFill).
+    float fillOnClouds = u_fxSky[10].z > 0.0 ? fill.w * sqrt(clamp(skyLuma, 0.0, 1.0)) : fill.w;
+    float strength = dusk.w * max(day.y, 0.0) * fillOnClouds;
+    vec3 radiance = sunRadiance + ambient * ambientColour * strength;
 
     // A low sun's colour on the lit edges, at the brightness they have.
     float sunLuma = dot(max(sunRadiance, vec3_splat(0.0)), luma);
@@ -314,7 +321,7 @@ vec4 fxCloudShade(vec3 positive, vec3 negative, float opacity, float ambient, ve
     vec3 dim = clamp(tint.rgb, 0.0, 1.0);
     dim *= min(dot(max(ambientColour, vec3_splat(0.0)), luma), skyLuma) * max(dusk.z, 0.0) /
            max(dot(dim, luma), 0.0001);
-    radiance = mix(radiance, ambient * dim * fill.w * strength, away);
+    radiance = mix(radiance, ambient * dim * strength, away);
     radiance = mix(radiance, sky * opacity, 0.25 * away * (1.0 - smoothstep(0.0, 0.18, abs(view.y))));
 
     // The moon's light, through the clouds round it too.
@@ -384,8 +391,8 @@ vec4 fxShadeLayer(vec4 a, vec4 b, vec4 layer, float from, float scale, vec3 dir,
     return fxCloudShade(positive, negative, opacity, ambient, l, m, dir, sky);
 }
 
-// The rain layer revealed by its cover (opaque, it replaces the sky), the base layer over the upper one, both shown
-// by the hour's opacity.
+// The rain layer shown by its cover (opaque, it replaces the sky): faded in evenly with Caribbean Legend 2.0's cloud
+// terms, else revealed through noise; the base layer over the upper one, both shown by the hour's opacity.
 vec3 fxClouds(vec3 background, vec3 sky, vec3 dir)
 {
     vec4 rain = vec4_splat(0.0);
@@ -394,14 +401,11 @@ vec3 fxClouds(vec3 background, vec3 sky, vec3 dir)
     if (cover > 0.0 && rainLayer.z > 0.0)
     {
         vec3 local = fxTurnLayer(dir, rainLayer.xy);
-        float reveal = fxRainReveal(local, cover);
-        if (reveal > 0.0)
-        {
-            rain = fxShadeLayer(textureCubeLod(s_fxCloudRainA, local, 0.0), textureCubeLod(s_fxCloudRainB, local, 0.0),
-                                rainLayer, u_fxSky[11].z, u_fxSky[12].z, dir, sky) * reveal;
-            if (rain.a >= 1.0)
-                return rain.rgb;
-        }
+        float reveal = u_fxSky[10].z > 0.0 ? cover : fxRainReveal(local, cover);
+        rain = fxShadeLayer(textureCubeLod(s_fxCloudRainA, local, 0.0), textureCubeLod(s_fxCloudRainB, local, 0.0),
+                            rainLayer, u_fxSky[11].z, u_fxSky[12].z, dir, sky) * reveal;
+        if (rain.a >= 1.0)
+            return rain.rgb;
     }
     vec3 result = background;
     float shown = clamp(u_fxSky[13].y, 0.0, 1.0);

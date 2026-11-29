@@ -38,10 +38,10 @@ CloudMeans GeneratedMeans(glm::vec3 positive, glm::vec3 negative)
     return {1.0f, positive, negative, glm::dot(positive + negative, glm::vec3(1.0f / 6.0f))};
 }
 
-// One cube of RGBA8 faces (cloud_cubes.hpp's order) with the given creation flags.
-bgfx::TextureHandle Cube(const std::vector<uint8_t> &texels, int size, uint64_t flags)
+// One cube of RGBA8 faces (cloud_cubes.hpp's order and encoding).
+bgfx::TextureHandle Cube(const std::vector<uint8_t> &texels, int size)
 {
-    return bgfx::createTextureCube(uint16_t(size), false, 1, bgfx::TextureFormat::RGBA8, flags,
+    return bgfx::createTextureCube(uint16_t(size), false, 1, bgfx::TextureFormat::RGBA8, BGFX_TEXTURE_SRGB,
                                    bgfx::copy(texels.data(), uint32_t(texels.size())));
 }
 } // namespace
@@ -119,9 +119,8 @@ void Sky::SetCloudFiles(const std::array<std::filesystem::path, 3> &files)
                                     error);
                 continue;
             }
-            // The file's responses are linear.
-            file_cubes_[2 * i] = Cube(file->cube.a, file->cube.size, 0);
-            file_cubes_[2 * i + 1] = Cube(file->cube.b, file->cube.size, 0);
+            file_cubes_[2 * i] = Cube(file->cube.a, file->cube.size);
+            file_cubes_[2 * i + 1] = Cube(file->cube.b, file->cube.size);
             *layers[i] = {file_cubes_[2 * i].idx, file_cubes_[2 * i + 1].idx, file->cube.radiance_scale,
                           file->ambient_scale, file->has_ambient};
             layers[i]->means = MeasureCloudMeans(file->cube, file->ambient_scale, file->has_ambient);
@@ -145,6 +144,7 @@ CloudLayers Sky::Layers() const
     if (!Textured())
         return generated_;
     CloudLayers layers = clouds_;
+    layers.from_files = true;
     if (!Drawn(layers.rain))
         layers.rain = generated_.rain;
     return layers;
@@ -159,21 +159,19 @@ void Sky::EnsureGenerated()
         return;
     const auto started = std::chrono::steady_clock::now();
     const GeneratedClouds made = GenerateClouds(base);
-    // The responses are sRGB-encoded, the alpha linear (cloud_cubes.hpp).
-    constexpr uint64_t kSrgb = BGFX_TEXTURE_SRGB;
     if (base)
     {
         generated_cover_.threshold = made.threshold;
-        generated_cubes_[0] = Cube(made.base.a, made.base.size, kSrgb);
-        generated_cubes_[1] = Cube(made.base.b, made.base.size, kSrgb);
+        generated_cubes_[0] = Cube(made.base.a, made.base.size);
+        generated_cubes_[1] = Cube(made.base.b, made.base.size);
         generated_.base = {generated_cubes_[0].idx, generated_cubes_[1].idx, made.base.radiance_scale, 0.0f, false};
         generated_.base.means = GeneratedMeans(kCumulusPositive, kCumulusNegative);
         generated_.base.generated = true;
     }
     if (rain)
     {
-        generated_cubes_[2] = Cube(made.rain.a, made.rain.size, kSrgb);
-        generated_cubes_[3] = Cube(made.rain.b, made.rain.size, kSrgb);
+        generated_cubes_[2] = Cube(made.rain.a, made.rain.size);
+        generated_cubes_[3] = Cube(made.rain.b, made.rain.size);
         generated_.rain = {generated_cubes_[2].idx, generated_cubes_[3].idx, made.rain.radiance_scale, 0.0f, false};
         generated_.rain.means = GeneratedMeans(kRainPositive, kRainNegative);
         generated_.rain.generated = true;
@@ -228,7 +226,7 @@ void Sky::Draw(bgfx::ViewId view, const std::array<glm::vec3, 3> &corners, bool 
         {w.fog_density, w.fog_base, w.fog_layer > 0.0f ? 1.0f / w.fog_layer : 0.0f, w.fog_max},
         {w.fog_start, w.fog_end, camera_height_, 0.0f},
         {w.fog_color, 0.0f},
-        {std::cos(yaw), std::sin(yaw), 0.0f, 0.0f},
+        {std::cos(yaw), std::sin(yaw), GameCloudTerms(w, clouds) ? 1.0f : 0.0f, 0.0f},
         {0.0f, base.from, 0.0f, w.rain_clouds},
         {1.0f, base.scale, 1.0f, 0.0f},
         w.cloud_look,
@@ -237,7 +235,7 @@ void Sky::Draw(bgfx::ViewId view, const std::array<glm::vec3, 3> &corners, bool 
         w.cloud_day,
         {glm::vec3(w.cloud_twilight), clouds.ambient_strength},
         w.cloud_tint,
-        {w.fill_color, state_.cloud_fill},
+        {w.fill_color, w.fill_intensity},
         LayerUniform(clouds.upper, w.cloud_turn[0]),
         LayerUniform(clouds.base, w.cloud_turn[1]),
         LayerUniform(clouds.rain, w.cloud_turn[2]),

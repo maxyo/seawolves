@@ -77,6 +77,12 @@ std::optional<CloudFile> ParseCloudFile(const CloudFileEntry &entry, int face, s
         return std::nullopt;
     }
 
+    // The maps hold the square root of each response (the game's sky squares what it samples); the cubes take the
+    // responses themselves.
+    std::array<uint8_t, 256> response{};
+    for (int v = 0; v < 256; ++v)
+        response[size_t(v)] = EncodeResponse(float(v * v) / (255.0f * 255.0f));
+
     CloudFile out;
     out.cube.radiance_scale = *light;
     out.ambient_scale = *ambient;
@@ -130,7 +136,9 @@ std::optional<CloudFile> ParseCloudFile(const CloudFileEntry &entry, int face, s
                 for (int c = 0; c < 2; ++c)
                 {
                     std::vector<uint8_t> &cube = map.cube[size_t(c)] == 0 ? out.cube.a : out.cube.b;
-                    cube[base + t * 4 + size_t(map.channel[size_t(c)])] = rgba[t * 4 + size_t(c)];
+                    const int channel = map.channel[size_t(c)];
+                    const uint8_t value = rgba[t * 4 + size_t(c)];
+                    cube[base + t * 4 + size_t(channel)] = channel == 3 ? value : response[value];
                 }
         }
     }

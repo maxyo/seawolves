@@ -154,14 +154,17 @@ float ShapeResponse(float response, float peak, float contrast)
     return top * std::pow(glm::clamp(response / top, 0.0f, 1.0f), glm::clamp(contrast, 0.5f, 2.0f));
 }
 
-float Transmission(float opacity, float alignment, float height, float strength, float radius_deg, float solar)
+float Transmission(float opacity, float alignment, float height, float strength, float radius_deg, float solar,
+                   bool game_terms)
 {
     const float spread = std::max(1.0f - std::cos(glm::radians(glm::clamp(radius_deg, 0.5f, 45.0f))), 0.000001f);
     const float distance = std::max(1.0f - glm::clamp(alignment, -1.0f, 1.0f), 0.0f) / spread;
     const float mask = glm::mix(0.75f, 0.20f, solar) * std::exp2(-4.0f * distance) +
                        glm::mix(1.25f, 3.80f, solar) * std::exp2(-glm::mix(24.0f, 80.0f, solar) * distance);
     const float o = glm::clamp(opacity, 0.0f, 1.0f);
-    return std::max(strength, 0.0f) * mask * o * (2.0f - o) * Smooth(-0.02f, 0.02f, height);
+    // Thin edges let the light through; dense clouds keep their own light.
+    const float presence = o * (2.0f - o) * (game_terms ? 1.0f - 0.82f * Smooth(0.42f, 0.96f, o) : 1.0f);
+    return std::max(strength, 0.0f) * mask * presence * Smooth(-0.02f, 0.02f, height);
 }
 
 float BlendTransmission(float response, float transmission)
@@ -177,19 +180,21 @@ float Max3(glm::vec3 v)
 }
 } // namespace
 
-glm::vec4 CloudShade(const WeatherInput &w, float cloud_ambient, glm::vec3 positive, glm::vec3 negative, float opacity,
-                     float ambient, glm::vec3 view, glm::vec3 sky)
+glm::vec4 CloudShade(const WeatherInput &w, const CloudLayers &layers, glm::vec3 positive, glm::vec3 negative,
+                     float opacity, float ambient, glm::vec3 view, glm::vec3 sky)
 {
     const glm::vec4 &look = w.cloud_look, &low = w.cloud_sunset, &day = w.cloud_day, &dusk = w.cloud_twilight,
                     &tint = w.cloud_tint, &tr = w.cloud_transmission;
     const glm::vec3 sun = w.sun_dir, source = w.sun_light;
+    const bool game_terms = GameCloudTerms(w, layers);
     const float twilight = glm::clamp(look.w, 0.0f, 1.0f);
     const float edge =
         glm::mix(1.0f, glm::clamp(look.z, 0.0f, 4.0f), 1.0f - Smooth(0.20f, 0.95f, glm::clamp(opacity, 0.0f, 1.0f)));
     const float peak = Max3(glm::max(positive, negative));
     const float baked = SixWay(positive, negative, sun);
     float response = ShapeResponse(baked, peak, day.w);
-    response = BlendTransmission(response, Transmission(opacity, glm::dot(view, sun), sun.y, tr.x, tr.z, 1.0f));
+    response =
+        BlendTransmission(response, Transmission(opacity, glm::dot(view, sun), sun.y, tr.x, tr.z, 1.0f, game_terms));
 
     const float sunlight = std::max(day.x, 0.0f) * glm::mix(1.0f, std::max(low.x, 0.0f), twilight);
     const float brightness = Max3(source);
@@ -208,8 +213,8 @@ glm::vec4 CloudShade(const WeatherInput &w, float cloud_ambient, glm::vec3 posit
     const glm::vec3 sky_hue = glm::max(sky, 0.0f) * (glm::dot(w.fill_color, luma) / std::max(sky_luma, 0.0001f));
     const glm::vec3 ambient_colour =
         glm::mix(w.fill_color, sky_hue, glm::clamp(day.z, 0.0f, 1.0f) * Smooth(0.0f, 0.01f, sky_luma));
-    const float strength = cloud_ambient * std::max(day.y, 0.0f);
-    glm::vec3 radiance = sun_radiance + ambient * ambient_colour * w.fill_intensity * strength;
+    const float strength = layers.ambient_strength * std::max(day.y, 0.0f) * CloudFill(w, sky_luma, game_terms);
+    glm::vec3 radiance = sun_radiance + ambient * ambient_colour * strength;
 
     if (const float sun_luma = glm::dot(glm::max(sun_radiance, 0.0f), luma); sun_luma > 0.00001f)
     {
@@ -228,36 +233,39 @@ glm::vec4 CloudShade(const WeatherInput &w, float cloud_ambient, glm::vec3 posit
     glm::vec3 dim = glm::clamp(glm::vec3(tint), 0.0f, 1.0f);
     dim *= std::min(glm::dot(glm::max(ambient_colour, 0.0f), luma), sky_luma) * std::max(dusk.z, 0.0f) /
            std::max(glm::dot(dim, luma), 0.0001f);
-    radiance = glm::mix(radiance, ambient * dim * w.fill_intensity * strength, away);
+    radiance = glm::mix(radiance, ambient * dim * strength, away);
     radiance = glm::mix(radiance, sky * opacity, 0.25f * away * (1.0f - Smooth(0.0f, 0.18f, std::fabs(view.y))));
 
     if (Max3(w.moon_light) > 0.0f)
     {
         float lunar = ShapeResponse(SixWay(positive, negative, w.moon_dir), peak, day.w);
-        lunar =
-            BlendTransmission(lunar, Transmission(opacity, glm::dot(view, w.moon_dir), w.moon_dir.y, tr.y, tr.w, 0.0f));
+        lunar = BlendTransmission(
+            lunar, Transmission(opacity, glm::dot(view, w.moon_dir), w.moon_dir.y, tr.y, tr.w, 0.0f, game_terms));
         radiance += lunar * w.moon_light * edge * std::max(tint.w, 0.0f);
     }
     return {radiance * std::max(look.x, 0.0f), opacity};
 }
 
-glm::vec3 SkyUnderRain(const WeatherInput &w, float cloud_ambient, glm::vec3 dir)
+glm::vec3 SkyUnderRain(const WeatherInput &w, const CloudLayers &layers, glm::vec3 dir)
 {
+    const CloudMeans &rain = layers.rain.means;
     const glm::vec3 sky = SkyBackground(w, dir);
-    if (w.rain_clouds <= 0.0f)
+    if (w.rain_clouds <= 0.0f || rain.opacity <= 0.0f)
         return sky;
-    const float ambient = glm::dot(kRainPositive + kRainNegative, glm::vec3(1.0f / 6.0f));
-    const glm::vec3 rain =
-        glm::vec3(CloudShade(w, cloud_ambient, kRainPositive, kRainNegative, 1.0f, ambient, dir, sky));
-    return glm::mix(sky, rain, glm::clamp(w.rain_clouds, 0.0f, 1.0f));
+    const glm::vec3 deck = glm::vec3(CloudShade(w, layers, rain.positive, rain.negative, 1.0f, rain.ambient, dir, sky));
+    return glm::mix(sky, deck, glm::clamp(w.rain_clouds, 0.0f, 1.0f));
 }
 
-float CloudFill(const WeatherInput &weather, glm::vec3 dome)
+bool GameCloudTerms(const WeatherInput &weather, const CloudLayers &layers)
 {
-    if (weather.sky_fill == glm::vec3(0.0f))
+    return layers.from_files && weather.sky_fill != glm::vec3(0.0f);
+}
+
+float CloudFill(const WeatherInput &weather, float sky_luma, bool game_terms)
+{
+    if (!game_terms)
         return weather.fill_intensity;
-    const float colour = glm::dot(weather.fill_color, kLumaRec709);
-    return colour > 0.0f ? glm::dot(dome * weather.sky_fill, kLumaRec709) / colour : 0.0f;
+    return weather.fill_intensity * std::sqrt(glm::clamp(sky_luma, 0.0f, 1.0f));
 }
 
 CloudMeans MeasureCloudMeans(const CloudCube &cube, float ambient_scale, bool has_ambient)
@@ -282,11 +290,14 @@ CloudMeans MeasureCloudMeans(const CloudCube &cube, float ambient_scale, bool ha
                 const double w = height / (length * length * length);
                 const size_t at = (static_cast<size_t>(face) * n * n + static_cast<size_t>(row) * n + column) * 4;
                 const uint8_t *a = &cube.a[at], *b = &cube.b[at];
+                const auto response = [](const uint8_t *t) {
+                    return glm::dvec3(DecodeResponse(t[0]), DecodeResponse(t[1]), DecodeResponse(t[2]));
+                };
                 weight += w;
-                opacity += w * a[3];
-                ambient += w * b[3];
-                positive += w * glm::dvec3(a[0], a[1], a[2]);
-                negative += w * glm::dvec3(b[0], b[1], b[2]);
+                opacity += w * a[3] / 255.0;
+                ambient += w * b[3] / 255.0;
+                positive += w * response(a);
+                negative += w * response(b);
             }
     }
     CloudMeans means;
@@ -295,7 +306,7 @@ CloudMeans MeasureCloudMeans(const CloudCube &cube, float ambient_scale, bool ha
     // The texels hold their responses times their opacity: over the opacity's sum they are an opaque cloud's.
     const double scale = cube.radiance_scale / opacity;
     const auto level = [](glm::dvec3 v) { return glm::vec3(0.5 * (v.x + v.z), v.y, 0.5 * (v.x + v.z)); };
-    means.opacity = static_cast<float>(opacity / (255.0 * weight));
+    means.opacity = static_cast<float>(opacity / weight);
     means.positive = level(positive * scale);
     means.negative = level(negative * scale);
     means.ambient = has_ambient ? static_cast<float>(ambient * scale * ambient_scale)
@@ -318,11 +329,12 @@ CloudMeans Shown(const CloudLayer &layer, float cover)
 
 // The layer along `dir`: an opaque cloud (the thin edges' extra light and the light through them are a small share
 // of a layer's texels) over the share of the sky its mean opacity covers.
-glm::vec4 ShadeMeans(const WeatherInput &lit, float cloud_ambient, const CloudMeans &m, glm::vec3 dir, glm::vec3 sky)
+glm::vec4 ShadeMeans(const WeatherInput &weather, const CloudLayers &layers, const CloudMeans &m, glm::vec3 dir,
+                     glm::vec3 sky)
 {
     if (m.opacity <= 0.0f)
         return glm::vec4(0.0f);
-    const glm::vec4 cloud = CloudShade(lit, cloud_ambient, m.positive, m.negative, 1.0f, m.ambient, dir, sky);
+    const glm::vec4 cloud = CloudShade(weather, layers, m.positive, m.negative, 1.0f, m.ambient, dir, sky);
     return glm::vec4(glm::vec3(cloud) * m.opacity, m.opacity);
 }
 
@@ -334,7 +346,6 @@ glm::vec3 Over(glm::vec3 background, glm::vec4 cloud)
 
 SkyState ComputeSky(const WeatherInput &weather, const CloudLayers &layers)
 {
-    const float cloud_ambient = layers.ambient_strength;
     SkyState sky;
     sky.sun_dir = weather.sun_dir;
     sky.fog_density = weather.fog_density;
@@ -344,7 +355,7 @@ SkyState ComputeSky(const WeatherInput &weather, const CloudLayers &layers)
     // clouds, as Caribbean Legend's irradiance cube holds it (its environment pass draws the sky and the full cloud
     // layers without the discs and leaves the lower hemisphere black; the ground is added apart,
     // environment::ResolveSkyFill). The clouds are each layer's means (CloudMeans) composed as fs_fx_sky.sc's fxClouds
-    // composes them; the clear dome alone sets the fill on the clouds (CloudFill). A face turned sideways takes the
+    // composes them. A face turned sideways takes the
     // same sky by its azimuth's mean cosine, sin / pi: the bright band at the horizon weighs most there. Rings even in
     // the zenith angle, each tap weighted for both (their own filter takes 128 cosine taps): 16 x 6 stay within 2 % of
     // a fine sum for both, the haze at the horizon needing the rings rather than the azimuths.
@@ -371,11 +382,9 @@ SkyState ComputeSky(const WeatherInput &weather, const CloudLayers &layers)
         }
     }
     sky.dome = dome;
+    const CloudMeans rain = Shown(layers.rain, 1.0f);
     {
-        WeatherInput lit = weather;
-        lit.fill_intensity = CloudFill(weather, sky.dome);
         const CloudMeans base = Shown(layers.base, weather.clouds), upper = Shown(layers.upper, weather.clouds);
-        const CloudMeans rain = Shown(layers.rain, 1.0f);
         const float shown = glm::clamp(weather.cloud_look.y, 0.0f, 1.0f);
         const float reveal = glm::clamp(weather.rain_clouds, 0.0f, 1.0f);
         glm::vec3 lit_sum{0.0f}, side_sum{0.0f};
@@ -383,13 +392,13 @@ SkyState ComputeSky(const WeatherInput &weather, const CloudLayers &layers)
         {
             const glm::vec3 background = clear[at], dir = taps[at];
             const glm::vec4 rain_cloud =
-                reveal > 0.0f ? ShadeMeans(lit, cloud_ambient, rain, dir, background) * reveal : glm::vec4(0.0f);
+                reveal > 0.0f ? ShadeMeans(weather, layers, rain, dir, background) * reveal : glm::vec4(0.0f);
             glm::vec3 result = background;
             if (shown > 0.0f)
             {
-                const glm::vec4 lower = ShadeMeans(lit, cloud_ambient, base, dir, background);
+                const glm::vec4 lower = ShadeMeans(weather, layers, base, dir, background);
                 if (lower.a < 1.0f)
-                    result = Over(result, ShadeMeans(lit, cloud_ambient, upper, dir, background));
+                    result = Over(result, ShadeMeans(weather, layers, upper, dir, background));
                 result = glm::mix(background, Over(result, lower), shown);
             }
             const glm::vec3 radiance = glm::max(Over(result, rain_cloud), 0.0f);
@@ -418,10 +427,7 @@ SkyState ComputeSky(const WeatherInput &weather, const CloudLayers &layers)
                 mean += SkyBackground(weather, glm::normalize(d));
             }
     sky.mean = mean / static_cast<float>(6 * kFaceTexels * kFaceTexels);
-    sky.cloud_fill = CloudFill(weather, sky.dome);
     constexpr int kAzimuths = 16;
-    WeatherInput lit = weather;
-    lit.fill_intensity = sky.cloud_fill;
     // Under the rain clouds' cover: the haze band's colour round the horizon; the horizon under its haze, on the
     // display's scale.
     for (int i = 0; i < kHazeAzimuths; ++i)
@@ -430,7 +436,7 @@ SkyState ComputeSky(const WeatherInput &weather, const CloudLayers &layers)
         sky.haze[size_t(i)] =
             weather.haze_from_sky
                 ? weather.haze_color *
-                      SkyUnderRain(lit, cloud_ambient,
+                      SkyUnderRain(weather, layers,
                                    glm::normalize(glm::vec3(std::cos(angle), weather.haze_sample, std::sin(angle))))
                 : weather.haze_color;
     }
@@ -444,7 +450,7 @@ SkyState ComputeSky(const WeatherInput &weather, const CloudLayers &layers)
         const float at = (static_cast<float>(i) + 0.5f) * static_cast<float>(kHazeAzimuths) / kAzimuths;
         const int k = static_cast<int>(at);
         const glm::vec3 band = glm::mix(sky.haze[size_t(k)], sky.haze[size_t((k + 1) % kHazeAzimuths)], at - float(k));
-        sum += glm::mix(SkyUnderRain(lit, cloud_ambient, dir), band, haze);
+        sum += glm::mix(SkyUnderRain(weather, layers, dir), band, haze);
     }
     sky.horizon = CompressHdr(sum / static_cast<float>(kAzimuths), weather.exposure);
     return sky;

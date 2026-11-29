@@ -85,15 +85,21 @@ struct CloudLayers
 {
     CloudLayer base, upper, rain;
     float ambient_strength = 0.0f; // the sky's light on them
+    bool from_files = false;       // the game's own cloud layers (not generated)
 };
+
+// Caribbean Legend 2.0's cloud terms (CloudFill's square root, dense clouds keeping their own light near the sun and
+// the moon, the rain layer fading in evenly) light the clouds of a game whose layers are its own files and that is lit
+// by its hours (sky_fill); a game with generated clouds keeps the older terms.
+bool GameCloudTerms(const WeatherInput &weather, const CloudLayers &layers);
 
 // The share of a pixel's cells of 1/2500 of a direction that hold no star (fs_fx_sky.sc fxStars): Caribbean Legend's
 // engine's own setting.
 inline constexpr float kStarDensity = 0.96f;
 
 // The means of Caribbean Legend's cumulus and rain cubes' six-way responses where they are opaque, times their
-// radiance scale (measured over their texels above the horizon): the generated layers' (cloud_cubes.hpp) and, under
-// a rain, the sky's state's; and the strength of the sky's light on the generated layers, its cloud presets'.
+// radiance scale (measured over their texels above the horizon): the generated layers' (cloud_cubes.hpp); and the
+// strength of the sky's light on the generated layers, its cloud presets'.
 inline constexpr glm::vec3 kCumulusPositive{0.59f, 1.34f, 0.60f}, kCumulusNegative{0.54f, 1.40f, 0.56f};
 inline constexpr glm::vec3 kRainPositive{0.12f, 1.02f, 0.10f}, kRainNegative{0.12f, 1.44f, 0.10f};
 inline constexpr float kGeneratedCloudAmbient = 0.15f;
@@ -113,7 +119,6 @@ struct SkyState
     // cube by direction weighs the bright band at the horizon there.
     glm::vec3 side{0.15f, 0.22f, 0.35f};
     glm::vec3 mean{0.3f, 0.45f, 0.7f}; // linear, the clear sky's mean over the whole sphere (the fog's sky colour)
-    float cloud_fill = 0.0f;           // CloudFill of this sky
     float fog_density = 0.003f;
     float fog_layer = 0.0f; // WeatherInput::fog_layer
     float night = 0.0f;     // 0 day .. 1 night
@@ -121,11 +126,9 @@ struct SkyState
     std::array<glm::vec3, kHazeAzimuths> haze{};
 };
 
-// The fill's intensity on the clouds, at the fill colour's luminance (fxCloudShade multiplies the two). Where the fill
-// multiplies the light of the clear `dome` (sky_fill, as on a lit surface) a cloud takes that light, not the
-// multiplier alone (6 at Caribbean Legend's night under a dark sky); a fill that is a light of its own (the scripts'
-// ambient) is taken as it is.
-float CloudFill(const WeatherInput &weather, glm::vec3 dome);
+// The fill's intensity on a cloud seen against the atmosphere of luminance `sky_luma` (fxCloudShade multiplies it by
+// the fill's colour): with GameCloudTerms weakened by the square root of that luminance (up to 1), else as it is.
+float CloudFill(const WeatherInput &weather, float sky_luma, bool game_terms);
 
 // A linear light times `exposure` on the display's scale as the drawn sky compresses it (fx_tonemap.sh fxCompressHdr).
 glm::vec3 CompressHdr(glm::vec3 linear, float exposure);
@@ -143,13 +146,13 @@ bool SkyStill(const WeatherInput &computed, const WeatherInput &weather);
 // The means of a layer's cubes (cloud_cubes.hpp, linear responses) as fxShadeLayer shades it without a cut.
 CloudMeans MeasureCloudMeans(const CloudCube &cube, float ambient_scale, bool has_ambient);
 
-// A cloud lit as fs_fx_sky.sc's fxCloudShade lights it (no layer turned, all its light reaching it): its six-way
-// responses, opacity and ambient response, seen along `view` against the atmosphere `sky` there; `weather`'s fill
-// intensity is the one on the clouds (CloudFill). rgb linear, a opacity.
-glm::vec4 CloudShade(const WeatherInput &weather, float cloud_ambient, glm::vec3 positive, glm::vec3 negative,
+// A cloud of `layers` lit as fs_fx_sky.sc's fxCloudShade lights it (no layer turned, all its light reaching it): its
+// six-way responses, opacity and ambient response, seen along `view` against the atmosphere `sky` there. rgb linear, a
+// opacity.
+glm::vec4 CloudShade(const WeatherInput &weather, const CloudLayers &layers, glm::vec3 positive, glm::vec3 negative,
                      float opacity, float ambient, glm::vec3 view, glm::vec3 sky);
-// The sky along `dir` under the rain clouds' cover (their mean over the reveal), linear.
-glm::vec3 SkyUnderRain(const WeatherInput &weather, float cloud_ambient, glm::vec3 dir);
+// The sky along `dir` under the rain clouds' cover: the rain layer of means `rain` faded in by the cover, linear.
+glm::vec3 SkyUnderRain(const WeatherInput &weather, const CloudLayers &layers, glm::vec3 dir);
 
 // The atmosphere along a unit `dir` lit from `light`: the day's sky (`solar`) or the night's; w the optical depth
 // towards the light (red, in powers of two). fs_fx_sky.sc fxAtmosphere.

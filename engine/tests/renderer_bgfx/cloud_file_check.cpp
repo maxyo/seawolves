@@ -1,9 +1,10 @@
-// fx::ParseCloudFile on invented files: which channel of which map lands where in the sky's cubes, the level by the
-// face asked for, and files of another kind refused.
+// fx::ParseCloudFile on invented files: which channel of which map lands where in the sky's cubes, the responses
+// squared as the game's sky squares them, the level by the face asked for, and files of another kind refused.
 #include "storm/fx/cloud_file.hpp"
 
 #include <catch2/catch.hpp>
 
+#include <cmath>
 #include <map>
 #include <string>
 
@@ -91,20 +92,25 @@ TEST_CASE("a cloud file's maps fill the sky's two cubes")
     CHECK((file->cube.size == 4 && file->cube.radiance_scale == 3.0f && file->ambient_scale == 0.5f &&
            file->has_ambient));
     REQUIRE(file->cube.a.size() == size_t(6 * 4 * 4 * 4));
+    // A response stored as `stored` is its square (cloud_cubes.hpp's encoding in the cubes).
+    const auto squared = [](uint8_t channel, uint32_t stored) {
+        const float want = float(stored * stored) / (255.0f * 255.0f);
+        return std::fabs(storm::fx::DecodeResponse(channel) - want) <= 0.02f * want + 0.0002f; // one sRGB step
+    };
     for (uint32_t f = 0; f < 6; ++f)
     {
         // Level 2 (4 texels a side) of 16: +x, +y, +z, the coverage in A; -x, -y, -z, the ambient in B.
         const size_t at = size_t(f) * 4 * 4 * 4 + 5 * 4;
-        const uint8_t level = 20;
-        CHECK((file->cube.a[at] == level + f && file->cube.a[at + 1] == 200 + level + f &&
-               file->cube.a[at + 2] == 40 + level + f && file->cube.a[at + 3] == 250 + f));
-        CHECK((file->cube.b[at] == 200 + level + f && file->cube.b[at + 1] == 80 + level + f &&
-               file->cube.b[at + 2] == 200 + level + f && file->cube.b[at + 3] == 100 + f));
+        const uint32_t level = 20;
+        CHECK((squared(file->cube.a[at], level + f) && squared(file->cube.a[at + 1], 200 + level + f) &&
+               squared(file->cube.a[at + 2], 40 + level + f) && file->cube.a[at + 3] == 250 + f));
+        CHECK((squared(file->cube.b[at], 200 + level + f) && squared(file->cube.b[at + 1], 80 + level + f) &&
+               squared(file->cube.b[at + 2], 200 + level + f) && file->cube.b[at + 3] == 100 + f));
     }
     // A face larger than the file's: its largest level.
     const auto whole = Parse(File(kManifest), 512, error);
     REQUIRE(whole);
-    CHECK((whole->cube.size == 16 && whole->cube.a[0] == 0 && whole->cube.b[1] == 80));
+    CHECK((whole->cube.size == 16 && whole->cube.a[0] == 0 && squared(whole->cube.b[1], 80)));
 }
 
 TEST_CASE("a cloud file of another kind is refused")

@@ -11,13 +11,18 @@ namespace storm::fx
 
 // One layer's two cubes, faces in bgfx's order (+x, -x, +y, -y, +z, -z), rows from the top, RGBA8. A: the response to
 // light from +x, +y, +z times the opacity, the opacity in alpha; B: the same from -x, -y, -z, alpha unused (the
-// ambient response is the mean of the six). Responses are shown times `radiance_scale`.
+// ambient response is the mean of the six). Responses are shown times `radiance_scale`; their channels hold them
+// sRGB-encoded (EncodeResponse) and the sky samples them as sRGB textures, the alphas linear.
 struct CloudCube
 {
     int size = 0;
     std::vector<uint8_t> a, b;
     float radiance_scale = 1.0f;
 };
+
+// A response (0..1) in a cube's colour channel and back: the dim responses inside the clouds keep their steps small.
+uint8_t EncodeResponse(float response);
+float DecodeResponse(uint8_t channel);
 
 // The cover a threshold on the fair-weather layer's alpha leaves: `threshold[i]` keeps the share i / kCoverSteps of
 // the sky above the horizon (by solid angle) at or above it.

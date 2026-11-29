@@ -379,6 +379,26 @@ void CheckSky()
         turning.cloud_turn = {1.0f, 2.0f, 3.0f};
         CHECK(SkyStill(day, turning));
     }
+    // With Caribbean Legend 2.0's cloud terms (a game's own cloud files, lit by its hours) the fill reaches a cloud
+    // weakened by the square root of the sky's luminance behind it; else it reaches it whole.
+    {
+        WeatherInput lit = day;
+        lit.cloud_look = {1.0f, 1.0f, 1.0f, 0.0f};
+        lit.cloud_day = {0.0f, 1.0f, 0.0f, 1.0f}; // the sky's light alone, untinted
+        lit.fill_color = glm::vec3(1.0f);
+        lit.fill_intensity = 4.0f;
+        CloudLayers files{.ambient_strength = 1.0f, .from_files = true};
+        const auto ambient = [&](glm::vec3 sky) {
+            return CloudShade(lit, files, glm::vec3(0.0f), glm::vec3(0.0f), 1.0f, 1.0f, {0.0f, 1.0f, 0.0f}, sky).g;
+        };
+        CHECK(Near(ambient(glm::vec3(0.25f)), 4.0f, 1e-4f));
+        lit.sky_fill = glm::vec3(4.0f);
+        files.from_files = false; // generated clouds keep the older terms
+        CHECK(Near(ambient(glm::vec3(0.25f)), 4.0f, 1e-4f));
+        files.from_files = true;
+        CHECK(Near(ambient(glm::vec3(0.25f)), 2.0f, 1e-4f));
+        CHECK(Near(ambient(glm::vec3(4.0f)), 4.0f, 1e-4f));
+    }
     // The light the sky gives is the clear atmosphere's under a rain too.
     WeatherInput rainy = day;
     rainy.rain_clouds = 1.0f;
@@ -425,17 +445,16 @@ void CheckSky()
         for (size_t t = 0; t < 6 * 16; ++t)
         {
             const bool down = t / 16 == 3 || (t / 16 != 2 && (t % 16) / 4 >= 2); // -y and the sides' lower rows
-            const uint8_t v = down ? 255 : 102;
-            cube.a[4 * t + 0] = v;
-            cube.a[4 * t + 1] = 51;
+            cube.a[4 * t + 0] = EncodeResponse(down ? 1.0f : 0.4f);
+            cube.a[4 * t + 1] = EncodeResponse(0.2f);
             cube.a[4 * t + 3] = down ? 255 : 51;
             cube.b[4 * t + 3] = 255;
         }
         const CloudMeans m = MeasureCloudMeans(cube, 0.5f, true);
         CHECK(Near(m.opacity, 0.2f, 1e-4f));
         // Where opaque: the responses over the opacity (+x 0.4 and +z 0 levelled to 0.2, over 0.2), times the scale.
-        CHECK((Near(m.positive.x, 2.0f, 1e-4f) && Near(m.positive.z, m.positive.x, 1e-6f)));
-        CHECK(Near(m.positive.y, 2.0f, 1e-4f));
+        CHECK((Near(m.positive.x, 2.0f, 0.03f) && Near(m.positive.z, m.positive.x, 1e-6f)));
+        CHECK(Near(m.positive.y, 2.0f, 0.03f));
         CHECK(Near(m.ambient, 1.0f / 0.2f * 2.0f * 0.5f, 1e-3f));
     }
     day.daylight = 0.0f;
