@@ -5,6 +5,8 @@
 
 #include "wdm_islands.h"
 
+#include <cstring>
+
 #include "core.h"
 #include "math_inlines.h"
 
@@ -490,8 +492,9 @@ void WdmIslands::LabelsReadIconParams(ATTRIBUTES *apnt)
     const char *texName = apnt->GetAttribute("texture");
     if (!texName)
         texName = "";
-    std::string name = "WorldMap\\Interfaces\\";
-    name += texName;
+    // A bare file name lives with the map's interface textures; a name with folders is a path from the textures root
+    // (Caribbean Legend names its battle interface's icons so).
+    std::string name = std::strpbrk(texName, "\\/") ? std::string(texName) : "WorldMap\\Interfaces\\" + std::string(texName);
     icons.texture = wdmObjects->rs->TextureCreate(name.c_str());
     // Dimensions uv
     const float tw = icons.w * icons.frames;

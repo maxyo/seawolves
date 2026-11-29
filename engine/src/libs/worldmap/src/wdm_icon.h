@@ -19,6 +19,7 @@ class WdmIcon : public WdmInterfaceObject
 
     // Construction, destruction
   public:
+    static constexpr const char *kTexture = "WorldMap\\Interfaces\\BigIcons.tga";
     WdmIcon();
     ~WdmIcon() override;
 

@@ -246,8 +246,11 @@ bool WorldMap::Init()
     windUI->SetAttributes(AttributesPointer);
     AddLObject(AddObject(windUI, 1001), 10100);
 
-    // Icon
-    AddLObject(AddObject(new WdmIcon(), 1000), 10099);
+    // The icon of the encounter in reach: a game that ships no picture of it shows the encounter its own way
+    if (rs->TextureFilePath(WdmIcon::kTexture))
+        AddLObject(AddObject(new WdmIcon(), 1000), 10099);
+    else
+        core.Trace("World map: the game ships no %s: no encounter icon of the engine's", WdmIcon::kTexture);
 
     // load encounters, if any
     if (saveData)

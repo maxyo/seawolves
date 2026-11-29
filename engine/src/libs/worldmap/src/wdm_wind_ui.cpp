@@ -342,7 +342,8 @@ void WdmWindUI::SetAttributes(ATTRIBUTES *apnt)
         nationFlagHeight = ap->GetAttributeAsFloat("height", nationFlagHeight);
         nationFlagColor = ap->GetAttributeAsDword("color", nationFlagColor);
     }
-    nationFlagTx = wdmObjects->rs->TextureCreate(txPath);
+    // The ensign, unless the game neither names a picture for it nor ships the engine's
+    nationFlagTx = ap || wdmObjects->rs->TextureFilePath(txPath) ? wdmObjects->rs->TextureCreate(txPath) : -1;
 }
 
 // Rendering
@@ -527,7 +528,7 @@ void WdmWindUI::LRender(VRenderer *rs)
         coordText.Print(tbuf);
     }
 
-    if (wdmObjects->nationFlagIndex)
+    if (wdmObjects->nationFlagIndex && nationFlagTx >= 0)
     {
         // National flag
         rs->TextureSet(0, nationFlagTx);
