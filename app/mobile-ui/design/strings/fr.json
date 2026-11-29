@@ -112,6 +112,7 @@
   "hud.effect.drunk": "Ivre",
   "hud.effect.healing": "Soins",
   "hud.effect.walkonly": "Marche seulement",
+  "hud.effect.stun": "Étourdi",
   "save.title_load": "Charger une partie",
   "save.title_save": "Sauvegarder la partie",
   "save.record": "Sauvegarde",

@@ -72,12 +72,14 @@ void liveVitals()
     LandVitals v;
     v.health = 0.9f;
     v.effects = {"poison", "drunk"};
-    landLiveVitals(v, 0.25f, std::nanf(""), false, true);
+    landLiveVitals(v, 0.25f, std::nanf(""), false, true, false);
     REQUIRE((v.health == 0.25f && v.energy == 0.f));
     REQUIRE(v.effects == std::vector<std::string>{"drunk", "healing"});
-    landLiveVitals(v, 2.f, 0.5f, true, true);
-    REQUIRE((v.health == 1.f && v.effects == std::vector<std::string>{"drunk", "healing", "poison"}));
-    std::printf("  %-14s bars and poison/heal from the character\n", "live");
+    landLiveVitals(v, 2.f, 0.5f, true, true, true);
+    REQUIRE((v.health == 1.f && v.effects == std::vector<std::string>{"drunk", "healing", "poison", "stun"}));
+    landLiveVitals(v, 1.f, 0.5f, true, true, false);
+    REQUIRE(v.effects == std::vector<std::string>{"drunk", "healing", "poison"});
+    std::printf("  %-14s bars and poison/heal/stun from the character\n", "live");
 }
 
 } // namespace

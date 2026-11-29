@@ -24,9 +24,9 @@ string TouchHudLand_MoveIcons[6] = {"feint", "attack-round", "attack-pierce", "p
 // comes and goes, last).
 string TouchHudLand_PlaceOrder[11] = {"store", "shipyard", "tavern", "residence", "usurer", "church", "lantern",
 	"portoffice", "prison", "fort", "port"};
-string TouchHudLand_EffectIds[4] = {"poison", "drunk", "healing", "walkonly"};
-string TouchHudLand_EffectIcons[4] = {"skull", "rum", "potion", "lock"};
-string TouchHudLand_EffectTones[4] = {"danger", "effect", "active", "effect"};
+string TouchHudLand_EffectIds[5] = {"poison", "drunk", "healing", "walkonly", "stun"};
+string TouchHudLand_EffectIcons[5] = {"skull", "rum", "potion", "lock", "hourglass"};
+string TouchHudLand_EffectTones[5] = {"danger", "effect", "active", "effect", "danger"};
 
 // The icon of a command of the land menu by what it does.
 string TouchHudLand_CommandIcon(string notion)
@@ -107,7 +107,7 @@ void TouchHudLand_Effects(aref view, aref vitals)
 {
 	aref states, state;
 	makearef(states, view.elements.effects.states);
-	for (int i = 0; i < 4; i++)
+	for (int i = 0; i < 5; i++)
 	{
 		if (!CheckAttribute(vitals, "effects." + TouchHudLand_EffectIds[i])) continue;
 		state = TouchLib_Add(states, "s");

@@ -72,7 +72,8 @@ struct LandVitals
     // (the party's first portrait).
     LandPortrait hero;
     // "poison", "drunk", "healing" (the hero's chr_ai.poison / chr_ai.drunk / chr_ai.hp_bottle,
-    // Loc_ai/LAi_character.c), then "walkonly" while his run is the walk (landWalksOnly).
+    // Loc_ai/LAi_character.c), then "walkonly" while his run is the walk (landWalksOnly), "stun" while he is stunned
+    // (a game whose characters report it: CharacterVitals::stun).
     std::vector<std::string> effects;
     int potions = 0; // the game's potions the hero carries (land_status.hpp potionIds)
     // data.icons.id1… of the land interface (landinterface.c SetCharacterIconData: without a FaceId its texture and uv,
@@ -89,7 +90,7 @@ struct LandVitals
 // The hero's bars and his poison and heal live from his character (location CharacterVitalsOf), for a game whose
 // scripts give the man sign its characters (MSG_BATTLE_LAND_SET_CHARACTER): the interface's data.icons.id0 values
 // are refreshed only when the scripts redraw it.
-inline void landLiveVitals(LandVitals &v, float hp, float energy, bool poisoned, bool healing)
+inline void landLiveVitals(LandVitals &v, float hp, float energy, bool poisoned, bool healing, bool stunned)
 {
     const auto ratio = [](float n) { return std::isfinite(n) ? std::clamp(n, 0.f, 1.f) : 0.f; };
     v.health = ratio(hp);
@@ -103,6 +104,7 @@ inline void landLiveVitals(LandVitals &v, float hp, float energy, bool poisoned,
     };
     state("poison", poisoned);
     state("healing", healing);
+    state("stun", stunned);
 }
 // When the vitals go to the UI: a change at most every 100 ms, the hero's disappearance at once, the same state
 // never again.

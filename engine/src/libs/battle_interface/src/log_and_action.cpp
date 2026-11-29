@@ -252,9 +252,14 @@ uint64_t ILogAndActions::ProcessMessage(MESSAGE &message)
     break;
     case LOG_ADD_PIC: {
         const std::string &text = message.String();
+#ifdef STORM_TOUCH_UI
+        // A pictured notification passes like a log line: the portable UI's toast.
+        storm::android::publishGameMessage(text, storm::android::gameMessageTarget());
+#endif
         m_pictures.AddPicture(text, message.Long());
     }
     break;
+    // The time-speed sign is not the touch HUD's: its time control shows the world's time scale.
     case LOG_TIME_SPEED: {
         const std::string &text = message.String();
         m_pictures.SetTimeSpeed(text, message.Long() != 0);
@@ -263,6 +268,11 @@ uint64_t ILogAndActions::ProcessMessage(MESSAGE &message)
     case LOG_LEVEL_UP: {
         const std::string &text = message.String();
         const std::string &rank = message.String();
+#ifdef STORM_TOUCH_UI
+        // The level-up banner: a toast that opens the hero's abilities (the scripts send it from ApplayNewSkill).
+        storm::android::publishGameMessage(rank.empty() ? text : text + " " + rank,
+                                           storm::android::gameMessageTarget());
+#endif
         m_pictures.LevelUp(text, rank);
     }
     break;

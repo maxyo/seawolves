@@ -112,6 +112,7 @@
   "hud.effect.drunk": "Drunk",
   "hud.effect.healing": "Healing",
   "hud.effect.walkonly": "Walking only",
+  "hud.effect.stun": "Stunned",
   "save.title_load": "Load game",
   "save.title_save": "Save game",
   "save.record": "Save",
