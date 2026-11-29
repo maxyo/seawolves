@@ -39,6 +39,9 @@
 //   map:world      world map
 //   storm:world    storm entered from the world map
 //   storm:low      the same storm seen from the hero's deck, looking off the wind's eye: the crests' breaking faces
+//   storm:crest    the same storm, the ship camera low abeam of the hero's ship: the crests close up
+//   crest:open     the open sea at noon, the hero's ship running before the wind, the ship camera low abeam of it: the
+//                  crests close up, across the wind
 //   scenario:<name> the test scenario run.py --scenario put into the game (scenarios/README.md): it ran while the save
 //                  of save:boot loaded; the scene waits until it has saved its game (pchar.ScenarioTest.done)
 
@@ -567,6 +570,7 @@ void SceneSweep_Start()
 	case "wade":	SceneSweep_StartLocation(12);	break;
 	case "wake":	SceneSweep_StartSea(false);		break;
 	case "sea":		SceneSweep_StartSea(false);		break;
+	case "crest":	SceneSweep_StartSea(false);		break;
 	case "dusk":	SceneSweep_StartSea(false);		break;
 	case "dawn":	SceneSweep_StartSea(false);		break;
 	case "moon":	SceneSweep_StartSea(false);		break;
@@ -603,7 +607,7 @@ void SceneSweep_Start()
 		}
 		break;
 	}
-	if(ssKind != "loc" && ssKind != "combat" && ssKind != "night" && ssKind != "surface" && ssKind != "sea" && ssKind != "dusk" && ssKind != "dawn" && ssKind != "skynight" && ssKind != "skyday" && ssKind != "moon" && ssKind != "ship" &&
+	if(ssKind != "loc" && ssKind != "combat" && ssKind != "night" && ssKind != "surface" && ssKind != "sea" && ssKind != "crest" && ssKind != "dusk" && ssKind != "dawn" && ssKind != "skynight" && ssKind != "skyday" && ssKind != "moon" && ssKind != "ship" &&
 		ssKind != "wake" && ssKind != "wade" && ssKind != "battle" && ssKind != "boarding" && ssKind != "map" && ssKind != "storm" && ssKind != "scenario")
 	{
 		SceneSweep_Fail("unknown scene kind");
@@ -695,6 +699,15 @@ bool SceneSweep_Loaded()
 		return true;
 		break;
 	case "sea":		return SceneSweep_AtSea();	break;
+	case "crest":
+		if(!SceneSweep_AtSea()) return false;
+		if(ssStep == 0)
+		{
+			ssStep = 1;
+			SceneSweep_CrestCamera();
+		}
+		return true;
+		break;
 	case "dusk":	return SceneSweep_AtSea();	break;
 	case "dawn":	return SceneSweep_AtSea();	break;
 	case "moon":	return SceneSweep_AtSea();	break;
@@ -761,6 +774,11 @@ bool SceneSweep_Loaded()
 			SeaCameras.Camera = "SeaDeckCamera";
 			Sailors.IsOnDeck = 1;
 			SeaCameras_UpdateCamera();
+		}
+		if(ssId == "crest" && ssStep == 2)
+		{
+			ssStep = 3;
+			SceneSweep_CrestCamera();
 		}
 		return true;
 		break;
@@ -927,7 +945,7 @@ void SceneSweep_StartSea(bool withEnemy)
 		SceneSweep_Weather(12);
 	}
 	string island = ssId;
-	if(ssKind == "map" || ssKind == "storm" || ssKind == "dusk" || ssKind == "dawn" || ssKind == "moon" || ssKind == "skynight" || ssKind == "skyday" || ssKind == "ship" || ssKind == "wake") island = "";
+	if(ssKind == "map" || ssKind == "storm" || ssKind == "dusk" || ssKind == "dawn" || ssKind == "moon" || ssKind == "skynight" || ssKind == "skyday" || ssKind == "ship" || ssKind == "wake" || ssKind == "crest") island = "";
 	DeleteAttribute(&questToSeaLoginer, "");
 	QuestToSeaLogin_Prepare(0.0, 0.0, island);
 	// The open sea, the ship (and its camera) heading into the sun: sun glare, shafts, the sun road.
@@ -940,6 +958,7 @@ void SceneSweep_StartSea(bool withEnemy)
 	if(ssKind == "skyday") questToSeaLoginer.PlayerGroup.ay = SceneSweep_HeadingAt(Degree2Radian(150.0), 0.35);
 	// Sea_ApplyMaxSpeedZ: the fastest heading is a little off the beam of the wind.
 	if(ssKind == "wake") questToSeaLoginer.PlayerGroup.ay = PI * 0.42;
+	if(ssKind == "crest") questToSeaLoginer.PlayerGroup.ay = SceneSweepWindAngle();
 	if(island != "")
 	{
 		if(FindIsland(island) < 0)
@@ -1052,6 +1071,16 @@ bool SceneSweep_WakeLoaded()
 		}
 	}
 	return true;
+}
+
+// The ship camera low abeam of the hero's ship and close (SHIP_CAMERA: AngleY the azimuth around the ship, AngleX the
+// pitch, Distance 0..1 along its ellipsoid): the water between it and the hull a few metres below the eye.
+void SceneSweep_CrestCamera()
+{
+	SeaShipCamera.AngleY = PI * 0.5;
+	SeaShipCamera.Distance = 0.2;
+	SeaShipCamera.MinAngleX = -0.3;
+	SeaShipCamera.MaxAngleX = -0.25;
 }
 
 // Every frame of storm:low's settle window: the deck camera looks 150 m away, 6 m below the hull's centre (a few

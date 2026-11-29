@@ -268,6 +268,8 @@ def build(game):
     storm = worldmap + tree_fingerprint(game, 'PROGRAM/weather')
     scenes.append(Scene('storm:world', 'storm', storm))
     scenes.append(Scene('storm:low', 'storm', storm))
+    scenes.append(Scene('storm:crest', 'storm', storm))
+    scenes.append(Scene('crest:open', 'crest close up', weather + tree_fingerprint(game, 'PROGRAM/sea_ai')))
     return scenes
 
 
