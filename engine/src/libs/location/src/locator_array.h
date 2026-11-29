@@ -17,6 +17,7 @@ class LocatorArray
         int32_t name;
         int32_t hash;
         float radius;
+        bool questPointer = false; // MSG_LOCATION_SETQUESTPOINTER: a quest leads the player here
     };
 
   public:
@@ -57,6 +58,9 @@ class LocatorArray
     void SetLocatorRadius(int32_t locIndex, float radius);
     // Get the radius of the locator
     float GetLocatorRadius(int32_t locIndex);
+
+    void SetQuestPointer(int32_t locIndex, bool on);
+    bool HasQuestPointer(int32_t locIndex) const;
 
   public:
     static int32_t CalcHashString(const char *str);
@@ -143,6 +147,18 @@ inline void LocatorArray::SetLocatorRadius(int32_t locIndex, float radius)
 }
 
 // Get the radius of the locator
+inline void LocatorArray::SetQuestPointer(int32_t locIndex, bool on)
+{
+    Assert(locIndex >= 0 && locIndex < numLocators);
+    locator[locIndex].questPointer = on;
+}
+
+inline bool LocatorArray::HasQuestPointer(int32_t locIndex) const
+{
+    Assert(locIndex >= 0 && locIndex < numLocators);
+    return locator[locIndex].questPointer;
+}
+
 inline float LocatorArray::GetLocatorRadius(int32_t locIndex)
 {
     Assert(locIndex >= 0 && locIndex < numLocators);

@@ -435,9 +435,15 @@ void Location::Realize(uint32_t delta_time)
         fCausticFrame -= 32.0f;
 
     // Rendering locators
+    const bool questMarksShown =
+        !AttributesPointer || !AttributesPointer->GetAttributeAsDword("landQuestMarksHidden", 0);
     for (int32_t i = 0; i < numLocators; i++)
+    {
         if (locators[i]->isVisible)
             DrawLocators(locators[i]);
+        if (questMarksShown)
+            overheadHud.DrawQuestPointers(*locators[i]);
+    }
     if (IsDebugView())
     {
         // Patch rendering
@@ -695,9 +701,15 @@ uint64_t Location::ProcessMessage(MESSAGE &message)
     case MSG_LOCATION_HIDEQUESTPOINTER: {
         const std::string &group = message.String();
         const std::string &name = message.String();
-        storm::location::ReportWithoutEffect("MSG_LOCATION_SETQUESTPOINTER", "quest pointers at locators are not drawn");
         la = FindLocatorsGroup(group.c_str());
-        return la && la->FindByName(name.c_str()) >= 0;
+        const int32_t index = la ? la->FindByName(name.c_str()) : -1;
+        if (index < 0)
+        {
+            spdlog::warn("location: no locator '{}' in group '{}' for a quest pointer", name, group);
+            return 0;
+        }
+        la->SetQuestPointer(index, code == MSG_LOCATION_SETQUESTPOINTER);
+        return 1;
     }
     case MSG_LOCATION_GRP_RADIUS: {
         const std::string &name = message.String();

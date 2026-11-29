@@ -1,7 +1,7 @@
 // The health / energy / poison / heal bars over fighting characters for scripts that answer the per-character
 // Character_Get* events (Caribbean Legend): a smooth damage trail, the heal's projection, hp serifs, the "%d/%d"
 // hit points of the player's target and the archetype mark. Scripts that answer only NpcEvtHP / NpcEvtEny keep the
-// older two-line bars drawn by Location.
+// older two-line bars drawn by Location. Also the glyph marks over characters and the quest pointers over locators.
 #pragma once
 
 #include "entity.h"
@@ -17,6 +17,7 @@
 class ATTRIBUTES;
 class Character;
 class Location;
+class LocatorArray;
 class VRenderer;
 
 namespace storm::location
@@ -57,6 +58,9 @@ class OverheadHud
     void MarkDialogCharacter(entid_t chr);
     bool MarksActive() const;
     void DrawMarks(Location &location, const Character *attackTarget, float dt);
+    // The "!" over each locator of the group a quest points at (MSG_LOCATION_SETQUESTPOINTER) with its distance,
+    // a "." over close item, box and event locators.
+    void DrawQuestPointers(LocatorArray &group);
 
   private:
     struct Params
@@ -135,6 +139,7 @@ class OverheadHud
     Mark deadMark_{2.25f, 0xff1e1e1e, 1.1f};
     float deadMarkTime_ = 0.5f;
     int32_t marksFont_ = -1;
+    std::optional<int32_t> pointerFont_; // loaded with the first quest pointer
     entid_t dialogCharacter_ = invalid_entity;
     entid_t lastTarget_ = invalid_entity;
     entid_t deadCharacter_ = invalid_entity;

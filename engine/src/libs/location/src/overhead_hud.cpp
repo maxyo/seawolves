@@ -3,6 +3,7 @@
 #include "character.h"
 #include "core.h"
 #include "location.h"
+#include "locator_array.h"
 #include "renderer.h"
 #include "string_compare.hpp"
 #include "v_data.h"
@@ -11,6 +12,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 
 namespace storm::location
 {
@@ -120,6 +122,8 @@ OverheadHud::~OverheadHud()
         rs_->TextureRelease(texture);
     if (marksFont_ >= 0)
         rs_->UnloadFont(marksFont_);
+    if (pointerFont_ && *pointerFont_ >= 0)
+        rs_->UnloadFont(*pointerFont_);
 }
 
 void OverheadHud::SetRenderer(VRenderer *rs)
@@ -552,6 +556,78 @@ void OverheadHud::DrawMarks(Location &location, const Character *attackTarget, f
     {
         draw(deadCharacter_, deadMark_, "2");
         deadMarkLeft_ -= dt;
+    }
+}
+
+void OverheadHud::DrawQuestPointers(LocatorArray &group)
+{
+    if (!rs_)
+        return;
+    int32_t first = 0;
+    while (first < group.Num() && !group.HasQuestPointer(first))
+        ++first;
+    if (first == group.Num())
+        return;
+    if (!pointerFont_)
+    {
+        pointerFont_ = rs_->LoadFont("markers");
+        if (*pointerFont_ < 0)
+            spdlog::error("location: font 'markers' not found: quest pointers use the default font");
+    }
+    const int32_t font = *pointerFont_ >= 0 ? *pointerFont_ : FONT_DEFAULT;
+
+    glm::mat4 view, prj;
+    rs_->GetTransform(D3DTS_VIEW, storm::math::d3dMatrix(view));
+    rs_->GetTransform(D3DTS_PROJECTION, storm::math::d3dMatrix(prj));
+    const glm::mat4 mtx = prj * view;
+    storm::math::invertRigid(view);
+    const glm::vec3 camera = storm::math::pos(view);
+    const glm::vec3 forward = storm::math::vz(view);
+    D3DVIEWPORT9 vp;
+    rs_->GetViewport(&vp);
+    const int32_t fontHeight = rs_->CharHeight(font);
+    // Their engine places the glyph by half the width of a distance text in the first font.
+    const int32_t halfWidth = rs_->StringWidth("10 m", FONT_DEFAULT, 1.0f) / 2;
+
+    const std::string_view name = group.GetGroupName();
+    const bool item = storm::iEquals(name, "item");
+    const bool event = storm::iEquals(name, "event");
+    const bool box = storm::iEquals(name, "box");
+    // Pickups and chests: a small dot seen only close by, without the distance.
+    const bool near = item || event || box || storm::iEquals(name, "randitem");
+    for (int32_t i = first; i < group.Num(); ++i)
+    {
+        if (!group.HasQuestPointer(i))
+            continue;
+        const float radius = group.GetLocatorRadius(i);
+        float lift = radius * 15.0f;
+        if (item)
+        {
+            const char *locator = group.LocatorName(i);
+            lift = locator && std::strstr(locator, "flower") ? radius : radius * 0.2f;
+        }
+        else if (event)
+            lift = radius * 0.2f;
+        else if (box)
+            lift = radius * 0.7f;
+        if (lift <= 0.0f)
+            continue;
+        lift = std::min(lift, 1.5f);
+        glm::vec3 pos;
+        group.GetLocatorPos(i, pos.x, pos.y, pos.z);
+        if (glm::dot(forward, pos) < glm::dot(forward, camera))
+            continue;
+        const float dist = glm::length(pos - camera);
+        if (near ? dist > 7.0f : dist < 1.0f)
+            continue;
+        pos.y += lift;
+        storm::math::ProjectedPoint screen;
+        storm::math::projectPoints(mtx, &pos, &screen, 1, vp.Width * 0.5f, vp.Height * 0.5f, sizeof(glm::vec3),
+                                   sizeof(storm::math::ProjectedPoint));
+        rs_->Print(font, 0xffffffff, static_cast<int32_t>(screen.x - halfWidth),
+                   static_cast<int32_t>(screen.y - fontHeight), "%s", near ? "." : "!");
+        if (!near && dist >= 10.0f)
+            rs_->Print(static_cast<int32_t>(screen.x), static_cast<int32_t>(screen.y), "%.0f m", dist);
     }
 }
 
