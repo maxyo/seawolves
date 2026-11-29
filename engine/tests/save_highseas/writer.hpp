@@ -160,6 +160,17 @@ inline constexpr Name kNames[] = {
     {"aaaa", 0x77710001},
     {"aaab", 0x77720000},
     {"hppr", 0xf7720000},
+    {"attributes", 0x41730000},
+    {"objectId", 0xada40000},
+    {"x", 0x00780000},
+    {"y", 0x00790000},
+    {"z", 0x007a0000},
+    {"3", 0x00330000},
+    {"4", 0x00340000},
+    {"5", 0x00350000},
+    {"6", 0x00360000},
+    {"7", 0x00370000},
+    {"8", 0x00380000},
 };
 
 inline uint32_t Code(std::string_view name)

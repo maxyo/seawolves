@@ -156,11 +156,20 @@ struct Event
     std::vector<EventHandler> handlers;
 };
 
+// One argument of a posted event, in the shape its format letter has:
+// b w l f p s: `value` (the value as text); c: `vector` (x, y, z); a, i: the attribute (i: the entity's root
+// attribute) named from the global object it belongs to (`variable`, `indexes` when that global is an array element,
+// `attributes` when below the root) or, when no global owns it, `tree`: a copy of it (its text or held value and its
+// children); e: `objectId` and the object's attribute as for a.
 struct PostEventParameter
 {
-    Text value;    // a value as text, or
-    Text variable; // a global's name and the indexes into it
-    std::vector<Text> indexes;
+    Text value;
+    const Attribute *tree = nullptr; // into SaveFile::state, which owns it
+    Text variable;
+    std::vector<Text> indexes;    // decimal texts
+    std::vector<Text> attributes; // the names of the steps below the global's root
+    Text objectId;
+    std::array<Text, 3> vector;
 };
 
 struct PostEvent
@@ -276,6 +285,8 @@ enum class Problem : uint8_t
     ObjectHandlers,
     ParameterCount,
     ParameterShape,
+    FormatLetter,
+    IndexNotNumber,
 };
 
 struct Error

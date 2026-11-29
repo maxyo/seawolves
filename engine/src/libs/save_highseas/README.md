@@ -61,15 +61,19 @@ the next id, and when it is an array each of its elements then takes one before 
 already written.
 
 The global `__eventsData` holds the event system as attributes, read into `Events`: `eventTable.<event>.common.
-<function> = flags` and an empty `object`; `postEventTable.<n>` with `nPeriod`, `pEventName`, `bNoTimeScale` (newer
-files) and an optional `pEventMsg` (`format`, `isThisObject`, `params.<n>` = `value` or `varName` + `indexes.<n>`).
+<function> = flags` and an empty `object`; `postEventTable.<n>` with `nPeriod` (milliseconds left), `pEventName`,
+`bNoTimeScale` (newer files) and an optional `pEventMsg` (`format`, `isThisObject`, `params.<n>`). A parameter has
+the shape of its format letter, and any other shape is refused:
+
+| letter | children of `params.<n>` |
+| --- | --- |
+| b w l f p s | `value`: the value as text |
+| c | `x`, `y`, `z` |
+| a, i (the entity's root attribute) | the global object the attribute belongs to: `varName`, `indexes.<n>` (decimal) when the global is an array, and for a only `attributes.<n>`, the names of the steps below the object's root; or, when no global owns it, `value`: a copy of the attribute (its text or held value, its children) |
+| e | `objectId` and the object's attribute as for a |
 
 ## What the reader refuses that the game knows
 
-- Written by the game's current writer, refused here until the reader takes them: posted-event parameters other than
-  a `value` text or a `varName` with `indexes` (a whole global as `varName` alone, an attribute path below it as
-  `attributes.<n>`, a `value` holding a copied attribute tree for an aref outside the globals). The game's scripts
-  post such events.
 - Written by the current writer only for what the game's scripts never do (natives and features mods could use):
   kstring values (0xc4), flag 0x1 (a variable made through the Lua binding), non-empty observer lists, event handlers
   of objects, an event's `format`.

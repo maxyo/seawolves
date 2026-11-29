@@ -396,6 +396,123 @@ TEST_CASE("a damaged head is refused")
     CHECK(Refusal(File(noProgram.bytes)) == hs::Problem::EmptyName);
 }
 
+// One posted event "Tick" of `format` with `count` parameters written by `parameters`, in a state of its own.
+Bytes PostedFile(const char *format, uint32_t count, const std::function<void(Writer &)> &parameters)
+{
+    Writer w;
+    Head(w, 1);
+    w.String("__eventsData").Single(Object).Raw(uint64_t{0});
+    w.Attribute(2, Code("__eventsData"), std::nullopt).Attribute(0, Code("eventTable"), std::nullopt);
+    w.Attribute(1, Code("postEventTable"), std::nullopt).Attribute(3, Code("0"), std::nullopt);
+    w.Attribute(0, Code("nPeriod"), "1").Attribute(0, Code("pEventName"), "Tick");
+    w.Attribute(3, Code("pEventMsg"), std::nullopt);
+    w.Attribute(0, Code("format"), format).Attribute(0, Code("isThisObject"), "0");
+    w.Attribute(count, Code("params"), std::nullopt);
+    parameters(w);
+    return File(w.bytes);
+}
+
+std::string View(const hs::Text &text)
+{
+    return std::string(text.view());
+}
+
+TEST_CASE("every posted-event parameter shape the game's writer emits reads back")
+{
+    hs::SaveFile save;
+    // a: a whole global, a global's element below its root, a copy holding a value with a child; i: a global's
+    // element; e: an objectId and a global's attribute; c: a vector; b, w, p: values.
+    const Bytes file = PostedFile("aaaiecbwp", 9, [](Writer &w) {
+        w.Attribute(1, Code("0"), std::nullopt).Attribute(0, Code("varName"), "hero");
+        w.Attribute(3, Code("1"), std::nullopt).Attribute(0, Code("varName"), "Ship");
+        w.Attribute(1, Code("indexes"), std::nullopt).Attribute(0, Code("0"), "3");
+        w.Attribute(2, Code("attributes"), std::nullopt);
+        w.Attribute(0, Code("0"), "list").Attribute(0, Code("1"), "name");
+        w.Attribute(1, Code("2"), std::nullopt);
+        w.HoldingAttribute(1, Code("value")).VDword(kInline).Single(Int, kWild).Raw(int64_t{42}).Observers();
+        w.Attribute(0, Code("name"), "Charles");
+        w.Attribute(2, Code("3"), std::nullopt).Attribute(0, Code("varName"), "hero");
+        w.Attribute(1, Code("indexes"), std::nullopt).Attribute(0, Code("0"), "18446744073709551615");
+        w.Attribute(3, Code("4"), std::nullopt).Attribute(0, Code("objectId"), "77");
+        w.Attribute(0, Code("varName"), "hero");
+        w.Attribute(1, Code("attributes"), std::nullopt).Attribute(0, Code("0"), "money");
+        w.Attribute(3, Code("5"), std::nullopt).Attribute(0, Code("x"), "1.5");
+        w.Attribute(0, Code("y"), "-2").Attribute(0, Code("z"), "0");
+        w.Attribute(1, Code("6"), std::nullopt).Attribute(0, Code("value"), "1");
+        w.Attribute(1, Code("7"), std::nullopt).Attribute(0, Code("value"), "65535");
+        w.Attribute(1, Code("8"), std::nullopt).Attribute(0, Code("value"), "140737488355328");
+    });
+    REQUIRE(Parse(file, save).empty());
+    REQUIRE(save.events.posted.size() == 1);
+    const auto &p = save.events.posted[0].parameters;
+    REQUIRE(p.size() == 9);
+    CHECK((View(p[0].variable) == "hero" && p[0].indexes.empty() && p[0].attributes.empty() && !p[0].tree));
+    REQUIRE((p[1].indexes.size() == 1 && p[1].attributes.size() == 2));
+    CHECK((View(p[1].variable) == "Ship" && View(p[1].indexes[0]) == "3" && View(p[1].attributes[0]) == "list" &&
+           View(p[1].attributes[1]) == "name"));
+    REQUIRE(p[2].tree != nullptr);
+    CHECK((p[2].variable.null() && p[2].tree->held && p[2].tree->children.size() == 1 &&
+           View(p[2].tree->children[0].text) == "Charles"));
+    CHECK((View(p[3].variable) == "hero" && p[3].indexes.size() == 1));
+    CHECK((View(p[4].objectId) == "77" && View(p[4].variable) == "hero" && p[4].attributes.size() == 1));
+    CHECK((View(p[5].vector[0]) == "1.5" && View(p[5].vector[1]) == "-2" && View(p[5].vector[2]) == "0"));
+    CHECK((View(p[6].value) == "1" && View(p[7].value) == "65535" && View(p[8].value) == "140737488355328"));
+}
+
+TEST_CASE("a posted-event parameter of another shape than its letter is refused")
+{
+    const auto one = [](const char *format, const std::function<void(Writer &)> &parameter) {
+        return Refusal(PostedFile(format, 1, parameter));
+    };
+    // a value where an attribute is expected is fine (a copy); an attribute where a value is expected is not
+    CHECK(one("l", [](Writer &w) { w.Attribute(1, Code("0"), std::nullopt).Attribute(0, Code("varName"), "hero"); }) ==
+          hs::Problem::ParameterShape);
+    CHECK(one("s", [](Writer &w) {
+              w.Attribute(2, Code("0"), std::nullopt).Attribute(0, Code("value"), "a");
+              w.Attribute(0, Code("x"), "1");
+          }) == hs::Problem::ParameterShape);
+    CHECK(one("c", [](Writer &w) {
+              w.Attribute(2, Code("0"), std::nullopt).Attribute(0, Code("x"), "1").Attribute(0, Code("y"), "1");
+          }) == hs::Problem::ParameterShape);
+    CHECK(one("c", [](Writer &w) {
+              w.Attribute(3, Code("0"), std::nullopt).Attribute(0, Code("x"), "1").Attribute(0, Code("y"), "1");
+              w.Attribute(1, Code("z"), std::nullopt).Attribute(0, Code("0"), "1");
+          }) == hs::Problem::NotText);
+    CHECK(one("a", [](Writer &w) {
+              w.Attribute(2, Code("0"), std::nullopt).Attribute(0, Code("objectId"), "1");
+              w.Attribute(0, Code("varName"), "hero");
+          }) == hs::Problem::ParameterShape);
+    CHECK(one("e", [](Writer &w) { w.Attribute(1, Code("0"), std::nullopt).Attribute(0, Code("varName"), "hero"); }) ==
+          hs::Problem::ParameterShape);
+    CHECK(one("i", [](Writer &w) {
+              w.Attribute(2, Code("0"), std::nullopt).Attribute(0, Code("varName"), "hero");
+              w.Attribute(1, Code("attributes"), std::nullopt).Attribute(0, Code("0"), "money");
+          }) == hs::Problem::ParameterShape);
+    CHECK(one("a", [](Writer &w) {
+              w.Attribute(1, Code("0"), std::nullopt).Attribute(1, Code("indexes"), std::nullopt);
+              w.Attribute(0, Code("0"), "1");
+          }) == hs::Problem::ParameterShape);
+    CHECK(one("a", [](Writer &w) {
+              w.Attribute(2, Code("0"), std::nullopt).Attribute(0, Code("varName"), "hero");
+              w.Attribute(0, Code("indexes"), std::nullopt);
+          }) == hs::Problem::ParameterShape);
+    for (const char *index : {"", "-1", "+1", "1x", "18446744073709551616"})
+        CHECK(one("a", [&](Writer &w) {
+                  w.Attribute(2, Code("0"), std::nullopt).Attribute(0, Code("varName"), "hero");
+                  w.Attribute(1, Code("indexes"), std::nullopt).Attribute(0, Code("0"), index);
+              }) == hs::Problem::IndexNotNumber);
+    CHECK(one("a", [](Writer &w) {
+              w.Attribute(2, Code("0"), std::nullopt).Attribute(0, Code("varName"), "hero");
+              w.Attribute(1, Code("attributes"), std::nullopt).Attribute(0, Code("1"), "money");
+          }) == hs::Problem::ListEntryName);
+    CHECK(one("a", [](Writer &w) {
+              w.Attribute(2, Code("0"), std::nullopt).Attribute(0, Code("varName"), "hero");
+              w.Attribute(1, Code("attributes"), std::nullopt).Attribute(0, Code("0"), std::nullopt);
+          }) == hs::Problem::NotText);
+    CHECK(one("q", [](Writer &w) { w.Attribute(1, Code("0"), std::nullopt).Attribute(0, Code("value"), "1"); }) ==
+          hs::Problem::FormatLetter);
+}
+
 TEST_CASE("an event table the reader does not know is refused")
 {
     const auto events = [](const std::function<void(Writer &)> &tree) {
@@ -439,9 +556,6 @@ TEST_CASE("an event table the reader does not know is refused")
               w.Attribute(1, Code("0"), std::nullopt).Attribute(0, Code("value"), "1");
               w.Attribute(1, Code("1"), std::nullopt).Attribute(0, Code("value"), "2");
           })) == hs::Problem::ParameterCount);
-    CHECK(Refusal(posted("a", 1, [](Writer &w) {
-              w.Attribute(1, Code("0"), std::nullopt).Attribute(0, Code("varName"), "money");
-          })) == hs::Problem::ParameterShape);
     CHECK(Refusal(posted("a", 1, [](Writer &w) {
               w.Attribute(3, Code("0"), std::nullopt).Attribute(0, Code("value"), "1");
               w.Attribute(0, Code("varName"), "money").Attribute(1, Code("indexes"), std::nullopt);

@@ -1,6 +1,7 @@
 #include "internal.hpp"
 
 #include <algorithm>
+#include <charconv>
 #include <string_view>
 
 namespace storm::save_highseas
@@ -175,28 +176,100 @@ class EventReader
                         std::to_string(parameters->children.size()) + " parameters for format " +
                             quote(event.format.view()),
                         path);
-        for (const auto &node : parameters->children)
+        for (size_t n = 0; n < parameters->children.size(); ++n)
         {
-            const std::string parameterPath = Path(path + ".params", node);
-            const Attribute *value = nullptr, *variable = nullptr, *indexes = nullptr;
-            auto &parameter = event.parameters.emplace_back();
-            if (!Container(node, parameterPath) ||
-                !Children(node, parameterPath, {{"value", &value}, {"varName", &variable}, {"indexes", &indexes}}))
+            const Attribute &node = parameters->children[n];
+            if (!Parameter(node, Path(path + ".params", node), event.format.view()[n], event.parameters.emplace_back()))
                 return false;
-            if (value && !variable && !indexes)
+        }
+        return true;
+    }
+
+    // One argument in the shape of its format letter (save_file.hpp, PostEventParameter).
+    bool Parameter(const Attribute &node, const std::string &path, char letter, PostEventParameter &parameter)
+    {
+        const Attribute *value = nullptr, *variable = nullptr, *indexes = nullptr, *attributes = nullptr,
+                        *objectId = nullptr, *x = nullptr, *y = nullptr, *z = nullptr;
+        if (!Container(node, path) || !Children(node, path,
+                                                {{"value", &value},
+                                                 {"varName", &variable},
+                                                 {"indexes", &indexes},
+                                                 {"attributes", &attributes},
+                                                 {"objectId", &objectId},
+                                                 {"x", &x},
+                                                 {"y", &y},
+                                                 {"z", &z}}))
+            return false;
+        const auto shape = [&](const char *expected) {
+            return Fail(Problem::ParameterShape, std::string("format '") + letter + "' takes " + expected, path);
+        };
+        switch (letter)
+        {
+        case 'b':
+        case 'w':
+        case 'l':
+        case 'f':
+        case 'p':
+        case 's':
+            if (!value || variable || indexes || attributes || objectId || x || y || z)
+                return shape("a value");
+            return Leaf(*value, path + ".value", parameter.value);
+        case 'c':
+            if (!x || !y || !z || value || variable || indexes || attributes || objectId)
+                return shape("x, y and z");
+            return Leaf(*x, path + ".x", parameter.vector[0]) && Leaf(*y, path + ".y", parameter.vector[1]) &&
+                   Leaf(*z, path + ".z", parameter.vector[2]);
+        case 'a':
+        case 'i':
+        case 'e':
+            if (x || y || z || (letter == 'e') != (objectId != nullptr) || (letter == 'i' && attributes))
+                return shape(letter == 'e' ? "an objectId and an attribute" : "an attribute");
+            if (objectId && !Leaf(*objectId, path + ".objectId", parameter.objectId))
+                return false;
+            if (value)
             {
-                if (!Leaf(*value, parameterPath + ".value", parameter.value))
-                    return false;
-                continue;
+                // A copy of an attribute of no global: whatever it held, with its children.
+                if (variable || indexes || attributes)
+                    return shape("a copy or a variable, not both");
+                parameter.tree = value;
+                return true;
             }
-            if (value || !variable || !indexes)
-                return Fail(Problem::ParameterShape, "neither a value nor a variable with indexes", parameterPath);
-            if (!Leaf(*variable, parameterPath + ".varName", parameter.variable) ||
-                !Indexed(*indexes, parameterPath + ".indexes"))
+            if (!variable)
+                return shape("a copy or a variable");
+            return Leaf(*variable, path + ".varName", parameter.variable) &&
+                   (!indexes || Indexes(*indexes, path + ".indexes", parameter.indexes)) &&
+                   (!attributes || Texts(*attributes, path + ".attributes", parameter.attributes));
+        default:
+            return Fail(Problem::FormatLetter, std::string("format letter '") + letter + "'", path);
+        }
+    }
+
+    // The leaves of a list, in order.
+    bool Texts(const Attribute &list, const std::string &path, std::vector<Text> &texts)
+    {
+        if (!Indexed(list, path))
+            return false;
+        if (list.children.empty())
+            return Fail(Problem::ParameterShape, "an empty list", path);
+        for (const auto &leaf : list.children)
+            if (!Leaf(leaf, Path(path, leaf), texts.emplace_back()))
                 return false;
-            for (const auto &index : indexes->children)
-                if (!Leaf(index, Path(parameterPath + ".indexes", index), parameter.indexes.emplace_back()))
-                    return false;
+        return true;
+    }
+
+    // Array indexes: their writer prints unsigned 64-bit numbers.
+    bool Indexes(const Attribute &list, const std::string &path, std::vector<Text> &indexes)
+    {
+        if (!Texts(list, path, indexes))
+            return false;
+        for (const Text &index : indexes)
+        {
+            const std::string_view digits = index.view();
+            uint64_t number = 0;
+            const auto [end, problem] = std::from_chars(digits.data(), digits.data() + digits.size(), number);
+            // unsigned from_chars takes neither sign nor an empty text
+            if (problem != std::errc() || end != digits.data() + digits.size())
+                return Fail(Problem::IndexNotNumber, "index " + quote(digits) + " is no number", path);
         }
         return true;
     }
