@@ -2,6 +2,7 @@
 // between two characters (push_share.hpp).
 #include "land_messages.hpp"
 #include "push_share.hpp"
+#include "script_numbers.hpp"
 
 #include "shared/messages.h"
 
@@ -71,4 +72,16 @@ TEST_CASE("a push: movers take it from standers, equals by mass, the unpushable 
     const PushParty wall{true, 1.0f, true};
     CHECK(PushShares(true, wall, standing) == std::pair{0.0f, 1.0f});
     CHECK(PushShares(false, walking, wall) == std::pair{1.0f, 0.0f});
+}
+
+TEST_CASE("A character ex-message answering -1 reads -1 under both number models")
+{
+    // The VM turns SendMessage's pointer-sized answer into an int as data.cpp Convert does: wrap(int64(value)).
+    for (const bool wide : {false, true})
+    {
+        storm::script::Numbers::select(wide);
+        CHECK(storm::script::Numbers::wrap(static_cast<int64_t>(ExMessageResult(static_cast<uint32_t>(-1)))) == -1);
+        CHECK(storm::script::Numbers::wrap(static_cast<int64_t>(ExMessageResult(7u))) == 7);
+    }
+    storm::script::Numbers::select(false);
 }

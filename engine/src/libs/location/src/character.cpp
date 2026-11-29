@@ -699,7 +699,7 @@ uint64_t Character::ProcessMessage(MESSAGE &message)
     const auto messageID = message.Long();
     if (messageID == MSG_CHARACTER_EX_MSG)
     {
-        return zExMessage(message);
+        return storm::location::ExMessageResult(zExMessage(message));
     }
     if (deadName)
     {

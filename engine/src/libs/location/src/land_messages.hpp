@@ -12,6 +12,13 @@
 namespace storm::location
 {
 
+// A 32-bit answer of the character's ex-message as ProcessMessage returns it: a "no character" -1 must stay -1 for a
+// VM that keeps 64-bit ints.
+inline uint64_t ExMessageResult(uint32_t answer)
+{
+    return static_cast<uint64_t>(static_cast<int64_t>(static_cast<int32_t>(answer)));
+}
+
 // The optional trailing long at `position` of the format (ADD_MODEL's dynamic lights, TieItem's keep flag,
 // TELEPORT_TO_LOCATOR's force), read when the message has it.
 inline std::optional<int32_t> ReadOptionalLong(MESSAGE &message, size_t position)

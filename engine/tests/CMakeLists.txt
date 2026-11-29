@@ -253,7 +253,8 @@ storm_host_check(location_land.check DIRECTORY location_land SOURCES objects.cpp
     ${src}/libs/location/src/npc_tactics.cpp
     ${src}/libs/location/src/land_protocol.cpp ${src}/libs/core/src/message.cpp
     INCLUDES ${src}/libs/location/src ${util_include} ${glm_headers} ${fmt_headers} ${storm_json_SOURCE_DIR}/include
-             ${src}/libs/core/include ${src}/libs/shared_headers/include ${src}/libs/renderer_bgfx/include
+             ${src}/libs/core/include ${src}/libs/core/src ${STORM_TEST_SOURCES}/fast_float/include
+             ${src}/libs/shared_headers/include ${src}/libs/renderer_bgfx/include
     DEFINES FMT_HEADER_ONLY OPTIONS -g ${asan_strict} CATCH2)
 storm_check_test(location_land.corpus COMMAND location_land.check "[corpus]" LABELS game)
 # Caribbean Legend's dynamic objects registry (location/src/dynamic_objects.cpp) over invented prefabs, and the
