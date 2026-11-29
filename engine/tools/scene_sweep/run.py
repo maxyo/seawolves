@@ -696,6 +696,7 @@ class Shard(threading.Thread):
         self.display, self.display_server = start_display(self.work, self.size)
         self.boot_failures = 0
         self.runs = 0
+        self.home = None  # the first location scene of the shard (sweep)
 
     # --- results -------------------------------------------------------------------------
     def record(self, scene, reasons, **metrics):
@@ -1137,10 +1138,15 @@ class Shard(threading.Thread):
         while self.queue and not self.context['stop'].is_set():
             if not self.arguments.single_session:
                 # Every engine starts a new game: one that begins at sea takes its first location scene as the place
-                # its sea scenes return to (scene_sweep.c SceneSweep_Finish), so that scene goes first.
-                land = next((scene for scene in self.queue if scene.startswith('loc:')), None)
+                # its sea scenes return to (scene_sweep.c SceneSweep_Finish), so that scene goes first; when none is
+                # left, the shard's first one is swept again for that, while it has not failed (no endless retry).
+                at_sea = any(scene.split(':', 1)[0] not in inventory.LAND_KINDS for scene in self.queue)
+                again = self.home if at_sea and self.results.get(self.home, {}).get('status') != 'fail' else None
+                land = next((scene for scene in self.queue if scene.startswith('loc:')), again)
                 if land:
-                    self.queue.remove(land)
+                    self.home = self.home or land
+                    if land in self.queue:
+                        self.queue.remove(land)
                     self.queue.insert(0, land)
             self.run_engine()
             if self.arguments.single_session:
