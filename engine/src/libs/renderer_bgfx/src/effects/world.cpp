@@ -299,9 +299,8 @@ void Host::prepare_sea(shim::Device &device)
     const bool sun_lit = has_weather() && env_.light_is_sun;
     const float clear_sky = sun_lit ? env_.DiscShown() : 0.0f;
     // The light's disc: the half size of the sun's or moon's sprite (tangent of the angle to its edge).
+    // A game's glow without a moon size (Каждому своё) leaves 0: its moon's road is the sun road cube's alone.
     const float disc = sun_lit ? env_.sun_size : env_.moon_size;
-    if (specular && !sun_lit && disc <= 0.0f && render::Once(sea_no_moon_disc_logged_))
-        render::Log().error("effects: the moon has no disc size (sunglow Glow.MoonSize): no moon glint on the sea");
     // The water look of a game's FFT settings lights in linear scene units: the light times the exposure (as much of
     // the sun as the sky shows) and the exposure for its limits.
     const float exposure = has_weather() ? env_.exposure : 1.0f;
