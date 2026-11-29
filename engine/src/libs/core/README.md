@@ -38,3 +38,9 @@ rounded to float32; a NaN by its bits), and `Set(int32_t)` / `Set(float)` widen;
 float values in the width of the model: 4 bytes under the narrow one, 8 under the wide one, whose state is marked at
 its start (until Caribbean Legend's saves are written in its own engine's format); a state of the other model is
 refused.
+
+## Arrays
+
+An array's elements live in a `std::deque` (`DATA::ArrayPTR`): growing it (`+=`, `SetArraySize`, `@a = n`) never
+moves an element, so a `ref` to one stays valid. Not covered: shrinking destroys the elements past the new size, and a
+`ref` to one of them dangles (Caribbean Legend's engine keeps each element alive behind a shared pointer).

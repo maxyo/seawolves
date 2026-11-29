@@ -1,6 +1,8 @@
 #pragma once
 
 #include "token.h"
+
+#include <deque>
 #include "v_data.h"
 
 class VIRTUAL_COMPILER
@@ -44,7 +46,8 @@ class DATA final : public VDATA
 
     DATA *pReference;
 
-    std::vector<DATA> ArrayPTR;
+    // A deque: growing an array (`+=`, SetArraySize, `@a = n`) never moves its elements, so a `ref` to one stays valid.
+    std::deque<DATA> ArrayPTR;
     uint32_t nGlobalVarTableIndex;
     ATTRIBUTES::Handle arefHandle_{}; // an aref's AttributesClass, which it does not own
 

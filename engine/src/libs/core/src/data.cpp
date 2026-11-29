@@ -133,7 +133,6 @@ DATA::DATA(uint32_t _num_of_elements, S_TOKEN_TYPE _element_type)
     pReference = nullptr;
     AttributesClass = nullptr;
 
-    ArrayPTR.reserve(Number_of_elements);
     for (uint32_t n = 0; n < Number_of_elements; n++)
     {
         ArrayPTR.emplace_back(_element_type);
@@ -925,7 +924,6 @@ void DATA::MakeArray(uint32_t array_size)
     bArray = true;
     ArrayPTR.clear();
     Number_of_elements = array_size;
-    ArrayPTR.reserve(Number_of_elements);
     for (uint32_t n = 0; n < Number_of_elements; n++)
     {
         ArrayPTR.emplace_back(Data_type);
@@ -1200,7 +1198,6 @@ void DATA::SetElementsNum(uint32_t _asize)
         return;
     }
 
-    ArrayPTR.reserve(_asize);
     for (auto n = Number_of_elements; n < _asize; n++)
     {
         ArrayPTR.emplace_back(Data_type);
