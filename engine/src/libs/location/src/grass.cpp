@@ -338,17 +338,12 @@ void Grass::Execute(uint32_t delta_time)
         initForce++;
     }
 
-    // The graphics preset (its distances, kPresetDistance), looked at once a second
-    presetSeconds -= delta_time * 0.001f;
-    if (presetSeconds <= 0.0f)
-    {
-        presetSeconds = 1.0f;
-        const int32_t current = storm::render::CurrentEffects().preset;
-        if (current != preset)
-            core.Trace("Grass: graphics preset %d: grass up to %.0f%% of its visible distance", current,
-                       100.0f * kPresetDistance[std::clamp(current, 0, 2)]);
-        preset = current;
-    }
+    // The graphics preset (its distances, kPresetDistance), taken in the frame it changes.
+    const int32_t current = storm::render::CurrentEffectsPreset();
+    if (current != preset)
+        core.Trace("Grass: graphics preset %d: grass up to %.0f%% of its visible distance", current,
+                   100.0f * kPresetDistance[std::clamp(current, 0, 2)]);
+    preset = current;
 
     VDATA *param = core.Event("GOpt_GetGrassQuality");
     int32_t res = rq_full;

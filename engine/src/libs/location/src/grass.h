@@ -175,7 +175,6 @@ class Grass : public Entity
 
     // The graphics preset's share of the game's distances (kPresetDistance in grass.cpp)
     int32_t preset = 2;
-    float presetSeconds = 0.0f;
     float minDist = 0.0f, maxDist = 0.0f; // this frame's LOD and visible distance (Realize)
     // Texture
     int32_t texture;
