@@ -1507,6 +1507,24 @@ TEST_CASE("a save the running program cannot take is refused with the game still
     CHECK(game.Run("Bump") == 9); // the program and its state are as they were
 }
 
+// The description guard's verdict lives to the end of its frame: a load in a later frame reads the file again, also
+// when it was replaced under the same size and write time (only the frame's own load may take the checked bytes).
+TEST_CASE("a guard's verdict on a record does not outlive its frame")
+{
+    Game game;
+    REQUIRE(Save(Description(14)));
+    REQUIRE(game.Run("Bump") == 8);
+    REQUIRE(core_internal.StateFileProblem(kSlot).empty());
+    core_internal.ProcessSaveLoad(); // the frame ends without a load
+    const auto written = fs::last_write_time(SlotFile());
+    const auto size = fs::file_size(SlotFile());
+    std::ofstream(SlotFile(), std::ios::binary | std::ios::trunc) << std::string(size, 'x');
+    fs::last_write_time(SlotFile(), written);
+    CHECK(!Load());
+    core_internal.ProcessSaveLoad();
+    CHECK(game.Run("Bump") == 9); // the program and its state are as they were
+}
+
 namespace
 {
 // A state of Caribbean Legend's own engine for kTheirsProgram: every kind of value, held values, references by name,

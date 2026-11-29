@@ -1015,7 +1015,8 @@ void CoreImpl::ReportFailedLoad()
     if (storm::scene_sweep::running())
         return; // nobody would dismiss the box: the sweep's script takes the event as its scene's verdict
 #endif
-    // The desktop build has no string tables of its own (main.cpp ShowEngineError): the reason stays in the log.
+    // The desktop build has no string tables of its own (main.cpp ShowEngineError): the box names the reason, in
+    // English.
     const std::string name = failure->record.substr(failure->record.find_last_of("\\/") + 1);
     const std::string text =
         "The save \"" + name + "\" could not be loaded: " + failure->reason +
