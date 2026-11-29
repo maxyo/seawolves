@@ -619,6 +619,7 @@ void LampShadows::choose_moving(const glm::vec3 &eye)
         slot.at.range = light.lamp.range;
         slot.at.intensity = light.lamp.intensity;
         slot.at.core = light.lamp.core;
+        slot.at.width = light.lamp.width;
         slot.reach = reach_of(slot.at);
     }
     for (size_t i = 0; i < order.size(); ++i)
@@ -938,7 +939,7 @@ void LampShadows::set_receiver_uniforms()
         uniforms_[2 + 3 * s] = {slot.at.position[0], slot.at.position[1], slot.at.position[2], slot.at.range};
         uniforms_[3 + 3 * s] = {color[0] * slot.weight, color[1] * slot.weight, color[2] * slot.weight,
                                 slot.moving ? 2.0f : 0.0f};
-        uniforms_[4 + 3 * s] = {slot.at.intensity, slot.at.core * slot.at.core, 0.0f, 0.0f};
+        uniforms_[4 + 3 * s] = {slot.at.intensity, slot.at.core * slot.at.core, -fx::ShapeOf(slot.at).width, 0.0f};
     }
     // The receivers look the lights that move up per pixel, outside the grid: only the slots up to the last one that
     // holds a light (an empty slot has radius 0 and lights nothing).
@@ -1450,7 +1451,8 @@ void LampShadows::bind(bool active, bool room, SunUnit sun, const std::array<flo
     auto lamps = uniforms_;
     for (int i = 0; i < fx::kMaxShadowLamps; ++i)
     {
-        lamps[4 + 3 * i][2] = aggregate[i];
+        if (aggregate[i] > 0.0f)
+            lamps[4 + 3 * i][2] = aggregate[i];
         lamps[4 + 3 * i][3] = i < slots_ ? slot_[i].weight : 0.0f;
         if (const auto *g = overrides[i].get(); g && g->count == 1 && i < slots_)
         {

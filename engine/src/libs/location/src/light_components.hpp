@@ -1,6 +1,8 @@
 // Location light components, before any receiver or shadow budget. No renderer/GPU state.
 #pragma once
 
+#include "storm/fx/light_falloff.hpp"
+
 #include <storm_glm.h>
 
 #include <algorithm>
@@ -24,7 +26,8 @@ struct ComponentSource
     glm::vec3 position{}, steady{}, color{};
     float range = 0.0f;
     glm::vec3 attenuation{};
-    bool moving = false; // baked and unbaked sources must never share an effective light
+    storm::fx::LightProfile profile{}; // the type's own (zero width: shaped by `attenuation`)
+    bool moving = false;               // baked and unbaked sources must never share an effective light
 };
 struct LightComponent : ComponentSource
 {
@@ -62,6 +65,7 @@ inline std::vector<LightComponent> BuildLightComponents(std::span<const Componen
         for (size_t j = 0; j < i; ++j)
             if (!sources[order[i]].moving && !sources[order[j]].moving &&
                 sources[order[i]].attenuation == sources[order[j]].attenuation &&
+                sources[order[i]].profile == sources[order[j]].profile &&
                 sources[order[i]].range == sources[order[j]].range &&
                 LightDistanceSquared(sources[order[i]].position, sources[order[j]].position) <= r2)
             {
@@ -95,6 +99,7 @@ inline std::vector<LightComponent> BuildLightComponents(std::span<const Componen
         // Distinct attenuation laws are separate graph domains: averaging coefficients would not
         // preserve sum(I / (a + b*d + c*d*d)). Common-type coincident lights remain exactly additive.
         g.attenuation = sources[g.members.front()].attenuation;
+        g.profile = sources[g.members.front()].profile;
         for (const size_t i : g.members)
         {
             const ComponentSource &s = sources[i];

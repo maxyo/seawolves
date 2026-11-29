@@ -1157,8 +1157,10 @@ namespace
 fx::Lamp ShapedLamp(const EffectsPointLight &l)
 {
     const fx::LightShape shape =
-        fx::ShapeOfGameLight(l.range, l.att0, l.att1, l.att2, effects::Host::instance().settings().light_falloff);
-    return {l.position, l.color, shape.range, shape.intensity, shape.core};
+        l.profile.width > 0.0f
+            ? fx::ShapeOfProfile(l.range, l.profile)
+            : fx::ShapeOfGameLight(l.range, l.att0, l.att1, l.att2, effects::Host::instance().settings().light_falloff);
+    return {l.position, l.color, shape.range, shape.intensity, shape.core, shape.width};
 }
 } // namespace
 
@@ -1169,7 +1171,9 @@ std::shared_ptr<const fx::AggregateSnapshot> ShapeEffectsAggregates(fx::Aggregat
     const auto &falloff = effects::Host::instance().settings().light_falloff;
     for (auto &g : snapshot.groups)
     {
-        g.shape = fx::ShapeOfGameLight(g.authored_range, g.attenuation[0], g.attenuation[1], g.attenuation[2], falloff);
+        g.shape = g.profile.width > 0.0f ? fx::ShapeOfProfile(g.authored_range, g.profile)
+                                         : fx::ShapeOfGameLight(g.authored_range, g.attenuation[0], g.attenuation[1],
+                                                                g.attenuation[2], falloff);
         g.support = 0;
         for (uint32_t i = 0; i < g.count; ++i)
             g.support =
@@ -1208,7 +1212,7 @@ void SetEffectsAggregateLamps(std::shared_ptr<const fx::AggregateSnapshot> snaps
             if (compound)
             {
                 const auto &m = snapshot->members[g.first];
-                fx::Lamp lamp{g.center, m.color, g.support, g.shape.intensity, g.shape.core};
+                fx::Lamp lamp{g.center, m.color, g.support, g.shape.intensity, g.shape.core, g.shape.width};
                 lamp.aggregate = {snapshot, n};
                 const uint32_t index = static_cast<uint32_t>(lamps.size());
                 lamps.push_back(lamp);
@@ -1231,7 +1235,8 @@ void SetEffectsDynamicLights(std::span<const EffectsPointLight> lights)
                         .color = shaped.color,
                         .range = shaped.range,
                         .intensity = shaped.intensity,
-                        .core = shaped.core};
+                        .core = shaped.core,
+                        .width = shaped.width};
     }
     effects::Host::instance().lighting().set_dynamic_lights(std::span(converted, count));
     // The same lights for the lamps: the nearest to the camera take a moving slot and cast shadows.

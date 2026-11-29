@@ -5,7 +5,8 @@
 //               on baked colours, w the part of the lamp light the baked colours already hold
 // u_fxLamps[1]: x 1 / faces per atlas row, y 1 / atlas rows, z static face size in texels, w dynamic face size
 // per slot i at 2 + 3i: xyz position, w radius | rgb colour (with the slot's fade), w 2 = a light that moves (a
-//               carried lantern: no bake holds its light, it only adds), else 0 | intensity, core², unused, unused
+//               carried lantern: no bake holds its light, it only adds), else 0 | intensity, core², > 0 a merged
+//               fixture's aggregate, else minus the lamp's LightShape::width, the slot's weight
 // u_fxLampGrid[0]: xyz the lamp grid's corner, w 1 = this draw has the lamps' edge maps at the sun map's unit
 //                  (renderer_bgfx/README.md, "Lamps"), else 0
 // u_fxLampGrid[1]: xyz 1 / the grid's extent, w cells along x
@@ -211,7 +212,7 @@ float ffLampShown(float slot, vec3 Pw)
         return 0.0;
     vec3 c = u_fxLamps[base + 1].rgb;
     vec4 shape = u_fxLamps[base + 2];
-    return max(c.r, max(c.g, c.b)) * fxLightFalloff(reach, lamp.w, shape.x, shape.y);
+    return max(c.r, max(c.g, c.b)) * fxLightFalloff(reach, lamp.w, shape.x, shape.y, max(-shape.z, 0.0));
 }
 
 // Adds the lamp with grid number `id` (slot + 1, 0 = none) at Pw: sum.rgb its light with its shadow, sum.a the
@@ -283,7 +284,7 @@ void ffLampAdd(float id, vec3 Pw, vec3 Ng, vec3 N, vec3 specV, vec2 spec, float 
         vec4 color = u_fxLamps[base + 1];
         // Every light of the place, still or moving, with the one falloff of all lights (fx/light_falloff.hpp): its
         // radius is where it ends.
-        falloff = fxLightFalloff(reach, lamp.w, shape.x, shape.y);
+        falloff = fxLightFalloff(reach, lamp.w, shape.x, shape.y, -shape.z);
         light = ndl * falloff;
         rgb = fxLightColor(color.rgb);
         // Light the picture cannot show (under half a step, fx::kLampNegligible) is not filtered against its shadow.

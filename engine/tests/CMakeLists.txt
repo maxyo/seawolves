@@ -245,6 +245,7 @@ storm_host_check(loading_upload INCLUDES ${src}/libs/renderer_bgfx/src ${src}/li
 storm_host_check(load_watch INCLUDES ${src}/libs/core/include ${src}/libs/xinterface/src
     OPTIONS -g ${asan_strict} CATCH2)
 storm_host_check(location_light_choice INCLUDES ${glm_headers} ${src}/libs/location/src
+    ${src}/libs/renderer_bgfx/fx/include
     OPTIONS -O1 -g ${warnings} ${asan} -fno-omit-frame-pointer CATCH2)
 # The location's side of the land scripts' protocol (location/src); "[corpus]" reads the game in $STORM_GAME_DIR.
 storm_host_check(location_land.check DIRECTORY location_land SOURCES objects.cpp messages.cpp fight.cpp navigation.cpp

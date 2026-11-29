@@ -431,13 +431,25 @@ float fxBakedRelief(vec3 Ng, vec3 N, vec3 V)
 
 // The falloff of every light (fx/light_falloff.hpp): a windowed inverse square with a soft core, per unit colour.
 // Linear light; in gamma space (without linear light, colours not squared) its square root, so a single light
-// looks the same either way. dist: metres, radius: no light beyond, core2: the core squared.
-float fxLightFalloff(float dist, float radius, float intensity, float core2)
+// looks the same either way. dist: metres, radius: no light beyond, core2: the core squared; width > 0: the light's
+// own profile (fx::LightProfile, 1 / its falloff width).
+float fxLightFalloff(float dist, float radius, float intensity, float core2, float width)
 {
-    float x = min(dist / radius, 1.0);
-    float x2 = x * x;
-    float window = 1.0 - x2 * x2;
-    float light = intensity * window * window / (dist * dist + core2);
+    float light;
+    if (width > 0.0)
+    {
+        float edge = max(1.0 - dist * dist / (radius * radius), 0.0);
+        float beyond = max(dist - sqrt(core2), 0.0) * width;
+        float weight = edge / (1.0 + beyond * beyond);
+        light = intensity * weight * weight;
+    }
+    else
+    {
+        float x = min(dist / radius, 1.0);
+        float x2 = x * x;
+        float window = 1.0 - x2 * x2;
+        light = intensity * window * window / (dist * dist + core2);
+    }
     return fxLinear() ? light : sqrt(light);
 }
 
@@ -470,7 +482,7 @@ void fxAggregateAdd(float group, vec3 P, vec3 Ng, vec3 N, vec3 V, vec2 spec, flo
         float fade = scale; // one common ENERGY fade, never square a group gamma color
         if (!fxLinear())
             fade = sqrt(max(fade,0.0));
-        float falloff = fxLightFalloff(distance,header.z,header.w,shape.x) * fade;
+        float falloff = fxLightFalloff(distance,header.z,header.w,shape.x,shape.y) * fade;
         diffuse.rgb += rgb * (ndl * falloff);
         diffuse.a += dot(rgb,vec3(0.299,0.587,0.114)) * ndl * falloff;
 #ifdef FX_LIGHT_SPECULAR
@@ -490,7 +502,7 @@ void fxAggregateAdd(float group, vec3 P, vec3 Ng, vec3 N, vec3 V, vec2 spec, flo
 // Per light i (fx::PackPointLights), view space:
 //   [4i]   xyz: position, w: radius (fx::LightShape)
 //   [4i+1] rgb: diffuse colour, w: intensity
-//   [4i+2] x: core², y: unused, z, w: spot cone as saturate(rho * z + w)
+//   [4i+2] x: core², y: > 0 an aggregate's index, < 0 minus LightShape::width, z, w: spot cone as saturate(rho * z + w)
 //   [4i+3] xyz: spot direction, w: spot falloff exponent
 uniform vec4 u_fxPoint[32];
 uniform vec4 u_fxPointCount; // x: number of lights
@@ -505,7 +517,7 @@ vec4 fxPointLight(int i, vec3 P)
     float dist = length(toLight);
     vec3 L = toLight / max(dist, 1e-5);
     float cone = clamp(dot(spot.xyz, -L) * params.z + params.w, 0.0, 1.0);
-    return vec4(L, fxLightFalloff(dist, position.w, u_fxPoint[4 * i + 1].w, params.x) * pow(cone, spot.w));
+    return vec4(L, fxLightFalloff(dist, position.w, u_fxPoint[4 * i + 1].w, params.x, max(-params.y, 0.0)) * pow(cone, spot.w));
 }
 
 // Sum of the point / spot lights' diffuse terms at P with unit normal N (to be multiplied by the material diffuse).

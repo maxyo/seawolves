@@ -48,6 +48,7 @@ struct Lamp
     float range = 10.0f;
     float intensity = 1.0f;
     float core = 0.4f;
+    float width = 0.0f; // LightShape::width
     AggregateRef aggregate;
 };
 LightShape ShapeOf(const Lamp &lamp);

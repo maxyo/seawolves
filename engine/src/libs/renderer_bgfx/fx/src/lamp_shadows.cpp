@@ -15,7 +15,7 @@ LightShape ShapeOf(const Lamp &lamp)
 {
     if (const auto *g = lamp.aggregate.get())
         return g->shape;
-    return {lamp.range, lamp.intensity, lamp.core};
+    return {lamp.range, lamp.intensity, lamp.core, lamp.width};
 }
 
 float LampReach(const Lamp &lamp, float level)

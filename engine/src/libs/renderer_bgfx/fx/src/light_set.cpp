@@ -16,7 +16,7 @@ float Peak(glm::vec3 c)
 
 LightShape ShapeOf(const PointLight &light)
 {
-    return {light.range, light.intensity, light.core};
+    return {light.range, light.intensity, light.core, light.width};
 }
 
 float LightAttenuation(const PointLight &light, float distance)
@@ -233,7 +233,7 @@ PointLightUniforms PackPointLights(const LightSelection &selection, const std::a
         position[3] = l.range;
         color[3] = l.intensity;
         params[0] = l.core * l.core;
-        params[1] = 0.0f;
+        params[1] = -l.width; // > 0 is an aggregate's index (Lighting); a light of its own profile is negative
         // Spot cone as saturate(rho * scale + bias); a point light gets scale 0, bias 1.
         const bool is_spot = l.cos_outer > -1.0f;
         const float width = std::max(l.cos_inner - l.cos_outer, 1e-4f);

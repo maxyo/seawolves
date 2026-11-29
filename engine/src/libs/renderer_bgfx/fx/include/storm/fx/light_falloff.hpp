@@ -28,12 +28,29 @@ struct LightShape
     float range = 0.0f;     // metres: no light beyond (the window's end)
     float intensity = 0.0f; // linear light per unit colour² at a metre from a point source (before the window)
     float core = 0.0f;      // metres
+    // > 0: a light profile of the game's own (LightProfile), 1 / its falloff width; intensity is then its light per
+    // unit colour² inside the core and `core` the core's radius.
+    float width = 0.0f;
     bool operator==(const LightShape &) const = default;
+};
+
+// A light type's own profile (Caribbean Legend's lights.ini: coreRadius, falloffWidth, brightnessScale): full light
+// out to the core, then 1 / (1 + ((d - core) / width)²), windowed by 1 - d² / range², all squared. A zero width: the
+// type has none and its D3D attenuation shapes it (ShapeOfGameLight).
+struct LightProfile
+{
+    float core = 0.0f;
+    float width = 0.0f;
+    float brightness = 0.0f;
+    bool operator==(const LightProfile &) const = default;
 };
 
 // The shape of a game light: its D3D range and attenuation constants (1 / (att0 + att1 d + att2 d²)). A light that
 // gives nothing (all constants zero or negative) or has no range gets range 0: it lights nothing.
 LightShape ShapeOfGameLight(float range, float att0, float att1, float att2, const LightFalloff &falloff);
+// The shape of a light with its type's own profile: its brightness over pi (that game's diffuse term divides by pi,
+// ours does not), `falloff` left out (the profile is the game's light as it is).
+LightShape ShapeOfProfile(float range, const LightProfile &profile);
 
 // Linear light per unit colour² at `distance` (multiply by the colour squared); fxLightFalloff of the shaders.
 float LightFalloffAt(const LightShape &shape, float distance);

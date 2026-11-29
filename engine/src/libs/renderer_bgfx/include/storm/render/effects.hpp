@@ -318,6 +318,7 @@ struct EffectsPointLight
     glm::vec3 color{};
     float range = 10.0f;
     float att0 = 0.0f, att1 = 0.0f, att2 = 1.0f;
+    fx::LightProfile profile; // the type's own (zero width: none), in place of the attenuation
 };
 void SetEffectsDynamicLights(std::span<const EffectsPointLight> lights);
 

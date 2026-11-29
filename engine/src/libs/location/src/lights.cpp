@@ -11,6 +11,7 @@
 #include <string>
 
 #include "core.h"
+#include "v_file_service.h"
 #include "storm/cosmetic_time.hpp"
 #include "storm/environment/point_lights.hpp"
 #include "storm/render/effects.hpp"
@@ -22,6 +23,85 @@ namespace
 constexpr uint32_t kRayPeriodStill = 16;
 constexpr uint32_t kRayPeriodMoving = 4;
 } // namespace
+
+// A lights.ini in Caribbean Legend's format gives its types a light profile (coreRadius, falloffWidth,
+// brightnessScale): then every type takes one, with that engine's defaults for the keys it leaves out.
+bool Lights::HasProfiles(INIFILE &ini)
+{
+    char name[256];
+    char value[64];
+    for (bool more = ini.GetSectionName(name, sizeof(name) - 1); more;
+         more = ini.GetSectionNameNext(name, sizeof(name) - 1))
+        for (const char *key : {"coreRadius", "falloffWidth", "brightnessScale"})
+            if (ini.ReadString(name, key, value, sizeof(value), ""))
+                return true;
+    return false;
+}
+
+void Lights::ReadType(INIFILE &ini, LightType &type, bool profile)
+{
+    const char *lName = type.name;
+    type.color.b = ini.GetFloat(lName, "b", 1.0f);
+    type.color.g = ini.GetFloat(lName, "g", 1.0f);
+    type.color.r = ini.GetFloat(lName, "r", 1.0f);
+    type.color.a = 1.0f;
+    type.dxLight.Type = D3DLIGHT_POINT;
+    type.dxLight.Range = ini.GetFloat(lName, "range", 10.0f);
+    type.dxLight.Attenuation0 = ini.GetFloat(lName, "att0", 0.0f);
+    type.dxLight.Attenuation1 = ini.GetFloat(lName, "att1", 0.0f);
+    type.dxLight.Attenuation2 = ini.GetFloat(lName, "att2", 1.0f);
+    type.profile = {};
+    if (profile)
+    {
+        // Caribbean Legend's defaults: the core 0.07 of the range, the width 2.3 m, the brightness 40 / 7.
+        type.profile.core = ini.GetFloat(lName, "coreRadius", 0.07f * type.dxLight.Range);
+        type.profile.width = ini.GetFloat(lName, "falloffWidth", 2.3f);
+        type.profile.brightness = ini.GetFloat(lName, "brightnessScale", 40.0f / 7.0f);
+        if (!(type.profile.width > 0.0f) || !(type.profile.brightness >= 0.0f) || !(type.profile.core >= 0.0f))
+        {
+            core.Trace("Location lights: %s: falloffWidth must be above 0, coreRadius and brightnessScale not below: "
+                       "it lights nothing",
+                       lName);
+            type.profile = {0.0f, 1.0f, 0.0f};
+        }
+        // Their colours are linear light; ours are squared into it (fxLightColor).
+        type.color.r = std::sqrt(std::max(type.color.r, 0.0f));
+        type.color.g = std::sqrt(std::max(type.color.g, 0.0f));
+        type.color.b = std::sqrt(std::max(type.color.b, 0.0f));
+    }
+    type.dxLight.Diffuse = type.color;
+    type.flicker = ini.GetFloat(lName, "flicker", 0.0f);
+    type.freq = ini.GetFloat(lName, "freq", 0.0f);
+    type.flickerSlow = ini.GetFloat(lName, "flickerSlow", 0.0f);
+    type.freqSlow = ini.GetFloat(lName, "freqSlow", 0.0f);
+    type.corona = -1;
+    type.coronaRange = ini.GetFloat(lName, "coronaRange", 20.0f);
+    type.coronaSize = ini.GetFloat(lName, "coronaSize", 1.0f);
+    if (type.coronaRange > 0.0f && type.coronaSize > 0.0f)
+    {
+        type.invCoronaRange = 1.0f / type.coronaRange;
+        char texture[256];
+        if (ini.ReadString(lName, "corona", texture, sizeof(texture), "") && texture[0])
+            type.corona = rs->TextureCreate(texture);
+    }
+    type.coronaRange2 = type.coronaRange * type.coronaRange;
+    if (type.flicker <= 0.0f)
+        type.freq = 0.0f;
+    if (type.flicker > 1.0f)
+        type.flicker = 1.0f;
+    if (type.freq <= 0.0f)
+        type.flicker = 0.0f;
+    if (type.freq > 0.0f)
+        type.p = 1.0f / type.freq;
+    if (type.flickerSlow <= 0.0f)
+        type.freqSlow = 0.0f;
+    if (type.flickerSlow > 1.0f)
+        type.flickerSlow = 1.0f;
+    if (type.freqSlow <= 0.0f)
+        type.flickerSlow = 0.0f;
+    if (type.freqSlow > 0.0f)
+        type.pSlow = 1.0f / type.freqSlow;
+}
 
 Lights::Lights()
     : lighter_code(0), lampModels{}, buf{}
@@ -67,6 +147,7 @@ bool Lights::Init()
         core.Trace("Location lights not inited -> RESOURCES\\Ini\\lights.ini not found");
         return false;
     }
+    const bool profiles = HasProfiles(*ini);
     char lName[256];
     auto res = ini->GetSectionName(lName, sizeof(lName) - 1);
     while (res)
@@ -88,53 +169,7 @@ bool Lights::Init()
             const auto len = strlen(lName) + 1;
             types[numTypes].name = new char[len];
             memcpy(types[numTypes].name, lName, len);
-            // Reading parameters
-            types[numTypes].color.b = ini->GetFloat(lName, "b", 1.0f);
-            types[numTypes].color.g = ini->GetFloat(lName, "g", 1.0f);
-            types[numTypes].color.r = ini->GetFloat(lName, "r", 1.0f);
-            types[numTypes].color.a = 1.0f;
-            types[numTypes].dxLight.Type = D3DLIGHT_POINT;
-            types[numTypes].dxLight.Diffuse = types[numTypes].color;
-            types[numTypes].dxLight.Range = ini->GetFloat(lName, "range", 10.0f);
-            types[numTypes].dxLight.Attenuation0 = ini->GetFloat(lName, "att0", 0.0f);
-            types[numTypes].dxLight.Attenuation1 = ini->GetFloat(lName, "att1", 0.0f);
-            types[numTypes].dxLight.Attenuation2 = ini->GetFloat(lName, "att2", 1.0f);
-            types[numTypes].flicker = ini->GetFloat(lName, "flicker", 0.0f);
-            types[numTypes].freq = ini->GetFloat(lName, "freq", 0.0f);
-            types[numTypes].flickerSlow = ini->GetFloat(lName, "flickerSlow", 0.0f);
-            types[numTypes].freqSlow = ini->GetFloat(lName, "freqSlow", 0.0f);
-            types[numTypes].corona = -1;
-            types[numTypes].coronaRange = ini->GetFloat(lName, "coronaRange", 20.0f);
-            types[numTypes].coronaSize = ini->GetFloat(lName, "coronaSize", 1.0f);
-            if (types[numTypes].coronaRange > 0.0f && types[numTypes].coronaSize > 0.0f)
-            {
-                types[numTypes].invCoronaRange = 1.0f / types[numTypes].coronaRange;
-                char texture[256];
-                if (ini->ReadString(lName, "corona", texture, sizeof(texture), ""))
-                {
-                    if (texture[0])
-                    {
-                        types[numTypes].corona = rs->TextureCreate(texture);
-                    }
-                }
-            }
-            types[numTypes].coronaRange2 = types[numTypes].coronaRange * types[numTypes].coronaRange;
-            if (types[numTypes].flicker <= 0.0f)
-                types[numTypes].freq = 0.0f;
-            if (types[numTypes].flicker > 1.0f)
-                types[numTypes].flicker = 1.0f;
-            if (types[numTypes].freq <= 0.0f)
-                types[numTypes].flicker = 0.0f;
-            if (types[numTypes].freq > 0.0f)
-                types[numTypes].p = 1.0f / types[numTypes].freq;
-            if (types[numTypes].flickerSlow <= 0.0f)
-                types[numTypes].freqSlow = 0.0f;
-            if (types[numTypes].flickerSlow > 1.0f)
-                types[numTypes].flickerSlow = 1.0f;
-            if (types[numTypes].freqSlow <= 0.0f)
-                types[numTypes].flickerSlow = 0.0f;
-            if (types[numTypes].freqSlow > 0.0f)
-                types[numTypes].pSlow = 1.0f / types[numTypes].freqSlow;
+            ReadType(*ini, types[numTypes], profiles);
             numTypes++;
         }
         res = ini->GetSectionNameNext(lName, sizeof(lName) - 1);
@@ -193,7 +228,7 @@ void Lights::Realize(uint32_t delta_time)
     for (const auto &g : components)
         if (g.moving)
             dynamic.push_back({g.position, g.color, g.range,
-                               g.attenuation[0], g.attenuation[1], g.attenuation[2]});
+                               g.attenuation[0], g.attenuation[1], g.attenuation[2], g.profile});
     storm::render::SetEffectsDynamicLights(dynamic);
     storm::render::SetEffectsAggregateLamps(aggregateSnapshot);
 
@@ -504,7 +539,8 @@ void Lights::RebuildComponents()
         const float on = l.lit ? 1.0f : 0.0f;
         sources.push_back({l.identity, {l.pos.x, l.pos.y, l.pos.z}, glm::vec3(t.color.r, t.color.g, t.color.b) * on,
                            glm::vec3(l.color.r, l.color.g, l.color.b) * on, t.dxLight.Range,
-                           {t.dxLight.Attenuation0, t.dxLight.Attenuation1, t.dxLight.Attenuation2}, moving[i]});
+                           {t.dxLight.Attenuation0, t.dxLight.Attenuation1, t.dxLight.Attenuation2}, t.profile,
+                           moving[i]});
     }
     components = storm::location::BuildLightComponents(sources);
     storm::fx::AggregateSnapshot snapshot;
@@ -518,6 +554,7 @@ void Lights::RebuildComponents()
         group.moving = g.moving;
         group.authored_range = sources[g.members.front()].range;
         group.attenuation = g.attenuation;
+        group.profile = g.profile;
         for (const size_t i : g.members)
         {
             const auto &m = sources[i];
@@ -591,55 +628,7 @@ void Lights::UpdateLightTypes(int32_t i)
     auto ini = fio->OpenIniFile("RESOURCE\\Ini\\lights.ini");
     if (!ini)
         return;
-    // Source name
-    char *lName = types[i].name;
-    // Reading parameters
-    types[i].color.b = ini->GetFloat(lName, "b", 1.0f);
-    types[i].color.g = ini->GetFloat(lName, "g", 1.0f);
-    types[i].color.r = ini->GetFloat(lName, "r", 1.0f);
-    types[i].color.a = 1.0f;
-    types[i].dxLight.Type = D3DLIGHT_POINT;
-    types[i].dxLight.Diffuse = types[i].color;
-    types[i].dxLight.Range = ini->GetFloat(lName, "range", 10.0f);
-    types[i].dxLight.Attenuation0 = ini->GetFloat(lName, "att0", 0.0f);
-    types[i].dxLight.Attenuation1 = ini->GetFloat(lName, "att1", 0.0f);
-    types[i].dxLight.Attenuation2 = ini->GetFloat(lName, "att2", 1.0f);
-    types[i].flicker = ini->GetFloat(lName, "flicker", 0.0f);
-    types[i].freq = ini->GetFloat(lName, "freq", 0.0f);
-    types[i].flickerSlow = ini->GetFloat(lName, "flickerSlow", 0.0f);
-    types[i].freqSlow = ini->GetFloat(lName, "freqSlow", 0.0f);
-    types[i].corona = -1;
-    types[i].coronaRange = ini->GetFloat(lName, "coronaRange", 20.0f);
-    types[i].coronaSize = ini->GetFloat(lName, "coronaSize", 1.0f);
-    if (types[i].coronaRange > 0.0f && types[i].coronaSize > 0.0f)
-    {
-        types[i].invCoronaRange = 1.0f / types[i].coronaRange;
-        char texture[256];
-        if (ini->ReadString(lName, "corona", texture, sizeof(texture), ""))
-        {
-            if (texture[0])
-            {
-                types[i].corona = rs->TextureCreate(texture);
-            }
-        }
-    }
-    types[i].coronaRange2 = types[i].coronaRange * types[i].coronaRange;
-    if (types[i].flicker <= 0.0f)
-        types[i].freq = 0.0f;
-    if (types[i].flicker > 1.0f)
-        types[i].flicker = 1.0f;
-    if (types[i].freq <= 0.0f)
-        types[i].flicker = 0.0f;
-    if (types[i].freq > 0.0f)
-        types[i].p = 1.0f / types[i].freq;
-    if (types[i].flickerSlow <= 0.0f)
-        types[i].freqSlow = 0.0f;
-    if (types[i].flickerSlow > 1.0f)
-        types[i].flickerSlow = 1.0f;
-    if (types[i].freqSlow <= 0.0f)
-        types[i].flickerSlow = 0.0f;
-    if (types[i].freqSlow > 0.0f)
-        types[i].pSlow = 1.0f / types[i].freqSlow;
+    ReadType(*ini, types[i], HasProfiles(*ini));
     for (int32_t c = 0; c < numLights; c++)
     {
         if (lights[c].type != i)

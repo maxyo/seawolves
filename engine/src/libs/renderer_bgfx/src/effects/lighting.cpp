@@ -1039,6 +1039,7 @@ void Lighting::gather_device_lights(DrawPrep &p, DrawLights &lights)
                 points[point_count].range = g->support;
                 points[point_count].intensity = g->shape.intensity;
                 points[point_count].core = g->shape.core;
+                points[point_count].width = g->shape.width;
             }
             lights.point_slot[point_count++] = static_cast<uint8_t>(slot);
         }

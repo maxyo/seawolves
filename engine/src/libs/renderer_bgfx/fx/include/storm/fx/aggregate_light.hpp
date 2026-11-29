@@ -30,7 +30,8 @@ struct AggregateGroup
     uint32_t first = 0, count = 0;
     float authored_range = 0.0f, support = 0.0f;
     glm::vec3 attenuation{};
-    LightShape shape{}; // derived ONCE from authored_range, never from support
+    LightProfile profile{}; // its type's own; zero width: shaped by `attenuation`
+    LightShape shape{};     // derived ONCE from authored_range, never from support
     bool moving = false;
 };
 struct AggregateSnapshot
@@ -77,8 +78,8 @@ inline bool SameAggregateGeometry(const AggregateRef &a, const AggregateRef &b)
 {
     const auto *x = a.get(), *y = b.get();
     if (!x || !y || x->id != y->id || x->center != y->center || x->shape != y->shape || x->support != y->support ||
-        x->authored_range != y->authored_range || x->attenuation != y->attenuation || x->moving != y->moving ||
-        x->count != y->count)
+        x->authored_range != y->authored_range || x->attenuation != y->attenuation || x->profile != y->profile ||
+        x->moving != y->moving || x->count != y->count)
         return false;
     for (uint32_t i = 0; i < x->count; ++i)
     {
@@ -115,7 +116,7 @@ struct AggregatePayload
             const auto &ref = unique[i];
             const auto &g = *ref.get();
             packed[2 * i] = {float(cursor), float(g.count), g.shape.range, g.shape.intensity};
-            packed[2 * i + 1] = {g.shape.core * g.shape.core, 0, 0, 0};
+            packed[2 * i + 1] = {g.shape.core * g.shape.core, g.shape.width, 0, 0};
             for (uint32_t j = 0; j < g.count; ++j)
             {
                 const auto &m = ref.snapshot->members[g.first + j];

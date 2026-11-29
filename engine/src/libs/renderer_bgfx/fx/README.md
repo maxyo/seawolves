@@ -146,6 +146,16 @@ light equal `level` times the game's at `kMatchShare` of that distance; `core` g
 is at most `level` times the game's there. Without `FX_LIGHT_LINEAR` the shaders take the square root, so a light looks
 the same either way. `fxLightFalloff` (`fx_lighting.sh`) mirrors it.
 
+A game whose lights.ini gives its types a profile of their own (Caribbean Legend: `coreRadius`, `falloffWidth`,
+`brightnessScale`; `LightProfile`) keeps it as it is, its colours taken as linear light:
+
+    linear light at distance d = colour · brightness / π · (edge / (1 + (max(d - core, 0) / width)²))²,
+    edge = max(1 - d² / radius², 0)
+
+(its diffuse term divides by π, ours does not). `LightShape::width` carries 1 / width to the shaders (0: the windowed
+inverse square): in a lamp slot as minus its third component, in a point light as minus `params.y`, in an aggregate
+group's second texel.
+
 ### Place probes and visibility (`place_probes.hpp`, `visibility.hpp`)
 
 One set of rays per place gives everything its still geometry contributes that does not depend on the hour. From the

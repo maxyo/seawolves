@@ -29,6 +29,7 @@ struct PointLight
     float range = 10.0f;    // LightShape: no light beyond it
     float intensity = 1.0f; // LightShape
     float core = 0.4f;      // LightShape
+    float width = 0.0f;     // LightShape
     // Spot lights only (D3DLIGHT_SPOT); a point light keeps cos_outer = -1.
     glm::vec3 direction{0.0f, -1.0f, 0.0f}; // unit, the way the light points
     float cos_inner = 1.0f;                 // cos(Theta / 2)

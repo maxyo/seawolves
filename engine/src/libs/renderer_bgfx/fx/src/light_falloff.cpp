@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 
+#include <glm/gtc/constants.hpp>
+
 namespace storm::fx
 {
 namespace
@@ -59,10 +61,24 @@ LightShape ShapeOfGameLight(float range, float att0, float att1, float att2, con
     return shape;
 }
 
+LightShape ShapeOfProfile(float range, const LightProfile &profile)
+{
+    if (!(range > 0.0f) || !(profile.width > 0.0f) || !(profile.brightness > 0.0f))
+        return {};
+    return {range, profile.brightness / glm::pi<float>(), std::max(profile.core, 0.0f), 1.0f / profile.width};
+}
+
 float LightFalloffAt(const LightShape &shape, float distance)
 {
     if (!(distance < shape.range))
         return 0.0f;
+    if (shape.width > 0.0f)
+    {
+        const float edge = 1.0f - distance * distance / (shape.range * shape.range);
+        const float beyond = std::max(distance - shape.core, 0.0f) * shape.width;
+        const float weight = edge / (1.0f + beyond * beyond);
+        return shape.intensity * weight * weight;
+    }
     return shape.intensity * Window(distance / shape.range) / (distance * distance + shape.core * shape.core);
 }
 

@@ -12,6 +12,8 @@
 #include "renderer.h"
 #include "storm/fx/aggregate_light.hpp"
 
+class INIFILE;
+
 class Lights : public Entity
 {
     // Light source description
@@ -31,6 +33,7 @@ class Lights : public Entity
         float invCoronaRange;
         float coronaSize;
         int32_t corona;
+        storm::fx::LightProfile profile; // zero width: none (the D3D attenuation shapes it)
     };
 
     // Source
@@ -133,6 +136,8 @@ class Lights : public Entity
 
   private:
 
+    static bool HasProfiles(INIFILE &ini);
+    void ReadType(INIFILE &ini, LightType &type, bool profile);
     void PrintDebugInfo();
     void RebuildComponents();
     // Drops the lights `remove` picks, keeping the moving lights' indices
