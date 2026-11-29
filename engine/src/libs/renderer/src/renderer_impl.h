@@ -1,6 +1,7 @@
 #pragma once
 
 #include "camera_shake.hpp"
+#include "clip_planes.hpp"
 #include "game_pictures.hpp"
 #include "progress_tips.hpp"
 #ifdef __ANDROID__
@@ -412,6 +413,9 @@ class Renderer : public VRenderer
 
     glm::vec3 vWordRelationPos;
     glm::vec3 vViewRelationPos;
+    // The clip planes as given, in world coordinates; the device holds them moved by vWordRelationPos.
+    storm::render::ClipPlanes clipPlanes_;
+    void SendClipPlanes();
 
     bool bUseLargeBackBuffer;
 

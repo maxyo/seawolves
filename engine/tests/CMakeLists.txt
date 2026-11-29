@@ -88,6 +88,8 @@ storm_host_check(bi_image_source INCLUDES ${src}/libs/battle_interface/src OPTIO
 storm_host_check(speed_colors INCLUDES ${src}/libs/core/include OPTIONS ${warnings} ${asan_strict} CATCH2)
 storm_host_check(camera_shake INCLUDES ${src}/libs/renderer/src ${src}/libs/math/include ${glm_headers}
     OPTIONS ${warnings} ${asan_strict} CATCH2)
+storm_host_check(clip_planes INCLUDES ${src}/libs/renderer/src ${src}/libs/math/include ${glm_headers}
+    OPTIONS ${warnings} ${asan_strict} CATCH2)
 storm_host_check(projection INCLUDES ${src}/libs/renderer/src OPTIONS ${warnings} ${asan_strict} CATCH2)
 storm_host_check(script_graphics SOURCES check.cpp ${src}/libs/renderer/src/graphics_options.cpp
     INCLUDES ${src}/libs/renderer/src ${src}/libs/renderer_bgfx/include

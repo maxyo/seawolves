@@ -241,10 +241,14 @@ vec3 seaLookReflection(vec3 dir, vec3 stillRay, vec3 delta)
         float valid = seaReflectionWeights(depth, ray, delta, toward).x;
         vec3 seen = seaLookSky(ray, radius);
         vec3 still = seaLookSky(toward, 0.0);
-        // A bent ray that meets a surface in front of the water falls back to the undistorted reflection.
+        // A bent ray that meets a surface in front of the water falls back to the undistorted reflection; the sky's
+        // share comes from whichever of the two rays met the sky (a surface's texel is no sky).
         float object = (depth >= 0.0 ? valid : 0.0) + (baseDepth >= 0.0 ? base.x : 0.0) * (1.0 - valid);
         vec3 objects = seen * (depth >= 0.0 ? valid : 0.0) + still * (baseDepth >= 0.0 ? base.x : 0.0) * (1.0 - valid);
-        radiance = seen * (1.0 - clamp(object, 0.0, 1.0)) * max(u_psc[10].z, 0.0) + objects * max(u_psc[15].y, 0.0);
+        vec3 sky = seen;
+        if (depth >= 0.0 && baseDepth < 0.0)
+            sky = still;
+        radiance = sky * (1.0 - clamp(object, 0.0, 1.0)) * max(u_psc[10].z, 0.0) + objects * max(u_psc[15].y, 0.0);
     }
     else
     {

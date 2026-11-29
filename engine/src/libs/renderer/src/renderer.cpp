@@ -3151,6 +3151,7 @@ bool Renderer::SetCamera(const glm::vec3 &unshaken_pos, const glm::vec3 &unshake
     d3d9->GetTransform(D3DTS_WORLD, storm::math::d3dMatrix(mtx));
     storm::math::pos(mtx) += vWordRelationPos - vOldWordRelationPos;
     d3d9->SetTransform(D3DTS_WORLD, storm::math::d3dMatrix(mtx));
+    SendClipPlanes();
 
     FindPlanes(d3d9);
     ProcessScriptPosAng(pos, ang);
@@ -3616,6 +3617,7 @@ void Renderer::SetTransform(int32_t type, D3DMATRIX *mtx)
         d3d9->GetTransform(D3DTS_WORLD, (D3DMATRIX *)&mw);
         storm::math::pos(mw) -= vDeltaWorld;
         d3d9->SetTransform(D3DTS_WORLD, storm::math::d3dMatrix(mw));
+        SendClipPlanes();
 
         storm::math::pos(m) += vViewRelationPos;
     }
@@ -4732,7 +4734,21 @@ HRESULT Renderer::EndScene()
 
 HRESULT Renderer::SetClipPlane(uint32_t Index, const float *pPlane)
 {
-    return CHECKD3DERR(d3d9->SetClipPlane(Index, pPlane));
+    if (!clipPlanes_.Set(Index, pPlane))
+        return D3DERR_INVALIDCALL;
+    const glm::vec4 plane = clipPlanes_.Moved(Index, vWordRelationPos);
+    return CHECKD3DERR(d3d9->SetClipPlane(Index, &plane.x));
+}
+
+// The device's planes follow the world's offset (SetCamera, SetTransform of the view).
+void Renderer::SendClipPlanes()
+{
+    for (uint32_t i = 0; i < storm::render::ClipPlanes::kCount; i++)
+        if (clipPlanes_.IsSet(i))
+        {
+            const glm::vec4 plane = clipPlanes_.Moved(i, vWordRelationPos);
+            CHECKD3DERR(d3d9->SetClipPlane(i, &plane.x));
+        }
 }
 
 HRESULT Renderer::CreateTexture(UINT Width, UINT Height, UINT Levels, uint32_t Usage, D3DFORMAT Format, D3DPOOL Pool,
