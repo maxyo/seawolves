@@ -474,7 +474,10 @@ void XINTERFACE::Execute(uint32_t)
             m_nMouseLastClickTimeCur = 0;
     }
 
-    DoControl();
+    if (cameraControl_)
+        DoCameraControl();
+    else
+        DoControl();
 
     auto *pNod = m_pNodes;
     while (pNod != nullptr)
@@ -830,11 +833,14 @@ void XINTERFACE::Realize(uint32_t)
     ++mobileModelStats_.frames;
 #endif
 
-    auto *pOldNode = m_pCurNode;
-    MouseMove();
-    if (pOldNode != m_pCurNode)
+    if (!cameraControl_)
     {
-        core.Event(ISOUND_EVENT, "l", 2); // choosing a new node
+        auto *pOldNode = m_pCurNode;
+        MouseMove();
+        if (pOldNode != m_pCurNode)
+        {
+            core.Event(ISOUND_EVENT, "l", 2); // choosing a new node
+        }
     }
 
     XI_ONLYONETEX_VERTEX pV[4];
@@ -907,7 +913,7 @@ void XINTERFACE::Realize(uint32_t)
             m_pEditor->DrawSizeBox();
 
     // Mouse pointer show
-    if (m_bShowMouse
+    if (m_bShowMouse && !cameraControl_
 #ifdef STORM_TOUCH_UI
         // no pointer of the original interface over a touch UI
         && !storm::android::legacyDrawRefused("interface cursor")
@@ -3582,8 +3588,40 @@ CINODE *XINTERFACE::GetClickNode(CINODE *searchNod, int32_t xPos, int32_t yPos) 
     return findNod;
 }
 
+void XINTERFACE::SetCameraControl(bool enabled)
+{
+    if (cameraControl_ == enabled)
+        return;
+    cameraControl_ = enabled;
+    cameraControlArmed_ = false;
+    m_bMouseClick = false;
+    m_bDblMouseClick = false;
+    m_nMouseLastClickTimeCur = 0;
+    if (AttributesPointer)
+        AttributesPointer->SetAttributeUseDword("cameraControl", enabled ? 1 : 0);
+}
+
+void XINTERFACE::DoCameraControl()
+{
+    CONTROL_STATE confirm, cancel, rightClick;
+    core.Controls->GetControlState("XI_CameraConfirm", confirm);
+    core.Controls->GetControlState("XI_CameraCancel", cancel);
+    core.Controls->GetControlState("IRClick", rightClick);
+    if (!cameraControlArmed_)
+    {
+        cameraControlArmed_ =
+            confirm.state == CST_INACTIVE && cancel.state == CST_INACTIVE && rightClick.state == CST_INACTIVE;
+        return;
+    }
+    if (cancel.state == CST_ACTIVATED || rightClick.state == CST_ACTIVATED)
+        core.Event("XI_CameraCancel");
+    else if (confirm.state == CST_ACTIVATED)
+        core.Event("XI_CameraConfirm");
+}
+
 void XINTERFACE::ReleaseOld()
 {
+    SetCameraControl(false);
     if (m_pEditor)
         m_pEditor->ReCreate();
 

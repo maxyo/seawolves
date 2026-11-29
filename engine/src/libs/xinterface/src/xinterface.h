@@ -186,6 +186,10 @@ class XINTERFACE : public XINTERFACE_BASE
 
     void RegistryExitKey(const char *pcKeyName) override;
 
+    // While on, the interface stays drawn but its controls and the mouse pointer give way to a camera the scripts
+    // drive (their XICamera control group); the interface only answers XI_CameraConfirm and XI_CameraCancel.
+    void SetCameraControl(bool enabled);
+
     std::vector<std::string> m_asExitKey;
 
     struct LocksInfo
@@ -232,6 +236,11 @@ class XINTERFACE : public XINTERFACE_BASE
 
     bool m_bUse;
 
+    bool cameraControl_ = false;
+    // the confirm and cancel controls were all released since the camera took over: a press that opened it is not
+    // taken for an answer
+    bool cameraControlArmed_ = false;
+
     // context help functions
     void GetContextHelpData();
     void ReleaseContextHelpData();
@@ -244,6 +253,7 @@ class XINTERFACE : public XINTERFACE_BASE
     // control function
     CINODE *GetActivingNode(CINODE *findRoot);
     void DoControl();
+    void DoCameraControl();
     void RunNodeEvents();
     void MobileInterfaceGone();
     bool SetCurNode(CINODE *pNod);

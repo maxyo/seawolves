@@ -876,6 +876,19 @@ uint32_t _InterfaceWindowShow(VS_STACK *pS)
     return IFUNCRESULT_OK;
 }
 
+uint32_t _InterfaceSetCameraControlMode(VS_STACK *pS)
+{
+    VDATA *pDat = (VDATA *)pS->Pop();
+    if (!pDat)
+        return IFUNCRESULT_FAILED;
+    const bool enabled = pDat->GetInt() != 0;
+
+    if (XINTERFACE::pThis != nullptr)
+        XINTERFACE::pThis->SetCameraControl(enabled);
+
+    return IFUNCRESULT_OK;
+}
+
 uint32_t _InterfaceWindowDisable(VS_STACK *pS)
 {
     VDATA * pDat = (VDATA *)pS->Pop();
@@ -1294,6 +1307,12 @@ bool SCRIPT_INTERFACE_FUNCTIONS::Init()
     sIFuncInfo.pFuncName = "XI_DeleteNode";
     sIFuncInfo.nArguments = 1;
     sIFuncInfo.pFuncAddress = _InterfaceDeleteNode;
+    core.SetScriptFunction(&sIFuncInfo);
+
+    sIFuncInfo.pReturnValueName = "void";
+    sIFuncInfo.pFuncName = "XI_SetCameraControlMode";
+    sIFuncInfo.nArguments = 1;
+    sIFuncInfo.pFuncAddress = _InterfaceSetCameraControlMode;
     core.SetScriptFunction(&sIFuncInfo);
 
     sIFuncInfo.pReturnValueName = "void";
