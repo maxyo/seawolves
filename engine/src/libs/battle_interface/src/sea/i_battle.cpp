@@ -166,7 +166,7 @@ void BATTLE_INTERFACE::Realize(uint32_t delta_time)
                 m_pShipInfoImages->Draw();
 
 #ifndef STORM_TOUCH_UI
-            if (m_bShowBattleNavigator)
+            if (m_bShowBattleNavigator && m_bShowExtInfo)
                 m_ImagesInfo.Draw();
 
             if (m_bShowCommandMenu)
@@ -310,6 +310,11 @@ uint64_t BATTLE_INTERFACE::ProcessMessage(MESSAGE &message)
         break;
 
     case BI_MSG_SET_MSG_ICONS:
+        break;
+
+    case BI_MSG_SHOW_EXT_INFO:
+        m_bShowExtInfo = message.Long() != 0;
+        BattleNavigator.SetChargePanelShown(m_bShowExtInfo);
         break;
 
     case BI_MSG_SHOW_SHIP_STATES:

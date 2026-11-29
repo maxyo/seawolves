@@ -123,31 +123,32 @@ void BATTLE_NAVIGATOR::Draw() const
         rs->DrawPrimitive(D3DPT_TRIANGLELIST, m_idSpeedRingVBuf, sizeof(BI_COLORONLY_VERTEX), 0,
                           static_cast<int32_t>(m_speedByAngle.size()) * 2, "battle_only_color");
 
-    // cannons charge indicator
+    // cannons charge indicator; with a charge panel (BattleInterface.ammo) its fans are the panel's, hidden with it
+    const bool fans = !m_pAmmo || m_bChargePanelShown;
     rs->TextureSet(0, m_idCannonTex);
     n = 0;
-    if (m_nvCannonCharge > 0)
+    if (fans && m_nvCannonCharge > 0)
     {
         rs->SetRenderState(D3DRS_TEXTUREFACTOR, m_dwChargeCannon);
         rs->DrawPrimitive(D3DPT_TRIANGLEFAN, m_idCannonVBuf, sizeof(BI_ONETEXTURE_VERTEX), n, m_nvCannonCharge,
                           "battle_tf_rectangle");
         n += m_nvCannonCharge + 2;
     }
-    if (m_nvCannonReady > 0)
+    if (fans && m_nvCannonReady > 0)
     {
         rs->SetRenderState(D3DRS_TEXTUREFACTOR, m_dwReadyCannon);
         rs->DrawPrimitive(D3DPT_TRIANGLEFAN, m_idCannonVBuf, sizeof(BI_ONETEXTURE_VERTEX), n, m_nvCannonReady,
                           "battle_tf_rectangle");
         n += m_nvCannonReady + 2;
     }
-    if (m_nvCannonDamage > 0)
+    if (fans && m_nvCannonDamage > 0)
     {
         rs->SetRenderState(D3DRS_TEXTUREFACTOR, m_dwDamagedCannon);
         rs->DrawPrimitive(D3DPT_TRIANGLEFAN, m_idCannonVBuf, sizeof(BI_ONETEXTURE_VERTEX), n, m_nvCannonDamage,
                           "battle_tf_rectangle");
     }
 
-    if (m_pAmmo)
+    if (m_pAmmo && m_bChargePanelShown)
         m_pAmmo->Draw();
 
     // speed indicator
@@ -579,6 +580,7 @@ void BATTLE_NAVIGATOR::Init(VRenderer *RenderService, Entity *pOwnerEI)
     m_chargeRingY = static_cast<float>(m_YNavigator);
     m_chargeRingWidth = m_chargeRingHeight = static_cast<float>(m_NavigationWidth);
     m_pAmmo.reset();
+    m_bChargePanelShown = true;
     if (pAmmo)
     {
         m_pAmmo = std::make_unique<BIAmmoPanel>(rs, pAmmo);

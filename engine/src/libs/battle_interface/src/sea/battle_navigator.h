@@ -69,6 +69,12 @@ class BATTLE_NAVIGATOR
         m_bNotEnoughBallFlag = notEnoughBallFlag;
     }
 
+    // BI_MSG_SHOW_EXT_INFO: the charge panel shows (the scripts hide it out of a fight).
+    void SetChargePanelShown(bool shown)
+    {
+        m_bChargePanelShown = shown;
+    }
+
     void LostRender();
     void RestoreRender();
 
@@ -138,6 +144,7 @@ class BATTLE_NAVIGATOR
     float m_chargeRingWidth{};
     float m_chargeRingHeight{};
     std::unique_ptr<BIAmmoPanel> m_pAmmo;
+    bool m_bChargePanelShown = true;
 
     // coordinates of our ship
     float m_fXPos{};

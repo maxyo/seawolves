@@ -73,6 +73,7 @@ class BATTLE_INTERFACE : public Entity
     BIShipIcon *m_pShipIcon; // icons of commands and target pointers in the combat menu
     bool m_bShowCommandMenu;
     bool m_bShowBattleNavigator;
+    bool m_bShowExtInfo = true; // BI_MSG_SHOW_EXT_INFO: the fight's readouts (cannon reload images)
     bool m_bYesShowAll;
     bool m_bVisible;
 #ifdef STORM_TOUCH_UI
