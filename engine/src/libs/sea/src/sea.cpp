@@ -500,12 +500,20 @@ void SEA::UpdateSurfaceCheck()
     constexpr double kOriginX = 1234.5, kOriginZ = -678.25;
     constexpr uint32_t kPoints = storm::render::kSeaSurfaceCheckMaxPoints;
     float points[kPoints][2];
+    // A bilinear sample's slope jumps at a sample cell's edge, and a float position there may fall in either cell
+    // (float at the origin's kilometre is 0.1 mm: a hundredth of the finest cascade's cell of an FFT settings' sea):
+    // every point sits in the middle of a cell of the finest cascade, where both sides agree.
+    const std::vector<storm::sea::ocean::Cascade> &checkLayout = driver_.Current().Layout();
+    const double finest = static_cast<double>(checkLayout.back().patch) / checkLayout.back().size;
+    const auto middle = [&](double origin, float offset) {
+        return static_cast<float>((std::floor((origin + offset) / finest) + 0.5) * finest - origin);
+    };
     for (uint32_t i = 0; i < kPoints; i++)
     {
-        // A spiral out to 90 m: every sample phase of every cascade
+        // A spiral out to 90 m: every sample phase of the coarser cascades
         const float angle = static_cast<float>(i) * 2.39996f, radius = 1.37f * static_cast<float>(i) + 0.21f;
-        points[i][0] = radius * std::cos(angle);
-        points[i][1] = radius * std::sin(angle);
+        points[i][0] = middle(kOriginX, radius * std::cos(angle));
+        points[i][1] = middle(kOriginZ, radius * std::sin(angle));
     }
     if (surfaceCheck_ == 0)
     {
