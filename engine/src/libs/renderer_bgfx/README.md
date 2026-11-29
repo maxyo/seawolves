@@ -241,8 +241,9 @@ once each.
   the ambient's reflection is the hemisphere along the reflected ray through Karis's analytic split-sum fit (2014). With
   `Settings::material_maps` («Средняя», «Высокая») the normal map leans the normal (`fxPerturbNormal`, a frame from the
   screen derivatives: the models have no tangents); without it, colour, metal, occlusion and emission only.
-- Units: 0 the albedo (stage 0), 1 the occlusion on the second texture coordinates (stage 1: twice its texel, the
-  modulate-2x stage the models were made for), 2 the emission (`fx::kEmissionStage`: stage 2's unit, which a material's
+- Units: 0 the albedo (stage 0), 1 the baked light on the second texture coordinates (stage 1, a map made for the old
+  engine's modulate-2x: as Caribbean Legend, its texel decoded as colour times 5, its camera's ao_factor, multiplies
+  all four channels of the albedo), 2 the emission (`fx::kEmissionStage`: stage 2's unit, which a material's
   draw does not read), 7 the rma map (R roughness, G metal, B occlusion of the ambient) and 14 the normal map: the units
   of the generated material and relief maps, which a game that ships its own never has. A material with
   `vertex_occlusion` multiplies the ambient's occlusion by the second texture coordinates' u (a tree's own). The technique's stage
@@ -265,8 +266,10 @@ once each.
   g, b (each its albedo, rma and normal map at its own tiling) are blended by the mask's R, G, B on the models' second
   texture coordinates (their unique layout over the whole place, where Caribbean Legend reads the mask; a draw whose
   stage 1 does not pass them plainly is drawn as its base, with an ERROR): b over g over r over the base, each by its
-  weight; the normal is the blended map's at `normal_strength`. Units: 1 the mask (in place of the occlusion, which a
-  layered object of Caribbean Legend has only as a neutral grey placeholder), 2-4 the arrays of the layers' albedo, rma
+  weight; the normal is the blended map's at `normal_strength`. The model's own stage 1 multiplies the blend as on
+  every material (Caribbean Legend's grounds mostly carry a flat grey there, which darkens them to half). Units: 1 the
+  mask (in place of stage 1, which moves to 13: `fx::kLayerStage1Stage`, the bone palette's unit, which a static
+  ground never reads), 2-4 the arrays of the layers' albedo, rma
   and normal maps (in place of the emission, which a layered material does not draw, and of the stages' fades, which the
   material programs do not read). Fetches per pixel: 9 on «Низкая» (mask, base and three layers of albedo and rma), 13
   with the normal maps. A layer whose rma or normal map is missing takes the base's there; without the base's map the

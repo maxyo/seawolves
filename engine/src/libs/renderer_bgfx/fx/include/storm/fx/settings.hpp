@@ -43,6 +43,9 @@ inline constexpr uint8_t kEmissionStage = 2;
 // A puddle's mask and water normal map (fs_ff_pbr.sc): the units of stages 3 and 4, for the same reason.
 inline constexpr uint8_t kPuddleMaskStage = 3;
 inline constexpr uint8_t kPuddleNormalStage = 4;
+// A layered material's own stage 1 (fs_ff_pbr.sc s_fxLayerStage1; its mask takes stage 1's unit): the bone palette's
+// unit (shim::kVertexTextureUnit), which a layered ground, a static model, never reads.
+inline constexpr uint8_t kLayerStage1Stage = 13;
 // The point lights' and lamps' aggregate payload (fx_lighting.sh s_fxAggregate): the unit of the stage 1 cube map.
 inline constexpr uint8_t kAggregateStage = 6;
 // Every unit above, with the emulator's own stages 0..4 (and the renderer's bone palette at 13, shim/device.hpp),

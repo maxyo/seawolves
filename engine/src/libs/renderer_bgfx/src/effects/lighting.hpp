@@ -232,7 +232,8 @@ struct FfDraw
     // A game's own material (fs_ff_pbr.sc): its maps (normal, rma, emission; null: none), made with the stages'
     // textures (Device::bind_textures), which sets `normal_map`, `material` and `emission` from them; u_fxPbr.
     bool pbr = false;
-    std::array<shim::BaseTexture *, 6> pbr_maps{}; // and the layer mask, the puddle's mask and normal map
+    // and the layer mask, the puddle's mask and normal map, a layered material's stage 1
+    std::array<shim::BaseTexture *, 7> pbr_maps{};
     bgfx::TextureHandle emission = BGFX_INVALID_HANDLE;
     uint32_t emission_flags = 0;
     std::array<float, 32> pbr_uniform{};
@@ -244,6 +245,9 @@ struct FfDraw
     bool layer = false;
     bgfx::TextureHandle layer_mask = BGFX_INVALID_HANDLE;
     uint32_t layer_mask_flags = 0;
+    // The model's own stage 1 (its baked light, u_fxPbr[0].w) at unit 13, since the mask takes unit 1.
+    bgfx::TextureHandle layer_stage1 = BGFX_INVALID_HANDLE;
+    uint32_t layer_stage1_flags = 0;
     uint32_t layer_flags = 0;
     std::array<bgfx::TextureHandle, 3> layer_arrays{{BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE}};
     std::array<float, 16> layer_uniform{};
@@ -612,9 +616,10 @@ class Lighting
     void prepare_character_wet(FfDraw &draw, const render::EffectsSurfaceMaterial &surface);
     void bind_layers(const FfDraw &draw);
     bgfx::UniformHandle u_layer_ = BGFX_INVALID_HANDLE;
-    std::array<bgfx::UniformHandle, 4> s_layer_{{BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE,
-                                                 BGFX_INVALID_HANDLE}}; // mask, albedo, rma, normal
-    bgfx::TextureHandle empty_layers_ = BGFX_INVALID_HANDLE;            // bound for an array not there (yet)
+    std::array<bgfx::UniformHandle, 5> s_layer_{{BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE,
+                                                 BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE}}; // mask, albedo, rma,
+                                                                                             // normal, stage 1
+    bgfx::TextureHandle empty_layers_ = BGFX_INVALID_HANDLE; // bound for an array not there (yet)
     bool layer_emission_reported_ = false;
     bool layer_coordinates_reported_ = false;
     bool lighting_ = false; // per-pixel sun or point lights

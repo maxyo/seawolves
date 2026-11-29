@@ -35,12 +35,13 @@ SAMPLER2DARRAY(s_fxLayerMaterial, 3);
 #ifdef FX_LIGHT_NORMALMAP
 SAMPLER2DARRAY(s_fxLayerNormal, 4);
 #endif
+SAMPLER2D(s_fxLayerStage1, 13); // the model's own stage 1 (unit 1 holds the mask), with u_fxPbr[0].w
 // [0] the tiling of the base and of the layers r, g, b over the first texture coordinates
 // [1] xyz 1 = layer r, g, b has its albedo
 // [2] xyz 1 = layer r, g, b has its rma map; [3] its normal map (0: the base's shows through)
 uniform vec4 u_fxLayer[4];
 #else
-SAMPLER2D(s_tex1, 1);       // the occlusion on the second texture coordinates (stage 1), with u_fxPbr[0].w
+SAMPLER2D(s_tex1, 1);       // the baked light on the second texture coordinates (stage 1), with u_fxPbr[0].w
 SAMPLER2D(s_fxEmission, 2); // the emission (fx::kEmissionStage), with u_fxPbr[1].y
 #ifdef FX_FF_WET
 SAMPLER2D(s_fxPuddleMask, 3);   // a puddle's bed (R, first texture coordinates; fx::kPuddleMaskStage), u_fxPbr[1].z
@@ -48,7 +49,7 @@ SAMPLER2D(s_fxPuddleNormal, 4); // its water's normal map (second texture coordi
 #endif
 #endif
 // [0] x roughness, y metal (the material's, without a map), z 1 = the rma map is bound (s_fxMaterial: R roughness,
-//     G metal, B occlusion), w 1 = stage 1 is the occlusion
+//     G metal, B occlusion), w 1 = stage 1 is the baked light (FF_STAGE1_FACTOR)
 // [1] x the exposure, y the emission's strength (0: no map), z 1 = a puddle mesh, w the normal map's y: 1 along the
 //     texture's v, -1 against it
 // [2] x 1 = an instanced draw: v_color1.a is its dither code (ff_instances.sh), y 1 = the second texture coordinates'
@@ -66,6 +67,9 @@ uniform vec4 u_fxPbr[8];
 // A character's wetness by Caribbean Legend's characters_wetness: [0..7] its wetness at 32 heights from its feet up,
 // [8] x its feet's height (world y), y 1 / its height, z the darkening, w the wet roughness
 uniform vec4 u_fxCharWet[9];
+// Caribbean Legend multiplies a model's stage 1 (a baked light map made for the old engine's modulate-2x, loaded in
+// an sRGB format) into the colour as light, times its camera's ao_factor: the engine's default ao_texture_factor 5.
+#define FF_STAGE1_FACTOR 5.0
 
 #ifdef FX_FF_LAYER
 // The shares of the base and of the layers r, g, b: b over g over r over the base, each by its mask weight.
@@ -121,9 +125,12 @@ void main()
     vec2 uv = frameUv;
     vec4 albedo = texture2D(s_tex0, uv * u_fxPbr[5].xy + u_fxPbr[5].zw);
     albedo.a *= v_color0.a;
-    // The second texture's occlusion multiplies the colour as the modulate-2x stage the models were made for.
+    vec4 stage1 = vec4_splat(1.0);
     if (u_fxPbr[0].w > 0.5)
-        albedo.rgb *= 2.0 * texture2D(s_tex1, v_texcoord1.xy).g;
+    {
+        stage1 = texture2D(s_tex1, v_texcoord1.xy);
+        albedo.a = min(albedo.a * stage1.a * FF_STAGE1_FACTOR, 1.0); // theirs multiplies all four channels
+    }
 #endif
     // An instance between two levels of detail: the pixels of one level, by screen-space noise; the alpha test or the
     // coverage drops the others.
@@ -135,6 +142,13 @@ void main()
             albedo.a = 0.0;
     }
     vec3 base = fxSrgbDecode(albedo.rgb);
+#ifdef FX_FF_LAYER
+    if (u_fxPbr[0].w > 0.5)
+        base *= fxSrgbDecode(texture2D(s_fxLayerStage1, v_texcoord1.xy).rgb) * FF_STAGE1_FACTOR;
+#else
+    if (u_fxPbr[0].w > 0.5)
+        base *= fxSrgbDecode(stage1.rgb) * FF_STAGE1_FACTOR;
+#endif
 #ifndef FX_FF_LAYER
     bool foliage = u_fxPbr[4].w > 0.5;
     vec4 subsurface = vec4(0.0, 0.0, 0.0, 1.0);

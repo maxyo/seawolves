@@ -41,6 +41,8 @@ constexpr bool FfUnitsDistinct()
     return shim::kVertexTextureUnit < 16 && !(used & (1u << shim::kVertexTextureUnit));
 }
 static_assert(FfUnitsDistinct(), "two texture units of the lit and baked programs meet (fx::kFxStages)");
+static_assert(fx::kLayerStage1Stage == shim::kVertexTextureUnit,
+              "a layered ground shares only the bone palette's unit");
 
 // Absolute world -> view from the device's camera-relative world -> view (row vectors): (p - origin) * view.
 std::array<float, 16> AbsoluteView(const std::array<float, 16> &view, const glm::vec3 &origin)
@@ -1435,7 +1437,8 @@ void Lighting::prepare_material(DrawPrep &p)
                      foliage ? surface.subsurface : surface.emission,
                      nullptr,
                      puddle ? surface.puddle_mask : nullptr,
-                     puddle ? surface.puddle_normal : nullptr};
+                     puddle ? surface.puddle_normal : nullptr,
+                     nullptr};
     const bool occlusion = surface.occlusion_uv1 && p.device.s.textures[1];
     const float exposure = environment_set_ ? environment_.exposure : 1.0f;
     const float emission = environment_set_ ? environment_.emission : 1.0f;
@@ -1539,9 +1542,10 @@ void Lighting::prepare_layers(DrawPrep &p, bool normal)
     FfDraw &draw = p.draw;
     draw.layer = true;
     draw.pbr_maps[3] = surface.layer_mask;
+    if (draw.pbr_uniform[3] > 0.5f) // the model's stage 1 multiplies the blend, as on every material
+        draw.pbr_maps[6] = p.device.s.textures[1];
     if (surface.emission && render::Once(layer_emission_reported_))
         render::Log().warn("materials: the emission of a layered material is not drawn");
-    draw.pbr_uniform[3] = 0.0f; // no occlusion
     draw.pbr_uniform[5] = 0.0f; // no emission
     std::array<float, 16> &u = draw.layer_uniform;
     u = {};
@@ -1810,7 +1814,8 @@ void Lighting::bind_layers(const FfDraw &draw)
     if (!bgfx::isValid(u_layer_))
     {
         u_layer_ = bgfx::createUniform("u_fxLayer", bgfx::UniformType::Vec4, 4);
-        const char *names[] = {"s_fxLayerMask", "s_fxLayerAlbedo", "s_fxLayerMaterial", "s_fxLayerNormal"};
+        const char *names[] = {"s_fxLayerMask", "s_fxLayerAlbedo", "s_fxLayerMaterial", "s_fxLayerNormal",
+                               "s_fxLayerStage1"};
         for (size_t i = 0; i < s_layer_.size(); ++i)
             s_layer_[i] = bgfx::createUniform(names[i], bgfx::UniformType::Sampler);
     }
@@ -1827,6 +1832,10 @@ void Lighting::bind_layers(const FfDraw &draw)
     for (size_t k = 0; k < draw.layer_arrays.size(); ++k)
         bgfx::setTexture(uint8_t(2 + k), s_layer_[k + 1],
                          bgfx::isValid(draw.layer_arrays[k]) ? draw.layer_arrays[k] : empty_layers_, draw.layer_flags);
+    // Read only with u_fxPbr[0].w; otherwise any 2D texture satisfies the sampler.
+    bgfx::setTexture(fx::kLayerStage1Stage, s_layer_[4],
+                     bgfx::isValid(draw.layer_stage1) ? draw.layer_stage1 : shim::Context::instance().missing_texture(),
+                     draw.layer_stage1_flags);
 }
 
 void Lighting::submit(const FfDraw &draw)
@@ -2319,6 +2328,7 @@ void Lighting::shutdown()
                                    &s_layer_[1],
                                    &s_layer_[2],
                                    &s_layer_[3],
+                                   &s_layer_[4],
                                    &s_puddle_mask_,
                                    &s_puddle_normal_,
                                    &u_sway_})

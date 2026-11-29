@@ -7,7 +7,8 @@
 //   a smooth material under a sun behind the camera shows a highlight a rough one has not; a metal's highlight takes
 //   its colour; the rma map's roughness, metal and occlusion draw as the same constants;
 //   the emission map adds its colour by its strength and the scene's emission factor, without any light;
-//   the second texture coordinates' occlusion darkens by twice its texel (the modulate-2x stage), only when set;
+//   the second texture coordinates' baked light multiplies each channel as light, five times (Caribbean
+//   Legend's ao_factor), only when set, on a layered material too;
 //   the light is the scene environment's (environment::State), and a higher exposure is brighter;
 //   a layered material: the mask, on the second texture coordinates, picks the layers (b over g over r over the
 //   base), each layer tiles by its own factor and leans the light by its own normal map («Средняя», «Высокая»;
@@ -498,24 +499,34 @@ TEST_CASE("a tree's look: its subsurface map's alpha to the look's power darkens
     CHECK(dim > 0.35f * open);
 }
 
-TEST_CASE("the second texture coordinates' occlusion darkens by twice its texel, when the material says so")
+TEST_CASE("the second texture's baked light multiplies each channel as light, five times, when the material says so")
 {
     Harness &h = harness();
     h.Settle(2);
+    const float sun = h.sun;
+    h.sun = 0.0f; // the ambient alone, low: the picture stays proportional to the light's square root
+    shim::Texture2D *const albedo = h.albedo;
+    h.albedo = h.Texture(0xFF808080);
     const render::EffectsSurfaceMaterial plain{};
-    render::EffectsSurfaceMaterial occluded{.occlusion_uv1 = true};
+    render::EffectsSurfaceMaterial baked{.occlusion_uv1 = true};
     const Mean without = h.Render(&plain);
-    h.second = h.Texture(0xFF808080); // 2 x 0.5: no occlusion
-    const Mean open = h.Render(&occluded);
-    h.second = h.Texture(0xFF404040); // 2 x 0.25: half the colour, a quarter of its light
-    const Mean half = h.Render(&occluded);
+    h.second = h.Texture(0xFFFFFFFF); // linear 1 x 5: sqrt 5 of the picture
+    const Mean white = h.Render(&baked);
     const Mean ignored = h.Render(&plain);
+    h.second = h.Texture(0xFF7C7C00); // R, G sRGB 0.486 = linear 0.2 x 5 = 1; B 0
+    const Mean yellow = h.Render(&baked);
     h.second = nullptr;
-    INFO("none " << without.luma() << ", texel 0.5 " << open.luma() << ", not the material's " << ignored.luma()
-                 << ", texel 0.25 " << half.luma());
-    CHECK(std::fabs(open.luma() - without.luma()) < 2.0f);
+    h.albedo = albedo;
+    h.sun = sun;
+    INFO("none " << without.luma() << ", white " << white.luma() << ", not the material's " << ignored.luma()
+                 << ", texel (0.486, 0.486, 0): " << yellow.r << " " << yellow.g << " " << yellow.b << " of "
+                 << without.r << " " << without.g << " " << without.b);
     CHECK(std::fabs(ignored.luma() - without.luma()) < 1.0f);
-    CHECK(half.luma() < 0.75f * without.luma());
+    CHECK(white.luma() > 2.0f * without.luma());
+    CHECK(white.luma() < 2.5f * without.luma());
+    CHECK(std::fabs(yellow.r - without.r) < 4.0f);
+    CHECK(std::fabs(yellow.g - without.g) < 4.0f);
+    CHECK(yellow.b < 0.1f * without.b);
 }
 
 TEST_CASE("the light is the scene environment's; a higher exposure is brighter")
@@ -604,6 +615,26 @@ TEST_CASE("a layered material's mask lies on the second texture coordinates")
     INFO("left " << left.r << " " << left.g << ", right " << right.r << " " << right.g);
     CHECK(Dominant(right, &Mean::r));
     CHECK_FALSE(Dominant(left, &Mean::r));
+}
+
+TEST_CASE("a layered material multiplies the model's own stage 1 as every material does")
+{
+    Harness &h = harness();
+    h.Settle(2);
+    const auto set = Layers({SolidLayer("red", kRed), std::string(), std::string()});
+    shim::Texture2D *const albedo = h.albedo;
+    h.albedo = h.Texture(0xFF808080);
+    render::EffectsSurfaceMaterial material = Layered(set, h.Texture(0xFF000000, true)); // the base alone
+    const Mean without = h.RenderLayered(material);
+    material.occlusion_uv1 = true;
+    h.second = h.Texture(0xFF7C7C00); // R, G x 1, B x 0
+    const Mean yellow = h.RenderLayered(material);
+    h.second = nullptr;
+    h.albedo = albedo;
+    INFO("without " << without.r << " " << without.g << " " << without.b << ", stage 1 (0.486, 0.486, 0): " << yellow.r
+                    << " " << yellow.g << " " << yellow.b);
+    CHECK(std::fabs(yellow.g - without.g) < 4.0f);
+    CHECK(yellow.b < 0.1f * without.b);
 }
 
 TEST_CASE("each layer tiles by its own factor")
