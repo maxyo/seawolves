@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """The scene sweep's judgement of a game's known defects (tools/known_game_defects.json, tools/scene_sweep/run.py
 classify): a listed script error is KNOWN only for its game, at its file and line, with one of its messages; anything
-else still fails the scene. And the inventory takes no location without models as a scene (inventory.locations)."""
+else still fails the scene. And the inventory takes no location without a models folder as a scene
+(inventory.locations)."""
 
 import importlib.util
 from pathlib import Path
@@ -52,8 +53,10 @@ def check_locations_without_models():
         (init / 'locations_init.c').write_text('void InitLocations()\n{\n\tn = LocationInitTest(0);\n}\n')
         (init / 'init' / 'test.c').write_text(
             'int LocationInitTest(int n)\n{\n'
-            '\tLocations[n].id = "Place";\n\tLocations[n].models.always.town = "town";\n\tn = n + 1;\n'
-            '\tLocations[n].id = "Stand_in";\n\tLocations[n].type = "MainMenu";\n\tn = n + 1;\n'
+            '\tLocations[n].id = "Place";\n\tLocations[n].filespath.models = "locations\\\\town";\n'
+            '\tLocations[n].models.always.town = "town";\n\tn = n + 1;\n'
+            # locations_init.c gives every location light groups under "models": no models folder all the same
+            '\tLocations[n].id = "Stand_in";\n\tLocations[n].models.day.lights.candles = "candle";\n\tn = n + 1;\n'
             '\treturn n;\n}\n'
         )
         assert [scene.id for scene in sweep.inventory.locations(Path(directory))] == ['loc:Place']
@@ -62,4 +65,4 @@ def check_locations_without_models():
 check_script_defects()
 check_texture_entries_are_the_engines()
 check_locations_without_models()
-print('PASS a known script defect is its game\'s, at its file, line and message; a location without models is no scene')
+print("PASS a known script defect is its game's, at its file, line and message; no location without a models folder")

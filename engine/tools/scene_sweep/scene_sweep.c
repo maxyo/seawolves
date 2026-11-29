@@ -741,7 +741,7 @@ void SceneSweep_PreparePlayer()
 	{
 		if(!CheckAttribute(&Locations[i], "id")) continue;
 		if(Locations[i].id == "" || Locations[i].id == "NONE") continue;
-		if(!CheckAttribute(&Locations[i], "models")) continue;	// no place to enter (inventory.locations)
+		if(!CheckAttribute(&Locations[i], "filespath.models")) continue;	// no place to enter (inventory.locations)
 		if(FindLocation(Locations[i].id) == i) locationCount++;	// ids can repeat; the first one wins
 	}
 	SceneSweepEvent("tables locations=" + locationCount + " islands=" + islandCount);
