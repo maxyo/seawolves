@@ -144,8 +144,11 @@ bool WorldMap::Init()
     }
     camera->Init(camAy, camH);
     camera->lock = camLock;
-    // create the player's ship
-    ro = CreateModel(new WdmPlayerShip(), "Ship");
+    // create the player's ship: the model a game names for it (WorldMap_GetPlayerShipModel), else "Ship"
+    const char *playerModel = nullptr;
+    if (VDATA *answer = core.Event("WorldMap_GetPlayerShipModel"); answer && !answer->Get(playerModel))
+        core.Trace("World map: WorldMap_GetPlayerShipModel answered no text: the model Ship");
+    ro = CreateModel(new WdmPlayerShip(), playerModel && playerModel[0] ? playerModel : "Ship");
     Assert(ro);
     AddLObject(ro, 100);
     auto psX = 50.0f;

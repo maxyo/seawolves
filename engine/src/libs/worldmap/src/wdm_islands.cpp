@@ -615,6 +615,7 @@ void WdmIslands::Update(float dltTime)
         {
             if (IsShipInArea(i, pos))
             {
+                core.Event("ShipInArea", "s", islands[i].modelName.c_str());
                 if (wdmObjects->wm->AttributesPointer)
                 {
                     wdmObjects->wm->AttributesPointer->SetAttribute("island", (char *)islands[i].modelName.c_str());
@@ -630,6 +631,7 @@ void WdmIslands::Update(float dltTime)
                 return;
             }
         }
+        core.Event("ShipInArea", "s", "Open Sea");
     }
     wdmObjects->curIsland = nullptr;
     wdmObjects->wm->AttributesPointer->SetAttribute("island", "");
