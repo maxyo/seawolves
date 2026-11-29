@@ -4,8 +4,8 @@
 // chosen only for its setup and with the option on, of the draw's family or indoors of an interior kind within it. The
 // matcher (FindSetup) compares every code of every stage, the stage count and the point sprite; a plain draw takes a
 // specialised program of its entry, fs_ff or fs_ff_dyn, and of no other variant (ChoosePlainProgram). A game's own
-// material takes a program of the pbr entry, which no other draw takes, with the caustics outside the AO volume. No
-// GPU.
+// material takes a program of the pbr entry, which no other draw takes; it and a lit draw get the caustics outside the
+// AO volume. No GPU.
 #include "device.hpp"
 #include "effects/lighting.hpp"
 
@@ -119,6 +119,10 @@ TEST_CASE("every draw's program is the narrowest embedded one, and every program
                                         CHECK_FALSE(family.pbr);
                                         CHECK(holds(family.blocks, needs));
                                         CHECK_FALSE(family.room);
+                                        // A lit draw (characters, objects without a material) under a place's water
+                                        // takes the caustics outside the AO volume, as a material does.
+                                        if (lit)
+                                            CHECK(family.blocks.caustics == !needs.ao);
                                         for (const effects::FfFamilyRow &other : effects::kFfFamilyRows)
                                             if (other.lit == lit && !other.pbr && !other.room &&
                                                 holds(other.blocks, needs))

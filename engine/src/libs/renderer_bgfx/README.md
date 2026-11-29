@@ -287,9 +287,10 @@ once each.
 - Caustics under a place's water (a game's FFT caustics, in a location: `render::EffectsSeaFrame::caustics`, set by the
   sea each frame): the game's pattern (`Water_Caustics.dds`) where the sun refracted through a flat surface meets the
   water, two reads at two scales drifting, faded by the depth below the still level, times the sun's and the
-  ambient's light again (`ff_caustics.sh`). Block CAUSTICS of every pbr family without the AO volume (a town's
-  harbour is lit by its lamps: `pbr_lamps`, `pbr_layer_lamps`). Unit 12 is shared: the AO volume's in the `_ao`
-  families, the caustics' pattern (a 2D sampler) in the others; `Lighting::bind_unit12` alone decides what a draw gets
+  ambient's light again (`ff_caustics.sh`). Block CAUSTICS of every lit and pbr family without the AO volume (a
+  town's harbour is lit by its lamps: `lit_lamps`, `pbr_lamps`, `pbr_layer_lamps`; a lit draw, a character's legs or
+  an object without a material, takes it on its per-pixel sun and ambient). Unit 12 is shared: the AO volume's in the
+  `_ao` families, the caustics' pattern (a 2D sampler) in the others; `Lighting::bind_unit12` alone decides what a draw gets
   there (a 1x1 placeholder when off; a place with an AO volume gets no caustics, logged).
 
 ### Lamps (`lamp_shadows.hpp`)

@@ -9,7 +9,8 @@ set(ff_blocks LAMPS AO TOWN_WALL WET LAYER CAUSTICS)
 # name | entry (lit: fs_ff_lit.sc, baked: fs_ff_baked.sc, pbr: fs_ff_pbr.sc) | blocks. A draw takes the narrowest
 # family of its entry that holds every block it reads (src/effects/lighting.cpp ChooseProgram).
 #   lit          lit draws without lamps or the AO volume
-#   lit_lamps    lit draws lit by the place's lamps or in the AO volume (with the room light)
+#   lit_lamps    lit draws lit by the place's lamps, outside the AO volume
+#   lit_ao       lit draws in the AO volume (an interior's, with its lamps and the room light)
 #   baked        baked colours without lamps or the AO volume (a town's walls relit by our sun)
 #   baked_lamps  baked colours relit by the lamps or in the AO volume
 #   pbr          a game's own materials (renderer_bgfx/README.md, "Materials") without lamps or the AO volume
@@ -18,13 +19,14 @@ set(ff_blocks LAMPS AO TOWN_WALL WET LAYER CAUSTICS)
 #   pbr_layer    a game's own layered materials (a mask and three layers over the base), without lamps or the AO volume
 #   pbr_layer_lamps  the layered materials lit by the lamps, outside the AO volume
 #   pbr_layer_ao     the layered materials in the AO volume
-# The caustics under a place's water (CAUSTICS) ride with every pbr family without the AO volume: they take its unit
-# (all 16 are in use with the lamps), so the materials in the AO volume have families of their own.
+# The caustics under a place's water (CAUSTICS) ride with every lit and pbr family without the AO volume: they take its
+# unit (all 16 are in use with the lamps), so the draws in the AO volume have families of their own.
 # Each family adds 12 programs to the «Высокая» switch (6 axis variants and their opaque twins), so the small blocks
 # (AO, town wall, rain) ride with a family instead of having their own.
 set(ff_families
-    "lit|lit|WET"
-    "lit_lamps|lit|LAMPS,AO,WET"
+    "lit|lit|WET,CAUSTICS"
+    "lit_lamps|lit|LAMPS,WET,CAUSTICS"
+    "lit_ao|lit|LAMPS,AO,WET"
     "baked|baked|TOWN_WALL,WET"
     "baked_lamps|baked|LAMPS,AO,TOWN_WALL,WET"
     "pbr|pbr|WET,CAUSTICS"

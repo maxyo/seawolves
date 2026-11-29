@@ -13,6 +13,7 @@
 //   FX_FF_LAMPS     the location's lamps with their shadows (ffLampLight, off per draw by u_fxLamps[0].x = 0)
 //                   relight the baked colours and light the lit draws; lit draws of an interior take the room light
 //                   as their ambient (ffRoomLight, u_fxLampGrid[2].w).
+//   FX_FF_CAUSTICS  the caustics under a place's water (ff_caustics.sh) on the lit draws' sun and ambient.
 //   FX_FF_AO        the interior's ambient occlusion volume (ffAoVolume, off per draw by u_fxAoParams.x = 0): darkens
 //                   the ambient of lit draws and the baked colours.
 //   FX_FF_TOWN_WALL FX_FF_BAKED: a town's walls relit by our sun and sky (u_fxTownWall[0].w = 0: off for the draw).
@@ -70,6 +71,9 @@ uniform vec4 u_fxGloss; // the gloss of the material texture (s_fxMaterial, fx_l
 #ifdef FX_FF_LAMPS
 #include "ff_lamps.sh"
 #endif // FX_FF_LAMPS
+#ifdef FX_FF_CAUSTICS
+#include "ff_caustics.sh"
+#endif
 #define FF_DIFFUSE ffDiffuse
 #else
 #define FF_DIFFUSE v_color0
@@ -267,10 +271,17 @@ void main()
     float ambientShade = aoVolume * cavity;
     if (fxLinear())
         ambientShade *= ambientShade;
+    // Under a place's water the caustics focus the sun's and the ambient's light again, as on the materials.
+    float focus = 1.0;
+#ifdef FX_FF_CAUSTICS
+    if (u_fxCaustics[1].w > 0.5)
+        focus += ffCaustics(Pw, Nw, normalize(mul(u_fxLampView, vec4(u_fxLight[0].xyz, 0.0)).xyz),
+                            mul(u_fxLampView, vec4(0.0, 0.0, 0.0, 1.0)).xyz);
+#endif
     vec4 ffDiffuse = vec4(clamp(fxLit(v_color0.rgb * (aoVolume * cavity), v_matDiffuse.rgb,
-                                 fxSunDiffuse(N, V) * sunShadow + (ffPointDiffuse + ffLampMoved) * cavityDirect +
-                                     lampLight,
-                                 v_matAmbient.rgb, ambient * ambientShade), 0.0, 1.0), v_color0.a);
+                                 fxSunDiffuse(N, V) * sunShadow * focus +
+                                     (ffPointDiffuse + ffLampMoved) * cavityDirect + lampLight,
+                                 v_matAmbient.rgb, ambient * ambientShade * focus), 0.0, 1.0), v_color0.a);
 #else
     vec4 ffDiffuse = v_color0;
 #endif
