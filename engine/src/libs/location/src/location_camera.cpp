@@ -531,8 +531,9 @@ uint64_t LocationCamera::ProcessMessage(MESSAGE &message)
         const std::string &kind = message.String();
         if (kind != "shot" && kind != "clear")
             return 0;
-        storm::location::ReportWithoutEffect("MSG_CAMERA_SHOOTING_FX", "the camera's shot recoil and shake are not run");
-        return 1;
+        // 0 tells the scripts the camera has no recoil of its own, so they run their shake instead
+        storm::location::ReportNotImplemented("the camera's own shot recoil", "it (the scripts shake the camera)");
+        return 0;
     }
     case -5:
         message.String();
