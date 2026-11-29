@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "android_motion.hpp"
+#include "camera_recoil.hpp"
 #include "camera_follow.h"
 
 class MODEL;
@@ -180,6 +181,19 @@ class LocationCamera : public Entity
     glm::vec3 OffsetWorld(float ang) const; // the offset in the world for a camera direction
     // The point the follow camera orbits for a camera direction
     glm::vec3 LookPoint(float ang) const;
+
+    // The camera's own recoil and shake for the hero's shot (camera_recoil.hpp)
+    std::optional<storm::location::ShotCameraEffects> shotEffects; // read on the first shot
+    storm::location::ShotCameraProfile shotProfile;
+    storm::location::RecoilSpring recoilPitch, recoilYaw, recoilRoll, recoilBack;
+    float recoilAx = 0.0f, recoilAy = 0.0f; // the kick in the camera's angles this frame, taken out the next
+    float shakeTime = 0.0f;
+    uint32_t shakeSeed = 0;
+    bool shotActive = false;
+    bool StartShotCamera(bool twoHanded);
+    void ClearShotCamera();
+    void UpdateShotCamera(float dltTime);
+    void ApplyShotCamera(glm::vec3 &from, glm::vec3 &to, glm::vec3 &up) const;
     bool isTeleport;
 
     // Camera observing the character from a point

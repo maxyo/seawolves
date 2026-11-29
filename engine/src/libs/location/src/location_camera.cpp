@@ -20,6 +20,11 @@
 #include "entity.h"
 #include "sea_base.h"
 #include "shared/messages.h"
+#include "v_file_service.h"
+
+#include <memory>
+#include <numbers>
+#include <spdlog/spdlog.h>
 
 //#define CAMERA_VIEW_TEST_ENABLE
 #define CAMERA_VIEW_TEST_R 3
@@ -221,6 +226,7 @@ void LocationCamera::Realize(uint32_t delta_time)
         switch (wmode)
         {
         case cwm_follow: // Follow The Character
+            UpdateShotCamera(dltTime);
             UpdateFollowView(dltTime);
 
             //*
@@ -360,7 +366,11 @@ void LocationCamera::Realize(uint32_t delta_time)
         isTeleport = false;
     }
     if (wmode != cwm_follow || isLockFPMode)
+    {
         EasePerspective(cameraPerspective, dltTime);
+        if (shotActive)
+            ClearShotCamera();
+    }
     auto realPos = camPos;
     auto *sb = static_cast<SEA_BASE *>(core.GetEntityPointer(sea));
     if (sb && wmode != cwm_free && location->IsSwimming())
@@ -378,7 +388,10 @@ void LocationCamera::Realize(uint32_t delta_time)
     // Keep a stable horizontal camera heading even before the movement stick is held.
     UpdateMovementHeading();
 #endif
-    rs->SetCamera(realPos, lookTo, vUp);
+    auto realLook = lookTo;
+    if (shotActive)
+        ApplyShotCamera(realPos, realLook, vUp);
+    rs->SetCamera(realPos, realLook, vUp);
 
 #ifdef CAMERA_VIEW_TEST_ENABLE
     // Set the new camera position
@@ -535,10 +548,14 @@ uint64_t LocationCamera::ProcessMessage(MESSAGE &message)
         return 1;
     case MSG_CAMERA_SHOOTING_FX: {
         const std::string &kind = message.String();
-        if (kind != "shot" && kind != "clear")
+        if (kind == "shot")
+            return StartShotCamera(message.Long() != 0);
+        if (kind == "clear")
+        {
+            ClearShotCamera();
             return 0;
-        // 0 tells the scripts the camera has no recoil of its own, so they run their shake instead
-        storm::location::ReportNotImplemented("the camera's own shot recoil", "it (the scripts shake the camera)");
+        }
+        storm::location::ReportUnknownCommand("location camera shooting effect", kind);
         return 0;
     }
     case -5:
@@ -606,6 +623,21 @@ void LocationCamera::UpdateFollowView(float dltTime)
                   glm::vec3(read(a, "offsetX", compiled.offset.x), read(a, "offsetY", compiled.offset.y),
                             read(a, "offsetZ", compiled.offset.z))};
     }
+    else if (viewMode == ViewMode::sync && character->IsSprint())
+    {
+        // The Sprint preset widens the view and draws the camera in (compiled 0.86 and 1.4 when absent)
+        const ATTRIBUTES *a = attrs ? attrs->FindAClass(attrs, "Sprint") : nullptr;
+        target.kRadius = read(a, "kRadius", 0.86f);
+        target.perspective = read(a, "perspective", 1.4f);
+    }
+    // A swimmer is looked at from higher up and nearer (the Swimming preset, compiled 0.9 and -0.15); only where the
+    // scripts drive the offset camera, older games keep their swimming view.
+    if (character->IsSwim() && attrs && attrs->FindAClass(attrs, "offsetX"))
+    {
+        const ATTRIBUTES *a = attrs->FindAClass(attrs, "Swimming");
+        target.offset.y = read(a, "offsetY", 0.9f);
+        target.offset.z = read(a, "offsetZ", -0.15f);
+    }
     kRadius = target.kRadius;
     followRadius = radius * kRadius;
     EasePerspective(target.perspective, dltTime);
@@ -655,6 +687,128 @@ glm::vec3 LocationCamera::LookPoint(float ang) const
     const glm::vec3 pivot = pos + glm::vec3(0.0f, lheight, 0.0f);
     const float wanted = glm::length(offset);
     return wanted > 0.0f ? pivot + OffsetWorld(ang) * (offsetLength / wanted) : pivot;
+}
+
+// The hero's shot (0x1405c98a0 "shot"): 1 when the camera answers it itself, 0 lets the scripts shake it (no
+// shooting_effects.json, effects off, or a camera not following).
+bool LocationCamera::StartShotCamera(bool twoHanded)
+{
+    if (!shotEffects)
+    {
+        shotEffects.emplace();
+        constexpr const char *file = "resource\\ini\\shooting_effects.json";
+        char *data = nullptr;
+        uint32_t size = 0;
+        if (fio->_FileOrDirectoryExists(file) && fio->LoadFile(file, &data, &size))
+        {
+            const std::unique_ptr<char[]> owned(data);
+            std::string error;
+            *shotEffects = storm::location::ParseShotCameraEffects(std::string_view(data, size), error);
+            if (!error.empty())
+            {
+                spdlog::error("Shot camera effects: {}: {}; the scripts shake the camera", file, error);
+                shotEffects->enabled = false;
+            }
+        }
+    }
+    if (!shotEffects->enabled || wmode != cwm_follow || isLockFPMode || isSleep || !character)
+        return false;
+    shotProfile = twoHanded ? shotEffects->twoHanded : shotEffects->oneHanded;
+    const auto &p = shotProfile;
+    shakeSeed = shakeSeed * 0x19660d + 0x3c6ef35f;
+    const float side = static_cast<float>((shakeSeed >> 8) & 0xffff) * 3.0518044e-05f - 1.0f;
+    constexpr float deg = std::numbers::pi_v<float> / 180.0f;
+    if (p.recoil)
+    {
+        recoilPitch.Kick(-p.pitchDeg * deg, p.frequencyHz);
+        recoilYaw.Kick(side * p.yawDeg * deg, p.frequencyHz);
+        recoilRoll.Kick(side * p.rollDeg * deg, p.frequencyHz);
+        recoilBack.Kick(p.backM, p.frequencyHz);
+    }
+    else
+        recoilPitch = recoilYaw = recoilRoll = recoilBack = {};
+    shakeTime = 0.0f;
+    shotActive = p.recoil || p.shake;
+    return true;
+}
+
+void LocationCamera::ClearShotCamera()
+{
+    ax -= recoilAx;
+    cf.camay -= recoilAy;
+    recoilAx = recoilAy = 0.0f;
+    recoilPitch = recoilYaw = recoilRoll = recoilBack = {};
+    shakeTime = 0.0f;
+    shotActive = false;
+}
+
+// The springs move the camera's pitch and heading (0x1405c9470); the step back, the roll and the shake are only drawn.
+void LocationCamera::UpdateShotCamera(float dltTime)
+{
+    if (!shotActive)
+        return;
+    VDATA *allowed = core.Event("ShootingFX_CameraAllowed");
+    int32_t allowedValue = 1;
+    if (allowed)
+        allowed->Get(allowedValue);
+    if (character->IsDead() || allowedValue == 0)
+        return ClearShotCamera();
+    ax -= recoilAx;
+    cf.camay -= recoilAy;
+    const auto &p = shotProfile;
+    shakeTime += dltTime;
+    for (auto *spring : {&recoilPitch, &recoilYaw, &recoilRoll, &recoilBack})
+        spring->Step(dltTime, p.frequencyHz, p.damping);
+    constexpr float deg = std::numbers::pi_v<float> / 180.0f;
+    recoilPitch.Clamp(p.maxPitchDeg * deg);
+    recoilYaw.Clamp(p.maxYawDeg * deg);
+    recoilRoll.Clamp(10.0f * deg);
+    recoilBack.Clamp(0.3f);
+    const float before = ax;
+    ax = std::clamp(ax + recoilPitch.x, axmin, axmax);
+    recoilAx = ax - before;
+    recoilAy = recoilYaw.x;
+    cf.camay += recoilAy;
+    const bool resting = recoilPitch.Resting() && recoilYaw.Resting() && recoilRoll.Resting() && recoilBack.Resting();
+    if (resting && (!p.shake || shakeTime >= p.durationS))
+        ClearShotCamera();
+}
+
+// The drawn part (0x1405c70f0 end): the camera steps back along the view and shakes in its own plane, the view turns
+// a little and rolls; the step is cut short by the walls.
+void LocationCamera::ApplyShotCamera(glm::vec3 &from, glm::vec3 &to, glm::vec3 &up) const
+{
+    const glm::vec3 view = to - from;
+    const float distance = glm::length(view);
+    if (distance < 0.001f)
+        return;
+    const glm::vec3 forward = view / distance;
+    const glm::vec3 right = storm::math::normalizeOrZero(glm::vec3(forward.z, 0.0f, -forward.x));
+    const glm::vec3 camUp = storm::math::normalizeOrZero(glm::cross(forward, right));
+    const auto &p = shotProfile;
+    float fade = p.shake ? std::max(0.0f, 1.0f - shakeTime / p.durationS) : 0.0f;
+    fade *= fade;
+    const float seed = static_cast<float>(shakeSeed & 0xffff) * 0.001f;
+    const float t = shakeTime * p.shakeHz * 2.0f * std::numbers::pi_v<float>;
+    const float a = t + seed, b = t * 1.73f + seed;
+    constexpr float deg = std::numbers::pi_v<float> / 180.0f;
+    const float angle1 = p.angleDeg * deg / 3.0f * fade, angle2 = p.angleDeg * deg * 2.0f / 3.0f * fade;
+    const float roll = std::sin(b + 9.87f) * angle1 + std::sin(a + 4.7f) * angle2 + recoilRoll.x;
+    const float turnUp = std::sin(b + 6.09f) * angle1 + std::sin(a + 2.9f) * angle2;
+    const float turnRight = std::sin(a + 1.3f) * angle2 + std::sin(b + 2.73f) * angle1;
+    const glm::vec3 look = storm::math::normalizeOrZero(forward + right * turnRight + camUp * turnUp);
+    const float shakeRight = (std::sin(b) / 3.0f + std::sin(a) * 2.0f / 3.0f) * p.offsetM * fade;
+    const float shakeUp = (std::sin(b + 1.89f) / 3.0f + std::sin(a + 0.9f) * 2.0f / 3.0f) * p.offsetM * fade;
+    glm::vec3 step = right * shakeRight + camUp * shakeUp - forward * recoilBack.x;
+    if (glm::dot(step, step) > 1e-6f)
+    {
+        const float hit = location->Trace(from, from + step);
+        if (hit >= 0.0f && hit <= 1.0f)
+            step *= std::max(0.0f, hit - 0.01f);
+    }
+    from += step;
+    to = from + look * distance;
+    up = camUp * std::cos(roll) + right * std::sin(roll);
 }
 
 // Changing an attribute
