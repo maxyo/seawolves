@@ -546,6 +546,7 @@ void GEOM::LoadSurfaces(const char *fname)
         surface.metallic = entry.metallic.value_or(0.0f);
         surface.emission_strength = entry.emission.value_or(0.0f);
         surface.blended = entry.alpha || entry.alpha_ccw;
+        surface.reversed_cull = entry.alpha_ccw; // Caribbean Legend's models_alpha_ccw: the other front-face winding
         if (entry.animation == "plant" || entry.animation == "tent")
         {
             // Caribbean Legend draws its animated objects' leaves and cloth from both sides.

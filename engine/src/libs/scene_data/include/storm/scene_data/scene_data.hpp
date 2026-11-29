@@ -63,8 +63,7 @@ struct ModelMaterial
 {
     bool reflection = false;
     bool alpha = false;
-    bool alpha_ccw = false; // alpha blended, counter-clockwise culling
-    bool shadow_cw = false;
+    bool alpha_ccw = false; // alpha blended, the faces culled the other way round (the back ones drawn)
     bool point_shadow = false;
     bool point_light = false; // "PointLight"
     bool seabed = false;      // the place's sea floor under its water (the colour of the water over it)

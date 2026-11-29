@@ -158,6 +158,7 @@ class GEOS
         bool occlusion_uv1 = false; // the material's second texture is the occlusion on the second uv set
         bool blended = false;       // drawn alpha-blended, without depth writes
         bool two_sided = false;     // drawn from both sides, a back face lit as the side it shows (an animated object)
+        bool reversed_cull = false; // the faces the model's winding calls back are drawn, the front ones culled
         // A layered material: its layers (null: none), the mask of their weights, the tiling of the base and of the
         // layers r, g, b, the strength of the normal maps.
         std::shared_ptr<storm::render::EffectsLayerSet> layers;

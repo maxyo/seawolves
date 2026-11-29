@@ -98,7 +98,12 @@ void ReadMaterial(Reader &reader, const Json &object, const std::string &path, M
         else if (key == "alpha_ccw")
             reader.Bool(value, child, material.alpha_ccw);
         else if (key == "shadow_cw")
-            reader.Bool(value, child, material.shadow_cw);
+        {
+            // Caribbean Legend culls its sun shadow pass and this flips which faces cast; our casters draw both faces
+            // (fx::Shadows::kCasterState), so the object casts either way.
+            bool flipped = false;
+            reader.Bool(value, child, flipped);
+        }
         else if (key == "separate_lod_material")
             reader.Bool(value, child, material.separate_lod_material);
         else if (key == "point_shadow")
@@ -216,8 +221,6 @@ std::vector<std::string> UndrawnMaterialKeys(const ModelMaterial &material)
     std::vector<std::string> keys;
     for (const auto &[present, key] :
          {std::pair{material.reflection, "reflection"},
-          {material.alpha_ccw, "alpha_ccw"},
-          {material.shadow_cw, "shadow_cw"},
           {material.point_shadow, "point_shadow"},
           {material.point_light, "PointLight"},
           {!material.animation.empty() && material.animation != "plant" && material.animation != "tent", "animation"}})

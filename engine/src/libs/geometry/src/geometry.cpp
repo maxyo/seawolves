@@ -491,19 +491,28 @@ std::shared_ptr<storm::render::EffectsLayerSet> GEOM_SERVICE_R::CreateLayerSet(
 
 void GEOM_SERVICE_R::SetSurface(const GEOS::SURFACE *surface)
 {
-    // A two-sided surface draws without culling; the cull mode before it comes back with the next other surface.
-    const bool two_sided = surface && surface->two_sided;
-    if (two_sided && !cull_before_two_sided_)
+    // A two-sided surface draws without culling, a reversed one with the other faces culled; the cull mode before it
+    // comes back with the next ordinary surface.
+    const CullOverride override = !surface             ? CullOverride::None
+                                  : surface->two_sided ? CullOverride::TwoSided
+                                  : surface->reversed_cull ? CullOverride::Reversed
+                                                           : CullOverride::None;
+    if (override != cull_override_)
     {
-        uint32_t cull = D3DCULL_CCW;
-        RenderService->GetRenderState(D3DRS_CULLMODE, &cull);
-        cull_before_two_sided_ = cull;
-        RenderService->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
-    }
-    else if (!two_sided && cull_before_two_sided_)
-    {
-        RenderService->SetRenderState(D3DRS_CULLMODE, *cull_before_two_sided_);
-        cull_before_two_sided_.reset();
+        if (cull_before_override_)
+            RenderService->SetRenderState(D3DRS_CULLMODE, *cull_before_override_);
+        cull_before_override_.reset();
+        if (override != CullOverride::None)
+        {
+            uint32_t cull = D3DCULL_CCW;
+            RenderService->GetRenderState(D3DRS_CULLMODE, &cull);
+            cull_before_override_ = cull;
+            RenderService->SetRenderState(D3DRS_CULLMODE, override == CullOverride::TwoSided ? D3DCULL_NONE
+                                                          : cull == D3DCULL_CW                ? D3DCULL_CCW
+                                                          : cull == D3DCULL_CCW               ? D3DCULL_CW
+                                                                                              : cull);
+        }
+        cull_override_ = override;
     }
     if (!surface)
     {
