@@ -9,9 +9,14 @@
 #include "character.h"
 #include "entity.h"
 #include "storm/render/effects.hpp"
+#include "storm/scene_data/scene_data.hpp"
+
+#include <spdlog/spdlog.h>
 
 #include <algorithm>
 #include <cmath>
+#include <filesystem>
+#include <fstream>
 
 #define GRASS_BLK_LOD 0.8f   // Degree at kLod - the less, the closer LODs switch
 #define GRASS_MAX_DIST 50.0f // Maximum visibility distance
@@ -126,8 +131,33 @@ bool Grass::Init()
     consts[39] = VSConstant(0.9f, 1.0f, 0.245f, -0.245f);
     consts[40] = VSConstant(15.0f, -0.5f, 1.0f, 0.8f);
     consts[41] = VSConstant(0.3f * m_fMaxWidth, 0.4f * m_fMaxHeight, 0.7f * m_fMaxWidth, 0.6f * m_fMaxHeight);
-
+    LoadCover();
     return true;
+}
+
+// A game's grass cover (Resource/INI/grass.json; Caribbean Legend's): past its start the blades thin. A game without
+// the file draws every blade the LODs keep, as before. Its tint (times its strength) is not drawn: the grass's colour
+// is the fixed-function stage's, which has no term for it (logged when the file asks for one).
+void Grass::LoadCover()
+{
+    constexpr const char *kFile = "resource\\ini\\grass.json";
+    cover_ = VSConstant(0.0f, 0.0f, 1.0f, 0.0f);
+    std::ifstream stream(std::filesystem::u8path(fio->ConvertPathResource(kFile)), std::ios::binary);
+    if (!stream.is_open())
+        return;
+    storm::scene_data::Report report;
+    const storm::scene_data::GrassCover cover =
+        storm::scene_data::ParseGrassCover(std::string(std::istreambuf_iterator<char>(stream), {}), report);
+    for (const std::string &error : report.errors)
+        spdlog::error("Grass: {}: {}", kFile, error);
+    for (const std::string &key : report.unknown_keys)
+        spdlog::warn("Grass: {}: {} is not read", kFile, key);
+    if (!cover.enabled)
+        return;
+    cover_ = VSConstant(cover.start, cover.transition > 0.0f ? 1.0f / cover.transition : 1.0e6f, cover.far_density,
+                        1.0f);
+    if (cover.strength > 0.0f)
+        spdlog::warn("Grass: {}: the cover's tint (strength {}) is not drawn", kFile, cover.strength);
 }
 
 // Load data for grass from prepared file
@@ -822,7 +852,7 @@ void Grass::DrawVisible(const glm::vec3 &camPos)
     if (visibleBlades == 0 || vb < 0 || ib < 0)
         return;
     // c42.. (vs_port_grass.sc): the wind, LOD and characters for the vertex shader
-    VSConstant c[8 + 2 * GRASS_CHARACTERS];
+    VSConstant c[9 + 2 * GRASS_CHARACTERS]{};
     const float wAdd = winForce * (1.0f + cosf(phase[1] + sinPh5)) * 0.25f;
     float lowWind = 0.01f * winForce + 0.1f * winForce * winForce + 2.0f * winF10;
     if (lowWind > 1.0f)
@@ -834,6 +864,7 @@ void Grass::DrawVisible(const glm::vec3 &camPos)
     c[5] = VSConstant(startX, startZ, camPos.x, camPos.z);
     c[6] = VSConstant(minDist, maxDist, m_fMinGrassLod, heightMin);
     c[7] = VSConstant(heightStep, static_cast<float>(window.x0), static_cast<float>(window.z0), kFadeShare * maxDist);
+    c[8 + 2 * GRASS_CHARACTERS] = cover_;
     int32_t count = 0;
     for (const int32_t i : nearCharacters)
     {
@@ -851,7 +882,7 @@ void Grass::DrawVisible(const glm::vec3 &camPos)
         count++;
     }
     c[4] = VSConstant(winF10, kAmpWF, static_cast<float>(quality), static_cast<float>(count));
-    rs->SetVertexShaderConstantF(42, (const float *)c, 8 + 2 * count);
+    rs->SetVertexShaderConstantF(42, (const float *)c, 9 + 2 * GRASS_CHARACTERS);
 
     // The visible set's blades in one draw from the static buffers; the shader drops the blades of blocks beyond
     // the camera's distance and those the block's LOD does not draw

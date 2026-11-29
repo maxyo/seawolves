@@ -1,6 +1,6 @@
 // The scene data parsers (src/libs/scene_data) on JSON written here; "[corpus]": every model material file, lighting
-// preset, tone mapping, time of day, atmosphere, interior lighting and baked irradiance file of the installed game in
-// $STORM_GAME_DIR (not run without one).
+// preset, tone mapping, time of day, grass cover, atmosphere, interior lighting and baked irradiance file of the
+// installed game in $STORM_GAME_DIR (not run without one).
 #include "storm/scene_data/scene_data.hpp"
 
 #include <algorithm>
@@ -576,6 +576,12 @@ TEST_CASE("scene data of an installed game", "[.corpus]")
             record("lighting preset", entry.path(), report,
                    int(std::ranges::count_if(preset.hours, [](const auto &hour) { return hour.has_value(); })));
         }
+        else if (name == "grass.json")
+        {
+            Report report;
+            ParseGrassCover(read(entry.path()), report);
+            record("grass cover", entry.path(), report, 1);
+        }
         else if (name == "aces.json")
         {
             Report report;
@@ -626,4 +632,22 @@ TEST_CASE("model materials: a level of detail takes its base object's")
     CHECK(LodMaterial(&m.at("House"), &m.at("Own_lod1"))->rma_texture == "own.dds");
     CHECK(LodMaterial(nullptr, &m.at("Own_lod1"))->rma_texture == "own.dds");
     CHECK(!LodMaterial(nullptr, &m.at("House_lod2")));
+}
+
+TEST_CASE("grass cover")
+{
+    Report report;
+    const GrassCover cover = ParseGrassCover(
+        R"({"enabled": true, "start": 20.0, "transition": 15.0, "far_density": 0.5, "strength": 0.25,
+            "tint": [0.1, 0.2, 0.0], "colour": 1})",
+        report);
+    CHECK(report.errors.empty());
+    CHECK((cover.enabled && cover.start == 20.0f && cover.transition == 15.0f && cover.far_density == 0.5f));
+    CHECK((cover.strength == 0.25f && cover.tint == Rgb{0.1f, 0.2f, 0.0f}));
+    CHECK(contains(report.unknown_keys, "$.colour"));
+
+    Report wrong;
+    const GrassCover bad = ParseGrassCover(R"({"enabled": true, "far_density": 1.5, "start": -1})", wrong);
+    CHECK(wrong.errors.size() == 2);
+    CHECK((bad.far_density == 1.0f && bad.start == 0.0f));
 }

@@ -121,6 +121,7 @@ class Grass : public Entity
 
     // Load data for grass
     bool LoadData(const char *patchName);
+    void LoadCover();
     // Set texture
     void SetTexture(const char *texName);
 
@@ -210,6 +211,7 @@ class Grass : public Entity
     int32_t initForce;
 
     VSConstant consts[42];
+    VSConstant cover_; // c82: the game's grass cover (vs_port_grass.sc); w 0: none
 
     char textureName[64];
 

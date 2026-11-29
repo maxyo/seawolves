@@ -72,7 +72,7 @@ int main()
         check(vb->Lock(0, sizeof(vertices), &data, D3DLOCK_DISCARD));
         std::memcpy(data, vertices.data(), sizeof(vertices));
         check(vb->Unlock());
-        std::array<std::array<float, 4>, 82> c{};
+        std::array<std::array<float, 4>, 83> c{};
         for (int i = 0; i < 16; ++i)
         {
             c[i] = {std::sin(i * 6.2831853f / 16), std::cos(i * 6.2831853f / 16), 1, 1};
@@ -90,9 +90,18 @@ int main()
         c[47] = {-10, -20, 0, 0};
         c[48] = {10, 50, 0, 0};
         c[49] = {1, 10, 20, 0};
-        check(d->SetVertexShaderConstantF(0, c[0].data(), 82));
-        for (int frame = 0; frame < 3; ++frame)
+        check(d->SetVertexShaderConstantF(0, c[0].data(), 83));
+        // Frames 0-2 without a grass cover; 3: a cover that leaves no blade past its start (0 m), all of it within
+        // the transition; 4: one that leaves every blade.
+        for (int frame = 0; frame < 5; ++frame)
         {
+            const std::array<float, 4> cover = frame < 3    ? std::array<float, 4>{0, 0, 1, 0}
+                                               : frame == 3 ? std::array<float, 4>{0, 1.0e6f, 0, 1}
+                                                            : std::array<float, 4>{0, 1.0e6f, 1, 1};
+            check(d->SetVertexShaderConstantF(82, cover.data(), 1));
+            // The blade stands at the world's origin: the camera 5 m from it (still within the finest LOD's distance).
+            const std::array<float, 4> places{-10, -20, frame < 3 ? 0.0f : 5.0f, 0};
+            check(d->SetVertexShaderConstantF(47, places.data(), 1));
             check(d->BeginScene());
             check(d->SetRenderTarget(0, target));
             check(d->SetDepthStencilSurface(nullptr));
@@ -135,9 +144,9 @@ int main()
             check(d->SetRenderTarget(0, back));
             check(d->Present());
             // A1m wide/upright blade under this projection covers32x32 pixels. No wind; quality2; all four corners.
-            bool pass = pixels >= 900 && pixels <= 1156;
-            std::printf("%s grass packed raster frame%d: %u green pixels (expected900..1156)\n", pass ? "PASS" : "FAIL",
-                        frame, pixels);
+            bool pass = frame == 3 ? pixels == 0 : pixels >= 900 && pixels <= 1156;
+            std::printf("%s grass packed raster frame%d: %u green pixels (expected %s)\n", pass ? "PASS" : "FAIL",
+                        frame, pixels, frame == 3 ? "0: the cover drops the blade" : "900..1156");
             ok &= pass;
         }
         d->SetVertexShader(nullptr);

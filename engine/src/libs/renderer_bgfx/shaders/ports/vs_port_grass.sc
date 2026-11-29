@@ -25,6 +25,8 @@ $output v_color0, v_color1, v_texcoord0, v_texcoord1, v_texcoord2, v_texcoord3, 
 //   c49 the height step, the window's first block x, z on the minimap, the metres of the fade before the distance
 //   c50 + 2i, c51 + 2i: character i position, its inertial position (GRASS_CHARACTERS, as in grass.cpp): the
 //   characters touching a drawn blade (Grass::CharacterContacts)
+//   c82 the grass cover (scene_data::GrassCover, a game's grass.json): x the metres it starts at, y 1 / its
+//   transition's metres, z the share of the blades left beyond it, w 1 = on
 #include "port_registers.sh"
 #define PORT_VSC_COUNT PORT_VSC_GRASS
 #define GRASS_CHARACTERS 16
@@ -97,6 +99,20 @@ void main()
         vec4 none = vec4(0.0, 0.0, 0.0, 1.0);
         PORT_VS_OUTPUT(vec4(0.0, 0.0, 2.0, 1.0), oD0, oD1, none, none, none, none, none, oFog); // no area
         return;
+    }
+    // The grass cover: past its start the blades thin to its share, each blade kept or dropped whole by a hash of its
+    // place (Caribbean Legend thins the cards' pixels by an ordered dither; a whole blade keeps them opaque).
+    if (u_vsc[82].w > 0.5)
+    {
+        vec2 place = v0.xz * scale;
+        float t = clamp((length(place - u_vsc[47].zw) - u_vsc[82].x) * u_vsc[82].y, 0.0, 1.0);
+        float keep = mix(1.0, u_vsc[82].z, t * t * (3.0 - 2.0 * t));
+        if (fract(sin(dot(place, vec2(127.1, 311.7))) * 43758.5453) >= keep)
+        {
+            vec4 none = vec4(0.0, 0.0, 0.0, 1.0);
+            PORT_VS_OUTPUT(vec4(0.0, 0.0, 2.0, 1.0), oD0, oD1, none, none, none, none, none, oFog); // no area
+            return;
+        }
     }
     float alpha = maxLod >= lod + 1 ? 1.0 : kBlend;
     if (u_vsc[49].w > 0.0)

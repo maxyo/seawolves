@@ -125,6 +125,21 @@ struct MeshLodProfiles
 
 MeshLodProfiles ParseMeshLodProfiles(std::string_view json, Report &report);
 
+// ---- grass cover --------------------------------------------------------------------------------
+
+// Resource/INI/grass.json: past `start` metres from the camera, over `transition` more, the blades thin to
+// `far_density` of their number and take `tint` by `strength` (Caribbean Legend's grass cover).
+struct GrassCover
+{
+    bool enabled = false;
+    float start = 0.0f, transition = 0.0f;
+    float far_density = 1.0f;
+    float strength = 0.0f;
+    Rgb tint{};
+};
+
+GrassCover ParseGrassCover(std::string_view json, Report &report);
+
 // ---- lighting preset --------------------------------------------------------------------------
 
 struct PointLightGroup
