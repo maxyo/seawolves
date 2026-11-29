@@ -42,7 +42,7 @@ struct OrderZone
 // Inside the zone on the plane (radius + margin) and on its level; an inactive zone holds everything.
 bool InOrderZone(const OrderZone &zone, const glm::vec3 &position, float margin);
 
-// An enemy the officer may choose: a living character of a hostile group in fight mode.
+// An enemy the officer may choose: a living character of a hostile group in fight mode or allowed to fight unarmed.
 struct TargetCandidate
 {
     int64_t id = 0;

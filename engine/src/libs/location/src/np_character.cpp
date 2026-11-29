@@ -617,7 +617,7 @@ bool NPCharacter::UpdateOfficerOrder(float dltTime)
     situation.radius = order->GetAttributeAsFloat("radius", tuning.defaultZoneRadius);
     situation.height = order->GetAttributeAsFloat("height", tuning.defaultZoneHeight);
 
-    // Enemies: living characters of a hostile group in fight mode.
+    // Enemies: living characters of a hostile group in fight mode, or allowed to fight unarmed (SetFightWOWeapon).
     NPCharacter *target = nullptr;
     std::vector<NPCharacter *> enemies;
     if (situation.combat)
@@ -628,7 +628,7 @@ bool NPCharacter::UpdateOfficerOrder(float dltTime)
         for (const auto &ex : location->supervisor.character)
         {
             auto *c = static_cast<NPCharacter *>(ex.c);
-            if (own < 0 || c == this || c->deadName || c->liveValue < 0.0f || !c->IsFight())
+            if (own < 0 || c == this || c->deadName || c->liveValue < 0.0f || (!c->IsFight() && !c->isFightWOWps))
                 continue;
             const int32_t other = groups->FindGroupIndex(c->group);
             bool sameGroup = false;
