@@ -114,7 +114,7 @@ void BIRichText::AddIcons(BIImageRender &images) const
                 if (!BIUtils::ResolvePicture(icon->group.c_str(), icon->picture.c_str(), texture, uv))
                     continue;
                 const float x = left + piece.x;
-                const float top = y + (line.height - icon->height) / 2 + icon->voffset;
+                const float top = storm::xi::RichIconTop(line, *icon, y);
                 const RECT pos{static_cast<int32_t>(x), static_cast<int32_t>(top),
                                static_cast<int32_t>(x + icon->width), static_cast<int32_t>(top + icon->height)};
                 images.CreateImage(BIType_square, texture.c_str(), WithOpacity(icon->color, opacity_), uv, pos,

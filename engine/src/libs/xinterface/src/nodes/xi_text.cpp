@@ -142,7 +142,7 @@ void CXI_TEXT::Draw(bool, uint32_t)
                 const float x = left + piece.x;
                 if (const auto *icon = std::get_if<storm::xi::RichIcon>(&items_[piece.item]))
                 {
-                    DrawIcon(*icon, x, y + (line.height - icon->height) / 2 + icon->voffset, 1.0f);
+                    DrawIcon(*icon, x, storm::xi::RichIconTop(line, *icon, y), 1.0f);
                     continue;
                 }
                 const auto &text = std::get<storm::xi::RichText>(items_[piece.item]);

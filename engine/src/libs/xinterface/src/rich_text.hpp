@@ -78,6 +78,13 @@ struct RichLine
 std::vector<RichLine> LayoutRichText(const std::vector<RichItem> &items, float max_width, const RichMeasure &measure,
                                      float line_space, bool adaptive);
 
+// The top of an icon on a line whose top is `line_top`: it stands on the line's bottom, lifted by its voffset (as the
+// newer game's engine places them; its texts lift a back icon onto the line above with it).
+inline float RichIconTop(const RichLine &line, const RichIcon &icon, float line_top)
+{
+    return line_top + line.height - static_cast<float>(icon.height) - static_cast<float>(icon.voffset);
+}
+
 // The widest line, in pixels: `width(text, style)` measures one run (the caller knows the fonts).
 int32_t RichTextWidth(const std::vector<RichItem> &items,
                       const std::function<int32_t(std::string_view, const RichStyle &)> &width);
