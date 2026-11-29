@@ -586,6 +586,8 @@ void Grass::Realize(uint32_t delta_time)
     rs->TextureSet(1, texture);
     // set constants
     rs->SetVertexShaderConstantF(0, (const float *)consts, sizeof(consts) / sizeof(VSConstant));
+    // c83..c86: the view matrix, for the lit fragment of a game lit by its hours (vs_port_grass.sc)
+    rs->SetVertexShaderConstantF(83, &view[0][0], 4);
 
     minDist = m_fMinVisibleDist * kPresetDistance[std::clamp(preset, 0, 2)];
     maxDist = m_fMaxVisibleDist * kPresetDistance[std::clamp(preset, 0, 2)];

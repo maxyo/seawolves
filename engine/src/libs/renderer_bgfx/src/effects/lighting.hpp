@@ -36,6 +36,7 @@ namespace storm::shim
 {
 struct Device;
 struct LayoutInfo;
+struct ShaderPort;
 } // namespace storm::shim
 
 namespace storm::effects
@@ -209,7 +210,8 @@ struct FfDraw
     bool parallax_untrusted =
         false; // ... but the texture's mask or a list takes the parallax from it (the cavity still draws)
     const NormalMapEntry *relief_entry = nullptr; // the relief texture's entry (its map ready or not)
-    bool shadow = false; // receives the sun's shadow maps: submit() / submit_ground() bind them for `view`
+    bool shadow = false;   // receives the sun's shadow maps: submit() / submit_ground() bind them for `view`
+    bool port_lit = false; // a vertex port's lit fragment (prepare_port): submit() binds the light and the sun's maps
     // A plain fixed-function draw that receives the moving casters' sun shadows. Not `active`: the shim picks
     // vs_ff[_unlit]_dyn / fs_ff_dyn and calls submit_ground(). `active` (alpha to coverage): vs_id / fs_id are the
     // ground variant's coverage twin and submit() binds the maps.
@@ -316,6 +318,9 @@ class Lighting
     {
         return fs_specialised_[row];
     }
+    // A vertex port with a lit fragment (shim::ShaderPort::lit_fragment) into the scene of a game lit by its hours:
+    // that pair, lit by the scene environment with the sun's shadow (`draw.active`); elsewhere nothing changes.
+    void prepare_port(const shim::Device &device, const shim::ShaderPort &port, FfDraw &draw);
     void submit(const FfDraw &draw);
     // u_fxSway (FfDraw::sway) for a draw with vs_ff_lit: the colour copy's and its depth pre-pass copy's, which bgfx
     // runs in a view of its own and so without the colour copy's uniforms.
@@ -597,6 +602,7 @@ class Lighting
     environment::State environment_{};
     bool environment_set_ = false;
     bool environment_reported_ = false;
+    bool port_environment_reported_ = false;
     bgfx::UniformHandle u_pbr_ = BGFX_INVALID_HANDLE;
     bgfx::UniformHandle u_sway_ = BGFX_INVALID_HANDLE;
     bgfx::UniformHandle s_puddle_mask_ = BGFX_INVALID_HANDLE, s_puddle_normal_ = BGFX_INVALID_HANDLE;

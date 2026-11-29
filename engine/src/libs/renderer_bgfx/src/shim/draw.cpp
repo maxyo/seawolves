@@ -1502,6 +1502,8 @@ bool Device::choose_program(const DrawCall &call, const LayoutInfo &layout, uint
     draw_alpha_test = alpha_test_discards(call, layout, element_count);
     if (!vs_port && !ps_port && fs_variant != 4 && !fx_lighting.idle())
         fx_lighting.prepare(*this, layout, fs_variant, setup, sphere, fx_draw);
+    else if (vs_port && !ps_port && s.vs->port && s.vs->port->lit_vertex && !layout.rhw)
+        fx_lighting.prepare_port(*this, *s.vs->port, fx_draw);
     fx_lighting.census(*this, layout, vs_port || ps_port, fs_variant == 4, fs_variant, fx_draw);
     if (layout.skinned && (vs_port || !store_of(s.vertex_texture)))
     {
@@ -1523,8 +1525,8 @@ bool Device::choose_program(const DrawCall &call, const LayoutInfo &layout, uint
     const bool lit = s.rs[D3DRS_LIGHTING] != 0 && !layout.rhw;
     // Effects: a plain draw under a moving caster's sun shadow takes the pair with the dynamic layer's tap
     // (FfDraw::ground).
-    uint32_t vs_id = vs_port          ? s.vs->port->shader_id()
-                     : fx_draw.active ? fx_draw.vs_id
+    uint32_t vs_id = fx_draw.active   ? fx_draw.vs_id // a port's lit pair too (Lighting::prepare_port)
+                     : vs_port        ? s.vs->port->shader_id()
                      : fx_draw.ground ? fx_lighting.ground_vs(lit)
                                       : id_vs_ff[lit ? 0 : 1];
     if (layout.skinned)

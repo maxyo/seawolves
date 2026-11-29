@@ -1,0 +1,214 @@
+// The body of the grass port (shaders/ports/vs_port_grass.sc, whose comment describes it) and of its lit twin
+// (vs_port_grass_lit.sc: also the view-space place and normal the lit fragment reads, fs_port_grass.sc). Two shaders
+// because bgfx links a vertex shader only with fragment shaders that read exactly its outputs.
+#ifndef PORT_GRASS_SH
+#define PORT_GRASS_SH
+#ifdef PORT_GRASS_LIT
+#define PORT_GRASS_LIT_OUT(position, normal) v_position = position; v_normal = normal
+#else
+#define PORT_GRASS_LIT_OUT(position, normal)
+#endif
+#include "port_registers.sh"
+#define PORT_VSC_COUNT PORT_VSC_GRASS
+#define GRASS_CHARACTERS 16
+#include "port_vs.sh"
+
+void main()
+{
+    // ---- the vertex (Grass::CreateGpuBuffer) ----
+    // Convert the integer attribute numerically before unpacking (the grass varying, CMakeLists.txt). The bytes stay SHORT4 on the CPU.
+    vec4 packedPosition = vec4(a_position);
+    float cornerX = packedPosition.x < 0.0 ? 1.0 : 0.0;
+    float cornerZ = packedPosition.y < 0.0 ? 1.0 : 0.0;
+    float xq = packedPosition.x + cornerX * 32768.0;
+    float zq = packedPosition.y + cornerZ * 32768.0;
+    float wx = floor(xq / 32.0); // the block in the window
+    float wz = floor(zq / 32.0);
+    float mx = wx + u_vsc[49].y; // the block on the minimap
+    float mz = wz + u_vsc[49].z;
+    float hq = packedPosition.z + 32768.0;
+    float hs = floor(hq / 4.0);
+    int maxLod = int(hq - hs * 4.0);
+    float packed = packedPosition.w < 0.0 ? packedPosition.w + 65536.0 : packedPosition.w;
+    float nib0 = mod(packed, 16.0);
+    float nib1 = mod(floor(packed / 16.0), 16.0);
+    float nib2 = mod(floor(packed / 256.0), 16.0);
+    float nib3 = floor(packed / 4096.0);
+    // The blade's base (GRSMapElementEx: the step times GRASS_STEP plus the block's corner)
+    vec4 v0 = vec4((xq - wx * 32.0) * (1.0 / 32.0) + (u_vsc[47].x + mx), u_vsc[48].w + hs * u_vsc[49].x,
+                   (zq - wz * 32.0) * (1.0 / 32.0) + (u_vsc[47].y + mz), 1.0);
+    // GRSMapElementEx::data (frame, h, w, ang bytes of 17 * the 0..15 values) as COLOR0 gave it to grass_main
+    vec4 v1 = vec4(nib2, nib1, nib0, nib3) * (17.0 / 255.0);
+    // The corner as grass_main's COLOR1
+    vec4 v2 = vec4(cornerX, cornerZ, 0.0, 0.0);
+    vec4 v3;
+    vec4 r0 = vec4_splat(0.0);
+    vec4 r1 = vec4_splat(0.0);
+    vec4 r2 = vec4_splat(0.0);
+    vec4 r3 = vec4_splat(0.0);
+    int a0 = 0;
+    vec4 oPos = vec4(0.0, 0.0, 0.0, 1.0);
+    vec4 oD0 = vec4_splat(1.0);
+    vec4 oD1 = vec4_splat(0.0);
+    vec4 oT0 = vec4(0.0, 0.0, 0.0, 1.0);
+    vec4 oT1 = vec4(0.0, 0.0, 0.0, 1.0);
+    vec4 oT2 = vec4(0.0, 0.0, 0.0, 1.0);
+    vec4 oT3 = vec4(0.0, 0.0, 0.0, 1.0);
+    vec4 oT4 = vec4(0.0, 0.0, 0.0, 1.0);
+    float oFog = 1.0;
+
+    // ---- the block's LOD (Grass::RenderBlock(camPos, ...), (GRSMiniMapElement &, kLod)) ----
+    float scale = u_vsc[38].w;
+    float cx = scale * (u_vsc[47].x + (mx + 0.5));
+    float cz = scale * (u_vsc[47].y + (mz + 0.5));
+    float dist = (cx - u_vsc[47].z) * (cx - u_vsc[47].z) + (cz - u_vsc[47].w) * (cz - u_vsc[47].w);
+    float kLod = (sqrt(dist) - u_vsc[48].x) / (u_vsc[48].y - u_vsc[48].x);
+    if (kLod < u_vsc[48].z)
+        kLod = u_vsc[48].z;
+    kLod = kLod * 3.9999;
+    int lod = int(kLod); // truncation, as the C++ cast
+    int quality = int(u_vsc[46].z + 0.5);
+    if (lod < quality)
+        lod = quality;
+    float kBlend = clamp(1.0 - (kLod - float(lod)), 0.0, 1.0);
+    // The CPU's set of blocks holds every blade the camera may see from its cell (Grass::UpdateVisible); drawn are
+    // those of the blocks within the visible distance that the block's LOD draws (the first num[lod] of the block,
+    // maxLod >= lod), RenderBlock's tests as they were. Those the next LOD keeps too are opaque; the last
+    // u_vsc[49].w metres before the visible distance fade out instead of the blocks popping.
+    if (dist >= u_vsc[48].y * u_vsc[48].y || maxLod < lod)
+    {
+        vec4 none = vec4(0.0, 0.0, 0.0, 1.0);
+        PORT_GRASS_LIT_OUT(none, vec4(0.0, 1.0, 0.0, 0.0));
+        PORT_VS_OUTPUT(vec4(0.0, 0.0, 2.0, 1.0), oD0, oD1, none, none, none, none, none, oFog); // no area
+        return;
+    }
+    // The grass cover: past its start the blades thin to its share, each blade kept or dropped whole by a hash of its
+    // place (Caribbean Legend thins the cards' pixels by an ordered dither; a whole blade keeps them opaque).
+    if (u_vsc[82].w > 0.5)
+    {
+        vec2 place = v0.xz * scale;
+        float t = clamp((length(place - u_vsc[47].zw) - u_vsc[82].x) * u_vsc[82].y, 0.0, 1.0);
+        float keep = mix(1.0, u_vsc[82].z, t * t * (3.0 - 2.0 * t));
+        if (fract(sin(dot(place, vec2(127.1, 311.7))) * 43758.5453) >= keep)
+        {
+            vec4 none = vec4(0.0, 0.0, 0.0, 1.0);
+            PORT_GRASS_LIT_OUT(none, vec4(0.0, 1.0, 0.0, 0.0));
+            PORT_VS_OUTPUT(vec4(0.0, 0.0, 2.0, 1.0), oD0, oD1, none, none, none, none, none, oFog); // no area
+            return;
+        }
+    }
+    float alpha = maxLod >= lod + 1 ? 1.0 : kBlend;
+    if (u_vsc[49].w > 0.0)
+        alpha *= clamp((u_vsc[48].y - sqrt(dist)) / u_vsc[49].w, 0.0, 1.0);
+
+    // ---- the blade's wind ----
+    float x = v0.x, y = v0.y, z = v0.z;
+    float winx = sin(x * u_vsc[44].w + z * 0.06 + u_vsc[44].x);
+    float winz = cos(x * 0.11 + z * u_vsc[45].x + u_vsc[44].x);
+    if (quality <= 1)
+    {
+        float dx = u_vsc[43].x * x * 0.5 + u_vsc[44].y;
+        float dz = u_vsc[43].y * z * 0.5 + u_vsc[44].z;
+        float k1 = sin(dx + dz);
+        float a1 = 0.001 + u_vsc[45].y * sin((dx + dz) * 0.5);
+        float k2 = cos(u_vsc[43].y * x * (a1 + u_vsc[45].z) - u_vsc[43].x * z * a1);
+        float base = k1 * k2 * 0.5 + 0.5;
+        float kamp = (base > 0.0 ? pow(base, u_vsc[45].w) : 0.0) + u_vsc[46].x + u_vsc[43].z * 0.7;
+        if (kamp > 1.0)
+            kamp = 1.0;
+        kamp *= u_vsc[46].y;
+        winx = (0.9 * winx + u_vsc[42].z) * kamp + u_vsc[42].x;
+        winz = (0.9 * winz + u_vsc[42].w) * kamp + u_vsc[42].y;
+        // The characters bend the grass around them.
+        int characters = int(u_vsc[46].w + 0.5);
+        for (int i = 0; i < GRASS_CHARACTERS; ++i)
+        {
+            if (i >= characters)
+                break;
+            vec3 pos = u_vsc[50 + 2 * i].xyz;
+            vec3 last = u_vsc[51 + 2 * i].xyz;
+            if (abs(pos.y - y) < 0.7)
+            {
+                float pldx = ((x - pos.x) + (x - last.x)) * 0.5;
+                float pldz = ((z - pos.z) + (z - last.z)) * 0.5;
+                float dst = pldx * pldx + pldz * pldz;
+                if (dst < 0.8 * 0.8 && dst > 0.0)
+                {
+                    dst = sqrt(dst);
+                    float k = 0.5 / dst;
+                    pldx *= k;
+                    pldz *= k;
+                    dst *= 1.0 / 0.8;
+                    dst = 1.0 - dst;
+                    dst *= dst;
+                    winx += (pldx - winx) * dst;
+                    winz += (pldz - winz) * dst;
+                }
+            }
+        }
+        float wLen = sqrt(winx * winx + winz * winz);
+        if (wLen > 1.2)
+        {
+            wLen = 1.2 / wLen;
+            winx *= wLen;
+            winz *= wLen;
+        }
+        winx *= 0.4;
+        winz *= 0.4;
+    }
+    else
+    {
+        winx *= u_vsc[43].w;
+        winz *= u_vsc[43].w;
+    }
+    v3 = vec4(winx, winz, alpha, 0.0);
+
+    // ---- grass_main ----
+    r0.xy = v3.xy * u_vsc[36].xy;                // mul r0.xy, v3, c36
+    r0.w = r0.y + r0.x;                          // add r0.w, r0.yyyy, r0.xxxx
+    r0.w = max(-r0.w, u_vsc[40].y);              // max r0.w, -r0.wwww, c40.yyyy
+    r2.xw = v1.zw * u_vsc[40].xx;                // mul r2.xw, v1.zyzw, c40.xxxx
+    r0.w = min(r0.w, u_vsc[40].z);               // min r0.w, r0.wwww, c40.zzzz
+    a0 = portAddr(r2.x);                         // mov a0.x, r2.xxxx
+    r0.y = u_vsc[0 + a0].z;                      // mov r0.y, c0[a0.x].zzzz
+    vec2 across = u_vsc[0 + a0].xy;              // the blade's direction in xz (the lit fragment's clump normal)
+    r1.w = r0.y * u_vsc[40].w;                   // mul r1.w, r0.yyyy, c40.wwww
+    r0.w = r0.w * u_vsc[39].x + r1.w;            // mad r0.w, r0.wwww, c39.xxxx, r1.wwww
+    r1.w = r0.w * v2.y;                          // mul r1.w, r0.wwww, v2.yyyy
+    r0.xy = v3.xy * v3.xy;                       // mul r0.xy, v3, v3
+    r0.w = r0.y + r0.x;                          // add r0.w, r0.yyyy, r0.xxxx
+    r0.xy = v1.xy * u_vsc[41].xy + u_vsc[41].zw; // mad r0.xy, v1, c41, c41.zwzw
+    r1.w = r1.w * u_vsc[39].y;                   // mul r1.w, r1.wwww, c39.yyyy
+    r0.w = -r0.w + r0.y;                         // add r0.w, -r0.wwww, r0.yyyy
+    r0.xy = r0.xx * u_vsc[0 + a0].xy;            // mul r0.xy, r0.xxxx, c0[a0.x]
+    r0.w = portRsq(r0.w);                        // rsq r0.w, r0.wwww
+    r0.w = portRcp(r0.w);                        // rcp r0.w, r0.wwww
+    r3.w = v2.x + u_vsc[40].y;                   // add r3.w, v2.xxxx, c40.yyyy
+    r3.xy = v2.xy;                               // mov r3.xy, v2
+    r0.w = r0.w * r3.y;                          // mul r0.w, r0.wwww, r3.yyyy
+    r0.w = v0.y * u_vsc[38].w + r0.w;            // mad r0.w, v0.yyyy, c38.wwww, r0.wwww
+    r1.xy = r0.xy * -r3.ww;                      // mul r1.xy, r0, -r3.wwww
+    r1.xy = v0.xz * u_vsc[38].ww + r1.xy;        // mad r1.xy, v0.xzzw, c38.wwww, r1.xyyy
+    float worldY = r0.w;
+    r0 = r0.wwww * u_vsc[33];                    // mul r0, r0.wwww, c33
+    r2.xy = v3.xy * r3.yy + r1.xy;               // mad r2.xy, v3, r3.yyyy, r1
+    r1.xyz = u_vsc[38].xyz;                      // mov r1.xyz, c38
+    oD0.xyz = r1.xyz * r1.www + u_vsc[37].xyz;   // mad oD0.xyz, r1, r1.wwww, c37
+    r0 = u_vsc[32] * r2.xxxx + r0;               // mad r0, c32, r2.xxxx, r0
+    r1.zw = u_vsc[39].zw;                        // mov r1.zw, c39
+    a0 = portAddr(r2.w);                         // mov a0.x, r2.wwww
+    oT0.xy = r3.xy * r1.zw + u_vsc[16 + a0].xy;  // mad oT0.xy, r3, r1.zwzw, c16[a0.x]
+    r0 = u_vsc[34] * r2.yyyy + r0;               // mad r0, c34, r2.yyyy, r0
+    oPos = r0 + u_vsc[35];                       // add oPos, r0, c35
+    oD0.w = v3.z;                                // mov oD0.w, v3.zzzz
+
+    // ---- for the lit fragment (Caribbean Legend's grass): the bent blade's place and the clump's normal ----
+    // A card holds several blades: it is lit as a clump at rest, its normal the up tilted 0.3 towards the card's
+    // normal (cross(across, up)), so the wind moves its outline without darkening it.
+    vec3 clump = normalize(mix(vec3(0.0, 1.0, 0.0), vec3(-across.y, 0.0, across.x), 0.3));
+    PORT_GRASS_LIT_OUT(u_vsc[83] * r2.x + u_vsc[84] * worldY + u_vsc[85] * r2.y + u_vsc[86],
+                       vec4((u_vsc[83] * clump.x + u_vsc[84] * clump.y + u_vsc[85] * clump.z).xyz, 0.0));
+
+    PORT_VS_OUTPUT(oPos, oD0, oD1, oT0, oT1, oT2, oT3, oT4, oFog);
+}
+#endif

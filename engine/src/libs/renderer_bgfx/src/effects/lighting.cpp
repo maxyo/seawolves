@@ -6,6 +6,7 @@
 #include "storm/fx/skin_tone.hpp"
 
 #include "shim/device.hpp"
+#include "shim/ports.hpp"
 #include "storm/fx/height_map.hpp"
 
 #include <bx/math.h>
@@ -639,6 +640,47 @@ void Lighting::prepare(const shim::Device &device, const shim::LayoutInfo &layou
         finish_lit(p, lights, relief, budget_);
     else
         finish_baked(p, lights, relief, baked_specular);
+}
+
+void Lighting::prepare_port(const shim::Device &device, const shim::ShaderPort &port, FfDraw &draw)
+{
+    if (device.scene_out()[0] <= 0.0f)
+        return; // another target, or a game lit by its scripts' weather: the port's fixed-function stages
+    if (!environment_set_)
+    {
+        if (render::Once(port_environment_reported_))
+            render::Log().error("effects: a lit vertex port ({}) in an hours-lit scene without a scene environment: "
+                                "drawn with its fixed-function stages",
+                                port.key);
+        return;
+    }
+    // The scene environment's light as the material programs take it (prepare_material): the direct light, the sky's
+    // fill above and the ground's below, linear in scene units (fxLightColor squares them back).
+    fx::LightingInput input;
+    input.sun_dir = environment_.light_dir;
+    input.sun_diffuse = glm::sqrt(glm::max(environment::SurfaceLight(environment_), glm::vec3(0.0f)));
+    input.ambient = glm::sqrt(glm::max(environment_.ambient + environment_.sky_light, glm::vec3(0.0f)));
+    memcpy(input.view.data(), &device.s.view.m[0][0], sizeof(float) * 16);
+    draw.light = fx::ComputeLighting(input, fx::LightingMaterial::Stone(), sky_, settings_);
+    auto &u = draw.light.u_fxLight;
+    for (int i = 0; i < 3; ++i)
+    {
+        u[1][i] = input.sun_diffuse[i];
+        u[3][i] = input.ambient[i];
+        u[4][i] = std::sqrt(std::max(environment_.ambient[i] + environment_.ground[i], 0.0f));
+    }
+    u[2][3] = u[3][3] = 0.0f;
+    u[5] = {1.0f, 0.0f, 0.0f, 1.0f};
+    memcpy(draw.view.data(), &device.s.view.m[0][0], sizeof(float) * 16);
+    draw.shadow_variant = shadows_.enabled();
+    draw.shadow = draw.shadow_variant && weather_sun_.present &&
+                  shadows_.prepare(const_cast<shim::Device &>(device), draw.view, origin_, casters_, shadow_casters_);
+    draw.active = true;
+    draw.port_lit = true;
+    draw.vs_id = shim::shader_id_by_name(port.lit_vertex);
+    draw.fs_id = shim::shader_id_by_name(draw.shadow_variant ? port.lit_fragment_shadowed : port.lit_fragment);
+    frame_.shadowed += draw.shadow ? 1 : 0;
+    ++frame_.lit;
 }
 
 // A game's lamp object drawn into the game picture: its glow follows its draw (submit_halo), in the same view, so the
@@ -1784,6 +1826,15 @@ void Lighting::bind_layers(const FfDraw &draw)
 
 void Lighting::submit(const FfDraw &draw)
 {
+    if (draw.port_lit)
+    {
+        fx_.Apply(draw.light);
+        if (draw.shadow)
+            shadows_.bind(draw.view, draw.sun_receiver);
+        else if (draw.shadow_variant)
+            shadows_.bind_unshadowed();
+        return;
+    }
     if (!bgfx::isValid(u_coverage_))
     {
         u_coverage_ = bgfx::createUniform("u_fxCoverage", bgfx::UniformType::Vec4);

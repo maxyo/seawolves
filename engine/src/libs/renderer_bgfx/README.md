@@ -290,6 +290,12 @@ once each.
   scene of a game lit by its hours (`Device::scene_out`), its colour is a display colour whose square is light, written
   times the exposure and compressed as the materials write; the fixed-function device's lights come in scene units
   for it. Elsewhere, and for a game lit by its scripts' weather, the colour is written as it is.
+- Grass of a game lit by its hours: the grass port's draws into its scene take the port's lit pair
+  (`shim::ShaderPort::lit_vertex` / `lit_fragment`, `Lighting::prepare_port`; `vs_port_grass_lit.sc`, `fs_port_grass.sc`)
+  instead of the grass technique's fixed-function stages: lit as Caribbean Legend lights its grass cards, the albedo
+  times the sun on the clump's normal (the up tilted 0.3 towards the card's normal) with the sun's shadow, plus the
+  scene's sky and ground fill on it, times the exposure, encoded and fogged as the materials are. The presets without
+  the sun's maps take `fs_port_grass` (no shadow), the others `fs_port_grass_shadow`.
 - Rain: with the wet surfaces (`Settings::wet_surfaces`) an outdoor material's roughness where the rain reaches
   (`ffWetAt`, as the wet surfaces above) is multiplied by Caribbean Legend's weather roughness, (2 - wetness) / 2 of
   the environment's wetness; characters and sails keep theirs. All four families hold the WET block for it.

@@ -25,6 +25,12 @@ struct ShaderPort
     bool aerial_fog = false;
     // vertex ports that also read D3DVERTEXTEXTURESAMPLER1 (s_vtex1 at kShoreTextureUnit): the sea's shore
     bool shore_texture = false;
+    // vertex ports whose draws in the scene of a game lit by its hours take this pair, lit as that game's surfaces are
+    // (effects::Lighting::prepare_port), instead of the fixed-function stages: the port's twin that also writes what
+    // the lit fragment reads (bgfx links only a fragment shader reading exactly the vertex shader's outputs)
+    const char *lit_vertex = nullptr;
+    const char *lit_fragment = nullptr;          // without the sun's shadow maps (a preset that has none)
+    const char *lit_fragment_shadowed = nullptr; // with them
     uint32_t shader_id() const;
 };
 // Reference blob: kShaderRefMagic, the key bytes zero-padded to whole DWORDs, 0x0000FFFF.

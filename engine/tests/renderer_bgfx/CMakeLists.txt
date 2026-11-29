@@ -116,7 +116,7 @@ storm_renderer_check(app_settings_check INCLUDES ${STORM_APP_CONTRACT_INCLUDE})
 storm_renderer_check(skin_weights_check INCLUDES ${model} ${src}/libs/renderer/include ${src}/libs/core/include ${src}/libs/util/include ${src}/libs/math/include ${src}/libs/shared_headers/include)
 # They draw, on OpenGL ES and on Vulkan.
 storm_renderer_check(skinning_check GPU INCLUDES ${model})
-storm_renderer_check(grass_vertex_check GPU)
+storm_renderer_check(grass_vertex_check GPU INCLUDES ${renderer})
 # The sea's surface against the wave field itself (src/libs/sea/src/ocean_*, with the engine's FFmpeg): not in the ASan
 # tree, which is configured from this folder alone.
 if(NOT STORM_CHECK_ASAN)
