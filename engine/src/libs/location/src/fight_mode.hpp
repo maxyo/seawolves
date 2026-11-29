@@ -37,7 +37,8 @@ inline constexpr std::string_view kMusketTag = "_mus";
 // The mode change clip standing (dir none) or on the move: "Normal to fight", "normal to blade back-left run".
 inline std::string modeClipAction(ModeClip clip, MoveDir dir, bool run)
 {
-    constexpr std::string_view standing[] = {"", "Normal to fight", "Fight to normal", "musket_mode", "musket_mode_mus"};
+    constexpr std::string_view standing[] = {"", "Normal to fight", "Fight to normal", "musket_mode",
+                                             "musket_mode_mus"};
     constexpr std::string_view moving[] = {"", "normal to blade ", "blade to normal ", "normal to musket ",
                                            "musket to normal "};
     const auto i = static_cast<size_t>(clip);

@@ -196,15 +196,17 @@ void DynamicInterfaceService::Build(Group &group)
         if (text.lines.empty())
             return;
         // The icons are images of the group: drawn under the text, which they share no room with.
-        const float total = std::accumulate(text.lines.begin(), text.lines.end(), 0.0f,
-                                            [](float sum, const storm::xi::RichLine &line) { return sum + line.height; });
+        const float total =
+            std::accumulate(text.lines.begin(), text.lines.end(), 0.0f,
+                            [](float sum, const storm::xi::RichLine &line) { return sum + line.height; });
         const uint32_t opacity = element->GetAttributeAsDword("opacity", 255);
         float y = static_cast<float>(text.pos.top);
         const float height = static_cast<float>(text.pos.bottom - text.pos.top);
         y += text.valign == 1 ? (height - total) / 2 : text.valign == 2 ? height - total : 0.0f;
         for (const auto &line : text.lines)
         {
-            const float left = text.align == PR_ALIGN_CENTER ? text.pos.left + (text.pos.right - text.pos.left - line.width) / 2
+            const float left = text.align == PR_ALIGN_CENTER
+                                   ? text.pos.left + (text.pos.right - text.pos.left - line.width) / 2
                                : text.align == PR_ALIGN_RIGHT ? text.pos.right - line.width
                                                               : static_cast<float>(text.pos.left);
             for (const auto &piece : line.pieces)
@@ -218,8 +220,8 @@ void DynamicInterfaceService::Build(Group &group)
                     const float top = y + (line.height - icon->height) / 2 + icon->voffset;
                     const RECT pos{static_cast<int32_t>(x), static_cast<int32_t>(top),
                                    static_cast<int32_t>(x + icon->width), static_cast<int32_t>(top + icon->height)};
-                    group.images->CreateImage(BIType_square, texture.c_str(), WithOpacity(icon->color, opacity), uv, pos,
-                                              ImagePrioritet_DefaultValue + (icon->back ? -1 : 1));
+                    group.images->CreateImage(BIType_square, texture.c_str(), WithOpacity(icon->color, opacity), uv,
+                                              pos, ImagePrioritet_DefaultValue + (icon->back ? -1 : 1));
                 }
             y += line.height;
         }
@@ -272,7 +274,8 @@ void DynamicInterfaceService::DrawRichText(const RichText &text) const
     const uint32_t alpha = text.color >> 24;
     for (const auto &line : text.lines)
     {
-        const float left = text.align == PR_ALIGN_CENTER ? text.pos.left + (text.pos.right - text.pos.left - line.width) / 2
+        const float left = text.align == PR_ALIGN_CENTER
+                               ? text.pos.left + (text.pos.right - text.pos.left - line.width) / 2
                            : text.align == PR_ALIGN_RIGHT ? text.pos.right - line.width
                                                           : static_cast<float>(text.pos.left);
         for (const auto &piece : line.pieces)
@@ -284,9 +287,11 @@ void DynamicInterfaceService::DrawRichText(const RichText &text) const
             const int32_t font = it != fonts_.end() && it->second >= 0 ? it->second : fonts_.at(text.font);
             const float scale = run->style.scale.value_or(text.scale);
             const float glyphs = rs_->CharHeight(font) * scale;
-            const uint32_t color = WithOpacity(run->style.color_set ? run->style.color : text.color | 0xFF000000, alpha);
+            const uint32_t color =
+                WithOpacity(run->style.color_set ? run->style.color : text.color | 0xFF000000, alpha);
             rs_->ExtPrint(font, color, 0, PR_ALIGN_LEFT, false, scale, 0, 0, static_cast<int32_t>(left + piece.x),
-                          static_cast<int32_t>(y + line.height - glyphs + run->style.voffset), "%s", piece.text.c_str());
+                          static_cast<int32_t>(y + line.height - glyphs + run->style.voffset), "%s",
+                          piece.text.c_str());
         }
         y += line.height;
     }
