@@ -4,13 +4,85 @@
 
 #include <nlohmann/json.hpp>
 
+#include <algorithm>
+#include <optional>
+
 namespace storm::effects
 {
 namespace
 {
+constexpr std::string_view kSmokeLighting = "_smoke_lighting";
+
 bool ends_with(std::string_view text, std::string_view suffix)
 {
     return text.size() >= suffix.size() && AsciiLower(std::string(text.substr(text.size() - suffix.size()))) == suffix;
+}
+
+std::string named(std::string_view id)
+{
+    return "'" + std::string(id) + "'";
+}
+
+// The settings block, or an error.
+std::optional<std::string> parse_smoke_lighting(const nlohmann::json &value, SmokeLighting &out)
+{
+    if (!value.is_object())
+        return "is not an object";
+    SmokeLighting parsed;
+    for (const auto &[key, item] : value.items())
+    {
+        if (key == "night_ambient_scale" && item.is_number())
+            parsed.night_ambient_scale = std::clamp(item.get<float>(), 0.0f, 1.0f);
+        else if (key == "files" && item.is_array())
+        {
+            for (const nlohmann::json &file : item)
+            {
+                if (!file.is_string() || !ends_with(file.get_ref<const std::string &>(), ".efkefc"))
+                    return "names " + file.dump() + ", not an .efkefc file";
+                parsed.files.push_back(std::string(kEffectsDirectory) + file.get<std::string>());
+            }
+        }
+        else
+            return "has '" + key + "': " + item.dump() + ", not night_ambient_scale (number) or files (list)";
+    }
+    out = std::move(parsed);
+    return std::nullopt;
+}
+
+// An entry, or an error.
+std::optional<std::string> parse_entry(const nlohmann::json &value, EffectEntry &out)
+{
+    if (!value.is_object())
+        return "is not an object";
+    EffectEntry entry;
+    bool has_file = false;
+    bool subframe_update = false;
+    for (const auto &[key, item] : value.items())
+    {
+        if (key == "file" && item.is_string())
+        {
+            entry.file = item.get<std::string>();
+            has_file = true;
+        }
+        else if (key == "speed" && item.is_number())
+            entry.speed = item.get<float>();
+        else if (key == "subframe_update" && item.is_boolean())
+            subframe_update = item.get<bool>();
+        else
+            return "has '" + key + "': " + item.dump() + ", not file (name), speed (number) or subframe_update (bool)";
+    }
+    if (!has_file)
+        return "names no file";
+    if (ends_with(entry.file, ".efkefc"))
+        entry.kind = EffectEntry::Kind::Effekseer;
+    else if (ends_with(entry.file, ".xps"))
+        entry.kind = EffectEntry::Kind::ParticleSystem;
+    else
+        return "names " + entry.file + ", neither .efkefc nor .xps";
+    if (subframe_update && entry.kind != EffectEntry::Kind::Effekseer)
+        return "asks subframe_update of a particle system";
+    out = std::move(entry);
+    return std::nullopt;
 }
 } // namespace
 
@@ -33,28 +105,20 @@ EffectTable ParseEffectTable(std::string_view json)
     {
         if (value.is_string() && value.get_ref<const std::string &>().empty())
             continue;
-        const auto file = value.is_object() ? value.find("file") : value.end();
-        const auto speed = value.is_object() ? value.find("speed") : value.end();
-        if (!value.is_object() || value.size() != 2 || file == value.end() || !file->is_string() ||
-            speed == value.end() || !speed->is_number())
+        if (id == kSmokeLighting)
         {
-            table.errors.push_back("'" + id + "' is not {\"file\": name, \"speed\": number}");
+            if (const std::optional<std::string> error = parse_smoke_lighting(value, table.smoke_lighting))
+                table.errors.push_back(named(id) + " " + *error);
             continue;
         }
         EffectEntry entry;
-        entry.file = file->get<std::string>();
-        entry.speed = speed->get<float>();
-        if (ends_with(entry.file, ".efkefc"))
-            entry.kind = EffectEntry::Kind::Effekseer;
-        else if (ends_with(entry.file, ".xps"))
-            entry.kind = EffectEntry::Kind::ParticleSystem;
-        else
+        if (const std::optional<std::string> error = parse_entry(value, entry))
         {
-            table.errors.push_back("'" + id + "' names " + entry.file + ", neither .efkefc nor .xps");
+            table.errors.push_back(named(id) + " " + *error);
             continue;
         }
         if (!table.entries.emplace(AsciiLower(id), std::move(entry)).second)
-            table.errors.push_back("'" + id + "' repeats an id that differs only in case; the first one is used");
+            table.errors.push_back(named(id) + " repeats an id that differs only in case; the first one is used");
     }
     return table;
 }

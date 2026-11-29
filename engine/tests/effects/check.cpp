@@ -16,6 +16,8 @@
 #include <filesystem>
 #include <fstream>
 #include <set>
+#include <string>
+#include <vector>
 
 using storm::effects::EffectEntry;
 using storm::effects::ParseEffectTable;
@@ -45,18 +47,53 @@ TEST_CASE("entries the engine cannot play are left out by name")
 {
     const auto table = ParseEffectTable(R"({
         "sound": {"file": "boom.wav", "speed": 1.0},
-        "no_speed": {"file": "a.efkefc"},
+        "no_file": {"speed": 1.0},
         "text_speed": {"file": "a.efkefc", "speed": "fast"},
         "extra": {"file": "a.efkefc", "speed": 1.0, "loop": true},
+        "text_subframe": {"file": "a.efkefc", "subframe_update": "yes"},
+        "particle_subframe": {"file": "a.xps", "subframe_update": true},
         "bare": "a.efkefc",
         "Same": {"file": "a.efkefc", "speed": 1.0},
         "same": {"file": "b.efkefc", "speed": 1.0}
     })");
-    CHECK(table.errors.size() == 6);
+    CHECK(table.errors.size() == 8);
     REQUIRE(table.entries.size() == 1);
     CHECK(table.Find("same")->file == "a.efkefc");
     CHECK(ParseEffectTable("[1, 2]").errors.size() == 1);
     CHECK(ParseEffectTable("{ broken").errors.size() == 1);
+}
+
+TEST_CASE("the smoke lighting block is settings, and entries may omit the speed and ask a subframe update")
+{
+    const auto table = ParseEffectTable(R"({
+        "_smoke_lighting": {"night_ambient_scale": 0.25, "files": ["Puff.efkefc", "Plume.efkefc"]},
+        "chimney": {"file": "Puff.efkefc", "speed": 0.5, "subframe_update": true},
+        "steady": {"file": "Plume.efkefc"}
+    })");
+    CHECK(table.errors.empty());
+    CHECK(table.entries.size() == 2);
+    CHECK(table.Find("_smoke_lighting") == nullptr);
+    CHECK(table.smoke_lighting.night_ambient_scale == 0.25f);
+    CHECK(table.smoke_lighting.files ==
+          std::vector<std::string>{"resource/effects/Puff.efkefc", "resource/effects/Plume.efkefc"});
+    REQUIRE(table.Find("chimney"));
+    CHECK(table.Find("chimney")->speed == 0.5f);
+    REQUIRE(table.Find("steady"));
+    CHECK(table.Find("steady")->speed == 1.0f);
+
+    // Without the block nothing is scaled; a scale out of 0..1 is clipped, as the game's engine does.
+    CHECK(ParseEffectTable("{}").smoke_lighting.night_ambient_scale == 1.0f);
+    CHECK(ParseEffectTable(R"({"_smoke_lighting": {"night_ambient_scale": 3}})").smoke_lighting.night_ambient_scale ==
+          1.0f);
+    // What the block holds besides its two settings, and a file that is not an Effekseer effect, are refused by name.
+    for (const char *bad : {R"({"_smoke_lighting": {"night_ambient_scale": 0.5, "day_scale": 1}})",
+                            R"({"_smoke_lighting": {"files": ["Fire.xps"]}})", R"({"_smoke_lighting": 0.5})"})
+    {
+        const auto refused = ParseEffectTable(bad);
+        CHECK(refused.errors.size() == 1);
+        CHECK(refused.smoke_lighting.files.empty());
+        CHECK(refused.smoke_lighting.night_ambient_scale == 1.0f);
+    }
 }
 
 TEST_CASE("PLAY places an effect with the parts its message gives, and refuses other lengths")
@@ -140,5 +177,10 @@ TEST_CASE("the effect table of an installed game", "[.corpus]")
         else if (!files.contains(storm::AsciiLower("resource/particles/" + entry.file)))
             std::printf("%s names the particle system %s, which the game does not ship\n", id.c_str(),
                         entry.file.c_str());
+    }
+    for (const std::string &path : table.smoke_lighting.files)
+    {
+        INFO("_smoke_lighting names " << path);
+        CHECK(files.contains(storm::AsciiLower(path)));
     }
 }

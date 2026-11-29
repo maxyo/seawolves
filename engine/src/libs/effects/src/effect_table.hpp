@@ -31,17 +31,28 @@ struct EffectEntry
     }
 };
 
+// The table's "_smoke_lighting" settings: the fill light of the listed Effekseer files is multiplied by
+// night_ambient_scale at night (the game's engine clips it to 0..1; 1: no change).
+struct SmokeLighting
+{
+    float night_ambient_scale = 1.0f;
+    std::vector<std::string> files; // game paths, as EffectEntry::EffectPath
+};
+
 struct EffectTable
 {
     std::map<std::string, EffectEntry> entries; // by the id folded to lower case
-    std::vector<std::string> errors;            // entries left out, and why
+    SmokeLighting smoke_lighting;
+    std::vector<std::string> errors; // entries left out, and why
 
     // The entry of an id (case-insensitive), or nullptr.
     const EffectEntry *Find(std::string_view id) const;
 };
 
-// The table of a whole effects.json. Keys with an empty string value are section titles; an entry that is not
-// {"file": <.efkefc or .xps>, "speed": <number>} is left out with an error.
+// The table of a whole effects.json. Keys with an empty string value are section titles; "_smoke_lighting" is the
+// settings block {"night_ambient_scale": number, "files": [names]}; an entry is {"file": <.efkefc or .xps>, "speed":
+// number (1 when absent), "subframe_update": bool (Effekseer only; README.md)}. Anything else, a key included, is left
+// out with an error.
 EffectTable ParseEffectTable(std::string_view json);
 
 } // namespace storm::effects

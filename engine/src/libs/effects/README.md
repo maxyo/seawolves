@@ -5,10 +5,18 @@ The `Effects` entity and the `EFFECTS_LIBRARY` natives a game declares for its E
 
 ## Effect ids
 
-`Resource/Effects/effects.json` maps an id to `{"file", "speed"}`; keys with an empty string are section titles. An
-id is case-insensitive. A file ending in `.efkefc` is an Effekseer effect (`resource/effects/<file>`), one ending in
-`.xps` a particle system of the `particles` entity. The table is read on first use; entries it cannot use are logged
-and left out (`effect_table.hpp`).
+`Resource/Effects/effects.json` maps an id to `{"file", "speed", "subframe_update"}`; keys with an empty string are
+section titles. An id is case-insensitive. A file ending in `.efkefc` is an Effekseer effect (`resource/effects/<file>`),
+one ending in `.xps` a particle system of the `particles` entity. `speed` is 1 when absent. `subframe_update` (Effekseer
+entries) is accepted and changes nothing here: the game's engine sets a flag of its own Effekseer build on such effects
+(by its name, updates by fractions of a frame); this renderer advances every effect by the fraction of a frame each
+update (`effekseer::Update`).
+
+`_smoke_lighting` is not an effect but a settings block: `night_ambient_scale` (clipped to 0..1) for the effects in
+`files` (`EffectTable::smoke_lighting`).
+
+The table is read on first use; anything else it holds, an unknown key included, is logged and left out
+(`effect_table.hpp`).
 
 ## Natives
 
