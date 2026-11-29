@@ -166,6 +166,11 @@ struct GrassCover
 
 GrassCover ParseGrassCover(std::string_view json, Report &report);
 
+// Resource/texture_library.json's grass_preset: each preset's atlas of grass cards (albedo_texture, by name), the
+// texture Caribbean Legend's grass draws instead of the one its scripts name. The file's other sections are not read
+// here; a preset's rma or normal map is reported as not modelled.
+std::map<std::string, std::string> ParseGrassPresets(std::string_view json, Report &report);
+
 // ---- lighting preset --------------------------------------------------------------------------
 
 struct PointLightGroup

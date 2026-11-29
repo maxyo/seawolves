@@ -122,6 +122,7 @@ class Grass : public Entity
     // Load data for grass
     bool LoadData(const char *patchName);
     void LoadCover();
+    void LoadPresetTexture();
     // Set texture
     void SetTexture(const char *texName);
 
@@ -214,6 +215,9 @@ class Grass : public Entity
     VSConstant cover_; // c82: the game's grass cover (vs_port_grass.sc); w 0: none
 
     char textureName[64];
+    // Caribbean Legend's grass card atlas (texture_library.json's grass_preset), drawn instead of the scripts'
+    // texture; empty: the scripts' (LoadPresetTexture).
+    std::string presetTexture_;
 
     float m_fDataScale;
     float m_fMaxWidth;

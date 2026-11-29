@@ -624,6 +624,12 @@ TEST_CASE("scene data of an installed game", "[.corpus]")
             ParseGrassCover(read(entry.path()), report);
             record("grass cover", entry.path(), report, 1);
         }
+        else if (name == "texture_library.json")
+        {
+            Report report;
+            const auto presets = ParseGrassPresets(read(entry.path()), report);
+            record("grass presets", entry.path(), report, int(presets.size()));
+        }
         else if (name == "aces.json")
         {
             Report report;
@@ -692,6 +698,22 @@ TEST_CASE("grass cover")
     const GrassCover bad = ParseGrassCover(R"({"enabled": true, "far_density": 1.5, "start": -1})", wrong);
     CHECK(wrong.errors.size() == 2);
     CHECK((bad.far_density == 1.0f && bad.start == 0.0f));
+}
+
+TEST_CASE("grass presets: each preset's atlas, the library's other kinds left alone")
+{
+    Report report;
+    const auto presets = ParseGrassPresets(
+        R"({"grass_preset": {"default": {"albedo_texture": "resource\\Textures\\Grass\\A.dds", "rma_texture": "",
+                                         "normal_texture": ""},
+                             "wet": {"albedo_texture": "B.dds", "normal_texture": "B_nom.dds"}},
+            "footprint_preset": {"default": {"albedo_texture": "F.dds"}}})",
+        report);
+    CHECK(report.errors.empty());
+    CHECK(presets.size() == 2);
+    CHECK(presets.at("default") == "resource\\Textures\\Grass\\A.dds");
+    CHECK(presets.at("wet") == "B.dds");
+    CHECK(contains(report.unknown_keys, "$.grass_preset.wet.normal_texture"));
 }
 
 TEST_CASE("model materials: terrain blending and its ground")

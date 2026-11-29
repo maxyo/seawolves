@@ -39,4 +39,34 @@ GrassCover ParseGrassCover(std::string_view json, Report &report)
     return out;
 }
 
+std::map<std::string, std::string> ParseGrassPresets(std::string_view json, Report &report)
+{
+    Reader reader(report);
+    std::map<std::string, std::string> out;
+    Json root;
+    if (!reader.Parse(json, root))
+        return out;
+    reader.Object(root, "$", [&](const std::string &key, const Json &value, const std::string &path) {
+        if (key != "grass_preset")
+            return true; // the library's other kinds belong to other readers
+        reader.Object(value, path, [&](const std::string &name, const Json &preset, const std::string &at) {
+            reader.Object(preset, at, [&](const std::string &field, const Json &text, const std::string &where) {
+                std::string read;
+                if (!reader.String(text, where, read))
+                    return true;
+                if (field == "albedo_texture")
+                    out[name] = read;
+                else if ((field == "rma_texture" || field == "normal_texture") && read.empty())
+                    return true;
+                else
+                    return false;
+                return true;
+            });
+            return true;
+        });
+        return true;
+    });
+    return out;
+}
+
 } // namespace storm::scene_data

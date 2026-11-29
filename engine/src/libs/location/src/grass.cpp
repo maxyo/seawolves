@@ -132,7 +132,41 @@ bool Grass::Init()
     consts[40] = VSConstant(15.0f, -0.5f, 1.0f, 0.8f);
     consts[41] = VSConstant(0.3f * m_fMaxWidth, 0.4f * m_fMaxHeight, 0.7f * m_fMaxWidth, 0.6f * m_fMaxHeight);
     LoadCover();
+    LoadPresetTexture();
     return true;
+}
+
+// Caribbean Legend's grass draws the atlas of its texture library's grass preset whatever texture its location
+// scripts name (theirs name the old grassshore cards, its frames show the jungle atlas). The preset is the one a place's
+// lighting preset names; 28.11's presets all name one atlas, so it is taken whole, and a library whose presets name
+// different atlases is reported: the place's choice is not followed then.
+void Grass::LoadPresetTexture()
+{
+    constexpr const char *kFile = "resource\\texture_library.json";
+    presetTexture_.clear();
+    std::ifstream stream(std::filesystem::u8path(fio->ConvertPathResource(kFile)), std::ios::binary);
+    if (!stream.is_open())
+        return;
+    storm::scene_data::Report report;
+    const std::map<std::string, std::string> presets =
+        storm::scene_data::ParseGrassPresets(std::string(std::istreambuf_iterator<char>(stream), {}), report);
+    for (const std::string &error : report.errors)
+        spdlog::error("Grass: {}: {}", kFile, error);
+    for (const std::string &key : report.unknown_keys)
+        spdlog::warn("Grass: {}: {} is not drawn", kFile, key);
+    if (presets.empty())
+        return;
+    const auto found = presets.find("default");
+    const std::string &albedo = found != presets.end() ? found->second : presets.begin()->second;
+    if (std::ranges::any_of(presets, [&](const auto &preset) { return preset.second != albedo; }))
+        spdlog::error("Grass: {}: its grass presets name different atlases; every place draws {}", kFile, albedo);
+    const std::optional<std::string> name = storm::scene_data::MaterialTextureName(albedo);
+    if (!name)
+    {
+        spdlog::error("Grass: {}: the grass atlas {} is not under resource\\textures", kFile, albedo);
+        return;
+    }
+    presetTexture_ = *name;
 }
 
 // A game's grass cover (Resource/INI/grass.json; Caribbean Legend's): past its start the blades thin. A game without
@@ -164,7 +198,7 @@ void Grass::LoadCover()
 bool Grass::LoadData(const char *patchName)
 {
     // Grass texture
-    texture = rs->TextureCreate(textureName);
+    texture = rs->TextureCreate(presetTexture_.empty() ? textureName : presetTexture_.c_str());
     // Delete old
     delete[] miniMap;
     miniMap = nullptr;
