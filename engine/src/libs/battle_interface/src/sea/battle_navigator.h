@@ -2,6 +2,8 @@
 
 #include "bi_defines.h"
 #include "weather_base.h"
+
+#include <memory>
 #ifdef STORM_TOUCH_UI
 #include <platform/android_sea_navigator.hpp>
 #include <array>
@@ -19,6 +21,7 @@
 #ifdef STORM_TOUCH_UI
 namespace storm::android { struct ShipTelemetryFrame; }
 #endif
+class BIAmmoPanel;
 
 class BATTLE_NAVIGATOR
 {
@@ -70,6 +73,7 @@ class BATTLE_NAVIGATOR
     void RestoreRender();
 
   protected:
+    friend class BIAmmoPanel;
     static void CalculateTextureRect(FRECT &texRect, int32_t num, int32_t hq, int32_t vq);
     int32_t SetCircleVertexPos(BI_ONETEXTURE_VERTEX *v, float x, float y, float rad, float angle = 0) const;
     int32_t SetCircleVertexTex(BI_ONETEXTURE_VERTEX *v, float x = .5f, float y = .5f, float rad = .5f, float angle = 0);
@@ -128,6 +132,12 @@ class BATTLE_NAVIGATOR
     int32_t m_NavigationHeight{};
     int32_t m_XNavigator{};
     int32_t m_YNavigator{};
+    // The cannons' charge ring: round the navigator, or round the charge panel's cannon where the scripts give one.
+    float m_chargeRingX{};
+    float m_chargeRingY{};
+    float m_chargeRingWidth{};
+    float m_chargeRingHeight{};
+    std::unique_ptr<BIAmmoPanel> m_pAmmo;
 
     // coordinates of our ship
     float m_fXPos{};

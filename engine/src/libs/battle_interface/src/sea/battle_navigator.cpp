@@ -1,5 +1,6 @@
 #include <platform/android_ui.hpp>
 #include "battle_navigator.h"
+#include "ammo_panel.h"
 #include "i_battle.h"
 #include <stdio.h>
 
@@ -146,6 +147,9 @@ void BATTLE_NAVIGATOR::Draw() const
                           "battle_tf_rectangle");
     }
 
+    if (m_pAmmo)
+        m_pAmmo->Draw();
+
     // speed indicator
 
     // show wind direction arrow
@@ -253,87 +257,79 @@ void BATTLE_NAVIGATOR::Update()
 
         if (!FloatCompare(m_fCurAnglLeftCharge, m_fCurAnglLeftDamage))
         {
-            SetRectangleSegVertexPos(pV, static_cast<float>(m_XNavigator), static_cast<float>(m_YNavigator),
-                                     static_cast<float>(m_NavigationWidth), static_cast<float>(m_NavigationWidth),
+            SetRectangleSegVertexPos(pV, m_chargeRingX, m_chargeRingY,
+                                     m_chargeRingWidth, m_chargeRingHeight,
                                      m_fBegAnglLeftCharge, m_fCurAnglLeftCharge);
             m_nvCannonCharge =
                 SetRectangleSegVertexTex(pV, .5f, .5f, 1.f, 1.f, m_fBegAnglLeftCharge, m_fCurAnglLeftCharge);
         }
         if (!FloatCompare(m_fCurAnglRightCharge, m_fCurAnglRightDamage))
         {
-            SetRectangleSegVertexPos(&pV[m_nvCannonCharge], static_cast<float>(m_XNavigator),
-                                     static_cast<float>(m_YNavigator), static_cast<float>(m_NavigationWidth),
-                                     static_cast<float>(m_NavigationWidth), m_fCurAnglRightCharge,
+            SetRectangleSegVertexPos(&pV[m_nvCannonCharge], m_chargeRingX,
+                                     m_chargeRingY, m_chargeRingWidth, m_chargeRingHeight, m_fCurAnglRightCharge,
                                      m_fBegAnglRightCharge);
             m_nvCannonCharge += SetRectangleSegVertexTex(&pV[m_nvCannonCharge], .5f, .5f, 1.f, 1.f,
                                                          m_fCurAnglRightCharge, m_fBegAnglRightCharge);
         }
         if (!FloatCompare(m_fCurAnglForwardCharge, m_fCurAnglForwardDamage))
         {
-            SetRectangleSegVertexPos(&pV[m_nvCannonCharge], static_cast<float>(m_XNavigator),
-                                     static_cast<float>(m_YNavigator), static_cast<float>(m_NavigationWidth),
-                                     static_cast<float>(m_NavigationWidth), m_fBegAnglForwardCharge,
+            SetRectangleSegVertexPos(&pV[m_nvCannonCharge], m_chargeRingX,
+                                     m_chargeRingY, m_chargeRingWidth, m_chargeRingHeight, m_fBegAnglForwardCharge,
                                      m_fCurAnglForwardCharge);
             m_nvCannonCharge += SetRectangleSegVertexTex(&pV[m_nvCannonCharge], .5f, .5f, 1.f, 1.f,
                                                          m_fBegAnglForwardCharge, m_fCurAnglForwardCharge);
         }
         if (!FloatCompare(m_fCurAnglBackCharge, m_fCurAnglBackDamage))
         {
-            SetRectangleSegVertexPos(&pV[m_nvCannonCharge], static_cast<float>(m_XNavigator),
-                                     static_cast<float>(m_YNavigator), static_cast<float>(m_NavigationWidth),
-                                     static_cast<float>(m_NavigationWidth), m_fCurAnglBackCharge, m_fBegAnglBackCharge);
+            SetRectangleSegVertexPos(&pV[m_nvCannonCharge], m_chargeRingX,
+                                     m_chargeRingY, m_chargeRingWidth, m_chargeRingHeight, m_fCurAnglBackCharge, m_fBegAnglBackCharge);
             m_nvCannonCharge += SetRectangleSegVertexTex(&pV[m_nvCannonCharge], .5f, .5f, 1.f, 1.f,
                                                          m_fCurAnglBackCharge, m_fBegAnglBackCharge);
         }
 
         if (FloatCompare(m_fCurAnglLeftCharge, m_fCurAnglLeftDamage))
         {
-            SetRectangleSegVertexPos(&pV[m_nvCannonCharge], static_cast<float>(m_XNavigator),
-                                     static_cast<float>(m_YNavigator), static_cast<float>(m_NavigationWidth),
-                                     static_cast<float>(m_NavigationWidth), m_fBegAnglLeftCharge, m_fCurAnglLeftCharge);
+            SetRectangleSegVertexPos(&pV[m_nvCannonCharge], m_chargeRingX,
+                                     m_chargeRingY, m_chargeRingWidth, m_chargeRingHeight, m_fBegAnglLeftCharge, m_fCurAnglLeftCharge);
             m_nvCannonReady = SetRectangleSegVertexTex(&pV[m_nvCannonCharge], .5f, .5f, 1.f, 1.f, m_fBegAnglLeftCharge,
                                                        m_fCurAnglLeftCharge);
         }
         if (FloatCompare(m_fCurAnglRightCharge, m_fCurAnglRightDamage))
         {
-            SetRectangleSegVertexPos(&pV[m_nvCannonCharge + m_nvCannonReady], static_cast<float>(m_XNavigator),
-                                     static_cast<float>(m_YNavigator), static_cast<float>(m_NavigationWidth),
-                                     static_cast<float>(m_NavigationWidth), m_fCurAnglRightCharge,
+            SetRectangleSegVertexPos(&pV[m_nvCannonCharge + m_nvCannonReady], m_chargeRingX,
+                                     m_chargeRingY, m_chargeRingWidth, m_chargeRingHeight, m_fCurAnglRightCharge,
                                      m_fBegAnglRightCharge);
             m_nvCannonReady += SetRectangleSegVertexTex(&pV[m_nvCannonCharge + m_nvCannonReady], .5f, .5f, 1.f, 1.f,
                                                         m_fCurAnglRightCharge, m_fBegAnglRightCharge);
         }
         if (FloatCompare(m_fCurAnglForwardCharge, m_fCurAnglForwardDamage))
         {
-            SetRectangleSegVertexPos(&pV[m_nvCannonCharge + m_nvCannonReady], static_cast<float>(m_XNavigator),
-                                     static_cast<float>(m_YNavigator), static_cast<float>(m_NavigationWidth),
-                                     static_cast<float>(m_NavigationWidth), m_fBegAnglForwardCharge,
+            SetRectangleSegVertexPos(&pV[m_nvCannonCharge + m_nvCannonReady], m_chargeRingX,
+                                     m_chargeRingY, m_chargeRingWidth, m_chargeRingHeight, m_fBegAnglForwardCharge,
                                      m_fCurAnglForwardCharge);
             m_nvCannonReady += SetRectangleSegVertexTex(&pV[m_nvCannonCharge + m_nvCannonReady], .5f, .5f, 1.f, 1.f,
                                                         m_fBegAnglForwardCharge, m_fCurAnglForwardCharge);
         }
         if (FloatCompare(m_fCurAnglBackCharge, m_fCurAnglBackDamage))
         {
-            SetRectangleSegVertexPos(&pV[m_nvCannonCharge + m_nvCannonReady], static_cast<float>(m_XNavigator),
-                                     static_cast<float>(m_YNavigator), static_cast<float>(m_NavigationWidth),
-                                     static_cast<float>(m_NavigationWidth), m_fCurAnglBackCharge, m_fBegAnglBackCharge);
+            SetRectangleSegVertexPos(&pV[m_nvCannonCharge + m_nvCannonReady], m_chargeRingX,
+                                     m_chargeRingY, m_chargeRingWidth, m_chargeRingHeight, m_fCurAnglBackCharge, m_fBegAnglBackCharge);
             m_nvCannonReady += SetRectangleSegVertexTex(&pV[m_nvCannonCharge + m_nvCannonReady], .5f, .5f, 1.f, 1.f,
                                                         m_fCurAnglBackCharge, m_fBegAnglBackCharge);
         }
 
         if (!FloatCompare(m_fCurAnglLeftDamage, m_fEndAnglLeftCharge))
         {
-            SetRectangleSegVertexPos(&pV[m_nvCannonCharge + m_nvCannonReady], static_cast<float>(m_XNavigator),
-                                     static_cast<float>(m_YNavigator), static_cast<float>(m_NavigationWidth),
-                                     static_cast<float>(m_NavigationWidth), m_fCurAnglLeftDamage, m_fEndAnglLeftCharge);
+            SetRectangleSegVertexPos(&pV[m_nvCannonCharge + m_nvCannonReady], m_chargeRingX,
+                                     m_chargeRingY, m_chargeRingWidth, m_chargeRingHeight, m_fCurAnglLeftDamage, m_fEndAnglLeftCharge);
             m_nvCannonDamage = SetRectangleSegVertexTex(&pV[m_nvCannonCharge + m_nvCannonReady], .5f, .5f, 1.f, 1.f,
                                                         m_fCurAnglLeftDamage, m_fEndAnglLeftCharge);
         }
         if (!FloatCompare(m_fCurAnglRightDamage, m_fEndAnglRightCharge))
         {
             SetRectangleSegVertexPos(&pV[m_nvCannonCharge + m_nvCannonReady + m_nvCannonDamage],
-                                     static_cast<float>(m_XNavigator), static_cast<float>(m_YNavigator),
-                                     static_cast<float>(m_NavigationWidth), static_cast<float>(m_NavigationWidth),
+                                     m_chargeRingX, m_chargeRingY,
+                                     m_chargeRingWidth, m_chargeRingHeight,
                                      m_fEndAnglRightCharge, m_fCurAnglRightDamage);
             m_nvCannonDamage +=
                 SetRectangleSegVertexTex(&pV[m_nvCannonCharge + m_nvCannonReady + m_nvCannonDamage], .5f, .5f, 1.f, 1.f,
@@ -342,8 +338,8 @@ void BATTLE_NAVIGATOR::Update()
         if (!FloatCompare(m_fCurAnglForwardDamage, m_fEndAnglForwardCharge))
         {
             SetRectangleSegVertexPos(&pV[m_nvCannonCharge + m_nvCannonReady + m_nvCannonDamage],
-                                     static_cast<float>(m_XNavigator), static_cast<float>(m_YNavigator),
-                                     static_cast<float>(m_NavigationWidth), static_cast<float>(m_NavigationWidth),
+                                     m_chargeRingX, m_chargeRingY,
+                                     m_chargeRingWidth, m_chargeRingHeight,
                                      m_fCurAnglForwardDamage, m_fEndAnglForwardCharge);
             m_nvCannonDamage +=
                 SetRectangleSegVertexTex(&pV[m_nvCannonCharge + m_nvCannonReady + m_nvCannonDamage], .5f, .5f, 1.f, 1.f,
@@ -352,8 +348,8 @@ void BATTLE_NAVIGATOR::Update()
         if (!FloatCompare(m_fCurAnglBackDamage, m_fEndAnglBackCharge))
         {
             SetRectangleSegVertexPos(&pV[m_nvCannonCharge + m_nvCannonReady + m_nvCannonDamage],
-                                     static_cast<float>(m_XNavigator), static_cast<float>(m_YNavigator),
-                                     static_cast<float>(m_NavigationWidth), static_cast<float>(m_NavigationWidth),
+                                     m_chargeRingX, m_chargeRingY,
+                                     m_chargeRingWidth, m_chargeRingHeight,
                                      m_fEndAnglBackCharge, m_fCurAnglBackDamage);
             m_nvCannonDamage +=
                 SetRectangleSegVertexTex(&pV[m_nvCannonCharge + m_nvCannonReady + m_nvCannonDamage], .5f, .5f, 1.f, 1.f,
@@ -575,15 +571,37 @@ void BATTLE_NAVIGATOR::Init(VRenderer *RenderService, Entity *pOwnerEI)
     m_fScaleStep = BIUtils::GetFloatFromAttr(pARoot, "scaleStep", .01f);
     m_fShipShowRad = BIUtils::GetFloatFromAttr(pARoot, "shipShowRadius", 2.f);
 
+    // The charge panel's attributes take the cannons' charge ring (its texture, colours and side angles) from the
+    // navigation's.
+    auto *const pAmmo = core.Entity_GetAttributeClass(BIUtils::idBattleInterface, "ammo");
+    auto *const pACharge = pAmmo ? pAmmo : pARoot;
+    m_chargeRingX = static_cast<float>(m_XNavigator);
+    m_chargeRingY = static_cast<float>(m_YNavigator);
+    m_chargeRingWidth = m_chargeRingHeight = static_cast<float>(m_NavigationWidth);
+    m_pAmmo.reset();
+    if (pAmmo)
+    {
+        m_pAmmo = std::make_unique<BIAmmoPanel>(rs, pAmmo);
+        POINT pos{m_XNavigator, m_YNavigator}, size{m_NavigationWidth, m_NavigationWidth};
+        if (const char *value = pAmmo->GetAttribute("CannonsChargePos"))
+            sscanf(value, "%d,%d", &pos.x, &pos.y);
+        if (const char *value = pAmmo->GetAttribute("CannonsChargePictureSize"))
+            sscanf(value, "%d,%d", &size.x, &size.y);
+        m_chargeRingX = static_cast<float>(pos.x);
+        m_chargeRingY = static_cast<float>(pos.y);
+        m_chargeRingWidth = static_cast<float>(size.x);
+        m_chargeRingHeight = static_cast<float>(size.y);
+    }
+
     m_windWidth = BIUtils::GetIntFromAttr(pARoot, "windWidth", 20);
     m_windHeight = BIUtils::GetIntFromAttr(pARoot, "windHeight", 158);
 
     // color of loaded cannons
-    m_dwReadyCannon = BIUtils::GetIntFromAttr(pARoot, "argbReadyCannonColor", m_dwReadyCannon);
+    m_dwReadyCannon = BIUtils::GetIntFromAttr(pACharge, "argbReadyCannonColor", m_dwReadyCannon);
     // color of loading cannons
-    m_dwChargeCannon = BIUtils::GetIntFromAttr(pARoot, "argbChargeCannonColor", m_dwChargeCannon);
+    m_dwChargeCannon = BIUtils::GetIntFromAttr(pACharge, "argbChargeCannonColor", m_dwChargeCannon);
     // color of damaged cannons
-    m_dwDamagedCannon = BIUtils::GetIntFromAttr(pARoot, "argbDamageCannonColor", m_dwDamagedCannon);
+    m_dwDamagedCannon = BIUtils::GetIntFromAttr(pACharge, "argbDamageCannonColor", m_dwDamagedCannon);
     // color of the sea
     m_dwSeaColor = BIUtils::GetIntFromAttr(pARoot, "argbSeaColor", ARGB(255, 255, 255, 255));
     // color of the cannon fire zone
@@ -623,7 +641,7 @@ void BATTLE_NAVIGATOR::Init(VRenderer *RenderService, Entity *pOwnerEI)
     else
         m_idSpeedTex = rs->TextureCreate(tmpstr);
 
-    tmpstr = BIUtils::GetStringFromAttr(pARoot, "cannonsTexture", nullptr);
+    tmpstr = BIUtils::GetStringFromAttr(pACharge, "cannonsTexture", nullptr);
     if (tmpstr == nullptr)
         m_idCannonTex = -1;
     else
@@ -678,21 +696,21 @@ void BATTLE_NAVIGATOR::Init(VRenderer *RenderService, Entity *pOwnerEI)
 #endif
 
     // get cannon charge angles
-    m_fBegAnglLeftCharge = static_cast<float>(BIUtils::GetIntFromAttr(pARoot, "leftChargeBegAngle", 0)) / 180.f * PI;
-    m_fEndAnglLeftCharge = static_cast<float>(BIUtils::GetIntFromAttr(pARoot, "leftChargeEndAngle", 0)) / 180.f * PI;
+    m_fBegAnglLeftCharge = static_cast<float>(BIUtils::GetIntFromAttr(pACharge, "leftChargeBegAngle", 0)) / 180.f * PI;
+    m_fEndAnglLeftCharge = static_cast<float>(BIUtils::GetIntFromAttr(pACharge, "leftChargeEndAngle", 0)) / 180.f * PI;
 
-    m_fBegAnglRightCharge = static_cast<float>(BIUtils::GetIntFromAttr(pARoot, "rightChargeBegAngle", 0)) / 180.f * PI;
-    m_fEndAnglRightCharge = static_cast<float>(BIUtils::GetIntFromAttr(pARoot, "rightChargeEndAngle", 0)) / 180.f * PI;
+    m_fBegAnglRightCharge = static_cast<float>(BIUtils::GetIntFromAttr(pACharge, "rightChargeBegAngle", 0)) / 180.f * PI;
+    m_fEndAnglRightCharge = static_cast<float>(BIUtils::GetIntFromAttr(pACharge, "rightChargeEndAngle", 0)) / 180.f * PI;
 
     m_fBegAnglForwardCharge =
-        static_cast<float>(BIUtils::GetIntFromAttr(pARoot, "forwardChargeBegAngle", 0)) / 180.f * PI;
+        static_cast<float>(BIUtils::GetIntFromAttr(pACharge, "forwardChargeBegAngle", 0)) / 180.f * PI;
     m_fEndAnglForwardCharge =
-        static_cast<float>(BIUtils::GetIntFromAttr(pARoot, "forwardChargeEndAngle", 0)) / 180.f * PI;
+        static_cast<float>(BIUtils::GetIntFromAttr(pACharge, "forwardChargeEndAngle", 0)) / 180.f * PI;
 
     m_fBegAnglBackCharge =
-        static_cast<float>(BIUtils::GetIntFromAttr(pARoot, "backwardChargeBegAngle", 0)) / 180.f * PI;
+        static_cast<float>(BIUtils::GetIntFromAttr(pACharge, "backwardChargeBegAngle", 0)) / 180.f * PI;
     m_fEndAnglBackCharge =
-        static_cast<float>(BIUtils::GetIntFromAttr(pARoot, "backwardChargeEndAngle", 0)) / 180.f * PI;
+        static_cast<float>(BIUtils::GetIntFromAttr(pACharge, "backwardChargeEndAngle", 0)) / 180.f * PI;
 
     // get speed angles
     m_fBegAnglShipSpeed = static_cast<float>(BIUtils::GetIntFromAttr(pARoot, "shipSpeedBegAngle", 0)) / 180.f * PI;
@@ -1227,6 +1245,7 @@ void BATTLE_NAVIGATOR::SetAnotherShip()
 
 void BATTLE_NAVIGATOR::ReleaseAll()
 {
+    m_pAmmo.reset();
     m_wb = nullptr;
     m_pAWeather = nullptr;
     m_bYesIsland = false;
@@ -1588,8 +1607,8 @@ void BATTLE_NAVIGATOR::UpdateCurrentCharge()
     int32_t curPowder = m_curPowder;
     int32_t isPowderRunOut = 0;
     // Caribbean Legend's scripts give the navigator's two icons by the sail state (GetNavigatorIcons: the sail
-    // state's picture, then the wind's); its navigator shows no charge or powder. GetCurrentCharge is still raised
-    // every frame, as its charge panel does: the scripts fill the HUD's text fields (BattleInterface.textinfo) there.
+    // state's picture, then the wind's); its navigator shows no charge or powder. GetCurrentCharge answers the charge
+    // panel's pictures and fills the HUD's text fields (BattleInterface.textinfo) every frame.
 #ifdef STORM_TOUCH_UI
     m_navigatorIcons = false;
 #endif
@@ -1606,7 +1625,9 @@ void BATTLE_NAVIGATOR::UpdateCurrentCharge()
             icons->Get(curWindPic, 1);
 #endif
             SetCurrentIcons(-1, curSailState, curWindPic, -1);
-            core.Event("GetCurrentCharge");
+            VDATA *charge = core.Event("GetCurrentCharge");
+            if (m_pAmmo && charge)
+                m_pAmmo->SetPictures(*charge);
             return;
         }
     }
