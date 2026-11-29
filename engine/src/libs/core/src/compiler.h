@@ -221,6 +221,9 @@ class COMPILER : public VIRTUAL_COMPILER, public storm::script::Program
     } cache_loads_;
     // Every handler of the event is in an attached segment (the touch interface's events).
     bool AttachedEvent(const EVENTINFO &event) const;
+    // The segment is attached (Attach): nothing of it is state of the game, neither its variables, nor its handlers,
+    // nor the events its code posts.
+    bool SegmentAttached(uint32_t segment_id) const;
 
   public:
     // The "script work:" line now (ProcessFrame writes it every 30 s), and a new window.

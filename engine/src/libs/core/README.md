@@ -69,5 +69,7 @@ The game profile's `state_model` says what the script state holds besides variab
   attribute of no global object as a copy; a variable or entity of no global is reported and saved empty; at the load
   an argument that no longer resolves drops its event with a report. An entity argument (`i`) comes back as its
   object, whose entity is read when the event runs (the load comes before the game's OnLoad makes the entities again;
-  the game's own loader keeps the object too); an object without an entity then is reported. `PostEventNoTimeScale` scales its delay when
+  the game's own loader keeps the object too); an object without an entity then is reported. Nothing of a segment
+  the engine attaches for itself (`COMPILER::Attach`: the touch interface's scripts, the scene sweep's) is saved:
+  neither its variables nor its handlers nor the events its code posts; the engine attaches it again after a load. `PostEventNoTimeScale` scales its delay when
   posted, so a saved event is not marked as one.

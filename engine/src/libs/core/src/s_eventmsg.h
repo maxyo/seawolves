@@ -24,6 +24,7 @@ class S_EVENTMSG
     char *pEventName;
     bool bProcess;
     bool bInvalide;
+    bool attached = false; // posted by the code of an attached segment (COMPILER::SegmentAttached)
     // The attribute parameters of the message: the position in the format, the attribute as it was posted.
     std::vector<std::pair<size_t, ATTRIBUTES::Handle>> attributes;
     // The attribute arguments a load restored as copies (an attribute of no global object): they live with the event.

@@ -45,7 +45,7 @@ storm::script::EventState COMPILER::CaptureEvents(const storm::save::ReferenceIn
 
     EventTab.ForEachHandler([&](const EVENTINFO &event, const EVENT_FUNC_INFO &handler) {
         // A static handler comes with its segment (#event_handler); a deleted one is gone at the next frame.
-        if (handler.bStatic || handler.status == FSTATUS_DELETED)
+        if (handler.bStatic || handler.status == FSTATUS_DELETED || SegmentAttached(handler.segment_id))
             return;
         if (const FuncInfo *function = FuncTab.GetFuncPtr(handler.func_code))
             state.handlers.push_back({event.name, function->name});
@@ -54,7 +54,7 @@ storm::script::EventState COMPILER::CaptureEvents(const storm::save::ReferenceIn
     for (uint32_t n = 0; n < EventMsg.GetClassesNum(); n++)
     {
         S_EVENTMSG *event = EventMsg.Read(n);
-        if (event == nullptr || event->bInvalide || event->pEventName == nullptr)
+        if (event == nullptr || event->bInvalide || event->pEventName == nullptr || event->attached)
             continue;
         PostedEvent saved;
         saved.name = event->pEventName;

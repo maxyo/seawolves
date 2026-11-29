@@ -378,6 +378,29 @@ int Prepare()
 }
 )";
 
+// A segment the engine attaches for itself (the touch interface's scripts, the scene sweep's): a run-time handler and
+// an event it posts, counted by a global of its own.
+constexpr char kAttachedProgram[] = R"(
+int gAttachedRuns = 0;
+
+void OnAttached()
+{
+	gAttachedRuns = gAttachedRuns + 1;
+}
+
+int StartAttached()
+{
+	SetEventHandler("evAttached", "OnAttached", 0);
+	PostEvent("evAttached", 1000);
+	return 1;
+}
+
+int AttachedRuns()
+{
+	return gAttachedRuns;
+}
+)";
+
 void ChooseGame()
 {
     static bool chosen = false;
@@ -392,6 +415,7 @@ void ChooseGame()
     std::ofstream(game / "PROGRAM" / "library.c") << "int gLibrary = 1;\n";
     std::ofstream(game / "PROGRAM" / "highseas.c") << kHighSeasProgram;
     std::ofstream(game / "PROGRAM" / "entities.c") << kEntitiesProgram;
+    std::ofstream(game / "PROGRAM" / "attached.c") << kAttachedProgram;
     fs::current_path(game);
     storm::setGameProfile(storm::GameProfile::Legacy);
     storm::storage::select({.game = game, .saves = SavesFolder()});
@@ -942,6 +966,28 @@ TEST_CASE("a Caribbean Legend posted event names its object's entity as the even
     CHECK(game.Run("GhostFired") == 1);
     REQUIRE(game.diagnostics.size() == 1);
     CHECK_THAT(game.diagnostics[0], Catch::Matchers::Contains("gGhost") && Catch::Matchers::Contains("no entity"));
+}
+
+// Nothing of an attached segment is state of the game: not its variables, not its handlers, not the events it posts.
+// The engine attaches it again after the load, and it sets its handlers and posts its events again.
+TEST_CASE("a Caribbean Legend save keeps no handler or posted event of an attached segment")
+{
+    Game game(storm::GameProfile::CaribbeanLegend, "highseas.c");
+    REQUIRE(game.compiler.Attach("attached.c") == storm::script::Attached::Yes);
+    REQUIRE(game.Run("Prepare") == 1);
+    REQUIRE(game.Run("StartAttached") == 1);
+    REQUIRE(Save(Description(35)));
+    REQUIRE(Load());
+    CHECK(game.diagnostics.empty());
+    CHECK(game.compiler.HasActiveEventHandler("evDelayed", "OnDelayed"));
+    CHECK(!game.compiler.EventPosted("evAttached"));
+    if (!game.compiler.BC_SegmentIsLoaded("attached.c"))
+        REQUIRE(game.compiler.Attach("attached.c") == storm::script::Attached::Yes);
+    REQUIRE(game.Run("StartAttached") == 1);
+    game.compiler.ProcessFrame(0);
+    game.compiler.ProcessFrame(1000);
+    CHECK(game.Run("AttachedRuns") == 1);
+    CHECK(game.diagnostics.empty());
 }
 
 TEST_CASE("a To Each His Own save keeps no posted events, as before")

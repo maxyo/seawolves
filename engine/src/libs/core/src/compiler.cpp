@@ -1196,12 +1196,17 @@ bool COMPILER::AttachedEvent(const EVENTINFO &event) const
     {
         if (event.pFuncInfo[n].status != FSTATUS_NORMAL)
             continue;
-        const auto segment = std::ranges::find(SegmentTable, event.pFuncInfo[n].segment_id, &SEGMENT_DESC::id);
-        if (segment == SegmentTable.end() || !segment->attached)
+        if (!SegmentAttached(event.pFuncInfo[n].segment_id))
             return false;
         any = true;
     }
     return any;
+}
+
+bool COMPILER::SegmentAttached(uint32_t segment_id) const
+{
+    const auto segment = std::ranges::find(SegmentTable, segment_id, &SEGMENT_DESC::id);
+    return segment != SegmentTable.end() && segment->attached;
 }
 
 void COMPILER::CompileToken(SEGMENT_DESC &Segment, S_TOKEN_TYPE Token_type, uint32_t data_blocks_num, ...)
@@ -7748,6 +7753,7 @@ bool COMPILER::EventPosted(const char *name)
 
 void COMPILER::AddPostEvent(S_EVENTMSG *pEM)
 {
+    pEM->attached = execute_depth_ != 0 && SegmentAttached(RunningSegmentID);
     pEM->NoteAttributes();
     EventMsg.Add(pEM);
 }
