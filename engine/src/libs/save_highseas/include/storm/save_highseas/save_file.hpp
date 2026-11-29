@@ -204,10 +204,92 @@ struct SaveFile
     Events events;
 };
 
-// Reads a whole file image. False with `error` set (the section, the byte offset and what is wrong) for anything
-// that is not such a save of a version this reader knows; `save` is then unspecified.
-bool parse(std::span<const char> image, SaveFile &save, std::string &error);
+// Why a file is refused: the part of the file, what is wrong there, the byte offset in that part (in the unpacked
+// state for State; 0 for Events, whose `text` names the attribute path) and a text for the log and the player.
+enum class Section : uint8_t
+{
+    File,
+    Description,
+    State,
+    Events,
+};
+
+enum class Problem : uint8_t
+{
+    // the file and its packed parts
+    FileTooShort,
+    ExtOffset,
+    DescriptionPackedSize,
+    UnpackedSizeRange,
+    UnknownCompression,
+    ImpossibleRatio,
+    NotOneFrame,
+    UnpackedSizeMismatch,
+    CorruptStream,
+    BytesAfterStream,
+    // the description
+    DescriptionSizes,
+    DescriptionText,
+    NotKeyValue,
+    DuplicateKey,
+    OldestPicture,
+    UnknownPicture,
+    // the state
+    Truncated,
+    StringTooLong,
+    StringWithoutZero,
+    StringWithZero,
+    EmptyName,
+    NullName,
+    CountTooLarge,
+    OverBudget,
+    DuplicateName,
+    ChainOverflow,
+    DuplicateVariable,
+    BytesAfterVariables,
+    UnknownFlags,
+    OldNameCodes,
+    RunTimeVariable,
+    KString,
+    UnknownType,
+    NarrowNumbers,
+    PositiveCount,
+    WildGlobal,
+    InlineNotWild,
+    BoolValue,
+    TooDeep,
+    UnwrittenWildId,
+    ReferenceByIndex,
+    UnknownNameCode,
+    HoldsValue,
+    HeldMarker,
+    Observers,
+    // the event table
+    NoEvents,
+    EventsNotObject,
+    GroupHoldsValue,
+    NotText,
+    MissingChild,
+    UnknownChild,
+    DuplicateChild,
+    ListEntryName,
+    ObjectHandlers,
+    ParameterCount,
+    ParameterShape,
+};
+
+struct Error
+{
+    Section section = Section::File;
+    Problem problem = Problem::FileTooShort;
+    size_t offset = 0;
+    std::string text;
+};
+
+// Reads a whole file image. False with `error` set for anything that is not such a save of a version this reader
+// knows; `save` is then unspecified.
+bool parse(std::span<const char> image, SaveFile &save, Error &error);
 
 // The description and picture only (the state is not unpacked).
-bool parseDescription(std::span<const char> image, Description &description, std::string &error);
+bool parseDescription(std::span<const char> image, Description &description, Error &error);
 } // namespace storm::save_highseas

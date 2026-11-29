@@ -113,7 +113,7 @@ uint32_t nameHash(std::string_view name)
 class Reader
 {
   public:
-    Reader(State &state, std::string &error) : state_(state), error_(error)
+    Reader(State &state, Error &error) : state_(state), error_(error)
     {
     }
 
@@ -123,12 +123,11 @@ class Reader
     }
 
   private:
-    bool Fail(size_t at, const std::string &what)
+    bool Fail(size_t at, Problem problem, std::string what)
     {
-        error_ = "state byte " + std::to_string(at) + ": " + what;
         if (!variable_.null())
-            error_ += " (variable '" + std::string(variable_.view()) + "')";
-        return false;
+            what += " (variable '" + std::string(variable_.view()) + "')";
+        return refuse(error_, Section::State, problem, at, std::move(what));
     }
 
     size_t Remaining() const
@@ -139,7 +138,7 @@ class Reader
     template <typename T> bool Raw(T &value, const char *what)
     {
         if (Remaining() < sizeof(T))
-            return Fail(position_, std::string("truncated ") + what);
+            return Fail(position_, Problem::Truncated, std::string("truncated ") + what);
         std::memcpy(&value, state_.bytes.data() + position_, sizeof(T));
         position_ += sizeof(T);
         return true;
@@ -160,11 +159,11 @@ class Reader
         {
             uint16_t word = 0;
             if (!Raw(word, what))
-                return Fail(at, std::string("truncated ") + what);
+                return Fail(at, Problem::Truncated, std::string("truncated ") + what);
             value = word;
             return true;
         }
-        return Raw(value, what) || Fail(at, std::string("truncated ") + what);
+        return Raw(value, what) || Fail(at, Problem::Truncated, std::string("truncated ") + what);
     }
 
     bool String(Text &text, const char *what)
@@ -179,13 +178,14 @@ class Reader
             return true;
         }
         if (Remaining() < length)
-            return Fail(at, std::string(what) + ": " + std::to_string(length) + " bytes do not fit in the " +
-                                std::to_string(Remaining()) + " left");
+            return Fail(at, Problem::StringTooLong,
+                        std::string(what) + ": " + std::to_string(length) + " bytes do not fit in the " +
+                            std::to_string(Remaining()) + " left");
         const char *data = state_.bytes.data() + position_;
         if (data[length - 1] != '\0')
-            return Fail(at, std::string(what) + " has no terminating zero");
+            return Fail(at, Problem::StringWithoutZero, std::string(what) + " has no terminating zero");
         if (std::memchr(data, '\0', length - 1) != nullptr)
-            return Fail(at, std::string(what) + " has a zero byte inside");
+            return Fail(at, Problem::StringWithZero, std::string(what) + " has a zero byte inside");
         text = Text(std::string_view(data, length - 1));
         position_ += length;
         return true;
@@ -197,15 +197,16 @@ class Reader
         if (!String(text, what))
             return false;
         if (text.null() || text.view().empty())
-            return Fail(at, std::string(what) + " is empty");
+            return Fail(at, Problem::EmptyName, std::string(what) + " is empty");
         return true;
     }
 
     bool Count(uint32_t count, size_t minBytes, size_t at, const char *what)
     {
         if (count > Remaining() / minBytes)
-            return Fail(at, std::to_string(count) + " " + what + " do not fit in the " + std::to_string(Remaining()) +
-                                " bytes left");
+            return Fail(at, Problem::CountTooLarge,
+                        std::to_string(count) + " " + what + " do not fit in the " + std::to_string(Remaining()) +
+                            " bytes left");
         return true;
     }
 
@@ -227,13 +228,14 @@ class Reader
             if (!String(name, "name"))
                 return false;
             if (name.null())
-                return Fail(at, "a null name");
+                return Fail(at, Problem::NullName, "a null name");
             if (!lowered.insert(AsciiLower(std::string(name.view()))).second)
-                return Fail(at, "the name table holds '" + std::string(name.view()) + "' twice");
+                return Fail(at, Problem::DuplicateName,
+                            "the name table holds '" + std::string(name.view()) + "' twice");
             const uint32_t hash = nameHash(name.view());
             auto &chain = chains[hash & 0xffff];
             if (chain > 0xffff)
-                return Fail(at, "hash chain of '" + std::string(name.view()) + "' overflows");
+                return Fail(at, Problem::ChainOverflow, "hash chain of '" + std::string(name.view()) + "' overflows");
             codes_.emplace((hash << 16) | chain, index);
             ++chain;
             state_.names.push_back(name);
@@ -262,14 +264,16 @@ class Reader
             if (!NamedString(variable.name, "variable name"))
                 return false;
             if (!seen.insert(variable.name.view()).second)
-                return Fail(at, "variable '" + std::string(variable.name.view()) + "' is saved twice");
+                return Fail(at, Problem::DuplicateVariable,
+                            "variable '" + std::string(variable.name.view()) + "' is saved twice");
             variable_ = variable.name;
             if (!ReadValue(variable.value, 0, std::nullopt))
                 return false;
         }
         variable_ = Text();
         if (Remaining() != 0)
-            return Fail(position_, std::to_string(Remaining()) + " bytes after the last variable");
+            return Fail(position_, Problem::BytesAfterVariables,
+                        std::to_string(Remaining()) + " bytes after the last variable");
         return true;
     }
 
@@ -279,7 +283,7 @@ class Reader
     {
         const size_t at = position_;
         if (depth > kMaxDepth)
-            return Fail(at, "values nested deeper than " + std::to_string(kMaxDepth));
+            return Fail(at, Problem::TooDeep, "values nested deeper than " + std::to_string(kMaxDepth));
         uint32_t word = 0;
         int32_t count = 0;
         if (!Raw(word, "value header") || !Raw(count, "element count"))
@@ -287,24 +291,28 @@ class Reader
         const uint16_t code = word & 0xffff;
         const uint16_t flags = word >> 16;
         if (flags & ~flag::Known)
-            return Fail(at, "unknown header flags " + hex(flags));
+            return Fail(at, Problem::UnknownFlags, "unknown header flags " + hex(flags));
         if (!(flags & flag::DirectCodes))
-            return Fail(at, "header flags " + hex(flags) + " without 0x8: names coded by the old table, not supported");
+            return Fail(at, Problem::OldNameCodes,
+                        "header flags " + hex(flags) + " without 0x8: names coded by the old table, not supported");
         if (flags & flag::RunTime)
-            return Fail(at, "a variable created at run time (flag 0x1): not supported");
+            return Fail(at, Problem::RunTimeVariable, "a variable created at run time (flag 0x1): not supported");
         if (code == kKString)
-            return Fail(at, "kstring values: not supported");
+            return Fail(at, Problem::KString, "kstring values: not supported");
         if (!knownType(code))
-            return Fail(at, "unknown value type " + hex(code));
+            return Fail(at, Problem::UnknownType, "unknown value type " + hex(code));
         const auto type = static_cast<Type>(code);
         const bool numbers = type == Type::Int || type == Type::Float || type == Type::Bool || type == Type::Object;
         if (numbers && !(flags & flag::Wide))
-            return Fail(at, std::string(typeName(type)) + " without flag 0x2 (4-byte numbers): not supported");
+            return Fail(at, Problem::NarrowNumbers,
+                        std::string(typeName(type)) + " without flag 0x2 (4-byte numbers): not supported");
         if (count > 0)
-            return Fail(at, "element count " + std::to_string(count) + ": the old positive form, not supported");
+            return Fail(at, Problem::PositiveCount,
+                        "element count " + std::to_string(count) + ": the old positive form, not supported");
         const bool wild = flags & flag::Wild;
         if (wild != inlineValue.has_value())
-            return Fail(at, wild ? "a global variable marked wild" : "an inline value without the wild flag");
+            return wild ? Fail(at, Problem::WildGlobal, "a global variable marked wild")
+                        : Fail(at, Problem::InlineNotWild, "an inline value without the wild flag");
         const bool array = count < 0;
         const uint32_t elements = array ? static_cast<uint32_t>(-static_cast<int64_t>(count) - 1) : 1;
         if (!Count(elements, minElementBytes(type), at, "elements"))
@@ -333,7 +341,7 @@ class Reader
                 if (!Raw(v, "bool"))
                     return false;
                 if (v != 0 && v != 1)
-                    return Fail(valueAt, "bool value " + std::to_string(v));
+                    return Fail(valueAt, Problem::BoolValue, "bool value " + std::to_string(v));
                 list.push_back(v == 1);
             }
             return true;
@@ -390,8 +398,9 @@ class Reader
         if (!VDword(reference.wild, "wild id"))
             return false;
         if (reference.wild >= state_.wild.size())
-            return Fail(at, "wild id " + std::to_string(reference.wild) + " is not written yet (" +
-                                std::to_string(state_.wild.size()) + " so far)");
+            return Fail(at, Problem::UnwrittenWildId,
+                        "wild id " + std::to_string(reference.wild) + " is not written yet (" +
+                            std::to_string(state_.wild.size()) + " so far)");
         return true;
     }
 
@@ -417,7 +426,8 @@ class Reader
             read = EarlierValue(reference, at);
             break;
         default:
-            return Fail(at, "reference marker " + hex(marker) + " (a variable by index): not supported");
+            return Fail(at, Problem::ReferenceByIndex,
+                        "reference marker " + hex(marker) + " (a variable by index): not supported");
         }
         return read && (!aref || String(reference.path, "reference path"));
     }
@@ -426,13 +436,13 @@ class Reader
     {
         const size_t at = position_;
         if (depth > kMaxDepth)
-            return Fail(at, "attributes nested deeper than " + std::to_string(kMaxDepth));
+            return Fail(at, Problem::TooDeep, "attributes nested deeper than " + std::to_string(kMaxDepth));
         uint32_t children = 0, code = 0, holds = 0;
         if (!VDword(children, "attribute children") || !VDword(code, "attribute name"))
             return false;
         const auto name = codes_.find(code);
         if (name == codes_.end())
-            return Fail(at, "attribute name code " + hex(code) + " is not in the name table");
+            return Fail(at, Problem::UnknownNameCode, "attribute name code " + hex(code) + " is not in the name table");
         attribute.name = name->second;
         const size_t holdsAt = position_;
         if (!VDword(holds, "attribute holds"))
@@ -460,10 +470,10 @@ class Reader
                     return false;
             }
             else
-                return Fail(markerAt, "held value marker " + hex(marker));
+                return Fail(markerAt, Problem::HeldMarker, "held value marker " + hex(marker));
         }
         else
-            return Fail(holdsAt, "attribute holds " + std::to_string(holds));
+            return Fail(holdsAt, Problem::HoldsValue, "attribute holds " + std::to_string(holds));
         if (flags & flag::Observers)
         {
             const size_t observersAt = position_;
@@ -471,7 +481,8 @@ class Reader
             if (!VDword(observers, "observer count"))
                 return false;
             if (observers != 0)
-                return Fail(observersAt, std::to_string(observers) + " attribute observers: not supported");
+                return Fail(observersAt, Problem::Observers,
+                            std::to_string(observers) + " attribute observers: not supported");
         }
         if (!Count(children, kMinAttributeBytes, at, "child attributes"))
             return false;
@@ -483,14 +494,14 @@ class Reader
     }
 
     State &state_;
-    std::string &error_;
+    Error &error_;
     size_t position_ = 0;
     Text variable_;
     std::unordered_map<uint32_t, uint32_t> codes_;
 };
 } // namespace
 
-bool readState(std::vector<char> bytes, State &state, std::string &error)
+bool readState(std::vector<char> bytes, State &state, Error &error)
 {
     state = State();
     state.bytes = std::move(bytes);

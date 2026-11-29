@@ -41,59 +41,45 @@ bool isZlib(std::span<const char> packed)
 }
 
 // A whole stream of `packed` that unpacks to exactly `declared` bytes.
-bool unpack(std::span<const char> packed, uint32_t declared, uint32_t limit, const char *section, Compression &kind,
-            std::vector<char> &out, std::string &error)
+bool unpack(std::span<const char> packed, size_t at, uint32_t declared, uint32_t limit, const char *section,
+            Compression &kind, std::vector<char> &out, Error &error)
 {
     const std::string name = section;
+    const auto fail = [&](Problem problem, const std::string &what) {
+        return refuse(error, Section::File, problem, at, name + ": " + what);
+    };
     if (declared == 0 || declared > limit)
-    {
-        error = name + ": unpacked size " + std::to_string(declared) + " is out of range";
-        return false;
-    }
+        return fail(Problem::UnpackedSizeRange, "unpacked size " + std::to_string(declared) + " is out of range");
     if (packed.size() >= sizeof(kZstdMagic) && std::memcmp(packed.data(), kZstdMagic, sizeof(kZstdMagic)) == 0)
         kind = Compression::Zstd;
     else if (isZlib(packed))
         kind = Compression::Zlib;
     else
-    {
-        error = name + ": the packed bytes are neither zstd nor zlib";
-        return false;
-    }
+        return fail(Problem::UnknownCompression, "the packed bytes are neither zstd nor zlib");
     const uint64_t ratio = kind == Compression::Zstd ? kZstdMaxRatio : kZlibMaxRatio;
     if (declared > packed.size() * ratio)
-    {
-        error = name + ": unpacked size " + std::to_string(declared) + " cannot come from " +
-                std::to_string(packed.size()) + " packed bytes";
-        return false;
-    }
+        return fail(Problem::ImpossibleRatio, "unpacked size " + std::to_string(declared) + " cannot come from " +
+                                                  std::to_string(packed.size()) + " packed bytes");
     out.resize(declared);
     if (kind == Compression::Zstd)
     {
         const size_t frame = ZSTD_findFrameCompressedSize(packed.data(), packed.size());
         if (ZSTD_isError(frame) || frame != packed.size())
-        {
-            error = name + ": the packed bytes are not one zstd frame" +
-                    (ZSTD_isError(frame) ? std::string(" (") + ZSTD_getErrorName(frame) + ")" : std::string());
-            return false;
-        }
+            return fail(Problem::NotOneFrame,
+                        "the packed bytes are not one zstd frame" +
+                            (ZSTD_isError(frame) ? std::string(" (") + ZSTD_getErrorName(frame) + ")" : std::string()));
         const size_t size = ZSTD_decompress(out.data(), out.size(), packed.data(), packed.size());
-        if (ZSTD_isError(size) || size != declared)
-        {
-            error =
-                name + ": zstd " +
-                (ZSTD_isError(size) ? std::string(ZSTD_getErrorName(size))
-                                    : "unpacks to " + std::to_string(size) + " bytes, not " + std::to_string(declared));
-            return false;
-        }
+        if (ZSTD_isError(size))
+            return fail(Problem::CorruptStream, std::string("zstd: ") + ZSTD_getErrorName(size));
+        if (size != declared)
+            return fail(Problem::UnpackedSizeMismatch,
+                        "zstd unpacks to " + std::to_string(size) + " bytes, not " + std::to_string(declared));
         return true;
     }
     // The stream interface: uncompress2, which reports the bytes it consumed, needs Android API 28.
     z_stream stream{};
     if (inflateInit(&stream) != Z_OK)
-    {
-        error = name + ": zlib cannot start";
-        return false;
-    }
+        return fail(Problem::CorruptStream, "zlib cannot start");
     stream.next_in = reinterpret_cast<Bytef *>(const_cast<char *>(packed.data()));
     stream.avail_in = static_cast<uInt>(packed.size());
     stream.next_out = reinterpret_cast<Bytef *>(out.data());
@@ -102,41 +88,35 @@ bool unpack(std::span<const char> packed, uint32_t declared, uint32_t limit, con
     const auto size = stream.total_out;
     const auto left = stream.avail_in;
     inflateEnd(&stream);
-    if (result != Z_STREAM_END || size != declared || left != 0)
-    {
-        error = name + ": zlib " +
-                (result == Z_DATA_ERROR   ? std::string("stream is corrupt")
-                 : result != Z_STREAM_END ? "stream is truncated or longer than " + std::to_string(declared) + " bytes"
-                 : size != declared ? "unpacks to " + std::to_string(size) + " bytes, not " + std::to_string(declared)
-                                    : std::to_string(left) + " bytes follow the stream");
-        return false;
-    }
+    if (result == Z_DATA_ERROR)
+        return fail(Problem::CorruptStream, "zlib stream is corrupt");
+    if (result != Z_STREAM_END || size != declared)
+        return fail(Problem::UnpackedSizeMismatch,
+                    "zlib stream is truncated or does not unpack to " + std::to_string(declared) + " bytes");
+    if (left != 0)
+        return fail(Problem::BytesAfterStream, std::to_string(left) + " bytes follow the zlib stream");
     return true;
 }
 
 // The description section: u32 text bytes, u32 picture bytes, the text (key=value lines ending in '\r', then a
 // zero), the picture.
-bool readDescription(const std::vector<char> &bytes, Description &description, std::string &error)
+bool readDescription(const std::vector<char> &bytes, Description &description, Error &error)
 {
+    const auto fail = [&](Problem problem, size_t at, const std::string &what) {
+        return refuse(error, Section::Description, problem, at, what);
+    };
     if (bytes.size() < 2 * sizeof(uint32_t))
-    {
-        error = "description: " + std::to_string(bytes.size()) + " bytes are shorter than its two sizes";
-        return false;
-    }
+        return fail(Problem::DescriptionSizes, 0,
+                    std::to_string(bytes.size()) + " bytes are shorter than its two sizes");
     const std::span<const char> all(bytes);
     const uint32_t textBytes = word(all, 0), pictureBytes = word(all, 4);
     if (uint64_t{textBytes} + pictureBytes + 8 != bytes.size())
-    {
-        error = "description: text " + std::to_string(textBytes) + " and picture " + std::to_string(pictureBytes) +
-                " bytes do not fill its " + std::to_string(bytes.size());
-        return false;
-    }
+        return fail(Problem::DescriptionSizes, 0,
+                    "text " + std::to_string(textBytes) + " and picture " + std::to_string(pictureBytes) +
+                        " bytes do not fill its " + std::to_string(bytes.size()));
     const std::string_view text(bytes.data() + 8, textBytes);
     if (text.empty() || text.back() != '\0' || text.find('\0') != text.size() - 1)
-    {
-        error = "description: the text does not end with its only zero byte";
-        return false;
-    }
+        return fail(Problem::DescriptionText, 8, "the text does not end with its only zero byte");
     description.entries.clear();
     std::string_view lines = text.substr(0, text.size() - 1);
     while (!lines.empty())
@@ -144,18 +124,13 @@ bool readDescription(const std::vector<char> &bytes, Description &description, s
         const size_t end = lines.find('\r');
         const auto line = lines.substr(0, end);
         const size_t equals = line.find('=');
+        const size_t lineAt = static_cast<size_t>(line.data() - bytes.data());
         if (equals == std::string_view::npos || equals == 0)
-        {
-            error = "description: line '" + std::string(line) + "' is not key=value";
-            return false;
-        }
+            return fail(Problem::NotKeyValue, lineAt, "line '" + std::string(line) + "' is not key=value");
         const std::string key(line.substr(0, equals));
         if (std::any_of(description.entries.begin(), description.entries.end(),
                         [&](const auto &entry) { return entry.first == key; }))
-        {
-            error = "description: key '" + key + "' is written twice";
-            return false;
-        }
+            return fail(Problem::DuplicateKey, lineAt, "key '" + key + "' is written twice");
         description.entries.emplace_back(key, line.substr(equals + 1));
         lines = end == std::string_view::npos ? std::string_view() : lines.substr(end + 1);
     }
@@ -168,79 +143,78 @@ bool readDescription(const std::vector<char> &bytes, Description &description, s
     else if (picture.size() == kRgbaPictureBytes)
         description.pictureFormat = PictureFormat::Rgba960x540;
     else if (picture.size() == kOldestPictureBytes)
-    {
-        error = "description: a 256x256 picture marks a save of the game's oldest builds: not supported";
-        return false;
-    }
+        return fail(Problem::OldestPicture, 8 + textBytes,
+                    "a 256x256 picture marks a save of the game's oldest builds: not supported");
     else
-    {
-        error = "description: a picture of " + std::to_string(picture.size()) + " bytes is neither JPEG nor 960x540";
-        return false;
-    }
+        return fail(Problem::UnknownPicture, 8 + textBytes,
+                    "a picture of " + std::to_string(picture.size()) + " bytes is neither JPEG nor 960x540");
     description.picture.assign(picture.begin(), picture.end());
     return true;
 }
 
-bool fileSize(std::span<const char> image, std::string &error)
+bool fileSize(std::span<const char> image, Error &error)
 {
-    if (image.size() < kStateAt)
-    {
-        error = "file: " + std::to_string(image.size()) + " bytes are shorter than the header";
-        return false;
-    }
-    return true;
+    return image.size() >= kStateAt || refuse(error, Section::File, Problem::FileTooShort, 0,
+                                              std::to_string(image.size()) + " bytes are shorter than the header");
 }
 
 // The description lies right after the packed state and ends the file.
-bool unpackDescription(std::span<const char> image, Description &description, Compression &kind, std::string &error)
+bool unpackDescription(std::span<const char> image, Description &description, Compression &kind, Error &error)
 {
+    const auto fail = [&](Problem problem, size_t at, const std::string &what) {
+        return refuse(error, Section::File, problem, at, what);
+    };
     const uint32_t extOffset = word(image, 32), extSize = word(image, 36), packedSize = word(image, 44);
     if (uint64_t{kStateAt} + packedSize != extOffset)
-    {
-        error = "file: extOffset " + std::to_string(extOffset) + " is not the end of the packed state (" +
-                std::to_string(uint64_t{kStateAt} + packedSize) + ")";
-        return false;
-    }
+        return fail(Problem::ExtOffset, 32,
+                    "extOffset " + std::to_string(extOffset) + " is not the end of the packed state (" +
+                        std::to_string(uint64_t{kStateAt} + packedSize) + ")");
     if (extOffset > image.size() - sizeof(uint32_t))
-    {
-        error = "file: extOffset " + std::to_string(extOffset) + " leaves no description in " +
-                std::to_string(image.size()) + " bytes";
-        return false;
-    }
+        return fail(Problem::ExtOffset, 32,
+                    "extOffset " + std::to_string(extOffset) + " leaves no description in " +
+                        std::to_string(image.size()) + " bytes");
     const uint32_t descriptionPacked = word(image, extOffset);
     const size_t start = extOffset + sizeof(uint32_t);
     if (descriptionPacked != image.size() - start)
-    {
-        error = "file: the description's packed size " + std::to_string(descriptionPacked) + " is not the " +
-                std::to_string(image.size() - start) + " bytes left";
-        return false;
-    }
+        return fail(Problem::DescriptionPackedSize, extOffset,
+                    "the description's packed size " + std::to_string(descriptionPacked) + " is not the " +
+                        std::to_string(image.size() - start) + " bytes left");
     if (extSize < 8)
-    {
-        error = "file: extSize " + std::to_string(extSize) + " is shorter than the description's sizes";
-        return false;
-    }
+        return fail(Problem::UnpackedSizeRange, 36,
+                    "extSize " + std::to_string(extSize) + " is shorter than the description's sizes");
     std::vector<char> bytes;
-    return unpack(image.subspan(start), extSize, kMaxDescriptionBytes, "description", kind, bytes, error) &&
+    return unpack(image.subspan(start), start, extSize, kMaxDescriptionBytes, "description", kind, bytes, error) &&
            readDescription(bytes, description, error);
 }
 } // namespace
 
-bool parseDescription(std::span<const char> image, Description &description, std::string &error)
+bool refuse(Error &error, Section section, Problem problem, size_t offset, std::string text)
+{
+    static constexpr const char *kSections[] = {"file", "description", "state", "events"};
+    error.section = section;
+    error.problem = problem;
+    error.offset = offset;
+    error.text = section == Section::Events ? "events: " + std::move(text)
+                                            : std::string(kSections[static_cast<int>(section)]) + " byte " +
+                                                  std::to_string(offset) + ": " + std::move(text);
+    return false;
+}
+
+bool parseDescription(std::span<const char> image, Description &description, Error &error)
 {
     Compression kind;
     return fileSize(image, error) && unpackDescription(image, description, kind, error);
 }
 
-bool parse(std::span<const char> image, SaveFile &save, std::string &error)
+bool parse(std::span<const char> image, SaveFile &save, Error &error)
 {
     if (!fileSize(image, error) || !unpackDescription(image, save.description, save.descriptionCompression, error))
         return false;
     std::memcpy(save.info.data(), image.data(), kInfoBytes);
     const uint32_t rawSize = word(image, 40), packedSize = word(image, 44);
     std::vector<char> state;
-    return unpack(image.subspan(kStateAt, packedSize), rawSize, kMaxStateBytes, "state", save.stateCompression, state,
-                  error) &&
+    return unpack(image.subspan(kStateAt, packedSize), kStateAt, rawSize, kMaxStateBytes, "state",
+                  save.stateCompression, state, error) &&
            readState(std::move(state), save.state, error) && readEvents(save.state, save.events, error);
 }
 } // namespace storm::save_highseas

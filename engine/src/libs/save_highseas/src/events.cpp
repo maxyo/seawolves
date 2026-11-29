@@ -10,7 +10,7 @@ namespace
 class EventReader
 {
   public:
-    EventReader(const State &state, std::string &error) : state_(state), error_(error)
+    EventReader(const State &state, Error &error) : state_(state), error_(error)
     {
     }
 
@@ -19,10 +19,10 @@ class EventReader
         const auto variable = std::find_if(state_.variables.begin(), state_.variables.end(),
                                            [](const Variable &v) { return v.name.view() == "__eventsData"; });
         if (variable == state_.variables.end())
-            return Fail("no __eventsData", "");
+            return Fail(Problem::NoEvents, "no __eventsData", "");
         const auto &value = variable->value;
         if (value.type != Type::Object || value.array)
-            return Fail("__eventsData is not one object", "");
+            return Fail(Problem::EventsNotObject, "__eventsData is not one object", "");
         const auto &root = std::get<std::vector<Object>>(value.elements).front().root;
         const Attribute *handlers = nullptr, *posted = nullptr;
         return Container(root, "__eventsData") &&
@@ -38,10 +38,9 @@ class EventReader
         const Attribute **found;
     };
 
-    bool Fail(const std::string &what, const std::string &path)
+    bool Fail(Problem problem, const std::string &what, const std::string &path)
     {
-        error_ = "events: " + (path.empty() ? what : path + ": " + what);
-        return false;
+        return refuse(error_, Section::Events, problem, 0, path.empty() ? what : path + ": " + what);
     }
 
     std::string_view Name(const Attribute &attribute) const
@@ -58,21 +57,21 @@ class EventReader
     bool Container(const Attribute &attribute, const std::string &path)
     {
         if (attribute.held || !attribute.text.null())
-            return Fail("a group holds a value", path);
+            return Fail(Problem::GroupHoldsValue, "a group holds a value", path);
         return true;
     }
 
     bool Leaf(const Attribute &attribute, const std::string &path, Text &text)
     {
         if (attribute.held || attribute.text.null() || !attribute.children.empty())
-            return Fail("not a text without children", path);
+            return Fail(Problem::NotText, "not a text without children", path);
         text = attribute.text;
         return true;
     }
 
     bool Required(const Attribute *attribute, const std::string &path)
     {
-        return attribute != nullptr || Fail("missing", path);
+        return attribute != nullptr || Fail(Problem::MissingChild, "missing", path);
     }
 
     // Each child must be one of `slots`, at most once.
@@ -83,9 +82,9 @@ class EventReader
             const auto slot =
                 std::find_if(slots.begin(), slots.end(), [&](const Slot &s) { return s.name == Name(child); });
             if (slot == slots.end())
-                return Fail("unknown child", Path(path, child));
+                return Fail(Problem::UnknownChild, "unknown child", Path(path, child));
             if (*slot->found != nullptr)
-                return Fail("written twice", Path(path, child));
+                return Fail(Problem::DuplicateChild, "written twice", Path(path, child));
             *slot->found = &child;
         }
         return true;
@@ -96,7 +95,8 @@ class EventReader
     {
         for (size_t index = 0; index < attribute.children.size(); ++index)
             if (Name(attribute.children[index]) != std::to_string(index))
-                return Fail("list entry " + std::to_string(index) + " is named '" +
+                return Fail(Problem::ListEntryName,
+                            "list entry " + std::to_string(index) + " is named '" +
                                 std::string(Name(attribute.children[index])) + "'",
                             path);
         return Container(attribute, path);
@@ -117,7 +117,7 @@ class EventReader
                 !Container(*common, eventPath + ".common") || !Container(*object, eventPath + ".object"))
                 return false;
             if (!object->children.empty())
-                return Fail("handlers of objects: not supported", eventPath + ".object");
+                return Fail(Problem::ObjectHandlers, "handlers of objects: not supported", eventPath + ".object");
             auto &event = events.emplace_back();
             event.name = state_.names[node.name];
             for (const auto &handler : common->children)
@@ -171,7 +171,8 @@ class EventReader
             !Leaf(*thisObject, path + ".isThisObject", event.isThisObject) || !Indexed(*parameters, path + ".params"))
             return false;
         if (parameters->children.size() != event.format.view().size())
-            return Fail(std::to_string(parameters->children.size()) + " parameters for format '" +
+            return Fail(Problem::ParameterCount,
+                        std::to_string(parameters->children.size()) + " parameters for format '" +
                             std::string(event.format.view()) + "'",
                         path);
         for (const auto &node : parameters->children)
@@ -189,7 +190,7 @@ class EventReader
                 continue;
             }
             if (value || !variable || !indexes)
-                return Fail("neither a value nor a variable with indexes", parameterPath);
+                return Fail(Problem::ParameterShape, "neither a value nor a variable with indexes", parameterPath);
             if (!Leaf(*variable, parameterPath + ".varName", parameter.variable) ||
                 !Indexed(*indexes, parameterPath + ".indexes"))
                 return false;
@@ -201,11 +202,11 @@ class EventReader
     }
 
     const State &state_;
-    std::string &error_;
+    Error &error_;
 };
 } // namespace
 
-bool readEvents(const State &state, Events &events, std::string &error)
+bool readEvents(const State &state, Events &events, Error &error)
 {
     events = Events();
     return EventReader(state, error).Run(events);

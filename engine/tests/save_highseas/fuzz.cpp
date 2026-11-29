@@ -99,10 +99,10 @@ int main(int argc, char **argv)
         }
         }
         storm::save_highseas::SaveFile save;
-        std::string error;
+        storm::save_highseas::Error error;
         if (storm::save_highseas::parse(input, save, error))
             ++parsed;
-        else if (error.empty())
+        else if (error.text.empty())
         {
             std::printf("case %ld: refused without a reason\n", n);
             return 1;

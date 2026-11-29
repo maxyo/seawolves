@@ -139,11 +139,11 @@ bool Dump(const fs::path &path, bool variables)
     std::ifstream in(path, std::ios::binary);
     const std::vector<char> image((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
     hs::SaveFile save;
-    std::string error;
+    hs::Error error;
     std::printf("%s\n  %zu bytes", path.string().c_str(), image.size());
     if (!hs::parse(image, save, error))
     {
-        std::printf("\n  REFUSED: %s\n", error.c_str());
+        std::printf("\n  REFUSED: %s\n", error.text.c_str());
         return false;
     }
     const auto &state = save.state;

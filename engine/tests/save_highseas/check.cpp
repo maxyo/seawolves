@@ -12,23 +12,24 @@
 
 using namespace fixture;
 namespace hs = storm::save_highseas;
-using Catch::Matchers::Contains;
 
 namespace
 {
 std::string Parse(const Bytes &file, hs::SaveFile &save)
 {
-    std::string error;
-    return hs::parse(file, save, error) ? std::string() : error;
+    hs::Error error;
+    return hs::parse(file, save, error) ? std::string() : error.text;
 }
 
-std::string Refusal(const Bytes &file)
+// The reason a file is refused; its text is shown when a check fails.
+hs::Problem Refusal(const Bytes &file)
 {
     hs::SaveFile save;
-    std::string error;
+    hs::Error error;
     REQUIRE_FALSE(hs::parse(file, save, error));
-    REQUIRE_FALSE(error.empty());
-    return error;
+    INFO(error.text);
+    CHECK_FALSE(error.text.empty());
+    return error.problem;
 }
 
 // A state of the fixture's head, the event table and `count` variables written by `variables`.
@@ -164,7 +165,7 @@ TEST_CASE("every value kind reads back")
 TEST_CASE("the description alone, and its pictures")
 {
     hs::Description description;
-    std::string error;
+    hs::Error error;
     const Bytes rgba(960 * 540 * 4, '\x7f');
     REQUIRE(hs::parseDescription(File(EveryKind(), Description("a=1\rb=x=y", rgba)), description, error));
     CHECK(description.pictureFormat == hs::PictureFormat::Rgba960x540);
@@ -178,61 +179,75 @@ TEST_CASE("a state the reader cannot take is refused with its reason")
 {
     struct Case
     {
-        const char *reason;
+        const char *name;
+        hs::Problem problem;
         uint32_t variables;
         std::function<void(Writer &)> write;
     };
     const Case cases[] = {
-        {"unknown value type", 1, [](Writer &w) { w.String("x").Header(0x99, kHeader, 0).Raw(int64_t{0}); }},
-        {"kstring", 1, [](Writer &w) { w.String("x").Header(KString, kHeader, 0).String("a"); }},
-        {"unknown header flags", 1,
+        {"unknown value type", hs::Problem::UnknownType, 1,
+         [](Writer &w) { w.String("x").Header(0x99, kHeader, 0).Raw(int64_t{0}); }},
+        {"kstring", hs::Problem::KString, 1, [](Writer &w) { w.String("x").Header(KString, kHeader, 0).String("a"); }},
+        {"unknown header flags", hs::Problem::UnknownFlags, 1,
          [](Writer &w) { w.String("x").Header(Int, kHeader | kWide | 0x20, 0).Raw(int64_t{0}); }},
-        {"without 0x8", 1, [](Writer &w) { w.String("x").Header(String, 0x10, 0).String("a"); }},
-        {"run time", 1, [](Writer &w) { w.String("x").Header(String, kHeader | 1, 0).String("a"); }},
-        {"without flag 0x2", 1, [](Writer &w) { w.String("x").Header(Int, kHeader, 0).Raw(int64_t{0}); }},
-        {"positive form", 1, [](Writer &w) { w.String("x").Header(String, kHeader, 1).String("a"); }},
-        {"global variable marked wild", 1, [](Writer &w) { w.String("x").Single(String, kWild).String("a"); }},
-        {"without the wild flag", 1,
+        {"without 0x8", hs::Problem::OldNameCodes, 1,
+         [](Writer &w) { w.String("x").Header(String, 0x10, 0).String("a"); }},
+        {"run time", hs::Problem::RunTimeVariable, 1,
+         [](Writer &w) { w.String("x").Header(String, kHeader | 1, 0).String("a"); }},
+        {"without flag 0x2", hs::Problem::NarrowNumbers, 1,
+         [](Writer &w) { w.String("x").Header(Int, kHeader, 0).Raw(int64_t{0}); }},
+        {"positive form", hs::Problem::PositiveCount, 1,
+         [](Writer &w) { w.String("x").Header(String, kHeader, 1).String("a"); }},
+        {"global variable marked wild", hs::Problem::WildGlobal, 1,
+         [](Writer &w) { w.String("x").Single(String, kWild).String("a"); }},
+        {"without the wild flag", hs::Problem::InlineNotWild, 1,
          [](Writer &w) { w.String("x").Single(Ref).VDword(kInline).Single(Int).Raw(int64_t{1}); }},
-        {"bool value", 1, [](Writer &w) { w.String("x").Single(Bool).Raw(int64_t{2}); }},
-        {"no terminating zero", 1, [](Writer &w) { w.String("x").Single(String).VDword(2).Raw('a').Raw('b'); }},
-        {"zero byte inside", 1, [](Writer &w) { w.String("x").Single(String).VDword(3).Raw('a').Raw('\0').Raw('\0'); }},
-        {"not in the name table", 1,
+        {"bool value", hs::Problem::BoolValue, 1, [](Writer &w) { w.String("x").Single(Bool).Raw(int64_t{2}); }},
+        {"no terminating zero", hs::Problem::StringWithoutZero, 1,
+         [](Writer &w) { w.String("x").Single(String).VDword(2).Raw('a').Raw('b'); }},
+        {"zero byte inside", hs::Problem::StringWithZero, 1,
+         [](Writer &w) { w.String("x").Single(String).VDword(3).Raw('a').Raw('\0').Raw('\0'); }},
+        {"not in the name table", hs::Problem::UnknownNameCode, 1,
          [](Writer &w) { w.String("x").Single(Object).Raw(uint64_t{0}).Attribute(0, 0x12345678, "a"); }},
-        {"attribute holds 2", 1,
+        {"attribute holds 2", hs::Problem::HoldsValue, 1,
          [](Writer &w) { w.String("x").Single(Object).Raw(uint64_t{0}).VDword(0).VDword(Code("hero")).VDword(2); }},
-        {"held value marker", 1,
+        {"held value marker", hs::Problem::HeldMarker, 1,
          [](Writer &w) {
              w.String("x").Single(Object).Raw(uint64_t{0}).HoldingAttribute(0, Code("hero")).VDword(kEmpty);
          }},
-        {"observers", 1,
+        {"observers", hs::Problem::Observers, 1,
          [](Writer &w) {
              w.String("x").Single(Object).Raw(uint64_t{0}).VDword(0).VDword(Code("hero")).VDword(0).String("a");
              w.VDword(1).String("Fn");
          }},
-        {"not written yet", 1, [](Writer &w) { w.String("x").Single(Ref).VDword(kEarlier).VDword(0); }},
-        {"by index", 1, [](Writer &w) { w.String("x").Single(Ref).VDword(0x100000).VDword(0); }},
-        {"reference name is empty", 1,
+        {"not written yet", hs::Problem::UnwrittenWildId, 1,
+         [](Writer &w) { w.String("x").Single(Ref).VDword(kEarlier).VDword(0); }},
+        {"by index", hs::Problem::ReferenceByIndex, 1,
+         [](Writer &w) { w.String("x").Single(Ref).VDword(0x100000).VDword(0); }},
+        {"reference name is empty", hs::Problem::EmptyName, 1,
          [](Writer &w) { w.String("x").Single(Ref).VDword(kByName).VDword(0).String(std::nullopt); }},
-        {"saved twice", 2,
+        {"saved twice", hs::Problem::DuplicateVariable, 2,
          [](Writer &w) {
              w.String("x").Single(String).String("a");
              w.String("x").Single(String).String("b");
          }},
-        {"variable name is empty", 1, [](Writer &w) { w.String("").Single(String).String("a"); }},
-        {"after the last variable", 1, [](Writer &w) { w.String("x").Single(String).String("a").Raw('\0'); }},
-        {"elements do not fit", 1, [](Writer &w) { w.String("x").Array(Int, 3).Raw(int64_t{0}).Raw(int64_t{0}); }},
-        {"child attributes do not fit", 1,
+        {"variable name is empty", hs::Problem::EmptyName, 1,
+         [](Writer &w) { w.String("").Single(String).String("a"); }},
+        {"after the last variable", hs::Problem::BytesAfterVariables, 1,
+         [](Writer &w) { w.String("x").Single(String).String("a").Raw('\0'); }},
+        {"elements do not fit", hs::Problem::CountTooLarge, 1,
+         [](Writer &w) { w.String("x").Array(Int, 3).Raw(int64_t{0}).Raw(int64_t{0}); }},
+        {"child attributes do not fit", hs::Problem::CountTooLarge, 1,
          [](Writer &w) { w.String("x").Single(Object).Raw(uint64_t{0}).Attribute(100000, Code("hero"), "a"); }},
-        {"variables do not fit", 100000, [](Writer &) {}},
-        {"values nested deeper", 1,
+        {"variables do not fit", hs::Problem::CountTooLarge, 100000, [](Writer &) {}},
+        {"values nested deeper", hs::Problem::TooDeep, 1,
          [](Writer &w) {
              w.String("x").Single(Ref);
              for (int depth = 0; depth < 600; ++depth)
                  w.VDword(kInline).Single(Ref, kWild);
              w.VDword(kEmpty);
          }},
-        {"attributes nested deeper", 1,
+        {"attributes nested deeper", hs::Problem::TooDeep, 1,
          [](Writer &w) {
              w.String("x").Single(Object).Raw(uint64_t{0});
              for (int depth = 0; depth < 600; ++depth)
@@ -242,8 +257,8 @@ TEST_CASE("a state the reader cannot take is refused with its reason")
     };
     for (const auto &c : cases)
     {
-        INFO(c.reason);
-        CHECK_THAT(Refusal(File(StateWith(c.variables, c.write))), Contains(c.reason));
+        INFO(c.name);
+        CHECK(Refusal(File(StateWith(c.variables, c.write))) == c.problem);
     }
 }
 
@@ -251,13 +266,13 @@ TEST_CASE("a damaged head is refused")
 {
     Writer duplicate;
     duplicate.String("Program\\").VDword(2).String("Hero").String("hero");
-    CHECK_THAT(Refusal(File(duplicate.bytes)), Contains("twice"));
+    CHECK(Refusal(File(duplicate.bytes)) == hs::Problem::DuplicateName);
     Writer nullName;
     nullName.String("Program\\").VDword(1).String(std::nullopt).VDword(0);
-    CHECK_THAT(Refusal(File(nullName.bytes)), Contains("null name"));
+    CHECK(Refusal(File(nullName.bytes)) == hs::Problem::NullName);
     Writer noProgram;
     noProgram.String(std::nullopt);
-    CHECK_THAT(Refusal(File(noProgram.bytes)), Contains("program directory is empty"));
+    CHECK(Refusal(File(noProgram.bytes)) == hs::Problem::EmptyName);
 }
 
 TEST_CASE("an event table the reader does not know is refused")
@@ -272,69 +287,60 @@ TEST_CASE("an event table the reader does not know is refused")
     Writer noEvents;
     Head(noEvents, 1);
     noEvents.String("x").Single(String).String("a");
-    CHECK_THAT(Refusal(File(noEvents.bytes)), Contains("no __eventsData"));
+    CHECK(Refusal(File(noEvents.bytes)) == hs::Problem::NoEvents);
     Writer notObject;
     Head(notObject, 1);
     notObject.String("__eventsData").Single(String).String("a");
-    CHECK_THAT(Refusal(File(notObject.bytes)), Contains("not one object"));
-    CHECK_THAT(Refusal(events([](Writer &w) {
-                   w.Attribute(2, Code("__eventsData"), std::nullopt);
-                   w.Attribute(0, Code("eventTable"), std::nullopt).Attribute(0, Code("eventTable"), std::nullopt);
-               })),
-               Contains("written twice"));
-    CHECK_THAT(Refusal(events([](Writer &w) {
-                   w.Attribute(1, Code("__eventsData"), std::nullopt).Attribute(0, Code("eventTable"), std::nullopt);
-               })),
-               Contains("missing"));
-    CHECK_THAT(Refusal(events([](Writer &w) {
-                   w.Attribute(2, Code("__eventsData"), std::nullopt).Attribute(0, Code("eventTable"), "x");
-                   w.Attribute(0, Code("postEventTable"), std::nullopt);
-               })),
-               Contains("a group holds a value"));
-    CHECK_THAT(Refusal(events([](Writer &w) {
-                   w.Attribute(2, Code("__eventsData"), std::nullopt).Attribute(0, Code("eventTable"), std::nullopt);
-                   w.Attribute(1, Code("postEventTable"), std::nullopt).Attribute(2, Code("0"), std::nullopt);
-                   w.Attribute(0, Code("nPeriod"), std::nullopt).Attribute(0, Code("pEventName"), "Tick");
-               })),
-               Contains("not a text without children"));
-    CHECK_THAT(Refusal(events([](Writer &w) {
-                   w.Attribute(2, Code("__eventsData"), std::nullopt).Attribute(0, Code("eventTable"), std::nullopt);
-                   w.Attribute(1, Code("postEventTable"), std::nullopt).Attribute(3, Code("0"), std::nullopt);
-                   w.Attribute(0, Code("nPeriod"), "1").Attribute(0, Code("pEventName"), "Tick");
-                   w.Attribute(3, Code("pEventMsg"), std::nullopt);
-                   w.Attribute(0, Code("format"), "l").Attribute(0, Code("isThisObject"), "0");
-                   w.Attribute(1, Code("params"), std::nullopt).Attribute(0, Code("0"), std::nullopt);
-               })),
-               Contains("neither a value nor a variable"));
-    CHECK_THAT(Refusal(events([](Writer &w) {
-                   w.Attribute(3, Code("__eventsData"), std::nullopt);
-                   w.Attribute(0, Code("eventTable"), std::nullopt).Attribute(0, Code("postEventTable"), std::nullopt);
-                   w.Attribute(0, Code("hero"), std::nullopt);
-               })),
-               Contains("unknown child"));
-    CHECK_THAT(Refusal(events([](Writer &w) {
-                   w.Attribute(2, Code("__eventsData"), std::nullopt).Attribute(1, Code("eventTable"), std::nullopt);
-                   w.Attribute(2, Code("Tick"), std::nullopt).Attribute(0, Code("common"), std::nullopt);
-                   w.Attribute(1, Code("object"), std::nullopt).Attribute(0, Code("0"), std::nullopt);
-                   w.Attribute(0, Code("postEventTable"), std::nullopt);
-               })),
-               Contains("handlers of objects"));
-    CHECK_THAT(Refusal(events([](Writer &w) {
-                   w.Attribute(2, Code("__eventsData"), std::nullopt).Attribute(0, Code("eventTable"), std::nullopt);
-                   w.Attribute(1, Code("postEventTable"), std::nullopt).Attribute(3, Code("0"), std::nullopt);
-                   w.Attribute(0, Code("nPeriod"), "1").Attribute(0, Code("pEventName"), "Tick");
-                   w.Attribute(3, Code("pEventMsg"), std::nullopt);
-                   w.Attribute(0, Code("format"), "ll").Attribute(0, Code("isThisObject"), "0");
-                   w.Attribute(1, Code("params"), std::nullopt);
-                   w.Attribute(1, Code("0"), std::nullopt).Attribute(0, Code("value"), "1");
-               })),
-               Contains("parameters for format"));
-    CHECK_THAT(Refusal(events([](Writer &w) {
-                   w.Attribute(2, Code("__eventsData"), std::nullopt).Attribute(0, Code("eventTable"), std::nullopt);
-                   w.Attribute(1, Code("postEventTable"), std::nullopt).Attribute(2, Code("1"), std::nullopt);
-                   w.Attribute(0, Code("nPeriod"), "1").Attribute(0, Code("pEventName"), "Tick");
-               })),
-               Contains("list entry 0"));
+    CHECK(Refusal(File(notObject.bytes)) == hs::Problem::EventsNotObject);
+    CHECK(Refusal(events([](Writer &w) {
+              w.Attribute(2, Code("__eventsData"), std::nullopt);
+              w.Attribute(0, Code("eventTable"), std::nullopt).Attribute(0, Code("eventTable"), std::nullopt);
+          })) == hs::Problem::DuplicateChild);
+    CHECK(Refusal(events([](Writer &w) {
+              w.Attribute(1, Code("__eventsData"), std::nullopt).Attribute(0, Code("eventTable"), std::nullopt);
+          })) == hs::Problem::MissingChild);
+    CHECK(Refusal(events([](Writer &w) {
+              w.Attribute(2, Code("__eventsData"), std::nullopt).Attribute(0, Code("eventTable"), "x");
+              w.Attribute(0, Code("postEventTable"), std::nullopt);
+          })) == hs::Problem::GroupHoldsValue);
+    CHECK(Refusal(events([](Writer &w) {
+              w.Attribute(2, Code("__eventsData"), std::nullopt).Attribute(0, Code("eventTable"), std::nullopt);
+              w.Attribute(1, Code("postEventTable"), std::nullopt).Attribute(2, Code("0"), std::nullopt);
+              w.Attribute(0, Code("nPeriod"), std::nullopt).Attribute(0, Code("pEventName"), "Tick");
+          })) == hs::Problem::NotText);
+    CHECK(Refusal(events([](Writer &w) {
+              w.Attribute(2, Code("__eventsData"), std::nullopt).Attribute(0, Code("eventTable"), std::nullopt);
+              w.Attribute(1, Code("postEventTable"), std::nullopt).Attribute(3, Code("0"), std::nullopt);
+              w.Attribute(0, Code("nPeriod"), "1").Attribute(0, Code("pEventName"), "Tick");
+              w.Attribute(3, Code("pEventMsg"), std::nullopt);
+              w.Attribute(0, Code("format"), "l").Attribute(0, Code("isThisObject"), "0");
+              w.Attribute(1, Code("params"), std::nullopt).Attribute(0, Code("0"), std::nullopt);
+          })) == hs::Problem::ParameterShape);
+    CHECK(Refusal(events([](Writer &w) {
+              w.Attribute(3, Code("__eventsData"), std::nullopt);
+              w.Attribute(0, Code("eventTable"), std::nullopt).Attribute(0, Code("postEventTable"), std::nullopt);
+              w.Attribute(0, Code("hero"), std::nullopt);
+          })) == hs::Problem::UnknownChild);
+    CHECK(Refusal(events([](Writer &w) {
+              w.Attribute(2, Code("__eventsData"), std::nullopt).Attribute(1, Code("eventTable"), std::nullopt);
+              w.Attribute(2, Code("Tick"), std::nullopt).Attribute(0, Code("common"), std::nullopt);
+              w.Attribute(1, Code("object"), std::nullopt).Attribute(0, Code("0"), std::nullopt);
+              w.Attribute(0, Code("postEventTable"), std::nullopt);
+          })) == hs::Problem::ObjectHandlers);
+    CHECK(Refusal(events([](Writer &w) {
+              w.Attribute(2, Code("__eventsData"), std::nullopt).Attribute(0, Code("eventTable"), std::nullopt);
+              w.Attribute(1, Code("postEventTable"), std::nullopt).Attribute(3, Code("0"), std::nullopt);
+              w.Attribute(0, Code("nPeriod"), "1").Attribute(0, Code("pEventName"), "Tick");
+              w.Attribute(3, Code("pEventMsg"), std::nullopt);
+              w.Attribute(0, Code("format"), "ll").Attribute(0, Code("isThisObject"), "0");
+              w.Attribute(1, Code("params"), std::nullopt);
+              w.Attribute(1, Code("0"), std::nullopt).Attribute(0, Code("value"), "1");
+          })) == hs::Problem::ParameterCount);
+    CHECK(Refusal(events([](Writer &w) {
+              w.Attribute(2, Code("__eventsData"), std::nullopt).Attribute(0, Code("eventTable"), std::nullopt);
+              w.Attribute(1, Code("postEventTable"), std::nullopt).Attribute(2, Code("1"), std::nullopt);
+              w.Attribute(0, Code("nPeriod"), "1").Attribute(0, Code("pEventName"), "Tick");
+          })) == hs::Problem::ListEntryName);
 }
 
 TEST_CASE("a damaged file around the state is refused")
@@ -353,23 +359,22 @@ TEST_CASE("a damaged file around the state is refused")
     std::memcpy(&extOffset, good.data() + 32, 4);
     std::memcpy(&packedSize, good.data() + 44, 4);
 
-    CHECK_THAT(Refusal(Bytes(good.begin(), good.begin() + 40)), Contains("shorter than the header"));
-    CHECK_THAT(Refusal(patched(40, static_cast<uint32_t>(state.size() + 1))),
-               Contains("not " + std::to_string(state.size() + 1)));
+    CHECK(Refusal(Bytes(good.begin(), good.begin() + 40)) == hs::Problem::FileTooShort);
+    CHECK(Refusal(patched(40, static_cast<uint32_t>(state.size() + 1))) == hs::Problem::UnpackedSizeMismatch);
     Bytes zlibFile = File(state, description, Pack::Zlib);
     const uint32_t longer = static_cast<uint32_t>(state.size() + 1);
     std::memcpy(zlibFile.data() + 40, &longer, sizeof(longer));
-    CHECK_THAT(Refusal(zlibFile), Contains("not " + std::to_string(longer)));
-    CHECK_THAT(Refusal(patched(40, 0)), Contains("out of range"));
-    CHECK_THAT(Refusal(patched(40, 0x7fffffff)), Contains("out of range"));
-    CHECK_THAT(Refusal(patched(40, packedSize * 32768 + 1)), Contains("cannot come from"));
-    CHECK_THAT(Refusal(patched(32, extOffset + 1)), Contains("not the end of the packed state"));
-    CHECK_THAT(Refusal(patched(extOffset, 1)), Contains("is not the"));
-    CHECK_THAT(Refusal(patched(36, static_cast<uint32_t>(description.size() + 1))), Contains("description"));
-    CHECK_THAT(Refusal(patched(36, 4)), Contains("shorter than the description's sizes"));
+    CHECK(Refusal(zlibFile) == hs::Problem::UnpackedSizeMismatch);
+    CHECK(Refusal(patched(40, 0)) == hs::Problem::UnpackedSizeRange);
+    CHECK(Refusal(patched(40, 0x7fffffff)) == hs::Problem::UnpackedSizeRange);
+    CHECK(Refusal(patched(40, packedSize * 32768 + 1)) == hs::Problem::ImpossibleRatio);
+    CHECK(Refusal(patched(32, extOffset + 1)) == hs::Problem::ExtOffset);
+    CHECK(Refusal(patched(extOffset, 1)) == hs::Problem::DescriptionPackedSize);
+    CHECK(Refusal(patched(36, static_cast<uint32_t>(description.size() + 1))) == hs::Problem::UnpackedSizeMismatch);
+    CHECK(Refusal(patched(36, 4)) == hs::Problem::UnpackedSizeRange);
     Bytes notPacked = good;
     notPacked[48] = 'x';
-    CHECK_THAT(Refusal(notPacked), Contains("neither zstd nor zlib"));
+    CHECK(Refusal(notPacked) == hs::Problem::UnknownCompression);
 
     // Two zstd frames where one is expected, and a zlib stream followed by a stray byte.
     Bytes twoFrames = Zstd(state);
@@ -389,29 +394,29 @@ TEST_CASE("a damaged file around the state is refused")
         w.bytes.insert(w.bytes.end(), packedDescription.begin(), packedDescription.end());
         return w.bytes;
     };
-    CHECK_THAT(Refusal(wrap(twoFrames, static_cast<uint32_t>(state.size()))), Contains("not one zstd frame"));
+    CHECK(Refusal(wrap(twoFrames, static_cast<uint32_t>(state.size()))) == hs::Problem::NotOneFrame);
     Bytes trailing = Zlib(state);
     trailing.push_back('\0');
-    CHECK_THAT(Refusal(wrap(trailing, static_cast<uint32_t>(state.size()))), Contains("follow the stream"));
+    CHECK(Refusal(wrap(trailing, static_cast<uint32_t>(state.size()))) == hs::Problem::BytesAfterStream);
     Bytes cut = Zlib(state);
     cut.resize(cut.size() - 4);
-    CHECK_THAT(Refusal(wrap(cut, static_cast<uint32_t>(state.size()))), Contains("zlib"));
+    CHECK(Refusal(wrap(cut, static_cast<uint32_t>(state.size()))) == hs::Problem::UnpackedSizeMismatch);
 }
 
 TEST_CASE("a description the reader cannot take is refused")
 {
     const Bytes state = StateWith(0, [](Writer &) {});
     const auto refusal = [&](const Bytes &description) { return Refusal(File(state, description)); };
-    CHECK_THAT(refusal(Description("a=1\r", Bytes(256 * 256 * 4, '\0'))), Contains("256x256"));
-    CHECK_THAT(refusal(Description("a=1\r", Bytes(1000, '\0'))), Contains("neither JPEG nor 960x540"));
-    CHECK_THAT(refusal(Description("a=1\rnot a pair\r", {})), Contains("is not key=value"));
-    CHECK_THAT(refusal(Description("a=1\ra=2\r", {})), Contains("written twice"));
+    CHECK(refusal(Description("a=1\r", Bytes(256 * 256 * 4, '\0'))) == hs::Problem::OldestPicture);
+    CHECK(refusal(Description("a=1\r", Bytes(1000, '\0'))) == hs::Problem::UnknownPicture);
+    CHECK(refusal(Description("a=1\rnot a pair\r", {})) == hs::Problem::NotKeyValue);
+    CHECK(refusal(Description("a=1\ra=2\r", {})) == hs::Problem::DuplicateKey);
     Writer sizes;
     sizes.Raw(uint32_t{4}).Raw(uint32_t{0}).Raw('a').Raw('=').Raw('1').Raw('\0').Raw('x');
-    CHECK_THAT(refusal(sizes.bytes), Contains("do not fill"));
+    CHECK(refusal(sizes.bytes) == hs::Problem::DescriptionSizes);
     Writer noZero;
     noZero.Raw(uint32_t{3}).Raw(uint32_t{0}).Raw('a').Raw('=').Raw('1');
-    CHECK_THAT(refusal(noZero.bytes), Contains("zero byte"));
+    CHECK(refusal(noZero.bytes) == hs::Problem::DescriptionText);
 }
 
 TEST_CASE("every prefix of a file, of its state and of its description is refused")
@@ -421,7 +426,7 @@ TEST_CASE("every prefix of a file, of its state and of its description is refuse
     const Bytes file = File(state, description);
     hs::SaveFile save;
     REQUIRE(Parse(file, save) == "");
-    std::string error;
+    hs::Error error;
     for (size_t size = 0; size < file.size(); ++size)
     {
         INFO("file prefix " << size);
