@@ -170,7 +170,10 @@ void BATTLE_INTERFACE::Realize(uint32_t delta_time)
                 m_ImagesInfo.Draw();
 
             if (m_bShowCommandMenu)
+            {
                 m_pShipIcon->Draw();
+                m_pShipIcon->DrawTargetPanel();
+            }
 #endif
 #ifdef STORM_TOUCH_UI
             // The touch orders panel covers the open command menu: the native navigator and its

@@ -305,8 +305,21 @@ void BIShipIcon::Init(ATTRIBUTES *pRoot, ATTRIBUTES *pA)
     }
 
     m_flagship.reset();
+    m_targetPanel.reset();
     if (pA && pA->GetAttribute("shipstatemctexturename"))
+    {
         ReadFlagship(pA);
+        BITargetPanel::Style style;
+        style.sailorFont = m_idSailorFont;
+        style.sailorColor = m_dwSailorFontColor;
+        style.sailorScale = m_flagship->sailorScale;
+        style.nameFont = m_idShipNameFont;
+        style.nameColor = m_dwShipNameFontColor;
+        style.nameScale = m_fShipNameFontScale;
+        style.iconSize = m_flagship->shipSize.x;
+        style.top = pA->GetAttributeAsFloat("targetpaneltop", 0.f);
+        m_targetPanel = std::make_unique<BITargetPanel>(m_pRS, style);
+    }
 
     SetUpdate();
 }
@@ -487,6 +500,7 @@ void BIShipIcon::Release()
         TEXTURE_RELEASE(m_pRS, m_flagship->stateTexture);
         m_flagship.reset();
     }
+    m_targetPanel.reset();
     VERTEX_BUFFER_RELEASE(m_pRS, m_nVBufID);
     INDEX_BUFFER_RELEASE(m_pRS, m_nIBufID);
     FONT_RELEASE(m_pRS, m_idSailorFont);
@@ -710,6 +724,12 @@ void BIShipIcon::FillFlagshipVertexBuffer(BI_COLOR_VERTEX *pV)
                                  n == 0 ? at(m_Ship[0].pntPos, f.classOffset) : m_Ship[n].pntPos + m_pntShipClassOffset,
                                  n == 0 ? f.classSize : m_pntShipClassIconSize);
     }
+}
+
+void BIShipIcon::DrawTargetPanel()
+{
+    if (m_targetPanel)
+        m_targetPanel->Draw();
 }
 
 void BIShipIcon::DrawFlagship()

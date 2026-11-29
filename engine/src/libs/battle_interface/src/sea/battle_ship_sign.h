@@ -2,6 +2,8 @@
 
 #include "bi_defines.h"
 #include "ships_list.h"
+#include "target_panel.h"
+#include <memory>
 #include <optional>
 #include <string>
 #include <utility>
@@ -65,6 +67,8 @@ class BIShipIcon
     ~BIShipIcon();
 
     void Draw();
+    // The panel of the target the player's cannons are on (scripts with a flagship sign and BI_GetTargetPanelData).
+    void DrawTargetPanel();
     void Init(ATTRIBUTES *pRoot, ATTRIBUTES *pA);
 
     size_t AddTexture(const char *pcTextureName, int32_t nCols, int32_t nRows) const;
@@ -129,6 +133,7 @@ class BIShipIcon
     void FillFlagshipVertexBuffer(BI_COLOR_VERTEX *pV);
     void DrawFlagship();
     std::optional<BIFlagshipSign> m_flagship;
+    std::unique_ptr<BITargetPanel> m_targetPanel;
     bool m_bFlagshipStatesShown = true;
 
     VRenderer *m_pRS;

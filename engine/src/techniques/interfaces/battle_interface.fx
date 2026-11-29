@@ -331,6 +331,35 @@ technique battle_tex_col_Rectangle
     }
 }
 
+// The newer games' panels: the vertex colour tints the texture as it is (no doubling).
+technique battle_tex_modulate_Rectangle
+{
+    pass p0
+    {
+        CullMode = none;
+        Lighting = false;
+        FogEnable = false;
+        SrcBlend = srcalpha;
+        DestBlend = invsrcalpha;
+        AlphaTestEnable = false;
+        AlphaBlendEnable = true;
+        ZEnable = false;
+        ColorVertex = true;
+        addressu[0] = clamp;
+        addressv[0] = clamp;
+
+        ColorOp[0] = modulate;
+        ColorArg1[0] = texture;
+        ColorArg2[0] = diffuse;
+
+        AlphaOp[0] = modulate;
+        AlphaArg1[0] = texture;
+        AlphaArg2[0] = diffuse;
+
+        ColorOp[1] = disable;
+    }
+}
+
 technique battle_shippointer
 {
     pass p0
