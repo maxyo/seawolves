@@ -340,6 +340,9 @@ TEST_CASE("a game's FFT settings make the sea: their patches, clocks, heights an
     CHECK(strong > HeightVariance(sea.spectra));
     CHECK(HeightVariance(sea.spectra) > calm_variance);
     CHECK(FftCascadeStrength(1, 12.5f) == Approx(1.3f)); // main: full from half strength (12.5 m/s)
+    other = input;
+    other.fft->cascades[1].intensity *= 2.0f;
+    CHECK(HeightVariance({BuildSea(other, layout).spectra[1]}) == Approx(4.0 * HeightVariance({sea.spectra[1]})));
     CHECK(FftCascadeStrength(0, 7.0f) == Approx(0.33f * 1.3f));
     // Downwind waves stand higher than crosswind ones in the macro cascade (all on the wind's line, none against).
     const auto at = [&](int x, int y) { return std::norm(sea.spectra[0].amplitude[static_cast<size_t>(y) * 64 + x]); };

@@ -129,9 +129,10 @@ CascadeSpectrum FftSpectrum(const FftSea &sea, size_t c, const Cascade &cascade,
         engine.long_cutoff > 0.0f ? 2.0 * std::numbers::pi / (engine.long_cutoff * kFftWorldScale) : 0.0;
     const double angle = direction + engine.turn;
     const double wx = std::cos(angle), wz = std::sin(angle);
-    // The game's transform scales heights by 1 / (128 N) for its N x N texture; displacement factor and strength.
-    const double scale =
-        kFftDisplacement / kFftWorldScale * FftCascadeStrength(c, wind_speed) / (128.0 * engine.reference_size);
+    // The game's transform scales heights by 1 / (128 N) for its N x N texture; the displacement factor, the wind's
+    // strength and the cascade's intensity.
+    const double scale = kFftDisplacement / kFftWorldScale * FftCascadeStrength(c, wind_speed) * settings.intensity /
+                         (128.0 * engine.reference_size);
     CascadeSpectrum spectrum;
     spectrum.amplitude.assign(static_cast<size_t>(n) * n, {});
     spectrum.omega.assign(spectrum.amplitude.size(), 0.0f);
