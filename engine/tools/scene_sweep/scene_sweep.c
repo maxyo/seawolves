@@ -234,6 +234,11 @@ void SceneSweep_ApplyVariant(int index)
 			SceneSweep_Fail("pos=: the hero cannot stand there");
 			return;
 		}
+		// The teleport lifts only his position to the floor, not his model: with the game's time standing still the
+		// model would stay under the ground, so he is put once more where he now stands.
+		float px, py, pz;
+		GetCharacterPos(pchar, &px, &py, &pz);
+		SendMessage(pchar, "lfff", 30210, px, py, pz);
 		SceneSweepEvent("variant " + index + " pos " + SceneSweepVariantPos(0) + " " + SceneSweepVariantPos(1));
 	}
 	// look=<degrees>: in a location, from 6 m above the hero and 4 m behind him towards that azimuth (from +x towards
