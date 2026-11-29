@@ -725,6 +725,12 @@ void TouchCharacter_Build()
 		aref subject, people;
 		makearef(subject, view.subject);
 		makearef(people, game.people);
+		if (CheckAttribute(game, "peopleTabs"))
+		{
+			aref tabs;
+			makearef(tabs, game.peopleTabs);
+			TouchLib_SubjectTabs(subject, tabs, sti(TouchCharacter.open));
+		}
 		TouchLib_Subject(subject, people, sti(game.shown), sti(TouchCharacter.open));
 		TouchLib_SubjectOn(people, sti(TouchCharacter.open));
 	}
@@ -825,6 +831,13 @@ void TouchCharacter_Tap()
 	{
 		aref people, subject;
 		makearef(people, game.people);
+		if (id == "header-subjects-tabs")
+		{
+			// The game refills its list with the tab's people; the list stays open on them.
+			TouchAdpCharacter_PeopleTab(ui, UiAmount(value, "the people tab"));
+			UiHold();
+			return;
+		}
 		int person = TouchLib_SubjectTap(&TouchCharacter, id, verb, sti(game.shown), people);
 		if (person >= 0)
 		{

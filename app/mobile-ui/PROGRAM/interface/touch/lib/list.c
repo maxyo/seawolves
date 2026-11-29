@@ -300,10 +300,12 @@ void TouchLib_Subject(aref view, aref people, int shown, bool open)
 	if (count > 1) view.sub = (shown + 1) + " " + UiText("common.of") + " " + count;
 	view.prev = shown > 0;
 	view.next = shown + 1 < count;
-	view.list = count > 1;
+	// Tabs over the people (TouchLib_SubjectTabs, laid first) list one person too.
+	bool listed = count > 1 || CheckAttribute(view, "tabs");
+	view.list = listed;
 	// The list is written closed too: a prediction is a change laid over later views, whose list may be either.
-	view.open = open && count > 1;
-	if (count < 2) return;
+	view.open = open && listed;
+	if (!listed) return;
 	view.title = UiText("hero.subjects");
 	DeleteAttribute(view, "rows");
 	aref rows;
@@ -328,13 +330,34 @@ void TouchLib_Subject(aref view, aref people, int shown, bool open)
 	}
 }
 
+// The game's tabs over the people (entries {label, selected, can}) in the open list, laid before TouchLib_Subject:
+// the list opens with one person too. Its event: header-subjects-tabs select <k>.
+void TouchLib_SubjectTabs(aref view, aref tabs, bool open)
+{
+	DeleteAttribute(view, "tabs");
+	int count = GetAttributesNum(tabs);
+	if (count == 0) return;
+	aref list, tab, at;
+	makearef(list, view.tabs);
+	for (int k = 0; k < count; k++)
+	{
+		tab = GetAttributeN(tabs, k);
+		at = TouchLib_Add(list, "t");
+		at.id = "" + k;
+		at.label = tab.label;
+		at.selected = sti(tab.selected);
+		at.disabled = !sti(tab.can);
+	}
+	if (open) UiOn("header-subjects-tabs", "select");
+}
+
 void TouchLib_SubjectOn(aref people, bool open)
 {
 	UiOn("header", "subject-prev");
 	UiOn("header", "subject-next");
 	UiOn("header", "subject-list");
 	int count = GetAttributesNum(people);
-	if (!open || count < 2) return;
+	if (!open) return;
 	for (int k = 0; k < count; k++)
 	{
 		aref person = GetAttributeN(people, k);

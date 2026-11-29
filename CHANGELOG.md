@@ -4,6 +4,8 @@
 
 **Русский**
 
+- Caribbean Legend: в способностях — портрет героя и вкладки «Офицеры» и «Пассажиры» игры в списке людей; из окон
+  героя открываются способности и экономика, когда игра их показывает.
 - Caribbean Legend: на суше на сенсорном экране — кнопка бега (удерживать; в бою с джойстиком назад или вбок —
   уклонение, как клавишей в самой игре) и кнопка, показывающая и скрывающая трекер заданий игры.
 - Caribbean Legend: в море на сенсорном экране — кнопка прицеливания орудий (камера прицела игры; поворот и дальность
@@ -355,6 +357,8 @@
 
 **English**
 
+- Caribbean Legend: the abilities show the hero's portrait and the people list has the game's officers and passengers
+  tabs; the hero windows open the abilities and the economics when the game shows them.
 - Caribbean Legend: on land the touch screen has a sprint button (held; in a fight, with the stick pulled back or
   aside, a dodge, as the game's key does) and a button that shows and hides the game's quest tracker.
 - Caribbean Legend: at sea the touch screen has a button to aim the guns (the game's aiming camera; a drag turns the

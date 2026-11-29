@@ -9,6 +9,8 @@
 //   title; full (the hero's window: people, officers, sections); sections.<id> (the hero sections the hero's window opens from here, as in contracts/journal.c)
 //   people.p<k>.{key, label, meta (the captions of their slots), image (picture, "" none)}; shown (k the game shows, -1
 //     none listed); waiting (the game is still to show the person picked: this build is a step)
+//   peopleTabs.t<k>.{label, selected, can} (the game's tabs over its people list, as officers and passengers; absent
+//     where its window has none): the people are the shown tab's
 //   card.{name, rank (caption), rankValue, portrait (texture, "" none), health.{now, max}, energy.{now, max},
 //     healthWord ("" none), healthCaption, healthBad, standing.{caption, value ("" none), authority (bool)},
 //     salary (0 none), facts (the game's other figures, a line each: "caption: value")}
@@ -31,6 +33,7 @@ extern void TouchAdpCharacter_State(aref ui, aref out);
 // out.{text, base, steps.s<k>.{kind, label, value, a1, a2, a3}}; no steps when the value is the base.
 extern void TouchAdpCharacter_Help(aref ui, string table, int row, aref out);
 extern void TouchAdpCharacter_Person(aref ui, int person);              // another person shown
+extern void TouchAdpCharacter_PeopleTab(aref ui, int tab);              // tab k of peopleTabs shown
 extern void TouchAdpCharacter_Group(aref ui, bool ship);                // the game's perk group shown
 extern void TouchAdpCharacter_Skill(aref ui, string table, int row, bool up); // a point put in or taken back
 extern void TouchAdpCharacter_Learn(aref ui, string perk);              // the game asked to learn the perk

@@ -1091,7 +1091,11 @@
               "navigator": "wheel", "boatswain": "grapple", "cannoner": "cannon", "doctor": "medicine",
               "treasurer": "commerce", "carpenter": "repair"
             },
-            "fighters": {"f0": "axe", "f1": "rapier", "f2": "sabre"}
+            "fighters": {"f0": "axe", "f1": "rapier", "f2": "sabre"},
+            "peopleTabs": {
+              "t1": {"button": "TABBTN_SCROLL_1", "caption": "TABSTR_SCROLL_1"},
+              "t2": {"button": "TABBTN_SCROLL_2", "caption": "TABSTR_SCROLL_2"}
+            }
           }
         }
       ]

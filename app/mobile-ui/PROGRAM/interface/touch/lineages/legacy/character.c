@@ -360,6 +360,7 @@ void TouchAdpCharacter_State(aref ui, aref out)
 	out.waiting = false;
 	if (sti(out.full))
 	{
+		TouchLegCharacter_PeopleTabs(ui, out);
 		int listed = TouchLegLib_People(model, out);
 		out.shown = TouchLegCharacter_Shown(model, out, listed);
 		aref person = TouchLib_Item(out, "people", sti(out.shown));
@@ -507,6 +508,33 @@ void TouchAdpCharacter_Person(aref ui, int person)
 	TouchLegLib_People(model, &state);
 	TouchLegCharacter_Step("", "", "");
 	TouchLegLib_PickPerson(model, &state, person);
+}
+
+// The game's tabs over its people list (the binding's peopleTabs.t<k>.{button, caption}), the shown one as the game
+// draws it.
+void TouchLegCharacter_PeopleTabs(aref ui, aref out)
+{
+	if (!CheckAttribute(ui, "data.peopleTabs")) return;
+	aref model = TouchLegLib_Model(ui);
+	aref tabs, tab, at, list;
+	makearef(tabs, ui.data.peopleTabs);
+	makearef(list, out.peopleTabs);
+	for (int k = 0; k < GetAttributesNum(tabs); k++)
+	{
+		tab = GetAttributeN(tabs, k);
+		at = TouchLib_Add(list, "t");
+		at.label = UiOneLine(TouchLegLib_Label(model, tab.caption));
+		at.selected = TouchLegLib_TabShown(model, tab.button);
+		at.can = UiOffers(tab.button, "press");
+	}
+}
+
+void TouchAdpCharacter_PeopleTab(aref ui, int tab)
+{
+	aref button = TouchLib_Item(ui, "data.peopleTabs", tab);
+	TouchLegCharacter_Step("", "", "");
+	TouchAdpCharacterWindow_Drop();
+	UiSend(button.button, "press", "");
 }
 
 void TouchAdpCharacter_Group(aref ui, bool ship)

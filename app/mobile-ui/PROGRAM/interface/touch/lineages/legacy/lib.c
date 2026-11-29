@@ -358,11 +358,12 @@ bool TouchLegLib_Purse(aref model, aref out)
 }
 
 // The hero sections and the buttons that open them, by the window's names: each a list of candidates, each name
-// also with the suffix "_2" (Caribbean Legend's section buttons; its inventory is the items' section).
+// also with the suffix "_2" (Caribbean Legend's section buttons; its abilities are the hero's section, its economics
+// the trade book's, its inventory the items').
 void TouchLegLib_SectionNodes(aref out)
 {
-	object nodes = {hero = "I_CHARACTER", ship = "I_SHIP", journal = "I_QUESTBOOK", tradebook = "I_TRADEBOOK",
-	                nations = "I_NATIONS", items = "I_ITEMS I_INVENTORY"};
+	object nodes = {hero = "I_CHARACTER I_ABILITIES", ship = "I_SHIP", journal = "I_QUESTBOOK",
+	                tradebook = "I_TRADEBOOK I_ECONOMICS", nations = "I_NATIONS", items = "I_ITEMS I_INVENTORY"};
 	CopyAttributes(out, &nodes);
 }
 

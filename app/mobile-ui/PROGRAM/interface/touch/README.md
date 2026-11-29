@@ -234,7 +234,8 @@ keys), not flags that switch behaviours, and computes nothing the game computes.
 - `lib/list.c`: entries (`Add`, `Count`, `Item`, `Selected`, `Find` (by a field's value), `Current`: of a list the game always marks one of,
   `Order`, `TapIndex`, `Copy`: a sub-object when it is there), list heads (`Column`, `SortTap`, `Filter`), `Fact`, `Stat`, buttons (`Button`: one the adapter offers,
   `Actions`, `Action`), `Words`, the header's arrows over one of a list (`Stepper`, `StepTap`), the hero header
-  (`SectionHead`, `SectionTap`, `Section`, `SectionAsk`, `Subject`, `SubjectOn`, `SubjectTap`), `ShipSkills`,
+  (`SectionHead`, `SectionTap`, `Section`, `SectionAsk`, `Subject`, `SubjectTabs` (the game's tabs over the people),
+  `SubjectOn`, `SubjectTap`), `ShipSkills`,
   `Command`, `Captains` (the captain choice sheet).
 - `lineages/legacy/lib.c`: `TouchLegLib_Model`, `Exit` (the window's exit button of candidates), `Button` (a button as
   the game offers it; `ButtonAs`: into a named field, only where the window has it), captions (`Title`: TITLE or the

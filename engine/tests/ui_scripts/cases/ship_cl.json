@@ -1179,7 +1179,7 @@
     },
     "empty": "",
     "headerSection": "ship",
-    "headerSections": " ship journal nations items ",
+    "headerSections": " ship hero journal tradebook nations items ",
     "left": [
      {
       "cells": [
@@ -2607,7 +2607,7 @@
     },
     "empty": "",
     "headerSection": "ship",
-    "headerSections": " ship journal nations items ",
+    "headerSections": " ship hero journal tradebook nations items ",
     "left": [
      {
       "cells": [

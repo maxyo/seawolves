@@ -20,7 +20,13 @@ void TouchAdpCharacterWindow_Card(aref ui, ref chr, aref out)
 	if (CheckAttribute(model, "REPUTATION_STR")) at.reputation = TouchLib_Trim(TouchLegLib_Label(model, "REPUTATION_STR"));
 	aref portrait;
 	makearef(portrait, at.portrait);
-	TouchLegLib_NodeImage(model, "CHARACTER_BIG_PICTURE", portrait);
+	if (!TouchLegLib_NodeImage(model, "CHARACTER_BIG_PICTURE", portrait))
+	{
+		// Beside its list of faces the window shows no big picture: the person's face, as that list draws it.
+		TouchLegLib_Face(chr, at);
+		TouchLib_Copy(at, "portrait", at, "image");
+		DeleteAttribute(at, "image");
+	}
 	at.health.now = makeint(LAi_GetCharacterHP(chr));
 	at.health.max = makeint(LAi_GetCharacterMaxHP(chr));
 	if (!CheckAttribute(chr, "chr_ai.energy")) UiError("character: " + chr.id + " has no energy");
