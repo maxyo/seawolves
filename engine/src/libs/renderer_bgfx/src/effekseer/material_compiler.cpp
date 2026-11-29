@@ -10,6 +10,7 @@
 #include <glslang/Public/ShaderLang.h>
 
 #include <algorithm>
+#include <cctype>
 #include <cstring>
 #include <map>
 #include <mutex>
@@ -507,8 +508,27 @@ std::optional<std::string> compile_program(Effekseer::MaterialFile &file, bool m
 }
 } // namespace
 
+namespace
+{
+// A texture or parameter name becomes a GLSL identifier and a bgfx uniform name (one length byte): the game's longest
+// is 23 characters.
+constexpr size_t kMaxNameLength = 64;
+
+bool is_name(std::string_view name)
+{
+    return !name.empty() && name.size() <= kMaxNameLength && !std::isdigit(static_cast<unsigned char>(name[0])) &&
+           std::all_of(name.begin(), name.end(), is_identifier_char);
+}
+} // namespace
+
 std::string MaterialRefusal(const Effekseer::MaterialFile &file)
 {
+    for (int32_t i = 0; i < file.GetTextureCount(); ++i)
+        if (!is_name(file.GetTextureName(i)))
+            return "a texture name is not an identifier of at most " + std::to_string(kMaxNameLength) + " characters";
+    for (int32_t i = 0; i < file.GetUniformCount(); ++i)
+        if (!is_name(file.GetUniformName(i)))
+            return "a parameter name is not an identifier of at most " + std::to_string(kMaxNameLength) + " characters";
     if (file.GetShadingModel() != Effekseer::ShadingModelType::Unlit)
         return "its shading model is lit";
     if (file.GetHasRefraction())

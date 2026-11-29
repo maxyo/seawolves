@@ -147,8 +147,11 @@ Scene &scene()
 
 // A material file of our own in Effekseer's .efkmat layout (version 1703: Effekseer::MaterialFile::Load), unlit, with
 // `textures` textures and `uniforms` parameters (counts an effect's node must match) and generic code whose emissive
-// colour is `emissive` at full opacity.
-std::vector<uint8_t> invented_material(int textures, int uniforms, const std::string &emissive)
+// colour is `emissive` at full opacity, then `tail`; the first parameter is called `first_param`, the first texture
+// `first_texture`.
+std::vector<uint8_t> invented_material(int textures, int uniforms, const std::string &emissive,
+                                       const std::string &tail = "", const std::string &first_param = "inv_param0",
+                                       const std::string &first_texture = "inv_tex0")
 {
     std::vector<uint8_t> out;
     const auto i32 = [](std::vector<uint8_t> &to, int32_t v) {
@@ -174,7 +177,7 @@ std::vector<uint8_t> invented_material(int textures, int uniforms, const std::st
     i32(prm, textures);
     for (int t = 0; t < textures; ++t)
     {
-        const std::string name = "inv_tex" + std::to_string(t);
+        const std::string name = t == 0 ? first_texture : "inv_tex" + std::to_string(t);
         str(prm, name);
         str(prm, name);
         str(prm, "");
@@ -184,7 +187,7 @@ std::vector<uint8_t> invented_material(int textures, int uniforms, const std::st
     i32(prm, uniforms);
     for (int u = 0; u < uniforms; ++u)
     {
-        const std::string name = "inv_param" + std::to_string(u);
+        const std::string name = u == 0 ? first_param : "inv_param" + std::to_string(u);
         str(prm, name);
         str(prm, name);
         for (int32_t v : {0, 0, 0, 0, 0, 0, 0}) // offset, priority, type, defaults
@@ -204,7 +207,8 @@ std::vector<uint8_t> invented_material(int textures, int uniforms, const std::st
                   emissive +
                   ";\n"
                   "$F1$ metallic = $F1$(0.5);\n$F1$ roughness = $F1$(0.5);\n$F1$ ambientOcclusion = $F1$(1.0);\n"
-                  "$F1$ opacity = $F1$(1.0);\n$F1$ opacityMask = $F1$(1.0);\n$F1$ refraction = $F1$(0.0);\n");
+                  "$F1$ opacity = $F1$(1.0);\n$F1$ opacityMask = $F1$(1.0);\n$F1$ refraction = $F1$(0.0);\n" +
+                  tail);
     chunk("GENE", gene);
     return out;
 }
@@ -217,14 +221,21 @@ void serve_materials(Scene &s, const std::string &emissive)
     s.served["Parts/ToonWaterTube.efkmat"] = invented_material(4, 7, emissive);
 }
 
-// Plays toonwater.efk once its materials are ready; the most green pixels of a few frames.
-uint32_t green_of(Scene &s, efk::EffectId effect)
+// Until no material is pending, or two minutes (a texture worker on a loaded machine; a material takes milliseconds).
+void wait_for_materials(Scene &s)
 {
-    for (int i = 0; i < 600 && efk::GetStats().materials_pending > 0; ++i)
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::minutes(2);
+    while (efk::GetStats().materials_pending > 0 && std::chrono::steady_clock::now() < deadline)
     {
         s.advance(1);
         std::this_thread::sleep_for(std::chrono::milliseconds(5));
     }
+}
+
+// Plays toonwater.efk once its materials are ready; the most green pixels of a few frames.
+uint32_t green_of(Scene &s, efk::EffectId effect)
+{
+    wait_for_materials(s);
     REQUIRE(efk::GetStats().materials_pending == 0);
     efk::Play(effect, {});
     uint32_t green = 0;
@@ -366,6 +377,36 @@ TEST_CASE("a material whose code does not compile is refused by name and its nod
     CHECK(efk::GetStats().materials_compiled == before.materials_compiled);
     s.served.clear();
     s.unload_all();
+}
+
+TEST_CASE("a material out of the bounds of the game's own is refused by name and its nodes are not drawn")
+{
+    const struct
+    {
+        const char *what;
+        std::string tail, first_param, first_texture;
+    } cases[] = {
+        {"a parameter name of 300 characters", "", std::string(300, 'p'), "inv_tex0"},
+        {"a parameter name that is not an identifier", "", "inv param", "inv_tex0"},
+        {"a texture name of 300 characters", "", "inv_param0", std::string(300, 't')},
+    };
+    for (const auto &c : cases)
+    {
+        INFO(c.what);
+        Scene &s = scene();
+        s.unload_all();
+        const efk::Stats before = efk::GetStats();
+        s.served["Parts/ToonImpact.efkmat"] =
+            invented_material(3, 7, "$F3$(0.0,1.0,0.0)", c.tail, c.first_param, c.first_texture);
+        s.served["Parts/ToonWaterTube.efkmat"] =
+            invented_material(4, 7, "$F3$(0.0,1.0,0.0)", c.tail, c.first_param, c.first_texture);
+        const efk::EffectId effect = efk::LoadEffect("toonwater.efk");
+        REQUIRE(effect != 0);
+        CHECK(green_of(s, effect) < 10);
+        CHECK(efk::GetStats().materials_refused == before.materials_refused + 2);
+        s.served.clear();
+        s.unload_all();
+    }
 }
 
 TEST_CASE("a compiled material is read from the cache next time, and a damaged entry is compiled again")
