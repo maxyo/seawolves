@@ -12,6 +12,8 @@
 //     tone ("" neutral, "hostile", "good")}
 //   flags (a flag can be chosen now); apply (absent: none).{label, can, reason}: raising the chosen flag
 //   help.{standing, flag}: the game has a help text of that part
+//   facts.f<k>.{title, bar (absent: none; how full the game's gauge is, 0..100), text ("" none), items.i<j>.{label,
+//     image.{kind, group, image}}}: the window's further figures as it shows them (the squadron's power, the threat)
 extern void TouchAdpNations_State(aref ui, aref out);
 extern void TouchAdpNations_Pick(aref ui, int nation);              // the flag of nation k chosen
 extern void TouchAdpNations_Raise(aref ui);                         // the chosen flag raised

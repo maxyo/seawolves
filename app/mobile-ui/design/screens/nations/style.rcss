@@ -26,3 +26,8 @@ s-nations .na-note { flex: 0 0 auto; padding: 0 @{space.md}dp @{space.sm}dp @{sp
 s-nations .na-rep-bar { flex: 1 1 0; min-width: 48dp; }
 s-nations .na-rep-value.tone-ok { color: @{color.ok}; }
 s-nations .na-rep-value.tone-danger { color: @{color.danger}; }
+s-nations .na-fact-bar { flex: 0 0 auto; padding: @{space.xs}dp 0; }
+s-nations .na-fact-items { flex: 0 0 auto; display: flex; flex-direction: row; flex-wrap: wrap; gap: @{space.sm}dp; }
+s-nations .na-fact-item { display: flex; flex-direction: column; align-items: center; min-width: 48dp; }
+s-nations .na-fact-label { font-size: @{type.caption}dp; color: @{color.textSecond}; white-space: nowrap; }
+s-nations .na-fact-text { flex: 0 0 auto; font-size: @{type.caption}dp; color: @{color.textSecond}; }

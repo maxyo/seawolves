@@ -18,6 +18,7 @@
     "flagsDisabled": {"type": "bool", "default": false, "class": false},
     "apply": {"type": "json", "default": null,
               "shape": {"$null": {"id": "text", "label": "text", "variant": "text", "disabled": "bool", "reason": "text", "busy": "bool"}}},
+    "facts": {"type": "json", "default": [], "shape": [{"title": "text", "bar": "int", "text": "text", "items": [{"label": "text", "image": {"$of": "c-row-image.image"}}]}]},
     "extras": {"type": "json", "default": {}, "shape": {"$of": "s-extras.extras"}}
   }
 }

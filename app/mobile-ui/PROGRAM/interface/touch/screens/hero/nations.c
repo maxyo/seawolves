@@ -116,6 +116,19 @@ void TouchNations_Flags(aref game, aref view)
 	CopyAttributes(at, &apply);
 }
 
+// The window's further figures, as the adapter gives them (title, bar, items, text).
+void TouchNations_Facts(aref game, aref view)
+{
+	aref list;
+	makearef(list, view.facts);
+	for (int k = 0; k < TouchLib_Count(game, "facts"); k++)
+	{
+		aref fact = TouchLib_Item(game, "facts", k);
+		aref at = TouchLib_Add(list, "f");
+		CopyAttributes(at, fact);
+	}
+}
+
 void TouchNations_Show(aref game)
 {
 	DeleteAttribute(&TouchNations_View, "");
@@ -130,6 +143,7 @@ void TouchNations_Show(aref game)
 	view.helpReputation = sti(game.help.standing);
 	view.helpFlag = sti(game.help.flag);
 	TouchNations_Flags(game, view);
+	TouchNations_Facts(game, view);
 }
 
 void TouchNations_Build()

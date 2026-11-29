@@ -246,10 +246,21 @@
             ["RIGHTCHANGE_NATION", "button"], ["FLAGS", "button"], ["EXIT_BTN", "button"], "@hero-sections",
             ["ENG_TEXT", "text"], ["FRA_TEXT", "text"], ["SPA_TEXT", "text"], ["HOL_TEXT", "text"],
             ["INFO_CLICK", "text"], ["INFO_CLICK2", "text"], ["ICON_*", "image"], ["CHANGEFLAG", "button"],
-            ["ENG_REP", "text"], ["FRA_REP", "text"], ["SPA_REP", "text"], ["HOL_REP", "text"]
+            ["ENG_REP", "text"], ["FRA_REP", "text"], ["SPA_REP", "text"], ["HOL_REP", "text"],
+            ["TABLE_SQUADRON", "choice|table"], ["FRANCE_WAR", "choice|table"], ["ENGLAND_WAR", "choice|table"],
+            ["SPAIN_WAR", "choice|table"], ["HOLLAND_WAR", "choice|table"], ["FRA_THR", "image"], ["ENG_THR", "image"],
+            ["SPA_THR", "image"], ["HOL_THR", "image"], ["PIR_THR", "image"], ["LICENSE_TEXT", "text"],
+            ["LICENSE_VIOLATION_*", "check"], ["INFO_FLAG", "text"], ["POINTER_*", "image"], ["STR_TITLES", "text"],
+            ["STR_NATIONS", "text"], ["BARS_STR", "text"], ["HELP_*", "image"], ["MONEY", "text"], ["WEIGHT", "text"],
+            ["Dublon", "text"], ["STR_TITLE", "text"]
           ],
           "data": {
             "raise": "FLAGS CHANGEFLAG", "standing": "_Text _REP",
+            "facts": {
+              "f0": {"title": "SquadPower", "gauge": "BAR_POWER", "table": "TABLE_SQUADRON"},
+              "f1": {"title": "Threat", "gauge": "BAR_THREAT", "pictures": "_THR"},
+              "f2": {"title": "TradeLicense", "text": "LICENSE_TEXT"}
+            },
             "help": {"standing": {"title": "Hunter_type", "text": "Hunter_hint"}, "flag": {"title": "Nation", "text": "Nation_hint"}}
           }
         }

@@ -3,7 +3,9 @@
 // and its word are the game's functions' (as its window reads them); the flags the game lets the ship fly are its
 // window's: SetNewNation moves the candidate FlagPic over them one press of › at a time.
 // data: help.<part>.{title, text} (the game's string and text keys of the window's help); raise (the candidates of
-// the window's flag button, the first it has); standing (the suffixes after a nation's short name of its standing node).
+// the window's flag button, the first it has); standing (the suffixes after a nation's short name of its standing node);
+// facts.f<k>.{title (a string key), gauge (a gauge the window fills), table (a table whose cells are its items), pictures
+// (the suffix after a nation's short name of a picture of it), text (a text node)}, each part optional.
 
 // The pick under way: asked (the nation's picture asked for), start (the candidate before), presses; refused.<picture>:
 // a flag the game's cycle did not reach in this opening.
@@ -137,8 +139,89 @@ void TouchAdpNations_State(aref ui, aref out)
 		if (CheckAttribute(&TouchLegNations, "refusal"))
 			out.apply.reason = UiText("nations.refusal_" + TouchLegNations.refusal);
 	}
+	TouchLegNations_Facts(ui, model, out);
 	out.help.standing = CheckAttribute(ui, "data.help.standing");
 	out.help.flag = CheckAttribute(ui, "data.help.flag");
+}
+
+// The window's further figures (data.facts): a fact the window shows nothing of is left out.
+void TouchLegNations_Facts(aref ui, aref model, aref out)
+{
+	if (!CheckAttribute(ui, "data.facts")) return;
+	aref facts, list;
+	makearef(facts, ui.data.facts);
+	makearef(list, out.facts);
+	for (int k = 0; k < GetAttributesNum(facts); k++)
+	{
+		aref fact = GetAttributeN(facts, k);
+		object at = {title = XI_ConvertString(fact.title), text = ""};
+		aref items;
+		makearef(items, at.items);
+		if (CheckAttribute(fact, "gauge")) TouchLegNations_Gauge(fact.gauge, &at);
+		if (CheckAttribute(fact, "text")) at.text = TouchLegLib_Text(model, fact.text);
+		if (CheckAttribute(fact, "table")) TouchLegNations_Cells(model, fact.table, items);
+		if (CheckAttribute(fact, "pictures")) TouchLegNations_Pictures(model, fact.pictures, items);
+		if (!CheckAttribute(&at, "bar") && at.text == "" && GetAttributesNum(items) == 0) continue;
+		aref shown = TouchLib_Add(list, "f");
+		CopyAttributes(shown, &at);
+	}
+}
+
+// How full a gauge the window fills is (XI_FillBar: GameInterface.StatusLine.<bar>.{Min, Max, Value}); none unfilled.
+void TouchLegNations_Gauge(string bar, aref out)
+{
+	if (!CheckAttribute(&GameInterface, "StatusLine." + bar + ".Max")) return;
+	aref gauge;
+	makearef(gauge, GameInterface.StatusLine.(bar));
+	float least = 0.0;
+	if (CheckAttribute(gauge, "Min")) least = stf(gauge.Min);
+	float span = stf(gauge.Max) - least;
+	if (span <= 0.0) UiError("nations: the game's gauge " + bar + " has no span");
+	int full = makeint((stf(gauge.Value) - least) * 100.0 / span);
+	if (full < 0) full = 0;
+	if (full > 100) full = 100;
+	out.bar = full;
+}
+
+// The cells of a table that show something, each an item (its text, its picture).
+void TouchLegNations_Cells(aref model, string table, aref items)
+{
+	for (int r = 0; r < TouchLib_Count(model, table + ".rows"); r++)
+	{
+		aref row = TouchLib_Item(model, table + ".rows", r);
+		aref cells;
+		makearef(cells, row.cells);
+		for (int c = 0; c < GetAttributesNum(cells); c++)
+		{
+			aref cell = GetAttributeN(cells, c);
+			object image;
+			bool pictured = TouchLegLib_Image(cell, &image);
+			if (!pictured && cell.text == "") continue;
+			aref at = TouchLib_Add(items, "i");
+			at.label = cell.text;
+			if (pictured) TouchLegNations_Picture(at, &image);
+		}
+	}
+}
+
+// A picture per nation (<short name><suffix>), labelled with the nation.
+void TouchLegNations_Pictures(aref model, string suffix, aref items)
+{
+	for (int n = 0; n < MAX_NATIONS; n++)
+	{
+		object image;
+		if (!TouchLegLib_NodeImage(model, NationShortName(n) + suffix, &image)) continue;
+		aref at = TouchLib_Add(items, "i");
+		at.label = XI_ConvertString(GetNationNameByType(n));
+		TouchLegNations_Picture(at, &image);
+	}
+}
+
+void TouchLegNations_Picture(aref at, aref image)
+{
+	aref picture;
+	makearef(picture, at.image);
+	CopyAttributes(picture, image);
 }
 
 // The game's candidate moves one press of › at a time; State presses on until it is the asked flag.

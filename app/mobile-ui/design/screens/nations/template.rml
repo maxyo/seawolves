@@ -14,6 +14,7 @@
 <div class="na-reps"><t-for each="reputation" as="p"><div class="na-rep"><c-row-image image="{{ json(p.image) }}" icon="{{p.icon}}" size="24" icon-size="24" label="{{p.label}}" tone="color"/><t-if test="has(p, 'bar')"><div class="na-rep-bar"><c-bar value="{{p.bar}}" kind="brass" label="" text="" height="6" style="width: 100%"/></div></t-if><div class="na-rep-value{{ p.tone ? ' tone-' + p.tone : '' }}">{{p.value}}</div></div></t-for></div>
 <div class="na-title"><c-label text="{{flagTitle}}"/><t-if test="helpFlag"><c-icon-button id="help-flag" icon="info" look="bare" label="{{flagTitle}}"/></t-if></div>
 <s-flags id="flags" flags="{{ json(flags) }}" disabled="{{ flagsDisabled ? 1 : 0 }}"/>
+<t-for each="facts" as="f"><div class="na-title"><c-label text="{{f.title}}"/></div><t-if test="has(f, 'bar')"><div class="na-fact-bar"><c-bar value="{{f.bar}}" kind="brass" label="" text="" height="8" style="width: 100%"/></div></t-if><t-if test="len(f.items) > 0"><div class="na-fact-items"><t-for each="f.items" as="i"><div class="na-fact-item"><c-row-image image="{{ json(i.image) }}" size="32" icon-size="32" label="{{i.label}}" tone="color"/><t-if test="i.label"><div class="na-fact-label">{{i.label}}</div></t-if></div></t-for></div></t-if><t-if test="f.text"><div class="na-fact-text">{{f.text}}</div></t-if></t-for>
 </div>
 <t-if test="apply"><c-button id="{{apply.id}}" class="na-apply" label="{{apply.label}}" variant="primary" disabled="{{ apply.disabled ? 1 : 0 }}" reason="{{apply.reason}}" busy="{{ apply.busy ? 1 : 0 }}"/></t-if>
 </c-panel>

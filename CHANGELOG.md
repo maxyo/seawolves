@@ -4,6 +4,8 @@
 
 **Русский**
 
+- Caribbean Legend: в «Нациях» — мощь эскадры с её кораблями, угроза со значками наций и торговая лицензия, как их
+  показывает окно игры, а не одной строкой текста в «Прочем».
 - Caribbean Legend: торговля предметами показана сенсорным экраном: предметы героя и торговца — одним списком, предмет,
   который есть у обоих, — одной строкой с ценой покупки и продажи; покупка и продажа идут через окно самой игры.
 - Caribbean Legend: уровни детализации зданий и предметов сменяют друг друга плавно, как в самой игре (за доли
@@ -344,6 +346,8 @@
 
 **English**
 
+- Caribbean Legend: Nations shows the squadron's power with its ships, the threat with each nation's mark and the trade
+  licence as the game's window shows them, instead of one line of text under «Other».
 - Caribbean Legend: the item trade is shown by the touch screen: the hero's and the merchant's items in one list, an
   item both have in one row with its buying and selling price; buying and selling go through the game's own window.
 - Caribbean Legend: the detail levels of buildings and props blend into each other as in the game (a dissolve over a

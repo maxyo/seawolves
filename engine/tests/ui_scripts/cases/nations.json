@@ -507,7 +507,8 @@
       "label": "Pirate"
      }
     ],
-    "title": "  Relations  "
+    "title": "  Relations  ",
+    "facts": []
    },
    "events": [
     [
@@ -1049,7 +1050,8 @@
       "label": "Pirate"
      }
     ],
-    "title": "  Relations  "
+    "title": "  Relations  ",
+    "facts": []
    },
    "events": [
     [
@@ -1354,7 +1356,8 @@
       "label": "Pirate"
      }
     ],
-    "title": "  Relations  "
+    "title": "  Relations  ",
+    "facts": []
    }
   },
   {
@@ -1650,7 +1653,8 @@
       "label": "Pirate"
      }
     ],
-    "title": "  Relations  "
+    "title": "  Relations  ",
+    "facts": []
    },
    "events": [],
    "calls": []
