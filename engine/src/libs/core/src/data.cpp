@@ -2122,6 +2122,18 @@ bool DATA::CompareAndSetResult(DATA *pV, S_TOKEN_TYPE op)
         Set(static_cast<int32_t>(op == OP_BOOL_EQUAL ? equal : !equal));
         return true;
     }
+    // Caribbean Legend's engine compares a text with a number as two doubles; the narrow model converts the text to
+    // the number's type
+    const bool number_right = pV->GetType() == VAR_INTEGER || pV->GetType() == VAR_FLOAT;
+    if (storm::script::Numbers::wide() && Data_type == VAR_STRING && number_right)
+        SetFloat(storm::script::WideNumbers::comparedText(sValue));
+    if (storm::script::Numbers::wide() && (Data_type == VAR_INTEGER || Data_type == VAR_FLOAT) &&
+        pV->GetType() == VAR_STRING)
+    {
+        DATA number;
+        number.SetFloat(storm::script::WideNumbers::comparedText(pV->sValue));
+        return CompareAndSetResult(&number, op);
+    }
     if (Data_type == VAR_STRING && pV->GetType() == VAR_INTEGER)
     {
         if (!Convert(VAR_INTEGER))

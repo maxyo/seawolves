@@ -298,6 +298,18 @@ struct WideNumbers
     {
         return text(value);
     }
+    // a text compared with a number, as their engine reads it: blanks and one + skipped, then a double; 0 if none
+    static double comparedText(std::string_view text)
+    {
+        const auto start = text.find_first_not_of(" \t");
+        if (start == std::string_view::npos)
+            return 0.0;
+        text.remove_prefix(start + (text[start] == '+' ? 1 : 0));
+        double value = 0.0;
+        if (fast_float::from_chars(text.data(), text.data() + text.size(), value).ec != std::errc{})
+            return 0.0;
+        return value;
+    }
     static std::string attributeText(double value)
     {
         return text(value);

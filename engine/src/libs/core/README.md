@@ -13,10 +13,11 @@ into `storm::script::Numbers` (`src/script_numbers.hpp`):
   are 4 bytes. Of two NaNs meeting in `+` or `*` the left one is the result, on every platform.
 - **Wide** (Caribbean Legend, as its own engine computes): 64-bit ints and doubles; literals of 8 bytes; number to
   text is the shortest fixed decimal of the double (also in attribute text), NaN spelled as MSVC does; text to number
-  is a prefix parse (`from_chars`, fast_float); a NaN compares equal to anything and is a "Divide by zero" divisor; a
+  is a prefix parse (`from_chars`, fast_float), and a text compared with a number is read as a double (blanks and a
+  `+` skipped) and compared as doubles; a NaN compares equal to anything and is a "Divide by zero" divisor; a
   float in a condition, `&&`, `||` and `bool()` is true when it is nonzero and not NaN, and `!` of a float is 1 only
-  for 0 or NaN; an int to a negative
-  power divides 1 by the base |n| - 1 times; a decimal literal is read as the uint64 bits (0 beyond 2^64 - 1);
+  for 0 or NaN; an int to a negative power divides 1 by the base |n| - 1 times; a decimal literal is read as the
+  uint64 bits (0 beyond 2^64 - 1);
   `shl`, `shr`, `and`, `or`, `argb` and `abs`, `sqr` work on 64 bits; the operators `|`, `&`, `<<`, `>>`, `~`,
   `|=`, `&=` too, on ints only (another operand is an error that keeps the left value), `>>` filling with zeros and
   a count of 64 or more (or negative) giving 0, as the narrow model does at 32; `sqrt`, `sin`, `cos`, `tan`, `atan`,

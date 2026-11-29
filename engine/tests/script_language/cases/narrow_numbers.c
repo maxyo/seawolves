@@ -143,3 +143,10 @@ int test_not_of_a_float_truncates()
 	float half = 0.5;
 	return !half == 1;
 }
+
+// a text meets an int as an int: "50.5" is 50
+int test_text_meets_int_as_int()
+{
+	string half = "50.5";
+	return !(half > 50) && half == 50;
+}
