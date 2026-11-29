@@ -137,6 +137,14 @@ void TouchItems_Detail(aref game, aref view)
 	aref facts;
 	makearef(facts, at.facts);
 	TouchItems_Figures(detail, facts);
+	for (int n = 0; n < TouchLib_Count(detail, "stats"); n++)
+	{
+		aref stat = TouchLib_Item(detail, "stats", n);
+		aref figure = TouchLib_Add(facts, "f");
+		figure.k = "";
+		figure.v = stat.value;
+		TouchLib_Copy(figure, "image", stat, "image");
+	}
 	if (detail.kind != "") TouchItems_Fact(facts, UiText("items.kind"), detail.kind);
 	if (detail.weight != "") TouchItems_Fact(facts, UiText("items.weight"), TouchItems_Number(stf(detail.weight), 1));
 	if (detail.term != "")
@@ -184,10 +192,17 @@ void TouchItems_Show(aref game)
 	int head = sti(game.shown);
 	if (sti(game.waiting)) head = sti(game.picked);
 	TouchLib_Subject(subject, people, head, sti(TouchItems.open));
+	aref stats;
+	makearef(stats, view.stats);
+	for (int f = 0; f < TouchLib_Count(game, "facts"); f++)
+	{
+		aref fact = TouchLib_Item(game, "facts", f);
+		aref shown = TouchLib_Add(stats, "s");
+		shown.icon = fact.icon;
+		shown.value = fact.value;
+	}
 	if (game.load != "")
 	{
-		aref stats;
-		makearef(stats, view.stats);
 		aref stat = TouchLib_Add(stats, "s");
 		stat.icon = "weight";
 		stat.value = game.load;

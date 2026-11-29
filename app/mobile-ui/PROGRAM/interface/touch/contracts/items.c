@@ -6,7 +6,8 @@
 // taken off or used, and what that does, is the game's.
 //
 // State(ui, out), once a build:
-//   title; load (the weight carried as the game writes it, "" none); sections.<id> (the hero sections the window opens
+//   title; load (the weight carried as the game writes it, "" none); facts.f<n>.{icon (ours), value (as the game
+//     writes it)} (what else the window tells of the person shown: rank, money); sections.<id> (the hero sections the window opens
 //     from here, as in contracts/journal.c)
 //   people.p<k>.{key, label, meta (the slots' captions), image (picture, "" none)}; shown (k whose things the game
 //     shows); waiting (the game is still to show the person picked, k picked: this build is a step)
@@ -19,7 +20,8 @@
 //   detail (absent: none selected).{row, title, image, slot (the caption of its slot, "" none), worn, kind, weight,
 //     text, term ("" none: the days of force), left ("" none: of them left), figures.f<n>.{key (string key), value
 //     (number), digits, better (1 more is better, -1 less, 0 neither), against (absent: nothing worn to set it
-//     against)}, action.{label, can, reason, warn (it uses the item up)}}
+//     against)}, stats.s<n>.{image (the game's picture of the figure), value (as the game's window writes it)} (the
+//     window's own figures, where it shows them), action.{label, can, reason, warn (it uses the item up)}}
 //   map (absent: closed).{title, text, image}
 extern void TouchAdpItems_State(aref ui, aref out);
 extern void TouchAdpItems_Select(aref ui, int row);       // row k chosen: the game describes it

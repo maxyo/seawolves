@@ -230,7 +230,7 @@ keys), not flags that switch behaviours, and computes nothing the game computes.
   (`SectionHead`, `SectionTap`, `Section`, `SectionAsk`, `Subject`, `SubjectOn`, `SubjectTap`), `ShipSkills`,
   `Command`, `Captains` (the captain choice sheet).
 - `lineages/legacy/lib.c`: `TouchLegLib_Model`, `Exit` (the window's exit button of candidates), `Button` (a button as
-  the game offers it), captions (`Label`, `Lines`, `NodeImage`, `Purse`), tables (`Cell`, `Amount`, `Picture`,
+  the game offers it), captions (`Title`: TITLE or the header part's STR_TITLE, `Label`, `Lines`, `NodeImage`, `Purse`), tables (`Cell`, `Amount`, `Picture`,
   `Image`), `Text` (a node's lines as one text), the tab shown (`TabShown`: marked, or drawn with its selected picture), the open question of a window (`Question`, `Asked`, `Reply`: its node sets, a one-answer notice included), rows (`Choices`, `Choose`, `Act`: a verb to row k, `RowOf`: by id, `Selected`), the amount window
   (`Edit`, `Window`, `Open`, `Cancel`, `Offer`, `Confirm`), `Tabs`, hero sections (`Sections`, `Section`), `StockText`, `Crew`, `ScrollCaptain`, `Flag`, `FlagOf`, the character
   list (`People`, `PickPerson`; `ListCharacter`: the character a row of a portrait list shows), `ShipSkills`,

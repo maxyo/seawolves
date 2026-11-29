@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The items from the interface items. Implements contracts/items.c. The rows are the game's TABLE_ITEMS (its tr<n>
-// shows Items[] of tr<n>.index), what each slot holds the game's equipment functions and its pictures ITEM_<n> /
-// SLOT_ITEM_<n>; the button EQUIP_BUTTON is the game's: its caption and whether it may be pressed are the game's
-// answer to the row chosen (items.c SetItemInfo).
-// data: slots.s<k>.{node, group, label, icon, place} (the window's pictures of what is worn, in our order; place: of
+// The items from the hero's items window (TEHO's items, Caribbean Legend's inventory: lineages/cl/items.c binds it).
+// Implements contracts/items.c. The rows are the game's TABLE_ITEMS (its tr<n> shows Items[] of
+// tr<n>.index), what each slot holds the game's equipment functions and its pictures ITEM_<n> / SLOT_ITEM_<n>; the
+// button EQUIP_BUTTON is the game's: its caption and whether it may be pressed are the game's answer to the row chosen
+// (SetItemInfo).
+// data: load (the node of the weight carried), slots.s<k>.{node, group, label, icon, place} (the window's pictures of what is worn, in our order; place: of
 // the two of a group the game wears in two places, places.<group>, which one), artefact.{group,
 // label, icon, nodes.<the game's slot>} (the artefact slots: a person has those of chr.equip_item),
 // figures.<group>.f<n>.{attr, key, digits, better} (the attributes of an item of that group set against the worn
-// one), kinds.<group> (the attribute naming its kind), quest.<item type> (the quest items' types), texts (the game's
-// file of item texts).
+// one), kinds.<group> (the attribute naming its kind), quest.<item type> (the quest items' types), describe.{node |
+// file} (where the item's description is), stats (the node of the window's own table of an item's figures),
+// facts.<node> (our icon of what the window's caption node tells of the person shown: rank, money).
 
 aref TouchLegItems_Data(aref ui)
 {
@@ -207,12 +209,16 @@ void TouchLegItems_Figures(aref ui, ref chr, int index, aref detail)
 	}
 }
 
-// The item's description as the game's file has it (SetItemInfo writes it with the figures and the weight into one
-// text), and its potion's health.
-string TouchLegItems_Text(aref data, int index)
+// The item's description: the text of the window's node describe.node where the window writes it alone, else the
+// game's file of item texts describe.file with its potion's health (TEHO's window writes the description into one
+// text with the figures and the weight).
+string TouchLegItems_Text(aref ui, int index)
 {
+	aref describe;
+	makearef(describe, ui.data.describe);
+	if (CheckAttribute(describe, "node")) return TouchLegLib_StockText(TouchLegLib_Text(TouchLegLib_Model(ui), describe.node));
 	ref item = &Items[index];
-	int file = LanguageOpenFile(data.texts);
+	int file = LanguageOpenFile(describe.file);
 	string text = GetAssembledString(LanguageConvertString(file, item.describe), item);
 	if (CheckAttribute(item, "potion.health"))
 	{
@@ -222,6 +228,32 @@ string TouchLegItems_Text(aref data, int index)
 	}
 	LanguageCloseFile(file);
 	return TouchLegLib_StockText(text);
+}
+
+// The figures of the item as the window's own table writes them, each under the game's picture of its kind.
+void TouchLegItems_Stats(aref model, string node, aref detail)
+{
+	aref stats;
+	makearef(stats, detail.stats);
+	for (int k = 0; k < TouchLib_Count(model, node + ".rows"); k++)
+	{
+		aref row = TouchLib_Item(model, node + ".rows", k);
+		aref cells;
+		makearef(cells, row.cells);
+		for (int n = 0; n < GetAttributesNum(cells); n++)
+		{
+			aref cell = GetAttributeN(cells, n);
+			string value = TouchLib_Trim(UiOneLine(cell.text));
+			if (value != "")
+			{
+				aref at = TouchLib_Add(stats, "s");
+				at.value = value;
+				aref image;
+				makearef(image, at.image);
+				if (!TouchLegLib_Image(cell, image)) UiError("items: a figure of " + node + " without its picture: " + value);
+			}
+		}
+	}
 }
 
 void TouchLegItems_Detail(aref ui, ref chr, aref out, int k)
@@ -256,7 +288,8 @@ void TouchLegItems_Detail(aref ui, ref chr, aref out, int k)
 	detail.weight = "";
 	if (CheckAttribute(&Items[index], "Weight")) detail.weight = Items[index].Weight;
 	TouchLegItems_Figures(ui, chr, index, detail);
-	detail.text = TouchLegItems_Text(data, index);
+	if (CheckAttribute(data, "stats")) TouchLegItems_Stats(model, data.stats, detail);
+	detail.text = TouchLegItems_Text(ui, index);
 	detail.term = "";
 	detail.left = "";
 	if (group == data.artefact.group && TouchLegItems_Timed(index))
@@ -278,9 +311,28 @@ void TouchLegItems_Detail(aref ui, ref chr, aref out, int k)
 void TouchAdpItems_State(aref ui, aref out)
 {
 	aref model = TouchLegLib_Model(ui);
-	out.title = UiOneLine(TouchLegLib_Label(model, "TITLE"));
+	out.title = UiOneLine(TouchLegLib_Title(model));
 	TouchLegLib_Sections(model, out);
-	out.load = UiDecimal(UiOneLine(TouchLib_AfterColon(TouchLegLib_Label(model, "Weight_TEXT"))));
+	aref data = TouchLegItems_Data(ui);
+	out.load = UiDecimal(UiOneLine(TouchLib_AfterColon(TouchLegLib_Label(model, data.load))));
+	if (CheckAttribute(data, "facts"))
+	{
+		aref facts, list;
+		makearef(facts, data.facts);
+		makearef(list, out.facts);
+		for (int f = 0; f < GetAttributesNum(facts); f++)
+		{
+			aref fact = GetAttributeN(facts, f);
+			string node = GetAttributeName(fact);
+			string value = TouchLib_Trim(UiOneLine(TouchLegLib_Label(model, node)));
+			if (value != "")
+			{
+				aref at = TouchLib_Add(list, "f");
+				at.icon = GetAttributeValue(fact);
+				at.value = value;
+			}
+		}
+	}
 	int listed = TouchLegLib_People(model, out);
 	int shown = TouchLegItems_Shown(model, out, listed);
 	out.shown = shown;

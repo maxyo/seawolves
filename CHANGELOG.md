@@ -292,6 +292,8 @@
   попадает в журнал движка с файлом и номером строки, а текст получает своё имя (в «Каждому своё» — подпись «Beach»).
 - Caribbean Legend: портрет героя на HUD открывает окно снаряжения героя (раньше — чёрный экран, и игра переставала
   отвечать).
+- Caribbean Legend: снаряжение героя — свой экран, как в «Каждому своё»: все ячейки (с фонарём и шляпой), вещи по
+  разделам игры, описание выбранной вещи с её характеристиками в значках игры, люди отряда в шапке.
 
 **English**
 
@@ -588,6 +590,9 @@
   log names the file and line, and the text keeps its own name (in To Each His Own, the "Beach" label).
 - Caribbean Legend: the hero's portrait on the HUD opens the hero's inventory window (it gave a black screen and the
   game stopped answering).
+- Caribbean Legend: the hero's equipment has its own screen, as in To Each His Own: every slot (the lantern and the hat
+  included), the things under the game's categories, the chosen thing described with its figures under the game's
+  icons, the company's people in the header.
 
 ## 1.0.0-alpha.1 — 2026-11-26
 

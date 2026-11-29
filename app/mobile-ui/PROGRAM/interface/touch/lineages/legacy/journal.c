@@ -215,8 +215,7 @@ void TouchAdpJournal_State(aref ui, aref out)
 		TouchLegJournal.pending = "";
 	}
 	TouchLegJournal_Step(ui, model, active, text);
-	out.title = TouchLib_Trim(TouchLegLib_Label(model, "TITLE"));
-	if (out.title == "") out.title = TouchLib_Trim(TouchLegLib_Label(model, "STR_TITLE")); // Caribbean Legend's header part
+	out.title = TouchLib_Trim(TouchLegLib_Title(model));
 	out.date = TouchLib_Trim(TouchLegLib_Label(model, "CURRENT_DATE_CAPTION"));
 	TouchLegLib_Sections(model, out);
 	out.part = "";

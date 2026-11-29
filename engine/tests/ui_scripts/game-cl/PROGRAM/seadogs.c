@@ -1,9 +1,9 @@
 // A later game of the family as the touch interface's scripts meet it: its windows are its own buttons (the title's
 // commands are nodes of its window). Only what the common readers (lineages/legacy/lib.c) and the set's adapters
 // require of the game, added with them.
-object Interfaces[8];
+object Interfaces[9];
 object GameInterface;
-object Characters[1];
+object Characters[4];
 object PlayerProfile;
 
 #event_handler("GameTick", "GameTick");
@@ -22,6 +22,8 @@ void Main()
 	Interfaces[5].IniFile = "RESOURCE\INI\INTERFACES\message.ini";
 	Interfaces[6].IniFile = "RESOURCE\INI\INTERFACES\QuestBook.ini";
 	Interfaces[7].IniFile = "RESOURCE\INI\INTERFACES\mapview.ini";
+	Interfaces[8].IniFile = "RESOURCE\INI\INTERFACES\inventory.ini";
+	TestItems();
 }
 
 ref GetCharacter(int index)
@@ -44,4 +46,128 @@ string GetClampedSaveName(string text, int number)
 {
 	if (number > 0) return text + " " + number;
 	return text;
+}
+
+// What the items adapter calls of the game: Items[] (the rows of the equipment window's list tr1..tr7: a worn blade, a
+// lantern, gems, an amulet), the hero Characters[1] and an officer Characters[2] in the people's list, what the hero
+// wears (equip.<group>, equip_item.<slot>).
+object Items[8];
+
+int GetItemIndex(string id)
+{
+	for (int i = 0; i < 8; i++)
+	{
+		if (CheckAttribute(&Items[i], "id"))
+		{
+			if (Items[i].id == id) return i;
+		}
+	}
+	return -1;
+}
+
+bool IsEquipCharacterByItem(ref chr, string id)
+{
+	aref equip;
+	makearef(equip, chr.equip);
+	for (int i = 0; i < GetAttributesNum(equip); i++)
+	{
+		if (GetAttributeValue(GetAttributeN(equip, i)) == id) return true;
+	}
+	return false;
+}
+
+bool IsEquipCharacterByArtefact(ref chr, string id)
+{
+	return GetCharacterEquipSlot(chr, id) != "";
+}
+
+string GetCharacterEquipByGroup(ref chr, string group)
+{
+	if (CheckAttribute(chr, "equip." + group)) return chr.equip.(group);
+	return "";
+}
+
+string GetCharacterEquipBySlot(ref chr, string slot)
+{
+	if (CheckAttribute(chr, "equip_item." + slot)) return chr.equip_item.(slot);
+	return "";
+}
+
+string GetCharacterEquipSlot(ref chr, string id)
+{
+	aref equip;
+	makearef(equip, chr.equip_item);
+	for (int i = 0; i < GetAttributesNum(equip); i++)
+	{
+		if (GetAttributeValue(GetAttributeN(equip, i)) == id) return GetAttributeName(GetAttributeN(equip, i));
+	}
+	return "";
+}
+
+string GetCharacterSlotRemainTime(ref chr, string slot)
+{
+	return "";
+}
+
+int LanguageOpenFile(string name)
+{
+	return 1;
+}
+
+string LanguageConvertString(int file, string key)
+{
+	return key;
+}
+
+void LanguageCloseFile(int file)
+{
+}
+
+string GetAssembledString(string text, aref item)
+{
+	return text;
+}
+
+void TestItem(int index, string id, string group, string weight)
+{
+	Items[index].id = id;
+	if (group != "") Items[index].groupID = group;
+	Items[index].Weight = weight;
+}
+
+void TestItems()
+{
+	TestItem(1, "blade1", "blade", "2.3");
+	TestItem(2, "lantern1", "lantern", "0.3");
+	TestItem(3, "gem1", "", "0.1");
+	TestItem(4, "gem2", "", "0.1");
+	TestItem(5, "gem3", "", "0.1");
+	TestItem(6, "amulet1", "slot", "0.1");
+	TestItem(7, "gem4", "", "0.1");
+	for (int k = 1; k <= 7; k++)
+	{
+		string tr = "tr" + k;
+		GameInterface.TABLE_ITEMS.(tr).index = k;
+	}
+	Characters[1].index = 1;
+	Characters[1].name = "Hero";
+	Characters[1].FaceId = "201";
+	Characters[1].equip.blade = "blade1";
+	Characters[1].equip_item.slot1 = "";
+	Characters[1].equip_item.slot2 = "";
+	Characters[1].equip_item.slot3 = "";
+	Characters[2].index = 2;
+	Characters[2].name = "Officer";
+	Characters[2].FaceId = "202";
+	Characters[2].equip.blade = "";
+	GameInterface.CHARACTERS_SCROLL.pic1.character = 1;
+	GameInterface.CHARACTERS_SCROLL.pic1.str1 = "#Captain";
+	GameInterface.CHARACTERS_SCROLL.pic2.character = 2;
+	GameInterface.CHARACTERS_SCROLL.pic2.str1 = "#Officer";
+	// The other posts of the list are free: the list writes "0".
+	for (int pic = 3; pic <= 10; pic++)
+	{
+		string slot = "pic" + pic;
+		GameInterface.CHARACTERS_SCROLL.(slot).character = 0;
+	}
 }

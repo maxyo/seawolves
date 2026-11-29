@@ -86,6 +86,14 @@ string TouchLegLib_Label(aref model, string node)
 	return model.(node).label;
 }
 
+// The window's title: its TITLE, else the caption STR_TITLE of its header part (Caribbean Legend's).
+string TouchLegLib_Title(aref model)
+{
+	string title = TouchLegLib_Label(model, "TITLE");
+	if (title == "") title = TouchLegLib_Label(model, "STR_TITLE");
+	return title;
+}
+
 // A tab of the window is the one shown: the engine's mark (value "1" or "0") where it gives one, else the game draws
 // it with its selected picture ("TabSelected", "TabSelected<n>": Caribbean Legend's picture tabs; the mark's games use
 // those pictures the other way round).
@@ -308,7 +316,7 @@ void TouchLegLib_Tabs(aref model, aref words, aref out)
 		string word = "t" + position;
 		if (CheckAttribute(model, button) && TouchLegLib_Label(model, caption) != "")
 		{
-			object tab = {id = button, node = button, label = model.(caption).label, selected = model.(button).value == "1"};
+			object tab = {id = button, node = button, label = model.(caption).label, selected = TouchLegLib_TabShown(model, button)};
 			if (CheckAttribute(model, caption + ".offers.press")) tab.node = caption;
 			if (CheckAttribute(words, word)) tab.label = UiText(words.(word));
 			tab.can = UiOffers(tab.node, "press");

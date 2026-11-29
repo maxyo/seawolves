@@ -1263,6 +1263,7 @@ TEST_CASE("the settings' script gives the pack screen the props and actions of t
 TEST_CASE("the items screen's script gives the pack screen the props and actions of the recorded models")
 {
     CheckCases("items", "items", "items");
+    CheckCases("items", "items_cl", "items");
 }
 
 TEST_CASE("the shipyard's script gives the pack screen the props and actions of the recorded models")
