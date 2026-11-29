@@ -193,6 +193,7 @@ class Host
     // for the soft edges, captures the scene distance behind the sea once per frame and target and binds it.
     // And the hulls' wakes (sea_wakes.sh): draws them once per frame (a view of their own) and binds their target.
     void prepare_sea(shim::Device &device);
+    void capture_sea_reflection_face(shim::Device &device, int face, float near_plane, float far_plane);
     void bind_sea_sun_road(shim::Device &device);
     void set_sea_frame(const render::EffectsSeaFrame &frame);
     // The sea's height around the camera last drawn (render::EffectsSeaHeight; sea_height.hpp), in this frame or the
@@ -321,6 +322,13 @@ class Host
     SeaDepthHeld sea_scene_held_;
     bgfx::UniformHandle s_sea_scene_ = BGFX_INVALID_HANDLE;
     bgfx::UniformHandle s_sea_lace_ = BGFX_INVALID_HANDLE;
+    // The reflection cube's depth (capture_sea_reflection_face): the faces captured (bits, D3D order), the far plane of
+    // their packing, an empty cube for the unit without them.
+    uint32_t sea_reflection_faces_ = 0;
+    float sea_reflection_far_ = 4000.0f;
+    bgfx::UniformHandle s_sea_reflection_ = BGFX_INVALID_HANDLE;
+    bgfx::TextureHandle sea_no_reflection_ = BGFX_INVALID_HANDLE;
+    bool sea_reflection_logged_ = false;
     bool sea_depth_logged_ = false;
     // Under the loading cover: the backdrop and the depth capture left out (world.cpp).
     bool sea_depth_covered(const shim::Device &device);

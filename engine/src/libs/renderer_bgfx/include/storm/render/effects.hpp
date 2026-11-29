@@ -328,6 +328,10 @@ struct EffectsSeaFrame
     std::optional<EffectsShipWake> ship_wake;                   // none: the game has no FFT ship wake
 };
 void SetEffectsSeaFrame(const EffectsSeaFrame &frame);
+// A face (0..5, D3D order) of the sea's reflection cube was just drawn into the current target with its depth (near and
+// far its projection's planes): the water look's reflection reads that depth (objects or sky, and how far behind the
+// water an object stands).
+void SeaReflectionFaceDrawn(int face, float near_plane, float far_plane);
 
 // The character whose draws follow (set before them, null after): its stable identity, its feet's height and its own
 // (world y, metres) and the water's height where it stands (world y; below its feet when it is on dry land). The

@@ -45,6 +45,7 @@ constexpr LookKey kLookKeys[] = {
     {"reflection_facing_strength", &FftSeaAppearance::reflection_facing_strength},
     {"reflection_grazing_limit", &FftSeaAppearance::reflection_grazing_limit},
     {"reflection_brightness_limit", &FftSeaAppearance::reflection_brightness_limit},
+    {"reflection_object_strength", &FftSeaAppearance::reflection_object_strength},
     {"sun_glare_intensity", &FftSeaAppearance::sun_glare_intensity},
     {"sun_glare_sharpness", &FftSeaAppearance::sun_glare_sharpness},
     {"sun_glare_brightness_limit", &FftSeaAppearance::sun_glare_brightness_limit},

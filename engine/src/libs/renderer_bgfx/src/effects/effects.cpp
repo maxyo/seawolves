@@ -270,13 +270,19 @@ void Host::shutdown()
     sea_height_frame_ = UINT32_MAX;
     sea_wakes_ready_ = false;
     sea_wakes_frame_ = UINT32_MAX;
-    for (bgfx::UniformHandle *uniform : {&u_sea_fx_, &s_sea_depth_, &s_sea_scene_, &s_sea_lace_, &s_sea_sun_road_,
-                                         &u_sea_wake_, &s_sea_wake_, &s_sea_ship_})
+    for (bgfx::UniformHandle *uniform : {&u_sea_fx_, &s_sea_depth_, &s_sea_scene_, &s_sea_lace_, &s_sea_reflection_,
+                                         &s_sea_sun_road_, &u_sea_wake_, &s_sea_wake_, &s_sea_ship_})
         if (bgfx::isValid(*uniform))
         {
             bgfx::destroy(*uniform);
             *uniform = BGFX_INVALID_HANDLE;
         }
+    if (bgfx::isValid(sea_no_reflection_))
+    {
+        bgfx::destroy(sea_no_reflection_);
+        sea_no_reflection_ = BGFX_INVALID_HANDLE;
+    }
+    sea_reflection_faces_ = 0;
     if (bgfx::isValid(sea_no_sun_road_))
     {
         bgfx::destroy(sea_no_sun_road_);
@@ -1086,6 +1092,12 @@ void DeclareMaterialMap(storm::shim::BaseTexture *texture)
 void SetEffectsSeaFrame(const EffectsSeaFrame &frame)
 {
     effects::Host::instance().set_sea_frame(frame);
+}
+
+void SeaReflectionFaceDrawn(int face, float near_plane, float far_plane)
+{
+    if (shim::Device *device = shim::Device::current)
+        effects::Host::instance().capture_sea_reflection_face(*device, face, near_plane, far_plane);
 }
 
 void SetEffectsCharacterWater(const EffectsCharacterWater *water)

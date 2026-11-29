@@ -4732,7 +4732,7 @@ HRESULT Renderer::EndScene()
 
 HRESULT Renderer::SetClipPlane(uint32_t Index, const float *pPlane)
 {
-    return D3D_OK;
+    return CHECKD3DERR(d3d9->SetClipPlane(Index, pPlane));
 }
 
 HRESULT Renderer::CreateTexture(UINT Width, UINT Height, UINT Levels, uint32_t Usage, D3DFORMAT Format, D3DPOOL Pool,

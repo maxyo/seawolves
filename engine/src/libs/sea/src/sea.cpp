@@ -1000,11 +1000,14 @@ void SEA::Realize(uint32_t dwDeltaTime)
                     {look.moon_glare_intensity, look.moon_glare_sharpness, look.moon_glare_brightness_limit,
                      water.horizon_start},
                     {water.deep_opacity, water.shallow_opacity, water.depth_opacity, water.power_opacity},
-                    {water.color_depth_fade, 0.0f, water.absorption, water.shore_fade},
+                    {water.color_depth_fade, look.reflection_object_strength, water.absorption, water.shore_fade},
                     {look.shallow_color[0], look.shallow_color[1], look.shallow_color[2], water.color_depth},
                 };
                 memcpy(constants[8], rows, sizeof(rows));
             }
+            // The reflection cube's capture point (EnvMap_Render: the camera mirrored in the still water) below the
+            // still level, for the water look's reflected objects.
+            constants[9][2] = vCamPos.y - driver_.Current().MeanLevel();
             constants[9][1] = MainSampled() && textureCascades_ > static_cast<int>(storm::sea::ocean::kFftMainCascade)
                                   ? 1.0f
                                   : 0.0f;

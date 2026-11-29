@@ -24,6 +24,7 @@ constexpr uint8_t kWakeStage = 12;
 // s_seaLace): the interiors' room light and lamp grid units, which no sea draw has.
 constexpr uint8_t kSeaSceneStage = 8;
 constexpr uint8_t kSeaLaceStage = 9;
+constexpr uint8_t kSeaReflectionStage = 10; // the reflection cube's depth (fs_port_sea2.sc s_seaReflection)
 // The Sea2 unit of a game's FFT ship wake (effects::ShipWake, sea_wakes.sh s_seaShip): the emission's unit, which the
 // sea's draws (stage 2 a cube, at unit 7) leave free.
 constexpr uint8_t kShipWakeStage = 2;
@@ -307,6 +308,8 @@ void Host::prepare_sea(shim::Device &device)
     const glm::vec3 light = has_weather() ? glm::max(env_.light_color, glm::vec3(0.0f)) * exposure *
                                                 (sun_lit ? clear_sky : 1.0f)
                                           : glm::vec3(0.0f);
+    // The reflection cube's depth (capture_sea_reflection_face): kept with the cube's faces, which are drawn by turns.
+    const bool reflection = sea_frame_.scene_behind && bgfx::isValid(sea_depth_.Reflection()) && sea_reflection_faces_;
     const float sea_fx[28] = {
         exposure, soft_edges ? 1.0f : 0.0f, specular ? 1.0f : 0.0f, far_plane,
         sun[0], sun[1], sun[2], disc * disc,
@@ -315,7 +318,8 @@ void Host::prepare_sea(shim::Device &device)
         water_color[0], water_color[1], water_color[2], turbidity ? 1.0f / 12.0f : 0.0f,
         device.s.view.m[0][2], device.s.view.m[1][2], device.s.view.m[2][2], light.b,
         sun_display_[0] * clear_sky, sun_display_[1] * clear_sky, sun_display_[2] * clear_sky, sun_lit ? 1.0f : 0.0f,
-        scene_colour ? 1.0f : 0.0f, 0.0f, 0.0f, 0.0f,
+        scene_colour ? 1.0f : 0.0f, 0.0f, reflection ? 1.0f : 0.0f,
+        sea_reflection_far_,
     };
     // clang-format on
     bgfx::setUniform(u_sea_fx_, sea_fx, 7);
@@ -331,12 +335,61 @@ void Host::prepare_sea(shim::Device &device)
         bgfx::setTexture(kSeaLaceStage, s_sea_lace_, bgfx::TextureHandle{sea_frame_.shore_lace},
                          device.world_anisotropy ? BGFX_SAMPLER_MIN_ANISOTROPIC | BGFX_SAMPLER_MAG_ANISOTROPIC
                                                  : UINT32_MAX);
+    // The sampler is a cube in the program: without the reflection's depth it gets an empty cube (the reflection then
+    // treats every texel as sky, u_seaFx[6].z = 0), never a 2D texture another program left on the unit.
+    if (!bgfx::isValid(sea_no_reflection_))
+    {
+        static const uint32_t far[6] = {0x00ffffffu, 0x00ffffffu, 0x00ffffffu, 0x00ffffffu, 0x00ffffffu, 0x00ffffffu};
+        s_sea_reflection_ = bgfx::createUniform("s_seaReflection", bgfx::UniformType::Sampler);
+        sea_no_reflection_ = bgfx::createTextureCube(1, false, 1, bgfx::TextureFormat::RGBA8, BGFX_SAMPLER_POINT,
+                                                     bgfx::copy(far, sizeof(far)));
+    }
+    bgfx::setTexture(kSeaReflectionStage, s_sea_reflection_, reflection ? sea_depth_.Reflection() : sea_no_reflection_,
+                     BGFX_SAMPLER_UVW_CLAMP | BGFX_SAMPLER_POINT);
+    if (reflection)
+        device.note_read(sea_depth_.Reflection());
     if (scene_colour)
     {
         bgfx::setTexture(kSeaSceneStage, s_sea_scene_, sea_depth_.Colour(),
                          BGFX_SAMPLER_UVW_CLAMP | BGFX_SAMPLER_POINT);
         device.note_read(sea_depth_.Colour());
     }
+}
+
+void Host::capture_sea_reflection_face(shim::Device &device, int face, float near_plane, float far_plane)
+{
+    // Only the water look of a game's FFT settings reads it (EffectsSeaFrame::scene_behind, last frame's).
+    if (!device_ready_ || !sea_frame_.scene_behind || face < 0 || face > 5 || !device.rt)
+        return;
+    device.ensure_view();
+    shim::TexStore *color = device.rt->store.get();
+    shim::TexStore *depth = device.view_depth;
+    if (!color || !depth || !bgfx::isValid(depth->handle) || depth->width != color->width)
+    {
+        if (render::Once(sea_reflection_logged_))
+            render::Log().error("effects: the sea's reflection cube is drawn without a readable depth of its size: "
+                                "its objects are reflected as the sky is (logged once)");
+        sea_reflection_faces_ = 0;
+        return;
+    }
+    depth->sync();
+    // A new cube's faces read as the sky until each is drawn (the schedule draws the faces by turns).
+    if (sea_depth_.PrepareReflection(static_cast<uint16_t>(color->width)))
+    {
+        sea_reflection_faces_ = 0;
+        for (uint8_t f = 0; f < 6; ++f)
+            sea_depth_.ClearReflectionFace(device.effects_view(true), f);
+    }
+    // In a view of its own after the face's draws (the next face clears the same depth), then the face goes on.
+    const bgfx::ViewId view = device.effects_view(true);
+    const bool captured = sea_depth_.CaptureReflectionFace(view, depth->handle, static_cast<uint16_t>(color->width),
+                                                           static_cast<uint8_t>(face), near_plane, far_plane);
+    device.effects_view(true);
+    if (bgfx::isValid(sea_depth_.Reflection()))
+        device.schedule.write(view, sea_depth_.Reflection().idx);
+    if (captured)
+        sea_reflection_faces_ |= 1u << face;
+    sea_reflection_far_ = far_plane;
 }
 
 // The sea's sun road cube (fs_port_sea2.sc s_cube2, stage 2 -> unit 7): the game binds its sun road there

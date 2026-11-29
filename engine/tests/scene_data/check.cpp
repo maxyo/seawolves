@@ -381,7 +381,8 @@ TEST_CASE("fft sea settings")
     const std::string water_look = look + R"(, "deep_color": [0, 0.1, 0.2], "shallow_color": [0, 0.4, 0.3],
         "water_brightness": 0.25, "reflection_intensity": 0.8, "reflection_clarity": 1, "reflection_distortion": 0.7,
         "reflection_sky_brightness": 0.7, "reflection_fresnel_power": 6, "reflection_facing_strength": 0.03,
-        "reflection_grazing_limit": 0.35, "reflection_brightness_limit": 1, "sun_glare_intensity": 12,
+        "reflection_grazing_limit": 0.35, "reflection_brightness_limit": 1, "reflection_object_strength": 3,
+        "sun_glare_intensity": 12,
         "sun_glare_sharpness": 1500, "sun_glare_brightness_limit": 64, "moon_glare_intensity": 4,
         "moon_glare_sharpness": 2500, "moon_glare_brightness_limit": 64)";
     const std::string water_appearance = R"("appearance": {"dawn": {)" + water_look + R"(}, "day": {)" + water_look +
@@ -399,6 +400,7 @@ TEST_CASE("fft sea settings")
     CHECK(lit.appearance[kDay].shallow_color[1] == 0.4f);
     CHECK(lit.water->color_depth_fade == 23.0f);
     CHECK(lit.appearance[kNight].moon_glare_sharpness == 2500.0f);
+    CHECK(lit.appearance[kDay].reflection_object_strength == 3.0f);
     Report half;
     ParseFftSeaSettings("{" + simulation + ", " + water_appearance + "}", half);
     CHECK_FALSE(half.ok());

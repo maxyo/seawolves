@@ -86,6 +86,66 @@ bool SeaDepth::CaptureColour(bgfx::ViewId view, bgfx::TextureHandle scene_colour
     return SubmitScreenTriangle(view, copy_program_, BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A);
 }
 
+bool SeaDepth::PrepareReflection(uint16_t side)
+{
+    if (bgfx::isValid(reflection_) && reflection_side_ == side)
+        return false;
+    DestroyReflection();
+    reflection_ = bgfx::createTextureCube(side, false, 1, bgfx::TextureFormat::RGBA8, BGFX_TEXTURE_RT | kClampPoint);
+    for (uint8_t i = 0; i < 6 && bgfx::isValid(reflection_); ++i)
+    {
+        bgfx::Attachment attachment;
+        attachment.init(reflection_, bgfx::Access::Write, i);
+        reflection_faces_[i] = bgfx::createFrameBuffer(1, &attachment, false);
+    }
+    reflection_side_ = side;
+    return true;
+}
+
+void SeaDepth::ClearReflectionFace(bgfx::ViewId view, uint8_t face)
+{
+    if (face >= 6 || !bgfx::isValid(reflection_faces_[face]))
+        return;
+    SetupView(view, "fx sea reflection depth", reflection_faces_[face], reflection_side_, reflection_side_, false);
+    bgfx::setViewClear(view, BGFX_CLEAR_COLOR, 0xffffffffu);
+    bgfx::touch(view);
+}
+
+bool SeaDepth::CaptureReflectionFace(bgfx::ViewId view, bgfx::TextureHandle face_depth, uint16_t side, uint8_t face,
+                                     float near_plane, float far_plane)
+{
+    if (!bgfx::isValid(face_depth) || face >= 6 || side != reflection_side_)
+        return false;
+    if (!bgfx::isValid(program_))
+        program_ = LoadProgram("vs_fx_screen", "fs_fx_sea_depth");
+    if (!bgfx::isValid(s_depth_))
+    {
+        s_depth_ = bgfx::createUniform("s_fxSceneDepth", bgfx::UniformType::Sampler);
+        u_capture_ = bgfx::createUniform("u_fxCapture", bgfx::UniformType::Vec4);
+    }
+    if (!bgfx::isValid(reflection_faces_[face]) || !bgfx::isValid(program_) || !bgfx::isValid(s_depth_) ||
+        !bgfx::isValid(u_capture_))
+        return false;
+    SetupView(view, "fx sea reflection depth", reflection_faces_[face], side, side, false);
+    const float capture[4] = {near_plane * far_plane, far_plane, far_plane - near_plane, 1.0f / far_plane};
+    bgfx::setUniform(u_capture_, capture);
+    bgfx::setTexture(1, s_depth_, face_depth, kClampPoint);
+    return SubmitScreenTriangle(view, program_, BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A);
+}
+
+bgfx::TextureHandle SeaDepth::Reflection() const
+{
+    return reflection_;
+}
+
+void SeaDepth::DestroyReflection()
+{
+    for (auto &face : reflection_faces_)
+        Destroy(face);
+    Destroy(reflection_);
+    reflection_side_ = 0;
+}
+
 bgfx::TextureHandle SeaDepth::Colour() const
 {
     if (!bgfx::isValid(colour_target_))
@@ -95,6 +155,7 @@ bgfx::TextureHandle SeaDepth::Colour() const
 
 void SeaDepth::Shutdown()
 {
+    DestroyReflection();
     Destroy(colour_target_);
     Destroy(copy_program_);
     Destroy(s_scene_);

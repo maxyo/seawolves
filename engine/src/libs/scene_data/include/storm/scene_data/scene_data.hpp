@@ -449,6 +449,7 @@ struct FftSeaAppearance
     float reflection_intensity = 0.0f, reflection_clarity = 0.0f, reflection_distortion = 0.0f;
     float reflection_sky_brightness = 0.0f, reflection_fresnel_power = 0.0f;
     float reflection_facing_strength = 0.0f, reflection_grazing_limit = 0.0f, reflection_brightness_limit = 0.0f;
+    float reflection_object_strength = 0.0f; // the reflected objects' radiance over the sky's
     float sun_glare_intensity = 0.0f, sun_glare_sharpness = 0.0f, sun_glare_brightness_limit = 0.0f;
     float moon_glare_intensity = 0.0f, moon_glare_sharpness = 0.0f, moon_glare_brightness_limit = 0.0f;
     // The ships' foam (FftShipWake): the fresh foam on the wake's crests and the old foam of the hull's collar, each
