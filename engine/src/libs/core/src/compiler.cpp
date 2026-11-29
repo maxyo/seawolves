@@ -2355,6 +2355,25 @@ bool COMPILER::ReturnTypesMatch(S_TOKEN_TYPE declared, S_TOKEN_TYPE engine)
     return engine == UNKNOWN || same(declared) == same(engine);
 }
 
+bool COMPILER::ConvertsToDeclared(S_TOKEN_TYPE declared)
+{
+    return storm::script::Numbers::wide() &&
+           (declared == VAR_INTEGER || declared == VAR_FLOAT || declared == VAR_STRING);
+}
+
+bool COMPILER::ToDeclaredType(DATA &value, S_TOKEN_TYPE declared)
+{
+    if (value.IsArray())
+    {
+        SetError("array passed where %s is declared", Token.GetTypeName(declared));
+        return false;
+    }
+    // a `ref` gives its variable's value: converting the reference would change the variable
+    if (value.GetType() == VAR_REFERENCE && !value.RefConvert())
+        return false;
+    return value.GetType() == declared || value.Convert(declared);
+}
+
 void COMPILER::AttributeChanged(DATA *owner, ATTRIBUTES *attribute)
 {
     entid_t eid = invalid_entity;
@@ -5111,6 +5130,12 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
             if (pfi->local_vars[n].type == VAR_REFERENCE)
                 continue;
             pV = SStack.Read(frame.stack_offset, n);
+            if (ConvertsToDeclared(pfi->local_vars[n].type))
+            {
+                if (!ToDeclaredType(*pV, pfi->local_vars[n].type))
+                    return false;
+                continue;
+            }
             if (pV->GetType() != pfi->local_vars[n].type)
             {
                 if (pV->GetType() == VAR_REFERENCE && pV->pReference == nullptr &&
@@ -5650,6 +5675,8 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
                         pV->Convert(VAR_INTEGER);
                         return true;
                     }
+                    if (ConvertsToDeclared(frame.return_type))
+                        return ToDeclaredType(*pV, frame.return_type);
                     // a number converts to the declared number type, as in C: a float parameter
                     // keeps the int an argument gave it
                     const bool numbers = (frame.return_type == VAR_INTEGER || frame.return_type == VAR_FLOAT) &&

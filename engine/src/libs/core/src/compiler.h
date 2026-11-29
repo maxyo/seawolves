@@ -262,6 +262,10 @@ class COMPILER : public VIRTUAL_COMPILER, public storm::script::Program
     static DATA *Deref(DATA *pV);
     // obj.attr := value (MOVE_HOLD): the attribute holds a copy of the value; false after a script error.
     bool HoldInAttribute(ATTRIBUTES &attribute, DATA *source);
+    // Caribbean Legend's engine converts an argument and a returned value to a declared int, float or string as an
+    // assignment does (an attribute's text read as a number); the narrow model keeps the value's type, as vanilla did
+    static bool ConvertsToDeclared(S_TOKEN_TYPE declared);
+    bool ToDeclaredType(DATA &value, S_TOKEN_TYPE declared);
     // an attribute of the object `owner` names was written by the script: its entity is told
     void AttributeChanged(DATA *owner, ATTRIBUTES *attribute);
     static ATTRIBUTES *AttributesOf(DATA *pV);
