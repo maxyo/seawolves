@@ -259,6 +259,7 @@ class DATA final : public VDATA
     bool Inverse() override;
     bool Power(int32_t Deg) override;
     bool Power(DATA *pV) override;
+    bool RaiseTo(int64_t Deg); // the exponent at the slot's width
     bool Multiply(DATA *pV) override;
     bool Divide(DATA *pV) override;
     bool Modul(DATA *pV) override;

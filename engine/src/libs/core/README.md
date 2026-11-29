@@ -14,8 +14,11 @@ into `storm::script::Numbers` (`src/script_numbers.hpp`):
 - **Wide** (Caribbean Legend, as its own engine computes): 64-bit ints and doubles; literals of 8 bytes; number to
   text is the shortest fixed decimal of the double (also in attribute text), NaN spelled as MSVC does; text to number
   is a prefix parse (`from_chars`, fast_float); a NaN compares equal to anything and is a "Divide by zero" divisor; a
-  float in a condition is true when it is nonzero; an int to a negative power divides 1 by the base |n| - 1 times;
-  `shl`, `shr`, `and`, `or`, `argb` and `abs`, `sqr` work on 64 bits.
+  float in a condition is true when it is nonzero, and `!` of a float is 1 only for 0 or NaN; an int to a negative
+  power divides 1 by the base |n| - 1 times; a decimal literal is read as the uint64 bits (0 beyond 2^64 - 1);
+  `shl`, `shr`, `and`, `or`, `argb` and `abs`, `sqr` work on 64 bits; `sqrt`, `sin`, `cos`, `tan`, `atan`, `atan2`,
+  `asin`, `acos` read an int64 or a double and give a double (`sqrt` of an int an int); `Pow` is `pow` of the
+  doubles rounded to float32.
 
 Both models: an int divided by -1 wraps; an int modulo a float floors the divisor, and a floor of 0 is "Divide by
 zero"; a float to int conversion of NaN or an out-of-range value is the lowest int in the wide model (explicitly,

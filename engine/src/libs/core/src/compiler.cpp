@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
+#include <charconv>
 #include <cstring>
 #include <stdexcept>
 
@@ -3109,12 +3110,23 @@ bool COMPILER::ScanDefaultArgument(S_TOKEN_TYPE param_type, DefaultArgument &val
     return true;
 }
 
+static int64_t WideDecimal(const char *text)
+{
+    uint64_t value = 0;
+    const char *end = text + strlen(text);
+    if (std::from_chars(text, end, value).ec != std::errc{})
+        value = 0;
+    return static_cast<int64_t>(value);
+}
+
 int64_t COMPILER::ParseIntLiteral(const char *text, bool negative)
 {
-    // decimal (a leading 0 is not octal) or 0x hexadecimal; an optional u suffix; wraps to the model's width
+    // decimal (a leading 0 is not octal) or 0x hexadecimal; an optional u suffix; wraps to the model's width. The wide
+    // model reads a decimal as their engine does: the uint64 bits, 0 beyond 2^64 - 1.
     const auto value = text[0] == '0' && (text[1] == 'x' || text[1] == 'X')
                            ? static_cast<int64_t>(strtoull(text + 2, nullptr, 16))
-                           : static_cast<int64_t>(atoll(text));
+                           : storm::script::Numbers::wide() ? WideDecimal(text)
+                                                            : static_cast<int64_t>(atoll(text));
     return negative ? storm::script::Numbers::subInt(0, value) : storm::script::Numbers::wrap(value);
 }
 

@@ -125,6 +125,11 @@ struct NarrowNumbers
     {
         return toInt(value) != 0;
     }
+    // !x of a float: converted to an int first
+    static bool isZero(double value)
+    {
+        return toInt(value) == 0;
+    }
     // an int to the power of a negative exponent
     static int64_t powerNegative(int64_t base, int64_t exponent)
     {
@@ -258,6 +263,11 @@ struct WideNumbers
     {
         return value != 0 && !std::isnan(value);
     }
+    // ucomisd against 0.0 + jne: a NaN is zero
+    static bool isZero(double value)
+    {
+        return value == 0 || std::isnan(value);
+    }
     static double powerFloat(double base, int64_t exponent)
     {
         return std::pow(base, static_cast<double>(exponent));
@@ -312,6 +322,7 @@ class Numbers
     STORM_NUMBERS_OPERATION(attributeText)
     STORM_NUMBERS_OPERATION(floatLiteral)
     STORM_NUMBERS_OPERATION(truth)
+    STORM_NUMBERS_OPERATION(isZero)
     STORM_NUMBERS_OPERATION(powerNegative)
     STORM_NUMBERS_OPERATION(powerFloat)
 #undef STORM_NUMBERS_OPERATION

@@ -1242,7 +1242,8 @@ bool DATA::Neg()
     switch (GetType())
     {
     case VAR_FLOAT:
-        Convert(VAR_INTEGER);
+        SetInteger(storm::script::Numbers::isZero(fValue) ? 1 : 0);
+        break;
     case VAR_PTR:
         Convert(VAR_INTEGER);
     case VAR_INTEGER:
@@ -1294,23 +1295,28 @@ bool DATA::Inverse()
 
 bool DATA::Power(DATA *pV)
 {
-    int32_t lV;
+    int64_t lV;
     if (pV->GetType() != VAR_INTEGER)
     {
         Error("bad power argument");
         return false;
     }
     pV->Get(lV);
-    return Power(lV);
+    return RaiseTo(lV);
 }
 
 bool DATA::Power(int32_t Deg)
+{
+    return RaiseTo(Deg);
+}
+
+bool DATA::RaiseTo(int64_t Deg)
 {
     if (Data_type == VAR_REFERENCE)
     {
         if (pReference)
         {
-            return pReference->Power(Deg);
+            return pReference->RaiseTo(Deg);
         }
         Error(UNINIT_REF);
         return false;
@@ -1318,7 +1324,7 @@ bool DATA::Power(int32_t Deg)
     if (IsArray())
         return false;
 
-    int32_t n;
+    int64_t n;
     int64_t lBase;
 
     switch (Data_type)

@@ -308,6 +308,35 @@ DATA *COMPILER::BC_CallIntFunction(uint32_t func_code, DATA *&pVResult, uint32_t
     int32_t slen, slen2;
     char sVarName[64];
 
+    // the wide model (Caribbean Legend's engine): an int read as int64 or a float as a double, the CRT's double function
+    const auto wideArgument = [](DATA *argument, double &value) {
+        if (argument->GetType() == VAR_INTEGER)
+        {
+            int64_t integer = 0;
+            argument->Get(integer);
+            value = static_cast<double>(integer);
+            return true;
+        }
+        if (argument->GetType() != VAR_FLOAT)
+            return false;
+        argument->Get(value);
+        return true;
+    };
+    const auto pushFloat = [&](double value) {
+        pVResult = SStack.Push();
+        pVResult->SetFloat(value);
+        return pVResult;
+    };
+    const auto wideMath = [&](DATA *argument, const char *name, double (*function)(double)) -> DATA * {
+        double value = 0;
+        if (!wideArgument(argument, value))
+        {
+            SetError("Invalid func '%s' argument", name);
+            return nullptr;
+        }
+        return pushFloat(function(value));
+    };
+
     if (func_code >= FUNC_NATIVE_EXT_BASE)
     {
         // the call stack's top is the native itself, then the function calling it, then that one's caller
@@ -1659,6 +1688,23 @@ DATA *COMPILER::BC_CallIntFunction(uint32_t func_code, DATA *&pVResult, uint32_t
             SetError(INVALID_FA);
             break;
         }
+        if (storm::script::Numbers::wide() && (pV->GetType() == VAR_INTEGER || pV->GetType() == VAR_FLOAT))
+        {
+            // an int's root is an int, a float's a double
+            const bool integer = pV->GetType() == VAR_INTEGER;
+            double value = 0;
+            wideArgument(pV, value);
+            if (value < 0)
+            {
+                SetError("Negative func 'sqrt' argument");
+                return nullptr;
+            }
+            if (!integer)
+                return pushFloat(std::sqrt(value));
+            pVResult = SStack.Push();
+            pVResult->SetInteger(static_cast<int64_t>(std::sqrt(value)));
+            return pVResult;
+        }
         switch (pV->GetType())
         {
         case VAR_INTEGER:
@@ -1729,6 +1775,8 @@ DATA *COMPILER::BC_CallIntFunction(uint32_t func_code, DATA *&pVResult, uint32_t
             SetError("Missing func 'sin' argument(s)");
             return nullptr;
         }
+        if (storm::script::Numbers::wide())
+            return wideMath(pV, "sin", [](double x) { return std::sin(x); });
         switch (pV->GetType())
         {
         case VAR_INTEGER:
@@ -1755,6 +1803,8 @@ DATA *COMPILER::BC_CallIntFunction(uint32_t func_code, DATA *&pVResult, uint32_t
             SetError(INVALID_FA);
             break;
         }
+        if (storm::script::Numbers::wide())
+            return wideMath(pV, "cos", [](double x) { return std::cos(x); });
         switch (pV->GetType())
         {
         case VAR_INTEGER:
@@ -1780,6 +1830,8 @@ DATA *COMPILER::BC_CallIntFunction(uint32_t func_code, DATA *&pVResult, uint32_t
             SetError(INVALID_FA);
             break;
         }
+        if (storm::script::Numbers::wide())
+            return wideMath(pV, "tan", [](double x) { return std::tan(x); });
         switch (pV->GetType())
         {
         case VAR_INTEGER:
@@ -1805,6 +1857,8 @@ DATA *COMPILER::BC_CallIntFunction(uint32_t func_code, DATA *&pVResult, uint32_t
             SetError(INVALID_FA);
             break;
         }
+        if (storm::script::Numbers::wide())
+            return wideMath(pV, "atan", [](double x) { return std::atan(x); });
         switch (pV->GetType())
         {
         case VAR_INTEGER:
@@ -1852,6 +1906,13 @@ DATA *COMPILER::BC_CallIntFunction(uint32_t func_code, DATA *&pVResult, uint32_t
                 SetError("Invalid func 'atan2' argument");
                 return nullptr;
             }
+            if (storm::script::Numbers::wide())
+            {
+                double y = 0, x = 0;
+                pV->Get(y);
+                pV2->Get(x);
+                return pushFloat(std::atan2(y, x));
+            }
             pV->Get(TempFloat1);
             pV2->Get(TempFloat2);
             TempFloat1 = static_cast<float>(atan2(TempFloat1, TempFloat2));
@@ -1871,6 +1932,16 @@ DATA *COMPILER::BC_CallIntFunction(uint32_t func_code, DATA *&pVResult, uint32_t
             SetError(INVALID_FA);
             break;
         };
+        if (storm::script::Numbers::wide())
+        {
+            double value = 0;
+            if (wideArgument(pV, value) && (value < -1.0 || value > 1.0))
+            {
+                SetError("Illegal func 'asin' argument");
+                return nullptr;
+            }
+            return wideMath(pV, "asin", [](double x) { return std::asin(x); });
+        }
         switch (pV->GetType())
         {
         case VAR_INTEGER:
@@ -1906,6 +1977,16 @@ DATA *COMPILER::BC_CallIntFunction(uint32_t func_code, DATA *&pVResult, uint32_t
             SetError(INVALID_FA);
             break;
         };
+        if (storm::script::Numbers::wide())
+        {
+            double value = 0;
+            if (wideArgument(pV, value) && (value < -1.0 || value > 1.0))
+            {
+                SetError("Illegal func 'acos' argument");
+                return nullptr;
+            }
+            return wideMath(pV, "acos", [](double x) { return std::acos(x); });
+        }
         switch (pV->GetType())
         {
         case VAR_INTEGER:
