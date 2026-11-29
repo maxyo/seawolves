@@ -679,7 +679,8 @@ std::string ReadWorldMap(const Json &state, WorldMap &out)
                time_scale = Number(state, "timeScale", bad), food = Number(state, "foodDays", bad),
                rum = Number(state, "rumDays", bad), flag = Number(state, "flag", bad),
                storm = Number(state, "stormState", bad), moon = Number(state, "moonPhase", bad),
-               dawn = Number(state, "dawn", bad), dusk = Number(state, "dusk", bad);
+               dawn = Number(state, "dawn", bad), dusk = Number(state, "dusk", bad),
+               wind_speed = Number(state, "windSpeed", bad);
     if (bad)
         return "an instrument value is not a number";
     // Indices into the HUD's tables of flags, weathers and moon pictures.
@@ -739,6 +740,8 @@ std::string ReadWorldMap(const Json &state, WorldMap &out)
     out.morale = morale.value_or(-1.0);
     out.speed = speed.value_or(-1.0);
     out.time_scale = time_scale.value_or(-1.0);
+    out.wind_speed = wind_speed.value_or(-1.0);
+    out.island = Text(state, "island").value_or("");
     out.angles = wind && heading;
     out.wind_angle = wind.value_or(0.0);
     out.heading = heading.value_or(0.0);

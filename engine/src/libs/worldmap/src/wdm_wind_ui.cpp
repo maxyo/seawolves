@@ -462,6 +462,9 @@ void WdmWindUI::LRender(VRenderer *rs)
     const auto finite = [](double value)->std::optional<double>{return std::isfinite(value)?std::optional<double>(value):std::nullopt;};
     source.hour = finite(wdmObjects->wm->hour);
     source.windForce = finite(widForce); source.windAngle = finite(ang); source.heading = finite(ay);
+    // The speed a game describes under its compass (worldMap.windText), the number windText prints below.
+    if (windText)
+        source.windSpeed = finite(std::round(widForce * kWindSpeedScale * 10.0) / 10.0);
     source.speed = finite(std::round(wdmObjects->playerShip->SpeedShare() * 100.0) / 100.0);
     if (const float scale = core.GetTimeScale(); std::isfinite(scale) && scale >= 0.f && scale <= 100.f)
         source.timeScale = std::round(scale * 100.0) / 100.0;
@@ -530,8 +533,7 @@ void WdmWindUI::LRender(VRenderer *rs)
     char tbuf[128];
     if (windText)
     {
-        // The game's engine shows the wind's force (0..1) times 18.
-        snprintf(tbuf, sizeof(tbuf), "%.1f", widForce * 18.0f);
+        snprintf(tbuf, sizeof(tbuf), "%.1f", widForce * kWindSpeedScale);
         windText->Print(tbuf);
     }
 

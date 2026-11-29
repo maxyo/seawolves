@@ -642,6 +642,8 @@
   "hud.map.windFrom": "da {1}",
   "hud.map.food": "Viveri",
   "hud.map.rum": "Rum",
+  "hud.map.medicine": "Medicine",
+  "hud.map.area": "Zona",
   "hud.map.morale": "Morale",
   "hud.map.weather": "Tempo",
   "hud.map.weather.storm": "tempesta",

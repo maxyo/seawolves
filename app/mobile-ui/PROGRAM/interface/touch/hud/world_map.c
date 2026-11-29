@@ -70,9 +70,21 @@ void TouchHudWorldMap_Details(aref view, aref map)
 	string days = " " + UiText("common.days_short");
 	row = TouchHudWorldMap_Row(rows, "hud.map.course");
 	TouchLib_Reading(row, "v", "worldMap.course", "degreesText");
+	object facts;
+	TouchAdpMapFacts_Read(map.island, &facts);
+	if (facts.area != "") { row = TouchHudWorldMap_Row(rows, "hud.map.area"); row.v = facts.area; }
 	row = TouchHudWorldMap_Row(rows, "hud.map.wind");
-	wind = TouchLib_Reading(row, "v", "worldMap.windFrom worldMap.wind", "point percentText");
-	wind.fill = UiText("hud.map.windFrom") + " · {2}";
+	// A game that prints the wind's speed under its compass gets that number; the others its force.
+	if (CheckAttribute(map, "readings.windSpeed"))
+	{
+		wind = TouchLib_Reading(row, "v", "worldMap.windFrom worldMap.windSpeed", "point knots");
+		wind.fill = UiText("hud.map.windFrom") + " · {2} " + UiText("common.knots_short");
+	}
+	else
+	{
+		wind = TouchLib_Reading(row, "v", "worldMap.windFrom worldMap.wind", "point percentText");
+		wind.fill = UiText("hud.map.windFrom") + " · {2}";
+	}
 	int storm = sti(map.storm);
 	if (storm > 0)
 	{
@@ -81,6 +93,7 @@ void TouchHudWorldMap_Details(aref view, aref map)
 	}
 	if (sti(map.foodDays) >= 0) { row = TouchHudWorldMap_Row(rows, "hud.map.food"); row.v = map.foodDays + days; }
 	if (sti(map.rumDays) >= 0) { row = TouchHudWorldMap_Row(rows, "hud.map.rum"); row.v = map.rumDays + days; }
+	if (sti(facts.medicine) >= 0) { row = TouchHudWorldMap_Row(rows, "hud.map.medicine"); row.v = facts.medicine + days; }
 	if (sti(map.morale) >= 0) { row = TouchHudWorldMap_Row(rows, "hud.map.morale"); row.v = map.morale + "%"; }
 	int flag = sti(map.flag);
 	if (flag >= 0)
@@ -88,10 +101,12 @@ void TouchHudWorldMap_Details(aref view, aref map)
 		row = TouchHudWorldMap_Row(rows, "hud.map.flag");
 		row.v = UiText("hud.map.flag." + TouchHudWorldMap_Flags[flag]);
 	}
-	// The engine writes dashes while the fleet has no sextant.
+	// The line the game writes, else the engine's; dashes stand for what the fleet's instruments cannot tell, and a
+	// line of dashes only is no sextant at all.
 	row = TouchHudWorldMap_Row(rows, "hud.map.coordinates");
 	row.v = map.coordinates;
-	if (map.coordinates == "" || findSubStr(map.coordinates, "--", 0) >= 0) row.v = UiText("hud.map.noSextant");
+	if (facts.coordinates != "") row.v = facts.coordinates;
+	if (TouchLib_FindDigit(row.v, 0, true) < 0) row.v = UiText("hud.map.noSextant");
 }
 
 void TouchHudWorldMap_Compass(aref view, aref map)

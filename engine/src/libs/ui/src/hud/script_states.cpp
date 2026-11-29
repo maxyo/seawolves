@@ -231,6 +231,8 @@ Json WorldMapState(const States &states, Hud &hud)
         readings["course"] = readings["windFrom"] = true;
     if (map.wind_force >= 0.0)
         readings["wind"] = true;
+    if (map.wind_speed >= 0.0)
+        readings["windSpeed"] = true;
     if (map.hour >= 0.0)
         readings["clock"] = readings["sky"] = true;
     if (map.speed >= 0.0)
@@ -240,6 +242,7 @@ Json WorldMapState(const States &states, Hud &hud)
                 {"commandsReady", map.commands_ready},
                 {"date", map.date},
                 {"coordinates", map.coordinates},
+                {"island", map.island},
                 {"morale", Percent(map.morale, 1.0)},
                 {"foodDays", map.food_days},
                 {"rumDays", map.rum_days},
@@ -533,6 +536,8 @@ Value Read(const std::string &name, const States &states, Hud &hud)
         return map.angles ? Value{map.wind_angle + kPi, {}} : Value{};
     if (name == "worldMap.wind")
         return map.wind_force >= 0.0 ? Value{map.wind_force, {}} : Value{};
+    if (name == "worldMap.windSpeed")
+        return map.wind_speed >= 0.0 ? Value{map.wind_speed, {}} : Value{};
     if (name == "worldMap.clock")
         return map.hour >= 0.0 ? Value{map.hour, {}} : Value{};
     if (name == "worldMap.speed")

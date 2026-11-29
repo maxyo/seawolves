@@ -38,6 +38,8 @@ class WdmWindUI : public WdmInterfaceObject
     SeasonsRing seasonsRing;
     // The wind's speed under the compass a game describes (worldMap.windText)
     std::optional<BITextInfo> windText;
+    // The game's engine shows the wind's force (0..1) times 18 as that speed.
+    static constexpr float kWindSpeedScale = 18.0f;
 
     int32_t frameTx = -1;
     float frameLeftPos, frameTopPos, frameWidth, frameHeight;

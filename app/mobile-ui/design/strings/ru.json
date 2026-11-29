@@ -642,6 +642,8 @@
   "hud.map.windFrom": "с {1}",
   "hud.map.food": "Провиант",
   "hud.map.rum": "Ром",
+  "hud.map.medicine": "Лекарства",
+  "hud.map.area": "Район",
   "hud.map.morale": "Мораль",
   "hud.map.weather": "Погода",
   "hud.map.weather.storm": "шторм",

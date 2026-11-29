@@ -66,7 +66,10 @@ struct MapInstrumentFrame
     bool visible = false, complete = false;
     std::string date, coordinates;
     std::optional<double> hour, windForce, windAngle, heading, morale;
-    std::optional<double> speed;     // the map ship's speed, share of its maximum 0…1
+    std::optional<double> speed; // the map ship's speed, share of its maximum 0…1
+    std::optional<double>
+        windSpeed;      // the wind's speed the game prints under its compass (worldMap.windText); none without
+    std::string island; // the island whose area the map ship sails in (worldMap.island), "" the open sea
     std::optional<double> timeScale; // the world's time scale the scripts set (x1 = 1)
     std::optional<int> foodDays, rumDays, flag, stormState;
     std::optional<int> moonPhase;                // mapMoonPhase of the map's day
@@ -195,6 +198,7 @@ class WorldMapHud
             frame.context != frame_.context || frame.commands != frame_.commands ||
             frame.commandsReady != frame_.commandsReady || frame.instruments.flag != frame_.instruments.flag ||
             frame.instruments.coordinates != frame_.instruments.coordinates ||
+            frame.instruments.island != frame_.instruments.island ||
             frame.instruments.rumDays.has_value() != frame_.instruments.rumDays.has_value() ||
             frame.gameplayRevision != frame_.gameplayRevision || frame.availableMask() != frame_.availableMask())
         {
@@ -297,6 +301,8 @@ class WorldMapHud
         out.morale = reading(i.morale);
         out.speed = reading(i.speed);
         out.time_scale = reading(i.timeScale);
+        out.wind_speed = reading(i.windSpeed);
+        out.island = i.island;
         out.angles = i.windAngle && i.heading;
         out.wind_angle = i.windAngle ? hudReading(*i.windAngle) : 0.0;
         out.heading = i.heading ? hudReading(*i.heading) : 0.0;

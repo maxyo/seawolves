@@ -262,6 +262,8 @@ keys), not flags that switch behaviours, and computes nothing the game computes.
   `TouchAdpScreens_Launcher` (the F2 name of the window that shows a screen; read by `android_open_screen.c`).
 - `lineages/cl/lib.c` (Caribbean Legend's set, beside the common readers): `TouchClLib_Pages` (a window's tabs
   `<prefix><n>` — its pages `TABBTN_<n>`, a page's own tabs — with their captions and the one shown).
+- what the running game shows on its world map beside the engine's instruments (contract `map_facts.c`, a part each
+  game's set replaces): `TouchAdpMapFacts_Read` (the area, the game's own coordinates line, the days of medicine).
 
 ## The steps of a move
 

@@ -642,6 +642,8 @@
   "hud.map.windFrom": "aus {1}",
   "hud.map.food": "Proviant",
   "hud.map.rum": "Rum",
+  "hud.map.medicine": "Arznei",
+  "hud.map.area": "Gebiet",
   "hud.map.morale": "Moral",
   "hud.map.weather": "Wetter",
   "hud.map.weather.storm": "Sturm",

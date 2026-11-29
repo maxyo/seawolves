@@ -79,6 +79,7 @@
     {"file": "interface/touch/contracts/goods_sections.c"},
     {"file": "interface/touch/contracts/settings.c"},
     {"file": "interface/touch/contracts/hud.c"},
+    {"file": "interface/touch/contracts/map_facts.c"},
     {"file": "interface/touch/contracts/dialogue.c"},
     {"file": "interface/touch/contracts/goods_order.c"},
     {"file": "interface/android_ui_bootstrap.c"},
@@ -1219,6 +1220,14 @@
       "requires": ["var:objLandInterface"],
       "provides": ["adapter:hud"]
     },
+    {"file": "interface/touch/lineages/legacy/map_facts.c", "provides": ["adapter:map_facts"]},
+    {
+      "file": "interface/touch/lineages/cl/map_facts.c",
+      "set": "caribbean_legend",
+      "replaces": "interface/touch/lineages/legacy/map_facts.c",
+      "provides": ["adapter:map_facts"],
+      "requires": ["var:BattleInterface"]
+    },
     {
       "file": "interface/touch/lineages/legacy/goods_order.c",
       "requires": [
@@ -1473,6 +1482,7 @@
     },
     {
       "file": "interface/touch/hud/world_map.c",
+      "uses": ["adapter:map_facts"],
       "screens": [{"capability": "hud_world_map", "component": "hud", "interface": "hud", "nodes": []}]
     },
     {

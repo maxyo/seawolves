@@ -328,6 +328,8 @@ struct WorldMap
     std::string date, coordinates;
     double hour = -1.0, wind_force = -1.0, morale = -1.0, speed = -1.0;
     double time_scale = -1.0; // the world's time scale the scripts set (x1 = 1)
+    double wind_speed = -1.0; // the wind's speed the game prints under its compass; -1 for a game that prints none
+    std::string island;       // the island whose area the map ship sails in, "" the open sea
     double wind_angle = 0.0, heading = 0.0;
     bool angles = false; // wind_angle and heading are known
     int food_days = -1, rum_days = -1, flag = -1, storm = -1;
