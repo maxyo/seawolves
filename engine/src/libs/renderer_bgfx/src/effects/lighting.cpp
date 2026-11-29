@@ -1089,8 +1089,11 @@ bool Lighting::compute_light_terms(DrawPrep &p, const DrawLights &lights)
         constexpr float kDirect = 0.2f, kTransmission = 1.4f;
         const float exposure = environment_.exposure;
         const auto form = [exposure](const glm::vec3 &c) { return glm::sqrt(glm::max(c * exposure, 0.0f)); };
+        // The scene's light as the material pass takes it (prepare_material): the device's sun stops at 1 by its
+        // brightest channel, which at dusk dims and reddens it against the unclipped sky light below.
+        const glm::vec3 sun = form(environment_.light_color * kDirect);
         for (int i = 0; i < 3; ++i)
-            u[1][i] *= std::sqrt(kDirect); // the device's sun is in square-root form (fxLightColor)
+            u[1][i] = sun[i];
         if (hemisphere)
         {
             const glm::vec3 above = form(environment_.ambient + environment_.sky_light);
