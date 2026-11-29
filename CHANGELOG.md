@@ -4,6 +4,8 @@
 
 **Русский**
 
+- Caribbean Legend: в окне орудий корабля — кнопка каждого борта, которая ставит выбранные орудия на борт (или
+  снимает их с полного борта), как в самой игре; список орудий в трюме больше не ломает экран.
 - Caribbean Legend: в способностях — портрет героя и вкладки «Офицеры» и «Пассажиры» игры в списке людей; из окон
   героя открываются способности и экономика, когда игра их показывает.
 - Caribbean Legend: на суше на сенсорном экране — кнопка бега (удерживать; в бою с джойстиком назад или вбок —
@@ -357,6 +359,8 @@
 
 **English**
 
+- Caribbean Legend: the ship's guns window has each side's button that fits the chosen guns on that side (or takes
+  them off a full side), as the game does; the guns in the hold no longer break the screen.
 - Caribbean Legend: the abilities show the hero's portrait and the people list has the game's officers and passengers
   tabs; the hero windows open the abilities and the economics when the game shows them.
 - Caribbean Legend: on land the touch screen has a sprint button (held; in a fight, with the stick pulled back or

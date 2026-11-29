@@ -478,6 +478,11 @@ void TouchShip_Sheet(aref game, aref view)
 		CopyAttributes(to, &q);
 		UiOn(at.id, "change");
 		UiOn(at.id, "commit");
+		if (!CheckAttribute(side, "set")) continue;
+		at.set.id = "guns-set-" + s;
+		at.set.label = side.set.label;
+		at.set.disabled = !sti(side.set.can);
+		UiOn(at.set.id, "");
 	}
 	aref actions, from2;
 	makearef(actions, sheet.actions);
@@ -703,6 +708,12 @@ void TouchShip_Tap()
 		if (keep > total) keep = total;
 		if (total - keep == sti(game.drop.dropping)) { UiRebuild(); return; }
 		TouchAdpShip_Drop(ui, total - keep);
+		UiHold();
+		return;
+	}
+	if (TouchLib_StartsWith(id, "guns-set-"))
+	{
+		TouchAdpShip_SideSet(ui, UiAmount(TouchLib_Cut(id, 9, strlen(id)), "a side's set button"));
 		UiHold();
 		return;
 	}

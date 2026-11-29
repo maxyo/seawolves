@@ -24,7 +24,7 @@
     "cargoActions": {"type": "json", "default": [],
                     "shape": [{"id": "text", "label": "text", "variant": "text", "hold": "bool", "disabled": "bool", "reason": "text", "busy": "bool"}]},
     "dialog": {"type": "json", "default": null, "shape": {"$null": {"kind": "text", "title": "text", "text": "text", "groups": [{"items": {"$of": "c-kv.items"}}], "actions": {"$of": "c-dialog.actions"}}}},
-    "sheet": {"type": "json", "default": null, "shape": {"$null": {"title": "text", "subtitle": "text", "calibres": {"label": "text", "count": "text", "empty": "text", "rows": {"$of": "c-table.rows"}}, "sides": [{"id": "text", "q": {"value": "int", "min": "int", "max": "int", "label": "text", "steps": {"$of": "c-quantity.steps"}, "all": "bool", "dense": "bool", "disabled": "bool"}}], "actions": {"$of": "c-dialog.actions"}}}},
+    "sheet": {"type": "json", "default": null, "shape": {"$null": {"title": "text", "subtitle": "text", "calibres": {"label": "text", "count": "text", "empty": "text", "rows": {"$of": "c-table.rows"}}, "sides": [{"id": "text", "q": {"value": "int", "min": "int", "max": "int", "label": "text", "steps": {"$of": "c-quantity.steps"}, "all": "bool", "dense": "bool", "disabled": "bool"}, "set": {"$null": {"id": "text", "label": "text", "disabled": "bool"}}}], "actions": {"$of": "c-dialog.actions"}}}},
     "extras": {"type": "json", "default": {}, "shape": {"$of": "s-extras.extras"}}
   }
 }

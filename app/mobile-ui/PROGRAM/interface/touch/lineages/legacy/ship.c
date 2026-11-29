@@ -51,7 +51,7 @@ void TouchAdpShip_State(aref ui, aref out)
 	TouchLegShip_Goods(model, out);
 	TouchLegShip_Drop(model, out);
 	TouchLegShip_Question(model, out);
-	TouchLegShip_Cannons(model, chr, out);
+	TouchLegShip_Cannons(ui, model, chr, out);
 }
 
 // k of the squadron's ship shown, -1 when its row offers no exchange (ShipChange is the row's activate).
@@ -194,7 +194,7 @@ void TouchLegShip_Question(aref model, aref out)
 	button.label = TouchLib_Trim(button.label);
 }
 
-void TouchLegShip_Cannons(aref model, ref chr, aref out)
+void TouchLegShip_Cannons(aref ui, aref model, ref chr, aref out)
 {
 	if (!CheckAttribute(model, "CANNONS_OK") && !CheckAttribute(model, "CANNONS_CANCEL")) return;
 	aref cannons;
@@ -218,16 +218,27 @@ void TouchLegShip_Cannons(aref model, ref chr, aref out)
 	{
 		string letter = TouchLegShip_Letters[s];
 		string qty = "CANNONS_QTY_" + letter;
-		if (!CheckAttribute(model, qty)) continue; // a side the window writes no count of has no guns
+		// The game's one set button of a side (the binding's sideSets.<letter>), where its window has one.
+		string set = "";
+		if (CheckAttribute(ui, "data.sideSets." + letter)) set = ui.data.sideSets.(letter);
+		if (set != "" && !CheckAttribute(model, set)) set = "";
+		// A side the window writes no count of and offers no button for has no guns.
+		if (!CheckAttribute(model, qty) && set == "") continue;
 		bool can = false;
 		if (CheckAttribute(model, "CANNONS_LEFT_" + letter)) can = UiOffers("CANNONS_LEFT_" + letter, "press");
 		if (CheckAttribute(model, "CANNONS_RIGHT_" + letter))
 			can = can || UiOffers("CANNONS_RIGHT_" + letter, "press");
-		object side = {key = TouchLegShip_Sides[s], now = UiAmount(TouchLegLib_Label(model, qty), qty),
+		object side = {key = TouchLegShip_Sides[s], now = 0,
 		               most = GetBortCannonsQtyMax(chr, TouchLegShip_Borts[s]), can = can,
 		               text = TouchLib_Trim(UiOneLine(TouchLegLib_Label(model, "CANNONS_TEXT_" + letter)))};
+		if (CheckAttribute(model, qty)) side.now = UiAmount(TouchLegLib_Label(model, qty), qty);
+		else side.now = GetBortCannonsQty(chr, TouchLegShip_Borts[s]);
 		aref at = TouchLib_Add(sides, "s");
 		CopyAttributes(at, &side);
+		if (set == "") continue;
+		at.set.node = set;
+		at.set.label = TouchLib_Trim(UiOneLine(TouchLegLib_Label(model, set)));
+		at.set.can = UiOffers(set, "press");
 	}
 	TouchLegLib_ButtonAs(model, "CANNONS_SET_ALL", cannons, "fit");
 	TouchLegLib_ButtonAs(model, "CANNONS_REMOVE_ALL", cannons, "remove");
@@ -241,6 +252,8 @@ void TouchLegShip_Calibre(aref model, aref row, aref at)
 	string sub = "";
 	for (int column = 2; column <= 4; column++)
 	{
+		// Caribbean Legend's table writes the gun and its count only.
+		if (!CheckAttribute(row, "cells.c" + column)) continue;
 		string value = TouchLib_Trim(TouchLegLib_Cell(row, column));
 		if (value == "") continue;
 		string head = "c" + column;
@@ -376,6 +389,14 @@ void TouchAdpShip_Side(aref ui, int side, int guns)
 	string arrow = "CANNONS_RIGHT_" + letter;
 	if (guns < now) arrow = "CANNONS_LEFT_" + letter;
 	for (int i = 0; i < abs(guns - now); i++) UiSend(arrow, "press", "");
+}
+
+void TouchAdpShip_SideSet(aref ui, int side)
+{
+	object state;
+	TouchLegShip_Cannons(ui, TouchLegLib_Model(ui), TouchLegShip_Captain(), &state);
+	aref at = TouchLib_Item(&state, "cannons.sides", side);
+	UiSend(at.set.node, "press", "");
 }
 
 void TouchAdpShip_Fit(aref ui)

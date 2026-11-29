@@ -448,6 +448,11 @@ bool IsShipChangeOffered(ref chr)
 	return TestShipChange;
 }
 
+int GetBortCannonsQty(ref chr, string side)
+{
+	return sti(chr.Ship.Cannons.Borts.(side).qty);
+}
+
 int GetBortCannonsQtyMax(ref chr, string side)
 {
 	return sti(chr.TestPorts.(side));

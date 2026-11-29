@@ -751,7 +751,7 @@
     {
       "file": "interface/touch/lineages/legacy/ship.c",
       "requires": [
-        "fn:GetCharacter/1", "fn:GetBortCannonsQtyMax/2", "var:GameInterface"
+        "fn:GetCharacter/1", "fn:GetBortCannonsQtyMax/2", "fn:GetBortCannonsQty/2", "var:GameInterface"
       ],
       "provides": ["adapter:ship"]
     },
@@ -805,7 +805,10 @@
             ["CANCEL_BUTTON_CONFIRMATION_POPUP", "button"], ["TEXT_CONFIRMATION_POPUP", "text"],
             ["RICH_TEXT_CONFIRMATION_POPUP", "text"]
           ],
-          "data": {"hold": "TABBTN_2"}
+          "data": {
+            "hold": "TABBTN_2",
+            "sideSets": {"F": "SET_CANNONS_F", "L": "SET_CANNONS_RL", "R": "SET_CANNONS_RL", "B": "SET_CANNONS_B"}
+          }
         }
       ]
     },

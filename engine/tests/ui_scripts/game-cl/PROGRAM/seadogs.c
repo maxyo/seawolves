@@ -223,6 +223,11 @@ bool GetShipRemovable(ref chr)
 	return true;
 }
 
+int GetBortCannonsQty(ref chr, string side)
+{
+	return 0;
+}
+
 int GetBortCannonsQtyMax(ref chr, string side)
 {
 	return 0;
