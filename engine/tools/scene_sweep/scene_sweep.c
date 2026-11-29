@@ -572,6 +572,9 @@ void SceneSweep_Frame()
 		{
 			if(sti(InterfaceStates.Launched))
 			{
+				// Caribbean Legend leaves the profile's name empty until its confirm window proposes one, which OK
+				// skips; a game with no profile name has no saves and no world-map HUD on touch.
+				if(GameInterface.PROFILE_NAME.str == "") GameInterface.PROFILE_NAME.str = "SceneSweep";
 				Event("exitOk");
 				SceneSweep_Begin("newgame:intro");
 			}
