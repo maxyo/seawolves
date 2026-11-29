@@ -1,4 +1,7 @@
 #include "ai_sea_goods.h"
+
+#include <cstring>
+
 #include "shared/sea_ai/script_defines.h"
 
 CREATE_CLASS(AISeaGoods)
@@ -73,6 +76,7 @@ void AISeaGoods::Execute(uint32_t dwDeltaTime)
             if (dtCheckShips.Update(dwDeltaTime))
             {
                 aShips.clear();
+                reachByCharacter.clear();
 
                 // enumerate ships
                 auto &&entities = core.GetEntityIds("ship");
@@ -81,13 +85,27 @@ void AISeaGoods::Execute(uint32_t dwDeltaTime)
                     aShips.push_back(static_cast<SHIP_BASE *>(core.GetEntityPointer(ent)));
                 }
 
-                // check ships
+                // check ships: a game may widen a ship's reach by its crew's skill
+                // (Evnt_AISG_GetAbordageSkillMultiplier, asked once per ship and check); never for a mine's powder
+                const bool isPowder = std::strstr(pI->sGoodName, "powder") != nullptr;
                 for (auto pS : aShips)
                 {
-                    auto *pACharacter = pS->GetACharacter();
                     const int iCharacterIndex = GetIndex(pS->GetACharacter());
                     const auto fDistance = sqrtf(storm::math::lengthSquared(pS->State.vPos - pI->vPos));
-                    if (fDistance <= pS->State.vBoxSize.z * fDistanceMultiply)
+                    float fReach = 1.0f;
+                    if (!isPowder)
+                    {
+                        auto known = reachByCharacter.find(iCharacterIndex);
+                        if (known == reachByCharacter.end())
+                        {
+                            float fAnswer = 1.0f;
+                            if (VDATA *pAnswer = core.Event("Evnt_AISG_GetAbordageSkillMultiplier", "l", iCharacterIndex))
+                                pAnswer->Get(fAnswer);
+                            known = reachByCharacter.emplace(iCharacterIndex, fAnswer).first;
+                        }
+                        fReach = known->second;
+                    }
+                    if (fDistance <= pS->State.vBoxSize.z * fDistanceMultiply * fReach)
                     {
                         auto *pVData = core.Event(SHIP_EAT_SWIM_GOOD, "llsl", iCharacterIndex, pI->iCharIndex,
                                                   pI->sGoodName, pI->iQuantity);

@@ -6,6 +6,8 @@
 #include "sea_base.h"
 #include "ship_base.h"
 
+#include <unordered_map>
+
 class AISeaGoods : public Entity
 {
   private:
@@ -36,6 +38,7 @@ class AISeaGoods : public Entity
     DTimer dtCheckShips;
     bool bDeleteGoodAnyway;
     float fDistanceMultiply;
+    std::unordered_map<int32_t, float> reachByCharacter; // the game's reach factor per ship, for one check
 
   public:
     AISeaGoods();
