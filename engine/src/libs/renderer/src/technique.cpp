@@ -16,7 +16,10 @@
 
 #include <algorithm>
 #include <string>
+#include <unordered_set>
 #include <vector>
+
+#include <spdlog/spdlog.h>
 
 #define USE_FX // Will load techniques from fx files
 
@@ -1633,7 +1636,13 @@ bool CTechnique::ExecutePassStart()
     // ~!~
     auto it = htBlocks.find(sCurrentBlockName);
     if (it == htBlocks.end())
+    {
+        // A draw naming a technique no technique file defines draws nothing: say so once per name.
+        static std::unordered_set<std::string> reported;
+        if (sCurrentBlockName[0] && reported.insert(sCurrentBlockName).second)
+            spdlog::warn("Techniques: no technique '{}': what asks for it is not drawn", sCurrentBlockName);
         return false;
+    }
     dwCurBlock = it->second;
     // for (uint32_t i=0;i<dwNumBlocks;i++) if (pBlocks[i].dwHashBlockName == dwHashCode &&
     // (storm::iEquals(pBlocks[i].pBlockName,sCurrentBlockName))) break; if (i==dwNumBlocks) return false;	// don't
