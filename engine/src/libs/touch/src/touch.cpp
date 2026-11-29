@@ -386,7 +386,7 @@ BOOL TOUCH::IsIntersectShipsReal(int32_t idx, int32_t cidx, glm::vec3 *vPos, glm
             *fSlide = glm::dot(*vAng, storm::math::normalizeOrZero(pS2->vContourTemp[1][l_idx2] - pS2->vContourTemp[1][l_idx1]));
             // recoil direction
             *vRecoil = (pS2->vContourTemp[1][l_idx2] - pS2->vContourTemp[1][l_idx1]);
-            Assert((~(*vRecoil)) != 0.0f);
+            Assert(storm::math::lengthSquared(*vRecoil) != 0.0f);
             *vRecoil = storm::math::normalizeOrZero(*vRecoil);
             RotateAroundY(vRecoil->x, vRecoil->z, cosf(-PId2), sinf(-PId2));
             vRecoil->y = 0.0f;

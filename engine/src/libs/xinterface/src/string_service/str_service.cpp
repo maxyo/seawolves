@@ -4,6 +4,7 @@
 #endif
 
 #include "core.h"
+#include "platform/jni_text.hpp"
 #include "string_compare.hpp"
 
 #include "../rich_text.hpp"
