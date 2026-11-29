@@ -542,6 +542,10 @@ reads and its lane (Target, Scene, Post, Picture) and orders the views by lane w
 (`bgfx::setViewOrder`; only the execution order changes). A view of another lane that still runs between two scene
 views cuts the scene and is logged once per pair.
 
+A frame has `kGameViewEnd - kGameViewBegin - 1` views. A pass that finds none left draws into the last view id, a 1x1
+target nobody reads (`Device::sink_view`): it is left out of the picture, never drawn into another pass's target. The
+frame's count of such passes is logged at its end whenever it is larger than any reported before.
+
 ### Depth pre-pass (`fx_depth_prepass`)
 
 With `Settings::depth_prepass` (on «Средняя» and «Высокая»; the bench's «pre-pass 0» and «pre-pass 1» rows measure it) the opaque 3D draws
@@ -560,8 +564,9 @@ its own (less-or-equal, depth write) and passes only where its depth is the near
   writes no depth. A draw with a stencil or another depth test would see the later depth: the draws after it go to a
   new pair of views. A draw that writes depth without replacing the colour (blended, channels masked; source-alpha
   blending with an alpha of 1 everywhere replaces it) shows what was drawn before it, which copies of later draws
-  behind it would already have hidden: it starts a pair of its own. The game's skies, sun, sails, flags, ropes and
-  grass are such draws, and the draws before each of them do not see the depth of those after it.
+  behind it would already have hidden: the first draw after it that has a copy starts a new pair, so no copy of a
+  later draw joins its pair. A run of such draws shares one pair: the game's skies, sun, sails, flags, ropes and grass
+  are such draws, and a fleet's rigging costs a pair, not a pair per sail (one each ran a roadstead out of views).
 - Equal depth: the two programs share their vertex shader, whose position is decorated Invariant
   (`patches/bgfx-shaderc-invariant-position.patch`).
 - Uniforms: the copy carries only the transform and `u_ffProj` / `u_ffVs`, all its position reads, sent by the twin's

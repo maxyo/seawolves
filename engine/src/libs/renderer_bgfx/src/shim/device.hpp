@@ -605,8 +605,15 @@ struct Device final : Object
     // has none, and its submission after the colour copy's.
     bgfx::ProgramHandle prepass_program(const DrawCall &call, const LayoutInfo &layout, uint32_t element_count,
                                         const DrawProgram &program, const DrawStateBits &state, bool &split_after);
-    // The depth pre-pass: the draw writes depth without replacing the colour; it starts a pair of views of its own.
-    bool prepass_starts_pair(const DrawCall &call, const LayoutInfo &layout, uint32_t element_count, uint64_t fx_state);
+    // Whether a draw of these state bits (the device's, with `stencil`) gets a depth-only copy.
+    bool prepass_eligible(const DrawCall &call, const LayoutInfo &layout, const DrawProgram &program, uint64_t bits,
+                          bool stencil) const;
+    // The draw's state bits before its view is chosen; false where no pre-pass applies (off, no depth, not the scene).
+    bool prepass_scene_bits(const DrawCall &call, uint64_t fx_state, uint64_t &bits, bool &stencil);
+    // The draw, about to be submitted, will get a depth-only copy.
+    bool prepass_copied(const DrawCall &call, const LayoutInfo &layout, const DrawProgram &program, uint64_t fx_state);
+    // The draw writes depth without replacing the colour: no copy of a later draw may join its pair.
+    bool prepass_see_through(const DrawCall &call, const LayoutInfo &layout, uint32_t element_count, uint64_t fx_state);
     // The draw's blending, if any, leaves only its own colour (an alpha of 1 everywhere with source-alpha blending).
     bool blend_replaces(const DrawCall &call, const LayoutInfo &layout, uint32_t element_count);
     void submit_prepass(bgfx::ProgramHandle handle, const DrawStateBits &state, bool keep);
@@ -656,6 +663,8 @@ struct Device final : Object
     const LayoutInfo *build_decl_layout(VertexDeclaration &decl);
     uint16_t ensure_view();
     uint16_t new_view();
+    // The view a frame's passes go to once it has used all its views: a 1x1 target nobody reads.
+    uint16_t sink_view();
     bgfx::FrameBufferHandle framebuffer(TexStore *color, uint32_t face, uint32_t level, TexStore *depth);
     // Clears a render target that has never been written, before its first use.
     void clear_if_new(TexStore *store);
@@ -818,7 +827,11 @@ struct Device final : Object
     bool display_depth_parked = false;
     bool view_dirty = true;
     bool view_has_content = false;
+    bool pair_see_through = false; // the current view drew a prepass_see_through draw
     bool view_overflow_logged = false;
+    uint32_t views_refused = 0;          // passes of this frame that found no view (their draws went to the sink)
+    uint32_t views_refused_reported = 0; // the most a frame has refused so far (logged)
+    bgfx::FrameBufferHandle sink_fb = BGFX_INVALID_HANDLE;
     bool prepass_overflow_logged = false;
 
     struct FbKey

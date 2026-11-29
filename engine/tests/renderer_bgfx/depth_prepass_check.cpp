@@ -4,7 +4,9 @@
 //   alpha-tested, a depth-biased, a blended, a less-than, a skinned quad, a blended and a colourless quad that write
 //   depth in front of a later opaque one, and a stencil marked before an opaque quad and read after it (a copy that
 //   lays another depth than its draw leaves holes; one that reaches a draw before it changes what that draw sees), and
-//   opaque quads drawn otherwise: lit, indexed from static buffers, scissored;
+//   opaque quads drawn otherwise: lit, indexed from static buffers, scissored, and more blended depth-writing quads in
+//   a row than a frame has views (a fleet's sails) before an opaque one;
+// - those sails take no more views than without the pre-pass and one pair;
 // - the opaque draws get a depth-only copy, the others none (bgfx's draw count, with the option against without);
 // - Vulkan, STORM_VK_PIPELINE_STATISTICS=1 (the test sets it): the colour draws of the opaque quads, drawn twice with a
 //   depth clear between, run the fragment shader once a pixel each time, once a layer without the pre-pass; the
@@ -45,6 +47,8 @@ using shim::Device;
 namespace
 {
 constexpr uint32_t kWidth = 320, kHeight = 240;
+// More sail draws than a frame has views (215): a pair of views each would run out.
+constexpr int kSailCount = 240;
 constexpr uint64_t kPixels = uint64_t(kWidth) * kHeight;
 
 void check(HRESULT result, const char *what)
@@ -80,7 +84,8 @@ enum Extra : uint32_t
     kStencil = 32,
     kWritesDepth = 128, // a blended and a colourless quad that write depth, each before an opaque quad behind it
     kVaried = 256,      // opaque quads drawn otherwise: lit, indexed from static buffers, scissored
-    kAll = 63 | kWritesDepth | kVaried,
+    kSails = 512,       // a fleet's rigging: kSailCount blended depth-writing quads in a row, then an opaque one
+    kAll = 63 | kWritesDepth | kVaried | kSails,
     kTwice = 64, // the three opaque quads again after a depth clear (a second pair of views)
 };
 
@@ -207,6 +212,20 @@ class Frames
             d_.SetRenderState(D3DRS_COLORWRITEENABLE, 0xF);
             quad(6, 9, -7, -4, 7, 0xFF4040F0, "draw (opaque behind the colourless one)");
         }
+        if (extras & kSails)
+        {
+            // In a band over the far quad, then an opaque quad behind them that they partly cover.
+            d_.SetRenderState(D3DRS_ALPHABLENDENABLE, TRUE);
+            d_.SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+            d_.SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+            for (int i = 0; i < kSailCount; ++i)
+            {
+                const float x = -8.0f + 0.065f * static_cast<float>(i);
+                quad(x, x + 0.5f, 5.0f, 6.0f, 5.0f, 0x60F0E0C0, "draw (sail)");
+            }
+            d_.SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+            quad(-6, 6, 5.5f, 7.0f, 7.0f, 0xFF40A040, "draw (opaque behind the sails)");
+        }
         if (extras & kVaried)
             varied();
         if (extras & kSkinned)
@@ -237,6 +256,7 @@ class Frames
         }
         render::EffectsSceneComplete();
         check(d_.EndScene(), "EndScene");
+        views_ = d_.views_used;
         std::vector<uint8_t> pixels;
         if (read)
         {
@@ -251,6 +271,12 @@ class Frames
         }
         check(d_.Present(), "Present");
         return pixels;
+    }
+
+    // The game views the last frame opened.
+    uint32_t views() const
+    {
+        return views_;
     }
 
   private:
@@ -366,6 +392,7 @@ class Frames
     shim::CubeTexture *cube_ = nullptr;
     shim::VertexBuffer *vertices_ = nullptr;
     shim::IndexBuffer *indices_ = nullptr;
+    uint32_t views_ = 0;
 };
 
 // The scene's passes of the frame published after `after` (frames of `extras` are drawn until one is).
@@ -461,7 +488,8 @@ int main()
                               {kSkinned, 3, "a skinned quad"},
                               {kStencil, 4, "the stencil's quads and the opaque quad between them"},
                               {kWritesDepth, 5, "depth-writing quads that do not replace the colour"},
-                              {kVaried, 6, "a lit, an indexed and a scissored opaque quad"}};
+                              {kVaried, 6, "a lit, an indexed and a scissored opaque quad"},
+                              {kSails, 4, "a fleet's sails and an opaque quad after them"}};
         // Every depth-only partner links with its vertex shader (bgfx refuses a program whose fragment inputs are not
         // the vertex outputs).
         uint32_t partners = 0;
@@ -475,6 +503,8 @@ int main()
         ok &= expect(partners == 5 && linked,
                      std::to_string(partners) + " vertex shaders link with their depth-only partner");
         configure(false);
+        frames.render(kSails, false);
+        const uint32_t sail_views_without = frames.views();
         const std::vector<uint8_t> without = frames.render(kAll, true);
         std::vector<uint32_t> draws_without;
         for (const Kind &kind : kinds)
@@ -485,6 +515,13 @@ int main()
             traffic_without = scene_traffic(frames, kTwice, shim::Context::instance().last_frame(), &published);
 
         configure(true);
+        frames.render(kSails, false);
+        const uint32_t sail_views = frames.views();
+        // The pre-pass adds the first pair's twin and the pair the opaque quad after the sails opens; the sails share
+        // one.
+        ok &= expect(sail_views == sail_views_without + 3,
+                     "views of a frame with " + std::to_string(kSailCount) + " sails: " + std::to_string(sail_views) +
+                         ", without the pre-pass " + std::to_string(sail_views_without));
         const std::vector<uint8_t> with = frames.render(kAll, true);
         size_t differ = 0;
         for (size_t i = 0; i < with.size(); i += 4)

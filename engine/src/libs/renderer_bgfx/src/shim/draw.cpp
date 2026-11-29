@@ -1360,8 +1360,10 @@ bool Device::draw(const DrawCall &call, const LayoutInfo &layout, uint32_t eleme
         effects::Host::instance().bind_sea_sun_road(*this);
     }
     // A draw that writes depth without replacing the colour (blended, channels masked) shows what was drawn before it:
-    // copies of later draws in its pair of views, laid ahead, would hide some of that. It starts a pair of its own.
-    if (view_has_content && prepass_starts_pair(call, layout, element_count, fx_draw.state))
+    // copies of later draws in its pair of views, laid ahead, would hide some of that. The first draw after it that
+    // has a copy starts a new pair; a run of such draws (a fleet's sails, ropes and flags) shares one.
+    const bool see_through = prepass_see_through(call, layout, element_count, fx_draw.state);
+    if (pair_see_through && prepass_copied(call, layout, program, fx_draw.state))
         view_dirty = true;
     const uint16_t view_id = ensure_view();
     if (!bind_geometry(call, layout, element_count))
@@ -1388,6 +1390,7 @@ bool Device::draw(const DrawCall &call, const LayoutInfo &layout, uint32_t eleme
     const bgfx::ProgramHandle prepass = prepass_program(call, layout, element_count, program, state, split_after);
     const auto start = std::chrono::steady_clock::now();
     const bool submitted = submit_draw(view_id, program.handle, layout, vs_port, state, prepass, split_after);
+    pair_see_through |= submitted && see_through;
     if (submitted && program.specialised)
         ++perf().specialised_draws;
     submitted_ = std::chrono::steady_clock::now();
@@ -2093,6 +2096,18 @@ bool Device::submit_draw(uint16_t view_id, bgfx::ProgramHandle handle, const Lay
     return true;
 }
 
+bool Device::prepass_eligible(const DrawCall &call, const LayoutInfo &layout, const DrawProgram &program, uint64_t bits,
+                              bool stencil) const
+{
+    return !layout.rhw && s.proj.m[2][3] != 0.0f && !program.vs_port && program.opaque &&
+           (call.type == D3DPT_TRIANGLELIST || call.type == D3DPT_TRIANGLESTRIP || call.type == D3DPT_TRIANGLEFAN) &&
+           (bits & BGFX_STATE_WRITE_MASK) == BGFX_STATE_WRITE_MASK &&
+           (bits & BGFX_STATE_DEPTH_TEST_MASK) == BGFX_STATE_DEPTH_TEST_LEQUAL &&
+           !(bits & (BGFX_STATE_BLEND_MASK | BGFX_STATE_BLEND_ALPHA_TO_COVERAGE)) && !stencil &&
+           s.rs[D3DRS_DEPTHBIAS] == 0 && s.rs[D3DRS_SLOPESCALEDEPTHBIAS] == 0 &&
+           !(program.ps_port && s.ps->port->slope_bias) && depth_only_partner(program.vs_id) != UINT32_MAX;
+}
+
 bgfx::ProgramHandle Device::prepass_program(const DrawCall &call, const LayoutInfo &layout, uint32_t element_count,
                                             const DrawProgram &program, const DrawStateBits &state, bool &split_after)
 {
@@ -2105,33 +2120,37 @@ bgfx::ProgramHandle Device::prepass_program(const DrawCall &call, const LayoutIn
     split_after =
         state.stencil || (test != 0 && test != BGFX_STATE_DEPTH_TEST_LESS && test != BGFX_STATE_DEPTH_TEST_LEQUAL &&
                           test != BGFX_STATE_DEPTH_TEST_ALWAYS && test != BGFX_STATE_DEPTH_TEST_NEVER);
-    const bool eligible =
-        !layout.rhw && s.proj.m[2][3] != 0.0f && !program.vs_port && program.opaque &&
-        (call.type == D3DPT_TRIANGLELIST || call.type == D3DPT_TRIANGLESTRIP || call.type == D3DPT_TRIANGLEFAN) &&
-        (bits & BGFX_STATE_WRITE_MASK) == BGFX_STATE_WRITE_MASK &&
-        (bits & BGFX_STATE_DEPTH_TEST_MASK) == BGFX_STATE_DEPTH_TEST_LEQUAL &&
-        !(bits & (BGFX_STATE_BLEND_MASK | BGFX_STATE_BLEND_ALPHA_TO_COVERAGE)) && !state.stencil &&
-        s.rs[D3DRS_DEPTHBIAS] == 0 && s.rs[D3DRS_SLOPESCALEDEPTHBIAS] == 0 &&
-        !(program.ps_port && s.ps->port->slope_bias);
-    if (!eligible)
+    if (!prepass_eligible(call, layout, program, bits, state.stencil))
         return BGFX_INVALID_HANDLE;
-    const uint32_t fs = depth_only_partner(program.vs_id);
-    if (fs == UINT32_MAX)
-        return BGFX_INVALID_HANDLE;
-    return this->program(program.vs_id, fs);
+    return this->program(program.vs_id, depth_only_partner(program.vs_id));
 }
 
-bool Device::prepass_starts_pair(const DrawCall &call, const LayoutInfo &layout, uint32_t element_count,
-                                 uint64_t fx_state)
+bool Device::prepass_scene_bits(const DrawCall &call, uint64_t fx_state, uint64_t &bits, bool &stencil)
 {
     if (!effects::Host::instance().renderer_state().depth_prepass || !ds ||
         lane_of(*rt->store) != ViewSchedule::Lane::Scene)
         return false;
-    bool stencil = false;
     uint32_t fstencil = 0;
-    const uint64_t bits =
-        render_state_bits(call.type == D3DPT_TRIANGLEFAN ? D3DPT_TRIANGLELIST : call.type, &stencil, &fstencil) |
-        fx_state;
+    bits = render_state_bits(call.type == D3DPT_TRIANGLEFAN ? D3DPT_TRIANGLELIST : call.type, &stencil, &fstencil) |
+           fx_state;
+    return true;
+}
+
+bool Device::prepass_copied(const DrawCall &call, const LayoutInfo &layout, const DrawProgram &program,
+                            uint64_t fx_state)
+{
+    uint64_t bits = 0;
+    bool stencil = false;
+    return prepass_scene_bits(call, fx_state, bits, stencil) && prepass_eligible(call, layout, program, bits, stencil);
+}
+
+bool Device::prepass_see_through(const DrawCall &call, const LayoutInfo &layout, uint32_t element_count,
+                                 uint64_t fx_state)
+{
+    uint64_t bits = 0;
+    bool stencil = false;
+    if (!prepass_scene_bits(call, fx_state, bits, stencil))
+        return false;
     constexpr uint64_t kColour = BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A;
     return (bits & BGFX_STATE_WRITE_Z) && (bits & BGFX_STATE_DEPTH_TEST_MASK) &&
            ((bits & kColour) != kColour || !blend_replaces(call, layout, element_count));

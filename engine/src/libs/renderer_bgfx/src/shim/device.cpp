@@ -1,5 +1,6 @@
 #include "effects/scene_reveal.hpp"
 #include "device.hpp"
+#include "storm/render/depth_stencil.hpp"
 #include "effects/effects.hpp"
 #include "perf.hpp"
 #include "platform/frame_work.hpp"
@@ -22,6 +23,13 @@ const char *getVkDepthResolve(bool *_inPass);
 
 namespace storm::shim
 {
+namespace
+{
+// The game's last view id takes the draws of a frame that ran out of views: nothing of them reaches a target.
+constexpr uint16_t kSinkView = render::kGameViewEnd - 1;
+constexpr uint16_t kViewBudget = kSinkView - render::kGameViewBegin;
+} // namespace
+
 Direct3D *CreateDirect3D()
 {
     return new Direct3D();
@@ -177,6 +185,8 @@ Device::~Device()
     for (auto &[key, handle] : framebuffers)
         bgfx::destroy(handle);
     framebuffers.clear();
+    if (bgfx::isValid(sink_fb) && Context::instance().initialised())
+        bgfx::destroy(sink_fb);
     if (bgfx::isValid(frame_copy.staging) && Context::instance().initialised())
         bgfx::destroy(frame_copy.staging);
     frame_copy.target.reset();
@@ -494,6 +504,8 @@ HRESULT Device::Reset(D3DPRESENT_PARAMETERS *present)
     for (auto &[key, handle] : framebuffers)
         bgfx::destroy(handle);
     framebuffers.clear();
+    if (bgfx::isValid(sink_fb) && Context::instance().initialised())
+        bgfx::destroy(sink_fb);
     create_backbuffer(params.BackBufferWidth, params.BackBufferHeight);
     return D3D_OK;
 }
@@ -590,6 +602,14 @@ HRESULT Device::Present()
     }
     else if (scaled_next)
         enter_scaled_picture();
+    if (views_refused > views_refused_reported)
+    {
+        render::Log().error("view budget exhausted: a frame needed {} views more than its {}; their passes were left "
+                            "out (reported again when a frame needs more)",
+                            views_refused, kViewBudget);
+        views_refused_reported = views_refused;
+    }
+    views_refused = 0;
     views_used = 0;
     prepass_view = UINT16_MAX;
     schedule.begin();
@@ -650,7 +670,7 @@ void Device::scene_complete()
     TexStore *out = scaled ? held_color.get() : post_color.get();
     out->sync();
     clear_if_new(out);
-    const uint16_t budget = render::kGameViewEnd - render::kGameViewBegin;
+    const uint16_t budget = kViewBudget;
     if (views_used + fx::PostChain::kMaxViews > budget)
     {
         if (render::Once(post_view_logged))
@@ -751,11 +771,10 @@ uint16_t Device::effects_target_view(const char *name, std::initializer_list<uin
 
 uint16_t Device::side_view(const char *name, uint16_t writes)
 {
-    if (views_used >= render::kGameViewEnd - render::kGameViewBegin)
+    if (views_used >= kViewBudget)
     {
         if (render::Once(view_overflow_logged))
-            render::Log().error("view budget exhausted ({}): '{}' left out",
-                                render::kGameViewEnd - render::kGameViewBegin, name);
+            render::Log().error("view budget exhausted ({}): '{}' left out", kViewBudget, name);
         return UINT16_MAX;
     }
     const uint16_t id = render::kGameViewBegin + views_used++;
@@ -877,7 +896,7 @@ void Device::clear_if_new(TexStore *store)
     for (uint32_t face = 0; face < store->faces(); ++face)
         for (uint32_t level = 0; level < store->levels; ++level)
         {
-            if (views_used >= render::kGameViewEnd - render::kGameViewBegin)
+            if (views_used >= kViewBudget)
             {
                 trap("view budget exhausted: a new render target stays uncleared");
                 return;
@@ -935,17 +954,40 @@ void Device::purge_framebuffers(bgfx::TextureHandle texture)
     }
 }
 
+uint16_t Device::sink_view()
+{
+    if (!bgfx::isValid(sink_fb))
+    {
+        const bgfx::TextureHandle attachments[] = {
+            bgfx::createTexture2D(1, 1, false, 1, bgfx::TextureFormat::RGBA8, BGFX_TEXTURE_RT_WRITE_ONLY),
+            bgfx::createTexture2D(1, 1, false, 1, render::DepthStencilFormat(), BGFX_TEXTURE_RT_WRITE_ONLY)};
+        sink_fb = bgfx::createFrameBuffer(2, attachments, true);
+        bgfx::setViewName(kSinkView, "view budget sink");
+        bgfx::setViewMode(kSinkView, bgfx::ViewMode::Sequential);
+    }
+    bgfx::setViewFrameBuffer(kSinkView, sink_fb);
+    bgfx::setViewRect(kSinkView, 0, 0, 1, 1);
+    bgfx::setViewClear(kSinkView, BGFX_CLEAR_NONE);
+    view_rect = {0, 0, 1, 1};
+    return kSinkView;
+}
+
 uint16_t Device::new_view()
 {
     // A never-written target is cleared in views ordered before the one that renders into it.
     rt->store->sync();
     clear_if_new(rt->store.get());
-    if (views_used >= render::kGameViewEnd - render::kGameViewBegin)
+    if (views_used >= kViewBudget)
     {
-        if (render::Once(view_overflow_logged))
-            render::Log().error("view budget exhausted ({}); later passes of this frame reuse the last view",
-                                render::kGameViewEnd - render::kGameViewBegin);
+        // Out of views: what this pass draws is left out (counted and reported at the frame's end), never drawn into
+        // the last view's target, which belongs to another pass.
+        ++views_refused;
+        view = sink_view();
+        prepass_view = UINT16_MAX;
         view_dirty = false;
+        view_has_content = false;
+        pair_see_through = false;
+        invalidate_uniforms();
         return view;
     }
     view = render::kGameViewBegin + views_used++;
@@ -953,6 +995,7 @@ uint16_t Device::new_view()
     prepass_view = UINT16_MAX;
     view_dirty = false;
     view_has_content = false;
+    pair_see_through = false;
     // Views run in an order of their own (ViewSchedule): a view must not rely on uniform values a draw of the view
     // submitted before it left behind, so its first draw sends all of them.
     invalidate_uniforms();
@@ -1025,12 +1068,12 @@ uint16_t Device::new_view()
 
 bool Device::open_prepass_view()
 {
-    if (views_used >= render::kGameViewEnd - render::kGameViewBegin)
+    if (views_used >= kViewBudget)
     {
         if (render::Once(prepass_overflow_logged))
             render::Log().error("view budget exhausted ({}): the depth pre-pass leaves the scene's later draws without "
                                 "their copies (logged once)",
-                                render::kGameViewEnd - render::kGameViewBegin);
+                                kViewBudget);
         return false;
     }
     prepass_view = render::kGameViewBegin + views_used++;
