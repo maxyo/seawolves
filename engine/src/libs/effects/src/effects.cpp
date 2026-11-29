@@ -26,8 +26,8 @@ namespace storm::effects
 {
 namespace
 {
-// Drawn after the opaque scene, at the place the scripts give the game's own particles (Program/particles.c).
-constexpr priority_t kRealizePriority = 65536;
+// At sea: the place the scripts give the game's own particles (Program/particles.c).
+constexpr priority_t kSeaRealizePriority = 65536;
 
 std::optional<std::vector<uint8_t>> ReadGameFile(const std::string &path)
 {
@@ -127,8 +127,10 @@ bool Effects::Init()
     // The scripts create the entity without layers. The land and sea pairs are never active together.
     core.AddToLayer(EXECUTE, GetId(), 0);
     core.AddToLayer(SEA_EXECUTE, GetId(), 0);
-    core.AddToLayer(REALIZE, GetId(), storm::effects::kRealizePriority);
-    core.AddToLayer(SEA_REALIZE, GetId(), storm::effects::kRealizePriority);
+    // On land with the particle systems, after every model: an interior's shell draws at level 65538 and would
+    // cover a flame drawn before it.
+    core.AddToLayer(REALIZE, GetId(), PARTICLES_REALIZE_PRIORITY);
+    core.AddToLayer(SEA_REALIZE, GetId(), storm::effects::kSeaRealizePriority);
     return true;
 }
 

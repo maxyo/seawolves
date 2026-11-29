@@ -63,7 +63,7 @@ PARTICLES::~PARTICLES()
 
 bool PARTICLES::Init()
 {
-    core.AddToLayer(REALIZE, GetId(), 0xfffff);
+    core.AddToLayer(REALIZE, GetId(), PARTICLES_REALIZE_PRIORITY);
     core.AddToLayer(EXECUTE, GetId(), 0);
 
     pService = static_cast<IParticleService *>(core.GetService("ParticleService"));

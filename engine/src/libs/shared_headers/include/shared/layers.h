@@ -31,4 +31,8 @@
 #define BLOOD 27
 #define RAIN_DROPS 28
 
+// REALIZE: where the particle systems and the effects are drawn, after every model of the scene (a location gives
+// its shells and windows levels up to 99950).
+#define PARTICLES_REALIZE_PRIORITY 0xfffff
+
 #endif

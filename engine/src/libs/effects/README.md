@@ -60,5 +60,6 @@ again) or the next capture's begin stops them. Without it every change of the da
 smoke over the first.
 
 The scripts create the entity without layers: it adds itself to `EXECUTE` and `SEA_EXECUTE` (the update) and to
-`REALIZE` and `SEA_REALIZE` at 65536, where the scripts put the `particles` entity (the draw). The land and the sea
-pairs are never active together.
+`REALIZE` at the particle systems' place (`PARTICLES_REALIZE_PRIORITY`, after every model: an interior's shell draws
+at level 65538 and would cover a flame drawn before it) and to `SEA_REALIZE` at 65536, where the scripts put the
+`particles` entity (the draw). The land and the sea pairs are never active together.

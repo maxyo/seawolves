@@ -25,7 +25,7 @@ Only the runtime and the generator are built from the pinned trees; nothing is v
   them, and kept until unloaded; nothing is preloaded.
 - `Update(frames, seconds)`: Effekseer advances the frames the game's clock gives (`libs/effects`) in whole-frame steps, the
   materials' time the seconds, and the finished texture copies are swapped in.
-- `Draw(view, projection)` (the `Effects` entity's realize, at the place of the game's own particles): a fresh view on
+- `Draw(view, projection)` (the `Effects` entity's realize, on land at the place of the game's own particles, after every model): a fresh view on
   the game's current render target and viewport (`Device::effects_view`), after the opaque scene and whatever the game
   drew before it, before the interface. The draws test against the scene's depth (less or equal) and write it only where
   the effect's node says so; they blend into the game picture and go through the post chain with the rest of the
