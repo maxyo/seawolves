@@ -25,6 +25,8 @@
 //     same draw (a plate drawn for the shadow volumes only casts the sun's shadow on it). That draw keeps the sun's
 //     map at its unit and the plain filters: with the maps every pixel is what it is without them, the sun's shadow
 //     included.
+//   * a plate whose material casts no lamp shadows (render::EffectsSurfaceMaterial::point_shadow false: a lamp's own
+//     fixture in Caribbean Legend) is drawn into no face and leaves the floor lit; one whose material casts does not;
 //   * a light's glow (render::DrawEffectsHalos, its centre absolute world) is drawn at its light for a camera far from
 //     the world's origin, as the renderer hands it over: the device's world is relative to the camera.
 #include "device.hpp"
@@ -167,6 +169,7 @@ class Harness
         {
             d_.SetRenderState(D3DRS_LIGHTING, TRUE);
             render::SetEffectsTechnique("animation");
+            render::SetEffectsSurfaceMaterial(plate_material);
             const Vertex quad[6] = {
                 {{x - 1.0f, 1.0f, z - 1.0f}, {0.0f, 1.0f, 0.0f}, 0xFFFFFFFFu, {0.0f, 0.0f}},
                 {{x + 1.0f, 1.0f, z - 1.0f}, {0.0f, 1.0f, 0.0f}, 0xFFFFFFFFu, {1.0f, 0.0f}},
@@ -176,6 +179,7 @@ class Harness
                 {{x - 1.0f, 1.0f, z + 1.0f}, {0.0f, 1.0f, 0.0f}, 0xFFFFFFFFu, {0.0f, 1.0f}},
             };
             check(d_.DrawPrimitiveUP(D3DPT_TRIANGLELIST, 2, quad, sizeof(Vertex)), "draw plate");
+            render::SetEffectsSurfaceMaterial(nullptr);
             render::SetEffectsTechnique(nullptr);
         }
         check(d_.EndScene(), "EndScene");
@@ -208,6 +212,8 @@ class Harness
         check(d_.Present(), "Present");
         return pixels;
     }
+
+    const render::EffectsSurfaceMaterial *plate_material = nullptr; // the plate's own material (null: none)
 
   private:
     std::vector<uint8_t> read_back()
@@ -354,6 +360,31 @@ int main()
                           during, later, open);
             expect(during < 0.85f * before && later > 0.95f * before && during < 0.85f * open,
                    "a caster drawn after its receiver shadows it in the same frame, and only then", detail);
+
+            // A material that casts no lamp shadows; the same material casting is the plate as above.
+            render::EffectsSurfaceMaterial plate_material;
+            for (const bool casts : {true, false})
+            {
+                plate_material.point_shadow = casts;
+                harness.plate_material = &plate_material;
+                start = render::PerfTotals();
+                bright();
+                const std::vector<uint8_t> with_material = harness.render(true);
+                harness.plate_material = nullptr;
+                d = render::PerfTotals().Since(start);
+                const float behind = floor_at(with_material, -1.125f, -1.125f);
+                std::snprintf(detail, sizeof(detail),
+                              "floor behind the plate %.1f (%.1f without a plate), face draws %llu", behind, before,
+                              static_cast<unsigned long long>(d.lamp_face_draws));
+                if (casts)
+                    expect(behind < 0.85f * before && d.lamp_face_draws >= 1,
+                           "a plate whose material casts the lamps' shadows shadows the floor", detail);
+                else
+                    expect(behind > 0.95f * before && d.lamp_face_draws == 0,
+                           "a plate whose material casts no lamp shadows is drawn into no face", detail);
+                bright();
+                harness.render(false);
+            }
 
             // Reach: a dim lamp lights its whole radius, but its light counts only near it. Its colour and
             // attenuation are chosen so that the plate 2 m under it (its sphere 1.41 m) is within its reach and the

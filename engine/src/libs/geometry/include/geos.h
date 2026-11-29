@@ -162,6 +162,7 @@ class GEOS
         bool two_sided = false;     // drawn from both sides, a back face lit as the side it shows (an animated object)
         bool reversed_cull = false; // the faces the model's winding calls back are drawn, the front ones culled
         bool shore_wetness = false; // wetted by the sea where it reaches
+        bool point_shadow = true;   // casts the lamps' shadows (a lamp's own fixture does not)
         bool characters_wetness = false; // a character's: wet up to where it waded
         bool terrain_source = false;     // ground the blending objects take their material from
         std::shared_ptr<const storm::render::EffectsTerrainBlending> terrain_blending; // blends into the ground

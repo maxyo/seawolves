@@ -195,6 +195,7 @@ struct EffectsSurfaceMaterial
     bool occlusion_uv1 = false;
     bool vertex_occlusion = false;   // the second texture coordinates' u is the ambient's occlusion (0..1)
     bool two_sided = false;          // drawn without culling: a back face is lit as the side the viewer sees
+    bool point_shadow = true;        // casts the lamps' shadows (Caribbean Legend: a lamp's own fixture does not)
     bool shore_wetness = false;      // wetted by the sea where it reaches (EffectsSeaFrame::shore_wetness)
     bool characters_wetness = false; // a character's: wet up to where it waded (SetEffectsCharacterWater)
     // Ground the blending objects take their material from (scene_data::TerrainSource); and an object that blends

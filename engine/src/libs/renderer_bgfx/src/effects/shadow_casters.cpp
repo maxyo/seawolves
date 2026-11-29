@@ -115,6 +115,9 @@ bool ShadowCasters::accepts(const ShadowVolume &volume, const ShadowCaster &cast
     // The ground's volume takes every ground draw, still or moving, lit or not.
     if (volume.ground)
         return caster.probe || (caster.surface && caster.surface->terrain_source);
+    // A lamp's faces leave out what its material says casts no point lights' shadows (a lamp's own fixture).
+    if (volume.pass != Casters::Pass::Sun && caster.surface && !caster.surface->point_shadow)
+        return false;
     if (volume.layer == ShadowLayer::Static)
         return caster.still != 0 && caster.still == volume.still;
     if (!caster.lit || (volume.still != 0 && caster.still == volume.still))

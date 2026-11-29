@@ -71,8 +71,8 @@ struct ModelMaterial
 {
     bool reflection = false;
     bool alpha = false;
-    bool alpha_ccw = false; // alpha blended, the faces culled the other way round (the back ones drawn)
-    bool point_shadow = false;
+    bool alpha_ccw = false;          // alpha blended, the faces culled the other way round (the back ones drawn)
+    bool point_shadow = true;        // casts the point lights' shadows (a lamp's own fixture says false)
     bool point_light = false;        // "PointLight"
     bool seabed = false;             // the place's sea floor under its water (the colour of the water over it)
     bool shore_wetness = false;      // wetted by the sea where it reaches
@@ -139,8 +139,8 @@ ModelSidecar ParseModelSidecar(std::string_view json, Report &report);
 // to resource\textures) as the renderer names textures ("Props\\Box_RMA.dds"); nullopt for another resource folder.
 std::optional<std::string> MaterialTextureName(std::string_view path);
 // The material of a level of detail <base>_lod<N> (Caribbean Legend's rule): its own entry where that entry sets
-// separate_lod_material, else its base object's without the lamp (fonar, PointLight, point_shadow); nullopt: the
-// default material (no entry of its own that says so, and none for the base).
+// separate_lod_material, else its base object's without the lamp (fonar, PointLight; point_shadow as an object
+// that names none); nullopt: the default material (no entry of its own that says so, and none for the base).
 std::optional<ModelMaterial> LodMaterial(const ModelMaterial *base, const ModelMaterial *own);
 // The keys of a material that the renderer's material programs do not draw (renderer_bgfx README, "Materials").
 std::vector<std::string> UndrawnMaterialKeys(const ModelMaterial &material);

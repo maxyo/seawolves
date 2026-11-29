@@ -533,6 +533,7 @@ void GEOM_SERVICE_R::SetSurface(const GEOS::SURFACE *surface)
                 .albedo_uv = surface->albedo_uv,
                 .occlusion_uv1 = surface->occlusion_uv1,
                 .two_sided = surface->two_sided,
+                .point_shadow = surface->point_shadow,
                 .shore_wetness = surface->shore_wetness,
                 .characters_wetness = surface->characters_wetness,
                 .terrain_source = surface->terrain_source,

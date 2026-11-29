@@ -330,7 +330,7 @@ std::optional<ModelMaterial> LodMaterial(const ModelMaterial *base, const ModelM
     ModelMaterial material = *base;
     material.fonar.reset();
     material.point_light = false;
-    material.point_shadow = false;
+    material.point_shadow = true;
     return material;
 }
 
@@ -339,7 +339,6 @@ std::vector<std::string> UndrawnMaterialKeys(const ModelMaterial &material)
     std::vector<std::string> keys;
     for (const auto &[present, key] :
          {std::pair{material.reflection, "reflection"},
-          {material.point_shadow, "point_shadow"},
           {material.point_light, "PointLight"},
           {!material.animation.empty() && material.animation != "plant" && material.animation != "tent", "animation"}})
         if (present)

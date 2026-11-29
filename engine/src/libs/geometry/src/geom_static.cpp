@@ -560,6 +560,7 @@ void GEOM::LoadSurfaces(const char *fname)
         surface.emission_strength = entry.emission.value_or(0.0f);
         surface.blended = entry.alpha || entry.alpha_ccw;
         surface.shore_wetness = entry.shore_wetness;
+        surface.point_shadow = entry.point_shadow;
         surface.characters_wetness = entry.characters_wetness;
         surface.terrain_source = scene::TerrainSource(entry, location_geometry);
         if (entry.terrain_blending)

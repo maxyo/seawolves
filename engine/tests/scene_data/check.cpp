@@ -702,7 +702,7 @@ TEST_CASE("model materials: a level of detail takes its base object's")
 {
     Report report;
     const ModelSidecar sidecar = ParseModelSidecar(
-        R"({"models": {"House": {"rma_texture": "h_rma.dds", "PointLight": true, "point_shadow": true,
+        R"({"models": {"House": {"rma_texture": "h_rma.dds", "PointLight": true, "point_shadow": false,
                                  "fonar": {"halo_size": 1.0}},
                        "House_lod2": {"rma_texture": "lod_rma.dds"},
                        "Own_lod1": {"rma_texture": "own.dds", "separate_lod_material": true}}})",
@@ -711,7 +711,9 @@ TEST_CASE("model materials: a level of detail takes its base object's")
     const auto &m = sidecar.models;
     const std::optional<ModelMaterial> lod = LodMaterial(&m.at("House"), &m.at("House_lod2"));
     REQUIRE(lod);
-    CHECK((lod->rma_texture == "h_rma.dds" && !lod->point_light && !lod->point_shadow && !lod->fonar));
+    CHECK((lod->rma_texture == "h_rma.dds" && !lod->point_light && lod->point_shadow && !lod->fonar));
+    // An object casts the point lights' shadows unless its entry says it does not (a lamp's own fixture).
+    CHECK((!m.at("House").point_shadow && m.at("House_lod2").point_shadow));
     CHECK(LodMaterial(&m.at("House"), &m.at("Own_lod1"))->rma_texture == "own.dds");
     CHECK(LodMaterial(nullptr, &m.at("Own_lod1"))->rma_texture == "own.dds");
     CHECK(!LodMaterial(nullptr, &m.at("House_lod2")));

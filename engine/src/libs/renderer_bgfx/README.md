@@ -375,7 +375,9 @@ once each.
 
 The location's lamps (the static lights of `lights.ini` at its locators, with their flicker) relight it per pixel,
 each with its own shadow maps. Candles of one fixture are merged; every lamp lights within its shape's radius
-(`fx/light_falloff.hpp`), and its own fixture (`fx::FindFixtures`) casts no shadow of it. The lamps nearest to the
+(`fx/light_falloff.hpp`), and its own fixture (`fx::FindFixtures`) casts no shadow of it. A draw whose material says it casts no
+point lights' shadows (`EffectsSurfaceMaterial::point_shadow` false: Caribbean Legend's `"point_shadow": false`, which
+every lamp fixture of that game carries) is drawn into no lamp face, of any lamp. The lamps nearest to the
 camera, up to `Settings::lamp_shadows`, take a slot:
 
 - a row of six cube faces in two depth atlases (D24, else D32F) holding the hardware depth of each face's perspective
