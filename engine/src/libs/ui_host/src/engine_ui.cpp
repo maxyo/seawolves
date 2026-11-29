@@ -131,8 +131,11 @@ void EngineUi::ScriptsAttached(const std::vector<storm::ui::ScriptScreen> &scree
 
 // The program's tables and static events are gone (a save loaded, the game ends): its screens go, and the touch
 // menu's taps made for the old tables are revoked (missing presentation support must not close the stock menu).
+// An interface open then has ended with its script: its screen stays as drawn, not built again without its screen.
 void EngineUi::ScriptsReleased()
 {
+    if (!screen_.empty())
+        Left("its program ended");
     script_screens_.clear();
     deferred_.reset();
     if (host_)

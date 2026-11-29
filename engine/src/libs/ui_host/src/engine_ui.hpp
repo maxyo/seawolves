@@ -162,7 +162,12 @@ class EngineUi
     {
         if (segment_.empty() || segment != segment_)
             return;
-        Log().info("interface {} left: its script unloaded {}", screen_, segment_);
+        Left("its script unloaded " + segment_);
+    }
+    // The open interface has ended for the game (`why`): see Unloaded.
+    void Left(const std::string &why)
+    {
+        Log().info("interface {} left: {}", screen_, why);
         segment_.clear();
         screen_.clear();
         closing_ = true;
