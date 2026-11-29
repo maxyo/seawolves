@@ -1,6 +1,9 @@
 #include "free_camera.h"
 #include "save_load.h"
 #include "collide.h"
+#include "shared/messages.h"
+
+#include <cmath>
 
 #define SENSITIVITY 0.0015f
 #define FOV 1.285f
@@ -60,6 +63,25 @@ void FREE_CAMERA::Execute(uint32_t Delta_Time)
         pIslandBase = static_cast<ISLAND_BASE *>(core.GetEntityPointer(core.GetEntityId("island")));
 
     Move(core.GetDeltaTime());
+}
+
+// The view placed from outside (the scene sweep's sea camera): the camera then goes on from it as the player's would.
+uint64_t FREE_CAMERA::ProcessMessage(MESSAGE &message)
+{
+    if (message.Long() != MSG_FREE_CAMERA_SET_VIEW)
+        return 0;
+    const glm::vec3 from{message.Float(), message.Float(), message.Float()};
+    const glm::vec3 to{message.Float(), message.Float(), message.Float()};
+    const glm::vec3 look = to - from;
+    const float length = glm::length(look);
+    if (length < 1e-3f)
+        return 0;
+    vPos = from;
+    // The camera's forward is (sin ay cos ax, -sin ax, cos ay cos ax) (Move).
+    vAng = {std::asin(-look.y / length), std::atan2(look.x, look.z), 0.0f};
+    if (pRS)
+        pRS->SetCamera(vPos, vAng, GetPerspective());
+    return 1;
 }
 
 void FREE_CAMERA::PrimeLoadingCamera()

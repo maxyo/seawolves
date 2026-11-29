@@ -39,6 +39,7 @@ class FREE_CAMERA : public COMMON_CAMERA
         }
     }
 
+    uint64_t ProcessMessage(MESSAGE &message) override;
     void Save(CSaveLoad *pSL) override;
     void Load(CSaveLoad *pSL) override;
 };
