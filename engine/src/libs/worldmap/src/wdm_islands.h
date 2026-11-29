@@ -9,6 +9,9 @@
 #include "wdm_render_model.h"
 #include "geometry.h"
 #include "wdm_label_screen.hpp"
+#include "wdm_map_sea.h"
+
+#include <optional>
 
 class WdmIslandWaves : public WdmRenderModel
 {
@@ -77,6 +80,11 @@ class WdmIslands : public WdmRenderObject
 
     // Read Island Data
     void SetIslandsData(ATTRIBUTES *apnt, bool isChange);
+    // The game's own sea model found among the islands; none: the engine's animated sea is the map's
+    const std::optional<storm::worldmap::MapSeaModel> &MapSea() const
+    {
+        return mapSea_;
+    }
 
     // Find the direction to arrive at a given destination from the current
     void FindDirection(const glm::vec3 &position, const glm::vec3 &destination, glm::vec3 &direction) const;
@@ -126,6 +134,7 @@ class WdmIslands : public WdmRenderObject
     std::vector<glm::vec3> merchants;
     // Destination Points of Quest Encounters
     std::vector<Quest> quests;
+    std::optional<storm::worldmap::MapSeaModel> mapSea_;
 
     // Input table for finding labels
     int32_t labelsEntry[1024];

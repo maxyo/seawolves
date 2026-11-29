@@ -6,3 +6,4 @@
 #define PORT_VSC_PARTICLES 14
 #define PORT_VSC_SEA 23 // Sea2 (src/libs/sea/src/sea.cpp)
 #define PORT_VSC_WORLDMAP 7
+#define PORT_VSC_WDMSEA 8 // the world map's own sea model (src/libs/worldmap/src/wdm_map_sea.cpp)

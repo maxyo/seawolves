@@ -15,6 +15,7 @@
 #include "wdm_follow_ship.h"
 #include "wdm_icon.h"
 #include "wdm_islands.h"
+#include "wdm_map_sea.h"
 #include "wdm_merchant_ship.h"
 #include "wdm_player_ship.h"
 #include "wdm_sea.h"
@@ -22,6 +23,7 @@
 #include "wdm_warring_ship.h"
 #include "wdm_wind_ui.h"
 #include "entity.h"
+#include "storm/render/effects.hpp"
 #include "storm/render/pipelines.hpp"
 #include "math_inlines.h"
 #include "string_compare.hpp"
@@ -112,11 +114,24 @@ bool WorldMap::Init()
     AddLObject(ro, 500);
     //
     rs->ProgressView();
-    // Create the sea
-    auto *sea = new WdmSea();
-    AddObject(sea);
-    AddPObject(sea, 10);
-    AddLObject(sea, -1);
+    // The map's light and sea: a game that ships its own sea model draws it under its map's lighting preset, else the
+    // engine's animated sea.
+    const std::optional<storm::worldmap::MapLight> light = storm::worldmap::EvaluateMapLight();
+    if (light)
+        storm::render::SetSceneEnvironment(light->state);
+    if (const auto &mapSea = wdmObjects->islands->MapSea())
+    {
+        auto *sea = new WdmMapSea(*mapSea, light);
+        AddObject(sea);
+        AddLObject(sea, -1);
+    }
+    else
+    {
+        auto *sea = new WdmSea();
+        AddObject(sea);
+        AddPObject(sea, 10);
+        AddLObject(sea, -1);
+    }
     // create clouds
     AddLObject(AddObject(new WdmClouds()), 10000);
     rs->ProgressView();

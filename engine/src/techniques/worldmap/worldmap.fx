@@ -289,6 +289,35 @@ technique WdmDrawMapBlend
     }
 }
 
+technique WdmMapSea
+{
+    pass p0
+    {
+        // The game's own sea model (src/libs/worldmap/src/wdm_map_sea.cpp): stages 0..3 the ocean mask, the medium and
+        // small normal maps and the foam noise, all repeating: the mask's second coordinates run from 0 to -1
+        // (vs_port_wdmsea, fs_port_wdmsea).
+        Lighting = false;
+        FogEnable = false;
+        AlphaTestEnable = false;
+        AlphaBlendEnable = false;
+        MinFilter[0] = linear;
+        MagFilter[0] = linear;
+        MipFilter[0] = linear;
+        MinFilter[1] = linear;
+        MagFilter[1] = linear;
+        MipFilter[1] = linear;
+        MinFilter[2] = linear;
+        MagFilter[2] = linear;
+        MipFilter[2] = linear;
+        MinFilter[3] = linear;
+        MagFilter[3] = linear;
+        MipFilter[3] = linear;
+
+        VertexShader = SEA_VERTEX;
+        PixelShader = SEA_PIXEL;
+    }
+}
+
 technique WdmSeaDraw1
 {
     pass p0

@@ -18,6 +18,8 @@
 
 #include "storm/render/frame_owner.hpp"
 
+#include <spdlog/spdlog.h>
+
 #include <algorithm>
 #include <cmath>
 
@@ -141,6 +143,17 @@ WdmIslands::WdmIslands()
         }
         if (j < islands.size())
             continue;
+        glm::mat4 placed = *((glm::mat4 *)label.m);
+        storm::math::pos(placed) += center;
+        // The game's own sea model (its material file marks its sea object) is the map's sea, not an island.
+        if (auto sea = storm::worldmap::FindMapSea(label.name, placed))
+        {
+            if (mapSea_ && mapSea_->model != label.name)
+                spdlog::error("World map: a second sea model {} beside {}: not drawn", label.name, mapSea_->model);
+            else if (!mapSea_)
+                mapSea_ = std::move(sea);
+            continue;
+        }
         name = "islands\\";
         name += label.name;
         // Loading
@@ -152,8 +165,7 @@ WdmIslands::WdmIslands()
             islands.push_back(Islands{});
             auto &isl = islands.back();
             isl.model = model;
-            model->mtx = *((glm::mat4 *)label.m);
-            storm::math::pos(model->mtx) += center;
+            model->mtx = placed;
             isl.toLocal = model->mtx;
             storm::math::invertRigid(isl.toLocal);
             isl.modelName = label.name;
