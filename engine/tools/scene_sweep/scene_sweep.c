@@ -694,7 +694,14 @@ void SceneSweep_Resume(string scene)
 	ssKind = strcut(scene, 0, split - 1);
 	ssId = strcut(scene, split + 1, strlen(scene) - 1);
 	ssStep = 0;
-	if(ssKind == "saveload") ssStep = 2;	// past its save and load: this is the loaded game
+	if(ssKind == "saveload")
+	{
+		ssStep = 2;	// past its save and load: this is the loaded game
+		// The script's variables came back empty with it: the saved hero's place on land is the sea scenes' home now.
+		ssHome = pchar.location;
+		ssHomeGroup = pchar.location.group;
+		ssHomeLocator = pchar.location.locator;
+	}
 	SceneSweep_SetState(SS_LOAD);
 }
 
