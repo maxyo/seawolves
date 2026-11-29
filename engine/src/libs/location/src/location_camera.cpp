@@ -122,8 +122,7 @@ void LocationCamera::PrimeLoadingCamera()
         if (wmode == cwm_follow && !isLookMode && !isLockFPMode) {
             cf.Update(0.0f); // BornCamera if needed; MoveCamera(0) has no integration/input
         } else if (wmode == cwm_topos) {
-            lookTo = pos + glm::vec3(0.0f, lheight, 0.0f);
-            camPos = fromLook;
+            ExecuteTopos(0.0f);
         } else if (wmode == cwm_follow) {
             ExecuteLook(0.0f); // pure current bone/locator transform; no input/time integration
         }
@@ -536,9 +535,9 @@ uint64_t LocationCamera::ProcessMessage(MESSAGE &message)
         pos.y = message.Float();
         pos.z = message.Float();
         forcedPos = true;
-        if (storm::location::ReadOptionalLong(message, 8).value_or(0) != 0)
-            storm::location::ReportWithoutEffect("location camera from-to (-4)",
-                                                 "looking at the character instead of the point is not done");
+        // Caribbean Legend's last argument: the point is where a character stands, so the camera looks at a
+        // character's chest height above it, as at the hero; without it, at the point itself (0x1405ec790).
+        fromToAtCharacter = storm::location::ReadOptionalLong(message, 8).value_or(1) != 0;
         return 1;
 
     case MSG_CAMERA_SPECIALMODE:
@@ -933,6 +932,8 @@ void LocationCamera::FrameDialogue()
 void LocationCamera::ExecuteTopos(float dltTime)
 {
     storm::location::CameraMotion::ExecuteTopos(*this);
+    if (forcedPos && !fromToAtCharacter)
+        lookTo = pos;
 }
 
 // Free flying camera execution

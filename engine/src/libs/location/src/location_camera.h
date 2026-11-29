@@ -253,6 +253,7 @@ class LocationCamera : public Entity
     PathTracks m_track;
 
     bool forcedPos = false;
+    bool fromToAtCharacter = true; // the from-to view (-4) looks at a character's chest above its point
 
     float cameraPerspective;
 };
