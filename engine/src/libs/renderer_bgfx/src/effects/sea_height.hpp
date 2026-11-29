@@ -3,8 +3,8 @@
 // The sea's surface height around the camera in a location (render::EffectsSeaHeight), for what keeps a history of
 // where the water reached (the shore's wetness): the sea port's own surface (shaders/include/sea_surface.sh, with the
 // shore's breaking waves) over a square of the sea's choosing, seen from above once a frame into a kSize² R16F target:
-// each texel the surface's height above the still level. A device that cannot render into R16F has none (logged
-// once).
+// each texel the surface's height above the still level, or far below it where the place's shore field does not
+// cover the texel (no water reaches there). A device that cannot render into R16F has none (logged once).
 
 #include "storm/render/effects.hpp"
 

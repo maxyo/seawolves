@@ -5,7 +5,7 @@
 #include "storm_common.sh"
 
 SAMPLER2DARRAY(s_shorePrevious, 0); // the history the last update wrote (u_shoreWet[1].z 1)
-SAMPLER2D(s_seaHeight, 1);          // the surface's height above the still level (the still level under the land)
+SAMPLER2D(s_seaHeight, 1);          // the surface's height above the still level (far below where no water reaches)
 // [0] xy the square written (world x, z of its smallest corner), z its side (metres), w its texels along a side
 // [1] xy the previous history's square, z 1 = there is one, w the quantity's first layer
 // [2] x the edge, y the rise this step (1 - exp(-speed dt)), z the quantity's drying this step (dt / drying)
@@ -17,8 +17,9 @@ vec4 shoreWetLayer(float water, vec2 before, bool held, float layer)
     vec4 wet = held ? texture2DArrayLod(s_shorePrevious, vec3(before, u_shoreWet[1].w + layer), 0.0) : vec4_splat(0.0);
     vec4 heights = (vec4(0.0, 1.0, 2.0, 3.0) + 4.0 * layer) * u_shoreWet[3].x;
     float edge = u_shoreWet[2].x;
-    // Every column takes the contact of the water there, as theirs does over its shore field: under the land the
-    // sea's surface lies at its still level, so the sand just above the waterline stays in the still water's contact.
+    // Every column takes the contact of the water there, as theirs does over its shore field: under the land within it
+    // the sea's surface lies at its still level, so the sand just above the waterline stays in the still water's
+    // contact; beyond it (vs_sea_height.sc) the surface lies far below and every height dries.
     vec4 contact = smoothstep(-edge, edge, water - heights);
     return clamp(wet + contact * u_shoreWet[2].y * (1.0 - wet) - (1.0 - contact) * u_shoreWet[2].z, 0.0, 1.0);
 }

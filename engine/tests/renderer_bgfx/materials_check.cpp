@@ -1039,7 +1039,9 @@ TEST_CASE("a shore material darkens where the wetness history says the waves wet
 {
     Harness &h = harness();
     h.Settle(2);
-    const render::EffectsShoreWetness game{.water_level = -1000.0f, // the resting state: dry at every height
+    // The still level 1.5 m under the quad's middle: the rows the means take (y -0.5..-1) lie 0.5..1 m above it, in
+    // the history's heights (to 1.08 m) and above the resting state's reach (the 0.4 m edge): dry there.
+    const render::EffectsShoreWetness game{.water_level = -1.5f,
                                            .speed = 12.1f,
                                            .drying = 10.0f,
                                            .film_drying = 5.0f,
@@ -1054,7 +1056,7 @@ TEST_CASE("a shore material darkens where the wetness history says the waves wet
     render::EffectsSurfaceMaterial material{.shore_wetness = true};
     effects::Lighting &lighting = effects::Host::instance().lighting();
     const auto halves = [&](bool history) {
-        std::array<float, 2> luma{};
+        std::array<float, 3> luma{};
         for (int i = 0; i < 20; ++i) // a second at 0.05 s a frame: settled
         {
             render::EffectsSeaFrame frame;
@@ -1067,28 +1069,38 @@ TEST_CASE("a shore material darkens where the wetness history says the waves wet
                                            now);
             };
             h.columns = {kSize / 8, 3 * kSize / 8};
+            h.rows = {5 * kSize / 8, 3 * kSize / 4};
             luma[0] = h.Render(&material).luma();
+            // The wetted half 2..2.5 m above the still level (y 0.5..1): above the history's top, beyond every wave.
+            render::SetEffectsSeaFrame(frame);
+            h.rows = {kSize / 4, 3 * kSize / 8};
+            luma[2] = h.Render(&material).luma();
             h.during = nullptr;
             render::SetEffectsSeaFrame(frame);
             h.columns = {5 * kSize / 8, 7 * kSize / 8};
+            h.rows = {5 * kSize / 8, 3 * kSize / 4};
             luma[1] = h.Render(&material).luma();
         }
         h.columns = {kSize / 4, 3 * kSize / 4};
+        h.rows = {kSize / 4, 3 * kSize / 4};
         return luma;
     };
-    const std::array<float, 2> resting = halves(false);
-    const std::array<float, 2> waves = halves(true);
+    const std::array<float, 3> resting = halves(false);
+    const std::array<float, 3> waves = halves(true);
     lighting.set_shore_history(std::nullopt, 0);
     render::SetEffectsSeaFrame({});
     wetness.Shutdown();
     bgfx::destroy(sea);
     INFO("resting state " << resting[0] << " | " << resting[1] << "; with the history, wetted half " << waves[0]
-                          << ", dry half " << waves[1]);
+                          << ", dry half " << waves[1] << "; the wetted half above the top " << waves[2]
+                          << " (resting " << resting[2] << ")");
     CHECK(std::fabs(resting[0] - resting[1]) < 2.0f);
     CHECK(std::fabs(waves[1] - resting[1]) < 2.0f);
     // Wet 1: a quarter of the albedo (exp2(-2 x darkening)), half of the picture (gamma 2), less the highlight.
     CHECK(waves[0] < 0.62f * waves[1]);
     CHECK(waves[0] > 0.35f * waves[1]);
+    // Above the history's top no wetness, however wet its top height is (theirs takes none above a column's top).
+    CHECK(std::fabs(waves[2] - resting[2]) < 2.0f);
 }
 
 TEST_CASE("the wetness history keeps the still water's band above the waterline between its heights")

@@ -27,5 +27,10 @@ void main()
     vec2 square = (pos.xz - u_seaHeight.xy) / u_seaHeight.z;
     // Depth 0.05 .. 0.95 (valid in both clip conventions): 4 mm of depth per metre, the higher nearer.
     gl_Position = vec4(square.x, square.y * u_seaHeight.w, clamp(0.5 - 0.004 * height, 0.05, 0.95), 1.0);
-    v_texcoord0 = vec4(height, 0.0, 0.0, 1.0);
+    // Caribbean Legend's history takes the water's contact only where the place's shore field covers the column (its
+    // band, which ends 1.5 m beyond the painted shoreline); elsewhere no water touches it and it dries. Under a town
+    // the sea's waves run on undamped: taken, they wet every surface up to their crests.
+    // y: the field's coverage, decided on per pixel (a vertex's no-water height interpolated would cut the edge in saw
+    // teeth).
+    v_texcoord0 = vec4(height, seaSurfBand(pos.xz - u_vsc[7].xy - u_vsc[11].xy).w, 0.0, 1.0);
 }

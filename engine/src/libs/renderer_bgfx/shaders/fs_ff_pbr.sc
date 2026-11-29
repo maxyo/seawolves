@@ -242,19 +242,27 @@ void main()
                                  : vec2_splat(0.0);
 #ifndef FX_FF_INTERIOR
         // Where the history covers the pixel: its wetness at the pixel's height, between the two nearest of its 16
-        // heights (4 a layer; the darkening's layers 0-3, the film's 4-7).
+        // heights (4 a layer; the darkening's layers 0-3, the film's 4-7). Above the top one none, as theirs takes
+        // none above a column's top: no wave reaches there.
         vec2 at = (Pw.xz - u_fxPbr[8].xy) * u_fxPbr[8].z;
         if (u_fxPbr[8].w > 0.0 && all(greaterThanEqual(at, vec2_splat(0.0))) && all(lessThan(at, vec2_splat(1.0))))
         {
-            float level = clamp((Pw.y - u_fxPbr[6].x) / u_fxPbr[8].w, 0.0, 15.0);
-            float low = min(floor(level), 14.0);
-            vec2 layers = floor(vec2(low, low + 1.0) * 0.25);
-            vec4 pickLow = vec4(equal(vec4(0.0, 1.0, 2.0, 3.0), vec4_splat(low - 4.0 * layers.x))) * (low + 1.0 - level);
-            vec4 pickHigh = vec4(equal(vec4(0.0, 1.0, 2.0, 3.0), vec4_splat(low + 1.0 - 4.0 * layers.y))) * (level - low);
-            wet = vec2(dot(texture2DArray(s_fxSurfaceData, vec3(at, layers.x)), pickLow) +
-                           dot(texture2DArray(s_fxSurfaceData, vec3(at, layers.y)), pickHigh),
-                       dot(texture2DArray(s_fxSurfaceData, vec3(at, 4.0 + layers.x)), pickLow) +
-                           dot(texture2DArray(s_fxSurfaceData, vec3(at, 4.0 + layers.y)), pickHigh));
+            float above = (Pw.y - u_fxPbr[6].x) / u_fxPbr[8].w;
+            if (above > 15.0 + 0.01 / u_fxPbr[8].w)
+                wet = vec2_splat(0.0);
+            else
+            {
+                float level = clamp(above, 0.0, 15.0);
+                float low = min(floor(level), 14.0);
+                vec2 layers = floor(vec2(low, low + 1.0) * 0.25);
+                vec4 channels = vec4(0.0, 1.0, 2.0, 3.0);
+                vec4 pickLow = vec4(equal(channels, vec4_splat(low - 4.0 * layers.x))) * (low + 1.0 - level);
+                vec4 pickHigh = vec4(equal(channels, vec4_splat(low + 1.0 - 4.0 * layers.y))) * (level - low);
+                wet = vec2(dot(texture2DArray(s_fxSurfaceData, vec3(at, layers.x)), pickLow) +
+                               dot(texture2DArray(s_fxSurfaceData, vec3(at, layers.y)), pickHigh),
+                           dot(texture2DArray(s_fxSurfaceData, vec3(at, 4.0 + layers.x)), pickLow) +
+                               dot(texture2DArray(s_fxSurfaceData, vec3(at, 4.0 + layers.y)), pickHigh));
+            }
         }
 #endif
         base *= exp2(-2.0 * u_fxPbr[6].z * wet.x);

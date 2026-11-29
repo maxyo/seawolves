@@ -296,10 +296,11 @@ once each.
   (`effects/shore_wetness.hpp`): on the height's own texels, the wetness at sixteen heights above the still level (0
   to 1.08 m, the game's highest surf profile height plus its contact edge, 7 cm apart: the band above the waterline
   goes from wet to dry within 15 cm), one per channel of eight RGBA16F array layers (four of the darkening, four of
-  the film), rises where the water reaches each height (the still level's under the land) and dries over the game's
+  the film), rises where the water reaches each height (the still level's under the land, none beyond the place's
+  shore field, as theirs) and dries over the game's
   times, into one of two arrays in turn (two views of their own ahead of the scene) once the frames' game seconds add
   up to a step a half float dries by. The outdoor material families read the last one at unit 8 (`s_fxSurfaceData`,
-  `Lighting::bind_surface_data`; u_fxPbr[8]) between the two heights nearest the pixel.
+  `Lighting::bind_surface_data`; u_fxPbr[8]) between the two heights nearest the pixel; above the top height none.
 - Colour and data: the albedo and the emission are colour (squared: the targets' gamma 2.0); normal and rma maps are
   numbers (`render::DeclareMaterialMap`): their rebuilt mips are plain averages (`texture::TexelSpace::Data`, its own
   cache key), whatever the file's header says; the GPU format is the transcode tier's as for every texture.
