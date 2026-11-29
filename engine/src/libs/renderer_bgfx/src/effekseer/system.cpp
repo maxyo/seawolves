@@ -103,13 +103,12 @@ class GameFiles final : public Effekseer::FileInterface
     FileReader reader_;
 };
 
-// efkbgfx has no material shader generator: a material is refused by name and its nodes are not drawn.
+// efkbgfx has no material shader generator: no material loads, and the effect's report names them (report()).
 class NoMaterials final : public Effekseer::MaterialLoader
 {
   public:
-    Effekseer::MaterialRef Load(const char16_t *path) override
+    Effekseer::MaterialRef Load(const char16_t *) override
     {
-        Log().error("effekseer: material {} is not supported; its nodes are not drawn", utf8(path));
         return nullptr;
     }
 };
@@ -239,7 +238,12 @@ void report(const std::string &path, const Effekseer::EffectRef &effect)
     if (info.soft_particle_nodes)
         Log().warn("effekseer: {}: {} soft particle node(s) are drawn with hard edges", path, info.soft_particle_nodes);
     if (info.material_nodes)
-        Log().error("effekseer: {}: {} material node(s) are not drawn", path, info.material_nodes);
+    {
+        std::string materials;
+        for (int32_t i = 0; i < effect->GetMaterialCount(); ++i)
+            materials += (i ? ", " : "") + utf8(effect->GetMaterialPath(i));
+        Log().error("effekseer: {}: {} material node(s) are not drawn ({})", path, info.material_nodes, materials);
+    }
     if (info.gpu_particle_nodes)
         Log().error("effekseer: {}: {} GPU particle node(s) are not drawn", path, info.gpu_particle_nodes);
 }
