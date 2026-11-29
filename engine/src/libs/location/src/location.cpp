@@ -22,6 +22,8 @@
 #include "player.h"
 #include "grass.h"
 #include "lights.h"
+#include "prop_lights.hpp"
+#include "storm/effects/lit_effects.hpp"
 
 #include "shared/messages.h"
 #include "storm/render/effects.hpp"
@@ -88,6 +90,9 @@ Location::~Location()
     auto *const atr = AttributesPointer->FindAClass(AttributesPointer, "locators");
     if (atr)
         AttributesPointer->DeleteAttributeClassX(atr);
+    for (const auto &[prop, flames] : propFlames_)
+        for (const auto flame : flames)
+            storm::render::effekseer::Stop(flame);
     core.EraseEntity(lighter);
     core.EraseEntity(lizards);
     core.EraseEntity(rats);
@@ -1166,6 +1171,7 @@ bool Location::AddObjectContainer(const std::string &name, const char *tech, int
         model[im]->mtx = instance.transform;
         placed.push_back(model.ID(im));
         AddDynamicObject(storm::AsciiLower(containerPath), instance, model.ID(im));
+        AddPropLighting(model.ID(im), instance);
     }
     propsDirty_ = true;
     model.modelspath = locationModels;
@@ -1182,6 +1188,8 @@ void Location::DeleteObjectContainer(const std::string &name)
     if (dynamicObjects)
         RemoveDynamicObjects(found->second);
     for (const auto id : found->second)
+        RemovePropLighting(id);
+    for (const auto id : found->second)
         for (int32_t i = 0; i < model.Models(); i++)
             if (model.ID(i) == id)
             {
@@ -1190,6 +1198,56 @@ void Location::DeleteObjectContainer(const std::string &name)
             }
     objectContainers.erase(found);
     propsDirty_ = true;
+}
+
+void Location::AddPropLighting(entid_t prop, const storm::location::ObjectInstance &placement)
+{
+    lights = static_cast<Lights *>(core.GetEntityPointer(lightsid));
+    if (!lights)
+        return;
+    storm::location::PropLightingRules rules;
+    rules.light_group = dynamicObjects->registry.LightGroup(placement.model);
+    // A prop that names no light type takes the place's: the type the game gives that locator group here.
+    rules.group_type = [this](const std::string &group) {
+        const char *type = AttributesPointer ? AttributesPointer->GetAttribute(("models.night.lights." + group).c_str())
+                                             : nullptr;
+        return std::string(type ? type : "");
+    };
+    rules.landfire = FindLocatorsGroup("landfire") != nullptr;
+    rules.heaters_disabled = AttributesPointer && AttributesPointer->GetAttributeAsDword("heaters_disable", 0) == 1;
+    const auto locators = dynamicObjects->ModelLocators(prop);
+    const auto lighting = storm::location::PropLightingOf(locators, placement.transform, rules);
+    for (const auto &problem : lighting.problems)
+        spdlog::error("LocationObjects: prop '{}': {}", placement.model, problem);
+    for (const auto &light : lighting.lights)
+    {
+        const int32_t type = lights->FindLight(light.type.c_str());
+        if (type < 0)
+        {
+            spdlog::error("LocationObjects: prop '{}': light type '{}' is not in lights.ini", placement.model,
+                          light.type);
+            continue;
+        }
+        lights->AddLight(type, light.position, prop);
+    }
+    auto &flames = propFlames_[prop];
+    for (const auto &flame : lighting.flames)
+        if (const auto instance = storm::effects::PlayLitEffect(
+                flame.effect, {flame.position.x, flame.position.y, flame.position.z}, flame.type);
+            instance != storm::render::effekseer::kNoInstance)
+            flames.push_back(instance);
+}
+
+void Location::RemovePropLighting(entid_t prop)
+{
+    if (auto *l = static_cast<Lights *>(core.GetEntityPointer(lightsid)))
+        l->DelLightsOf(prop);
+    if (const auto found = propFlames_.find(prop); found != propFlames_.end())
+    {
+        for (const auto flame : found->second)
+            storm::render::effekseer::Stop(flame);
+        propFlames_.erase(found);
+    }
 }
 
 const storm::location::PropCollision &Location::Props()

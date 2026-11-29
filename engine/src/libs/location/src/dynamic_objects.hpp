@@ -104,6 +104,9 @@ class DynamicObjects
     // "lsseaa" entity: the model of the instance (by record when given, else by id).
     std::optional<entid_t> Entity(std::string_view id, ATTRIBUTES *instance, ATTRIBUTES *data);
 
+    // The prefab's light type ("light_group": a lights.ini section); empty when it names none.
+    std::string LightGroup(const std::string &model);
+
     // Every frame: the seat sessions in a transition (sitting down, standing up) advance.
     void Tick();
 

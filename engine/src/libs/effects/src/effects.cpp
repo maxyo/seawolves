@@ -1,4 +1,5 @@
 #include "effects.hpp"
+#include "storm/effects/lit_effects.hpp"
 
 #include "effect_messages.hpp"
 
@@ -196,6 +197,21 @@ void TieToLightGroup(efk::InstanceId instance, std::string group)
     const bool lit = environment::PointLightGroupLit(group);
     g_ties[instance] = {std::move(group), lit};
     ShowLit(instance, lit);
+}
+
+efk::InstanceId PlayLitEffect(std::string_view id, const efk::Vec3 &position, std::string group)
+{
+    const EffectEntry *entry = Table().Find(id);
+    if (!entry || entry->kind != EffectEntry::Kind::Effekseer)
+    {
+        spdlog::error("Effects: '{}': {}", id,
+                      entry ? "a particle system, not an Effekseer effect" : "no such id in effects.json");
+        return efk::kNoInstance;
+    }
+    const efk::InstanceId instance = PlayEntry(*entry, position);
+    if (instance != efk::kNoInstance)
+        TieToLightGroup(instance, std::move(group));
+    return instance;
 }
 } // namespace storm::effects
 

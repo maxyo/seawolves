@@ -168,6 +168,9 @@ class Location : public Entity
     void LoadNpcTuning();
     bool AddObjectContainer(const std::string &name, const char *tech, int32_t level, bool useDynamicLights);
     void DeleteObjectContainer(const std::string &name);
+    // The lights and flames a placed prop carries (prop_lights.hpp), and their removal with it
+    void AddPropLighting(entid_t prop, const storm::location::ObjectInstance &placement);
+    void RemovePropLighting(entid_t prop);
     // Caribbean Legend's dynamic objects (location_dynamic_objects.cpp, dynamic_objects.hpp)
     void AddDynamicObject(const std::string &container, const storm::location::ObjectInstance &placement,
                           entid_t model);
@@ -223,6 +226,7 @@ class Location : public Entity
     std::optional<storm::location::ObjectLibrary> objectLibrary;
     // Folded models path + container name -> the props it placed
     std::unordered_map<std::string, std::vector<entid_t>> objectContainers;
+    std::unordered_map<entid_t, std::vector<int32_t>> propFlames_; // a prop's playing flames (Effekseer instances)
     storm::location::PropCollision props_;
     bool propsDirty_ = false; // a container came or went: Props() rebuilds
     storm::location::RouteBudget routeBudget_;

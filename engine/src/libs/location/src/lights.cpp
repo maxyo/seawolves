@@ -12,6 +12,7 @@
 
 #include "core.h"
 #include "storm/cosmetic_time.hpp"
+#include "storm/environment/point_lights.hpp"
 #include "storm/render/effects.hpp"
 #include "string_compare.hpp"
 
@@ -161,16 +162,22 @@ void Lights::Execute(uint32_t delta_time)
     }
     // The flames' flicker is only for the eye: real time, so the time scale changes neither its speed nor its strength.
     const float seconds = storm::CosmeticDeltaSeconds(delta_time, core.GetRDeltaTime());
+    // A type the place's lighting preset leaves unlit at this hour gives no light (no schedule: every type is lit).
+    std::vector<int8_t> typeLit(numTypes, -1);
     for (int32_t i = 0; i < numLights; i++)
     {
-        auto &l = types[lights[i].type];
+        auto &light = lights[i];
+        auto &l = types[light.type];
+        if (typeLit[light.type] < 0)
+            typeLit[light.type] = storm::environment::PointLightGroupLit(l.name) ? 1 : 0;
+        light.lit = typeLit[light.type] != 0;
         if (l.flicker == 0.0f && l.flickerSlow == 0.0f)
             continue;
-        const float k = storm::location::StepFlameFlicker(lights[i].flicker, {l.flicker, l.p, l.flickerSlow, l.freqSlow, l.pSlow},
+        const float k = storm::location::StepFlameFlicker(light.flicker, {l.flicker, l.p, l.flickerSlow, l.freqSlow, l.pSlow},
                                                           seconds);
-        lights[i].color.b = k * l.color.b;
-        lights[i].color.g = k * l.color.g;
-        lights[i].color.r = k * l.color.r;
+        light.color.b = k * l.color.b;
+        light.color.g = k * l.color.g;
+        light.color.r = k * l.color.r;
     }
 }
 
@@ -352,7 +359,7 @@ int32_t Lights::FindLight(const char *name)
 }
 
 // Add source to location
-void Lights::AddLight(int32_t index, const glm::vec3 &pos)
+void Lights::AddLight(int32_t index, const glm::vec3 &pos, uint64_t owner)
 {
     if (index == -1)
         return;
@@ -371,6 +378,8 @@ void Lights::AddLight(int32_t index, const glm::vec3 &pos)
     lights[numLights].flicker = {};
     lights[numLights].type = index;
     lights[numLights].ray = {};
+    lights[numLights].owner = owner;
+    lights[numLights].lit = true;
 
     // Send a message to the lighter
     if (const auto eid = core.GetEntityId("Lighter"))
@@ -393,12 +402,28 @@ bool Lights::AddLampModel(const entid_t lampModel)
     return true;
 }
 
+template <typename Pick> void Lights::EraseLights(Pick &&remove)
+{
+    for (int32_t i = static_cast<int32_t>(numLights) - 1; i >= 0; --i)
+        if (remove(lights[i]))
+        {
+            numLights--;
+            for (auto k = i; k < static_cast<int32_t>(numLights); k++)
+                lights[k] = lights[k + 1];
+            storm::location::RebaseMovingLights(aMovingLight, i);
+        }
+    componentsDirty = true;
+}
+
 void Lights::DelAllLights()
 {
     aMovingLight.clear();
-    numLights = 0;
-    componentsDirty = true;
-    components.clear();
+    EraseLights([](const Light &l) { return l.owner == 0; });
+}
+
+void Lights::DelLightsOf(uint64_t owner)
+{
+    EraseLights([owner](const Light &l) { return l.owner == owner; });
 }
 
 // Add portable source
@@ -475,8 +500,10 @@ void Lights::RebuildComponents()
     {
         const Light &l = lights[i];
         const auto &t = types[l.type];
-        sources.push_back({l.identity, {l.pos.x, l.pos.y, l.pos.z}, {t.color.r, t.color.g, t.color.b},
-                           {l.color.r, l.color.g, l.color.b}, t.dxLight.Range,
+        // An unlit light (the schedule) has no steady colour: it joins no fixture and lights nothing.
+        const float on = l.lit ? 1.0f : 0.0f;
+        sources.push_back({l.identity, {l.pos.x, l.pos.y, l.pos.z}, glm::vec3(t.color.r, t.color.g, t.color.b) * on,
+                           glm::vec3(l.color.r, l.color.g, l.color.b) * on, t.dxLight.Range,
                            {t.dxLight.Attenuation0, t.dxLight.Attenuation1, t.dxLight.Attenuation2}, moving[i]});
     }
     components = storm::location::BuildLightComponents(sources);
@@ -516,6 +543,8 @@ void Lights::SetLightsAt(const glm::vec3 &pos)
             return storm::fx::AggregateScore({aggregateSnapshot, static_cast<uint32_t>(i)}, {pos.x, pos.y, pos.z}, 0);
         const auto &l = lights[i];
         const auto &t = types[l.type];
+        if (!l.lit)
+            return 0.0f;
         return storm::location::LightStrength(float(storm::location::LightLuminance({t.color.r,t.color.g,t.color.b})),
             t.dxLight.Attenuation0, t.dxLight.Attenuation1, t.dxLight.Attenuation2, t.dxLight.Range,
             glm::length(pos - glm::vec3(l.pos.x,l.pos.y,l.pos.z)));

@@ -1,6 +1,9 @@
 // Object containers (location/src/object_library.hpp): the object library's file and the expansion of a container's
 // locators into props. "[corpus]" reads the library of the installed game in $STORM_GAME_DIR.
 #include "object_library.hpp"
+#include "prop_lights.hpp"
+
+#include <glm/gtc/matrix_transform.hpp>
 
 #include "istring.hpp"
 
@@ -118,4 +121,49 @@ TEST_CASE("the object library of an installed game", "[.corpus]")
         }
     std::printf("%zu object definitions, %d without a model file\n", library.models.size(), missing);
     CHECK(missing == 0);
+}
+
+TEST_CASE("a prop lights its light locators with the prefab's type and burns its flame locators")
+{
+    const glm::mat4 scaled = glm::scale(At(10.0f, 1.0f, 0.0f), glm::vec3(2.0f));
+    const std::vector<ContainerLocator> locators{{"candles", "candle01", At(0.0f, 0.2f, 0.0f)},
+                                                 {"candles_p", "candle01", At(0.0f, 0.2f, 0.0f)},
+                                                 {"sound", "s", At(0.0f, 0.5f, 0.0f)},
+                                                 {"heaters_p", "h", At(0.0f, 0.0f, 0.0f)}};
+    PropLightingRules rules;
+    rules.light_group = "candelabrum";
+    rules.group_type = [](const std::string &group) {
+        return group == "candles" ? std::string("candle") : std::string();
+    };
+    PropLighting lit = PropLightingOf(locators, scaled, rules);
+    REQUIRE(lit.lights.size() == 1);
+    CHECK(lit.lights[0].type == "candelabrum");
+    CHECK(lit.lights[0].position.y == Approx(1.4f));
+    REQUIRE(lit.flames.size() == 2);
+    CHECK(lit.flames[0].effect == "locator_candles_p");
+    CHECK(lit.flames[0].type == "candelabrum");
+    CHECK(lit.flames[0].position.y == Approx(1.4f + 0.04f * 2.0f));
+    CHECK(lit.flames[1].effect == "locator_heater_fire");
+
+    SECTION("without a prefab type the place's type of the group; a camp-fire place burns heaters twice")
+    {
+        rules.light_group.clear();
+        rules.landfire = true;
+        lit = PropLightingOf(locators, scaled, rules);
+        REQUIRE(lit.lights.size() == 1);
+        CHECK(lit.lights[0].type == "candle");
+        REQUIRE(lit.flames.size() == 3);
+        CHECK(lit.flames[1].effect == "locator_heater_landfire");
+        CHECK(lit.flames[2].position.y == Approx(1.0f + 0.30f * 2.0f));
+    }
+    SECTION("a light locator without any type is reported, not lit")
+    {
+        rules.light_group.clear();
+        rules.group_type = nullptr;
+        rules.heaters_disabled = true;
+        lit = PropLightingOf(locators, scaled, rules);
+        CHECK(lit.lights.empty());
+        CHECK(lit.problems.size() == 1);
+        CHECK(lit.flames.size() == 1);
+    }
 }

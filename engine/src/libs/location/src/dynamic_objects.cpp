@@ -407,6 +407,22 @@ DynamicObjects::DynamicObjects(VSTRING_CODEC &codec, std::string location, const
 
 DynamicObjects::~DynamicObjects() = default;
 
+std::string DynamicObjects::LightGroup(const std::string &model)
+{
+    const json *prefab = Prefab(model);
+    if (prefab == nullptr)
+        return {};
+    const auto group = prefab->find("light_group");
+    if (group == prefab->end())
+        return {};
+    if (!group->is_string())
+    {
+        spdlog::error("Dynamic objects: resource\\models\\object\\{}.json: light_group is not a text", model);
+        return {};
+    }
+    return group->get<std::string>();
+}
+
 const json *DynamicObjects::Prefab(const std::string &model)
 {
     const std::string key = AsciiLower(model);

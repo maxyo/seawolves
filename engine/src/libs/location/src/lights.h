@@ -51,6 +51,8 @@ class Lights : public Entity
 
         uint64_t identity = 0; // survives backing-array compaction
         int32_t type; // Source type index
+        uint64_t owner = 0;    // 0: the scripts' (DelAllLights); else the prop that carries it (DelLightsOf)
+        bool lit = true;       // the place's schedule has its type lit now
     };
 
     // Controllable (moving) source
@@ -101,10 +103,18 @@ class Lights : public Entity
 
     // Find source index
     int32_t FindLight(const char *name);
-    // Add source to location
-    void AddLight(int32_t index, const glm::vec3 &pos);
+    // Add source to location; `owner` 0 for the scripts' lights, else the prop whose light it is
+    void AddLight(int32_t index, const glm::vec3 &pos, uint64_t owner = 0);
+    // The light type's name (lights.ini section)
+    const char *LightName(int32_t index) const
+    {
+        return types[index].name;
+    }
+    // Removes the lights a prop carries
+    void DelLightsOf(uint64_t owner);
     // Add lantern model
     bool AddLampModel(entid_t lampModel);
+    // Removes the scripts' lights and the moving ones; props keep theirs (the engine adds them, not the scripts)
     void DelAllLights();
 
     // Add portable source
@@ -125,6 +135,8 @@ class Lights : public Entity
 
     void PrintDebugInfo();
     void RebuildComponents();
+    // Drops the lights `remove` picks, keeping the moving lights' indices
+    template <typename Pick> void EraseLights(Pick &&remove);
 
     constexpr static auto max_d3d_lights = 8U;
     constexpr static auto max_d3d_custom_lights = max_d3d_lights - 1;

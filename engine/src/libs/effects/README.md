@@ -29,6 +29,8 @@ The table is read on first use; anything else it holds, an unknown key included,
 | `void UnloadAllEffects()` | releases every effect |
 | `void SetEffectPointLightGroup(handle, group)` | the effect follows a point light group (a light type such as `torchlight`): shown and running only in the hours the place's lighting preset lists for the group (`point_lights`, scene_data `PointLightGroupLit`; a group it does not list is always lit); an empty group unties it. A torch's flame goes out by day where its lights do. |
 
+The engine plays the flames of the props a location places the same way (`storm/effects/lit_effects.hpp`, `PlayLitEffect`; location/src/prop_lights.hpp): the effect of its flame locators, tied to the prop's light type.
+
 ## Messages (`MSG_EFFECT_*`, the values of the game's `Resource/shared/messages.h`)
 
 | Message | Format after the code | Result |

@@ -249,6 +249,7 @@ storm_host_check(location_light_choice INCLUDES ${glm_headers} ${src}/libs/locat
 # The location's side of the land scripts' protocol (location/src); "[corpus]" reads the game in $STORM_GAME_DIR.
 storm_host_check(location_land.check DIRECTORY location_land SOURCES objects.cpp messages.cpp fight.cpp navigation.cpp
     tactics.cpp props.cpp routes.cpp ${src}/libs/location/src/object_library.cpp ${src}/libs/location/src/prop_collision.cpp
+    ${src}/libs/location/src/prop_lights.cpp
     ${src}/libs/location/src/npc_navigation.cpp ${src}/libs/location/src/fight_rules.cpp
     ${src}/libs/location/src/npc_tactics.cpp
     ${src}/libs/location/src/land_protocol.cpp ${src}/libs/core/src/message.cpp
