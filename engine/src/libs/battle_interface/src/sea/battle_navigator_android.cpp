@@ -114,9 +114,10 @@ bool BATTLE_NAVIGATOR::AndroidAvailable() const
 {
     // The scripts' navigator contract: Caribbean Legend's icons, or the stock charge answer whose wind picture is 61.
     const bool scripts = m_navigatorIcons || (m_chargeSignalAvailable && m_curWindPic == 61);
-    if (!rs || m_renderLost || !m_shipSpeedAvailable || !m_windSpeedAvailable || !scripts || !std::isfinite(m_fXPos) || !std::isfinite(m_fYPos) || !std::isfinite(m_fAngle) ||
-        !std::isfinite(m_fWindAngle) || !std::isfinite(m_fShipWindAgainst) || m_fWorldRad <= 0 || m_fCurScale <= 0 ||
-        m_fMinScale <= 0 || m_fMaxScale < m_fMinScale || m_fScaleStep <= 0)
+    if (!rs || m_renderLost || !m_shipSpeedAvailable || !m_windSpeedAvailable || !scripts || !std::isfinite(m_fXPos) ||
+        !std::isfinite(m_fYPos) || !std::isfinite(m_fAngle) || !std::isfinite(m_fWindAngle) ||
+        !std::isfinite(m_fShipWindAgainst) || m_fWorldRad <= 0 || m_fCurScale <= 0 || m_fMinScale <= 0 ||
+        m_fMaxScale < m_fMinScale || m_fScaleStep <= 0)
         return false;
     return storm::android::sea_nav::usable(m_androidBorts);
 }
