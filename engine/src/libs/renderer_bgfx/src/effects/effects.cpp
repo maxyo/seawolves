@@ -493,7 +493,7 @@ void Host::set_environment(const environment::State &state)
     weather_this_frame_ = true;
     update_wetness();
     // The hemisphere ambient takes its tint from the sky dome; the aerial perspective needs a sky (no interiors).
-    lighting_.shadows().set_sun(state.light_dir, state.light_is_sun, state.shadow_strength);
+    lighting_.shadows().set_sun(state.light_dir, state.light_shadows, state.shadow_strength);
     lighting_.set_weather_sun(state.light_dir, sun_display_, state.light_is_sun);
     if (settings_.lighting_flags & (fx::kLightingHemisphere | fx::kLightingAerial))
         lighting_.set_sky(&sky_state());

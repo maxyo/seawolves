@@ -68,7 +68,10 @@ struct State
     // in our diffuse, a highlight lobe times pi); 1 for the scripts' weather. The sea takes light_color as it is: that
     // engine's sea lights itself by its own sun without the 10.
     float surface_scale = 1.0f;
-    bool light_is_sun = true;     // the sun is the direct light and stands above the horizon
+    bool light_is_sun = true; // the sun is the direct light and stands above the horizon
+    // The direct light casts shadows: the sun above the horizon, or by night the moon where a game lit by its hours
+    // gives it the shadows (Caribbean Legend's celestial shadow hours); the scripts' weather: the sun only.
+    bool light_shadows = true;
     float shadow_strength = 1.0f; // 0 none .. 1 full
 
     glm::vec3 ambient{0.0f};   // the fill light from every side

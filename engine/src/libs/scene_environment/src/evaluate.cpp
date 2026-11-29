@@ -479,6 +479,7 @@ State Evaluate(const Inputs &in)
     s.twilight = c.twilight;
     s.light_dir = c.moon_shadows ? c.moon_dir : c.sun_dir;
     s.light_is_sun = !c.moon_shadows && c.sun_dir.y > 0.0f;
+    s.light_shadows = s.light_dir.y > 0.0f;
     s.shadow_strength = shadow * c.shadow_fade;
     s.legacy_materials = !tod.enabled;
     if (tod.enabled)

@@ -254,7 +254,8 @@ TEST_CASE("a frame's state")
     in.hour = 2.0f;
     const State night = Evaluate(in);
     CHECK((!night.light_is_sun && night.light_dir.y > 0.0f));
-    CHECK(night.light_color.z == Approx(0.1f)); // the night period's moon
+    CHECK((noon.light_shadows && night.light_shadows)); // the moon casts by night
+    CHECK(night.light_color.z == Approx(0.1f));         // the night period's moon
     CHECK(night.light_color.x == Approx(0.02f));
     CHECK((night.moon_light.z == Approx(0.1f) && night.sun_light == glm::vec3(0.0f)));
     CHECK(night.exposure == Approx(4.0f));
@@ -610,6 +611,7 @@ TEST_CASE("the scripts' attribute weather")
            night.sun_light == glm::vec3(0.0f)));
     CHECK(night.sun_dir.y < 0.0f);
     CHECK(night.twilight == 0.0f);
+    CHECK((evening.light_shadows && !night.light_shadows)); // the scripts' moon casts none
     in.moon = false;
     in.light_elevation = 0.25f;
 

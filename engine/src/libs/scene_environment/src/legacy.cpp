@@ -56,6 +56,7 @@ State EvaluateLegacy(const LegacyInputs &in)
     s.twilight = glm::smoothstep(-0.1f, 0.05f, s.sun_dir.y);
     s.light_dir = light;
     s.light_is_sun = !in.moon && light.y > 0.0f;
+    s.light_shadows = s.light_is_sun;
     s.light_color = in.sun_color * in.sun_color;
     // The sun's and the moon's own light (their discs, the clouds) in Caribbean Legend's units, where its engine's
     // own day is 1: the scripts' light over its luminance in the clear noons of the game's day records (Day.c,
