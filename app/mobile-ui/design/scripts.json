@@ -50,6 +50,7 @@
     {"file": "interface/touch/contracts/reading.c"},
     {"file": "interface/touch/contracts/map.c"},
     {"file": "interface/touch/contracts/nations.c"},
+    {"file": "interface/touch/contracts/nations_standing.c"},
     {"file": "interface/touch/contracts/crew.c"},
     {"file": "interface/touch/contracts/sails.c"},
     {"file": "interface/touch/contracts/repair.c"},
@@ -98,6 +99,10 @@
           ]
         }
       ]
+    },
+    {
+      "file": "interface/touch/lineages/legacy/nations_standing.c", "provides": ["adapter:nations_standing"],
+      "requires": ["fn:GetMainCharacter/0", "fn:ChangeCharacterNationReputation/3"]
     },
     {
       "file": "interface/touch/lineages/legacy/trade.c",
@@ -215,7 +220,7 @@
       "file": "interface/touch/lineages/legacy/nations.c",
       "requires": [
         "fn:GetMainCharacter/0", "fn:GetNationNameByType/1", "fn:NationShortName/1", "fn:GetNationRelation/2",
-        "fn:GetRelationName/1", "fn:ChangeCharacterNationReputation/3", "fn:GetNationReputationName/2",
+        "fn:GetRelationName/1", "fn:GetNationReputationName/2",
         "fn:GetRPGText/1", "var:GameInterface"
       ],
       "provides": ["adapter:nations"],
@@ -228,9 +233,11 @@
             ["TITLE", "heading"], ["FlagPic", "image", true], ["LEFTCHANGE_NATION", "button"],
             ["RIGHTCHANGE_NATION", "button"], ["FLAGS", "button"], ["EXIT_BTN", "button"], "@hero-sections",
             ["ENG_TEXT", "text"], ["FRA_TEXT", "text"], ["SPA_TEXT", "text"], ["HOL_TEXT", "text"],
-            ["INFO_CLICK", "text"], ["INFO_CLICK2", "text"], ["ICON_*", "image"]
+            ["INFO_CLICK", "text"], ["INFO_CLICK2", "text"], ["ICON_*", "image"], ["CHANGEFLAG", "button"],
+            ["ENG_REP", "text"], ["FRA_REP", "text"], ["SPA_REP", "text"], ["HOL_REP", "text"]
           ],
           "data": {
+            "raise": "FLAGS CHANGEFLAG", "standing": "_Text _REP",
             "help": {"standing": {"title": "Hunter_type", "text": "Hunter_hint"}, "flag": {"title": "Nation", "text": "Nation_hint"}}
           }
         }
@@ -789,6 +796,11 @@
           ]
         }
       ]
+    },
+    {
+      "file": "interface/touch/lineages/cl/nations_standing.c", "set": "caribbean_legend",
+      "replaces": "interface/touch/lineages/legacy/nations_standing.c", "provides": ["adapter:nations_standing"],
+      "requires": ["fn:GetMainCharacter/0", "fn:ChangeCharacterNationReputation/4"]
     },
     {
       "file": "interface/touch/lineages/legacy/menu.c",

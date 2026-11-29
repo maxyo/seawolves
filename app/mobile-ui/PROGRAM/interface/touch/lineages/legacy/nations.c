@@ -2,7 +2,8 @@
 // The nations from the interface nationrelation. Implements contracts/nations.c. The relations, the hero's standing
 // and its word are the game's functions' (as its window reads them); the flags the game lets the ship fly are its
 // window's: SetNewNation moves the candidate FlagPic over them one press of › at a time.
-// data: help.<part>.{title, text} (the game's string and text keys of the window's help).
+// data: help.<part>.{title, text} (the game's string and text keys of the window's help); raise (the candidates of
+// the window's flag button, the first it has); standing (the suffixes after a nation's short name of its standing node).
 
 // The pick under way: asked (the nation's picture asked for), start (the candidate before), presses; refused.<picture>:
 // a flag the game's cycle did not reach in this opening.
@@ -66,19 +67,26 @@ void TouchLegNations_Relations(aref nation, int n)
 	}
 }
 
-// The hero's standing with the nations the window shows one for (its <short name>_Text): the number the game keeps
-// (ChangeCharacterNationReputation with no change, as the window reads it) and the tone of the game's word for it.
-void TouchLegNations_Standing(aref model, aref out)
+// The hero's standing with the nations the window shows one for (its <short name><data.standing>): the number the
+// game keeps (contracts/nations_standing.c) and the tone of the game's word for it.
+void TouchLegNations_Standing(aref ui, aref model, aref out)
 {
-	ref hero = GetMainCharacter();
+	object suffixes;
+	TouchLib_Words(ui.data.standing, &suffixes);
 	aref standing;
 	makearef(standing, out.standing);
 	for (int n = 0; n < MAX_NATIONS; n++)
 	{
-		string node = NationShortName(n) + "_Text";
-		if (CheckAttribute(model, node))
+		string names = "";
+		for (int s = 0; s < GetAttributesNum(&suffixes); s++)
 		{
-			int score = ChangeCharacterNationReputation(hero, n, 0);
+			aref suffix = GetAttributeN(&suffixes, s);
+			names = names + " " + NationShortName(n) + suffix.text;
+		}
+		string node = TouchLegLib_Exit(model, names);
+		if (node != "")
+		{
+			int score = TouchAdpNationsStanding_Score(n);
 			aref at = TouchLib_Add(standing, "s");
 			at.nation = n;
 			at.word = model.(node).label;
@@ -119,12 +127,13 @@ void TouchAdpNations_State(aref ui, aref out)
 	}
 	out.standingTitle = "";
 	if (CheckAttribute(&GameInterface, "strings.titul")) out.standingTitle = GameInterface.strings.titul;
-	TouchLegNations_Standing(model, out);
-	if (CheckAttribute(model, "FLAGS"))
+	TouchLegNations_Standing(ui, model, out);
+	string raise = TouchLegLib_Exit(model, ui.data.raise);
+	if (raise != "")
 	{
-		out.apply.label = model.FLAGS.label;
-		out.apply.can = UiOffers("FLAGS", "press");
-		out.apply.reason = model.FLAGS.reason;
+		out.apply.label = model.(raise).label;
+		out.apply.can = UiOffers(raise, "press");
+		out.apply.reason = model.(raise).reason;
 		if (CheckAttribute(&TouchLegNations, "refusal"))
 			out.apply.reason = UiText("nations.refusal_" + TouchLegNations.refusal);
 	}
@@ -151,7 +160,7 @@ void TouchAdpNations_Raise(aref ui)
 	ref hero = GetMainCharacter();
 	DeleteAttribute(&TouchLegNations, "refusal");
 	TouchLegNations.raise = CheckAttribute(hero, "DisableChangeFlagMode");
-	UiSend("FLAGS", "press", "");
+	UiSend(TouchLegLib_Exit(TouchLegLib_Model(ui), ui.data.raise), "press", "");
 }
 
 // After the game answered a press of its flag button: a change it made sets DisableChangeFlagMode; a press it knocked
