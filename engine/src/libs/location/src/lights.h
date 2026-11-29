@@ -28,6 +28,7 @@ class Lights : public Entity
         float freqSlow;
         float p;
         float pSlow;
+        float flickerSmoothing; // FlameFlickerType::smoothing
         float coronaRange;
         float coronaRange2;
         float invCoronaRange;

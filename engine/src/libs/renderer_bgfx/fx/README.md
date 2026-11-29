@@ -149,10 +149,10 @@ the same either way. `fxLightFalloff` (`fx_lighting.sh`) mirrors it.
 A game whose lights.ini gives its types a profile of their own (Caribbean Legend: `coreRadius`, `falloffWidth`,
 `brightnessScale`; `LightProfile`) keeps it as it is, its colours taken as linear light:
 
-    linear light at distance d = colour · brightness / π · (edge / (1 + (max(d - core, 0) / width)²))²,
+    linear light at distance d = colour · 100 · brightness / π · (edge / (1 + (max(d - core, 0) / width)²))²,
     edge = max(1 - d² / radius², 0)
 
-(its diffuse term divides by π, ours does not). `LightShape::width` carries 1 / width to the shaders (0: the windowed
+(its renderer multiplies the brightness by 100, `kProfileBrightness`; its diffuse term divides by π, ours does not). `LightShape::width` carries 1 / width to the shaders (0: the windowed
 inverse square): in a lamp slot as minus its third component, in a point light as minus `params.y`, in an aggregate
 group's second texel.
 

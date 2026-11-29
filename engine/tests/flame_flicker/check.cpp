@@ -118,5 +118,21 @@ TEST_CASE("flame_flicker")
                 storm::location::StepFlameFlicker(state, type, 0.016f))); // a slow-only flame stays finite
     }
 
+    // A type that smooths its flame (Caribbean Legend's candle: both parts 1.0 at 30 and 50 Hz over 0.55 s): the
+    // flame stays near its light, where the raw values swing between none and three times it.
+    {
+        const auto candle = [](float smoothing) {
+            auto state = std::make_shared<storm::location::FlameFlicker>();
+            const storm::location::FlameFlickerType type{1.0f, 1.0f / 30.0f, 1.0f, 50.0f, 1.0f / 50.0f, smoothing};
+            return std::function<float(float)>(
+                [state, type](float seconds) { return storm::location::StepFlameFlicker(*state, type, seconds); });
+        };
+        const Stats raw = run(candle(0.0f), 16, 1.0f, false), smooth = run(candle(0.55f), 16, 1.0f, false);
+        std::printf("candle: raw deviation %.3f, smoothed mean %.3f deviation %.3f\n", raw.deviation, smooth.mean,
+                    smooth.deviation);
+        CHECK(raw.deviation > 0.5);
+        CHECK((smooth.deviation < 0.2 && std::fabs(smooth.mean - 1.0) < 0.05));
+    }
+
     std::printf("PASS flame flicker: same at x1..x8 time scale, still in a pause, robust to a frame hitch\n");
 }

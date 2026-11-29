@@ -69,6 +69,8 @@ void Lights::ReadType(INIFILE &ini, LightType &type, bool profile)
         type.color.g = std::sqrt(std::max(type.color.g, 0.0f));
         type.color.b = std::sqrt(std::max(type.color.b, 0.0f));
     }
+    // (That engine's default, for a type of a file with profiles.)
+    type.flickerSmoothing = profile ? std::max(ini.GetFloat(lName, "flickerSmoothing", 0.15f), 0.0f) : 0.0f;
     type.dxLight.Diffuse = type.color;
     type.flicker = ini.GetFloat(lName, "flicker", 0.0f);
     type.freq = ini.GetFloat(lName, "freq", 0.0f);
@@ -208,8 +210,11 @@ void Lights::Execute(uint32_t delta_time)
         light.lit = typeLit[light.type] != 0;
         if (l.flicker == 0.0f && l.flickerSlow == 0.0f)
             continue;
-        const float k = storm::location::StepFlameFlicker(light.flicker, {l.flicker, l.p, l.flickerSlow, l.freqSlow, l.pSlow},
-                                                          seconds);
+        float k = storm::location::StepFlameFlicker(
+            light.flicker, {l.flicker, l.p, l.flickerSlow, l.freqSlow, l.pSlow, l.flickerSmoothing}, seconds);
+        // A profile's colours are stored as the root of their linear light (ReadType): the flame scales the light.
+        if (l.profile.width > 0.0f)
+            k = std::sqrt(k);
         light.color.b = k * l.color.b;
         light.color.g = k * l.color.g;
         light.color.r = k * l.color.r;

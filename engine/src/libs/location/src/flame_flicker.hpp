@@ -4,6 +4,7 @@
 // amplitude.
 #pragma once
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 
@@ -27,6 +28,9 @@ struct FlameFlickerType
     float flickerSlow; // Slow amplitude (0: none)
     float freqSlow;
     float periodSlow; // 1 / freqSlow
+    // Seconds over which the flame follows its random values (Caribbean Legend's flickerSmoothing); 0: the values
+    // are the flame's as they are.
+    float smoothing = 0.0f;
 };
 
 // Advances the flame by `seconds` and returns its intensity factor (1 + offset, never negative). A step longer than a
@@ -51,7 +55,11 @@ inline float StepFlameFlicker(FlameFlicker &s, const FlameFlickerType &t, float 
         s.itensSlow = (1.0f - rand() * 2.0f / static_cast<float>(RAND_MAX)) * t.flickerSlow;
         s.itensDlt = s.itensSlow - s.itensDlt;
     }
-    s.i = s.itensSlow - s.itensDlt + k * s.itensDlt + s.itens;
+    const float target = s.itensSlow - s.itensDlt + k * s.itensDlt + s.itens;
+    if (t.smoothing > 0.0f)
+        s.i += (target - s.i) * -std::expm1(-std::max(seconds, 0.0f) / t.smoothing);
+    else
+        s.i = target;
     k = 1.0f + s.i;
     return k < 0.0f ? 0.0f : k;
 }

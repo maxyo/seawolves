@@ -954,12 +954,13 @@ void CheckLightFalloff()
     {
         // A type with its own profile (Caribbean Legend's lights.ini candle: range 4, core 2.66, width 1.71,
         // brightness 0.015): full light inside the core but for the window 1 - d²/r², then the falloff, all squared;
-        // its brightness over pi.
+        // a hundred times its brightness over pi (1.5 / pi: a candle's light on a surface a metre away is about half
+        // of its colour).
         const LightShape candle = ShapeOfProfile(4.0f, {2.66f, 1.71f, 0.015f});
         const float inside = 1.0f - 1.0f / 16.0f; // d = 1
-        CHECK(Near(LightFalloffAt(candle, 1.0f), 0.015f / 3.14159265f * inside * inside, 1e-7f));
+        CHECK(Near(LightFalloffAt(candle, 1.0f), 0.4774648f * inside * inside, 1e-5f));
         const float beyond = (1.0f - 9.0f / 16.0f) / (1.0f + (0.34f / 1.71f) * (0.34f / 1.71f)); // d = 3
-        CHECK(Near(LightFalloffAt(candle, 3.0f), 0.015f / 3.14159265f * beyond * beyond, 1e-7f));
+        CHECK(Near(LightFalloffAt(candle, 3.0f), 0.4774648f * beyond * beyond, 1e-5f));
         CHECK(LightFalloffAt(candle, 4.0f) == 0.0f);
         CHECK(ShapeOfProfile(4.0f, {2.66f, 0.0f, 0.015f}) == LightShape{}); // no width: no profile
     }

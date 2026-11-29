@@ -65,7 +65,8 @@ LightShape ShapeOfProfile(float range, const LightProfile &profile)
 {
     if (!(range > 0.0f) || !(profile.width > 0.0f) || !(profile.brightness > 0.0f))
         return {};
-    return {range, profile.brightness / glm::pi<float>(), std::max(profile.core, 0.0f), 1.0f / profile.width};
+    return {range, kProfileBrightness * profile.brightness / glm::pi<float>(), std::max(profile.core, 0.0f),
+            1.0f / profile.width};
 }
 
 float LightFalloffAt(const LightShape &shape, float distance)
