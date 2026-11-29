@@ -25,7 +25,8 @@ CXI_IMGCOLLECTION::~CXI_IMGCOLLECTION()
 
 void CXI_IMGCOLLECTION::Draw(bool bSelected, uint32_t Delta_Time)
 {
-    if (m_bUse)
+    // A collection given no image (Caribbean Legend's salary window) has no buffers: there is nothing to draw.
+    if (m_bUse && vBuf != -1 && iBuf != -1)
     {
         m_rs->TextureSet(0, texl);
         m_rs->DrawBuffer(vBuf, sizeof(XI_ONETEX_VERTEX), iBuf, 0, nVert, 0, nIndx, "iImageCollection");
