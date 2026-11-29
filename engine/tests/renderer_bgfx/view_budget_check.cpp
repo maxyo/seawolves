@@ -2,7 +2,9 @@
 // on Vulkan: with the budget lowered below what a frame of render target passes needs, the passes beyond it are left
 // out (drawn into the 1 x 1 sink), the targets of the passes before them keep exactly what those drew, and the frame's
 // end reports the shortfall once (again only when a frame needs more). Before the sink the passes beyond the budget
-// drew into the last view's frame buffer: another pass's target.
+// drew into the last view's frame buffer: another pass's target. A side view (Device::side_view) starts without a clear
+// whatever its view id was given in an earlier frame: bgfx keeps a view's clear from frame to frame, and an inherited
+// clear or discard wiped the ship wake's targets (tall spikes over the sea).
 #include "device.hpp"
 
 #include "check_backend.hpp"
@@ -147,6 +149,59 @@ class Frames
     uint32_t views_ = 0;
 };
 
+// One frame of nothing but `between` (between BeginScene and EndScene).
+template <typename Between> void EmptyFrame(Device &d, Between between)
+{
+    check(d.BeginScene(), "BeginScene (empty)");
+    between();
+    check(d.EndScene(), "EndScene (empty)");
+    check(d.Present(), "Present (empty)");
+}
+
+// The side view's case: a frame clears a target green in a side view; the next frame gives that view id a red clear (as
+// a game view of an earlier frame leaves one) before the side view opens it again on the same target and draws
+// nothing. The target must stay green. Returns its pixel as 0xRRGGBB (0x1000000: not read back).
+uint32_t SideViewKeepsTarget(Device &d, uint16_t &first, uint16_t &second)
+{
+    constexpr uint64_t kPoint = BGFX_SAMPLER_POINT | BGFX_SAMPLER_UVW_CLAMP;
+    const bgfx::TextureHandle target =
+        bgfx::createTexture2D(kSide, kSide, false, 1, bgfx::TextureFormat::RGBA8, BGFX_TEXTURE_RT | kPoint);
+    const bgfx::TextureHandle staging = bgfx::createTexture2D(kSide, kSide, false, 1, bgfx::TextureFormat::RGBA8,
+                                                              BGFX_TEXTURE_BLIT_DST | BGFX_TEXTURE_READ_BACK | kPoint);
+    const bgfx::FrameBufferHandle frame_buffer = bgfx::createFrameBuffer(1, &target, false);
+    const auto open = [&](uint16_t &view) {
+        view = d.side_view("side view check", target.idx);
+        bgfx::setViewFrameBuffer(view, frame_buffer);
+        bgfx::setViewRect(view, 0, 0, kSide, kSide);
+    };
+    EmptyFrame(d, [&] {
+        open(first);
+        bgfx::setViewClear(first, BGFX_CLEAR_COLOR, 0x00FF00FF);
+        bgfx::touch(first);
+    });
+    std::array<uint8_t, kSide * kSide * 4> pixels{};
+    uint32_t ready = 0;
+    EmptyFrame(d, [&] {
+        bgfx::setViewClear(first, BGFX_CLEAR_COLOR, 0xFF0000FF);
+        open(second);
+        bgfx::touch(second);
+        const bgfx::ViewId copy = d.blit_view(target);
+        bgfx::TextureRegion from, to;
+        from.init(target);
+        to.init(staging);
+        bgfx::blit(copy, to, from);
+        ready = bgfx::read(to, pixels.data());
+    });
+    for (int i = 0; i < 8 && shim::Context::instance().last_frame() < ready; ++i)
+        EmptyFrame(d, [] {});
+    const bool read = shim::Context::instance().last_frame() >= ready;
+    bgfx::destroy(frame_buffer);
+    bgfx::destroy(staging);
+    bgfx::destroy(target);
+    const size_t at = (kSide / 2 * kSide + kSide / 2) * 4;
+    return read ? (uint32_t{pixels[at]} << 16) | (uint32_t{pixels[at + 1]} << 8) | pixels[at + 2] : 0x1000000u;
+}
+
 std::string Hex(uint32_t value)
 {
     char text[16];
@@ -211,6 +266,11 @@ int main()
         device->view_budget = Device::kViewBudget;
         frames.render(1);
     }
+    uint16_t first = UINT16_MAX, second = UINT16_MAX;
+    const uint32_t kept = SideViewKeepsTarget(*device, first, second);
+    ok &= expect(first == second, "the side view took the same id both frames (" + std::to_string(first) + ", " +
+                                      std::to_string(second) + ")");
+    ok &= expect(kept == 0x00FF00u, "a side view keeps its target despite the clear its id had: " + Hex(kept));
     host_check::StopCollectingLog();
     device->Release();
     SDL_DestroyWindow(window);
