@@ -403,7 +403,7 @@ void BATTLE_NAVIGATOR::InitSpeedRing()
             m_speedByAngle[m_speedByAngle.size() - i] = m_speedByAngle[i];
     }
     m_speedColors.clear();
-    m_speedColorsRead = false;
+    m_speedColorsKnown = false;
     m_idSpeedRingVBuf = rs->CreateVertexBuffer(BI_COLORONLY_VERTEX_FORMAT,
                                                static_cast<int32_t>(m_speedByAngle.size()) * 6 *
                                                    sizeof(BI_COLORONLY_VERTEX),
@@ -434,21 +434,25 @@ uint32_t BATTLE_NAVIGATOR::SpeedColor(float speed) const
 void BATTLE_NAVIGATOR::ReadSpeedColors()
 {
     // the main character's ship is in the list once the sea runs, not yet when the navigator is made
-    if (m_speedColorsRead || g_ShipList.GetMainCharacterShip() == nullptr)
-        return;
-    m_speedColorsRead = true;
-    // pchar.speed_colors: on the character, the parent of the ship's attributes the list keeps
     auto *const psd = g_ShipList.GetMainCharacterShip();
-    ATTRIBUTES *character = psd != nullptr && psd->pAttr != nullptr ? psd->pAttr->GetParent() : nullptr;
+    if (psd == nullptr)
+        return;
+    // pchar.speed_colors: on the character, the parent of the ship's attributes the list keeps
+    ATTRIBUTES *character = psd->pAttr != nullptr ? psd->pAttr->GetParent() : nullptr;
+    std::vector<std::pair<float, uint32_t>> stops;
     if (ATTRIBUTES *colors = character != nullptr ? character->GetAttributeClass("speed_colors") : nullptr)
         for (uint32_t i = 0; i < colors->GetAttributesNum(); i++)
         {
             ATTRIBUTES *stop = colors->GetAttributeClass(i);
-            m_speedColors.emplace_back(stop->GetAttributeAsFloat("speed", 0.f), stop->GetAttributeAsDword("color", 0));
+            stops.emplace_back(stop->GetAttributeAsFloat("speed", 0.f), stop->GetAttributeAsDword("color", 0));
         }
-    if (m_speedColors.size() < 2)
+    if (stops == m_speedColors && m_speedColorsKnown)
+        return;
+    if (stops.size() < 2)
         core.Trace("Navigator: pchar.speed_colors has %d stops; the speed ring is drawn white",
-                   static_cast<int>(m_speedColors.size()));
+                   static_cast<int>(stops.size()));
+    m_speedColors = std::move(stops);
+    m_speedColorsKnown = true;
 }
 
 void BATTLE_NAVIGATOR::SpeedRingVertices(BI_COLORONLY_VERTEX *out, float cx, float cy, float inner, float outer,

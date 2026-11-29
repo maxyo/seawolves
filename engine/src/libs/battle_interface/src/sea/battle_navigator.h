@@ -100,7 +100,8 @@ class BATTLE_NAVIGATOR
     void UpdateMiniMap();
     void UpdateFireRangeBuffer() const;
     // The ring of the speeds the ship makes at each course to the wind, when the scripts answer
-    // Event_GetShipSpeedByAngle: 72 steps of 5 degrees around the compass, coloured by pchar.speed_colors.
+    // Event_GetShipSpeedByAngle: 72 steps of 5 degrees around the compass, coloured by pchar.speed_colors (read
+    // every frame: the scripts set it on loading a game and from the options, whenever that happens).
     void InitSpeedRing();
     void UpdateSpeedRing();
     void ReadSpeedColors();
@@ -110,8 +111,8 @@ class BATTLE_NAVIGATOR
     uint32_t SpeedColor(float speed) const;
     std::array<float, 72> m_speedByAngle{};
     std::vector<std::pair<float, uint32_t>> m_speedColors; // the gradient's stops: speed, colour
+    bool m_speedColorsKnown{}; // read once at least (the trace of a missing gradient comes once per change)
     bool m_bSpeedRing{};
-    bool m_speedColorsRead{};
     int32_t m_idSpeedRingVBuf{-1};
     void FillOneSideFireRange(BI_NOTEXTURE_VERTEX *pv, ATTRIBUTES *pShip, ATTRIBUTES *pChar, const char *pstr) const;
     void UpdateCurrentCharge();
