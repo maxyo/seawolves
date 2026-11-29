@@ -47,6 +47,13 @@ constexpr uint16_t kKString = 0xc4;
 // Bounds the recursion on a damaged file: the game's saves nest 9 deep (two files). A level of nested references
 // takes 480 bytes of stack on arm64 at -O2 (1.8 KB at -O0 on x86-64): 64 levels need 31 KB, on a game thread of 1 MB.
 constexpr int kMaxDepth = 64;
+// The memory the typed values of a state may take, per byte of the unpacked state. The game's two saves take 3.7 and
+// 3.9 (25.8 MB for 7.1 MB, 26.2 MB for 6.8 MB): a state of their loader's largest size (128 MiB) built like them
+// takes 0.5 GB and passes. Shapes that cost more per byte (empty attributes, null strings, short names) are refused.
+constexpr size_t kBudgetPerByte = 8;
+constexpr size_t kBudgetFloor = 1 << 20;
+// A node of the hash tables the reader keeps (libc++: two pointers and the value, with the allocation's header).
+constexpr size_t kTableNodeBytes = 32;
 // The smallest encodings, to refuse a count before anything is allocated for it.
 constexpr size_t kMinAttributeBytes = 4; // children, name code, holds, null text
 constexpr size_t kMinVariableBytes = 12; // a one-letter name, the header, a one-byte value
@@ -97,6 +104,30 @@ size_t minElementBytes(Type type)
     return 1;
 }
 
+size_t valueBytes(Type type)
+{
+    switch (type)
+    {
+    case Type::Int:
+        return sizeof(int64_t);
+    case Type::Float:
+        return sizeof(double);
+    case Type::Uint:
+        return sizeof(uint64_t);
+    case Type::Bool:
+        return 1;
+    case Type::String:
+    case Type::FRef:
+        return sizeof(Text);
+    case Type::Object:
+        return sizeof(Object);
+    case Type::Ref:
+    case Type::ARef:
+        return sizeof(Reference);
+    }
+    return 1;
+}
+
 // The name codes of their engine's string table: (hash << 16) | position in the hash's chain, where the hash is the
 // ELF hash of the ASCII-lowered name and a chain holds the names whose hashes share the low 16 bits, in table order.
 uint32_t nameHash(std::string_view name)
@@ -114,7 +145,8 @@ uint32_t nameHash(std::string_view name)
 class Reader
 {
   public:
-    Reader(State &state, Error &error) : state_(state), error_(error)
+    Reader(State &state, Error &error)
+        : state_(state), error_(error), budget_(state.bytes.size() * kBudgetPerByte + kBudgetFloor)
     {
     }
 
@@ -202,13 +234,25 @@ class Reader
         return true;
     }
 
-    bool Count(uint32_t count, size_t minBytes, size_t at, const char *what)
+    // A count read from the file: refused when its smallest encoding does not fit in the bytes left, then charged
+    // with the memory its values take.
+    bool Count(uint32_t count, size_t minBytes, size_t valueBytes, size_t at, const char *what)
     {
         if (count > Remaining() / minBytes)
             return Fail(at, Problem::CountTooLarge,
                         std::to_string(count) + " " + what + " do not fit in the " + std::to_string(Remaining()) +
                             " bytes left");
-        return true;
+        return Charge(size_t{count} * valueBytes, at);
+    }
+
+    bool Charge(size_t bytes, size_t at)
+    {
+        charged_ += bytes;
+        if (charged_ <= budget_)
+            return true;
+        return Fail(at, Problem::OverBudget,
+                    "its values need more than " + std::to_string(budget_) + " bytes of memory (" +
+                        std::to_string(kBudgetPerByte) + " per byte of the state)");
     }
 
     bool Head()
@@ -217,7 +261,7 @@ class Reader
             return false;
         size_t at = position_;
         uint32_t count = 0;
-        if (!VDword(count, "name count") || !Count(count, 2, at, "names"))
+        if (!VDword(count, "name count") || !Count(count, 2, sizeof(Text), at, "names"))
             return false;
         state_.names.reserve(count);
         std::unordered_set<std::string> lowered;
@@ -230,6 +274,9 @@ class Reader
                 return false;
             if (name.null())
                 return Fail(at, Problem::NullName, "a null name");
+            // The lowered copy in the duplicate check and the code's entry.
+            if (!Charge(sizeof(std::string) + name.view().size() + 2 * kTableNodeBytes, at))
+                return false;
             if (!lowered.insert(AsciiLower(std::string(name.view()))).second)
                 return Fail(at, Problem::DuplicateName,
                             "the name table holds '" + std::string(name.view()) + "' twice");
@@ -242,7 +289,7 @@ class Reader
             state_.names.push_back(name);
         }
         at = position_;
-        if (!VDword(count, "segment count") || !Count(count, 2, at, "segments"))
+        if (!VDword(count, "segment count") || !Count(count, 2, sizeof(Text), at, "segments"))
             return false;
         state_.segments.resize(count);
         for (auto &segment : state_.segments)
@@ -255,7 +302,8 @@ class Reader
     {
         size_t at = position_;
         uint32_t count = 0;
-        if (!VDword(count, "variable count") || !Count(count, kMinVariableBytes, at, "variables"))
+        if (!VDword(count, "variable count") ||
+            !Count(count, kMinVariableBytes, sizeof(Variable) + kTableNodeBytes, at, "variables"))
             return false;
         state_.variables.resize(count);
         std::unordered_set<std::string_view> seen;
@@ -316,11 +364,13 @@ class Reader
                         : Fail(at, Problem::InlineNotWild, "an inline value without the wild flag");
         const bool array = count < 0;
         const uint32_t elements = array ? static_cast<uint32_t>(-static_cast<int64_t>(count) - 1) : 1;
-        if (!Count(elements, minElementBytes(type), at, "elements"))
+        if (!Count(elements, minElementBytes(type), valueBytes(type), at, "elements"))
             return false;
         value.type = type;
         value.flags = flags;
         value.array = array;
+        if (wild && !Charge(sizeof(WildSlot), at))
+            return false;
         if (wild)
             state_.wild.push_back({*inlineValue, kWholeVariable});
         switch (type)
@@ -336,7 +386,8 @@ class Reader
             list.reserve(elements);
             for (uint32_t index = 0; index < elements; ++index)
             {
-                Register(array && wild, inlineValue, index);
+                if (!Register(array && wild, inlineValue, index))
+                    return false;
                 const size_t valueAt = position_;
                 int64_t v = 0;
                 if (!Raw(v, "bool"))
@@ -364,10 +415,12 @@ class Reader
     }
 
     // Every element of a wild array takes a wild id before it is read.
-    void Register(bool registers, std::optional<uint32_t> inlineValue, uint32_t element)
+    bool Register(bool registers, std::optional<uint32_t> inlineValue, uint32_t element)
     {
-        if (registers)
-            state_.wild.push_back({*inlineValue, element});
+        if (!registers)
+            return true;
+        state_.wild.push_back({*inlineValue, element});
+        return Charge(sizeof(WildSlot), position_);
     }
 
     template <typename T, typename Read>
@@ -377,8 +430,7 @@ class Reader
         list.reserve(count);
         for (uint32_t index = 0; index < count; ++index)
         {
-            Register(value.array && wild, inlineValue, index);
-            if (!read(list.emplace_back()))
+            if (!Register(value.array && wild, inlineValue, index) || !read(list.emplace_back()))
                 return false;
         }
         return true;
@@ -390,7 +442,8 @@ class Reader
         reference.kind = Reference::Kind::Inline;
         reference.inlineValue = static_cast<uint32_t>(state_.inlineValues.size());
         reference.wild = static_cast<uint32_t>(state_.wild.size());
-        return ReadValue(state_.inlineValues.emplace_back(), depth + 1, reference.inlineValue);
+        return Charge(sizeof(Value), position_) &&
+               ReadValue(state_.inlineValues.emplace_back(), depth + 1, reference.inlineValue);
     }
 
     bool EarlierValue(Reference &reference, size_t at)
@@ -455,6 +508,8 @@ class Reader
         }
         else if (holds == 1)
         {
+            if (!Charge(sizeof(Reference), holdsAt))
+                return false;
             attribute.held = std::make_unique<Reference>();
             const size_t markerAt = position_;
             uint32_t marker = 0;
@@ -485,7 +540,7 @@ class Reader
                 return Fail(observersAt, Problem::Observers,
                             std::to_string(observers) + " attribute observers: not supported");
         }
-        if (!Count(children, kMinAttributeBytes, at, "child attributes"))
+        if (!Count(children, kMinAttributeBytes, sizeof(Attribute), at, "child attributes"))
             return false;
         attribute.children.resize(children);
         for (auto &child : attribute.children)
@@ -498,6 +553,8 @@ class Reader
     Error &error_;
     size_t position_ = 0;
     Text variable_;
+    const size_t budget_;
+    size_t charged_ = 0;
     std::unordered_map<uint32_t, uint32_t> codes_;
 };
 } // namespace

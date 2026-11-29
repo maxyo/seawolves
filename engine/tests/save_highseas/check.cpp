@@ -282,6 +282,31 @@ TEST_CASE("values and attributes nested 16 deep are read")
     CHECK(Parse(nested(16), save) == "");
 }
 
+// Small encodings of large values: each passes the count checks against the bytes left, but would take many times
+// the state's size in memory.
+TEST_CASE("a state whose values would take too much memory is refused")
+{
+    constexpr uint32_t n = 300000;
+    const Bytes nullStrings = StateWith(1, [](Writer &w) {
+        w.String("x").Single(Ref).VDword(kInline).Array(String, n, kWild);
+        for (uint32_t i = 0; i < n; ++i)
+            w.String(std::nullopt);
+    });
+    CHECK(Refusal(File(nullStrings)) == hs::Problem::OverBudget);
+    const Bytes emptyAttributes = StateWith(1, [](Writer &w) {
+        w.String("x").Single(Object).Raw(uint64_t{0}).Attribute(n, Code(""), std::nullopt);
+        for (uint32_t i = 0; i < n; ++i)
+            w.Attribute(0, Code(""), std::nullopt);
+    });
+    CHECK(Refusal(File(emptyAttributes)) == hs::Problem::OverBudget);
+    Writer names;
+    names.String("Program\\").VDword(n);
+    for (uint32_t i = 0; i < n; ++i)
+        names.String("n" + std::to_string(1000000 + i));
+    names.VDword(0).VDword(0);
+    CHECK(Refusal(File(names.bytes)) == hs::Problem::OverBudget);
+}
+
 TEST_CASE("a damaged head is refused")
 {
     Writer duplicate;

@@ -118,13 +118,14 @@ class Writer
 
 // The fixtures' name table and the codes their engine gives its names, worked out apart from the reader: the
 // ASCII-lowered ELF hash << 16 | the position among the names whose hashes share the low 16 bits ("ppq" and
-// "aaaa" share them).
+// "aaaa" share them). The game's own table starts with the empty name, as this one.
 struct Name
 {
     const char *name;
     uint32_t code;
 };
 inline constexpr Name kNames[] = {
+    {"", 0x00000000},
     {"__eventsData", 0x64610000},
     {"eventTable", 0xb5e50000},
     {"postEventTable", 0xb4f50000},
