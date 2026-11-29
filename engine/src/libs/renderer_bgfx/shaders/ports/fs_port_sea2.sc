@@ -595,7 +595,11 @@ void main()
         {
             vec2 uv = seaShipFoamUv(v_texcoord4.zw);
             vec2 dx = dFdx(v_texcoord4.zw) * u_seaWake[5].z, dy = dFdy(v_texcoord4.zw) * u_seaWake[5].z;
-            float pattern = u_psc[25].w > 0.5 ? texture2DGrad(s_seaLace, uv, dx, dy).r : texture2DGrad(s_tex0, uv, dx, dy).r;
+            float pattern;
+            if (u_psc[25].w > 0.5)
+                pattern = texture2DGrad(s_seaLace, uv, dx, dy).r;
+            else
+                pattern = texture2DGrad(s_tex0, uv, dx, dy).r;
             float crest = clamp(clamp(ship.z, 0.0, 1.0) * clamp(pattern, 0.0, 1.0) * u_seaWake[4].w, 0.0, 1.0) *
                           v_texcoord0.w;
             color = mix(color, u_seaWake[4].rgb * u_seaFx[0].x, crest);
