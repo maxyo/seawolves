@@ -268,27 +268,36 @@ void COMPILER::SetError(const char *data_PTR, ...)
         return;
     if (data_PTR == nullptr)
         return;
-    ++storm::android::scriptErrorEpoch;
     char LogBuffer[BUFSIZ];
     char ErrorBuffer[MAX_PATH + BUFSIZ];
     va_list args;
     va_start(args, data_PTR);
     vsnprintf(LogBuffer, sizeof(LogBuffer) - 4, data_PTR, args);
 
+    storm::android::ScriptErrorOrigin origin;
     switch (CompilerStage)
     {
     case CS_SYSTEM:
         sprintf_s(ErrorBuffer, "ERROR in %s(%d): %s", DebugSourceFileName, DebugSourceLine + 1, LogBuffer);
+        origin = {DebugSourceFileName ? DebugSourceFileName : "", static_cast<int>(DebugSourceLine + 1)};
         break;
     case CS_COMPILATION:
         compileErrors_++;
         sprintf_s(ErrorBuffer, "COMPILE ERROR in %s(%d): %s", DebugSourceFileName, DebugSourceLine + 1, LogBuffer);
+        origin = {DebugSourceFileName ? DebugSourceFileName : "", static_cast<int>(DebugSourceLine + 1)};
         break;
     case CS_RUNTIME:
-        sprintf_s(ErrorBuffer, "RUNTIME ERROR in %s: %s", RuntimeErrorPlace().c_str(), LogBuffer);
+        if (FindErrorSource())
+        {
+            origin = {DebugSourceFileName, static_cast<int>(DebugSourceLine + 1)};
+            sprintf_s(ErrorBuffer, "RUNTIME ERROR in %s(%d): %s", DebugSourceFileName, origin.line, LogBuffer);
+        }
+        else
+            sprintf_s(ErrorBuffer, "RUNTIME ERROR in %s: %s", RuntimeErrorPlace().c_str(), LogBuffer);
         break;
     }
     va_end(args);
+    storm::android::ScriptErrorScope::Report(origin);
 
     logError_->error(ErrorBuffer);
     if (diagnosticsSink_)
