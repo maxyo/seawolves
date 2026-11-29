@@ -25,6 +25,10 @@ constexpr const char *kSceneOut =
 #include "efk_scene_out.inc"
     ;
 
+// The game's largest generic code is 2,470 bytes (28.11's 91 materials): beyond a bound the generator's work, its
+// std::regex's recursion and the driver's stack copy of the generated text grow with the file.
+constexpr size_t kMaxGenericCode = 8 * 1024;
+
 // The model program draws this many instances a call: efkbgfx's MaxInstanced (bgfxrenderer.h kModelInstances).
 constexpr int kModelInstances = 10;
 
@@ -523,6 +527,8 @@ bool is_name(std::string_view name)
 
 std::string MaterialRefusal(const Effekseer::MaterialFile &file)
 {
+    if (std::strlen(file.GetGenericCode()) > kMaxGenericCode)
+        return "its code is longer than " + std::to_string(kMaxGenericCode) + " bytes";
     for (int32_t i = 0; i < file.GetTextureCount(); ++i)
         if (!is_name(file.GetTextureName(i)))
             return "a texture name is not an identifier of at most " + std::to_string(kMaxNameLength) + " characters";

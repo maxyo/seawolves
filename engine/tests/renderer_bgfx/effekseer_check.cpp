@@ -381,6 +381,9 @@ TEST_CASE("a material whose code does not compile is refused by name and its nod
 
 TEST_CASE("a material out of the bounds of the game's own is refused by name and its nodes are not drawn")
 {
+    std::string long_code;
+    while (long_code.size() <= 8 * 1024)
+        long_code += "$F1$ pad" + std::to_string(long_code.size()) + " = 0.0;\n";
     const struct
     {
         const char *what;
@@ -389,6 +392,7 @@ TEST_CASE("a material out of the bounds of the game's own is refused by name and
         {"a parameter name of 300 characters", "", std::string(300, 'p'), "inv_tex0"},
         {"a parameter name that is not an identifier", "", "inv param", "inv_tex0"},
         {"a texture name of 300 characters", "", "inv_param0", std::string(300, 't')},
+        {"code over 8 KiB", long_code, "inv_param0", "inv_tex0"},
     };
     for (const auto &c : cases)
     {
