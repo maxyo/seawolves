@@ -4,6 +4,8 @@
 
 **Русский**
 
+- Caribbean Legend: на суше на сенсорном экране — кнопка бега (удерживать; в бою с джойстиком назад или вбок —
+  уклонение, как клавишей в самой игре) и кнопка, показывающая и скрывающая трекер заданий игры.
 - Caribbean Legend: в море на сенсорном экране — кнопка прицеливания орудий (камера прицела игры; поворот и дальность
   прицела — перетаскиванием по экрану), в прицеле — смена цели, кнопка показа дальности орудий, подсвеченная, пока
   дальность видна; у мини-карты — значки парусов и ветра игры, по краю — кольцо скорости по курсу к ветру. Раньше
@@ -353,6 +355,8 @@
 
 **English**
 
+- Caribbean Legend: on land the touch screen has a sprint button (held; in a fight, with the stick pulled back or
+  aside, a dodge, as the game's key does) and a button that shows and hides the game's quest tracker.
 - Caribbean Legend: at sea the touch screen has a button to aim the guns (the game's aiming camera; a drag turns the
   aim and sets its distance), the target switch while aiming, and a gun range toggle lit while the outlines show;
   beside the minimap the game's sail and wind icons, round its rim the ring of speed by course to the wind. The

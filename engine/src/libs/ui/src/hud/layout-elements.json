@@ -77,7 +77,9 @@
       "abilities",
       "abilities-1",
       "weapon",
-      "swap"
+      "swap",
+      "quests",
+      "sprint"
     ],
     "land-combat": [
       "move",
@@ -102,7 +104,9 @@
       "moves",
       "abilities",
       "abilities-1",
-      "abilities-2"
+      "abilities-2",
+      "quests",
+      "sprint"
     ],
     "world-map": [
       "fleet",

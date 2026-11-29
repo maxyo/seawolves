@@ -718,6 +718,8 @@
   "hud.sea.aim.leave": "Опустить прицел",
   "hud.sea.target": "Следующая цель",
   "hud.sea.range": "Дальность орудий",
+  "hud.land.quests": "Задания",
+  "hud.land.sprint": "Бег",
   "hud.ability.name.ImmediateReload": "Предварительная перезарядка",
   "hud.ability.name.LightRepair": "Неотложный ремонт",
   "hud.ability.name.InstantRepair": "Ремонт в бою",

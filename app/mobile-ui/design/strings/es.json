@@ -718,6 +718,8 @@
   "hud.sea.aim.leave": "Dejar de apuntar",
   "hud.sea.target": "Siguiente objetivo",
   "hud.sea.range": "Alcance de los cañones",
+  "hud.land.quests": "Misiones",
+  "hud.land.sprint": "Esprintar",
   "hud.ability.name.ImmediateReload": "Recarga inmediata",
   "hud.ability.name.LightRepair": "Reparación de emergencia",
   "hud.ability.name.InstantRepair": "Reparación en combate",

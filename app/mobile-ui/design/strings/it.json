@@ -718,6 +718,8 @@
   "hud.sea.aim.leave": "Smettere di mirare",
   "hud.sea.target": "Bersaglio successivo",
   "hud.sea.range": "Gittata dei cannoni",
+  "hud.land.quests": "Missioni",
+  "hud.land.sprint": "Scatto",
   "hud.ability.name.ImmediateReload": "Ricarica immediata",
   "hud.ability.name.LightRepair": "Riparazione d’emergenza",
   "hud.ability.name.InstantRepair": "Riparazione in battaglia",

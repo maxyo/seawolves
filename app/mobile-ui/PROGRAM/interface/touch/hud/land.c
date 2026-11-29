@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The land HUD, exploring (layout "land") and fighting on foot ("land-combat"): the party and its effects, the place,
-// the walk stick, the menu and the hero buttons, the weapon, the potion and Rush behind one picker, the context button
-// with its hint at the bottom, the fight's strike wheel, block, shot and dash, the boarding's bars, and the engine's
-// land menu as a sheet. The bars, fills and men counts move every frame: readings the runtime lays in. Which commands,
-// actions and abilities exist and whether they can be used now is the game's, from the engine's states; what the
-// game names (its places, people, commands, quick actions) the adapter says in the HUD's notions.
+// the walk stick, the menu, quest tracker and hero buttons, the weapon, the potion and Rush behind one picker, the
+// context button with its hint at the bottom, the fight's strike wheel, block, shot and dash, the boarding's bars, and
+// the engine's land menu as a sheet. The bars, fills and men counts move every frame: readings the runtime lays in.
+// Which commands, actions and abilities exist and whether they can be used now is the game's, from the engine's states;
+// what the game names (its places, people, commands, quick actions) the adapter says in the HUD's notions.
 
 #event_handler("UiBuild", "TouchHudLand_Build");
 #event_handler("UiTap", "TouchHudLand_Tap");
@@ -577,6 +577,20 @@ void TouchHudLand_Build()
 	view.elements.pause = "";
 	UiOn("pause", "click");
 	if (analog) view.elements.move = "";
+	// The game's quest tracker (drawn by the engine on land), shown and hidden by its control.
+	if (CheckAttribute(play, "controls.ShowQuestTracker"))
+	{
+		view.elements.quests.label = UiText("hud.land.quests");
+		view.controls.quests.kind = "hold";
+		view.controls.quests.control = "ShowQuestTracker";
+	}
+	// The sprint, held; in a fight held with the stick pulled back or aside it dodges (the game's own key rule).
+	if (CheckAttribute(play, "controls.ChrSprint"))
+	{
+		view.elements.sprint.label = UiText("hud.land.sprint");
+		view.controls.sprint.kind = "hold";
+		view.controls.sprint.control = "ChrSprint";
+	}
 	if (menuKnown && sti(menu.available)) TouchHudLand_MenuButtons(view, menu, melee);
 	if (CheckAttribute(combat, "actions.weapon"))
 	{

@@ -718,6 +718,8 @@
   "hud.sea.aim.leave": "Zielen beenden",
   "hud.sea.target": "Nächstes Ziel",
   "hud.sea.range": "Geschützreichweite",
+  "hud.land.quests": "Aufträge",
+  "hud.land.sprint": "Sprinten",
   "hud.ability.name.ImmediateReload": "Sofortiges Nachladen",
   "hud.ability.name.LightRepair": "Notreparatur",
   "hud.ability.name.InstantRepair": "Reparatur im Gefecht",

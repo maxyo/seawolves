@@ -718,6 +718,8 @@
   "hud.sea.aim.leave": "Stop aiming",
   "hud.sea.target": "Next target",
   "hud.sea.range": "Gun range",
+  "hud.land.quests": "Quests",
+  "hud.land.sprint": "Sprint",
   "hud.ability.name.ImmediateReload": "Immediate reload",
   "hud.ability.name.LightRepair": "Emergency repair",
   "hud.ability.name.InstantRepair": "Battle repair",
