@@ -3,6 +3,7 @@
 #include "bi_utils.h"
 #include "bi_defines.h"
 #include "../image/img_render.h"
+#include "land_equipment.h"
 
 #include <memory>
 #include <set>
@@ -62,6 +63,10 @@ class BATTLE_LAND_INTERFACE : public Entity
     // The aiming crosshair: the elements of the attribute "crosshair.elements", re-read every frame while shown.
     bool m_bShowCrosshair = false;
     std::unique_ptr<BIImageRender> m_crosshair;
+
+    // The equipment panel, when the scripts describe one; drawn while they ask for it (MSG_BATTLE_LAND_SHOW_EQUIPMENT).
+    std::unique_ptr<BILandEquipment> m_equipment;
+    bool m_bShowEquipment = false;
 
     std::set<int32_t> m_reportedMessages;
 };

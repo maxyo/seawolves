@@ -54,8 +54,9 @@ struct LegacyLayer
     std::string_view name;
     LegacyLayerKind kind;
 };
-inline constexpr std::array<LegacyLayer, 12> kLegacyLayers{{
+inline constexpr std::array<LegacyLayer, 13> kLegacyLayers{{
     {"land interface", LegacyLayerKind::Hud},        // location images and texts: the touch HUD's location line
+    {"land equipment", LegacyLayerKind::Hud},        // weapon, potion and ammunition panel of the land interface
     {"land command list", LegacyLayerKind::Hud},     // stock action list: the touch HUD's sheet
     {"log and actions", LegacyLayerKind::Hud},       // log lines and action hints
     {"active perk icons", LegacyLayerKind::Hud},     // perk icons over the time control

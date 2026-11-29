@@ -65,6 +65,17 @@ void BATTLE_LAND_INTERFACE::Realize(uint32_t delta_time)
         m_pRS->MakePostProcess();
         if (m_pManSign)
             m_pManSign->Draw(); // on Android it only publishes the vitals
+        if (m_bShowEquipment && m_equipment
+#ifdef STORM_TOUCH_UI
+            && !storm::android::legacyDrawRefused("land equipment")
+#endif
+        )
+        {
+            if (ATTRIBUTES *equipment = AttributesPointer->GetAttributeClass("equipment"))
+                m_equipment->Draw(equipment);
+            else if (m_reportedMessages.insert(MSG_BATTLE_LAND_SHOW_EQUIPMENT).second)
+                spdlog::error("BATTLE_LAND_INTERFACE: the equipment panel is shown but its attributes are gone");
+        }
 #ifdef STORM_TOUCH_UI
         // The land interface's images and texts are the touch HUD's (its location line from
         // publishWorldInfo below).
@@ -175,6 +186,12 @@ uint64_t BATTLE_LAND_INTERFACE::ProcessMessage(MESSAGE &message)
         m_bShowCrosshair = message.Long() != 0;
         break;
 
+    case MSG_BATTLE_LAND_SHOW_EQUIPMENT:
+        m_bShowEquipment = message.Long() != 0;
+        if (m_bShowEquipment && !m_equipment && m_reportedMessages.insert(code).second)
+            spdlog::error("BATTLE_LAND_INTERFACE: the equipment panel is shown but the scripts describe none");
+        break;
+
     case MSG_BATTLE_LAND_SET_ICONTEX:
         // The game's own engine takes no action on it either: the icon textures come with the man sign's attributes.
         break;
@@ -235,6 +252,9 @@ void BATTLE_LAND_INTERFACE::SetShowParameters()
                                m_TextInfo);
 
     m_Images.Init(m_pRS, AttributesPointer ? AttributesPointer->GetAttributeClass("imageslist") : nullptr);
+
+    if (ATTRIBUTES *equipment = AttributesPointer ? AttributesPointer->GetAttributeClass("equipment") : nullptr)
+        m_equipment = std::make_unique<BILandEquipment>(m_pRS, equipment);
 }
 
 void BATTLE_LAND_INTERFACE::EnableMessageIcons(VDATA *pvdat)
