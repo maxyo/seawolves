@@ -608,6 +608,8 @@ storm_host_check(sea_script_protocol SOURCES check.cpp ${core_fake_sources} ${sr
 storm_host_check(sea_aiming SOURCES check.cpp ${src}/libs/sea_ai/src/cannon_sector_settings.cpp
     INCLUDES ${src}/libs/sea_ai/include ${src}/libs/sea_cameras/src ${src}/libs/math/include ${glm_headers}
     ${fmt_headers} ${storm_json_SOURCE_DIR}/include DEFINES FMT_HEADER_ONLY OPTIONS ${warnings} ${asan_strict} CATCH2)
+storm_host_check(sea_rangefinder SOURCES check.cpp ${src}/libs/sea_ai/src/aim_rangefinder.cpp
+    INCLUDES ${src}/libs/sea_ai/src ${glm_headers} OPTIONS ${warnings} ${asan_strict} CATCH2)
 storm_host_check(sea_ai_relations INCLUDES ${src}/libs/sea_ai/src ${src}/libs/shared_headers/include
     OPTIONS ${warnings} ${asan_strict} CATCH2)
 # The audio library against synthetic clips made with the system ffmpeg, also under ASan and UBSan.

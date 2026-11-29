@@ -1,6 +1,8 @@
 #include "ai_cannon_aim.h"
 
+#include "ai_fort.h"
 #include "ai_ship.h"
+#include "aim_rangefinder.hpp"
 #include "cannons_range_overlay.h"
 #include "controls.h"
 #include "math_inlines.h"
@@ -88,6 +90,9 @@ void AICannonAim::Enter()
         colorUncharged_ = colors->GetAttributeAsDword("Uncharged", 0xFFFF0000);
         colorDamaged_ = colors->GetAttributeAsDword("Damaged", 0xFF404040);
         colorCenter_ = colors->GetAttributeAsDword("Center", 0xFFFF0000);
+        targetNeutral_ = colors->GetAttributeAsDword("TargetNeutral", 0xFF808080);
+        targetFriend_ = colors->GetAttributeAsDword("TargetFriend", 0xFF00FF00);
+        targetEnemy_ = colors->GetAttributeAsDword("TargetEnemy", 0xFFFF0000);
     }
     else
         spdlog::error("sea AI: the crosshair has no Colors; the aim is drawn in the engine's own");
@@ -612,8 +617,15 @@ void AICannonAim::Execute(float dt)
 
 void AICannonAim::Realize()
 {
-    if (board_.empty() || !aimValid_ || texture_ < 0)
+    if (board_.empty() || !aimValid_)
         return;
+    if (texture_ >= 0)
+        DrawCrosshair();
+    DrawRangefinder();
+}
+
+void AICannonAim::DrawCrosshair()
+{
     glm::vec3 camera, cameraAng;
     float fov;
     AIHelper::pRS->GetCamera(camera, cameraAng, fov);
@@ -700,6 +712,131 @@ void AICannonAim::Realize()
                                     fireOrder_ > 0 ? ">" : "<");
         }
     }
+}
+
+// The rangefinder chart over the cannon dial, while the scripts show the cannon range (AI_MESSAGE_CANNONS_RANGE) and
+// the sea HUD.
+void AICannonAim::DrawRangefinder()
+{
+    namespace rf = storm::sea_ai::rangefinder;
+    auto *controller = ship_->GetCannonController();
+    const auto *bort = controller->FindBort(board_);
+    if (!AIShipCannonController::cannonsRange.enabled || ship_->isDead() || bort->aCannons.empty() ||
+        bort->isBortDamaged())
+        return;
+    ATTRIBUTES *hud = core.Entity_GetAttributePointer(core.GetEntityId("BATTLE_INTERFACE"));
+    if (!hud || !hud->GetAttributeAsDword("SeaHudVisible", 1))
+        return;
+    D3DVIEWPORT9 viewport;
+    AIHelper::pRS->GetViewport(&viewport);
+    const auto width = static_cast<float>(viewport.Width), height = static_cast<float>(viewport.Height);
+
+    // Render.screen_y over iHudScale, 1 when the scripts have neither (as their engine takes it)
+    float hudScale = 1.0f;
+    auto *base = static_cast<VDATA *>(core.GetScriptVariable("iHudScale"));
+    auto *render = static_cast<VDATA *>(core.GetScriptVariable("Render"));
+    int32_t baseHeight = 0;
+    if (base && base->Get(baseHeight) && baseHeight > 0 && render && render->GetAClass())
+    {
+        const float screenY = render->GetAClass()->GetAttributeAsFloat("screen_y", height);
+        if (screenY > 0.0f)
+            hudScale = screenY / static_cast<float>(baseHeight);
+    }
+    std::optional<rf::Rect> dial;
+    if (const char *pos = hud->GetAttribute("imageslist.CannonsReloadBack.pos"))
+    {
+        rf::Rect r;
+        if (sscanf(pos, "%f,%f,%f,%f", &r.left, &r.top, &r.right, &r.bottom) == 4)
+            dial = r;
+    }
+    std::optional<glm::vec2> chargePos, chargeSize;
+    if (ATTRIBUTES *ammo = hud->GetAttributeClass("ammo"))
+    {
+        glm::vec2 v;
+        if (const char *pos = ammo->GetAttribute("CannonsChargePos"); pos && sscanf(pos, "%f,%f", &v.x, &v.y) == 2)
+            chargePos = v;
+        if (const char *size = ammo->GetAttribute("CannonsChargePictureSize");
+            size && sscanf(size, "%f,%f", &v.x, &v.y) == 2)
+            chargeSize = v;
+    }
+
+    rf::Input in;
+    in.layout = rf::MakeLayout(width, height, hudScale, dial, chargePos, chargeSize);
+    in.screenW = width;
+    in.screenH = height;
+    in.halfZone = bort->fFireZone * 0.5f;
+    in.halfWidth = halfWidth_;
+    in.centre = {origin_.x, origin_.z};
+    in.axis = {sinf(AxisAy()), cosf(AxisAy())};
+    const float speed = controller->GetSpeedV0(*bort);
+    const float shipY = ship_->GetPos().y;
+    in.rangeMax = bort->fMaxFireDistance;
+    in.rangeMin = AICannon::CalcMaxFireDistance(bort->fOurBortFireHeight + shipY, speed, bort->fFireAngMin);
+    in.rangeChart = AICannon::CalcMaxFireDistance(bort->fOurBortFireHeight, speed, bort->fFireAngMax);
+    in.aim = {aim_.x, aim_.z};
+    in.ownAy = ship_->GetAng().y;
+    const auto relationColor = [this](ATTRIBUTES *other) {
+        switch (Helper.GetRelation(ship_->GetACharacter(), other))
+        {
+        case RELATION_ENEMY:
+            return targetEnemy_;
+        case RELATION_FRIEND:
+            return targetFriend_;
+        default:
+            return targetNeutral_;
+        }
+    };
+    for (auto *other : AIShip::AIShips)
+        if (other != ship_ && !other->isDead())
+            in.ships.push_back(
+                {{other->GetPos().x, other->GetPos().z}, other->GetAng().y, relationColor(other->GetACharacter())});
+    if (AIFort::pAIFort)
+        for (uint32_t f = 0; f < AIFort::pAIFort->GetNumForts(); f++)
+        {
+            auto *fort = AIFort::pAIFort->GetFort(f);
+            if (!fort->isNormalMode())
+                continue;
+            rf::Fort chart;
+            for (uint32_t i = 0; i < fort->GetAllCannonsNum(); i++)
+            {
+                const glm::vec3 p = fort->GetCannon(i)->GetPos();
+                chart.cannons.push_back({p.x, p.z});
+            }
+            chart.color = relationColor(fort->GetACharacter());
+            in.forts.push_back(std::move(chart));
+        }
+    in.fontHeight = AIHelper::pRS->CharHeight(FONT_DEFAULT);
+    in.textWidth = [](const std::string &text, float scale) {
+        return static_cast<float>(AIHelper::pRS->StringWidth(std::string_view(text), FONT_DEFAULT, scale));
+    };
+
+    const rf::Output chart = rf::Build(in);
+    if (chart.full)
+    {
+        static bool reported = false;
+        if (!reported)
+            spdlog::warn("sea AI: the rangefinder ran out of its {} vertices; the rest of the chart is left out",
+                         chart.triangles.size());
+        reported = true;
+    }
+    if (!chart.triangles.empty())
+    {
+        struct Vertex
+        {
+            float x, y, z, rhw;
+            uint32_t color;
+        };
+        std::vector<Vertex> vertices;
+        vertices.reserve(chart.triangles.size());
+        for (const auto &v : chart.triangles)
+            vertices.push_back({v.x, v.y, 0.0f, 1.0f, v.color});
+        AIHelper::pRS->DrawPrimitiveUP(D3DPT_TRIANGLELIST, D3DFVF_XYZRHW | D3DFVF_DIFFUSE,
+                                       static_cast<uint32_t>(vertices.size() / 3), vertices.data(), sizeof(Vertex),
+                                       "battle_only_color");
+    }
+    for (const auto &label : chart.labels)
+        AIHelper::pRS->ExtPrint(FONT_DEFAULT, label.color, 0, PR_ALIGN_CENTER, false, chart.textScale, 0, 0,
+                                static_cast<int32_t>(label.x), static_cast<int32_t>(label.y), "%s", label.text.c_str());
 }
 
 bool AICannonAim::Fire()
