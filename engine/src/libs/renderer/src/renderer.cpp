@@ -1256,7 +1256,8 @@ bool Renderer::Init()
         nTextureDegradation =
             storm::fx::TextureDegradation(static_cast<storm::fx::TextureQuality>(textureQuality));
         spdlog::info("textures: {} top mip level(s) skipped at this start (the texture quality's resolution)", nTextureDegradation);
-        storm::render::ConfigureEffectsGame({.generates_texture_maps = storm::gameProfileFacts().generates_texture_maps});
+        storm::render::ConfigureEffectsGame({.generates_texture_maps = storm::gameProfileFacts().generates_texture_maps,
+                                             .profile = storm::gameProfileFacts().key});
         ConfigureGraphicsEffects([&ini](const char *name, int fallback) {
             return effectsIniValues[name] = ini->GetInt(nullptr, name, fallback);
         });

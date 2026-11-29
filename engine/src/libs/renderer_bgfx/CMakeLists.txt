@@ -122,6 +122,40 @@ storm_bgfx_embed_shaders(TARGET storm_bgfx_shaders NAMESPACE storm_shaders
 
 # Effekseer effects (effekseer/README.md): the pinned runtime and renderer; src/effekseer drives them.
 add_subdirectory(effekseer)
+# The textures the games name but do not ship (KnownMissingGameTexture): the "texture" entries of the one list of the
+# games' known defects, which the scene sweep reads too.
+set(known_defects "${CMAKE_CURRENT_LIST_DIR}/../../../tools/known_game_defects.json")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${known_defects}")
+file(READ "${known_defects}" known_json)
+string(JSON known_count LENGTH "${known_json}" defects)
+math(EXPR known_last "${known_count} - 1")
+set(known_rows "")
+foreach(i RANGE ${known_last})
+    string(JSON texture ERROR_VARIABLE no_texture GET "${known_json}" defects ${i} texture)
+    if(no_texture)
+        continue()
+    endif()
+    string(JSON game GET "${known_json}" defects ${i} game)
+    string(JSON named_by GET "${known_json}" defects ${i} named_by)
+    if("${texture}${named_by}" MATCHES "[\"\\\\]")
+        message(FATAL_ERROR "${known_defects}: texture entry ${i} holds a quote or a backslash")
+    endif()
+    string(APPEND known_rows "    {\"${game}\", \"${texture}\", \"${named_by}\"},\n")
+endforeach()
+file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated/known_game_textures.hpp" CONTENT
+"// Generated from tools/known_game_defects.json by src/libs/renderer_bgfx/CMakeLists.txt.
+#pragma once
+#include <string_view>
+namespace storm::render
+{
+struct KnownGameTexture
+{
+    std::string_view game, texture, named_by;
+};
+inline constexpr KnownGameTexture kKnownGameTextures[] = {
+${known_rows}};
+} // namespace storm::render
+" @ONLY)
 file(GLOB_RECURSE shim_sources CONFIGURE_DEPENDS src/*.cpp src/*.hpp)
 list(FILTER shim_sources EXCLUDE REGEX "/src/texture/core/")
 add_library(storm_bgfx STATIC ${shim_sources})

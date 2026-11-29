@@ -84,6 +84,8 @@ struct EffectsGame
     // False for a game that ships its own texture maps: no normal, gloss or height map and no neural ×2 texture is
     // made or requested, whatever the texture_* options say (the settings screen does not offer them).
     bool generates_texture_maps = true;
+    // The game profile's key (core GameProfileFacts::key): the game whose known data defects apply.
+    std::string_view profile;
 };
 void ConfigureEffectsGame(const EffectsGame &game);
 // A one-line notice for the player (Russian) when the GPU self-test switched a stage off on this device; empty

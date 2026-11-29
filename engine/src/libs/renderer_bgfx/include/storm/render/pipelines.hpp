@@ -39,10 +39,11 @@ void SetSceneLoadingWindow(uint64_t generation, uint64_t deadline_ms);
 // session a WARNING for one the game's data names but does not ship (KnownMissingGameTexture).
 void RequireSceneTexture(shim::BaseTexture *texture);
 void FailSceneTexture(const char *name, const char *requester);
-// A texture the game's own models name but the game does not ship, in any folder or archive: a defect of its data, the
-// same in every session. Returns where the game names it, nullptr for any other texture (a missing one of those is a
-// real failure). Matched with or without "resource\textures\" and ".tx", by file name in any folder, or by folder and
-// file name for a name the game ships in other folders.
+// A texture the running game's own models name but the game does not ship, in any folder or archive: a defect of its
+// data, the same in every session (tools/known_game_defects.json, the game set by ConfigureEffectsGame). Returns where
+// the game names it, nullptr for any other texture (a missing one of those is a real failure). Matched with or without
+// "resource\textures\" and ".tx", by file name in any folder, or by folder and file name for a name the game ships in
+// other folders.
 const char *KnownMissingGameTexture(const char *name);
 
 } // namespace storm::render

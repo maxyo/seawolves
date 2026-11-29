@@ -1,10 +1,11 @@
-// A model texture that cannot be created: one the game's data names but does not ship (KnownMissingGameTexture) is a
-// known data defect, logged once per session as a WARNING with the model that asked for it; any other is an ERROR of
-// the scene being loaded. A scene whose owner was deleted before its reveal is abandoned with an ERROR. No GPU: the
-// renderer's log lines are collected through its sink.
+// A model texture that cannot be created: one the running game's data names but does not ship (KnownMissingGameTexture,
+// tools/known_game_defects.json) is a known data defect, logged once per session as a WARNING with the model that asked
+// for it; any other is an ERROR of the scene being loaded. A scene whose owner was deleted before its reveal is
+// abandoned with an ERROR. No GPU: the renderer's log lines are collected through its sink.
 #include <bits/stdc++.h>
 #include "effects/scene_reveal.hpp"
 #include "../renderer_bgfx/log_lines.hpp"
+#include "storm/render/effects.hpp"
 #include "storm/render/pipelines.hpp"
 #include "scene_load_status.hpp"
 using namespace storm;
@@ -24,6 +25,13 @@ size_t Count(LogLevel level, std::string_view text)
 } // namespace
 int main()
 {
+    // Each game's own entries only: a Caribbean Legend entry is a real failure for another game and the other way
+    // round.
+    render::ConfigureEffectsGame({.profile = "caribbean_legend"});
+    assert(render::KnownMissingGameTexture("resource\\textures\\AKELLA_HUMAN.TGA.tx"));
+    assert(!render::KnownMissingGameTexture("PHONG256_BW.GIF"));
+    render::ConfigureEffectsGame({.profile = "legacy"});
+    assert(!render::KnownMissingGameTexture("resource\\textures\\AKELLA_HUMAN.TGA.tx"));
     // The game's spellings of the one known texture, in any folder; nothing else.
     for (const char *name : {"PHONG256_BW.GIF", "resource\\textures\\PHONG256_BW.GIF.tx",
                              "ships\\Sloop1\\phong256_bw.gif", "resource/textures/ships/PHONG256_BW.GIF.tx"})

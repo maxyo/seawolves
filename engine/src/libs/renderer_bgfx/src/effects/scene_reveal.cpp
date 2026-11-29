@@ -13,6 +13,8 @@
 #include "storm/render/pipelines.hpp"
 #include "texture/core/service.hpp"
 
+#include "known_game_textures.hpp"
+
 #include <chrono>
 
 namespace storm::effects
@@ -361,84 +363,14 @@ void RequireSceneTexture(shim::BaseTexture *texture)
 
 namespace
 {
-// `texture`: a file name (no '/') matches in any folder; a path (normalized, fx::NormalizeTexturePath) matches only
-// that folder, for a name the game ships elsewhere.
-struct KnownMissing
+// The running game's entry for the normalized texture (fx::NormalizeTexturePath), or none.
+const KnownGameTexture *FindKnownMissing(const std::string &normalized)
 {
-    std::string_view texture;
-    const char *named_by;
-};
-const KnownMissing *FindKnownMissing(const std::string &normalized)
-{
-    // TEHO 1.7.3, checked against RESOURCE of the installer.
-    static constexpr KnownMissing kKnown[] = {
-        // Material of the masts, in no folder: the original engine drew them without it too.
-        {"phong256_bw.gif", "RESOURCE/MODELS/Ships/Sloop1/sloop1_mast2.gm, sloop1_mast201.gm and "
-                            "RESOURCE/MODELS/Ships/Frigate_h1/Frigate_h1.gm"},
-        // Third material of a blade: checker.tga is shipped in Textures/, Characters/ and MainMenu/, not in Ammo/.
-        {"ammo/checker", "RESOURCE/MODELS/Ammo/blade_29.gm"},
-        // A material of the store's locator model: Textures/ ships A_big22.tga only.
-        {"a_big", "RESOURCE/MODELS/Locations/Inside/StoreSmall/storeSmall_locators.gm"},
-        // Materials named by these models and shipped in no folder (found by the all-scenes sweep).
-        {"phong256.gif", "RESOURCE/MODELS/Ships/Frigate_h1/Frigate_h1.gm"},
-        {"capmd_2_dm", "RESOURCE/MODELS/Locations/Decks/capmd_2/capmd_2.gm"},
-        {"groundrock2", "RESOURCE/MODELS/Locations/Outside/Shores/MountainPathDMChest/MountainPathDMChest_sb.gm"},
-        {"hut_church_window", "RESOURCE/MODELS/Locations/Inside/church_IM/church_IM.gm"},
-        {"jungle_land_09", "RESOURCE/MODELS/Locations/Outside/Jungles/TownExitM/DouExit_dno.gm"},
-        {"kanion_leaf", "RESOURCE/MODELS/Locations/Outside/Canyon/canyon_locators.gm"},
-        {"location_06_1", "RESOURCE/MODELS/Locations/Inside/SmallResidence/SmallResidence_locators.gm and "
-                          "RESOURCE/MODELS/Locations/Inside/pirateresidence/ResP_l.gm"},
-        {"new_mountain", "RESOURCE/MODELS/Locations/Outside/Shores/Shore13/plan3.gm"},
-        {"rsd_1", "RESOURCE/MODELS/Locations/Inside/BigHouse01/BigHouse01_locators.gm and "
-                  "RESOURCE/MODELS/Locations/Inside/BigHouse01_2Door/BigHouse01_2Door_locators.gm"},
-        {"sh03_conenvday", "RESOURCE/MODELS/Locations/Inside/sklad/sklad.gm"},
-        {"sh03_envday", "RESOURCE/MODELS/Locations/Inside/SmallResidence/SmallResidence.gm and "
-                        "RESOURCE/MODELS/Locations/Inside/Pirate_House/PirH_w.gm"},
-        {"treasuregoldb", "RESOURCE/MODELS/Locations/Inside/DungeonOld2/Treasures.gm"},
-        {"treasuregoldc", "RESOURCE/MODELS/Locations/Inside/DungeonOld2/Treasures.gm"},
-        {"treasuregoldd", "RESOURCE/MODELS/Locations/Inside/DungeonOld2/Treasures.gm"},
-        {"waterblend", "RESOURCE/MODELS/Locations/Outside/Jungles/TownExitM/Waterfall.gm"},
-        // Shipped in Textures/Islands/Guadeloupe/ and Textures/MainMenu/Russian/, not in the location's folder.
-        {"guadeloupemask", "RESOURCE/MODELS/Locations/Outside/pyramid1/pyramid1.gm"},
-        // The debris model is loaded with the texture path Tornado/; Items.tga is shipped in Textures/ only.
-        {"tornado/items", "RESOURCE/MODELS/Tornado/palka03.gm"},
-        // Loading pictures of two unreachable locations (PROGRAM/locations/init/QuestLocations.c).
-        {"loading/farmfield", "PROGRAM/locations/init/QuestLocations.c (Clone_location)"},
-        {"loading/art/open_sea_clear", "PROGRAM/locations/init/QuestLocations.c (Ship_deck)"},
-        // Lightmaps of these models: their folders are missing under Textures/lighting/ in every weather ("*").
-        {"lighting/*/locations/decks/capquest/shadow", "RESOURCE/MODELS/Locations/Decks/capquest/capquest.gm"},
-        {"lighting/*/locations/decks/deck01/shadow", "RESOURCE/MODELS/Locations/Decks/deck01/deck01.gm"},
-        {"lighting/*/locations/decks/deck2/shadow", "RESOURCE/MODELS/Locations/Decks/deck2/deck2.gm"},
-        {"lighting/*/locations/inside/fort_1/shadow", "RESOURCE/MODELS/Locations/Inside/fort_1/fort1.gm"},
-        {"lighting/*/locations/inside/fort_2/shadow", "RESOURCE/MODELS/Locations/Inside/fort_2/fort2.gm"},
-        {"lighting/*/locations/inside/fort_3/shadow", "RESOURCE/MODELS/Locations/Inside/fort_3/fort3.gm"},
-        {"lighting/*/locations/outside/jungles/terrain/shadow",
-         "RESOURCE/MODELS/Locations/Outside/Jungles/Terrain/Terrain.gm"},
-        // Caribbean Legend, checked against Resource/Textures of its Steam copy: named and shipped in no folder.
-        {"basecolor", "Resource/Models/Locations/Town_Martinique/Town/Martinique.gm"},
-        {"shadow_martinique5", "Resource/Models/Locations/Town_Martinique/Town/Martinique_locators.gm"},
-        {"house_martinique_kns3_1_emission",
-         "Resource/Models/Locations/Town_Martinique/Town/Martinique.gm and Resource/Models/object/House36.gm"},
-        {"aset_rock_granite_m_rjznd_4k_albedo.jpg", "Resource/Models/object/Jrock_03.gm"},
-        {"aset_rock_granite_m_rkksb_4k_albedo.jpg", "Resource/Models/object/Jrock_02.gm"},
-        {"tixecdmfa_4k_albedo.jpg", "Resource/Models/object/Jrock_04.gm"},
-        {"lanterns1n", "Resource/Models/Ships/Lugger1/Lugger1_fonar_night.gm"},
-        {"path", "Resource/Models/Ships/Lugger1/Lugger1_path.gm"},
-        // Caribbean Legend: model sidecars name these with an exporter's ".001" suffix; the files have none.
-        {"buildings/housek2_kns_3_1_nom.dds.001", "Resource/Models/Locations/Town_Martinique/Town/Martinique.json"},
-        {"buildings/housek2_kns_3_1_rma.dds.001", "Resource/Models/Locations/Town_Martinique/Town/Martinique.json"},
-        {"kitchen_props_nom.dds.001", "Resource/Models/object/Knife_02.json"},
-        {"kitchen_props_rma.dds.001", "Resource/Models/object/Knife_02.json"},
-        // Caribbean Legend: named without its folder; Textures/Location/ and Textures/buildings/ both ship one.
-        {"bump_city", "Resource/Models/Locations/Town_Antigua/Town/Antigua_locators.gm"},
-        // Caribbean Legend: the tutorial window's default picture; Textures/Interfaces/LE/ ships it, not
-        // Textures/LE/ (the script sets the right path before the window shows).
-        {"le/salary", "Resource/INI/interfaces/tutorial.ini (INFO_PICTURE)"},
-    };
     const size_t slash = normalized.rfind('/');
     const std::string_view file =
         slash == std::string::npos ? std::string_view(normalized) : std::string_view(normalized).substr(slash + 1);
-    // An entry without a folder matches the file in any folder; "*" stands for one folder (the weather).
+    // An entry without a folder matches the file in any folder, a path only that folder (a name the game ships
+    // elsewhere); "*" stands for one folder (the weather).
     const auto matches = [&](std::string_view texture) {
         if (texture.find('/') == std::string_view::npos)
             return file == texture;
@@ -450,20 +382,21 @@ const KnownMissing *FindKnownMissing(const std::string &normalized)
         return path.size() > head.size() + tail.size() && path.starts_with(head) && path.ends_with(tail) &&
                path.substr(head.size(), path.size() - head.size() - tail.size()).find('/') == std::string_view::npos;
     };
-    for (const KnownMissing &known : kKnown)
-        if (matches(known.texture))
+    const std::string_view game = effects::Host::instance().game().profile;
+    for (const KnownGameTexture &known : kKnownGameTextures)
+        if (known.game == game && matches(known.texture))
             return &known;
     return nullptr;
 }
 } // namespace
 const char *KnownMissingGameTexture(const char *name)
 {
-    const KnownMissing *known = FindKnownMissing(fx::NormalizeTexturePath(name ? name : ""));
-    return known ? known->named_by : nullptr;
+    const KnownGameTexture *known = FindKnownMissing(fx::NormalizeTexturePath(name ? name : ""));
+    return known ? known->named_by.data() : nullptr;
 }
 void FailSceneTexture(const char *name, const char *requester)
 {
-    if (const KnownMissing *known = FindKnownMissing(fx::NormalizeTexturePath(name ? name : "")))
+    if (const KnownGameTexture *known = FindKnownMissing(fx::NormalizeTexturePath(name ? name : "")))
     {
         // The same in every session and every scene: one line per texture per session, wherever it is first needed.
         static std::unordered_set<std::string_view> reported;

@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+"""The scene sweep's judgement of a game's known defects (tools/known_game_defects.json, tools/scene_sweep/run.py
+classify): a listed script error is KNOWN only for its game, at its file and line, with one of its messages; anything
+else still fails the scene. And the inventory takes no location without models as a scene (inventory.locations)."""
+
+import importlib.util
+from pathlib import Path
+import tempfile
+
+root = Path(__file__).resolve().parents[2]
+spec = importlib.util.spec_from_file_location('scene_sweep', root / 'tools/scene_sweep/run.py')
+sweep = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(sweep)
+
+SUBTRACTION = (
+    "script error: RUNTIME ERROR in ships\\ships.c(358): '-' is not defined for string and int; the value is left"
+)
+
+
+def check_script_defects():
+    assert sweep.status_of('newgame:intro', [SUBTRACTION], 'caribbean_legend') == 'known'
+    assert sweep.status_of('sea:Barbados', [SUBTRACTION], 'caribbean_legend') == 'known'
+    # Another game, no game named yet, another line, another message, another file: failures.
+    assert sweep.status_of('newgame:intro', [SUBTRACTION], 'legacy') == 'fail'
+    assert sweep.status_of('newgame:intro', [SUBTRACTION], None) == 'fail'
+    assert sweep.status_of('newgame:intro', [SUBTRACTION.replace('(358)', '(359)')], 'caribbean_legend') == 'fail'
+    assert sweep.status_of('newgame:intro', [SUBTRACTION.replace("'-'", "'+'")], 'caribbean_legend') == 'fail'
+    assert sweep.status_of('newgame:intro', [SUBTRACTION.replace('ships.c', 'ship.c')], 'caribbean_legend') == 'fail'
+    # A known error beside an unknown one: the scene fails, and only the unknown one is its failure.
+    other = 'script error: RUNTIME ERROR in ships\\ships.c(358): invalid index 7'
+    failing, known = sweep.classify('newgame:intro', [SUBTRACTION, other], 'caribbean_legend')
+    assert failing == [other] and len(known) == 1
+    # An entry bound to one scene is known there only.
+    label = 'script error: RUNTIME ERROR in scripts\\utils.c(3455): missed attribute: label'
+    assert sweep.status_of('loc:Terrain', [label], 'caribbean_legend') == 'known'
+    assert sweep.status_of('loc:SentJons_town', [label], 'caribbean_legend') == 'fail'
+
+
+def check_texture_entries_are_the_engines():
+    # The engine logs no error for its game's unshipped textures; a reason about one is a failure of the sweep's.
+    texture = next(defect for defect in sweep.KNOWN_DEFECTS if 'texture' in defect)
+    reason = f"missing texture: Can't load texture resource\\textures\\{texture['texture']}.tx"
+    assert sweep.status_of('loc:x', [reason], texture['game']) == 'fail'
+    for defect in sweep.KNOWN_DEFECTS:
+        assert len({'texture', 'script', 'error'} & defect.keys()) == 1 and defect['reason'], defect
+
+
+def check_locations_without_models():
+    with tempfile.TemporaryDirectory() as directory:
+        init = Path(directory) / 'PROGRAM' / 'locations'
+        (init / 'init').mkdir(parents=True)
+        (init / 'locations_init.c').write_text('void InitLocations()\n{\n\tn = LocationInitTest(0);\n}\n')
+        (init / 'init' / 'test.c').write_text(
+            'int LocationInitTest(int n)\n{\n'
+            '\tLocations[n].id = "Place";\n\tLocations[n].models.always.town = "town";\n\tn = n + 1;\n'
+            '\tLocations[n].id = "Stand_in";\n\tLocations[n].type = "MainMenu";\n\tn = n + 1;\n'
+            '\treturn n;\n}\n'
+        )
+        assert [scene.id for scene in sweep.inventory.locations(Path(directory))] == ['loc:Place']
+
+
+check_script_defects()
+check_texture_entries_are_the_engines()
+check_locations_without_models()
+print('PASS a known script defect is its game\'s, at its file, line and message; a location without models is no scene')

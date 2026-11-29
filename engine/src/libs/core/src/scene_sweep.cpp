@@ -17,6 +17,7 @@
 #include "compiler.h"
 #include "core.h"
 #include "core_impl.h"
+#include "game_profile.hpp"
 #include "s_import_func.h"
 #include "script_libriary.h"
 #include "v_s_stack.h"
@@ -25,6 +26,7 @@
 // Protocol with tools/scene_sweep/run.py, all inside $STORM_SCENE_SWEEP_DIR:
 //   scenes.txt  one scene per line, read by SceneSweepNext()
 //   events.log  "<ms since start> <text>" lines appended by SceneSweepEvent()/SceneSweepCapture()
+//   events.log  first "profile <key>": the game profile, the key of the game's known defects
 //   STORM_SCENE_SWEEP_SETTLE_MS  rendering time per scene before its capture (default 300)
 //   STORM_SCENE_SWEEP_WIND  the wind every scene gets, "<speed>,<angle>" (run.py --wind; empty: the game's)
 //   STORM_SCENE_SWEEP_DUEL  the duel:open scene's ships, "<distance>,<bearing>,<heading>,<heading>" (run.py --duel)
@@ -798,6 +800,7 @@ class SceneSweepLibrary : public SCRIPT_LIBRIARY
             spdlog::apply_all([](const std::shared_ptr<spdlog::logger> &logger) { logger->flush(); });
             std::_Exit(EXIT_FAILURE);
         }
+        writeEvent("profile " + std::string(storm::gameProfileFacts().key));
         if (const char *list = std::getenv("STORM_SCENE_SWEEP_VARIANTS"); list && *list)
         {
             const std::string text = list;

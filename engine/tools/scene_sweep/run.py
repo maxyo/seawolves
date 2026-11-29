@@ -97,21 +97,40 @@ RENDER_DESCRIPTIONS = {
 }
 RENDER_MODES = tuple(RENDER_DESCRIPTIONS)
 DEFAULT_RENDER = 'gles-gpu'
-# Defects of the game's own data the engine reports and cannot fix (known_defects.json): reported as KNOWN.
-KNOWN_DEFECTS = json.loads((HERE / 'known_defects.json').read_text(encoding='utf-8'))['defects']
+# The games' known defects (tools/known_game_defects.json), keyed by the game profile the engine reports: a scene
+# whose only problems are its game's known defects is KNOWN. The "texture" entries are the engine's (it logs no error
+# for them).
+KNOWN_DEFECTS = json.loads((HERE.parent / 'known_game_defects.json').read_text(encoding='utf-8'))['defects']
+SCRIPT_ERROR = re.compile(r'(?:RUNTIME|COMPILE) ERROR in (.+?)\((\d+)\): (.*)')
 
 
-def classify(scene, reasons):
-    """Splits a scene's reasons into (failing, known): a reason is known when an entry whose scene pattern matches
-    this scene ("*": any scene, a defect of the game's timed scripts shows wherever the sweep happens to be;
-    "loc:OldWorld_*": the scenes of one unshipped island) matches it."""
+def known_defect(defect, reason):
+    """Whether `reason` is this entry's defect: a script entry's file(line) with one of its messages, or an error
+    entry's text."""
+    if 'script' in defect:
+        error = SCRIPT_ERROR.search(reason)
+        return bool(
+            error
+            and error[1].lower() == defect['script'].lower()
+            and int(error[2]) == defect['line']
+            and any(error[3].startswith(message) for message in defect['messages'])
+        )
+    return 'error' in defect and defect['error'] in reason
+
+
+def classify(scene, reasons, game, defects=KNOWN_DEFECTS):
+    """Splits a scene's reasons into (failing, known): a reason is known when an entry of this game (the profile's
+    key; None before the engine named it) whose scene pattern matches this scene ("*": any scene, a defect of the
+    game's timed scripts shows wherever the sweep happens to be) matches it."""
     failing, known = [], []
     for reason in reasons:
         match = next(
             (
                 defect
-                for defect in KNOWN_DEFECTS
-                if fnmatch.fnmatchcase(scene, defect['scene']) and defect['error'] in reason
+                for defect in defects
+                if defect['game'] == game
+                and fnmatch.fnmatchcase(scene, defect['scene'])
+                and known_defect(defect, reason)
             ),
             None,
         )
@@ -119,8 +138,8 @@ def classify(scene, reasons):
     return failing, known
 
 
-def status_of(scene, reasons):
-    failing, known = classify(scene, reasons)
+def status_of(scene, reasons, game):
+    failing, known = classify(scene, reasons, game)
     return 'fail' if failing else 'known' if known else 'pass'
 
 
@@ -683,7 +702,7 @@ class Shard(threading.Thread):
         entry = self.results.setdefault(scene, {'reasons': [], 'shard': self.index})
         entry['reasons'] += [reason for reason in reasons if reason not in entry['reasons']]
         entry.update({key: value for key, value in metrics.items() if value is not None})
-        entry['status'] = status_of(scene, entry['reasons'])
+        entry['status'] = status_of(scene, entry['reasons'], self.context.get('profile'))
         if entry['status'] == 'fail':
             self.context['failed'].set()
         self.context['progress'](scene, entry)
@@ -900,6 +919,9 @@ class Shard(threading.Thread):
                 elif kind == 'steady':
                     # From loaded to the scene shown: the loading fader (held while Vulkan pipelines are prepared).
                     metrics.setdefault('reveal_ms', round((time.monotonic() - loaded) * 1000))
+                elif kind == 'profile':
+                    # The game profile the engine detected: the key of the game's known defects.
+                    self.context['profile'] = rest
                 elif kind == 'wind':
                     # The weather's wind at the capture: m/s and the game's angle.
                     speed, angle = rest.split()
@@ -1180,7 +1202,7 @@ def summarize(report, scenes, baseline):
         lines.append(f'{category:<24}{count:>7}{bad[category]:>7}')
 
     def failing(name):
-        return classify(name, results[name]['reasons'])[0]
+        return classify(name, results[name]['reasons'], meta.get('profile'))[0]
 
     kinds = collections.Counter(reason.split(':')[0] for scene in failed for reason in failing(scene.id))
     kinds.update(reason.split(':')[0] for name in extra for reason in failing(name))
@@ -1211,10 +1233,11 @@ def summarize(report, scenes, baseline):
             lines.append(f"(the baseline rendered with {theirs}, this sweep with {report['build']['renderer']})")
         lines += [f'  {name}' for name in regressions]
     if known:
-        lines += ['', 'KNOWN game data defects (known_defects.json; not failures, not hidden):']
+        lines += ['', 'KNOWN defects of the game (known_game_defects.json; not failures, not hidden):']
         for scene in known:
             lines.append(f'  {scene.id}')
-            lines += [f'      {reason}' for reason in classify(scene.id, results[scene.id]['reasons'])[1][:6]]
+            known_reasons = classify(scene.id, results[scene.id]['reasons'], meta.get('profile'))[1]
+            lines += [f'      {reason}' for reason in known_reasons[:6]]
     if failed or extra:
         lines += ['', 'Failing scenes:']
         for name in [scene.id for scene in failed] + extra:
@@ -1330,7 +1353,8 @@ def main():
         with lock:
             done[entry['status']] += 1
             if entry['status'] == 'known':
-                print(f"KNOWN {scene}: {'; '.join(classify(scene, entry['reasons'])[1][:3])}", flush=True)
+                known_reasons = classify(scene, entry['reasons'], context.get('profile'))[1]
+                print(f"KNOWN {scene}: {'; '.join(known_reasons[:3])}", flush=True)
             elif entry['status'] != 'pass':
                 print(f"FAIL {scene}: {'; '.join(entry['reasons'][:3])}", flush=True)
                 if arguments.fail_fast:
@@ -1369,7 +1393,7 @@ def main():
                 results[name]['reasons'] += [
                     reason for reason in entry['reasons'] if reason not in results[name]['reasons']
                 ]
-                results[name]['status'] = status_of(name, results[name]['reasons'])
+                results[name]['status'] = status_of(name, results[name]['reasons'], context.get('profile'))
             else:
                 results[name] = entry
     known = {scene.id: scene for scene in scenes}
@@ -1406,6 +1430,7 @@ def main():
             'game': str(arguments.game),
             'save': str(arguments.save) if arguments.save else None,
             'render': ' / '.join(sorted(context['render'])),
+            'profile': context.get('profile'),
         },
         'build': build,
         'scenes': dict(sorted(results.items())),

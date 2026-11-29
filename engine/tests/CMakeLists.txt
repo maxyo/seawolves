@@ -636,6 +636,8 @@ storm_script_check(ci_boot ci_boot/run.py LABELS tools INPUTS ${STORM_ROOT}/tool
 storm_script_check(ci_boot_sweep ci_boot_sweep/run.py LABELS tools INPUTS ${STORM_ROOT}/tools/scene_sweep)
 storm_script_check(scene_sweep_links scene_sweep_links/run.py LABELS tools INPUTS ${STORM_ROOT}/tools/scene_sweep)
 storm_script_check(scene_sweep_pictures scene_sweep_pictures/run.py LABELS tools INPUTS ${STORM_ROOT}/tools/scene_sweep)
+storm_script_check(scene_sweep_known scene_sweep_known/run.py LABELS tools
+    INPUTS ${STORM_ROOT}/tools/scene_sweep ${STORM_ROOT}/tools/known_game_defects.json)
 # The format of every C/C++ file of the engine (tools/format/cxx_format.py); NOT_RUN without the NDK's clang-format.
 storm_script_check(cxx_format cxx_format/run.py LABELS format)
 

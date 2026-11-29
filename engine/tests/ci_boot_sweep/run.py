@@ -41,7 +41,7 @@ def check_no_retry():
     assert len(calls) == 1
     assert not shard.queue
     assert recorded[0][0] == 'loc:FortFrance_tavern'
-    assert sweep.status_of(*recorded[0]) == 'fail'
+    assert sweep.status_of(*recorded[0], 'legacy') == 'fail'
 
 
 def check_failure_logs():
@@ -69,7 +69,7 @@ def check_failure_logs():
     ):
         reasons = sweep.log_reasons([(filename, line)])
         assert reasons and reasons[0].startswith(reason), (line, reasons)
-        assert sweep.status_of('menu:main', reasons) == 'fail'
+        assert sweep.status_of('menu:main', reasons, 'legacy') == 'fail'
 
 
 def check_not_failures():
@@ -116,7 +116,7 @@ def check_final_logs():
         engine = types.SimpleNamespace(poll=lambda: 0, returncode=0)
         sweep.Shard.watch(shard, engine, directory, control, stdout)
         assert recorded[0][0] == 'exit:shutdown'
-        assert sweep.status_of(*recorded[0]) == 'fail'
+        assert sweep.status_of(*recorded[0], 'legacy') == 'fail'
         assert 'fatal engine error' in recorded[0][1][0]
         engine.returncode = -11
         recorded.clear()
@@ -126,7 +126,7 @@ def check_final_logs():
         stdout.write_text('runtime error: final undefined behaviour')
         recorded.clear()
         sweep.Shard.watch(shard, engine, directory, control, stdout)
-        assert sweep.status_of(*recorded[0]) == 'fail'
+        assert sweep.status_of(*recorded[0], 'legacy') == 'fail'
         assert 'sanitizer' in recorded[0][1][0]
 
 

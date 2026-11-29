@@ -84,9 +84,12 @@ that never goes, or a picture that cannot be the scene (black, unlit lower half,
 previous scene; on a touch build "HUD not drawn" is the HUD's own report in ui.log, not pixels). Output in `--out`: `report.json`, `summary.txt`, `shots/` and contact sheets in `contact/`.
 Keep reports out of the repository.
 
-**Known game data defects** that the engine reports correctly but cannot fix (we never ship or patch game data)
-are listed in `known_defects.json` (game version, scene pattern, file, exact error text, reason); a scene whose
-only problems match is reported `KNOWN`. Remove an entry once its cause is gone.
+**Known defects of the game** that the engine reports correctly but cannot fix (we never ship or patch game data or
+scripts) are listed in `../known_game_defects.json`, keyed by the game profile the engine reports at start (`profile`
+in events.log): a script error by its file, line and our message (never the game's script text), any other line by
+its text, each with the scene pattern and the proof; its texture entries are the engine's (the renderer logs no error
+for them). A scene whose only problems match its game's entries is reported `KNOWN`. Remove an entry once its cause is
+gone.
 
 A location without models is not swept: it is no place (the main menu's stand-in, the template the fort's boarding
 fills). A load that fails ends that engine (Caribbean Legend goes back to its main menu): the scene fails with that

@@ -56,6 +56,10 @@ class Host
 
     render::EffectsReport configure(int preset, const std::vector<render::EffectsOption> &options);
     void set_game(const render::EffectsGame &game);
+    const render::EffectsGame &game() const
+    {
+        return game_;
+    }
     bool honours(const std::vector<render::EffectsOption> &options) const;
     const render::EffectsReport &report() const
     {

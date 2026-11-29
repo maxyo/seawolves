@@ -92,7 +92,7 @@ explicitly. Nothing is skipped silently.
 with one engine on OpenGL ES through VirtualGL: main menu → the save → `sea:Martinique` → the town →
 `loc:FortFrance_tavern`. It fails on a crash, ASan or UBSan report, fatal engine error, script errors, missing
 resources, a black or HUD-less frame, or the time budget (`--budget`, `$STORM_BOOT_BUDGET`, default 300 s). Known
-game-data defects (`tools/scene_sweep/known_defects.json`) stay KNOWN; UBSan suppressions with their causes are in
+defects of the game (`tools/known_game_defects.json`) stay KNOWN; UBSan suppressions with their causes are in
 `ubsan.supp`.
 
 Needs, else it fails loudly:

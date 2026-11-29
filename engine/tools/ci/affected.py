@@ -44,7 +44,7 @@ SOURCE_SUFFIXES = ('.c', '.cpp', '.h', '.hpp', '.inc', '.inl', '.sc', '.sh', '.f
                    '.patch', '.java', '.def', '.rml', '.rcss')
 # Read by the engine at run time from the layer its build installs beside it (README.md, "Where files live").
 RUNTIME_INPUTS = ('src/techniques/',)
-BOOT_TOOLS = ('tools/scene_sweep/', 'tools/ci/boot_stage.py', 'tools/ci/ubsan.supp')
+BOOT_TOOLS = ('tools/scene_sweep/', 'tools/known_game_defects.json', 'tools/ci/boot_stage.py', 'tools/ci/ubsan.supp')
 
 
 def changed_files(base, head='HEAD', repo=root):
