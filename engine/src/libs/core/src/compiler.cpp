@@ -19,7 +19,8 @@
 #include "game_profile.hpp"
 #include "fs.h"
 #include "logging.hpp"
-#include "number_text.hpp"
+#include "script_numbers.hpp"
+#include "utf8.h"
 #include "platform/path_fingerprint.hpp"
 #include "save_file.hpp"
 #include "save_references.hpp"
@@ -75,7 +76,7 @@ auto GetCacheFolder()
 // themselves: the engine build (token numbering, internal function table and
 // bytecode layout are not stable across builds), the cache layout, and which
 // game directory the scripts came from (the cache folder is shared).
-constexpr uint64_t kCacheFormatVersion = 3;
+constexpr uint64_t kCacheFormatVersion = 4;
 
 uint64_t CalculateCacheKey(const char *program_directory, const std::string &language);
 
@@ -1223,13 +1224,13 @@ bool COMPILER::InitInternalFunctions()
     FuncInfo fi;
 
     // constants the engine defines for scripts (CL uses them)
-    for (const auto &[name, value] : {std::pair<const char *, int32_t>{"INT_MAX", INT32_MAX}, {"INT_MIN", INT32_MIN}})
+    for (const auto &[name, value] : {std::pair<const char *, int64_t>{"INT_MAX", INT32_MAX}, {"INT_MIN", INT32_MIN}})
     {
         DEFINFO di;
         di.name = const_cast<char *>(name);
         di.segment_id = IMPORTED_SEGMENT_ID; // INTERNAL_SEGMENT_ID equals INVALID_SEGMENT_ID (unused entry)
         di.deftype = NUMBER;
-        di.data4b = static_cast<uint32_t>(value);
+        di.SetInt(value);
         DefTab.AddDef(di);
     }
 
@@ -1535,23 +1536,16 @@ bool COMPILER::Compile(SEGMENT_DESC &Segment)
                 if (Token.GetType() == TRUE_CONST || Token.GetType() == FALSE_CONST)
                 {
                     // CL: #define X true
-                    lvalue = Token.GetType() == TRUE_CONST;
                     di.deftype = NUMBER;
-                    memcpy(&di.data4b, &lvalue, sizeof(int32_t));
+                    di.SetInt(Token.GetType() == TRUE_CONST);
                 }
                 switch (Token.GetType())
                 {
                 case NUMBER:
-                    lvalue = ParseIntLiteral(Token.GetData());
-                    if (bMinus)
-                        lvalue = -lvalue;
-                    memcpy(&di.data4b, &lvalue, sizeof(int32_t));
+                    di.SetInt(ParseIntLiteral(Token.GetData(), bMinus));
                     break;
                 case FLOAT_NUMBER:
-                    fvalue = static_cast<float>(atof(Token.GetData()));
-                    if (bMinus)
-                        fvalue = -fvalue;
-                    memcpy(&di.data4b, &fvalue, sizeof(float));
+                    di.SetFloat(ParseFloatLiteral(Token.GetData(), bMinus));
                     break;
                 case STRING: {
                     const auto len = strlen(Token.GetData()) + 1;
@@ -1738,7 +1732,7 @@ bool COMPILER::Compile(SEGMENT_DESC &Segment)
                                     DefTab.GetDef(di, def_code);
                                     if (di.deftype == NUMBER)
                                     {
-                                        lvalue = di.data4b;
+                                        lvalue = static_cast<int32_t>(di.Int());
                                     }
                                     else
                                     {
@@ -1753,7 +1747,7 @@ bool COMPILER::Compile(SEGMENT_DESC &Segment)
                                 }
                             }
                             else
-                                lvalue = ParseIntLiteral(Token.GetData());
+                                lvalue = static_cast<int32_t>(ParseIntLiteral(Token.GetData()));
                             vi.elements = lvalue;
                             vi.array = true;
                             Token.Get(); // SQUARE_CLOSE_BRACKET
@@ -1829,10 +1823,7 @@ bool COMPILER::Compile(SEGMENT_DESC &Segment)
                                             SetError("Invalid array '%s' initialization parameter", vi.name.c_str());
                                             return false;
                                         }
-                                        if (bNeg)
-                                            real_var->value->Set(-ParseIntLiteral(Token.GetData()), aindex);
-                                        else
-                                            real_var->value->Set(ParseIntLiteral(Token.GetData()), aindex);
+                                        real_var->value->SetInteger(ParseIntLiteral(Token.GetData(), bNeg), aindex);
                                         aindex++;
                                         break;
                                     case FLOAT_NUMBER:
@@ -1841,10 +1832,7 @@ bool COMPILER::Compile(SEGMENT_DESC &Segment)
                                             SetError("Invalid array '%s' initialization parameter", vi.name.c_str());
                                             return false;
                                         }
-                                        if (bNeg)
-                                            real_var->value->Set(-static_cast<float>(atof(Token.GetData())), aindex);
-                                        else
-                                            real_var->value->Set(static_cast<float>(atof(Token.GetData())), aindex);
+                                        real_var->value->SetFloat(ParseFloatLiteral(Token.GetData(), bNeg), aindex);
                                         aindex++;
                                         break;
                                     case STRING:
@@ -1910,18 +1898,12 @@ bool COMPILER::Compile(SEGMENT_DESC &Segment)
                                 case NUMBER:
                                     if (vi.type != VAR_INTEGER)
                                         break;
-                                    if (bNeg)
-                                        real_var->value->Set(-ParseIntLiteral(Token.GetData()));
-                                    else
-                                        real_var->value->Set(ParseIntLiteral(Token.GetData()));
+                                    real_var->value->SetInteger(ParseIntLiteral(Token.GetData(), bNeg));
                                     break;
                                 case FLOAT_NUMBER:
                                     if (vi.type != VAR_FLOAT)
                                         break;
-                                    if (bNeg)
-                                        real_var->value->Set(-static_cast<float>(atof(Token.GetData())));
-                                    else
-                                        real_var->value->Set(static_cast<float>(atof(Token.GetData())));
+                                    real_var->value->SetFloat(ParseFloatLiteral(Token.GetData(), bNeg));
                                     break;
                                 case STRING:
                                     if (vi.type != VAR_STRING)
@@ -2178,7 +2160,7 @@ uint32_t COMPILER::ConstantArraySize()
             DEFINFO di;
             DefTab.GetDef(di, def_code);
             if (di.deftype == NUMBER)
-                return static_cast<uint32_t>(di.data4b);
+                return static_cast<uint32_t>(di.Int());
         }
     }
     return 0;
@@ -2290,10 +2272,10 @@ bool COMPILER::BindPassedArguments(const FuncInfo &fi, FuncFrame &frame, uint32_
             switch (value.type)
             {
             case NUMBER:
-                pV->Set(value.int_value);
+                pV->SetInteger(value.int_value);
                 break;
             case FLOAT_NUMBER:
-                pV->Set(value.float_value);
+                pV->SetFloat(value.float_value);
                 break;
             case STRING:
                 pV->Set(value.string_value);
@@ -2579,12 +2561,11 @@ bool COMPILER::ScanObjectLiteral(ATTRIBUTES *object)
             object->SetAttribute(key, value.c_str());
             break;
         case NUMBER:
-            value = std::to_string(negative ? -ParseIntLiteral(value.c_str()) : ParseIntLiteral(value.c_str()));
+            value = std::to_string(ParseIntLiteral(value.c_str(), negative));
             object->SetAttribute(key, value.c_str());
             break;
         case FLOAT_NUMBER:
-            sprintf_s(gs, "%.7f", (negative ? -1.0f : 1.0f) * static_cast<float>(atof(value.c_str())));
-            object->SetAttribute(key, gs);
+            object->SetAttribute(key, storm::script::Numbers::attributeText(ParseFloatLiteral(value.c_str(), negative)));
             break;
         case TRUE_CONST:
         case FALSE_CONST:
@@ -2605,7 +2586,7 @@ bool COMPILER::ScanObjectLiteral(ATTRIBUTES *object)
                 if (di.deftype == STRING)
                     value = reinterpret_cast<const char *>(di.data4b);
                 else if (di.deftype == NUMBER)
-                    value = std::to_string(static_cast<int32_t>(di.data4b));
+                    value = std::to_string(di.Int());
                 else
                     return false;
             }
@@ -3060,7 +3041,7 @@ bool COMPILER::ScanDefaultArgument(S_TOKEN_TYPE param_type, DefaultArgument &val
         break;
     case FLOAT_NUMBER:
         value.type = FLOAT_NUMBER;
-        value.float_value = static_cast<float>(atof(text));
+        value.float_value = ParseFloatLiteral(text);
         break;
     case STRING:
         value.type = STRING;
@@ -3099,9 +3080,9 @@ bool COMPILER::ScanDefaultArgument(S_TOKEN_TYPE param_type, DefaultArgument &val
             DefTab.GetDef(di, def_code);
             value.type = static_cast<S_TOKEN_TYPE>(di.deftype);
             if (di.deftype == NUMBER)
-                std::memcpy(&value.int_value, &di.data4b, sizeof(int32_t));
+                value.int_value = di.Int();
             else if (di.deftype == FLOAT_NUMBER)
-                std::memcpy(&value.float_value, &di.data4b, sizeof(float));
+                value.float_value = di.Float();
             else if (di.deftype == STRING && !negative)
                 value.string_value = reinterpret_cast<const char *>(di.data4b);
             else
@@ -3116,7 +3097,7 @@ bool COMPILER::ScanDefaultArgument(S_TOKEN_TYPE param_type, DefaultArgument &val
     if (negative)
     {
         if (value.type == NUMBER)
-            value.int_value = -value.int_value;
+            value.int_value = storm::script::Numbers::subInt(0, value.int_value);
         else if (value.type == FLOAT_NUMBER)
             value.float_value = -value.float_value;
         else
@@ -3128,12 +3109,19 @@ bool COMPILER::ScanDefaultArgument(S_TOKEN_TYPE param_type, DefaultArgument &val
     return true;
 }
 
-int32_t COMPILER::ParseIntLiteral(const char *text)
+int64_t COMPILER::ParseIntLiteral(const char *text, bool negative)
 {
-    // decimal (a leading 0 is not octal) or 0x hexadecimal; an optional u suffix; wraps to 32 bits
-    if (text[0] == '0' && (text[1] == 'x' || text[1] == 'X'))
-        return static_cast<int32_t>(static_cast<uint32_t>(strtoull(text + 2, nullptr, 16)));
-    return static_cast<int32_t>(atoll(text));
+    // decimal (a leading 0 is not octal) or 0x hexadecimal; an optional u suffix; wraps to the model's width
+    const auto value = text[0] == '0' && (text[1] == 'x' || text[1] == 'X')
+                           ? static_cast<int64_t>(strtoull(text + 2, nullptr, 16))
+                           : static_cast<int64_t>(atoll(text));
+    return negative ? storm::script::Numbers::subInt(0, value) : storm::script::Numbers::wrap(value);
+}
+
+double COMPILER::ParseFloatLiteral(const char *text, bool negative)
+{
+    const double value = storm::script::Numbers::floatLiteral(text);
+    return negative ? -value : value;
 }
 
 bool COMPILER::CompileCallArguments(SEGMENT_DESC &Segment, uint32_t &func_args)
@@ -4632,10 +4620,19 @@ bool COMPILER::BC_Jump(SEGMENT_DESC &Segment, uint32_t offset)
 // a script error and the statement stops.
 bool COMPILER::ReadIndex(DATA &value, int32_t &index)
 {
-    if (value.Convert(VAR_INTEGER) && value.Get(index))
-        return true;
-    SetError("array index or size is not a number");
-    return false;
+    int64_t wide;
+    if (!value.Convert(VAR_INTEGER) || !value.Get(wide))
+    {
+        SetError("array index or size is not a number");
+        return false;
+    }
+    if (wide != static_cast<int32_t>(wide))
+    {
+        SetError("array index or size %lld is out of range", static_cast<long long>(wide));
+        return false;
+    }
+    index = static_cast<int32_t>(wide);
+    return true;
 }
 
 // The expression register as the integer a conditional jump tests (only for zero). A register that does not convert
@@ -4647,8 +4644,14 @@ inline void COMPILER::ReadCondition(int32_t &value)
         value = ExpressionResult.lValue != 0;
         return;
     }
-    ExpressionResult.Convert(VAR_INTEGER);
-    ExpressionResult.Get(value);
+    if (ExpressionResult.Data_type == VAR_FLOAT && !ExpressionResult.bArray)
+    {
+        value = storm::script::Numbers::truth(ExpressionResult.fValue);
+        return;
+    }
+    int64_t wide;
+    if (ExpressionResult.Convert(VAR_INTEGER) && ExpressionResult.Get(wide))
+        value = wide != 0;
 }
 
 // Reads the token at InstructionPointer: its type, where its data starts (ip, TLR_DataOffset) and the data size
@@ -4795,9 +4798,7 @@ std::optional<int32_t> COMPILER::FindIntegerDefine(const char *name)
     const uint32_t def_code = DefTab.FindDef(name);
     if (def_code == INVALID_DEF_CODE || !DefTab.GetDef(di, def_code) || di.deftype != NUMBER)
         return std::nullopt;
-    int32_t value;
-    memcpy(&value, &di.data4b, sizeof(value));
-    return value;
+    return static_cast<int32_t>(di.Int());
 }
 
 bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const char *pDbgExpSource,
@@ -5989,11 +5990,9 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
                     // 2 signs precision --------------------------------
                     if (ExpressionResult.GetType() == VAR_FLOAT)
                     {
-                        float fV1;
-                        ExpressionResult.Get(fV1);
-                        char text[storm::script::kFixed7Size];
-                        storm::script::FormatFixed7(fV1, text);
-                        ExpressionResult.Set(text);
+                        double value;
+                        ExpressionResult.Get(value);
+                        ExpressionResult.Set(storm::script::Numbers::attributeText(value));
                     }
                     // 2 signs precision --------------------------------
                     ExpressionResult.Convert(VAR_STRING);
@@ -6157,10 +6156,16 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
             switch (Token_type)
             {
             case NUMBER:
-                pV->Set(CodeOperand<int32_t>(&pRunCodeBase[TLR_DataOffset]));
+                if (token_data_size == sizeof(int64_t))
+                    pV->SetInteger(CodeOperand<int64_t>(&pRunCodeBase[TLR_DataOffset]));
+                else
+                    pV->Set(CodeOperand<int32_t>(&pRunCodeBase[TLR_DataOffset]));
                 break;
             case FLOAT_NUMBER:
-                pV->Set(CodeOperand<float>(&pRunCodeBase[TLR_DataOffset]));
+                if (token_data_size == sizeof(double))
+                    pV->SetFloat(CodeOperand<double>(&pRunCodeBase[TLR_DataOffset]));
+                else
+                    pV->Set(CodeOperand<float>(&pRunCodeBase[TLR_DataOffset]));
                 break;
             case STRING:
             {
@@ -6511,7 +6516,7 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
             break;
         }
         case OP_SIZEOF_REF: {
-            // @x: elements of an array, attributes of an object or attribute reference
+            // @x: elements of an array, attributes of an object or attribute reference, characters of a text (UTF-8)
             pV = GetOperand(pCodeBase, ip);
             if (!pV)
                 return false;
@@ -6519,6 +6524,8 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
             int32_t count = 0;
             if (target && target->IsArray())
                 count = static_cast<int32_t>(target->GetElementsNum());
+            else if (target && target->GetType() == VAR_STRING)
+                count = utf8::Utf8StringLength(target->sValue.c_str());
             else if (ATTRIBUTES *attributes = AttributesOf(pV))
                 count = static_cast<int32_t>(attributes->GetAttributesNum());
             else if (!(target == nullptr || pV->IsNull() || (target && target->IsNull())))
@@ -6871,10 +6878,9 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
             ExpressionResult.Copy(pVV);
             if (ExpressionResult.GetType() == VAR_FLOAT)
             {
-                float f;
-                ExpressionResult.Get(f);
-                sprintf_s(gs, "%.7f", f);
-                ExpressionResult.Set(gs);
+                double value;
+                ExpressionResult.Get(value);
+                ExpressionResult.Set(storm::script::Numbers::attributeText(value));
             }
             const char *text = nullptr;
             if (!ExpressionResult.Convert(VAR_STRING) || !ExpressionResult.Get(text))
@@ -7139,16 +7145,36 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
 
 void COMPILER::CompileNumber(SEGMENT_DESC &Segment)
 {
-    int32_t lvalue;
-    lvalue = ParseIntLiteral(Token.GetData());
-    CompileToken(Segment, NUMBER, 1, (char *)&lvalue, sizeof(int32_t));
+    CompileIntLiteral(Segment, ParseIntLiteral(Token.GetData()));
 }
 
 void COMPILER::CompileFloatNumber(SEGMENT_DESC &Segment)
 {
-    float fvalue;
-    fvalue = static_cast<float>(atof(Token.GetData()));
-    CompileToken(Segment, FLOAT_NUMBER, 1, (char *)&fvalue, sizeof(float));
+    CompileFloatLiteral(Segment, ParseFloatLiteral(Token.GetData()));
+}
+
+// A literal is 8 bytes (int64_t, double) where the number model is wide; 4 (int32, float32) where it is narrow, as the
+// bytecode of those games always was. The VM reads it by its size.
+void COMPILER::CompileIntLiteral(SEGMENT_DESC &Segment, int64_t value)
+{
+    if (storm::script::Numbers::wide())
+    {
+        CompileToken(Segment, NUMBER, 1, &value, sizeof(value));
+        return;
+    }
+    const auto narrow = static_cast<int32_t>(value);
+    CompileToken(Segment, NUMBER, 1, &narrow, sizeof(narrow));
+}
+
+void COMPILER::CompileFloatLiteral(SEGMENT_DESC &Segment, double value)
+{
+    if (storm::script::Numbers::wide())
+    {
+        CompileToken(Segment, FLOAT_NUMBER, 1, &value, sizeof(value));
+        return;
+    }
+    const auto narrow = static_cast<float>(value);
+    CompileToken(Segment, FLOAT_NUMBER, 1, &narrow, sizeof(narrow));
 }
 
 void COMPILER::CompileString(SEGMENT_DESC &Segment)
@@ -7187,10 +7213,10 @@ bool COMPILER::CompileUnknown(SEGMENT_DESC &Segment)
         switch (di.deftype)
         {
         case NUMBER:
-            CompileToken(Segment, NUMBER, 1, (char *)&di.data4b, sizeof(uint32_t));
+            CompileIntLiteral(Segment, di.Int());
             break;
         case FLOAT_NUMBER:
-            CompileToken(Segment, FLOAT_NUMBER, 1, (char *)&di.data4b, sizeof(uint32_t));
+            CompileFloatLiteral(Segment, di.Float());
             break;
         case STRING:
             uint32_t string_size;
@@ -7755,8 +7781,8 @@ void COMPILER::LoadFunctionsFromCache(storm::script_cache::BufferReader &reader,
         for (auto &value : fi.default_args)
         {
             value.type = reader.Read<S_TOKEN_TYPE>();
-            value.int_value = reader.Read<int32_t>();
-            value.float_value = reader.Read<float>();
+            value.int_value = reader.Read<int64_t>();
+            value.float_value = reader.Read<double>();
             value.string_value = reader.ReadArray();
         }
 
@@ -8082,16 +8108,9 @@ void COMPILER::SaveDefinesToCache(storm::script_cache::BufferWriter &writer)
         switch (type)
         {
         case NUMBER:
-            writer.WriteData(static_cast<int32_t>(value));
+        case FLOAT_NUMBER:
+            writer.WriteData(static_cast<uint64_t>(value)); // an int64_t or a double's bits (DEFINFO)
             break;
-
-        case FLOAT_NUMBER: {
-            // data4b holds the float's bit pattern (Compile), not a number to convert.
-            float bits;
-            memcpy(&bits, &value, sizeof(bits));
-            writer.WriteData(bits);
-            break;
-        }
 
         case STRING:
             writer.WriteArray(reinterpret_cast<const char *>(value));
@@ -8173,15 +8192,9 @@ void COMPILER::LoadDefinesFromCache(storm::script_cache::BufferReader &reader, S
         switch (di.deftype)
         {
         case NUMBER:
-            di.data4b = static_cast<uintptr_t>(reader.Read<int32_t>());
+        case FLOAT_NUMBER:
+            di.data4b = static_cast<uintptr_t>(reader.Read<uint64_t>());
             break;
-
-        case FLOAT_NUMBER: {
-            const float bits = reader.Read<float>();
-            di.data4b = 0;
-            memcpy(&di.data4b, &bits, sizeof(bits));
-            break;
-        }
 
         case STRING: {
             auto value = reader.ReadArray();

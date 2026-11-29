@@ -39,8 +39,8 @@ struct LocalVarInfo
 struct DefaultArgument
 {
     S_TOKEN_TYPE type;
-    int32_t int_value{};
-    float float_value{};
+    int64_t int_value{};
+    double float_value{};
     std::string string_value;
 };
 

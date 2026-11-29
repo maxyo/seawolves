@@ -83,3 +83,11 @@ int fail_object_index()
 	int read = values[holder];
 	return 0;
 }
+
+// @ of a text: its characters (UTF-8)
+int test_size_of_text()
+{
+	string word = "привет";
+	string empty = "";
+	return @word == 6 && @empty == 0;
+}

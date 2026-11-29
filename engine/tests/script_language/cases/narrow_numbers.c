@@ -129,3 +129,10 @@ int test_float_to_int_stays_int32()
 	// the value is the platform's (x86 the lowest int, arm64 the highest); only the width is the model's
 	return converted == -2147483647 - 1 || converted == 2147483647;
 }
+
+// expect-runtime-error: Divide by zero
+int fail_int_modulo_a_float_below_one()
+{
+	int result = 7 % 0.5;
+	return 0;
+}

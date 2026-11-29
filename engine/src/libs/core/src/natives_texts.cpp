@@ -5,6 +5,7 @@
 #include "s_deftab.h"
 #include "s_functab.h"
 #include "s_vartab.h"
+#include "script_numbers.hpp"
 #include "script_texts.hpp"
 
 #include <algorithm>
@@ -148,16 +149,10 @@ class VmAccess final : public texts::ScriptAccess
             return Variable(name);
         switch (di.deftype)
         {
-        case NUMBER: {
-            int32_t value;
-            std::memcpy(&value, &di.data4b, sizeof(value));
-            return std::to_string(value);
-        }
-        case FLOAT_NUMBER: {
-            float value;
-            std::memcpy(&value, &di.data4b, sizeof(value));
-            return fmt::format("{}", value);
-        }
+        case NUMBER:
+            return std::to_string(di.Int());
+        case FLOAT_NUMBER:
+            return storm::script::Numbers::appendText(di.Float());
         case STRING:
             return std::string(reinterpret_cast<const char *>(di.data4b));
         default:

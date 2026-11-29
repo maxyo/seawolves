@@ -3,6 +3,7 @@
 #include "core_impl.h"
 #include "debug-trap.h"
 #include "game_profile.hpp"
+#include "script_numbers.hpp"
 #include "natives_ext.h"
 
 #include <execution>
@@ -760,35 +761,38 @@ DATA *COMPILER::BC_CallIntFunction(uint32_t func_code, DATA *&pVResult, uint32_t
             SetError(INVALID_FA);
             break;
         }
-        const bool right_int = pV->Get(TempLong2);
+        int64_t left, right;
+        const bool right_int = pV->Get(right);
         pV = SStack.Pop();
         if (!pV)
         {
             SetError(INVALID_FA);
             break;
         }
-        if (!right_int || !pV->Get(TempLong1))
+        if (!right_int || !pV->Get(left))
         {
             SetError("%s: an argument is not an int", IntFuncTable[func_code].pName);
             break;
         }
+        // a shift count is taken modulo the width, as x86 and arm64 do
+        const int64_t count = right & (storm::script::Numbers::wide() ? 63 : 31);
         switch (func_code)
         {
         case FUNC_SHL:
-            TempLong1 = TempLong1 << TempLong2;
+            left = static_cast<int64_t>(static_cast<uint64_t>(left) << count);
             break;
         case FUNC_SHR:
-            TempLong1 = TempLong1 >> TempLong2;
+            left = left >> count;
             break;
         case FUNC_AND:
-            TempLong1 = TempLong1 & TempLong2;
+            left = left & right;
             break;
         default:
-            TempLong1 = TempLong1 | TempLong2;
+            left = left | right;
             break;
         }
         pV = SStack.Push();
-        pV->Set(TempLong1);
+        pV->SetInteger(storm::script::Numbers::wrap(left));
         pVResult = pV;
         return pV;
     }
@@ -963,7 +967,8 @@ DATA *COMPILER::BC_CallIntFunction(uint32_t func_code, DATA *&pVResult, uint32_t
         pVResult = pV;
         return pV;
 
-    case FUNC_POW:
+    case FUNC_POW: {
+        double exponent = 0, base = 0;
         pV = SStack.Pop();
         if (!pV)
         {
@@ -971,7 +976,7 @@ DATA *COMPILER::BC_CallIntFunction(uint32_t func_code, DATA *&pVResult, uint32_t
             break;
         }
         pV->Convert(VAR_FLOAT);
-        pV->Get(TempFloat1);
+        pV->Get(exponent);
 
         pV2 = SStack.Pop();
         if (!pV2)
@@ -980,14 +985,17 @@ DATA *COMPILER::BC_CallIntFunction(uint32_t func_code, DATA *&pVResult, uint32_t
             break;
         }
         pV2->Convert(VAR_FLOAT);
-        pV2->Get(TempFloat2);
+        pV2->Get(base);
 
-        TempFloat1 = static_cast<float>(pow(TempFloat2, TempFloat1));
+        // their engine: pow of the doubles, rounded to float32; the narrow model: of the float32 arguments
+        TempFloat1 = static_cast<float>(storm::script::Numbers::wide()
+                                            ? std::pow(base, exponent)
+                                            : pow(static_cast<float>(base), static_cast<float>(exponent)));
         pV = SStack.Push();
         pV->Set(TempFloat1);
         pVResult = pV;
         return pV;
-
+    }
     case FUNC_BREAKPOINT:
 #ifdef _DEBUG
         psnip_trap();
@@ -1232,17 +1240,14 @@ DATA *COMPILER::BC_CallIntFunction(uint32_t func_code, DATA *&pVResult, uint32_t
             break;
         }
 
-        pV->Get(TempLong1);
-        bool neg = false;
-        if (TempLong1 < 0)
-        {
-            TempLong1 = -TempLong1;
-            neg = true;
-        }
-
-        TempLong2 = rand() % (TempLong1 + 1);
+        int64_t range = 0;
+        pV->Get(range);
+        const bool neg = range < 0;
+        if (neg)
+            range = storm::script::Numbers::subInt(0, range);
+        const int64_t value = rand() % storm::script::Numbers::addInt(range, 1);
         pV = SStack.Push();
-        pV->Set(neg ? -TempLong2 : TempLong2);
+        pV->SetInteger(neg ? storm::script::Numbers::subInt(0, value) : value);
         pVResult = pV;
         return pV;
     }
@@ -1547,9 +1552,12 @@ DATA *COMPILER::BC_CallIntFunction(uint32_t func_code, DATA *&pVResult, uint32_t
             break;
         }
         pV->Convert(VAR_INTEGER);
-        pV->Get(TempLong1);
-        pV = SStack.Push();
-        pV->Set(TempLong1);
+        {
+            int64_t value = 0;
+            pV->Get(value);
+            pV = SStack.Push();
+            pV->SetInteger(value);
+        }
         pVResult = pV;
         return pV;
     case FUNC_STF:
@@ -1561,9 +1569,12 @@ DATA *COMPILER::BC_CallIntFunction(uint32_t func_code, DATA *&pVResult, uint32_t
             break;
         }
         pV->Convert(VAR_FLOAT);
-        pV->Get(TempFloat1);
-        pV = SStack.Push();
-        pV->Set(TempFloat1);
+        {
+            double value = 0;
+            pV->Get(value);
+            pV = SStack.Push();
+            pV->SetFloat(value);
+        }
         pVResult = pV;
         return pV;
     case FUNC_FTS:
@@ -1596,7 +1607,11 @@ DATA *COMPILER::BC_CallIntFunction(uint32_t func_code, DATA *&pVResult, uint32_t
             break;
         }
         {
-            const double value = pV->GetType() == VAR_FLOAT ? pV->GetFloat() : static_cast<double>(pV->GetInt());
+            double value = 0;
+            if (int64_t integer = 0; pV->GetType() == VAR_INTEGER && pV->Get(integer))
+                value = static_cast<double>(integer);
+            else
+                pV->Get(value);
             const std::string text = TempLong1 < 0 ? fmt::format("{:.6g}", value) : fmt::format("{:.{}f}", value, TempLong1);
             pV = SStack.Push();
             pV->Set(text.c_str());
@@ -1614,17 +1629,21 @@ DATA *COMPILER::BC_CallIntFunction(uint32_t func_code, DATA *&pVResult, uint32_t
         switch (pV->GetType())
         {
         case VAR_INTEGER:
-            pV->Get(TempLong1);
-            TempLong1 = abs(TempLong1);
+        {
+            int64_t value = 0;
+            pV->Get(value);
             pV = SStack.Push();
-            pV->Set(TempLong1);
+            pV->SetInteger(value < 0 ? storm::script::Numbers::subInt(0, value) : value);
+        }
             pVResult = pV;
             return pV;
         case VAR_FLOAT:
-            pV->Get(TempFloat1);
-            TempFloat1 = static_cast<float>(fabs(TempFloat1));
+        {
+            double value = 0;
+            pV->Get(value);
             pV = SStack.Push();
-            pV->Set(TempFloat1);
+            pV->SetFloat(std::fabs(value));
+        }
             pVResult = pV;
             return pV;
         default:
@@ -1681,17 +1700,21 @@ DATA *COMPILER::BC_CallIntFunction(uint32_t func_code, DATA *&pVResult, uint32_t
         switch (pV->GetType())
         {
         case VAR_INTEGER:
-            pV->Get(TempLong1);
-            TempLong1 = TempLong1 * TempLong1;
+        {
+            int64_t value = 0;
+            pV->Get(value);
             pV = SStack.Push();
-            pV->Set(TempLong1);
+            pV->SetInteger(storm::script::Numbers::mulInt(value, value));
+        }
             pVResult = pV;
             return pV;
         case VAR_FLOAT:
-            pV->Get(TempFloat1);
-            TempFloat1 = TempFloat1 * TempFloat1;
+        {
+            double value = 0;
+            pV->Get(value);
             pV = SStack.Push();
-            pV->Set(TempFloat1);
+            pV->SetFloat(storm::script::Numbers::mulFloat(value, value));
+        }
             pVResult = pV;
             return pV;
         default:
@@ -2160,21 +2183,17 @@ DATA *COMPILER::BC_CallIntFunction(uint32_t func_code, DATA *&pVResult, uint32_t
             break;
         }
 
-        pV->Get(TempLong);
-        TempLong = TempLong << 24;
-        pV2->Get(TempLong2);
-        TempLong2 = TempLong2 << 16;
-        TempLong = TempLong | TempLong2;
-        pV3->Get(TempLong2);
-        TempLong2 = TempLong2 << 8;
-        TempLong = TempLong | TempLong2;
-        pV4->Get(TempLong2);
-        TempLong = TempLong | TempLong2;
-
+    {
+        int64_t alpha = 0, red = 0, green = 0, blue = 0;
+        pV->Get(alpha);
+        pV2->Get(red);
+        pV3->Get(green);
+        pV4->Get(blue);
         pV = SStack.Push();
-        pV->Set(TempLong);
+        pV->SetInteger(storm::script::Numbers::wrap(alpha << 24 | red << 16 | green << 8 | blue));
         pVResult = pV;
         return pVResult;
+    }
     case FUNC_DELETE_ENTITIES:
         core_internal.EraseEntities();
         break;

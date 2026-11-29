@@ -4,19 +4,25 @@ The engine core: entities and services, the script compiler and VM, attributes, 
 
 ## Script numbers
 
-A script value (`DATA`) keeps an int in an `int64_t` and a float in a `double` for every game. Every game computes
-them in the narrow model (`storm::script::Numbers`, `src/script_numbers.hpp`): 32-bit ints that wrap and float32
-floats rounded at every operation, the operations of the VM before its slots were widened, on the narrowed operands.
-The slots never hold a value outside int32 or float32.
+A script value (`DATA`) keeps an int in an `int64_t` and a float in a `double` for every game. How they are computed
+is the game profile's `number_model` (`game_profile.hpp`), selected when the profile is chosen (`game_profile.cpp`)
+into `storm::script::Numbers` (`src/script_numbers.hpp`):
 
-`DATA`'s operators and conversions go through `Numbers`: arithmetic, an int compared with a float, int ↔ float,
-`string(x)`, `"text" + x`, text → number. Narrow by their own code, not through `Numbers`: float → attribute text
-(`%.7f`, `number_text.hpp`; `%g` in `attributes.cpp`), `GetInt()`/`GetFloat()` of a string (`strtoll`, `atof`), the
-internal functions (`internal_functions.cpp`), the VM's own reads of a register (`compiler.cpp`: conditions, array
-indices and sizes), event and message arguments, and the save writer (`save_state.hpp`, 4-byte values): all read
-through `Get(int32_t&)` / `Get(float&)`.
+- **Narrow** (To Each His Own): 32-bit ints that wrap and float32 floats rounded at every operation, the VM's
+  arithmetic before the slots were widened. The slots never hold a value outside int32 or float32. Bytecode literals
+  are 4 bytes. Of two NaNs meeting in `+` or `*` the left one is the result, on every platform.
+- **Wide** (Caribbean Legend, as its own engine computes): 64-bit ints and doubles; literals of 8 bytes; number to
+  text is the shortest fixed decimal of the double (also in attribute text), NaN spelled as MSVC does; text to number
+  is a prefix parse (`from_chars`, fast_float); a NaN compares equal to anything and is a "Divide by zero" divisor; a
+  float in a condition is true when it is nonzero; an int to a negative power divides 1 by the base |n| - 1 times;
+  `shl`, `shr`, `and`, `or`, `argb` and `abs`, `sqr` work on 64 bits.
 
-The boundary: natives and entity code see 32-bit values. `VDATA`'s `Get(int32_t&)`, `Get(float&)`, `GetInt()`,
-`GetFloat()` narrow the slot (`toNativeInt`: the low 32 bits; `toNativeFloat`: rounded to float32), and
-`Set(int32_t)` / `Set(float)` widen. A NaN crosses by its bits, so a signalling NaN from a native or a save keeps
-them. Of two NaNs meeting in `+` or `*` the left one is the result, on every platform. Bytecode literals are 4 bytes.
+Both models: an int divided by -1 wraps; an int modulo a float floors the divisor, and a floor of 0 is "Divide by
+zero"; a float to int conversion of NaN or an out-of-range value is the lowest int in the wide model (explicitly,
+arm64 would saturate) and the platform's in the narrow one.
+
+`DATA`'s operators and conversions, literals and defines, conditions, array indices and sizes, attribute text and the
+internal functions above go through `Numbers`. The boundary: natives and entity code see 32-bit values through
+`VDATA`'s `Get(int32_t&)`, `Get(float&)`, `GetInt()`, `GetFloat()` (`toNativeInt`: the low 32 bits; `toNativeFloat`:
+rounded to float32; a NaN by its bits), and `Set(int32_t)` / `Set(float)` widen; the VM's own readers use
+`Get(int64_t&)` / `Get(double&)`. Event and message arguments are 32-bit.

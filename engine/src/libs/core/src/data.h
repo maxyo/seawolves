@@ -112,11 +112,16 @@ class DATA final : public VDATA
     void Set(const char *attribute_name, const char *attribute_value) override;
     bool Get(int32_t &value) override;
     bool Get(float &value) override;
+    // the slot itself, for the VM's own readers (natives get the 32-bit forms)
+    bool Get(int64_t &value);
+    bool Get(double &value);
     bool Get(const char *&value) override;
     bool Get(const char *attribute_name, const char *&value) override;
 
     bool Set(int32_t value, uint32_t index) override;
     bool Set(float value, uint32_t index) override;
+    bool SetInteger(int64_t value, uint32_t index);
+    bool SetFloat(double value, uint32_t index);
     bool Set(const char *value, uint32_t index) override;
 
     bool Get(int32_t &value, uint32_t index) override;

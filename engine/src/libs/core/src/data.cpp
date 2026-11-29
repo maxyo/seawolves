@@ -491,6 +491,15 @@ bool DATA::GetPtr(uintptr_t &value)
 
 bool DATA::Get(int32_t &value)
 {
+    int64_t wide;
+    if (!Get(wide))
+        return false;
+    value = storm::script::toNativeInt(wide);
+    return true;
+}
+
+bool DATA::Get(int64_t &value)
+{
     if (Data_type == VAR_REFERENCE)
     {
         if (pReference)
@@ -507,13 +516,22 @@ bool DATA::Get(int32_t &value)
     }
     if (Data_type == VAR_INTEGER)
     {
-        value = storm::script::toNativeInt(lValue);
+        value = lValue;
         return true;
     }
     return false;
 }
 
 bool DATA::Get(float &value)
+{
+    double wide;
+    if (!Get(wide))
+        return false;
+    value = storm::script::toNativeFloat(wide);
+    return true;
+}
+
+bool DATA::Get(double &value)
 {
     if (Data_type == VAR_REFERENCE)
     {
@@ -531,7 +549,7 @@ bool DATA::Get(float &value)
     }
     if (Data_type == VAR_FLOAT)
     {
-        value = storm::script::toNativeFloat(fValue);
+        value = fValue;
         return true;
     }
     return false;
@@ -680,11 +698,16 @@ bool DATA::Get(const char *&value, uint32_t index)
 
 bool DATA::Set(int32_t value, uint32_t index)
 {
+    return SetInteger(value, index);
+}
+
+bool DATA::SetInteger(int64_t value, uint32_t index)
+{
     if (Data_type == VAR_REFERENCE)
     {
         if (pReference)
         {
-            return pReference->Set(value, index);
+            return pReference->SetInteger(value, index);
         }
         Error(UNINIT_REF);
         return false;
@@ -704,17 +727,22 @@ bool DATA::Set(int32_t value, uint32_t index)
         BadIndex(index, Number_of_elements);
         return false;
     }
-    ArrayPTR[index].Set(value);
+    ArrayPTR[index].SetInteger(value);
     return true;
 }
 
 bool DATA::Set(float value, uint32_t index)
 {
+    return SetFloat(storm::script::fromNativeFloat(value), index);
+}
+
+bool DATA::SetFloat(double value, uint32_t index)
+{
     if (Data_type == VAR_REFERENCE)
     {
         if (pReference)
         {
-            return pReference->Set(value, index);
+            return pReference->SetFloat(value, index);
         }
         Error(UNINIT_REF);
         return false;
@@ -734,7 +762,7 @@ bool DATA::Set(float value, uint32_t index)
         BadIndex(index, Number_of_elements);
         return false;
     }
-    ArrayPTR[index].Set(value);
+    ArrayPTR[index].SetFloat(value);
     return true;
 
 }
@@ -1292,10 +1320,7 @@ bool DATA::Power(int32_t Deg)
 
     int32_t n;
     int64_t lBase;
-    double fBase;
 
-    if (IsArray())
-        return false;
     switch (Data_type)
     {
     case VAR_INTEGER:
@@ -1310,12 +1335,13 @@ bool DATA::Power(int32_t Deg)
             for (n = (Deg - 1); n > 0; --n)
                 lValue = storm::script::Numbers::mulInt(lValue, lBase);
         }
-        else
+        else if (lBase == 0 && Deg < -1)
         {
-            Deg = -Deg;
-            for (n = (Deg - 1); n > 0; --n)
-                lValue = storm::script::Numbers::divInt(1, lBase);
+            Error("Divide by zero");
+            return false;
         }
+        else
+            lValue = storm::script::Numbers::powerNegative(lBase, Deg);
         break;
     case VAR_FLOAT:
         if (Deg == 0)
@@ -1323,19 +1349,7 @@ bool DATA::Power(int32_t Deg)
             fValue = 1;
             return true;
         }
-        fBase = fValue;
-        if (Deg > 0)
-        {
-            for (n = (Deg - 1); n > 0; --n)
-                fValue = storm::script::Numbers::mulFloat(fValue, fBase);
-        }
-        else
-        {
-            Deg = -Deg;
-            for (n = (Deg - 1); n > 0; --n)
-                fValue = storm::script::Numbers::divFloat(1.0, fBase);
-        }
-
+        fValue = storm::script::Numbers::powerFloat(fValue, Deg);
         break;
     }
     return true;
@@ -1427,7 +1441,7 @@ bool DATA::Divide(DATA *pV)
             lValue = storm::script::Numbers::divInt(lValue, pV->lValue);
             break;
         case VAR_FLOAT:
-            if (pV->fValue == 0)
+            if (storm::script::Numbers::zeroDivisor(pV->fValue))
             {
                 Error("Divide by zero");
                 return false;
@@ -1451,7 +1465,7 @@ bool DATA::Divide(DATA *pV)
             fValue = storm::script::Numbers::divFloat(fValue, storm::script::Numbers::toFloat(pV->lValue));
             break;
         case VAR_FLOAT:
-            if (pV->fValue == 0)
+            if (storm::script::Numbers::zeroDivisor(pV->fValue))
             {
                 Error("Divide by zero");
                 return false;
@@ -1500,12 +1514,19 @@ bool DATA::Modul(DATA *pV)
             lValue = storm::script::Numbers::modInt(lValue, pV->lValue);
             break;
         case VAR_FLOAT:
-            if (pV->fValue == 0)
+            if (storm::script::Numbers::zeroDivisor(pV->fValue))
             {
                 Error("Divide by zero");
                 return false;
             }
-            lValue = storm::script::Numbers::modInt(lValue, storm::script::Numbers::toInt(std::floor(pV->fValue)));
+            // the divisor is floored to an int, which may be 0 for a nonzero float
+            if (const auto divisor = storm::script::Numbers::toInt(std::floor(pV->fValue)); divisor != 0)
+                lValue = storm::script::Numbers::modInt(lValue, divisor);
+            else
+            {
+                Error("Divide by zero");
+                return false;
+            }
             break;
         default:
             return false;
@@ -1524,7 +1545,7 @@ bool DATA::Modul(DATA *pV)
             fValue = std::floor(fValue);
             break;
         case VAR_FLOAT:
-            if (pV->fValue == 0)
+            if (storm::script::Numbers::zeroDivisor(pV->fValue))
             {
                 Error("Divide by zero");
                 return false;
@@ -2185,7 +2206,7 @@ bool DATA::CompareAndSetResult(DATA *pV, S_TOKEN_TYPE op)
             switch (op)
             {
             case OP_BOOL_EQUAL:
-                if (storm::script::Numbers::toFloat(lValue) == pV->fValue)
+                if (storm::script::Numbers::equalFloat(storm::script::Numbers::toFloat(lValue), pV->fValue))
                     Set(1);
                 else
                     Set(0);
@@ -2215,7 +2236,7 @@ bool DATA::CompareAndSetResult(DATA *pV, S_TOKEN_TYPE op)
                     Set(0);
                 break;
             case OP_NOT_EQUAL:
-                if (storm::script::Numbers::toFloat(lValue) != pV->fValue)
+                if (!storm::script::Numbers::equalFloat(storm::script::Numbers::toFloat(lValue), pV->fValue))
                     Set(1);
                 else
                     Set(0);
@@ -2246,7 +2267,7 @@ bool DATA::CompareAndSetResult(DATA *pV, S_TOKEN_TYPE op)
             switch (op)
             {
             case OP_BOOL_EQUAL:
-                if (fValue == storm::script::Numbers::toFloat(pV->lValue))
+                if (storm::script::Numbers::equalFloat(fValue, storm::script::Numbers::toFloat(pV->lValue)))
                     Set(1);
                 else
                     Set(0);
@@ -2276,7 +2297,7 @@ bool DATA::CompareAndSetResult(DATA *pV, S_TOKEN_TYPE op)
                     Set(0);
                 break;
             case OP_NOT_EQUAL:
-                if (fValue != storm::script::Numbers::toFloat(pV->lValue))
+                if (!storm::script::Numbers::equalFloat(fValue, storm::script::Numbers::toFloat(pV->lValue)))
                     Set(1);
                 else
                     Set(0);
@@ -2299,7 +2320,7 @@ bool DATA::CompareAndSetResult(DATA *pV, S_TOKEN_TYPE op)
             switch (op)
             {
             case OP_BOOL_EQUAL:
-                if (fValue == pV->fValue)
+                if (storm::script::Numbers::equalFloat(fValue, pV->fValue))
                     Set(1);
                 else
                     Set(0);
@@ -2329,7 +2350,7 @@ bool DATA::CompareAndSetResult(DATA *pV, S_TOKEN_TYPE op)
                     Set(0);
                 break;
             case OP_NOT_EQUAL:
-                if (fValue != pV->fValue)
+                if (!storm::script::Numbers::equalFloat(fValue, pV->fValue))
                     Set(1);
                 else
                     Set(0);

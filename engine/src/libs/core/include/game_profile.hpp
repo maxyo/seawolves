@@ -59,6 +59,13 @@ struct CollidingId
     CollidingIdMeaning meaning;
 };
 
+// How the script VM computes ints and floats (core README "Script numbers").
+enum class NumberModel : uint8_t
+{
+    Narrow, // 32-bit ints, float32
+    Wide,   // 64-bit ints, doubles
+};
+
 struct GameProfileFacts
 {
     std::string_view name;
@@ -76,6 +83,7 @@ struct GameProfileFacts
     // The game camera keeps the vertical angle of a 16:9 picture on every window shape (Caribbean Legend's engine);
     // otherwise the horizontal angle (renderer/src/projection.hpp).
     bool camera_keeps_vertical_angle;
+    NumberModel number_model;
 };
 
 namespace profile_rows
@@ -99,9 +107,9 @@ inline constexpr BuiltinReturnType kCaribbeanLegendReturns[] = {
 } // namespace profile_rows
 
 inline constexpr std::array<GameProfileFacts, 2> kGameProfiles = {{
-    {"legacy (To Each His Own)", "legacy", 54128, {}, profile_rows::kLegacyIds, true, true, false},
+    {"legacy (To Each His Own)", "legacy", 54128, {}, profile_rows::kLegacyIds, true, true, false, NumberModel::Narrow},
     {"Caribbean Legend", "caribbean_legend", 2230981, profile_rows::kCaribbeanLegendReturns,
-     profile_rows::kCaribbeanLegendIds, false, false, true},
+     profile_rows::kCaribbeanLegendIds, false, false, true, NumberModel::Wide},
 }};
 
 constexpr const GameProfileFacts &gameProfileFacts(GameProfile profile)

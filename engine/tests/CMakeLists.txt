@@ -396,7 +396,9 @@ storm_host_check(script_vm_names SOURCES check.cpp ${src}/libs/core/src/attribut
     OPTIONS -O1 -g -Wno-deprecated-declarations ${asan} -fno-omit-frame-pointer -fno-sanitize-recover=all CATCH2)
 storm_host_check(script_vm_number_text INCLUDES ${src}/libs/core/include ${src}/libs/core/src OPTIONS -O2 CATCH2)
 storm_host_check(script_numbers INCLUDES ${src}/libs/core/include ${src}/libs/core/src ${fmt_headers}
-    ${STORM_TEST_SOURCES}/fast_float/include DEFINES FMT_HEADER_ONLY OPTIONS ${warnings} ${asan_strict} CATCH2)
+    ${STORM_TEST_SOURCES}/fast_float/include DEFINES FMT_HEADER_ONLY
+    # float-cast-overflow: x86 converts an out-of-range double to INT64_MIN by itself, arm64 does not
+    OPTIONS ${warnings} ${asan_strict} -fsanitize=float-cast-overflow CATCH2)
 storm_host_check(service_init INCLUDES ${src}/libs/core/include OPTIONS -g -Wall -Werror ${asan_strict})
 storm_host_check(sea_cube_schedule INCLUDES ${src}/libs/sea/src OPTIONS -O2 -g ${asan} -fno-omit-frame-pointer CATCH2)
 storm_host_check(sea_fire_side INCLUDES ${util_include} OPTIONS -Wall -Werror ${asan_strict} CATCH2)

@@ -613,12 +613,12 @@ bool COMPILER::CompileExpression_L7(SEGMENT_DESC &Segment)
             {
             case NUMBER:
                 CompileToken(Segment, STACK_PUSH);
-                CompileToken(Segment, NUMBER, 1, (char *)&di.data4b, sizeof(uint32_t));
+                CompileIntLiteral(Segment, di.Int());
                 CompileAuxiliaryTokens(Segment);
                 break;
             case FLOAT_NUMBER:
                 CompileToken(Segment, STACK_PUSH);
-                CompileToken(Segment, FLOAT_NUMBER, 1, (char *)&di.data4b, sizeof(uint32_t));
+                CompileFloatLiteral(Segment, di.Float());
                 CompileAuxiliaryTokens(Segment);
                 break;
             case STRING:

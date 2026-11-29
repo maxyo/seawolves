@@ -272,7 +272,11 @@ class COMPILER : public VIRTUAL_COMPILER, public storm::script::Program
     void CloseLocalScopes(uint32_t depth);
     bool ScanParameterList(uint32_t func_code, bool bExtern, FuncInfo &declared);
     bool ScanDefaultArgument(S_TOKEN_TYPE param_type, DefaultArgument &value);
-    static int32_t ParseIntLiteral(const char *text);
+    // a literal's value in the number model: within int32 and float32 where it is narrow
+    static int64_t ParseIntLiteral(const char *text, bool negative = false);
+    static double ParseFloatLiteral(const char *text, bool negative = false);
+    void CompileIntLiteral(SEGMENT_DESC &Segment, int64_t value);
+    void CompileFloatLiteral(SEGMENT_DESC &Segment, double value);
     bool CompileCallArguments(SEGMENT_DESC &Segment, uint32_t &func_args);
     // in_expression: a count mismatch only warns, as calls inside expressions were never checked
     // (TEHO has a few) and still compile as before

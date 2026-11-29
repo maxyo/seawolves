@@ -5,6 +5,7 @@
 
 #include <spdlog/spdlog.h>
 
+#include "script_numbers.hpp"
 #include "v_file_service.h"
 
 namespace storm
@@ -13,6 +14,13 @@ namespace
 {
 std::mutex mutex;
 std::optional<GameProfile> chosen;
+
+// The VM computes in the profile's number model from the moment the profile is known.
+void choose(GameProfile profile)
+{
+    chosen = profile;
+    script::Numbers::select(gameProfileFacts(profile).number_model == NumberModel::Wide);
+}
 } // namespace
 
 GameProfile gameProfile()
@@ -20,8 +28,8 @@ GameProfile gameProfile()
     std::lock_guard lock(mutex);
     if (!chosen)
     {
-        chosen = detectGameProfile([](const std::string &path) { return fio->_FileOrDirectoryExists(path.c_str()); },
-                                   [](const std::string &reason) { spdlog::warn("Game profile: {}", reason); });
+        choose(detectGameProfile([](const std::string &path) { return fio->_FileOrDirectoryExists(path.c_str()); },
+                                 [](const std::string &reason) { spdlog::warn("Game profile: {}", reason); }));
         spdlog::info("Game profile: {} (game directory {})", gameProfileFacts(*chosen).name,
                      fio->_GetExecutableDirectory());
     }
@@ -31,7 +39,7 @@ GameProfile gameProfile()
 void setGameProfile(GameProfile profile)
 {
     std::lock_guard lock(mutex);
-    chosen = profile;
+    choose(profile);
     spdlog::info("Game profile: {} (set by the caller)", gameProfileFacts(profile).name);
 }
 } // namespace storm
