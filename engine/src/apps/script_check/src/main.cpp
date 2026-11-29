@@ -833,6 +833,14 @@ int saves(int argc, char **argv)
             core_internal.Compiler = nullptr;
             continue;
         }
+        if (const std::string mismatch = compiler.HighSeasMismatch(loaded); !mismatch.empty())
+        {
+            ++refused;
+            std::printf("%s: REFUSED: %s\n", file.string().c_str(), mismatch.c_str());
+            compiler.Release();
+            core_internal.Compiler = nullptr;
+            continue;
+        }
         std::vector<std::string> left;
         const auto summary =
             compiler.ApplyHighSeasState(loaded, [&](const std::string &line) { left.push_back(line); });
@@ -850,10 +858,10 @@ int saves(int argc, char **argv)
             if (auto *value = static_cast<DATA *>(core_internal.GetScriptVariable(name.c_str())); value != nullptr)
                 compareValue(*value, variable.value, loaded.state, name, differences);
         }
-        std::printf("%s: %zu variables restored, %zu not declared, %zu of another type, %zu references left empty, "
+        std::printf("%s: %zu variables restored, %zu not declared, %zu references left empty, "
                     "%zu values differ; events: %zu handlers, %zu posted\n",
-                    file.string().c_str(), summary.applied, summary.unknown, summary.mismatched, summary.emptied,
-                    differences.size(), handlers, loaded.events.posted.size());
+                    file.string().c_str(), summary.applied, summary.unknown, summary.emptied, differences.size(),
+                    handlers, loaded.events.posted.size());
         for (const auto &line : left)
             std::printf("  %s\n", line.c_str());
         for (size_t n = 0; n < differences.size() && n < 50; ++n)

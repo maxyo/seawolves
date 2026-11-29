@@ -892,6 +892,8 @@ bool CoreImpl::ReadHighSeasState(storm::save::LoadedState &loaded, std::string &
     problem = Compiler->BindStateProgram(theirs.state.programDirectory.view(), theirs.segments);
     if (problem.empty())
         problem = storm::save::problemOf(theirs);
+    if (problem.empty())
+        problem = Compiler->HighSeasMismatch(theirs);
     const bool handlers =
         std::ranges::any_of(theirs.events.handlers, [](const auto &event) { return !event.handlers.empty(); });
     if (problem.empty() && (handlers || !theirs.events.posted.empty()))

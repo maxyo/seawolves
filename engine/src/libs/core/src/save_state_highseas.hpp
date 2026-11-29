@@ -4,8 +4,8 @@
 // put into the freshly loaded program, as that engine's loader puts it:
 //
 // - variables by their names: one the program does not declare is reported and its value left; one saved with
-//   another type than declared is reported and keeps its initial value (their loader reads only the declared type;
-//   a declared bool, which is this VM's int, takes their bool, int and uint);
+//   another type than declared is refused at the entry (mismatchOf; a declared bool, which is this VM's int, takes
+//   their bool, int and uint);
 // - an array takes its saved size; then the values; then the references (ref, aref, and an attribute holding one),
 //   so that a reference meets the final storage of its target;
 // - a value written inside a reference (their "wild" value: a `new` array, a value no global owns) becomes a value of
@@ -56,10 +56,9 @@ struct LoadedState
 // What applyHighSeasState did, for the load's one summary line.
 struct HighSeasSummary
 {
-    size_t applied = 0;    // variables restored
-    size_t unknown = 0;    // variables the program does not declare: their values left
-    size_t mismatched = 0; // variables of another type or shape than declared: their initial values kept
-    size_t emptied = 0;    // references whose target is not in the state or the program: left empty
+    size_t applied = 0; // variables restored
+    size_t unknown = 0; // variables the program does not declare: their values left
+    size_t emptied = 0; // references whose target is not in the state or the program: left empty
 };
 
 namespace detail
@@ -180,6 +179,27 @@ inline std::string problemOf(const HighSeasState &loaded)
     return {};
 }
 
+// Why the running program cannot take the state's variables ("" when it can), asked at the entry: a variable saved
+// with another type or shape than the program declares it. The game's own engine never writes one (its loader reads
+// only the declared type), so such a file is damaged or not this game's. A variable the program does not declare is
+// no refusal: the game's own engine leaves it too (an older save's globals the newer program dropped).
+inline std::string mismatchOf(const HighSeasState &loaded, const VarTable &table)
+{
+    for (const auto &variable : loaded.state.variables)
+    {
+        const std::string name(variable.name.view());
+        const size_t code = table.FindVar(name);
+        const VarInfo *info = code == INVALID_VAR_CODE ? nullptr : table.GetVarX(code);
+        if (info == nullptr || info->value == nullptr)
+            continue;
+        if (info->type != detail::vmType(variable.value.type) || variable.value.array != info->value->IsArray())
+            return "variable '" + name + "' is declared " + (info->value->IsArray() ? "an array of " : "") +
+                   typeName(info->type) + " but saved as " + (variable.value.array ? "an array of " : "") +
+                   highseas::typeName(variable.value.type);
+    }
+    return {};
+}
+
 // Puts the variables of `loaded` into `table` (the program the state was saved from, just loaded; `compiler` its,
 // whose codec takes the saved names). `warn` receives one line for each value left; `newValue` makes an empty value in
 // the program's pool of `new` arrays. The game's event table (`__eventsData`) is not a variable of this VM: left.
@@ -219,16 +239,11 @@ class HighSeasApplier
                 warn_("variable '" + name + "' is not declared by the program; its saved value is left");
                 continue;
             }
-            const S_TOKEN_TYPE type = detail::vmType(variable.value.type);
             DATA *value = info->value.get();
-            if (info->type != type || variable.value.array != value->IsArray())
-            {
-                ++summary_.mismatched;
-                warn_("variable '" + name + "' is declared " + (value->IsArray() ? "an array of " : "") +
-                      typeName(info->type) + " but saved as " + (variable.value.array ? "an array of " : "") +
-                      highseas::typeName(variable.value.type) + "; it keeps its initial value");
-                continue;
-            }
+            if (info->type != detail::vmType(variable.value.type) || variable.value.array != value->IsArray())
+                throw std::logic_error("Load: variable '" + name +
+                                       "' is of another type than declared, which the "
+                                       "entry refuses (mismatchOf)");
             const auto elements = static_cast<uint32_t>(detail::elementCount(variable.value));
             if (value->IsArray() && elements != value->GetArraySize())
             {

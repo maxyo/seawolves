@@ -391,6 +391,8 @@ class COMPILER : public VIRTUAL_COMPILER, public storm::script::Program
     void LoadOwnState(const storm::save::LoadedState &loaded);
     // The variables of a state Caribbean Legend's own engine wrote into the loaded program (save_state_highseas.hpp);
     // `warn` receives one line for each value left.
+    // Why the loaded program cannot take that state's variables ("" when it can: save_state_highseas.hpp mismatchOf).
+    std::string HighSeasMismatch(const storm::save::HighSeasState &loaded) const;
     storm::save::HighSeasSummary ApplyHighSeasState(const storm::save::HighSeasState &loaded,
                                                     const std::function<void(const std::string &)> &warn);
     bool OnLoad();

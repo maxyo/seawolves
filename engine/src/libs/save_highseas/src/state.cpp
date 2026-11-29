@@ -542,9 +542,18 @@ class Reader
         if (!Count(children, kMinAttributeBytes, sizeof(Attribute), at, "child attributes"))
             return false;
         attribute.children.resize(children);
+        // An attribute's children are found by their names: no node of the game's own engine has two of one name,
+        // and the load would put both into one attribute.
+        std::unordered_set<uint32_t> names;
         for (auto &child : attribute.children)
+        {
+            const size_t childAt = position_;
             if (!ReadAttribute(child, flags, depth + 1))
                 return false;
+            if (!names.insert(child.name).second)
+                return Fail(childAt, Problem::RepeatedName,
+                            "two children of one attribute are named " + quote(state_.names[child.name].view()));
+        }
         return true;
     }
 

@@ -213,6 +213,11 @@ TEST_CASE("a state the reader cannot take is refused with its reason")
          [](Writer &w) { w.String("x").Single(Object).Raw(uint64_t{0}).Attribute(0, 0x12345678, "a"); }},
         {"attribute holds 2", hs::Problem::HoldsValue, 1,
          [](Writer &w) { w.String("x").Single(Object).Raw(uint64_t{0}).VDword(0).VDword(Code("hero")).VDword(2); }},
+        {"two children of one name", hs::Problem::RepeatedName, 1,
+         [](Writer &w) {
+             w.String("x").Single(Object).Raw(uint64_t{0}).Attribute(2, Code("hero"), std::nullopt);
+             w.Attribute(0, Code("held"), "a").Attribute(0, Code("held"), "b");
+         }},
         {"held value marker", hs::Problem::HeldMarker, 1,
          [](Writer &w) {
              w.String("x").Single(Object).Raw(uint64_t{0}).HoldingAttribute(0, Code("hero")).VDword(kEmpty);
@@ -348,20 +353,18 @@ TEST_CASE("three-byte vdwords read back")
 {
     const std::string text(300, 't');
     hs::SaveFile save;
-    REQUIRE(Parse(File(StateWith(
-                      3,
-                      [&](Writer &w) {
-                          w.String("s").Single(String).String(text);
-                          w.String("o").Single(Object).Raw(uint64_t{0}).Attribute(300, Code("hppr"), std::nullopt);
-                          for (int i = 0; i < 300; ++i)
-                              w.Attribute(0, Code(""), "v");
-                          w.String("r").Single(Ref).VDword(kByName).VDword(40000).String("s");
-                      })),
+    REQUIRE(Parse(File(StateWith(302,
+                                 [&](Writer &w) {
+                                     w.String("s").Single(String).String(text);
+                                     for (int i = 0; i < 300; ++i)
+                                         w.String("v" + std::to_string(i)).Single(Int).Raw(int64_t{i});
+                                     w.String("r").Single(Ref).VDword(kByName).VDword(40000).String("s");
+                                 })),
                   save) == "");
     CHECK(Elements<hs::Text>(save.state, "s").at(0).view() == text);
-    CHECK(Elements<hs::Object>(save.state, "o").at(0).root.children.size() == 300);
+    CHECK(save.state.variables.size() == 303);
+    CHECK(Elements<int64_t>(save.state, "v299").at(0) == 299);
     CHECK(Elements<hs::Reference>(save.state, "r").at(0).element == 40000);
-    CHECK(save.state.names[Elements<hs::Object>(save.state, "o").at(0).root.name].view() == "hppr");
 }
 
 TEST_CASE("each element of a wild bool array takes a wild id")
@@ -571,7 +574,7 @@ TEST_CASE("an event table the reader does not know is refused")
     CHECK(Refusal(events([](Writer &w) {
               w.Attribute(2, Code("__eventsData"), std::nullopt);
               w.Attribute(0, Code("eventTable"), std::nullopt).Attribute(0, Code("eventTable"), std::nullopt);
-          })) == hs::Problem::DuplicateChild);
+          })) == hs::Problem::RepeatedName);
     CHECK(Refusal(events([](Writer &w) {
               w.Attribute(1, Code("__eventsData"), std::nullopt).Attribute(0, Code("eventTable"), std::nullopt);
           })) == hs::Problem::MissingChild);

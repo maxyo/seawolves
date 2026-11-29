@@ -1489,8 +1489,8 @@ TEST_CASE("a save the running program cannot take is refused with the game still
 namespace
 {
 // A state of Caribbean Legend's own engine for kTheirsProgram: every kind of value, held values, references by name,
-// wild values (wild ids: 0-3 the held values, 4 the array of gWild and 5-7 its elements, 8 gSelf's aref), a variable
-// the program does not declare and one of another type.
+// wild values (wild ids: 0-3 the held values, 4 the array of gWild and 5-7 its elements, 8 gSelf's aref) and a
+// variable the program does not declare.
 Bytes TheirState(std::string_view segment = "theirs.c")
 {
     using namespace fixture;
@@ -1519,7 +1519,7 @@ Bytes TheirState(std::string_view segment = "theirs.c")
     w.String("gSelf").Single(ARef).VDword(kInline).Single(ARef, kWild).VDword(kEarlier).VDword(8).String("x");
     w.String("x");
     w.String("gGone").Single(Int).Raw(int64_t{1});
-    w.String("gKept").Single(Float).Raw(2.5);
+    w.String("gKept").Single(Int).Raw(int64_t{9});
     EmptyEvents(w);
     return w.bytes;
 }
@@ -1567,8 +1567,8 @@ TEST_CASE("a save of Caribbean Legend's own engine loads every kind of value it 
     CHECK(game.Run("WildBack") == 1);
     CHECK(game.Run("SelfEmpty") == 1);
     CHECK(game.Run("KeptBack") == 1);
-    // Each value left is reported: gGone (not declared), gKept (another type), gSelf (no object).
-    CHECK(game.diagnostics.size() == 3);
+    // Each value left is reported: gGone (not declared), gSelf (no object).
+    CHECK(game.diagnostics.size() == 2);
 }
 
 TEST_CASE("a save of Caribbean Legend's own engine that this VM cannot take is refused at the entry")
@@ -1594,6 +1594,26 @@ TEST_CASE("a save of Caribbean Legend's own engine that this VM cannot take is r
         state = TheirState();
         state.pop_back();
         expected = "the script state is damaged";
+    }
+    SECTION("a variable of another type than declared")
+    {
+        state = one([](Writer &w) { w.String("gKept").Single(Float).Raw(2.5); });
+        expected = "declared int but saved as float";
+    }
+    // Two children of one name, the first holding the value a later reference names by its wild id: the load would
+    // put both into one attribute and free that value.
+    SECTION("two children of one name")
+    {
+        Writer w;
+        Head(w, 3, "theirs.c");
+        w.String("gHero").Single(Object).Raw(uint64_t{0});
+        w.Attribute(2, Code("hero"), std::nullopt);
+        w.HoldingAttribute(0, Code("held")).VDword(kInline).Single(Int, kWild).Raw(int64_t{42}).Observers();
+        w.Attribute(0, Code("held"), "text");
+        w.String("gWildElement").Single(Ref).VDword(kEarlier).VDword(0);
+        EmptyEvents(w);
+        state = w.bytes;
+        expected = "two children of one attribute";
     }
     SECTION("a uint beyond the int64 range")
     {

@@ -5264,8 +5264,8 @@ bool COMPILER::LoadState(const storm::save::LoadedState &loaded)
         // ReadStateFile refused a state with handlers or posted events: none to restore.
         const auto summary = ApplyHighSeasState(*loaded.theirs, [this](const std::string &line) { LoadWarning(line); });
         spdlog::info("Load: a save of Caribbean Legend's own engine: {} variables restored, {} not declared by the "
-                     "program, {} of another type than declared, {} references left empty",
-                     summary.applied, summary.unknown, summary.mismatched, summary.emptied);
+                     "program, {} references left empty",
+                     summary.applied, summary.unknown, summary.emptied);
     }
     else
         LoadOwnState(loaded);
@@ -5284,6 +5284,11 @@ DATA *COMPILER::NewValue()
     DATA &value = newArrays_.emplace_back();
     value.SetVCompiler(this);
     return &value;
+}
+
+std::string COMPILER::HighSeasMismatch(const storm::save::HighSeasState &loaded) const
+{
+    return storm::save::mismatchOf(loaded, VarTab);
 }
 
 storm::save::HighSeasSummary COMPILER::ApplyHighSeasState(const storm::save::HighSeasState &loaded,

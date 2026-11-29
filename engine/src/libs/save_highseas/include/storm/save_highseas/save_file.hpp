@@ -264,6 +264,7 @@ enum class Problem : uint8_t
     HoldsValue,
     HeldMarker,
     Observers,
+    RepeatedName,
     // the event table
     NoEvents,
     EventsNotObject,
@@ -271,7 +272,6 @@ enum class Problem : uint8_t
     NotText,
     MissingChild,
     UnknownChild,
-    DuplicateChild,
     ListEntryName,
     ObjectHandlers,
     ParameterCount,

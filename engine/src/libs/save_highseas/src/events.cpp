@@ -84,9 +84,7 @@ class EventReader
                 std::find_if(slots.begin(), slots.end(), [&](const Slot &s) { return s.name == Name(child); });
             if (slot == slots.end())
                 return Fail(Problem::UnknownChild, "unknown child", Path(path, child));
-            if (*slot->found != nullptr)
-                return Fail(Problem::DuplicateChild, "written twice", Path(path, child));
-            *slot->found = &child;
+            *slot->found = &child; // the state's reader refused a name repeated among siblings
         }
         return true;
     }
