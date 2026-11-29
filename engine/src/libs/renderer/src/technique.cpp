@@ -7,6 +7,12 @@
 #include "storm/render/effects.hpp"
 #include "string_compare.hpp"
 #include "vma.hpp"
+#include <platform/resource_overlay.hpp>
+#include <platform/storage.hpp>
+
+#include <spdlog/spdlog.h>
+
+#include <set>
 
 #include <algorithm>
 #include <string>
@@ -1531,8 +1537,26 @@ void CTechnique::InnerDecodeFiles(char *sub_dir)
     sprintf(sCurrentDir, "%s%s", SHA_DIR, (sub_dir) ? sub_dir : "");
 
     const auto vFilenames = fio->_GetPathsOrFilenamesByMask(sCurrentDir, SHA_EXT, true, false, true, true);
+    std::set<std::string> decoded;
     for (std::string path : vFilenames)
     {
+        std::string key = path;
+        std::replace(key.begin(), key.end(), '\\', '/');
+        std::transform(key.begin(), key.end(), key.begin(), [](unsigned char c) { return std::tolower(c); });
+        decoded.insert(key);
+        DecodeFile(path);
+    }
+    // The engine's own technique files that replace none of the game's: the game's folders do not list them.
+    const auto &layer = storm::storage::folders().layers.engineShaders;
+    if (sub_dir || !layer)
+        return;
+    for (const auto &[key, file] : storm::overlay::layerKeys(*layer, storm::overlay::isEngineShaderOverlayPath))
+    {
+        if (!key.ends_with(".fx") || decoded.contains(key))
+            continue;
+        std::string path = key;
+        std::replace(path.begin(), path.end(), '/', '\\');
+        spdlog::info("Techniques: the engine's own {}", key);
         DecodeFile(path);
     }
 }

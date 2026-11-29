@@ -2,6 +2,7 @@
 
 #include "ai_balls.h"
 #include "ai_ship.h"
+#include "cannons_range_overlay.h"
 #include "fire_side.hpp"
 #include <platform/android_haptics.hpp>
 #include "math_inlines.h"
@@ -593,54 +594,36 @@ float AIShipCannonController::GetSpeedV0(const AISHIP_BORT &bort) const
     return storm::sea_ai::ReadBoardBallistics(GetAIShip()->GetACharacter(), bort.sName).speedV0;
 }
 
-void AIShipCannonController::DrawCannonsRange(float fDeltaTime)
+void AIShipCannonController::BoardBase(const AISHIP_BORT &bort, glm::vec3 &origin, float &halfWidth) const
 {
-    if (!cannonsRange.enabled)
+    const glm::vec2 across(bort.vDirection.z, -bort.vDirection.x);
+    float lo = 1e9f, hi = -1e9f;
+    glm::vec3 pLo{}, pHi{};
+    for (const auto &cannon : bort.aCannons)
     {
-        fCannonsRangeTime = 0.0f;
-        return;
+        const glm::vec3 p = cannon.GetPos();
+        const float s = p.x * across.x + p.z * across.y;
+        if (s < lo)
+            lo = s, pLo = p;
+        if (s > hi)
+            hi = s, pHi = p;
     }
-    fCannonsRangeTime += fDeltaTime;
-
-    struct Vertex
-    {
-        glm::vec3 pos;
-        uint32_t color;
-    };
-    std::vector<Vertex> verts;
-    const glm::vec3 vZ = storm::math::normalizeOrZero(storm::math::vz(*GetAIShip()->GetMatrix()));
-    const glm::vec3 centre(GetAIShip()->GetPos().x, 0.0f, GetAIShip()->GetPos().z);
-    constexpr float kStep = PId2 / 36.0f;
-    for (const auto &bort : aShipBorts)
-    {
-        if (bort.aCannons.empty() || bort.isBortDamaged())
-            continue;
-        const auto shades = cannonsRange.BoardShades(bort.isCharged(), fCannonsRangeTime);
-        const auto edge = [&](float fAng) {
-            glm::vec3 v(bort.fMaxFireDistance * sinf(fAng), 0.0f, bort.fMaxFireDistance * cosf(fAng));
-            RotateAroundY(v.x, v.z, vZ.z, vZ.x);
-            return centre + v;
-        };
-        for (float fAng = bort.fFireDir - bort.fFireZone / 2.0f; fAng < bort.fFireDir + bort.fFireZone / 2.0f;
-             fAng += kStep)
-        {
-            const float fNext = std::min(fAng + kStep, bort.fFireDir + bort.fFireZone / 2.0f);
-            verts.push_back({centre, shades.nearColor});
-            verts.push_back({edge(fAng), shades.edgeColor});
-            verts.push_back({edge(fNext), shades.edgeColor});
-        }
-    }
-    if (verts.empty())
-        return;
-    AIHelper::pRS->SetTransform(D3DTS_WORLD, storm::math::d3dMatrix(glm::mat4(1.0f)));
-    AIHelper::pRS->DrawPrimitiveUP(D3DPT_TRIANGLELIST, D3DFVF_XYZ | D3DFVF_DIFFUSE, verts.size() / 3, verts.data(),
-                                   sizeof(Vertex), "CannonsRange");
+    origin = bort.aCannons.empty() ? GetAIShip()->GetPos() : (pLo + pHi) * 0.5f;
+    halfWidth = bort.aCannons.empty() ? 0.0f : (hi - lo) * 0.5f;
 }
 
 void AIShipCannonController::Realize(float fDeltaTime)
 {
     if (GetAIShip()->isMainCharacter())
-        DrawCannonsRange(fDeltaTime);
+    {
+        if (cannonsRange.Shown())
+        {
+            fCannonsRangeTime += fDeltaTime;
+            storm::sea_ai::DrawCannonSectors(*this, fCannonsRangeTime);
+        }
+        else
+            fCannonsRangeTime = 0.0f;
+    }
 
     using namespace std::chrono_literals;
 

@@ -11,3 +11,6 @@ target_compile_features(renderer PUBLIC cxx_std_20)
 target_include_directories(renderer PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../renderer_bgfx/src")
 # The checked .tx header (texture/core/tx_header.hpp).
 target_link_libraries(renderer PRIVATE storm_texture_core)
+# The engine's technique layer's file list (platform/storage.hpp).
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/nlohmann_json.cmake")
+target_link_libraries(renderer PRIVATE nlohmann_json::nlohmann_json)

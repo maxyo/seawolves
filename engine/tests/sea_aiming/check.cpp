@@ -7,20 +7,32 @@
 
 using storm::sea_ai::CannonsRange;
 
-TEST_CASE("a charged board keeps its colours, a reloading one blinks")
+TEST_CASE("the range overlay: the ready tint, a reloading board's smoothed blink, the night's share")
 {
-    const CannonsRange range{0x00FFFFFF, 0x19FFFFFF, 0x00FF0000, 0x4BFF0000, 2.0f, 1.0f, true};
-    const auto charged = range.BoardShades(true, 0.7f);
-    REQUIRE((charged.nearColor == 0x00FFFFFF && charged.edgeColor == 0x19FFFFFF));
+    using namespace storm::sea_ai;
+    CannonsRange range{{0, 0x19FFFFFF, 0}, 0x4BFF0000, 2.0f, 1.0f, true};
+    REQUIRE(range.Shown());
+    CannonSectorSettings s;
+    s.reloading_color = {1.0f, 0.0f, 0.0f, 1.0f};
+    REQUIRE(range.BoardColor(s, true, 0.5f) == s.ready_color);
+    REQUIRE(range.Blink(0.0f) == 0.0f);
+    REQUIRE(range.Blink(1.0f) == Approx(0.5f)); // half way up the rise, smoothed
+    REQUIRE(range.Blink(2.0f) == Approx(1.0f));
+    REQUIRE(range.Blink(2.5f) == Approx(0.5f));
+    REQUIRE(range.BoardColor(s, false, 2.0f)[3] == Approx(75.0f * 0.010055305f));
+    range.gate[1] = 0;
+    REQUIRE_FALSE(range.Shown()); // the first three colours clear: nothing shows
+    REQUIRE(NightAmount(3.0f) == 1.0f);
+    REQUIRE(NightAmount(12.0f) == 0.0f);
+    REQUIRE(NightAmount(19.5f) == Approx(0.5f));
 
-    const auto alpha = [&](float seconds) { return range.BoardShades(false, seconds).edgeColor >> 24; };
-    REQUIRE(alpha(0.0f) == 0);         // the rise begins
-    REQUIRE(alpha(1.0f) == 38);        // half way up: 75 / 2, rounded
-    REQUIRE(alpha(1.999f) == 75);      // the top
-    REQUIRE(alpha(2.5f) == 38);        // half way down
-    REQUIRE(alpha(3.0f + 1.0f) == 38); // the next period
-    REQUIRE((range.BoardShades(false, 1.0f).edgeColor & 0xFFFFFF) == 0xFF0000);
-    REQUIRE(range.BoardShades(false, 1.0f).nearColor == 0x00FF0000); // no alpha to blink
+    std::string error;
+    const auto parsed = ParseCannonSectorSettings(R"({"arc_spacing": 150, "ready_color": [0.5, 0.25, 0.125]})", error);
+    REQUIRE(parsed);
+    REQUIRE(parsed->arc_spacing == 150.0f);
+    REQUIRE(parsed->ready_color[3] == 1.0f);
+    REQUIRE(parsed->dash_gap == 5.28f);
+    REQUIRE_FALSE(ParseCannonSectorSettings(R"({"sector_hidden_angle": 95})", error));
 }
 
 TEST_CASE("the aiming camera keeps within the aimed board's zone, through the bow")

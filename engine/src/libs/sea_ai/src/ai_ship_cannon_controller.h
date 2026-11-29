@@ -84,8 +84,7 @@ class AIShipCannonController
     bool ScanShipForCannons();
 
     bool Fire2Position(AISHIP_BORT &bort, const glm::vec3 &vFirePos, float fFireHeight);
-    void DrawCannonsRange(float fDeltaTime);
-    float fCannonsRangeTime = 0.0f;
+    float fCannonsRangeTime = 0.0f; // how long the range overlay has been shown (its reloading blink)
     bool FireAlong(AISHIP_BORT &bort, const glm::vec3 &vFireCamPos, const glm::vec3 &vAim);
 
     [[nodiscard]] float GetSpeedV0(const AISHIP_BORT &bort) const;
@@ -134,6 +133,8 @@ class AIShipCannonController
     // "aiming", shots not automatic).
     bool FireVolley(AISHIP_BORT &bort, std::span<const glm::vec3> targets);
     [[nodiscard]] AISHIP_BORT *FindBort(std::string_view name);
+    // The board's base: the midpoint of its outermost cannons across its axis, and half their spread.
+    void BoardBase(const AISHIP_BORT &bort, glm::vec3 &origin, float &halfWidth) const;
     [[nodiscard]] std::vector<AISHIP_BORT> &Borts()
     {
         return aShipBorts;

@@ -1,6 +1,7 @@
 #include "ai_cannon_aim.h"
 
 #include "ai_ship.h"
+#include "cannons_range_overlay.h"
 #include "controls.h"
 #include "math_inlines.h"
 #include "sea_base.h"
@@ -387,24 +388,7 @@ void AICannonAim::Execute(float dt)
         slider_ = aim::DistanceToSlider(distance_, range_);
     }
 
-    // the board's base: the midpoint of its outermost cannons across its axis
-    {
-        const glm::vec3 axisDir = bort->vDirection;
-        const glm::vec2 perp(axisDir.z, -axisDir.x);
-        float lo = 1e9f, hi = -1e9f;
-        glm::vec3 pLo{}, pHi{};
-        for (const auto &cannon : bort->aCannons)
-        {
-            const glm::vec3 p = cannon.GetPos();
-            const float s = p.x * perp.x + p.z * perp.y;
-            if (s < lo)
-                lo = s, pLo = p;
-            if (s > hi)
-                hi = s, pHi = p;
-        }
-        origin_ = (pLo + pHi) * 0.5f;
-        halfWidth_ = bort->aCannons.empty() ? 0.0f : (hi - lo) * 0.5f;
-    }
+    controller->BoardBase(*bort, origin_, halfWidth_);
 
     glm::vec3 camera, cameraAng;
     float fov;
@@ -678,6 +662,8 @@ void AICannonAim::Realize()
         const glm::vec3 p = targetShip_->GetPos();
         rects.push_back({glm::vec3(p.x, aim::kAimLift + h, p.z), targetSize_ * box.x, 0.0f, 0xFFFFFFFF, 3u});
     }
+
+    storm::sea_ai::DrawAimWalls(*ship_->GetCannonController(), *ship_->GetCannonController()->FindBort(board_));
 
     AIHelper::pRS->TextureSet(0, texture_);
     AIHelper::pRS->DrawRects(rects.data(), static_cast<uint32_t>(rects.size()), crosshair_->GetAttribute("Technique"),

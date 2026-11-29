@@ -334,10 +334,9 @@ uint64_t SEA_AI::ProcessMessage(MESSAGE &message)
     break;
     case AI_MESSAGE_CANNONS_RANGE: {
         auto &range = AIShipCannonController::cannonsRange;
-        range.chargedNear = static_cast<uint32_t>(message.Long());
-        range.chargedEdge = static_cast<uint32_t>(message.Long());
-        range.reloadingNear = static_cast<uint32_t>(message.Long());
-        range.reloadingEdge = static_cast<uint32_t>(message.Long());
+        for (auto &gate : range.gate)
+            gate = static_cast<uint32_t>(message.Long());
+        range.blinkColor = static_cast<uint32_t>(message.Long());
         range.riseSeconds = message.Float();
         range.fallSeconds = message.Float();
         range.enabled = message.Long() != 0;
