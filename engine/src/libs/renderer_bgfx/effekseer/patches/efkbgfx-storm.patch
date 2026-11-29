@@ -20,7 +20,7 @@ efkbgfx on Effekseer 1.80 inside the engine's bgfx build.
   counted for Effekseer's statistics; the view is set per frame (SetViewId).
 
 diff --git a/renderer/bgfxrenderer.cpp b/renderer/bgfxrenderer.cpp
-index 6124dad..b793d08 100644
+index 6124dad..3142b1c 100644
 --- a/renderer/bgfxrenderer.cpp
 +++ b/renderer/bgfxrenderer.cpp
 @@ -11,11 +11,14 @@
@@ -617,7 +617,7 @@ index 6124dad..b793d08 100644
  			}
  		}
  	}
-@@ -1219,20 +1026,44 @@ public:
+@@ -1219,20 +1026,53 @@ public:
  	virtual int AddRef() override { return Effekseer::ReferenceObject::AddRef(); }
  	virtual int Release() override { return Effekseer::ReferenceObject::Release(); }
  
@@ -664,10 +664,19 @@ index 6124dad..b793d08 100644
 +		s->m_program = BGFX(create_program)(vs, fs, true);
  		if (s->m_program.idx == UINT16_MAX) {
 +			Log("cannot link program", name);
++			s->m_render = nullptr;
++			return false;
++		}
++		// bgfx counts a shader's uniforms beyond the array it fills: a program with more than the table holds
++		// (a material of 6 textures and 16 parameters fills it: 64) is refused.
++		if (BGFX(get_shader_uniforms)(vs, nullptr, 0) + BGFX(get_shader_uniforms)(fs, nullptr, 0) > Shader::maxUniform) {
++			Log("more uniforms than a program holds", name);
++			BGFX(destroy_program)(s->m_program);
++			s->m_program.idx = UINT16_MAX;
  			s->m_render = nullptr;
  			return false;
  		}
-@@ -1255,6 +1086,56 @@ public:
+@@ -1255,6 +1095,56 @@ public:
  		}
  		return true;
  	}
@@ -724,7 +733,7 @@ index 6124dad..b793d08 100644
  	void ReleaseShader(Shader *s) const {
  		if (s->isValid()) {
  			BGFX(destroy_program)(s->m_program);
-@@ -1324,16 +1205,35 @@ public:
+@@ -1324,16 +1214,35 @@ public:
  		return i;
  	}
  
@@ -769,7 +778,7 @@ index 6124dad..b793d08 100644
  	}
  	void ReleaseTexture(Texture *t) const {
  		bgfx_texture_handle_t h = t->RemoveInterface();
-@@ -1366,43 +1266,6 @@ public:
+@@ -1366,43 +1275,6 @@ public:
  			return false;
  		return true;
  	}
@@ -813,7 +822,7 @@ index 6124dad..b793d08 100644
  };
  
  void RenderState::Update(bool forced) {
-@@ -1413,43 +1276,43 @@ void RenderState::Update(bool forced) {
+@@ -1413,43 +1285,43 @@ void RenderState::Update(bool forced) {
  		| BGFX_STATE_FRONT_CCW
  		| BGFX_STATE_MSAA;
  
@@ -870,7 +879,7 @@ index 6124dad..b793d08 100644
  }
  
  Effekseer::Backend::TextureRef GraphicsDevice::CreateTexture(const Effekseer::Backend::TextureParameter& param, const Effekseer::CustomVector<uint8_t>& initialData) {
-@@ -1469,6 +1332,11 @@ Texture::~Texture() {
+@@ -1469,6 +1341,11 @@ Texture::~Texture() {
  	m_render->ReleaseTexture(this);
  }
  
@@ -882,7 +891,7 @@ index 6124dad..b793d08 100644
  // Create Renderer
  
  EffekseerRenderer::RendererRef CreateRenderer(struct InitArgs *init) {
-@@ -1484,4 +1352,29 @@ Effekseer::ModelRendererRef CreateModelRenderer(EffekseerRenderer::RendererRef r
+@@ -1484,4 +1361,29 @@ Effekseer::ModelRendererRef CreateModelRenderer(EffekseerRenderer::RendererRef r
  	return modelRenderer.DownCast<RendererImplemented::ModelRenderer>()->Initialize(init) ? modelRenderer : nullptr;
  }
  
