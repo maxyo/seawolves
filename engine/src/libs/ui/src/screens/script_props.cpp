@@ -13,7 +13,7 @@ namespace storm::ui::screens
 namespace
 {
 // The unified row image {kind:"item", texture:"atlas:GROUP/Picture"} for a picture the
-// engine names by its pictures.ini group, {kind:"portrait", texture:
+// engine names by its pictures.ini group ({kind:"atlas"} for a script's "plain" one), {kind:"portrait", texture:
 // storm::PortraitPicture(N)} for a game portrait, {kind:"item", texture:"<name under RESOURCE/Textures>"} for any
 // other game texture; null when the widget carries no such reference.
 Json PictureOf(const ImageRef *image)
@@ -22,9 +22,11 @@ Json PictureOf(const ImageRef *image)
         return Json{{"kind", "portrait"}, {"texture", storm::PortraitPicture(image->image)}};
     if (image && image->kind == "texture" && !image->image.empty())
         return Json{{"kind", "item"}, {"texture", image->image}};
-    if (!image || image->kind != "atlas" || image->group.empty() || image->image.empty())
+    if (!image || (image->kind != "atlas" && image->kind != "plain") || image->group.empty() || image->image.empty())
         return Json();
-    return Json{{"kind", "item"}, {"texture", "atlas:" + image->group + "/" + image->image}};
+    // "plain": the picture as it is, without the slot an item has (a sign beside words: the season).
+    return Json{{"kind", image->kind == "plain" ? "atlas" : "item"},
+                {"texture", "atlas:" + image->group + "/" + image->image}};
 }
 
 // {texture, uv} for <ui-game-image> (c-map-view, backdrops): a texture file of the game with

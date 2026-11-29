@@ -644,6 +644,7 @@
   "hud.map.rum": "Ром",
   "hud.map.medicine": "Лекарства",
   "hud.map.area": "Район",
+  "hud.map.season": "Сезон",
   "hud.map.morale": "Мораль",
   "hud.map.weather": "Погода",
   "hud.map.weather.storm": "шторм",

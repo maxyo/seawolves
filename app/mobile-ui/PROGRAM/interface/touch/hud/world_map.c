@@ -73,6 +73,14 @@ void TouchHudWorldMap_Details(aref view, aref map)
 	object facts;
 	TouchAdpMapFacts_Read(map.island, &facts);
 	if (facts.area != "") { row = TouchHudWorldMap_Row(rows, "hud.map.area"); row.v = facts.area; }
+	if (CheckAttribute(&facts, "season"))
+	{
+		row = TouchHudWorldMap_Row(rows, "hud.map.season");
+		row.v = "";
+		row.vImage.kind = "plain";
+		row.vImage.group = facts.season.group;
+		row.vImage.image = facts.season.image;
+	}
 	row = TouchHudWorldMap_Row(rows, "hud.map.wind");
 	// A game that prints the wind's speed under its compass gets that number; the others its force.
 	if (CheckAttribute(map, "readings.windSpeed"))

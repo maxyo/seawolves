@@ -644,6 +644,7 @@
   "hud.map.rum": "Ron",
   "hud.map.medicine": "Medicinas",
   "hud.map.area": "Zona",
+  "hud.map.season": "Temporada",
   "hud.map.morale": "Moral",
   "hud.map.weather": "Tiempo",
   "hud.map.weather.storm": "tormenta",

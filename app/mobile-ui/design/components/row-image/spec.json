@@ -1,6 +1,6 @@
 {
   "tag": "c-row-image",
-  "doc": "The one row image of list rows, tiles, table cells, trade rows, object headers and ship cards (runtime helper). image = {kind: icon|token|item|portrait|emblem, icon, enamel, texture, cell}; `icon` alone = a bare icon; nothing = draws nothing.",
+  "doc": "The one row image of list rows, tiles, table cells, trade rows, object headers and ship cards (runtime helper). image = {kind: icon|token|item|portrait|emblem|atlas, icon, enamel, texture, cell}; atlas: the game picture `texture` as it is, without a slot, in a size box; `icon` alone = a bare icon; nothing = draws nothing.",
   "props": {
     "image": {"type": "json", "default": null, "shape": {"$null": "picture"}},
     "icon": {"type": "text", "default": ""},

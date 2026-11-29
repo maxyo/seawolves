@@ -4,6 +4,9 @@
 
 **Русский**
 
+- Caribbean Legend: на карте мира у компаса рисуются солнце и луна по часам дня игры, а в подробностях компаса —
+  текущий сезон картинкой игры. Автосохранение на сенсорном экране пишет описание записи так, как его ждёт игра
+  (раньше вызов не совпадал с её функцией). Окна, которых в игре нет, больше не сообщаются как ошибки при запуске.
 - Caribbean Legend: книга колоний на сенсорном экране — свой экран: слева открытые колонии с флагами (колонию
   выбирают касанием), справа выбранная колония с губернатором, фортом, процветанием и добычей и её страницы игры —
   описание, предприятие (с переключателями смены и закупки сырья), корабли в портовом управлении и банковские счета.
@@ -381,6 +384,10 @@
 
 **English**
 
+- Caribbean Legend: on the world map the compass draws the sun and the moon by the game's hours of the day, and
+  its details show the current season as the game's picture. The touch autosave writes the record's description the
+  way the game expects it (the call did not match its function). Windows the game does not have are no longer
+  reported as errors at start.
 - Caribbean Legend: the colonies book has its own touch screen: the colonies known on the left with their flags (a tap
   chooses one), the colony shown on the right with its governor, fort, prosperity and loot and the game's pages of it —
   the description, the enterprise (with the work shift and raw purchase switches), the ships at the port authority and

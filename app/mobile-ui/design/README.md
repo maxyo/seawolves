@@ -196,11 +196,12 @@ changes, only the parts that read it are set again.
 - Components nest by tag: `<c-icon icon="{{icon}}" size="18"/>`.
 
 Row images: list rows, tiles, table cells, trade rows, object headers and ship cards take
-one `image = {kind: icon|token|item|portrait|emblem, icon, enamel, texture, cell}`; a bare
+one `image = {kind: icon|token|item|portrait|emblem|atlas, icon, enamel, texture, cell}` (`atlas`: a game
+picture as it is, without a slot); a bare
 `icon` is the shorthand for `{kind: 'icon'}`, and no image and no icon means no lead.
 `image_kind(image, icon)` tells which one it is; `<c-row-image image icon size icon-size tone
 surface disabled>` (a runtime helper) draws it as a C-Token, a
-C-GameImage slot or a bare C-Icon. Every component takes `selected`, and `disabled` with a
+C-GameImage slot, the bare game picture or a bare C-Icon. Every component takes `selected`, and `disabled` with a
 `reason` that is shown as a toast on tap, never drawn.
 
 Behaviours and the marks they read (engine `src/libs/ui/src/behaviors.cpp`):

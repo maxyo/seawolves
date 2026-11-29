@@ -981,7 +981,7 @@ class Evaluator
                 throw std::runtime_error("template expression: tr() without a string table in '" + text_ + "'");
             return Own(Strings()(ToText(arg(0))));
         case Function::ImageKind: { // image_kind(image, icon): the lead of a row (one row-image API)
-            // image = {kind: icon|token|item|portrait|emblem, icon, enamel, texture, cell}; a bare
+            // image = {kind: icon|token|item|portrait|emblem|atlas, icon, enamel, texture, cell}; a bare
             // `icon` is the shorthand for {kind: 'icon'}; nothing at all = no lead ('').
             const Json &image = arg(0);
             if (image.is_object())

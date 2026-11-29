@@ -644,6 +644,7 @@
   "hud.map.rum": "Rum",
   "hud.map.medicine": "Medicine",
   "hud.map.area": "Area",
+  "hud.map.season": "Season",
   "hud.map.morale": "Morale",
   "hud.map.weather": "Weather",
   "hud.map.weather.storm": "storm",

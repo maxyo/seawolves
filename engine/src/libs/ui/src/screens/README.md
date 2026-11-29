@@ -139,7 +139,8 @@ to `Roles` in `tests/screens_check.cpp`.
 ## Game pictures in rows
 
 A script's view gives a game picture as its `picture` shape (a row image `{kind, texture}`: `atlas:GROUP/Picture` for
-a `pictures.ini` reference, a portrait, a game texture) or its `texture` shape (`{texture, uv}` for
+a `pictures.ini` reference — in an item's slot, or as it is for the script's kind `plain` — a portrait, a game
+texture) or its `texture` shape (`{texture, uv}` for
 `<ui-game-image texture uv [fit="contain|cover"]>`), converted in `script_props.cpp`. Pictures are resolved from the
 game root at run time; nothing of the game is bundled.
 

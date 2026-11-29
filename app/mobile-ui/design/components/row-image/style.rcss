@@ -1,2 +1,4 @@
 /* c-row-image: lays out as its single picture. */
 c-row-image { display: flex; flex: 0 0 auto; align-items: center; justify-content: center; line-height: 0; }
+/* a game picture drawn as it is, without the slot of an item (a sign beside words: the season) */
+c-row-image .ri-atlas { position: relative; }
