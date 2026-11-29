@@ -9,6 +9,7 @@
 #include <SDL2/SDL.h>
 
 #include "xinterface.h"
+#include "screen_section.hpp"
 #include "profiler.hpp"
 #include "load_watch.hpp"
 #include "save_autosave.hpp"
@@ -1672,30 +1673,14 @@ void XINTERFACE::LoadIni()
     GlobalScreenRect.right = screenSize.width + GlobalScreenRect.left;
 
     char platform[23];
-    bool sectionFound = false;
-    if (ini->GetSectionName(platform, sizeof(platform) - 1))
     {
-        float windowRatio = (float)windowSize.width / (float)windowSize.height;
-        float iniRatio;
-        char splitPlatform[23], *platformW, *platformH;
-        do
-        {
-            if(starts_with(platform, "PC_SCREEN_"))
-            {
-                strcpy_s(splitPlatform, platform);
-                platformW = std::strtok(splitPlatform, "_:"); // PC
-                platformW = std::strtok(nullptr, "_:"); // SCREEN
-                platformW = std::strtok(nullptr, "_:"); // Width
-                platformH = std::strtok(nullptr, "_:"); // Height
-                iniRatio = (float)atoi(platformW) / (float)atoi(platformH);
-                // +- 3%
-                if (iniRatio*0.97  <= windowRatio && windowRatio <= iniRatio*1.03)
-                    sectionFound = true;
-            }
-        } while (!sectionFound && ini->GetSectionNameNext(platform, sizeof(platform) - 1));
+        storm::xi::ScreenSectionPick pick(static_cast<float>(windowSize.width) / static_cast<float>(windowSize.height));
+        if (ini->GetSectionName(platform, sizeof(platform) - 1))
+            do
+                pick.Offer(platform);
+            while (ini->GetSectionNameNext(platform, sizeof(platform) - 1));
+        strcpy_s(platform, pick.Section().c_str());
     }
-    if (!sectionFound)
-        strcpy_s(platform, "PC_SCREEN");
     core.Trace("Using %s parameters", platform);
     sprintf_s(section, "COMMON");
 
