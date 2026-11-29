@@ -223,6 +223,11 @@ ModelSidecar ParseModelSidecar(std::string_view json, Report &report)
                 });
             return true;
         }
+        if (key == "light_group")
+        {
+            reader.String(value, path, sidecar.light_group);
+            return true;
+        }
         if (key != "models")
             return false;
         reader.Object(value, path, [&](const std::string &name, const Json &material, const std::string &child) {

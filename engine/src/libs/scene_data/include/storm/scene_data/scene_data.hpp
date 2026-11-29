@@ -119,6 +119,7 @@ struct ModelSidecar
 {
     std::map<std::string, ModelMaterial> models; // keyed by the .gm object name
     std::string lod_profile;                     // "lod": {"profile": <name>}; empty: none named
+    std::string light_group;                     // the prefab's light type (a lights.ini section); empty: none
 };
 
 ModelSidecar ParseModelSidecar(std::string_view json, Report &report);
