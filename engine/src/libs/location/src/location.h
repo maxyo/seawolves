@@ -174,7 +174,11 @@ class Location : public Entity
     void RemovePropLighting(entid_t prop);
     // Caribbean Legend's dynamic objects (location_dynamic_objects.cpp, dynamic_objects.hpp)
     void AddDynamicObject(const std::string &container, const storm::location::ObjectInstance &placement,
-                          entid_t model);
+                          entid_t model, const nlohmann::json *state);
+    // The state a container's file carries after its geometry (storm::location::ReadContainerState).
+    nlohmann::json ContainerState(const std::string &containerPath);
+    // Its placements the game's hour leaves out (storm::location::AbsentPlacements).
+    std::set<std::string> AbsentPlacements(const std::string &containerPath, const nlohmann::json &state);
     uint64_t DynamicObjectMessage(MESSAGE &message);
     void UpdateDynamicObjects(float seconds);
     void RemoveDynamicObjects(const std::vector<entid_t> &models);

@@ -93,6 +93,17 @@ const std::vector<ComponentType> &ComponentTypes()
               {"stand", nullptr},
               {"state", {{"seats", json::object()}}}}},
             {"haswater", nullptr, {{"enabled", Field::Definition}, {"config", Field::Definition}}, json::object()},
+            {"hasscript",
+             nullptr,
+             {{"config", Field::Setting}, {"enabled", Field::Setting}},
+             {{"enabled", true},
+              {"config",
+               {{"distance", 2.0},
+                {"canUse", true},
+                {"onUse", nullptr},
+                {"icon", -1},
+                {"textFile", nullptr},
+                {"textKey", nullptr}}}}},
             {"interaction", nullptr, {}, {{"enabled", true}, {"actions", json::object()}}},
             {"lifetime",
              nullptr,
@@ -162,6 +173,18 @@ void SetVector(ATTRIBUTES &record, const char *name, const glm::vec3 &value)
     vector.SetAttributeUseFloat("x", value.x);
     vector.SetAttributeUseFloat("y", value.y);
     vector.SetAttributeUseFloat("z", value.z);
+}
+
+// Writes `value` over `into`: its objects merge into the children of the same names, its values replace theirs.
+void OverlayJson(const json &value, ATTRIBUTES &into)
+{
+    if (!value.is_object())
+    {
+        JsonToAttributes(value, into);
+        return;
+    }
+    for (const auto &[key, child] : value.items())
+        OverlayJson(child, *into.VerifyAttributeClass(key));
 }
 
 // Adds the keys of `defaults` that `into` does not have, recursively.
@@ -379,6 +402,17 @@ void ConfigureDynamicObjectComponents(ATTRIBUTES &instance, int32_t baseType, bo
     };
     offer("hasitems", {"place", "take"}, 0.0f, false);
     offer("hasseats", {"sit", "stand"}, 2.0f, true);
+    // A script behaviour offers one action that runs its onUse handler, with the settings its config names.
+    if (ATTRIBUTES *script = components.GetAttributeClass("hasscript"))
+    {
+        ATTRIBUTES &use = Child(components, "interaction.actions.hasscript_use");
+        SetText(use, "command", "hasscript.use");
+        SetText(use, "scriptEnabled", Flag(script, "enabled", true) ? "1" : "0");
+        for (const char *field : {"distance", "canUse", "onUse", "icon", "textFile", "textKey"})
+            if (const ATTRIBUTES *value = script->FindAClass(script, fmt::format("config.{}", field).c_str());
+                value && value->HasValue())
+                SetText(use, field, value->GetValue());
+    }
 
     for (const auto &type : ComponentTypes())
     {
@@ -451,7 +485,8 @@ const json *DynamicObjects::Prefab(const std::string &model)
     return found->second.get();
 }
 
-void DynamicObjects::AddPlacement(std::string_view container, const ObjectInstance &placement, entid_t model)
+void DynamicObjects::AddPlacement(std::string_view container, const ObjectInstance &placement, entid_t model,
+                                  const json *state)
 {
     auto instance = std::make_unique<Instance>();
     instance->id = IsUuid(placement.locator)
@@ -488,6 +523,8 @@ void DynamicObjects::AddPlacement(std::string_view container, const ObjectInstan
         if (const auto components = prefab->find("behavior"); components != prefab->end() && components->is_object())
             if (const auto found = components->find("components"); found != components->end())
                 JsonToAttributes(*found, Child(record, "components"));
+    if (state != nullptr)
+        OverlayJson(*state, record);
     ConfigureDynamicObjectComponents(record, -1);
     DeleteChild(Child(record, "components"), "lifetime"); // a placement lives as long as its container
     instance->record = &record;
@@ -847,6 +884,14 @@ bool DynamicObjects::Interactions(Instance &owner, const DynamicObjectActor &act
         SetText(item, "behavior", command.empty() ? "interaction" : command.substr(0, dot));
         SetText(item, "action", action.GetThisName());
         SetText(item, "command", command);
+        if (command == "hasscript.use")
+        {
+            SetText(data, "hasScriptOffer", "1");
+            SetText(item, "icon", std::to_string(static_cast<int32_t>(Number(&action, "icon", -1.0f))));
+            for (const char *field : {"textFile", "textKey"})
+                if (const std::string text = Text(&action, field); !text.empty())
+                    SetText(item, field, text);
+        }
         if (action.GetAttributeClass("priority"))
             SetText(item, "priority", std::to_string(static_cast<int32_t>(Number(&action, "priority", 0.0f))));
         for (const char *field : {"slotId", "slotName", "objectId", "seatId", "seatName"})

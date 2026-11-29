@@ -90,8 +90,10 @@ class DynamicObjects
     DynamicObjects(VSTRING_CODEC &codec, std::string location, const ObjectLibrary &library, DynamicObjectsHost &host);
     ~DynamicObjects();
 
-    // A prop an object container placed; `container` is the folded models path + container name.
-    void AddPlacement(std::string_view container, const ObjectInstance &placement, entid_t model);
+    // A prop an object container placed; `container` is the folded models path + container name. `state` is what the
+    // container's state (ReadContainerState) gives this placement to start with, over its prefab's behaviour.
+    void AddPlacement(std::string_view container, const ObjectInstance &placement, entid_t model,
+                      const nlohmann::json *state = nullptr);
     // The instances of a container's props, when the container goes.
     void RemoveModels(const std::vector<entid_t> &models);
 

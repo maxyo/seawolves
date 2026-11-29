@@ -11,6 +11,8 @@
 #include <limits>
 #include <string>
 #include <unordered_set>
+#include <set>
+#include <nlohmann/json.hpp>
 #include <optional>
 #include <span>
 #include <utility>
@@ -1185,6 +1187,8 @@ bool Location::AddObjectContainer(const std::string &name, const char *tech, int
     const auto expansion = storm::location::ExpandContainer(locatorsOfContainer, *objectLibrary);
     for (const auto &problem : expansion.problems)
         spdlog::error("LocationObjects: container '{}': {}", name, problem);
+    const nlohmann::json state = ContainerState(containerPath);
+    const std::set<std::string> absent = AbsentPlacements(containerPath, state);
     // The props live in the shared models\object folder, not in the location's.
     const std::string locationModels = model.modelspath;
     model.modelspath = "object\\";
@@ -1192,6 +1196,13 @@ bool Location::AddObjectContainer(const std::string &name, const char *tech, int
     auto &placed = objectContainers[storm::AsciiLower(containerPath)];
     for (const auto &instance : expansion.instances)
     {
+        const std::string id = storm::AsciiLower(instance.locator);
+        if (absent.contains(id))
+        {
+            spdlog::info("LocationObjects: '{}' {} at ({:.1f}, {:.1f}, {:.1f}) is absent at this hour", instance.model, id,
+                         instance.transform[3].x, instance.transform[3].y, instance.transform[3].z);
+            continue;
+        }
         const auto im = LoadStaticModel(instance.model.c_str(), tech, level, useDynamicLights);
         if (im < 0)
         {
@@ -1201,14 +1212,60 @@ bool Location::AddObjectContainer(const std::string &name, const char *tech, int
         }
         model[im]->mtx = instance.transform;
         placed.push_back(model.ID(im));
-        AddDynamicObject(storm::AsciiLower(containerPath), instance, model.ID(im));
+        const auto own = state.find(id);
+        AddDynamicObject(storm::AsciiLower(containerPath), instance, model.ID(im), own == state.end() ? nullptr : &*own);
         AddPropLighting(model.ID(im), instance);
     }
     propsDirty_ = true;
     model.modelspath = locationModels;
     core.Send_Message(lighter, "ss", "ModelsPath", model.modelspath.c_str());
-    spdlog::info("LocationObjects: spawned {} instances from container '{}'", placed.size(), name);
+    spdlog::info("LocationObjects: spawned {} instances from container '{}' ({} absent at this hour)", placed.size(),
+                 name, absent.size());
     return true;
+}
+
+nlohmann::json Location::ContainerState(const std::string &containerPath)
+{
+    const std::string file = "resource\\models\\" + containerPath + ".gm";
+    char *data = nullptr;
+    uint32_t size = 0;
+    if (!fio->LoadFile(file.c_str(), &data, &size))
+    {
+        spdlog::error("LocationObjects: cannot read the state of container '{}'", file);
+        return nlohmann::json::object();
+    }
+    const std::unique_ptr<char[]> owned(data);
+    std::string error;
+    nlohmann::json state = storm::location::ReadContainerState(std::string_view(data, size), error);
+    if (!error.empty())
+        spdlog::error("LocationObjects: {}: {}; its placements start without their saved state", file, error);
+    return state;
+}
+
+std::set<std::string> Location::AbsentPlacements(const std::string &containerPath, const nlohmann::json &state)
+{
+    const bool scheduled = std::ranges::any_of(state.items(), [](const auto &entry) {
+        return entry.value().is_object() && entry.value().contains("schedule");
+    });
+    if (!scheduled)
+        return {};
+    // The hour of the game the scripts keep, as Caribbean Legend's engine reads it when a container is placed.
+    auto *environment = static_cast<VDATA *>(core.GetScriptVariable("Environment"));
+    ATTRIBUTES *root = environment ? environment->GetAClass() : nullptr;
+    const char *time = root ? root->GetAttribute("time") : nullptr;
+    const float hour = time ? static_cast<float>(std::atof(time)) : -1.0f;
+    if (!(hour >= 0.0f && hour < 24.0f))
+    {
+        spdlog::error("LocationObjects: container '{}' has placements with hours but Environment.time is {}; all are "
+                      "placed",
+                      containerPath, time ? time : "missing");
+        return {};
+    }
+    std::vector<std::string> problems;
+    auto absent = storm::location::AbsentPlacements(state, hour, problems);
+    for (const auto &problem : problems)
+        spdlog::error("LocationObjects: container '{}': {}", containerPath, problem);
+    return absent;
 }
 
 void Location::DeleteObjectContainer(const std::string &name)

@@ -178,14 +178,14 @@ std::optional<bool> Location::DynamicObjectsLink::UpdateSeatSession(DATA *actor,
 }
 
 void Location::AddDynamicObject(const std::string &container, const storm::location::ObjectInstance &placement,
-                                entid_t model)
+                                entid_t model, const nlohmann::json *state)
 {
     if (!dynamicObjects)
     {
         const char *id = AttributesPointer ? AttributesPointer->GetAttribute("id") : nullptr;
         dynamicObjects = std::make_unique<DynamicObjectsLink>(*this, AttributesPointer->GetStringCodec(), id ? id : "");
     }
-    dynamicObjects->registry.AddPlacement(container, placement, model);
+    dynamicObjects->registry.AddPlacement(container, placement, model, state);
 }
 
 void Location::RemoveDynamicObjects(const std::vector<entid_t> &models)

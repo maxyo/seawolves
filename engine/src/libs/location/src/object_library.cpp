@@ -6,6 +6,8 @@
 #include <nlohmann/json.hpp>
 
 #include <cmath>
+#include <cstring>
+#include <functional>
 #include <set>
 #include <utility>
 
@@ -85,6 +87,85 @@ ContainerExpansion ExpandContainer(std::span<const ContainerLocator> locators, c
         result.instances.push_back({found->second, locator.group, locator.name, locator.transform});
     }
     return result;
+}
+
+nlohmann::json ReadContainerState(std::string_view file, std::string &error)
+{
+    // The bounds and reasons are Caribbean Legend's engine's (its container loader refuses the same three ways).
+    constexpr std::string_view kMarker = "DYNOBJ01";
+    constexpr uint64_t kLargest = 0x1000000;
+    error.clear();
+    if (file.size() < 16 || file.substr(file.size() - kMarker.size()) != kMarker)
+        return nlohmann::json::object();
+    uint64_t size = 0;
+    for (size_t i = 0; i < 8; ++i)
+        size |= static_cast<uint64_t>(static_cast<uint8_t>(file[file.size() - 16 + i])) << (8 * i);
+    if (size == 0 || size > kLargest || size > file.size() - 16)
+    {
+        error = "Invalid GM instance state size";
+        return nlohmann::json::object();
+    }
+    const auto root = nlohmann::json::parse(file.substr(file.size() - 16 - size, size), nullptr, false);
+    if (!root.is_object() || root.value("version", nlohmann::json()) != 1 || !root.contains("objects") ||
+        !root.at("objects").is_object())
+    {
+        error = "Unsupported GM instance state";
+        return nlohmann::json::object();
+    }
+    nlohmann::json objects = nlohmann::json::object();
+    for (const auto &[id, state] : root.at("objects").items())
+        objects[AsciiLower(id)] = state;
+    return objects;
+}
+
+bool PlacementHours::Present(float hour) const
+{
+    if (to <= from)
+        return from <= hour || hour < to;
+    return from <= hour && hour < to;
+}
+
+std::set<std::string> AbsentPlacements(const nlohmann::json &objects, float hour, std::vector<std::string> &problems)
+{
+    std::set<std::string> absent;
+    const auto hoursOf = [&](const std::string &id, const nlohmann::json &state) -> std::optional<PlacementHours> {
+        const auto schedule = state.find("schedule");
+        if (schedule == state.end())
+            return std::nullopt;
+        const auto from = schedule->is_object() ? schedule->find("from") : schedule->end();
+        const auto to = schedule->is_object() ? schedule->find("to") : schedule->end();
+        if (!schedule->is_object() || from == schedule->end() || to == schedule->end() || !from->is_number() ||
+            !to->is_number())
+        {
+            problems.push_back(fmt::format("placement {}: schedule is not {{\"from\": hour, \"to\": hour}}", id));
+            return std::nullopt;
+        }
+        return PlacementHours{from->get<float>(), to->get<float>()};
+    };
+    std::vector<std::string> path; // the holders being visited: a slot naming one of them is not followed again
+    const std::function<void(const std::string &, std::optional<PlacementHours>)> visit =
+        [&](const std::string &id, std::optional<PlacementHours> inherited) {
+            if (std::ranges::find(path, id) != path.end())
+                return;
+            const auto found = objects.find(id);
+            const nlohmann::json &state = found == objects.end() ? nlohmann::json::object() : *found;
+            auto hours = state.is_object() ? hoursOf(id, state) : std::nullopt;
+            if (!hours)
+                hours = inherited;
+            if (hours && !hours->Present(hour))
+                absent.insert(id);
+            const nlohmann::json::json_pointer slotsPath("/components/hasslots/state/slots");
+            if (!state.is_object() || !state.contains(slotsPath) || !state.at(slotsPath).is_object())
+                return;
+            path.push_back(id);
+            for (const auto &[slot, held] : state.at(slotsPath).items())
+                if (held.is_object() && held.contains("objectId") && held.at("objectId").is_string())
+                    visit(AsciiLower(held.at("objectId").get<std::string>()), hours);
+            path.pop_back();
+        };
+    for (const auto &[id, state] : objects.items())
+        visit(id, std::nullopt);
+    return absent;
 }
 
 } // namespace storm::location

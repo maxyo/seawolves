@@ -5,9 +5,11 @@
 #include "message.h"
 
 #include <catch2/catch.hpp>
+#include <nlohmann/json.hpp>
 
 #include <functional>
 #include <map>
+#include <set>
 
 using storm::location::DynamicObjectActor;
 using storm::location::DynamicObjects;
@@ -464,4 +466,100 @@ TEST_CASE("a location unloading sends the abort of seat sessions with no data, a
         message.Long();
         CHECK(storm::location::DynamicObjectMessage(registry, message) == 1);
     }
+}
+
+namespace
+{
+// A container file: invented geometry bytes, then the state the editor appends.
+std::string WithState(const std::string &json, uint64_t size)
+{
+    std::string file = "GEOMETRY";
+    file += json;
+    for (int i = 0; i < 8; ++i)
+        file += static_cast<char>((size >> (8 * i)) & 0xff);
+    return file + "DYNOBJ01";
+}
+std::string WithState(const std::string &json)
+{
+    return WithState(json, json.size());
+}
+} // namespace
+
+TEST_CASE("a container's appended state is read by its size and marker, and refused whole when malformed")
+{
+    std::string error;
+    const auto objects = storm::location::ReadContainerState(
+        WithState(R"({"version":1,"objects":{"AB12-X":{"texture_preset":"blue"}}})"), error);
+    CHECK(error.empty());
+    CHECK(objects.at("ab12-x").at("texture_preset") == "blue");
+
+    CHECK(storm::location::ReadContainerState("GEOMETRY only, no state at its end", error).empty());
+    CHECK(error.empty());
+    const std::string state = R"({"version":1,"objects":{}})";
+    CHECK(storm::location::ReadContainerState(WithState(state, 0), error).empty());
+    CHECK(error == "Invalid GM instance state size");
+    CHECK(storm::location::ReadContainerState(WithState(state, state.size() + 9), error).empty());
+    CHECK(error == "Invalid GM instance state size");
+    CHECK(storm::location::ReadContainerState(WithState(R"({"version":2,"objects":{}})"), error).empty());
+    CHECK(error == "Unsupported GM instance state");
+    CHECK(storm::location::ReadContainerState(WithState(R"({"version":1,"objects":[]})"), error).empty());
+    CHECK(error == "Unsupported GM instance state");
+}
+
+TEST_CASE("placements with hours are absent outside them, with what their slots hold")
+{
+    // A day stall holding a basket (no hours of its own) and a lamp (its own night hours); a night tent past midnight.
+    const auto objects = nlohmann::json::parse(R"({
+        "stall": {"schedule": {"from": 6, "to": 20},
+                  "components": {"hasslots": {"state": {"slots": {"s1": {"objectId": "Basket"},
+                                                                  "s2": {"objectId": "lamp"}}}}}},
+        "lamp": {"schedule": {"from": 19, "to": 23}},
+        "tent": {"schedule": {"from": 20, "to": 6}},
+        "always": {"schedule": {"from": 5, "to": 5}},
+        "odd": {"schedule": {"from": "six"}}
+    })");
+    std::vector<std::string> problems;
+    CHECK(storm::location::AbsentPlacements(objects, 12.0f, problems) == std::set<std::string>{"lamp", "tent"});
+    CHECK(storm::location::AbsentPlacements(objects, 20.0f, problems) == std::set<std::string>{"stall", "basket"});
+    CHECK(storm::location::AbsentPlacements(objects, 5.5f, problems) ==
+          std::set<std::string>{"stall", "basket", "lamp"});
+    CHECK(storm::location::AbsentPlacements(objects, 6.0f, problems) == std::set<std::string>{"lamp", "tent"});
+    CHECK_FALSE(problems.empty());
+}
+
+TEST_CASE("a placement's saved state is laid over its prefab's behaviour, and a script behaviour offers its action")
+{
+    storm::test::Codec codec;
+    Host host;
+    const auto library = Library();
+    DynamicObjects objects(codec, "Test_Hall", library, host);
+    const auto state = nlohmann::json::parse(R"({"texture_preset": "red",
+        "components": {"hasscript": {"config": {"canUse": "Wardrobe_CanUse", "onUse": "Wardrobe_Open",
+                                                "textFile": "Wardrobe.txt", "textKey": "Open", "distance": 1.0}},
+                       "hasseats": {"canSit": false}}})");
+    const char *uuid = "0f0e6e3a-1111-4222-8333-944455556666";
+    objects.AddPlacement(kContainer, At("bench", "Bench_01", uuid, {}), entid_t{1}, &state);
+    ATTRIBUTES *record = objects.Record(uuid, nullptr);
+    REQUIRE(record != nullptr);
+    CHECK(Text(*record, "texture_preset") == "red");
+    CHECK(Text(*record, "components.hasseats.canSit") == "0");
+    CHECK(Text(*record, "components.hasseats.sit") == "Bench_Sit");
+    CHECK(Text(*record, "components.interaction.actions.hasscript_use.command") == "hasscript.use");
+    CHECK(Text(*record, "components.interaction.actions.hasscript_use.onUse") == "Wardrobe_Open");
+    CHECK(Text(*record, "components.interaction.actions.hasscript_use.canUse") == "Wardrobe_CanUse");
+    CHECK(Text(*record, "components.interaction.actions.hasscript_use.distance") == "1");
+    CHECK(Text(*record, "components.interaction.actions.hasscript_use.scriptEnabled") == "1");
+    CHECK(record->FindAClass(record, "components.hasscript.config.icon") == nullptr); // an instance takes no defaults
+
+    ATTRIBUTES data(codec);
+    host.heroAt = {0.5f, 0.0f, 0.5f};
+    REQUIRE(objects.Request("interaction", data, nullptr) == 1);
+    CHECK(Text(data, "hasScriptOffer") == "1");
+    CHECK(Text(data, "items.item0.behavior") == "hasscript");
+    CHECK(Text(data, "items.item0.action") == "hasscript_use");
+    CHECK(Text(data, "items.item0.textFile") == "Wardrobe.txt");
+    CHECK(Text(data, "items.item0.textKey") == "Open");
+    CHECK(Text(data, "items.item0.icon") == "-1");
+    host.heroAt = {1.5f, 0.0f, 0.0f}; // beyond the wardrobe's 1 m
+    CHECK(objects.Request("interaction", data, nullptr) == 0);
 }
