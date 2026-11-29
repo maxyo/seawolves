@@ -5,6 +5,7 @@
 #pragma once
 
 #include "character.h"
+#include "npc_navigation.hpp"
 
 class AICharacter : public Character
 {
@@ -105,6 +106,8 @@ class AICharacter : public Character
     bool FindDirectional();
     // An area move stands inside its area on a place the patch connects to the area's centre
     bool ReachedArea();
+    // FindDirectional among the location's props: the route, else a free spot within the stop distance of the goal.
+    bool FindRoute();
     // Find the pushing forces
     void CalcRepulsionForces();
   protected:
@@ -124,4 +127,11 @@ class AICharacter : public Character
 
     bool bMusketer;
     bool bMusketerNoMove;
+    storm::location::Route route;
+    bool routePending = false; // the route is still being searched: stand
+    // The goal itself has no room: the route leads to one of these spots near it, as close as the stop distance.
+    bool toActionSpot = false;
+    glm::vec3 actionGoal{};
+    std::vector<storm::location::RoutePoint> actionSpots;
+    size_t actionSpot = 0;
 };

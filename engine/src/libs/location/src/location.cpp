@@ -7,6 +7,7 @@
 #include "location_dynamic_objects.hpp"
 
 #include <chrono>
+#include <cmath>
 #include <limits>
 #include <string>
 #include <unordered_set>
@@ -492,6 +493,7 @@ void Location::Update(uint32_t delta_time)
     // Characters
     if (!isPause)
     {
+        routeBudget_ = {};
         supervisor.PreUpdate(dltTime);
         for (; dltTime > maxDltTime; dltTime -= maxDltTime)
             supervisor.Update(maxDltTime);
@@ -1019,6 +1021,7 @@ bool AddPropPolygon(const glm::vec3 *v, int32_t n)
 void Location::BuildProps()
 {
     propsDirty_ = false;
+    routeGraphs_.clear();
     std::unordered_set<entid_t> placed;
     for (const auto &[name, ids] : objectContainers)
         placed.insert(ids.begin(), ids.end());
@@ -1040,6 +1043,59 @@ void Location::BuildProps()
     props_.Build(props);
     spdlog::info("LocationObjects: {} of {} props collide ({} triangles)", props.size(), placed.size(),
                  props_.Triangles());
+}
+
+storm::location::RouteWorld Location::RouteWorldFor(float radius, float height)
+{
+    using storm::location::RoutePoint;
+    storm::location::RouteWorld world;
+    world.trace = [this](int32_t node, const glm::vec3 &from, glm::vec3 &to) {
+        // Aimed far below the floor (no walking patch drops 100 m within a step), the trace ends on it.
+        glm::vec3 pos = from;
+        const int32_t end = ptc.Move(node, {to.x, to.y - 100.0f, to.z}, pos);
+        if (end < 0 || std::hypot(pos.x - to.x, pos.z - to.z) > 1e-3f)
+            return -1;
+        to.y = pos.y;
+        return end;
+    };
+    world.clear = [this, radius, height](const glm::vec3 &from, const glm::vec3 &to) {
+        return props_.Clear(from, to, radius, height);
+    };
+    world.free = [this, radius, height](const glm::vec3 &at) { return props_.Free(at, radius, height); };
+    world.sight = [this, height](const glm::vec3 &from, const glm::vec3 &to) {
+        // Caribbean Legend's engine: a 2.5 cm cylinder 10 cm high, at half the character's height.
+        const glm::vec3 waist(0.0f, height * 0.5f - 0.05f, 0.0f);
+        return !props_.Sweep(from + waist, to + waist, 0.025f, 0.1f).hit;
+    };
+    world.patchPath = [this](const RoutePoint &from, const RoutePoint &goal) {
+        // The patch's way crosses one triangle per point; Caribbean Legend's engine takes up to 512.
+        constexpr int kPoints = 512;
+        std::vector<RoutePoint> path;
+        RoutePoint at = from;
+        for (int i = 0; at.node != goal.node; ++i)
+        {
+            RoutePoint next;
+            if (i == kPoints || !ptc.FindPathDir(at.node, at.pos, goal.node, goal.pos, next.node, next.pos))
+                return std::vector<RoutePoint>{};
+            path.push_back(next);
+            at = next;
+        }
+        path.push_back(goal);
+        return path;
+    };
+    const auto r = static_cast<int32_t>(std::lround(radius * 40.0f));
+    const auto h = static_cast<int32_t>(std::lround(height * 40.0f));
+    world.graph = [this, r, h](int level) -> storm::location::RouteGraph & {
+        auto &[graph, reported] =
+            routeGraphs_.try_emplace({r, h, level}, storm::location::RouteCell(level), false).first->second;
+        if (graph.Full() && !reported)
+        {
+            reported = true;
+            spdlog::warn("Navigation: the route grid of {} m cells is full; its searches see no further", graph.Cell());
+        }
+        return graph;
+    };
+    return world;
 }
 
 bool Location::LoadCharacterPatch(const char *ptcName)

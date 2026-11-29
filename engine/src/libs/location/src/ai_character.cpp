@@ -248,6 +248,11 @@ void AICharacter::CmdProcessGotoPoint(float dltTime)
         FailureCommand();
         return;
     }
+    if (routePending)
+    {
+        StopMove();
+        return;
+    }
     goForce.x = command.tpnt.x - curPos.x;
     goForce.y = 0.0f;
     goForce.z = command.tpnt.z - curPos.z;
@@ -351,7 +356,9 @@ void AICharacter::CmdProcessGotoPoint(float dltTime)
 
 void AICharacter::CmdUpdateGotoPoint(float dltTime)
 {
-    if (!command.isWait)
+    if (routePending)
+        StopMove();
+    else if (!command.isWait)
     {
         StartMove();
         Turn(force.x, force.z);
@@ -470,9 +477,12 @@ int32_t AICharacter::FindNodeIndex(const glm::vec3 &pos, float *hy)
 // Find direction where to go (orientation on the terrain)
 bool AICharacter::FindDirectional()
 {
+    routePending = false;
     if (command.tnode < 0 || command.node < 0)
         return false;
     auto *const location = GetLocation();
+    if (!ignoreCollision && !location->Props().Empty())
+        return FindRoute();
     if (!location->GetPtcData().FindPathDir(command.tnode, glm::vec3(command.tpnt), command.node, command.pnt,
                                             command.tnode, command.tpnt))
         return false;
@@ -485,6 +495,70 @@ bool AICharacter::FindDirectional()
         }
     }
     return true;
+}
+
+bool AICharacter::FindRoute()
+{
+    using storm::location::RouteAnswer;
+    using storm::location::RoutePoint;
+    // Caribbean Legend's engine tries two spots near a goal a frame; a goal moved half a metre (or off its level)
+    // looks for its own spots.
+    constexpr int kSpotsPerFrame = 2;
+    constexpr float kSpotsKeep = 0.5f;
+    auto *const location = GetLocation();
+    const storm::location::RouteWorld world =
+        location->RouteWorldFor(storm::location::RouteRadius(radius * 0.5f), storm::location::RouteHeight(height));
+    const RoutePoint at{curPos, currentNode};
+    const RoutePoint goal{command.pnt, command.node};
+    RoutePoint next;
+    if (toActionSpot && (std::hypot(goal.pos.x - actionGoal.x, goal.pos.z - actionGoal.z) > kSpotsKeep ||
+                         std::fabs(goal.pos.y - actionGoal.y) >= height))
+        toActionSpot = false;
+    if (!toActionSpot)
+    {
+        const RouteAnswer answer = route.Next(world, at, goal, location->RouteBudget(), next);
+        if (answer == RouteAnswer::Pending)
+        {
+            routePending = true;
+            return true;
+        }
+        if (answer == RouteAnswer::Waypoint)
+        {
+            command.tpnt = next.pos;
+            command.tnode = next.node;
+            return true;
+        }
+        toActionSpot = true;
+        actionGoal = goal.pos;
+        actionSpots = storm::location::ActionSpots(
+            world, goal, curPos, command.areaRadius > 0.0f ? command.areaRadius : command.radius, height);
+        actionSpot = 0;
+    }
+    for (int tried = 0; tried < kSpotsPerFrame && actionSpot < actionSpots.size(); ++tried)
+    {
+        const RouteAnswer answer = route.Next(world, at, actionSpots[actionSpot], location->RouteBudget(), next);
+        if (answer == RouteAnswer::Pending)
+        {
+            routePending = true;
+            return true;
+        }
+        if (answer == RouteAnswer::Waypoint)
+        {
+            command.tpnt = next.pos;
+            command.tnode = next.node;
+            return true;
+        }
+        ++actionSpot;
+    }
+    if (actionSpot < actionSpots.size())
+    {
+        routePending = true;
+        return true;
+    }
+    toActionSpot = false;
+    spdlog::info("Navigation: {} has no reachable position within its action distance of ({:.2f}, {:.2f}, {:.2f})",
+                 characterID, goal.pos.x, goal.pos.y, goal.pos.z);
+    return false;
 }
 
 // Find the pushing forces

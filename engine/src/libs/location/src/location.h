@@ -16,7 +16,11 @@
 
 #include "locator_array.h"
 #include "model_array.h"
+
+#include <map>
+#include <tuple>
 #include "fight_rules.hpp"
+#include "npc_navigation.hpp"
 #include "object_library.hpp"
 #include "prop_collision.hpp"
 #include "ptc_data.h"
@@ -102,6 +106,13 @@ class Location : public Entity
     float Trace(const glm::vec3 &src, const glm::vec3 &dst);
     // The placed props characters collide with (empty without object containers)
     const storm::location::PropCollision &Props();
+    // The patch and the props as a character with this cylinder plans its route in them.
+    storm::location::RouteWorld RouteWorldFor(float radius, float height);
+    // Route search work left to this frame's characters.
+    storm::location::RouteBudget &RouteBudget()
+    {
+        return routeBudget_;
+    }
     void Clip(PLANE *p, int32_t numPlanes, glm::vec3 &cnt, float rad, bool (*fnc)(const glm::vec3 *vtx, int32_t num),
               ModelArray::ClipModels which);
     uint64_t StillSignature()
@@ -200,6 +211,10 @@ class Location : public Entity
     std::unordered_map<std::string, std::vector<entid_t>> objectContainers;
     storm::location::PropCollision props_;
     bool propsDirty_ = false; // a container came or went: Props() rebuilds
+    storm::location::RouteBudget routeBudget_;
+    // Route grids by cylinder (radius and height in 2.5 cm) and retry, and whether a full one was reported; dropped
+    // when the props change.
+    std::map<std::tuple<int32_t, int32_t, int>, std::pair<storm::location::RouteGraph, bool>> routeGraphs_;
     void BuildProps();
     class DynamicObjectsLink;
     std::unique_ptr<DynamicObjectsLink> dynamicObjects; // at the first object container
