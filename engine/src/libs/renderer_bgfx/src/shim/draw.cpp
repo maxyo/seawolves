@@ -2720,7 +2720,7 @@ void Device::draw_caster(const DrawCall &call, const LayoutInfo &layout, uint32_
     caster.origin = lighting.world_origin();
     if (layout.skinned)
     {
-        // Skinned vertices are in the bind pose: the model node being drawn bounds them, whatever the pose.
+        // Skinned vertices are in the bind pose: the model node being drawn bounds them in their current pose.
         if (const glm::vec4 &node = casters.bounds(); node.w >= 0.0f)
         {
             caster.center = glm::vec3(node) - caster.origin;

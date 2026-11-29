@@ -53,6 +53,8 @@ void GEOMETRY::SetTechnique(const char *name)
 
 GEOMETRY::ANIMATION_VB GEOMETRY::GetAnimationVBDesc(int32_t vb)
 {
+    if (vb < SHIFT_VALUE || vb - SHIFT_VALUE >= AVB_MAX)
+        return {}; // a buffer of vertices that are not animated
     return avb[vb - SHIFT_VALUE];
 }
 

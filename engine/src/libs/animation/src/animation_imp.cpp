@@ -212,6 +212,7 @@ void AnimationImp::Execute(int32_t dltTime)
 // Calculate animation matrices
 void AnimationImp::BuildAnimationMatrices()
 {
+    ++builds_;
     auto nFrames = aniInfo->GetAniNumFrames();
     auto nbones = aniInfo->NumBones();
     // see how many players are playing, calculate the current blending coefficients

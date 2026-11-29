@@ -43,6 +43,11 @@ class AnimationImp final : public Animation
     {
         distantPose_ = distant;
     }
+    const glm::mat4 *BuiltMatrices(uint32_t &builds) const override
+    {
+        builds = builds_;
+        return builds_ != 0 ? matrix : nullptr;
+    }
     const std::vector<uint8_t> &GetSkinBones() const override
     {
         return aniInfo->GetSkinBones();
@@ -128,6 +133,7 @@ class AnimationImp final : public Animation
     // SetDistantPose(): steps since the matrices were built (starts high: the first request always builds)
     bool distantPose_ = false;
     mutable uint32_t stepsSinceBuild_ = 2;
+    uint32_t builds_ = 0; // BuildAnimationMatrices() runs
     // Internal event subscribers
     AnimationEventListener *ae_listeners[ae_numevents][ANIIMP_MAXLISTENERS];
     // Subscribers to external events

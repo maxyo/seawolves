@@ -9,6 +9,7 @@
 #include "gpu_skinning.hpp"
 #include "skinning_stream_cache.hpp"
 #include <storm/render/motion.hpp>
+#include "skinned_bounds.hpp"
 
 class NODER : public NODE
 {
@@ -60,6 +61,12 @@ class NODER : public NODE
     NODER *GetNode(int32_t n);
     NODER *FindNode(const char *cNodeName);
     float Update(glm::mat4 &mtx, glm::vec3 &cnt);
+    // A skinned node's geometry bounds in the current pose (skinned_bounds.hpp), before Update().
+    void SetPoseBounds(const glm::vec3 &center, float radius)
+    {
+        geo_center = center;
+        geo_radius = radius;
+    }
     const char *GetName() override;
     bool Clip();
 
@@ -110,6 +117,19 @@ class MODELR : public MODEL
     void FindPlanes(const glm::mat4 &view, const glm::mat4 &proj);
 
     unsigned short *idxBuff;
+
+    storm::model::BoneBoxes boneBoxes_{0}; // of the root's skinned geometry, made once it is loaded
+    uint32_t poseBuilds_ = 0;              // the animation's pose builds when the root's bounds were last set
+    bool poseStatic_ = false;              // the root also has vertices that are not animated (within the file's bounds)
+    glm::vec3 fileCenter_{0.0f};
+    float fileRadius_ = 0.0f;
+    void UpdatePoseBounds();
+    // The geometry or the animation changed, or the node's bounds were read from its file again.
+    void ForgetPoseBounds()
+    {
+        boneBoxes_ = storm::model::BoneBoxes(0);
+        poseBuilds_ = 0;
+    }
 
   public:
     NODER *root;

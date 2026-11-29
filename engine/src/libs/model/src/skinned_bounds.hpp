@@ -1,0 +1,83 @@
+#pragma once
+// The bounds of a skinned mesh in its current pose. The mesh file's sphere is the bind pose's, around the standing
+// figure; a pose moves the vertices away from it (a death animation throws the body about 2 m from the character's
+// root), and the node's visibility and shadow-caster tests take the node's sphere. Each bone gets once the box of
+// the bind-pose vertices it moves; per pose the boxes' corners go through their bones' matrices (a transformed box
+// holds the transformed vertices) and the posed sphere encloses them.
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <vector>
+
+#include <glm/glm.hpp>
+
+namespace storm::model
+{
+struct PoseSphere
+{
+    glm::vec3 center{0.0f};
+    float radius = -1.0f; // < 0: no bone moves a vertex
+};
+
+// The sphere around two spheres.
+inline PoseSphere Enclosing(const PoseSphere &a, const PoseSphere &b)
+{
+    const float d = glm::length(b.center - a.center);
+    if (d + b.radius <= a.radius)
+        return a;
+    if (d + a.radius <= b.radius)
+        return b;
+    const float r = 0.5f * (d + a.radius + b.radius);
+    return {a.center + (b.center - a.center) * ((r - a.radius) / d), r};
+}
+
+// The bind-pose box of the vertices each bone moves, from all the mesh's vertex buffers. A vertex counts for both its
+// bones (low and next byte of GEOS::AVERTEX0::boneid): a blended vertex lies between its two bones' transforms of it.
+class BoneBoxes
+{
+  public:
+    explicit BoneBoxes(size_t bones) : lo_(bones, glm::vec3(INFINITY)), hi_(bones, glm::vec3(-INFINITY))
+    {
+    }
+    void Add(const glm::vec3 &p, uint32_t boneid)
+    {
+        for (const uint32_t bone : {boneid & 0xffu, (boneid >> 8) & 0xffu})
+            if (bone < lo_.size())
+            {
+                lo_[bone] = glm::min(lo_[bone], p);
+                hi_[bone] = glm::max(hi_[bone], p);
+            }
+    }
+    bool Empty() const
+    {
+        return lo_.empty();
+    }
+    // The sphere around the boxes moved by their bones' skinning matrices (`matrices[bone]`, those the skinning kernel
+    // applies: skinning.hpp; it negates x after blending, so does this).
+    PoseSphere Posed(const glm::mat4 *matrices) const
+    {
+        glm::vec3 lo(INFINITY), hi(-INFINITY);
+        for (size_t bone = 0; bone < lo_.size(); ++bone)
+        {
+            if (!(lo_[bone].x <= hi_[bone].x))
+                continue; // the bone moves no vertex
+            const glm::mat4 &m = matrices[bone];
+            for (int corner = 0; corner < 8; ++corner)
+            {
+                const glm::vec3 p(corner & 1 ? hi_[bone].x : lo_[bone].x, corner & 2 ? hi_[bone].y : lo_[bone].y,
+                                  corner & 4 ? hi_[bone].z : lo_[bone].z);
+                glm::vec3 c(m * glm::vec4(p, 1.0f));
+                c.x = -c.x;
+                lo = glm::min(lo, c);
+                hi = glm::max(hi, c);
+            }
+        }
+        if (!(lo.x <= hi.x))
+            return {};
+        return {0.5f * (lo + hi), 0.5f * glm::length(hi - lo)};
+    }
+
+  private:
+    std::vector<glm::vec3> lo_, hi_;
+};
+} // namespace storm::model

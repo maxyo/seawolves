@@ -335,6 +335,8 @@ storm_host_check(model_cull INCLUDES ${glm_headers} ${src}/libs/model/src
     OPTIONS -O1 ${warnings} ${asan} CATCH2)
 storm_host_check(model_trace INCLUDES ${glm_headers} ${src}/libs/model/src
     OPTIONS -O1 ${warnings} ${asan} CATCH2)
+storm_host_check(model_pose_bounds INCLUDES ${glm_headers} ${src}/libs/model/src
+    OPTIONS -O1 ${warnings} ${asan} CATCH2)
 foreach(sanitizer thread address)
     if(sanitizer STREQUAL address)
         set(flags ${asan})

@@ -422,7 +422,7 @@ void NODER::Draw()
             still.emplace(shadow_still);
         if (geo_in_camera || storm::render::ShadowCasterReach(cnt, world_geo_radius))
         {
-            // The node's sphere bounds its draws in any pose (skinned vertices have no other bounds).
+            // The node's sphere bounds its draws; a skinned node's is its current pose's (MODELR::UpdatePoseBounds).
             const storm::render::ShadowCasterBounds bounds(cnt, world_geo_radius);
             std::optional<storm::render::ShadowCasterOnly> casts_only;
             if (!geo_in_camera)

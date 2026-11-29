@@ -170,6 +170,10 @@ class Animation
     // A character far from the camera: its bone matrices are rebuilt on every second step only (a request in
     // between gets the pose of the step before). Time and events keep running on every step.
     virtual void SetDistantPose(bool distant) = 0;
+    // The bone matrices as last built, without building them for this step, and the count of builds so far (0: never
+    // built, nullptr): a model's bounds follow its pose only when it was built again. Most realized models are not
+    // drawn, and building or bounding their poses for that alone would be most of the pose work.
+    virtual const glm::mat4 *BuiltMatrices(uint32_t &builds) const = 0;
     // Per bone 1 where its skin shows (head with neck and hair, hands: skin_bones.hpp), 2 the torso and arms (skin or
     // clothes, the colour decides), else 0; empty: the skeleton has none (animals)
     virtual const std::vector<uint8_t> &GetSkinBones() const = 0;

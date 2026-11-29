@@ -50,6 +50,8 @@ class VGEOMETRY : public SERVICE
     virtual ANIMATION *LoadAnimation(const char *anim) = 0;
     virtual void SetTechnique(const char *name) = 0;
     virtual void SetVBConvertFunc(VERTEX_TRANSFORM _transform_func, void *context = nullptr) = 0;
+    // The animated (skinned) vertices of a vertex buffer; no vertices (nvertices 0, buff nullptr) for a buffer whose
+    // vertices are not animated.
     virtual ANIMATION_VB GetAnimationVBDesc(int32_t avb) = 0;
 
     virtual const char *GetTexturePath() = 0;

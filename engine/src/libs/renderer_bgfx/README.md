@@ -489,7 +489,7 @@ light keeps a caster list of its own.
 - With the light given, a caster is taken only when its shadow can cross the camera's view.
 - The game's traversal adds what the shim cannot see: geometry the camera culls is offered through
   `ShadowCasterReach*` and drawn inside a `ShadowCasterOnly` scope (same draws, shadow volumes only); skinned nodes give
-  their sphere (`ShadowCasterBounds`); still geometry is marked (`ShadowCasterStill`). With no shadow volume in the
+  their sphere in the current pose (`ShadowCasterBounds`; the model's `UpdatePoseBounds`); still geometry is marked (`ShadowCasterStill`). With no shadow volume in the
   frame the queries answer false and cost nothing.
 
 ### Casters (`casters.hpp`)

@@ -96,6 +96,48 @@ storm::render::VertexBufferId MODELR::VBTransform(void *context, const void *vb,
         });
 }
 
+// The root's skinned geometry is bounded by its pose, not by the bind pose of the mesh file: the node's visibility,
+// shadow caster and trace tests all take these bounds.
+void MODELR::UpdatePoseBounds()
+{
+    if (root->geo == nullptr || root->geo->Pending())
+        return;
+    const auto bones = static_cast<size_t>(ani->GetNumBones());
+    if (boneBoxes_.Empty())
+    {
+        GEOS::INFO gi;
+        root->geo->GetInfo(gi);
+        storm::model::BoneBoxes boxes(bones);
+        poseStatic_ = false;
+        for (int32_t vb = 0; vb < gi.nvrtbuffs; vb++)
+        {
+            const VGEOMETRY::ANIMATION_VB gavb = GeometyService->GetAnimationVBDesc(root->geo->GetVertexBuffer(vb));
+            // Vertices that are not animated stay where the file has them: within its bounds.
+            poseStatic_ = poseStatic_ || gavb.buff == nullptr;
+            const auto *v = static_cast<const GEOS::AVERTEX0 *>(gavb.buff);
+            for (int32_t i = 0; i < gavb.nvertices; ++i)
+                boxes.Add(glm::vec3(v[i].pos.x, v[i].pos.y, v[i].pos.z), static_cast<uint32_t>(v[i].boneid));
+        }
+        boneBoxes_ = std::move(boxes);
+        fileCenter_ = glm::vec3(gi.boxcenter.x, gi.boxcenter.y, gi.boxcenter.z);
+        fileRadius_ = gi.radius;
+    }
+    // The pose built for the last draw: a model not drawn keeps the bounds of the pose it was last drawn in.
+    uint32_t builds = 0;
+    const glm::mat4 *matrices = ani->BuiltMatrices(builds);
+    if (!matrices)
+        matrices = &ani->GetAnimationMatrix(0);
+    else if (builds == poseBuilds_)
+        return; // the same pose: the node keeps its bounds
+    ani->BuiltMatrices(poseBuilds_);
+    storm::model::PoseSphere pose = boneBoxes_.Posed(matrices);
+    if (pose.radius < 0.0f)
+        return; // no vertex moves with a bone: the file's bounds stay
+    if (poseStatic_)
+        pose = storm::model::Enclosing(pose, {fileCenter_, fileRadius_});
+    root->SetPoseBounds(pose.center, pose.radius);
+}
+
 void SetChildrenTechnique(NODE *_root, const char *_name)
 {
     if (!_root || !_name)
@@ -167,6 +209,8 @@ void MODELR::Realize(uint32_t Delta_Time)
         ani->SetDistantPose(storm::math::lengthSquared(storm::math::pos(mtx) - camPos) > kDistantPoseRange * kDistantPoseRange);
     }
 
+    if (ani)
+        UpdatePoseBounds();
     glm::vec3 tmp;
     root->Update(mtx, tmp);
 
@@ -255,6 +299,7 @@ uint64_t MODELR::ProcessMessage(MESSAGE &message)
         NODER::gs = GeometyService;
         NODER::rs = rs;
         root = new NODER();
+        ForgetPoseBounds();
         // Deferred only while the game is played: under a loading screen the model is loaded at once, as it is shown
         // when the screen goes (a deferred one left at a loading transaction is ended there: Realize at load).
         const bool deferred = code == MSG_MODEL_LOAD_GEO_DEFERRED && !storm::loading::screen_up && !storm::loading::active;
@@ -276,6 +321,7 @@ uint64_t MODELR::ProcessMessage(MESSAGE &message)
         auto asr = static_cast<AnimationService *>(core.GetService("AnimationServiceImp"));
         skinnedStreams_.clear();
         gpuSkinning_.clear();
+        ForgetPoseBounds();
         delete ani;
         ani = nullptr;
         ani = asr->CreateAnimation(str.c_str());
@@ -301,7 +347,10 @@ uint64_t MODELR::ProcessMessage(MESSAGE &message)
         break;
     case MSG_MODEL_RESTORE:
         if (root)
+        {
             root->RestoreGeometry();
+            ForgetPoseBounds();
+        }
         break;
     case MSG_MODEL_SET_DIRPATH: {
         str = message.String();
@@ -325,6 +374,8 @@ uint64_t MODELR::ProcessMessage(MESSAGE &message)
         if (auto *node = FindNode(geometry_node.c_str()))
         {
             node->SubstituteGeometry(new_model_name);
+            if (node == root)
+                ForgetPoseBounds();
         }
         else
         {
@@ -592,6 +643,7 @@ void MODELR::LostRender()
 void MODELR::RestoreRender()
 {
     root->RestoreGeometry();
+    ForgetPoseBounds();
     skinnedStreams_.clear(); // First draw uploads each restored source buffer.
     gpuSkinning_.clear();
 }
