@@ -229,6 +229,7 @@ struct Settings
     float lamp_shadow_light = 0.5f / 255.0f; // under it a lamp is not checked against its shadow
     bool lamp_soft = false;       // a 5x5 instead of a 3x3 filter for the strongest lamp's still-geometry shadows
     bool lamp_edges = false;      // the still faces' edge maps: a filter reads them only at a shadow's edge
+    uint8_t interior_windows = 8; // the most windows of an interior that light a frame (0..kInteriorWindows)
     uint8_t lamp_per_pixel = 8;   // the most lamps that light one pixel with their shadows (1..kLampGridCapacity)
     uint8_t lamp_filtered = 8;    // of those, how many take filtered shadows; the others one hardware-filtered tap
     uint8_t lamp_moving = 0;      // slots kept for carried lanterns and torches, 0, 1 or 2

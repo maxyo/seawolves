@@ -366,8 +366,12 @@ inside the volume's box the ambient is recoloured (its luminance times the tint,
 `diffuse`, faded in over `blend_distance`) and the light baked into its probes for the periods of the hour is added
 (`shaders/include/ff_interior.sh`: the probes at unit 8 as four RGBA16F slabs, the dc and the first band, each times
 the probe's validity, so the filtered sum over the validity is the game's mean over the valid probes); the camera's
-exposure takes the volume's `exposure_ev` where the camera stands in it. Not ported: the probes' smoothing and their
-visibility test (the octahedral distances), the windows' light. Positions are absolute world. The textures are always bound (1x1 open ones when there
+exposure takes the volume's `exposure_ev` where the camera stands in it. The place's windows (its locators of the
+group `good_rays`, four corners each) add the daylight: per pixel the cosine-weighted share of its hemisphere a window
+takes up (`fx::WindowFormFactor`, `ffInteriorWindow`) times the file's `window_lighting` intensity of the hour, in the
+colour of the sky on a wall looking out, out to the file's reach from the window, without a shadow; of more windows
+than `Settings::interior_windows` (8, 4, 2 by preset) those whose light begins nearest to the camera. Not ported: the
+probes' smoothing and their visibility test (the octahedral distances). Positions are absolute world. The textures are always bound (1x1 open ones when there
 is nothing), since GL refuses a draw that leaves a shadow or 3D sampler on a unit of another type.
 
 ### Sun shadows (`shadows.hpp`)

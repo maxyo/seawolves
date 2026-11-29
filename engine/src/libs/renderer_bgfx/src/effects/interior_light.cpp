@@ -99,17 +99,20 @@ bool InteriorLight::bind()
     if (!bgfx::isValid(u_interior_))
     {
         s_room_ = bgfx::createUniform("s_fxRoomLight", bgfx::UniformType::Sampler);
-        u_interior_ = bgfx::createUniform("u_fxInterior", bgfx::UniformType::Vec4, 6);
+        u_interior_ = bgfx::createUniform("u_fxInterior", bgfx::UniformType::Vec4, kRows);
     }
     if (dirty_)
         upload();
     if (!bgfx::isValid(map_))
     {
-        const std::array<std::array<float, 4>, 6> off{};
-        bgfx::setUniform(u_interior_, off.data(), 6);
+        const std::array<std::array<float, 4>, kRows> off{};
+        bgfx::setUniform(u_interior_, off.data(), kRows);
         return false;
     }
-    bgfx::setUniform(u_interior_, uniforms_.data(), 6);
+    const std::vector<std::array<float, 4>> windows =
+        fx::PackInteriorWindows(*light_, eye_, daylight_, window_sky_, most_windows_);
+    std::copy(windows.begin(), windows.end(), uniforms_.begin() + 6);
+    bgfx::setUniform(u_interior_, uniforms_.data(), kRows);
     bgfx::setTexture(fx::kRoomLightStage, s_room_, map_, BGFX_SAMPLER_UVW_CLAMP);
     return true;
 }

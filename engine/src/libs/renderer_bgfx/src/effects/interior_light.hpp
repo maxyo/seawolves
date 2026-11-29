@@ -20,6 +20,17 @@ class InteriorLight
     void set(const fx::InteriorLight *light);
     // The shares of the periods of the day this frame (environment::State::periods): the probes are theirs mixed.
     void set_periods(const std::array<float, 4> &shares);
+    // This frame's daylight (0 night .. 1 day) and the sky's light on a wall looking out, for the windows' light; the
+    // most windows that light (Settings::interior_windows).
+    void set_window_sky(float daylight, const glm::vec3 &sky)
+    {
+        daylight_ = daylight;
+        window_sky_ = sky;
+    }
+    void set_windows(int most)
+    {
+        most_windows_ = most;
+    }
     // The camera this frame (absolute world).
     void set_eye(const glm::vec3 &eye)
     {
@@ -35,11 +46,14 @@ class InteriorLight
     void upload();
     std::optional<fx::InteriorLight> light_;
     std::array<float, 4> shares_{0.0f, 1.0f, 0.0f, 0.0f}, built_{-1.0f, -1.0f, -1.0f, -1.0f};
-    glm::vec3 eye_{0.0f};
+    glm::vec3 eye_{0.0f}, window_sky_{0.0f};
+    float daylight_ = 1.0f;
+    int most_windows_ = fx::kInteriorWindows;
     bool dirty_ = false, reported_ = false;
     bgfx::TextureHandle map_ = BGFX_INVALID_HANDLE;
     bgfx::UniformHandle s_room_ = BGFX_INVALID_HANDLE, u_interior_ = BGFX_INVALID_HANDLE;
-    std::array<std::array<float, 4>, 6> uniforms_{};
+    static constexpr size_t kRows = 7 + 4 * fx::kInteriorWindows;
+    std::array<std::array<float, 4>, kRows> uniforms_{};
 };
 
 } // namespace storm::effects

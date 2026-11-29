@@ -567,10 +567,19 @@ struct InteriorLightingVolume
     float gi_celestial = 1.0f, gi_windows = 1.0f, gi_points = 1.0f; // the bake's weights (already in the grids)
     int gi_rays = 128;
 };
+// The daylight through the place's windows (its locators of the group good_rays): by day and by night an intensity
+// and the metres it reaches from a window. Defaults are that engine's; a file without the block has none.
+struct InteriorWindowLighting
+{
+    bool enabled = false;
+    float day_intensity = 5.0f, day_reach = 5.0f, night_intensity = 0.94f, night_reach = 6.27f;
+};
 struct InteriorLighting
 {
     int version = 0;
     std::vector<InteriorLightingVolume> volumes;
+    InteriorWindowLighting windows;
+    std::vector<int> reversed_windows; // the numbers of the windows whose corners run the other way round
 };
 InteriorLighting ParseInteriorLighting(std::string_view json, Report &report);
 

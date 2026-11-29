@@ -1,13 +1,17 @@
 // A game's interior light (the INTERIOR block of the interior families; src/effects/lamp_shadows.hpp, "the interior
-// light"): its lighting volume recolours the ambient inside it and adds the light baked into its probes, as Caribbean
-// Legend's lighting pass does. The probes are the room light at unit 8 (s_fxRoomLight of ff_lamps.sh): four slabs
+// light"): its lighting volume recolours the ambient inside it and adds the light baked into its probes, and its
+// windows add the daylight, as Caribbean Legend's lighting pass does. The probes are the room light at unit 8 (s_fxRoomLight of ff_lamps.sh): four slabs
 // along z, the irradiance's dc and its first band along world x, y and z, each times the probe's validity, which the
 // first slab's alpha holds (fx::BuildInteriorLight). All in absolute world space.
 // u_fxInterior[0..2]: the rows of the turn from the world into the volume's box, 0..1 over its size (w the offset)
 // u_fxInterior[3]: xyz the box's size over its fade distance, w 1 = this draw has the interior light, else 0
 // u_fxInterior[4]: the ambient inside: rgb times the ambient's luminance, w times the ambient itself
 // u_fxInterior[5]: xyz the probes along the box's axes, w the sample's lift off the surface along its normal (metres)
-uniform vec4 u_fxInterior[6];
+// u_fxInterior[6]: rgb the light of the place's windows (fx::PackInteriorWindows), w how many follow
+// u_fxInterior[7 + 4i ..]: window i's corners in order, the first one's w the distance from its middle where its
+//                  light ends
+#define FF_INTERIOR_WINDOWS 8
+uniform vec4 u_fxInterior[39];
 
 vec3 ffInteriorBox(vec3 Pw)
 {
@@ -39,6 +43,73 @@ vec3 ffInteriorBaked(vec3 Pw, vec3 Ng, vec3 N)
              N.y * texture3D(s_fxRoomLight, vec3(xy, z + 2.0 * slab)).rgb +
              N.z * texture3D(s_fxRoomLight, vec3(xy, z + 3.0 * slab)).rgb;
     return max(e, vec3_splat(0.0)) / max(dc.a, 0.1);
+}
+
+// One more vertex of a window's outline seen from the pixel, clipped to its hemisphere: the clamped cosine over the
+// arc from the last one (`sum`), `first` kept to close the outline.
+void ffWindowVertex(vec3 p, vec3 N, inout vec3 first, inout vec3 last, inout float count, inout float sum)
+{
+    vec3 b = normalize(p);
+    if (count > 0.5)
+    {
+        vec3 axis = cross(last, b);
+        float sine = length(axis);
+        sum -= dot(axis, N) * atan2(sine, dot(last, b)) / max(sine, 1e-7);
+    }
+    else
+        first = b;
+    last = b;
+    count += 1.0;
+}
+
+// The share of the hemisphere over the pixel (Pw, normal N) that window `i` takes up, cosine-weighted
+// (fx::WindowFormFactor): the daylight it lets in, by Caribbean Legend's window light.
+float ffInteriorWindow(int i, vec3 Pw, vec3 N)
+{
+    vec4 c0 = u_fxInterior[7 + 4 * i];
+    vec3 c1 = u_fxInterior[8 + 4 * i].xyz;
+    vec3 c2 = u_fxInterior[9 + 4 * i].xyz;
+    vec3 c3 = u_fxInterior[10 + 4 * i].xyz;
+    vec3 offset = Pw - 0.25 * (c0.xyz + c1 + c2 + c3);
+    float reach = length(offset);
+    if (reach >= c0.w || dot(offset, cross(c1 - c0.xyz, c2 - c0.xyz)) <= 0.0)
+        return 0.0;
+    vec3 first = vec3_splat(0.0);
+    vec3 last = vec3_splat(0.0);
+    float count = 0.0;
+    float sum = 0.0;
+    vec3 previous = c3 - Pw;
+    float previousHeight = dot(previous, N);
+    for (int k = 0; k < 4; ++k)
+    {
+        vec3 current = (k == 0 ? c0.xyz : k == 1 ? c1 : k == 2 ? c2 : c3) - Pw;
+        float height = dot(current, N);
+        if ((previousHeight > 0.0) != (height > 0.0))
+            ffWindowVertex(mix(previous, current, previousHeight / (previousHeight - height)), N, first, last, count, sum);
+        if (height > 0.0)
+            ffWindowVertex(current, N, first, last, count, sum);
+        previous = current;
+        previousHeight = height;
+    }
+    if (count < 2.5)
+        return 0.0;
+    vec3 axis = cross(last, first);
+    float sine = length(axis);
+    sum -= dot(axis, N) * atan2(sine, dot(last, first)) / max(sine, 1e-7);
+    return clamp(sum * 0.159154943, 0.0, 1.0) * (1.0 - smoothstep(0.65 * c0.w, c0.w, reach));
+}
+
+// The daylight the place's windows give the pixel (world position Pw, shading normal N).
+vec3 ffInteriorWindows(vec3 Pw, vec3 N)
+{
+    float sum = 0.0;
+    for (int i = 0; i < FF_INTERIOR_WINDOWS; ++i)
+    {
+        if (float(i) >= u_fxInterior[6].w)
+            break;
+        sum += ffInteriorWindow(i, Pw, N);
+    }
+    return u_fxInterior[6].rgb * sum;
 }
 
 // The ambient irradiance `ambient` at Pw as the interior light leaves it.

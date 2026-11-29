@@ -1,7 +1,11 @@
 #include "storm/fx/interior_light.hpp"
 
 #include <algorithm>
+#include <charconv>
 #include <cmath>
+#include <map>
+
+#include <glm/gtc/constants.hpp>
 
 namespace storm::fx
 {
@@ -76,6 +80,134 @@ std::vector<float> BuildInteriorLight(const InteriorLight &light, const std::arr
     if (!any)
         return {};
     return out;
+}
+
+namespace
+{
+glm::vec3 Middle(const InteriorLight::Window &w)
+{
+    return 0.25f * (w.corners[0] + w.corners[1] + w.corners[2] + w.corners[3]);
+}
+
+// Where the window's light ends: its farthest corner from its middle plus `reach`.
+float Bound(const InteriorLight::Window &w, float reach)
+{
+    const glm::vec3 middle = Middle(w);
+    float radius = 0.0f;
+    for (const glm::vec3 &c : w.corners)
+        radius = std::max(radius, glm::distance(c, middle));
+    return radius + reach;
+}
+} // namespace
+
+std::vector<InteriorLight::Window> InteriorWindows(std::span<const std::pair<std::string, glm::vec3>> locators,
+                                                   std::span<const int> reversed, std::vector<std::string> &problems)
+{
+    struct Found
+    {
+        InteriorLight::Window window{};
+        unsigned corners = 0;
+    };
+    std::map<int, Found> found;
+    for (const auto &[name, position] : locators)
+    {
+        // ray_<number>_<corner>
+        int number = 0, corner = -1;
+        if (name.size() >= 7 && name.starts_with("ray_") && name[name.size() - 2] == '_')
+        {
+            const char *end = name.data() + name.size() - 2;
+            const auto parsed = std::from_chars(name.data() + 4, end, number);
+            if (parsed.ec == std::errc{} && parsed.ptr == end)
+                corner = name.back() - '1';
+        }
+        if (corner < 0 || corner > 3 || (found[number].corners & (1u << corner)))
+        {
+            problems.push_back("good_rays locator " + name + " is not one corner of a window");
+            continue;
+        }
+        found[number].window.corners[size_t(corner)] = position;
+        found[number].corners |= 1u << corner;
+    }
+    std::vector<InteriorLight::Window> out;
+    for (auto &[number, f] : found)
+    {
+        if (f.corners != 15u)
+        {
+            if (f.corners)
+                problems.push_back("good_rays window " + std::to_string(number) + " needs corners 1, 2, 3 and 4");
+            continue;
+        }
+        if (std::ranges::find(reversed, number) != reversed.end())
+            std::swap(f.window.corners[1], f.window.corners[3]);
+        out.push_back(f.window);
+    }
+    return out;
+}
+
+float WindowFormFactor(const InteriorLight::Window &window, float reach, glm::vec3 p, glm::vec3 n)
+{
+    const glm::vec3 inward =
+        glm::normalize(glm::cross(window.corners[1] - window.corners[0], window.corners[2] - window.corners[0]));
+    const glm::vec3 offset = p - Middle(window);
+    const float bound = Bound(window, reach), distance = glm::length(offset);
+    if (distance >= bound || glm::dot(offset, inward) <= 0.001f)
+        return 0.0f;
+    // The window clipped to the surface's hemisphere, then the clamped cosine over that spherical polygon.
+    std::array<glm::vec3, 6> polygon;
+    int count = 0;
+    glm::vec3 previous = window.corners[3] - p;
+    float previous_height = glm::dot(previous, n);
+    for (const glm::vec3 &corner : window.corners)
+    {
+        const glm::vec3 current = corner - p;
+        const float height = glm::dot(current, n);
+        if ((previous_height > 0.0f) != (height > 0.0f))
+            polygon[size_t(count++)] = glm::mix(previous, current, previous_height / (previous_height - height));
+        if (height > 0.0f)
+            polygon[size_t(count++)] = current;
+        previous = current;
+        previous_height = height;
+    }
+    if (count < 3)
+        return 0.0f;
+    glm::vec3 a = glm::normalize(polygon[size_t(count - 1)]);
+    float integral = 0.0f;
+    for (int i = 0; i < count; ++i)
+    {
+        const glm::vec3 b = glm::normalize(polygon[size_t(i)]);
+        const glm::vec3 axis = glm::cross(a, b);
+        const float sine = glm::length(axis);
+        integral -= glm::dot(axis, n) * std::atan2(sine, glm::dot(a, b)) / std::max(sine, 1e-7f);
+        a = b;
+    }
+    const float fade = 1.0f - glm::smoothstep(0.65f * bound, bound, distance);
+    return glm::clamp(integral / glm::two_pi<float>(), 0.0f, 1.0f) * fade;
+}
+
+std::vector<std::array<float, 4>> PackInteriorWindows(const InteriorLight &light, glm::vec3 eye, float daylight,
+                                                      glm::vec3 sky, int most)
+{
+    const float t = glm::clamp(daylight, 0.0f, 1.0f);
+    const float intensity = glm::mix(light.window_night.intensity, light.window_day.intensity, t);
+    const float reach = glm::mix(light.window_night.reach, light.window_day.reach, t);
+    if (!(intensity > 0.0f) || light.windows.empty() || most <= 0)
+        return {{0.0f, 0.0f, 0.0f, 0.0f}};
+    // Nearest first by where each one's light begins for the eye (inside its reach: 0).
+    std::vector<std::pair<float, size_t>> order;
+    for (size_t i = 0; i < light.windows.size(); ++i)
+        order.push_back(
+            {std::max(glm::distance(eye, Middle(light.windows[i])) - Bound(light.windows[i], reach), 0.0f), i});
+    std::ranges::stable_sort(order);
+    order.resize(std::min(order.size(), size_t(most)));
+    const glm::vec3 colour = glm::max(sky, 0.0f) / std::max({sky.r, sky.g, sky.b, 1e-4f}) * intensity;
+    std::vector<std::array<float, 4>> rows{{colour.r, colour.g, colour.b, float(order.size())}};
+    for (const auto &[distance, i] : order)
+    {
+        const InteriorLight::Window &w = light.windows[i];
+        for (size_t c = 0; c < 4; ++c)
+            rows.push_back({w.corners[c].x, w.corners[c].y, w.corners[c].z, c == 0 ? Bound(w, reach) : 0.0f});
+    }
+    return rows;
 }
 
 } // namespace storm::fx

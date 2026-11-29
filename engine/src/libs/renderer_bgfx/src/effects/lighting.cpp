@@ -325,6 +325,7 @@ MapReaders DrawReadsMaps(const fx::Settings &settings, bool has_normal, bool cha
 void Lighting::configure(const fx::Settings &settings, const fx::RendererState &state, fx::LampDepth lamp_depth)
 {
     settings_ = settings;
+    interior_.set_windows(std::min<int>(settings.interior_windows, fx::kInteriorWindows));
     flags_ = settings.lighting_flags;
     lighting_ = (flags_ & (fx::kLightingPerPixel | fx::kLightingPoint)) != 0;
     coverage_ = state.alpha_to_coverage;
@@ -898,6 +899,10 @@ void Lighting::set_environment(const environment::State &state)
     environment_ = state;
     environment_set_ = true;
     interior_.set_periods(state.periods);
+    // A wall looking out sees half sky, half ground (the hemisphere ambient's mix at the horizon).
+    const glm::vec3 above = glm::sqrt(glm::max(state.ambient + state.sky_light, glm::vec3(0.0f)));
+    const glm::vec3 below = glm::sqrt(glm::max(state.ambient + state.ground, glm::vec3(0.0f)));
+    interior_.set_window_sky(state.twilight, 0.25f * (above + below) * (above + below));
     sway_time_ = static_cast<float>(std::fmod(
         std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(), kSwaySeconds));
 }

@@ -528,6 +528,18 @@ TEST_CASE("interior lighting volumes: keys and the engine's defaults")
     CHECK(lighting.volumes[1].tint_mix == 0.0f);
     CHECK(lighting.volumes[1].exposure_ev == 0.75f);
     CHECK(lighting.volumes[1].exterior_ev == 0.0f);
+    CHECK_FALSE(lighting.windows.enabled); // no window_lighting block: no window light
+    Report with_windows;
+    const InteriorLighting windows = ParseInteriorLighting(
+        R"({"volumes": [], "reversed_windows": [1, 4],
+            "window_lighting": {"enabled": true, "day": {"intensity": 20, "reach": 5}, "night": {"intensity": 1.5}}})",
+        with_windows);
+    REQUIRE(with_windows.ok());
+    CHECK(windows.windows.enabled);
+    CHECK(windows.windows.day_intensity == 20.0f);
+    CHECK(windows.windows.night_intensity == 1.5f);
+    CHECK(windows.windows.night_reach == 6.27f);
+    CHECK(windows.reversed_windows == std::vector<int>{1, 4});
     Report flat;
     ParseInteriorLighting(
         R"({"volumes": [{"id": "a", "position": [0, 0, 0], "rotation": [0, 0, 0], "size": [1, 0, 1]}]})", flat);

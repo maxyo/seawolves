@@ -299,7 +299,8 @@ void main()
     float ambientShade = occlusion * aoVolume;
     vec3 ambient = fxAmbient(N);
 #ifdef FX_FF_INTERIOR
-    ambient = ffInteriorAmbient(ambient, Pw, Nw, normalize(mul(u_fxLampView, vec4(N, 0.0)).xyz));
+    vec3 interiorN = normalize(mul(u_fxLampView, vec4(N, 0.0)).xyz);
+    ambient = ffInteriorAmbient(ambient, Pw, Nw, interiorN) + ffInteriorWindows(Pw, interiorN);
 #endif
     ambient *= ambientShade;
     vec3 color = base * (1.0 - metal) * (direct + ambient);

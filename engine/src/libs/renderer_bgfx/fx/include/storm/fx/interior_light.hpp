@@ -7,6 +7,10 @@
 #include <storm_glm.h>
 
 #include <array>
+#include <span>
+#include <string>
+#include <string_view>
+#include <utility>
 #include <vector>
 
 namespace storm::fx
@@ -31,7 +35,41 @@ struct InteriorLight
     float blend_distance = 0.5f, diffuse = 0.25f, tint_mix = 0.0f;
     glm::vec3 tint{1.0f, 0.84f, 0.68f};
     float exposure_ev = 0.75f; // added to the camera's exposure while the camera is inside, by its fade there
+    // The windows the daylight comes in through (InteriorWindows) and their light by day and by night: `intensity`
+    // times the share of the hemisphere the window takes up at a surface, out to `reach` metres from the window.
+    struct Window
+    {
+        std::array<glm::vec3, 4> corners; // in order around it; it lights the side cross(1 - 0, 2 - 0) points to
+    };
+    struct WindowLevel
+    {
+        float intensity = 0.0f, reach = 0.0f;
+    };
+    std::vector<Window> windows;
+    WindowLevel window_day, window_night;
 };
+
+// The most windows that light a frame (the rows of u_fxInterior after the first six: one and four a window).
+inline constexpr int kInteriorWindows = 8;
+
+// A place's windows from its locators of the group good_rays (name, position): ray_<number>_<1..4> are the corners
+// of window <number>, as Caribbean Legend marks them; `reversed`: the numbers of the windows whose corners run the
+// other way round. `problems`: every locator that is not a corner and every window without its four corners (left
+// out).
+std::vector<InteriorLight::Window> InteriorWindows(std::span<const std::pair<std::string, glm::vec3>> locators,
+                                                   std::span<const int> reversed, std::vector<std::string> &problems);
+
+// The share of the hemisphere above a surface at `p` with the normal `n` that the window takes up, cosine-weighted
+// (0..1), as that game lights by its windows: none behind the window or beyond its corners' distance from its middle
+// plus `reach`, fading out over the last 35 % of that. ffInteriorWindow of ff_interior.sh mirrors it.
+float WindowFormFactor(const InteriorLight::Window &window, float reach, glm::vec3 p, glm::vec3 n);
+
+// u_fxInterior's rows from the seventh on for this frame: the light's colour (`sky` the sky's light on a wall looking
+// out, taken at its brightest channel 1) times the windows' intensity at `daylight` (0 night .. 1 day), w how many
+// windows follow; then per window its corners, the first one's w where its light ends. Of more than `most` windows
+// those whose light begins nearest to `eye`. No windows, or no intensity: one row of zeros.
+std::vector<std::array<float, 4>> PackInteriorWindows(const InteriorLight &light, glm::vec3 eye, float daylight,
+                                                      glm::vec3 sky, int most);
 
 // The world directions of a box's axes turned by Euler angles in degrees about x, y and z, as Caribbean Legend turns
 // its volumes (y alone: x goes to (cos y, 0, -sin y)).

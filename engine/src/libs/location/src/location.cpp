@@ -12,6 +12,8 @@
 #include <string>
 #include <unordered_set>
 #include <optional>
+#include <span>
+#include <utility>
 #include <memory>
 #include <cstring>
 #include <algorithm>
@@ -127,8 +129,10 @@ std::optional<std::string> ReadGameFile(const std::string &file)
 }
 
 // The game's own interior light: <folder>_interior_lighting.json beside the models with the probes its
-// .irradiance baked for the volume (Caribbean Legend). Nullopt when the place has none or a file is malformed (said).
-std::optional<storm::fx::InteriorLight> LoadInteriorLight(std::string_view models_dir)
+// .irradiance baked for the volume (Caribbean Legend), and its windows from the locators of the group good_rays
+// (`rays`: name and position). Nullopt when the place has none or a file is malformed (said).
+std::optional<storm::fx::InteriorLight> LoadInteriorLight(std::string_view models_dir,
+                                                         std::span<const std::pair<std::string, glm::vec3>> rays)
 {
     namespace sd = storm::scene_data;
     while (!models_dir.empty() && (models_dir.back() == '\\' || models_dir.back() == '/'))
@@ -195,7 +199,17 @@ std::optional<storm::fx::InteriorLight> LoadInteriorLight(std::string_view model
                                glm::vec3{p.l1[2][0], p.l1[2][1], p.l1[2][2]}},
                               p.valid});
     }
-    spdlog::info("location: interior light of {} ({} x {} x {} probes)", base, out.dims[0], out.dims[1], out.dims[2]);
+    if (lighting.windows.enabled)
+    {
+        std::vector<std::string> problems;
+        out.windows = storm::fx::InteriorWindows(rays, lighting.reversed_windows, problems);
+        for (const std::string &problem : problems)
+            spdlog::error("location: {}: {}", base, problem);
+        out.window_day = {lighting.windows.day_intensity, lighting.windows.day_reach};
+        out.window_night = {lighting.windows.night_intensity, lighting.windows.night_reach};
+    }
+    spdlog::info("location: interior light of {} ({} x {} x {} probes, {} windows)", base, out.dims[0], out.dims[1],
+                 out.dims[2], out.windows.size());
     return out;
 }
 } // namespace
@@ -349,7 +363,15 @@ void Location::ReportGeometry()
                         &c = ptc.vertex[ptc.triangle[t].i[2]];
         walk.push_back({(a.x + b.x + c.x) / 3.0f, (a.y + b.y + c.y) / 3.0f, (a.z + b.z + c.z) / 3.0f});
     }
-    const std::optional<storm::fx::InteriorLight> interior_light = LoadInteriorLight(model.ModelsPath());
+    std::vector<std::pair<std::string, glm::vec3>> rays;
+    if (LocatorArray *group = FindLocatorsGroup("good_rays"))
+        for (int32_t i = 0; i < group->Num(); ++i)
+        {
+            glm::vec3 at{};
+            if (group->GetLocatorPos(i, at.x, at.y, at.z))
+                rays.emplace_back(group->LocatorName(i), at);
+        }
+    const std::optional<storm::fx::InteriorLight> interior_light = LoadInteriorLight(model.ModelsPath(), rays);
     storm::render::SetEffectsLocationGeometry({id ? id : "", positions, colors, uvs, indices, surfaces, interior, lo, hi,
                                                walk, interior_light ? &*interior_light : nullptr});
 }

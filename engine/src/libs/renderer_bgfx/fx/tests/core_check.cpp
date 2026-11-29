@@ -2334,6 +2334,46 @@ void CheckInteriorLight()
     CHECK(Near(half[(2 * 2 + 0) * 4 + 1], 0.4f, 1e-6f));
     // Probe 1, inside a wall by day: only the night's half counts, and its validity says so.
     CHECK(Near(half[4], 0.1f, 1e-6f) && Near(half[7], 0.5f, 1e-6f));
+
+    // Windows from the good_rays locators: four corners a window, a reversed one lights the other side; what is not
+    // a corner and a window short of one are said and left out.
+    std::vector<std::string> problems;
+    const std::vector<std::pair<std::string, glm::vec3>> rays{
+        {"ray_02_1", {-1, -1, 0}}, {"ray_02_2", {1, -1, 0}}, {"ray_02_3", {1, 1, 0}}, {"ray_02_4", {-1, 1, 0}},
+        {"ray_7_1", {4, -1, 0}},   {"ray_7_2", {6, -1, 0}},  {"ray_7_3", {6, 1, 0}},  {"ray_7_4", {4, 1, 0}},
+        {"ray_9_1", {0, 0, 0}},    {"ray_9_2", {0, 0, 0}},   {"lamp_1", {0, 0, 0}},   {"ray_x_1", {0, 0, 0}}};
+    const int reversed[] = {7};
+    light.windows = InteriorWindows(rays, reversed, problems);
+    CHECK(problems.size() == 3);
+    CHECK(light.windows.size() == 2);
+    if (light.windows.size() != 2)
+        return;
+    // A 2 x 2 m window a metre in front of a surface that faces its middle fills 0.5541 of its hemisphere (the
+    // view factor of a point to a parallel square, four corner terms of 0.13853).
+    const InteriorLight::Window &square = light.windows[0];
+    CHECK(Near(WindowFormFactor(square, 10.0f, {0, 0, 1}, {0, 0, -1}), 0.5541f, 2e-4f));
+    CHECK(WindowFormFactor(square, 10.0f, {0, 0, -1}, {0, 0, 1}) == 0.0f);          // behind the window
+    CHECK(WindowFormFactor(square, 10.0f, {0, 0, 1}, {0, 0, 1}) == 0.0f);           // a surface that faces away
+    CHECK(WindowFormFactor(light.windows[1], 10.0f, {5, 0, -1}, {0, 0, 1}) > 0.5f); // the reversed one lights -z
+    // A floor under it sees the half above its plane; the light ends at the corners' distance plus the reach.
+    const float floor_share = WindowFormFactor(square, 10.0f, {0, 0, 1}, {0, 1, 0});
+    CHECK((floor_share > 0.05f && floor_share < 0.2f));
+    const float bound = std::sqrt(2.0f) + 3.0f;
+    CHECK(WindowFormFactor(square, 3.0f, {0, 0, bound + 0.01f}, {0, 0, -1}) == 0.0f);
+    CHECK(WindowFormFactor(square, 3.0f, {0, 0, 0.9f * bound}, {0, 0, -1}) > 0.0f);
+    // The frame's rows: the day's intensity on the sky's colour at its brightest channel 1, the nearest windows.
+    light.window_day = {20.0f, 2.0f};
+    light.window_night = {2.0f, 5.0f};
+    const auto rows = PackInteriorWindows(light, {5, 0, -1}, 1.0f, {0.1f, 0.2f, 0.4f}, 1);
+    CHECK(rows.size() == 5);
+    if (rows.size() != 5)
+        return;
+    CHECK(Near(rows[0][0], 5.0f, 1e-5f) && Near(rows[0][2], 20.0f, 1e-5f) && rows[0][3] == 1.0f);
+    CHECK(rows[1][0] == 4.0f); // the window beside the eye, not the first of the list
+    CHECK(Near(rows[1][3], std::sqrt(2.0f) + 2.0f, 1e-5f));
+    CHECK(Near(PackInteriorWindows(light, {0, 0, 0}, 0.0f, {1, 1, 1}, 8)[0][0], 2.0f, 1e-6f)); // by night
+    light.window_day = light.window_night = {};
+    CHECK(PackInteriorWindows(light, {0, 0, 0}, 1.0f, {1, 1, 1}, 8).size() == 1); // no light: no windows
 }
 
 void CheckLampShadows()

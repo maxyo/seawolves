@@ -20,6 +20,7 @@ Settings Settings::FromPreset(QualityPreset preset)
     s.sea_specular = true; // the sun's glint is the sea's sun road (the game's own) on every preset
     if (preset == QualityPreset::Low)
     {
+        s.interior_windows = 2;
         s.render_height = kLowRenderHeight;
         s.far_lod_pixels = 2.f;
         return s;
@@ -81,6 +82,7 @@ Settings Settings::FromPreset(QualityPreset preset)
         // Both with a filtered shadow: a second lamp's one-tap shadow shows as a hard line on a character walking
         // between two lamps.
         s.lamp_per_pixel = 2;
+        s.interior_windows = 4;
         s.lamp_filtered = 2;
         s.lamp_reach_light = s.lamp_shadow_light = 2.0f / 255.0f; // no visible change
         s.wet_surfaces = 1;

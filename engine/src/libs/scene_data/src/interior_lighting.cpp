@@ -117,6 +117,37 @@ InteriorLighting ParseInteriorLighting(std::string_view json, Report &report)
     reader.Object(root, "$", [&](const std::string &key, const Json &value, const std::string &path) {
         if (key == "version")
             return reader.Int(value, path, out.version), true;
+        if (key == "window_lighting")
+        {
+            out.windows.enabled = true;
+            reader.Object(value, path, [&](const std::string &k, const Json &v, const std::string &child) {
+                if (k == "enabled")
+                    return reader.Bool(v, child, out.windows.enabled), true;
+                if (k != "day" && k != "night")
+                    return false;
+                float &intensity = k == "day" ? out.windows.day_intensity : out.windows.night_intensity;
+                float &reach = k == "day" ? out.windows.day_reach : out.windows.night_reach;
+                reader.Object(v, child, [&](const std::string &field, const Json &number, const std::string &at) {
+                    if (field != "intensity" && field != "reach")
+                        return false;
+                    float &target = field == "intensity" ? intensity : reach;
+                    reader.Float(number, at, target);
+                    if (target < 0.0f)
+                        reader.Error(at, "must not be negative");
+                    return true;
+                });
+                return true;
+            });
+            return true;
+        }
+        if (key == "reversed_windows")
+        {
+            if (!value.is_array())
+                return reader.Error(path, "expected a list of window numbers"), true;
+            for (size_t i = 0; i < value.size(); ++i)
+                reader.Int(value[i], path + "[" + std::to_string(i) + "]", out.reversed_windows.emplace_back());
+            return true;
+        }
         if (key != "volumes")
             return false;
         if (!value.is_array())
