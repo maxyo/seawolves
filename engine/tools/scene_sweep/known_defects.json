@@ -284,9 +284,58 @@
     {
       "game": "Caribbean Legend",
       "scene": "*",
-      "file": "Resource/Models/Locations/Town_Martinique/Town/Martinique_object.gm and Resource/INI/location_objects.json",
-      "error": "LocationObjects: container 'Martinique_object': group 'Plank06' is not in location_objects.json",
-      "reason": "The town's object container places locators of the group Plank06; the game's object library defines Plank_01, PlankBalk_06 and others but no Plank06. The game's own engine reports the same (its LocationObjects message that a container's group is not present in the library) and places nothing there. Shown wherever the town loads (the sweep returns to it from the sea)."
+      "file": "Resource/Models/Locations/Town_Guadeloupe/Town/Guadeloupe_object.gm (object containers); Resource/INI/location_objects.json",
+      "error": "group 'BarrelBig01' is not in location_objects.json",
+      "reason": "The object container places locators of the group BarrelBig01, which the game's object library does not define (checked by reading every container's locator groups against the library's keys). The game's own engine reports the same (its LocationObjects message that a container's group is not present in the library) and places nothing there."
+    },
+    {
+      "game": "Caribbean Legend",
+      "scene": "*",
+      "file": "Resource/Models/Locations/Town_Curacao/Town/curacao_object.gm (object containers); Resource/INI/location_objects.json",
+      "error": "group 'BasketOld01_legacy' is not in location_objects.json",
+      "reason": "The object container places locators of the group BasketOld01_legacy, which the game's object library does not define (checked by reading every container's locator groups against the library's keys). The game's own engine reports the same (its LocationObjects message that a container's group is not present in the library) and places nothing there."
+    },
+    {
+      "game": "Caribbean Legend",
+      "scene": "*",
+      "file": "Resource/Models/Locations/Inside/BigHouse03/BigHouse03_object.gm and Resource/Models/Locations/Inside/Tavern11/Tavern11_object.gm and Resource/Models/Locations/Inside/churchInside2/churchinside2_object.gm and Resource/Models/Locations/Inside/churchInside3/churchInside3_object.gm (object containers); Resource/INI/location_objects.json",
+      "error": "group 'CandleWall_02' is not in location_objects.json",
+      "reason": "The object container places locators of the group CandleWall_02, which the game's object library does not define (checked by reading every container's locator groups against the library's keys). The game's own engine reports the same (its LocationObjects message that a container's group is not present in the library) and places nothing there."
+    },
+    {
+      "game": "Caribbean Legend",
+      "scene": "*",
+      "file": "Resource/Models/Locations/Town_Guadeloupe/Town/Guadeloupe_object.gm (object containers); Resource/INI/location_objects.json",
+      "error": "group 'Canopy1' is not in location_objects.json",
+      "reason": "The object container places locators of the group Canopy1, which the game's object library does not define (checked by reading every container's locator groups against the library's keys). The game's own engine reports the same (its LocationObjects message that a container's group is not present in the library) and places nothing there."
+    },
+    {
+      "game": "Caribbean Legend",
+      "scene": "*",
+      "file": "Resource/Models/Locations/Test_Location/Test_Location_object.gm (object containers); Resource/INI/location_objects.json",
+      "error": "group 'Closet_09' is not in location_objects.json",
+      "reason": "The object container places locators of the group Closet_09, which the game's object library does not define (checked by reading every container's locator groups against the library's keys). The game's own engine reports the same (its LocationObjects message that a container's group is not present in the library) and places nothing there."
+    },
+    {
+      "game": "Caribbean Legend",
+      "scene": "*",
+      "file": "Resource/Models/Locations/Test_Location/Test_Location_object.gm (object containers); Resource/INI/location_objects.json",
+      "error": "group 'Closet_10' is not in location_objects.json",
+      "reason": "The object container places locators of the group Closet_10, which the game's object library does not define (checked by reading every container's locator groups against the library's keys). The game's own engine reports the same (its LocationObjects message that a container's group is not present in the library) and places nothing there."
+    },
+    {
+      "game": "Caribbean Legend",
+      "scene": "*",
+      "file": "Resource/Models/Locations/Town_Martinique/Town/Martinique_object.gm (object containers); Resource/INI/location_objects.json",
+      "error": "group 'Plank06' is not in location_objects.json",
+      "reason": "The object container places locators of the group Plank06, which the game's object library does not define (checked by reading every container's locator groups against the library's keys). The game's own engine reports the same (its LocationObjects message that a container's group is not present in the library) and places nothing there."
+    },
+    {
+      "game": "Caribbean Legend",
+      "scene": "*",
+      "file": "Resource/Models/Locations/Test_Location/Test_Location_object.gm (object containers); Resource/INI/location_objects.json",
+      "error": "group 'Shelves_01' is not in location_objects.json",
+      "reason": "The object container places locators of the group Shelves_01, which the game's object library does not define (checked by reading every container's locator groups against the library's keys). The game's own engine reports the same (its LocationObjects message that a container's group is not present in the library) and places nothing there."
     },
     {
       "game": "Caribbean Legend",
