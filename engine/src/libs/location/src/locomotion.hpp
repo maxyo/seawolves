@@ -152,6 +152,34 @@ struct WorldVector
 };
 WorldVector worldTravel(MoveDir dir, float ay);
 
+// Where a directional mover travels this frame, the one direction the playing clip's speed goes along (CL's direction
+// code, 0x140618cb0 and 0x140614dd0): a fight-mode switch or an aimed walk keeps the wanted direction, a swimmer swims
+// forward with or without a key held (the heading steers), any other priority action stands, a raised block walks
+// its own way, otherwise the legs' stride.
+struct TravelSources
+{
+    std::optional<MoveDir> modeClip; // a fight-mode switch clip plays as the priority action
+    std::optional<MoveDir> aimWalk;  // the aim is held
+    bool swimming = false;
+    bool priorityAction = false;
+    MoveDir block = MoveDir::none;
+    MoveDir stride = MoveDir::none;
+};
+constexpr MoveDir travelDir(const TravelSources &s)
+{
+    if (s.modeClip)
+        return *s.modeClip;
+    if (s.aimWalk)
+        return *s.aimWalk;
+    if (s.priorityAction)
+        return MoveDir::none;
+    if (s.swimming)
+        return MoveDir::forward;
+    if (s.block != MoveDir::none)
+        return s.block;
+    return s.stride;
+}
+
 // The names the games' scripts give the actions: attribute "fight_back-left_run", ani action "fight back-left run".
 std::string_view dirName(MoveDir dir);
 std::string_view gaitName(Gait gait);

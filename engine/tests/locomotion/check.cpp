@@ -1,7 +1,7 @@
 // Directional locomotion (src/libs/location/src/locomotion.hpp): which direction an input asks for, where a direction
-// takes the mover, the action names the scripts set, the clips' speed curves and the legs' state; the fight input
-// (fight_input.hpp): the classic scheme's strikes and the broken block's clip order; the aim of a firearm (aiming.hpp)
-// and where a grapeshot's shards go (shot_pattern.hpp).
+// takes the mover and which direction its clip travels, the action names the scripts set, the clips' speed curves and
+// the legs' state; the fight input (fight_input.hpp): the classic scheme's strikes and the broken block's clip order;
+// the aim of a firearm (aiming.hpp) and where a grapeshot's shards go (shot_pattern.hpp).
 #include "aiming.hpp"
 #include "fight_input.hpp"
 #include "locomotion.hpp"
@@ -72,6 +72,35 @@ TEST_CASE("locomotion.world")
     REQUIRE(near(worldTravel(MoveDir::back, quarter), -1.0f, 0.0f));
     REQUIRE(near(worldTravel(MoveDir::right, quarter), 0.0f, -1.0f));
     REQUIRE(near(worldTravel(MoveDir::none, quarter), 0.0f, 0.0f));
+}
+
+TEST_CASE("locomotion.travel")
+{
+    TravelSources s;
+    // The legs, or a raised block walking its own way.
+    s.stride = MoveDir::left;
+    REQUIRE(travelDir(s) == MoveDir::left);
+    s.block = MoveDir::back;
+    REQUIRE(travelDir(s) == MoveDir::back);
+    // A swimmer swims forward without a stride, with no key held or another one.
+    s = TravelSources{};
+    s.swimming = true;
+    REQUIRE(travelDir(s) == MoveDir::forward);
+    s.stride = MoveDir::back;
+    REQUIRE(travelDir(s) == MoveDir::forward);
+    // A priority action stands, in the water too, but a fight-mode switch or an aimed walk keeps the wanted way.
+    s.priorityAction = true;
+    REQUIRE(travelDir(s) == MoveDir::none);
+    s.swimming = false;
+    s.stride = MoveDir::forward;
+    REQUIRE(travelDir(s) == MoveDir::none);
+    s.modeClip = MoveDir::right;
+    REQUIRE(travelDir(s) == MoveDir::right);
+    s.modeClip.reset();
+    s.aimWalk = MoveDir::none;
+    REQUIRE(travelDir(s) == MoveDir::none);
+    s.aimWalk = MoveDir::backLeft;
+    REQUIRE(travelDir(s) == MoveDir::backLeft);
 }
 
 TEST_CASE("locomotion.names")

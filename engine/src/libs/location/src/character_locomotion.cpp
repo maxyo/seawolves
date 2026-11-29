@@ -87,13 +87,17 @@ MoveDir Character::BlockDir() const
 
 MoveDir Character::TravelDir() const
 {
+    TravelSources s;
     if (modeClip != ModeClip::none && priorityAction.name)
-        return modeClipDir;
+        s.modeClip = modeClipDir;
     if (aimClip == AimClip::hold)
-        return aimWalkDir;
+        s.aimWalk = aimWalkDir;
+    s.swimming = isSwim;
+    s.priorityAction = priorityAction.name != nullptr;
     if (fgtCurType == fgt_block && fgtCurIndex > 0)
-        return static_cast<MoveDir>(fgtCurIndex);
-    return stride.dir;
+        s.block = static_cast<MoveDir>(fgtCurIndex);
+    s.stride = stride.dir;
+    return travelDir(s);
 }
 
 void Character::StartMove(const MoveIntent &intent)
@@ -147,9 +151,10 @@ bool Character::SwimSprinting() const
     return isSwim && isMove && sprinting && !overload && swimSprint.name && swimSprint.inAnimation;
 }
 
+// Wading deeper than the run line walks: neither a run nor a sprint (CL's gait 0x140618af0 refuses both there)
 Gait Character::DirectionalGait(MoveDir dir) const
 {
-    return gaitFor(dir, IsRun(), sprinting && !overload);
+    return gaitFor(dir, IsRun(), sprinting && !overload && !isRunDisable);
 }
 
 Character::ActionMove *Character::DirectionalClip(Gait &gait)
