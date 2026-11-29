@@ -969,6 +969,16 @@ DATA *COMPILER::BC_CallIntFunction(uint32_t func_code, DATA *&pVResult, uint32_t
             pVResult = pV;
             return pV;
         }
+        // A negative start is no position in the text (the unsigned loop below would read before it); the result is
+        // that of a start beyond the text.
+        if (TempLong1 < 0)
+        {
+            SetError("%s: negative start %d", IntFuncTable[func_code].pName, TempLong1);
+            pV = SStack.Push();
+            pV->Set(-1);
+            pVResult = pV;
+            return pV;
+        }
         slen = strlen(pChar);
         slen2 = strlen(pChar2);
         if (slen < slen2)
