@@ -129,6 +129,49 @@ CREATE_SCRIPTLIBRIARY(script_check_test_library)
 
 namespace
 {
+// ScriptCheckAnswers: an entity whose messages answer as the engine's entities do, through ProcessMessage's 64 bits:
+// message 1 a signed "none" (-1), message 2 an unsigned 32-bit value (a colour 0xFFFFFFFF), message 3 the int argument.
+class ScriptCheckAnswers final : public Entity
+{
+  public:
+    bool Init() override
+    {
+        return true;
+    }
+    void ProcessStage(Stage, uint32_t) override
+    {
+    }
+    uint64_t ProcessMessage(MESSAGE &message) override
+    {
+        switch (message.Long())
+        {
+        case 1:
+            return None();
+        case 2:
+            return Colour();
+        case 3:
+            return message.Long();
+        default:
+            return 0;
+        }
+    }
+
+  private:
+    static int32_t None()
+    {
+        return -1;
+    }
+    static uint32_t Colour()
+    {
+        return 0xFFFFFFFF;
+    }
+};
+} // namespace
+
+CREATE_CLASS(ScriptCheckAnswers)
+
+namespace
+{
 // The texts of the script tests: each "text" is one request to the running scripts, so that the cases check what
 // the localisation natives read and call. "player:<path>", "npc:<path>", "context:<path>" read an attribute,
 // "call:<function>:<argument>" calls a script function with a text and a reference to the context, "define:<name>"
