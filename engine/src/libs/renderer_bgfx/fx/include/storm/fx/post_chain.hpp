@@ -52,6 +52,14 @@ class PostChain
         // A game's ACES camera (Settings::tonemap and scene_grading): replaces our tone curve and the scene grade; the
         // table then maps the log of the scene's light (FX_ACES). Followed like the scene grade.
         std::optional<AcesCamera> aces;
+        // A game's bloom of the hour (its lighting presets), only with `aces` (it acts on the scene's light): its
+        // bright pass with a soft knee of threshold * soft_threshold below the threshold, and its composite, which
+        // replaces kGameBloomShare of the picture by the glow times the intensity.
+        struct GameBloom
+        {
+            float intensity = 0.0f, threshold = 1.0f, soft_threshold = 1.0f;
+        };
+        std::optional<GameBloom> game_bloom;
         // A cut (location loaded, interior entered, the camera jumped): the scene grade is applied in this
         // frame instead of being followed in the background.
         bool scene_cut = false;
@@ -66,6 +74,7 @@ class PostChain
         } wobble;
     };
     static constexpr int kLutSlicesPerFrame = 2;
+    static constexpr float kGameBloomShare = 0.04f; // Caribbean Legend's bloom.frag
 
     PostChain() = default;
     ~PostChain();
@@ -131,7 +140,7 @@ class PostChain
     // destroyed with the last chain that uses them.
     struct Programs
     {
-        static constexpr int kCount = 20;
+        static constexpr int kCount = 21;
         std::array<bgfx::ProgramHandle, kCount> handles{};
         Programs()
         {
@@ -157,6 +166,7 @@ class PostChain
     SceneLook lut_scene_{};
     SceneLook pending_scene_{}; // the scene's look being built into pending_texels_
     bool aces_seen_ = false;    // a frame asked for an ACES camera: Prepare makes its composite too
+    bool game_bloom_seen_ = false;
     std::vector<uint8_t> pending_texels_;
     int pending_slice_ = -1; // next blue slice to build; -1: no rebuild in progress
     uint32_t frame_counter_ = 0;

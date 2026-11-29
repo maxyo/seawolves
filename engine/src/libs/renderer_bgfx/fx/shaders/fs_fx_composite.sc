@@ -7,7 +7,8 @@ $input v_uv
 SAMPLER2D(s_fxScene, 0);
 SAMPLER2D(s_fxBloomTex, 1);
 SAMPLER3D(s_fxLut, 2);
-uniform vec4 u_fxTone; // x: exposure * mid-grey bias, y: curve strength, z: bloom intensity, w: exposure
+uniform vec4 u_fxTone; // x: exposure * mid-grey bias, y: curve strength (FX_ACES: the share the bloom replaces), z: bloom
+                       // intensity, w: exposure
 uniform vec4 u_fxLut;  // x: (N - 1) / N, y: 0.5 / N, z: log2 of the ACES table's darkest light, w: 1 / its stops
 uniform vec4 u_fxDither; // x: amplitude (0 = off), y: noise seed (changes every frame)
 
@@ -18,7 +19,7 @@ void main()
     vec3 lin = fxDecode(c);
     vec3 light = fxExpandLdr(lin);
 #ifdef FX_BLOOM
-    light += fxBloomDecode(texture2D(s_fxBloomTex, v_uv).rgb) * u_fxTone.z;
+    light = light * (1.0 - u_fxTone.y) + fxBloomDecode(texture2D(s_fxBloomTex, v_uv).rgb) * u_fxTone.z;
 #endif
     c = clamp((log2(max(light * u_fxTone.x, vec3_splat(1e-10))) - vec3_splat(u_fxLut.z)) * u_fxLut.w, 0.0, 1.0);
 #elif defined(FX_BLOOM) || defined(FX_TONEMAP)

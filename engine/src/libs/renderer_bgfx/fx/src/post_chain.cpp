@@ -32,6 +32,16 @@ bool NeedsComposite(const Settings &s)
     return !rest.PostIsIdentity();
 }
 
+// The frame's ACES camera is drawn (and with it the game's bloom).
+bool DrawsAces(const Settings &s, const PostChain::Frame &frame)
+{
+    return s.scene_grading && s.tonemap && frame.aces;
+}
+const PostChain::Frame::GameBloom *GameBloomOf(const Settings &s, const PostChain::Frame &frame)
+{
+    return DrawsAces(s, frame) && frame.game_bloom ? &*frame.game_bloom : nullptr;
+}
+
 enum ProgramIndex
 {
     kCopy,
@@ -50,15 +60,19 @@ enum ProgramIndex
     kFlare,     // vs_fx_sprite + fs_fx_sprite
     kEasuDepth, // + the scene's depth (Frame::scene_depth)
     kRcasDepth,
+    kBloomPrefilterGame, // the game's bright pass (Frame::game_bloom)
 };
 
 constexpr const char *kFragmentNames[] = {
-    "fs_fx_copy",         "fs_fx_bloom_prefilter", "fs_fx_bloom_down",   "fs_fx_bloom_up",     "fs_fx_shafts",
-    "fs_fx_composite",    "fs_fx_composite_b",     "fs_fx_composite_t",  "fs_fx_composite_bt", "fs_fx_composite_a",
-    "fs_fx_composite_ab", "fs_fx_smaa_edges",      "fs_fx_smaa_weights", "fs_fx_smaa_blend",   "fs_fx_easu",
-    "fs_fx_rcas",         "fs_fx_wobble",          "fs_fx_sprite",       "fs_fx_easu_depth",   "fs_fx_rcas_depth",
+    "fs_fx_copy",         "fs_fx_bloom_prefilter", "fs_fx_bloom_down",
+    "fs_fx_bloom_up",     "fs_fx_shafts",          "fs_fx_composite",
+    "fs_fx_composite_b",  "fs_fx_composite_t",     "fs_fx_composite_bt",
+    "fs_fx_composite_a",  "fs_fx_composite_ab",    "fs_fx_smaa_edges",
+    "fs_fx_smaa_weights", "fs_fx_smaa_blend",      "fs_fx_easu",
+    "fs_fx_rcas",         "fs_fx_wobble",          "fs_fx_sprite",
+    "fs_fx_easu_depth",   "fs_fx_rcas_depth",      "fs_fx_bloom_prefilter_g",
 };
-static_assert(std::size(kFragmentNames) == kRcasDepth + 1);
+static_assert(std::size(kFragmentNames) == kBloomPrefilterGame + 1);
 
 constexpr uint64_t kWriteColor = BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A;
 // The scene's depth into the target's: every pixel, whatever was there (Frame::scene_depth).
@@ -156,7 +170,7 @@ bool PostChain::Prepare(const Settings &settings, int &budget)
     // The programs Submit() picks for these settings (a frame with the scene depth and the sun on screen).
     // A set over the program enum, not a list: it holds every program at most once, so no preset can overflow it.
     // std::bitset::set checks the index, so a new program past kCount fails loudly instead of writing the stack.
-    static_assert(Programs::kCount == kRcasDepth + 1, "Programs::kCount must cover the program enum");
+    static_assert(Programs::kCount == kBloomPrefilterGame + 1, "Programs::kCount must cover the program enum");
     std::bitset<Programs::kCount> needed;
     needed.set(kWobble); // underwater, on every preset
     needed.set(kCopy);   // a frame at the display size without post effects (or a scale that is 1 there)
@@ -172,6 +186,8 @@ bool PostChain::Prepare(const Settings &settings, int &budget)
         if (settings.bloom)
         {
             needed.set(kBloomPrefilter);
+            if (game_bloom_seen_)
+                needed.set(kBloomPrefilterGame);
             needed.set(kBloomDown);
             needed.set(kBloomUp);
             if (settings.sun_shafts)
@@ -246,7 +262,7 @@ void PostChain::EnsureSmaaTables()
 void PostChain::EnsureLut(const Settings &settings, const Frame &frame)
 {
     SceneLook scene;
-    if (settings.scene_grading && settings.tonemap && frame.aces)
+    if (DrawsAces(settings, frame))
         scene.aces = frame.aces;
     else if (settings.scene_grading)
         scene.grade = frame.scene_grade;
@@ -398,10 +414,13 @@ int PostChain::SubmitBloom(const Settings &settings, const Frame &frame, bgfx::V
         EnsureTarget(bloom_[i], width >> i, height >> i);
 
     SetupView(view, "fx bloom bright", bloom_[0].fb, bloom_[0].width, bloom_[0].height, true);
-    const float threshold = std::clamp(settings.bloom_threshold, 0.0f, 0.98f);
-    const float prefilter[4] = {1.0f / frame.scene_width, 1.0f / frame.scene_height, threshold,
-                                std::clamp(settings.bloom_knee, 0.0f, 1.0f) * threshold};
-    const bgfx::ProgramHandle bright = Program(kBloomPrefilter);
+    const PostChain::Frame::GameBloom *game = GameBloomOf(settings, frame);
+    const float threshold = game ? game->threshold : std::clamp(settings.bloom_threshold, 0.0f, 0.98f);
+    const float knee =
+        game ? game->threshold * game->soft_threshold : std::clamp(settings.bloom_knee, 0.0f, 1.0f) * threshold;
+    const float prefilter[4] = {1.0f / frame.scene_width, 1.0f / frame.scene_height, threshold, knee};
+    game_bloom_seen_ = game_bloom_seen_ || game;
+    const bgfx::ProgramHandle bright = Program(game ? kBloomPrefilterGame : kBloomPrefilter);
     bgfx::setUniform(u_bloom_, prefilter);
     bgfx::setTexture(0, s_scene_, frame.scene_color, kClampLinear);
     SubmitScreenTriangle(view++, bright, kWriteColor);
@@ -450,9 +469,14 @@ void PostChain::SubmitComposite(const Settings &settings, const Frame &frame, bg
     const bool aces = lut_scene_.aces.has_value();
     const bgfx::ProgramHandle composite = Program(
         aces ? kCompositeAces + (levels > 0 ? 1 : 0) : kComposite + (levels > 0 ? 1 : 0) + (settings.tonemap ? 2 : 0));
+    // The game's bloom replaces this share of the picture by the glow times its intensity (its own engine's
+    // composite); ours adds the glow.
+    const PostChain::Frame::GameBloom *game = GameBloomOf(settings, frame);
     const float tone[4] = {settings.exposure * (aces ? 1.0f : TonemapExposureBias()),
-                           std::clamp(settings.tonemap_strength, 0.0f, 1.0f), settings.bloom_intensity,
-                           settings.exposure};
+                           game   ? kGameBloomShare
+                           : aces ? 0.0f
+                                  : std::clamp(settings.tonemap_strength, 0.0f, 1.0f),
+                           game ? kGameBloomShare * game->intensity : settings.bloom_intensity, settings.exposure};
     const float lut[4] = {static_cast<float>(kDefaultLutSize - 1) / kDefaultLutSize, 0.5f / kDefaultLutSize,
                           kAcesLutLog2Min, 1.0f / (kAcesLutLog2Max - kAcesLutLog2Min)};
     bgfx::setUniform(u_tone_, tone);

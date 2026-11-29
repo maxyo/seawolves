@@ -4,6 +4,8 @@
 
 **Русский**
 
+- Caribbean Legend: свечение ярких мест (bloom) по часам — как в самой игре: порог, мягкость и сила из её пресетов
+  освещения мест (ночью в городе порог ниже).
 - Caribbean Legend: дымка у земли и над морем окрашена так, как в самой игре: её цвет из настроек времени суток больше
   не умножается на оттенок, а днём к нему добавляется свет неба — даль днём светлая, вечером тёплая.
 - Caribbean Legend: тон и цвет картинки по часам суток — как в самой игре: её кривая ACES с контрастом, насыщенностью
@@ -309,6 +311,8 @@
 
 **English**
 
+- Caribbean Legend: the glow of bright places (bloom) per hour as in the game itself: threshold, softness and strength
+  from its places' lighting presets (lower threshold at night in towns).
 - Caribbean Legend: the height haze over land and sea is coloured as in the game itself: the period's colour is no
   longer multiplied by its tint, and by day the sky's light is added to it, so the distance is pale by day and warm at
   dusk.

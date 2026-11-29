@@ -616,6 +616,9 @@ uint16_t Host::submit_post(const PostTargets &targets)
         const environment::CameraGrade &c = *env_.grade;
         frame.aces =
             fx::AcesCamera{c.contrast, c.saturation, c.temperature, c.tint, c.color_filter, c.lift, c.gamma, c.gain};
+        if (env_.bloom_intensity > 0.0f)
+            frame.game_bloom =
+                fx::PostChain::Frame::GameBloom{env_.bloom_intensity, env_.bloom_threshold, env_.bloom_soft};
     }
     else if (settings_.scene_grading)
         frame.scene_grade = fx::SceneGrade(sky_state(), env_.overcast, weather ? 0.0f : 1.0f);
