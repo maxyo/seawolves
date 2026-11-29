@@ -79,6 +79,8 @@ uniform vec4 u_seaFx[7];
 #define SEA_MOON_LOBES 8.0
 // The water's own roughness, into which the foam's blends (the material brightness of the whitecaps' colour).
 #define SEA_WATER_ROUGHNESS 0.24
+// The water look's slope compression (that engine's normal_slope_compression).
+#define SEA_SLOPE_COMPRESSION 1.33
 // The fixed-function finish (fog, alpha test); the technique has no vertex specular to add. Fog mode 5 (the scene's
 // height fog, ff_finish.sh) reads the distance and height in v_fog; any other the sea's own fog factor (v_foam.x).
 #define seaFinish(color) ffFinishWith(color, u_ffFs[1].w > 4.5 ? v_fog : vec4(v_foam.x, v_fog.yzw), v_texcoord0.xy, vec3_splat(0.0))
@@ -545,7 +547,12 @@ void main()
     // The wake's churned water damps the waves' slopes.
     slope *= vec4(vec2_splat(1.0 - 0.6 * wake.y), vec2_splat(1.0 - 0.8 * wake.y));
 
-    vec3 n = normalize(vec3(-slope.x, 1.0, -slope.y));
+    // The water look's normal: the game's engine compresses the summed slope (|s| / (1 + 1.33 |s|)) before it lights,
+    // reflects and glints with it, so steep facets tilt less towards the sky and the sun.
+    vec2 lit = slope.xy;
+    if (u_psc[9].x > 0.5)
+        lit *= 1.0 / (1.0 + SEA_SLOPE_COMPRESSION * length(lit));
+    vec3 n = normalize(vec3(-lit.x, 1.0, -lit.y));
     vec3 e = normalize(v_texcoord1.xyz);
     float nv = max(dot(n, e), 0.001);
     float gap = -1.0;
