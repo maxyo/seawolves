@@ -474,17 +474,19 @@ void Location::Realize(uint32_t delta_time)
             Print(message[i].p, 10.0f, 0, message[i].alpha, message[i].c, 0.8f, "%s", message[i].text.c_str());
     }
     // Drawing bars over characters
-    if (overheadHud.Active())
+    // Whom the player fights: the attack mark's character, grown bars, chosen anew every frame
+    const Character *target = nullptr;
+    if (overheadHud.Active() || overheadHud.MarksActive())
     {
-        // CL's attack mark target: whom the player fights, chosen anew next frame
         auto *const player = static_cast<Player *>(supervisor.player);
-        const Character *target = player && player->IsFight() && !player->IsDead() ? player->FindAttackCharacter() : nullptr;
+        target = player && player->IsFight() && !player->IsDead() ? player->FindAttackCharacter() : nullptr;
+    }
+    if (overheadHud.Active())
         overheadHud.Draw(*this, bDrawBars, target);
-    }
     else if (bDrawBars)
-    {
         DrawEnemyBars();
-    }
+    if (overheadHud.MarksActive())
+        overheadHud.DrawMarks(*this, target, fDeltaTime);
     enemyBarsCount = 0;
 }
 
@@ -1295,11 +1297,17 @@ bool Location::MessageEx(const char *name, MESSAGE &message)
     {
         overheadHud.SetArchetypeMarkMode(message.Long());
     }
-    else if (storm::iEquals(name, "SetDialogMarkMode") || storm::iEquals(name, "SetAttackMarkMode") ||
-             storm::iEquals(name, "SetDeadMarkMode"))
+    else if (storm::iEquals(name, "SetDialogMarkMode"))
     {
-        message.Long();
-        storm::location::ReportWithoutEffect(name, "the marks over characters are not drawn");
+        overheadHud.SetDialogMarkMode(message.Long() != 0);
+    }
+    else if (storm::iEquals(name, "SetAttackMarkMode"))
+    {
+        overheadHud.SetAttackMarkMode(message.Long() != 0);
+    }
+    else if (storm::iEquals(name, "SetDeadMarkMode"))
+    {
+        overheadHud.SetDeadMarkMode(message.Long() != 0);
     }
     else
         storm::location::ReportUnknownCommand("location", name);
@@ -1590,13 +1598,19 @@ void Location::Print(const glm::vec3 &pos3D, float rad, int32_t line, float alph
                      const char *format, ...) const
 {
     static char buf[256];
-    scale *= 2.0f;
     // print to the buffer
     va_list args;
     va_start(args, format);
-    int32_t len = vsnprintf(buf, sizeof(buf) - 1, format, args);
+    vsnprintf(buf, sizeof(buf) - 1, format, args);
     va_end(args);
     buf[sizeof(buf) - 1] = 0;
+    PrintText(FONT_DEFAULT, pos3D, rad, line, alpha, color, scale, buf);
+}
+
+void Location::PrintText(int32_t font, const glm::vec3 &pos3D, float rad, int32_t line, float alpha, uint32_t color,
+                         float scale, const char *text) const
+{
+    scale *= 2.0f;
     // Find a position of a point on the screen
     static glm::mat4 mtx, view, prj;
     static D3DVIEWPORT9 vp;
@@ -1614,7 +1628,7 @@ void Location::Print(const glm::vec3 &pos3D, float rad, int32_t line, float alph
     rs->GetViewport(&vp);
     storm::math::projectPoints(mtx, (glm::vec3 *)&pos3D, &vrt, 1, vp.Width * 0.5f, vp.Height * 0.5f, sizeof(glm::vec3), sizeof(storm::math::ProjectedPoint));
     // Find a position
-    const float fh = rs->CharHeight(FONT_DEFAULT) * 0.8f;
+    const float fh = rs->CharHeight(font) * 0.8f;
     vrt.y -= (line + 0.5f) * fh * scale;
     // Transparency
     const float kDist = 0.75f;
@@ -1631,8 +1645,8 @@ void Location::Print(const glm::vec3 &pos3D, float rad, int32_t line, float alph
         return;
     color = (static_cast<uint32_t>(alpha * 255.0f) << 24) | (color & 0xffffff);
     // print the text
-    rs->ExtPrint(FONT_DEFAULT, color, 0x00000000, PR_ALIGN_CENTER, false, scale, 0, 0, static_cast<int32_t>(vrt.x),
-                 static_cast<int32_t>(vrt.y), buf);
+    rs->ExtPrint(font, color, 0x00000000, PR_ALIGN_CENTER, false, scale, 0, 0, static_cast<int32_t>(vrt.x),
+                 static_cast<int32_t>(vrt.y), text);
 }
 
 // Add a damage message

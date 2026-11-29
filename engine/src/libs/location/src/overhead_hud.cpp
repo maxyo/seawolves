@@ -118,6 +118,8 @@ OverheadHud::~OverheadHud()
         return;
     for (const auto &[path, texture] : textures_)
         rs_->TextureRelease(texture);
+    if (marksFont_ >= 0)
+        rs_->UnloadFont(marksFont_);
 }
 
 void OverheadHud::SetRenderer(VRenderer *rs)
@@ -458,6 +460,99 @@ void OverheadHud::Draw(Location &location, bool drawBars, const Character *attac
         }
     }
     numEntries_ = 0;
+}
+
+void OverheadHud::SetDialogMarkMode(bool on)
+{
+    dialogMode_ = on;
+}
+
+void OverheadHud::SetAttackMarkMode(bool on)
+{
+    attackMode_ = on;
+}
+
+void OverheadHud::SetDeadMarkMode(bool on)
+{
+    deadMode_ = on;
+}
+
+void OverheadHud::MarkDialogCharacter(entid_t chr)
+{
+    if (dialogMode_)
+        dialogCharacter_ = chr;
+}
+
+bool OverheadHud::MarksActive() const
+{
+    return dialogMode_ || attackMode_ || deadMode_;
+}
+
+void OverheadHud::ReadMarkParams(Location &location)
+{
+    markParamsRead_ = true;
+    if (rs_)
+    {
+        marksFont_ = rs_->LoadFont("markers_chars");
+        if (marksFont_ < 0)
+            spdlog::error("location: font 'markers_chars' not found: the marks over characters use the default font");
+    }
+    // The scripts write the marks' looks into the location's attributes.
+    core.Event("GetCharacterMarksParams", "i", location.GetId());
+    ATTRIBUTES *a = location.AttributesPointer;
+    if (!a)
+        return;
+    const auto read = [a](const char *name, Mark &mark) -> ATTRIBUTES * {
+        ATTRIBUTES *m = a->GetAttributeClass(name);
+        if (!m)
+            return nullptr;
+        mark.height = m->GetAttributeAsFloat("height", mark.height);
+        mark.color = m->GetAttributeAsDword("color", mark.color);
+        mark.scale = m->GetAttributeAsFloat("scale", mark.scale);
+        return m;
+    };
+    read("dialog_mark", dialogMark_);
+    read("attack_mark", attackMark_);
+    if (ATTRIBUTES *dead = read("dead_mark", deadMark_))
+        deadMarkTime_ = dead->GetAttributeAsFloat("timer", deadMarkTime_);
+}
+
+void OverheadHud::DrawMarks(Location &location, const Character *attackTarget, float dt)
+{
+    if (!markParamsRead_)
+        ReadMarkParams(location);
+    const entid_t target = attackTarget ? attackTarget->GetId() : invalid_entity;
+    // The target the player fought until this frame has just died.
+    if (deadMode_ && lastTarget_ != invalid_entity && lastTarget_ != target)
+    {
+        const auto *chr = static_cast<Character *>(core.GetEntityPointer(lastTarget_));
+        if (chr && chr->IsDead())
+        {
+            deadCharacter_ = lastTarget_;
+            deadMarkLeft_ = deadMarkTime_;
+        }
+    }
+    lastTarget_ = target;
+
+    const int32_t font = marksFont_ >= 0 ? marksFont_ : FONT_DEFAULT;
+    const auto draw = [&](entid_t id, const Mark &mark, const char *glyph) {
+        const auto *chr = static_cast<Character *>(core.GetEntityPointer(id));
+        if (!chr)
+            return;
+        glm::vec3 pos;
+        chr->GetPosition(pos);
+        location.PrintText(font, pos + glm::vec3(0.0f, mark.height, 0.0f), 20.0f, 0, 1.0f, mark.color, mark.scale,
+                           glyph);
+    };
+    if (dialogMode_ && dialogCharacter_ != invalid_entity)
+        draw(dialogCharacter_, dialogMark_, "1");
+    if (attackMode_ && target != invalid_entity)
+        draw(target, attackMark_, "1");
+    if (deadMarkLeft_ >= 0.0f)
+    {
+        draw(deadCharacter_, deadMark_, "2");
+        deadMarkLeft_ -= dt;
+    }
 }
 
 } // namespace storm::location

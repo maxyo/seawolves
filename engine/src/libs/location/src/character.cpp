@@ -3705,9 +3705,8 @@ std::optional<uint32_t> Character::zExMessageCaribbeanLegend(const std::string &
     }
     if (storm::iEquals(msg, "MarkDialogCharacter"))
     {
-        if (message.Long() != 0)
-            message.EntityID();
-        storm::location::ReportWithoutEffect(msg, "the dialogue marker is not drawn");
+        const entid_t partner = message.Long() != 0 ? message.EntityID() : invalid_entity;
+        GetLocation()->GetOverheadHud().MarkDialogCharacter(partner);
         return 1;
     }
     if (storm::iEquals(msg, "SetPlaybackDlt"))

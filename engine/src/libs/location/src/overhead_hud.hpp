@@ -48,6 +48,16 @@ class OverheadHud
     // SetArchetypeMarkMode: 0 none, 1 over the player's target, 2 over everyone with bars
     void SetArchetypeMarkMode(int32_t mode);
 
+    // The glyph marks over the dialogue partner, the player's target and the target just killed, each switched on
+    // by the scripts (SetDialogMarkMode, SetAttackMarkMode, SetDeadMarkMode).
+    void SetDialogMarkMode(bool on);
+    void SetAttackMarkMode(bool on);
+    void SetDeadMarkMode(bool on);
+    // MarkDialogCharacter: the character the player may talk to, or invalid_entity
+    void MarkDialogCharacter(entid_t chr);
+    bool MarksActive() const;
+    void DrawMarks(Location &location, const Character *attackTarget, float dt);
+
   private:
     struct Params
     {
@@ -91,7 +101,15 @@ class OverheadHud
         int32_t barTexture, archetypeTexture;
     };
 
+    struct Mark
+    {
+        float height;
+        uint32_t color;
+        float scale;
+    };
+
     void ReadParams(ATTRIBUTES *location);
+    void ReadMarkParams(Location &location);
     int32_t Texture(std::string_view path);
     State &StateOf(entid_t chr);
 
@@ -107,6 +125,20 @@ class OverheadHud
     std::array<Entry, 32> entries_{};
     size_t numEntries_ = 0;
     uint32_t drawsSincePrune_ = 0;
+
+    bool dialogMode_ = false;
+    bool attackMode_ = false;
+    bool deadMode_ = false;
+    bool markParamsRead_ = false;
+    Mark dialogMark_{2.25f, 0xff64ff64, 1.1f};
+    Mark attackMark_{2.25f, 0xffff6464, 1.1f};
+    Mark deadMark_{2.25f, 0xff1e1e1e, 1.1f};
+    float deadMarkTime_ = 0.5f;
+    int32_t marksFont_ = -1;
+    entid_t dialogCharacter_ = invalid_entity;
+    entid_t lastTarget_ = invalid_entity;
+    entid_t deadCharacter_ = invalid_entity;
+    float deadMarkLeft_ = -1.0f;
 };
 
 } // namespace storm::location

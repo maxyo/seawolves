@@ -128,6 +128,9 @@ class Location : public Entity
     // Write text
     void Print(const glm::vec3 &pos3D, float rad, int32_t line, float alpha, uint32_t color, float scale, const char *format,
                ...) const;
+    // Write a text in a font over a point of the world, as Print does
+    void PrintText(int32_t font, const glm::vec3 &pos3D, float rad, int32_t line, float alpha, uint32_t color,
+                   float scale, const char *text) const;
 
     bool IsDebugView();
     bool IsExDebugView();
