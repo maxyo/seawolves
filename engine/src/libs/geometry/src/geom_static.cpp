@@ -528,6 +528,8 @@ void GEOM::LoadSurfaces(const char *fname)
         surface.blended = entry.alpha || entry.alpha_ccw;
         if (entry.animation == "plant" || entry.animation == "tent")
         {
+            // Caribbean Legend draws its animated objects' leaves and cloth from both sides.
+            surface.two_sided = true;
             if (sway_.empty())
                 sway_.resize(size_t(rhead.nobjects));
             sway_[size_t(o)] = storm::render::EffectsSway{.kind = entry.animation == "plant"

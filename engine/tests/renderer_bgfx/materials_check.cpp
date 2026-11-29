@@ -16,7 +16,7 @@
 //   threshold: nothing of it when dry, its deeper bed under water first; the wind bends a plant's vertices its colour
 //   marks and leaves unmarked ones where they are; an instanced draw (render::EffectsInstances) places the quad once
 //   per record, every record where it says; a vertex occlusion darkens the ambient by the second texture coordinates'
-//   u.
+//   u; a two-sided material lights a back face as its front.
 #include "device.hpp"
 #include "check_backend.hpp"
 #include "effects/layer_arrays.hpp"
@@ -716,4 +716,21 @@ TEST_CASE("a vertex occlusion darkens the ambient by the second texture coordina
     CHECK(std::fabs(right - plain) < 0.25f * plain);
     h.sun = 0.8f;
     h.columns = {kSize / 4, 3 * kSize / 4};
+}
+
+TEST_CASE("a two-sided material lights a back face as the side the viewer sees")
+{
+    Harness &h = harness();
+    h.Settle(2);
+    h.to_sun = {0.5f, 0.3f, -1.0f}; // on the camera's side
+    render::EffectsSurfaceMaterial material{};
+    const float front = h.Render(&material).luma();
+    h.normal = {0.0f, 0.0f, 1.0f}; // the quad's back towards the camera
+    const float back = h.Render(&material).luma();
+    material.two_sided = true;
+    const float two_sided = h.Render(&material).luma();
+    h.normal = {0.0f, 0.0f, -1.0f};
+    INFO("front " << front << ", back " << back << ", back of a two-sided one " << two_sided);
+    CHECK(back < 0.6f * front);
+    CHECK(std::fabs(two_sided - front) < 0.1f * front);
 }

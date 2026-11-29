@@ -62,6 +62,7 @@ class GEOM_SERVICE_R final : public GEOM_SERVICE
     uint32_t CurentVertexBufferSize;
     bool bCaustic;
     storm::render::EffectsSurfaceMaterial surface_{}; // SetSurface's, for the renderer
+    std::optional<uint32_t> cull_before_two_sided_;    // while a two-sided surface draws
     // The game's mesh LOD profiles, read at the first model with LOD chains; the names reported missing.
     std::optional<storm::scene_data::MeshLodProfiles> lod_profiles_;
     std::set<std::string> lod_missing_;

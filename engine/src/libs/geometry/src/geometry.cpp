@@ -483,6 +483,20 @@ std::shared_ptr<storm::render::EffectsLayerSet> GEOM_SERVICE_R::CreateLayerSet(
 
 void GEOM_SERVICE_R::SetSurface(const GEOS::SURFACE *surface)
 {
+    // A two-sided surface draws without culling; the cull mode before it comes back with the next other surface.
+    const bool two_sided = surface && surface->two_sided;
+    if (two_sided && !cull_before_two_sided_)
+    {
+        uint32_t cull = D3DCULL_CCW;
+        RenderService->GetRenderState(D3DRS_CULLMODE, &cull);
+        cull_before_two_sided_ = cull;
+        RenderService->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+    }
+    else if (!two_sided && cull_before_two_sided_)
+    {
+        RenderService->SetRenderState(D3DRS_CULLMODE, *cull_before_two_sided_);
+        cull_before_two_sided_.reset();
+    }
     if (!surface)
     {
         storm::render::SetEffectsSurfaceMaterial(nullptr);
@@ -496,6 +510,7 @@ void GEOM_SERVICE_R::SetSurface(const GEOS::SURFACE *surface)
                 .metallic = surface->metallic,
                 .emission_strength = surface->emission_strength,
                 .occlusion_uv1 = surface->occlusion_uv1,
+                .two_sided = surface->two_sided,
                 .layers = surface->layers.get(),
                 .layer_mask = texture(surface->layer_mask),
                 .layer_tiling = surface->layer_tiling,

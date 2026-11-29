@@ -1320,7 +1320,7 @@ void Lighting::prepare_material(DrawPrep &p)
                         surface.normal_y_against_v ? -1.0f : 1.0f,
                         p.device.instances ? 1.0f : 0.0f,
                         surface.vertex_occlusion ? 1.0f : 0.0f,
-                        0.0f,
+                        surface.two_sided ? 1.0f : 0.0f,
                         0.0f};
     draw.layer = false;
     if (surface.layers && surface.layer_mask)

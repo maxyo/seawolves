@@ -47,7 +47,8 @@ SAMPLER2D(s_fxPuddleNormal, 4); // its water's normal map (second texture coordi
 // [1] x the exposure, y the emission's strength (0: no map), z 1 = a puddle mesh, w the normal map's y: 1 along the
 //     texture's v, -1 against it
 // [2] x 1 = an instanced draw: v_color1.a is its dither code (ff_instances.sh), y 1 = the second texture coordinates'
-// u is the ambient's occlusion (EffectsSurfaceMaterial::vertex_occlusion)
+// u is the ambient's occlusion (EffectsSurfaceMaterial::vertex_occlusion), z 1 = two-sided: a back face is lit as the
+// side the viewer sees
 uniform vec4 u_fxPbr[3];
 
 #ifdef FX_FF_LAYER
@@ -71,6 +72,13 @@ void main()
     vec3 P = v_position.xyz;
     vec3 V = normalize(-P);
     vec3 Ng = normalize(v_normal.xyz);
+    if (u_fxPbr[2].z > 0.5)
+    {
+        // The facing from the triangle itself, so the row order of the target does not matter.
+        vec3 face = cross(dFdx(P), dFdy(P));
+        if (dot(face, V) < 0.0) face = -face;
+        if (dot(Ng, face) < 0.0) Ng = -Ng;
+    }
 #ifdef FX_FF_LAYER
     vec2 frameUv = v_texcoord0.xy;
     vec2 uv = frameUv * u_fxLayer[0].x;

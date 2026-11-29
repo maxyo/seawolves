@@ -189,7 +189,9 @@ terms move to the fragment shader (`fx_lighting.sh`, `fx_coverage.sh`), then cal
   Caribbean Legend's technique with its numbers. A game's marks: a material's `animation` `plant` (vertex colour R or
   G a palm's or tree's moving part, B a shrub's, the second texture coordinates' v how far up the leaf; a slow swing
   that leans and quickens in a strong wind, the leaves fluttering along their normals) or `tent` (R the cloth, B its
-  hanging edge, waving along the normals); every preset. A game without marks (`Settings::sway_guess`, the graphics
+  hanging edge, waving along the normals); every preset. A marked object is two-sided, as Caribbean Legend draws its
+  animated objects: GEOM turns culling off for it (`GEOS::SURFACE::two_sided`) and the material program lights a back
+  face as the side the viewer sees (its normal flipped by the triangle's facing). A game without marks (`Settings::sway_guess`, the graphics
   option `vegetation_sway`, off by default): GEOM marks an object whose material has a plant's texture
   (`geometry::VegetationTexture`, by name) and the renderer bends it by its height above the object's lowest point,
   its top at most a fiftieth of its height (0.3 m); such baked geometry takes the baked variant. On «Каждому своё»'s

@@ -169,6 +169,7 @@ struct EffectsSurfaceMaterial
     float emission_strength = 0.0f;          // the emission map's, times the environment's emission
     bool occlusion_uv1 = false;
     bool vertex_occlusion = false; // the second texture coordinates' u is the ambient's occlusion (0..1)
+    bool two_sided = false;        // drawn without culling: a back face is lit as the side the viewer sees
     // A layered material (with `layers`): the base (stage 0, the maps above) and the layers blended by the mask's R,
     // G, B on the second texture coordinates, which then hold no occlusion.
     EffectsLayerSet *layers = nullptr;
