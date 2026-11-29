@@ -934,7 +934,17 @@ inline void applyAttributeReferences(const std::vector<SavedAttributeReference> 
             continue;
         }
         if (reference.targetVariable == kNoIndex)
-            continue; // saved empty
+        {
+            // saved empty: an aref comes back as an empty aref, as an aref variable does; a ref saved empty (reported
+            // at the save) leaves the attribute plain, a held ref is never unset
+            if (reference.targetType == VAR_AREFERENCE)
+            {
+                DATA empty(VAR_AREFERENCE);
+                empty.SetVCompiler(&compiler);
+                attribute->Hold(empty);
+            }
+            continue;
+        }
         DATA *target =
             detail::referenceTarget(table, newArrays, name, reference.targetVariable, reference.targetElement, report);
         if (target == nullptr)
@@ -1018,6 +1028,16 @@ class StateWriter
         name_ = name;
         this->value(value, false);
         references_ = nullptr;
+        name_ = "";
+    }
+    // A copied attribute tree a posted event hands on (`label` names the argument in reports).
+    void eventArgument(ATTRIBUTES *tree, const std::string &label)
+    {
+        name_ = label.c_str();
+        object_ = nullptr;
+        path_.clear();
+        pathUnnamed_ = false;
+        attributes(tree);
         name_ = "";
     }
     void attributes(ATTRIBUTES *root)
@@ -1272,7 +1292,13 @@ class StateWriter
         }
         const auto owner = references_ == nullptr ? std::nullopt : references_->Place(object_);
         if (!owner)
-            return; // an object no global variable is (an element saved converted): nothing can name the attribute
+        {
+            // a copy (an event's argument) or an element saved converted: nothing can name the attribute at a load
+            compiler_.SetError("Save: attribute '%s.%s' holds a script reference, but no global variable owns it; the "
+                               "reference is not saved",
+                               name_, path_.c_str());
+            return;
+        }
         if (pathUnnamed_)
         {
             compiler_.SetError("Save: attribute '%s.%s' holds a script reference, but its path has an empty or dotted "
@@ -1286,7 +1312,14 @@ class StateWriter
         reference.targetVariable = kNoIndex;
         if (aref)
         {
-            if (held.AReferenceDangling() || held.AttributesClass == nullptr)
+            if (held.AReferenceDangling())
+            {
+                // as an aref variable: saved empty and cleared, so the next save is silent
+                compiler_.SetWarning("aref attribute '%s.%s' names a deleted attribute: saved empty and cleared", name_,
+                                     path_.c_str());
+                held.AttributesClass = nullptr;
+            }
+            else if (held.AttributesClass == nullptr)
                 ; // saved empty, as an aref variable is
             else if (const auto place = references_->Locate(held.AttributesClass); place && !place->nameless)
             {
@@ -1366,7 +1399,8 @@ inline void writeEvents(StateWriter &out, const script::EventState &events)
                 else if (const auto *tree = std::get_if<AttributeTree>(&attribute->target))
                 {
                     out.vdword(2);
-                    out.attributes(tree->get());
+                    out.eventArgument(tree->get(), "PostEvent(\"" + event.name + "\") argument " +
+                                                       std::to_string(&parameter - event.parameters.data() + 1));
                 }
                 else
                     out.vdword(0);

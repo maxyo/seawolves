@@ -325,6 +325,41 @@ int HoldNaN()
 	return 1;
 }
 
+// A copy of an object no global owns, posted with an event, whose attributes hold a ref and an aref.
+int PostHeldReferences()
+{
+	ref copies = new object[1];
+	copies[0].who := &gShop;
+	aref child;
+	makearef(child, gShop.child);
+	copies[0].where := child;
+	SetEventHandler("evCopy", "OnCopy", 0);
+	PostEvent("evCopy", 100, "a", copies[0]);
+	return 1;
+}
+
+void OnCopy(aref copy)
+{
+}
+
+// An aref held by an attribute whose target is deleted before the save.
+int HoldDeletedAref()
+{
+	gShop.gone = "soon";
+	aref gone;
+	makearef(gone, gShop.gone);
+	gShop.link := gone;
+	DeleteAttribute(&gShop, "gone");
+	return 1;
+}
+
+// A handler whose function is in a segment the save's program does not load (cllib.c).
+int SetLibraryHandler()
+{
+	SetEventHandler("evLibrary", "OnLibrary", 0);
+	return 1;
+}
+
 int Check()
 {
 	int found = 0;
@@ -416,6 +451,7 @@ void ChooseGame()
     std::ofstream(game / "PROGRAM" / "highseas.c") << kHighSeasProgram;
     std::ofstream(game / "PROGRAM" / "entities.c") << kEntitiesProgram;
     std::ofstream(game / "PROGRAM" / "attached.c") << kAttachedProgram;
+    std::ofstream(game / "PROGRAM" / "cllib.c") << "void OnLibrary()\n{\n}\n";
     fs::current_path(game);
     storm::setGameProfile(storm::GameProfile::Legacy);
     storm::storage::select({.game = game, .saves = SavesFolder()});
@@ -988,6 +1024,47 @@ TEST_CASE("a Caribbean Legend save keeps no handler or posted event of an attach
     game.compiler.ProcessFrame(1000);
     CHECK(game.Run("AttachedRuns") == 1);
     CHECK(game.diagnostics.empty());
+}
+
+TEST_CASE("a Caribbean Legend save reports what it cannot keep of held references, and loads what it kept")
+{
+    Game game(storm::GameProfile::CaribbeanLegend, "highseas.c");
+    REQUIRE(game.Run("Prepare") == 1);
+    const auto shop = [] { return static_cast<VDATA *>(core_internal.GetScriptVariable("gShop"))->GetAClass(); };
+    SECTION("a ref and an aref held in a copied event argument")
+    {
+        REQUIRE(game.Run("PostHeldReferences") == 1);
+        REQUIRE(Save(Description(36)));
+        REQUIRE(game.diagnostics.size() == 2);
+        CHECK_THAT(game.diagnostics[0], Catch::Matchers::Contains("evCopy") && Catch::Matchers::Contains("who"));
+        CHECK_THAT(game.diagnostics[1], Catch::Matchers::Contains("evCopy") && Catch::Matchers::Contains("where"));
+    }
+    SECTION("an aref to a deleted attribute")
+    {
+        REQUIRE(game.Run("HoldDeletedAref") == 1);
+        REQUIRE(Save(Description(37)));
+        REQUIRE(game.diagnostics.size() == 1);
+        CHECK_THAT(game.diagnostics[0], Catch::Matchers::Contains("gShop.link"));
+        game.diagnostics.clear();
+        REQUIRE(Load());
+        auto *held = static_cast<DATA *>(shop()->GetAttributeClass("link")->GetHeld());
+        REQUIRE(held != nullptr);
+        CHECK(held->GetType() == VAR_AREFERENCE); // an empty aref, as an aref variable saved empty loads
+        REQUIRE(Save(Description(38)));
+        CHECK(game.diagnostics.empty());
+    }
+    SECTION("a handler whose function the loaded program does not have")
+    {
+        REQUIRE(game.compiler.BC_LoadSegment("cllib.c"));
+        REQUIRE(game.Run("SetLibraryHandler") == 1);
+        REQUIRE(Save(Description(39)));
+        REQUIRE(Load());
+        // the game's own loader warns and goes on; the line names the save, not a place in the scripts
+        REQUIRE(game.diagnostics.size() == 1);
+        CHECK_THAT(game.diagnostics[0], Catch::Matchers::StartsWith("WARNING in the loaded save:") &&
+                                            Catch::Matchers::Contains("OnLibrary"));
+        CHECK(game.compiler.HasActiveEventHandler("evDelayed", "OnDelayed"));
+    }
 }
 
 TEST_CASE("a To Each His Own save keeps no posted events, as before")

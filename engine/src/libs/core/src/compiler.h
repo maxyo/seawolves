@@ -325,8 +325,9 @@ class COMPILER : public VIRTUAL_COMPILER, public storm::script::Program
     std::vector<char> SerializeState(); // the script state of a save (save_state.hpp)
     // The handlers and posted events as data, and back (script_events.cpp, HighSeas state model).
     storm::script::EventState CaptureEvents(const storm::save::ReferenceIndex &references);
-    void RestoreEvents(const storm::script::EventState &state, const std::vector<DATA *> &newArrays,
-                       const std::function<void(const std::string &)> &report);
+    void RestoreEvents(const storm::script::EventState &state, const std::vector<DATA *> &newArrays);
+    // A warning of a load about the saved state itself, not about a place in the scripts.
+    void LoadWarning(const std::string &text);
     // storm::script::Program
     storm::script::Attached Attach(const char *segment) override;
     bool Executing() const override

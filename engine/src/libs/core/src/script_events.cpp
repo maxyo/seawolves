@@ -158,8 +158,9 @@ storm::script::EventState COMPILER::CaptureEvents(const storm::save::ReferenceIn
     return state;
 }
 
-void COMPILER::RestoreEvents(const storm::script::EventState &state, const std::vector<DATA *> &newArrays,
-                             const std::function<void(const std::string &)> &report)
+// What cannot be restored is warned about and skipped, as the game's own loader does ("event handler '%s' not found",
+// "error during loading message").
+void COMPILER::RestoreEvents(const storm::script::EventState &state, const std::vector<DATA *> &newArrays)
 {
     using namespace storm::script;
     for (const auto &handler : state.handlers)
@@ -168,8 +169,8 @@ void COMPILER::RestoreEvents(const storm::script::EventState &state, const std::
         FuncInfo info;
         if (function == INVALID_FUNC_CODE || !FuncTab.GetFunc(info, function))
         {
-            report("Load: handler '" + handler.function + "' of event '" + handler.event +
-                   "' is no function of the program; not set");
+            LoadWarning("handler '" + handler.function + "' of event '" + handler.event +
+                        "' is no function of the loaded program; not set");
             continue;
         }
         EventTab.AddEventHandler(handler.event.c_str(), function, info.segment_id, 0);
@@ -263,7 +264,7 @@ void COMPILER::RestoreEvents(const storm::script::EventState &state, const std::
         }
         if (!problem.empty())
         {
-            report("Load: posted event '" + posted.name + "' is dropped: " + problem);
+            LoadWarning("posted event '" + posted.name + "' is dropped: " + problem);
             continue;
         }
         event->NoteAttributes();

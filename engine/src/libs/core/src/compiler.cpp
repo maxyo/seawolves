@@ -7717,7 +7717,7 @@ bool COMPILER::LoadState(const std::vector<char> &raw, const storm::save::Parsed
         // parseState accepted these bytes: a failure here is a defect of this reader.
         if (std::string error; !storm::save::readEvents(in, &events, this, error))
             throw std::logic_error("Load: the events no longer read: " + error);
-        RestoreEvents(events, loadedNewArrays, report);
+        RestoreEvents(events, loadedNewArrays);
     }
 #ifdef STORM_SCENE_SWEEP
     WriteStateDump("load"); // the state as loaded, before the game's OnLoad runs
@@ -7727,6 +7727,14 @@ bool COMPILER::LoadState(const std::vector<char> &raw, const storm::save::Parsed
     OnLoad();
 
     return true;
+}
+
+void COMPILER::LoadWarning(const std::string &text)
+{
+    const std::string line = "WARNING in the loaded save: " + text;
+    logTrace_->warn(line);
+    if (diagnosticsSink_)
+        diagnosticsSink_->emplace_back(line);
 }
 
 void COMPILER::WatchGameLoad(S_EVENTMSG &event)
