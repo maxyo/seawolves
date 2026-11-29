@@ -466,15 +466,15 @@ std::optional<std::string> check_globals(const glslang::TProgram &program, bool 
             if (type.getBasicType() == glslang::EbtBlock)
                 ours = vulkan && !q.isPushConstant() && set_zero &&
                        type.getTypeName() == (vertex ? "EfkVertex" : "EfkPixel") &&
-                       q.layoutBinding == unsigned(vertex ? kVertexBlockBinding : kFragmentBlockBinding);
+                       int(q.layoutBinding) == (vertex ? kVertexBlockBinding : kFragmentBlockBinding);
             else if (vulkan)
             {
                 ours = false;
                 for (const auto &[sampler, slot] : samplers)
                     if (name == sampler + "_tex" || name == sampler + "_smp")
                         ours = set_zero &&
-                               q.layoutBinding == unsigned(slot + kTextureBindingShift +
-                                                           (name.ends_with("_smp") ? kSamplerBindingShift : 0));
+                               int(q.layoutBinding) ==
+                                   slot + kTextureBindingShift + (name.ends_with("_smp") ? kSamplerBindingShift : 0);
             }
             else
                 ours = !q.hasBinding() && (declared(stage.values, name) || declared(stage.samplers, name));
