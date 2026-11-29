@@ -196,7 +196,7 @@ void BATTLE_INTERFACE::Realize(uint32_t delta_time)
                     m_BattleBorder.Draw();
             }
 #endif
-            DynamicInterfaceService::Draw(DynamicInterfaceService::Host::Sea);
+            DynamicInterfaceService::Draw(DynamicInterfaceService::Host::Sea, AttributesPointer);
         }
     }
     else

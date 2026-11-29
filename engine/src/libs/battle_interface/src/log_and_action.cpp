@@ -314,7 +314,7 @@ void ILogAndActions::Realize(uint32_t delta_time)
         return;
     if (rs == nullptr)
         return;
-    DynamicInterfaceService::Draw(DynamicInterfaceService::Host::Log);
+    DynamicInterfaceService::Draw(DynamicInterfaceService::Host::Log, AttributesPointer);
     if (m_bDontShowAll)
         return;
 #ifdef STORM_TOUCH_UI

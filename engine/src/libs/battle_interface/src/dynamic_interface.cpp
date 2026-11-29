@@ -11,6 +11,17 @@
 
 CREATE_CLASS(DynamicInterfaceService)
 
+namespace
+{
+std::string GroupName(const char *name)
+{
+    std::string lower = name ? name : "";
+    std::ranges::transform(lower, lower.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    return lower;
+}
+
+} // namespace
+
 DynamicInterfaceService *DynamicInterfaceService::instance_ = nullptr;
 
 DynamicInterfaceService::~DynamicInterfaceService()
@@ -51,8 +62,7 @@ bool DynamicInterfaceService::Init()
 uint64_t DynamicInterfaceService::ProcessMessage(MESSAGE &message)
 {
     const int32_t code = message.Long();
-    std::string name = message.String();
-    std::ranges::transform(name, name.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    const std::string name = GroupName(message.String().c_str());
     if (code == register_)
     {
         ATTRIBUTES *root = message.AttributePointer();
@@ -111,14 +121,44 @@ uint64_t DynamicInterfaceService::ProcessMessage(MESSAGE &message)
     return 0;
 }
 
-void DynamicInterfaceService::Draw(Host host, const char *except)
+void DynamicInterfaceService::Draw(Host host, ATTRIBUTES *hostRoot, const char *except)
 {
     if (instance_)
-        instance_->DrawHost(instance_->host_bits_[static_cast<int>(host)], except);
+        instance_->DrawHost(instance_->host_bits_[static_cast<int>(host)], hostRoot, except);
 }
 
-void DynamicInterfaceService::DrawHost(uint32_t host, const char *except)
+void DynamicInterfaceService::CollectHostGroups(uint32_t host, ATTRIBUTES *hostRoot)
 {
+    std::set<std::string> present;
+    ATTRIBUTES *dynamic = hostRoot ? hostRoot->GetAttributeClass("dynamic") : nullptr;
+    for (uint32_t i = 0; dynamic && i < dynamic->GetAttributesNum(); ++i)
+    {
+        ATTRIBUTES *root = dynamic->GetAttributeClass(i);
+        const std::string name = GroupName(root->GetThisName());
+        present.insert(name);
+        const auto found = groups_.find(name);
+        if (found == groups_.end())
+        {
+            Group &group = groups_[name];
+            group.root = root;
+            group.hosts = host;
+            group.every_frame = true;
+            group.implicit = true;
+            group.images = std::make_unique<BIImageRender>(rs_);
+        }
+        else if (found->second.implicit && found->second.hosts == host)
+            found->second.root = root;
+        else if (duplicates_.insert(name).second)
+            spdlog::error("DynamicInterface: duplicate group '{}' in host {}", name, host);
+    }
+    std::erase_if(groups_, [&](const auto &entry) {
+        return entry.second.implicit && entry.second.hosts == host && !present.contains(entry.first);
+    });
+}
+
+void DynamicInterfaceService::DrawHost(uint32_t host, ATTRIBUTES *hostRoot, const char *except)
+{
+    CollectHostGroups(host, hostRoot);
     std::vector<std::pair<int32_t, Group *>> drawn;
     for (auto &[name, group] : groups_)
         if ((group.hosts & host) != 0 && !(except && storm::iEquals(name, except)))

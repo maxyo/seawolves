@@ -69,7 +69,7 @@ void WM_INTERFACE::Realize(uint32_t delta_time)
             }
             m_pCommandList->Draw();
         }
-        DynamicInterfaceService::Draw(DynamicInterfaceService::Host::WorldMap);
+        DynamicInterfaceService::Draw(DynamicInterfaceService::Host::WorldMap, AttributesPointer);
     }
 }
 
