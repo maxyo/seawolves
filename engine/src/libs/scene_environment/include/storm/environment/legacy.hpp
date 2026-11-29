@@ -29,9 +29,6 @@ struct LegacyInputs
     float light_elevation = 0.0f, light_azimuth = 0.0f;
     bool moon = false;
     float sun_size = 0.0f, moon_size = 0.0f;
-    // The half size of the glow's own sprite (Glow.Size): a game whose glow names no moon size (Каждому своё) draws the
-    // moon by night as that sprite, so it is the moon's disc then.
-    float glow_size = 0.0f;
     // 0..1 gamma-encoded, as the scripts give them.
     glm::vec3 sun_color{1.0f}, ambient{0.0f}, fog_color{0.0f};
     bool fog = false;

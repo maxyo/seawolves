@@ -618,14 +618,6 @@ TEST_CASE("the scripts' attribute weather")
     CHECK(night.sun_dir.y < 0.0f);
     CHECK(night.twilight == 0.0f);
     CHECK((evening.light_shadows && !night.light_shadows)); // the scripts' moon casts none
-    // Каждому своё's night glow names no moon size: its sprite (Glow.Size 110 at 3500) is the moon's disc; by day the
-    // glow's sprite is a halo, not a disc.
-    in.sun_size = in.moon_size = 0.0f;
-    in.glow_size = 110.0f / 3500.0f;
-    CHECK(EvaluateLegacy(in).moon_size == Approx(110.0f / 3500.0f));
-    in.moon = false;
-    CHECK((EvaluateLegacy(in).moon_size == 0.0f && EvaluateLegacy(in).sun_size == 0.0f));
-    in.glow_size = 0.0f;
     in.moon = false;
     in.light_elevation = 0.25f;
 

@@ -146,7 +146,6 @@ void WEATHER::PushLegacyEnvironment()
             {
                 in.sun_size = g->GetAttributeAsFloat("SunSize", 0.0f) / dist;
                 in.moon_size = g->GetAttributeAsFloat("MoonSize", 0.0f) / dist;
-                in.glow_size = g->GetAttributeAsFloat("Size", 0.0f) / dist;
             }
     }
     GetColor(whc_sun_color, &in.sun_color);
