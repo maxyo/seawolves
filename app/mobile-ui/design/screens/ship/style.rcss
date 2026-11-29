@@ -29,14 +29,18 @@ s-ship .sh-list { flex: 1 1 0; min-height: 0; display: flex; flex-direction: col
 s-ship .sh-load { flex: 0 1 auto; width: 420dp; min-width: 160dp; }
 s-ship .sh-drop { flex: 0 0 auto; width: 240dp; }
 s-ship .sh-rule { height: 1dp; margin: 4dp 0; background-color: @{color.ink/.25}; }
-/* the cannons window: the calibre (the guns in the hold, «Установить всё» under them) beside the guns per side; on a
-   short screen the pair gives way so the dialog's title and buttons stay: the list and the sides scroll on their own */
+/* the cannons window, centred as the ship screen's other dialogs: the calibre (the guns in the hold, «Установить всё»
+   under them) beside the guns per side; on a short screen the pair gives way so the dialog's title and buttons stay:
+   the list and the sides scroll on their own, the sides under a fade at their foot (c-panel's cue: more below) that
+   the last side scrolls clear of */
 s-ship c-dialog.sh-gunsheet > .outer > .box { height: 84vh; max-height: 440dp; }
 s-ship c-dialog.sh-gunsheet > .outer > .box > .body { flex: 1 1 0; min-height: 0; }
 s-ship .sh-guns { flex: 1 1 0; min-height: 0; display: flex; flex-direction: row; gap: @{space.lg}dp; }
 s-ship .sh-calibres { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: @{space.sm}dp; }
 s-ship .sh-stock { flex: 1 1 0; min-height: 0; width: 100%; }
-s-ship .sh-sides { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: @{space.sm}dp; overflow-y: auto; }
+s-ship .sh-sidecol { position: relative; flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+s-ship .sh-sides { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: @{space.sm}dp; overflow-y: auto; padding-bottom: 36dp; }
+s-ship .sh-fade { position: absolute; left: 0; right: 0; bottom: 0; height: 36dp; decorator: linear-gradient(@{color.wood/0}, @{color.wood/.95}); pointer-events: none; }
 /* a side: the game's words naming it with its set button beside them, its guns' amount under them; the sides keep
    their height and the column scrolls */
 s-ship .sh-gunside { flex: 0 0 auto; display: flex; flex-direction: column; gap: @{space.xs}dp; padding-bottom: @{space.sm}dp; border-bottom: 1dp @{color.text/.12}; }

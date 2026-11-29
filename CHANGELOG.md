@@ -4,6 +4,12 @@
 
 **Русский**
 
+- Caribbean Legend: на сенсорном экране при каждой загрузке под картинкой — совет игры, набранный крупным шрифтом
+  интерфейса; новый уровень героя и уведомления игры с картинками приходят строкой сверху (строка уровня открывает
+  способности героя); оглушение героя показано значком у портрета. Кнопка трекера заданий на суше теперь показывает и
+  скрывает трекер (раньше нажатие не доходило до игры). На карте мира корабль управляется штурвалом и рычагом парусов
+  (игра ведёт его морскими командами). Окно орудий открывается посередине экрана, а внизу списка бортов видно
+  затухание, когда ниже есть ещё борта.
 - Caribbean Legend: на экране корабля у каждого припаса — название товара, как во всплывающей подсказке самой игры.
   В окне орудий у каждого борта — его название из игры и кнопка борта рядом, количество орудий — под ними; кнопки
   больше не сжимаются в узкие полоски.
@@ -365,6 +371,12 @@
 
 **English**
 
+- Caribbean Legend: on the touch screen every load shows the game's tip under the loading picture in the interface's
+  own type; the hero's level-up and the game's pictured notifications arrive as a line at the top (the level-up line
+  opens the hero's abilities); a stunned hero shows an icon by the portrait. The land quest-tracker button now shows
+  and hides the tracker (its press never reached the game). On the world map the helm and the sail lever steer the
+  ship (the game drives it by its sea controls). The guns window opens in the middle of the screen, and the list of
+  sides fades at its foot while more sides are below.
 - Caribbean Legend: the ship screen names each supply as the game's own tooltip does. In the guns window each side
   shows the game's name for it with that side's button beside it and the gun count under them; the buttons are no
   longer squashed into thin strips.
