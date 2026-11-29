@@ -340,6 +340,13 @@
     {
       "game": "Caribbean Legend",
       "scene": "*",
+      "file": "Program/sound.c (location sound locators) and Resource/INI/aliases/sound_alias.ini",
+      "error": "Audio load/play failed 'Resource/Sounds/brothel'",
+      "reason": "Program/sound.c plays a location's \"brothel\" sound locator by the bare alias \"brothel\" (the line that prefixed the colony's nation is commented out). sound_alias.ini defines only the nation-prefixed aliases (fra_brothel, hol_brothel, villemstad_brothel), and no file or bank event of that name exists (checked against the aliases, Resource/Sounds and the banks' string table). The engine finds no alias and no file and reports it; the original game has no sound there either."
+    },
+    {
+      "game": "Caribbean Legend",
+      "scene": "*",
       "file": "Resource/Models/Locations/Test_Location/Test_Location_object.gm (object containers); Resource/INI/location_objects.json",
       "error": "group 'Shelves_01' is not in location_objects.json",
       "reason": "The object container places locators of the group Shelves_01, which the game's object library does not define (checked by reading every container's locator groups against the library's keys). The game's own engine reports the same (its LocationObjects message that a container's group is not present in the library) and places nothing there."
