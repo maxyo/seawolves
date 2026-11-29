@@ -89,6 +89,18 @@ void ReadUvRegion(Reader &reader, const Json &object, const std::string &path, s
 
 void ReadMaterial(Reader &reader, const Json &object, const std::string &path, ModelMaterial &material)
 {
+    bool blends = false;
+    TerrainBlending blending;
+    std::optional<bool> source;
+    std::string collision_class = "object";
+    // The game's floors: a blending edge of at least 1 cm and a depth of at least 1 mm.
+    const auto blending_number = [&](const Json &value, const std::string &child, float &out, float least) {
+        if (reader.Float(value, child, out) && !(out >= least))
+        {
+            reader.Error(child, "must be at least " + std::to_string(least));
+            out = least;
+        }
+    };
     reader.Object(object, path, [&](const std::string &key, const Json &value, const std::string &child) {
         float number = 0;
         if (key == "reflection")
@@ -103,6 +115,26 @@ void ReadMaterial(Reader &reader, const Json &object, const std::string &path, M
             // (fx::Shadows::kCasterState), so the object casts either way.
             bool flipped = false;
             reader.Bool(value, child, flipped);
+        }
+        else if (key == "terrain_blending")
+            reader.Bool(value, child, blends);
+        else if (key == "terrain_blending_source")
+            reader.Bool(value, child, source.emplace());
+        else if (key == "terrain_blending_height")
+            blending_number(value, child, blending.height, 0.01f);
+        else if (key == "terrain_blending_depth")
+            blending_number(value, child, blending.depth, 0.001f);
+        else if (key == "terrain_blending_strength")
+            blending_number(value, child, blending.strength, 0.0f);
+        else if (key == "terrain_blending_noise")
+            blending_number(value, child, blending.noise, 0.0f);
+        else if (key == "terrain_blending_preserve_luminance")
+            blending_number(value, child, blending.preserve_luminance, 0.0f);
+        else if (key == "collision_class")
+        {
+            if (reader.String(value, child, collision_class) && collision_class != "object" &&
+                collision_class != "terrain")
+                reader.Error(child, "is neither \"object\" nor \"terrain\"");
         }
         else if (key == "separate_lod_material")
             reader.Bool(value, child, material.separate_lod_material);
@@ -168,6 +200,9 @@ void ReadMaterial(Reader &reader, const Json &object, const std::string &path, M
             return ReadLayerField(reader, material, key, value, child);
         return true;
     });
+    if (blends)
+        material.terrain_blending = blending;
+    material.terrain_source = source.value_or(collision_class == "terrain");
 }
 } // namespace
 
@@ -238,6 +273,7 @@ std::vector<std::string> UndrawnMaterialKeys(const ModelMaterial &material)
          {std::pair{material.reflection, "reflection"},
           {material.point_shadow, "point_shadow"},
           {material.point_light, "PointLight"},
+          {material.terrain_blending.has_value(), "terrain_blending"},
           {!material.animation.empty() && material.animation != "plant" && material.animation != "tent", "animation"}})
         if (present)
             keys.emplace_back(key);

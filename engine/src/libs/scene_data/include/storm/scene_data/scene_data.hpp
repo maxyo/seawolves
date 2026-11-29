@@ -59,6 +59,14 @@ struct Fonar
     std::array<float, 3> offset{}; // from the object's centre
 };
 
+// How an object's foot takes the ground's material where it meets it (Caribbean Legend's terrain blending): within
+// `height` metres of the ground (varied by `noise`), at most `strength`, down to `depth` metres under it; the ground's
+// albedo keeps the object's own luminance by `preserve_luminance`. The defaults and floors are the game's.
+struct TerrainBlending
+{
+    float height = 0.45f, strength = 0.8f, noise = 0.25f, depth = 0.15f, preserve_luminance = 1.0f;
+};
+
 struct ModelMaterial
 {
     bool reflection = false;
@@ -88,6 +96,9 @@ struct ModelMaterial
     bool puddle_material = false;
     std::string puddle_mask_texture, puddle_normal_texture;
     std::optional<Fonar> fonar;
+    std::optional<TerrainBlending> terrain_blending; // "terrain_blending": true, with its terrain_blending_* keys
+    // Ground the blending objects take their material from: terrain_blending_source, else collision_class "terrain".
+    bool terrain_source = false;
     bool separate_lod_material = false; // a level of detail drawn with its own entry, not its base object's
     // The world map's sea ("wdm_material", Caribbean Legend): the map draws the object with its own program from these
     // maps (the mask on the second texture coordinates: R depth, G surf, B wave activity), not as a material.

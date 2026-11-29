@@ -682,3 +682,28 @@ TEST_CASE("grass cover")
     CHECK(wrong.errors.size() == 2);
     CHECK((bad.far_density == 1.0f && bad.start == 0.0f));
 }
+
+TEST_CASE("model materials: terrain blending and its ground")
+{
+    Report report;
+    const ModelSidecar sidecar = ParseModelSidecar(
+        R"({"models": {"Rock": {"terrain_blending": true, "terrain_blending_height": 0.28, "terrain_blending_depth": 0.1},
+                       "Ground": {"collision_class": "terrain"},
+                       "Deck": {"collision_class": "terrain", "terrain_blending_source": false},
+                       "Crate": {"terrain_blending": false, "terrain_blending_source": true}}})",
+        report);
+    REQUIRE(report.ok());
+    const auto &m = sidecar.models;
+    REQUIRE(m.at("Rock").terrain_blending);
+    CHECK((m.at("Rock").terrain_blending->height == 0.28f && m.at("Rock").terrain_blending->depth == 0.1f &&
+           m.at("Rock").terrain_blending->strength == 0.8f && m.at("Rock").terrain_blending->noise == 0.25f));
+    CHECK((!m.at("Rock").terrain_source && m.at("Ground").terrain_source && !m.at("Deck").terrain_source));
+    CHECK((!m.at("Crate").terrain_blending && m.at("Crate").terrain_source));
+
+    Report wrong;
+    const ModelSidecar bad = ParseModelSidecar(
+        R"({"models": {"A": {"terrain_blending": true, "terrain_blending_height": 0.001, "collision_class": "water"}}})",
+        wrong);
+    CHECK(wrong.errors.size() == 2);
+    CHECK(bad.models.at("A").terrain_blending->height == 0.01f);
+}
