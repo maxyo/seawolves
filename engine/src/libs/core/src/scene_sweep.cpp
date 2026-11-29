@@ -73,6 +73,7 @@ struct Variant
     float above = -1.0f;              // above=<m>: a sea scene's camera this high over the water (-1: the game's)
     float away = 0.0f;                // away=<m>: ... and this far from the hero's ship, back from where it looks
     int after = -1;                   // after=<ms>: the capture this long after the variant draws (-1: --settle)
+    int tick = 0;                     // tick=<ms>: a frozen location's time runs this long before the variant settles
     std::vector<std::string> presses; // press=<control>: the game's controls pressed as the variant applies
 };
 std::vector<Variant> variants; // STORM_SCENE_SWEEP_VARIANTS split at ';'
@@ -366,6 +367,12 @@ uint32_t variantAfter(VS_STACK *stack)
     return pushInt(stack, currentVariant >= 0 ? variants[currentVariant].after : -1);
 }
 
+// The current variant's tick= (ms, 0 when unset).
+uint32_t variantTick(VS_STACK *stack)
+{
+    return pushInt(stack, currentVariant >= 0 ? variants[currentVariant].tick : 0);
+}
+
 // The current variant's press=<control> items: their count, and the name of one.
 uint32_t variantPressCount(VS_STACK *stack)
 {
@@ -632,8 +639,8 @@ float variantNumber(const std::string &text, const std::string &item, size_t pre
     return value;
 }
 
-// One entry of STORM_SCENE_SWEEP_VARIANTS: its wait=, hour=, look=, look_up=, back=, at=, pos=, above=, away=, press=
-// and after= items are the sweep's, the rest goes to the renderer.
+// One entry of STORM_SCENE_SWEEP_VARIANTS: its wait=, hour=, look=, look_up=, back=, at=, pos=, above=, away=, press=,
+// after= and tick= items are the sweep's, the rest goes to the renderer.
 Variant parseVariant(const std::string &text)
 {
     Variant variant;
@@ -677,6 +684,9 @@ Variant parseVariant(const std::string &text)
         else if (has("after="))
             variant.after =
                 static_cast<int>(variantNumber(text, item, 6, 0.0f, 600000.0f, "milliseconds (e.g. after=500)"));
+        else if (has("tick="))
+            variant.tick =
+                static_cast<int>(variantNumber(text, item, 5, 0.0f, 600000.0f, "milliseconds (e.g. tick=1600)"));
         else if (has("press="))
         {
             if (item.size() == 6)
@@ -778,6 +788,7 @@ class SceneSweepLibrary : public SCRIPT_LIBRIARY
         registerFunction("SceneSweepVariantAbove", "float", 0, variantAbove);
         registerFunction("SceneSweepVariantAway", "float", 0, variantAway);
         registerFunction("SceneSweepVariantAfter", "int", 0, variantAfter);
+        registerFunction("SceneSweepVariantTick", "int", 0, variantTick);
         registerFunction("SceneSweepVariantPressCount", "int", 0, variantPressCount);
         registerFunction("SceneSweepVariantPress", "string", 1, variantPress);
         registerFunction("SceneSweepDuel", "float", 1, duel);

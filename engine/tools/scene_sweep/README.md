@@ -106,12 +106,14 @@ products are reported in `report.json` (`background`) unless the variant waits f
 - `press=<control>` (repeatable): once the variant draws, the key the game binds to that control
   (`objControlsState`) is pressed and released on the engine's display with `xdotool`, as the player presses it, e.g.
   `press=FireCamera_Set` (the aiming camera), `press=CannonsRange`, `press=Ship_Fire`, `press=CannonTargetSwitch`.
+- `tick=<ms>` (locations): the game's time, frozen for the variants, runs that long before the variant settles, then
+  stands still again: `tick=0;tick=1600;tick=1600;tick=1600` shows a place's surf at four phases 1.6 s apart.
 - `after=<ms>` captures the variant that long after it draws instead of `--settle`: at sea time goes on between
   variants, so `press=Ship_Fire,after=0;after=400;after=400` is a series of a volley. On the world map every
   capture records the ship's position (`map_ship`), and a press there must move the ship: `--only map:world
   --variants 'after=0;press=Ship_SailUp,after=1500'` (TEHO: `press=WMapShipSailUp`) sails for 1.5 s and fails if the ship stood still.
 
-In locations game time stops from the first variant on, so every variant shows the same picture. A/B: switch one
+In locations game time stops from the first variant on, so every variant shows the same picture (unless it ticks). A/B: switch one
 product per variant over the same preset, e.g.
 `--variants 'fx_preset=2,wait=bakes;fx_preset=2,fx_shadows=0,wait=bakes'`.
 

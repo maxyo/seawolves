@@ -70,6 +70,7 @@ native string SceneSweepVariantProblem();
 native float SceneSweepVariantAbove();
 native float SceneSweepVariantAway();
 native int SceneSweepVariantAfter();
+native int SceneSweepVariantTick();
 native int SceneSweepVariantPressCount();
 native string SceneSweepVariantPress(int index);
 native float SceneSweepDuel(int index);
@@ -109,6 +110,7 @@ int ssIncompleteTime = 0;	// this scene's windows that had draws waiting for the
 bool ssSteady = false;		// the fader is gone: the measured window has started
 bool ssStruck = false;		// wake:...-stop: the sails are struck
 int ssSweepTime = 0;		// wake:pitch: ms the camera has moved, across the scene's variants
+int ssTicked = 0;		// ms a frozen location's variant has let the game's time run (tick=)
 bool ssFrozen = false;		// --variants in a location: the game's time stands still for every variant
 int ssVariant = 0;		// graphics settings variant of the next capture (--variants)
 int ssReady = 0;		// SceneSweepVariantReady() of this frame
@@ -203,6 +205,7 @@ void SceneSweep_Quit()
 // when the hours pass while the player stays.
 void SceneSweep_ApplyVariant(int index)
 {
+	ssTicked = 0;
 	SceneSweepVariant(index);
 	// at=<group>.<locator>: the hero stands at that locator of the location (before look= places the camera by him).
 	string atGroup = SceneSweepVariantAt(0);
@@ -484,6 +487,17 @@ void SceneSweep_Frame()
 			ssSteady = true;
 			if(SceneSweep_HasVariants()) SceneSweep_PressVariantKeys();
 			if(ssKind == "wade") SceneSweep_WadeWalk();
+			ssFrames = 0;
+			ssTime = 0;
+			break;
+		}
+		// tick=<ms>: a frozen location runs in its own time that long (its surf, its clouds), then stands still again.
+		if(ssFrozen && SceneSweep_HasVariants() && ssTicked < SceneSweepVariantTick())
+		{
+			SetTimeScale(1.0);
+			ssTicked += GetDeltaTime(); // the game's own delta: 0 until the time scale takes
+			if(ssTicked < SceneSweepVariantTick()) break;
+			SetTimeScale(0.0);
 			ssFrames = 0;
 			ssTime = 0;
 			break;
