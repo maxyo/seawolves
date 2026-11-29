@@ -27,8 +27,8 @@ namespace storm::render::effekseer
 {
 namespace
 {
-// Particle instances the manager holds (its pool is made up front): Caribbean Legend 28.11 had at most 893 alive at once
-// in a duel at sea with both ships firing by day and by night, 860 in Fort-de-France with its chimneys made eight
+// Particle instances the manager holds (its pool is made up front): Caribbean Legend 28.11 had at most 893 alive at
+// once in a duel at sea with both ships firing by day and by night, 860 in Fort-de-France with its chimneys made eight
 // times over; the largest single effect is the tornado (2564, the corpus check). 4096 holds a tornado over that duel
 // and a fleet's broadsides; a spent pool is logged.
 constexpr int32_t kMaxInstances = 4096;
