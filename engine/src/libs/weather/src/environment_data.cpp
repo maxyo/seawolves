@@ -73,6 +73,14 @@ void LoadPresets(EnvironmentData &data, const char *folder)
         place.locations = preset.location_ids;
         place.hours = std::move(*hours);
         place.point_light_hours = preset.point_light_hours;
+        place.sun_azimuth = preset.sun_azimuth;
+        place.sun_height = preset.sun_height;
+        std::vector<const scene_data::LightingHour *> given;
+        for (const auto &hour : preset.hours)
+            if (hour)
+                given.push_back(&*hour);
+        if (given.size() == 4)
+            place.seasons = std::array{*given[0], *given[1], *given[2], *given[3]};
     }
 }
 

@@ -94,6 +94,9 @@ HourTable BuildHourTable(const Hours &base, const WeatherDay *weather, bool sea,
                          const std::function<const Hours *(const std::string &)> &rain_preset);
 
 // Everything a frame's state comes from. The other pointers may be null when the game has no such data.
+// A game camera's ACES grade; none for a tone mapping the renderer does not know (scene_data reports its type).
+std::optional<CameraGrade> Grade(const scene_data::ToneMapping &camera);
+
 struct Inputs
 {
     const scene_data::TimeOfDay &time_of_day;

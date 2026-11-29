@@ -116,14 +116,24 @@ bool WorldMap::Init()
     rs->ProgressView();
     // The map's light and sea: a game that ships its own sea model draws it under its map's lighting preset, else the
     // engine's animated sea.
-    const std::optional<storm::worldmap::MapLight> light = storm::worldmap::EvaluateMapLight();
+    if (storm::worldmap::MapLitBySeasons())
+    {
+        float angle = 0.0f;
+        if (VDATA *data = core.Event("WorldMap_GetSeasonsRingAngle"))
+            angle = data->GetFloat();
+        else
+            core.Trace("World map: WorldMap_GetSeasonsRingAngle answered nothing: the first season's light");
+        lightSeason = storm::worldmap::SeasonOfRingAngle(angle);
+        wdmObjects->seasonsRingAngle = angle;
+    }
+    const std::optional<storm::worldmap::MapLight> light = storm::worldmap::EvaluateMapLight(lightSeason.value_or(0));
     if (light)
         storm::render::SetSceneEnvironment(light->state);
-    if (const auto &mapSea = wdmObjects->islands->MapSea())
+    if (const auto &seaModel = wdmObjects->islands->MapSea())
     {
-        auto *sea = new WdmMapSea(*mapSea, light);
-        AddObject(sea);
-        AddLObject(sea, -1);
+        mapSea = new WdmMapSea(*seaModel, light);
+        AddObject(mapSea);
+        AddLObject(mapSea, -1);
     }
     else
     {
@@ -366,6 +376,22 @@ void WorldMap::Execute(uint32_t delta_time)
 {
 }
 
+void WorldMap::UpdateSeasonLight()
+{
+    if (!lightSeason || !wdmObjects->seasonsRingAngle)
+        return;
+    const int season = storm::worldmap::SeasonOfRingAngle(*wdmObjects->seasonsRingAngle);
+    if (season == *lightSeason)
+        return;
+    lightSeason = season;
+    const std::optional<storm::worldmap::MapLight> light = storm::worldmap::EvaluateMapLight(season);
+    if (!light)
+        return;
+    storm::render::SetSceneEnvironment(light->state);
+    if (mapSea)
+        mapSea->SetLight(*light);
+}
+
 void WorldMap::Realize(uint32_t delta_time)
 {
     if (!wdmObjects->isPause)
@@ -384,6 +410,7 @@ void WorldMap::Realize(uint32_t delta_time)
         }
     }
     const auto dltTime = 0.001f * delta_time;
+    UpdateSeasonLight();
     // Updating the date
     if (hour < 0.0f)
         hour = 0.0f;

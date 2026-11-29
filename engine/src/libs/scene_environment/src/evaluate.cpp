@@ -142,23 +142,6 @@ LightingHour MixHour(const LightingHour &a, const LightingHour &b, float t)
     return h;
 }
 
-// Only the tone mapping the renderer knows (scene_data reports another type when the file is read).
-std::optional<CameraGrade> Grade(const scene_data::ToneMapping &camera)
-{
-    if (camera.type != "aces")
-        return std::nullopt;
-    CameraGrade g;
-    g.contrast = camera.contrast;
-    g.saturation = camera.saturation;
-    g.temperature = camera.temperature;
-    g.tint = camera.tint;
-    g.color_filter = Vec(camera.color_filter);
-    g.lift = Vec(camera.lift);
-    g.gamma = Vec(camera.gamma);
-    g.gain = Vec(camera.gain);
-    return g;
-}
-
 scene_data::CloudPeriod BlendClouds(const scene_data::CloudPeriod &a, const scene_data::CloudPeriod &b, float t)
 {
     scene_data::CloudPeriod p;
@@ -301,6 +284,22 @@ CloudLook EvaluateCloudLook(const std::array<scene_data::CloudPeriod, scene_data
     look.twilight_tint = Vec(p.twilight_tint);
     look.moon_intensity = p.moon_intensity;
     return look;
+}
+
+std::optional<CameraGrade> Grade(const scene_data::ToneMapping &camera)
+{
+    if (camera.type != "aces")
+        return std::nullopt;
+    CameraGrade g;
+    g.contrast = camera.contrast;
+    g.saturation = camera.saturation;
+    g.temperature = camera.temperature;
+    g.tint = camera.tint;
+    g.color_filter = Vec(camera.color_filter);
+    g.lift = Vec(camera.lift);
+    g.gamma = Vec(camera.gamma);
+    g.gain = Vec(camera.gain);
+    return g;
 }
 
 std::optional<Hours> CompleteHours(const scene_data::LightingPreset &preset)

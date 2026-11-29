@@ -27,7 +27,9 @@ A game that ships `Resource/INI/time_of_day.json` (Caribbean Legend) is evaluate
   absent hours are filled between the present ones on the 24-hour circle (not the exposure, the image-based light
   or the world map's sea colours). The scripts' weather of the day names a rain preset per hour; at sea its `_sea`
   variant. A rain preset replaces the sun, fill, shadow and fog density of its hours, and none is used indoors or
-  where the place does not rain.
+  where the place does not rain. A preset of exactly four hours is Caribbean Legend's world map's: the four seasons,
+  each lit by its hour's image (`hdr_texture`) times its ambient, through the game's own camera (`aces.json`); the map
+  evaluates it (worldmap `EvaluateMapLight`).
 - **A frame.** Outdoors the periods give the direct light (the sun's colour from the periods between the end of
   dawn and the start of the night, the moon's from the night) and the fill; while an hour rains its table keeps
   them, and the sun's and the moon's light on the clouds and the discs is the rain's too. Indoors the table alone

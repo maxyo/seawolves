@@ -361,6 +361,7 @@ void WdmWindUI::DrawSeasonsRing(VRenderer *rs)
     float angle = 0.0f;
     if (VDATA *data = core.Event("WorldMap_GetSeasonsRingAngle"))
         angle = data->GetFloat();
+    wdmObjects->seasonsRingAngle = angle;
     constexpr int32_t kSteps = 62;
     const float start = std::numbers::pi_v<float> * 0.5f - seasonsRing.sector * 0.5f;
     const float turnSin = sinf(-angle), turnCos = cosf(-angle);

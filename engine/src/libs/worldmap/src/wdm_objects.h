@@ -129,6 +129,9 @@ class WdmObjects
     char stCoordinate[128];
 
     float resizeRatio; // for resizing interfaces
+    // The angle of the seasons ring the wind interface last asked the scripts for (WorldMap_GetSeasonsRingAngle);
+    // none before it draws one.
+    std::optional<float> seasonsRingAngle;
     float worldSizeX;  // The size of the world by X
     float worldSizeZ;  // The size of the world by Z
 

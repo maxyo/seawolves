@@ -193,8 +193,7 @@ TEST_CASE("lighting presets")
     CHECK((preset.schema_version == 2 && preset.preset_name == "Test" && preset.location_ids.size() == 2));
     CHECK((preset.weather_type == "rain" && preset.source_preset_name == "Base"));
     CHECK((preset.god_rays && preset.god_rays->quality == 3));
-    // The arc is time_of_day.json's: a place's own is the world map's only.
-    CHECK(contains(report.unknown_keys, "$.sun_azimuth"));
+    CHECK((preset.sun_azimuth == 120.0f && preset.sun_height == 35.5f));
     CHECK((preset.hours[0] && preset.hours[13] && !preset.hours[1]));
     const LightingHour &night = *preset.hours[0];
     CHECK((night.ambient_color[2] == 0.3f && night.ambient_intensity == 0.5f && night.sun_intensity == 0.01f));

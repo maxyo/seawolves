@@ -7,11 +7,16 @@
 #include "v_file_service.h"
 #include "wdm_objects.h"
 
+#include "storm/fx/image_light.hpp"
 #include "storm/render/effects.hpp"
 
 #include <spdlog/spdlog.h>
 
+#include <cmath>
+#include <filesystem>
+#include <map>
 #include <memory>
+#include <numbers>
 
 namespace storm::worldmap
 {
@@ -21,6 +26,27 @@ namespace
 constexpr float kMapHour = 13.0f;
 // Its sea's foam strength is an engine uniform whose value is not known: full, as the shader's foam is authored.
 constexpr float kFoamStrength = 1.0f;
+
+// The light of a season's image (its hour's hdr_texture), read once per process; nullopt (reported once) when it
+// cannot be read: the map then keeps the fill of the time of day's sky.
+std::optional<fx::ImageLight> MapImageLight(const std::string &name)
+{
+    static std::map<std::string, std::optional<fx::ImageLight>, std::less<>> read;
+    if (const auto found = read.find(name); found != read.end())
+        return found->second;
+    std::optional<fx::ImageLight> &light = read[name];
+    std::string error = "no image named";
+    if (!name.empty())
+        light = fx::ReadImageLight(std::filesystem::u8path(fio->ConvertPathResource(name.c_str())), error);
+    if (light)
+        spdlog::info("World map: the image light of {}: above {:.3f} {:.3f} {:.3f}, below {:.3f} {:.3f} {:.3f}", name,
+                     light->above.x, light->above.y, light->above.z, light->below.x, light->below.y, light->below.z);
+    else
+        spdlog::error("World map: the season's image '{}' gives no light ({}): the map is filled by the time of "
+                      "day's sky instead",
+                      name, error);
+    return light;
+}
 } // namespace
 
 int32_t FindObject(const GEOS &geo, const std::string &name)
@@ -63,7 +89,20 @@ std::optional<MapSeaModel> FindMapSea(const std::string &name, const glm::mat4 &
     return std::nullopt;
 }
 
-std::optional<MapLight> EvaluateMapLight()
+bool MapLitBySeasons()
+{
+    const weather::EnvironmentData *data = weather::GameEnvironment();
+    const weather::PlacePreset *place = data ? data->ForLocation("WorldMap") : nullptr;
+    return place && place->seasons;
+}
+
+int SeasonOfRingAngle(float angle)
+{
+    const int quarter = int(std::ceil(angle * 2.0f / std::numbers::pi_v<float>));
+    return ((7 - quarter) % 4 + 4) % 4;
+}
+
+std::optional<MapLight> EvaluateMapLight(int season)
 {
     const weather::EnvironmentData *data = weather::GameEnvironment();
     if (!data)
@@ -75,9 +114,21 @@ std::optional<MapLight> EvaluateMapLight()
             "World map: no lighting preset lists the location WorldMap: the map keeps the last scene's light");
         return std::nullopt;
     }
-    const environment::HourTable table = environment::BuildHourTable(
-        place->hours, nullptr, false, false, [](const std::string &) -> const environment::Hours * { return nullptr; });
-    environment::Inputs in{data->time_of_day};
+    // Under the seasons' preset that engine takes the season's light as it is, the sun laid by the preset's angles.
+    const scene_data::LightingHour *seasonal = place->seasons ? &(*place->seasons)[size_t(season & 3)] : nullptr;
+    environment::Hours hours;
+    if (seasonal)
+        hours.fill(*seasonal);
+    scene_data::TimeOfDay time_of_day = data->time_of_day;
+    if (seasonal)
+    {
+        time_of_day.sun_azimuth = place->sun_azimuth.value_or(time_of_day.sun_azimuth);
+        time_of_day.sun_height = place->sun_height.value_or(time_of_day.sun_height);
+    }
+    const environment::HourTable table =
+        environment::BuildHourTable(seasonal ? hours : place->hours, nullptr, false, false,
+                                    [](const std::string &) -> const environment::Hours * { return nullptr; });
+    environment::Inputs in{time_of_day};
     in.atmosphere = data->atmosphere ? &*data->atmosphere : nullptr;
     in.camera = data->camera ? &*data->camera : nullptr;
     in.table = &table;
@@ -86,6 +137,28 @@ std::optional<MapLight> EvaluateMapLight()
     // the map, and the day's light would wash out the colours the preset gives its sea.
     in.sky = false;
     MapLight light{environment::Evaluate(in), std::nullopt};
+    if (seasonal)
+    {
+        // The season's exposure through the game's own camera (aces.json), the one that engine uses with its
+        // presets' hours on the map, not the time of day's period camera.
+        const scene_data::ToneMapping camera = data->camera.value_or(scene_data::ToneMapping{});
+        light.state.exposure = seasonal->exposure * camera.base_exposure * std::exp2(camera.exposure_ev);
+        light.state.grade = data->camera ? environment::Grade(*data->camera) : std::nullopt;
+        // The fill: the season's image, as that engine's irradiance of it, times the season's ambient.
+        if (const std::optional<fx::ImageLight> image = MapImageLight(seasonal->hdr_texture))
+        {
+            const glm::vec3 scale =
+                glm::vec3(seasonal->ambient_color[0], seasonal->ambient_color[1], seasonal->ambient_color[2]) *
+                seasonal->ambient_intensity;
+            light.state.sky_fill = glm::vec3(0.0f);
+            light.state.ambient = glm::vec3(0.0f);
+            light.state.sky_light = image->above * scale;
+            light.state.ground = image->below * scale;
+        }
+        if (seasonal->sea && seasonal->sea->deep_color && seasonal->sea->shallow_color)
+            light.sea = std::array{*seasonal->sea->deep_color, *seasonal->sea->shallow_color};
+        return light;
+    }
     // The sea's colours are not blended between the hours a preset gives: those of the last hour given up to this one.
     for (int step = 0; step < 24 && !light.sea; ++step)
     {
@@ -107,16 +180,21 @@ WdmMapSea::WdmMapSea(const storm::worldmap::MapSeaModel &model, const std::optio
         drawable_ = false;
         return;
     }
-    if (!light->sea)
+    SetLight(*light);
+}
+
+void WdmMapSea::SetLight(const storm::worldmap::MapLight &light)
+{
+    if (!light.sea)
     {
         spdlog::error("World map: the lighting preset of the map gives no sea colours: its sea is not drawn");
         drawable_ = false;
         return;
     }
-    deep_ = glm::vec3((*light->sea)[0][0], (*light->sea)[0][1], (*light->sea)[0][2]);
-    shallow_ = glm::vec3((*light->sea)[1][0], (*light->sea)[1][1], (*light->sea)[1][2]);
-    towards_sun_ = light->state.light_dir;
-    sun_ = storm::environment::SurfaceLight(light->state);
+    deep_ = glm::vec3((*light.sea)[0][0], (*light.sea)[0][1], (*light.sea)[0][2]);
+    shallow_ = glm::vec3((*light.sea)[1][0], (*light.sea)[1][1], (*light.sea)[1][2]);
+    towards_sun_ = light.state.light_dir;
+    sun_ = storm::environment::SurfaceLight(light.state);
     fill_ = storm::render::SceneAmbient();
 }
 

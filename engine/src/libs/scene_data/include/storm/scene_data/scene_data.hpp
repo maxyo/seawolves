@@ -220,6 +220,9 @@ struct LightingPreset
     std::vector<std::string> location_ids;
     std::optional<GodRays> god_rays;
     std::array<std::optional<LightingHour>, 24> hours;
+    // The sun's azimuth and noon height in degrees, as time_of_day.json gives them: Caribbean Legend's engine lays its
+    // sun by these instead of the time of day's under a preset of four hours (its world map's, one per season).
+    std::optional<float> sun_azimuth, sun_height;
     // The hours each point light group (a light type: "torchlight", "candle") is lit in, by its lower-case name.
     std::map<std::string, std::vector<LitHours>, std::less<>> point_light_hours;
 };

@@ -6,6 +6,7 @@
 #pragma once
 
 #include "entity.h"
+#include <optional>
 #include <string>
 
 #define WDMAP_MAXOBJECTS 4096
@@ -16,6 +17,7 @@ class WdmRenderObject;
 class WdmRenderModel;
 class VRenderer;
 class WdmCamera;
+class WdmMapSea;
 class WdmWindUI;
 class WdmEventWindow;
 class WdmWaitMenu;
@@ -115,6 +117,8 @@ class WorldMap : public Entity
     ATTRIBUTES *GetEncSaveData(const char *type, const char *retName);
 
     void ResetScriptInterfaces() const;
+    // The map's light follows the season of the seasons ring (a game whose map preset gives the seasons' light).
+    void UpdateSeasonLight();
     void ReportWind() const;
     void StoreWind() const;
 
@@ -123,6 +127,8 @@ class WorldMap : public Entity
     VRenderer *rs;
     WdmCamera *camera;
     WdmWindUI *windUI = nullptr;
+    WdmMapSea *mapSea = nullptr;
+    std::optional<int> lightSeason; // the season the map is lit by; none: its light has no seasons
 
     ATTRIBUTES *aStorm;
     ATTRIBUTES *aEncounter;

@@ -33,15 +33,21 @@ int32_t FindObject(const GEOS &geo, const std::string &name);
 std::optional<MapSeaModel> FindMapSea(const std::string &name, const glm::mat4 &mtx);
 
 // The light of the map in a game lit by its hours: its lighting preset that lists the location "WorldMap" (its sun,
-// fill and exposure), at the hour the game's engine fixes the map's sun to; the sea's colours of that preset. Set as
-// the scene's environment while the map loads. nullopt: the game lights its scenes by its scripts' weather (its map
-// keeps the light it has).
+// fill and exposure), the sun on its arc at the hour the game's engine fixes for the map; the sea's colours of that
+// preset. A preset of four hours gives the four seasons' light (Caribbean Legend's): the season's own, by the image
+// its hour names and the preset's sun angles, through the game's own camera. Set as the scene's environment.
+// nullopt: the game lights its scenes by its scripts' weather (its map keeps the light it has).
 struct MapLight
 {
     environment::State state;
     std::optional<std::array<scene_data::Rgb, 2>> sea; // deep, shallow; none: the preset gives no sea colours
 };
-std::optional<MapLight> EvaluateMapLight();
+// Whether the map's preset gives the seasons' light (then EvaluateMapLight takes a season).
+bool MapLitBySeasons();
+std::optional<MapLight> EvaluateMapLight(int season);
+// The season (0..3, the preset's hours in order) of the seasons ring's angle (WorldMap_GetSeasonsRingAngle, radians),
+// as that game's map interface counts it: a quarter turn a season, backwards from the fourth.
+int SeasonOfRingAngle(float angle);
 } // namespace storm::worldmap
 
 class WdmMapSea : public WdmRenderObject
@@ -52,6 +58,8 @@ class WdmMapSea : public WdmRenderObject
 
     void Update(float dltTime) override;
     void LRender(VRenderer *rs) override;
+    // The light of the map changed (a new season); its sea takes it.
+    void SetLight(const storm::worldmap::MapLight &light);
 
   private:
     bool Load(const storm::worldmap::MapSeaModel &model);
