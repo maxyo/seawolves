@@ -302,6 +302,15 @@ class Lighting
     }
     // After a draw prepare() took: the glow of its lamp object, if it has one (note_halo), into the draw's view.
     void submit_halo(uint16_t view, const std::array<float, 4> &scene_out);
+    // The glows of lights (render::DrawEffectsHalos), world space, at once into the device's current view when it
+    // draws the game picture.
+    void draw_halos(shim::Device &device, std::span<const render::EffectsHalo> halos);
+    // The light types the place's schedule leaves unlit now (render::SetEffectsUnlitLightTypes): a lamp object's glow
+    // of such a type is not drawn.
+    void set_unlit_groups(std::span<const std::string> groups)
+    {
+        unlit_groups_.assign(groups.begin(), groups.end());
+    }
     // How the draws that follow bend in the wind (render::SetEffectsSway; null: they stand still).
     void set_sway(const render::EffectsSway *sway)
     {
@@ -742,7 +751,8 @@ class Lighting
         std::array<float, 3> color; // at the exposure
         std::array<float, 16> projection;
     };
-    std::optional<PendingHalo> halo_pending_; // the glow of the draw prepare() took last
+    std::optional<PendingHalo> halo_pending_;
+    std::vector<std::string> unlit_groups_; // the glow of the draw prepare() took last
     fx::Halos halos_;
     uint32_t census_frames_ = 0, logged_parallax_ = 0;
     std::array<uint32_t, kParallaxMisses> logged_miss_{};

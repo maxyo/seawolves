@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "light_glow.hpp"
+
 #include <vector>
 
 #include "collide.h"
@@ -34,6 +36,7 @@ class Lights : public Entity
         float invCoronaRange;
         float coronaSize;
         int32_t corona;
+        storm::location::LightGlow halo; // the glow round each light of the type (size 0: none)
         storm::fx::LightProfile profile; // zero width: none (the D3D attenuation shapes it)
     };
 
@@ -138,7 +141,9 @@ class Lights : public Entity
   private:
 
     static bool HasProfiles(INIFILE &ini);
-    void ReadType(INIFILE &ini, LightType &type, bool profile);
+    void ReadType(INIFILE &ini, LightType &type, bool profile, bool halos);
+    // The glows of the lit lights of types that have one (DrawEffectsHalos), camera at `camera`.
+    void DrawHalos(const glm::vec3 &camera);
     void PrintDebugInfo();
     void RebuildComponents();
     // Drops the lights `remove` picks, keeping the moving lights' indices

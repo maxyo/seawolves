@@ -487,6 +487,7 @@ void GEOM::LoadSurfaces(const char *fname)
     const std::string text = srv.ReadMaterialFile(fname);
     const scene::ModelSidecar file = text.empty() ? scene::ModelSidecar{} : scene::ParseModelSidecar(text, report);
     lod_profile_name_ = file.lod_profile;
+    light_group_ = file.light_group;
     for (const std::string &error : report.errors)
         spdlog::error("materials: {}: {}", fname, error);
     static std::set<std::string> reported;
@@ -568,7 +569,8 @@ void GEOM::LoadSurfaces(const char *fname)
                 .size = f.halo_size,
                 .color = {f.halo_color[0] * f.halo_intensity, f.halo_color[1] * f.halo_intensity,
                           f.halo_color[2] * f.halo_intensity},
-                .max_distance = f.max_distance});
+                .max_distance = f.max_distance,
+                .group = light_group_});
         }
         if (entry.layer_material)
             LoadLayers(entry, surface, texture, fname);

@@ -344,3 +344,80 @@ TEST_CASE("location_light_choice")
                 "set changes)\n",
                 100.0f * largest_step / brightest, changes);
 }
+
+// A lights.ini's glows (light_glow.hpp): a file with a PointLight key gives its types' glows (and draws no corona);
+// a type without PointLight has none; the halo keys and that engine's defaults.
+#include "light_glow.hpp"
+
+#include <map>
+#include <string>
+
+namespace
+{
+struct FakeIni
+{
+    std::map<std::string, std::map<std::string, std::string>> sections;
+    std::map<std::string, std::map<std::string, std::string>>::const_iterator at;
+    bool Name(char *out, size_t size)
+    {
+        if (at == sections.end())
+            return false;
+        std::snprintf(out, size, "%s", at->first.c_str());
+        return true;
+    }
+    bool GetSectionName(char *out, int32_t size)
+    {
+        at = sections.begin();
+        return Name(out, size_t(size));
+    }
+    bool GetSectionNameNext(char *out, int32_t size)
+    {
+        ++at;
+        return Name(out, size_t(size));
+    }
+    const std::string *Find(const char *s, const char *k) const
+    {
+        const auto sec = sections.find(s);
+        if (sec == sections.end())
+            return nullptr;
+        const auto v = sec->second.find(k);
+        return v == sec->second.end() ? nullptr : &v->second;
+    }
+    bool ReadString(const char *s, const char *k, char *out, int32_t size, const char *def)
+    {
+        const std::string *v = Find(s, k);
+        std::snprintf(out, size_t(size), "%s", v ? v->c_str() : def);
+        return v != nullptr;
+    }
+    int32_t GetInt(const char *s, const char *k, int32_t def)
+    {
+        const std::string *v = Find(s, k);
+        return v ? std::stoi(*v) : def;
+    }
+    float GetFloat(const char *s, const char *k, float def)
+    {
+        const std::string *v = Find(s, k);
+        return v ? std::stof(*v) : def;
+    }
+};
+} // namespace
+
+TEST_CASE("A light type's glow")
+{
+    FakeIni old;
+    old.sections["candle"] = {{"corona", "coronachnd.tga"}, {"coronaSize", "2.2"}};
+    CHECK(!storm::location::HasGlows(old));
+    FakeIni cl;
+    cl.sections["candle"] = {{"PointLight", "1"}, {"halo_size", "0.12"}, {"halo_intensity", "0.23"}, {"halo_r", "1"},
+                             {"halo_g", "0.29"},  {"halo_b", "0"},       {"halo_distance", "80"}};
+    cl.sections["landfire"] = {{"corona", "coronatrch.tga"}};
+    cl.sections["lantern"] = {{"PointLight", "1"}};
+    CHECK(storm::location::HasGlows(cl));
+    const auto candle = storm::location::ReadGlow(cl, "candle");
+    CHECK(candle.size == Approx(0.12f));
+    CHECK(candle.intensity == Approx(0.23f));
+    CHECK((candle.color.g == Approx(0.29f) && candle.color.b == 0.0f && candle.distance == Approx(80.0f)));
+    CHECK(storm::location::ReadGlow(cl, "landfire").size == 0.0f);
+    const auto lantern = storm::location::ReadGlow(cl, "lantern");
+    CHECK((lantern.size == Approx(0.25f) && lantern.intensity == Approx(0.6f) && lantern.color.g == Approx(0.35f)));
+}

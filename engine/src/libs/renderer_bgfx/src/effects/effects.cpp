@@ -1227,6 +1227,17 @@ void SetEffectsAggregateLamps(std::shared_ptr<const fx::AggregateSnapshot> snaps
     effects::Host::instance().lighting().lamp_shadows().set_lamps(lamps, flames);
 }
 
+void SetEffectsUnlitLightTypes(std::span<const std::string> types)
+{
+    effects::Host::instance().lighting().set_unlit_groups(types);
+}
+
+void DrawEffectsHalos(std::span<const EffectsHalo> halos)
+{
+    if (shim::Device *device = shim::Device::current)
+        effects::Host::instance().lighting().draw_halos(*device, halos);
+}
+
 void SetEffectsDynamicLights(std::span<const EffectsPointLight> lights)
 {
     fx::PointLight converted[fx::kMaxPointLights * 4];

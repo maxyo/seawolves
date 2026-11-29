@@ -6,6 +6,7 @@
 
 #include "flame_flicker.hpp"
 #include "light_choice.hpp"
+#include "light_glow.hpp"
 
 #include <cmath>
 #include <string>
@@ -38,7 +39,7 @@ bool Lights::HasProfiles(INIFILE &ini)
     return false;
 }
 
-void Lights::ReadType(INIFILE &ini, LightType &type, bool profile)
+void Lights::ReadType(INIFILE &ini, LightType &type, bool profile, bool halos)
 {
     const char *lName = type.name;
     type.color.b = ini.GetFloat(lName, "b", 1.0f);
@@ -77,9 +78,11 @@ void Lights::ReadType(INIFILE &ini, LightType &type, bool profile)
     type.flickerSlow = ini.GetFloat(lName, "flickerSlow", 0.0f);
     type.freqSlow = ini.GetFloat(lName, "freqSlow", 0.0f);
     type.corona = -1;
+    if (halos)
+        type.halo = storm::location::ReadGlow(ini, lName);
     type.coronaRange = ini.GetFloat(lName, "coronaRange", 20.0f);
     type.coronaSize = ini.GetFloat(lName, "coronaSize", 1.0f);
-    if (type.coronaRange > 0.0f && type.coronaSize > 0.0f)
+    if (!halos && type.coronaRange > 0.0f && type.coronaSize > 0.0f)
     {
         type.invCoronaRange = 1.0f / type.coronaRange;
         char texture[256];
@@ -150,6 +153,7 @@ bool Lights::Init()
         return false;
     }
     const bool profiles = HasProfiles(*ini);
+    const bool halos = storm::location::HasGlows(*ini);
     char lName[256];
     auto res = ini->GetSectionName(lName, sizeof(lName) - 1);
     while (res)
@@ -171,7 +175,7 @@ bool Lights::Init()
             const auto len = strlen(lName) + 1;
             types[numTypes].name = new char[len];
             memcpy(types[numTypes].name, lName, len);
-            ReadType(*ini, types[numTypes], profiles);
+            ReadType(*ini, types[numTypes], profiles, halos);
             numTypes++;
         }
         res = ini->GetSectionNameNext(lName, sizeof(lName) - 1);
@@ -236,6 +240,14 @@ void Lights::Realize(uint32_t delta_time)
                                g.attenuation[0], g.attenuation[1], g.attenuation[2], g.profile});
     storm::render::SetEffectsDynamicLights(dynamic);
     storm::render::SetEffectsAggregateLamps(aggregateSnapshot);
+
+    DrawHalos(pos);
+    // The types the schedule leaves unlit: the lamp objects of those types show no glow either.
+    std::vector<std::string> unlit;
+    for (int32_t i = 0; i < numTypes; i++)
+        if (!storm::environment::PointLightGroupLit(types[i].name))
+            unlit.emplace_back(types[i].name);
+    storm::render::SetEffectsUnlitLightTypes(unlit);
 
     // Draw coronas
     glm::mat4 camMtx;
@@ -385,6 +397,29 @@ void Lights::Realize(uint32_t delta_time)
     {
         PrintDebugInfo();
     }
+}
+
+void Lights::DrawHalos(const glm::vec3 &camera)
+{
+    std::vector<storm::render::EffectsHalo> halos;
+    for (uint32_t i = 0; i < numLights; i++)
+    {
+        const Light &ls = lights[i];
+        const auto &h = types[ls.type].halo;
+        if (!ls.lit || !(h.size > 0.0f) || !(h.intensity > 0.0f))
+            continue;
+        const glm::vec3 centre = glm::vec3(ls.pos.x, ls.pos.y, ls.pos.z) + h.offset;
+        if (glm::distance(centre, camera) >= h.distance)
+            continue;
+        // The glow follows the flame: the light's own intensity, 1 + its flicker (that engine's per-light factor).
+        const float shown = h.intensity * std::max(1.0f + ls.flicker.i, 0.0f);
+        halos.push_back({.centre = {centre.x, centre.y, centre.z},
+                         .size = h.size,
+                         .color = {h.color.r * shown, h.color.g * shown, h.color.b * shown},
+                         .max_distance = h.distance,
+                         .group = {}}); // its light is lit: the schedule was asked above
+    }
+    storm::render::DrawEffectsHalos(halos);
 }
 
 // Find source index
@@ -633,7 +668,7 @@ void Lights::UpdateLightTypes(int32_t i)
     auto ini = fio->OpenIniFile("RESOURCE\\Ini\\lights.ini");
     if (!ini)
         return;
-    ReadType(*ini, types[i], HasProfiles(*ini));
+    ReadType(*ini, types[i], HasProfiles(*ini), storm::location::HasGlows(*ini));
     for (int32_t c = 0; c < numLights; c++)
     {
         if (lights[c].type != i)

@@ -336,6 +336,14 @@ struct EffectsPointLight
 };
 void SetEffectsDynamicLights(std::span<const EffectsPointLight> lights);
 
+// The glows of this frame's lights whose type has one (Caribbean Legend's lights.ini "PointLight" types), drawn at
+// once into the game picture by the current camera: `centre` absolute world. Called by the location's lights while
+// the scene draws (Lights::Realize).
+void DrawEffectsHalos(std::span<const EffectsHalo> halos);
+// The light types (lights.ini sections) the place's schedule leaves unlit this frame: a lamp object whose prefab names
+// such a type (EffectsHalo::group) shows no glow. Set by the location's lights every frame; none: every type lit.
+void SetEffectsUnlitLightTypes(std::span<const std::string> types);
+
 // A short-lived light at a shot or a blast, `position` absolute world (game thread, at the event).
 // The renderer gives it its kind's colour, range and envelope (fx/light_set.hpp FlashProfileOf: a ~30 ms rise, a
 // 0.15..0.4 s decay), lights lit and baked draws with it per pixel without a shadow, and keeps the strongest ones near

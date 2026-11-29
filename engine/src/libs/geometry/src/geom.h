@@ -94,6 +94,7 @@ class GEOM : public GEOS
     // (the profile's transition_ms: both levels draw, dithered).
     storm::geometry::MeshLods mesh_lods_;
     std::string lod_profile_name_; // the material file's "lod" profile
+    std::string light_group_;      // the material file's light_group (the lamp glow follows its schedule)
     const storm::scene_data::MeshLodProfile *lod_profile_ = nullptr;
     mutable std::vector<std::array<int8_t, storm::render::far_lod::kPasses>> lod_chosen_;
     mutable std::vector<uint8_t> lod_drawn_;

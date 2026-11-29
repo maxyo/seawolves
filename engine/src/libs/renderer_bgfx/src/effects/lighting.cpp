@@ -8,6 +8,7 @@
 #include "shim/device.hpp"
 #include "shim/ports.hpp"
 #include "storm/fx/height_map.hpp"
+#include "string_compare.hpp"
 
 #include <bx/math.h>
 
@@ -686,6 +687,13 @@ void Lighting::prepare_port(const shim::Device &device, const shim::ShaderPort &
     ++frame_.lit;
 }
 
+// A glow fades out over the last quarter of the distance it is seen to (Caribbean Legend's halo upload).
+static float HaloFade(const float *eye, float max_distance)
+{
+    const float d = std::sqrt(eye[0] * eye[0] + eye[1] * eye[1] + eye[2] * eye[2]);
+    return 1.0f - glm::smoothstep(0.75f * max_distance, max_distance, d);
+}
+
 // A game's lamp object drawn into the game picture: its glow follows its draw (submit_halo), in the same view, so the
 // scene's depth up to it hides the corona where something stands before the lamp's point.
 void Lighting::note_halo(const DrawPrep &p)
@@ -695,19 +703,44 @@ void Lighting::note_halo(const DrawPrep &p)
         p.target != p.picture)
         return;
     const render::EffectsHalo &h = *surface_->halo;
+    if (!h.group.empty() &&
+        std::ranges::any_of(unlit_groups_, [&](const std::string &g) { return storm::iEquals(g, h.group); }))
+        return;
     const D3DMATRIX &w = p.device.s.world, &v = p.device.s.view;
     float world[3], eye[3];
     for (int c = 0; c < 3; ++c)
         world[c] = h.centre[0] * w.m[0][c] + h.centre[1] * w.m[1][c] + h.centre[2] * w.m[2][c] + w.m[3][c];
     for (int c = 0; c < 3; ++c)
         eye[c] = world[0] * v.m[0][c] + world[1] * v.m[1][c] + world[2] * v.m[2][c] + v.m[3][c];
-    if (eye[0] * eye[0] + eye[1] * eye[1] + eye[2] * eye[2] > h.max_distance * h.max_distance)
+    const float shown = environment_.exposure * HaloFade(eye, h.max_distance);
+    if (shown <= 0.0f)
         return;
-    const float exposure = environment_.exposure;
     halo_pending_ = PendingHalo{{eye[0], eye[1], eye[2]},
                                 h.size,
-                                {h.color[0] * exposure, h.color[1] * exposure, h.color[2] * exposure},
+                                {h.color[0] * shown, h.color[1] * shown, h.color[2] * shown},
                                 BackendProjection(p.device, p.device.s.proj)};
+}
+
+void Lighting::draw_halos(shim::Device &device, std::span<const render::EffectsHalo> halos)
+{
+    const shim::TexStore *picture = device.back_color ? device.back_color->store.get() : nullptr;
+    if (halos.empty() || !settings_.lamp_halos || !environment_set_ || !picture || !device.rt ||
+        device.rt->store.get() != picture)
+        return;
+    const D3DMATRIX &v = device.s.view;
+    const std::array<float, 16> projection = BackendProjection(device, device.s.proj);
+    const std::array<float, 4> scene_out = device.scene_out();
+    const uint16_t view = device.ensure_view();
+    for (const render::EffectsHalo &h : halos)
+    {
+        std::array<float, 3> eye;
+        for (int c = 0; c < 3; ++c)
+            eye[c] = h.centre[0] * v.m[0][c] + h.centre[1] * v.m[1][c] + h.centre[2] * v.m[2][c] + v.m[3][c];
+        const float shown = environment_.exposure * HaloFade(eye.data(), h.max_distance);
+        if (shown > 0.0f)
+            halos_.Draw(view, eye, h.size, {h.color[0] * shown, h.color[1] * shown, h.color[2] * shown}, projection,
+                        scene_out);
+    }
 }
 
 void Lighting::submit_halo(uint16_t view, const std::array<float, 4> &scene_out)
