@@ -11,7 +11,7 @@
     "tabs": {"type": "json", "default": [], "shape": {"$of": "c-tabs.items"}},
     "rows": {"type": "json", "default": [], "shape": {"$of": "s-item-grid.rows"}},
     "empty": {"type": "text", "default": ""},
-    "detail": {"type": "json", "default": null, "shape": {"$null": {"title": "text", "sub": "text", "image": {"$of": "c-object-header.image"}, "text": "text", "facts": {"$of": "c-kv.items"}, "action": {"$null": {"id": "text", "label": "text", "variant": "text", "hold": "bool", "disabled": "bool", "reason": "text", "busy": "bool"}}}}},
+    "detail": {"type": "json", "default": null, "shape": {"$null": {"title": "text", "sub": "text", "image": {"$of": "c-object-header.image"}, "text": "text", "facts": {"$of": "c-kv.items"}, "more": [{"id": "text", "label": "text", "disabled": "bool", "reason": "text", "busy": "bool"}], "action": {"$null": {"id": "text", "label": "text", "variant": "text", "hold": "bool", "disabled": "bool", "reason": "text", "busy": "bool"}}}}},
     "map": {"type": "json", "default": null, "shape": {"$null": {"title": "text", "text": "text", "image": {"$of": "c-row-image.image"}}}},
     "extras": {"type": "json", "default": {}, "shape": {"$of": "s-extras.extras"}}
   },

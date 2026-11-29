@@ -324,6 +324,7 @@
 - Caribbean Legend: найм команды в таверне — общий экран найма: матросы на корабле и в таверне, опыт и мораль обеих
   команд, количество и цена через окно самой игры.
 - Caribbean Legend: орудия в магазине — общий экран торговли: калибры с ценами, дальностью, уроном и перезарядкой.
+- Caribbean Legend: в снаряжении у выбранного пистолета или мушкета — кнопки зарядки окна игры, у карты — «Открыть».
 
 **English**
 
@@ -657,6 +658,8 @@
   crews' experience and morale, the amount and its price through the game's own window.
 - Caribbean Legend: cannons at the store open the common trade screen: the calibres with prices, range, damage and
   reload time.
+- Caribbean Legend: the equipment shows the game window's loading buttons for the chosen pistol or musket and its open
+  button for a map.
 
 ## 1.0.0-alpha.1 — 2026-11-26
 

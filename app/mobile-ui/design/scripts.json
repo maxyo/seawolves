@@ -999,9 +999,9 @@
             ["ITEM_WEIGHT_VALUE", "text"], ["DESCRIPTOR_*", "text"], ["WEIGHT", "text"], ["MONEY", "text"],
             ["Dublon", "text"], ["MAIN_BACK", "image"], ["16x9_BACKGROUND", "image"], ["I_*", "button"],
             ["A_*", "image"], ["STR_BUTTONS", "text"], ["RANK", "text"], ["RANK2", "text"], ["RANK_PROGRESS", "text"],
-            ["LOYALITY_STR", "text"], ["KEY_STRS", "text"]
+            ["LOYALITY_STR", "text"], ["KEY_STRS", "text"], ["LOADGUN_BUTTON", "button"], ["LOADMUSKET_BUTTON", "button"], ["OPENMAP_BUTTON", "button"]
           ],
-          "data": {
+          "data": {"more": "LOADGUN_BUTTON LOADMUSKET_BUTTON OPENMAP_BUTTON", 
             "slots": {
               "s0": {"node": "ITEM_1", "group": "blade", "label": "items.slot_blade", "icon": "sabre"},
               "s1": {"node": "ITEM_2", "group": "gun", "label": "items.slot_gun", "icon": "pistol"},

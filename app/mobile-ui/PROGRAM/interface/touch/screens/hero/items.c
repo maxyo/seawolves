@@ -154,6 +154,19 @@ void TouchItems_Detail(aref game, aref view)
 		TouchItems_Fact(facts, UiText("items.term"), term);
 	}
 	at.text = detail.text;
+	at.more = "";
+	aref more;
+	makearef(more, at.more);
+	for (int m = 0; m < TouchLib_Count(detail, "more"); m++)
+	{
+		aref offered = TouchLib_Item(detail, "more", m);
+		aref extra = TouchLib_Add(more, "m");
+		extra.id = "item-more:" + offered.id;
+		extra.label = offered.label;
+		extra.disabled = !sti(offered.can);
+		extra.reason = offered.reason;
+		extra.busy = UiPending(extra.id);
+	}
 	at.action = ""; // none: the game offers no action for this item
 	if (detail.action.label == "") return;
 	string reason = detail.action.reason;
@@ -358,6 +371,14 @@ void TouchItems_Tap()
 		if (!CheckAttribute(game, "detail.action")) return;
 		if (!sti(game.detail.action.can)) return;
 		TouchAdpItems_Act(ui);
+		UiHold();
+		return;
+	}
+	if (TouchLib_StartsWith(id, "item-more:"))
+	{
+		string button = TouchLib_Cut(id, 10, strlen(id));
+		if (TouchLib_Find(game, "detail.more", "id", button) < 0) return;
+		TouchAdpItems_More(ui, button);
 		UiHold();
 		return;
 	}

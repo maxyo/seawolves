@@ -438,7 +438,8 @@
      },
      "sub": "<items.slot_blade> · <items.worn>",
      "text": "A light blade.",
-     "title": "Rapier"
+     "title": "Rapier",
+     "more": []
     },
     "empty": "<items.none>",
     "headerSections": " items hero ship journal tradebook nations ",
@@ -1062,7 +1063,8 @@
      },
      "sub": "<items.slot_blade>",
      "text": "A short blade.",
-     "title": "Dagger"
+     "title": "Dagger",
+     "more": []
     },
     "empty": "<items.none>",
     "headerSections": " items hero ship journal tradebook nations ",
@@ -1673,7 +1675,8 @@
      },
      "sub": "<items.slot_blade> · <items.worn>",
      "text": "A light blade.",
-     "title": "Rapier"
+     "title": "Rapier",
+     "more": []
     },
     "empty": "<items.none>",
     "headerSections": " items hero ship journal tradebook nations ",
@@ -2279,7 +2282,8 @@
      },
      "sub": "<items.slot_blade> · <items.worn>",
      "text": "A light blade.",
-     "title": "Rapier"
+     "title": "Rapier",
+     "more": []
     },
     "empty": "<items.none>",
     "headerSections": " items hero ship journal tradebook nations ",
@@ -2837,7 +2841,8 @@
      },
      "sub": "<items.slot_blade> · <items.worn>",
      "text": "A light blade.",
-     "title": "Rapier"
+     "title": "Rapier",
+     "more": []
     },
     "empty": "<items.none>",
     "headerSections": " items hero ship journal tradebook nations ",
@@ -3401,7 +3406,8 @@
      },
      "sub": "<items.slot_amulet> · <items.worn>",
      "text": "A charm that wears out.",
-     "title": "Worn charm"
+     "title": "Worn charm",
+     "more": []
     },
     "empty": "<items.none>",
     "headerSections": " items hero ship journal tradebook nations ",
@@ -3589,7 +3595,9 @@
   },
   {
    "name": "the game's map window: back closes it",
-   "modals": ["items-map map-close"],
+   "modals": [
+    "items-map map-close"
+   ],
    "model": {
     "schemaVersion": 2,
     "language": "english",
@@ -4497,7 +4505,8 @@
      },
      "sub": "<items.slot_blade> · <items.worn>",
      "text": "A light blade.",
-     "title": "Rapier"
+     "title": "Rapier",
+     "more": []
     },
     "empty": "<items.none>",
     "headerSections": " items hero ship journal tradebook nations ",

@@ -1278,7 +1278,8 @@
      },
      "sub": "<items.slot_blade> · <items.worn>",
      "text": "xxxxxx xxxxxx x xxxxxxx xxxxxx-xxxxxx, xxxxxxx x xxxxxxx xxxxxxxxxxxx xxxxxx xxxxxxx xxxxxxxxx. xxx xxx xx xx xxxx xxxxx xxxx xxxxxxxxxxxxxxxxx xxx xxxxxxx xxx x xxxx.",
-     "title": "xxxxxxxxx"
+     "title": "xxxxxxxxx",
+     "more": []
     },
     "empty": "<items.none>",
     "headerSection": "items",

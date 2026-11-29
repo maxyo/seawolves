@@ -306,6 +306,25 @@ void TouchLegItems_Detail(aref ui, ref chr, aref out, int k)
 	if (CheckAttribute(model, "EQUIP_BUTTON.reason")) action.reason = model.EQUIP_BUTTON.reason;
 	// Taking off a timed artefact uses it up (RemoveCharacterArtefactEquip); the game asks nothing, the screen warns.
 	action.warn = sti(detail.worn) && detail.term != "";
+	// The window's other buttons for the chosen item (data.more: Caribbean Legend's loading of a gun or a musket, its
+	// map opened), as the game shows them.
+	detail.more = "";
+	if (!CheckAttribute(ui, "data.more")) return;
+	object nodes;
+	TouchLib_Words(ui.data.more, &nodes);
+	aref more;
+	makearef(more, detail.more);
+	for (int m = 0; m < GetAttributesNum(&nodes); m++)
+	{
+		aref name = GetAttributeN(&nodes, m);
+		string node = name.text;
+		if (!CheckAttribute(model, node)) continue;
+		aref button = TouchLib_Add(more, "m");
+		button.id = node;
+		button.label = UiOneLine(model.(node).label);
+		button.can = UiOffers(node, "press");
+		button.reason = model.(node).reason;
+	}
 }
 
 void TouchAdpItems_State(aref ui, aref out)
@@ -380,6 +399,11 @@ void TouchAdpItems_Act(aref ui)
 	if (k < 0) UiError("items: the game's action without a row chosen");
 	aref row = TouchLib_Item(model, "TABLE_ITEMS.rows", k);
 	UiSend("EQUIP_BUTTON", "press", row.id);
+}
+
+void TouchAdpItems_More(aref ui, string button)
+{
+	UiSend(button, "press", "");
 }
 
 void TouchAdpItems_Tab(aref ui, int tab)

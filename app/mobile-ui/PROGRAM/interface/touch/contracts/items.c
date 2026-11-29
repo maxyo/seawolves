@@ -21,11 +21,13 @@
 //     text, term ("" none: the days of force), left ("" none: of them left), figures.f<n>.{key (string key), value
 //     (number), digits, better (1 more is better, -1 less, 0 neither), against (absent: nothing worn to set it
 //     against)}, stats.s<n>.{image (the game's picture of the figure), value (as the game's window writes it)} (the
-//     window's own figures, where it shows them), action.{label, can, reason, warn (it uses the item up)}}
+//     window's own figures, where it shows them), action.{label, can, reason, warn (it uses the item up)},
+//     more.m<n>.{id, label, can, reason} (the window's other buttons for it)}
 //   map (absent: closed).{title, text, image}
 extern void TouchAdpItems_State(aref ui, aref out);
 extern void TouchAdpItems_Select(aref ui, int row);       // row k chosen: the game describes it
 extern void TouchAdpItems_Act(aref ui);                   // the game's action on the chosen row
+extern void TouchAdpItems_More(aref ui, string button);   // another button of out.detail.more
 extern void TouchAdpItems_Tab(aref ui, int tab);          // the game's category n of out.tabs
 extern void TouchAdpItems_Person(aref ui, int person);    // another person's things
 extern void TouchAdpItems_CloseMap(aref ui);
