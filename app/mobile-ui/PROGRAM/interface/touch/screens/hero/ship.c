@@ -86,9 +86,12 @@ void TouchShip_Card(aref game, aref view)
 			card.(part).text = percent + "%";
 		}
 	}
-	card.crew.value = TouchShip_Percent(sti(game.crew.count), sti(game.crew.full));
-	card.crew.text = game.crew.count;
-	card.crew.mark = TouchShip_Percent(sti(game.crew.least), sti(game.crew.full));
+	if (sti(game.crew.full) >= 0)
+	{
+		card.crew.value = TouchShip_Percent(sti(game.crew.count), sti(game.crew.full));
+		card.crew.text = game.crew.count;
+		card.crew.mark = TouchShip_Percent(sti(game.crew.least), sti(game.crew.full));
+	}
 	if (sti(ship.exchange))
 	{
 		card.exchange.id = "ship-exchange";
@@ -121,8 +124,15 @@ void TouchShip_Overview(aref game, aref view)
 		if (key == "capacity") value += " " + UiText("transfer.cwt");
 		TouchShip_Row(left, icons.(key), figure.label, value, "");
 	}
-	TouchShip_Row(left, "crew", UiText("ship.min_crew"),
-	              game.crew.least + " · " + UiText("ship.full_crew") + " " + game.crew.full, "");
+	for (int w = 0; w < TouchLib_Count(game, "written"); w++)
+	{
+		aref line = TouchLib_Item(game, "written", w);
+		aref lineRow = TouchShip_Row(left, "", line.label, line.value, "");
+		TouchLib_Copy(lineRow, "cells.c0.image", line, "image");
+	}
+	if (sti(game.crew.full) >= 0)
+		TouchShip_Row(left, "crew", UiText("ship.min_crew"),
+		              game.crew.least + " · " + UiText("ship.full_crew") + " " + game.crew.full, "");
 	if (CheckAttribute(game, "guns.text"))
 	{
 		// "6 lb / 12": the calibre and the count of the fitted guns
@@ -153,9 +163,15 @@ void TouchShip_Crew(aref game, aref view)
 		makearef(crew, view.crew);
 		int full = sti(game.crew.full);
 		crew.count = game.crew.count;
-		crew.limits = UiText("common.of") + " " + full + " · " + UiText("ship.min_short") + " " + game.crew.least;
-		crew.value = TouchShip_Percent(sti(game.crew.count), full);
-		crew.mark = TouchShip_Percent(sti(game.crew.least), full);
+		crew.limits = "";
+		crew.value = 0;
+		crew.mark = 0;
+		if (full >= 0)
+		{
+			crew.limits = UiText("common.of") + " " + full + " · " + UiText("ship.min_short") + " " + game.crew.least;
+			crew.value = TouchShip_Percent(sti(game.crew.count), full);
+			crew.mark = TouchShip_Percent(sti(game.crew.least), full);
+		}
 		TouchLib_Copy(crew, "groups", game, "quality.groups");
 		crew.moraleLabel = UiText("ship.morale");
 		crew.morale = game.quality.morale;
@@ -596,6 +612,8 @@ void TouchShip_Tap()
 		if (value == TouchShip.tab) return;
 		TouchShip.tab = value;
 		if (window) { TouchAdpShip_Close(ui); UiHold(); return; }
+		// The game shows its hold on a page of its own: the cargo comes with its answer.
+		if (value == "cargo" && sti(game.holdPage)) { TouchAdpShip_Hold(ui); UiHold(); return; }
 		UiRebuild();
 		return;
 	}

@@ -36,6 +36,17 @@ void TouchLegLib_Button(aref model, string node, aref out)
 	out.reason = model.(node).reason;
 }
 
+// The window's button `node` as the game offers it (TouchLegLib_Button, its caption trimmed) as out.<key>; nothing
+// without the node.
+void TouchLegLib_ButtonAs(aref model, string node, aref out, string key)
+{
+	if (!CheckAttribute(model, node)) return;
+	aref at;
+	makearef(at, out.(key));
+	TouchLegLib_Button(model, node, at);
+	at.label = TouchLib_Trim(at.label);
+}
+
 // The game's open question of a menu window, as its nodes {yes, no, text, names (its "no" has the answer's caption)}:
 // CONFIRM_WINDOW_MB_YES/NO with CONFIRM_WINDOW_STRINGS, CONFIRM_EXIT_YES/NO with CONFIRM_EXIT_TEXT (whose "no"
 // caption is not the answer's), CONFIRM_YES/NO with CONFIRM_TEXT, a notice CONFIRM_YES1 with CONFIRM_TEXT (one answer,

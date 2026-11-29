@@ -5,7 +5,7 @@
 <div class="sh-col"><c-table id="stats-right" surface="parchment" columns='[{"label": "", "w": "1fr"}, {"label": "", "w": "auto", "align": "right"}]' rows="{{ json(right) }}" row-height="48" fade="0"/></div>
 </div></t-if><t-if test="extras.note"><div class="sh-note"><s-note id="extras-note" text="{{extras.note}}"/></div></t-if></c-panel></t-if>
 <t-if test="tab == 'crew'"><c-panel class="sh-main" pad="0" gap="0"><t-if test="crew">
-<div class="sh-crewhead"><c-icon icon="crew" size="32"/><div class="sh-count">{{crew.count}}</div><div class="sh-limits">{{crew.limits}}</div><c-bar kind="crew" value="{{crew.value}}" mark="{{crew.mark}}" class="sh-crewbar"/></div>
+<div class="sh-crewhead"><c-icon icon="crew" size="32"/><div class="sh-count">{{crew.count}}</div><t-if test="crew.limits"><div class="sh-limits">{{crew.limits}}</div><c-bar kind="crew" value="{{crew.value}}" mark="{{crew.mark}}" class="sh-crewbar"/></t-if></div>
 <t-for each="crew.groups" as="g"><div class="sh-pad"><c-stat-row label="{{g.label}}" value="{{g.value}}" word="{{g.word}}" kind="crew" height="48" style="width: 100%"/></div></t-for>
 <div class="sh-pad sh-morale"><c-stat-row label="{{crew.moraleLabel}}" value="{{crew.morale}}" word="{{crew.moraleWord}}" kind="brass" height="52" line="0" style="width: 100%"/></div>
 <t-else/><div class="sh-empty">{{empty}}</div></t-if><t-if test="extras.note"><div class="sh-note"><s-note id="extras-note" text="{{extras.note}}"/></div></t-if></c-panel>

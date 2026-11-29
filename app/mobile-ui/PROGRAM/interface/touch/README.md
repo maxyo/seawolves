@@ -75,6 +75,9 @@ is provided, else `"0"` with a warning at attach, and the segment attaches eithe
 - A segment of a game's set that only `uses` a contract may bind windows only that game has and list their screens:
   the common adapter reads them, and a game without those windows does not list them (Caribbean Legend's lessons and
   messages, `lineages/cl/reading.c`).
+- A part that provides its own small contract and serves another adapter may also bind that adapter's window (it
+  `uses` the adapter, listed after it): the window's binding goes with the reader a game's set replaces
+  (`contracts/ship_figures.c`).
 
 A value or decision the game gets only from a script fix (`../../../../script-patches`: a function the fix adds, which
 the game's own handler calls) is such a feature: a small provider `lineages/<lineage>/<family>.c` requires the
@@ -230,7 +233,8 @@ keys), not flags that switch behaviours, and computes nothing the game computes.
   (`SectionHead`, `SectionTap`, `Section`, `SectionAsk`, `Subject`, `SubjectOn`, `SubjectTap`), `ShipSkills`,
   `Command`, `Captains` (the captain choice sheet).
 - `lineages/legacy/lib.c`: `TouchLegLib_Model`, `Exit` (the window's exit button of candidates), `Button` (a button as
-  the game offers it), captions (`Title`: TITLE or the header part's STR_TITLE, `Label`, `Lines`, `NodeImage`, `Purse`), tables (`Cell`, `Amount`, `Picture`,
+  the game offers it; `ButtonAs`: into a named field, only where the window has it), captions (`Title`: TITLE or the
+  header part's STR_TITLE, `Label`, `Lines`, `NodeImage`, `Purse`), tables (`Cell`, `Amount`, `Picture`,
   `Image`), `Text` (a node's lines as one text), the tab shown (`TabShown`: marked, or drawn with its selected picture), the open question of a window (`Question`, `Asked`, `Reply`: its node sets, a one-answer notice included), rows (`Choices`, `Choose`, `Act`: a verb to row k, `RowOf`: by id, `Selected`), the amount window
   (`Edit`, `Window`, `Open`, `Cancel`, `Offer`, `Confirm`), `Tabs`, hero sections (`Sections`, `Section`), `StockText`, `Crew`, `ScrollCaptain`, `Flag`, `FlagOf`, the character
   list (`People`, `PickPerson`; `ListCharacter`: the character a row of a portrait list shows), `ShipSkills`,
@@ -240,6 +244,9 @@ keys), not flags that switch behaviours, and computes nothing the game computes.
 - the records as the running game names them (contract `records.c`, a part each game's set replaces:
   `lineages/legacy/records.c`, `lineages/cl/records.c`): `TouchAdpRecords_Quick` (the record the game's quick load
   takes), `TouchAdpRecords_Title` (a record titled as the game's own save list titles it).
+- the ship's own lines as the running game's ship window writes them, and that window's binding (contract
+  `ship_figures.c`, a part each game's set replaces: `lineages/legacy/ship_figures.c`, `lineages/cl/ship_figures.c`):
+  `TouchAdpShipFigures_Read` (the card, the figures or the lines written in words, the crew, for the ship adapter).
 - the hero screens as the running game opens them by F2 (contract `screens.c`, a part each game's set replaces):
   `TouchAdpScreens_Launcher` (the F2 name of the window that shows a screen; read by `android_open_screen.c`).
 - `lineages/cl/lib.c` (Caribbean Legend's set, beside the common readers): `TouchClLib_Pages` (a window's pages

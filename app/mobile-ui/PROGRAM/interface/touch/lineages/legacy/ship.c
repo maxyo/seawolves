@@ -4,7 +4,8 @@
 // and upkeep lines, and the windows the game opens over them: the good's QTY_WINDOW (ChangeQTY_EDIT takes the amount
 // out of the hold while it is set, iShipQty keeps what there was), the question REMOVE_OFFICER_WINDOW (the morale's
 // price, the exchange), the shares' PARTITION_WINDOW and the guns' CANNONS_WINDOW. A window is open while its nodes
-// are in the model. Implements contracts/ship.c.
+// are in the model. The ship's own lines (its card, figures and crew) are read by contracts/ship_figures.c (a part each set replaces).
+// Implements contracts/ship.c.
 
 // The sides of CANNONS_WINDOW: ours, the letter of their nodes, the game's name of the side.
 string TouchLegShip_Sides[4] = {"bow", "port", "starboard", "stern"};
@@ -23,7 +24,7 @@ void TouchAdpShip_State(aref ui, aref out)
 {
 	aref model = TouchLegLib_Model(ui);
 	DeleteAttribute(out, "");
-	out.title = TouchLib_Trim(UiOneLine(TouchLegLib_Label(model, "TITLE")));
+	out.title = TouchLib_Trim(UiOneLine(TouchLegLib_Title(model)));
 	TouchLegLib_Sections(model, out);
 	aref ships;
 	makearef(ships, out.ships);
@@ -32,96 +33,25 @@ void TouchAdpShip_State(aref ui, aref out)
 	// OnShipScrollChange fills the figures only for a captain with a ship.
 	if (TouchLib_Count(model, "TABLE_OTHER.rows") > 0)
 	{
-		TouchLegShip_Ship(ui, model, chr, out);
-		aref quality;
-		makearef(quality, out.quality);
-		TouchLegLib_Crew(model, "TABLE_CREW", "CREW_MORALE_TEXT", chr, quality);
-		TouchLegShip_Button(model, "CREW_MORALE_BUTTON", out, "morale");
+		TouchAdpShipFigures_Read(ui, model, chr, out);
+		// The game offers the exchange (its other refusals are its own question); a game that cannot say offers none.
+		if (sti(ui.data.optional.ship_change) && TouchAdpShipChange_Offered(chr))
+			out.ship.exchange = TouchLegShip_Current(model) >= 0;
+		// A window without the squadron's list shows its one ship.
+		if (TouchLib_Count(model, "SHIPS_SCROLL.rows") == 0)
+		{
+			object only = {key = chr.index, label = out.ship.name, selected = true, can = false};
+			aref at = TouchLib_Add(ships, "s");
+			CopyAttributes(at, &only);
+		}
 	}
-	TouchLegShip_Button(model, "CREW_PARTITION", out, "shares");
+	TouchLegLib_ButtonAs(model, "CREW_PARTITION", out, "shares");
 	TouchLegShip_Facts(model, out);
+	out.holdPage = !CheckAttribute(model, "TABLE_LIST") && CheckAttribute(ui, "data.hold");
 	TouchLegShip_Goods(model, out);
 	TouchLegShip_Drop(model, out);
 	TouchLegShip_Question(model, out);
 	TouchLegShip_Cannons(model, chr, out);
-}
-
-void TouchLegShip_Ship(aref ui, aref model, ref chr, aref out)
-{
-	ref hero = GetMainCharacter();
-	ref real = GetRealShip(sti(chr.Ship.Type));
-	object ship = {name = "", type = XI_ConvertString(real.BaseName),
-	               rank = TouchLib_Trim(TouchLegLib_Label(model, "SHIP_RANK")),
-	               captain = TouchLib_Trim(TouchLegLib_Label(model, "HERO_NAME")), companion = chr.id != hero.id,
-	               rename = false, exchange = false};
-	if (CheckAttribute(model, "EDIT_BOX"))
-	{
-		ship.name = TouchLib_Trim(model.EDIT_BOX.value);
-		// CheckForRename gives the field focus only for a ship of the hero's own company.
-		ship.rename = GetShipRemovable(chr) && UiOffers("EDIT_BOX", "edit");
-	}
-	// The game offers the exchange (its other refusals are its own question); a game that cannot say offers none.
-	if (sti(ui.data.optional.ship_change) && TouchAdpShipChange_Offered(chr))
-		ship.exchange = TouchLegShip_Current(model) >= 0;
-	aref at;
-	makearef(at, out.ship);
-	CopyAttributes(at, &ship);
-	aref image;
-	makearef(image, out.ship.image);
-	if (!TouchLegLib_NodeImage(model, "SHIP_BIG_PICTURE", image)) DeleteAttribute(out, "ship.image");
-	aref figures;
-	makearef(figures, out.figures);
-	object keys = {Hull = "hull", Sails = "sails", Speed = "speed", Maneuver = "turn", AgainstWind = "upwind",
-	               Capacity = "capacity"};
-	for (int k = 0; k < TouchLib_Count(model, "TABLE_OTHER.rows"); k++)
-	{
-		aref row = TouchLib_Item(model, "TABLE_OTHER.rows", k);
-		string id = row.id;
-		string text = TouchLegLib_Cell(row, 2);
-		if (CheckAttribute(&keys, id))
-		{
-			aref figure = TouchLib_Add(figures, "f");
-			figure.key = keys.(id);
-			figure.label = TouchLib_Trim(TouchLegLib_Cell(row, 1));
-			TouchLegShip_Pair(text, id, figure);
-		}
-		if (id == "Crew")
-		{
-			// "count : least / full"
-			out.crew.count = UiAmount(text, "the crew");
-			int colon = findSubStr(text, ":", 0);
-			if (colon < 0) UiError("ship: the crew row '" + text + "' has no limits");
-			aref limits;
-			makearef(limits, out.crew.limits);
-			TouchLegShip_Pair(TouchLib_Cut(text, colon + 1, strlen(text)), id, limits);
-			out.crew.least = limits.now;
-			out.crew.full = limits.most;
-			DeleteAttribute(out, "crew.limits");
-		}
-		if (id == "CannonType")
-		{
-			out.guns.label = TouchLib_Trim(TouchLegLib_Cell(row, 1));
-			out.guns.text = TouchLib_Trim(text);
-			out.guns.can = CheckAttribute(row, "offers.activate");
-		}
-		if (id == "sCannons")
-		{
-			int slash = findSubStr(text, "/", 0);
-			if (slash < 0) slash = strlen(text);
-			out.guns.caliber = TouchLib_Trim(TouchLib_Cut(text, 0, slash));
-		}
-	}
-	// interface_utils.c SetShipOTHERTable writes the Crew row for every ship it fills
-	if (!CheckAttribute(out, "crew.count")) UiError("ship: the game's TABLE_OTHER has no Crew row");
-}
-
-// "now / most" (most -1 without the slash) of the game's text.
-void TouchLegShip_Pair(string text, string what, aref out)
-{
-	out.now = UiAmount(text, what);
-	out.most = -1;
-	int slash = findSubStr(text, "/", 0);
-	if (slash >= 0) out.most = UiAmount(TouchLib_Cut(text, slash + 1, strlen(text)), what);
 }
 
 // k of the squadron's ship shown, -1 when its row offers no exchange (ShipChange is the row's activate).
@@ -133,15 +63,6 @@ int TouchLegShip_Current(aref model)
 		if (row.value == "1" && CheckAttribute(row, "offers.activate")) return k;
 	}
 	return -1;
-}
-
-void TouchLegShip_Button(aref model, string node, aref out, string key)
-{
-	if (!CheckAttribute(model, node)) return;
-	aref at;
-	makearef(at, out.(key));
-	TouchLegLib_Button(model, node, at);
-	at.label = TouchLib_Trim(at.label);
 }
 
 void TouchLegShip_Facts(aref model, aref out)
@@ -169,15 +90,19 @@ void TouchLegShip_Facts(aref model, aref out)
 	fact.meta = TouchLib_Trim(TouchLib_Cut(money, 0, colon));
 }
 
-// TABLE_LIST (FillGoodsTable): name, quantity, weight, pack, pack weight.
+// TABLE_LIST (FillGoodsTable): name, quantity, weight, and where the window writes them, pack and pack weight.
 void TouchLegShip_Goods(aref model, aref out)
 {
 	object heads = {name = "", count = "", weight = "", pack = "", packWeight = ""};
-	if (CheckAttribute(model, "TABLE_LIST.headers.c4"))
+	bool packs = CheckAttribute(model, "TABLE_LIST.headers.c4");
+	if (CheckAttribute(model, "TABLE_LIST.headers.c2"))
 	{
 		heads.name = UiOneLine(model.TABLE_LIST.headers.c0);
 		heads.count = UiOneLine(model.TABLE_LIST.headers.c1);
 		heads.weight = UiOneLine(model.TABLE_LIST.headers.c2);
+	}
+	if (packs)
+	{
 		heads.pack = UiOneLine(model.TABLE_LIST.headers.c3);
 		heads.packWeight = UiOneLine(model.TABLE_LIST.headers.c4);
 	}
@@ -191,8 +116,12 @@ void TouchLegShip_Goods(aref model, aref out)
 		aref row = TouchLib_Item(model, "TABLE_LIST.rows", k);
 		object good = {key = row.id, label = TouchLib_Trim(TouchLegLib_Cell(row, 0)),
 		               count = TouchLib_Trim(TouchLegLib_Cell(row, 1)), weight = TouchLib_Trim(TouchLegLib_Cell(row, 2)),
-		               pack = TouchLib_Trim(TouchLegLib_Cell(row, 3)), packWeight = TouchLib_Trim(TouchLegLib_Cell(row, 4)),
-		               can = CheckAttribute(row, "offers.activate")};
+		               pack = "", packWeight = "", can = CheckAttribute(row, "offers.activate")};
+		if (packs)
+		{
+			good.pack = TouchLib_Trim(TouchLegLib_Cell(row, 3));
+			good.packWeight = TouchLib_Trim(TouchLegLib_Cell(row, 4));
+		}
 		aref at = TouchLib_Add(goods, "g");
 		CopyAttributes(at, &good);
 		aref image;
@@ -224,7 +153,7 @@ void TouchLegShip_Drop(aref model, aref out)
 	}
 	aref drop;
 	makearef(drop, out.drop);
-	TouchLegShip_Button(model, "QTY_BOMB_BUTTON", drop, "mine");
+	TouchLegLib_ButtonAs(model, "QTY_BOMB_BUTTON", drop, "mine");
 }
 
 void TouchLegShip_Question(aref model, aref out)
@@ -287,9 +216,9 @@ void TouchLegShip_Cannons(aref model, ref chr, aref out)
 		aref at = TouchLib_Add(sides, "s");
 		CopyAttributes(at, &side);
 	}
-	TouchLegShip_Button(model, "CANNONS_SET_ALL", cannons, "fit");
-	TouchLegShip_Button(model, "CANNONS_REMOVE_ALL", cannons, "remove");
-	TouchLegShip_Button(model, "CANNONS_OK", cannons, "ok");
+	TouchLegLib_ButtonAs(model, "CANNONS_SET_ALL", cannons, "fit");
+	TouchLegLib_ButtonAs(model, "CANNONS_REMOVE_ALL", cannons, "remove");
+	TouchLegLib_ButtonAs(model, "CANNONS_OK", cannons, "ok");
 }
 
 // A row of the guns in the hold (FillCannonsTable): the gun, how many, and its range, damage and reload under the
@@ -378,6 +307,13 @@ void TouchAdpShip_Close(aref ui)
 		}
 	}
 	UiError("ship: no window to close");
+}
+
+// data.hold: the button of the window's page that shows the hold, where the hold has a page of its own.
+void TouchAdpShip_Hold(aref ui)
+{
+	if (!CheckAttribute(ui, "data.hold")) UiError("ship: the window has no page of the hold to turn to");
+	UiSend(ui.data.hold, "press", "");
 }
 
 void TouchAdpShip_Good(aref ui, int good)

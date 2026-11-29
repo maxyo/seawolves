@@ -1,0 +1,2711 @@
+{
+ "$comment": "The ship screen over a game whose window writes the ship's lines in words of its own (the game's picture, caption and value; the crew without limits), the crew's experience and morale as words with the figures it wrote them from, and shows the hold on a page of its own (fixture game-cl; models recorded on its window, every text a placeholder).",
+ "fixture": "game-cl",
+ "cases": [
+  {
+   "name": "the hero's ship: its card, the window's lines, the crew; the crew tab, the cargo tab turns the window to its hold, a rename, a section, leaving",
+   "capability": "ship",
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 1,
+    "screenRevision": 6,
+    "screen": "ship",
+    "widgets": [
+     {
+      "node": "16x9_BACKGROUND",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 63,
+        "imageRevision": 63,
+        "source": {
+         "image": "interfaces/le/backgrounds/bgr_black",
+         "kind": "texture",
+         "uv": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "node": "MAIN_BACK",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 64,
+        "imageRevision": 64,
+        "source": {
+         "image": "interfaces/le/backgrounds/bgr_ships",
+         "kind": "texture",
+         "uv": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "node": "I_INVENTORY_2",
+      "type": "button",
+      "label": "x_xxxxxxxxx_2",
+      "index": -1
+     },
+     {
+      "node": "TAB_GLOW",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 67,
+        "imageRevision": 67,
+        "source": {
+         "group": "tabs2",
+         "image": "TabSelected",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "I_SHIP_2",
+      "type": "button",
+      "label": "x_xxxx_2",
+      "index": -1
+     },
+     {
+      "node": "I_QUESTBOOK_2",
+      "type": "button",
+      "label": "x_xxxxxxxxx_2",
+      "index": -1
+     },
+     {
+      "node": "I_ECONOMICS_2",
+      "type": "button",
+      "label": "x_xxxxxxxxx_2",
+      "index": -1
+     },
+     {
+      "node": "I_ABILITIES_2",
+      "type": "button",
+      "label": "x_xxxxxxxxx_2",
+      "index": -1
+     },
+     {
+      "node": "I_NATIONS_2",
+      "type": "button",
+      "label": "x_xxxxxxx_2",
+      "index": -1
+     },
+     {
+      "node": "A_QUESTBOOK",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 96,
+        "imageRevision": 96,
+        "source": {
+         "group": "alert",
+         "image": "alert",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "MONEY",
+      "type": "text",
+      "label": "200  000 xxxx",
+      "value": "1",
+      "index": 0,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "SEASON_ICON_BG",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 94,
+        "imageRevision": 94,
+        "source": {
+         "group": "SEASONS_ICONS",
+         "image": "back",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "SEASON_ICON",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 95,
+        "imageRevision": 95,
+        "source": {
+         "group": "SEASONS_ICONS",
+         "image": "shadows",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "STR_BUTTONS",
+      "type": "text",
+      "label": "xxxxxxxxxx",
+      "index": 0
+     },
+     {
+      "node": "STR_TITLE",
+      "type": "text",
+      "label": "xxxxxxx",
+      "index": 0
+     },
+     {
+      "node": "STR_BUTTONS",
+      "type": "text",
+      "label": "xxxxxx",
+      "index": 1
+     },
+     {
+      "node": "STR_BUTTONS",
+      "type": "text",
+      "label": "xxxxxxx",
+      "index": 2
+     },
+     {
+      "node": "STR_BUTTONS",
+      "type": "text",
+      "label": "xxxxxx",
+      "index": 3
+     },
+     {
+      "node": "STR_BUTTONS",
+      "type": "text",
+      "label": "xxxxx",
+      "index": 4
+     },
+     {
+      "node": "WEIGHT",
+      "type": "text",
+      "label": "5.3 / 150",
+      "value": "1",
+      "index": 0,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "Dublon",
+      "type": "text",
+      "label": "0 xxxxxxxx",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "TAB_MARK",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 66,
+        "imageRevision": 66,
+        "source": {
+         "group": "tabs2",
+         "image": "TabSelectedMark",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TOP_LINE",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 97,
+        "imageRevision": 97,
+        "source": {
+         "group": "le_icons",
+         "image": "border_hs",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "SHIP_BIG_PICTURE",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 65,
+        "imageRevision": 65,
+        "source": {
+         "image": "interfaces/le/ships/pinnace2",
+         "kind": "texture",
+         "uv": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "node": "SHIP_PERK_BACKGROUND1",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 90,
+        "imageRevision": 90,
+        "source": {
+         "group": "PERKS_SHIPS",
+         "image": "background",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "SHIP_PERK1",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 91,
+        "imageRevision": 91,
+        "source": {
+         "group": "PERKS_SHIPS",
+         "image": "special0",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "SHIP_PERK_BORDER1",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 93,
+        "imageRevision": 93,
+        "source": {
+         "group": "PERKS_SHIPS",
+         "image": "border",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "NODE_TITLES",
+      "type": "text",
+      "label": "xxxxxxx",
+      "index": 0
+     },
+     {
+      "node": "SHIP_ALERT_PICTURE_BG",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 69,
+        "imageRevision": 69,
+        "source": {
+         "group": "PERKS_ENABLE",
+         "image": "base_self",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "MAIN_CHARACTER_PICTURE",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 68,
+        "imageRevision": 68,
+        "source": {
+         "image": "201",
+         "kind": "portrait"
+        }
+       }
+      ]
+     },
+     {
+      "node": "SHIP_ALERT_PICTURE",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 70,
+        "imageRevision": 70,
+        "source": {
+         "group": "LAND_TARGET",
+         "image": "town",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABLE_CREW",
+      "type": "choice",
+      "label": "xxxx\txxxxxxx xxxxx",
+      "value": "1",
+      "index": 0,
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "text": "xxxx",
+        "images": [
+         {
+          "handle": 72,
+          "imageRevision": 72,
+          "source": {
+           "group": "HIRE_EFFECTS",
+           "image": "Louis",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "xxxxxxx xxxxx"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_CREW",
+      "type": "choice",
+      "label": "xxxxxx\txxxxxxxxxxx",
+      "value": "0",
+      "index": 1,
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "text": "xxxxxx",
+        "images": [
+         {
+          "handle": 73,
+          "imageRevision": 73,
+          "source": {
+           "group": "MORALE_SMALL",
+           "image": "high morale",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "xxxxxxxxxxx"
+       }
+      ]
+     },
+     {
+      "node": "TEXT_MONEY_SHIP",
+      "type": "text",
+      "label": "xxxxxxxxxx 23  306 xxxx",
+      "value": "1",
+      "index": 0,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "SHIP_PERK_BACKGROUND2",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 90,
+        "imageRevision": 90,
+        "source": {
+         "group": "PERKS_SHIPS",
+         "image": "background",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "SHIP_PERK2",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 92,
+        "imageRevision": 92,
+        "source": {
+         "group": "PERKS_SHIPS",
+         "image": "trait02",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "SHIP_PERK_BORDER2",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 93,
+        "imageRevision": 93,
+        "source": {
+         "group": "PERKS_SHIPS",
+         "image": "border",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TEXT_SHIP_POWER",
+      "type": "text",
+      "label": "xxxx xxxxxxx 110 / 110",
+      "value": "1",
+      "index": 0,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "PICTURE_SHIP_POWER",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 89,
+        "imageRevision": 89,
+        "source": {
+         "group": "PERKS_ENABLE",
+         "image": "LoneWolf",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "HERO_RANK",
+      "type": "text",
+      "label": "1",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "HERO_NAME",
+      "type": "text",
+      "label": "xxxxxxx",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "SHIP_NAME",
+      "type": "text",
+      "label": "xxxxx",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "RIGHTSCROLLBUTTON",
+      "type": "button",
+      "label": "xxxxxxxxxxxxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "LEFTSCROLLBUTTON",
+      "type": "button",
+      "label": "xxxxxxxxxxxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "CREW_EXP_BUTTON",
+      "type": "button",
+      "label": "xxxxxxxxxxx xxxxxxx",
+      "index": -1,
+      "enabled": false
+     },
+     {
+      "node": "CREW_MORALE_BUTTON",
+      "type": "button",
+      "label": "xxxxxxx xxxxxx",
+      "index": -1,
+      "enabled": false
+     },
+     {
+      "node": "SHIP_BASE_NAME",
+      "type": "text",
+      "label": "xxxxx",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "TABLE_SUPPLIES",
+      "type": "choice",
+      "label": "x�xx\tx�xx\tx�xx",
+      "value": "1",
+      "index": 0,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "text": "x�xx",
+        "images": [
+         {
+          "handle": 76,
+          "imageRevision": 76,
+          "source": {
+           "group": "GOODS",
+           "image": "Balls",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "x�xx",
+        "images": [
+         {
+          "handle": 77,
+          "imageRevision": 77,
+          "source": {
+           "group": "GOODS",
+           "image": "Bombs",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "x�xx",
+        "images": [
+         {
+          "handle": 78,
+          "imageRevision": 78,
+          "source": {
+           "group": "GOODS",
+           "image": "Grapes",
+           "kind": "atlas"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "node": "TABLE_SUPPLIES",
+      "type": "choice",
+      "label": "x�xx\tx�xx\t",
+      "value": "0",
+      "index": 1,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "text": "x�xx",
+        "images": [
+         {
+          "handle": 79,
+          "imageRevision": 79,
+          "source": {
+           "group": "GOODS",
+           "image": "Knippels",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "x�xx",
+        "images": [
+         {
+          "handle": 80,
+          "imageRevision": 80,
+          "source": {
+           "group": "GOODS",
+           "image": "Powder",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": ""
+       }
+      ]
+     },
+     {
+      "node": "NODE_TITLES",
+      "type": "text",
+      "label": "xxxxxxxxxxxxxx",
+      "index": 1
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "label": "\txxxxxx\t3777",
+      "value": "1",
+      "index": 0,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "rowId": "Hull",
+      "cells": [
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 81,
+          "imageRevision": 81,
+          "source": {
+           "group": "EQUIP_ICONS",
+           "image": "Hull",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "xxxxxx"
+       },
+       {
+        "text": "3777"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "label": "\txxxxxxx\t113 xxxxxxx",
+      "value": "0",
+      "index": 1,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "rowId": "Crew",
+      "cells": [
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 82,
+          "imageRevision": 82,
+          "source": {
+           "group": "EQUIP_ICONS",
+           "image": "Crew",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "xxxxxxx"
+       },
+       {
+        "text": "113 xxxxxxx"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "label": "\txxxxxx\txxxxxx",
+      "value": "0",
+      "index": 2,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "rowId": "Rig",
+      "cells": [
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 83,
+          "imageRevision": 83,
+          "source": {
+           "group": "EQUIP_ICONS",
+           "image": "Sails",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "xxxxxx"
+       },
+       {
+        "text": "xxxxxx"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "label": "\txxxx\t496 / 6780",
+      "value": "0",
+      "index": 3,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "rowId": "Capacity",
+      "cells": [
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 84,
+          "imageRevision": 84,
+          "source": {
+           "group": "EQUIP_ICONS",
+           "image": "Capacity",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "xxxx"
+       },
+       {
+        "text": "496 / 6780"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "label": "\txxxx. xxxxxxxx\t9.9 xxxx",
+      "value": "0",
+      "index": 4,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "rowId": "MaxSpeed",
+      "cells": [
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 85,
+          "imageRevision": 85,
+          "source": {
+           "group": "EQUIP_ICONS",
+           "image": "Speed",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "xxxx. xxxxxxxx"
+       },
+       {
+        "text": "9.9 xxxx"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "label": "\txxxxxxxx\t8.2 xxxx",
+      "value": "0",
+      "index": 5,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "rowId": "Speed",
+      "cells": [
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 85,
+          "imageRevision": 85,
+          "source": {
+           "group": "EQUIP_ICONS",
+           "image": "Speed",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "xxxxxxxx"
+       },
+       {
+        "text": "8.2 xxxx"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "label": "\txxxxxxxxxxxxx\txxxxxxxxxxxx",
+      "value": "0",
+      "index": 6,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "rowId": "Maneuver",
+      "cells": [
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 86,
+          "imageRevision": 86,
+          "source": {
+           "group": "EQUIP_ICONS",
+           "image": "Maneuver",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "xxxxxxxxxxxxx"
+       },
+       {
+        "text": "xxxxxxxxxxxx"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "label": "\txxxxxx\t12 / 16 xxxxxx",
+      "value": "0",
+      "index": 7,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "rowId": "sCannons",
+      "cells": [
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 87,
+          "imageRevision": 87,
+          "source": {
+           "group": "EQUIP_ICONS",
+           "image": "Caliber",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "xxxxxx"
+       },
+       {
+        "text": "12 / 16 xxxxxx"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "label": "\txxxxx\t20 xxxxxx",
+      "value": "0",
+      "index": 8,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "rowId": "CannonType",
+      "cells": [
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 88,
+          "imageRevision": 88,
+          "source": {
+           "group": "EQUIP_ICONS",
+           "image": "Cannon",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "xxxxx"
+       },
+       {
+        "text": "20 xxxxxx"
+       }
+      ]
+     },
+     {
+      "node": "SHIP_RANK",
+      "type": "text",
+      "label": "3",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "SHIP_NAME_BANNER",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 71,
+        "imageRevision": 71,
+        "source": {
+         "group": "ship_banner",
+         "image": "banner",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "EDIT_BOX",
+      "type": "edit",
+      "value": "xxxxx",
+      "index": -1
+     },
+     {
+      "node": "TABSTR_1",
+      "type": "text",
+      "label": "xxxxxx",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "TABSTR_2",
+      "type": "text",
+      "label": "xxxx",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "TABBTN_1",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 74,
+        "imageRevision": 74,
+        "source": {
+         "group": "TABS4",
+         "image": "TabSelected",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABBTN_2",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 75,
+        "imageRevision": 75,
+        "source": {
+         "group": "TABS4",
+         "image": "TabDeSelected",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "CANNONS_BUTTON",
+      "type": "button",
+      "label": "xxxxxxxxxx xxxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "EB",
+      "type": "button",
+      "label": "xx",
+      "index": -1
+     },
+     {
+      "node": "KEY_STRS",
+      "type": "text",
+      "label": " ",
+      "index": 1
+     },
+     {
+      "node": "KEY_STRS",
+      "type": "text",
+      "label": "xxxxxxx xxxxxx",
+      "index": 3
+     },
+     {
+      "node": "KEY_STRS",
+      "type": "text",
+      "label": "xxxxxxxxxxx xxxxxxx",
+      "index": 2
+     },
+     {
+      "node": "KEY_STRS",
+      "type": "text",
+      "label": "xxxxxxxxxx xxxxxxxx",
+      "index": 0
+     }
+    ]
+   },
+   "events": [
+    [
+     "header-tabs",
+     "select",
+     "crew"
+    ],
+    [
+     "header-tabs",
+     "select",
+     "cargo"
+    ],
+    [
+     "ship-rename",
+     "",
+     ""
+    ],
+    [
+     "header",
+     "section",
+     "journal"
+    ],
+    [
+     "header-back",
+     "",
+     ""
+    ]
+   ],
+   "props": {
+    "card": {
+     "captain": "<ship.captain> Hero",
+     "image": {
+      "kind": "item",
+      "texture": "interfaces/le/ships/pinnace2"
+     },
+     "rename": true,
+     "sub": "xxxxx · <yard.class> 3",
+     "title": "xxxxx"
+    },
+    "empty": "",
+    "headerSection": "ship",
+    "headerSections": " ship journal nations items ",
+    "left": [
+     {
+      "cells": [
+       {
+        "icon": "",
+        "image": {
+         "kind": "item",
+         "texture": "atlas:EQUIP_ICONS/Hull"
+        },
+        "lines": 2,
+        "text": "xxxxxx"
+       },
+       {
+        "bold": true,
+        "text": "3777"
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "icon": "",
+        "image": {
+         "kind": "item",
+         "texture": "atlas:EQUIP_ICONS/Crew"
+        },
+        "lines": 2,
+        "text": "xxxxxxx"
+       },
+       {
+        "bold": true,
+        "text": "113 xxxxxxx"
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "icon": "",
+        "image": {
+         "kind": "item",
+         "texture": "atlas:EQUIP_ICONS/Sails"
+        },
+        "lines": 2,
+        "text": "xxxxxx"
+       },
+       {
+        "bold": true,
+        "text": "xxxxxx"
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "icon": "",
+        "image": {
+         "kind": "item",
+         "texture": "atlas:EQUIP_ICONS/Capacity"
+        },
+        "lines": 2,
+        "text": "xxxx"
+       },
+       {
+        "bold": true,
+        "text": "496 / 6780"
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "icon": "",
+        "image": {
+         "kind": "item",
+         "texture": "atlas:EQUIP_ICONS/Speed"
+        },
+        "lines": 2,
+        "text": "xxxx. xxxxxxxx"
+       },
+       {
+        "bold": true,
+        "text": "9.9 xxxx"
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "icon": "",
+        "image": {
+         "kind": "item",
+         "texture": "atlas:EQUIP_ICONS/Speed"
+        },
+        "lines": 2,
+        "text": "xxxxxxxx"
+       },
+       {
+        "bold": true,
+        "text": "8.2 xxxx"
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "icon": "",
+        "image": {
+         "kind": "item",
+         "texture": "atlas:EQUIP_ICONS/Maneuver"
+        },
+        "lines": 2,
+        "text": "xxxxxxxxxxxxx"
+       },
+       {
+        "bold": true,
+        "text": "xxxxxxxxxxxx"
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "icon": "",
+        "image": {
+         "kind": "item",
+         "texture": "atlas:EQUIP_ICONS/Caliber"
+        },
+        "lines": 2,
+        "text": "xxxxxx"
+       },
+       {
+        "bold": true,
+        "text": "12 / 16 xxxxxx"
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "icon": "",
+        "image": {
+         "kind": "item",
+         "texture": "atlas:EQUIP_ICONS/Cannon"
+        },
+        "lines": 2,
+        "text": "xxxxx"
+       },
+       {
+        "bold": true,
+        "text": "20 xxxxxx"
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "icon": "",
+        "image": null,
+        "lines": 2,
+        "text": "xxxxxxxxxx 23  306 xxxx"
+       },
+       {
+        "bold": true,
+        "text": ""
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "icon": "",
+        "image": null,
+        "lines": 2,
+        "text": "xxxx xxxxxxx 110 / 110"
+       },
+       {
+        "bold": true,
+        "text": ""
+       }
+      ]
+     }
+    ],
+    "right": [],
+    "tab": "overview",
+    "tabs": [
+     {
+      "id": "overview",
+      "label": "<ship.tab_overview>",
+      "selected": true
+     },
+     {
+      "id": "crew",
+      "label": "<ship.tab_crew>",
+      "selected": false
+     },
+     {
+      "id": "cargo",
+      "label": "<ship.tab_cargo>",
+      "selected": false
+     }
+    ],
+    "title": "xxxxxxx"
+   },
+   "modals": [],
+   "calls": [
+    "rebuild",
+    "send TABBTN_2 press ",
+    "hold",
+    "edit-text EDIT_BOX <ship.rename>",
+    "send I_QUESTBOOK_2 press ",
+    "hold",
+    "back "
+   ]
+  },
+  {
+   "name": "the window's hold page: the cargo tab shows its goods at once",
+   "capability": "ship",
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 1,
+    "screenRevision": 6,
+    "screen": "ship",
+    "widgets": [
+     {
+      "node": "16x9_BACKGROUND",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 63,
+        "imageRevision": 63,
+        "source": {
+         "image": "interfaces/le/backgrounds/bgr_black",
+         "kind": "texture",
+         "uv": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "node": "MAIN_BACK",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 64,
+        "imageRevision": 64,
+        "source": {
+         "image": "interfaces/le/backgrounds/bgr_ships",
+         "kind": "texture",
+         "uv": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "node": "I_INVENTORY_2",
+      "type": "button",
+      "label": "x_xxxxxxxxx_2",
+      "index": -1
+     },
+     {
+      "node": "TAB_GLOW",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 67,
+        "imageRevision": 67,
+        "source": {
+         "group": "tabs2",
+         "image": "TabSelected",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "I_SHIP_2",
+      "type": "button",
+      "label": "x_xxxx_2",
+      "index": -1
+     },
+     {
+      "node": "I_QUESTBOOK_2",
+      "type": "button",
+      "label": "x_xxxxxxxxx_2",
+      "index": -1
+     },
+     {
+      "node": "I_ECONOMICS_2",
+      "type": "button",
+      "label": "x_xxxxxxxxx_2",
+      "index": -1
+     },
+     {
+      "node": "I_ABILITIES_2",
+      "type": "button",
+      "label": "x_xxxxxxxxx_2",
+      "index": -1
+     },
+     {
+      "node": "I_NATIONS_2",
+      "type": "button",
+      "label": "x_xxxxxxx_2",
+      "index": -1
+     },
+     {
+      "node": "A_QUESTBOOK",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 96,
+        "imageRevision": 96,
+        "source": {
+         "group": "alert",
+         "image": "alert",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "MONEY",
+      "type": "text",
+      "label": "200  000 xxxx",
+      "value": "1",
+      "index": 0,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "SEASON_ICON_BG",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 94,
+        "imageRevision": 94,
+        "source": {
+         "group": "SEASONS_ICONS",
+         "image": "back",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "SEASON_ICON",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 95,
+        "imageRevision": 95,
+        "source": {
+         "group": "SEASONS_ICONS",
+         "image": "shadows",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "STR_BUTTONS",
+      "type": "text",
+      "label": "xxxxxxxxxx",
+      "index": 0
+     },
+     {
+      "node": "STR_TITLE",
+      "type": "text",
+      "label": "xxxxxxx",
+      "index": 0
+     },
+     {
+      "node": "STR_BUTTONS",
+      "type": "text",
+      "label": "xxxxxx",
+      "index": 1
+     },
+     {
+      "node": "STR_BUTTONS",
+      "type": "text",
+      "label": "xxxxxxx",
+      "index": 2
+     },
+     {
+      "node": "STR_BUTTONS",
+      "type": "text",
+      "label": "xxxxxx",
+      "index": 3
+     },
+     {
+      "node": "STR_BUTTONS",
+      "type": "text",
+      "label": "xxxxx",
+      "index": 4
+     },
+     {
+      "node": "WEIGHT",
+      "type": "text",
+      "label": "5.3 / 150",
+      "value": "1",
+      "index": 0,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "Dublon",
+      "type": "text",
+      "label": "0 xxxxxxxx",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "TAB_MARK",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 66,
+        "imageRevision": 66,
+        "source": {
+         "group": "tabs2",
+         "image": "TabSelectedMark",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TOP_LINE",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 97,
+        "imageRevision": 97,
+        "source": {
+         "group": "le_icons",
+         "image": "border_hs",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "SHIP_BIG_PICTURE",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 65,
+        "imageRevision": 65,
+        "source": {
+         "image": "interfaces/le/ships/pinnace2",
+         "kind": "texture",
+         "uv": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "node": "SHIP_PERK_BACKGROUND1",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 90,
+        "imageRevision": 90,
+        "source": {
+         "group": "PERKS_SHIPS",
+         "image": "background",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "SHIP_PERK1",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 91,
+        "imageRevision": 91,
+        "source": {
+         "group": "PERKS_SHIPS",
+         "image": "special0",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "SHIP_PERK_BORDER1",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 93,
+        "imageRevision": 93,
+        "source": {
+         "group": "PERKS_SHIPS",
+         "image": "border",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "NODE_TITLES",
+      "type": "text",
+      "label": "xxxxxxx",
+      "index": 0
+     },
+     {
+      "node": "SHIP_ALERT_PICTURE_BG",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 69,
+        "imageRevision": 69,
+        "source": {
+         "group": "PERKS_ENABLE",
+         "image": "base_self",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "MAIN_CHARACTER_PICTURE",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 68,
+        "imageRevision": 68,
+        "source": {
+         "image": "201",
+         "kind": "portrait"
+        }
+       }
+      ]
+     },
+     {
+      "node": "SHIP_ALERT_PICTURE",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 70,
+        "imageRevision": 70,
+        "source": {
+         "group": "LAND_TARGET",
+         "image": "town",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABLE_CREW",
+      "type": "choice",
+      "label": "xxxx\txxxxxxx xxxxx",
+      "value": "1",
+      "index": 0,
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "text": "xxxx",
+        "images": [
+         {
+          "handle": 72,
+          "imageRevision": 72,
+          "source": {
+           "group": "HIRE_EFFECTS",
+           "image": "Louis",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "xxxxxxx xxxxx"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_CREW",
+      "type": "choice",
+      "label": "xxxxxx\txxxxxxxxxxx",
+      "value": "0",
+      "index": 1,
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "text": "xxxxxx",
+        "images": [
+         {
+          "handle": 73,
+          "imageRevision": 73,
+          "source": {
+           "group": "MORALE_SMALL",
+           "image": "high morale",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "xxxxxxxxxxx"
+       }
+      ]
+     },
+     {
+      "node": "TEXT_MONEY_SHIP",
+      "type": "text",
+      "label": "xxxxxxxxxx 23  306 xxxx",
+      "value": "1",
+      "index": 0,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "SHIP_PERK_BACKGROUND2",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 90,
+        "imageRevision": 90,
+        "source": {
+         "group": "PERKS_SHIPS",
+         "image": "background",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "SHIP_PERK2",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 92,
+        "imageRevision": 92,
+        "source": {
+         "group": "PERKS_SHIPS",
+         "image": "trait02",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "SHIP_PERK_BORDER2",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 93,
+        "imageRevision": 93,
+        "source": {
+         "group": "PERKS_SHIPS",
+         "image": "border",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TEXT_SHIP_POWER",
+      "type": "text",
+      "label": "xxxx xxxxxxx 110 / 110",
+      "value": "1",
+      "index": 0,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "PICTURE_SHIP_POWER",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 89,
+        "imageRevision": 89,
+        "source": {
+         "group": "PERKS_ENABLE",
+         "image": "LoneWolf",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "HERO_RANK",
+      "type": "text",
+      "label": "1",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "HERO_NAME",
+      "type": "text",
+      "label": "xxxxxxx",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "SHIP_NAME",
+      "type": "text",
+      "label": "xxxxx",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "RIGHTSCROLLBUTTON",
+      "type": "button",
+      "label": "xxxxxxxxxxxxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "LEFTSCROLLBUTTON",
+      "type": "button",
+      "label": "xxxxxxxxxxxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "CREW_EXP_BUTTON",
+      "type": "button",
+      "label": "xxxxxxxxxxx xxxxxxx",
+      "index": -1,
+      "enabled": false
+     },
+     {
+      "node": "CREW_MORALE_BUTTON",
+      "type": "button",
+      "label": "xxxxxxx xxxxxx",
+      "index": -1,
+      "enabled": false
+     },
+     {
+      "node": "SHIP_BASE_NAME",
+      "type": "text",
+      "label": "xxxxx",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "TABLE_LIST",
+      "type": "choice",
+      "label": "xxxxxxxx\t213\t42",
+      "value": "0",
+      "index": 0,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "rowId": "ship:good:4:owner:1",
+      "cells": [
+       {
+        "text": "xxxxxxxx",
+        "images": [
+         {
+          "handle": 99,
+          "imageRevision": 99,
+          "source": {
+           "group": "GOODS",
+           "image": "Food",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "213"
+       },
+       {
+        "text": "42"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_LIST",
+      "type": "choice",
+      "label": "xxxxxxxxx\t36\t3",
+      "value": "0",
+      "index": 1,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "rowId": "ship:good:25:owner:1",
+      "cells": [
+       {
+        "text": "xxxxxxxxx",
+        "images": [
+         {
+          "handle": 100,
+          "imageRevision": 100,
+          "source": {
+           "group": "GOODS",
+           "image": "Medicament",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "36"
+       },
+       {
+        "text": "3"
+       }
+      ]
+     },
+     {
+      "node": "NODE_TITLES",
+      "type": "text",
+      "label": "xxxxxxxxxxxxxx",
+      "index": 1
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "label": "\txxxxxx\t3777",
+      "value": "1",
+      "index": 0,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "rowId": "Hull",
+      "cells": [
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 81,
+          "imageRevision": 81,
+          "source": {
+           "group": "EQUIP_ICONS",
+           "image": "Hull",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "xxxxxx"
+       },
+       {
+        "text": "3777"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "label": "\txxxxxxx\t113 xxxxxxx",
+      "value": "0",
+      "index": 1,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "rowId": "Crew",
+      "cells": [
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 82,
+          "imageRevision": 82,
+          "source": {
+           "group": "EQUIP_ICONS",
+           "image": "Crew",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "xxxxxxx"
+       },
+       {
+        "text": "113 xxxxxxx"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "label": "\txxxxxx\txxxxxx",
+      "value": "0",
+      "index": 2,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "rowId": "Rig",
+      "cells": [
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 83,
+          "imageRevision": 83,
+          "source": {
+           "group": "EQUIP_ICONS",
+           "image": "Sails",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "xxxxxx"
+       },
+       {
+        "text": "xxxxxx"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "label": "\txxxx\t496 / 6780",
+      "value": "0",
+      "index": 3,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "rowId": "Capacity",
+      "cells": [
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 84,
+          "imageRevision": 84,
+          "source": {
+           "group": "EQUIP_ICONS",
+           "image": "Capacity",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "xxxx"
+       },
+       {
+        "text": "496 / 6780"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "label": "\txxxx. xxxxxxxx\t9.9 xxxx",
+      "value": "0",
+      "index": 4,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "rowId": "MaxSpeed",
+      "cells": [
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 85,
+          "imageRevision": 85,
+          "source": {
+           "group": "EQUIP_ICONS",
+           "image": "Speed",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "xxxx. xxxxxxxx"
+       },
+       {
+        "text": "9.9 xxxx"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "label": "\txxxxxxxx\t8.2 xxxx",
+      "value": "0",
+      "index": 5,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "rowId": "Speed",
+      "cells": [
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 85,
+          "imageRevision": 85,
+          "source": {
+           "group": "EQUIP_ICONS",
+           "image": "Speed",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "xxxxxxxx"
+       },
+       {
+        "text": "8.2 xxxx"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "label": "\txxxxxxxxxxxxx\txxxxxxxxxxxx",
+      "value": "0",
+      "index": 6,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "rowId": "Maneuver",
+      "cells": [
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 86,
+          "imageRevision": 86,
+          "source": {
+           "group": "EQUIP_ICONS",
+           "image": "Maneuver",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "xxxxxxxxxxxxx"
+       },
+       {
+        "text": "xxxxxxxxxxxx"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "label": "\txxxxxx\t12 / 16 xxxxxx",
+      "value": "0",
+      "index": 7,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "rowId": "sCannons",
+      "cells": [
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 87,
+          "imageRevision": 87,
+          "source": {
+           "group": "EQUIP_ICONS",
+           "image": "Caliber",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "xxxxxx"
+       },
+       {
+        "text": "12 / 16 xxxxxx"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_OTHER",
+      "type": "choice",
+      "label": "\txxxxx\t20 xxxxxx",
+      "value": "0",
+      "index": 8,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "rowId": "CannonType",
+      "cells": [
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 88,
+          "imageRevision": 88,
+          "source": {
+           "group": "EQUIP_ICONS",
+           "image": "Cannon",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "xxxxx"
+       },
+       {
+        "text": "20 xxxxxx"
+       }
+      ]
+     },
+     {
+      "node": "SHIP_RANK",
+      "type": "text",
+      "label": "3",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "SHIP_NAME_BANNER",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 71,
+        "imageRevision": 71,
+        "source": {
+         "group": "ship_banner",
+         "image": "banner",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "EDIT_BOX",
+      "type": "edit",
+      "value": "xxxxx",
+      "index": -1
+     },
+     {
+      "node": "TABSTR_1",
+      "type": "text",
+      "label": "xxxxxx",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "TABSTR_2",
+      "type": "text",
+      "label": "xxxx",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "TABBTN_1",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 75,
+        "imageRevision": 75,
+        "source": {
+         "group": "TABS4",
+         "image": "TabDeSelected",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABBTN_2",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 74,
+        "imageRevision": 74,
+        "source": {
+         "group": "TABS4",
+         "image": "TabSelected",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "CANNONS_BUTTON",
+      "type": "button",
+      "label": "xxxxxxxxxx xxxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "EB",
+      "type": "button",
+      "label": "xx",
+      "index": -1
+     },
+     {
+      "node": "KEY_STRS",
+      "type": "text",
+      "label": " ",
+      "index": 1
+     },
+     {
+      "node": "KEY_STRS",
+      "type": "text",
+      "label": "xxxxxxx xxxxxx",
+      "index": 3
+     },
+     {
+      "node": "KEY_STRS",
+      "type": "text",
+      "label": "xxxxxxxxxxx xxxxxxx",
+      "index": 2
+     },
+     {
+      "node": "KEY_STRS",
+      "type": "text",
+      "label": "xxxxxxxxxx xxxxxxxx",
+      "index": 0
+     }
+    ]
+   },
+   "events": [
+    [
+     "header-tabs",
+     "select",
+     "cargo"
+    ]
+   ],
+   "props": {
+    "card": {
+     "captain": "<ship.captain> Hero",
+     "image": {
+      "kind": "item",
+      "texture": "interfaces/le/ships/pinnace2"
+     },
+     "rename": true,
+     "sub": "xxxxx · <yard.class> 3",
+     "title": "xxxxx"
+    },
+    "empty": "",
+    "headerSection": "ship",
+    "headerSections": " ship journal nations items ",
+    "left": [
+     {
+      "cells": [
+       {
+        "icon": "",
+        "image": {
+         "kind": "item",
+         "texture": "atlas:EQUIP_ICONS/Hull"
+        },
+        "lines": 2,
+        "text": "xxxxxx"
+       },
+       {
+        "bold": true,
+        "text": "3777"
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "icon": "",
+        "image": {
+         "kind": "item",
+         "texture": "atlas:EQUIP_ICONS/Crew"
+        },
+        "lines": 2,
+        "text": "xxxxxxx"
+       },
+       {
+        "bold": true,
+        "text": "113 xxxxxxx"
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "icon": "",
+        "image": {
+         "kind": "item",
+         "texture": "atlas:EQUIP_ICONS/Sails"
+        },
+        "lines": 2,
+        "text": "xxxxxx"
+       },
+       {
+        "bold": true,
+        "text": "xxxxxx"
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "icon": "",
+        "image": {
+         "kind": "item",
+         "texture": "atlas:EQUIP_ICONS/Capacity"
+        },
+        "lines": 2,
+        "text": "xxxx"
+       },
+       {
+        "bold": true,
+        "text": "496 / 6780"
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "icon": "",
+        "image": {
+         "kind": "item",
+         "texture": "atlas:EQUIP_ICONS/Speed"
+        },
+        "lines": 2,
+        "text": "xxxx. xxxxxxxx"
+       },
+       {
+        "bold": true,
+        "text": "9.9 xxxx"
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "icon": "",
+        "image": {
+         "kind": "item",
+         "texture": "atlas:EQUIP_ICONS/Speed"
+        },
+        "lines": 2,
+        "text": "xxxxxxxx"
+       },
+       {
+        "bold": true,
+        "text": "8.2 xxxx"
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "icon": "",
+        "image": {
+         "kind": "item",
+         "texture": "atlas:EQUIP_ICONS/Maneuver"
+        },
+        "lines": 2,
+        "text": "xxxxxxxxxxxxx"
+       },
+       {
+        "bold": true,
+        "text": "xxxxxxxxxxxx"
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "icon": "",
+        "image": {
+         "kind": "item",
+         "texture": "atlas:EQUIP_ICONS/Caliber"
+        },
+        "lines": 2,
+        "text": "xxxxxx"
+       },
+       {
+        "bold": true,
+        "text": "12 / 16 xxxxxx"
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "icon": "",
+        "image": {
+         "kind": "item",
+         "texture": "atlas:EQUIP_ICONS/Cannon"
+        },
+        "lines": 2,
+        "text": "xxxxx"
+       },
+       {
+        "bold": true,
+        "text": "20 xxxxxx"
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "icon": "",
+        "image": null,
+        "lines": 2,
+        "text": "xxxxxxxxxx 23  306 xxxx"
+       },
+       {
+        "bold": true,
+        "text": ""
+       }
+      ]
+     },
+     {
+      "cells": [
+       {
+        "icon": "",
+        "image": null,
+        "lines": 2,
+        "text": "xxxx xxxxxxx 110 / 110"
+       },
+       {
+        "bold": true,
+        "text": ""
+       }
+      ]
+     }
+    ],
+    "right": [],
+    "tab": "overview",
+    "tabs": [
+     {
+      "id": "overview",
+      "label": "<ship.tab_overview>",
+      "selected": true
+     },
+     {
+      "id": "crew",
+      "label": "<ship.tab_crew>",
+      "selected": false
+     },
+     {
+      "id": "cargo",
+      "label": "<ship.tab_cargo>",
+      "selected": false
+     }
+    ],
+    "title": "xxxxxxx"
+   },
+   "modals": [],
+   "calls": [
+    "rebuild"
+   ]
+  }
+ ]
+}

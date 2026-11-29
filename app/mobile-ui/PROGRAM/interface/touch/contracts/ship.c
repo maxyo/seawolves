@@ -12,11 +12,14 @@
 //     own ship), image (absent: none), rename (the game takes a new name), exchange (the game offers the exchange
 //     with the hero's ship)}
 //   figures.f<k>.{key ("hull", "sails", "speed", "turn", "upwind", "capacity"), label, now, most (-1: none written)}
-//   crew.{count, least, full}; quality.{groups.g<k>.{label, value, word}, morale, moraleWord} (TouchLegLib_Crew)
+//   written.r<k>.{image (the game's picture, "" none), label, value}: the ship's lines as the window writes them in
+//     words of its own, where it does not write them as figures
+//   crew.{count, least, full (-1: not written)}; quality.{groups.g<k>.{label, value, word}, morale, moraleWord} (TouchLegLib_Crew)
 //   guns.{label, text (calibre and count as the game writes them), caliber (the biggest the ship takes), can (opens
 //     the guns' window)}
 //   facts.f<k>.{icon ("food", "money"), title, meta}: the game's lines on food and upkeep
 //   morale, shares (absent: not offered).{label, can, reason}: the game's buttons
+//   holdPage (the window shows the hold on a page of its own, not shown now: Hold turns to it)
 //   heads.{name, count, weight, pack, packWeight}; goods.g<k>.{key, label, image (absent: none), count, weight, pack,
 //     packWeight, can}
 //   drop (absent: no good's window open).{label (the good), total (what the hold had), dropping, can (the amount can
@@ -35,6 +38,7 @@ extern void TouchAdpShip_Morale(aref ui);
 extern void TouchAdpShip_Shares(aref ui);
 extern void TouchAdpShip_Accept(aref ui);                      // the question answered yes
 extern void TouchAdpShip_Close(aref ui);                       // the window open closed
+extern void TouchAdpShip_Hold(aref ui);                        // the window turned to its hold's page
 extern void TouchAdpShip_Good(aref ui, int good);              // goods g<k>: its window opened
 extern void TouchAdpShip_Drop(aref ui, int amount);            // the open good: `amount` set to go overboard
 extern void TouchAdpShip_Overboard(aref ui);

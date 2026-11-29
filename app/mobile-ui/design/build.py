@@ -885,9 +885,10 @@ def check_scripts(capabilities, screens):
             family = contract.removeprefix("adapter:")
             if f"{TOUCH}contracts/{family}.c" not in files[:files.index(file)]:
                 problems.append(f"{where}: optional {contract} before its contracts/{family}.c is listed")
-        # A game set's segment may bind its own windows for a contract its base provides (the windows only that game
-        # has, read by the common adapter): its bindings are of the contracts it uses.
-        binders = segment.get("provides") or (segment.get("uses", []) if segment.get("set") else [])
+        # A segment's bindings are of the contracts it provides, and of those it uses where it is a game set's segment
+        # (the windows only that game has, read by the common adapter) or a part that provides one contract and binds
+        # the window of another it serves (a part each set replaces: the window's binding with the reader).
+        binders = segment.get("provides", []) + (segment.get("uses", []) if segment.get("set") or segment.get("provides") else [])
         for binding in segment.get("binds", []):
             if not binders:
                 problems.append(f"{where}: binds {binding['capability']} but provides no contract (nor uses one in a "

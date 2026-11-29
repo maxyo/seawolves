@@ -1,7 +1,7 @@
 // A later game of the family as the touch interface's scripts meet it: its windows are its own buttons (the title's
 // commands are nodes of its window). Only what the common readers (lineages/legacy/lib.c) and the set's adapters
 // require of the game, added with them.
-object Interfaces[9];
+object Interfaces[10];
 object GameInterface;
 object Characters[4];
 object PlayerProfile;
@@ -23,7 +23,9 @@ void Main()
 	Interfaces[6].IniFile = "RESOURCE\INI\INTERFACES\QuestBook.ini";
 	Interfaces[7].IniFile = "RESOURCE\INI\INTERFACES\mapview.ini";
 	Interfaces[8].IniFile = "RESOURCE\INI\INTERFACES\inventory.ini";
+	Interfaces[9].IniFile = "RESOURCE\INI\INTERFACES\ship.ini";
 	TestItems();
+	TestShip();
 }
 
 ref GetCharacter(int index)
@@ -170,4 +172,31 @@ void TestItems()
 		string slot = "pic" + pic;
 		GameInterface.CHARACTERS_SCROLL.(slot).character = 0;
 	}
+}
+
+// What the ship adapter calls of the game: ship.c's xi_refCharacter (the hero, whose ship the window shows), the
+// table of the crew's figures the window writes (GameInterface.TABLE_CREW.userdata), the hero's ship's ports.
+ref xi_refCharacter;
+
+ref GetMainCharacter()
+{
+	return &Characters[1];
+}
+
+bool GetShipRemovable(ref chr)
+{
+	return true;
+}
+
+int GetBortCannonsQtyMax(ref chr, string side)
+{
+	return 0;
+}
+
+void TestShip()
+{
+	Characters[1].id = "Hero";
+	makeref(xi_refCharacter, Characters[1]);
+	GameInterface.TABLE_CREW.userdata.exp = 70;
+	GameInterface.TABLE_CREW.userdata.morale = 90;
 }

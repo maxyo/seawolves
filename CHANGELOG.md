@@ -294,6 +294,8 @@
   отвечать).
 - Caribbean Legend: снаряжение героя — свой экран, как в «Каждому своё»: все ячейки (с фонарём и шляпой), вещи по
   разделам игры, описание выбранной вещи с её характеристиками в значках игры, люди отряда в шапке.
+- Caribbean Legend: корабль героя — свой экран: карточка корабля с переименованием, его строки так, как их пишет окно
+  игры, опыт и мораль команды, трюм (вкладка открывает страницу трюма самой игры) и выброс товара за борт.
 
 **English**
 
@@ -593,6 +595,9 @@
 - Caribbean Legend: the hero's equipment has its own screen, as in To Each His Own: every slot (the lantern and the hat
   included), the things under the game's categories, the chosen thing described with its figures under the game's
   icons, the company's people in the header.
+- Caribbean Legend: the hero's ship has its own screen: the ship's card with renaming, its lines as the game's window
+  writes them, the crew's experience and morale, the hold (the tab turns the game's own hold page) and throwing goods
+  overboard.
 
 ## 1.0.0-alpha.1 — 2026-11-26
 
