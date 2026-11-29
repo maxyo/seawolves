@@ -507,7 +507,8 @@ class Hud
     bool live_ = false;
     bool interface_ = false;
     double dialogue_since_ = -1.0; // when the game's dialogue began (presentation), -1 = none
-    double unseen_since_ = -1.0;   // the game in a dialogue with no screen mounted since, -1 = not
+    double unseen_for_ = 0.0;      // the time of frames the game was in a dialogue with no screen mounted
+    double unseen_tick_ = -1.0;    // mount clock of the last tick of that episode, -1 = none
     bool unseen_ended_ = false;    // the watchdog ended that dialogue (once per episode)
     bool declared_ = false;        // the "hudowner" declarations were sent
     double last_tick_ = -1.0;      // mount clock of the previous UI tick; -1 = not started

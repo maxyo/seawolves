@@ -4,9 +4,9 @@
 // net, never the fix: every end is an ERROR with what the dialogue was, so its cause gets fixed.
 // It ends the dialogue the way the game ends a broken one: the script event "EmergencyDialogExit"
 // (dialog.c: #event_handler EmergencyDialogExit → DialogExit, raised by DIALOG::EmergencyExit for
-// invalid links). The one write behind the scripts, an exception: DialogMain stops time before the DIALOG entity
-// exists and the game resumes it only in that entity's destructor, so a dialogue that ends before its entity was
-// made has no game path back to normal time. Only then is time resumed here, and logged.
+// invalid links). That is a broken DIALOG's way out: without the entity the game is still starting the dialogue
+// (DialogMain's StartDialogMain makes it 3 frames later) and its DialogExit would tear down what does not exist
+// yet, so a dialogue that never made its entity is only reported.
 #include <core.h>
 #include <v_data.h>
 
@@ -44,18 +44,18 @@ inline void endUnseenDialogue(std::string_view report)
                       run ? std::to_string(run->GetInt()) : std::string("<missing>"));
         return;
     }
-    spdlog::error("dialogue watchdog: {}; DIALOG entity={} node={} character={} (file {}, its node {}); ending it "
-                  "(EmergencyDialogExit)",
-                  report, entity ? 1 : 0, dialogueScriptText("Dialog", {"CurrentNode"}),
+    spdlog::error("dialogue watchdog: {}; DIALOG entity={} node={} character={} (file {}, its node {})", report,
+                  entity ? 1 : 0, dialogueScriptText("Dialog", {"CurrentNode"}),
                   dialogueScriptText("CharacterRef", {"id"}),
                   dialogueScriptText("CharacterRef", {"Dialog", "Filename"}),
                   dialogueScriptText("CharacterRef", {"Dialog", "CurrentNode"}));
-    core.Event("EmergencyDialogExit");
     if (!entity)
     {
-        spdlog::error("dialogue watchdog: no DIALOG entity to resume time; time set to x1");
-        core.SetTimeScale(1.f);
+        spdlog::error("dialogue watchdog: the game never made its DIALOG entity for this dialogue; not ended");
+        return;
     }
+    spdlog::error("dialogue watchdog: ending it (EmergencyDialogExit)");
+    core.Event("EmergencyDialogExit");
 }
 
 } // namespace storm::android

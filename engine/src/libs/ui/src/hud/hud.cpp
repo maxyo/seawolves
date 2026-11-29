@@ -22,6 +22,10 @@ constexpr double kDialogueWait = 0.5; // s: a dialogue hides the HUD by then eve
 // the game's dialogue start in 0.1–0.6 s on the emulator (DialogMain, 3 frames, the dialogue file
 // compiled); 3 s leaves a slow phone's first dialogue load room.
 constexpr double kDialogueLost = 3.0;
+// s: the most of one tick the watchdog counts. A longer tick is a stalled frame (a program link, a
+// load) in which no panel could come: measured, the new game's first dialogue began in one frame of
+// 4.4 s on a loaded desktop, before the game's StartDialogMain (3 frames later) made its DIALOG.
+constexpr double kDialogueFrame = 0.1;
 // The layout scene under the spyglass when no ported scene owns the mode (the platform still
 // draws the sea HUD): the overlay alone, no elements.
 constexpr const char *kSpyglassLayout = "sea";
@@ -808,7 +812,8 @@ double Hud::Tick()
 
 // The softlock safety net: the game in a dialogue (its panel's state, or a game blocked by its
 // dialogRun) while no screen is mounted means a dialogue the player cannot see or answer and that
-// nothing else ends. After kDialogueLost: an ERROR, the player's notice, and the engine ends it
+// nothing else ends. After kDialogueLost of frames (each counted up to kDialogueFrame: a stall
+// gives the panel no frame to come in): an ERROR, the player's notice, and the engine ends it
 // ("dialogue-lost", engine android_dialogue_watchdog.hpp). Never the fix: each trigger is a bug.
 double Hud::WatchDialogue(double now)
 {
@@ -819,19 +824,21 @@ double Hud::WatchDialogue(double now)
         shown.known && (shown.dialogue || blocked) && shown.screen.empty() && !shown.loading && !mount_.ScreenMounted();
     if (!unseen)
     {
-        unseen_since_ = -1.0;
+        unseen_for_ = 0.0;
+        unseen_tick_ = -1.0;
         unseen_ended_ = false;
         return kIdle;
     }
-    if (unseen_since_ < 0.0)
-        unseen_since_ = now;
+    if (unseen_tick_ >= 0.0)
+        unseen_for_ += std::min(now - unseen_tick_, kDialogueFrame);
+    unseen_tick_ = now;
     if (unseen_ended_)
         return kIdle;
-    if (now < unseen_since_ + kDialogueLost)
-        return unseen_since_ + kDialogueLost - now;
+    if (unseen_for_ < kDialogueLost)
+        return std::min(kDialogueFrame, kDialogueLost - unseen_for_);
     unseen_ended_ = true;
     char seconds[16];
-    std::snprintf(seconds, sizeof(seconds), "%.1f", now - unseen_since_);
+    std::snprintf(seconds, sizeof(seconds), "%.1f", unseen_for_);
     const std::string report = std::string("no dialogue panel for ") + seconds + " s (panel state " +
                                (shown.dialogue ? "active" : "none") + ", gameplay blocked '" +
                                states_.gameplay.blocked + "')";

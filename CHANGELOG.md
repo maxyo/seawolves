@@ -7,6 +7,8 @@
 - Caribbean Legend: книга колоний на сенсорном экране — свой экран: слева открытые колонии с флагами (колонию
   выбирают касанием), справа выбранная колония с губернатором, фортом, процветанием и добычей и её страницы игры —
   описание, предприятие (с переключателями смены и закупки сырья), корабли в портовом управлении и банковские счета.
+- Первый диалог новой игры больше не обрывается на медленном телефоне: защита от «потерянного» диалога считает только
+  время кадров, в которые панель могла появиться, и не завершает диалог, который игра ещё не успела открыть.
 - Caribbean Legend: в описании колонии в книге колоний название колонии из общих строк игры больше не остаётся
   нераскрытым шаблоном. На сенсорном экране поверх интерфейса больше не рисуются подсказки клавиш и панели игры,
   которые сенсорный интерфейс показывает сам (имя корабля, состояние орудий по бортам, панель карты мира).
@@ -381,6 +383,8 @@
   chooses one), the colony shown on the right with its governor, fort, prosperity and loot and the game's pages of it —
   the description, the enterprise (with the work shift and raw purchase switches), the ships at the port authority and
   the bank accounts.
+- The new game's first dialogue is no longer cut off on a slow phone: the lost-dialogue guard counts only the time of
+  frames in which the panel could have come, and no longer ends a dialogue the game has not opened yet.
 - Caribbean Legend: the colony description of the colonies book no longer leaves the colony's name from the game's
   common strings as an unexpanded template. On the touch screen the game's key-cap hints and the panels the touch
   interface shows itself (the ship's name, the guns' state per side, the world map's panel) no longer draw over it.

@@ -548,12 +548,18 @@ struct ScenesRun
                 return std::count_if(mount.commands.begin(), mount.commands.end(),
                                      [](const std::string &c) { return c.starts_with("dialogue-lost:"); });
             };
-            mount.now += 2.3; // 2.9 s
-            hud.Tick();
-            Expect(lost() == 0, "a dialogue unseen for 2.9 s: not yet");
-            mount.now += 0.2; // 3.1 s
-            hud.Tick();
-            Expect(lost() == 1 && mount.commands.back().find("no dialogue panel for 3.1 s (panel state active") !=
+            // The game's frames, 1/16 s each (the two waits of 0.3 s above counted a frame's most, 0.1 s, each).
+            const auto frames = [&](double seconds) {
+                for (double run = 0.0; run < seconds; run += 0.0625)
+                {
+                    mount.now += 0.0625;
+                    hud.Tick();
+                }
+            };
+            frames(2.625); // 2.825 s
+            Expect(lost() == 0, "a dialogue unseen for 2.8 s of frames: not yet");
+            frames(0.25); // over 3 s: ended at the frame that reaches them
+            Expect(lost() == 1 && mount.commands.back().find("no dialogue panel for 3.0 s (panel state active") !=
                                       std::string::npos,
                    "unseen for 3 s: the engine is told to end it, with what was seen: " + mount.commands.back());
             Expect(!mount.errors.empty() &&
@@ -574,8 +580,13 @@ struct ScenesRun
             blocked["blocked"] = "dialogue";
             bench.Feed("gameplay", blocked);
             hud.Tick();
-            mount.now += 3.1;
+            // One frame stalled 5 s (the game's first dialogue began while a program linked): the panel had no frame
+            // to come in, and the game makes its DIALOG 3 frames after its dialogRun.
+            mount.now += 5.0;
             hud.Tick();
+            frames(0.25);
+            Expect(lost() == 1, "a stalled frame is not a lost panel");
+            frames(3.0);
             Expect(lost() == 2 &&
                        mount.commands.back().find("panel state none, gameplay blocked 'dialogue'") != std::string::npos,
                    "a dialogue that published no panel at all is ended too: " + mount.commands.back());
