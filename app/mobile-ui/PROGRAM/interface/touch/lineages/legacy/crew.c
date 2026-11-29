@@ -29,12 +29,12 @@ int TouchLegCrew_Kept(string side)
 	return sti(NullCharacter.TavernBak.(side).Quantity);
 }
 
-// The label of the first of `nodes` the window has; the binding's nodes always give one.
-string TouchLegCrew_Figure(aref model, string nodes)
+// The number of the first of `nodes` the window has (the binding's nodes always give one), a failure naming it.
+int TouchLegCrew_Figure(aref model, string nodes)
 {
 	string node = TouchLegLib_Exit(model, nodes);
 	if (node == "") UiError("crew: the window has none of " + nodes);
-	return model.(node).label;
+	return UiAmount(model.(node).label, node);
 }
 
 // The ship's other lines: its upkeep and its food.
@@ -50,15 +50,15 @@ void TouchAdpCrew_State(aref ui, aref out)
 	makearef(ships, out.ships);
 	TouchLegLib_Choices(model, "SHIPS_SCROLL", ships);
 	out.info = UiOneLine(TouchLegLib_Label(model, "INFO_SHIP"));
-	out.aboard = UiAmount(TouchLegCrew_Figure(model, ui.data.aboard), "the crew aboard");
-	out.ashore = UiAmount(TouchLegCrew_Figure(model, ui.data.ashore), "the crew ashore");
+	out.aboard = TouchLegCrew_Figure(model, ui.data.aboard);
+	out.ashore = TouchLegCrew_Figure(model, ui.data.ashore);
 	// SetBackupQty keeps both crews as they were before the amount set (the window's origin); a crew without a
 	// Quantity is none, as the game's int() reads it (Caribbean Legend's tavern with no men left).
 	if (!CheckAttribute(&NullCharacter, "TavernBak.Hero") || !CheckAttribute(&NullCharacter, "TavernBak.Tavern"))
 		UiError("crew: the game kept no crews before the amount (NullCharacter.TavernBak)");
 	out.base = TouchLegCrew_Kept("Hero");
 	out.baseAshore = TouchLegCrew_Kept("Tavern");
-	out.price = UiAmount(TouchLegCrew_Figure(model, ui.data.price), "the price of a man");
+	out.price = TouchLegCrew_Figure(model, ui.data.price);
 	string result = TouchLegLib_Label(model, "QTY_Result");
 	out.cost = 0;
 	if (UiHasAmount(result)) out.cost = UiAmount(result, "QTY_Result");
