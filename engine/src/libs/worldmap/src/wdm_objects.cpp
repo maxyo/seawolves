@@ -7,6 +7,7 @@
 
 #include <chrono>
 
+#include "core.h"
 #include "geometry.h"
 #include "string_compare.hpp"
 
@@ -337,138 +338,12 @@ void WdmObjects::UpdateWind(float dltTime)
 
 }
 
-// Get save string
-const char *WdmObjects::GetWindSaveString(std::string &windData)
-{
-    windData = "v02_";
-    const int32_t size = sizeof(windField);
-    AddDataToString(windData, static_cast<uint8_t>(size >> 0));
-    AddDataToString(windData, static_cast<uint8_t>(size >> 8));
-    AddDataToString(windData, static_cast<uint8_t>(size >> 16));
-    AddDataToString(windData, static_cast<uint8_t>(size >> 24));
-    const auto *buf = (const uint8_t *)&windField;
-    for (int32_t i = 0; i < size; i++)
-    {
-        AddDataToString(windData, buf[i]);
-    }
-    return windData.c_str();
-}
-
-// Set save string
+// WindData back into the field: one the engine cannot read is refused in the log and the field starts afresh.
 void WdmObjects::SetWindSaveString(const char *str)
 {
-    if (!str)
-    {
-        windField.Reinit();
+    if (str && str[0] && windField.Load(str))
         return;
-    }
-    if (str[0] != 'v' || str[1] != '0' || str[2] != '2' || str[3] != '_')
-    {
-        windField.Reinit();
-        return;
-    }
-    str += 4;
-    const int32_t size = sizeof(windField);
-    int32_t testSize = 0;
-    testSize |= static_cast<uint32_t>(GetDataFromString(str)) << 0;
-    testSize |= static_cast<uint32_t>(GetDataFromString(str)) << 8;
-    testSize |= static_cast<uint32_t>(GetDataFromString(str)) << 16;
-    testSize |= static_cast<uint32_t>(GetDataFromString(str)) << 24;
-    if (size != testSize)
-    {
-        windField.Reinit();
-        return;
-    }
-    auto *buf = (uint8_t *)&windField;
-    for (int32_t i = 0; i < size; i++)
-    {
-        const auto data = GetDataFromString(str);
-        if (data < 0)
-        {
-            windField.Reinit();
-            return;
-        }
-        buf[i] = static_cast<uint8_t>(data);
-    }
-}
-
-// Add float to string
-void WdmObjects::AddDataToString(std::string &str, uint8_t d)
-{
-    char hex[] = "0123456789ABCDEF";
-    str += hex[(d >> 4) & 0xf];
-    str += hex[(d >> 0) & 0xf];
-}
-
-// Get float from string
-int32_t WdmObjects::GetDataFromString(const char *&cur)
-{
-    uint32_t tmp = 0;
-    for (int32_t cnt = 0; cnt < 2; cnt++)
-    {
-        if (!*cur)
-            return -1;
-        uint32_t v;
-        switch (*cur++)
-        {
-        case '0':
-            v = 0x0;
-            break;
-        case '1':
-            v = 0x1;
-            break;
-        case '2':
-            v = 0x2;
-            break;
-        case '3':
-            v = 0x3;
-            break;
-        case '4':
-            v = 0x4;
-            break;
-        case '5':
-            v = 0x5;
-            break;
-        case '6':
-            v = 0x6;
-            break;
-        case '7':
-            v = 0x7;
-            break;
-        case '8':
-            v = 0x8;
-            break;
-        case '9':
-            v = 0x9;
-            break;
-        case 'a':
-        case 'A':
-            v = 0xA;
-            break;
-        case 'b':
-        case 'B':
-            v = 0xB;
-            break;
-        case 'c':
-        case 'C':
-            v = 0xC;
-            break;
-        case 'd':
-        case 'D':
-            v = 0xD;
-            break;
-        case 'e':
-        case 'E':
-            v = 0xE;
-            break;
-        case 'f':
-        case 'F':
-            v = 0xF;
-            break;
-        default:
-            return -1;
-        }
-        tmp = (tmp << 4) | v;
-    }
-    return tmp;
+    if (str && str[0])
+        core.Trace("World map: WindData refused (not a consistent wind field of this engine): a fresh field");
+    windField.Reinit();
 }

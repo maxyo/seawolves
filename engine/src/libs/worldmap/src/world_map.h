@@ -114,6 +114,8 @@ class WorldMap : public Entity
     ATTRIBUTES *GetEncSaveData(const char *type, const char *retName);
 
     void ResetScriptInterfaces() const;
+    void ReportWind() const;
+    void StoreWind() const;
 
   private:
     // Render service
@@ -124,6 +126,7 @@ class WorldMap : public Entity
     ATTRIBUTES *aEncounter;
     ATTRIBUTES *aInfo;
     ATTRIBUTES *saveData;
+    bool storesWind = false;
 
     // Event
     float encTime;

@@ -267,6 +267,10 @@
 #define MSG_WORLDMAP_WIND_UI_SET_SHOW 31152 // "ll" status
 // Update WdmWindUI on the map: wind, date, moral, supplies, coordinates, flag
 #define MSG_WORLDMAP_UPDATE 31153 // "l" 
+#define MSG_WORLDMAP_IS_ENEMY 31154         // "ll" encounter index: 1 when it chases the player
+#define MSG_GET_PLAYERSHIP_IDX 31155        // "l" the player's index among the encounters, -1 none
+#define MSG_WORLDMAP_SET_SPEED 31156        // "lsf" encounter id, its maximum speed factor
+#define MSG_WORLDMAP_SET_WIND 31159         // "lfffffl" x, z, wind x, wind z, radius, also in the blended frames
 
 // Effects
 

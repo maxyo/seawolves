@@ -1,6 +1,15 @@
 #pragma once
 
+#include <algorithm>
 #include <chrono>
+#include <cmath>
+#include <cstdint>
+#include <cstring>
+#include <memory>
+#include <string>
+#include <string_view>
+
+#include "hex.hpp"
 
 #define WindFieldSize 64
 #define WindFieldSteps 64
@@ -235,7 +244,107 @@ class WindField
         wz = res.z;
     }
 
+    // A game sets the wind (wx, wz) around a point: full inside two cells, fading to nothing at `radius` field
+    // widths (smoothstep); `everyFrame` also writes it into the blended frames, so it holds from this frame on.
+    void SetWind(float x, float z, float wx, float wz, float radius, bool everyFrame)
+    {
+        // Scaled by 1/1.08 as the game's engine scales a set wind.
+        wx *= 1.0f / 1.08f;
+        wz *= 1.0f / 1.08f;
+        const float r = std::max((kX + kZ) * radius * 0.5f, 3.0f);
+        const float cx = (x - baseX) * kX + 1.0f;
+        const float cz = (z - baseZ) * kZ + 1.0f;
+        const int32_t i0 = std::max(static_cast<int32_t>(cz - r), 1);
+        const int32_t i1 = std::min(static_cast<int32_t>(cz + r) + 1, WindFieldSize - 2);
+        const int32_t j0 = std::max(static_cast<int32_t>(cx - r), 1);
+        const int32_t j1 = std::min(static_cast<int32_t>(cx + r) + 1, WindFieldSize - 2);
+        for (int32_t i = i0; i <= i1; i++)
+        {
+            for (int32_t j = j0; j <= j1; j++)
+            {
+                const float d2 = (j - cx) * (j - cx) + (i - cz) * (i - cz);
+                if (d2 > r * r)
+                    continue;
+                float w = 1.0f;
+                if (const float d = std::sqrt(d2); d > 2.0f)
+                {
+                    const float t = std::max(1.0f - (d - 2.0f) / (r - 2.0f), 0.0f);
+                    w = (3.0f - 2.0f * t) * t * t;
+                }
+                auto &p = field[i][j];
+                p.x += (wx - p.x) * w;
+                p.y += (wz - p.y) * w;
+                p.dx = p.x;
+                p.dy = p.y;
+                tmp[i][j] = p;
+            }
+        }
+        if (!everyFrame)
+            return;
+        for (int32_t i = i0; i <= i1; i++)
+            for (int32_t j = j0; j <= j1; j++)
+                for (auto &frame : wind)
+                {
+                    frame[i][j].x = field[i][j].x;
+                    frame[i][j].z = field[i][j].y;
+                }
+        curLine = 0;
+        updateTime = 0.0f;
+        step = cs_initors;
+    }
+
+    // The field as WindData text: "v03_" and its bytes in hexadecimal.
+    std::string Save() const
+    {
+        return "v03_" + storm::ToHex({reinterpret_cast<const char *>(this), sizeof(WindField)});
+    }
+
+    // WindData back into the field; false (the field untouched) for text that is not a consistent field of this engine.
+    bool Load(std::string_view text)
+    {
+        const auto bytes = text.substr(0, 4) == "v03_" ? storm::FromHex(text.substr(4)) : std::nullopt;
+        if (!bytes || bytes->size() != sizeof(WindField))
+            return false;
+        auto loaded = std::make_unique<WindField>();
+        std::memcpy(static_cast<void *>(loaded.get()), bytes->data(), sizeof(WindField));
+        if (!loaded->IsConsistent())
+            return false;
+        *this = *loaded;
+        return true;
+    }
+
   private:
+    // A field read back from a save holds its frame, step and line within their ranges and finite numbers.
+    bool IsConsistent() const
+    {
+        const auto finite = [](const auto &cells) {
+            for (const Point &cell : cells)
+                if (!std::isfinite(cell.x) || !std::isfinite(cell.y) || !std::isfinite(cell.dx) || !std::isfinite(cell.dy))
+                    return false;
+            return true;
+        };
+        if (curWind < 0 || curWind > 2 || step < cs_initors || step > cs_copy2 || steps < 0 ||
+            steps > WindFieldSteps || !(curLine == -100000 || curLine == -1000 || (curLine >= 0 && curLine < WindFieldSize)) ||
+            !std::isfinite(updateTime) || !std::isfinite(baseX) || !std::isfinite(baseZ) || !std::isfinite(kX) ||
+            !std::isfinite(kZ))
+            return false;
+        for (const auto &row : field)
+            if (!finite(row))
+                return false;
+        for (const auto &row : tmp)
+            if (!finite(row))
+                return false;
+        for (const auto &pair : initors)
+            if (!finite(pair))
+                return false;
+        for (const auto &frame : wind)
+            for (const auto &row : frame)
+                for (const auto &w : row)
+                    if (!std::isfinite(w.x) || !std::isfinite(w.z))
+                        return false;
+        return true;
+    }
+
     void SubStep1()
     {
         if (steps >= WindFieldSteps)
@@ -298,7 +407,6 @@ class WindField
             }
             for (int32_t j = 1; j < WindFieldSize - 1; j++)
             {
-                auto &pnt = tmp[i][j];
                 auto x = tmp[i][j].x * 0.2f;
                 auto y = tmp[i][j].y * 0.2f;
                 for (int32_t n = 0; n < 8; n++)

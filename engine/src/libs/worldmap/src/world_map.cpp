@@ -76,6 +76,7 @@ WorldMap::WorldMap() : rs{}, aDate{}
 
 WorldMap::~WorldMap()
 {
+    StoreWind();
     delete camera;
     WdmRenderObject::DeleteAllObjects();
     wdmObjects->Clear();
@@ -129,7 +130,9 @@ bool WorldMap::Init()
         camAy = AttributesPointer->GetAttributeAsFloat("wdmCameraAY", camAy);
         camH = AttributesPointer->GetAttributeAsFloat("wdmCameraY", camH);
         camLock = AttributesPointer->GetAttributeAsDword("wdmCameraRotLock", false) != 0;
-        wdmObjects->SetWindSaveString(AttributesPointer->GetAttribute("WindData"));
+        const char *windData = AttributesPointer->GetAttribute("WindData");
+        wdmObjects->SetWindSaveString(windData);
+        storesWind = windData && windData[0];
         wdmObjects->shipSpeedOppositeWind =
             AttributesPointer->GetAttributeAsFloat("shipSpeedOppositeWind", wdmObjects->shipSpeedOppositeWind);
         wdmObjects->shipSpeedOverWind =
@@ -344,16 +347,6 @@ void WorldMap::Execute(uint32_t delta_time)
 
 void WorldMap::Realize(uint32_t delta_time)
 {
-    if (AttributesPointer && wdmObjects->playerShip)
-    {
-        glm::vec3 wind(0.0f);
-        float x, z, ay;
-        wdmObjects->playerShip->GetPosition(x, z, ay);
-        const auto force = wdmObjects->GetWind(x, z, wind);
-        AttributesPointer->SetAttributeUseFloat("WindX", wind.x);
-        AttributesPointer->SetAttributeUseFloat("WindZ", wind.z);
-        AttributesPointer->SetAttributeUseFloat("WindF", force);
-    }
     if (!wdmObjects->isPause)
     {
         CONTROL_STATE cs;
@@ -479,15 +472,7 @@ void WorldMap::Realize(uint32_t delta_time)
     wdmObjects->UpdateWind(dltTime);
     wdmObjects->isNextDayUpdate = false;
     wdmObjects->forceUpdate = false;
-    // Notify scripts about wind change
-    auto wind_dir = glm::vec3();
-    auto x = 0.0f;
-    auto z = 0.0f;
-    auto ay = 0.0f;
-    wdmObjects->playerShip->GetPosition(x, z, ay);
-    const auto wind_force = wdmObjects->GetWind(x, z, wind_dir);
-    const float ang = std::atan2(wind_dir.x, wind_dir.z);
-    core.Event("WorldMap_GetWindParameters", "ff", wind_force, ang);
+    ReportWind();
     // Checking the update attribute of the encounter
     if (AttributesPointer)
     {
@@ -597,8 +582,77 @@ uint64_t WorldMap::ProcessMessage(MESSAGE &message)
     case MSG_WORLDMAP_UPDATE:
         wdmObjects->forceUpdate = true;
         break;
+    case MSG_WORLDMAP_IS_ENEMY: {
+        const auto i = message.Long();
+        if (i < 0 || i >= static_cast<int64_t>(wdmObjects->ships.size()) ||
+            wdmObjects->ships[i] == wdmObjects->playerShip)
+            return 0;
+        return static_cast<WdmEnemyShip *>(wdmObjects->ships[i])->shipType == wdmest_follow;
+    }
+    case MSG_GET_PLAYERSHIP_IDX: {
+        const auto &ships = wdmObjects->ships;
+        const auto it = std::find(ships.begin(), ships.end(), wdmObjects->playerShip);
+        return it == ships.end() ? static_cast<uint64_t>(-1) : static_cast<uint64_t>(it - ships.begin());
+    }
+    case MSG_WORLDMAP_SET_SPEED: {
+        const std::string &id = message.String();
+        const auto k = std::clamp(message.Float(), 0.0f, 5.0f);
+        for (auto *ship : wdmObjects->ships)
+        {
+            if (ship == wdmObjects->playerShip)
+                continue;
+            const char *name = static_cast<WdmEnemyShip *>(ship)->GetAttributeName();
+            if (name && storm::iEquals(id, name))
+            {
+                ship->SetMaxSpeed(k);
+                return 1;
+            }
+        }
+        core.Trace("World map: MSG_WORLDMAP_SET_SPEED: no encounter %s", id.c_str());
+        return 0;
+    }
+    case MSG_WORLDMAP_SET_WIND: {
+        const auto x = message.Float();
+        const auto z = message.Float();
+        const auto wx = message.Float();
+        const auto wz = message.Float();
+        const auto radius = message.Float();
+        const auto everyFrame = message.Long() != 0;
+        wdmObjects->windField.SetWind(x, z, wx, wz, radius, everyFrame);
+        storesWind = true;
+        ReportWind();
+        StoreWind();
+        break;
+    }
     }
     return 0;
+}
+
+// The wind at the player's ship, for the scripts.
+void WorldMap::ReportWind() const
+{
+    if (!wdmObjects->playerShip)
+        return;
+    glm::vec3 dir(0.0f);
+    float x, z, ay;
+    wdmObjects->playerShip->GetPosition(x, z, ay);
+    const auto force = wdmObjects->GetWind(x, z, dir);
+    if (AttributesPointer)
+    {
+        AttributesPointer->SetAttributeUseFloat("WindX", dir.x);
+        AttributesPointer->SetAttributeUseFloat("WindZ", dir.z);
+        AttributesPointer->SetAttributeUseFloat("WindF", force);
+    }
+    core.Event("WorldMap_GetWindParameters", "ff", force, std::atan2(dir.x, dir.z));
+}
+
+// The wind field outlives the map in WindData once a game sets the wind (MSG_WORLDMAP_SET_WIND) or hands a stored
+// field back: a game that does neither gets a fresh field on every visit, as before.
+void WorldMap::StoreWind() const
+{
+    if (!storesWind || !AttributesPointer)
+        return;
+    AttributesPointer->SetAttribute("WindData", wdmObjects->windField.Save());
 }
 
 // Changing an attribute

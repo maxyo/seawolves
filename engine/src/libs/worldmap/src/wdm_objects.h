@@ -140,14 +140,8 @@ class WdmObjects
     float GetWind(float x, float z, glm::vec3 &dir);
     // Update wind state
     void UpdateWind(float dltTime);
-    // Get save string
-    const char *GetWindSaveString(std::string &windData);
-    // Set save string
+    // The wind field kept between visits (WindData)
     void SetWindSaveString(const char *str);
-    // Add float to string
-    void AddDataToString(std::string &str, uint8_t d);
-    // Get float from string
-    int32_t GetDataFromString(const char *&cur);
 
     WindField windField;
 
