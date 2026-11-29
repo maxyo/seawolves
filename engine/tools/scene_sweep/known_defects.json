@@ -280,6 +280,20 @@
       "file": "PROGRAM/dialogs/russian/Common_Shipyard.c",
       "error": "COMPILE WARNING in dialogs\\russian\\Common_Shipyard.c(",
       "reason": "A call with a wrong argument count, reported when the script compiles (COMPILE WARNING, tests/script_compiler): GenerateShipHand is called without its character for the starting sloop (2131). The app fixes it with its script patch call-argument-count; the sweep runs the game's scripts unpatched."
+    },
+    {
+      "game": "Caribbean Legend",
+      "scene": "*",
+      "file": "Resource/Models/Locations/Town_Martinique/Town/Martinique_object.gm and Resource/INI/location_objects.json",
+      "error": "LocationObjects: container 'Martinique_object': group 'Plank06' is not in location_objects.json",
+      "reason": "The town's object container places locators of the group Plank06; the game's object library defines Plank_01, PlankBalk_06 and others but no Plank06. The game's own engine reports the same (its LocationObjects message that a container's group is not present in the library) and places nothing there. Shown wherever the town loads (the sweep returns to it from the sea)."
+    },
+    {
+      "game": "Caribbean Legend",
+      "scene": "*",
+      "file": "Program/Loc_ai/LAi_utils.c and Resource/Effects/effects.json",
+      "error": "CheckAndCreateEffect 'blood_big': no such id in effects.json",
+      "reason": "A blood branch of the fight script creates the effect blood_big; the game's effects.json defines blood_big1 and blood_big2 but no blood_big. The game's own engine finds no entry either and creates nothing, silently."
     }
   ]
 }
