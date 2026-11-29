@@ -152,7 +152,7 @@ class Location : public Entity
     // Add a text over a character (MSG_CHARACTER_VIEWSTRPOS), colour 0xRRGGBB
     void AddTextMessage(const glm::vec3 &pos3D, const std::string &text, uint32_t color);
     // A character's bars over its head in this frame, `alpha` their visibility
-    void SubmitOverheadBars(const Character &chr, float alpha, float dt);
+    void SubmitOverheadBars(const Character &chr, float alpha);
     storm::location::OverheadHud &GetOverheadHud()
     {
         return overheadHud;

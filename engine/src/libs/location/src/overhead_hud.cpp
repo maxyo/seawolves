@@ -214,10 +214,10 @@ void OverheadHud::SetArchetypeMarkMode(int32_t mode)
     archetypeMode_ = mode;
 }
 
-bool OverheadHud::Submit(const Character &chr, float alpha, float dt)
+void OverheadHud::Update(const Character &chr, float dt)
 {
     if (scriptsAnswer_ == false)
-        return false;
+        return;
     const entid_t id = chr.GetId();
     float curHp = -1.0f;
     {
@@ -226,7 +226,7 @@ bool OverheadHud::Submit(const Character &chr, float alpha, float dt)
         {
             scriptsAnswer_ = answer != nullptr;
             if (!answer)
-                return false;
+                return;
             spdlog::info("location: the scripts answer Character_GetCurHP: overhead bars with damage trail and heal");
             barsTexture_ = Texture("LocEfx\\bars.tga");
             backTexture_ = Texture("LocEfx\\bars_back.tga");
@@ -236,58 +236,80 @@ bool OverheadHud::Submit(const Character &chr, float alpha, float dt)
             answer->Get(curHp);
     }
     float maxHp = ScriptFloat("Character_GetMaxHP", id, -1.0f);
-    const int32_t segments =
-        std::clamp(static_cast<int32_t>(std::round(maxHp / params_.hpSerifWidth) - 1.0f), 0, kMaxSerifs);
-    float hp = 0.0f;
+    State &s = StateOf(id);
+    CharacterVitals &v = s.vitals.emplace();
+    v.hpSegments = std::clamp(static_cast<int32_t>(std::round(maxHp / params_.hpSerifWidth) - 1.0f), 0, kMaxSerifs);
     if (curHp < 0.0f || maxHp <= 0.0f)
         curHp = maxHp = 0.0f;
     else
-        hp = curHp / maxHp;
-    const float heal = ScriptFloat("Character_GetRelHeal", id, 0.0f);
+        v.hp = curHp / maxHp;
+    v.curHp = static_cast<int32_t>(curHp);
+    v.maxHp = static_cast<int32_t>(maxHp);
+    v.heal = ScriptFloat("Character_GetRelHeal", id, 0.0f);
 
-    State &s = StateOf(id);
-    bool healActive = false;
-    if (s.healTimer < 0.0f || heal <= 0.0f || maxHp <= 0.0f)
+    if (s.healTimer < 0.0f || v.heal <= 0.0f || maxHp <= 0.0f)
     {
-        healActive = s.healTimer >= 0.0f;
+        v.healActive = s.healTimer >= 0.0f;
     }
     else
     {
         s.healTimer += dt;
-        healActive = s.healTimer < params_.activeHealTime;
-        if (!healActive)
+        v.healActive = s.healTimer < params_.activeHealTime;
+        if (!v.healActive)
             s.healTimer = -1.0f;
     }
     // A heal on the way replaces the damage trail.
-    if (heal > 0.0f)
+    if (v.heal > 0.0f)
         s.damageTimer = s.trail = -1.0f;
 
-    float trail = 0.0f;
-    bool trailMoving = false;
-    if (s.damageTimer >= 0.0f && heal <= 0.0f && maxHp > 0.0f)
+    if (s.damageTimer >= 0.0f && v.heal <= 0.0f && maxHp > 0.0f)
     {
         s.damageTimer += dt;
         if (s.damageTimer > params_.damageTimeMin)
         {
-            trailMoving = true;
+            v.trailMoving = true;
             s.critical = false;
             s.trail -= (s.trail - curHp) * FrameStep(params_.damageTime);
         }
         if (curHp < s.trail)
-            trail = s.trail / maxHp;
+            v.trail = s.trail / maxHp;
         else
             s.damageTimer = s.trail = -1.0f;
     }
+    v.critical = s.critical;
 
     int32_t poisoned = 0;
     if (VDATA *answer = core.Event("Character_IsPoisoned", "i", id))
         answer->Get(poisoned);
-    float energy = ScriptFloat("Character_GetCurEnergy", id, -1.0f);
+    v.poisoned = poisoned != 0;
+    const float energy = ScriptFloat("Character_GetCurEnergy", id, -1.0f);
     const float maxEnergy = ScriptFloat("Character_GetMaxEnergy", id, -1.0f);
-    energy = energy < 0.0f || maxEnergy <= 0.0f ? 0.0f : energy / maxEnergy;
+    v.energy = energy < 0.0f || maxEnergy <= 0.0f ? 0.0f : energy / maxEnergy;
+}
 
+const CharacterVitals *OverheadHud::VitalsOf(entid_t chr) const
+{
+    const auto found = states_.find(chr);
+    return found != states_.end() && found->second.vitals ? &*found->second.vitals : nullptr;
+}
+
+std::optional<CharacterVitals> CharacterVitalsOf(entid_t chr)
+{
+    if (!dynamic_cast<Character *>(core.GetEntityPointer(chr)))
+        return std::nullopt;
+    auto *location = static_cast<Location *>(core.GetEntityPointer(core.GetEntityId("location")));
+    const CharacterVitals *vitals = location ? location->GetOverheadHud().VitalsOf(chr) : nullptr;
+    return vitals ? std::optional(*vitals) : std::nullopt;
+}
+
+bool OverheadHud::Submit(const Character &chr, float alpha)
+{
+    if (!Active())
+        return false;
     if (chr.IsDead())
         return true;
+    const entid_t id = chr.GetId();
+    State &s = StateOf(id);
     // The player's target grows to target_scale and shows its hit points; the others shrink back.
     const bool attack = id == attackTarget_;
     const float scaleStep = FrameStep(params_.scaleTime);
@@ -308,29 +330,13 @@ bool OverheadHud::Submit(const Character &chr, float alpha, float dt)
     }
 
     alpha = std::clamp(alpha, 0.0f, 1.0f);
-    if (numEntries_ >= entries_.size() || alpha < 1.0f / 255.0f)
+    if (numEntries_ >= entries_.size() || alpha < 1.0f / 255.0f || !s.vitals)
         return true;
     glm::vec3 pos;
     chr.GetPosition(pos);
-    entries_[numEntries_++] = {pos + glm::vec3(0.0f, 2.0f, 0.0f),
-                               alpha * 255.0f,
-                               hp,
-                               energy,
-                               heal,
-                               trail,
-                               segments,
-                               healActive,
-                               trailMoving,
-                               s.critical,
-                               poisoned != 0,
-                               attack,
-                               s.scale,
-                               s.textAlpha,
-                               static_cast<int32_t>(curHp),
-                               static_cast<int32_t>(maxHp),
-                               s.barTexture.value_or(backTexture_),
-                               s.archetypeTexture,
-                               chr.StunIcon()};
+    entries_[numEntries_++] = {
+        pos + glm::vec3(0.0f, 2.0f, 0.0f),   alpha * 255.0f,     *s.vitals,     attack, s.scale, s.textAlpha,
+        s.barTexture.value_or(backTexture_), s.archetypeTexture, chr.StunIcon()};
     return true;
 }
 
@@ -422,33 +428,33 @@ void OverheadHud::Draw(Location &location, bool drawBars, const Character *attac
             back.Draw(*rs_, e.barTexture);
 
             QuadBatch bars(at, color);
-            if (e.heal > 0.0f)
+            if (e.v.heal > 0.0f)
             {
-                const int row = e.poisoned ? (e.healActive ? kRowPoisonHeal : kRowPoisonFaded)
-                                           : (e.healActive ? kRowHeal : kRowFaded);
-                bars.Add(RowFill(x0, top, fullW, halfH, e.heal, row));
+                const int row = e.v.poisoned ? (e.v.healActive ? kRowPoisonHeal : kRowPoisonFaded)
+                                             : (e.v.healActive ? kRowHeal : kRowFaded);
+                bars.Add(RowFill(x0, top, fullW, halfH, e.v.heal, row));
             }
-            if (e.heal <= 0.0f && e.trail > 0.0f)
+            if (e.v.heal <= 0.0f && e.v.trail > 0.0f)
             {
-                const int row = e.trailMoving ? (e.poisoned ? kRowPoisonFaded : kRowFaded)
-                                              : (e.critical ? kRowTrailCritical : kRowTrail);
-                Quad q = RowFill(x0, top, fullW, halfH, e.trail, row);
+                const int row = e.v.trailMoving ? (e.v.poisoned ? kRowPoisonFaded : kRowFaded)
+                                                : (e.v.critical ? kRowTrailCritical : kRowTrail);
+                Quad q = RowFill(x0, top, fullW, halfH, e.v.trail, row);
                 // A critical hit's loss stands out of the bar by bar_extension.
-                if (p.barExtension > 1.0f && e.critical && e.trail - e.hp > 0.0f)
+                if (p.barExtension > 1.0f && e.v.critical && e.v.trail - e.v.hp > 0.0f)
                 {
                     q.y = at.y - halfH * p.barExtension;
-                    q.x = x0 + fullW * e.hp;
-                    q.w = fullW * (e.trail - e.hp);
+                    q.x = x0 + fullW * e.v.hp;
+                    q.w = fullW * (e.v.trail - e.v.hp);
                     q.h = top + halfH * p.barExtension - q.y;
-                    q.u0 = e.hp;
+                    q.u0 = e.v.hp;
                 }
                 bars.Add(q);
             }
-            bars.Add(RowFill(x0, top, fullW, halfH, e.hp, e.poisoned ? kRowPoisonHp : kRowHp));
-            bars.Add(RowFill(x0, at.y, fullW, halfH, e.energy, kRowEnergy));
-            for (int32_t n = 0; n < e.segments; ++n)
+            bars.Add(RowFill(x0, top, fullW, halfH, e.v.hp, e.v.poisoned ? kRowPoisonHp : kRowHp));
+            bars.Add(RowFill(x0, at.y, fullW, halfH, e.v.energy, kRowEnergy));
+            for (int32_t n = 0; n < e.v.hpSegments; ++n)
             {
-                const float x = (n + 1) * (fullW / (e.segments + 1.0f)) + x0 - halfW * 0.025f;
+                const float x = (n + 1) * (fullW / (e.v.hpSegments + 1.0f)) + x0 - halfW * 0.025f;
                 bars.Add({x, top, halfW * 0.05f, halfH, kSerifU0, kSerifV0, kSerifU1, 1.0f});
             }
             bars.Draw(*rs_, barsTexture_);
@@ -463,7 +469,7 @@ void OverheadHud::Draw(Location &location, bool drawBars, const Character *attac
             }
             if (e.textAlpha > 0.0f)
                 location.Print(e.pos + glm::vec3(0.0f, p.textOffset, 0.0f), kMaxViewDist, 0, e.textAlpha, 0xffffffff,
-                               halfW * p.textScale / 256.0f, "%d/%d", e.curHp, e.maxHp);
+                               halfW * p.textScale / 256.0f, "%d/%d", e.v.curHp, e.v.maxHp);
         }
         if (archetypeMode_ == 2 || (archetypeMode_ == 1 && e.attack))
         {

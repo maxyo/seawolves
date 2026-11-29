@@ -2436,6 +2436,7 @@ void Character::Update(float dltTime)
     UpdatePendingShot(dltTime);
     UpdateAiming(dltTime);
     hitStun.Update(dltTime);
+    location->GetOverheadHud().Update(*this, dltTime);
 
     // Updating bars
     if (isPlayerEnemy && IsFight() && !IsDead())
@@ -2451,7 +2452,7 @@ void Character::Update(float dltTime)
             enemyBarsAlpha = 0.0f;
     }
     if (enemyBarsAlpha > 1.0f / 255.0f)
-        location->SubmitOverheadBars(*this, tuner.GetAlpha() * enemyBarsAlpha, dltTime);
+        location->SubmitOverheadBars(*this, tuner.GetAlpha() * enemyBarsAlpha);
     if (lockMove)
         dltTime = 0.0f;
     // calculate the time for group work

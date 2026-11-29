@@ -4,6 +4,7 @@
 // older two-line bars drawn by Location. Also the glyph marks over characters and the quest pointers over locators.
 #pragma once
 
+#include "character_vitals.hpp"
 #include "entity.h"
 #include "storm_glm.h"
 
@@ -33,9 +34,14 @@ class OverheadHud
 
     void SetRenderer(VRenderer *rs);
 
+    // Every frame, for every character: its vitals from the scripts' Character_Get* events, the damage trail and
+    // the heal timer.
+    void Update(const Character &chr, float dt);
+    // The vitals the last Update found; nullptr when the scripts do not answer the events.
+    const CharacterVitals *VitalsOf(entid_t chr) const;
     // A frame's bars of one character, `alpha` its visibility; false when the scripts do not answer
     // Character_GetCurHP, so the caller draws the older bars.
-    bool Submit(const Character &chr, float alpha, float dt);
+    bool Submit(const Character &chr, float alpha);
     // True once the scripts answered Character_GetCurHP: this location draws these bars.
     bool Active() const;
     void Draw(Location &location, bool drawBars, const Character *attackTarget);
@@ -91,17 +97,16 @@ class OverheadHud
         float textAlpha = 0.0f;
         std::optional<int32_t> barTexture; // the default background unless the scripts set one
         int32_t archetypeTexture = -1;
+        std::optional<CharacterVitals> vitals;
     };
 
     struct Entry
     {
         glm::vec3 pos;
         float alpha;
-        float hp, energy, heal, trail;
-        int32_t segments;
-        bool healActive, trailMoving, critical, poisoned, attack;
+        CharacterVitals v;
+        bool attack;
         float scale, textAlpha;
-        int32_t curHp, maxHp;
         int32_t barTexture, archetypeTexture;
         float stun; // the stun icon's visibility
     };

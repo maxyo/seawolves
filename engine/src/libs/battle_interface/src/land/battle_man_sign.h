@@ -4,6 +4,7 @@
 #ifdef STORM_TOUCH_UI
 #include <platform/android_land_commands.hpp>
 #endif
+#include <array>
 #include <string>
 #include <utility>
 #include <vector>
@@ -24,6 +25,10 @@ class BIManSign
     size_t AddTexture(const char *pcTextureName, int32_t nCols, int32_t nRows) const;
 
     void Recollect();
+
+    // MSG_BATTLE_LAND_SET_CHARACTER: the character shown in the man'th sign. The hero's (the first) health and
+    // energy are then read live from the character instead of from the scripts' periodic data.icons copy.
+    void SetCharacter(int32_t man, entid_t character);
 
     void SetUpdate()
     {
@@ -161,6 +166,7 @@ class BIManSign
         int32_t nShootCurrent;
         float fGunProgress;
     } m_Man[MAX_MAN_QUANTITY];
+    std::array<entid_t, MAX_MAN_QUANTITY> m_characters;
 
     int32_t m_nManQuantity;
     int32_t m_nCurrentManIndex;

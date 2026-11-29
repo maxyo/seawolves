@@ -7,6 +7,7 @@
 #endif
 #include "bi_utils.h"
 #include "battle_man_command.h"
+#include "character_vitals.hpp"
 #include "core.h"
 #include "shared/battle_interface/msg_control.h"
 
@@ -18,6 +19,7 @@ BIManSign::BIManSign(entid_t BIEntityID, VRenderer *pRS)
     m_pRS = pRS;
     m_pCommandList = nullptr;
     m_nManQuantity = 0;
+    m_characters.fill(invalid_entity);
 
     m_nVBufID = -1;
     m_nIBufID = -1;
@@ -802,6 +804,17 @@ float BIManSign::GetGunProgressByIndex(int32_t nIdx)
     return m_aChargeProgress[nIdx];
 }
 
+void BIManSign::SetCharacter(int32_t man, entid_t character)
+{
+    if (man < 0 || man >= MAX_MAN_QUANTITY)
+    {
+        spdlog::error("BATTLE_LAND_INTERFACE: the character of man sign {} is set; there are {}", man,
+                      MAX_MAN_QUANTITY);
+        return;
+    }
+    m_characters[man] = character;
+}
+
 void BIManSign::CheckDataChange()
 {
     auto *pAttr = m_pARoot ? m_pARoot->GetAttributeClass("data") : nullptr;
@@ -824,10 +837,22 @@ void BIManSign::CheckDataChange()
 
         if (LongACompare(pA, "chrindex", m_Man[n].nCharacterIndex))
             m_bMakeVertexFill = true;
-        if (FloatACompare(pA, "health", m_Man[n].fHealth))
-            m_bMakeVertexFill = true;
-        if (FloatACompare(pA, "energy", m_Man[n].fEnergy))
-            m_bMakeVertexFill = true;
+        const std::optional<storm::location::CharacterVitals> live =
+            n == 0 ? storm::location::CharacterVitalsOf(m_characters[0]) : std::nullopt;
+        if (live)
+        {
+            if (std::exchange(m_Man[n].fHealth, live->hp) != live->hp)
+                m_bMakeVertexFill = true;
+            if (std::exchange(m_Man[n].fEnergy, live->energy) != live->energy)
+                m_bMakeVertexFill = true;
+        }
+        else
+        {
+            if (FloatACompare(pA, "health", m_Man[n].fHealth))
+                m_bMakeVertexFill = true;
+            if (FloatACompare(pA, "energy", m_Man[n].fEnergy))
+                m_bMakeVertexFill = true;
+        }
         if (LongACompare(pA, "shootMax", m_Man[n].nShootMax))
             m_bMakeVertexFill = true;
         if (LongACompare(pA, "shootCur", m_Man[n].nShootCurrent))

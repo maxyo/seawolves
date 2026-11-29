@@ -1773,9 +1773,9 @@ void Location::AddDamageMessage(const glm::vec3 &pos3D, float hit, float curhp, 
         (static_cast<int32_t>(r * 255.0f) << 16) | (static_cast<int32_t>(g * 255.0f) << 8) | static_cast<int32_t>(b * 255.0f);
 }
 
-void Location::SubmitOverheadBars(const Character &chr, float alpha, float dt)
+void Location::SubmitOverheadBars(const Character &chr, float alpha)
 {
-    if (overheadHud.Submit(chr, alpha, dt))
+    if (overheadHud.Submit(chr, alpha))
         return;
     float hp = 0.5f;
     float energy = 0.5f;

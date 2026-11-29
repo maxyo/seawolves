@@ -216,6 +216,14 @@ uint64_t BATTLE_LAND_INTERFACE::ProcessMessage(MESSAGE &message)
         }
         break;
 
+    case MSG_BATTLE_LAND_SET_CHARACTER: {
+        const int32_t man = message.Long();
+        const entid_t character = message.EntityID();
+        if (m_pManSign)
+            m_pManSign->SetCharacter(man, character);
+        break;
+    }
+
     case MSG_BATTLE_LAND_SET_ICONTEX:
         // The game's own engine takes no action on it either: the icon textures come with the man sign's attributes.
         break;
