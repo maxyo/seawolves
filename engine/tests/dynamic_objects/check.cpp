@@ -69,9 +69,16 @@ struct Host final : storm::location::DynamicObjectsHost
         REQUIRE(actor.variable == &hero);
         return reachable;
     }
+    bool onPatch = true;
+    bool OnPatch(const DynamicObjectActor &actor, glm::vec3 &) override
+    {
+        REQUIRE(actor.variable == &hero);
+        return onPatch;
+    }
+    float now = 12.5f;
     float Time() override
     {
-        return 12.5f;
+        return now;
     }
     std::vector<std::string> calls; // the script functions the registry ran, in order
     bool handlerAccepts = true;
@@ -406,10 +413,15 @@ TEST_CASE("the hero takes a seat, is offered to stand up, and the seat is his un
     // The scripts advance the session while it is in a transition, then no more.
     host.transitionFrames = 1;
     host.calls.clear();
-    objects.Tick();
-    objects.Tick();
-    objects.Tick();
+    objects.Tick(false);
+    objects.Tick(false);
+    objects.Tick(false);
     CHECK(host.calls == std::vector<std::string>{"UpdateActor", "UpdateActor"});
+    // The idle-seat tick advances a seated session too (a resting walker's time runs out there).
+    host.calls.clear();
+    objects.Tick(true);
+    objects.Tick(false);
+    CHECK(host.calls == std::vector<std::string>{"UpdateActor"});
 
     ATTRIBUTES stand = context("a");
     stand.SetAttribute("command", std::string_view("hasseats.stand"));
@@ -432,8 +444,8 @@ TEST_CASE("the hero takes a seat, is offered to stand up, and the seat is his un
         objects.Request("seat_release", released, bench);
     };
     host.calls.clear();
-    objects.Tick();
-    objects.Tick();
+    objects.Tick(false);
+    objects.Tick(false);
     CHECK(host.calls == std::vector<std::string>{"UpdateActor"});
     CHECK(objects.Request("seat_query", query, bench) == 0);
     host.duringUpdate = nullptr;
@@ -562,4 +574,77 @@ TEST_CASE("a placement's saved state is laid over its prefab's behaviour, and a 
     CHECK(Text(data, "items.item0.icon") == "-1");
     host.heroAt = {1.5f, 0.0f, 0.0f}; // beyond the wardrobe's 1 m
     CHECK(objects.Request("interaction", data, nullptr) == 0);
+}
+
+TEST_CASE("a walker claims the nearest free seat to rest on, walks up and sits, as Caribbean Legend's engine allows")
+{
+    storm::test::Codec codec;
+    Host host;
+    const auto library = Library();
+    DynamicObjects objects(codec, "Test_Hall", library, host);
+    const auto seat = [](const char *name, float x) {
+        glm::mat4 local(1.0f);
+        local[3] = glm::vec4(x, 0.5f, 0.0f, 1.0f);
+        return storm::location::ContainerLocator{"seats", name, local};
+    };
+    host.locators[entid_t{1}] = {seat("a", -0.5f), seat("b", 0.5f)};
+    objects.AddPlacement(kContainer, At("bench", "Bench_01", "l1", {}), entid_t{1});
+    const std::string bench = storm::location::DynamicObjectId("Test_Hall", kContainer, "Bench_01", "l1");
+    const auto request = [&](const char *action, int32_t token = 0) {
+        ATTRIBUTES data(codec);
+        data.CreateAttribute("actor").SetReference(&host.hero);
+        if (token != 0)
+            data.SetAttribute("claimToken", std::to_string(token));
+        const int32_t answer = objects.Request(action, data, nullptr);
+        return std::pair{answer, data.Copy()};
+    };
+
+    host.heroAt = {0.4f, 1.5f, 3.0f}; // more than 1 m above the seats' floor
+    CHECK(request("seat_rest_claim").first == 0);
+    host.now += 1.0f;
+    host.heroAt = {0.4f, 0.0f, 9.0f}; // more than 8 m away
+    CHECK(request("seat_rest_claim").first == 0);
+    host.now += 1.0f;
+    host.heroAt = {0.4f, 0.0f, 3.0f};
+    auto [claimed, claim] = request("seat_rest_claim");
+    REQUIRE(claimed == 1);
+    const int32_t token = std::stoi(Text(claim, "claimToken"));
+    CHECK(Text(claim, "ownerId") == bench);
+    CHECK(Text(claim, "seatId") == "b");
+    CHECK(Text(claim, "approach.z") == "0.8");
+    CHECK(request("seat_rest_claim").first == 0); // one claim a walker
+    CHECK(request("seat_rest_query", token).first == 1);
+    CHECK(request("seat_rest_query", token + 1).first == 0);
+
+    // Another seat than the claimed one is refused without a reason.
+    ATTRIBUTES other(codec);
+    other.CreateAttribute("actor").SetReference(&host.hero);
+    other.SetAttribute("ambientRest", std::string_view("1"));
+    other.SetAttribute("claimToken", std::to_string(token));
+    other.SetAttribute("seatId", std::string_view("a"));
+    CHECK(objects.Request("seats_can_sit", other, objects.Record(bench, nullptr)) == 0);
+    CHECK(Text(other, "error").empty());
+
+    CHECK(request("seat_rest_arrive", token).first == 0); // still 2.2 m from the seat: the claim lapses
+    CHECK(request("seat_rest_query", token).first == 0);
+    CHECK(request("seat_rest_claim").first == 0); // the next search waits a second
+    host.now += 1.0f;
+    auto secondClaim = request("seat_rest_claim");
+    const int32_t second = std::stoi(Text(secondClaim.second, "claimToken"));
+    CHECK(second == token + 1);
+    host.now += 20.0f; // unused for 20 s
+    CHECK(request("seat_rest_query", second).first == 0);
+
+    host.now += 1.0f;
+    auto thirdClaim = request("seat_rest_claim");
+    const int32_t third = std::stoi(Text(thirdClaim.second, "claimToken"));
+    host.heroAt = {0.5f, 0.0f, 1.4f}; // 0.6 m from the point in front of the seat
+    host.calls.clear();
+    CHECK(request("seat_rest_arrive", third).first == 1);
+    CHECK(host.calls == std::vector<std::string>{"DynamicObject_HasSeatsCanSit", "DynamicObject_HasSeatsSit"});
+    CHECK(request("seat_rest_query", third).first == 0); // the claim ends with the sitting down
+    ATTRIBUTES held(codec);
+    held.CreateAttribute("actor").SetReference(&host.hero);
+    held.SetAttribute("seatId", std::string_view("b"));
+    CHECK(objects.Request("seat_query", held, objects.Record(bench, nullptr)) == 1);
 }

@@ -14,8 +14,8 @@
 
 namespace
 {
-// How often the scripts refresh the action hint (DynamicObject_UpdateLocation): the 250 ms of Caribbean Legend's own
-// engine.
+// How often the scripts refresh the action hint (DynamicObject_UpdateLocation) and the seated sessions tick: the 250 ms
+// of Caribbean Legend's own engine.
 constexpr float kUpdatePeriod = 0.25f;
 // How far the walking patch may lie above or below the point in front of a seat for one to walk there.
 constexpr float kPatchTolerance = 0.25f;
@@ -140,14 +140,24 @@ std::optional<float> Location::DynamicObjectsLink::ModelFloor(entid_t model)
     return floor;
 }
 
+bool Location::DynamicObjectsLink::OnPatch(const storm::location::DynamicObjectActor &actor, glm::vec3 &point)
+{
+    float actorHeight, pointHeight;
+    if (location.ptc.FindNode(actor.position, actorHeight) < 0)
+        return false;
+    if (location.ptc.FindNode(point, pointHeight) < 0 || std::fabs(pointHeight - point.y) > kPatchTolerance)
+        return false;
+    point.y = pointHeight;
+    return true;
+}
+
 bool Location::DynamicObjectsLink::Reachable(const storm::location::DynamicObjectActor &actor, glm::vec3 &point)
 {
+    if (!OnPatch(actor, point))
+        return false;
     float actorHeight, pointHeight;
     const int32_t from = location.ptc.FindNode(actor.position, actorHeight);
     const int32_t to = location.ptc.FindNode(point, pointHeight);
-    if (from < 0 || to < 0 || std::fabs(pointHeight - point.y) > kPatchTolerance)
-        return false;
-    point.y = pointHeight;
     int32_t next;
     glm::vec3 step;
     return from == to || location.ptc.FindPathDir(from, actor.position, to, point, next, step);
@@ -203,9 +213,10 @@ void Location::UpdateDynamicObjects(float seconds)
     if (!dynamicObjects || !dynamicObjects->scripted)
         return;
     dynamicObjects->time += seconds;
-    dynamicObjects->registry.Tick();
     dynamicObjects->sinceUpdate += seconds;
-    if (dynamicObjects->sinceUpdate < kUpdatePeriod)
+    const bool due = dynamicObjects->sinceUpdate >= kUpdatePeriod;
+    dynamicObjects->registry.Tick(due);
+    if (!due)
         return;
     dynamicObjects->sinceUpdate = 0.0f;
     if (!dynamicObjects->announced)

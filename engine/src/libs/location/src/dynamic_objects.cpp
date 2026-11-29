@@ -11,15 +11,26 @@
 #include <nlohmann/json.hpp>
 #include <spdlog/spdlog.h>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <limits>
+#include <tuple>
 
 namespace storm::location
 {
 namespace
 {
 using json = nlohmann::json;
+
+// Ambient rest, Caribbean Legend's engine's numbers: one seat search a second for all walkers, at most three walkers on
+// their way at once, a seat within 8 m and 1 m up or down, a claim kept 20 s, the sitting down from within 0.75 m.
+constexpr float kRestSearchPeriod = 1.0f;
+constexpr size_t kRestClaimsAtOnce = 3;
+constexpr float kRestReach = 8.0f;
+constexpr float kRestLevel = 1.0f;
+constexpr float kRestClaimLife = 20.0f;
+constexpr float kRestArrival = 0.75f;
 
 // The base types of DynamicObject_ConfigureComponentsNative and the lifetime modes they choose.
 constexpr std::array<std::pair<int32_t, const char *>, 4> kLifetimeModes{
@@ -316,6 +327,7 @@ void DynamicObjects::AbortSeatSessions()
         instance->occupants.clear();
     seated_.clear();
     transitions_.clear();
+    claims_.clear();
 }
 
 std::string DynamicObjectId(std::string_view location, std::string_view container, std::string_view group,
@@ -706,7 +718,13 @@ bool DynamicObjects::Approach(Instance &instance, const json &config, const glm:
     if (!approach)
         return false;
     const bool initial = Flag(&data, "initialPlacement", false);
-    const bool reachable = !initial && host_.Reachable(actor, *approach);
+    // A walker who claimed this seat is already in front of it: on the patch and near enough, no path asked.
+    const bool ambient = Flag(&data, "ambientRest", false);
+    const bool reachable =
+        !initial &&
+        (ambient ? host_.OnPatch(actor, *approach) &&
+                       glm::dot(*approach - actor.position, *approach - actor.position) <= kRestArrival * kRestArrival
+                 : host_.Reachable(actor, *approach));
     if (!initial && !reachable)
         return false;
     ATTRIBUTES &way = Child(context, "approach");
@@ -766,10 +784,14 @@ bool DynamicObjects::ChooseSeat(Instance &instance, ATTRIBUTES &data, bool stand
         Fail(data, "actor_unavailable");
         return false;
     }
-    if (Flag(&data, "ambientRest", false))
+    // A walker resting sits only on the seat he claimed; any other answer is a plain no.
+    const bool ambient = Flag(&data, "ambientRest", false);
+    if (ambient)
     {
-        ReportNotImplemented("ambient rest on dynamic object seats", kWithoutDynamicObjects);
-        return false;
+        const RestClaim *claim =
+            Claimed(variable, static_cast<int32_t>(Number(&data, "claimToken", 0.0f)), host_.Time());
+        if (claim == nullptr || claim->owner != instance.id || claim->seat != Text(&data, "seatId"))
+            return false;
     }
     const json *config = SeatConfig(instance);
     if (config == nullptr || !config->contains("seats") || !config->at("seats").is_object())
@@ -800,8 +822,9 @@ bool DynamicObjects::ChooseSeat(Instance &instance, ATTRIBUTES &data, bool stand
             SetText(data, key, value);
     }
 
-    const float radius = !stand && !Flag(&data, "initialPlacement", false) ? config->value("distance", 2.0f)
-                                                                           : std::numeric_limits<float>::max();
+    const float radius = !stand && !ambient && !Flag(&data, "initialPlacement", false)
+                             ? config->value("distance", 2.0f)
+                             : std::numeric_limits<float>::max();
     const DynamicObjectActor &actor = *found;
     std::optional<ATTRIBUTES> best;
     std::string bestSeat;
@@ -1094,17 +1117,135 @@ int32_t DynamicObjects::Execute(Instance &owner, ATTRIBUTES &data)
     return 1;
 }
 
-void DynamicObjects::Tick()
+const DynamicObjects::RestClaim *DynamicObjects::Claimed(DATA *actor, int32_t token, float now)
+{
+    const auto found = claims_.find(actor);
+    if (found == claims_.end() || token == 0 || found->second.token != token || now >= found->second.expires)
+        return nullptr;
+    // The seat must still be there and free.
+    Instance *owner = FindById(found->second.owner);
+    if (owner == nullptr || !host_.ModelAlive(owner->entity) || owner->occupants.contains(found->second.seat))
+        return nullptr;
+    return &found->second;
+}
+
+int32_t DynamicObjects::Claim(const DynamicObjectActor &actor, float now)
+{
+    std::erase_if(claims_, [&](const auto &entry) { return entry.second.expires <= now; });
+    if (!std::isfinite(now) || now < nextSearch_ || claims_.contains(actor.variable) ||
+        claims_.size() >= kRestClaimsAtOnce)
+        return 0;
+    nextSearch_ = now + kRestSearchPeriod;
+    std::optional<RestClaim> best;
+    float bestDistance = kRestReach * kRestReach;
+    for (const auto &instance : instances_)
+    {
+        const ATTRIBUTES *component = instance->record->FindAClass(instance->record, "components.hasseats");
+        const json *config = SeatConfig(*instance);
+        if (component == nullptr || !Flag(component, "enabled", true) || !host_.ModelAlive(instance->entity) ||
+            config == nullptr || !config->contains("seats") || !config->at("seats").is_object())
+            continue;
+        for (const auto &[seat, description] : config->at("seats").items())
+        {
+            const auto locator = instance->locators.find(seat);
+            if (locator == instance->locators.end() || instance->occupants.contains(seat))
+                continue;
+            const auto approach =
+                InFrontOfSeat(instance->transform * locator->second, config->value("approachDistance", 0.8f),
+                              instance->floor.value_or(instance->position.y));
+            if (!approach || std::fabs(actor.position.y - approach->y) > kRestLevel)
+                continue;
+            const float distance = glm::dot(*approach - actor.position, *approach - actor.position);
+            if (!std::isfinite(distance) || distance > bestDistance)
+                continue;
+            if (best && distance == bestDistance && std::tie(best->owner, best->seat) < std::tie(instance->id, seat))
+                continue;
+            if (std::ranges::any_of(claims_, [&](const auto &entry) {
+                    return entry.second.owner == instance->id && entry.second.seat == seat;
+                }))
+                continue;
+            best = RestClaim{0, instance->id, seat, *approach, now + kRestClaimLife};
+            bestDistance = distance;
+        }
+    }
+    if (!best)
+        return 0;
+    if (++lastToken_ == 0)
+        lastToken_ = 1;
+    best->token = lastToken_;
+    claims_[actor.variable] = *best;
+    return best->token;
+}
+
+int32_t DynamicObjects::Rest(std::string_view action, ATTRIBUTES &data)
+{
+    const ATTRIBUTES *actorAttribute = data.GetAttributeClass("actor");
+    DATA *variable = actorAttribute ? actorAttribute->GetReference() : nullptr;
+    const auto actor = variable ? host_.Actor(variable) : std::nullopt;
+    if (!actor)
+    {
+        Fail(data, "actor_unavailable");
+        return 0;
+    }
+    const float now = host_.Time();
+    int32_t token = static_cast<int32_t>(Number(&data, "claimToken", 0.0f));
+    if (action == "seat_rest_release")
+    {
+        if (const auto found = claims_.find(variable); found != claims_.end() && found->second.token == token)
+            claims_.erase(found);
+        return 1;
+    }
+    if (action == "seat_rest_claim")
+    {
+        token = Claim(*actor, now);
+        if (token == 0)
+            return 0;
+        SetText(data, "claimToken", std::to_string(token));
+    }
+    const RestClaim *claim = Claimed(variable, token, now);
+    if (claim == nullptr)
+        return 0;
+    SetText(data, "ownerId", claim->owner);
+    SetText(data, "seatId", claim->seat);
+    SetVector(data, "approach", claim->approach);
+    if (action != "seat_rest_arrive")
+        return 1;
+    Instance *owner = FindById(claim->owner);
+    const glm::vec3 offset = actor->position - claim->approach;
+    int32_t seated = 0;
+    if (glm::dot(offset, offset) <= kRestArrival * kRestArrival)
+    {
+        ATTRIBUTES context(codec_);
+        context.CreateAttribute("actor").SetReference(variable);
+        SetText(context, "seatId", claim->seat);
+        SetText(context, "ambientRest", "1");
+        SetText(context, "claimToken", std::to_string(token));
+        seated = SitOrStand(*owner, context, false) ? 1 : 0;
+    }
+    claims_.erase(variable);
+    return seated;
+}
+
+void DynamicObjects::Tick(bool seated)
 {
     // A session the scripts no longer advance (seated, or ended) leaves the list; the scripts release its seat. Their
-    // update may change the list itself (seat_release, a new sit, abort_seat_sessions): the tick walks a copy.
-    const std::vector<DATA *> ticking = transitions_;
+    // update may change the list itself (seat_release, a new sit, abort_seat_sessions): the tick walks a copy. The
+    // seated ones are ticked too when `seated` (Caribbean Legend's idle-seat tick: a resting walker's time runs out).
+    std::vector<DATA *> ticking = transitions_;
+    if (seated)
+        for (const auto &[actor, seat] : seated_)
+            if (std::ranges::find(ticking, actor) == ticking.end())
+                ticking.push_back(actor);
     for (DATA *actor : ticking)
     {
-        if (std::ranges::find(transitions_, actor) == transitions_.end())
+        if (std::ranges::find(transitions_, actor) == transitions_.end() && !seated_.contains(actor))
             continue; // released by an earlier update of this tick
-        if (!host_.UpdateSeatSession(actor, host_.Time()).value_or(false))
+        const bool moving = host_.UpdateSeatSession(actor, host_.Time()).value_or(false);
+        const bool listed = std::ranges::find(transitions_, actor) != transitions_.end();
+        if (!moving)
             std::erase(transitions_, actor);
+        else if (!listed)
+            transitions_.push_back(actor);
     }
 }
 
@@ -1173,6 +1314,9 @@ int32_t DynamicObjects::Request(std::string_view action, ATTRIBUTES &data, ATTRI
         AbortSeatSessions();
         return 1;
     }
+    if (action == "seat_rest_claim" || action == "seat_rest_query" || action == "seat_rest_arrive" ||
+        action == "seat_rest_release")
+        return Rest(action, data);
     if (action == "execute_interaction" || action == "command" || action == "seat_query" || action == "seat_release")
     {
         Instance *instance = Find(record, data);

@@ -16,6 +16,7 @@ class Location::DynamicObjectsLink final : public storm::location::DynamicObject
     std::vector<storm::location::ContainerLocator> ModelLocators(entid_t model) override;
     std::optional<float> ModelFloor(entid_t model) override;
     bool Reachable(const storm::location::DynamicObjectActor &actor, glm::vec3 &point) override;
+    bool OnPatch(const storm::location::DynamicObjectActor &actor, glm::vec3 &point) override;
     float Time() override;
     std::optional<bool> CanOfferInteractionAt(ATTRIBUTES &owner, const std::string &action,
                                               const storm::location::DynamicObjectActor &actor,

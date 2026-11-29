@@ -74,6 +74,9 @@ class DynamicObjectsHost
     virtual std::optional<float> ModelFloor(entid_t model) = 0;
     // Whether the actor can walk to `point` over the walking patch; `point.y` becomes the patch height there.
     virtual bool Reachable(const DynamicObjectActor &actor, glm::vec3 &point) = 0;
+    // Whether both the actor and `point` stand on the walking patch, `point` near its height there (`point.y` becomes
+    // that height): the part of Reachable without the path.
+    virtual bool OnPatch(const DynamicObjectActor &actor, glm::vec3 &point) = 0;
     virtual float Time() = 0;
     // DynamicObject_CanOfferInteractionAt(owner, action, actor, x, y, z, result); nullopt: the scripts have none.
     virtual std::optional<bool> CanOfferInteractionAt(ATTRIBUTES &owner, const std::string &action,
@@ -109,8 +112,9 @@ class DynamicObjects
     // The prefab's light type ("light_group": a lights.ini section); empty when it names none.
     std::string LightGroup(const std::string &model);
 
-    // Every frame: the seat sessions in a transition (sitting down, standing up) advance.
-    void Tick();
+    // Every frame: the seat sessions in a transition (sitting down, standing up) advance; with `seated` (every quarter
+    // second) the seated ones as well.
+    void Tick(bool seated);
 
     [[nodiscard]] size_t Count() const
     {
@@ -145,6 +149,11 @@ class DynamicObjects
     int32_t Execute(Instance &owner, ATTRIBUTES &data);
     int32_t Command(Instance &owner, ATTRIBUTES &data);
     bool SitOrStand(Instance &owner, ATTRIBUTES &data, bool stand);
+    // Ambient rest (the scripts' walkers resting on a free seat): seat_rest_claim / query / arrive / release.
+    int32_t Rest(std::string_view action, ATTRIBUTES &data);
+    int32_t Claim(const DynamicObjectActor &actor, float now);
+    struct RestClaim;
+    const RestClaim *Claimed(DATA *actor, int32_t token, float now);
     void Release(DATA *actor);
     const nlohmann::json *SeatConfig(const Instance &instance);
     bool SeatWithin(Instance &instance, const glm::vec3 &at, float radius);
@@ -164,6 +173,17 @@ class DynamicObjects
     // whose transition the scripts advance every frame.
     std::unordered_map<DATA *, Seat> seated_;
     std::vector<DATA *> transitions_;
+    // The seats walkers are on their way to rest on, by walker; a claim lapses unused after kRestClaimLife.
+    struct RestClaim
+    {
+        int32_t token = 0;
+        std::string owner, seat;
+        glm::vec3 approach{};
+        float expires = 0.0f;
+    };
+    std::unordered_map<DATA *, RestClaim> claims_;
+    int32_t lastToken_ = 0;
+    float nextSearch_ = 0.0f;
     std::unordered_map<std::string, std::unique_ptr<nlohmann::json>> prefabs_; // by folded model; null: none
 };
 
