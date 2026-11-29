@@ -15,7 +15,7 @@
   экран загрузки: раньше на медленном устройстве первые секунды показывалась одна основа, а слои появлялись позже.
 - Caribbean Legend: деревья новой сборки (25.11.26) на островах и в местах на суше нарисованы: вблизи — объёмные, с
   уровнями детализации, плавно сменяющими друг друга, вдали — изображением, повёрнутым к камере; вблизи они качаются
-  на ветру, листья трепещут. Ползунок густоты растительности островов в настройках игры сразу добавляет или убирает
+  на ветру, листья трепещут, а на «Высокой» на суше отбрасывают тень от солнца. Ползунок густоты растительности островов в настройках игры сразу добавляет или убирает
   деревья, всегда одни и те же.
 - Загрузка записи и «Продолжить» оставляют на экране меню, пока не появится экран загрузки: раньше между ними на
   долю секунды мелькали кнопки игры поверх старой сцены.
@@ -323,7 +323,7 @@
   on a slow device the base alone showed for the first seconds and the layers popped in later.
 - Caribbean Legend: the trees of its new build (25.11.26) on the islands and in outdoor locations are drawn: near ones
   as meshes whose levels of detail blend into each other, far ones as a picture turned to the camera; near ones sway
-  in the wind, their leaves fluttering. The game's island foliage density slider adds or removes trees at once, always
+  in the wind, their leaves fluttering, and on «Высокая» on land they cast the sun's shadow. The game's island foliage density slider adds or removes trees at once, always
   the same ones.
 - Loading a record and «Continue» keep the menu on the screen until the loading screen is up: the game's buttons
   flashed over the old scene for a moment between them.

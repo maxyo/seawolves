@@ -1061,6 +1061,11 @@ void SetEffectsLightmaps(std::string_view name, std::span<const glm::vec3> posit
     effects::Host::instance().place().set_focus(name, lo, hi);
 }
 
+void SetEffectsFoliageCasters(const EffectsLocationGeometry &geometry)
+{
+    effects::Host::instance().lighting().shadows().set_foliage(geometry);
+}
+
 void SetEffectsLocationGeometry(const EffectsLocationGeometry &geometry)
 {
     effects::CurrentSceneReveal().restart_frames();

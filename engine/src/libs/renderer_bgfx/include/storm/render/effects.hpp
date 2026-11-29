@@ -309,6 +309,9 @@ struct EffectsLocationGeometry
     std::span<const glm::vec3> walk;
 };
 void SetEffectsLocationGeometry(const EffectsLocationGeometry &geometry);
+// The foliage of a land place on «Высокая»: its trees as still casters of the sun's static layer (positions, uvs,
+// indices and the surfaces whose texture cuts holes; the other fields are not read). An empty one: none.
+void SetEffectsFoliageCasters(const EffectsLocationGeometry &geometry);
 
 // SHIP_LIGHTS, every frame at sea, after the ships have moved and before the first of them is drawn: the ships that
 // carry lit lanterns and those lanterns (world space, where the ships are drawn in this frame, with this frame's

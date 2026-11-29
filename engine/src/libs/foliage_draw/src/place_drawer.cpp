@@ -159,9 +159,12 @@ struct PlaceDrawer::State
     float picked_distance = -1, picked_share = -1;
     int preset = 2;
     bool past_far_plane_logged = false;
+    bool casting = false; // the trees are the sun's still casters (render::SetEffectsFoliageCasters)
 
     ~State()
     {
+        if (casting)
+            render::SetEffectsFoliageCasters({});
         for (std::optional<AssetDraw> &asset : assets)
             if (asset)
                 ReleaseAsset(*renderer, *asset);
@@ -187,6 +190,7 @@ struct PlaceDrawer::State
     }
     void pick(const glm::vec2 &camera, float reach, float drawn_share);
     void load_levels();
+    void cast_shadows(bool on);
     void place_meshes(const glm::vec3 &camera, const glm::vec3 &offset, const glm::mat4 &view_projection,
                       float projection_scale);
 };
@@ -342,6 +346,75 @@ void PlaceDrawer::State::pick(const glm::vec2 &camera, float reach, float drawn_
         }
 }
 
+// On land on «Высокая» the trees cast the sun's shadows as still casters (the game draws its trees into its sun map,
+// cut by their alpha): each tree's coarsest mesh level, its cards cut by their textures, the bark solid. Jungle6: 1.18M
+// triangles, 53 MB of tiles, built in 0.6 s on a desktop; the billboard level (13k triangles) shaded the whole floor.
+void PlaceDrawer::State::cast_shadows(bool on)
+{
+    if (on == casting)
+        return;
+    casting = on;
+    if (!on)
+    {
+        render::SetEffectsFoliageCasters({});
+        return;
+    }
+    std::vector<glm::vec3> positions;
+    std::vector<std::array<float, 2>> uvs;
+    std::vector<uint32_t> indices;
+    std::vector<render::EffectsLocationGeometry::Surface> surfaces;
+    for (size_t a = 0; a < assets.size(); ++a)
+    {
+        std::optional<AssetDraw> &asset = assets[a];
+        if (!asset)
+            continue;
+        const uint32_t lod = asset->asset.lods - 2;
+        std::string error;
+        if (!ReadLevel(*asset->archive, asset->asset, lod, error))
+        {
+            spdlog::error("foliage: {}: {}: its trees cast no shadow", asset->game_path, error);
+            continue;
+        }
+        for (Mesh &mesh : asset->asset.meshes)
+        {
+            if (mesh.lod != lod)
+                continue;
+            const Material &material = asset->asset.materials[mesh.material];
+            MaterialDraw &textures = asset->materials[mesh.material];
+            if (!textures.tried)
+            {
+                textures.tried = true;
+                textures.color = LoadTexture(*renderer, *asset, material.color, false);
+                textures.normal = LoadTexture(*renderer, *asset, material.normal_gloss, true);
+            }
+            const auto first_index = static_cast<uint32_t>(indices.size());
+            for (const Instance &instance : place.instances)
+            {
+                if (instance.asset != a)
+                    continue;
+                const auto base = static_cast<uint32_t>(positions.size());
+                for (const MeshVertex &v : mesh.vertices)
+                {
+                    positions.emplace_back(instance.transform *
+                                           glm::vec4(v.position[0], v.position[1], -v.position[2], 1.f));
+                    uvs.push_back({v.uv[0], 1.f - v.uv[1]});
+                }
+                for (const uint32_t index : mesh.indices)
+                    indices.push_back(base + index);
+            }
+            // The cards (two-sided) are cut by their alpha; the bark is solid.
+            if (material.two_sided && textures.color >= 0)
+                surfaces.push_back({first_index, static_cast<uint32_t>(indices.size()) - first_index,
+                                    renderer->GetTextureFromID(textures.color)});
+            mesh.vertices = {};
+            mesh.indices = {};
+            mesh.attributes = {};
+        }
+    }
+    render::SetEffectsFoliageCasters(
+        {.name = name, .positions = positions, .uvs = uvs, .indices = indices, .surfaces = surfaces});
+}
+
 void PlaceDrawer::State::load_levels()
 {
     if (mesh_distance() <= 0.f)
@@ -480,6 +553,7 @@ void PlaceDrawer::Draw(const glm::vec3 &offset)
         s.preset = preset;
         s.load_levels();
     }
+    s.cast_shadows(s.scene == Scene::Land && s.preset == 2);
     glm::vec3 camera, angles;
     float perspective = 0;
     rs.GetCamera(camera, angles, perspective);

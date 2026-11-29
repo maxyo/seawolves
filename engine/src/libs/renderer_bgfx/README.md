@@ -167,7 +167,9 @@ terms move to the fragment shader (`fx_lighting.sh`, `fx_coverage.sh`), then cal
   `FX_LIGHT_PARALLAX` with the height at stage 7.
 - Sun shadows (`shadows.hpp`): lit draws into the game picture receive both layers; surfaces with their own static
   light (lightmapped and baked ground, decks) take a moving caster's shadow from the dynamic layer alone
-  (`FfDraw::ground`). What casts is decided by the published shadow volumes (`shadow_casters.hpp`), not here.
+  (`FfDraw::ground`). What casts is decided by the published shadow volumes (`shadow_casters.hpp`), not here. The
+  static layer's tiles hold the place's still geometry and, on land on «Высокая», its foliage trees
+  (`render::SetEffectsFoliageCasters`: their coarsest mesh level, the cards cut by their alpha).
 - Alpha to coverage: alpha-tested, non-blended draws into a multisampled target use
   `BGFX_STATE_BLEND_ALPHA_TO_COVERAGE` and `fxCoverageAlpha()` instead of the discard.
 - An alpha test that cannot fail is no alpha test (`Device::alpha_test_discards`): the game draws all location models

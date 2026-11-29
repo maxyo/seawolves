@@ -54,6 +54,45 @@ void SunShadows::set_casters(const render::EffectsLocationGeometry &geometry)
     }
     else
         caster_uvs_.assign(casters_.size(), {0.0f, 0.0f});
+    location_vertices_ = casters_.size();
+    location_indices_ = caster_indices_.size();
+    append_foliage();
+}
+
+void SunShadows::set_foliage(const render::EffectsLocationGeometry &geometry)
+{
+    foliage_.positions.assign(geometry.positions.begin(), geometry.positions.end());
+    foliage_.uvs.assign(geometry.uvs.begin(), geometry.uvs.end());
+    foliage_.indices.assign(geometry.indices.begin(), geometry.indices.end());
+    foliage_.texture.assign(foliage_.indices.size() / 3, nullptr);
+    for (const auto &surface : geometry.surfaces)
+    {
+        const shim::TexStorePtr store = shim::shared_store_of(surface.texture);
+        if (!store || location_caster_material(store.get()).cut <= 0.0f)
+        {
+            render::Log().error("effects: sun shadows: {}: a tree texture has no cut-out alpha: its triangles cast "
+                                "solid",
+                                geometry.name);
+            continue;
+        }
+        for (uint32_t i = surface.first_index / 3; i < (surface.first_index + surface.index_count) / 3; ++i)
+            foliage_.texture[i] = store;
+    }
+    append_foliage();
+}
+
+void SunShadows::append_foliage()
+{
+    casters_.resize(location_vertices_);
+    caster_uvs_.resize(location_vertices_);
+    caster_indices_.resize(location_indices_);
+    caster_texture_.resize(location_indices_ / 3);
+    const auto base = static_cast<uint32_t>(casters_.size());
+    casters_.insert(casters_.end(), foliage_.positions.begin(), foliage_.positions.end());
+    caster_uvs_.insert(caster_uvs_.end(), foliage_.uvs.begin(), foliage_.uvs.end());
+    for (const uint32_t index : foliage_.indices)
+        caster_indices_.push_back(base + index);
+    caster_texture_.insert(caster_texture_.end(), foliage_.texture.begin(), foliage_.texture.end());
     tiles_dirty_ = true;
     tracker_.Invalidate();
 }
@@ -235,6 +274,7 @@ bool SunShadows::shaded(const glm::vec3 &center, float radius) const
 
 void SunShadows::build_tiles()
 {
+    const auto begun = std::chrono::steady_clock::now();
     destroy_tiles();
     tiles_dirty_ = false;
     tiles_failed_ = false;
@@ -301,26 +341,30 @@ void SunShadows::build_tiles()
         tiles_failed_ |= !bgfx::isValid(handle);
         return handle;
     };
-    size_t cut_triangles = 0;
+    size_t cut_triangles = 0, bytes = vertices.size() * sizeof(Vertex);
     for (auto &[key, cell] : cells)
     {
         Tile tile;
         tile.lo = cell.lo;
         tile.hi = cell.hi;
         tile.triangles = static_cast<uint32_t>(cell.solid.size() / 3);
+        bytes += cell.solid.size() * 4;
         if (!cell.solid.empty())
             tile.solid = index_buffer(cell.solid);
         for (const auto &[texture, indices] : cell.cut)
         {
+            bytes += indices.size() * 4;
             tile.cut.push_back({texture, index_buffer(indices)});
             tile.triangles += static_cast<uint32_t>(indices.size() / 3);
             cut_triangles += indices.size() / 3;
         }
         tiles_.push_back(std::move(tile));
     }
-    render::Log().info("effects: sun shadows: {}'s still geometry ({} triangles, {} of them cut out by their texture) "
-                       "casts in {} tiles of {:.0f} m",
-                       casters_name_, caster_indices_.size() / 3, cut_triangles, tiles_.size(), kTileSize);
+    render::Log().info("effects: sun shadows: {}'s still geometry ({} triangles, {} of them cut out by their texture, "
+                       "{} of trees) casts in {} tiles of {:.0f} m: {:.1f} MB, built in {:.0f} ms",
+                       casters_name_, caster_indices_.size() / 3, cut_triangles, foliage_.indices.size() / 3,
+                       tiles_.size(), kTileSize, static_cast<double>(bytes) / 1048576.0,
+                       std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - begun).count());
 }
 
 void SunShadows::destroy_tiles()

@@ -52,7 +52,9 @@ BC3 is transcoded where the GPU lacks it); the trees within the preset's mesh di
 put into buffers when the place loads, their textures made when a level is first drawn; one instanced draw per level
 and material, the trees outside the view left out), the rest as impostors, an instanced draw per asset
 (renderer_bgfx README, "Instances"). The meshes move in the wind (`render::EffectsSway::Foliage`, renderer_bgfx
-README "Wind") with `foliage.json`'s land or island gains; the impostors stand still. The trees drawn are those of the cells within the preset's distance (capped by
+README "Wind") with `foliage.json`'s land or island gains; the impostors stand still. On land on «Высокая» every tree
+casts the sun's shadow as a still caster of its static layer (`render::SetEffectsFoliageCasters`): its coarsest mesh
+level, the cards cut by their alpha (Jungle6: 1.18M triangles, 53 MB of tiles). The trees drawn are those of the cells within the preset's distance (capped by
 `foliage.json`), at the share: on islands `island_density` × the player's density × the preset's share, on land all.
 They are picked again when the camera crosses a quarter of a cell or the distance or share changes. The per-preset
 numbers are one table at the top of `place_drawer.cpp`.

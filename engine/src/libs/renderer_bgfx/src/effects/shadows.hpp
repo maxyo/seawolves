@@ -50,6 +50,9 @@ class SunShadows
     // static layer in tiles, with the holes its textures' alpha cuts (effects/casters.hpp). Empty: none (indoors, at
     // sea).
     void set_casters(const render::EffectsLocationGeometry &geometry);
+    // The place's trees as still casters (render::SetEffectsFoliageCasters): kept beside the place's geometry, in the
+    // same tiles, until replaced; empty: none.
+    void set_foliage(const render::EffectsLocationGeometry &geometry);
     // For a draw into the game picture with the camera `view` (D3D row-vector device world -> view; `origin`: the
     // device world's origin in absolute world, Lighting::set_world_origin): prepares this frame's layers on the first
     // call (the static one only when it is due) and publishes the dynamic one to `volumes` for the casters that
@@ -136,6 +139,16 @@ class SunShadows
     // Per triangle: the cut-out texture, null when solid. Held: the game may release its texture wrapper while the
     // place's geometry (and these tiles) live (effects.hpp: Surface::texture is alive only during the report).
     std::vector<shim::TexStorePtr> caster_texture_;
+    // The trees' part: the casters above end with it; `location_vertices_` and `location_indices_` are where it begins.
+    struct Foliage
+    {
+        std::vector<glm::vec3> positions;
+        std::vector<std::array<float, 2>> uvs;
+        std::vector<uint32_t> indices;          // into `positions`
+        std::vector<shim::TexStorePtr> texture; // per triangle
+    } foliage_;
+    size_t location_vertices_ = 0, location_indices_ = 0;
+    void append_foliage();
     glm::vec3 sun_dir_{0.0f, 1.0f, 0.0f};
     glm::vec3 origin_{};
     bool sun_present_ = false;
