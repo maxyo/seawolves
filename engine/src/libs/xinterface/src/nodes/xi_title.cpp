@@ -270,7 +270,7 @@ void CXI_TITLE::ReadTitle()
 
 // Message 0 without an argument: the title read again (a window that turns from loading to saving renames itself).
 // The other messages are every node's.
-uint32_t CXI_TITLE::MessageProc(int32_t msgcode, MESSAGE &message)
+uint64_t CXI_TITLE::MessageProc(int32_t msgcode, MESSAGE &message)
 {
     if (msgcode != 0)
         return CINODE::MessageProc(msgcode, message);

@@ -24,7 +24,7 @@ class CXI_BORDER : public CINODE
     void ChangePosition(XYRECT &rNewPos) override;
     void SaveParametersToIni() override;
 
-    uint32_t MessageProc(int32_t msgcode, MESSAGE &message) override;
+    uint64_t MessageProc(int32_t msgcode, MESSAGE &message) override;
 
   protected:
     void LoadIni(INIFILE *ini1, const char *name1, INIFILE *ini2, const char *name2) override;

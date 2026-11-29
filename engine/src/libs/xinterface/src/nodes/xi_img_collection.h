@@ -30,7 +30,7 @@ class CXI_IMGCOLLECTION : public CINODE
 
     void ChangePosition(XYRECT &rNewPos) override;
     void SaveParametersToIni() override;
-    uint32_t MessageProc(int32_t msgcode, MESSAGE &message) override;
+    uint64_t MessageProc(int32_t msgcode, MESSAGE &message) override;
     bool GetInternalNameList(std::vector<std::string> &aStr) override;
     void SetInternalName(std::string &sName) override;
 

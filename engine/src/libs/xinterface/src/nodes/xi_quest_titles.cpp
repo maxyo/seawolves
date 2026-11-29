@@ -469,7 +469,7 @@ bool CXI_QUESTTITLE::MobileApply(const storm::ui::Action &action)
 }
 #endif
 
-uint32_t CXI_QUESTTITLE::MessageProc(int32_t msgcode, MESSAGE &message)
+uint64_t CXI_QUESTTITLE::MessageProc(int32_t msgcode, MESSAGE &message)
 {
     switch (msgcode)
     {

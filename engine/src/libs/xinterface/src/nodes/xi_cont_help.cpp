@@ -289,7 +289,7 @@ char *CXI_CONTEXTHELP::GetCurrentHelpString(uint32_t deltaTime)
     return pStringService->GetString(m_defaultString);
 }
 
-uint32_t CXI_CONTEXTHELP::MessageProc(int32_t msgcode, MESSAGE &message)
+uint64_t CXI_CONTEXTHELP::MessageProc(int32_t msgcode, MESSAGE &message)
 {
     switch (msgcode)
     {

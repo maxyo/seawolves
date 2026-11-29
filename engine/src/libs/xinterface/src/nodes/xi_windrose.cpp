@@ -106,7 +106,7 @@ void CXI_WINDROSE::ReadPoints()
     read("Event_GetWindRoseComparePoints", compare_);
 }
 
-uint32_t CXI_WINDROSE::MessageProc(int32_t msgcode, MESSAGE &message)
+uint64_t CXI_WINDROSE::MessageProc(int32_t msgcode, MESSAGE &message)
 {
     switch (msgcode)
     {

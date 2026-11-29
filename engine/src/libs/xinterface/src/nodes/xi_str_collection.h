@@ -29,7 +29,7 @@ class CXI_STRCOLLECTION : public CINODE
     void SetInternalName(std::string &sName) override;
     void ChangePosition(XYRECT &rNewPos) override;
     void SaveParametersToIni() override;
-    uint32_t MessageProc(int32_t msgcode, MESSAGE &message) override;
+    uint64_t MessageProc(int32_t msgcode, MESSAGE &message) override;
 
     void ChangeString(int32_t num, const char *sValue) const;
     void ChangeStringColor(int32_t num, uint32_t dwColor) const;

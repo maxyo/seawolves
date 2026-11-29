@@ -390,7 +390,7 @@ const char *CINODE::GetDataStr(const char *inStr, const char *strOrder, ...)
     return inStr;
 }
 
-uint32_t CINODE::MessageProc(int32_t msgcode, MESSAGE &message)
+uint64_t CINODE::MessageProc(int32_t msgcode, MESSAGE &message)
 {
     switch (msgcode)
     {

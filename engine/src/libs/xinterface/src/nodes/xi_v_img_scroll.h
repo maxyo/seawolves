@@ -66,7 +66,7 @@ public:
     void ChangePosition(XYRECT &rNewPos) override;
     void SaveParametersToIni() override;
     XYRECT GetCursorRect() override;
-    uint32_t MessageProc(int32_t msgcode, MESSAGE &message) override;
+    uint64_t MessageProc(int32_t msgcode, MESSAGE &message) override;
 
     void ChangeScroll(int nScrollItemNum);
     void DeleteImage(int imgNum);

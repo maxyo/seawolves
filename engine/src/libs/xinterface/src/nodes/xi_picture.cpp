@@ -275,7 +275,7 @@ void CXI_PICTURE::SetNewPictureByGroup(const char *groupName, const char *picNam
     }
 }
 
-uint32_t CXI_PICTURE::MessageProc(int32_t msgcode, MESSAGE &message)
+uint64_t CXI_PICTURE::MessageProc(int32_t msgcode, MESSAGE &message)
 {
     switch (msgcode)
     {

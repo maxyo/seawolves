@@ -293,7 +293,7 @@ class CINODE
     {
     }
 
-    virtual uint32_t MessageProc(int32_t msgcode, MESSAGE &message);
+    virtual uint64_t MessageProc(int32_t msgcode, MESSAGE &message);
 
     void SetGlowCursor(bool bShowFlag)
     {

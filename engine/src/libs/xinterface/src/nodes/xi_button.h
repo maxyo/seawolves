@@ -35,7 +35,7 @@ class CXI_BUTTON : public CINODE
     }
 
     void SetUsing(bool bUsing) override;
-    uint32_t MessageProc(int32_t msgcode, MESSAGE &message) override;
+    uint64_t MessageProc(int32_t msgcode, MESSAGE &message) override;
 #ifdef STORM_TOUCH_UI
     void MobileCollect(std::vector<MobileWidget> &widgets) const override;
     bool MobileApply(const storm::ui::Action &action) override;

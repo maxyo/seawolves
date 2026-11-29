@@ -376,7 +376,7 @@ XYRECT CXI_SCROLLBAR::GetCursorRect()
     return retRect;
 }
 
-uint32_t CXI_SCROLLBAR::MessageProc(int32_t msgcode, MESSAGE &message)
+uint64_t CXI_SCROLLBAR::MessageProc(int32_t msgcode, MESSAGE &message)
 {
     switch (msgcode)
     {

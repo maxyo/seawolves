@@ -111,7 +111,7 @@ void CXI_KEYCHANGER::SaveParametersToIni()
     pIni->WriteString(m_nodeName, "position", pcWriteParam);
 }
 
-uint32_t CXI_KEYCHANGER::MessageProc(int32_t msgcode, MESSAGE &message)
+uint64_t CXI_KEYCHANGER::MessageProc(int32_t msgcode, MESSAGE &message)
 {
     switch (msgcode)
     {

@@ -30,7 +30,7 @@ class CXI_TITLE : public CINODE
     void LoadIni(INIFILE *ini1, const char *name1, INIFILE *ini2, const char *name2) override;
     void FillVertexBuffer() const;
     void ReadTitle();
-    uint32_t MessageProc(int32_t msgcode, MESSAGE &message) override;
+    uint64_t MessageProc(int32_t msgcode, MESSAGE &message) override;
 
   protected:
     char *m_sGroupName;

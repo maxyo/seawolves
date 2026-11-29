@@ -27,7 +27,7 @@ class CXI_TEXTBUTTON : public CINODE
 
     void ChangePosition(XYRECT &rNewPos) override;
     void SaveParametersToIni() override;
-    uint32_t MessageProc(int32_t msgcode, MESSAGE &message) override;
+    uint64_t MessageProc(int32_t msgcode, MESSAGE &message) override;
 
     void NotUsingTime(uint32_t Delta_Time)
     {

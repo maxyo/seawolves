@@ -256,7 +256,7 @@ void CXI_CHECKBUTTONS::SaveParametersToIni()
     }
 }
 
-uint32_t CXI_CHECKBUTTONS::MessageProc(int32_t msgcode, MESSAGE &message)
+uint64_t CXI_CHECKBUTTONS::MessageProc(int32_t msgcode, MESSAGE &message)
 {
     switch (msgcode)
     {

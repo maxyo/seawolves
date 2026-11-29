@@ -365,7 +365,7 @@ void CXI_IMGCOLLECTION::SaveParametersToIni()
     }
 }
 
-uint32_t CXI_IMGCOLLECTION::MessageProc(int32_t msgcode, MESSAGE &message)
+uint64_t CXI_IMGCOLLECTION::MessageProc(int32_t msgcode, MESSAGE &message)
 {
     switch (msgcode)
     {

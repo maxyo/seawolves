@@ -146,7 +146,7 @@ void CXI_RECTANGLE::SaveParametersToIni()
     pIni->WriteString(m_nodeName, "position", pcWriteParam);
 }
 
-uint32_t CXI_RECTANGLE::MessageProc(int32_t msgcode, MESSAGE &message)
+uint64_t CXI_RECTANGLE::MessageProc(int32_t msgcode, MESSAGE &message)
 {
     switch (msgcode)
     {

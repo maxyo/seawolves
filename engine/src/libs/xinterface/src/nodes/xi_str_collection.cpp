@@ -258,7 +258,7 @@ void CXI_STRCOLLECTION::SaveParametersToIni()
     }
 }
 
-uint32_t CXI_STRCOLLECTION::MessageProc(int32_t msgcode, MESSAGE &message)
+uint64_t CXI_STRCOLLECTION::MessageProc(int32_t msgcode, MESSAGE &message)
 {
     switch (msgcode)
     {

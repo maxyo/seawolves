@@ -224,7 +224,7 @@ void CXI_SLIDELINE::DoMouseControl()
     }
 }
 
-uint32_t CXI_SLIDELINE::MessageProc(int32_t msgcode, MESSAGE &message)
+uint64_t CXI_SLIDELINE::MessageProc(int32_t msgcode, MESSAGE &message)
 {
     switch (msgcode)
     {

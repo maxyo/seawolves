@@ -32,7 +32,7 @@ class CXI_TEXT : public CINODE
     void SaveParametersToIni() override
     {
     }
-    uint32_t MessageProc(int32_t msgcode, MESSAGE &message) override;
+    uint64_t MessageProc(int32_t msgcode, MESSAGE &message) override;
 
     void SetText(std::string text);
     // the widest line and the height of the text laid out `width` wide

@@ -427,7 +427,7 @@ void CXI_QUESTTEXTS::ScrollerChanged(float fPos)
             m_listCur = m_listCur->next;
 }
 
-uint32_t CXI_QUESTTEXTS::MessageProc(int32_t msgcode, MESSAGE &message)
+uint64_t CXI_QUESTTEXTS::MessageProc(int32_t msgcode, MESSAGE &message)
 {
     switch (msgcode)
     {

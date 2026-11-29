@@ -155,7 +155,7 @@ void CXI_SCROLLEDPICTURE::SaveParametersToIni()
     CXI_PICTURE::SaveParametersToIni();
 }
 
-uint32_t CXI_SCROLLEDPICTURE::MessageProc(int32_t msgcode, MESSAGE &message)
+uint64_t CXI_SCROLLEDPICTURE::MessageProc(int32_t msgcode, MESSAGE &message)
 {
     switch (msgcode)
     {

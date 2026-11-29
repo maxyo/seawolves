@@ -192,7 +192,7 @@ bool CXI_TEXT::IsClick(int buttonID, int32_t xPos, int32_t yPos)
            yPos <= m_rect.bottom;
 }
 
-uint32_t CXI_TEXT::MessageProc(int32_t msgcode, MESSAGE &message)
+uint64_t CXI_TEXT::MessageProc(int32_t msgcode, MESSAGE &message)
 {
     switch (msgcode)
     {

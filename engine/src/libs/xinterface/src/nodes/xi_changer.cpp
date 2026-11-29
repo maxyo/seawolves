@@ -303,7 +303,7 @@ XYRECT CXI_CHANGER::GetCursorRect()
     return rectPos;
 }
 
-uint32_t CXI_CHANGER::MessageProc(int32_t msgcode, MESSAGE &message)
+uint64_t CXI_CHANGER::MessageProc(int32_t msgcode, MESSAGE &message)
 {
     switch (msgcode)
     {

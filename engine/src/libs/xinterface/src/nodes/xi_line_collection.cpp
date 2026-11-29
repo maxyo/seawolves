@@ -97,7 +97,7 @@ void CXI_LINECOLLECTION::SaveParametersToIni()
     //    sprintf_s( pcWriteParam, sizeof(pcWriteParam), "%d,%d,%d,%d", m_rect.left, m_rect.top, m_rect.right,
 }
 
-uint32_t CXI_LINECOLLECTION::MessageProc(int32_t msgcode, MESSAGE &message)
+uint64_t CXI_LINECOLLECTION::MessageProc(int32_t msgcode, MESSAGE &message)
 {
     switch (msgcode)
     {

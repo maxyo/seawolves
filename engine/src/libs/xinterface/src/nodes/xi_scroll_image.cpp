@@ -1470,7 +1470,7 @@ void CXI_SCROLLIMAGE::IMAGEDESCRIBE::Clear()
     string2.clear();
 }
 
-uint32_t CXI_SCROLLIMAGE::MessageProc(int32_t msgcode, MESSAGE &message)
+uint64_t CXI_SCROLLIMAGE::MessageProc(int32_t msgcode, MESSAGE &message)
 {
     switch (msgcode)
     {

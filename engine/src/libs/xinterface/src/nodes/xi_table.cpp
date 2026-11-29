@@ -702,7 +702,7 @@ void CXI_TABLE::SaveParametersToIni()
     pIni->WriteString(m_nodeName, "rowsheight", (char *)sTmp.c_str());
 }
 
-uint32_t CXI_TABLE::MessageProc(int32_t msgcode, MESSAGE &message)
+uint64_t CXI_TABLE::MessageProc(int32_t msgcode, MESSAGE &message)
 {
     switch (msgcode)
     {

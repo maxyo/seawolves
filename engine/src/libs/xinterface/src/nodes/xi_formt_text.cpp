@@ -999,7 +999,7 @@ void CXI_FORMATEDTEXT::MakeTagChecking(bool &tagState, uint32_t &tagColor, uint3
     }
 }
 
-uint32_t CXI_FORMATEDTEXT::MessageProc(int32_t msgcode, MESSAGE &message)
+uint64_t CXI_FORMATEDTEXT::MessageProc(int32_t msgcode, MESSAGE &message)
 {
     switch (msgcode)
     {

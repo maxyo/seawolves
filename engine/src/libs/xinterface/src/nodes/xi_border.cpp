@@ -386,7 +386,7 @@ void CXI_BORDER::WriteVertexForSquare(XI_ONETEX_VERTEX *pV, FXYRECT &UVRect, uin
     pV[3].tv = UVRect.bottom;
 }
 
-uint32_t CXI_BORDER::MessageProc(int32_t msgcode, MESSAGE &message)
+uint64_t CXI_BORDER::MessageProc(int32_t msgcode, MESSAGE &message)
 {
     switch (msgcode)
     {
