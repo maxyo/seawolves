@@ -154,7 +154,7 @@ bool Service::post_cache(std::shared_ptr<CacheTask> ticket, std::function<void()
         std::lock_guard lock(mutex_);
         if (stopping_ || !ticket || ticket->cancelled || cache_tasks_.size() + cache_running_ >= kMaxCacheTasks)
             return false;
-        cache_tasks_.push_back({std::move(task), std::move(ticket)});
+        cache_tasks_.push_back({std::move(task), std::move(ticket), {}});
         if (!cache_worker_.joinable())
             cache_worker_ = std::thread(&Service::cache_worker, this);
     }
