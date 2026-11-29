@@ -2111,8 +2111,11 @@ void Character::Move(float dltTime)
     if (kSpd > 1.0f)
         kSpd = 1.0f;
     kSpdCur += (kSpd - kSpdCur) * k;
-    // The clip's anim_speed scales its playback and its travel alike, as in Caribbean Legend's engine
-    k = (kSpdCur * 0.3f + 0.7f + kSpdDlt) * animSpeed;
+    // The clip's anim_speed scales its playback and its travel alike, as in Caribbean Legend's engine. There a clip
+    // without travel (strikes, reactions, idles) plays at exactly that speed (0x140614dd0: target move speed 0); older
+    // games vary every clip per character.
+    const bool standingClip = bspeed.old + bspeed.dlt == 0.0f;
+    k = (FightsByNewerModel() && standingClip ? 1.0f : kSpdCur * 0.3f + 0.7f + kSpdDlt) * animSpeed;
 #ifdef STORM_TOUCH_UI
     const auto touch = storm::location::CharacterMotion::touchStep(*this);
 #else
