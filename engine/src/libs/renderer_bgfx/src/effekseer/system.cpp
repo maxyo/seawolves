@@ -8,6 +8,7 @@
 #include "istring.hpp"
 #include "storm/environment/state.hpp"
 #include "storm/render/log.hpp"
+#include "storm/render/perf_stats.hpp"
 
 #include <bgfx/bgfx.h>
 #include <bgfxrenderer.h>
@@ -20,6 +21,7 @@
 #include <cstring>
 #include <map>
 #include <set>
+#include <utility>
 
 namespace storm::render::effekseer
 {
@@ -122,6 +124,7 @@ struct System
     float night_scale = 1.0f;
     EffectId next_id = 1;
     int32_t draw_calls = 0;
+    bool pool_spent_logged = false;
 };
 
 System &sys()
@@ -524,6 +527,11 @@ void Update(float frames, float seconds)
     parameter.UpdateInterval = 1.0f;
     parameter.SyncUpdate = true;
     sys().manager->Update(parameter);
+    render::NoteEffectInstances(uint32_t(sys().manager->GetTotalInstanceCount()));
+    // Effekseer takes instances in chunks from its pool and creates nothing, silently, once the pool is spent.
+    if (sys().manager->GetRestInstancesCount() == 0 && !std::exchange(sys().pool_spent_logged, true))
+        Log().error("effekseer: all {} instances are taken: new particles are dropped ({} alive)", kMaxInstances,
+                    sys().manager->GetTotalInstanceCount());
 }
 
 void Draw(const float view[16], const float projection[16])

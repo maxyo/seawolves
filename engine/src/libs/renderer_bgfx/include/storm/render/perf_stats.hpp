@@ -82,6 +82,8 @@ struct PerfCounters
     // cache.
     uint64_t efk_materials_compiled = 0, efk_materials_cached = 0;
     double efk_material_ms = 0;
+    // The most Effekseer instances alive at once since the frame work line last reported it (NoteEffectInstances).
+    uint32_t efk_instances_peak = 0;
     double gpu_ms = 0;       // GPU time of the frames bgfx measured with timer queries (0 when unsupported)
     uint64_t gpu_frames = 0; // frames that had a GPU time
     // Current values (not totals) as of the last presented frame.
@@ -113,6 +115,8 @@ void NoteSeaField(double worker_ms, double wait_ms, uint64_t upload_bytes, bool 
 // Game thread, once per Effekseer material made ready: the worker's milliseconds on its compile (0 when read from the
 // cache).
 void NoteEffectMaterial(double compile_ms, bool from_cache);
+// Game thread, once per Effekseer update: the instances alive.
+void NoteEffectInstances(uint32_t alive);
 // Game thread: the GPU memory the driver offers, in bytes; 0 when the backend cannot tell (bgfx Stats::gpuMemoryMax).
 uint64_t GpuMemoryBudget();
 

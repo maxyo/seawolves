@@ -131,6 +131,11 @@ void NoteEffectMaterial(double compile_ms, bool from_cache)
     shim::totals.efk_material_ms += compile_ms;
 }
 
+void NoteEffectInstances(uint32_t alive)
+{
+    shim::totals.efk_instances_peak = std::max(shim::totals.efk_instances_peak, alive);
+}
+
 uint64_t GpuMemoryBudget()
 {
     return static_cast<uint64_t>(std::max<int64_t>(0, bgfx::getStats()->gpuMemoryMax));
