@@ -4669,7 +4669,7 @@ bool COMPILER::ReadIndex(DATA &value, int32_t &index)
 }
 
 // The expression register as the integer a conditional jump tests (only for zero). A register that does not convert
-// leaves `value` as it was (the jump then follows the previous condition, as it always did).
+// is an error and false: the jump must not follow whatever an earlier condition left in `value`.
 inline void COMPILER::ReadCondition(int32_t &value)
 {
     if (ExpressionResult.Data_type == VAR_INTEGER && !ExpressionResult.bArray)
@@ -4684,7 +4684,12 @@ inline void COMPILER::ReadCondition(int32_t &value)
     }
     int64_t wide;
     if (ExpressionResult.Convert(VAR_INTEGER) && ExpressionResult.Get(wide))
+    {
         value = wide != 0;
+        return;
+    }
+    SetError("condition is not a number");
+    value = 0;
 }
 
 // Reads the token at InstructionPointer: its type, where its data starts (ip, TLR_DataOffset) and the data size
