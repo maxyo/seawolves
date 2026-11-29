@@ -2437,6 +2437,24 @@ void CheckLampShadows()
         CHECK(LampReach(dark, kLampNegligible) == 0.0f);
     }
 
+    // The lamps that light a room without a shadow: inside the room, without a shadow slot, lighting something, the
+    // nearest light first; a lamp outside the walls never (it would shine through them).
+    {
+        std::vector<Lamp> lamps(4, candle);
+        lamps[0].position = {3.0f, 1.0f, 0.0f};
+        lamps[1].position = {1.0f, 1.0f, 0.0f};
+        lamps[2].position = {20.0f, 1.0f, 0.0f}; // outside
+        lamps[3].position = {0.5f, 1.0f, 0.0f};
+        const bool shadowed[4] = {false, false, false, true};
+        const float reach[4] = {1.0f, 1.0f, 1.0f, 1.0f};
+        const std::vector<int> order = PlainLampOrder(lamps, shadowed, reach, glm::vec3(-5.0f, 0.0f, -5.0f),
+                                                      glm::vec3(5.0f, 4.0f, 5.0f), glm::vec3(0.0f, 1.5f, 0.0f), 30.0f);
+        CHECK((order == std::vector<int>{1, 0}));
+        const float dark[4] = {0.0f, 1.0f, 1.0f, 1.0f};
+        CHECK((PlainLampOrder(lamps, shadowed, dark, glm::vec3(-5.0f, 0.0f, -5.0f), glm::vec3(5.0f, 4.0f, 5.0f),
+                              glm::vec3(0.0f, 1.5f, 0.0f), 30.0f) == std::vector<int>{1}));
+    }
+
     // The still triangles a lamp can shadow with: those that touch its sphere, found through the triangle grid; the
     // same list as testing every triangle, for a lamp anywhere (a carried lantern asks every frame).
     {

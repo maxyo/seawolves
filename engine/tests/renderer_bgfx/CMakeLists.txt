@@ -267,6 +267,8 @@ storm_script_check(renderer_bgfx.point_size_spirv point_size_spirv_check.py
     --shaderc "${STORM_SHADERC_COMMAND}" --bgfx-include "${STORM_BGFX_SOURCE_DIR}/src" INPUTS ${spirv_reader})
 storm_script_check(renderer_bgfx.fragment_spirv fragment_spirv_check.py
     "${CMAKE_CURRENT_BINARY_DIR}/renderer_bgfx/shaders-gen/storm_shaders" INPUTS ${spirv_reader})
+storm_script_check(renderer_bgfx.uniform_budget uniform_budget_check.py
+    "${CMAKE_CURRENT_BINARY_DIR}/renderer_bgfx/shaders-gen/storm_shaders")
 storm_script_check(renderer_bgfx.specialised_spirv specialised_spirv_check.py
     "${CMAKE_CURRENT_BINARY_DIR}/renderer_bgfx/shaders-gen/storm_shaders"
     "${CMAKE_CURRENT_BINARY_DIR}/renderer_bgfx/generated/shaders/ff_specialised.txt" INPUTS ${spirv_reader})

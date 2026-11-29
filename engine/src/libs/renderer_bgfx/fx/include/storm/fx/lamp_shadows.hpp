@@ -23,6 +23,11 @@ namespace storm::fx
 {
 
 inline constexpr int kMaxShadowLamps = 16;
+// Lamps of a room past its shadow slots that light it without a shadow (LampShadows' plain slots): 3 vec4 each after
+// the shadow slots' in u_fxLamps. The interior material programs take 208 vec4 of uniforms without them and GLES 3.0
+// promises 224 (renderer_bgfx.uniform_budget checks every program): four leave 4 for what comes next.
+inline constexpr int kMaxPlainLamps = 4;
+inline constexpr int kMaxLampSlots = kMaxShadowLamps + kMaxPlainLamps;
 // Metres: the faces' near plane. Sconces stand a few centimetres off their wall and candles 15-25 cm over their table:
 // both must be in the map. The lamp's own holder is kept out by kLampHolderRadius instead.
 inline constexpr float kLampShadowNear = 0.01f;
@@ -55,6 +60,11 @@ LightShape ShapeOf(const Lamp &lamp);
 // Metres from the lamp beyond which its light (its strongest colour channel times the gamma-space falloff, as the
 // receivers add it) stays under `level`: 0 when it is under it everywhere, at most its range.
 float LampReach(const Lamp &lamp, float level);
+// The lamps that light a room without a shadow (LampShadows' plain slots), best first: those standing in the room
+// lo..hi that hold no shadow slot (`shadowed`), are no merged fixture (its members' payload comes only with a shadow
+// slot), light something (`reach` > 0) and begin within `sight` of the eye; the light that begins nearest first.
+std::vector<int> PlainLampOrder(std::span<const Lamp> lamps, std::span<const bool> shadowed,
+                                std::span<const float> reach, glm::vec3 lo, glm::vec3 hi, glm::vec3 eye, float sight);
 
 // A lamp's own fixture: the pieces of the still geometry (triangles joined by shared vertices or vertices at the same
 // place) that hold its flames (a candlestick, a torch, a lantern's frame and glass, a chandelier, a sconce's arm) and

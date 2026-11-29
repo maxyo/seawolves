@@ -5,7 +5,8 @@
 //               on baked colours, w the part of the lamp light the baked colours already hold
 // u_fxLamps[1]: x 1 / faces per atlas row, y 1 / atlas rows, z static face size in texels, w dynamic face size
 // per slot i at 2 + 3i: xyz position, w radius | rgb colour (with the slot's fade), w 2 = a light that moves (a
-//               carried lantern: no bake holds its light, it only adds), else 0 | intensity, core², > 0 a merged
+//               carried lantern: no bake holds its light, it only adds), 1 = a slot without faces (fx::kMaxPlainLamps
+//               from slot 16: the lamp lights its room without a shadow), else 0 | intensity, core², > 0 a merged
 //               fixture's aggregate, else minus the lamp's LightShape::width, the slot's weight
 // u_fxLampGrid[0]: xyz the lamp grid's corner, w 1 = this draw has the lamps' edge maps at the sun map's unit
 //                  (renderer_bgfx/README.md, "Lamps"), else 0
@@ -25,7 +26,7 @@
 // u_fxLampFaces[i] (a frame uniform, the value at the end of the frame for every draw of it), per slot:
 //                   x the faces (bit f = face f) of its dynamic atlas that hold a caster this frame; the others are
 //                   not read; y 1 = its edge maps are drawn, else 0.
-uniform vec4 u_fxLamps[50];
+uniform vec4 u_fxLamps[62];
 uniform vec4 u_fxLampGrid[12];
 uniform vec4 u_fxLampFaces[16];
 // The room light at unit 8 is read by the lit and baked programs and the interior's material programs; the outdoor
@@ -253,6 +254,8 @@ void ffLampAdd(float id, vec3 Pw, vec3 Ng, vec3 N, vec3 specV, vec2 spec, float 
         return;
     vec4 shape = u_fxLamps[base + 2];
     bool merged = shape.z > 0.5;
+    // A slot without faces has no shadow to look up (and no merged fixture).
+    bool plain = abs(u_fxLamps[base + 1].w - 1.0) < 0.5;
     vec3 toLamp = -L / max(reach, 1e-4);
     float ngl = dot(Ng, toLamp);
     // Its shadow is looked up once below for either kind (the program holds ffLampVisibility once): with the filter
@@ -296,7 +299,7 @@ void ffLampAdd(float id, vec3 Pw, vec3 Ng, vec3 N, vec3 specV, vec2 spec, float 
         float shown = max(rgb.r, max(rgb.g, rgb.b)) * light;
         if (fxLinear())
             shown = sqrt(shown);
-        if (shown >= u_fxLampGrid[4].w)
+        if (shown >= u_fxLampGrid[4].w && !plain)
         {
             // The faces of a ship's lantern are in the ship's space: the direction and the normal turn into it.
             if (color.w > 1.5)

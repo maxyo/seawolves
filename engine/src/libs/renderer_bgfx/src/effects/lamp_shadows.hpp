@@ -204,10 +204,15 @@ class LampShadows
     static void free_faces(FaceBuffer &faces);
     float reach_of(const fx::Lamp &lamp) const;
     void choose_slots(const glm::vec3 &eye);
+    // The room's lamps without a shadow slot that light it all the same (plain_), nearest light first.
+    void choose_plain(const glm::vec3 &eye);
+    // The lamp stands in the room one walks in (room_lo_..room_hi_ of an interior).
+    bool in_room(const fx::Lamp &lamp) const;
     void free_slot(Slot &slot);
     void draw_static(shim::Device &device, bool all, Casters &casters);
     // The steps of prepare().
     void fade_slots(float seconds);
+    int fade_slot(Slot &slot, float seconds);
     void set_receiver_uniforms();
     bool dynamic_faces_covered(const shim::Device &device);
     void publish_dynamic_faces(ShadowCasters &volumes);
@@ -287,6 +292,11 @@ class LampShadows
     std::vector<glm::vec3> placed_; // per merged lamp: where it stood when the slots were laid out
     std::vector<float> holder_;     // per merged lamp: the size of its fixture
     std::vector<Slot> slot_;
+    // Slots without faces, u_fxLamps' slots kMaxShadowLamps.. (colour w 1: no shadow is looked up): a lamp without a
+    // shadow lights only the room it stands in, so only a place that ships its game's interior light (plain_room_,
+    // Caribbean Legend: its renderer lights every point light) gives them, to lamps inside its room.
+    std::array<Slot, fx::kMaxPlainLamps> plain_{};
+    bool plain_room_ = false;
     bool layout_dirty_ = true; // the lamps or the geometry changed: every slot is chosen and drawn again at once
     bool grid_dirty_ = true;
     bool prepared_ = false, active_ = false;
@@ -348,7 +358,7 @@ class LampShadows
     bgfx::UniformHandle u_view_ = BGFX_INVALID_HANDLE, u_lamps_ = BGFX_INVALID_HANDLE, u_grid_ = BGFX_INVALID_HANDLE,
                         u_caster_ = BGFX_INVALID_HANDLE, u_faces_ = BGFX_INVALID_HANDLE, u_edges_ = BGFX_INVALID_HANDLE,
                         u_pair_ = BGFX_INVALID_HANDLE;
-    std::array<std::array<float, 4>, 2 + 3 * fx::kMaxShadowLamps> uniforms_{};
+    std::array<std::array<float, 4>, 2 + 3 * fx::kMaxLampSlots> uniforms_{};
     std::array<std::array<float, 4>, 12> grid_uniforms_{};
     std::array<std::array<float, 4>, fx::kMaxShadowLamps> faces_uniform_{}; // u_fxLampFaces (a frame uniform)
     std::array<float, 16> bound_view_{}, view_to_world_{};

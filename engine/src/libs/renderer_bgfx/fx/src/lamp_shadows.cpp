@@ -37,6 +37,27 @@ float LampReach(const Lamp &lamp, float level)
     return hi;
 }
 
+std::vector<int> PlainLampOrder(std::span<const Lamp> lamps, std::span<const bool> shadowed,
+                                std::span<const float> reach, glm::vec3 lo, glm::vec3 hi, glm::vec3 eye, float sight)
+{
+    std::vector<std::pair<float, int>> order;
+    for (size_t i = 0; i < lamps.size(); ++i)
+    {
+        const Lamp &l = lamps[i];
+        const bool merged = l.aggregate.get() && l.aggregate.get()->count > 1;
+        const bool inside =
+            glm::all(glm::greaterThanEqual(l.position, lo)) && glm::all(glm::lessThanEqual(l.position, hi));
+        if (const float d = glm::distance(l.position, eye) - l.range;
+            !shadowed[i] && !merged && inside && d < sight && reach[i] > 0.0f)
+            order.emplace_back(d, static_cast<int>(i));
+    }
+    std::sort(order.begin(), order.end());
+    std::vector<int> best;
+    for (const auto &[d, i] : order)
+        best.push_back(i);
+    return best;
+}
+
 namespace
 {
 struct Piece
