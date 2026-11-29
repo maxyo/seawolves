@@ -58,18 +58,17 @@ here = Path(__file__).resolve().parent
 sweep = here.parent / 'scene_sweep/run.py'
 args.out.mkdir(parents=True, exist_ok=True)
 
-# The steps of a session up to which two runs of one engine give the same state: later ones depend on how many
-# frames the background loading took (the save's scene after a second of play already differs between two runs of
-# one engine: character positions in the sixth digit).
+# The steps of a session at which two runs of one engine give the same state: the others depend on how many frames
+# the background loading took (the save's scene after a second of play already differs between two runs of one
+# engine: character positions in the sixth digit; at the menu's end its ship's position and angles).
 STATE_STEPS = {
     'newgame': [
         'loaded_menu_main',
-        'end_menu_main',
         'loaded_newgame_intro',
         'end_newgame_intro',
         'loaded_loc_FortFrance_town',
     ],
-    'save': ['loaded_menu_main', 'end_menu_main', 'load', 'loaded_save_boot'],
+    'save': ['loaded_menu_main', 'load', 'loaded_save_boot'],
 }
 SWEEP_VARIABLE = re.compile(r'^ss[A-Z]')  # tools/scene_sweep/scene_sweep.c counts its own frames and time
 
