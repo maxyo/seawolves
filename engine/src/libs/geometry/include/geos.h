@@ -318,6 +318,9 @@ class GEOS
     };
     virtual bool AppendTriangles(std::vector<glm::vec3> &positions, std::vector<uint32_t> &indices,
                                  SurfaceData *surface = nullptr) const = 0;
+    // The same of the objects its material file marks as the place's sea floor ("seabed": true); none appended without
+    // such objects.
+    virtual bool AppendSeabedTriangles(std::vector<glm::vec3> &positions, std::vector<uint32_t> &indices) const = 0;
     // True when the file carries collision data (the BSP the location walks and traces on).
     virtual bool HasCollision() const = 0;
     // True when the game baked this model's lighting for other light sets (hours, weather) but not for the one it was

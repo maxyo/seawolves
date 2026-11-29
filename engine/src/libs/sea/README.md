@@ -69,8 +69,9 @@ Legend 2.0) gets that game's shore, as its engine makes it:
 
 A game with an FFT water look (`shallow_color` per period, `fft_color_depth`, `fft_color_depth_fade`) colours the
 water by the depth of the sea floor under it, as its engine does: a location hands the triangles of its ground to the
-sea when its first frame is drawn (`SetSceneSeaFloor`): its seabed models (named `<name>_sb` or `<name>_seabed`), not
-its other models (a town's ground over its harbour lies at the water's level); a place that loads none stays deep; the
+sea when its first frame is drawn (`SetSceneSeaFloor`): the objects its models' material files mark with `"seabed": true`
+(the key that engine's floor map reads), not its seabed models as a whole (`<name>_sb`: the game's water over them
+stays navy) nor its other models; a place without such objects stays deep (the game's files mark one object); the
 `Shore` rasterises them seen from above into 512 x 512 texels over their square extent (widened by 256/255), each
 texel the highest surface over its centre and a coverage of 1 (the next block of the shore's texture, register c17).
 The vertex shader reads the water's depth there under the displaced surface; the pixel shader shades from the

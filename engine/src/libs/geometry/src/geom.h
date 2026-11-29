@@ -81,6 +81,9 @@ class GEOM : public GEOS
     // Per object: its material (GEOM_SERVICE::ModelMaterials; empty when the game's models draw without), and the
     // textures their maps hold.
     std::vector<SURFACE> surface_;
+    std::vector<bool> seabed_; // per object: the material file marks it as the sea floor (empty: none is)
+    bool AppendObjects(std::vector<glm::vec3> &positions, std::vector<uint32_t> &indices, SurfaceData *surface,
+                       bool seabed_only) const;
     std::vector<ID> surface_textures_;
     // Per object how it bends in the wind (empty: no object does): a game's marks, or for a game without them a
     // plant told by its material's textures (`plants`, VegetationTexture), bent by height over `heights` (each
@@ -158,6 +161,7 @@ class GEOM : public GEOS
 
     bool AppendTriangles(std::vector<glm::vec3> &positions, std::vector<uint32_t> &indices,
                          SurfaceData *surface) const override;
+    bool AppendSeabedTriangles(std::vector<glm::vec3> &positions, std::vector<uint32_t> &indices) const override;
     bool HasCollision() const override;
     bool LostBakedLight() const override
     {

@@ -131,8 +131,9 @@ float Location::RoofedShare()
     return all > 0.0 ? static_cast<float>(roofed / all) : 0.0f;
 }
 
-// The seabed models' triangles for the colour of the water over them (sea_scene_shore.h). Not the place's other
-// models: a town's ground over its harbour stands at the water's level and would make all of it shallow.
+// The triangles of the objects the place's material files mark as its sea floor ("seabed": true), for the colour of
+// the water over them (sea_scene_shore.h), as the game's engine maps its floor. Not its seabed models as a whole (named
+// <name>_sb): the game's own water over them stays deep.
 void Location::ReportSeaFloor()
 {
     std::vector<glm::vec3> triangles, local;
@@ -141,7 +142,7 @@ void Location::ReportSeaFloor()
     {
         MODEL *m = model[i];
         const char *name = model.GetModelName(i);
-        if (!m || !name || !storm::sea::IsSeabedModel(name))
+        if (!m || !name)
             continue;
         for (int32_t n = 0;; ++n)
         {
@@ -152,10 +153,10 @@ void Location::ReportSeaFloor()
                 continue;
             local.clear();
             indices.clear();
-            if (!node->geo->AppendTriangles(local, indices))
+            if (!node->geo->AppendSeabedTriangles(local, indices))
             {
-                spdlog::error("location: the buffers of seabed model {} cannot be read: the water over it keeps the deep "
-                              "colour", name);
+                spdlog::error("location: the buffers of model {} cannot be read: the water over its sea floor keeps the "
+                              "deep colour", name);
                 continue;
             }
             for (const uint32_t index : indices)

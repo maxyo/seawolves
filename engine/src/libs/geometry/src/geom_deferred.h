@@ -74,6 +74,7 @@ class DeferredGeometry final : public GEOS
     int32_t GetIndexBuffer() const override;
     bool AppendTriangles(std::vector<glm::vec3> &positions, std::vector<uint32_t> &indices,
                          SurfaceData *surface) const override;
+    bool AppendSeabedTriangles(std::vector<glm::vec3> &positions, std::vector<uint32_t> &indices) const override;
     bool HasCollision() const override;
     bool LostBakedLight() const override;
     const std::string &LightmapFile() const override;

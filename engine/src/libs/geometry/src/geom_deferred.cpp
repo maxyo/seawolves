@@ -244,6 +244,10 @@ bool DeferredGeometry::AppendTriangles(std::vector<glm::vec3> &positions, std::v
 {
     return built_ && built_->AppendTriangles(positions, indices, surface);
 }
+bool DeferredGeometry::AppendSeabedTriangles(std::vector<glm::vec3> &positions, std::vector<uint32_t> &indices) const
+{
+    return built_ && built_->AppendSeabedTriangles(positions, indices);
+}
 bool DeferredGeometry::HasCollision() const
 {
     return built_ && built_->HasCollision();

@@ -72,6 +72,8 @@ void ReadMaterial(Reader &reader, const Json &object, const std::string &path, M
             reader.Bool(value, child, material.point_shadow);
         else if (key == "PointLight")
             reader.Bool(value, child, material.point_light);
+        else if (key == "seabed")
+            reader.Bool(value, child, material.seabed);
         else if (key == "layer_material")
             reader.Bool(value, child, material.layer_material);
         else if (key == "puddle_material")

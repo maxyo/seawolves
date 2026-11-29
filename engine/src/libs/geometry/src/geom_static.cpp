@@ -521,6 +521,11 @@ void GEOM::LoadSurfaces(const char *fname)
         if (found == file.models.end())
             continue;
         const scene::ModelMaterial &entry = found->second;
+        if (entry.seabed)
+        {
+            seabed_.resize(rhead.nobjects);
+            seabed_[o] = true;
+        }
         for (const std::string &key : scene::UndrawnMaterialKeys(entry))
             undrawn(key);
         surface.normal = texture(entry.normal_texture, true);
@@ -940,6 +945,17 @@ bool GEOM::AppendLightmapTriangles(std::vector<glm::vec3> &positions, std::vecto
 
 bool GEOM::AppendTriangles(std::vector<glm::vec3> &positions, std::vector<uint32_t> &indices, SurfaceData *surface) const
 {
+    return AppendObjects(positions, indices, surface, false);
+}
+
+bool GEOM::AppendSeabedTriangles(std::vector<glm::vec3> &positions, std::vector<uint32_t> &indices) const
+{
+    return seabed_.empty() || AppendObjects(positions, indices, nullptr, true);
+}
+
+bool GEOM::AppendObjects(std::vector<glm::vec3> &positions, std::vector<uint32_t> &indices, SurfaceData *surface,
+                         bool seabed_only) const
+{
     const auto *triangles = static_cast<const RDF_TRIANGLE *>(srv.ReadIndexBuffer(idx_buff));
     if (!triangles)
         return false;
@@ -972,7 +988,8 @@ bool GEOM::AppendTriangles(std::vector<glm::vec3> &positions, std::vector<uint32
         for (int32_t o = 0; o < rhead.nobjects; ++o)
         {
             // The still geometry (shadow casters, occlusion) is a chain's finest level.
-            if (object[o].vertex_buff != v || !(object[o].flags & VISIBLE) || mesh_lods_.level[o] != 0)
+            if (object[o].vertex_buff != v || !(object[o].flags & VISIBLE) || mesh_lods_.level[o] != 0 ||
+                (seabed_only && !seabed_[o]))
                 continue;
             const size_t run_first = indices.size();
             for (int32_t t = 0; t < object[o].ntriangles; ++t)

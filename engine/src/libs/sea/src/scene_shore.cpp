@@ -1,6 +1,5 @@
 #include "scene_shore.hpp"
 
-#include "string_compare.hpp"
 #include "v_file_service.h"
 
 #include <spdlog/spdlog.h>
@@ -72,18 +71,6 @@ void SetSceneSeaFloor(std::vector<glm::vec3> triangles)
         return;
     shore.floor = triangles.empty() ? nullptr : std::make_shared<const std::vector<glm::vec3>>(std::move(triangles));
     ++shore.revision;
-}
-
-bool IsSeabedModel(std::string_view model)
-{
-    const size_t slash = model.find_last_of("\\/");
-    if (slash != std::string_view::npos)
-        model.remove_prefix(slash + 1);
-    const size_t underscore = model.rfind('_');
-    if (underscore == std::string_view::npos)
-        return false;
-    const std::string_view suffix = model.substr(underscore + 1);
-    return storm::iEquals(suffix, std::string_view("sb")) || storm::iEquals(suffix, std::string_view("seabed"));
 }
 
 void ClearSceneShore()

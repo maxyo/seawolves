@@ -65,6 +65,7 @@ struct ModelMaterial
     bool shadow_cw = false;
     bool point_shadow = false;
     bool point_light = false; // "PointLight"
+    bool seabed = false;      // the place's sea floor under its water (the colour of the water over it)
     std::string rma_texture, normal_texture,
         emission_texture;    // as written, e.g. "Resource\\Textures\\Props\\Box_RMA.dds"
     std::string path_preset; // texture search preset: NONE, Props, Location, Vegetation, WorldMap, ShipOther
