@@ -207,24 +207,40 @@ struct PlayerMotion
         const auto held = [&cs](const char *control) {
             return core.Controls->GetControlState(control, cs) && cs.lValue != 0;
         };
-        const bool forward = held("ChrForward") || held("ChrForward2"), back = held("ChrBackward"),
-                   right = held("ChrStrafeRight"), left = held("ChrStrafeLeft"), sprintKey = held("ChrSprint");
-        self.sprintKey.update(sprintKey, self.IsFight(), self.inputLagShift(), dltTime);
-        if (const auto dodge = dodgeFor(self.IsFight(), sprintKey, forward, back, right, left); dodge != Dodge::none)
-            return self.Dodge(dodge);
+        const DirectionKeys keys{held("ChrForward") || held("ChrForward2"), held("ChrBackward"), held("ChrStrafeRight"),
+                                 held("ChrStrafeLeft")};
+        if (sprintOrDodge(self, keys, dltTime))
+            return;
         if (core.Controls->GetControlState("ChrSwitchWalk", cs) && cs.state == CST_ACTIVATED)
             self.walkToggled = !self.walkToggled;
-        self.StartMove(MoveIntent{directionFromKeys(forward, back, right, left), self.alwaysRun() != self.walkToggled,
-                                  self.sprintKey.held});
+        self.StartMove(MoveIntent{directionFromKeys(keys.forward, keys.back, keys.right, keys.left),
+                                  self.alwaysRun() != self.walkToggled, self.sprintKey.held});
+    }
+
+    // The sprint key (ChrSprint) with the walk's direction, keys or the touch stick alike: the sprint's hold, and in a
+    // fight a dodge instead of the step (true: it dodged).
+    template <class P> static bool sprintOrDodge(P &self, DirectionKeys keys, float dltTime)
+    {
+        CONTROL_STATE cs;
+        const bool sprintKey = core.Controls->GetControlState("ChrSprint", cs) && cs.lValue != 0;
+        self.sprintKey.update(sprintKey, self.IsFight(), self.inputLagShift(), dltTime);
+        const auto dodge = dodgeFor(self.IsFight(), sprintKey, keys);
+        if (dodge == Dodge::none)
+            return false;
+        self.Dodge(dodge);
+        return true;
     }
 
 #ifdef STORM_TOUCH_UI
     // The held touch stick under directional locomotion: the stick's direction as keys, relative to the camera, which
     // the hero turns to while he walks.
-    template <class P> static void directionalStick(P &self, const storm::android::MovementAxes &axes)
+    template <class P> static void directionalStick(P &self, const storm::android::MovementAxes &axes, float dltTime)
     {
+        if (sprintOrDodge(self, keysFromStick(axes.x, axes.y), dltTime))
+            return;
         auto intent = intentFromStick(axes.x, axes.y);
         intent.run = intent.run && axes.runAllowed;
+        intent.sprint = self.sprintKey.held;
         self.androidMotionStop = intent.dir == MoveDir::none;
         if (intent.dir != MoveDir::none && self.androidCameraRelative && self.locCam && self.locCam->IsMovementCamera())
         {

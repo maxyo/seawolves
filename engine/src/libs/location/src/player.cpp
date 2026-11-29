@@ -133,7 +133,7 @@ void Player::Move(float dltTime)
             if (androidAxes && command.cmd == aicmd_none && !shootgunMode && !isJump)
             {
                 if (directional)
-                    storm::location::PlayerMotion::directionalStick(*this, *androidAxes);
+                    storm::location::PlayerMotion::directionalStick(*this, *androidAxes, dltTime);
                 else
                     storm::location::PlayerMotion::stickGait(*this, *androidAxes);
             }

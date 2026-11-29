@@ -8,7 +8,9 @@
 #include <catch2/catch.hpp>
 
 #include <limits>
+#include <optional>
 #include <string_view>
+#include <vector>
 
 static storm::test::FakeCore fake;
 Core &core = fake;
@@ -33,10 +35,11 @@ void same(Vec3 a, Vec3 b)
 // The native strafe keys (ChrStrafeLeft / ChrStrafeRight) as held or not.
 struct StrafeKeys final : CONTROLS
 {
-    int left = 0, right = 0;
+    int left = 0, right = 0, sprint = 0; // sprint: ChrSprint, the touch HUD's held sprint
     bool GetControlState(const char *name, CONTROL_STATE &state) override
     {
-        state.lValue = std::string_view(name) == "ChrStrafeLeft" ? left : right;
+        const std::string_view control(name);
+        state.lValue = control == "ChrSprint" ? sprint : control == "ChrStrafeLeft" ? left : right;
         return true;
     }
 } controls;
@@ -183,6 +186,22 @@ struct Player : Motion
     {
         isMove = true;
         lastBack = back;
+    }
+    // Directional locomotion's side: the intent it starts, the dodges it makes.
+    storm::location::SprintKey sprintKey;
+    std::optional<storm::location::MoveIntent> intent;
+    std::vector<storm::location::Dodge> directionalDodges;
+    float inputLagShift() const
+    {
+        return 0.3f;
+    }
+    void StartMove(storm::location::MoveIntent asked)
+    {
+        intent = asked;
+    }
+    void Dodge(storm::location::Dodge dodge)
+    {
+        directionalDodges.push_back(dodge);
     }
     void StrafeWhenMove(float dltTime)
     {
@@ -680,4 +699,31 @@ TEST_CASE("the guards that keep native movement and the camera's frame")
         same(locator.camPos, {4, 5, 6});
     }
     fake.Controls = nullptr;
+}
+
+TEST_CASE("the touch stick sprints and dodges with the held sprint as the keys do")
+{
+    fake.Controls = &controls;
+    using storm::location::Dodge;
+    Player hero;
+    MovementAxes ahead;
+    ahead.y = 1.0f;
+    ahead.runAllowed = true;
+    PlayerMotion::directionalStick(hero, ahead, hero.dltTime);
+    REQUIRE(hero.intent);
+    CHECK_FALSE(hero.intent->sprint);
+    controls.sprint = 1;
+    PlayerMotion::directionalStick(hero, ahead, hero.dltTime);
+    CHECK(hero.intent->sprint);
+    CHECK(hero.directionalDodges.empty());
+    // In a fight the sprint with the stick pulled back or aside dodges, as the keys do, and does not step.
+    hero.fight = true;
+    hero.intent.reset();
+    MovementAxes back;
+    back.y = -1.0f;
+    PlayerMotion::directionalStick(hero, back, hero.dltTime);
+    CHECK_FALSE(hero.intent);
+    REQUIRE(hero.directionalDodges.size() == 1);
+    CHECK(hero.directionalDodges[0] == Dodge::back);
+    controls.sprint = 0;
 }

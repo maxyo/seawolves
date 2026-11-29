@@ -210,14 +210,19 @@ TEST_CASE("locomotion.sprint")
 
 TEST_CASE("locomotion.dodge")
 {
-    REQUIRE(dodgeFor(true, true, false, true, false, false) == Dodge::back);
-    REQUIRE(dodgeFor(true, true, false, true, true, true) == Dodge::back);
-    REQUIRE(dodgeFor(true, true, false, false, true, true) == Dodge::right);
-    REQUIRE(dodgeFor(true, true, false, false, false, true) == Dodge::left);
-    REQUIRE(dodgeFor(true, true, true, true, false, false) == Dodge::none);   // forward sprints, no dodge
-    REQUIRE(dodgeFor(false, true, false, true, false, false) == Dodge::none); // out of a fight it walks back
-    REQUIRE(dodgeFor(true, false, false, true, false, false) == Dodge::none); // without the sprint key it walks
-    REQUIRE(dodgeFor(true, true, false, false, false, false) == Dodge::none);
+    REQUIRE(dodgeFor(true, true, {false, true, false, false}) == Dodge::back);
+    REQUIRE(dodgeFor(true, true, {false, true, true, true}) == Dodge::back);
+    REQUIRE(dodgeFor(true, true, {false, false, true, true}) == Dodge::right);
+    REQUIRE(dodgeFor(true, true, {false, false, false, true}) == Dodge::left);
+    REQUIRE(dodgeFor(true, true, {true, true, false, false}) == Dodge::none);   // forward sprints, no dodge
+    REQUIRE(dodgeFor(false, true, {false, true, false, false}) == Dodge::none); // out of a fight it walks back
+    REQUIRE(dodgeFor(true, false, {false, true, false, false}) == Dodge::none); // without the sprint key it walks
+    REQUIRE(dodgeFor(true, true, {false, false, false, false}) == Dodge::none);
+    // The touch stick's direction dodges as the keys do; pushed forward it sprints.
+    REQUIRE(dodgeFor(true, true, keysFromStick(0.0f, -1.0f)) == Dodge::back);
+    REQUIRE(dodgeFor(true, true, keysFromStick(0.9f, -0.1f)) == Dodge::right);
+    REQUIRE(dodgeFor(true, true, keysFromStick(-0.9f, 0.1f)) == Dodge::left);
+    REQUIRE(dodgeFor(true, true, keysFromStick(0.5f, 0.9f)) == Dodge::none);
 }
 
 TEST_CASE("fight.classic_scheme")

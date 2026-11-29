@@ -70,10 +70,19 @@ constexpr MoveDir directionFromKeys(bool forward, bool back, bool right, bool le
 // A stick (x right, y forward, each -1..1): an axis past the dead zone is a held key; past the run line, a run.
 inline constexpr float kStickDeadZone = 0.2f;
 inline constexpr float kStickRun = 0.6f;
+struct DirectionKeys
+{
+    bool forward = false, back = false, right = false, left = false;
+};
+constexpr DirectionKeys keysFromStick(float x, float y)
+{
+    return {y > kStickDeadZone, y<-kStickDeadZone, x> kStickDeadZone, x < -kStickDeadZone};
+}
 constexpr MoveIntent intentFromStick(float x, float y)
 {
     const auto magnitude = [](float v) { return v < 0.0f ? -v : v; };
-    return {directionFromKeys(y > kStickDeadZone, y<-kStickDeadZone, x> kStickDeadZone, x < -kStickDeadZone),
+    const DirectionKeys keys = keysFromStick(x, y);
+    return {directionFromKeys(keys.forward, keys.back, keys.right, keys.left),
             magnitude(x) > kStickRun || magnitude(y) > kStickRun};
 }
 
@@ -95,11 +104,11 @@ enum class Dodge : uint8_t
     right,
     left,
 };
-constexpr Dodge dodgeFor(bool fight, bool sprintKey, bool forward, bool back, bool right, bool left)
+constexpr Dodge dodgeFor(bool fight, bool sprintKey, DirectionKeys keys)
 {
-    if (!fight || !sprintKey || forward)
+    if (!fight || !sprintKey || keys.forward)
         return Dodge::none;
-    return back ? Dodge::back : right ? Dodge::right : left ? Dodge::left : Dodge::none;
+    return keys.back ? Dodge::back : keys.right ? Dodge::right : keys.left ? Dodge::left : Dodge::none;
 }
 
 // The sprint key's hold: out of a fight a release counts only after `lag` seconds (the character's
