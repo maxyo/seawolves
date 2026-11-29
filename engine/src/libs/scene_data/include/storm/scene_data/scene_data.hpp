@@ -97,8 +97,8 @@ struct ModelMaterial
     std::string puddle_mask_texture, puddle_normal_texture;
     std::optional<Fonar> fonar;
     std::optional<TerrainBlending> terrain_blending; // "terrain_blending": true, with its terrain_blending_* keys
-    // Ground the blending objects take their material from: terrain_blending_source, else collision_class "terrain".
-    bool terrain_source = false;
+    // "terrain_blending_source" as written; absent: decided by where the model lives (TerrainSource).
+    std::optional<bool> terrain_source;
     bool separate_lod_material = false; // a level of detail drawn with its own entry, not its base object's
     // The world map's sea ("wdm_material", Caribbean Legend): the map draws the object with its own program from these
     // maps (the mask on the second texture coordinates: R depth, G surf, B wave activity), not as a material.
@@ -106,6 +106,14 @@ struct ModelMaterial
     std::string ocean_mask, large_normal_map, medium_normal_map, small_normal_map, foam_noise_map, cloud_texture,
         cloud_noise_texture;
 };
+
+// Whether a material is ground the blending objects take their material from: as its terrain_blending_source says,
+// else when its model is a location's geometry (Caribbean Legend: the model's path holds "/locations/"). An object
+// that blends into the ground is never ground itself.
+inline bool TerrainSource(const ModelMaterial &material, bool location_geometry)
+{
+    return !material.terrain_blending && material.terrain_source.value_or(location_geometry);
+}
 
 struct ModelSidecar
 {

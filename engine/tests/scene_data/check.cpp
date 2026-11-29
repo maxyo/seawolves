@@ -708,8 +708,10 @@ TEST_CASE("model materials: terrain blending and its ground")
     REQUIRE(m.at("Rock").terrain_blending);
     CHECK((m.at("Rock").terrain_blending->height == 0.28f && m.at("Rock").terrain_blending->depth == 0.1f &&
            m.at("Rock").terrain_blending->strength == 0.8f && m.at("Rock").terrain_blending->noise == 0.25f));
-    CHECK((!m.at("Rock").terrain_source && m.at("Ground").terrain_source && !m.at("Deck").terrain_source));
-    CHECK((!m.at("Crate").terrain_blending && m.at("Crate").terrain_source));
+    // Unwritten: location geometry is ground, a prop is not; collision_class plays no part; a blending object never.
+    CHECK((TerrainSource(m.at("Ground"), true) && !TerrainSource(m.at("Ground"), false)));
+    CHECK((!TerrainSource(m.at("Deck"), true) && !TerrainSource(m.at("Rock"), true)));
+    CHECK((!m.at("Crate").terrain_blending && TerrainSource(m.at("Crate"), false)));
 
     Report wrong;
     const ModelSidecar bad = ParseModelSidecar(
