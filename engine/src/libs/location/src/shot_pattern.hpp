@@ -8,8 +8,8 @@ namespace storm::location
 {
 
 inline constexpr float kShardsDistance = 30.0f; // m along the aim
-inline constexpr float kShardsWidth = 8.0f;      // m, when the gun gives none
-inline constexpr float kShardsHeight = 4.0f;     // m
+inline constexpr float kShardsWidth = 8.0f;     // m, when the gun gives none
+inline constexpr float kShardsHeight = 4.0f;    // m
 
 struct ShardOffset
 {

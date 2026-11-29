@@ -23,8 +23,8 @@ using namespace storm::location;
 
 namespace
 {
-constexpr float kAimRange = 100.0f;     // m: the aimed ball's reach
-constexpr float kBeamSpread = 0.2f;     // m: the beam's outer rays at the far end
+constexpr float kAimRange = 100.0f;       // m: the aimed ball's reach
+constexpr float kBeamSpread = 0.2f;       // m: the beam's outer rays at the far end
 constexpr float kHeadShotRadius2 = 0.15f; // m²: a hit this close to the eyes is a head shot
 
 float Uniform()
@@ -35,9 +35,10 @@ float Uniform()
 
 std::string Character::FirearmItem() const
 {
-    const char *item = AttributesPointer ? AttributesPointer->GetAttribute(
-                                               fightMode == FightMode::musket ? "equip.musket" : "equip.gun")
-                                         : nullptr;
+    const char *item =
+        AttributesPointer
+            ? AttributesPointer->GetAttribute(fightMode == FightMode::musket ? "equip.musket" : "equip.gun")
+            : nullptr;
     return item ? item : "";
 }
 
@@ -198,8 +199,8 @@ void Character::QuickShot()
     if (chr)
     {
         enemy = chr->GetId();
-        if (VDATA *vd = core.Event("Check_ChrHitFire", "iilf", GetId(), enemy, static_cast<int32_t>(chr->isRecoilState),
-                                   kDist))
+        if (VDATA *vd =
+                core.Event("Check_ChrHitFire", "iilf", GetId(), enemy, static_cast<int32_t>(chr->isRecoilState), kDist))
             vd->Get(isEnemyHitByGunfire);
         if (isEnemyHitByGunfire)
         {

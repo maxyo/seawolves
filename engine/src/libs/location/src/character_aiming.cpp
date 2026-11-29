@@ -53,7 +53,8 @@ std::string Character::AimActionName(AimClip clip, MoveDir dir) const
         break;
     case AimClip::hit: {
         const char *attribute = std::rand() % 2 ? "aim_hit2" : "aim_hit1";
-        const ATTRIBUTES *actions = AttributesPointer ? AttributesPointer->FindAClass(AttributesPointer, "actions") : nullptr;
+        const ATTRIBUTES *actions =
+            AttributesPointer ? AttributesPointer->FindAClass(AttributesPointer, "actions") : nullptr;
         if (const char *scripted = actions ? actions->GetAttribute(attribute) : nullptr)
             return scripted;
         name = attribute[7] == '2' ? "hit_aiming_2" : "hit_aiming_1";
