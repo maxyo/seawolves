@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 namespace storm::location
 {
@@ -103,6 +104,32 @@ void SweepSegment(const glm::vec2 &c, const glm::vec2 &d, float r, const glm::ve
     }
 }
 
+// The convex outline of the points, counter-clockwise (Andrew's monotone chain).
+std::vector<glm::vec2> ConvexHull(std::vector<glm::vec2> &points)
+{
+    std::sort(points.begin(), points.end(),
+              [](const glm::vec2 &a, const glm::vec2 &b) { return a.x < b.x || (a.x == b.x && a.y < b.y); });
+    const auto turn = [](const glm::vec2 &o, const glm::vec2 &a, const glm::vec2 &b) {
+        return (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+    };
+    std::vector<glm::vec2> hull(2 * points.size());
+    size_t k = 0;
+    for (size_t i = 0; i < points.size(); ++i)
+    {
+        while (k >= 2 && turn(hull[k - 2], hull[k - 1], points[i]) <= 0.0f)
+            --k;
+        hull[k++] = points[i];
+    }
+    for (size_t i = points.size() - 1, lower = k + 1; i-- > 0;)
+    {
+        while (k >= lower && turn(hull[k - 2], hull[k - 1], points[i]) <= 0.0f)
+            --k;
+        hull[k++] = points[i];
+    }
+    hull.resize(k > 1 ? k - 1 : k);
+    return hull;
+}
+
 // Whether c is strictly inside a convex polygon with an area (a segment has none).
 bool Inside(const glm::vec2 &c, const glm::vec2 *p, int n)
 {
@@ -121,13 +148,6 @@ bool Inside(const glm::vec2 &c, const glm::vec2 *p, int n)
     }
     return std::abs(area) > 1e-8f && left != right;
 }
-
-struct Polygon
-{
-    uint32_t prop;
-    int n;
-    glm::vec2 p[5];
-};
 } // namespace
 
 void PropCollision::Build(const std::vector<std::vector<PropTriangle>> &props)
@@ -149,31 +169,37 @@ void PropCollision::Build(const std::vector<std::vector<PropTriangle>> &props)
         }
 }
 
-PropHit PropCollision::Sweep(const glm::vec3 &from, const glm::vec3 &to, float radius, float height) const
+bool PropCollision::Touches(const glm::vec2 &lo, const glm::vec2 &hi) const
 {
-    PropHit best;
-    const glm::vec2 c = Ground(from);
-    const glm::vec2 d = Ground(to) - c;
-    if (triangles_.empty() || glm::dot(d, d) <= kTiny)
-        return best;
-    const float low = std::min(from.y, to.y) + kStep;
-    const float high = std::max(from.y, to.y) + height - kHeadClearance;
+    for (int32_t x = CellOf(lo.x); x <= CellOf(hi.x); ++x)
+        for (int32_t z = CellOf(lo.y); z <= CellOf(hi.y); ++z)
+            if (cells_.contains(CellKey(x, z)))
+                return true;
+    return false;
+}
 
+std::vector<uint32_t> PropCollision::Near(const glm::vec2 &lo, const glm::vec2 &hi) const
+{
     std::vector<uint32_t> near;
-    const glm::vec2 lo = glm::min(c, c + d) - radius, hi = glm::max(c, c + d) + radius;
     for (int32_t x = CellOf(lo.x); x <= CellOf(hi.x); ++x)
         for (int32_t z = CellOf(lo.y); z <= CellOf(hi.y); ++z)
             if (const auto cell = cells_.find(CellKey(x, z)); cell != cells_.end())
                 near.insert(near.end(), cell->second.begin(), cell->second.end());
     std::sort(near.begin(), near.end());
     near.erase(std::unique(near.begin(), near.end()), near.end());
+    return near;
+}
 
+std::vector<PropCollision::Polygon> PropCollision::Slab(const std::vector<uint32_t> &near, const glm::vec2 &lo,
+                                                        const glm::vec2 &hi, float low, float high) const
+{
     std::vector<Polygon> polygons;
-    std::vector<uint32_t> embedded;
     for (const uint32_t i : near)
     {
         const PropTriangle &t = triangles_[i];
-        if (std::max({t[0].y, t[1].y, t[2].y}) < low || std::min({t[0].y, t[1].y, t[2].y}) > high)
+        if (std::max({t[0].y, t[1].y, t[2].y}) < low || std::min({t[0].y, t[1].y, t[2].y}) > high ||
+            std::max({t[0].x, t[1].x, t[2].x}) < lo.x || std::min({t[0].x, t[1].x, t[2].x}) > hi.x ||
+            std::max({t[0].z, t[1].z, t[2].z}) < lo.y || std::min({t[0].z, t[1].z, t[2].z}) > hi.y)
             continue;
         glm::vec3 above[5], slab[5];
         const int na = ClipY(t.data(), 3, low, true, above);
@@ -185,9 +211,33 @@ PropHit PropCollision::Sweep(const glm::vec3 &from, const glm::vec3 &to, float r
         Polygon &polygon = polygons.emplace_back(Polygon{propOf_[i], ns, {}});
         for (int k = 0; k < ns; ++k)
             polygon.p[k] = Ground(slab[k]);
-        if (Inside(c, polygon.p, ns))
-            embedded.push_back(polygon.prop);
     }
+    return polygons;
+}
+
+PropHit PropCollision::Sweep(const glm::vec3 &from, const glm::vec3 &to, float radius, float height) const
+{
+    const glm::vec2 a = Ground(from), b = Ground(to);
+    if (!Touches(glm::min(a, b) - radius, glm::max(a, b) + radius))
+        return {};
+    return SweepAmong(Near(glm::min(a, b) - radius, glm::max(a, b) + radius), from, to, radius, height);
+}
+
+PropHit PropCollision::SweepAmong(const std::vector<uint32_t> &near, const glm::vec3 &from, const glm::vec3 &to,
+                                  float radius, float height) const
+{
+    PropHit best;
+    const glm::vec2 c = Ground(from);
+    const glm::vec2 d = Ground(to) - c;
+    if (glm::dot(d, d) <= kTiny)
+        return best;
+    const std::vector<Polygon> polygons =
+        Slab(near, glm::min(c, c + d) - radius, glm::max(c, c + d) + radius, std::min(from.y, to.y) + kStep,
+             std::max(from.y, to.y) + height - kHeadClearance);
+    std::vector<uint32_t> embedded;
+    for (const Polygon &polygon : polygons)
+        if (Inside(c, polygon.p, polygon.n))
+            embedded.push_back(polygon.prop);
     // A character that starts inside a prop (placed there, or the prop appeared on it) is not held by that prop, so
     // it can always walk out. Caribbean Legend's engine holds it per triangle when it moves deeper; there the inner
     // edge between the two triangles of a crate's top becomes a wall and holds a character walking out.
@@ -196,6 +246,62 @@ PropHit PropCollision::Sweep(const glm::vec3 &from, const glm::vec3 &to, float r
             for (int k = 0; k < polygon.n; ++k)
                 SweepSegment(c, d, radius, polygon.p[k], polygon.p[(k + 1) % polygon.n], best);
     return best;
+}
+
+bool PropCollision::Free(const glm::vec3 &at, float radius, float height) const
+{
+    const glm::vec2 c = Ground(at);
+    if (!Touches(c - radius, c + radius))
+        return true;
+    // The whole of each prop over the cells around, not only its part within the radius: its outline is needed.
+    const glm::vec2 everywhere(std::numeric_limits<float>::max());
+    const std::vector<Polygon> polygons =
+        Slab(Near(c - radius, c + radius), -everywhere, everywhere, at.y + kStep, at.y + height - kHeadClearance);
+    // Inside a prop's outline counts as taken even where only its walls reach the slab (a crate taller than the
+    // character projects its sides as bare segments).
+    std::unordered_map<uint32_t, std::vector<glm::vec2>> outlines;
+    for (const Polygon &polygon : polygons)
+        outlines[polygon.prop].insert(outlines[polygon.prop].end(), polygon.p, polygon.p + polygon.n);
+    for (auto &[prop, points] : outlines)
+        if (const std::vector<glm::vec2> hull = ConvexHull(points);
+            Inside(c, hull.data(), static_cast<int>(hull.size())))
+            return false;
+    for (const Polygon &polygon : polygons)
+    {
+        for (int k = 0; k < polygon.n; ++k)
+        {
+            const glm::vec2 &a = polygon.p[k];
+            const glm::vec2 e = polygon.p[(k + 1) % polygon.n] - a;
+            const float len2 = glm::dot(e, e);
+            const float u = len2 > kTiny ? std::clamp(glm::dot(c - a, e) / len2, 0.0f, 1.0f) : 0.0f;
+            const glm::vec2 away = c - (a + e * u);
+            if (glm::dot(away, away) < radius * radius)
+                return false;
+        }
+    }
+    return true;
+}
+
+bool PropCollision::Clear(const glm::vec3 &from, const glm::vec3 &to, float radius, float height) const
+{
+    const glm::vec2 a = Ground(from), b = Ground(to);
+    const glm::vec2 lo = glm::min(a, b) - radius, hi = glm::max(a, b) + radius;
+    if (!Touches(lo, hi))
+        return true;
+    const std::vector<uint32_t> near = Near(lo, hi);
+    // Over a slope, swept in steps of a quarter metre as Caribbean Legend's engine does, so the step and head limits
+    // follow the floor; on the level one sweep has the same limits.
+    const int steps =
+        std::fabs(to.y - from.y) <= kStep ? 1 : std::max(1, static_cast<int>(std::ceil(glm::distance(a, b) * 4.0f)));
+    glm::vec3 previous = from;
+    for (int k = 1; k <= steps; ++k)
+    {
+        const glm::vec3 next = from + (to - from) * (static_cast<float>(k) / static_cast<float>(steps));
+        if (SweepAmong(near, previous, next, radius, height).hit)
+            return false;
+        previous = next;
+    }
+    return true;
 }
 
 glm::vec3 PropCollision::MoveAndSlide(const glm::vec3 &from, const glm::vec3 &to, float radius, float height,

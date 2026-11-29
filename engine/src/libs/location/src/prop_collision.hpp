@@ -49,8 +49,26 @@ class PropCollision
     PropHit Sweep(const glm::vec3 &from, const glm::vec3 &to, float radius, float height) const;
     // Where the cylinder ends when it slides along what it meets; `hit` tells whether anything stopped it.
     glm::vec3 MoveAndSlide(const glm::vec3 &from, const glm::vec3 &to, float radius, float height, bool &hit) const;
+    // Whether the cylinder standing at `at` touches no prop.
+    bool Free(const glm::vec3 &at, float radius, float height) const;
+    // Whether the cylinder walks from `from` to `to` without meeting a prop.
+    bool Clear(const glm::vec3 &from, const glm::vec3 &to, float radius, float height) const;
 
   private:
+    struct Polygon
+    {
+        uint32_t prop;
+        int n;
+        glm::vec2 p[5];
+    };
+    bool Touches(const glm::vec2 &lo, const glm::vec2 &hi) const; // any triangle over the ground-plane box's cells
+    std::vector<uint32_t> Near(const glm::vec2 &lo, const glm::vec2 &hi) const;
+    // The parts of the `near` triangles over the ground-plane box between the two levels, on the ground plane.
+    std::vector<Polygon> Slab(const std::vector<uint32_t> &near, const glm::vec2 &lo, const glm::vec2 &hi, float low,
+                              float high) const;
+    PropHit SweepAmong(const std::vector<uint32_t> &near, const glm::vec3 &from, const glm::vec3 &to, float radius,
+                       float height) const;
+
     std::vector<PropTriangle> triangles_;
     std::vector<uint32_t> propOf_;
     std::unordered_map<uint64_t, std::vector<uint32_t>> cells_; // ground-plane cell -> triangles over it
