@@ -1,5 +1,7 @@
 #include "script_port.hpp"
 
+#include "../../../xinterface/src/rich_text.hpp"
+
 #include "core.h"
 #include "game_profile.hpp"
 #include "platform/android_script_errors.hpp"
@@ -391,6 +393,17 @@ uint32_t UiOneLine(VS_STACK *stack)
 {
     const std::string text = PopText(stack);
     return ReturnText(stack, "UiOneLine", [&](storm::ui::ScriptCall &call) { return call.OneLine(text); });
+}
+
+// The game's rich text ([color], [font], [icon]) as plain text: a description a game function returns, which reaches a
+// screen through no node (a node's text is made plain where the model is built).
+uint32_t UiPlainText(VS_STACK *stack)
+{
+    const std::string text = PopText(stack);
+    return ReturnText(stack, "UiPlainText", [&](storm::ui::ScriptCall &) {
+        return storm::xi::RichPlainText(storm::xi::ParseRichText(
+            text, [](std::string_view tag) { spdlog::warn("UiPlainText: unknown rich text tag {}", tag); }));
+    });
 }
 
 // A value the game's scripts hold, by `path`: "global" or "global.attribute.…" (of an object or a reference to one).
@@ -901,6 +914,7 @@ class UiScripts : public SCRIPT_LIBRIARY
             {"UiNumber", "float", 2, UiNumber},
             {"UiDecimal", "string", 1, UiDecimal},
             {"UiOneLine", "string", 1, UiOneLine},
+            {"UiPlainText", "string", 1, UiPlainText},
             {"UiFill", "string", 2, UiFill},
             {"UiDeal", "void", 2, UiDeal},
             {"UiOrder", "void", 3, UiOrder},

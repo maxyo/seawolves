@@ -2,7 +2,8 @@
 // Caribbean Legend's abilities window for the common character adapter (implements contracts/character_window.c;
 // the window's binding is this part's): its hero view writes no card, so the card is the person's figures the game
 // keeps; its perks are pictures PERK_<id> of the group shown, a press opens the game's perk window (PERKWINDOW, its
-// PERKACCEPT offered when the game lets the perk be taken); the help is the game's description of a skill.
+// PERKACCEPT offered when the game lets the perk be taken); the help is the game's tooltip of a skill row. A perk's
+// state and a skill's tooltip come from functions of the window's own scripts (loaded with it): called by name.
 
 // Learning a perk, until the game has answered: perk (its picture pressed, then the window's accept);
 // refused.{perk, key}: the state in which the game refused it (TouchClCharacterWindow_Key).
@@ -50,7 +51,7 @@ void TouchAdpCharacterWindow_Perks(aref ui, ref chr, aref out)
 	aref nodes;
 	makearef(nodes, out.perks.nodes);
 	out.perks.edges = "";
-	bool hero = sti(chr.index) == GetMainCharacterIndex();
+	string stateOf = "GetCharPerkInterfaceState";
 	for (int k = 0; k < GetAttributesNum(model); k++)
 	{
 		string name = GetAttributeName(GetAttributeN(model, k));
@@ -59,15 +60,14 @@ void TouchAdpCharacterWindow_Perks(aref ui, ref chr, aref out)
 		if (!CheckAttribute(&ChrPerksList, "list." + perk)) UiError("character: the game has no perk " + perk);
 		aref entity;
 		makearef(entity, ChrPerksList.list.(perk));
-		string reason = "";
-		CanTakePerk(chr, entity, &reason);
+		string state = call stateOf(chr, entity);
 		aref node = TouchLib_Add(nodes, "n");
 		node.id = perk;
 		node.label = GetConvertStrB(perk, "AbilityDescribe.txt");
-		node.text = TouchLegLib_StockText(GetPerkDescribe(entity, chr));
+		node.text = TouchLegLib_StockText(UiPlainText(GetPerkDescribe(entity, chr)));
 		node.ship = CheckAttribute(entity, "BaseType") && entity.BaseType == "ship";
-		node.learned = reason == "alreadyHave";
-		node.officer = hero && !sti(node.learned) && GetOfficersPerkUsing(chr, perk);
+		node.learned = state == "active";
+		node.officer = state == "officer";
 		node.table = true;
 		aref image;
 		makearef(image, node.image);
@@ -75,11 +75,29 @@ void TouchAdpCharacterWindow_Perks(aref ui, ref chr, aref out)
 	}
 }
 
-// The game's description of the skill (its tooltip's first part; the rest it computes in the window's own scripts).
+// The game's tooltip of the skill's row: its description, base, progress and the sources raising and lowering it.
 void TouchAdpCharacterWindow_Help(aref ui, string table, string id, ref chr, aref out)
 {
-	out.text = TouchLegLib_StockText(GetRPGText(id));
-	out.base = "";
+	aref model = TouchLegLib_Model(ui);
+	string header = "";
+	string text = "";
+	string bad = "";
+	string good = "";
+	string tables[3] = {"TABLE_SPECIAL", "TABLE_SKILL_1", "TABLE_SKILL_2"};
+	for (int t = 0; t < 3; t++)
+	{
+		if (!CheckAttribute(model, tables[t] + ".rows")) continue;
+		for (int k = 0; k < TouchLib_Count(model, tables[t] + ".rows"); k++)
+		{
+			aref row = TouchLib_Item(model, tables[t] + ".rows", k);
+			if (row.id != id) continue;
+			call ("SetSkillsTooltip")(tables[t], &header, &text, &bad, &good, "tr" + (sti(row.index) + 1));
+			out.text = TouchLegLib_StockText(UiPlainText(text + good + bad));
+			out.base = "";
+			return;
+		}
+	}
+	UiError("character: no skill table shows " + id);
 }
 
 bool TouchAdpCharacterWindow_Open(aref model)

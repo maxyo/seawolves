@@ -61,6 +61,8 @@ native int UiHasAmount(string text);
 native float UiNumber(string text, string what);
 native string UiDecimal(string text);
 native string UiOneLine(string text);
+// The game's rich text ([color], [font], [icon] tags) as plain text: a description a game function returns.
+native string UiPlainText(string text);
 native string UiFill(string text, string argument);
 
 // The open deal of a quantity control, the amount the game answers until the player presses its button: spec {key,

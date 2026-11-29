@@ -6,7 +6,8 @@ set(layer "${CMAKE_CURRENT_BINARY_DIR}/mobile-ui-layer")
 storm_mobile_ui_layer(ui_scripts_layer "${layer}")
 set(ui ${src}/libs/ui)
 add_executable(ui_scripts_check check.cpp ${src}/libs/ui_host/src/scripts/script_segments.cpp
-    ${src}/libs/ui_host/src/scripts/script_port.cpp ${ui}/src/interface_model.cpp ${ui}/src/component_spec.cpp
+    ${src}/libs/ui_host/src/scripts/script_port.cpp ${src}/libs/xinterface/src/rich_text.cpp ${ui}/src/interface_model.cpp
+    ${ui}/src/component_spec.cpp
     ${ui}/src/screens/script_props.cpp ${ui}/src/numbers.cpp)
 # The pack's specs as the application ships them (shapes written out by build.py).
 set(pack "${CMAKE_CURRENT_BINARY_DIR}/pack")

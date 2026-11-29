@@ -210,7 +210,7 @@ elseif(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     storm_script_vm(storm_ui_script_vm)
     storm_mobile_ui_layer(storm_ui_scripts_layer "${CMAKE_BINARY_DIR}/mobile-ui-layer")
     add_library(storm_ui_script_game STATIC tools/script_game.cpp ../ui_host/src/scripts/script_segments.cpp
-        ../ui_host/src/scripts/script_port.cpp)
+        ../ui_host/src/scripts/script_port.cpp ../xinterface/src/rich_text.cpp)
     add_dependencies(storm_ui_script_game storm_ui_scripts_layer)
     target_include_directories(storm_ui_script_game PUBLIC ../ui_host/src/scripts)
     target_compile_definitions(storm_ui_script_game PRIVATE

@@ -12,5 +12,5 @@ endif()
 STORM_SETUP(
     TARGET_NAME ui_host
     TYPE storm_module
-    DEPENDENCIES ${ui_host_platform} diagnostics spdlog util sdl
+    DEPENDENCIES ${ui_host_platform} diagnostics spdlog util sdl xinterface
 )

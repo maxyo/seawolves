@@ -132,6 +132,8 @@ The natives (`core/core.c`):
 - `UiOrder(list, field, descending)`: a stable order by a whole number; `UiRebuild`, `UiFirst`;
 - `UiTreeLayout(nodes, edges, out)`: where the icons of a tree stand and how its links run (the perk tree);
 - texts: `UiAmount`, `UiNumber` (fail naming the text without a number), `UiHasAmount`, `UiDecimal`, `UiOneLine`, `UiFill`;
+  `UiPlainText` (the game's rich text without its `[color]`, `[font]`, `[icon]` markup: a text a game function
+  returns; the parser is the interface library's, `xinterface/src/rich_text`);
 - the game's state that no model shows: `UiGameInt(path)`, a whole number of a global ("iHourWait") or of an
   attribute of a global object or reference ("refStore.Goods.Sugar.TradeType"); it reaches the globals of the game's
   open interface, which a segment attached before that interface cannot name. Absent or not a whole number, it fails.
@@ -286,6 +288,9 @@ second adapter needs the same step record, it moves to `lineages/legacy/lib.c`.
 - A global object passed to an `aref` parameter takes `&` (`f(&TouchTrade)`): without it the call compiles and the
   callee reads and writes another object, silently (`build.py --check` finds such a call of our functions).
 - A member of a call's result (`f().x`) is not an expression: take the result in a local first.
+- A function of a window's own scripts (the files its interface script includes, loaded and unloaded with the window)
+  is not there when the segments compile: it is called by name while the window is open, `call ("Name")(args)` as a
+  statement, `string f = "Name"; x = call f(args);` in an expression; absent, the call fails the build.
 - `&&` and `||` are not relied on to short-circuit: test presence with `if` before reading an attribute.
 - Reading an absent attribute is a runtime error (it fails the screen): test it with `CheckAttribute` where it may
   be absent.
