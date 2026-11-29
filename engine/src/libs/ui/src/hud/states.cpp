@@ -211,13 +211,13 @@ std::string ReadCombat(const Json &state, Combat &out)
     {
         const std::string &name = entry.key();
         if (!OneOf(name, {"weapon", "potion", "force", "fast", "break", "parry", "feint", "round", "pistol", "block",
-                          "freelook", "interact", "dash"}))
+                          "freelook", "interact", "dash", "swap", "aim", "aimshot"}))
             return "unknown action '" + name + "'";
         const auto generation = Whole(*actions, name.c_str());
         if (!generation || *generation == 0)
             return "action '" + name + "' lacks its generation";
         out.actions[name] = *generation;
-        if (*mode == "explore" && !OneOf(name, {"weapon", "potion", "freelook", "interact"}))
+        if (*mode == "explore" && !OneOf(name, {"weapon", "potion", "freelook", "interact", "swap"}))
             return "action '" + name + "' does not belong to explore";
         if (*mode != "explore" && name == "interact")
             return "interact outside explore";

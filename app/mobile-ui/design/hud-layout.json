@@ -75,7 +75,8 @@
         {"id": "travel", "component": "c-hud-button", "area": "actions", "anchor": "right-bottom", "right": 132, "bottom": 0, "width": 52, "height": 52, "props": {"icon": "travel", "size": 52, "label": "Переходы"}},
         {"id": "abilities", "component": "c-hud-button", "area": "actions", "anchor": "right-bottom", "right": 68, "bottom": 0, "width": 52, "height": 52, "props": {"size": 52}, "sample": {"icon": "rank", "label": "Способности", "cue": false}},
         {"id": "abilities-1", "component": "c-hud-button", "replaces": ["travel", "hint"], "anchor": "right-bottom", "right": 138, "bottom": 14, "width": 52, "height": 52, "props": {"size": 52}, "gallery": false, "sample": {"icon": "potion", "label": "Лечебное зелье", "badge": "3"}},
-        {"id": "weapon", "component": "c-hud-button", "area": "actions", "anchor": "right-bottom", "right": 4, "bottom": 0, "width": 52, "height": 52, "props": {"icon": "sabre", "size": 52, "label": "Достать оружие"}}
+        {"id": "weapon", "component": "c-hud-button", "area": "actions", "anchor": "right-bottom", "right": 4, "bottom": 0, "width": 52, "height": 52, "props": {"icon": "sabre", "size": 52, "label": "Достать оружие"}},
+        {"id": "swap", "component": "c-hud-button", "area": "actions", "anchor": "right-bottom", "right": 80, "bottom": 66, "width": 52, "height": 52, "props": {"icon": "exchange", "size": 52, "label": "Сменить оружие"}}
       ]},
     "land-combat": {"backdrop": "land", "elements": [
         {"id": "move", "component": "c-stick", "anchor": "left-bottom", "left": 0, "bottom": 0, "width": "42%", "height": 224, "maxHeight": "58%", "props": {"kind": "move", "size": 112, "floating": true, "restLeft": 40, "restBottom": 27}},
@@ -92,6 +93,9 @@
         {"id": "block", "component": "c-hud-button", "anchor": "left-bottom", "left": 12, "bottom": 152, "width": 64, "height": 64, "props": {"icon": "block", "size": 64, "label": "Блок"}, "behavior": "hold"},
         {"id": "shot", "component": "c-hud-button", "area": "actions", "anchor": "right-bottom", "right": 2, "bottom": 70, "width": 56, "height": 56, "props": {"icon": "pistol", "size": 56, "label": "Выстрел", "variant": "combat"}, "sample": {"badge": "1"}},
         {"id": "dash", "component": "c-hud-button", "area": "actions", "anchor": "right-bottom", "right": 98, "bottom": 158, "width": 52, "height": 52, "props": {"icon": "energy", "size": 52, "label": "Рывок"}, "sample": {"fill": 40, "fillTone": "cooldown"}},
+        {"id": "swap", "component": "c-hud-button", "anchor": "left-bottom", "left": 156, "bottom": 158, "width": 52, "height": 52, "props": {"icon": "exchange", "size": 52, "label": "Сменить оружие"}},
+        {"id": "aim", "component": "c-hud-button", "anchor": "left-bottom", "left": 84, "bottom": 152, "width": 64, "height": 64, "props": {"icon": "accuracy", "size": 64, "label": "Прицел"}, "behavior": "hold"},
+        {"id": "fire", "component": "c-hud-button", "area": "actions", "anchor": "right-bottom", "right": 2, "bottom": 136, "width": 56, "height": 56, "props": {"icon": "fire", "size": 56, "label": "Огонь", "variant": "combat"}, "behavior": "hold"},
 
         {"id": "abilities", "component": "c-hud-button", "area": "actions", "anchor": "right-bottom", "right": 68, "bottom": 0, "width": 52, "height": 52, "props": {"size": 52}, "sample": {"icon": "rank", "label": "Способности", "cue": true}},
         {"id": "abilities-1", "component": "c-hud-button", "anchor": "right-bottom", "right": 138, "bottom": 14, "width": 52, "height": 52, "props": {"size": 52}, "gallery": false, "sample": {"icon": "potion", "label": "Лечебное зелье", "badge": "3", "fill": 100, "fillTone": "active"}},

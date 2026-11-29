@@ -136,12 +136,14 @@ inline GameplaySnapshot readGameplaySnapshot(bool ready)
         }
         else
         {
-            for (auto name : {"ChrForward", "ChrBackward", "ChrStrafeLeft", "ChrStrafeRight", "ChrFightMode", "ChrRun",
-                              "LICommandsActivate", "BIFastCommand", "BOAL_UsePotion", "ChrAction"})
+            for (auto name :
+                 {"ChrForward", "ChrBackward", "ChrStrafeLeft", "ChrStrafeRight", "ChrFightMode", "ChrRun",
+                  "LICommandsActivate", "BIFastCommand", "BOAL_UsePotion", "ChrAction", "ChrSwitchFightMode"})
                 add(name);
+            // The aim and its shot exist where the game's scripts create them (a game with a musket mode).
             if (out.mode == "melee")
                 for (auto name : {"ChrAltAttackBase", "ChrAttackBase", "ChrAttackBreakBase", "ChrAttackChoseBase",
-                                  "ChrBlock", "ChrFire"})
+                                  "ChrBlock", "ChrFire", "ChrAiming", "ChrAimingShot"})
                     add(name);
         }
         // The time scale controls are global (no key group): offered when the scripts created them.

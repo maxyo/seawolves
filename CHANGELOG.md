@@ -329,6 +329,8 @@
 - Caribbean Legend: в снаряжении у выбранного пистолета или мушкета — кнопки зарядки окна игры, у карты — «Открыть».
 - Caribbean Legend: верфь — общий экран верфи: корабли на продажу, карточка корабля, продажа и ремонт, вопрос игры
   перед сделкой; с одним кораблём он показан сам (у игры нет его прокрутки).
+- Caribbean Legend: на суше — кнопки мушкета: прицел (держать), выстрел и смена клинка на мушкет; появляются, только
+  когда игра позволяет прицелиться или сменить оружие. Выстрел пока отдельной кнопкой.
 - Caribbean Legend: подсказка умения в окне навыков — подсказка самой игры; описания способностей без служебной
   разметки цвета и шрифта.
 
@@ -678,6 +680,8 @@
 
 - Caribbean Legend: the shipyard opens the common shipyard screen: the ships for sale, the ship's card, selling and
   repair, the game's question before a deal; with one ship that ship is shown alone (the game has no scroll of it).
+- Caribbean Legend: musket buttons on land: aim (hold), fire and switching blade and musket; shown only while the game
+  lets the hero aim or change weapons. Firing is a button of its own for now.
 - Caribbean Legend: a skill's help in the abilities window is the game's own tooltip; perk descriptions come without
   their colour and font markup.
 - Импорт игры из папки, архива ZIP, 7z или RAR либо установщика `setup.exe`; загрузка по вашему torrent-файлу.

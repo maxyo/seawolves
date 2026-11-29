@@ -112,6 +112,14 @@ inline void updateCombatState(const GameplayState &gameplay, CorePrivate *script
             add("weapon", false, {"ChrFightMode"});
         if (gameplay.allows("BOAL_UsePotion"))
             add("potion", false, {"BOAL_UsePotion"});
+        // A game with a musket mode: the blade / musket switch and the aim, offered while the player code says they
+        // act (an empty slot, a jump, out of a fight, a gun not set).
+        const auto ask = [](const char *what) {
+            const auto player = core.GetEntityId("Player");
+            return player != invalid_entity && core.Send_Message(player, "ls", MSG_CHARACTER_EX_MSG, what) != 0;
+        };
+        if (gameplay.allows("ChrSwitchFightMode") && ask("CanChangeFightMode"))
+            add("swap", false, {"ChrSwitchFightMode"});
         if (mode == "explore" && gameplay.allows("ChrAction"))
         {
             // The boarding continuation has no dialog target; otherwise the interact binding carries
@@ -141,6 +149,12 @@ inline void updateCombatState(const GameplayState &gameplay, CorePrivate *script
             add("round", false, {"ChrAttackRound", "ChrAttackRound2"});
             add("pistol", false, {"ChrFire"});
             add("block", true, {"ChrBlock", "ChrBlock2"});
+            // Hold to aim, the shot a button of its own (whether a release fires is the owner's open choice).
+            if (gameplay.allows("ChrAiming") && gameplay.allows("ChrAimingShot") && ask("CanAim"))
+            {
+                add("aim", true, {"ChrAiming"});
+                add("aimshot", true, {"ChrAimingShot"});
+            }
             // The HUD's dash: no script control exists (the stock PC layout leaves ChrRecoil
             // out); Player polls this engine-only output and makes the native backstep.
             bindings.push_back({"dash", "ChrRecoil", false});

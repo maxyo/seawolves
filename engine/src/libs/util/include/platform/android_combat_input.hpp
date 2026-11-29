@@ -13,13 +13,14 @@ namespace storm::android
 class CombatControlAvailability
 {
     static constexpr std::array names = {
-        std::string_view("ChrFightMode"),    std::string_view("BOAL_UsePotion"),  std::string_view("ChrAction"),
-        std::string_view("ChrCamSpecMode"),  std::string_view("ChrAttackForce2"), std::string_view("ChrAttackForce"),
-        std::string_view("ChrAttackFast2"),  std::string_view("ChrAttackFast"),   std::string_view("ChrAttackBreak"),
-        std::string_view("ChrAttackBreak2"), std::string_view("ChrParry"),        std::string_view("ChrParry2"),
-        std::string_view("ChrAttackFient"),  std::string_view("ChrAttackFient2"), std::string_view("ChrAttackRound"),
-        std::string_view("ChrAttackRound2"), std::string_view("ChrFire"),         std::string_view("ChrBlock"),
-        std::string_view("ChrBlock2")};
+        std::string_view("ChrFightMode"),      std::string_view("BOAL_UsePotion"),  std::string_view("ChrAction"),
+        std::string_view("ChrCamSpecMode"),    std::string_view("ChrAttackForce2"), std::string_view("ChrAttackForce"),
+        std::string_view("ChrAttackFast2"),    std::string_view("ChrAttackFast"),   std::string_view("ChrAttackBreak"),
+        std::string_view("ChrAttackBreak2"),   std::string_view("ChrParry"),        std::string_view("ChrParry2"),
+        std::string_view("ChrAttackFient"),    std::string_view("ChrAttackFient2"), std::string_view("ChrAttackRound"),
+        std::string_view("ChrAttackRound2"),   std::string_view("ChrFire"),         std::string_view("ChrBlock"),
+        std::string_view("ChrBlock2"),         std::string_view("ChrAiming"),       std::string_view("ChrAimingShot"),
+        std::string_view("ChrSwitchFightMode")};
     std::array<bool, names.size()> available_{};
 
   public:

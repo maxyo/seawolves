@@ -347,7 +347,7 @@ void TouchHudLand_Combat(aref view, aref combat, aref vitals, bool ready)
 		view.elements.strike.disabled = !ready;
 		wheel.kind = "wheel";
 		wheel.moves = "moves";
-		wheel.dims = "strike block shot dash abilities weapon";
+		wheel.dims = "strike block shot dash abilities weapon swap aim fire";
 	}
 	else
 	{
@@ -385,6 +385,20 @@ void TouchHudLand_Combat(aref view, aref combat, aref vitals, bool ready)
 			if (known && sti(vitals.capacity) > 0) shot.badge = vitals.loaded;
 			UiOn("shot", "click");
 		}
+	}
+	// A game with a musket mode: hold to aim, the shot a button of its own while the aim is offered.
+	if (CheckAttribute(combat, "actions.aim") && CheckAttribute(combat, "actions.aimshot"))
+	{
+		view.elements.aim.disabled = !ready;
+		view.elements.aim.label = UiText("hud.combat.aim");
+		UiOn("aim", "down");
+		UiOn("aim", "up");
+		UiOn("aim", "click");
+		view.elements.fire.disabled = !ready;
+		view.elements.fire.label = UiText("hud.combat.fire");
+		UiOn("fire", "down");
+		UiOn("fire", "up");
+		UiOn("fire", "click");
 	}
 	if (CheckAttribute(combat, "actions.dash") && known && vitals.dash != "none")
 	{
@@ -571,6 +585,12 @@ void TouchHudLand_Build()
 		else view.elements.weapon.label = UiText("hud.weapon.draw");
 		UiOn("weapon", "click");
 	}
+	if (CheckAttribute(combat, "actions.swap"))
+	{
+		view.elements.swap.disabled = !ready;
+		view.elements.swap.label = UiText("hud.weapon.switch");
+		UiOn("swap", "click");
+	}
 	TouchHudLand_Abilities(view, combat, vitals, ready, melee);
 	if (melee) TouchHudLand_Combat(view, combat, vitals, ready);
 	else TouchHudLand_Context(view, combat, ready);
@@ -606,11 +626,20 @@ void TouchHudLand_Tap()
 		case "actions": TouchHudLand_Step("open", ""); return;
 		case "travel": TouchHudLand_Step("open", TouchHudLand.travel); return;
 		case "weapon": TouchHudLand_Fight("weapon", "tap"); return;
+		case "swap": TouchHudLand_Fight("swap", "tap"); return;
 		case "shot": TouchHudLand_Fight("pistol", "tap"); return;
 		case "dash": TouchHudLand_Fight("dash", "tap"); return;
 		case "sheet-back": TouchHudLand_Step("back", ""); return;
 		case "sheet-close": TouchHudLand_Step("close", ""); return;
 		case "sheet": TouchHudLand_Step("close", ""); return;
+	}
+	if (id == "aim" || id == "fire")
+	{
+		// Held buttons: the press and the lift are the game's control; the click needs nothing more.
+		string action = "aim";
+		if (id == "fire") action = "aimshot";
+		if (verb != "click") TouchHudLand_Fight(action, verb);
+		return;
 	}
 	if (id == "block")
 	{

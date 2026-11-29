@@ -70,7 +70,8 @@
       "travel",
       "abilities",
       "abilities-1",
-      "weapon"
+      "weapon",
+      "swap"
     ],
     "land-combat": [
       "move",
@@ -87,6 +88,9 @@
       "block",
       "shot",
       "dash",
+      "swap",
+      "aim",
+      "fire",
       "actions",
       "weapon",
       "moves",
