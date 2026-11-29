@@ -30,6 +30,9 @@ getRenderPass made it) creates a pipeline again: bgfx::prewarmVkPipeline queues 
 from the frame in which its program exists; a recipe whose program has other shaders now is reported unusable.
 bgfx::getVkPipelinesPending counts what was asked for and is not created yet.
 
+A pipeline the driver refuses is reported as Fatal::InvalidShader with its shaders' names; a callback that returns
+gets it refused for the run: its draws draw nothing and it is not asked for again (no recipe is kept).
+
 Before a shader or program is destroyed, the queued jobs that use it are dropped and the ones being created are
 waited for; at shutdown and on a wireframe switch, all of them.
 
@@ -39,7 +42,7 @@ job the render thread tries from the pipeline cache or takes back, are never rea
 (tests/renderer_bgfx/pipeline_stress_check.cpp runs these paths; ThreadSanitizer on lavapipe found the plain reads).
 
 diff --git a/src/renderer_vk.cpp b/src/renderer_vk.cpp
-index ad3c95a..7d0bf8d 100644
+index ad3c95a..8d97f3c 100644
 --- a/src/renderer_vk.cpp
 +++ b/src/renderer_vk.cpp
 @@ -10,6 +10,11 @@
@@ -479,7 +482,7 @@ index ad3c95a..7d0bf8d 100644
  			*_outRenderPass = renderPass;
  
  			return result;
-@@ -5108,10 +5422,77 @@ VK_IMPORT_DEVICE
+@@ -5108,10 +5422,78 @@ VK_IMPORT_DEVICE
  			return pipeline;
  		}
  
@@ -494,6 +497,7 @@ index ad3c95a..7d0bf8d 100644
 +
 +		VkPipeline getPipeline(uint64_t _state, uint32_t _rgba, uint64_t _stencil, uint8_t _numStreams, const VertexLayout** _layouts, ProgramHandle _program, uint8_t _numInstanceData, bool _depthClamp = false, int32_t _depthBias = 0, float _slopeScale = 0.0f, float _biasClamp = 0.0f, uint32_t _sampleMask = UINT32_MAX, bool _mayWait = false)
 +		{
++			m_stormLastRefused = false;
 +			// Storm Engine patch (bgfx-vulkan-pipeline-cache.patch): for the current frame buffer.
 +			const FrameBufferVK& frameBuffer = getFrameBuffer(m_fbh);
 +			StormPipelineTarget target;
@@ -558,7 +562,7 @@ index ad3c95a..7d0bf8d 100644
  			_state &= 0
  				| BGFX_STATE_WRITE_MASK
  				| BGFX_STATE_DEPTH_TEST_MASK
-@@ -5129,8 +5510,6 @@ VK_IMPORT_DEVICE
+@@ -5129,8 +5511,6 @@ VK_IMPORT_DEVICE
  
  			_stencil &= kStencilNoRefAndRwMask;
  
@@ -567,7 +571,7 @@ index ad3c95a..7d0bf8d 100644
  			PipelineMru key;
  			key.state           = _state;
  			key.stencil         = _stencil;
-@@ -5138,7 +5517,7 @@ VK_IMPORT_DEVICE
+@@ -5138,7 +5518,7 @@ VK_IMPORT_DEVICE
  			key.sampleMask      = _sampleMask;
  			key.vshHash         = program.m_vsh->m_hash;
  			key.fshHash         = NULL != program.m_fsh ? program.m_fsh->m_hash : 0;
@@ -576,7 +580,7 @@ index ad3c95a..7d0bf8d 100644
  			key.depthBias       = _depthBias;
  			key.slopeScale      = _slopeScale;
  			key.biasClamp       = _biasClamp;
-@@ -5200,23 +5579,53 @@ VK_IMPORT_DEVICE
+@@ -5200,23 +5580,59 @@ VK_IMPORT_DEVICE
  			murmur.add(_depthBias);
  			murmur.add(_slopeScale);
  			murmur.add(_biasClamp);
@@ -593,6 +597,12 @@ index ad3c95a..7d0bf8d 100644
 +					pipelineMruAdd(key, pipeline);
 +				}
 +				return pipeline;
++			}
++
++			if (m_stormRefused.end() != m_stormRefused.find(hash) )
++			{
++				m_stormLastRefused = true;
++				return VK_NULL_HANDLE;
 +			}
 +
 +			// Storm Engine patch (bgfx-vulkan-pipeline-cache.patch): a pipeline the pipeline threads have been
@@ -635,7 +645,7 @@ index ad3c95a..7d0bf8d 100644
  			inputAssemblyState.sType = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
  			inputAssemblyState.pNext = NULL;
  			inputAssemblyState.flags = 0;
-@@ -5229,12 +5638,12 @@ VK_IMPORT_DEVICE
+@@ -5229,12 +5645,12 @@ VK_IMPORT_DEVICE
  				: VK_FALSE
  				;
  
@@ -650,7 +660,7 @@ index ad3c95a..7d0bf8d 100644
  			if (s_extension[Extension::EXT_conservative_rasterization].m_supported)
  			{
  				nextRasterizationState->pNext = (VkBaseInStructure*)&conservativeRasterizationState;
-@@ -5242,7 +5651,7 @@ VK_IMPORT_DEVICE
+@@ -5242,7 +5658,7 @@ VK_IMPORT_DEVICE
  				setConservativeRasterizerState(conservativeRasterizationState, _state);
  			}
  
@@ -659,7 +669,7 @@ index ad3c95a..7d0bf8d 100644
  			if (m_lineAASupport
  			||  m_bresenhamLineSupport)
  			{
-@@ -5251,18 +5660,18 @@ VK_IMPORT_DEVICE
+@@ -5251,18 +5667,18 @@ VK_IMPORT_DEVICE
  				setLineRasterizerState(lineRasterizationState, _state);
  			}
  
@@ -683,7 +693,7 @@ index ad3c95a..7d0bf8d 100644
  			{
  				VK_DYNAMIC_STATE_VIEWPORT,
  				VK_DYNAMIC_STATE_SCISSOR,
-@@ -5273,7 +5682,7 @@ VK_IMPORT_DEVICE
+@@ -5273,7 +5689,7 @@ VK_IMPORT_DEVICE
  				VK_DYNAMIC_STATE_FRAGMENT_SHADING_RATE_KHR, // optional
  			};
  
@@ -692,7 +702,7 @@ index ad3c95a..7d0bf8d 100644
  			dynamicState.sType = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO;
  			dynamicState.pNext = NULL;
  			dynamicState.flags = 0;
-@@ -5282,7 +5691,7 @@ VK_IMPORT_DEVICE
+@@ -5282,7 +5698,7 @@ VK_IMPORT_DEVICE
  				;
  			dynamicState.pDynamicStates = dynamicStates;
  
@@ -701,7 +711,7 @@ index ad3c95a..7d0bf8d 100644
  			shaderStages[0].sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO;
  			shaderStages[0].pNext = NULL;
  			shaderStages[0].flags = 0;
-@@ -5302,7 +5711,7 @@ VK_IMPORT_DEVICE
+@@ -5302,7 +5718,7 @@ VK_IMPORT_DEVICE
  				shaderStages[1].pSpecializationInfo = NULL;
  			}
  
@@ -710,7 +720,7 @@ index ad3c95a..7d0bf8d 100644
  			viewportState.sType = VK_STRUCTURE_TYPE_PIPELINE_VIEWPORT_STATE_CREATE_INFO;
  			viewportState.pNext = NULL;
  			viewportState.flags = 0;
-@@ -5311,19 +5720,19 @@ VK_IMPORT_DEVICE
+@@ -5311,19 +5727,19 @@ VK_IMPORT_DEVICE
  			viewportState.scissorCount  = 1;
  			viewportState.pScissors     = NULL;
  
@@ -735,7 +745,7 @@ index ad3c95a..7d0bf8d 100644
  			graphicsPipeline.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
  			graphicsPipeline.pNext = NULL;
  			graphicsPipeline.flags = 0;
-@@ -5339,83 +5748,560 @@ VK_IMPORT_DEVICE
+@@ -5339,83 +5755,571 @@ VK_IMPORT_DEVICE
  			graphicsPipeline.pColorBlendState    = &colorBlendState;
  			graphicsPipeline.pDynamicState       = &dynamicState;
  			graphicsPipeline.layout     = program.m_pipelineLayout;
@@ -747,15 +757,6 @@ index ad3c95a..7d0bf8d 100644
  
 -			uint32_t length = g_callback->cacheReadSize(hash);
 -			bool cached = length > 0;
--
--			void* cachedData = NULL;
--
--			VkPipelineCacheCreateInfo pcci;
--			pcci.sType = VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO;
--			pcci.pNext = NULL;
--			pcci.flags = 0;
--			pcci.initialDataSize = 0;
--			pcci.pInitialData    = NULL;
 +			// Storm Engine patch (bgfx-vulkan-pipeline-cache.patch): created with the device's one pipeline
 +			// cache. Upstream gave every pipeline a cache of its own, filled from CallbackI::cacheRead by the
 +			// pipeline's hash: a pipeline that differs from an earlier one only in its state compiled both
@@ -809,27 +810,20 @@ index ad3c95a..7d0bf8d 100644
 +				bx::memCopy(recipe.rpFormats, renderPass->formats, sizeof(recipe.rpFormats) );
 +				bx::memCopy(recipe.rpAspects, renderPass->aspects, sizeof(recipe.rpAspects) );
 +			}
- 
--			if (cached)
++
 +			if (StormMayWait == _mode
 +			&&  s_stormCacheControl)
- 			{
--				cachedData = bx::alloc(g_allocator, length);
--				if (g_callback->cacheRead(hash, cachedData, length) )
++			{
 +				// Already in the pipeline cache (an earlier run made it): created here at once, the draw is not
 +				// left out; otherwise the driver answers VK_PIPELINE_COMPILE_REQUIRED without compiling.
 +				pipeline = stormCreateCached(job);
 +				if (VK_NULL_HANDLE != pipeline)
- 				{
--					BX_TRACE("Loading cached pipeline state (size %d).", length);
--					bx::MemoryReader reader(cachedData, length);
++				{
 +					pipelineMruAdd(key, pipeline);
 +					return pipeline;
 +				}
 +			}
- 
--					pcci.initialDataSize = (size_t)reader.remaining();
--					pcci.pInitialData    = reader.getDataPtr();
++
 +			if (StormCreateNow != _mode)
 +			{
 +				// A pipeline thread creates it: a draw that waits is left out until stormCollectPipelines() has it.
@@ -845,30 +839,19 @@ index ad3c95a..7d0bf8d 100644
 +					{
 +						stormQueueBack(job);
 +					}
- 				}
++				}
 +				m_stormWork.post();
 +				return VK_NULL_HANDLE;
- 			}
- 
--			VkPipelineCache cache;
--			VK_CHECK(vkCreatePipelineCache(m_device, &pcci, m_allocatorCb, &cache) );
++			}
++
 +			stormCreatePipeline(job);
 +			pipeline = job->pipeline;
 +			stormPipelineCreated(job);
 +			pipelineMruAdd(key, pipeline);
- 
--			const VkResult result = vkCreateGraphicsPipelines(
--				  m_device
--				, cache
--				, 1
--				, &graphicsPipeline
--				, m_allocatorCb
--				, &pipeline
--				);
++
 +			return pipeline;
 +		}
- 
--			BGFX_FATAL(VK_SUCCESS == result && VK_NULL_HANDLE != pipeline
++
 +		// Storm Engine patch (bgfx-vulkan-pipeline-cache.patch). Render thread or pipeline thread: the device's
 +		// pipeline cache is synchronised by Vulkan itself.
 +		void stormCreatePipeline(StormPipelineJob* _job)
@@ -881,24 +864,37 @@ index ad3c95a..7d0bf8d 100644
 +		// Render thread: the created pipeline joins the cache; the job is freed.
 +		void stormPipelineCreated(StormPipelineJob* _job)
 +		{
-+			BGFX_FATAL(VK_SUCCESS == _job->result && VK_NULL_HANDLE != _job->pipeline
- 				, Fatal::InvalidShader
--				, "Failed to create graphics PSO! vkCreateGraphicsPipelines failed %d: %s."
--				, result
--				, getName(result)
-+				, "Failed to create graphics PSO for %s + %s, state 0x%016llx! vkCreateGraphicsPipelines failed %d: %s."
-+				, _job->vsName, _job->fsName, (unsigned long long)_job->state
-+				, _job->result
-+				, getName(_job->result)
- 				);
++			if (VK_SUCCESS != _job->result || VK_NULL_HANDLE == _job->pipeline)
++			{
++				// Reported as Fatal::InvalidShader; a callback that returns gets the pipeline refused for this run:
++				// its draws draw nothing and it is not asked for again.
++				m_stormRefused.insert(_job->hash);
++				m_stormLastRefused = true;
++				_job->pipeline = VK_NULL_HANDLE;
++				BGFX_FATAL(false
++					, Fatal::InvalidShader
++					, "Failed to create graphics PSO for %s + %s, state 0x%016llx! vkCreateGraphicsPipelines failed %d: %s."
++					, _job->vsName, _job->fsName, (unsigned long long)_job->state
++					, _job->result
++					, getName(_job->result)
++					);
++				bx::free(g_allocator, _job);
++				return;
++			}
  
--			m_pipelineStateCache.add(hash, pipeline);
--			pipelineMruAdd(key, pipeline);
+-			void* cachedData = NULL;
 +			m_pipelineStateCache.add(_job->hash, _job->pipeline);
-+
+ 
+-			VkPipelineCacheCreateInfo pcci;
+-			pcci.sType = VK_STRUCTURE_TYPE_PIPELINE_CACHE_CREATE_INFO;
+-			pcci.pNext = NULL;
+-			pcci.flags = 0;
+-			pcci.initialDataSize = 0;
+-			pcci.pInitialData    = NULL;
 +			++m_stormPipelinesUnsaved;
 +			m_stormFramesSincePipeline = 0;
-+
+ 
+-			if (cached)
 +			if (NULL != s_pipelineCreated)
 +			{
 +				s_pipelineCreated(_job->vsName, _job->fsName, _job->state, _job->ms, _job->flags, _job->hash, &_job->recipe, _job->recipeSize);
@@ -911,9 +907,13 @@ index ad3c95a..7d0bf8d 100644
 +		StormPipelineJob* stormFindPending(uint32_t _hash) const
 +		{
 +			for (uint32_t ii = 0; ii < m_stormNumPending; ++ii)
-+			{
+ 			{
+-				cachedData = bx::alloc(g_allocator, length);
+-				if (g_callback->cacheRead(hash, cachedData, length) )
 +				if (m_stormPendingJobs[ii]->hash == _hash)
-+				{
+ 				{
+-					BX_TRACE("Loading cached pipeline state (size %d).", length);
+-					bx::MemoryReader reader(cachedData, length);
 +					return m_stormPendingJobs[ii];
 +				}
 +			}
@@ -929,29 +929,36 @@ index ad3c95a..7d0bf8d 100644
 +				m_stormPendingJobs = (StormPipelineJob**)bx::realloc(g_allocator, m_stormPendingJobs, m_stormMaxPending * sizeof(StormPipelineJob*) );
 +			}
  
--			size_t dataSize;
--			VK_CHECK(vkGetPipelineCacheData(m_device, cache, &dataSize, NULL) );
+-					pcci.initialDataSize = (size_t)reader.remaining();
+-					pcci.pInitialData    = reader.getDataPtr();
 +			m_stormPendingJobs[m_stormNumPending++] = _job;
 +			s_stormJobsPending.store(m_stormNumPending);
 +		}
- 
--			if (0 < dataSize)
++
 +		void stormRemovePending(StormPipelineJob* _job)
 +		{
 +			for (uint32_t ii = 0; ii < m_stormNumPending; ++ii)
- 			{
--				if (length < dataSize)
++			{
 +				if (m_stormPendingJobs[ii] == _job)
- 				{
--					cachedData = bx::realloc(g_allocator, cachedData, dataSize);
++				{
 +					m_stormPendingJobs[ii] = m_stormPendingJobs[--m_stormNumPending];
 +					break;
  				}
-+			}
-+
+ 			}
+ 
+-			VkPipelineCache cache;
+-			VK_CHECK(vkCreatePipelineCache(m_device, &pcci, m_allocatorCb, &cache) );
 +			s_stormJobsPending.store(m_stormNumPending);
 +		}
-+
+ 
+-			const VkResult result = vkCreateGraphicsPipelines(
+-				  m_device
+-				, cache
+-				, 1
+-				, &graphicsPipeline
+-				, m_allocatorCb
+-				, &pipeline
+-				);
 +		// The queue (m_stormLock held): a doubly linked list, taken from the front.
 +		void stormQueueFront(StormPipelineJob* _job)
 +		{
@@ -960,7 +967,13 @@ index ad3c95a..7d0bf8d 100644
 +			if (NULL != m_stormQueueHead) { m_stormQueueHead->prev = _job; } else { m_stormQueueTail = _job; }
 +			m_stormQueueHead = _job;
 +		}
-+
+ 
+-			BGFX_FATAL(VK_SUCCESS == result && VK_NULL_HANDLE != pipeline
+-				, Fatal::InvalidShader
+-				, "Failed to create graphics PSO! vkCreateGraphicsPipelines failed %d: %s."
+-				, result
+-				, getName(result)
+-				);
 +		void stormQueueBack(StormPipelineJob* _job)
 +		{
 +			_job->next = NULL;
@@ -968,14 +981,18 @@ index ad3c95a..7d0bf8d 100644
 +			if (NULL != m_stormQueueTail) { m_stormQueueTail->next = _job; } else { m_stormQueueHead = _job; }
 +			m_stormQueueTail = _job;
 +		}
-+
+ 
+-			m_pipelineStateCache.add(hash, pipeline);
+-			pipelineMruAdd(key, pipeline);
 +		void stormUnqueue(StormPipelineJob* _job)
 +		{
 +			if (NULL != _job->prev) { _job->prev->next = _job->next; } else { m_stormQueueHead = _job->next; }
 +			if (NULL != _job->next) { _job->next->prev = _job->prev; } else { m_stormQueueTail = _job->prev; }
 +			_job->prev = _job->next = NULL;
 +		}
-+
+ 
+-			size_t dataSize;
+-			VK_CHECK(vkGetPipelineCacheData(m_device, cache, &dataSize, NULL) );
 +		// Render thread: a draw that may wait needs a pipeline still queued (a prewarm): one in the pipeline cache
 +		// is created here at once; otherwise the draw is left out (VK_NULL_HANDLE) and the pipeline goes first.
 +		::VkPipeline stormPromote(StormPipelineJob* _job, uint32_t _hash)
@@ -991,38 +1008,45 @@ index ad3c95a..7d0bf8d 100644
 +					taken = true;
 +				}
 +			}
-+
+ 
+-			if (0 < dataSize)
 +			if (taken)
-+			{
+ 			{
+-				if (length < dataSize)
 +				// Still pending while it is tried (getVkPipelinesPending never reads it as done before it is).
 +				_job->flags &= ~kStormPipelineOffThread;
 +				::VkPipeline pipeline = stormCreateCached(_job);
 +				if (VK_NULL_HANDLE != pipeline)
-+				{
+ 				{
+-					cachedData = bx::realloc(g_allocator, cachedData, dataSize);
 +					return pipeline;
-+				}
-+
+ 				}
+ 
+-				VK_CHECK(vkGetPipelineCacheData(m_device, cache, &dataSize, cachedData) );
+-				g_callback->cacheWrite(hash, cachedData, (uint32_t)dataSize);
 +				// Not cached: back to the pipeline threads, first.
 +				_job->flags |= kStormPipelineOffThread;
 +				bx::MutexScope lock(m_stormLock);
 +				_job->status = StormPipelineJob::Queued;
 +				stormQueueFront(_job);
 +				m_stormWork.post();
-+			}
+ 			}
  
--				VK_CHECK(vkGetPipelineCacheData(m_device, cache, &dataSize, cachedData) );
--				g_callback->cacheWrite(hash, cachedData, (uint32_t)dataSize);
+-			VK_CHECK(vkMergePipelineCaches(m_device, m_pipelineCache, 1, &cache) );
+-			vkDestroy(cache);
 +			BX_UNUSED(_hash);
 +			bx::MutexScope lock(m_stormLock);
 +			_job->flags |= kStormPipelineDrawWaited;
-+
+ 
+-			if (NULL != cachedData)
 +			if (StormPipelineJob::Queued == _job->status
 +			&&  m_stormQueueHead != _job)
-+			{
+ 			{
+-				bx::free(g_allocator, cachedData);
 +				stormUnqueue(_job);
 +				stormQueueFront(_job);
-+			}
-+
+ 			}
+ 
 +			return VK_NULL_HANDLE;
 +		}
 +
@@ -1047,9 +1071,9 @@ index ad3c95a..7d0bf8d 100644
 +			::VkPipeline pipeline = _job->pipeline;
 +			stormRemovePending(_job); // a promoted prewarm (none for a new job)
 +			stormPipelineCreated(_job);
-+			return pipeline;
-+		}
-+
+ 			return pipeline;
+ 		}
+ 
 +		// Render thread: a draw that cannot wait needs a pending pipeline now. Still queued: created here; being
 +		// created on a pipeline thread: waited for, that one only.
 +		::VkPipeline stormTakeBack(StormPipelineJob* _job, uint32_t _hash)
@@ -1063,10 +1087,8 @@ index ad3c95a..7d0bf8d 100644
 +					_job->status = StormPipelineJob::Running;
 +					taken = true;
 +				}
- 			}
- 
--			VK_CHECK(vkMergePipelineCaches(m_device, m_pipelineCache, 1, &cache) );
--			vkDestroy(cache);
++			}
++
 +			if (taken)
 +			{
 +				_job->flags &= ~kStormPipelineOffThread;
@@ -1076,19 +1098,18 @@ index ad3c95a..7d0bf8d 100644
 +				stormPipelineCreated(_job);
 +				return pipeline;
 +			}
- 
--			if (NULL != cachedData)
++
 +			::VkPipeline pipeline = VK_NULL_HANDLE;
-+			while (VK_NULL_HANDLE == (pipeline = m_pipelineStateCache.find(_hash) ) )
- 			{
--				bx::free(g_allocator, cachedData);
++			while (VK_NULL_HANDLE == (pipeline = m_pipelineStateCache.find(_hash) )
++				&& m_stormRefused.end() == m_stormRefused.find(_hash) )
++			{
 +				m_stormFinished.wait(2);
 +				stormCollectPipelines();
- 			}
- 
- 			return pipeline;
- 		}
- 
++			}
++
++			return pipeline;
++		}
++
 +		// Render thread: takes in what the pipeline threads have finished.
 +		void stormCollectPipelines()
 +		{
@@ -1342,7 +1363,7 @@ index ad3c95a..7d0bf8d 100644
  		void resetDescriptorPools(uint32_t _frame)
  		{
  			for (uint32_t ii = 0; ii < m_numDescriptorPools[_frame]; ++ii)
-@@ -6383,6 +7269,26 @@ VK_IMPORT_DEVICE
+@@ -6383,6 +7287,28 @@ VK_IMPORT_DEVICE
  		SwapChain m_mainSwapChain;
  		uint32_t  m_reset;
  		float m_maxAnisotropy;
@@ -1360,6 +1381,8 @@ index ad3c95a..7d0bf8d 100644
 +		StormPipelineJob** m_stormPendingJobs; // render thread: queued or being created, not collected yet
 +		uint32_t m_stormNumPending;
 +		uint32_t m_stormMaxPending;
++		stl::unordered_set<uint32_t> m_stormRefused; // render thread: pipelines the driver refused, by hash
++		bool m_stormLastRefused = false;             // render thread: the last getPipeline met a refused one
 +		StormRenderPassInfo m_stormRenderPass[128]; // render thread: the render passes getRenderPass made
 +		uint32_t m_stormRenderPassNum = 0;
 +		VkPhysicalDevicePipelineCreationCacheControlFeatures m_stormCacheControlFeatures = {};
@@ -1369,7 +1392,7 @@ index ad3c95a..7d0bf8d 100644
  		bool m_wireframe;
  
  		VkBuffer m_captureBuffer;
-@@ -12042,6 +12948,8 @@ VK_DESTROY
+@@ -12042,6 +12968,8 @@ VK_DESTROY
  			renderDocTriggerCapture();
  		}
  
@@ -1378,7 +1401,7 @@ index ad3c95a..7d0bf8d 100644
  		BGFX_VK_PROFILER_BEGIN_LITERAL("rendererSubmit", kColorFrame);
  
  		int64_t timeBegin = bx::getHPCounter();
-@@ -12727,6 +13635,14 @@ VK_DESTROY
+@@ -12727,6 +13655,14 @@ VK_DESTROY
  						: renderView->m_depthBias
  						;
  
@@ -1393,7 +1416,7 @@ index ad3c95a..7d0bf8d 100644
  					if (pipelineState.valid
  					&&  pipelineState.state           == state
  					&&  pipelineState.rgba            == draw.m_rgba
-@@ -12757,8 +13673,20 @@ VK_DESTROY
+@@ -12757,8 +13693,26 @@ VK_DESTROY
  							, depthControl.m_slopeScale
  							, depthControl.m_clamp
  							, sampleMask
@@ -1403,9 +1426,15 @@ index ad3c95a..7d0bf8d 100644
 +						if (VK_NULL_HANDLE == pipeline)
 +						{
 +							// Storm Engine patch (bgfx-vulkan-pipeline-cache.patch): the draw may wait for its
-+							// pipeline, which the pipeline thread is creating: left out of this frame.
++							// pipeline, which the pipeline thread is creating: left out of this frame. A refused
++							// pipeline's draw is left out for good, waiting for nothing.
 +							pipelineState.valid = false;
 +							currentState.m_stateFlags = ~state;
++							if (m_stormLastRefused)
++							{
++								m_stormLastRefused = false;
++								continue;
++							}
 +							s_stormLastWaitingFrame.store(_render->m_frameNum + 1, std::memory_order_relaxed);
 +							s_stormDrawsLeftOut.fetch_add(1, std::memory_order_relaxed);
 +							continue;
@@ -1414,7 +1443,7 @@ index ad3c95a..7d0bf8d 100644
  						bx::memCopy(pipelineState.layouts, layouts, numStreams*sizeof(layouts[0]) );
  						pipelineState.pipeline        = pipeline;
  						pipelineState.state           = state;
-@@ -13427,6 +14355,67 @@ VK_DESTROY
+@@ -13427,6 +14381,67 @@ VK_DESTROY
  		vk::s_presentHooks = _hooks;
  	}
  
