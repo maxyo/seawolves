@@ -61,7 +61,10 @@ The four containers are kept in the texture cache directory (`DerivedDataShape` 
 backend and `kMaterialCompilerVersion`); a later load reads them on the worker. An entry whose header, size or
 checksum does not match is removed and the material compiled again (logged). Refused, logged once with the material
 and the reason: a lit shading model, refraction, custom data, simple-vertex materials, gradient parameters, texture
-indices that are not 0..n-1, a generated stage glslang refuses. The frame work line counts the materials made ready
+indices that are not 0..n-1, a texture or parameter name that is not an identifier of at most 64 characters, code over
+8 KiB or asking for a GLSL extension, a generated stage glslang refuses. A shader the OpenGL ES driver refuses all the
+same is logged with the material's name and its program draws nothing; on Vulkan a pipeline the driver refuses still
+ends the game (bgfx's fatal). The frame work line counts the materials made ready
 (`efk_materials`, `efk_materials_cached`) and the workers' milliseconds on them (`efk_material_ms`).
 
 ## Textures

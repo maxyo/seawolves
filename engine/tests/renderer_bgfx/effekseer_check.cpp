@@ -393,6 +393,7 @@ TEST_CASE("a material out of the bounds of the game's own is refused by name and
         {"a parameter name that is not an identifier", "", "inv param", "inv_tex0"},
         {"a texture name of 300 characters", "", "inv_param0", std::string(300, 't')},
         {"code over 8 KiB", long_code, "inv_param0", "inv_tex0"},
+        {"code that asks for an extension", "#extension GL_EXT_YUV_target : require\n", "inv_param0", "inv_tex0"},
     };
     for (const auto &c : cases)
     {

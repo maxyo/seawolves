@@ -529,6 +529,9 @@ bool is_name(std::string_view name)
 
 std::string MaterialRefusal(const Effekseer::MaterialFile &file)
 {
+    // A driver may refuse an extension glslang accepts (none of the game's materials asks for one).
+    if (std::strstr(file.GetGenericCode(), "#extension"))
+        return "its code asks for a GLSL extension";
     if (std::strlen(file.GetGenericCode()) > kMaxGenericCode)
         return "its code is longer than " + std::to_string(kMaxGenericCode) + " bytes";
     for (int32_t i = 0; i < file.GetTextureCount(); ++i)

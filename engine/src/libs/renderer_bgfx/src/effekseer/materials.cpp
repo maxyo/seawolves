@@ -191,6 +191,9 @@ void MaterialLoader::attach(Pending &pending)
         const bgfx::ShaderHandle vsh = bgfx::createShader(bgfx::copy(vs.data(), uint32_t(vs.size())));
         const bgfx::ShaderHandle fsh = bgfx::createShader(bgfx::copy(fs.data(), uint32_t(fs.size())));
         const std::string label = pending.name + (model ? " (model)" : " (sprite)");
+        // The name a driver's refusal of the shader is reported with.
+        bgfx::setName(vsh, label.c_str(), int32_t(label.size()));
+        bgfx::setName(fsh, label.c_str(), int32_t(label.size()));
         programs[model] = EffekseerRendererBGFX::CreateMaterialShader(
             renderer_, {vsh.idx}, {fsh.idx}, uniforms.vertex_size, uniforms.pixel_size, vertex.data(),
             int(vertex.size()), pixel.data(), int(pixel.size()), sampler_bindings.data(), int(sampler_bindings.size()),

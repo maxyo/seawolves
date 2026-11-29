@@ -377,6 +377,14 @@ void ProgramCache::fatal(const char *file, uint16_t line, bgfx::Fatal::Enum code
         render::Log().warn("bgfx debug check ({}:{}): {}", file, line, str);
         return;
     }
+    // A shader the OpenGL driver refuses to compile (an Effekseer material made at run time, or a driver's own defect
+    // in one of ours): the backend leaves its program unlinked and its draws draw nothing (bgfx-program-parallel-link
+    // .patch); the game goes on.
+    if (code == bgfx::Fatal::InvalidShader && !vulkan_)
+    {
+        render::Log().error("bgfx: the driver refused a shader, its draws are not drawn ({}:{}): {}", file, line, str);
+        return;
+    }
     // At error level (error.log flushes at once, before the abort below), and on Vulkan recorded for this driver:
     // a driver that ended the game once is not started on Vulkan again (Context::vulkan_failed).
     render::Log().error("bgfx FATAL ({}:{}): {}", file, line, str);
