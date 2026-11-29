@@ -62,6 +62,8 @@ native void SceneSweepVariant(int index);
 native float SceneSweepVariantHour();
 native float SceneSweepVariantLook();
 native float SceneSweepVariantLookUp();
+native string SceneSweepVariantAt(int part);
+native float SceneSweepVariantBack();
 native int SceneSweepVariantReady();
 native string SceneSweepVariantProblem();
 native float SceneSweepVariantAbove();
@@ -189,6 +191,23 @@ void SceneSweep_Quit()
 void SceneSweep_ApplyVariant(int index)
 {
 	SceneSweepVariant(index);
+	// at=<group>.<locator>: the hero stands at that locator of the location (before look= places the camera by him).
+	string atGroup = SceneSweepVariantAt(0);
+	if(atGroup != "")
+	{
+		string atLocator = SceneSweepVariantAt(1);
+		if(ssKind != "loc")
+		{
+			SceneSweep_Fail("at=" + atGroup + "." + atLocator + ": only a location places the hero at a locator");
+			return;
+		}
+		if(SendMessage(pchar, "lssl", 30212, atGroup, atLocator, 1) == 0) // MSG_CHARACTER_TELEPORT_TO_LOCATOR
+		{
+			SceneSweep_Fail("at=" + atGroup + "." + atLocator + ": the location has no such locator");
+			return;
+		}
+		SceneSweepEvent("variant " + index + " at " + atGroup + "." + atLocator);
+	}
 	// look=<degrees>: in a location, from 6 m above the hero and 4 m behind him towards that azimuth (from +x towards
 	// +z), 25 m ahead and 4 m above his feet.
 	float look = SceneSweepVariantLook();
@@ -202,7 +221,13 @@ void SceneSweep_ApplyVariant(int index)
 		{
 			// look_up=<degrees>: from 1 m behind the hero at eye height, the view raised by that elevation.
 			float e = up * PI / 180.0;
-			locCameraFromToPos(x - cos(a), y + 1.7, z - sin(a), true, x + 25.0 * cos(e) * cos(a), y + 1.7 + 25.0 * sin(e), z + 25.0 * cos(e) * sin(a));
+			float dx = cos(e) * cos(a);
+			float dy = sin(e);
+			float dz = cos(e) * sin(a);
+			// back=<m>: the eye stands that far back along the view, as the game's follow camera looks over the hero.
+			float back = SceneSweepVariantBack();
+			if(back >= 0.0) locCameraFromToPos(x - back * dx, y + 1.7 - back * dy, z - back * dz, true, x + 25.0 * dx, y + 1.7 + 25.0 * dy, z + 25.0 * dz);
+			else locCameraFromToPos(x - cos(a), y + 1.7, z - sin(a), true, x + 25.0 * dx, y + 1.7 + 25.0 * dy, z + 25.0 * dz);
 		}
 		else
 		{

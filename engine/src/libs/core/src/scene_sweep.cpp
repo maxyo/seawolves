@@ -66,6 +66,8 @@ struct Variant
     float hour = -1.0f;                      // hour=<h>: the script sets the game's time of day (-1: as it is)
     float look = -1.0f;                      // look=<degrees>: the location camera's azimuth (-1: the game's camera)
     float look_up = -100.0f;                 // look_up=<degrees>: from the hero's eyes, raised by that (-100: unset)
+    float back = -1.0f;                      // back=<m>: ... from this far back along the view (-1: 1 m level behind)
+    std::string at_group, at_locator;        // at=<group>.<locator>: the hero stands at that locator of the location
     float above = -1.0f;              // above=<m>: a sea scene's camera this high over the water (-1: the game's)
     float away = 0.0f;                // away=<m>: ... and this far from the hero's ship, back from where it looks
     int after = -1;                   // after=<ms>: the capture this long after the variant draws (-1: --settle)
@@ -258,6 +260,32 @@ uint32_t variantLookUp(VS_STACK *stack)
     if (!result)
         return IFUNCRESULT_FAILED;
     result->Set(currentVariant >= 0 ? variants[currentVariant].look_up : -100.0f);
+    return IFUNCRESULT_OK;
+}
+
+// The current variant's back=<m>, -1 when unset.
+uint32_t variantBack(VS_STACK *stack)
+{
+    auto *result = static_cast<VDATA *>(stack->Push());
+    if (!result)
+        return IFUNCRESULT_FAILED;
+    result->Set(currentVariant >= 0 ? variants[currentVariant].back : -1.0f);
+    return IFUNCRESULT_OK;
+}
+
+// The current variant's at=<group>.<locator>: the group (part 0) or the locator (part 1), empty when unset.
+uint32_t variantAt(VS_STACK *stack)
+{
+    auto *part = static_cast<VDATA *>(stack->Pop());
+    if (!part)
+        return IFUNCRESULT_FAILED;
+    int32_t value = 0;
+    part->Get(value);
+    auto *result = static_cast<VDATA *>(stack->Push());
+    if (!result)
+        return IFUNCRESULT_FAILED;
+    const Variant *current = currentVariant >= 0 ? &variants[currentVariant] : nullptr;
+    result->Set(current ? (value == 0 ? current->at_group : current->at_locator) : std::string());
     return IFUNCRESULT_OK;
 }
 
@@ -583,8 +611,8 @@ float variantNumber(const std::string &text, const std::string &item, size_t pre
     return value;
 }
 
-// One entry of STORM_SCENE_SWEEP_VARIANTS: its wait=, hour=, look=, look_up=, above=, away=, press= and after= items
-// are the sweep's, the rest goes to the renderer.
+// One entry of STORM_SCENE_SWEEP_VARIANTS: its wait=, hour=, look=, look_up=, back=, at=, above=, away=, press= and
+// after= items are the sweep's, the rest goes to the renderer.
 Variant parseVariant(const std::string &text)
 {
     Variant variant;
@@ -603,6 +631,16 @@ Variant parseVariant(const std::string &text)
             variant.look_up = variantNumber(text, item, 8, -89.0f, 89.0f, "an elevation -89..89 (e.g. look_up=60)");
         else if (has("above="))
             variant.above = variantNumber(text, item, 6, 1.0f, 3000.0f, "a height 1..3000 m (e.g. above=30)");
+        else if (has("back="))
+            variant.back = variantNumber(text, item, 5, 0.0f, 50.0f, "a distance 0..50 m (e.g. back=3.5)");
+        else if (has("at="))
+        {
+            const size_t dot = item.find('.', 3);
+            if (dot == std::string::npos || dot == 3 || dot + 1 == item.size())
+                refuseVariant(text, "at= wants a locator of the location as group.name (e.g. at=reload.reload7)");
+            variant.at_group = item.substr(3, dot - 3);
+            variant.at_locator = item.substr(dot + 1);
+        }
         else if (has("away="))
             variant.away = variantNumber(text, item, 5, 0.0f, 3000.0f, "a distance 0..3000 m (e.g. away=60)");
         else if (has("after="))
@@ -626,6 +664,8 @@ Variant parseVariant(const std::string &text)
         else
             variant.options += (variant.options.empty() ? "" : ",") + item;
     }
+    if (variant.back >= 0.0f && variant.look_up < -90.0f)
+        refuseVariant(text, "back= moves the eye camera of look_up=: give both");
     if (variant.away > 0.0f && variant.above < 0.0f)
         refuseVariant(text, "away= places the sea camera of above=: give both");
     return variant;
@@ -696,6 +736,8 @@ class SceneSweepLibrary : public SCRIPT_LIBRIARY
         registerFunction("SceneSweepVariantHour", "float", 0, variantHour);
         registerFunction("SceneSweepVariantLook", "float", 0, variantLook);
         registerFunction("SceneSweepVariantLookUp", "float", 0, variantLookUp);
+        registerFunction("SceneSweepVariantAt", "string", 1, variantAt);
+        registerFunction("SceneSweepVariantBack", "float", 0, variantBack);
         registerFunction("SceneSweepVariantReady", "int", 0, variantReady);
         registerFunction("SceneSweepVariantProblem", "string", 0, variantProblem);
         registerFunction("SceneSweepWindowComplete", "int", 0, windowComplete);

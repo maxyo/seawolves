@@ -87,7 +87,10 @@ products are reported in `report.json` (`background`) unless the variant waits f
 - `look=<degrees>` (0..360, locations): instead of following the hero, the camera stands 6 m above him and 4 m behind
   and looks towards that azimuth (from +x towards +z), at a point 25 m ahead and 4 m above his feet.
   With `look_up=<degrees>` (-89..89) it stands 1 m behind him at eye height (1.7 m) and looks along that azimuth
-  raised by that elevation (under a tree: its crown from below).
+  raised by that elevation (under a tree: its crown from below); `back=<metres>` moves that eye back along the view,
+  through the hero's eyes (`look_up=-15,back=3.5`: about the game's follow camera).
+- `at=<group>.<locator>` (locations): the hero stands at that locator of the location (e.g. `at=reload.reload7`, the
+  church door), the place `look=` then views from; a locator the location does not have fails the scene.
 - `above=<metres>` (sea scenes): the free camera stands that high over the water above the hero's ship (with
   `away=<metres>`, that far back from it) and looks along `look=` from the ship's bow (clockwise from above) raised by
   `look_up=` (-89: straight down); it follows the ship. A variant without it has the game's camera; there `look=`
