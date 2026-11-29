@@ -1,7 +1,7 @@
 # Effekseer on bgfx
 
-Effects in the Effekseer format (`.efkefc` with its `.efkmodel` models, `.efkmat` materials, PNG and TGA textures and
-curves), played and
+Effects in the Effekseer format (`.efkefc` with its `.efkmodel` models, `.efkmat` materials, PNG, TGA and BC7 DDS
+textures and curves), played and
 drawn by the renderer; the engine's side is `include/storm/render/effekseer.hpp` and `src/effekseer/`, the game's side
 the `Effects` entity (`libs/effects`).
 
@@ -65,7 +65,7 @@ indices that are not 0..n-1, a generated stage glslang refuses. The frame work l
 
 ## Textures
 
-An effect texture (PNG or TGA) is decoded once by Effekseer's decoders and made in the format of the GPU's tier for the
+An effect texture (PNG or TGA, or a DDS of BC7 blocks, decoded by bimg) is decoded once and made in the format of the GPU's tier for the
 game's own DXT textures (`shim::compressed_2d_format`): BC1/BC3 on GPUs with S3TC, ETC2 RGB/RGBA elsewhere (alpha when
 any texel is not opaque), with its whole mip chain (linear light), on a texture worker; until then it is drawn as RGBA8
 without mips. The compressed copy is kept in the texture cache (key: the file's bytes and the tier), so a later load

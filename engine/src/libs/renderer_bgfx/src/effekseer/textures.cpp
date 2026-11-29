@@ -10,6 +10,8 @@
 #include <EffekseerRendererCommon/EffekseerRenderer.TGATextureLoader.h>
 
 #include <bgfx/bgfx.h>
+#include <bimg/bimg.h>
+#include <bx/allocator.h>
 
 #include <cstring>
 
@@ -47,6 +49,55 @@ bool png_size(const std::vector<uint8_t> &file, uint32_t &width, uint32_t &heigh
     width = be32(16);
     height = be32(20);
     return width > 0 && height > 0;
+}
+
+bool is_dds(const std::vector<uint8_t> &file)
+{
+    return file.size() >= 128 && std::memcmp(file.data(), "DDS ", 4) == 0;
+}
+
+// The size in a DDS header, for the same cache lookup.
+bool dds_size(const std::vector<uint8_t> &file, uint32_t &width, uint32_t &height)
+{
+    if (!is_dds(file))
+        return false;
+    std::memcpy(&height, file.data() + 12, 4);
+    std::memcpy(&width, file.data() + 16, 4);
+    return width > 0 && height > 0;
+}
+
+// The top level of a BC7 DDS (Caribbean Legend's six-way smoke maps) as RGBA8, or empty with the reason logged. The
+// image then takes the PNG's path: compressed for the GPU's tier with its chain rebuilt, cached.
+std::vector<uint8_t> decode_dds(const std::vector<uint8_t> &file, const std::string &name, uint32_t &width,
+                                uint32_t &height)
+{
+    static bx::DefaultAllocator allocator;
+    bimg::ImageContainer image;
+    if (!bimg::imageParse(image, file.data(), uint32_t(file.size())))
+    {
+        Log().error("effekseer: texture {}: a DDS file bimg cannot read", name);
+        return {};
+    }
+    bimg::ImageMip mip;
+    if (image.m_format != bimg::TextureFormat::BC7 || image.m_depth > 1 || image.m_cubeMap ||
+        !bimg::imageGetRawData(image, 0, 0, file.data(), uint32_t(file.size()), mip))
+    {
+        Log().error("effekseer: texture {}: a DDS of format {} ({}x{}); effect textures read only BC7 from DDS", name,
+                    bimg::getName(image.m_format), image.m_width, image.m_height);
+        return {};
+    }
+    width = image.m_width;
+    height = image.m_height;
+    // The decoder writes whole 4x4 blocks; the visible width x height part is kept.
+    const uint32_t aligned_width = (width + 3) / 4 * 4, aligned_height = (height + 3) / 4 * 4;
+    std::vector<uint8_t> blocks(size_t(aligned_width) * aligned_height * 4);
+    bimg::imageDecodeToRgba8(&allocator, blocks.data(), mip.m_data, aligned_width, aligned_height, aligned_width * 4,
+                             bimg::TextureFormat::BC7);
+    std::vector<uint8_t> rgba(size_t(width) * height * 4);
+    for (uint32_t y = 0; y < height; ++y)
+        std::memcpy(rgba.data() + size_t(y) * width * 4, blocks.data() + size_t(y) * aligned_width * 4,
+                    size_t(width) * 4);
+    return rgba;
 }
 
 bgfx::TextureHandle from_ktx(const tex::Blob &ktx, const std::string &name)
@@ -114,7 +165,7 @@ Effekseer::TextureRef TextureLoader::load(const std::vector<uint8_t> &file, cons
     const bool bc = opaque_format == tex::GpuFormat::Bc1;
     const uint64_t key = tex::hash64(file.data(), file.size(), (bc ? kKeySeedBc : kKeySeedEtc2) + tex::kEncoderVersion);
     uint32_t width = 0, height = 0;
-    if (opaque_format && png_size(file, width, height))
+    if (opaque_format && (png_size(file, width, height) || dds_size(file, width, height)))
     {
         const tex::Layout layout{tex::DxtFormat::Bc1, width, height, 1, 1};
         if (const std::optional<tex::Blob> ktx = service.lookup(key, layout))
@@ -149,9 +200,11 @@ Effekseer::TextureRef TextureLoader::load(const std::vector<uint8_t> &file, cons
             rgba = std::move(tga.GetData());
         }
     }
+    else if (is_dds(file))
+        rgba = decode_dds(file, name, width, height);
     else
     {
-        Log().error("effekseer: texture {}: not a PNG or TGA image", name);
+        Log().error("effekseer: texture {}: not a PNG, TGA or DDS image", name);
         return nullptr;
     }
     if (rgba.empty() || rgba.size() != size_t(width) * height * 4)

@@ -452,7 +452,9 @@ TEST_CASE("every effect of an installed game loads, plays and draws", "[.corpus]
     Scene &s = scene();
     s.unload_all();
     efk::SetFileReader([&files](const std::string &path) -> std::optional<std::vector<uint8_t>> {
-        const auto found = files.find(storm::ResourceKey(path));
+        // Effects name files relative to their own folder ("../SixWaySmoke/x.efkmat"), as the game's file service
+        // resolves them.
+        const auto found = files.find(storm::ResourceKey(fs::path(path).lexically_normal().generic_string()));
         if (found == files.end())
             return std::nullopt;
         std::ifstream file(found->second, std::ios::binary);
