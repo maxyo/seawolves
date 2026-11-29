@@ -205,4 +205,11 @@ int32_t Walk(const RouteWorld &world, int32_t node, const glm::vec3 &from, glm::
 std::vector<RoutePoint> ActionSpots(const RouteWorld &world, const RoutePoint &goal, const glm::vec3 &character,
                                     float actionRadius, float heightTolerance);
 
+// A way to `goal` that a leg at a time passes `legSafe` (Caribbean Legend's way back round the enemies when the direct
+// one passes by one): a search over a grid of `cell` on the walking patch and between the props, at most `maxNodes`
+// places looked at; the goal last. Empty when there is none within the budget.
+std::vector<RoutePoint> GuardedRoute(const RouteWorld &world, const RoutePoint &from, const RoutePoint &goal,
+                                     float cell, int32_t maxNodes,
+                                     const std::function<bool(const glm::vec3 &, const glm::vec3 &)> &legSafe);
+
 } // namespace storm::location

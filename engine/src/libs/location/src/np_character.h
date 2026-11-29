@@ -10,7 +10,10 @@
 #include "fight_rules.hpp"
 #include "npc_tactics.hpp"
 
+#include <optional>
+#include <span>
 #include <string_view>
+#include <vector>
 
 class NPCharacter : public AICharacter
 {
@@ -221,6 +224,30 @@ class NPCharacter : public AICharacter
     storm::location::TargetMemory orderTarget;
     float orderMoveRetry = 0.0f;
     std::string_view orderLabel; // the last decision, for the debug view; empty without an order
+    // The escape of an ordered officer from the enemies aimed at it, and its exit probes
+    storm::location::EscapeState escape;
+    storm::location::ExitCheck exitCheck;
+    entid_t escapeThreat{};
+    float escapeNearest = 0.0f; // m to the nearest threat at the last scan
+    std::vector<storm::location::Threat> GatherThreats(std::span<NPCharacter *const> enemies,
+                                                       std::vector<NPCharacter *> &who) const;
+    // The exit probes and the escape before the order's own move: what UpdateOfficerOrder answers when they handle
+    // the frame.
+    std::optional<bool> UpdateBreakAway(float dltTime, const storm::location::OrderSituation &situation,
+                                        std::span<NPCharacter *const> enemies);
+    std::optional<bool> UpdateEscape(float dltTime, const storm::location::OrderZone &zone,
+                                     std::span<NPCharacter *const> enemies);
+    void PlanEscape(const storm::location::OrderZone &zone, std::span<const glm::vec3> threats);
+    void FollowEscapeRoute(const storm::location::OrderZone &zone, std::span<const glm::vec3> threats);
+    bool NextGuardedWaypoint(const glm::vec3 &goal, std::span<const glm::vec3> threats, glm::vec3 &waypoint);
+    bool WaySafe(const glm::vec3 &from, const glm::vec3 &to, std::span<const glm::vec3> threats, float level);
+    bool EscapeDodge(const storm::location::OrderZone &zone, std::span<const glm::vec3> threats);
+    std::optional<bool> CheckNoExit(float dltTime, const storm::location::OrderZone &zone,
+                                    std::span<NPCharacter *const> enemies);
+    // Fights `threat` where it stands (none: stands); answers whether the order handled the frame.
+    bool HoldGround(NPCharacter *threat);
+    void ResetEscape();
+    bool Dodging() const;
     // NPC sprint
     bool canSprint = false;         // its scripts set chr_ai.type.can_sprint
     float sprintEnergyCost = -1.0f; // NPC_Event_GetSprintEnergyCost; negative: none

@@ -2,6 +2,7 @@
 
 #include "string_compare.hpp"
 
+#include <algorithm>
 #include <cmath>
 
 namespace storm::location
@@ -159,6 +160,193 @@ bool DecideSprint(const SprintSituation &s, const SprintTuning &t)
     if (s.distanceSquared < t.stopDist * t.stopDist)
         return false;
     return !s.fightMode || (s.energyCost >= 0.0f && s.energy > s.energyCost * t.stopEnergy);
+}
+
+float SegmentDistanceSquared(const glm::vec3 &point, const glm::vec3 &from, const glm::vec3 &to)
+{
+    const float sx = to.x - from.x;
+    const float sz = to.z - from.z;
+    const float px = point.x - from.x;
+    const float pz = point.z - from.z;
+    const float length = sx * sx + sz * sz;
+    const float t = length <= 0.0001f ? 0.0f : std::clamp((px * sx + pz * sz) / length, 0.0f, 1.0f);
+    const float dx = px - t * sx;
+    const float dz = pz - t * sz;
+    return dx * dx + dz * dz;
+}
+
+bool EscapeEligible(const OrderSituation &situation, const OrderState &state, const TacticalTuning &tuning)
+{
+    const OrderZone zone = ZoneOf(situation);
+    if (!situation.combat || !zone.active || (situation.hasTarget && !state.returning))
+        return false;
+    return state.returning || DistanceSquared(situation.self, zone.centre) > tuning.escapeStartDistanceSquared;
+}
+
+bool ExitCheckEligible(const OrderSituation &situation, const OrderState &state, bool noExitHeld,
+                       const TacticalTuning &tuning)
+{
+    const OrderZone zone = ZoneOf(situation);
+    if (!situation.combat || !zone.active)
+        return false;
+    return state.returning || noExitHeld ||
+           (!situation.hasTarget && DistanceSquared(situation.self, zone.centre) > tuning.escapeStartDistanceSquared);
+}
+
+ThreatScan ScanThreats(std::span<const Threat> threats, const glm::vec3 &self, float level, const EscapeTuning &t)
+{
+    ThreatScan scan;
+    scan.nearestSquared = t.threatDistance * t.threatDistance;
+    float best = -1.0f;
+    for (size_t i = 0; i < threats.size(); i++)
+    {
+        const Threat &threat = threats[i];
+        const float distance = PlaneDistanceSquared(threat.position, self);
+        if (std::fabs(threat.position.y - self.y) > level || distance > t.threatDistance * t.threatDistance)
+            continue;
+        scan.near.push_back(i);
+        scan.nearestSquared = std::min(scan.nearestSquared, distance);
+        float urgency = 0.0f;
+        if (threat.strike != Threat::Strike::none && distance < t.strikeDistance * t.strikeDistance)
+            urgency = threat.strike == Threat::Strike::breakAttack ? t.breakUrgency : t.attackUrgency;
+        const float score = 1.0f / (distance + t.distanceScoreBias) + urgency;
+        if (score > best)
+        {
+            best = score;
+            scan.chosen = i;
+        }
+    }
+    return scan;
+}
+
+std::vector<EscapeStep> EscapeSteps(const glm::vec3 &self, float facing, const glm::vec3 &goal,
+                                    std::span<const glm::vec3> threats, const EscapeTuning &t)
+{
+    std::vector<EscapeStep> steps;
+    const float gx = goal.x - self.x;
+    const float gz = goal.z - self.z;
+    const float toGoal = std::sqrt(gx * gx + gz * gz);
+    for (int32_t i = 0; i < t.planDirections; i++)
+    {
+        const float angle = facing + 6.2831855f / static_cast<float>(t.planDirections) * static_cast<float>(i);
+        const glm::vec3 step(std::sin(angle) * t.stepDistance, 0.0f, std::cos(angle) * t.stepDistance);
+        float score = toGoal > 0.01f ? (gx * step.x + gz * step.z) * t.goalScoreWeight / toGoal : 0.0f;
+        for (const glm::vec3 &threat : threats)
+        {
+            const glm::vec3 rel(threat.x - self.x, 0.0f, threat.z - self.z);
+            float term =
+                (std::hypot(rel.x - step.x, rel.z - step.z) - std::hypot(rel.x, rel.z)) * t.separationScoreWeight;
+            if (SegmentDistanceSquared(rel, {}, step) < t.threatClearance * t.threatClearance)
+                term -= t.threatCrossingPenalty;
+            score += term;
+        }
+        steps.push_back({self + step, score});
+    }
+    std::stable_sort(steps.begin(), steps.end(),
+                     [](const EscapeStep &a, const EscapeStep &b) { return a.score > b.score; });
+    return steps;
+}
+
+bool PathAvoidsThreats(const glm::vec3 &from, std::span<const glm::vec3> points, std::span<const glm::vec3> threats,
+                       float clearance, float level, int32_t maxSteps)
+{
+    glm::vec3 a = from;
+    for (size_t leg = 0; leg < points.size() && leg < static_cast<size_t>(maxSteps); leg++)
+    {
+        const glm::vec3 &b = points[leg];
+        for (const glm::vec3 &threat : threats)
+        {
+            if (threat.y < std::min(a.y, b.y) - level || threat.y > std::max(a.y, b.y) + level)
+                continue;
+            const float rx = threat.x - a.x;
+            const float rz = threat.z - a.z;
+            const bool ahead = (b.x - a.x) * rx + (b.z - a.z) * rz > 0.0f;
+            if ((rx * rx + rz * rz >= clearance * clearance || ahead) &&
+                SegmentDistanceSquared(threat, a, b) < clearance * clearance)
+                return false;
+        }
+        a = b;
+    }
+    return true;
+}
+
+bool HasLocalExit(const glm::vec3 &self, std::span<const glm::vec3> enemies, const TacticalTuning &tactical,
+                  float threatClearance, const std::function<bool(const glm::vec3 &)> &reach)
+{
+    if (enemies.empty())
+        return true;
+    for (int32_t i = 0; i < tactical.exitDirections; i++)
+    {
+        const float angle = 6.2831855f * static_cast<float>(i) / static_cast<float>(tactical.exitDirections);
+        const float sn = std::sin(angle);
+        const float cs = std::cos(angle);
+        const glm::vec3 end = self + glm::vec3(sn, 0.0f, cs) * tactical.exitDistance;
+        bool blocked = false;
+        for (const glm::vec3 &enemy : enemies)
+            blocked = blocked || ((enemy.x - self.x) * sn + (enemy.z - self.z) * cs > 0.0f &&
+                                  SegmentDistanceSquared(enemy, self, end) < threatClearance * threatClearance);
+        if (blocked)
+            continue;
+        const glm::vec3 side = glm::vec3(-cs, 0.0f, sn) * (tactical.exitPatchWidth * 0.5f);
+        if (reach(end) && (reach(end + side) || reach(end - side)))
+            return true;
+    }
+    return false;
+}
+
+bool UpdateExitCheck(ExitCheck &check, float dltTime, const std::function<bool()> &probe, const TacticalTuning &tuning)
+{
+    check.untilCheck -= dltTime;
+    if (check.untilCheck > 0.0f)
+        return check.noExit;
+    check.untilCheck = tuning.exitCheckInterval;
+    if (!probe())
+    {
+        check.noExit = true;
+        check.clearChecks = 0;
+    }
+    else if (!check.noExit || ++check.clearChecks >= tuning.exitClearChecks)
+    {
+        check.noExit = false;
+        check.clearChecks = 0;
+    }
+    return check.noExit;
+}
+
+DodgeChoice ChooseDodge(const glm::vec3 &self, float facing, const std::array<bool, 3> &available,
+                        const glm::vec3 &towards, float probeDistance,
+                        const std::function<bool(const glm::vec3 &landing)> &passes)
+{
+    constexpr std::array<Dodge, 3> kinds = {Dodge::back, Dodge::left, Dodge::right};
+    constexpr std::array<float, 5> sideAngles = {90.0f, 80.0f, 100.0f, 70.0f, 110.0f};
+    const float sn = std::sin(facing);
+    const float cs = std::cos(facing);
+    DodgeChoice best;
+    float bestDistance = 0.0f;
+    for (size_t k = 0; k < kinds.size(); k++)
+    {
+        if (!available[k])
+            continue;
+        const float side = kinds[k] == Dodge::left ? -1.0f : 1.0f;
+        const size_t tries = kinds[k] == Dodge::back ? 1 : sideAngles.size();
+        for (size_t a = 0; a < tries; a++)
+        {
+            const float radians = sideAngles[a] * 0.017453292f;
+            const float lx = kinds[k] == Dodge::back ? 0.0f : std::sin(radians) * side;
+            const float lz = kinds[k] == Dodge::back ? -1.0f : std::cos(radians);
+            const glm::vec3 landing = self + glm::vec3(cs * lx + sn * lz, 0.0f, cs * lz - sn * lx) * probeDistance;
+            if (!passes(landing))
+                continue;
+            const float distance = DistanceSquared(landing, towards);
+            if (best.dodge == Dodge::none || distance < bestDistance)
+            {
+                best = {kinds[k], landing};
+                bestDistance = distance;
+            }
+            break;
+        }
+    }
+    return best;
 }
 
 } // namespace storm::location

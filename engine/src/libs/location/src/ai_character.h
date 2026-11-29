@@ -7,6 +7,8 @@
 #include "character.h"
 #include "npc_navigation.hpp"
 
+#include <optional>
+
 class AICharacter : public Character
 {
   protected:
@@ -110,6 +112,8 @@ class AICharacter : public Character
     bool FindRoute();
     // Find the pushing forces
     void CalcRepulsionForces();
+    // A run-away cut short by a prop: the way to a free place beyond the escape radius; false when there is none.
+    bool EscapeAroundProps(const glm::vec3 &away);
   protected:
     // Current command
     Command command;
@@ -134,4 +138,7 @@ class AICharacter : public Character
     glm::vec3 actionGoal{};
     std::vector<storm::location::RoutePoint> actionSpots;
     size_t actionSpot = 0;
+    // The run-away's place to go round the props, and how many places it has tried for it.
+    std::optional<glm::vec3> escapePoint;
+    int32_t escapeTries = 0;
 };

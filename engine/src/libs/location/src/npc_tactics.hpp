@@ -3,14 +3,18 @@
 // never set the attribute never reaches this code.
 #pragma once
 
+#include "locomotion.hpp"
 #include "npc_tuning.hpp"
 
 #include <glm/vec3.hpp>
 
+#include <array>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <span>
 #include <string_view>
+#include <vector>
 
 namespace storm::location
 {
@@ -119,5 +123,110 @@ struct SprintSituation
     float energy = 0.0f;      // chr_ai.energy
 };
 bool DecideSprint(const SprintSituation &situation, const SprintTuning &tuning);
+
+// The squared distance on the plane from `point` to the segment from `from` to `to`.
+float SegmentDistanceSquared(const glm::vec3 &point, const glm::vec3 &from, const glm::vec3 &to);
+
+// An ordered officer out of its zone, or far from its centre with no target, breaks away from the enemies aimed at it
+// before it walks back: the escape of Caribbean Legend's engine.
+bool EscapeEligible(const OrderSituation &situation, const OrderState &state, const TacticalTuning &tuning);
+// The exit probes run in the same frames, and while a missing exit is held.
+bool ExitCheckEligible(const OrderSituation &situation, const OrderState &state, bool noExitHeld,
+                       const TacticalTuning &tuning);
+
+// An enemy whose fight or attack is aimed at the officer.
+struct Threat
+{
+    enum class Strike : uint8_t
+    {
+        none,
+        attack,     // an attack action at the officer
+        breakAttack // a break attack at it
+    };
+    glm::vec3 position{};
+    Strike strike = Strike::none;
+};
+
+struct ThreatScan
+{
+    std::optional<size_t> chosen; // the most pressing
+    std::vector<size_t> near;     // within the threat distance and on the officer's level
+    float nearestSquared = 0.0f;  // on the plane; the threat distance squared when none is near
+};
+
+// Nearer is more pressing, an attack within the strike distance more still (a break attack most).
+ThreatScan ScanThreats(std::span<const Threat> threats, const glm::vec3 &self, float level, const EscapeTuning &tuning);
+
+// A step of the escape away from the threats: one per planned direction round the officer's facing, scored by the way
+// towards the goal, the distance it puts between the officer and each threat and a penalty for passing by one;
+// best first.
+struct EscapeStep
+{
+    glm::vec3 position{};
+    float score = 0.0f;
+};
+std::vector<EscapeStep> EscapeSteps(const glm::vec3 &self, float facing, const glm::vec3 &goal,
+                                    std::span<const glm::vec3> threats, const EscapeTuning &tuning);
+
+// Whether a way through `points` from `from` keeps `clearance` from every threat on its level (a threat close behind
+// the walker does not count); only its first `maxSteps` legs are looked at.
+bool PathAvoidsThreats(const glm::vec3 &from, std::span<const glm::vec3> points, std::span<const glm::vec3> threats,
+                       float clearance, float level, int32_t maxSteps);
+
+// The escape's state between frames.
+enum class EscapeMode : uint8_t
+{
+    none,
+    run,        // runs along its waypoint
+    turn,       // walks while it turns to the waypoint, a run follows
+    holdGround, // fights the threat where it stands until the next plan
+    dodge       // a dodge it asked for plays
+};
+
+struct EscapeState
+{
+    EscapeMode mode = EscapeMode::none;
+    bool following = false; // the last plan went the way back to the centre (not a local step)
+    float untilScan = 0.0f;
+    float untilPlan = 0.0f;
+    float dodgeCooldown = 0.0f;
+    float untilIntent = 0.0f; // the next roll of the defence intent
+    bool defenceIntent = false;
+    float stall = 0.0f; // s moving less than the progress distance
+    glm::vec3 progressFrom{};
+    std::vector<glm::vec3> route; // the way round the threats back to the centre, when the direct one is cut
+    size_t routeNext = 0;
+    glm::vec3 routeGoal{};
+    float untilRoute = 0.0f;
+};
+
+// The officer cannot step away from the enemies close round it: Caribbean Legend's exit probes, a ring of short steps
+// of which none is open on the walking patch or each passes by an enemy. Held until enough probes in a row find one.
+struct ExitCheck
+{
+    bool noExit = false;
+    int32_t clearChecks = 0;
+    float untilCheck = 0.0f;
+};
+
+// Whether one of the ring's steps from `self` is open; `reach` answers whether the walk from `self` ends there on the
+// patch. No enemy: open.
+bool HasLocalExit(const glm::vec3 &self, std::span<const glm::vec3> enemies, const TacticalTuning &tactical,
+                  float threatClearance, const std::function<bool(const glm::vec3 &)> &reach);
+
+// Advances the check; `probe` runs it when its interval is out. Answers whether the officer fights in place.
+bool UpdateExitCheck(ExitCheck &check, float dltTime, const std::function<bool()> &probe, const TacticalTuning &tuning);
+
+// The dodge Caribbean Legend's engine picks when a threat is about to strike: of the backstep and the two sidesteps
+// the character may play, the one whose landing passes `passes` and lies nearest to `towards`. The backstep is probed
+// straight back, a sidestep at 90, 80, 100, 70 and 110 degrees from ahead to its side, `probeDistance` away.
+struct DodgeChoice
+{
+    Dodge dodge = Dodge::none;
+    glm::vec3 landing{};
+};
+DodgeChoice ChooseDodge(const glm::vec3 &self, float facing, const std::array<bool, 3> &available,
+                        const glm::vec3 &towards, float probeDistance,
+                        const std::function<bool(const glm::vec3 &landing)> &passes);
 
 } // namespace storm::location

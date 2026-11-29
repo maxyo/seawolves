@@ -209,6 +209,11 @@ bool AICharacter::CmdEscape(float x, float y, float z, float rad)
 {
     if (bMusketer && bMusketerNoMove)
         return true;
+    if (command.cmd != aicmd_escape)
+    {
+        escapePoint.reset();
+        escapeTries = 0;
+    }
     command.cmd = aicmd_escape;
     command.pnt = glm::vec3(x, y, z);
     command.node = -1;
@@ -217,6 +222,66 @@ bool AICharacter::CmdEscape(float x, float y, float z, float rad)
     command.isWait = false;
     command.exch = nullptr;
     StartMove();
+    return true;
+}
+
+// Caribbean Legend's run-away among props: while the 2 m straight away from the threat is clear it runs straight;
+// otherwise it picks, up to 16 tries per place, a free place on the floor's level max(radius + 1, 2) m from the
+// threat and routes there, a new one once within 0.25 m of it.
+bool AICharacter::EscapeAroundProps(const glm::vec3 &away)
+{
+    constexpr int32_t kTries = 16;
+    constexpr float kReached = 0.25f;
+    constexpr float kAhead = 2.0f;
+    auto *const location = GetLocation();
+    const storm::location::RouteWorld world =
+        location->RouteWorldFor(storm::location::RouteRadius(radius * 0.5f), storm::location::RouteHeight(height));
+    if (escapePoint && std::hypot(escapePoint->x - curPos.x, escapePoint->z - curPos.z) < kReached)
+    {
+        escapePoint.reset();
+        escapeTries = 0;
+    }
+    if (!escapePoint && world.clear(curPos, curPos + away * kAhead))
+    {
+        goForce = away * 3.0f;
+        return true;
+    }
+    const float base = std::atan2(away.x, away.z);
+    const float distance = std::max(command.radius + 1.0f, 2.0f);
+    for (; !escapePoint && escapeTries < kTries; ++escapeTries)
+    {
+        // Our inference of the order: alternately either side of straight away from the threat.
+        const int32_t k = (escapeTries + 1) / 2 * (escapeTries % 2 ? 1 : -1);
+        const float angle = base + static_cast<float>(k) * (6.2831855f / kTries);
+        glm::vec3 p = command.pnt + glm::vec3(std::sin(angle), 0.0f, std::cos(angle)) * distance;
+        float y;
+        if (FindNodeIndex(p, &y) < 0 || std::fabs(y - curPos.y) > height)
+            continue;
+        p.y = y;
+        if (world.free(p))
+        {
+            escapePoint = p;
+            route.Reset();
+        }
+    }
+    if (!escapePoint)
+        return false;
+    float y;
+    const storm::location::RoutePoint goal{*escapePoint, FindNodeIndex(*escapePoint, &y)};
+    storm::location::RoutePoint next;
+    switch (route.Next(world, {curPos, currentNode}, goal, location->RouteBudget(), next))
+    {
+    case storm::location::RouteAnswer::Pending:
+        goForce = glm::vec3(0.0f);
+        return true;
+    case storm::location::RouteAnswer::Failed:
+        escapePoint.reset();
+        goForce = glm::vec3(0.0f);
+        return true;
+    case storm::location::RouteAnswer::Waypoint:
+        break;
+    }
+    goForce = storm::math::normalizeOrZero(glm::vec3(next.pos.x - curPos.x, 0.0f, next.pos.z - curPos.z)) * 3.0f;
     return true;
 }
 
@@ -447,7 +512,18 @@ void AICharacter::CmdProcessEscape(float dltTime)
         goForce.x = 0.0f;
         goForce.z = 1.0f;
     }
-    goForce *= 3.0f;
+    if (ignoreCollision || GetLocation()->Props().Empty())
+    {
+        goForce *= 3.0f;
+        return;
+    }
+    if (!EscapeAroundProps(goForce))
+    {
+        goForce = glm::vec3(0.0f);
+        command.cmd = aicmd_none;
+        StopMove();
+        FailureCommand();
+    }
 }
 
 void AICharacter::CmdUpdateEscape(float dltTime)

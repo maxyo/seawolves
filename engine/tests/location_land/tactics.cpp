@@ -247,3 +247,75 @@ TEST_CASE("an NPC sprints far from its goal and runs again near it or short of e
     s.fightMode = false;
     CHECK(DecideSprint(s, t)); // out of a fight the energy is not asked
 }
+
+TEST_CASE("the most pressing threat is the nearest, unless another strikes within reach; a break strike most")
+{
+    const EscapeTuning t;
+    std::vector<Threat> threats = {{{1.0f, 0, 0}, Threat::Strike::none}, {{0, 0, 2.0f}, Threat::Strike::attack}};
+    ThreatScan scan = ScanThreats(threats, {0, 0, 0}, 1.5f, t);
+    CHECK(scan.chosen == 1u);
+    CHECK(scan.nearestSquared == Approx(1.0f));
+    threats.push_back({{-1.5f, 0, 0}, Threat::Strike::breakAttack});
+    CHECK(ScanThreats(threats, {0, 0, 0}, 1.5f, t).chosen == 2u);
+    // beyond the strike distance an attack adds nothing; off the level or beyond the threat distance: no threat
+    threats = {{{0, 0, 2.9f}, Threat::Strike::breakAttack},
+               {{2.5f, 0, 0}, Threat::Strike::none},
+               {{0.5f, 2.0f, 0}, Threat::Strike::attack},
+               {{5.0f, 0, 0}, Threat::Strike::attack}};
+    scan = ScanThreats(threats, {0, 0, 0}, 1.5f, t);
+    CHECK(scan.chosen == 1u);
+    CHECK(scan.near.size() == 2u);
+}
+
+TEST_CASE("an escape step away from the threats is preferred to one passing by a threat towards the goal")
+{
+    const EscapeTuning t;
+    // facing +z; threat 1 m ahead, the goal straight ahead beyond it
+    const std::vector<glm::vec3> threats = {{0, 0, 1.0f}};
+    const auto steps = EscapeSteps({0, 0, 0}, 0.0f, {0, 0, 10.0f}, threats, t);
+    REQUIRE(steps.size() == static_cast<size_t>(t.planDirections));
+    CHECK(steps.front().position.z < 0.0f); // best: away
+    CHECK(steps.back().position.z > 1.0f);  // worst: through the threat
+    CHECK(steps.front().score >= steps.back().score);
+}
+
+TEST_CASE("a missing local exit holds until enough probes in a row find one")
+{
+    TacticalTuning t;
+    t.exitClearChecks = 2;
+    ExitCheck check;
+    bool open = false;
+    const auto probe = [&] { return open; };
+    CHECK(UpdateExitCheck(check, 0.0f, probe, t));
+    open = true;
+    CHECK(UpdateExitCheck(check, 0.1f, probe, t));                // interval not out: no probe
+    CHECK(UpdateExitCheck(check, t.exitCheckInterval, probe, t)); // one clear probe of two
+    CHECK_FALSE(UpdateExitCheck(check, t.exitCheckInterval, probe, t));
+}
+
+TEST_CASE("exit probes: enemies on every side close the ring, an open side lets the officer out")
+{
+    const TacticalTuning t;
+    const auto anywhere = [](const glm::vec3 &) { return true; };
+    std::vector<glm::vec3> ring;
+    for (int i = 0; i < 8; i++)
+        ring.push_back({std::sin(i * 0.785398f) * 1.0f, 0, std::cos(i * 0.785398f) * 1.0f});
+    CHECK_FALSE(HasLocalExit({0, 0, 0}, ring, t, 0.7f, anywhere));
+    ring.resize(1);
+    CHECK(HasLocalExit({0, 0, 0}, ring, t, 0.7f, anywhere));
+    CHECK_FALSE(HasLocalExit({0, 0, 0}, ring, t, 0.7f, [](const glm::vec3 &) { return false; }));
+}
+
+TEST_CASE("the dodge lands nearest the way back; the right of a character facing +z is +x")
+{
+    const std::array<bool, 3> all = {true, true, true};
+    const auto any = [](const glm::vec3 &) { return true; };
+    // facing +z: the game's right is (cos 0, -sin 0) = +x
+    CHECK(ChooseDodge({0, 0, 0}, 0.0f, all, {5, 0, 0}, 1.5f, any).dodge == Dodge::right);
+    CHECK(ChooseDodge({0, 0, 0}, 0.0f, all, {-5, 0, 0}, 1.5f, any).dodge == Dodge::left);
+    CHECK(ChooseDodge({0, 0, 0}, 0.0f, all, {0, 0, -5}, 1.5f, any).dodge == Dodge::back);
+    const auto choice = ChooseDodge({0, 0, 0}, 0.0f, {false, true, true}, {0, 0, -5}, 1.5f,
+                                    [](const glm::vec3 &p) { return p.x > 0.0f; });
+    CHECK(choice.dodge == Dodge::right);
+    CHECK(choice.landing.z < 0.0f); // the sidestep tried furthest back that passes
+}

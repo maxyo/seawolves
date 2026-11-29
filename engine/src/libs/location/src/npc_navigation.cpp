@@ -1,5 +1,7 @@
 #include "npc_navigation.hpp"
 
+#include <glm/geometric.hpp>
+
 #include <algorithm>
 #include <array>
 
@@ -350,4 +352,61 @@ std::vector<RoutePoint> ActionSpots(const RouteWorld &world, const RoutePoint &g
     return result;
 }
 
+} // namespace storm::location
+
+namespace storm::location
+{
+std::vector<RoutePoint> GuardedRoute(const RouteWorld &world, const RoutePoint &from, const RoutePoint &goal,
+                                     float cell, int32_t maxNodes,
+                                     const std::function<bool(const glm::vec3 &, const glm::vec3 &)> &legSafe)
+{
+    struct Place
+    {
+        RoutePoint at;
+        float g;
+        int32_t parent;
+        int32_t ix, iz;
+    };
+    constexpr std::array<std::array<int32_t, 2>, 8> kSteps = {
+        {{1, 0}, {-1, 0}, {0, 1}, {0, -1}, {1, 1}, {1, -1}, {-1, 1}, {-1, -1}}};
+    const auto key = [](int32_t ix, int32_t iz) {
+        return (static_cast<uint64_t>(static_cast<uint32_t>(ix)) << 32) | static_cast<uint32_t>(iz);
+    };
+    const auto estimate = [&](const glm::vec3 &p) { return glm::length(goal.pos - p); };
+    std::vector<Place> places{{from, 0.0f, -1, 0, 0}};
+    std::unordered_map<uint64_t, int32_t> index{{key(0, 0), 0}};
+    std::priority_queue<std::pair<float, int32_t>, std::vector<std::pair<float, int32_t>>, std::greater<>> open;
+    open.push({estimate(from.pos), 0});
+    for (int32_t expanded = 0; !open.empty() && expanded < maxNodes; ++expanded)
+    {
+        const int32_t id = open.top().second;
+        open.pop();
+        const Place place = places[id];
+        if (WalkToGoal(world, place.at, goal) >= 0 && legSafe(place.at.pos, goal.pos))
+        {
+            std::vector<RoutePoint> path{goal};
+            for (int32_t p = id; p > 0; p = places[p].parent)
+                path.push_back(places[p].at);
+            std::reverse(path.begin(), path.end());
+            return path;
+        }
+        for (const auto &step : kSteps)
+        {
+            const int32_t ix = place.ix + step[0];
+            const int32_t iz = place.iz + step[1];
+            if (index.contains(key(ix, iz)))
+                continue;
+            glm::vec3 to = from.pos + glm::vec3(static_cast<float>(ix) * cell, 0.0f, static_cast<float>(iz) * cell);
+            to.y = place.at.pos.y;
+            const int32_t node = Walk(world, place.at.node, place.at.pos, to);
+            if (node < 0 || !legSafe(place.at.pos, to))
+                continue;
+            const float g = place.g + glm::length(to - place.at.pos);
+            index[key(ix, iz)] = static_cast<int32_t>(places.size());
+            places.push_back({{to, node}, g, id, ix, iz});
+            open.push({g + estimate(to), static_cast<int32_t>(places.size()) - 1});
+        }
+    }
+    return {};
+}
 } // namespace storm::location

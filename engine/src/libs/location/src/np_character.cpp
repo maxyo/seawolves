@@ -619,12 +619,12 @@ bool NPCharacter::UpdateOfficerOrder(float dltTime)
 
     // Enemies: living characters of a hostile group in fight mode.
     NPCharacter *target = nullptr;
+    std::vector<NPCharacter *> enemies;
     if (situation.combat)
     {
         auto *groups = static_cast<CharactersGroups *>(core.GetEntityPointer(charactersGroups));
         const int32_t own = groups ? groups->FindGroupIndex(group) : -1;
         std::vector<TargetCandidate> candidates;
-        std::vector<NPCharacter *> enemies;
         for (const auto &ex : location->supervisor.character)
         {
             auto *c = static_cast<NPCharacter *>(ex.c);
@@ -652,6 +652,8 @@ bool NPCharacter::UpdateOfficerOrder(float dltTime)
     orderLabel = decision.label;
     orderMoveRetry = std::max(0.0f, orderMoveRetry - dltTime);
     SetFightMode(decision.fightMode);
+    if (const auto handled = UpdateBreakAway(dltTime, situation, enemies))
+        return *handled;
     switch (decision.action)
     {
     case OrderAction::fight:
@@ -691,6 +693,495 @@ bool NPCharacter::UpdateOfficerOrder(float dltTime)
         return true;
     }
     return true;
+}
+
+bool NPCharacter::Dodging() const
+{
+    const auto dodge = [](FightAction a) { return a == fgt_recoil || a == fgt_strafe_l || a == fgt_strafe_r; };
+    return dodge(fgtCurType) || dodge(fgtSetType);
+}
+
+// Caribbean Legend's engine: an officer whose zone holds it (out of it, or far from its centre with no target) first
+// fights where it stands when no step round it is open, else breaks away from the enemies aimed at it.
+std::optional<bool> NPCharacter::UpdateBreakAway(float dltTime, const storm::location::OrderSituation &situation,
+                                                 std::span<NPCharacter *const> enemies)
+{
+    using namespace storm::location;
+    const TacticalTuning &tuning = Tuning().tactical;
+    if (!situation.combat)
+    {
+        ResetEscape();
+        escape.route.clear();
+        exitCheck = {};
+        return std::nullopt;
+    }
+    const OrderZone zone = ZoneOf(situation);
+    if (ExitCheckEligible(situation, orderState, exitCheck.noExit, tuning))
+    {
+        if (const auto handled = CheckNoExit(dltTime, zone, enemies))
+            return handled;
+    }
+    if (EscapeEligible(situation, orderState, tuning))
+    {
+        if (const auto handled = UpdateEscape(dltTime, zone, enemies))
+            return handled;
+    }
+    else
+        ResetEscape();
+    // No threat to break away from: a way round the enemies already planned is still followed back.
+    if (orderState.returning && !escape.route.empty())
+    {
+        std::vector<NPCharacter *> who;
+        std::vector<glm::vec3> threats;
+        for (const Threat &t : GatherThreats(enemies, who))
+            threats.push_back(t.position);
+        FollowEscapeRoute(zone, threats);
+        if (escape.mode == EscapeMode::run)
+            UpdateSprint(storm::math::lengthSquared(zone.centre - curPos));
+        return true;
+    }
+    escape.route.clear();
+    return std::nullopt;
+}
+
+std::vector<storm::location::Threat> NPCharacter::GatherThreats(std::span<NPCharacter *const> enemies,
+                                                                std::vector<NPCharacter *> &who) const
+{
+    using storm::location::Threat;
+    std::vector<Threat> threats;
+    who.clear();
+    for (NPCharacter *c : enemies)
+    {
+        if (!c->FightsAt(this))
+            continue;
+        Threat t{c->curPos, Threat::Strike::none};
+        if (c->fgtCurType >= fgt_attack_fast && c->fgtCurType <= fgt_attack_feintc && c->enemyAttack == GetId())
+            t.strike = c->fgtCurType == fgt_attack_break ? Threat::Strike::breakAttack : Threat::Strike::attack;
+        threats.push_back(t);
+        who.push_back(c);
+    }
+    return threats;
+}
+
+std::optional<bool> NPCharacter::CheckNoExit(float dltTime, const storm::location::OrderZone &zone,
+                                             std::span<NPCharacter *const> enemies)
+{
+    using namespace storm::location;
+    const TacticalTuning &tuning = Tuning().tactical;
+    // The enemies aimed at it close round it; the nearest within striking reach is fought.
+    std::vector<glm::vec3> close;
+    NPCharacter *nearest = nullptr;
+    float nearestDistance = Tuning().fight.goDist * Tuning().fight.goDist;
+    for (NPCharacter *c : enemies)
+    {
+        const float d = storm::math::lengthSquared(glm::vec3(c->curPos.x - curPos.x, 0.0f, c->curPos.z - curPos.z));
+        if (c->IsInInteractionSession() || std::fabs(c->curPos.y - curPos.y) > zone.height ||
+            d > tuning.exitEnemyDistance * tuning.exitEnemyDistance || !c->FightsAt(this))
+            continue;
+        close.push_back(c->curPos);
+        if (d < nearestDistance)
+        {
+            nearestDistance = d;
+            nearest = c;
+        }
+    }
+    const bool held = exitCheck.noExit;
+    const auto world = GetLocation()->RouteWorldFor(storm::location::RouteRadius(radius * 0.5f),
+                                                    storm::location::RouteHeight(height));
+    const bool noExit = UpdateExitCheck(
+        exitCheck, dltTime,
+        [&] {
+            return HasLocalExit(curPos, close, tuning, Tuning().escape.threatClearance, [&](const glm::vec3 &p) {
+                glm::vec3 to = p;
+                return world.trace(currentNode, curPos, to) >= 0;
+            });
+        },
+        tuning);
+    if (held && !noExit)
+        orderMoveRetry = 0.0f;
+    if (!noExit)
+        return std::nullopt;
+    if (!held)
+    {
+        ResetEscape();
+        CmdStay();
+    }
+    orderLabel = exitCheck.clearChecks > 0 ? "fight in place: waiting consecutive clear probes"
+                                           : "no local exit: fight in place";
+    return HoldGround(nearest);
+}
+
+bool NPCharacter::HoldGround(NPCharacter *threat)
+{
+    escape.mode = storm::location::EscapeMode::holdGround;
+    SetSprint(false);
+    if (!threat)
+    {
+        task.task = lastSetTask = npct_stay;
+        task.target = {};
+        CmdStay();
+        return true;
+    }
+    if (task.task != npct_fight || task.target != threat->GetId())
+    {
+        CmdStay();
+        task.task = lastSetTask = npct_fight;
+        InitFightChartacter(threat->GetId());
+    }
+    return false;
+}
+
+void NPCharacter::ResetEscape()
+{
+    using storm::location::EscapeMode;
+    if (escape.mode != EscapeMode::none && escape.mode != EscapeMode::holdGround)
+    {
+        SetSprint(false);
+        escape.untilScan = 0.0f;
+        escapeThreat = {};
+    }
+    escape.mode = EscapeMode::none;
+    escape.following = false;
+    escape.stall = 0.0f;
+}
+
+// Caribbean Legend's escape: scan the threats, plan a step away or the way back round them, run it, dodge a strike
+// about to land, parry a break attack it reads, or fight where it stands.
+std::optional<bool> NPCharacter::UpdateEscape(float dltTime, const storm::location::OrderZone &zone,
+                                              std::span<NPCharacter *const> enemies)
+{
+    using namespace storm::location;
+    const EscapeTuning &t = Tuning().escape;
+    EscapeState &e = escape;
+    if (e.mode == EscapeMode::turn)
+        e.mode = EscapeMode::run;
+    if (e.mode != EscapeMode::none && e.mode != EscapeMode::holdGround)
+    {
+        if (glm::length(curPos - e.progressFrom) <= t.progressDistance)
+        {
+            if (!IsInInteractionSession() && !Dodging() && fgtCurType != fgt_parry)
+                e.stall += dltTime;
+        }
+        else
+        {
+            e.stall = 0.0f;
+            e.progressFrom = curPos;
+        }
+    }
+    else
+        e.progressFrom = curPos;
+    e.untilScan -= dltTime;
+    e.untilPlan -= dltTime;
+    e.dodgeCooldown = std::max(0.0f, e.dodgeCooldown - dltTime);
+
+    std::vector<NPCharacter *> who;
+    const std::vector<Threat> threats = GatherThreats(enemies, who);
+    NPCharacter *threat = nullptr;
+    for (NPCharacter *c : who)
+        if (c->GetId() == escapeThreat)
+            threat = c;
+    std::vector<glm::vec3> near;
+    if (e.untilScan <= 0.0f || !threat)
+    {
+        e.untilScan = t.threatScanInterval;
+        const ThreatScan scan = ScanThreats(threats, curPos, zone.height, t);
+        if (!scan.chosen)
+        {
+            ResetEscape();
+            return std::nullopt;
+        }
+        threat = who[*scan.chosen];
+        if (e.mode == EscapeMode::none || e.mode == EscapeMode::holdGround)
+        {
+            if (scan.nearestSquared > t.engageDistance * t.engageDistance)
+                return std::nullopt;
+            if (e.mode == EscapeMode::none)
+                e.mode = EscapeMode::run;
+        }
+        else if (scan.nearestSquared > t.releaseDistance * t.releaseDistance && !Dodging())
+        {
+            ResetEscape();
+            return std::nullopt;
+        }
+        escapeThreat = threat->GetId();
+        escapeNearest = std::sqrt(scan.nearestSquared);
+        for (const size_t i : scan.near)
+            near.push_back(threats[i].position);
+        if (e.untilPlan <= 0.0f && !Dodging())
+            PlanEscape(zone, near);
+    }
+    if (e.mode == EscapeMode::holdGround)
+    {
+        orderLabel = "no safe route: fight in place until next plan";
+        return HoldGround(threat);
+    }
+    if (e.mode == EscapeMode::none)
+        return std::nullopt;
+    if (Dodging())
+    {
+        orderLabel = "dodge animation in progress";
+        return true;
+    }
+    if (fgtCurType == fgt_parry || fgtSetType == fgt_parry)
+    {
+        orderLabel = "parry in progress/pending";
+        return true;
+    }
+    if (command.cmd != aicmd_gotopoint)
+    {
+        orderLabel = "no active waypoint: fight until next plan";
+        return HoldGround(threat);
+    }
+    const float d2 = storm::math::lengthSquared(glm::vec3(threat->curPos.x - curPos.x, 0.0f, threat->curPos.z - curPos.z));
+    const bool striking = threat->fgtCurType >= fgt_attack_fast && threat->fgtCurType <= fgt_attack_feintc &&
+                          threat->enemyAttack == GetId();
+    const bool urgent = striking && d2 < t.strikeDistance * t.strikeDistance;
+    const glm::vec3 toWaypoint = command.pnt - curPos;
+    const bool hasWaypoint = glm::length(toWaypoint) > t.minExitDistance;
+    const bool ownFree = fgtCurType == fgt_none || fgtCurType == fgt_block;
+
+    // A break attack read in time is dodged or parried (the defence intent is rolled every decision interval).
+    bool recognized = false;
+    e.untilIntent -= dltTime;
+    if (e.untilIntent <= 0.0f)
+    {
+        e.untilIntent = Tuning().fight.decisionInterval;
+        e.defenceIntent = PrTest(defenceCur);
+        recognized = urgent && threat->fgtCurType == fgt_attack_break && ownFree && e.defenceIntent &&
+                     PrTest(BreakRecognitionChance(fightLevel, Tuning().defence));
+    }
+    bool dodgeNow = false;
+    if (recognized)
+    {
+        // Caribbean Legend's engine counts the enemies within 2.4 m for the dodge chance.
+        constexpr float kDodgeCrowd = 2.4f;
+        size_t crowd = 0;
+        for (NPCharacter *c : enemies)
+            crowd += glm::length(c->curPos - curPos) <= kDodgeCrowd;
+        dodgeNow = isRecoilEnable && PrTest(BreakRecoilChance(crowd, fightLevel, Tuning().defence));
+    }
+    else
+        dodgeNow = e.dodgeCooldown <= 0.0f;
+    std::vector<glm::vec3> aimed;
+    for (const Threat &a : threats)
+        aimed.push_back(a.position);
+    if (dodgeNow && d2 < t.strikeDistance * t.strikeDistance && ownFree && EscapeDodge(zone, aimed))
+    {
+        orderLabel = "dodge accepted: wait animation";
+        e.mode = EscapeMode::dodge;
+        e.untilPlan = 0.0f;
+        CmdStay();
+        return true;
+    }
+    if (recognized)
+    {
+        orderLabel = "recognized break: parry selected";
+        SetSprint(false);
+        CmdStay();
+        e.mode = EscapeMode::holdGround;
+        Parry();
+        return true;
+    }
+    // This engine has no block held while walking: where Caribbean Legend's engine would walk in block, it fights
+    // where it stands.
+    if (!urgent && hasWaypoint && escapeNearest > t.runReleaseDistance && !IsInInteractionSession())
+    {
+        if (fgtCurType == fgt_none || fgtCurType == fgt_block)
+        {
+            const float ahead = std::sin(ay) * toWaypoint.x + std::cos(ay) * toWaypoint.z;
+            if (fgtCurType == fgt_none && ahead > std::hypot(toWaypoint.x, toWaypoint.z) * t.forwardAlignment)
+            {
+                const bool sprint = canSprint && AttributesPointer &&
+                                    AttributesPointer->GetAttributeAsFloat("chr_ai.energy", 0.0f) > 0.0f;
+                SetRunMode(true);
+                SetSprint(sprint);
+                orderLabel = sprint ? "sprint along escape route" : "run along mesh route";
+                return true;
+            }
+            SetSprint(false);
+            SetRunMode(false);
+            e.mode = EscapeMode::turn;
+            orderLabel = "turn towards route before running";
+            return true;
+        }
+    }
+    orderLabel = urgent ? "moving block: urgent attack" : "moving block unavailable: fight in place";
+    return HoldGround(threat);
+}
+
+void NPCharacter::PlanEscape(const storm::location::OrderZone &zone, std::span<const glm::vec3> threats)
+{
+    using namespace storm::location;
+    const EscapeTuning &t = Tuning().escape;
+    EscapeState &e = escape;
+    e.untilPlan = t.planInterval;
+    const bool stuck = e.following || std::fabs(zone.centre.y - curPos.y) > t.levelTolerance ||
+                       e.stall >= t.stallTimeout;
+    bool nearThreat = false;
+    for (const glm::vec3 &p : threats)
+        nearThreat = nearThreat || std::hypot(p.x - curPos.x, p.z - curPos.z) < t.releaseDistance;
+    const bool local = e.route.empty() && !orderState.returning &&
+                       (!stuck || (nearThreat && e.stall < t.stallTimeout));
+    if (!local)
+    {
+        FollowEscapeRoute(zone, threats);
+        if (!nearThreat || e.mode != EscapeMode::holdGround)
+            return;
+    }
+    const auto world = GetLocation()->RouteWorldFor(RouteRadius(radius * 0.5f), RouteHeight(height));
+    for (const EscapeStep &step : EscapeSteps(curPos, ay, zone.centre, threats, t))
+    {
+        glm::vec3 to = step.position;
+        if (Walk(world, currentNode, curPos, to) < 0 || !world.free(to))
+            continue;
+        e.following = false;
+        e.mode = EscapeMode::run;
+        if (CmdGotoPoint(to.x, to.y, to.z, t.stepStopDistance, -1, false))
+            return;
+        break;
+    }
+    FollowEscapeRoute(zone, threats);
+}
+
+bool NPCharacter::WaySafe(const glm::vec3 &from, const glm::vec3 &to, std::span<const glm::vec3> threats, float level)
+{
+    using namespace storm::location;
+    float y;
+    const RoutePoint start{from, FindNodeIndex(from, &y)};
+    const RoutePoint goal{to, FindNodeIndex(to, &y)};
+    if (start.node < 0 || goal.node < 0)
+        return false;
+    const auto world = GetLocation()->RouteWorldFor(RouteRadius(radius * 0.5f), RouteHeight(height));
+    const std::vector<RoutePoint> path = world.patchPath(start, goal);
+    if (path.empty())
+        return false;
+    std::vector<glm::vec3> points;
+    for (const RoutePoint &p : path)
+        points.push_back(p.pos);
+    return PathAvoidsThreats(from, points, threats, Tuning().escape.threatClearance, level,
+                             Tuning().escape.routeMaxSteps);
+}
+
+void NPCharacter::FollowEscapeRoute(const storm::location::OrderZone &zone, std::span<const glm::vec3> threats)
+{
+    using namespace storm::location;
+    const EscapeTuning &t = Tuning().escape;
+    EscapeState &e = escape;
+    glm::vec3 waypoint = zone.centre;
+    bool direct = e.route.empty() && WaySafe(curPos, zone.centre, threats, zone.height);
+    if (!direct && !NextGuardedWaypoint(zone.centre, threats, waypoint))
+    {
+        orderLabel = "no safe route: defend and retry";
+        e.mode = EscapeMode::holdGround;
+        CmdStay();
+        return;
+    }
+    direct = direct || e.route.empty();
+    e.following = true;
+    e.mode = EscapeMode::run;
+    const float repath = direct ? Tuning().tactical.repathDistanceSquared : 1e-6f;
+    if (command.cmd == aicmd_gotopoint && e.stall < t.stallTimeout &&
+        storm::math::lengthSquared(command.pnt - waypoint) <= repath)
+        return;
+    if (!CmdGotoPoint(waypoint.x, waypoint.y, waypoint.z, direct ? t.routeStopDistance : t.stepStopDistance, -1,
+                      direct))
+    {
+        orderLabel = "pathfinding: command failed, defend";
+        e.mode = EscapeMode::holdGround;
+        CmdStay();
+    }
+    e.stall = 0.0f;
+}
+
+bool NPCharacter::NextGuardedWaypoint(const glm::vec3 &goal, std::span<const glm::vec3> threats, glm::vec3 &waypoint)
+{
+    using namespace storm::location;
+    const EscapeTuning &t = Tuning().escape;
+    EscapeState &e = escape;
+    const float clearance = t.threatClearance;
+    const auto legSafe = [&](const glm::vec3 &a, const glm::vec3 &b) {
+        const std::array<glm::vec3, 1> leg = {b};
+        return PathAvoidsThreats(a, leg, threats, clearance, height, 1);
+    };
+    if (storm::math::lengthSquared(goal - e.routeGoal) > Tuning().tactical.repathDistanceSquared)
+    {
+        e.route.clear();
+        e.untilRoute = 0.0f;
+    }
+    while (e.routeNext < e.route.size() && glm::length(e.route[e.routeNext] - curPos) <= t.stepStopDistance)
+        ++e.routeNext;
+    if (!e.route.empty() && e.routeNext == e.route.size())
+    {
+        e.route.clear();
+        waypoint = goal;
+        return true;
+    }
+    if (e.untilRoute > 0.0f)
+    {
+        if (e.route.empty())
+            return false;
+        waypoint = e.route[e.routeNext];
+        return true;
+    }
+    e.untilRoute = t.planInterval;
+    if (!e.route.empty() && !legSafe(curPos, e.route[e.routeNext]))
+        e.route.clear();
+    if (e.route.empty())
+    {
+        float y;
+        const auto world = GetLocation()->RouteWorldFor(RouteRadius(radius * 0.5f), RouteHeight(height));
+        const std::vector<RoutePoint> path =
+            GuardedRoute(world, {curPos, currentNode}, {goal, FindNodeIndex(goal, &y)}, t.stepDistance,
+                         Tuning().tactical.routeSearchNodes, legSafe);
+        if (path.empty())
+            return false;
+        for (const RoutePoint &p : path)
+            e.route.push_back(p.pos);
+        e.routeNext = 0;
+        e.routeGoal = goal;
+    }
+    waypoint = e.route[e.routeNext];
+    return true;
+}
+
+// Caribbean Legend's dodge prober: of the dodges the character may play now, the one landing nearest the way back,
+// on the patch with room to its sides, no one on its line, and from where the way back passes no threat.
+bool NPCharacter::EscapeDodge(const storm::location::OrderZone &zone, std::span<const glm::vec3> threats)
+{
+    using namespace storm::location;
+    const EscapeTuning &t = Tuning().escape;
+    escape.dodgeCooldown = t.dodgeCooldown;
+    const std::array<bool, 3> available = {isRecoilEnable && recoil.name && recoilWait <= 0.0f,
+                                           strafe_l.name && strafeWait <= 0.0f, strafe_r.name && strafeWait <= 0.0f};
+    const glm::vec3 towards = escape.routeNext < escape.route.size() ? escape.route[escape.routeNext] : zone.centre;
+    auto *const location = GetLocation();
+    const auto world = location->RouteWorldFor(RouteRadius(radius * 0.5f), RouteHeight(height));
+    const auto onPatch = [&](const glm::vec3 &p) {
+        glm::vec3 to = p;
+        return world.trace(currentNode, curPos, to) >= 0;
+    };
+    const auto passes = [&](const glm::vec3 &landing) {
+        for (const auto &ex : location->supervisor.character)
+        {
+            const Character *c = ex.c;
+            glm::vec3 at;
+            c->GetPosition(at);
+            if (c == this || c->IsDead() || c->IsInInteractionSession() || std::fabs(at.y - curPos.y) > zone.height)
+                continue;
+            if (SegmentDistanceSquared(at, curPos, landing) < t.dodgeClearance * t.dodgeClearance)
+                return false;
+        }
+        const glm::vec3 dir = landing - curPos;
+        const glm::vec3 side = glm::vec3(dir.z, 0.0f, -dir.x) * (t.dodgePatchWidth * 0.5f / t.dodgeProbeDistance);
+        if (!onPatch(landing) || !(onPatch(landing + side) || onPatch(landing - side)))
+            return false;
+        return WaySafe(landing, towards, threats, zone.height);
+    };
+    const DodgeChoice choice = ChooseDodge(curPos, ay, available, towards, t.dodgeProbeDistance, passes);
+    if (choice.dodge == storm::location::Dodge::none)
+        return false;
+    Dodge(choice.dodge);
+    return Dodging();
 }
 
 // Combat mission execution
