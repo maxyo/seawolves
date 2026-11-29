@@ -31,7 +31,9 @@
 //   wake:<view>-<sails>[-stop]  the open sea at noon in a fresh breeze, the hero's ship on a broad reach under <sails>
 //                  ("full", "half"), its wake seen from <view>: "stern" (close behind, looking down along the wake), "beam"
 //                  (abeam, the trail and the bow wave), "high" (high above the quarter), "orbit" (from abeam, the camera
-//                  going round the ship at 1.5 radians a second, as a drag turns it). "-stop": the sails are struck halfway
+//                  going round the ship at 1.5 radians a second, as a drag turns it), "pitch" (the ship camera going round
+//                  while it pitches from steeply down to above the horizon; with --variants every capture is a frame of
+//                  the moving camera). "-stop": the sails are struck halfway
 //                  through the settle window and the ship coasts to rest. Pass a long --settle (40000) for the ship to
 //                  gather speed and lay its wake.
 //   wade:<id>      shore location <id> at noon: the hero wades out of the water, from 9 m beyond the boat locator
@@ -93,6 +95,7 @@ int ssSettleTime = 0;
 int ssIncompleteTime = 0;	// this scene's windows that had draws waiting for their pipelines
 bool ssSteady = false;		// the fader is gone: the measured window has started
 bool ssStruck = false;		// wake:...-stop: the sails are struck
+int ssSweepTime = 0;		// wake:pitch: ms the camera has moved, across the scene's variants
 bool ssFrozen = false;		// --variants in a location: the game's time stands still for every variant
 int ssVariant = 0;		// graphics settings variant of the next capture (--variants)
 int ssReady = 0;		// SceneSweepVariantReady() of this frame
@@ -1066,7 +1069,13 @@ bool SceneSweep_WakeLoaded()
 					SeaShipCamera.MinAngleX = -0.95;
 					SeaShipCamera.MaxAngleX = -0.9;
 				}
-				else SceneSweep_Fail("unknown view " + view);
+				else
+				{
+					// pitch: the ship camera keeps moving (SceneSweep_WakeAnimate).
+					ssSweepTime = 0;
+					if(view == "pitch") SeaShipCamera.Distance = 0.3;
+					else SceneSweep_Fail("unknown view " + view);
+				}
 			}
 		}
 	}
@@ -1095,9 +1104,20 @@ void SceneSweep_StormLook()
 
 // Every frame of a wake scene's settle window: the orbit view goes round the ship (from abeam, 1.5 radians a second),
 // "-stop" strikes the sails halfway through.
+// "pitch" turns the ship camera round the ship (0.7 radians a second) while its pitch swings from 80 degrees down to
+// 20 up and back (a 5 s period): with --variants each capture is a frame of the moving camera.
 void SceneSweep_WakeAnimate()
 {
 	if(findSubStr(ssId, "orbit-", 0) == 0) SeaShipCamera.AngleY = PI * 0.62 + 1.5 * ssTime / 1000.0;
+	if(findSubStr(ssId, "pitch-", 0) == 0)
+	{
+		ssSweepTime += GetDeltaTime();
+		float t = ssSweepTime / 1000.0;
+		float pitch = -0.52 - 0.87 * cos(t * PI * 0.4);
+		SeaShipCamera.AngleY = 0.7 * t;
+		SeaShipCamera.MinAngleX = pitch - 0.01;
+		SeaShipCamera.MaxAngleX = pitch + 0.01;
+	}
 	if(!ssStruck && findSubStr(ssId, "-stop", 0) > 0 && ssTime * 2 > SceneSweepSettleMs())
 	{
 		ssStruck = true;

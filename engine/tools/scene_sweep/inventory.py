@@ -260,7 +260,7 @@ def build(game):
     # The hero's ship's wake at two speeds and from three sides, coming to rest, and with the camera
     # going round the ship (its reflections); the hero wading in at a shore.
     ships = weather + tree_fingerprint(game, 'PROGRAM/sea_ai', 'PROGRAM/ships')
-    for view in ('stern-full', 'stern-half', 'beam-full', 'beam-half', 'high-full', 'beam-full-stop', 'orbit-full'):
+    for view in ('stern-full', 'stern-half', 'beam-full', 'beam-half', 'high-full', 'beam-full-stop', 'orbit-full', 'pitch-full'):
         scenes.append(Scene(f'wake:{view}', 'ship wake', ships))
     scene = next((item for item in land if item.category == 'seashore' and item.attributes['sea']), None)
     if scene:
