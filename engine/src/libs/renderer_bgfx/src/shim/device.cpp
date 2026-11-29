@@ -456,6 +456,7 @@ void Device::bind_state_refs(const DeviceState &next)
     for (uint32_t i = 0; i < kMaxStages; ++i)
         assign_ref(s.textures[i], next.textures[i]);
     assign_ref(s.vertex_texture, next.vertex_texture);
+    assign_ref(s.shore_texture, next.shore_texture);
     for (uint32_t i = 0; i < kMaxStreams; ++i)
         assign_ref(s.stream[i], next.stream[i]);
     assign_ref(s.indices, next.indices);
@@ -1638,6 +1639,11 @@ HRESULT Device::SetTexture(DWORD stage, BaseTexture *texture)
     if (stage == D3DVERTEXTEXTURESAMPLER0)
     {
         assign_ref(s.vertex_texture, texture);
+        return D3D_OK;
+    }
+    if (stage == D3DVERTEXTEXTURESAMPLER1)
+    {
+        assign_ref(s.shore_texture, texture);
         return D3D_OK;
     }
     if (stage >= kMaxStages)

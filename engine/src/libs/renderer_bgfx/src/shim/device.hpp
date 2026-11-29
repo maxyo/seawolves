@@ -38,6 +38,9 @@ namespace storm::shim
 // the bone palette of skinned draws, ff_skin.sh; the sea's height field, sea_surface.sh).
 inline constexpr uint32_t kSamplerUnits = 14;
 inline constexpr uint32_t kVertexTextureUnit = 13;
+// D3DVERTEXTEXTURESAMPLER1 of the sea's vertex port (s_vtex1: the shore, sea_surface.sh): unit 15, which only the lit
+// draws' shadow maps (ff_lamps.sh) use otherwise; 14 is the sea's own scene depth.
+inline constexpr uint32_t kShoreTextureUnit = 15;
 
 // The GPU copies of the instance buffers (instances.cpp) go with the device; their next draw makes them again.
 void ReleaseInstanceBuffers();
@@ -254,6 +257,10 @@ class Context final : public render::FrameOwner
     {
         return border_colors_;
     }
+    bgfx::UniformHandle shore_sampler() const
+    {
+        return shore_sampler_;
+    }
     bgfx::UniformHandle sampler(uint32_t unit) const
     {
         return samplers_[unit];
@@ -424,6 +431,7 @@ class Context final : public render::FrameOwner
     std::vector<Client> clients_;
     bgfx::ProgramHandle blit_program_ = BGFX_INVALID_HANDLE;
     bgfx::UniformHandle samplers_[kSamplerUnits] = {};
+    bgfx::UniformHandle shore_sampler_ = BGFX_INVALID_HANDLE;
     bgfx::TextureHandle missing_texture_ = BGFX_INVALID_HANDLE;
     render::MissingTextureLook missing_look_ = render::MissingTextureLook::Loud;
     bgfx::VertexLayout blit_layout_;

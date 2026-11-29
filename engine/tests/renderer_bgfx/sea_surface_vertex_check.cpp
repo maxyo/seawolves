@@ -6,11 +6,14 @@
 // the CPU displaces, within one pixel.
 //
 // Then the sea's self-check (storm/render/sea_surface_check.hpp: the same shader code for points of the field, read
-// back) must return the field's heights, normals and shifts.
+// back) must return the field's heights, normals and shifts. The sea port's shore (ocean_shore.hpp, its texels at
+// D3DVERTEXTEXTURESAMPLER1) is checked the same way on a surf band near the island and in a calm strip.
 #include "device.hpp"
 #include "ports.hpp"
+#include "../../shaders/include/port_registers.sh"
 #include "check_backend.hpp"
 #include "ocean_field.hpp"
+#include "ocean_shore.hpp"
 #include "sea_surface_gpu.hpp"
 #include "storm/render/sea_surface_check.hpp"
 #include <SDL2/SDL.h>
@@ -20,6 +23,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -43,6 +47,7 @@ struct Case
     double originX, originZ;
     float cameraDistance; // from the quad; beyond 1000 m the sea is flat
     bool sampled = false; // the main cascade sampled as a game's FFT settings' (warped, a second rotated sample)
+    int shore = 0;        // 1: a surf band, the island's land 200 m away; 2: a calm strip
 };
 // The warp of Caribbean Legend 2.0's settings (mainWarpStrength, mainWarpWorldSize).
 constexpr float kWarpStrength = 11.85f, kWarpCell = 80.0f;
@@ -98,6 +103,53 @@ int main()
         warped.SetState(sea::ocean::MapSea2({6.0f, 0.5f, 1.5f, 2.0f, 2.0f, 200.0f, 0.7f}));
         warped.SetMainSampling(1, kWarpStrength, kWarpCell);
         warped.Update(17.25);
+        // The shores: a stroke along x 5 m south of the quad, its band 30 m seaward (north) over it, land 200 m south;
+        // a stroke 10 m north of the quad calming 100 m behind it (the quad).
+        const auto stroke = [](float z, float width, bool calm) {
+            scene_data::SurfStroke s;
+            s.strength = calm ? 0.0f : 1.0f;
+            s.suppress_waves = calm;
+            s.points = {{-50.0f, z, width, std::nullopt}, {50.0f, z, width, std::nullopt}};
+            return s;
+        };
+        scene_data::SurfMap band, strip;
+        band.profile = {0.68f, 12.85f, 2.0f, 2.88f, 0.46f, 0.32f, 16.0f};
+        band.strokes = {stroke(-5.0f, 30.0f, false)};
+        strip.profile = band.profile;
+        strip.strokes = {stroke(10.0f, 30.0f, true)};
+        sea::SceneLand land{64, -1600.0f, -3400.0f, 50.0f, 50.0f, {}};
+        land.land.assign(64 * 64, 0);
+        for (uint32_t z = 0; z < 64; ++z)
+            for (uint32_t x = 0; x < 64; ++x)
+                land.land[z * 64 + x] = -3400.0f + 50.0f * (z + 1) <= -200.0f ? 1 : 0;
+        const scene_data::FftIslandWaves island{0.2f, 400.0f, 1500.0f, 1.67f};
+        const auto shores = std::array{std::make_shared<const sea::ocean::Shore>(&band, &land, 25.16f, island),
+                                       std::make_shared<const sea::ocean::Shore>(&strip, nullptr, 25.16f, island)};
+        std::array<std::unique_ptr<sea::ocean::Field>, 2> shored;
+        for (size_t i = 0; i < shores.size(); ++i)
+        {
+            shored[i] = std::make_unique<sea::ocean::Field>(sea::ocean::CascadeLayout(3, 64));
+            shored[i]->SetState(sea::ocean::MapSea2({6.0f, 0.5f, 1.5f, 2.0f, 2.0f, 200.0f, 0.7f}));
+            shored[i]->SetShore(shores[i]);
+            shored[i]->Update(17.25);
+        }
+        const auto shoreTexture = [&](const sea::ocean::Shore *shore) {
+            const int width = shore ? sea::ocean::Shore::kGrid : 1, rows = shore ? shore->Rows() : 1;
+            shim::Texture2D *texture = nullptr;
+            check(d->CreateTexture(width, rows, 1, 0, D3DFMT_A32B32G32R32F, D3DPOOL_MANAGED, &texture, nullptr));
+            D3DLOCKED_RECT rect{};
+            check(texture->LockRect(0, &rect, nullptr, 0));
+            for (int y = 0; y < rows; ++y)
+                if (shore)
+                    std::memcpy(static_cast<uint8_t *>(rect.pBits) + y * rect.Pitch,
+                                shore->Texels().data() + static_cast<size_t>(y) * width * 4, width * 16);
+                else
+                    std::memset(static_cast<uint8_t *>(rect.pBits) + y * rect.Pitch, 0, width * 16);
+            check(texture->UnlockRect(0));
+            return texture;
+        };
+        const std::array<shim::Texture2D *, 3> shoreTextures = {shoreTexture(nullptr), shoreTexture(shores[0].get()),
+                                                                shoreTexture(shores[1].get())};
         const int n = wave.Layout()[0].size;
         shim::Texture2D *field = nullptr;
         check(d->CreateTexture(n, 3 * n, 1, 0, D3DFMT_A16B16G16R16F, D3DPOOL_MANAGED, &field, nullptr));
@@ -152,20 +204,28 @@ int main()
             {"three cascades, far origin", 3, 9175.04, -2293.76, 10.0f},
             {"two cascades (the third absent)", 2, -1234.5, 777.25, 10.0f},
             {"main cascade sampled twice, warped, far origin", 3, -7531.2, 4093.7, 10.0f, true},
+            {"surf band near the island", 3, 0.0, 0.0, 10.0f, false, 1},
+            {"calm strip", 3, 0.0, 0.0, 10.0f, false, 2},
         };
         // clip x = (x - 2.3) * 0.75, clip y = z * 0.35 + 0.2 y (D3D rows of the matrix c24..c27)
         constexpr float sx = 0.75f, cx = 2.3f, sz = 0.35f, sy = 0.2f, cz = 0.3f;
         for (const Case &test : cases)
         {
-            std::array<std::array<float, 4>, 16> c{};
+            std::array<std::array<float, 4>, PORT_VSC_SEA> c{};
             float surface[sea_gpu::kRegisters][4]{};
-            const sea::ocean::Field &field_of = test.sampled ? warped : wave;
+            const sea::ocean::Field &field_of = test.shore ? *shored[test.shore - 1] : test.sampled ? warped : wave;
             registers(field_of, test.cascades, test.originX, test.originZ, test.sampled, surface);
             surface[4][0] = 2.3f + test.cameraDistance; // the camera minus the mesh's origin
             surface[4][1] = 0.3f;
             surface[4][2] = 1000.0f * 1000.0f;
             surface[4][3] = sea_gpu::kSurfaceGpu;
             std::memcpy(c[sea_gpu::kFirstRegister].data(), surface, sizeof(surface));
+            if (test.shore)
+            {
+                float shore[sea_gpu::kShoreRegisters][4];
+                shores[test.shore - 1]->Registers(test.originX, test.originZ, field_of.Time(), shore);
+                std::memcpy(c[sea_gpu::kShoreFirstRegister].data(), shore, sizeof(shore));
+            }
 
             // The CPU's displaced corners on the screen (pixels, D3D: pixel centres at whole numbers), the quad
             // centred vertically
@@ -189,11 +249,11 @@ int main()
             }
             // The rest of the port's registers as SEA sets them: no fog, no foam, the camera, the projection.
             c[0] = {0.0f, 1000.0f, 0.0f, 0.0f};
-            c[15] = {2.3f, 50.0f, 0.3f, 1.0f};
-            c[11] = {sx, 0, 0, -cx * sx};
-            c[12] = {0, sy, sz, -cz * sz - centre};
-            c[13] = {0, 0, 0, 0.5f};
-            c[14] = {0, 0, 0, 1};
+            c[21] = {2.3f, 50.0f, 0.3f, 1.0f};
+            c[17] = {sx, 0, 0, -cx * sx};
+            c[18] = {0, sy, sz, -cz * sz - centre};
+            c[19] = {0, 0, 0, 0.5f};
+            c[20] = {0, 0, 0, 1};
             const float p[8][4] = {{0.0f, 0.0f, 0.0f, 0.0f},  {0.0f, 0.0f, 0.0f, -1.0f},  {0.0f, 0.0f, 0.0f, -1.0f},
                                    {0.0f, 0.0f, 0.0f, -1.0f}, {0.0f, 0.0f, 0.0f, 0.0f},   {0.0f, 1.0f, 0.0f, 0.0f},
                                    {0.0f, 0.0f, 0.0f, 0.0f},  {1000.0f, 0.0f, 0.0f, 0.0f}};
@@ -213,6 +273,7 @@ int main()
             d->SetTexture(2, green);
             d->SetTexture(3, green);
             d->SetTexture(D3DVERTEXTEXTURESAMPLER0, field);
+            d->SetTexture(D3DVERTEXTEXTURESAMPLER1, shoreTextures[test.shore]);
             d->SetVertexShader(vs);
             d->SetPixelShader(ps);
             d->SetVertexDeclaration(decl);
@@ -334,6 +395,9 @@ int main()
         d->SetTexture(2, nullptr);
         d->SetTexture(3, nullptr);
         d->SetTexture(D3DVERTEXTEXTURESAMPLER0, nullptr);
+        d->SetTexture(D3DVERTEXTEXTURESAMPLER1, nullptr);
+        for (shim::Texture2D *texture : shoreTextures)
+            texture->Release();
         vs->Release();
         ps->Release();
         decl->Release();

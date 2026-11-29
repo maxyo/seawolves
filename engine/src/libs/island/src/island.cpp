@@ -7,6 +7,7 @@
 #include "foam.h"
 #include "weather_base.h"
 #include "math_inlines.h"
+#include "sea_scene_shore.h"
 #include "sea_script_protocol.hpp"
 #include "shared/messages.h"
 #include "shared/sea_ai/script_defines.h"
@@ -48,7 +49,18 @@ ISLAND::ISLAND()
 
 ISLAND::~ISLAND()
 {
+    storm::sea::ClearSceneShore();
     Uninit();
+}
+
+// The sea island's surf map (beside its model) and land for the sea's shore (sea_scene_shore.h).
+void ISLAND::OfferSeaShore()
+{
+    storm::sea::OfferSceneSurf(cModelsDir);
+    IslandLandMap map;
+    if (!GetLandMap(map))
+        return;
+    storm::sea::SetSceneLand({map.size, map.x0, map.z0, map.stepX, map.stepZ, std::move(map.land)});
 }
 
 void ISLAND::Uninit()
@@ -268,6 +280,7 @@ uint64_t ISLAND::ProcessMessage(MESSAGE &message)
         cModelsID = message.String();
         Mount(cModelsID, cModelsDir, nullptr);
         CreateHeightMap(cFoamDir, cModelsID);
+        OfferSeaShore();
         foliage_ = storm::foliage::PlaceDrawer::Load(*pRS, cModelsDir, storm::foliage::Scene::Island);
     }
     break;

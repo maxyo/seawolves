@@ -35,6 +35,30 @@ The waves are a statistical wave field in the manner of Tessendorf's "Simulating
 - Each cascade's slopes (the height's and the displacement's own derivatives, central differences) are made with its
   samples, for the pixel shader.
 
+## Shore (`src/ocean_shore`, `src/scene_shore`)
+
+A game whose FFT settings calm the waves near land (`fft_shore_fft_full_depth`, `fft_island_waves_*`: Caribbean
+Legend 2.0) gets that game's shore, as its engine makes it:
+
+- Its places paint their shorelines: `<folder>_surf.json` in the folder of a location's or a sea island's models
+  (`storm::scene_data::SurfMap`): strokes of points with the width of the surf band seaward of each, optionally the
+  band's direction, a strength, and whether the water behind the line is calm (`suppressWaves`, how far). The
+  location offers its models' folder as it loads them (`OfferSceneSurf`), the sea island
+  its own and its land (`SetSceneLand`, from its depth map); both clear them when they go (`sea_scene_shore.h`).
+- When the place changes, SEA builds a `Shore` once: the strokes rasterised into 512 x 512 texels over their bounds,
+  each texel the plane of the nearest band it lies in (travel seaward of the line over the band's width,
+  premultiplied by the stroke's strength, ends faded), and the calm strip it lies in; the island's distance to land
+  over its box and 1500 m beyond (Felzenszwalb and Huttenlocher's distance transform). One RGBA32F texture holds
+  both for the vertex shader (D3DVERTEXTEXTURESAMPLER1, `sea_surface_gpu.hpp` registers c11..c16).
+- On the surface (`Field::Point` and `sea_surface.sh` alike, so `WaveXZ` and the ships read what is drawn): the
+  macro cascade times 0.2 within 400 m of land, back to 1 at 1500 m (the settings' curve); all FFT displacement over
+  a band from 0.21 on its line to 1 where the band's depth profile (8 m at its outer edge) reaches the settings'
+  full depth, back to the open sea over the profile's sea blend; the profile's breaking waves (height, spacing,
+  speed, steepness, variation) run shoreward over the band; in a calm strip nothing moves (0.75 m in from its
+  edges), and crests pushed into it from the sea are held back. The pixel shader takes the same share of the FFT
+  slopes, the breaking waves' slope, and draws no whitecaps in a calm strip. Not drawn: the band's fade with the
+  camera's distance (`drawDistance`) and the surf's own foam (`shoreFoam`).
+
 ## The sea over time (`src/ocean_driver`, `src/ocean_worker`)
 
 `SEA::Realize` hands the driver the frame's time step, the weather's keys and the layout the graphics preset asks

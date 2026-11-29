@@ -411,8 +411,8 @@ storm_ffmpeg(host)
 storm_host_check(sea_ocean_field
     SOURCES check.cpp ${src}/libs/sea/src/ocean_fft.cpp ${src}/libs/sea/src/ocean_spectrum.cpp
             ${src}/libs/sea/src/ocean_field.cpp ${src}/libs/sea/src/ocean_driver.cpp ${src}/libs/sea/src/ocean_worker.cpp
-            ${src}/libs/sea/src/ocean_foam.cpp
-    INCLUDES ${glm_headers} ${src}/libs/sea/src ${src}/libs/sea/include ${util_include}
+            ${src}/libs/sea/src/ocean_foam.cpp ${src}/libs/sea/src/ocean_shore.cpp
+    INCLUDES ${glm_headers} ${src}/libs/sea/src ${src}/libs/sea/include ${src}/libs/scene_data/include ${util_include}
     OPTIONS -O1 -g ${asan_strict} -fno-omit-frame-pointer ${warnings}
     LIBS storm_ffmpeg CATCH2)
 storm_host_check(ship_physics SOURCES check.cpp ${src}/libs/ship/src/ship_physics.cpp

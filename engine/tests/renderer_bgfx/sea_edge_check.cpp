@@ -112,6 +112,13 @@ class Scene
                 reinterpret_cast<uint64_t *>(static_cast<uint8_t *>(field.pBits) + y * field.Pitch)[x] =
                     glm::packHalf4x16(glm::vec4(0.0f, -3.0f, 0.0f, 0.0f));
         field_->UnlockRect(0);
+        // No shore (sea_surface_gpu.hpp: its registers 0, one texel of zeros).
+        check(d_.CreateTexture(1, 1, 1, 0, D3DFMT_A32B32G32R32F, D3DPOOL_MANAGED, &shore_, nullptr),
+              "CreateTexture(shore)");
+        D3DLOCKED_RECT shore;
+        check(shore_->LockRect(0, &shore, nullptr, 0), "LockRect(shore)");
+        std::memset(shore.pBits, 0, 16);
+        shore_->UnlockRect(0);
         // The reflected scene: one sky colour.
         check(d_.CreateCubeTexture(4, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &env_, nullptr), "CreateCubeTexture");
         for (int face = 0; face < 6; ++face)
@@ -132,6 +139,7 @@ class Scene
         vs_->Release();
         ps_->Release();
         field_->Release();
+        shore_->Release();
         env_->Release();
     }
 
@@ -184,12 +192,13 @@ class Scene
         d_.SetPixelShader(ps_);
         d_.SetTexture(3, env_);
         d_.SetTexture(D3DVERTEXTEXTURESAMPLER0, field_);
-        float c[16][4] = {};
+        d_.SetTexture(D3DVERTEXTEXTURESAMPLER1, shore_);
+        float c[22][4] = {};
         const auto set = [&](int r, float x, float y, float z, float w) {
             c[r][0] = x, c[r][1] = y, c[r][2] = z, c[r][3] = w;
         };
         set(0, 0.0f, 3.0f, 0.0f, 0.0f);  // no fog, no foam
-        set(15, 0.0f, 0.0f, 0.0f, 1.0f); // camera
+        set(21, 0.0f, 0.0f, 0.0f, 1.0f); // camera
         if (gpu_surface)
         {
             // One cascade 3 m below the still level at 0: 3 m below the camera; the other two absent.
@@ -199,10 +208,10 @@ class Scene
             set(7, 0.0f, 0.0f, 0.0f, 0.0f);
             set(8, 0.0f, 0.0f, 1.0e12f, 1.0f);
         }
-        // World-view-projection as the vertex shader reads it (c11..c14: the columns of the D3D matrix).
+        // World-view-projection as the vertex shader reads it (c17..c20: the columns of the D3D matrix).
         for (int r = 0; r < 4; ++r)
-            set(11 + r, projection.m[0][r], projection.m[1][r], projection.m[2][r], projection.m[3][r]);
-        d_.SetVertexShaderConstantF(0, &c[0][0], 16);
+            set(17 + r, projection.m[0][r], projection.m[1][r], projection.m[2][r], projection.m[3][r]);
+        d_.SetVertexShaderConstantF(0, &c[0][0], 22);
         // No slope textures (flat), the water and sky colours, Sea2 reflection, transparency, attenuation, Fresnel.
         const float p[8][4] = {{0.0f, 0.0f, 0.0f, 0.0f},  {0.0f, 0.0f, 0.0f, -1.0f}, {0.0f, 0.0f, 0.0f, -1.0f},
                                {0.0f, 0.0f, 0.0f, -1.0f}, {0.0f, 0.0f, 0.0f, 0.0f},  {0.04f, 0.22f, 0.39f, 0.7f},
@@ -219,6 +228,7 @@ class Scene
         d_.SetPixelShader(nullptr);
         d_.SetTexture(3, nullptr);
         d_.SetTexture(D3DVERTEXTEXTURESAMPLER0, nullptr);
+        d_.SetTexture(D3DVERTEXTEXTURESAMPLER1, nullptr);
         render::EffectsSceneComplete();
         check(d_.EndScene(), "EndScene");
         scene_work_ = render::PerfTotals().Since(start);
@@ -253,6 +263,7 @@ class Scene
     shim::VertexShader *vs_ = nullptr;
     shim::PixelShader *ps_ = nullptr;
     shim::Texture2D *field_ = nullptr;
+    shim::Texture2D *shore_ = nullptr;
     shim::CubeTexture *env_ = nullptr;
 };
 

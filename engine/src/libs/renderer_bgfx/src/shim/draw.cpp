@@ -1509,6 +1509,11 @@ bool Device::choose_program(const DrawCall &call, const LayoutInfo &layout, uint
         skip_draw("a vertex port that reads D3DVERTEXTEXTURESAMPLER0 without a texture there");
         return false;
     }
+    if (vs_port && s.vs->port->shore_texture && !store_of(s.shore_texture))
+    {
+        skip_draw("a vertex port that reads D3DVERTEXTEXTURESAMPLER1 without a texture there");
+        return false;
+    }
     // Without lighting the unlit variant leaves the lights out of the program (see ff_vertex.sh).
     const bool lit = s.rs[D3DRS_LIGHTING] != 0 && !layout.rhw;
     // Effects: a plain draw under a moving caster's sun shadow takes the pair with the dynamic layer's tap
@@ -2464,42 +2469,53 @@ bool Device::bind_indices(const DrawCall &call, uint32_t element_count, uint64_t
 // with them and leave this draw reading none. False: the draw cannot be issued (skip_draw() said why).
 bool Device::bind_vertex_texture(uint32_t vs_id)
 {
+    const bool shore = s.vs->port->shore_texture;
     TexStore *texture = store_of(s.vertex_texture);
+    TexStore *shore_texture = shore ? store_of(s.shore_texture) : nullptr;
     texture->sync();
-    if (!bgfx::isValid(texture->handle))
+    if (shore_texture)
+        shore_texture->sync();
+    if (!bgfx::isValid(texture->handle) || (shore_texture && !bgfx::isValid(shore_texture->handle)))
     {
-        skip_draw("a vertex port's D3DVERTEXTEXTURESAMPLER0 texture has no GPU texture");
+        skip_draw("a vertex port's vertex texture has no GPU texture");
         return false;
     }
-    // A program whose vertex shader lost the sampler (a compiler that strips it) would read nothing there.
+    // A program whose vertex shader lost a sampler (a compiler that strips it) would read nothing there.
     auto declared = vertex_sampler_declared_.find(vs_id);
     if (declared == vertex_sampler_declared_.end())
     {
-        bool found = false;
+        bool found = false, found_shore = !shore;
         bgfx::UniformHandle uniforms[64];
         const uint16_t count = vs_id < shaders.size() && bgfx::isValid(shaders[vs_id])
                                    ? bgfx::getShaderUniforms(shaders[vs_id], uniforms, 64)
                                    : 0;
-        for (uint16_t i = 0; i < count && !found; ++i)
+        for (uint16_t i = 0; i < count; ++i)
         {
             bgfx::UniformInfo info{};
             bgfx::getUniformInfo(uniforms[i], info);
-            found = std::strcmp(info.name, "s_vtex") == 0;
+            found = found || std::strcmp(info.name, "s_vtex") == 0;
+            found_shore = found_shore || std::strcmp(info.name, "s_vtex1") == 0;
         }
-        if (!found)
-            render::Log().error("vertex shader {} reads D3DVERTEXTEXTURESAMPLER0 but its compiled program declares no "
-                                "s_vtex sampler: its draws are skipped",
-                                vs_id);
-        declared = vertex_sampler_declared_.emplace(vs_id, found).first;
+        if (!found || !found_shore)
+            render::Log().error("vertex shader {} reads its vertex textures but its compiled program declares no "
+                                "{} sampler: its draws are skipped",
+                                vs_id, found ? "s_vtex1" : "s_vtex");
+        declared = vertex_sampler_declared_.emplace(vs_id, found && found_shore).first;
     }
     if (!declared->second)
     {
-        skip_draw("a vertex port whose compiled program has no s_vtex sampler");
+        skip_draw("a vertex port whose compiled program lacks a vertex texture sampler");
         return false;
     }
     bgfx::setTexture(static_cast<uint8_t>(kVertexTextureUnit), Context::instance().sampler(kVertexTextureUnit),
                      texture->handle, BGFX_SAMPLER_POINT | BGFX_SAMPLER_UVW_CLAMP);
     ++perf().texture_binds;
+    if (shore_texture)
+    {
+        bgfx::setTexture(static_cast<uint8_t>(kShoreTextureUnit), Context::instance().shore_sampler(),
+                         shore_texture->handle, BGFX_SAMPLER_POINT | BGFX_SAMPLER_UVW_CLAMP);
+        ++perf().texture_binds;
+    }
     return true;
 }
 

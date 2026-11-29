@@ -121,9 +121,10 @@ storm_renderer_check(grass_vertex_check GPU)
 # tree, which is configured from this folder alone.
 if(NOT STORM_CHECK_ASAN)
     foreach(check coast_foam_vertex_check sea_surface_vertex_check)
-        storm_renderer_check(${check} GPU INCLUDES ${src}/libs/sea/src ${src}/libs/sea/include ${src}/libs/island/src)
+        storm_renderer_check(${check} GPU INCLUDES ${src}/libs/sea/src ${src}/libs/sea/include ${src}/libs/island/src
+                                                   ${src}/libs/scene_data/include)
         target_sources(${check} PRIVATE ${src}/libs/sea/src/ocean_fft.cpp ${src}/libs/sea/src/ocean_spectrum.cpp
-                                        ${src}/libs/sea/src/ocean_field.cpp)
+                                        ${src}/libs/sea/src/ocean_field.cpp ${src}/libs/sea/src/ocean_shore.cpp)
         target_link_libraries(${check} PRIVATE storm_ffmpeg)
     endforeach()
 endif()

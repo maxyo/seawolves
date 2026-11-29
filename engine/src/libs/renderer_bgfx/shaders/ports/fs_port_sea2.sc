@@ -366,6 +366,10 @@ void main()
         seaAddMoments(texture2D(s_cube0, still * u_psc[2].z + u_psc[2].xy), slope);
     if (u_psc[3].w > 0.0)
         seaAddMoments(texture2D(s_cube1, still * u_psc[3].z + u_psc[3].xy), slope);
+    // The shore (sea_surface.sh seaShoreApply): the FFT slopes' share over the surf band and in the calm strips
+    // (v_texcoord0.z), the breaking waves' own slope (v_texcoord1.w, v_foam.y).
+    slope.xy = slope.xy * v_texcoord0.z + vec2(v_texcoord1.w, v_foam.y);
+    slope.zw = mix(vec2_splat(SEA_RIPPLE_VARIANCE), slope.zw, v_texcoord0.z * v_texcoord0.z);
     vec2 wake = seaWake(v_texcoord4.zw); // x foam, y calm
     // The wake's churned water damps the waves' slopes.
     slope *= vec4(vec2_splat(1.0 - 0.6 * wake.y), vec2_splat(1.0 - 0.8 * wake.y));
@@ -381,7 +385,8 @@ void main()
         gap = behind - v_fog.z;
     }
     float foamRoughness;
-    float foam = seaWhitecaps(still, v_texcoord2, vec3(v_foam.zw, seaFoamCoarse(still)), foamRoughness);
+    // No whitecaps in the calm strips (v_texcoord0.w).
+    float foam = seaWhitecaps(still, v_texcoord2, vec3(v_foam.zw, seaFoamCoarse(still)), foamRoughness) * v_texcoord0.w;
     vec4 r0;
     vec3 water;
     if (u_psc[9].x > 0.5)

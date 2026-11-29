@@ -6,6 +6,7 @@
 #include <stdexcept>
 
 #include "half_float.hpp"
+#include "ocean_shore.hpp"
 #include "sea_surface_gpu.hpp"
 
 namespace storm::sea::ocean
@@ -145,6 +146,7 @@ void Field::UpdateCascade(size_t cascade, double time, InverseFft2d &transform)
     const int n = layout.size;
     if (transform.Size() != n)
         throw std::invalid_argument("sea: a transform of another size");
+    time_ = time;
     const CascadeSpectrum &spectrum = spectra_[cascade];
     const std::vector<std::complex<float>> *target = target_.empty() ? nullptr : &target_[cascade].amplitude;
     const float choppiness = target ? Mixed(spectrum.choppiness, target_[cascade].choppiness) : spectrum.choppiness;
@@ -320,8 +322,24 @@ void Field::SetMainSampling(size_t cascade, float strength, float cell)
 SurfacePoint Field::Point(float x, float z, size_t cascades) const
 {
     SurfacePoint point;
-    for (size_t c = 0; c < cascades; c++)
+    if (!shore_)
+    {
+        for (size_t c = 0; c < cascades; c++)
+            Sample(c, x, z, point);
+        return point;
+    }
+    // The macro cascade (the first) calmed near the island, then the shore's own changes.
+    if (cascades > 0)
+    {
+        Sample(0, x, z, point);
+        const float island = shore_->IslandWeight(x, z);
+        point.offset *= island;
+        point.along_x *= island;
+        point.along_z *= island;
+    }
+    for (size_t c = 1; c < cascades; c++)
         Sample(c, x, z, point);
+    shore_->Apply(x, z, time_, point);
     return point;
 }
 

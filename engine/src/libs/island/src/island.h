@@ -86,6 +86,7 @@ class ISLAND : public ISLAND_BASE
   public:
     ISLAND();
     ~ISLAND();
+    void OfferSeaShore();
     bool Init();
     void Realize(uint32_t Delta_Time);
     uint64_t ProcessMessage(MESSAGE &message);

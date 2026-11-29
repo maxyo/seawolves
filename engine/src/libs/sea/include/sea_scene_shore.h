@@ -1,0 +1,26 @@
+// The shore a place gives its sea (README.md "Shore"): set by the place that loads (a location, the sea island),
+// read by SEA. Game thread only.
+#pragma once
+
+#include <cstdint>
+#include <string_view>
+#include <vector>
+
+namespace storm::sea
+{
+// The sea island's land: a square grid of cells (1 land, 0 water), cell (x, z) covering x0 + x * step_x ...
+struct SceneLand
+{
+    uint32_t size = 0;
+    float x0 = 0.0f, z0 = 0.0f, step_x = 0.0f, step_z = 0.0f;
+    std::vector<uint8_t> land;
+};
+
+// The place's models are loaded from `models_dir` (under resource\models): when its folder holds a surf map named
+// after it (<models_dir>\<folder>_surf.json, as its foliage and probes are) and the place has none yet, it is the
+// place's.
+void OfferSceneSurf(std::string_view models_dir);
+void SetSceneLand(SceneLand land);
+// The place is gone: its surf map and land with it.
+void ClearSceneShore();
+} // namespace storm::sea

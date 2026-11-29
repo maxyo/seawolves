@@ -117,6 +117,13 @@ class SEA : public SEA_BASE, private SeaBlockTree
     // The game's FFT settings (nullopt: the sea is made from the Sea2 keys) and their whitecaps' foam pattern.
     std::optional<storm::scene_data::FftSeaSettings> fft_;
     int32_t foamPattern_ = -1;
+    // The place's shore (ocean_shore.hpp) for a game whose FFT settings calm the waves there, rebuilt when the place
+    // changes it (scene_shore.hpp revision), and its texels for the vertex shader (D3DVERTEXTEXTURESAMPLER1; a texel of
+    // zeros without a shore).
+    std::shared_ptr<const storm::sea::ocean::Shore> shore_;
+    uint64_t shoreRevision_ = ~0ull;
+    int32_t shoreTexture_ = -1;
+    void UpdateShore();
 
     // Where the sea's vertices are displaced. Checking: on the CPU until the GPU surface self-check (sea_surface_check.hpp)
     // has compared the shader's surface with Field::Point on this device; Gpu after it passed; Cpu when it failed or

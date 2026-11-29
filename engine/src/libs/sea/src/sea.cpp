@@ -1,10 +1,13 @@
 #include "loading_transaction.hpp"
 #include "sea.h"
+#include "ocean_shore.hpp"
+#include "scene_shore.hpp"
 #include "sea_surface_gpu.hpp"
 #include "storm/render/sea_surface_check.hpp"
 
 #include <algorithm>
 #include <cmath>
+#include <chrono>
 #include <execution>
 #include <thread>
 
@@ -24,8 +27,8 @@ CREATE_CLASS(SEA)
 
 // The sea's vertex constant registers (vs_port_sea2.sc); c4..c10 are the surface's (sea_surface_gpu.hpp).
 constexpr uint32_t kVsFog = 0;    // x the fog's exp2 factor per clip-space depth, yz the whitecaps' fade (metres)
-constexpr uint32_t kVsWvp = 11;    // c11..c14 world * view * projection, transposed
-constexpr uint32_t kVsCamera = 15; // the camera, minus the sea's vertex offset
+constexpr uint32_t kVsWvp = 17;    // c17..c20 world * view * projection, transposed
+constexpr uint32_t kVsCamera = 21; // the camera, minus the sea's vertex offset
 
 SEA *SEA::pSea = nullptr;
 
@@ -85,6 +88,7 @@ SEA::~SEA()
     for (int32_t &texture : slopeTextures_)
         rs->TextureRelease(texture);
     rs->TextureRelease(checkTexture_);
+    rs->TextureRelease(shoreTexture_);
 
     rs->TextureRelease(iSeaTrashTexture);
     rs->TextureRelease(iSeaLightTexture);
@@ -303,12 +307,47 @@ void SEA::AdvanceField(float dt)
     const float speed = WindSpeed();
     if (std::abs(speed - keys_.wind_speed) >= kWindStep)
         keys_.wind_speed = speed;
+    UpdateShore();
     const storm::render::EffectsSea preset = storm::render::CurrentEffectsSea();
     if (!driver_.Frame(preset.cascades, preset.size, keys_, dt, storm::loading::active || !bStarted))
         return;
     const storm::sea::ocean::Field &field = driver_.Current();
     fMaxSeaHeight = 2.0f * std::max(std::abs(field.Lowest()), std::abs(field.Highest())) + 1.0f;
     uploadPending_ = true;
+}
+
+void SEA::UpdateShore()
+{
+    const storm::sea::SceneShore &scene = storm::sea::CurrentSceneShore();
+    if (scene.revision == shoreRevision_ && shoreTexture_ >= 0)
+        return;
+    shoreRevision_ = scene.revision;
+    shore_.reset();
+    const bool calms = fft_ && (fft_->shore_full_depth > 0.0f || fft_->island_waves);
+    if (calms && (scene.surf || (scene.land && fft_->island_waves)))
+    {
+        const auto start = std::chrono::steady_clock::now();
+        shore_ = std::make_shared<const storm::sea::ocean::Shore>(scene.surf.get(), scene.land.get(),
+                                                                 fft_->shore_full_depth, fft_->island_waves);
+        spdlog::info("sea: shore built in {:.1f} ms (surf {}, land {})",
+                     std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count(),
+                     shore_->HasSurf(), shore_->HasLand());
+    }
+    driver_.SetShore(shore_);
+    TEXTURE_RELEASE(rs, shoreTexture_);
+    const int width = shore_ ? storm::sea::ocean::Shore::kGrid : 1, rows = shore_ ? shore_->Rows() : 1;
+    shoreTexture_ = rs->TextureCreate(width, rows, 1, 0, D3DFMT_A32B32G32R32F, D3DPOOL_MANAGED);
+    D3DLOCKED_RECT locked{};
+    if (shoreTexture_ < 0 || !rs->TextureLock(shoreTexture_, 0, locked, D3DLOCK_DISCARD))
+        throw std::runtime_error("SEA: cannot create the shore's texture");
+    const size_t row = static_cast<size_t>(width) * 4 * sizeof(float);
+    for (int y = 0; y < rows; y++)
+        if (shore_)
+            memcpy(static_cast<uint8_t *>(locked.pBits) + static_cast<size_t>(y) * locked.Pitch,
+                   shore_->Texels().data() + static_cast<size_t>(y) * width * 4, row);
+        else
+            memset(static_cast<uint8_t *>(locked.pBits) + static_cast<size_t>(y) * locked.Pitch, 0, row);
+    rs->TextureUnlock(shoreTexture_, 0);
 }
 
 // The field drawn this frame to its textures, as the worker packed them in half floats: the samples (the vertex
@@ -803,6 +842,11 @@ void SEA::Realize(uint32_t dwDeltaTime)
                                                  keys_.fft->main_warp_cell, surface[5], surface[6]);
             rs->SetVertexShaderConstantF(sea_gpu::kFirstRegister, &surface[0][0], sea_gpu::kRegisters);
             rs->TextureSet(D3DVERTEXTEXTURESAMPLER0, fieldTexture_);
+            float shore[sea_gpu::kShoreRegisters][4]{};
+            if (shore_)
+                shore_->Registers(origin.x, origin.y, field.Time(), shore);
+            rs->SetVertexShaderConstantF(sea_gpu::kShoreFirstRegister, &shore[0][0], sea_gpu::kShoreRegisters);
+            rs->TextureSet(D3DVERTEXTEXTURESAMPLER1, shoreTexture_);
         }
         const auto camera = glm::vec4(vCamPos.x - vWorldOffset.x, vCamPos.y, vCamPos.z - vWorldOffset.z, 1.0f);
         rs->SetVertexShaderConstantF(kVsCamera, (const float *)&camera, 1);

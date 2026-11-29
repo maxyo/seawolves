@@ -106,6 +106,10 @@ class ModelArray
     void Update(float dltTime);
 
     void UpdateModelsPath();
+    const std::string &ModelsPath() const
+    {
+        return modelspath;
+    }
     void UpdateTexturesPath();
     void UpdateLightPath();
     void UpdateShadowPath();

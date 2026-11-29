@@ -457,6 +457,7 @@ struct DeviceState
     // non-owning in the struct; the Device keeps the matching references
     BaseTexture *textures[kMaxStages] = {};
     BaseTexture *vertex_texture = nullptr; // D3DVERTEXTEXTURESAMPLER0: the bone palette of skinned draws
+    BaseTexture *shore_texture = nullptr;  // D3DVERTEXTEXTURESAMPLER1: the sea's shore
     VertexBuffer *stream[kMaxStreams] = {};
     UINT stream_offset[kMaxStreams] = {}, stream_stride[kMaxStreams] = {};
     IndexBuffer *indices = nullptr;

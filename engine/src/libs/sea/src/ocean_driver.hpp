@@ -31,6 +31,9 @@ class Driver
     // and WaveXZ still reads exactly what is drawn.
     [[nodiscard]] bool Frame(int cascades, int size, const SeaInput &keys, double dt, bool snap);
 
+    // The place's shore on both fields (Field::SetShore); waits for the worker. A scene's change, not a frame's.
+    void SetShore(std::shared_ptr<const Shore> shore);
+
     // The field drawn and queried this frame (empty layout before the first Frame).
     const Field &Current() const
     {
@@ -67,6 +70,7 @@ class Driver
     int current_ = 0;
     int cascades_ = 0, size_ = 0;
     SeaInput keys_{};
+    std::shared_ptr<const Shore> shore_;
     double clock_ = 0.0, ease_ = 1.0;
     double late_dt_ = 0.0; // the clock's advance over frames the worker was late for (the easing catches it up)
     // Written by the worker's job, read after Wait.

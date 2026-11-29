@@ -13,6 +13,8 @@
 
 namespace storm::sea::ocean
 {
+class Shore;
+
 // One sample of a cascade: the height (y) and horizontal displacement (x, z) in metres of the grid point
 // (x, y) * patch / size of the still water, and the whitecaps' foam there (0..1; SetFoam).
 struct Displacement
@@ -103,6 +105,17 @@ class Field
     // rotated sample): pushed by the warp of `strength` metres over cells of `cell` metres.
     void SetMainSampling(size_t cascade, float strength, float cell);
 
+    // The sea's clock at the last update (seconds).
+    double Time() const
+    {
+        return time_;
+    }
+    // The place's shore (ocean_shore.hpp) on this field's surface: Point, Offset and Height read it; null none.
+    void SetShore(std::shared_ptr<const Shore> shore)
+    {
+        shore_ = std::move(shore);
+    }
+
     // The first `cascades` cascades' displacement of the still water's point (x, z), bilinear between samples.
     glm::vec3 Offset(float x, float z, size_t cascades) const;
     // One cascade's displacement of that point.
@@ -129,6 +142,8 @@ class Field
         double strength = 0.0, cell = 0.0;
     };
     std::optional<MainSampling> main_sampling_;
+    std::shared_ptr<const Shore> shore_;
+    double time_ = 0.0; // of the last UpdateCascade: the shore's breaking waves run on it
     std::vector<CascadeSpectrum> spectra_, target_;
     float mean_level_ = 0.0f;
     float target_mean_level_ = 0.0f, weight_ = 0.0f;

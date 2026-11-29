@@ -32,6 +32,7 @@
 #include "geometry.h"
 #include "land_messages.hpp"
 #include "land_protocol.hpp"
+#include "sea_scene_shore.h"
 
 #include <fmt/ranges.h>
 #include <spdlog/spdlog.h>
@@ -47,6 +48,7 @@ float fCausticSpeed = 0.0f;
 
 Location::Location()
 {
+    storm::sea::ClearSceneShore(); // a new place: its own surf map, from its models
     using std::chrono::duration_cast;
     using std::chrono::milliseconds;
     using std::chrono::system_clock;
@@ -74,6 +76,7 @@ Location::Location()
 
 Location::~Location()
 {
+    storm::sea::ClearSceneShore();
     if (geometryReported_)
         storm::render::SetEffectsLocationGeometry({}); // the next location reports its own
     if (lightmapsReported_)
@@ -798,6 +801,7 @@ int32_t Location::LoadStaticModel(const char *modelName, const char *tech, int32
     const auto im = model.CreateModel(modelName, tech, level, true, useDynamicLights ? GetLights() : nullptr);
     if (im < 0)
         return -1;
+    storm::sea::OfferSceneSurf(model.ModelsPath());
     // Pointer to geometry
     auto *mdl = model[im];
     if (!mdl)

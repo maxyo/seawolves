@@ -17,6 +17,7 @@ void Driver::Layout(int cascades, int size, const SeaInput &keys)
         field->SetSpectra(sea.spectra, sea.mean_level);
         if (keys.fft && keys.fft->main_warp_cell > 0.0f && layout.size() > kFftMainCascade)
             field->SetMainSampling(kFftMainCascade, keys.fft->main_warp_strength, keys.fft->main_warp_cell);
+        field->SetShore(shore_);
     }
     transforms_.clear();
     for (const Cascade &cascade : layout)
@@ -34,6 +35,15 @@ void Driver::Layout(int cascades, int size, const SeaInput &keys)
     fields_[current_]->Update(clock_);
     for (size_t c = 0; c < layout.size(); c++)
         PackSlopeMoments(fields_[current_]->Slopes(c), layout[c].size, moments_[current_][c]);
+}
+
+void Driver::SetShore(std::shared_ptr<const Shore> shore)
+{
+    worker_.Wait();
+    shore_ = std::move(shore);
+    for (auto &field : fields_)
+        if (field)
+            field->SetShore(shore_);
 }
 
 void Driver::Run(std::optional<SeaInput> build)
