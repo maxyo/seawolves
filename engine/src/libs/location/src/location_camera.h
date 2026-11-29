@@ -165,9 +165,21 @@ class LocationCamera : public Entity
         aim,
     };
     ViewMode viewMode = ViewMode::sync;
-    float aimBlend = 0.0f; // 0 the follow view .. 1 the aim view
     void SetViewMode(const std::string &mode);
-    void ApplyAimView(float dltTime);
+
+    // The follow view as Caribbean Legend's engine frames it: the camera orbits a look point moved from the head
+    // pivot by offset (metres to the camera's right, up, forward), at the script's radius times kRadius; the aim
+    // view has its own offset, multiplier and field of view. Older games set no offset and keep the head pivot.
+    glm::vec3 offset{0.0f};      // current offset, easing to the view's target
+    float offsetLength = 0.0f;   // the part of |offset| the walls leave
+    float kRadius = 1.0f;        // the current view's radius multiplier
+    float followRadius = 3.0f;   // radius * kRadius: what the follow camera keeps
+    float viewPerspective = 0.0f; // the field of view eased to the current view's
+    void UpdateFollowView(float dltTime);
+    void EasePerspective(float target, float dltTime);
+    glm::vec3 OffsetWorld(float ang) const; // the offset in the world for a camera direction
+    // The point the follow camera orbits for a camera direction
+    glm::vec3 LookPoint(float ang) const;
     bool isTeleport;
 
     // Camera observing the character from a point

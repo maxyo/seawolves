@@ -42,7 +42,7 @@ CameraFollow::~CameraFollow()
 void CameraFollow::SetLocationCamera(LocationCamera *locCamera)
 {
     lc = locCamera;
-    camradius = lc->radius;
+    camradius = lc->followRadius;
 }
 
 // Make calculations
@@ -133,7 +133,7 @@ void CameraFollow::BornCamera()
     // New camera options: born at the distance the walls leave, as MoveCamera would settle; at the full radius it
     // would show a room from outside its walls until it has pulled in.
     camay = lc->chay;
-    camradius = std::min(FindRadius(camay, lc->ax), lc->radius);
+    camradius = std::min(FindRadius(camay, lc->ax), lc->followRadius);
 #ifdef STORM_TOUCH_UI
     raise.reset();
     swing.reset();
@@ -143,8 +143,7 @@ void CameraFollow::BornCamera()
     heroPos = lc->pos;
 #endif
     // Where are we looking
-    lookTo = lc->pos;
-    lookTo.y += lc->lheight;
+    lookTo = lc->LookPoint(camay);
     // Where are we looking from
     CalcPosition(camay, camradius, 0.0f, camPos);
 }
@@ -154,9 +153,10 @@ void CameraFollow::CalcPosition(float ang, float radius, float dax, glm::vec3 &p
 {
     // Where are we looking from
     const auto ax = -lc->ax + dax;
-    pos.x = lc->pos.x - radius * cosf(ax) * sinf(ang);
-    pos.y = lc->pos.y + lc->lheight - radius * sinf(ax);
-    pos.z = lc->pos.z - radius * cosf(ax) * cosf(ang);
+    const glm::vec3 look = lc->LookPoint(ang);
+    pos.x = look.x - radius * cosf(ax) * sinf(ang);
+    pos.y = look.y - radius * sinf(ax);
+    pos.z = look.z - radius * cosf(ax) * cosf(ang);
 }
 
 #ifdef LFC_DEBUG
@@ -272,11 +272,11 @@ float CameraFollow::FindRadius(float curAng, float pitch) const
 #endif
 
     // The point we are looking at
-    glm::vec3 pos(lc->pos.x, lc->pos.y + lc->lheight, lc->pos.z);
+    glm::vec3 pos = lc->LookPoint(curAng);
     const auto ax = -pitch;
     // Search initial values
-    fndRadius = lc->radius + LCF_RADIUS;
-    fndMaxRadius = lc->radius + LCF_RADIUS;
+    fndRadius = lc->followRadius + LCF_RADIUS;
+    fndMaxRadius = lc->followRadius + LCF_RADIUS;
     fndCamDir = glm::vec3(-cosf(ax) * sinf(curAng), -sinf(ax), -cosf(ax) * cosf(curAng));
     fndCamDirXZ = fndCamDir;
     fndCamDirXZ.y = 0.0f;
@@ -320,7 +320,7 @@ float CameraFollow::FindRadius(float curAng, float pitch) const
     p[4].Nx = fndCamDir.x;
     p[4].Ny = fndCamDir.y;
     p[4].Nz = fndCamDir.z;
-    p[4].D = glm::dot(fndCamDir, pos + fndCamDir * lc->radius);
+    p[4].D = glm::dot(fndCamDir, pos + fndCamDir * lc->followRadius);
 
 #ifdef LFC_DEBUG
     numPoly1 = 0;
@@ -349,23 +349,23 @@ float CameraFollow::FindRadius(float curAng, float pitch) const
         StillRadius *still = nullptr;
         for (StillRadius &entry : stillRadius_)
             if (entry.valid && entry.location == lc->location && entry.geometry == geometry && entry.pos == pos &&
-                entry.ang == curAng && entry.ax == pitch && entry.radius == lc->radius)
+                entry.ang == curAng && entry.ax == pitch && entry.radius == lc->followRadius)
                 still = &entry;
         if (still)
             fndRadius = still->found;
         else
         {
-            lc->location->Clip(p, 5, pos, lc->radius, ApplyPoly, ModelArray::ClipModels::still);
-            stillRadius_[stillNext_] = {true, lc->location, pos, curAng, pitch, lc->radius, fndRadius, geometry};
+            lc->location->Clip(p, 5, pos, lc->followRadius, ApplyPoly, ModelArray::ClipModels::still);
+            stillRadius_[stillNext_] = {true, lc->location, pos, curAng, pitch, lc->followRadius, fndRadius, geometry};
             stillNext_ = (stillNext_ + 1) % std::size(stillRadius_);
         }
-        lc->location->Clip(p, 5, pos, lc->radius, ApplyPoly, ModelArray::ClipModels::moving);
+        lc->location->Clip(p, 5, pos, lc->followRadius, ApplyPoly, ModelArray::ClipModels::moving);
     }
 
 #ifdef LFC_DEBUG
     lc->location->GetRS()->Print(10, 10, "NumPoly: %i, steps: %i", numPoly1, camSteps);
     lc->location->GetRS()->Print(10, 30, "pos: %f, %f, %f", pos.x, pos.y, pos.z);
-    lc->location->GetRS()->Print(10, 50, "curAng: %f, ax: %f rad = %f", curAng, ax, lc->radius);
+    lc->location->GetRS()->Print(10, 50, "curAng: %f, ax: %f rad = %f", curAng, ax, lc->followRadius);
 
 #endif
 
@@ -560,8 +560,8 @@ void CameraFollow::ChangeRadius(float dltTime, float radius)
 {
     if (radius < 0.0f)
         radius = 0.0f;
-    if (radius > lc->radius)
-        radius = lc->radius;
+    if (radius > lc->followRadius)
+        radius = lc->followRadius;
     // In quickly (out of a wall), out a little slower; the same at any frame rate.
     const auto k = dltTime > 0.0f ? 1.0f - expf(-dltTime * (radius > camradius ? 7.0f : 10.0f)) : 0.0f;
     camradius += (radius - camradius) * k;

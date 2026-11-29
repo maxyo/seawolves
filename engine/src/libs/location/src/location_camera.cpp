@@ -74,6 +74,7 @@ LocationCamera::LocationCamera()
     m_bTrackMode = false;
 
     cameraPerspective = LOCATIONCAMERA_DEFAULT_PERSPECTIVE;
+    viewPerspective = cameraPerspective;
 }
 
 LocationCamera::~LocationCamera()
@@ -220,6 +221,7 @@ void LocationCamera::Realize(uint32_t delta_time)
         switch (wmode)
         {
         case cwm_follow: // Follow The Character
+            UpdateFollowView(dltTime);
 
             //*
             if (!character->IsFight() && !character->IsDialog() && !character->IsDead())
@@ -291,6 +293,7 @@ void LocationCamera::Realize(uint32_t delta_time)
                 {
                     storm::android::cameraZoom.land = storm::android::pinchLandZoom(storm::android::cameraZoom.land, scale);
                     radius = gameRadius * storm::android::cameraZoom.land;
+                    followRadius = radius * kRadius;
                 }
 #endif
                 if (isViewExecute)
@@ -356,7 +359,8 @@ void LocationCamera::Realize(uint32_t delta_time)
         }
         isTeleport = false;
     }
-    ApplyAimView(dltTime);
+    if (wmode != cwm_follow || isLockFPMode)
+        EasePerspective(cameraPerspective, dltTime);
     auto realPos = camPos;
     auto *sb = static_cast<SEA_BASE *>(core.GetEntityPointer(sea));
     if (sb && wmode != cwm_free && location->IsSwimming())
@@ -472,6 +476,7 @@ uint64_t LocationCamera::ProcessMessage(MESSAGE &message)
         return 1;
     case MSG_CAMERA_SET_PERSPECTIVE:
         cameraPerspective = message.Float();
+        viewPerspective = cameraPerspective;
         rs->SetPerspective(cameraPerspective);
         return 1;
     // internal
@@ -573,42 +578,83 @@ void LocationCamera::SetViewMode(const std::string &mode)
     isLookMode = viewMode == ViewMode::fpv;
 }
 
-// The aim view: nearer by kAimRadius, the shooter to one side by the offsets, the preset's field of view
-// (locCamera.AimingMusket / AimingPistol; the compiled defaults of Caribbean Legend's engine when absent).
-void LocationCamera::ApplyAimView(float dltTime)
+// The follow view's targets (Caribbean Legend 0x1405c70f0): the aim view takes locCamera.AimingMusket /
+// AimingPistol (the original's compiled values when absent), any other view the scripts' offsetX/Y/Z (none: the head
+// pivot of older games). The offset eases at DeltaOffset metres per second (three times that into and out of the aim
+// view); walls shorten it at once and give it back slowly (0x140629920).
+void LocationCamera::UpdateFollowView(float dltTime)
 {
-    // Ours: the time the original takes to blend into the aim view is not read from it
-    constexpr float kBlendPerSecond = 5.0f;
-    const bool on = viewMode == ViewMode::aim && wmode == cwm_follow && character;
-    const float before = aimBlend;
-    aimBlend = std::clamp(aimBlend + (on ? dltTime : -dltTime) * kBlendPerSecond, 0.0f, 1.0f);
-    if (aimBlend <= 0.0f)
-    {
-        if (before > 0.0f)
-            rs->SetPerspective(cameraPerspective);
-        return;
-    }
-    const bool musket = character && character->GetFightMode() == storm::location::FightMode::musket;
     struct Preset
     {
-        float kRadius, perspective, offsetX, offsetY, offsetZ;
+        float kRadius, perspective;
+        glm::vec3 offset;
     };
-    const Preset compiled = musket ? Preset{0.35f, 1.285f, 0.64f, 0.15f, 0.45f} : Preset{0.5f, 1.285f, 0.64f, 0.25f, 0.0f};
-    const ATTRIBUTES *a =
-        AttributesPointer ? AttributesPointer->FindAClass(AttributesPointer, musket ? "AimingMusket" : "AimingPistol")
-                          : nullptr;
-    const auto read = [a](const char *name, float fallback) { return a ? a->GetAttributeAsFloat(name, fallback) : fallback; };
-    const Preset p{read("kAimRadius", compiled.kRadius), read("perspective", compiled.perspective),
-                   read("offsetX", compiled.offsetX), read("offsetY", compiled.offsetY), read("offsetZ", compiled.offsetZ)};
-    const float b = aimBlend;
-    const glm::vec3 view = lookTo - camPos;
-    const glm::vec3 forward = storm::math::normalizeOrZero(glm::vec3(view.x, 0.0f, view.z));
-    const glm::vec3 right(forward.z, 0.0f, -forward.x);
-    camPos = lookTo - view * (1.0f + (p.kRadius - 1.0f) * b);
-    const glm::vec3 shift = (right * p.offsetX + glm::vec3(0.0f, p.offsetY, 0.0f) + forward * p.offsetZ) * b;
-    camPos += shift;
-    lookTo += shift;
-    rs->SetPerspective(cameraPerspective + (p.perspective - cameraPerspective) * b);
+    ATTRIBUTES *attrs = AttributesPointer;
+    const auto read = [](const ATTRIBUTES *a, const char *name, float fallback) {
+        return a ? a->GetAttributeAsFloat(name, fallback) : fallback;
+    };
+    const bool aim = viewMode == ViewMode::aim;
+    Preset target{1.0f, cameraPerspective,
+                  glm::vec3(read(attrs, "offsetX", 0.0f), read(attrs, "offsetY", 0.0f), read(attrs, "offsetZ", 0.0f))};
+    if (aim)
+    {
+        const bool musket = character->GetFightMode() == storm::location::FightMode::musket;
+        const Preset compiled = musket ? Preset{0.35f, 1.285f, {0.64f, 0.15f, 0.45f}}
+                                       : Preset{0.5f, 1.285f, {0.64f, 0.25f, 0.0f}};
+        const ATTRIBUTES *a = attrs ? attrs->FindAClass(attrs, musket ? "AimingMusket" : "AimingPistol") : nullptr;
+        target = {read(a, "kAimRadius", compiled.kRadius), read(a, "perspective", compiled.perspective),
+                  glm::vec3(read(a, "offsetX", compiled.offset.x), read(a, "offsetY", compiled.offset.y),
+                            read(a, "offsetZ", compiled.offset.z))};
+    }
+    kRadius = target.kRadius;
+    followRadius = radius * kRadius;
+    EasePerspective(target.perspective, dltTime);
+
+    const float speed = read(attrs, "DeltaOffset", 2.5f) * (aim ? 3.0f : 1.0f) * dltTime;
+    const glm::vec3 toTarget = target.offset - offset;
+    const float distance = glm::length(toTarget);
+    offset = distance <= speed ? target.offset : offset + toTarget * (speed / distance);
+
+    // The walls between the head pivot and the moved look point
+    const float wanted = glm::length(offset);
+    float allowed = wanted;
+    if (wanted > 0.0f)
+    {
+        const glm::vec3 pivot = pos + glm::vec3(0.0f, lheight, 0.0f);
+        allowed = wanted * std::clamp(location->Trace(pivot, pivot + OffsetWorld(cf.camay)), 0.0f, 1.0f);
+    }
+    float k = (allowed >= offsetLength ? (allowed - offsetLength) * 5.0f : (offsetLength - allowed) * 10000.0f) * dltTime;
+    k = std::min(k, 0.99f);
+    if (allowed > offsetLength)
+        k *= 0.3f;
+    offsetLength += std::clamp(k, 0.0f, 1.0f) * (allowed - offsetLength);
+    if (std::fabs(allowed - offsetLength) < 0.01f)
+        offsetLength = allowed;
+}
+
+void LocationCamera::EasePerspective(float target, float dltTime)
+{
+    const float before = viewPerspective;
+    const float step = AttributesPointer ? AttributesPointer->GetAttributeAsFloat("DeltaPerspective", 0.15f) * dltTime
+                                         : 0.15f * dltTime;
+    viewPerspective = viewPerspective < target ? std::min(viewPerspective + step, target)
+                                               : std::max(viewPerspective - step, target);
+    if (viewPerspective != before)
+        rs->SetPerspective(viewPerspective);
+}
+
+glm::vec3 LocationCamera::OffsetWorld(float ang) const
+{
+    const glm::vec3 right(cosf(ang), 0.0f, -sinf(ang));
+    const glm::vec3 forward(sinf(ang), 0.0f, cosf(ang));
+    return right * offset.x + glm::vec3(0.0f, offset.y, 0.0f) + forward * offset.z;
+}
+
+glm::vec3 LocationCamera::LookPoint(float ang) const
+{
+    const glm::vec3 pivot = pos + glm::vec3(0.0f, lheight, 0.0f);
+    const float wanted = glm::length(offset);
+    return wanted > 0.0f ? pivot + OffsetWorld(ang) * (offsetLength / wanted) : pivot;
 }
 
 // Changing an attribute

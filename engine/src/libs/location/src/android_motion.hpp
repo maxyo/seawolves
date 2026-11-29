@@ -382,8 +382,6 @@ struct CameraMotion
         {
             likeCamay = self.camay + self.lc->dAy;
         }
-        self.lookTo = self.lc->pos;
-        self.lookTo.y += self.lc->lheight;
         // decide what to do
         const auto pi = 3.14159265359f;
         auto chay = likeCamay - static_cast<int32_t>(likeCamay / pi) * 2.0f * pi;
@@ -408,6 +406,7 @@ struct CameraMotion
             self.lc->character->LockRotate(true);
         }
         self.ChangeRadius(dltTime, self.FindRadius(self.camay, self.lc->ax));
+        self.lookTo = self.lc->LookPoint(self.camay);
         self.CalcPosition(self.camay, self.camradius, 0.0f, self.camPos);
     }
 
@@ -446,10 +445,8 @@ struct CameraMotion
         self.camay +=
             self.autoFollow.step(dltTime, dragged, std::sqrt(walked.x * walked.x + walked.z * walked.z) / dltTime,
                                  self.lc->chay - self.camay);
-        self.lookTo = self.lc->pos;
-        self.lookTo.y += self.lc->lheight;
         // The room wanted: kTightClose, or most of a radius zoomed in shorter.
-        const float want = std::min(kTightClose, self.lc->radius * 0.9f);
+        const float want = std::min(kTightClose, self.lc->followRadius * 0.9f);
         const float room = self.FindRadius(self.camay, self.lc->ax);
         const bool tight = self.tightRaise != 0.0f || self.swing.value != 0.0f;
         self.tightAge -= dltTime;
@@ -505,8 +502,9 @@ struct CameraMotion
                                  ? self.FindRadius(self.camay, self.lc->ax + self.raise.value)
                                  : room;
         if (settle)
-            self.camradius = std::min(radius, self.lc->radius);
+            self.camradius = std::min(radius, self.lc->followRadius);
         self.ChangeRadius(dltTime, radius);
+        self.lookTo = self.lc->LookPoint(self.camay);
         self.CalcPosition(self.camay, self.camradius, -self.raise.value, self.camPos);
     }
 #endif

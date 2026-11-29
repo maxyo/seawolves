@@ -29,10 +29,14 @@ struct Character
 };
 struct LocationCamera
 {
-    float chay = 0, dAy = 0, dragAy = 0, dragAx = 0, lheight = 1, rotInertia = 8, ax = .4f, radius = 3;
+    float chay = 0, dAy = 0, dragAy = 0, dragAx = 0, lheight = 1, rotInertia = 8, ax = .4f, followRadius = 3;
     bool isSpecialMode = false;
     Vec3 pos{};
     Character *character;
+    Vec3 LookPoint(float) const
+    {
+        return pos + Vec3(0, lheight, 0);
+    }
 };
 struct CameraFollow
 {
