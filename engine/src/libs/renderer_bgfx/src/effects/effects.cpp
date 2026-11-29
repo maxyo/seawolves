@@ -864,7 +864,16 @@ void Host::update_place()
     // bakes none; fx_visibility=0 switches them off for comparisons), an interior's occlusion lobes by
     // fx_ao_volume, a town's sky and rays by the town light.
     TownLight &town = lighting_.town_light();
-    place_.update(products_.visibility || products_.ao_volume, town.needs_rays());
+    const Lighting::Counts seen = lighting_.last_frame();
+    const bool was_wanted = ao_wanted_;
+    ao_wanted_ |= seen.ao_wanted > 0;
+    if ((seen.ao_wanted + seen.ao_own > 0) && (!ao_said_ || ao_wanted_ != was_wanted))
+    {
+        ao_said_ = true;
+        render::Log().info("effects: place AO volume {}: {} draws would take it, {} bring an occlusion of their own",
+                           ao_wanted_ ? "baked" : "not baked", seen.ao_wanted, seen.ao_own);
+    }
+    place_.update(products_.visibility || (products_.ao_volume && ao_wanted_), town.needs_rays());
     town.set_place(place_.ready());
     // Our lightmaps for the hour's sun, for the next frame's draws (the pre-game views of the next frame). The
     // sun is the last weather's: a frame without weather (an interface over the place, a dialogue) is no night,
@@ -875,7 +884,7 @@ void Host::update_place()
         lighting_.relight_town(*device);
     const Visibility::Bound *volume = products_.visibility ? place_.visibility() : nullptr;
     lighting_.set_visibility(volume);
-    ao_bound_ = products_.ao_volume ? place_.ao_volume() : nullptr;
+    ao_bound_ = products_.ao_volume && ao_wanted_ ? place_.ao_volume() : nullptr;
     lighting_.set_ao_volume(ao_bound_);
     // Wet surfaces stay dry where the volume shows no open sky: without it (still baking, or failed) the rain
     // reaches under the roofs too. Said once until a volume is there.
@@ -1161,6 +1170,7 @@ void SetEffectsLocationGeometry(const EffectsLocationGeometry &geometry)
     for (const auto &surface : geometry.surfaces)
         effects::ObserveSceneTexture(shim::shared_store_of(surface.texture));
     effects::generation_focus().set_scene(geometry.name);
+    effects::Host::instance().new_place();
     effects::Host::instance().lighting().lamp_shadows().set_geometry(geometry);
     effects::Host::instance().lighting().interior_light().set(geometry.interior_light);
     effects::Host::instance().place().set_geometry(geometry);

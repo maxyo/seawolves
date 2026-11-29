@@ -173,6 +173,10 @@ them: the visibility volume, the near sky the game's town lightmaps were painted
 ambient-occlusion lobes of interiors. The cache is one file per place named by the key of everything the rays depend
 on (`PlaceKey`); its sections carry their own keys (the probes, the town light's sets).
 
+The AO volume darkens only a surface that has no occlusion of its own (a game material's rma map, a stage-1 map, a
+vertex's, a tree's): such a draw binds it off, and a place where no draw would take it (`Counts::ao_wanted`) bakes and
+binds none; the host logs each place's counts.
+
 The visibility volume says how open to the sky every point is: per cell the cosine-weighted share of the upper
 hemisphere that reaches past the geometry (rays to the place's bounds, so a high hall reads closed), and the share of
 directions more than 15° up that reach out (whether a sun can get there at all). A cell inside the geometry takes the

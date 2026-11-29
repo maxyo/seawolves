@@ -72,6 +72,7 @@ class Harness
     }
 
     bool relative = false;
+    int own_rows = 0; // rows of the floor (of 12) that bring an occlusion of their own
 
     // The floor from 5 m above, orthographic over 6 x 6 m; returns the picture (BGRA).
     // `light`: a lit floor with this one light; none: the baked floor.
@@ -138,8 +139,19 @@ class Harness
                                      0xFF909090u});
             }
         d_.SetFVF(D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_DIFFUSE);
-        check(d_.DrawPrimitiveUP(D3DPT_TRIANGLELIST, static_cast<UINT>(floor.size() / 3), floor.data(), sizeof(Vertex)),
-              "draw floor");
+        // The first `own_rows` rows are drawn with a material that brings an occlusion of its own, the rest without.
+        const size_t own = static_cast<size_t>(own_rows) * n * 6;
+        for (const bool with_material : {true, false})
+        {
+            const size_t from = with_material ? 0 : own, count = (with_material ? own : floor.size() - own) / 3;
+            if (count == 0)
+                continue;
+            const render::EffectsSurfaceMaterial own_occlusion{.vertex_occlusion = true};
+            render::SetEffectsSurfaceMaterial(with_material ? &own_occlusion : nullptr);
+            check(d_.DrawPrimitiveUP(D3DPT_TRIANGLELIST, static_cast<UINT>(count), floor.data() + from, sizeof(Vertex)),
+                  "draw floor");
+            render::SetEffectsSurfaceMaterial(nullptr);
+        }
         check(d_.EndScene(), "EndScene");
         check(d_.GetRenderTargetData(back_, readback_), "GetRenderTargetData");
         D3DLOCKED_RECT locked;
@@ -268,6 +280,35 @@ int main()
                 ok &= level_ok;
                 previous = centre;
             }
+
+            // An occlusion of its own: a floor that has it takes no volume, and bakes none (nothing else here would
+            // take it); half of it, and the volume is baked and bound for the rest.
+            effects::Host &host = effects::Host::instance();
+            render::ConfigureEffectsGame({.generates_texture_maps = false}); // material programs, as a game's
+            for (const int own_rows : {12, 6})
+            {
+                harness.own_rows = own_rows;
+                render::SetEffectsLocationGeometry(
+                    {"ao_volume_check room", positions, {}, {}, indices, {}, true, room_lo, room_hi});
+                render::ConfigureEffects(2, {{"fx_ao_volume", 3}});
+                for (int frame = 0; frame < 120; ++frame)
+                {
+                    harness.render();
+                    SDL_Delay(5);
+                }
+                const auto seen = host.lighting().last_frame();
+                const bool all_own = own_rows == 12;
+                const bool own_ok =
+                    seen.ao_own > 0 && (seen.ao_wanted == 0) == all_own && (host.ao_volume() == nullptr) == all_own;
+                std::printf("%s own occlusion on %d of 12 rows: %u draws bring it, %u would take the volume\n",
+                            own_ok ? "PASS" : "FAIL", own_rows, seen.ao_own, seen.ao_wanted);
+                ok &= own_ok;
+            }
+            harness.own_rows = 0;
+            render::ConfigureEffectsGame({});
+            render::SetEffectsLocationGeometry(
+                {"ao_volume_check room", positions, {}, {}, indices, {}, true, room_lo, room_hi});
+            settle(harness, 2, {{"fx_ao_volume", 2}}, true);
 
             // The lamps relight the room with their shadows: a lamp 2 m above the floor at (-2, -2) and a 0.6 m pillar
             // between it and the far side. On the baked floor and on a lit floor alike, the floor behind the pillar

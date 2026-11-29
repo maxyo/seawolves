@@ -136,6 +136,10 @@ class Host
     {
         return place_;
     }
+    void new_place()
+    {
+        ao_wanted_ = ao_said_ = false;
+    }
     // The interior's AO volume for the draws of this frame (null outdoors, before it is ready, or when off).
     const AoVolumes::Bound *ao_volume() const
     {
@@ -306,6 +310,9 @@ class Host
     fx::SeaDepth sea_depth_;
     PlaceBake place_;
     const AoVolumes::Bound *ao_bound_ = nullptr;
+    // Whether a draw of this place was seen that takes the AO volume (one without an occlusion of its own); the volume
+    // is baked only then. Per place: SetEffectsLocationGeometry starts it afresh.
+    bool ao_wanted_ = false, ao_said_ = false;
     float camera_height_ = 0.0f; // of the last world pass
     bgfx::UniformHandle u_sea_fx_ = BGFX_INVALID_HANDLE;
     bgfx::UniformHandle s_sea_depth_ = BGFX_INVALID_HANDLE;

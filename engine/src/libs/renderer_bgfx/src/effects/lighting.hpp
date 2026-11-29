@@ -573,6 +573,8 @@ class Lighting
     {
         uint32_t lit = 0, baked = 0, coverage = 0, relief = 0, parallax = 0, glossy = 0, shadowed = 0, ground = 0,
                  aerial = 0, ao = 0, lamp_lit = 0, town_walls = 0, wet = 0;
+        // Draws that would take the AO volume, and those that bring an occlusion of their own and so do not.
+        uint32_t ao_wanted = 0, ao_own = 0;
         uint32_t flashed = 0, flashes = 0; // flashed: draws lit by a flash; flashes: flashes lighting this frame
         // Textured draws that drew without the parallax, by the reason (ParallaxMiss), so a parallax that never
         // reaches the screen shows in the "effects parallax:" line.

@@ -937,7 +937,9 @@ void Lighting::classify_surface(DrawPrep &p)
     const shim::TexStore *picture = p.picture;
     // The interior's AO volume darkens what is drawn into the game picture: baked location geometry (which then takes
     // the baked variant) and lit models (characters, props). Reflections and other targets keep their look.
-    p.ao = ao_volume_ && lighting_ && layout.has_normal && target && target == picture;
+    const bool takes = lighting_ && layout.has_normal && target && target == picture;
+    frame_.ao_wanted += takes;
+    p.ao = ao_volume_ && takes;
     p.baked |= !p.lit_state && p.ao;
     // Under a location lightmap (relit by the town light's ratio, TownLight::ratio): no cascade (finish_lit).
     for (int stage = 0; stage < 4 && !p.lightmapped; ++stage)
@@ -1467,7 +1469,15 @@ void Lighting::prepare_material(DrawPrep &p)
     p.lit = true;
     p.per_pixel = true;
     p.specular = true;
-    p.ao = ao_volume_ && p.target && p.target == p.picture;
+    // A surface with an occlusion of its own (its rma map's, the stage-1 map's, the vertex's, a tree's) does not take
+    // the baked volume on top of it.
+    const bool own_occlusion = surface.rma || surface.vertex_occlusion ||
+                               (surface.occlusion_uv1 && p.device.s.textures[1]) ||
+                               (surface.foliage && surface.subsurface);
+    const bool takes = p.target && p.target == p.picture;
+    frame_.ao_wanted += takes && !own_occlusion;
+    frame_.ao_own += takes && own_occlusion;
+    p.ao = ao_volume_ && takes && !own_occlusion;
     p.wet = settings_.wet_surfaces && wet_.level > 0.0f && p.target && p.target == p.picture && !lamps_.interior() &&
             material_ != Material::Character && material_ != Material::Sail;
     if (!begin_variant(p))
