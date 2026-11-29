@@ -3,6 +3,7 @@
 #include "character.h"
 
 #include "core.h"
+#include "location.h"
 #include "shared/messages.h"
 
 #include <cmath>
@@ -77,6 +78,9 @@ std::string Character::AimHitName(bool second) const
 bool Character::CanStartAiming()
 {
     if (priorityAction.name || isJump || isSwim || !CanAim())
+        return false;
+    // The player raises the gun only where the location allows swimming, as the player's update in CL does
+    if (IsPlayer() && !GetLocation()->IsSwimming())
         return false;
     MODEL *m = Model();
     Animation *a = m ? m->GetAnimation() : nullptr;

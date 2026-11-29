@@ -373,7 +373,8 @@ void LocationCamera::Realize(uint32_t delta_time)
     }
     auto realPos = camPos;
     auto *sb = static_cast<SEA_BASE *>(core.GetEntityPointer(sea));
-    if (sb && wmode != cwm_free && location->IsSwimming())
+    // Above the waves where the location allows swimming (CL 0x1405c70f0), except in the follow camera's aim view
+    if (sb && wmode != cwm_free && location->IsSwimming() && !(wmode == cwm_follow && viewMode == ViewMode::aim))
     {
         const auto seaY = sb->WaveXZ(camPos.x, camPos.z) + 1.0f;
         if (realPos.y < seaY)
