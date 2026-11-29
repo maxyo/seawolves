@@ -28,6 +28,10 @@ std::optional<ShipPicture> seaShipPicture(int)
 {
     return std::nullopt;
 }
+bool seaCannonsRangeShown()
+{
+    return false;
+}
 } // namespace storm::android
 
 int main()

@@ -310,6 +310,7 @@ Json ShipState(const States &states)
                 {"ammoCounts", ammo},
                 {"sails", ship.sail_state < 0.0 ? -1 : Whole(ship.sail_state * 2.0)},
                 {"canSetSails", ship.can_set_sails},
+                {"rangeShown", ship.range_shown},
                 {"abilities", abilities},
                 {"readings", readings}});
     if (ship.time_scale >= 0.0)

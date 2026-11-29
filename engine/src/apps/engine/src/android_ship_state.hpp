@@ -138,6 +138,7 @@ inline ShipTelemetryFrame readShipTelemetry(const GameplayState &gameplay)
         out.valid = true;
         out.ship = shipEntry(ship);
         readShipCaptions(out, ship->GetId());
+        out.rangeShown = seaCannonsRangeShown();
         auto *powder = character->FindAClass(character, "Ship.Cargo.Goods.powder");
         if (powder && powder->HasValue())
             out.powderCount = shipPowderCount(powder->GetValue());

@@ -570,6 +570,7 @@ std::string ReadShip(const Json &state, Ship &out)
             if (const auto found = icons->find(key); found != icons->end())
                 if (std::string problem = ReadPicture(*found, *into); !problem.empty())
                     return std::string("navigatorIcons.") + key + ": " + problem;
+    out.range_shown = Flag(state, "rangeShown").value_or(false);
     out.known = true;
     return {};
 }

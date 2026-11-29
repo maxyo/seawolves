@@ -174,6 +174,7 @@ struct ShipTelemetryFrame
     std::optional<bool> navigatorAmmoWarning;
     // The navigator's sail-state and wind pictures, where the scripts give them (Caribbean Legend's GetNavigatorIcons).
     std::optional<ShipPicture> sailIcon, windIcon;
+    bool rangeShown = false; // the guns' range outlines are on (the sea AI's AI_MESSAGE_CANNONS_RANGE state)
 
     std::optional<double> shipSpeedKnots, windSpeed;
     // How far the guns are loaded: the mean charge of the cannon sides the ship has, 0…1.
@@ -219,6 +220,8 @@ void readShipCaptions(ShipTelemetryFrame &frame, uint64_t mainShipId);
 // number the script gives for BIDT_SHIPPICTURE, the icon atlas and its grid); implemented by
 // battle_interface. Nothing while the battle interface has no such ship.
 std::optional<ShipPicture> seaShipPicture(int characterIndex);
+// Whether the guns' range outlines are shown; implemented by sea_ai.
+bool seaCannonsRangeShown();
 #endif
 
 // Game-thread owned.
@@ -384,6 +387,7 @@ class ShipTelemetryState
         out.can_set_sails = f.canSetSails;
         out.sail_icon = hudPicture(f.sailIcon);
         out.wind_icon = hudPicture(f.windIcon);
+        out.range_shown = f.rangeShown;
         return out;
     }
     // The state to publish now: only when it changed since the last publication and the 100 ms throttle (bypassed

@@ -257,6 +257,7 @@ struct Ship
     double sail_state = -1.0;                                    // 0, 0.5, 1
     bool can_set_sails = false;
     Picture sail_icon, wind_icon; // the navigator's pictures the scripts give (empty texture: none)
+    bool range_shown = false;     // the guns' range outlines are on
     bool operator==(const Ship &) const = default;
 };
 

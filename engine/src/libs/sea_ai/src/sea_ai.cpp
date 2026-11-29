@@ -2,6 +2,9 @@
 #include "ai_group.h"
 #include "shared/messages.h"
 #include "storm/render/pipelines.hpp"
+#ifdef STORM_TOUCH_UI
+#include <platform/android_ship_telemetry.hpp>
+#endif
 
 CREATE_CLASS(SEA_AI)
 
@@ -465,3 +468,10 @@ void SEA_AI::SetCompanionEnemy(ATTRIBUTES *pACharacter)
 
     AIGroup::FindOrCreateGroup(pGName)->InsertShip(pS);
 }
+
+#ifdef STORM_TOUCH_UI
+bool storm::android::seaCannonsRangeShown()
+{
+    return AIShipCannonController::cannonsRange.Shown();
+}
+#endif
