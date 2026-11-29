@@ -128,10 +128,10 @@ bool readDescription(const std::vector<char> &bytes, Description &description, E
         const size_t equals = line.find('=');
         const size_t lineAt = static_cast<size_t>(line.data() - bytes.data());
         if (equals == std::string_view::npos || equals == 0)
-            return fail(Problem::NotKeyValue, lineAt, "line '" + std::string(line) + "' is not key=value");
+            return fail(Problem::NotKeyValue, lineAt, "line " + quote(line) + " is not key=value");
         const auto key = line.substr(0, equals);
         if (!keys.insert(key).second)
-            return fail(Problem::DuplicateKey, lineAt, "key '" + std::string(key) + "' is written twice");
+            return fail(Problem::DuplicateKey, lineAt, "key " + quote(key) + " is written twice");
         description.entries.emplace_back(key, line.substr(equals + 1));
         lines = end == std::string_view::npos ? std::string_view() : lines.substr(end + 1);
     }
@@ -188,6 +188,24 @@ bool unpackDescription(std::span<const char> image, Description &description, Co
            readDescription(bytes, description, error);
 }
 } // namespace
+
+std::string quote(std::string_view text)
+{
+    constexpr size_t kQuoted = 64;
+    static constexpr char kDigits[] = "0123456789abcdef";
+    std::string quoted = "'";
+    for (const unsigned char c : text.substr(0, kQuoted))
+    {
+        if (c < 0x20 || c == 0x7f)
+            quoted += std::string("\\x") + kDigits[c >> 4] + kDigits[c & 15];
+        else
+            quoted += static_cast<char>(c);
+    }
+    quoted += "'";
+    if (text.size() > kQuoted)
+        quoted += " (" + std::to_string(text.size()) + " bytes)";
+    return quoted;
+}
 
 bool refuse(Error &error, Section section, Problem problem, size_t offset, std::string text)
 {

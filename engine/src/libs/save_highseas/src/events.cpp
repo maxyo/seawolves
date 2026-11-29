@@ -40,7 +40,7 @@ class EventReader
 
     bool Fail(Problem problem, const std::string &what, const std::string &path)
     {
-        return refuse(error_, Section::Events, problem, 0, path.empty() ? what : path + ": " + what);
+        return refuse(error_, Section::Events, problem, 0, path.empty() ? what : quote(path) + ": " + what);
     }
 
     std::string_view Name(const Attribute &attribute) const
@@ -96,8 +96,8 @@ class EventReader
         for (size_t index = 0; index < attribute.children.size(); ++index)
             if (Name(attribute.children[index]) != std::to_string(index))
                 return Fail(Problem::ListEntryName,
-                            "list entry " + std::to_string(index) + " is named '" +
-                                std::string(Name(attribute.children[index])) + "'",
+                            "list entry " + std::to_string(index) + " is named " +
+                                quote(Name(attribute.children[index])),
                             path);
         return Container(attribute, path);
     }
@@ -172,8 +172,8 @@ class EventReader
             return false;
         if (parameters->children.size() != event.format.view().size())
             return Fail(Problem::ParameterCount,
-                        std::to_string(parameters->children.size()) + " parameters for format '" +
-                            std::string(event.format.view()) + "'",
+                        std::to_string(parameters->children.size()) + " parameters for format " +
+                            quote(event.format.view()),
                         path);
         for (const auto &node : parameters->children)
         {

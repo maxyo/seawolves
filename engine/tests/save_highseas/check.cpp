@@ -6,6 +6,7 @@
 
 #include <catch2/catch.hpp>
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <functional>
@@ -305,6 +306,29 @@ TEST_CASE("a state whose values would take too much memory is refused")
         names.String("n" + std::to_string(1000000 + i));
     names.VDword(0).VDword(0);
     CHECK(Refusal(File(names.bytes)) == hs::Problem::OverBudget);
+}
+
+// A refusal is logged and shown: the file text it quotes is short and printable whatever the file holds.
+TEST_CASE("a refusal quotes at most a short, printable piece of the file")
+{
+    const std::string name = "\x1b[2J" + std::string(100000, 'x');
+    const auto text = [](const Bytes &file) {
+        hs::SaveFile save;
+        hs::Error error;
+        REQUIRE_FALSE(hs::parse(file, save, error));
+        return error.text;
+    };
+    const auto check = [](const std::string &error) {
+        INFO(error.substr(0, 300));
+        CHECK(error.size() < 300);
+        CHECK(std::none_of(error.begin(), error.end(), [](char c) { return c == '\x1b'; }));
+    };
+    check(text(File(StateWith(2, [&](Writer &w) {
+        w.String(name).Single(String).String("a");
+        w.String(name).Single(String).String("a");
+    }))));
+    check(text(File(StateWith(0, [](Writer &) {}), Description(name + "=1\r" + name + "=2\r", {}))));
+    check(text(File(StateWith(0, [](Writer &) {}), Description(name + "\r", {}))));
 }
 
 TEST_CASE("a damaged head is refused")

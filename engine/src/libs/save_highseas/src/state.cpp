@@ -159,7 +159,7 @@ class Reader
     bool Fail(size_t at, Problem problem, std::string what)
     {
         if (!variable_.null())
-            what += " (variable '" + std::string(variable_.view()) + "')";
+            what += " (variable " + quote(variable_.view()) + ")";
         return refuse(error_, Section::State, problem, at, std::move(what));
     }
 
@@ -278,12 +278,11 @@ class Reader
             if (!Charge(sizeof(std::string) + name.view().size() + 2 * kTableNodeBytes, at))
                 return false;
             if (!lowered.insert(AsciiLower(std::string(name.view()))).second)
-                return Fail(at, Problem::DuplicateName,
-                            "the name table holds '" + std::string(name.view()) + "' twice");
+                return Fail(at, Problem::DuplicateName, "the name table holds " + quote(name.view()) + " twice");
             const uint32_t hash = nameHash(name.view());
             auto &chain = chains[hash & 0xffff];
             if (chain > 0xffff)
-                return Fail(at, Problem::ChainOverflow, "hash chain of '" + std::string(name.view()) + "' overflows");
+                return Fail(at, Problem::ChainOverflow, "hash chain of " + quote(name.view()) + " overflows");
             codes_.emplace((hash << 16) | chain, index);
             ++chain;
             state_.names.push_back(name);
@@ -314,7 +313,7 @@ class Reader
                 return false;
             if (!seen.insert(variable.name.view()).second)
                 return Fail(at, Problem::DuplicateVariable,
-                            "variable '" + std::string(variable.name.view()) + "' is saved twice");
+                            "variable " + quote(variable.name.view()) + " is saved twice");
             variable_ = variable.name;
             if (!ReadValue(variable.value, 0, std::nullopt))
                 return false;
