@@ -22,9 +22,13 @@ enum class MaterialBackend : uint8_t
     Vulkan,
 };
 
-// Bump when anything that shapes the containers changes (the generator's pin, the fitting, the container layout): it
-// seeds the cache key, so an older entry is not found.
-inline constexpr uint32_t kMaterialCompilerVersion = 2;
+// Bump when the fitting or the container layout changes: it seeds the cache key with MaterialCompilerInputs(), so an
+// older entry is not found.
+inline constexpr uint32_t kMaterialCompilerVersion = 3;
+
+// A hash of what else shapes the containers: the scene-output text every fragment stage ends in, the generator's and
+// glslang's pins and bgfx's API version.
+uint64_t MaterialCompilerInputs();
 
 // Why the renderer cannot draw this material (a feature none of the supported games' materials use), or empty.
 std::string MaterialRefusal(const Effekseer::MaterialFile &file);

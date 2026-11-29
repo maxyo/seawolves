@@ -6,6 +6,8 @@
 #include <GLSLGenerator/ShaderGenerator.h>
 #include <SPIRV/GlslangToSpv.h>
 #include <bgfx/bgfx.h>
+#include <bgfxrenderer.h>
+#include <glslang/MachineIndependent/localintermediate.h>
 #include <glslang/Public/ResourceLimits.h>
 #include <glslang/Public/ShaderLang.h>
 
@@ -27,12 +29,13 @@ constexpr const char *kSceneOut =
     ;
 constexpr const char *kSceneOutUniform = "u_fxSceneOut";
 
+constexpr const char *kPins =
+#include "efk_material_pins.inc"
+    ;
+
 // The game's largest generic code is 2,470 bytes (28.11's 91 materials): beyond a bound the generator's work, its
 // std::regex's recursion and the driver's stack copy of the generated text grow with the file.
 constexpr size_t kMaxGenericCode = 8 * 1024;
-
-// The model program draws this many instances a call: efkbgfx's MaxInstanced (bgfxrenderer.h kModelInstances).
-constexpr int kModelInstances = 10;
 
 // bgfx's shader container, version 14 (bgfx src/shader.h, renderer_gl.cpp and renderer_vk.cpp ShaderXX::create read
 // it; tools/shaderc writes it). The ids below are bgfx's own, from src/vertexlayout.cpp (attribToId), src/shader.cpp
@@ -120,13 +123,28 @@ struct Stage
     std::vector<Declaration> inputs, outputs, values, samplers;
 };
 
+// glslang's default limits with loops of GLSL ES 1.00's Appendix A only (a constant-initialised index compared with a
+// constant, changed only by its step), the only loops the generator writes (its noise functions): a file's
+// `for(;;)` or `while (true)` would hang the driver or the GPU.
+const TBuiltInResource &resources()
+{
+    static const TBuiltInResource limits = [] {
+        TBuiltInResource r = *GetDefaultResources();
+        r.limits.nonInductiveForLoops = false;
+        r.limits.whileLoops = false;
+        r.limits.doWhileLoops = false;
+        return r;
+    }();
+    return limits;
+}
+
 std::optional<std::string> preprocess(EShLanguage language, const std::string &source, std::string &output)
 {
     glslang::TShader shader(language);
     const char *text = source.c_str();
     shader.setStrings(&text, 1);
     glslang::TShader::ForbidIncluder includer;
-    if (!shader.preprocess(GetDefaultResources(), 300, EEsProfile, false, false, EShMsgDefault, &output, includer))
+    if (!shader.preprocess(&resources(), 300, EEsProfile, false, false, EShMsgDefault, &output, includer))
         return std::string("preprocessor: ") + shader.getInfoLog();
     return std::nullopt;
 }
@@ -326,7 +344,7 @@ std::optional<std::string> emit_stage(const Stage &stage, bool vertex, bool mode
     if (!vertex)
         out << "layout(location = 0) "
             << "out highp vec4 efk_FragColor;\nvoid main()\n{\n    efk_material_main();\n"
-               "    efk_FragColor = efkSceneOut(FRAGCOLOR);\n}\n";
+               "    efk_FragColor = efkSceneOut(efk_frag_color);\n}\n";
     text = out.str();
     return std::nullopt;
 }
@@ -411,8 +429,84 @@ std::vector<ContainerUniform> container_uniforms(const Stage &stage, MaterialBac
     return uniforms;
 }
 
+// Every global of the linked stages against what the containers declare: the line sorter sees a declaration only at
+// the start of a line, and one hidden after other text would reach the driver with a binding or a set bgfx's layout
+// does not have.
+std::optional<std::string> check_globals(const glslang::TProgram &program, bool vertex, const Stage &stage, bool vulkan,
+                                         bool model, const std::vector<std::pair<std::string, int>> &samplers)
+{
+    const glslang::TIntermediate *intermediate = program.getIntermediate(vertex ? EShLangVertex : EShLangFragment);
+    const glslang::TIntermAggregate *root = intermediate->getTreeRoot()->getAsAggregate();
+    const glslang::TIntermAggregate *linker =
+        root && !root->getSequence().empty() ? root->getSequence().back()->getAsAggregate() : nullptr;
+    if (!linker || linker->getOp() != glslang::EOpLinkerObjects)
+        return std::string("glslang left no table of the stage's globals");
+    const auto declared = [](const std::vector<Declaration> &list, const std::string &name) {
+        return std::any_of(list.begin(), list.end(), [&](const Declaration &d) { return d.name == name; });
+    };
+    const std::span<const Attribute> attributes =
+        model ? std::span<const Attribute>(kModelAttributes) : std::span<const Attribute>(kSpriteAttributes);
+    for (TIntermNode *node : linker->getSequence())
+    {
+        const glslang::TIntermSymbol *symbol = node->getAsSymbolNode();
+        if (!symbol)
+            continue;
+        const std::string name(symbol->getName().c_str());
+        const glslang::TType &type = symbol->getType();
+        const glslang::TQualifier &q = type.getQualifier();
+        // Built-ins: gl_ names, and on Vulkan the vertex stage's anonymous gl_PerVertex block.
+        if (name.starts_with("gl_") ||
+            (type.getBasicType() == glslang::EbtBlock && type.getTypeName().compare(0, 3, "gl_") == 0))
+            continue;
+        const bool set_zero = !q.hasSet() || q.layoutSet == 0;
+        bool ours = true;
+        switch (q.storage)
+        {
+        case glslang::EvqUniform:
+            if (type.getBasicType() == glslang::EbtBlock)
+                ours = vulkan && !q.isPushConstant() && set_zero &&
+                       type.getTypeName() == (vertex ? "EfkVertex" : "EfkPixel") &&
+                       q.layoutBinding == unsigned(vertex ? kVertexBlockBinding : kFragmentBlockBinding);
+            else if (vulkan)
+            {
+                ours = false;
+                for (const auto &[sampler, slot] : samplers)
+                    if (name == sampler + "_tex" || name == sampler + "_smp")
+                        ours = set_zero &&
+                               q.layoutBinding == unsigned(slot + kTextureBindingShift +
+                                                           (name.ends_with("_smp") ? kSamplerBindingShift : 0));
+            }
+            else
+                ours = !q.hasBinding() && (declared(stage.values, name) || declared(stage.samplers, name));
+            break;
+        case glslang::EvqVaryingIn:
+            // Vertex inputs keep the generator's names on Vulkan and take bgfx's on OpenGL ES.
+            ours = !vertex || vulkan ? declared(stage.inputs, name)
+                                     : std::any_of(attributes.begin(), attributes.end(), [&](const Attribute &a) {
+                                           return name == a.bgfx_name && declared(stage.inputs, a.generated);
+                                       });
+            break;
+        case glslang::EvqVaryingOut:
+            ours = vertex ? declared(stage.outputs, name) : name == "efk_FragColor";
+            break;
+        case glslang::EvqBuffer:
+        case glslang::EvqShared:
+            ours = false;
+            break;
+        default:
+            break;
+        }
+        if (!ours)
+            return std::string(vertex ? "vertex" : "fragment") +
+                   " stage: a global the material does not declare: " + name;
+    }
+    return std::nullopt;
+}
+
 // Parses and links both stages (the interface between them included); on Vulkan, also the SPIR-V of each.
-std::optional<std::string> check(const std::string &vs, const std::string &fs, MaterialBackend backend,
+std::optional<std::string> check(const std::string &vs, const std::string &fs, MaterialBackend backend, bool model,
+                                 const Stage &vs_stage, const Stage &fs_stage,
+                                 const std::vector<std::pair<std::string, int>> &samplers,
                                  std::vector<uint32_t> &vs_spirv, std::vector<uint32_t> &fs_spirv)
 {
     const bool vulkan = backend == MaterialBackend::Vulkan;
@@ -431,13 +525,16 @@ std::optional<std::string> check(const std::string &vs, const std::string &fs, M
             shader->setEnvClient(glslang::EShClientVulkan, glslang::EShTargetVulkan_1_0);
             shader->setEnvTarget(glslang::EShTargetSpv, glslang::EShTargetSpv_1_0);
         }
-        if (!shader->parse(GetDefaultResources(), vulkan ? 450 : 300, vulkan ? ECoreProfile : EEsProfile, false, false,
+        if (!shader->parse(&resources(), vulkan ? 450 : 300, vulkan ? ECoreProfile : EEsProfile, false, false,
                            messages))
             return std::string(language == EShLangVertex ? "vertex" : "fragment") + " stage: " + shader->getInfoLog();
         program.addShader(shader);
     }
     if (!program.link(messages))
         return std::string("link: ") + program.getInfoLog();
+    for (const bool vertex : {true, false})
+        if (auto error = check_globals(program, vertex, vertex ? vs_stage : fs_stage, vulkan, model, samplers))
+            return error;
     if (vulkan)
     {
         glslang::GlslangToSpv(*program.getIntermediate(EShLangVertex), vs_spirv);
@@ -458,14 +555,16 @@ std::optional<std::string> compile_program(Effekseer::MaterialFile &file, bool m
     const Effekseer::GLSL::ShaderData generated = generator.GenerateShader(
         &file, model ? Effekseer::MaterialShaderType::Model : Effekseer::MaterialShaderType::Standard,
         Effekseer::UserUniformSlotMax, Effekseer::UserTextureSlotMax, false, false, false, false, 0, false, false,
-        false, kModelInstances);
+        false, EffekseerRendererBGFX::kModelInstances);
     static constexpr const char *kCommon =
         "#version 300 es\n#define IN in\n#define OUT out\n#define CENTROID centroid\n";
     const std::string vs_source = std::string(kCommon) + "#define TEX2D textureLod\n" + generated.CodeVS;
     // The generated main writes FRAGCOLOR; it becomes efk_material_main, which emit_stage's main passes through
-    // efkSceneOut (its uniform is sorted with the generated ones, after Effekseer's constant buffer).
+    // efkSceneOut (its uniform is sorted with the generated ones, after Effekseer's constant buffer). FRAGCOLOR is a
+    // macro, as the generator's own output, because materials test it to keep code to the fragment stage.
     const std::string fs_source = std::string(kCommon) + "#define vec3_splat(x) vec3(x)\n" + kSceneOut +
-                                  "#define TEX2D texture\nvec4 FRAGCOLOR;\n#define main efk_material_main\n" +
+                                  "#define TEX2D texture\nvec4 efk_frag_color;\n#define FRAGCOLOR "
+                                  "efk_frag_color\n#define main efk_material_main\n" +
                                   generated.CodePS;
     MaterialUniforms offsets = MaterialUniformOffsets(file, model);
     offsets.pixel.emplace_back(kSceneOutUniform, (offsets.pixel_size + 15) / 16 * 16);
@@ -486,7 +585,7 @@ std::optional<std::string> compile_program(Effekseer::MaterialFile &file, bool m
     if (auto error = emit_stage(fs, false, model, backend, offsets.pixel, samplers, fs_text))
         return "fragment stage: " + *error;
     std::vector<uint32_t> vs_spirv, fs_spirv;
-    if (auto error = check(vs_text, fs_text, backend, vs_spirv, fs_spirv))
+    if (auto error = check(vs_text, fs_text, backend, model, vs, fs, samplers, vs_spirv, fs_spirv))
         return error;
 
     std::string varyings;
@@ -549,8 +648,6 @@ std::string MaterialRefusal(const Effekseer::MaterialFile &file)
         return "it refracts (no copy of the scene behind it)";
     if (file.GetCustomData1Count() > 0 || file.GetCustomData2Count() > 0)
         return "it reads custom data";
-    if (file.GetIsSimpleVertex())
-        return "it is a simple-vertex material";
     if (!file.Gradients.empty())
         return "it has gradient parameters";
     if (file.GetTextureCount() > Effekseer::UserTextureSlotMax)
@@ -569,9 +666,19 @@ std::string MaterialRefusal(const Effekseer::MaterialFile &file)
     return {};
 }
 
+uint64_t MaterialCompilerInputs()
+{
+    static const uint64_t hash = [] {
+        const std::string inputs = std::string(kSceneOut) + kPins + std::to_string(BGFX_API_VERSION);
+        return texture::hash64(inputs.data(), inputs.size(), 0);
+    }();
+    return hash;
+}
+
 MaterialUniforms MaterialUniformOffsets(const Effekseer::MaterialFile &file, bool model)
 {
-    const EffekseerRenderer::MaterialShaderParameterGenerator g(file, model, 0, model ? kModelInstances : 1);
+    const EffekseerRenderer::MaterialShaderParameterGenerator g(file, model, 0,
+                                                                model ? EffekseerRendererBGFX::kModelInstances : 1);
     MaterialUniforms u;
     if (model)
         u.vertex = {{"ProjectionMatrix", g.VertexProjectionMatrixOffset},

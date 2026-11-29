@@ -58,13 +58,18 @@ the program (`CreateMaterialShader`) on the game thread. Until then the material
 otherwise. Time, camera, scene light, the node's colour and parameters reach the program as in Effekseer's GL renderer.
 
 The four containers are kept in the texture cache directory (`DerivedDataShape` "EFKMAT", key: the file's bytes, the
-backend and `kMaterialCompilerVersion`); a later load reads them on the worker. An entry whose header, size or
-checksum does not match is removed and the material compiled again (logged). Refused, logged once with the material
-and the reason: a lit shading model, refraction, custom data, simple-vertex materials, gradient parameters, texture
-indices that are not 0..n-1, a texture or parameter name that is not an identifier of at most 64 characters, code over
-8 KiB or asking for a GLSL extension, a generated stage glslang refuses. A shader the OpenGL ES driver refuses all the
-same, or a pipeline the Vulkan driver refuses, is logged with the material's name and draws nothing. The frame work line counts the materials made ready
-(`efk_materials`, `efk_materials_cached`) and the workers' milliseconds on them (`efk_material_ms`).
+backend, `kMaterialCompilerVersion` and `MaterialCompilerInputs()`: the scene-output text, the generator's and
+glslang's pins, bgfx's API version); a later load reads them on the worker. An entry whose header, size or checksum
+does not match is removed and the material compiled again (logged). Refused, logged once with the material and the
+reason: a lit shading model, refraction, custom data, gradient parameters, texture indices that are not 0..n-1, a
+texture or parameter name that is not an identifier of at most 64 characters, code over 8 KiB or asking for a GLSL
+extension, a generated stage glslang refuses, a loop other than GLSL ES 1.00's (a constant-initialised index compared
+with a constant: the only loops the generator writes), a global of the linked stages that the containers do not
+declare (a uniform, block, sampler, input or output hidden after other text on a line). `FRAGCOLOR` is the generator's
+macro of the fragment stage, so code a material keeps to that stage with `#ifdef FRAGCOLOR` is drawn. A shader the
+OpenGL ES driver refuses all the same, or a pipeline the Vulkan driver refuses, is logged with the material's name and
+draws nothing. The frame work line counts the materials made ready (`efk_materials`, `efk_materials_cached`) and the
+workers' milliseconds on them (`efk_material_ms`).
 
 ## Textures
 

@@ -89,5 +89,10 @@ foreach(file ${efk_scene_out_files})
 endforeach()
 file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated/efk_scene_out.inc"
     CONTENT "R\"efk(${efk_scene_out_text})efk\"\n" @ONLY)
+# The pins whose code shapes a compiled material (the generator, glslang): part of its cache key.
+storm_pin(effekseer sha256 efk_generator_pin)
+storm_pin(ncnn sha256 efk_glslang_pin)
+file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated/efk_material_pins.inc"
+    CONTENT "\"effekseer ${efk_generator_pin} ncnn ${efk_glslang_pin}\"\n" @ONLY)
 add_library(storm_effekseer_scene_out INTERFACE)
 target_include_directories(storm_effekseer_scene_out INTERFACE "${CMAKE_CURRENT_BINARY_DIR}/generated")

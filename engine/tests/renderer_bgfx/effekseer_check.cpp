@@ -364,6 +364,20 @@ TEST_CASE("a material is compiled when its effect loads and its nodes draw its c
     s.unload_all();
 }
 
+TEST_CASE("a material's fragment-only code under #ifdef FRAGCOLOR is drawn")
+{
+    // As four of Caribbean Legend's six-way smoke materials keep their discard and near fade: FRAGCOLOR is the
+    // generator's macro in the fragment stage only.
+    Scene &s = scene();
+    s.unload_all();
+    const std::string tail = "#ifdef FRAGCOLOR\nemissive = $F3$(0.0,1.0,0.0);\n#endif\n";
+    s.served["Parts/ToonImpact.efkmat"] = invented_material(3, 7, "$F3$(1.0,0.0,0.0)", tail);
+    s.served["Parts/ToonWaterTube.efkmat"] = invented_material(4, 7, "$F3$(1.0,0.0,0.0)", tail);
+    CHECK(green_of(s, efk::LoadEffect("toonwater.efk")) > 100);
+    s.served.clear();
+    s.unload_all();
+}
+
 TEST_CASE("a material whose code does not compile is refused by name and its nodes are not drawn")
 {
     Scene &s = scene();
@@ -384,11 +398,34 @@ TEST_CASE("a material out of the bounds of the game's own is refused by name and
     std::string long_code;
     while (long_code.size() <= 8 * 1024)
         long_code += "$F1$ pad" + std::to_string(long_code.size()) + " = 0.0;\n";
+    // Code that closes the generated main and declares after other text on a line; the function it opens declares
+    // the locals the generator's end of main uses.
+    const std::string reopen =
+        " void efk_f(){ vec3 worldPos = vec3(0.0); vec3 worldPositionOffset = vec3(0.0); vec4 vcolor = vec4(1.0); "
+        "vec2 uv1 = vec2(0.0); vec2 uv2 = vec2(0.0); float opacityMask = 1.0; float opacity = 1.0; "
+        "vec3 emissive = vec3(0.0, 1.0, 0.0); vec3 worldNormal = vec3(0.0); vec3 worldBinormal = vec3(0.0); "
+        "vec3 worldTangent = vec3(0.0); vec3 pixelNormalDir = vec3(0.0); vec2 particleTime = vec2(0.0);\n";
     const struct
     {
         const char *what;
         std::string tail, first_param, first_texture;
     } cases[] = {
+        {"a uniform declared after other text", "} uniform vec4 zz[300]; void efk_g(){ zz[3]; }" + reopen, "inv_param0",
+         "inv_tex0"},
+        {"a sampler at a binding of its own",
+         "} layout(binding = 40) uniform sampler2D zq; void efk_g(){ textureLod(zq, vec2(0.0), 0.0); }" + reopen,
+         "inv_param0", "inv_tex0"},
+        {"a uniform block at a binding of its own",
+         "} layout(std140, binding = 9) uniform ZB { vec4 q[1000]; } zb; void efk_g(){ zb.q[3]; }" + reopen,
+         "inv_param0", "inv_tex0"},
+        {"a sampler in a set of its own",
+         "} layout(set = 3, binding = 0) uniform sampler2D zq; void efk_g(){ textureLod(zq, vec2(0.0), 0.0); }" +
+             reopen,
+         "inv_param0", "inv_tex0"},
+        {"push constants", "} layout(push_constant) uniform PC { vec4 q; } pc; void efk_g(){ pc.q; }" + reopen,
+         "inv_param0", "inv_tex0"},
+        {"a loop without a bound", "for(;;){}\n", "inv_param0", "inv_tex0"},
+        {"a while loop", "while (opacity > 0.0) { opacity += 1.0; }\n", "inv_param0", "inv_tex0"},
         {"a parameter name of 300 characters", "", std::string(300, 'p'), "inv_tex0"},
         {"a parameter name that is not an identifier", "", "inv param", "inv_tex0"},
         {"a texture name of 300 characters", "", "inv_param0", std::string(300, 't')},

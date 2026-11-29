@@ -22,7 +22,7 @@ namespace
 constexpr DerivedDataShape kCacheShape{{'E', 'F', 'K', 'M', 'A', 'T', 0, 0}, kMaterialCompilerVersion, 0, 0, 0};
 // The largest entry read back: the largest of the 91 materials of Caribbean Legend 28.11 makes about 60 KB on Vulkan.
 constexpr size_t kMaxCacheBytes = 1 << 20;
-// Seeds of the key: the same file makes different containers on the two backends.
+// Seeds of the key (with MaterialCompilerInputs()): the same file makes different containers on the two backends.
 constexpr uint64_t kKeySeedGles = 0x45464b4d47ull;   // "EFKMG"
 constexpr uint64_t kKeySeedVulkan = 0x45464b4d56ull; // "EFKMV"
 
@@ -43,7 +43,7 @@ void produce(MaterialLoader::Job &job, const std::vector<uint8_t> &bytes, Materi
 {
     const uint64_t key = DerivedDataHash(bytes.data(), bytes.size(),
                                          (backend == MaterialBackend::Vulkan ? kKeySeedVulkan : kKeySeedGles) +
-                                             kMaterialCompilerVersion);
+                                             kMaterialCompilerVersion + MaterialCompilerInputs());
     const std::filesystem::path &directory = texture::Service::instance().cache_directory();
     if (!directory.empty())
     {
