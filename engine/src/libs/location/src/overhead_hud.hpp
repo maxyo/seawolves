@@ -103,6 +103,7 @@ class OverheadHud
         float scale, textAlpha;
         int32_t curHp, maxHp;
         int32_t barTexture, archetypeTexture;
+        float stun; // the stun icon's visibility
     };
 
     struct Mark
@@ -124,6 +125,7 @@ class OverheadHud
     entid_t attackTarget_ = invalid_entity;
     int32_t barsTexture_ = -1;
     int32_t backTexture_ = -1;
+    int32_t stunTexture_ = -1;
     std::unordered_map<std::string, int32_t> textures_;
     std::unordered_map<entid_t, State> states_;
     std::array<Entry, 32> entries_{};

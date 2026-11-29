@@ -230,6 +230,7 @@ bool OverheadHud::Submit(const Character &chr, float alpha, float dt)
             spdlog::info("location: the scripts answer Character_GetCurHP: overhead bars with damage trail and heal");
             barsTexture_ = Texture("LocEfx\\bars.tga");
             backTexture_ = Texture("LocEfx\\bars_back.tga");
+            stunTexture_ = Texture("LocEfx\\stun.tga");
         }
         if (answer)
             answer->Get(curHp);
@@ -328,7 +329,8 @@ bool OverheadHud::Submit(const Character &chr, float alpha, float dt)
                                static_cast<int32_t>(curHp),
                                static_cast<int32_t>(maxHp),
                                s.barTexture.value_or(backTexture_),
-                               s.archetypeTexture};
+                               s.archetypeTexture,
+                               chr.StunIcon()};
     return true;
 }
 
@@ -451,6 +453,14 @@ void OverheadHud::Draw(Location &location, bool drawBars, const Character *attac
             }
             bars.Draw(*rs_, barsTexture_);
 
+            // The stun icon above the bar's left end, fading with the stun.
+            if (e.stun > 0.0f)
+            {
+                const auto stunAlpha = static_cast<uint32_t>(std::min(e.stun, 1.0f) * visible[i].alpha);
+                QuadBatch stun(at, (stunAlpha << 24) | 0x7f7f7f);
+                stun.Add({x0, top - arch, arch, arch, 0.0f, 0.0f, 1.0f, 1.0f});
+                stun.Draw(*rs_, stunTexture_);
+            }
             if (e.textAlpha > 0.0f)
                 location.Print(e.pos + glm::vec3(0.0f, p.textOffset, 0.0f), kMaxViewDist, 0, e.textAlpha, 0xffffffff,
                                halfW * p.textScale / 256.0f, "%d/%d", e.curHp, e.maxHp);

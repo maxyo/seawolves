@@ -1,6 +1,7 @@
 // The land fight (location/src/fight_rules.hpp) with fixed script answers of either game: how it reads the answers,
 // the layout of the events it reports in each game, and the NPC attack cancel.
 #include "fight_rules.hpp"
+#include "hit_stun.hpp"
 
 #include "istring.hpp"
 
@@ -438,4 +439,30 @@ TEST_CASE("the NPC tuning file of an installed game", "[.corpus]")
     CHECK(tuning.fromGame);
     std::printf("missing %zu, unknown %zu; cancel beyond %.2f m, round attack from %d enemies\n", load.missing.size(),
                 load.unknown.size(), tuning.cancel.targetDistance, tuning.fight.roundAttackThreshold);
+}
+
+TEST_CASE("hit stun: a second plain hit within 1.5 s plays no reaction; a broken block or a shot stuns")
+{
+    const auto attack = static_cast<int32_t>(HitKind::attack);
+    HitStun h;
+    CHECK(h.Take(attack, false));
+    h.Update(1.4f);
+    CHECK_FALSE(h.Take(attack, false));
+    CHECK(h.Icon() > 0.0f);
+    h.Update(0.2f);
+    CHECK(h.Icon() == 0.0f);
+    CHECK(h.Take(attack, false));
+    // A hit into the block is the block's own reaction, never locked.
+    CHECK(h.Take(attack, true));
+
+    HitStun b;
+    CHECK(b.Take(static_cast<int32_t>(HitKind::blockBreak), true));
+    CHECK(b.stun == HitStun::kTime);
+    CHECK_FALSE(b.Take(attack, false));
+    CHECK_FALSE(b.Take(static_cast<int32_t>(HitKind::fire), false));
+    CHECK(b.Take(static_cast<int32_t>(HitKind::feint), false));
+    b.Update(1.5f);
+    CHECK(b.stun == 0.0f);
+    CHECK(b.Take(static_cast<int32_t>(HitKind::fire), false));
+    CHECK(b.Icon() == 1.0f);
 }

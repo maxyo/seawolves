@@ -1825,6 +1825,15 @@ void Character::Hit(FightAction type, storm::location::BlockBreak breakKind)
         return;
     if (isSwim)
         return;
+    // Hit kinds are numbered as HitKind.
+    static_assert(fgt_hit_attack == static_cast<int32_t>(storm::location::HitKind::attack) &&
+                  fgt_hit_feint == static_cast<int32_t>(storm::location::HitKind::feint) &&
+                  fgt_hit_parry == static_cast<int32_t>(storm::location::HitKind::parry) &&
+                  fgt_hit_round == static_cast<int32_t>(storm::location::HitKind::round) &&
+                  fgt_hit_fire == static_cast<int32_t>(storm::location::HitKind::fire) &&
+                  fgt_blockbreak == static_cast<int32_t>(storm::location::HitKind::blockBreak));
+    if (UsesHitStun() && !hitStun.Take(type, fgtCurType == fgt_block || fgtCurType == fgt_blockhit))
+        return;
     isNFHit = false;
     {
         if (!IsDead())
@@ -1916,6 +1925,11 @@ void Character::Hit(FightAction type, storm::location::BlockBreak breakKind)
         fgtSetType = fgt_blockbreak;
         fgtSetIndex = restBreakKind;
     }
+}
+
+float Character::StunIcon() const
+{
+    return UsesHitStun() ? hitStun.Icon() : 0.0f;
 }
 
 // Shot
@@ -2418,6 +2432,7 @@ void Character::Update(float dltTime)
     }
     UpdatePendingShot(dltTime);
     UpdateAiming(dltTime);
+    hitStun.Update(dltTime);
 
     // Updating bars
     if (isPlayerEnemy && IsFight() && !IsDead())
