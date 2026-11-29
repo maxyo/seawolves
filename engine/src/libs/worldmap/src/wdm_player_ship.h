@@ -39,9 +39,22 @@ class WdmPlayerShip : public WdmShip
 
     // Encapsulation
   private:
+    // The map's sail and helm controls: the WMapShip* set of the older games, or the sea set
+    // (Ship_*) of a game whose scripts define no WMapShip* controls.
+    struct SailControls
+    {
+        const char *up[2], *down[2], *left[2], *right[2];
+    };
+    static const SailControls &ChooseSailControls();
+    void ApplyPlayerMaxSpeed();
+    bool SteerByStick(float dltTime);
+
+    const SailControls &controls;
+    bool hasStick;
     bool goForward;
     float actionRadius;
     float stormEventTime;
+    float playerMaxSpeed;
 };
 
 inline float WdmPlayerShip::GetAy() const

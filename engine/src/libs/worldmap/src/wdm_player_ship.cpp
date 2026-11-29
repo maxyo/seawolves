@@ -10,6 +10,7 @@
 
 #include "core.h"
 #include "math_inlines.h"
+#include "string_compare.hpp"
 
 #include "shared/events.h"
 #include "wdm_enemy_ship.h"
@@ -19,9 +20,34 @@
 
 // Construction, destruction
 
-WdmPlayerShip::WdmPlayerShip()
+namespace
+{
+bool GameDefinesControl(const char *name)
+{
+    USER_CONTROL control{};
+    for (int32_t i = 0, n = core.Controls->GetControlsNum(); i < n; i++)
+        if (core.Controls->GetControlDesc(i, control) && control.name && storm::iEquals(control.name, name))
+            return true;
+    return false;
+}
+} // namespace
+
+const WdmPlayerShip::SailControls &WdmPlayerShip::ChooseSailControls()
+{
+    static const SailControls worldMapSet{{"WMapShipSailUp", "WMapShipSailUp1"},
+                                          {"WMapShipSailDown", "WMapShipSailDown1"},
+                                          {"WMapShipTurnLeft", "WMapShipTurnLeft1"},
+                                          {"WMapShipTurnRight", "WMapShipTurnRight1"}};
+    static const SailControls seaSet{
+        {"Ship_SailUp", "Ship_SailUp1"}, {"Ship_SailDown", "Ship_SailDown1"},
+        {"Ship_TurnLeft", "Ship_TurnLeft1"}, {"Ship_TurnRight", "Ship_TurnRight1"}};
+    return GameDefinesControl(worldMapSet.up[0]) ? worldMapSet : seaSet;
+}
+
+WdmPlayerShip::WdmPlayerShip() : controls(ChooseSailControls()), hasStick(GameDefinesControl("StickX"))
 {
     wdmObjects->playerShip = this;
+    playerMaxSpeed = 1.0f;
     actionRadius = 16.0f;
     stormEventTime = 0.0f;
     goForward = false;
@@ -85,6 +111,7 @@ void WdmPlayerShip::SetActionRadius(float radius)
 // Calculations
 void WdmPlayerShip::Update(float dltTime)
 {
+    ApplyPlayerMaxSpeed();
     WdmShip::Update(dltTime);
     Move(dltTime);
     // Test getting into our encounter area
@@ -329,51 +356,96 @@ int32_t WdmPlayerShip::TestInStorm() const
     return -1;
 }
 
+// A game's speed bonus for the player's ship (kPlayerMaxSpeed): it raises both the top speed and how fast
+// the ship gathers it.
+void WdmPlayerShip::ApplyPlayerMaxSpeed()
+{
+    const auto *attributes = wdmObjects->wm ? wdmObjects->wm->AttributesPointer : nullptr;
+    const float k = std::max(attributes ? attributes->GetAttributeAsFloat("kPlayerMaxSpeed", playerMaxSpeed)
+                                        : playerMaxSpeed,
+                             0.0f);
+    if (k != playerMaxSpeed)
+    {
+        playerMaxSpeed = k;
+        SetMaxSpeed(k);
+    }
+}
+
+// A pad stick steers the ship to the stick's direction and raises the sails when pushed past half way.
+bool WdmPlayerShip::SteerByStick(float dltTime)
+{
+    if (!hasStick)
+        return false;
+    CONTROL_STATE x, y;
+    core.Controls->GetControlState("StickX", x);
+    core.Controls->GetControlState("StickY", y);
+    const float push = x.fValue * x.fValue + y.fValue * y.fValue;
+    if (push <= 0.2f * 0.2f)
+        return false;
+    if (push > 0.5f * 0.5f)
+        goForward = true;
+    const auto wrap = [](float a) {
+        if (a > PI)
+            a -= 2.0f * PI;
+        if (a < -PI)
+            a += 2.0f * PI;
+        return a;
+    };
+    const float turn = wrap(std::atan2(x.fValue, y.fValue) - wrap(ay));
+    if (std::fabs(turn) >= 0.01f)
+        turnspd += (turn > 0.0f ? 1.0f : -1.0f) * WDM_SHIP_INER_ST * WDM_SHIP_TSPEED * dltTime;
+    return true;
+}
+
 // Move the ship
 void WdmPlayerShip::Move(float dltTime)
 {
     CONTROL_STATE cs;
-    // Forward
-    core.Controls->GetControlState("WMapShipSailUp", cs);
-    if (cs.state == CST_ACTIVE || cs.state == CST_ACTIVATED)
-        goForward = true;
-    core.Controls->GetControlState("WMapShipSailUp1", cs);
-    if (cs.state == CST_ACTIVE || cs.state == CST_ACTIVATED)
-        goForward = true;
-    if (goForward)
-        speed += WDM_SHIP_INER_ST * WDM_SHIP_MAX_SPEED * dltTime * 0.5f;
+    const auto pressed = [&cs](const char *const(&names)[2]) {
+        for (const char *name : names)
+        {
+            core.Controls->GetControlState(name, cs);
+            if (cs.state == CST_ACTIVE || cs.state == CST_ACTIVATED)
+                return true;
+        }
+        return false;
+    };
     // Back: from the frame it is pressed, as forward is (a touch push shorter than a frame is
     // activated in one frame and released in the next, android_held_controls.hpp)
     auto isBack = false;
-    core.Controls->GetControlState("WMapShipSailDown", cs);
-    if (cs.state == CST_ACTIVE || cs.state == CST_ACTIVATED)
-        isBack = true;
-    core.Controls->GetControlState("WMapShipSailDown1", cs);
-    if (cs.state == CST_ACTIVE || cs.state == CST_ACTIVATED)
-        isBack = true;
+    if (!SteerByStick(dltTime))
+    {
+        if (pressed(controls.up))
+            goForward = true;
+        isBack = pressed(controls.down);
+        // Turns: as hard as the control is pulled (a key all the way, the touch helm by its
+        // deflection, android_held_controls.hpp); the turn speed settles proportionally to it.
+        const auto turn = [&cs](const char *const(&names)[2]) {
+            float pull = 0.0f;
+            for (const char *name : names)
+            {
+                core.Controls->GetControlState(name, cs);
+                if (cs.state == CST_ACTIVE)
+                    pull = std::max(pull, std::clamp(std::fabs(cs.fValue), 0.0f, 1.0f));
+            }
+            return pull;
+        };
+        turnspd -= WDM_SHIP_INER_ST * WDM_SHIP_TSPEED * dltTime * turn(controls.left);
+        turnspd += WDM_SHIP_INER_ST * WDM_SHIP_TSPEED * dltTime * turn(controls.right);
+    }
+    const float accel = WDM_SHIP_INER_ST * WDM_SHIP_MAX_SPEED * dltTime * 0.5f * playerMaxSpeed;
+    if (goForward)
+        speed += accel;
     if (isBack)
     {
         goForward = false;
-        speed -= WDM_SHIP_INER_ST * WDM_SHIP_MAX_SPEED * dltTime * 0.5f;
+        speed -= accel;
         if (speed < 0.0f)
         {
             speed = 0.0f;
         }
     }
-    // Turns: as hard as the control is pulled (a key all the way, the touch helm by its
-    // deflection, android_held_controls.hpp); the turn speed settles proportionally to it.
-    const auto turn = [&cs](const char *control, const char *alternative) {
-        float pull = 0.0f;
-        for (const char *name : {control, alternative})
-        {
-            core.Controls->GetControlState(name, cs);
-            if (cs.state == CST_ACTIVE)
-                pull = std::max(pull, std::clamp(std::fabs(cs.fValue), 0.0f, 1.0f));
-        }
-        return pull;
-    };
-    turnspd -= WDM_SHIP_INER_ST * WDM_SHIP_TSPEED * dltTime * turn("WMapShipTurnLeft", "WMapShipTurnLeft1");
-    turnspd += WDM_SHIP_INER_ST * WDM_SHIP_TSPEED * dltTime * turn("WMapShipTurnRight", "WMapShipTurnRight1");
+    core.Event("WM_Event_ChangePlayerSailState", "l", static_cast<int32_t>(goForward));
 }
 
 void WdmPlayerShip::Collide()

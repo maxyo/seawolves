@@ -510,6 +510,7 @@ void SceneSweep_Frame()
 		}
 		if(CheckAttribute(&Weather, "Wind.Speed")) SceneSweepEvent("wind " + Weather.Wind.Speed + " " + Weather.Wind.Angle);
 		SceneSweep_ReportCompass();
+		if(ssKind == "map" && SceneSweep_OnMap()) SceneSweepEvent("mapship " + worldMap.playerShipX + " " + worldMap.playerShipZ);
 		SceneSweepCapture();
 		if(SceneSweep_HasVariants() && ssVariant + 1 < SceneSweepVariants())
 		{

@@ -107,7 +107,9 @@ products are reported in `report.json` (`background`) unless the variant waits f
   (`objControlsState`) is pressed and released on the engine's display with `xdotool`, as the player presses it, e.g.
   `press=FireCamera_Set` (the aiming camera), `press=CannonsRange`, `press=Ship_Fire`, `press=CannonTargetSwitch`.
 - `after=<ms>` captures the variant that long after it draws instead of `--settle`: at sea time goes on between
-  variants, so `press=Ship_Fire,after=0;after=400;after=400` is a series of a volley.
+  variants, so `press=Ship_Fire,after=0;after=400;after=400` is a series of a volley. On the world map every
+  capture records the ship's position (`map_ship`), and a press there must move the ship: `--only map:world
+  --variants 'after=0;press=Ship_SailUp,after=1500'` (TEHO: `press=WMapShipSailUp`) sails for 1.5 s and fails if the ship stood still.
 
 In locations game time stops from the first variant on, so every variant shows the same picture. A/B: switch one
 product per variant over the same preset, e.g.

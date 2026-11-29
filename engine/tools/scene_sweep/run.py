@@ -848,6 +848,8 @@ class Shard(threading.Thread):
         pending = []  # log lines not yet attributed to a scene
         previous_frame = None
         compass = None  # the compass the scene reported (frame_reasons)
+        map_ship = None  # the world map ship's position the scene reported before its last capture
+        map_ship_from = None  # its position at the capture before a press of the variant
         hud = HudReport()
 
         def take(final=False):
@@ -882,6 +884,7 @@ class Shard(threading.Thread):
                     # begin_ms: when the scene began, in ms since its engine started (menu:main: the boot's time).
                     current, begun, metrics = rest, time.monotonic(), {'begin_ms': int(stamp)}
                     compass = None
+                    map_ship = map_ship_from = None
                 elif kind == 'loaded':
                     loaded = time.monotonic()
                     metrics['load_ms'] = round((loaded - begun) * 1000)
@@ -899,6 +902,10 @@ class Shard(threading.Thread):
                     # press=<control> of a variant: the key the game binds to it, pressed as the player does.
                     name, code = rest.split()
                     self.press_key(name, int(code))
+                    map_ship_from = map_ship
+                elif kind == 'mapship':
+                    # The world map ship's position at the capture: a press on the map must move it.
+                    map_ship = tuple(round(float(value), 3) for value in rest.split())
                 elif kind == 'window':
                     # The frame times of a window that was not captured (incomplete), first window first.
                     values = dict(item.split('=') for item in rest.split())
@@ -954,6 +961,13 @@ class Shard(threading.Thread):
                         metrics.setdefault('capture_reasons', []).extend(
                             f'variant {variant}: {reason}' for reason in reasons
                         )
+                    if map_ship is not None:
+                        measured['map_ship'] = list(map_ship)
+                        if map_ship_from is not None and map_ship == map_ship_from:
+                            metrics.setdefault('capture_reasons', []).append(
+                                f'variant {variant}: the map ship did not move after the press'
+                            )
+                        map_ship_from = None
                     if variant is not None:
                         metrics.setdefault('variants', {})[variant] = measured
                     (control / 'ack').touch()
