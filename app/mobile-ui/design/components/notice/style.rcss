@@ -1,5 +1,5 @@
 /* C-Notice: box (blocking), inline (hints in panels), toast (floating line), log (engine messages),
-   hint (the HUD's steady contextual line at the bottom). Max 2 lines. */
+   hint (the HUD's steady contextual line at the bottom), tip (the loading cover's tip). Max 2 lines but the tip. */
 c-notice { display: block; width: 100%; color: @{color.text}; }
 c-notice .ntc-outer { display: flex; flex-direction: row; justify-content: center; width: 100%; }
 c-notice .ntc-text { flex: 1 1 0; min-width: 0; overflow: hidden; }
@@ -33,7 +33,7 @@ c-notice.inline.paper.tone-info .ntc-body { color: @{color.inkMuted}; }
 /* toast, log and hint lines: no plate (the HUD rule: no plates under HUD text), the text and its
    icon carry an outline, a glow and a shadow that keep them readable over any picture (as c-hud-plate's
    bare text); the tone is the icon's */
-c-notice.toast, c-notice.log, c-notice.hint { pointer-events: none; }
+c-notice.toast, c-notice.log, c-notice.hint, c-notice.tip { pointer-events: none; }
 c-notice .ntc-pill { display: flex; flex: 0 1 auto; min-width: 0; flex-direction: row; align-items: center; gap: 8dp; box-sizing: border-box;
     min-height: @{spec.toastHeight}dp; padding: 4dp 8dp; font-size: @{spec.font.toast}dp; line-height: 1.35; color: @{color.text};
     font-effect: outline(1dp @{color.black}), glow(3dp @{color.black/.8}), shadow(0dp 1dp @{color.black}); }
@@ -74,3 +74,9 @@ c-notice.toast, c-notice.log .ntc-pill.line { max-height: @{spec.motionHeight}dp
 c-notice.toast.leaving, c-notice.log .ntc-pill.line.leaving { overflow: hidden; opacity: 0; transform: translateY(-6dp) scale(0.96); max-height: 0dp; }
 c-notice.toast.leaving { margin-bottom: -@{spec.gap.toasts}dp; }
 c-notice.log .ntc-pill.line.leaving { margin-bottom: -@{spec.gap.log}dp; }
+
+/* tip: the game's tip over its loading picture, centred, as many lines as it takes (no other HUD is up then) */
+c-notice.tip { width: auto; height: 100%; }
+c-notice.tip .ntc-outer { height: 100%; align-items: flex-end; }
+c-notice.tip .ntc-pill { max-width: 100%; font-size: @{spec.font.hint}dp; }
+c-notice.tip .ntc-pill .ntc-text { max-height: none; text-align: center; }

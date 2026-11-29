@@ -27,6 +27,8 @@ constexpr double kDialogueLost = 3.0;
 constexpr const char *kSpyglassLayout = "sea";
 // Where no scene draws the HUD: only the game-menu button (hud-layout.json scene "menu").
 constexpr const char *kMenuLayout = "menu";
+// Over the loading picture: the game's tip of the load (hud-layout.json scene "loading").
+constexpr const char *kLoadingLayout = "loading";
 
 const char *const kLandModes[] = {"explore", "melee"};
 const char *const kSeaModes[] = {"sailing", "naval"};
@@ -630,7 +632,8 @@ void Hud::Refresh()
     const bool full = free && (scene_ || spyglass) && !shown.cinematic;
     if (!free)
     {
-        Conceal();
+        if (!ShowTip(shown))
+            Conceal();
         return;
     }
 
@@ -678,6 +681,22 @@ void Hud::Refresh()
     view_ = std::move(view);
 }
 
+// The loading cover's tip, while a load whose game gives one is under way; false when there is none to show.
+bool Hud::ShowTip(const Presentation &shown)
+{
+    if (!shown.known || !shown.loading || shown.tip.empty())
+        return false;
+    View view;
+    view.layout = kLoadingLayout;
+    view.elements["tip"] = Json{{"text", shown.tip}};
+    if (view == view_)
+        return true;
+    Conceal();
+    if (mount_.ShowHud(view)) // else the mount has reported why the pack cannot draw it
+        view_ = std::move(view);
+    return true;
+}
+
 void Hud::Conceal()
 {
     if (visible_)
@@ -686,6 +705,8 @@ void Hud::Conceal()
             Guarded(SceneName(), "Released", [&] { scene_->Released(states_); });
         mount_.HideHud();
     }
+    else if (view_.layout == kLoadingLayout)
+        mount_.HideHud();
     Present(false, false);
     input_.handlers_.clear();
     lines_.clear();

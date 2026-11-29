@@ -392,8 +392,15 @@ inline void readStartAtMainMenu()
 }
 #endif
 inline int loadingState = -1;
-inline void publishLoading(bool active)
+inline std::string loadingTip;
+// `tip`: the game's tip of this load (ProgressView.ini games), shown on the UI's loading cover; none when it goes.
+inline void publishLoading(bool active, const std::string &tip = {})
 {
+    if (const std::string shown = active ? tip : std::string(); shown != loadingTip)
+    {
+        loadingTip = shown;
+        ui::loadingTip(shown);
+    }
     if (loadingState == static_cast<int>(active))
         return;
     loadingState = active;

@@ -130,6 +130,9 @@
       ]},
     "menu": {"backdrop": "land", "$comment": "Where no scene draws the HUD (a cut-scene, a blocked game): only the game-menu button, where the land scene has it.", "elements": [
         {"id": "pause", "component": "c-hud-button", "anchor": "right-top", "right": 12, "top": 8, "width": 48, "height": 48, "props": {"icon": "menu", "size": 48, "label": "Меню"}}
+      ]},
+    "loading": {"backdrop": "land", "$comment": "Over the loading picture of a load whose game gives a tip (ProgressView.ini [TIPS]): the tip, centred low, where the game puts its own.", "elements": [
+        {"id": "tip", "component": "c-notice", "anchor": "stretch-bottom", "left": 96, "right": 96, "bottom": 24, "height": 112, "props": {"variant": "tip"}, "sample": {"text": "Совет: подойдите к торговцу и нажмите кнопку разговора, чтобы открыть магазин; цены зависят от навыка торговли."}}
       ]}
   }
 }

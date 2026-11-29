@@ -554,6 +554,15 @@ static void CheckMovement()
     Expect(!mount.visible && mount.Last() == "presence:hidden", "loading: no HUD over the loading screen");
     bench.Feed("presentation", "presentation-game");
     Expect(mount.visible && mount.Last() == "presence:shown", "loaded: the HUD is back");
+    Json tipped = State("presentation-loading");
+    tipped["tip"] = "Ядра универсальны.";
+    bench.Set("presentation", tipped); // a game's tip of the load (ProgressView.ini)
+    Expect(mount.visible && mount.shown.layout == "loading" &&
+               mount.shown.elements["tip"]["text"] == "Ядра универсальны." && mount.Last() == "presence:hidden",
+           "a load with the game's tip: the tip alone over the loading picture");
+    bench.Feed("presentation", "presentation-game");
+    Expect(mount.visible && mount.shown.layout != "loading" && mount.Last() == "presence:shown",
+           "loaded: the scene's HUD replaces the tip");
     bench.Press("move", "change", "sideways");
     Expect(!mount.errors.empty() && mount.errors.back().find("expected 'x,y'") != std::string::npos,
            "a malformed stick value is an error");

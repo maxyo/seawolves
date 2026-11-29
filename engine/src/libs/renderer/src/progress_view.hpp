@@ -28,7 +28,7 @@ struct LoadingScreen
         // The full-screen loading picture of every fader load (reload.c: FADER_PICTURE0 "loading\\ImgBack.tga").
         constexpr const char *kStockLoadingBackImage = "loading\\ImgBack.tga";
 #ifdef STORM_TOUCH_UI
-        storm::android::publishLoading(true);
+        storm::android::publishLoading(true, self.progressTips.text); // the fader's tip comes before the screen
 #endif
         storm::loading::screen_up = true;
         self.progressSafeCounter = 0;
@@ -280,7 +280,11 @@ struct LoadingScreen
             self.DrawPrimitiveUP(D3DPT_TRIANGLESTRIP, D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX1, 2, v, sizeof(v[0]),
                                  "ProgressTech");
         }
-        self.DrawProgressTips();
+#ifdef STORM_TOUCH_UI
+        // The touch UI's loading cover shows the tip (publishLoading).
+        if (!storm::android::legacyDrawRefused("loading tip"))
+#endif
+            self.DrawProgressTips();
         if (present)
         {
             const uint32_t started = SDL_GetTicks();
@@ -345,6 +349,7 @@ struct LoadingScreen
                        self.progressPresents, SDL_GetTicks() - self.progressShownAt, self.progressPresentMs);
         self.progressPresents = 0;
         self.progressTips.lines.clear();
+        self.progressTips.text.clear();
         if (self.progressTexture >= 0)
             self.TextureRelease(self.progressTexture);
         self.progressTexture = -1;

@@ -238,6 +238,13 @@ class EngineUi
         }
         Set(presentation_.loading, active);
     }
+    void LoadingTip(std::string tip)
+    {
+        if (presentation_.tip == tip)
+            return;
+        presentation_.tip = std::move(tip);
+        PublishPresentation();
+    }
     void Cinematic(bool active)
     {
         Set(presentation_.cinematic, active);
@@ -398,9 +405,9 @@ class EngineUi
     {
         if (!presentation_.live_known)
             return;
-        State(storm::ui::hud::Presentation{true, presentation_.screen,
-                                           presentation_.loading || presentation_.location_load,
-                                           presentation_.cinematic, presentation_.dialogue, presentation_.live});
+        State(storm::ui::hud::Presentation{
+            true, presentation_.screen, presentation_.loading || presentation_.location_load, presentation_.cinematic,
+            presentation_.dialogue, presentation_.live, presentation_.loading ? presentation_.tip : std::string()});
     }
 
     void PublishInterfaceActive()
@@ -463,6 +470,7 @@ class EngineUi
     {
         std::string screen;
         bool loading = true, cinematic = false, dialogue = false, live = false;
+        std::string tip;            // the game's tip on the loading cover
         bool location_load = false; // a location load blocks the game: loading for the UI
         bool live_known = false;
     } presentation_;

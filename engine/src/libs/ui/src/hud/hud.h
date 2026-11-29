@@ -450,6 +450,7 @@ class Hud
     };
     void Refresh();
     void Conceal();
+    bool ShowTip(const Presentation &shown);
     // The exception boundary of HUD component code: a scene's calls and handlers, the
     // spyglass overlay. Runs `call`; a throw is reported by Disable and false returned.
     template <class Call> bool Guarded(const std::string &component, const char *where, Call &&call);

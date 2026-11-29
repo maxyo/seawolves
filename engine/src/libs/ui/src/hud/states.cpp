@@ -281,7 +281,8 @@ std::string ReadVitals(const Json &state, Vitals &next)
             return "effects: expected an array";
         for (const Json &effect : *effects)
         {
-            if (!effect.is_string() || !OneOf(effect.get<std::string>(), {"poison", "drunk", "healing", "walkonly"}))
+            if (!effect.is_string() ||
+                !OneOf(effect.get<std::string>(), {"poison", "drunk", "healing", "walkonly", "stun"}))
                 return "effects: unknown effect " + effect.dump();
             next.effects.push_back(effect.get<std::string>());
         }
@@ -760,7 +761,10 @@ std::string ReadPresentation(const Json &state, Presentation &next)
     const auto live = state.is_object() ? Flag(state, "live") : std::nullopt;
     if (!screen || !loading || !cinematic || !dialogue || !live)
         return "expected {screen, loading, cinematic, dialogue, live}";
-    next = {true, *screen, *loading, *cinematic, *dialogue, *live};
+    const auto tip = state.contains("tip") ? Text(state, "tip") : std::optional<std::string>("");
+    if (!tip)
+        return "tip: expected text";
+    next = {true, *screen, *loading, *cinematic, *dialogue, *live, *tip};
     return {};
 }
 

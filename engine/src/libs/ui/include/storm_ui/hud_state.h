@@ -103,7 +103,7 @@ struct Vitals
     Picture picture;                                 // the hero's land interface picture
     double health = 0.0, energy = 0.0, reload = 0.0; // 0…1
     int loaded = 0, capacity = 0;
-    std::vector<std::string> effects; // poison, drunk, healing, walkonly
+    std::vector<std::string> effects; // poison, drunk, healing, walkonly, stun
     int potions = 0;                  // the game's potions carried
     std::vector<Officer> officers;
     double dash = -1.0;             // backstep cooldown left 0…1; -1 outside fight mode
@@ -347,6 +347,7 @@ struct Presentation
     std::string screen; // interface id open in the game ("" = none), ported or not
     bool loading = false, cinematic = false, dialogue = false;
     bool live = false; // the game is in front and running: input may be sent
+    std::string tip;   // the game's tip of the load under way, shown on the loading cover ("" = none)
     bool operator==(const Presentation &) const = default;
 };
 

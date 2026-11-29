@@ -21,6 +21,7 @@ struct ProgressTips
     uint32_t color = 0xffffffff;
     float scale = 2.5f;
     float posX = 0.5f, posY = 0.8f; // the first line's centre, of the screen
+    std::string text;               // the tip as Tips_GetText gave it (the touch UI's loading cover lays it out itself)
     std::vector<std::string> lines;
 
     // The text in lines no wider than `max_width` by `measure(line)`: breaks at the text's "\n" and between words; a

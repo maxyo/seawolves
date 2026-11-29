@@ -280,6 +280,11 @@ void loading(bool active)
     EngineUi::Get().Loading(active);
 }
 
+void loadingTip(std::string tip)
+{
+    EngineUi::Get().LoadingTip(std::move(tip));
+}
+
 void cinematic(bool active)
 {
     EngineUi::Get().Cinematic(active);

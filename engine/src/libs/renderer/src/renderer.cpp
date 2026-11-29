@@ -5113,6 +5113,7 @@ char *Renderer::GetTipsImage()
 void Renderer::LoadProgressTips()
 {
     progressTips.lines.clear();
+    progressTips.text.clear();
     if (!progressTips.configured)
         return;
     VDATA *answer = core.Event("Tips_GetText");
@@ -5122,7 +5123,10 @@ void Renderer::LoadProgressTips()
         core.Trace("ERROR: Tips_GetText answered no text: the loading screen shows no tip");
         return;
     }
-    if (progressTips.font < 0 || !text)
+    if (!text)
+        return;
+    progressTips.text = text;
+    if (progressTips.font < 0)
         return;
     D3DVIEWPORT9 vp;
     GetViewport(&vp);

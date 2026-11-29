@@ -52,6 +52,8 @@ void answer(uint64_t request, bool applied, std::string reason);
 // is up, a cinematic plays (the hero is an actor, a video runs), a dialogue covers the game. The
 // open interface comes from screen(); only `live` (the game is in front and running) is Android's.
 void loading(bool active);
+// The game's tip under its loading picture (a game with ProgressView.ini [TIPS]), "" when none is shown.
+void loadingTip(std::string tip);
 void cinematic(bool active);
 void dialogue(bool active);
 // A location load (render::GetSceneLoadStatus) blocks the game: shown as loading.

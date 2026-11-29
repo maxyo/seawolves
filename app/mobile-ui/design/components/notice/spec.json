@@ -5,7 +5,7 @@
     "lead": {"type": "text", "default": ""},
     "tone": {"type": "enum", "options": ["info", "warn", "danger", "ok"], "default": "info"},
     "icon": {"type": "text", "default": ""},
-    "variant": {"type": "enum", "options": ["box", "inline", "toast", "log", "hint"], "default": "box", "class": false},
+    "variant": {"type": "enum", "options": ["box", "inline", "toast", "log", "hint", "tip"], "default": "box", "class": false},
     "compact": {"type": "bool", "default": false, "class": false},
     "place": {"type": "enum", "options": ["none", "hud"], "default": "none"},
     "offset": {"type": "int", "default": null},
@@ -24,6 +24,7 @@
     "toast": "variant == 'toast' || (variant == 'box' && place == 'hud')",
     "log": "variant == 'log'",
     "hint": "variant == 'hint'",
+    "tip": "variant == 'tip'",
     "compact": "compact || variant == 'log' || place == 'hud'",
     "paper": "surface == 'parchment' && in(variant, 'box', 'inline') && place != 'hud'"
   },
