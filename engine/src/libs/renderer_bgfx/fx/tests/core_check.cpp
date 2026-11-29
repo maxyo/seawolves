@@ -343,6 +343,18 @@ void CheckSky()
     up /= float(kSteps * kSteps);
     for (int i = 0; i < 3; ++i)
         CHECK(Near(sky.dome[i], up[i], 0.02f * up[i]));
+    // A face turned sideways (by its azimuth's mean): (1 / pi) times the sky above weighted by sin(theta) / pi.
+    glm::vec3 side{0.0f};
+    for (int k = 0; k < kSteps; ++k)
+        for (int i = 0; i < kSteps; ++i)
+        {
+            const float theta = 1.5707963f * (k + 0.5f) / kSteps, angle = 6.2831853f * (i + 0.5f) / kSteps;
+            const glm::vec3 d{std::sin(theta) * std::cos(angle), std::cos(theta), std::sin(theta) * std::sin(angle)};
+            side += SkyBackground(day, d) * (std::sin(theta) * std::sin(theta) / 3.1415927f);
+        }
+    side *= (1.5707963f / kSteps) * (6.2831853f / kSteps) / 3.1415927f;
+    for (int i = 0; i < 3; ++i)
+        CHECK(Near(sky.side[i], side[i], 0.03f * side[i]));
     // The light the sky gives is the clear atmosphere's under a rain too.
     WeatherInput rainy = day;
     rainy.rain_clouds = 1.0f;

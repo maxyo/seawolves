@@ -38,7 +38,7 @@ struct LightingMaterial
 
 struct LightingUniforms
 {
-    std::array<std::array<float, 4>, 6> u_fxLight; // layout documented in fx_lighting.sh
+    std::array<std::array<float, 4>, 7> u_fxLight; // layout documented in fx_lighting.sh
 };
 
 // `sky` may be null: the hemisphere then has no colour tint.

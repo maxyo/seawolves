@@ -77,6 +77,11 @@ struct State
     glm::vec3 ambient{0.0f};   // the fill light from every side
     glm::vec3 sky_light{0.0f}; // light from the drawn sky onto upward faces, on top of the ambient (0: none)
     glm::vec3 ground{0.0f};    // light from the ground onto downward faces, on top of the ambient (0: none)
+    // The drawn sky's light on a face turned sideways (by its azimuth's mean), on top of the ambient; with
+    // sky_by_direction a face takes the sky by its direction, sky_light straight up to sky_side sideways, and the
+    // ground's bounce by its own cosine (ResolveSkyFill).
+    glm::vec3 sky_side{0.0f};
+    bool sky_by_direction = false;
     // The fill the drawn sky gives (renderer: ResolveSkyFill): sky_fill times the cosine-weighted mean of the sky
     // above, tinted by sky_tint, onto upward faces; onto downward ones ground_fill times that mean's luminance.
     glm::vec3 sky_fill{0.0f}, sky_tint{1.0f}, ground_fill{0.0f};
@@ -152,22 +157,24 @@ inline float WindStrength(float speed)
 }
 
 // Adds the drawn sky's fill to `state`'s sky light and ground: `dome` is the cosine-weighted mean of the sky above
-// (linear). A face looking down takes only the ground's bounce, which the sky straight above sets: Caribbean Legend
-// filters its irradiance cube from a sky pass that leaves the lower hemisphere black (sky_reflection's environment
-// pass) and adds the ground analytically (its diffuse hemisphere term).
-inline void ResolveSkyFill(State &state, const glm::vec3 &dome)
+// (linear) and `side` the same for a face turned sideways. Caribbean Legend filters its irradiance cube from a sky
+// pass that leaves the lower hemisphere black (sky_reflection's environment pass), takes it by the face's direction,
+// and adds the ground analytically by the luminance of the light straight above (its diffuse hemisphere term).
+inline void ResolveSkyFill(State &state, const glm::vec3 &dome, const glm::vec3 &side)
 {
     const glm::vec3 sky = dome * state.sky_tint;
     state.sky_light += state.sky_fill * sky;
+    state.sky_side += state.sky_fill * side * state.sky_tint;
     state.ground += state.sky_fill * state.ground_fill * glm::dot(sky, glm::vec3(0.2126f, 0.7152f, 0.0722f));
+    state.sky_by_direction = state.sky_fill != glm::vec3(0.0f);
 }
 
-// The fill on a face that looks sideways: half of it sees the sky, half the ground. One ambient for every face (the
-// fixed-function device's, a lit model's flat ambient) takes this mean, not the sky's light that only a face looking
+// The fill on a face that looks sideways: the sky it sees and half the ground. One ambient for every face (the
+// fixed-function device's, a lit model's flat ambient) takes this, not the sky's light that only a face looking
 // straight up receives.
 inline glm::vec3 SideAmbient(const State &state)
 {
-    return state.ambient + 0.5f * (state.sky_light + state.ground);
+    return state.ambient + (state.sky_by_direction ? state.sky_side : 0.5f * state.sky_light) + 0.5f * state.ground;
 }
 
 // The direct light on a surface of the scene (a material, a sail as canvas): light_color times surface_scale.

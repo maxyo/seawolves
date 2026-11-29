@@ -344,27 +344,33 @@ SkyState ComputeSky(const WeatherInput &weather, const CloudLayers &layers)
     // clouds, as Caribbean Legend's irradiance cube holds it (its environment pass draws the sky and the full cloud
     // layers without the discs and leaves the lower hemisphere black; the ground is added apart,
     // environment::ResolveSkyFill). The clouds are each layer's means (CloudMeans) composed as fs_fx_sky.sc's fxClouds
-    // composes them; the clear dome alone sets the fill on the clouds (CloudFill). Cosine-distributed rings (their own
-    // filter takes 128 such taps): 12 x 6 stay within 2 % of a fine sum, the bright haze at the horizon needing the
-    // rings rather than the azimuths.
-    constexpr int kRings = 12, kRingTaps = 6;
+    // composes them; the clear dome alone sets the fill on the clouds (CloudFill). A face turned sideways takes the
+    // same sky by its azimuth's mean cosine, sin / pi: the bright band at the horizon weighs most there. Rings even in
+    // the zenith angle, each tap weighted for both (their own filter takes 128 cosine taps): 16 x 6 stay within 2 % of
+    // a fine sum for both, the haze at the horizon needing the rings rather than the azimuths.
+    constexpr int kRings = 16, kRingTaps = 6;
+    constexpr float kTaps = static_cast<float>(kRings * kRingTaps);
     std::array<glm::vec3, kRings * kRingTaps> taps{}, clear{};
+    std::array<float, kRings * kRingTaps> up_weight{}, side_weight{};
     glm::vec3 dome{0.0f};
     for (int k = 0; k < kRings; ++k)
     {
-        const float u = (static_cast<float>(k) + 0.5f) / static_cast<float>(kRings);
-        const float y = std::sqrt(1.0f - u), r = std::sqrt(u);
+        const float theta = 0.5f * kPi * (static_cast<float>(k) + 0.5f) / static_cast<float>(kRings);
+        const float y = std::cos(theta), r = std::sin(theta);
         for (int i = 0; i < kRingTaps; ++i)
         {
             const float angle =
                 2.0f * kPi * (static_cast<float>(i) + 0.5f * static_cast<float>(k % 2)) / static_cast<float>(kRingTaps);
             const size_t at = static_cast<size_t>(k * kRingTaps + i);
             taps[at] = {std::cos(angle) * r, y, std::sin(angle) * r};
+            // (1 / pi) of the radiance times cos (up) or sin / pi (sideways) over the ring's solid angle.
+            up_weight[at] = kPi * y * r / kTaps;
+            side_weight[at] = r * r / kTaps;
             clear[at] = SkyBackground(weather, taps[at]);
-            dome += clear[at];
+            dome += clear[at] * up_weight[at];
         }
     }
-    sky.dome = dome / static_cast<float>(kRings * kRingTaps);
+    sky.dome = dome;
     {
         WeatherInput lit = weather;
         lit.fill_intensity = CloudFill(weather, sky.dome);
@@ -372,7 +378,7 @@ SkyState ComputeSky(const WeatherInput &weather, const CloudLayers &layers)
         const CloudMeans rain = Shown(layers.rain, 1.0f);
         const float shown = glm::clamp(weather.cloud_look.y, 0.0f, 1.0f);
         const float reveal = glm::clamp(weather.rain_clouds, 0.0f, 1.0f);
-        glm::vec3 lit_sum{0.0f};
+        glm::vec3 lit_sum{0.0f}, side_sum{0.0f};
         for (size_t at = 0; at < taps.size(); ++at)
         {
             const glm::vec3 background = clear[at], dir = taps[at];
@@ -386,9 +392,12 @@ SkyState ComputeSky(const WeatherInput &weather, const CloudLayers &layers)
                     result = Over(result, ShadeMeans(lit, cloud_ambient, upper, dir, background));
                 result = glm::mix(background, Over(result, lower), shown);
             }
-            lit_sum += glm::max(Over(result, rain_cloud), 0.0f);
+            const glm::vec3 radiance = glm::max(Over(result, rain_cloud), 0.0f);
+            lit_sum += radiance * up_weight[at];
+            side_sum += radiance * side_weight[at];
         }
-        sky.irradiance = lit_sum / static_cast<float>(taps.size());
+        sky.irradiance = lit_sum;
+        sky.side = side_sum;
     }
     // The fog's sky colour: Caribbean Legend's height fog takes its sky cube (128 texels a face, eight mips) at mip 7,
     // one texel: the plain mean of all its texels, the sky under the horizon and the bright haze in it. A period's

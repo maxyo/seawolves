@@ -101,6 +101,29 @@ fx::LightSelection select(std::span<const fx::PointLight> lights, const glm::vec
         *picked |= static_cast<uint8_t>(1u << selection.indices[i]);
     return selection;
 }
+
+// The fill by the face's direction (fx_lighting.sh fxAmbient, u_fxLight[6]) where the sky lights a game by direction
+// (environment::ResolveSkyFill): [3] the sky straight up, [6] sideways, [4] the ground's bounce alone, each through
+// `form` (the colour the programs square back). Such a game's flat ambient is 0 (its hours fill only the sky).
+template <typename Form>
+void SetDirectionalFill(std::array<std::array<float, 4>, 7> &u, const environment::State &e, Form form)
+{
+    if (!e.sky_by_direction)
+        return;
+    const glm::vec3 up = form(e.ambient + e.sky_light), side = form(e.ambient + e.sky_side), ground = form(e.ground);
+    for (int i = 0; i < 3; ++i)
+    {
+        u[3][i] = up[i];
+        u[6][i] = side[i];
+        u[4][i] = ground[i];
+    }
+    u[6][3] = 1.0f;
+}
+
+glm::vec3 LinearForm(const glm::vec3 &c)
+{
+    return glm::sqrt(glm::max(c, 0.0f));
+}
 } // namespace
 
 bool Lighting::aggregate_available() const
@@ -673,6 +696,7 @@ void Lighting::prepare_port(const shim::Device &device, const shim::ShaderPort &
         u[3][i] = input.ambient[i];
         u[4][i] = std::sqrt(std::max(environment_.ambient[i] + environment_.ground[i], 0.0f));
     }
+    SetDirectionalFill(u, environment_, LinearForm);
     u[2][3] = u[3][3] = 0.0f;
     u[5] = {1.0f, 0.0f, 0.0f, 1.0f};
     memcpy(draw.view.data(), &device.s.view.m[0][0], sizeof(float) * 16);
@@ -1225,6 +1249,7 @@ bool Lighting::compute_light_terms(DrawPrep &p, const DrawLights &lights)
                 u[3][i] = above[i];
                 u[4][i] = below[i];
             }
+            SetDirectionalFill(u, environment_, form);
         }
         u[3][3] = 0.0f; // no wrap: their direct light is the plain cosine
         if (u[2][3] > 0.0f)
@@ -1454,6 +1479,8 @@ void Lighting::prepare_material(DrawPrep &p)
             u[3][i] = lights.input.ambient[i];
             u[4][i] = std::sqrt(std::max(environment_.ambient[i] + environment_.ground[i], 0.0f));
         }
+    if (environment_set_)
+        SetDirectionalFill(u, environment_, LinearForm);
     else if (!(flags_ & fx::kLightingHemisphere))
         for (int i = 0; i < 3; ++i)
             u[3][i] = u[4][i] = lights.input.ambient[i];

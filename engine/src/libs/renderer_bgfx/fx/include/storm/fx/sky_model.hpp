@@ -108,6 +108,9 @@ struct SkyState
     // Linear, the same of the sky above with its clouds: Caribbean Legend's irradiance cube looking up, the light of a
     // face that looks up (environment::ResolveSkyFill).
     glm::vec3 irradiance{0.3f, 0.45f, 0.7f};
+    // The same for a face turned sideways, by the mean over its azimuth (the sky under the horizon gives none): their
+    // cube by direction weighs the bright band at the horizon there.
+    glm::vec3 side{0.15f, 0.22f, 0.35f};
     glm::vec3 mean{0.3f, 0.45f, 0.7f}; // linear, the clear sky's mean over the whole sphere (the fog's sky colour)
     float cloud_fill = 0.0f;           // CloudFill of this sky
     float fog_density = 0.003f;

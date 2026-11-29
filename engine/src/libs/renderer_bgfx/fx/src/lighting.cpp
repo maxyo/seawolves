@@ -27,8 +27,8 @@ void Lighting::Shutdown()
 void Lighting::Apply(const LightingUniforms &uniforms)
 {
     if (!bgfx::isValid(u_light_))
-        u_light_ = bgfx::createUniform("u_fxLight", bgfx::UniformType::Vec4, 6);
-    bgfx::setUniform(u_light_, uniforms.u_fxLight.data(), 6);
+        u_light_ = bgfx::createUniform("u_fxLight", bgfx::UniformType::Vec4, 7);
+    bgfx::setUniform(u_light_, uniforms.u_fxLight.data(), 7);
 }
 
 void Lighting::Apply(const PointLightUniforms &uniforms)

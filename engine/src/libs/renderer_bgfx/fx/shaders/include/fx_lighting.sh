@@ -73,7 +73,9 @@
 // [4] rgb: ambient from the ground / sea, w: 1 = the soft sun shadow filter (fxSunShadow)
 // [5] x: normal map strength for this material (0 = flat), y: rim light strength, z: light desaturation (0 = unchanged),
 //     w: 1 = linear light (fxLinear)
-uniform vec4 u_fxLight[6];
+// [6] rgb: the sky's light on a face turned sideways, w: 1 = the sky by the face's direction (fxAmbient): [3] straight
+//     up, [6] sideways, nothing from below, and [4] the ground's bounce by its own cosine
+uniform vec4 u_fxLight[7];
 
 bool fxLinear()
 {
@@ -224,8 +226,16 @@ vec3 fxCanvasTransmission(vec3 N, vec3 V, vec3 albedo)
 vec3 fxAmbient(vec3 N)
 {
 #ifdef FX_LIGHT_HEMISPHERE
-    float up = 0.5 + 0.5 * dot(N, u_fxLight[2].xyz);
-    return fxLightColor(mix(u_fxLight[4].rgb, u_fxLight[3].rgb, up));
+    float y = dot(N, u_fxLight[2].xyz);
+    if (u_fxLight[6].w > 0.5)
+    {
+        // Caribbean Legend's irradiance cube by direction (its lower half black) and its ground term: the cube between
+        // straight up and sideways by the squared cosines, as a cube's axis values interpolate.
+        float above = max(y, 0.0);
+        return fxLightColor(u_fxLight[3].rgb) * (above * above) + fxLightColor(u_fxLight[6].rgb) * (1.0 - y * y) +
+               fxLightColor(u_fxLight[4].rgb) * (0.5 - 0.5 * y);
+    }
+    return fxLightColor(mix(u_fxLight[4].rgb, u_fxLight[3].rgb, 0.5 + 0.5 * y));
 #else
     return vec3_splat(0.0);
 #endif
