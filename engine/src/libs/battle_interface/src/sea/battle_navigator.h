@@ -111,6 +111,7 @@ class BATTLE_NAVIGATOR
     uint32_t SpeedColor(float speed) const;
     std::array<float, 72> m_speedByAngle{};
     std::vector<std::pair<float, uint32_t>> m_speedColors; // the gradient's stops: speed, colour
+    float m_speedRingWidth{}; // navigatorWidth x speedRingScale
     bool m_speedColorsKnown{}; // read once at least (the trace of a missing gradient comes once per change)
     bool m_bSpeedRing{};
     int32_t m_idSpeedRingVBuf{-1};

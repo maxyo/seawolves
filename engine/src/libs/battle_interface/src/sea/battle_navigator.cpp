@@ -485,7 +485,7 @@ void BATTLE_NAVIGATOR::UpdateSpeedRing()
     auto *pv = static_cast<BI_COLORONLY_VERTEX *>(rs->LockVertexBuffer(m_idSpeedRingVBuf));
     if (pv == nullptr)
         return;
-    SpeedRingVertices(pv, m_XNavigator, m_YNavigator, m_NavigationWidth * 0.45f, m_NavigationWidth * 0.49f,
+    SpeedRingVertices(pv, m_XNavigator, m_YNavigator, m_speedRingWidth * 0.45f, m_speedRingWidth * 0.49f,
                       m_fAspectRatio);
     rs->UnLockVertexBuffer(m_idSpeedRingVBuf);
 }
@@ -564,6 +564,8 @@ void BATTLE_NAVIGATOR::Init(VRenderer *RenderService, Entity *pOwnerEI)
 
     // Get navigation window parameters
     m_NavigationWidth = BIUtils::GetIntFromAttr(pARoot, "navigatorWidth", 128);
+    // the speed ring spans the navigator's width times speedRingScale (their engine's default 1.1)
+    m_speedRingWidth = static_cast<float>(m_NavigationWidth) * BIUtils::GetFloatFromAttr(pARoot, "speedRingScale", 1.1f);
     m_NavigationHeight = BIUtils::GetIntFromAttr(pARoot, "navigatorHeight", 128);
     m_XNavigator = BIUtils::GetIntFromAttr(pARoot, "rightPos", 640) - m_NavigationWidth / 2;
     m_YNavigator = BIUtils::GetIntFromAttr(pARoot, "topPos", 0) + m_NavigationHeight / 2;
