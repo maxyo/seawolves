@@ -95,6 +95,13 @@ constexpr Gait gaitFor(MoveDir dir, bool run, bool sprint)
     return run ? Gait::run : Gait::walk;
 }
 
+// Whether a sprint goes on (its energy is asked only as it starts): while the key is held, and in the water after it is
+// let go, until the swimmer is out of it, as CL's engine keeps it (0x140618af0); the scripts' StopSprint ends it.
+constexpr bool sprintGoesOn(bool sprinting, bool key, bool swimming)
+{
+    return key || (sprinting && swimming);
+}
+
 // In a fight the sprint key with back, right or left (and not forward) dodges instead of walking: a backstep, a
 // sidestep. Back wins over the sides, right over left.
 enum class Dodge : uint8_t
@@ -244,6 +251,9 @@ struct Stride
     void want(MoveDir wanted, bool hasStart, bool hasStop);
     void clipEnded();
     void reset();
+    // Another clip carries the legs (a mode change on the move): the stride follows the wanted direction at full pace,
+    // with no start or stop clip.
+    void carry(MoveDir wanted);
 };
 
 // A directional clip as the stride played it, and where the next one starts when it replaces it (CL's

@@ -611,6 +611,7 @@ class Character : public Entity
     storm::location::FightMode fightMode = storm::location::FightMode::peace;
     storm::location::ModeClip modeClip = storm::location::ModeClip::none; // the priority action changing the mode
     storm::location::MoveDir modeClipDir = storm::location::MoveDir::none; // its travel on the move
+    bool modeClipRun = false;
     bool toBlade = false;       // musket to blade under way: the blade is drawn when the musket is away
     bool toMusket = false;      // blade to musket under way
     bool musketActions = false; // the default actions carry the musket tag
@@ -618,6 +619,8 @@ class Character : public Entity
     void DrawOrSheatheBlade(bool draw, bool playAni);
     void DrawOrSheatheMusket(bool draw, bool playAni);
     bool PlayModeClip(storm::location::ModeClip clip);
+    void FollowModeClip();
+    bool LegsFollowInput() const;
     void ModeClipEvent(bool ended, Animation *animation);
     void FinishModeClip();
     bool ModeAnimationEvent(const char *eventName);

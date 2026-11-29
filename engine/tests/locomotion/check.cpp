@@ -235,6 +235,30 @@ TEST_CASE("locomotion.sprint")
     key.update(true, false, 0.0f, 0.016f);
     key.update(false, false, 0.0f, 0.016f);
     REQUIRE_FALSE(key.held); // no lag
+
+    // A swim sprint goes on after the key is let go, until the swimmer is out of the water; it starts by the key only.
+    REQUIRE(sprintGoesOn(true, false, true));
+    REQUIRE_FALSE(sprintGoesOn(true, false, false));
+    REQUIRE_FALSE(sprintGoesOn(false, false, true));
+    REQUIRE(sprintGoesOn(false, true, false));
+}
+
+TEST_CASE("locomotion.carried_stride")
+{
+    // A mode change on the move carries the legs at full pace: no start clip after it, none when turning under it.
+    Stride s;
+    s.carry(MoveDir::forward);
+    REQUIRE(s.dir == MoveDir::forward);
+    REQUIRE(s.phase == StridePhase::moving);
+    s.want(MoveDir::forward, true, true);
+    REQUIRE(s.phase == StridePhase::moving);
+    s.carry(MoveDir::left);
+    s.want(MoveDir::left, true, true);
+    REQUIRE(s.phase == StridePhase::moving);
+    // Let go under it: the legs stand when the change ends
+    s.carry(MoveDir::none);
+    REQUIRE(s.phase == StridePhase::still);
+    REQUIRE(s.dir == MoveDir::none);
 }
 
 TEST_CASE("locomotion.dodge")

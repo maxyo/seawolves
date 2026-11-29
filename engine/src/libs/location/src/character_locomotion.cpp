@@ -9,9 +9,15 @@
 
 using namespace storm::location;
 
+// The legs take the wanted direction unless a priority action holds them; the held aim and a mode change walk on.
+bool Character::LegsFollowInput() const
+{
+    return !priorityAction.name || aimClip == AimClip::hold || modeClip != ModeClip::none;
+}
+
 void Character::StartMove(MoveDir dir)
 {
-    if (priorityAction.name && aimClip != AimClip::hold)
+    if (!LegsFollowInput())
         return;
     isMove = dir != MoveDir::none;
     isBack = false;
@@ -103,7 +109,7 @@ MoveDir Character::TravelDir() const
 void Character::StartMove(const MoveIntent &intent)
 {
     SetRunMode(intent.run);
-    SetSprint(intent.sprint);
+    SetSprint(sprintGoesOn(sprinting, intent.sprint, isSwim));
     if (intent.dir == MoveDir::none)
         StopMove();
     else
@@ -148,7 +154,7 @@ bool Character::IsSprint() const
 // In the water a sprint swims with the scripts' swim_sprint clip, as in CL's UpdateAnimation (0x14061f950)
 bool Character::SwimSprinting() const
 {
-    return isSwim && isMove && sprinting && !overload && swimSprint.name && swimSprint.inAnimation;
+    return isSwim && sprinting && !overload && swimSprint.name && swimSprint.inAnimation;
 }
 
 // Wading deeper than the run line walks: neither a run nor a sprint (CL's gait 0x140618af0 refuses both there)

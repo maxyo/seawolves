@@ -212,6 +212,12 @@ void Stride::clipEnded()
         reset();
 }
 
+void Stride::carry(MoveDir wanted)
+{
+    dir = wanted;
+    phase = wanted == MoveDir::none ? StridePhase::still : StridePhase::moving;
+}
+
 void Stride::reset()
 {
     dir = MoveDir::none;

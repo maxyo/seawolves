@@ -1401,7 +1401,7 @@ void Character::StartMove(bool isBack)
 // Stay
 void Character::StopMove()
 {
-    if (priorityAction.name && aimClip != storm::location::AimClip::hold)
+    if (!LegsFollowInput())
         return;
     isMove = false;
 }
@@ -4223,8 +4223,12 @@ void Character::UpdateAnimation()
             curMove = nullptr;
             fgtCurType = fgtSetType = fgt_none;
             fgtSetIndex = -1;
-            stride.reset();
+            // A mode change on the move carries the stride; any other priority action stops it
+            if (modeClip == storm::location::ModeClip::none)
+                stride.reset();
         }
+        else if (modeClip != storm::location::ModeClip::none)
+            FollowModeClip();
     }
     else if (isSwim)
     {

@@ -148,19 +148,58 @@ void Character::DrawOrSheatheMusket(bool draw, bool playAni)
 
 bool Character::PlayModeClip(ModeClip clip)
 {
-    // On the move the clip of the stride's direction travels on at the engine's fixed speed.
-    const bool moving = directional && isMove && stride.dir != MoveDir::none;
-    const MoveDir dir = moving ? stride.dir : MoveDir::none;
-    const bool run = moving && IsRun();
+    // On the move the clip of the wanted direction travels on at the engine's fixed speed.
+    const MoveDir dir = directional && isMove ? wantDir : MoveDir::none;
+    const bool run = dir != MoveDir::none && IsRun();
     // The clip that asked for this one (the first half of a switch) has done its part
     modeClip = ModeClip::none;
     if (!SetPriorityAction(modeClipAction(clip, dir, run).c_str()))
         return false;
     modeClip = clip;
     modeClipDir = dir;
+    modeClipRun = run;
     priorityActionMoveSpd = modeClipSpeed(dir, run);
-    priorityActionRotSpd = run ? 3.5f : 4.2f;
+    priorityActionRotSpd = modeClipTurnSpeed(run);
     return true;
+}
+
+// While the mode change plays, the legs keep following the keys or the NPC's travel: the clip of the wanted direction
+// and gait takes over at the same point of the change (CL's 0x14060f270, every frame of the change), and the stride
+// goes on at full pace, so the walk or run after it needs no start clip.
+void Character::FollowModeClip()
+{
+    if (!directional)
+        return;
+    const MoveDir dir = isMove ? wantDir : MoveDir::none;
+    const bool run = dir != MoveDir::none && IsRun();
+    stride.carry(dir);
+    if (dir == modeClipDir && run == modeClipRun)
+        return;
+    MODEL *m = Model();
+    Animation *a = m ? m->GetAnimation() : nullptr;
+    if (!a)
+        return;
+    const std::string name = modeClipAction(modeClip, dir, run);
+    if (!a->Player(1).SetAction(name.c_str()))
+    {
+        // As in CL, a change without the clip of this direction and gait ends there
+        a->Player(1).SetAction(nullptr);
+        core.Trace("Character %s: no mode change clip \"%s\"", characterID ? characterID : "?", name.c_str());
+        priorityAction.SetName(nullptr);
+        FinishModeClip();
+        return;
+    }
+    a->Player(1).SetAction(nullptr);
+    const float position = a->Player(0).GetPosition();
+    modeClipDir = dir;
+    modeClipRun = run;
+    priorityActionMoveSpd = modeClipSpeed(dir, run);
+    priorityActionRotSpd = modeClipTurnSpeed(run);
+    priorityAction.SetName(name.c_str());
+    if (!SetAction(priorityAction.name, 0.0f, priorityActionMoveSpd, priorityActionRotSpd, true))
+        return;
+    a->Player(0).SetPosition(position);
+    animSpeed = PriorityAnimSpeed();
 }
 
 // Every event of the mode change clip makes sure the weapons are where the mode wants them; its end goes on to the

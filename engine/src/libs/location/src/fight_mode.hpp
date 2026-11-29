@@ -71,6 +71,12 @@ constexpr float modeClipSpeed(MoveDir dir, bool run)
     return 0.0f;
 }
 
+// The turn speed (rad/s) of a mode change clip, run or walk; standing too.
+constexpr float modeClipTurnSpeed(bool run)
+{
+    return run ? 3.5f : 4.2f;
+}
+
 // Whether the blade / musket switch may be used now (the scripts' IsValidChangeMode): out of a fight it only picks the
 // weapon drawn next; in a fight it waits for the clip playing and for the feet.
 constexpr bool canChangeWeapon(bool musketSet, bool fight, bool priorityAction, bool airborne)
