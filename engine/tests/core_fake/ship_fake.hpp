@@ -190,5 +190,9 @@ class FakeShip final : public SHIP_BASE
     {
         unmodelled("SetFixedSpeed");
     }
+    std::optional<CannonAimHeight> GetCannonAimHeight(std::string_view) override
+    {
+        unmodelled("GetCannonAimHeight");
+    }
 };
 } // namespace storm::test
