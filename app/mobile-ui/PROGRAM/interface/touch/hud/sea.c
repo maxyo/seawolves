@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The sea HUD, sailing (layout "sea") and in a sea battle ("sea-battle"): the squadron, the ship and menu buttons, the
 // orders, the radar with the place, speed and date, the sail lever, the helm, the deck walk, the guns and the
-// ammunition picker, the ship abilities, the spyglass, the time steps, the camera and the quick action; the engine's
-// orders menu as a sheet. The speed, the date, the guns' reload and the abilities' fills move all the time: readings
-// the runtime lays in. Which orders, actions and abilities exist and may be used now is the game's, from the engine's
-// states; what the game names (its ship models, its orders) the adapter says in the HUD's notions.
+// ammunition picker, the ship abilities, the aiming camera, the spyglass, the time steps, the camera and the quick
+// action; the engine's orders menu as a sheet. The speed, the date, the guns' reload and the abilities' fills move all
+// the time: readings the runtime lays in. Which orders, actions and abilities exist and may be used now is the game's,
+// from the engine's states; what the game names (its ship models, its orders) the adapter says in the HUD's notions.
 
 #event_handler("UiBuild", "TouchHudSea_Build");
 #event_handler("UiTap", "TouchHudSea_Tap");
@@ -124,6 +124,8 @@ void TouchHudSea_Minimap(aref view, aref ship)
 	makearef(minimap, view.elements.minimap);
 	minimap.native = ship.navigator;
 	view.covers.minimap = "navigator";
+	// The game's own navigator pictures of the sail state and the wind, where it gives them.
+	if (CheckAttribute(ship, "icons")) TouchLib_Copy(minimap, "icons", ship, "icons");
 	if (!sti(ship.captions))
 	{
 		minimap.readout = false;
@@ -197,6 +199,39 @@ void TouchHudSea_Guns(aref view, aref play, aref ship, bool spyglass)
 			UiOn("ammo-" + k, "click");
 		}
 		k++;
+	}
+}
+
+// A game with an aiming camera (FireCamera_Set): its toggle, lit while it is on (FireCamera_Turn_V is bound in it
+// alone), the target switch there while the game allows it, and the toggle of the guns' range outlines, lit while
+// they are on. Turning the aim and its distance is the camera drag, as the mouse is on a computer.
+void TouchHudSea_Aim(aref view, aref play, aref ship)
+{
+	bool aiming = TouchHudSea_Has(play, "FireCamera_Turn_V");
+	if (TouchHudSea_Has(play, "FireCamera_Set"))
+	{
+		view.elements.aim.variant = "normal";
+		view.elements.aim.label = UiText("hud.sea.aim.enter");
+		if (aiming)
+		{
+			view.elements.aim.variant = "active";
+			view.elements.aim.label = UiText("hud.sea.aim.leave");
+			UiBackTo("aim");
+		}
+		UiOn("aim", "click");
+	}
+	if (aiming && TouchHudSea_Has(play, "CannonTargetSwitch"))
+	{
+		view.elements.target.label = UiText("hud.sea.target");
+		view.controls.target.kind = "hold";
+		view.controls.target.control = "CannonTargetSwitch";
+	}
+	if (TouchHudSea_Has(play, "CannonsRange"))
+	{
+		view.elements.range.label = UiText("hud.sea.range");
+		view.elements.range.variant = "normal";
+		if (sti(ship.current) && sti(ship.rangeShown)) view.elements.range.variant = "active";
+		UiOn("range", "click");
 	}
 }
 
@@ -454,6 +489,7 @@ void TouchHudSea_Build()
 		view.controls.walk.kind = "deck";
 	}
 	TouchHudSea_Guns(view, play, ship, spyglass);
+	TouchHudSea_Aim(view, play, ship);
 	TouchHudSea.next = "";
 	if (current && CheckAttribute(ship, "timeScale")) TouchHudSea.next = TouchLib_TimeScale(view, play, ship.timeScale);
 	if (TouchHudSea_Has(play, "TelescopeIn") && TouchHudSea_Has(play, "TelescopeOut"))
@@ -516,6 +552,8 @@ void TouchHudSea_Tap()
 		case "orders": TouchHudSea_Menu("open", ""); return;
 		case "fire": TouchHudSea_Control("Ship_Fire"); return;
 		case "camera": TouchHudSea_Control("Sea_CameraSwitch"); return;
+		case "aim": TouchHudSea_Control("FireCamera_Set"); return;
+		case "range": TouchHudSea_Control("CannonsRange"); return;
 		case "time": TouchHudSea_Control(TouchHudSea.next); return;
 		case "sheet-back": TouchHudSea_Menu("back", ""); return;
 		case "sheet-close": TouchHudSea_Menu("close", ""); return;

@@ -4,6 +4,10 @@
 
 **Русский**
 
+- Caribbean Legend: в море на сенсорном экране — кнопка прицеливания орудий (камера прицела игры; поворот и дальность
+  прицела — перетаскиванием по экрану), в прицеле — смена цели, кнопка показа дальности орудий, подсвеченная, пока
+  дальность видна; у мини-карты — значки парусов и ветра игры, по краю — кольцо скорости по курсу к ветру. Раньше
+  мини-карта в этой игре не рисовалась, а при включённом прицеле кнопки пропадали.
 - Caribbean Legend: на экране корабля — специализация и черта корабля с описанием игры, боеприпасы корабля, строка
   орудий открывает окно орудий игры, на вкладке «Команда» — кнопки «Поднять мораль» и «Тренировать команду» (их цену
   спрашивает окно самой игры).
@@ -349,6 +353,10 @@
 
 **English**
 
+- Caribbean Legend: at sea the touch screen has a button to aim the guns (the game's aiming camera; a drag turns the
+  aim and sets its distance), the target switch while aiming, and a gun range toggle lit while the outlines show;
+  beside the minimap the game's sail and wind icons, round its rim the ring of speed by course to the wind. The
+  minimap was not drawn in this game before, and the buttons vanished while aiming.
 - Caribbean Legend: the ship screen shows the ship's speciality and trait with the game's description, the ship's
   ammunition, the guns' row opens the game's guns window, and the crew page has «Raise morale» and «Train the crew»
   (the game's own popup asks their price).

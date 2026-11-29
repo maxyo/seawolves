@@ -25,7 +25,10 @@
       "ammo-2",
       "ammo-3",
       "time",
-      "fire"
+      "fire",
+      "aim",
+      "target",
+      "range"
     ],
     "sea-battle": [
       "fleet",
@@ -51,7 +54,10 @@
       "ammo-2",
       "ammo-3",
       "time",
-      "fire"
+      "fire",
+      "aim",
+      "target",
+      "range"
     ],
     "land": [
       "move",

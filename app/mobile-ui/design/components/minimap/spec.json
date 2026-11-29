@@ -7,6 +7,7 @@
     "heading": {"type": "number", "default": 0},
     "markers": {"type": "json", "default": [], "shape": [{"tone": "text", "x": "number", "y": "number"}]},
     "native": {"type": "bool", "default": false},
+    "icons": {"type": "json", "default": {}, "shape": {"sail": {"texture": "text", "uv": "text"}, "wind": {"texture": "text", "uv": "text"}}},
     "readout": {"type": "bool", "default": true, "class": false},
     "zoomLabel": {"type": "text", "default": "", "defaultKey": "minimap.zoom"},
     "label": {"type": "text", "default": ""}
@@ -20,6 +21,8 @@
     "line2Top": 130,
     "dot": 6,
     "speedSlot": 27,
+    "icon": 28,
+    "iconTop": 96,
     "font": @{type.caption}
   }
 }

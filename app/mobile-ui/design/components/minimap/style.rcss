@@ -29,3 +29,7 @@ c-minimap > .mm-line.top > .mm-speed { flex: 0 0 auto; display: flex; align-item
    width of «88,8» so the digits stand still as it changes */
 c-minimap .mm-speed-value { flex: 0 0 auto; box-sizing: border-box; min-width: @{spec.speedSlot}dp; text-align: left; }
 c-minimap .mm-speed-icon { flex: 0 0 auto; width: 16dp; height: 16dp; margin-right: 3dp; line-height: 0; pointer-events: none; }
+/* the game's own sail-state and wind pictures (its navigator's), in the corners beside the disc */
+c-minimap > .mm-icon { position: absolute; top: @{spec.iconTop}dp; width: @{spec.icon}dp; height: @{spec.icon}dp; }
+c-minimap > .mm-icon.sail { left: 4dp; }
+c-minimap > .mm-icon.wind { right: 4dp; }
