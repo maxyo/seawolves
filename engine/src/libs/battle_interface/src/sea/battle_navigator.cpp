@@ -3,6 +3,9 @@
 #include "i_battle.h"
 #include <stdio.h>
 
+#include <algorithm>
+#include <cmath>
+
 #include "core.h"
 
 #include "bi_utils.h"
@@ -114,6 +117,11 @@ void BATTLE_NAVIGATOR::Draw() const
         rs->DrawPrimitive(D3DPT_TRIANGLESTRIP, m_idEmptyVBuf, sizeof(BI_ONETEXTURE_VERTEX), 4, 2, "battle_rectangle");
     }
 
+    // the speed ring lies on the compass's rim
+    if (m_bSpeedRing)
+        rs->DrawPrimitive(D3DPT_TRIANGLELIST, m_idSpeedRingVBuf, sizeof(BI_COLORONLY_VERTEX), 0,
+                          static_cast<int32_t>(m_speedByAngle.size()) * 2, "battle_only_color");
+
     // cannons charge indicator
     rs->TextureSet(0, m_idCannonTex);
     n = 0;
@@ -196,6 +204,7 @@ void BATTLE_NAVIGATOR::Update()
     UpdateWindParam();
     SetMainCharacterData();
     UpdateCurrentCharge();
+    UpdateSpeedRing();
 #ifdef STORM_TOUCH_UI
     UpdateAndroidBorts();
     const auto *owner = static_cast<const BATTLE_INTERFACE *>(m_pOwnerEI);
@@ -381,6 +390,93 @@ void BATTLE_NAVIGATOR::Update()
     UpdateFireRangeBuffer();
 
     SetAnotherShip();
+}
+
+void BATTLE_NAVIGATOR::InitSpeedRing()
+{
+    // The scripts give the half from the wind's direction round to the opposite one; the other half mirrors it.
+    constexpr int half = 36;
+    for (int i = 0; i <= half; i++)
+    {
+        VDATA *answer = core.Event("Event_GetShipSpeedByAngle", "f", i * 5.f / 180.f * PI);
+        if (answer == nullptr)
+            return; // the game's scripts draw no speed ring
+        m_speedByAngle[i] = answer->GetFloat();
+        if (i > 0 && i < half)
+            m_speedByAngle[m_speedByAngle.size() - i] = m_speedByAngle[i];
+    }
+    m_speedColors.clear();
+    m_speedColorsRead = false;
+    m_idSpeedRingVBuf = rs->CreateVertexBuffer(BI_COLORONLY_VERTEX_FORMAT,
+                                               static_cast<int32_t>(m_speedByAngle.size()) * 6 *
+                                                   sizeof(BI_COLORONLY_VERTEX),
+                                               D3DUSAGE_WRITEONLY);
+    m_bSpeedRing = m_idSpeedRingVBuf != -1;
+}
+
+uint32_t BATTLE_NAVIGATOR::SpeedColor(float speed) const
+{
+    if (m_speedColors.size() < 2)
+        return 0xFFFFFFFF;
+    speed = std::clamp(speed, 0.f, 1.f);
+    size_t i = 1;
+    while (i + 1 < m_speedColors.size() && m_speedColors[i].first < speed)
+        i++;
+    const auto &[s0, c0] = m_speedColors[i - 1];
+    const auto &[s1, c1] = m_speedColors[i];
+    const float t = s1 > s0 ? std::clamp((speed - s0) / (s1 - s0), 0.f, 1.f) : 1.f;
+    uint32_t color = 0xFF000000; // the ring is opaque whatever alpha the stops carry
+    for (int shift = 0; shift < 24; shift += 8)
+    {
+        const float a = static_cast<float>((c0 >> shift) & 0xFF), b = static_cast<float>((c1 >> shift) & 0xFF);
+        color |= static_cast<uint32_t>(std::lround(a + (b - a) * t)) << shift;
+    }
+    return color;
+}
+
+void BATTLE_NAVIGATOR::UpdateSpeedRing()
+{
+    if (!m_bSpeedRing)
+        return;
+    // the main character's ship is in the list once the sea runs, not yet when the navigator is made
+    if (!m_speedColorsRead && g_ShipList.GetMainCharacterShip() != nullptr)
+    {
+        m_speedColorsRead = true;
+        auto *const psd = g_ShipList.GetMainCharacterShip();
+        if (ATTRIBUTES *colors = psd != nullptr && psd->pAttr != nullptr ? psd->pAttr->GetAttributeClass("speed_colors")
+                                                                           : nullptr)
+            for (uint32_t i = 0; i < colors->GetAttributesNum(); i++)
+            {
+                ATTRIBUTES *stop = colors->GetAttributeClass(i);
+                m_speedColors.emplace_back(stop->GetAttributeAsFloat("speed", 0.f), stop->GetAttributeAsDword("color", 0));
+            }
+        if (m_speedColors.size() < 2)
+            core.Trace("Navigator: pchar.speed_colors has %d stops; the speed ring is drawn white",
+                       static_cast<int>(m_speedColors.size()));
+    }
+    auto *pv = static_cast<BI_COLORONLY_VERTEX *>(rs->LockVertexBuffer(m_idSpeedRingVBuf));
+    if (pv == nullptr)
+        return;
+    const float inner = m_NavigationWidth * 0.45f, outer = m_NavigationWidth * 0.49f;
+    const float turn = m_fWindAngle - m_fAngle;
+    const auto at = [&](float angle, float radius, uint32_t color) {
+        return BI_COLORONLY_VERTEX{
+            glm::vec3(m_XNavigator + sinf(angle) * radius, m_YNavigator - cosf(angle) * radius * m_fAspectRatio, 1.f),
+            0.5f, color};
+    };
+    const int n = static_cast<int>(m_speedByAngle.size());
+    for (int i = 0; i < n; i++)
+    {
+        const float a0 = i * 5.f / 180.f * PI + turn, a1 = (i + 1) * 5.f / 180.f * PI + turn;
+        const uint32_t c0 = SpeedColor(m_speedByAngle[i]), c1 = SpeedColor(m_speedByAngle[(i + 1) % n]);
+        pv[i * 6 + 0] = at(a0, inner, c0);
+        pv[i * 6 + 1] = at(a0, outer, c0);
+        pv[i * 6 + 2] = at(a1, outer, c1);
+        pv[i * 6 + 3] = at(a0, inner, c0);
+        pv[i * 6 + 4] = at(a1, outer, c1);
+        pv[i * 6 + 5] = at(a1, inner, c1);
+    }
+    rs->UnLockVertexBuffer(m_idSpeedRingVBuf);
 }
 
 void BATTLE_NAVIGATOR::UpdateFireRangeBuffer() const
@@ -698,6 +794,7 @@ void BATTLE_NAVIGATOR::Init(VRenderer *RenderService, Entity *pOwnerEI)
         throw std::runtime_error("Can`t create vertex or index buffer");
     }
     m_nvShips = 0;
+    InitSpeedRing();
 
     // fill constant value for vertex buffer
     auto *pV = static_cast<BI_ONETEXTURE_VERTEX *>(rs->LockVertexBuffer(m_idEmptyVBuf));
@@ -1142,6 +1239,8 @@ void BATTLE_NAVIGATOR::ReleaseAll()
     VERTEX_BUFFER_RELEASE(rs, m_idCannonVBuf);
     VERTEX_BUFFER_RELEASE(rs, m_idSpeedVBuf);
     VERTEX_BUFFER_RELEASE(rs, m_idShipsVBuf);
+    VERTEX_BUFFER_RELEASE(rs, m_idSpeedRingVBuf);
+    m_bSpeedRing = false;
     VERTEX_BUFFER_RELEASE(rs, m_idFireZoneVBuf);
     VERTEX_BUFFER_RELEASE(rs, m_idGradBackVBuf);
     VERTEX_BUFFER_RELEASE(rs, m_idCurChargeVBuf);

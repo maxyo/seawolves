@@ -1387,6 +1387,10 @@ void SAIL::LoadSailIni()
 
     GROUP_UPDATE_TIME = ini->GetInt(section, "msecSailUpdateTime", GROUP_UPDATE_TIME);
 
+    // the scripts that simulate a ship's speed by the wind (the navigator's speed ring) take the same parameters
+    core.Event("Event_SetSailWindParams", "fffffffffff", ts_min, ts_xdep, ts_zdep, fs_min, fs_xdep, fs_zdep, ss_min,
+               ss_xdep, ss_zdep, MAXTURNANGL, g_fSailHoleDepend);
+
 }
 
 float SAIL::Trace(const glm::vec3 &src, const glm::vec3 &dst)
