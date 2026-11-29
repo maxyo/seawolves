@@ -160,6 +160,17 @@ constexpr ShoreFoamKey kShoreFoamKeys[] = {
     {"fft_shore_foam_mask_maximum", &FftShoreFoam::mask_maximum},
 };
 
+struct CausticsKey
+{
+    const char *name;
+    float FftCaustics::*field;
+};
+constexpr CausticsKey kCausticsKeys[] = {
+    {"fft_caustics_intensity", &FftCaustics::intensity}, {"fft_caustics_world_size", &FftCaustics::world_size},
+    {"fft_caustics_speed", &FftCaustics::speed},         {"fft_caustics_depth_fade", &FftCaustics::depth_fade},
+    {"fft_caustics_cutoff", &FftCaustics::cutoff},       {"fft_caustics_softness", &FftCaustics::softness},
+};
+
 struct IslandKey
 {
     const char *name;
@@ -188,6 +199,9 @@ FftSeaSettings ParseFftSeaSettings(std::string_view json, Report &report)
     size_t water_keys = 0, look_keys = 0;
     FftShoreFoam shore_foam;
     size_t shore_foam_keys = 0;
+    bool caustics_on = false;
+    FftCaustics caustics;
+    size_t caustics_keys = 0;
     bool island_waves = false;
     FftIslandWaves island;
     size_t island_keys = 0;
@@ -196,6 +210,14 @@ FftSeaSettings ParseFftSeaSettings(std::string_view json, Report &report)
             return reader.Bool(value, path, whitecaps), true;
         if (key == "fft_island_waves_enabled")
             return reader.Bool(value, path, island_waves), true;
+        if (key == "fft_caustics_enabled")
+            return reader.Bool(value, path, caustics_on), true;
+        for (const CausticsKey &k : kCausticsKeys)
+            if (key == k.name)
+            {
+                caustics_keys += reader.Float(value, path, caustics.*k.field);
+                return true;
+            }
         for (const ShoreFoamKey &k : kShoreFoamKeys)
             if (key == k.name)
             {
@@ -278,6 +300,14 @@ FftSeaSettings ParseFftSeaSettings(std::string_view json, Report &report)
         else
             reader.Error("$", "fft_island_waves_enabled without all of its keys, or the outer distance not beyond the "
                               "inner");
+    }
+    if (caustics_on)
+    {
+        if (caustics_keys == std::size(kCausticsKeys) && caustics.world_size > 0.0f && caustics.depth_fade > 0.0f)
+            out.caustics = caustics;
+        else
+            reader.Error("$",
+                         "fft_caustics_enabled without all of its keys, or a pattern size or depth fade not above 0");
     }
     if (shore_foam_keys == std::size(kShoreFoamKeys))
         out.shore_foam = shore_foam;

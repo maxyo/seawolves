@@ -353,6 +353,7 @@ void Host::set_sea_frame(const render::EffectsSeaFrame &frame)
     sea_sources_.assign(frame.sources.begin(), frame.sources.end());
     sea_frame_.sources = sea_sources_;
     sea_frame_set_ = shim::Context::instance().submitted_frames();
+    lighting_.set_caustics(frame.caustics, sea_frame_set_);
 }
 
 void Host::advance_sea_wakes(shim::Device &device)

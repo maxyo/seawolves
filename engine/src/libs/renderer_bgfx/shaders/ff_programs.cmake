@@ -4,7 +4,7 @@
 
 # The product blocks of include/ff_fragment.sh. A family's programs compile FX_FF_<block> for each block it names and
 # nothing else, so the lamps' code is only in the programs of the draws the lamps light.
-set(ff_blocks LAMPS AO TOWN_WALL WET LAYER)
+set(ff_blocks LAMPS AO TOWN_WALL WET LAYER CAUSTICS)
 
 # name | entry (lit: fs_ff_lit.sc, baked: fs_ff_baked.sc, pbr: fs_ff_pbr.sc) | blocks. A draw takes the narrowest
 # family of its entry that holds every block it reads (src/effects/lighting.cpp ChooseProgram).
@@ -13,9 +13,13 @@ set(ff_blocks LAMPS AO TOWN_WALL WET LAYER)
 #   baked        baked colours without lamps or the AO volume (a town's walls relit by our sun)
 #   baked_lamps  baked colours relit by the lamps or in the AO volume
 #   pbr          a game's own materials (renderer_bgfx/README.md, "Materials") without lamps or the AO volume
-#   pbr_lamps    a game's own materials lit by the lamps or in the AO volume
+#   pbr_lamps    a game's own materials lit by the lamps, outside the AO volume
+#   pbr_ao       a game's own materials in the AO volume (an interior's, with its lamps)
 #   pbr_layer    a game's own layered materials (a mask and three layers over the base), without lamps or the AO volume
-#   pbr_layer_lamps  the layered materials lit by the lamps or in the AO volume
+#   pbr_layer_lamps  the layered materials lit by the lamps, outside the AO volume
+#   pbr_layer_ao     the layered materials in the AO volume
+# The caustics under a place's water (CAUSTICS) ride with every pbr family without the AO volume: they take its unit
+# (all 16 are in use with the lamps), so the materials in the AO volume have families of their own.
 # Each family adds 12 programs to the «Высокая» switch (6 axis variants and their opaque twins), so the small blocks
 # (AO, town wall, rain) ride with a family instead of having their own.
 set(ff_families
@@ -23,10 +27,12 @@ set(ff_families
     "lit_lamps|lit|LAMPS,AO,WET"
     "baked|baked|TOWN_WALL,WET"
     "baked_lamps|baked|LAMPS,AO,TOWN_WALL,WET"
-    "pbr|pbr|WET"
-    "pbr_lamps|pbr|LAMPS,AO,WET"
-    "pbr_layer|pbr|LAYER,WET"
-    "pbr_layer_lamps|pbr|LAMPS,AO,LAYER,WET")
+    "pbr|pbr|WET,CAUSTICS"
+    "pbr_lamps|pbr|LAMPS,WET,CAUSTICS"
+    "pbr_ao|pbr|LAMPS,AO,WET"
+    "pbr_layer|pbr|LAYER,WET,CAUSTICS"
+    "pbr_layer_lamps|pbr|LAMPS,LAYER,WET,CAUSTICS"
+    "pbr_layer_ao|pbr|LAMPS,AO,LAYER,WET")
 
 # Every family in every combination of the axes, each value "letters|defines". A program is named
 # fs_ff_<family>[_<specular letters><relief letters><shadow letters>]. Linear light and the soft sun filter are

@@ -233,12 +233,12 @@ geometry sets it before the object's draws (`GEOM_SERVICE::SetSurface`) and clea
 material programs do not draw are named once a session (`materials: <key> is not drawn`), maps that cannot be loaded
 once each.
 
-- Programs: the families `pbr` and `pbr_lamps` of `shaders/ff_programs.cmake`, on every preset (their own entry, never
-  chosen for another draw). They take the lit programs' light: the sun with its shadow, the point lights per pixel (at
-  least four on «Низкая», where no vertex sum keeps the others), the place's lamps with theirs, the hemisphere (flat on
-  «Низкая») and the AO and visibility volumes. Lambert diffuse and Cook-Torrance highlights (GGX, Smith-Schlick,
-  Schlick's Fresnel at N.V; Karis 2013) fading out towards roughness 1 as the materials were authored; the ambient's
-  reflection is the hemisphere along the reflected ray through Karis's analytic split-sum fit (2014). With
+- Programs: the families `pbr`, `pbr_lamps` and `pbr_ao` of `shaders/ff_programs.cmake`, on every preset (their own
+  entry, never chosen for another draw). They take the lit programs' light: the sun with its shadow, the point lights
+  per pixel (at least four on «Низкая», where no vertex sum keeps the others), the place's lamps with theirs, the
+  hemisphere (flat on «Низкая») and the AO and visibility volumes. Lambert diffuse and Cook-Torrance highlights (GGX,
+  Smith-Schlick, Schlick's Fresnel at N.V; Karis 2013) fading out towards roughness 1 as the materials were authored;
+  the ambient's reflection is the hemisphere along the reflected ray through Karis's analytic split-sum fit (2014). With
   `Settings::material_maps` («Средняя», «Высокая») the normal map leans the normal (`fxPerturbNormal`, a frame from the
   screen derivatives: the models have no tangents); without it, colour, metal, occlusion and emission only.
 - Units: 0 the albedo (stage 0), 1 the occlusion on the second texture coordinates (stage 1: twice its texel, the
@@ -251,17 +251,17 @@ once each.
   numbers (`render::DeclareMaterialMap`): their rebuilt mips are plain averages (`texture::TexelSpace::Data`, its own
   cache key), whatever the file's header says; the GPU format is the transcode tier's as for every texture.
 - Layered materials (`layer_material`: a town's or a jungle's ground, `render::EffectsLayerSet`,
-  `effects/layer_arrays.hpp`): the families `pbr_layer` and `pbr_layer_lamps`. The base (stage 0's texture and the
-  material's rma and normal maps, `base_tiling` times the first texture coordinates) and three layers r, g, b (each
-  its albedo, rma and normal map at its own tiling) are blended by the mask's R, G, B on the models' second texture
-  coordinates (their unique layout over the whole place, where Caribbean Legend reads the mask; a draw whose stage 1
-  does not pass them plainly is drawn as its base, with an ERROR): b over g over r over the base, each by its
+  `effects/layer_arrays.hpp`): the families `pbr_layer`, `pbr_layer_lamps` and `pbr_layer_ao`. The base (stage 0's
+  texture and the material's rma and normal maps, `base_tiling` times the first texture coordinates) and three layers r,
+  g, b (each its albedo, rma and normal map at its own tiling) are blended by the mask's R, G, B on the models' second
+  texture coordinates (their unique layout over the whole place, where Caribbean Legend reads the mask; a draw whose
+  stage 1 does not pass them plainly is drawn as its base, with an ERROR): b over g over r over the base, each by its
   weight; the normal is the blended map's at `normal_strength`. Units: 1 the mask (in place of the occlusion, which a
-  layered object of Caribbean Legend has only as a neutral grey placeholder), 2-4 the arrays of the layers' albedo,
-  rma and normal maps (in place of the emission, which a layered material does not draw, and of the stages' fades,
-  which the material programs do not read). Fetches per pixel: 9 on «Низкая» (mask, base and three layers of albedo
-  and rma), 13 with the normal maps. A layer whose rma or normal map is missing takes the base's there; without the
-  base's map the layers' are not read either.
+  layered object of Caribbean Legend has only as a neutral grey placeholder), 2-4 the arrays of the layers' albedo, rma
+  and normal maps (in place of the emission, which a layered material does not draw, and of the stages' fades, which the
+  material programs do not read). Fetches per pixel: 9 on «Низкая» (mask, base and three layers of albedo and rma), 13
+  with the normal maps. A layer whose rma or normal map is missing takes the base's there; without the base's map the
+  layers' are not read either.
 - Layer arrays: per kind one 2D texture array of the three layers, made from the game files by a texture worker the
   first time a draw needs it (the normal maps' only with `material_maps`), kept in the cache directory (key: the
   files' contents, the kind, the size, the format) and counted as the scene reveal's product `layer arrays` until
@@ -284,6 +284,13 @@ once each.
   is the bed of the puddle look above, the normal map (second texture coordinates, at 5.5 and 9.35 times, drifting)
   the water's surface. Units 3 and 4 (`fx::kPuddleMaskStage`, `kPuddleNormalStage`: stages a material does not read).
   Two more fetches and the puddle look in their pixels only (a uniform branch elsewhere).
+- Caustics under a place's water (a game's FFT caustics, in a location: `render::EffectsSeaFrame::caustics`, set by the
+  sea each frame): the game's pattern (`Water_Caustics.dds`) where the sun refracted through a flat surface meets the
+  water, two reads at two scales drifting, faded by the depth below the still level, times the sun's and the
+  ambient's light again (`ff_caustics.sh`). Block CAUSTICS of every pbr family without the AO volume (a town's
+  harbour is lit by its lamps: `pbr_lamps`, `pbr_layer_lamps`). Unit 12 is shared: the AO volume's in the `_ao`
+  families, the caustics' pattern (a 2D sampler) in the others; `Lighting::bind_unit12` alone decides what a draw gets
+  there (a 1x1 placeholder when off; a place with an AO volume gets no caustics, logged).
 
 ### Lamps (`lamp_shadows.hpp`)
 

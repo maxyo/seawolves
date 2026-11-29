@@ -245,6 +245,17 @@ struct EffectsWaveSource
     std::array<float, kHullStations> station_half{};
     float speed = 0.0f; // m/s over the water along `forward`
 };
+// Caustics on what lies under a place's water (a game's FFT caustics, in a location): its settings (scene_data
+// FftCaustics), the water's still level (world y), the clock (seconds) and the pattern (bgfx::TextureHandle::idx of the
+// game's Water_Caustics.dds, kept alive by the sea).
+struct EffectsCaustics
+{
+    float intensity = 0.0f, world_size = 0.0f, speed = 0.0f, depth_fade = 0.0f, cutoff = 0.0f, softness = 0.0f;
+    float water_level = 0.0f;
+    double time = 0.0;
+    uint16_t pattern = UINT16_MAX;
+};
+
 struct EffectsSeaFrame
 {
     glm::vec3 vertex_origin{}; // absolute world of the sea vertices' origin (the sea's camera offset)
@@ -260,6 +271,7 @@ struct EffectsSeaFrame
     // The surf foam's lace pattern of a game's FFT shore foam (bgfx::TextureHandle::idx of its foam_pattern2.dds;
     // UINT16_MAX: none, the sea draws a noise instead), kept alive by the sea.
     uint16_t shore_lace = UINT16_MAX;
+    std::optional<EffectsCaustics> caustics; // none: no caustics this frame
 };
 void SetEffectsSeaFrame(const EffectsSeaFrame &frame);
 

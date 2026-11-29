@@ -365,6 +365,13 @@ class Lighting
     {
         return flashes_;
     }
+    // This frame's caustics under the water (render::EffectsSeaFrame::caustics), set by the sea in submitted frame
+    // `frame`.
+    void set_caustics(const std::optional<render::EffectsCaustics> &caustics, uint32_t frame)
+    {
+        caustics_ = caustics;
+        caustics_frame_ = frame;
+    }
     // Where the device's camera-relative world has its origin in absolute world (the camera position the game's
     // Renderer subtracted from every world matrix and D3D light; render::SetEffectsWorldOrigin).
     void set_world_origin(const glm::vec3 &origin)
@@ -622,6 +629,16 @@ class Lighting
     bgfx::UniformHandle u_ff_ = BGFX_INVALID_HANDLE;
     // AO volume (ff_fragment.sh ffAoVolume): sampler stage kAoVolumeStage, view -> volume uvw, parameters
     void bind_ao_volume(const FfDraw &draw);
+    // Unit 12 (fx::kAoVolumeStage) is the AO volume's in the families with it and the caustics' pattern in the pbr
+    // families without it (ff_programs.cmake): the one place that decides what it holds for a draw.
+    void bind_unit12(const FfDraw &draw, const FfBlocks &blocks);
+    void bind_caustics();
+    std::optional<render::EffectsCaustics> caustics_;
+    uint32_t caustics_frame_ = 0; // submitted frame the sea last set them in
+    bool caustics_ao_logged_ = false;
+    bgfx::UniformHandle s_caustics_ = BGFX_INVALID_HANDLE;
+    bgfx::UniformHandle u_caustics_ = BGFX_INVALID_HANDLE;
+    bgfx::TextureHandle caustics_off_ = BGFX_INVALID_HANDLE; // 1x1 R8 for draws without them (the unit's 2D sampler)
     const AoVolumes::Bound *ao_volume_ = nullptr;
     float ao_weight_ = 0.0f, visibility_weight_ = 0.0f; // 0..1 while a volume fades in (kVolumeFade)
     std::chrono::steady_clock::time_point ao_since_{}, visibility_since_{};

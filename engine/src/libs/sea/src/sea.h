@@ -119,6 +119,7 @@ class SEA : public SEA_BASE, private SeaBlockTree
     std::optional<storm::scene_data::FftSeaSettings> fft_;
     int32_t foamPattern_ = -1;
     int32_t shoreLace_ = -1;
+    int32_t causticsPattern_ = -1; // the game's Water_Caustics.dds, with FFT caustics
     // The place's surf foam: the FFT settings' with its surf map's shoreFoam over them (UpdateShore); none without a
     // surf map.
     std::optional<storm::scene_data::FftShoreFoam> shoreFoam_;

@@ -26,6 +26,9 @@ void SetSceneLand(SceneLand land);
 // The place's sea floor: the triangles (world space, three corners each) of the objects its material files mark as
 // one. The water over it takes the colour of shallow water (README.md "Sea floor").
 void SetSceneSeaFloor(std::vector<glm::vec3> triangles);
+// The place is a location (its sea draws the caustics of a game's FFT settings under its water, as that engine does
+// only there).
+void SetSceneLocation();
 // The place is gone: its surf map, land and sea floor with it.
 void ClearSceneShore();
 } // namespace storm::sea

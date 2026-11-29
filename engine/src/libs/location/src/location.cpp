@@ -49,6 +49,7 @@ float fCausticSpeed = 0.0f;
 Location::Location()
 {
     storm::sea::ClearSceneShore(); // a new place: its own surf map, from its models
+    storm::sea::SetSceneLocation();
     using std::chrono::duration_cast;
     using std::chrono::milliseconds;
     using std::chrono::system_clock;

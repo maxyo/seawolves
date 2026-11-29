@@ -21,6 +21,7 @@ $input v_color0, v_color1, v_texcoord0, v_texcoord1, v_texcoord2, v_texcoord3, v
 #ifdef FX_FF_WET
 #include "ff_wet.sh"
 #endif
+#include "ff_caustics.sh"
 
 SAMPLER2D(s_tex0, 0); // the albedo (stage 0)
 #ifdef FX_FF_LAYER
@@ -264,6 +265,13 @@ void main()
     vec3 color = base * (1.0 - metal) * (direct + ambient);
 #ifndef FX_FF_LAYER
     color += through;
+#endif
+#ifdef FX_FF_CAUSTICS
+    // Under a place's water: the sun's and the ambient's light again where the caustics focus it.
+    if (u_fxCaustics[1].w > 0.5)
+        color += base * (1.0 - metal) * (sun * (max(dot(N, L), 0.0) * sunShadow) + ambient) *
+                 ffCaustics(Pw, Nw, normalize(mul(u_fxLampView, vec4(L, 0.0)).xyz),
+                            mul(u_fxLampView, vec4(0.0, 0.0, 0.0, 1.0)).xyz);
 #endif
     // Schlick's Fresnel at N.V for every light, F0 0.04 for dielectrics and the albedo for metals.
     vec3 F0 = mix(vec3_splat(0.04), base, metal);

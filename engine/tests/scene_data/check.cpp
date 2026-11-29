@@ -369,6 +369,23 @@ TEST_CASE("fft sea settings")
     Report partial;
     ParseFftSeaSettings("{" + simulation + ", " + appearance + R"(, "fft_sea_foam_enabled": true})", partial);
     CHECK_FALSE(partial.ok());
+    // The caustics: all of their keys with fft_caustics_enabled, or an error.
+    const std::string caustics = R"("fft_caustics_intensity": 2, "fft_caustics_world_size": 3.3,
+        "fft_caustics_speed": 1, "fft_caustics_depth_fade": 14.6, "fft_caustics_cutoff": 0, "fft_caustics_softness": 0.2)";
+    Report lit_floor;
+    const FftSeaSettings under = ParseFftSeaSettings(
+        "{" + simulation + ", " + appearance + R"(, "fft_caustics_enabled": true, )" + caustics + "}", lit_floor);
+    CHECK(lit_floor.ok());
+    REQUIRE(under.caustics);
+    CHECK(under.caustics->world_size == 3.3f);
+    CHECK(under.caustics->depth_fade == 14.6f);
+    Report no_caustics;
+    CHECK_FALSE(
+        ParseFftSeaSettings("{" + simulation + ", " + appearance + ", " + caustics + "}", no_caustics).caustics);
+    CHECK(no_caustics.ok());
+    Report caustics_partial;
+    ParseFftSeaSettings("{" + simulation + ", " + appearance + R"(, "fft_caustics_enabled": true})", caustics_partial);
+    CHECK_FALSE(caustics_partial.ok());
     Report broken;
     ParseFftSeaSettings(R"({"fft_wind_speed": 12, "simulation": {"micro": {"size": 0}}})", broken);
     CHECK_FALSE(broken.ok());

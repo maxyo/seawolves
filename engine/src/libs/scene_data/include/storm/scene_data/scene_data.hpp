@@ -411,6 +411,14 @@ struct FftShoreFoam
 // not know are returned.
 std::vector<std::string> OverrideShoreFoam(FftShoreFoam &foam, const std::map<std::string, float> &values);
 
+// Caustics on what lies under the water of a place (fft_caustics_*, with fft_caustics_enabled): their strength, the
+// pattern's size in metres and its speed, the depth at which they are half as strong, the pattern's cutoff and
+// softness.
+struct FftCaustics
+{
+    float intensity = 0.0f, world_size = 0.0f, speed = 0.0f, depth_fade = 0.0f, cutoff = 0.0f, softness = 0.0f;
+};
+
 // The macro cascade calmed near the sea's island (fft_island_waves_*): times `near_strength` within `inner_distance`
 // metres of land, rising to 1 at `outer_distance` along a curve of `curve`.
 struct FftIslandWaves
@@ -426,6 +434,7 @@ struct FftSeaSettings
     float shore_full_depth = 0.0f;
     std::optional<FftIslandWaves> island_waves; // all of its keys with fft_island_waves_enabled true, or none
     std::optional<FftShoreFoam> shore_foam;     // all of its keys, or none
+    std::optional<FftCaustics> caustics;        // all of its keys with fft_caustics_enabled true, or none
     FftCascadeSettings macro, main, micro;
     float main_warp_strength = 0.0f;                     // metres the main cascade's sampling is pushed around
     float main_warp_world_size = 0.0f;                   // metres of one cell of that push's noise

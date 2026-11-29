@@ -108,6 +108,9 @@ SEA::~SEA()
     if (shoreLace_ >= 0)
         rs->TextureRelease(shoreLace_);
     shoreLace_ = -1;
+    if (causticsPattern_ >= 0)
+        rs->TextureRelease(causticsPattern_);
+    causticsPattern_ = -1;
 
     delete[] pIndices;
     pIndices = nullptr;
@@ -164,6 +167,8 @@ bool SEA::Init()
             foamPattern_ = rs->TextureCreate("weather\\sea\\foam_pattern.dds");
         if (fft_->shore_foam)
             shoreLace_ = rs->TextureCreate("weather\\sea\\foam_pattern2.dds");
+        if (fft_->caustics)
+            causticsPattern_ = rs->TextureCreate("weather\\sea\\Water_Caustics.dds");
     }
 
     iFoamTexture = rs->TextureCreate("weather\\sea\\pena\\pena.tga");
@@ -815,6 +820,15 @@ void SEA::Realize(uint32_t dwDeltaTime)
         waves.dt = fDeltaTime;
         waves.sources = waveSources_;
         waves.scene_behind = fft_ && fft_->water;
+        // The caustics under a location's water (that engine draws them only there).
+        if (fft_ && fft_->caustics && causticsPattern_ >= 0 && storm::sea::CurrentSceneShore().location)
+        {
+            const storm::scene_data::FftCaustics &c = *fft_->caustics;
+            waves.caustics = storm::render::EffectsCaustics{
+                c.intensity, c.world_size, c.speed, c.depth_fade, c.cutoff, c.softness,
+                static_cast<float>(driver_.Current().MeanLevel()), driver_.Current().Time(),
+                storm::render::BgfxTextureOf(rs->GetTextureFromID(causticsPattern_), nullptr, nullptr)};
+        }
         waves.shore_lace = shoreLace_ >= 0 ? storm::render::BgfxTextureOf(rs->GetTextureFromID(shoreLace_), nullptr, nullptr)
                                            : UINT16_MAX;
         storm::render::SetEffectsSeaFrame(waves);

@@ -1794,8 +1794,7 @@ void Lighting::submit(const FfDraw &draw)
         shadows_.bind(draw.view, draw.sun_receiver);
     else if (draw.shadow_variant)
         shadows_.bind_unshadowed();
-    if (blocks.ao)
-        bind_ao_volume(draw);
+    bind_unit12(draw, blocks);
     bind_visibility(draw);
     if (blocks.town_wall)
         bind_town_wall(draw);
@@ -1898,6 +1897,54 @@ void Lighting::set_visibility(const Visibility::Bound *volume)
 {
     visibility_weight_ = volume_weight(visibility_since_, visibility_, volume);
     visibility_ = volume;
+}
+
+void Lighting::bind_unit12(const FfDraw &draw, const FfBlocks &blocks)
+{
+    if (blocks.ao)
+        bind_ao_volume(draw);
+    else if (blocks.caustics)
+        bind_caustics();
+}
+
+void Lighting::bind_caustics()
+{
+    if (!bgfx::isValid(u_caustics_))
+    {
+        s_caustics_ = bgfx::createUniform("s_fxCaustics", bgfx::UniformType::Sampler);
+        u_caustics_ = bgfx::createUniform("u_fxCaustics", bgfx::UniformType::Vec4, 2);
+        const uint8_t off = 0;
+        caustics_off_ =
+            bgfx::createTexture2D(1, 1, false, 1, bgfx::TextureFormat::R8, BGFX_SAMPLER_POINT, bgfx::copy(&off, 1));
+    }
+    // Set by the sea this frame or the last (a place without its sea draws none); the AO volume of an interior owns
+    // the unit where both are asked for.
+    bool on = caustics_ && caustics_->pattern != UINT16_MAX &&
+              caustics_frame_ + 1 >= shim::Context::instance().submitted_frames();
+    if (on && ao_volume_)
+    {
+        if (render::Once(caustics_ao_logged_))
+            render::Log().warn(
+                "effects: a place with an AO volume and a sea's caustics: the AO volume takes their unit, "
+                "no caustics");
+        on = false;
+    }
+    float caustics[8]{};
+    if (on)
+    {
+        const render::EffectsCaustics &c = *caustics_;
+        const float values[8] = {c.intensity,
+                                 1.0f / c.world_size,
+                                 static_cast<float>(c.time * c.speed),
+                                 c.depth_fade,
+                                 c.water_level,
+                                 c.cutoff,
+                                 c.softness,
+                                 1.0f};
+        std::copy(std::begin(values), std::end(values), caustics);
+    }
+    bgfx::setUniform(u_caustics_, caustics, 2);
+    bgfx::setTexture(fx::kAoVolumeStage, s_caustics_, on ? bgfx::TextureHandle{caustics_->pattern} : caustics_off_);
 }
 
 void Lighting::bind_ao_volume(const FfDraw &draw)
@@ -2109,6 +2156,9 @@ void Lighting::shutdown()
     halos_.Shutdown();
     if (bgfx::isValid(ao_open_))
         bgfx::destroy(ao_open_);
+    if (bgfx::isValid(caustics_off_))
+        bgfx::destroy(caustics_off_);
+    caustics_off_ = BGFX_INVALID_HANDLE;
     if (bgfx::isValid(visibility_open_))
         bgfx::destroy(visibility_open_);
     visibility_open_ = BGFX_INVALID_HANDLE;
@@ -2123,6 +2173,8 @@ void Lighting::shutdown()
                                    &u_skin_tone_,
                                    &u_aerial_up_,
                                    &s_ao_volume_,
+                                   &s_caustics_,
+                                   &u_caustics_,
                                    &u_ao_matrix_,
                                    &u_ao_params_,
                                    &s_visibility_,

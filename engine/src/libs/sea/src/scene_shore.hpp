@@ -15,6 +15,7 @@ struct SceneShore
     std::shared_ptr<const SceneLand> land;
     std::shared_ptr<const std::vector<glm::vec3>> floor; // SetSceneSeaFloor's triangles
     uint64_t revision = 0;
+    bool location = false; // SetSceneLocation
 };
 const SceneShore &CurrentSceneShore();
 } // namespace storm::sea
