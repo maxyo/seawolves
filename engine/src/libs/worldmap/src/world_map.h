@@ -16,6 +16,7 @@ class WdmRenderObject;
 class WdmRenderModel;
 class VRenderer;
 class WdmCamera;
+class WdmWindUI;
 class WdmEventWindow;
 class WdmWaitMenu;
 
@@ -121,6 +122,7 @@ class WorldMap : public Entity
     // Render service
     VRenderer *rs;
     WdmCamera *camera;
+    WdmWindUI *windUI = nullptr;
 
     ATTRIBUTES *aStorm;
     ATTRIBUTES *aEncounter;

@@ -10,6 +10,8 @@
 
 #include "wdm_wind_ui.h"
 
+#include <numbers>
+
 #include "core.h"
 
 #include "wdm_player_ship.h"
@@ -38,28 +40,18 @@ WdmWindUI::WdmWindUI()
 
 WdmWindUI::~WdmWindUI()
 {
-    if (frameTx >= 0)
-        wdmObjects->rs->TextureRelease(frameTx);
-    if (skyTx >= 0)
-        wdmObjects->rs->TextureRelease(skyTx);
-    if (skyMaskTx >= 0)
-        wdmObjects->rs->TextureRelease(skyMaskTx);
-    if (windBarTx >= 0)
-        wdmObjects->rs->TextureRelease(windBarTx);
-    if (windBarMaskTx >= 0)
-        wdmObjects->rs->TextureRelease(windBarMaskTx);
-    if (windPointerTx >= 0)
-        wdmObjects->rs->TextureRelease(windPointerTx);
-    if (moraleTx >= 0)
-        wdmObjects->rs->TextureRelease(moraleTx);
-    if (moraleMaskTx >= 0)
-        wdmObjects->rs->TextureRelease(moraleMaskTx);
-    if (moraleBarTx >= 0)
-        wdmObjects->rs->TextureRelease(moraleBarTx);
-    if (coordTx >= 0)
-        wdmObjects->rs->TextureRelease(coordTx);
-    if (nationFlagTx >= 0)
-        wdmObjects->rs->TextureRelease(nationFlagTx);
+    ReleaseTextures();
+}
+
+void WdmWindUI::ReleaseTextures()
+{
+    for (int32_t *texture : {&frameTx, &skyTx, &skyMaskTx, &windBarTx, &windBarMaskTx, &windPointerTx, &moraleTx,
+                             &moraleMaskTx, &moraleBarTx, &coordTx, &nationFlagTx, &seasonsRing.texture})
+    {
+        if (*texture >= 0)
+            wdmObjects->rs->TextureRelease(*texture);
+        *texture = -1;
+    }
 }
 
 
@@ -69,6 +61,7 @@ void WdmWindUI::SetAttributes(ATTRIBUTES *apnt)
 {
     if (!apnt)
         return;
+    ReleaseTextures();
     auto *ap = apnt->FindAClass(apnt, "date");
     if (ap)
     {
@@ -344,6 +337,52 @@ void WdmWindUI::SetAttributes(ATTRIBUTES *apnt)
     }
     // The ensign, unless the game neither names a picture for it nor ships the engine's
     nationFlagTx = ap || wdmObjects->rs->TextureFilePath(txPath) ? wdmObjects->rs->TextureCreate(txPath) : -1;
+
+    if ((ap = apnt->FindAClass(apnt, "seasons_ring")) != nullptr)
+    {
+        seasonsRing.texture = wdmObjects->rs->TextureCreate(BIUtils::GetStringFromAttr(ap, "texture", ""));
+        seasonsRing.x = ap->GetAttributeAsFloat("centerX", cx);
+        seasonsRing.y = ap->GetAttributeAsFloat("centerY", cy);
+        seasonsRing.radius = ap->GetAttributeAsFloat("radius", 0.0f);
+        seasonsRing.sector = ap->GetAttributeAsFloat("sector", 0.0f);
+        seasonsRing.color = ap->GetAttributeAsDword("color", 0xffffffff);
+    }
+    windText.reset();
+    if ((ap = apnt->FindAClass(apnt, "windText")) != nullptr)
+        windText.emplace().Init(wdmObjects->rs, ap);
+}
+
+// A fan from the ring's centre over `sector` radians centred straight down the screen; its texture coordinates map
+// the whole texture onto the ring's disc, turned back by the season's angle.
+void WdmWindUI::DrawSeasonsRing(VRenderer *rs)
+{
+    if (seasonsRing.texture < 0 || seasonsRing.sector <= 0.0f)
+        return;
+    float angle = 0.0f;
+    if (VDATA *data = core.Event("WorldMap_GetSeasonsRingAngle"))
+        angle = data->GetFloat();
+    constexpr int32_t kSteps = 62;
+    const float start = std::numbers::pi_v<float> * 0.5f - seasonsRing.sector * 0.5f;
+    const float turnSin = sinf(-angle), turnCos = cosf(-angle);
+    const auto point = [&](float a) {
+        const float c = cosf(a), s = sinf(a);
+        Vertex v{seasonsRing.x + c * seasonsRing.radius, seasonsRing.y + s * seasonsRing.radius, 0.0f, 1.0f,
+                 seasonsRing.color};
+        v.tu = (c * turnCos - s * turnSin + 1.0f) * 0.5f;
+        v.tv = (c * turnSin + s * turnCos + 1.0f) * 0.5f;
+        return v;
+    };
+    const Vertex centre{seasonsRing.x, seasonsRing.y, 0.0f, 1.0f, seasonsRing.color, 0.5f, 0.5f};
+    Vertex fan[kSteps * 3];
+    for (int32_t i = 0; i < kSteps; ++i)
+    {
+        fan[i * 3] = centre;
+        fan[i * 3 + 1] = point(start + seasonsRing.sector * float(i) / kSteps);
+        fan[i * 3 + 2] = point(start + seasonsRing.sector * float(i + 1) / kSteps);
+    }
+    rs->TextureSet(0, seasonsRing.texture);
+    rs->DrawPrimitiveUP(D3DPT_TRIANGLELIST, D3DFVF_XYZRHW | D3DFVF_DIFFUSE | D3DFVF_TEX2, kSteps, fan, sizeof(Vertex),
+                        "WdmDrawMapBlend");
 }
 
 // Rendering
@@ -464,6 +503,8 @@ void WdmWindUI::LRender(VRenderer *rs)
     FillRectColor(buf, windBarColor);
     DrawRects(buf, 1, "WdmInterfaceDrawSky");
 
+    DrawSeasonsRing(rs);
+
     // Frame
     rs->TextureSet(0, frameTx);
     FillRectCoord(buf, frameLeftPos, frameTopPos, frameWidth, frameHeight);
@@ -472,8 +513,15 @@ void WdmWindUI::LRender(VRenderer *rs)
     FillRectColor(buf, 0xffffffff);
     DrawRects(buf, 1, "WdmDrawMapBlend");
 
-    // writing a date
     char tbuf[128];
+    if (windText)
+    {
+        // The game's engine shows the wind's force (0..1) times 18.
+        snprintf(tbuf, sizeof(tbuf), "%.1f", widForce * 18.0f);
+        windText->Print(tbuf);
+    }
+
+    // writing a date
     sprintf_s(tbuf, sizeof(tbuf) - 1, "%i %s %i", wdmObjects->wm->day, month[wdmObjects->wm->mon - 1],
               wdmObjects->wm->year);
     tbuf[sizeof(tbuf) - 1] = 0;

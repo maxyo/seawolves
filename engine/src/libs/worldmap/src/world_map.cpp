@@ -257,7 +257,7 @@ bool WorldMap::Init()
     // Creating interface elements
 
     // Date
-    auto *windUI = new WdmWindUI();
+    windUI = new WdmWindUI();
     windUI->SetAttributes(AttributesPointer);
     AddLObject(AddObject(windUI, 1001), 10100);
 
@@ -602,6 +602,9 @@ uint64_t WorldMap::ProcessMessage(MESSAGE &message)
         break;
     case MSG_WORLDMAP_UPDATE:
         wdmObjects->forceUpdate = true;
+        break;
+    case MSG_WORLDMAP_INTERFACE_UPDATE:
+        windUI->SetAttributes(AttributesPointer);
         break;
     case MSG_WORLDMAP_IS_ENEMY: {
         const auto i = message.Long();

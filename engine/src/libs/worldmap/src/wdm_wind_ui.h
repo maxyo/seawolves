@@ -17,29 +17,45 @@ class WdmWindUI : public WdmInterfaceObject
     WdmWindUI();
     ~WdmWindUI() override;
 
+    // Reads the layout from the attributes; again when the scripts change it (MSG_WORLDMAP_INTERFACE_UPDATE)
     void SetAttributes(ATTRIBUTES *apnt);
     // Rendering
     void LRender(VRenderer *rs) override;
 
     // Encapsulation
   private:
-    int32_t frameTx;
+    void ReleaseTextures();
+    void DrawSeasonsRing(VRenderer *rs);
+
+    // The seasons ring a game describes (worldMap.seasons_ring): a sector of a ring texture under the compass, the
+    // texture turned by the season the scripts answer (WorldMap_GetSeasonsRingAngle).
+    struct SeasonsRing
+    {
+        int32_t texture = -1;
+        float x = 0.0f, y = 0.0f, radius = 0.0f, sector = 0.0f;
+        uint32_t color = 0xffffffff;
+    };
+    SeasonsRing seasonsRing;
+    // The wind's speed under the compass a game describes (worldMap.windText)
+    std::optional<BITextInfo> windText;
+
+    int32_t frameTx = -1;
     float frameLeftPos, frameTopPos, frameWidth, frameHeight;
     uint32_t frameColor;
 
-    int32_t skyTx, skyMaskTx;
+    int32_t skyTx = -1, skyMaskTx = -1;
     float skyLeftPos, skyTopPos, skyWidth, skyHeight;
     uint32_t skyColor;
 
-    int32_t windBarTx, windBarMaskTx;
+    int32_t windBarTx = -1, windBarMaskTx = -1;
     float windBarLeftPos, windBarTopPos, windBarWidth, windBarHeight;
     uint32_t windBarColor;
 
-    int32_t windPointerTx;
+    int32_t windPointerTx = -1;
     float windPointerLeftPos, windPointerTopPos, windPointerWidth, windPointerHeight;
     uint32_t windPointerColor;
 
-    int32_t moraleTx, moraleMaskTx, moraleBarTx;
+    int32_t moraleTx = -1, moraleMaskTx = -1, moraleBarTx = -1;
     float moraleLeftPos, moraleTopPos, moraleWidth, moraleHeight;
     uint32_t moraleColor;
 
@@ -52,7 +68,7 @@ class WdmWindUI : public WdmInterfaceObject
     std::optional<int32_t> rum;
     char month[12][128];
 
-    int32_t coordTx;
+    int32_t coordTx = -1;
     float coordLeftPos, coordTopPos, coordWidth, coordHeight;
     uint32_t coordColor;
 
@@ -62,7 +78,7 @@ class WdmWindUI : public WdmInterfaceObject
     BITextInfo stCoordText; // same for label/title above coordinates
     BITextInfo coordText;   // same for coordinates text
 
-    int32_t nationFlagTx;
+    int32_t nationFlagTx = -1;
     uint32_t nationFlagCount{8U};
     float nationFlagLeftPos, nationFlagTopPos, nationFlagWidth, nationFlagHeight;
     uint32_t nationFlagColor;
