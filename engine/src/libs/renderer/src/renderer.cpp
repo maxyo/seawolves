@@ -2527,6 +2527,27 @@ bool Renderer::TextureLoad(int32_t t)
         {
             fileS.skip(seekposition);
         }
+        // Block-compressed files whose writer kept quartering the level size below one block (a 2x2 level of 4 bytes,
+        // 1x1 of 1) hold no picture for those levels: the chain ends at the last level its bytes fill.
+        if (isSwizzled)
+        {
+            const auto blocks = [](uint32_t w, uint32_t h) { return std::max(1u, (w + 3) / 4) * std::max(1u, (h + 3) / 4); };
+            const uint32_t blockBytes =
+                static_cast<uint32_t>(head.mip_size) / blocks(static_cast<uint32_t>(head.width), static_cast<uint32_t>(head.height));
+            int32_t filled = 0;
+            for (uint32_t w = head.width, h = head.height, size = head.mip_size;
+                 filled < head.nmips && blockBytes > 0 &&
+                 size >= blocks(w, h) * blockBytes;
+                 ++filled, w = std::max(1u, w / 2), h = std::max(1u, h / 2), size /= 4)
+            {
+            }
+            if (filled > 0 && filled < head.nmips)
+            {
+                spdlog::info("texture {}: the levels below the {}th hold less than a block each: {} levels of {}", fn,
+                             filled, filled, head.nmips);
+                head.nmips = filled;
+            }
+        }
         // create the texture
         storm::shim::Texture2D *tex = nullptr;
         if (CHECKD3DERR(d3d9->CreateTexture(head.width, head.height, head.nmips, 0, d3dFormat, D3DPOOL_MANAGED, &tex,
