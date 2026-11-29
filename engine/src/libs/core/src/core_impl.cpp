@@ -24,6 +24,7 @@
 #include "save_state.hpp"
 #include "save_trash.hpp"
 #include "scene_sweep.hpp"
+#include "storm/save_highseas/save_file.hpp"
 
 #include <chrono>
 #include <fstream>
@@ -839,13 +840,36 @@ bool CoreImpl::ReadStateFile(const char *file_name, storm::save::Bytes &raw, sto
     }
     if (source == storm::save::Source::Backup)
         spdlog::warn("Save '{}': {}", file_name, error);
+    if (storm::gameProfileFacts().state_model == storm::StateModel::HighSeas &&
+        !storm::save::hasWideMark(raw.data(), raw.size()))
+        return ReadHighSeasState(std::move(raw), problem);
     if (!storm::save::parseState(raw.data(), raw.size(), state, error))
     {
         problem = "the script state is damaged or written by another engine: " + error;
         return false;
     }
-    problem = Compiler->BindStateProgram(state);
+    problem = Compiler->BindStateProgram(state.programDirectory.value_or(""), state.segments);
     return problem.empty();
+}
+
+// A state Caribbean Legend's own engine wrote (save_highseas): read whole and its program bound, so that a save of
+// another program or a damaged one is told apart from one this build does not load yet.
+bool CoreImpl::ReadHighSeasState(std::vector<char> raw, std::string &problem)
+{
+    storm::save_highseas::State state;
+    storm::save_highseas::Events events;
+    if (storm::save_highseas::Error error; !storm::save_highseas::parseState(std::move(raw), state, events, error))
+    {
+        problem = "the script state is damaged or written by another engine: " + error.text;
+        return false;
+    }
+    std::vector<std::string> segments;
+    for (const auto &segment : state.segments)
+        segments.emplace_back(segment.view());
+    problem = Compiler->BindStateProgram(state.programDirectory.view(), segments);
+    if (problem.empty())
+        problem = "it was written by Caribbean Legend's own engine, whose saves this build does not load yet";
+    return false;
 }
 
 std::string CoreImpl::StateFileProblem(const char *file_name)

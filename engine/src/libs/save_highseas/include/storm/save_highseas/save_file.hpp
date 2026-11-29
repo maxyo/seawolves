@@ -301,6 +301,10 @@ struct Error
 // knows; `save` is then unspecified.
 bool parse(std::span<const char> image, SaveFile &save, Error &error);
 
+// The state alone, already unpacked from its file (the engine's own save container unpacks it): `state` takes the
+// bytes. False with `error` set as parse.
+bool parseState(std::vector<char> bytes, State &state, Events &events, Error &error);
+
 // The description and picture only (the state is not unpacked).
 bool parseDescription(std::span<const char> image, Description &description, Error &error);
 } // namespace storm::save_highseas

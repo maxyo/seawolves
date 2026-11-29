@@ -53,6 +53,7 @@ class CoreImpl final : public CorePrivate
     void ProcessRealize();
     bool ReadStateFile(const char *file_name, std::vector<char> &raw, storm::save::ParsedState &state,
                        std::string &problem);
+    bool ReadHighSeasState(std::vector<char> raw, std::string &problem);
     void ProcessStateLoading();
     void ReportFailedLoad();
     void FailSave(const std::string &record, std::string reason, bool space = false);

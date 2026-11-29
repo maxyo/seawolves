@@ -1,8 +1,9 @@
 # save_highseas
 
 Reads the save files Caribbean Legend's own engine writes into typed values (`include/storm/save_highseas/save_file.hpp`):
-`parse` takes a whole file image, `parseDescription` only the description and picture a save list shows. Nothing here
-touches the script VM; the values keep their full width (64-bit integers, doubles).
+`parse` takes a whole file image, `parseDescription` only the description and picture a save list shows, `parseState`
+the state the engine's own save container (core `save_file.hpp`, which unpacks zlib and zstd alike) has unpacked.
+Nothing here touches the script VM; the values keep their full width (64-bit integers, doubles).
 
 A save is untrusted input and this is where it enters: anything the reader does not know is refused (`Error`: the
 part of the file, a typed `Problem`, the byte offset and a text quoting at most 64 bytes of the file), never skipped

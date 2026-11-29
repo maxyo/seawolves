@@ -41,8 +41,11 @@ target_include_directories(storm_archive PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}" "$
 target_include_directories(storm_archive PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../../src/libs/util/include")
 include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/nlohmann_json.cmake") # the layer's manifest (platform/layer_files.hpp)
 target_link_libraries(storm_archive PRIVATE nlohmann_json::nlohmann_json)
-# The engine's save container (save_file.hpp): the app checks a save the player restores by the engine's own reader.
+# The engine's save container (save_file.hpp): the app checks a save the player restores by the engine's own reader,
+# which unpacks zstd too (Caribbean Legend's own engine writes it).
 target_include_directories(storm_archive PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../../src/libs/core/src")
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/zstd.cmake")
+target_link_libraries(storm_archive PRIVATE storm_zstd_decoder)
 target_link_libraries(storm_archive PRIVATE storm_inno storm_boost
  "${P}/lib/libarchive.a" "${P}/lib/liblzma.a" "${P}/lib/libbz2.a" "${P}/lib/libz.a")
 target_link_options(storm_archive PRIVATE "-Wl,--no-undefined" "-Wl,--version-script=${CMAKE_CURRENT_SOURCE_DIR}/exports.map" "-Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc,--wrap=free,--wrap=strdup" "-Wl,-z,max-page-size=16384")

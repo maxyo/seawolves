@@ -236,6 +236,11 @@ bool parse(std::span<const char> image, SaveFile &save, Error &error)
     std::vector<char> state;
     return unpack(image.subspan(kStateAt, packedSize), kStateAt, rawSize, kMaxStateBytes, "state",
                   save.stateCompression, state, error) &&
-           readState(std::move(state), save.state, error) && readEvents(save.state, save.events, error);
+           parseState(std::move(state), save.state, save.events, error);
+}
+
+bool parseState(std::vector<char> bytes, State &state, Events &events, Error &error)
+{
+    return readState(std::move(bytes), state, error) && readEvents(state, events, error);
 }
 } // namespace storm::save_highseas

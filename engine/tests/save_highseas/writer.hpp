@@ -182,12 +182,12 @@ inline uint32_t Code(std::string_view name)
 }
 
 // The head of a state: program directory, name table, one segment, then the variable count.
-inline void Head(Writer &w, uint32_t variables)
+inline void Head(Writer &w, uint32_t variables, std::string_view segment = "main.c")
 {
     w.String("Program\\").VDword(static_cast<uint32_t>(std::size(kNames)));
     for (const auto &entry : kNames)
         w.String(entry.name);
-    w.VDword(1).String("main.c").VDword(variables);
+    w.VDword(1).String(segment).VDword(variables);
 }
 
 inline Bytes Zlib(const Bytes &raw)

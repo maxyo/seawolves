@@ -3,6 +3,8 @@
 // invariant that an interrupted write never leaves the save name unloadable.
 #include "save_file.hpp"
 
+#include "../save_highseas/writer.hpp"
+
 #include <chrono>
 #include <cstdlib>
 #include <iostream>
@@ -348,4 +350,42 @@ TEST_CASE("atomic_save")
     atomicChecks(dir);
     fileDescriptionChecks(dir);
     timing(pseudoState(5 * 1024 * 1024, 42), dir, "synthetic 5 MiB state");
+}
+
+// Caribbean Legend's own engine packs both parts as zstd frames (its older builds as zlib): the container unpacks a
+// frame that is the whole part and fits the declared size, and refuses any other.
+TEST_CASE("a part packed as one zstd frame unpacks; a frame that is not the whole part or overflows is refused")
+{
+    const Bytes state = pseudoState(300000, 7), description = fixture::Description("savever=150\r", {});
+    Bytes image = fixture::File(state, description), raw, data;
+    std::string error;
+    REQUIRE(readState(image, raw, error));
+    CHECK(raw == state);
+    REQUIRE(readExtData(image, data, error));
+    CHECK(data == description);
+
+    const size_t packedSizeAt = sizeof(Header) + sizeof(uint32_t);
+    uint32_t packedSize;
+    std::memcpy(&packedSize, image.data() + packedSizeAt, sizeof(packedSize));
+    SECTION("a byte after the frame")
+    {
+        ++packedSize;
+        std::memcpy(image.data() + packedSizeAt, &packedSize, sizeof(packedSize));
+        CHECK(!readState(image, raw, error));
+        CHECK(error.find("not one zstd frame") != std::string::npos);
+    }
+    SECTION("a frame cut short")
+    {
+        --packedSize;
+        std::memcpy(image.data() + packedSizeAt, &packedSize, sizeof(packedSize));
+        CHECK(!readState(image, raw, error));
+        CHECK(error.find("not one zstd frame") != std::string::npos);
+    }
+    SECTION("a frame that unpacks to more than the declared size")
+    {
+        const uint32_t smaller = static_cast<uint32_t>(state.size() - 1);
+        std::memcpy(image.data() + sizeof(Header), &smaller, sizeof(smaller));
+        CHECK(!readState(image, raw, error));
+        CHECK(error.find("do not unpack within") != std::string::npos);
+    }
 }

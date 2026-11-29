@@ -5205,7 +5205,7 @@ bool COMPILER::SaveState(std::vector<char> &image)
 // SerializeState writes, the first segment of the table, and a load runs that segment alone: any other list would
 // leave the erased game without its program. The program compiles again from what the running one was compiled
 // from, never from a place a file names: the state's segment becomes the running program's own name for it.
-std::string COMPILER::BindStateProgram(storm::save::ParsedState &state) const
+std::string COMPILER::BindStateProgram(std::string_view directory, std::vector<std::string> &segments) const
 {
     // The game's paths take either slash and any case of ASCII letters.
     const auto folded = [](std::string path) {
@@ -5214,18 +5214,18 @@ std::string COMPILER::BindStateProgram(storm::save::ParsedState &state) const
             path.pop_back();
         return storm::AsciiLower(std::move(path));
     };
-    if (folded(state.programDirectory.value_or("")) != folded(ProgramDirectory ? ProgramDirectory : ""))
+    if (folded(std::string(directory)) != folded(ProgramDirectory ? ProgramDirectory : ""))
         return std::string("the save is of another program: its scripts are not in this game's '") +
                (ProgramDirectory ? ProgramDirectory : "") + "'";
-    if (state.segments.empty())
+    if (segments.empty())
         return "the save names no script segment";
     if (SegmentTable.empty() || SegmentTable.front().bUnload)
         return "no program is running to take the save";
     const std::string &main = SegmentTable.front().name;
-    if (state.segments.size() != 1 || folded(state.segments.front()) != folded(main))
+    if (segments.size() != 1 || folded(segments.front()) != folded(main))
         return "the save is of another program: its script segments are not this game's main program '" + main +
                "' alone";
-    state.segments.front() = main;
+    segments.front() = main;
     return {};
 }
 

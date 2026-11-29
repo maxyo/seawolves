@@ -8,14 +8,16 @@
 //   Header                     sFileInfo[32], extOffset, extSize
 //   uint32 rawSize             size of the uncompressed script state
 //   uint32 packedSize
-//   byte   packed[packedSize]  zlib stream (any level)
+//   byte   packed[packedSize]  zlib stream (any level) or one zstd frame
 //   --- optional, at extOffset ---
 //   uint32 extPackedSize
-//   byte   extPacked[...]      zlib stream of extSize bytes (description + thumbnail)
+//   byte   extPacked[...]      the same of extSize bytes (description + thumbnail)
 //
-// zlib streams end with an Adler-32 of the uncompressed data, so a stream that
-// inflates with Z_OK to the declared size is intact. Nothing here trusts a
-// size field before checking it against the file.
+// This engine writes zlib. Caribbean Legend's own engine writes zstd in its newer builds and zlib in older ones; its
+// loader takes both, and so does this one: a save moves between the two engines. zlib streams end with an Adler-32
+// of the uncompressed data, so a stream that inflates with Z_OK to the declared size is intact; a zstd frame is
+// taken when it is the whole packed part and decodes within the declared size. Nothing here trusts a size field
+// before checking it against the file.
 //
 // writeAtomic() never exposes a partially written save under the target name:
 // data goes to "<name>.storm-tmp", is fsync'ed and read back, the previous
@@ -36,6 +38,7 @@
 #include <vector>
 
 #include <zlib.h>
+#include <zstd.h>
 
 #include <fcntl.h>
 #if defined(_WIN32)
@@ -170,6 +173,30 @@ inline bool unpack(const char *packed, uint32_t packedSize, uint32_t declared, B
         return false;
     }
     out.resize(declared);
+    static constexpr unsigned char kZstdMagic[] = {0x28, 0xb5, 0x2f, 0xfd};
+    if (packedSize >= sizeof(kZstdMagic) && std::memcmp(packed, kZstdMagic, sizeof(kZstdMagic)) == 0)
+    {
+        const auto stream = field(section.packed, packedSize) + " bytes ";
+        const size_t frame = ZSTD_findFrameCompressedSize(packed, packedSize);
+        if (ZSTD_isError(frame) || frame != packedSize)
+        {
+            out.clear();
+            error = stream + "are not one zstd frame" +
+                    (ZSTD_isError(frame) ? std::string(" (") + ZSTD_getErrorName(frame) + ")" : std::string());
+            return false;
+        }
+        const size_t size = ZSTD_decompress(out.data(), declared, packed, packedSize);
+        if (ZSTD_isError(size))
+        {
+            out.clear();
+            // zstd names the cause: a corrupt frame, or one that unpacks to more than the declared size.
+            error = stream + "do not unpack within " + field(section.declared, declared) +
+                    " (zstd: " + ZSTD_getErrorName(size) + ")";
+            return false;
+        }
+        out.resize(size);
+        return true;
+    }
     uLongf size = declared;
     const int result =
         uncompress(reinterpret_cast<Bytef *>(out.data()), &size, reinterpret_cast<const Bytef *>(packed), packedSize);

@@ -13,6 +13,8 @@
 #include "script_libriary.h"
 #include "vma.hpp"
 
+#include "../save_highseas/writer.hpp"
+
 #include <catch2/catch.hpp>
 
 #include <bit>
@@ -1401,6 +1403,60 @@ TEST_CASE("a save the running program cannot take is refused with the game still
     CHECK(!game.Text("gLoadFailedReason").empty());
     CHECK(game.compiler.BC_SegmentIsLoaded("main.c"));
     CHECK(game.Run("Bump") == 9); // the program and its state are as they were
+}
+
+// A file of Caribbean Legend's own engine (written by the reader's test writer): the save container unpacks its zstd,
+// so its description is listed; its state is read whole and its program bound at the entry, and until such a state
+// loads the load is refused for that reason, with the game still running. A damaged one is refused as damaged.
+TEST_CASE("a save of Caribbean Legend's own engine is described, and refused at the entry for the reason it has")
+{
+    Game game(storm::GameProfile::CaribbeanLegend, "highseas.c");
+    const auto state = [](std::string_view segment) {
+        fixture::Writer w;
+        fixture::Head(w, 2, segment);
+        w.String("gWide").Single(fixture::Int).Raw(int64_t{5});
+        fixture::EmptyEvents(w);
+        return w.bytes;
+    };
+    const Bytes description = fixture::Description("savever=150\rlocname=Port\r", fixture::JpegPicture());
+    std::string expected;
+    Bytes file;
+    SECTION("its own program, zstd")
+    {
+        file = fixture::File(state("highseas.c"), description);
+        expected = "written by Caribbean Legend's own engine";
+    }
+    SECTION("its own program, zlib (the game's older builds)")
+    {
+        file = fixture::File(state("highseas.c"), description, fixture::Pack::Zlib, fixture::Pack::Zlib);
+        expected = "written by Caribbean Legend's own engine";
+    }
+    SECTION("another program")
+    {
+        file = fixture::File(state("other.c"), description);
+        expected = "the save is of another program";
+    }
+    SECTION("a damaged state")
+    {
+        Bytes cut = state("highseas.c");
+        cut.pop_back();
+        file = fixture::File(cut, description);
+        expected = "the script state is damaged";
+    }
+    std::ofstream(SlotFile(), std::ios::binary).write(file.data(), static_cast<std::streamsize>(file.size()));
+
+    int32_t size = 0;
+    const std::unique_ptr<char[]> data(static_cast<char *>(core_internal.GetSaveData(kSlot, size)));
+    REQUIRE(data);
+    CHECK(Bytes(data.get(), data.get() + size) == description);
+
+    const std::string problem = core_internal.StateFileProblem(kSlot);
+    INFO(problem);
+    CHECK(problem.find(expected) != std::string::npos);
+    CHECK(!Load());
+    core_internal.ProcessSaveLoad();
+    CHECK(game.compiler.BC_SegmentIsLoaded("highseas.c"));
+    CHECK(game.Run("Three") == 3);
 }
 
 TEST_CASE("a load the game's own window asks for is watched: a record that cannot load is reported")

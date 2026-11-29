@@ -667,13 +667,21 @@ inline bool readEvents(StateReader &in, script::EventState *events, VIRTUAL_COMP
 
 // The whole state, of the running game's number model; it must end exactly where its last variable (or its attribute
 // references section) ends.
+// Whether a state begins with kWideMark, which only this engine's wide states carry: under the HighSeas state model a
+// state without it is one Caribbean Legend's own engine wrote (CoreImpl::ReadStateFile), whose program directory
+// string stands there.
+inline bool hasWideMark(const char *data, size_t size)
+{
+    StateReader head(data, size);
+    uint32_t mark = 0;
+    return head.VDword(mark) && mark == kWideMark;
+}
+
 inline bool parseState(const char *data, size_t size, ParsedState &state, std::string &error)
 {
     StateReader in(data, size);
     state = {};
-    StateReader head = in;
-    uint32_t mark = 0;
-    const bool marked = head.VDword(mark) && mark == kWideMark;
+    const bool marked = hasWideMark(data, size);
     if (script::Numbers::wide())
     {
         if (!marked)
@@ -681,8 +689,8 @@ inline bool parseState(const char *data, size_t size, ParsedState &state, std::s
             error = "it has 32-bit numbers: written by an earlier test build, or under the narrow number model";
             return false;
         }
-        in = head;
-        uint32_t format;
+        uint32_t mark, format;
+        in.VDword(mark);
         if (!in.Raw(format))
             return detail::fail(error, "truncated format word", in);
         // Format 1 (an earlier test build's) still loads: its attributes hold text only, it has no events.

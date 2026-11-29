@@ -6,6 +6,7 @@ set(storm_script_vm_dir "${CMAKE_CURRENT_LIST_DIR}")
 get_filename_component(storm_script_vm_root "${CMAKE_CURRENT_LIST_DIR}/../.." ABSOLUTE)
 include("${storm_script_vm_root}/cmake/glm.cmake")
 include("${storm_script_vm_root}/cmake/StormAppContract.cmake")
+include("${storm_script_vm_root}/cmake/zstd.cmake") # the save container unpacks zstd (core save_file.hpp)
 foreach(storm_script_vm_pin fmt spdlog fast_float sdl)
     storm_fetch_pin(storm_${storm_script_vm_pin} ${storm_script_vm_pin} STORM_POPULATE_ONLY)
     FetchContent_MakeAvailable(storm_${storm_script_vm_pin})
@@ -21,13 +22,15 @@ function(storm_script_vm target)
         FetchContent_GetProperties(storm_${pin} SOURCE_DIR storm_${pin}_SOURCE_DIR)
     endforeach()
     file(GLOB core_sources CONFIGURE_DEPENDS ${src}/libs/core/src/*.cpp)
+    # Core reads Caribbean Legend's own saves with this reader: built with the VM's own flags.
+    file(GLOB highseas_sources CONFIGURE_DEPENDS ${src}/libs/save_highseas/src/*.cpp)
     # The engine includes <SDL2/SDL.h>: the pinned headers under that name.
     set(generated "${CMAKE_CURRENT_BINARY_DIR}/${target}-include")
     file(MAKE_DIRECTORY "${generated}")
     file(REMOVE_RECURSE "${generated}/SDL2")
     file(CREATE_LINK "${storm_sdl_SOURCE_DIR}/include" "${generated}/SDL2" SYMBOLIC)
     storm_app_contract_headers()
-    add_library(${target} OBJECT ${core_sources}
+    add_library(${target} OBJECT ${core_sources} ${highseas_sources}
         ${src}/libs/diagnostics/src/logging.cpp ${src}/libs/diagnostics/src/lifecycle_diagnostics_service.cpp
         ${src}/libs/diagnostics/src/stall_watchdog.cpp ${src}/libs/diagnostics/src/spdlog_sinks/syncable_sink.cpp
         ${src}/libs/window/src/sdl_window.cpp ${src}/libs/window/src/app_events.cpp
@@ -43,7 +46,7 @@ function(storm_script_vm target)
     target_compile_features(${target} PUBLIC cxx_std_20)
     # The VM reads chars as signed and type-puns its stack values, as the engine builds it.
     target_compile_options(${target} PUBLIC -fsigned-char -fno-strict-aliasing ${arg_OPTIONS})
-    target_link_libraries(${target} PUBLIC "${STORM_SDL_RUNTIME}" -lz -pthread)
+    target_link_libraries(${target} PUBLIC "${STORM_SDL_RUNTIME}" storm_zstd_decoder -lz -pthread)
     target_link_options(${target} PUBLIC ${arg_LINK_OPTIONS})
 endfunction()
 
