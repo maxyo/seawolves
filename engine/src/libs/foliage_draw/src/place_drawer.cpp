@@ -102,7 +102,7 @@ struct MeshDraw
 };
 struct MaterialDraw
 {
-    int32_t color = -1, normal = -1; // renderer textures, made when a level using them is first drawn
+    int32_t color = -1, normal = -1, subsurface = -1; // renderer textures, made when a level using them is first drawn
     bool tried = false;
 };
 
@@ -112,7 +112,7 @@ struct AssetDraw
     std::optional<zip::Archive> archive;
     Asset asset;
     Impostor impostor;
-    int32_t color = -1, normal = -1; // the impostor's textures
+    int32_t color = -1, normal = -1, subsurface = -1; // the impostor's textures
     render::ImpostorViews views;
     std::shared_ptr<render::InstanceBuffer> buffer, mesh_buffer;
     std::vector<glm::vec4> records; // of the trees drawn now
@@ -129,10 +129,12 @@ void ReleaseAsset(VRenderer &renderer, AssetDraw &asset)
 {
     renderer.TextureRelease(asset.color);
     renderer.TextureRelease(asset.normal);
+    renderer.TextureRelease(asset.subsurface);
     for (const MaterialDraw &material : asset.materials)
     {
         renderer.TextureRelease(material.color);
         renderer.TextureRelease(material.normal);
+        renderer.TextureRelease(material.subsurface);
     }
     for (const std::vector<MeshDraw> &level : asset.levels)
         for (const MeshDraw &mesh : level)
@@ -235,10 +237,12 @@ std::optional<AssetDraw> LoadAsset(VRenderer &renderer, const std::string &resou
     const Material &material = draw.asset.materials[impostor->material];
     draw.color = LoadTexture(renderer, draw, material.color, false);
     draw.normal = LoadTexture(renderer, draw, material.normal_gloss, true);
-    if (draw.color < 0 || draw.normal < 0)
+    draw.subsurface = LoadTexture(renderer, draw, material.subsurface_ao, false);
+    if (draw.color < 0 || draw.normal < 0 || draw.subsurface < 0)
     {
         renderer.TextureRelease(draw.color);
         renderer.TextureRelease(draw.normal);
+        renderer.TextureRelease(draw.subsurface);
         return std::nullopt;
     }
     draw.views.extent = impostor->extent;
@@ -386,6 +390,7 @@ void PlaceDrawer::State::cast_shadows(bool on)
                 textures.tried = true;
                 textures.color = LoadTexture(*renderer, *asset, material.color, false);
                 textures.normal = LoadTexture(*renderer, *asset, material.normal_gloss, true);
+                textures.subsurface = LoadTexture(*renderer, *asset, material.subsurface_ao, false);
             }
             const auto first_index = static_cast<uint32_t>(indices.size());
             for (const Instance &instance : place.instances)
@@ -607,6 +612,15 @@ void PlaceDrawer::Draw(const glm::vec3 &offset)
     const float lod_scale = kPresets[s.preset].lod_scale * GameSettings()->lod_scale;
     // The meshes move in the wind; the impostors stand still.
     const Settings::Wind &wind = s.scene == Scene::Island ? GameSettings()->island_wind : GameSettings()->land_wind;
+    const Settings::Look &game_look =
+        s.scene == Scene::Island ? GameSettings()->island_look : GameSettings()->land_look;
+    const render::EffectsFoliageLook look{.brightness = game_look.brightness,
+                                          .saturation = game_look.saturation,
+                                          .contrast = game_look.contrast,
+                                          .ao_strength = game_look.ao_strength,
+                                          .roughness_scale = game_look.roughness_scale,
+                                          .normal_strength = game_look.normal_strength,
+                                          .transmission = game_look.transmission};
     const render::EffectsSway sway{.kind = render::EffectsSway::Kind::Foliage,
                                    .wind_scale = wind.scale,
                                    .branch_motion = wind.bend,
@@ -645,6 +659,7 @@ void PlaceDrawer::Draw(const glm::vec3 &offset)
                     textures.tried = true;
                     textures.color = LoadTexture(rs, *asset, m.color, false);
                     textures.normal = LoadTexture(rs, *asset, m.normal_gloss, true);
+                    textures.subsurface = LoadTexture(rs, *asset, m.subsurface_ao, false);
                 }
                 if (textures.color < 0)
                     continue;
@@ -656,6 +671,11 @@ void PlaceDrawer::Draw(const glm::vec3 &offset)
                 surface.normal_y_against_v = true;
                 surface.vertex_occlusion = true;
                 surface.roughness = 0.8f;
+                if (textures.subsurface >= 0)
+                {
+                    surface.foliage = &look;
+                    surface.subsurface = rs.GetTextureFromID(textures.subsurface);
+                }
                 rs.TextureSet(0, textures.color);
                 render::SetEffectsSurfaceMaterial(&surface);
                 render::SetEffectsInstances(&instances);
@@ -686,6 +706,8 @@ void PlaceDrawer::Draw(const glm::vec3 &offset)
         surface.normal = rs.GetTextureFromID(asset->normal);
         surface.normal_y_against_v = true;
         surface.roughness = 0.8f;
+        surface.foliage = &look;
+        surface.subsurface = rs.GetTextureFromID(asset->subsurface);
         rs.TextureSet(0, asset->color);
         render::SetEffectsSurfaceMaterial(&surface);
         render::SetEffectsInstances(&instances);

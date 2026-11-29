@@ -1376,9 +1376,10 @@ void Lighting::prepare_material(DrawPrep &p)
     const bool normal = settings_.material_maps && surface.normal;
     draw.pbr = true;
     const bool puddle = surface.puddle_mask && surface.puddle_normal && !surface.layers;
+    const bool foliage = surface.foliage && surface.subsurface;
     draw.pbr_maps = {normal ? surface.normal : nullptr,
                      surface.rma,
-                     surface.emission,
+                     foliage ? surface.subsurface : surface.emission,
                      nullptr,
                      puddle ? surface.puddle_mask : nullptr,
                      puddle ? surface.puddle_normal : nullptr};
@@ -1397,6 +1398,17 @@ void Lighting::prepare_material(DrawPrep &p)
                         surface.vertex_occlusion ? 1.0f : 0.0f,
                         surface.two_sided ? 1.0f : 0.0f,
                         0.0f};
+    if (foliage)
+    {
+        const render::EffectsFoliageLook &f = *surface.foliage;
+        draw.pbr_uniform[5] = 0.0f; // the emission stage holds the subsurface map
+        std::copy_n(std::array<float, 8>{f.brightness, f.saturation, f.contrast, f.ao_strength, f.roughness_scale,
+                                         f.normal_strength, f.transmission, 1.0f}
+                        .data(),
+                    8, draw.pbr_uniform.begin() + 12);
+    }
+    else
+        std::fill(draw.pbr_uniform.begin() + 12, draw.pbr_uniform.end(), 0.0f);
     draw.layer = false;
     if (surface.layers && surface.layer_mask)
     {
@@ -1757,10 +1769,10 @@ void Lighting::submit(const FfDraw &draw)
     {
         if (!bgfx::isValid(u_pbr_))
         {
-            u_pbr_ = bgfx::createUniform("u_fxPbr", bgfx::UniformType::Vec4, 3);
+            u_pbr_ = bgfx::createUniform("u_fxPbr", bgfx::UniformType::Vec4, 5);
             s_emission_ = bgfx::createUniform("s_fxEmission", bgfx::UniformType::Sampler);
         }
-        bgfx::setUniform(u_pbr_, draw.pbr_uniform.data(), 3);
+        bgfx::setUniform(u_pbr_, draw.pbr_uniform.data(), 5);
         if (draw.layer)
             bind_layers(draw);
         else if (bgfx::isValid(draw.emission))

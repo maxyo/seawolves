@@ -31,6 +31,15 @@ struct Settings
         bool enabled = true;
         float scale = 0, speed = 0, bend = 0, flutter = 0, detail_distance = 0;
     } land_wind, island_wind;
+    // How the trees' material looks (Caribbean Legend's foliage.frag and scene lighting): the albedo through
+    // brightness, saturation and contrast about 0.18; the ambient's occlusion the SubsurfaceAo map's alpha to the power
+    // ao_strength; the roughness the NormalGloss map's 1 - alpha times roughness_scale; the normal map's slope times
+    // normal_strength; the sun through the leaves the SubsurfaceAo colour times brightness times transmission.
+    struct Look
+    {
+        float brightness = 1, saturation = 1, contrast = 1, ao_strength = 1, roughness_scale = 1, normal_strength = 1,
+              transmission = 0;
+    } land_look, island_look;
 };
 std::optional<Settings> ReadSettings(std::string_view json, std::string &error);
 

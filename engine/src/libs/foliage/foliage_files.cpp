@@ -218,6 +218,21 @@ std::optional<Settings> ReadSettings(std::string_view text, std::string &error)
                             .bend = fields.number("island_sway"),
                             .flutter = fields.number("island_flutter"),
                             .detail_distance = fields.number("island_animation_distance")};
+    const auto look = [&](const std::string &prefix) {
+        return Settings::Look{.brightness = fields.number((prefix + "brightness").c_str()),
+                              .saturation = fields.number((prefix + "saturation").c_str()),
+                              .contrast = fields.number((prefix + "contrast").c_str()),
+                              .ao_strength = fields.number((prefix + "ao_strength").c_str()),
+                              .roughness_scale = fields.number((prefix + "roughness_scale").c_str()),
+                              .normal_strength = fields.number((prefix + "normal_strength").c_str()),
+                              .transmission = fields.number((prefix + "transmission").c_str())};
+    };
+    settings.land_look = look("");
+    settings.island_look = look("island_");
+    for (const Settings::Look *l : {&settings.land_look, &settings.island_look})
+        if (fields.ok() && (l->brightness < 0 || l->saturation < 0 || l->contrast <= 0 || l->ao_strength < 0 ||
+                            l->roughness_scale <= 0 || l->normal_strength < 0 || l->transmission < 0))
+            fields.fail("has a look (brightness .. transmission) out of its range");
     if (fields.ok() && (settings.island_density < 0 || settings.island_density > 1))
         fields.fail("has island_density " + std::to_string(settings.island_density) + " outside 0..1");
     if (fields.ok() && (settings.draw_distance <= 0 || settings.impostor_distance < 0 || settings.lod_scale <= 0 ||

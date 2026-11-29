@@ -49,7 +49,10 @@ SAMPLER2D(s_fxPuddleNormal, 4); // its water's normal map (second texture coordi
 // [2] x 1 = an instanced draw: v_color1.a is its dither code (ff_instances.sh), y 1 = the second texture coordinates'
 // u is the ambient's occlusion (EffectsSurfaceMaterial::vertex_occlusion), z 1 = two-sided: a back face is lit as the
 // side the viewer sees
-uniform vec4 u_fxPbr[3];
+// [3], [4] a tree (EffectsSurfaceMaterial::foliage; [4].w 1, else all 0): [3] x brightness, y saturation, z contrast
+//     of the albedo, w the power of the ambient's occlusion; [4] x the roughness's scale over the normal map's 1 -
+//     alpha, y the normal map's slope, z the sun through the leaves; the emission stage holds its subsurface map
+uniform vec4 u_fxPbr[5];
 
 #ifdef FX_FF_LAYER
 // The shares of the base and of the layers r, g, b: b over g over r over the base, each by its mask weight.
@@ -64,6 +67,16 @@ vec4 ffLayerShares(vec3 weight)
 vec4 ffLayerBlend(vec4 base, vec4 share, vec4 r, vec4 g, vec4 b)
 {
     return base * share.x + r * share.y + g * share.z + b * share.w;
+}
+#endif
+
+#ifndef FX_FF_LAYER
+// Caribbean Legend's foliage colour adjustment: saturation about the luminance, contrast about 0.18, brightness.
+vec3 ffFoliageAlbedo(vec3 color)
+{
+    float luminance = dot(color, vec3(0.2126, 0.7152, 0.0722));
+    color = max(mix(vec3_splat(luminance), color, u_fxPbr[3].y), vec3_splat(0.0));
+    return clamp(0.18 * pow(color / 0.18, vec3_splat(u_fxPbr[3].z)) * u_fxPbr[3].x, 0.0, 1.0);
 }
 #endif
 
@@ -109,6 +122,16 @@ void main()
             albedo.a = 0.0;
     }
     vec3 base = fxSrgbDecode(albedo.rgb);
+#ifndef FX_FF_LAYER
+    bool foliage = u_fxPbr[4].w > 0.5;
+    vec4 subsurface = vec4(0.0, 0.0, 0.0, 1.0);
+    if (foliage)
+    {
+        subsurface = texture2D(s_fxEmission, uv);
+        subsurface.rgb = fxSrgbDecode(subsurface.rgb);
+        base = ffFoliageAlbedo(base);
+    }
+#endif
 
     vec3 N = Ng;
 #ifdef FX_LIGHT_NORMALMAP
@@ -124,9 +147,17 @@ void main()
 #endif
     if (u_fxPbr[1].w < 0.0)
         relief.y = 1.0 - relief.y;
+#ifndef FX_FF_LAYER
+    if (foliage)
+        relief = 0.5 + (relief - 0.5) * u_fxPbr[4].y;
+#endif
     N = fxPerturbNormal(Ng, gu, gv, relief);
 #endif
     float roughness = u_fxPbr[0].x;
+#if defined(FX_LIGHT_NORMALMAP) && !defined(FX_FF_LAYER)
+    if (foliage)
+        roughness = clamp((1.0 - texture2D(s_fxNormalMap, uv).a) * u_fxPbr[4].x, 0.08, 1.0);
+#endif
     float metal = u_fxPbr[0].y;
     float occlusion = 1.0;
     if (u_fxPbr[0].z > 0.5)
@@ -144,6 +175,11 @@ void main()
     }
     if (u_fxPbr[2].y > 0.5)
         occlusion *= v_texcoord1.x;
+#ifndef FX_FF_LAYER
+    // A tree's own occlusion: the subsurface map's alpha (times the mesh's) to the look's power.
+    if (foliage)
+        occlusion = pow(max(subsurface.a * occlusion, 0.001), u_fxPbr[3].w);
+#endif
     // GGX stays finite; the highlight fades out towards full roughness, as the materials were authored (a map's
     // roughness 1 is a matte surface without one).
     vec3 Pw = mul(u_fxLampView, vec4(P, 1.0)).xyz;
@@ -206,9 +242,26 @@ void main()
         sunShadow = fxSunShadow(P, Ng) * sunReach;
     vec3 sun = fxLightColor(u_fxLight[1].rgb);
     vec3 direct = sun * (max(dot(N, L), 0.0) * sunShadow) + pointDiffuse + lamps.rgb + lampMoved;
+#ifndef FX_FF_LAYER
+    vec3 through = vec3_splat(0.0);
+    if (foliage)
+    {
+        // The sun through the leaves from behind, strongest looking into it (Caribbean Legend's foliage transmission;
+        // its 1 / pi is in our sun's scale).
+        vec3 n = dot(N, V) < 0.0 ? -N : N;
+        float back = max(dot(-n, L), 0.0);
+        float forward = pow(max(dot(-L, V), 0.0), 4.0);
+        float shade = sunReach > 0.0 ? fxSunShadow(P, Ng) * sunReach : 0.0;
+        through = sun * subsurface.rgb * (u_fxPbr[3].x * u_fxPbr[4].z * back * (0.15 + 0.35 * forward) * occlusion *
+                                          shade);
+    }
+#endif
     float ambientShade = occlusion * aoVolume;
     vec3 ambient = fxAmbient(N) * ambientShade;
     vec3 color = base * (1.0 - metal) * (direct + ambient);
+#ifndef FX_FF_LAYER
+    color += through;
+#endif
     // Schlick's Fresnel at N.V for every light, F0 0.04 for dielectrics and the albedo for metals.
     vec3 F0 = mix(vec3_splat(0.04), base, metal);
     float nv = max(dot(N, V), 1e-4);

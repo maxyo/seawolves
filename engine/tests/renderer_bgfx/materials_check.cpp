@@ -16,7 +16,9 @@
 //   threshold: nothing of it when dry, its deeper bed under water first; the wind bends a plant's vertices its colour
 //   marks and leaves unmarked ones where they are; an instanced draw (render::EffectsInstances) places the quad once
 //   per record, every record where it says; a vertex occlusion darkens the ambient by the second texture coordinates'
-//   u; a two-sided material lights a back face as its front.
+//   u; a two-sided material lights a back face as its front; the albedo is decoded with the sRGB curve; a tree's look
+//   (render::EffectsFoliageLook) darkens the ambient by its subsurface map's alpha to the look's power and scales the
+//   albedo by its brightness.
 #include "device.hpp"
 #include "check_backend.hpp"
 #include "effects/layer_arrays.hpp"
@@ -437,6 +439,46 @@ TEST_CASE("the emission map adds its colour by its strength and the scene's fact
     CHECK(off.r < 5.0f);
     h.sun = sun;
     h.ambient = ambient;
+}
+
+TEST_CASE("the albedo is decoded with the sRGB curve")
+{
+    Harness &h = harness();
+    h.Settle(2);
+    const float sun = h.sun;
+    h.sun = 0.0f; // the ambient alone, low: the picture stays proportional to the light's square root
+    const render::EffectsSurfaceMaterial plain{};
+    shim::Texture2D *const albedo = h.albedo;
+    h.albedo = h.Texture(0xFFFFFFFF);
+    const float white = h.Render(&plain).luma();
+    h.albedo = h.Texture(0xFF808080); // sRGB 0.5 is linear 0.216: sqrt 0.46 of white's (undecoded: 0.71)
+    const float grey = h.Render(&plain).luma();
+    h.albedo = albedo;
+    h.sun = sun;
+    INFO("white " << white << ", grey " << grey);
+    CHECK(grey < 0.58f * white);
+    CHECK(grey > 0.36f * white);
+}
+
+TEST_CASE("a tree's look: its subsurface map's alpha to the look's power darkens the ambient, brightness the albedo")
+{
+    Harness &h = harness();
+    h.Settle(2);
+    const float sun = h.sun;
+    h.sun = 0.0f; // the ambient alone
+    render::EffectsFoliageLook look{.ao_strength = 0.0f};
+    render::EffectsSurfaceMaterial tree{.foliage = &look, .subsurface = h.Texture(0x80000000)}; // alpha 0.5
+    const float open = h.Render(&tree).luma();
+    look.ao_strength = 6.0f; // 0.5^6 of the ambient
+    const float occluded = h.Render(&tree).luma();
+    look.ao_strength = 0.0f;
+    look.brightness = 0.25f;
+    const float dim = h.Render(&tree).luma();
+    h.sun = sun;
+    INFO("power 0 " << open << ", power 6 " << occluded << ", brightness 0.25 " << dim);
+    CHECK(occluded < 0.3f * open);
+    CHECK(dim < 0.65f * open);
+    CHECK(dim > 0.35f * open);
 }
 
 TEST_CASE("the second texture coordinates' occlusion darkens by twice its texel, when the material says so")

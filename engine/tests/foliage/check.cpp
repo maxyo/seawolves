@@ -351,6 +351,12 @@ TEST_CASE("the settings keep the keys drawn with and refuse what is missing or o
                      {"island_sway", 2.9},
                      {"island_flutter", 1.5},
                      {"island_animation_distance", 1000}};
+    for (const char *prefix : {"", "island_"})
+        for (const char *key : {"brightness", "saturation", "contrast", "ao_strength", "roughness_scale",
+                                "normal_strength", "transmission"})
+            settings[std::string(prefix) + key] = 1.0;
+    settings["island_brightness"] = 0.77;
+    settings["island_ao_strength"] = 6.0;
     std::string error;
     const auto good = ReadSettings(settings.dump(), error);
     REQUIRE(good);
@@ -358,6 +364,9 @@ TEST_CASE("the settings keep the keys drawn with and refuse what is missing or o
     CHECK(good->draw_distance == 700.f);
     CHECK(good->land_wind.flutter == Approx(1.23f));
     CHECK(good->island_wind.detail_distance == 1000.f);
+    CHECK(good->island_look.brightness == Approx(0.77f));
+    CHECK(good->island_look.ao_strength == 6.f);
+    CHECK(good->land_look.ao_strength == 1.f);
     settings.erase("island_density");
     CHECK_FALSE(ReadSettings(settings.dump(), error));
     CHECK_THAT(error, Catch::Contains("lacks island_density"));

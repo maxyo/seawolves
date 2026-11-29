@@ -51,7 +51,10 @@ asset's billboard textures go through the renderer's texture service (`TextureCr
 BC3 is transcoded where the GPU lacks it); the trees within the preset's mesh distance are drawn as mesh levels (read and
 put into buffers when the place loads, their textures made when a level is first drawn; one instanced draw per level
 and material, the trees outside the view left out), the rest as impostors, an instanced draw per asset
-(renderer_bgfx README, "Instances"). The meshes move in the wind (`render::EffectsSway::Foliage`, renderer_bgfx
+(renderer_bgfx README, "Instances"). Their material takes `foliage.json`'s land or island look (`Settings::Look`, as
+Caribbean Legend's foliage shaders: the albedo's brightness, saturation and contrast, the SubsurfaceAo map's alpha to
+the power `ao_strength` as the ambient's occlusion, the NormalGloss alpha's roughness and slope, the sun through the
+leaves by the SubsurfaceAo colour; render::EffectsFoliageLook). The meshes move in the wind (`render::EffectsSway::Foliage`, renderer_bgfx
 README "Wind") with `foliage.json`'s land or island gains; the impostors stand still. On land on «Высокая» every tree
 casts the sun's shadow as a still caster of its static layer (`render::SetEffectsFoliageCasters`): its coarsest mesh
 level, the cards cut by their alpha (Jungle6: 1.18M triangles, 53 MB of tiles). The trees drawn are those of the cells within the preset's distance (capped by

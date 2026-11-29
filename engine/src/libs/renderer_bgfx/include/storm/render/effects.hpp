@@ -163,6 +163,13 @@ class EffectsLayerSet;
 // `skipped_levels`: the top mip levels the renderer skips of every texture (the texture quality).
 std::shared_ptr<EffectsLayerSet> MakeEffectsLayerSet(const EffectsLayerFiles &files, uint32_t skipped_levels);
 
+// A tree's material look (src/libs/foliage Settings::Look, the land's or the island's).
+struct EffectsFoliageLook
+{
+    float brightness = 1.0f, saturation = 1.0f, contrast = 1.0f, ao_strength = 1.0f, roughness_scale = 1.0f,
+          normal_strength = 1.0f, transmission = 0.0f;
+};
+
 struct EffectsSurfaceMaterial
 {
     shim::BaseTexture *normal = nullptr;     // tangent space: x, y in R, G; y along the texture's v
@@ -184,6 +191,10 @@ struct EffectsSurfaceMaterial
     // ground is under water whose normal map this is (renderer_bgfx README, "Materials").
     shim::BaseTexture *puddle_mask = nullptr, *puddle_normal = nullptr;
     const EffectsHalo *halo = nullptr; // the object's lamp glow (null: none)
+    // A tree (both or neither; no emission then): its look and its subsurface map (colour, encoded as the albedo, and
+    // in alpha the ambient's occlusion); the normal map's alpha is its gloss.
+    const EffectsFoliageLook *foliage = nullptr;
+    shim::BaseTexture *subsurface = nullptr;
 };
 void SetEffectsSurfaceMaterial(const EffectsSurfaceMaterial *material);
 
