@@ -4,11 +4,13 @@
 // file names normal and rma maps) is drawn on a ground slab under a day sun and again at night by a lamp, at «Высокая»,
 // once by the legacy lit program (no material: as the renderer drew it before) and once with the materials of its
 // material file (every object, the default one where the file names none), read through scene_data as the geometry
-// reads them. Checked: the material picture shows the model, is not the legacy one, and has no black holes (a NaN or a
-// map read as nothing) where the legacy picture has the model. Every layered material of the game (`layer_material`) is
-// drawn too, its objects alone by day and at night: its arrays are made, and the layers change the picture of the base
-// without black holes. STORM_CHECK_DUMP=<dir> writes every picture as <model>_<light>_<legacy|material|base|layers>.ppm
-// there (pictures of game data: local evidence only).
+// reads them. Checked: the legacy picture shows at least half of the pixels the model's triangles cover (worked out on
+// the CPU, so a sparse or thin model counts as much as a bulky one), the material picture is not the legacy one, and
+// has no black holes (a NaN or a map read as nothing) where the legacy picture has the model. Every layered material of
+// the game (`layer_material`) is drawn too, its objects alone by day and at night: its arrays are made, the layers
+// drawn alone (a mask of one channel each) differ from one another, and the game's own mask draws without black
+// holes. STORM_CHECK_DUMP=<dir> writes every picture as
+// <model>_<light>_<legacy|material|base|layers>.ppm there (pictures of game data: local evidence only).
 #include "device.hpp"
 #include "check_backend.hpp"
 #include "effects/layer_arrays.hpp"
@@ -319,9 +321,9 @@ class Harness
         check(device_->Clear(0, nullptr, D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER, 0xFF101820, 1.0f, 0), "Clear");
         const glm::vec3 center(model.head.bbox_center.x, model.head.bbox_center.y, model.head.bbox_center.z);
         const float radius = std::max(model.head.radius, 0.1f);
-        const glm::vec3 eye = center + glm::normalize(glm::vec3(0.7f, 0.45f, -1.0f)) * radius * 2.4f;
-        const glm::mat4 view = glm::lookAtLH(eye, center, glm::vec3(0.0f, 1.0f, 0.0f));
-        const glm::mat4 projection = glm::perspectiveLH_ZO(glm::radians(45.0f), 1.0f, radius * 0.05f, radius * 10.0f);
+        const glm::vec3 eye = Eye(model);
+        const glm::mat4 view = View(model);
+        const glm::mat4 projection = Projection(model);
         D3DMATRIX world{}, v{}, p{};
         world.m[0][0] = world.m[1][1] = world.m[2][2] = world.m[3][3] = 1.0f;
         std::memcpy(&v, &view, sizeof(v));
@@ -410,25 +412,133 @@ class Harness
         return pixels;
     }
 
+    static glm::vec3 Eye(const Model &model)
+    {
+        const glm::vec3 center(model.head.bbox_center.x, model.head.bbox_center.y, model.head.bbox_center.z);
+        return center + glm::normalize(glm::vec3(0.7f, 0.45f, -1.0f)) * std::max(model.head.radius, 0.1f) * 2.4f;
+    }
+    static glm::mat4 View(const Model &model)
+    {
+        const glm::vec3 center(model.head.bbox_center.x, model.head.bbox_center.y, model.head.bbox_center.z);
+        return glm::lookAtLH(Eye(model), center, glm::vec3(0.0f, 1.0f, 0.0f));
+    }
+    static glm::mat4 Projection(const Model &model)
+    {
+        const float radius = std::max(model.head.radius, 0.1f);
+        return glm::perspectiveLH_ZO(glm::radians(45.0f), 1.0f, radius * 0.05f, radius * 10.0f);
+    }
+
+    // The pixels whose centres the model's triangles cover in Draw's frame, worked out on the CPU: what a correct draw
+    // of the objects shows, however sparse or thin they are.
+    static size_t ProjectedPixels(const Model &model)
+    {
+        const glm::mat4 to_clip = Projection(model) * View(model);
+        std::vector<bool> inside(kSize * kSize);
+        for (const RDF_OBJECT &object : model.objects)
+            for (int32_t t = 0; t < object.ntriangles; ++t)
+            {
+                glm::vec2 p[3];
+                bool visible = true;
+                for (int k = 0; k < 3; ++k)
+                {
+                    const Vertex v =
+                        Unpack(model.buffers[size_t(object.vertex_buff)],
+                               uint32_t(object.svertex) + model.indices[size_t(object.striangle + t) * 3 + k]);
+                    const glm::vec4 clip = to_clip * glm::vec4(v.pos[0], v.pos[1], v.pos[2], 1.0f);
+                    visible = visible && clip.w > 0.0f;
+                    p[k] = (glm::vec2(clip) / clip.w * 0.5f + 0.5f) * float(kSize);
+                }
+                if (!visible)
+                    continue;
+                const auto edge = [](glm::vec2 a, glm::vec2 b, glm::vec2 c) {
+                    return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+                };
+                const float area = edge(p[0], p[1], p[2]);
+                if (area == 0.0f)
+                    continue;
+                const glm::vec2 lo = glm::clamp(glm::min(p[0], glm::min(p[1], p[2])), 0.0f, float(kSize));
+                const glm::vec2 hi = glm::clamp(glm::max(p[0], glm::max(p[1], p[2])), 0.0f, float(kSize));
+                for (uint32_t y = uint32_t(lo.y); y < uint32_t(std::ceil(hi.y)) && y < kSize; ++y)
+                    for (uint32_t x = uint32_t(lo.x); x < uint32_t(std::ceil(hi.x)) && x < kSize; ++x)
+                    {
+                        const glm::vec2 c(float(x) + 0.5f, float(y) + 0.5f);
+                        const float w0 = edge(p[1], p[2], c) / area, w1 = edge(p[2], p[0], c) / area,
+                                    w2 = edge(p[0], p[1], c) / area;
+                        if (w0 >= 0.0f && w1 >= 0.0f && w2 >= 0.0f)
+                            inside[y * kSize + x] = true;
+                    }
+            }
+        return size_t(std::count(inside.begin(), inside.end(), true));
+    }
+
     // Until the preset is prepared and the layer arrays the draws asked for are made (a 2048 array takes seconds).
     void Settle(const Model &model, const std::vector<shim::Texture2D *> &textures,
                 const std::vector<render::EffectsSurfaceMaterial> &surfaces, const Light &light)
     {
         const auto deadline = std::chrono::steady_clock::now() + std::chrono::minutes(10);
-        // Quiet for 30 frames: a preset's switch asks for the normal arrays only once it is active.
+        // The first time quiet for 30 frames: a preset's switch asks for the normal arrays only once it is active.
+        // After that a draw asks for what it lacks as it is made, so one quiet draw after the last pending one will
+        // do: every frame costs about 0.1 s on a software rasteriser, and 165 layered models settle twice.
+        const int needed = preset_active_ ? 1 : 30;
         for (int quiet = 0;; ++quiet)
         {
             Draw(model, textures, &surfaces, light);
             if (render::CurrentEffects().pending || effects::LayerArraysPending())
                 quiet = 0;
-            if (quiet > 30)
+            if (quiet > needed)
+            {
+                preset_active_ = true;
                 return;
+            }
             REQUIRE(std::chrono::steady_clock::now() < deadline);
             SDL_Delay(5);
         }
     }
 
+    static Vertex Unpack(const Model::Buffer &buffer, uint32_t index)
+    {
+        const uint8_t *at = buffer.bytes.data() + size_t(index) * buffer.stride;
+        Vertex v{};
+        if (buffer.type & 4)
+        {
+            const auto *a = reinterpret_cast<const RDF_AVERTEX0 *>(at);
+            v = {{a->pos.x, a->pos.y, a->pos.z}, {a->norm.x, a->norm.y, a->norm.z}, {a->tu0, a->tv0}, {a->tu0, a->tv0}};
+            return v;
+        }
+        const auto *r = reinterpret_cast<const RDF_VERTEX1 *>(at);
+        v = {{r->pos.x, r->pos.y, r->pos.z}, {r->norm.x, r->norm.y, r->norm.z}, {r->tu0, r->tv0}, {r->tu0, r->tv0}};
+        if (buffer.type & 3)
+            v.uv1[0] = r->tu1, v.uv1[1] = r->tv1;
+        return v;
+    }
+
+    // A 4x4 data map of one colour, once per colour.
+    shim::Texture2D *UniformMap(uint32_t argb)
+    {
+        shim::Texture2D *&texture = textures_["uniform#" + std::to_string(argb)];
+        if (!texture)
+        {
+            texture = Uniform(argb);
+            render::DeclareMaterialMap(texture);
+        }
+        return texture;
+    }
+
   private:
+    // A 4x4 texture of one colour.
+    shim::Texture2D *Uniform(uint32_t argb)
+    {
+        shim::Texture2D *texture = nullptr;
+        check(device_->CreateTexture(4, 4, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &texture, nullptr), "CreateTexture");
+        D3DLOCKED_RECT rect;
+        check(texture->LockRect(0, &rect, nullptr, 0), "LockRect");
+        for (uint32_t i = 0; i < 16; ++i)
+            *reinterpret_cast<uint32_t *>(static_cast<uint8_t *>(rect.pBits) + (i / 4) * rect.Pitch + (i % 4) * 4) =
+                argb;
+        texture->UnlockRect(0);
+        return texture;
+    }
+
     // As the geometry sets a model's stages (GEOM_SERVICE_R::SetMaterial).
     void Stages(shim::Texture2D *base, shim::Texture2D *second)
     {
@@ -457,40 +567,11 @@ class Harness
         }
     }
 
-    static Vertex Unpack(const Model::Buffer &buffer, uint32_t index)
-    {
-        const uint8_t *at = buffer.bytes.data() + size_t(index) * buffer.stride;
-        Vertex v{};
-        if (buffer.type & 4)
-        {
-            const auto *a = reinterpret_cast<const RDF_AVERTEX0 *>(at);
-            v = {{a->pos.x, a->pos.y, a->pos.z}, {a->norm.x, a->norm.y, a->norm.z}, {a->tu0, a->tv0}, {a->tu0, a->tv0}};
-            return v;
-        }
-        const auto *r = reinterpret_cast<const RDF_VERTEX1 *>(at);
-        v = {{r->pos.x, r->pos.y, r->pos.z}, {r->norm.x, r->norm.y, r->norm.z}, {r->tu0, r->tv0}, {r->tu0, r->tv0}};
-        if (buffer.type & 3)
-            v.uv1[0] = r->tu1, v.uv1[1] = r->tv1;
-        return v;
-    }
-
-    shim::Texture2D *Uniform(uint32_t argb)
-    {
-        shim::Texture2D *texture = nullptr;
-        check(device_->CreateTexture(4, 4, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &texture, nullptr), "CreateTexture");
-        D3DLOCKED_RECT rect;
-        check(texture->LockRect(0, &rect, nullptr, 0), "LockRect");
-        for (uint32_t i = 0; i < 16; ++i)
-            *reinterpret_cast<uint32_t *>(static_cast<uint8_t *>(rect.pBits) + (i / 4) * rect.Pitch + (i % 4) * 4) =
-                argb;
-        texture->UnlockRect(0);
-        return texture;
-    }
-
     SDL_Window *window_ = nullptr;
     Device *device_ = nullptr;
     shim::Surface *readback_ = nullptr, *back_ = nullptr;
     shim::Texture2D *ground_ = nullptr;
+    bool preset_active_ = false;
     std::map<std::string, shim::Texture2D *> textures_;
 };
 
@@ -626,6 +707,8 @@ TEST_CASE("a game's own materials on its models")
         }
         std::string tag = name;
         std::replace(tag.begin(), tag.end(), '/', '_');
+        const size_t projected = Harness::ProjectedPixels(model);
+        REQUIRE(projected > 0);
         for (const Harness::Light &light : lights)
         {
             INFO(light.name);
@@ -646,9 +729,10 @@ TEST_CASE("a game's own materials on its models")
                 black += material[i] == 0 && material[i + 1] == 0 && material[i + 2] == 0;
                 differs += std::abs(int(material[i + 1]) - int(legacy[i + 1])) > 4;
             }
-            std::printf("%s %s: %d objects with maps, %zu pixels drawn, %zu black with materials, %zu differ\n",
-                        name.c_str(), light.name, with_maps, covered, black, differs);
-            CHECK(covered > kSize * kSize / 40);
+            std::printf("%s %s: %d objects with maps, %zu pixels drawn of %zu projected, %zu black with materials, %zu "
+                        "differ\n",
+                        name.c_str(), light.name, with_maps, covered, projected, black, differs);
+            CHECK(covered * 2 >= projected);
             CHECK(black * 50 < covered);
             CHECK(differs * 4 > covered);
         }
@@ -722,9 +806,14 @@ TEST_CASE("every layered material of the game: its arrays are made and its layer
         const std::vector<shim::Texture2D *> textures = LoadTextures(h, files, model, name);
         std::vector<render::EffectsSurfaceMaterial> base(model.objects.size()), layers;
         size_t present = 0;
+        // Layers of different albedo or tiling: a material may give all three the same (a beach of one sand).
+        bool distinct = false;
         for (size_t o = 0; o < model.objects.size(); ++o)
         {
             const scene_data::ModelMaterial &entry = *entries[o];
+            for (size_t layer = 1; layer < 3; ++layer)
+                distinct = distinct || entry.layers[layer].albedo != entry.layers[0].albedo ||
+                           entry.layers[layer].tiling != entry.layers[0].tiling;
             const auto map = [&](const std::string &path, bool data) -> shim::Texture2D * {
                 const std::optional<fs::path> found = MaterialFile(files, path);
                 return found ? h.Load(*found, data) : nullptr;
@@ -747,7 +836,9 @@ TEST_CASE("every layered material of the game: its arrays are made and its layer
                         present += kind == 0;
                     }
             }
-            sets.push_back(render::MakeEffectsLayerSet(names, 0));
+            // Two levels fewer (at most 512 texels): the pictures are 256 pixels wide, and a full 2048 array of each of
+            // the game's 138 layer sets is minutes of encoding on the check's two texture workers.
+            sets.push_back(render::MakeEffectsLayerSet(names, 2));
         }
         layers = base;
         for (size_t o = 0; o < model.objects.size(); ++o)
@@ -774,7 +865,19 @@ TEST_CASE("every layered material of the game: its arrays are made and its layer
         std::replace(tag.begin(), tag.end(), '/', '_');
         Dump(plain, tag + "_day_base");
         Dump(layered_picture, tag + "_day_layers");
+        // The game's mask may leave an object's visible part to the base (a sea-floor strip): each layer is also
+        // drawn alone, by a mask of that channel only, and two of them must differ (their textures do).
+        std::vector<std::vector<uint8_t>> forced;
+        for (const uint32_t channel : {0xFFFF0000u, 0xFF00FF00u, 0xFF0000FFu})
+        {
+            std::vector<render::EffectsSurfaceMaterial> only = layers;
+            for (render::EffectsSurfaceMaterial &surface : only)
+                surface.layer_mask = h.UniformMap(channel);
+            forced.push_back(h.Draw(model, textures, &only, day));
+        }
+        const size_t projected = Harness::ProjectedPixels(model);
         size_t covered = 0, black = 0, differs = 0;
+        std::array<size_t, 3> forced_differs{}; // layers r-g, g-b, b-r
         for (size_t i = 0; i < plain.size(); i += 4)
         {
             if (plain[i] == background[i] && plain[i + 1] == background[i + 1] && plain[i + 2] == background[i + 2])
@@ -782,14 +885,20 @@ TEST_CASE("every layered material of the game: its arrays are made and its layer
             ++covered;
             black += layered_picture[i] == 0 && layered_picture[i + 1] == 0 && layered_picture[i + 2] == 0;
             differs += std::abs(int(layered_picture[i + 1]) - int(plain[i + 1])) > 4;
+            for (size_t pair = 0; pair < 3; ++pair)
+                forced_differs[pair] += std::abs(int(forced[pair][i + 1]) - int(forced[(pair + 1) % 3][i + 1])) > 4 ||
+                                        std::abs(int(forced[pair][i + 2]) - int(forced[(pair + 1) % 3][i + 2])) > 4;
         }
-        std::printf("%s: %zu layered objects, %zu layer albedo files, settled in %lld ms, %zu pixels drawn, %zu black, "
-                    "%zu differ\n",
-                    name.c_str(), model.objects.size(), present, static_cast<long long>(ms), covered, black, differs);
-        CHECK(covered > kSize * kSize / 40);
+        const size_t most = *std::max_element(forced_differs.begin(), forced_differs.end());
+        std::printf("%s: %zu layered objects, %zu layer albedo files, settled in %lld ms, %zu pixels drawn of %zu "
+                    "projected, %zu black, %zu differ by the game's mask, %zu between two layers alone\n",
+                    name.c_str(), model.objects.size(), present, static_cast<long long>(ms), covered, projected, black,
+                    differs, most);
+        REQUIRE(projected > 0);
+        CHECK(covered * 2 >= projected);
         CHECK(black * 50 < covered);
-        if (present)
-            CHECK(differs * 10 > covered);
+        if (present > 1 && distinct)
+            CHECK(most * 10 > covered);
         // At night by a lamp: the same arrays, no black holes.
         h.Settle(model, textures, layers, night);
         const std::vector<uint8_t> dark = h.Draw(model, textures, &layers, night);
