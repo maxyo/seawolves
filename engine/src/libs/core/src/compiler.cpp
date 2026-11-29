@@ -2020,6 +2020,11 @@ bool COMPILER::Compile(SEGMENT_DESC &Segment)
         }
     } while (Token_type != END_OF_PROGRAMM);
 
+    if (Token.Unclosed())
+    {
+        SetError("%s not closed before the end of the file", Token.Unclosed());
+        return false;
+    }
     if (inout != 0)
     {
         SetError("Missing '}' in segment");

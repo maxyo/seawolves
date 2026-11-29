@@ -213,6 +213,7 @@ class TOKEN
     char *ProgramBase;
     uint32_t dwKeywordsNum;
     bool bTypeCast = false;
+    const char *unclosed_ = nullptr;
 
   public:
     TOKEN();
@@ -232,6 +233,11 @@ class TOKEN
     bool TypeCast() const
     {
         return bTypeCast;
+    }
+    // what the program's end left open: "string literal", "comment" or nullptr
+    const char *Unclosed() const
+    {
+        return unclosed_;
     }
     S_TOKEN_TYPE ProcessToken(char *&pointer, bool bKeepData = false);
     S_TOKEN_TYPE GetType();

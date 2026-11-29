@@ -452,6 +452,7 @@ void TOKEN::SetProgram(char *pProgramBase, char *pProgramControl)
     ProgramBase = pProgramBase;
     std::ranges::fill(ProgramSteps, std::ptrdiff_t{});
     ProgramStepsNum = 0;
+    unclosed_ = nullptr;
 }
 
 void TOKEN::SetProgramControl(char *pProgramControl)
@@ -550,9 +551,9 @@ S_TOKEN_TYPE TOKEN::Get(bool bKeepData)
 
         pBase = Program;
 
-        do
+        // the file's terminator ends an open comment: stepping over it reads past the buffer
+        for (sym = *Program; sym != 0; sym = *Program)
         {
-            sym = *Program;
             if (sym == '*')
             {
                 sym = Program[1];
@@ -582,11 +583,12 @@ S_TOKEN_TYPE TOKEN::Get(bool bKeepData)
                 }
             }
             Program += utf8::u8_inc(Program);
-        } while (sym != 0);
+        }
         counter = Program - pBase;
         if (counter > INVALID_ARG_DCHARS)
             counter = INVALID_ARG_DCHARS;
         SetNTokenData(pBase, counter);
+        unclosed_ = "comment";
         eTokenType = INVALID_TOKEN;
         return eTokenType;
     case '"':
@@ -594,9 +596,9 @@ S_TOKEN_TYPE TOKEN::Get(bool bKeepData)
         const char quote = sym;
         Program += utf8::u8_inc(Program);
         pBase = Program;
-        do
+        // the file's terminator ends an open literal, as an open comment
+        for (sym = *Program; sym != 0; sym = *Program)
         {
-            sym = *Program;
             if (sym == quote)
             {
                 if (quote == '`')
@@ -613,11 +615,12 @@ S_TOKEN_TYPE TOKEN::Get(bool bKeepData)
             if (sym == '\\' && quote == '`' && Program[1] != 0)
                 Program += utf8::u8_inc(Program);
             Program += utf8::u8_inc(Program);
-        } while (sym != 0);
+        }
         counter = Program - pBase;
         if (counter > INVALID_ARG_DCHARS)
             counter = INVALID_ARG_DCHARS;
         SetNTokenData(pBase, counter);
+        unclosed_ = "string literal";
         eTokenType = INVALID_TOKEN;
         return eTokenType;
     }
