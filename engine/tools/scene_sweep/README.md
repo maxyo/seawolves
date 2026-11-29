@@ -67,7 +67,8 @@ python3 tools/scene_sweep/run.py --game <game dir> --engine <build>/engine --out
   `ninja storm_relief_model_files`); without them no relief map is made.
 - `--timeout S` seconds without progress before an engine is killed (default 240); `--settle MS` render time
   before each capture (default 300; raise it with `--only` and `--jobs 1` for performance measurements).
-- `--size WxH` (default 1280x720), `--lossless` PNG shots, `--keep-work`.
+- `--size WxH` (default 1280x720), `--lossless` PNG shots, `--keep-work`, `--detailed-diagnostics` (engine.ini
+  `diagnostics_detailed`: with the variant option `fx_gpu_profile=1` the effects profile has the GPU time per view).
 - `--wind SPEED,ANGLE` the wind (m/s, the game's angle in radians) every scene gets (before its sea loads, the world
   map's hand-over cleared, and held through its settle): the game draws the wind at random per load, and the sea's
   waves and whitecaps follow it. Without it `wake:*` and `duel:open` hold 14 m/s towards +z. The report records the

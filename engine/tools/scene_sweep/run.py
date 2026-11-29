@@ -184,6 +184,12 @@ def parse_arguments():
         help='save the shots as PNG instead of JPEG (comparison sheets of fine texture detail)',
     )
     parser.add_argument(
+        '--detailed-diagnostics',
+        action='store_true',
+        help="engine.ini diagnostics_detailed = 1: among others the GPU time per view in the effects profile "
+        "(fx_gpu_profile=1)",
+    )
+    parser.add_argument(
         '--settle',
         type=int,
         default=300,
@@ -735,6 +741,7 @@ class Shard(threading.Thread):
             ('stall_watchdog_seconds', 60),
             ('render_backend', 'vulkan' if self.arguments.render == 'vulkan' else 'gles'),
             *((('relief_models', self.arguments.relief_models.resolve()),) if self.arguments.relief_models else ()),
+            *((('diagnostics_detailed', 1),) if self.arguments.detailed_diagnostics else ()),
         ):
             settings, count = re.subn(rf'(?mi)^{key}\s*=.*$', f'{key} = {value}', settings)
             if not count:
