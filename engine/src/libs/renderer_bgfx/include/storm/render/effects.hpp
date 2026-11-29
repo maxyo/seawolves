@@ -242,6 +242,9 @@ struct EffectsSeaFrame
     glm::vec3 focus{};
     float dt = 0.0f; // game seconds since the previous frame (0 while paused)
     std::span<const EffectsWaveSource> sources;
+    // The water look of a game's FFT settings: it mixes the scene behind the water in linear light, from a copy of the
+    // scene's colour made before the sea draws (fx_sea_scene_colour).
+    bool scene_behind = false;
 };
 void SetEffectsSeaFrame(const EffectsSeaFrame &frame);
 

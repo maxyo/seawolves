@@ -33,6 +33,7 @@ SAMPLER2D(s_cube1, 6);    // cascade 2's (stage 6)
 SAMPLERCUBE(s_cube2, 7);  // the game's sun road cube (stage 2): the moon's colour
 SAMPLERCUBE(s_cube3, 11); // the scene reflected (stage 3)
 SAMPLER2D(s_seaDepth, 14);
+SAMPLER2D(s_seaScene, 8); // the scene's colour behind the water (u_seaFx[6].x), as the picture holds it
 SAMPLER2D(s_vtex, 13);    // the wave field's samples (sea_surface.sh): the whitecaps' foam in the main cascade's .w
 // [0] y: soft edges, z: glint (each 0 or 1), w: far plane of the packed scene distance
 // [1] xyz: towards the sun or moon (world), w: the square of its disc's half size (tangent of the angle to the edge)
@@ -40,9 +41,10 @@ SAMPLER2D(s_vtex, 13);    // the wave field's samples (sea_surface.sh): the whit
 // [3] rgb: current game water colour, w: extinction per metre (0 disables turbidity).
 // [4] xyz: actual shim camera forward (row-vector view third column).
 // [5] rgb: the sun's light, w: 1 when the light is the sun (else the moon, in the colour of the sun road cube).
+// [6] x: 1 when s_seaScene holds the scene behind the water (the water look then mixes it in linear light).
 // The water look: [0].x the exposure; [2].yz, [4].w the sun's or moon's light (linear, times the exposure and the
 // share of the sun the sky shows).
-uniform vec4 u_seaFx[6];
+uniform vec4 u_seaFx[7];
 // u_psc (src/libs/sea/src/sea.cpp): [0] whitecaps: x the hour's opacity (0: none), y cutoff, z softness, w the
 // pattern's repeats per metre; [1..3] cascade 0..2: xy the slope coordinate of the mesh's origin, z the slope
 // coordinates per metre (1 / patch), w < 0: no such cascade; [4] rgb the hour's foam colour (linear), w its
@@ -445,7 +447,17 @@ void main()
     }
 
     gl_FragColor = seaFinish(clamp(r0, 0.0, 1.0));
-    if (u_seaFx[0].y > 0.5)
+    if (u_psc[9].x > 0.5 && u_seaFx[6].x > 0.5)
+    {
+        // The water look mixes the scene behind it in linear light, as the game's engine composes it: the blend of
+        // the encoded picture (destination * alpha) brightens the water's own colour wherever it is not black.
+        vec3 scene = fxExpandLdr(fxDecode(texture2D(s_seaScene, gl_FragCoord.xy * u_viewTexel.xy).rgb));
+        vec3 mixed = fxExpandLdr(fxDecode(gl_FragColor.rgb)) + gl_FragColor.a * scene;
+        if (u_seaFx[0].y > 0.5)
+            mixed = mix(scene, mixed, gap < 0.0 ? 1.0 : clamp(gap * u_seaFx[2].w, 0.0, 1.0));
+        gl_FragColor = vec4(fxEncode(fxCompressHdr(mixed)), 0.0);
+    }
+    else if (u_seaFx[0].y > 0.5)
     {
         // Fading to the scene keeps destination * 1.
         float edge = gap < 0.0 ? 1.0 : clamp(gap * u_seaFx[2].w, 0.0, 1.0);

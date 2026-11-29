@@ -796,6 +796,7 @@ void SEA::Realize(uint32_t dwDeltaTime)
         }
         waves.dt = fDeltaTime;
         waves.sources = waveSources_;
+        waves.scene_behind = fft_ && fft_->water;
         storm::render::SetEffectsSeaFrame(waves);
 
         glm::mat4 mWorldView, mWorldViewProj;

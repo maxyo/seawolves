@@ -20,6 +20,7 @@ bool SeaDepth::Prepare(int &budget)
     if (budget <= 0)
         return false;
     program_ = LoadProgram("vs_fx_screen", "fs_fx_sea_depth");
+    copy_program_ = LoadProgram("vs_fx_screen", "fs_fx_copy");
     --budget;
     return true;
 }
@@ -61,8 +62,43 @@ bgfx::TextureHandle SeaDepth::Texture() const
     return bgfx::getTexture(target_);
 }
 
+bool SeaDepth::CaptureColour(bgfx::ViewId view, bgfx::TextureHandle scene_colour, uint16_t width, uint16_t height)
+{
+    if (!bgfx::isValid(scene_colour) || width == 0 || height == 0)
+        return false;
+    // Per pixel of the scene, as the depth: the floor's pebbles seen through the edge are a few pixels each.
+    if (!bgfx::isValid(colour_target_) || colour_width_ != width || colour_height_ != height)
+    {
+        Destroy(colour_target_);
+        colour_target_ =
+            bgfx::createFrameBuffer(width, height, bgfx::TextureFormat::RGBA8, BGFX_TEXTURE_RT | kClampPoint);
+        colour_width_ = width;
+        colour_height_ = height;
+    }
+    if (!bgfx::isValid(copy_program_))
+        copy_program_ = LoadProgram("vs_fx_screen", "fs_fx_copy");
+    if (!bgfx::isValid(s_scene_))
+        s_scene_ = bgfx::createUniform("s_fxScene", bgfx::UniformType::Sampler);
+    if (!bgfx::isValid(colour_target_) || !bgfx::isValid(copy_program_) || !bgfx::isValid(s_scene_))
+        return false;
+    SetupView(view, "fx sea scene", colour_target_, width, height, true);
+    bgfx::setTexture(0, s_scene_, scene_colour, kClampPoint);
+    return SubmitScreenTriangle(view, copy_program_, BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A);
+}
+
+bgfx::TextureHandle SeaDepth::Colour() const
+{
+    if (!bgfx::isValid(colour_target_))
+        return BGFX_INVALID_HANDLE;
+    return bgfx::getTexture(colour_target_);
+}
+
 void SeaDepth::Shutdown()
 {
+    Destroy(colour_target_);
+    Destroy(copy_program_);
+    Destroy(s_scene_);
+    colour_width_ = colour_height_ = 0;
     Destroy(target_);
     Destroy(program_);
     Destroy(s_depth_);

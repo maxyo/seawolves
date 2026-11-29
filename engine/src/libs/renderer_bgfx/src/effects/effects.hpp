@@ -307,6 +307,10 @@ class Host
     bool sea_no_moon_disc_logged_ = false;
     // The capture of this frame: the target it was taken of and the view the sea continues in after it.
     SeaDepthHeld sea_depth_held_;
+    // The scene's colour behind the sea (fx::SeaDepth::CaptureColour) of this frame, and its sampler (unit 8: the
+    // interiors' room light, which no sea draw has).
+    SeaDepthHeld sea_scene_held_;
+    bgfx::UniformHandle s_sea_scene_ = BGFX_INVALID_HANDLE;
     bool sea_depth_logged_ = false;
     // Under the loading cover: the backdrop and the depth capture left out (world.cpp).
     bool sea_depth_covered(const shim::Device &device);

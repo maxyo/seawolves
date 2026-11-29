@@ -167,8 +167,9 @@ void Host::prepare_sea(shim::Device &device)
 {
     if (!bgfx::isValid(u_sea_fx_))
     {
-        u_sea_fx_ = bgfx::createUniform("u_seaFx", bgfx::UniformType::Vec4, 6);
+        u_sea_fx_ = bgfx::createUniform("u_seaFx", bgfx::UniformType::Vec4, 7);
         s_sea_depth_ = bgfx::createUniform("s_seaDepth", bgfx::UniformType::Sampler);
+        s_sea_scene_ = bgfx::createUniform("s_seaScene", bgfx::UniformType::Sampler);
     }
     float near_plane = 0.1f, far_plane = 4000.0f;
     clip_planes(device.s.proj, near_plane, far_plane);
@@ -238,6 +239,25 @@ void Host::prepare_sea(shim::Device &device)
     }
     soft_edges &= depth_ready;
     turbidity &= depth_ready;
+    // The scene's colour behind the water, copied once a frame at the first sea draw into a target: the scene's view
+    // ends there (a store and a reload of the target on a tile GPU) and the sea goes on in a new view on it.
+    bool scene_colour = false;
+    if (depth_ready && settings_.sea_scene_colour && sea_frame_.scene_behind && device.rt)
+    {
+        device.ensure_view();
+        shim::TexStore *color = device.rt->store.get();
+        if (!sea_scene_held_.holds(frame, device.rt, color))
+        {
+            color->sync();
+            const bgfx::ViewId copy = device.effects_target_view("fx sea scene", {}, {color->handle.idx});
+            const bool copied = sea_depth_.CaptureColour(copy, color->handle, static_cast<uint16_t>(color->width),
+                                                         static_cast<uint16_t>(color->height));
+            if (bgfx::isValid(sea_depth_.Colour()))
+                device.schedule.write(copy, sea_depth_.Colour().idx);
+            sea_scene_held_.captured(copied, frame, device.rt, color);
+        }
+        scene_colour = sea_scene_held_.holds(frame, device.rt, color);
+    }
     if (into_scene) // the next frames draw the backdrop (sea_backdrop)
     {
         sea_drawn_frame_ = shim::Context::instance().frame_index();
@@ -267,7 +287,7 @@ void Host::prepare_sea(shim::Device &device)
     const glm::vec3 light = has_weather() ? glm::max(env_.light_color, glm::vec3(0.0f)) * exposure *
                                                 (sun_lit ? clear_sky : 1.0f)
                                           : glm::vec3(0.0f);
-    const float sea_fx[24] = {
+    const float sea_fx[28] = {
         exposure, soft_edges ? 1.0f : 0.0f, specular ? 1.0f : 0.0f, far_plane,
         sun[0], sun[1], sun[2], disc * disc,
         strength, light.r, light.g,
@@ -275,14 +295,21 @@ void Host::prepare_sea(shim::Device &device)
         water_color[0], water_color[1], water_color[2], turbidity ? 1.0f / 12.0f : 0.0f,
         device.s.view.m[0][2], device.s.view.m[1][2], device.s.view.m[2][2], light.b,
         sun_display_[0] * clear_sky, sun_display_[1] * clear_sky, sun_display_[2] * clear_sky, sun_lit ? 1.0f : 0.0f,
+        scene_colour ? 1.0f : 0.0f, 0.0f, 0.0f, 0.0f,
     };
     // clang-format on
-    bgfx::setUniform(u_sea_fx_, sea_fx, 6);
+    bgfx::setUniform(u_sea_fx_, sea_fx, 7);
     if (depth_ready) // otherwise neither optical feature reads the unit
     {
         bgfx::setTexture(fx::kNormalMapStage, s_sea_depth_, sea_depth_.Texture(),
                          BGFX_SAMPLER_UVW_CLAMP | BGFX_SAMPLER_POINT);
         device.note_read(sea_depth_.Texture());
+    }
+    if (scene_colour)
+    {
+        bgfx::setTexture(fx::kRoomLightStage, s_sea_scene_, sea_depth_.Colour(),
+                         BGFX_SAMPLER_UVW_CLAMP | BGFX_SAMPLER_POINT);
+        device.note_read(sea_depth_.Colour());
     }
 }
 

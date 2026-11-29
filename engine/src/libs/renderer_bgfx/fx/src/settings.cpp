@@ -102,6 +102,7 @@ Settings Settings::FromPreset(QualityPreset preset)
     s.sea_cascades = 3;
     s.sea_cascade_size = 128;
     s.sea_soft_edges = true;
+    s.sea_scene_colour = true;
     s.sea_wakes = true;
     s.lighting_flags = kLightingPerPixel | kLightingHemisphere | kLightingSpecular | kLightingTranslucent |
                        kLightingPoint | kLightingNormalMap | kLightingRim | kLightingAerial;
@@ -333,6 +334,9 @@ constexpr Rule kRules[] = {
     {[](const Settings &s, const Support &c) { return s.sea_soft_edges && !c.scene_depth; },
      [](Settings &s) { s.sea_soft_edges = false; },
      "soft sea edges need a sampleable scene depth texture: switched off"},
+    {[](const Settings &s, const Support &) { return s.sea_scene_colour && !s.sea_soft_edges && !s.sea_turbidity; },
+     [](Settings &s) { s.sea_scene_colour = false; },
+     "the scene's colour behind the sea needs the depth behind it (soft edges or turbidity): switched off"},
     {[](const Settings &s, const Support &) {
          return !(s.lighting_flags & kLightingPerPixel) &&
                 (s.lighting_flags & (kLightingHemisphere | kLightingSpecular | kLightingTranslucent));

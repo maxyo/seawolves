@@ -177,6 +177,9 @@ struct Settings
     // The game's sea (the ported Sea2 technique, fs_port_sea2.sc); its reflected ray is always clamped to the horizon.
     bool sea_soft_edges = false; // the sea fades out where shallow in front of the scene (needs the scene depth)
     bool sea_turbidity = false;  // depth-dependent transmission and water-colour scattering
+    // The scene's colour copied before the sea draws, for a game's FFT water look to mix the scene behind the water in
+    // linear light (needs the depth behind: soft edges or turbidity).
+    bool sea_scene_colour = false;
     bool sea_specular = false;   // the sun's or moon's glint on the sea (fs_port_sea2.sc)
     float sea_edge_depth = 1.5f; // metres of water over which a soft edge fades in
     float sea_specular_strength = 0.6f;

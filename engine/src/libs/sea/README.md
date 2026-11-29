@@ -71,7 +71,10 @@ The vertex shader reads the water's depth there under the displaced surface; the
 period's shallow colour to its deep one over the last `fft_color_depth_fade` metres down to `fft_color_depth`, deep
 where no floor is mapped. The scene's own depth behind the water stays the opacity's (it also holds hulls and fish):
 where the scene behind lies under the water (its floor, seen from above), all of the clear water's share of it shows,
-not the refraction brightness's, and the water's brightness does not dim it.
+not the refraction brightness's, and the water's brightness does not dim it. The scene behind is added to the
+water's own colour in linear light, as that engine composes it: the renderer copies the scene's colour before the sea
+draws (`fx_sea_scene_colour`, «Высокая»), since a blend of the display-encoded picture brightens the water's colour
+wherever it is not black and dims the floor seen through the edge.
 
 ## The sea over time (`src/ocean_driver`, `src/ocean_worker`)
 
