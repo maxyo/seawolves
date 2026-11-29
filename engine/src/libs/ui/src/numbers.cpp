@@ -14,14 +14,26 @@ bool Digit(char c)
     return c >= '0' && c <= '9';
 }
 
-// The length of a thousands separator at `at` (a space, or a no-break space in UTF-8), 0 when there is none.
-size_t Separator(std::string_view text, size_t at)
+// The length of one space at `at`: a space, a no-break space or a narrow no-break space in UTF-8; 0 none.
+size_t Space(std::string_view text, size_t at)
 {
     if (text.compare(at, 1, " ") == 0)
         return 1;
     if (text.compare(at, 2, "\xC2\xA0") == 0)
         return 2;
+    if (text.compare(at, 3, "\xE2\x80\xAF") == 0)
+        return 3;
     return 0;
+}
+
+// The length of a thousands separator at `at`, 0 when there is none: a run of spaces (Caribbean Legend writes two
+// narrow no-break spaces).
+size_t Separator(std::string_view text, size_t at)
+{
+    size_t length = 0;
+    while (const size_t one = Space(text, at + length))
+        length += one;
+    return length;
 }
 
 } // namespace

@@ -200,7 +200,12 @@ template <class Table, class Actions> bool MobileTableApply(Table &t, const stor
     // it: shipyard's ProcessFrame resets the chosen offer while SHIPS_SCROLL is current,
     // transfer_main's hides the cargo arrows (B_LEFT / B_RIGHT) unless TABLE_LIST is.
     core.Send_Message(g_idInterface, "ls", MSG_INTERFACE_NEW_CURRENT_NODE, t.m_nodeName);
+    // A tap is the mouse click the scripts know: after its selection the table raises OnTableClick (Caribbean Legend's
+    // store enables its amount window there), on the first column. The name is copied first: the selection's script
+    // may rebuild the table.
+    const std::string node = t.m_nodeName;
     t.SetTopIndexForSelect(index);
     t.SelectLine(index);
+    core.Event("OnTableClick", "sll", node.c_str(), index, 1);
     return true;
 }

@@ -151,25 +151,6 @@
           }
         },
         {
-          "capability": "trade_store",
-          "interface": "store",
-          "nodes": [
-            "@goods-head", ["SHIPS_SCROLL", "choice"], ["LEFTSCROLLBUTTON", "button"], ["RIGHTSCROLLBUTTON", "button"],
-            ["OUR_GOLD", "text"], ["STORE_CAPACITY", "text"], ["FOOD_SHIP", "text"], ["MAIN_CHARACTER_PICTURE", "image"],
-            ["OTHER_PICTURE", "image"], "@qty-window"
-          ],
-          "data": {
-            "own": 0, "other": 5, "name": 3, "buy": 2, "sell": 4, "pack": 6, "packWeight": 7, "items": false,
-            "goods": true, "pieces": false, "owners": "SHIPS_SCROLL",
-            "types": {
-              "t3": {"word": "trade.export", "tone": "ok", "profit": true},
-              "t4": {"word": "trade.import", "tone": "gold", "profit": true},
-              "t8": {"word": "trade.demand", "tone": "gold", "profit": true},
-              "t7": {"word": "trade.contraband_goods", "tone": "danger", "profit": false}
-            }
-          }
-        },
-        {
           "capability": "trade_contraband",
           "interface": "contraband",
           "nodes": [
@@ -214,6 +195,30 @@
           "data": {
             "own": 0, "other": 3, "name": 2, "buy": -1, "sell": -1, "pack": 4, "packWeight": 5, "items": false,
             "goods": true, "pieces": false, "types": false, "owners": "SHIPS_SCROLL", "loot": true
+          }
+        }
+      ]
+    },
+    {
+      "file": "interface/touch/lineages/legacy/trade_windows.c", "uses": ["adapter:trade"],
+      "binds": [
+        {
+          "capability": "trade_store",
+          "interface": "store",
+          "nodes": [
+            "@goods-head", ["SHIPS_SCROLL", "choice"], ["LEFTSCROLLBUTTON", "button"], ["RIGHTSCROLLBUTTON", "button"],
+            ["OUR_GOLD", "text"], ["STORE_CAPACITY", "text"], ["FOOD_SHIP", "text"], ["MAIN_CHARACTER_PICTURE", "image"],
+            ["OTHER_PICTURE", "image"], "@qty-window"
+          ],
+          "data": {
+            "own": 0, "other": 5, "name": 3, "buy": 2, "sell": 4, "pack": 6, "packWeight": 7, "items": false,
+            "goods": true, "pieces": false, "owners": "SHIPS_SCROLL",
+            "types": {
+              "t3": {"word": "trade.export", "tone": "ok", "profit": true},
+              "t4": {"word": "trade.import", "tone": "gold", "profit": true},
+              "t8": {"word": "trade.demand", "tone": "gold", "profit": true},
+              "t7": {"word": "trade.contraband_goods", "tone": "danger", "profit": false}
+            }
           }
         }
       ]
@@ -1061,6 +1066,33 @@
               "treasurer": "commerce", "carpenter": "repair"
             },
             "fighters": {"f0": "axe", "f1": "rapier", "f2": "sabre"}
+          }
+        }
+      ]
+    },
+    {
+      "file": "interface/touch/lineages/cl/trade_windows.c", "set": "caribbean_legend",
+      "replaces": "interface/touch/lineages/legacy/trade_windows.c", "uses": ["adapter:trade"],
+      "binds": [
+        {
+          "capability": "trade_store",
+          "interface": "store",
+          "nodes": [
+            "@goods-head", ["SHIPS_SCROLL", "choice"], ["LEFTSCROLLBUTTON", "button"], ["RIGHTSCROLLBUTTON", "button"],
+            ["OUR_GOLD", "text"], ["STORE_CAPACITY", "text"], ["FOOD_SHIP", "text"], ["MAIN_CHARACTER_PICTURE", "image"],
+            ["OTHER_PICTURE", "image"], "@qty-window", ["QTY_BUYSELL_BUTTON", "button"], ["SELL_GOODS_BUTTON", "button"],
+            ["SELL_ALL_BUTTON", "button"], ["STORECAPTION", "text"], ["STORE_NAME", "text"], ["CHARACTER_NAME", "text"],
+            ["TRADE_*", "text"], ["KEY_STRS", "text"]
+          ],
+          "data": {
+            "own": 0, "other": 6, "name": 3, "buy": 2, "sell": 4, "pack": -1, "packWeight": -1, "items": false,
+            "goods": true, "pieces": false, "owners": "SHIPS_SCROLL",
+            "types": {
+              "t3": {"word": "trade.export", "tone": "ok", "profit": true},
+              "t4": {"word": "trade.import", "tone": "gold", "profit": true},
+              "t8": {"word": "trade.demand", "tone": "gold", "profit": true},
+              "t7": {"word": "trade.contraband_goods", "tone": "danger", "profit": false}
+            }
           }
         }
       ]

@@ -231,10 +231,11 @@ void TouchLegTrade_Deal(aref data, aref model, int open, aref out)
 	object deal = {row = open, edit = UiOffers(TouchLegLib_Edit(model), "edit"), confirm = false, reason = "",
 	               title = TouchLegLib_Label(model, "QTY_CAPTION"),
 	               text = TouchLegTrade_WithoutPackLine(TouchLegLib_Label(model, "QTY_GOODS_INFO"), sti(row.pack))};
-	if (CheckAttribute(model, "QTY_OK_BUTTON"))
+	string ok = TouchLegLib_Ok(model);
+	if (ok != "")
 	{
-		deal.confirm = UiOffers("QTY_OK_BUTTON", "press");
-		deal.reason = model.QTY_OK_BUTTON.reason;
+		deal.confirm = UiOffers(ok, "press");
+		deal.reason = model.(ok).reason;
 	}
 	aref at;
 	makearef(at, out.deal);
@@ -383,7 +384,7 @@ void TouchAdpTrade_State(aref ui, aref out)
 	makearef(sides, out.sides);
 	TouchLegLib_Choices(model, data.owners, sides);
 	out.switch = open < 0;
-	if (open >= 0) out.switch = UiOffers("QTY_CANCEL_BUTTON", "press");
+	if (open >= 0 && CheckAttribute(model, "QTY_CANCEL_BUTTON")) out.switch = UiOffers("QTY_CANCEL_BUTTON", "press");
 	TouchLegLib_Tabs(model, TouchLegTrade_Words(ui), out);
 	out.storage = TouchLegLib_Label(model, "STORAGE_INFO");
 	out.info = TouchLegLib_Label(model, "INFO_TEXT");
@@ -565,12 +566,13 @@ void TouchAdpTrade_TakeBest(aref ui)
 	UiSend("ANDROID_LOOT", "take", TouchLegTrade_Best.plan);
 }
 
-// The game's exit closes its amount window when one is open and leaves only when none is.
+// The game's exit closes its amount window when one is open and leaves only when none is (a window without a cancel
+// is a part of the window: the exit leaves).
 void TouchAdpTrade_Leave(aref ui)
 {
 	TouchLegTrade_Step("", "", "", -1);
 	aref model = TouchLegLib_Model(ui);
 	string leave = TouchLegLib_Exit(model, "EXIT_BTN");
-	if (TouchLegLib_Window(model) >= 0) UiBack(leave);
+	if (TouchLegLib_Window(model) >= 0 && CheckAttribute(model, "QTY_CANCEL_BUTTON")) UiBack(leave);
 	UiBack(leave);
 }

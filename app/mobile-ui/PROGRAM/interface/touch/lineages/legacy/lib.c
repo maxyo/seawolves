@@ -266,10 +266,19 @@ string TouchLegLib_Edit(aref model)
 	return "QTY_EDITBOX";
 }
 
+// The amount window's confirm button as the window names it ("" none shown): QTY_OK_BUTTON, or Caribbean Legend's
+// QTY_BUYSELL_BUTTON (its store) and QTY_HIREFIRE_BUTTON (its crew hire), whose window has no cancel.
+string TouchLegLib_Ok(aref model)
+{
+	return TouchLegLib_Exit(model, "QTY_OK_BUTTON QTY_BUYSELL_BUTTON QTY_HIREFIRE_BUTTON");
+}
+
 int TouchLegLib_Window(aref model)
 {
 	if (!CheckAttribute(model, TouchLegLib_Edit(model))) return -1;
-	if (!CheckAttribute(model, "QTY_OK_BUTTON") && !CheckAttribute(model, "QTY_CANCEL_BUTTON")) return -1;
+	// Caribbean Legend's store shows its amount panel for the selected row, its confirm only once an amount is set.
+	bool shown = TouchLegLib_Ok(model) != "" || CheckAttribute(model, "QTY_CANCEL_BUTTON");
+	if (!shown && !CheckAttribute(model, "QTY_INFO_SHIP_QTY")) return -1;
 	int k = TouchLegLib_Selected(model, "TABLE_LIST");
 	// The game opens the window on the table's selected row and keeps it selected while it is open.
 	if (k < 0) UiError("the amount window is open on no row of TABLE_LIST");
@@ -286,11 +295,12 @@ bool TouchLegLib_Open(aref model, int k)
 	return verb == "activate";
 }
 
-// The open window closed with its cancel, guarded by its row; k of that row, -1 none open.
+// The open window closed with its cancel, guarded by its row; k of that row, -1 none open (or a window without a
+// cancel, which another row's selection moves).
 int TouchLegLib_Cancel(aref model)
 {
 	int open = TouchLegLib_Window(model);
-	if (open < 0) return -1;
+	if (open < 0 || !CheckAttribute(model, "QTY_CANCEL_BUTTON")) return -1;
 	aref row = TouchLib_Item(model, "TABLE_LIST.rows", open);
 	object action = {node = "QTY_CANCEL_BUTTON", verb = "press", value = "", guard = row.id};
 	UiSendTo(&action);
@@ -309,7 +319,7 @@ void TouchLegLib_Offer(aref model, int amount, string row)
 void TouchLegLib_Confirm(aref model, int amount, string row)
 {
 	TouchLegLib_Offer(model, amount, row);
-	object press = {node = "QTY_OK_BUTTON", verb = "press", value = "", guard = row};
+	object press = {node = TouchLegLib_Ok(model), verb = "press", value = "", guard = row};
 	UiSendTo(&press);
 }
 
@@ -338,21 +348,16 @@ void TouchLegLib_Tabs(aref model, aref words, aref out)
 	if (GetAttributesNum(tabs) == 0) DeleteAttribute(out, "tabs");
 }
 
-// Our money from the game's "Наши деньги 1 500 песо": out.value (its figure as written), out.currency (the string key
+// Our money from the game's "Наши деньги 1 500 песо": out.value (its figure), out.currency (the string key
 // of what the merchant takes, "" money); false without OUR_GOLD.
 bool TouchLegLib_Purse(aref model, aref out)
 {
 	if (!CheckAttribute(model, "OUR_GOLD")) return false;
-	string gold = model.OUR_GOLD.label;
-	UiAmount(gold, "OUR_GOLD");
+	// The figure alone, in our groups of three (the games separate them with spaces of their own kinds).
+	out.value = TouchLib_Thousands(UiAmount(model.OUR_GOLD.label, "OUR_GOLD"));
 	out.currency = "";
 	if (CheckAttribute(model, "OUR_GOLD.context.currency"))
 		if (model.OUR_GOLD.context.currency == "doubloons") out.currency = "trade.doubloons";
-	int digit = TouchLib_FindDigit(gold, 0, true);
-	int end = digit;
-	while (end < strlen(gold) && findSubStr("0123456789 ", strcut(gold, end, end), 0) >= 0) end++;
-	while (end > digit && strcut(gold, end - 1, end - 1) == " ") end--;
-	out.value = TouchLib_Cut(gold, digit, end);
 	return true;
 }
 

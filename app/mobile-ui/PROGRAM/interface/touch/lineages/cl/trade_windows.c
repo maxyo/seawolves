@@ -1,0 +1,3 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Caribbean Legend's trade windows for the common trade adapter (lineages/legacy/trade.c): its store writes no pack
+// columns and confirms a deal with QTY_BUYSELL_BUTTON; the bindings in design/scripts.json are all that differs.

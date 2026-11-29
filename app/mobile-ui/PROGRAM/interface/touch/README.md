@@ -78,6 +78,8 @@ is provided, else `"0"` with a warning at attach, and the segment attaches eithe
 - A part that provides its own small contract and serves another adapter may also bind that adapter's window (it
   `uses` the adapter, listed after it): the window's binding goes with the reader a game's set replaces
   (`contracts/ship_figures.c`).
+- A segment of bindings only, which `uses` an adapter, holds the common bindings of windows a game's set binds with
+  other columns or buttons; that set replaces it (`lineages/legacy/trade_windows.c`, `lineages/cl/trade_windows.c`).
 
 A value or decision the game gets only from a script fix (`../../../../script-patches`: a function the fix adds, which
 the game's own handler calls) is such a feature: a small provider `lineages/<lineage>/<family>.c` requires the

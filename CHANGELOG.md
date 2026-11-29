@@ -316,6 +316,8 @@
   выбранной группы картинками самой игры (изучение — кнопкой окна игры), офицеры отряда.
 - Окно без своего экрана с большим числом вкладок (энциклопедия Caribbean Legend — 14 разделов) переносит вкладки на
   следующие строки: раньше их подписи наезжали друг на друга.
+- Caribbean Legend: магазин — общий экран торговли: товары с ценами покупки и продажи, описание выбранного, количество
+  и покупка или продажа через окно самой игры; деньги героя показываются целиком (раньше — только до первого пробела).
 
 **English**
 
@@ -639,6 +641,9 @@
   bonuses, the perks of the group shown as the game's own pictures (learned through the game's window), the officers.
 - A window without a screen of its own that has many tabs (Caribbean Legend's encyclopedia: 14 categories) runs its
   tabs on in rows: their captions used to overlap.
+- Caribbean Legend: the store opens the common trade screen: goods with buying and selling prices, the chosen one's
+  description, the amount and the deal through the game's own window; the hero's money shows whole (it was cut at its
+  first space).
 
 ## 1.0.0-alpha.1 — 2026-11-26
 
