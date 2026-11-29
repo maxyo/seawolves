@@ -11,6 +11,7 @@
 #include "animation.h"
 #include "character_interaction.hpp"
 #include "fight_input.hpp"
+#include "fight_mode.hpp"
 #include "locomotion.hpp"
 #include "storm_glm.h"
 #include "model.h"
@@ -290,10 +291,10 @@ class Character : public Entity
     // Find out direction
     float GetAY() const;
 #ifdef STORM_TOUCH_UI
-    bool UsesTouchCamera() const { return androidCameraRelative && !isFight && !isSwim && !isJump; }
+    bool UsesTouchCamera() const { return androidCameraRelative && !IsFight() && !isSwim && !isJump; }
     // The mobile camera mode (CameraFollow::MoveCamera): out of a fight the camera turns only
     // from the player's drag. A fight keeps the native camera, which already follows the drag.
-    bool MobileCameraOrbit() const { return !isFight; }
+    bool MobileCameraOrbit() const { return !IsFight(); }
 #endif
     // Set running mode
     void SetRunMode(bool _isRun = true);
@@ -303,8 +304,13 @@ class Character : public Entity
     bool IsRun() const;
     // Are we sailing
     bool IsSwim() const;
-    // Set battle mode
+    // Fight mode on (the weapon of the character's PriorityMode) or off; answers whether it is in a fight after
     bool SetFightMode(bool _isFight, bool isPlayAni = true);
+    // A given mode (fight_mode.hpp), as the scripts' SetFightMode / ChangeFightMode and an NPC's AI ask it
+    bool RequestFightMode(storm::location::FightMode mode, bool playAnimation);
+    storm::location::FightMode GetFightMode() const { return fightMode; }
+    // The blade / musket switch may be used now (IsValidChangeMode)
+    bool CanChangeFightMode() const;
     // Check if can switch to combat mode
     bool IsFightEnable() const;
     // Check the battle mode
@@ -533,7 +539,6 @@ class Character : public Entity
     bool isBack;          // Go back
     bool isRun;           // Is running mode set
     bool isRunDisable;    // Is running mode prohibited
-    bool isFight;         // Combat mode
     bool lockFightMode;   // Block combat mode
     bool isSwim;          // are swimming
     bool isJump;          // jump
@@ -568,6 +573,24 @@ class Character : public Entity
     float playbackDlt = 0.0f;       // SetPlaybackDlt: added to the speed of the action playing
     bool musketerByCommand = false; // SetMusketer
     bool isMusketSet = false;       // MSG_CHARACTER_SETMUS gave it a musket
+
+    // Fight mode (character_fight_mode.cpp)
+    storm::location::FightMode fightMode = storm::location::FightMode::peace;
+    storm::location::ModeClip modeClip = storm::location::ModeClip::none; // the priority action changing the mode
+    storm::location::MoveDir modeClipDir = storm::location::MoveDir::none; // its travel on the move
+    bool toBlade = false;       // musket to blade under way: the blade is drawn when the musket is away
+    bool toMusket = false;      // blade to musket under way
+    bool musketActions = false; // the default actions carry the musket tag
+    bool ChangeFightMode(storm::location::FightMode mode, bool given, bool playAni);
+    void DrawOrSheatheBlade(bool draw, bool playAni);
+    void DrawOrSheatheMusket(bool draw, bool playAni);
+    bool PlayModeClip(storm::location::ModeClip clip);
+    void ModeClipEvent(bool ended, Animation *animation);
+    bool ModeAnimationEvent(const char *eventName);
+    void BladeTo(bool hand);
+    void MusketTo(bool hand);
+    void RebuildActions(bool musket, bool replay);
+    int32_t PriorityMode() const;
     bool attackHitDone = false;     // the strike of the current attack has landed
     // Caribbean Legend's special strikes (fight_rules.hpp SpecialAttack), from the actions of the same names
     ActionCharacter attackBlockBypass[4], attackPowerBreak[4], attackPowerRound[4];
@@ -843,7 +866,7 @@ inline bool Character::IsSwim() const
 // Get the battle mode
 inline bool Character::IsFight() const
 {
-    return isFight;
+    return fightMode != storm::location::FightMode::peace;
 }
 
 // In dialogue

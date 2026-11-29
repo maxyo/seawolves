@@ -1,0 +1,265 @@
+// Character: the fight mode and its change (fight_mode.hpp), as Caribbean Legend's engine does it; a character the
+// scripts never give a musket only moves between peace and blade.
+#include "character.h"
+
+#include "core.h"
+#include "shared/messages.h"
+
+using namespace storm::location;
+
+bool Character::SetFightMode(bool on, bool isPlayAni)
+{
+    return ChangeFightMode(on ? FightMode::blade : FightMode::peace, !on, isPlayAni);
+}
+
+bool Character::RequestFightMode(FightMode mode, bool playAnimation)
+{
+    return ChangeFightMode(mode, true, playAnimation);
+}
+
+bool Character::CanChangeFightMode() const
+{
+    return canChangeWeapon(isMusketSet, IsFight(), priorityAction.name != nullptr, isJump);
+}
+
+int32_t Character::PriorityMode() const
+{
+    return AttributesPointer ? static_cast<int32_t>(AttributesPointer->GetAttributeAsDword("PriorityMode", 1)) : 1;
+}
+
+// `given` false: a fight mode takes the weapon of PriorityMode.
+bool Character::ChangeFightMode(FightMode mode, bool given, bool playAni)
+{
+    UpdateWeapons();
+    if (lockFightMode || isSwim || priorityAction.name)
+        return IsFight();
+    if (mode == fightMode)
+        return IsFight();
+    if (mode != FightMode::peace && !IsFightEnable())
+        return IsFight();
+    if (mode != FightMode::peace && !given)
+    {
+        mode = static_cast<FightMode>(PriorityMode());
+        if (mode == fightMode)
+            return IsFight();
+    }
+    if (mode == FightMode::blade && !IsSetBlade())
+        return IsFight();
+    if (mode == FightMode::musket && !isMusketSet)
+        return IsFight();
+
+    isNFHit = false;
+    const bool old = IsFight();
+    const bool setPriority = given && IsPlayer() && AttributesPointer;
+    switch (mode)
+    {
+    case FightMode::peace:
+        radius = radiusNrm;
+        if (fightMode == FightMode::blade)
+            DrawOrSheatheBlade(false, playAni);
+        else
+            DrawOrSheatheMusket(false, playAni);
+        fgtCurType = fgtSetType = fgt_none;
+        fgtCurIndex = fgtSetIndex = -1;
+        break;
+    case FightMode::blade:
+        radius = radiusFgt;
+        if (fightMode == FightMode::musket && playAni)
+        {
+            // The musket goes away first; its clip's event "Musket to blade" draws the blade
+            toBlade = true;
+            toMusket = false;
+            if (!PlayModeClip(ModeClip::sheatheMusket))
+            {
+                MusketTo(false);
+                RebuildActions(false, true);
+                DrawOrSheatheBlade(true, true);
+            }
+            if (setPriority)
+                AttributesPointer->SetAttributeUseDword("PriorityMode", 1);
+            break;
+        }
+        if (fightMode == FightMode::musket)
+        {
+            MusketTo(false);
+            RebuildActions(false, false);
+        }
+        DrawOrSheatheBlade(true, playAni);
+        break;
+    case FightMode::musket:
+        radius = radiusFgt;
+        if (fightMode == FightMode::blade && playAni)
+        {
+            toMusket = true;
+            toBlade = false;
+            if (!PlayModeClip(ModeClip::sheatheBlade))
+            {
+                BladeTo(false);
+                DrawOrSheatheMusket(true, true);
+            }
+            if (setPriority)
+                AttributesPointer->SetAttributeUseDword("PriorityMode", 2);
+            break;
+        }
+        if (fightMode == FightMode::blade)
+            BladeTo(false);
+        DrawOrSheatheMusket(true, playAni);
+        break;
+    }
+    core.Event("Character_ChangeFightMode", "ll", IsFight(), old);
+    return IsFight();
+}
+
+void Character::DrawOrSheatheBlade(bool draw, bool playAni)
+{
+    if (!toMusket)
+        fightMode = draw ? FightMode::blade : FightMode::peace;
+    if (toBlade)
+    {
+        fightMode = FightMode::blade;
+        toBlade = false;
+    }
+    if (playAni && PlayModeClip(draw ? ModeClip::drawBlade : ModeClip::sheatheBlade))
+        return;
+    BladeTo(draw);
+}
+
+void Character::DrawOrSheatheMusket(bool draw, bool playAni)
+{
+    if (!toBlade)
+        fightMode = draw ? FightMode::musket : FightMode::peace;
+    if (toMusket)
+    {
+        fightMode = FightMode::musket;
+        toMusket = false;
+    }
+    if (playAni && PlayModeClip(draw ? ModeClip::drawMusket : ModeClip::sheatheMusket))
+        return;
+    MusketTo(draw);
+    RebuildActions(draw, playAni);
+}
+
+bool Character::PlayModeClip(ModeClip clip)
+{
+    // On the move the clip of the stride's direction travels on at the engine's fixed speed.
+    const bool moving = directional && isMove && stride.dir != MoveDir::none;
+    const MoveDir dir = moving ? stride.dir : MoveDir::none;
+    const bool run = moving && IsRun();
+    if (!SetPriorityAction(modeClipAction(clip, dir, run).c_str()))
+        return false;
+    modeClip = clip;
+    modeClipDir = dir;
+    priorityActionMoveSpd = modeClipSpeed(dir, run);
+    priorityActionRotSpd = run ? 3.5f : 4.2f;
+    return true;
+}
+
+// Every event of the mode change clip makes sure the weapons are where the mode wants them; its end goes on to the
+// second half of a blade / musket switch.
+void Character::ModeClipEvent(bool ended, Animation *animation)
+{
+    switch (modeClip)
+    {
+    case ModeClip::drawBlade:
+        if (fightMode == FightMode::blade)
+            BladeTo(true);
+        break;
+    case ModeClip::sheatheBlade:
+        if (fightMode == FightMode::peace || toMusket)
+            BladeTo(false);
+        break;
+    case ModeClip::drawMusket:
+        if (fightMode == FightMode::musket && !toBlade)
+            MusketTo(true);
+        break;
+    case ModeClip::sheatheMusket:
+        if (fightMode != FightMode::musket || toBlade)
+            MusketTo(false);
+        break;
+    case ModeClip::none:
+        return;
+    }
+    if (!ended)
+        return;
+    const ModeClip clip = modeClip;
+    modeClip = ModeClip::none;
+    modeClipDir = MoveDir::none;
+    priorityAction.SetName(nullptr);
+    animation->Player(0).Pause();
+    animation->Player(0).SetPosition(1.0f);
+    switch (clip)
+    {
+    case ModeClip::sheatheBlade:
+        if (toMusket)
+        {
+            RebuildActions(true, true);
+            DrawOrSheatheMusket(true, true);
+        }
+        break;
+    case ModeClip::drawMusket:
+        RebuildActions(fightMode == FightMode::musket, true);
+        break;
+    case ModeClip::sheatheMusket:
+        if (toBlade)
+        {
+            RebuildActions(false, true);
+            DrawOrSheatheBlade(true, true);
+        }
+        else
+            RebuildActions(fightMode == FightMode::musket, true);
+        break;
+    default:
+        break;
+    }
+}
+
+// The musket's own clip events; true when the event was one of them.
+bool Character::ModeAnimationEvent(const char *eventName)
+{
+    if (storm::iEquals(eventName, "Musket to belt"))
+        MusketTo(false);
+    else if (storm::iEquals(eventName, "Musket to hand"))
+        MusketTo(true);
+    else if (storm::iEquals(eventName, "Musket to blade"))
+    {
+        if (toBlade)
+        {
+            RebuildActions(false, true);
+            DrawOrSheatheBlade(true, true);
+        }
+    }
+    else if (storm::iEquals(eventName, "Blade to musket"))
+    {
+        if (toMusket)
+            DrawOrSheatheMusket(true, true);
+    }
+    else
+        return false;
+    return true;
+}
+
+void Character::BladeTo(bool hand)
+{
+    const int32_t msg = hand ? MSG_BLADE_HAND : MSG_BLADE_BELT;
+    core.Send_Message(blade, "ll", msg, 0);
+    core.Send_Message(blade, "ll", msg, 1);
+}
+
+void Character::MusketTo(bool hand)
+{
+    core.Send_Message(blade, "l", hand ? MSG_MUSKET_HAND : MSG_MUSKET_BELT);
+}
+
+// The default actions with or without the musket tag; the scripts set theirs on Event_SetAnimations.
+void Character::RebuildActions(bool musket, bool replay)
+{
+    musketActions = musket;
+    core.Event("Event_SetAnimations", "is", GetId(), musket ? kMusketTag.data() : "");
+    if (replay)
+    {
+        curMove = nullptr;
+        curIdleIndex = -1;
+    }
+    if (ATTRIBUTES *actions = AttributesPointer ? AttributesPointer->GetAttributeClass("actions") : nullptr)
+        AttributeChanged(actions);
+}

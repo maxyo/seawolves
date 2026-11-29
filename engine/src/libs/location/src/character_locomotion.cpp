@@ -23,26 +23,32 @@ void Character::ReadDirectionalActions(ATTRIBUTES *actions)
     const auto read = [actions](ActionMove &am, const std::string &attribute) {
         am.SetName(actions->GetAttribute(attribute.c_str()));
     };
+    // In musket mode the fight rows take the musket's clips: the scripts name them without the tag.
+    const auto readFight = [this, actions](ActionMove &am, const std::string &attribute) {
+        const char *name = actions->GetAttribute(attribute.c_str());
+        am.SetName(name && musketActions ? (std::string(name) + std::string(kMusketTag)).c_str() : name);
+    };
     for (size_t g = 0; g < kGaits; g++)
         for (size_t d = 0; d < kMoveDirs; d++)
         {
             const auto gait = static_cast<Gait>(g);
             const auto dir = static_cast<MoveDir>(d + 1);
-            for (size_t f = 0; f < 2; f++)
-            {
-                read(t.move[f][g][d], moveAttribute(f != 0, gait, dir));
-                read(t.start[f][g][d], startAttribute(f != 0, gait, dir));
-            }
+            read(t.move[0][g][d], moveAttribute(false, gait, dir));
+            read(t.start[0][g][d], startAttribute(false, gait, dir));
+            readFight(t.move[1][g][d], moveAttribute(true, gait, dir));
+            readFight(t.start[1][g][d], startAttribute(true, gait, dir));
             for (size_t s = 0; s < kStopSteps; s++)
                 read(t.stop[g][d][s], stopAttribute(gait, dir, s));
         }
-    for (size_t f = 0; f < 2; f++)
-        for (size_t d = 0; d < kStairsDirs; d++)
-            for (size_t u = 0; u < 2; u++)
-                read(t.stairs[f][d][u], stairsAttribute(f != 0, d, u == 0));
+    for (size_t d = 0; d < kStairsDirs; d++)
+        for (size_t u = 0; u < 2; u++)
+        {
+            read(t.stairs[0][d][u], stairsAttribute(false, d, u == 0));
+            readFight(t.stairs[1][d][u], stairsAttribute(true, d, u == 0));
+        }
     for (size_t axe = 0; axe < 2; axe++)
         for (size_t d = 0; d < kMoveDirs; d++)
-            read(t.block[axe][d], blockAttribute(axe != 0, static_cast<MoveDir>(d + 1)));
+            readFight(t.block[axe][d], blockAttribute(axe != 0, static_cast<MoveDir>(d + 1)));
 }
 
 void Character::UpdateDirectionalData(Animation *a)
@@ -80,6 +86,8 @@ MoveDir Character::BlockDir() const
 
 MoveDir Character::TravelDir() const
 {
+    if (modeClip != ModeClip::none && priorityAction.name)
+        return modeClipDir;
     if (fgtCurType == fgt_block && fgtCurIndex > 0)
         return static_cast<MoveDir>(fgtCurIndex);
     return stride.dir;
@@ -137,7 +145,7 @@ Gait Character::DirectionalGait(MoveDir dir) const
 Character::ActionMove *Character::DirectionalClip()
 {
     auto &t = *directional;
-    const size_t f = isFight ? 1 : 0, d = dirIndex(stride.dir);
+    const size_t f = IsFight() ? 1 : 0, d = dirIndex(stride.dir);
     size_t g = static_cast<size_t>(DirectionalGait(stride.dir));
     if (movecs <= CHARACTER_COS_STAIR && stride.phase != StridePhase::stopping)
         return &t.stairs[f][stairsIndex(stride.dir)][isUp ? 0 : 1];
@@ -159,12 +167,12 @@ bool Character::StepStride()
 {
     auto &t = *directional;
     const MoveDir wanted = isMove ? wantDir : MoveDir::none;
-    const size_t f = isFight ? 1 : 0;
+    const size_t f = IsFight() ? 1 : 0;
     const size_t g = static_cast<size_t>(DirectionalGait(wanted != MoveDir::none ? wanted : stride.dir));
     // Walking starts and stops at once, and a fight has no stop clips: the games' animation sets have none.
     const bool clips = g != static_cast<size_t>(Gait::walk);
     const bool hasStart = clips && wanted != MoveDir::none && t.start[f][g][dirIndex(wanted)].inAnimation;
-    const bool hasStop = clips && !isFight && stride.dir != MoveDir::none &&
+    const bool hasStop = clips && !IsFight() && stride.dir != MoveDir::none &&
                          t.stop[g][dirIndex(stride.dir)][stopStepAfter(stride.lastStep)].inAnimation;
     stride.want(wanted, hasStart, hasStop);
     return stride.phase != StridePhase::still;

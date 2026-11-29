@@ -99,14 +99,14 @@ void Player::Move(float dltTime)
             core.Send_Message(effects, "s", "SGInited");
             tuner.alpha = 0.0f;
             tuner.camAlpha = 0.0f;
-            isFight = true;
+            fightMode = storm::location::FightMode::blade;
         }
         else
         {
             core.Send_Message(effects, "s", "SGRelease");
             tuner.alpha = 1.0f;
             tuner.camAlpha = 1.0f;
-            isFight = false;
+            fightMode = storm::location::FightMode::peace;
         }
     }
 
@@ -155,6 +155,8 @@ void Player::Move(float dltTime)
                 isSetBlock = false;
                 SetFightMode(!IsFight());
             }
+            else if (isMusketSet && IsSwitchFightMode())
+                SwitchWeapon();
             if (IsFight())
             {
                 const auto classic = ClassicStrike();
@@ -240,7 +242,7 @@ void Player::Move(float dltTime)
         {
             tuner.alpha = 0.0f;
             tuner.camAlpha = 0.0f;
-            isFight = true;
+            fightMode = storm::location::FightMode::blade;
             if (kSMReload >= 1.0f)
                 if (IsFire())
                     FireFromShootgun();
@@ -345,7 +347,7 @@ void Player::SetSaveData(ATTRIBUTES *sdata)
 {
     if (!sdata)
         return;
-    sdata->SetAttributeUseDword("isFight", isFight);
+    sdata->SetAttributeUseDword("isFight", IsFight());
 }
 
 // Restore parameters
@@ -355,7 +357,7 @@ void Player::GetSaveData(ATTRIBUTES *sdata)
         return;
     if (task.task == npct_none)
     {
-        SetFightMode(sdata->GetAttributeAsDword("isFight", isFight) != 0, false);
+        SetFightMode(sdata->GetAttributeAsDword("isFight", IsFight()) != 0, false);
     }
 }
 
@@ -638,6 +640,29 @@ bool Player::IsChangeFightMode()
     return (cs.state == CST_ACTIVATED);
 }
 
+bool Player::IsSwitchFightMode()
+{
+    CONTROL_STATE cs;
+    core.Controls->GetControlState("ChrSwitchFightMode", cs);
+    return cs.state == CST_ACTIVATED;
+}
+
+// Out of a fight the blade / musket switch only picks the weapon drawn next.
+void Player::SwitchWeapon()
+{
+    const auto next = storm::location::otherWeapon(PriorityMode());
+    if (!IsFight())
+    {
+        if (AttributesPointer)
+            AttributesPointer->SetAttributeUseDword("PriorityMode", static_cast<uint32_t>(next));
+    }
+    else if (!priorityAction.name && !isJump)
+    {
+        isSetBlock = false;
+        RequestFightMode(next, true);
+    }
+}
+
 // Find an attacking enemy
 Player *Player::FindAttackCharacter()
 {
@@ -673,12 +698,12 @@ Player *Player::FindAttackCharacter()
         }
         if (isFgt)
         {
-            if (!chr->isFight)
+            if (!chr->IsFight())
                 continue;
         }
         else
         {
-            if (chr->isFight)
+            if (chr->IsFight())
             {
                 j = -1;
                 isFgt = true;

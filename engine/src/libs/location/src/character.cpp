@@ -29,8 +29,6 @@
 #define CHARACTER_WAIT_AFTER_DEAD 6.0f //
 
 
-#define CHARACTER_NORM_TO_FIGHT "Normal to fight"
-#define CHARACTER_FIGHT_TO_NORM "Fight to normal"
 #define CHARACTER_FIGHT_GUNBELT "To belt"
 #define CHARACTER_FIGHT_GUNHAND "To hand"
 #define CHARACTER_FIGHT_GUNFIRE "Fire"
@@ -559,7 +557,6 @@ Character::Character()
     isBack = false;
     isRun = false;
     isRunDisable = false;
-    isFight = false;
     isDialog = false;
     isTurn = 0.0f;
     isFightWOWps = false;
@@ -1436,72 +1433,6 @@ void Character::SetRunMode(bool _isRun)
     isRun = _isRun;
 }
 
-// Set combat mode
-bool Character::SetFightMode(bool _isFight, bool isPlayAni)
-{
-    UpdateWeapons();
-    if (lockFightMode)
-        return isFight;
-    if (!isFightWOWps)
-    {
-        if (!isBladeSet)
-            return isFight;
-    }
-    if (isFight == _isFight)
-        return isFight;
-    if (priorityAction.name)
-        return isFight;
-    if (isSwim)
-        return isFight;
-    if (!IsFightEnable())
-    {
-        if (!isFight)
-            return false;
-        _isFight = false;
-    }
-    isNFHit = false;
-    const bool old = isFight;
-    isFight = _isFight;
-    if (isFight)
-    {
-        radius = radiusFgt;
-        if (isPlayAni)
-        {
-            if (!SetPriorityAction(CHARACTER_NORM_TO_FIGHT))
-            {
-                core.Send_Message(blade, "ll", MSG_BLADE_HAND, 0);
-                core.Send_Message(blade, "ll", MSG_BLADE_HAND, 1);
-            }
-        }
-        else
-        {
-            core.Send_Message(blade, "ll", MSG_BLADE_HAND, 0);
-            core.Send_Message(blade, "ll", MSG_BLADE_HAND, 1);
-        }
-    }
-    else
-    {
-        radius = radiusNrm;
-        if (isPlayAni)
-        {
-            if (!SetPriorityAction(CHARACTER_FIGHT_TO_NORM))
-            {
-                core.Send_Message(blade, "ll", MSG_BLADE_BELT, 0);
-                core.Send_Message(blade, "ll", MSG_BLADE_BELT, 1);
-            }
-        }
-        else
-        {
-            core.Send_Message(blade, "ll", MSG_BLADE_HAND, 0);
-            core.Send_Message(blade, "ll", MSG_BLADE_HAND, 1);
-        }
-        fgtCurType = fgtSetType = fgt_none;
-        fgtCurIndex = fgtSetIndex = -1;
-    }
-    core.Event("Character_ChangeFightMode", "ll", isFight, old);
-    return old;
-}
-
 // Check if can switch to combat mode
 bool Character::IsFightEnable() const
 {
@@ -1537,7 +1468,7 @@ void Character::Attack(Character *enemy, FightAction type)
         return;
     if (isSwim)
         return;
-    if (!isFight)
+    if (!IsFight())
         return;
     if (type < fgt_attack_fast || type > fgt_attack_feintc)
         return;
@@ -1721,7 +1652,7 @@ void Character::Block()
 {
     if (isSwim)
         return;
-    if (!isFight)
+    if (!IsFight())
         return;
     if (fgtCurType != fgt_blockhit && fgtSetType != fgt_blockhit && fgtCurType != fgt_blockbreak &&
         fgtSetType != fgt_blockbreak)
@@ -1739,7 +1670,7 @@ void Character::Parry()
         return;
     if (isSwim)
         return;
-    if (!isFight)
+    if (!IsFight())
         return;
     fgtSetType = fgt_parry;
 
@@ -1778,7 +1709,7 @@ void Character::Recoil()
         return;
     if (isSwim)
         return;
-    if (!isFight)
+    if (!IsFight())
         return;
     if (recoilWait > 0.0f)
         return;
@@ -1997,7 +1928,7 @@ bool Character::IsGunLoad() const
 {
     if (!isGunSet)
         return false;
-    if (!isFight || liveValue < 0 || deadName)
+    if (!IsFight() || liveValue < 0 || deadName)
         return false;
     // Ask the script about the possibility of shooting
     VDATA *vd = core.Event("Location_CharacterIsFire", "i", GetId());
@@ -2023,7 +1954,7 @@ void Character::Dead()
     DelSavePosition(false);
     int32_t num = numActionDead;
     ActionDead *dead = actionDead;
-    if (isFight)
+    if (IsFight())
     {
         num = numActionFightDead;
         dead = actionFightDead;
@@ -2484,7 +2415,7 @@ void Character::Update(float dltTime)
     }
 
     // Updating bars
-    if (isPlayerEnemy && isFight && !IsDead())
+    if (isPlayerEnemy && IsFight() && !IsDead())
     {
         enemyBarsAlpha += dltTime * 2.0f;
         if (enemyBarsAlpha > 1.0f)
@@ -2579,7 +2510,7 @@ void Character::Update(float dltTime)
         isSlide = ptc.isSlide;
         if (ptc.isSlide && isEnableJump)
         {
-            if (fall.name && !isFight && !priorityAction.name)
+            if (fall.name && !IsFight() && !priorityAction.name)
             {
                 if (TestJump(curPos + glm::vec3(0.001f * sinf(ay), -0.001f, 0.001f * cosf(ay))))
                 {
@@ -2722,7 +2653,7 @@ void Character::Update(float dltTime)
         }
         storm::math::pos(signMdl->mtx) = curPos;
         const bool shown = !location->AttributesPointer->GetAttributeAsDword("landQuestMarksHidden", 0) &&
-                           !isFight && !deadName && liveValue >= 0;
+                           !IsFight() && !deadName && liveValue >= 0;
         if (shown != signShown)
         {
             signShown = shown;
@@ -2858,28 +2789,8 @@ void Character::ActionEvent(const char *actionName, Animation *animation, int32_
     isTurnLock = false;
     if (priorityAction.name && storm::iEquals(actionName, priorityAction.name))
     {
-        if (storm::iEquals(priorityAction.name, CHARACTER_NORM_TO_FIGHT))
-        {
-            core.Send_Message(blade, "ll", MSG_BLADE_HAND, 0);
-            core.Send_Message(blade, "ll", MSG_BLADE_HAND, 1);
-            if (event == ae_end)
-            {
-                priorityAction.SetName(nullptr);
-                animation->Player(0).Pause();
-                animation->Player(0).SetPosition(1.0f);
-            }
-        }
-        else if (storm::iEquals(priorityAction.name, CHARACTER_FIGHT_TO_NORM))
-        {
-            core.Send_Message(blade, "ll", MSG_BLADE_BELT, 0);
-            core.Send_Message(blade, "ll", MSG_BLADE_BELT, 1);
-            if (event == ae_end)
-            {
-                priorityAction.SetName(nullptr);
-                animation->Player(0).Pause();
-                animation->Player(0).SetPosition(1.0f);
-            }
-        }
+        if (modeClip != storm::location::ModeClip::none)
+            ModeClipEvent(event == ae_end, animation);
         else if (shot.name && storm::iEquals(priorityAction.name, shot.name))
         {
             core.Send_Message(blade, "l", MSG_BLADE_GUNBELT);
@@ -2948,6 +2859,8 @@ void Character::ActionEvent(Animation *animation, int32_t playerIndex, const cha
     const char *actionName = animation->Player(playerIndex).GetAction();
     const char *alliace = nullptr;
     if (!actionName)
+        return;
+    if (ModeAnimationEvent(eventName))
         return;
     if (storm::iEquals(eventName, "LStep"))
     {
@@ -3098,16 +3011,8 @@ void Character::ActionEvent(Animation *animation, int32_t playerIndex, const cha
             }
             else if (priorityAction.name && storm::iEquals(actionName, priorityAction.name))
             {
-                if (storm::iEquals(priorityAction.name, CHARACTER_NORM_TO_FIGHT))
-                {
-                    core.Send_Message(blade, "ll", MSG_BLADE_HAND, 0);
-                    core.Send_Message(blade, "ll", MSG_BLADE_HAND, 1);
-                }
-                else if (storm::iEquals(priorityAction.name, CHARACTER_FIGHT_TO_NORM))
-                {
-                    core.Send_Message(blade, "ll", MSG_BLADE_BELT, 0);
-                    core.Send_Message(blade, "ll", MSG_BLADE_BELT, 1);
-                }
+                if (modeClip != storm::location::ModeClip::none)
+                    ModeClipEvent(false, animation);
                 else if (shot.name && storm::iEquals(priorityAction.name, shot.name))
                 {
                     if (eventName)
@@ -3666,7 +3571,7 @@ uint32_t Character::zExMessage(MESSAGE &message)
     if (storm::iEquals(msg, "IsSetMusket"))
         return isMusketSet;
     if (storm::iEquals(msg, "IsMusMode"))
-        return 0; // no musket fighting mode
+        return fightMode == storm::location::FightMode::musket;
     if (storm::iEquals(msg, "ForcedStopMove"))
     {
         forcedStopMove = true;
@@ -3690,13 +3595,9 @@ uint32_t Character::zExMessage(MESSAGE &message)
             return -1;
         }
         if (storm::iEquals(msg, "SetFightMode"))
-        {
-            return SetFightMode(message.Long() != 0, false);
-        }
+            return ChangeFightMode(static_cast<storm::location::FightMode>(message.Long()), true, false);
         if (storm::iEquals(msg, "ChangeFightMode"))
-        {
-            return SetFightMode(message.Long() != 0, true);
-        }
+            return ChangeFightMode(static_cast<storm::location::FightMode>(message.Long()), true, true);
         if (storm::iEquals(msg, "FindForvardLocator"))
         {
             // Group name
@@ -3756,9 +3657,7 @@ uint32_t Character::zExMessage(MESSAGE &message)
             return 1;
         }
         if (storm::iEquals(msg, "CheckFightMode"))
-        {
-            return isFight;
-        }
+            return static_cast<uint32_t>(fightMode);
         if (storm::iEquals(msg, "IsActive"))
         {
             return isActiveState;
@@ -3802,9 +3701,8 @@ uint32_t Character::zExMessage(MESSAGE &message)
 
 std::optional<uint32_t> Character::zExMessageCaribbeanLegend(const std::string &msg, MESSAGE &message)
 {
-    // A musket is carried and drawn, but this engine has no musket fighting mode: never changing to it.
     if (storm::iEquals(msg, "IsValidChangeMode"))
-        return 0;
+        return CanChangeFightMode();
     if (storm::iEquals(msg, "SetMusketer"))
     {
         musketerByCommand = message.Long() != 0;
@@ -4331,7 +4229,7 @@ void Character::UpdateAnimation()
     else
     {
         isSetPriorityAction = false;
-        if (!isFight)
+        if (!IsFight())
         {
             if (isNFHit)
             {
@@ -5269,6 +5167,7 @@ bool Character::SetPriorityAction(const char *action)
     if (!a)
         return false;
     isResetAutoAction = true;
+    modeClip = storm::location::ModeClip::none;
     priorityAction.SetName(action);
     priorityAction.tblend = 0.0f;
     priorityActionMoveSpd = 0.0f;

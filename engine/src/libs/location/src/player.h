@@ -58,6 +58,8 @@ class Player : public NPCharacter
     bool IsDoAttackFeint();
     bool IsFire();
     bool IsChangeFightMode();
+    bool IsSwitchFightMode();
+    void SwitchWeapon();
 
     // Find an attacking enemy
     Player *FindAttackCharacter();
