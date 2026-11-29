@@ -74,8 +74,15 @@ vec4 ffFinishAt(vec4 color, vec4 fog, vec2 uv0, vec3 specular, vec2 fragCoord)
 #endif
     if (u_ffFs[3].y > 0.5) color.rgb += specular;
     float mode = u_ffFs[1].w;
+    // The device's fog colour is light times the exposure (the encoded programs fog in light); a display colour, as
+    // it mixes in here, is the root of its light without the exposure, which fxSceneOut gives back.
+    vec3 fogColor = u_ffFs[1].rgb;
+#ifndef FF_SCENE_ENCODED
+    if (u_fxSceneOut.x > 0.0)
+        fogColor = sqrt(max(fogColor, vec3(0.0, 0.0, 0.0)) / u_fxSceneOut.x);
+#endif
     if (mode > 4.5)
-        color.rgb = fxAerialFog(color.rgb, u_ffFs[1].rgb, u_ffFs[2].z, fog.x, fog.w, u_ffFs[2].xy);
+        color.rgb = fxAerialFog(color.rgb, fogColor, u_ffFs[2].z, fog.x, fog.w, u_ffFs[2].xy);
     else if (mode > 0.5)
     {
         float f;
@@ -84,7 +91,7 @@ vec4 ffFinishAt(vec4 color, vec4 fog, vec2 uv0, vec3 specular, vec2 fragCoord)
         else if (mode < 2.5) f = exp(-(u_ffFs[2].z * d) * (u_ffFs[2].z * d));
         else if (mode < 3.5) f = (u_ffFs[2].y - d) / max(u_ffFs[2].y - u_ffFs[2].x, 1e-6);
         else f = d;
-        color.rgb = mix(u_ffFs[1].rgb, color.rgb, clamp(f, 0.0, 1.0));
+        color.rgb = mix(fogColor, color.rgb, clamp(f, 0.0, 1.0));
     }
 #ifndef FF_SCENE_ENCODED
     color.rgb = fxSceneOut(color.rgb);

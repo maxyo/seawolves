@@ -52,6 +52,13 @@ uint32_t encoded(float exposure)
     const glm::vec3 e = glm::sqrt(glm::clamp(fx::CompressHdr(c * c, exposure), 0.0f, 1.0f)) * 255.0f + 0.5f;
     return 0xFF000000u | uint32_t(e.x) << 16 | uint32_t(e.y) << 8 | uint32_t(e.z);
 }
+// A light already times the exposure (the device's fog colour) as the material programs write it.
+uint32_t encoded_light(uint32_t argb)
+{
+    const glm::vec3 c(channel(argb, 16) / 255.0f, channel(argb, 8) / 255.0f, channel(argb, 0) / 255.0f);
+    const glm::vec3 e = glm::sqrt(glm::clamp(fx::CompressHdr(c, 1.0f), 0.0f, 1.0f)) * 255.0f + 0.5f;
+    return 0xFF000000u | uint32_t(e.x) << 16 | uint32_t(e.y) << 8 | uint32_t(e.z);
+}
 } // namespace
 
 int main()
@@ -83,7 +90,8 @@ int main()
         check(d.GetRenderTarget(0, &back), "GetRenderTarget");
 
         // The quad over `into` (the scene picture or another target) under `environment`; the middle pixel.
-        const auto draw = [&](shim::Surface *into, const environment::State &environment) {
+        // fog: 0 none, else the device's fog colour (D3DRS_FOGCOLOR) covering the whole quad.
+        const auto draw = [&](shim::Surface *into, const environment::State &environment, uint32_t fog = 0) {
             uint32_t shown = 0;
             for (int frame = 0; frame < 3; ++frame) // the first frames may build the programs
             {
@@ -101,7 +109,12 @@ int main()
                 d.SetRenderState(D3DRS_LIGHTING, FALSE);
                 d.SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
                 d.SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
-                d.SetRenderState(D3DRS_FOGENABLE, FALSE);
+                d.SetRenderState(D3DRS_FOGENABLE, fog != 0);
+                d.SetRenderState(D3DRS_FOGTABLEMODE, D3DFOG_LINEAR);
+                d.SetRenderState(D3DRS_FOGCOLOR, fog);
+                const float fog_start = 0.0f, fog_end = 0.0f; // the whole quad in the fog
+                d.SetRenderState(D3DRS_FOGSTART, *reinterpret_cast<const DWORD *>(&fog_start));
+                d.SetRenderState(D3DRS_FOGEND, *reinterpret_cast<const DWORD *>(&fog_end));
                 d.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
                 d.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_DIFFUSE);
                 d.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
@@ -142,6 +155,12 @@ int main()
         expect("the same at night's exposure", draw(back, hours), encoded(3.36f));
         expect("a game lit by its hours, another target", draw(target, hours), kColor);
         expect("the scripts' weather, the scene picture", draw(back, environment::State{}), kColor);
+        // The device's fog colour is light times the exposure (environment_weather.cpp), the scene picture holds it
+        // so; the scripts' weather draws it as it is.
+        constexpr uint32_t kFog = 0xFFC06030;
+        hours.exposure = 1.5f;
+        expect("a fogged pixel of a game lit by its hours", draw(back, hours, kFog), encoded_light(kFog));
+        expect("a fogged pixel of the scripts' weather", draw(back, environment::State{}, kFog), kFog);
 
         target->Release();
         readback->Release();
