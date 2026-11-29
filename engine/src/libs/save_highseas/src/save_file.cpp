@@ -3,8 +3,9 @@
 #include <zlib.h>
 #include <zstd.h>
 
-#include <algorithm>
 #include <cstring>
+#include <string_view>
+#include <unordered_set>
 
 namespace storm::save_highseas
 {
@@ -118,6 +119,7 @@ bool readDescription(const std::vector<char> &bytes, Description &description, E
     if (text.empty() || text.back() != '\0' || text.find('\0') != text.size() - 1)
         return fail(Problem::DescriptionText, 8, "the text does not end with its only zero byte");
     description.entries.clear();
+    std::unordered_set<std::string_view> keys;
     std::string_view lines = text.substr(0, text.size() - 1);
     while (!lines.empty())
     {
@@ -127,10 +129,9 @@ bool readDescription(const std::vector<char> &bytes, Description &description, E
         const size_t lineAt = static_cast<size_t>(line.data() - bytes.data());
         if (equals == std::string_view::npos || equals == 0)
             return fail(Problem::NotKeyValue, lineAt, "line '" + std::string(line) + "' is not key=value");
-        const std::string key(line.substr(0, equals));
-        if (std::any_of(description.entries.begin(), description.entries.end(),
-                        [&](const auto &entry) { return entry.first == key; }))
-            return fail(Problem::DuplicateKey, lineAt, "key '" + key + "' is written twice");
+        const auto key = line.substr(0, equals);
+        if (!keys.insert(key).second)
+            return fail(Problem::DuplicateKey, lineAt, "key '" + std::string(key) + "' is written twice");
         description.entries.emplace_back(key, line.substr(equals + 1));
         lines = end == std::string_view::npos ? std::string_view() : lines.substr(end + 1);
     }

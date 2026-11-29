@@ -6,6 +6,7 @@
 
 #include <catch2/catch.hpp>
 
+#include <chrono>
 #include <cmath>
 #include <functional>
 #include <limits>
@@ -417,6 +418,32 @@ TEST_CASE("a description the reader cannot take is refused")
     Writer noZero;
     noZero.Raw(uint32_t{3}).Raw(uint32_t{0}).Raw('a').Raw('=').Raw('1');
     CHECK(refusal(noZero.bytes) == hs::Problem::DescriptionText);
+}
+
+// A save list reads the description of every file: its time must grow with the number of keys, not its square.
+TEST_CASE("a description of many keys is read in time linear in their number")
+{
+    const auto seconds = [](size_t keys) {
+        std::string lines;
+        for (size_t key = 0; key < keys; ++key)
+            lines += "key" + std::to_string(key) + "=v\r";
+        const Bytes file = File(StateWith(0, [](Writer &) {}), Description(lines, {}), Pack::Zlib, Pack::Zlib);
+        double best = 1e9;
+        for (int run = 0; run < 3; ++run)
+        {
+            hs::Description description;
+            hs::Error error;
+            const auto start = std::chrono::steady_clock::now();
+            REQUIRE(hs::parseDescription(file, description, error));
+            best = std::min(best, std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count());
+            REQUIRE(description.entries.size() == keys);
+        }
+        return best;
+    };
+    // Eight times the keys: about eight times the time when linear, 64 when quadratic.
+    const double small = seconds(5000), large = seconds(40000);
+    INFO("5,000 keys " << small << " s, 40,000 keys " << large << " s");
+    CHECK(large < 24 * small);
 }
 
 TEST_CASE("every prefix of a file, of its state and of its description is refused")
