@@ -2131,6 +2131,7 @@ bool DATA::CompareAndSetResult(DATA *pV, S_TOKEN_TYPE op)
         pV->GetType() == VAR_STRING)
     {
         DATA number;
+        number.SetVCompiler(pVCompiler); // SetFloat reports a NaN through the compiler
         number.SetFloat(storm::script::WideNumbers::comparedText(pV->sValue));
         return CompareAndSetResult(&number, op);
     }
