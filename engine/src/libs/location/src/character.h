@@ -778,7 +778,7 @@ class Character : public Entity
     float camRotMax;          // Maximum turning time
     float strafeAngle;        // Strafe angle
     float strafeVel;          // Strafe in place
-    entid_t enemyAttack;      // Who do we focus on during the attack
+    entid_t enemyAttack{};      // Who do we focus on during the attack
 
     // Table of the possibility of changing one action by another
     static uint8_t fightTbl[fgt_max][fgt_max];
@@ -795,25 +795,27 @@ class Character : public Entity
     Detector *detector[64];
     int32_t numDetectors;
 
+    // The entities a character owns start empty: it erases them before making new ones, and an unset id would
+    // erase whatever entity holds that id (a location's model, then null in its model array).
     // Character model
-    entid_t mdl;
+    entid_t mdl{};
     // Shadow
     // Saber
-    entid_t blade;
+    entid_t blade{};
     bool isBladeSet;
     bool isGunSet;
     // The sea
-    entid_t sea;
+    entid_t sea{};
 
-    entid_t effects;
+    entid_t effects{};
     // Anchored sign model
-    entid_t sign;
+    entid_t sign{};
     std::string signName;
     bool signShown = false; // the sign is in the realize layer
     std::string signTechniqueName;
 
     // Circles on the water
-    entid_t waterrings;
+    entid_t waterrings{};
     float stepsRate;
 
     // If set, do not remove from supervisor
@@ -858,7 +860,7 @@ class Character : public Entity
     int32_t eventId = {};
 
     HeadLookState curHeadLookState;
-    entid_t headLookChrTarget;
+    entid_t headLookChrTarget{};
     glm::vec3 headLookPointTarget;
     float curHeadAX;
     float curHeadAY;
