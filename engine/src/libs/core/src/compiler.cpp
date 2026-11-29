@@ -6167,6 +6167,8 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
                 }
                 else
                 {
+                    // the referenced value, so that the conversions below do not write into the variable
+                    ExpressionResult.RefConvert();
                     // 2 signs precision --------------------------------
                     if (ExpressionResult.GetType() == VAR_FLOAT)
                     {
