@@ -289,8 +289,12 @@ void COMPILER::SetError(const char *data_PTR, ...)
     case CS_RUNTIME:
         if (FindErrorSource())
         {
-            origin = {DebugSourceFileName, static_cast<int>(DebugSourceLine + 1)};
-            sprintf_s(ErrorBuffer, "RUNTIME ERROR in %s(%d): %s", DebugSourceFileName, origin.line, LogBuffer);
+            sprintf_s(ErrorBuffer, "RUNTIME ERROR in %s(%d): %s", DebugSourceFileName, DebugSourceLine + 1, LogBuffer);
+            // without debug information the instruction is placed only in its segment
+            if (errorSourceFileFound_)
+                origin = {DebugSourceFileName, static_cast<int>(DebugSourceLine + 1)};
+            else
+                origin = {SegmentTable[GetSegmentIndex(RunningSegmentID)].name, 0};
         }
         else
             sprintf_s(ErrorBuffer, "RUNTIME ERROR in %s: %s", RuntimeErrorPlace().c_str(), LogBuffer);
@@ -580,6 +584,7 @@ bool COMPILER::FindErrorSource()
     uint32_t ip = 0;
     DebugSourceLine = 0;
     file_line_offset = 0;
+    errorSourceFileFound_ = false;
     const char *pCodeBase = SegmentTable[segment_index].code.data();
     do
     {
@@ -614,6 +619,7 @@ bool COMPILER::FindErrorSource()
             index += file_name_size;
             DebugSourceFileName[file_name_size] = 0;
             DebugSourceLine = DSL_INI_VALUE;
+            errorSourceFileFound_ = true;
             break;
         }
         ip += token_data_size; // step to next instruction

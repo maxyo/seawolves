@@ -508,6 +508,7 @@ private:
     bool bScriptTrace;
     bool bWriteCodeFile;
     bool bDebugInfo;
+    bool errorSourceFileFound_ = false; // FindErrorSource met the instruction's file (debug information)
     char DebugSourceFileName[MAX_PATH];
     char gs[MAX_PATH];
     uint32_t DebugSourceLine;
