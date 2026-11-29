@@ -93,6 +93,7 @@ struct Fixture
     std::string screen = "test_screen";
     std::deque<storm::ui::Action> actions;
     std::vector<std::string> focused; // MSG_INTERFACE_NEW_CURRENT_NODE targets
+    std::vector<std::string> clicks;  // the events raised (their arguments go unread)
 
     Fixture()
     {
@@ -103,11 +104,13 @@ struct Fixture
             focused.push_back(arguments.at(1));
             return 0;
         };
+        fake.event = [this](std::string_view name) { clicks.emplace_back(name); };
     }
     ~Fixture()
     {
         fake.entityAttributes.clear();
         fake.message = nullptr;
+        fake.event = nullptr;
     }
     std::vector<MobileWidget> collect()
     {
@@ -384,7 +387,9 @@ TEST_CASE("trade rows are acted on only with the identity of the good and its ow
         CHECK(live[0].enabled);
         CHECK_FALSE(f.apply(0, "select", "")); // no unversioned select for a trade table
         CHECK_FALSE(f.apply(0, "activate", ""));
+        f.clicks.clear();
         CHECK(f.apply(0, "select", id));
+        CHECK(f.clicks == std::vector<std::string>{"OnTableClick"}); // the click the scripts know follows the select
         const int activated = f.table.activated;
         CHECK(f.apply(0, "activate", id));
         CHECK(f.table.activated == activated); // an activation is queued, not run
