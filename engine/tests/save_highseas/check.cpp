@@ -331,6 +331,55 @@ TEST_CASE("a refusal quotes at most a short, printable piece of the file")
     check(text(File(StateWith(0, [](Writer &) {}), Description(name + "\r", {}))));
 }
 
+// The layout of the game's older builds: no flag 0x10 and no observer list on the attributes.
+TEST_CASE("a state of the older layout reads back")
+{
+    hs::SaveFile save;
+    REQUIRE(Parse(File(EveryKind(false)), save) == "");
+    const auto &object = Elements<hs::Object>(save.state, "o").at(0);
+    CHECK(Find(save.state, "o").value.flags == (0x8 | 0x2));
+    CHECK(object.root.children.size() == 6);
+    CHECK(object.root.children[1].text.view() == "2500");
+    CHECK(save.events.handlers.at(0).handlers.at(0).function.view() == "fn");
+}
+
+// Lengths, counts and indexes from 254 up take the three-byte form fe + u16.
+TEST_CASE("three-byte vdwords read back")
+{
+    const std::string text(300, 't');
+    hs::SaveFile save;
+    REQUIRE(Parse(File(StateWith(
+                      3,
+                      [&](Writer &w) {
+                          w.String("s").Single(String).String(text);
+                          w.String("o").Single(Object).Raw(uint64_t{0}).Attribute(300, Code("hppr"), std::nullopt);
+                          for (int i = 0; i < 300; ++i)
+                              w.Attribute(0, Code(""), "v");
+                          w.String("r").Single(Ref).VDword(kByName).VDword(40000).String("s");
+                      })),
+                  save) == "");
+    CHECK(Elements<hs::Text>(save.state, "s").at(0).view() == text);
+    CHECK(Elements<hs::Object>(save.state, "o").at(0).root.children.size() == 300);
+    CHECK(Elements<hs::Reference>(save.state, "r").at(0).element == 40000);
+    CHECK(save.state.names[Elements<hs::Object>(save.state, "o").at(0).root.name].view() == "hppr");
+}
+
+TEST_CASE("each element of a wild bool array takes a wild id")
+{
+    hs::SaveFile save;
+    REQUIRE(
+        Parse(File(StateWith(
+                  2,
+                  [](Writer &w) {
+                      w.String("w").Single(Ref).VDword(kInline).Array(Bool, 2, kWild).Raw(int64_t{0}).Raw(int64_t{1});
+                      w.String("r").Single(Ref).VDword(kEarlier).VDword(2);
+                  })),
+              save) == "");
+    const auto slot = save.state.wild.at(Elements<hs::Reference>(save.state, "r").at(0).wild);
+    CHECK(slot.element == 1);
+    CHECK(std::get<std::vector<bool>>(save.state.inlineValues.at(slot.inlineValue).elements).at(1));
+}
+
 TEST_CASE("a damaged head is refused")
 {
     Writer duplicate;
@@ -339,6 +388,9 @@ TEST_CASE("a damaged head is refused")
     Writer nullName;
     nullName.String("Program\\").VDword(1).String(std::nullopt).VDword(0);
     CHECK(Refusal(File(nullName.bytes)) == hs::Problem::NullName);
+    Writer shortNames;
+    shortNames.String("Program\\").VDword(6).String("").String("").String("");
+    CHECK(Refusal(File(shortNames.bytes)) == hs::Problem::CountTooLarge);
     Writer noProgram;
     noProgram.String(std::nullopt);
     CHECK(Refusal(File(noProgram.bytes)) == hs::Problem::EmptyName);
@@ -357,6 +409,47 @@ TEST_CASE("an event table the reader does not know is refused")
     Head(noEvents, 1);
     noEvents.String("x").Single(String).String("a");
     CHECK(Refusal(File(noEvents.bytes)) == hs::Problem::NoEvents);
+    Writer eventsArray;
+    Head(eventsArray, 1);
+    eventsArray.String("__eventsData")
+        .Array(Object, 1)
+        .Raw(uint64_t{0})
+        .Attribute(0, Code("__eventsData"), std::nullopt);
+    CHECK(Refusal(File(eventsArray.bytes)) == hs::Problem::EventsNotObject);
+    CHECK(Refusal(events([](Writer &w) {
+              w.Attribute(2, Code("__eventsData"), std::nullopt).Attribute(0, Code("eventTable"), std::nullopt);
+              w.Attribute(1, Code("postEventTable"), std::nullopt).Attribute(3, Code("0"), std::nullopt);
+              w.Attribute(0, Code("nPeriod"), "1").Attribute(0, Code("pEventName"), "Tick");
+              w.Attribute(2, Code("pEventMsg"), std::nullopt).Attribute(0, Code("isThisObject"), "0");
+              w.Attribute(0, Code("params"), std::nullopt);
+          })) == hs::Problem::MissingChild);
+    // One posted event of format `format` whose parameters `parameters` writes (`count` of them).
+    const auto posted = [&](const char *format, uint32_t count, const std::function<void(Writer &)> &parameters) {
+        return events([&](Writer &w) {
+            w.Attribute(2, Code("__eventsData"), std::nullopt).Attribute(0, Code("eventTable"), std::nullopt);
+            w.Attribute(1, Code("postEventTable"), std::nullopt).Attribute(3, Code("0"), std::nullopt);
+            w.Attribute(0, Code("nPeriod"), "1").Attribute(0, Code("pEventName"), "Tick");
+            w.Attribute(3, Code("pEventMsg"), std::nullopt);
+            w.Attribute(0, Code("format"), format).Attribute(0, Code("isThisObject"), "0");
+            w.Attribute(count, Code("params"), std::nullopt);
+            parameters(w);
+        });
+    };
+    CHECK(Refusal(posted("l", 2, [](Writer &w) {
+              w.Attribute(1, Code("0"), std::nullopt).Attribute(0, Code("value"), "1");
+              w.Attribute(1, Code("1"), std::nullopt).Attribute(0, Code("value"), "2");
+          })) == hs::Problem::ParameterCount);
+    CHECK(Refusal(posted("a", 1, [](Writer &w) {
+              w.Attribute(1, Code("0"), std::nullopt).Attribute(0, Code("varName"), "money");
+          })) == hs::Problem::ParameterShape);
+    CHECK(Refusal(posted("a", 1, [](Writer &w) {
+              w.Attribute(3, Code("0"), std::nullopt).Attribute(0, Code("value"), "1");
+              w.Attribute(0, Code("varName"), "money").Attribute(1, Code("indexes"), std::nullopt);
+              w.Attribute(0, Code("0"), "2");
+          })) == hs::Problem::ParameterShape);
+    CHECK(Refusal(posted("l", 1, [](Writer &w) {
+              w.Attribute(1, Code("0"), std::nullopt).Attribute(1, Code("value"), "1").Attribute(0, Code("1"), "x");
+          })) == hs::Problem::NotText);
     Writer notObject;
     Head(notObject, 1);
     notObject.String("__eventsData").Single(String).String("a");
@@ -436,11 +529,30 @@ TEST_CASE("a damaged file around the state is refused")
     CHECK(Refusal(zlibFile) == hs::Problem::UnpackedSizeMismatch);
     CHECK(Refusal(patched(40, 0)) == hs::Problem::UnpackedSizeRange);
     CHECK(Refusal(patched(40, 0x7fffffff)) == hs::Problem::UnpackedSizeRange);
+    CHECK(Refusal(patched(40, 0x8000001)) == hs::Problem::UnpackedSizeRange);
+    CHECK(Refusal(patched(36, 7)) == hs::Problem::UnpackedSizeRange);
+    // The most a stream can unpack to: 32768 bytes per byte of zstd (accepted, then too short), 1032 of zlib.
+    CHECK(Refusal(patched(40, packedSize * 32768)) == hs::Problem::UnpackedSizeMismatch);
+    Bytes zlibRatio = File(state, description, Pack::Zlib);
+    uint32_t zlibPacked;
+    std::memcpy(&zlibPacked, zlibRatio.data() + 44, 4);
+    const uint32_t beyond = zlibPacked * 1032 + 1;
+    std::memcpy(zlibRatio.data() + 40, &beyond, sizeof(beyond));
+    CHECK(Refusal(zlibRatio) == hs::Problem::ImpossibleRatio);
     CHECK(Refusal(patched(40, packedSize * 32768 + 1)) == hs::Problem::ImpossibleRatio);
     CHECK(Refusal(patched(32, extOffset + 1)) == hs::Problem::ExtOffset);
     CHECK(Refusal(patched(extOffset, 1)) == hs::Problem::DescriptionPackedSize);
     CHECK(Refusal(patched(36, static_cast<uint32_t>(description.size() + 1))) == hs::Problem::UnpackedSizeMismatch);
     CHECK(Refusal(patched(36, 4)) == hs::Problem::UnpackedSizeRange);
+    // Sums that wrap in 32 bits: extOffset 8 from a packed size of 2^32 - 40, and description sizes of 2^32 - 4 and 16
+    // that would fill its 20 bytes.
+    Bytes wrapped = patched(32, 8);
+    const uint32_t wrapping = 0xffffffd8;
+    std::memcpy(wrapped.data() + 44, &wrapping, sizeof(wrapping));
+    CHECK(Refusal(wrapped) == hs::Problem::ExtOffset);
+    Writer sizes32;
+    sizes32.Raw(uint32_t{0xfffffffc}).Raw(uint32_t{16}).Raw(uint64_t{0}).Raw(uint32_t{0});
+    CHECK(Refusal(File(state, sizes32.bytes)) == hs::Problem::DescriptionSizes);
     Bytes notPacked = good;
     notPacked[48] = 'x';
     CHECK(Refusal(notPacked) == hs::Problem::UnknownCompression);
@@ -480,6 +592,11 @@ TEST_CASE("a description the reader cannot take is refused")
     CHECK(refusal(Description("a=1\r", Bytes(1000, '\0'))) == hs::Problem::UnknownPicture);
     CHECK(refusal(Description("a=1\rnot a pair\r", {})) == hs::Problem::NotKeyValue);
     CHECK(refusal(Description("a=1\ra=2\r", {})) == hs::Problem::DuplicateKey);
+    CHECK(refusal(Description("=1\r", {})) == hs::Problem::NotKeyValue);
+    CHECK(refusal(Description("a=1", Bytes{'\xff', '\xd8', '\0', '\0'})) == hs::Problem::UnknownPicture);
+    Writer innerZero;
+    innerZero.Raw(uint32_t{7}).Raw(uint32_t{0}).Raw('a').Raw('=').Raw('1').Raw('\0').Raw('b').Raw('=').Raw('\0');
+    CHECK(refusal(innerZero.bytes) == hs::Problem::DescriptionText);
     Writer sizes;
     sizes.Raw(uint32_t{4}).Raw(uint32_t{0}).Raw('a').Raw('=').Raw('1').Raw('\0').Raw('x');
     CHECK(refusal(sizes.bytes) == hs::Problem::DescriptionSizes);

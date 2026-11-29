@@ -35,6 +35,7 @@ enum Type : uint16_t
 
 // The flags the game's newest writer puts on every header, and the one it adds for numbers and objects.
 inline constexpr uint16_t kHeader = 0x18;
+inline constexpr uint16_t kObservers = 0x10;
 inline constexpr uint16_t kWide = 0x2;
 inline constexpr uint16_t kWild = 0x4;
 
@@ -90,16 +91,16 @@ class Writer
         return Header(type, Flags(type) | extra, -static_cast<int32_t>(elements) - 1);
     }
 
-    static uint16_t Flags(uint16_t type)
+    uint16_t Flags(uint16_t type) const
     {
         const bool wide = type == Int || type == Float || type == Bool || type == Object;
-        return kHeader | (wide ? kWide : 0);
+        return (observers ? kHeader : kHeader & ~kObservers) | (wide ? kWide : 0);
     }
 
     // An attribute node of an object: children follow with Attribute calls.
     Writer &Attribute(uint32_t children, uint32_t code, std::optional<std::string_view> text)
     {
-        return VDword(children).VDword(code).VDword(0).String(text).VDword(0);
+        return VDword(children).VDword(code).VDword(0).String(text).Observers();
     }
 
     // The node's `holds` is 1: the value follows (Inline...) and then Observers().
@@ -110,15 +111,17 @@ class Writer
 
     Writer &Observers()
     {
-        return VDword(0);
+        return observers ? VDword(0) : *this;
     }
 
     Bytes bytes;
+    bool observers = true; // false: the older layout, without flag 0x10 and the attributes' observer lists
 };
 
 // The fixtures' name table and the codes their engine gives its names, worked out apart from the reader: the
 // ASCII-lowered ELF hash << 16 | the position among the names whose hashes share the low 16 bits ("ppq" and
-// "aaaa" share them). The game's own table starts with the empty name, as this one.
+// "aaaa" share them; "aaab" and "hppr" share only the low 15). The game's own table starts with the empty name, as this
+// one.
 struct Name
 {
     const char *name;
@@ -155,6 +158,8 @@ inline constexpr Name kNames[] = {
     {"list", 0x30a40000},
     {"ppq", 0x77710000},
     {"aaaa", 0x77710001},
+    {"aaab", 0x77720000},
+    {"hppr", 0xf7720000},
 };
 
 inline uint32_t Code(std::string_view name)
@@ -266,9 +271,10 @@ inline void EmptyEvents(Writer &w)
 }
 
 // One variable of every kind, the references between them, and events with a handler and a posted message.
-inline Bytes EveryKind()
+inline Bytes EveryKind(bool observers = true)
 {
     Writer w;
+    w.observers = observers;
     Head(w, 18);
     w.String("i").Array(Int, 5);
     for (int64_t v : {std::numeric_limits<int64_t>::min(), int64_t{-1}, int64_t{0}, int64_t{4294967295},
