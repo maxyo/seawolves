@@ -113,8 +113,19 @@ storm::script::EventState COMPILER::CaptureEvents(const storm::save::ReferenceIn
             case 'i': {
                 EventEntity argument;
                 ATTRIBUTES *root = core_internal.Entity_GetAttributePointer(std::get<entid_t>(param));
-                if (const auto place = root != nullptr ? references.Locate(root) : std::nullopt;
-                    place && place->path.empty())
+                const auto loaded = std::ranges::find(event->entities, position, &S_EVENTMSG::LoadedEntity::position);
+                if (loaded != event->entities.end())
+                {
+                    // restored by a load and not yet run: still its object, as the load restored it
+                    DATA *object = LoadedEntityObject(*loaded);
+                    if (const auto place = object != nullptr ? references.Place(object) : std::nullopt)
+                        argument.object = variablePlace(*place);
+                    else
+                        SetError("Save: PostEvent(\"%s\"): argument %zu, object %s, is gone and is saved empty",
+                                 event->pEventName, position + 1, loaded->name.c_str());
+                }
+                else if (const auto place = root != nullptr ? references.Locate(root) : std::nullopt;
+                         place && place->path.empty())
                     argument.object = variablePlace(place->owner);
                 else
                     SetError("Save: PostEvent(\"%s\"): argument %zu is an entity of no global object and is saved "
@@ -232,12 +243,12 @@ void COMPILER::RestoreEvents(const storm::script::EventState &state, const std::
                 else if (const auto *entity = std::get_if<EventEntity>(&parameter))
                 {
                     DATA *object = entity->object ? variable(*entity->object) : nullptr;
-                    entid_t id = invalid_entity;
                     if (entity->object && (object == nullptr || object->GetType() != VAR_OBJECT))
                         problem = "object " + where(*entity->object) + " is not in the loaded state";
                     else if (object != nullptr)
-                        object->Get(id);
-                    message->SetEntity(id);
+                        event->entities.push_back({position, variable({entity->object->variable, std::nullopt}),
+                                                   entity->object->element, where(*entity->object)});
+                    message->SetEntity(invalid_entity); // bound when the event runs (BindLoadedEntities)
                 }
                 else if (const auto *named = std::get_if<EventVariable>(&parameter))
                 {

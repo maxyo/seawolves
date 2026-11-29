@@ -63,6 +63,11 @@ void MESSAGE::SetAttributeAt(size_t position, ATTRIBUTES *value)
     get<ATTRIBUTES *>(params_.at(position)) = value;
 }
 
+void MESSAGE::SetEntityAt(size_t position, entid_t value)
+{
+    get<entid_t>(params_.at(position)) = value;
+}
+
 entid_t MESSAGE::EntityID()
 {
     ValidateFormat('i');

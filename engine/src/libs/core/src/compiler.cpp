@@ -1123,6 +1123,7 @@ void COMPILER::ProcessFrame(uint32_t DeltaTime)
         {
             pMsg->Invalidate();
             ForgetDeletedAttributes(pMsg);
+            BindLoadedEntities(pMsg);
             WatchGameLoad(*pMsg);
             ProcessEvent(pMsg->pEventName, pMsg->pMessageClass);
         }
@@ -7758,6 +7759,35 @@ void COMPILER::ForgetDeletedAttributes(S_EVENTMSG *pEM)
         SetError("PostEvent(\"%s\"): its argument %zu names a deleted attribute (deleted before the event's time): "
                  "the handler gets an empty aref", pEM->pEventName, position + 1);
     });
+}
+
+DATA *COMPILER::LoadedEntityObject(const S_EVENTMSG::LoadedEntity &entity)
+{
+    if (!entity.element)
+        return entity.variable;
+    return entity.variable->IsArray() && *entity.element < entity.variable->GetArraySize()
+               ? entity.variable->GetArrayElement(*entity.element)
+               : nullptr;
+}
+
+// An entity argument a load restored: the entity its object has as the event runs. An object without one then is
+// reported, and the handler gets no entity.
+void COMPILER::BindLoadedEntities(S_EVENTMSG *pEM)
+{
+    for (const auto &entity : pEM->entities)
+    {
+        entid_t id = invalid_entity;
+        if (DATA *object = LoadedEntityObject(entity); object != nullptr && object->GetType() == VAR_OBJECT)
+            object->Get(id);
+        if (!core_internal.IsEntityValid(id))
+        {
+            SetError("PostEvent(\"%s\") restored by a load: its argument %zu, object %s, has no entity as the event "
+                     "runs: the handler gets none",
+                     pEM->pEventName, entity.position + 1, entity.name.c_str());
+            id = invalid_entity;
+        }
+        pEM->pMessageClass->SetEntityAt(entity.position, id);
+    }
 }
 
 void *COMPILER::GetSaveData(const char *file_name, int32_t &data_size)

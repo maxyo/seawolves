@@ -2,11 +2,16 @@
 
 #include "message.h"
 
+#include <optional>
+#include <string>
+
 #include <memory>
 #include <string_view>
 #include <utility>
 #include <vector>
 #include "platform/platform.hpp"
+
+class DATA;
 
 class S_EVENTMSG
 {
@@ -23,6 +28,17 @@ class S_EVENTMSG
     std::vector<std::pair<size_t, ATTRIBUTES::Handle>> attributes;
     // The attribute arguments a load restored as copies (an attribute of no global object): they live with the event.
     std::vector<std::shared_ptr<ATTRIBUTES>> trees;
+    // The entity arguments a load restored ('i'): the global object they were posted with (an element of `variable`
+    // when `element` is set), whose entity is read when the event runs. The load comes before the game's OnLoad
+    // makes the entities again; the game's own loader keeps the object in the message too.
+    struct LoadedEntity
+    {
+        size_t position;
+        DATA *variable;
+        std::optional<uint32_t> element;
+        std::string name; // for the report
+    };
+    std::vector<LoadedEntity> entities;
 
     S_EVENTMSG()
     {

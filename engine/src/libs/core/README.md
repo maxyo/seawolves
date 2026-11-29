@@ -67,5 +67,7 @@ The game profile's `state_model` says what the script state holds besides variab
   arguments (`script_events.hpp`; COMPILER `CaptureEvents` / `RestoreEvents`, the interim format's events section in
   `save_state.hpp`). An argument naming an attribute or a variable is saved by the global it belongs to, by name; an
   attribute of no global object as a copy; a variable or entity of no global is reported and saved empty; at the load
-  an argument that no longer resolves drops its event with a report. `PostEventNoTimeScale` scales its delay when
+  an argument that no longer resolves drops its event with a report. An entity argument (`i`) comes back as its
+  object, whose entity is read when the event runs (the load comes before the game's OnLoad makes the entities again;
+  the game's own loader keeps the object too); an object without an entity then is reported. `PostEventNoTimeScale` scales its delay when
   posted, so a saved event is not marked as one.

@@ -337,6 +337,47 @@ int Check()
 }
 )";
 
+// A Caribbean Legend program whose posted events name entities ('i'): its OnLoad makes gShip's entity again, as the
+// game's OnLoad makes its entities; gGhost's is not made again.
+constexpr char kEntitiesProgram[] = R"(
+object gShip;
+object gGhost;
+string gWho = "";
+int gGhostFired = 0;
+
+void OnShip(aref who)
+{
+	gWho = who.tag;
+}
+
+void OnGhost(aref who)
+{
+	gGhostFired = gGhostFired + 1;
+}
+
+void OnLoad()
+{
+	CreateEntity(&gShip, "SaveProbe");
+}
+
+int GhostFired()
+{
+	return gGhostFired;
+}
+
+int Prepare()
+{
+	CreateEntity(&gShip, "SaveProbe");
+	CreateEntity(&gGhost, "SaveProbe");
+	gShip.tag = "ship";
+	SetEventHandler("evShip", "OnShip", 0);
+	SetEventHandler("evGhost", "OnGhost", 0);
+	PostEvent("evShip", 100, "i", &gShip);
+	PostEvent("evGhost", 100, "i", &gGhost);
+	return 1;
+}
+)";
+
 void ChooseGame()
 {
     static bool chosen = false;
@@ -350,6 +391,7 @@ void ChooseGame()
     std::ofstream(game / "PROGRAM" / "main.c") << kProgram;
     std::ofstream(game / "PROGRAM" / "library.c") << "int gLibrary = 1;\n";
     std::ofstream(game / "PROGRAM" / "highseas.c") << kHighSeasProgram;
+    std::ofstream(game / "PROGRAM" / "entities.c") << kEntitiesProgram;
     fs::current_path(game);
     storm::setGameProfile(storm::GameProfile::Legacy);
     storm::storage::select({.game = game, .saves = SavesFolder()});
@@ -369,6 +411,19 @@ uint32_t SetAttributeReference(VS_STACK *stack)
     (attribute ? *attribute : owner->CreateAttribute(name->GetString())).SetReference(target->GetVarPointer());
     return IFUNCRESULT_OK;
 }
+
+// An entity of no behaviour: what the entities programs' objects are bound to.
+struct SaveProbe final : Entity
+{
+    bool Init() override
+    {
+        return true;
+    }
+    void ProcessStage(Stage, uint32_t) override
+    {
+    }
+};
+CREATE_CLASS(SaveProbe)
 
 class save_session_library : public SCRIPT_LIBRIARY
 {
@@ -868,6 +923,25 @@ TEST_CASE("a Caribbean Legend attribute holding a NaN is saved and loaded with i
     CHECK(game.diagnostics.size() == 2);
     for (const auto &line : game.diagnostics)
         CHECK_THAT(line, Catch::Matchers::Contains("NAN"));
+}
+
+// The load comes before the game's OnLoad makes the entities again: an event's entity is bound when it runs, by the
+// object it was posted with (the game's own loader keeps the object), and one with no entity then is reported.
+TEST_CASE("a Caribbean Legend posted event names its object's entity as the event runs after a load")
+{
+    Game game(storm::GameProfile::CaribbeanLegend, "entities.c");
+    REQUIRE(game.Run("Prepare") == 1);
+    REQUIRE(Save(Description(33)));
+    REQUIRE(Load());
+    REQUIRE(Save(Description(34))); // saved again before the events run: still by their objects
+    REQUIRE(Load());
+    CHECK(game.diagnostics.empty());
+    game.compiler.ProcessFrame(0);
+    game.compiler.ProcessFrame(100);
+    CHECK(game.Text("gWho") == "ship");
+    CHECK(game.Run("GhostFired") == 1);
+    REQUIRE(game.diagnostics.size() == 1);
+    CHECK_THAT(game.diagnostics[0], Catch::Matchers::Contains("gGhost") && Catch::Matchers::Contains("no entity"));
 }
 
 TEST_CASE("a To Each His Own save keeps no posted events, as before")

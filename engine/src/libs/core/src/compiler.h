@@ -346,6 +346,9 @@ class COMPILER : public VIRTUAL_COMPILER, public storm::script::Program
     bool EventPosted(const char *name);
     static void WatchGameLoad(S_EVENTMSG &event);
     void ForgetDeletedAttributes(S_EVENTMSG *pEM);
+    void BindLoadedEntities(S_EVENTMSG *pEM);
+    // The object an entity argument a load restored names now, or nullptr when its array no longer has the element.
+    static DATA *LoadedEntityObject(const S_EVENTMSG::LoadedEntity &entity);
 
     void LoadPreprocess();
 
