@@ -24,6 +24,7 @@
 //   albedo by its brightness.
 #include "device.hpp"
 #include "check_backend.hpp"
+#include "effects/effects.hpp"
 #include "effects/layer_arrays.hpp"
 #include "effects/sea_height.hpp"
 #include "effects/shore_wetness.hpp"
@@ -997,4 +998,60 @@ TEST_CASE("the shore's wetness history: each height wets where the water reaches
     CHECK(std::fabs(film[0] - 0.5f) < 0.03f);
     wetness.Shutdown();
     bgfx::destroy(sea);
+}
+
+TEST_CASE("a shore material darkens where the wetness history says the waves wet it, by the game's numbers")
+{
+    Harness &h = harness();
+    h.Settle(2);
+    const render::EffectsShoreWetness game{.water_level = -1000.0f, // the resting state: dry at every height
+                                           .speed = 12.1f,
+                                           .drying = 10.0f,
+                                           .film_drying = 5.0f,
+                                           .darkening = 1.0f,
+                                           .roughness = 0.4f,
+                                           .edge = 0.4f};
+    effects::ShoreWetness wetness;
+    // Water 2 m up over the square's half x < 0 (the quad spans x -2..2 at z 5): every height there in contact.
+    const bgfx::TextureHandle sea = SeaHeightTexture(2.0f, effects::SeaHeight::kSize / 2);
+    const render::EffectsSeaHeight height{
+        .level = 0.0f, .origin_x = -32.0f, .origin_z = -32.0f, .side = 64.0f, .texture = sea.idx};
+    render::EffectsSurfaceMaterial material{.shore_wetness = true};
+    effects::Lighting &lighting = effects::Host::instance().lighting();
+    const auto halves = [&](bool history) {
+        std::array<float, 2> luma{};
+        for (int i = 0; i < 20; ++i) // a second at 0.05 s a frame: settled
+        {
+            render::EffectsSeaFrame frame;
+            frame.shore_wetness = game;
+            render::SetEffectsSeaFrame(frame);
+            h.during = [&](Device &device) {
+                const uint32_t now = shim::Context::instance().submitted_frames();
+                lighting.set_shore_history(history ? wetness.Update(device, height, game, 0.05f, now)
+                                                   : std::optional<effects::ShoreWetness::History>{},
+                                           now);
+            };
+            h.columns = {kSize / 8, 3 * kSize / 8};
+            luma[0] = h.Render(&material).luma();
+            h.during = nullptr;
+            render::SetEffectsSeaFrame(frame);
+            h.columns = {5 * kSize / 8, 7 * kSize / 8};
+            luma[1] = h.Render(&material).luma();
+        }
+        h.columns = {kSize / 4, 3 * kSize / 4};
+        return luma;
+    };
+    const std::array<float, 2> resting = halves(false);
+    const std::array<float, 2> waves = halves(true);
+    lighting.set_shore_history(std::nullopt, 0);
+    render::SetEffectsSeaFrame({});
+    wetness.Shutdown();
+    bgfx::destroy(sea);
+    INFO("resting state " << resting[0] << " | " << resting[1] << "; with the history, wetted half " << waves[0]
+                          << ", dry half " << waves[1]);
+    CHECK(std::fabs(resting[0] - resting[1]) < 2.0f);
+    CHECK(std::fabs(waves[1] - resting[1]) < 2.0f);
+    // Wet 1: a quarter of the albedo (exp2(-2 x darkening)), half of the picture (gamma 2), less the highlight.
+    CHECK(waves[0] < 0.62f * waves[1]);
+    CHECK(waves[0] > 0.35f * waves[1]);
 }
