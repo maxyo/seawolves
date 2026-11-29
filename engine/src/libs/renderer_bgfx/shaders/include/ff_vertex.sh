@@ -47,6 +47,9 @@ uniform mat4 u_ffTexMtx[5];
 #if defined(FF_IMPOSTOR) || defined(FF_FOLIAGE_MESH)
 #define FF_INSTANCED 1
 #include "ff_instances.sh"
+#ifdef FF_FOLIAGE_MESH
+#include "ff_sway.sh"
+#endif
 #elif defined(FX_FF_LIT) && !defined(FF_SKIN)
 #include "ff_sway.sh"
 #endif
@@ -130,6 +133,7 @@ void main()
         ffImpostor(a_position.xy, i_data0, i_data1, viewPos, instanceNormal, impostorUv, instanceFade);
 #elif defined(FF_FOLIAGE_MESH)
         vec4 viewPos;
+        modelPos = ffFoliageSway(modelPos, modelNormal, a_texcoord2, i_data0, i_data1);
         ffFoliageMesh(modelPos, modelNormal, i_data0, i_data1, viewPos, instanceNormal, instanceFade);
 #elif defined(FX_FF_LIT) && !defined(FF_SKIN)
         float swayNormal;

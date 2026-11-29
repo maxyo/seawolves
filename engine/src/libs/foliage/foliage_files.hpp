@@ -25,6 +25,12 @@ struct Settings
     bool enabled = false;
     float draw_distance = 0, impostor_distance = 0, lod_scale = 0; // land, metres
     float island_draw_distance = 0, island_density = 0;            // islands seen from the sea; density 0..1
+    // The wind (render::EffectsSway::Foliage): on land and, for the island's trees seen from the sea, its twin.
+    struct Wind
+    {
+        bool enabled = true;
+        float scale = 0, speed = 0, bend = 0, flutter = 0, detail_distance = 0;
+    } land_wind, island_wind;
 };
 std::optional<Settings> ReadSettings(std::string_view json, std::string &error);
 

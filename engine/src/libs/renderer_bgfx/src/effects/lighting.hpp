@@ -224,7 +224,7 @@ struct FfDraw
     bool room_light = false; // its ambient is the room light of the interior
     bool town_wall = false;  // a town's wall relit by our sun and sky (u_fxTownWall)
     std::array<std::array<float, 4>, 2> wet{};  // u_fxWet (ff_wet.sh); x of the first = 0: the draw stays dry
-    std::array<std::array<float, 4>, 3> sway{}; // u_fxSway (ff_sway.sh); w of the first = 0: nothing bends
+    std::array<std::array<float, 4>, 4> sway{}; // u_fxSway (ff_sway.sh); w of the first = 0: nothing bends
     // A game's own material (fs_ff_pbr.sc): its maps (normal, rma, emission; null: none), made with the stages'
     // textures (Device::bind_textures), which sets `normal_map`, `material` and `emission` from them; u_fxPbr.
     bool pbr = false;

@@ -17,9 +17,15 @@ struct EffectsSway
         Plant,
         Tent,
         Height,
+        Foliage, // an instanced tree of the foliage (render/instances.hpp): its vertices carry their leaf card's anchor
     };
     Kind kind = Kind::Plant;
     float base = 0.0f, height = 0.0f; // Height: the object's lowest y and its extent
+    // Foliage (the game's foliage.json): the wind's gain, the trunk and branch bend's, the leaves' flutter's, the
+    // clock's speed, the distance where the motion's detail ends, and whether all motion fades out there (islands from
+    // the sea).
+    float wind_scale = 0.0f, branch_motion = 0.0f, leaf_motion = 0.0f, speed = 0.0f, detail_distance = 0.0f;
+    bool fades = false;
 };
 
 } // namespace storm::render

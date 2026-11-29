@@ -334,14 +334,30 @@ TEST_CASE("a zip entry that fails its CRC is refused")
 
 TEST_CASE("the settings keep the keys drawn with and refuse what is missing or out of range")
 {
-    json settings = {{"enabled", true},    {"draw_distance", 700},         {"impostor_distance", 100},
-                     {"lod_scale", 1.0},   {"island_draw_distance", 5000}, {"island_density", 0.69},
-                     {"leaf_motion", 1.23}};
+    json settings = {{"enabled", true},
+                     {"draw_distance", 700},
+                     {"impostor_distance", 100},
+                     {"lod_scale", 1.0},
+                     {"island_draw_distance", 5000},
+                     {"island_density", 0.69},
+                     {"wind_scale", 1.0},
+                     {"animation_speed", 0.2},
+                     {"branch_motion", 2.0},
+                     {"leaf_motion", 1.23},
+                     {"detail_distance", 150},
+                     {"island_animation", true},
+                     {"island_wind_scale", 3.8},
+                     {"island_animation_speed", 0.18},
+                     {"island_sway", 2.9},
+                     {"island_flutter", 1.5},
+                     {"island_animation_distance", 1000}};
     std::string error;
     const auto good = ReadSettings(settings.dump(), error);
     REQUIRE(good);
     CHECK(good->island_density == Approx(0.69f));
     CHECK(good->draw_distance == 700.f);
+    CHECK(good->land_wind.flutter == Approx(1.23f));
+    CHECK(good->island_wind.detail_distance == 1000.f);
     settings.erase("island_density");
     CHECK_FALSE(ReadSettings(settings.dump(), error));
     CHECK_THAT(error, Catch::Contains("lacks island_density"));
@@ -569,6 +585,10 @@ TEST_CASE("a mesh is mirrored into the engine's frame with its winding kept faci
                      {{1, 0, 1}, {0, 0, 1}, {1.f, 0.f}, 1, 0},
                      {{0, 1, 1}, {0, 0, 1}, {0.f, 1.f}, 1, 0}};
     mesh.indices = {0, 1, 2}; // counter-clockwise seen from +z, the side its normal faces
+    mesh.attributes.assign(3 * kAttributeChannels * 2, 0.f);
+    // Vertex 1's leaf card: anchored at the source's (x 0.5, y -2, z 3) (z up), a leaf.
+    float *leaf = mesh.attributes.data() + kAttributeChannels * 2;
+    leaf[4] = 0.5f, leaf[5] = -2.f, leaf[6] = 3.f, leaf[33] = 4.f;
     std::vector<DrawVertex> vertices;
     std::vector<uint16_t> indices;
     ConvertMesh(mesh, vertices, indices);
@@ -577,6 +597,11 @@ TEST_CASE("a mesh is mirrored into the engine's frame with its winding kept faci
     CHECK(vertices[1].normal[2] == -1.f);
     CHECK(vertices[0].uv[0] == 0.25f);
     CHECK(vertices[2].uv[1] == 0.f);
+    // The anchor in the engine's frame: up is the source's z, and the source's y becomes z (mirrored with the mesh).
+    CHECK(vertices[1].anchor[0] == 0.5f);
+    CHECK(vertices[1].anchor[1] == 3.f);
+    CHECK(vertices[1].anchor[2] == -2.f);
+    CHECK(vertices[1].anchor[3] == 4.f);
     // Seen from -z (where the normal now faces) the triangle must still turn the same way.
     const auto turn = [&](size_t a, size_t b, size_t c) {
         const glm::vec2 p(vertices[a].position[0], vertices[a].position[1]),

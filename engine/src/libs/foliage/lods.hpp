@@ -31,12 +31,13 @@ bool InBand(float distance, float near, float far, float share);
 
 // A mesh level's vertices for the engine's frame: z negated (the asset is right-handed), the winding reversed with
 // it, v down; 16-bit indices (every mesh of the format has fewer than 65 536 vertices). The second texture
-// coordinates' u is the vertex's ambient occlusion (EffectsSurfaceMaterial::vertex_occlusion).
+// coordinates' u is the vertex's ambient occlusion (EffectsSurfaceMaterial::vertex_occlusion); the third carry its leaf
+// card's anchor in the same frame and its geometry kind (0 bark, 3 a frond, 4 a leaf: render::EffectsSway::Foliage).
 struct DrawVertex
 {
-    float position[3], normal[3], uv[2], occlusion[2];
+    float position[3], normal[3], uv[2], occlusion[2], anchor[4];
 };
-static_assert(sizeof(DrawVertex) == 40);
+static_assert(sizeof(DrawVertex) == 56);
 void ConvertMesh(const Mesh &mesh, std::vector<DrawVertex> &vertices, std::vector<uint16_t> &indices);
 
 } // namespace storm::foliage

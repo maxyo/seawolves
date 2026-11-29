@@ -207,6 +207,17 @@ std::optional<Settings> ReadSettings(std::string_view text, std::string &error)
     settings.lod_scale = fields.number("lod_scale");
     settings.island_draw_distance = fields.number("island_draw_distance");
     settings.island_density = fields.number("island_density");
+    settings.land_wind = {.scale = fields.number("wind_scale"),
+                          .speed = fields.number("animation_speed"),
+                          .bend = fields.number("branch_motion"),
+                          .flutter = fields.number("leaf_motion"),
+                          .detail_distance = fields.number("detail_distance")};
+    settings.island_wind = {.enabled = fields.boolean("island_animation"),
+                            .scale = fields.number("island_wind_scale"),
+                            .speed = fields.number("island_animation_speed"),
+                            .bend = fields.number("island_sway"),
+                            .flutter = fields.number("island_flutter"),
+                            .detail_distance = fields.number("island_animation_distance")};
     if (fields.ok() && (settings.island_density < 0 || settings.island_density > 1))
         fields.fail("has island_density " + std::to_string(settings.island_density) + " outside 0..1");
     if (fields.ok() && (settings.draw_distance <= 0 || settings.impostor_distance < 0 || settings.lod_scale <= 0 ||

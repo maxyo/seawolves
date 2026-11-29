@@ -830,13 +830,21 @@ void Lighting::prepare_sway(DrawPrep &p)
     const glm::vec2 wind = environment_.wind_dir;
     for (int j = 0; j < 3; ++j)
         draw.sway[0][size_t(j)] = wind.x * view.m[0][j] + wind.y * view.m[2][j];
-    draw.sway[0][3] = sway_->kind == render::EffectsSway::Kind::Plant  ? 1.0f
-                      : sway_->kind == render::EffectsSway::Kind::Tent ? 2.0f
-                                                                       : 3.0f;
+    draw.sway[0][3] = sway_->kind == render::EffectsSway::Kind::Plant    ? 1.0f
+                      : sway_->kind == render::EffectsSway::Kind::Tent   ? 2.0f
+                      : sway_->kind == render::EffectsSway::Kind::Height ? 3.0f
+                                                                         : 4.0f;
     draw.sway[1] = {sway_time_, environment::WindStrength(environment_.wind_speed), environment_.wind_gust, 0.0f};
     if (sway_->kind == render::EffectsSway::Kind::Height)
         // The top of a plant sways a fiftieth of its height at full wind, at most 0.3 m (a palm's crown).
         draw.sway[2] = {sway_->base, 1.0f / sway_->height, std::min(0.02f * sway_->height, 0.3f), 0.0f};
+    if (sway_->kind == render::EffectsSway::Kind::Foliage)
+    {
+        // A tree bends in its own frame: the wind in the world's xz.
+        draw.sway[1][3] = sway_->speed;
+        draw.sway[2] = {wind.x, wind.y, sway_->wind_scale, sway_->branch_motion};
+        draw.sway[3] = {sway_->leaf_motion, sway_->detail_distance, sway_->fades ? 1.0f : 0.0f, 0.0f};
+    }
 }
 
 // The moving casters' sun shadows on a surface with its own static light (a lightmap, baked colours): an opaque
@@ -1650,7 +1658,7 @@ void Lighting::submit(const FfDraw &draw)
         u_coverage_ = bgfx::createUniform("u_fxCoverage", bgfx::UniformType::Vec4);
         u_ff_ = bgfx::createUniform("u_fxFf", bgfx::UniformType::Vec4);
         u_wet_ = bgfx::createUniform("u_fxWet", bgfx::UniformType::Vec4, 2);
-        u_sway_ = bgfx::createUniform("u_fxSway", bgfx::UniformType::Vec4, 3);
+        u_sway_ = bgfx::createUniform("u_fxSway", bgfx::UniformType::Vec4, 4);
     }
     bgfx::setUniform(u_coverage_, draw.coverage.data());
     if (!draw.lit)
@@ -1663,7 +1671,7 @@ void Lighting::submit(const FfDraw &draw)
     // draw does not use a block its family has.
     const FfBlocks &blocks = kFfFamilyRows[static_cast<size_t>(draw.family)].blocks;
     bgfx::setUniform(u_ff_, draw.ff.data());
-    bgfx::setUniform(u_sway_, draw.sway.data(), 3);
+    bgfx::setUniform(u_sway_, draw.sway.data(), 4);
     if (blocks.wet)
         bgfx::setUniform(u_wet_, draw.wet.data(), 2);
     fx_.Apply(draw.light);

@@ -7,6 +7,7 @@
 #include "selection.hpp"
 #include "storm/render/effects.hpp"
 #include "storm/render/instances.hpp"
+#include "storm/render/sway.hpp"
 #include "v_file_service.h"
 #include "zip_archive.hpp"
 
@@ -58,8 +59,8 @@ struct Corner
 constexpr Corner kQuad[4] = {
     {0, 0, 0, 0, 0, -1, 0, 0}, {1, 0, 0, 0, 0, -1, 1, 0}, {0, 1, 0, 0, 0, -1, 0, 1}, {1, 1, 0, 0, 0, -1, 1, 1}};
 constexpr uint16_t kQuadIndices[6] = {0, 1, 2, 2, 1, 3};
-// A mesh level's vertex (lods.hpp DrawVertex): the second coordinates carry its occlusion.
-constexpr uint32_t kMeshFvf = D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX2;
+// A mesh level's vertex (lods.hpp DrawVertex): the second coordinates carry its occlusion, the third its leaf anchor.
+constexpr uint32_t kMeshFvf = D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_TEX3 | D3DFVF_TEXCOORDSIZE4(2);
 // Cells of the grid the trees are picked by (DESIGN: a land location is a few hundred metres, an island kilometres).
 constexpr float kLandCell = 64.f, kIslandCell = 256.f;
 
@@ -530,6 +531,15 @@ void PlaceDrawer::Draw(const glm::vec3 &offset)
     material.Diffuse = material.Ambient = {1.f, 1.f, 1.f, 1.f};
     rs.SetMaterial(material);
     const float lod_scale = kPresets[s.preset].lod_scale * GameSettings()->lod_scale;
+    // The meshes move in the wind; the impostors stand still.
+    const Settings::Wind &wind = s.scene == Scene::Island ? GameSettings()->island_wind : GameSettings()->land_wind;
+    const render::EffectsSway sway{.kind = render::EffectsSway::Kind::Foliage,
+                                   .wind_scale = wind.scale,
+                                   .branch_motion = wind.bend,
+                                   .leaf_motion = wind.flutter,
+                                   .speed = wind.speed,
+                                   .detail_distance = wind.detail_distance,
+                                   .fades = s.scene == Scene::Island};
     for (std::optional<AssetDraw> &asset : s.assets)
     {
         if (!asset)
@@ -575,9 +585,11 @@ void PlaceDrawer::Draw(const glm::vec3 &offset)
                 rs.TextureSet(0, textures.color);
                 render::SetEffectsSurfaceMaterial(&surface);
                 render::SetEffectsInstances(&instances);
+                render::SetEffectsSway(wind.enabled ? &sway : nullptr);
                 rs.DrawIndexedPrimitiveNoVShader(D3DPT_TRIANGLELIST, mesh.vertices, sizeof(DrawVertex), mesh.indices, 0,
                                                  static_cast<int32_t>(mesh.vertex_count), 0,
                                                  static_cast<int32_t>(mesh.triangles));
+                render::SetEffectsSway(nullptr);
                 render::SetEffectsInstances(nullptr);
                 render::SetEffectsSurfaceMaterial(nullptr);
             }

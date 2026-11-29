@@ -34,14 +34,19 @@ bool InBand(float distance, float near, float far, float share)
 
 void ConvertMesh(const Mesh &mesh, std::vector<DrawVertex> &vertices, std::vector<uint16_t> &indices)
 {
+    // The attributes' floats (kChannelNames): st_anchor_xy, st_anchor_z_ao and st_geometry, in the source's z-up
+    // frame: its (x, y, z) is the mesh's (x, z, -y), so the engine's (x, z, y) once z is negated like the positions.
+    constexpr size_t kAnchorX = 4, kAnchorY = 5, kAnchorZ = 6, kKind = 33;
     vertices.resize(mesh.vertices.size());
     for (size_t i = 0; i < vertices.size(); ++i)
     {
         const MeshVertex &v = mesh.vertices[i];
+        const float *a = mesh.attributes.data() + i * kAttributeChannels * 2;
         vertices[i] = {{v.position[0], v.position[1], -v.position[2]},
                        {v.normal[0], v.normal[1], -v.normal[2]},
                        {v.uv[0], 1.f - v.uv[1]},
-                       {v.occlusion, 0.f}};
+                       {v.occlusion, 0.f},
+                       {a[kAnchorX], a[kAnchorZ], a[kAnchorY], a[kKind]}};
     }
     indices.resize(mesh.indices.size());
     for (size_t t = 0; t + 2 < indices.size(); t += 3)
