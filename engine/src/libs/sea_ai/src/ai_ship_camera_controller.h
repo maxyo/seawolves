@@ -2,7 +2,9 @@
 
 #include "shared/sea_ai/script_defines.h"
 
-#include <string>
+#include <memory>
+
+class AICannonAim;
 
 class AIShip;
 
@@ -16,11 +18,13 @@ class AIShipCameraController
     bool bCameraOutside;
 
     uint32_t Colors[RELATION_ALLIANCE + 1];
-    std::string aimingBoard_; // the board the aiming camera fires, empty outside it
+    std::unique_ptr<AICannonAim> aim_; // the broadside aim, once the scripts start the aiming camera
+    bool fleetHintsHeld_ = false;      // FleetCommandHints as the scripts were last told (CannonAim_SetFleetHints)
+    void ReadAimControls();
 
     uint32_t dwSubTexturesX, dwSubTexturesY;
 
-    AIShip *pOurAIShip;
+    AIShip *pOurAIShip = nullptr;
     ATTRIBUTES *pACrosshair;
 
     bool isCameraOutside() const
@@ -35,17 +39,15 @@ class AIShipCameraController
     bool Fire();
     bool Init();
 
-    // AI_MESSAGE_FIRE_CAMERA_RESET: the aiming camera aims the board the scripts name (GetCurBort); _EXIT: it is left.
+    // AI_MESSAGE_FIRE_CAMERA_RESET: the broadside aim takes the board the scripts name (GetCurBort); _EXIT: it is left.
     void EnterAimingCamera();
     void LeaveAimingCamera();
 
     AIShipCameraController(AIShip *);
     ~AIShipCameraController();
 
-    void SetAIShip(AIShip *pShip)
-    {
-        pOurAIShip = pShip;
-    }
+    // A new ship (the player's ships swapped) ends the broadside aim of the old one.
+    void SetAIShip(AIShip *pShip);
 
     AIShip *GetAIShip() const
     {

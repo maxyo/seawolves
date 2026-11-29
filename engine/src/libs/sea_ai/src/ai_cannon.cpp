@@ -179,20 +179,16 @@ void AICannon::RealFire()
     Recharge();
 }
 
-bool AICannon::Fire(float _fSpeedV0, const glm::vec3 &_vFirePos, bool _bAutomatic)
+bool AICannon::CanAimAt(const glm::vec3 &vFirePos) const
 {
     if (isFired() || isRecharged() || isDamaged() || isEmpty())
         return false;
+    return glm::dot(storm::math::normalizeOrZero(vFirePos - GetPos()), GetDir()) >= 0.3f;
+}
 
-    auto *pAIObj = GetAIObjPointer();
-    const auto vPosTemp = storm::math::transformPoint(*pAIObj->GetMatrix(), vPos);
-    glm::mat4 mRot;
-    storm::math::copy3x3(mRot, (*pAIObj->GetMatrix()));
-
-    const auto vFireDir = storm::math::normalizeOrZero(_vFirePos - vPosTemp);
-    const auto vDirTemp = storm::math::transformPoint(mRot, vDir);
-    const auto fDot = glm::dot(vFireDir, vDirTemp);
-    if (fDot < 0.3f)
+bool AICannon::Fire(float _fSpeedV0, const glm::vec3 &_vFirePos, bool _bAutomatic)
+{
+    if (!CanAimAt(_vFirePos))
         return false;
 
     bFired = true;

@@ -102,8 +102,8 @@ class COMMON_CAMERA : public Entity
     };
 
     // AI_CAMERAS_SET_CAMERA "liasf": the place on the ship (a model locator) and the azimuth from the ship's heading
-    // the camera starts at; only the aiming camera has a place.
-    virtual void SetPlace(const std::string &locator, float shipAy)
+    // the camera starts at; only the aiming camera has a place. `seaCameras`: the cameras' object (SeaCameras).
+    virtual void SetPlace(const std::string &locator, float shipAy, ATTRIBUTES *seaCameras)
     {
         throw std::runtime_error("sea cameras: a place '" + locator + "' for a camera that has none");
     }

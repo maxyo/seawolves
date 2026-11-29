@@ -65,6 +65,19 @@ class AICannon
     float CalcHeightFireAngle(float _fSpeedV0, const glm::vec3 &vOur, const glm::vec3 &vEnemy) const;
     // bAutomatic: the engine aimed the shot (the scripts scatter it), else the player did.
     bool Fire(float fSpeedV0, const glm::vec3 &vFirePos, bool bAutomatic);
+    // The broadside aim: whether the cannon, charged and turned within 0.3 of its axis, can fire at `vFirePos`; and
+    // the target of a player's shot still in its delay, which follows the cannon's crosshair ball until it fires.
+    [[nodiscard]] bool CanAimAt(const glm::vec3 &vFirePos) const;
+    void FollowAimedShot(const glm::vec3 &vFirePos)
+    {
+        if (bFired && !bAutomatic)
+            vEnemyPos = vFirePos;
+    }
+    // Position relative to the parent.
+    [[nodiscard]] const glm::vec3 &GetLocalPos() const
+    {
+        return vPos;
+    }
     void Load();
     void Unload();
     void Recharge();

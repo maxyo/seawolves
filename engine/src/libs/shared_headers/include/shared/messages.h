@@ -368,6 +368,12 @@
 #define MSG_DECK_CAMERA_GET_AY 41910
 // Caribbean Legend's aiming camera: "lf" whether the view's elevation follows the aim, the aim's elevation, radians
 #define MSG_FIRE_CAMERA_SET_AIM_PITCH 41911
+#define MSG_FIRE_CAMERA_SET_CAMERA_AY_LIMITS 41912 // "ff" min ay, max ay (from the ship's bow, 0..2 pi)
+#define MSG_FIRE_CAMERA_GET_CAMERA_POS_AND_ANG 41913 // "pp" position, angles
+#define MSG_FIRE_CAMERA_GET_TARGET_LOCK 41914 // whether the camera follows a locked target
+#define MSG_FIRE_CAMERA_GET_FOCUS_STATE 41915 // 0 inactive, 1 aiming without a lock, 2 locked target
+#define MSG_FIRE_CAMERA_SET_RETICLE 41916 // "lffffff" enabled, the aim point, the guns' mean aim
+#define MSG_FIRE_CAMERA_SET_TARGET 41917 // "lfff" enabled, the target point
 
 // Caribbean Legend's Effects entity (libs/effects/README.md has the formats)
 #define MSG_EFFECT_PLAY 80001

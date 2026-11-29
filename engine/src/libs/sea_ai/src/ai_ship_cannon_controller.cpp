@@ -16,39 +16,28 @@ AIShipCannonController::AIShipCannonController(AIShip *_pShip) : bReload(false),
     SetAIShip(_pShip);
 }
 
-bool AIShipCannonController::Fire2Position(AISHIP_BORT &bort, const glm::vec3 &vFirePos, float fFireHeight,
-                                           bool bAimed)
+bool AIShipCannonController::Fire2Position(AISHIP_BORT &bort, const glm::vec3 &vFirePos, float fFireHeight)
 {
     const auto bEnoughBalls = isHaveEnoughBallsForBort(bort);
     if (!bEnoughBalls)
         bNotEnoughBalls = true;
     if (!bort.isCharged() || bort.aCannons.empty() || bort.isBortDamaged())
         return false;
-    
+
     auto vTempFirePos = vFirePos + glm::vec3(0.0f, fFireHeight, 0.0f);
 
     MESSAGE event;
-    if (bAimed)
-    {
-        // the player's own aim: no scattering by the scripts
-        storm::sea_ai::ResetAimedBortFire(event, GetIndex(GetAIShip()->GetACharacter()), GetAIShip()->GetShipEID(),
-                                          bort.sName);
-    }
-    else
-    {
-        auto *pVData = core.Event(SHIP_GET_BORT_FIRE_DELTA, "afff", GetAIShip()->GetACharacter(), vTempFirePos.x,
-                                  vTempFirePos.y, vTempFirePos.z);
-        const auto fRadius = pVData->GetFloat();
-        const auto fAng = FRAND(PIm2);
-        vTempFirePos += glm::vec3(fRadius * sinf(fAng), 0.0f, fRadius * cosf(fAng));
-        const auto vTempFireDir = storm::math::normalizeOrZero(vTempFirePos - pOurAIShip->GetPos());
-        storm::sea_ai::ResetBortFire(event, storm::sea_ai::seaScriptProtocol(),
-                                     GetIndex(GetAIShip()->GetACharacter()), GetAIShip()->GetShipEID(), bort.sName,
-                                     vTempFirePos, vTempFireDir);
-    }
+    auto *pVData = core.Event(SHIP_GET_BORT_FIRE_DELTA, "afff", GetAIShip()->GetACharacter(), vTempFirePos.x,
+                              vTempFirePos.y, vTempFirePos.z);
+    const auto fRadius = pVData->GetFloat();
+    const auto fAng = FRAND(PIm2);
+    vTempFirePos += glm::vec3(fRadius * sinf(fAng), 0.0f, fRadius * cosf(fAng));
+    const auto vTempFireDir = storm::math::normalizeOrZero(vTempFirePos - pOurAIShip->GetPos());
+    storm::sea_ai::ResetBortFire(event, storm::sea_ai::seaScriptProtocol(), GetIndex(GetAIShip()->GetACharacter()),
+                                 GetAIShip()->GetShipEID(), bort.sName, vTempFirePos, vTempFireDir);
     core.Event(SHIP_BORT_FIRE, event);
 
-    for (auto& cannon : bort.aCannons)
+    for (auto &cannon : bort.aCannons)
     {
         if (!cannon.isDamaged())
         {
@@ -59,7 +48,7 @@ bool AIShipCannonController::Fire2Position(AISHIP_BORT &bort, const glm::vec3 &v
                 debugFirePositions.emplace_back(vTempFirePos, ARGB(0xFF, 0xFF, 0xFF, 0x00), float{});
             }
 
-            cannon.Fire(bort.fSpeedV0, vTempFirePos, !bAimed);
+            cannon.Fire(bort.fSpeedV0, vTempFirePos, true);
         }
     }
     bort.ClearCharge(); // FIX-ME
@@ -69,33 +58,54 @@ bool AIShipCannonController::Fire2Position(AISHIP_BORT &bort, const glm::vec3 &v
     return true;
 }
 
+AIShipCannonController::AISHIP_BORT *AIShipCannonController::FindBort(std::string_view name)
+{
+    const auto it = std::find_if(aShipBorts.begin(), aShipBorts.end(),
+                                 [&](const AISHIP_BORT &bort) { return storm::iEquals(bort.sName, name); });
+    return it == aShipBorts.end() ? nullptr : &*it;
+}
+
+bool AIShipCannonController::FireVolley(AISHIP_BORT &bort, std::span<const glm::vec3> targets)
+{
+    const auto bEnoughBalls = isHaveEnoughBallsForBort(bort);
+    if (!bEnoughBalls)
+        bNotEnoughBalls = true;
+    if (!bort.isCharged() || bort.aCannons.empty() || bort.isBortDamaged() || targets.size() != bort.aCannons.size())
+        return false;
+    // All or nothing: every intact cannon must be able to fire at its own ball.
+    for (size_t i = 0; i < bort.aCannons.size(); i++)
+        if (!bort.aCannons[i].isDamaged() && !bort.aCannons[i].CanAimAt(targets[i]))
+            return false;
+
+    // the player's own aim: no scattering by the scripts
+    MESSAGE event;
+    storm::sea_ai::ResetAimedBortFire(event, GetIndex(GetAIShip()->GetACharacter()), GetAIShip()->GetShipEID(),
+                                      bort.sName);
+    core.Event(SHIP_BORT_FIRE, event);
+    for (size_t i = 0; i < bort.aCannons.size(); i++)
+    {
+        auto &cannon = bort.aCannons[i];
+        if (cannon.isDamaged())
+            continue;
+        cannon.SetRechargeEnable(bEnoughBalls);
+        cannon.Fire(bort.fSpeedV0, targets[i], false);
+    }
+    bort.ClearCharge();
+    storm::android::haptic(storm::android::Haptic::Broadside); // «Вибрация»: the player's side fired
+    return true;
+}
+
 bool AIShipCannonController::Fire(const glm::vec3 &vFireCamPos, const glm::vec3 &vFireDir)
 {
     glm::vec3 vAim;
     const uint32_t dwBort = GetCameraFireBort(vFireDir, vAim);
     if (dwBort == INVALID_BORT_INDEX)
         return false;
-    FireAlong(aShipBorts[dwBort], vFireCamPos, vAim, false);
+    FireAlong(aShipBorts[dwBort], vFireCamPos, vAim);
     return true;
 }
 
-bool AIShipCannonController::FireAimed(const std::string &board, const glm::vec3 &vFireCamPos,
-                                       const glm::vec3 &vFireDir)
-{
-    const auto it = std::find_if(aShipBorts.begin(), aShipBorts.end(),
-                                 [&](const AISHIP_BORT &bort) { return storm::iEquals(bort.sName, board); });
-    if (it == aShipBorts.end())
-        throw std::runtime_error("sea AI: the aiming camera aims board '" + board + "', which the ship has not");
-    // The view turned into the board's zone, its elevation kept.
-    const glm::vec3 vView = storm::math::normalizeOrZero(vFireDir);
-    const float fHorizontal = sqrtf(SQR(vView.x) + SQR(vView.z));
-    const float fAim = storm::fire_side::clampInto(
-        atan2f(vView.x, vView.z), {atan2f(it->vDirection.x, it->vDirection.z), it->fFireZone});
-    return FireAlong(*it, vFireCamPos, glm::vec3(fHorizontal * sinf(fAim), vView.y, fHorizontal * cosf(fAim)), true);
-}
-
-bool AIShipCannonController::FireAlong(AISHIP_BORT &bort, const glm::vec3 &vFireCamPos, const glm::vec3 &vAim,
-                                       bool bAimed)
+bool AIShipCannonController::FireAlong(AISHIP_BORT &bort, const glm::vec3 &vFireCamPos, const glm::vec3 &vAim)
 {
     const auto vOurPos = GetAIShip()->GetPos();
     const auto fSpeedV0 = GetSpeedV0(bort);
@@ -109,7 +119,7 @@ bool AIShipCannonController::FireAlong(AISHIP_BORT &bort, const glm::vec3 &vFire
     glm::vec3 vFirePos = vFireCamPos + fMaxDist * vAim;
     vFirePos.y = 0.0f;
 
-    Fire2Position(bort, vFirePos, 0.0f, bAimed);
+    Fire2Position(bort, vFirePos, 0.0f);
     return true;
 }
 
@@ -118,7 +128,7 @@ bool AIShipCannonController::Fire(const glm::vec3 &vFirePos)
     auto bortIt = GetFirstFireBort(vFirePos);
     while (IsValid(bortIt))
     {
-        Fire2Position(*bortIt, vFirePos, -1.0f, false);
+        Fire2Position(*bortIt, vFirePos, -1.0f);
         bortIt = GetNextFireBort(bortIt, vFirePos);
     }
     return true;
@@ -183,7 +193,7 @@ bool AIShipCannonController::Fire(AIShip *pEnemy)
                                                 ARGB(0xFF, 0x00, 0xFF, 0x00), float{});
             }
 
-            Fire2Position(*bortIt, vFirePos, fFireHeight, false);
+            Fire2Position(*bortIt, vFirePos, fFireHeight);
             bortIt = GetNextFireBort(bortIt, vFirePos);
         }
     }

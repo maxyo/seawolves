@@ -48,7 +48,7 @@ uint64_t SEA_CAMERAS::ProcessMessage(MESSAGE &message)
         if (message.GetFormat() == "liasf")
         {
             const std::string locator = message.String();
-            pCamera->SetPlace(locator, message.Float());
+            pCamera->SetPlace(locator, message.Float(), AttributesPointer);
         }
         const auto it = std::find(CamerasArray.begin(), CamerasArray.end(), pCamera);
         if (it == CamerasArray.end())

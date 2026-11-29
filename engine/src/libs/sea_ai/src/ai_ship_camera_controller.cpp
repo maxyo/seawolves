@@ -1,5 +1,7 @@
 #include "ai_fort.h"
+#include "ai_cannon_aim.h"
 #include "ai_ship.h"
+#include "controls.h"
 #include "storm/cosmetic_time.hpp"
 
 AIShipCameraController::AIShipCameraController(AIShip *_pAIShip)
@@ -42,9 +44,42 @@ bool AIShipCameraController::Init()
     return true;
 }
 
+// The controls the scripts may veto (CannonAim_CanUseControl): CannonTargetSwitch as pressed, FleetCommandHints as held.
+void AIShipCameraController::ReadAimControls()
+{
+    const auto allowed = [](const char *control) {
+        VDATA *answer = core.Event("CannonAim_CanUseControl", "s", control);
+        return answer && answer->GetInt() != 0;
+    };
+    CONTROL_STATE cs;
+    core.Controls->GetControlState("CannonTargetSwitch", cs);
+    if (cs.state == CST_ACTIVATED && aim_ && allowed("CannonTargetSwitch"))
+        aim_->SwitchTarget();
+    core.Controls->GetControlState("FleetCommandHints", cs);
+    const bool held = (cs.state == CST_ACTIVE || cs.state == CST_ACTIVATED) && allowed("FleetCommandHints");
+    if (held != fleetHintsHeld_)
+    {
+        fleetHintsHeld_ = held;
+        core.Event("CannonAim_SetFleetHints", "l", held ? 1 : 0);
+    }
+}
+
 void AIShipCameraController::Execute(float fDeltaTime)
 {
+    const bool wasOutside = bCameraOutside;
     bCameraOutside = pACrosshair->GetAttributeAsDword("OutsideCamera") != 0;
+    if (!GetAIShip()->isDead())
+        ReadAimControls();
+    if (aim_)
+    {
+        if (bCameraOutside && !wasOutside)
+            aim_->Leave();
+        if (!bCameraOutside)
+        {
+            aim_->Execute(fDeltaTime);
+            return;
+        }
+    }
 
     pTargetAPointer = nullptr;
     dwTarget = RELATION_UNKNOWN;
@@ -137,6 +172,8 @@ void AIShipCameraController::Execute(float fDeltaTime)
 
 bool AIShipCameraController::Fire()
 {
+    if (aim_ && !isCameraOutside())
+        return aim_->Fire();
     glm::mat4 m;
 
     AIHelper::pRS->GetTransform(D3DTS_VIEW, storm::math::d3dMatrix(m));
@@ -152,30 +189,38 @@ bool AIShipCameraController::Fire()
                    Helper.GetScriptRelationSafe(GetAIShip()->GetACharacter(), pTargetAPointer));
     }
 
-    if (!aimingBoard_.empty())
-        return GetAIShip()->GetCannonController()->FireAimed(aimingBoard_, storm::math::pos(m), vZ);
     return GetAIShip()->GetCannonController()->Fire(storm::math::pos(m), vZ);
+}
+
+void AIShipCameraController::SetAIShip(AIShip *pShip)
+{
+    if (pShip != pOurAIShip)
+        aim_.reset();
+    pOurAIShip = pShip;
 }
 
 void AIShipCameraController::EnterAimingCamera()
 {
-    // GetCurBort answers {board, camera locator}.
-    VDATA *answer = core.Event("GetCurBort");
-    const char *board = nullptr;
-    if (!answer || !answer->IsArray() || !answer->Get(board, 0) || !board)
-        throw std::runtime_error("sea AI: GetCurBort gave no board for the aiming camera");
-    aimingBoard_ = board;
+    if (!aim_)
+        aim_ = std::make_unique<AICannonAim>(GetAIShip(), pACrosshair);
+    aim_->Enter();
 }
 
 void AIShipCameraController::LeaveAimingCamera()
 {
-    aimingBoard_.clear();
+    if (aim_)
+        aim_->Leave();
 }
 
 void AIShipCameraController::Realize(float fDeltaTime)
 {
     if (isCameraOutside())
         return;
+    if (aim_)
+    {
+        aim_->Realize();
+        return;
+    }
 
     glm::mat4 m;
     RS_RECT rCam;

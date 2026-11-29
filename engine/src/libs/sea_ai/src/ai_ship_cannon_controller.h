@@ -4,6 +4,9 @@
 #include "cannons_range.hpp"
 #include "string_compare.hpp"
 
+#include <span>
+#include <string_view>
+
 class AIShip;
 class VAI_INNEROBJ;
 
@@ -22,7 +25,7 @@ class AIShipCannonController
     bool debugDrawToggle{false};
     std::vector<std::tuple<glm::vec3, uint32_t, float>> debugFirePositions;
 
-  private:
+  public:
     struct AISHIP_BORT
     {
         std::string sName;              // bort name(for compare with label name)
@@ -71,6 +74,7 @@ class AIShipCannonController
         }
     };
 
+  private:
     // borts container
     std::vector<AISHIP_BORT> aShipBorts;
 
@@ -79,11 +83,10 @@ class AIShipCannonController
 
     bool ScanShipForCannons();
 
-    // bAimed: the player aims through the aiming camera (Ship_Bort_Fire without a target, shots not automatic).
-    bool Fire2Position(AISHIP_BORT &bort, const glm::vec3 &vFirePos, float fFireHeight, bool bAimed);
+    bool Fire2Position(AISHIP_BORT &bort, const glm::vec3 &vFirePos, float fFireHeight);
     void DrawCannonsRange(float fDeltaTime);
     float fCannonsRangeTime = 0.0f;
-    bool FireAlong(AISHIP_BORT &bort, const glm::vec3 &vFireCamPos, const glm::vec3 &vAim, bool bAimed);
+    bool FireAlong(AISHIP_BORT &bort, const glm::vec3 &vFireCamPos, const glm::vec3 &vAim);
 
     [[nodiscard]] float GetSpeedV0(const AISHIP_BORT &bort) const;
 
@@ -127,7 +130,14 @@ class AIShipCannonController
     bool Fire(const glm::vec3 &vFirePos);                             // fire to position
     bool Fire(AIShip *pEnemy);                                      // fire to ship
     bool Fire(const glm::vec3 &vFireCamPos, const glm::vec3 &vFireDir); // manual fire
-    bool FireAimed(const std::string &board, const glm::vec3 &vFireCamPos, const glm::vec3 &vFireDir);
+    // The broadside aim's volley: each cannon of `bort` fires at its own crosshair ball, or none does (Ship_Bort_Fire
+    // "aiming", shots not automatic).
+    bool FireVolley(AISHIP_BORT &bort, std::span<const glm::vec3> targets);
+    [[nodiscard]] AISHIP_BORT *FindBort(std::string_view name);
+    [[nodiscard]] std::vector<AISHIP_BORT> &Borts()
+    {
+        return aShipBorts;
+    }
 
     // reload section
     void Unload(); // unload cannons
