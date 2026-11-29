@@ -238,8 +238,9 @@ float seaFloorColour(vec2 floorDepth)
 
 // The water look: (the scene behind times its weight + the body in the depth's colour) times the water's brightness
 // and the material's (1 - roughness, the foam's and the distance's added), the sky over it by the reflection's weight,
-// the glare, the whitecaps; beyond the near sea a flat sea's reflection takes over. Returns the linear colour times the
-// exposure; `floorDepth` the water's over the sea floor (seaFloorColour); `behind` the weight of the scene behind,
+// the glare (widened by `variance`: the normal's change across the pixel, as the game's engine filters its highlight,
+// not the sub-pixel slopes' variance, which spread the sun into white patches over a fresh breeze), the whitecaps;
+// beyond the near sea a flat sea's reflection takes over. Returns the linear colour times the exposure; `floorDepth` the water's over the sea floor (seaFloorColour); `behind` the weight of the scene behind,
 // `body` the water's own colour.
 vec3 seaLook(vec3 n, vec3 e, float variance, float gap, float range, vec2 floorDepth, float foam, float foamRoughness,
              out float behind, out vec3 body)
@@ -414,7 +415,8 @@ void main()
     {
         float behind;
         vec3 body;
-        vec3 color = seaLook(n, e, slope.z + slope.w, gap, length(v_texcoord1.xz), v_texcoord4.xy, foam,
+        vec3 dn = dFdx(n), dm = dFdy(n);
+        vec3 color = seaLook(n, e, 0.5 * (dot(dn, dn) + dot(dm, dm)), gap, length(v_texcoord1.xz), v_texcoord4.xy, foam,
                              foamRoughness, behind, body);
         r0 = vec4(fxEncode(fxCompressHdr(color)), behind);
         water = fxEncode(fxCompressHdr(body * max(u_psc[8].w, 0.0)));
