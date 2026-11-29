@@ -215,6 +215,7 @@ class TOKEN
     char *ProgramBase;
     uint32_t dwKeywordsNum;
     bool bTypeCast = false;
+    bool bBool = false;
     const char *unclosed_ = nullptr;
 
   public:
@@ -235,6 +236,11 @@ class TOKEN
     bool TypeCast() const
     {
         return bTypeCast;
+    }
+    // the current token is the type keyword bool (the VM's int); its data may be the name after it
+    bool BoolKeyword() const
+    {
+        return bBool;
     }
     // what the program's end left open: "string literal", "comment" or nullptr
     const char *Unclosed() const

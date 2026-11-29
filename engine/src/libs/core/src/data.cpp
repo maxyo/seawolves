@@ -246,14 +246,13 @@ const char *ValueTypeName(S_TOKEN_TYPE value_type)
 
 bool DATA::OperationRefused(const char *operation, const DATA *right)
 {
-    // An operation the VM has no rule for leaves the value and says so: a silent no-op hid `array += {list}`. Once
-    // per instruction: Caribbean Legend's ships.c refuses `text - int` for every sail of every ship (their engine
-    // says nothing).
-    if (!pVCompiler->FirstRefusalHere())
-        return false;
-    pVCompiler->SetError("'%s' is not defined for %s%s and %s%s; the value is left (reported once here)", operation, ValueTypeName(Data_type),
-                         bArray ? " array" : "", right == nullptr ? "an unset reference" : ValueTypeName(right->Data_type),
-                         right != nullptr && right->bArray ? " array" : "");
+    // An operation the VM has no rule for leaves the value and says so: a silent no-op hid `array += {list}`. A
+    // script may run it at every pass of a loop: the log says it once.
+    const std::string text = fmt::format("'{}' is not defined for {}{} and {}{}; the value is left", operation,
+                                         ValueTypeName(Data_type), bArray ? " array" : "",
+                                         right == nullptr ? "an unset reference" : ValueTypeName(right->Data_type),
+                                         right != nullptr && right->bArray ? " array" : "");
+    pVCompiler->SetRepeatedError(text.c_str());
     return false;
 }
 
@@ -1731,7 +1730,8 @@ bool DATA::AttributeArithmetic(storm::script::Arithmetic operation, DATA &right,
         return false;
     if (const auto *held = static_cast<const DATA *>(target->GetHeld()))
     {
-        // a copy: their engine computes in the held value itself, so `x = a.b * k` would change a.b
+        // a copy: for an aref operand their engine computes in the held value itself (`x = r * k` changes r's
+        // attribute there); no script relies on it
         const std::unique_ptr<VDATA> copy = held->Clone();
         auto &value = static_cast<DATA &>(*copy);
         if (&attribute == &right)

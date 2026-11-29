@@ -7,6 +7,7 @@
 
 #include <catch2/catch.hpp>
 
+#include <algorithm>
 #include <fstream>
 #include <utility>
 
@@ -141,12 +142,57 @@ TEST_CASE("functions stopped by the program's exit leave the script stack as the
     core_internal.Exit_flag = false;
 }
 
-TEST_CASE("a refused operation is reported once at its place, however often it runs")
+TEST_CASE("a refused operation is reported every time it runs, its log line once at its place")
 {
     Program program(true);
-    ScriptErrorScope scope;
+    const auto logged = [&] {
+        return std::ranges::count_if(program.diagnostics,
+                                     [](const std::string &line) { return line.find("is not defined") != line.npos; });
+    };
+    {
+        ScriptErrorScope first;
+        program.Run("Refused");
+        REQUIRE(first.errors().size() == 4);
+        CHECK(first.errors()[0].line == 5);
+        CHECK(first.errors()[3].line == 6);
+    }
+    CHECK(logged() == 2);
+    ScriptErrorScope second;
     program.Run("Refused");
-    REQUIRE(scope.errors().size() == 2);
-    CHECK(scope.errors()[0].line == 5);
-    CHECK(scope.errors()[1].line == 6);
+    CHECK(second.errors().size() == 4);
+    CHECK(logged() == 2);
+}
+
+TEST_CASE("a segment loaded under an unloaded one's id logs its own refusals")
+{
+    Program program(true);
+    std::ofstream(fs::current_path() / "PROGRAM" / "dlg_a.c")
+        << "int Dlg()\n{\n\tint v = 5;\n\tv = v - \"x\";\n\treturn v;\n}\n";
+    std::ofstream(fs::current_path() / "PROGRAM" / "dlg_b.c")
+        << "int Dlg()\n{\n\tint v = 5;\n\tv = v - \"x\";\n\treturn v;\n}\n";
+    REQUIRE(program.compiler.BC_LoadSegment("dlg_a.c"));
+    program.Run("Dlg");
+    program.compiler.UnloadSegment("dlg_a.c");
+    program.compiler.ProcessFrame(0);
+    REQUIRE(program.compiler.BC_LoadSegment("dlg_b.c"));
+    ScriptErrorScope scope;
+    program.Run("Dlg");
+    CHECK(scope.errors().size() == 1);
+    CHECK(std::ranges::count_if(program.diagnostics, [](const std::string &line) {
+              return line.find("dlg_b.c") != line.npos && line.find("is not defined") != line.npos;
+          }) == 1);
+}
+
+TEST_CASE("other operand kinds at the same instruction are logged as another error")
+{
+    Program program(true);
+    std::ofstream(fs::current_path() / "PROGRAM" / "kinds.c")
+        << "object thing;\nint Sub(ref a, ref b)\n{\n\treturn a - b;\n}\nint Kinds()\n{\n\tstring s = \"x\";\n\tint "
+           "one = 1;\n"
+           "\tSub(&s, &one);\n\tSub(&thing, &one);\n\treturn 1;\n}\n";
+    REQUIRE(program.compiler.BC_LoadSegment("kinds.c"));
+    program.Run("Kinds");
+    CHECK(std::ranges::count_if(program.diagnostics, [](const std::string &line) {
+              return line.find("is not defined for") != line.npos;
+          }) == 2);
 }

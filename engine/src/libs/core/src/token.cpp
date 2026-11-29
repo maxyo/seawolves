@@ -1014,6 +1014,7 @@ static bool FollowsTypeTest(const char *start, const char *base)
 S_TOKEN_TYPE TOKEN::ProcessToken(char *&pointer, bool bKeepData)
 {
     bTypeCast = false;
+    bBool = false;
     char sym;
     char *pBase;
     const char *start = pointer;
@@ -1157,6 +1158,8 @@ S_TOKEN_TYPE TOKEN::ProcessToken(char *&pointer, bool bKeepData)
         if (bKeepData)
             break;
 
+        if (eTokenType == VAR_INTEGER && storm::iEquals(GetData(), "bool"))
+            bBool = true;
         if (FollowsTypeTest(start, ProgramBase))
             break; // the data stays the type keyword
         StartArgument(pointer);

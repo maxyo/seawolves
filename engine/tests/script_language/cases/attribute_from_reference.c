@@ -1,3 +1,4 @@
+// profile: Caribbean Legend
 // A reference assigned to an attribute gives the attribute the referenced value's text; the variable keeps its type
 void attrfromref_store(ref number, ref whole)
 {

@@ -155,7 +155,7 @@ COMPILER::~COMPILER()
 
 void COMPILER::Release()
 {
-    refusedAt_.clear();
+    repeatedLogged_.clear();
     if (attacher)
         attacher->Released();
     for (uint32_t n = 0; n < SegmentsNum; n++)
@@ -272,11 +272,16 @@ void COMPILER::SetError(const char *data_PTR, ...)
     if (data_PTR == nullptr)
         return;
     char LogBuffer[BUFSIZ];
-    char ErrorBuffer[MAX_PATH + BUFSIZ];
     va_list args;
     va_start(args, data_PTR);
     vsnprintf(LogBuffer, sizeof(LogBuffer) - 4, data_PTR, args);
+    va_end(args);
+    ReportError(LogBuffer, true);
+}
 
+void COMPILER::ReportError(const char *LogBuffer, bool log)
+{
+    char ErrorBuffer[MAX_PATH + BUFSIZ];
     storm::android::ScriptErrorOrigin origin;
     switch (CompilerStage)
     {
@@ -303,13 +308,12 @@ void COMPILER::SetError(const char *data_PTR, ...)
             sprintf_s(ErrorBuffer, "RUNTIME ERROR in %s: %s", RuntimeErrorPlace().c_str(), LogBuffer);
         break;
     }
-    va_end(args);
     storm::android::ScriptErrorScope::Report(origin);
-
+    if (!log)
+        return;
     logError_->error(ErrorBuffer);
     if (diagnosticsSink_)
         diagnosticsSink_->emplace_back(ErrorBuffer);
-
 }
 
 void COMPILER::SetWarning(const char *data_PTR, ...)
@@ -934,6 +938,8 @@ void COMPILER::UnloadSegment(const char *segment_name)
         {
             const uint32_t segment_id = SegmentTable[n].id;
             SegmentTable[n].bUnload = true;
+            // its id is given to the next segment loaded
+            std::erase_if(repeatedLogged_, [segment_id](const auto &entry) { return std::get<0>(entry) == segment_id; });
             storm::ScriptStateChanged();
             FuncTab.InvalidateBySegmentID(segment_id);
             VarTab.InvalidateBySegmentID(segment_id);
@@ -2356,9 +2362,11 @@ bool COMPILER::ReturnTypesMatch(S_TOKEN_TYPE declared, S_TOKEN_TYPE engine)
     return engine == UNKNOWN || same(declared) == same(engine);
 }
 
-bool COMPILER::FirstRefusalHere()
+void COMPILER::SetRepeatedError(const char *text)
 {
-    return refusedAt_.emplace(RunningSegmentID, InstructionPointer).second;
+    if (bDebugExpressionRun)
+        return;
+    ReportError(text, repeatedLogged_.emplace(RunningSegmentID, InstructionPointer, text).second);
 }
 
 bool COMPILER::ConvertsToDeclared(S_TOKEN_TYPE declared)
@@ -2367,17 +2375,47 @@ bool COMPILER::ConvertsToDeclared(S_TOKEN_TYPE declared)
            (declared == VAR_INTEGER || declared == VAR_FLOAT || declared == VAR_STRING);
 }
 
-bool COMPILER::ToDeclaredType(DATA &value, S_TOKEN_TYPE declared)
+bool COMPILER::ValueOf(DATA &into, DATA *value)
+{
+    // a `ref` gives the value of its variable: converting the reference itself would change the variable
+    into.ClearType();
+    into.Copy(value);
+    return !into.IsReference() || into.RefConvert();
+}
+
+bool COMPILER::ConvertedValue(DATA &into, DATA *value, S_TOKEN_TYPE type)
+{
+    return ValueOf(into, value) && (into.GetType() == type || into.Convert(type));
+}
+
+bool COMPILER::ToDeclaredType(DATA &value, S_TOKEN_TYPE declared, bool boolean)
 {
     if (value.IsArray())
     {
         SetError("array passed where %s is declared", Token.GetTypeName(declared));
         return false;
     }
-    // a `ref` gives its variable's value: converting the reference would change the variable
-    if (value.GetType() == VAR_REFERENCE && !value.RefConvert())
+    if (boolean)
+    {
+        // their bool is a value of its own: a float is true when nonzero (not NaN), anything else as its int
+        if (!ValueOf(ExpressionResult, &value))
+            return false;
+        bool truth;
+        if (ExpressionResult.GetType() == VAR_FLOAT)
+            truth = storm::script::Numbers::truth(ExpressionResult.fValue);
+        else if (ExpressionResult.Convert(VAR_INTEGER))
+            truth = ExpressionResult.lValue != 0;
+        else
+            return false;
+        value.ClearType();
+        value.SetInteger(truth ? 1 : 0);
+        return true;
+    }
+    if (!ConvertedValue(ExpressionResult, &value, declared))
         return false;
-    return value.GetType() == declared || value.Convert(declared);
+    value.ClearType();
+    value.Copy(&ExpressionResult);
+    return true;
 }
 
 void COMPILER::AttributeChanged(DATA *owner, ATTRIBUTES *attribute)
@@ -2903,11 +2941,7 @@ bool COMPILER::AssignValue(DATA *destination, DATA *value)
     DATA *source = value->GetVarPointer();
     if (source && source->GetType() != destination->GetType())
     {
-        ExpressionResult.ClearType();
-        ExpressionResult.Copy(value);
-        if (ExpressionResult.IsReference())
-            ExpressionResult.RefConvert();
-        if (!ExpressionResult.Convert(destination->GetType()))
+        if (!ConvertedValue(ExpressionResult, value, destination->GetType()))
             return false;
         source = ExpressionResult.GetVarPointer();
     }
@@ -3090,6 +3124,7 @@ bool COMPILER::ScanParameterList(uint32_t func_code, bool bExtern, FuncInfo &dec
             SetError("Invalid function declaration: '%s'", Token.GetData() ? Token.GetData() : "");
             return false;
         }
+        const bool boolean = Token.BoolKeyword();
         if (declared.varargs)
         {
             SetError("Invalid function declaration: '...' must be the last parameter");
@@ -3102,6 +3137,7 @@ bool COMPILER::ScanParameterList(uint32_t func_code, bool bExtern, FuncInfo &dec
             return false;
         }
         lvi.type = type;
+        lvi.boolean = boolean;
         lvi.name = name;
         lvi.elements = 1;
         declared.arguments++;
@@ -4994,6 +5030,40 @@ std::optional<int32_t> COMPILER::FindIntegerDefine(const char *name)
     return static_cast<int32_t>(di.Int());
 }
 
+namespace
+{
+// The attribute an assignment writes, found before its right side runs: the right side may delete it, and the
+// handle tells (an aref keeps one for the same reason).
+struct LeftAttribute
+{
+    ATTRIBUTES *pointer = nullptr;
+    ATTRIBUTES::Handle handle{};
+
+    LeftAttribute &operator=(ATTRIBUTES *attribute)
+    {
+        pointer = attribute;
+        handle = attribute ? attribute->GetHandle() : ATTRIBUTES::Handle{};
+        return *this;
+    }
+    operator ATTRIBUTES *() const
+    {
+        return pointer;
+    }
+    ATTRIBUTES *operator->() const
+    {
+        return pointer;
+    }
+    ATTRIBUTES &operator*() const
+    {
+        return *pointer;
+    }
+    bool Deleted() const
+    {
+        return pointer != nullptr && !ATTRIBUTES::IsAlive(handle);
+    }
+};
+} // namespace
+
 bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const char *pDbgExpSource,
                           uint32_t passed_args)
 {
@@ -5062,7 +5132,7 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
     if (execute_depth_++ == 0)
         storm::ScriptRunning(true);
     entid_t eid;
-    ATTRIBUTES *pLeftOperandAClass;
+    LeftAttribute pLeftOperandAClass;
     bool quietAp = false; // the MOVEAP is a MOVEAP_QUIET
     bool hold = false; // the MOVE is a MOVE_HOLD
     DATA *pLeftOperandElement = nullptr; // a[i][j] = ...: the element itself
@@ -5138,8 +5208,13 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
             pV = SStack.Read(frame.stack_offset, n);
             if (ConvertsToDeclared(pfi->local_vars[n].type))
             {
-                if (!ToDeclaredType(*pV, pfi->local_vars[n].type))
+                if (!ToDeclaredType(*pV, pfi->local_vars[n].type, pfi->local_vars[n].boolean))
+                {
+                    SetError("argument %u of %s(): %s cannot be its declared %s", n + 1, pfi->name.c_str(),
+                             Token.GetTypeName(pV->GetType()),
+                             pfi->local_vars[n].boolean ? "bool" : Token.GetTypeName(pfi->local_vars[n].type));
                     return false;
+                }
                 continue;
             }
             if (pV->GetType() != pfi->local_vars[n].type)
@@ -5682,7 +5757,7 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
                         return true;
                     }
                     if (ConvertsToDeclared(frame.return_type))
-                        return ToDeclaredType(*pV, frame.return_type);
+                        return ToDeclaredType(*pV, frame.return_type, false);
                     // a number converts to the declared number type, as in C: a float parameter
                     // keeps the int an argument gave it
                     const bool numbers = (frame.return_type == VAR_INTEGER || frame.return_type == VAR_FLOAT) &&
@@ -5768,8 +5843,18 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
                                                               : storm::script::Arithmetic::Divide;
                 if (pLeftOperandAClass == nullptr)
                 {
-                    pV->Arithmetic(operation, pVV, true);
+                    // r op= x through an aref writes the attribute it names: its entity is told, as for a.b op= x
+                    DATA *variable = pV->GetVarPointer();
+                    ATTRIBUTES *named = variable && variable->GetType() == VAR_AREFERENCE ? variable->AttributesClass
+                                                                                         : nullptr;
+                    if (pV->Arithmetic(operation, pVV, true) && named != nullptr)
+                        AttributeChanged(variable, named);
                     break;
+                }
+                if (pLeftOperandAClass.Deleted())
+                {
+                    SetError("the attribute assigned to was deleted while its value was computed");
+                    return false;
                 }
                 // `a.b op= x`: the attribute is the left operand
                 DATA attribute(VAR_AREFERENCE);
@@ -6193,6 +6278,11 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
                 return false;
             }
 
+            if (pLeftOperandAClass.Deleted())
+            {
+                SetError("the attribute assigned to was deleted while its value was computed");
+                return false;
+            }
             if (pLeftOperandAClass != nullptr)
             {
                 const char *pChar;
@@ -6217,8 +6307,10 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
                 }
                 else
                 {
-                    // the referenced value, so that the conversions below do not write into the variable
-                    ExpressionResult.RefConvert();
+                    // Caribbean Legend: the referenced value, so that the conversions below do not write into the
+                    // variable; the narrow model converts through the reference, as the original engine did
+                    if (storm::script::Numbers::wide() && !ValueOf(ExpressionResult, pVSrc))
+                        break;
                     // 2 signs precision --------------------------------
                     if (ExpressionResult.GetType() == VAR_FLOAT)
                     {
@@ -6340,15 +6432,8 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
                 !(pVTTDst->GetType() == VAR_AREFERENCE && !pVTTDst->IsArray() && pVTTSrc->GetType() == VAR_OBJECT &&
                   !pVTTSrc->IsArray()))
             {
-                // ??? think about a little later
-                ExpressionResult.ClearType();
-                ExpressionResult.Copy(pVSrc);
-                if (ExpressionResult.IsReference())
-                    ExpressionResult.RefConvert();
-                if (!ExpressionResult.Convert(pVTTDst->GetType())) /// ??????????
-                {
-                    break; // skip unallowed conversion, write to log(in Convert func)
-                }
+                if (!ConvertedValue(ExpressionResult, pVSrc, pVTTDst->GetType()))
+                    break; // the conversion reported why
                 pVSrc = ExpressionResult.GetVarPointer(); // converted source
             }
 
@@ -8144,6 +8229,7 @@ void COMPILER::LoadFunctionsFromCache(storm::script_cache::BufferReader &reader,
             lvi.type = reader.Read<decltype(lvi.type)>();
             lvi.elements = reader.Read<decltype(lvi.elements)>();
             lvi.array = reader.Read<bool>();
+            lvi.boolean = reader.Read<bool>();
 
             auto is_extern = reader.Read<bool>();
 
@@ -8318,6 +8404,7 @@ void COMPILER::SaveFunctionsToCache(storm::script_cache::BufferWriter &writer)
             writer.WriteData(lvi.type);
             writer.WriteData(lvi.elements);
             writer.WriteData(lvi.array);
+            writer.WriteData(lvi.boolean);
             writer.WriteData(is_extern);
         }
 

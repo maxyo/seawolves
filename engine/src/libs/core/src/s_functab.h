@@ -32,6 +32,7 @@ struct LocalVarInfo
     S_TOKEN_TYPE type;
     size_t elements;
     bool array{}; // declared with [], also "int a[1]"
+    bool boolean{}; // declared bool (an int to the VM)
 };
 
 // value of a defaulted trailing parameter: NUMBER (int), FLOAT_NUMBER, STRING or, for a ref/aref

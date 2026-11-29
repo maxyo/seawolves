@@ -16,10 +16,11 @@ class VIRTUAL_COMPILER
 
     virtual void SetWarning(const char *data_PTR, ...){};
 
-    // false when a refused operation was already reported at the running instruction
-    virtual bool FirstRefusalHere()
+    // An error that may repeat at one instruction: reported every time, its log line written once per instruction
+    // and text.
+    virtual void SetRepeatedError(const char *text)
     {
-        return true;
+        SetError("%s", text);
     }
 
     virtual VSTRING_CODEC *GetVSC()

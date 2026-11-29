@@ -41,3 +41,15 @@ int fail_text_plus_object()
 	text = text + other;
 	return !(text == "a");
 }
+
+// text + an attribute reference appends the attribute's text
+int test_text_plus_attribute()
+{
+	object holder;
+	holder.name = "x";
+	aref name;
+	makearef(name, holder.name);
+	string text = "a";
+	text = text + name;
+	return text == "ax";
+}

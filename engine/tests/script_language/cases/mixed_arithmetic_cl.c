@@ -141,3 +141,16 @@ int fail_text_attribute_divided()
 	holder.current += holder.base / 4;
 	return !(holder.current == 1020);
 }
+
+// an expression keeps the wider type; x op= r with r an aref to a held float converts back to x's type
+int test_expression_and_compound_types()
+{
+	float less = 5 - 0.5;
+	object holder;
+	holder.half := 0.5;
+	aref half;
+	makearef(half, holder.half);
+	int counted = 5;
+	counted -= half;
+	return less == 4.5 && counted == 4 && counted / 3 == 1;
+}

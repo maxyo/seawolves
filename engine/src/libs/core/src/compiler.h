@@ -124,6 +124,7 @@ class COMPILER : public VIRTUAL_COMPILER, public storm::script::Program
     std::string SourcePath(const char *file_name) const;
     void DTrace(const char *data_PTR, ...);
     void SetError(const char *data_PTR, ...);
+    void ReportError(const char *text, bool log);
     void SetWarning(const char *data_PTR, ...);
     bool CreateProgram(const char *file_name);
     bool AddProgramFile(const char *file_name);
@@ -262,11 +263,15 @@ class COMPILER : public VIRTUAL_COMPILER, public storm::script::Program
     static DATA *Deref(DATA *pV);
     // obj.attr := value (MOVE_HOLD): the attribute holds a copy of the value; false after a script error.
     bool HoldInAttribute(ATTRIBUTES &attribute, DATA *source);
+    void SetRepeatedError(const char *text) override;
     // Caribbean Legend's engine converts an argument and a returned value to a declared int, float or string as an
     // assignment does (an attribute's text read as a number); the narrow model keeps the value's type, as vanilla did
-    bool FirstRefusalHere() override;
     static bool ConvertsToDeclared(S_TOKEN_TYPE declared);
-    bool ToDeclaredType(DATA &value, S_TOKEN_TYPE declared);
+    // into = the value `value` stands for (a reference's variable's value; the variable is not touched)
+    bool ValueOf(DATA &into, DATA *value);
+    // the same, converted to `type`; false after the conversion reported why
+    bool ConvertedValue(DATA &into, DATA *value, S_TOKEN_TYPE type);
+    bool ToDeclaredType(DATA &value, S_TOKEN_TYPE declared, bool boolean);
     // an attribute of the object `owner` names was written by the script: its entity is told
     void AttributeChanged(DATA *owner, ATTRIBUTES *attribute);
     static ATTRIBUTES *AttributesOf(DATA *pV);
@@ -517,7 +522,8 @@ private:
     uint32_t SegmentsNum;
     uint32_t RunningSegmentID;
     uint32_t InstructionPointer;
-    std::set<std::pair<uint32_t, uint32_t>> refusedAt_; // (segment, instruction) of reported refused operations
+    // (segment, instruction, text) of repeated errors already logged
+    std::set<std::tuple<uint32_t, uint32_t, std::string>> repeatedLogged_;
 
     char *ProgramDirectory;
     bool bCompleted;

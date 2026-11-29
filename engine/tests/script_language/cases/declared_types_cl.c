@@ -48,3 +48,27 @@ int test_return_takes_the_declared_type()
 {
 	return decltype_return_attribute() + 1 == 8 && decltype_return_number() + 1 == "51";
 }
+
+// a bool parameter holds true or false: a float is true when it is not zero
+string decltype_truth;
+void decltype_take_bool(bool flag) { decltype_truth = decltype_truth + flag; }
+int test_bool_parameter()
+{
+	decltype_truth = "";
+	decltype_take_bool(0.5);
+	decltype_take_bool(0.0);
+	decltype_take_bool(5);
+	decltype_take_bool("0");
+	return decltype_truth == "1010";
+}
+
+// an argument that cannot be the declared type stops the call and says which
+int decltype_ran = 0;
+void decltype_take_number(int n) { decltype_ran = 1; }
+// expect-runtime-error: argument 1 of decltype_take_number(): object cannot be its declared int
+int fail_object_for_an_int()
+{
+	object thing;
+	decltype_take_number(thing);
+	return decltype_ran;
+}
