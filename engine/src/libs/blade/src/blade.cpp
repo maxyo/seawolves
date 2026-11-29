@@ -412,68 +412,63 @@ bool BLADE::LoadFirearm(entid_t &firearm, MESSAGE &message)
     return true;
 }
 
-void BLADE::GunFire()
+std::optional<glm::mat4> BLADE::FirearmLocator(bool ofMusket, const char *locator)
 {
     auto *mdl = static_cast<MODEL *>(core.GetEntityPointer(man));
+    if (mdl == nullptr)
+        return std::nullopt;
     auto *manNode = mdl->GetNode(0);
-
-    // search gunfire
-    glm::mat4 perMtx;
-    int32_t sti;
-
-    const char *currentGunLocName = gunLocName;
-
-    auto *obj = static_cast<MODEL *>(core.GetEntityPointer(gun));
-    if (obj == nullptr) // no pistol - look for saber pistol
+    const char *handLocator = ofMusket ? musketLocName : gunLocName;
+    auto *obj = static_cast<MODEL *>(core.GetEntityPointer(ofMusket ? musket : gun));
+    if (obj == nullptr && !ofMusket) // no pistol - look for saber pistol
     {
         obj = static_cast<MODEL *>(core.GetEntityPointer(blade[1].eid));
-        currentGunLocName = blade[1].locatorName;
+        handLocator = blade[1].locatorName;
     }
+    if (obj == nullptr || handLocator == nullptr)
+        return std::nullopt;
+    auto *gunNode = obj->GetNode(0);
+    if (manNode->geo->Pending() || gunNode->geo->Pending())
+        return std::nullopt; // not drawn yet (its files are still being read)
 
-    if (obj != nullptr)
+    const int32_t hand = manNode->geo->FindLabelN(0, manNode->geo->FindName(handLocator));
+    if (hand < 0)
+        return std::nullopt;
+    auto *bones = &mdl->GetAnimation()->GetAnimationMatrix(0);
+    GEOS::LABEL lb;
+    manNode->geo->GetLabel(hand, lb);
+    glm::mat4 mt;
+    storm::math::vx(mt) = glm::vec3(lb.m[0][0], lb.m[0][1], lb.m[0][2]);
+    storm::math::vy(mt) = glm::vec3(lb.m[1][0], lb.m[1][1], lb.m[1][2]);
+    storm::math::vz(mt) = glm::vec3(lb.m[2][0], lb.m[2][1], lb.m[2][2]);
+    storm::math::pos(mt) = glm::vec3(lb.m[3][0], lb.m[3][1], lb.m[3][2]);
+    auto mbn = bones[lb.bones[0]] * mt;
+    storm::math::pos(mbn).x *= -1.0f;
+    storm::math::vx(mbn).x *= -1.0f;
+    storm::math::vy(mbn).x *= -1.0f;
+    storm::math::vz(mbn).x *= -1.0f;
+    const glm::mat4 perMtx = mdl->mtx * mbn;
+
+    const int32_t sti = gunNode->geo->FindLabelN(0, gunNode->geo->FindName(locator));
+    if (sti < 0)
     {
-        auto *gunNode = obj->GetNode(0);
-        if (manNode->geo->Pending() || gunNode->geo->Pending())
-            return; // not drawn yet (its files are still being read): no flash either
-        sti = -1;
-        auto idGun = manNode->geo->FindName(currentGunLocName);
+        core.Trace("Blade: the firearm has no %s locator", locator);
+        return std::nullopt;
+    }
+    gunNode->geo->GetLabel(sti, lb);
+    glm::mat4 world = (*(glm::mat4 *)&lb.m) * perMtx;
+    storm::math::pos(world) =
+        storm::math::transformPoint(perMtx, glm::vec3(lb.m[3][0], lb.m[3][1], lb.m[3][2]));
+    return world;
+}
 
-        if ((sti = manNode->geo->FindLabelN(sti + 1, idGun)) > -1)
-        {
-            auto *ani = mdl->GetAnimation();
-            auto *bones = &ani->GetAnimationMatrix(0);
-
-            GEOS::LABEL lb;
-            manNode->geo->GetLabel(sti, lb);
-            glm::mat4 mt;
-            storm::math::vx(mt) = glm::vec3(lb.m[0][0], lb.m[0][1], lb.m[0][2]);
-            storm::math::vy(mt) = glm::vec3(lb.m[1][0], lb.m[1][1], lb.m[1][2]);
-            storm::math::vz(mt) = glm::vec3(lb.m[2][0], lb.m[2][1], lb.m[2][2]);
-            storm::math::pos(mt) = glm::vec3(lb.m[3][0], lb.m[3][1], lb.m[3][2]);
-
-            auto mbn = bones[lb.bones[0]] * mt;
-            storm::math::pos(mbn).x *= -1.0f;
-            storm::math::vx(mbn).x *= -1.0f;
-            storm::math::vy(mbn).x *= -1.0f;
-            storm::math::vz(mbn).x *= -1.0f;
-            perMtx = mdl->mtx * mbn;
-        }
-
-        // search for start
-        sti = gunNode->geo->FindLabelN(0, gunNode->geo->FindName(gunFire));
-        if (sti >= 0)
-        {
-            GEOS::LABEL lb;
-            gunNode->geo->GetLabel(sti, lb);
-            glm::mat4 resm;
-            resm = (*(glm::mat4 *)&lb.m) * perMtx;
-            auto rp = storm::math::transformPoint(perMtx, glm::vec3(lb.m[3][0], lb.m[3][1], lb.m[3][2]));
-
-            core.Send_Message(core.GetEntityId("particles"), "lsffffffl", PS_CREATEX, "gunfire", rp.x, rp.y,
-                              rp.z, storm::math::vz(resm).x, storm::math::vz(resm).y, storm::math::vz(resm).z, 0);
-        }
-        else
-            core.Trace("MSG_BLADE_GUNFIRE Can't find gun_fire locator");
+void BLADE::GunFire(bool ofMusket)
+{
+    if (const auto muzzle = FirearmLocator(ofMusket, gunFire))
+    {
+        const glm::vec3 p = storm::math::pos(*muzzle), d = storm::math::vz(*muzzle);
+        core.Send_Message(core.GetEntityId("particles"), "lsffffffl", PS_CREATEX, "gunfire", p.x, p.y, p.z, d.x, d.y,
+                          d.z, 0);
     }
 }
 
@@ -481,7 +476,8 @@ uint64_t BLADE::ProcessMessage(MESSAGE &message)
 {
     int32_t n;
 
-    switch (message.Long())
+    const int32_t code = message.Long();
+    switch (code)
     {
     case MSG_BLADE_SET:
         return LoadBladeModel(message);
@@ -531,8 +527,19 @@ uint64_t BLADE::ProcessMessage(MESSAGE &message)
         gunLocName = gunHandName;
         break;
     case MSG_BLADE_GUNFIRE:
-        GunFire();
+        GunFire(message.GetFormat().size() > 1 && message.Long() != 0);
         break;
+    case MSG_BLADE_GET_GUNFIRE_LOCATOR:
+    case MSG_BLADE_GET_GUN_LOCATOR_MATRIX: {
+        const bool getMuzzle = code == MSG_BLADE_GET_GUNFIRE_LOCATOR;
+        const bool isMusket = message.Long() != 0;
+        const std::string locator = getMuzzle ? gunFire : message.String();
+        auto *out = reinterpret_cast<glm::mat4 *>(message.Pointer());
+        const auto found = FirearmLocator(isMusket, locator.c_str());
+        if (found && out)
+            *out = *found;
+        return found ? 1 : 0;
+    }
 
     case MSG_BLADE_TRACE_ON:
         n = message.Long();

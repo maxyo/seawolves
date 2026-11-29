@@ -694,27 +694,10 @@ glm::vec3 LocationCamera::LookPoint(float ang) const
 // shooting_effects.json, effects off, or a camera not following).
 bool LocationCamera::StartShotCamera(bool twoHanded)
 {
-    if (!shotEffects)
-    {
-        shotEffects.emplace();
-        constexpr const char *file = "resource\\ini\\shooting_effects.json";
-        char *data = nullptr;
-        uint32_t size = 0;
-        if (fio->_FileOrDirectoryExists(file) && fio->LoadFile(file, &data, &size))
-        {
-            const std::unique_ptr<char[]> owned(data);
-            std::string error;
-            *shotEffects = storm::location::ParseShotCameraEffects(std::string_view(data, size), error);
-            if (!error.empty())
-            {
-                spdlog::error("Shot camera effects: {}: {}; the scripts shake the camera", file, error);
-                shotEffects->enabled = false;
-            }
-        }
-    }
-    if (!shotEffects->enabled || wmode != cwm_follow || isLockFPMode || isSleep || !character)
+    const auto &effects = location->GetShotEffects();
+    if (!effects.enabled || wmode != cwm_follow || isLockFPMode || isSleep || !character)
         return false;
-    shotProfile = twoHanded ? shotEffects->twoHanded : shotEffects->oneHanded;
+    shotProfile = effects.Of(twoHanded).camera;
     const auto &p = shotProfile;
     shakeSeed = shakeSeed * 0x19660d + 0x3c6ef35f;
     const float side = static_cast<float>((shakeSeed >> 8) & 0xffff) * 3.0518044e-05f - 1.0f;

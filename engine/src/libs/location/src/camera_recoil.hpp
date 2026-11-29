@@ -1,8 +1,6 @@
-// The follow camera's own answer to a shot, as Caribbean Legend's engine gives it (Resource/INI/shooting_effects.json,
-// camera message "shot"): a recoil of damped springs (pitch, yaw, roll, a step back) and a short fading shake.
+// The follow camera's own answer to a shot, as Caribbean Legend's engine gives it (shot_effects.hpp, camera message
+// "shot"): a recoil of damped springs (pitch, yaw, roll, a step back) and a short fading shake.
 #pragma once
-
-#include <nlohmann/json.hpp>
 
 #include <cmath>
 #include <cstdint>
@@ -20,52 +18,6 @@ struct ShotCameraProfile
     bool shake = false;
     float durationS = 0, offsetM = 0, angleDeg = 0, shakeHz = 0;
 };
-
-struct ShotCameraEffects
-{
-    bool enabled = false;
-    ShotCameraProfile oneHanded, twoHanded;
-};
-
-// The camera part of the file; an error names what is wrong (the file is the game's data, read once).
-inline ShotCameraEffects ParseShotCameraEffects(std::string_view json, std::string &error)
-{
-    ShotCameraEffects effects;
-    const auto root = nlohmann::json::parse(json, nullptr, false);
-    if (!root.is_object() || root.value("schema_version", 0) != 1 || !root.contains("profiles"))
-    {
-        error = "not a schema_version 1 object with \"profiles\"";
-        return effects;
-    }
-    effects.enabled = root.value("enabled", false);
-    const auto profile = [&](const char *name, ShotCameraProfile &p) {
-        const auto &profiles = root["profiles"];
-        if (!profiles.contains(name))
-        {
-            error = std::string("no profile ") + name;
-            return;
-        }
-        const auto &r = profiles[name].value("recoil", nlohmann::json::object());
-        p.recoil = r.value("enabled", false);
-        p.pitchDeg = r.value("pitch_degrees", 0.0f);
-        p.yawDeg = r.value("yaw_degrees", 0.0f);
-        p.rollDeg = r.value("roll_degrees", 0.0f);
-        p.backM = r.value("back_m", 0.0f);
-        p.frequencyHz = r.value("frequency_hz", 0.0f);
-        p.damping = r.value("damping_ratio", 1.0f);
-        p.maxPitchDeg = r.value("max_pitch_degrees", 0.0f);
-        p.maxYawDeg = r.value("max_yaw_degrees", 0.0f);
-        const auto &s = profiles[name].value("shake", nlohmann::json::object());
-        p.shake = s.value("enabled", false);
-        p.durationS = s.value("duration_s", 0.0f);
-        p.offsetM = s.value("offset_m", 0.0f);
-        p.angleDeg = s.value("angle_degrees", 0.0f);
-        p.shakeHz = s.value("frequency_hz", 0.0f);
-    };
-    profile("one_handed", effects.oneHanded);
-    profile("two_handed", effects.twoHanded);
-    return effects;
-}
 
 // One spring channel: position and velocity, stepped by the exact solution of x'' + 2zw x' + w^2 x = 0
 // (0x1405c62a0); it rests at zero once both are negligible.

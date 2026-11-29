@@ -12,6 +12,8 @@ model binded to an animated locator
 #include "renderer.h"
 #include "model.h"
 
+#include <optional>
+
 #define BLADE_INFO_QUANTITY 2
 #define ITEMS_INFO_QUANTITY 10
 
@@ -84,7 +86,10 @@ class BLADE : public Entity
     bool LoadBladeModel(MESSAGE &message);
     bool LoadFirearm(entid_t &firearm, MESSAGE &message);
     void DrawFirearm(entid_t model, const char *locator, MODEL *mdl, NODE *manNode);
-    void GunFire();
+    // The world matrix of a locator of the firearm in hand (the musket, or the pistol, else the saber-pistol); its
+    // position transformed by the hand only, as the flash always took it. Nothing while the models are being read.
+    std::optional<glm::mat4> FirearmLocator(bool ofMusket, const char *locator);
+    void GunFire(bool ofMusket);
 
     void AddTieItem(MESSAGE &message);
     void DelTieItem(MESSAGE &message);

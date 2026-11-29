@@ -24,6 +24,7 @@
 #include "object_library.hpp"
 #include "overhead_hud.hpp"
 #include "prop_collision.hpp"
+#include "shot_effects.hpp"
 #include "ptc_data.h"
 #include "supervisor.h"
 
@@ -146,6 +147,8 @@ class Location : public Entity
     {
         return npcTuning;
     }
+    // The game's shooting_effects.json and shooting_ignition.json (shot_effects.hpp), read at the first shot
+    const storm::location::ShotEffects &GetShotEffects();
     // Add a text over a character (MSG_CHARACTER_VIEWSTRPOS), colour 0xRRGGBB
     void AddTextMessage(const glm::vec3 &pos3D, const std::string &text, uint32_t color);
     // A character's bars over its head in this frame, `alpha` their visibility
@@ -215,6 +218,7 @@ class Location : public Entity
     // All models
     ModelArray model;
     storm::location::NpcTuning npcTuning;
+    std::optional<storm::location::ShotEffects> shotEffects;
     // The game's object library, read at the first object container
     std::optional<storm::location::ObjectLibrary> objectLibrary;
     // Folded models path + container name -> the props it placed

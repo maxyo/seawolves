@@ -8,6 +8,7 @@
 #include "land_protocol.hpp"
 #include "location.h"
 #include "location_camera.h"
+#include "shot_effects.hpp"
 #include "shot_pattern.hpp"
 
 #include "core.h"
@@ -18,6 +19,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <map>
+#include <utility>
 
 using namespace storm::location;
 
@@ -26,6 +28,18 @@ namespace
 constexpr float kAimRange = 100.0f;       // m: the aimed ball's reach
 constexpr float kBeamSpread = 0.2f;       // m: the beam's outer rays at the far end
 constexpr float kHeadShotRadius2 = 0.15f; // m²: a hit this close to the eyes is a head shot
+
+// Where CL's tracer goes (0x1406103e0): a character's chest, else 100 m along the muzzle.
+glm::vec3 TracerTarget(const glm::vec3 &targetPos)
+{
+    return targetPos + glm::vec3(0.0f, 1.4f, 0.0f);
+}
+glm::vec3 TracerMiss(const std::optional<glm::mat4> &muzzle)
+{
+    return muzzle ? glm::vec3(storm::math::pos(*muzzle) +
+                              storm::math::normalizeOrZero(glm::vec3(storm::math::vz(*muzzle))) * kAimRange)
+                  : glm::vec3(0.0f);
+}
 
 float Uniform()
 {
@@ -60,9 +74,10 @@ void Character::StartShot(bool aimed, float aimTimeOfShot)
         vd->Get(delay);
     if (!std::isfinite(delay) || delay < 0.0f)
         delay = 0.0f;
+    // CL 0x14060f750: the pan's puff and sound come with every shot, before the powder's delay
+    PlayGunPan();
     if (delay <= 0.0f)
         return FireShot(aimed, aimTimeOfShot);
-    PlaySound("gun_pan");
     pendingShot = PendingShot{aimed, delay, aimTimeOfShot};
     // The shot's clip waits for the powder
     if (!aimed)
@@ -145,9 +160,124 @@ bool Character::IsFriendOf(const Character &other) const
     return a >= 0 && b >= 0 && groups->FindRelation(a, b).curState == CharactersGroups::rs_friend;
 }
 
+namespace
+{
+// Plays a shot effect through the Effects entity at the profile's speed, white at its opacity (CL 0x1404cde00); false
+// when it cannot play.
+bool PlayShotEffect(const std::string &file, const glm::vec3 &pos, const glm::vec3 &angles, const glm::vec3 &scale,
+                    float speed, float opacity)
+{
+    const entid_t effects = core.GetEntityId("Effects");
+    if (!core.GetEntityPointer(effects))
+    {
+        static bool reported = false;
+        if (!std::exchange(reported, true))
+            spdlog::error("Shot effects: no Effects entity to play {}", file);
+        return false;
+    }
+    const auto handle =
+        static_cast<int32_t>(core.Send_Message(effects, "lsfffffffff", MSG_EFFECT_PLAY_FILE, file.c_str(), pos.x, pos.y,
+                                               pos.z, angles.x, angles.y, angles.z, scale.x, scale.y, scale.z));
+    if (handle == -1)
+        return false;
+    core.Send_Message(effects, "llf", MSG_EFFECT_SET_SPEED, handle, speed);
+    core.Send_Message(effects, "lll", MSG_EFFECT_SET_COLOR, handle,
+                      static_cast<int32_t>((static_cast<uint32_t>(opacity * 255.0f) << 24) | 0xffffffu));
+    return true;
+}
+} // namespace
+
+// The game's profile for the firearm in hand, nothing when it gives no shooting_effects.json or turns it off.
+const ShotProfile *Character::ShotEffectsProfile()
+{
+    Location *location = GetLocation();
+    if (!location)
+        return nullptr;
+    const ShotEffects &effects = location->GetShotEffects();
+    return effects.enabled ? &effects.Of(fightMode == FightMode::musket) : nullptr;
+}
+
+void Character::PlayGunPan()
+{
+    Location *location = GetLocation();
+    if (!location)
+        return;
+    const ShotProfile &p = location->GetShotEffects().Of(fightMode == FightMode::musket);
+    if (!p.ignitionSound.empty())
+        PlaySound(p.ignitionSound.c_str());
+    const ShotProfile *fx = ShotEffectsProfile();
+    if (!fx || !fx->gunPan.enabled || fx->gunPan.opacity <= 0.0f)
+        return;
+    glm::mat4 at;
+    if (!core.Send_Message(blade, "llsp", MSG_BLADE_GET_GUN_LOCATOR_MATRIX, fightMode == FightMode::musket ? 1 : 0,
+                           fx->gunPan.locator.c_str(), &at))
+        return;
+    // The locator's frame scaled by the profile; Effekseer takes angles: its axis, as the muzzle's
+    const float s = fx->gunPan.scale;
+    PlayShotEffect(fx->gunPan.effect, storm::math::pos(at), storm::math::directionAngles(storm::math::vz(at)),
+                   {s, s, s}, fx->gunPan.speed, fx->gunPan.opacity);
+}
+
+// CL 0x140610c00: the muzzle effect where the firearm's gun_fire locator points; the old particle flash when the
+// locator or the effect is missing, and always for a game without the profile.
+std::optional<glm::mat4> Character::ShotFlash()
+{
+    const int32_t musket = fightMode == FightMode::musket ? 1 : 0;
+    const ShotProfile *fx = ShotEffectsProfile();
+    if (!fx)
+    {
+        if (!GetLocation() || !GetLocation()->GetShotEffects().present)
+            core.Send_Message(blade, "ll", MSG_BLADE_GUNFIRE, musket);
+        return std::nullopt;
+    }
+    glm::mat4 muzzle;
+    const bool found = core.Send_Message(blade, "llp", MSG_BLADE_GET_GUNFIRE_LOCATOR, musket, &muzzle) != 0;
+    if (!fx->muzzle.enabled)
+        return found ? std::optional(muzzle) : std::nullopt;
+    if (found && fx->muzzle.opacity <= 0.0f)
+        return muzzle;
+    const float s = fx->muzzle.scale;
+    if (!found || !PlayShotEffect(fx->muzzle.effect, storm::math::pos(muzzle),
+                                  storm::math::directionAngles(storm::math::vz(muzzle)), {s, s, s}, fx->muzzle.speed,
+                                  fx->muzzle.opacity))
+    {
+        static bool reported = false;
+        if (!std::exchange(reported, true))
+            spdlog::warn("Shot effects: {}; the particle flash is shown",
+                         found ? "the muzzle effect does not play" : "the firearm has no muzzle locator");
+        core.Send_Message(blade, "ll", MSG_BLADE_GUNFIRE, musket);
+    }
+    return found ? std::optional(muzzle) : std::nullopt;
+}
+
+// CL 0x140610e80: a streak from the muzzle to `to`, stopped by what it meets; none shorter than 5 cm.
+void Character::ShotTracer(const std::optional<glm::mat4> &muzzle, const glm::vec3 &to)
+{
+    const ShotProfile *fx = ShotEffectsProfile();
+    if (!muzzle || !fx || !fx->tracer.enabled || fx->tracer.maxPerShot <= 0 || fx->tracer.opacity <= 0.0f)
+        return;
+    const glm::vec3 from = storm::math::pos(*muzzle);
+    glm::vec3 end = to;
+    if (glm::dot(end - from, end - from) < 0.0025f)
+        return;
+    if (auto *collide = static_cast<COLLIDE *>(core.GetService("COLL")))
+    {
+        const entid_t self = Model() ? Model()->GetId() : entid_t{};
+        const float k = collide->Trace(core.GetEntityIds(SUN_TRACE), from, end, &self, Model() ? 1 : 0);
+        if (k >= 0.0f && k <= 1.0f)
+            end = from + (end - from) * k;
+    }
+    const float length = glm::length(end - from);
+    if (!std::isfinite(length) || length < 0.05f)
+        return;
+    const float w = fx->tracer.widthScale;
+    PlayShotEffect(fx->tracer.effect, from, storm::math::directionAngles(end - from), {w, w, length}, fx->tracer.speed,
+                   fx->tracer.opacity);
+}
+
 void Character::FireShot(bool aimed, float aimTimeOfShot)
 {
-    core.Send_Message(blade, "l", MSG_BLADE_GUNFIRE);
+    const std::optional<glm::mat4> muzzle = ShotFlash();
     glm::vec3 src, dir;
     AimRay(src, dir);
     if (!aimed)
@@ -157,9 +287,9 @@ void Character::FireShot(bool aimed, float aimTimeOfShot)
             dir = storm::math::normalizeOrZero(target->curPos + glm::vec3(0.0f, target->height * 0.6f, 0.0f) - src);
     }
     if (EventLong("GetShardsQuantity", GetId(), 1) > 1)
-        return FireShards(src, dir, aimed ? aimTimeOfShot : -1.0f);
+        return FireShards(src, dir, aimed ? aimTimeOfShot : -1.0f, muzzle);
     if (!aimed)
-        return QuickShot();
+        return QuickShot(muzzle);
 
     // A narrow beam: the centre ray and eight around it, the first character hit takes the ball
     const glm::vec3 right = storm::math::normalizeOrZero(glm::cross(glm::vec3(0.0f, 1.0f, 0.0f), dir));
@@ -174,6 +304,7 @@ void Character::FireShot(bool aimed, float aimTimeOfShot)
         if ((target = TraceCharacter(src, dst, hit)) != nullptr)
             break;
     }
+    ShotTracer(muzzle, target ? TracerTarget(target->curPos) : TracerMiss(muzzle));
     FireReport report{GetId(), {}, 0.0f, false, aimTimeOfShot, false};
     if (target)
     {
@@ -190,10 +321,11 @@ void Character::FireShot(bool aimed, float aimTimeOfShot)
 }
 
 // A shot from the hip: the nearest enemy ahead, if the scripts let the ball reach him.
-void Character::QuickShot()
+void Character::QuickShot(const std::optional<glm::mat4> &muzzle)
 {
     float kDist;
     Character *chr = FindGunTarget(kDist, CheckShotOnlyEnemyTest());
+    ShotTracer(muzzle, chr ? TracerTarget(chr->curPos) : TracerMiss(muzzle));
     entid_t enemy{};
     int32_t isEnemyHitByGunfire = 1;
     if (chr)
@@ -214,8 +346,11 @@ void Character::QuickShot()
     core.Event("Location_CharacterFire", fireEvent);
 }
 
-void Character::FireShards(const glm::vec3 &src, const glm::vec3 &dir, float aimTimeOfShot)
+void Character::FireShards(const glm::vec3 &src, const glm::vec3 &dir, float aimTimeOfShot,
+                           const std::optional<glm::mat4> &muzzle)
 {
+    const ShotProfile *fx = ShotEffectsProfile();
+    const int32_t maxTracers = fx ? fx->tracer.maxPerShot : 0;
     const int32_t count = EventLong("GetShardsQuantity", GetId(), 1);
     float width = kShardsWidth, height = kShardsHeight;
     if (VDATA *vd = core.Event("GetShotParams", "i", GetId()))
@@ -236,7 +371,10 @@ void Character::FireShards(const glm::vec3 &src, const glm::vec3 &dir, float aim
     {
         const ShardOffset o = shardOffset(i, count, width, height, Uniform(), Uniform());
         glm::vec3 hit;
-        Character *target = TraceCharacter(src, centre + right * o.right + up * o.up, hit);
+        const glm::vec3 dst = centre + right * o.right + up * o.up;
+        if (PelletHasTracer(i - 1, count, maxTracers))
+            ShotTracer(muzzle, dst);
+        Character *target = TraceCharacter(src, dst, hit);
         if (!target || IsFriendOf(*target))
             continue;
         auto &t = hits[target];

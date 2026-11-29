@@ -38,6 +38,7 @@ class PtcData;
 namespace storm::location
 {
 struct CharacterMotion;
+struct ShotProfile;
 }
 
 class Character : public Entity
@@ -660,8 +661,15 @@ class Character : public Entity
     static bool IsHeadShot(Character &target, const glm::vec3 &hit);
     bool IsFriendOf(const Character &other) const;
     void FireShot(bool aimed, float aimTimeOfShot);
-    void QuickShot();
-    void FireShards(const glm::vec3 &src, const glm::vec3 &dir, float aimTimeOfShot);
+    void QuickShot(const std::optional<glm::mat4> &muzzle);
+    void FireShards(const glm::vec3 &src, const glm::vec3 &dir, float aimTimeOfShot,
+                    const std::optional<glm::mat4> &muzzle);
+    // The game's shot effects (shot_effects.hpp): the gun pan's puff when the shot starts, the muzzle flash (the
+    // muzzle's frame, nothing without one) and a tracer from the muzzle toward a point.
+    const storm::location::ShotProfile *ShotEffectsProfile();
+    void PlayGunPan();
+    std::optional<glm::mat4> ShotFlash();
+    void ShotTracer(const std::optional<glm::mat4> &muzzle, const glm::vec3 &to);
     bool attackHitDone = false;     // the strike of the current attack has landed
     // Caribbean Legend's special strikes (fight_rules.hpp SpecialAttack), from the actions of the same names
     ActionCharacter attackBlockBypass[4], attackPowerBreak[4], attackPowerRound[4];

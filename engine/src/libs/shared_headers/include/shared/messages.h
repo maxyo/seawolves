@@ -36,12 +36,16 @@
 #define MSG_BLADE_GUNSET 21007        //"lis, entity, modelName
 #define MSG_BLADE_GUNBELT 21008       // l
 #define MSG_BLADE_GUNHAND 21009       // l
-#define MSG_BLADE_GUNFIRE 21010       // l
+#define MSG_BLADE_GUNFIRE 21010       // l, optionally l musket
 #define MSG_CHARACTER_BLADEHAND 21011 //"ll", boolBladeInHand
 #define MSG_BLADE_ALPHA 21012         //"ll", alpha|0xFFFFFF
 #define MSG_MUSKET_HAND 21013         //"l"
 #define MSG_MUSKET_BELT 21014         //"l"
 #define MSG_MUS_SET 21015             //"lis", entity, modelName
+// The muzzle (the firearm's gun_fire locator: position, z = the shot's direction) and a locator of the firearm, in the
+// world: "llp" musket, glm::mat4 * / "llsp" musket, locator, glm::mat4 *; 1 when found. Engine-internal formats.
+#define MSG_BLADE_GET_GUNFIRE_LOCATOR 21016
+#define MSG_BLADE_GET_GUN_LOCATOR_MATRIX 21021
 
 // Island Messages
 #define MSG_ISLAND_LOAD_GEO 50100 // "ls", island name

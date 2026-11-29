@@ -183,7 +183,6 @@ class LocationCamera : public Entity
     glm::vec3 LookPoint(float ang) const;
 
     // The camera's own recoil and shake for the hero's shot (camera_recoil.hpp)
-    std::optional<storm::location::ShotCameraEffects> shotEffects; // read on the first shot
     storm::location::ShotCameraProfile shotProfile;
     storm::location::RecoilSpring recoilPitch, recoilYaw, recoilRoll, recoilBack;
     float recoilAx = 0.0f, recoilAy = 0.0f; // the kick in the camera's angles this frame, taken out the next

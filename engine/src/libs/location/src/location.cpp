@@ -969,6 +969,38 @@ void Location::LoadNpcTuning()
         spdlog::warn("NPC AI settings: {} names {}, which the engine does not read", file, fmt::join(load.unknown, ", "));
 }
 
+const storm::location::ShotEffects &Location::GetShotEffects()
+{
+    if (shotEffects)
+        return *shotEffects;
+    shotEffects.emplace();
+    const auto read = [](const char *file, const auto &parse) {
+        if (!fio->_FileOrDirectoryExists(file))
+            return;
+        char *data = nullptr;
+        uint32_t size = 0;
+        if (!fio->LoadFile(file, &data, &size))
+        {
+            spdlog::error("Shot effects: {} cannot be read", file);
+            return;
+        }
+        const std::unique_ptr<char[]> owned(data);
+        std::string error;
+        parse(std::string_view(data, size), error);
+        if (!error.empty())
+            spdlog::error("Shot effects: {}: {}", file, error);
+    };
+    read("resource\\ini\\shooting_effects.json", [this](std::string_view json, std::string &error) {
+        *shotEffects = storm::location::ParseShotEffects(json, error);
+        if (!error.empty())
+            shotEffects->enabled = false;
+    });
+    read("resource\\ini\\shooting_ignition.json", [this](std::string_view json, std::string &error) {
+        storm::location::ParseShotIgnition(json, *shotEffects, error);
+    });
+    return *shotEffects;
+}
+
 bool Location::AddObjectContainer(const std::string &name, const char *tech, int32_t level, bool useDynamicLights)
 {
     if (!objectLibrary)
