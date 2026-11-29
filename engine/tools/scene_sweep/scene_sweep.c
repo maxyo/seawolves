@@ -377,10 +377,10 @@ void SceneSweep_Frame()
 		if(ssTime > SceneSweepLoadTimeoutMs()) SceneSweep_Fail("not loaded after " + ssTime + " ms, step " + ssStep);
 		break;
 	case SS_SETTLE:
-		// A new game that opens at sea raises its tutorial windows one after another, some seconds apart, and so does
-		// the first aimed volley of a duel; a window stops the game's time (the settle would never end): each is closed
-		// as it opens, until the capture.
-		if((ssKind == "newgame" || ssKind == "duel") && SceneSweep_AtSea() && SceneSweep_CloseWindow()) break;
+		// At sea the game raises windows of its own: a new game's tutorials one after another, the first aimed volley's
+		// tutorial, the crew's pay when a month turns. A window stops the game's time (the settle would never end):
+		// each is closed as it opens, until the capture.
+		if(SceneSweep_AtSea() && SceneSweep_CloseWindow()) break;
 		// The loading picture fades out first; the capture must show the scene itself.
 		ssSettleTime += GetDeltaTime();
 		if(SceneSweep_HasVariants() && SceneSweepVariantAbove() > 0.0 && SceneSweep_AtSea()) SceneSweep_SeaCamera();
