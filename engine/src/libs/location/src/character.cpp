@@ -2401,6 +2401,9 @@ void Character::CollideWithProps(const glm::vec3 &start, int32_t startNode, PtcD
 
 void Character::Update(float dltTime)
 {
+    if (modeClip != storm::location::ModeClip::none && !priorityAction.name)
+        FinishModeClip();
+
     auto *const location = GetLocation();
     if (forcedStopMove)
     {
@@ -5122,6 +5125,7 @@ Character *Character::FindDialogCharacter()
 
 bool Character::SetPriorityAction(const char *action)
 {
+    FinishModeClip();
     priorityAction.SetName(nullptr);
     if (!action)
         return false;
@@ -5575,6 +5579,7 @@ glm::vec3 Character::GetHandLightPos()
 // boal -->
 void Character::StopFightAnimation()
 {
+    FinishModeClip();
     MODEL *m = Model();
     Animation *a = nullptr;
     if (m)

@@ -598,6 +598,7 @@ class Character : public Entity
     void DrawOrSheatheMusket(bool draw, bool playAni);
     bool PlayModeClip(storm::location::ModeClip clip);
     void ModeClipEvent(bool ended, Animation *animation);
+    void FinishModeClip();
     bool ModeAnimationEvent(const char *eventName);
     void BladeTo(bool hand);
     void MusketTo(bool hand);

@@ -152,6 +152,8 @@ bool Character::PlayModeClip(ModeClip clip)
     const bool moving = directional && isMove && stride.dir != MoveDir::none;
     const MoveDir dir = moving ? stride.dir : MoveDir::none;
     const bool run = moving && IsRun();
+    // The clip that asked for this one (the first half of a switch) has done its part
+    modeClip = ModeClip::none;
     if (!SetPriorityAction(modeClipAction(clip, dir, run).c_str()))
         return false;
     modeClip = clip;
@@ -216,6 +218,50 @@ void Character::ModeClipEvent(bool ended, Animation *animation)
             RebuildActions(fightMode == FightMode::musket, true);
         break;
     default:
+        break;
+    }
+}
+
+// A mode change clip cut short (another priority action, StopFightAnimation, a lost model) finishes its change at once:
+// otherwise the mode is a fight mode while the weapon stays on the belt and the stance in peace.
+void Character::FinishModeClip()
+{
+    if (modeClip == ModeClip::none)
+        return;
+    const ModeClip clip = modeClip;
+    modeClip = ModeClip::none;
+    modeClipDir = MoveDir::none;
+    core.Trace("Character %s: the fight mode clip %d was cut short; its weapon change is finished without it",
+               characterID ? characterID : "?", static_cast<int>(clip));
+    switch (clip)
+    {
+    case ModeClip::drawBlade:
+        if (fightMode == FightMode::blade)
+            BladeTo(true);
+        break;
+    case ModeClip::sheatheBlade:
+        if (fightMode == FightMode::peace || toMusket)
+            BladeTo(false);
+        if (toMusket)
+            DrawOrSheatheMusket(true, false);
+        break;
+    case ModeClip::drawMusket:
+        if (fightMode == FightMode::musket && !toBlade)
+            MusketTo(true);
+        RebuildActions(fightMode == FightMode::musket, false);
+        break;
+    case ModeClip::sheatheMusket:
+        if (fightMode != FightMode::musket || toBlade)
+            MusketTo(false);
+        if (toBlade)
+        {
+            RebuildActions(false, false);
+            DrawOrSheatheBlade(true, false);
+        }
+        else
+            RebuildActions(fightMode == FightMode::musket, false);
+        break;
+    case ModeClip::none:
         break;
     }
 }
