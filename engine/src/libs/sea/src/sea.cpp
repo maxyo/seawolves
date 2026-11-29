@@ -983,7 +983,9 @@ void SEA::Realize(uint32_t dwDeltaTime)
                      look.shore_foam_color[1] * look.shore_foam_brightness,
                      look.shore_foam_color[2] * look.shore_foam_brightness,
                      static_cast<float>(2.0 * std::numbers::pi * (cycles - std::floor(cycles)))},
-                    {static_cast<float>(std::fmod(std::floor(cycles), 4096.0)), 0.0f, 0.0f, shoreLace_ >= 0 ? 1.0f : 0.0f},
+                    {static_cast<float>(std::fmod(std::floor(cycles), 4096.0)),
+                     static_cast<float>(surfRegisters[0][0] + origin.x),
+                     static_cast<float>(surfRegisters[0][1] + origin.y), shoreLace_ >= 0 ? 1.0f : 0.0f},
                 };
                 memcpy(constants[17], rows, sizeof(rows));
             }
