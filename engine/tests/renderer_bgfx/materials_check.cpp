@@ -937,8 +937,8 @@ TEST_CASE("a character is wet up to where it waded, and dries after")
 
 namespace
 {
-// The sea height's square: water `height` metres above the still level over the texels x < `wet_columns`, no water
-// (0) over the others.
+// The sea height's square: water `height` metres above the still level over the texels x < `wet_columns`, the still
+// level (0) over the others.
 bgfx::TextureHandle SeaHeightTexture(float height, uint32_t wet_columns)
 {
     constexpr uint16_t n = effects::SeaHeight::kSize;
@@ -950,7 +950,7 @@ bgfx::TextureHandle SeaHeightTexture(float height, uint32_t wet_columns)
     return bgfx::createTexture2D(n, n, false, 1, bgfx::TextureFormat::R16F, BGFX_SAMPLER_POINT, texels);
 }
 
-// Layer `layer` of the history at texel (x, y): its four heights' wetness.
+// Layer `layer` of the history at texel (x, y): its four heights' wetness (layer k of a quantity: heights 4k..4k+3).
 std::array<float, 4> HistoryTexel(Harness &h, bgfx::TextureHandle history, uint8_t layer, uint16_t x, uint16_t y)
 {
     const bgfx::TextureHandle copy = bgfx::createTexture2D(1, 1, false, 1, bgfx::TextureFormat::RGBA16F,
@@ -1001,24 +1001,34 @@ TEST_CASE("the shore's wetness history: each height wets where the water reaches
         REQUIRE(history);
     };
     run(20, 0.05f); // a second of water 0.5 m up
-    const std::array<float, 4> wet = HistoryTexel(h, history->texture, 0, 32, 40);
-    const std::array<float, 4> dry = HistoryTexel(h, history->texture, 0, 200, 40);
-    INFO("under the water: " << wet[0] << " " << wet[1] << " " << wet[2] << " " << wet[3] << "; beyond it: " << dry[0]
-                             << " " << dry[1] << " " << dry[2] << " " << dry[3]);
+    constexpr uint8_t kFilm = effects::ShoreWetness::kLayers;
+    // Heights 0 (layer 0), 0.36 m (5 steps: layer 1, channel 1), 0.43 m (layer 1, channel 2), 1.08 m (layer 3,
+    // channel 3).
+    const float wet0 = HistoryTexel(h, history->texture, 0, 32, 40)[0];
+    const std::array<float, 4> wet1 = HistoryTexel(h, history->texture, 1, 32, 40);
+    const float wet3 = HistoryTexel(h, history->texture, 3, 32, 40)[3];
+    const float still0 = HistoryTexel(h, history->texture, 0, 200, 40)[0];
+    const float still1 = HistoryTexel(h, history->texture, 1, 200, 40)[2];
+    INFO("under the water: " << wet0 << " " << wet1[1] << " " << wet3 << "; at the still level beside it: " << still0
+                             << " (0.43 m: " << still1 << ")");
     // 0 m and 0.36 m: in contact (soft over the 0.4 m edge); 1.08 m: 0.58 m above the water, none.
-    CHECK(wet[0] > 0.95f);
-    CHECK(wet[1] > 0.5f);
-    CHECK(wet[3] < 0.01f);
-    CHECK(dry[0] < 0.01f);
-    // The water gone: the darkening dries over 10 s, the film over 5 s.
+    CHECK(wet0 > 0.95f);
+    CHECK(wet1[1] > 0.5f);
+    CHECK(wet3 < 0.01f);
+    // Beside it the surface lies at the still level: its contact at 0 m (half, soft over the edge), none 0.43 m up.
+    CHECK(still0 > 0.9f);
+    CHECK(still1 < 0.01f);
+    // The water gone (still everywhere): 0.43 m up the darkening dries over 10 s, the film over 5 s.
     bgfx::destroy(sea);
     sea = SeaHeightTexture(0.0f, 0);
+    const float before = wet1[2];
     run(10, 0.25f); // 2.5 s
-    const std::array<float, 4> drying = HistoryTexel(h, history->texture, 0, 32, 40);
-    const std::array<float, 4> film = HistoryTexel(h, history->texture, 1, 32, 40);
-    INFO("2.5 s later: " << drying[0] << ", its film " << film[0]);
-    CHECK(std::fabs(drying[0] - 0.75f) < 0.03f);
-    CHECK(std::fabs(film[0] - 0.5f) < 0.03f);
+    const float drying = HistoryTexel(h, history->texture, 1, 32, 40)[2];
+    const float film = HistoryTexel(h, history->texture, kFilm + 1, 32, 40)[2];
+    INFO("0.43 m up, 2.5 s later: " << drying << " (from " << before << "), its film " << film);
+    CHECK(before > 0.95f);
+    CHECK(std::fabs(drying - (before - 0.25f)) < 0.03f);
+    CHECK(std::fabs(film - (before - 0.5f)) < 0.03f);
     wetness.Shutdown();
     bgfx::destroy(sea);
 }
@@ -1077,6 +1087,62 @@ TEST_CASE("a shore material darkens where the wetness history says the waves wet
     // Wet 1: a quarter of the albedo (exp2(-2 x darkening)), half of the picture (gamma 2), less the highlight.
     CHECK(waves[0] < 0.62f * waves[1]);
     CHECK(waves[0] > 0.35f * waves[1]);
+}
+
+TEST_CASE("the wetness history keeps the still water's band above the waterline between its heights")
+{
+    // Sand 0.2-0.33 m above the still level, with nothing but the still water (the waves gone): the resting state is
+    // wet up there (the contact edge is 0.4 m); the history must settle to it, though it keeps its wetness only at
+    // fixed heights. Rows 31-33 of the quad (y 0.03 .. -0.09) with the still level at y -0.3.
+    Harness &h = harness();
+    h.Settle(2);
+    const render::EffectsShoreWetness game{.water_level = -0.3f,
+                                           .speed = 12.1f,
+                                           .drying = 10.0f,
+                                           .film_drying = 10.0f,
+                                           .darkening = 1.0f,
+                                           .roughness = 0.4f,
+                                           .edge = 0.4f};
+    effects::ShoreWetness wetness;
+    const bgfx::TextureHandle sea = SeaHeightTexture(0.0f, 0);
+    const render::EffectsSeaHeight height{
+        .level = 0.0f, .origin_x = -32.0f, .origin_z = -32.0f, .side = 64.0f, .texture = sea.idx};
+    render::EffectsSurfaceMaterial material{.shore_wetness = true};
+    effects::Lighting &lighting = effects::Host::instance().lighting();
+    h.rows = {31, 34};
+    const auto band = [&](bool history, int frames) {
+        float luma = 0.0f;
+        for (int i = 0; i < frames; ++i)
+        {
+            render::EffectsSeaFrame frame;
+            frame.shore_wetness = game;
+            render::SetEffectsSeaFrame(frame);
+            h.during = [&](Device &device) {
+                const uint32_t now = shim::Context::instance().submitted_frames();
+                lighting.set_shore_history(history ? wetness.Update(device, height, game, 0.02f, now)
+                                                   : std::optional<effects::ShoreWetness::History>{},
+                                           now);
+            };
+            luma = h.Render(&material).luma();
+        }
+        h.during = nullptr;
+        return luma;
+    };
+    const float resting = band(false, 1);
+    const float settled = band(true, 500); // 10 s at 0.02 s a step
+    lighting.set_shore_history(std::nullopt, 0);
+    render::EffectsSeaFrame far_above;
+    far_above.shore_wetness = game;
+    far_above.shore_wetness->water_level = -1000.0f;
+    render::SetEffectsSeaFrame(far_above);
+    const float dry = h.Render(&material).luma();
+    h.rows = {kSize / 4, 3 * kSize / 4};
+    render::SetEffectsSeaFrame({});
+    wetness.Shutdown();
+    bgfx::destroy(sea);
+    INFO("dry " << dry << ", resting state " << resting << ", the history settled " << settled);
+    CHECK(resting < 0.8f * dry);
+    CHECK(std::fabs(settled - resting) < 0.08f * dry);
 }
 
 namespace

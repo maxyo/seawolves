@@ -281,12 +281,10 @@ void Host::prepare_sea(shim::Device &device)
     {
         sea_height_drawn_ = *sea_frame_.height;
         sea_height_frame_ = frame;
-        // Not kept until its contact is right: on Caribbean Legend's Shore29 the history leaves the sand just above
-        // the waterline dry between the waves, where their frames and the resting state show a wet band (luma 0.85 and
-        // 0.78 of the dry sand). The shore keeps its resting state meanwhile.
-        if (sea_frame_.shore_wetness && render::Once(shore_history_off_logged_))
-            render::Log().warn("effects: the shore's wetness history is off (its contact dries the sand above the "
-                               "waterline): the shore keeps its resting state");
+        if (sea_frame_.shore_wetness)
+            lighting_.set_shore_history(
+                shore_wetness_.Update(device, sea_height_drawn_, *sea_frame_.shore_wetness, sea_frame_.dt, frame),
+                frame);
     }
     if (bgfx::isValid(sea_wakes_.Target()))
         device.note_read(sea_wakes_.Target()); // bound when there are wakes
