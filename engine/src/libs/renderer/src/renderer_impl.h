@@ -387,7 +387,6 @@ class Renderer : public VRenderer
     int32_t progressTipsTexture;
 
     int32_t loadFrame;
-    int32_t progressSafeCounter;
     bool isInPViewProcess;
     uint32_t progressUpdateTime;
     // DrawProgressView: loading work between two progress presents, at least kProgressPresentGapMs.

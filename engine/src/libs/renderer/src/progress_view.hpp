@@ -22,6 +22,11 @@ namespace storm::render
 {
 struct LoadingScreen
 {
+    // Outside a loading transaction the screen the scripts opened stays until their ReloadProgressEnd, at most this
+    // long (Caribbean Legend's engine): its scripts open it as the fade to the next scene starts, a fade of hundreds
+    // of frames at a high frame rate, and the load after it needs the screen as its cover.
+    static constexpr uint32_t kRetentionMs = 60000;
+
     // StartProgressView: the loading artwork of a new load (the common spinner kept, the scene's pictures replaced).
     template <class R> static void start(R &self)
     {
@@ -31,7 +36,6 @@ struct LoadingScreen
         storm::android::publishLoading(true, self.progressTips.text); // the fader's tip comes before the screen
 #endif
         storm::loading::screen_up = true;
-        self.progressSafeCounter = 0;
         self.progressPresents = self.progressPresentMs = 0;
         self.progressPresentGap = self.kProgressPresentGapMs;
         self.progressShownAt = SDL_GetTicks();
@@ -142,7 +146,6 @@ struct LoadingScreen
         if (present && SDL_GetTicks() - self.progressUpdateTime < self.progressPresentGap)
             return;
         self.isInPViewProcess = true;
-        self.progressSafeCounter = 0;
         // During asynchronous preparation this overlays the existing world frame.
         if (present)
             self.BeginScene();
@@ -325,14 +328,15 @@ struct LoadingScreen
         // NativeReloadProgressEnd, before scripts may activate the new world.
         if (self.progressTexture >= 0)
         {
-            if (self.progressSafeCounter >= 50)
-                self.EndProgressView();
-            else
+            if (SDL_GetTicks() - self.progressShownAt >= kRetentionMs)
             {
-                const int32_t oldCnt = self.progressSafeCounter;
-                self.DrawProgressView(false);
-                self.progressSafeCounter = oldCnt + 1;
+                core.Trace("ERROR: Loading screen: opened %u ms ago and not closed by the scripts' ReloadProgressEnd: "
+                           "it goes",
+                           SDL_GetTicks() - self.progressShownAt);
+                self.EndProgressView();
             }
+            else
+                self.DrawProgressView(false);
         }
         self.DrawFrameStats(); // exactly one ordinary Present on every path, including a held/error load
     }

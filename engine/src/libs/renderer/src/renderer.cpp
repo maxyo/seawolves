@@ -457,7 +457,6 @@ Renderer::Renderer()
     loadFrame = 0;
     backTexture = -1;
     back0Texture = -1;
-    progressSafeCounter = 0;
     isInPViewProcess = false;
     progressUpdateTime = 0;
     progressFramesPosX = 0.85f;

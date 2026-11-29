@@ -39,7 +39,7 @@ struct TestRenderer : SERVICE
     char *progressImage = image, *progressBackImage = back, *progressTipsImage = tips;
     int32_t progressImageSize = 32, progressBackImageSize = 32, progressTipsImageSize = 32;
     int32_t progressTexture = -1, backTexture = -1, back0Texture = -1, progressTipsTexture = -1;
-    int32_t loadFrame = 0, progressSafeCounter = 0;
+    int32_t loadFrame = 0;
     bool isInPViewProcess = false, bInsideScene = true;
     uint32_t progressUpdateTime = 0, progressPresentGap = kProgressPresentGapMs, progressPresents = 0,
              progressPresentMs = 0, progressShownAt = 0;
@@ -427,7 +427,7 @@ TEST_CASE("the loading screen's artwork lives from StartProgressView to the tran
             renderer.RunStart();
             renderer.RunEnd();
         }
-        // Held frames neither run the ordinary 50-frame cleanup nor release the artwork.
+        // Held frames neither run the ordinary retention nor release the artwork.
         REQUIRE(renderer.overlays == 80);
         REQUIRE(renderer.device.presents == 80);
         REQUIRE(renderer.released.empty());
@@ -454,7 +454,7 @@ TEST_CASE("the loading screen's artwork lives from StartProgressView to the tran
     REQUIRE(renderer.back0Texture == -1);
 }
 
-TEST_CASE("outside a transaction the loading picture goes after 50 frames; a frame without it still presents")
+TEST_CASE("outside a transaction the loading picture stays until the scripts close it, at most its retention")
 {
     reset_scene();
     scene.status.active = false;
@@ -463,11 +463,20 @@ TEST_CASE("outside a transaction the loading picture goes after 50 frames; a fra
     auto &renderer = core.renderer;
     renderer.progressTexture = -1;
     renderer.StartProgressView();
-    for (int frame = 0; frame < 51; ++frame)
+    // A fade to the next scene at a high frame rate: hundreds of frames before the scripts' ReloadProgressEnd.
+    present_ms = 2;
+    for (int frame = 0; frame < 500; ++frame)
         renderer.RunEnd();
+    REQUIRE(renderer.progressTexture >= 0);
+    REQUIRE(renderer.overlays == 500);
+    REQUIRE(renderer.device.presents == 500);
+    // Never closed: it goes at its retention, with an ERROR.
+    now = renderer.progressShownAt + storm::render::LoadingScreen::kRetentionMs;
+    renderer.RunEnd();
     REQUIRE(renderer.progressTexture == -1);
-    REQUIRE(renderer.overlays == 50);
-    REQUIRE(renderer.device.presents == 51);
+    REQUIRE(renderer.overlays == 500);
+    REQUIRE(renderer.device.presents == 501);
+    REQUIRE(fake_core.traces.back().starts_with("ERROR: "));
 
     TestRenderer empty;
     empty.RunEnd();

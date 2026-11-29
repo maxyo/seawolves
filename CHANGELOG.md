@@ -4,6 +4,9 @@
 
 **Русский**
 
+- Caribbean Legend: при выходе на карту мира и при переходе между берегом и морем картинка загрузки держится до
+  конца загрузки; раньше при высокой частоте кадров она пропадала ещё во время затемнения, и игрок видел
+  недостроенную сцену или чёрный экран.
 - Caribbean Legend: на карте мира у компаса рисуются солнце и луна по часам дня игры, а в подробностях компаса —
   текущий сезон картинкой игры. Автосохранение на сенсорном экране пишет описание записи так, как его ждёт игра
   (раньше вызов не совпадал с её функцией). Окна, которых в игре нет, больше не сообщаются как ошибки при запуске.
@@ -384,6 +387,8 @@
 
 **English**
 
+- Caribbean Legend: entering the world map and going between a shore and the sea keep the loading picture up until
+  the load ends; at a high frame rate it went during the fade, and the player saw the scene being built, or black.
 - Caribbean Legend: on the world map the compass draws the sun and the moon by the game's hours of the day, and
   its details show the current season as the game's picture. The touch autosave writes the record's description the
   way the game expects it (the call did not match its function). Windows the game does not have are no longer
