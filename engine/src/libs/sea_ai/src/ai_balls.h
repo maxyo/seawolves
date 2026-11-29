@@ -100,6 +100,15 @@ class AIBalls : public Entity
         return fDeltaTimeMultiplier;
     }
 
+    // The name of the ball type of these goods; nullptr when no ball type has them.
+    [[nodiscard]] const std::string *FindBallTypeName(uint32_t goodIndex) const
+    {
+        for (const auto &ballType : aBallTypes)
+            if (ballType.dwGoodIndex == goodIndex)
+                return &ballType.sName;
+        return nullptr;
+    }
+
     void Save(CSaveLoad *pSL);
     void Load(CSaveLoad *pSL);
 };

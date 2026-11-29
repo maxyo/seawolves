@@ -8,6 +8,8 @@
 #include "math_inlines.h"
 #include "sea_script_protocol.hpp"
 
+#include <spdlog/spdlog.h>
+
 storm::sea_ai::CannonsRange AIShipCannonController::cannonsRange;
 float AIShipCannonController::fMaxCannonDamageDistance = 1.0f;
 float AIShipCannonController::fMaxCannonDamageRadiusPoint = 1.0f;
@@ -145,26 +147,43 @@ bool AIShipCannonController::Fire(AIShip *pEnemy)
     const auto aimBortIt = GetFirstFireBort(pEnemy->GetPos());
     Assert(IsValid(aimBortIt));
     const auto &protocol = storm::sea_ai::seaScriptProtocol();
+    const float fDistance = GetAIShip()->GetDistance(*pEnemy);
     MESSAGE event;
-    storm::sea_ai::ResetCannonFireHeight(event, protocol, GetAIShip()->GetACharacter(), pEnemy->GetACharacter(),
-                                         aimBortIt->sName);
-    VDATA *pVData = core.Event(CANNON_GET_FIRE_HEIGHT, event);
-    Assert(pVData);
-    const float fFireHeight = pVData->GetFloat();
+
+    // The scripts either answer the aim height (CannGFHeight) or only scale the spread of shots around the height
+    // the enemy ship's model gives for the loaded ball type (CannGFHeightDisp); the event they handle says which.
+    std::optional<SHIP_BASE::CannonAimHeight> aim;
+    float fDispersion = 0.0f;
+    float fFireHeight = 0.0f;
+    event.Reset("af", GetAIShip()->GetACharacter(), fDistance);
+    if (VDATA *pDispersion = core.Event(CANNON_GET_FIRE_HEIGHT_DISPERSION, event))
+    {
+        fDispersion = pDispersion->GetFloat();
+        aim = EnemyAimHeight(*pEnemy);
+        if (!aim)
+            return false;
+        fFireHeight = aim->height;
+    }
+    else
+    {
+        storm::sea_ai::ResetCannonFireHeight(event, protocol, GetAIShip()->GetACharacter(),
+                                             pEnemy->GetACharacter(), aimBortIt->sName);
+        VDATA *pVData = core.Event(CANNON_GET_FIRE_HEIGHT, event);
+        Assert(pVData);
+        fFireHeight = pVData->GetFloat();
+    }
 
     storm::sea_ai::ResetCannonFireTime(event, protocol, GetAIShip()->GetACharacter(), aimBortIt->sName, false, -1);
-    pVData = core.Event(CANNON_GET_FIRE_TIME, event);
+    VDATA *pVData = core.Event(CANNON_GET_FIRE_TIME, event);
     Assert(pVData);
     const float fFireTime = pVData->GetFloat();
 
-    const float fDistance = GetAIShip()->GetDistance(*pEnemy);
     const float fSpeedV0 = GetSpeedV0(*aimBortIt);
     const float fRealSpeedV0 = fSpeedV0 * AIBalls::pAIBalls->GetMultiplier();
     const float fSpeedZ = pEnemy->GetShipBasePointer()->GetCurrentSpeed();
     const float fAng = pEnemy->GetShipBasePointer()->GetAng().y;
 
     const auto vEnemyPos = pEnemy->GetPos();
-    const auto vTargetEnemyPos = vEnemyPos + glm::vec3{0.0f, fFireHeight, 0.0f};
 
     // rough estimation
     auto vFirePos = fSpeedZ * (fDistance / fRealSpeedV0 + fFireTime) * glm::vec3(sinf(fAng), 0.0f, cosf(fAng)) + vEnemyPos;
@@ -176,6 +195,9 @@ bool AIShipCannonController::Fire(AIShip *pEnemy)
         if (!cannons.empty())
         {
             const auto &midCannon = cannons[cannons.size() / 2];
+            // every board's shot draws its own height around the aim
+            const float fBortFireHeight = aim ? DrawAimHeight(*aim, fDispersion) : fFireHeight;
+            const auto vTargetEnemyPos = vEnemyPos + glm::vec3{0.0f, fBortFireHeight, 0.0f};
 
             // calc average real speed
             const float fRealAng = midCannon.CalcHeightFireAngle(fSpeedV0, storm::math::normalizeOrZero(vTargetEnemyPos - midCannon.GetPos()), vTargetEnemyPos);
@@ -190,15 +212,37 @@ bool AIShipCannonController::Fire(AIShip *pEnemy)
             if (debugDrawToggle)
             {
                 debugFirePositions.emplace_back(vEnemyPos, ARGB(0xFF, 0xFF, 0x00, 0x00), float{});
-                debugFirePositions.emplace_back(vFirePos + glm::vec3{0.0f, fFireHeight, 0.0f},
+                debugFirePositions.emplace_back(vFirePos + glm::vec3{0.0f, fBortFireHeight, 0.0f},
                                                 ARGB(0xFF, 0x00, 0xFF, 0x00), float{});
             }
 
-            Fire2Position(*bortIt, vFirePos, fFireHeight);
+            Fire2Position(*bortIt, vFirePos, fBortFireHeight);
             bortIt = GetNextFireBort(bortIt, vFirePos);
         }
     }
     return true;
+}
+
+std::optional<SHIP_BASE::CannonAimHeight> AIShipCannonController::EnemyAimHeight(AIShip &enemy) const
+{
+    const ATTRIBUTES *pACharge =
+        GetAIShip()->GetACharacter()->FindAClass(GetAIShip()->GetACharacter(), "Ship.Cannons.Charge.Type");
+    const std::string *ballType =
+        pACharge ? AIBalls::pAIBalls->FindBallTypeName(pACharge->GetAttributeAsDword()) : nullptr;
+    const auto aim = ballType ? enemy.GetShipBasePointer()->GetCannonAimHeight(*ballType) : std::nullopt;
+    if (!aim)
+        spdlog::error("sea_ai: no aim height for the ball type {} the character {} loaded (Ship.Cannons.Charge.Type "
+                      "{}): its ship holds fire",
+                      ballType ? *ballType : std::string("(none)"),
+                      to_string(GetAIShip()->GetACharacter()->GetAttribute("id")),
+                      pACharge ? std::to_string(pACharge->GetAttributeAsDword()) : std::string("(none)"));
+    return aim;
+}
+
+float AIShipCannonController::DrawAimHeight(const SHIP_BASE::CannonAimHeight &aim, float dispersion)
+{
+    const float t = std::clamp(0.5f + 0.25f * aimHeightDeviation_(aimHeightRandom_), 0.0f, 1.0f);
+    return std::clamp(std::abs((t - 0.5f) * aim.spread * dispersion + aim.height), 0.5f, 100.0f);
 }
 
 void AIShipCannonController::Execute(float fDeltaTime)

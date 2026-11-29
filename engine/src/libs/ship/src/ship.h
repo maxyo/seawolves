@@ -180,6 +180,10 @@ class SHIP : public SHIP_BASE
     BOOL LoadShipParameters();
     void CalcRealBoxsize();
 
+    // by ball type, made from the model when enemy cannons first ask (GetCannonAimHeight)
+    std::optional<std::vector<std::pair<std::string_view, CannonAimHeight>>> cannonAimHeights_;
+    [[nodiscard]] std::vector<std::pair<std::string_view, CannonAimHeight>> CalcCannonAimHeights();
+
     void SetDead() override;
 
     bool isDead() override
@@ -239,6 +243,8 @@ class SHIP : public SHIP_BASE
     void Fire(const glm::vec3 &vPos) override;
 
     void SetFixedSpeed(bool bSetFixed, float fFixedSpeed) override;
+
+    std::optional<CannonAimHeight> GetCannonAimHeight(std::string_view ballType) override;
 
     // inherit functions COLLISION_OBJECT
     float Trace(const glm::vec3 &src, const glm::vec3 &dst) override;

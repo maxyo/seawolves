@@ -80,6 +80,7 @@
 #define CANNON_GET_FIRE_TIME "CannGFTime"
 #define CANNON_FIRE "CannFire"
 #define CANNON_GET_FIRE_HEIGHT "CannGFHeight"
+#define CANNON_GET_FIRE_HEIGHT_DISPERSION "CannGFHeightDisp"
 #define CANNON_UNLOAD "CannUnload"
 #define CANNON_LOAD "CannLoad"
 #define CANNON_DAMAGE "CannDamage"

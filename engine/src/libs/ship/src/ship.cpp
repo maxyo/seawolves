@@ -25,6 +25,7 @@
 #include "ship_lights.h"
 #include "sea_script_protocol.hpp"
 #include "ship_script_protocol.hpp"
+#include "string_compare.hpp"
 #include "track.h"
 #include "v_file_service.h"
 
@@ -2337,4 +2338,60 @@ void SHIP::SetFixedSpeed(bool _bSetFixed, float _fFixedSpeed)
 {
     bSetFixed = _bSetFixed;
     fFixedSpeed = _fFixedSpeed;
+}
+
+std::optional<SHIP_BASE::CannonAimHeight> SHIP::GetCannonAimHeight(std::string_view ballType)
+{
+    if (!cannonAimHeights_)
+        cannonAimHeights_ = CalcCannonAimHeights();
+    for (const auto &[name, aim] : *cannonAimHeights_)
+        if (storm::iEquals(name, ballType))
+            return aim;
+    return std::nullopt;
+}
+
+// Heights above the ship's position (the waterline): balls, bombs and grapes aim at the board, from the keel line up to
+// the model's target/board_height locator; knippels at the rigging, from the top of the hull to the top of the model.
+std::vector<std::pair<std::string_view, SHIP_BASE::CannonAimHeight>> SHIP::CalcCannonAimHeights()
+{
+    MODEL *pModel = GetModel();
+    Assert(pModel);
+    GEOS::INFO info;
+    pModel->GetNode(0)->geo->GetInfo(info);
+    const float hullBottom = info.boxcenter.y - 0.5f * info.boxsize.y;
+    const float hullTop = hullBottom + info.boxsize.y;
+
+    std::optional<float> boardTop;
+    NODE *pNode;
+    for (uint32_t i = 0; !boardTop && (pNode = pModel->GetNode(i)) != nullptr; i++)
+    {
+        pNode->geo->GetInfo(info);
+        GEOS::LABEL label;
+        for (int32_t l = 0; l < info.nlabels; l++)
+        {
+            pNode->geo->GetLabel(l, label);
+            if (std::string_view(label.group_name) == "target" && std::string_view(label.name) == "board_height")
+            {
+                boardTop = label.m[3][1];
+                break;
+            }
+        }
+    }
+    if (!boardTop)
+    {
+        core.Trace("Ship %s: its model has no target/board_height locator, the board is taken as 0.6 of the hull's "
+                   "height",
+                   cShipIniName);
+        boardTop = hullTop * 0.6f;
+    }
+
+    const float boardLow = -SP.fWaterLine;
+    const float board = (*boardTop - SP.fWaterLine) - boardLow;
+    const float riggingLow = hullTop - SP.fWaterLine;
+    const float rigging = (hullBottom + State.vRealBoxSize.y - SP.fWaterLine) - riggingLow;
+    const CannonAimHeight hull{boardLow + 0.5f * board, 0.8f * board};
+    return {{"balls", hull},
+            {"bombs", hull},
+            {"grapes", {boardLow + 0.8f * board, board}},
+            {"knippels", {riggingLow + 0.5f * rigging, 0.8f * rigging}}};
 }

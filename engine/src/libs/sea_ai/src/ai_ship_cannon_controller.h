@@ -2,8 +2,10 @@
 
 #define INVALID_BORT_INDEX 0xFFFFFFFF
 #include "cannons_range.hpp"
+#include "ship_base.h"
 #include "string_compare.hpp"
 
+#include <random>
 #include <span>
 #include <string_view>
 
@@ -88,6 +90,13 @@ class AIShipCannonController
     bool FireAlong(AISHIP_BORT &bort, const glm::vec3 &vFireCamPos, const glm::vec3 &vAim);
 
     [[nodiscard]] float GetSpeedV0(const AISHIP_BORT &bort) const;
+
+    // The aim height of each board's shot when the scripts only scale the spread (CannGFHeightDisp): drawn around
+    // the enemy ship's own aim height for the loaded ball type.
+    std::mt19937 aimHeightRandom_{std::random_device{}()};
+    std::normal_distribution<float> aimHeightDeviation_;
+    [[nodiscard]] std::optional<SHIP_BASE::CannonAimHeight> EnemyAimHeight(AIShip &enemy) const;
+    float DrawAimHeight(const SHIP_BASE::CannonAimHeight &aim, float dispersion);
 
     // The player's camera aim (fire_side.hpp): the index of the side that fires toward the view
     // over the full circle, INVALID_BORT_INDEX if none can; vAim: the view turned into that side's

@@ -6,6 +6,9 @@
 #include "vai_objbase.h"
 #include "vma.hpp"
 
+#include <optional>
+#include <string_view>
+
 struct SHIP_STATE
 {
     glm::vec3 vPos, vAng;
@@ -86,4 +89,13 @@ class SHIP_BASE : public VAI_OBJBASE
     void Fire(const glm::vec3 &vPos) override = 0;
 
     virtual void SetFixedSpeed(bool bSetFixed, float fFixedSpeed) = 0;
+
+    // Where enemy cannons aim a ball of this type at the ship: a height above the ship's position and the spread of
+    // shots around it, both from the ship's model; nullopt for a ball type the ship has no height for.
+    struct CannonAimHeight
+    {
+        float height;
+        float spread;
+    };
+    virtual std::optional<CannonAimHeight> GetCannonAimHeight(std::string_view ballType) = 0;
 };
