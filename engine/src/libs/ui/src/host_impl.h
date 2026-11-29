@@ -269,6 +269,7 @@ class HostImpl final : public Host, public Services, public screens::Surface, pu
     void Leave(Toast_ &toast, double now);
     void RemoveToast(size_t index);
     void ExpireToasts(double now);
+    void ReleaseHeldMessages();
 
     Config config_;
     System system_;
@@ -382,7 +383,10 @@ class HostImpl final : public Host, public Services, public screens::Surface, pu
     std::unordered_map<int, Capture> captures_;
     std::vector<Rml::ObserverPtr<Rml::Element>> ticking_;
     std::vector<Toast_> toasts_;
-    int scroll_pointer_ = -1; // the pointer that drags lists (one at a time)
+    // The game's log lines written while one of its windows is open, for the HUD's log once the game is back: the games
+    // draw their log in the gameplay layers, which an open window covers (and freezes).
+    std::vector<std::pair<std::string, std::string>> held_messages_; // text, target
+    int scroll_pointer_ = -1;                                        // the pointer that drags lists (one at a time)
     TouchScroll scroll_;
     ActionTracer tracer_;             // Config::trace_actions
     std::vector<ActionTrace> traces_; // finished, until TakeActionTraces

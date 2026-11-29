@@ -296,6 +296,8 @@
   разделам игры, описание выбранной вещи с её характеристиками в значках игры, люди отряда в шапке.
 - Caribbean Legend: корабль героя — свой экран: карточка корабля с переименованием, его строки так, как их пишет окно
   игры, опыт и мораль команды, трюм (вкладка открывает страницу трюма самой игры) и выброс товара за борт.
+- Сообщения игры, написанные, пока открыто её окно (снаряжение, корабль и другие), больше не закрывают его вкладки и
+  кнопки: как в самой игре, они появляются в строках событий HUD, когда игра снова на экране.
 
 **English**
 
@@ -598,6 +600,8 @@
 - Caribbean Legend: the hero's ship has its own screen: the ship's card with renaming, its lines as the game's window
   writes them, the crew's experience and morale, the hold (the tab turns the game's own hold page) and throwing goods
   overboard.
+- The game's messages written while one of its windows is open (equipment, ship and the others) no longer cover its
+  tabs and buttons: as in the game itself, they appear in the HUD's event lines once the game is back on the screen.
 
 ## 1.0.0-alpha.1 — 2026-11-26
 

@@ -64,10 +64,43 @@ void HostImpl::Alert(const std::string &text)
 
 void HostImpl::GameMessage(const std::string &text, const std::string &target)
 {
-    Shown(target.empty() ? "game log" : "game log, opens " + target, "info", text);
     if (hud_->Notice(text, "info", target)) // over the game: the HUD's log, a tap opens the target
+    {
+        Shown(target.empty() ? "game log" : "game log, opens " + target, "info", text);
         return;
-    OverlayToast(text, "info", hud::ToastSeconds(text)); // over a screen: only shown
+    }
+    if (InterfaceActive() && !hud_->Visible())
+    {
+        // Over a game window: the games show it in their log when the game is back, not over the window.
+        Rml::Log::Message(Rml::Log::LT_INFO, "held for the HUD (game log over a window): %s", text.c_str());
+        held_messages_.emplace_back(text, target);
+        return;
+    }
+    Shown("game log", "info", text);
+    OverlayToast(text, "info", hud::ToastSeconds(text));
+}
+
+// The game's lines held over its window, once the HUD is shown again: in its log, else (a scene without one) as
+// toasts; dropped when the game loads (they belong to the game that wrote them).
+void HostImpl::ReleaseHeldMessages()
+{
+    if (held_messages_.empty())
+        return;
+    if (hud_->Current().gameplay.blocked == "loading")
+    {
+        Rml::Log::Message(Rml::Log::LT_INFO, "dropped %zu held game log lines: the game loads", held_messages_.size());
+        held_messages_.clear();
+        return;
+    }
+    if (!hud_->Visible())
+        return;
+    for (const auto &[text, target] : held_messages_)
+    {
+        Shown(target.empty() ? "game log, held" : "game log, held, opens " + target, "info", text);
+        if (!hud_->Notice(text, "info", target))
+            OverlayToast(text, "info", hud::ToastSeconds(text));
+    }
+    held_messages_.clear();
 }
 
 void HostImpl::AlertString(const std::string &key)

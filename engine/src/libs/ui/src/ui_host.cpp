@@ -690,6 +690,7 @@ bool HostImpl::Prepare(double &delay)
         if (auto *component = static_cast<ComponentElement *>(entry.get()))
             component->Tick(now);
     ExpireToasts(now);
+    ReleaseHeldMessages();
     const bool images = GameImagesChanged();
     const double routing = config_.game_hud ? std::min(router_->Tick(), hud_->Tick()) : router_->Tick();
 

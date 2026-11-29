@@ -742,8 +742,10 @@ struct PressRun
         host->AlertString("press.alert");
         Expect(WasLogged(LogLevel::Error, "shown danger (toast): Cannot save"), "a danger toast is an error line");
         Expect(WasLogged(LogLevel::Warning, "shown warn (toast): Gone"), "a warning toast is a warning line");
-        Expect(WasLogged(LogLevel::Info, "shown info (game log, opens items): Gold +100"),
-               "a game log line, with where a tap leads");
+        Expect(host->InterfaceActive() &&
+                   WasLogged(LogLevel::Info, "held for the HUD (game log over a window): Gold +100") &&
+                   !WasLogged(LogLevel::Info, "shown info (game log, opens items): Gold +100"),
+               "a game log line written over a game window waits for the HUD: it is not shown over the window");
         Expect(WasLogged(LogLevel::Error, "shown danger (alert press.alert): press.alert"),
                "an alert of a string names its key");
         Frames(8.0);
