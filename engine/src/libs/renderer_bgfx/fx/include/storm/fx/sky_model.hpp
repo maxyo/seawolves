@@ -35,7 +35,7 @@ struct WeatherInput
     // Height fog (environment::State's fog fields); fog_end: how far the sky stands in it (0: the fog leaves the sky).
     glm::vec3 fog_color{0.0f};
     float fog_density = 0.0f, fog_base = 0.0f, fog_layer = 0.0f, fog_start = 0.0f, fog_end = 0.0f, fog_max = 1.0f;
-    glm::vec3 fog_sky_tint{0.0f}; // the sky's light towards the view times this adds to fog_color
+    glm::vec3 fog_sky_tint{0.0f}; // the sky's mean light (SkyState::mean) times this adds to fog_color
     // The clouds: the cover of the fair-weather and the rain clouds (0..1); they are lit by the sun's and the moon's
     // lights above and the fill.
     float clouds = 0.0f;
@@ -91,6 +91,7 @@ struct SkyState
     glm::vec3 horizon{0.5f, 0.6f, 0.7f}; // the sky round the horizon under its haze, on the display's scale (0..1)
     glm::vec3 dome{0.3f, 0.45f, 0.7f};   // linear, the cosine-weighted mean of the sky above
     glm::vec3 below{0.3f, 0.45f, 0.7f};  // linear, the same of the sky under the horizon
+    glm::vec3 mean{0.3f, 0.45f, 0.7f};   // linear, the clear sky's mean over the whole sphere (the fog's sky colour)
     float cloud_fill = 0.0f;             // CloudFill of this sky
     float fog_density = 0.003f;
     float fog_layer = 0.0f; // WeatherInput::fog_layer
@@ -104,6 +105,9 @@ struct SkyState
 // multiplier alone (6 at Caribbean Legend's night under a dark sky); a fill that is a light of its own (the scripts'
 // ambient) is taken as it is.
 float CloudFill(const WeatherInput &weather, glm::vec3 dome);
+
+// A linear light times `exposure` on the display's scale as the drawn sky compresses it (fx_tonemap.sh fxCompressHdr).
+glm::vec3 CompressHdr(glm::vec3 linear, float exposure);
 
 // `cloud_ambient`: the strength of the sky's light on the clouds (the game's cloud preset's).
 SkyState ComputeSky(const WeatherInput &weather, float cloud_ambient);

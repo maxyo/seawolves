@@ -289,6 +289,25 @@ SkyState ComputeSky(const WeatherInput &weather, float cloud_ambient)
     }
     sky.dome = dome / static_cast<float>(kRings * kRingTaps);
     sky.below = below / static_cast<float>(kRings * kRingTaps);
+    // The fog's sky colour: Caribbean Legend's height fog takes its sky cube (128 texels a face, eight mips) at mip 7,
+    // one texel: the plain mean of all its texels, the sky under the horizon and the bright haze in it. A period's
+    // mip_max lowers that mip for far fog (to about 5 for the sky at 0.28); the mean stands for those mips here, within
+    // about 10 of 255 at the horizon of a noon in their tone curve.
+    constexpr int kFaceTexels = 8;
+    glm::vec3 mean{0.0f};
+    for (int face = 0; face < 6; ++face)
+        for (int j = 0; j < kFaceTexels; ++j)
+            for (int i = 0; i < kFaceTexels; ++i)
+            {
+                const float u = 2.0f * (static_cast<float>(i) + 0.5f) / kFaceTexels - 1.0f;
+                const float v = 2.0f * (static_cast<float>(j) + 0.5f) / kFaceTexels - 1.0f;
+                glm::vec3 d{0.0f};
+                d[face / 2] = face % 2 ? -1.0f : 1.0f;
+                d[(face / 2 + 1) % 3] = u;
+                d[(face / 2 + 2) % 3] = v;
+                mean += SkyBackground(weather, glm::normalize(d));
+            }
+    sky.mean = mean / static_cast<float>(6 * kFaceTexels * kFaceTexels);
     sky.cloud_fill = CloudFill(weather, sky.dome);
     constexpr int kAzimuths = 16;
     WeatherInput lit = weather;
@@ -317,9 +336,14 @@ SkyState ComputeSky(const WeatherInput &weather, float cloud_ambient)
         const glm::vec3 band = glm::mix(sky.haze[size_t(k)], sky.haze[size_t((k + 1) % kHazeAzimuths)], at - float(k));
         sum += glm::mix(SkyUnderRain(lit, cloud_ambient, dir), band, haze);
     }
-    const glm::vec3 hdr = glm::max(sum / static_cast<float>(kAzimuths), 0.0f) * weather.exposure;
-    sky.horizon = hdr / (1.0f + 0.6666667f * glm::dot(hdr, kLumaRec709)); // fxCompressHdr (fx_tonemap.sh)
+    sky.horizon = CompressHdr(sum / static_cast<float>(kAzimuths), weather.exposure);
     return sky;
+}
+
+glm::vec3 CompressHdr(glm::vec3 linear, float exposure)
+{
+    const glm::vec3 hdr = glm::max(linear, 0.0f) * exposure;
+    return hdr / (1.0f + 0.6666667f * glm::dot(hdr, kLumaRec709));
 }
 
 AerialUniforms ComputeAerial(const SkyState &sky, float camera_height, const std::array<float, 16> &view)

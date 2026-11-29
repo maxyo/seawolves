@@ -104,7 +104,7 @@ struct State
     float fog_density = 0.0f;
     float fog_base = 0.0f, fog_layer = 0.0f;
     float fog_start = 0.0f, fog_end = 0.0f, fog_max = 1.0f;
-    glm::vec3 fog_sky_tint{0.0f}; // the sky's light towards the view, times this, adds to the fog's colour
+    glm::vec3 fog_sky_tint{0.0f}; // the clear sky's mean light (over the sphere), times this, adds to the fog's colour
 
     // Clouds: how much of the sky the fair-weather clouds and the rain clouds cover, 0..1 (with cloud textures the
     // base layer's own opacity stands for `clouds`); how fast the layers turn about the vertical (degrees per second:

@@ -92,7 +92,7 @@ class Host
     void set_environment(const environment::State &state);
     // render::DrawSky on the device's current target and camera.
     void draw_sky();
-    glm::vec3 sky_horizon();
+    glm::vec3 sky_mean();
     void set_sky_discs(uint16_t sun, uint16_t moon)
     {
         sky_.SetDiscs(sun, moon);

@@ -394,10 +394,12 @@ TEST_CASE("fog of the hour and of the height")
     in.hour = 15.0f;
     const State clear = Evaluate(in);
     CHECK(clear.fog_density == Approx(0.001f));
-    CHECK((clear.fog_color.z == Approx(0.6f) && clear.fog_layer == Approx(40.0f) && clear.fog_max == Approx(0.9f)));
+    CHECK((clear.fog_layer == Approx(40.0f) && clear.fog_max == Approx(0.9f)));
     CHECK((clear.fog_start == Approx(10.0f) && clear.fog_end == Approx(4000.0f)));
-    // A period that takes the sky's light: its tint goes to the sky's light, its colour stays as it is.
-    CHECK((clear.fog_color.x == Approx(0.2f) && clear.fog_sky_tint == glm::vec3(0.5f, 1.0f, 1.0f)));
+    // A period that takes the sky's light: the sky times its tint instead of its own colour.
+    CHECK((clear.fog_color == glm::vec3(0.0f) && clear.fog_sky_tint == glm::vec3(0.5f, 1.0f, 1.0f)));
+    in.hour = 23.0f; // a period of its own colour
+    CHECK((Evaluate(in).fog_color.z == Approx(0.6f) && Evaluate(in).fog_sky_tint == glm::vec3(0.0f)));
     in.hour = 12.5f; // half the hour's fog, half the height fog
     CHECK(Evaluate(in).fog_density == Approx(0.0155f));
     in.sea = true; // no sea profile

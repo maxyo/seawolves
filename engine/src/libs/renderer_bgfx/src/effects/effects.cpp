@@ -1459,9 +1459,9 @@ void SetSkyCloudFiles(const std::array<std::filesystem::path, 3> &files)
     effects::Host::instance().set_sky_cloud_files(files);
 }
 
-glm::vec3 SkyHorizon()
+glm::vec3 SkyMean()
 {
-    return effects::Host::instance().sky_horizon();
+    return effects::Host::instance().sky_mean();
 }
 
 glm::vec3 SceneAmbient()

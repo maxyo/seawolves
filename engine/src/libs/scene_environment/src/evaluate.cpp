@@ -552,13 +552,11 @@ State Evaluate(const Inputs &in)
             const scene_data::HeightFogPeriod &a = profile->periods[size_t(m.from)],
                                               &b = profile->periods[size_t(m.to)];
             period_density = Mix(1.0f / a.attenuation_distance, 1.0f / b.attenuation_distance, m.t);
-            // The colour as it is; the tint applies to the sky's light, added where the period takes it (the game's
-            // engine adds its sky cube times the tint to the colour).
-            period_fog_color = glm::mix(Vec(a.color), Vec(b.color), m.t);
-            const auto sky_tint = [](const scene_data::HeightFogPeriod &p) {
-                return p.sky_color ? Vec(p.tint) : glm::vec3(0.0f);
-            };
-            s.fog_sky_tint = glm::mix(sky_tint(a), sky_tint(b), m.t) * (1.0f - fog_weight);
+            // A period that takes the sky's colour gives the fog its sky times the tint instead of its own colour; the
+            // game's engine blends that choice between two periods as a weight.
+            const float from_sky = Mix(a.sky_color ? 1.0f : 0.0f, b.sky_color ? 1.0f : 0.0f, m.t);
+            period_fog_color = glm::mix(Vec(a.color), Vec(b.color), m.t) * (1.0f - from_sky);
+            s.fog_sky_tint = glm::mix(Vec(a.tint), Vec(b.tint), m.t) * from_sky * (1.0f - fog_weight);
             s.fog_base = Mix(a.base_height, b.base_height, m.t);
             s.fog_layer = Mix(a.maximum_height - a.base_height, b.maximum_height - b.base_height, m.t);
             s.fog_start = Mix(a.start_distance, b.start_distance, m.t);

@@ -118,8 +118,9 @@ void SetSkyClouds(const fx::CloudLayers &layers);
 // A game's baked cloud files for the drawn sky (base, upper, rain; an empty path: none), read by the renderer when
 // they change (fx::Sky::SetCloudFiles).
 void SetSkyCloudFiles(const std::array<std::filesystem::path, 3> &files);
-// The drawn sky's colour at the horizon (linear, on the display's scale), for fog that takes the sky's colour.
-glm::vec3 SkyHorizon();
+// The drawn sky's clear-sky mean over the whole sphere (linear, on the display's scale), for fog that takes the sky's
+// colour (fx::SkyState::mean).
+glm::vec3 SkyMean();
 // The scene's fill light of this frame's environment with the drawn sky's part in it (linear, scene units).
 glm::vec3 SceneAmbient();
 // The last environment's wind: its direction (x, z), speed and gusts' gain (environment::State).

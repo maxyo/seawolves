@@ -42,7 +42,7 @@ SAMPLERCUBE(s_fxCloudRainB, 8);
 // [20..22] the upper, base and rain layers: xy the cosine and sine of its turn, z its radiance scale (0: no cubes),
 //      w its ambient response's scale (below 0: the mean of its six responses)
 // [23..30] rgb the haze band's colour at the azimuths 0, 45 .. 315 degrees from +x towards +z
-// [31] rgb the fog's tint of the sky's light, added to its colour
+// [31] rgb the sky's mean light times the fog's tint of it, added to its colour (fx::SkyState::mean)
 uniform vec4 u_fxSky[32];
 
 // ---- the atmosphere: three shells of air over a planet (fx::SkyAtmosphere) ----
@@ -513,10 +513,7 @@ void main()
     {
         float depth = fog.x * fxFogIntegral(reach.z + dir.y * reach.x, reach.z + dir.y * reach.y, reach.y - reach.x,
                                             fog.y, fog.z);
-        vec3 colour = u_fxSky[9].rgb;
-        if (u_fxSky[31].r + u_fxSky[31].g + u_fxSky[31].b > 0.0)
-            colour += fxSkyAtmosphere(normalize(vec3(dir.x, max(dir.y, 0.02), dir.z))).rgb * u_fxSky[31].rgb;
-        sky = mix(sky, colour, min(1.0 - exp(-depth), fog.w));
+        sky = mix(sky, u_fxSky[9].rgb + u_fxSky[31].rgb, min(1.0 - exp(-depth), fog.w));
     }
 
     gl_FragColor = vec4(fxEncode(fxCompressHdr(max(sky, vec3_splat(0.0)) * u_fxSky[1].w)), 1.0);

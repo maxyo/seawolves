@@ -230,7 +230,7 @@ void Sky::Draw(bgfx::ViewId view, const std::array<glm::vec3, 3> &corners, bool 
     }};
     for (int i = 0; i < kHazeAzimuths; ++i)
         u[size_t(23 + i)] = {state_.haze[size_t(i)], 0.0f};
-    u[size_t(23 + kHazeAzimuths)] = {w.fog_sky_tint, 0.0f};
+    u[size_t(23 + kHazeAzimuths)] = {state_.mean * w.fog_sky_tint, 0.0f};
     bgfx::setUniform(u_sky_, u.data(), kSkyUniforms);
     // Without a sprite its disc is off (size 0); the sampler still needs a texture.
     bgfx::setTexture(1, s_sun_disc_, sun_disc ? sun_disc_ : blank_, kClampLinear);

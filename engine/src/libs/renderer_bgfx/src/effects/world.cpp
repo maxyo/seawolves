@@ -102,9 +102,9 @@ void Host::draw_sky()
               shim::Context::instance().flip_y());
 }
 
-glm::vec3 Host::sky_horizon()
+glm::vec3 Host::sky_mean()
 {
-    return sky_state().horizon;
+    return fx::CompressHdr(sky_state().mean, env_.exposure);
 }
 
 bool Host::begin_world_pass(WorldPass &pass, const render::EffectsMatrix &view, bool fresh)
