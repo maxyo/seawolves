@@ -218,6 +218,11 @@ class XINTERFACE : public XINTERFACE_BASE
         return dwScreenHeight;
     }
 
+    float GetScale() const
+    {
+        return fScale;
+    }
+
   protected:
     // WORLD,VIEW and PROJECTION matrixes
     glm::mat4 matw, matv, matp;

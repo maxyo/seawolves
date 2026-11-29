@@ -1,6 +1,9 @@
 #include "xi_video_rect.h"
 #include "../base_video.h"
+#include "../xinterface.h"
 #include "entity.h"
+
+#include <cmath>
 
 CXI_VIDEORECT::CXI_VIDEORECT()
     : m_dwColor(0), m_eiVideo(0)
@@ -84,6 +87,20 @@ void CXI_VIDEORECT::ReleaseAll()
 void CXI_VIDEORECT::ChangePosition(XYRECT &rNewPos)
 {
     m_rect = rNewPos;
+    SendOutputBounds();
+}
+
+// The frames are decoded at most at the size the rectangle covers on the screen, not at the screen's.
+void CXI_VIDEORECT::SendOutputBounds()
+{
+    auto *const video = static_cast<xiBaseVideo *>(core.GetEntityPointer(m_eiVideo));
+    if (!video)
+        return;
+    const XINTERFACE &owner = *XINTERFACE::pThis;
+    const POINT screen = m_rs->GetScreenSize();
+    const float toPixels = owner.GetScale() * screen.y / owner.GetScreenHeight();
+    video->SetOutputBounds(static_cast<int>(std::ceil((m_rect.right - m_rect.left) * toPixels)),
+                           static_cast<int>(std::ceil((m_rect.bottom - m_rect.top) * toPixels)));
 }
 
 void CXI_VIDEORECT::SaveParametersToIni()
@@ -134,6 +151,7 @@ void CXI_VIDEORECT::StartVideoPlay(const char *videoFileName)
     m_eiVideo = core.CreateEntity("CAviPlayer");
     if (auto *const ptr = core.GetEntityPointer(m_eiVideo))
         static_cast<xiBaseVideo *>(ptr)->SetShowVideo(false);
+    SendOutputBounds();
     core.Send_Message(m_eiVideo, "ll", MSG_SET_VIDEO_FLAGS, m_dwFlags);
     core.Send_Message(m_eiVideo, "ls", MSG_SET_VIDEO_PLAY, videoFileName);
 }

@@ -3,6 +3,9 @@
 //   video-check clip <file> <width> <height> <seconds> <audio:0|1>
 //       plays on a simulated audio clock; checks size, first frame red, last frame blue, frame
 //       count, audio length and level, pause and the end of playback.
+//   video-check loop <file> <width> <height> <seconds> <audio:0|1>
+//       plays with Options::loop for two and a half laps: it never finishes, each lap starts red again, the
+//       timestamps and the audio run on without a gap, and new output bounds take effect while it plays.
 //   video-check smoke <file> <seconds>
 //       plays in real time for <seconds> (or to the end) and reports what was shown.
 //   video-check probe <file> <seconds>
@@ -176,6 +179,60 @@ int clip(const char *path, int width, int height, double seconds, bool audio)
     return 0;
 }
 
+int loop(const char *path, int width, int height, double seconds, bool audio)
+{
+    auto *sinkPointer = audio ? new TestSink : nullptr;
+    Options options;
+    options.loop = true;
+    auto player = Player::open(openFile(path), path, std::unique_ptr<AudioSink>(sinkPointer), options);
+    require(player != nullptr, "open failed");
+    constexpr double kFramePeriod = 0.1; // the clips' 10 fps (run.py)
+    const double end = seconds * 2.5;
+    int shown = 0, laps = 0, small = 0;
+    double lastPts = -1.0;
+    bool lastBlue = false, resized = false;
+    while (player->clock() < end)
+    {
+        require(!player->finished(), "a looping video does not finish");
+        constexpr double kStep = 0.01;
+        if (audio && (shown > 0 && player->clock() < lastPts + kFramePeriod + kStep / 2))
+            sinkPointer->advance(kAudioRate / 100);
+        std::this_thread::sleep_for(std::chrono::milliseconds(audio ? 2 : 1));
+        bool changed = false;
+        const Frame *frame = player->update(&changed);
+        if (!frame || !changed)
+            continue;
+        require(frame->pts > lastPts, "timestamps run on through the laps");
+        require(lastPts < 0 || frame->pts - lastPts < kFramePeriod * 3, "no gap between the laps");
+        lastPts = frame->pts;
+        ++shown;
+        const Rgb c = centre(*frame);
+        laps += lastBlue && isRed(c);
+        lastBlue = isBlue(c);
+        if (!resized && frame->pts > seconds * 1.2)
+        {
+            resized = true;
+            player->setOutputBounds(width / 2, height / 2);
+            require(player->info().outputWidth == width / 2 && player->info().outputHeight == height / 2,
+                    "info follows the new bounds");
+        }
+        small += frame->width == width / 2 && frame->height == height / 2;
+    }
+    require(!player->failed(), "decode error");
+    require(laps == 2, "laps started red: " + std::to_string(laps));
+    require(small > 0, "frames at the new bounds");
+    const int expected = static_cast<int>(std::lround(end / kFramePeriod));
+    // On the audio clock every frame is shown; on the wall clock a loaded host may drop late ones.
+    require(audio ? std::abs(shown - expected) <= 1 : shown <= expected + 1, "frames shown: " + std::to_string(shown));
+    if (audio)
+    {
+        const double written = static_cast<double>(sinkPointer->written) / kAudioRate;
+        require(written >= end - 0.1, "sound written through the laps: " + std::to_string(written));
+    }
+    std::printf("PASS loop %s: %d laps started, %d frames shown, %d at the new bounds\n", path, laps, shown, small);
+    return 0;
+}
+
 int smoke(const char *path, double seconds)
 {
     auto *sinkPointer = new TestSink;
@@ -260,6 +317,8 @@ try
     setLogSink(log);
     if (argc == 7 && !std::strcmp(argv[1], "clip"))
         return clip(argv[2], std::atoi(argv[3]), std::atoi(argv[4]), std::atof(argv[5]), std::atoi(argv[6]) != 0);
+    if (argc == 7 && !std::strcmp(argv[1], "loop"))
+        return loop(argv[2], std::atoi(argv[3]), std::atoi(argv[4]), std::atof(argv[5]), std::atoi(argv[6]) != 0);
     if (argc == 4 && !std::strcmp(argv[1], "smoke"))
         return smoke(argv[2], std::atof(argv[3]));
     if (argc == 4 && !std::strcmp(argv[1], "probe"))
@@ -271,8 +330,9 @@ try
             std::fprintf(stderr, "FAIL: the FFmpeg build has no %s decoder (tools/ffmpeg/build.py)\n", name.c_str());
         return missing.empty() ? 0 : 1;
     }
-    std::fprintf(stderr, "usage: video-check clip <file> <w> <h> <seconds> <audio> | smoke|probe <file> <seconds> | "
-                         "decoders\n");
+    std::fprintf(stderr,
+                 "usage: video-check clip|loop <file> <w> <h> <seconds> <audio> | smoke|probe <file> <seconds> | "
+                 "decoders\n");
     return 2;
 }
 catch (const std::exception &error)

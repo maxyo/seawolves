@@ -30,6 +30,7 @@ class CXI_VIDEORECT : public CINODE
   protected:
     void LoadIni(INIFILE *ini1, const char *name1, INIFILE *ini2, const char *name2) override;
     void StartVideoPlay(const char *videoFile);
+    void SendOutputBounds();
 
     uint32_t m_dwFlags;
     uint32_t m_dwColor;

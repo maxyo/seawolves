@@ -15,6 +15,10 @@ Fixed per codec in `kPolicy` (`src/player.cpp`) and logged for every video:
 | VP8 | MediaCodec `vp8_mediacodec`, then software | software |
 | WMA v2, WMA Pro, MP3, Vorbis, Opus | software | software |
 
+Frames are scaled down to the screen, or for the `VIDEO` node to the pixels its rectangle covers on the screen
+(`Player::setOutputBounds`, sent again when the node moves). Without sound the demux thread reads at most a second
+past the clock; with sound the audio buffer paces it.
+
 A missing hardware VP8/VP9 decoder is the one deliberate fallback: logged as a warning, decoded in software
 (late frames are dropped against the audio clock). A codec outside the table, an unreadable container or a
 decode error ends the video with an error in the log, and the scripts receive `ievntEndVideo`.
@@ -34,7 +38,9 @@ as before. The repaired soundtrack is 50 s, the picture 33 s: the last picture s
 
 - `CreateEntity(&aviVideoObj, "CAviPlayer")`, `SendMessage(&aviVideoObj, "ls", MSG_SET_VIDEO_PLAY,
   "<name>.wmv")`: plays `resource\videos\<name>` full screen, letterboxed.
-- `MSG_SET_VIDEO_FLAGS` bit 0: loop.
+- `MSG_SET_VIDEO_FLAGS` bit 0: loop. The player seeks back to the start of the open file and plays on with the clock
+  running (`Options::loop`): no reopen and no stall of the game thread between laps. A file that cannot be sought
+  is logged and reopened for every lap instead.
 - `ievntEndVideo` is sent once when the video has played out (or could not be played); the scripts delete the
   entity in their handler. Deleting it earlier stops playback.
 - A tap sends `Control Activation`/`Control Deactivation` of `ICancel`; the scripts' `IVideoBreak` decides
@@ -46,5 +52,6 @@ as before. The repaired soundtrack is 50 s, the picture 33 s: the last picture s
 `tests/video/run.py --dependency-sources <dir>` (host): generated WebM, ASF (WMV2 + WMA v2) and AVI (WMV2 + MP3
 24 kHz) clips through the real pipeline with ASan/UBSan, and every video of the local game folders
 (`--game-videos`, default `RESOURCE/VIDEOS` of the installed game in `$STORM_GAME_DIR`, skipped when it is unset):
-each must show a picture and play sound. FFmpeg has no WMV3 or WMA Pro encoder, so those are covered by the
+each must show a picture and play sound. The WebM clips also play looped for two and a half laps, with new output
+bounds set while they play. FFmpeg has no WMV3 or WMA Pro encoder, so those are covered by the
 game files only. `--smoke FILE...` plays local media in real time.

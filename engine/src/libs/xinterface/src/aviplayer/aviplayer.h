@@ -47,6 +47,8 @@ class CAviPlayer : public xiBaseVideo
         return texture_;
     }
 
+    void SetOutputBounds(int width, int height) override;
+
   private:
     void Execute();
     void Realize();
@@ -62,6 +64,8 @@ class CAviPlayer : public xiBaseVideo
     bool m_bShowVideo = true;
     bool bLoop = false;
     bool bSilent = false; // no soundtrack
+    bool loopByReopen_ = false; // the file could not be sought back to its start: each lap reopens it
+    int boundsWidth_ = 0, boundsHeight_ = 0; // SetOutputBounds; 0: the screen
     std::string filename;
     std::unique_ptr<storm::video::Player> player_;
     int32_t texture_ = -1; // renderer texture id

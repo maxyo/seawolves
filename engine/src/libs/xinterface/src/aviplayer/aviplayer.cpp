@@ -127,8 +127,9 @@ bool CAviPlayer::Start()
     }
     const POINT screen = rs->GetScreenSize();
     storm::video::Options options;
-    options.maxWidth = std::max<int>(screen.x, 2);
-    options.maxHeight = std::max<int>(screen.y, 2);
+    options.maxWidth = std::max<int>(boundsWidth_ > 0 ? boundsWidth_ : screen.x, 2);
+    options.maxHeight = std::max<int>(boundsHeight_ > 0 ? boundsHeight_ : screen.y, 2);
+    options.loop = bLoop && !loopByReopen_;
     player_ = storm::video::Player::open(storm::video::openFile(path), filename, std::move(audio), options);
     if (player_ && background_)
         player_->setPaused(true);
@@ -144,6 +145,7 @@ uint64_t CAviPlayer::ProcessMessage(MESSAGE &message)
         filename = fmt::format("{}\\{}", VIDEO_DIRECTORY, param);
         player_.reset();
         ended_ = false;
+        loopByReopen_ = false;
         tapState_ = 0;
         const bool started = Start();
 #ifdef STORM_TOUCH_UI
@@ -189,12 +191,28 @@ void CAviPlayer::Execute()
     DetectTapToSkip();
 }
 
+void CAviPlayer::SetOutputBounds(int width, int height)
+{
+    boundsWidth_ = width;
+    boundsHeight_ = height;
+    if (player_)
+        player_->setOutputBounds(std::max(width, 2), std::max(height, 2));
+}
+
 void CAviPlayer::Finish()
 {
     const bool failed = player_->failed();
     player_.reset();
-    if (bLoop && !failed && Start())
-        return;
+    // A looping player only ends when its file cannot be sought back to the start (the player logged why): the
+    // documented fallback is to reopen the file for every lap, at the cost of a stall on the game thread each time.
+    if (bLoop && !failed)
+    {
+        if (!loopByReopen_)
+            spdlog::warn("Video: {} loops by reopening the file at every lap", filename);
+        loopByReopen_ = true;
+        if (Start())
+            return;
+    }
     ended_ = true;
 #ifdef STORM_TOUCH_UI
     storm::android::publishFullscreenVideo(this, false);

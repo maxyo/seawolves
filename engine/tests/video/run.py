@@ -121,9 +121,10 @@ for name, video, audio, seconds in clips:
             ]
         command += [*video, '-pix_fmt', 'yuv420p', str(clip)]
         subprocess.run(command, check=True)
-    subprocess.run(
-        [str(binary), 'clip', str(clip), '160', '120', str(seconds), '1' if audio else '0'], check=True, timeout=300
-    )  # a deadlock guard, not a time budget
+    for mode in ('clip', 'loop') if name.endswith('.webm') else ('clip',):
+        subprocess.run(
+            [str(binary), mode, str(clip), '160', '120', str(seconds), '1' if audio else '0'], check=True, timeout=300
+        )  # a deadlock guard, not a time budget
 if a.game_videos is not None:
     folders = a.game_videos
 elif os.environ.get('STORM_GAME_DIR'):
@@ -142,7 +143,8 @@ for folder in folders:
 for media in a.smoke:
     subprocess.run([str(binary), 'smoke', str(media), str(a.smoke_seconds)], check=True, timeout=a.smoke_seconds + 60)
 print(
-    f'PASS: video decode (VP9/Vorbis, VP8/Opus, ASF WMV2/WMAv2, AVI WMV2/MP3, silent), audio clock, wall clock, pause; '
+    f'PASS: video decode (VP9/Vorbis, VP8/Opus, ASF WMV2/WMAv2, AVI WMV2/MP3, silent), audio clock, wall clock, pause, '
+    f'WebM loop and output bounds; '
     f'{probed} game videos',
     flush=True,
 )

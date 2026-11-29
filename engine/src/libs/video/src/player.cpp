@@ -245,15 +245,16 @@ class FileSource final : public Source
     std::ifstream file_;
 };
 
-// Packets for the video thread. Bounded by bytes so that a broken file cannot grow it without
-// limit; real files keep well under a second of video here (the audio buffer paces demuxing).
+// Packets for the video thread, each with the offset of its lap (Options::loop: seconds added to its timestamps).
+// Bounded by bytes so that a broken file cannot grow it without limit; real files keep well under a second of video
+// here (the audio buffer paces demuxing).
 class PacketQueue
 {
   public:
     static constexpr size_t kMaxBytes = 64u << 20;
 
     // nullptr marks the end of the stream. False when the queue was aborted.
-    bool push(AVPacket *packet)
+    bool push(AVPacket *packet, double lapOffset)
     {
         std::unique_lock lock(mutex_);
         const size_t size = packet ? static_cast<size_t>(packet->size) : 0;
@@ -264,18 +265,19 @@ class PacketQueue
             return false;
         }
         bytes_ += size;
-        packets_.push_back(packet);
+        packets_.push_back({packet, lapOffset});
         ready_.notify_one();
         return true;
     }
     // False when aborted; *packet is nullptr at the end of the stream.
-    bool pop(AVPacket **packet)
+    bool pop(AVPacket **packet, double *lapOffset)
     {
         std::unique_lock lock(mutex_);
         ready_.wait(lock, [&] { return abort_ || !packets_.empty(); });
         if (abort_)
             return false;
-        *packet = packets_.front();
+        *packet = packets_.front().packet;
+        *lapOffset = packets_.front().lapOffset;
         packets_.pop_front();
         bytes_ -= *packet ? static_cast<size_t>((*packet)->size) : 0;
         space_.notify_one();
@@ -285,17 +287,22 @@ class PacketQueue
     {
         std::lock_guard lock(mutex_);
         abort_ = true;
-        for (AVPacket *packet : packets_)
-            av_packet_free(&packet);
+        for (Entry &entry : packets_)
+            av_packet_free(&entry.packet);
         packets_.clear();
         ready_.notify_all();
         space_.notify_all();
     }
 
   private:
+    struct Entry
+    {
+        AVPacket *packet;
+        double lapOffset;
+    };
     std::mutex mutex_;
     std::condition_variable ready_, space_;
-    std::deque<AVPacket *> packets_;
+    std::deque<Entry> packets_;
     size_t bytes_ = 0;
     bool abort_ = false;
 };
@@ -334,6 +341,7 @@ class PlayerImpl final : public Player
 
     bool open(const Options &options)
     {
+        loop_ = options.loop;
         constexpr int kIoBuffer = 64 * 1024;
         auto *buffer = static_cast<uint8_t *>(av_malloc(kIoBuffer));
         io_ = avio_alloc_context(buffer, kIoBuffer, 0, source_.get(), &PlayerImpl::readPacket, nullptr,
@@ -480,6 +488,15 @@ class PlayerImpl final : public Player
         return clock_;
     }
 
+    void setOutputBounds(int maxWidth, int maxHeight) override
+    {
+        const double scale =
+            std::min({1.0, static_cast<double>(maxWidth) / info_.width, static_cast<double>(maxHeight) / info_.height});
+        info_.outputWidth = std::max(2, static_cast<int>(info_.width * scale) & ~1);
+        info_.outputHeight = std::max(2, static_cast<int>(info_.height * scale) & ~1);
+        outputSize_ = static_cast<uint64_t>(info_.outputWidth) << 32 | static_cast<uint32_t>(info_.outputHeight);
+    }
+
   private:
     static int readPacket(void *opaque, uint8_t *data, int size)
     {
@@ -544,10 +561,7 @@ class PlayerImpl final : public Player
         const AVRational sar = av_guess_sample_aspect_ratio(format_, const_cast<AVStream *>(stream), nullptr);
         info_.aspect =
             static_cast<double>(info_.width) / info_.height * (sar.num > 0 && sar.den > 0 ? av_q2d(sar) : 1.0);
-        const double scale = std::min({1.0, static_cast<double>(options.maxWidth) / info_.width,
-                                       static_cast<double>(options.maxHeight) / info_.height});
-        info_.outputWidth = std::max(2, static_cast<int>(info_.width * scale) & ~1);
-        info_.outputHeight = std::max(2, static_cast<int>(info_.height * scale) & ~1);
+        setOutputBounds(options.maxWidth, options.maxHeight);
         videoBase_ = stream->time_base;
         const AVRational rate = av_guess_frame_rate(format_, const_cast<AVStream *>(stream), nullptr);
         frameDuration_ = rate.num > 0 && rate.den > 0 ? av_q2d(av_inv_q(rate)) : 1.0 / 25;
@@ -631,7 +645,11 @@ class PlayerImpl final : public Player
             else
                 result = av_read_frame(format_, packet);
             if (result == AVERROR_EOF)
+            {
+                if (loop_ && startLap(frame))
+                    continue;
                 break;
+            }
             if (result < 0)
             {
                 streamError("reading the file failed: " + averror(result));
@@ -640,26 +658,76 @@ class PlayerImpl final : public Player
             }
             if (packet->stream_index == videoIndex_)
             {
+                noteLapEnd(packet, videoBase_);
+                if (!audio_ && !waitForClock(seconds(packet->pts, videoBase_) + lapOffset_))
+                    break;
                 AVPacket *queued = av_packet_alloc();
                 av_packet_move_ref(queued, packet);
-                if (!packets_.push(queued))
+                if (!packets_.push(queued, lapOffset_))
                     ok = false;
             }
             else if (packet->stream_index == audioIndex_ && audio_)
             {
+                noteLapEnd(packet, audioBase_);
                 ok = decodeAudio(packet, frame);
             }
             av_packet_unref(packet);
         }
         if (ok && !stop_)
         {
-            packets_.push(nullptr);
+            packets_.push(nullptr, lapOffset_);
             if (audio_)
                 decodeAudio(nullptr, frame);
         }
         audioEnded_ = true;
         av_frame_free(&frame);
         av_packet_free(&packet);
+    }
+
+    // Without sound nothing paces the demuxer: it reads at most kAheadSeconds past the clock (else a silent file is
+    // queued up to PacketQueue::kMaxBytes, and a looping one read lap after lap). False when stopped.
+    bool waitForClock(double pts)
+    {
+        // 1 s covers the frame threads of the decoder (4 pictures, 0.16 s at 25 fps) and a slow game frame.
+        constexpr double kAheadSeconds = 1.0;
+        while (!stop_ && pts - sharedClock_ > kAheadSeconds)
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        return !stop_;
+    }
+
+    void noteLapEnd(const AVPacket *packet, AVRational base)
+    {
+        if (packet->pts != AV_NOPTS_VALUE)
+            lapEnd_ = std::max(lapEnd_, seconds(packet->pts + std::max<int64_t>(packet->duration, 0), base));
+    }
+
+    // Options::loop at the end of the file: seeks back to its start and moves the next lap's timestamps past this
+    // one. With sound the lap lasts what was written of it (the audio clock runs on through the laps); without, until
+    // the end of its last packet. False after logging when the file cannot be sought: the video then ends.
+    bool startLap(AVFrame *frame)
+    {
+        const int64_t start = format_->start_time != AV_NOPTS_VALUE ? format_->start_time : 0;
+        const int result = av_seek_frame(format_, -1, start, AVSEEK_FLAG_BACKWARD);
+        if (result < 0)
+        {
+            log(LogLevel::Warning, format("%s: cannot seek back to the start to play it again (%s); it ends here",
+                                          name_.c_str(), averror(result).c_str()));
+            return false;
+        }
+        if (audio_)
+        {
+            // The audio decoder's last samples belong to this lap; it starts the next one empty.
+            if (!decodeAudio(nullptr, frame))
+                return false;
+            avcodec_flush_buffers(audioCodec_.get());
+        }
+        const double lap = audio_ ? static_cast<double>(written_ - lapWritten_) / kAudioRate : lapEnd_;
+        lapWritten_ = written_;
+        lapEnd_ = 0.0;
+        lapOffset_ += lap;
+        log(LogLevel::Info,
+            format("%s: playing again from the start (lap %d, the last lasted %.2f s)", name_.c_str(), ++laps_, lap));
+        return true;
     }
 
     bool decodeAudio(const AVPacket *packet, AVFrame *frame)
@@ -724,9 +792,18 @@ class PlayerImpl final : public Player
     {
         AVFrame *frame = av_frame_alloc();
         AVPacket *packet = nullptr;
+        double lapOffset = 0.0;
         bool ok = true;
-        while (ok && !stop_ && packets_.pop(&packet))
+        while (ok && !stop_ && packets_.pop(&packet, &lapOffset))
         {
+            if (lapOffset != videoLapOffset_)
+            {
+                // The first packet of a new lap: the decoder gives out the last lap's pictures, then starts afresh.
+                ok = receivePictures(nullptr, frame);
+                avcodec_flush_buffers(videoCodec_.get());
+                resyncing_ = false;
+                videoLapOffset_ = lapOffset;
+            }
             const bool end = packet == nullptr;
             if (!end && !resynchronise(packet))
             {
@@ -734,20 +811,8 @@ class PlayerImpl final : public Player
                 continue;
             }
             adaptSkipping();
-            int result = avcodec_send_packet(videoCodec_.get(), packet);
+            ok = ok && receivePictures(packet, frame);
             av_packet_free(&packet);
-            if (result < 0 && result != AVERROR(EAGAIN) && result != AVERROR_EOF)
-                log(LogLevel::Warning, name_ + ": video packet rejected: " + averror(result));
-            while (ok && !stop_ && (result = avcodec_receive_frame(videoCodec_.get(), frame)) >= 0)
-            {
-                ok = present(frame);
-                av_frame_unref(frame);
-            }
-            if (result < 0 && result != AVERROR(EAGAIN) && result != AVERROR_EOF)
-            {
-                streamError("video decoding failed: " + averror(result));
-                ok = false;
-            }
             if (end)
                 break;
         }
@@ -756,6 +821,26 @@ class PlayerImpl final : public Player
             videoEnded_ = true;
         }
         av_frame_free(&frame);
+    }
+
+    // Sends a packet (nullptr: the end, which drains the decoder) and presents the pictures that come out.
+    bool receivePictures(const AVPacket *packet, AVFrame *frame)
+    {
+        int result = avcodec_send_packet(videoCodec_.get(), packet);
+        if (result < 0 && result != AVERROR(EAGAIN) && result != AVERROR_EOF)
+            log(LogLevel::Warning, name_ + ": video packet rejected: " + averror(result));
+        bool ok = true;
+        while (ok && !stop_ && (result = avcodec_receive_frame(videoCodec_.get(), frame)) >= 0)
+        {
+            ok = present(frame);
+            av_frame_unref(frame);
+        }
+        if (result < 0 && result != AVERROR(EAGAIN) && result != AVERROR_EOF)
+        {
+            streamError("video decoding failed: " + averror(result));
+            return false;
+        }
+        return ok;
     }
 
     // A decoder slower than real time first stops decoding non-reference frames, then
@@ -799,7 +884,7 @@ class PlayerImpl final : public Player
         }
         avcodec_flush_buffers(videoCodec_.get());
         resyncing_ = false;
-        decodedPts_ = std::max(decodedPts_, seconds(packet->pts, videoBase_));
+        decodedPts_ = std::max(decodedPts_, seconds(packet->pts, videoBase_) + videoLapOffset_);
         return true;
     }
 
@@ -807,8 +892,7 @@ class PlayerImpl final : public Player
     bool present(const AVFrame *picture)
     {
         double pts = seconds(picture->best_effort_timestamp, videoBase_);
-        if (pts < 0)
-            pts = lastPts_ + frameDuration_;
+        pts = pts < 0 ? lastPts_ + frameDuration_ : pts + videoLapOffset_;
         decodedPts_ = pts;
         // Already late (slow decoder): skip the conversion, but keep the picture moving at
         // least five times a second.
@@ -830,9 +914,10 @@ class PlayerImpl final : public Player
                 spare_.pop_back();
             }
         }
+        const uint64_t size = outputSize_;
+        const int width = static_cast<int>(size >> 32), height = static_cast<int>(size & 0xffffffffu);
         sws_ = sws_getCachedContext(sws_, picture->width, picture->height, static_cast<AVPixelFormat>(picture->format),
-                                    info_.outputWidth, info_.outputHeight, AV_PIX_FMT_RGBA, SWS_BILINEAR, nullptr,
-                                    nullptr, nullptr);
+                                    width, height, AV_PIX_FMT_RGBA, SWS_BILINEAR, nullptr, nullptr, nullptr);
         if (!sws_)
         {
             streamError(std::string("no conversion from ") +
@@ -843,8 +928,8 @@ class PlayerImpl final : public Player
         const int fullRange = picture->color_range == AVCOL_RANGE_JPEG ? 1 : 0;
         sws_setColorspaceDetails(sws_, sws_getCoefficients(matrix), fullRange, sws_getCoefficients(SWS_CS_DEFAULT), 1,
                                  0, 1 << 16, 1 << 16);
-        target.width = info_.outputWidth;
-        target.height = info_.outputHeight;
+        target.width = width;
+        target.height = height;
         target.rgba.resize(static_cast<size_t>(target.width) * target.height * 4);
         uint8_t *planes[4] = {target.rgba.data(), nullptr, nullptr, nullptr};
         int strides[4] = {target.width * 4, 0, 0, 0};
@@ -901,6 +986,12 @@ class PlayerImpl final : public Player
     double startTime_ = 0.0, frameDuration_ = 1.0 / 25;
     std::vector<float> pcm_;
     std::deque<AVPacket *> pending_; // read in open() (repairPacketSize), sent first by demuxLoop
+    bool loop_ = false;
+    std::atomic<uint64_t> outputSize_{0}; // RGBA output width << 32 | height, set by the game thread
+    // Demux thread only (Options::loop).
+    double lapOffset_ = 0.0, lapEnd_ = 0.0;
+    uint64_t lapWritten_ = 0;
+    int laps_ = 0;
     PacketQueue packets_;
     std::thread demuxThread_, videoThread_;
     std::atomic<bool> stop_{false}, failed_{false}, audioEnded_{false}, audioStarted_{false};
@@ -909,7 +1000,7 @@ class PlayerImpl final : public Player
     std::atomic<double> sharedClock_{0.0}; // the game thread's clock, for the video thread
     std::atomic<int> lateSkipped_{0};
     // Video thread only.
-    double decodedPts_ = 0.0, lastQueuedPts_ = -1.0;
+    double decodedPts_ = 0.0, lastQueuedPts_ = -1.0, videoLapOffset_ = 0.0;
     bool skipReported_ = false, resyncing_ = false;
     std::atomic<int> resyncs_{0};
 

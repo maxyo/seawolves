@@ -86,8 +86,12 @@ struct Frame
 
 struct Options
 {
-    // Bounds of the RGBA output (usually the screen); larger pictures are scaled down.
+    // Bounds of the RGBA output (the screen, or the pixels of the rectangle the frames are drawn into); larger
+    // pictures are scaled down.
     int maxWidth = 1 << 14, maxHeight = 1 << 14;
+    // At the end the player seeks back to the start of the open file and plays on, the clock running on: no reopen.
+    // finished() then reports only a failure, or the end when that seek fails (logged; the caller may reopen).
+    bool loop = false;
 };
 
 class Player
@@ -108,6 +112,8 @@ class Player
     // True once every frame has been shown and the sound has played out, or after a decode error.
     virtual bool finished() const = 0;
     virtual bool failed() const = 0;
+    // New bounds of the RGBA output (Options::maxWidth/maxHeight), from the next decoded frame on; info() follows.
+    virtual void setOutputBounds(int maxWidth, int maxHeight) = 0;
     // Stops the clock and the audio output (application in background).
     virtual void setPaused(bool paused) = 0;
     // Current presentation time in seconds.
