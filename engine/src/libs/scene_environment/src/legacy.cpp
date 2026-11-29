@@ -52,7 +52,7 @@ State EvaluateLegacy(const LegacyInputs &in)
     s.sun_dir = in.moon ? down : light;
     s.moon_dir = in.moon ? light : down;
     s.sun_size = in.sun_size;
-    s.moon_size = in.moon_size;
+    s.moon_size = in.moon_size > 0.0f ? in.moon_size : in.moon ? in.glow_size : 0.0f;
     s.twilight = glm::smoothstep(-0.1f, 0.05f, s.sun_dir.y);
     s.light_dir = light;
     s.light_is_sun = !in.moon && light.y > 0.0f;
