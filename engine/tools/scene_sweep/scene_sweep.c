@@ -169,17 +169,25 @@ void SceneSweep_ReportCompass()
 
 void SceneSweep_Fail(string reason)
 {
-	SceneSweepEvent("fail " + ssScene + " " + reason);
-	SceneSweep_Freeze(false); // the next scene runs in the game's own time
 	if(ssKind == "newgame" || ssKind == "save")
 	{
-		// No game to load scenes into.
-		SceneSweepEvent("abort");
-		SceneSweep_SetState(SS_DONE);
-		SetEventHandler("frame", "SceneSweep_Quit", 0);
+		SceneSweep_Abort(reason);	// no game to load scenes into
 		return;
 	}
+	SceneSweepEvent("fail " + ssScene + " " + reason);
+	SceneSweep_Freeze(false); // the next scene runs in the game's own time
 	SceneSweep_Next();
+}
+
+// The scene failed in a way that leaves no game to go on with (a failed load leaves no location, or the main menu):
+// this engine stops, and run.py starts a fresh one for the scenes left.
+void SceneSweep_Abort(string reason)
+{
+	SceneSweepEvent("fail " + ssScene + " " + reason);
+	SceneSweep_Freeze(false);
+	SceneSweepEvent("abort");
+	SceneSweep_SetState(SS_DONE);
+	SetEventHandler("frame", "SceneSweep_Quit", 0);
 }
 
 void SceneSweep_Next()
@@ -453,7 +461,13 @@ void SceneSweep_Frame()
 			ssSteady = false;
 			break;
 		}
-		if(ssTime > SceneSweepLoadTimeoutMs()) SceneSweep_Fail("not loaded after " + ssTime + " ms, step " + ssStep);
+		// A load that fails sends Caribbean Legend back to its main menu: said at once, not after the timeout.
+		if(ssKind != "newgame" && ssKind != "save" && CurrentInterface == INTERFACE_MAINMENU && sti(InterfaceStates.Launched))
+		{
+			SceneSweep_Abort("not loaded: the game went back to its main menu, step " + ssStep);
+			break;
+		}
+		if(ssTime > SceneSweepLoadTimeoutMs()) SceneSweep_Abort("not loaded after " + ssTime + " ms, step " + ssStep);
 		break;
 	case SS_SETTLE:
 		// At sea the game raises windows of its own: a new game's tutorials one after another, the first aimed volley's
@@ -727,6 +741,7 @@ void SceneSweep_PreparePlayer()
 	{
 		if(!CheckAttribute(&Locations[i], "id")) continue;
 		if(Locations[i].id == "" || Locations[i].id == "NONE") continue;
+		if(!CheckAttribute(&Locations[i], "models")) continue;	// no place to enter (inventory.locations)
 		if(FindLocation(Locations[i].id) == i) locationCount++;	// ids can repeat; the first one wins
 	}
 	SceneSweepEvent("tables locations=" + locationCount + " islands=" + islandCount);

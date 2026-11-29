@@ -176,6 +176,10 @@ def locations(game):
             for name, block in table_blocks(body):
                 if not name or name.upper() == 'NONE' or f'loc:{name}' in scenes:
                     continue
+                # A location without models is no place to enter: the main menu's stand-in (shown by messages, never
+                # loaded), the template the fort's boarding fills with a town. Entered as it is, the load fails.
+                if not re.search(r'\.models\.\w+', block, flags=re.I):
+                    continue
                 models = attribute(block, 'filespath.models')
                 kind = attribute(block, 'type').lower() or 'untyped'
                 scenes[f'loc:{name}'] = Scene(

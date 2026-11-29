@@ -88,6 +88,10 @@ Keep reports out of the repository.
 are listed in `known_defects.json` (game version, scene pattern, file, exact error text, reason); a scene whose
 only problems match is reported `KNOWN`. Remove an entry once its cause is gone.
 
+A location without models is not swept: it is no place (the main menu's stand-in, the template the fort's boarding
+fills). A load that fails ends that engine (Caribbean Legend goes back to its main menu): the scene fails with that
+cause and a fresh engine takes the scenes left.
+
 ## Variants
 
 Every `fx_*` option of `EffectsOptionNames()` (`src/libs/renderer_bgfx/src/effects/effects.cpp`) and the texture
