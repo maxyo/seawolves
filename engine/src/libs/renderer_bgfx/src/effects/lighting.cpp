@@ -1,4 +1,5 @@
 #include "effects/lighting.hpp"
+#include "effects/effects.hpp"
 #include "effects/layer_arrays.hpp"
 #include "storm/render/skinned_vertex.hpp"
 #include "storm/fx/texture_pixels.hpp"
@@ -412,6 +413,8 @@ bool Lighting::prepare_programs(shim::Device &device, const fx::Settings &settin
         return false;
     if (settings.depth_prepass && !device.prepare_prepass_programs(budget))
         return false;
+    if (settings.lamp_halos && !halos_.Prepare(budget))
+        return false;
     if (v.lighting)
     {
         // The families the draws of these settings can choose: ChooseProgram over the blocks prepare() can turn on.
@@ -603,6 +606,7 @@ void Lighting::prepare(const shim::Device &device, const shim::LayoutInfo &layou
                shim::store_of(device.s.textures[0]),
                device.rt ? device.rt->store.get() : nullptr};
     classify_draw(p);
+    note_halo(p);
     if (surface_ && layout.has_normal && cube_variant == 0)
     {
         prepare_material(p);
@@ -635,6 +639,39 @@ void Lighting::prepare(const shim::Device &device, const shim::LayoutInfo &layou
         finish_lit(p, lights, relief, budget_);
     else
         finish_baked(p, lights, relief, baked_specular);
+}
+
+// A game's lamp object drawn into the game picture: its glow follows its draw (submit_halo), in the same view, so the
+// scene's depth up to it hides the corona where something stands before the lamp's point.
+void Lighting::note_halo(const DrawPrep &p)
+{
+    halo_pending_.reset();
+    if (!surface_ || !surface_->halo || !settings_.lamp_halos || !environment_set_ || !p.target ||
+        p.target != p.picture)
+        return;
+    const render::EffectsHalo &h = *surface_->halo;
+    const D3DMATRIX &w = p.device.s.world, &v = p.device.s.view;
+    float world[3], eye[3];
+    for (int c = 0; c < 3; ++c)
+        world[c] = h.centre[0] * w.m[0][c] + h.centre[1] * w.m[1][c] + h.centre[2] * w.m[2][c] + w.m[3][c];
+    for (int c = 0; c < 3; ++c)
+        eye[c] = world[0] * v.m[0][c] + world[1] * v.m[1][c] + world[2] * v.m[2][c] + v.m[3][c];
+    if (eye[0] * eye[0] + eye[1] * eye[1] + eye[2] * eye[2] > h.max_distance * h.max_distance)
+        return;
+    const float exposure = environment_.exposure;
+    halo_pending_ = PendingHalo{{eye[0], eye[1], eye[2]},
+                                h.size,
+                                {h.color[0] * exposure, h.color[1] * exposure, h.color[2] * exposure},
+                                BackendProjection(p.device, p.device.s.proj)};
+}
+
+void Lighting::submit_halo(uint16_t view)
+{
+    if (!halo_pending_)
+        return;
+    const PendingHalo &h = *halo_pending_;
+    halos_.Draw(view, h.centre, h.size, h.color, h.projection);
+    halo_pending_.reset();
 }
 
 // Alpha to coverage, the lighting and the room's lamps.
@@ -2057,6 +2094,7 @@ void Lighting::shutdown()
     town_light_.shutdown();
     lamps_.shutdown();
     casters_.shutdown();
+    halos_.Shutdown();
     if (bgfx::isValid(ao_open_))
         bgfx::destroy(ao_open_);
     if (bgfx::isValid(visibility_open_))

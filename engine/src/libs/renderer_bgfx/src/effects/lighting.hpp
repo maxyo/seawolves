@@ -14,6 +14,7 @@
 #include "effects/shadows.hpp"
 #include "effects/town_light.hpp"
 #include "effects/ff_programs.hpp"
+#include "storm/fx/halos.hpp"
 #include "storm/fx/lighting.hpp"
 #include "storm/fx/settings.hpp"
 #include "storm/fx/sky_model.hpp"
@@ -288,6 +289,8 @@ class Lighting
     {
         surface_ = surface;
     }
+    // After a draw prepare() took: the glow of its lamp object, if it has one (note_halo), into the draw's view.
+    void submit_halo(uint16_t view);
     // How the draws that follow bend in the wind (render::SetEffectsSway; null: they stand still).
     void set_sway(const render::EffectsSway *sway)
     {
@@ -541,6 +544,7 @@ class Lighting
     bool apply_gloss(DrawPrep &p);
     void finish_lit(DrawPrep &p, const DrawLights &lights, int relief, int budget);
     void prepare_material(DrawPrep &p);
+    void note_halo(const DrawPrep &p);
     void finish_baked(DrawPrep &p, const DrawLights &lights, int relief, bool baked_specular);
     void choose_program(DrawPrep &p, DrawFacts facts);
     fx::Settings settings_{};
@@ -638,6 +642,15 @@ class Lighting
     ViewToVolume visibility_transform_, ao_transform_;
     bgfx::UniformHandle u_coverage_ = BGFX_INVALID_HANDLE;
     Counts frame_{}, last_frame_{};
+    struct PendingHalo
+    {
+        std::array<float, 3> centre; // view space
+        float size;
+        std::array<float, 3> color; // at the exposure
+        std::array<float, 16> projection;
+    };
+    std::optional<PendingHalo> halo_pending_; // the glow of the draw prepare() took last
+    fx::Halos halos_;
     uint32_t census_frames_ = 0, logged_parallax_ = 0;
     std::array<uint32_t, kParallaxMisses> logged_miss_{};
     // The parallax's coverage by texture (census()): each texture drawn, its class, whether it drew with the parallax

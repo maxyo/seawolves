@@ -2069,6 +2069,7 @@ bool Device::submit_draw(uint16_t view_id, bgfx::ProgramHandle handle, const Lay
                                      !s.rs[D3DRS_ALPHABLENDENABLE] || s.rs[D3DRS_BLENDOP] == D3DBLENDOP_ADD);
     if (backdrop)
         effects_host.submit_sea_backdrop(*this, layout.skinned, bits & BGFX_STATE_CULL_MASK, false);
+    effects_host.lighting().submit_halo(view_id);
     view_has_content = true;
     render::PerfCounters &counters = perf();
     ++counters.draws;

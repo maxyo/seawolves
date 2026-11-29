@@ -22,6 +22,7 @@ namespace storm::render
 {
 class EffectsLayerSet;
 struct EffectsSway;
+struct EffectsHalo;
 }
 namespace storm::scene_data
 {
@@ -162,6 +163,7 @@ class GEOS
         std::array<float, 4> layer_tiling{1.0f, 1.0f, 1.0f, 1.0f};
         float normal_strength = 1.0f;
         ID puddle_mask = -1, puddle_normal = -1; // a puddle (both set) or none
+        std::shared_ptr<const storm::render::EffectsHalo> halo; // a lamp's glow (null: none)
     };
 
     virtual int32_t FindMaterialN(int32_t start_index, int32_t name_id) = 0;

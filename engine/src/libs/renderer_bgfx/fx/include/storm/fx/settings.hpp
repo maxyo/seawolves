@@ -160,6 +160,7 @@ struct Settings
     bool dither = false;     // ±0.5/255 ordered noise on the sky and the final image: no banding
     bool lens_flare = false; // procedural sun glare and flare ghosts (the legacy flare sprites are left out)
     float lens_flare_intensity = 0.5f;
+    bool lamp_halos = false;    // the glow round a game's lamp objects (fx::Halos; Caribbean Legend's "fonar")
     bool scene_grading = false; // PostChain::Frame::scene_grade (mood of the place and hour)
 
     // ---- renderer state (RendererStateFor) ----

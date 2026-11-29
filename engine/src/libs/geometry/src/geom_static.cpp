@@ -10,6 +10,7 @@ Import library main file
 #include "geom.h"
 #include "geom_texture_names.hpp"
 #include <storm/config.hpp>
+#include <storm/render/effects_halo.hpp>
 #include <storm/render/far_lod.hpp>
 #include <storm/render/shadow_casters.hpp>
 #include <storm/scene_data/scene_data.hpp>
@@ -535,6 +536,17 @@ void GEOM::LoadSurfaces(const char *fname)
             sway_[size_t(o)] = storm::render::EffectsSway{.kind = entry.animation == "plant"
                                                                       ? storm::render::EffectsSway::Kind::Plant
                                                                       : storm::render::EffectsSway::Kind::Tent};
+        }
+        if (entry.fonar)
+        {
+            const scene::Fonar &f = *entry.fonar;
+            const auto &c = object[o].center;
+            surface.halo = std::make_shared<const storm::render::EffectsHalo>(storm::render::EffectsHalo{
+                .centre = {c.x + f.offset[0], c.y + f.offset[1], c.z + f.offset[2]},
+                .size = f.halo_size,
+                .color = {f.halo_color[0] * f.halo_intensity, f.halo_color[1] * f.halo_intensity,
+                          f.halo_color[2] * f.halo_intensity},
+                .max_distance = f.max_distance});
         }
         if (entry.layer_material)
             LoadLayers(entry, surface, texture, fname);

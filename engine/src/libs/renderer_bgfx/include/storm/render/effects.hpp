@@ -9,6 +9,7 @@
 #pragma once
 
 #include "storm/environment/state.hpp"
+#include "storm/render/effects_halo.hpp"
 #include "storm/render/sway.hpp"
 #include "storm/fx/aggregate_light.hpp"
 #include "storm/fx/sky_model.hpp"
@@ -181,6 +182,7 @@ struct EffectsSurfaceMaterial
     // A puddle (both or neither): where its mask (R, on the first texture coordinates) passes the rain's threshold the
     // ground is under water whose normal map this is (renderer_bgfx README, "Materials").
     shim::BaseTexture *puddle_mask = nullptr, *puddle_normal = nullptr;
+    const EffectsHalo *halo = nullptr; // the object's lamp glow (null: none)
 };
 void SetEffectsSurfaceMaterial(const EffectsSurfaceMaterial *material);
 

@@ -238,3 +238,13 @@ periodic over `kPatternTile`). Ages run on the sea's game time: a pause holds th
 The trail of a hull that is no longer reported ends where it was last laid and ages out; a jump of more than `kJump`
 metres starts a trail anew; after frames without the sea, trails of hulls that are not in the first frame are dropped
 (another scene). The game's own foam ribbons (`ShipTracks`) are drawn over the sea as before.
+
+### Lamp halos (`halos.hpp`)
+
+A game's lamp objects with a glow in their material file (Caribbean Legend's `fonar`: size in world units, intensity,
+colour, distance it is seen to, offset from the object's centre) get the soft corona its engine draws for a lamp
+without an emission mask: a core e^(-3 r^2) and a faint lobe 0.16 e^(-r^2 / 2), r in coronas' radii. The quad is
+drawn right after the lamp's object, into its view, with the depth test: the scene before the lamp's point hides the
+corona per pixel. Their engine instead dims the whole corona by the share of the lamp's area it sees (a depth read we
+do not have on every preset), and shapes it by the blurred emission mask where the object has one; their lens flares
+(`flare_*`) are not drawn. On «Средняя» and «Высокая» (`fx_lamp_halos`).

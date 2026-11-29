@@ -53,7 +53,7 @@ target_link_libraries(storm_bgfx_fx_core PUBLIC glm::glm-header-only)
 set_target_properties(storm_bgfx_fx_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
 add_library(storm_bgfx_fx STATIC
-    src/gpu_util.cpp src/post_chain.cpp src/sea_depth.cpp src/sea_wakes.cpp src/sky.cpp src/cloud_file.cpp src/lighting.cpp src/shadows.cpp src/sun_relight.cpp src/capabilities.cpp
+    src/gpu_util.cpp src/post_chain.cpp src/sea_depth.cpp src/sea_wakes.cpp src/halos.cpp src/sky.cpp src/cloud_file.cpp src/lighting.cpp src/shadows.cpp src/sun_relight.cpp src/capabilities.cpp
     src/self_test.cpp)
 target_link_libraries(storm_bgfx_fx PUBLIC storm_bgfx_fx_core storm_bgfx_runtime PRIVATE storm_fx_shaders)
 # The cloud files (src/cloud_file.cpp): zip archives (util's zip_archive.hpp over the platform's zlib) with a JSON

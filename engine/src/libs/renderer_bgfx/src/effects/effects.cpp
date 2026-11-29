@@ -72,6 +72,7 @@ const Option kOptions[] = {
     {"fx_bloom", "0 off, 1 on", [](fx::Settings &s, int v) { s.bloom = on(v); }},
     {"fx_sun_shafts", "0 off, 1 on (with the bloom)", [](fx::Settings &s, int v) { s.sun_shafts = on(v); }},
     {"fx_lens_flare", "0 off, 1 the sun's glare", [](fx::Settings &s, int v) { s.lens_flare = on(v); }},
+    {"fx_lamp_halos", "0 off, 1 the glow round a game's lamps", [](fx::Settings &s, int v) { s.lamp_halos = on(v); }},
     {"fx_smaa", "0 off, 1 on", [](fx::Settings &s, int v) { s.smaa = on(v); }},
     {"fx_render_height", "the 3D scene's height in pixels on taller displays, upscaled by FSR 1: 360..4320, 0 = native",
      [](fx::Settings &s, int v) { s.render_height = static_cast<uint16_t>(std::clamp(v, 0, 4320)); }},

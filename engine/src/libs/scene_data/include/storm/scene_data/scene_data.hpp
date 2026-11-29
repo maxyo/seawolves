@@ -42,6 +42,20 @@ struct LayerTextures
     float tiling = 1.0f;
 };
 
+// A lamp's glow ("fonar"): a soft corona round the object's centre on screen and lens flares (Caribbean Legend; its
+// engine's defaults).
+struct Fonar
+{
+    float halo_size = 0.25f; // world units
+    float halo_intensity = 0.6f;
+    Rgb halo_color{1.0f, 0.35f, 0.08f};
+    float flare_intensity = 0.035f; // 0: no flares
+    float flare_size = 0.035f;      // fraction of the screen's height
+    float max_distance = 80.0f;     // seen up to
+    float flare_distance = 25.0f;
+    std::array<float, 3> offset{}; // from the object's centre
+};
+
 struct ModelMaterial
 {
     bool reflection = false;
@@ -64,6 +78,7 @@ struct ModelMaterial
     // A puddle: water gathers where its mask passes the rain's threshold; the water's normal map.
     bool puddle_material = false;
     std::string puddle_mask_texture, puddle_normal_texture;
+    std::optional<Fonar> fonar;
 };
 
 struct ModelSidecar

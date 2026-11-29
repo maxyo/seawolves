@@ -4,6 +4,8 @@
 
 **Русский**
 
+- Caribbean Legend: фонари, факелы и свечи светятся мягким ореолом, как в самой игре: размер, яркость и цвет из
+  описаний их моделей; ореол не виден сквозь стены (на «Средней» и «Высокой»).
 - Caribbean Legend: паруса освещены так, как в самой игре: светом неба и земли, как любая поверхность, слабым прямым
   солнцем и светом, проходящим сквозь холст против солнца. Ночью паруса больше не ярко-синие на фоне тёмного корпуса,
   днём на обращённых вверх частях парусов нет бледно-голубых пятен.
@@ -328,6 +330,8 @@
 
 **English**
 
+- Caribbean Legend: lanterns, torches and candles glow with a soft halo as in the game itself: size, brightness and
+  colour from their models' descriptions; the halo does not show through walls («Средняя» and «Высокая»).
 - Caribbean Legend: sails are lit as in the game itself: by the sky's and the ground's light like any surface, a weak
   direct sun and the light coming through the canvas against the sun. At night sails are no longer bright blue against
   a dark hull; by day their upward-facing parts show no pale-blue patches.

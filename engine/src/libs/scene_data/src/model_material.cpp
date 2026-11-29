@@ -35,6 +35,27 @@ bool ReadLayerField(Reader &reader, ModelMaterial &material, const std::string &
     return true;
 }
 
+void ReadFonar(Reader &reader, const Json &object, const std::string &path, Fonar &fonar)
+{
+    reader.Object(object, path, [&](const std::string &key, const Json &value, const std::string &child) {
+        if (key == "halo_color")
+            return reader.Color(value, child, fonar.halo_color), true;
+        if (key == "offset")
+            return reader.Floats(value, child, fonar.offset), true;
+        float *field = key == "halo_size"         ? &fonar.halo_size
+                       : key == "halo_intensity"  ? &fonar.halo_intensity
+                       : key == "flare_intensity" ? &fonar.flare_intensity
+                       : key == "flare_size"      ? &fonar.flare_size
+                       : key == "max_distance"    ? &fonar.max_distance
+                       : key == "flare_distance"  ? &fonar.flare_distance
+                                                  : nullptr;
+        if (!field)
+            return false;
+        reader.Float(value, child, *field);
+        return true;
+    });
+}
+
 void ReadMaterial(Reader &reader, const Json &object, const std::string &path, ModelMaterial &material)
 {
     reader.Object(object, path, [&](const std::string &key, const Json &value, const std::string &child) {
@@ -67,6 +88,8 @@ void ReadMaterial(Reader &reader, const Json &object, const std::string &path, M
             reader.String(value, child, material.emission_texture);
         else if (key == "mask_texture")
             reader.String(value, child, material.mask_texture);
+        else if (key == "fonar")
+            ReadFonar(reader, value, child, material.fonar.emplace());
         else if (key == "path_preset")
             reader.String(value, child, material.path_preset);
         else if (key == "animation")
