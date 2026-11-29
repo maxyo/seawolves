@@ -276,7 +276,6 @@ void Host::prepare_sea(shim::Device &device)
                        sea_frame_set_ == frame &&
                        ship_wake_.Render(device, *sea_frame_.ship_wake, settings_.sea_ship_wake, frame);
     advance_sea_wakes(device);
-    set_sea_wakes_uniforms(device);
     if (device_ready_ && sea_frame_.height && sea_frame_set_ == frame &&
         sea_height_.Render(device, sea_frame_, frame, *sea_frame_.height))
     {
@@ -287,6 +286,9 @@ void Host::prepare_sea(shim::Device &device)
                 shore_wetness_.Update(device, sea_height_drawn_, *sea_frame_.shore_wetness, sea_frame_.dt, frame),
                 frame);
     }
+    // After the passes above: each of their draws ends with bgfx dropping the textures bound so far, and the sea's
+    // program would read whatever another draw left on the wakes' units (its alpha as the ship wake's height).
+    set_sea_wakes_uniforms(device);
     if (bgfx::isValid(sea_wakes_.Target()))
         device.note_read(sea_wakes_.Target()); // bound when there are wakes
     const bool specular = device_ready_ && settings_.sea_specular && has_weather();
