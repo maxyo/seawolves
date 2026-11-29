@@ -6,6 +6,7 @@
 #include <iostream>
 
 #include <catch2/catch.hpp>
+using storm::LoadRefusal;
 using storm::LoadWatch;
 static void Write(const std::filesystem::path &file, uint32_t offset, uint32_t size, size_t length)
 {
@@ -21,7 +22,7 @@ TEST_CASE("load_watch")
     const double step = 0.5, deadline = LoadWatch::kTimeoutSeconds;
     // Nothing asked: nothing fails, refusals of other reads (save lists) are not failures.
     LoadWatch watch;
-    watch.Refused("SAVE\\player\\x", "unreadable");
+    watch.Refused("SAVE\\player\\x", "unreadable", LoadRefusal::Damaged);
     REQUIRE((!watch.Poll(100.0) && !watch.Armed()));
     // A load that applies its record in time never fails.
     watch.Requested("SAVE\\player\\Автосохранение 1");
@@ -32,18 +33,19 @@ TEST_CASE("load_watch")
     // The description guard refuses the record: the failure comes at once, with that reason, once.
     watch.Requested("SAVE\\player\\Автосохранение 1");
     REQUIRE((watch.Watching("SAVE/Player/Автосохранение 1") && !watch.Watching("SAVE\\player\\Автосохранение 2")));
-    watch.Refused("SAVE/Player/Автосохранение 1", "the record has no readable description");
+    watch.Refused("SAVE/Player/Автосохранение 1", "the record has no readable description", LoadRefusal::NoDescription);
     auto failure = watch.Poll(step);
     REQUIRE((failure && failure->record == "SAVE\\player\\Автосохранение 1" &&
-             failure->reason == "the record has no readable description"));
+             failure->reason == "the record has no readable description" &&
+             failure->kind == LoadRefusal::NoDescription));
     REQUIRE((!watch.Armed() && !watch.Watching("SAVE\\player\\Автосохранение 1") && !watch.Poll(step)));
     // A refusal of another record (the list reading descriptions meanwhile) does not fail the load.
     watch.Requested("SAVE\\player\\a");
-    watch.Refused("SAVE\\player\\b", "unreadable");
+    watch.Refused("SAVE\\player\\b", "unreadable", LoadRefusal::Damaged);
     REQUIRE(!watch.Poll(step));
     // The first refusal is the reason; later ones do not replace it.
-    watch.Refused("SAVE\\player\\a", "first");
-    watch.Refused("SAVE\\player\\a", "second");
+    watch.Refused("SAVE\\player\\a", "first", LoadRefusal::Damaged);
+    watch.Refused("SAVE\\player\\a", "second", LoadRefusal::Damaged);
     failure = watch.Poll(step);
     REQUIRE((failure && failure->reason == "first"));
     // A load that never starts fails at the deadline of running frames, not before.
@@ -55,14 +57,13 @@ TEST_CASE("load_watch")
         waited += step;
     }
     failure = watch.Poll(step);
-    REQUIRE((failure && failure->record == "SAVE\\player\\a" &&
-             failure->reason.find("did not start") != std::string::npos));
+    REQUIRE((failure && failure->record == "SAVE\\player\\a" && failure->kind == LoadRefusal::NotStarted));
     // A frame spanning a suspension of the app (or a negative clock step) counts kMaxFrameSeconds at most.
     watch.Requested("SAVE\\player\\a");
     REQUIRE((!watch.Poll(3600.0) && !watch.Poll(-5.0)));
     REQUIRE(watch.Waited() == LoadWatch::kMaxFrameSeconds);
     // A new request starts a new wait and forgets an old refusal.
-    watch.Refused("SAVE\\player\\a", "old");
+    watch.Refused("SAVE\\player\\a", "old", LoadRefusal::Damaged);
     watch.Requested("SAVE\\player\\a");
     REQUIRE((!watch.Poll(step) && watch.Waited() == step));
     watch.Loaded();

@@ -452,4 +452,41 @@ TEST_CASE("a part packed as one zstd frame unpacks within its declared size; any
         cut.pop_back();
         CHECK(!readState(zstdImage(cut, size), raw, error));
     }
+    SECTION("a frame that does not state its size")
+    {
+        // The same stored blocks under a frame header without the content size (descriptor 0x00, window byte).
+        Bytes unsized = frame;
+        unsized[4] = 0x00;
+        unsized.erase(unsized.begin() + 5, unsized.begin() + 9);
+        unsized.insert(unsized.begin() + 5, static_cast<char>(0x58)); // window 2^21
+        CHECK(!readState(zstdImage(unsized, size), raw, error));
+    }
+}
+
+// A part may unpack to at most kMaxPackRatio times its packed size: a declaration beyond is refused before anything
+// is allocated, one at the cap is read.
+TEST_CASE("a part declared beyond the packing ratio of a save is refused")
+{
+    const Bytes state(64000, 'r');
+    Bytes packed(compressBound(static_cast<uLong>(state.size())));
+    uLongf packedSize = packed.size();
+    REQUIRE(compress2(reinterpret_cast<Bytef *>(packed.data()), &packedSize,
+                      reinterpret_cast<const Bytef *>(state.data()), state.size(), 9) == Z_OK);
+    packed.resize(packedSize);
+    // Padding stored after the stream raises the packed size to exactly a 64th of the state.
+    const size_t atCap = state.size() / kMaxPackRatio;
+    REQUIRE(packed.size() < atCap);
+    Bytes raw;
+    std::string error;
+    SECTION("at the cap")
+    {
+        packed.resize(atCap, '\0');
+        REQUIRE(readState(zstdImage(packed, static_cast<uint32_t>(state.size())), raw, error));
+        CHECK(raw == state);
+    }
+    SECTION("one byte beyond it")
+    {
+        packed.resize(atCap - 1, '\0');
+        CHECK(!readState(zstdImage(packed, static_cast<uint32_t>(state.size())), raw, error));
+    }
 }

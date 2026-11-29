@@ -827,7 +827,7 @@ bool CoreImpl::SetSaveData(const char *file_name, void *data_ptr, int32_t data_s
 // the file (save_file.hpp), the structure of its state (save_state.hpp, or save_highseas for a state Caribbean
 // Legend's own engine wrote) and the program it names (COMPILER::BindStateProgram). False with the `problem`; nothing
 // of the file is checked again afterwards.
-bool CoreImpl::ReadStateFile(const char *file_name, storm::save::LoadedState &loaded, std::string &problem)
+bool CoreImpl::ReadStateFile(const char *file_name, storm::save::LoadedState &loaded, storm::LoadProblem &problem)
 {
     const auto path = std::filesystem::u8path(fio->ConvertPathResource(file_name));
     storm::save::Bytes image;
@@ -835,7 +835,7 @@ bool CoreImpl::ReadStateFile(const char *file_name, storm::save::LoadedState &lo
     const auto source = storm::save::loadWithRecovery(path, image, loaded.raw, error);
     if (source == storm::save::Source::None)
     {
-        problem = error.empty() ? std::string("unreadable") : error;
+        problem = {storm::LoadRefusal::Damaged, error.empty() ? std::string("unreadable") : error};
         return false;
     }
     if (source == storm::save::Source::Backup)
@@ -846,10 +846,11 @@ bool CoreImpl::ReadStateFile(const char *file_name, storm::save::LoadedState &lo
         return ReadHighSeasState(loaded, problem);
     if (!storm::save::parseState(loaded.raw.data(), loaded.raw.size(), loaded.ours, error))
     {
-        problem = "the script state is damaged or written by another engine: " + error;
+        problem = {storm::LoadRefusal::Damaged, "the script state is damaged or written by another engine: " + error};
         return false;
     }
-    problem = Compiler->BindStateProgram(loaded.ours.programDirectory.value_or(""), loaded.ours.segments);
+    problem = {storm::LoadRefusal::OtherProgram,
+               Compiler->BindStateProgram(loaded.ours.programDirectory.value_or(""), loaded.ours.segments)};
     return problem.empty();
 }
 
@@ -876,33 +877,39 @@ const CoreImpl::CheckedRecord &CoreImpl::CheckRecord(const char *file_name)
 
 // A state Caribbean Legend's own engine wrote: read whole (save_highseas), its program bound, and what this VM cannot
 // take refused (save_state_highseas.hpp problemOf).
-bool CoreImpl::ReadHighSeasState(storm::save::LoadedState &loaded, std::string &problem)
+bool CoreImpl::ReadHighSeasState(storm::save::LoadedState &loaded, storm::LoadProblem &problem)
 {
     loaded.theirs = std::make_unique<storm::save::HighSeasState>();
     storm::save::HighSeasState &theirs = *loaded.theirs;
     storm::save_highseas::Error refusal;
     if (!storm::save_highseas::parseState(std::move(loaded.raw), theirs.state, theirs.events, refusal))
     {
-        problem = "the script state is damaged or written by another engine: " + refusal.text;
+        problem = {storm::LoadRefusal::Damaged,
+                   "the script state is damaged or written by another engine: " + refusal.text};
         return false;
     }
     loaded.raw.clear();
     for (const auto &segment : theirs.state.segments)
         theirs.segments.emplace_back(segment.view());
-    problem = Compiler->BindStateProgram(theirs.state.programDirectory.view(), theirs.segments);
+    problem = {storm::LoadRefusal::OtherProgram,
+               Compiler->BindStateProgram(theirs.state.programDirectory.view(), theirs.segments)};
     if (problem.empty())
-        problem = storm::save::problemOf(theirs);
+        problem = {storm::LoadRefusal::ForeignEngine, storm::save::problemOf(theirs)};
     if (problem.empty())
-        problem = Compiler->HighSeasMismatch(theirs);
+        problem = {storm::LoadRefusal::Damaged, Compiler->HighSeasMismatch(theirs)};
     if (problem.empty())
-        theirs.restored = storm::save::eventsOf(theirs, problem);
+    {
+        std::string events;
+        theirs.restored = storm::save::eventsOf(theirs, events);
+        problem = {storm::LoadRefusal::ForeignEngine, events};
+    }
     return problem.empty();
 }
 
-std::string CoreImpl::StateFileProblem(const char *file_name)
+storm::LoadProblem CoreImpl::StateFileProblem(const char *file_name)
 {
     if (!file_name)
-        return "no file name";
+        return {storm::LoadRefusal::Damaged, "no file name"};
     return CheckRecord(file_name).problem;
 }
 
@@ -916,10 +923,11 @@ bool CoreImpl::InitiateStateLoading(const char *file_name)
 
     // Reject missing or damaged saves here, while the caller can still react,
     // instead of discovering it after the running game has been torn down.
-    if (const std::string problem = StateFileProblem(file_name); !problem.empty())
+    if (const auto problem = StateFileProblem(file_name); !problem.empty())
     {
-        spdlog::error("Cannot load save '{}' (resolved '{}'): {}", file_name, fio->ConvertPathResource(file_name), problem);
-        storm::loadWatch().Refused(file_name, "the record cannot be read: " + problem);
+        spdlog::error("Cannot load save '{}' (resolved '{}'): {}", file_name, fio->ConvertPathResource(file_name),
+                      problem.text);
+        storm::loadWatch().Refused(file_name, "the record cannot be read: " + problem.text, problem.kind);
         return false;
     }
 
@@ -955,8 +963,8 @@ void CoreImpl::ProcessStateLoading()
     const CheckedRecord &checked = CheckRecord(record.c_str());
     if (!checked.problem.empty())
     {
-        spdlog::error("Save '{}' cannot be loaded, load cancelled: {}", record, checked.problem);
-        storm::loadWatch().Refused(record, "the record cannot be read: " + checked.problem);
+        spdlog::error("Save '{}' cannot be loaded, load cancelled: {}", record, checked.problem.text);
+        storm::loadWatch().Refused(record, "the record cannot be read: " + checked.problem.text, checked.problem.kind);
         checked_.reset();
         return;
     }
@@ -997,8 +1005,9 @@ void CoreImpl::ReportFailedLoad()
         spdlog::error("LOAD FAILED: no script handles AndroidLoadFailed; nothing but the game's own scripts brings the menu back");
     Core::Event(storm::app::script_event::AndroidLoadFailed, "ss", failure->record.c_str(), failure->reason.c_str());
 #ifdef STORM_TOUCH_UI
-    storm::android::ui::state("loadFailure",
-                              storm::android::uiJson({{"record", failure->record}, {"reason", failure->reason}}));
+    storm::android::ui::state("loadFailure", storm::android::uiJson({{"record", failure->record},
+                                                                     {"reason", failure->reason},
+                                                                     {"kind", storm::loadRefusalName(failure->kind)}}));
 #else
     if (SDL_WasInit(SDL_INIT_VIDEO) == 0)
         return; // no window, no player to tell (host checks)

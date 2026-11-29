@@ -1599,7 +1599,7 @@ TEST_CASE("a save of Caribbean Legend's own engine loads every kind of value it 
     REQUIRE(data);
     CHECK(std::string_view(data.get() + 8, 7) == "savever");
 
-    INFO(core_internal.StateFileProblem(kSlot));
+    INFO(core_internal.StateFileProblem(kSlot).text);
     game.diagnostics.clear();
     REQUIRE(Load());
     CHECK(game.Run("IntsBack") == 1);
@@ -1628,7 +1628,7 @@ TEST_CASE("a save of Caribbean Legend's own engine that this VM cannot take is r
 {
     Game game(storm::GameProfile::CaribbeanLegend, "theirs.c");
     using namespace fixture;
-    std::string expected;
+    storm::LoadRefusal expected = storm::LoadRefusal::Damaged;
     Bytes state;
     const auto one = [](const std::function<void(Writer &)> &variable) {
         Writer w;
@@ -1640,18 +1640,18 @@ TEST_CASE("a save of Caribbean Legend's own engine that this VM cannot take is r
     SECTION("another program")
     {
         state = TheirState("other.c");
-        expected = "the save is of another program";
+        expected = storm::LoadRefusal::OtherProgram;
     }
     SECTION("a damaged state")
     {
         state = TheirState();
         state.pop_back();
-        expected = "the script state is damaged";
+        expected = storm::LoadRefusal::Damaged;
     }
     SECTION("a variable of another type than declared")
     {
         state = one([](Writer &w) { w.String("gKept").Single(Float).Raw(2.5); });
-        expected = "declared int but saved as float";
+        expected = storm::LoadRefusal::Damaged;
     }
     // Two children of one name, the first holding the value a later reference names by its wild id: the load would
     // put both into one attribute and free that value.
@@ -1666,12 +1666,12 @@ TEST_CASE("a save of Caribbean Legend's own engine that this VM cannot take is r
         w.String("gWildElement").Single(Ref).VDword(kEarlier).VDword(0);
         EmptyEvents(w);
         state = w.bytes;
-        expected = "two children of one attribute";
+        expected = storm::LoadRefusal::Damaged;
     }
     SECTION("a uint beyond the int64 range")
     {
         state = one([](Writer &w) { w.String("gKept").Single(Uint).Raw(uint64_t{1} << 63); });
-        expected = "beyond the 64-bit int";
+        expected = storm::LoadRefusal::ForeignEngine;
     }
     SECTION("an attribute holding an array")
     {
@@ -1680,7 +1680,7 @@ TEST_CASE("a save of Caribbean Legend's own engine that this VM cannot take is r
             w.Attribute(1, Code("hero"), std::nullopt);
             w.HoldingAttribute(0, Code("held")).VDword(kInline).Array(Int, 1, kWild).Raw(int64_t{1}).Observers();
         });
-        expected = "an attribute holds an array";
+        expected = storm::LoadRefusal::ForeignEngine;
     }
     SECTION("an aref naming another aref")
     {
@@ -1688,7 +1688,7 @@ TEST_CASE("a save of Caribbean Legend's own engine that this VM cannot take is r
             w.String("gSelf").Single(ARef).VDword(kInline).Single(ARef, kWild).VDword(kByName).VDword(kWhole);
             w.String("gShip").String("list").String("list");
         });
-        expected = "an aref names another aref";
+        expected = storm::LoadRefusal::ForeignEngine;
     }
     // Event shapes not ported yet: an event posted to run by real time, a handler with other flags.
     const auto events = [](const char *flags, const char *realTime) {
@@ -1709,17 +1709,23 @@ TEST_CASE("a save of Caribbean Legend's own engine that this VM cannot take is r
     SECTION("an event posted by real time")
     {
         state = events("0", "1");
-        expected = "real-time mark";
+        expected = storm::LoadRefusal::ForeignEngine;
     }
     SECTION("a handler with other flags")
     {
         state = events("4", "0");
-        expected = "a handler with the flags";
+        expected = storm::LoadRefusal::ForeignEngine;
     }
     PutTheirs(state);
-    const std::string problem = core_internal.StateFileProblem(kSlot);
-    INFO(problem);
-    CHECK(problem.find(expected) != std::string::npos);
+    const storm::LoadProblem problem = core_internal.StateFileProblem(kSlot);
+    INFO(problem.text);
+    CHECK(!problem.empty());
+    CHECK(problem.kind == expected);
+    // The failed load the player asked for carries the same kind to the player's message.
+    storm::loadWatch().Requested(kSlot);
+    CHECK(!core_internal.InitiateStateLoading(kSlot));
+    const auto failure = storm::loadWatch().Poll(0.0);
+    CHECK((failure && failure->kind == expected));
     REQUIRE(game.Run("Answer") == 1);
     CHECK(!Load());
     core_internal.ProcessSaveLoad();

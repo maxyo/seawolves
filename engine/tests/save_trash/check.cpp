@@ -3,6 +3,7 @@
 #include <cstdlib>
 #include <iostream>
 #include <iterator>
+#include <random>
 #include <set>
 
 #include <catch2/catch.hpp>
@@ -170,7 +171,10 @@ TEST_CASE("save_trash")
     { // Rule 5: what a session that died inside an atomic write left, at the next session's first listing.
         Bytes image;
         std::string error;
-        const std::string raw(4096, 's');
+        std::string raw(4096, '\0'); // packed as loosely as a real state (kMaxPackRatio)
+        std::mt19937 random(5);
+        for (char &byte : raw)
+            byte = static_cast<char>('a' + random() % 26);
         REQUIRE(buildState("ver", raw.data(), static_cast<uint32_t>(raw.size()), image, error));
         const auto save = [&](const fs::path &path) { put(path, std::string(image.begin(), image.end())); };
         save(dir / "Kept");

@@ -16,11 +16,52 @@
 // refusal, or when the load is not done within kTimeoutSeconds (a frame counts
 // kMaxFrameSeconds at most, so a suspension of the app does not count). The caller then logs it and tells the scripts
 // and the player (CoreImpl::ReportFailedLoad).
+#include <cstdint>
 #include <optional>
 #include <string>
 
 namespace storm
 {
+// Why a load failed, for the player's message (the touch interface's loadFailure channel, field `kind`, names it
+// with loadRefusalName); the reason beside it is the line for the log.
+enum class LoadRefusal : uint8_t
+{
+    Damaged,       // the file cannot be read, or its state is damaged
+    OtherProgram,  // the save is of another program than the running game's
+    ForeignEngine, // written by Caribbean Legend's own engine in a form this build does not load yet
+    NoDescription, // the record has no description the game's load takes
+    NotStarted,    // the load did not start in time
+};
+
+inline const char *loadRefusalName(LoadRefusal kind)
+{
+    switch (kind)
+    {
+    case LoadRefusal::Damaged:
+        return "damaged";
+    case LoadRefusal::OtherProgram:
+        return "other_program";
+    case LoadRefusal::ForeignEngine:
+        return "foreign_engine";
+    case LoadRefusal::NoDescription:
+        return "no_description";
+    case LoadRefusal::NotStarted:
+        return "not_started";
+    }
+    return "damaged";
+}
+
+// Why a record cannot be loaded: empty when it can.
+struct LoadProblem
+{
+    LoadRefusal kind = LoadRefusal::Damaged;
+    std::string text;
+    bool empty() const
+    {
+        return text.empty();
+    }
+};
+
 class LoadWatch
 {
   public:
@@ -38,6 +79,7 @@ class LoadWatch
     {
         std::string record; // the game's path of the record ("SAVE\<profile>\<file>")
         std::string reason;
+        LoadRefusal kind = LoadRefusal::Damaged;
     };
 
     void Requested(std::string record)
@@ -55,10 +97,10 @@ class LoadWatch
     }
     // A step of the load refused the record. Only a watched load fails through it: a refusal
     // the player did not ask for (a save list reading descriptions) is not a failed load.
-    void Refused(const std::string &record, std::string reason)
+    void Refused(const std::string &record, std::string reason, LoadRefusal kind)
     {
         if (armed_ && !refusal_ && Same(record, record_))
-            refusal_ = std::move(reason);
+            refusal_ = Failure{record_, std::move(reason), kind};
     }
     std::optional<Failure> Poll(double frameSeconds)
     {
@@ -68,9 +110,12 @@ class LoadWatch
         if (!refusal_ && waited_ < kTimeoutSeconds)
             return std::nullopt;
         armed_ = false;
-        Failure failure{record_, refusal_ ? *refusal_
-                                          : "the load did not start within " +
-                                                std::to_string(static_cast<int>(kTimeoutSeconds)) + " s"};
+        Failure failure =
+            refusal_
+                ? *refusal_
+                : Failure{record_,
+                          "the load did not start within " + std::to_string(static_cast<int>(kTimeoutSeconds)) + " s",
+                          LoadRefusal::NotStarted};
         refusal_.reset();
         return failure;
     }
@@ -111,7 +156,7 @@ class LoadWatch
     std::string record_;
     bool armed_ = false;
     double waited_ = 0.0;
-    std::optional<std::string> refusal_;
+    std::optional<Failure> refusal_;
 };
 
 // The one watch of the game thread.

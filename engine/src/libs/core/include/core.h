@@ -9,6 +9,7 @@
 // common includes
 #include "controls.h"
 #include "engine_version.hpp"
+#include "load_watch.hpp"
 #include "message.h"
 #include "os_window.hpp"
 #include "platform/platform.hpp"
@@ -86,9 +87,9 @@ class Core
     virtual bool SaveState(const char *file_name) = 0;
     // force core to load state file at the start of next game loop, return false if no state file
     virtual bool InitiateStateLoading(const char *file_name) = 0;
-    // Why the state file cannot be loaded ("" when it can): the check InitiateStateLoading
+    // Why the state file cannot be loaded (empty when it can): the check InitiateStateLoading
     // makes, for a caller that must refuse a record before it tears the game down.
-    virtual std::string StateFileProblem(const char *file_name) = 0;
+    virtual storm::LoadProblem StateFileProblem(const char *file_name) = 0;
 
     virtual uint32_t EngineFps() = 0;
     // set fixed delta time mode, (-1) - off

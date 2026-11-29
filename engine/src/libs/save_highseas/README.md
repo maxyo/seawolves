@@ -8,8 +8,8 @@ Nothing here touches the script VM; the values keep their full width (64-bit int
 A save is untrusted input and this is where its state enters: anything the reader does not know is refused (`Error`: the
 part of the file, a typed `Problem`, the byte offset and a text quoting at most 64 bytes of the file), never skipped
 or defaulted. Every byte of an accepted file is accounted for. A count is checked against the bytes left, and the
-memory its values take is charged to a budget of 8 bytes per byte of the unpacked state (the game's saves take about
-4). Values and attributes nest at most 64 deep (the game's saves: 9).
+memory its values take is charged to a budget of 5 bytes per byte of the unpacked state (the game's saves take 3.7
+and 3.9). Values and attributes nest at most 64 deep (the game's saves: 9).
 
 ## The file
 

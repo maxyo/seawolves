@@ -167,10 +167,18 @@ inline bool isZstdFrame(const char *packed, size_t packedSize)
     return packedSize >= sizeof(kZstdMagic) && std::memcmp(packed, kZstdMagic, sizeof(kZstdMagic)) == 0;
 }
 
-// Inflate a section and require a clean stream of at most `declared` bytes.
+// The most a save's part unpacks to per packed byte: 64. Measured: Caribbean Legend's own saves 10.7 and 12.1, this
+// engine's largest (To Each His Own) 9.3 to 10.8. A part declared larger than this is refused before anything is
+// allocated: a few kilobytes of zstd or deflate can claim the whole 128 MiB.
+inline constexpr uint64_t kMaxPackRatio = 64;
+
+// Unpack a section to at most `declared` bytes and keep the size it decodes to (as the game's own engine does). No
+// buffer is sized by a declaration alone: a zstd frame must state its content size, which is allocated; a zlib
+// stream grows its buffer as it inflates.
 inline bool unpack(const char *packed, uint32_t packedSize, uint32_t declared, Bytes &out, std::string &error,
                    const Section &section)
 {
+    out.clear();
     if (packedSize == 0 || packedSize > kMaxSectionSize)
     {
         error = field(section.packed, packedSize) + " is out of range";
@@ -181,40 +189,75 @@ inline bool unpack(const char *packed, uint32_t packedSize, uint32_t declared, B
         error = field(section.declared, declared) + " is out of range";
         return false;
     }
-    out.resize(declared);
+    const auto stream = field(section.packed, packedSize) + " bytes ";
+    if (declared > uint64_t{packedSize} * kMaxPackRatio)
+    {
+        error = stream + "are packed too tightly to be a save (" + field(section.declared, declared) + ")";
+        return false;
+    }
     if (isZstdFrame(packed, packedSize))
     {
-        const auto stream = field(section.packed, packedSize) + " bytes ";
         const size_t frame = ZSTD_findFrameCompressedSize(packed, packedSize);
         if (ZSTD_isError(frame) || frame != packedSize)
         {
-            out.clear();
             error = stream + "are not one zstd frame" +
                     (ZSTD_isError(frame) ? std::string(" (") + ZSTD_getErrorName(frame) + ")" : std::string());
             return false;
         }
-        const size_t size = ZSTD_decompress(out.data(), declared, packed, packedSize);
-        if (ZSTD_isError(size))
+        // A frame without its content size answers ZSTD_CONTENTSIZE_UNKNOWN (or _ERROR): the largest values, refused
+        // with every size above the declared one.
+        const unsigned long long content = ZSTD_getFrameContentSize(packed, packedSize);
+        if (content > declared)
         {
-            out.clear();
-            // zstd names the cause: a corrupt frame, or one that unpacks to more than the declared size.
-            error = stream + "do not unpack within " + field(section.declared, declared) +
-                    " (zstd: " + ZSTD_getErrorName(size) + ")";
+            error = stream + "are a zstd frame that does not state a size within " + field(section.declared, declared);
             return false;
         }
-        out.resize(size);
+        out.resize(static_cast<size_t>(content));
+        const size_t size = ZSTD_decompress(out.data(), out.size(), packed, packedSize);
+        if (ZSTD_isError(size) || size != content)
+        {
+            out.clear();
+            error = stream + "are corrupt" +
+                    (ZSTD_isError(size) ? std::string(" (zstd: ") + ZSTD_getErrorName(size) + ")" : std::string());
+            return false;
+        }
         return true;
     }
-    uLongf size = declared;
-    const int result =
-        uncompress(reinterpret_cast<Bytef *>(out.data()), &size, reinterpret_cast<const Bytef *>(packed), packedSize);
-    if (result != Z_OK)
+    z_stream zlib{};
+    if (inflateInit(&zlib) != Z_OK)
+    {
+        error = "zlib cannot start";
+        return false;
+    }
+    zlib.next_in = reinterpret_cast<Bytef *>(const_cast<char *>(packed));
+    zlib.avail_in = packedSize;
+    // One byte beyond the declared size shows a stream that unpacks to more.
+    const size_t limit = size_t{declared} + 1;
+    int result = Z_OK;
+    while (result == Z_OK)
+    {
+        if (zlib.total_out == out.size())
+        {
+            if (out.size() == limit)
+                break;
+            // The buffer doubles, from what the packed bytes hold at a typical ratio, up to the limit.
+            out.resize(std::min(limit, std::max(out.size() * 2, size_t{packedSize} * 4)));
+        }
+        zlib.next_out = reinterpret_cast<Bytef *>(out.data() + zlib.total_out);
+        zlib.avail_out = static_cast<uInt>(out.size() - zlib.total_out);
+        result = inflate(&zlib, Z_NO_FLUSH);
+        if (result == Z_BUF_ERROR && zlib.avail_in != 0)
+            result = Z_OK; // only the output was full
+    }
+    const size_t size = zlib.total_out;
+    inflateEnd(&zlib);
+    if (size > declared || result != Z_STREAM_END)
     {
         out.clear();
-        const auto stream = field(section.packed, packedSize) + " bytes ";
-        error = result == Z_BUF_ERROR    ? stream + "do not inflate within " + field(section.declared, declared)
-                : result == Z_DATA_ERROR ? stream + "are corrupt"
-                                         : stream + "fail in zlib (" + std::to_string(result) + ")";
+        error = size > declared ? stream + "do not inflate within " + field(section.declared, declared)
+                : result == Z_DATA_ERROR || result == Z_BUF_ERROR
+                    ? stream + "are corrupt"
+                    : stream + "fail in zlib (" + std::to_string(result) + ")";
         return false;
     }
     out.resize(size);

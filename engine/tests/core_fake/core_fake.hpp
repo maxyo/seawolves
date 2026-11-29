@@ -291,7 +291,7 @@ class FakeCore final : public CorePrivate
     {
         unmodelled("InitiateStateLoading");
     }
-    std::string StateFileProblem(const char *) override
+    storm::LoadProblem StateFileProblem(const char *) override
     {
         unmodelled("StateFileProblem");
     }

@@ -1359,12 +1359,13 @@ uint64_t XINTERFACE::ProcessMessage(MESSAGE &message)
         // The record of a watched load is about to cost the game its world (LoadGame runs
         // DeleteEntities right after this guard): a record whose state cannot be loaded is
         // refused here, while the menu or the game is still there to come back to.
-        const std::string problem = storm::loadWatch().Watching(record) ? core.StateFileProblem(record.c_str()) : std::string();
+        const storm::LoadProblem problem =
+            storm::loadWatch().Watching(record) ? core.StateFileProblem(record.c_str()) : storm::LoadProblem{};
         if (!problem.empty())
         {
-            spdlog::error("Save '{}' cannot be loaded: {}", record, problem);
+            spdlog::error("Save '{}' cannot be loaded: {}", record, problem.text);
             message.ScriptVariablePointer()->Set("");
-            storm::loadWatch().Refused(record, "the record cannot be read: " + problem);
+            storm::loadWatch().Refused(record, "the record cannot be read: " + problem.text, problem.kind);
         }
         else if (storm::ReadSaveDescription(record.c_str(), sizeof(description), description) && strlen(description) > 0)
         {
@@ -1383,7 +1384,8 @@ uint64_t XINTERFACE::ProcessMessage(MESSAGE &message)
         else
         {
             message.ScriptVariablePointer()->Set("");
-            storm::loadWatch().Refused(record, "the record has no readable description");
+            storm::loadWatch().Refused(record, "the record has no readable description",
+                                       storm::LoadRefusal::NoDescription);
         }
     }
     break;

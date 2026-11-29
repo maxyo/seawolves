@@ -6,6 +6,7 @@
 
 #include <cstdlib>
 #include <fstream>
+#include <random>
 #include <string>
 
 namespace fs = std::filesystem;
@@ -23,7 +24,12 @@ fs::path scratch(const char *name)
 
 Bytes engineSave()
 {
-    const std::string state(20000, 's'), description = "Charles · Saint-Pierre";
+    // A state that packs about as loosely as a real one (the container refuses parts packed beyond kMaxPackRatio).
+    std::string state(20000, '\0');
+    std::mt19937 random(5);
+    for (char &byte : state)
+        byte = static_cast<char>('a' + random() % 26);
+    const std::string description = "Charles · Saint-Pierre";
     Bytes image;
     std::string error;
     REQUIRE(buildState("save", state.data(), static_cast<uint32_t>(state.size()), image, error));
