@@ -9,14 +9,15 @@
 #include "string_service.h"
 #include <platform/android_ui.hpp>
 #include <platform/android_gameplay.hpp>
-#include "string_compare.hpp"
+#include "mobile_game_over.hpp"
+#include <spdlog/spdlog.h>
 
 namespace
 {
 // The game's death pictures come through here (interface.c StartPictureAsVideo: DoInfoShower
 // "Game Over Picture" with InterfaceStates.GameOverPicture, seadogs.c GameOver). The UI
 // draws its game-over screen over them: channel "gameOver" {kind: sea|land|defeat, language},
-// null after.
+// null after; over any other picture shown so, nothing.
 bool PublishGameOver(ATTRIBUTES *attributes)
 {
     auto *states = static_cast<VDATA *>(core.GetScriptVariable("InterfaceStates"));
@@ -24,13 +25,16 @@ bool PublishGameOver(ATTRIBUTES *attributes)
     const char *shown = attributes ? attributes->GetAttribute("picfilename") : nullptr;
     if (!wanted || !*wanted || !shown || !storm::iEquals(std::string_view(wanted), std::string_view(shown)))
         return false;
-    std::string name = shown;
-    name = name.substr(name.find_last_of("\\/") + 1);
-    const auto is = [&name](std::string_view picture) { return storm::iEquals(std::string_view(name), picture); };
-    const char *kind = is("seadeath.tga") ? "sea" : is("death.tga") ? "land" : "defeat";
+    const auto kind = storm::mobile::GameOverKind(shown);
+    if (!kind)
+    {
+        spdlog::info("game over picture {}: no death or defeat picture, no game-over screen", shown);
+        return false;
+    }
     auto *strings = static_cast<VSTRSERVICE *>(core.GetService("STRSERVICE"));
     const char *language = strings ? strings->GetLanguage() : nullptr;
-    storm::android::ui::state("gameOver", storm::android::uiJson({{"kind", kind}, {"language", language ? language : ""}}));
+    storm::android::ui::state("gameOver", storm::android::uiJson({{"kind", std::string(*kind)},
+                                                                  {"language", language ? language : ""}}));
     return true;
 }
 } // namespace
