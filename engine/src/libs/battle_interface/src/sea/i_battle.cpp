@@ -312,6 +312,11 @@ uint64_t BATTLE_INTERFACE::ProcessMessage(MESSAGE &message)
     case BI_MSG_SET_MSG_ICONS:
         break;
 
+    case BI_MSG_SHOW_SHIP_STATES:
+        if (m_pShipIcon)
+            m_pShipIcon->SetFlagshipStatesShown(message.Long() != 0);
+        break;
+
     case BI_MSG_ADD_NEWTEXTURE: {
         const std::string &param = message.String();
         const int hQ = message.Long();

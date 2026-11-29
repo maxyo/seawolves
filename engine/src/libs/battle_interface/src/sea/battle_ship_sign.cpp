@@ -63,7 +63,9 @@ void BIShipIcon::Draw()
     // Android uses the touch HUD ship cards and command sheet exclusively.
     FillVertexBuffer();
 
-    if (m_nVBufID != -1 && m_nIBufID != -1)
+    if (m_flagship)
+        DrawFlagship();
+    else if (m_nVBufID != -1 && m_nIBufID != -1)
     {
         int32_t nStartV = 0;
         const int32_t nStartI = 0;
@@ -107,21 +109,25 @@ void BIShipIcon::Draw()
 
     for (int32_t n = 0; n < m_nShipQuantity; n++)
     {
+        const bool flagship = m_flagship && n == 0;
         if (m_Ship[n].pASailorQuantity)
         {
-            m_pRS->ExtPrint(m_idSailorFont, m_dwSailorFontColor, 0, PR_ALIGN_CENTER, true, m_fSailorFontScale, 0, 0,
+            const POINT &offset = flagship ? m_flagship->sailorOffset : m_SailorFontOffset;
+            m_pRS->ExtPrint(m_idSailorFont, m_dwSailorFontColor, 0, PR_ALIGN_CENTER, true,
+                            flagship ? m_flagship->sailorScale : m_fSailorFontScale, 0, 0,
                             // shadow
-                            static_cast<int32_t>(m_Ship[n].pntPos.x) + m_SailorFontOffset.x,
-                            static_cast<int32_t>(m_Ship[n].pntPos.y) + m_SailorFontOffset.y, "%d",
+                            static_cast<int32_t>(m_Ship[n].pntPos.x) + offset.x,
+                            static_cast<int32_t>(m_Ship[n].pntPos.y) + offset.y, "%d",
                             static_cast<int32_t>(atof(m_Ship[n].pASailorQuantity->GetThisAttr())));
         }
         if (!m_Ship[n].sShipName.empty())
         {
-            m_pRS->ExtPrint(m_idShipNameFont, m_dwShipNameFontColor, 0, PR_ALIGN_CENTER, true, m_fShipNameFontScale, 0,
+            const POINT &offset = flagship ? m_flagship->nameOffset : m_ShipNameFontOffset;
+            m_pRS->ExtPrint(m_idShipNameFont, flagship ? m_flagship->nameColor : m_dwShipNameFontColor, 0,
+                            PR_ALIGN_CENTER, true, flagship ? m_flagship->nameScale : m_fShipNameFontScale, 0,
                             0, // font shadow
-                            static_cast<int32_t>(m_Ship[n].pntPos.x) + m_ShipNameFontOffset.x,
-                            static_cast<int32_t>(m_Ship[n].pntPos.y) + m_ShipNameFontOffset.y, "%s",
-                            m_Ship[n].sShipName.c_str());
+                            static_cast<int32_t>(m_Ship[n].pntPos.x) + offset.x,
+                            static_cast<int32_t>(m_Ship[n].pntPos.y) + offset.y, "%s", m_Ship[n].sShipName.c_str());
         }
     }
 
@@ -298,7 +304,48 @@ void BIShipIcon::Init(ATTRIBUTES *pRoot, ATTRIBUTES *pA)
         }
     }
 
+    m_flagship.reset();
+    if (pA && pA->GetAttribute("shipstatemctexturename"))
+        ReadFlagship(pA);
+
     SetUpdate();
+}
+
+void BIShipIcon::ReadFlagship(ATTRIBUTES *pA)
+{
+    auto &f = m_flagship.emplace();
+    const auto sprite = [&](const char *prefix, const char *uv, const char *offset, const char *size, BIShipSignSprite &out) {
+        const std::string p(prefix);
+        if (!p.empty())
+        {
+            out.texture = BIUtils::GetTextureFromAttr(m_pRS, pA, (p + "texturename").c_str());
+            out.color = pA->GetAttributeAsDword((p + "color").c_str(), out.color);
+        }
+        BIUtils::ReadRectFromAttr(pA, uv, out.uv, out.uv);
+        BIUtils::ReadPosFromAttr(pA, offset, out.offset.x, out.offset.y, out.offset.x, out.offset.y);
+        BIUtils::ReadPosFromAttr(pA, size, out.size.x, out.size.y, out.size.x, out.size.y);
+    };
+    sprite("backmc", "backmcuv", "backmcoffset", "backmciconsize", f.back);
+    sprite("shipstateback", "shipstatebackuv", "shipstatebackoffset", "shipstatebackiconsize", f.stateBack);
+    f.stateTexture = BIUtils::GetTextureFromAttr(m_pRS, pA, "shipstatemctexturename");
+    f.stateColor = pA->GetAttributeAsDword("shipstatemccolor", f.stateColor);
+    sprite("", "shiphpmcuv", "shiphpmcoffset", "shiphpmciconsize", f.hp);
+    sprite("", "shipspmcuv", "shipspmcoffset", "shipspmciconsize", f.sp);
+    BIUtils::ReadPosFromAttr(pA, "mcshipclassoffset", f.classOffset.x, f.classOffset.y, f.classOffset.x,
+                             f.classOffset.y);
+    BIUtils::ReadPosFromAttr(pA, "mcshipclassiconsize", f.classSize.x, f.classSize.y, f.classSize.x, f.classSize.y);
+    BIUtils::ReadPosFromAttr(pA, "mcshipiconsize", f.shipSize.x, f.shipSize.y, f.shipSize.x, f.shipSize.y);
+
+    f.sailorScale = pA->GetAttributeAsFloat("mcsailorfontscale", m_fSailorFontScale);
+    f.sailorOffset = m_SailorFontOffset;
+    BIUtils::ReadPosFromAttr(pA, "mcsailorfontoffset", f.sailorOffset.x, f.sailorOffset.y, f.sailorOffset.x,
+                             f.sailorOffset.y);
+    f.nameColor = pA->GetAttributeAsDword("shipnamefontcolorMC", m_dwShipNameFontColor);
+    f.nameScale = pA->GetAttributeAsFloat("shipnamefontscaleMC", m_fShipNameFontScale);
+    f.nameOffset = m_ShipNameFontOffset;
+    BIUtils::ReadPosFromAttr(pA, "shipnamefontoffsetMC", f.nameOffset.x, f.nameOffset.y, f.nameOffset.x,
+                             f.nameOffset.y);
+    f.commandListOffset = static_cast<int32_t>(pA->GetAttributeAsDword("commandlistverticaloffsetMC", 0));
 }
 
 size_t BIShipIcon::AddTexture(const char *pcTextureName, int32_t nCols, int32_t nRows) const
@@ -433,6 +480,13 @@ void BIShipIcon::Release()
     TEXTURE_RELEASE(m_pRS, m_nShipTextureID);
     TEXTURE_RELEASE(m_pRS, m_nShipStateTextureID);
     TEXTURE_RELEASE(m_pRS, m_nShipClassTextureID);
+    if (m_flagship)
+    {
+        TEXTURE_RELEASE(m_pRS, m_flagship->back.texture);
+        TEXTURE_RELEASE(m_pRS, m_flagship->stateBack.texture);
+        TEXTURE_RELEASE(m_pRS, m_flagship->stateTexture);
+        m_flagship.reset();
+    }
     VERTEX_BUFFER_RELEASE(m_pRS, m_nVBufID);
     INDEX_BUFFER_RELEASE(m_pRS, m_nIBufID);
     FONT_RELEASE(m_pRS, m_idSailorFont);
@@ -501,7 +555,8 @@ int32_t BIShipIcon::CalculateShipQuantity()
 
 void BIShipIcon::UpdateBuffers(int32_t nShipQ)
 {
-    const auto nBackSquareQ = nShipQ;
+    // The flagship has a laurel back and a bars panel in place of the plain back.
+    const auto nBackSquareQ = nShipQ + (m_flagship && nShipQ > 0 ? 1 : 0);
     const auto nShipStateSquareQ = nShipQ * 2;
     const int32_t nShipClassSquareQ = nShipQ;
     const int32_t nShipSquareQ = nShipQ;
@@ -559,7 +614,12 @@ void BIShipIcon::FillVertexBuffer()
     if (m_nVBufID < 0)
         return;
     auto *pV = static_cast<BI_COLOR_VERTEX *>(m_pRS->LockVertexBuffer(m_nVBufID));
-    if (pV)
+    if (pV && m_flagship)
+    {
+        FillFlagshipVertexBuffer(pV);
+        m_pRS->UnLockVertexBuffer(m_nVBufID);
+    }
+    else if (pV)
     {
         int32_t vn = 0;
 
@@ -591,6 +651,92 @@ void BIShipIcon::FillVertexBuffer()
 
         m_pRS->UnLockVertexBuffer(m_nVBufID);
     }
+}
+
+// Their order: pictures; the flagship's bars panel and laurel back, the others' backs; the flagship's horizontal
+// bars (cut from the right), the others' upright ones (cut from the top); the class stars.
+void BIShipIcon::FillFlagshipVertexBuffer(BI_COLOR_VERTEX *pV)
+{
+    const BIFlagshipSign &f = *m_flagship;
+    const auto at = [](const FPOINT &pos, const FPOINT &offset) {
+        BIFPOINT p;
+        p.x = pos.x + offset.x;
+        p.y = pos.y + offset.y;
+        return p;
+    };
+    int32_t vn = 0;
+    for (int32_t n = 0; n < m_nShipQuantity; n++)
+        vn += WriteSquareToVBuff(&pV[vn], m_Ship[n].rUV, m_dwShipColor, m_Ship[n].pntPos + m_pntShipOffset,
+                                 n == 0 ? f.shipSize : m_pntShipIconSize);
+    for (int32_t n = 0; n < m_nShipQuantity; n++)
+    {
+        if (n == 0)
+        {
+            vn += WriteSquareToVBuff(&pV[vn], f.stateBack.uv, f.stateBack.color, at(m_Ship[0].pntPos, f.stateBack.offset),
+                                     f.stateBack.size);
+            vn += WriteSquareToVBuff(&pV[vn], f.back.uv, f.back.color, at(m_Ship[0].pntPos, f.back.offset),
+                                     f.back.size);
+        }
+        else
+            vn += WriteSquareToVBuff(&pV[vn], m_rBackUV, m_dwBackColor, m_Ship[n].pntPos + m_pntBackOffset,
+                                     m_pntBackIconSize);
+    }
+    for (int32_t n = 0; n < m_nShipQuantity; n++)
+    {
+        if (n == 0)
+        {
+            vn += WriteSquareToVBuffWithProgress(&pV[vn], f.hp.uv, f.stateColor, at(m_Ship[0].pntPos, f.hp.offset),
+                                                 f.hp.size, 0.f, 0.f, 0.f, GetProgressShipHP(0));
+            vn += WriteSquareToVBuffWithProgress(&pV[vn], f.sp.uv, f.stateColor, at(m_Ship[0].pntPos, f.sp.offset),
+                                                 f.sp.size, 0.f, 0.f, 0.f, GetProgressShipSP(0));
+        }
+        else
+        {
+            vn += WriteSquareToVBuffWithProgress(&pV[vn], m_rShipHPUV, m_dwShipStateColor,
+                                                 m_Ship[n].pntPos + m_pntShipHPOffset, m_pntShipHPIconSize,
+                                                 GetProgressShipHP(n), 0.f, 0.f, 0.f);
+            vn += WriteSquareToVBuffWithProgress(&pV[vn], m_rShipSPUV, m_dwShipStateColor,
+                                                 m_Ship[n].pntPos + m_pntShipSPOffset, m_pntShipSPIconSize,
+                                                 GetProgressShipSP(n), 0.f, 0.f, 0.f);
+        }
+    }
+    // The class picture is a strip of eight cells, one per class.
+    constexpr float kClassCell = 0.125f;
+    for (int32_t n = 0; n < m_nShipQuantity; n++)
+    {
+        const float u = static_cast<float>(m_Ship[n].nShipClass) * kClassCell;
+        const FRECT uv{u, 0.f, u + kClassCell, 1.f};
+        vn += WriteSquareToVBuff(&pV[vn], uv, m_dwShipClassColor,
+                                 n == 0 ? at(m_Ship[0].pntPos, f.classOffset) : m_Ship[n].pntPos + m_pntShipClassOffset,
+                                 n == 0 ? f.classSize : m_pntShipClassIconSize);
+    }
+}
+
+void BIShipIcon::DrawFlagship()
+{
+    if (m_nVBufID == -1 || m_nIBufID == -1 || m_nShipQuantity <= 0)
+        return;
+    const BIFlagshipSign &f = *m_flagship;
+    const auto draw = [&](int32_t texture, int32_t firstQuad, int32_t quads) {
+        if (quads <= 0)
+            return;
+        m_pRS->TextureSet(0, texture);
+        m_pRS->DrawBuffer(m_nVBufID, sizeof(BI_COLOR_VERTEX), m_nIBufID, firstQuad * 4, quads * 4, 0, quads * 2,
+                          "battle_colorRectangle");
+    };
+    const int32_t n = m_nShipQuantity;
+    const int32_t backs = n;
+    const int32_t states = backs + n + 1;
+    const int32_t classes = states + 2 * n;
+    draw(m_nShipTextureID, 0, n);
+    if (m_bFlagshipStatesShown)
+        draw(f.stateBack.texture, backs, 1);
+    draw(f.back.texture, backs + 1, 1);
+    draw(m_nBackTextureID, backs + 2, n - 1);
+    if (m_bFlagshipStatesShown)
+        draw(f.stateTexture, states, 2);
+    draw(m_nShipStateTextureID, states + 2, 2 * (n - 1));
+    draw(m_nShipClassTextureID, classes, n);
 }
 
 int32_t BIShipIcon::WriteSquareToVBuff(BI_COLOR_VERTEX *pv, const FRECT &uv, uint32_t color, const BIFPOINT &center,
@@ -710,7 +856,9 @@ int32_t BIShipIcon::GetCurrentCommandTopLine()
     if (n < 0 || n >= m_nShipQuantity)
         n = 0;
     m_nCurrentShipIndex = n;
-    return static_cast<int32_t>(m_Ship[n].pntPos.y) + m_nCommandListVerticalOffset;
+    const bool flagshipBars = m_flagship && n == 0 && m_bFlagshipStatesShown;
+    return static_cast<int32_t>(m_Ship[n].pntPos.y) +
+           (flagshipBars ? m_flagship->commandListOffset : m_nCommandListVerticalOffset);
 }
 
 int32_t BIShipIcon::GetCurrentCommandCharacterIndex()

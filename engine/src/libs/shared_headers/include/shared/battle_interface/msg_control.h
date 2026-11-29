@@ -43,6 +43,7 @@
 #define BI_MSG_SET_MSG_ICONS 46006   // "e" &aref[4]
 
 #define BI_MSG_ADD_NEWTEXTURE 46007          // "sll" texName, horzSize, vertSize
+#define BI_MSG_SHOW_SHIP_STATES 46016        // "l" the flagship's hull and sail bars show
 #define BI_MSG_CARE_COMMANDLIST_UPDATE 46050 // "ls" texIdx, texName
 #define BI_MSG_SET_QUEST_TRACKER 46051       // "a" the quest tracker's tree
 

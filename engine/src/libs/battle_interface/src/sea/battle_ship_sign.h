@@ -2,18 +2,47 @@
 
 #include "bi_defines.h"
 #include "ships_list.h"
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
 #ifdef STORM_TOUCH_UI
 #include <platform/android_sea_orders.hpp>
 #include <platform/android_ship_telemetry.hpp>
-#include <optional>
 #endif
 
 #define MAX_SHIP_QUANTITY 8
 
 class BIShipCommandList;
+
+// The flagship's own sign of scripts that describe it (ShipIcon.shipstatemc*, Caribbean Legend): the first ship
+// takes a larger picture and laurel back, horizontal hull and sail bars on a panel of their own (hidden while
+// the scripts say so), its own text sizes and command list offset; every ship's class is a cell of an
+// eight-cell star strip instead of a cut of one picture.
+struct BIShipSignSprite
+{
+    int32_t texture = -1;
+    uint32_t color = ARGB(255, 128, 128, 128);
+    FRECT uv{0.f, 0.f, 1.f, 1.f};
+    FPOINT offset{0.f, 0.f};
+    FPOINT size{128.f, 128.f};
+};
+struct BIFlagshipSign
+{
+    BIShipSignSprite back, stateBack;
+    int32_t stateTexture = -1;
+    uint32_t stateColor = ARGB(255, 128, 128, 128);
+    BIShipSignSprite hp, sp; // their texture and colour are the state's
+    FPOINT classOffset{0.f, 0.f};
+    FPOINT classSize{128.f, 128.f};
+    FPOINT shipSize{128.f, 128.f};
+    float sailorScale = 1.f;
+    POINT sailorOffset{0, 0};
+    uint32_t nameColor = ARGB(255, 64, 64, 64);
+    float nameScale = 1.f;
+    POINT nameOffset{0, 0};
+    int32_t commandListOffset = 0;
+};
 
 class BIShipIcon
 {
@@ -48,6 +77,12 @@ class BIShipIcon
 #ifdef STORM_TOUCH_UI
         m_bAndroidChanged = true;
 #endif
+    }
+
+    // BI_MSG_SHOW_SHIP_STATES: the flagship's hull and sail bars show (the scripts hide them on a sound ship).
+    void SetFlagshipStatesShown(bool shown)
+    {
+        m_bFlagshipStatesShown = shown;
     }
 
     bool IsActive() const;
@@ -89,6 +124,12 @@ class BIShipIcon
     void GetShipUVFromPictureIndex(int32_t nPicIndex, FRECT &rUV);
 
     int32_t GetShipClass(int32_t nCharIdx);
+
+    void ReadFlagship(ATTRIBUTES *pA);
+    void FillFlagshipVertexBuffer(BI_COLOR_VERTEX *pV);
+    void DrawFlagship();
+    std::optional<BIFlagshipSign> m_flagship;
+    bool m_bFlagshipStatesShown = true;
 
     VRenderer *m_pRS;
 
