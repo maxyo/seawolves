@@ -33,7 +33,8 @@ Only the runtime is built from the pinned trees; nothing is vendored. Licences: 
   `_smoke_lighting`) play on a layer of their own and are drawn in a second pass whose fill is scaled by the night
   scale, blended to 1 by the sky's daylight (`twilight`); indoors it is 1.
 - Not drawn, reported by name per effect when it loads: distortion nodes (no copy of the scene behind them), material
-  (`.efkmat`) nodes (efkbgfx has no material shader generator), GPU particle nodes; soft particles are drawn with hard
+  (`.efkmat`) nodes of every kind, models included (efkbgfx has no material shader generator; Effekseer itself would
+  draw them as plain unlit nodes without their textures), GPU particle nodes; soft particles are drawn with hard
   edges (no copy of the scene depth) and sounds are not played. Caribbean Legend's effects use none of them except the
   ones the corpus check lists.
 

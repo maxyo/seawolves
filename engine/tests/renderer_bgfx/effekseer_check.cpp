@@ -41,7 +41,8 @@ struct Scene
     shim::Device *device = nullptr;
     shim::Surface *target = nullptr, *depth = nullptr, *readback = nullptr, *back = nullptr;
     float view[16], projection[16];
-    std::map<std::string, int> reads; // file reads by path
+    std::map<std::string, int> reads;  // file reads by path
+    bool materials_unreadable = false; // .efkmat files are served as missing
 
     Scene()
     {
@@ -69,6 +70,8 @@ struct Scene
         bx::mtxProj(projection, 60.0f, 1.0f, 0.5f, 200.0f, false);
         efk::SetFileReader([this, root = samples()](const std::string &path) -> std::optional<std::vector<uint8_t>> {
             ++reads[path];
+            if (materials_unreadable && path.ends_with(".efkmat"))
+                return std::nullopt;
             std::ifstream file(root / path, std::ios::binary);
             if (!file)
                 return std::nullopt;
@@ -194,6 +197,34 @@ TEST_CASE("effect textures are compressed in the background and read from the ca
     CHECK(reloaded.textures_from_cache > unloaded.textures_from_cache);
     CHECK(reloaded.textures_decoded == unloaded.textures_decoded);
     CHECK(reloaded.textures_encoding == 0);
+}
+
+TEST_CASE("material nodes whose material is not drawn are skipped, model nodes included")
+{
+    // The samples' material nodes (sprites and models; Parts/*.efkmat) with no material loaded: Effekseer would draw
+    // them as plain unlit nodes without textures (a model node crashed in SetTextures). The other nodes still draw.
+    Scene &s = scene();
+    s.unload_all();
+    s.materials_unreadable = true;
+    for (const char *name : {"Light.efk", "toonwater.efk"})
+    {
+        INFO(name);
+        const efk::EffectId effect = efk::LoadEffect(name);
+        REQUIRE(effect != 0);
+        CHECK(efk::GetEffectInfo(effect)->material_nodes > 0);
+        efk::Play(effect, {});
+    }
+    uint32_t lit = 0;
+    for (int frame = 0; frame < 4; ++frame)
+    {
+        s.advance(15);
+        lit = std::max(lit, s.frame(1.0f));
+    }
+    CHECK(lit > 0);
+    efk::StopAll();
+    s.advance(2);
+    s.materials_unreadable = false;
+    s.unload_all();
 }
 
 TEST_CASE("an effect file that cannot be read is refused once and nothing plays")
