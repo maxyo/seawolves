@@ -1082,16 +1082,6 @@ void SceneSweep_SaveAndLoad()
 	ssStep = 1;
 	SceneSweepEvent("step " + ssStep);
 	SceneSweepEvent("posted at the save: " + SceneSweepPosted());
-	// The engine names every save record by the hero and the place (AndroidSaveIdentity): the application's script,
-	// loaded with its UI bootstrap on a touch build; run.py puts it into the game copy for a build without that UI.
-	if(!SegmentIsLoaded("interface/android_ui_bootstrap.c") && !SegmentIsLoaded("interface/android_save_identity.c"))
-	{
-		if(!LoadSegment("interface/android_save_identity.c"))
-		{
-			SceneSweep_Fail("no AndroidSaveIdentity: interface/android_save_identity.c did not load");
-			return;
-		}
-	}
 	string saveName = "SAVE\" + PlayerProfile.name + "\scene-sweep";
 	SetEventHandler("evntSave", "SaveGame", 1);
 	PostEvent("evntSave", 0, "ss", saveName, SceneSweep_SaveDescriber(GetCurLocationName()));

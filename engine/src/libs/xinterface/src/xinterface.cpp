@@ -34,6 +34,7 @@
 #include "mobile_action_frame.hpp"
 // Save facts (the hero and location in each save's description) are game data on every platform.
 #include "mobile_save_facts.hpp"
+#include "save_identity.hpp"
 #ifdef STORM_TOUCH_UI
 #include "mobile_image_bridge.hpp"
 #include "mobile_inventory.hpp"
@@ -3752,9 +3753,7 @@ bool XINTERFACE::SFLB_DoSaveFileData(const char *saveName, const char *gameSaveD
     // The save list names a record "<hero> · <location>": the description gets the hero and
     // the location of the game in progress (mobile_save_list.hpp SaveFacts). The game's own
     // parser (save_load.c ParseSaveData) reads its five fields and ignores what follows.
-    std::string described = gameSaveData;
-    if (const auto identity = storm::mobile::CurrentSaveIdentity())
-        described += "@" + (*identity)[0] + "@" + (*identity)[1];
+    const std::string described = storm::save::DescribeSave(gameSaveData);
     const char *saveData = described.c_str();
     const int32_t slen = strlen(saveData) + 1;
     if (slen <= 1)

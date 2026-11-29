@@ -1,7 +1,7 @@
 // What the menus show of saves and of the game in progress, read from the engine and the
 // script (the pure parsing is in mobile_save_list.hpp): the facts of each record of the save
-// list, the identity of the game in progress (AndroidSaveIdentity script handler), the pause
-// menu's line and records, and the record «Продолжить» loads.
+// list, the identity of the game in progress (save_identity.hpp), the pause menu's line and
+// records, and the record «Продолжить» loads.
 #pragma once
 #include "mobile_save_list.hpp"
 
@@ -12,11 +12,6 @@
 
 namespace storm::mobile
 {
-// "<hero>@<location>@<play time>@<HH:MM  DD.MM.YYYY>" of the game in progress, from the app
-// script's handler (mobile-ui/PROGRAM/interface/android_save_identity.c); nothing without a
-// game or handler (an error line, once).
-std::optional<std::array<std::string, 4>> CurrentSaveIdentity();
-
 // The facts of record files ("SAVE\\<profile>\\<file>"), read once per file time: one validated read of the
 // extension gives the description and whether the record has a picture.
 class SaveFactsCache

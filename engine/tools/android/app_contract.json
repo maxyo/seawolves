@@ -94,8 +94,7 @@
     "AndroidLandRefresh": [],
     "AndroidLoadFailed": [],
     "AndroidOpenScreen": ["character", "ship", "journal", "items"],
-    "AndroidSaveFailed": [],
-    "AndroidSaveIdentity": []
+    "AndroidSaveFailed": []
   },
   "jni": {
     "upcalls": [

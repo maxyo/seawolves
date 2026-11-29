@@ -141,13 +141,6 @@ void Scenario_Frame()
 void Scenario_Save()
 {
 	string name = Scenario_Name();
-	// The engine names every save record by the hero and the place (AndroidSaveIdentity, the application's
-	// android_save_identity.c, loaded with its UI bootstrap). The host scene sweep runs without the application's UI:
-	// run.py puts that file into the game copy and the scenario loads it.
-	if (!SegmentIsLoaded("interface/android_ui_bootstrap.c") && !SegmentIsLoaded("interface/android_save_identity.c"))
-	{
-		if (!LoadSegment("interface/android_save_identity.c")) Scenario_Fail("no AndroidSaveIdentity: interface/android_save_identity.c did not load");
-	}
 	string record = "scenario-" + name;
 	string saveName = "SAVE\" + PlayerProfile.name + "\" + record;
 	SendMessage(&GameInterface, "ls", MSG_INTERFACE_DELETE_SAVE_FILE, record);

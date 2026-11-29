@@ -321,7 +321,7 @@ storm_host_check(mobile_picture_tabs SOURCES check.cpp ${src}/libs/xinterface/sr
     INCLUDES ${core_fake_android_includes} ${src}/libs/xinterface/src DEFINES ${core_fake_android_defines}
     OPTIONS -O1 -g ${asan_strict})
 storm_host_check(mobile_save_list SOURCES check.cpp ${core_fake_sources} ${src}/libs/core/src/message.cpp
-        ${src}/libs/xinterface/src/mobile_save_facts.cpp
+        ${src}/libs/xinterface/src/mobile_save_facts.cpp ${src}/libs/xinterface/src/save_identity.cpp
     INCLUDES ${core_fake_includes} ${src}/libs/xinterface/src DEFINES ${core_fake_defines}
     OPTIONS -O1 -g -Wno-deprecated-declarations ${asan_strict} CATCH2)
 storm_host_check(mobile_settings INCLUDES ${src}/libs/xinterface/src ${util_include} OPTIONS -O1 -g ${asan_strict})
@@ -571,6 +571,7 @@ add_subdirectory(portability)
 add_subdirectory(script_language)
 add_subdirectory(save_highseas)
 add_subdirectory(save_session)
+add_subdirectory(save_identity)
 add_subdirectory(script_errors)
 add_subdirectory(ui_scripts)
 add_subdirectory(script_natives)

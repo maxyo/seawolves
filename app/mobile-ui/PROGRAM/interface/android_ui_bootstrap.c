@@ -4,6 +4,5 @@
 #include "interface/android_land_commands.c"
 #include "interface/android_load_failure.c"
 #include "interface/android_save_failure.c"
-#include "interface/android_save_identity.c"
 #include "interface/android_hero.c"
 #include "interface/android_open_screen.c"

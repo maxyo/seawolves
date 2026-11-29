@@ -52,9 +52,6 @@ except ImportError:
     sys.exit('Pillow is required: python3 -m pip install Pillow')
 
 HERE = Path(__file__).resolve().parent
-REPOSITORY = HERE.parents[1]
-# The application: app/, next to engine/ in the repository.
-APPLICATION = REPOSITORY.parent / 'app'
 
 # Log lines that fail the scene they were written in. (log file pattern, line pattern, reason)
 LOG_RULES = [
@@ -735,12 +732,6 @@ class Shard(threading.Thread):
                 target = inside(game, program / relative)
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_bytes(text.encode('cp1251', errors='replace'))
-        if 'save_identity' in self.context:
-            # The save record's hero and place come from the application's script (scenarios/scenario.c Scenario_Save,
-            # scene_sweep.c SceneSweep_SaveAndLoad).
-            shutil.copyfile(
-                self.context['save_identity'], own(f'{program.relative_to(game)}/interface/android_save_identity.c')
-            )
         check_own_file(sweep_script)
         check_own_file(game_calls)
         control = run / 'control'
@@ -1323,12 +1314,6 @@ def main():
     if not chosen:
         print('no scenes selected')
         return 0
-    # A scene that saves the game (a scenario, saveload:...) names the record's hero and place with the application's
-    # script.
-    save_identity = APPLICATION / 'mobile-ui/PROGRAM/interface/android_save_identity.c'
-    saves = bool(arguments.scenario) or any(scene.id.startswith('saveload:') for scene in chosen)
-    if saves and not save_identity.is_file():
-        sys.exit(f'the application\'s {save_identity} is missing (the save records name the hero and place with it)')
     jobs = min(arguments.jobs or default_jobs(), len(chosen))
     if (arguments.program_cache or arguments.script_cache) and jobs != 1:
         sys.exit('--program-cache, --script-cache: one engine at a time uses the cache (--jobs 1)')
@@ -1352,8 +1337,6 @@ def main():
         'lock': lock,
         'render': set(),
     }
-    if saves:
-        context['save_identity'] = save_identity
 
     def progress(scene, entry):
         with lock:

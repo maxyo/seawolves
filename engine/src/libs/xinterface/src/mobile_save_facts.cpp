@@ -1,4 +1,3 @@
-#include "app_script_events.hpp"
 #include "core.h"
 #include "shared/interface/messages.h"
 #include "v_data.h"
@@ -6,6 +5,7 @@
 
 #include "mobile_save_facts.hpp"
 #include "save_autosave.hpp"
+#include "save_identity.hpp"
 #include "save_record.hpp"
 #include "save_thumbnail.hpp"
 
@@ -22,35 +22,18 @@
 
 namespace storm::mobile
 {
-std::optional<std::array<std::string, 4>> CurrentSaveIdentity()
-{
-    VDATA *result = core.Event(storm::app::script_event::AndroidSaveIdentity);
-    const char *text = nullptr;
-    if (!result || !result->Get(text) || !text)
-    {
-        static bool reported = false;
-        if (!std::exchange(reported, true))
-            spdlog::error("save list: no AndroidSaveIdentity handler answered; records lose hero and location");
-        return {};
-    }
-    const auto fields = SplitSaveDescription(text);
-    if (fields.size() != 4 || fields[0].empty())
-        return {};
-    return std::array<std::string, 4>{fields[0], fields[1], fields[2], fields[3]};
-}
-
 std::optional<MobileWidget> GameIdentityWidget(uint64_t opening)
 {
-    static std::pair<uint64_t, std::optional<std::array<std::string, 4>>> cached{~0ull, {}};
+    static std::pair<uint64_t, std::optional<storm::save::SaveIdentity>> cached{~0ull, {}};
     if (cached.first != opening)
-        cached = {opening, CurrentSaveIdentity()};
+        cached = {opening, storm::save::CurrentSaveIdentity()};
     if (!cached.second)
         return {};
     const auto &identity = *cached.second;
-    MobileWidget widget{"ANDROID_GAME", "text", identity[0] + " · " + identity[1], "", -1, -1, true};
+    MobileWidget widget{"ANDROID_GAME", "text", identity.hero + " · " + identity.location, "", -1, -1, true};
     SaveFacts facts;
-    SaveStamp(identity[3], facts);
-    widget.context = {{"hero", identity[0]}, {"location", identity[1]}};
+    SaveStamp(identity.stamp, facts);
+    widget.context = {{"hero", identity.hero}, {"location", identity.location}};
     if (!facts.gameDate.empty())
         widget.context["gameDate"] = facts.gameDate, widget.context["gameTime"] = facts.gameTime;
     return widget;
@@ -147,14 +130,14 @@ std::map<std::string, std::string> SaveRowContext(const SaveListSnapshot &state,
     if (index >= state.records.size())
     {
         // The record about to be written: the game in progress, no dates yet.
-        static std::pair<uint64_t, std::optional<std::array<std::string, 4>>> identity{~0ull, {}};
+        static std::pair<uint64_t, std::optional<storm::save::SaveIdentity>> identity{~0ull, {}};
         if (identity.first != state.revision)
-            identity = {state.revision, CurrentSaveIdentity()};
+            identity = {state.revision, storm::save::CurrentSaveIdentity()};
         if (const auto &game = identity.second)
         {
-            context["hero"] = (*game)[0];
-            context["location"] = (*game)[1];
-            if (const int minutes = SavePlayMinutes((*game)[2]); minutes >= 0)
+            context["hero"] = game->hero;
+            context["location"] = game->location;
+            if (const int minutes = SavePlayMinutes(game->playTime); minutes >= 0)
                 context["playMinutes"] = std::to_string(minutes);
         }
         return context;
