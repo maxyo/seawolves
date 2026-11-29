@@ -267,8 +267,8 @@
           "capability": "crew_hire",
           "interface": "hirecrew",
           "nodes": [
-            ["SHIPS_SCROLL", "choice", true], ["QTY_EDIT", "edit", true], ["CREW_QTY", "text", true],
-            ["CREW_QTY2", "text", true], ["TAVERN_PRICE", "text", true], ["QTY_OK_BUTTON", "button"],
+            ["SHIPS_SCROLL", "choice", true], ["QTY_EDIT", "edit", true], ["CREW_QTY", "text"],
+            ["CREW_QTY2", "text"], ["TAVERN_PRICE", "text"], ["QTY_OK_BUTTON", "button"], ["QTY_HIREFIRE_BUTTON", "button"],
             ["QTY_CANCEL_BUTTON", "button"], ["QTY_*", "text|button"], ["EXIT_BTN", "button"],
             ["TITLE", "heading|text"], ["STORECAPTION1", "text"], ["LEFTSCROLLBUTTON", "button"],
             ["RIGHTSCROLLBUTTON", "button"], ["OUR_GOLD", "text"], ["CAPACITY", "text"], ["STORE_CAPACITY", "text"],
@@ -276,7 +276,8 @@
             ["CREW_MORALE_TEXT2", "text"], ["TABLE_CREW", "choice|text"], ["TABLE_CREW2", "choice|text"],
             ["CREW_PICTURE*", "image"], ["CREW_MORALE_PIC*", "image"], ["MAIN_CHARACTER_PICTURE", "image"],
             ["OTHER_PICTURE", "image"]
-          ]
+          ],
+          "data": {"aboard": "CREW_QTY QTY_CREW_QTY", "ashore": "CREW_QTY2 QTY_CREW_QTY2", "price": "TAVERN_PRICE QTY_TAVERN_PRICE"}
         }
       ]
     },

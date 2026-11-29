@@ -2,6 +2,8 @@
 // Crew hire from the interface hirecrew: the ships' scroll SHIPS_SCROLL, the two crews CREW_QTY / CREW_QTY2 with
 // their tables, the amount window QTY_* (its edit takes the amount: ChangeQTY_EDIT clamps it and puts it on both
 // crews at once, its OK confirms). Implements contracts/crew.c.
+// data: aboard, ashore, price (the candidates of the nodes of both crews and of a man's price, the first the window
+// has: TEHO writes them beside the tables, Caribbean Legend in its amount window).
 
 // The tavern's men are the colony's crew (hirecrew.c refTown: the colony of the location's fast reload).
 ref TouchLegCrew_Town()
@@ -21,6 +23,20 @@ string TouchLegCrew_Owner(aref model)
 	return row.id;
 }
 
+int TouchLegCrew_Kept(string side)
+{
+	if (!CheckAttribute(&NullCharacter, "TavernBak." + side + ".Quantity")) return 0;
+	return sti(NullCharacter.TavernBak.(side).Quantity);
+}
+
+// The label of the first of `nodes` the window has; the binding's nodes always give one.
+string TouchLegCrew_Figure(aref model, string nodes)
+{
+	string node = TouchLegLib_Exit(model, nodes);
+	if (node == "") UiError("crew: the window has none of " + nodes);
+	return model.(node).label;
+}
+
 // The ship's other lines: its upkeep and its food.
 string TouchLegCrew_Notes[2] = {"MONEY_SHIP", "FOOD_SHIP"};
 
@@ -34,24 +50,26 @@ void TouchAdpCrew_State(aref ui, aref out)
 	makearef(ships, out.ships);
 	TouchLegLib_Choices(model, "SHIPS_SCROLL", ships);
 	out.info = UiOneLine(TouchLegLib_Label(model, "INFO_SHIP"));
-	out.aboard = UiAmount(model.CREW_QTY.label, "CREW_QTY");
-	out.ashore = UiAmount(TouchLegLib_Label(model, "CREW_QTY2"), "CREW_QTY2");
-	// SetBackupQty keeps both crews as they were before the amount set (the window's origin)
-	if (!CheckAttribute(&NullCharacter, "TavernBak.Hero.Quantity") || !CheckAttribute(&NullCharacter, "TavernBak.Tavern.Quantity"))
+	out.aboard = UiAmount(TouchLegCrew_Figure(model, ui.data.aboard), "the crew aboard");
+	out.ashore = UiAmount(TouchLegCrew_Figure(model, ui.data.ashore), "the crew ashore");
+	// SetBackupQty keeps both crews as they were before the amount set (the window's origin); a crew without a
+	// Quantity is none, as the game's int() reads it (Caribbean Legend's tavern with no men left).
+	if (!CheckAttribute(&NullCharacter, "TavernBak.Hero") || !CheckAttribute(&NullCharacter, "TavernBak.Tavern"))
 		UiError("crew: the game kept no crews before the amount (NullCharacter.TavernBak)");
-	out.base = sti(NullCharacter.TavernBak.Hero.Quantity);
-	out.baseAshore = sti(NullCharacter.TavernBak.Tavern.Quantity);
-	out.price = UiAmount(TouchLegLib_Label(model, "TAVERN_PRICE"), "TAVERN_PRICE");
+	out.base = TouchLegCrew_Kept("Hero");
+	out.baseAshore = TouchLegCrew_Kept("Tavern");
+	out.price = UiAmount(TouchLegCrew_Figure(model, ui.data.price), "the price of a man");
 	string result = TouchLegLib_Label(model, "QTY_Result");
 	out.cost = 0;
 	if (UiHasAmount(result)) out.cost = UiAmount(result, "QTY_Result");
 	out.edit = UiOffers("QTY_EDIT", "edit");
 	out.confirm = false;
 	out.reason = "";
-	if (CheckAttribute(model, "QTY_OK_BUTTON"))
+	string ok = TouchLegLib_Ok(model);
+	if (ok != "")
 	{
-		out.confirm = UiOffers("QTY_OK_BUTTON", "press");
-		out.reason = model.QTY_OK_BUTTON.reason;
+		out.confirm = UiOffers(ok, "press");
+		out.reason = model.(ok).reason;
 	}
 	object purse;
 	out.purse = "";

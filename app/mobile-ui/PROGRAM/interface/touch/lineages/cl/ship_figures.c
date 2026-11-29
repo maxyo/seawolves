@@ -83,18 +83,7 @@ void TouchAdpShipFigures_Read(aref ui, aref model, ref chr, aref out)
 			fact.image = "";
 		}
 	}
-	// The experience row first, the morale row second (XI_UpdateCrewTable).
-	if (TouchLib_Count(model, "TABLE_CREW.rows") != 2) UiError("ship: the game's TABLE_CREW is not its experience and morale");
 	aref quality;
 	makearef(quality, out.quality);
-	aref exp = TouchLib_Item(model, "TABLE_CREW.rows", 0);
-	aref groups;
-	makearef(groups, quality.groups);
-	aref group = TouchLib_Add(groups, "g");
-	group.label = TouchLib_Trim(TouchLegLib_Cell(exp, 0));
-	group.value = sti(GameInterface.TABLE_CREW.userdata.exp);
-	group.word = TouchLib_Trim(TouchLegLib_Cell(exp, 1));
-	aref morale = TouchLib_Item(model, "TABLE_CREW.rows", 1);
-	quality.morale = sti(GameInterface.TABLE_CREW.userdata.morale);
-	quality.moraleWord = TouchLib_Trim(TouchLegLib_Cell(morale, 1));
+	TouchLegLib_Crew(model, "TABLE_CREW", "", chr, quality);
 }

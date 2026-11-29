@@ -446,6 +446,20 @@ void TouchLegLib_Crew(aref model, string table, string moraleText, ref crew, are
 	aref groups;
 	makearef(groups, out.groups);
 	string group;
+	// Caribbean Legend's table (XI_UpdateCrewTable): an experience row and a morale row, the figures in its userdata.
+	if (CheckAttribute(&GameInterface, table + ".userdata.exp"))
+	{
+		if (TouchLib_Count(model, table + ".rows") != 2) UiError("the game's " + table + " is not its experience and morale");
+		aref exp = TouchLib_Item(model, table + ".rows", 0);
+		aref one = TouchLib_Add(groups, "g");
+		one.label = TouchLib_Trim(TouchLegLib_Cell(exp, 0));
+		one.value = sti(GameInterface.(table).userdata.exp);
+		one.word = TouchLib_Trim(TouchLegLib_Cell(exp, 1));
+		aref morale = TouchLib_Item(model, table + ".rows", 1);
+		out.morale = sti(GameInterface.(table).userdata.morale);
+		out.moraleWord = TouchLib_Trim(TouchLegLib_Cell(morale, 1));
+		return;
+	}
 	for (int k = 0; k < TouchLib_Count(model, table + ".rows"); k++)
 	{
 		aref row = TouchLib_Item(model, table + ".rows", k);

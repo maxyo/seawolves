@@ -321,6 +321,8 @@
   следующие строки: раньше их подписи наезжали друг на друга.
 - Caribbean Legend: магазин — общий экран торговли: товары с ценами покупки и продажи, описание выбранного, количество
   и покупка или продажа через окно самой игры; деньги героя показываются целиком (раньше — только до первого пробела).
+- Caribbean Legend: найм команды в таверне — общий экран найма: матросы на корабле и в таверне, опыт и мораль обеих
+  команд, количество и цена через окно самой игры.
 
 **English**
 
@@ -650,6 +652,8 @@
 - Caribbean Legend: the store opens the common trade screen: goods with buying and selling prices, the chosen one's
   description, the amount and the deal through the game's own window; the hero's money shows whole (it was cut at its
   first space).
+- Caribbean Legend: hiring crew in the tavern opens the common hire screen: the men aboard and in the tavern, both
+  crews' experience and morale, the amount and its price through the game's own window.
 
 ## 1.0.0-alpha.1 — 2026-11-26
 
