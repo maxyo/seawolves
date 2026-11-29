@@ -1477,6 +1477,12 @@ void LampShadows::bind(bool active, bool room, SunUnit sun, const std::array<flo
     bgfx::setTexture(fx::kLampStaticStage, s_static_, on ? static_map_ : open_map_, sampler);
     bgfx::setTexture(fx::kLampGridStage, s_grid_, on && bgfx::isValid(grid_map_) ? grid_map_ : open_grid_,
                      BGFX_SAMPLER_POINT | BGFX_SAMPLER_UVW_CLAMP);
+}
+
+void LampShadows::bind_room(bool active, bool room)
+{
+    ensure_targets();
+    const bool room_on = active && active_ && room && room_ready_;
     bgfx::setTexture(fx::kRoomLightStage, s_room_, room_on ? room_map_ : open_grid_, BGFX_SAMPLER_UVW_CLAMP);
 }
 

@@ -108,10 +108,13 @@ class LampShadows
         Read,
     };
     // Receiver uniforms and textures of a draw whose program has the lamps (FX_FF_LAMPS), after bind_view() and the
-    // sun map; `active` false: the open textures and no lamps. `room`: the draw's ambient is the room light. The
-    // edge maps take the sun map's unit unless the draw reads the sun map: its filters then read all their taps.
+    // sun map; `active` false: the open textures and no lamps. `room`: the draw's ambient is the room light (with
+    // bind_room). The edge maps take the sun map's unit unless the draw reads the sun map: its filters then read all
+    // their taps.
     void bind(bool active, bool room, SunUnit sun, const std::array<float, fx::kMaxShadowLamps> &aggregate = {},
               const std::array<fx::AggregateRef, fx::kMaxShadowLamps> &overrides = {});
+    // The room light at fx::kRoomLightStage for a draw that reads it (Lighting::bind_unit8), as bind's arguments.
+    void bind_room(bool active, bool room);
     int initial_state() const
     {
         if (!enabled())

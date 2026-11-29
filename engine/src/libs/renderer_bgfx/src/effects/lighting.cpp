@@ -1321,16 +1321,14 @@ void Lighting::finish_lit(DrawPrep &p, const DrawLights &lights, int relief, int
         draw.shadow =
             shadows_.prepare(const_cast<shim::Device &>(device), draw.view, origin_, casters_, shadow_casters_);
     }
-    choose_program(p, {.lit = true,
-                       .pbr = draw.pbr,
-                       .needs = {.lamps = draw.lamps,
-                                 .ao = draw.ao,
-                                 .wet = p.wet,
-                                 .layer = draw.layer,
-                                 .interior = lamps_.interior()},
-                       .specular = specular,
-                       .relief = static_cast<uint8_t>(relief),
-                       .shadow = draw.shadow_variant});
+    choose_program(
+        p, {.lit = true,
+            .pbr = draw.pbr,
+            .needs =
+                {.lamps = draw.lamps, .ao = draw.ao, .wet = p.wet, .layer = draw.layer, .interior = lamps_.interior()},
+            .specular = specular,
+            .relief = static_cast<uint8_t>(relief),
+            .shadow = draw.shadow_variant});
     frame_.shadowed += draw.shadow ? 1 : 0;
     ++frame_.lit;
 }
@@ -1864,8 +1862,7 @@ void Lighting::submit(const FfDraw &draw)
                     : draw.shadow_variant ? LampShadows::SunUnit::Bound
                                           : LampShadows::SunUnit::Free,
                     draw.aggregate_lamps, draw.aggregate_lamp_overrides);
-    if (blocks.interior)
-        interior_.bind();
+    bind_unit8(draw, kFfFamilyRows[static_cast<size_t>(draw.family)]);
     if (!bgfx::isValid(s_aggregate_))
         s_aggregate_ = bgfx::createUniform("s_fxAggregate", bgfx::UniformType::Sampler);
     if (!bgfx::isValid(aggregate_open_))
@@ -1965,6 +1962,14 @@ void Lighting::bind_sway(const std::array<std::array<float, 4>, 4> &sway)
     if (!bgfx::isValid(u_sway_))
         u_sway_ = bgfx::createUniform("u_fxSway", bgfx::UniformType::Vec4, 4);
     bgfx::setUniform(u_sway_, sway.data(), 4);
+}
+
+void Lighting::bind_unit8(const FfDraw &draw, const FfFamilyRow &row)
+{
+    if (row.blocks.interior && interior_.bind())
+        return;
+    if (row.blocks.lamps && (!row.pbr || row.blocks.interior))
+        lamps_.bind_room(draw.lamps, draw.room_light);
 }
 
 void Lighting::bind_unit12(const FfDraw &draw, const FfBlocks &blocks)

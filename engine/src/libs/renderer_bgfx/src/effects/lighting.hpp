@@ -666,6 +666,9 @@ class Lighting
     // Unit 12 (fx::kAoVolumeStage) is the AO volume's in the families with it and the caustics' pattern in the pbr
     // families without it (ff_programs.cmake): the one place that decides what it holds for a draw.
     void bind_unit12(const FfDraw &draw, const FfBlocks &blocks);
+    // Unit 8 (fx::kRoomLightStage): an interior family's light probes, else the lamps' room light in the lit and baked
+    // families with the lamps; the outdoor material families do not declare it (ff_lamps.sh FF_ROOM_LIGHT).
+    void bind_unit8(const FfDraw &draw, const FfFamilyRow &row);
     void bind_caustics();
     std::optional<render::EffectsCaustics> caustics_;
     uint32_t caustics_frame_ = 0; // submitted frame the sea last set them in

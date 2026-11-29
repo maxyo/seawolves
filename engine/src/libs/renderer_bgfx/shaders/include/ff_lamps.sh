@@ -28,7 +28,12 @@
 uniform vec4 u_fxLamps[50];
 uniform vec4 u_fxLampGrid[12];
 uniform vec4 u_fxLampFaces[16];
+// The room light at unit 8 is read by the lit and baked programs and the interior's material programs; the outdoor
+// material programs leave the unit to the outdoor surface data (Lighting::bind_unit8).
+#if !defined(FX_FF_PBR) || defined(FX_FF_INTERIOR)
+#define FF_ROOM_LIGHT 1
 SAMPLER3D(s_fxRoomLight, 8);
+#endif
 SAMPLER3D(s_fxLampGrid, 9);
 SAMPLER2DSHADOW(s_fxLampDynamic, 10);
 SAMPLER2DSHADOW(s_fxLampStatic, 11);
@@ -424,6 +429,7 @@ vec4 ffLampLight(vec3 Pw, vec3 Ng, vec3 N, vec3 specV, vec2 spec, out vec3 lampM
     return sum;
 }
 
+#ifdef FF_ROOM_LIGHT
 // The light of the place around Pw (fx::RoomLight: its baked colours), in the baked colours' own units; Nw: the
 // surface's normal (the light is taken half a metre in front of it).
 vec3 ffRoomLight(vec3 Pw, vec3 Nw)
@@ -431,3 +437,4 @@ vec3 ffRoomLight(vec3 Pw, vec3 Nw)
     vec3 uvw = (Pw + Nw * 0.5 - u_fxLampGrid[2].xyz) * u_fxLampGrid[3].xyz;
     return texture3D(s_fxRoomLight, clamp(uvw, 0.0, 1.0)).rgb;
 }
+#endif

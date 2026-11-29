@@ -27,8 +27,9 @@ class InteriorLight
     }
     // The EV the volume adds to the camera's exposure where the camera stands (0 outside, or without one).
     float exposure_ev() const;
-    // A draw of an interior family: the room light and u_fxInterior (off without the light or its texture).
-    void bind();
+    // A draw of an interior family: u_fxInterior and the probes at the room light's unit; false (u_fxInterior off,
+    // the unit left to the caller) without the light or its texture.
+    bool bind();
 
   private:
     void upload();

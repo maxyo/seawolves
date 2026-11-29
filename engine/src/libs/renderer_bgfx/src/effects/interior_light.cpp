@@ -94,7 +94,7 @@ void InteriorLight::upload()
     uniforms_[5] = {float(dims[0]), float(dims[1]), float(dims[2]), std::min(0.45f * cell, 0.8f)};
 }
 
-void InteriorLight::bind()
+bool InteriorLight::bind()
 {
     if (!bgfx::isValid(u_interior_))
     {
@@ -105,13 +105,13 @@ void InteriorLight::bind()
         upload();
     if (!bgfx::isValid(map_))
     {
-        // The lamps' bind left a 3D texture at the unit; the program reads nothing of it.
         const std::array<std::array<float, 4>, 6> off{};
         bgfx::setUniform(u_interior_, off.data(), 6);
-        return;
+        return false;
     }
     bgfx::setUniform(u_interior_, uniforms_.data(), 6);
     bgfx::setTexture(fx::kRoomLightStage, s_room_, map_, BGFX_SAMPLER_UVW_CLAMP);
+    return true;
 }
 
 } // namespace storm::effects
