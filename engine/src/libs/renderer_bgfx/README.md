@@ -233,7 +233,7 @@ geometry sets it before the object's draws (`GEOM_SERVICE::SetSurface`) and clea
 material programs do not draw are named once a session (`materials: <key> is not drawn`), maps that cannot be loaded
 once each.
 
-- Programs: the families `pbr`, `pbr_lamps` and `pbr_ao` of `shaders/ff_programs.cmake`, on every preset (their own
+- Programs: the families `pbr`, `pbr_lamps` and `pbr_interior` of `shaders/ff_programs.cmake`, on every preset (their own
   entry, never chosen for another draw). They take the lit programs' light: the sun with its shadow, the point lights
   per pixel (at least four on «Низкая», where no vertex sum keeps the others), the place's lamps with theirs, the
   hemisphere (flat on «Низкая») and the AO and visibility volumes. Lambert diffuse and Cook-Torrance highlights (GGX,
@@ -254,7 +254,7 @@ once each.
   numbers (`render::DeclareMaterialMap`): their rebuilt mips are plain averages (`texture::TexelSpace::Data`, its own
   cache key), whatever the file's header says; the GPU format is the transcode tier's as for every texture.
 - Layered materials (`layer_material`: a town's or a jungle's ground, `render::EffectsLayerSet`,
-  `effects/layer_arrays.hpp`): the families `pbr_layer`, `pbr_layer_lamps` and `pbr_layer_ao`. The base (stage 0's
+  `effects/layer_arrays.hpp`): the families `pbr_layer`, `pbr_layer_lamps` and `pbr_layer_interior`. The base (stage 0's
   texture and the material's rma and normal maps, `base_tiling` times the first texture coordinates) and three layers r,
   g, b (each its albedo, rma and normal map at its own tiling) are blended by the mask's R, G, B on the models' second
   texture coordinates (their unique layout over the whole place, where Caribbean Legend reads the mask; a draw whose
@@ -295,10 +295,11 @@ once each.
 - Caustics under a place's water (a game's FFT caustics, in a location: `render::EffectsSeaFrame::caustics`, set by the
   sea each frame): the game's pattern (`Water_Caustics.dds`) where the sun refracted through a flat surface meets the
   water, two reads at two scales drifting, faded by the depth below the still level, times the sun's and the
-  ambient's light again (`ff_caustics.sh`). Block CAUSTICS of every lit and pbr family without the AO volume (a
+  ambient's light again (`ff_caustics.sh`). Block CAUSTICS of every outdoor lit and pbr family (a
   town's harbour is lit by its lamps: `lit_lamps`, `pbr_lamps`, `pbr_layer_lamps`; a lit draw, a character's legs or
   an object without a material, takes it on its per-pixel sun and ambient). Unit 12 is shared: the AO volume's in the
-  `_ao` families, the caustics' pattern (a 2D sampler) in the others; `Lighting::bind_unit12` alone decides what a draw gets
+  interior families (`lit_interior`, `pbr_interior`, `pbr_layer_interior`), the caustics' pattern (a 2D sampler) in
+  the others; `Lighting::bind_unit12` alone decides what a draw gets
   there (a 1x1 placeholder when off; a place with an AO volume gets no caustics, logged).
 
 ### Lamps (`lamp_shadows.hpp`)
@@ -337,7 +338,16 @@ before its slot goes to another. The last `Settings::lamp_moving` slots are for 
 (no bake holds theirs): carried lanterns and torches, whose still faces are redrawn when they move, and the ships'
 lanterns, whose faces are in their ship's space. A lamp without a slot lights nothing per pixel: no light without its
 shadow. Interiors also get the room light (`fx::RoomLight`, a 3D texture of the baked colours around every point) as
-the ambient of the lit models. Positions are absolute world. The textures are always bound (1x1 open ones when there
+the ambient of the lit models. A game that ships its interior light (Caribbean Legend: `<folder>_interior_lighting.json`
+and `.irradiance` beside the models, `fx::InteriorLight`, `effects/interior_light.hpp`) has its materials drawn through
+the interior families (`pbr_interior`, `pbr_layer_interior`; its lit draws `lit_interior`) wherever the place is an
+interior, whatever the options:
+inside the volume's box the ambient is recoloured (its luminance times the tint, `tint_mix`, and itself, all times
+`diffuse`, faded in over `blend_distance`) and the light baked into its probes for the periods of the hour is added
+(`shaders/include/ff_interior.sh`: the probes at unit 8 as four RGBA16F slabs, the dc and the first band, each times
+the probe's validity, so the filtered sum over the validity is the game's mean over the valid probes); the camera's
+exposure takes the volume's `exposure_ev` where the camera stands in it. Not ported: the probes' smoothing and their
+visibility test (the octahedral distances), the windows' light. Positions are absolute world. The textures are always bound (1x1 open ones when there
 is nothing), since GL refuses a draw that leaves a shadow or 3D sampler on a unit of another type.
 
 ### Sun shadows (`shadows.hpp`)

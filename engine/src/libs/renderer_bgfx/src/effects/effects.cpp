@@ -481,9 +481,11 @@ bool Host::needs_self_test(const fx::Settings &settings)
 void Host::set_environment(const environment::State &state)
 {
     env_ = state;
-    // The fill the drawn sky gives: the clear sky's means above and under the horizon.
-    if (state.sky)
+    // The fill the clear sky gives: its means above and under the horizon (indoors too where the fill asks for it).
+    if (state.sky || state.sky_fill != glm::vec3(0.0f))
         environment::ResolveSkyFill(env_, sky_state().dome, sky_state().below);
+    // A game's interior volume raises the camera's exposure while the camera stands in it.
+    env_.exposure *= std::exp2(lighting_.interior_light().exposure_ev());
     lighting_.set_environment(env_);
     sun_display_ = glm::sqrt(environment::DisplayLight(state.light_color, state.exposure));
     fog_display_ = glm::sqrt(environment::DisplayLight(state.fog_color, state.exposure));
@@ -1135,6 +1137,7 @@ void SetEffectsLocationGeometry(const EffectsLocationGeometry &geometry)
         effects::ObserveSceneTexture(shim::shared_store_of(surface.texture));
     effects::generation_focus().set_scene(geometry.name);
     effects::Host::instance().lighting().lamp_shadows().set_geometry(geometry);
+    effects::Host::instance().lighting().interior_light().set(geometry.interior_light);
     effects::Host::instance().place().set_geometry(geometry);
     // Outdoors the still geometry casts the sun's shadows (in tiles, with its textures' holes); an interior has no sun.
     if (geometry.interior)

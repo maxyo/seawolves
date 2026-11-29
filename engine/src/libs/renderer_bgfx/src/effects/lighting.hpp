@@ -10,6 +10,7 @@
 #include "effects/casters.hpp"
 #include "effects/shadow_casters.hpp"
 #include "effects/lamp_shadows.hpp"
+#include "effects/interior_light.hpp"
 #include "effects/normal_maps.hpp"
 #include "effects/shadows.hpp"
 #include "effects/town_light.hpp"
@@ -455,6 +456,10 @@ class Lighting
     // A draw under these states is lit by the frame's sun and carries no location lightmap: what the sun's dynamic
     // layer takes (and what receives it).
     bool sun_lit(const shim::Device &device) const;
+    InteriorLight &interior_light()
+    {
+        return interior_;
+    }
     LampShadows &lamp_shadows()
     {
         return lamps_;
@@ -624,6 +629,7 @@ class Lighting
     SunShadows shadows_;
     TownLight town_light_;
     LampShadows lamps_;
+    InteriorLight interior_;
     Casters casters_;              // the caster programs and material rule of the sun's layers and the lamp atlases
     ShadowCasters shadow_casters_; // the frame's shadow volumes and the casters collected into them
     bool shadow_volumes_prepared_ = false; // shadow_volumes() asked the lights this frame

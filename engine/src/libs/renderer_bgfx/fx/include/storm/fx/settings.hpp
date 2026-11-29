@@ -28,8 +28,10 @@ inline constexpr uint8_t kVisibilityStage = 5;
 inline constexpr uint8_t kAoVolumeStage = 12;    // the interior's AO volume (RGBA8 3D, four lobes)
 inline constexpr uint8_t kLampDynamicStage = 10; // lamp shadow atlases (characters / location)
 inline constexpr uint8_t kLampStaticStage = 11;
-inline constexpr uint8_t kRoomLightStage = 8; // the baked colours around every point of an interior (RGBA8 3D)
-inline constexpr uint8_t kLampGridStage = 9;  // which lamps reach which cell of the place (RGBA8 3D)
+// The baked colours around every point of an interior (RGBA8 3D); in the interior families a game's interior light's
+// probes instead (RGBA16F 3D, effects/interior_light.hpp).
+inline constexpr uint8_t kRoomLightStage = 8;
+inline constexpr uint8_t kLampGridStage = 9; // which lamps reach which cell of the place (RGBA8 3D)
 inline constexpr uint8_t kNormalMapStage = 14;
 // The material texture (EAC RG11: R the relief's height for the parallax and its cavity, height_map.hpp; G gloss,
 // gloss_map.hpp) in the lit and baked programs: unit 7 is the stage-2 cube of the plain fixed-function cube variants,

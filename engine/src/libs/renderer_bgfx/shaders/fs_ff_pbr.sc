@@ -19,6 +19,9 @@ $input v_color0, v_color1, v_texcoord0, v_texcoord1, v_texcoord2, v_texcoord3, v
 #ifdef FX_FF_LAMPS
 #include "ff_lamps.sh"
 #endif
+#ifdef FX_FF_INTERIOR
+#include "ff_interior.sh"
+#endif
 #ifdef FX_FF_WET
 #include "ff_wet.sh"
 #endif
@@ -278,7 +281,11 @@ void main()
     }
 #endif
     float ambientShade = occlusion * aoVolume;
-    vec3 ambient = fxAmbient(N) * ambientShade;
+    vec3 ambient = fxAmbient(N);
+#ifdef FX_FF_INTERIOR
+    ambient = ffInteriorAmbient(ambient, Pw, Nw, normalize(mul(u_fxLampView, vec4(N, 0.0)).xyz));
+#endif
+    ambient *= ambientShade;
     vec3 color = base * (1.0 - metal) * (direct + ambient);
 #ifndef FX_FF_LAYER
     color += through;
@@ -296,7 +303,13 @@ void main()
     vec3 fresnel = F0 + (vec3_splat(1.0) - F0) * pow(1.0 - nv, 5.0);
     color += fresnel * (fxSunSpecular(N, V, spec) * sunShadow + pointSpecular + lampSpecular) * directShade;
     // The ambient's reflection: the hemisphere along the reflected ray through the split sum's analytic fit.
-    color += fxEnvSpecular(F0, roughness, nv) * fxAmbient(reflect(-V, N)) * (ambientShade * spec.y);
+    vec3 R = reflect(-V, N);
+    vec3 reflected = fxAmbient(R);
+#ifdef FX_FF_INTERIOR
+    // Indoors that game reflects its local probes, the lit room; here the room's light along the reflected ray.
+    reflected = ffInteriorAmbient(reflected, Pw, Nw, normalize(mul(u_fxLampView, vec4(R, 0.0)).xyz));
+#endif
+    color += fxEnvSpecular(F0, roughness, nv) * reflected * (ambientShade * spec.y);
 #ifndef FX_FF_LAYER
     if (u_fxPbr[1].y > 0.0)
     {

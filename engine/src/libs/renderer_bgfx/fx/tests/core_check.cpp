@@ -9,6 +9,7 @@
 #include "storm/fx/cutout.hpp"
 #include "storm/fx/capabilities.hpp"
 #include "storm/fx/lamp_shadows.hpp"
+#include "storm/fx/interior_light.hpp"
 #include "storm/fx/sun_fit.hpp"
 #include "storm/fx/town_light.hpp"
 #include "storm/fx/visibility.hpp"
@@ -2290,6 +2291,38 @@ void CheckFixtures()
     CHECK(boxes(all) == std::set<uint32_t>({0, 3, 4, 5, 6})); // without the skip: the lantern and its post too
 }
 
+// A game's interior light: the box turned as that engine turns it, the fade from its faces, and the probes of the
+// hour weighted by their validity, so the filtered sum over the alpha is the mean over the valid probes.
+void CheckInteriorLight()
+{
+    using namespace storm::fx;
+    const auto axes = InteriorBoxAxes({0.0f, 90.0f, 0.0f});
+    CHECK(Near(axes[0].z, -1.0f, 1e-6f) && Near(axes[2].x, 1.0f, 1e-6f) && Near(axes[1].y, 1.0f, 1e-6f));
+    InteriorLight light;
+    light.size = {4.0f, 2.0f, 2.0f};
+    light.blend_distance = 0.5f;
+    CHECK(InteriorCoverage(light, {0.0f, 0.0f, 0.0f}) == 1.0f);
+    CHECK(InteriorCoverage(light, {1.75f, 0.0f, 0.0f}) == 0.5f);
+    CHECK(InteriorCoverage(light, {2.1f, 0.0f, 0.0f}) == 0.0f);
+    light.dims = {2, 1, 1};
+    light.strength = 2.0f;
+    light.directionality = 0.5f;
+    InteriorLight::Probe lit{{0.1f, 0.2f, 0.3f}, {glm::vec3(0.0f), glm::vec3(0.4f), glm::vec3(0.0f)}, true};
+    InteriorLight::Probe wall{{9.0f, 9.0f, 9.0f}, {}, false};
+    light.periods[1] = {lit, wall};
+    light.periods[3] = {lit, lit};
+    CHECK(BuildInteriorLight(light, {1.0f, 0.0f, 0.0f, 0.0f}).empty()); // dawn is not baked
+    const std::vector<float> half = BuildInteriorLight(light, {0.0f, 0.5f, 0.0f, 0.5f});
+    CHECK(half.size() == 2 * 4 * 4);
+    if (half.size() != 2 * 4 * 4)
+        return;
+    // Probe 0, valid in both periods: dc times strength, valid 1; its first band along y times directionality.
+    CHECK(Near(half[0], 0.2f, 1e-6f) && Near(half[3], 1.0f, 1e-6f));
+    CHECK(Near(half[(2 * 2 + 0) * 4 + 1], 0.4f, 1e-6f));
+    // Probe 1, inside a wall by day: only the night's half counts, and its validity says so.
+    CHECK(Near(half[4], 0.1f, 1e-6f) && Near(half[7], 0.5f, 1e-6f));
+}
+
 void CheckLampShadows()
 {
     const LightShape candle_shape = ShapeOfGameLight(15.0f, 0.5f, 0.0f, 1.5f, LightFalloff{});
@@ -3595,6 +3628,7 @@ int main()
     CheckReliefRules();
     CheckFixtures();
     CheckLampShadows();
+    CheckInteriorLight();
     CheckCutout();
     CheckSunFit();
     CheckTownLight();

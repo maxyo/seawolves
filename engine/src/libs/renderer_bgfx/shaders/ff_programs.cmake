@@ -4,37 +4,39 @@
 
 # The product blocks of include/ff_fragment.sh. A family's programs compile FX_FF_<block> for each block it names and
 # nothing else, so the lamps' code is only in the programs of the draws the lamps light.
-set(ff_blocks LAMPS AO TOWN_WALL WET LAYER CAUSTICS)
+set(ff_blocks LAMPS AO TOWN_WALL WET LAYER CAUSTICS INTERIOR)
 
 # name | entry (lit: fs_ff_lit.sc, baked: fs_ff_baked.sc, pbr: fs_ff_pbr.sc) | blocks. A draw takes the narrowest
 # family of its entry that holds every block it reads (src/effects/lighting.cpp ChooseProgram).
 #   lit          lit draws without lamps or the AO volume
-#   lit_lamps    lit draws lit by the place's lamps, outside the AO volume
-#   lit_ao       lit draws in the AO volume (an interior's, with its lamps and the room light)
+#   lit_lamps    lit draws lit by the place's lamps outdoors
+#   lit_interior lit draws in an interior (its lamps, the room light and the AO volume)
 #   baked        baked colours without lamps or the AO volume (a town's walls relit by our sun)
 #   baked_lamps  baked colours relit by the lamps or in the AO volume
 #   pbr          a game's own materials (renderer_bgfx/README.md, "Materials") without lamps or the AO volume
-#   pbr_lamps    a game's own materials lit by the lamps, outside the AO volume
-#   pbr_ao       a game's own materials in the AO volume (an interior's, with its lamps)
+#   pbr_lamps    a game's own materials lit by the lamps outdoors
+#   pbr_interior a game's own materials in an interior: its lamps, the AO volume and the game's interior light
+#                (INTERIOR: the response of its lighting volumes and the light baked into them, ff_interior.sh)
 #   pbr_layer    a game's own layered materials (a mask and three layers over the base), without lamps or the AO volume
-#   pbr_layer_lamps  the layered materials lit by the lamps, outside the AO volume
-#   pbr_layer_ao     the layered materials in the AO volume
-# The caustics under a place's water (CAUSTICS) ride with every lit and pbr family without the AO volume: they take its
-# unit (all 16 are in use with the lamps), so the draws in the AO volume have families of their own.
+#   pbr_layer_lamps  the layered materials lit by the lamps outdoors
+#   pbr_layer_interior  the layered materials in an interior
+# An interior place draws its lit draws and materials through the interior families whatever the options (an AO
+# volume that is off leaves its placeholder at unit 12). The caustics under a place's water (CAUSTICS) ride with the
+# outdoor lit and pbr families: they take the AO volume's unit (all 16 are in use with the lamps).
 # Each family adds 12 programs to the «Высокая» switch (6 axis variants and their opaque twins), so the small blocks
 # (AO, town wall, rain) ride with a family instead of having their own.
 set(ff_families
     "lit|lit|WET,CAUSTICS"
     "lit_lamps|lit|LAMPS,WET,CAUSTICS"
-    "lit_ao|lit|LAMPS,AO,WET"
+    "lit_interior|lit|LAMPS,AO,INTERIOR,WET"
     "baked|baked|TOWN_WALL,WET"
     "baked_lamps|baked|LAMPS,AO,TOWN_WALL,WET"
     "pbr|pbr|WET,CAUSTICS"
     "pbr_lamps|pbr|LAMPS,WET,CAUSTICS"
-    "pbr_ao|pbr|LAMPS,AO,WET"
+    "pbr_interior|pbr|LAMPS,AO,INTERIOR,WET"
     "pbr_layer|pbr|LAYER,WET,CAUSTICS"
     "pbr_layer_lamps|pbr|LAMPS,LAYER,WET,CAUSTICS"
-    "pbr_layer_ao|pbr|LAMPS,AO,LAYER,WET")
+    "pbr_layer_interior|pbr|LAMPS,AO,INTERIOR,LAYER,WET")
 
 # Every family in every combination of the axes, each value "letters|defines". A program is named
 # fs_ff_<family>[_<specular letters><relief letters><shadow letters>]. Linear light and the soft sun filter are

@@ -301,14 +301,17 @@ TEST_CASE("a frame's state")
     CHECK(Evaluate(in).moon_light.z == Approx(0.5f));
     table.rain = {};
 
-    // Indoors only the hour table lights.
+    // Indoors only the hour table lights: its fill multiplies the clear sky of the hour, as outdoors.
     in.sky = false;
     table.hours[13].exposure = 3.0f;
     in.hour = 13.0f;
     const State inside = Evaluate(in);
     CHECK((inside.light_color.x == Approx(0.5f) && inside.exposure == Approx(3.0f)));
     CHECK(inside.haze == 0.0f);
-    CHECK((!inside.grade && inside.sky_fill == glm::vec3(0.0f)));
+    const auto &fill = table.hours[13];
+    CHECK((!inside.grade && inside.ambient == glm::vec3(0.0f) &&
+           inside.sky_fill.x == Approx(fill.ambient_color[0] * fill.ambient_intensity) &&
+           inside.sky_fill.z == Approx(fill.ambient_color[2] * fill.ambient_intensity) && inside.sky_fill.x > 0.0f));
     // Indoors the game's own camera grades, its exposure_ev on the hour's.
     scene_data::ToneMapping aces;
     aces.type = "aces";

@@ -34,7 +34,9 @@ A game that ships `Resource/INI/time_of_day.json` (Caribbean Legend) is evaluate
   lights. Surfaces take the direct light times 10 / pi (`SurfaceLight`: that game's material pass multiplies its sun
   and moon by 10 and divides its diffuse term by pi), the sea takes it as it is. Outdoors the fill multiplies the light of the sky as it is drawn (the cosine-weighted means of the clear sky,
   without its clouds, above and under the horizon, `ResolveSkyFill` in the renderer), tinted by the periods' sky
-  tint, and the ground's bounce the luminance of the light above; indoors, without a sky, a constant irradiance. The
+  tint, and the ground's bounce the luminance of the light above; indoors in a game lit by its hours the place's hour
+  fill multiplies the same clear sky (that engine makes its sky cube indoors too), in the other games a constant
+  irradiance. The
   sky above reaches upward faces, the hazy sky under the horizon and the ground's bounce downward ones; one ambient for faces of every direction (the fixed-function device's, a lit model's flat
   ambient) is a sideways face's, half of each (`SideAmbient`). The exposure is the periods' base
   exposure times two to their camera's `exposure_ev`; the camera's contrast, saturation, white balance, lift, gamma

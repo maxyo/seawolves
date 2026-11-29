@@ -12,8 +12,8 @@ using scene_data::LightingHour;
 using scene_data::Rgb;
 using scene_data::TimeOfDayPeriod;
 
-// Where no sky is drawn (an interior, a place without the time of day) an hourly preset's fill multiplies this
-// irradiance; ours, set by eye on the interiors. Outdoors the fill multiplies the drawn sky's (State::sky_fill).
+// Indoors in a game without the time of day an hourly preset's fill multiplies this irradiance; ours, set by eye on
+// its interiors. Elsewhere the fill multiplies the clear sky's (State::sky_fill).
 constexpr float kPresetFillIrradiance = 0.1f;
 // A game lit by its hours: its material pass's x10 on the sun's and moon's light over its diffuse term's pi
 // (State::surface_scale).
@@ -519,7 +519,19 @@ State Evaluate(const Inputs &in)
     }
     else
     {
-        s.ambient = hour_fill * hour_fill_intensity * kPresetFillIrradiance;
+        if (tod.enabled)
+        {
+            // Indoors that game lights by the clear sky of the hour as outdoors (its sky cube is made indoors too),
+            // times the place's own hour fill; its interior volumes then recolour it (the renderer).
+            const TimeOfDayPeriod p = PeriodAt(tod, h);
+            s.sky_fill = hour_fill * hour_fill_intensity;
+            s.sky_tint = Vec(p.diffuse_sky_tint);
+            s.ground_fill = Vec(p.ground_color) * p.ground_intensity;
+            s.sky_day = Vec(p.sky_day_radiance);
+            s.sky_night = Vec(p.sky_night_radiance);
+        }
+        else
+            s.ambient = hour_fill * hour_fill_intensity * kPresetFillIrradiance;
         s.fill_color = hour_fill;
         s.fill_intensity = hour_fill_intensity;
         s.light_color = hour_sun;

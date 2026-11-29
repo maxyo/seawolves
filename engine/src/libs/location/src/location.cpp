@@ -33,6 +33,7 @@
 #include "land_messages.hpp"
 #include "land_protocol.hpp"
 #include "sea_scene_shore.h"
+#include "storm/scene_data/scene_data.hpp"
 
 #include <fmt/ranges.h>
 #include <spdlog/spdlog.h>
@@ -101,6 +102,98 @@ Location::~Location()
         delete locators[i];
     delete[] sphereVertex;
 }
+
+namespace
+{
+// A file of the game, or nullopt when it has none; said when it cannot be read.
+std::optional<std::string> ReadGameFile(const std::string &file)
+{
+    if (!fio->_FileOrDirectoryExists(file.c_str()))
+        return std::nullopt;
+    char *data = nullptr;
+    uint32_t size = 0;
+    if (!fio->LoadFile(file.c_str(), &data, &size))
+    {
+        spdlog::error("location: {} could not be read", file);
+        return std::nullopt;
+    }
+    const std::unique_ptr<char[]> owned(data);
+    return std::string(data, size);
+}
+
+// The game's own interior light: <folder>_interior_lighting.json beside the models with the probes its
+// .irradiance baked for the volume (Caribbean Legend). Nullopt when the place has none or a file is malformed (said).
+std::optional<storm::fx::InteriorLight> LoadInteriorLight(std::string_view models_dir)
+{
+    namespace sd = storm::scene_data;
+    while (!models_dir.empty() && (models_dir.back() == '\\' || models_dir.back() == '/'))
+        models_dir.remove_suffix(1);
+    if (models_dir.empty())
+        return std::nullopt;
+    const size_t slash = models_dir.find_last_of("\\/");
+    const std::string_view folder = slash == std::string_view::npos ? models_dir : models_dir.substr(slash + 1);
+    const std::string base =
+        "resource\\models\\" + std::string(models_dir) + "\\" + std::string(folder) + "_interior_lighting";
+    const std::optional<std::string> settings = ReadGameFile(base + ".json");
+    if (!settings)
+        return std::nullopt;
+    sd::Report report;
+    const sd::InteriorLighting lighting = sd::ParseInteriorLighting(*settings, report);
+    const std::optional<std::string> baked = ReadGameFile(base + ".irradiance");
+    const sd::InteriorIrradiance grids = baked ? sd::ParseInteriorIrradiance(*baked, report) : sd::InteriorIrradiance{};
+    if (!report.ok())
+    {
+        spdlog::error("location: {}: {}; no interior light", base, report.errors.front());
+        return std::nullopt;
+    }
+    const auto enabled = std::ranges::find(lighting.volumes, true, &sd::InteriorLightingVolume::enabled);
+    if (enabled == lighting.volumes.end())
+        return std::nullopt;
+    if (std::ranges::count(lighting.volumes, true, &sd::InteriorLightingVolume::enabled) > 1)
+        spdlog::error("location: {}: more than one lighting volume; only the first ({}) is drawn", base, enabled->id);
+    const sd::InteriorLightingVolume &volume = *enabled;
+    storm::fx::InteriorLight out;
+    out.center = {volume.position[0], volume.position[1], volume.position[2]};
+    out.size = {volume.size[0], volume.size[1], volume.size[2]};
+    out.axes = storm::fx::InteriorBoxAxes({volume.rotation[0], volume.rotation[1], volume.rotation[2]});
+    out.strength = volume.gi_strength;
+    out.saturation = volume.gi_saturation;
+    out.directionality = volume.gi_directionality;
+    out.blend_distance = volume.blend_distance;
+    out.diffuse = volume.diffuse;
+    out.tint_mix = volume.tint_mix;
+    out.tint = {volume.tint[0], volume.tint[1], volume.tint[2]};
+    out.exposure_ev = volume.exposure_ev;
+    // The probes are laid over the grid's own box, which the bake took from the volume.
+    for (const sd::IrradianceGrid &grid : grids.grids)
+    {
+        if (grid.volume != volume.id)
+            continue;
+        const glm::vec3 center{grid.position[0], grid.position[1], grid.position[2]};
+        const glm::vec3 size{grid.size[0], grid.size[1], grid.size[2]};
+        const auto axes = storm::fx::InteriorBoxAxes({grid.rotation[0], grid.rotation[1], grid.rotation[2]});
+        if (glm::distance(center, out.center) > 0.01f || glm::distance(size, out.size) > 0.01f ||
+            (out.dims[0] && grid.dims != out.dims))
+        {
+            spdlog::error("location: {}: the baked grid of {} (period {}) is not its volume's box: left out", base,
+                          grid.volume, grid.period);
+            continue;
+        }
+        out.axes = axes;
+        out.dims = grid.dims;
+        auto &probes = out.periods[size_t(grid.period)];
+        probes.clear();
+        for (const sd::IrradianceProbe &p : grid.probes)
+            probes.push_back({{p.dc[0], p.dc[1], p.dc[2]},
+                              {glm::vec3{p.l1[0][0], p.l1[0][1], p.l1[0][2]},
+                               glm::vec3{p.l1[1][0], p.l1[1][1], p.l1[1][2]},
+                               glm::vec3{p.l1[2][0], p.l1[2][1], p.l1[2][2]}},
+                              p.valid});
+    }
+    spdlog::info("location: interior light of {} ({} x {} x {} probes)", base, out.dims[0], out.dims[1], out.dims[2]);
+    return out;
+}
+} // namespace
 
 // The share of the place one walks in that lies under a roof, 0..1: from the triangles of the walk patch (by their
 // area; a few hundred of them), at head height, rays straight up and four at 60 degrees above the ground; the share
@@ -251,7 +344,9 @@ void Location::ReportGeometry()
                         &c = ptc.vertex[ptc.triangle[t].i[2]];
         walk.push_back({(a.x + b.x + c.x) / 3.0f, (a.y + b.y + c.y) / 3.0f, (a.z + b.z + c.z) / 3.0f});
     }
-    storm::render::SetEffectsLocationGeometry({id ? id : "", positions, colors, uvs, indices, surfaces, interior, lo, hi, walk});
+    const std::optional<storm::fx::InteriorLight> interior_light = LoadInteriorLight(model.ModelsPath());
+    storm::render::SetEffectsLocationGeometry({id ? id : "", positions, colors, uvs, indices, surfaces, interior, lo, hi,
+                                               walk, interior_light ? &*interior_light : nullptr});
 }
 
 namespace

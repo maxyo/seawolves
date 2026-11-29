@@ -26,7 +26,7 @@ namespace
 bool holds(const FfBlocks &has, const FfBlocks &needs)
 {
     return (has.lamps || !needs.lamps) && (has.ao || !needs.ao) && (has.town_wall || !needs.town_wall) &&
-           (has.wet || !needs.wet) && (has.layer || !needs.layer);
+           (has.wet || !needs.wet) && (has.layer || !needs.layer) && (has.interior || !needs.interior);
 }
 
 const effects::FfProgramRow *row_of(const effects::FfProgram &program)
@@ -51,11 +51,14 @@ TEST_CASE("every draw's program is the narrowest embedded one, and every program
     std::set<std::string> chosen;
     // A game's own material, layered or not: the pbr entry's narrowest family, with the highlights, the normal map
     // or none, the sun shadow or none.
-    for (int bits = 0; bits < 8; ++bits)
+    for (int bits = 0; bits < 16; ++bits)
         for (uint8_t relief = 0; relief <= 1; ++relief)
             for (const bool shadow : {false, true})
             {
-                const FfBlocks needs{.lamps = (bits & 1) != 0, .ao = (bits & 2) != 0, .layer = (bits & 4) != 0};
+                const FfBlocks needs{.lamps = (bits & 1) != 0,
+                                     .ao = (bits & 2) != 0,
+                                     .layer = (bits & 4) != 0,
+                                     .interior = (bits & 8) != 0};
                 const effects::FfChoice choice = effects::ChooseProgram(
                     {.lit = true, .pbr = true, .needs = needs, .specular = true, .relief = relief, .shadow = shadow});
                 const effects::FfProgramRow *row = row_of(choice.program);
@@ -65,9 +68,12 @@ TEST_CASE("every draw's program is the narrowest embedded one, and every program
                 const effects::FfFamilyRow &family = effects::kFfFamilyRows[size_t(choice.program.family)];
                 CHECK(family.pbr);
                 CHECK(holds(family.blocks, needs));
-                // The caustics under a place's water reach every material outside the AO volume, whose unit they take
-                // (a harbour's ground is lit by the town's lamps).
-                CHECK(family.blocks.caustics == !needs.ao);
+                // The caustics under a place's water reach every material outdoors, outside the AO volume, whose unit
+                // they take (a harbour's ground is lit by the town's lamps). An interior place draws through the
+                // interior families whatever its options: the AO volume's unit is there with the game's interior light.
+                CHECK(family.blocks.caustics == !(needs.ao || needs.interior));
+                if (needs.interior)
+                    CHECK((family.blocks.interior && family.blocks.ao));
                 for (const effects::FfFamilyRow &other : effects::kFfFamilyRows)
                     if (other.pbr && holds(other.blocks, needs))
                         CHECK_FALSE((holds(family.blocks, other.blocks) && !holds(other.blocks, family.blocks)));
@@ -91,7 +97,8 @@ TEST_CASE("every draw's program is the narrowest embedded one, and every program
                                         const FfBlocks needs{.lamps = (bits & 1) != 0,
                                                              .ao = (bits & 2) != 0,
                                                              .town_wall = (bits & 4) != 0,
-                                                             .wet = (bits & 8) != 0};
+                                                             .wet = (bits & 8) != 0,
+                                                             .interior = lit && interior};
                                         if (lit && needs.town_wall)
                                             continue; // a lit draw is never a town wall (Lighting::prepare)
                                         const effects::DrawFacts facts{.lit = lit,
@@ -122,7 +129,9 @@ TEST_CASE("every draw's program is the narrowest embedded one, and every program
                                         // A lit draw (characters, objects without a material) under a place's water
                                         // takes the caustics outside the AO volume, as a material does.
                                         if (lit)
-                                            CHECK(family.blocks.caustics == !needs.ao);
+                                            CHECK(family.blocks.caustics == !(needs.ao || needs.interior));
+                                        if (needs.interior)
+                                            CHECK((family.blocks.interior && family.blocks.ao));
                                         for (const effects::FfFamilyRow &other : effects::kFfFamilyRows)
                                             if (other.lit == lit && !other.pbr && !other.room &&
                                                 holds(other.blocks, needs))

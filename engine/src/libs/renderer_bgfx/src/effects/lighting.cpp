@@ -226,10 +226,10 @@ FfChoice ChooseProgram(const DrawFacts &facts)
 {
     const auto contains = [](const FfBlocks &has, const FfBlocks &needs) {
         return (has.lamps || !needs.lamps) && (has.ao || !needs.ao) && (has.town_wall || !needs.town_wall) &&
-               (has.wet || !needs.wet) && (has.layer || !needs.layer);
+               (has.wet || !needs.wet) && (has.layer || !needs.layer) && (has.interior || !needs.interior);
     };
     const auto holds = [&](const FfBlocks &has) { return contains(has, facts.needs); };
-    const auto width = [](const FfBlocks &b) { return b.lamps + b.ao + b.town_wall + b.wet + b.layer; };
+    const auto width = [](const FfBlocks &b) { return b.lamps + b.ao + b.town_wall + b.wet + b.layer + b.interior; };
     std::optional<size_t> narrowest, widest;
     for (size_t f = 0; f < kFfFamilyRows.size(); ++f)
     {
@@ -698,13 +698,15 @@ void Lighting::classify_draw(DrawPrep &p)
     // baked location geometry (which then takes the baked variant) and lit models. The first receiver of a frame
     // gives the lamps around its camera their slots.
     p.picture = device.back_color ? device.back_color->store.get() : nullptr;
-    if (lamps_.enabled() && lighting_ && layout.has_normal && target && target == p.picture)
+    if (lighting_ && layout.has_normal && target && target == p.picture)
     {
         const D3DMATRIX &v = device.s.view;
         glm::vec3 eye{}; // absolute, like the lamps
         for (int j = 0; j < 3; ++j)
             eye[j] = origin_[j] - (v.m[3][0] * v.m[j][0] + v.m[3][1] * v.m[j][1] + v.m[3][2] * v.m[j][2]);
-        p.lamp_on = lamps_.prepare(const_cast<shim::Device &>(device), eye, casters_, shadow_casters_);
+        interior_.set_eye(eye);
+        if (lamps_.enabled())
+            p.lamp_on = lamps_.prepare(const_cast<shim::Device &>(device), eye, casters_, shadow_casters_);
     }
     p.baked = !p.lit_state && p.lamp_on;
 }
@@ -853,6 +855,7 @@ void Lighting::set_environment(const environment::State &state)
 {
     environment_ = state;
     environment_set_ = true;
+    interior_.set_periods(state.periods);
     sway_time_ = static_cast<float>(std::fmod(
         std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(), kSwaySeconds));
 }
@@ -1319,7 +1322,11 @@ void Lighting::finish_lit(DrawPrep &p, const DrawLights &lights, int relief, int
     }
     choose_program(p, {.lit = true,
                        .pbr = draw.pbr,
-                       .needs = {.lamps = draw.lamps, .ao = draw.ao, .wet = p.wet, .layer = draw.layer},
+                       .needs = {.lamps = draw.lamps,
+                                 .ao = draw.ao,
+                                 .wet = p.wet,
+                                 .layer = draw.layer,
+                                 .interior = lamps_.interior()},
                        .specular = specular,
                        .relief = static_cast<uint8_t>(relief),
                        .shadow = draw.shadow_variant});
@@ -1819,6 +1826,8 @@ void Lighting::submit(const FfDraw &draw)
                     : draw.shadow_variant ? LampShadows::SunUnit::Bound
                                           : LampShadows::SunUnit::Free,
                     draw.aggregate_lamps, draw.aggregate_lamp_overrides);
+    if (blocks.interior)
+        interior_.bind();
     if (!bgfx::isValid(s_aggregate_))
         s_aggregate_ = bgfx::createUniform("s_fxAggregate", bgfx::UniformType::Sampler);
     if (!bgfx::isValid(aggregate_open_))
@@ -2166,6 +2175,7 @@ void Lighting::shutdown()
     shadows_.shutdown();
     town_light_.shutdown();
     lamps_.shutdown();
+    interior_.shutdown();
     casters_.shutdown();
     halos_.Shutdown();
     if (bgfx::isValid(ao_open_))

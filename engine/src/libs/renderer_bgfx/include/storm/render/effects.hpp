@@ -12,6 +12,7 @@
 #include "storm/render/effects_halo.hpp"
 #include "storm/render/sway.hpp"
 #include "storm/fx/aggregate_light.hpp"
+#include "storm/fx/interior_light.hpp"
 #include "storm/fx/sky_model.hpp"
 
 #include <storm_glm.h>
@@ -359,6 +360,9 @@ struct EffectsLocationGeometry
     // Points on the floor where one walks (from the walk patch, a few hundred): the AO volume is measured against
     // what that floor sees, so a narrow place does not go dark as a whole.
     std::span<const glm::vec3> walk;
+    // The game's own interior light (fx::InteriorLight: its files beside the models), alive during the call; null
+    // when the place ships none.
+    const fx::InteriorLight *interior_light = nullptr;
 };
 void SetEffectsLocationGeometry(const EffectsLocationGeometry &geometry);
 // The foliage of a land place on «Высокая»: its trees as still casters of the sun's static layer (positions, uvs,
