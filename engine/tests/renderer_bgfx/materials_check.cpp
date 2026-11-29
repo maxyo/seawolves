@@ -171,6 +171,7 @@ class Harness
     float wind = 0.0f;      // the environment's wind speed, blowing along the picture's x
     float uv0_shift = 0.0f; // added to the first texture coordinates' u (the second ones run 0..1 over the quad)
     std::array<uint32_t, 2> columns{kSize / 4, 3 * kSize / 4}; // of the picture the mean takes
+    std::array<uint32_t, 2> rows{kSize / 4, 3 * kSize / 4};
     std::function<void(Device &)> during; // within the frame, after the clear (side views of the effects)
 
     // A layered material's picture once its arrays are there (asked for by the first draw, made on a worker).
@@ -270,7 +271,7 @@ class Harness
         check(readback_->LockRect(&locked, nullptr, D3DLOCK_READONLY), "LockRect(readback)");
         Mean mean;
         uint32_t n = 0;
-        for (uint32_t y = kSize / 4; y < 3 * kSize / 4; ++y)
+        for (uint32_t y = rows[0]; y < rows[1]; ++y)
             for (uint32_t x = columns[0]; x < columns[1]; ++x, ++n)
             {
                 const uint8_t *p = static_cast<uint8_t *>(locked.pBits) + y * locked.Pitch + x * 4; // B, G, R, A
