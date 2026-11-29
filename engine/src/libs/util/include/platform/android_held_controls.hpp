@@ -22,9 +22,11 @@ namespace storm::android
 // input (cancelAndroidCombatInput: lifecycle, screen, UI loss) or the guard failing (the
 // gameplay no longer binds the control or the player cannot act): events, never a clock, so a slow UI
 // frame or an unrelated state change does not let go of a held helm.
-inline constexpr std::array<std::string_view, 7> HeldControlNames{
-    "Ship_TurnLeft",    "Ship_TurnRight",    "WMapShipSailUp",  "WMapShipSailDown",
-    "WMapShipTurnLeft", "WMapShipTurnRight", "WMapCameraSwitch"};
+// CannonTargetSwitch and ShowQuestTracker are polled by the engine (the aim, the land interface), so their tap is a
+// short hold too; ChrSprint is held as its key is.
+inline constexpr std::array<std::string_view, 10> HeldControlNames{
+    "Ship_TurnLeft",     "Ship_TurnRight",   "WMapShipSailUp",     "WMapShipSailDown", "WMapShipTurnLeft",
+    "WMapShipTurnRight", "WMapCameraSwitch", "CannonTargetSwitch", "ShowQuestTracker", "ChrSprint"};
 class HeldControls
 {
     struct Held

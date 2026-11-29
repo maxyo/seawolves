@@ -151,6 +151,11 @@ struct GameplayContext
     bool location = false; // a land location is loaded (land: its interface is started too)
     std::optional<bool> nativeFight;
 };
+// The sea's control groups: the ship camera, the deck and Caribbean Legend's aiming camera (SailingFire).
+inline bool seaGroup(std::string_view group)
+{
+    return group == "Sailing1Pers" || group == "Sailing3Pers" || group == "SailingFire";
+}
 inline std::string_view gameplayMode(const GameplayContext &context)
 {
     if (context.blocked)
@@ -158,9 +163,7 @@ inline std::string_view gameplayMode(const GameplayContext &context)
     if (context.worldmap)
         return context.group == "WorldMapControls" ? "worldmap" : "unknown";
     if (context.sea)
-        return context.group == "Sailing1Pers" || context.group == "Sailing3Pers"
-                   ? (context.naval ? "naval" : "sailing")
-                   : "unknown";
+        return seaGroup(context.group) ? (context.naval ? "naval" : "sailing") : "unknown";
     if (!context.land || !context.nativeFight.has_value())
         return "unknown";
     if (context.group == "PrimaryLand" || context.group == "FightModeControls")
@@ -176,7 +179,7 @@ inline std::string_view gameplayBlocked(const GameplayContext &context)
     if (context.worldmap)
         return context.group == "WorldMapControls" ? "" : "group";
     if (context.sea)
-        return context.group == "Sailing1Pers" || context.group == "Sailing3Pers" ? "" : "group";
+        return seaGroup(context.group) ? "" : "group";
     if (!context.land)
         return context.location ? "no-land-interface" : "no-scene";
     if (!context.nativeFight.has_value())
@@ -330,10 +333,11 @@ class GameplayState
     // Control Activation handler takes are activated this way; held and polled ones go through HeldControls.
     bool offer(const storm::ui::hud::GameplayControl &tap)
     {
-        static constexpr std::string_view kActivated[] =
-            {"Ship_Fire",   "Sea_CameraSwitch", "hk_charge1",  "hk_charge2",
-             "hk_charge3",  "hk_charge4",       "TimeScaleX1", "TimeScaleX2",
-             "TimeScaleX4", "TimeScaleX8",      "TelescopeIn", "TelescopeOut"}; // the spyglass: raise, lower (main.cpp)
+        static constexpr std::string_view kActivated[] = {
+            "Ship_Fire",      "Sea_CameraSwitch", "hk_charge1",  "hk_charge2",  "hk_charge3",
+            "hk_charge4",     "TimeScaleX1",      "TimeScaleX2", "TimeScaleX4", "TimeScaleX8",
+            "TelescopeIn",    "TelescopeOut",  // the spyglass: raise, lower (main.cpp)
+            "FireCamera_Set", "CannonsRange"}; // the aiming camera and the range outlines (Caribbean Legend)
         if (tap.revision != revision_ ||
             (std::find(std::begin(kActivated), std::end(kActivated), tap.control) == std::end(kActivated) &&
              !shipAbilityControl(tap.control)) ||

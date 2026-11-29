@@ -126,6 +126,13 @@ inline GameplaySnapshot readGameplaySnapshot(bool ready)
                               "Sea_CameraSwitch", "hk_charge1", "hk_charge2", "hk_charge3", "hk_charge4",
                               "BICommandsActivate", "BIFastCommand", "DeckCamera_Forward", "DeckCamera_Backward"})
                 add(name); // walking: first person (Sailing1Pers) only
+            // Caribbean Legend's aiming camera: FireCamera_Turn_V is bound in it alone (SailingFire), so it marks it.
+            for (auto name : {"FireCamera_Set", "FireCamera_Turn_V", "CannonsRange"})
+                add(name);
+            // The aim takes a target switch only when the scripts allow it now (the event the aim itself asks).
+            if (VDATA *allowed = core.Event("CannonAim_CanUseControl", "s", "CannonTargetSwitch");
+                allowed && allowed->GetInt() != 0)
+                add("CannonTargetSwitch");
             // The scripts raise the telescope only with a spyglass equipped (Telescope_Request reads
             // equip.spyglass in every supported script set): without one the spyglass is not offered,
             // instead of a button the scripts silently ignore.
@@ -136,9 +143,9 @@ inline GameplaySnapshot readGameplaySnapshot(bool ready)
         }
         else
         {
-            for (auto name :
-                 {"ChrForward", "ChrBackward", "ChrStrafeLeft", "ChrStrafeRight", "ChrFightMode", "ChrRun",
-                  "LICommandsActivate", "BIFastCommand", "BOAL_UsePotion", "ChrAction", "ChrSwitchFightMode"})
+            for (auto name : {"ChrForward", "ChrBackward", "ChrStrafeLeft", "ChrStrafeRight", "ChrFightMode", "ChrRun",
+                              "LICommandsActivate", "BIFastCommand", "BOAL_UsePotion", "ChrAction",
+                              "ChrSwitchFightMode", "ShowQuestTracker", "ChrSprint"})
                 add(name);
             // The aim and its shot exist where the game's scripts create them (a game with a musket mode).
             if (out.mode == "melee")

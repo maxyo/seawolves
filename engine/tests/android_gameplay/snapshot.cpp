@@ -8,6 +8,7 @@
 #include <catch2/catch.hpp>
 
 #include <algorithm>
+#include <optional>
 
 static storm::test::FakeCore fake;
 Core &core = fake;
@@ -40,6 +41,13 @@ struct Game
 
     Game()
     {
+        fake.messageEvent = [this](std::string_view name, MESSAGE &) -> VDATA * {
+            REQUIRE(name == "CannonAim_CanUseControl");
+            if (!aimAllows)
+                return nullptr;
+            aimAnswer = &scripts.integer("aimAllows", *aimAllows);
+            return aimAnswer;
+        };
         fake.entities = {{"Player", player}, {"location", location}};
         fake.entityAttributes = {{player, &hero}};
         fake.message = [this](entid_t to, const std::vector<std::string> &arguments) -> uint64_t {
@@ -61,11 +69,15 @@ struct Game
             group.CreateAttribute(std::string(name) == "PrimaryLand" ? "ChrAction" : "ChrAttackBase");
         }
     }
+    // The scripts' answer to CannonAim_CanUseControl (no handler: no answer, as in a game without the aim).
+    std::optional<int> aimAllows;
+    DATA *aimAnswer = nullptr;
     ~Game()
     {
+        fake.messageEvent = nullptr;
         for (const char *name :
              {"Characters", "InterfaceStates", "objControlsState", "objLandInterface", "BattleInterface",
-              "nMainCharacterIndex", "curKeyGroupName", "bLandInterfaceStart", "dialogRun", "bSeaActive"})
+              "nMainCharacterIndex", "curKeyGroupName", "bLandInterfaceStart", "dialogRun", "bSeaActive", "aimAllows"})
             scripts.remove(name);
         fake.entityLists.clear();
         fake.entityPointers.clear();
@@ -226,6 +238,45 @@ TEST_CASE("at sea the spyglass is offered only with a spyglass equipped")
     sailing = Game::read();
     CHECK(offers(sailing, "TelescopeIn"));
     CHECK(offers(sailing, "TelescopeOut"));
+}
+
+TEST_CASE("the aiming camera keeps the sea controls; the target switch only while the scripts allow it")
+{
+    Game game;
+    storm::test::Codec codec;
+    ATTRIBUTES shipType(codec);
+    storm::test::FakeShip ship(20, &game.hero, &shipType);
+    fake.entityLists["ship"] = {20};
+    fake.entityPointers[20] = &ship;
+    game.scripts.integer("bSeaActive", 1);
+    auto &aim = game.groups.CreateAttribute("SailingFire");
+    for (const char *control :
+         {"Ship_Fire", "FireCamera_Set", "FireCamera_Turn_V", "CannonsRange", "CannonTargetSwitch"})
+        aim.CreateAttribute(control);
+    game.group("SailingFire");
+    auto aiming = Game::read();
+    CHECK(aiming.mode == "sailing");
+    for (const char *control : {"Ship_Fire", "FireCamera_Set", "FireCamera_Turn_V", "CannonsRange"})
+        CHECK(offers(aiming, control));
+    CHECK_FALSE(offers(aiming, "CannonTargetSwitch")); // no answer: a game without the aim's event
+    game.aimAllows = 0;
+    CHECK_FALSE(offers(Game::read(), "CannonTargetSwitch"));
+    game.aimAllows = 1;
+    CHECK(offers(Game::read(), "CannonTargetSwitch"));
+}
+
+TEST_CASE("the sprint and the quest tracker are offered where the land group binds them")
+{
+    Game game;
+    const auto plain = Game::read(); // a game whose land binds neither (the older games)
+    CHECK_FALSE(offers(plain, "ChrSprint"));
+    CHECK_FALSE(offers(plain, "ShowQuestTracker"));
+    auto &land = *game.groups.GetAttributeClass("PrimaryLand");
+    land.CreateAttribute("ChrSprint");
+    land.CreateAttribute("ShowQuestTracker");
+    const auto newer = Game::read();
+    CHECK(offers(newer, "ChrSprint"));
+    CHECK(offers(newer, "ShowQuestTracker"));
 }
 
 TEST_CASE("the input belongs to the hero in this place")

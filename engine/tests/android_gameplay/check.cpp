@@ -58,6 +58,8 @@ int main()
         sea.sea = true;
         sea.group = "Sailing1Pers"; // the deck camera
         assert(gameplayBlocked(sea) == "" && gameplayMode(sea) == "sailing");
+        sea.group = "SailingFire"; // Caribbean Legend's aiming camera keeps the sea HUD
+        assert(gameplayBlocked(sea) == "" && gameplayMode(sea) == "sailing");
         sea.group = "BattleInterfaceControls";
         assert(gameplayBlocked(sea) == "group");
         GameplayContext map;
