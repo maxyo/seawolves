@@ -7,6 +7,7 @@
 #include "shared/interface/messages.h"
 #include "xdefines.h"
 
+#include <charconv>
 #include <cstdio>
 #include <optional>
 #include <string>
@@ -14,7 +15,9 @@
 #include <vector>
 
 // What the touch UI gets of a table node (CXI_TABLE) on the screen `screen`: one "choice" widget per row with drawable
-// content, its cells and the header row; or one "table" widget when no row has content.
+// content, its cells and the header row; or one "table" widget when no row has content. A table that selects cells
+// (iscolselect: Caribbean Legend's colonies, two to a row) offers "cell" (value: the column from 1) and says the
+// column selected in its selected row's context `column`.
 template <class Table>
 void MobileTableCollect(const Table &t, std::string_view screen, std::vector<MobileWidget> &widgets)
 {
@@ -115,7 +118,11 @@ void MobileTableCollect(const Table &t, std::string_view screen, std::vector<Mob
             widget.actions.push_back("select");
             if (t.CheckCommandUsed(ACTION_ACTIVATE) || t.CheckCommandUsed(ACTION_MOUSEDBLCLICK))
                 widget.actions.push_back("activate");
+            if (t.m_bDoColsSelect)
+                widget.actions.push_back("cell");
         }
+        if (t.m_bDoColsSelect && row == t.m_nSelectIndex && t.m_nSelectColIndex >= 0)
+            widget.context["column"] = std::to_string(t.m_nSelectColIndex + 1);
         bool hasContent = false;
         for (int col = 0; col < t.m_nColQuantity; ++col)
         {
@@ -143,9 +150,10 @@ void MobileTableCollect(const Table &t, std::string_view screen, std::vector<Mob
     }
 }
 
-// A touch action on row `index` of a table node: "select", "activate" or "dispatch" with the row's identity. An
-// activation is queued in `actions` as a dispatch, applied after the selection callback has run. A refusal says which
-// condition failed in t.mobileRefusal_ (logged by XINTERFACE).
+// A touch action on row `index` of a table node: "select", "activate" or "dispatch" with the row's identity, or "cell"
+// with a column (from 1) of a table that selects cells. An activation is queued in `actions` as a dispatch, applied
+// after the selection callback has run. A refusal says which condition failed in t.mobileRefusal_ (logged by
+// XINTERFACE).
 template <class Table, class Actions> bool MobileTableApply(Table &t, const storm::ui::Action &action, Actions &actions)
 {
     const int index = action.index;
@@ -173,6 +181,32 @@ template <class Table, class Actions> bool MobileTableApply(Table &t, const stor
     const bool leased = storm::mobile::LeasedTableIdentityRequired(screen, t.m_nodeName);
     if (leased && id.empty())
         return refuse(key + " has no identity");
+    // A mouse selection focuses the table before TableSelectChange, and scripts depend on
+    // it: shipyard's ProcessFrame resets the chosen offer while SHIPS_SCROLL is current,
+    // transfer_main's hides the cargo arrows (B_LEFT / B_RIGHT) unless TABLE_LIST is.
+    // A tap is the mouse click the scripts know: after its selection the table raises OnTableClick (Caribbean Legend's
+    // store enables its amount window there), on the column tapped. The name is copied first: the selection's script
+    // may rebuild the table.
+    const auto selectLine = [&t, index](int column) {
+        core.Send_Message(g_idInterface, "ls", MSG_INTERFACE_NEW_CURRENT_NODE, t.m_nodeName);
+        const std::string node = t.m_nodeName;
+        t.SetTopIndexForSelect(index);
+        t.SelectLine(index);
+        core.Event("OnTableClick", "sll", node.c_str(), index, column);
+        return true;
+    };
+    if (action.verb == "cell")
+    {
+        // The column is set before the line so that TableSelectChange and OnTableClick carry the cell tapped once.
+        if (!t.m_bDoColsSelect || leased)
+            return refuse("the table does not select cells");
+        int column = 0;
+        const char *end = action.value.data() + action.value.size();
+        if (std::from_chars(action.value.data(), end, column).ptr != end || column < 1 || column > t.m_nColQuantity)
+            return refuse("'" + action.value + "' is no column of the table's " + std::to_string(t.m_nColQuantity));
+        t.m_nSelectColIndex = column - 1;
+        return selectLine(column);
+    }
     const bool same = action.value == id || (!leased && action.value.empty() && action.verb == "select");
     const bool select = same && action.verb == "select";
     const bool activate = same && action.verb == "activate";
@@ -199,16 +233,5 @@ template <class Table, class Actions> bool MobileTableApply(Table &t, const stor
         next.request = 0;
         actions.push_front(std::move(next));
     }
-    // A mouse selection focuses the table before TableSelectChange, and scripts depend on
-    // it: shipyard's ProcessFrame resets the chosen offer while SHIPS_SCROLL is current,
-    // transfer_main's hides the cargo arrows (B_LEFT / B_RIGHT) unless TABLE_LIST is.
-    core.Send_Message(g_idInterface, "ls", MSG_INTERFACE_NEW_CURRENT_NODE, t.m_nodeName);
-    // A tap is the mouse click the scripts know: after its selection the table raises OnTableClick (Caribbean Legend's
-    // store enables its amount window there), on the first column. The name is copied first: the selection's script
-    // may rebuild the table.
-    const std::string node = t.m_nodeName;
-    t.SetTopIndexForSelect(index);
-    t.SelectLine(index);
-    core.Event("OnTableClick", "sll", node.c_str(), index, 1);
-    return true;
+    return selectLine(1);
 }

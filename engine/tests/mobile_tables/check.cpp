@@ -56,7 +56,8 @@ struct Strings
 struct Table
 {
     const char *m_nodeName = "TABLE_LIST";
-    int m_nLineQuantity = 2, m_nColQuantity = 3, m_nSelectIndex = 0;
+    int m_nLineQuantity = 2, m_nColQuantity = 3, m_nSelectIndex = 0, m_nSelectColIndex = 0;
+    bool m_bDoColsSelect = false;
     struct
     {
         int top = 0, left = 0;
@@ -71,9 +72,12 @@ struct Table
     void SetTopIndexForSelect(int)
     {
     }
+    std::vector<std::string> *selections = nullptr;
     void SelectLine(int row)
     {
         m_nSelectIndex = row;
+        if (selections)
+            selections->push_back(std::to_string(row + 1) + "," + std::to_string(m_nSelectColIndex + 1));
     }
     void DoAction(int, bool &, bool)
     {
@@ -92,8 +96,9 @@ struct Fixture
     Table table;
     std::string screen = "test_screen";
     std::deque<storm::ui::Action> actions;
-    std::vector<std::string> focused; // MSG_INTERFACE_NEW_CURRENT_NODE targets
-    std::vector<std::string> clicks;  // the events raised (their arguments go unread)
+    std::vector<std::string> focused;  // MSG_INTERFACE_NEW_CURRENT_NODE targets
+    std::vector<std::string> clicks;   // the events raised (their arguments go unread)
+    std::vector<std::string> selected; // "row,column" of each selection, as TableSelectChange would carry it
 
     Fixture()
     {
@@ -105,6 +110,7 @@ struct Fixture
             return 0;
         };
         fake.event = [this](std::string_view name) { clicks.emplace_back(name); };
+        table.selections = &selected;
     }
     ~Fixture()
     {
@@ -584,4 +590,41 @@ TEST_CASE("an atlas row is its map item, never a bare position")
     map->SetAttribute("index", "512");
     CHECK(storm::mobile::LeasedTableIdentityRequired("mapview", "TABLE_MAPS"));
     CHECK(storm::mobile::InterfaceTableRowId("mapview", "TABLE_MAPS", map, &f.root) == "mapview:item:512");
+}
+
+TEST_CASE("a table that selects cells takes a tapped cell's column and says the one selected")
+{
+    Fixture f;
+    auto *table = f.root.CreateAttribute("TABLE_COLONIES", nullptr);
+    for (const char *row : {"tr1", "tr2"})
+    {
+        auto *line = table->CreateAttribute(row, nullptr);
+        line->CreateAttribute("td1", nullptr)->SetAttribute("str", "West");
+        line->CreateAttribute("td2", nullptr)->SetAttribute("str", "East");
+    }
+    f.table.m_nodeName = "TABLE_COLONIES";
+    f.table.m_nColQuantity = 2;
+    CHECK(f.collect()[0].actions == std::vector<std::string>{"select", "activate"});
+    CHECK_FALSE(f.apply(0, "cell", "2"));
+    CHECK(f.table.mobileRefusal_ == "the table does not select cells");
+
+    f.table.m_bDoColsSelect = true;
+    auto rows = f.collect();
+    CHECK(rows[0].actions == std::vector<std::string>{"select", "activate", "cell"});
+    CHECK(rows[0].context.at("column") == "1");
+    CHECK(rows[1].context.empty());
+    for (const char *bad : {"0", "3", "", "1x", "-1"})
+    {
+        INFO(bad);
+        CHECK_FALSE(f.apply(1, "cell", bad));
+    }
+    CHECK(f.selected.empty());
+    CHECK(f.apply(1, "cell", "2"));
+    // One selection, already on the cell tapped, then the click.
+    CHECK(f.selected == std::vector<std::string>{"2,2"});
+    CHECK(f.clicks == std::vector<std::string>{"OnTableClick"});
+    CHECK(f.focused == std::vector<std::string>{"TABLE_COLONIES"});
+    rows = f.collect();
+    CHECK(rows[0].context.empty());
+    CHECK(rows[1].context.at("column") == "2");
 }
