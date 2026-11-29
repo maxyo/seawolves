@@ -31,6 +31,13 @@ int32_t Character::PriorityMode() const
 bool Character::ChangeFightMode(FightMode mode, bool given, bool playAni)
 {
     UpdateWeapons();
+    // The raised gun goes down at once for a mode change; any other clip waits
+    if (priorityAction.name && aim.step() == AimStep::aiming)
+    {
+        ResetAim();
+        if (fightMode == FightMode::blade)
+            core.Send_Message(blade, "l", MSG_BLADE_GUNBELT);
+    }
     if (lockFightMode || isSwim || priorityAction.name)
         return IsFight();
     if (mode == fightMode)

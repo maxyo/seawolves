@@ -425,8 +425,9 @@ void FightRules::ResetFireEvent(MESSAGE &message, LandEventLayout layout, const 
 {
     if (layout == LandEventLayout::Legacy)
         message.Reset("iifl", r.attacker, r.enemy, r.kDist, static_cast<int32_t>(r.hit));
-    else // aiming time -1: the shot was not aimed (this engine has no aiming); no head shots
-        message.Reset("iiflfl", r.attacker, r.enemy, r.kDist, static_cast<int32_t>(r.hit), -1.0f, int32_t{0});
+    else
+        message.Reset("iiflfl", r.attacker, r.enemy, r.kDist, static_cast<int32_t>(r.hit), r.aimTime,
+                      static_cast<int32_t>(r.headShot));
 }
 
 BlockTime BlockTimeRange(float fightLevel, const DefenceTuning &t)

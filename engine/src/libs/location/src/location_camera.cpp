@@ -356,6 +356,7 @@ void LocationCamera::Realize(uint32_t delta_time)
         }
         isTeleport = false;
     }
+    ApplyAimView(dltTime);
     auto realPos = camPos;
     auto *sb = static_cast<SEA_BASE *>(core.GetEntityPointer(sea));
     if (sb && wmode != cwm_free && location->IsSwimming())
@@ -536,8 +537,7 @@ uint64_t LocationCamera::ProcessMessage(MESSAGE &message)
         return 0;
     }
     case -5:
-        message.String();
-        storm::location::ReportWithoutEffect("location camera view mode (-5)", "the view modes are not run");
+        SetViewMode(message.String());
         return 1;
     case -8: // turn the follow camera to the character's direction
         if (wmode == cwm_follow && character)
@@ -550,6 +550,65 @@ uint64_t LocationCamera::ProcessMessage(MESSAGE &message)
     }
 
     return 0;
+}
+
+void LocationCamera::SetViewMode(const std::string &mode)
+{
+    if (storm::iEquals(mode, "sync"))
+        viewMode = ViewMode::sync;
+    else if (storm::iEquals(mode, "free"))
+        viewMode = ViewMode::free;
+    else if (storm::iEquals(mode, "aim"))
+        viewMode = ViewMode::aim;
+    else if (storm::iEquals(mode, "fpv"))
+        viewMode = ViewMode::fpv;
+    else if (storm::iEquals(mode, "target"))
+    {
+        viewMode = ViewMode::target;
+        storm::location::ReportNotImplemented("the location camera's target view", "it (the follow view is kept)");
+    }
+    else
+        return storm::location::ReportUnknownCommand("location camera view mode", mode);
+    // The first-person view is the follow camera's look mode; free and sync are its ordinary view
+    isLookMode = viewMode == ViewMode::fpv;
+}
+
+// The aim view: nearer by kAimRadius, the shooter to one side by the offsets, the preset's field of view
+// (locCamera.AimingMusket / AimingPistol; the compiled defaults of Caribbean Legend's engine when absent).
+void LocationCamera::ApplyAimView(float dltTime)
+{
+    // Ours: the time the original takes to blend into the aim view is not read from it
+    constexpr float kBlendPerSecond = 5.0f;
+    const bool on = viewMode == ViewMode::aim && wmode == cwm_follow && character;
+    const float before = aimBlend;
+    aimBlend = std::clamp(aimBlend + (on ? dltTime : -dltTime) * kBlendPerSecond, 0.0f, 1.0f);
+    if (aimBlend <= 0.0f)
+    {
+        if (before > 0.0f)
+            rs->SetPerspective(cameraPerspective);
+        return;
+    }
+    const bool musket = character && character->GetFightMode() == storm::location::FightMode::musket;
+    struct Preset
+    {
+        float kRadius, perspective, offsetX, offsetY, offsetZ;
+    };
+    const Preset compiled = musket ? Preset{0.35f, 1.285f, 0.64f, 0.15f, 0.45f} : Preset{0.5f, 1.285f, 0.64f, 0.25f, 0.0f};
+    const ATTRIBUTES *a =
+        AttributesPointer ? AttributesPointer->FindAClass(AttributesPointer, musket ? "AimingMusket" : "AimingPistol")
+                          : nullptr;
+    const auto read = [a](const char *name, float fallback) { return a ? a->GetAttributeAsFloat(name, fallback) : fallback; };
+    const Preset p{read("kAimRadius", compiled.kRadius), read("perspective", compiled.perspective),
+                   read("offsetX", compiled.offsetX), read("offsetY", compiled.offsetY), read("offsetZ", compiled.offsetZ)};
+    const float b = aimBlend;
+    const glm::vec3 view = lookTo - camPos;
+    const glm::vec3 forward = storm::math::normalizeOrZero(glm::vec3(view.x, 0.0f, view.z));
+    const glm::vec3 right(forward.z, 0.0f, -forward.x);
+    camPos = lookTo - view * (1.0f + (p.kRadius - 1.0f) * b);
+    const glm::vec3 shift = (right * p.offsetX + glm::vec3(0.0f, p.offsetY, 0.0f) + forward * p.offsetZ) * b;
+    camPos += shift;
+    lookTo += shift;
+    rs->SetPerspective(cameraPerspective + (p.perspective - cameraPerspective) * b);
 }
 
 // Changing an attribute
@@ -600,7 +659,6 @@ void LocationCamera::ExecuteLook(float dltTime)
     lookTo.z = camPos.z + cosf(ax) * cosf(chay);
 }
 
-// The world matrix of a character's eye locator ("camera" in his model, on his animated head).
 bool LocationCamera::EyeLocator(Character &chr, glm::mat4 &m)
 {
     auto *mdl = chr.Model();

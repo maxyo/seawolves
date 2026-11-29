@@ -10,7 +10,7 @@ using namespace storm::location;
 
 void Character::StartMove(MoveDir dir)
 {
-    if (priorityAction.name)
+    if (priorityAction.name && aimClip != AimClip::hold)
         return;
     isMove = dir != MoveDir::none;
     isBack = false;
@@ -88,6 +88,8 @@ MoveDir Character::TravelDir() const
 {
     if (modeClip != ModeClip::none && priorityAction.name)
         return modeClipDir;
+    if (aimClip == AimClip::hold)
+        return aimWalkDir;
     if (fgtCurType == fgt_block && fgtCurIndex > 0)
         return static_cast<MoveDir>(fgtCurIndex);
     return stride.dir;

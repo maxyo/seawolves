@@ -33,7 +33,6 @@
 #define CHARACTER_FIGHT_GUNHAND "To hand"
 #define CHARACTER_FIGHT_GUNFIRE "Fire"
 
-#define CHARACTER_FIGHT_FIREDIST 25.0f // meters
 #define CHARACTER_FIGHT_FIREANG 10.0f  // degrees
 
 #define CHARACTER_DIALOG_ANG 30.0f // Maximum angle of dialogue
@@ -1003,7 +1002,11 @@ uint32_t Character::AttributeChanged(ATTRIBUTES *apnt)
         ReadFightActions(apnt->FindAClass(apnt, "hit_attack"), hit, numHits);
         ReadFightActions(apnt->FindAClass(apnt, "parry"), parry, numParry);
         // Shot
-        shot.ChangeName(apnt->GetAttribute("shot"));
+        // The scripts of Caribbean Legend leave the shot to the engine's name, the musket's in musket mode
+        if (const char *scripted = apnt->GetAttribute("shot"))
+            shot.SetName(scripted);
+        else
+            shot.SetName(musketActions ? (std::string("Shot") + std::string(storm::location::kMusketTag)).c_str() : "Shot");
         // Hits
         hitFeint.ChangeName(apnt->GetAttribute("hit_feint"));
         hitParry.ChangeName(apnt->GetAttribute("hit_parry"));
@@ -1385,7 +1388,7 @@ void Character::StartMove(bool isBack)
 // Stay
 void Character::StopMove()
 {
-    if (priorityAction.name)
+    if (priorityAction.name && aimClip != storm::location::AimClip::hold)
         return;
     isMove = false;
 }
@@ -1454,9 +1457,9 @@ bool Character::IsFightEnable() const
 // At the moment, there is a choice of a target for a shot (by the player)
 bool Character::IsFireFindTarget() const
 {
-    if (!priorityAction.name || !shot.name)
+    if (!priorityAction.name)
         return false;
-    if (storm::iEquals(priorityAction.name, shot.name))
+    if (IsShotAction(priorityAction.name))
         return !isFired;
     return false;
 }
@@ -1810,6 +1813,8 @@ void Character::Hit(FightAction type, storm::location::BlockBreak breakKind)
     sprintf_s(sbuf, "Hit! cur act: %s", fightNamesTbl[fgtCurType]);
     core.Send_Message(eid, "lls", 45020, false, sbuf);
     //*/
+    if (aimClip != storm::location::AimClip::none)
+        return PlayAimClip(aim.struck());
     if (priorityAction.name)
         return;
     if (isSwim)
@@ -1926,24 +1931,12 @@ void Character::Fire()
 // Check if the gun is loaded
 bool Character::IsGunLoad() const
 {
-    if (!isGunSet)
+    // In musket mode the musket fires
+    if (!isGunSet && fightMode != storm::location::FightMode::musket)
         return false;
     if (!IsFight() || liveValue < 0 || deadName)
         return false;
-    // Ask the script about the possibility of shooting
-    VDATA *vd = core.Event("Location_CharacterIsFire", "i", GetId());
-    int32_t res = 0;
-    if (vd && vd->Get(res))
-    {
-        if (!res)
-            return false;
-    }
-    else
-    {
-        core.Trace("Event \"Location_CharacterIsFire\" -> return type is not int");
-        return true;
-    }
-    return true;
+    return ScriptsAllowFire();
 }
 
 // Death
@@ -2413,6 +2406,8 @@ void Character::Update(float dltTime)
         forcedStopMove = false;
         StopMove();
     }
+    UpdatePendingShot(dltTime);
+    UpdateAiming(dltTime);
 
     // Updating bars
     if (isPlayerEnemy && IsFight() && !IsDead())
@@ -2791,12 +2786,18 @@ void Character::ActionEvent(const char *actionName, Animation *animation, int32_
     {
         if (modeClip != storm::location::ModeClip::none)
             ModeClipEvent(event == ae_end, animation);
-        else if (shot.name && storm::iEquals(priorityAction.name, shot.name))
+        else if (aimClip != storm::location::AimClip::none)
+        {
+            if (event == ae_end)
+                AimClipEnded(animation);
+        }
+        else if (IsShotAction(priorityAction.name))
         {
             core.Send_Message(blade, "l", MSG_BLADE_GUNBELT);
             if (event == ae_end)
             {
                 // The shot ended
+                quickShotName.clear();
                 priorityAction.SetName(nullptr);
                 animation->Player(0).Pause();
                 animation->Player(0).SetPosition(1.0f);
@@ -3013,7 +3014,7 @@ void Character::ActionEvent(Animation *animation, int32_t playerIndex, const cha
             {
                 if (modeClip != storm::location::ModeClip::none)
                     ModeClipEvent(false, animation);
-                else if (shot.name && storm::iEquals(priorityAction.name, shot.name))
+                else if (IsShotAction(priorityAction.name))
                 {
                     if (eventName)
                     {
@@ -3029,31 +3030,8 @@ void Character::ActionEvent(Animation *animation, int32_t playerIndex, const cha
                         else if (storm::iEquals(eventName, CHARACTER_FIGHT_GUNFIRE))
                         {
                             isFireState = false;
-                            core.Send_Message(blade, "l", MSG_BLADE_GUNFIRE);
                             isFired = true;
-                            float kDist;
-                            Character *chr = FindGunTarget(kDist, CheckShotOnlyEnemyTest());
-                            entid_t enemy{};
-                            int32_t isEnemyHitByGunfire = 1;
-                            if (chr)
-                            {
-                                enemy = chr->GetId();
-                                VDATA *vd = core.Event("Check_ChrHitFire", "iilf", GetId(), enemy,
-                                                       static_cast<int32_t>(chr->isRecoilState), kDist);
-                                if (vd)
-                                {
-                                    vd->Get(isEnemyHitByGunfire);
-                                }
-                                if (isEnemyHitByGunfire)
-                                {
-                                    chr->Hit(fgt_hit_fire);
-                                    PushByShot(chr);
-                                }
-                            }
-                            MESSAGE fireEvent;
-                            storm::location::fightRules().ResetFireEvent(
-                                fireEvent, storm::location::landFacts().events, {GetId(), enemy, kDist, chr != nullptr && isEnemyHitByGunfire != 0});
-                            core.Event("Location_CharacterFire", fireEvent);
+                            StartShot(false, -1.0f);
                         }
                     }
                 }
@@ -3069,7 +3047,7 @@ void Character::ActionEvent(Animation *animation, int32_t playerIndex, const cha
             {
                 if (storm::iEquals(actionName, userIdle.name))
                 {
-                    if (shot.name && storm::iEquals(actionName, shot.name))
+                    if (IsShotAction(actionName))
                     {
                         if (eventName)
                         {
@@ -3708,12 +3686,11 @@ std::optional<uint32_t> Character::zExMessageCaribbeanLegend(const std::string &
         musketerByCommand = message.Long() != 0;
         return 1;
     }
-    // The aiming of firearms is not run by this engine: a character is never aiming.
     if (storm::iEquals(msg, "IsAimingMode"))
-        return 0;
+        return aim.isAiming();
     if (storm::iEquals(msg, "GetAimingStep"))
     {
-        message.ScriptVariablePointer()->Set(std::string("none"));
+        message.ScriptVariablePointer()->Set(std::string(storm::location::aimStepName(aim.step())));
         return 1;
     }
     if (storm::iEquals(msg, "IsSprint"))
@@ -4644,7 +4621,7 @@ void Character::UpdateAnimation()
                     break;
                 case fgt_fire: // Pistol shot
                     core.Send_Message(blade, "ll", MSG_BLADE_TRACE_OFF, 0);
-                    priorityAction.SetName(shot.name);
+                    priorityAction.SetName(quickShotName.empty() ? shot.name : quickShotName.c_str());
                     priorityAction.tblend = shot.tblend;
                     priorityActionMoveSpd = 0.0f;
                     priorityActionRotSpd = 3.0f;
@@ -5168,6 +5145,7 @@ bool Character::SetPriorityAction(const char *action)
         return false;
     isResetAutoAction = true;
     modeClip = storm::location::ModeClip::none;
+    aimClip = storm::location::AimClip::none;
     priorityAction.SetName(action);
     priorityAction.tblend = 0.0f;
     priorityActionMoveSpd = 0.0f;

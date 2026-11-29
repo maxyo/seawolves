@@ -41,6 +41,8 @@ class LocationCamera : public Entity
     };
 
   public:
+    // The world matrix of a character's eye locator ("camera" in his model, on his animated head).
+    static bool EyeLocator(Character &chr, glm::mat4 &m);
     LocationCamera();
     ~LocationCamera() override;
 
@@ -82,7 +84,6 @@ class LocationCamera : public Entity
     void UpdateMovementHeading();
     void FrameDialogue();
 #endif
-    static bool EyeLocator(Character &chr, glm::mat4 &m);
     // Prepare data
     bool Set();
     // Execute the camera following the character
@@ -154,6 +155,19 @@ class LocationCamera : public Entity
     float freeAx, freeAy; // Free camera angles
 
     bool isLookMode;
+    // The view mode Caribbean Legend's scripts and characters ask for (message -5)
+    enum class ViewMode : uint8_t
+    {
+        sync,
+        free,
+        target,
+        fpv,
+        aim,
+    };
+    ViewMode viewMode = ViewMode::sync;
+    float aimBlend = 0.0f; // 0 the follow view .. 1 the aim view
+    void SetViewMode(const std::string &mode);
+    void ApplyAimView(float dltTime);
     bool isTeleport;
 
     // Camera observing the character from a point

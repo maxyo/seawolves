@@ -11,6 +11,7 @@
 #include "animation.h"
 #include "character_interaction.hpp"
 #include "fight_input.hpp"
+#include "aiming.hpp"
 #include "fight_mode.hpp"
 #include "locomotion.hpp"
 #include "storm_glm.h"
@@ -29,6 +30,7 @@ class PtcData;
 #define CHARACTER_ATTACK_DIST 2.4f // Maximum attack distance (m)
 #define CHARACTER_ATTACK_ANG 60.0f // Maximum angle of attack (degrees)
 #define CHARACTER_BLOCK_ANG 50.0f  // Maximum angle of block (degrees)
+#define CHARACTER_FIGHT_FIREDIST 25.0f // meters
 #define CHARACTER_MAX_JMP_STEPS 50
 #define CHARACTER_COS_STAIR 0.9f // The ground under a character is stairs where its slope cosine is not above this
 
@@ -311,6 +313,16 @@ class Character : public Entity
     storm::location::FightMode GetFightMode() const { return fightMode; }
     // The blade / musket switch may be used now (IsValidChangeMode)
     bool CanChangeFightMode() const;
+    // Aiming a firearm (aiming.hpp): held from StartAiming to StopAiming; Shoot fires from the raised gun at the aim
+    // point (an NPC's) or along the camera (the player's)
+    bool CanAim() const;
+    bool StartAiming();
+    void StopAiming();
+    void SetAimPoint(const glm::vec3 &point);
+    bool Shoot();
+    storm::location::AimStep GetAimStep() const { return aim.step(); }
+    bool IsAiming() const { return aim.isAiming(); }
+    float AimTime() const { return aimTime; }
     // Check if can switch to combat mode
     bool IsFightEnable() const;
     // Check the battle mode
@@ -591,6 +603,43 @@ class Character : public Entity
     void MusketTo(bool hand);
     void RebuildActions(bool musket, bool replay);
     int32_t PriorityMode() const;
+
+    // Aiming and shooting (character_aiming.cpp, character_shooting.cpp)
+    storm::location::AimMachine aim;
+    storm::location::AimClip aimClip = storm::location::AimClip::none; // the priority action of the aim
+    storm::location::MoveDir aimWalkDir = storm::location::MoveDir::none;
+    bool aimHeld = false;        // the aim control, or an NPC's StartAiming
+    bool aimShotPending = false; // the shot control, or an NPC's Shoot
+    float aimTime = 0.0f;        // s the gun has been up
+    std::optional<glm::vec3> aimPoint;
+    std::string quickShotName; // the clip of the shot from the hip, when not the "shot" action
+    struct PendingShot
+    {
+        bool aimed;
+        float timer, aimTime;
+    };
+    std::optional<PendingShot> pendingShot; // waiting for the powder to catch
+    bool ScriptsAllowFire() const;
+    std::string AimActionName(storm::location::AimClip clip, storm::location::MoveDir dir) const;
+    bool CanStartAiming();
+    void PlayAimClip(storm::location::AimClip clip);
+    storm::location::MoveDir AimWalkDir() const;
+    void UpdateAimWalk();
+    void UpdateAiming(float dltTime);
+    void AimClipEnded(Animation *animation);
+    void ResetAim();
+    bool IsShotAction(const char *name) const;
+    std::string FirearmItem() const;
+    void StartShot(bool aimed, float aimTimeOfShot);
+    void UpdatePendingShot(float dltTime);
+    void AimedShot();
+    void AimRay(glm::vec3 &src, glm::vec3 &dir);
+    Character *TraceCharacter(const glm::vec3 &src, const glm::vec3 &dst, glm::vec3 &hit);
+    static bool IsHeadShot(Character &target, const glm::vec3 &hit);
+    bool IsFriendOf(const Character &other) const;
+    void FireShot(bool aimed, float aimTimeOfShot);
+    void QuickShot();
+    void FireShards(const glm::vec3 &src, const glm::vec3 &dir, float aimTimeOfShot);
     bool attackHitDone = false;     // the strike of the current attack has landed
     // Caribbean Legend's special strikes (fight_rules.hpp SpecialAttack), from the actions of the same names
     ActionCharacter attackBlockBypass[4], attackPowerBreak[4], attackPowerRound[4];

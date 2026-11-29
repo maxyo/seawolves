@@ -60,6 +60,8 @@ class Player : public NPCharacter
     bool IsChangeFightMode();
     bool IsSwitchFightMode();
     void SwitchWeapon();
+    void ReadAimControls();
+    void UpdateAimView();
 
     // Find an attacking enemy
     Player *FindAttackCharacter();
@@ -91,6 +93,7 @@ class Player : public NPCharacter
     bool shootgunMode;
     float kSMReload;
     LocationCamera *locCam;
+    bool aimView = false; // the camera looks along the aim
     bool walkToggled = false; // ChrSwitchWalk flips "alwaysrun"
     storm::location::SprintKey sprintKey;
 };

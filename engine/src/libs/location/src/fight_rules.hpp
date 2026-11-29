@@ -87,6 +87,8 @@ struct FireReport
     entid_t attacker, enemy;
     float kDist;
     bool hit;
+    float aimTime = -1.0f; // s the gun was aimed; -1: a shot from the hip
+    bool headShot = false;
 };
 
 // A strike played from a group of its own (the character's actions attack_block_bypass, attack_power_break,

@@ -1,8 +1,11 @@
 // Directional locomotion (src/libs/location/src/locomotion.hpp): which direction an input asks for, where a direction
 // takes the mover, the action names the scripts set, the clips' speed curves and the legs' state; the fight input
-// (fight_input.hpp): the classic scheme's strikes and the broken block's clip order.
+// (fight_input.hpp): the classic scheme's strikes and the broken block's clip order; the aim of a firearm (aiming.hpp)
+// and where a grapeshot's shards go (shot_pattern.hpp).
+#include "aiming.hpp"
 #include "fight_input.hpp"
 #include "locomotion.hpp"
+#include "shot_pattern.hpp"
 
 #include <cmath>
 
@@ -218,4 +221,85 @@ TEST_CASE("fight.block_break_clips")
     const int next = bag.take(3, 0);                         // refilled
     REQUIRE((next >= 0 && next < 3));
     REQUIRE(ClipBag{}.take(1, 12345u) == 0);
+}
+
+TEST_CASE("aiming.raise_shoot_lower")
+{
+    AimMachine m;
+    REQUIRE(m.input(true, false, false) == AimClip::none); // may not raise the gun now
+    REQUIRE(m.input(true, false, true) == AimClip::start);
+    REQUIRE(m.step() == AimStep::start);
+    REQUIRE_FALSE(m.isAiming());
+    REQUIRE(m.input(true, true, true) == AimClip::none); // no shot before the gun is up
+    REQUIRE(m.clipEnded(true) == AimClip::hold);
+    REQUIRE(m.isAiming());
+    REQUIRE(m.input(true, true, true) == AimClip::shot);
+    REQUIRE(m.step() == AimStep::shot);
+    REQUIRE(m.clipEnded(true) == AimClip::hold);
+    REQUIRE(m.input(true, true, true) == AimClip::shot);
+    REQUIRE(m.clipEnded(false) == AimClip::end); // nothing left to fire
+    REQUIRE(m.clipEnded(true) == AimClip::none);
+    REQUIRE(m.step() == AimStep::none);
+}
+
+TEST_CASE("aiming.let_go")
+{
+    AimMachine m;
+    m.input(true, false, true);
+    m.clipEnded(true);
+    REQUIRE(m.input(false, false, true) == AimClip::end);
+    REQUIRE(m.step() == AimStep::end);
+    REQUIRE(m.input(true, false, true) == AimClip::none); // lowering is not undone
+    m.clipEnded(true);
+    REQUIRE(m.step() == AimStep::none);
+
+    // Let go before the gun is up: a shot from the hip, then no aim
+    REQUIRE(m.input(true, false, true) == AimClip::start);
+    REQUIRE(m.input(false, false, true) == AimClip::none);
+    REQUIRE(m.clipEnded(true) == AimClip::quickShot);
+    REQUIRE(m.step() == AimStep::none);
+    REQUIRE(m.input(true, false, true) == AimClip::start);
+    REQUIRE(m.clipEnded(true) == AimClip::hold); // the next raise is a plain aim
+}
+
+TEST_CASE("aiming.struck")
+{
+    AimMachine m;
+    REQUIRE(m.struck() == AimClip::none); // not aiming
+    m.input(true, false, true);
+    REQUIRE(m.struck() == AimClip::none); // the gun is not up yet
+    m.clipEnded(true);
+    REQUIRE(m.struck() == AimClip::hit);
+    REQUIRE(m.step() == AimStep::hit);
+    REQUIRE(m.clipEnded(true) == AimClip::hold);
+    REQUIRE(m.struck() == AimClip::none); // within the cooldown
+    m.update(kAimHitCooldown * 0.5f);
+    REQUIRE(m.struck() == AimClip::none);
+    m.update(kAimHitCooldown * 0.6f);
+    REQUIRE(m.struck() == AimClip::hit);
+    REQUIRE(m.input(false, false, true) == AimClip::none);
+    REQUIRE(m.clipEnded(true) == AimClip::end); // let go during the flinch
+    m.clipEnded(true);
+    m.input(true, false, true);
+    m.clipEnded(true);
+    REQUIRE(m.interrupt() == AimClip::end); // a fall lowers the gun
+}
+
+TEST_CASE("shot_pattern.shards")
+{
+    const auto at = [](int i, float u, float v) { return shardOffset(i, 5, 8.0f, 4.0f, u, v); };
+    REQUIRE(at(0, 0.3f, 0.9f).right == 0.0f);
+    REQUIRE(at(0, 0.3f, 0.9f).up == 0.0f);
+    // Shard i lies in the i-th fifth of the width, inside the ellipse
+    for (int i = 1; i <= 5; i++)
+        for (float u : {0.0f, 0.5f, 0.999f})
+            for (float v : {0.0f, 0.5f, 0.999f})
+            {
+                const ShardOffset o = at(i, u, v);
+                REQUIRE(o.right >= -4.0f + (i - 1) * 1.6f - 1e-4f);
+                REQUIRE(o.right <= -4.0f + i * 1.6f + 1e-4f);
+                REQUIRE(o.right * o.right / 16.0f + o.up * o.up / 4.0f <= 1.0f + 1e-4f);
+            }
+    REQUIRE(at(3, 0.5f, 0.999f).up == Approx(2.0f).margin(0.01f)); // the middle slice reaches the top
+    REQUIRE(at(3, 0.5f, 0.0f).up == Approx(-2.0f).margin(0.01f));
 }

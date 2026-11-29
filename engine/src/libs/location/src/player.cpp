@@ -150,13 +150,18 @@ void Player::Move(float dltTime)
             lastChange += dltTime;
         if (!shootgunMode)
         {
-            if (IsChangeFightMode())
+            // The raised gun keeps the mode
+            if (GetAimStep() != storm::location::AimStep::aiming)
             {
-                isSetBlock = false;
-                SetFightMode(!IsFight());
+                if (IsChangeFightMode())
+                {
+                    isSetBlock = false;
+                    SetFightMode(!IsFight());
+                }
+                else if (isMusketSet && IsSwitchFightMode())
+                    SwitchWeapon();
             }
-            else if (isMusketSet && IsSwitchFightMode())
-                SwitchWeapon();
+            ReadAimControls();
             if (IsFight())
             {
                 const auto classic = ClassicStrike();
@@ -316,6 +321,7 @@ void Player::Update(float dltTime)
     }
 
     NPCharacter::Update(dltTime);
+    UpdateAimView();
     storm::render::SetEffectsPlayerPosition({curPos.x, curPos.y, curPos.z}, this,
                                             storm::render::EffectsPlayerRole::Character);
     activatedDialog = aDialog;
@@ -638,6 +644,39 @@ bool Player::IsChangeFightMode()
     CONTROL_STATE cs;
     core.Controls->GetControlState("ChrFightMode", cs);
     return (cs.state == CST_ACTIVATED);
+}
+
+// The aim control held, and the shot control pressed or held, in a fight.
+void Player::ReadAimControls()
+{
+    CONTROL_STATE cs;
+    aimHeld = IsFight() && core.Controls->GetControlState("ChrAiming", cs) && cs.lValue != 0;
+    aimShotPending = aimHeld && core.Controls->GetControlState("ChrAimingShot", cs) && cs.lValue != 0 &&
+                     (cs.state == CST_ACTIVE || cs.state == CST_ACTIVATED);
+}
+
+// While the gun is up the scripts follow the aim (AimingUpdate: their crosshair) and the camera looks along it.
+void Player::UpdateAimView()
+{
+    using storm::location::AimStep;
+    const AimStep step = GetAimStep();
+    if (step == AimStep::start)
+        return;
+    if (step != AimStep::none)
+    {
+        glm::vec3 src, dir, hit;
+        AimRay(src, dir);
+        Character *target = TraceCharacter(src, src + dir * 100.0f, hit);
+        core.Event("AimingUpdate", "fli", AimTime(), static_cast<int32_t>(target != nullptr),
+                   target ? target->GetId() : entid_t{});
+    }
+    const bool lowering = step == AimStep::none || step == AimStep::end || !aimHeld;
+    if (aimView == !lowering)
+        return;
+    aimView = !lowering;
+    if (locCam)
+        core.Send_Message(locCam->GetId(), "ls", -5, aimView ? "aim" : "sync");
+    core.Event("AimingActive", "l", static_cast<int32_t>(aimView));
 }
 
 bool Player::IsSwitchFightMode()
