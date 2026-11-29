@@ -810,3 +810,32 @@ TEST_CASE("an atlas albedo is read in its region of the texture")
     INFO("the quad's left, the whole texture " << whole << ", its right half " << region);
     CHECK(region > whole + 80.0f);
 }
+
+TEST_CASE("the sea wets a shore material: under its still water the albedo darkens by the game's numbers")
+{
+    Harness &h = harness();
+    h.Settle(2);
+    render::EffectsSurfaceMaterial material{.shore_wetness = true};
+    const auto at_level = [&](float level) {
+        render::EffectsSeaFrame frame;
+        frame.shore_wetness = render::EffectsShoreWetness{.water_level = level,
+                                                          .speed = 12.1f,
+                                                          .drying = 10.0f,
+                                                          .film_drying = 10.0f,
+                                                          .darkening = 1.0f,
+                                                          .roughness = 0.4f,
+                                                          .edge = 0.4f};
+        render::SetEffectsSeaFrame(frame);
+        return h.Render(&material).luma();
+    };
+    const float dry = at_level(-1000.0f);
+    const float under = at_level(1000.0f);
+    render::EffectsSurfaceMaterial unmarked{};
+    const float other = h.Render(&unmarked).luma();
+    render::SetEffectsSeaFrame({});
+    INFO("above the water " << dry << ", under it " << under << ", not a shore material " << other);
+    // A quarter of the albedo: half of the picture (gamma 2), less the unchanged highlight.
+    CHECK(under < 0.62f * dry);
+    CHECK(under > 0.35f * dry);
+    CHECK(std::fabs(other - dry) < 2.0f);
+}

@@ -183,6 +183,7 @@ struct EffectsSurfaceMaterial
     bool occlusion_uv1 = false;
     bool vertex_occlusion = false; // the second texture coordinates' u is the ambient's occlusion (0..1)
     bool two_sided = false;        // drawn without culling: a back face is lit as the side the viewer sees
+    bool shore_wetness = false;    // wetted by the sea where it reaches (EffectsSeaFrame::shore_wetness)
     // A layered material (with `layers`): the base (stage 0, the maps above) and the layers blended by the mask's R,
     // G, B on the second texture coordinates, which then hold no occlusion.
     EffectsLayerSet *layers = nullptr;
@@ -258,6 +259,14 @@ struct EffectsCaustics
     uint16_t pattern = UINT16_MAX;
 };
 
+// The sea wetting a place's shore materials (EffectsSurfaceMaterial::shore_wetness; a game's fft_shore_wetness_*,
+// scene_data FftShoreWetness): the water's still level (world y) and the game's numbers.
+struct EffectsShoreWetness
+{
+    float water_level = 0.0f;
+    float speed = 0.0f, drying = 0.0f, film_drying = 0.0f, darkening = 0.0f, roughness = 0.0f, edge = 0.0f;
+};
+
 struct EffectsSeaFrame
 {
     glm::vec3 vertex_origin{}; // absolute world of the sea vertices' origin (the sea's camera offset)
@@ -273,7 +282,8 @@ struct EffectsSeaFrame
     // The surf foam's lace pattern of a game's FFT shore foam (bgfx::TextureHandle::idx of its foam_pattern2.dds;
     // UINT16_MAX: none, the sea draws a noise instead), kept alive by the sea.
     uint16_t shore_lace = UINT16_MAX;
-    std::optional<EffectsCaustics> caustics; // none: no caustics this frame
+    std::optional<EffectsCaustics> caustics;          // none: no caustics this frame
+    std::optional<EffectsShoreWetness> shore_wetness; // none: the shore stays dry this frame
 };
 void SetEffectsSeaFrame(const EffectsSeaFrame &frame);
 

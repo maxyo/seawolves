@@ -56,7 +56,10 @@ SAMPLER2D(s_fxPuddleNormal, 4); // its water's normal map (second texture coordi
 //     alpha, y the normal map's slope, z the sun through the leaves; the emission stage holds its subsurface map
 // [5] the albedo's coordinates (an atlas region, EffectsSurfaceMaterial::albedo_uv): uv * xy + zw; the other maps keep
 //     the model's
-uniform vec4 u_fxPbr[6];
+// [6], [7] the sea's wetness on a shore material (render::EffectsShoreWetness; [7].z 1, else all 0): [6] x the water's
+//     still level (world y), y the edge, z the darkening, w the wet roughness; [7] x 1 / (speed x drying), y the same
+//     for the film's drying
+uniform vec4 u_fxPbr[8];
 
 #ifdef FX_FF_LAYER
 // The shares of the base and of the layers r, g, b: b over g over r over the base, each by its mask weight.
@@ -189,6 +192,17 @@ void main()
     vec3 Pw = mul(u_fxLampView, vec4(P, 1.0)).xyz;
     vec3 Nw = normalize(mul(u_fxLampView, vec4(Ng, 0.0)).xyz);
     vec2 skySeen = ffVisibility(P, Ng);
+    if (u_fxPbr[7].z > 0.5)
+    {
+        // Caribbean Legend's shore wetness where its history has settled: the wetness rises with the water's contact
+        // (soft over the edge) and dries otherwise, so it rests at 1 - (1 - contact) / (speed x drying x contact);
+        // under the still water it is 1. Wet darkens the albedo and lowers the roughness (apply_shore_wetness).
+        float contact = smoothstep(-u_fxPbr[6].y, u_fxPbr[6].y, u_fxPbr[6].x - Pw.y);
+        vec2 wet = contact > 0.0 ? clamp(1.0 - (1.0 - contact) * u_fxPbr[7].xy / contact, 0.0, 1.0)
+                                 : vec2_splat(0.0);
+        base *= exp2(-2.0 * u_fxPbr[6].z * wet.x);
+        roughness = mix(roughness, min(roughness, clamp(u_fxPbr[6].w, 0.045, 1.0)), max(wet.y, wet.x * 0.2));
+    }
 #ifdef FX_FF_WET
     float wetHere = ffWetAt(Nw.y, skySeen.y);
     // Caribbean Legend's weather roughness where the rain reaches: (2 - wetness) / 2, halved when soaked.

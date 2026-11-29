@@ -171,6 +171,27 @@ constexpr CausticsKey kCausticsKeys[] = {
     {"fft_caustics_cutoff", &FftCaustics::cutoff},       {"fft_caustics_softness", &FftCaustics::softness},
 };
 
+template <typename T> struct WetnessKey
+{
+    const char *name;
+    float T::*field;
+};
+constexpr WetnessKey<FftShoreWetness> kShoreWetnessKeys[] = {
+    {"fft_shore_wetness_speed", &FftShoreWetness::speed},
+    {"fft_shore_wetness_drying", &FftShoreWetness::drying},
+    {"fft_shore_wetness_film_drying", &FftShoreWetness::film_drying},
+    {"fft_shore_wetness_darkening", &FftShoreWetness::darkening},
+    {"fft_shore_wetness_roughness", &FftShoreWetness::roughness},
+    {"fft_shore_wetness_edge", &FftShoreWetness::edge},
+};
+constexpr WetnessKey<FftCharactersWetness> kCharactersWetnessKeys[] = {
+    {"characters_wetness_speed", &FftCharactersWetness::speed},
+    {"characters_wetness_drying", &FftCharactersWetness::drying},
+    {"characters_wetness_darkening", &FftCharactersWetness::darkening},
+    {"characters_wetness_roughness", &FftCharactersWetness::roughness},
+    {"characters_wetness_edge", &FftCharactersWetness::edge},
+};
+
 struct IslandKey
 {
     const char *name;
@@ -205,6 +226,10 @@ FftSeaSettings ParseFftSeaSettings(std::string_view json, Report &report)
     bool island_waves = false;
     FftIslandWaves island;
     size_t island_keys = 0;
+    bool shore_wet_on = false, characters_wet_on = false;
+    FftShoreWetness shore_wet;
+    FftCharactersWetness characters_wet;
+    size_t shore_wet_keys = 0, characters_wet_keys = 0;
     reader.Object(root, "$", [&](const std::string &key, const Json &value, const std::string &path) {
         if (key == "fft_sea_foam_enabled")
             return reader.Bool(value, path, whitecaps), true;
@@ -212,6 +237,16 @@ FftSeaSettings ParseFftSeaSettings(std::string_view json, Report &report)
             return reader.Bool(value, path, island_waves), true;
         if (key == "fft_caustics_enabled")
             return reader.Bool(value, path, caustics_on), true;
+        if (key == "fft_shore_wetness_enabled")
+            return reader.Bool(value, path, shore_wet_on), true;
+        if (key == "characters_wetness_enabled")
+            return reader.Bool(value, path, characters_wet_on), true;
+        for (const auto &k : kShoreWetnessKeys)
+            if (key == k.name)
+                return shore_wet_keys += reader.Float(value, path, shore_wet.*k.field), true;
+        for (const auto &k : kCharactersWetnessKeys)
+            if (key == k.name)
+                return characters_wet_keys += reader.Float(value, path, characters_wet.*k.field), true;
         for (const CausticsKey &k : kCausticsKeys)
             if (key == k.name)
             {
@@ -308,6 +343,25 @@ FftSeaSettings ParseFftSeaSettings(std::string_view json, Report &report)
         else
             reader.Error("$",
                          "fft_caustics_enabled without all of its keys, or a pattern size or depth fade not above 0");
+    }
+    // Both rise at a speed, dry over a time and soften by an edge, all above 0.
+    if (shore_wet_on)
+    {
+        if (shore_wet_keys == std::size(kShoreWetnessKeys) && shore_wet.speed > 0.0f && shore_wet.drying > 0.0f &&
+            shore_wet.film_drying > 0.0f && shore_wet.edge > 0.0f)
+            out.shore_wetness = shore_wet;
+        else
+            reader.Error(
+                "$", "fft_shore_wetness_enabled without all of its keys, or a speed, drying time or edge not above 0");
+    }
+    if (characters_wet_on)
+    {
+        if (characters_wet_keys == std::size(kCharactersWetnessKeys) && characters_wet.speed > 0.0f &&
+            characters_wet.drying > 0.0f && characters_wet.edge > 0.0f)
+            out.characters_wetness = characters_wet;
+        else
+            reader.Error(
+                "$", "characters_wetness_enabled without all of its keys, or a speed, drying time or edge not above 0");
     }
     if (shore_foam_keys == std::size(kShoreFoamKeys))
         out.shore_foam = shore_foam;

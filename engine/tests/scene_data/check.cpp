@@ -414,6 +414,23 @@ TEST_CASE("fft sea settings")
     Report caustics_partial;
     ParseFftSeaSettings("{" + simulation + ", " + appearance + R"(, "fft_caustics_enabled": true})", caustics_partial);
     CHECK_FALSE(caustics_partial.ok());
+    // The wetness of the shore and of the characters: all of their keys with their enabled key, or an error.
+    const std::string wetness = R"("fft_shore_wetness_enabled": true, "fft_shore_wetness_speed": 12.1,
+        "fft_shore_wetness_drying": 10, "fft_shore_wetness_film_drying": 10, "fft_shore_wetness_darkening": 1,
+        "fft_shore_wetness_roughness": 0.4, "fft_shore_wetness_edge": 0.4, "characters_wetness_enabled": true,
+        "characters_wetness_speed": 4, "characters_wetness_drying": 20, "characters_wetness_darkening": 1.5,
+        "characters_wetness_roughness": 0.5, "characters_wetness_edge": 0.1)";
+    Report wet_report;
+    const FftSeaSettings wet =
+        ParseFftSeaSettings("{" + simulation + ", " + appearance + ", " + wetness + "}", wet_report);
+    CHECK(wet_report.ok());
+    REQUIRE((wet.shore_wetness && wet.characters_wetness));
+    CHECK((wet.shore_wetness->darkening == 1.0f && wet.shore_wetness->roughness == 0.4f &&
+           wet.shore_wetness->film_drying == 10.0f));
+    CHECK((wet.characters_wetness->drying == 20.0f && wet.characters_wetness->edge == 0.1f));
+    Report wet_partial;
+    ParseFftSeaSettings("{" + simulation + ", " + appearance + R"(, "fft_shore_wetness_enabled": true})", wet_partial);
+    CHECK_FALSE(wet_partial.ok());
     Report broken;
     ParseFftSeaSettings(R"({"fft_wind_speed": 12, "simulation": {"micro": {"size": 0}}})", broken);
     CHECK_FALSE(broken.ok());

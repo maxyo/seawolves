@@ -65,8 +65,9 @@ struct ModelMaterial
     bool alpha = false;
     bool alpha_ccw = false; // alpha blended, the faces culled the other way round (the back ones drawn)
     bool point_shadow = false;
-    bool point_light = false; // "PointLight"
-    bool seabed = false;      // the place's sea floor under its water (the colour of the water over it)
+    bool point_light = false;   // "PointLight"
+    bool seabed = false;        // the place's sea floor under its water (the colour of the water over it)
+    bool shore_wetness = false; // wetted by the sea where it reaches
     std::string rma_texture, normal_texture,
         emission_texture;       // as written, e.g. "Resource\\Textures\\Props\\Box_RMA.dds"
     std::string albedo_texture; // in place of the model's own colour texture (an atlas, with uv_region)
@@ -452,15 +453,30 @@ struct FftIslandWaves
     float near_strength = 0.0f, inner_distance = 0.0f, outer_distance = 0.0f, curve = 0.0f;
 };
 
+// The sea wetting what it reaches (fft_shore_wetness_*: the places' shore materials; characters_wetness_*: the
+// characters who wade): the wetness rises at `speed` (1/s) where the water is above the surface, dries over `drying`
+// seconds (the shore's lowered roughness, its film, over `film_drying`), darkens the albedo by exp2(-2 darkening wet)
+// and lowers the roughness towards `roughness`; `edge` (metres) softens the water's line.
+struct FftShoreWetness
+{
+    float speed = 0.0f, drying = 0.0f, film_drying = 0.0f, darkening = 0.0f, roughness = 0.0f, edge = 0.0f;
+};
+struct FftCharactersWetness
+{
+    float speed = 0.0f, drying = 0.0f, darkening = 0.0f, roughness = 0.0f, edge = 0.0f;
+};
+
 // INI/FFTSettings.json: the keys the sea models; every other key is reported as unknown.
 struct FftSeaSettings
 {
     // the waves over a place's surf band (a surf map, SurfMap) reach their full height at this depth of the band's
     // profile (fft_shore_fft_full_depth, metres); 0 without the key
     float shore_full_depth = 0.0f;
-    std::optional<FftIslandWaves> island_waves; // all of its keys with fft_island_waves_enabled true, or none
-    std::optional<FftShoreFoam> shore_foam;     // all of its keys, or none
-    std::optional<FftCaustics> caustics;        // all of its keys with fft_caustics_enabled true, or none
+    std::optional<FftIslandWaves> island_waves;   // all of its keys with fft_island_waves_enabled true, or none
+    std::optional<FftShoreFoam> shore_foam;       // all of its keys, or none
+    std::optional<FftCaustics> caustics;          // all of its keys with fft_caustics_enabled true, or none
+    std::optional<FftShoreWetness> shore_wetness; // all of its keys with its enabled key true, or none
+    std::optional<FftCharactersWetness> characters_wetness; // the same
     FftCascadeSettings macro, main, micro;
     float main_warp_strength = 0.0f;                     // metres the main cascade's sampling is pushed around
     float main_warp_world_size = 0.0f;                   // metres of one cell of that push's noise

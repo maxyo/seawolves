@@ -232,7 +232,7 @@ struct FfDraw
     std::array<shim::BaseTexture *, 6> pbr_maps{}; // and the layer mask, the puddle's mask and normal map
     bgfx::TextureHandle emission = BGFX_INVALID_HANDLE;
     uint32_t emission_flags = 0;
-    std::array<float, 24> pbr_uniform{};
+    std::array<float, 32> pbr_uniform{};
     // A layered material (the pbr_layer families): its mask (made with the maps), its arrays (albedo, rma, normal;
     // invalid: the empty one) sampled as stage 0, u_fxLayer.
     bool layer = false;
@@ -371,6 +371,12 @@ class Lighting
     {
         caustics_ = caustics;
         caustics_frame_ = frame;
+    }
+    // This frame's shore wetness (render::EffectsSeaFrame::shore_wetness), set by the sea in submitted frame `frame`.
+    void set_shore_wetness(const std::optional<render::EffectsShoreWetness> &wetness, uint32_t frame)
+    {
+        shore_wetness_ = wetness;
+        shore_wetness_frame_ = frame;
     }
     // Where the device's camera-relative world has its origin in absolute world (the camera position the game's
     // Renderer subtracted from every world matrix and D3D light; render::SetEffectsWorldOrigin).
@@ -635,6 +641,8 @@ class Lighting
     void bind_caustics();
     std::optional<render::EffectsCaustics> caustics_;
     uint32_t caustics_frame_ = 0; // submitted frame the sea last set them in
+    std::optional<render::EffectsShoreWetness> shore_wetness_;
+    uint32_t shore_wetness_frame_ = 0;
     bool caustics_ao_logged_ = false;
     bgfx::UniformHandle s_caustics_ = BGFX_INVALID_HANDLE;
     bgfx::UniformHandle u_caustics_ = BGFX_INVALID_HANDLE;

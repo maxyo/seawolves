@@ -1410,6 +1410,19 @@ void Lighting::prepare_material(DrawPrep &p)
     else
         std::fill(draw.pbr_uniform.begin() + 12, draw.pbr_uniform.begin() + 20, 0.0f);
     std::copy(surface.albedo_uv.begin(), surface.albedo_uv.end(), draw.pbr_uniform.begin() + 20);
+    // The sea's wetness on a shore material: the level and look of the game's numbers (fs_ff_pbr.sc u_fxPbr[6..7]).
+    const bool shore_wet = surface.shore_wetness && shore_wetness_ &&
+                           shore_wetness_frame_ + 1 >= shim::Context::instance().submitted_frames();
+    if (shore_wet)
+    {
+        const render::EffectsShoreWetness &w = *shore_wetness_;
+        std::copy_n(std::array<float, 8>{w.water_level, w.edge, w.darkening, w.roughness, 1.0f / (w.speed * w.drying),
+                                         1.0f / (w.speed * w.film_drying), 1.0f, 0.0f}
+                        .data(),
+                    8, draw.pbr_uniform.begin() + 24);
+    }
+    else
+        std::fill(draw.pbr_uniform.begin() + 24, draw.pbr_uniform.end(), 0.0f);
     draw.layer = false;
     if (surface.layers && surface.layer_mask)
     {
@@ -1770,10 +1783,10 @@ void Lighting::submit(const FfDraw &draw)
     {
         if (!bgfx::isValid(u_pbr_))
         {
-            u_pbr_ = bgfx::createUniform("u_fxPbr", bgfx::UniformType::Vec4, 6);
+            u_pbr_ = bgfx::createUniform("u_fxPbr", bgfx::UniformType::Vec4, 8);
             s_emission_ = bgfx::createUniform("s_fxEmission", bgfx::UniformType::Sampler);
         }
-        bgfx::setUniform(u_pbr_, draw.pbr_uniform.data(), 6);
+        bgfx::setUniform(u_pbr_, draw.pbr_uniform.data(), 8);
         if (draw.layer)
             bind_layers(draw);
         else if (bgfx::isValid(draw.emission))

@@ -829,6 +829,14 @@ void SEA::Realize(uint32_t dwDeltaTime)
                 static_cast<float>(driver_.Current().MeanLevel()), driver_.Current().Time(),
                 storm::render::BgfxTextureOf(rs->GetTextureFromID(causticsPattern_), nullptr, nullptr)};
         }
+        // The shore's wetness in a location (its materials marked shore_wetness).
+        if (fft_ && fft_->shore_wetness && storm::sea::CurrentSceneShore().location)
+        {
+            const storm::scene_data::FftShoreWetness &w = *fft_->shore_wetness;
+            waves.shore_wetness = storm::render::EffectsShoreWetness{static_cast<float>(driver_.Current().MeanLevel()),
+                                                                     w.speed,     w.drying,    w.film_drying,
+                                                                     w.darkening, w.roughness, w.edge};
+        }
         waves.shore_lace = shoreLace_ >= 0 ? storm::render::BgfxTextureOf(rs->GetTextureFromID(shoreLace_), nullptr, nullptr)
                                            : UINT16_MAX;
         storm::render::SetEffectsSeaFrame(waves);
