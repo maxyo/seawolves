@@ -244,8 +244,9 @@ once each.
 - Layered materials (`layer_material`: a town's or a jungle's ground, `render::EffectsLayerSet`,
   `effects/layer_arrays.hpp`): the families `pbr_layer` and `pbr_layer_lamps`. The base (stage 0's texture and the
   material's rma and normal maps, `base_tiling` times the first texture coordinates) and three layers r, g, b (each
-  its albedo, rma and normal map at its own tiling) are blended by the mask's R, G, B on stage 1's coordinates (the
-  models' unique layout; the first ones where stage 1 has no texture): b over g over r over the base, each by its
+  its albedo, rma and normal map at its own tiling) are blended by the mask's R, G, B on the models' second texture
+  coordinates (their unique layout over the whole place, where Caribbean Legend reads the mask; a draw whose stage 1
+  does not pass them plainly is drawn as its base, with an ERROR): b over g over r over the base, each by its
   weight; the normal is the blended map's at `normal_strength`. Units: 1 the mask (in place of the occlusion, which a
   layered object of Caribbean Legend has only as a neutral grey placeholder), 2-4 the arrays of the layers' albedo,
   rma and normal maps (in place of the emission, which a layered material does not draw, and of the stages' fades,

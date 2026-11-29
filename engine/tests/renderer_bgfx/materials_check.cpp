@@ -9,13 +9,14 @@
 //   the emission map adds its colour by its strength and the scene's emission factor, without any light;
 //   the second texture coordinates' occlusion darkens by twice its texel (the modulate-2x stage), only when set;
 //   the light is the scene environment's (environment::State), and a higher exposure is brighter;
-//   a layered material: the mask picks the layers (b over g over r over the base), each layer tiles by its own
-//   factor and leans the light by its own normal map («Средняя», «Высокая»; «Низкая» draws the layers flat), and a
-//   layer whose file is missing draws the base. The layers are DXT1 files the check writes (nothing of a game);
-//   a puddle mesh lies over its ground only where its bed passes the wetness's threshold: nothing of it when dry,
-//   its deeper bed under water first; the wind bends a plant's vertices its colour marks and leaves unmarked ones
-//   where they are; an instanced draw (render::EffectsInstances) places the quad once per record, every record where
-//   it says; a vertex occlusion darkens the ambient by the second texture coordinates' u.
+//   a layered material: the mask, on the second texture coordinates, picks the layers (b over g over r over the
+//   base), each layer tiles by its own factor and leans the light by its own normal map («Средняя», «Высокая»;
+//   «Низкая» draws the layers flat), and a layer whose file is missing draws the base. The layers are DXT1 files the
+//   check writes (nothing of a game); a puddle mesh lies over its ground only where its bed passes the wetness's
+//   threshold: nothing of it when dry, its deeper bed under water first; the wind bends a plant's vertices its colour
+//   marks and leaves unmarked ones where they are; an instanced draw (render::EffectsInstances) places the quad once
+//   per record, every record where it says; a vertex occlusion darkens the ambient by the second texture coordinates'
+//   u.
 #include "device.hpp"
 #include "check_backend.hpp"
 #include "effects/layer_arrays.hpp"
@@ -108,13 +109,20 @@ class Harness
     // A 4 x 4 texture of one A8R8G8B8 texel value, released with the harness.
     shim::Texture2D *Texture(uint32_t argb, bool map = false)
     {
+        return Texture([argb](uint32_t, uint32_t) { return argb; }, map);
+    }
+
+    // A 4 x 4 texture of the colour `texel(x, y)` (A8R8G8B8).
+    shim::Texture2D *Texture(const std::function<uint32_t(uint32_t, uint32_t)> &texel, bool map = false)
+    {
         shim::Texture2D *texture = nullptr;
         check(device_->CreateTexture(4, 4, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &texture, nullptr), "CreateTexture");
         D3DLOCKED_RECT rect;
         check(texture->LockRect(0, &rect, nullptr, 0), "LockRect");
         for (uint32_t y = 0; y < 4; ++y)
             for (uint32_t x = 0; x < 4; ++x)
-                *reinterpret_cast<uint32_t *>(static_cast<uint8_t *>(rect.pBits) + y * rect.Pitch + x * 4) = argb;
+                *reinterpret_cast<uint32_t *>(static_cast<uint8_t *>(rect.pBits) + y * rect.Pitch + x * 4) =
+                    texel(x, y);
         texture->UnlockRect(0);
         if (map)
             render::DeclareMaterialMap(texture);
@@ -148,7 +156,8 @@ class Harness
     uint32_t color = 0xFFFFFFFF; // the vertices'
     const render::EffectsSway *sway = nullptr;
     const render::EffectsInstances *instances = nullptr;
-    float wind = 0.0f; // the environment's wind speed, blowing along the picture's x
+    float wind = 0.0f;      // the environment's wind speed, blowing along the picture's x
+    float uv0_shift = 0.0f; // added to the first texture coordinates' u (the second ones run 0..1 over the quad)
     std::array<uint32_t, 2> columns{kSize / 4, 3 * kSize / 4}; // of the picture the mean takes
 
     // A layered material's picture once its arrays are there (asked for by the first draw, made on a worker).
@@ -228,7 +237,7 @@ class Harness
             quad.push_back({{-2.0f + 4.0f * c[0], 2.0f - 4.0f * c[1], 5.0f},
                             {normal.x, normal.y, normal.z},
                             color,
-                            {c[0], c[1]},
+                            {c[0] + uv0_shift, c[1]},
                             {c[0], c[1]}});
         device_->SetFVF(D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_DIFFUSE | D3DFVF_TEX2);
         render::SetEffectsSurfaceMaterial(material);
@@ -516,6 +525,26 @@ TEST_CASE("a layered material: the mask picks the layers, b over g over r over t
         CHECK(Dominant(h.RenderLayered(Layered(set, h.Texture(0xFFFFFFFF, true))), &Mean::b));
         CHECK(Dominant(h.RenderLayered(Layered(set, h.Texture(0xFFFFFF00, true))), &Mean::g));
     }
+}
+
+TEST_CASE("a layered material's mask lies on the second texture coordinates")
+{
+    Harness &h = harness();
+    h.Settle(2);
+    const auto set = Layers({SolidLayer("red", kRed), std::string(), std::string()});
+    // The r layer on the mask's right half; the first coordinates shifted by half the texture put it on the left.
+    const render::EffectsSurfaceMaterial material =
+        Layered(set, h.Texture([](uint32_t x, uint32_t) { return x < 2 ? 0xFF000000u : 0xFFFF0000u; }, true));
+    h.uv0_shift = 0.5f;
+    h.columns = {12, 20};
+    const Mean left = h.RenderLayered(material);
+    h.columns = {44, 52};
+    const Mean right = h.RenderLayered(material);
+    h.columns = {kSize / 4, 3 * kSize / 4};
+    h.uv0_shift = 0.0f;
+    INFO("left " << left.r << " " << left.g << ", right " << right.r << " " << right.g);
+    CHECK(Dominant(right, &Mean::r));
+    CHECK_FALSE(Dominant(left, &Mean::r));
 }
 
 TEST_CASE("each layer tiles by its own factor")

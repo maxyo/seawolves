@@ -24,14 +24,14 @@ $input v_color0, v_color1, v_texcoord0, v_texcoord1, v_texcoord2, v_texcoord3, v
 
 SAMPLER2D(s_tex0, 0); // the albedo (stage 0)
 #ifdef FX_FF_LAYER
-SAMPLER2D(s_fxLayerMask, 1);           // R, G, B: the weights of the r, g, b layers (on stage 1's coordinates)
+SAMPLER2D(s_fxLayerMask, 1);           // R, G, B: the weights of the r, g, b layers (second coordinates)
 SAMPLER2DARRAY(s_fxLayerAlbedo, 2);    // the layers r, g, b of each kind
 SAMPLER2DARRAY(s_fxLayerMaterial, 3);
 #ifdef FX_LIGHT_NORMALMAP
 SAMPLER2DARRAY(s_fxLayerNormal, 4);
 #endif
 // [0] the tiling of the base and of the layers r, g, b over the first texture coordinates
-// [1] xyz 1 = layer r, g, b has its albedo, w 1 = the mask is on the second texture coordinates
+// [1] xyz 1 = layer r, g, b has its albedo
 // [2] xyz 1 = layer r, g, b has its rma map; [3] its normal map (0: the base's shows through)
 uniform vec4 u_fxLayer[4];
 #else
@@ -77,7 +77,7 @@ void main()
     vec3 uvR = vec3(frameUv * u_fxLayer[0].y, 0.0);
     vec3 uvG = vec3(frameUv * u_fxLayer[0].z, 1.0);
     vec3 uvB = vec3(frameUv * u_fxLayer[0].w, 2.0);
-    vec3 weight = texture2D(s_fxLayerMask, u_fxLayer[1].w > 0.5 ? v_texcoord1.xy : v_texcoord0.xy).rgb;
+    vec3 weight = texture2D(s_fxLayerMask, v_texcoord1.xy).rgb;
     vec4 albedo = ffLayerBlend(texture2D(s_tex0, uv), ffLayerShares(weight * u_fxLayer[1].xyz),
                                texture2DArray(s_fxLayerAlbedo, uvR), texture2DArray(s_fxLayerAlbedo, uvG),
                                texture2DArray(s_fxLayerAlbedo, uvB));

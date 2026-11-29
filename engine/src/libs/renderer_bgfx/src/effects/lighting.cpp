@@ -1324,10 +1324,24 @@ void Lighting::prepare_material(DrawPrep &p)
                         0.0f};
     draw.layer = false;
     if (surface.layers && surface.layer_mask)
-        prepare_layers(p, normal);
+    {
+        if (mask_coordinates(p))
+            prepare_layers(p, normal);
+        else if (render::Once(layer_coordinates_reported_))
+            render::Log().error("materials: a layered material's draw has no plain second texture coordinates for "
+                                "its mask: drawn as its base");
+    }
     finish_lit(p, lights, normal ? 1 : 0, std::max(budget_, kMaterialPointLights));
     if (draw.layer)
         draw.light.u_fxLight[5][0] = surface.normal_strength;
+}
+
+// The mask of a layered material spans the place on the models' second texture coordinates (Caribbean Legend's layered
+// program reads it there), which the vertex program passes as stage 1's: they must be the vertices' own second set.
+bool Lighting::mask_coordinates(const DrawPrep &p)
+{
+    const DWORD index = p.device.s.tss[1][D3DTSS_TEXCOORDINDEX];
+    return p.layout.texcoord_count >= 2 && index == 1 && (p.device.s.tss[1][D3DTSS_TEXTURETRANSFORMFLAGS] & 0xFF) == 0;
 }
 
 // A layered material: its mask on unit 1 in place of the occlusion, the arrays of the kinds the preset draws on units
@@ -1346,7 +1360,6 @@ void Lighting::prepare_layers(DrawPrep &p, bool normal)
     std::array<float, 16> &u = draw.layer_uniform;
     u = {};
     std::copy(surface.layer_tiling.begin(), surface.layer_tiling.end(), u.begin());
-    u[7] = surface.occlusion_uv1 && p.device.s.textures[1] ? 1.0f : 0.0f; // the mask's coordinates
     for (const render::EffectsLayerKind kind :
          {render::EffectsLayerKind::Albedo, render::EffectsLayerKind::Rma, render::EffectsLayerKind::Normal})
     {

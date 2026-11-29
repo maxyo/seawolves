@@ -558,6 +558,7 @@ class Lighting
     bgfx::UniformHandle u_sway_ = BGFX_INVALID_HANDLE;
     bgfx::UniformHandle s_puddle_mask_ = BGFX_INVALID_HANDLE, s_puddle_normal_ = BGFX_INVALID_HANDLE;
     bgfx::UniformHandle s_emission_ = BGFX_INVALID_HANDLE;
+    static bool mask_coordinates(const DrawPrep &p);
     void prepare_layers(DrawPrep &p, bool normal);
     void bind_layers(const FfDraw &draw);
     bgfx::UniformHandle u_layer_ = BGFX_INVALID_HANDLE;
@@ -565,6 +566,7 @@ class Lighting
                                                  BGFX_INVALID_HANDLE}}; // mask, albedo, rma, normal
     bgfx::TextureHandle empty_layers_ = BGFX_INVALID_HANDLE;            // bound for an array not there (yet)
     bool layer_emission_reported_ = false;
+    bool layer_coordinates_reported_ = false;
     bool lighting_ = false; // per-pixel sun or point lights
     bool gloss_ = false;    // gloss maps on (Settings::gloss with per-pixel specular)
     bgfx::UniformHandle u_gloss_ = BGFX_INVALID_HANDLE;
