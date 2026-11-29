@@ -11,8 +11,8 @@ namespace
 {
 struct HaloVertex
 {
-    float x, y, z;    // clip space
-    float u, v, w;    // offset in coronas' radii from the centre, clip w
+    float x, y, z; // clip space
+    float u, v, w; // offset in coronas' radii from the centre, clip w
 };
 
 const bgfx::VertexLayout &Layout()
