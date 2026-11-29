@@ -2,7 +2,7 @@
 //
 //   storm_ui_shot --pack DIR --doc gallery/buttons.rml --size 915x412 --density 2 --out shot.png
 //                 [--game-root DIR] [--safe L,T,R,B] [--script "down 1 120 80; wait 0.5; shot held.png; up 1 120 80"]
-//                 [--views N]
+//                 [--views N] [--fixture DIR (the fixture game the scripts attach over: tests/ui_scripts/game-cl)]
 //   script commands: down|move|up <pointer> <x> <y>, wait <s>, shot <png>, toast <text>,
 //   message <target|-> <text> (a game log line, Host::GameMessage), timed (print what
 //                    each later command costs up to its finished frame),
@@ -19,7 +19,7 @@
 // Draws through the UI's bgfx backend on bgfx's GLES 3.0 renderer (Mesa llvmpipe, headless),
 // the engine configuration, with the tool acting as the frame owner: N UI views from
 // storm::render::kUiViewBegin (default kUiViewCount, the engine's range), and game pictures
-// decoded from --game-root's .tx files (the engine takes them from its texture module).
+// decoded from --game-root's texture files (the engine takes them from its texture module).
 //
 // A game interface instead of a document: --interface model.json renders a recorded
 // interface model through the screen routing (--state dialogue=state.json feeds a state
@@ -60,6 +60,7 @@
 #include "storm_ui/ui.h"
 #include "storm/render/depth_stencil.hpp"
 #include "formats.hpp"
+#include "texture_file.hpp"
 #include "tx_header.hpp"
 
 #include <bgfx/bgfx.h>
@@ -205,7 +206,7 @@ struct QuietCallback final : bgfx::CallbackI
     }
 };
 
-// The capture's game pictures: the .tx files under --game-root, decoded on the CPU and handed to
+// The capture's game pictures: the texture files (.tx, .dds, .txx) under --game-root, decoded on the CPU and handed to
 // the backend as bgfx textures, as the engine's texture module does. Only the picture part of
 // the frame owner is used by the backend; the rest is not part of a capture.
 class PictureOwner final : public storm::render::FrameOwner
@@ -340,6 +341,48 @@ class PictureOwner final : public storm::render::FrameOwner
         out = current;
         return true;
     }
+    static std::string Slashes(std::string path)
+    {
+        std::replace(path.begin(), path.end(), '\\', '/');
+        return path;
+    }
+    // The top level as straight RGBA8, read as the renderer's texture core reads the game's files; the problem, if any.
+    static std::string DecodeTop(std::vector<uint8_t> bytes, uint32_t &width, uint32_t &height,
+                                 std::vector<uint8_t> &rgba)
+    {
+        const auto container = storm::texture::DetectTextureContainer(bytes);
+        if (container == storm::texture::TextureContainer::Tx)
+        {
+            storm::texture::TxHeader header;
+            if (bytes.size() < storm::texture::kTxHeaderBytes)
+                return "truncated header";
+            std::memcpy(&header, bytes.data(), sizeof header);
+            if (const char *problem = storm::texture::tx_header_problem(header))
+                return problem;
+            if (bytes.size() - storm::texture::kTxHeaderBytes < header.top_bytes)
+                return "truncated level";
+            width = header.width;
+            height = header.height;
+            rgba.resize(size_t(width) * height * 4);
+            if (!storm::texture::decode_rgba8(header.format, bytes.data() + storm::texture::kTxHeaderBytes, width,
+                                              height, rgba.data()))
+                return "format without a decoder";
+            return {};
+        }
+        storm::texture::TextureFile file;
+        const auto problem = container == storm::texture::TextureContainer::Dds
+                                 ? storm::texture::ParseDdsTexture(std::move(bytes), file)
+                                 : storm::texture::ParseTxxTexture(std::move(bytes), file);
+        if (problem)
+            return problem->reason;
+        width = file.layout.width;
+        height = file.layout.height;
+        rgba.resize(size_t(width) * height * 4);
+        if (!storm::texture::decode_rgba8(storm::texture::dxt_d3d_format(file.layout.format), file.level(0, 0).data(),
+                                          width, height, rgba.data()))
+            return "format without a decoder";
+        return {};
+    }
     Picture &Load(std::string_view path)
     {
         const std::string key = Key(path);
@@ -347,44 +390,34 @@ class PictureOwner final : public storm::render::FrameOwner
         Picture &picture = found->second;
         if (!fresh)
             return picture;
+        // The file as the engine's renderer finds a picture's texture name: .tx, .dds or .txx.
         std::filesystem::path file;
-        if (!Resolve("resource/textures/" + key + ".tga.tx", file))
+        std::string name(path);
+        std::replace(name.begin(), name.end(), '/', '\\');
+        const auto texture = storm::texture::ResolveTextureFile(
+            name, [&](const std::string &candidate) { return Resolve(Slashes(candidate), file); });
+        if (!texture || !Resolve(Slashes(*texture), file))
         {
-            std::fprintf(stderr, "game picture %s: no .tx under %s\n", key.c_str(), root_.c_str());
+            std::fprintf(stderr, "game picture %s: no texture file under %s\n", key.c_str(), root_.c_str());
             return picture; // Failed
         }
-        // The top level, straight RGBA8, read as the renderer's texture core reads the game's .tx files.
-        const std::string bytes = ReadFile(file.string());
-        storm::texture::TxHeader header;
-        const char *problem = "truncated header";
-        if (bytes.size() >= storm::texture::kTxHeaderBytes)
-        {
-            std::memcpy(&header, bytes.data(), sizeof header);
-            problem = storm::texture::tx_header_problem(header);
-            if (!problem && bytes.size() - storm::texture::kTxHeaderBytes < header.top_bytes)
-                problem = "truncated level";
-        }
+        const std::string text = ReadFile(file.string());
+        std::vector<uint8_t> bytes(text.begin(), text.end());
+        uint32_t width = 0, height = 0;
         std::vector<uint8_t> rgba;
-        if (!problem)
+        const std::string problem = DecodeTop(std::move(bytes), width, height, rgba);
+        if (!problem.empty())
         {
-            rgba.resize(size_t(header.width) * header.height * 4);
-            if (!storm::texture::decode_rgba8(
-                    header.format, reinterpret_cast<const uint8_t *>(bytes.data()) + storm::texture::kTxHeaderBytes,
-                    header.width, header.height, rgba.data()))
-                problem = "format without a decoder";
-        }
-        if (problem)
-        {
-            std::fprintf(stderr, "game picture %s: %s\n", key.c_str(), problem);
+            std::fprintf(stderr, "game picture %s: %s\n", key.c_str(), problem.c_str());
             return picture;
         }
-        picture.texture = bgfx::createTexture2D(uint16_t(header.width), uint16_t(header.height), false, 1,
-                                                bgfx::TextureFormat::RGBA8, BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP,
+        picture.texture = bgfx::createTexture2D(uint16_t(width), uint16_t(height), false, 1, bgfx::TextureFormat::RGBA8,
+                                                BGFX_SAMPLER_U_CLAMP | BGFX_SAMPLER_V_CLAMP,
                                                 bgfx::copy(rgba.data(), uint32_t(rgba.size())));
         picture.result.state = storm::render::GamePicture::State::Ready;
         picture.result.texture = storm::render::TextureId(picture.texture.idx) + 1;
-        picture.result.width = uint16_t(header.width);
-        picture.result.height = uint16_t(header.height);
+        picture.result.width = uint16_t(width);
+        picture.result.height = uint16_t(height);
         return picture;
     }
 
@@ -613,6 +646,8 @@ int ParseOptions(int argc, char **argv, Options &options)
             options.out = value;
         else if (key == "--game-root")
             options.game_root = value;
+        else if (key == "--fixture")
+            storm::ui::ScriptGame::UseGame(value);
         else if (key == "--script")
             options.script = value;
         else if (key == "--interface")
@@ -638,7 +673,8 @@ int ParseOptions(int argc, char **argv, Options &options)
     {
         std::fprintf(stderr,
                      "usage: storm_ui_shot --pack DIR (--doc FILE | --interface JSON | --state CHANNEL=JSON …) [--size "
-                     "WxH] [--density D] [--out PNG] [--game-root DIR] [--safe L,T,R,B] [--script S] [--views N]\n");
+                     "WxH] [--density D] [--out PNG] [--game-root DIR] [--safe L,T,R,B] [--script S] [--views N] "
+                     "[--fixture DIR]\n");
         return 2;
     }
     return 0;

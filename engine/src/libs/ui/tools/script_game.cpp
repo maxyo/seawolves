@@ -37,6 +37,20 @@ struct ScriptGame::Program
     COMPILER compiler;
 };
 
+namespace
+{
+fs::path &FixtureGame()
+{
+    static fs::path game = STORM_UI_SCRIPT_GAME;
+    return game;
+}
+} // namespace
+
+void ScriptGame::UseGame(fs::path game)
+{
+    FixtureGame() = std::move(game);
+}
+
 ScriptGame &ScriptGame::Get()
 {
     static ScriptGame game;
@@ -50,8 +64,8 @@ ScriptGame::ScriptGame()
     for (auto *c : __STORM_CLASSES_REGISTRY) // as CoreImpl::Init: libraries are found by the hash of their name
         c->SetHash(MakeHashValue(c->GetName()));
     const fs::path cwd = fs::current_path();
-    fs::current_path(STORM_UI_SCRIPT_GAME);
-    storm::storage::select({.game = STORM_UI_SCRIPT_GAME,
+    fs::current_path(FixtureGame());
+    storm::storage::select({.game = FixtureGame().string(),
                             .layers = {.mobileUi = storm::layers::directory("mobile-ui", STORM_UI_SCRIPT_LAYER)}});
     fio->ScanResourcePaths();
     program_ = std::make_unique<Program>();

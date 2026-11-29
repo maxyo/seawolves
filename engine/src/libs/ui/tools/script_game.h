@@ -20,6 +20,9 @@ class ScriptGame
     // The process's program (the VM is one per process), started at the first call; a core segment that does not
     // attach throws.
     static ScriptGame &Get();
+    // The fixture game the program starts over (before the first Get): another one than tests/ui_scripts/game, such
+    // as tests/ui_scripts/game-cl for a recorded Caribbean Legend model.
+    static void UseGame(std::filesystem::path game);
     ~ScriptGame();
 
     const std::vector<ScriptScreen> &Screens() const;
