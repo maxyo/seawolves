@@ -117,9 +117,16 @@ inline GameplaySnapshot readGameplaySnapshot(bool ready)
         // Binding availability only; readiness, range, cargo and script guards
         // remain authoritative at action time.
         if (context.worldmap)
+        {
             for (auto name : {"WMapShipSailUp", "WMapShipSailDown", "WMapShipTurnLeft", "WMapShipTurnRight",
                               "WMapCancel", "WMapCameraSwitch", "WMapCameraRotate"})
                 add(name);
+            // A game without the map's own ship controls sails the map ship by the sea's (Caribbean Legend), as the
+            // map takes them (worldmap WdmPlayerShip::ChooseSailControls): only one set is offered.
+            if (std::find(out.capabilities.begin(), out.capabilities.end(), "WMapShipSailUp") == out.capabilities.end())
+                for (auto name : {"Ship_SailUp", "Ship_SailDown", "Ship_TurnLeft", "Ship_TurnRight"})
+                    add(name);
+        }
         else if (sea)
         {
             for (auto name : {"Ship_TurnLeft", "Ship_TurnRight", "Ship_SailUp", "Ship_SailDown", "Ship_Fire",

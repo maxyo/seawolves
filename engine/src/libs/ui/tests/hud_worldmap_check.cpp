@@ -239,6 +239,34 @@ static void CheckTime()
            "x2.5 counts as x2: the next step is asked for, the engine goes round at its limit: " + mount.Last());
 }
 
+// A game that sails the map ship by the sea's controls (the engine offers Ship_* in place of WMapShip*): the helm and
+// the lever send those.
+static void CheckSeaControls()
+{
+    MapBench bench;
+    FakeMount &mount = bench.mount;
+    Json gameplay = State("gameplay-worldmap");
+    Json caps = Json::array();
+    for (const auto &cap : gameplay["capabilities"])
+        if (cap.get<std::string>().rfind("WMapShip", 0) != 0)
+            caps.push_back(cap);
+    for (const char *name : {"Ship_SailUp", "Ship_SailDown", "Ship_TurnLeft", "Ship_TurnRight"})
+        caps.push_back(name);
+    gameplay["capabilities"] = caps;
+    bench.Feed("gameplay", "gameplay-worldmap");
+    bench.Feed("worldMap", "world-map");
+    bench.Set("gameplay", gameplay);
+    Expect(mount.Has("helm") && mount.Has("sail"), "the helm and the lever on the sea's controls");
+    bench.Press("helm", "change", "70");
+    Expect(mount.Last() == "hold:9\tShip_TurnRight\t1\t53", "the helm turns by Ship_TurnRight: " + mount.Last());
+    bench.Press("helm", "change", "0");
+    bench.Press("sail", "hold", "up");
+    Expect(mount.Last() == "hold:9\tShip_SailUp\t1", "the lever raises by Ship_SailUp: " + mount.Last());
+    bench.Press("sail", "hold", "");
+    bench.Press("sail", "hold", "down");
+    Expect(mount.Last() == "hold:9\tShip_SailDown\t1", "and lowers by Ship_SailDown: " + mount.Last());
+}
+
 static void CheckLabelArea()
 {
     MapBench bench;
@@ -275,6 +303,7 @@ int main(int argc, char **argv)
     CheckScene();
     CheckSky();
     CheckTime();
+    CheckSeaControls();
     CheckLabelArea();
     return Finish("world-map HUD");
 }

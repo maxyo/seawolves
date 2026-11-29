@@ -167,19 +167,23 @@ void TouchHudWorldMap_Build()
 		view.controls.camera.kind = "hold";
 		view.controls.camera.control = "WMapCameraSwitch";
 	}
-	if (CheckAttribute(play, "controls.WMapShipTurnLeft") || CheckAttribute(play, "controls.WMapShipTurnRight"))
+	// The map's own ship controls, or the sea's where the game sails the map ship by them (the engine offers one set).
+	string set = "WMapShip";
+	if (!CheckAttribute(play, "controls.WMapShipSailUp") && CheckAttribute(play, "controls.Ship_SailUp")) set = "Ship_";
+	if (CheckAttribute(play, "controls." + set + "TurnLeft") || CheckAttribute(play, "controls." + set + "TurnRight"))
 	{
 		view.controls.helm.kind = "helm";
-		view.controls.helm.left = "WMapShipTurnLeft";
-		view.controls.helm.right = "WMapShipTurnRight";
+		view.controls.helm.left = set + "TurnLeft";
+		view.controls.helm.right = set + "TurnRight";
 	}
 	bool current = sti(map.current);
-	if (CheckAttribute(play, "controls.WMapShipSailUp") || CheckAttribute(play, "controls.WMapShipSailDown"))
+	if (CheckAttribute(play, "controls." + set + "SailUp") || CheckAttribute(play, "controls." + set + "SailDown"))
 	{
-		// The lever shows how fast the ship sails; pushed up or down it holds SailUp / SailDown.
+		// The lever shows how fast the ship sails; pushed up or down it holds SailUp / SailDown (the sea set latches
+		// the sails at the first frame of the hold).
 		view.controls.sail.kind = "lever";
-		view.controls.sail.up = "WMapShipSailUp";
-		view.controls.sail.down = "WMapShipSailDown";
+		view.controls.sail.up = set + "SailUp";
+		view.controls.sail.down = set + "SailDown";
 		if (current && CheckAttribute(map, "readings.speed"))
 		{
 			makearef(sail, view.elements.sail);

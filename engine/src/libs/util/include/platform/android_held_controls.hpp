@@ -23,10 +23,12 @@ namespace storm::android
 // gameplay no longer binds the control or the player cannot act): events, never a clock, so a slow UI
 // frame or an unrelated state change does not let go of a held helm.
 // CannonTargetSwitch and ShowQuestTracker are polled by the engine (the aim, the land interface), so their tap is a
-// short hold too; ChrSprint is held as its key is.
-inline constexpr std::array<std::string_view, 10> HeldControlNames{
-    "Ship_TurnLeft",     "Ship_TurnRight",   "WMapShipSailUp",     "WMapShipSailDown", "WMapShipTurnLeft",
-    "WMapShipTurnRight", "WMapCameraSwitch", "CannonTargetSwitch", "ShowQuestTracker", "ChrSprint"};
+// short hold too; ChrSprint is held as its key is. Ship_SailUp/SailDown are the map lever's on a game that sails the
+// map ship by the sea's controls.
+inline constexpr std::array<std::string_view, 12> HeldControlNames{
+    "Ship_TurnLeft",    "Ship_TurnRight",     "Ship_SailUp",      "Ship_SailDown",
+    "WMapShipSailUp",   "WMapShipSailDown",   "WMapShipTurnLeft", "WMapShipTurnRight",
+    "WMapCameraSwitch", "CannonTargetSwitch", "ShowQuestTracker", "ChrSprint"};
 class HeldControls
 {
     struct Held
