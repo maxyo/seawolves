@@ -7,6 +7,7 @@
 #endif
 #include "bi_utils.h"
 #include "battle_man_command.h"
+#include "man_sign_hero.h"
 #include "character_vitals.hpp"
 #include "core.h"
 #include "shared/battle_interface/msg_control.h"
@@ -79,7 +80,8 @@ void BIManSign::Draw()
     // buffer overflow
     if (m_bMakeVertexFill)
     {
-        FillVertexBuffer();
+        if (!m_pHero)
+            FillVertexBuffer();
         m_bMakeVertexFill = false;
     }
 
@@ -104,7 +106,9 @@ void BIManSign::Draw()
         storm::android::publishVitals(vitals, storm::android::landPortraitPicture);
     } else storm::android::publishVitals(std::nullopt);
 #else
-    if (m_nVBufID != -1 && m_nIBufID != -1)
+    if (m_pHero)
+        m_pHero->Draw(*this);
+    else if (m_nVBufID != -1 && m_nIBufID != -1)
     {
         int32_t nStartV = 0;
         const int32_t nStartI = 0;
@@ -353,6 +357,10 @@ void BIManSign::Init(ATTRIBUTES *pRoot, ATTRIBUTES *pA)
         }
     }
 
+    m_pHero.reset();
+    if (pA && pA->GetAttribute("manstatemctexturename"))
+        m_pHero = std::make_unique<HeroLayout>(m_pRS, pA);
+
     m_bMakeUpdate = true;
 }
 
@@ -466,6 +474,7 @@ void BIManSign::ExecuteCommand(int32_t command)
 void BIManSign::Release()
 {
     STORM_DELETE(m_pCommandList);
+    m_pHero.reset();
     TEXTURE_RELEASE(m_pRS, m_nBackTextureID);
     TEXTURE_RELEASE(m_pRS, m_nManStateTextureID);
     TEXTURE_RELEASE(m_pRS, m_nGunChargeTextureID);
@@ -496,6 +505,9 @@ int32_t BIManSign::CalculateManQuantity()
         m_Man[n].nShootMax = 4;
         m_Man[n].nShootCurrent = 0;
         m_Man[n].fGunProgress = 0.0f;
+        m_Man[n].fRankRate = 0.f;
+        m_Man[n].nRank = 0;
+        m_Man[n].bHideStates = false;
     }
 
     auto *pAttr = m_pARoot ? m_pARoot->GetAttributeClass("data") : nullptr;
@@ -748,7 +760,9 @@ int32_t BIManSign::GetCurrentCommandTopLine() const
     auto n = m_nCurrentManIndex;
     if (n < 0 || n >= m_nManQuantity)
         n = 0;
-    return static_cast<int32_t>(m_Man[n].pntPos.y) + m_nCommandListVerticalOffset;
+    const int32_t offset =
+        m_pHero && n == 0 ? m_pHero->CommandListOffset(m_Man[0].bHideStates) : m_nCommandListVerticalOffset;
+    return static_cast<int32_t>(m_Man[n].pntPos.y) + offset;
 }
 
 int32_t BIManSign::GetCurrentCommandCharacterIndex() const
@@ -822,6 +836,9 @@ void BIManSign::CheckDataChange()
     auto *pAttr = m_pARoot ? m_pARoot->GetAttributeClass("data") : nullptr;
     if (pAttr && BoolACompare(pAttr, "alarm", m_bIsAlarmOn))
         m_bMakeVertexFill = true;
+    // The hero's sign pulses its alarm picture also while sneaking.
+    if (m_pHero && pAttr)
+        BoolACompare(pAttr, "stealth", m_bIsStealthOn);
     if (pAttr)
         pAttr = pAttr->GetAttributeClass("icons");
     if (!pAttr)
@@ -863,6 +880,17 @@ void BIManSign::CheckDataChange()
             m_bMakeVertexFill = true;
         if (FloatACompare(pA, "gunprogress", m_Man[n].fGunProgress))
             m_bMakeVertexFill = true;
+        if (m_pHero)
+        {
+            FloatACompare(pA, "rankrate", m_Man[n].fRankRate);
+            LongACompare(pA, "currank", m_Man[n].nRank);
+            if (n == 0)
+            {
+                const bool hidden = m_Man[0].bHideStates;
+                if (BoolACompare(pA, "HideStates", m_Man[0].bHideStates) && hidden != m_Man[0].bHideStates)
+                    UpdateCommandList();
+            }
+        }
         if (StringACompare(pA, "texture", m_Man[n].sTexture))
         {
             TEXTURE_RELEASE(m_pRS, m_Man[n].nTexture);
@@ -871,7 +899,7 @@ void BIManSign::CheckDataChange()
         }
     }
 
-    if (m_bIsAlarmOn)
+    if (m_bIsAlarmOn || m_bIsStealthOn)
     {
         m_bMakeVertexFill = true;
         if (m_bAlarmUpDirection)

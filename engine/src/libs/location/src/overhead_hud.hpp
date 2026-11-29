@@ -78,6 +78,7 @@ class OverheadHud
         float damageTimeMin = 0.3f;
         float activeHealTime = 0.5f;
         float hpSerifWidth = 50.0f;
+        float energySerifWidth = 25.0f;
         float barScale = 0.7f;
         float archetypeScale = 2.2f;
         std::string archetypeAlign = "center";

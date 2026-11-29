@@ -19,6 +19,10 @@ struct CharacterVitals
     int32_t hpSegments = 0;
     int32_t curHp = 0;
     int32_t maxHp = 0;
+    int32_t energySegments = 0;
+    int32_t curEnergy = 0;
+    int32_t maxEnergy = 0;
+    float stun = 0.0f; // the stun icon's strength, 0 when the character is not stunned
     bool healActive = false;
     bool trailMoving = false;
     bool critical = false;

@@ -164,6 +164,7 @@ void OverheadHud::ReadParams(ATTRIBUTES *location)
     params_.damageTimeMin = p->GetAttributeAsFloat("damage_time_min", params_.damageTimeMin);
     params_.activeHealTime = p->GetAttributeAsFloat("active_heal_time", params_.activeHealTime);
     params_.hpSerifWidth = p->GetAttributeAsFloat("hp_serif_width", params_.hpSerifWidth);
+    params_.energySerifWidth = p->GetAttributeAsFloat("energy_serif_width", params_.energySerifWidth);
     params_.barScale = p->GetAttributeAsFloat("bar_scale", params_.barScale);
     params_.archetypeScale = p->GetAttributeAsFloat("archetype_scale", params_.archetypeScale);
     if (const char *align = p->GetAttribute("archetype_align"))
@@ -285,6 +286,11 @@ void OverheadHud::Update(const Character &chr, float dt)
     const float energy = ScriptFloat("Character_GetCurEnergy", id, -1.0f);
     const float maxEnergy = ScriptFloat("Character_GetMaxEnergy", id, -1.0f);
     v.energy = energy < 0.0f || maxEnergy <= 0.0f ? 0.0f : energy / maxEnergy;
+    v.energySegments =
+        std::clamp(static_cast<int32_t>(std::round(maxEnergy / params_.energySerifWidth) - 1.0f), 0, kMaxSerifs);
+    v.curEnergy = static_cast<int32_t>(std::max(energy, 0.0f));
+    v.maxEnergy = static_cast<int32_t>(std::max(maxEnergy, 0.0f));
+    v.stun = chr.StunIcon();
 }
 
 const CharacterVitals *OverheadHud::VitalsOf(entid_t chr) const

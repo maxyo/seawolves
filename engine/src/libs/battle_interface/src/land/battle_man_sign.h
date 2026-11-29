@@ -5,6 +5,7 @@
 #include <platform/android_land_commands.hpp>
 #endif
 #include <array>
+#include <memory>
 #include <string>
 #include <utility>
 #include <vector>
@@ -53,6 +54,8 @@ class BIManSign
 #endif
 
   protected:
+    class HeroLayout;
+
     void Release();
     int32_t CalculateManQuantity();
     void UpdateBuffers(int32_t nShipQ);
@@ -83,7 +86,7 @@ class BIManSign
     bool StringACompare(ATTRIBUTES *pA, const char *attrName, std::string &sCompareVal);
     bool FRectACompare(ATTRIBUTES *pA, const char *attrName, FRECT &rCompareVal);
     bool BoolACompare(ATTRIBUTES *pA, const char *attrName, bool &bCompareVal);
-    uint32_t GetColorByFactor(uint32_t dwLowColor, uint32_t dwHighColor, float fFactor);
+    static uint32_t GetColorByFactor(uint32_t dwLowColor, uint32_t dwHighColor, float fFactor);
 
     VRenderer *m_pRS;
     ATTRIBUTES *m_pARoot;
@@ -165,8 +168,14 @@ class BIManSign
         int32_t nShootMax;
         int32_t nShootCurrent;
         float fGunProgress;
+        float fRankRate;  // the part of the rank's experience gained, as the scripts scale it for the ring
+        int32_t nRank;
+        bool bHideStates; // the hero's bars are hidden (full health and energy out of a fight)
     } m_Man[MAX_MAN_QUANTITY];
     std::array<entid_t, MAX_MAN_QUANTITY> m_characters;
+    // The hero's own sign (bars with values, rank, experience ring) for scripts that describe one; null otherwise.
+    std::unique_ptr<HeroLayout> m_pHero;
+    bool m_bIsStealthOn = false;
 
     int32_t m_nManQuantity;
     int32_t m_nCurrentManIndex;
