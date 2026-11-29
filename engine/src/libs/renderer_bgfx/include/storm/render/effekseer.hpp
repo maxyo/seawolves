@@ -39,6 +39,10 @@ void UnloadAllEffects();
 // Plays from `start_frame` (Effekseer's frames, 60 a second), turned by `rotation` and scaled by `scale`.
 InstanceId Play(EffectId effect, const Vec3 &position, const Vec3 &rotation = {}, const Vec3 &scale = {1, 1, 1},
                 int32_t start_frame = 0);
+// The fill light of the effects in `paths` (game paths as LoadEffect takes them) is multiplied by `scale` at night,
+// by 1 in daylight and indoors (Caribbean Legend's effects.json "_smoke_lighting"); applies to instances played after.
+void SetNightAmbient(float scale, const std::vector<std::string> &paths);
+
 bool Exists(InstanceId instance);
 void Stop(InstanceId instance);     // removes the instance at once
 void StopRoot(InstanceId instance); // stops spawning; what lives finishes
@@ -62,7 +66,7 @@ void SendTrigger(InstanceId instance, int32_t index);
 // Advances every instance (Effekseer counts 60 frames a second) and swaps finished texture transcodes in.
 void Update(float seconds);
 // Draws every instance into the game's current render target and viewport, after what the game drew so far, with the
-// D3D camera (`view`, `projection`: row-vector matrices).
+// D3D camera (`view`, `projection`: row-vector matrices); lit nodes take the scene's light (environment::State).
 void Draw(const float view[16], const float projection[16]);
 
 // What an effect uses that this renderer does not show (the rest of it is drawn).

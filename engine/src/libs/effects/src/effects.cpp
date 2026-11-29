@@ -94,6 +94,8 @@ bool Effects::Init()
     if (!renderer_)
         throw std::runtime_error("Effects: no renderer service");
     efk::SetFileReader(storm::effects::ReadGameFile);
+    const storm::effects::SmokeLighting &smoke = storm::effects::Table().smoke_lighting;
+    efk::SetNightAmbient(smoke.night_ambient_scale, smoke.files);
     // The scripts create the entity without layers. The land and sea pairs are never active together.
     core.AddToLayer(EXECUTE, GetId(), 0);
     core.AddToLayer(SEA_EXECUTE, GetId(), 0);

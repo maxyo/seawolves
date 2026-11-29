@@ -5,6 +5,7 @@
 #include "effekseer/textures.hpp"
 #include "shim/device.hpp"
 #include "istring.hpp"
+#include "storm/environment/state.hpp"
 #include "storm/render/log.hpp"
 
 #include <bgfxrenderer.h>
@@ -123,6 +124,9 @@ struct System
     std::map<std::string, EffectId> by_path;
     std::map<EffectId, std::string> paths;
     std::set<std::string> failed; // paths whose loading failed (reported once)
+    // The effects whose fill is scaled at night (SetNightAmbient), by path key, and the scale.
+    std::set<std::string> night_paths;
+    float night_scale = 1.0f;
     EffectId next_id = 1;
     int32_t draw_calls = 0;
 };
@@ -256,6 +260,24 @@ Effekseer::Vector3D v3(const Vec3 &v)
 {
     return {v.x, v.y, v.z};
 }
+
+// Effects of the night-scaled list play on this layer and are drawn in a pass of their own with the scaled fill.
+constexpr int32_t kNightScaledLayer = 1;
+
+Effekseer::Color color8(const glm::vec3 &c)
+{
+    const glm::vec3 v = glm::clamp(c, 0.0f, 1.0f) * 255.0f + 0.5f;
+    return Effekseer::Color(uint8_t(v.x), uint8_t(v.y), uint8_t(v.z), 255);
+}
+
+// The light a lit effect node takes, as Caribbean Legend's engine hands it to its effect renderer each frame: the
+// direction towards the sun or the moon, the direct light's colour and the sky's fill, each clipped to 1.
+void set_scene_light(EffekseerRenderer::Renderer &renderer, const environment::State &env, float fill_scale)
+{
+    renderer.SetLightDirection({env.light_dir.x, env.light_dir.y, env.light_dir.z});
+    renderer.SetLightColor(color8(env.light_color));
+    renderer.SetLightAmbientColor(color8(env.fill_color * env.fill_intensity * fill_scale));
+}
 } // namespace
 
 void SetFileReader(FileReader reader)
@@ -346,7 +368,20 @@ InstanceId Play(EffectId id, const Vec3 &position, const Vec3 &rotation, const V
     parameter.Rotation = v3(rotation);
     parameter.Scale = v3(scale);
     parameter.StartFrame = start_frame;
-    return sys().manager->Play(parameter);
+    System &s = sys();
+    const InstanceId instance = s.manager->Play(parameter);
+    if (instance >= 0 && s.night_scale < 1.0f && s.night_paths.contains(ResourceKey(s.paths[id])))
+        s.manager->SetLayer(instance, kNightScaledLayer);
+    return instance;
+}
+
+void SetNightAmbient(float scale, const std::vector<std::string> &paths)
+{
+    System &s = sys();
+    s.night_scale = scale;
+    s.night_paths.clear();
+    for (const std::string &path : paths)
+        s.night_paths.insert(ResourceKey(path));
 }
 
 bool Exists(InstanceId instance)
@@ -498,9 +533,23 @@ void Draw(const float view[16], const float projection[16])
     parameter.CameraFrontDirection = {view[2], view[6], view[10]};
     EffekseerRendererBGFX::SetViewId(s.renderer, device->effects_view(true));
     s.renderer->ResetDrawCallCount();
+    const environment::State &env = effects::Host::instance().environment();
+    // Their scale of the listed effects' fill: the json's at night, none by day or indoors.
+    const float night_fill = env.sky ? glm::mix(s.night_scale, 1.0f, glm::clamp(env.twilight, 0.0f, 1.0f)) : 1.0f;
+    const bool night_pass = night_fill < 1.0f;
+    parameter.CameraCullingMask = night_pass ? 1 << 0 : (1 << 0) | (1 << kNightScaledLayer);
+    set_scene_light(*s.renderer.Get(), env, 1.0f);
     s.renderer->BeginRendering();
     s.manager->Draw(parameter);
     s.renderer->EndRendering();
+    if (night_pass)
+    {
+        parameter.CameraCullingMask = 1 << kNightScaledLayer;
+        set_scene_light(*s.renderer.Get(), env, night_fill);
+        s.renderer->BeginRendering();
+        s.manager->Draw(parameter);
+        s.renderer->EndRendering();
+    }
     s.draw_calls = s.renderer->GetDrawCallCount();
 }
 

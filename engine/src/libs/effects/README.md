@@ -12,8 +12,8 @@ entries) is accepted and changes nothing here: the game's engine sets a flag of 
 (by its name, updates by fractions of a frame); this renderer advances every effect by the fraction of a frame each
 update (`effekseer::Update`).
 
-`_smoke_lighting` is not an effect but a settings block: `night_ambient_scale` (clipped to 0..1) for the effects in
-`files` (`EffectTable::smoke_lighting`).
+`_smoke_lighting` is not an effect but a settings block: `night_ambient_scale` (clipped to 0..1) multiplies the fill
+light of the effects in `files` at night (`effekseer::SetNightAmbient`, given when the entity starts).
 
 The table is read on first use; anything else it holds, an unknown key included, is logged and left out
 (`effect_table.hpp`).
