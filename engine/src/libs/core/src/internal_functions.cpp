@@ -222,6 +222,37 @@ S_TOKEN_TYPE ToTokenType(storm::ScriptType type)
     }
     return TVOID;
 }
+
+// Caribbean Legend's findSubStr compares characters with this fold, not a full Unicode one: ASCII and Latin-1
+// capitals, the case pairs of Latin Extended-A, Cyrillic capitals and the Cyrillic case pairs from U+0460.
+int32_t FoldCharacter(int32_t c)
+{
+    const auto even = (c & 1) == 0;
+    if (static_cast<uint32_t>(c - 0x41) < 0x1a || static_cast<uint32_t>(c - 0xc0) < 0x17 ||
+        static_cast<uint32_t>(c - 0xd8) < 7 || static_cast<uint32_t>(c - 0x410) < 0x20)
+        return c + 0x20;
+    if ((static_cast<uint32_t>(c - 0x100) < 0x38 && even) || (static_cast<uint32_t>(c - 0x139) < 0x10 && !even) ||
+        (static_cast<uint32_t>(c - 0x14a) < 0x35 && even) || (static_cast<uint32_t>(c - 0x460) < 0xd0 && even))
+        return c + 1;
+    if (static_cast<uint32_t>(c - 0x400) < 0x10)
+        return c + 0x50;
+    return c;
+}
+
+// The first `count` characters of text equal those of part, case folded (a text that ends first matches only when
+// exactly `count` characters were compared).
+bool EqualFoldedCharacters(const char *text, const char *part, int32_t count)
+{
+    int32_t compared = 0;
+    for (; *text && *part && compared < count; ++compared)
+    {
+        if (FoldCharacter(utf8::Utf8ToCodepoint(text)) != FoldCharacter(utf8::Utf8ToCodepoint(part)))
+            return false;
+        text += utf8::u8_inc(text);
+        part += utf8::u8_inc(part);
+    }
+    return compared == count;
+}
 } // namespace
 
 S_TOKEN_TYPE COMPILER::GetIntFunctionReturnType(uint32_t code)
@@ -864,7 +895,8 @@ DATA *COMPILER::BC_CallIntFunction(uint32_t func_code, DATA *&pVResult, uint32_t
         }
         else
         {
-            TempLong1 = strlen(pChar);
+            TempLong1 = storm::gameProfileFacts().text_positions_in_characters ? utf8::Utf8StringLength(pChar)
+                                                                               : strlen(pChar);
         }
         pV = SStack.Push();
         pV->Set(TempLong1);
@@ -917,9 +949,31 @@ DATA *COMPILER::BC_CallIntFunction(uint32_t func_code, DATA *&pVResult, uint32_t
             pVResult = pV;
             return pV;
         }
-        slen = strlen(pChar);
         pV2->Get(TempLong1);
         pV3->Get(TempLong2);
+        if (storm::gameProfileFacts().text_positions_in_characters)
+        {
+            // their engine: characters; a negative start is the first character
+            if (TempLong1 > TempLong2 || TempLong1 >= utf8::Utf8StringLength(pChar) ||
+                TempLong2 >= utf8::Utf8StringLength(pChar))
+            {
+                SetError("Invalid range");
+                pV = SStack.Push();
+                pV->Set("");
+                pVResult = pV;
+                return pV;
+            }
+            const int32_t begin = utf8::u8_offset(pChar, TempLong1);
+            // their engine counts end - start + 1 in 32 bits: a count past the int range wraps, cutting nothing
+            const auto count =
+                static_cast<int32_t>(static_cast<uint32_t>(TempLong2) - static_cast<uint32_t>(TempLong1) + 1u);
+            const std::string cut(pChar + begin, utf8::u8_offset(pChar + begin, count));
+            pV = SStack.Push();
+            pV->Set(cut.c_str());
+            pVResult = pV;
+            return pV;
+        }
+        slen = strlen(pChar);
         if (TempLong1 < 0 || TempLong1 > TempLong2 || TempLong2 >= slen)
         {
             SetError("Invalid range");
@@ -976,6 +1030,31 @@ DATA *COMPILER::BC_CallIntFunction(uint32_t func_code, DATA *&pVResult, uint32_t
             SetError("%s: negative start %d", IntFuncTable[func_code].pName, TempLong1);
             pV = SStack.Push();
             pV->Set(-1);
+            pVResult = pV;
+            return pV;
+        }
+        if (storm::gameProfileFacts().text_positions_in_characters)
+        {
+            // their engine: character positions, letters compared case folded
+            const int32_t characters = utf8::Utf8StringLength(pChar);
+            const int32_t part_characters = utf8::Utf8StringLength(pChar2);
+            int32_t found = -1;
+            if (characters >= part_characters)
+            {
+                int32_t offset = utf8::u8_offset(pChar, TempLong1);
+                // as their engine, while start + part <= count, written so that a start near INT32_MAX cannot wrap
+                for (int32_t at = TempLong1; at <= characters - part_characters; ++at)
+                {
+                    if (EqualFoldedCharacters(pChar + offset, pChar2, part_characters))
+                    {
+                        found = at;
+                        break;
+                    }
+                    offset += utf8::u8_inc(pChar + offset);
+                }
+            }
+            pV = SStack.Push();
+            pV->Set(found);
             pVResult = pV;
             return pV;
         }

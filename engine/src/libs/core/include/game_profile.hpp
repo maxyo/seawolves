@@ -84,6 +84,9 @@ struct GameProfileFacts
     // otherwise the horizontal angle (renderer/src/projection.hpp).
     bool camera_keeps_vertical_angle;
     NumberModel number_model;
+    // strlen, strcut and findSubStr count UTF-8 characters (Caribbean Legend's engine; its findSubStr also ignores
+    // the case of Latin and Cyrillic letters); otherwise bytes. GetSymbol and @ count characters for every game.
+    bool text_positions_in_characters;
 };
 
 namespace profile_rows
@@ -107,9 +110,18 @@ inline constexpr BuiltinReturnType kCaribbeanLegendReturns[] = {
 } // namespace profile_rows
 
 inline constexpr std::array<GameProfileFacts, 2> kGameProfiles = {{
-    {"legacy (To Each His Own)", "legacy", 54128, {}, profile_rows::kLegacyIds, true, true, false, NumberModel::Narrow},
+    {"legacy (To Each His Own)",
+     "legacy",
+     54128,
+     {},
+     profile_rows::kLegacyIds,
+     true,
+     true,
+     false,
+     NumberModel::Narrow,
+     false},
     {"Caribbean Legend", "caribbean_legend", 2230981, profile_rows::kCaribbeanLegendReturns,
-     profile_rows::kCaribbeanLegendIds, false, false, true, NumberModel::Wide},
+     profile_rows::kCaribbeanLegendIds, false, false, true, NumberModel::Wide, true},
 }};
 
 constexpr const GameProfileFacts &gameProfileFacts(GameProfile profile)

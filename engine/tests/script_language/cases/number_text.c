@@ -1,6 +1,5 @@
 // profile: Caribbean Legend
-// fts(value, n) writes n digits after the point (the scripts cut the text at its '.'); strcut refuses
-// a range that starts before the text
+// fts(value, n) writes n digits after the point (the scripts cut the text at its '.')
 int test_fts_digits_after_point()
 {
 	float share = 0.25;
@@ -17,11 +16,4 @@ int TextAfterPoint(string text)
 int test_point_found()
 {
 	return TextAfterPoint(fts(7.5, 2));
-}
-
-// the error stops nothing: the result is empty
-int fail_strcut_before_text()
-{
-	string cut = strcut("a text longer than a short string", -1, 0);
-	return cut != "";
 }
