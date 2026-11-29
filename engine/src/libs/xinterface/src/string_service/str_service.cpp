@@ -329,7 +329,9 @@ char *STRSERVICE::GetString(const char *stringName, char *sBuffer, size_t buffer
 
 std::optional<std::string> STRSERVICE::Value(std::string_view file, std::string_view key)
 {
-    if (file.empty())
+    // The language's common strings file by its name (Caribbean Legend's `$key(name|common.ini)`) is the common
+    // strings, which are `string = name,{text}` lines, not a users' file.
+    if (file.empty() || (m_sIniFileName && storm::iEquals(file, m_sIniFileName)))
     {
         const char *value = GetString(std::string(key).c_str());
         return value ? std::optional<std::string>(value) : std::nullopt;
