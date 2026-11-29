@@ -323,6 +323,7 @@
   и покупка или продажа через окно самой игры; деньги героя показываются целиком (раньше — только до первого пробела).
 - Caribbean Legend: найм команды в таверне — общий экран найма: матросы на корабле и в таверне, опыт и мораль обеих
   команд, количество и цена через окно самой игры.
+- Caribbean Legend: орудия в магазине — общий экран торговли: калибры с ценами, дальностью, уроном и перезарядкой.
 
 **English**
 
@@ -654,6 +655,8 @@
   first space).
 - Caribbean Legend: hiring crew in the tavern opens the common hire screen: the men aboard and in the tavern, both
   crews' experience and morale, the amount and its price through the game's own window.
+- Caribbean Legend: cannons at the store open the common trade screen: the calibres with prices, range, damage and
+  reload time.
 
 ## 1.0.0-alpha.1 — 2026-11-26
 

@@ -162,18 +162,6 @@
           }
         },
         {
-          "capability": "trade_cannons",
-          "interface": "cannons",
-          "nodes": [
-            "@goods-head", ["SHIPS_SCROLL", "choice"], ["OUR_GOLD", "text"], ["STORE_CAPACITY", "text"], "@qty-window"
-          ],
-          "data": {
-            "own": 0, "other": 5, "name": 3, "buy": 2, "sell": 4, "pack": -1, "packWeight": 6, "items": false,
-            "goods": true, "pieces": false, "types": false, "owners": "SHIPS_SCROLL",
-            "details": {"d1": 7, "d2": 8, "d3": 9}
-          }
-        },
-        {
           "capability": "trade_items",
           "interface": "itemstrade",
           "nodes": [
@@ -219,6 +207,18 @@
               "t8": {"word": "trade.demand", "tone": "gold", "profit": true},
               "t7": {"word": "trade.contraband_goods", "tone": "danger", "profit": false}
             }
+          }
+        },
+        {
+          "capability": "trade_cannons",
+          "interface": "cannons",
+          "nodes": [
+            "@goods-head", ["SHIPS_SCROLL", "choice"], ["OUR_GOLD", "text"], ["STORE_CAPACITY", "text"], "@qty-window"
+          ],
+          "data": {
+            "own": 0, "other": 5, "name": 3, "buy": 2, "sell": 4, "pack": -1, "packWeight": 6, "items": false,
+            "goods": true, "pieces": false, "types": false, "owners": "SHIPS_SCROLL",
+            "details": {"d1": 7, "d2": 8, "d3": 9}
           }
         }
       ]
@@ -1094,6 +1094,18 @@
               "t8": {"word": "trade.demand", "tone": "gold", "profit": true},
               "t7": {"word": "trade.contraband_goods", "tone": "danger", "profit": false}
             }
+          }
+        },
+        {
+          "capability": "trade_cannons",
+          "interface": "cannons",
+          "nodes": [
+            "@goods-head", ["SHIPS_SCROLL", "choice"], ["OUR_GOLD", "text"], ["STORE_CAPACITY", "text"], "@qty-window", ["QTY_BUYSELL_BUTTON", "button"]
+          ],
+          "data": {
+            "own": 0, "other": 4, "name": 2, "buy": 3, "sell": 1, "pack": -1, "packWeight": 8, "items": false,
+            "goods": true, "pieces": false, "types": false, "owners": "SHIPS_SCROLL",
+            "details": {"d1": 5, "d2": 6, "d3": 7}
           }
         }
       ]
