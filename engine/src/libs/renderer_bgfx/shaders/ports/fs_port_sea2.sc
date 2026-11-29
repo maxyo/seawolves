@@ -33,6 +33,7 @@ SAMPLER2D(s_cube1, 6);    // cascade 2's (stage 6)
 SAMPLERCUBE(s_cube2, 7);  // the game's sun road cube (stage 2): the moon's colour
 SAMPLERCUBE(s_cube3, 11); // the scene reflected (stage 3)
 SAMPLER2D(s_seaDepth, 14);
+SAMPLER2D(s_vtex, 13);    // the wave field's samples (sea_surface.sh): the whitecaps' foam in the main cascade's .w
 // [0] y: soft edges, z: glint (each 0 or 1), w: far plane of the packed scene distance
 // [1] xyz: towards the sun or moon (world), w: the square of its disc's half size (tangent of the angle to the edge)
 // [2] x: the sun glint's strength, w: 1 / edge depth (metres)
@@ -93,14 +94,40 @@ float seaSmithG1(float cosine, float alpha2)
     return 2.0 * cosine / (cosine + sqrt(alpha2 + (1.0 - alpha2) * cosine * cosine));
 }
 
-// The whitecaps' cover at the still point (0: none) from the vertices' foam (v_foam.zw: accumulated, distance fade)
-// and the roughness of the water there (its foam's blended in).
-float seaWhitecaps(vec2 still, vec2 foamAt, out float roughness)
+// The whitecaps' foam the worker accumulated at the still point, per pixel as the game reads it: the main cascade's
+// samples (rows size .. 2 size - 1 of the field) bilinearly at the still point's sample coordinate (u_psc[2], as its
+// slopes). Where a pixel covers more than a sample the vertices' value (`atVertex`) takes over: it varies no faster
+// than the pixels can show, as the game's mipmapped read does (`coarse`, seaFoamCoarse: 0 per pixel, 1 the vertices').
+float seaFoamCoarse(vec2 still)
+{
+    vec2 footprint = fwidth(still * u_psc[2].z * float(textureSize(s_vtex, 0).x));
+    return clamp(max(footprint.x, footprint.y) - 1.0, 0.0, 1.0);
+}
+float seaFoamAt(vec2 still, float atVertex, float coarse)
+{
+    float size = float(textureSize(s_vtex, 0).x);
+    vec2 t = (still * u_psc[2].z + u_psc[2].xy) * size;
+    if (coarse >= 1.0)
+        return atVertex;
+    vec2 i = floor(t);
+    vec2 f = t - i;
+    vec2 w0 = mod(i, size);
+    vec2 w1 = mod(i + 1.0, size);
+    float a = texelFetch(s_vtex, ivec2(w0.x, w0.y + size), 0).w;
+    float b = texelFetch(s_vtex, ivec2(w1.x, w0.y + size), 0).w;
+    float c = texelFetch(s_vtex, ivec2(w0.x, w1.y + size), 0).w;
+    float d = texelFetch(s_vtex, ivec2(w1.x, w1.y + size), 0).w;
+    return mix(mix(mix(a, b, f.x), mix(c, d, f.x), f.y), atVertex, coarse);
+}
+
+// The whitecaps' cover at the still point (0: none) from the foam (`foamAt`: the vertices' accumulated foam, their
+// distance fade, seaFoamCoarse) and the roughness of the water there (its foam's blended in).
+float seaWhitecaps(vec2 still, vec3 foamAt, out float roughness)
 {
     roughness = SEA_WATER_ROUGHNESS;
     if (u_psc[0].x <= 0.0 || foamAt.y <= 0.0)
         return 0.0;
-    float base = smoothstep(u_psc[0].y, u_psc[0].y + u_psc[0].z, foamAt.x);
+    float base = smoothstep(u_psc[0].y, u_psc[0].y + u_psc[0].z, seaFoamAt(still, foamAt.x, foamAt.z));
     if (base <= 0.0)
         return 0.0;
     float pattern = clamp(texture2DLod(s_tex0, still * u_psc[0].w + u_psc[7].zw, 0.0).r, 0.0, 1.0);
@@ -174,7 +201,7 @@ vec3 seaLookGlare(vec3 n, vec3 e, float variance)
 // and the material's (1 - roughness, the foam's and the distance's added), the sky over it by the reflection's weight,
 // the glare, the whitecaps; beyond the near sea a flat sea's reflection takes over. Returns the linear colour times the
 // exposure; `behind` the weight of the scene behind, `body` the water's own colour.
-vec3 seaLook(vec3 n, vec3 e, float variance, float gap, float range, vec2 still, vec2 foamAt, out float behind,
+vec3 seaLook(vec3 n, vec3 e, float variance, float gap, float range, vec2 still, vec3 foamAt, out float behind,
              out vec3 body)
 {
     float exposure = u_seaFx[0].x;
@@ -237,7 +264,7 @@ vec3 seaLook(vec3 n, vec3 e, float variance, float gap, float range, vec2 still,
 
 // The game's own sea keys (Sea2): Schlick's Fresnel of Sea.Frenel over the reflected scene, the body in its water
 // colour and transparency, the GGX glint, the turbidity; `water` the body's colour.
-vec4 seaClassic(vec3 n, vec3 e, float nv, vec4 slope, float gap, vec2 still, vec2 foamAt, out vec3 water)
+vec4 seaClassic(vec3 n, vec3 e, float nv, vec4 slope, float gap, vec2 still, vec3 foamAt, out vec3 water)
 {
     float f0 = u_psc[7].y;
     // The hidden slopes tilt part of a pixel's water towards the eye: its mean Fresnel term at a grazing view is far
@@ -333,20 +360,21 @@ void main()
         float behind = dot(packed, vec3(1.0, 1.0 / 255.0, 1.0 / 65025.0)) * u_seaFx[0].w;
         gap = behind - v_fog.z;
     }
+    vec3 foamAt = vec3(v_foam.zw, seaFoamCoarse(still));
     vec4 r0;
     vec3 water;
     if (u_psc[9].x > 0.5)
     {
         float behind;
         vec3 body;
-        vec3 color = seaLook(n, e, slope.z + slope.w, gap, length(v_texcoord1.xz), still, v_foam.zw, behind,
+        vec3 color = seaLook(n, e, slope.z + slope.w, gap, length(v_texcoord1.xz), still, foamAt, behind,
                                body);
         r0 = vec4(fxEncode(fxCompressHdr(color)), behind);
         water = fxEncode(fxCompressHdr(body * max(u_psc[8].w, 0.0)));
     }
     else
     {
-        r0 = seaClassic(n, e, nv, slope, gap, still, v_foam.zw, water);
+        r0 = seaClassic(n, e, nv, slope, gap, still, foamAt, water);
     }
     if (wake.x > 0.0)
     {

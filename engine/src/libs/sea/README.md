@@ -67,8 +67,8 @@ layout or a weather set while loading) and the share of sea frames that drew the
   cascade with the finer one's displacement at the same points, central differences), makes foam where it falls
   below the settings' threshold, and carries the foam on the water from field to field (built up at the settings'
   generation rate, fading at their decay rate). The foam rides in the fourth channel of the main cascade's samples:
-  the vertex shader reads it with the displacement (no extra fetch) and hands it to the pixel shader, which draws it
-  above the settings' cutoff through the game's own foam pattern (`weather\sea\foam_pattern.dds`, red channel),
+  the pixel shader reads it per pixel at the still point (bilinear, as that game reads its foam texture; where a pixel
+  covers more than a sample, the value the vertex shader read with the displacement takes over) and draws it above the settings' cutoff through the game's own foam pattern (`weather\sea\foam_pattern.dds`, red channel),
   faded between the settings' distances, at the hour's opacity and in the hour's foam colour darkened by the foam's
   roughness (the settings' "appearance" per period, blended by the hour's share of each period). A game without
   them (Sea Dogs: To Each His Own) draws none.
