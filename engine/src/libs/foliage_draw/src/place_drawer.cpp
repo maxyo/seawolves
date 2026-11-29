@@ -31,7 +31,9 @@ namespace
 // What each preset draws (0 Низкая, 1 Средняя, 2 Высокая): the one table to tune on phones. Distances are capped by
 // foliage.json's own; the islands' share multiplies the game's and the player's. Trees nearer than the mesh distance
 // are drawn as meshes from `first_level` on, their levels changing at the asset's screen heights times `lod_scale`
-// (times foliage.json's); farther ones are impostors.
+// (times foliage.json's); farther ones are impostors. The land numbers hold the trees' triangles in Caribbean Legend's
+// densest jungle (Jungle6, follow camera, 1280x720) at 113k / 271k / 422k; Высокая with meshes to 100 m at full
+// levels drew 810k there.
 struct PresetBands
 {
     float land_distance;   // impostors on land, metres
@@ -43,8 +45,8 @@ struct PresetBands
 };
 constexpr std::array<PresetBands, 3> kPresets{{
     {300.f, 2000.f, 0.5f, 40.f, 0.f, 2, 0.5f},
-    {500.f, 3500.f, 1.f, 60.f, 150.f, 1, 0.67f},
-    {700.f, 5000.f, 1.f, 100.f, 250.f, 0, 1.f},
+    {500.f, 3500.f, 1.f, 50.f, 150.f, 1, 0.5f},
+    {700.f, 5000.f, 1.f, 70.f, 250.f, 0, 0.5f},
 }};
 // The cross-fades between levels and at the far end, a share of their distance.
 constexpr float kFadeShare = 0.1f;
@@ -155,6 +157,7 @@ struct PlaceDrawer::State
     glm::vec2 picked_at{INFINITY};
     float picked_distance = -1, picked_share = -1;
     int preset = 2;
+    bool past_far_plane_logged = false;
 
     ~State()
     {
@@ -484,6 +487,14 @@ void PlaceDrawer::Draw(const glm::vec3 &offset)
     rs.GetTransform(D3DTS_VIEW, &view);
     const glm::vec2 at(camera.x - offset.x, camera.z - offset.z);
     const float reach = s.distance(), share = s.share();
+    float near_plane = 0, far_plane = 0;
+    rs.GetNearFarPlane(near_plane, far_plane);
+    if (reach > far_plane && !s.past_far_plane_logged)
+    {
+        s.past_far_plane_logged = true;
+        spdlog::error("foliage: {}: the trees reach {:.0f} m, past the far plane at {:.0f} m: those beyond it are cut",
+                      s.name, reach, far_plane);
+    }
     // Picked again when the camera has crossed a quarter of a cell or the band or share changed.
     if (glm::distance(at, s.picked_at) > s.cells.size * 0.25f || reach != s.picked_distance || share != s.picked_share)
         s.pick(at, reach, share);

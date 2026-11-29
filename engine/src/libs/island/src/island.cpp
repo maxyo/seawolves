@@ -153,7 +153,8 @@ void ISLAND::Realize(uint32_t Delta_Time)
         pRS->SetNearFarPlane((j == 0) ? fOldNear : fOldFar * static_cast<float>(j),
                              fOldFar * static_cast<float>(j + 1));
         pModel->ProcessStage(storm::loading::active ? Stage::loading_realize : Stage::realize, Delta_Time);
-        if (foliage_ && !bDrawReflections)
+        // The trees' reach is inside the nearest slice (PlaceDrawer::Draw checks it against the far plane): drawn once.
+        if (foliage_ && j == 0 && !bDrawReflections)
             foliage_->Draw({0.0f, -fCurrentImmersion, 0.0f});
         pRS->SetRenderState(D3DRS_LIGHTING, true);
         D3DLIGHT9 lt, ltold;

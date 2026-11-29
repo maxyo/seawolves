@@ -44,8 +44,9 @@ along u, y up, z towards the viewer) have y against the engine's v.
 
 ## Drawing
 
-`src/libs/foliage_draw` (`PlaceDrawer`): the island (`MSG_ISLAND_LOAD_GEO`, drawn in each of its depth slices, sunk
-with it, not in the sea's reflection) and the location (`MSG_LOCATION_MODELSPATH`) load their folder's trees. Each
+`src/libs/foliage_draw` (`PlaceDrawer`): the island (`MSG_ISLAND_LOAD_GEO`, drawn once, in its nearest depth slice
+— the trees' reach is far inside it, and a far plane nearer than the reach is logged —, sunk with it, not in the sea's
+reflection) and the location (`MSG_LOCATION_MODELSPATH`) load their folder's trees. Each
 asset's billboard textures go through the renderer's texture service (`TextureCreateFromFile`, named by their entry;
 BC3 is transcoded where the GPU lacks it); the trees within the preset's mesh distance are drawn as mesh levels (read and
 put into buffers when the place loads, their textures made when a level is first drawn; one instanced draw per level
