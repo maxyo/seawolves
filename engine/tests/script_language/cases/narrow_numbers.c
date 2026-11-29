@@ -150,3 +150,10 @@ int test_text_meets_int_as_int()
 	string half = "50.5";
 	return !(half > 50) && half == 50;
 }
+
+// a float operand of && and || and bool() is true when it is not zero: it is not truncated to an int first
+int test_float_truth_is_not_truncated()
+{
+	float half = 0.5;
+	return (half && 1) == 1 && (0 || half) == 1 && bool(half);
+}
