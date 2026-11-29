@@ -554,7 +554,16 @@ bool COMPILER::CompileExpression_L7(SEGMENT_DESC &Segment)
     case STRING:
         CompileToken(Segment, STACK_PUSH);
         CompileString(Segment);
-        CompileAuxiliaryTokens(Segment);
+        if (CompileAuxiliaryTokens(Segment) == OPEN_BRACKET)
+        {
+            // "Name"(args): the function of that name, looked up when the call runs; its result replaces the name
+            uint32_t args;
+            if (!CompileCallArguments(Segment, args))
+                return false;
+            CompileToken(Segment, CALL_NAMED);
+            CompileToken(Segment, ARGS_NUM, 1, &args, sizeof(uint32_t));
+            CompileAuxiliaryTokens(Segment);
+        }
         return true;
     case TRUE_CONST:
         CompileToken(Segment, STACK_PUSH);

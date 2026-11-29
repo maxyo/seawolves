@@ -4180,6 +4180,20 @@ bool COMPILER::CompileBlock(SEGMENT_DESC &Segment, bool &bFunctionBlock, uint32_
                 break;
             }
 
+            if (const S_TOKEN_TYPE kind = DetectUnknown(func_code); kind == VARIABLE || kind == LOCAL_VARIABLE)
+            {
+                // a variable that is not a function reference followed by '(' calls nothing and compiles to nothing:
+                // said, not refused (To Each His Own has one such line, and its dialogue must still compile)
+                const std::string name = Token.GetData() ? Token.GetData() : "";
+                const bool called = Token.Get() == OPEN_BRACKET;
+                Token.StepBack();
+                Token.StepBack();
+                Token.Get();
+                if (called)
+                    logError_->warn("COMPILE WARNING in {}({}): '{}' is a variable, not a function: '{}(...)' calls "
+                                    "nothing (call {}(...) calls the function it names)",
+                                    DebugSourceFileName, DebugSourceLine + 1, name, name, name);
+            }
             if (DetectUnknown(func_code) == CALL_FUNCTION)
             {
                 if (CompileAuxiliaryTokens(Segment) != OPEN_BRACKET)
@@ -4744,6 +4758,26 @@ bool COMPILER::CompileBlock(SEGMENT_DESC &Segment, bool &bFunctionBlock, uint32_
             CompileFloatNumber(Segment);
             break;
         case STRING:
+            if (Token.Get() == OPEN_BRACKET)
+            {
+                // "Name"(args); calls the function of that name, looked up when the call runs: a segment loaded after
+                // this one compiled may define it (Caribbean Legend's trade presets)
+                Token.StepBack();
+                Token.StepBack();
+                Token.Get();
+                CompileToken(Segment, STACK_PUSH);
+                CompileString(Segment);
+                Token.Get(); // '('
+                if (!CompileCallArguments(Segment, func_args))
+                    return false;
+                CompileToken(Segment, CALL_NAMED);
+                CompileToken(Segment, ARGS_NUM, 1, &func_args, sizeof(uint32_t));
+                CompileToken(Segment, POP_NZ);
+                break;
+            }
+            Token.StepBack();
+            Token.StepBack();
+            Token.Get();
             CompileString(Segment);
             break;
 
