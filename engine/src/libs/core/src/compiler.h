@@ -264,6 +264,7 @@ class COMPILER : public VIRTUAL_COMPILER, public storm::script::Program
     bool HoldInAttribute(ATTRIBUTES &attribute, DATA *source);
     // Caribbean Legend's engine converts an argument and a returned value to a declared int, float or string as an
     // assignment does (an attribute's text read as a number); the narrow model keeps the value's type, as vanilla did
+    bool FirstRefusalHere() override;
     static bool ConvertsToDeclared(S_TOKEN_TYPE declared);
     bool ToDeclaredType(DATA &value, S_TOKEN_TYPE declared);
     // an attribute of the object `owner` names was written by the script: its entity is told
@@ -516,6 +517,7 @@ private:
     uint32_t SegmentsNum;
     uint32_t RunningSegmentID;
     uint32_t InstructionPointer;
+    std::set<std::pair<uint32_t, uint32_t>> refusedAt_; // (segment, instruction) of reported refused operations
 
     char *ProgramDirectory;
     bool bCompleted;

@@ -246,8 +246,12 @@ const char *ValueTypeName(S_TOKEN_TYPE value_type)
 
 bool DATA::OperationRefused(const char *operation, const DATA *right)
 {
-    // An operation the VM has no rule for leaves the value and says so: a silent no-op hid `array += {list}`.
-    pVCompiler->SetError("'%s' is not defined for %s%s and %s%s; the value is left", operation, ValueTypeName(Data_type),
+    // An operation the VM has no rule for leaves the value and says so: a silent no-op hid `array += {list}`. Once
+    // per instruction: Caribbean Legend's ships.c refuses `text - int` for every sail of every ship (their engine
+    // says nothing).
+    if (!pVCompiler->FirstRefusalHere())
+        return false;
+    pVCompiler->SetError("'%s' is not defined for %s%s and %s%s; the value is left (reported once here)", operation, ValueTypeName(Data_type),
                          bArray ? " array" : "", right == nullptr ? "an unset reference" : ValueTypeName(right->Data_type),
                          right != nullptr && right->bArray ? " array" : "");
     return false;

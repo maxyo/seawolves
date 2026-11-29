@@ -23,9 +23,13 @@ void WriteProgram()
     written = true;
     const fs::path game = fs::temp_directory_path() / "script_errors_game";
     fs::create_directories(game / "PROGRAM");
-    std::ofstream(game / "PROGRAM" / "main.c") << "#include \"first.c\"\n#include \"second.c\"\n#include \"leave.c\"\n"
-                                                  "int Both()\n{\n\tFirst();\n\tSecond();\n\treturn 1;\n}\n";
+    std::ofstream(game / "PROGRAM" / "main.c")
+        << "#include \"first.c\"\n#include \"second.c\"\n#include \"leave.c\"\n#include \"refused.c\"\n"
+           "int Both()\n{\n\tFirst();\n\tSecond();\n\treturn 1;\n}\n";
     std::ofstream(game / "PROGRAM" / "first.c") << "void First()\n{\n\tint zero = 0;\n\tint value = 1 / zero;\n}\n";
+    std::ofstream(game / "PROGRAM" / "refused.c")
+        << "int Refused()\n{\n\tint value = 5;\n\tfor (int n = 0; n < 3; n++)\n\t\tvalue = value - \"x\";\n"
+           "\tvalue = value * \"y\";\n\treturn value;\n}\n";
     std::ofstream(game / "PROGRAM" / "second.c") << "void Second()\n{\n\tint values[2];\n\tvalues[5] = 1;\n}\n";
     std::ofstream(game / "PROGRAM" / "leave.c")
         << "int reached = 0;\n"
@@ -64,10 +68,10 @@ struct Program
         compiler.Release();
         core_internal.Compiler = nullptr;
     }
-    void Run()
+    void Run(const char *function = "Both")
     {
         std::string value;
-        REQUIRE(compiler.RunScriptFunction("Both", value));
+        REQUIRE(compiler.RunScriptFunction(function, value));
     }
 };
 } // namespace
@@ -135,4 +139,14 @@ TEST_CASE("functions stopped by the program's exit leave the script stack as the
     }
     CHECK(reached() == "0");
     core_internal.Exit_flag = false;
+}
+
+TEST_CASE("a refused operation is reported once at its place, however often it runs")
+{
+    Program program(true);
+    ScriptErrorScope scope;
+    program.Run("Refused");
+    REQUIRE(scope.errors().size() == 2);
+    CHECK(scope.errors()[0].line == 5);
+    CHECK(scope.errors()[1].line == 6);
 }

@@ -155,6 +155,7 @@ COMPILER::~COMPILER()
 
 void COMPILER::Release()
 {
+    refusedAt_.clear();
     if (attacher)
         attacher->Released();
     for (uint32_t n = 0; n < SegmentsNum; n++)
@@ -2353,6 +2354,11 @@ bool COMPILER::ReturnTypesMatch(S_TOKEN_TYPE declared, S_TOKEN_TYPE engine)
     // engine UNKNOWN: returns values of several types (GetEventData); ptr and int are one value
     auto same = [](S_TOKEN_TYPE t) { return t == VAR_PTR ? VAR_INTEGER : t; };
     return engine == UNKNOWN || same(declared) == same(engine);
+}
+
+bool COMPILER::FirstRefusalHere()
+{
+    return refusedAt_.emplace(RunningSegmentID, InstructionPointer).second;
 }
 
 bool COMPILER::ConvertsToDeclared(S_TOKEN_TYPE declared)

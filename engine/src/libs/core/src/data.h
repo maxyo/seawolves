@@ -16,6 +16,12 @@ class VIRTUAL_COMPILER
 
     virtual void SetWarning(const char *data_PTR, ...){};
 
+    // false when a refused operation was already reported at the running instruction
+    virtual bool FirstRefusalHere()
+    {
+        return true;
+    }
+
     virtual VSTRING_CODEC *GetVSC()
     {
         return nullptr;
