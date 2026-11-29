@@ -83,6 +83,7 @@ class NPCharacter : public AICharacter
     uint32_t ChlProcessMessage(int32_t messageID, MESSAGE &message) override;
     void Move(float dltTime) override;
     void Update(float dltTime) override;
+    void Reset() override;
 
   public:
     // Get attacking character
