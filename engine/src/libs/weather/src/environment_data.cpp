@@ -113,6 +113,7 @@ std::unique_ptr<EnvironmentData> Load()
     else
         spdlog::error("environment: {} cannot be read: no camera grade where the time of day does not grade", kCamera);
     LoadPresets(*data, "resource\\lighting");
+    LoadPresets(*data, "resource\\lighting\\worldmap"); // the world map's (the location WorldMap)
     LoadPresets(*data, "resource\\weather");
     spdlog::info(
         "environment: time of day, {} place presets, {} rain presets in {} ms", data->places.size(), data->rain.size(),
