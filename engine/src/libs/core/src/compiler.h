@@ -262,6 +262,8 @@ class COMPILER : public VIRTUAL_COMPILER, public storm::script::Program
     static DATA *Deref(DATA *pV);
     // obj.attr := value (MOVE_HOLD): the attribute holds a copy of the value; false after a script error.
     bool HoldInAttribute(ATTRIBUTES &attribute, DATA *source);
+    // an attribute of the object `owner` names was written by the script: its entity is told
+    void AttributeChanged(DATA *owner, ATTRIBUTES *attribute);
     static ATTRIBUTES *AttributesOf(DATA *pV);
     bool PushAttributeChild(DATA *result, DATA *variable, int32_t index);
     bool AccessName(DATA *variable, std::string &name);

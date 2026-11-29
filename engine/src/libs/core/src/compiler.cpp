@@ -2355,6 +2355,14 @@ bool COMPILER::ReturnTypesMatch(S_TOKEN_TYPE declared, S_TOKEN_TYPE engine)
     return engine == UNKNOWN || same(declared) == same(engine);
 }
 
+void COMPILER::AttributeChanged(DATA *owner, ATTRIBUTES *attribute)
+{
+    entid_t eid = invalid_entity;
+    owner->Get(eid);
+    if (bEntityUpdate)
+        core_internal.Entity_AttributeChanged(eid, attribute);
+}
+
 DATA *COMPILER::Deref(DATA *pV)
 {
     // the value a stack entry stands for; nullptr for a null reference (without an error)
@@ -5718,17 +5726,26 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
             switch (OpType)
             {
             case OP_INCADD:
-                pV->Plus(pVV);
-                break;
             case OP_DECADD:
-                pV->Minus(pVV);
-                break;
             case OP_MULTIPLYEQ:
-                pV->Multiply(pVV);
+            case OP_DIVIDEEQ: {
+                const auto operation = OpType == OP_INCADD    ? storm::script::Arithmetic::Add
+                                       : OpType == OP_DECADD  ? storm::script::Arithmetic::Subtract
+                                       : OpType == OP_MULTIPLYEQ ? storm::script::Arithmetic::Multiply
+                                                              : storm::script::Arithmetic::Divide;
+                if (pLeftOperandAClass == nullptr)
+                {
+                    pV->Arithmetic(operation, pVV, true);
+                    break;
+                }
+                // `a.b op= x`: the attribute is the left operand
+                DATA attribute(VAR_AREFERENCE);
+                attribute.SetVCompiler(this);
+                attribute.SetAReference(pLeftOperandAClass);
+                if (attribute.Arithmetic(operation, pVV, true))
+                    AttributeChanged(pV, pLeftOperandAClass);
                 break;
-            case OP_DIVIDEEQ:
-                pV->Divide(pVV);
-                break;
+            }
             case OP_OREQ:
             case OP_ANDEQ: {
                 int64_t a, b;
@@ -6193,11 +6210,7 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
                 if (!pVDst)
                     return false;
 
-                pVDst->Get(eid);
-                if (bEntityUpdate)
-                {
-                    core_internal.Entity_AttributeChanged(eid, pLeftOperandAClass);
-                }
+                AttributeChanged(pVDst, pLeftOperandAClass);
                 break;
             }
 
@@ -7184,7 +7197,7 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
                 return false;
             // a reference on the left is its value: the operation must not write into the referenced variable
             pV->RefConvert();
-            pV->Plus(pVV);
+            pV->Arithmetic(storm::script::Arithmetic::Add, pVV, false);
             break;
         case OP_MINUS:
             pV = GetOperand(pCodeBase, ip);
@@ -7194,7 +7207,7 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
             if (!pVV)
                 return false;
             pV->RefConvert();
-            pV->Minus(pVV);
+            pV->Arithmetic(storm::script::Arithmetic::Subtract, pVV, false);
             break;
         case OP_MULTIPLY:
             pV = GetOperand(pCodeBase, ip);
@@ -7204,7 +7217,7 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
             if (!pVV)
                 return false;
             pV->RefConvert();
-            pV->Multiply(pVV);
+            pV->Arithmetic(storm::script::Arithmetic::Multiply, pVV, false);
             break;
         case OP_DIVIDE:
             pV = GetOperand(pCodeBase, ip);
@@ -7214,7 +7227,7 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
             if (!pVV)
                 return false;
             pV->RefConvert();
-            pV->Divide(pVV);
+            pV->Arithmetic(storm::script::Arithmetic::Divide, pVV, false);
             break;
         case OP_MODUL:
             pV = GetOperand(pCodeBase, ip);

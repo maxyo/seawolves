@@ -41,6 +41,24 @@ float values in the width of the model: 4 bytes under the narrow one, 8 under th
 its start (until Caribbean Legend's saves are written in its own engine's format); a state of the other model is
 refused.
 
+## Script arithmetic
+
+`+ - * /` and `+= -= *= /=` go through one dispatch, `DATA::Arithmetic`: the operands' kinds (int, float, text,
+attribute reference, pointer, other) pick a rule from the model's table in `script_arithmetic.hpp` (`NarrowArithmetic`,
+`WideArithmetic`); a refused pair is a script error that leaves the left value.
+
+- Both models: numbers with numbers (an int beside a float becomes a float); `+` with text on either side
+  concatenates (a number on the left becomes text); text + int, float, text, attribute or pointer appends its text.
+  Anything else with text, objects, functions and unset references is refused.
+- Wide only, as Caribbean Legend's engine: an attribute operand stands for its value. Attributes hold text, so `+`
+  appends that text (a number on the left becomes text; an attribute without a value adds nothing), `- * /` refuse
+  it; an attribute on the left of `+` in an expression is its text. In `a.b op= x` (and `r op= x` with `r` an aref)
+  the attribute is the left operand: `+=` appends to its text, the others are refused. `x op= y` converts the result
+  back to the variable's type (`int i; i -= 0.5;` truncates, `i += "3"` reads the text back as an int). `-` of an
+  attribute reference is refused.
+- Narrow: attribute references take part only after text in `+` (an attribute as the target of `op=` is refused);
+  `x op= y` leaves the variable with the result's type.
+
 ## Arrays
 
 An array's elements live in a `std::deque` behind a pointer (`DATA::ArrayPTR`, `ArrayElements`): growing it (`+=`, `SetArraySize`, `@a = n`) never

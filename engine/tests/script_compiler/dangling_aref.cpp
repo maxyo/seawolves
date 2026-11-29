@@ -138,7 +138,7 @@ void deletedBehindAref()
     require(compiler.Dangling() == 1, "writing through a dangling aref was not reported");
     DATA text = variable(compiler, VAR_STRING);
     text.Set(std::string("to "));
-    text.Plus(&locator);
+    text.Arithmetic(storm::script::Arithmetic::Add, &locator, false);
     require(compiler.Dangling() == 1, "a dangling aref added to a string was not reported");
 
     DATA again = variable(compiler, UNKNOWN);

@@ -184,7 +184,7 @@ bool reported(const COMPILER &compiler, const char *part)
                        [&](const std::string &line) { return line.find(part) != std::string::npos; });
 }
 
-// `iMoney += 0.5` on a global int (DATA::Plus converts the variable), `sName += ...` on an int:
+// `iMoney += 0.5` on a global int (the narrow model converts the variable), `sName += ...` on an int:
 // the save writes the run-time type. The variables after them must load, and the drifted
 // ones come back as they were saved.
 void typeDrift()
@@ -200,7 +200,7 @@ void typeDrift()
         DATA half;
         half.SetVCompiler(&game);
         half.Set(0.5f);
-        money.Plus(&half);
+        money.Arithmetic(storm::script::Arithmetic::Add, &half, true);
         require(money.GetType() == VAR_FLOAT, "fixture: += float no longer changes the variable's type");
         label.Set("north");
         name.Set("Charles");

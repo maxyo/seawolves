@@ -61,11 +61,7 @@ class VDATA
     virtual bool CopyOnElement(DATA *pV, uint32_t index) = 0;
     virtual bool Inverse() = 0;
     virtual bool Power(DATA *pV) = 0;
-    virtual bool Multiply(DATA *pV) = 0;
-    virtual bool Divide(DATA *pV) = 0;
     virtual bool Modul(DATA *pV) = 0;
-    virtual bool Plus(DATA *pV) = 0;
-    virtual bool Minus(DATA *pV) = 0;
     virtual bool Neg() = 0;
 
     virtual void SetElementsNum(uint32_t asize) = 0;

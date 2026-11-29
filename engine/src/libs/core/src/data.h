@@ -4,7 +4,10 @@
 
 #include <deque>
 #include <memory>
+#include <optional>
+#include <string>
 #include "v_data.h"
+#include "script_arithmetic.hpp"
 
 class VIRTUAL_COMPILER
 {
@@ -289,11 +292,9 @@ class DATA final : public VDATA
     bool Inverse() override;
     bool Power(DATA *pV) override;
     bool RaiseTo(int64_t Deg); // the exponent at the slot's width
-    bool Multiply(DATA *pV) override;
-    bool Divide(DATA *pV) override;
+    // + - * / with pV on the right; `compound` for `x op= pV` (README "Script arithmetic")
+    bool Arithmetic(storm::script::Arithmetic operation, DATA *pV, bool compound);
     bool Modul(DATA *pV) override;
-    bool Plus(DATA *pV) override;
-    bool Minus(DATA *pV) override;
     bool Neg() override;
     bool CompareAndSetResult(DATA *pV, S_TOKEN_TYPE op);
 
@@ -316,6 +317,12 @@ class DATA final : public VDATA
     void Release();
 
   private:
+    bool IntArithmetic(storm::script::Arithmetic operation, int64_t right);
+    bool FloatArithmetic(storm::script::Arithmetic operation, const DATA &right);
+    // the text + appends for an operand: none for an attribute without a value
+    std::optional<std::string> OperandText(DATA &right);
+    bool Concatenate(DATA &right);
+    bool AttributeArithmetic(storm::script::Arithmetic operation, DATA &right);
     void SetThroughReference(int64_t value);
     bool CopyAny(DATA *pV);
     void MakeArray(uint32_t array_size);

@@ -1446,6 +1446,12 @@ bool DATA::Inverse()
     }
     if (IsArray())
         return false;
+    if (Data_type == VAR_AREFERENCE && storm::script::Numbers::wide())
+    {
+        // their engine negates only the value an attribute holds: one that holds text is refused
+        pVCompiler->SetError("'-' is not defined for aref; the value is left");
+        return false;
+    }
     switch (Data_type)
     {
     case VAR_INTEGER:
@@ -1521,130 +1527,198 @@ bool DATA::RaiseTo(int64_t Deg)
     return true;
 }
 
-bool DATA::Multiply(DATA *pV)
+namespace
 {
+storm::script::Operand OperandOf(S_TOKEN_TYPE type)
+{
+    using storm::script::Operand;
+    switch (type)
+    {
+    case VAR_INTEGER:
+        return Operand::Int;
+    case VAR_FLOAT:
+        return Operand::Float;
+    case VAR_STRING:
+        return Operand::Text;
+    case VAR_AREFERENCE:
+        return Operand::Attribute;
+    case VAR_PTR:
+        return Operand::Pointer;
+    default:
+        return Operand::Other;
+    }
+}
+
+const char *OperationName(storm::script::Arithmetic operation)
+{
+    switch (operation)
+    {
+    case storm::script::Arithmetic::Add:
+        return "+";
+    case storm::script::Arithmetic::Subtract:
+        return "-";
+    case storm::script::Arithmetic::Multiply:
+        return "*";
+    case storm::script::Arithmetic::Divide:
+        return "/";
+    }
+    return "?";
+}
+} // namespace
+
+bool DATA::Arithmetic(storm::script::Arithmetic operation, DATA *pV, bool compound)
+{
+    using storm::script::ArithmeticRule;
+    using storm::script::Numbers;
     if (Data_type == VAR_REFERENCE)
     {
         if (pReference)
         {
-            return pReference->Multiply(pV);
+            return pReference->Arithmetic(operation, pV, compound);
         }
         Error(UNINIT_REF);
         return false;
     }
-
-    if (IsArray())
-        return OperationRefused("*", pV);
-    if (pV == nullptr)
-        return OperationRefused("*", pV);
+    const char *name = OperationName(operation);
+    if (IsArray() || pV == nullptr)
+        return OperationRefused(name, pV);
     pV = pV->GetVarPointer();
     if (pV == nullptr)
-        return OperationRefused("*", pV);
-    switch (Data_type)
+        return OperationRefused(name, pV);
+
+    const S_TOKEN_TYPE left_type = Data_type;
+    const auto left = OperandOf(Data_type);
+    const auto right = OperandOf(pV->Data_type);
+    bool done = false;
+    switch (Numbers::wide() ? WideArithmetic(operation, left, right, compound)
+                            : NarrowArithmetic(operation, left, right))
     {
-    case VAR_INTEGER:
-        switch (pV->GetType())
-        {
-        case VAR_INTEGER:
-            lValue = storm::script::Numbers::mulInt(lValue, pV->lValue);
-            break;
-        case VAR_FLOAT:
-            Convert(VAR_FLOAT);
-            fValue = storm::script::Numbers::mulFloat(fValue, pV->fValue);
-            break;
-        default:
-            return OperationRefused("*", pV);
-        }
+    case ArithmeticRule::Ints:
+        done = IntArithmetic(operation, pV->lValue);
         break;
-    case VAR_FLOAT:
-        switch (pV->GetType())
-        {
-        case VAR_INTEGER:
-            fValue = storm::script::Numbers::mulFloat(fValue, storm::script::Numbers::toFloat(pV->lValue));
-            break;
-        case VAR_FLOAT:
-            fValue = storm::script::Numbers::mulFloat(fValue, pV->fValue);
-            break;
-        default:
-            return OperationRefused("*", pV);
-        }
+    case ArithmeticRule::Floats:
+        done = FloatArithmetic(operation, *pV);
         break;
-    default:
-        return OperationRefused("*", pV);
+    case ArithmeticRule::Concatenate:
+        done = Concatenate(*pV);
+        break;
+    case ArithmeticRule::Attribute:
+        done = AttributeArithmetic(operation, *pV);
+        break;
+    case ArithmeticRule::Refused:
+        return OperationRefused(name, pV);
+    }
+    // `int i; i -= 0.5;` computes in the float and keeps the variable an int, as their engine converts it back
+    if (done && compound && Numbers::wide() && Data_type != left_type)
+        return Convert(left_type);
+    return done;
+}
+
+bool DATA::IntArithmetic(storm::script::Arithmetic operation, int64_t right)
+{
+    using storm::script::Arithmetic;
+    using storm::script::Numbers;
+    switch (operation)
+    {
+    case Arithmetic::Add:
+        lValue = Numbers::addInt(lValue, right);
+        break;
+    case Arithmetic::Subtract:
+        lValue = Numbers::subInt(lValue, right);
+        break;
+    case Arithmetic::Multiply:
+        lValue = Numbers::mulInt(lValue, right);
+        break;
+    case Arithmetic::Divide:
+        if (right == 0)
+        {
+            Error("Divide by zero");
+            return false;
+        }
+        lValue = Numbers::divInt(lValue, right);
+        break;
     }
     return true;
 }
 
-bool DATA::Divide(DATA *pV)
+bool DATA::FloatArithmetic(storm::script::Arithmetic operation, const DATA &right)
 {
-    if (Data_type == VAR_REFERENCE)
+    using storm::script::Arithmetic;
+    using storm::script::Numbers;
+    const bool int_right = right.Data_type == VAR_INTEGER;
+    if (operation == Arithmetic::Divide && (int_right ? right.lValue == 0 : Numbers::zeroDivisor(right.fValue)))
     {
-        if (pReference)
-        {
-            return pReference->Divide(pV);
-        }
-        Error(UNINIT_REF);
+        Error("Divide by zero");
         return false;
     }
-    if (IsArray())
-        return OperationRefused("/", pV);
-    if (pV == nullptr)
-        return OperationRefused("/", pV);
-    pV = pV->GetVarPointer();
-    if (pV == nullptr)
-        return OperationRefused("/", pV);
-    switch (Data_type)
+    if (Data_type == VAR_INTEGER)
+        Convert(VAR_FLOAT);
+    const double value = int_right ? Numbers::toFloat(right.lValue) : right.fValue;
+    switch (operation)
     {
-    case VAR_INTEGER:
-        switch (pV->GetType())
-        {
-        case VAR_INTEGER:
-            if (pV->lValue == 0)
-            {
-                Error("Divide by zero");
-                return false;
-            }
-            lValue = storm::script::Numbers::divInt(lValue, pV->lValue);
-            break;
-        case VAR_FLOAT:
-            if (storm::script::Numbers::zeroDivisor(pV->fValue))
-            {
-                Error("Divide by zero");
-                return false;
-            }
-            Convert(VAR_FLOAT);
-            fValue = storm::script::Numbers::divFloat(fValue, pV->fValue);
-            break;
-        default:
-            return OperationRefused("/", pV);
-        }
+    case Arithmetic::Add:
+        fValue = Numbers::addFloat(fValue, value);
         break;
-    case VAR_FLOAT:
-        switch (pV->GetType())
-        {
-        case VAR_INTEGER:
-            if (pV->lValue == 0)
-            {
-                Error("Divide by zero");
-                return false;
-            }
-            fValue = storm::script::Numbers::divFloat(fValue, storm::script::Numbers::toFloat(pV->lValue));
-            break;
-        case VAR_FLOAT:
-            if (storm::script::Numbers::zeroDivisor(pV->fValue))
-            {
-                Error("Divide by zero");
-                return false;
-            }
-            fValue = storm::script::Numbers::divFloat(fValue, pV->fValue);
-            break;
-        default:
-            return OperationRefused("/", pV);
-        }
+    case Arithmetic::Subtract:
+        fValue = Numbers::subFloat(fValue, value);
         break;
-    default:
-        return OperationRefused("/", pV);
+    case Arithmetic::Multiply:
+        fValue = Numbers::mulFloat(fValue, value);
+        break;
+    case Arithmetic::Divide:
+        fValue = Numbers::divFloat(fValue, value);
+        break;
     }
+    return true;
+}
+
+std::optional<std::string> DATA::OperandText(DATA &right)
+{
+    switch (right.Data_type)
+    {
+    case VAR_STRING:
+        return right.sValue;
+    case VAR_INTEGER:
+        return std::to_string(right.lValue);
+    case VAR_FLOAT:
+        return storm::script::Numbers::appendText(right.fValue);
+    case VAR_PTR:
+        return std::to_string(right.pValue);
+    case VAR_AREFERENCE:
+        // an attribute without text adds nothing (a node made for its children has an empty one)
+        if (!right.AttributesClass || !right.AReferenceTarget() || !right.AttributesClass->HasValue() ||
+            right.AttributesClass->GetValue().empty())
+            return std::nullopt;
+        return right.AttributesClass->GetValue();
+    default:
+        return std::nullopt;
+    }
+}
+
+bool DATA::Concatenate(DATA &right)
+{
+    const auto text = OperandText(right);
+    if (!text)
+        return true;
+    if (Data_type != VAR_STRING)
+        Convert(VAR_STRING);
+    Set(sValue + *text);
+    return true;
+}
+
+bool DATA::AttributeArithmetic(storm::script::Arithmetic operation, DATA &right)
+{
+    // Attributes hold text: + appends it, - * / refuse it. The left one is the target of `a.b += x`.
+    DATA &attribute = Data_type == VAR_AREFERENCE ? *this : right;
+    if (operation != storm::script::Arithmetic::Add)
+        return OperationRefused(OperationName(operation), &right);
+    ATTRIBUTES *target = attribute.AReferenceTarget();
+    if (target == nullptr)
+        return false;
+    if (&attribute == &right)
+        return Concatenate(right);
+    if (const auto text = OperandText(right))
+        target->SetValue((target->HasValue() ? target->GetValue() : std::string()) + *text);
     return true;
 }
 
@@ -1725,145 +1799,6 @@ bool DATA::Modul(DATA *pV)
         break;
     default:
         return false;
-    }
-    return true;
-}
-
-bool DATA::Plus(DATA *pV)
-{
-    if (Data_type == VAR_REFERENCE)
-    {
-        if (pReference)
-        {
-            return pReference->Plus(pV);
-        }
-        Error(UNINIT_REF);
-        return false;
-    }
-    if (IsArray())
-        return OperationRefused("+", pV);
-    if (pV == nullptr)
-        return OperationRefused("+", pV);
-    pV = pV->GetVarPointer();
-    if (pV == nullptr)
-        return OperationRefused("+", pV);
-
-    switch (Data_type)
-    {
-    case VAR_INTEGER:
-        switch (pV->GetType())
-        {
-        case VAR_INTEGER:
-            lValue = storm::script::Numbers::addInt(lValue, pV->lValue);
-            break;
-        case VAR_FLOAT:
-            Convert(VAR_FLOAT);
-            fValue = storm::script::Numbers::addFloat(fValue, pV->fValue);
-            break;
-        case VAR_STRING:
-            Convert(VAR_STRING);
-            Set(sValue + pV->sValue);
-            break;
-        default:
-            return OperationRefused("+", pV);
-        }
-        break;
-    case VAR_FLOAT:
-        switch (pV->GetType())
-        {
-        case VAR_INTEGER:
-            fValue = storm::script::Numbers::addFloat(fValue, storm::script::Numbers::toFloat(pV->lValue));
-            break;
-        case VAR_FLOAT:
-            fValue = storm::script::Numbers::addFloat(fValue, pV->fValue);
-            break;
-        case VAR_STRING:
-            Convert(VAR_STRING);
-            Set(sValue + pV->sValue);
-            break;
-        default:
-            return OperationRefused("+", pV);
-        }
-        break;
-    case VAR_STRING:
-        switch (pV->GetType())
-        {
-        case VAR_AREFERENCE:
-            if (!pV->AttributesClass || !pV->AReferenceTarget() || !pV->AttributesClass->GetThisAttr())
-                break;
-            Set(sValue + to_string(pV->AttributesClass->GetThisAttr()));
-            break;
-        case VAR_INTEGER:
-            Set(sValue + std::to_string(pV->lValue));
-            break;
-        case VAR_FLOAT:
-            Set(sValue + storm::script::Numbers::appendText(pV->fValue));
-            break;
-        case VAR_STRING:
-            Set(sValue + pV->sValue);
-            break;
-        case VAR_PTR:
-            Set(sValue + std::to_string(pV->pValue));
-            break;
-        default:
-            return OperationRefused("+", pV);
-        }
-        break;
-    default:
-        return OperationRefused("+", pV);
-    }
-    return true;
-}
-
-bool DATA::Minus(DATA *pV)
-{
-    if (Data_type == VAR_REFERENCE)
-    {
-        if (pReference)
-        {
-            return pReference->Minus(pV);
-        }
-        Error(UNINIT_REF);
-        return false;
-    }
-    if (IsArray())
-        return OperationRefused("-", pV);
-    if (pV == nullptr)
-        return OperationRefused("-", pV);
-    pV = pV->GetVarPointer();
-    if (pV == nullptr)
-        return OperationRefused("-", pV);
-    switch (Data_type)
-    {
-    case VAR_INTEGER:
-        switch (pV->GetType())
-        {
-        case VAR_INTEGER:
-            lValue = storm::script::Numbers::subInt(lValue, pV->lValue);
-            break;
-        case VAR_FLOAT:
-            Convert(VAR_FLOAT);
-            fValue = storm::script::Numbers::subFloat(fValue, pV->fValue);
-            break;
-        default:
-            return OperationRefused("-", pV);
-        }
-        break;
-    case VAR_FLOAT:
-        switch (pV->GetType())
-        {
-        case VAR_INTEGER:
-            fValue = storm::script::Numbers::subFloat(fValue, storm::script::Numbers::toFloat(pV->lValue));
-            break;
-        case VAR_FLOAT:
-            fValue = storm::script::Numbers::subFloat(fValue, pV->fValue);
-            break;
-        default:
-            return OperationRefused("-", pV);
-        }
-        break;
-    default:
-        return OperationRefused("-", pV);
     }
     return true;
 }
