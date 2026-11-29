@@ -123,6 +123,26 @@ TEST_CASE("the object library of an installed game", "[.corpus]")
     CHECK(missing == 0);
 }
 
+TEST_CASE("a turned and scaled prop's light and flame stand at its locator where the prop is drawn")
+{
+    // A wall candle turned a quarter round (its front, +z, faces +x) and drawn 1.5 times its size.
+    const glm::mat4 placed = glm::scale(
+        glm::rotate(At(5.0f, 1.0f, 2.0f), glm::radians(90.0f), glm::vec3(0.0f, 1.0f, 0.0f)), glm::vec3(1.5f));
+    const std::vector<ContainerLocator> locators{{"candles", "candle01", At(0.0f, 0.1f, 0.2f)},
+                                                 {"candles_p", "candle01", At(0.0f, 0.1f, 0.2f)}};
+    PropLightingRules rules;
+    rules.light_group = "candle";
+    const PropLighting lit = PropLightingOf(locators, placed, rules);
+    REQUIRE(lit.lights.size() == 1);
+    CHECK(lit.lights[0].position.x == Approx(5.3f));
+    CHECK(lit.lights[0].position.y == Approx(1.15f));
+    CHECK(lit.lights[0].position.z == Approx(2.0f).margin(1e-5));
+    REQUIRE(lit.flames.size() == 1);
+    CHECK(lit.flames[0].position.x == Approx(5.3f));
+    CHECK(lit.flames[0].position.y == Approx(1.15f + 0.04f * 1.5f));
+    CHECK(lit.flames[0].position.z == Approx(2.0f).margin(1e-5));
+}
+
 TEST_CASE("a prop lights its light locators with the prefab's type and burns its flame locators")
 {
     const glm::mat4 scaled = glm::scale(At(10.0f, 1.0f, 0.0f), glm::vec3(2.0f));

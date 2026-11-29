@@ -165,6 +165,7 @@ class Location : public Entity
   private:
     void Update(uint32_t delta_time);
     int32_t LoadStaticModel(const char *modelName, const char *tech, int32_t level, bool useDynamicLights);
+    void AddModelLocators(int32_t im);
     void LoadNpcTuning();
     bool AddObjectContainer(const std::string &name, const char *tech, int32_t level, bool useDynamicLights);
     void DeleteObjectContainer(const std::string &name);

@@ -704,7 +704,10 @@ uint64_t Location::ProcessMessage(MESSAGE &message)
         const auto dynamicLightsOn = storm::location::ReadOptionalLong(message, 4).value_or(0);
 
         lastLoadStaticModel = LoadStaticModel(name.c_str(), tech.c_str(), level, dynamicLightsOn == 1);
-        return lastLoadStaticModel >= 0;
+        if (lastLoadStaticModel < 0)
+            return false;
+        AddModelLocators(lastLoadStaticModel);
+        return true;
     }
     case MSG_LOCATION_ADD_OBJECT_CONTAINER: {
         const std::string &name = message.String();
@@ -1015,7 +1018,17 @@ int32_t Location::LoadStaticModel(const char *modelName, const char *tech, int32
     core.AddToLayer(SUN_TRACE, mdl->GetId(), 10);
     core.AddToLayer(BLOOD, mdl->GetId(), 100);
     core.AddToLayer(RAIN_DROPS, mdl->GetId(), 100);
-    // Reading out all locators
+    core.Send_Message(lighter, "ssi", "AddModel", modelName, mdl->GetId());
+
+    return im;
+}
+
+// A script's model brings its locators into the place's, in the place's space: the scripts' models are drawn
+// untransformed. A placed prop's locators stay its own (its lights, flames and seats): merged here they would sit in
+// the prop's model space, at the place's origin, under names every copy of the prop shares.
+void Location::AddModelLocators(int32_t im)
+{
+    GEOS *const g = model[im]->GetNode(0)->geo;
     GEOS::INFO ginfo;
     GEOS::LABEL label;
     g->GetInfo(ginfo);
@@ -1060,10 +1073,6 @@ int32_t Location::LoadStaticModel(const char *modelName, const char *tech, int32
             locators[j]->SetNewMatrix(locIndex, *((glm::mat4 *)label.m));
         }
     }
-
-    core.Send_Message(lighter, "ssi", "AddModel", modelName, mdl->GetId());
-
-    return im;
 }
 
 void Location::LoadNpcTuning()
