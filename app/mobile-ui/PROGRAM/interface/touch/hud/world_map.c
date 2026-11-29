@@ -91,8 +91,12 @@ void TouchHudWorldMap_Details(aref view, aref map)
 		row = TouchHudWorldMap_Row(rows, "hud.map.weather");
 		if (storm == 2) row.v = UiText("hud.map.weather.tornado"); else row.v = UiText("hud.map.weather.storm");
 	}
-	if (sti(map.foodDays) >= 0) { row = TouchHudWorldMap_Row(rows, "hud.map.food"); row.v = map.foodDays + days; }
-	if (sti(map.rumDays) >= 0) { row = TouchHudWorldMap_Row(rows, "hud.map.rum"); row.v = map.rumDays + days; }
+	int food = sti(map.foodDays);
+	if (sti(facts.food) >= 0) food = sti(facts.food);
+	int rum = sti(map.rumDays);
+	if (sti(facts.rum) >= 0) rum = sti(facts.rum);
+	if (food >= 0) { row = TouchHudWorldMap_Row(rows, "hud.map.food"); row.v = food + days; }
+	if (rum >= 0) { row = TouchHudWorldMap_Row(rows, "hud.map.rum"); row.v = rum + days; }
 	if (sti(facts.medicine) >= 0) { row = TouchHudWorldMap_Row(rows, "hud.map.medicine"); row.v = facts.medicine + days; }
 	if (sti(map.morale) >= 0) { row = TouchHudWorldMap_Row(rows, "hud.map.morale"); row.v = map.morale + "%"; }
 	int flag = sti(map.flag);
@@ -119,7 +123,10 @@ void TouchHudWorldMap_Compass(aref view, aref map)
 	}
 	aref compass;
 	makearef(compass, view.elements.compass);
+	object facts;
+	TouchAdpMapFacts_Read(map.island, &facts);
 	compass.date = map.date;
+	if (facts.date != "") compass.date = facts.date;
 	TouchLib_Reading(compass, "time", "worldMap.clock", "clock");
 	TouchLib_Reading(compass, "course", "worldMap.course", "degrees");
 	TouchLib_Reading(compass, "windFrom", "worldMap.windFrom", "degrees");
@@ -131,6 +138,7 @@ void TouchHudWorldMap_Compass(aref view, aref map)
 	if (storm == 1) compass.weather = "storm";
 	if (storm == 2) compass.weather = "tornado";
 	if (sti(map.foodDays) >= 0) compass.days = map.foodDays;
+	if (sti(facts.food) >= 0) compass.days = facts.food;
 	compass.expanded = TouchHudWorldMap.details;
 	view.covers.compass = "map-labels";
 	UiOn("compass", "toggle");
