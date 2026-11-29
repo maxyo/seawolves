@@ -267,23 +267,30 @@ SkyState ComputeSky(const WeatherInput &weather, float cloud_ambient)
     sky.fog_density = weather.fog_density;
     sky.fog_layer = weather.fog_layer;
     sky.night = 1.0f - glm::clamp(weather.daylight, 0.0f, 1.0f);
-    // The dome: the cosine-weighted mean of the clear sky above (linear), the light the sky gives; Caribbean Legend
-    // lights its scenes from the atmosphere without the clouds, under a rain too.
-    constexpr int kAzimuths = 16;
-    glm::vec3 dome{0.0f};
-    float dome_weight = 0.0f;
-    for (int i = 0; i < kAzimuths; i += 2)
+    // The light the sky gives a face looking up (`dome`) and one looking down (`below`): the cosine-weighted means of
+    // the clear atmosphere over each half of the sphere, as Caribbean Legend's irradiance cube holds them (its sky cube
+    // is drawn on all six faces, the hazy sky under the horizon too); its scenes are lit without the clouds, under a
+    // rain too. Cosine-distributed rings (their own filter takes 128 such taps): 12 x 6 stay within 2 % of a fine sum,
+    // the bright haze at the horizon needing the rings rather than the azimuths.
+    constexpr int kRings = 12, kRingTaps = 6;
+    glm::vec3 dome{0.0f}, below{0.0f};
+    for (int k = 0; k < kRings; ++k)
     {
-        const float angle = 2.0f * kPi * (static_cast<float>(i) + 0.5f) / static_cast<float>(kAzimuths);
-        for (const float y : {0.3f, 0.65f, 0.95f})
+        const float u = (static_cast<float>(k) + 0.5f) / static_cast<float>(kRings);
+        const float y = std::sqrt(1.0f - u), r = std::sqrt(u);
+        for (int i = 0; i < kRingTaps; ++i)
         {
-            const float r = std::sqrt(1.0f - y * y);
-            dome += SkyBackground(weather, {std::cos(angle) * r, y, std::sin(angle) * r}) * y;
-            dome_weight += y;
+            const float angle =
+                2.0f * kPi * (static_cast<float>(i) + 0.5f * static_cast<float>(k % 2)) / static_cast<float>(kRingTaps);
+            const float x = std::cos(angle) * r, z = std::sin(angle) * r;
+            dome += SkyBackground(weather, {x, y, z});
+            below += SkyBackground(weather, {x, -y, z});
         }
     }
-    sky.dome = dome / dome_weight;
+    sky.dome = dome / static_cast<float>(kRings * kRingTaps);
+    sky.below = below / static_cast<float>(kRings * kRingTaps);
     sky.cloud_fill = CloudFill(weather, sky.dome);
+    constexpr int kAzimuths = 16;
     WeatherInput lit = weather;
     lit.fill_intensity = sky.cloud_fill;
     // Under the rain clouds' cover: the haze band's colour round the horizon; the horizon under its haze, on the

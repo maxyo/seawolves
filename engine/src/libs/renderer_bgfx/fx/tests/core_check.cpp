@@ -328,6 +328,24 @@ void CheckSky()
     const SkyState sky = ComputeSky(day, kGeneratedCloudAmbient);
     CHECK(sky.night == 0.0f && glm::all(glm::lessThan(sky.horizon, glm::vec3(1.0f))));
     CHECK(sky.dome.b / sky.dome.r > sky.horizon.b / sky.horizon.r);
+    // The light the sky gives a face looking up and one looking down: the cosine-weighted means of the atmosphere
+    // over each half of the sphere (a fine sum of SkyBackground here). Under the horizon its haze is the brighter.
+    const auto fine_mean = [&](float sign) {
+        glm::vec3 sum{0.0f};
+        constexpr int kSteps = 96;
+        for (int k = 0; k < kSteps; ++k)
+            for (int i = 0; i < kSteps; ++i)
+            {
+                const float u = (k + 0.5f) / kSteps, angle = 6.2831853f * (i + 0.5f) / kSteps;
+                const float r = std::sqrt(u);
+                sum += SkyBackground(day, {r * std::cos(angle), sign * std::sqrt(1.0f - u), r * std::sin(angle)});
+            }
+        return sum / float(kSteps * kSteps);
+    };
+    const glm::vec3 up = fine_mean(1.0f), down = fine_mean(-1.0f);
+    for (int i = 0; i < 3; ++i)
+        CHECK((Near(sky.dome[i], up[i], 0.02f * up[i]) && Near(sky.below[i], down[i], 0.02f * down[i])));
+    CHECK(sky.below.b > 1.3f * sky.dome.b);
     // The light the sky gives is the clear atmosphere's under a rain too.
     WeatherInput rainy = day;
     rainy.rain_clouds = 1.0f;

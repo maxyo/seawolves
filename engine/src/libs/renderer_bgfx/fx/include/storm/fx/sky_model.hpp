@@ -90,6 +90,7 @@ struct SkyState
     glm::vec3 sun_dir{0.0f, 1.0f, 0.0f};
     glm::vec3 horizon{0.5f, 0.6f, 0.7f}; // the sky round the horizon under its haze, on the display's scale (0..1)
     glm::vec3 dome{0.3f, 0.45f, 0.7f};   // linear, the cosine-weighted mean of the sky above
+    glm::vec3 below{0.3f, 0.45f, 0.7f};  // linear, the same of the sky under the horizon
     float cloud_fill = 0.0f;             // CloudFill of this sky
     float fog_density = 0.003f;
     float fog_layer = 0.0f; // WeatherInput::fog_layer

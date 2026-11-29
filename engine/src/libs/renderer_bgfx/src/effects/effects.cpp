@@ -481,9 +481,9 @@ bool Host::needs_self_test(const fx::Settings &settings)
 void Host::set_environment(const environment::State &state)
 {
     env_ = state;
-    // The fill the drawn sky gives: the mean of the sky above under its clouds.
+    // The fill the drawn sky gives: the clear sky's means above and under the horizon.
     if (state.sky)
-        environment::ResolveSkyFill(env_, sky_state().dome);
+        environment::ResolveSkyFill(env_, sky_state().dome, sky_state().below);
     lighting_.set_environment(env_);
     sun_display_ = glm::sqrt(environment::DisplayLight(state.light_color, state.exposure));
     fog_display_ = glm::sqrt(environment::DisplayLight(state.fog_color, state.exposure));

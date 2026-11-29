@@ -261,14 +261,16 @@ TEST_CASE("a frame's state")
     // Outdoors the periods' fill multiplies the drawn sky's light; nothing is added apart from it.
     CHECK((noon.sky_fill == glm::vec3(1.0f) && noon.ambient == glm::vec3(0.0f) && noon.fill_intensity == 1.0f));
     CHECK(noon.ground_fill == glm::vec3(0.0f)); // the periods' ground intensity is 0
-    // The drawn sky's mean above, tinted, times the fill; the ground's by its luminance.
+    // The drawn sky's mean above, tinted, times the fill onto upward faces; onto downward ones the sky's mean under
+    // the horizon, tinted, and the ground's bounce by the luminance of the light above.
     State lit = noon;
     lit.sky_tint = {1.0f, 0.5f, 1.0f};
     lit.ground_fill = glm::vec3(0.5f);
-    ResolveSkyFill(lit, glm::vec3(0.2f));
+    ResolveSkyFill(lit, glm::vec3(0.2f), glm::vec3(0.4f));
     CHECK((lit.sky_light.x == Approx(0.2f) && lit.sky_light.y == Approx(0.1f) && lit.ambient == glm::vec3(0.0f)));
-    const float ground = 0.5f * glm::dot(glm::vec3(0.2f, 0.1f, 0.2f), glm::vec3(0.2126f, 0.7152f, 0.0722f));
+    const float ground = 0.4f + 0.5f * glm::dot(glm::vec3(0.2f, 0.1f, 0.2f), glm::vec3(0.2126f, 0.7152f, 0.0722f));
     CHECK(lit.ground.x == Approx(ground));
+    CHECK(lit.ground.y == Approx(ground - 0.2f));
     // A face looking sideways sees half the sky and half the ground.
     CHECK(SideAmbient(lit).x == Approx(0.5f * (0.2f + ground)));
 

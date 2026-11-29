@@ -31,10 +31,10 @@ A game that ships `Resource/INI/time_of_day.json` (Caribbean Legend) is evaluate
   dawn and the start of the night, the moon's from the night) and the fill; while an hour rains its table keeps
   them, and the sun's and the moon's light on the clouds and the discs is the rain's too. Indoors the table alone
   lights. Surfaces take the direct light times 10 / pi (`SurfaceLight`: that game's material pass multiplies its sun
-  and moon by 10 and divides its diffuse term by pi), the sea takes it as it is. Outdoors the fill multiplies the light of the sky as it is drawn (the mean of the clear sky above, without
-  its clouds, `ResolveSkyFill` in the renderer), tinted by the periods' sky tint, and the ground's bounce that
-  light's luminance; indoors, without a sky, a constant irradiance. The sky's light reaches upward faces and the
-  ground's downward ones; one ambient for faces of every direction (the fixed-function device's, a lit model's flat
+  and moon by 10 and divides its diffuse term by pi), the sea takes it as it is. Outdoors the fill multiplies the light of the sky as it is drawn (the cosine-weighted means of the clear sky,
+  without its clouds, above and under the horizon, `ResolveSkyFill` in the renderer), tinted by the periods' sky
+  tint, and the ground's bounce the luminance of the light above; indoors, without a sky, a constant irradiance. The
+  sky above reaches upward faces, the hazy sky under the horizon and the ground's bounce downward ones; one ambient for faces of every direction (the fixed-function device's, a lit model's flat
   ambient) is a sideways face's, half of each (`SideAmbient`). The exposure is the periods' base
   exposure times two to their camera's `exposure_ev`; the camera's contrast, saturation, white balance, lift, gamma
   and gain grade the picture after the tone curve (indoors `aces.json`'s camera). The fog is the table's where its hours have fog
