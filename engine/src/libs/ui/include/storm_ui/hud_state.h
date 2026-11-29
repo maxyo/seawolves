@@ -256,6 +256,7 @@ struct Ship
     double ammo_counts[kAmmo.size()] = {-1.0, -1.0, -1.0, -1.0}; // by kind, in kAmmo's order
     double sail_state = -1.0;                                    // 0, 0.5, 1
     bool can_set_sails = false;
+    Picture sail_icon, wind_icon; // the navigator's pictures the scripts give (empty texture: none)
     bool operator==(const Ship &) const = default;
 };
 

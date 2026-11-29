@@ -112,8 +112,9 @@ void BATTLE_NAVIGATOR::UpdateAndroidBorts()
 
 bool BATTLE_NAVIGATOR::AndroidAvailable() const
 {
-    if (!rs || m_renderLost || !m_shipSpeedAvailable || !m_windSpeedAvailable || !m_chargeSignalAvailable ||
-        m_curWindPic != 61 || !std::isfinite(m_fXPos) || !std::isfinite(m_fYPos) || !std::isfinite(m_fAngle) ||
+    // The scripts' navigator contract: Caribbean Legend's icons, or the stock charge answer whose wind picture is 61.
+    const bool scripts = m_navigatorIcons || (m_chargeSignalAvailable && m_curWindPic == 61);
+    if (!rs || m_renderLost || !m_shipSpeedAvailable || !m_windSpeedAvailable || !scripts || !std::isfinite(m_fXPos) || !std::isfinite(m_fYPos) || !std::isfinite(m_fAngle) ||
         !std::isfinite(m_fWindAngle) || !std::isfinite(m_fShipWindAgainst) || m_fWorldRad <= 0 || m_fCurScale <= 0 ||
         m_fMinScale <= 0 || m_fMaxScale < m_fMinScale || m_fScaleStep <= 0)
         return false;
@@ -376,6 +377,14 @@ bool BATTLE_NAVIGATOR::DrawAndroid() const
         for (const auto &[a, b] : coast)
             mesh.line(a, b, 1.1f * ink.dp, kCoastColor);
         mesh.flush(rs);
+    }
+    // The speed at each course to the wind along the rim, as the desktop compass has it.
+    if (m_bSpeedRing)
+    {
+        std::array<BI_COLORONLY_VERTEX, std::tuple_size_v<decltype(m_speedByAngle)> * 6> ring;
+        SpeedRingVertices(ring.data(), cx, cy, inner * 0.92f, inner, 1.f);
+        rs->DrawPrimitiveUP(D3DPT_TRIANGLELIST, BI_COLORONLY_VERTEX_FORMAT, static_cast<int32_t>(ring.size() / 3),
+                            ring.data(), sizeof(BI_COLORONLY_VERTEX), "battle_only_color");
     }
     const auto at = [&](float angle, float r) {
         const auto p = polar(angle, r);

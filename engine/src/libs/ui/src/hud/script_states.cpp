@@ -314,6 +314,9 @@ Json ShipState(const States &states)
                 {"readings", readings}});
     if (ship.time_scale >= 0.0)
         out["timeScale"] = ScaleFigure(ship.time_scale);
+    for (const auto &[key, icon] : {std::pair{"sail", &ship.sail_icon}, std::pair{"wind", &ship.wind_icon}})
+        if (!icon->texture.empty())
+            out["icons"][key] = {{"texture", icon->texture}, {"uv", Uv(*icon)}};
     return out;
 }
 

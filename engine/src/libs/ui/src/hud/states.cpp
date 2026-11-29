@@ -565,6 +565,11 @@ std::string ReadShip(const Json &state, Ship &out)
     }
     out.sail_state = Amount(state, "sailState") > 1.0 ? -1.0 : Amount(state, "sailState");
     out.can_set_sails = Flag(state, "canSetSails").value_or(false);
+    if (const auto icons = state.find("navigatorIcons"); icons != state.end() && icons->is_object())
+        for (const auto &[key, into] : {std::pair{"sail", &out.sail_icon}, std::pair{"wind", &out.wind_icon}})
+            if (const auto found = icons->find(key); found != icons->end())
+                if (std::string problem = ReadPicture(*found, *into); !problem.empty())
+                    return std::string("navigatorIcons.") + key + ": " + problem;
     out.known = true;
     return {};
 }

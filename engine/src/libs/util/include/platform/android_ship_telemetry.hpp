@@ -172,6 +172,8 @@ struct ShipTelemetryFrame
     // The battle interface's "not enough shot" flag; the scripts fold an empty powder hold into it
     // (AIShip.c Ship_NotEnoughBalls).
     std::optional<bool> navigatorAmmoWarning;
+    // The navigator's sail-state and wind pictures, where the scripts give them (Caribbean Legend's GetNavigatorIcons).
+    std::optional<ShipPicture> sailIcon, windIcon;
 
     std::optional<double> shipSpeedKnots, windSpeed;
     // How far the guns are loaded: the mean charge of the cannon sides the ship has, 0…1.
@@ -380,6 +382,8 @@ class ShipTelemetryState
                 f.ammoCounts[i] && *f.ammoCounts[i] >= 0 ? static_cast<double>(*f.ammoCounts[i]) : -1.0;
         out.sail_state = amount(f.sailState) > 1.0 ? -1.0 : amount(f.sailState);
         out.can_set_sails = f.canSetSails;
+        out.sail_icon = hudPicture(f.sailIcon);
+        out.wind_icon = hudPicture(f.windIcon);
         return out;
     }
     // The state to publish now: only when it changed since the last publication and the 100 ms throttle (bypassed

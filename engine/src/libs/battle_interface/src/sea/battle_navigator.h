@@ -70,7 +70,7 @@ class BATTLE_NAVIGATOR
     void RestoreRender();
 
   protected:
-    void CalculateTextureRect(FRECT &texRect, int32_t num, int32_t hq, int32_t vq);
+    static void CalculateTextureRect(FRECT &texRect, int32_t num, int32_t hq, int32_t vq);
     int32_t SetCircleVertexPos(BI_ONETEXTURE_VERTEX *v, float x, float y, float rad, float angle = 0) const;
     int32_t SetCircleVertexTex(BI_ONETEXTURE_VERTEX *v, float x = .5f, float y = .5f, float rad = .5f, float angle = 0);
     int32_t SetRectangleVertexPos(BI_ONETEXTURE_VERTEX *v, float x, float y, float width, float height,
@@ -93,6 +93,10 @@ class BATTLE_NAVIGATOR
     // Event_GetShipSpeedByAngle: 72 steps of 5 degrees around the compass, coloured by pchar.speed_colors.
     void InitSpeedRing();
     void UpdateSpeedRing();
+    void ReadSpeedColors();
+    // The ring's bands round (cx, cy) between the two radii, turned to the wind against the heading, y scaled by
+    // `aspect`: six vertices a band, m_speedByAngle.size() bands. The desktop compass and the touch HUD's disc draw it.
+    void SpeedRingVertices(BI_COLORONLY_VERTEX *out, float cx, float cy, float inner, float outer, float aspect) const;
     uint32_t SpeedColor(float speed) const;
     std::array<float, 72> m_speedByAngle{};
     std::vector<std::pair<float, uint32_t>> m_speedColors; // the gradient's stops: speed, colour
@@ -156,6 +160,9 @@ class BATTLE_NAVIGATOR
     std::array<storm::android::sea_nav::Bort, 4> m_androidBorts{};
     uint64_t m_speedShipId{};
     bool m_shipSpeedAvailable = false, m_windSpeedAvailable = false;
+    // The scripts answered GetNavigatorIcons (Caribbean Legend): the sail-state and wind pictures of these textures.
+    bool m_navigatorIcons = false;
+    std::string m_sailTextureName, m_windTextureName;
 #endif
     float m_fMaxShipSpeed{};
     float m_fShipSpeedScale{-1.f};

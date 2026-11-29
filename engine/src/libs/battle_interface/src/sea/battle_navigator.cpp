@@ -434,49 +434,58 @@ uint32_t BATTLE_NAVIGATOR::SpeedColor(float speed) const
     return color;
 }
 
-void BATTLE_NAVIGATOR::UpdateSpeedRing()
+void BATTLE_NAVIGATOR::ReadSpeedColors()
 {
-    if (!m_bSpeedRing)
-        return;
     // the main character's ship is in the list once the sea runs, not yet when the navigator is made
-    if (!m_speedColorsRead && g_ShipList.GetMainCharacterShip() != nullptr)
-    {
-        m_speedColorsRead = true;
-        // pchar.speed_colors: on the character, the parent of the ship's attributes the list keeps
-        auto *const psd = g_ShipList.GetMainCharacterShip();
-        ATTRIBUTES *character = psd != nullptr && psd->pAttr != nullptr ? psd->pAttr->GetParent() : nullptr;
-        if (ATTRIBUTES *colors = character != nullptr ? character->GetAttributeClass("speed_colors") : nullptr)
-            for (uint32_t i = 0; i < colors->GetAttributesNum(); i++)
-            {
-                ATTRIBUTES *stop = colors->GetAttributeClass(i);
-                m_speedColors.emplace_back(stop->GetAttributeAsFloat("speed", 0.f), stop->GetAttributeAsDword("color", 0));
-            }
-        if (m_speedColors.size() < 2)
-            core.Trace("Navigator: pchar.speed_colors has %d stops; the speed ring is drawn white",
-                       static_cast<int>(m_speedColors.size()));
-    }
-    auto *pv = static_cast<BI_COLORONLY_VERTEX *>(rs->LockVertexBuffer(m_idSpeedRingVBuf));
-    if (pv == nullptr)
+    if (m_speedColorsRead || g_ShipList.GetMainCharacterShip() == nullptr)
         return;
-    const float inner = m_NavigationWidth * 0.45f, outer = m_NavigationWidth * 0.49f;
+    m_speedColorsRead = true;
+    // pchar.speed_colors: on the character, the parent of the ship's attributes the list keeps
+    auto *const psd = g_ShipList.GetMainCharacterShip();
+    ATTRIBUTES *character = psd != nullptr && psd->pAttr != nullptr ? psd->pAttr->GetParent() : nullptr;
+    if (ATTRIBUTES *colors = character != nullptr ? character->GetAttributeClass("speed_colors") : nullptr)
+        for (uint32_t i = 0; i < colors->GetAttributesNum(); i++)
+        {
+            ATTRIBUTES *stop = colors->GetAttributeClass(i);
+            m_speedColors.emplace_back(stop->GetAttributeAsFloat("speed", 0.f), stop->GetAttributeAsDword("color", 0));
+        }
+    if (m_speedColors.size() < 2)
+        core.Trace("Navigator: pchar.speed_colors has %d stops; the speed ring is drawn white",
+                   static_cast<int>(m_speedColors.size()));
+}
+
+void BATTLE_NAVIGATOR::SpeedRingVertices(BI_COLORONLY_VERTEX *out, float cx, float cy, float inner, float outer,
+                                         float aspect) const
+{
     const float turn = m_fWindAngle - m_fAngle;
     const auto at = [&](float angle, float radius, uint32_t color) {
-        return BI_COLORONLY_VERTEX{
-            glm::vec3(m_XNavigator + sinf(angle) * radius, m_YNavigator - cosf(angle) * radius * m_fAspectRatio, 1.f),
-            0.5f, color};
+        return BI_COLORONLY_VERTEX{glm::vec3(cx + sinf(angle) * radius, cy - cosf(angle) * radius * aspect, 1.f), 0.5f,
+                                   color};
     };
     const int n = static_cast<int>(m_speedByAngle.size());
     for (int i = 0; i < n; i++)
     {
         const float a0 = i * 5.f / 180.f * PI + turn, a1 = (i + 1) * 5.f / 180.f * PI + turn;
         const uint32_t c0 = SpeedColor(m_speedByAngle[i]), c1 = SpeedColor(m_speedByAngle[(i + 1) % n]);
-        pv[i * 6 + 0] = at(a0, inner, c0);
-        pv[i * 6 + 1] = at(a0, outer, c0);
-        pv[i * 6 + 2] = at(a1, outer, c1);
-        pv[i * 6 + 3] = at(a0, inner, c0);
-        pv[i * 6 + 4] = at(a1, outer, c1);
-        pv[i * 6 + 5] = at(a1, inner, c1);
+        out[i * 6 + 0] = at(a0, inner, c0);
+        out[i * 6 + 1] = at(a0, outer, c0);
+        out[i * 6 + 2] = at(a1, outer, c1);
+        out[i * 6 + 3] = at(a0, inner, c0);
+        out[i * 6 + 4] = at(a1, outer, c1);
+        out[i * 6 + 5] = at(a1, inner, c1);
     }
+}
+
+void BATTLE_NAVIGATOR::UpdateSpeedRing()
+{
+    if (!m_bSpeedRing)
+        return;
+    ReadSpeedColors();
+    auto *pv = static_cast<BI_COLORONLY_VERTEX *>(rs->LockVertexBuffer(m_idSpeedRingVBuf));
+    if (pv == nullptr)
+        return;
+    SpeedRingVertices(pv, m_XNavigator, m_YNavigator, m_NavigationWidth * 0.45f, m_NavigationWidth * 0.49f,
+                      m_fAspectRatio);
     rs->UnLockVertexBuffer(m_idSpeedRingVBuf);
 }
 
@@ -655,12 +664,18 @@ void BATTLE_NAVIGATOR::Init(VRenderer *RenderService, Entity *pOwnerEI)
         m_idSailTexture = -1;
     else
         m_idSailTexture = rs->TextureCreate(tmpstr);
+#ifdef STORM_TOUCH_UI
+    m_sailTextureName = tmpstr ? tmpstr : "";
+#endif
 
     tmpstr = BIUtils::GetStringFromAttr(pARoot, "windStateTexture", nullptr);
     if (tmpstr == nullptr)
         m_idWindTexture = -1;
     else
         m_idWindTexture = rs->TextureCreate(tmpstr);
+#ifdef STORM_TOUCH_UI
+    m_windTextureName = tmpstr ? tmpstr : "";
+#endif
 
     // get cannon charge angles
     m_fBegAnglLeftCharge = static_cast<float>(BIUtils::GetIntFromAttr(pARoot, "leftChargeBegAngle", 0)) / 180.f * PI;
@@ -1575,14 +1590,21 @@ void BATTLE_NAVIGATOR::UpdateCurrentCharge()
     // Caribbean Legend's scripts give the navigator's two icons by the sail state (GetNavigatorIcons: the sail
     // state's picture, then the wind's); its navigator shows no charge or powder. GetCurrentCharge is still raised
     // every frame, as its charge panel does: the scripts fill the HUD's text fields (BattleInterface.textinfo) there.
+#ifdef STORM_TOUCH_UI
+    m_navigatorIcons = false;
+#endif
     auto *const mainShip = g_ShipList.GetMainCharacterShip();
     if (mainShip != nullptr && mainShip->pShip != nullptr)
     {
         const float sailState = static_cast<SHIP_BASE *>(mainShip->pShip)->GetSailState();
         if (VDATA *icons = core.Event("GetNavigatorIcons", "f", sailState))
         {
+#ifdef STORM_TOUCH_UI
+            m_navigatorIcons = icons->Get(curSailState, 0) && icons->Get(curWindPic, 1);
+#else
             icons->Get(curSailState, 0);
             icons->Get(curWindPic, 1);
+#endif
             SetCurrentIcons(-1, curSailState, curWindPic, -1);
             core.Event("GetCurrentCharge");
             return;
@@ -1734,6 +1756,16 @@ void BATTLE_NAVIGATOR::ReadAndroidSpeeds(storm::android::ShipTelemetryFrame &fra
     }
     if (m_windSpeedAvailable)
         frame.windSpeed = storm::android::shipDisplayedSpeed(m_fWindStrength);
+    if (m_navigatorIcons)
+    {
+        const auto icon = [](const std::string &texture, int32_t cell, POINT grid) {
+            FRECT rect;
+            CalculateTextureRect(rect, cell, std::max<int32_t>(grid.x, 1), std::max<int32_t>(grid.y, 1));
+            return storm::android::shipPicture(texture, {rect.left, rect.top, rect.right, rect.bottom});
+        };
+        frame.sailIcon = icon(m_sailTextureName, m_curSailState, m_SailGreed);
+        frame.windIcon = icon(m_windTextureName, m_curWindPic, m_WindGreed);
+    }
     float charge = 0.f;
     int sides = 0;
     for (const auto &side : m_androidBorts)
