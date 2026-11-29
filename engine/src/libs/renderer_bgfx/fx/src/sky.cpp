@@ -9,7 +9,6 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
-#include <cstring>
 
 namespace storm::fx
 {
@@ -74,10 +73,12 @@ void Sky::Shutdown()
 void Sky::Update(const WeatherInput &weather, float camera_height)
 {
     camera_height_ = camera_height;
-    // The sky moves with the clock, so most frames compute it anew; a frame asks more than once.
-    if (state_valid_ && std::memcmp(&weather_, &weather, sizeof weather) == 0)
-        return;
+    // The drawn sky takes the weather of every frame; its light and colours are computed anew only when the clock or
+    // the weather moved them by a visible step (SkyStill).
     weather_ = weather;
+    if (state_valid_ && SkyStill(computed_, weather))
+        return;
+    computed_ = weather;
     state_ = ComputeSky(weather, Layers());
     state_valid_ = true;
 }

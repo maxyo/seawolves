@@ -450,6 +450,33 @@ SkyState ComputeSky(const WeatherInput &weather, const CloudLayers &layers)
     return sky;
 }
 
+bool SkyStill(const WeatherInput &a, const WeatherInput &b)
+{
+    const float turn = std::cos(glm::radians(kSkyStepDegrees));
+    if (glm::dot(a.sun_dir, b.sun_dir) < turn || glm::dot(a.moon_dir, b.moon_dir) < turn ||
+        a.celestial_cycle != b.celestial_cycle || a.haze_from_sky != b.haze_from_sky)
+        return false;
+    const auto near = [](float x, float y) {
+        return std::fabs(x - y) <= kSkyStep * std::max({std::fabs(x), std::fabs(y), 1e-4f});
+    };
+    const auto near3 = [&near](glm::vec3 x, glm::vec3 y) { return near(x.x, y.x) && near(x.y, y.y) && near(x.z, y.z); };
+    const auto near4 = [&near3, &near](glm::vec4 x, glm::vec4 y) {
+        return near3(glm::vec3(x), glm::vec3(y)) && near(x.w, y.w);
+    };
+    return near(a.daylight, b.daylight) && near(a.exposure, b.exposure) && near3(a.sky_day, b.sky_day) &&
+           near3(a.sky_night, b.sky_night) && near3(a.sun_light, b.sun_light) && near3(a.moon_light, b.moon_light) &&
+           near(a.sun_size, b.sun_size) && near(a.moon_size, b.moon_size) && near(a.haze, b.haze) &&
+           near(a.haze_height, b.haze_height) && near(a.haze_edge, b.haze_edge) && near(a.haze_sample, b.haze_sample) &&
+           near3(a.haze_color, b.haze_color) && near3(a.fog_color, b.fog_color) && near(a.fog_density, b.fog_density) &&
+           near(a.fog_base, b.fog_base) && near(a.fog_layer, b.fog_layer) && near(a.fog_start, b.fog_start) &&
+           near(a.fog_end, b.fog_end) && near(a.fog_max, b.fog_max) && near3(a.fog_sky_tint, b.fog_sky_tint) &&
+           near(a.clouds, b.clouds) && near(a.rain_clouds, b.rain_clouds) && near4(a.cloud_look, b.cloud_look) &&
+           near4(a.cloud_transmission, b.cloud_transmission) && near4(a.cloud_sunset, b.cloud_sunset) &&
+           near4(a.cloud_day, b.cloud_day) && near4(a.cloud_twilight, b.cloud_twilight) &&
+           near4(a.cloud_tint, b.cloud_tint) && near3(a.fill_color, b.fill_color) &&
+           near(a.fill_intensity, b.fill_intensity) && near3(a.sky_fill, b.sky_fill);
+}
+
 glm::vec3 CompressHdr(glm::vec3 linear, float exposure)
 {
     const glm::vec3 hdr = glm::max(linear, 0.0f) * exposure;

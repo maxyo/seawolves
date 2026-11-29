@@ -355,6 +355,30 @@ void CheckSky()
     side *= (1.5707963f / kSteps) * (6.2831853f / kSteps) / 3.1415927f;
     for (int i = 0; i < 3; ++i)
         CHECK(Near(sky.side[i], side[i], 0.03f * side[i]));
+    // The sky is computed anew once the sun has moved by a step or any other input by a visible share, not before.
+    {
+        const auto turned = [&](float degrees) {
+            WeatherInput w2 = day;
+            const float a = glm::radians(degrees);
+            w2.sun_dir = glm::normalize(day.sun_dir * std::cos(a) + glm::vec3(0.0f, 0.0f, 1.0f) * std::sin(a));
+            return w2;
+        };
+        CHECK(SkyStill(day, turned(0.5f * kSkyStepDegrees)));
+        CHECK(!SkyStill(day, turned(2.0f * kSkyStepDegrees)));
+        WeatherInput filled = day;
+        filled.sky_fill = glm::vec3(4.0f * (1.0f + 2.0f * kSkyStep));
+        WeatherInput base = day;
+        base.sky_fill = glm::vec3(4.0f);
+        CHECK(!SkyStill(base, filled));
+        filled.sky_fill = glm::vec3(4.0f * (1.0f + 0.5f * kSkyStep));
+        CHECK(SkyStill(base, filled));
+        WeatherInput cycled = day;
+        cycled.celestial_cycle = !day.celestial_cycle;
+        CHECK(!SkyStill(day, cycled));
+        WeatherInput turning = day;
+        turning.cloud_turn = {1.0f, 2.0f, 3.0f};
+        CHECK(SkyStill(day, turning));
+    }
     // The light the sky gives is the clear atmosphere's under a rain too.
     WeatherInput rainy = day;
     rainy.rain_clouds = 1.0f;

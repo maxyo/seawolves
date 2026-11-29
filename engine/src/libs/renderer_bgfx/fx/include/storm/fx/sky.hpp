@@ -57,7 +57,8 @@ class Sky
     void EnsureGenerated();
     CloudLayers Layers() const; // the game's layers (the generated rain layer where it has none), or the generated ones
 
-    WeatherInput weather_{};
+    WeatherInput weather_{};  // this frame's
+    WeatherInput computed_{}; // the one state_ was computed from
     SkyState state_{};
     bool state_valid_ = false;
     bgfx::TextureHandle sun_disc_ = BGFX_INVALID_HANDLE, moon_disc_ = BGFX_INVALID_HANDLE;

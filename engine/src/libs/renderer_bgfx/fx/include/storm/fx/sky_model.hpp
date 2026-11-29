@@ -13,7 +13,8 @@
 namespace storm::fx
 {
 
-// The scene environment's sky (storm/environment/state.hpp), linear, in the scene's light units.
+// The scene environment's sky (storm/environment/state.hpp), linear, in the scene's light units. Every field but the
+// layers' turn is an input of ComputeSky: SkyStill compares it.
 struct WeatherInput
 {
     glm::vec3 sun_dir{0.0f, 1.0f, 0.0f}; // towards the sun, y up, also below the horizon
@@ -131,6 +132,13 @@ glm::vec3 CompressHdr(glm::vec3 linear, float exposure);
 
 // `layers`: the clouds the sky draws (their means and the strength of the sky's light on them).
 SkyState ComputeSky(const WeatherInput &weather, const CloudLayers &layers);
+
+// Whether the sky ComputeSky made from `computed` still stands for `weather`: the sun and the moon within
+// kSkyStepDegrees of where they were, every other input within a relative kSkyStep of its value (the layers' turn is
+// none of its inputs). A step of the sun at dusk changes the sky's light and its horizon by at most 0.5 %, at noon by
+// 0.03 %: under one step of a display's 255. A field added to WeatherInput is compared here.
+inline constexpr float kSkyStepDegrees = 0.05f, kSkyStep = 0.0025f;
+bool SkyStill(const WeatherInput &computed, const WeatherInput &weather);
 
 // The means of a layer's cubes (cloud_cubes.hpp, linear responses) as fxShadeLayer shades it without a cut.
 CloudMeans MeasureCloudMeans(const CloudCube &cube, float ambient_scale, bool has_ambient);
