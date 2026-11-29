@@ -20,7 +20,7 @@
 //   facts.f<k>.{icon ("food", "money"), title, meta}: the game's lines on food and upkeep
 //   morale, training, shares (absent: not offered).{label, can, reason}: the game's buttons (training: the crew's)
 //   traits.t<k>.{image, title, name, text}: the ship's own traits as the game describes them (absent: none)
-//   supplies.s<k>.{image, value}: the ship's supplies as the window writes them (absent: none)
+//   supplies.s<k>.{image, name, value}: the ship's supplies as the window writes them (absent: none)
 //   holdPage (the window shows the hold on a page of its own, not shown now: Hold turns to it)
 //   heads.{name, count, weight, pack, packWeight}; goods.g<k>.{key, label, image (absent: none), count, weight, pack,
 //     packWeight, can}

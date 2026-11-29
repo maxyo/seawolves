@@ -29,8 +29,8 @@ void Main()
 	TestShip();
 }
 
-// What the trade adapter requires of the game (its item trade weighs pieces as Items[] write them: no goods).
-object Goods[1];
+// The goods: the item trade weighs pieces as Items[] write them (no goods); the ship's supplies are five goods.
+object Goods[5];
 
 int GetGoodWeightByType(int good, int quantity)
 {
@@ -233,8 +233,23 @@ int GetBortCannonsQtyMax(ref chr, string side)
 	return 0;
 }
 
+// The name of a good as the game's goods text names it.
+string GetGoodName(ref good)
+{
+	return "Good " + good.name;
+}
+
 void TestShip()
 {
+	// The supplies' goods as the window's table keeps them by cell (TABLE_SUPPLIES tr<row>.td<column>.userdata).
+	string supplyIds[5] = {"Balls", "Bombs", "Grapes", "Knippels", "Powder"};
+	for (int g = 0; g < 5; g++)
+	{
+		Goods[g].name = supplyIds[g];
+		string cell = "tr" + (g / 3 + 1);
+		string column = "td" + (g % 3 + 1);
+		GameInterface.TABLE_SUPPLIES.(cell).(column).userdata.goodIdx = g;
+	}
 	Characters[1].id = "Hero";
 	makeref(xi_refCharacter, Characters[1]);
 	GameInterface.TABLE_CREW.userdata.exp = 70;

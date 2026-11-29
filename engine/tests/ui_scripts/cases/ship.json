@@ -6614,11 +6614,11 @@
      "sides": [
       {
        "id": "guns-bow",
+       "name": "<yard.bow>",
        "q": {
         "all": false,
         "dense": true,
         "disabled": false,
-        "label": "<yard.bow>",
         "max": 2,
         "min": 0,
         "steps": [
@@ -6629,11 +6629,11 @@
       },
       {
        "id": "guns-port",
+       "name": "<yard.port>",
        "q": {
         "all": false,
         "dense": true,
         "disabled": false,
-        "label": "<yard.port>",
         "max": 4,
         "min": 0,
         "steps": [
@@ -6644,11 +6644,11 @@
       },
       {
        "id": "guns-starboard",
+       "name": "<yard.starboard>",
        "q": {
         "all": false,
         "dense": true,
         "disabled": false,
-        "label": "<yard.starboard>",
         "max": 4,
         "min": 0,
         "steps": [
@@ -6659,11 +6659,11 @@
       },
       {
        "id": "guns-stern",
+       "name": "<yard.stern>",
        "q": {
         "all": false,
         "dense": true,
         "disabled": false,
-        "label": "<yard.stern>",
         "max": 2,
         "min": 0,
         "steps": [

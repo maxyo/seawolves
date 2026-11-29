@@ -132,7 +132,8 @@ void TouchClShipFigures_Traits(aref model, ref chr, aref out)
 	}
 }
 
-// The supplies TABLE_SUPPLIES writes: each cell a good's picture and its count as the window writes it.
+// The supplies TABLE_SUPPLIES writes: each cell a good's picture and its stock as the window writes it, named as the
+// window's own tooltip names it (the good of the cell's userdata.goodIdx).
 void TouchClShipFigures_Supplies(aref model, aref out)
 {
 	aref supplies;
@@ -152,6 +153,9 @@ void TouchClShipFigures_Supplies(aref model, aref out)
 			makearef(shown, at.image);
 			CopyAttributes(shown, &image);
 			at.value = TouchLib_Trim(cell.text);
+			string cellPath = "TABLE_SUPPLIES.tr" + (r + 1) + ".td" + (c + 1) + ".userdata.goodIdx";
+			if (!CheckAttribute(&GameInterface, cellPath)) UiError("supplies: the window wrote no good for " + cellPath);
+			at.name = GetGoodName(&Goods[sti(GameInterface.(cellPath))]);
 		}
 	}
 }

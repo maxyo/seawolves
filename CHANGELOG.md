@@ -4,6 +4,9 @@
 
 **Русский**
 
+- Caribbean Legend: на экране корабля у каждого припаса — название товара, как во всплывающей подсказке самой игры.
+  В окне орудий у каждого борта — его название из игры и кнопка борта рядом, количество орудий — под ними; кнопки
+  больше не сжимаются в узкие полоски.
 - Caribbean Legend: на суше на сенсорном экране полоски здоровья и энергии героя меняются сразу, как в самой игре,
   а не при очередном обновлении интерфейса; отравление и лечение показаны у портрета. Команды на суше больше не
   сбиваются ошибкой скрипта, когда рядом нет собеседника.
@@ -362,6 +365,9 @@
 
 **English**
 
+- Caribbean Legend: the ship screen names each supply as the game's own tooltip does. In the guns window each side
+  shows the game's name for it with that side's button beside it and the gun count under them; the buttons are no
+  longer squashed into thin strips.
 - Caribbean Legend: on land the touch HUD's health and energy bars follow the hero at once, as the game's own do, not
   at the interface's next refresh; poison and healing show by the portrait. The land commands no longer break on a
   script error when there is no one to talk to.

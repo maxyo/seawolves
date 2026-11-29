@@ -163,11 +163,11 @@ void TouchShip_Overview(aref game, aref view)
 		TouchLib_Copy(traitRow, "cells.c0.image", trait, "image");
 		traitRow.id = "trait-" + t;
 	}
-	// The supplies as the window writes them, a picture and its count each.
+	// The supplies as the window writes them, a picture, the good's name and its stock each.
 	for (int u = 0; u < TouchLib_Count(game, "supplies"); u++)
 	{
 		aref supply = TouchLib_Item(game, "supplies", u);
-		aref supplyRow = TouchShip_Row(left, "", "", supply.value, "");
+		aref supplyRow = TouchShip_Row(left, "", supply.name, supply.value, "");
 		TouchLib_Copy(supplyRow, "cells.c0.image", supply, "image");
 	}
 	// The right column is a list that can be tapped (the guns' row opens their window); its other rows do nothing.
@@ -470,7 +470,8 @@ void TouchShip_Sheet(aref game, aref view)
 		at.id = "guns-" + side.key;
 		string named = UiText("yard." + side.key);
 		if (side.text != "") named = side.text; // the game's words of a side name it
-		object q = {value = now, min = 0, max = ports, label = named, all = false, dense = true,
+		at.name = named;
+		object q = {value = now, min = 0, max = ports, all = false, dense = true,
 		            disabled = most <= 0 || !sti(side.can)};
 		q.steps.s0 = 1;
 		aref to;

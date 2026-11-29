@@ -37,3 +37,9 @@ s-ship .sh-guns { flex: 1 1 0; min-height: 0; display: flex; flex-direction: row
 s-ship .sh-calibres { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: @{space.sm}dp; }
 s-ship .sh-stock { flex: 1 1 0; min-height: 0; width: 100%; }
 s-ship .sh-sides { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: @{space.sm}dp; overflow-y: auto; }
+/* a side: the game's words naming it with its set button beside them, its guns' amount under them; the sides keep
+   their height and the column scrolls */
+s-ship .sh-gunside { flex: 0 0 auto; display: flex; flex-direction: column; gap: @{space.xs}dp; padding-bottom: @{space.sm}dp; border-bottom: 1dp @{color.text/.12}; }
+s-ship .sh-gunside-head { display: flex; flex-direction: row; align-items: center; gap: @{space.sm}dp; min-height: 48dp; }
+s-ship .sh-gunside-name { flex: 1 1 0; min-width: 0; font-size: @{type.body}dp; line-height: 1.25; color: @{color.text}; }
+s-ship .sh-gunside-head c-button { flex: 0 0 auto; }

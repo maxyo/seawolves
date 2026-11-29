@@ -1258,7 +1258,7 @@
          "texture": "atlas:GOODS/Balls"
         },
         "lines": 2,
-        "text": ""
+        "text": "Good Balls"
        },
        {
         "bold": true,
@@ -1275,7 +1275,7 @@
          "texture": "atlas:GOODS/Bombs"
         },
         "lines": 2,
-        "text": ""
+        "text": "Good Bombs"
        },
        {
         "bold": true,
@@ -1292,7 +1292,7 @@
          "texture": "atlas:GOODS/Grapes"
         },
         "lines": 2,
-        "text": ""
+        "text": "Good Grapes"
        },
        {
         "bold": true,
@@ -1309,7 +1309,7 @@
          "texture": "atlas:GOODS/Knippels"
         },
         "lines": 2,
-        "text": ""
+        "text": "Good Knippels"
        },
        {
         "bold": true,
@@ -1326,7 +1326,7 @@
          "texture": "atlas:GOODS/Powder"
         },
         "lines": 2,
-        "text": ""
+        "text": "Good Powder"
        },
        {
         "bold": true,
