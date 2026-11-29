@@ -141,6 +141,25 @@ class Harness
         return texture;
     }
 
+    // A 4 x 4 texture with its 3 levels: the first of `fine`, the other two of `coarse` (A8R8G8B8).
+    shim::Texture2D *Mipped(uint32_t fine, uint32_t coarse)
+    {
+        shim::Texture2D *texture = nullptr;
+        check(device_->CreateTexture(4, 4, 3, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &texture, nullptr), "CreateTexture");
+        for (uint32_t level = 0; level < 3; ++level)
+        {
+            D3DLOCKED_RECT rect;
+            check(texture->LockRect(level, &rect, nullptr, 0), "LockRect");
+            for (uint32_t y = 0; y < 4u >> level; ++y)
+                for (uint32_t x = 0; x < 4u >> level; ++x)
+                    *reinterpret_cast<uint32_t *>(static_cast<uint8_t *>(rect.pBits) + y * rect.Pitch + x * 4) =
+                        level ? coarse : fine;
+            texture->UnlockRect(level);
+        }
+        made_.push_back(texture);
+        return texture;
+    }
+
     // Until the preset is prepared (its programs linked, its self-test run).
     void Settle(int preset)
     {
@@ -512,6 +531,22 @@ TEST_CASE("a tree's look: its subsurface map's alpha to the look's power darkens
     CHECK(occluded < 0.3f * open);
     CHECK(dim < 0.65f * open);
     CHECK(dim > 0.35f * open);
+}
+
+TEST_CASE("a tree's mip bias moves its albedo's lookup to a coarser level")
+{
+    Harness &h = harness();
+    h.Settle(2);
+    shim::Texture2D *const albedo = h.albedo;
+    h.albedo = h.Mipped(0xFFFFFFFF, 0xFF000000); // white at level 0, black below: the quad shows level 0
+    render::EffectsFoliageLook look{.ao_strength = 0.0f};
+    const render::EffectsSurfaceMaterial tree{.foliage = &look, .subsurface = h.Texture(0xFFFFFFFF)};
+    const float level_0 = h.Render(&tree).luma();
+    look.mip_bias = 12.0f;
+    const float coarse = h.Render(&tree).luma();
+    h.albedo = albedo;
+    INFO("bias 0 " << level_0 << ", bias 12 " << coarse);
+    CHECK(coarse < 0.3f * level_0);
 }
 
 TEST_CASE("the second texture's baked light multiplies each channel as light, five times, when the material says so")

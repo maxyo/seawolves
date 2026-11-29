@@ -56,6 +56,11 @@ class Fields
         }
         return &*it;
     }
+    // A key the file may lack: `fallback` then, still refused when present and mistyped.
+    float number_or(const char *key, float fallback)
+    {
+        return object_.contains(key) ? number(key) : fallback;
+    }
     float number(const char *key)
     {
         const json *value = get(key, json::value_t::number_float);
@@ -225,7 +230,8 @@ std::optional<Settings> ReadSettings(std::string_view text, std::string &error)
                               .ao_strength = fields.number((prefix + "ao_strength").c_str()),
                               .roughness_scale = fields.number((prefix + "roughness_scale").c_str()),
                               .normal_strength = fields.number((prefix + "normal_strength").c_str()),
-                              .transmission = fields.number((prefix + "transmission").c_str())};
+                              .transmission = fields.number((prefix + "transmission").c_str()),
+                              .mip_bias = fields.number_or((prefix + "mip_bias").c_str(), 0.0f)};
     };
     settings.land_look = look("");
     settings.island_look = look("island_");

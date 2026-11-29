@@ -620,7 +620,8 @@ void PlaceDrawer::Draw(const glm::vec3 &offset)
                                           .ao_strength = game_look.ao_strength,
                                           .roughness_scale = game_look.roughness_scale,
                                           .normal_strength = game_look.normal_strength,
-                                          .transmission = game_look.transmission};
+                                          .transmission = game_look.transmission,
+                                          .mip_bias = game_look.mip_bias};
     const render::EffectsSway sway{.kind = render::EffectsSway::Kind::Foliage,
                                    .wind_scale = wind.scale,
                                    .branch_motion = wind.bend,

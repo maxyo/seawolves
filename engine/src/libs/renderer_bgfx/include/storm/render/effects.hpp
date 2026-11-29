@@ -171,7 +171,7 @@ std::shared_ptr<EffectsLayerSet> MakeEffectsLayerSet(const EffectsLayerFiles &fi
 struct EffectsFoliageLook
 {
     float brightness = 1.0f, saturation = 1.0f, contrast = 1.0f, ao_strength = 1.0f, roughness_scale = 1.0f,
-          normal_strength = 1.0f, transmission = 0.0f;
+          normal_strength = 1.0f, transmission = 0.0f, mip_bias = 0.0f;
 };
 
 // How an object's foot takes the ground's material where it meets it (Caribbean Legend's terrain blending,

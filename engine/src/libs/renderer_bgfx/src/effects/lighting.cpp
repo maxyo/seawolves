@@ -1539,7 +1539,7 @@ void Lighting::prepare_material(DrawPrep &p)
                         p.device.instances ? 1.0f : 0.0f,
                         surface.vertex_occlusion ? 1.0f : 0.0f,
                         surface.two_sided ? 1.0f : 0.0f,
-                        0.0f};
+                        foliage ? surface.foliage->mip_bias : 0.0f};
     if (foliage)
     {
         const render::EffectsFoliageLook &f = *surface.foliage;

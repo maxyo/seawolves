@@ -367,6 +367,11 @@ TEST_CASE("the settings keep the keys drawn with and refuse what is missing or o
     CHECK(good->island_look.brightness == Approx(0.77f));
     CHECK(good->island_look.ao_strength == 6.f);
     CHECK(good->land_look.ao_strength == 1.f);
+    CHECK(good->land_look.mip_bias == 0.f); // the file lacks the key
+    settings["mip_bias"] = -1.0;
+    CHECK(ReadSettings(settings.dump(), error)->land_look.mip_bias == -1.f);
+    CHECK(ReadSettings(settings.dump(), error)->island_look.mip_bias == 0.f);
+    settings.erase("mip_bias");
     settings.erase("island_density");
     CHECK_FALSE(ReadSettings(settings.dump(), error));
     CHECK_THAT(error, Catch::Contains("lacks island_density"));

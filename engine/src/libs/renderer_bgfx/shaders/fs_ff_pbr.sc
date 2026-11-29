@@ -90,7 +90,7 @@ SAMPLER2D(s_fxPuddleNormal, 4); // its water's normal map (second texture coordi
 //     texture's v, -1 against it
 // [2] x 1 = an instanced draw: v_color1.a is its dither code (ff_instances.sh), y 1 = the second texture coordinates'
 // u is the ambient's occlusion (EffectsSurfaceMaterial::vertex_occlusion), z 1 = two-sided: a back face is lit as the
-// side the viewer sees
+// side the viewer sees, w = a tree's mip bias on its albedo (negative: finer)
 // [3], [4] a tree (EffectsSurfaceMaterial::foliage; [4].w 1, else all 0): [3] x brightness, y saturation, z contrast
 //     of the albedo, w the power of the ambient's occlusion; [4] x the roughness's scale over the normal map's 1 -
 //     alpha, y the normal map's slope, z the sun through the leaves; the emission stage holds its subsurface map
@@ -145,7 +145,13 @@ void main()
 #else
     vec2 frameUv = v_texcoord0.xy;
     vec2 uv = frameUv;
-    vec4 albedo = texture2D(s_tex0, uv * u_fxPbr[5].xy + u_fxPbr[5].zw);
+    // A biased lookup costs the driver's anisotropy on the ground and walls (seen on the host GPU): only a tree takes it.
+    vec2 albedoUv = uv * u_fxPbr[5].xy + u_fxPbr[5].zw;
+    vec4 albedo;
+    if (u_fxPbr[2].w != 0.0)
+        albedo = texture2DBias(s_tex0, albedoUv, u_fxPbr[2].w);
+    else
+        albedo = texture2D(s_tex0, albedoUv);
     albedo.a *= v_color0.a;
     vec4 stage1 = vec4_splat(1.0);
     if (u_fxPbr[0].w > 0.5)
