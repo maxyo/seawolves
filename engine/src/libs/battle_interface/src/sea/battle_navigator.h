@@ -101,6 +101,7 @@ class BATTLE_NAVIGATOR
     int32_t m_idSpeedRingVBuf{-1};
     void FillOneSideFireRange(BI_NOTEXTURE_VERTEX *pv, ATTRIBUTES *pShip, ATTRIBUTES *pChar, const char *pstr) const;
     void UpdateCurrentCharge();
+    void SetCurrentIcons(int32_t curCharge, int32_t curSailState, int32_t curWindPic, int32_t curPowder);
 
     void UpdateWindParam();
 

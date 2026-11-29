@@ -442,9 +442,10 @@ void BATTLE_NAVIGATOR::UpdateSpeedRing()
     if (!m_speedColorsRead && g_ShipList.GetMainCharacterShip() != nullptr)
     {
         m_speedColorsRead = true;
+        // pchar.speed_colors: on the character, the parent of the ship's attributes the list keeps
         auto *const psd = g_ShipList.GetMainCharacterShip();
-        if (ATTRIBUTES *colors = psd != nullptr && psd->pAttr != nullptr ? psd->pAttr->GetAttributeClass("speed_colors")
-                                                                           : nullptr)
+        ATTRIBUTES *character = psd != nullptr && psd->pAttr != nullptr ? psd->pAttr->GetParent() : nullptr;
+        if (ATTRIBUTES *colors = character != nullptr ? character->GetAttributeClass("speed_colors") : nullptr)
             for (uint32_t i = 0; i < colors->GetAttributesNum(); i++)
             {
                 ATTRIBUTES *stop = colors->GetAttributeClass(i);
@@ -1566,14 +1567,30 @@ void BATTLE_NAVIGATOR::UpdateCurrentCharge()
 #ifdef STORM_TOUCH_UI
     m_chargeSignalAvailable = false;
 #endif
-    VDATA *pVD = core.Event("GetCurrentCharge");
-    if (pVD == nullptr)
-        return;
     int32_t curCharge = m_curCharge;
     int32_t curSailState = m_curSailState;
     int32_t curWindPic = m_curWindPic;
     int32_t curPowder = m_curPowder;
     int32_t isPowderRunOut = 0;
+    // Caribbean Legend's scripts give the navigator's two icons by the sail state (GetNavigatorIcons: the sail
+    // state's picture, then the wind's); its navigator shows no charge or powder. GetCurrentCharge is still raised
+    // every frame, as its charge panel does: the scripts fill the HUD's text fields (BattleInterface.textinfo) there.
+    auto *const mainShip = g_ShipList.GetMainCharacterShip();
+    if (mainShip != nullptr && mainShip->pShip != nullptr)
+    {
+        const float sailState = static_cast<SHIP_BASE *>(mainShip->pShip)->GetSailState();
+        if (VDATA *icons = core.Event("GetNavigatorIcons", "f", sailState))
+        {
+            icons->Get(curSailState, 0);
+            icons->Get(curWindPic, 1);
+            SetCurrentIcons(-1, curSailState, curWindPic, -1);
+            core.Event("GetCurrentCharge");
+            return;
+        }
+    }
+    VDATA *pVD = core.Event("GetCurrentCharge");
+    if (pVD == nullptr)
+        return;
 #ifdef STORM_TOUCH_UI
     // Only these three slots are assigned by stock GetCurrentCharge. The shared
     // array's slots 3/4 can contain results of unrelated events; never export them.
@@ -1586,6 +1603,14 @@ void BATTLE_NAVIGATOR::UpdateCurrentCharge()
     pVD->Get(curPowder, 3);
     pVD->Get(isPowderRunOut, 4);
     m_bPowderRunOut = isPowderRunOut;
+    SetCurrentIcons(std::max(curCharge, 0), curSailState, curWindPic, std::max(curPowder, 0));
+}
+
+// The icons' atlas indices; a charge or powder of -1 is not drawn.
+void BATTLE_NAVIGATOR::SetCurrentIcons(int32_t curCharge, int32_t curSailState, int32_t curWindPic, int32_t curPowder)
+{
+    curSailState = std::max(curSailState, 0);
+    curWindPic = std::max(curWindPic, 0);
     if (curCharge == m_curCharge && curSailState == m_curSailState && curWindPic == m_curWindPic &&
         curPowder == m_curPowder)
         return;
@@ -1593,14 +1618,6 @@ void BATTLE_NAVIGATOR::UpdateCurrentCharge()
     m_curSailState = curSailState;
     m_curWindPic = curWindPic;
     m_curPowder = curPowder;
-    if (m_curCharge < 0)
-        m_curCharge = 0;
-    if (m_curSailState < 0)
-        m_curSailState = 0;
-    if (m_curWindPic < 0)
-        m_curWindPic = 0;
-    if (m_curPowder < 0)
-        m_curPowder = 0;
 
     auto *pV = static_cast<BI_ONETEXTURE_VERTEX *>(rs->LockVertexBuffer(m_idCurChargeVBuf));
     if (pV != nullptr)
