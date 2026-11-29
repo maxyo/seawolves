@@ -162,18 +162,6 @@
           }
         },
         {
-          "capability": "trade_items",
-          "interface": "itemstrade",
-          "nodes": [
-            "@goods-head", ["CHARACTERS_SCROLL", "choice"], ["OUR_GOLD", "text"], ["STORE_CAPACITY", "text"],
-            "@qty-window"
-          ],
-          "data": {
-            "own": 0, "other": 5, "name": 3, "buy": 2, "sell": 4, "pack": -1, "packWeight": 6, "items": false,
-            "goods": false, "pieces": true, "types": false, "owners": "CHARACTERS_SCROLL"
-          }
-        },
-        {
           "capability": "trade_loot",
           "interface": "colonycapture",
           "nodes": [
@@ -190,6 +178,18 @@
     {
       "file": "interface/touch/lineages/legacy/trade_windows.c", "uses": ["adapter:trade"],
       "binds": [
+        {
+          "capability": "trade_items",
+          "interface": "itemstrade",
+          "nodes": [
+            "@goods-head", ["CHARACTERS_SCROLL", "choice"], ["OUR_GOLD", "text"], ["STORE_CAPACITY", "text"],
+            "@qty-window"
+          ],
+          "data": {
+            "own": 0, "other": 5, "name": 3, "buy": 2, "sell": 4, "pack": -1, "packWeight": 6, "items": false,
+            "goods": false, "pieces": true, "types": false, "owners": "CHARACTERS_SCROLL"
+          }
+        },
         {
           "capability": "trade_store",
           "interface": "store",
