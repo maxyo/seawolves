@@ -104,7 +104,6 @@ struct Inputs
     float hour = 12.0f;
     bool sky = true; // outdoors
     bool sea = false;
-    float noon_elevation_deg = 90.0f, azimuth_deg = 0.0f; // the place's sun arc
 };
 State Evaluate(const Inputs &in);
 

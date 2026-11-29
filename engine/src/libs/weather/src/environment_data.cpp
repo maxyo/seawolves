@@ -73,13 +73,6 @@ void LoadPresets(EnvironmentData &data, const char *folder)
         place.locations = preset.location_ids;
         place.hours = std::move(*hours);
         place.point_light_hours = preset.point_light_hours;
-        if (preset.sun_height && preset.sun_azimuth)
-        {
-            place.noon_elevation_deg = *preset.sun_height;
-            place.azimuth_deg = *preset.sun_azimuth;
-        }
-        else
-            spdlog::warn("environment: {} gives no sun_height and sun_azimuth: the sun passes the zenith", file);
     }
 }
 

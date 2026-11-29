@@ -208,11 +208,6 @@ void WEATHER::UpdateEnvironment()
     in.hour = pipeline_.lum_pos == Proc::FixHour ? static_cast<float>(pipeline_.fixed_hour) : clock;
     in.sky = pipeline_.wind != Proc::Inside && pipeline_.rain_render != Proc::Inside;
     in.sea = pipeline_.lighting == Proc::Sea;
-    if (place_)
-    {
-        in.noon_elevation_deg = place_->noon_elevation_deg;
-        in.azimuth_deg = place_->azimuth_deg;
-    }
     state_ = storm::environment::Evaluate(in);
     state_.wind_dir = {std::sin(fFloats[whf_wind_angle]), std::cos(fFloats[whf_wind_angle])};
     state_.wind_speed = fFloats[whf_wind_speed];

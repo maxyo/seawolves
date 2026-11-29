@@ -18,7 +18,8 @@ A game that ships `Resource/INI/time_of_day.json` (Caribbean Legend) is evaluate
   linearly but the exposure, which blends in log2. `atmosphere.json`'s haze colours and height fog periods blend the
   same way by their own transition hours.
 - **Sun and moon.** The sun rises at 6 and sets at 20 on an arc whose plane leans by the place's noon elevation and
-  turns by its azimuth (the lighting preset's `sun_height`, `sun_azimuth`); below the horizon it goes on round the
+  turns by its azimuth (`time_of_day.json`'s `sun_height`, `sun_azimuth`; a place's lighting preset gives its own,
+  which the game's engine takes only on the world map); below the horizon it goes on round the
   circle. The moon's arc runs from 20 minus to 6 plus the overlap hours. The sun's share of the direct light hands
   over to the moon within the hand-off hours of 6 and 20; the sky's daylight within the twilight hours of them. The
   moon casts the shadows before the morning shadow hour and from the evening one; around both the shadows fade.

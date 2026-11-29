@@ -230,11 +230,11 @@ TEST_CASE("rain presets over the place's hours")
 
 TEST_CASE("a frame's state")
 {
-    const scene_data::TimeOfDay tod = Day();
+    scene_data::TimeOfDay tod = Day();
+    tod.sun_height = 90.0f;
     HourTable table{Flat(0.5f), {}};
     Inputs in{tod};
     in.table = &table;
-    in.noon_elevation_deg = 90.0f;
 
     in.hour = 13.0f;
     const State noon = Evaluate(in);

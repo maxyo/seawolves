@@ -76,6 +76,10 @@ TimeOfDay ParseTimeOfDay(std::string_view json, Report &report)
             reader.Bool(value, path, out.enabled);
         else if (key == "source_preset")
             reader.String(value, path, out.source_preset);
+        else if (key == "sun_height")
+            reader.Float(value, path, out.sun_height);
+        else if (key == "sun_azimuth")
+            reader.Float(value, path, out.sun_azimuth);
         else if (key == "transition_hours")
             reader.Transitions(value, path, out.transition_hours);
         else if (key == "celestial")

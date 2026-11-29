@@ -150,7 +150,9 @@ TEST_CASE("lighting presets")
     CHECK(contains(report.unknown_keys, "$.hours.13.rain"));
     CHECK((preset.schema_version == 2 && preset.preset_name == "Test" && preset.location_ids.size() == 2));
     CHECK((preset.weather_type == "rain" && preset.source_preset_name == "Base"));
-    CHECK((preset.sun_azimuth == 120.0f && preset.god_rays && preset.god_rays->quality == 3));
+    CHECK((preset.god_rays && preset.god_rays->quality == 3));
+    // The arc is time_of_day.json's: a place's own is the world map's only.
+    CHECK(contains(report.unknown_keys, "$.sun_azimuth"));
     CHECK((preset.hours[0] && preset.hours[13] && !preset.hours[1]));
     const LightingHour &night = *preset.hours[0];
     CHECK((night.ambient_color[2] == 0.3f && night.ambient_intensity == 0.5f && night.sun_intensity == 0.01f));
@@ -227,6 +229,11 @@ TEST_CASE("time of day")
     CHECK((day.enabled && day.version == 1 && day.transition_hours[7] == 20 && day.celestial.handoff_hours == 0.5f));
     CHECK((day.periods[kDawn].light_color[1] == 0.7f && day.periods[kNight].light_color[2] == 0.6f));
     CHECK((day.periods[kDay].sky_day_radiance[2] == 3 && day.periods[kSunset].camera.contrast == 0.7f));
+    CHECK((day.sun_height == 63.0f && day.sun_azimuth == 54.0f)); // the game's engine's own without the keys
+    std::string arc = TimeOfDayJson("[5, 7, 8, 10, 17, 18, 19, 20]", 1);
+    arc.insert(1, R"("sun_height": 35, "sun_azimuth": 270, )");
+    const TimeOfDay turned = ParseTimeOfDay(arc, report);
+    CHECK((report.ok() && turned.sun_height == 35.0f && turned.sun_azimuth == 270.0f));
 
     Report backwards;
     ParseTimeOfDay(TimeOfDayJson("[5, 7, 8, 10, 17, 18, 21, 20]", 1), backwards);

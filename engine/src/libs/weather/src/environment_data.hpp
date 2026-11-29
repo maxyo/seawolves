@@ -18,7 +18,6 @@ struct PlacePreset
     std::string name; // presetName
     std::vector<std::string> locations;
     environment::Hours hours;
-    float noon_elevation_deg = 90.0f, azimuth_deg = 0.0f; // the sun's arc
     environment::LitHoursByGroup point_light_hours;
 };
 

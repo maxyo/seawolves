@@ -120,7 +120,6 @@ LightingPreset ParseLightingPreset(std::string_view json, Report &report)
     if (!reader.Parse(json, root))
         return preset;
     reader.Object(root, "$", [&](const std::string &key, const Json &value, const std::string &path) {
-        float number = 0;
         if (key == "schemaVersion")
             reader.Int(value, path, preset.schema_version);
         else if (key == "presetName")
@@ -135,11 +134,6 @@ LightingPreset ParseLightingPreset(std::string_view json, Report &report)
             reader.String(value, path, preset.source_preset_name);
         else if (key == "locationId")
             reader.StringList(value, path, preset.location_ids);
-        else if (key == "sun_azimuth" || key == "sun_height")
-        {
-            if (reader.Float(value, path, number))
-                (key == "sun_azimuth" ? preset.sun_azimuth : preset.sun_height) = number;
-        }
         else if (key == "good_rays") // sic: god rays
         {
             GodRays rays;

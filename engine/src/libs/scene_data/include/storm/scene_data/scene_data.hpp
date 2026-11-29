@@ -175,7 +175,6 @@ struct LightingPreset
     std::string weather_type;       // "rain": an override of a few values of the place's preset
     std::string source_preset_name; // the preset an editor made this one from
     std::vector<std::string> location_ids;
-    std::optional<float> sun_azimuth, sun_height;
     std::optional<GodRays> god_rays;
     std::array<std::optional<LightingHour>, 24> hours;
     // The hours each point light group (a light type: "torchlight", "candle") is lit in, by its lower-case name.
@@ -251,6 +250,9 @@ struct TimeOfDay
     bool enabled = false;
     TransitionHours transition_hours{};
     std::string source_preset;
+    // The sun's and moon's arc: its plane leans by the height and turns by the azimuth (degrees), for every place but
+    // the world map; without the keys the game's engine takes 63 and 54.
+    float sun_height = 63.0f, sun_azimuth = 54.0f;
     CelestialTimes celestial;
     std::array<TimeOfDayPeriod, kPeriods> periods{};
 };

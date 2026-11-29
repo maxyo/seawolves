@@ -473,7 +473,7 @@ State Evaluate(const Inputs &in)
 
     // The sun and moon, the periods of the day.
     const scene_data::TimeOfDay &tod = in.time_of_day;
-    const Celestial c = EvaluateCelestial(tod.celestial, h, in.noon_elevation_deg, in.azimuth_deg);
+    const Celestial c = EvaluateCelestial(tod.celestial, h, tod.sun_height, tod.sun_azimuth);
     s.sun_dir = c.sun_dir;
     s.moon_dir = c.moon_dir;
     s.twilight = c.twilight;
