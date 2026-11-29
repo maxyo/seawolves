@@ -19,6 +19,7 @@
 #include "core.h"
 #include "v_file_service.h"
 #include "character.h"
+#include "player.h"
 #include "grass.h"
 #include "lights.h"
 
@@ -364,6 +365,7 @@ bool Location::Init()
     loceffectsid = core.CreateEntity("LocationEffects");
 
     enemyBarsTexture = rs->TextureCreate("LocEfx\\state_bars.tga");
+    overheadHud.SetRenderer(rs);
 
     lighter = core.CreateEntity("Lighter");
     LoadNpcTuning();
@@ -472,7 +474,14 @@ void Location::Realize(uint32_t delta_time)
             Print(message[i].p, 10.0f, 0, message[i].alpha, message[i].c, 0.8f, "%s", message[i].text.c_str());
     }
     // Drawing bars over characters
-    if (bDrawBars)
+    if (overheadHud.Active())
+    {
+        // CL's attack mark target: whom the player fights, chosen anew next frame
+        auto *const player = static_cast<Player *>(supervisor.player);
+        const Character *target = player && player->IsFight() && !player->IsDead() ? player->FindAttackCharacter() : nullptr;
+        overheadHud.Draw(*this, bDrawBars, target);
+    }
+    else if (bDrawBars)
     {
         DrawEnemyBars();
     }
@@ -1282,8 +1291,12 @@ bool Location::MessageEx(const char *name, MESSAGE &message)
     {
         AttributesPointer->SetAttributeUseDword("landQuestMarksHidden", message.Long() == 0);
     }
+    else if (storm::iEquals(name, "SetArchetypeMarkMode"))
+    {
+        overheadHud.SetArchetypeMarkMode(message.Long());
+    }
     else if (storm::iEquals(name, "SetDialogMarkMode") || storm::iEquals(name, "SetAttackMarkMode") ||
-             storm::iEquals(name, "SetDeadMarkMode") || storm::iEquals(name, "SetArchetypeMarkMode"))
+             storm::iEquals(name, "SetDeadMarkMode"))
     {
         message.Long();
         storm::location::ReportWithoutEffect(name, "the marks over characters are not drawn");
@@ -1658,6 +1671,21 @@ void Location::AddDamageMessage(const glm::vec3 &pos3D, float hit, float curhp, 
     const float b = b2 + (b1 - b2) * k;
     message[curMessage].c =
         (static_cast<int32_t>(r * 255.0f) << 16) | (static_cast<int32_t>(g * 255.0f) << 8) | static_cast<int32_t>(b * 255.0f);
+}
+
+void Location::SubmitOverheadBars(const Character &chr, float alpha, float dt)
+{
+    if (overheadHud.Submit(chr, alpha, dt))
+        return;
+    float hp = 0.5f;
+    float energy = 0.5f;
+    if (VDATA *retVal = core.Event("NpcEvtHP", "i", chr.GetId()); retVal && !retVal->Get(hp))
+        hp = 0.5f;
+    if (VDATA *retVal = core.Event("NpcEvtEny", "i", chr.GetId()); retVal && !retVal->Get(energy))
+        energy = 0.5f;
+    glm::vec3 pos;
+    chr.GetPosition(pos);
+    DrawEnemyBars(pos + glm::vec3(0.0f, 2.0f, 0.0f), hp, energy, alpha);
 }
 
 // Draw bars above the enemy in this frame

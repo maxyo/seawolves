@@ -22,6 +22,7 @@
 #include "fight_rules.hpp"
 #include "npc_navigation.hpp"
 #include "object_library.hpp"
+#include "overhead_hud.hpp"
 #include "prop_collision.hpp"
 #include "ptc_data.h"
 #include "supervisor.h"
@@ -144,8 +145,12 @@ class Location : public Entity
     }
     // Add a text over a character (MSG_CHARACTER_VIEWSTRPOS), colour 0xRRGGBB
     void AddTextMessage(const glm::vec3 &pos3D, const std::string &text, uint32_t color);
-    // Draw bars above the enemy in this frame
-    void DrawEnemyBars(const glm::vec3 &pos, float hp, float energy, float alpha);
+    // A character's bars over its head in this frame, `alpha` their visibility
+    void SubmitOverheadBars(const Character &chr, float alpha, float dt);
+    storm::location::OverheadHud &GetOverheadHud()
+    {
+        return overheadHud;
+    }
 
   public:
     // The object that controls the repulsion of characters
@@ -172,7 +177,8 @@ class Location : public Entity
     void DrawLocators(LocatorArray *la);
     void CreateSphere();
     void TestLocatorsInPatch(MESSAGE &message);
-    // Drawing bars over characters
+    // The older bars over characters, for scripts that answer only NpcEvtHP / NpcEvtEny
+    void DrawEnemyBars(const glm::vec3 &pos, float hp, float energy, float alpha);
     void DrawEnemyBars();
     void DrawBar(const storm::math::ProjectedPoint &vrt, uint32_t color, float hp, float energy);
     void CorrectBar(float v, float start, float end, BarVertex *vrt);
@@ -253,6 +259,7 @@ class Location : public Entity
     int32_t enemyBarsCount;
     int32_t enemyBarsTexture;
     bool bDrawBars;
+    storm::location::OverheadHud overheadHud;
 
     bool bSwimming;
 };

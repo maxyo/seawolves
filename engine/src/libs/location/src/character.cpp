@@ -848,13 +848,14 @@ uint64_t Character::ProcessMessage(MESSAGE &message)
         GetLocation()->AddTextMessage(curPos + glm::vec3(0.0f, height, 0.0f) + view.offset, view.text, view.color);
         return 1;
     }
-    case MSG_CHARACTER_SMOOTHDMG:
-        message.Float();
-        message.Long();
-        storm::location::ReportWithoutEffect("MSG_CHARACTER_SMOOTHDMG", "the overhead bars of Caribbean Legend are not drawn");
+    case MSG_CHARACTER_SMOOTHDMG: {
+        const float hpBefore = message.Float();
+        const bool critical = message.Long() != 0;
+        GetLocation()->GetOverheadHud().SmoothDamage(GetId(), hpBefore, critical);
         return 1;
+    }
     case MSG_CHARACTER_ACTIVEHEAL:
-        storm::location::ReportWithoutEffect("MSG_CHARACTER_ACTIVEHEAL", "the overhead bars of Caribbean Legend are not drawn");
+        GetLocation()->GetOverheadHud().ActiveHeal(GetId());
         return 1;
     case MSG_CHARACTER_HEADLOOK_DEFAULT:
         curHeadLookState = HeadLookState::dflt;
@@ -2423,30 +2424,7 @@ void Character::Update(float dltTime)
             enemyBarsAlpha = 0.0f;
     }
     if (enemyBarsAlpha > 1.0f / 255.0f)
-    {
-        float hp = 0.5f;
-        float energy = 0.5f;
-        // get the parameters of life and energy
-        VDATA *retVal = core.Event("NpcEvtHP", "i", GetId());
-        if (retVal)
-        {
-            if (!retVal->Get(hp))
-            {
-                hp = 0.5f;
-            }
-        }
-        retVal = core.Event("NpcEvtEny", "i", GetId());
-        if (retVal)
-        {
-            if (!retVal->Get(energy))
-            {
-                energy = 0.5f;
-            }
-        }
-        // add to the list of drawables
-        const glm::vec3 pos = curPos + glm::vec3(0.0f, 2.0f, 0.0f);
-        location->DrawEnemyBars(pos, hp, energy, tuner.GetAlpha() * enemyBarsAlpha);
-    }
+        location->SubmitOverheadBars(*this, tuner.GetAlpha() * enemyBarsAlpha, dltTime);
     if (lockMove)
         dltTime = 0.0f;
     // calculate the time for group work
@@ -3555,10 +3533,14 @@ uint32_t Character::zExMessage(MESSAGE &message)
         forcedStopMove = true;
         return 1;
     }
-    if (storm::iEquals(msg, "SetBarTexture") || storm::iEquals(msg, "SetArchetypeTexture"))
+    if (storm::iEquals(msg, "SetBarTexture"))
     {
-        message.String();
-        storm::location::ReportWithoutEffect(msg, "the overhead bars of Caribbean Legend are not drawn");
+        GetLocation()->GetOverheadHud().SetBarTexture(GetId(), message.String());
+        return 1;
+    }
+    if (storm::iEquals(msg, "SetArchetypeTexture"))
+    {
+        GetLocation()->GetOverheadHud().SetArchetypeTexture(GetId(), message.String());
         return 1;
     }
     if (!deadName)
