@@ -6460,6 +6460,40 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
             }
             pVTTSrc = pVSrc->GetVarPointer();
 
+            // Caribbean Legend: aref = number or text writes the attribute the aref names, as obj.attr = value does
+            // (`:=` makes it hold the value); the narrow model refuses the conversion
+            if (storm::script::Numbers::wide() && pVTTDst->GetType() == VAR_AREFERENCE && !pVTTDst->IsArray() &&
+                !pVTTSrc->IsArray() &&
+                (pVTTSrc->GetType() == VAR_INTEGER || pVTTSrc->GetType() == VAR_FLOAT ||
+                 pVTTSrc->GetType() == VAR_STRING))
+            {
+                ATTRIBUTES *attribute = pVTTDst->AttributesClass ? pVTTDst->AReferenceTarget() : nullptr;
+                if (attribute == nullptr)
+                {
+                    SetError("a value assigned to an aref that names no attribute");
+                    return false;
+                }
+                if (hold)
+                {
+                    if (!HoldInAttribute(*attribute, pVTTSrc))
+                        return false;
+                }
+                else if (pVTTSrc->GetType() == VAR_FLOAT)
+                    attribute->SetValue(storm::script::Numbers::attributeText(pVTTSrc->fValue));
+                else
+                {
+                    DATA text;
+                    text.SetVCompiler(this);
+                    text.Copy(pVTTSrc);
+                    text.Convert(VAR_STRING);
+                    attribute->SetValue(std::string_view(text.sValue));
+                }
+                pVTTDst->Get(eid);
+                if (bEntityUpdate)
+                    core_internal.Entity_AttributeChanged(eid, attribute);
+                break;
+            }
+
             // aref = object: the aref names the object's root attribute (DATA::Copy), the object is not converted
             if (pVTTSrc->GetType() != pVTTDst->GetType() &&
                 !(pVTTDst->GetType() == VAR_AREFERENCE && !pVTTDst->IsArray() && pVTTSrc->GetType() == VAR_OBJECT &&
