@@ -447,7 +447,7 @@ TEST_CASE("the material's own occlusion shades its direct light down to a tenth"
     Harness &h = harness();
     h.Settle(2);
     const uint32_t ambient = h.ambient;
-    h.ambient = 0; // the sun alone
+    h.ambient = 0;                                                                // the sun alone
     render::EffectsSurfaceMaterial open{.rma = h.Texture(0xFFFF00FFu, true)};     // rough, no metal, no occlusion
     render::EffectsSurfaceMaterial occluded{.rma = h.Texture(0xFFFF0000u, true)}; // occlusion 0
     const float lit = h.Render(&open).luma();
