@@ -124,8 +124,11 @@ LightingHour MixHour(const LightingHour &a, const LightingHour &b, float t)
     return h;
 }
 
-CameraGrade Grade(const scene_data::ToneMapping &camera)
+// Only the tone mapping the renderer knows (scene_data reports another type when the file is read).
+std::optional<CameraGrade> Grade(const scene_data::ToneMapping &camera)
 {
+    if (camera.type != "aces")
+        return std::nullopt;
     CameraGrade g;
     g.contrast = camera.contrast;
     g.saturation = camera.saturation;

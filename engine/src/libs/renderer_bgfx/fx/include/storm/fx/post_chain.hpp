@@ -49,6 +49,9 @@ class PostChain
         // interior). Once the drift shows in 8-bit output the table is rebuilt in the background,
         // kLutSlicesPerFrame blue slices per frame, and swapped in when complete.
         ColorGrade scene_grade{};
+        // A game's ACES camera (Settings::tonemap and scene_grading): replaces our tone curve and the scene grade; the
+        // table then maps the log of the scene's light (FX_ACES). Followed like the scene grade.
+        std::optional<AcesCamera> aces;
         // A cut (location loaded, interior entered, the camera jumped): the scene grade is applied in this
         // frame instead of being followed in the background.
         bool scene_cut = false;
@@ -118,7 +121,7 @@ class PostChain
     void EnsureTarget(Target &target, uint16_t width, uint16_t height,
                       bgfx::TextureFormat::Enum format = bgfx::TextureFormat::RGBA8);
     void EnsureSmaaTables();
-    void EnsureLut(const Settings &settings, const ColorGrade &scene_grade, bool scene_cut);
+    void EnsureLut(const Settings &settings, const Frame &frame);
     bgfx::ProgramHandle Program(int index);
     void EnsureUniforms();
     void BindSceneDepth(bgfx::ViewId view, bgfx::TextureHandle depth); // Frame::scene_depth, in the pass that writes it
@@ -128,7 +131,7 @@ class PostChain
     // destroyed with the last chain that uses them.
     struct Programs
     {
-        static constexpr int kCount = 18;
+        static constexpr int kCount = 20;
         std::array<bgfx::ProgramHandle, kCount> handles{};
         Programs()
         {
@@ -151,8 +154,9 @@ class PostChain
     Target wobbled_{}; // the wobbled scene when more passes follow
     bgfx::TextureHandle lut_ = BGFX_INVALID_HANDLE;
     ColorGrade lut_grade_{}; // the player's grade in lut_
-    ColorGrade lut_scene_{};
-    ColorGrade pending_scene_{}; // the scene grade being built into pending_texels_
+    SceneLook lut_scene_{};
+    SceneLook pending_scene_{}; // the scene's look being built into pending_texels_
+    bool aces_seen_ = false;    // a frame asked for an ACES camera: Prepare makes its composite too
     std::vector<uint8_t> pending_texels_;
     int pending_slice_ = -1; // next blue slice to build; -1: no rebuild in progress
     uint32_t frame_counter_ = 0;

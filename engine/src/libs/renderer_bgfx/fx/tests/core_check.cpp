@@ -1872,17 +1872,37 @@ void CheckCheapUpgrades()
     for (const ColorGrade *mood : {&day, &dusk, &night, &storm, &indoors})
         CHECK(mood->contrast == 1.0f && mood->saturation == 1.0f && mood->vibrance == 0.0f && mood->exposure == 0.0f &&
               mood->gain == gain_identity);
-    // A game's camera grade: neutral is no grade; its controls as they are but its contrast, its linear gain on the
-    // display's gamma.
-    CHECK(CameraGrade({}).IsIdentity());
-    CameraControls camera;
-    camera.contrast = 0.7f;
-    camera.saturation = 1.2f;
-    camera.gain = {0.72f, 0.7f, 0.7f};
-    const ColorGrade graded = CameraGrade(camera);
-    CHECK(graded.contrast == 1.0f && graded.saturation == 1.2f &&
-          Near(graded.gain.r, std::pow(0.72f, 1.0f / 2.2f), 1e-6f));
-    CHECK(graded.Apply(grey)[1] < grey[1]); // the day's gain below 1 darkens
+    // A game's ACES camera: black stays black, grey rises monotonically to near white; its log contrast pivots on mid
+    // grey (0.18 keeps its output, darker rises, brighter falls); its saturation spreads a colour from its grey.
+    const AcesCamera neutral;
+    CHECK(AcesCameraTransform(glm::vec3(0.0f), neutral) == glm::vec3(0.0f));
+    float last = 0.0f;
+    for (float v = 0.01f; v < 64.0f; v *= 2.0f)
+    {
+        const float out = AcesCameraTransform(glm::vec3(v), neutral).g;
+        CHECK(out > last);
+        last = out;
+    }
+    CHECK(last > 0.95f);
+    AcesCamera flat;
+    flat.contrast = 0.7f;
+    CHECK(Near(AcesCameraTransform(glm::vec3(0.18f), flat).g, AcesCameraTransform(glm::vec3(0.18f), neutral).g, 1e-3f));
+    CHECK(AcesCameraTransform(glm::vec3(0.02f), flat).g > AcesCameraTransform(glm::vec3(0.02f), neutral).g);
+    CHECK(AcesCameraTransform(glm::vec3(2.0f), flat).g < AcesCameraTransform(glm::vec3(2.0f), neutral).g);
+    AcesCamera vivid;
+    vivid.saturation = 1.2f;
+    const glm::vec3 teal{0.05f, 0.2f, 0.25f};
+    const glm::vec3 a = AcesCameraTransform(teal, neutral), b = AcesCameraTransform(teal, vivid);
+    CHECK(b.b - b.r > a.b - a.r);
+    // Its table maps the log of the light: the texel of 0.18 holds the sRGB of the camera's output there.
+    SceneLook look;
+    look.aces = neutral;
+    const std::vector<uint8_t> table = BuildLutRgba8(ColorGrade{}, 33, look);
+    const float coord = (std::log2(0.18f) - kAcesLutLog2Min) / (kAcesLutLog2Max - kAcesLutLog2Min);
+    CHECK(Near(AcesLutLight(glm::vec3(coord)).g, 0.18f, 1e-4f));
+    const float shown = SampleLut(table, 33, glm::vec3(coord)).g;
+    const float linear = AcesCameraTransform(glm::vec3(0.18f), neutral).g;
+    CHECK(Near(shown, 1.055f * std::pow(linear, 1.0f / 2.4f) - 0.055f, 2.0f / 255.0f));
     // A small step of the sun is a small step of the grade (no jump at dusk).
     float worst = 0.0f;
     for (int i = 0; i < 60; ++i)
@@ -1893,17 +1913,17 @@ void CheckCheapUpgrades()
     }
     CHECK(worst < 0.02f);
     // The post chain rebuilds the table only when the drift shows in 8-bit output.
-    CHECK(GradeDifference(day, day) == 0.0f && GradeDifference(day, night) > 0.01f);
+    CHECK(LookDifference({day}, {day}) == 0.0f && LookDifference({day}, {night}) > 0.01f);
     const ColorGrade user = ColorGrade::Preset(GradePreset::Caribbean);
     // Built two slices at a time (the post chain's background rebuild), the table is the same.
     std::vector<uint8_t> sliced(8 * 8 * 8 * 4);
     for (int first = 0; first < 8; first += 2)
-        BuildLutSlices(user, 8, dusk, first, 2, sliced.data());
-    CHECK(sliced == BuildLutRgba8(user, 8, dusk));
-    CHECK(GradeDifference(SceneGrade(sky_at(0.5f), 0.0f, 0.0f), SceneGrade(sky_at(0.501f), 0.0f, 0.0f)) <
+        BuildLutSlices(user, 8, {dusk}, first, 2, sliced.data());
+    CHECK(sliced == BuildLutRgba8(user, 8, {dusk}));
+    CHECK(LookDifference({SceneGrade(sky_at(0.5f), 0.0f, 0.0f)}, {SceneGrade(sky_at(0.501f), 0.0f, 0.0f)}) <
           0.5f / 255.0f);
     // The scene grade is applied before the player's grade.
-    const std::vector<uint8_t> both = BuildLutRgba8(user, 8, night);
+    const std::vector<uint8_t> both = BuildLutRgba8(user, 8, {night});
     const auto expected = user.Apply(night.Apply({1.0f / 7.0f, 3.0f / 7.0f, 5.0f / 7.0f}));
     const uint8_t *texel = &both[((5 * 8 + 3) * 8 + 1) * 4];
     CHECK(std::abs(texel[0] - static_cast<int>(std::lround(expected[0] * 255.0f))) <= 1 &&

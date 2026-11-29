@@ -1,5 +1,6 @@
 $input v_uv
-// Scene (+ bloom) -> tone curve -> colour grade. Variants: FX_BLOOM, FX_TONEMAP.
+// Scene (+ bloom) -> tone curve -> colour grade. Variants: FX_BLOOM, FX_TONEMAP; FX_ACES: the table is a game's ACES
+// camera (color_lut.hpp AcesCamera), indexed by the log2 of the scene's light.
 #include "fx_common.sh"
 #include "fx_tonemap.sh"
 
@@ -7,13 +8,20 @@ SAMPLER2D(s_fxScene, 0);
 SAMPLER2D(s_fxBloomTex, 1);
 SAMPLER3D(s_fxLut, 2);
 uniform vec4 u_fxTone; // x: exposure * mid-grey bias, y: curve strength, z: bloom intensity, w: exposure
-uniform vec4 u_fxLut;  // x: (N - 1) / N, y: 0.5 / N
+uniform vec4 u_fxLut;  // x: (N - 1) / N, y: 0.5 / N, z: log2 of the ACES table's darkest light, w: 1 / its stops
 uniform vec4 u_fxDither; // x: amplitude (0 = off), y: noise seed (changes every frame)
 
 void main()
 {
     vec3 c = texture2D(s_fxScene, v_uv).rgb;
-#if defined(FX_BLOOM) || defined(FX_TONEMAP)
+#ifdef FX_ACES
+    vec3 lin = fxDecode(c);
+    vec3 light = fxExpandLdr(lin);
+#ifdef FX_BLOOM
+    light += fxBloomDecode(texture2D(s_fxBloomTex, v_uv).rgb) * u_fxTone.z;
+#endif
+    c = clamp((log2(max(light * u_fxTone.x, vec3_splat(1e-10))) - vec3_splat(u_fxLut.z)) * u_fxLut.w, 0.0, 1.0);
+#elif defined(FX_BLOOM) || defined(FX_TONEMAP)
     vec3 lin = fxDecode(c);
     vec3 bloom = vec3_splat(0.0);
 #ifdef FX_BLOOM

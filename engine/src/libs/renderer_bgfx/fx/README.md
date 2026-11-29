@@ -59,6 +59,11 @@ scene ─► [wobble] ─┬─────────────────�
                                                                 blend       size)
 ```
 
+The composite's tone curve is AgX on the luminance, and the grade a 3D table of the display's values; a game whose
+data gives its camera as `"type": "aces"` (Caribbean Legend's per period, `AcesCamera`) has its own engine's chain
+instead, baked into the table indexed by the log2 of the scene's light (2^-12..2^4): white balance, contrast in
+ACEScc around mid grey, colour filter, lift / gamma / gain and saturation in AP1, the ACES RRT and SDR ODT, sRGB.
+
 Everything before EASU runs at the scene's internal size; EASU runs when the scene is smaller than the target
 (`Settings::render_height`), RCAS and the lens flare at the target size. With `Settings::PostIsIdentity()` the chain is
 a single copy; passes that are off cost nothing. Everything runs in gamma-encoded RGBA8 targets.

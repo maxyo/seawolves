@@ -105,18 +105,132 @@ ColorGrade SceneGrade(const SkyState &sky, float overcast, float interior)
     return ColorGrade::Lerp(g, ColorGrade::ForMood(ColorGrade::Mood::Interior), glm::clamp(interior, 0.0f, 1.0f));
 }
 
-ColorGrade CameraGrade(const CameraControls &camera)
+// ---- ACES camera ----
+// The Academy's ACES 1 colour spaces (AP0, AP1, D60) and the Rec. 709 / XYZ matrices; columns as in GLSL.
+namespace aces
 {
-    // Its contrast is not taken: it flattens the steep curve of its own tone mapping (ACES), which ours is not.
-    ColorGrade g;
-    g.saturation = camera.saturation;
-    g.temperature = camera.temperature;
-    g.tint = camera.tint;
-    g.lift = camera.lift;
-    g.gamma = camera.gamma;
-    g.gain = glm::pow(glm::max(camera.gain * camera.color_filter, 0.0f), glm::vec3(1.0f / 2.2f));
-    return g;
+const glm::mat3 kSrgbToAp0{0.4397010f, 0.0897923f, 0.0175440f, 0.3829780f, 0.8134230f,
+                           0.1115440f, 0.1773350f, 0.0967616f, 0.8707040f};
+const glm::mat3 kAp0ToAp1{1.4514393161f,  -0.0765537734f, 0.0083161484f,  -0.2365107469f, 1.1762296998f,
+                          -0.0060324498f, -0.2149285693f, -0.0996759264f, 0.9977163014f};
+const glm::mat3 kAp1ToAp0{0.6954522414f, 0.0447945634f, -0.0055258826f, 0.1406786965f, 0.8596711185f,
+                          0.0040252103f, 0.1638690622f, 0.0955343182f,  1.0015006723f};
+const glm::mat3 kAp1ToXyz{0.6624541811f, 0.2722287168f, -0.0055746495f, 0.1340042065f, 0.6740817658f,
+                          0.0040607335f, 0.1561876870f, 0.0536895174f,  1.0103391003f};
+const glm::mat3 kD60ToD65{0.98722400f,  -0.00759836f, 0.00307257f, -0.00611327f, 1.00186000f,
+                          -0.00509595f, 0.0159533f,   0.0053302f,  1.0816800f};
+const glm::mat3 kXyzToSrgb{3.2409699419f,  -0.9692436363f, 0.0556300797f, -1.5373831776f, 1.8759675015f,
+                           -0.2039769589f, -0.4986107603f, 0.0415550574f, 1.0569715142f};
+const glm::mat3 kSrgbToXyz =
+    glm::transpose(glm::mat3{0.4123907993f, 0.3575843394f, 0.1804807884f, 0.2126390059f, 0.7151686788f, 0.0721923154f,
+                             0.0193308187f, 0.1191947798f, 0.9505321522f});
+const glm::mat3 kBradford =
+    glm::transpose(glm::mat3{0.8951f, 0.2664f, -0.1614f, -0.7502f, 1.7135f, 0.0367f, 0.0389f, -0.0685f, 1.0296f});
+constexpr glm::vec3 kAp1Luma{0.272229f, 0.674082f, 0.0536895f};
+
+float Luma(glm::vec3 c)
+{
+    return glm::dot(c, kAp1Luma);
 }
+
+// The white point moved along the daylight locus by `temperature` (x by -0.05 a unit) and off it by `tint`, adapted
+// to D65 with Bradford.
+glm::vec3 WhiteBalance(glm::vec3 c, float temperature, float tint)
+{
+    if (temperature == 0.0f && tint == 0.0f)
+        return c;
+    const auto locus = [](float x) { return -3.0f * x * x + 2.87f * x; };
+    const float x = 0.3127f - temperature * 0.05f;
+    const float y = 0.3290f + locus(x) - locus(0.3127f) + tint * 0.05f;
+    const glm::vec3 white = kBradford * glm::vec3{x / y, 1.0f, (1.0f - x - y) / y};
+    const glm::vec3 reference = kBradford * glm::vec3{0.3127f / 0.3290f, 1.0f, (1.0f - 0.3127f - 0.3290f) / 0.3290f};
+    return glm::max(kXyzToSrgb * glm::inverse(kBradford) * ((kBradford * kSrgbToXyz * c) * reference / white),
+                    glm::vec3(0.0f));
+}
+
+float CcEncode(float x)
+{
+    return (std::log2(x < 0x1p-15f ? 0x1p-16f + x * 0.5f : x) + 9.72f) / 17.52f;
+}
+float CcDecode(float x)
+{
+    const float linear = std::exp2(x * 17.52f - 9.72f);
+    return std::max(x < (-15.0f + 9.72f) / 17.52f ? (linear - 0x1p-16f) * 2.0f : linear, 0.0f);
+}
+constexpr float kCcMidGrey = 0.4135884f; // ACEScc of 0.18
+
+// The RRT's glow and red modifier on AP0, the fitted RRT + SDR ODT tone scale on AP1, the dim surround and the ODT's
+// desaturation, to linear Rec. 709.
+glm::vec3 SdrTransform(glm::vec3 ap0)
+{
+    ap0 = glm::clamp(ap0, 0.0f, 65504.0f);
+    const float lo = std::min({ap0.r, ap0.g, ap0.b}), hi = std::max({ap0.r, ap0.g, ap0.b});
+    const float saturation = (std::max(hi, 1e-10f) - std::max(lo, 1e-10f)) / std::max(hi, 1e-2f);
+    const float chroma = std::sqrt(std::max(glm::dot(ap0, ap0) - ap0.r * ap0.g - ap0.g * ap0.b - ap0.b * ap0.r, 0.0f));
+    const float yc = (ap0.r + ap0.g + ap0.b + 1.75f * chroma) / 3.0f;
+    const float s = (saturation - 0.4f) / 0.2f;
+    const float foot = std::max(1.0f - std::abs(s) * 0.5f, 0.0f);
+    const float gain = 0.025f * (1.0f + (s > 0.0f ? 1.0f : s < 0.0f ? -1.0f : 0.0f) * (1.0f - foot * foot));
+    const float glow = yc <= 2.0f / 3.0f * 0.08f ? gain : yc >= 2.0f * 0.08f ? 0.0f : gain * (0.08f / yc - 0.5f);
+    ap0 *= 1.0f + glow;
+
+    const float hue =
+        hi == lo ? 0.0f : glm::degrees(std::atan2(std::sqrt(3.0f) * (ap0.g - ap0.b), 2.0f * ap0.r - ap0.g - ap0.b));
+    const float window = glm::smoothstep(0.0f, 1.0f, 1.0f - std::abs(2.0f * hue / 135.0f));
+    ap0.r += window * window * saturation * (0.03f - ap0.r) * (1.0f - 0.82f);
+
+    glm::vec3 ap1 = glm::max(kAp0ToAp1 * ap0, 0.0f);
+    ap1 = glm::mix(glm::vec3(Luma(ap1)), ap1, 0.96f);
+    glm::vec3 mapped = (ap1 * (ap1 + 0.0245786f) - 0.000090537f) / (ap1 * (0.983729f * ap1 + 0.4329510f) + 0.238081f);
+    const float luminance = glm::dot(mapped, glm::vec3{0.2722287168f, 0.6740817658f, 0.0536895174f});
+    if (luminance <= 0.0f)
+        return glm::vec3(0.0f);
+    mapped *= std::pow(luminance, 0.9811f) / luminance;
+    mapped = glm::mix(glm::vec3(Luma(mapped)), mapped, 0.93f);
+    return glm::clamp(kXyzToSrgb * kD60ToD65 * kAp1ToXyz * mapped, 0.0f, 1.0f);
+}
+} // namespace aces
+
+glm::vec3 AcesCameraTransform(glm::vec3 scene, const AcesCamera &camera)
+{
+    using namespace aces;
+    const glm::vec3 color = WhiteBalance(glm::clamp(scene, 0.0f, 65504.0f), camera.temperature, camera.tint);
+    glm::vec3 ap1 = glm::max(kAp0ToAp1 * kSrgbToAp0 * color, 0.0f);
+    if (camera.contrast != 1.0f)
+        for (int i = 0; i < 3; ++i)
+            ap1[i] = CcDecode((CcEncode(ap1[i]) - kCcMidGrey) * camera.contrast + kCcMidGrey);
+    ap1 *= kAp0ToAp1 * kSrgbToAp0 * camera.color_filter;
+    const glm::vec3 lifted = glm::max(ap1 + camera.lift, 0.0f);
+    for (int i = 0; i < 3; ++i)
+        ap1[i] = lifted[i] > 0.0f
+                     ? std::exp2(std::clamp(std::log2(lifted[i]) / std::max(camera.gamma[i], 0.1f), -100.0f, 16.0f)) *
+                           camera.gain[i]
+                     : 0.0f;
+    ap1 = glm::max(glm::mix(glm::vec3(Luma(ap1)), ap1, camera.saturation), 0.0f);
+    return SdrTransform(kAp1ToAp0 * ap1);
+}
+
+glm::vec3 AcesLutLight(glm::vec3 coord)
+{
+    return glm::exp2(kAcesLutLog2Min + coord * (kAcesLutLog2Max - kAcesLutLog2Min));
+}
+
+namespace
+{
+float SrgbEncode(float x)
+{
+    return x <= 0.0031308f ? 12.92f * x : 1.055f * std::pow(x, 1.0f / 2.4f) - 0.055f;
+}
+// A table texel of the scene's look at the table coordinate, before the player's grade: the ACES camera's output is
+// linear and the display takes sRGB (the game's engine writes it into an sRGB target).
+glm::vec3 LookAt(const SceneLook &look, glm::vec3 coord)
+{
+    if (!look.aces)
+        return look.grade.Apply(coord);
+    const glm::vec3 display = AcesCameraTransform(AcesLutLight(coord), *look.aces);
+    return {SrgbEncode(display.r), SrgbEncode(display.g), SrgbEncode(display.b)};
+}
+} // namespace
 
 ColorGrade ColorGrade::Lerp(const ColorGrade &a, const ColorGrade &b, float t)
 {
@@ -185,19 +299,19 @@ glm::vec3 ColorGrade::Apply(glm::vec3 c) const
     return glm::clamp(v, 0.0f, 1.0f);
 }
 
-float GradeDifference(const ColorGrade &a, const ColorGrade &b)
+float LookDifference(const SceneLook &a, const SceneLook &b)
 {
     float worst = 0.0f;
     for (int i = 0; i < 27; ++i)
     {
         const glm::vec3 probe{0.1f + 0.4f * (i % 3), 0.1f + 0.4f * (i / 3 % 3), 0.1f + 0.4f * (i / 9)};
-        const glm::vec3 d = glm::abs(a.Apply(probe) - b.Apply(probe));
+        const glm::vec3 d = glm::abs(LookAt(a, probe) - LookAt(b, probe));
         worst = std::max({worst, d.r, d.g, d.b});
     }
     return worst;
 }
 
-void BuildLutSlices(const ColorGrade &grade, int size, const ColorGrade &scene, int first_blue, int blue_count,
+void BuildLutSlices(const ColorGrade &grade, int size, const SceneLook &scene, int first_blue, int blue_count,
                     uint8_t *lut)
 {
     const float step = 1.0f / static_cast<float>(size - 1);
@@ -206,14 +320,14 @@ void BuildLutSlices(const ColorGrade &grade, int size, const ColorGrade &scene, 
         for (int g = 0; g < size; ++g)
             for (int r = 0; r < size; ++r)
             {
-                const glm::vec3 out = grade.Apply(scene.Apply(glm::vec3{r * step, g * step, b * step}));
+                const glm::vec3 out = grade.Apply(LookAt(scene, glm::vec3{r * step, g * step, b * step}));
                 for (int i = 0; i < 3; ++i)
                     lut[o++] = static_cast<uint8_t>(std::lround(glm::clamp(out[i], 0.0f, 1.0f) * 255.0f));
                 lut[o++] = 255;
             }
 }
 
-std::vector<uint8_t> BuildLutRgba8(const ColorGrade &grade, int size, const ColorGrade &scene)
+std::vector<uint8_t> BuildLutRgba8(const ColorGrade &grade, int size, const SceneLook &scene)
 {
     size = std::clamp(size, 2, 64);
     std::vector<uint8_t> lut(static_cast<size_t>(size) * size * size * 4);

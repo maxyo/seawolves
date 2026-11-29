@@ -28,7 +28,8 @@ struct CloudLook
     float moon_intensity = 1.0f;
 };
 
-// The camera's grade (a game's data: the period's or the game's own); its exposure is in State::exposure.
+// The camera's ACES tone curve and grade (a game's data of "type": "aces": the period's or the game's own); its
+// exposure is in State::exposure.
 struct CameraGrade
 {
     float contrast = 1.0f, saturation = 1.0f, temperature = 0.0f, tint = 0.0f;

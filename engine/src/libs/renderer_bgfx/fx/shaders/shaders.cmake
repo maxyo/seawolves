@@ -24,6 +24,9 @@ foreach(variant "" b t bt)
         storm_fx_add_shader(fx_shaders fs_fx_composite "${fx_sc}/fs_fx_composite.sc")
     endif()
 endforeach()
+# ... and with an ACES camera's table (a), with bloom (ab).
+storm_fx_add_shader(fx_shaders fs_fx_composite_a "${fx_sc}/fs_fx_composite.sc" DEFINES FX_ACES)
+storm_fx_add_shader(fx_shaders fs_fx_composite_ab "${fx_sc}/fs_fx_composite.sc" DEFINES FX_ACES FX_BLOOM)
 # SMAA 1x (include/fx_smaa.sh): a vertex shader per pass for the reference's offsets.
 storm_fx_add_shader(fx_shaders vs_fx_smaa_edges "${fx_sc}/vs_fx_smaa.sc" DEFINES FX_SMAA_EDGES)
 storm_fx_add_shader(fx_shaders vs_fx_smaa_weights "${fx_sc}/vs_fx_smaa.sc" DEFINES FX_SMAA_WEIGHTS)

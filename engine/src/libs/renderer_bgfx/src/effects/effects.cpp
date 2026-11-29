@@ -610,12 +610,12 @@ uint16_t Host::submit_post(const PostTargets &targets)
         frame.sun_glare = sun_glare_;
         frame.sun_ghosts = sun_ghosts_;
     }
-    // A game's own camera grade where its data gives one; else ours by the place's mood.
-    if (settings_.scene_grading && env_.grade)
+    // A game's own ACES camera where its data gives one; else our tone curve and a grade by the place's mood.
+    if (env_.grade)
     {
         const environment::CameraGrade &c = *env_.grade;
-        frame.scene_grade =
-            fx::CameraGrade({c.contrast, c.saturation, c.temperature, c.tint, c.color_filter, c.lift, c.gamma, c.gain});
+        frame.aces =
+            fx::AcesCamera{c.contrast, c.saturation, c.temperature, c.tint, c.color_filter, c.lift, c.gamma, c.gain};
     }
     else if (settings_.scene_grading)
         frame.scene_grade = fx::SceneGrade(sky_state(), env_.overcast, weather ? 0.0f : 1.0f);

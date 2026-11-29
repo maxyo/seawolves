@@ -42,6 +42,7 @@ Texts kept in this repository: [licenses/](licenses) and [../android/archive/lic
 | stb_image, inside Effekseer (its PNG decoder) | as Effekseer | MIT OR Unlicense | static in `libengine.so` | `bimg-stb-MIT-or-Unlicense.txt` (the same text) |
 | efkbgfx (Effekseer's bgfx renderer), with this port's patch | pin `efkbgfx`, with `src/libs/renderer_bgfx/effekseer/patches` | MIT | fetched: `src/libs/renderer_bgfx/effekseer/CMakeLists.txt`; static in `libengine.so` | `efkbgfx-MIT.txt` |
 | three.js AgX tone curve | r160 | MIT | vendored, adapted: `src/libs/renderer_bgfx/fx` ([THIRD_PARTY.md](../src/libs/renderer_bgfx/fx/THIRD_PARTY.md)) | `threejs-MIT.txt` |
+| ACES 1 colour spaces and RRT/ODT (Academy), Stephen Hill's RRT/ODT fit (BakingLab) | ACES 1.3 | ACES licence; MIT | re-expressed: `src/libs/renderer_bgfx/fx/src/color_lut.cpp` | `ACES-AMPAS.txt`, `BakingLab-MIT.txt` |
 | MJP Shadows PCF | — | MIT | vendored, adapted: `src/libs/renderer_bgfx/shaders/include/ff_lamps.sh` | `MJP-Shadows-MIT.txt` |
 | ncnn | 20261020, pin `ncnn` | BSD-3-Clause | fetched: `cmake/ncnn.cmake`; static in `libengine.so` | `ncnn-BSD-3-Clause.txt` |
 | glslang, inside ncnn | as ncnn | BSD-3-Clause AND BSD-2-Clause AND MIT AND Apache-2.0 | static in `libengine.so` | `glslang-LICENSE.txt` |

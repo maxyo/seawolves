@@ -39,8 +39,9 @@ enum ProgramIndex
     kBloomDown,
     kBloomUp,
     kShafts,
-    kComposite,                  // + 1 bloom, + 2 tone curve
-    kSmaaEdges = kComposite + 4, // vs_fx_smaa_* + fs_fx_smaa_*
+    kComposite,                      // + 1 bloom, + 2 tone curve
+    kCompositeAces = kComposite + 4, // + 1 bloom: the table holds an ACES camera's tone curve
+    kSmaaEdges = kCompositeAces + 2, // vs_fx_smaa_* + fs_fx_smaa_*
     kSmaaWeights,
     kSmaaBlend,
     kEasu,
@@ -52,10 +53,10 @@ enum ProgramIndex
 };
 
 constexpr const char *kFragmentNames[] = {
-    "fs_fx_copy",         "fs_fx_bloom_prefilter", "fs_fx_bloom_down",  "fs_fx_bloom_up",     "fs_fx_shafts",
-    "fs_fx_composite",    "fs_fx_composite_b",     "fs_fx_composite_t", "fs_fx_composite_bt", "fs_fx_smaa_edges",
-    "fs_fx_smaa_weights", "fs_fx_smaa_blend",      "fs_fx_easu",        "fs_fx_rcas",         "fs_fx_wobble",
-    "fs_fx_sprite",       "fs_fx_easu_depth",      "fs_fx_rcas_depth",
+    "fs_fx_copy",         "fs_fx_bloom_prefilter", "fs_fx_bloom_down",   "fs_fx_bloom_up",     "fs_fx_shafts",
+    "fs_fx_composite",    "fs_fx_composite_b",     "fs_fx_composite_t",  "fs_fx_composite_bt", "fs_fx_composite_a",
+    "fs_fx_composite_ab", "fs_fx_smaa_edges",      "fs_fx_smaa_weights", "fs_fx_smaa_blend",   "fs_fx_easu",
+    "fs_fx_rcas",         "fs_fx_wobble",          "fs_fx_sprite",       "fs_fx_easu_depth",   "fs_fx_rcas_depth",
 };
 static_assert(std::size(kFragmentNames) == kRcasDepth + 1);
 
@@ -178,6 +179,8 @@ bool PostChain::Prepare(const Settings &settings, int &budget)
         }
         if (NeedsComposite(settings))
             needed.set(kComposite + (settings.bloom ? 1 : 0) + (settings.tonemap ? 2 : 0));
+        if (NeedsComposite(settings) && aces_seen_ && settings.tonemap && settings.scene_grading)
+            needed.set(kCompositeAces + (settings.bloom ? 1 : 0));
         if (settings.smaa)
         {
             needed.set(kSmaaEdges);
@@ -240,9 +243,14 @@ void PostChain::EnsureSmaaTables()
                                          kClampLinear, bgfx::makeRef(searchTexBytes, sizeof(searchTexBytes)));
 }
 
-void PostChain::EnsureLut(const Settings &settings, const ColorGrade &scene_grade, bool scene_cut)
+void PostChain::EnsureLut(const Settings &settings, const Frame &frame)
 {
-    const ColorGrade scene = settings.scene_grading ? scene_grade : ColorGrade{};
+    SceneLook scene;
+    if (settings.scene_grading && settings.tonemap && frame.aces)
+        scene.aces = frame.aces;
+    else if (settings.scene_grading)
+        scene.grade = frame.scene_grade;
+    aces_seen_ = aces_seen_ || scene.aces;
     const ColorGrade grade = PlayerGrade(settings);
     constexpr int size = kDefaultLutSize;
     const auto upload = [&](const std::vector<uint8_t> &texels) {
@@ -252,8 +260,9 @@ void PostChain::EnsureLut(const Settings &settings, const ColorGrade &scene_grad
         bgfx::updateTexture3D(lut_, 0, 0, 0, 0, size, size, size, memory);
     };
 
-    // The player's choice changed, a cut, or first use: the whole table now.
-    if (!bgfx::isValid(lut_) || !(lut_grade_ == grade) || (scene_cut && !(lut_scene_ == scene)))
+    // The player's choice changed, a cut, a table of the other kind, or first use: the whole table now.
+    if (!bgfx::isValid(lut_) || !(lut_grade_ == grade) || (frame.scene_cut && !(lut_scene_ == scene)) ||
+        lut_scene_.aces.has_value() != scene.aces.has_value())
     {
         upload(BuildLutRgba8(grade, size, scene));
         lut_grade_ = grade;
@@ -263,7 +272,7 @@ void PostChain::EnsureLut(const Settings &settings, const ColorGrade &scene_grad
     }
     // The scene grade drifts with the hour and the weather. A full table costs ~13 ms on a desktop CPU, so
     // it is rebuilt only once the drift shows in 8-bit output, a few slices per frame, then swapped in.
-    if (pending_slice_ < 0 && !(lut_scene_ == scene) && GradeDifference(lut_scene_, scene) > 0.5f / 255.0f)
+    if (pending_slice_ < 0 && !(lut_scene_ == scene) && LookDifference(lut_scene_, scene) > 0.5f / 255.0f)
     {
         pending_scene_ = scene;
         pending_texels_.resize(static_cast<size_t>(size) * size * size * 4);
@@ -434,15 +443,18 @@ int PostChain::SubmitBloom(const Settings &settings, const Frame &frame, bgfx::V
 void PostChain::SubmitComposite(const Settings &settings, const Frame &frame, bgfx::ViewId &view, int levels,
                                 bool composite_is_final)
 {
-    EnsureLut(settings, frame.scene_grade, frame.scene_cut);
+    EnsureLut(settings, frame);
     const bgfx::FrameBufferHandle out = composite_is_final ? frame.target : graded_.fb;
     SetupView(view, "fx composite", out, composite_is_final ? frame.target_width : frame.scene_width,
               composite_is_final ? frame.target_height : frame.scene_height, true);
-    const bgfx::ProgramHandle composite = Program(kComposite + (levels > 0 ? 1 : 0) + (settings.tonemap ? 2 : 0));
-    const float tone[4] = {settings.exposure * TonemapExposureBias(), std::clamp(settings.tonemap_strength, 0.0f, 1.0f),
-                           settings.bloom_intensity, settings.exposure};
-    const float lut[4] = {static_cast<float>(kDefaultLutSize - 1) / kDefaultLutSize, 0.5f / kDefaultLutSize, 0.0f,
-                          0.0f};
+    const bool aces = lut_scene_.aces.has_value();
+    const bgfx::ProgramHandle composite = Program(
+        aces ? kCompositeAces + (levels > 0 ? 1 : 0) : kComposite + (levels > 0 ? 1 : 0) + (settings.tonemap ? 2 : 0));
+    const float tone[4] = {settings.exposure * (aces ? 1.0f : TonemapExposureBias()),
+                           std::clamp(settings.tonemap_strength, 0.0f, 1.0f), settings.bloom_intensity,
+                           settings.exposure};
+    const float lut[4] = {static_cast<float>(kDefaultLutSize - 1) / kDefaultLutSize, 0.5f / kDefaultLutSize,
+                          kAcesLutLog2Min, 1.0f / (kAcesLutLog2Max - kAcesLutLog2Min)};
     bgfx::setUniform(u_tone_, tone);
     bgfx::setUniform(u_lut_, lut);
     const float dither[4] = {settings.dither ? 1.0f / 255.0f : 0.0f,

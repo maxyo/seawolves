@@ -7,6 +7,7 @@
 
 #include <array>
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 namespace storm::fx
@@ -62,26 +63,41 @@ inline constexpr int kDefaultLutSize = 32;
 // it as PostChain::Frame::scene_grade every frame.
 ColorGrade SceneGrade(const SkyState &sky, float overcast, float interior);
 
-// A game's camera grade (environment::CameraGrade) on the display's values after the tone curve: its saturation, white
-// balance, lift and gamma as they are, its gain and colour filter (linear multipliers) on the display's gamma; not its
-// contrast, which is made for its own tone curve.
-struct CameraControls
+// A game's ACES camera (its data's camera of "type": "aces", Caribbean Legend's per period): the tone curve and grade
+// of its own engine, on the scene's light after the exposure. White balance, contrast in ACEScc around mid grey, the
+// colour filter, lift / gamma / gain and saturation in AP1, then the ACES 1 RRT and SDR ODT (Stephen Hill's fit).
+struct AcesCamera
 {
     float contrast = 1.0f, saturation = 1.0f, temperature = 0.0f, tint = 0.0f;
     glm::vec3 color_filter{1.0f}, lift{0.0f}, gamma{1.0f}, gain{1.0f};
+    bool operator==(const AcesCamera &) const = default;
 };
-ColorGrade CameraGrade(const CameraControls &camera);
+// Linear Rec. 709 scene light in, linear Rec. 709 display value (0..1) out.
+glm::vec3 AcesCameraTransform(glm::vec3 scene, const AcesCamera &camera);
+// The table of an ACES camera is indexed by the log2 of the scene light between these (fs_fx_composite.sc FX_ACES).
+inline constexpr float kAcesLutLog2Min = -12.0f;
+inline constexpr float kAcesLutLog2Max = 4.0f;
+glm::vec3 AcesLutLight(glm::vec3 coord);
 
-// Largest output difference of the two grades over a set of probe colours (0..1).
-float GradeDifference(const ColorGrade &a, const ColorGrade &b);
+// What the scene contributes to the table: an ACES camera's whole tone curve (indexed by the log of the scene light),
+// or a grade of the display's values after our tone curve.
+struct SceneLook
+{
+    ColorGrade grade{};
+    std::optional<AcesCamera> aces;
+    bool operator==(const SceneLook &) const = default;
+};
+
+// Largest output difference of the two looks over a set of probe colours (0..1).
+float LookDifference(const SceneLook &a, const SceneLook &b);
 
 // size^3 RGBA8 texels, red fastest, then green, then blue (the layout of a
 // bgfx 3D texture with red on U, green on V, blue on W). Alpha is 255.
 // `scene` is applied first (the place), then `grade` (the player's choice).
-std::vector<uint8_t> BuildLutRgba8(const ColorGrade &grade, int size = kDefaultLutSize, const ColorGrade &scene = {});
+std::vector<uint8_t> BuildLutRgba8(const ColorGrade &grade, int size = kDefaultLutSize, const SceneLook &scene = {});
 // The blue slices [first_blue, first_blue + blue_count) of the same table, written into `lut` (size^3 * 4 bytes,
 // size 2..64): lets a caller spread a rebuild over several frames.
-void BuildLutSlices(const ColorGrade &grade, int size, const ColorGrade &scene, int first_blue, int blue_count,
+void BuildLutSlices(const ColorGrade &grade, int size, const SceneLook &scene, int first_blue, int blue_count,
                     uint8_t *lut);
 
 // CPU reference of the shader's trilinear LUT fetch (tests and tools).

@@ -4,6 +4,9 @@
 
 **Русский**
 
+- Caribbean Legend: тон и цвет картинки по часам суток — как в самой игре: её кривая ACES с контрастом, насыщенностью
+  и балансом белого каждого времени суток из её настроек (на «Средней» и «Высокой»). Закат и ночь стали спокойнее и
+  менее пёстрыми; «Каждому своё» выглядит как раньше.
 - Caribbean Legend: земля из нескольких слоёв (тропы, камни, трава в джунглях) видна сразу, как только поднимается
   экран загрузки: раньше на медленном устройстве первые секунды показывалась одна основа, а слои появлялись позже.
 - Caribbean Legend: деревья новой сборки (25.11.26) на островах и в местах на суше нарисованы: вблизи — объёмные, с
@@ -303,6 +306,9 @@
 
 **English**
 
+- Caribbean Legend: the picture's tone and colour per hour as in the game itself: its ACES curve with each period's
+  contrast, saturation and white balance from its settings (on «Средняя» and «Высокая»). Sunsets and nights are calmer
+  and less garish; To Each His Own looks as before.
 - Caribbean Legend: layered ground (paths, rocks and grass in the jungle) shows as soon as the loading picture lifts:
   on a slow device the base alone showed for the first seconds and the layers popped in later.
 - Caribbean Legend: the trees of its new build (25.11.26) on the islands and in outdoor locations are drawn: near ones

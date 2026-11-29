@@ -35,6 +35,8 @@ void ReadToneMapping(Reader &reader, const Json &object, const std::string &path
             return false;
         return true;
     });
+    if (out.type != "aces")
+        reader.Error(path + ".type", "tone mapping \"" + out.type + "\" is not known (only \"aces\"): not applied");
 }
 } // namespace detail
 

@@ -272,6 +272,7 @@ TEST_CASE("a frame's state")
 
     // The period's camera: its exposure_ev on top of the base exposure, its grade kept for the post chain.
     scene_data::TimeOfDay graded = tod;
+    graded.periods[scene_data::kDay].camera.type = "aces";
     graded.periods[scene_data::kDay].camera.exposure_ev = 1.0f;
     graded.periods[scene_data::kDay].camera.saturation = 1.2f;
     Inputs camera{graded};
@@ -305,6 +306,7 @@ TEST_CASE("a frame's state")
     CHECK((!inside.grade && inside.sky_fill == glm::vec3(0.0f)));
     // Indoors the game's own camera grades, its exposure_ev on the hour's.
     scene_data::ToneMapping aces;
+    aces.type = "aces";
     aces.exposure_ev = -1.0f;
     aces.contrast = 0.7f;
     in.camera = &aces;
