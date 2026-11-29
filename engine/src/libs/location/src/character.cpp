@@ -2092,7 +2092,8 @@ void Character::Move(float dltTime)
     if (kSpd > 1.0f)
         kSpd = 1.0f;
     kSpdCur += (kSpd - kSpdCur) * k;
-    k = kSpdCur * 0.3f + 0.7f + kSpdDlt;
+    // The clip's anim_speed scales its playback and its travel alike, as in Caribbean Legend's engine
+    k = (kSpdCur * 0.3f + 0.7f + kSpdDlt) * animSpeed;
 #ifdef STORM_TOUCH_UI
     const auto touch = storm::location::CharacterMotion::touchStep(*this);
 #else
@@ -4083,6 +4084,7 @@ bool Character::SetAction(const char *actionName, float tblend, float movespeed,
     Animation *a = m->GetAnimation();
     if (!a)
         return false;
+    animSpeed = 1.0f;
     const char *curAction = "";
     if (a->Player(0).IsPlaying() && !a->Player(0).IsPause())
     {
@@ -4173,10 +4175,10 @@ void Character::UpdateAnimation()
         if (!isSetPriorityAction)
         {
             isSetPriorityAction = true;
-            if (!SetAction(priorityAction.name, priorityAction.tblend, priorityActionMoveSpd, priorityActionRotSpd))
-            {
+            if (SetAction(priorityAction.name, priorityAction.tblend, priorityActionMoveSpd, priorityActionRotSpd))
+                animSpeed = PriorityAnimSpeed();
+            else
                 core.Trace("Character animation: not set priority action: \"%s\"", priorityAction.name);
-            }
             curMove = nullptr;
             fgtCurType = fgtSetType = fgt_none;
             fgtSetIndex = -1;
@@ -4399,7 +4401,7 @@ void Character::UpdateAnimation()
                         an = FindIdleAnimation(ts);
                         if (an)
                         {
-                            if (!SetAction(an, ts, 0.0f, turnSpeed))
+                            if (!SetIdleAction(an, ts))
                             {
                                 curIdleIndex = -1;
                                 if (noBlendTime <= 0.0f)
@@ -4442,7 +4444,7 @@ void Character::UpdateAnimation()
                     an = FindIdleAnimation(ts);
                     if (an)
                     {
-                        if (!SetAction(an, ts, 0.0f, turnSpeed))
+                        if (!SetIdleAction(an, ts))
                         {
                             curIdleIndex = -1;
                             if (noBlendTime <= 0.0f)
@@ -4805,6 +4807,7 @@ void Character::UpdateAnimation()
                 }
                 if (isSet)
                 {
+                    animSpeed = FightAnimSpeed(fgtSetType);
                     fgtCurType = fgtSetType;
                     fgtCurIndex = fgtSetIndex;
 
@@ -4896,7 +4899,7 @@ void Character::UpdateAnimation()
                         an = FindFightIdleAnimation(ts);
                         if (an)
                         {
-                            if (!SetAction(an, ts, 0.0f, turnSpeed))
+                            if (!SetIdleAction(an, ts))
                             {
                                 curIdleIndex = -1;
                                 if (noBlendTime <= 0.0f)
@@ -4917,7 +4920,7 @@ void Character::UpdateAnimation()
                         an = FindFightIdleAnimation(ts);
                         if (an)
                         {
-                            if (!SetAction(an, ts, 0.0f, turnSpeed))
+                            if (!SetIdleAction(an, ts))
                             {
                                 curIdleIndex = -1;
                                 if (noBlendTime <= 0.0f)

@@ -149,7 +149,7 @@ Character::ActionMove *Character::DirectionalClip()
     auto &t = *directional;
     const size_t f = IsFight() ? 1 : 0, d = dirIndex(stride.dir);
     size_t g = static_cast<size_t>(DirectionalGait(stride.dir));
-    if (movecs <= CHARACTER_COS_STAIR && stride.phase != StridePhase::stopping)
+    if (OnStairs())
         return &t.stairs[f][stairsIndex(stride.dir)][isUp ? 0 : 1];
     // The scripts name a forward-diagonal sprint that the animation sets do not have: that diagonal runs.
     if (g == static_cast<size_t>(Gait::sprint) && !t.move[f][g][d].inAnimation)
@@ -187,12 +187,21 @@ void Character::PlayDirectionalClip()
     if (curMove == clip)
         return;
     curMove = clip;
-    if (!SetAction(clip->name, clip->tblend, std::fabs(clip->speed), clip->turnspd))
+    if (SetAction(clip->name, clip->tblend, std::fabs(clip->speed), clip->turnspd))
+        animSpeed *= MoveAnimSpeed();
+    else
         core.Trace("Character animation: not set move action: \"%s\"", clip->name ? clip->name : "");
+}
+
+bool Character::OnStairs() const
+{
+    return movecs <= CHARACTER_COS_STAIR && stride.phase != StridePhase::stopping;
 }
 
 float Character::DirectionalPace() const
 {
+    if (aimClip == AimClip::hold)
+        return aimWalkPace;
     if (!curMove || curMove->easing == Easing::none)
         return 1.0f;
     MODEL *m = Model();

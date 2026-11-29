@@ -479,6 +479,7 @@ class Character : public Entity
     ActionMove *DirectionalClip();
     bool StepStride();
     void PlayDirectionalClip();
+    bool OnStairs() const;
     // The direction of a block held while walking (none: standing), and the clip of such a block.
     storm::location::MoveDir BlockDir() const;
     bool PlayBlockWalk(storm::location::MoveDir dir, bool axe, bool keepPhase);
@@ -586,6 +587,16 @@ class Character : public Entity
     bool musketerByCommand = false; // SetMusketer
     bool isMusketSet = false;       // MSG_CHARACTER_SETMUS gave it a musket
 
+    // Clip speeds from chr.anim_speed (character_anim_speed.cpp)
+    float animSpeed = 1.0f;   // of the clip playing: every SetAction resets it, Update applies it with the pace
+    float aimWalkPace = 1.0f; // anim_speed.aiming_walk: the aim walk's travel, read as the gun comes up
+    float AnimSpeed(const char *key) const;
+    float UserIdleAnimSpeed() const;
+    bool SetIdleAction(const char *name, float tblend);
+    float PriorityAnimSpeed() const;
+    float MoveAnimSpeed() const;
+    float FightAnimSpeed(FightAction action) const;
+
     // Fight mode (character_fight_mode.cpp)
     storm::location::FightMode fightMode = storm::location::FightMode::peace;
     storm::location::ModeClip modeClip = storm::location::ModeClip::none; // the priority action changing the mode
@@ -622,6 +633,7 @@ class Character : public Entity
     std::optional<PendingShot> pendingShot; // waiting for the powder to catch
     bool ScriptsAllowFire() const;
     std::string AimActionName(storm::location::AimClip clip, storm::location::MoveDir dir) const;
+    std::string AimHitName(bool second) const;
     bool CanStartAiming();
     void PlayAimClip(storm::location::AimClip clip);
     storm::location::MoveDir AimWalkDir() const;

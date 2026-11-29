@@ -51,18 +51,24 @@ std::string Character::AimActionName(AimClip clip, MoveDir dir) const
     case AimClip::quickShot:
         name = "fast shot";
         break;
-    case AimClip::hit: {
-        const char *attribute = std::rand() % 2 ? "aim_hit2" : "aim_hit1";
-        const ATTRIBUTES *actions =
-            AttributesPointer ? AttributesPointer->FindAClass(AttributesPointer, "actions") : nullptr;
-        if (const char *scripted = actions ? actions->GetAttribute(attribute) : nullptr)
-            return scripted;
-        name = attribute[7] == '2' ? "hit_aiming_2" : "hit_aiming_1";
-        break;
-    }
+    case AimClip::hit:
+        return AimHitName(std::rand() % 2 != 0);
     case AimClip::none:
         return {};
     }
+    if (musketActions)
+        name += kMusketTag;
+    return name;
+}
+
+std::string Character::AimHitName(bool second) const
+{
+    const char *attribute = second ? "aim_hit2" : "aim_hit1";
+    const ATTRIBUTES *actions =
+        AttributesPointer ? AttributesPointer->FindAClass(AttributesPointer, "actions") : nullptr;
+    if (const char *scripted = actions ? actions->GetAttribute(attribute) : nullptr)
+        return scripted;
+    std::string name = second ? "hit_aiming_2" : "hit_aiming_1";
     if (musketActions)
         name += kMusketTag;
     return name;
@@ -109,7 +115,10 @@ void Character::PlayAimClip(AimClip clip)
     if (clip == AimClip::start)
         core.Send_Message(blade, "ll", MSG_BLADE_TRACE_OFF, 0);
     if (clip == AimClip::hold)
+    {
+        aimWalkPace = AnimSpeed("aiming_walk");
         PlaySound(fightMode == FightMode::musket ? "musket_ready" : "pistol_ready");
+    }
 }
 
 MoveDir Character::AimWalkDir() const
