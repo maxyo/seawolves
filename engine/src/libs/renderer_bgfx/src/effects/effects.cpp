@@ -208,7 +208,7 @@ std::string describe(const fx::Settings &s)
              "scene_grading=%d grade=%d msaa=%u a2c=%d aniso=%u prepass=%d sea=%ux%u,%d%d%d turbidity=%d wakes=%d "
              "ship_wake=%u "
              "shadows=%d lighting=0x%x parallax=%d(%.2f, shadow %d, cavity %d) characters=%d(%.2f) wet=%u flashes=%u "
-             "materials=%d(maps %d)",
+             "materials=%d(maps %d, terrain %d)",
              s.tonemap, s.bloom, s.bloom_downscale, s.bloom_levels, s.sun_shafts, s.smaa, s.render_height, s.sharpen,
              static_cast<double>(s.sharpness), s.dither, s.lens_flare, s.scene_grading, static_cast<int>(s.grade),
              s.msaa, s.alpha_to_coverage, s.anisotropy, s.depth_prepass, s.sea_cascades, s.sea_cascade_size,
@@ -216,7 +216,7 @@ std::string describe(const fx::Settings &s)
              static_cast<int>(s.shadows), s.lighting_flags, static_cast<int>(s.parallax),
              static_cast<double>(s.parallax_strength), s.parallax_shadow, s.relief_cavity,
              static_cast<int>(s.character_relief), static_cast<double>(s.character_relief_strength), s.wet_surfaces,
-             s.flash_lights, s.material_programs, s.material_maps);
+             s.flash_lights, s.material_programs, s.material_maps, s.terrain_blending);
     return text;
 }
 } // namespace

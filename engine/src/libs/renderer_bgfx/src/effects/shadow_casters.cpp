@@ -1,6 +1,7 @@
 #include "effects/shadow_casters.hpp"
 
 #include "shim/device.hpp"
+#include "storm/render/effects.hpp"
 
 #include <bx/math.h>
 
@@ -111,6 +112,9 @@ ShadowCasters::Id ShadowCasters::publish(const ShadowVolume &volume)
 
 bool ShadowCasters::accepts(const ShadowVolume &volume, const ShadowCaster &caster) const
 {
+    // The ground's volume takes every ground draw, still or moving, lit or not.
+    if (volume.ground)
+        return caster.probe || (caster.surface && caster.surface->terrain_source);
     if (volume.layer == ShadowLayer::Static)
         return caster.still != 0 && caster.still == volume.still;
     if (!caster.lit || (volume.still != 0 && caster.still == volume.still))
@@ -125,7 +129,8 @@ bool ShadowCasters::reach(const glm::vec3 &center, float radius, const glm::vec3
     caster.radius = radius;
     caster.origin = origin;
     caster.still = still;
-    caster.lit = caster.sun = true; // not known before the draw's states are set: the draw itself is tested again
+    // Not known before the draw's states are set: the draw itself is tested again.
+    caster.lit = caster.sun = caster.probe = true;
     return takes(caster);
 }
 
@@ -161,7 +166,9 @@ uint32_t ShadowCasters::submit(shim::Device &device, Casters &programs, const Sh
         if (volume.holder.w > 0.0f && (caster.radius < 0.0f || glm::distance(in_volume, glm::vec3(volume.holder)) <
                                                                    volume.holder.w + caster.radius))
             pass = Casters::Pass::LampHolder;
-        const bgfx::ProgramHandle program = programs.program(device, pass, caster.skinned, caster.material);
+        const bgfx::ProgramHandle program = volume.ground
+                                                ? volume.ground(device, caster)
+                                                : programs.program(device, pass, caster.skinned, caster.material);
         if (!bgfx::isValid(program))
             continue;
         float world[16], model[16];

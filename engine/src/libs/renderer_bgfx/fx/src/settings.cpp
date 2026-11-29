@@ -129,6 +129,7 @@ Settings Settings::FromPreset(QualityPreset preset)
     s.lamp_reach_light = s.lamp_shadow_light = 2.0f / 255.0f;
     s.wet_surfaces = 2;
     s.material_maps = true;
+    s.terrain_blending = true;
     s.lamp_halos = true;
     return s;
 }

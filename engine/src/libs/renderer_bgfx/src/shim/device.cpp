@@ -781,10 +781,13 @@ uint16_t Device::side_view(const char *name, uint16_t writes)
     schedule.open(id, ViewSchedule::Lane::Target, name, {writes});
     bgfx::setViewMode(id, bgfx::ViewMode::Sequential);
     bgfx::setViewName(id, name);
-    // bgfx keeps a view's clear from frame to frame: the id may have been a game view with a clear or a discard
-    // (the scene's resolve invalidates its colour after the view), which would wipe or invalidate this pass's
-    // target. The pass sets its own clear after this when it wants one.
+    // bgfx keeps a view's state from frame to frame and the ids start again every frame: a side view begins without
+    // the frame buffer, clear and transform an earlier frame's user of its id left. The id may have been a game view
+    // with a clear or a discard (the scene's resolve invalidates its colour after the view), which would wipe or
+    // invalidate this pass's target. The pass sets its own clear after this when it wants one.
+    bgfx::setViewFrameBuffer(id, BGFX_INVALID_HANDLE);
     bgfx::setViewClear(id, BGFX_CLEAR_NONE);
+    bgfx::setViewTransform(id, nullptr, nullptr);
     return id;
 }
 

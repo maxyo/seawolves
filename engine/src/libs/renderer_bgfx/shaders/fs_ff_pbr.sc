@@ -26,8 +26,12 @@ $input v_color0, v_color1, v_texcoord0, v_texcoord1, v_texcoord2, v_texcoord3, v
 #include "ff_wet.sh"
 #endif
 #include "ff_caustics.sh"
+#include "ff_stage1.sh"
 #ifdef FX_FF_LAYER
 #include "ff_layers.sh"
+#endif
+#ifdef FX_FF_TERRAIN
+#include "ff_terrain.sh"
 #endif
 #ifndef FX_FF_INTERIOR
 // The outdoor surface data (Lighting::bind_surface_data): layers 0, 1 the shore's wetness (darkening, film) at four
@@ -77,9 +81,6 @@ uniform vec4 u_fxPbr[9];
 // A character's wetness by Caribbean Legend's characters_wetness: [0..7] its wetness at 32 heights from its feet up,
 // [8] x its feet's height (world y), y 1 / its height, z the darkening, w the wet roughness
 uniform vec4 u_fxCharWet[9];
-// Caribbean Legend multiplies a model's stage 1 (a baked light map made for the old engine's modulate-2x, loaded in
-// an sRGB format) into the colour as light, times its camera's ao_factor: the engine's default ao_texture_factor 5.
-#define FF_STAGE1_FACTOR 5.0
 
 #ifndef FX_FF_LAYER
 // Caribbean Legend's foliage colour adjustment: saturation about the luminance, contrast about 0.18, brightness.
@@ -143,6 +144,16 @@ void main()
 #else
     vec3 base = fxSrgbDecode(albedo.rgb);
 #endif
+#ifdef FX_FF_TERRAIN
+    // The ground's colour where the object meets it, keeping the object's own luminance by preserve_luminance.
+    vec3 groundColour;
+    float groundRoughness;
+    float groundOcclusion;
+    float groundShare = ffTerrainBlend(mul(u_fxLampView, vec4(P, 1.0)).xyz, normalize(mul(u_fxLampView, vec4(Ng, 0.0)).xyz),
+                                       groundColour, groundRoughness, groundOcclusion);
+    float detail = mix(1.0, clamp(fxLuma(base) / 0.18, 0.25, 2.0), clamp(u_fxTerrain[2].x, 0.0, 1.0));
+    base = mix(base, clamp(groundColour * detail, 0.0, 1.0), groundShare);
+#endif
 #ifdef FX_FF_LAYER
     if (u_fxPbr[0].w > 0.5)
         base *= fxSrgbDecode(texture2D(s_fxLayerStage1, v_texcoord1.xy).rgb) * FF_STAGE1_FACTOR;
@@ -203,6 +214,14 @@ void main()
     }
     if (u_fxPbr[2].y > 0.5)
         occlusion *= v_texcoord1.x;
+#ifdef FX_FF_TERRAIN
+    // The ground's roughness and occlusion, no metal (their blend of the rma maps); its normal maps are not in the
+    // clip: the object's own relief fades towards its surface.
+    roughness = mix(roughness, groundRoughness, groundShare);
+    metal *= 1.0 - groundShare;
+    occlusion = mix(occlusion, groundOcclusion, groundShare);
+    N = normalize(mix(N, Ng, groundShare));
+#endif
 #ifndef FX_FF_LAYER
     // A tree's own occlusion: the subsurface map's alpha (times the mesh's) to the look's power.
     if (foliage)

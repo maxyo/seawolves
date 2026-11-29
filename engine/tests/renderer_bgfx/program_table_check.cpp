@@ -26,7 +26,8 @@ namespace
 bool holds(const FfBlocks &has, const FfBlocks &needs)
 {
     return (has.lamps || !needs.lamps) && (has.ao || !needs.ao) && (has.town_wall || !needs.town_wall) &&
-           (has.wet || !needs.wet) && (has.layer || !needs.layer) && (has.interior || !needs.interior);
+           (has.wet || !needs.wet) && (has.layer || !needs.layer) && (has.interior || !needs.interior) &&
+           (has.terrain || !needs.terrain);
 }
 
 const effects::FfProgramRow *row_of(const effects::FfProgram &program)
@@ -49,16 +50,20 @@ bool embedded_with_twin(const char *name)
 TEST_CASE("every draw's program is the narrowest embedded one, and every program is some draw's")
 {
     std::set<std::string> chosen;
-    // A game's own material, layered or not: the pbr entry's narrowest family, with the highlights, the normal map
-    // or none, the sun shadow or none.
-    for (int bits = 0; bits < 16; ++bits)
+    // A game's own material, layered or not, blending into the ground or not (outdoors, plain materials only:
+    // Lighting::prepare_terrain): the pbr entry's narrowest family, with the highlights, the normal map or none, the
+    // sun shadow or none.
+    for (int bits = 0; bits < 32; ++bits)
         for (uint8_t relief = 0; relief <= 1; ++relief)
             for (const bool shadow : {false, true})
             {
                 const FfBlocks needs{.lamps = (bits & 1) != 0,
                                      .ao = (bits & 2) != 0,
                                      .layer = (bits & 4) != 0,
-                                     .interior = (bits & 8) != 0};
+                                     .interior = (bits & 8) != 0,
+                                     .terrain = (bits & 16) != 0};
+                if (needs.terrain && (needs.ao || needs.layer || needs.interior))
+                    continue;
                 const effects::FfChoice choice = effects::ChooseProgram(
                     {.lit = true, .pbr = true, .needs = needs, .specular = true, .relief = relief, .shadow = shadow});
                 const effects::FfProgramRow *row = row_of(choice.program);

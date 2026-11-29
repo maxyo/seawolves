@@ -46,6 +46,9 @@ inline constexpr uint8_t kPuddleNormalStage = 4;
 // A layered material's own stage 1 (fs_ff_pbr.sc s_fxLayerStage1; its mask takes stage 1's unit): the bone palette's
 // unit (shim::kVertexTextureUnit), which a layered ground, a static model, never reads.
 inline constexpr uint8_t kLayerStage1Stage = 13;
+// The ground under the camera seen from above (effects/terrain_clip.hpp), read by the objects that blend into it: the
+// same unit, which the plain static materials that take it (never layered, never skinned) do not read either.
+inline constexpr uint8_t kTerrainClipStage = 13;
 // The point lights' and lamps' aggregate payload (fx_lighting.sh s_fxAggregate): the unit of the stage 1 cube map.
 inline constexpr uint8_t kAggregateStage = 6;
 // Every unit above, with the emulator's own stages 0..4 (and the renderer's bone palette at 13, shim/device.hpp),
@@ -257,6 +260,9 @@ struct Settings
     // programs are prepared with the preset's; and whether they draw their normal maps («Средняя», «Высокая»).
     bool material_programs = false;
     bool material_maps = false;
+    // A game's objects marked to blend into the ground take its colour where they meet it (Caribbean Legend's terrain
+    // blending, effects/terrain_clip.hpp): «Высокая».
+    bool terrain_blending = false;
 
     static Settings FromPreset(QualityPreset preset);
 

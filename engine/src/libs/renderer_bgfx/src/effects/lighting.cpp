@@ -253,10 +253,13 @@ FfChoice ChooseProgram(const DrawFacts &facts)
 {
     const auto contains = [](const FfBlocks &has, const FfBlocks &needs) {
         return (has.lamps || !needs.lamps) && (has.ao || !needs.ao) && (has.town_wall || !needs.town_wall) &&
-               (has.wet || !needs.wet) && (has.layer || !needs.layer) && (has.interior || !needs.interior);
+               (has.wet || !needs.wet) && (has.layer || !needs.layer) && (has.interior || !needs.interior) &&
+               (has.terrain || !needs.terrain);
     };
     const auto holds = [&](const FfBlocks &has) { return contains(has, facts.needs); };
-    const auto width = [](const FfBlocks &b) { return b.lamps + b.ao + b.town_wall + b.wet + b.layer + b.interior; };
+    const auto width = [](const FfBlocks &b) {
+        return b.lamps + b.ao + b.town_wall + b.wet + b.layer + b.interior + b.terrain;
+    };
     std::optional<size_t> narrowest, widest;
     for (size_t f = 0; f < kFfFamilyRows.size(); ++f)
     {
@@ -519,13 +522,21 @@ bool Lighting::prepare_programs(shim::Device &device, const fx::Settings &settin
     if (settings.material_programs)
         for (size_t f = 0; f < kFfFamilyRows.size(); ++f)
         {
-            if (!kFfFamilyRows[f].pbr || (kFfFamilyRows[f].blocks.lamps && !v.possible.lamps && !v.possible.ao))
+            const FfBlocks &blocks = kFfFamilyRows[f].blocks;
+            if (!kFfFamilyRows[f].pbr || (blocks.lamps && !v.possible.lamps && !v.possible.ao) ||
+                (blocks.terrain && !settings.terrain_blending))
                 continue;
             for (int n = 0; n <= (settings.material_maps ? 1 : 0); ++n)
                 for (const uint32_t vs : {vs_lit_, vs_lit_skin_})
-                    if (!device.prepare_program(vs, fs_[f][1][n][v.shadow], budget))
+                    if ((vs == vs_lit_ || !blocks.terrain) &&
+                        !device.prepare_program(vs, fs_[f][1][n][v.shadow], budget))
                         return false;
         }
+    // The ground's clip that the objects blending into it read (effects/terrain_clip.hpp).
+    if (settings.material_programs && settings.terrain_blending &&
+        !device.prepare_program(shim::shader_id_by_name("vs_terrain_clip"), shim::shader_id_by_name("fs_terrain_clip"),
+                                budget))
+        return false;
     if (per_pixel && settings.lamp_shadows &&
         !(casters_.prepare_programs(device, Casters::Pass::Lamp, budget) &&
           LampShadows::prepare_programs(device, settings, budget)))
@@ -1427,14 +1438,17 @@ void Lighting::finish_lit(DrawPrep &p, const DrawLights &lights, int relief, int
         draw.shadow =
             shadows_.prepare(const_cast<shim::Device &>(device), draw.view, origin_, casters_, shadow_casters_);
     }
-    choose_program(
-        p, {.lit = true,
-            .pbr = draw.pbr,
-            .needs =
-                {.lamps = draw.lamps, .ao = draw.ao, .wet = p.wet, .layer = draw.layer, .interior = lamps_.interior()},
-            .specular = specular,
-            .relief = static_cast<uint8_t>(relief),
-            .shadow = draw.shadow_variant});
+    choose_program(p, {.lit = true,
+                       .pbr = draw.pbr,
+                       .needs = {.lamps = draw.lamps,
+                                 .ao = draw.ao,
+                                 .wet = p.wet,
+                                 .layer = draw.layer,
+                                 .interior = lamps_.interior(),
+                                 .terrain = draw.terrain},
+                       .specular = specular,
+                       .relief = static_cast<uint8_t>(relief),
+                       .shadow = draw.shadow_variant});
     frame_.shadowed += draw.shadow ? 1 : 0;
     ++frame_.lit;
 }
@@ -1556,9 +1570,55 @@ void Lighting::prepare_material(DrawPrep &p)
             render::Log().error("materials: a layered material's draw has no plain second texture coordinates for "
                                 "its mask: drawn as its base");
     }
+    prepare_terrain(p, surface);
     finish_lit(p, lights, normal ? 1 : 0, std::max(budget_, kMaterialPointLights));
     if (draw.layer)
         draw.light.u_fxLight[5][0] = surface.normal_strength;
+}
+
+// An object that blends into the ground (Caribbean Legend's terrain blending, «Высокая»): outdoors, a plain static
+// material, where the ground's clip of this frame covers it; asks for the clip otherwise. Without the clip it draws
+// its own foot (the normal state far from the camera), so nothing is said.
+void Lighting::prepare_terrain(DrawPrep &p, const render::EffectsSurfaceMaterial &surface)
+{
+    FfDraw &draw = p.draw;
+    draw.terrain = false;
+    if (!surface.terrain_blending || !settings_.terrain_blending || draw.layer || p.layout.skinned || !p.target ||
+        p.target != p.picture || lamps_.interior())
+        return;
+    auto &device = const_cast<shim::Device &>(p.device);
+    terrain_clip_.want();
+    shadow_volumes(device); // the frame's clip, before this draw reads it
+    const TerrainClip::Bound *clip = terrain_clip_.bound();
+    if (!clip)
+        return;
+    const render::EffectsTerrainBlending &b = *surface.terrain_blending;
+    draw.terrain = true;
+    draw.terrain_clip = clip->texture;
+    draw.terrain_uniform = {clip->origin_x,
+                            clip->origin_z,
+                            1.0f / TerrainClip::kSide,
+                            clip->base,
+                            b.height,
+                            b.strength,
+                            b.noise,
+                            b.depth,
+                            b.preserve_luminance,
+                            TerrainClip::kRange,
+                            float(TerrainClip::kSize),
+                            clip->rows_against_z ? 1.0f : 0.0f};
+    device.note_read(clip->texture);
+}
+
+void Lighting::bind_terrain(const FfDraw &draw)
+{
+    if (!bgfx::isValid(u_terrain_))
+    {
+        u_terrain_ = bgfx::createUniform("u_fxTerrain", bgfx::UniformType::Vec4, 3);
+        s_terrain_ = bgfx::createUniform("s_fxTerrainClip", bgfx::UniformType::Sampler);
+    }
+    bgfx::setUniform(u_terrain_, draw.terrain_uniform.data(), 3);
+    bgfx::setTexture(fx::kTerrainClipStage, s_terrain_, draw.terrain_clip, BGFX_SAMPLER_POINT | BGFX_SAMPLER_UVW_CLAMP);
 }
 
 // A character's wetness by Caribbean Legend's rule, once a frame: at each of 32 heights from its feet it rises with the
@@ -1995,6 +2055,8 @@ void Lighting::submit(const FfDraw &draw)
                                           : LampShadows::SunUnit::Free,
                     draw.aggregate_lamps, draw.aggregate_lamp_overrides);
     bind_unit8(draw, kFfFamilyRows[static_cast<size_t>(draw.family)]);
+    if (blocks.terrain)
+        bind_terrain(draw);
     if (!bgfx::isValid(s_aggregate_))
         s_aggregate_ = bgfx::createUniform("s_fxAggregate", bgfx::UniformType::Sampler);
     if (!bgfx::isValid(aggregate_open_))
@@ -2031,20 +2093,20 @@ bool Lighting::shadow_volumes(shim::Device &device)
         shadow_casters_.set_camera(view_proj, origin_);
     }
     // The same calls the first receiver of the frame makes (prepare()): whichever comes first prepares the maps.
+    const D3DMATRIX &v = device.s.view;
+    glm::vec3 eye{}; // absolute, like the lamps
+    for (int j = 0; j < 3; ++j)
+        eye[j] = origin_[j] - (v.m[3][0] * v.m[j][0] + v.m[3][1] * v.m[j][1] + v.m[3][2] * v.m[j][2]);
     if (lamps_.enabled())
-    {
-        const D3DMATRIX &v = device.s.view;
-        glm::vec3 eye{}; // absolute, like the lamps
-        for (int j = 0; j < 3; ++j)
-            eye[j] = origin_[j] - (v.m[3][0] * v.m[j][0] + v.m[3][1] * v.m[j][1] + v.m[3][2] * v.m[j][2]);
         lamps_.prepare(device, eye, casters_, shadow_casters_);
-    }
     if ((flags_ & fx::kLightingPerPixel) && shadows_.enabled() && !lamps_.interior())
     {
         std::array<float, 16> view;
         memcpy(view.data(), &device.s.view.m[0][0], sizeof(float) * 16);
         shadows_.prepare(device, view, origin_, casters_, shadow_casters_);
     }
+    if (settings_.terrain_blending && !lamps_.interior())
+        terrain_clip_.prepare(device, shadow_casters_, eye, shim::Context::instance().submitted_frames());
     return shadow_casters_.volumes() != 0;
 }
 
@@ -2374,6 +2436,13 @@ void Lighting::end_frame()
 
 void Lighting::shutdown()
 {
+    terrain_clip_.shutdown();
+    for (bgfx::UniformHandle *u : {&u_terrain_, &s_terrain_})
+        if (bgfx::isValid(*u))
+        {
+            bgfx::destroy(*u);
+            *u = BGFX_INVALID_HANDLE;
+        }
     aggregate_cache_.clear();
     if (bgfx::isValid(aggregate_open_))
         bgfx::destroy(aggregate_open_);

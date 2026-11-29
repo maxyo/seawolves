@@ -250,6 +250,40 @@ once each.
   of the generated material and relief maps, which a game that ships its own never has. A material with
   `vertex_occlusion` multiplies the ambient's occlusion by the second texture coordinates' u (a tree's own). The technique's stage
   operations do not apply.
+- The sampler units of the material families (GLES 3.0 guarantees 16; all are taken in some variant, so a new map
+  shares a unit only where the families that hold it cannot meet):
+
+  | Unit | plain (`pbr*`) | layered (`pbr_layer*`) |
+  | --- | --- | --- |
+  | 0 | albedo | the base's albedo |
+  | 1 | stage 1 (baked light) | the layer mask |
+  | 2 | emission | the layers' albedo array |
+  | 3, 4 | the puddle's mask and normal map (WET) | the layers' rma and normal arrays |
+  | 5 | the visibility volume | same |
+  | 6 | the point lights' aggregate | same |
+  | 7 | rma map | the base's rma map |
+  | 8 | outdoor surface data (`s_fxSurfaceData`); a room's light in the interior families | same |
+  | 9, 10, 11 | the lamps' grid and shadow faces (LAMPS) | same |
+  | 12 | caustics, or the AO volume in the interior families | same |
+  | 13 | the bone palette (skinned) | the model's own stage 1 |
+  | 14 | normal map | the base's normal map |
+  | 15 | the sun's shadow map | same |
+- Terrain blending (Caribbean Legend's `terrain_blending`; «Высокая», `Settings::terrain_blending`): an object marked
+  to blend (rocks, stumps, props) takes the colour, roughness and occlusion of the ground it meets, within `height` metres of it
+  (varied by `noise`, value noise at 5 per metre), down to `depth` under it, at most `strength`, keeping its own
+  luminance by `preserve_luminance`; its normal fades towards its surface there. The ground is location geometry
+  (`scene_data::TerrainSource`: `terrain_blending_source`, else a model under a `locations` folder; never a blending
+  object). Where theirs searches the ground's nearest triangle per pixel (storage buffers), ours reads the ground's clip
+  seen from above (`effects/terrain_clip.hpp`, a 48 m RGBA8 3-layer array around the camera, re-baked as a shadow
+  volume of the ground draws, still or not, in pre-game view 7 when the camera leaves its middle: 0.17-0.19 ms of GPU
+  a bake on a desktop RTX 5070 Ti, Vulkan, all in one frame every 12 m walked, a spike «Средняя» does without): the
+  distance is the height above the ground under the pixel, a
+  steep side is unfolded onto the ground as theirs. The colour is the ground's as drawn, times its own stage 1: theirs
+  reads the ground's layers without it, and Basse-Terre's ground, whose stage 1 halves it, would give every foot twice
+  the ground's brightness. Not taken: a cliff's side (only the top is seen from above), a
+  ground under another one (a roof over a rock's foot), the ground's normal maps (coarser than a clip texel). Families
+  `pbr_terrain`, `pbr_terrain_lamps` (block TERRAIN, the clip at unit 13): plain static materials only; a layered or
+  skinned blending material is named once at load and keeps its foot.
 - An atlas albedo (`albedo_texture` with `uv_region`: a canopy's cloth, a painting): the geometry binds that texture as
   stage 0 and `EffectsSurfaceMaterial::albedo_uv` (u_fxPbr[5]) maps the first texture coordinates into its region for
   the albedo only; the normal, rma and emission maps keep the model's coordinates, as in Caribbean Legend.

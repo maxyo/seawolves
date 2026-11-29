@@ -2623,6 +2623,9 @@ void Device::draw_caster(const DrawCall &call, const LayoutInfo &layout, uint32_
         return;
     caster.sun = caster.lit && lighting.sun_lit(*this);
     caster.skinned = layout.skinned;
+    caster.surface = lighting.surface();
+    caster.normals = layout.has_normal;
+    caster.texcoords = static_cast<uint8_t>(layout.texcoord_count);
     caster.offscreen = offscreen;
     caster.primitive = primitive;
     caster.triangles = call.primitive_count;

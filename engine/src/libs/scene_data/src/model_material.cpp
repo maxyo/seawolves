@@ -276,7 +276,6 @@ std::vector<std::string> UndrawnMaterialKeys(const ModelMaterial &material)
          {std::pair{material.reflection, "reflection"},
           {material.point_shadow, "point_shadow"},
           {material.point_light, "PointLight"},
-          {material.terrain_blending.has_value(), "terrain_blending"},
           {!material.animation.empty() && material.animation != "plant" && material.animation != "tent", "animation"}})
         if (present)
             keys.emplace_back(key);

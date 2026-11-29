@@ -172,6 +172,14 @@ struct EffectsFoliageLook
           normal_strength = 1.0f, transmission = 0.0f;
 };
 
+// How an object's foot takes the ground's material where it meets it (Caribbean Legend's terrain blending,
+// scene_data::TerrainBlending): within `height` metres of the ground (varied by `noise`), at most `strength`, down to
+// `depth` metres under it; the ground's colour keeps the object's own luminance by `preserve_luminance`.
+struct EffectsTerrainBlending
+{
+    float height = 0.45f, strength = 0.8f, noise = 0.25f, depth = 0.15f, preserve_luminance = 1.0f;
+};
+
 struct EffectsSurfaceMaterial
 {
     shim::BaseTexture *normal = nullptr;     // tangent space: x, y in R, G; y along the texture's v
@@ -187,6 +195,10 @@ struct EffectsSurfaceMaterial
     bool two_sided = false;          // drawn without culling: a back face is lit as the side the viewer sees
     bool shore_wetness = false;      // wetted by the sea where it reaches (EffectsSeaFrame::shore_wetness)
     bool characters_wetness = false; // a character's: wet up to where it waded (SetEffectsCharacterWater)
+    // Ground the blending objects take their material from (scene_data::TerrainSource); and an object that blends
+    // into the ground (none: it does not), a static plain one: a layered or skinned material never has it.
+    bool terrain_source = false;
+    std::optional<EffectsTerrainBlending> terrain_blending;
     // A layered material (with `layers`): the base (stage 0, the maps above) and the layers blended by the mask's R,
     // G, B on the second texture coordinates, which then hold no occlusion.
     EffectsLayerSet *layers = nullptr;

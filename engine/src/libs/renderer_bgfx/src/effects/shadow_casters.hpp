@@ -10,6 +10,7 @@
 #include <bgfx/bgfx.h>
 
 #include <array>
+#include <functional>
 #include <cstdint>
 #include <vector>
 
@@ -18,8 +19,15 @@ namespace storm::shim
 struct Device;
 }
 
+namespace storm::render
+{
+struct EffectsSurfaceMaterial;
+}
+
 namespace storm::effects
 {
+
+struct ShadowCaster;
 
 enum class ShadowLayer : uint8_t
 {
@@ -56,6 +64,10 @@ struct ShadowVolume
     // One vec4 set with every submit (the lamp casters' u_fxLampCaster); invalid: none.
     bgfx::UniformHandle uniform = BGFX_INVALID_HANDLE;
     std::array<float, 4> uniform_value{};
+    // A volume of the ground's material (effects/terrain_clip.hpp): it takes the ground draws only (a caster whose
+    // surface is terrain_source, whatever its layer, `still` and `pass` say), each drawn by this (its material bound,
+    // its program returned; invalid: left out).
+    std::function<bgfx::ProgramHandle(shim::Device &, const ShadowCaster &)> ground;
 
     // The planes of the clip volume of `to_clip` (volume space -> the clip space of the map's own square, before any
     // atlas placement; an orthographic or a perspective projection; clip depth 0..w, or -w..w with
@@ -90,6 +102,10 @@ struct ShadowCaster
     uint64_t primitive = 0; // BGFX_STATE_PT_* of its primitive type
     uint32_t triangles = 0;
     CasterMaterial material{};
+    const render::EffectsSurfaceMaterial *surface = nullptr; // a game's own material (null: none)
+    bool normals = false;                                    // its vertices have normals
+    uint8_t texcoords = 0;                                   // and this many texture coordinate sets
+    bool probe = false; // ShadowCasters::reach(): a draw to come, whose states are not known yet
 };
 
 class ShadowCasters

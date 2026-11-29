@@ -31,6 +31,7 @@
 #include "half_float.hpp"
 #include "storm/render/effects.hpp"
 #include "storm/render/instances.hpp"
+#include "storm/render/shadow_casters.hpp"
 
 #include <storm_glm.h>
 
@@ -1263,4 +1264,71 @@ TEST_CASE("an interior's window lights the wall by its share of the hemisphere, 
     CHECK(near.b / std::max(near.r, 1.0f) == Approx(2.0f).epsilon(0.15));
     // Facing away, it lights the other side, not the wall.
     CHECK(outside.luma() < 3.0f);
+}
+
+TEST_CASE("an object that blends into the ground takes the ground's colour at its foot and keeps its own above")
+{
+    Harness &h = harness();
+    h.to_sun = {0.0f, 1.0f, -1.0f};
+    h.Settle(2);
+    // The ground: a green plane at y = -1 under the quad, seen edge-on by the camera; the ground's clip sees it from
+    // above. Drawn as a town's ground is: not the place's still geometry (it has no collision of its own), and darkened
+    // by its stage 1 as Basse-Terre's (sRGB 90: linear 0.102 x 5 = 0.51).
+    shim::Texture2D *green = h.Texture(0xFF20C020);
+    shim::Texture2D *shade = h.Texture(0xFF5A5A5A);
+    render::EffectsSurfaceMaterial ground{.occlusion_uv1 = true, .terrain_source = true};
+    // Their numbers without the noise at full strength, and the ground's colour as it is (no luminance of the object
+    // kept).
+    render::EffectsSurfaceMaterial object{.terrain_blending = render::EffectsTerrainBlending{
+                                              .strength = 1.0f, .noise = 0.0f, .preserve_luminance = 0.0f}};
+    h.during = [&](Device &device) {
+        std::vector<Vertex> plane;
+        const float corners[6][2] = {{0, 0}, {1, 0}, {0, 1}, {0, 1}, {1, 0}, {1, 1}};
+        for (const auto &c : corners)
+            plane.push_back({{-4.0f + 8.0f * c[0], -1.0f, 1.0f + 8.0f * c[1]},
+                             {0.0f, 1.0f, 0.0f},
+                             0xFFFFFFFF,
+                             {c[0], c[1]},
+                             {c[0], c[1]}});
+        device.SetFVF(D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_DIFFUSE | D3DFVF_TEX2);
+        device.SetTexture(0, green);
+        device.SetTexture(1, shade);
+        render::SetEffectsSurfaceMaterial(&ground);
+        check(device.DrawPrimitiveUP(D3DPT_TRIANGLELIST, 2, plane.data(), sizeof(Vertex)), "ground");
+        render::SetEffectsSurfaceMaterial(nullptr);
+        device.SetTexture(1, nullptr);
+    };
+    for (int frame = 0; frame < 3; ++frame) // asked for, baked, read
+        h.Render(&object);
+    h.rows = {46, 48}; // y -1..-0.9: the foot, within 0.1 m of the ground
+    const Mean foot = h.Render(&object);
+    h.rows = {16, 32}; // y 0..1: 1 m and more above it, beyond the 0.45 m edge
+    const Mean above = h.Render(&object);
+    h.during = nullptr;
+    h.rows = {kSize / 4, 3 * kSize / 4};
+    render::EffectsSurfaceMaterial plain{};
+    h.rows = {46, 48};
+    const Mean own = h.Render(&plain);
+    // The ground as it is drawn, on the object's own face: its colour times its stage 1.
+    shim::Texture2D *const albedo = h.albedo;
+    h.albedo = green;
+    h.second = shade;
+    const render::EffectsSurfaceMaterial staged{.occlusion_uv1 = true};
+    const Mean drawn = h.Render(&staged);
+    h.albedo = albedo;
+    h.second = nullptr;
+    h.rows = {kSize / 4, 3 * kSize / 4};
+    const effects::TerrainClip &clip = effects::Host::instance().lighting().terrain_clip();
+    INFO("the clip: " << (clip.bound() ? "baked" : "none") << ", its last bake took " << clip.baked_draws()
+                      << " ground draws");
+    INFO("foot " << foot.r << " " << foot.g << " " << foot.b << ", above " << above.r << " " << above.g << " "
+                 << above.b << ", the object alone at its foot " << own.r << " " << own.g << " " << own.b
+                 << ", the ground as drawn there " << drawn.r << " " << drawn.g << " " << drawn.b);
+    // At the foot: mostly the ground's green (0.9..1 of it: the edge); above: the object's grey.
+    CHECK(foot.g > foot.r + 40.0f);
+    // And no brighter than the ground beside it: its colour as drawn, stage 1 and all (the object's own 0..0.1 of
+    // grey adds at most 2 %).
+    CHECK(foot.g <= drawn.g * 1.05f);
+    CHECK(std::fabs(own.g - own.r) < 6.0f);
+    CHECK(std::fabs(above.g - above.r) < 6.0f);
 }

@@ -7,7 +7,7 @@ storm_host_check(far_lod.runtime SOURCES runtime_check.cpp ${src}/libs/geometry/
         ${src}/libs/geometry/src/geom_static.cpp ${src}/libs/geometry/src/collide.cpp
     INCLUDES ${glm_headers} ${src}/libs/geometry/src ${src}/libs/geometry/include ${src}/libs/core/include
              ${src}/libs/renderer_bgfx/include ${src}/libs/renderer_bgfx/fx/include
-             ${src}/libs/renderer_bgfx/log/include ${fmt_headers}
+             ${src}/libs/renderer_bgfx/log/include ${src}/libs/scene_environment/include ${fmt_headers}
     DEFINES FMT_HEADER_ONLY SPDLOG_FMT_EXTERNAL OPTIONS -Wall -Wextra -Wno-multichar
     LIBS storm_far_lod scene_data CATCH2)
 # The models of an installed game ($STORM_GAME_DIR; not run without one).

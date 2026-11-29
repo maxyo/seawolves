@@ -4,7 +4,7 @@
 
 # The product blocks of include/ff_fragment.sh. A family's programs compile FX_FF_<block> for each block it names and
 # nothing else, so the lamps' code is only in the programs of the draws the lamps light.
-set(ff_blocks LAMPS AO TOWN_WALL WET LAYER CAUSTICS INTERIOR)
+set(ff_blocks LAMPS AO TOWN_WALL WET LAYER CAUSTICS INTERIOR TERRAIN)
 
 # name | entry (lit: fs_ff_lit.sc, baked: fs_ff_baked.sc, pbr: fs_ff_pbr.sc) | blocks. A draw takes the narrowest
 # family of its entry that holds every block it reads (src/effects/lighting.cpp ChooseProgram).
@@ -20,6 +20,8 @@ set(ff_blocks LAMPS AO TOWN_WALL WET LAYER CAUSTICS INTERIOR)
 #   pbr_layer    a game's own layered materials (a mask and three layers over the base), without lamps or the AO volume
 #   pbr_layer_lamps  the layered materials lit by the lamps outdoors
 #   pbr_layer_interior  the layered materials in an interior
+#   pbr_terrain  a game's own plain material that blends into the ground under it (TERRAIN: the ground's clip at unit
+#                13, effects/terrain_clip.hpp), outdoors on «Высокая»; pbr_terrain_lamps the same lit by the lamps
 # An interior place draws its lit draws and materials through the interior families whatever the options (an AO
 # volume that is off leaves its placeholder at unit 12). The caustics under a place's water (CAUSTICS) ride with the
 # outdoor lit and pbr families: they take the AO volume's unit (all 16 are in use with the lamps).
@@ -36,7 +38,9 @@ set(ff_families
     "pbr_interior|pbr|LAMPS,AO,INTERIOR,WET"
     "pbr_layer|pbr|LAYER,WET,CAUSTICS"
     "pbr_layer_lamps|pbr|LAMPS,LAYER,WET,CAUSTICS"
-    "pbr_layer_interior|pbr|LAMPS,AO,INTERIOR,LAYER,WET")
+    "pbr_layer_interior|pbr|LAMPS,AO,INTERIOR,LAYER,WET"
+    "pbr_terrain|pbr|TERRAIN,WET,CAUSTICS"
+    "pbr_terrain_lamps|pbr|LAMPS,TERRAIN,WET,CAUSTICS")
 
 # Every family in every combination of the axes, each value "letters|defines". A program is named
 # fs_ff_<family>[_<specular letters><relief letters><shadow letters>]. Linear light and the soft sun filter are

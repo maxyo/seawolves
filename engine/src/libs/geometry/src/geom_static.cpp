@@ -10,11 +10,14 @@ Import library main file
 #include "geom.h"
 #include "geom_texture_names.hpp"
 #include <storm/config.hpp>
+#include <storm/render/effects.hpp>
 #include <storm/render/effects_halo.hpp>
 #include <storm/render/far_lod.hpp>
 #include <storm/render/shadow_casters.hpp>
 #include <storm/scene_data/scene_data.hpp>
 
+#include <algorithm>
+#include <cctype>
 #include <cfloat>
 #include <chrono>
 #include <cstddef>
@@ -513,9 +516,15 @@ void GEOM::LoadSurfaces(const char *fname)
         return entry->second;
     };
     surface_.resize(rhead.nobjects);
+    // Caribbean Legend's location geometry: a model whose path lies under a "locations" folder.
+    std::string path = fname;
+    std::transform(path.begin(), path.end(), path.begin(),
+                   [](char c) { return c == '/' ? '\\' : static_cast<char>(std::tolower(static_cast<unsigned char>(c))); });
+    const bool location_geometry = path.find("\\locations\\") != std::string::npos;
     for (int32_t o = 0; o < rhead.nobjects; o++)
     {
         SURFACE &surface = surface_[o];
+        surface.terrain_source = location_geometry; // the default material's
         const MATERIAL &m = material[object[o].material];
         surface.occlusion_uv1 = m.texture_type[1] != TEXTURE_NONE && m.texture[1] >= 0;
         const auto find = [&](int32_t of) -> const scene::ModelMaterial * {
@@ -549,6 +558,21 @@ void GEOM::LoadSurfaces(const char *fname)
         surface.blended = entry.alpha || entry.alpha_ccw;
         surface.shore_wetness = entry.shore_wetness;
         surface.characters_wetness = entry.characters_wetness;
+        surface.terrain_source = scene::TerrainSource(entry, location_geometry);
+        if (entry.terrain_blending)
+        {
+            // The ground reaches the material programs of plain static objects only (renderer_bgfx README,
+            // "Terrain blending"): a layered or skinned one keeps its own foot.
+            if (entry.layer_material || (object[o].flags & VERTEX_WEIGHT))
+                spdlog::warn("materials: {} {}: terrain blending of a {} material is not drawn", fname,
+                             object[o].name, entry.layer_material ? "layered" : "skinned");
+            else
+            {
+                const scene::TerrainBlending &b = *entry.terrain_blending;
+                surface.terrain_blending = std::make_shared<const storm::render::EffectsTerrainBlending>(
+                    storm::render::EffectsTerrainBlending{b.height, b.strength, b.noise, b.depth, b.preserve_luminance});
+            }
+        }
         surface.reversed_cull = entry.alpha_ccw; // Caribbean Legend's models_alpha_ccw: the other front-face winding
         if (entry.animation == "plant" || entry.animation == "tent")
         {

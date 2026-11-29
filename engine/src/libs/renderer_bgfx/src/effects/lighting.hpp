@@ -12,6 +12,7 @@
 #include "effects/lamp_shadows.hpp"
 #include "effects/interior_light.hpp"
 #include "effects/shore_wetness.hpp"
+#include "effects/terrain_clip.hpp"
 #include "effects/normal_maps.hpp"
 #include "effects/shadows.hpp"
 #include "effects/town_light.hpp"
@@ -256,6 +257,11 @@ struct FfDraw
     // fx::kPuddleNormalStage.
     bgfx::TextureHandle puddle_mask = BGFX_INVALID_HANDLE, puddle_normal = BGFX_INVALID_HANDLE;
     uint32_t puddle_mask_flags = 0, puddle_normal_flags = 0;
+    // An object that blends into the ground (the pbr_terrain families): the ground's clip at fx::kTerrainClipStage and
+    // u_fxTerrain (fs_ff_pbr.sc, ff_terrain.sh).
+    bool terrain = false;
+    bgfx::TextureHandle terrain_clip = BGFX_INVALID_HANDLE;
+    std::array<float, 12> terrain_uniform{};
 };
 
 // The weather's wetness of this frame for the draws outdoors (effects::Host, environment::State::wetness).
@@ -299,6 +305,15 @@ class Lighting
     void set_surface(const render::EffectsSurfaceMaterial *surface)
     {
         surface_ = surface;
+    }
+    const render::EffectsSurfaceMaterial *surface() const
+    {
+        return surface_;
+    }
+    // The ground under the camera seen from above, for the objects that blend into it (effects/terrain_clip.hpp).
+    const TerrainClip &terrain_clip() const
+    {
+        return terrain_clip_;
     }
     // After a draw prepare() took: the glow of its lamp object, if it has one (note_halo), into the draw's view.
     void submit_halo(uint16_t view, const std::array<float, 4> &scene_out);
@@ -681,6 +696,10 @@ class Lighting
     InteriorLight interior_;
     Casters casters_;              // the caster programs and material rule of the sun's layers and the lamp atlases
     ShadowCasters shadow_casters_; // the frame's shadow volumes and the casters collected into them
+    TerrainClip terrain_clip_;     // published with the shadow volumes when an object that blends asks for it
+    bgfx::UniformHandle u_terrain_ = BGFX_INVALID_HANDLE, s_terrain_ = BGFX_INVALID_HANDLE;
+    void prepare_terrain(DrawPrep &p, const render::EffectsSurfaceMaterial &surface);
+    void bind_terrain(const FfDraw &draw);
     bool shadow_volumes_prepared_ = false; // shadow_volumes() asked the lights this frame
     bool cube_reported_ = false;
     bool bounds_reported_ = false;

@@ -1,6 +1,6 @@
 // The shares of a layered material's base and of its layers r, g, b by the mask's weights (Caribbean Legend's layer
 // weights): the layers cover the sum of the weights (at most all), shared among them as b over g over r; the base
-// takes the rest. The material programs (fs_ff_pbr.sc) blend by them.
+// takes the rest. The material programs (fs_ff_pbr.sc) and the ground's clip (fs_terrain_clip.sc) blend by them.
 #ifndef FF_LAYERS_SH
 #define FF_LAYERS_SH
 

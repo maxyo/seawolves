@@ -23,6 +23,7 @@ namespace storm::render
 class EffectsLayerSet;
 struct EffectsSway;
 struct EffectsHalo;
+struct EffectsTerrainBlending;
 }
 namespace storm::scene_data
 {
@@ -161,6 +162,8 @@ class GEOS
         bool reversed_cull = false; // the faces the model's winding calls back are drawn, the front ones culled
         bool shore_wetness = false; // wetted by the sea where it reaches
         bool characters_wetness = false; // a character's: wet up to where it waded
+        bool terrain_source = false;     // ground the blending objects take their material from
+        std::shared_ptr<const storm::render::EffectsTerrainBlending> terrain_blending; // blends into the ground
         // A layered material: its layers (null: none), the mask of their weights, the tiling of the base and of the
         // layers r, g, b, the strength of the normal maps.
         std::shared_ptr<storm::render::EffectsLayerSet> layers;
