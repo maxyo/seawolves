@@ -1661,8 +1661,12 @@ void Character::Block()
     if (fgtCurType != fgt_blockhit && fgtSetType != fgt_blockhit && fgtCurType != fgt_blockbreak &&
         fgtSetType != fgt_blockbreak)
     {
+        // Already blocking that way: nothing to do (CL 0x140612f60), the clip goes on; callers block every frame.
+        const auto dir = static_cast<int32_t>(BlockDir()); // 0: standing
+        if (fgtCurType == fgt_block && fgtCurIndex == dir)
+            return;
         fgtSetType = fgt_block;
-        fgtSetIndex = static_cast<int32_t>(BlockDir()); // 0: standing
+        fgtSetIndex = dir;
         isTurnLock = false;
     }
 }
