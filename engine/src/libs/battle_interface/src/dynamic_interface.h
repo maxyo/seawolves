@@ -6,13 +6,11 @@
 // exists in every mode), each in its own realize: its images, then its texts, then its rich texts.
 
 #include "entity.h"
-#include "image/img_render.h"
-#include "../../xinterface/src/rich_text.hpp"
+#include "bi_rich_text.h"
 
 #include <cstdint>
 #include <map>
 #include <memory>
-#include <set>
 #include <string>
 #include <vector>
 
@@ -49,17 +47,6 @@ class DynamicInterfaceService : public Entity
         int32_t x = 0, y = 0;
         int32_t align = 0;
     };
-    struct RichText
-    {
-        std::vector<storm::xi::RichItem> items;
-        std::vector<storm::xi::RichLine> lines;
-        std::string font;
-        float scale = 1.0f;
-        uint32_t color = 0xFFFFFFFF;
-        RECT pos{};
-        int32_t align = 0;
-        int32_t valign = 0; // top, center, bottom
-    };
     struct Group
     {
         ATTRIBUTES *root = nullptr;
@@ -68,20 +55,16 @@ class DynamicInterfaceService : public Entity
         bool refresh = true; // read the tree before the next draw
         std::unique_ptr<BIImageRender> images;
         std::vector<Text> texts;
-        std::vector<RichText> rich_texts;
+        std::vector<BIRichText> rich_texts;
     };
 
     void DrawHost(uint32_t host, const char *except);
     void Build(Group &group);
-    void BuildRichText(RichText &out, ATTRIBUTES *element);
-    void DrawRichText(const RichText &text) const;
-    int32_t Font(const std::string &name);
 
     static DynamicInterfaceService *instance_;
     VRenderer *rs_ = nullptr;
     int32_t register_ = 0, refresh_ = 0, remove_ = 0, exists_ = 0;
     uint32_t host_bits_[4]{};
     std::map<std::string, Group> groups_;
-    std::map<std::string, int32_t> fonts_;
-    std::set<std::string> reported_;
+    std::unique_ptr<BIFonts> fonts_;
 };

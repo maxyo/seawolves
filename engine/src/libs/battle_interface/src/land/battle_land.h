@@ -3,6 +3,7 @@
 #include "bi_utils.h"
 #include "bi_defines.h"
 #include "../image/img_render.h"
+#include "../quest_tracker.h"
 #include "land_equipment.h"
 
 #include <memory>
@@ -67,6 +68,12 @@ class BATTLE_LAND_INTERFACE : public Entity
     // The equipment panel, when the scripts describe one; drawn while they ask for it (MSG_BATTLE_LAND_SHOW_EQUIPMENT).
     std::unique_ptr<BILandEquipment> m_equipment;
     bool m_bShowEquipment = false;
+
+    // The quest tracker the scripts set (BI_MSG_SET_QUEST_TRACKER), shown and hidden by the control "ShowQuestTracker".
+    std::unique_ptr<BIQuestTracker> m_questTracker;
+    ATTRIBUTES *m_questTrackerTree = nullptr;
+    POINT m_questTrackerOffset{};
+    bool m_bShowQuestTracker = false;
 
     std::set<int32_t> m_reportedMessages;
 };

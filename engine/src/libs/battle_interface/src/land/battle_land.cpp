@@ -114,7 +114,19 @@ void BATTLE_LAND_INTERFACE::Realize(uint32_t delta_time)
 #endif
         if (m_bShowCrosshair)
             DrawCrosshair();
-        DynamicInterfaceService::Draw(DynamicInterfaceService::Host::Land);
+        if (m_questTracker)
+        {
+            CONTROL_STATE cs;
+            core.Controls->GetControlState("ShowQuestTracker", cs);
+            if (cs.state == CST_ACTIVATED)
+                m_bShowQuestTracker = !m_bShowQuestTracker;
+            if (m_bShowQuestTracker && !m_questTracker->Update(m_questTrackerTree, m_questTrackerOffset))
+                m_bShowQuestTracker = false;
+        }
+        // The tracker takes the place of the scripts' tutorial group.
+        DynamicInterfaceService::Draw(DynamicInterfaceService::Host::Land, m_bShowQuestTracker ? "tutorial" : nullptr);
+        if (m_bShowQuestTracker)
+            m_questTracker->Draw();
     }
 }
 
@@ -190,6 +202,18 @@ uint64_t BATTLE_LAND_INTERFACE::ProcessMessage(MESSAGE &message)
         m_bShowEquipment = message.Long() != 0;
         if (m_bShowEquipment && !m_equipment && m_reportedMessages.insert(code).second)
             spdlog::error("BATTLE_LAND_INTERFACE: the equipment panel is shown but the scripts describe none");
+        break;
+
+    case BI_MSG_SET_QUEST_TRACKER:
+        m_questTrackerTree = message.AttributePointer();
+        if (!m_questTrackerTree)
+            spdlog::error("BATTLE_LAND_INTERFACE: the quest tracker is set without its tree");
+        else if (!m_questTracker)
+        {
+            m_questTracker = std::make_unique<BIQuestTracker>(m_pRS, m_questTrackerTree);
+            BIUtils::ReadPosFromAttr(AttributesPointer, "QuestTrackerOffset", m_questTrackerOffset.x,
+                                     m_questTrackerOffset.y, 0, 0);
+        }
         break;
 
     case MSG_BATTLE_LAND_SET_ICONTEX:

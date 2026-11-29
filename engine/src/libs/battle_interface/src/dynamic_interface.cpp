@@ -8,29 +8,16 @@
 #include <spdlog/spdlog.h>
 
 #include <algorithm>
-#include <numeric>
 
 CREATE_CLASS(DynamicInterfaceService)
 
 DynamicInterfaceService *DynamicInterfaceService::instance_ = nullptr;
-
-namespace
-{
-uint32_t WithOpacity(uint32_t color, uint32_t opacity)
-{
-    const uint32_t alpha = (color >> 24) * std::min(opacity, 255u) / 255u;
-    return (color & 0x00FFFFFF) | (alpha << 24);
-}
-} // namespace
 
 DynamicInterfaceService::~DynamicInterfaceService()
 {
     if (instance_ == this)
         instance_ = nullptr;
     groups_.clear();
-    for (const auto &[name, id] : fonts_)
-        if (id >= 0)
-            rs_->UnloadFont(id);
 }
 
 bool DynamicInterfaceService::Init()
@@ -43,6 +30,7 @@ bool DynamicInterfaceService::Init()
     rs_ = static_cast<VRenderer *>(core.GetService("renderer"));
     if (!rs_)
         throw std::runtime_error("Can`t create render service");
+    fonts_ = std::make_unique<BIFonts>(rs_);
     const auto define = [](const char *name, auto &value) {
         const auto found = core.GetScriptIntegerDefine(name);
         if (!found)
@@ -146,21 +134,9 @@ void DynamicInterfaceService::DrawHost(uint32_t host, const char *except)
         for (const Text &text : group->texts)
             rs_->ExtPrint(text.font, text.color, 0, text.align, false, text.scale, 0, 0, text.x, text.y, "%s",
                           text.text.c_str());
-        for (const RichText &text : group->rich_texts)
-            DrawRichText(text);
+        for (const BIRichText &text : group->rich_texts)
+            text.Draw(*rs_, *fonts_);
     }
-}
-
-int32_t DynamicInterfaceService::Font(const std::string &name)
-{
-    auto found = fonts_.find(name);
-    if (found == fonts_.end())
-    {
-        found = fonts_.emplace(name, name.empty() ? -1 : rs_->LoadFont(name.c_str())).first;
-        if (found->second < 0)
-            spdlog::error("DynamicInterface: no font '{}'", name);
-    }
-    return found->second;
 }
 
 void DynamicInterfaceService::Build(Group &group)
@@ -181,7 +157,7 @@ void DynamicInterfaceService::Build(Group &group)
         const char *value = element->GetAttribute("text");
         text.text = value ? value : "";
         const char *font = element->GetAttribute("font");
-        text.font = Font(font ? font : "");
+        text.font = fonts_->Get(font ? font : "");
         if (text.text.empty() || text.font < 0)
             return;
         text.scale = element->GetAttributeAsFloat("scale", 1.0f);
@@ -191,108 +167,10 @@ void DynamicInterfaceService::Build(Group &group)
         group.texts.push_back(std::move(text));
     });
     each("richtexts", [&](ATTRIBUTES *element) {
-        RichText text;
-        BuildRichText(text, element);
-        if (text.lines.empty())
+        BIRichText text;
+        if (!text.Build(*rs_, *fonts_, element, element->GetAttribute("text")))
             return;
-        // The icons are images of the group: drawn under the text, which they share no room with.
-        const float total =
-            std::accumulate(text.lines.begin(), text.lines.end(), 0.0f,
-                            [](float sum, const storm::xi::RichLine &line) { return sum + line.height; });
-        const uint32_t opacity = element->GetAttributeAsDword("opacity", 255);
-        float y = static_cast<float>(text.pos.top);
-        const float height = static_cast<float>(text.pos.bottom - text.pos.top);
-        y += text.valign == 1 ? (height - total) / 2 : text.valign == 2 ? height - total : 0.0f;
-        for (const auto &line : text.lines)
-        {
-            const float left = text.align == PR_ALIGN_CENTER
-                                   ? text.pos.left + (text.pos.right - text.pos.left - line.width) / 2
-                               : text.align == PR_ALIGN_RIGHT ? text.pos.right - line.width
-                                                              : static_cast<float>(text.pos.left);
-            for (const auto &piece : line.pieces)
-                if (const auto *icon = std::get_if<storm::xi::RichIcon>(&text.items[piece.item]))
-                {
-                    std::string texture;
-                    FRECT uv;
-                    if (!BIUtils::ResolvePicture(icon->group.c_str(), icon->picture.c_str(), texture, uv))
-                        continue;
-                    const float x = left + piece.x;
-                    const float top = y + (line.height - icon->height) / 2 + icon->voffset;
-                    const RECT pos{static_cast<int32_t>(x), static_cast<int32_t>(top),
-                                   static_cast<int32_t>(x + icon->width), static_cast<int32_t>(top + icon->height)};
-                    group.images->CreateImage(BIType_square, texture.c_str(), WithOpacity(icon->color, opacity), uv,
-                                              pos, ImagePrioritet_DefaultValue + (icon->back ? -1 : 1));
-                }
-            y += line.height;
-        }
-        text.color = WithOpacity(text.color, opacity);
+        text.AddIcons(*group.images);
         group.rich_texts.push_back(std::move(text));
     });
-}
-
-void DynamicInterfaceService::BuildRichText(RichText &out, ATTRIBUTES *element)
-{
-    const char *value = element->GetAttribute("text");
-    const char *font = element->GetAttribute("font");
-    out.font = font ? font : "";
-    if (!value || !*value || Font(out.font) < 0)
-        return;
-    out.items = storm::xi::ParseRichText(value, [this](std::string_view tag) {
-        if (reported_.emplace(tag).second)
-            spdlog::warn("richtext: unknown tag [{}]", tag);
-    });
-    out.scale = element->GetAttributeAsFloat("scale", 1.0f);
-    out.color = element->GetAttributeAsDword("color", 0xFFFFFFFF);
-    BIUtils::ReadRectFromAttr(element, "pos", out.pos, out.pos);
-    out.align = BIUtils::GetAlignmentFromAttr(element, "align", PR_ALIGN_LEFT);
-    const char *valign = element->GetAttribute("valign");
-    out.valign = valign && storm::iEquals(valign, "center") ? 1 : valign && storm::iEquals(valign, "bottom") ? 2 : 0;
-    const auto scale = [&](const storm::xi::RichStyle &style) { return style.scale.value_or(out.scale); };
-    const auto font_of = [&](const storm::xi::RichStyle &style) {
-        const int32_t id = style.font.empty() ? -1 : Font(style.font);
-        return id >= 0 ? id : Font(out.font);
-    };
-    const storm::xi::RichMeasure measure{
-        [&](std::string_view text, const storm::xi::RichStyle &style) {
-            return static_cast<float>(rs_->StringWidth(text, font_of(style), scale(style)));
-        },
-        [&](const storm::xi::RichStyle &style) { return rs_->CharHeight(font_of(style)) * scale(style); }};
-    const float step = element->GetAttributeAsFloat("lineStep", 0.0f);
-    const float width = static_cast<float>(out.pos.right - out.pos.left);
-    out.lines = storm::xi::LayoutRichText(out.items, width > 0 ? width : 1e9f, measure,
-                                          step > 0 ? step : rs_->CharHeight(Font(out.font)) * out.scale,
-                                          element->GetAttributeAsDword("adaptive", 0) != 0);
-}
-
-void DynamicInterfaceService::DrawRichText(const RichText &text) const
-{
-    const float total = std::accumulate(text.lines.begin(), text.lines.end(), 0.0f,
-                                        [](float sum, const storm::xi::RichLine &line) { return sum + line.height; });
-    const float height = static_cast<float>(text.pos.bottom - text.pos.top);
-    float y = static_cast<float>(text.pos.top);
-    y += text.valign == 1 ? (height - total) / 2 : text.valign == 2 ? height - total : 0.0f;
-    const uint32_t alpha = text.color >> 24;
-    for (const auto &line : text.lines)
-    {
-        const float left = text.align == PR_ALIGN_CENTER
-                               ? text.pos.left + (text.pos.right - text.pos.left - line.width) / 2
-                           : text.align == PR_ALIGN_RIGHT ? text.pos.right - line.width
-                                                          : static_cast<float>(text.pos.left);
-        for (const auto &piece : line.pieces)
-        {
-            const auto *run = std::get_if<storm::xi::RichText>(&text.items[piece.item]);
-            if (!run)
-                continue;
-            const auto it = fonts_.find(run->style.font.empty() ? text.font : run->style.font);
-            const int32_t font = it != fonts_.end() && it->second >= 0 ? it->second : fonts_.at(text.font);
-            const float scale = run->style.scale.value_or(text.scale);
-            const float glyphs = rs_->CharHeight(font) * scale;
-            const uint32_t color =
-                WithOpacity(run->style.color_set ? run->style.color : text.color | 0xFF000000, alpha);
-            rs_->ExtPrint(font, color, 0, PR_ALIGN_LEFT, false, scale, 0, 0, static_cast<int32_t>(left + piece.x),
-                          static_cast<int32_t>(y + line.height - glyphs + run->style.voffset), "%s",
-                          piece.text.c_str());
-        }
-        y += line.height;
-    }
 }
