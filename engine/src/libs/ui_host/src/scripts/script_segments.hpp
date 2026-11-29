@@ -50,9 +50,16 @@ struct Segment
     std::vector<std::string> optional;
     // An adapter's side of a screen: the interface, the nodes and the data of capability's screen, joined with the
     // screen entry (no component) of a segment attached after it. A binding whose interface or required nodes the
-    // game lacks is off alone.
-    std::vector<storm::ui::ScriptScreen> binds;
-    // A screen with no interface takes it and its nodes from the attached binding of its capability.
+    // game lacks is off alone. A binding of a game's set is bound only in that set: a window only its games have,
+    // read by an adapter every set has.
+    struct Binding
+    {
+        storm::ui::ScriptScreen window;
+        std::string set; // "" every set's
+    };
+    std::vector<Binding> binds;
+    // A screen with no interface takes it and its nodes from the attached binding of its capability; one no segment
+    // of the running set binds is a window that set's games do not have, and is not offered.
     std::vector<storm::ui::ScriptScreen> screens;
     // The adapter set the segment is of ("" the common one, `base`), and the segment of the set's base it stands
     // for ("" none: it adds to the base).

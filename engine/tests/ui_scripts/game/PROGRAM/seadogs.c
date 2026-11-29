@@ -103,6 +103,12 @@ string XI_ConvertString(string key)
 	return key;
 }
 
+// The game's description of a save (interface.c): the location.
+string GetSaveDataString(string label)
+{
+	return label;
+}
+
 string GetRPGText(string key)
 {
 	return "~

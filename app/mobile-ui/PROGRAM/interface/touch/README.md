@@ -52,7 +52,8 @@ without case in the VM and share one namespace with the game's thousands, hence 
 ## The list: `design/scripts.json`
 
 Segments in layer order, and the adapter sets. `sets` names each set's `base`: the common set (`base`, the adapters of
-`lineages/legacy`) has none; a game's set (`caribbean_legend`) names its base and holds only its differences. The set
+`lineages/legacy`) has none; a game's set (`caribbean_legend`; `legacy`, To Each His Own's: what only it has — the
+adapters of the script fixes, its own windows) names its base and holds only its differences. The set
 is the running game's profile key (`storm::GameProfileFacts::key`, core/game_profile.hpp; scripts read it as `ui.game`,
 for logs only): chosen once, at the first program; a game without a set of its own gets the common set, said once in
 the log. A segment has `file`, `core` (core and lib only: a failure stops the start), `set` (absent: the common set's)
@@ -66,12 +67,17 @@ segment's screens needs and the screen does without; each of its bindings' `data
 is provided, else `"0"` with a warning at attach, and the segment attaches either way), and:
 - an adapter's `binds`: `{capability, interface, nodes, data}`; `nodes` are `[node, type, required]` or `"@set"` from
   the top-level `nodeSets`; `data` is what the adapter reads per capability (the trade windows' columns). A binding
-  whose interface or required nodes the game lacks is off alone, the provider and its other bindings stay. A binding with
+  whose interface or required nodes the game lacks is off alone, the provider and its other bindings stay. A binding
+  with `set` (a game's set) is bound only in that set: a window only its games have, read by an adapter every set has
+  (To Each His Own's wages card and items window). A binding with
   `"engine": true` is of an interface whose model the engine makes itself (`game_over`, of the game's death
   picture; `dialogue`, of the game's dialogue: a reply is a widget action of that model, answered like any other):
   it is not looked up in the game's interface table.
 - a screen's `screens`: `{capability, component, look}`; `look` is the screen's presentation per capability (title
-  key, icons, captions). A screen takes the interface, nodes and data of its capability's attached binding.
+  key, icons, captions). A screen takes the interface, nodes and data of its capability's attached binding; a
+  capability no segment of the running set binds is a window that game does not have, and its screen is not offered,
+  unsaid (a screen no segment binds in any set refuses the list). An adapter that is off for a game's set belongs in
+  the set that has it, not in the common set where it would be off, loudly, for every other game.
 - A segment of a game's set that only `uses` a contract may bind windows only that game has and list their screens:
   the common adapter reads them, and a game without those windows does not list them (Caribbean Legend's lessons and
   messages, `lineages/cl/reading.c`).

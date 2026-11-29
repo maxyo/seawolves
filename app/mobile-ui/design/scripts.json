@@ -90,7 +90,10 @@
         "fn:GetCharacterLoyality/1", "fn:XI_ConvertString/1"
       ]
     },
-    {"file": "interface/touch/lineages/legacy/records.c", "requires": ["var:PlayerProfile"], "provides": ["adapter:records"]},
+    {
+      "file": "interface/touch/lineages/legacy/records.c", "requires": ["var:PlayerProfile", "fn:GetSaveDataString/1"],
+      "provides": ["adapter:records"]
+    },
     {
       "file": "interface/touch/lineages/legacy/screens.c", "provides": ["adapter:screens"],
       "requires": ["fn:LaunchMainCharacter/0", "fn:LaunchShipState/0", "fn:LaunchQuestBook/0", "fn:LaunchItems/0"]
@@ -227,6 +230,7 @@
     },
     {
       "file": "interface/touch/lineages/legacy/flag_change.c",
+      "set": "legacy",
       "requires": ["fn:FlagChangeRefusal/0"],
       "provides": ["adapter:flag_change"]
     },
@@ -352,7 +356,7 @@
           "data": {"title": "MAP_CAPTION", "amount": "", "picture": ""}
         },
         {
-          "capability": "card_wages", "interface": "salary", "nodes": ["@reading-card"],
+          "capability": "card_wages", "set": "legacy", "interface": "salary", "nodes": ["@reading-card"],
           "data": {"title": "MAIN_WINDOW_CAPTION", "amount": "INFO_TEXT3", "picture": ""}
         },
         {
@@ -379,6 +383,7 @@
     },
     {
       "file": "interface/touch/lineages/legacy/goods_sections.c",
+      "set": "legacy",
       "requires": ["fn:GoodsPictureDrawn/4", "var:GameInterface"],
       "provides": ["adapter:goods_sections"]
     },
@@ -420,6 +425,7 @@
     },
     {
       "file": "interface/touch/lineages/legacy/tradebook.c",
+      "set": "legacy",
       "provides": ["adapter:tradebook"],
       "binds": [
         {
@@ -472,6 +478,7 @@
     },
     {
       "file": "interface/touch/lineages/legacy/skill_post.c",
+      "set": "legacy",
       "requires": ["fn:GetSkillOfficerPost/1"],
       "provides": ["adapter:skill_post"]
     },
@@ -583,6 +590,7 @@
     },
     {
       "file": "interface/touch/lineages/legacy/musket.c",
+      "set": "legacy",
       "requires": ["fn:IsMushketItem/1"],
       "provides": ["adapter:musket"]
     },
@@ -598,6 +606,7 @@
       "binds": [
         {
           "capability": "items",
+          "set": "legacy",
           "interface": "items",
           "nodes": [
             ["TITLE", "heading"], ["TABLE_ITEMS", "choice", true], ["EQUIP_BUTTON", "button", true],
@@ -747,6 +756,7 @@
     },
     {
       "file": "interface/touch/lineages/legacy/ship_change.c",
+      "set": "legacy",
       "requires": ["fn:IsShipChangeOffered/1"],
       "provides": ["adapter:ship_change"]
     },
@@ -833,7 +843,9 @@
     {
       "file": "interface/touch/lineages/cl/records.c", "set": "caribbean_legend",
       "replaces": "interface/touch/lineages/legacy/records.c", "provides": ["adapter:records"],
-      "requires": ["var:PlayerProfile", "fn:GetClampedSaveName/2", "fn:XI_ConvertString/1"]
+      "requires": [
+        "var:PlayerProfile", "fn:GetClampedSaveName/2", "fn:XI_ConvertString/1", "fn:GetSaveDataString/2"
+      ]
     },
     {
       "file": "interface/touch/lineages/cl/title.c",
@@ -882,6 +894,7 @@
     },
     {
       "file": "interface/touch/lineages/legacy/alchemy.c",
+      "set": "legacy",
       "requires": [
         "fn:AlchemyBatches/2", "fn:AlchemyMinutes/1", "fn:AlchemyMake/2", "fn:GetItemIndex/1", "fn:GetConvertStr/2",
         "fn:GetCharacterFreeItem/2", "fn:GetMainCharacter/0", "var:Items", "var:NullCharacter"
@@ -1228,6 +1241,7 @@
       "provides": ["adapter:map_facts"],
       "requires": ["var:BattleInterface"]
     },
+    {"file": "interface/android_autosave.c", "uses": ["adapter:records"]},
     {
       "file": "interface/touch/lineages/legacy/goods_order.c",
       "requires": [
@@ -1382,6 +1396,7 @@
     },
     {
       "file": "interface/touch/screens/hero/tradebook.c",
+      "set": "legacy",
       "uses": ["adapter:tradebook"],
       "screens": [{"capability": "tradebook", "component": "s-tradebook"}]
     },
@@ -1447,6 +1462,7 @@
     },
     {
       "file": "interface/touch/screens/alchemy.c",
+      "set": "legacy",
       "uses": ["adapter:alchemy"],
       "screens": [{"capability": "alchemy", "component": "s-alchemy"}]
     },

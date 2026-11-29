@@ -61,7 +61,7 @@ string AndroidAutosaveRecord()
 void AndroidAutosaveWrite(string cause)
 {
 	string saveName = "SAVE\" + PlayerProfile.name + "\" + AndroidAutosaveRecord();
-	string saveData = GetSaveDataString(GetCurLocationName());
+	string saveData = TouchAdpRecords_Autosave(GetCurLocationName());
 	// The engine takes the thumbnail from the last rendered frame when SaveGame asks for it.
 	CreateScreenShoter();
 	// Flag 0: the handler must be live now, not from the next frame.

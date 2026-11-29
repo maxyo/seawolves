@@ -193,6 +193,9 @@ std::vector<Segment> Resolved(const SegmentList &list, const std::string &set)
                 throw std::runtime_error("scripts.json set " + (set.empty() ? std::string("(common)") : set) + ": " +
                                          contract + " is provided by both " + first->second + " and " + segment.file);
         segments.push_back(segment);
+        std::erase_if(segments.back().binds, [&](const Segment::Binding &binding) {
+            return !binding.set.empty() && std::ranges::find(chain, binding.set) == chain.end();
+        });
     }
     return segments;
 }
@@ -238,7 +241,7 @@ SegmentList ParseSegments(std::string_view text)
             segment.uses = ParseContracts(entry, "uses", where);
             segment.optional = ParseContracts(entry, "optional", where);
             for (const Json &binding : entry.value("binds", Json::array()))
-                segment.binds.push_back(ParseBinding(binding, sets, where));
+                segment.binds.push_back({ParseBinding(binding, sets, where), binding.value("set", std::string())});
             for (const Json &screen : entry.value("screens", Json::array()))
                 segment.screens.push_back(ParseScreen(screen, sets, segment.file, where));
             segment.set = entry.value("set", std::string());
@@ -255,6 +258,10 @@ SegmentList ParseSegments(std::string_view text)
             throw std::runtime_error(where + ": set " + segment.set +
                                      " is not a game's set (the common one's "
                                      "segments name none)");
+        for (const Segment::Binding &binding : segment.binds)
+            if (!binding.set.empty() && (!parsed.sets.contains(binding.set) || binding.set == common))
+                throw std::runtime_error(where + " binding " + binding.window.capability + ": set " + binding.set +
+                                         " is not a game's set");
         if (!segment.replaces.empty())
         {
             const std::vector<std::string> bases =
@@ -268,6 +275,16 @@ SegmentList ParseSegments(std::string_view text)
         }
         segments.push_back(std::move(segment));
     }
+    // A screen takes its window from a binding: one no segment binds in any set is a defect of the list.
+    std::unordered_set<std::string> bound;
+    for (const Segment &segment : segments)
+        for (const Segment::Binding &binding : segment.binds)
+            bound.insert(binding.window.capability);
+    for (const Segment &segment : segments)
+        for (const storm::ui::ScriptScreen &screen : segment.screens)
+            if (screen.interface.empty() && !bound.contains(screen.capability))
+                throw std::runtime_error("scripts.json segment " + segment.file + " screen " + screen.capability +
+                                         ": no segment binds it");
     Resolved(parsed, common);
     for (const auto &[name, base] : parsed.sets)
         Resolved(parsed, name);
@@ -404,6 +421,10 @@ void Attacher::Attach(storm::script::Program &program)
         spdlog::error("UI script {} is off: {}; its screens ({}) are not drawn by scripts", segment.file, reason,
                       names.empty() ? "none" : names);
     };
+    std::unordered_set<std::string> in_set; // the capabilities the running set binds
+    for (const Segment &segment : segments_)
+        for (const Segment::Binding &binding : segment.binds)
+            in_set.insert(binding.window.capability);
     for (const Segment &segment : segments_)
     {
         std::string reason;
@@ -446,7 +467,9 @@ void Attacher::Attach(storm::script::Program &program)
                              contract);
             optional.children.push_back({contract.substr(8), provided ? "1" : "0", {}});
         }
-        for (auto binding : segment.binds)
+        for (Segment::Binding listed : segment.binds)
+        {
+            storm::ui::ScriptScreen &binding = listed.window;
             if (const std::string unmet = Unbound(surface, binding); unmet.empty())
             {
                 if (!optional.children.empty())
@@ -455,11 +478,14 @@ void Attacher::Attach(storm::script::Program &program)
             }
             else
                 spdlog::error("UI script {}: binding {} is off: {}", segment.file, binding.capability, unmet);
+        }
         for (storm::ui::ScriptScreen screen : segment.screens)
         {
             if (screen.interface.empty())
             {
                 const auto bound = bindings.find(screen.capability);
+                if (bound == bindings.end() && !in_set.contains(screen.capability))
+                    continue; // a window this set's games do not have
                 if (bound == bindings.end())
                 {
                     spdlog::error("UI script {}: screen {} has no binding from an attached adapter; not drawn by "

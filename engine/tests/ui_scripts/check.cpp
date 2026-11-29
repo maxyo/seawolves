@@ -424,14 +424,16 @@ std::unique_ptr<storm::ui::ComponentSpec> PackScreen(const char *folder)
     throw std::runtime_error(std::string("the pack has no s-") + folder);
 }
 
-// The capabilities of the screens the pack's list declares for the common set, in its order: on the fixture game every
-// one attaches (a game's set lists the screens of windows only that game has).
+// The capabilities of the screens the pack's list declares for the fixture game's set (legacy) and the common one, in
+// its order: on the fixture game every one attaches (another game's set lists the screens of windows only it has).
 std::vector<std::string> PackCapabilities()
 {
     std::vector<std::string> capabilities;
     const Json list = Json::parse(PackList());
     for (const Json &segment : list.at("segments"))
-        for (const Json &screen : segment.contains("set") ? Json::array() : segment.value("screens", Json::array()))
+        for (const Json &screen : segment.value("set", std::string("legacy")) != "legacy"
+                                      ? Json::array()
+                                      : segment.value("screens", Json::array()))
             capabilities.push_back(screen.at("capability"));
     return capabilities;
 }
@@ -670,9 +672,12 @@ TEST_CASE("the running game's adapter set decides the adapters once; its segment
 TEST_CASE("requirements check a window and choose nothing: a segment that fails them is off with its screens")
 {
     Log log;
-    Vm vm(List(R"({"file": "interface/test/provider_one.c", "requires": ["fn:Missing/0"], "provides": ["adapter:test"]},
+    Vm vm(List(R"({"file": "interface/test/provider_one.c", "requires": ["fn:Missing/0"], "provides": ["adapter:test"],
+                   "binds": [{"capability": "test", "interface": "tavernwait", "nodes": [["OK_BTN", "button"]]}]},
                   {"file": "interface/test/user.c", "uses": ["adapter:test"],
                    "screens": [{"capability": "test", "component": "s-rest"}]},
+                  {"file": "interface/test/inside.c", "provides": ["adapter:inside"], "requires": ["fn:Missing/0"],
+                   "binds": [{"capability": "unbound", "interface": "tavernwait", "nodes": [["OK_BTN", "button"]]}]},
                   {"file": "interface/test/refer.c", "screens": [{"capability": "unbound", "component": "s-rest"}]})"));
     vm.Start();
     CHECK_FALSE(vm.Loaded("interface/test/provider_one.c"));
@@ -682,6 +687,38 @@ TEST_CASE("requirements check a window and choose nothing: a segment that fails 
     CHECK(log.Has("UI script interface/test/user.c is off: adapter:test: no attached script provides it"));
     CHECK(log.Has("UI script interface/test/refer.c: screen unbound has no binding from an attached adapter"));
     CHECK(log.Has("capabilities offered: none; missing: test, unbound"));
+}
+
+TEST_CASE("a binding of a game's set binds only there; a screen the running set binds nowhere is not offered, unsaid")
+{
+    const auto list = [](const std::string &set) {
+        return R"({"sets": {"base": {}, "legacy": {"base": "base"}, "other": {"base": "base"}}, "segments": [
+                     {"file": "interface/touch/core/core.c", "core": true},
+                     {"file": "interface/test/provider_two.c", "provides": ["adapter:test"], "binds": [
+                         {"capability": "test", "interface": "tavernwait", "nodes": [["OK_BTN", "button", true]]},
+                         {"capability": "own", "set": ")" +
+               set + R"(", "interface": "tavernwait", "nodes": [["OK_BTN", "button", true]]}]},
+                     {"file": "interface/test/user.c", "uses": ["adapter:test"], "screens": [
+                         {"capability": "test", "component": "s-rest"}, {"capability": "own", "component": "s-rest"}]}]})";
+    };
+    {
+        // Another game's window: the fixture game (legacy) is not offered its screen, and nothing is said of it.
+        Log log;
+        Vm vm(list("other"));
+        vm.Start();
+        REQUIRE(vm.screens.size() == 1);
+        CHECK(vm.screens[0].capability == "test");
+        CHECK_FALSE(log.Has("screen own"));
+        CHECK(log.Has("capabilities offered: test; missing: none"));
+    }
+    {
+        Log log;
+        Vm vm(list("legacy"));
+        vm.Start();
+        REQUIRE(vm.screens.size() == 2);
+        CHECK(vm.screens[1].capability == "own");
+        CHECK(vm.screens[1].interface == "tavernwait");
+    }
 }
 
 TEST_CASE("a binding the game cannot give is off alone; bindings share named node sets")
@@ -770,6 +807,12 @@ TEST_CASE("the segment list is checked when it is read")
     CHECK_THROWS_WITH(ParseSegments(R"({"segments": [{"file": "a.c", "binds": [{"capability": "c", "interface": "i",
                       "nodes": ["@none"]}]}]})"),
                       Catch::Contains("no node set @none"));
+    CHECK_THROWS_WITH(ParseSegments(R"({"sets": {"base": {}}, "segments": [{"file": "a.c", "binds": [
+                                         {"capability": "c", "set": "base", "interface": "i", "nodes": []}]}]})"),
+                      Catch::Contains("binding c: set base is not a game's set"));
+    CHECK_THROWS_WITH(ParseSegments(R"({"segments": [{"file": "a.c", "screens": [{"capability": "c",
+                      "component": "s-c"}]}]})"),
+                      Catch::Contains("scripts.json segment a.c screen c: no segment binds it"));
     CHECK_THROWS_WITH(ParseSegments(R"({"segments": [{"file": "a.c", "screens": [{"capability": "c"}]}]})"),
                       Catch::Contains("scripts.json segment a.c"));
     CHECK(ParseSegments(PackList()).segments.size() == Json::parse(PackList()).at("segments").size());

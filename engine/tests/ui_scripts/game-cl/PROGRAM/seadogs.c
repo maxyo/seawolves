@@ -79,6 +79,12 @@ int GetCharacterLoyality(ref chr)
 }
 
 // The quick record's name: the text with its number when it has one.
+// Caribbean Legend's description of a save (interface.c): the label and the kind of save.
+string GetSaveDataString(string label, string type)
+{
+	return label + " " + type;
+}
+
 string GetClampedSaveName(string text, int number)
 {
 	if (number > 0) return text + " " + number;
