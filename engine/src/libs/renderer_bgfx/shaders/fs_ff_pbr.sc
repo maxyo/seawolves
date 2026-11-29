@@ -108,7 +108,7 @@ void main()
         if (code < 1.5 ? noise >= code : noise < code - 2.0)
             albedo.a = 0.0;
     }
-    vec3 base = albedo.rgb * albedo.rgb; // gamma 2.0, as every target (fx_common.sh)
+    vec3 base = fxSrgbDecode(albedo.rgb);
 
     vec3 N = Ng;
 #ifdef FX_LIGHT_NORMALMAP
