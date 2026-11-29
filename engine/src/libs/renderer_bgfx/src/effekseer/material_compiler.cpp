@@ -414,7 +414,6 @@ std::vector<ContainerUniform> container_uniforms(const Stage &stage, MaterialBac
 std::optional<std::string> check(const std::string &vs, const std::string &fs, MaterialBackend backend,
                                  std::vector<uint32_t> &vs_spirv, std::vector<uint32_t> &fs_spirv)
 {
-    init_glslang();
     const bool vulkan = backend == MaterialBackend::Vulkan;
     const EShMessages messages =
         EShMessages(EShMsgDefault | (vulkan ? EShMsgSpvRules | EShMsgVulkanRules : EShMsgDefault));
@@ -450,6 +449,9 @@ std::optional<std::string> check(const std::string &vs, const std::string &fs, M
 std::optional<std::string> compile_program(Effekseer::MaterialFile &file, bool model, MaterialBackend backend,
                                            std::vector<uint8_t> &vs_out, std::vector<uint8_t> &fs_out)
 {
+    // Before the first preprocess: glslang's shared symbol tables come from its process pool only once it exists,
+    // else from this worker thread's, freed with the thread.
+    init_glslang();
     Effekseer::GLSL::ShaderGenerator generator;
     // OpenGL ES 3.0 text without uniform blocks (as Effekseer's GL renderer on GLES 3), the model program instanced.
     const Effekseer::GLSL::ShaderData generated = generator.GenerateShader(
