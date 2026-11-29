@@ -419,6 +419,8 @@ with zipfile.ZipFile(unsigned, 'a', compression=zipfile.ZIP_DEFLATED) as z:
         add_file(z, a.engine_root / 'third_party/licenses' / filename, 'assets/licenses/' + filename)
     # The reader of Caribbean Legend's own saves: zstd's decoder.
     add_file(z, a.engine_root / 'third_party/licenses/zstd-BSD-3-Clause.txt', 'assets/licenses/zstd-BSD-3-Clause.txt')
+    add_file(z, a.engine_root / 'third_party/licenses/libvorbis-BSD-3-Clause.txt',
+             'assets/licenses/libvorbis-BSD-3-Clause.txt')
     if tracy:
         add_file(z, a.engine_root / 'third_party/licenses/Tracy-BSD-3-Clause.txt', 'assets/licenses/Tracy-BSD-3-Clause.txt')
     # FFmpeg (LGPL-2.1+, shared libraries) and the exact configuration it was built with.
