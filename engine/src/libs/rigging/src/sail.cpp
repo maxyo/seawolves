@@ -1,5 +1,8 @@
 #include "sail.h"
 
+#include <algorithm>
+#include <cmath>
+
 #include "core.h"
 
 #include "weather_base.h"
@@ -9,6 +12,7 @@
 #include "shared/battle_interface/msg_control.h"
 #include "shared/mast_msg.h"
 #include "shared/sail_msg.h"
+#include "shared/sail_wind_load.hpp"
 #include "shared/sea_ai/script_defines.h"
 #include "ship_base.h"
 #include "string_compare.hpp"
@@ -553,6 +557,32 @@ void SAIL::Realize(uint32_t Delta_Time)
     }
 }
 
+namespace
+{
+// The wind on one triangle of cloth: the dynamic pressure of the wind's part along the cloth's normal on its area
+// (air 1.225 kg/m^3), and the moment of that force about the hull's forward axis.
+void AddClothWindLoad(SailWindLoad &load, const glm::dvec3 &a, const glm::dvec3 &b, const glm::dvec3 &c,
+                      double share)
+{
+    const glm::dvec3 normal = glm::cross(b - a, c - a);
+    const double twice_area = glm::length(normal);
+    const double wind = glm::length(load.apparent_wind);
+    if (!std::isfinite(twice_area) || twice_area < 1e-6 || !std::isfinite(wind))
+        return;
+    const glm::dvec3 unit = normal / twice_area;
+    const double area = twice_area * std::clamp(share, 0.0, 1.0) * 0.5;
+    const glm::dvec3 arm = (a + b + c) / 3.0 - load.centre;
+    const glm::dvec3 force = unit * (glm::dot(unit, load.apparent_wind) * wind * area * load.pressure * 0.6125);
+    const double moment = glm::dot(glm::cross(arm, force), load.forward);
+    if (!std::isfinite(moment))
+        return;
+    load.area += area;
+    load.moment += moment;
+    load.lever_area += std::max(arm.y, 0.0) * area;
+    load.side_force += force.z * load.forward.x - force.x * load.forward.z;
+}
+} // namespace
+
 uint64_t SAIL::ProcessMessage(MESSAGE &message)
 {
     entid_t tmpEI;
@@ -824,6 +854,33 @@ uint64_t SAIL::ProcessMessage(MESSAGE &message)
             }
         }
         break;
+
+    case MSG_SAIL_WIND_LOAD: // "lip"
+    {
+        const entid_t shipEI = message.EntityID();
+        auto *load = reinterpret_cast<SailWindLoad *>(message.Pointer());
+        for (int gn = 0; gn < groupQuantity; gn++)
+        {
+            if (gdata[gn].bDeleted || !gdata[gn].bYesShip || gdata[gn].shipEI != shipEI)
+                continue;
+            for (int k = 0; k < gdata[gn].sailQuantity; k++)
+            {
+                const SAILONE *sail = slist[gdata[gn].sailIdx[k]];
+                if (sail == nullptr || sail->bDeleted || sail->bFreeSail || sail->bRolling || sail->pMatWorld == nullptr)
+                    continue;
+                // torn cloth takes less wind: all of it once the sail has as many holes as it can show
+                const double share =
+                    1.0 - std::clamp(static_cast<double>(sail->ss.holeCount) / sail->GetMaxHoleCount(), 0.0, 1.0);
+                const auto corner = [&](int i) {
+                    return glm::dvec3(storm::math::transformPoint(*sail->pMatWorld, sail->ss.hardPoints[i]));
+                };
+                AddClothWindLoad(*load, corner(0), corner(1), corner(2), share);
+                if (sail->ss.eSailType != SAIL_TREANGLE)
+                    AddClothWindLoad(*load, corner(1), corner(3), corner(2), share);
+            }
+        }
+    }
+    break;
 
     case MSG_SAIL_GET_PARAMS: // "lip"
     {

@@ -14,6 +14,7 @@
 #include "sea_base.h"
 #include "ship_base.h"
 #include "ship_msg.h"
+#include "ship_physics.hpp"
 #include "hull_waterline.h"
 
 #include <memory>
@@ -153,6 +154,15 @@ class SHIP : public SHIP_BASE
 
     // executed functions
     glm::vec3 ShipRocking(float fDeltaTime);
+
+    // The game's ShipPhysics.json, when it ships one: the hull rides the water through springs and heels in the wind.
+    const storm::ship::ShipPhysicsSettings *physics_ = nullptr;
+    storm::ship::TrackedValue heave_, pitch_, roll_;
+    storm::ship::HeelState heel_;
+    bool waves_tracked_ = false;
+    bool restore_heel_ = false; // a loaded save's heel comes from Ship.WindHeelState
+    glm::vec3 RideWaves(float fDeltaTime);
+    void HeelInWind(float fDeltaTime);
     BOOL ApplyStrength(float dtime, BOOL bCollision);
     BOOL CalculateNewSpeedVector(glm::vec3 *Speed, glm::vec3 *Rotate);
     void CalculateImmersion(); //

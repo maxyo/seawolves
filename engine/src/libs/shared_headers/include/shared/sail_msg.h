@@ -9,6 +9,7 @@
 #define MSG_SAIL_CHECK 40023           // "liii" (msg_code, ship_id, newHost_id, newModel_id)
 #define MSG_SAIL_GET_PARAMS 40024      // "lip" (msg_code, ship_id, &maxSpeed)
 #define MSG_SAIL_MAST_PROCESSING 40025 // "ll" (msg_code, charIdx)
+#define MSG_SAIL_WIND_LOAD 40026       // "lip" (msg_code, ship_id, SailWindLoad*): sail_wind_load.hpp
 // get the maximum speed factor for the ship
 #define MSG_SAIL_GET_SPEED 40002
 // raise / remove sails

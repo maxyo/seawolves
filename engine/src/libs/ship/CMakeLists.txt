@@ -4,3 +4,5 @@ STORM_SETUP(
     DEPENDENCIES collide core geometry island location model sea sea_ai particles renderer sound_service
 )
 
+include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/nlohmann_json.cmake")
+target_link_libraries(ship PRIVATE nlohmann_json::nlohmann_json)

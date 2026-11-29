@@ -3,6 +3,7 @@
 #include <platform/android_haptics.hpp>
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <stdexcept>
@@ -18,18 +19,56 @@
 #include "storm/render/shadow_casters.hpp"
 #include "shared/messages.h"
 #include "shared/sail_msg.h"
+#include "shared/sail_wind_load.hpp"
 #include "shared/sea_ai/script_defines.h"
 #include "shared/sound.h"
 #include "ship_lights.h"
 #include "sea_script_protocol.hpp"
 #include "ship_script_protocol.hpp"
 #include "track.h"
+#include "v_file_service.h"
 
 CREATE_CLASS(SHIP)
 
 CREATE_CLASS(ShipLights)
 
 CREATE_CLASS(ShipTracks)
+
+namespace
+{
+// Read once per process, as the engine of the game that ships it reads it at start.
+const storm::ship::ShipPhysicsSettings *GameShipPhysics()
+{
+    static const std::optional<storm::ship::ShipPhysicsSettings> settings =
+        []() -> std::optional<storm::ship::ShipPhysicsSettings> {
+        constexpr const char *file = "resource\\ini\\ShipPhysics.json";
+        if (!fio->_FileOrDirectoryExists(file))
+            return std::nullopt;
+        char *data = nullptr;
+        uint32_t size = 0;
+        if (!fio->LoadFile(file, &data, &size))
+        {
+            spdlog::error("Ship physics: {} cannot be read; that physics runs with its defaults", file);
+            return storm::ship::ShipPhysicsSettings{};
+        }
+        const std::unique_ptr<char[]> owned(data);
+        std::string error;
+        auto parsed = storm::ship::ParseShipPhysics(std::string_view(data, size), error);
+        if (!parsed)
+        {
+            spdlog::error("Ship physics: {}: {}; that physics runs with its defaults", file, error);
+            return storm::ship::ShipPhysicsSettings{};
+        }
+        spdlog::info("Ship physics: {} (heel up to {} deg, roll up to {} deg, wind heel {}, gusts {})", file,
+                     parsed->maximum_heel, parsed->maximum_roll, parsed->wind_heel, parsed->gusts);
+        return parsed;
+    }();
+    return settings ? &*settings : nullptr;
+}
+
+constexpr double kDegree = 0.017453292519943295;
+constexpr float kWaveTiltLimit = 0.45f; // radians, the most the water plane tilts the hull
+} // namespace
 
 VRenderer *SHIP::pRS = nullptr;
 SEA_BASE *SHIP::pSea = nullptr;
@@ -192,6 +231,7 @@ void SHIP::LoadServices()
         pSea = static_cast<SEA_BASE *>(core.GetEntityPointer(sea_id));
 
     FirePlace::eidSound = core.GetEntityId("sound");
+    physics_ = GameShipPhysics();
 }
 
 glm::vec3 SHIP::ShipRocking(float fDeltaTime)
@@ -204,6 +244,8 @@ glm::vec3 SHIP::ShipRocking(float fDeltaTime)
 
     if (!pSea)
         return vAng;
+    if (physics_)
+        return RideWaves(fDeltaTime);
 
     auto vAng2 = State.vAng;
 
@@ -280,6 +322,107 @@ glm::vec3 SHIP::ShipRocking(float fDeltaTime)
     vAng2.z = -fAng / 3.0f;
 
     return vAng + Min(fRockingAZ * fDelta, 1.0f) * (vAng2 - vAng);
+}
+
+// The water plane under the hull is fitted to 6 x 6 heights of the sea; the height and the two tilts follow it
+// through springs that a heavier, longer hull answers slower (Rocking.y and Rocking.az set how lively).
+glm::vec3 SHIP::RideWaves(float fDeltaTime)
+{
+    using namespace storm::ship;
+    std::array<std::array<float, 6>, 6> heights{};
+    const float fCos = cosf(State.vAng.y), fSin = sinf(State.vAng.y);
+    for (int ix = 0; ix < 6; ix++)
+        for (int iz = 0; iz < 6; iz++)
+        {
+            auto xx = (static_cast<float>(ix) * 0.2f - 0.5f) * State.vBoxSize.x;
+            auto zz = (static_cast<float>(iz) * 0.2f - 0.5f) * State.vBoxSize.z;
+            RotateAroundY(xx, zz, fCos, fSin);
+            heights[ix][iz] = pSea->WaveXZ(xx + State.vPos.x + fXOffset, zz + State.vPos.z + fZOffset);
+            ShipPoints[ix][iz].fY = heights[ix][iz];
+        }
+    const WaterPlane plane = FitWaterPlane(heights, State.vBoxSize.x, State.vBoxSize.z);
+    const double pitch = std::clamp(-std::atan(plane.slope_z), -double{kWaveTiltLimit}, double{kWaveTiltLimit});
+    const double roll = std::clamp(std::atan(plane.slope_x), -double{kWaveTiltLimit}, double{kWaveTiltLimit});
+    if (!waves_tracked_)
+    {
+        ResetTracked(heave_, fRockingY > 0.0f && plane.valid ? plane.height : State.vPos.y);
+        ResetTracked(pitch_, fRockingAZ > 0.0f && plane.valid ? pitch : State.vAng.x);
+        ResetTracked(roll_, fRockingAZ > 0.0f && plane.valid ? roll : State.vAng.z);
+        waves_tracked_ = true;
+    }
+    const double size = std::clamp(std::sqrt(std::max(State.vBoxSize.z, 1.0f) * 0.025), 0.65, 1.75);
+    const double heave_rate =
+        std::sqrt(2.0 * std::clamp(fRockingY, 0.0f, 1.0f)) / size * physics_->heave_response;
+    const double tilt_rate =
+        std::sqrt(20.0 * std::clamp(fRockingAZ, 0.0f, 1.0f)) / size * physics_->angular_response;
+    // without a plane the hull holds where it is
+    Track(heave_, plane.valid ? plane.height : heave_.value, fDeltaTime, heave_rate, physics_->heave_acceleration);
+    Track(pitch_, plane.valid ? pitch : pitch_.value, fDeltaTime, tilt_rate, physics_->angular_acceleration);
+    Track(roll_, plane.valid ? roll : roll_.value, fDeltaTime, tilt_rate, physics_->angular_acceleration);
+    State.vPos.y = static_cast<float>(heave_.value);
+    return glm::vec3(static_cast<float>(pitch_.value), State.vAng.y, static_cast<float>(roll_.value));
+}
+
+// The sails' moment about the hull's forward axis against the righting moment of the hull, as far as the wind's
+// course lets it heel; the roll is the waves' roll, the heel and the lean into a turn.
+void SHIP::HeelInWind(float fDeltaTime)
+{
+    using namespace storm::ship;
+    const HeelBody body = HeelBodyFor(State.fWeight, State.vBoxSize.x, *physics_);
+    if (restore_heel_)
+    {
+        restore_heel_ = false;
+        if (ATTRIBUTES *saved = GetACharacter()->FindAClass(GetACharacter(), "Ship.WindHeelState");
+            saved && saved->GetAttributeAsDword("Version", 0) == 1)
+        {
+            const double limit = std::clamp(physics_->maximum_heel * kDegree, kDegree, 60.0 * kDegree);
+            heel_.angle = std::clamp(static_cast<double>(saved->GetAttributeAsFloat("Angle", 0.0f)), -limit, limit);
+            heel_.velocity = saved->GetAttributeAsFloat("Velocity", 0.0f);
+            heel_.moment = std::clamp(static_cast<double>(saved->GetAttributeAsFloat("Moment", 0.0f)),
+                                      -std::sin(limit) * body.stiffness, std::sin(limit) * body.stiffness);
+            ResetTracked(roll_, saved->GetAttributeAsFloat("WaveRoll", static_cast<float>(roll_.value)));
+        }
+    }
+    SailWindLoad load;
+    load.pressure = physics_->sail_pressure;
+    double factor = 0.0;
+    if (physics_->wind_heel)
+    {
+        const auto wind = storm::render::SceneWind();
+        const double speed =
+            std::max(wind.speed * (physics_->gusts ? wind.gust : 1.0f), 0.0f) * double{physics_->wind_scale};
+        const double ay = State.vAng.y, ax = State.vAng.x;
+        const double forward_speed = KNOTS2METERS(bSetFixed ? fFixedSpeed : State.vSpeed.z);
+        const double side_speed = KNOTS2METERS(State.vSpeed.x);
+        const glm::dvec2 velocity(std::sin(ay) * forward_speed + std::cos(ay) * side_speed,
+                                  std::cos(ay) * forward_speed - std::sin(ay) * side_speed);
+        load.apparent_wind = glm::dvec3(wind.dir.x * speed - velocity.x, 0.0, wind.dir.y * speed - velocity.y);
+        load.forward = glm::dvec3(std::sin(ay) * std::cos(ax), -std::sin(ax), std::cos(ay) * std::cos(ax));
+        const double draft =
+            std::clamp(double{State.fShipImmersion + SP.fWaterLine}, 0.1, std::max(double{State.vBoxSize.x}, 0.1));
+        load.centre = glm::dvec3(State.vPos.x + fXOffset, State.vPos.y - draft * 0.5, State.vPos.z + fZOffset);
+        const glm::dvec2 across(load.apparent_wind.x, load.apparent_wind.z), along(load.forward.x, load.forward.z);
+        if (glm::length(across) >= 1e-6 && glm::length(along) >= 1e-6)
+        {
+            const glm::dvec2 a = glm::normalize(across), b = glm::normalize(along);
+            const double angle = std::atan2(std::abs(a.x * b.y - b.x * a.y), std::abs(glm::dot(a, b))) / kDegree;
+            factor = WindCourseFactor(angle, *physics_);
+        }
+        core.Send_Message(sail_id, "lip", MSG_SAIL_WIND_LOAD, GetId(), &load);
+    }
+    StepHeel(heel_, load.moment, fDeltaTime, body, physics_->maximum_heel * kDegree, factor);
+    const double lean = std::clamp(State.vRotate.y, -0.25f, 0.25f);
+    const double roll_limit = physics_->maximum_roll * kDegree;
+    State.vAng.z = static_cast<float>(std::clamp(lean + heel_.angle + roll_.value, -roll_limit, roll_limit));
+
+    ATTRIBUTES *state = GetACharacter()->FindAClass(GetACharacter(), "Ship.WindHeelState");
+    if (!state)
+        state = GetACharacter()->CreateSubAClass(GetACharacter(), "Ship.WindHeelState");
+    state->SetAttributeUseDword("Version", 1);
+    state->SetAttributeUseFloat("Angle", static_cast<float>(heel_.angle));
+    state->SetAttributeUseFloat("Velocity", static_cast<float>(heel_.velocity));
+    state->SetAttributeUseFloat("Moment", static_cast<float>(heel_.moment));
+    state->SetAttributeUseFloat("WaveRoll", static_cast<float>(roll_.value));
 }
 
 BOOL SHIP::CalculateNewSpeedVector(glm::vec3 *Speed, glm::vec3 *Rotate)
@@ -412,6 +555,8 @@ BOOL SHIP::Move(uint32_t DeltaTime, BOOL bCollision)
     if (!bCollision && !isDead())
     {
         State.vAng = ShipRocking(dtime);
+        if (physics_ && pSea)
+            HeelInWind(dtime);
     }
 
     // Update position
@@ -646,7 +791,7 @@ void SHIP::Execute(uint32_t DeltaTime)
 
     Move(DeltaTime, false);
 
-    if (!isDead())
+    if (!isDead() && !physics_) // the physics of ShipPhysics.json leans into the turn in HeelInWind
     {
         auto fRotate = State.vRotate.y;
         if (fRotate > 0.25f)
@@ -2115,6 +2260,7 @@ void SHIP::Load(CSaveLoad *pSL)
     iShipPriorityExecute = pSL->LoadLong();
     fGravity = pSL->LoadFloat();
     fSailState = pSL->LoadFloat();
+    restore_heel_ = true;
 
     Mount(pAShip);
 
