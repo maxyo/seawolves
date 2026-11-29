@@ -426,6 +426,12 @@ State Evaluate(const Inputs &in)
     const int h0 = std::min(int(h), 23), h1 = (h0 + 1) % 24;
     const float f = h - float(h0);
     s.hour = h;
+    {
+        const PeriodMix m = MixPeriods(in.time_of_day.transition_hours, h);
+        s.periods = {};
+        s.periods[size_t(m.from)] += 1.0f - m.t;
+        s.periods[size_t(m.to)] += m.t;
+    }
     s.sky = in.sky;
     s.sea = in.sea;
 

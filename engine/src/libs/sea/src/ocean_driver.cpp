@@ -24,6 +24,8 @@ void Driver::Layout(int cascades, int size, const SeaInput &keys)
     keys_ = keys;
     ease_ = 1.0;
     built_.reset();
+    foam_.clear();
+    foam_time_ = clock_;
     for (auto &moments : moments_)
         moments.assign(layout.size(), {});
     // The first frame reads a field made now.
@@ -37,7 +39,11 @@ void Driver::Run(std::optional<SeaInput> build)
     Field &next = *fields_[1 - current_];
     std::vector<std::vector<uint64_t>> &moments = moments_[1 - current_];
     const double time = clock_;
-    worker_.Start([this, &next, &moments, time, build = std::move(build)] {
+    const std::optional<Whitecaps> caps =
+        keys_.fft && next.Layout().size() > kFftMainCascade ? keys_.fft->whitecaps : std::nullopt;
+    const double foam_dt = std::max(time - foam_time_, 0.0);
+    foam_time_ = time;
+    worker_.Start([this, &next, &moments, time, caps, foam_dt, build = std::move(build)] {
         const auto start = std::chrono::steady_clock::now();
         try
         {
@@ -45,6 +51,12 @@ void Driver::Run(std::optional<SeaInput> build)
                 next.UpdateCascade(c, time, *transforms_[c]);
                 PackSlopeMoments(next.Slopes(c), next.Layout()[c].size, moments[c]);
             });
+            if (caps)
+            {
+                WhitecapSource(next, kFftMainCascade, *caps, foam_source_);
+                AccumulateWhitecaps(foam_source_, *caps, foam_dt, foam_);
+                next.SetFoam(kFftMainCascade, foam_);
+            }
             if (build)
                 built_ = BuildSea(*build, next.Layout());
         }

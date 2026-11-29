@@ -278,6 +278,27 @@ glm::vec3 Field::Offset(float x, float z, size_t cascades) const
     return Point(x, z, cascades).offset;
 }
 
+glm::vec3 Field::CascadeOffset(size_t cascade, float x, float z) const
+{
+    SurfacePoint point;
+    Sample(cascade, x, z, point);
+    return point.offset;
+}
+
+void Field::SetFoam(size_t cascade, const std::vector<float> &foam)
+{
+    std::vector<Displacement> &out = samples_[cascade];
+    std::vector<uint64_t> &halves = sample_halves_[cascade];
+    if (foam.size() != out.size())
+        throw std::invalid_argument("sea: foam for another cascade size");
+    for (size_t i = 0; i < out.size(); i++)
+    {
+        const uint16_t half = storm::HalfFromFloat(foam[i]);
+        halves[i] = (halves[i] & 0x0000ffffffffffffull) | static_cast<uint64_t>(half) << 48;
+        out[i].foam = storm::FloatFromHalf(half);
+    }
+}
+
 glm::vec2 Field::StillPoint(float x, float z, size_t cascades) const
 {
     glm::vec2 p(x, z);

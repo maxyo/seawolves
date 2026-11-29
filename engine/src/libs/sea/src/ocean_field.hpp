@@ -13,10 +13,10 @@
 namespace storm::sea::ocean
 {
 // One sample of a cascade: the height (y) and horizontal displacement (x, z) in metres of the grid point
-// (x, y) * patch / size of the still water.
+// (x, y) * patch / size of the still water, and the whitecaps' foam there (0..1; SetFoam).
 struct Displacement
 {
-    float dx = 0.0f, h = 0.0f, dz = 0.0f, unused = 0.0f;
+    float dx = 0.0f, h = 0.0f, dz = 0.0f, foam = 0.0f;
 };
 
 // A cascade's slopes at a sample, per metre, by central differences of its displacement: the height's along x and z
@@ -76,8 +76,8 @@ class Field
     {
         return samples_[cascade];
     }
-    // The samples as the vertex shader's texture holds them: four half floats a sample (dx, h, dz, 0), exactly the
-    // values Samples() holds (UpdateCascade rounds them so).
+    // The samples as the vertex shader's texture holds them: four half floats a sample (dx, h, dz, foam), exactly the
+    // values Samples() holds (UpdateCascade and SetFoam round them so).
     const std::vector<uint64_t> &SampleHalves(size_t cascade) const
     {
         return sample_halves_[cascade];
@@ -95,8 +95,13 @@ class Field
     float Lowest() const;
     float Highest() const;
 
+    // A cascade's foam per sample (ocean_foam.hpp), into its samples and their half floats' fourth channel.
+    void SetFoam(size_t cascade, const std::vector<float> &foam);
+
     // The first `cascades` cascades' displacement of the still water's point (x, z), bilinear between samples.
     glm::vec3 Offset(float x, float z, size_t cascades) const;
+    // One cascade's displacement of that point.
+    glm::vec3 CascadeOffset(size_t cascade, float x, float z) const;
     SurfacePoint Point(float x, float z, size_t cascades) const;
     // The height of the surface over (x, z) and its unit normal: the displaced point that lands there.
     float Height(float x, float z, size_t cascades, glm::vec3 *normal = nullptr) const;

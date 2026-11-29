@@ -325,15 +325,21 @@ TEST_CASE("texture library")
 
 TEST_CASE("fft sea settings")
 {
-    Report report;
-    const FftSeaSettings sea = ParseFftSeaSettings(R"({
-        "fft_wind_speed": 12, "appearance": {},
-        "simulation": {
+    const std::string look = R"("foam_color": [0.5, 0.5, 0.5], "foam_brightness": 0.8, "foam_roughness": 0.4,
+                                "sea_foam_opacity": 0.6, "deep_color": [0, 0, 0])";
+    const std::string appearance = R"("appearance": {"dawn": {)" + look + R"(}, "day": {)" + look +
+                                   R"(}, "sunset": {)" + look + R"(}, "night": {)" + look + "}}";
+    const std::string caps = R"("fft_sea_foam_enabled": true, "fft_sea_foam_threshold": 0.3,
+        "fft_sea_foam_softness": 0.2, "fft_sea_foam_strength": 0.5, "fft_sea_foam_source": 1.5,
+        "fft_sea_foam_generation": 5, "fft_sea_foam_decay": 1.5, "fft_foam_pattern_world_size": 3,
+        "fft_foam_cutoff": 0.25, "fft_foam_softness": 0.9, "fft_foam_fade_start": 80, "fft_foam_fade_end": 200)";
+    const std::string simulation = R"("fft_wind_speed": 12, "simulation": {
             "micro": {"size": 10, "speed": 1.5, "intensity": 0.5, "spatialScale": 0.5, "choppiness": 3},
             "main": {"size": 100, "speed": 0.5, "intensity": 1, "spatialScale": 2, "choppiness": 1},
             "macro": {"size": 400, "speed": 0.25, "intensity": 2, "spatialScale": 4, "choppiness": 0.5},
-            "mainWarpStrength": 3, "mainWarpWorldSize": 40, "nearCascadeArea": 1}})",
-                                                   report);
+            "mainWarpStrength": 3, "mainWarpWorldSize": 40, "nearCascadeArea": 1})";
+    Report report;
+    const FftSeaSettings sea = ParseFftSeaSettings("{" + simulation + ", " + appearance + ", " + caps + "}", report);
     CHECK(report.ok());
     CHECK(sea.wind_speed == 12.0f);
     CHECK(sea.micro.choppiness == 3.0f);
@@ -341,8 +347,20 @@ TEST_CASE("fft sea settings")
     CHECK(sea.macro.size == 400.0f);
     CHECK(sea.macro.speed == 0.25f);
     CHECK(sea.main_warp_world_size == 40.0f);
-    CHECK(report.unknown_keys == std::vector<std::string>{"$.appearance", "$.simulation.nearCascadeArea"});
+    REQUIRE(sea.whitecaps);
+    CHECK(sea.whitecaps->generation == 5.0f);
+    CHECK(sea.whitecaps->fade_end == 200.0f);
+    CHECK(sea.appearance[kSunset].foam_roughness == 0.4f);
+    CHECK(sea.appearance[kNight].foam_color[1] == 0.5f);
+    CHECK(report.unknown_keys.size() == 5); // nearCascadeArea and each period's deep_color
 
+    Report off;
+    CHECK_FALSE(ParseFftSeaSettings("{" + simulation + ", " + appearance + R"(, "fft_sea_foam_enabled": false})", off)
+                    .whitecaps);
+    CHECK(off.ok());
+    Report partial;
+    ParseFftSeaSettings("{" + simulation + ", " + appearance + R"(, "fft_sea_foam_enabled": true})", partial);
+    CHECK_FALSE(partial.ok());
     Report broken;
     ParseFftSeaSettings(R"({"fft_wind_speed": 12, "simulation": {"micro": {"size": 0}}})", broken);
     CHECK_FALSE(broken.ok());

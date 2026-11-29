@@ -358,13 +358,36 @@ struct FftCascadeSettings
     float choppiness = 0.0f;
 };
 
+// The sea's whitecaps (fft_sea_foam_*, fft_foam_*): where the main cascade's surface is squeezed (its Jacobian below
+// `threshold`, over `softness`) foam is made, `strength` x `source` of it, building up at `generation` and fading at
+// `decay` per second; drawn above `cutoff` (over `draw_softness`) through a pattern of `pattern_world_size` metres,
+// fading out between `fade_start` and `fade_end` metres from the camera.
+struct FftWhitecapSettings
+{
+    float threshold = 0.0f, softness = 0.0f, strength = 0.0f, source = 0.0f;
+    float generation = 0.0f, decay = 0.0f;
+    float pattern_world_size = 0.0f, cutoff = 0.0f, draw_softness = 0.0f;
+    float fade_start = 0.0f, fade_end = 0.0f;
+};
+
+// One period's look of the sea ("appearance": dawn, day, sunset, night), the keys the sea draws.
+struct FftSeaAppearance
+{
+    Rgb foam_color{};
+    float foam_brightness = 0.0f;
+    float foam_roughness = 0.0f;
+    float sea_foam_opacity = 0.0f;
+};
+
 // INI/FFTSettings.json: the keys the sea models; every other key is reported as unknown.
 struct FftSeaSettings
 {
     FftCascadeSettings macro, main, micro;
-    float main_warp_strength = 0.0f;   // metres the main cascade's sampling is pushed around
-    float main_warp_world_size = 0.0f; // metres of one cell of that push's noise
-    float wind_speed = 0.0f;           // m/s of the wind the spectrum is made for (fft_wind_speed)
+    float main_warp_strength = 0.0f;                     // metres the main cascade's sampling is pushed around
+    float main_warp_world_size = 0.0f;                   // metres of one cell of that push's noise
+    float wind_speed = 0.0f;                             // m/s of the wind the spectrum is made for (fft_wind_speed)
+    std::optional<FftWhitecapSettings> whitecaps;        // all of its keys, or none (fft_sea_foam_enabled false: none)
+    std::array<FftSeaAppearance, kPeriods> appearance{}; // by TimeOfDayPeriod index
 };
 FftSeaSettings ParseFftSeaSettings(std::string_view json, Report &report);
 

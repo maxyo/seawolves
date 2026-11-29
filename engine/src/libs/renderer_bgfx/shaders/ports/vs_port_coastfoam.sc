@@ -42,7 +42,8 @@ void main()
         if (dot(d, d) <= u_vsc[7].z)
         {
             vec3 normal;
-            offset = seaField(xz, 4, normal);
+            float foam;
+            offset = seaField(xz, 4, normal, foam);
         }
         vec3 pos = vec3(xz.x + offset.x, u_vsc[7].w + offset.y, xz.y + offset.z);
         oPos = u_vsc[0] * pos.x + u_vsc[1] * pos.y + u_vsc[2] * pos.z + u_vsc[3];

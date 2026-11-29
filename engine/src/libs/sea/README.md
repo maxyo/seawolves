@@ -62,6 +62,16 @@ layout or a weather set while loading) and the share of sea frames that drew the
   level's mean square less its squared mean is the slope variance a pixel hides; the pixel shader
   (`fs_port_sea2.sc`) adds the cascades' means for the normal and their variances for the roughness of the sun's
   glint (Bruneton et al. 2010), so detail finer than a pixel shades as roughness instead of flickering.
+- Whitecaps, for a game whose FFT settings have them (`fft_sea_foam_*`, `ocean_foam`), as that game's engine makes
+  them: per sample of the main cascade the worker takes the Jacobian determinant of the displaced surface (the main
+  cascade with the finer one's displacement at the same points, central differences), makes foam where it falls
+  below the settings' threshold, and carries the foam on the water from field to field (built up at the settings'
+  generation rate, fading at their decay rate). The foam rides in the fourth channel of the main cascade's samples:
+  the vertex shader reads it with the displacement (no extra fetch) and hands it to the pixel shader, which draws it
+  above the settings' cutoff through the game's own foam pattern (`weather\sea\foam_pattern.dds`, red channel),
+  faded between the settings' distances, at the hour's opacity and in the hour's foam colour darkened by the foam's
+  roughness (the settings' "appearance" per period, blended by the hour's share of each period). A game without
+  them (Sea Dogs: To Each His Own) draws none.
 - Before the vertex shader displaces the sea on a device, the sea checks it there (`storm/render/sea_surface_check`
   of the renderer): a fixed field of the same layout through the same shader code, read back and compared with
   `Field::Point`. Until it passed, and for good when it failed (an error in the log), the CPU displaces the

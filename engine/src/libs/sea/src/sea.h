@@ -11,6 +11,7 @@
 #include "parallel_for.hpp"
 #include "sea_surface_gpu.hpp"
 #include "sea_tree.hpp"
+#include "storm/scene_data/scene_data.hpp"
 #include "wave_focus.hpp"
 
 
@@ -54,7 +55,6 @@ class SEA : public SEA_BASE, private SeaBlockTree
     static SEA *pSea;
 
     float fMaxSeaDistance;
-    float fBumpScale; // the foam texture's tiling (with Sea.FoamUV)
 
     glm::vec3 vWorldOffset;
 
@@ -107,7 +107,10 @@ class SEA : public SEA_BASE, private SeaBlockTree
     uint64_t UploadField();
     float WindDirection() const;
     float WindSpeed() const;
-    static std::optional<storm::sea::ocean::FftSea> LoadFftSettings();
+    static std::optional<storm::scene_data::FftSeaSettings> LoadFftSettings();
+    // The game's FFT settings (nullopt: the sea is made from the Sea2 keys) and their whitecaps' foam pattern.
+    std::optional<storm::scene_data::FftSeaSettings> fft_;
+    int32_t foamPattern_ = -1;
 
     // Where the sea's vertices are displaced. Checking: on the CPU until the GPU surface self-check (sea_surface_check.hpp)
     // has compared the shader's surface with Field::Point on this device; Gpu after it passed; Cpu when it failed or
@@ -147,9 +150,7 @@ class SEA : public SEA_BASE, private SeaBlockTree
     bool bTempFullMode;
     float fTempGridStep, fTempLodScale;
 
-    bool bIniFoamEnable, bFoamEnable;
-    float fFoamV, fFoamK, fFoamUV, fFoamTextureDisturb;
-    int32_t iFoamTexture;
+    int32_t iFoamTexture; // the game's foam texture (the hulls' wakes)
 
     bool HeightField(SeaHeightField &field) const override;
     float WaveXZ(float x, float z, glm::vec3 *pNormal = nullptr) override;

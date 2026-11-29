@@ -13,11 +13,16 @@ $input v_texcoord0, v_texcoord1, v_texcoord4, v_fog, v_foam
 // - the sun's or moon's glint: a GGX microfacet lobe (Walter et al. 2007) whose roughness is the hidden slope
 //   variance and the light's disc, in the sun's colour, or the moon's disc reflected as the game draws it into its
 //   sun road cube (s_cube2): the moon's road peaks at the disc's own colour;
-// - soft edges, the hulls' wakes (sea_wakes.sh) and the game's height foam (technique Sea2_Foam, folded in).
+// - soft edges, the hulls' wakes (sea_wakes.sh);
+// - whitecaps (a game's FFT settings' sea, src/libs/sea ocean_foam): the foam the worker accumulated where the main
+//   cascade's surface is squeezed (v_foam.z), drawn as that game draws it: above a cutoff, through its foam pattern's
+//   red channel, faded with the distance (v_foam.w), at the hour's opacity, in the hour's foam colour darkened by
+//   the foam's roughness (its material brightness, 1 - roughness), over the water and what shows through it.
 #include "port_ps.sh"
 #include "sea_wakes.sh"
 #include "sea_optics.sh"
-SAMPLER2D(s_tex1, 1);     // the game's foam texture (weather\\sea\\pena\\pena.tga)
+SAMPLER2D(s_tex0, 0);     // the whitecaps' foam pattern (a game's weather\\sea\\foam_pattern.dds)
+SAMPLER2D(s_tex1, 1);     // the game's foam texture (weather\\sea\\pena\\pena.tga): the wakes
 SAMPLER2D(s_tex4, 4);     // cascade 0's slope moments (stage 4; the shim names units by their usual stage kind)
 SAMPLER2D(s_cube0, 5);    // cascade 1's (stage 5)
 SAMPLER2D(s_cube1, 6);    // cascade 2's (stage 6)
@@ -31,10 +36,11 @@ SAMPLER2D(s_seaDepth, 14);
 // [4] xyz: actual shim camera forward (row-vector view third column).
 // [5] rgb: the sun's light, w: 1 when the light is the sun (else the moon, in the colour of the sun road cube).
 uniform vec4 u_seaFx[6];
-// u_psc (src/libs/sea/src/sea.cpp): [0] x the game's foam layer drawn; [1..3] cascade 0..2: xy the slope coordinate
-// of the mesh's origin, z the slope coordinates per metre (1 / patch), w < 0: no such cascade; [4] y the foam
-// texture's coordinates per metre, zw its coordinate of the mesh's origin; [5] rgb Sea2.WaterColor, w Reflection;
-// [6] rgb Sea2.SkyColor, w Transparency; [7] x Sea2.Attenuation, y Fresnel reflectance at normal incidence.
+// u_psc (src/libs/sea/src/sea.cpp): [0] whitecaps: x the hour's opacity (0: none), y cutoff, z softness, w the
+// pattern's repeats per metre; [1..3] cascade 0..2: xy the slope coordinate of the mesh's origin, z the slope
+// coordinates per metre (1 / patch), w < 0: no such cascade; [4] rgb the hour's foam colour (linear), w its
+// roughness; [5] rgb Sea2.WaterColor, w Reflection; [6] rgb Sea2.SkyColor, w Transparency; [7] x Sea2.Attenuation,
+// y Fresnel reflectance at normal incidence, zw the foam pattern's coordinate of the mesh's origin.
 
 // Slope variance (per axis) of the ripples finer than the last cascade's samples, which no texture holds: keeps the
 // glint of a calm sea from shrinking to a mirror's point.
@@ -43,6 +49,8 @@ uniform vec4 u_seaFx[6];
 // The moon's light in lobes of the calmest sea (above): 1 dims its road to a faint trace on a calm night's sea, 8 gives
 // the road of the game's own sea (the sheet's night scene) without the broad saturated band of an unbounded lobe.
 #define SEA_MOON_LOBES 8.0
+// The water's own roughness, into which the foam's blends (the material brightness of the whitecaps' colour).
+#define SEA_WATER_ROUGHNESS 0.24
 // The fixed-function finish (fog, alpha test); the technique has no vertex specular to add.
 #define seaFinish(color) ffFinishWith(color, v_fog, v_texcoord0.xy, vec3_splat(0.0))
 
@@ -176,6 +184,21 @@ void main()
         r0.rgb = mix(r0.rgb, white * (0.8 + 0.2 * streak), lace);
         r0.a *= (1.0 - aerated) * (1.0 - lace);
     }
+    if (u_psc[0].x > 0.0 && v_foam.w > 0.0)
+    {
+        float base = smoothstep(u_psc[0].y, u_psc[0].y + u_psc[0].z, v_foam.z);
+        if (base > 0.0)
+        {
+            vec2 pattern_uv = still * u_psc[0].w + u_psc[7].zw;
+            float pattern = clamp(texture2DLod(s_tex0, pattern_uv, 0.0).r, 0.0, 1.0);
+            float cover = clamp(base * v_foam.w * pattern * u_psc[0].x, 0.0, 1.0);
+            float roughness = clamp(mix(SEA_WATER_ROUGHNESS, u_psc[4].w, cover), 0.04, 1.0);
+            // The colour is linear; the water here is on the display's scale.
+            vec3 whitecap = pow(max(u_psc[4].rgb * (1.0 - roughness), vec3_splat(0.0)), vec3_splat(1.0 / 2.2));
+            r0.rgb = mix(r0.rgb, whitecap, cover);
+            r0.a *= 1.0 - cover;
+        }
+    }
 
     gl_FragColor = seaFinish(clamp(r0, 0.0, 1.0));
     if (u_seaFx[0].y > 0.5)
@@ -184,14 +207,5 @@ void main()
         float edge = gap < 0.0 ? 1.0 : clamp(gap * u_seaFx[2].w, 0.0, 1.0);
         gl_FragColor.rgb *= edge;
         gl_FragColor.a = 1.0 - edge * (1.0 - gl_FragColor.a);
-    }
-
-    // The game's foam layer (its technique Sea2_Foam, source * source alpha + destination), folded in: the foam
-    // texture, its alpha from the height (v_foam), fogged as this draw.
-    if (u_psc[0].x > 0.5)
-    {
-        vec2 foam_uv = v_texcoord0.xy * u_psc[4].y + u_psc[4].zw;
-        vec4 lace = seaFinish(clamp(vec4(texture2D(s_tex1, foam_uv).rgb, v_foam.z), 0.0, 1.0));
-        gl_FragColor.rgb += lace.rgb * lace.a;
     }
 }

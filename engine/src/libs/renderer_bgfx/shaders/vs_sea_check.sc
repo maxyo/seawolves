@@ -13,7 +13,8 @@ void main()
 {
     vec4 pos;
     vec3 normal;
-    seaSurface(a_position.xz, pos, normal);
+    float foam;
+    seaSurface(a_position.xz, pos, normal, foam);
     gl_Position = vec4(a_texcoord0.xy, 0.5, 1.0);
     v_texcoord0 = vec4(pos.y, normal.x, normal.z, pos.x - a_position.x);
 }

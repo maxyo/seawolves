@@ -2,6 +2,7 @@
 #pragma once
 
 #include "ocean_field.hpp"
+#include "ocean_foam.hpp"
 #include "ocean_worker.hpp"
 
 #include <exception>
@@ -70,6 +71,9 @@ class Driver
     double late_dt_ = 0.0; // the clock's advance over frames the worker was late for (the easing catches it up)
     // Written by the worker's job, read after Wait.
     std::optional<SeaSpectra> built_;
+    // The whitecaps' foam on the water (FFT settings' seas), carried from field to field; the worker's.
+    std::vector<float> foam_source_, foam_;
+    double foam_time_ = 0.0;
     std::exception_ptr failure_;
     double job_ms_ = 0.0, worker_ms_ = 0.0, wait_ms_ = 0.0;
 };

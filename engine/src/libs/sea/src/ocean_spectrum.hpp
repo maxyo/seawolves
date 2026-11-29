@@ -77,12 +77,22 @@ struct FftCascade
     float size = 0.0f, speed = 0.0f, intensity = 0.0f, spatial_scale = 0.0f, choppiness = 0.0f;
     bool operator==(const FftCascade &) const = default;
 };
+// Its whitecaps (ocean_foam.hpp): foam made where the main cascade's Jacobian falls below `threshold` (over
+// `softness`), `strength` x `source` of it, building up at `generation` and fading at `decay` per second.
+struct Whitecaps
+{
+    float threshold = 0.0f, softness = 0.0f, strength = 0.0f, source = 0.0f, generation = 0.0f, decay = 0.0f;
+    bool operator==(const Whitecaps &) const = default;
+};
 struct FftSea
 {
     std::array<FftCascade, 3> cascades;
     float wind_speed = 0.0f;
+    std::optional<Whitecaps> whitecaps;
     bool operator==(const FftSea &) const = default;
 };
+// The cascade of an FFT settings' sea its whitecaps are made on (the main one).
+inline constexpr size_t kFftMainCascade = 1;
 
 // What the sea is made from: the weather's Sea2 keys, or, for a game that ships FFT settings, those settings with
 // the weather's wind (speed in m/s, direction as WaveSystem::direction).

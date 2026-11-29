@@ -1413,6 +1413,11 @@ SceneWindState SceneWind()
     return {state.wind_dir, state.wind_speed, state.wind_gust};
 }
 
+std::array<float, 4> ScenePeriods()
+{
+    return effects::Host::instance().environment().periods;
+}
+
 void SetEffectsWobble(const EffectsWobble &wobble)
 {
     effects::Host::instance().set_wobble(wobble);

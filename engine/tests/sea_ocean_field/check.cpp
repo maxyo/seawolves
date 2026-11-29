@@ -2,6 +2,7 @@
 // normalisation and bands, the transform's scale, the height query over choppy waves and determinism.
 #include "ocean_driver.hpp"
 #include "ocean_field.hpp"
+#include "ocean_foam.hpp"
 
 #include <catch2/catch.hpp>
 
@@ -311,7 +312,8 @@ TEST_CASE("a frame never waits for the worker: until the next field is made the 
 static FftSea InventedFftSea()
 {
     return {{{{800.0f, 0.2f, 1.5f, 6.0f, 1.0f}, {200.0f, 0.6f, 1.0f, 2.0f, 1.5f}, {40.0f, 1.0f, 0.8f, 1.0f, 2.0f}}},
-            15.0f};
+            15.0f,
+            std::nullopt};
 }
 
 TEST_CASE("a game's FFT settings make the sea: their patches, clocks, heights and leans, and the weather's wind")
@@ -362,4 +364,57 @@ TEST_CASE("a game's FFT settings make the sea: their patches, clocks, heights an
     REQUIRE(driver.Frame(3, 64, input, 0.02, true));
     CHECK(driver.Current().Layout()[1].patch == Approx(200.0f * 0.06f * 2.0f));
     CHECK(driver.Current().MeanLevel() == 0.0f);
+}
+
+TEST_CASE("whitecaps: foam where the main cascade's surface is squeezed, built up and fading as the settings say")
+{
+    const Whitecaps caps{0.26f, 0.3f, 0.42f, 1.74f, 6.75f, 1.16f};
+    // One steep wave leaning hard towards its crest (16 m, amplitude 2 m, choppiness 1.5): the water bunches at the
+    // crest (J = 1 - lambda k a there, below 0) and spreads in the trough (above 1).
+    constexpr int n = 64;
+    const float k = 2.0f * kPi / 16.0f;
+    CascadeSpectrum wave;
+    wave.amplitude.assign(n * n, {});
+    wave.omega.assign(n * n, 0.0f);
+    wave.amplitude[4] = 1.0f;
+    wave.choppiness = 1.5f;
+    CascadeSpectrum flat = wave;
+    flat.amplitude[4] = 0.0f;
+    Field field({{n, 64.0f, 0.0f, 100.0f}, {n, 64.0f, 0.0f, 100.0f}});
+    field.SetSpectra({flat, wave}, 0.0f);
+    field.Update(0.0);
+    std::vector<float> source;
+    WhitecapSource(field, 0, caps, source); // the main cascade flat, the finer one carries the wave
+    const float crest = source[static_cast<size_t>(5) * n + 0], trough = source[static_cast<size_t>(5) * n + 8];
+    CHECK(crest == Approx(caps.strength)); // J far below the threshold: all of the strength
+    CHECK(trough == 0.0f);
+    REQUIRE(1.0f - 1.5f * k * 2.0f < caps.threshold);
+
+    // Built up from none over 0.1 s, then left 1 s without a source.
+    std::vector<float> foam;
+    AccumulateWhitecaps(source, caps, 0.1, foam);
+    const float made = std::min(caps.strength * caps.source, 1.0f) * (1.0f - std::exp(-caps.generation * 0.1f));
+    CHECK(foam[static_cast<size_t>(5) * n] == Approx(made));
+    AccumulateWhitecaps(std::vector<float>(source.size(), 0.0f), caps, 1.0, foam);
+    CHECK(foam[static_cast<size_t>(5) * n] == Approx(made * std::exp(-caps.decay)));
+    CHECK(foam[static_cast<size_t>(5) * n + 8] == 0.0f);
+
+    // The driver carries the foam into the main cascade's samples and the half floats the shader reads.
+    SeaInput input{{7.0f, 0.5f, 1.1f, 3.0f, 2.0f, 200.0f, 0.7f}, InventedFftSea(), 18.0f};
+    input.fft->whitecaps = caps;
+    Driver driver;
+    REQUIRE(driver.Frame(3, 64, input, 0.02, true));
+    float most = 0.0f;
+    for (int fresh = 0; fresh < 40;)
+        if (driver.Frame(3, 64, input, 0.05, false))
+        {
+            fresh++;
+            for (const Displacement &d : driver.Current().Samples(kFftMainCascade))
+                most = std::max(most, d.foam);
+        }
+    CHECK(most > 0.0f);
+    const Field &current = driver.Current();
+    for (size_t i = 0; i < current.Samples(kFftMainCascade).size(); i++)
+        REQUIRE(glm::unpackHalf1x16(static_cast<uint16_t>(current.SampleHalves(kFftMainCascade)[i] >> 48)) ==
+                current.Samples(kFftMainCascade)[i].foam);
 }
