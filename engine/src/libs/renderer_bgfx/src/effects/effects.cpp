@@ -260,6 +260,8 @@ void Host::shutdown()
     sky_.Shutdown();
     sea_depth_.Shutdown();
     sea_wakes_.Shutdown();
+    sea_height_.Shutdown();
+    sea_height_frame_ = UINT32_MAX;
     sea_wakes_ready_ = false;
     sea_wakes_frame_ = UINT32_MAX;
     for (bgfx::UniformHandle *uniform :

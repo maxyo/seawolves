@@ -270,6 +270,12 @@ void Host::prepare_sea(shim::Device &device)
     }
     advance_sea_wakes(device);
     set_sea_wakes_uniforms();
+    if (device_ready_ && sea_frame_.height && sea_frame_set_ == frame &&
+        sea_height_.Render(device, sea_frame_, frame, *sea_frame_.height))
+    {
+        sea_height_drawn_ = *sea_frame_.height;
+        sea_height_frame_ = frame;
+    }
     if (bgfx::isValid(sea_wakes_.Target()))
         device.note_read(sea_wakes_.Target()); // bound when there are wakes
     const bool specular = device_ready_ && settings_.sea_specular && has_weather();
@@ -356,6 +362,14 @@ void Host::set_sea_frame(const render::EffectsSeaFrame &frame)
     lighting_.set_caustics(frame.caustics, sea_frame_set_);
     lighting_.set_shore_wetness(frame.shore_wetness, sea_frame_set_);
     lighting_.set_characters_wetness(frame.characters_wetness, frame.dt, sea_frame_set_);
+}
+
+std::optional<render::EffectsSeaHeight> Host::sea_height() const
+{
+    const uint32_t frame = shim::Context::instance().submitted_frames();
+    if (sea_height_frame_ == UINT32_MAX || frame - sea_height_frame_ > 1)
+        return std::nullopt;
+    return sea_height_drawn_;
 }
 
 void Host::advance_sea_wakes(shim::Device &device)

@@ -836,6 +836,8 @@ void SEA::Realize(uint32_t dwDeltaTime)
             waves.shore_wetness = storm::render::EffectsShoreWetness{static_cast<float>(driver_.Current().MeanLevel()),
                                                                      w.speed,     w.drying,    w.film_drying,
                                                                      w.darkening, w.roughness, w.edge};
+            // The surface's height around the camera, for the history of where the water reached.
+            waves.height = storm::render::EffectsSeaHeight{static_cast<float>(driver_.Current().MeanLevel())};
         }
         // The wading characters' wetness in a location.
         if (fft_ && fft_->characters_wetness && storm::sea::CurrentSceneShore().location)

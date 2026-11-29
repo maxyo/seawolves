@@ -307,6 +307,14 @@ once each.
   interior families (`lit_interior`, `pbr_interior`, `pbr_layer_interior`), the caustics' pattern (a 2D sampler) in
   the others; `Lighting::bind_unit12` alone decides what a draw gets
   there (a 1x1 placeholder when off; a place with an AO volume gets no caustics, logged).
+- The sea's height around the camera in a location (`render::EffectsSeaHeight`, asked for by the sea where its game
+  wets the shore; `effects/sea_height.hpp`): at the sea's first draw of a frame, a 129 x 129 grid of still-water
+  points over a 64 m square on whole texels of the world (and 4 m beyond) is displaced by the sea port's own surface
+  code with that draw's registers and vertex textures (`vs_sea_height.sc`: `sea_surface.sh` with the shore) and laid
+  flat into a 256 x 256 R16F target, the higher surface winning where the choppy displacement folds the grid: each
+  texel the surface's height above the still level, 0 where no water reaches. `Host::sea_height` hands out the square
+  and the texture drawn this frame or the one before. A view of its own (Target lane, ahead of the scene). No R16F or
+  D16 render target: none (logged once); the sea displaced on the CPU: none until its surface passed.
 
 ### Lamps (`lamp_shadows.hpp`)
 

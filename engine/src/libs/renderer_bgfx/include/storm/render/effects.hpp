@@ -276,6 +276,19 @@ struct EffectsCharactersWetness
     float speed = 0.0f, drying = 0.0f, darkening = 0.0f, roughness = 0.0f, edge = 0.0f;
 };
 
+// The sea's surface height around the camera in a location (the shore's wetness history): the sea asks for it with
+// the still level; the renderer draws it at the sea's first draw of the frame (effects/sea_height.hpp) and fills the
+// rest in its copy of the frame. The texture (bgfx::TextureHandle::idx, R16F, kept by the renderer) holds the
+// surface's height above `level` (metres, shore waves included; 0 where no water reaches) over the square from
+// (origin_x, origin_z) (absolute world, its smallest x and z) to `side` metres beyond: uv = (x - origin_x, z -
+// origin_z) / side. UINT16_MAX: not drawn this frame (a device without R16F targets, the sea displaced on the CPU).
+struct EffectsSeaHeight
+{
+    float level = 0.0f;
+    float origin_x = 0.0f, origin_z = 0.0f, side = 0.0f;
+    uint16_t texture = UINT16_MAX;
+};
+
 struct EffectsSeaFrame
 {
     glm::vec3 vertex_origin{}; // absolute world of the sea vertices' origin (the sea's camera offset)
@@ -294,6 +307,7 @@ struct EffectsSeaFrame
     std::optional<EffectsCaustics> caustics;                    // none: no caustics this frame
     std::optional<EffectsShoreWetness> shore_wetness;           // none: the shore stays dry this frame
     std::optional<EffectsCharactersWetness> characters_wetness; // none: the characters stay dry this frame
+    std::optional<EffectsSeaHeight> height;                     // none: not asked for (not a location)
 };
 void SetEffectsSeaFrame(const EffectsSeaFrame &frame);
 

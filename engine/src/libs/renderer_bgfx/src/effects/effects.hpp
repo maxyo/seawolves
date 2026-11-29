@@ -14,6 +14,7 @@
 #include "storm/fx/sky_model.hpp"
 #include "storm/fx/sea_depth.hpp"
 #include "storm/fx/sea_wakes.hpp"
+#include "effects/sea_height.hpp"
 #include "storm/render/effects.hpp"
 #include "storm/render/program_cache.hpp"
 
@@ -188,6 +189,9 @@ class Host
     void prepare_sea(shim::Device &device);
     void bind_sea_sun_road(shim::Device &device);
     void set_sea_frame(const render::EffectsSeaFrame &frame);
+    // The sea's height around the camera last drawn (render::EffectsSeaHeight; sea_height.hpp), in this frame or the
+    // one before (a location's draws before the sea read the previous frame's); none in other scenes.
+    std::optional<render::EffectsSeaHeight> sea_height() const;
     void set_camera_view(const glm::mat4 &view)
     {
         camera_view_ = view;
@@ -340,6 +344,9 @@ class Host
     void advance_sea_wakes(shim::Device &device);
     void set_sea_wakes_uniforms();
     fx::SeaWakes sea_wakes_;
+    SeaHeight sea_height_;
+    render::EffectsSeaHeight sea_height_drawn_{}; // the last one drawn, in frame sea_height_frame_
+    uint32_t sea_height_frame_ = UINT32_MAX;
     double sea_wake_time_ = 0.0;   // game seconds the wakes age by
     bool sea_wakes_ready_ = false; // this frame's wake target holds wakes
     render::EffectsSeaFrame sea_frame_{};
