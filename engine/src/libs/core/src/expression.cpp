@@ -1,4 +1,5 @@
 #include "compiler.h"
+#include "script_numbers.hpp"
 
 char ERR_INVALID_EXPRESSION[] = "Invalid Expression";
 
@@ -1143,8 +1144,10 @@ S_TOKEN_TYPE COMPILER::DetectCallThrough()
             if (FuncTab.GetVar(lvi, CurrentFuncCode, code))
                 type = lvi.type;
         }
+        // Caribbean Legend's engine calls any value followed by '(': a text names the function (CALL takes either);
         // CALL_NAMED: a variable that names no function followed by '(' (nothing is called)
-        result = type == VAR_FREF ? CALL : CALL_NAMED;
+        const bool callable = type == VAR_FREF || (type == VAR_STRING && storm::script::Numbers::wide());
+        result = callable ? CALL : CALL_NAMED;
     }
     Token.StepBack(); // back to the identifier: its data again
     Token.StepBack();
