@@ -293,6 +293,38 @@ jobs:
           cmake --build build/ui-host --parallel
           ctest --test-dir build/ui-host --output-on-failure
 
+  engine-linux-x64:
+    name: Engine Linux x64 build
+    needs: changes
+    if: needs.changes.outputs.engine == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: engine
+    env:
+      CCACHE_MAXSIZE: 2G
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install host packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build ccache libsdl2-dev
+      - name: Cache fetched UI dependencies and compiler output
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/storm-deps
+            ~/.cache/ccache-storm
+          key: engine-linux-x64-${{ hashFiles('engine/CMakeLists.txt', 'engine/src/libs/renderer_bgfx/cmake/bgfx_fetch.cmake', 'engine/src/libs/renderer_bgfx/patches/*', 'engine/pins.json') }}-${{ github.sha }}
+          restore-keys: engine-linux-x64-${{ hashFiles('engine/CMakeLists.txt', 'engine/src/libs/renderer_bgfx/cmake/bgfx_fetch.cmake', 'engine/src/libs/renderer_bgfx/patches/*', 'engine/pins.json') }}-
+      - name: Build and test
+        run: |
+          cmake -S . -B build/Release -G Ninja -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/Release --parallel
+
   required:
     name: Required checks
     needs: [changes, workflows, app, engine, engine-ui]
