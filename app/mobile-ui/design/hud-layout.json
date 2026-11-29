@@ -83,7 +83,7 @@
         {"id": "abilities-1", "component": "c-hud-button", "replaces": ["travel", "hint"], "anchor": "right-bottom", "right": 138, "bottom": 14, "width": 52, "height": 52, "props": {"size": 52}, "gallery": false, "sample": {"icon": "potion", "label": "Лечебное зелье", "badge": "3"}},
         {"id": "weapon", "component": "c-hud-button", "area": "actions", "anchor": "right-bottom", "right": 4, "bottom": 0, "width": 52, "height": 52, "props": {"icon": "sabre", "size": 52, "label": "Достать оружие"}},
         {"id": "swap", "component": "c-hud-button", "area": "actions", "anchor": "right-bottom", "right": 80, "bottom": 66, "width": 52, "height": 52, "props": {"icon": "exchange", "size": 52, "label": "Сменить оружие"}},
-        {"id": "quests", "component": "c-hud-button", "anchor": "left-top", "left": 140, "top": 62, "width": 48, "height": 48, "props": {"icon": "quest", "size": 48, "label": "Задания"}},
+        {"id": "quests", "component": "c-hud-button", "anchor": "left-top", "left": 140, "top": 62, "width": 48, "height": 48, "props": {"icon": "quest", "size": 48, "label": "Задания"}, "behavior": "hold"},
         {"id": "sprint", "component": "c-hud-button", "area": "actions", "anchor": "right-bottom", "right": 136, "bottom": 66, "width": 52, "height": 52, "props": {"icon": "speed", "size": 52, "label": "Бег"}, "behavior": "hold"}
       ]},
     "land-combat": {"backdrop": "land", "elements": [
@@ -110,7 +110,7 @@
         {"id": "abilities-2", "component": "c-hud-button", "anchor": "right-bottom", "right": 194, "bottom": 14, "width": 52, "height": 52, "props": {"size": 52}, "gallery": false, "sample": {"icon": "flame", "label": "Тинктура Ометочтли"}, "replaces": ["sprint"]},
         {"id": "weapon", "component": "c-hud-button", "area": "actions", "anchor": "right-bottom", "right": 4, "bottom": 0, "width": 52, "height": 52, "props": {"icon": "sabre", "size": 52, "label": "Убрать оружие"}},
         {"id": "moves", "component": "s-hud-moves", "overlay": true, "anchor": "right-bottom", "right": 14, "bottom": 4, "width": 228, "height": 228, "props": {}, "gallery": false, "sample": {"selected": "2", "caption": "Пробивающий удар", "moves": [{"id": "feint", "icon": "feint", "sector": "0"}, {"id": "round", "icon": "attack-round", "sector": "1"}, {"id": "break", "icon": "attack-pierce", "sector": "2"}, {"id": "parry", "icon": "parry", "sector": "3"}, {"id": "force", "icon": "attack-heavy", "sector": "4"}, {"id": "fast", "icon": "attack-fast", "sector": "centre"}]}},
-        {"id": "quests", "component": "c-hud-button", "anchor": "left-top", "left": 140, "top": 62, "width": 48, "height": 48, "props": {"icon": "quest", "size": 48, "label": "Задания"}},
+        {"id": "quests", "component": "c-hud-button", "anchor": "left-top", "left": 140, "top": 62, "width": 48, "height": 48, "props": {"icon": "quest", "size": 48, "label": "Задания"}, "behavior": "hold"},
         {"id": "sprint", "component": "c-hud-button", "area": "actions", "anchor": "right-bottom", "right": 132, "bottom": 0, "width": 52, "height": 52, "props": {"icon": "speed", "size": 52, "label": "Бег"}, "behavior": "hold"}
       ]},
     "world-map": {"backdrop": "map", "elements": [
