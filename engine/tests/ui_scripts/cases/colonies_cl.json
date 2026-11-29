@@ -1,0 +1,653 @@
+{
+ "$comment": "The colonies book of a later game (its window tradebook; a recorded model, every text a placeholder): one colony known and shown on its description page; the colony chosen, another page, a hero section, the book left.",
+ "fixture": "game-cl",
+ "cases": [
+  {
+   "name": "one colony on its description page: the colony, a page, a section, the way back",
+   "capability": "colonies",
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 1,
+    "screenRevision": 5,
+    "screen": "tradebook",
+    "widgets": [
+     {
+      "node": "16x9_BACKGROUND",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 29,
+        "imageRevision": 29,
+        "source": {
+         "image": "interfaces/le/backgrounds/bgr_black",
+         "kind": "texture",
+         "uv": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "node": "MAIN_BACK",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 30,
+        "imageRevision": 30,
+        "source": {
+         "image": "interfaces/le/backgrounds/bgr_atlas",
+         "kind": "texture",
+         "uv": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "node": "I_SHIP_2",
+      "type": "button",
+      "label": "xxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "I_QUESTBOOK_2",
+      "type": "button",
+      "label": "xxxxxx",
+      "index": -1
+     },
+     {
+      "node": "TAB_GLOW",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 37,
+        "imageRevision": 37,
+        "source": {
+         "group": "tabs2",
+         "image": "TabSelected",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "I_NATIONS_2",
+      "type": "button",
+      "label": "xxxxx",
+      "index": -1
+     },
+     {
+      "node": "MONEY",
+      "type": "text",
+      "label": "200  000 xxxx",
+      "value": "1",
+      "index": 0,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "SEASON_ICON_BG",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 38,
+        "imageRevision": 38,
+        "source": {
+         "group": "SEASONS_ICONS",
+         "image": "back",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "SEASON_ICON",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 39,
+        "imageRevision": 39,
+        "source": {
+         "group": "SEASONS_ICONS",
+         "image": "shadows",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "STR_BUTTONS",
+      "type": "text",
+      "label": "xxxxxxxxxx",
+      "index": 0
+     },
+     {
+      "node": "STR_BUTTONS",
+      "type": "text",
+      "label": "xxxxxxx",
+      "index": 1
+     },
+     {
+      "node": "STR_BUTTONS",
+      "type": "text",
+      "label": "xxxxxx",
+      "index": 2
+     },
+     {
+      "node": "STR_TITLE",
+      "type": "text",
+      "label": "xxxxxxx",
+      "index": 0
+     },
+     {
+      "node": "STR_BUTTONS",
+      "type": "text",
+      "label": "xxxxxx",
+      "index": 3
+     },
+     {
+      "node": "STR_BUTTONS",
+      "type": "text",
+      "label": "xxxxx",
+      "index": 4
+     },
+     {
+      "node": "WEIGHT",
+      "type": "text",
+      "label": "5.7 / 150",
+      "value": "1",
+      "index": 0,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "Dublon",
+      "type": "text",
+      "label": "0 xxxxxxxx",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "TAB_MARK",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 36,
+        "imageRevision": 36,
+        "source": {
+         "group": "tabs2",
+         "image": "TabSelectedMark",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TOP_LINE",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 40,
+        "imageRevision": 40,
+        "source": {
+         "group": "le_icons",
+         "image": "border_hs",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "COLONIES_COUNTER",
+      "type": "text",
+      "label": "xxxxxxx xxxxxxx: 1/28",
+      "index": -1
+     },
+     {
+      "node": "COLONY_NAME",
+      "type": "text",
+      "label": "xxx-xxxx",
+      "index": -1
+     },
+     {
+      "node": "COLONY_PICTURE",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 33,
+        "imageRevision": 33,
+        "source": {
+         "image": "interfaces/le/portraits/mayak",
+         "kind": "texture",
+         "uv": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+         ]
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABLE_COLONIES",
+      "type": "choice",
+      "label": "xxx-xxxx\t",
+      "value": "1",
+      "index": 0,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": "xxx-xxxx",
+        "images": [
+         {
+          "handle": 31,
+          "imageRevision": 31,
+          "source": {
+           "group": "PAPER_FRAME2",
+           "image": "paper",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": ""
+       }
+      ],
+      "context": {
+       "column": "1"
+      }
+     },
+     {
+      "node": "TABLE_COLONIES_PROXY",
+      "type": "choice",
+      "label": "\t\t\t\t\t\t\t",
+      "value": "1",
+      "index": 0,
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "text": ""
+       },
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 32,
+          "imageRevision": 32,
+          "source": {
+           "group": "message_icons",
+           "image": "France",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       }
+      ]
+     },
+     {
+      "node": "COLONY_FOUND_AT_TEXT",
+      "type": "text",
+      "label": "xxxxxxx xxxx: 23 xxxxxxxx 1654",
+      "index": -1
+     },
+     {
+      "node": "COLONY_TABLE",
+      "type": "choice",
+      "label": "xxxxxxxxxx\txxx xxxxx xx xxxxx",
+      "value": "0",
+      "index": 1,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": "xxxxxxxxxx"
+       },
+       {
+        "text": "xxx xxxxx xx xxxxx"
+       }
+      ]
+     },
+     {
+      "node": "COLONY_TABLE",
+      "type": "choice",
+      "label": "xxxxxxxxx xxxxx\txxx xxxxx",
+      "value": "0",
+      "index": 2,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": "xxxxxxxxx xxxxx"
+       },
+       {
+        "text": "xxx xxxxx"
+       }
+      ]
+     },
+     {
+      "node": "COLONY_TABLE",
+      "type": "choice",
+      "label": "xxxxxxxxxxx\txxxxxxxxxxx",
+      "value": "0",
+      "index": 3,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": "xxxxxxxxxxx"
+       },
+       {
+        "text": "xxxxxxxxxxx"
+       }
+      ]
+     },
+     {
+      "node": "COLONY_TABLE",
+      "type": "choice",
+      "label": "xxxxxx\txxxxxxxx",
+      "value": "0",
+      "index": 4,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": "xxxxxx"
+       },
+       {
+        "text": "xxxxxxxx"
+       }
+      ]
+     },
+     {
+      "node": "COLONY_STATUS_TABLE",
+      "type": "table",
+      "value": "0",
+      "index": -1,
+      "enabled": false
+     },
+     {
+      "node": "TABBTN_1",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 34,
+        "imageRevision": 34,
+        "source": {
+         "group": "TABS4",
+         "image": "TabSelected",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABBTN_1_STR",
+      "type": "text",
+      "label": "xxxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "TABBTN_2",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 35,
+        "imageRevision": 35,
+        "source": {
+         "group": "TABS4",
+         "image": "TabDeSelected",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABBTN_2_STR",
+      "type": "text",
+      "label": "xxxxxxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "TABBTN_3",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 35,
+        "imageRevision": 35,
+        "source": {
+         "group": "TABS4",
+         "image": "TabDeSelected",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABBTN_3_STR",
+      "type": "text",
+      "label": "xxxxxxx x xx",
+      "index": -1
+     },
+     {
+      "node": "TABBTN_4",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 35,
+        "imageRevision": 35,
+        "source": {
+         "group": "TABS4",
+         "image": "TabDeSelected",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABBTN_4_STR",
+      "type": "text",
+      "label": "xxxxxxxxxx xxxxx",
+      "index": -1
+     },
+     {
+      "node": "DESCRIPTION_TEXT",
+      "type": "text",
+      "label": "xxxxxxx xxxxxxxxxxx xxxxx xxxxxxxxx x xxxx xx xxxxxxxxx xxxxxxxx xxxxxx xxxxxxx. xxxxxxx xxxxxxx xx xxxxxx, xxxxxx xxxxxxxxxx xxxxxxxxx x xxxxxxxx, x xx xxxxxxxxxxxx xxxxxxxx xx xxxxxxx xxxxxxxx x xxxxxxxxxxx xxxxxxxxxxx xxxxxx.\n\nxxx-xxxx xxxxxxx .\n\nx xxxxxxxx .\n\nx xxxx xxxxxxx x xxx xxxxxxxxx xxxxxxxx: xxx xxxxx xxxxx, xx xx xxxxxx xxxxxxxx, xx xxxxxxxxx xx xxxx xx xxxxxxxxx.",
+      "index": -1
+     }
+    ]
+   },
+   "props": {
+    "colonies": [
+     {
+      "cells": [
+       {
+        "icon": "nation-france",
+        "iconSize": 30,
+        "iconTone": "color",
+        "text": "xxx-xxxx"
+       }
+      ],
+      "id": "0:1",
+      "selected": true
+     }
+    ],
+    "colony": {
+     "facts": [
+      {
+       "k": "xxxxxxxxxx",
+       "v": "xxx xxxxx xx xxxxx"
+      },
+      {
+       "k": "xxxxxxxxx xxxxx",
+       "v": "xxx xxxxx"
+      },
+      {
+       "k": "xxxxxxxxxxx",
+       "v": "xxxxxxxxxxx"
+      },
+      {
+       "k": "xxxxxx",
+       "v": "xxxxxxxx"
+      }
+     ],
+     "sub": "xxxxxxx xxxx: 23 xxxxxxxx 1654",
+     "title": "xxx-xxxx"
+    },
+    "colonyColumns": [
+     {
+      "w": "1"
+     }
+    ],
+    "counter": "xxxxxxx xxxxxxx: 1/28",
+    "empty": "",
+    "headerSection": "tradebook",
+    "headerSections": " tradebook ship journal nations ",
+    "page": {
+     "facts": [],
+     "lines": [],
+     "lists": [],
+     "notice": "",
+     "parts": [],
+     "steps": [],
+     "text": "xxxxxxx xxxxxxxxxxx xxxxx xxxxxxxxx x xxxx xx xxxxxxxxx xxxxxxxx xxxxxx xxxxxxx. xxxxxxx xxxxxxx xx xxxxxx, xxxxxx xxxxxxxxxx xxxxxxxxx x xxxxxxxx, x xx xxxxxxxxxxxx xxxxxxxx xx xxxxxxx xxxxxxxx x xxxxxxxxxxx xxxxxxxxxxx xxxxxx.\n\nxxx-xxxx xxxxxxx .\n\nx xxxxxxxx .\n\nx xxxx xxxxxxx x xxx xxxxxxxxx xxxxxxxx: xxx xxxxx xxxxx, xx xx xxxxxx xxxxxxxx, xx xxxxxxxxx xx xxxx xx xxxxxxxxx."
+    },
+    "pages": [
+     {
+      "disabled": false,
+      "id": "0",
+      "label": "xxxxxxxx",
+      "selected": true
+     },
+     {
+      "disabled": false,
+      "id": "1",
+      "label": "xxxxxxxxxxx",
+      "selected": false
+     },
+     {
+      "disabled": false,
+      "id": "2",
+      "label": "xxxxxxx x xx",
+      "selected": false
+     },
+     {
+      "disabled": false,
+      "id": "3",
+      "label": "xxxxxxxxxx xxxxx",
+      "selected": false
+     }
+    ],
+    "title": "xxxxxxx"
+   },
+   "modals": [],
+   "events": [
+    [
+     "colonies",
+     "row",
+     "0:1"
+    ],
+    [
+     "pages",
+     "select",
+     "1"
+    ],
+    [
+     "header",
+     "section",
+     "ship"
+    ],
+    [
+     "header-back",
+     "click",
+     ""
+    ]
+   ],
+   "calls": [
+    "send TABLE_COLONIES#0 cell 1",
+    "hold",
+    "send TABBTN_2 press ",
+    "hold",
+    "send I_SHIP_2 press ",
+    "hold",
+    "back "
+   ]
+  }
+ ]
+}

@@ -625,18 +625,18 @@ void TouchLegLib_ShipSkills(aref model, string table, aref out)
 	}
 }
 
-// The {label, value} rows f<k> of a two-column table of the game (its first column a picture); a row without a label
-// is left out.
-void TouchLegLib_Facts(aref model, string table, aref out)
+// The {label, value} rows f<k> of a table of the game whose column `label` is the label and the next the value; a row
+// without a label is left out.
+void TouchLegLib_Facts(aref model, string table, int label, aref out)
 {
 	for (int k = 0; k < TouchLib_Count(model, table + ".rows"); k++)
 	{
 		aref row = TouchLib_Item(model, table + ".rows", k);
-		string label = TouchLegLib_Cell(row, 1);
-		if (label == "") continue;
+		string text = TouchLegLib_Cell(row, label);
+		if (text == "") continue;
 		aref at = TouchLib_Add(out, "f");
-		at.label = label;
-		at.value = TouchLegLib_Cell(row, 2);
+		at.label = text;
+		at.value = TouchLegLib_Cell(row, label + 1);
 	}
 }
 
@@ -664,7 +664,7 @@ void TouchLegLib_Officers(aref model, aref out)
 	{
 		aref facts;
 		makearef(facts, out.facts);
-		TouchLegLib_Facts(model, "TABLE_SMALLOTHER", facts);
+		TouchLegLib_Facts(model, "TABLE_SMALLOTHER", 1, facts);
 		aref skills;
 		makearef(skills, out.skills);
 		TouchLegLib_ShipSkills(model, "TABLE_SMALLSKILL", skills);

@@ -1,0 +1,23 @@
+<c-screen id="header" key="header" title="{{title}}" sections="{{headerSection}}" offered="{{headerSections}}" actions="{{ json(extras.actions) }}">
+<t-if test="empty"><div class="co-empty"><c-icon icon="journal" size="36" tone="brass"/><div>{{empty}}</div></div><t-else/>
+<div class="co-list"><c-panel tone="parchment" pad="0" gap="0">
+<t-if test="counter"><div class="co-counter">{{counter}}</div></t-if>
+<c-table id="colonies" surface="parchment" columns="{{ json(colonyColumns) }}" rows="{{ json(colonies) }}" row-height="56" style="flex: 1 1 0; height: auto"/>
+</c-panel></div>
+<t-if test="colony"><div class="co-sheet"><c-panel tone="parchment" gap="6">
+<c-object-header title="{{colony.title}}" sub="{{colony.sub}}" surface="parchment" size="0" title-size="22" sub-size="13"/>
+<t-if test="len(colony.facts) > 0"><c-kv surface="parchment" items="{{ json(colony.facts) }}" cols="2" size="13"/></t-if>
+<t-if test="len(pages) > 1"><c-tabs id="pages" look="segment" stretch="1" surface="parchment" items="{{ json(pages) }}"/></t-if>
+<t-if test="page"><div class="co-page">
+<t-if test="page.notice"><div class="co-notice">{{page.notice}}</div></t-if>
+<t-for each="page.lines" as="l"><div class="co-line">{{l.text}}</div></t-for>
+<t-if test="len(page.facts) > 0"><c-kv surface="parchment" items="{{ json(page.facts) }}" cols="1" size="15"/></t-if>
+<t-if test="len(page.parts) > 1"><c-tabs id="parts" look="segment" stretch="1" surface="parchment" items="{{ json(page.parts) }}"/></t-if>
+<t-for each="page.steps" as="r"><s-control row="{{ json(r) }}" surface="parchment"/></t-for>
+<t-if test="page.text"><div class="co-text">{{page.text}}</div></t-if>
+<t-for each="page.lists" as="t"><c-table surface="parchment" head="1" interactive="0" columns="{{ json(t.columns) }}" rows="{{ json(t.rows) }}" row-height="40" empty="{{ tr('colonies.empty_list') }}" style="flex: 0 0 auto"/></t-for>
+</div></t-if>
+</c-panel></div></t-if>
+</t-if>
+<s-extras id="extras" extras="{{ json(extras) }}"/>
+</c-screen>

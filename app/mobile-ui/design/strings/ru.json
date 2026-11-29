@@ -57,6 +57,7 @@
   "compass.south": "Ю",
   "compass.west": "З",
   "minimap.zoom": "Миникарта: касание — следующий масштаб",
+  "colonies.empty_list": "Пока пусто",
   "colony.close": "Закрыть лист колонии",
   "colony.export": "Экспорт",
   "colony.import": "Импорт",

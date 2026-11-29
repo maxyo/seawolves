@@ -55,6 +55,7 @@
     {"file": "interface/touch/contracts/sails.c"},
     {"file": "interface/touch/contracts/repair.c"},
     {"file": "interface/touch/contracts/tradebook.c"},
+    {"file": "interface/touch/contracts/colonies.c"},
     {"file": "interface/touch/contracts/journal.c"},
     {"file": "interface/touch/contracts/items.c"},
     {"file": "interface/touch/contracts/ship_figures.c"},
@@ -1184,6 +1185,24 @@
       ]
     },
     {
+      "file": "interface/touch/lineages/cl/colonies.c",
+      "set": "caribbean_legend",
+      "provides": ["adapter:colonies"],
+      "binds": [
+        {
+          "capability": "colonies", "interface": "tradebook",
+          "nodes": [
+            ["TABLE_COLONIES", "choice|table", true], ["TABLE_COLONIES_PROXY", "choice|table"], ["STR_TITLE", "text"],
+            ["EB", "button"], "@hero-sections", ["I_*", "button"], ["INTERFACE_NULL_STATE_TEXT", "text"],
+            ["COLONIES_COUNTER", "text"], ["COLONY_NAME", "text"], ["COLONY_FOUND_AT_TEXT", "text"],
+            ["COLONY_TABLE", "choice|table"], ["COLONY_STATUS_TABLE", "choice|table"], ["TABBTN_*", "image|button|text"],
+            ["NULL_STATE_TEXT", "text"], ["DESCRIPTION_TEXT", "text"], ["BUSINESS_*", "text|image|button|choice|table"],
+            ["TABLE_SHIP_PLACE", "choice|table"], ["TABLE_DEBIT", "choice|table"], ["TABLE_CREDIT", "choice|table"]
+          ]
+        }
+      ]
+    },
+    {
       "file": "interface/touch/lineages/legacy/dialogue.c",
       "provides": ["adapter:dialogue"],
       "binds": [
@@ -1356,6 +1375,12 @@
       "file": "interface/touch/screens/hero/tradebook.c",
       "uses": ["adapter:tradebook"],
       "screens": [{"capability": "tradebook", "component": "s-tradebook"}]
+    },
+    {
+      "file": "interface/touch/screens/hero/colonies.c",
+      "set": "caribbean_legend",
+      "uses": ["adapter:colonies"],
+      "screens": [{"capability": "colonies", "component": "s-colonies"}]
     },
     {
       "file": "interface/touch/screens/hero/journal.c",

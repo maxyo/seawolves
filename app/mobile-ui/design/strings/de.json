@@ -57,6 +57,7 @@
   "compass.south": "S",
   "compass.west": "W",
   "minimap.zoom": "Minikarte: Tippen für die nächste Zoomstufe",
+  "colonies.empty_list": "Noch nichts",
   "colony.close": "Kolonieblatt schließen",
   "colony.export": "Export",
   "colony.import": "Import",

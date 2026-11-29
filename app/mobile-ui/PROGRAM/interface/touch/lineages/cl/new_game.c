@@ -40,7 +40,7 @@ void TouchAdpNewGame_State(aref ui, aref out)
 		at.hero = true;
 	}
 	object pages;
-	if (TouchClLib_Pages(model, &pages) > 1)
+	if (TouchClLib_Pages(model, "TABBTN_", &pages) > 1)
 	{
 		at = TouchLib_Add(rows, "r");
 		CopyAttributes(at, &pages);
@@ -126,7 +126,7 @@ void TouchAdpNewGame_Choose(aref ui, string key, int k)
 {
 	if (key != "page") UiError("new game: the game has no choice " + key);
 	object pages;
-	if (k < 0 || k >= TouchClLib_Pages(TouchLegLib_Model(ui), &pages)) UiError("new game: the window has no page " + k);
+	if (k < 0 || k >= TouchClLib_Pages(TouchLegLib_Model(ui), "TABBTN_", &pages)) UiError("new game: the window has no page " + k);
 	string node = pages.options.("o" + k).node;
 	if (UiOffers(node, "press")) UiSend(node, "press", "");
 }

@@ -57,6 +57,7 @@
   "compass.south": "S",
   "compass.west": "O",
   "minimap.zoom": "Minimapa: toca para el siguiente nivel de zoom",
+  "colonies.empty_list": "Nada todavía",
   "colony.close": "Cerrar ficha de la colonia",
   "colony.export": "Exportación",
   "colony.import": "Importación",

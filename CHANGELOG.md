@@ -4,6 +4,9 @@
 
 **Русский**
 
+- Caribbean Legend: книга колоний на сенсорном экране — свой экран: слева открытые колонии с флагами (колонию
+  выбирают касанием), справа выбранная колония с губернатором, фортом, процветанием и добычей и её страницы игры —
+  описание, предприятие (с переключателями смены и закупки сырья), корабли в портовом управлении и банковские счета.
 - Caribbean Legend: в описании колонии в книге колоний название колонии из общих строк игры больше не остаётся
   нераскрытым шаблоном. На сенсорном экране поверх интерфейса больше не рисуются подсказки клавиш и панели игры,
   которые сенсорный интерфейс показывает сам (имя корабля, состояние орудий по бортам, панель карты мира).
@@ -374,6 +377,10 @@
 
 **English**
 
+- Caribbean Legend: the colonies book has its own touch screen: the colonies known on the left with their flags (a tap
+  chooses one), the colony shown on the right with its governor, fort, prosperity and loot and the game's pages of it —
+  the description, the enterprise (with the work shift and raw purchase switches), the ships at the port authority and
+  the bank accounts.
 - Caribbean Legend: the colony description of the colonies book no longer leaves the colony's name from the game's
   common strings as an unexpanded template. On the touch screen the game's key-cap hints and the panels the touch
   interface shows itself (the ship's name, the guns' state per side, the world map's panel) no longer draw over it.

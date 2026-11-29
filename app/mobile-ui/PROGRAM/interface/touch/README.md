@@ -244,7 +244,7 @@ keys), not flags that switch behaviours, and computes nothing the game computes.
   (`Edit`, `Window`, `Open`, `Cancel`, `Offer`, `Confirm`), `Tabs`, hero sections (`Sections`, `Section`), `StockText`, `Crew`, `ScrollCaptain`, `Flag`, `FlagOf`, the character
   list (`People`, `PickPerson`; `ListCharacter`: the character a row of a portrait list shows), a person's `Face` and
   `Loyalty` word, `ShipSkills`,
-  `Facts` (a two-column table's rows), `Officers` (the game's captain choice, for `TouchLib_Captains`), a settings
+  `Facts` (a table's label and value columns as rows), `Officers` (the game's captain choice, for `TouchLib_Captains`), a settings
   option of the window (`Option`, `OptionToggle`, `OptionSlide`; a slider's `SliderPercent`, `SliderPosition`),
   `RecordKey` (the identity "<profile>/<file>" of a row of the engine's record lists).
 - the records as the running game names them (contract `records.c`, a part each game's set replaces:
@@ -260,8 +260,8 @@ keys), not flags that switch behaviours, and computes nothing the game computes.
   `lineages/cl/character_window.c`): the card, the perks and learning one, the help of a skill.
 - the hero screens as the running game opens them by F2 (contract `screens.c`, a part each game's set replaces):
   `TouchAdpScreens_Launcher` (the F2 name of the window that shows a screen; read by `android_open_screen.c`).
-- `lineages/cl/lib.c` (Caribbean Legend's set, beside the common readers): `TouchClLib_Pages` (a window's pages
-  `TABBTN_<n>` with their captions and the one shown).
+- `lineages/cl/lib.c` (Caribbean Legend's set, beside the common readers): `TouchClLib_Pages` (a window's tabs
+  `<prefix><n>` — its pages `TABBTN_<n>`, a page's own tabs — with their captions and the one shown).
 
 ## The steps of a move
 

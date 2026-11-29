@@ -1,0 +1,17 @@
+{
+  "tag": "s-colonies",
+  "doc": "The colonies book among the hero sections (Caribbean Legend's interface `tradebook`): the colonies known on the left, the one shown on the right with its pages. Filled by the script interface/touch/screens/hero/colonies.c through the shapes of its json props.",
+  "props": {
+    "title": {"type": "text", "default": ""},
+    "headerSections": {"type": "text", "default": ""},
+    "headerSection": {"type": "text", "default": ""},
+    "empty": {"type": "text", "default": ""},
+    "counter": {"type": "text", "default": ""},
+    "colonies": {"type": "json", "default": [], "shape": {"$of": "c-table.rows"}},
+    "colonyColumns": {"type": "json", "default": [], "shape": {"$of": "c-table.columns"}},
+    "colony": {"type": "json", "default": null, "shape": {"$null": {"title": "text", "sub": "text", "facts": {"$of": "c-kv.items"}}}},
+    "pages": {"type": "json", "default": [], "shape": {"$of": "c-tabs.items"}},
+    "page": {"type": "json", "default": null, "shape": {"$null": {"notice": "text", "text": "text", "lines": [{"text": "text"}], "facts": {"$of": "c-kv.items"}, "parts": {"$of": "c-tabs.items"}, "steps": [{"$of": "s-control.row"}], "lists": [{"columns": {"$of": "c-table.columns"}, "rows": {"$of": "c-table.rows"}}]}}},
+    "extras": {"type": "json", "default": {}, "shape": {"$of": "s-extras.extras"}}
+  }
+}

@@ -1,0 +1,11 @@
+/* s-colonies: the colonies take 30 %, the colony shown the rest; its page scrolls under its tabs. */
+s-colonies { display: block; width: 100%; height: 100%; }
+s-colonies .co-list { flex: 0 0 30%; height: 100%; }
+s-colonies .co-sheet { flex: 1 1 0; min-width: 0; height: 100%; }
+s-colonies .co-counter { flex: 0 0 auto; padding: 8dp @{space.lg}dp; font-size: @{type.caption}dp; color: @{color.inkMuted}; }
+s-colonies .co-page { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6dp; }
+s-colonies .co-text, s-colonies .co-notice { white-space: pre-line; font-size: @{type.body}dp; color: @{color.ink}; }
+s-colonies .co-notice { color: @{color.inkMuted}; }
+s-colonies .co-line { font-size: @{type.body}dp; color: @{color.ink}; }
+/* the game's words when it knows no colony */
+s-colonies .co-empty { flex: 1 1 0; white-space: pre-line; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10dp; padding: 16dp; text-align: center; color: @{color.textSecond}; }

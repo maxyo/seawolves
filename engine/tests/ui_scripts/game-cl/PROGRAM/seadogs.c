@@ -1,7 +1,7 @@
 // A later game of the family as the touch interface's scripts meet it: its windows are its own buttons (the title's
 // commands are nodes of its window). Only what the common readers (lineages/legacy/lib.c) and the set's adapters
 // require of the game, added with them.
-object Interfaces[11];
+object Interfaces[12];
 object GameInterface;
 object Characters[4];
 object PlayerProfile;
@@ -25,6 +25,7 @@ void Main()
 	Interfaces[8].IniFile = "RESOURCE\INI\INTERFACES\inventory.ini";
 	Interfaces[9].IniFile = "RESOURCE\INI\INTERFACES\ship.ini";
 	Interfaces[10].IniFile = "RESOURCE\INI\INTERFACES\itemstrade.ini";
+	Interfaces[11].IniFile = "RESOURCE\INI\INTERFACES\tradebook.ini";
 	TestItems();
 	TestShip();
 }

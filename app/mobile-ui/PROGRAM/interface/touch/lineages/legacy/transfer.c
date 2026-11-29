@@ -146,9 +146,9 @@ void TouchLegTransfer_Crew(aref model, ref captain, aref out)
 	CopyAttributes(at, &crew);
 	aref side;
 	makearef(side, at.ourFacts);
-	TouchLegLib_Facts(model, "TABLE_CREW", side);
+	TouchLegLib_Facts(model, "TABLE_CREW", 1, side);
 	makearef(side, at.theirFacts);
-	TouchLegLib_Facts(model, "TABLE_CREW2", side);
+	TouchLegLib_Facts(model, "TABLE_CREW2", 1, side);
 }
 
 // The game's window asking now, by its nodes: the defectors, the prisoners, the surrendered captain, the question
