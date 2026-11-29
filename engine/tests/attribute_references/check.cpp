@@ -9,6 +9,7 @@
 #include <catch2/catch.hpp>
 
 #include <functional>
+#include <stdexcept>
 #include <vector>
 
 TEST_CASE("text written into an attribute replaces its script reference")
@@ -95,4 +96,20 @@ TEST_CASE("an attribute moved by assignment keeps the value it holds")
     REQUIRE(to.GetHeld() != nullptr);
     int64_t held = 0;
     CHECK((static_cast<DATA *>(to.GetHeld())->Get(held) && held == 5));
+}
+
+// A held value reports through the compiler as every value of the VM does: one without a compiler is refused where it
+// would be held, not when it first reports through a null pointer.
+TEST_CASE("an attribute refuses to hold a value without a compiler")
+{
+    storm::test::Scripts scripts;
+    DATA value{VAR_FLOAT};
+    value.SetVCompiler(&scripts);
+    value.SetFloat(0.5);
+    DATA bare{VAR_FLOAT};
+    ATTRIBUTES attribute(scripts.codec);
+    CHECK_THROWS_AS(attribute.Hold(bare), std::logic_error);
+    CHECK(attribute.GetHeld() == nullptr);
+    attribute.Hold(value);
+    CHECK(attribute.GetHeld() != nullptr);
 }
