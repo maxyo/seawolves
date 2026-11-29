@@ -20,6 +20,10 @@ namespace
 {
 // The Sea2 unit the wakes' target (fx::SeaWakes, sea_wakes.sh) is bound to (free on the Sea2 draws: fs_port_sea2.sc).
 constexpr uint8_t kWakeStage = 12;
+// The Sea2 units of the scene's colour behind the water and of the surf foam's lace (fs_port_sea2.sc s_seaScene,
+// s_seaLace): the interiors' room light and lamp grid units, which no sea draw has.
+constexpr uint8_t kSeaSceneStage = 8;
+constexpr uint8_t kSeaLaceStage = 9;
 // Metres one repeat of the game's foam texture (pena.tga, a photograph of churned water) covers.
 constexpr double kFoamTile = 10.0;
 
@@ -170,6 +174,7 @@ void Host::prepare_sea(shim::Device &device)
         u_sea_fx_ = bgfx::createUniform("u_seaFx", bgfx::UniformType::Vec4, 7);
         s_sea_depth_ = bgfx::createUniform("s_seaDepth", bgfx::UniformType::Sampler);
         s_sea_scene_ = bgfx::createUniform("s_seaScene", bgfx::UniformType::Sampler);
+        s_sea_lace_ = bgfx::createUniform("s_seaLace", bgfx::UniformType::Sampler);
     }
     float near_plane = 0.1f, far_plane = 4000.0f;
     clip_planes(device.s.proj, near_plane, far_plane);
@@ -305,9 +310,11 @@ void Host::prepare_sea(shim::Device &device)
                          BGFX_SAMPLER_UVW_CLAMP | BGFX_SAMPLER_POINT);
         device.note_read(sea_depth_.Texture());
     }
+    if (sea_frame_.shore_lace != UINT16_MAX) // the sea's constants say whether its program reads it
+        bgfx::setTexture(kSeaLaceStage, s_sea_lace_, bgfx::TextureHandle{sea_frame_.shore_lace});
     if (scene_colour)
     {
-        bgfx::setTexture(fx::kRoomLightStage, s_sea_scene_, sea_depth_.Colour(),
+        bgfx::setTexture(kSeaSceneStage, s_sea_scene_, sea_depth_.Colour(),
                          BGFX_SAMPLER_UVW_CLAMP | BGFX_SAMPLER_POINT);
         device.note_read(sea_depth_.Colour());
     }

@@ -387,9 +387,9 @@ struct FftWhitecapSettings
 };
 
 // One period's look of the sea ("appearance": dawn, day, sunset, night), the keys the sea draws: the whitecaps' colour
-// and opacity; the water's deep and shallow colours and its brightness; the sky's reflection (how strong, how sharp,
-// how far the waves bend it, its Fresnel curve between the facing and grazing weights, its brightness limit); the sun's
-// and moon's glare (strength, sharpness of the highlight, peak limit).
+// and opacity; the surf's foam colour and brightness; the water's deep and shallow colours and its brightness; the
+// sky's reflection (how strong, how sharp, how far the waves bend it, its Fresnel curve between the facing and grazing
+// weights, its brightness limit); the sun's and moon's glare (strength, sharpness of the highlight, peak limit).
 struct FftSeaAppearance
 {
     Rgb foam_color{};
@@ -397,6 +397,8 @@ struct FftSeaAppearance
     float foam_roughness = 0.0f;
     float sea_foam_opacity = 0.0f;
     Rgb deep_color{}, shallow_color{};
+    Rgb shore_foam_color{};
+    float shore_foam_brightness = 0.0f;
     float water_brightness = 0.0f;
     float reflection_intensity = 0.0f, reflection_clarity = 0.0f, reflection_distortion = 0.0f;
     float reflection_sky_brightness = 0.0f, reflection_fresnel_power = 0.0f;
@@ -418,6 +420,24 @@ struct FftWaterSettings
     float horizon_strength = 0.0f, horizon_start = 0.0f, horizon_end = 0.0f;
 };
 
+// The foam of a place's surf (fft_shore_foam_*; a surf map's shoreFoam overrides them by key): lace born behind each
+// breaking wave (its intensity, cutoff, softness, pattern size, lifetime, drift and distortion, a noise's scale), in
+// a band of the surf's profile depth (near and far depth, their fades), the waves' crest front (intensity, width,
+// edge fade, offset, pattern size, speed), the wave phase's offset, a slow variation of its strength (mask size,
+// speed, minimum, maximum) and its relief's normal strength.
+struct FftShoreFoam
+{
+    float intensity = 0.0f, cutoff = 0.0f, softness = 0.0f, noise_scale = 0.0f;
+    float pattern_world_size = 0.0f, lifetime = 0.0f, drift = 0.0f, distortion = 0.0f;
+    float near_depth = 0.0f, far_depth = 0.0f, near_fade = 0.0f, far_fade = 0.0f;
+    float phase_offset = 0.0f, front_offset = 0.0f, front_edge_fade = 0.0f, normal_strength = 0.0f;
+    float front_intensity = 0.0f, front_width = 0.0f, front_size = 0.0f, front_speed = 0.0f;
+    float mask_size = 0.0f, mask_speed = 0.0f, mask_minimum = 0.0f, mask_maximum = 0.0f;
+};
+// `foam` with a surf map's shoreFoam values (by their fft_shore_foam_* names) in place of its own; the names it does
+// not know are returned.
+std::vector<std::string> OverrideShoreFoam(FftShoreFoam &foam, const std::map<std::string, float> &values);
+
 // The macro cascade calmed near the sea's island (fft_island_waves_*): times `near_strength` within `inner_distance`
 // metres of land, rising to 1 at `outer_distance` along a curve of `curve`.
 struct FftIslandWaves
@@ -432,6 +452,7 @@ struct FftSeaSettings
     // profile (fft_shore_fft_full_depth, metres); 0 without the key
     float shore_full_depth = 0.0f;
     std::optional<FftIslandWaves> island_waves; // all of its keys with fft_island_waves_enabled true, or none
+    std::optional<FftShoreFoam> shore_foam;     // all of its keys, or none
     FftCascadeSettings macro, main, micro;
     float main_warp_strength = 0.0f;                     // metres the main cascade's sampling is pushed around
     float main_warp_world_size = 0.0f;                   // metres of one cell of that push's noise

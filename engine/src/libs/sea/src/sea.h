@@ -114,9 +114,14 @@ class SEA : public SEA_BASE, private SeaBlockTree
     float WindDirection() const;
     float WindSpeed() const;
     static std::optional<storm::scene_data::FftSeaSettings> LoadFftSettings();
-    // The game's FFT settings (nullopt: the sea is made from the Sea2 keys) and their whitecaps' foam pattern.
+    // The game's FFT settings (nullopt: the sea is made from the Sea2 keys) and their foam patterns: the whitecaps' (and
+    // the surf foam's front), the surf foam's lace.
     std::optional<storm::scene_data::FftSeaSettings> fft_;
     int32_t foamPattern_ = -1;
+    int32_t shoreLace_ = -1;
+    // The place's surf foam: the FFT settings' with its surf map's shoreFoam over them (UpdateShore); none without a
+    // surf map.
+    std::optional<storm::scene_data::FftShoreFoam> shoreFoam_;
     // The place's shore (ocean_shore.hpp) for a game whose FFT settings calm the waves there, rebuilt when the place
     // changes it (scene_shore.hpp revision), and its texels for the vertex shader (D3DVERTEXTEXTURESAMPLER1; a texel of
     // zeros without a shore).
@@ -168,6 +173,10 @@ class SEA : public SEA_BASE, private SeaBlockTree
     bool HeightField(SeaHeightField &field) const override;
     float WaveXZ(float x, float z, glm::vec3 *pNormal = nullptr) override;
     void AddWaveSource(const storm::render::EffectsWaveSource &source) override;
+    bool DrawsShoreFoam() const override
+    {
+        return fft_ && fft_->shore_foam;
+    }
 
     void SetBlock(uint32_t dwBlockIndex);
 

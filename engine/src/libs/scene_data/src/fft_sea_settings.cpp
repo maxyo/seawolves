@@ -1,6 +1,8 @@
 // Resource/INI/FFTSettings.json: the cascades of the game's own FFT sea.
 #include "json_reader.hpp"
 
+#include <algorithm>
+
 namespace storm::scene_data
 {
 namespace
@@ -60,6 +62,10 @@ size_t ReadAppearance(Reader &reader, const Json &object, const std::string &pat
     reader.Object(object, path, [&](const std::string &key, const Json &value, const std::string &child) {
         if (key == "foam_color")
             return reader.Color(value, child, out.foam_color), true;
+        if (key == "shore_foam_color")
+            return reader.Color(value, child, out.shore_foam_color), true;
+        if (key == "shore_foam_brightness")
+            return reader.Float(value, child, out.shore_foam_brightness), true;
         if (key == "deep_color" || key == "shallow_color")
         {
             look_keys += reader.Color(value, child, key == "deep_color" ? out.deep_color : out.shallow_color);
@@ -121,6 +127,39 @@ constexpr WhitecapKey kWhitecapKeys[] = {
 };
 constexpr const char *kPeriodNames[kPeriods] = {"dawn", "day", "sunset", "night"};
 
+// The shore foam's keys at the top level of the file (and in a surf map's shoreFoam), by name.
+struct ShoreFoamKey
+{
+    const char *name;
+    float FftShoreFoam::*field;
+};
+constexpr ShoreFoamKey kShoreFoamKeys[] = {
+    {"fft_shore_foam_intensity", &FftShoreFoam::intensity},
+    {"fft_shore_foam_cutoff", &FftShoreFoam::cutoff},
+    {"fft_shore_foam_softness", &FftShoreFoam::softness},
+    {"fft_shore_foam_noise_scale", &FftShoreFoam::noise_scale},
+    {"fft_shore_foam_pattern_world_size", &FftShoreFoam::pattern_world_size},
+    {"fft_shore_foam_lifetime", &FftShoreFoam::lifetime},
+    {"fft_shore_foam_drift", &FftShoreFoam::drift},
+    {"fft_shore_foam_distortion", &FftShoreFoam::distortion},
+    {"fft_shore_foam_near_depth", &FftShoreFoam::near_depth},
+    {"fft_shore_foam_far_depth", &FftShoreFoam::far_depth},
+    {"fft_shore_foam_near_fade", &FftShoreFoam::near_fade},
+    {"fft_shore_foam_far_fade", &FftShoreFoam::far_fade},
+    {"fft_shore_foam_phase_offset", &FftShoreFoam::phase_offset},
+    {"fft_shore_foam_front_offset", &FftShoreFoam::front_offset},
+    {"fft_shore_foam_front_edge_fade", &FftShoreFoam::front_edge_fade},
+    {"fft_shore_foam_normal_strength", &FftShoreFoam::normal_strength},
+    {"fft_shore_foam_front_intensity", &FftShoreFoam::front_intensity},
+    {"fft_shore_foam_front_width", &FftShoreFoam::front_width},
+    {"fft_shore_foam_front_size", &FftShoreFoam::front_size},
+    {"fft_shore_foam_front_speed", &FftShoreFoam::front_speed},
+    {"fft_shore_foam_mask_size", &FftShoreFoam::mask_size},
+    {"fft_shore_foam_mask_speed", &FftShoreFoam::mask_speed},
+    {"fft_shore_foam_mask_minimum", &FftShoreFoam::mask_minimum},
+    {"fft_shore_foam_mask_maximum", &FftShoreFoam::mask_maximum},
+};
+
 struct IslandKey
 {
     const char *name;
@@ -147,6 +186,8 @@ FftSeaSettings ParseFftSeaSettings(std::string_view json, Report &report)
     size_t cap_keys = 0;
     FftWaterSettings water;
     size_t water_keys = 0, look_keys = 0;
+    FftShoreFoam shore_foam;
+    size_t shore_foam_keys = 0;
     bool island_waves = false;
     FftIslandWaves island;
     size_t island_keys = 0;
@@ -155,6 +196,12 @@ FftSeaSettings ParseFftSeaSettings(std::string_view json, Report &report)
             return reader.Bool(value, path, whitecaps), true;
         if (key == "fft_island_waves_enabled")
             return reader.Bool(value, path, island_waves), true;
+        for (const ShoreFoamKey &k : kShoreFoamKeys)
+            if (key == k.name)
+            {
+                shore_foam_keys += reader.Float(value, path, shore_foam.*k.field);
+                return true;
+            }
         for (const IslandKey &k : kIslandKeys)
             if (key == k.name)
             {
@@ -232,6 +279,10 @@ FftSeaSettings ParseFftSeaSettings(std::string_view json, Report &report)
             reader.Error("$", "fft_island_waves_enabled without all of its keys, or the outer distance not beyond the "
                               "inner");
     }
+    if (shore_foam_keys == std::size(kShoreFoamKeys))
+        out.shore_foam = shore_foam;
+    else if (shore_foam_keys > 0)
+        reader.Error("$", "the shore foam needs all of its fft_shore_foam_* keys");
     if (water_keys == std::size(kWaterKeys) && look_keys == kPeriods * kLookKeyCount)
         out.water = water;
     else if (water_keys + look_keys > 0)
@@ -252,13 +303,29 @@ FftSeaAppearance BlendFftAppearance(const std::array<FftSeaAppearance, kPeriods>
             out.foam_color[i] += w * look.foam_color[i];
             out.deep_color[i] += w * look.deep_color[i];
             out.shallow_color[i] += w * look.shallow_color[i];
+            out.shore_foam_color[i] += w * look.shore_foam_color[i];
         }
         out.foam_brightness += w * look.foam_brightness;
+        out.shore_foam_brightness += w * look.shore_foam_brightness;
         out.foam_roughness += w * look.foam_roughness;
         out.sea_foam_opacity += w * look.sea_foam_opacity;
         for (const LookKey &k : kLookKeys)
             out.*k.field += w * look.*k.field;
     }
     return out;
+}
+std::vector<std::string> OverrideShoreFoam(FftShoreFoam &foam, const std::map<std::string, float> &values)
+{
+    std::vector<std::string> unknown;
+    for (const auto &[name, value] : values)
+    {
+        const auto k = std::find_if(std::begin(kShoreFoamKeys), std::end(kShoreFoamKeys),
+                                    [&](const ShoreFoamKey &key) { return name == key.name; });
+        if (k == std::end(kShoreFoamKeys))
+            unknown.push_back(name);
+        else
+            foam.*k->field = value;
+    }
+    return unknown;
 }
 } // namespace storm::scene_data

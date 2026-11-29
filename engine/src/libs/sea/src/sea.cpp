@@ -15,6 +15,7 @@
 #include "math_inlines.h"
 #include "sea_script_protocol.hpp"
 #include "shared/sea_ai/script_defines.h"
+#include "storm/render/d3d_interop.hpp"
 #include "storm/render/perf_stats.hpp"
 #include "storm/scene_data/scene_data.hpp"
 #include "v_file_service.h"
@@ -104,6 +105,9 @@ SEA::~SEA()
     if (foamPattern_ >= 0)
         rs->TextureRelease(foamPattern_);
     foamPattern_ = -1;
+    if (shoreLace_ >= 0)
+        rs->TextureRelease(shoreLace_);
+    shoreLace_ = -1;
 
     delete[] pIndices;
     pIndices = nullptr;
@@ -153,9 +157,13 @@ bool SEA::Init()
         {
             keys_.fft->whitecaps = storm::sea::ocean::Whitecaps{caps->threshold,  caps->softness,   caps->strength,
                                                                 caps->source,     caps->generation, caps->decay};
-            // Its engine's own foam pattern (the whitecaps draw its red channel).
-            foamPattern_ = rs->TextureCreate("weather\\sea\\foam_pattern.dds");
         }
+        // Its engine's own foam patterns: the whitecaps and the surf foam's front draw foam_pattern's red channel, the
+        // surf foam's lace foam_pattern2's (a noise where the game has none, as its engine draws).
+        if (fft_->whitecaps || fft_->shore_foam)
+            foamPattern_ = rs->TextureCreate("weather\\sea\\foam_pattern.dds");
+        if (fft_->shore_foam)
+            shoreLace_ = rs->TextureCreate("weather\\sea\\foam_pattern2.dds");
     }
 
     iFoamTexture = rs->TextureCreate("weather\\sea\\pena\\pena.tga");
@@ -321,6 +329,7 @@ void SEA::UpdateShore()
         return;
     shoreRevision_ = scene.revision;
     shore_.reset();
+    shoreFoam_.reset();
     const bool calms = fft_ && (fft_->shore_full_depth > 0.0f || fft_->island_waves);
     const bool surf = calms && scene.surf, land = calms && scene.land && fft_->island_waves;
     // The sea floor colours the water of a game's FFT water look (its shallow colour).
@@ -334,6 +343,12 @@ void SEA::UpdateShore()
         spdlog::info("sea: shore built in {:.1f} ms (surf {}, land {}, floor {})",
                      std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count(),
                      shore_->HasSurf(), shore_->HasLand(), shore_->HasFloor());
+        if (fft_->shore_foam && shore_->HasSurf())
+        {
+            shoreFoam_ = *fft_->shore_foam;
+            for (const std::string &name : storm::scene_data::OverrideShoreFoam(*shoreFoam_, scene.surf->profile.shore_foam))
+                spdlog::error("sea: the surf map's shoreFoam key '{}' is no surf foam setting: left out", name);
+        }
     }
     driver_.SetShore(shore_);
     TEXTURE_RELEASE(rs, shoreTexture_);
@@ -797,6 +812,8 @@ void SEA::Realize(uint32_t dwDeltaTime)
         waves.dt = fDeltaTime;
         waves.sources = waveSources_;
         waves.scene_behind = fft_ && fft_->water;
+        waves.shore_lace = shoreLace_ >= 0 ? storm::render::BgfxTextureOf(rs->GetTextureFromID(shoreLace_), nullptr, nullptr)
+                                           : UINT16_MAX;
         storm::render::SetEffectsSeaFrame(waves);
 
         glm::mat4 mWorldView, mWorldViewProj;
@@ -859,7 +876,7 @@ void SEA::Realize(uint32_t dwDeltaTime)
             // The pixel shader's constants (fs_port_sea2.sc, u_psc): the whitecaps' drawing, per cascade the slope
             // coordinate of the mesh's origin wrapped in double like the vertex shader's, the game's water keys and
             // the water's look of a game's FFT settings.
-            float constants[17][4]{};
+            float constants[26][4]{};
             double pattern = 0.0; // the foam pattern's repeats per metre
             // The hour's look: the periods' appearance blended by their shares of the hour.
             const storm::scene_data::FftSeaAppearance look =
@@ -927,10 +944,37 @@ void SEA::Realize(uint32_t dwDeltaTime)
             memcpy(constants[5], &water, sizeof(water));
             memcpy(constants[6], &sky, sizeof(sky));
             memcpy(constants[7], &optics, sizeof(optics));
-            rs->SetPixelShaderConstantF(0, &constants[0][0], 17);
+            const bool shoreFoam = shoreFoam_ && foamPattern_ >= 0;
+            if (shoreFoam)
+            {
+                // The surf foam (fs_port_sea2.sc seaShoreFoam): its settings, the surf's profile, the clock's turns of
+                // the surf's phase (in double: the shader adds the turn to the vertex's phase), its colour.
+                const storm::scene_data::FftShoreFoam &f = *shoreFoam_;
+                float surfRegisters[sea_gpu::kShoreRegisters][4]{};
+                shore_->Registers(origin.x, origin.y, field.Time(), surfRegisters);
+                const float *profile = surfRegisters[1]; // height, spacing, speed, steepness
+                const double cycles = field.Time() * profile[2] / std::max(profile[1], 0.001f);
+                const float rows[9][4] = {
+                    {f.intensity, f.cutoff, f.softness, f.noise_scale},
+                    {f.pattern_world_size, f.lifetime, f.drift, f.distortion},
+                    {f.near_depth, f.far_depth, f.near_fade, f.far_fade},
+                    {f.phase_offset, f.front_offset, f.front_edge_fade, f.normal_strength},
+                    {f.front_intensity, f.front_width, f.front_size, f.front_speed},
+                    {f.mask_size, f.mask_speed, f.mask_minimum, f.mask_maximum},
+                    {profile[0], profile[1], profile[2], static_cast<float>(field.Time())},
+                    {look.shore_foam_color[0] * look.shore_foam_brightness,
+                     look.shore_foam_color[1] * look.shore_foam_brightness,
+                     look.shore_foam_color[2] * look.shore_foam_brightness,
+                     static_cast<float>(2.0 * std::numbers::pi * (cycles - std::floor(cycles)))},
+                    {static_cast<float>(std::fmod(std::floor(cycles), 4096.0)), 0.0f, 0.0f, shoreLace_ >= 0 ? 1.0f : 0.0f},
+                };
+                memcpy(constants[17], rows, sizeof(rows));
+            }
+            rs->SetPixelShaderConstantF(0, &constants[0][0], 26);
 
-            // The program samples stages 0..6: none holds what another draw left there. Stage 0: the whitecaps' pattern.
-            rs->TextureSet(0, constants[0][0] > 0.0f ? foamPattern_ : -1);
+            // The program samples stages 0..6: none holds what another draw left there. Stage 0: the whitecaps' and
+            // the surf foam front's pattern.
+            rs->TextureSet(0, constants[0][0] > 0.0f || shoreFoam ? foamPattern_ : -1);
             // The foam texture: the hulls' wakes.
             rs->TextureSet(1, iFoamTexture);
             rs->TextureSet(3, envMap);

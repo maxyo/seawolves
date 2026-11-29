@@ -254,7 +254,7 @@ void CoastFoam::Realize(uint32_t Delta_Time)
     // The sea can be removed/replaced while this foam entity survives a scene transition.
     const entid_t seaId = core.GetEntityId("sea");
     auto *pSea = static_cast<SEA_BASE *>(core.GetEntityPointerSafe(seaId));
-    if (pSea == nullptr)
+    if (pSea == nullptr || pSea->DrawsShoreFoam())
         return;
     SEA_BASE &Sea = *pSea;
 

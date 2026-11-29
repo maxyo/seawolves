@@ -263,7 +263,7 @@ void Host::shutdown()
     sea_wakes_ready_ = false;
     sea_wakes_frame_ = UINT32_MAX;
     for (bgfx::UniformHandle *uniform :
-         {&u_sea_fx_, &s_sea_depth_, &s_sea_scene_, &s_sea_sun_road_, &u_sea_wake_, &s_sea_wake_})
+         {&u_sea_fx_, &s_sea_depth_, &s_sea_scene_, &s_sea_lace_, &s_sea_sun_road_, &u_sea_wake_, &s_sea_wake_})
         if (bgfx::isValid(*uniform))
         {
             bgfx::destroy(*uniform);

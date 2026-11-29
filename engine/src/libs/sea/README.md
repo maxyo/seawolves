@@ -57,7 +57,13 @@ Legend 2.0) gets that game's shore, as its engine makes it:
   speed, steepness, variation) run shoreward over the band; in a calm strip nothing moves (0.75 m in from its
   edges), and crests pushed into it from the sea are held back. The pixel shader takes the same share of the FFT
   slopes, the breaking waves' slope, and draws no whitecaps in a calm strip. Not drawn: the band's fade with the
-  camera's distance (`drawDistance`) and the surf's own foam (`shoreFoam`).
+  camera's distance (`drawDistance`).
+- The surf's foam (the settings' `fft_shore_foam_*`, the surf map's `shoreFoam` over them): the pixel shader draws
+  that engine's breakers over the band: a lace (the game's `foam_pattern2.dds`, a noise where it has none) born
+  behind each breaking wave, drifting shoreward and eroding within its lifetime, and a front on the crest
+  (`foam_pattern.dds`), in a band of the profile's depth, lit by the lace's relief. The vertex shader hands it the
+  band's depth, coverage and direction, the waves' phase and envelope and the point from the map's centre. With it
+  the island's coast foam strands (`CoastFoam`) are not drawn.
 
 ### Sea floor
 

@@ -28,4 +28,7 @@ class SEA_BASE : public CANNON_TRACE_BASE
     // A hull on the water this frame: the sea hands this frame's hulls to the renderer's wakes when it draws
     // (storm::render::SetEffectsSeaFrame). Execute stage.
     virtual void AddWaveSource(const storm::render::EffectsWaveSource &source) = 0;
+    // True when the sea draws the foam of the places' surf itself (a game's FFT shore foam): the coast foam's strands
+    // are not drawn then.
+    virtual bool DrawsShoreFoam() const = 0;
 };

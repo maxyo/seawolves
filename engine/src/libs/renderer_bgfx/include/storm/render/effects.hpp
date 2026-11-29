@@ -245,6 +245,9 @@ struct EffectsSeaFrame
     // The water look of a game's FFT settings: it mixes the scene behind the water in linear light, from a copy of the
     // scene's colour made before the sea draws (fx_sea_scene_colour).
     bool scene_behind = false;
+    // The surf foam's lace pattern of a game's FFT shore foam (bgfx::TextureHandle::idx of its foam_pattern2.dds;
+    // UINT16_MAX: none, the sea draws a noise instead), kept alive by the sea.
+    uint16_t shore_lace = UINT16_MAX;
 };
 void SetEffectsSeaFrame(const EffectsSeaFrame &frame);
 

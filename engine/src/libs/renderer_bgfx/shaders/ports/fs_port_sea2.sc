@@ -1,4 +1,4 @@
-$input v_texcoord0, v_texcoord1, v_texcoord2, v_texcoord3, v_texcoord4, v_fog, v_foam
+$input v_texcoord0, v_texcoord1, v_texcoord2, v_texcoord3, v_texcoord4, v_fog, v_foam, v_position, v_normal
 // The sea's pixel program (technique Sea2 of src/techniques/weather/sea.fx, blended source + destination * alpha: the
 // alpha is how much of the scene behind the water shows through). Lit from the wave field's slopes per pixel:
 // - filtered slopes (LEAN mapping, Olano and Baker 2010): each cascade's texture holds the mean slope and mean square
@@ -34,6 +34,7 @@ SAMPLERCUBE(s_cube2, 7);  // the game's sun road cube (stage 2): the moon's colo
 SAMPLERCUBE(s_cube3, 11); // the scene reflected (stage 3)
 SAMPLER2D(s_seaDepth, 14);
 SAMPLER2D(s_seaScene, 8); // the scene's colour behind the water (u_seaFx[6].x), as the picture holds it
+SAMPLER2D(s_seaLace, 9);  // the surf foam's lace pattern (u_psc[25].w; a game's weather\\sea\\foam_pattern2.dds)
 SAMPLER2D(s_vtex, 13);    // the wave field's samples (sea_surface.sh): the whitecaps' foam in the main cascade's .w
 // [0] y: soft edges, z: glint (each 0 or 1), w: far plane of the packed scene distance
 // [1] xyz: towards the sun or moon (world), w: the square of its disc's half size (tangent of the angle to the edge)
@@ -59,11 +60,19 @@ uniform vec4 u_seaFx[7];
 // its start; [14] the opacity deep, shallow, its depth and curve; [15] x the colour's fade towards the deep (metres),
 // z the absorption per metre, w the shore's fade; [16] rgb the shallow colour, w the sea floor's depth of the deep
 // colour.
+// The surf's foam (a game's fft_shore_foam_*, seaShoreFoam): [17] the lace's intensity, cutoff, softness, the noise's
+// scale; [18] its pattern size, lifetime, drift, distortion; [19] its band's near and far profile depth and their
+// fades; [20] the phase offset, the front's offset and edge fade, the relief's normal strength; [21] the front's
+// intensity, width, pattern size, speed; [22] the strength's variation: mask size, speed, minimum, maximum; [23] the
+// surf's height, spacing, speed, w the clock (seconds, for the variation); [24] rgb the foam's colour (linear), w the
+// clock's turn of the surf's phase (radians); [25] x the clock's whole turns (mod 4096), w 1: s_seaLace holds the
+// lace (else the procedural noise).
 
 // Slope variance (per axis) of the ripples finer than the last cascade's samples, which no texture holds: keeps the
 // glint of a calm sea from shrinking to a mirror's point.
 #define SEA_RIPPLE_VARIANCE 0.0008
 #define SEA_PI 3.14159265
+#define SEA_TWO_PI 6.28318530718
 // The moon's light in lobes of the calmest sea (above): 1 dims its road to a faint trace on a calm night's sea, 8 gives
 // the road of the game's own sea (the sheet's night scene) without the broad saturated band of an unbounded lobe.
 #define SEA_MOON_LOBES 8.0
@@ -236,6 +245,135 @@ float seaFloorColour(vec2 floorDepth)
     return mix(1.0, t * t * (3.0 - 2.0 * t), floorDepth.y);
 }
 
+// The surf foam's value noise and hash (the game's shore_noise, shore_hash).
+float seaShoreHash(vec2 value)
+{
+    vec3 v = fract(value.xyx * 0.1031);
+    v += dot(v, v.yzx + 33.33);
+    return fract((v.x + v.y) * v.z);
+}
+
+float seaShoreNoise(vec2 position)
+{
+    vec2 cell = floor(position);
+    vec2 f = fract(position);
+    vec2 s = f * f * (3.0 - 2.0 * f);
+    return mix(mix(seaShoreHash(cell), seaShoreHash(cell + vec2(1.0, 0.0)), s.x),
+               mix(seaShoreHash(cell + vec2(0.0, 1.0)), seaShoreHash(cell + vec2(1.0, 1.0)), s.x), s.y);
+}
+
+// The lace pattern (s_seaLace's red), or where the game has none its product of two noises.
+float seaShoreLace(vec2 uv)
+{
+    if (u_psc[25].w > 0.5)
+        return texture2D(s_seaLace, uv).r;
+    return seaShoreNoise(uv * 7.0) * seaShoreNoise(uv * 15.0 + vec2(3.2, 1.7));
+}
+
+// The foam of a place's surf, as the game's engine draws it: a lace born behind each breaking wave that drifts
+// shoreward, erodes and dies within its lifetime, and a front of foam on the crest, in a band of the surf's profile
+// depth, faded by a slow variation and broken by a noise. `at` metres from the surf map's centre, `band` and `wave` the
+// vertex's surf inputs (sea_surface.sh seaShoreFoamInputs); `height` the foam's relief. Returns its opacity.
+float seaShoreFoam(vec2 at, vec4 band, vec2 wave, out float height)
+{
+    height = 0.0;
+    vec4 lace = u_psc[17], trail = u_psc[18], zone = u_psc[19], placement = u_psc[20], front = u_psc[21];
+    if (band.y <= 0.0001 || (lace.x <= 0.0 && front.x <= 0.0) || u_psc[23].x <= 0.0)
+        return 0.0;
+    float depth = band.x;
+    float nearDepth = max(zone.x, 0.0);
+    float farDepth = max(zone.y, nearDepth + 0.01);
+    float nearWidth = nearDepth > 0.0 ? max(zone.z, 0.001) : 0.0;
+    float farFade = max(zone.w, 0.001);
+    float scale = min(1.0, (farDepth - nearDepth) / (nearWidth + farFade));
+    float nearWeight = nearWidth > 0.0 ? smoothstep(nearDepth, nearDepth + nearWidth * scale, depth) : 1.0;
+    float coastal = nearWeight * (1.0 - smoothstep(farDepth - farFade * scale, farDepth, depth));
+    if (coastal <= 0.001)
+        return 0.0;
+
+    float size = max(trail.x, 0.001);
+    vec2 noiseUv = at * max(lace.w, 0.001) / (size * 8.0);
+    vec2 distortion = vec2(seaShoreNoise(noiseUv), seaShoreNoise(noiseUv + vec2(19.7, 43.1))) - 0.5;
+    // The phase: the vertex's (without the clock's turns) and the clock's turn this frame, its whole turns apart.
+    float phase = wave.x + u_psc[24].w - 1.1 + distortion.x * 0.25 + placement.x * SEA_TWO_PI;
+    float turns = u_psc[25].x;
+    float rate = max(u_psc[23].z, 0.0001) * SEA_TWO_PI / max(u_psc[23].y, 0.001);
+    float lifetime = max(trail.y, 0.001);
+    float age = mod(phase, SEA_TWO_PI) / rate;
+    vec2 dir = band.zw;
+    float laceCover = 0.0;
+    if (age < lifetime && lace.x > 0.0)
+    {
+        float progress = age / lifetime;
+        float birth = smoothstep(0.0, min(0.14, lifetime * 0.15), age);
+        float decay = 1.0 - smoothstep(0.65, 1.0, progress);
+        float cycle = floor(phase / SEA_TWO_PI) + turns;
+        vec2 uv = (at - dir * trail.z * age + distortion * trail.w) / size + fract(cycle * vec2(0.173, 0.317));
+        vec2 detail = vec2(0.8 * uv.x - 0.6 * uv.y, 0.6 * uv.x + 0.8 * uv.y) * 2.13 + vec2(0.37, 0.61);
+        float large = seaShoreLace(uv);
+        float pattern = large * mix(0.82, 1.0, seaShoreLace(detail));
+        float erosion = lace.y * 0.4 + smoothstep(0.15, 1.0, progress) * 0.26;
+        laceCover = min(lace.x, 1.0) * birth * decay * smoothstep(erosion, erosion + max(lace.z * 0.04, 0.0001), pattern) *
+                    (1.0 - exp(-lace.x * 3.0 * pattern));
+        height = large * laceCover;
+    }
+    float frontCover = 0.0;
+    if (front.x > 0.0)
+    {
+        float shifted = phase + placement.y * SEA_TWO_PI;
+        float frontPhase = mod(shifted + SEA_PI, SEA_TWO_PI) - SEA_PI;
+        float halfWidth = max(front.y, 0.001) * SEA_PI;
+        float edge = max(placement.z, 0.0001);
+        float mask = 1.0 - smoothstep(halfWidth * max(1.0 - edge, 0.0), halfWidth * max(edge, 1.0), abs(frontPhase));
+        if (mask > 0.001)
+        {
+            float frontAge = (frontPhase + halfWidth) / rate;
+            float frontSize = max(front.z, 0.001);
+            float frontCycle = floor((shifted + SEA_PI) / SEA_TWO_PI) + turns;
+            vec2 uv = (at - dir * front.w * frontAge + distortion * trail.w) / frontSize +
+                      fract(frontCycle * vec2(0.271, 0.613));
+            float pattern = texture2D(s_tex0, uv).r;
+            frontCover = mask * smoothstep(0.025, 0.35, pattern) * (1.0 - exp(-front.x * 3.0 * pattern));
+            height = mix(height, pattern, frontCover);
+        }
+    }
+    float cover = 1.0 - (1.0 - laceCover) * (1.0 - frontCover);
+    if (cover <= 0.0001)
+        return 0.0;
+    // The strength's slow variation over the place (a noise drifting with the clock), the band's envelope and coverage.
+    vec4 variation = u_psc[22];
+    float strength = max(variation.z, 0.0);
+    if (abs(variation.w - variation.z) >= 0.0001)
+        strength = max(mix(variation.z, variation.w, smoothstep(0.2, 0.8, seaShoreNoise(
+                       (at - vec2(0.8, 0.6) * variation.y * u_psc[23].w) / max(variation.x, 0.001)))), 0.0);
+    float weight = wave.y * coastal * clamp(band.y, 0.0, 1.0) * strength;
+    // Broad gaps stay where the fine pattern averages out in its mips.
+    float breakup = lace.w > 0.0 ? smoothstep(0.12, 0.72, distortion.y + 0.5) : 1.0;
+    height *= 0.06 * clamp(weight, 0.0, 1.0) * breakup;
+    return (1.0 - pow(1.0 - min(cover, 0.99999), max(weight, 0.0))) * breakup;
+}
+
+// The surf foam's light: its relief (the height's screen derivatives on the surface) lit against the flat water's,
+// both 0.4 + 0.6 of the light's cosine.
+float seaShoreFoamLight(vec3 n, vec3 position, float height)
+{
+    float strength = u_psc[20].w;
+    vec3 dx = dFdx(position), dy = dFdy(position);
+    vec2 gradient = vec2(dFdx(height), dFdy(height));
+    vec3 tx = cross(dy, n), ty = cross(n, dx);
+    float det = dot(dx, tx);
+    vec3 relief = n;
+    if (abs(det) >= 1.0e-8 && strength != 0.0)
+    {
+        vec3 p = abs(det) * n - sign(det) * strength * (tx * gradient.x + ty * gradient.y);
+        float m = max(abs(p.x), max(abs(p.y), abs(p.z)));
+        if (m > 1.0e-12)
+            relief = normalize(p / m);
+    }
+    vec3 l = u_seaFx[1].xyz;
+    return (0.4 + 0.6 * max(dot(relief, l), 0.0)) / (0.4 + 0.6 * max(dot(n, l), 0.0));
+}
+
 // The water look: (the scene behind times its weight + the body in the depth's colour) times the water's brightness
 // and the material's (1 - roughness, the foam's and the distance's added), the sky over it by the reflection's weight,
 // the glare (widened by `variance`: the normal's change across the pixel, as the game's engine filters its highlight,
@@ -243,7 +381,7 @@ float seaFloorColour(vec2 floorDepth)
 // beyond the near sea a flat sea's reflection takes over. Returns the linear colour times the exposure; `floorDepth` the water's over the sea floor (seaFloorColour); `behind` the weight of the scene behind,
 // `body` the water's own colour.
 vec3 seaLook(vec3 n, vec3 e, float variance, float gap, float range, vec2 floorDepth, float foam, float foamRoughness,
-             out float behind, out vec3 body)
+             float shore, vec3 breaker, out float behind, out vec3 body)
 {
     float exposure = u_seaFx[0].x;
     // The water behind the surface (view depth); none captured: deep. The body's colour goes from the shallow colour
@@ -283,6 +421,9 @@ vec3 seaLook(vec3 n, vec3 e, float variance, float gap, float range, vec2 floorD
     // The whitecaps: the hour's foam colour times the material brightness.
     color = mix(color, u_psc[4].rgb * material * exposure, foam);
     behind *= 1.0 - foam;
+    // The surf's foam over both (its colour unlit by the material: the breakers').
+    color = mix(color, breaker * exposure, shore);
+    behind *= 1.0 - shore;
 
     float horizon = clamp(u_psc[11].w, 0.0, 1.0) * smoothstep(u_psc[13].w, max(u_psc[12].w, u_psc[13].w + 1.0), range);
     if (horizon > 0.0)
@@ -413,11 +554,20 @@ void main()
     vec3 water;
     if (u_psc[9].x > 0.5)
     {
+        // The surf's foam outside the calm strips (v_texcoord0.w), lit by its relief; its cover roughens the water as
+        // the whitecaps' does.
+        float shoreHeight;
+        float shore = seaShoreFoam(v_normal.zw, v_position, v_normal.xy, shoreHeight) * v_texcoord0.w;
+        vec3 breaker = u_psc[24].rgb;
+        if (u_psc[20].w != 0.0)
+            breaker *= seaShoreFoamLight(n, vec3(v_texcoord4.z, v_fog.w, v_texcoord4.w), shoreHeight);
+        if (shore > 0.0)
+            foamRoughness = mix(SEA_WATER_ROUGHNESS, u_psc[4].w, 1.0 - (1.0 - foam) * (1.0 - shore));
         float behind;
         vec3 body;
         vec3 dn = dFdx(n), dm = dFdy(n);
         vec3 color = seaLook(n, e, 0.5 * (dot(dn, dn) + dot(dm, dm)), gap, length(v_texcoord1.xz), v_texcoord4.xy, foam,
-                             foamRoughness, behind, body);
+                             foamRoughness, shore, breaker, behind, body);
         r0 = vec4(fxEncode(fxCompressHdr(color)), behind);
         water = fxEncode(fxCompressHdr(body * max(u_psc[8].w, 0.0)));
     }

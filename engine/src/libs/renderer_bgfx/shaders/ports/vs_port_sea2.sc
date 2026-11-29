@@ -1,5 +1,5 @@
 $input a_position, a_normal, a_texcoord0
-$output v_texcoord0, v_texcoord1, v_texcoord2, v_texcoord3, v_texcoord4, v_fog, v_foam
+$output v_texcoord0, v_texcoord1, v_texcoord2, v_texcoord3, v_texcoord4, v_fog, v_foam, v_position, v_normal
 // The sea's vertex program (technique Sea2 of src/techniques/weather/sea.fx): the wave field's surface
 // (sea_surface.sh); the pixel program shades it from the field's slopes per pixel (fs_port_sea2.sc).
 // Registers (src/libs/sea/src/sea.cpp): c0 x the fog's exp2 factor per clip-space depth, yz the whitecaps' fade from
@@ -30,6 +30,11 @@ void main()
     // The water's depth over the sea floor and its map's coverage (the water's colour); the sea's own position, for
     // the wakes (sea_wakes.sh).
     v_texcoord4 = vec4(seaFloorDepth(pos.xz - u_vsc[7].xy, pos.y), pos.xz);
+    // The surf's foam (sea_surface.sh seaShoreFoamInputs) at the still point.
+    vec4 foamBand, foamWave;
+    seaShoreFoamInputs(still, foamBand, foamWave);
+    v_position = foamBand;
+    v_normal = foamWave;
     // The fog: the scene's height fog as the land takes it (the effects' aerial fog: the distance and the height above
     // the eye, as the fixed-function vertex lays them out), or the game's own sea fog factor (v_foam.x).
     v_fog = vec4(length(v_texcoord1.xyz), 1.0, clip.w, pos.y - u_vsc[22].y);

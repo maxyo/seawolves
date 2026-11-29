@@ -244,6 +244,30 @@ float seaShoreWaveWeightAt(vec2 offset)
     return 1.0 - smoothstep(0.0, 0.75, min(inland, strip.w - inland));
 }
 
+// What the pixel shader's surf foam reads at `local` (fs_port_sea2.sc seaShoreFoam): `band` x the band's profile depth
+// (metres), y its coverage, zw the shoreward direction; `wave` x the breaking waves' phase without the clock's whole
+// turns (the pixel shader adds them, 2 pi speed / spacing per second), y their envelope, zw the point in metres from
+// the surf map's centre (the foam patterns' place: steady while the mesh's origin moves). Zero outside a band.
+void seaShoreFoamInputs(vec2 local, out vec4 band, out vec4 wave)
+{
+    band = vec4_splat(0.0);
+    wave = vec4_splat(0.0);
+    vec2 fromCentre = local - u_vsc[11].xy;
+    vec4 b = seaSurfBand(fromCentre);
+    vec4 profile = u_vsc[12];
+    if (b.w <= 0.0001 || profile.x <= 0.0)
+        return;
+    vec2 dir = b.yz / max(length(b.yz), 0.00001);
+    vec2 foot = fromCentre + dir * b.x;
+    float cycles = u_vsc[13].x * profile.z / profile.y;
+    float longSet = sin(dot(foot, vec2(0.109, 0.063)) + u_vsc[13].z + cycles * 0.57);
+    float shortSet = sin(dot(foot, vec2(-0.072, 0.185)) + u_vsc[13].w - cycles * 0.81);
+    float variation = u_vsc[13].y;
+    band = vec4(8.0 * clamp(b.x * length(b.yz), 0.0, 1.0), b.w, dir);
+    wave = vec4(SEA_TWO_PI * b.x / profile.y + variation * (1.6 * longSet + 0.9 * shortSet),
+                1.0 + (0.66 + 0.22 * longSet + 0.12 * shortSet - 1.0) * variation, fromCentre);
+}
+
 // The weights alone, where the vertex is not displaced here (beyond the reach, the CPU's vertices).
 void seaShoreWeights(vec2 local, inout vec4 shore)
 {
