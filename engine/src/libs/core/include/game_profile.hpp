@@ -73,6 +73,9 @@ struct GameProfileFacts
     // The renderer makes normal, gloss and height maps and the neural x2 textures from the game's textures. A game that
     // ships its own maps gets none of them, not even for its models without maps, and no «Обработка текстур» settings.
     bool generates_texture_maps;
+    // The game camera keeps the vertical angle of a 16:9 picture on every window shape (Caribbean Legend's engine);
+    // otherwise the horizontal angle (renderer/src/projection.hpp).
+    bool camera_keeps_vertical_angle;
 };
 
 namespace profile_rows
@@ -96,9 +99,9 @@ inline constexpr BuiltinReturnType kCaribbeanLegendReturns[] = {
 } // namespace profile_rows
 
 inline constexpr std::array<GameProfileFacts, 2> kGameProfiles = {{
-    {"legacy (To Each His Own)", "legacy", 54128, {}, profile_rows::kLegacyIds, true, true},
+    {"legacy (To Each His Own)", "legacy", 54128, {}, profile_rows::kLegacyIds, true, true, false},
     {"Caribbean Legend", "caribbean_legend", 2230981, profile_rows::kCaribbeanLegendReturns,
-     profile_rows::kCaribbeanLegendIds, false, false},
+     profile_rows::kCaribbeanLegendIds, false, false, true},
 }};
 
 constexpr const GameProfileFacts &gameProfileFacts(GameProfile profile)

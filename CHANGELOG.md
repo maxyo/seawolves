@@ -4,6 +4,8 @@
 
 **Русский**
 
+- Caribbean Legend: поле зрения камеры — как в самой игре: на вытянутом экране телефона (20:9) видно больше по бокам
+  и по высоте, на экране 4:3 — уже; на 16:9 ничего не меняется. «Каждому своё» — как раньше.
 - Caribbean Legend: лучи солнца и луны — как в самой игре: свет неба вокруг светила расходится лучами между крышами
   и деревьями (на «Высокой»).
 - Caribbean Legend: фонари, факелы и свечи светятся мягким ореолом, как в самой игре: размер, яркость и цвет из
@@ -338,6 +340,8 @@
 
 **English**
 
+- Caribbean Legend: the camera's field of view as in the game: a long phone screen (20:9) shows more to the sides and
+  in height, a 4:3 screen less; nothing changes at 16:9. To Each His Own is unchanged.
 - Caribbean Legend: sun and moon shafts as the game draws them: the sky's light round the sun or moon streams between
   roofs and trees (on «Высокая»).
 - Caribbean Legend: lanterns, torches and candles glow with a soft halo as in the game itself: size, brightness and

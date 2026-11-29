@@ -3,6 +3,7 @@
 #include "storm/render/pipelines.hpp"
 #include "renderer_impl.h"
 #include "progress_view.hpp"
+#include "projection.hpp"
 #include "graphics_options.hpp"
 #include "script_graphics.hpp"
 #include <platform/android_ui.hpp>
@@ -3189,24 +3190,21 @@ bool Renderer::SetPerspective(float perspective, float fAspectRatio)
 {
     perspective *= FovMultiplier;
 
-    const float near_plane = fNearClipPlane; // Distance to near clipping
-    const float far_plane = fFarClipPlane;   // Distance to far clipping
-    const float fov_horiz = perspective;     // Horizontal field of view  angle, in radians
+    const float near_plane = fNearClipPlane;
+    const float far_plane = fFarClipPlane;
     if (fAspectRatio < 0)
     {
         fAspectRatio = static_cast<float>(screen_size.y) / screen_size.x;
     }
     aspectRatio = fAspectRatio;
-    const float fov_vert = 2.f * atanf(tanf(perspective / 2.f) * fAspectRatio); // Vertical field of view  angle, in radians
-
-    const float w = 1.0f / tanf(fov_horiz * 0.5f);
-    const float h = 1.0f / tanf(fov_vert * 0.5f);
+    const storm::render::ProjectionScale scale = storm::render::ProjectionScaleFor(
+        perspective, fAspectRatio, storm::gameProfileFacts().camera_keeps_vertical_angle);
     const float Q = far_plane / (far_plane - near_plane);
 
     D3DMATRIX mtx{};
 
-    mtx._11 = w;
-    mtx._22 = h;
+    mtx._11 = scale.x;
+    mtx._22 = scale.y;
     mtx._33 = Q;
     mtx._43 = -Q * near_plane;
     mtx._34 = 1.0f;
