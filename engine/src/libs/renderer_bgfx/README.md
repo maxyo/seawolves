@@ -408,7 +408,7 @@ worker, or requested from the relief generator. Draws bind the ×2 in place of t
 A location, the sea, the world map and the title load behind the loading picture in the stock loading transaction
 (core `PrepareLoadingScene`); before each of its frames `render::HoldSceneReveal` asks whether the picture may lift.
 `SceneReveal` holds one load: `Preparing` while a scene texture has no GPU copy, a first shadow pass is due, a
-settings switch or the scene's Vulkan pipelines are in progress, or fewer than three full frames followed;
+settings switch, the scene's Vulkan pipelines or its layered materials' texture arrays are in progress, or fewer than three full frames followed;
 `Failed` while a mandatory resource failed (a location then stays behind the picture, with Cancel); `Ready` reveals.
 Under a presented opaque cover a frame with something pending draws its scene for its resources only (the draws are
 discarded); a full frame is drawn into the target it began with and presented. Once the mandatory part is ready the

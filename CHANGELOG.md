@@ -4,6 +4,8 @@
 
 **Русский**
 
+- Caribbean Legend: земля из нескольких слоёв (тропы, камни, трава в джунглях) видна сразу, как только поднимается
+  экран загрузки: раньше на медленном устройстве первые секунды показывалась одна основа, а слои появлялись позже.
 - Caribbean Legend: деревья новой сборки (25.11.26) на островах и в местах на суше нарисованы: вблизи — объёмные, с
   уровнями детализации, плавно сменяющими друг друга, вдали — изображением, повёрнутым к камере. Ползунок густоты
   растительности островов в настройках игры сразу добавляет или убирает деревья, всегда одни и те же.
@@ -301,6 +303,8 @@
 
 **English**
 
+- Caribbean Legend: layered ground (paths, rocks and grass in the jungle) shows as soon as the loading picture lifts:
+  on a slow device the base alone showed for the first seconds and the layers popped in later.
 - Caribbean Legend: the trees of its new build (25.11.26) on the islands and in outdoor locations are drawn: near ones
   as meshes whose levels of detail blend into each other, far ones as a picture turned to the camera. The game's
   island foliage density slider adds or removes trees at once, always the same ones.

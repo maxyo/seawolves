@@ -34,7 +34,6 @@ enum class SceneProduct : uint8_t
     Upscale,   // neural x2 of the textures the residency plan chose (near the camera)
     Place,     // the place's probes: its visibility and AO volumes (cache load or bake)
     TownLight, // the town light: the lightmap set (cache load or bake) and its first composition
-    Layers,    // the texture arrays of the layered materials drawn (cache read or made)
     Count
 };
 struct SceneProducts
@@ -55,9 +54,8 @@ struct SceneProducts
     // "relief/gloss maps 12, town light 1", or "nothing".
     std::string describe() const
     {
-        static constexpr const char *kNames[] = {"texture transcodes", "relief/gloss maps",
-                                                 "x2 textures",        "place probes (visibility/AO volume)",
-                                                 "town light",         "layer arrays"};
+        static constexpr const char *kNames[] = {"texture transcodes", "relief/gloss maps", "x2 textures",
+                                                 "place probes (visibility/AO volume)", "town light"};
         std::string text;
         for (size_t i = 0; i < count.size(); ++i)
             if (count[i])
@@ -105,6 +103,9 @@ struct SceneSample
 {
     std::vector<SceneTexture> textures;
     ShadowState sun = ShadowState::Ready, lamps = ShadowState::Ready;
+    // Texture arrays of the layered materials drawn, still being read or made. Mandatory: the game's own engine loads
+    // a layered material's layers with its model, so its ground never shows the base alone.
+    uint32_t layers = 0;
     bool switching = false; // a settings switch in progress
     SceneProducts products;
 };
@@ -436,17 +437,20 @@ class SceneReveal
         shadows_ = failed_ = 0;
         shadow(s.sun, "sun shadows");
         shadow(s.lamps, "lamp shadows");
+        if (s.layers)
+            name("layer arrays " + std::to_string(s.layers));
         switching_ = s.switching || pipelines_;
         if (progress_now_ != progress_last_ || shadows_ != progress_shadows_ || failed_ != progress_failed_ ||
-            switching_ != progress_switching_)
+            switching_ != progress_switching_ || s.layers != progress_layers_)
         {
             progress_at_ = now;
             progress_last_.swap(progress_now_);
             progress_shadows_ = shadows_;
             progress_failed_ = failed_;
             progress_switching_ = switching_;
+            progress_layers_ = s.layers;
         }
-        const bool mandatory = textures_ || shadows_ || switching_;
+        const bool mandatory = textures_ || shadows_ || switching_ || s.layers;
         const bool products = hold_products(scene_frame && !mandatory && !failed_, s.products, now);
         if (products)
             name("quality products: " + s.products.describe());
@@ -545,7 +549,7 @@ class SceneReveal
     uint64_t stall_at_ = 0;
     // Every texture's stages (serial, stage), sorted, at the last change, for the slow report.
     std::vector<std::pair<uint64_t, uint64_t>> progress_last_, progress_now_;
-    uint32_t progress_shadows_ = 0, progress_failed_ = 0;
+    uint32_t progress_shadows_ = 0, progress_failed_ = 0, progress_layers_ = 0;
     bool progress_switching_ = false;
     uint64_t progress_at_ = 0;
 };
