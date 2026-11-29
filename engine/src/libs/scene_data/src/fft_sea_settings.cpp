@@ -129,6 +129,18 @@ constexpr WhitecapKey kWhitecapKeys[] = {
     {"fft_foam_fade_end", &FftWhitecapSettings::fade_end},
 };
 constexpr const char *kPeriodNames[kPeriods] = {"dawn", "day", "sunset", "night"};
+
+struct IslandKey
+{
+    const char *name;
+    float FftIslandWaves::*field;
+};
+constexpr IslandKey kIslandKeys[] = {
+    {"fft_island_waves_near_strength", &FftIslandWaves::near_strength},
+    {"fft_island_waves_inner_distance", &FftIslandWaves::inner_distance},
+    {"fft_island_waves_outer_distance", &FftIslandWaves::outer_distance},
+    {"fft_island_waves_curve", &FftIslandWaves::curve},
+};
 } // namespace
 
 FftSeaSettings ParseFftSeaSettings(std::string_view json, Report &report)
@@ -144,9 +156,26 @@ FftSeaSettings ParseFftSeaSettings(std::string_view json, Report &report)
     size_t cap_keys = 0;
     FftWaterSettings water;
     size_t water_keys = 0, look_keys = 0;
+    bool island_waves = false;
+    FftIslandWaves island;
+    size_t island_keys = 0;
     reader.Object(root, "$", [&](const std::string &key, const Json &value, const std::string &path) {
         if (key == "fft_sea_foam_enabled")
             return reader.Bool(value, path, whitecaps), true;
+        if (key == "fft_island_waves_enabled")
+            return reader.Bool(value, path, island_waves), true;
+        for (const IslandKey &k : kIslandKeys)
+            if (key == k.name)
+            {
+                island_keys += reader.Float(value, path, island.*k.field);
+                return true;
+            }
+        if (key == "fft_shore_fft_full_depth")
+        {
+            if (reader.Float(value, path, out.shore_full_depth) && out.shore_full_depth <= 0.0f)
+                reader.Error(path, "must be above 0");
+            return true;
+        }
         for (const WhitecapKey &k : kWhitecapKeys)
             if (key == k.name)
             {
@@ -205,6 +234,14 @@ FftSeaSettings ParseFftSeaSettings(std::string_view json, Report &report)
             out.whitecaps = caps;
         else
             reader.Error("$", "fft_sea_foam_enabled without all of the whitecaps' keys");
+    }
+    if (island_waves)
+    {
+        if (island_keys == std::size(kIslandKeys) && island.outer_distance > island.inner_distance)
+            out.island_waves = island;
+        else
+            reader.Error("$", "fft_island_waves_enabled without all of its keys, or the outer distance not beyond the "
+                              "inner");
     }
     if (water_keys == std::size(kWaterKeys) && look_keys == kPeriods * kLookKeyCount)
         out.water = water;

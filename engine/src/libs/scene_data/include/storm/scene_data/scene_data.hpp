@@ -8,6 +8,7 @@
 //  * the cloud layers' textures           texture_library.json               {cloud_preset: {<variant>: ...}}
 //  * when a model's LOD objects draw      INI/mesh_lod_profiles.json         {profiles: {<name>: ...}}
 //  * the game's own FFT sea               INI/FFTSettings.json               {simulation, fft_wind_speed, ...}
+//  * a place's surf                       <folder>_surf.json                 {version, profile, strokes}
 // Every parser returns its result with a Report: `errors` are malformed JSON or values of the wrong type (the entry
 // is skipped), `unknown_keys` the keys it does not model (JSON-path style), so nothing in a file is dropped unsaid.
 #pragma once
@@ -415,9 +416,20 @@ struct FftWaterSettings
     float horizon_strength = 0.0f, horizon_start = 0.0f, horizon_end = 0.0f;
 };
 
+// The macro cascade calmed near the sea's island (fft_island_waves_*): times `near_strength` within `inner_distance`
+// metres of land, rising to 1 at `outer_distance` along a curve of `curve`.
+struct FftIslandWaves
+{
+    float near_strength = 0.0f, inner_distance = 0.0f, outer_distance = 0.0f, curve = 0.0f;
+};
+
 // INI/FFTSettings.json: the keys the sea models; every other key is reported as unknown.
 struct FftSeaSettings
 {
+    // the waves over a place's surf band (a surf map, SurfMap) reach their full height at this depth of the band's
+    // profile (fft_shore_fft_full_depth, metres); 0 without the key
+    float shore_full_depth = 0.0f;
+    std::optional<FftIslandWaves> island_waves; // all of its keys with fft_island_waves_enabled true, or none
     FftCascadeSettings macro, main, micro;
     float main_warp_strength = 0.0f;                     // metres the main cascade's sampling is pushed around
     float main_warp_world_size = 0.0f;                   // metres of one cell of that push's noise
@@ -431,5 +443,40 @@ FftSeaSettings ParseFftSeaSettings(std::string_view json, Report &report);
 // The look of an hour: the periods' appearance weighted by the hour's share of each (by TimeOfDayPeriod index).
 FftSeaAppearance BlendFftAppearance(const std::array<FftSeaAppearance, kPeriods> &appearance,
                                     const std::array<float, kPeriods> &shares);
+
+// ---- surf map ----------------------------------------------------------------------------------
+
+// A place's surf (<folder>_surf.json in the folder of a location's or a sea island's models): shorelines painted as
+// strokes, each point x, z and the width of the surf band seaward of it (metres), optionally the band's direction
+// there (a unit vector; version 2 and later). The profile shapes the breaking waves that run up the band.
+struct SurfProfile
+{
+    float height = 0.0f, spacing = 0.0f, speed = 0.0f, steepness = 0.0f, variation = 0.0f, foam = 0.0f;
+    float sea_blend_percent = 22.0f; // how much of the band's seaward part fades back into the open sea
+    float draw_distance = 600.0f;
+    std::map<std::string, float> shore_foam; // "shoreFoam": fft_shore_foam_* by key
+};
+struct SurfPoint
+{
+    float x = 0.0f, z = 0.0f, width = 0.0f;
+    std::optional<std::array<float, 2>> direction;
+};
+struct SurfStroke
+{
+    bool closed = false, flip = false, suppress_waves = false, from_island_mask = false;
+    float strength = 0.0f;
+    float suppression_distance = 100.0f; // metres of calm water behind the line when suppress_waves
+    std::vector<SurfPoint> points;
+};
+struct SurfMap
+{
+    std::string preset;
+    SurfProfile profile;
+    std::vector<SurfStroke> strokes;
+};
+// Errors as the game's engine refuses a map: versions 1..3, a stroke's points 2 (3 closed) .. 4096, a point of 3
+// numbers (or 5 from version 2), a width under 1 m (1 mm for a stroke traced from the island's mask), a direction not
+// of unit length, two consecutive points closer than 1 mm, a closed stroke repeating its first point.
+SurfMap ParseSurfMap(std::string_view json, Report &report);
 
 } // namespace storm::scene_data

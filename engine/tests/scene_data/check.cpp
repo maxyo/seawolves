@@ -431,8 +431,14 @@ TEST_CASE("scene data of an installed game", "[.corpus]")
         if (!entry.is_regular_file() || !name.ends_with(".json"))
             continue;
         const std::string folders = lower(fs::relative(entry.path().parent_path(), root).generic_string()) + "/";
+        if (name.ends_with("_surf.json"))
+        {
+            Report report;
+            const SurfMap surf = ParseSurfMap(read(entry.path()), report);
+            record("surf map", entry.path(), report, int(surf.strokes.size()));
+        }
         // <model>.gm.maya.json and <model>.gm.walkcut.json beside a model are an editor's, not materials.
-        if (folders.find("models/") != std::string::npos && name.find(".gm.") == std::string::npos)
+        else if (folders.find("models/") != std::string::npos && name.find(".gm.") == std::string::npos)
         {
             Report report;
             const ModelSidecar sidecar = ParseModelSidecar(read(entry.path()), report);
