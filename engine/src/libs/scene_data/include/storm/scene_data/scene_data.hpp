@@ -8,11 +8,14 @@
 //  * when a model's LOD objects draw      INI/mesh_lod_profiles.json         {profiles: {<name>: ...}}
 //  * the game's own FFT sea               INI/FFTSettings.json               {simulation, fft_wind_speed, ...}
 //  * a place's surf                       <folder>_surf.json                 {version, profile, strokes}
+//  * an interior's lighting volumes        <folder>_interior_lighting.json    {version, volumes}
+//  * an interior's baked light (binary)   <folder>_interior_lighting.irradiance  (HSEGI001, ParseInteriorIrradiance)
 // Every parser returns its result with a Report: `errors` are malformed JSON or values of the wrong type (the entry
 // is skipped), `unknown_keys` the keys it does not model (JSON-path style), so nothing in a file is dropped unsaid.
 #pragma once
 
 #include <array>
+#include <cstdint>
 #include <map>
 #include <optional>
 #include <string>
@@ -483,5 +486,61 @@ struct SurfMap
 // numbers (or 5 from version 2), a width under 1 m (1 mm for a stroke traced from the island's mask), a direction not
 // of unit length, two consecutive points closer than 1 mm, a closed stroke repeating its first point.
 SurfMap ParseSurfMap(std::string_view json, Report &report);
+
+// ---- interior lighting -------------------------------------------------------------------------
+
+// A lighting volume of an interior (<folder>_interior_lighting.json beside its models): an oriented box (rotation in
+// degrees about x, y, z as Caribbean Legend turns its boxes) in which the ambient is tinted and the baked light of the
+// matching irradiance grid is added. Defaults are that engine's for a volume whose file leaves the key out: its new
+// volume's values, except tint_mix and exterior_ev, which its reader takes as 0 when absent.
+struct InteriorLightingVolume
+{
+    std::string id, name;
+    bool enabled = true;
+    std::array<float, 3> position{}, rotation{}, size{8.0f, 5.0f, 8.0f};
+    float blend_distance = 0.5f; // metres over which the volume fades in from its faces
+    float diffuse = 0.25f;       // the ambient inside: its luminance times the tint (tint_mix) and itself (the rest)
+    Rgb tint{1.0f, 0.84f, 0.68f};
+    float tint_mix = 0.0f;
+    float exposure_ev = 0.75f; // added to the camera's exposure (EV) while the camera is inside, by its fade there
+    float exterior_ev = 0.0f;  // the outside seen from inside brightened by this many EV
+    float gi_spacing = 2.0f, gi_strength = 1.0f, gi_smoothing = 0.0f, gi_saturation = 1.0f, gi_directionality = 1.0f;
+    float gi_celestial = 1.0f, gi_windows = 1.0f, gi_points = 1.0f; // the bake's weights (already in the grids)
+    int gi_rays = 128;
+};
+struct InteriorLighting
+{
+    int version = 0;
+    std::vector<InteriorLightingVolume> volumes;
+};
+InteriorLighting ParseInteriorLighting(std::string_view json, Report &report);
+
+// The baked light of an interior (<folder>_interior_lighting.irradiance, magic HSEGI001): per volume and period of the
+// day (TimeOfDayPeriod order) a grid of probes over the volume's box, each the irradiance as spherical harmonics up to
+// the first band (e(n) = dc + n.x * l1[0] + n.y * l1[1] + n.z * l1[2], linear RGB) and the distance to the nearest
+// surface in 16 octahedral bins. A probe inside a wall is not valid.
+struct IrradianceProbe
+{
+    Rgb dc{};
+    bool valid = false;
+    std::array<Rgb, 3> l1{};
+    std::array<float, 16> depth{};
+};
+struct IrradianceGrid
+{
+    std::string volume; // the id of its InteriorLightingVolume
+    int period = 0;
+    std::array<int, 3> dims{};
+    std::array<float, 3> position{}, rotation{}, size{};
+    uint64_t key = 0; // the baking engine's hash of the volume's settings (not checked: it guards that editor's cache)
+    std::vector<IrradianceProbe> probes; // x fastest, then y, then z
+};
+struct InteriorIrradiance
+{
+    std::vector<IrradianceGrid> grids;
+};
+// Errors as the game's engine refuses a file: the magic, at most 128 grids, a volume id of 1..64 bytes, a period over
+// 3, a box that is not finite with a positive size, 1..8192 probes, a value that is not finite, a short or a long file.
+InteriorIrradiance ParseInteriorIrradiance(std::string_view bytes, Report &report);
 
 } // namespace storm::scene_data

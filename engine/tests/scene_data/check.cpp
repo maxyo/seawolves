@@ -1,6 +1,6 @@
 // The scene data parsers (src/libs/scene_data) on JSON written here; "[corpus]": every model material file, lighting
-// preset, tone mapping, time of day and atmosphere file of the installed game in $STORM_GAME_DIR (not run without
-// one).
+// preset, tone mapping, time of day, atmosphere, interior lighting and baked irradiance file of the installed game in
+// $STORM_GAME_DIR (not run without one).
 #include "storm/scene_data/scene_data.hpp"
 
 #include <algorithm>
@@ -391,6 +391,91 @@ TEST_CASE("fft sea settings")
     CHECK_FALSE(broken.ok());
 }
 
+namespace
+{
+template <typename T> void put(std::string &out, T value)
+{
+    out.append(reinterpret_cast<const char *>(&value), sizeof(value));
+}
+
+// An irradiance file of one grid: `dims` probes over a box, the probe i's dc red i / 10, every other probe valid.
+std::string irradiance_file(std::array<uint32_t, 3> dims, uint32_t period = 1)
+{
+    std::string out = "HSEGI001";
+    put<uint32_t>(out, 1);
+    const std::string id = "room_01";
+    put<uint32_t>(out, uint32_t(id.size()));
+    put<uint32_t>(out, period);
+    out += id;
+    for (const uint32_t d : dims)
+        put(out, d);
+    for (const float f : {1.0f, 2.0f, 3.0f, 0.0f, -39.0f, 0.0f, 10.0f, 4.0f, 6.0f})
+        put(out, f);
+    put<uint64_t>(out, 0x1234);
+    for (uint32_t i = 0; i < dims[0] * dims[1] * dims[2]; ++i)
+        for (int f = 0; f < 32; ++f)
+            put(out, f == 0 ? float(i) / 10.0f : f == 3 ? float(i % 2 == 0) : f == 4 ? 0.5f : f == 16 ? 2.5f : 0.0f);
+    return out;
+}
+} // namespace
+
+TEST_CASE("interior irradiance: the game engine's layout and limits")
+{
+    Report report;
+    const InteriorIrradiance baked = ParseInteriorIrradiance(irradiance_file({3, 2, 2}), report);
+    REQUIRE(report.ok());
+    REQUIRE(baked.grids.size() == 1);
+    const IrradianceGrid &grid = baked.grids[0];
+    CHECK(grid.volume == "room_01");
+    CHECK(grid.period == 1);
+    CHECK(grid.dims == std::array<int, 3>{3, 2, 2});
+    CHECK(grid.position == std::array<float, 3>{1.0f, 2.0f, 3.0f});
+    CHECK(grid.rotation[1] == -39.0f);
+    CHECK(grid.size == std::array<float, 3>{10.0f, 4.0f, 6.0f});
+    REQUIRE(grid.probes.size() == 12);
+    CHECK(grid.probes[5].dc[0] == Approx(0.5f));
+    CHECK_FALSE(grid.probes[5].valid);
+    CHECK(grid.probes[4].valid);
+    CHECK(grid.probes[4].l1[0][0] == 0.5f);
+    CHECK(grid.probes[4].depth[0] == 2.5f);
+
+    const auto refused = [](std::string bytes) {
+        Report r;
+        const InteriorIrradiance out = ParseInteriorIrradiance(bytes, r);
+        return !r.ok() && out.grids.empty();
+    };
+    const std::string good = irradiance_file({3, 2, 2});
+    CHECK(refused(good.substr(0, good.size() - 4))); // short
+    CHECK(refused(good + "x"));                      // long
+    CHECK(refused("HSEGI002" + good.substr(8)));     // magic
+    CHECK(refused(irradiance_file({3, 2, 2}, 4)));   // period
+    CHECK(refused(irradiance_file({0, 2, 2})));      // no probe
+    CHECK(refused(irradiance_file({128, 8, 9})));    // over 8192 probes
+}
+
+TEST_CASE("interior lighting volumes: keys and the engine's defaults")
+{
+    Report report;
+    const InteriorLighting lighting = ParseInteriorLighting(
+        R"({"version": 1, "volumes": [{"id": "a", "position": [1, 2, 3], "rotation": [0, -39, 0], "size": [4, 5, 6],
+            "gi_strength": 4, "tint": [1, 0.5, 0.25], "tint_mix": 1, "diffuse": 0.5},
+           {"id": "b", "position": [0, 0, 0], "rotation": [0, 0, 0], "size": [1, 1, 1], "blend_distance": 0.5}]})",
+        report);
+    REQUIRE(report.ok());
+    REQUIRE(lighting.volumes.size() == 2);
+    CHECK(lighting.volumes[0].gi_strength == 4.0f);
+    CHECK(lighting.volumes[0].tint[2] == 0.25f);
+    CHECK(lighting.volumes[1].gi_strength == 1.0f);
+    CHECK(lighting.volumes[1].diffuse == 0.25f);
+    CHECK(lighting.volumes[1].tint_mix == 0.0f);
+    CHECK(lighting.volumes[1].exposure_ev == 0.75f);
+    CHECK(lighting.volumes[1].exterior_ev == 0.0f);
+    Report flat;
+    ParseInteriorLighting(
+        R"({"volumes": [{"id": "a", "position": [0, 0, 0], "rotation": [0, 0, 0], "size": [1, 0, 1]}]})", flat);
+    CHECK_FALSE(flat.ok());
+}
+
 TEST_CASE("scene data of an installed game", "[.corpus]")
 {
     namespace fs = std::filesystem;
@@ -428,10 +513,22 @@ TEST_CASE("scene data of an installed game", "[.corpus]")
     for (const auto &entry : fs::recursive_directory_iterator(root))
     {
         const std::string name = lower(entry.path().filename().string());
+        if (entry.is_regular_file() && name.ends_with(".irradiance"))
+        {
+            Report report;
+            const InteriorIrradiance baked = ParseInteriorIrradiance(read(entry.path()), report);
+            record("irradiance", entry.path(), report, int(baked.grids.size()));
+        }
         if (!entry.is_regular_file() || !name.ends_with(".json"))
             continue;
         const std::string folders = lower(fs::relative(entry.path().parent_path(), root).generic_string()) + "/";
-        if (name.ends_with("_surf.json"))
+        if (name.ends_with("_interior_lighting.json"))
+        {
+            Report report;
+            const InteriorLighting lighting = ParseInteriorLighting(read(entry.path()), report);
+            record("interior lighting", entry.path(), report, int(lighting.volumes.size()));
+        }
+        else if (name.ends_with("_surf.json"))
         {
             Report report;
             const SurfMap surf = ParseSurfMap(read(entry.path()), report);
