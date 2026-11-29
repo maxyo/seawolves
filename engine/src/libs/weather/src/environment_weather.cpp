@@ -18,6 +18,9 @@ namespace
 {
 using storm::environment::State;
 
+// The lighting preset of a location that no preset lists (Caribbean Legend's engine takes it by this name).
+constexpr std::string_view kUnlistedPlacePreset = "BasePresets";
+
 // What the scripts define under `name`; reported once when they do not.
 std::optional<int32_t> Define(const char *name, const std::function<void(const std::string &)> &report)
 {
@@ -143,11 +146,18 @@ void WEATHER::ReadWeatherState()
 
 std::string WEATHER::PlaceId() const
 {
-    // The loaded location's id, else the place the scripts gave (the main menu's location is not the hero's).
+    // The loaded location's id (a clone's the id of the location it copies: clonedLocationMeta.locationId), else the
+    // place the scripts gave (the main menu's location is not the hero's).
     if (const auto id = core.GetEntityId("location"))
         if (const auto *location = core.GetEntityPointerSafe(id); location && location->AttributesPointer)
-            if (const char *name = location->AttributesPointer->GetAttribute("id"); name && *name)
+        {
+            ATTRIBUTES *a = location->AttributesPointer;
+            if (ATTRIBUTES *meta = a->FindAClass(a, "clonedLocationMeta"))
+                if (const char *source = meta->GetAttribute("locationId"); source && *source)
+                    return source;
+            if (const char *name = a->GetAttribute("id"); name && *name)
                 return name;
+        }
     return location_;
 }
 
@@ -160,12 +170,15 @@ void WEATHER::BuildTable()
     if (pipeline_.lighting == Proc::Noop)
         return;
     const bool sea = pipeline_.lighting == Proc::Sea;
-    // At sea the sea's preset, else the one that lists the place.
+    // At sea the sea's preset, else the one that lists the place, else (as Caribbean Legend's engine) BasePresets.
     place_ = sea ? data_->Named("Sea") : data_->ForLocation(built_place_);
+    if (!place_ && !sea)
+        place_ = data_->Named(kUnlistedPlacePreset);
     if (!place_)
     {
         ReportOnce(sea ? std::string("no lighting preset is named Sea")
-                       : "no lighting preset lists location '" + built_place_ + "': its light is the time of day's");
+                       : "no lighting preset lists location '" + built_place_ + "' and none is named " +
+                             std::string(kUnlistedPlacePreset) + ": its light is the time of day's");
         return;
     }
     const bool rain = pipeline_.rain_render != Proc::Noop && pipeline_.rain_render != Proc::Inside;
