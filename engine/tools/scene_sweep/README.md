@@ -18,6 +18,10 @@ the caches, the logs, at the places `engine --folders` names). The engine runs a
 layers installed beside it (its techniques, the desktop script fixes; `../../README.md`, "Where files live"),
 nothing written into the game.
 
+The fights on a boarding deck are swept only through the game's own boarding (`boarding:<island>`): a deck entered by a
+plain location load lacks what the boarding sets up from the running sea (its weather, the sea moved to the land
+layers, the land interface), so its scripts report weather that was never created and the picture is not the deck's.
+
 The calls that differ between the games' scripts are in small files `run.py` joins into `scene_sweep_game.c`,
 chosen by what the game's scripts define: the main menu's new game (`menu_by_command.c`: `ProcCommand` takes
 "New"; `menu_by_node.c`: the `NEW_GAME` node) and the weather of an hour (`weather_by_name.c`: `SetNextWeather`;

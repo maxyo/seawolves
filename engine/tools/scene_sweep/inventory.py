@@ -232,8 +232,9 @@ def build(game):
     for scene in first_of_each_category(land):
         name = scene.id.split(':', 1)[1]
         scenes.append(Scene(f'night:{name}', 'night', scene.fingerprint, scene.source))
-    # Land combat where the game stages it: outdoors, in a town, underground, on a deck.
-    for category in ('jungle', 'town', 'cave', 'deck_fight'):
+    # Land combat where the game stages it: outdoors, in a town, underground. The decks' fights are the boarding's
+    # (boarding:<island>): a deck loaded as a plain location lacks what the game's boarding sets up (README).
+    for category in ('jungle', 'town', 'cave'):
         scene = next((item for item in land if item.category == category), None)
         if scene:
             scenes.append(
