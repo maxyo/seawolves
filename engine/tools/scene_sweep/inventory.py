@@ -220,7 +220,7 @@ def first_of_each_category(scenes):
 def build(game):
     """Every scene of the game: all locations, the sea around every island, and the
     special scenes (night, land combat, underwater surface, sea at sunset, sunrise and midnight, ship wakes, wading, sea battle,
-    boarding, world map, storm)."""
+    boarding, sea duel, world map, storm)."""
     land = locations(game)
     scenes = list(land)
     sea = islands(game)
@@ -270,6 +270,8 @@ def build(game):
     scenes.append(Scene('storm:low', 'storm', storm))
     scenes.append(Scene('storm:crest', 'storm', storm))
     scenes.append(Scene('crest:open', 'crest close up', weather + tree_fingerprint(game, 'PROGRAM/sea_ai')))
+    # Two ships placed by run.py --duel in the open sea: the sea battle's aiming, ranges and ship physics.
+    scenes.append(Scene('duel:open', 'sea duel', ships))
     return scenes
 
 

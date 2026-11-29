@@ -28,6 +28,9 @@
 //                  ship: rigging against the water, the bow wave and the hull at the waterline
 //   battle:<island> sea around <island> with an attacking enemy ship, captured once it has fired
 //   boarding:<island> boarding of that enemy ship (deck fight)
+//   duel:open      the open sea at noon, the hero's ship and an attacking enemy placed by run.py --duel: the distance
+//                  between them, the enemy's bearing from the hero's bow and both headings off the wind (degrees; a
+//                  heading of 0 runs before the wind, 90 has it abeam), captured once both ships are at sea
 //   wake:<view>-<sails>[-stop]  the open sea at noon in a fresh breeze, the hero's ship on a broad reach under <sails>
 //                  ("full", "half"), its wake seen from <view>: "stern" (close behind, looking down along the wake), "beam"
 //                  (abeam, the trail and the bow wave), "high" (high above the quarter), "orbit" (from abeam, the camera
@@ -61,6 +64,12 @@ native float SceneSweepVariantLook();
 native float SceneSweepVariantLookUp();
 native int SceneSweepVariantReady();
 native string SceneSweepVariantProblem();
+native float SceneSweepVariantAbove();
+native float SceneSweepVariantAway();
+native int SceneSweepVariantAfter();
+native int SceneSweepVariantPressCount();
+native string SceneSweepVariantPress(int index);
+native float SceneSweepDuel(int index);
 native int SceneSweepWindowComplete();
 native string SceneSweepSave();
 native int SceneSweepLoads();
@@ -84,6 +93,7 @@ native int SceneSweepLoads();
 #define SS_FADE_TIMEOUT_MS	30000
 #define SS_ENEMY_FIRE_TIMEOUT_MS	90000	// game time at sea before the battle enemy must have fired
 #define SS_ENEMY_DISTANCE	350.0	// metres from the hero to the battle enemy; cannons reach ~700
+#define SS_OWN_WIND_SPEED	14.0	// wake and duel scenes without run.py --wind: a fresh breeze from the north
 #define SS_ENEMY_GROUP		"SceneSweepEnemy"
 #define SS_ENEMY_CAPTAIN	"SceneSweepCaptain"
 
@@ -200,11 +210,92 @@ void SceneSweep_ApplyVariant(int index)
 		}
 		SceneSweepEvent("variant " + index + " look " + look);
 	}
+	if(SceneSweep_AtSea()) SceneSweep_ApplySeaVariant(index);
 	float hour = SceneSweepVariantHour();
 	if(hour < 0.0) return;
 	SetCurrentTime(makeint(hour), makeint((hour - makeint(hour)) * 60.0));
 	Weather.Time.time = hour;
 	SceneSweepEvent("variant " + index + " hour " + hour);
+}
+
+// At sea: above=<m> puts the free camera that high over the water (away=<m> back from the hero's ship), looking along
+// look=<degrees> from the ship's bow (clockwise from above) raised by look_up=<degrees>; it follows the ship every frame
+// (SceneSweep_SeaCamera). A variant without it gives the view back to the ship camera.
+void SceneSweep_ApplySeaVariant(int index)
+{
+	if(SceneSweepVariantAbove() > 0.0)
+	{
+		SeaCameras.Camera = "SeaFreeCamera";
+		SeaCameras_UpdateCamera();
+		SceneSweep_SeaCamera();
+		SceneSweepEvent("variant " + index + " sea camera " + SceneSweepVariantAbove() + " m");
+	}
+	else
+	{
+		if(SeaCameras.Camera == "SeaFreeCamera")
+		{
+			SeaCameras.Camera = "SeaShipCamera";
+			SeaCameras_UpdateCamera();
+		}
+		// look=<degrees> alone turns the ship camera to look that way from the bow (MSG_SHIP_CAMERA_SET_AY: the
+		// camera's azimuth round the ship, PI off the way it looks); the aiming camera then takes that board.
+		if(SceneSweepVariantLook() >= 0.0 && SeaCameras.Camera == "SeaShipCamera") SendMessage(&SeaShipCamera, "lf", 41901, Degree2Radian(SceneSweepVariantLook()) - PI);
+	}
+}
+
+// press=<control> of the variant, once it draws: run.py presses the key the game binds to each control ("press" event),
+// as the player does.
+void SceneSweep_PressVariantKeys()
+{
+	for(int i = 0; i < SceneSweepVariantPressCount(); i++)
+	{
+		string control = SceneSweepVariantPress(i);
+		int key = SceneSweep_ControlKey(control);
+		if(key < 0)
+		{
+			SceneSweep_Fail("press=" + control + ": the game binds no key to it");
+			return;
+		}
+		SceneSweepEvent("press " + control + " " + key);
+	}
+}
+
+// The key code (objControlsState.key_codes) the game binds to `control` in the first control group that maps it; -1 none.
+int SceneSweep_ControlKey(string control)
+{
+	aref groups, group;
+	makearef(groups, objControlsState.keygroups);
+	int count = GetAttributesNum(groups);
+	for(int i = 0; i < count; i++)
+	{
+		group = GetAttributeN(groups, i);
+		if(!CheckAttribute(group, control)) continue;
+		string key = group.(control);
+		if(key == "") continue;
+		if(CheckAttribute(&objControlsState, "key_codes." + key)) return sti(objControlsState.key_codes.(key));
+	}
+	return -1;
+}
+
+// Every frame of a variant with above=<m> (SceneSweep_ApplySeaVariant).
+void SceneSweep_SeaCamera()
+{
+	ref ship = &Characters[nMainCharacterIndex];
+	float a = stf(ship.Ship.Ang.y) + Degree2Radian(SceneSweepVariantLook());
+	if(SceneSweepVariantLook() < 0.0) a = stf(ship.Ship.Ang.y);
+	float e = 0.0;
+	if(SceneSweepVariantLookUp() > -90.0) e = Degree2Radian(SceneSweepVariantLookUp());
+	float x = stf(ship.Ship.Pos.x) - SceneSweepVariantAway() * sin(a);
+	float z = stf(ship.Ship.Pos.z) - SceneSweepVariantAway() * cos(a);
+	float y = SceneSweepVariantAbove();
+	SendMessage(&SeaFreeCamera, "lffffff", 41801, x, y, z, x + 100.0 * cos(e) * sin(a), y + 100.0 * sin(e), z + 100.0 * cos(e) * cos(a)); // MSG_FREE_CAMERA_SET_VIEW
+}
+
+// The time a capture waits after the scene (or its variant) draws: after=<ms> of the variant, else run.py --settle.
+int SceneSweep_SettleMs()
+{
+	if(SceneSweep_HasVariants() && SceneSweepVariantAfter() >= 0) return SceneSweepVariantAfter();
+	return SceneSweepSettleMs();
 }
 
 void SceneSweep_Freeze(bool frozen)
@@ -222,16 +313,30 @@ bool SceneSweep_HasVariants()
 	return SceneSweepVariants() > 0;
 }
 
-// run.py --wind: every scene but a wake's (it sets its own) gets this wind, before its sea loads (pchar.wind, which the
-// weather takes) and every frame after (the wind the game's gusts swing about, fWeather*): the world map's storm
-// brings the map's wind. Frames of one weather so compare between runs; the capture logs the wind it had.
+// The wind a scene holds: run.py --wind, else a wake's and a duel's own fresh breeze; speed -1: the game's own wind.
+float SceneSweep_WindSpeed()
+{
+	if(SceneSweepWindSpeed() >= 0.0) return SceneSweepWindSpeed();
+	if(ssKind == "wake" || ssKind == "duel") return SS_OWN_WIND_SPEED;
+	return -1.0;
+}
+
+float SceneSweep_WindAngle()
+{
+	if(SceneSweepWindSpeed() >= 0.0) return SceneSweepWindAngle();
+	return 0.0;
+}
+
+// The scene's wind (SceneSweep_WindSpeed), before its sea loads (pchar.wind, which the weather takes) and every frame
+// after (the wind the game's gusts swing about, fWeather*): the world map's storm brings the map's wind. Frames of one
+// weather so compare between runs; the capture logs the wind it had.
 void SceneSweep_HoldWind()
 {
-	if(SceneSweepWindSpeed() < 0.0 || ssKind == "wake") return;
-	pchar.wind.speed = SceneSweepWindSpeed();
-	pchar.wind.angle = SceneSweepWindAngle();
-	fWeatherSpeed = SceneSweepWindSpeed();
-	fWeatherAngle = SceneSweepWindAngle();
+	if(SceneSweep_WindSpeed() < 0.0) return;
+	pchar.wind.speed = SceneSweep_WindSpeed();
+	pchar.wind.angle = SceneSweep_WindAngle();
+	fWeatherSpeed = SceneSweep_WindSpeed();
+	fWeatherAngle = SceneSweep_WindAngle();
 }
 
 void SceneSweep_Frame()
@@ -277,6 +382,7 @@ void SceneSweep_Frame()
 		if(ssKind == "newgame" && SceneSweep_AtSea() && SceneSweep_CloseWindow()) break;
 		// The loading picture fades out first; the capture must show the scene itself.
 		ssSettleTime += GetDeltaTime();
+		if(SceneSweep_HasVariants() && SceneSweepVariantAbove() > 0.0 && SceneSweep_AtSea()) SceneSweep_SeaCamera();
 		if(GetEntity(fader, "fader"))
 		{
 			if(ssSettleTime > SS_FADE_TIMEOUT_MS)
@@ -317,6 +423,7 @@ void SceneSweep_Frame()
 			// Restarts the runner's frame and renderer counters: the capture reports the scene alone.
 			SceneSweepEvent("steady " + ssScene);
 			ssSteady = true;
+			if(SceneSweep_HasVariants()) SceneSweep_PressVariantKeys();
 			if(ssKind == "wade") SceneSweep_WadeWalk();
 			ssFrames = 0;
 			ssTime = 0;
@@ -326,7 +433,7 @@ void SceneSweep_Frame()
 		if(ssScene == "storm:low") SceneSweep_StormLook();
 		if(ssFrames < SS_SETTLE_FRAMES) break;
 		if(SceneSweep_HasVariants() && ssFrames < SS_VARIANT_FRAMES) break;
-		if(ssTime < SceneSweepSettleMs()) break;
+		if(ssTime < SceneSweep_SettleMs()) break;
 		if(!SceneSweepWindowComplete())
 		{
 			// Vulkan: some draws of the window were left out while their pipelines were created off the render
@@ -581,6 +688,7 @@ void SceneSweep_Start()
 	case "skyday":	SceneSweep_StartSea(false);	break;
 	case "ship":	SceneSweep_StartSea(false);		break;
 	case "battle":	SceneSweep_StartSea(true);		break;
+	case "duel":	SceneSweep_StartSea(true);		break;
 	case "boarding":
 		if(ssStep == 0) SceneSweep_StartSea(true);
 		else Sea_AbordageStartNow(SHIP_ABORDAGE, GetCharacterIndex(SS_ENEMY_CAPTAIN), true, true);
@@ -611,7 +719,7 @@ void SceneSweep_Start()
 		break;
 	}
 	if(ssKind != "loc" && ssKind != "combat" && ssKind != "night" && ssKind != "surface" && ssKind != "sea" && ssKind != "crest" && ssKind != "dusk" && ssKind != "dawn" && ssKind != "skynight" && ssKind != "skyday" && ssKind != "moon" && ssKind != "ship" &&
-		ssKind != "wake" && ssKind != "wade" && ssKind != "battle" && ssKind != "boarding" && ssKind != "map" && ssKind != "storm" && ssKind != "scenario")
+		ssKind != "wake" && ssKind != "wade" && ssKind != "battle" && ssKind != "duel" && ssKind != "boarding" && ssKind != "map" && ssKind != "storm" && ssKind != "scenario")
 	{
 		SceneSweep_Fail("unknown scene kind");
 	}
@@ -738,6 +846,10 @@ bool SceneSweep_Loaded()
 		ssAtSeaTime += GetDeltaTime();
 		if(ssAtSeaTime > SS_ENEMY_FIRE_TIMEOUT_MS) SceneSweep_Fail("the enemy ship did not fire within " + ssAtSeaTime + " ms at sea");
 		return false;
+		break;
+	case "duel":
+		if(!SceneSweep_AtSea()) return false;
+		return GetCharacterIndex(SS_ENEMY_CAPTAIN) >= 0;
 		break;
 	case "boarding":
 		if(ssStep == 0)
@@ -916,12 +1028,6 @@ void SceneSweep_StartSea(bool withEnemy)
 		SetCurrentTime(0, 0);
 		SceneSweep_Weather(0);
 	}
-	if(ssKind == "wake")
-	{
-		// A fresh breeze from the north, the ship on a broad reach: near its best speed.
-		pchar.wind.angle = 0.0;
-		pchar.wind.speed = 14.0;
-	}
 	// The moon of the 14th (WhrSun.c: Moon03, nearly full; the 1st has the new moon, a black disc), low over the sea.
 	if(ssKind == "moon")
 	{
@@ -948,7 +1054,7 @@ void SceneSweep_StartSea(bool withEnemy)
 		SceneSweep_Weather(12);
 	}
 	string island = ssId;
-	if(ssKind == "map" || ssKind == "storm" || ssKind == "dusk" || ssKind == "dawn" || ssKind == "moon" || ssKind == "skynight" || ssKind == "skyday" || ssKind == "ship" || ssKind == "wake" || ssKind == "crest") island = "";
+	if(ssKind == "map" || ssKind == "storm" || ssKind == "dusk" || ssKind == "dawn" || ssKind == "moon" || ssKind == "skynight" || ssKind == "skyday" || ssKind == "ship" || ssKind == "wake" || ssKind == "crest" || ssKind == "duel") island = "";
 	DeleteAttribute(&questToSeaLoginer, "");
 	QuestToSeaLogin_Prepare(0.0, 0.0, island);
 	// The open sea, the ship (and its camera) heading into the sun: sun glare, shafts, the sun road.
@@ -960,8 +1066,9 @@ void SceneSweep_StartSea(bool withEnemy)
 	if(ssKind == "skynight") questToSeaLoginer.PlayerGroup.ay = SceneSweep_HeadingAt(Degree2Radian(90.0), 0.35);
 	if(ssKind == "skyday") questToSeaLoginer.PlayerGroup.ay = SceneSweep_HeadingAt(Degree2Radian(150.0), 0.35);
 	// Sea_ApplyMaxSpeedZ: the fastest heading is a little off the beam of the wind.
-	if(ssKind == "wake") questToSeaLoginer.PlayerGroup.ay = PI * 0.42;
+	if(ssKind == "wake") questToSeaLoginer.PlayerGroup.ay = SceneSweep_WindAngle() + PI * 0.42;
 	if(ssKind == "crest") questToSeaLoginer.PlayerGroup.ay = SceneSweepWindAngle();
+	if(ssKind == "duel") questToSeaLoginer.PlayerGroup.ay = SceneSweep_WindAngle() + Degree2Radian(SceneSweepDuel(2));
 	if(island != "")
 	{
 		if(FindIsland(island) < 0)
@@ -986,16 +1093,32 @@ void SceneSweep_StartSea(bool withEnemy)
 		// Within cannon range, ahead of where the hero enters the sea (the game's
 		// Group_SetPursuitGroup puts it 500-1200 m away at a random angle, often out of range).
 		ref enemyGroup = Group_FindOrCreateGroup(SS_ENEMY_GROUP);
-		ref seaIsland = GetIslandByID(island);
-		float heading = stf(seaIsland.reload.l1.ay);
-		enemyGroup.Pos.x = stf(seaIsland.reload.l1.x) + SS_ENEMY_DISTANCE * sin(heading);
-		enemyGroup.Pos.z = stf(seaIsland.reload.l1.z) + SS_ENEMY_DISTANCE * cos(heading);
-		enemyGroup.Pos.ay = heading;
+		if(ssKind == "duel")
+		{
+			// run.py --duel: at that distance and bearing from the hero's bow, on its own heading off the wind.
+			float bearing = stf(questToSeaLoginer.PlayerGroup.ay) + Degree2Radian(SceneSweepDuel(1));
+			enemyGroup.Pos.x = stf(questToSeaLoginer.PlayerGroup.x) + SceneSweepDuel(0) * sin(bearing);
+			enemyGroup.Pos.z = stf(questToSeaLoginer.PlayerGroup.z) + SceneSweepDuel(0) * cos(bearing);
+			enemyGroup.Pos.ay = SceneSweep_WindAngle() + Degree2Radian(SceneSweepDuel(3));
+			SceneSweepEvent("duel hero " + questToSeaLoginer.PlayerGroup.x + " " + questToSeaLoginer.PlayerGroup.z + " " + questToSeaLoginer.PlayerGroup.ay + " enemy " + enemyGroup.Pos.x + " " + enemyGroup.Pos.z + " " + enemyGroup.Pos.ay);
+		}
+		else
+		{
+			ref seaIsland = GetIslandByID(island);
+			float heading = stf(seaIsland.reload.l1.ay);
+			enemyGroup.Pos.x = stf(seaIsland.reload.l1.x) + SS_ENEMY_DISTANCE * sin(heading);
+			enemyGroup.Pos.z = stf(seaIsland.reload.l1.z) + SS_ENEMY_DISTANCE * cos(heading);
+			enemyGroup.Pos.ay = heading;
+		}
 		QuestToSeaLogin_Add(SS_ENEMY_GROUP);
 		DelEventHandler(CANNON_FIRE, "SceneSweep_CannonFire");
 		SetEventHandler(CANNON_FIRE, "SceneSweep_CannonFire", 0);
 	}
 	SceneSweep_HoldWind();
+	// The world map hands its wind to the next sea (pchar.WorldMap.WindAngle, WindForce): the weather takes that over
+	// pchar.wind, so a held wind clears it.
+	if(SceneSweep_WindSpeed() >= 0.0) DeleteAttribute(pchar, "WorldMap.WindAngle");
+	if(SceneSweep_WindSpeed() >= 0.0) DeleteAttribute(pchar, "WorldMap.WindForce");
 	QuestToSeaLogin_Launch();
 }
 

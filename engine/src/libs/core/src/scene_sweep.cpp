@@ -27,6 +27,7 @@
 //   events.log  "<ms since start> <text>" lines appended by SceneSweepEvent()/SceneSweepCapture()
 //   STORM_SCENE_SWEEP_SETTLE_MS  rendering time per scene before its capture (default 300)
 //   STORM_SCENE_SWEEP_WIND  the wind every scene gets, "<speed>,<angle>" (run.py --wind; empty: the game's)
+//   STORM_SCENE_SWEEP_DUEL  the duel:open scene's ships, "<distance>,<bearing>,<heading>,<heading>" (run.py --duel)
 //   ack         created by the runner once it has taken the screenshot and read the logs
 //   STORM_SCENE_SWEEP_SAVE  the save the sweep boots into instead of a new game (run.py --save), read by
 //   SceneSweepSave()
@@ -65,6 +66,10 @@ struct Variant
     float hour = -1.0f;                      // hour=<h>: the script sets the game's time of day (-1: as it is)
     float look = -1.0f;                      // look=<degrees>: the location camera's azimuth (-1: the game's camera)
     float look_up = -100.0f;                 // look_up=<degrees>: from the hero's eyes, raised by that (-100: unset)
+    float above = -1.0f;              // above=<m>: a sea scene's camera this high over the water (-1: the game's)
+    float away = 0.0f;                // away=<m>: ... and this far from the hero's ship, back from where it looks
+    int after = -1;                   // after=<ms>: the capture this long after the variant draws (-1: --settle)
+    std::vector<std::string> presses; // press=<control>: the game's controls pressed as the variant applies
 };
 std::vector<Variant> variants; // STORM_SCENE_SWEEP_VARIANTS split at ';'
 int currentVariant = -1;
@@ -278,6 +283,89 @@ uint32_t variant(VS_STACK *stack)
     return IFUNCRESULT_OK;
 }
 
+uint32_t pushInt(VS_STACK *stack, int value)
+{
+    auto *result = static_cast<VDATA *>(stack->Push());
+    if (!result)
+        return IFUNCRESULT_FAILED;
+    result->Set(static_cast<int32_t>(value));
+    return IFUNCRESULT_OK;
+}
+
+uint32_t pushFloat(VS_STACK *stack, float value)
+{
+    auto *result = static_cast<VDATA *>(stack->Push());
+    if (!result)
+        return IFUNCRESULT_FAILED;
+    result->Set(value);
+    return IFUNCRESULT_OK;
+}
+
+// The current variant's above=, away= (metres; above -1 when unset) and after= (ms, -1 when unset).
+uint32_t variantAbove(VS_STACK *stack)
+{
+    return pushFloat(stack, currentVariant >= 0 ? variants[currentVariant].above : -1.0f);
+}
+
+uint32_t variantAway(VS_STACK *stack)
+{
+    return pushFloat(stack, currentVariant >= 0 ? variants[currentVariant].away : 0.0f);
+}
+
+uint32_t variantAfter(VS_STACK *stack)
+{
+    return pushInt(stack, currentVariant >= 0 ? variants[currentVariant].after : -1);
+}
+
+// The current variant's press=<control> items: their count, and the name of one.
+uint32_t variantPressCount(VS_STACK *stack)
+{
+    return pushInt(stack, currentVariant >= 0 ? static_cast<int>(variants[currentVariant].presses.size()) : 0);
+}
+
+uint32_t variantPress(VS_STACK *stack)
+{
+    auto *index = static_cast<VDATA *>(stack->Pop());
+    if (!index)
+        return IFUNCRESULT_FAILED;
+    int32_t value = 0;
+    index->Get(value);
+    auto *result = static_cast<VDATA *>(stack->Push());
+    if (!result)
+        return IFUNCRESULT_FAILED;
+    const bool valid =
+        currentVariant >= 0 && value >= 0 && static_cast<size_t>(value) < variants[currentVariant].presses.size();
+    result->Set(valid ? variants[currentVariant].presses[value] : std::string());
+    return IFUNCRESULT_OK;
+}
+
+// The duel:open scene's placement (run.py --duel): STORM_SCENE_SWEEP_DUEL "<distance m>,<bearing>,<heading>,<enemy
+// heading>" (degrees); SceneSweepDuel(i) is its i-th number.
+std::array<float, 4> sweepDuel()
+{
+    const char *text = std::getenv("STORM_SCENE_SWEEP_DUEL");
+    std::array<float, 4> duel{};
+    if (!text || std::sscanf(text, "%f,%f,%f,%f", &duel[0], &duel[1], &duel[2], &duel[3]) != 4)
+    {
+        spdlog::critical("Scene sweep: STORM_SCENE_SWEEP_DUEL '{}' is not <distance>,<bearing>,<heading>,<heading>",
+                         text ? text : "");
+        spdlog::apply_all([](const std::shared_ptr<spdlog::logger> &logger) { logger->flush(); });
+        std::_Exit(EXIT_FAILURE);
+    }
+    return duel;
+}
+
+uint32_t duel(VS_STACK *stack)
+{
+    static const std::array<float, 4> values = sweepDuel();
+    auto *index = static_cast<VDATA *>(stack->Pop());
+    if (!index)
+        return IFUNCRESULT_FAILED;
+    int32_t value = 0;
+    index->Get(value);
+    return pushFloat(stack, value >= 0 && value < 4 ? values[value] : 0.0f);
+}
+
 // 1 when no frame since the window started (the last event) was presented with scene draws left out.
 uint32_t windowComplete(VS_STACK *stack)
 {
@@ -426,15 +514,6 @@ int waitTimeoutMs()
     return value;
 }
 
-uint32_t pushInt(VS_STACK *stack, int value)
-{
-    auto *result = static_cast<VDATA *>(stack->Push());
-    if (!result)
-        return IFUNCRESULT_FAILED;
-    result->Set(static_cast<int32_t>(value));
-    return IFUNCRESULT_OK;
-}
-
 uint32_t settleMs(VS_STACK *stack)
 {
     static const int value = runnerMs("STORM_SCENE_SWEEP_SETTLE_MS");
@@ -462,15 +541,6 @@ std::array<float, 2> sweepWind()
     return wind;
 }
 
-uint32_t pushFloat(VS_STACK *stack, float value)
-{
-    auto *result = static_cast<VDATA *>(stack->Push());
-    if (!result)
-        return IFUNCRESULT_FAILED;
-    result->Set(value);
-    return IFUNCRESULT_OK;
-}
-
 uint32_t windSpeed(VS_STACK *stack)
 {
     static const float value = sweepWind()[0];
@@ -495,6 +565,26 @@ void registerFunction(const char *name, const char *returns, uint32_t arguments,
 
 // One entry of STORM_SCENE_SWEEP_VARIANTS: its wait=<product>, hour=<h>, look=<degrees> and look_up=<degrees> items are
 // the sweep's, the rest goes to the renderer.
+[[noreturn]] void refuseVariant(const std::string &text, const std::string &why)
+{
+    spdlog::critical("Scene sweep: variant '{}': {}", text, why);
+    spdlog::apply_all([](const std::shared_ptr<spdlog::logger> &logger) { logger->flush(); });
+    std::_Exit(EXIT_FAILURE);
+}
+
+// The number of a variant item "<name>=<number>" within [low, high]; `wants` says what it takes.
+float variantNumber(const std::string &text, const std::string &item, size_t prefix, float low, float high,
+                    const char *wants)
+{
+    char *rest = nullptr;
+    const float value = std::strtof(item.c_str() + prefix, &rest);
+    if (rest == item.c_str() + prefix || *rest || !(value >= low && value <= high))
+        refuseVariant(text, item.substr(0, prefix) + " wants " + wants);
+    return value;
+}
+
+// One entry of STORM_SCENE_SWEEP_VARIANTS: its wait=, hour=, look=, look_up=, above=, away=, press= and after= items
+// are the sweep's, the rest goes to the renderer.
 Variant parseVariant(const std::string &text)
 {
     Variant variant;
@@ -504,59 +594,40 @@ Variant parseVariant(const std::string &text)
         if (end == std::string::npos)
             end = text.size();
         const std::string item = text.substr(start, end - start);
-        if (item.rfind("hour=", 0) == 0)
+        const auto has = [&](const char *prefix) { return item.rfind(prefix, 0) == 0; };
+        if (has("hour="))
+            variant.hour = variantNumber(text, item, 5, 0.0f, 23.99f, "a time of day 0..24 (e.g. hour=7.5)");
+        else if (has("look="))
+            variant.look = variantNumber(text, item, 5, 0.0f, 359.99f, "an azimuth 0..360 (e.g. look=90)");
+        else if (has("look_up="))
+            variant.look_up = variantNumber(text, item, 8, -89.0f, 89.0f, "an elevation -89..89 (e.g. look_up=60)");
+        else if (has("above="))
+            variant.above = variantNumber(text, item, 6, 1.0f, 3000.0f, "a height 1..3000 m (e.g. above=30)");
+        else if (has("away="))
+            variant.away = variantNumber(text, item, 5, 0.0f, 3000.0f, "a distance 0..3000 m (e.g. away=60)");
+        else if (has("after="))
+            variant.after =
+                static_cast<int>(variantNumber(text, item, 6, 0.0f, 600000.0f, "milliseconds (e.g. after=500)"));
+        else if (has("press="))
         {
-            char *rest = nullptr;
-            variant.hour = std::strtof(item.c_str() + 5, &rest);
-            if (rest == item.c_str() + 5 || *rest || variant.hour < 0.0f || variant.hour >= 24.0f)
-            {
-                spdlog::critical("Scene sweep: variant '{}': hour= wants a time of day 0..24 (e.g. hour=7.5)", text);
-                spdlog::apply_all([](const std::shared_ptr<spdlog::logger> &logger) { logger->flush(); });
-                std::_Exit(EXIT_FAILURE);
-            }
-            continue;
+            if (item.size() == 6)
+                refuseVariant(text, "press= wants a control name of the game (e.g. press=Ship_Fire)");
+            variant.presses.push_back(item.substr(6));
         }
-        if (item.rfind("look=", 0) == 0)
+        else if (has("wait="))
         {
-            char *rest = nullptr;
-            variant.look = std::strtof(item.c_str() + 5, &rest);
-            if (rest == item.c_str() + 5 || *rest || variant.look < 0.0f || variant.look >= 360.0f)
-            {
-                spdlog::critical("Scene sweep: variant '{}': look= wants an azimuth 0..360 (e.g. look=90)", text);
-                spdlog::apply_all([](const std::shared_ptr<spdlog::logger> &logger) { logger->flush(); });
-                std::_Exit(EXIT_FAILURE);
-            }
-            continue;
+            const std::string name = item.substr(5);
+            const auto product = std::find_if(std::begin(kProducts), std::end(kProducts),
+                                              [&](const Product &p) { return name == p.name; });
+            if (product == std::end(kProducts))
+                refuseVariant(text, "unknown wait=" + name + " (upscale, relief or bakes)");
+            variant.waits[static_cast<size_t>(product - std::begin(kProducts))] = true;
         }
-        if (item.rfind("look_up=", 0) == 0)
-        {
-            char *rest = nullptr;
-            variant.look_up = std::strtof(item.c_str() + 8, &rest);
-            if (rest == item.c_str() + 8 || *rest || variant.look_up < -89.0f || variant.look_up > 89.0f)
-            {
-                spdlog::critical("Scene sweep: variant '{}': look_up= wants an elevation -89..89 (e.g. look_up=60)",
-                                 text);
-                spdlog::apply_all([](const std::shared_ptr<spdlog::logger> &logger) { logger->flush(); });
-                std::_Exit(EXIT_FAILURE);
-            }
-            continue;
-        }
-        if (item.rfind("wait=", 0) != 0)
-        {
+        else
             variant.options += (variant.options.empty() ? "" : ",") + item;
-            continue;
-        }
-        const std::string name = item.substr(5);
-        const auto product =
-            std::find_if(std::begin(kProducts), std::end(kProducts), [&](const Product &p) { return name == p.name; });
-        if (product == std::end(kProducts))
-        {
-            spdlog::critical("Scene sweep: variant '{}': unknown wait={} (upscale, relief or bakes)", text, name);
-            spdlog::apply_all([](const std::shared_ptr<spdlog::logger> &logger) { logger->flush(); });
-            std::_Exit(EXIT_FAILURE);
-        }
-        variant.waits[static_cast<size_t>(product - std::begin(kProducts))] = true;
     }
+    if (variant.away > 0.0f && variant.above < 0.0f)
+        refuseVariant(text, "away= places the sea camera of above=: give both");
     return variant;
 }
 
@@ -628,6 +699,12 @@ class SceneSweepLibrary : public SCRIPT_LIBRIARY
         registerFunction("SceneSweepVariantReady", "int", 0, variantReady);
         registerFunction("SceneSweepVariantProblem", "string", 0, variantProblem);
         registerFunction("SceneSweepWindowComplete", "int", 0, windowComplete);
+        registerFunction("SceneSweepVariantAbove", "float", 0, variantAbove);
+        registerFunction("SceneSweepVariantAway", "float", 0, variantAway);
+        registerFunction("SceneSweepVariantAfter", "int", 0, variantAfter);
+        registerFunction("SceneSweepVariantPressCount", "int", 0, variantPressCount);
+        registerFunction("SceneSweepVariantPress", "string", 1, variantPress);
+        registerFunction("SceneSweepDuel", "float", 1, duel);
     }
 };
 

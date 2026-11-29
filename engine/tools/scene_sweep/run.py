@@ -40,6 +40,7 @@ import subprocess
 import sys
 import threading
 import time
+import traceback
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import inventory  # noqa: E402
@@ -193,8 +194,17 @@ def parse_arguments():
         '--wind',
         metavar='SPEED,ANGLE',
         default='',
-        help='the wind every scene but wake:* gets, m/s and radians (the game\'s wind angle: it blows towards '
-        '(sin a, cos a)): frames of one weather comparable between runs; default the game\'s own, random per load',
+        help='the wind every scene gets, m/s and radians (the game\'s wind angle: it blows towards '
+        '(sin a, cos a)): frames of one weather comparable between runs; default the game\'s own, random per load '
+        '(wake:* and duel:open: 14 m/s towards +z)',
+    )
+    parser.add_argument(
+        '--duel',
+        metavar='DISTANCE,BEARING,HEADING,ENEMY_HEADING',
+        default='300,90,90,90',
+        help='duel:open: metres between the ships, the enemy\'s bearing from the hero\'s bow and both headings off '
+        'the wind, degrees (a heading of 0 runs before the wind; default 300,90,90,90: abeam to starboard on '
+        'parallel courses)',
     )
     parser.add_argument(
         '--program-cache',
@@ -530,6 +540,19 @@ class HudReport:
         return []
 
 
+# Windows virtual key codes (the games' objControlsState.key_codes) as xdotool names; a digit is a mouse button.
+XDOTOOL_KEYS = {
+    0x01: '1', 0x02: '3', 0x04: '2', 0x08: 'BackSpace', 0x09: 'Tab', 0x0D: 'Return', 0x10: 'Shift_L',
+    0x11: 'Control_L', 0x12: 'Alt_L', 0x1B: 'Escape', 0x20: 'space', 0x21: 'Prior', 0x22: 'Next', 0x23: 'End',
+    0x24: 'Home', 0x25: 'Left', 0x26: 'Up', 0x27: 'Right', 0x28: 'Down', 0x2D: 'Insert', 0x2E: 'Delete',
+    0xA0: 'Shift_L', 0xA1: 'Shift_R', 0xA2: 'Control_L', 0xA3: 'Control_R', 0xA4: 'Alt_L', 0xA5: 'Alt_R',
+    **{code: chr(code).lower() for code in range(0x30, 0x3A)},
+    **{code: chr(code).lower() for code in range(0x41, 0x5B)},
+    **{0x60 + n: f'KP_{n}' for n in range(10)},
+    **{0x70 + n: f'F{n + 1}' for n in range(12)},
+}
+
+
 def frame_reasons(image, previous_digest, kind, hud=None):
     """Detects frames that cannot be a rendered scene. Returns (reasons, digest). `hud`: a touch build's report,
     which replaces the game HUD's pixel test."""
@@ -735,6 +758,7 @@ class Shard(threading.Thread):
             STORM_SCENE_SWEEP_DIR=str(control),
             STORM_SCENE_SWEEP_SETTLE_MS=str(self.arguments.settle),
             STORM_SCENE_SWEEP_WIND=self.arguments.wind,
+            STORM_SCENE_SWEEP_DUEL=self.arguments.duel,
             # The script fails a scene that does not load with its own reason before the kill.
             STORM_SCENE_SWEEP_LOAD_TIMEOUT_MS=str(max(10, self.arguments.timeout - 30) * 1000),
             # ... and a variant whose wait=<product> is still generating, as long after it became active.
@@ -844,6 +868,10 @@ class Shard(threading.Thread):
                     # The weather's wind at the capture: m/s and the game's angle.
                     speed, angle = rest.split()
                     metrics['wind'] = {'speed': round(float(speed), 2), 'angle': round(float(angle), 3)}
+                elif kind == 'press':
+                    # press=<control> of a variant: the key the game binds to it, pressed as the player does.
+                    name, code = rest.split()
+                    self.press_key(name, int(code))
                 elif kind == 'window':
                     # The frame times of a window that was not captured (incomplete), first window first.
                     values = dict(item.split('=') for item in rest.split())
@@ -958,6 +986,23 @@ class Shard(threading.Thread):
         else:
             self.abnormal(current, f'crash: engine {how}', booted, close)
 
+    def press_key(self, control, code):
+        """Presses and releases the key of Windows virtual key `code` on this shard's display (xdotool, X input as
+        the player's keyboard and mouse give it), in the background: held for some frames so the game sees it."""
+        name = XDOTOOL_KEYS.get(code)
+        if name is None:
+            raise RuntimeError(f'press={control}: no xdotool name for the game\'s key code {code}')
+        down, up = ('mousedown', 'mouseup') if name.isdigit() else ('keydown', 'keyup')
+        environment = dict(os.environ, DISPLAY=f':{self.display}')
+        # The pointer over the window first: the X server sends a click and keys to the window under it.
+        x, y = (int(value) // 2 for value in self.arguments.size.split('x'))
+        subprocess.Popen(
+            ['xdotool', 'mousemove', str(x), str(y), 'sleep', '0.05', down, name, 'sleep', '0.25', up, name],
+            env=environment,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+
     def check_renderer(self, lines):
         """The engine runs the renderer the sweep asked for (--render): OpenGL ES or Vulkan on a hardware GPU, or OpenGL
         ES on llvmpipe. Anything else (no GPU, VirtualGL not interposing, the Vulkan driver missing, a software
@@ -1008,6 +1053,7 @@ class Shard(threading.Thread):
         try:
             self.sweep()
         except Exception as error:  # a harness failure must fail the sweep, not vanish with the thread
+            traceback.print_exc()
             self.context['errors'].append(f'shard {self.index}: {type(error).__name__}: {error}')
             self.context['stop'].set()
         finally:
@@ -1151,6 +1197,8 @@ def main():
                 + (f'{built}, not made: ninja storm_relief_model_files' if built else 'relief_models_path.txt')
                 + '): the engines make no relief maps, wait=relief returns at once'
             )
+    if 'press=' in arguments.variants and not shutil.which('xdotool'):
+        sys.exit('--variants press=: xdotool not found')
     for tool in ('Xvfb', 'cp'):
         if not shutil.which(tool):
             sys.exit(f'{tool} not found')

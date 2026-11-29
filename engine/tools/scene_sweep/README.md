@@ -9,7 +9,7 @@ to them: a full sweep takes tens of minutes of CPU and needs the player's game f
 
 `inventory.py` derives the scenes from the game's own scripts (locations, the sea around every island, plus
 special scenes: main menu, new-game intro, night, fights, underwater, sunrise/sunset, night sky, sea battle,
-boarding, world map, storm). `python3 tools/scene_sweep/run.py --game <game dir> --list` prints the counts by
+boarding, an open-sea duel, world map, storm). `python3 tools/scene_sweep/run.py --game <game dir> --list` prints the counts by
 category. The engine built with `-DSTORM_SCENE_SWEEP=ON` (never shipped) runs `scene_sweep.c` when
 `STORM_SCENE_SWEEP_DIR` is set; `run.py` shards the scenes over engines, each with its own Xvfb display, a
 hard-linked copy of the game that gets only the sweep's own scripts (`scene_sweep.c`, a scenario), and its own
@@ -58,9 +58,13 @@ python3 tools/scene_sweep/run.py --game <game dir> --engine <build>/engine --out
 - `--timeout S` seconds without progress before an engine is killed (default 240); `--settle MS` render time
   before each capture (default 300; raise it with `--only` and `--jobs 1` for performance measurements).
 - `--size WxH` (default 1280x720), `--lossless` PNG shots, `--keep-work`.
-- `--wind SPEED,ANGLE` the wind (m/s, the game's angle in radians) every scene but `wake:*` gets, held through its
-  settle: the game draws the wind at random per load, and the sea's waves and whitecaps follow it. The report
-  records the wind each capture had (`wind`).
+- `--wind SPEED,ANGLE` the wind (m/s, the game's angle in radians) every scene gets (before its sea loads, the world
+  map's hand-over cleared, and held through its settle): the game draws the wind at random per load, and the sea's
+  waves and whitecaps follow it. Without it `wake:*` and `duel:open` hold 14 m/s towards +z. The report records the
+  wind each capture had (`wind`).
+- `--duel DISTANCE,BEARING,HEADING,ENEMY_HEADING` `duel:open`: the hero's ship and an attacking enemy in the open sea,
+  that many metres apart, the enemy at that bearing from the hero's bow, both headings off the wind (degrees; 0 runs
+  before the wind, 90 has it abeam). Default `300,90,90,90`.
 
 A scene fails on a crash, a timeout, script errors, missing textures or models, error-level log lines, a fader
 that never goes, or a picture that cannot be the scene (black, unlit lower half, HUD not drawn, identical to the
@@ -84,6 +88,15 @@ products are reported in `report.json` (`background`) unless the variant waits f
   and looks towards that azimuth (from +x towards +z), at a point 25 m ahead and 4 m above his feet.
   With `look_up=<degrees>` (-89..89) it stands 1 m behind him at eye height (1.7 m) and looks along that azimuth
   raised by that elevation (under a tree: its crown from below).
+- `above=<metres>` (sea scenes): the free camera stands that high over the water above the hero's ship (with
+  `away=<metres>`, that far back from it) and looks along `look=` from the ship's bow (clockwise from above) raised by
+  `look_up=` (-89: straight down); it follows the ship. A variant without it has the game's camera; there `look=`
+  alone turns the ship camera to look that way from the bow (the aiming camera takes the board it looks at).
+- `press=<control>` (repeatable): once the variant draws, the key the game binds to that control
+  (`objControlsState`) is pressed and released on the engine's display with `xdotool`, as the player presses it, e.g.
+  `press=FireCamera_Set` (the aiming camera), `press=CannonsRange`, `press=Ship_Fire`, `press=CannonTargetSwitch`.
+- `after=<ms>` captures the variant that long after it draws instead of `--settle`: at sea time goes on between
+  variants, so `press=Ship_Fire,after=0;after=400;after=400` is a series of a volley.
 
 In locations game time stops from the first variant on, so every variant shows the same picture. A/B: switch one
 product per variant over the same preset, e.g.
