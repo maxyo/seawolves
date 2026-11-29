@@ -20,6 +20,9 @@ endif()
 set(CMAKE_BUILD_TYPE HostCheck CACHE STRING "The host checks' build type: no flags of its own" FORCE)
 set(CMAKE_C_FLAGS_HOSTCHECK "")
 set(CMAKE_CXX_FLAGS_HOSTCHECK "")
+# The engine's Assert (util/include/storm_assert.h) exists only with _DEBUG: the checks compile and execute it, the
+# engine's own builds (Release, Android) leave it out.
+add_compile_definitions(_DEBUG)
 set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -522,7 +525,7 @@ storm_host_check(animation_cache SOURCES check.cpp ${src}/libs/animation/src/ani
         ${src}/libs/animation/src/animation_timer_imp.cpp ${src}/libs/animation/src/bone.cpp
     INCLUDES ${glm_headers} stubs ${src}/libs/animation/src ${src}/libs/animation/include ${src}/libs/core/include
              ${util_include}
-    DEFINES EX_OFF _DEBUG OPTIONS -g "SHELL:-include cstring" "SHELL:-include memory" ${asan} -fno-omit-frame-pointer
+    DEFINES EX_OFF OPTIONS -g "SHELL:-include cstring" "SHELL:-include memory" ${asan} -fno-omit-frame-pointer
     CATCH2)
 storm_host_check(mobile_images SOURCES check.cpp ${src}/libs/xinterface/src/mobile_image_cache.cpp
     INCLUDES ${src}/libs/xinterface/src ${src}/libs/ui/include ${util_include}

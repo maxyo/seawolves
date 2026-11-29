@@ -163,7 +163,7 @@ void AIBalls::Execute(uint32_t Delta_Time)
             vDst = pBall->vPos;
 
             if (!pBall->sBallEvent.empty())
-                core.Event(pBall->sBallEvent.c_str(), "lllffffffs", pBall->iBallOwner, static_cast<uint32_t>(1),
+                core.Event(pBall->sBallEvent.c_str(), "lllffffff", pBall->iBallOwner, static_cast<uint32_t>(1),
                            pBallsType->dwGoodIndex, pBall->vPos.x, pBall->vPos.y, pBall->vPos.z, vSrc.x, vSrc.y,
                            vSrc.z);
 

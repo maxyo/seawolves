@@ -877,7 +877,7 @@ void VmPort::Event(const storm::ui::ScriptScreen &screen, const std::string &id,
         throw std::logic_error("script screen " + screen.capability + " event " + id + " before its first build");
     Scope scope(call, program);
     const storm::android::ScriptErrorScope errors;
-    core.Event("UiTap", "assss", &ui, id.c_str(), verb.c_str(), value.c_str());
+    core.Event("UiTap", "asss", &ui, id.c_str(), verb.c_str(), value.c_str());
     Failed(screen, scope, errors, attacher_, "UiTap " + id);
 }
 } // namespace storm::ui_scripts
