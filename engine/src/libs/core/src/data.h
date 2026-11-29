@@ -3,6 +3,7 @@
 #include "token.h"
 
 #include <deque>
+#include <memory>
 #include "v_data.h"
 
 class VIRTUAL_COMPILER
@@ -25,6 +26,29 @@ namespace storm::save
 class StateWriter;
 }
 
+// The elements of an array: a deque, so that growing the array (`+=`, SetArraySize, `@a = n`) never moves an element
+// and a `ref` to one stays valid; held through a pointer because the standard library takes a deque of a complete type
+// only, and DATA holds its own elements. Defined in data.cpp.
+class ArrayElements
+{
+  public:
+    ArrayElements();
+    ArrayElements(const ArrayElements &other);
+    ArrayElements(ArrayElements &&other) noexcept;
+    ArrayElements &operator=(const ArrayElements &other);
+    ArrayElements &operator=(ArrayElements &&other) noexcept;
+    ~ArrayElements();
+    DATA &operator[](size_t index);
+    [[nodiscard]] size_t size() const;
+    void clear();
+    void resize(size_t size);
+    DATA &emplace_back(S_TOKEN_TYPE type);
+    DATA &back();
+
+  private:
+    std::unique_ptr<std::deque<DATA>> elements_; // null while empty
+};
+
 class DATA final : public VDATA
 {
     friend COMPILER;
@@ -46,8 +70,7 @@ class DATA final : public VDATA
 
     DATA *pReference;
 
-    // A deque: growing an array (`+=`, SetArraySize, `@a = n`) never moves its elements, so a `ref` to one stays valid.
-    std::deque<DATA> ArrayPTR;
+    ArrayElements ArrayPTR;
     uint32_t nGlobalVarTableIndex;
     ATTRIBUTES::Handle arefHandle_{}; // an aref's AttributesClass, which it does not own
 

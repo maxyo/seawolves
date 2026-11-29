@@ -35,6 +35,54 @@ DATA::DATA()
     nGlobalVarTableIndex = 0xffffffff;
 }
 
+ArrayElements::ArrayElements() = default;
+ArrayElements::ArrayElements(const ArrayElements &other)
+    : elements_(other.elements_ ? std::make_unique<std::deque<DATA>>(*other.elements_) : nullptr)
+{
+}
+ArrayElements::ArrayElements(ArrayElements &&other) noexcept = default;
+ArrayElements &ArrayElements::operator=(const ArrayElements &other)
+{
+    if (this != &other)
+        elements_ = other.elements_ ? std::make_unique<std::deque<DATA>>(*other.elements_) : nullptr;
+    return *this;
+}
+ArrayElements &ArrayElements::operator=(ArrayElements &&other) noexcept = default;
+ArrayElements::~ArrayElements() = default;
+DATA &ArrayElements::operator[](size_t index)
+{
+    return (*elements_)[index];
+}
+size_t ArrayElements::size() const
+{
+    return elements_ ? elements_->size() : 0;
+}
+void ArrayElements::clear()
+{
+    elements_.reset();
+}
+void ArrayElements::resize(size_t size)
+{
+    if (size == 0)
+    {
+        elements_.reset();
+        return;
+    }
+    if (!elements_)
+        elements_ = std::make_unique<std::deque<DATA>>();
+    elements_->resize(size);
+}
+DATA &ArrayElements::emplace_back(S_TOKEN_TYPE type)
+{
+    if (!elements_)
+        elements_ = std::make_unique<std::deque<DATA>>();
+    return elements_->emplace_back(type);
+}
+DATA &ArrayElements::back()
+{
+    return elements_->back();
+}
+
 DATA::DATA(const DATA &data)
 {
     *this = data;

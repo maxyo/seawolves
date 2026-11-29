@@ -41,6 +41,6 @@ refused.
 
 ## Arrays
 
-An array's elements live in a `std::deque` (`DATA::ArrayPTR`): growing it (`+=`, `SetArraySize`, `@a = n`) never
+An array's elements live in a `std::deque` behind a pointer (`DATA::ArrayPTR`, `ArrayElements`): growing it (`+=`, `SetArraySize`, `@a = n`) never
 moves an element, so a `ref` to one stays valid. Not covered: shrinking destroys the elements past the new size, and a
 `ref` to one of them dangles (Caribbean Legend's engine keeps each element alive behind a shared pointer).
