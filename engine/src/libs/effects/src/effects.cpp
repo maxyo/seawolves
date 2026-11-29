@@ -72,6 +72,13 @@ const EffectTable &Table()
     return table;
 }
 
+float EffectFrames(uint32_t real_ms, float time_scale)
+{
+    if (!(time_scale > 0.0f))
+        return 0.0f;
+    return std::min(std::min(static_cast<float>(real_ms), 100.0f) * 0.1f * time_scale, 25.0f);
+}
+
 namespace
 {
 // The effects played while the particles entity captures what a location creates (Program/locations/particles.c
@@ -220,7 +227,8 @@ void Effects::ProcessStage(Stage stage, uint32_t delta)
     if (stage == Stage::execute)
     {
         storm::effects::FollowLightGroups();
-        efk::Update(static_cast<float>(delta) * 0.001f);
+        efk::Update(storm::effects::EffectFrames(core.GetRDeltaTime(), core.GetTimeScale()),
+                    static_cast<float>(delta) * 0.001f);
     }
     else if (stage == Stage::realize)
     {

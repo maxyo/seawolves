@@ -19,6 +19,11 @@ render::effekseer::InstanceId PlayEntry(const EffectEntry &entry, const render::
                                         const render::effekseer::Vec3 &angles = {},
                                         const render::effekseer::Vec3 &scale = {1, 1, 1}, int32_t start_frame = 0);
 
+// The Effekseer frames a game frame advances the effects, as Caribbean Legend's engine counts them: 100 a second of
+// real time (at most 100 ms of it) times the game's time scale, at most 25. Its effects table's speeds are set for
+// this clock (the chimney smoke's 0.6 plays it at the editor's 60 a second).
+float EffectFrames(uint32_t real_ms, float time_scale);
+
 // The particles entity's creation capture: effects played while it is on are noted (a new capture forgets the last
 // one's); StopCaptured stops the noted ones that still play.
 void SetCapture(bool on);

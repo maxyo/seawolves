@@ -125,7 +125,7 @@ struct Scene
     void advance(int frames)
     {
         for (int i = 0; i < frames; ++i)
-            efk::Update(1.0f / 60.0f);
+            efk::Update(1.0f, 1.0f / 60.0f);
     }
 
     // Unloaded effects let go of their textures once the manager has removed their instances.

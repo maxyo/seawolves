@@ -505,14 +505,19 @@ void SendTrigger(InstanceId instance, int32_t index)
         m->SendTrigger(instance, index);
 }
 
-void Update(float seconds)
+void Update(float frames, float seconds)
 {
     if (sys().manager == nullptr)
         return;
     sys().textures->Poll();
     sys().materials->Poll();
     sys().time += std::max(0.0f, seconds);
-    sys().manager->Update(std::max(0.0f, seconds) * 60.0f);
+    // Whole frames, as Caribbean Legend's engine updates (UpdateInterval 1): ribbons take one instance a step.
+    Effekseer::Manager::UpdateParameter parameter;
+    parameter.DeltaFrame = std::max(0.0f, frames);
+    parameter.UpdateInterval = 1.0f;
+    parameter.SyncUpdate = true;
+    sys().manager->Update(parameter);
 }
 
 void Draw(const float view[16], const float projection[16])

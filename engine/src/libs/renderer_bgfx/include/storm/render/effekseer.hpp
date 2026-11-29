@@ -63,8 +63,9 @@ void SetDynamicInput(InstanceId instance, int32_t index, float value);
 float GetDynamicInput(InstanceId instance, int32_t index);
 void SendTrigger(InstanceId instance, int32_t index);
 
-// Advances every instance (Effekseer counts 60 frames a second) and swaps finished texture transcodes in.
-void Update(float seconds);
+// Advances every instance by `frames` of Effekseer's clock (in whole-frame steps; a remainder waits for the next
+// call), the materials' time by `seconds`, and swaps finished texture transcodes in.
+void Update(float frames, float seconds);
 // Draws every instance into the game's current render target and viewport, after what the game drew so far, with the
 // D3D camera (`view`, `projection`: row-vector matrices); lit nodes take the scene's light (environment::State).
 void Draw(const float view[16], const float projection[16]);

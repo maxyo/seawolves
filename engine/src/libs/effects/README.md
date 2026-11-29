@@ -9,8 +9,11 @@ The `Effects` entity and the `EFFECTS_LIBRARY` natives a game declares for its E
 section titles. An id is case-insensitive. A file ending in `.efkefc` is an Effekseer effect (`resource/effects/<file>`),
 one ending in `.xps` a particle system of the `particles` entity. `speed` is 1 when absent. `subframe_update` (Effekseer
 entries) is accepted and changes nothing here: the game's engine sets a flag of its own Effekseer build on such effects
-(by its name, updates by fractions of a frame); this renderer advances every effect by the fraction of a frame each
-update (`effekseer::Update`).
+and no reader of it is known.
+
+The effects run on Caribbean Legend's clock (`EffectFrames`): 100 Effekseer frames a second of real time (a frame's
+milliseconds, at most 100, times 0.1) times the game's time scale, at most 25 a frame, advanced in whole-frame steps.
+The table's speeds are set for it: the chimney smoke's 0.6 plays at the editor's 60 frames a second.
 
 `_smoke_lighting` is not an effect but a settings block: `night_ambient_scale` (clipped to 0..1) multiplies the fill
 light of the effects in `files` at night (`effekseer::SetNightAmbient`, given when the entity starts).

@@ -23,7 +23,8 @@ Only the runtime and the generator are built from the pinned trees; nothing is v
 - Lifetime: the manager and the renderer are made by the first `LoadEffect` (a game without effects pays nothing) and go
   in `Context::shutdown` before bgfx (`effekseer::ShutdownDevice`). Effects are loaded on demand, when a script plays
   them, and kept until unloaded; nothing is preloaded.
-- `Update(seconds)`: Effekseer advances 60 frames a second of game time and the finished texture copies are swapped in.
+- `Update(frames, seconds)`: Effekseer advances the frames the game's clock gives (`libs/effects`) in whole-frame steps, the
+  materials' time the seconds, and the finished texture copies are swapped in.
 - `Draw(view, projection)` (the `Effects` entity's realize, at the place of the game's own particles): a fresh view on
   the game's current render target and viewport (`Device::effects_view`), after the opaque scene and whatever the game
   drew before it, before the interface. The draws test against the scene's depth (less or equal) and write it only where
