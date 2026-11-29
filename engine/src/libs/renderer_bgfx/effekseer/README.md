@@ -41,9 +41,12 @@ Only the runtime and the generator are built from the pinned trees; nothing is v
   whose material was refused (of every kind, models included: Effekseer itself would draw them as plain unlit nodes
   without their textures), GPU particle nodes; soft particles, the materials' depth fade included, are drawn with hard
   edges (no copy of the scene depth) and sounds are not played.
-- Every colour fragment shader, efkbgfx's and the materials', ends in `efkSceneOut` (`shaders/efk_scene_out.sh`): the
-  engine's rule for draws that are not materials (`fx_scene_out.sh`, renderer README "Light and exposure"); its
-  uniform takes the device's value for the effects' view (efkbgfx `SetSceneOut`).
+- Every colour fragment shader, efkbgfx's and the materials', ends in `efkSceneOut` (`shaders/efk_scene_out.sh`). In
+  a scene lit by its hours an effect's colour is light times the scene's exposure, in the picture's encoding
+  (`fx_scene_out.sh` `fxSceneLight`): Caribbean Legend's engine draws its effects into its linear half-float scene and
+  never turns on Effekseer's gamma handling (`MaintainGammaColorInLinearColorSpace`), so their colours are not squared
+  as display colours are. Elsewhere the colour is written as it is. The uniform takes the device's value for the
+  effects' view (efkbgfx `SetSceneOut`).
 
 ## Materials
 

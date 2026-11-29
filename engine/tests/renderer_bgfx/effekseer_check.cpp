@@ -5,6 +5,9 @@
 
 #include "check_backend.hpp"
 #include "effekseer/material_compiler.hpp"
+#include "storm/environment/state.hpp"
+#include "storm/fx/sky_model.hpp"
+#include "storm/render/effects.hpp"
 #include "storm/render/effekseer.hpp"
 #include "istring.hpp"
 #include "storm/render/texture_cache.hpp"
@@ -15,7 +18,10 @@
 #include <bx/math.h>
 #include <catch2/catch.hpp>
 
+#include <algorithm>
+#include <array>
 #include <chrono>
+#include <cmath>
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
@@ -55,6 +61,8 @@ struct Scene
     std::map<std::string, std::optional<std::vector<uint8_t>>> served;
     // Of the last frame: pixels that are green, pixels with red in them, the green ones' centre, all channels' sum.
     uint32_t green = 0, red = 0;
+    // The lowest green below white that at least 3 pure green pixels have: one layer of an additive green draw.
+    uint8_t green_low = 0;
     float green_x = 0, green_y = 0;
     uint64_t sum = 0;
 
@@ -107,27 +115,32 @@ struct Scene
 
     // One frame: the target cleared to black with the scene depth at `scene_depth`, the effects drawn; the pixels
     // the effects lit.
-    uint32_t frame(float scene_depth)
+    // into_scene: the scene picture (the device's back buffer) instead of a target of the check's own.
+    uint32_t frame(float scene_depth, bool into_scene = false)
     {
+        shim::Surface *const into = into_scene ? back : target;
         REQUIRE(SUCCEEDED(device->BeginScene()));
-        REQUIRE(SUCCEEDED(device->SetRenderTarget(0, target)));
+        REQUIRE(SUCCEEDED(device->SetRenderTarget(0, into)));
         REQUIRE(SUCCEEDED(device->SetDepthStencilSurface(depth)));
         REQUIRE(SUCCEEDED(device->Clear(0, nullptr, D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER, 0xff000000, scene_depth, 0)));
         efk::Draw(view, projection);
         REQUIRE(SUCCEEDED(device->EndScene()));
-        REQUIRE(SUCCEEDED(device->GetRenderTargetData(target, readback)));
+        REQUIRE(SUCCEEDED(device->GetRenderTargetData(into, readback)));
         D3DLOCKED_RECT locked{};
         REQUIRE(SUCCEEDED(readback->LockRect(&locked, nullptr, D3DLOCK_READONLY)));
         uint32_t lit = 0;
         green = red = 0;
         green_x = green_y = 0;
         sum = 0;
+        std::array<uint32_t, 256> greens{};
         for (uint32_t y = 0; y < kSize; ++y)
             for (uint32_t x = 0; x < kSize; ++x)
             {
                 const auto *p = static_cast<const uint8_t *>(locked.pBits) + y * locked.Pitch + 4 * x; // B, G, R
                 lit += p[0] > 24 || p[1] > 24 || p[2] > 24;
                 red += p[2] > 64;
+                if (p[1] > 8 && p[1] < 250 && p[0] < 8 && p[2] < 8)
+                    ++greens[p[1]];
                 sum += p[0] + p[1] + p[2];
                 if (p[1] > 64 && p[1] > p[0] + 48 && p[1] > p[2] + 48)
                 {
@@ -136,6 +149,10 @@ struct Scene
                     green_y += float(y);
                 }
             }
+        green_low = 0;
+        for (size_t g = 0; g < greens.size() && green_low == 0; ++g)
+            if (greens[g] >= 3)
+                green_low = uint8_t(g);
         if (green > 0)
         {
             green_x /= float(green);
@@ -431,6 +448,38 @@ TEST_CASE("material nodes whose material is not drawn are skipped, sprites and m
     CHECK(efk::GetStats().materials_refused > 0);
     CHECK(drawn_nothing > 0);
     CHECK(s.sum == drawn_nothing);
+    s.served.clear();
+    s.unload_all();
+}
+
+TEST_CASE("an effect's colour is written into an hours-lit scene as light times the exposure")
+{
+    // Caribbean Legend draws its effects into a linear scene without Effekseer's gamma handling: the colour is light.
+    Scene &s = scene();
+    s.unload_all();
+    serve_light_textures(s);
+    // Dim enough that the additive nodes' overlaps stay below white: the lowest value is one layer's.
+    s.served["Parts/RadiarNoise.efkmat"] = invented_material(3, 5, "$F3$(0.0,0.1,0.0)");
+    s.served["Parts/AuraTube.efkmat"] = invented_material(3, 4, "$F3$(0.0,0.1,0.0)");
+    environment::State hours;
+    hours.legacy_materials = false;
+    hours.exposure = 1.5f;
+    render::SetSceneEnvironment(hours);
+    const efk::EffectId light = efk::LoadEffect("Light.efk");
+    REQUIRE(light != 0);
+    wait_for_materials(s);
+    s.wait_for_textures();
+    const efk::InstanceId instance = efk::Play(light, {});
+    efk::SetRandomSeed(instance, 7);
+    s.advance(90);
+    s.frame(1.0f, true);
+    render::SetSceneEnvironment(environment::State{});
+    const float expected = std::sqrt(fx::CompressHdr(glm::vec3(0.0f, 0.1f, 0.0f), hours.exposure).y) * 255.0f;
+    INFO("green " << s.green << ", one layer " << int(s.green_low) << ", expected " << expected);
+    CHECK(s.green > 20);
+    CHECK(std::abs(float(s.green_low) - expected) <= 3.0f);
+    efk::StopAll();
+    s.advance(2);
     s.served.clear();
     s.unload_all();
 }
