@@ -24,7 +24,7 @@
 #include "save_state.hpp"
 #include "save_trash.hpp"
 #include "scene_sweep.hpp"
-#include "storm/save_highseas/save_file.hpp"
+#include "save_state_highseas.hpp"
 
 #include <chrono>
 #include <fstream>
@@ -824,8 +824,9 @@ bool CoreImpl::SetSaveData(const char *file_name, void *data_ptr, int32_t data_s
 }
 
 // Reads a save for a load and checks everything the load takes from the file, while the running game is whole:
-// the file (save_file.hpp), the structure of its state (save_state.hpp) and the program it names
-// (COMPILER::BindStateProgram). False with the `problem`; nothing of the file is checked again afterwards.
+// the file (save_file.hpp), the structure of its state (save_state.hpp, or save_highseas for a state Caribbean
+// Legend's own engine wrote) and the program it names (COMPILER::BindStateProgram). False with the `problem`; nothing
+// of the file is checked again afterwards.
 bool CoreImpl::ReadStateFile(const char *file_name, storm::save::LoadedState &loaded, std::string &problem)
 {
     const auto path = std::filesystem::u8path(fio->ConvertPathResource(file_name));
@@ -839,12 +840,10 @@ bool CoreImpl::ReadStateFile(const char *file_name, storm::save::LoadedState &lo
     }
     if (source == storm::save::Source::Backup)
         spdlog::warn("Save '{}': {}", file_name, error);
+    // Under the HighSeas state model a state without this engine's wide mark is the game's own engine's.
     if (storm::gameProfileFacts().state_model == storm::StateModel::HighSeas &&
         !storm::save::hasWideMark(loaded.raw.data(), loaded.raw.size()))
-    {
-        problem = storm::save::kHighSeasRefusal;
-        return false;
-    }
+        return ReadHighSeasState(loaded, problem);
     if (!storm::save::parseState(loaded.raw.data(), loaded.raw.size(), loaded.ours, error))
     {
         problem = "the script state is damaged or written by another engine: " + error;
@@ -873,6 +872,31 @@ const CoreImpl::CheckedRecord &CoreImpl::CheckRecord(const char *file_name)
     ReadStateFile(file_name, checked_->loaded, checked_->problem);
     checked_->stamp = stamp(); // after the read: a backup it restored took the name
     return *checked_;
+}
+
+// A state Caribbean Legend's own engine wrote: read whole (save_highseas), its program bound, and what this VM cannot
+// take refused (save_state_highseas.hpp problemOf).
+bool CoreImpl::ReadHighSeasState(storm::save::LoadedState &loaded, std::string &problem)
+{
+    loaded.theirs = std::make_unique<storm::save::HighSeasState>();
+    storm::save::HighSeasState &theirs = *loaded.theirs;
+    storm::save_highseas::Error refusal;
+    if (!storm::save_highseas::parseState(std::move(loaded.raw), theirs.state, theirs.events, refusal))
+    {
+        problem = "the script state is damaged or written by another engine: " + refusal.text;
+        return false;
+    }
+    loaded.raw.clear();
+    for (const auto &segment : theirs.state.segments)
+        theirs.segments.emplace_back(segment.view());
+    problem = Compiler->BindStateProgram(theirs.state.programDirectory.view(), theirs.segments);
+    if (problem.empty())
+        problem = storm::save::problemOf(theirs);
+    const bool handlers =
+        std::ranges::any_of(theirs.events.handlers, [](const auto &event) { return !event.handlers.empty(); });
+    if (problem.empty() && (handlers || !theirs.events.posted.empty()))
+        problem = "it keeps the game's event handlers and posted events, which this build does not restore yet";
+    return problem.empty();
 }
 
 std::string CoreImpl::StateFileProblem(const char *file_name)

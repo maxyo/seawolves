@@ -239,13 +239,6 @@ struct ParsedState
     size_t events = 0; // the offset of the events (format 3), read again by readEvents at the load
 };
 
-// A record read for a load and checked (CoreImpl::ReadStateFile): the unpacked state and its structure.
-struct LoadedState
-{
-    std::vector<char> raw;
-    ParsedState ours;
-};
-
 // Where a value goes; NoSink only consumes it.
 struct NoSink
 {
@@ -671,10 +664,6 @@ inline bool readEvents(StateReader &in, script::EventState *events, VIRTUAL_COMP
     }
     return true;
 }
-
-// Why the load entry refuses a state of Caribbean Legend's own engine (one without the wide mark, below).
-inline constexpr char kHighSeasRefusal[] =
-    "it was written by Caribbean Legend's own engine, whose saves this build does not load yet";
 
 // Whether a state begins with kWideMark, which only this engine's wide states carry: under the HighSeas state model a
 // state without it is one Caribbean Legend's own engine wrote (CoreImpl::ReadStateFile), whose program directory

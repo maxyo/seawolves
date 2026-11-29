@@ -26,11 +26,13 @@
 #include "platform/storage.hpp"
 #include "s_import_func.h"
 #include "script_libriary.h"
+#include "save_state_highseas.hpp"
 #include "script_texts.hpp"
 #include "v_s_stack.h"
 #include "vma.hpp"
 
 #include <algorithm>
+#include <bit>
 #include <chrono>
 #include <cstring>
 #include <cstdio>
@@ -293,10 +295,10 @@ bool isError(const std::string &line)
 
 int usage()
 {
-    std::fprintf(
-        stderr,
-        "usage: script_check check <game dir> [--program <dir>] [--main <file>] [--dump <dir>] "
-        "[--warnings] [--language <name>]\n       script_check test [--settings <dir>] [--cache] <script>...\n");
+    std::fprintf(stderr,
+                 "usage: script_check check <game dir> [--program <dir>] [--main <file>] [--dump <dir>] "
+                 "[--warnings] [--language <name>]\n       script_check test [--settings <dir>] [--cache] <script>...\n"
+                 "       script_check saves <game dir> <save>...\n");
     return 2;
 }
 
@@ -676,6 +678,193 @@ int test(int argc, char **argv)
     std::fflush(stdout);
     return failures ? 1 : 0;
 }
+// Where a restored value differs from the saved one: numbers (doubles by their bits), texts, function references and
+// attribute trees (names, texts, held numbers and texts, children in order); references are left to the load's
+// own reports. Each difference is one line in `out`.
+void compareValue(DATA &restored, const storm::save_highseas::Value &saved, const storm::save_highseas::State &state,
+                  const std::string &label, std::vector<std::string> &out);
+
+void compareAttribute(ATTRIBUTES &restored, const storm::save_highseas::Attribute &saved,
+                      const storm::save_highseas::State &state, const std::string &label, std::vector<std::string> &out)
+{
+    const std::string_view name = state.names[saved.name].view();
+    const std::string path = label + "." + std::string(name);
+    if (lower(restored.GetThisName()) != lower(std::string(name)))
+        out.push_back(path + ": restored under the name '" + restored.GetThisName() + "'");
+    if (saved.held)
+    {
+        auto *held = static_cast<DATA *>(restored.GetHeld());
+        const uint32_t inlineValue = saved.held->kind == storm::save_highseas::Reference::Kind::Inline
+                                         ? saved.held->inlineValue
+                                         : state.wild[saved.held->wild].inlineValue;
+        const auto &value = state.inlineValues[inlineValue];
+        if (held == nullptr)
+            out.push_back(path + ": holds no value");
+        else if (value.type != storm::save_highseas::Type::Ref && value.type != storm::save_highseas::Type::ARef)
+            compareValue(*held, value, state, path, out);
+    }
+    else if (saved.text.null() ? restored.HasValue()
+                               : (!restored.HasValue() || restored.GetValue() != saved.text.view()))
+        out.push_back(path + ": text differs");
+    if (restored.GetAttributesNum() != saved.children.size())
+    {
+        out.push_back(path + ": " + std::to_string(restored.GetAttributesNum()) + " children, saved " +
+                      std::to_string(saved.children.size()));
+        return;
+    }
+    for (size_t n = 0; n < saved.children.size(); ++n)
+        compareAttribute(*restored.GetAttributeClass(static_cast<uint32_t>(n)), saved.children[n], state, path, out);
+}
+
+void compareValue(DATA &restored, const storm::save_highseas::Value &saved, const storm::save_highseas::State &state,
+                  const std::string &label, std::vector<std::string> &out)
+{
+    const auto element = [&](size_t n) -> DATA & {
+        return restored.IsArray() ? *restored.GetArrayElement(static_cast<uint32_t>(n)) : restored;
+    };
+    std::visit(
+        [&](const auto &elements) {
+            using Elements = std::decay_t<decltype(elements)>;
+            if (restored.GetArraySize() != elements.size())
+            {
+                out.push_back(label + ": " + std::to_string(restored.GetArraySize()) + " elements, saved " +
+                              std::to_string(elements.size()));
+                return;
+            }
+            for (size_t n = 0; n < elements.size(); ++n)
+            {
+                DATA &value = element(n);
+                const std::string at = label + (restored.IsArray() ? "[" + std::to_string(n) + "]" : "");
+                bool same = true;
+                if constexpr (std::is_same_v<Elements, std::vector<int64_t>> ||
+                              std::is_same_v<Elements, std::vector<uint64_t>> ||
+                              std::is_same_v<Elements, std::vector<bool>>)
+                {
+                    int64_t number = 0;
+                    same = value.GetType() == VAR_INTEGER && value.Get(number) &&
+                           number == static_cast<int64_t>(elements[n]);
+                }
+                else if constexpr (std::is_same_v<Elements, std::vector<double>>)
+                {
+                    double number = 0;
+                    same = value.GetType() == VAR_FLOAT && value.Get(number) &&
+                           std::bit_cast<uint64_t>(number) == std::bit_cast<uint64_t>(elements[n]);
+                }
+                else if constexpr (std::is_same_v<Elements, std::vector<storm::save_highseas::Text>>)
+                {
+                    const char *text = value.GetString();
+                    same = (value.GetType() == VAR_STRING || value.GetType() == VAR_FREF) &&
+                           std::string_view(text ? text : "") == elements[n].view();
+                }
+                else if constexpr (std::is_same_v<Elements, std::vector<storm::save_highseas::Object>>)
+                {
+                    if (value.AttributesClass == nullptr)
+                        same = false;
+                    else
+                        compareAttribute(*value.AttributesClass, elements[n].root, state, at, out);
+                }
+                if (!same)
+                    out.push_back(at + ": value differs");
+            }
+        },
+        saved.elements);
+}
+
+// The game's own saves (Caribbean Legend's engine) against this VM: each is read (save_highseas), checked as the load
+// checks it (problemOf) and its variables put into the freshly compiled main segment (HighSeasApplier), without
+// running anything. One summary line per save, then the values that were left; exit 1 when a save is refused.
+int saves(int argc, char **argv)
+{
+    if (argc < 2)
+        return usage();
+    const fs::path game = fs::absolute(argv[0]);
+    std::vector<fs::path> files;
+    for (int i = 1; i < argc; ++i)
+        files.push_back(fs::absolute(argv[i]));
+    std::string program_name;
+    for (const auto &entry : fs::directory_iterator(game))
+        if (entry.is_directory() && lower(entry.path().filename().string()) == "program")
+            program_name = entry.path().filename().string();
+    if (program_name.empty())
+    {
+        std::fprintf(stderr, "no Program directory in %s\n", game.string().c_str());
+        return 2;
+    }
+    fs::current_path(game);
+    storm::storage::select({.game = fs::current_path()}); // read only: no saves, settings or cache
+    fio->ScanResourcePaths();
+    storm::gameProfile();
+
+    int refused = 0;
+    for (const auto &file : files)
+    {
+        std::ifstream in(file, std::ios::binary);
+        const std::vector<char> image{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
+        storm::save::HighSeasState loaded;
+        storm::save_highseas::SaveFile save;
+        storm::save_highseas::Error error;
+        std::string problem;
+        if (!storm::save_highseas::parse(image, save, error))
+            problem = error.text;
+        else
+        {
+            loaded.state = std::move(save.state);
+            loaded.events = std::move(save.events);
+            problem = storm::save::problemOf(loaded);
+        }
+        if (!problem.empty())
+        {
+            ++refused;
+            std::printf("%s: REFUSED: %s\n", file.string().c_str(), problem.c_str());
+            continue;
+        }
+        std::vector<std::string> diagnostics;
+        COMPILER compiler;
+        core_internal.Compiler = &compiler;
+        compiler.ConfigureCompileCheck(&diagnostics, false);
+        compiler.SetProgramDirectory(program_name.c_str());
+        for (const auto &name : loaded.state.names)
+            compiler.GetVSC()->Convert(std::string(name.view()).c_str());
+        if (loaded.state.segments.size() != 1 ||
+            !compiler.BC_LoadSegment(std::string(loaded.state.segments[0].view()).c_str()))
+        {
+            ++refused;
+            std::printf("%s: REFUSED: its segment does not compile here\n", file.string().c_str());
+            core_internal.Compiler = nullptr;
+            continue;
+        }
+        std::vector<std::string> left;
+        const auto summary =
+            compiler.ApplyHighSeasState(loaded, [&](const std::string &line) { left.push_back(line); });
+        size_t handlers = 0;
+        for (const auto &event : loaded.events.handlers)
+            handlers += event.handlers.size();
+        // Every restored variable against its saved value.
+        std::vector<std::string> differences;
+        for (const auto &variable : loaded.state.variables)
+        {
+            const std::string name(variable.name.view());
+            if (variable.value.type == storm::save_highseas::Type::Ref ||
+                variable.value.type == storm::save_highseas::Type::ARef)
+                continue;
+            if (auto *value = static_cast<DATA *>(core_internal.GetScriptVariable(name.c_str())); value != nullptr)
+                compareValue(*value, variable.value, loaded.state, name, differences);
+        }
+        std::printf("%s: %zu variables restored, %zu not declared, %zu of another type, %zu references left empty, "
+                    "%zu values differ; events: %zu handlers, %zu posted\n",
+                    file.string().c_str(), summary.applied, summary.unknown, summary.mismatched, summary.emptied,
+                    differences.size(), handlers, loaded.events.posted.size());
+        for (const auto &line : left)
+            std::printf("  %s\n", line.c_str());
+        for (size_t n = 0; n < differences.size() && n < 50; ++n)
+            std::printf("  DIFFERS %s\n", differences[n].c_str());
+        if (!differences.empty())
+            ++refused;
+        compiler.Release();
+        core_internal.Compiler = nullptr;
+    }
+    return refused ? 1 : 0;
+}
 } // namespace
 
 int main(int argc, char **argv)
@@ -687,6 +876,8 @@ int main(int argc, char **argv)
     const std::string mode = argv[1];
     if (mode == "check")
         return check(argc - 2, argv + 2);
+    if (mode == "saves")
+        return saves(argc - 2, argv + 2);
     if (mode == "test")
     {
         ScriptCheckTemplates templates;

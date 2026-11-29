@@ -33,6 +33,7 @@
 #include "save_references.hpp"
 #include "load_watch.hpp"
 #include "save_state.hpp"
+#include "save_state_highseas.hpp"
 #include "script_cache.h"
 #include "script_cache_files.hpp"
 #include "storm_assert.h"
@@ -5229,20 +5230,22 @@ std::string COMPILER::BindStateProgram(std::string_view directory, std::vector<s
     return {};
 }
 
-// `loaded` is the uncompressed script state (save_file.hpp) and its structure, both checked before the caller erased
-// the running game (save_state.hpp, BindStateProgram): from here on nothing of the file can fail. What remains is
-// the program itself, which compiled in this session (a segment that does not compile again).
+// `loaded` is a state checked before the caller erased the running game (CoreImpl::ReadStateFile: its structure and
+// its program): from here on nothing of the file can fail. What remains is the program itself, which compiled in this
+// session (a segment that does not compile again).
 bool COMPILER::LoadState(const storm::save::LoadedState &loaded)
 {
-    const auto &raw = loaded.raw;
-    const auto &state = loaded.ours;
     char *const directory = std::exchange(ProgramDirectory, nullptr); // Release forgets it
     Release();
     ProgramDirectory = directory;
 
     // 4. SCodec data: in saved order, which gives every name its saved code
-    for (const auto &name : state.codec)
-        SCodec.Convert(name.c_str());
+    if (loaded.theirs)
+        for (const auto &name : loaded.theirs->state.names)
+            SCodec.Convert(name.view());
+    else
+        for (const auto &name : loaded.ours.codec)
+            SCodec.Convert(name.c_str());
 
     // 3.  Segments names
     // 3.a Initialize internal functions
@@ -5250,20 +5253,54 @@ bool COMPILER::LoadState(const storm::save::LoadedState &loaded)
     InitInternalFunctions();
     LoadPreprocess();
 
-    for (const auto &segment : state.segments)
+    for (const auto &segment : loaded.theirs ? loaded.theirs->segments : loaded.ours.segments)
     {
         if (!BC_LoadSegment(segment.c_str()))
             return false;
     }
 
+    if (loaded.theirs)
+    {
+        // ReadStateFile refused a state with handlers or posted events: none to restore.
+        const auto summary = ApplyHighSeasState(*loaded.theirs, [this](const std::string &line) { LoadWarning(line); });
+        spdlog::info("Load: a save of Caribbean Legend's own engine: {} variables restored, {} not declared by the "
+                     "program, {} of another type than declared, {} references left empty",
+                     summary.applied, summary.unknown, summary.mismatched, summary.emptied);
+    }
+    else
+        LoadOwnState(loaded);
+#ifdef STORM_SCENE_SWEEP
+    WriteStateDump("load"); // the state as loaded, before the game's OnLoad runs
+#endif
+
+    // call to script function "OnLoad()"
+    OnLoad();
+
+    return true;
+}
+
+DATA *COMPILER::NewValue()
+{
+    DATA &value = newArrays_.emplace_back();
+    value.SetVCompiler(this);
+    return &value;
+}
+
+storm::save::HighSeasSummary COMPILER::ApplyHighSeasState(const storm::save::HighSeasState &loaded,
+                                                          const std::function<void(const std::string &)> &warn)
+{
+    return storm::save::HighSeasApplier(loaded, VarTab, *this, warn, [this] { return NewValue(); }).Run();
+}
+
+// The variables and events of a state this engine wrote (save_state.hpp).
+void COMPILER::LoadOwnState(const storm::save::LoadedState &loaded)
+{
+    const auto &raw = loaded.raw;
+    const auto &state = loaded.ours;
     // 5. Variables table, all variables created during previous step, just read value
     const auto report = [this](const std::string &line) { SetError("%s", line.c_str()); };
-    const std::vector<DATA *> loadedNewArrays =
-        storm::save::applyVariables(raw.data(), raw.size(), state.variables, VarTab, *this, report, [this] {
-            DATA &array = newArrays_.emplace_back();
-            array.SetVCompiler(this);
-            return &array;
-        }, state.format);
+    const std::vector<DATA *> loadedNewArrays = storm::save::applyVariables(
+        raw.data(), raw.size(), state.variables, VarTab, *this, report, [this] { return NewValue(); }, state.format);
     storm::save::applyAttributeReferences(state.attributeReferences, VarTab, loadedNewArrays, *this, report);
     if (state.format == 1 && storm::gameProfileFacts().state_model == storm::StateModel::HighSeas)
         LoadWarning("an earlier test build's save keeps no event handlers or posted events: the game's own handlers "
@@ -5277,14 +5314,6 @@ bool COMPILER::LoadState(const storm::save::LoadedState &loaded)
             throw std::logic_error("Load: the events no longer read: " + error);
         RestoreEvents(events, loadedNewArrays);
     }
-#ifdef STORM_SCENE_SWEEP
-    WriteStateDump("load"); // the state as loaded, before the game's OnLoad runs
-#endif
-
-    // call to script function "OnLoad()"
-    OnLoad();
-
-    return true;
 }
 
 void COMPILER::LoadWarning(const std::string &text)

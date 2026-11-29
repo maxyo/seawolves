@@ -2,8 +2,8 @@ STORM_SETUP(
     TARGET_NAME core
     TYPE library
     DEPENDENCIES diagnostics math shared_headers fast_float ${SDL2_LIBRARIES} window
-    # zstd for the save container (save_file.hpp): Caribbean Legend's own engine packs its saves with it.
-    storm_zstd_decoder
+    # Caribbean Legend's own saves: their reader, and zstd for the save container (save_file.hpp).
+    save_highseas storm_zstd_decoder
 )
 # The file service reads the interface layer's SOURCE.json (platform/ui_overlay.hpp) in every build: the layer's path
 # decides whether there is one (the touch build, the UI checks' script VM), not the build option.

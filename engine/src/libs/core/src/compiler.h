@@ -31,6 +31,7 @@
 #include "script_events.hpp"
 
 #include <chrono>
+#include <functional>
 #include <cstring>
 #include <type_traits>
 #include <unordered_map>
@@ -107,6 +108,8 @@ namespace storm::save
 class ReferenceIndex;
 struct ParsedState;
 struct LoadedState;
+struct HighSeasState;
+struct HighSeasSummary;
 } // namespace storm::save
 
 class COMPILER : public VIRTUAL_COMPILER, public storm::script::Program
@@ -385,6 +388,11 @@ class COMPILER : public VIRTUAL_COMPILER, public storm::script::Program
     void ForEachEvent(const std::function<void(std::string_view name)> &visit) const override;
     std::string BindStateProgram(std::string_view directory, std::vector<std::string> &segments) const;
     bool LoadState(const storm::save::LoadedState &loaded);
+    void LoadOwnState(const storm::save::LoadedState &loaded);
+    // The variables of a state Caribbean Legend's own engine wrote into the loaded program (save_state_highseas.hpp);
+    // `warn` receives one line for each value left.
+    storm::save::HighSeasSummary ApplyHighSeasState(const storm::save::HighSeasState &loaded,
+                                                    const std::function<void(const std::string &)> &warn);
     bool OnLoad();
 
     void AddPostEvent(S_EVENTMSG *pEM);
@@ -433,6 +441,7 @@ class COMPILER : public VIRTUAL_COMPILER, public storm::script::Program
     bool IsTextVariable(S_TOKEN_TYPE var_type, uint32_t var_code);
     bool CompileNewArray(SEGMENT_DESC &Segment);
     std::deque<DATA> newArrays_; // arrays made by "new type[n]" (scripts keep references to them)
+    DATA *NewValue();            // an empty value of newArrays_ that reports through this compiler
     std::unordered_map<std::string, std::unique_ptr<DATA>> jsonDocuments_; // JsonDocument, by path; null: unreadable
     bool CompileChainTail(SEGMENT_DESC &Segment);
     bool IsAttributeCall();

@@ -10,6 +10,7 @@
 #include "platform/layer_files.hpp"
 #include "platform/storage.hpp"
 #include "save_state.hpp"
+#include "save_state_highseas.hpp"
 #include "script_libriary.h"
 #include "script_port.hpp"
 #include "game_text_pads.hpp"

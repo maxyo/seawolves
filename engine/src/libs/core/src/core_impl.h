@@ -4,7 +4,7 @@
 
 #include "compiler.h"
 #include "loading_transaction.hpp"
-#include "save_state.hpp"
+#include "save_state_highseas.hpp"
 #include "scene_load_status.hpp"
 #include "entity_manager.h"
 #include "services_list.h"
@@ -64,6 +64,7 @@ class CoreImpl final : public CorePrivate
     std::optional<CheckedRecord> checked_;
     const CheckedRecord &CheckRecord(const char *file_name);
 
+    bool ReadHighSeasState(storm::save::LoadedState &loaded, std::string &problem);
     void ProcessStateLoading();
     void ReportFailedLoad();
     void FailSave(const std::string &record, std::string reason, bool space = false);

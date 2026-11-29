@@ -536,6 +536,86 @@ int AttachedRuns()
 }
 )";
 
+// The program the saves of Caribbean Legend's own engine below are made for (tests/save_highseas/writer.hpp writes
+// them): one global of every kind their state keeps, and functions that read them back.
+constexpr char kTheirsProgram[] = R"(
+int gInts[2];
+float gReal = 0.0;
+bool gFlag = false;
+string gTexts[3];
+string gFn = "";
+object gHero;
+ref gWhole;
+ref gElement;
+aref gShip;
+ref gWild;
+ref gWildElement;
+aref gSelf;
+int gKept = 9;
+int gTouched = 0;
+
+int Fn()
+{
+	return 1;
+}
+
+void OnLoad()
+{
+}
+
+int IntsBack()
+{
+	return @gInts == 3 && gInts[0] == 5 && gInts[1] == -6 && gInts[2] == 4294967296;
+}
+
+int NumbersBack()
+{
+	return gReal == 0.1 && gFlag == 1;
+}
+
+int TextsBack()
+{
+	return gTexts[1] == "" && gTexts[2] == "Привет";
+}
+
+int HeroBack()
+{
+	return gHero.name == "Charles" && gHero.money == "2500" && CheckAttribute(&gHero, "Ship.list");
+}
+
+int HeldBack()
+{
+	aref ship = gHero.x;
+	return gHero.held + 1 == 43 && gHero.aaaa == 3000000000 && gHero.ppq == "kept" && GetAttributeName(ship) == "Ship";
+}
+
+int RefsBack()
+{
+	int r = 0;
+	if (gWhole[2] == 4294967296) r = r + 1;
+	gElement = 11;
+	if (gInts[2] == 11) r = r + 2;
+	if (GetAttributeName(gShip) == "Ship") r = r + 4;
+	return r;
+}
+
+int WildBack()
+{
+	gWildElement = 80;
+	return gWild[0] == 7 && gWild[1] == 80 && gWild[2] == 9;
+}
+
+int SelfEmpty()
+{
+	return !CheckAttribute(gSelf, "");
+}
+
+int KeptBack()
+{
+	return gKept == 9;
+}
+)";
+
 void ChooseGame()
 {
     static bool chosen = false;
@@ -552,6 +632,7 @@ void ChooseGame()
     std::ofstream(game / "PROGRAM" / "entities.c") << kEntitiesProgram;
     std::ofstream(game / "PROGRAM" / "attached.c") << kAttachedProgram;
     std::ofstream(game / "PROGRAM" / "cllib.c") << "void OnLibrary()\n{\n}\n";
+    std::ofstream(game / "PROGRAM" / "theirs.c") << kTheirsProgram;
     fs::current_path(game);
     storm::setGameProfile(storm::GameProfile::Legacy);
     storm::storage::select({.game = game, .saves = SavesFolder()});
@@ -1405,35 +1486,160 @@ TEST_CASE("a save the running program cannot take is refused with the game still
     CHECK(game.Run("Bump") == 9); // the program and its state are as they were
 }
 
-// A file of Caribbean Legend's own engine (written by the reader's test writer): the save container unpacks its zstd
-// or zlib, and the state, which lacks this engine's wide mark, is refused right there, before any reader of that
-// format runs, with the game still running; the save lists get no description for it.
-TEST_CASE("a save of Caribbean Legend's own engine is not offered and its load is refused at the entry")
+namespace
 {
-    Game game(storm::GameProfile::CaribbeanLegend, "highseas.c");
-    fixture::Writer w;
-    fixture::Head(w, 2, "highseas.c");
-    w.String("gWide").Single(fixture::Int).Raw(int64_t{5});
-    fixture::EmptyEvents(w);
-    const Bytes description = fixture::Description("savever=150\rlocname=Port\r", fixture::JpegPicture());
-    Bytes file;
+// A state of Caribbean Legend's own engine for kTheirsProgram: every kind of value, held values, references by name,
+// wild values (wild ids: 0-3 the held values, 4 the array of gWild and 5-7 its elements, 8 gSelf's aref), a variable
+// the program does not declare and one of another type.
+Bytes TheirState(std::string_view segment = "theirs.c")
+{
+    using namespace fixture;
+    Writer w;
+    Head(w, 15, segment);
+    w.String("gInts").Array(Int, 3).Raw(int64_t{5}).Raw(int64_t{-6}).Raw(int64_t{4294967296});
+    w.String("gReal").Single(Float).Raw(0.1);
+    w.String("gFlag").Single(Bool).Raw(int64_t{1});
+    w.String("gTexts").Array(String, 3).String(std::nullopt).String("").String("Привет");
+    w.String("gFn").Single(String).String("Fn");
+    w.String("gHero").Single(Object).Raw(uint64_t{0x1122334455667788});
+    w.Attribute(7, Code("hero"), std::nullopt);
+    w.Attribute(0, Code("name"), "Charles");
+    w.Attribute(0, Code("money"), "2500");
+    w.Attribute(1, Code("Ship"), std::nullopt).Attribute(0, Code("list"), "");
+    w.HoldingAttribute(0, Code("held")).VDword(kInline).Single(Int, kWild).Raw(int64_t{42}).Observers();
+    w.HoldingAttribute(0, Code("aaaa")).VDword(kInline).Single(Uint, kWild).Raw(uint64_t{3000000000}).Observers();
+    w.HoldingAttribute(0, Code("ppq")).VDword(kInline).Single(String, kWild).String("kept").Observers();
+    w.HoldingAttribute(0, Code("x")).VDword(kInline).Single(ARef, kWild).VDword(kByName).VDword(kWhole);
+    w.String("gHero").String("Ship").Observers();
+    w.String("gWhole").Single(Ref).VDword(kByName).VDword(kWhole).String("gInts");
+    w.String("gElement").Single(Ref).VDword(kByName).VDword(2).String("gInts");
+    w.String("gShip").Single(ARef).VDword(kByName).VDword(kWhole).String("gHero").String("Ship");
+    w.String("gWild").Single(Ref).VDword(kInline).Array(Int, 3, kWild).Raw(int64_t{7}).Raw(int64_t{8}).Raw(int64_t{9});
+    w.String("gWildElement").Single(Ref).VDword(kEarlier).VDword(6);
+    w.String("gSelf").Single(ARef).VDword(kInline).Single(ARef, kWild).VDword(kEarlier).VDword(8).String("x");
+    w.String("x");
+    w.String("gGone").Single(Int).Raw(int64_t{1});
+    w.String("gKept").Single(Float).Raw(2.5);
+    EmptyEvents(w);
+    return w.bytes;
+}
+
+void PutTheirs(const Bytes &state)
+{
+    const Bytes file =
+        fixture::File(state, fixture::Description("savever=150\rlocname=Port\r", fixture::JpegPicture()));
+    std::ofstream(SlotFile(), std::ios::binary | std::ios::trunc)
+        .write(file.data(), static_cast<std::streamsize>(file.size()));
+}
+} // namespace
+
+// A file of Caribbean Legend's own engine: the save container unpacks its zstd (or zlib); its state is read whole and
+// its program bound at the entry, then put into the program as their loader does.
+TEST_CASE("a save of Caribbean Legend's own engine loads every kind of value it keeps")
+{
+    Game game(storm::GameProfile::CaribbeanLegend, "theirs.c");
+    REQUIRE(game.Run("Fn") == 1);
+    const Bytes state = TheirState();
     SECTION("zstd")
     {
-        file = fixture::File(w.bytes, description);
+        PutTheirs(state);
     }
     SECTION("zlib (the game's older builds)")
     {
-        file = fixture::File(w.bytes, description, fixture::Pack::Zlib, fixture::Pack::Zlib);
+        const Bytes file =
+            fixture::File(state, fixture::Description("savever=150\r", {}), fixture::Pack::Zlib, fixture::Pack::Zlib);
+        std::ofstream(SlotFile(), std::ios::binary).write(file.data(), static_cast<std::streamsize>(file.size()));
     }
-    std::ofstream(SlotFile(), std::ios::binary).write(file.data(), static_cast<std::streamsize>(file.size()));
-
+    // Not offered in the save lists while the game's own saves, which keep events, cannot load.
     int32_t size = 0;
     CHECK(std::unique_ptr<char[]>(static_cast<char *>(core_internal.GetSaveData(kSlot, size))) == nullptr);
-    CHECK(core_internal.StateFileProblem(kSlot) == storm::save::kHighSeasRefusal);
+
+    INFO(core_internal.StateFileProblem(kSlot));
+    game.diagnostics.clear();
+    REQUIRE(Load());
+    CHECK(game.Run("IntsBack") == 1);
+    CHECK(game.Run("NumbersBack") == 1);
+    CHECK(game.Run("TextsBack") == 1);
+    CHECK(game.Text("gFn") == "Fn");
+    CHECK(game.Run("HeroBack") == 1);
+    CHECK(game.Run("HeldBack") == 1);
+    CHECK(game.Run("RefsBack") == 7);
+    CHECK(game.Run("WildBack") == 1);
+    CHECK(game.Run("SelfEmpty") == 1);
+    CHECK(game.Run("KeptBack") == 1);
+    // Each value left is reported: gGone (not declared), gKept (another type), gSelf (no object).
+    CHECK(game.diagnostics.size() == 3);
+}
+
+TEST_CASE("a save of Caribbean Legend's own engine that this VM cannot take is refused at the entry")
+{
+    Game game(storm::GameProfile::CaribbeanLegend, "theirs.c");
+    using namespace fixture;
+    std::string expected;
+    Bytes state;
+    const auto one = [](const std::function<void(Writer &)> &variable) {
+        Writer w;
+        Head(w, 2, "theirs.c");
+        variable(w);
+        EmptyEvents(w);
+        return w.bytes;
+    };
+    SECTION("another program")
+    {
+        state = TheirState("other.c");
+        expected = "the save is of another program";
+    }
+    SECTION("a damaged state")
+    {
+        state = TheirState();
+        state.pop_back();
+        expected = "the script state is damaged";
+    }
+    SECTION("a uint beyond the int64 range")
+    {
+        state = one([](Writer &w) { w.String("gKept").Single(Uint).Raw(uint64_t{1} << 63); });
+        expected = "beyond the 64-bit int";
+    }
+    SECTION("an attribute holding an array")
+    {
+        state = one([](Writer &w) {
+            w.String("gHero").Single(Object).Raw(uint64_t{0});
+            w.Attribute(1, Code("hero"), std::nullopt);
+            w.HoldingAttribute(0, Code("held")).VDword(kInline).Array(Int, 1, kWild).Raw(int64_t{1}).Observers();
+        });
+        expected = "an attribute holds an array";
+    }
+    SECTION("an aref naming another aref")
+    {
+        state = one([](Writer &w) {
+            w.String("gSelf").Single(ARef).VDword(kInline).Single(ARef, kWild).VDword(kByName).VDword(kWhole);
+            w.String("gShip").String("list").String("list");
+        });
+        expected = "an aref names another aref";
+    }
+    SECTION("a posted event")
+    {
+        Writer w;
+        Head(w, 1, "theirs.c");
+        w.String("__eventsData").Single(Object).Raw(uint64_t{0});
+        w.Attribute(2, Code("__eventsData"), std::nullopt);
+        w.Attribute(0, Code("eventTable"), std::nullopt);
+        w.Attribute(1, Code("postEventTable"), std::nullopt);
+        w.Attribute(3, Code("0"), std::nullopt);
+        w.Attribute(0, Code("nPeriod"), "10").Attribute(0, Code("pEventName"), "Tick");
+        w.Attribute(0, Code("bNoTimeScale"), "0");
+        state = w.bytes;
+        expected = "posted events";
+    }
+    PutTheirs(state);
+    const std::string problem = core_internal.StateFileProblem(kSlot);
+    INFO(problem);
+    CHECK(problem.find(expected) != std::string::npos);
+    REQUIRE(game.Run("Fn") == 1);
     CHECK(!Load());
     core_internal.ProcessSaveLoad();
-    CHECK(game.compiler.BC_SegmentIsLoaded("highseas.c"));
-    CHECK(game.Run("Three") == 3);
+    CHECK(game.compiler.BC_SegmentIsLoaded("theirs.c"));
+    CHECK(game.Run("KeptBack") == 1);
 }
 
 // The same record of this engine is described and loads: only a state without the wide mark is refused.
