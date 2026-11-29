@@ -323,6 +323,31 @@ TEST_CASE("texture library")
     CHECK(!missing.ok());
 }
 
+TEST_CASE("fft sea settings")
+{
+    Report report;
+    const FftSeaSettings sea = ParseFftSeaSettings(R"({
+        "fft_wind_speed": 12, "appearance": {},
+        "simulation": {
+            "micro": {"size": 10, "speed": 1.5, "intensity": 0.5, "spatialScale": 0.5, "choppiness": 3},
+            "main": {"size": 100, "speed": 0.5, "intensity": 1, "spatialScale": 2, "choppiness": 1},
+            "macro": {"size": 400, "speed": 0.25, "intensity": 2, "spatialScale": 4, "choppiness": 0.5},
+            "mainWarpStrength": 3, "mainWarpWorldSize": 40, "nearCascadeArea": 1}})",
+                                                   report);
+    CHECK(report.ok());
+    CHECK(sea.wind_speed == 12.0f);
+    CHECK(sea.micro.choppiness == 3.0f);
+    CHECK(sea.main.spatial_scale == 2.0f);
+    CHECK(sea.macro.size == 400.0f);
+    CHECK(sea.macro.speed == 0.25f);
+    CHECK(sea.main_warp_world_size == 40.0f);
+    CHECK(report.unknown_keys == std::vector<std::string>{"$.appearance", "$.simulation.nearCascadeArea"});
+
+    Report broken;
+    ParseFftSeaSettings(R"({"fft_wind_speed": 12, "simulation": {"micro": {"size": 0}}})", broken);
+    CHECK_FALSE(broken.ok());
+}
+
 TEST_CASE("scene data of an installed game", "[.corpus]")
 {
     namespace fs = std::filesystem;

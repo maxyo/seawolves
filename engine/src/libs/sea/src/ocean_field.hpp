@@ -55,12 +55,12 @@ class Field
         return layout_;
     }
 
-    // The spectra (BuildSpectrum on the layout), the displacement factor and the still water's level.
-    void SetSpectra(std::vector<CascadeSpectrum> spectra, float choppiness, float mean_level);
+    // The spectra (BuildSea on the layout) and the still water's level.
+    void SetSpectra(std::vector<CascadeSpectrum> spectra, float mean_level);
     void SetState(const SeaState &state);
     // A weather change: from the spectra in use towards `target`, `Ease(weight)` between them (0 the old, 1 the new;
     // the draws are the same, only the spectrum's square root changes, so no wave jumps). At 1 the target stays.
-    void EaseTo(std::vector<CascadeSpectrum> target, float choppiness, float mean_level);
+    void EaseTo(std::vector<CascadeSpectrum> target, float mean_level);
     void Ease(float weight);
     bool Easing() const
     {
@@ -111,8 +111,8 @@ class Field
 
     std::vector<Cascade> layout_;
     std::vector<CascadeSpectrum> spectra_, target_;
-    float choppiness_ = 0.0f, mean_level_ = 0.0f;
-    float target_choppiness_ = 0.0f, target_mean_level_ = 0.0f, weight_ = 0.0f;
+    float mean_level_ = 0.0f;
+    float target_mean_level_ = 0.0f, weight_ = 0.0f;
     std::vector<float> cascade_low_, cascade_high_; // per cascade, of the last update
     std::vector<std::vector<Displacement>> samples_;
     std::vector<std::vector<uint64_t>> sample_halves_;

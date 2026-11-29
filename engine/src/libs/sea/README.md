@@ -13,6 +13,14 @@ The waves are a statistical wave field in the manner of Tessendorf's "Simulating
   game's own height frames gave that wave. Both travel with the wind. The spectrum is spread over cascades — square
   patches of 997, 173 and 31 m, each owning one band of wavenumbers — as fixed Gaussian draws times the spectrum's
   square root, normalised on the samples so each system's height is exact.
+- A game that ships its own FFT sea's settings (`Resource/INI/FFTSettings.json`, Caribbean Legend 2.0) gets that
+  sea instead, with its numbers (`SeaInput`, `FftSpectrum`): three cascades (macro, main, micro), each a Phillips
+  spectrum (Tessendorf 2001) made on its patch in the settings' simulation units (`size` x 0.06), stretched over the
+  water by its `spatialScale` with its frequencies kept and sped by its `speed`, its height factor its `intensity`
+  times a strength the weather's wind speed gives (7 m/s weakest, 18 m/s strongest), its own `choppiness`; the
+  settings' `fft_wind_speed` is the spectrum's wind. Such a sea stands about the still level; the scripts' Sea2
+  heights do not enter (as in that game's own engine). The rest of what the settings describe, and the numbers that
+  game's engine keeps beside them, are listed in `ocean_spectrum.cpp`. One fact selects the source: the file exists.
 - `ocean_field` moves every wave by deep-water dispersion (w = sqrt(g k)) to the sea's clock and transforms each
   cascade to heights and horizontal (choppy) displacements (`ocean_fft`: libavutil's `av_tx`). The field depends
   only on the weather's numbers and the clock. Cascades are independent, one thread each.

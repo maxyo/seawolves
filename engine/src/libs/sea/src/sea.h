@@ -96,7 +96,7 @@ class SEA : public SEA_BASE, private SeaBlockTree
     // the vertex shader (sea_surface_gpu.hpp, D3DVERTEXTEXTURESAMPLER0) and the slope moments for the pixel shader
     // (one mipmapped texture per cascade, stages kSlopeStage..), made for `textureCascades_` x `textureSize_`.
     storm::sea::ocean::Driver driver_;
-    storm::sea::ocean::Sea2Keys keys_{};
+    storm::sea::ocean::SeaInput keys_{};
     int32_t fieldTexture_ = -1;
     std::array<int32_t, sea_gpu::kMaxCascades> slopeTextures_{-1, -1, -1};
     int textureCascades_ = 0, textureSize_ = 0;
@@ -106,6 +106,8 @@ class SEA : public SEA_BASE, private SeaBlockTree
     void AdvanceField(float dt);
     uint64_t UploadField();
     float WindDirection() const;
+    float WindSpeed() const;
+    static std::optional<storm::sea::ocean::FftSea> LoadFftSettings();
 
     // Where the sea's vertices are displaced. Checking: on the CPU until the GPU surface self-check (sea_surface_check.hpp)
     // has compared the shader's surface with Field::Point on this device; Gpu after it passed; Cpu when it failed or

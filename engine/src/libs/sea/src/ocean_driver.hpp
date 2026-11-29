@@ -28,7 +28,7 @@ class Driver
     // once) and the worker starts on the next field at the clock's time; returns true. While the worker is still
     // busy the frame keeps the field it drew last and returns false: a late field shows its waves a frame older,
     // and WaveXZ still reads exactly what is drawn.
-    [[nodiscard]] bool Frame(int cascades, int size, const Sea2Keys &keys, double dt, bool snap);
+    [[nodiscard]] bool Frame(int cascades, int size, const SeaInput &keys, double dt, bool snap);
 
     // The field drawn and queried this frame (empty layout before the first Frame).
     const Field &Current() const
@@ -56,8 +56,8 @@ class Driver
     }
 
   private:
-    void Layout(int cascades, int size, const Sea2Keys &keys);
-    void Run(std::optional<SeaState> build);
+    void Layout(int cascades, int size, const SeaInput &keys);
+    void Run(std::optional<SeaInput> build);
 
     Worker worker_;
     std::unique_ptr<Field> fields_[2];
@@ -65,12 +65,11 @@ class Driver
     std::vector<std::unique_ptr<InverseFft2d>> transforms_; // per cascade: one per helper thread
     int current_ = 0;
     int cascades_ = 0, size_ = 0;
-    Sea2Keys keys_{};
+    SeaInput keys_{};
     double clock_ = 0.0, ease_ = 1.0;
     double late_dt_ = 0.0; // the clock's advance over frames the worker was late for (the easing catches it up)
     // Written by the worker's job, read after Wait.
-    std::optional<SeaState> built_state_;
-    std::vector<CascadeSpectrum> built_;
+    std::optional<SeaSpectra> built_;
     std::exception_ptr failure_;
     double job_ms_ = 0.0, worker_ms_ = 0.0, wait_ms_ = 0.0;
 };

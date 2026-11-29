@@ -13,6 +13,7 @@
 #include "sea_script_protocol.hpp"
 #include "shared/sea_ai/script_defines.h"
 #include "storm/render/perf_stats.hpp"
+#include "storm/scene_data/scene_data.hpp"
 #include "v_file_service.h"
 
 #include <fmt/format.h>
@@ -143,6 +144,8 @@ bool SEA::Init()
         bIniFoamEnable = (pEngineIni) ? pEngineIni->GetInt("Sea", "FoamEnable", 1) != 0 : false;
     }
 
+    keys_.fft = LoadFftSettings();
+
     iFoamTexture = rs->TextureCreate("weather\\sea\\pena\\pena.tga");
 
     SFLB_CreateBuffers();
@@ -157,6 +160,35 @@ bool SEA::Init()
     return true;
 }
 
+// A game that ships its own FFT sea's settings (Caribbean Legend 2.0) gets its waves from them; without the file the
+// sea is made from the weather's Sea2 keys (ocean_spectrum.hpp SeaInput).
+std::optional<storm::sea::ocean::FftSea> SEA::LoadFftSettings()
+{
+    constexpr const char *kFile = "resource\\ini\\FFTSettings.json";
+    if (!fio->_FileOrDirectoryExists(kFile))
+        return std::nullopt;
+    char *data = nullptr;
+    uint32_t size = 0;
+    if (!fio->LoadFile(kFile, &data, &size))
+        throw std::runtime_error(fmt::format("sea: {} could not be read", kFile));
+    const std::unique_ptr<char[]> owned(data);
+    storm::scene_data::Report report;
+    const storm::scene_data::FftSeaSettings settings =
+        storm::scene_data::ParseFftSeaSettings(std::string_view(data, size), report);
+    if (!report.ok())
+        throw std::runtime_error(fmt::format("sea: {}: {}", kFile, report.errors.front()));
+    if (!report.unknown_keys.empty())
+        spdlog::info("sea: {}: {} keys not used, the first {}", kFile, report.unknown_keys.size(),
+                     report.unknown_keys.front());
+    spdlog::info("sea: the waves come from {} (cascades of {}, {}, {} settings units)", kFile, settings.macro.size,
+                 settings.main.size, settings.micro.size);
+    const auto cascade = [](const storm::scene_data::FftCascadeSettings &c) {
+        return storm::sea::ocean::FftCascade{c.size, c.speed, c.intensity, c.spatial_scale, c.choppiness};
+    };
+    return storm::sea::ocean::FftSea{{cascade(settings.macro), cascade(settings.main), cascade(settings.micro)},
+                                     settings.wind_speed};
+}
+
 bool SEA::EditMode_Update()
 {
     v4SeaColor = glm::vec4(10.0f / 255.0f, 55.0f / 255.0f, 100.0f / 255.0f, 1.0f);
@@ -168,12 +200,12 @@ bool SEA::EditMode_Update()
     const float fAttenuation = 0.9f;
     v4SeaParameters = glm::vec4(fAttenuation, fReflection, fTransparency, 0.0f);
 
-    keys_.amp1 = 8.0f;
-    keys_.scale1 = 0.5f;
-    keys_.amp2 = 1.0f;
-    keys_.scale2 = 2.0f;
-    keys_.pos_shift = 1.2f;
-    keys_.max_sea_height = 200.0f;
+    keys_.sea2.amp1 = 8.0f;
+    keys_.sea2.scale1 = 0.5f;
+    keys_.sea2.amp2 = 1.0f;
+    keys_.sea2.scale2 = 2.0f;
+    keys_.sea2.pos_shift = 1.2f;
+    keys_.sea2.max_sea_height = 200.0f;
 
     fBumpScale = 0.1f;
     fGridStep = 0.07f;
@@ -223,6 +255,16 @@ float SEA::WaveXZ(float x, float z, glm::vec3 *pNormal)
 // The direction the waves travel (storm::sea::ocean::WaveSystem: (cos, sin) in world x, z): downwind. The game's wind
 // of angle a blows towards (sin a, cos a): its flags stream and its rain drifts that way (rigging flag.cpp,
 // weather rain.cpp); so the waves' angle is pi / 2 - a.
+// The weather's wind speed (m/s): what lets the FFT settings' waves stand (ocean_spectrum.hpp FftCascadeStrength).
+float SEA::WindSpeed() const
+{
+    const entid_t weather = core.GetEntityId("weather");
+    Entity *entity = weather ? core.GetEntityPointer(weather) : nullptr;
+    ATTRIBUTES *root = entity ? entity->AttributesPointer : nullptr;
+    ATTRIBUTES *speed = root ? root->FindAClass(root, "Wind.Speed") : nullptr;
+    return speed ? speed->GetAttributeAsFloat() : keys_.wind_speed;
+}
+
 float SEA::WindDirection() const
 {
     const entid_t weather = core.GetEntityId("weather");
@@ -230,7 +272,7 @@ float SEA::WindDirection() const
     ATTRIBUTES *root = entity ? entity->AttributesPointer : nullptr;
     ATTRIBUTES *angle = root ? root->FindAClass(root, "Wind.Angle") : nullptr;
     if (!angle)
-        return keys_.wind_direction;
+        return keys_.sea2.wind_direction;
     return std::numbers::pi_v<float> / 2.0f - angle->GetAttributeAsFloat();
 }
 
@@ -244,8 +286,13 @@ void SEA::AdvanceField(float dt)
     // A turn of the wind smaller than this keeps the spectrum: each change eases the whole sea over seconds.
     constexpr float kWindTurn = 0.1f;
     const float wind = WindDirection();
-    if (std::abs(std::remainder(wind - keys_.wind_direction, 2.0f * std::numbers::pi_v<float>)) > kWindTurn)
-        keys_.wind_direction = wind;
+    if (std::abs(std::remainder(wind - keys_.sea2.wind_direction, 2.0f * std::numbers::pi_v<float>)) > kWindTurn)
+        keys_.sea2.wind_direction = wind;
+    // A change of the wind's speed smaller than this keeps the spectrum (m/s).
+    constexpr float kWindStep = 0.5f;
+    const float speed = WindSpeed();
+    if (std::abs(speed - keys_.wind_speed) >= kWindStep)
+        keys_.wind_speed = speed;
     const storm::render::EffectsSea preset = storm::render::CurrentEffectsSea();
     if (!driver_.Frame(preset.cascades, preset.size, keys_, dt, storm::loading::active || !bStarted))
         return;
@@ -1007,29 +1054,29 @@ uint32_t SEA::AttributeChanged(ATTRIBUTES *pAttribute)
 
         if (*pAttribute == "Amp1")
         {
-            keys_.amp1 = pAttribute->GetAttributeAsFloat();
+            keys_.sea2.amp1 = pAttribute->GetAttributeAsFloat();
             return 0;
         }
         if (*pAttribute == "Scale1")
         {
-            keys_.scale1 = pAttribute->GetAttributeAsFloat();
+            keys_.sea2.scale1 = pAttribute->GetAttributeAsFloat();
             return 0;
         }
 
         if (*pAttribute == "Amp2")
         {
-            keys_.amp2 = pAttribute->GetAttributeAsFloat();
+            keys_.sea2.amp2 = pAttribute->GetAttributeAsFloat();
             return 0;
         }
         if (*pAttribute == "Scale2")
         {
-            keys_.scale2 = pAttribute->GetAttributeAsFloat();
+            keys_.sea2.scale2 = pAttribute->GetAttributeAsFloat();
             return 0;
         }
 
         if (*pAttribute == "PosShift")
         {
-            keys_.pos_shift = pAttribute->GetAttributeAsFloat();
+            keys_.sea2.pos_shift = pAttribute->GetAttributeAsFloat();
             return 0;
         }
 
@@ -1137,7 +1184,7 @@ uint32_t SEA::AttributeChanged(ATTRIBUTES *pAttribute)
 
     if (*pAttribute == "MaxSeaHeight")
     {
-        keys_.max_sea_height = AttributesPointer->GetAttributeAsFloat("MaxSeaHeight", 50.0f);
+        keys_.sea2.max_sea_height = AttributesPointer->GetAttributeAsFloat("MaxSeaHeight", 50.0f);
     }
 
     if (*pAttribute == "MaxDim")        { dwMaxDim = pAttribute->GetAttributeAsDword(); return 0; }

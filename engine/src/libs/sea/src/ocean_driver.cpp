@@ -2,29 +2,19 @@
 
 #include <algorithm>
 #include <chrono>
-#include <cstring>
 #include <utility>
 
 namespace storm::sea::ocean
 {
-namespace
-{
-bool Same(const Sea2Keys &a, const Sea2Keys &b)
-{
-    return std::memcmp(&a, &b, sizeof(Sea2Keys)) == 0;
-}
-} // namespace
-
-void Driver::Layout(int cascades, int size, const Sea2Keys &keys)
+void Driver::Layout(int cascades, int size, const SeaInput &keys)
 {
     worker_.Wait();
-    const std::vector<Cascade> layout = CascadeLayout(cascades, size);
-    const SeaState state = MapSea2(keys);
-    const std::vector<CascadeSpectrum> spectra = BuildSpectrum(state, layout);
+    const std::vector<Cascade> layout = SeaLayout(keys, cascades, size);
+    const SeaSpectra sea = BuildSea(keys, layout);
     for (auto &field : fields_)
     {
         field = std::make_unique<Field>(layout);
-        field->SetSpectra(spectra, state.choppiness, state.mean_level);
+        field->SetSpectra(sea.spectra, sea.mean_level);
     }
     transforms_.clear();
     for (const Cascade &cascade : layout)
@@ -33,7 +23,7 @@ void Driver::Layout(int cascades, int size, const Sea2Keys &keys)
     size_ = size;
     keys_ = keys;
     ease_ = 1.0;
-    built_state_.reset();
+    built_.reset();
     for (auto &moments : moments_)
         moments.assign(layout.size(), {});
     // The first frame reads a field made now.
@@ -42,7 +32,7 @@ void Driver::Layout(int cascades, int size, const Sea2Keys &keys)
         PackSlopeMoments(fields_[current_]->Slopes(c), layout[c].size, moments_[current_][c]);
 }
 
-void Driver::Run(std::optional<SeaState> build)
+void Driver::Run(std::optional<SeaInput> build)
 {
     Field &next = *fields_[1 - current_];
     std::vector<std::vector<uint64_t>> &moments = moments_[1 - current_];
@@ -56,10 +46,7 @@ void Driver::Run(std::optional<SeaState> build)
                 PackSlopeMoments(next.Slopes(c), next.Layout()[c].size, moments[c]);
             });
             if (build)
-            {
-                built_ = BuildSpectrum(*build, next.Layout());
-                built_state_ = build;
-            }
+                built_ = BuildSea(*build, next.Layout());
         }
         catch (...)
         {
@@ -69,9 +56,9 @@ void Driver::Run(std::optional<SeaState> build)
     });
 }
 
-bool Driver::Frame(int cascades, int size, const Sea2Keys &keys, double dt, bool snap)
+bool Driver::Frame(int cascades, int size, const SeaInput &keys, double dt, bool snap)
 {
-    if (!fields_[0] || cascades != cascades_ || size != size_ || (snap && !Same(keys, keys_)))
+    if (!fields_[0] || cascades != cascades_ || size != size_ || (snap && keys != keys_) || keys.fft != keys_.fft)
     {
         clock_ += dt;
         const auto wait = std::chrono::steady_clock::now();
@@ -93,19 +80,19 @@ bool Driver::Frame(int cascades, int size, const Sea2Keys &keys, double dt, bool
         std::rethrow_exception(std::exchange(failure_, nullptr));
     worker_ms_ = job_ms_;
     current_ = 1 - current_;
-    if (built_state_)
+    if (built_)
     {
         // Both fields ease alike: the one read now and the one the worker makes next.
         for (auto &field : fields_)
-            field->EaseTo(built_, built_state_->choppiness, built_state_->mean_level);
-        built_state_.reset();
+            field->EaseTo(built_->spectra, built_->mean_level);
+        built_.reset();
         ease_ = 0.0;
     }
-    std::optional<SeaState> build;
-    if (!Same(keys, keys_))
+    std::optional<SeaInput> build;
+    if (keys != keys_)
     {
         keys_ = keys;
-        build = MapSea2(keys);
+        build = keys;
     }
     const double step = dt + std::exchange(late_dt_, 0.0);
     if (ease_ < 1.0)

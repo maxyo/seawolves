@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <numbers>
 #include <stdexcept>
 #include <string>
@@ -73,7 +74,133 @@ int Signed(int index, int size)
 {
     return index < size / 2 ? index : index - size;
 }
+
+// Caribbean Legend 2.0's FFT sea beside its settings file: the numbers its engine holds for each cascade (macro,
+// main, micro) and the whole sea. Read from its engine (SOURCES.md); our own code re-expresses the technique.
+// Simulation units per metre of the settings' cascade sizes, and the height factor over them.
+constexpr float kFftWorldScale = 0.06f;
+constexpr float kFftDisplacement = 700.0f;
+constexpr float kFftStrength = 1.3f;
+// The weather's wind of 7 m/s lets the waves stand weakest, of 18 m/s strongest.
+constexpr float kFftCalmWind = 7.0f, kFftFullWind = 18.0f;
+// A strength curve: smoothstep between two wind strengths (0..1), raised to a power, from one factor to another.
+struct StrengthCurve
+{
+    float from_wind, to_wind, low, high, power;
+};
+// Per cascade: the Phillips spectrum's amplitude; how much the waves keep to the wind's line (0 all directions alike,
+// 1 cos^2) and how much of those running against the wind stays; the shortest and longest waves kept (settings
+// units; 0 none); the turn of the cascade's wind (radians); the strength curve; the transform size the game's heights
+// are scaled for (its texture of the cascade at textureMultiplier 1).
+struct FftCascadeEngine
+{
+    float amplitude, alignment, opposite, short_cutoff, long_cutoff, turn;
+    StrengthCurve strength;
+    int reference_size;
+};
+constexpr FftCascadeEngine kFftEngine[3] = {
+    {0.006f, 1.0f, 0.0f, 256.0f, 0.0f, -0.1396f, {0.2727f, 1.0f, 0.33f, 1.0f, 1.0f}, 128},
+    {0.006f, 0.3f, 0.11f, 2.0f, 256.0f, 0.0f, {0.0f, 0.5f, 0.6f, 1.0f, 1.0f}, 256},
+    {0.02f, 0.45f, 0.25f, 2.7f, 16.0f, 0.2094f, {0.0f, 0.13f, 1.0f, 1.0f, 1.55f}, 128},
+};
+
+float Curve(const StrengthCurve &curve, float wind)
+{
+    const float t = std::clamp((wind - curve.from_wind) / (curve.to_wind - curve.from_wind), 0.0f, 1.0f);
+    const float s = std::pow(t * t * (3.0f - 2.0f * t), std::max(curve.power, 0.1f));
+    return curve.low + (curve.high - curve.low) * s;
+}
+
+// One cascade of the FFT settings' sea: a Phillips spectrum (Tessendorf 2001) on the patch the settings make it on,
+// in their simulation units, stretched over the water by its spatial scale; the waves keep their unstretched
+// frequencies, sped by the cascade's clock (so they do not follow deep-water dispersion on the water: the game's look).
+CascadeSpectrum FftSpectrum(const FftSea &sea, size_t c, const Cascade &cascade, float wind_speed, float direction)
+{
+    const FftCascade &settings = sea.cascades[c];
+    const FftCascadeEngine &engine = kFftEngine[c];
+    const int n = cascade.size;
+    const double patch = static_cast<double>(settings.size) * kFftWorldScale; // simulation units
+    const double dk = 2.0 * std::numbers::pi / patch;
+    const double wind = static_cast<double>(sea.wind_speed) * std::sqrt(kFftWorldScale); // simulation units
+    const double longest = wind * wind / kGravity;
+    const double short_k =
+        engine.short_cutoff > 0.0f ? 2.0 * std::numbers::pi / (engine.short_cutoff * kFftWorldScale) : 0.0;
+    const double long_k =
+        engine.long_cutoff > 0.0f ? 2.0 * std::numbers::pi / (engine.long_cutoff * kFftWorldScale) : 0.0;
+    const double angle = direction + engine.turn;
+    const double wx = std::cos(angle), wz = std::sin(angle);
+    // The game's transform scales heights by 1 / (128 N) for its N x N texture; displacement factor and strength.
+    const double scale =
+        kFftDisplacement / kFftWorldScale * FftCascadeStrength(c, wind_speed) / (128.0 * engine.reference_size);
+    CascadeSpectrum spectrum;
+    spectrum.amplitude.assign(static_cast<size_t>(n) * n, {});
+    spectrum.omega.assign(spectrum.amplitude.size(), 0.0f);
+    spectrum.choppiness = settings.choppiness;
+    for (int y = 0; y < n; y++)
+        for (int x = 0; x < n; x++)
+        {
+            const int kx = Signed(x, n), ky = Signed(y, n);
+            if ((kx == 0 && ky == 0) || kx == -n / 2 || ky == -n / 2)
+                continue;
+            const double k = dk * std::hypot(kx, ky);
+            const double along = (kx * wx + ky * wz) * dk / k;
+            double p = engine.amplitude * std::exp(-1.0 / (k * k * longest * longest)) / (k * k * k * k);
+            p *= (1.0 - engine.alignment) + engine.alignment * along * along;
+            if (along < 0.0)
+                p *= engine.opposite;
+            if (short_k > 0.0)
+                p *= std::exp(-std::pow(k / short_k, 4.0));
+            if (long_k > 0.0)
+                p *= std::exp(-std::pow(long_k / k, 4.0));
+            const size_t i = static_cast<size_t>(y) * n + x;
+            spectrum.amplitude[i] = std::complex<float>(Draw(c, kx, ky) * (std::sqrt(p) * scale));
+            spectrum.omega[i] = static_cast<float>(settings.speed * std::sqrt(kGravity * k));
+        }
+    return spectrum;
+}
 } // namespace
+
+float FftCascadeStrength(size_t cascade, float wind_speed)
+{
+    const float wind = std::clamp((wind_speed - kFftCalmWind) / (kFftFullWind - kFftCalmWind), 0.0f, 1.0f);
+    return Curve(kFftEngine[cascade].strength, wind) * kFftStrength;
+}
+
+bool SeaInput::operator==(const SeaInput &other) const
+{
+    // Without FFT settings the wind's speed does not enter the sea.
+    return sea2 == other.sea2 && fft == other.fft && (!fft || wind_speed == other.wind_speed);
+}
+
+std::vector<Cascade> SeaLayout(const SeaInput &input, int count, int size)
+{
+    if (!input.fft)
+        return CascadeLayout(count, size);
+    std::vector<Cascade> layout = CascadeLayout(count, size); // checks count and size
+    for (int i = 0; i < count; i++)
+    {
+        const FftCascade &c = input.fft->cascades[i];
+        // Every cascade holds its whole spectrum: the settings' cutoffs part the bands.
+        layout[i] = {size, c.size * kFftWorldScale * c.spatial_scale, 0.0f, std::numeric_limits<float>::infinity()};
+    }
+    return layout;
+}
+
+SeaSpectra BuildSea(const SeaInput &input, const std::vector<Cascade> &layout)
+{
+    SeaSpectra out;
+    if (input.fft)
+    {
+        // The FFT settings' sea stands about the still level (no mean offset) and ignores the Sea2 heights.
+        for (size_t c = 0; c < layout.size(); c++)
+            out.spectra.push_back(FftSpectrum(*input.fft, c, layout[c], input.wind_speed, input.sea2.wind_direction));
+        return out;
+    }
+    const SeaState state = MapSea2(input.sea2);
+    out.spectra = BuildSpectrum(state, layout);
+    out.mean_level = state.mean_level;
+    return out;
+}
 
 SeaState MapSea2(const Sea2Keys &keys)
 {
@@ -165,6 +292,8 @@ std::vector<CascadeSpectrum> BuildSpectrum(const SeaState &state, const std::vec
             const Sample &s = samples[c][i];
             spectra[c].amplitude[i] = std::complex<float>(s.draw * std::sqrt(swell * s.swell + wind * s.wind));
         }
+    for (CascadeSpectrum &spectrum : spectra)
+        spectrum.choppiness = state.choppiness;
     return spectra;
 }
 

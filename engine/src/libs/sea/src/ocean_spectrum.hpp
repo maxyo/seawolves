@@ -1,8 +1,10 @@
 // The sea's directional wave spectrum and its cascades. README.md.
 #pragma once
 
+#include <array>
 #include <complex>
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 namespace storm::sea::ocean
@@ -34,6 +36,7 @@ struct Sea2Keys
     float pos_shift = 0.0f;
     float max_sea_height = 0.0f;
     float wind_direction = 0.0f;
+    bool operator==(const Sea2Keys &) const = default;
 };
 
 // The two Sea2 waves as a swell and a wind sea of the heights and lengths the game's frames gave them.
@@ -51,11 +54,12 @@ struct Cascade
 std::vector<Cascade> CascadeLayout(int count, int size);
 
 // A cascade's spectrum at time 0: per sample (y * size + x, frequency index as InverseFft2d), the complex amplitude
-// a(k) of the wave travelling along k and its angular frequency.
+// a(k) of the wave travelling along k and its angular frequency; and the cascade's horizontal displacement factor.
 struct CascadeSpectrum
 {
     std::vector<std::complex<float>> amplitude;
     std::vector<float> omega;
+    float choppiness = 0.0f;
 };
 
 // Fixed Gaussian draws times the square root of the spectrum, normalised per system on the cascades' own samples so
@@ -64,4 +68,43 @@ std::vector<CascadeSpectrum> BuildSpectrum(const SeaState &state, const std::vec
 
 // The time-mean height variance (square metres) of the field these spectra make.
 double HeightVariance(const std::vector<CascadeSpectrum> &spectra);
+
+// A game's own FFT sea (Caribbean Legend 2.0's INI/FFTSettings.json "simulation"): per cascade, largest first
+// (macro, main, micro), the patch it is made on in the game's simulation units, its clock's speed, height factor,
+// stretch over the water and horizontal displacement factor; the wind the spectrum is made for (m/s).
+struct FftCascade
+{
+    float size = 0.0f, speed = 0.0f, intensity = 0.0f, spatial_scale = 0.0f, choppiness = 0.0f;
+    bool operator==(const FftCascade &) const = default;
+};
+struct FftSea
+{
+    std::array<FftCascade, 3> cascades;
+    float wind_speed = 0.0f;
+    bool operator==(const FftSea &) const = default;
+};
+
+// What the sea is made from: the weather's Sea2 keys, or, for a game that ships FFT settings, those settings with
+// the weather's wind (speed in m/s, direction as WaveSystem::direction).
+struct SeaInput
+{
+    Sea2Keys sea2;
+    std::optional<FftSea> fft;
+    float wind_speed = 0.0f;
+    bool operator==(const SeaInput &other) const;
+};
+
+struct SeaSpectra
+{
+    std::vector<CascadeSpectrum> spectra;
+    float mean_level = 0.0f;
+};
+
+// `count` cascades of `size` samples for this sea, largest patch first.
+std::vector<Cascade> SeaLayout(const SeaInput &input, int count, int size);
+SeaSpectra BuildSea(const SeaInput &input, const std::vector<Cascade> &layout);
+
+// The FFT settings' height factor of a cascade at the weather's wind speed (m/s): how strong the wind lets each
+// cascade's waves stand (FftSpectrum's strength). Exposed for the checks.
+float FftCascadeStrength(size_t cascade, float wind_speed);
 } // namespace storm::sea::ocean

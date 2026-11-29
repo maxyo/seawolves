@@ -7,6 +7,7 @@
 //  textured_clouds}
 //  * the cloud layers' textures           texture_library.json               {cloud_preset: {<variant>: ...}}
 //  * when a model's LOD objects draw      INI/mesh_lod_profiles.json         {profiles: {<name>: ...}}
+//  * the game's own FFT sea               INI/FFTSettings.json               {simulation, fft_wind_speed, ...}
 // Every parser returns its result with a Report: `errors` are malformed JSON or values of the wrong type (the entry
 // is skipped), `unknown_keys` the keys it does not model (JSON-path style), so nothing in a file is dropped unsaid.
 #pragma once
@@ -338,5 +339,29 @@ struct TextureLibrary
     std::map<std::string, CloudPreset> clouds;
 };
 TextureLibrary ParseTextureLibrary(std::string_view json, Report &report);
+
+// ---- FFT sea -----------------------------------------------------------------------------------
+
+// One wave cascade of INI/FFTSettings.json's "simulation": the patch it is made on (size, in the game's simulation
+// units), how fast its clock runs, its height factor, how far its patch is stretched over the water and its
+// horizontal displacement factor.
+struct FftCascadeSettings
+{
+    float size = 0.0f;
+    float speed = 0.0f;
+    float intensity = 0.0f;
+    float spatial_scale = 0.0f;
+    float choppiness = 0.0f;
+};
+
+// INI/FFTSettings.json: the keys the sea models; every other key is reported as unknown.
+struct FftSeaSettings
+{
+    FftCascadeSettings macro, main, micro;
+    float main_warp_strength = 0.0f;   // metres the main cascade's sampling is pushed around
+    float main_warp_world_size = 0.0f; // metres of one cell of that push's noise
+    float wind_speed = 0.0f;           // m/s of the wind the spectrum is made for (fft_wind_speed)
+};
+FftSeaSettings ParseFftSeaSettings(std::string_view json, Report &report);
 
 } // namespace storm::scene_data

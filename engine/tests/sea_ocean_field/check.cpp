@@ -50,7 +50,8 @@ TEST_CASE("a single wave travels along k at the deep-water speed and leans towar
     spectrum.amplitude[4] = 1.0f; // a(k) = amplitude / 2: the opposite sample adds the conjugate
     spectrum.omega[4] = spectrum.omega[n - 4] = omega;
     Field field({{n, 64.0f, 0.0f, 100.0f}});
-    field.SetSpectra({spectrum}, 0.5f, 0.0f);
+    spectrum.choppiness = 0.5f;
+    field.SetSpectra({spectrum}, 0.0f);
 
     field.Update(0.0);
     CHECK(field.Offset(0.0f, 3.0f, 1).y == Approx(2.0f).margin(1e-4));
@@ -64,7 +65,8 @@ TEST_CASE("a single wave travels along k at the deep-water speed and leans towar
     CHECK(field.Offset(0.0f, 9.0f, 1).y == Approx(0.0f).margin(1e-3));
 
     // The normal on the slope halfway down (no lean: the plain height field): its tilt is the slope, 2 k.
-    field.SetSpectra({spectrum}, 0.0f, 0.0f);
+    spectrum.choppiness = 0.0f;
+    field.SetSpectra({spectrum}, 0.0f);
     field.Update(0.0);
     glm::vec3 normal;
     field.Height(4.0f, 1.0f, 1, &normal);
@@ -83,7 +85,7 @@ TEST_CASE("a weather change eases from the old sea to the new one")
     easing.SetState(calm);
     old_sea.SetState(calm);
     new_sea.SetState(rough);
-    easing.EaseTo(BuildSpectrum(rough, easing.Layout()), rough.choppiness, rough.mean_level);
+    easing.EaseTo(BuildSpectrum(rough, easing.Layout()), rough.mean_level);
     const auto same = [](const Field &a, const Field &b) {
         return std::memcmp(a.Samples(0).data(), b.Samples(0).data(), a.Samples(0).size() * sizeof(Displacement)) == 0;
     };
@@ -265,7 +267,7 @@ TEST_CASE("the transform runs only on buffers aligned for av_tx's vector code")
 
 TEST_CASE("a sea deleted while its worker makes the next field waits for the worker")
 {
-    const Sea2Keys keys{7.0f, 0.5f, 1.1f, 3.0f, 2.0f, 200.0f, 0.7f};
+    const SeaInput keys{{7.0f, 0.5f, 1.1f, 3.0f, 2.0f, 200.0f, 0.7f}, std::nullopt, 0.0f};
     for (int i = 0; i < 8; i++)
     {
         Driver driver;
@@ -276,7 +278,7 @@ TEST_CASE("a sea deleted while its worker makes the next field waits for the wor
 
 TEST_CASE("a frame never waits for the worker: until the next field is made the frame keeps the one it drew")
 {
-    const Sea2Keys keys{7.0f, 0.5f, 1.1f, 3.0f, 2.0f, 200.0f, 0.7f};
+    const SeaInput keys{{7.0f, 0.5f, 1.1f, 3.0f, 2.0f, 200.0f, 0.7f}, std::nullopt, 0.0f};
     Driver driver;
     REQUIRE(driver.Frame(3, 128, keys, 0.02, true));
     const auto heights = [&] {
@@ -303,4 +305,58 @@ TEST_CASE("a frame never waits for the worker: until the next field is made the 
         }
     }
     CHECK(late > 0);
+}
+
+// Invented FFT settings: three cascades as a game's INI/FFTSettings.json "simulation" would give them.
+static FftSea InventedFftSea()
+{
+    return {{{{800.0f, 0.2f, 1.5f, 6.0f, 1.0f}, {200.0f, 0.6f, 1.0f, 2.0f, 1.5f}, {40.0f, 1.0f, 0.8f, 1.0f, 2.0f}}},
+            15.0f};
+}
+
+TEST_CASE("a game's FFT settings make the sea: their patches, clocks, heights and leans, and the weather's wind")
+{
+    SeaInput input{{7.0f, 0.5f, 1.1f, 3.0f, 2.0f, 200.0f, 0.7f}, InventedFftSea(), 12.0f};
+    const std::vector<Cascade> layout = SeaLayout(input, 3, 64);
+    REQUIRE(layout.size() == 3);
+    CHECK(layout[0].patch == Approx(800.0f * 0.06f * 6.0f)); // settings size x simulation scale x stretch
+    CHECK(layout[2].patch == Approx(40.0f * 0.06f * 1.0f));
+    const SeaSpectra sea = BuildSea(input, layout);
+    CHECK(sea.mean_level == 0.0f); // the Sea2 heights do not enter
+    CHECK(sea.spectra[1].choppiness == 1.5f);
+    // A wave keeps its unstretched frequency, sped by the cascade's clock: sample (1, 0) of the main cascade.
+    const double k = 2.0 * kPi / (200.0 * 0.06);
+    CHECK(sea.spectra[1].omega[1] == Approx(0.6 * std::sqrt(kGravity * k)));
+    // The Sea2 keys change nothing; the wind's strength does, and the main cascade only up to its full strength.
+    SeaInput other = input;
+    other.sea2.amp1 = 30.0f;
+    CHECK(HeightVariance(BuildSea(other, layout).spectra) == Approx(HeightVariance(sea.spectra)));
+    other = input;
+    other.wind_speed = 18.0f;
+    const double strong = HeightVariance(BuildSea(other, layout).spectra), calm_variance = [&] {
+        other.wind_speed = 5.0f;
+        return HeightVariance(BuildSea(other, layout).spectra);
+    }();
+    CHECK(strong > HeightVariance(sea.spectra));
+    CHECK(HeightVariance(sea.spectra) > calm_variance);
+    CHECK(FftCascadeStrength(1, 12.5f) == Approx(1.3f)); // main: full from half strength (12.5 m/s)
+    CHECK(FftCascadeStrength(0, 7.0f) == Approx(0.33f * 1.3f));
+    // Downwind waves stand higher than crosswind ones in the macro cascade (all on the wind's line, none against).
+    const auto at = [&](int x, int y) { return std::norm(sea.spectra[0].amplitude[static_cast<size_t>(y) * 64 + x]); };
+    double along = 0.0, against = 0.0;
+    for (int i = 1; i < 8; i++)
+    {
+        const double c = std::cos(0.7 - 0.1396), s = std::sin(0.7 - 0.1396);
+        const int x = static_cast<int>(std::lround(i * c)), y = static_cast<int>(std::lround(i * s));
+        along += at(x, y);
+        against += at((64 - x) % 64, (64 - y) % 64);
+    }
+    CHECK(along > 0.0);
+    CHECK(against == 0.0);
+
+    // The driver makes the same field and the settings' layout.
+    Driver driver;
+    REQUIRE(driver.Frame(3, 64, input, 0.02, true));
+    CHECK(driver.Current().Layout()[1].patch == Approx(200.0f * 0.06f * 2.0f));
+    CHECK(driver.Current().MeanLevel() == 0.0f);
 }

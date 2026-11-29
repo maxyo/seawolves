@@ -90,22 +90,21 @@ Field::Field(std::vector<Cascade> layout) : layout_(std::move(layout))
     }
 }
 
-void Field::SetSpectra(std::vector<CascadeSpectrum> spectra, float choppiness, float mean_level)
+void Field::SetSpectra(std::vector<CascadeSpectrum> spectra, float mean_level)
 {
     if (spectra.size() != layout_.size())
         throw std::invalid_argument("sea: spectra for another layout");
     spectra_ = std::move(spectra);
     target_.clear();
-    choppiness_ = choppiness;
     mean_level_ = mean_level;
 }
 
 void Field::SetState(const SeaState &state)
 {
-    SetSpectra(BuildSpectrum(state, layout_), state.choppiness, state.mean_level);
+    SetSpectra(BuildSpectrum(state, layout_), state.mean_level);
 }
 
-void Field::EaseTo(std::vector<CascadeSpectrum> target, float choppiness, float mean_level)
+void Field::EaseTo(std::vector<CascadeSpectrum> target, float mean_level)
 {
     if (target.size() != layout_.size())
         throw std::invalid_argument("sea: spectra for another layout");
@@ -113,13 +112,14 @@ void Field::EaseTo(std::vector<CascadeSpectrum> target, float choppiness, float 
     {
         // A change during a change: the surface as it stands now is where the new one starts.
         for (size_t c = 0; c < spectra_.size(); c++)
+        {
             for (size_t i = 0; i < spectra_[c].amplitude.size(); i++)
                 spectra_[c].amplitude[i] += (target_[c].amplitude[i] - spectra_[c].amplitude[i]) * weight_;
-        choppiness_ = Mixed(choppiness_, target_choppiness_);
+            spectra_[c].choppiness = Mixed(spectra_[c].choppiness, target_[c].choppiness);
+        }
         mean_level_ = Mixed(mean_level_, target_mean_level_);
     }
     target_ = std::move(target);
-    target_choppiness_ = choppiness;
     target_mean_level_ = mean_level;
     weight_ = 0.0f;
 }
@@ -135,7 +135,6 @@ void Field::Ease(float weight)
     }
     spectra_ = std::move(target_);
     target_.clear();
-    choppiness_ = target_choppiness_;
     mean_level_ = target_mean_level_;
 }
 
@@ -147,7 +146,7 @@ void Field::UpdateCascade(size_t cascade, double time, InverseFft2d &transform)
         throw std::invalid_argument("sea: a transform of another size");
     const CascadeSpectrum &spectrum = spectra_[cascade];
     const std::vector<std::complex<float>> *target = target_.empty() ? nullptr : &target_[cascade].amplitude;
-    const float choppiness = Mixed(choppiness_, target_choppiness_);
+    const float choppiness = target ? Mixed(spectrum.choppiness, target_[cascade].choppiness) : spectrum.choppiness;
     const auto amplitude = [&](size_t i) {
         return target ? spectrum.amplitude[i] + ((*target)[i] - spectrum.amplitude[i]) * weight_
                       : spectrum.amplitude[i];
