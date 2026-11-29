@@ -57,9 +57,9 @@ bool GamePictures::Load(std::string_view path, Loaded &out)
     }
     else
     {
-        // Ordinary game pictures keep the existing RESOURCE/Textures .tx route.
-        const std::string name = std::string(path) + ".tga";
-        id = renderer_.TextureCreate(name.c_str());
+        // A game picture is a texture name as a model's (an interface's "x" shipped as x.tga.tx, Caribbean Legend's
+        // "x.dds"): the texture service resolves it.
+        id = renderer_.TextureCreate(std::string(path).c_str());
     }
     if (id < 0)
         return false;
