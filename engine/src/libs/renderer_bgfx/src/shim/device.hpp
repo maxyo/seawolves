@@ -599,8 +599,10 @@ struct Device final : Object
                             effects::FfDraw &fx_draw);
     void bind_town_ratio(const TownRatioBind &town, bool ps_port, effects::Lighting &fx_lighting);
     DrawStateBits set_draw_state(const LayoutInfo &layout, D3DPRIMITIVETYPE effective, uint64_t fx_state);
+    // `sway`: the lit draw's u_fxSway (Lighting::bind_sway), which its depth pre-pass copy needs as well.
     bool submit_draw(uint16_t view_id, bgfx::ProgramHandle handle, const LayoutInfo &layout, bool vs_port,
-                     const DrawStateBits &state, bgfx::ProgramHandle prepass, bool split_after);
+                     const DrawStateBits &state, bgfx::ProgramHandle prepass, bool split_after,
+                     const std::array<std::array<float, 4>, 4> *sway);
     // The depth pre-pass (README, "Depth pre-pass"): the program of the draw's depth-only copy, invalid when the draw
     // has none, and its submission after the colour copy's.
     bgfx::ProgramHandle prepass_program(const DrawCall &call, const LayoutInfo &layout, uint32_t element_count,
@@ -616,7 +618,8 @@ struct Device final : Object
     bool prepass_see_through(const DrawCall &call, const LayoutInfo &layout, uint32_t element_count, uint64_t fx_state);
     // The draw's blending, if any, leaves only its own colour (an alpha of 1 everywhere with source-alpha blending).
     bool blend_replaces(const DrawCall &call, const LayoutInfo &layout, uint32_t element_count);
-    void submit_prepass(bgfx::ProgramHandle handle, const DrawStateBits &state, bool keep);
+    void submit_prepass(bgfx::ProgramHandle handle, const DrawStateBits &state, bool keep,
+                        const std::array<std::array<float, 4>, 4> *sway);
     // Opens the current view's twin for its first pre copy and moves the view's clear there. False: no view left.
     bool open_prepass_view();
     void draw_caster(const DrawCall &call, const LayoutInfo &layout, uint32_t element_count, bool offscreen);

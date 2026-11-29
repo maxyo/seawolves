@@ -317,6 +317,9 @@ class Lighting
         return fs_specialised_[row];
     }
     void submit(const FfDraw &draw);
+    // u_fxSway (FfDraw::sway) for a draw with vs_ff_lit: the colour copy's and its depth pre-pass copy's, which bgfx
+    // runs in a view of its own and so without the colour copy's uniforms.
+    void bind_sway(const std::array<std::array<float, 4>, 4> &sway);
     // A plain fixed-function draw with FfDraw::ground: the sun map and its uniforms.
     void submit_ground(const FfDraw &draw);
     // The plain program pair of a draw with FfDraw::ground (`vertex_lit`: D3DRS_LIGHTING on).

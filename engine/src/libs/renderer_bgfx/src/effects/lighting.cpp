@@ -1791,7 +1791,6 @@ void Lighting::submit(const FfDraw &draw)
         u_coverage_ = bgfx::createUniform("u_fxCoverage", bgfx::UniformType::Vec4);
         u_ff_ = bgfx::createUniform("u_fxFf", bgfx::UniformType::Vec4);
         u_wet_ = bgfx::createUniform("u_fxWet", bgfx::UniformType::Vec4, 2);
-        u_sway_ = bgfx::createUniform("u_fxSway", bgfx::UniformType::Vec4, 4);
     }
     bgfx::setUniform(u_coverage_, draw.coverage.data());
     if (!draw.lit)
@@ -1804,7 +1803,7 @@ void Lighting::submit(const FfDraw &draw)
     // draw does not use a block its family has.
     const FfBlocks &blocks = kFfFamilyRows[static_cast<size_t>(draw.family)].blocks;
     bgfx::setUniform(u_ff_, draw.ff.data());
-    bgfx::setUniform(u_sway_, draw.sway.data(), 4);
+    bind_sway(draw.sway);
     if (blocks.wet)
         bgfx::setUniform(u_wet_, draw.wet.data(), 2);
     fx_.Apply(draw.light);
@@ -1959,6 +1958,13 @@ void Lighting::set_visibility(const Visibility::Bound *volume)
 {
     visibility_weight_ = volume_weight(visibility_since_, visibility_, volume);
     visibility_ = volume;
+}
+
+void Lighting::bind_sway(const std::array<std::array<float, 4>, 4> &sway)
+{
+    if (!bgfx::isValid(u_sway_))
+        u_sway_ = bgfx::createUniform("u_fxSway", bgfx::UniformType::Vec4, 4);
+    bgfx::setUniform(u_sway_, sway.data(), 4);
 }
 
 void Lighting::bind_unit12(const FfDraw &draw, const FfBlocks &blocks)

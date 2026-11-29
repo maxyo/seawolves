@@ -1389,7 +1389,8 @@ bool Device::draw(const DrawCall &call, const LayoutInfo &layout, uint32_t eleme
     bool split_after = false;
     const bgfx::ProgramHandle prepass = prepass_program(call, layout, element_count, program, state, split_after);
     const auto start = std::chrono::steady_clock::now();
-    const bool submitted = submit_draw(view_id, program.handle, layout, vs_port, state, prepass, split_after);
+    const bool submitted = submit_draw(view_id, program.handle, layout, vs_port, state, prepass, split_after,
+                                       fx_draw.active && fx_draw.lit ? &fx_draw.sway : nullptr);
     pair_see_through |= submitted && see_through;
     if (submitted && program.specialised)
         ++perf().specialised_draws;
@@ -2045,7 +2046,8 @@ Device::DrawStateBits Device::set_draw_state(const LayoutInfo &layout, D3DPRIMIT
 
 // The submit (or the hidden game picture's discard), the scene's reveal and cover reports and the frame's counters.
 bool Device::submit_draw(uint16_t view_id, bgfx::ProgramHandle handle, const LayoutInfo &layout, bool vs_port,
-                         const DrawStateBits &state, bgfx::ProgramHandle prepass, bool split_after)
+                         const DrawStateBits &state, bgfx::ProgramHandle prepass, bool split_after,
+                         const std::array<std::array<float, 4>, 4> *sway)
 {
     const uint64_t bits = state.bits;
     // Keep discovery, material sync, lighting preparation and caster uniforms above intact.
@@ -2068,7 +2070,7 @@ bool Device::submit_draw(uint16_t view_id, bgfx::ProgramHandle handle, const Lay
     const bool pre = bgfx::isValid(prepass);
     bgfx::submit(view_id, handle, 0, backdrop || pre ? BGFX_DISCARD_NONE : BGFX_DISCARD_ALL);
     if (pre)
-        submit_prepass(prepass, state, backdrop);
+        submit_prepass(prepass, state, backdrop, sway);
     // The pre copies of later draws must not reach this one: they go to a new view pair, run after this view.
     if (split_after)
         view_dirty = true;
@@ -2201,7 +2203,8 @@ bool Device::prepare_prepass_programs(int &budget)
 
 // The draw's depth-only copy in the view's twin (`keep`: the bindings stay for one more copy). Its position reads the
 // transform and the two uniforms below, which the twin's draws send themselves.
-void Device::submit_prepass(bgfx::ProgramHandle handle, const DrawStateBits &state, bool keep)
+void Device::submit_prepass(bgfx::ProgramHandle handle, const DrawStateBits &state, bool keep,
+                            const std::array<std::array<float, 4>, 4> *sway)
 {
     if (prepass_view == UINT16_MAX && !open_prepass_view())
     {
@@ -2227,6 +2230,9 @@ void Device::submit_prepass(bgfx::ProgramHandle handle, const DrawStateBits &sta
         bgfx::setUniform(vs.handle, vs.last.data(), static_cast<uint16_t>(vs.last.size() / 4));
         prepass_vs = vs.last;
     }
+    // The wind moves a plant's or a tent's vertices: without it the copy's depth hides the moved colour copy.
+    if (sway)
+        effects::Host::instance().lighting().bind_sway(*sway);
     bgfx::submit(prepass_view, handle, 0, keep ? BGFX_DISCARD_NONE : BGFX_DISCARD_ALL);
 }
 
