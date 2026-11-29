@@ -3,6 +3,7 @@
 #                            -DFETCHCONTENT_SOURCE_DIR_STORM_EFFEKSEER=<extracted archive of the pin>)
 #   storm_efkbgfx            efkbgfx's renderer with patches/efkbgfx-*.patch, its shaders embedded for both backends
 #                            (pin "efkbgfx"; offline: -DFETCHCONTENT_SOURCE_DIR_STORM_EFKBGFX=<patched copy>)
+#   storm_effekseer_material_compiler  Effekseer's GLSL generator of materials (.efkmat), from the "effekseer" pin
 include(FetchContent)
 file(GLOB storm_efkbgfx_patches CONFIGURE_DEPENDS "${CMAKE_CURRENT_LIST_DIR}/patches/efkbgfx-*.patch")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${storm_efkbgfx_patches})
@@ -52,7 +53,8 @@ foreach(kind unlit lit distortion)
             list(APPEND jobs "fs_efk_${group}_${kind}|${efk_shader_dir}/${file}_ps.fx.sc")
         endif()
         storm_bgfx_embed_shaders(TARGET storm_efk_shaders_${group}_${kind} NAMESPACE efk_${group}_${kind}
-            VARYING "${efk_shader_dir}/${varying}_varying.def.sc" VARIANTS ${jobs} INCLUDES "${efk_shader_dir}")
+            VARYING "${efk_shader_dir}/${varying}_varying.def.sc" VARIANTS ${jobs}
+            INCLUDES "${efk_shader_dir}" "${CMAKE_CURRENT_LIST_DIR}/shaders")
         list(APPEND efk_shader_targets storm_efk_shaders_${group}_${kind})
     endforeach()
 endforeach()
@@ -63,3 +65,23 @@ target_include_directories(storm_efkbgfx PUBLIC "${storm_efkbgfx_SOURCE_DIR}/ren
 target_link_libraries(storm_efkbgfx PUBLIC storm_effekseer_runtime storm_bgfx_runtime PRIVATE ${efk_shader_targets})
 target_compile_features(storm_efkbgfx PUBLIC cxx_std_20)
 set_target_properties(storm_efkbgfx PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
+# Effekseer's GLSL generator of materials (EffekseerMaterialCompiler/GLSLGenerator and Common, MIT, as the runtime);
+# src/effekseer/material_compiler.cpp runs it when a material loads.
+set(efk_material_compiler_dir "${efk_dir}/EffekseerMaterialCompiler")
+add_library(storm_effekseer_material_compiler STATIC "${efk_material_compiler_dir}/GLSLGenerator/ShaderGenerator.cpp"
+    "${efk_material_compiler_dir}/Common/ShaderGeneratorCommon.cpp")
+target_include_directories(storm_effekseer_material_compiler SYSTEM PUBLIC "${efk_material_compiler_dir}")
+target_link_libraries(storm_effekseer_material_compiler PUBLIC storm_effekseer_runtime)
+target_compile_options(storm_effekseer_material_compiler PRIVATE -w)
+set_target_properties(storm_effekseer_material_compiler PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
+# efk_scene_out.sh as a C++ string for the materials' fragment shaders (the one output function of every Effekseer
+# draw; efkbgfx's shaders include the same file).
+set(efk_scene_out "${CMAKE_CURRENT_LIST_DIR}/shaders/efk_scene_out.sh")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${efk_scene_out}")
+file(READ "${efk_scene_out}" efk_scene_out_text)
+file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated/efk_scene_out.inc"
+    CONTENT "R\"efk(${efk_scene_out_text})efk\"\n" @ONLY)
+add_library(storm_effekseer_scene_out INTERFACE)
+target_include_directories(storm_effekseer_scene_out INTERFACE "${CMAKE_CURRENT_BINARY_DIR}/generated")

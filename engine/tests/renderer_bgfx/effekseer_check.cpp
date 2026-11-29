@@ -14,6 +14,7 @@
 
 #include <chrono>
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <map>
@@ -41,8 +42,10 @@ struct Scene
     shim::Device *device = nullptr;
     shim::Surface *target = nullptr, *depth = nullptr, *readback = nullptr, *back = nullptr;
     float view[16], projection[16];
-    std::map<std::string, int> reads;  // file reads by path
-    bool materials_unreadable = false; // .efkmat files are served as missing
+    std::map<std::string, int> reads; // file reads by path
+    // Files served instead of the samples' (nothing: served as missing), and pixels of the last frame that are green.
+    std::map<std::string, std::optional<std::vector<uint8_t>>> served;
+    uint32_t green = 0;
 
     Scene()
     {
@@ -70,8 +73,8 @@ struct Scene
         bx::mtxProj(projection, 60.0f, 1.0f, 0.5f, 200.0f, false);
         efk::SetFileReader([this, root = samples()](const std::string &path) -> std::optional<std::vector<uint8_t>> {
             ++reads[path];
-            if (materials_unreadable && path.ends_with(".efkmat"))
-                return std::nullopt;
+            if (const auto it = served.find(path); it != served.end())
+                return it->second;
             std::ifstream file(root / path, std::ios::binary);
             if (!file)
                 return std::nullopt;
@@ -105,11 +108,13 @@ struct Scene
         D3DLOCKED_RECT locked{};
         REQUIRE(SUCCEEDED(readback->LockRect(&locked, nullptr, D3DLOCK_READONLY)));
         uint32_t lit = 0;
+        green = 0;
         for (uint32_t y = 0; y < kSize; ++y)
             for (uint32_t x = 0; x < kSize; ++x)
             {
-                const auto *p = static_cast<const uint8_t *>(locked.pBits) + y * locked.Pitch + 4 * x;
+                const auto *p = static_cast<const uint8_t *>(locked.pBits) + y * locked.Pitch + 4 * x; // B, G, R
                 lit += p[0] > 24 || p[1] > 24 || p[2] > 24;
+                green += p[1] > 64 && p[1] > p[0] + 48 && p[1] > p[2] + 48;
             }
         REQUIRE(SUCCEEDED(readback->UnlockRect()));
         REQUIRE(SUCCEEDED(device->SetRenderTarget(0, back)));
@@ -138,6 +143,100 @@ Scene &scene()
 {
     static Scene s;
     return s;
+}
+
+// A material file of our own in Effekseer's .efkmat layout (version 1703: Effekseer::MaterialFile::Load), unlit, with
+// `textures` textures and `uniforms` parameters (counts an effect's node must match) and generic code whose emissive
+// colour is `emissive` at full opacity.
+std::vector<uint8_t> invented_material(int textures, int uniforms, const std::string &emissive)
+{
+    std::vector<uint8_t> out;
+    const auto i32 = [](std::vector<uint8_t> &to, int32_t v) {
+        to.insert(to.end(), reinterpret_cast<uint8_t *>(&v), reinterpret_cast<uint8_t *>(&v) + 4);
+    };
+    const auto str = [&](std::vector<uint8_t> &to, const std::string &text) {
+        i32(to, int32_t(text.size() + 1));
+        to.insert(to.end(), text.begin(), text.end());
+        to.push_back(0);
+    };
+    const auto chunk = [&](const char *name, const std::vector<uint8_t> &body) {
+        out.insert(out.end(), name, name + 4);
+        i32(out, int32_t(body.size()));
+        out.insert(out.end(), body.begin(), body.end());
+    };
+    out.insert(out.end(), {'E', 'F', 'K', 'M'});
+    i32(out, 1703);
+    const uint64_t guid = 0x5eaf00d5eaf00dull;
+    out.insert(out.end(), reinterpret_cast<const uint8_t *>(&guid), reinterpret_cast<const uint8_t *>(&guid) + 8);
+    std::vector<uint8_t> prm;
+    for (int32_t v : {1, 0, 0, 0, 0, 0}) // unlit, no normal, no refraction, no custom data, no required methods
+        i32(prm, v);
+    i32(prm, textures);
+    for (int t = 0; t < textures; ++t)
+    {
+        const std::string name = "inv_tex" + std::to_string(t);
+        str(prm, name);
+        str(prm, name);
+        str(prm, "");
+        for (int32_t v : {t, 0, 0, 1, 0}) // index, priority, parameter, colour type "value", wrap repeat
+            i32(prm, v);
+    }
+    i32(prm, uniforms);
+    for (int u = 0; u < uniforms; ++u)
+    {
+        const std::string name = "inv_param" + std::to_string(u);
+        str(prm, name);
+        str(prm, name);
+        for (int32_t v : {0, 0, 0, 0, 0, 0, 0}) // offset, priority, type, defaults
+            i32(prm, v);
+    }
+    i32(prm, 0); // gradients
+    i32(prm, 0); // fixed gradients
+    chunk("PRM_", prm);
+    std::vector<uint8_t> gene;
+    str(gene, "$F3$ normalDir = $F3$(0.5,0.5,1.0);\n"
+              "$F3$ tempNormalDir = ((normalDir -$F3$ (0.5, 0.5, 0.5)) * 2.0);\n"
+              "pixelNormalDir = tempNormalDir.x * worldTangent + tempNormalDir.y * worldBinormal + tempNormalDir.z * "
+              "worldNormal;\n"
+              "$F3$ worldPositionOffset = $F3$(0.0,0.0,0.0);\n"
+              "$F3$ baseColor = $F3$(0.0,0.0,0.0);\n"
+              "$F3$ emissive = " +
+                  emissive +
+                  ";\n"
+                  "$F1$ metallic = $F1$(0.5);\n$F1$ roughness = $F1$(0.5);\n$F1$ ambientOcclusion = $F1$(1.0);\n"
+                  "$F1$ opacity = $F1$(1.0);\n$F1$ opacityMask = $F1$(1.0);\n$F1$ refraction = $F1$(0.0);\n");
+    chunk("GENE", gene);
+    return out;
+}
+
+// toonwater.efk's two materials (Parts/ToonImpact.efkmat: 3 textures, 7 parameters; ToonWaterTube.efkmat: 4 and 7)
+// served as invented ones of the same counts with the emissive `emissive`.
+void serve_materials(Scene &s, const std::string &emissive)
+{
+    s.served["Parts/ToonImpact.efkmat"] = invented_material(3, 7, emissive);
+    s.served["Parts/ToonWaterTube.efkmat"] = invented_material(4, 7, emissive);
+}
+
+// Plays toonwater.efk once its materials are ready; the most green pixels of a few frames.
+uint32_t green_of(Scene &s, efk::EffectId effect)
+{
+    for (int i = 0; i < 600 && efk::GetStats().materials_pending > 0; ++i)
+    {
+        s.advance(1);
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+    REQUIRE(efk::GetStats().materials_pending == 0);
+    efk::Play(effect, {});
+    uint32_t green = 0;
+    for (int frame = 0; frame < 4; ++frame)
+    {
+        s.advance(15);
+        s.frame(1.0f);
+        green = std::max(green, s.green);
+    }
+    efk::StopAll();
+    s.advance(2);
+    return green;
 }
 } // namespace
 
@@ -205,7 +304,9 @@ TEST_CASE("material nodes whose material is not drawn are skipped, model nodes i
     // them as plain unlit nodes without textures (a model node crashed in SetTextures). The other nodes still draw.
     Scene &s = scene();
     s.unload_all();
-    s.materials_unreadable = true;
+    for (const char *material :
+         {"Parts/AuraTube.efkmat", "Parts/RadiarNoise.efkmat", "Parts/ToonImpact.efkmat", "Parts/ToonWaterTube.efkmat"})
+        s.served[material] = std::nullopt;
     for (const char *name : {"Light.efk", "toonwater.efk"})
     {
         INFO(name);
@@ -223,7 +324,93 @@ TEST_CASE("material nodes whose material is not drawn are skipped, model nodes i
     CHECK(lit > 0);
     efk::StopAll();
     s.advance(2);
-    s.materials_unreadable = false;
+    s.served.clear();
+    s.unload_all();
+}
+
+TEST_CASE("a material is compiled when its effect loads and its nodes draw its colour")
+{
+    Scene &s = scene();
+    s.unload_all();
+    // The same effect with its materials missing: no green from them.
+    s.served["Parts/ToonImpact.efkmat"] = std::nullopt;
+    s.served["Parts/ToonWaterTube.efkmat"] = std::nullopt;
+    const uint32_t without = green_of(s, efk::LoadEffect("toonwater.efk"));
+    s.unload_all();
+    const efk::Stats before = efk::GetStats();
+    serve_materials(s, "$F3$(0.0,1.0,0.0)");
+    const efk::EffectId effect = efk::LoadEffect("toonwater.efk");
+    REQUIRE(effect != 0);
+    CHECK(efk::GetEffectInfo(effect)->material_nodes == 0);
+    const uint32_t with = green_of(s, effect);
+    const efk::Stats after = efk::GetStats();
+    CHECK(after.materials_compiled + after.materials_from_cache ==
+          before.materials_compiled + before.materials_from_cache + 2);
+    CHECK(after.materials_refused == before.materials_refused);
+    CHECK(without < 10);
+    CHECK(with > without + 100);
+    s.served.clear();
+    s.unload_all();
+}
+
+TEST_CASE("a material whose code does not compile is refused by name and its nodes are not drawn")
+{
+    Scene &s = scene();
+    s.unload_all();
+    const efk::Stats before = efk::GetStats();
+    serve_materials(s, "no_such_variable.xyz");
+    const efk::EffectId effect = efk::LoadEffect("toonwater.efk");
+    REQUIRE(effect != 0);
+    CHECK(green_of(s, effect) < 10);
+    CHECK(efk::GetStats().materials_refused == before.materials_refused + 2);
+    CHECK(efk::GetStats().materials_compiled == before.materials_compiled);
+    s.served.clear();
+    s.unload_all();
+}
+
+TEST_CASE("a compiled material is read from the cache next time, and a damaged entry is compiled again")
+{
+    namespace fs = std::filesystem;
+    Scene &s = scene();
+    s.unload_all();
+    const fs::path cache = fs::path(std::getenv("TMPDIR")) / "texture-cache";
+    std::map<fs::path, fs::file_time_type> old_files;
+    for (const auto &entry : fs::directory_iterator(cache))
+        old_files[entry.path()] = entry.last_write_time();
+    // Emissive values no other case uses: entries of their own.
+    serve_materials(s, "$F3$(0.0,0.9,0.0)");
+    const efk::Stats first = efk::GetStats();
+    CHECK(green_of(s, efk::LoadEffect("toonwater.efk")) > 100);
+    CHECK(efk::GetStats().materials_compiled == first.materials_compiled + 2);
+    // The materials' entries (their header names the kind); texture transcodes write beside them meanwhile.
+    std::vector<fs::path> entries;
+    for (const auto &entry : fs::directory_iterator(cache))
+    {
+        char magic[8] = {};
+        std::ifstream(entry.path(), std::ios::binary).read(magic, sizeof(magic));
+        if (!old_files.contains(entry.path()) && std::memcmp(magic, "EFKMAT", 6) == 0)
+            entries.push_back(entry.path());
+    }
+    REQUIRE(entries.size() == 2);
+    s.unload_all();
+
+    const efk::Stats second = efk::GetStats();
+    CHECK(green_of(s, efk::LoadEffect("toonwater.efk")) > 100);
+    CHECK(efk::GetStats().materials_from_cache == second.materials_from_cache + 2);
+    CHECK(efk::GetStats().materials_compiled == second.materials_compiled);
+    s.unload_all();
+
+    // One entry's payload damaged: that material is compiled again, the other read.
+    {
+        std::fstream file(entries[0], std::ios::in | std::ios::out | std::ios::binary);
+        file.seekp(-8, std::ios::end);
+        file.write("damaged!", 8);
+    }
+    const efk::Stats third = efk::GetStats();
+    CHECK(green_of(s, efk::LoadEffect("toonwater.efk")) > 100);
+    CHECK(efk::GetStats().materials_compiled == third.materials_compiled + 1);
+    CHECK(efk::GetStats().materials_from_cache == third.materials_from_cache + 1);
+    s.served.clear();
     s.unload_all();
 }
 
@@ -302,4 +489,15 @@ TEST_CASE("every effect of an installed game loads, plays and draws", "[.corpus]
         s.advance(2);
     }
     std::printf("instances of all effects at their peaks: %d\n", peak_all);
+    // Every material the effects name is compiled (a refused one is logged with its name and the reason).
+    for (int i = 0; i < 6000 && efk::GetStats().materials_pending > 0; ++i)
+    {
+        s.advance(1);
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    const efk::Stats stats = efk::GetStats();
+    std::printf("materials: %u loaded, %u compiled, %u from the cache, %u refused, %u pending\n", stats.materials,
+                stats.materials_compiled, stats.materials_from_cache, stats.materials_refused, stats.materials_pending);
+    CHECK(stats.materials_pending == 0);
+    CHECK(stats.materials_refused == 0);
 }

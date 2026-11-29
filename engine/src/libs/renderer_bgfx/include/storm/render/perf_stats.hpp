@@ -78,6 +78,10 @@ struct PerfCounters
     uint64_t sea_field_frames = 0;
     uint64_t sea_late_frames = 0;
     uint64_t sea_field_bytes = 0;
+    // Effekseer materials made ready (src/effekseer/materials.hpp): compiled, with the workers' time, or read from the
+    // cache.
+    uint64_t efk_materials_compiled = 0, efk_materials_cached = 0;
+    double efk_material_ms = 0;
     double gpu_ms = 0;       // GPU time of the frames bgfx measured with timer queries (0 when unsupported)
     uint64_t gpu_frames = 0; // frames that had a GPU time
     // Current values (not totals) as of the last presented frame.
@@ -106,6 +110,9 @@ const PerfCounters &PerfTotals();
 // Game thread, once per sea frame: the worker's milliseconds on the field drawn, the game thread's wait for it and
 // the bytes uploaded of it.
 void NoteSeaField(double worker_ms, double wait_ms, uint64_t upload_bytes, bool fresh);
+// Game thread, once per Effekseer material made ready: the worker's milliseconds on its compile (0 when read from the
+// cache).
+void NoteEffectMaterial(double compile_ms, bool from_cache);
 // Game thread: the GPU memory the driver offers, in bytes; 0 when the backend cannot tell (bgfx Stats::gpuMemoryMax).
 uint64_t GpuMemoryBudget();
 

@@ -1,6 +1,7 @@
 #include "storm/render/effekseer.hpp"
 
 #include "effects/effects.hpp"
+#include "effekseer/materials.hpp"
 #include "effekseer/system.hpp"
 #include "effekseer/textures.hpp"
 #include "shim/device.hpp"
@@ -8,6 +9,7 @@
 #include "storm/environment/state.hpp"
 #include "storm/render/log.hpp"
 
+#include <bgfx/bgfx.h>
 #include <bgfxrenderer.h>
 #include <Effekseer.h>
 #include <Effekseer/Effekseer.CurveLoader.h>
@@ -103,21 +105,13 @@ class GameFiles final : public Effekseer::FileInterface
     FileReader reader_;
 };
 
-// efkbgfx has no material shader generator: no material loads, and the effect's report names them (report()).
-class NoMaterials final : public Effekseer::MaterialLoader
-{
-  public:
-    Effekseer::MaterialRef Load(const char16_t *) override
-    {
-        return nullptr;
-    }
-};
-
 struct System
 {
     FileReader reader;
     EffekseerRenderer::RendererRef renderer;
     Effekseer::RefPtr<TextureLoader> textures;
+    Effekseer::RefPtr<MaterialLoader> materials;
+    float time = 0.0f; // seconds of effect time, the materials' time input
     Effekseer::ManagerRef manager;
     std::map<EffectId, Effekseer::EffectRef> effects;
     std::map<std::string, EffectId> by_path;
@@ -182,12 +176,15 @@ bool ensure_manager()
     s.manager->SetTextureLoader(s.textures);
     s.manager->SetModelLoader(s.renderer->CreateModelLoader(files));
     s.manager->SetCurveLoader(Effekseer::MakeRefPtr<Effekseer::CurveLoader>(files));
-    s.manager->SetMaterialLoader(Effekseer::MakeRefPtr<NoMaterials>());
+    s.materials = Effekseer::MakeRefPtr<MaterialLoader>(
+        s.renderer, files,
+        bgfx::getRendererType() == bgfx::RendererType::Vulkan ? MaterialBackend::Vulkan : MaterialBackend::Gles);
+    s.manager->SetMaterialLoader(s.materials);
     Log().info("effekseer: ready ({} instances, {} sprites a batch)", kMaxInstances, kMaxSquares);
     return true;
 }
 
-void count_nodes(Effekseer::EffectNode *node, EffectInfo &info)
+void count_nodes(const Effekseer::EffectRef &effect, Effekseer::EffectNode *node, EffectInfo &info)
 {
     const Effekseer::EffectNodeType type = node->GetType();
     if (type != Effekseer::EffectNodeType::Root && type != Effekseer::EffectNodeType::NoneType)
@@ -196,7 +193,8 @@ void count_nodes(Effekseer::EffectNode *node, EffectInfo &info)
         const Effekseer::EffectBasicRenderParameter param = node->GetBasicRenderParameter();
         if (param.MaterialType == Effekseer::RendererMaterialType::BackDistortion || param.Distortion)
             ++info.distortion_nodes;
-        else if (param.MaterialType == Effekseer::RendererMaterialType::File)
+        else if (param.MaterialType == Effekseer::RendererMaterialType::File &&
+                 (param.MaterialIndex < 0 || effect->GetMaterial(param.MaterialIndex) == nullptr))
             ++info.material_nodes;
         if (param.SoftParticleDistanceFar != 0.0f || param.SoftParticleDistanceNear != 0.0f ||
             param.SoftParticleDistanceNearOffset != 0.0f)
@@ -205,7 +203,7 @@ void count_nodes(Effekseer::EffectNode *node, EffectInfo &info)
     if (static_cast<Effekseer::EffectNodeImplemented *>(node)->GpuParticlesResource != nullptr)
         ++info.gpu_particle_nodes;
     for (int i = 0; i < node->GetChildrenCount(); ++i)
-        count_nodes(node->GetChild(i), info);
+        count_nodes(effect, node->GetChild(i), info);
 }
 
 EffectInfo inspect(const Effekseer::EffectRef &effect)
@@ -220,7 +218,7 @@ EffectInfo inspect(const Effekseer::EffectRef &effect)
     for (int32_t i = 0; i < effect->GetModelCount(); ++i)
         info.missing_models += effect->GetModel(i) == nullptr;
     info.sounds = effect->GetWaveCount();
-    count_nodes(effect->GetRoot(), info);
+    count_nodes(effect, effect->GetRoot(), info);
     return info;
 }
 
@@ -241,8 +239,10 @@ void report(const std::string &path, const Effekseer::EffectRef &effect)
     {
         std::string materials;
         for (int32_t i = 0; i < effect->GetMaterialCount(); ++i)
-            materials += (i ? ", " : "") + utf8(effect->GetMaterialPath(i));
-        Log().error("effekseer: {}: {} material node(s) are not drawn ({})", path, info.material_nodes, materials);
+            if (effect->GetMaterial(i) == nullptr)
+                materials += (materials.empty() ? "" : ", ") + utf8(effect->GetMaterialPath(i));
+        Log().error("effekseer: {}: {} material node(s) are not drawn ({}: named above)", path, info.material_nodes,
+                    materials);
     }
     if (info.gpu_particle_nodes)
         Log().error("effekseer: {}: {} GPU particle node(s) are not drawn", path, info.gpu_particle_nodes);
@@ -509,6 +509,8 @@ void Update(float seconds)
     if (sys().manager == nullptr)
         return;
     sys().textures->Poll();
+    sys().materials->Poll();
+    sys().time += std::max(0.0f, seconds);
     sys().manager->Update(std::max(0.0f, seconds) * 60.0f);
 }
 
@@ -526,6 +528,7 @@ void Draw(const float view[16], const float projection[16])
     Effekseer::Matrix44 camera, clip;
     std::memcpy(camera.Values, view, sizeof(camera.Values));
     std::memcpy(clip.Values, backend.data(), sizeof(clip.Values));
+    s.renderer->SetTime(s.time);
     s.renderer->SetCameraMatrix(camera);
     s.renderer->SetProjectionMatrix(clip);
     // The camera position: -t * R^T of the row-vector view matrix; it looks along the view's third column.
@@ -578,6 +581,12 @@ Stats GetStats()
     stats.textures_from_cache = textures.from_cache;
     stats.textures_decoded = textures.decoded;
     stats.textures_encoding = textures.encoding;
+    const MaterialCounts materials = s.materials != nullptr ? s.materials->Counts() : MaterialCounts{};
+    stats.materials = materials.loaded;
+    stats.materials_pending = materials.pending;
+    stats.materials_compiled = materials.compiled;
+    stats.materials_from_cache = materials.from_cache;
+    stats.materials_refused = materials.refused;
     return stats;
 }
 
@@ -593,6 +602,7 @@ void ShutdownDevice()
     s.paths.clear();
     s.failed.clear();
     s.manager.Reset();
+    s.materials.Reset();
     s.textures.Reset();
     s.renderer.Reset();
 }

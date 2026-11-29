@@ -78,7 +78,7 @@ struct EffectInfo
     int32_t sounds = 0;              // not played: no sound backend
     int32_t distortion_nodes = 0;    // not drawn: no copy of the scene behind them
     int32_t soft_particle_nodes = 0; // drawn with hard edges: no copy of the scene depth
-    int32_t material_nodes = 0;      // not drawn: .efkmat materials are not supported
+    int32_t material_nodes = 0;      // not drawn: their material (.efkmat) is refused (logged by name)
     int32_t gpu_particle_nodes = 0;  // not drawn: no GPU particle backend
 };
 std::optional<EffectInfo> GetEffectInfo(EffectId effect);
@@ -93,6 +93,11 @@ struct Stats
     uint32_t textures_from_cache = 0;
     uint32_t textures_decoded = 0;
     uint32_t textures_encoding = 0; // shown uncompressed until their compressed copy is made
+    uint32_t materials = 0;         // loaded (.efkmat)
+    uint32_t materials_pending = 0; // being compiled: their nodes are not drawn yet
+    uint32_t materials_compiled = 0;
+    uint32_t materials_from_cache = 0;
+    uint32_t materials_refused = 0; // not drawn, logged by name
 };
 Stats GetStats();
 

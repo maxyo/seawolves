@@ -1358,7 +1358,7 @@ void log_frame_work()
             "frame work: {:.1f} s, {} frames; {} render_submit_ms={:.2f} shim_ms={:.2f} draws={:.0f} {} "
             "shim_prepare_ms={:.2f} shim_caster_ms={:.2f} shim_realize_ms={:.2f} shim_submit_ms={:.2f} "
             "sea_field_ms={:.2f} sea_wait_ms={:.2f} sea_field_kb={:.0f} sea_late={:.0f}% instanced_draws={:.1f} "
-            "instanced_tris={:.0f} instances={:.0f}",
+            "instanced_tris={:.0f} instances={:.0f} efk_materials={} efk_materials_cached={} efk_material_ms={:.1f}",
             seconds, window.frames, frame_work::Describe(window, 6), per_frame(counters.submit_ms),
             per_frame(counters.shim_ms), per_frame(static_cast<double>(counters.draws)),
             frame_work::DescribeWorstEvent(window), per_frame(prepare), per_frame(counters.shim_caster_ms),
@@ -1367,7 +1367,8 @@ void log_frame_work()
             100.0 * static_cast<double>(counters.sea_late_frames) / sea_frames,
             per_frame(static_cast<double>(counters.instanced_draws)),
             per_frame(static_cast<double>(counters.instanced_triangles)),
-            per_frame(static_cast<double>(counters.instances)));
+            per_frame(static_cast<double>(counters.instances)), counters.efk_materials_compiled,
+            counters.efk_materials_cached, counters.efk_material_ms);
     }
     if (const std::string passes = Describe(gpu_passes().take(), seconds); !passes.empty())
         render::Log().info("{}", passes);

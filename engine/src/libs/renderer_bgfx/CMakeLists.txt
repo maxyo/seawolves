@@ -129,6 +129,10 @@ target_include_directories(storm_bgfx
            "${CMAKE_CURRENT_LIST_DIR}/../scene_environment/include"
     PRIVATE src)
 target_link_libraries(storm_bgfx PUBLIC storm_bgfx_runtime PRIVATE storm_bgfx_shaders storm_efkbgfx ${SDL2_LIBRARIES})
+# Effekseer materials (src/effekseer/material_compiler.cpp): the generator, and glslang, the copy ncnn builds for the
+# relief networks (cmake/ncnn.cmake) — the same static library, linked once.
+target_link_libraries(storm_bgfx PRIVATE storm_effekseer_material_compiler storm_effekseer_scene_out glslang
+    glslang-default-resource-limits)
 if(ANDROID)
     target_link_libraries(storm_bgfx PRIVATE GLESv3) # driver string and limit queries next to bgfx
     # Swappy (GL or Vk, by the backend) presents the game's frames (src/shim/frame_pacing.cpp). Only that file sees its headers and the

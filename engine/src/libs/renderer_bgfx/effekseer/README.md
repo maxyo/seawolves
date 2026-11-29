@@ -1,6 +1,7 @@
 # Effekseer on bgfx
 
-Effects in the Effekseer format (`.efkefc` with its `.efkmodel` models, PNG and TGA textures and curves), played and
+Effects in the Effekseer format (`.efkefc` with its `.efkmodel` models, `.efkmat` materials, PNG and TGA textures and
+curves), played and
 drawn by the renderer; the engine's side is `include/storm/render/effekseer.hpp` and `src/effekseer/`, the game's side
 the `Effects` entity (`libs/effects`).
 
@@ -10,9 +11,11 @@ the `Effects` entity (`libs/effects`).
 | --- | --- |
 | `storm_effekseer_runtime` | Effekseer's core and `EffekseerRendererCommon` at pin `effekseer` (1.80h), without the editor's network server and the default texture loader; its PNG (stb_image) and TGA decoders are used |
 | `storm_efkbgfx` | efkbgfx's renderer at pin `efkbgfx` with `patches/efkbgfx-*.patch` (the reasons head the patch), its shaders embedded for OpenGL ES and Vulkan by `storm_bgfx_embed_shaders`; `src/shaders.cpp` creates them |
-| `src/effekseer/` in `storm_bgfx` | the manager, the loaders, the textures and the draw |
+| `storm_effekseer_material_compiler` | Effekseer's GLSL generator of materials (`EffekseerMaterialCompiler/GLSLGenerator`, `Common`) at the same pin |
+| `src/effekseer/` in `storm_bgfx` | the manager, the loaders, the textures, the materials and the draw |
 
-Only the runtime is built from the pinned trees; nothing is vendored. Licences: `third_party/licenses/Effekseer-MIT.txt`,
+Only the runtime and the generator are built from the pinned trees; nothing is vendored. glslang is ncnn's
+(`cmake/ncnn.cmake`), the copy the relief networks already link. Licences: `third_party/licenses/Effekseer-MIT.txt`,
 `efkbgfx-MIT.txt` (stb_image's text is `bimg-stb-MIT-or-Unlicense.txt`).
 
 ## Frame
@@ -32,11 +35,33 @@ Only the runtime is built from the pinned trees; nothing is vendored. Licences: 
   `light_color`, `fill_color` x `fill_intensity`), each clipped to 1. The effects `SetNightAmbient` lists (the game's
   `_smoke_lighting`) play on a layer of their own and are drawn in a second pass whose fill is scaled by the night
   scale, blended to 1 by the sky's daylight (`twilight`); indoors it is 1.
-- Not drawn, reported by name per effect when it loads: distortion nodes (no copy of the scene behind them), material
-  (`.efkmat`) nodes of every kind, models included (efkbgfx has no material shader generator; Effekseer itself would
-  draw them as plain unlit nodes without their textures), GPU particle nodes; soft particles are drawn with hard
-  edges (no copy of the scene depth) and sounds are not played. Caribbean Legend's effects use none of them except the
+- Not drawn, reported by name per effect when it loads: distortion nodes (no copy of the scene behind them), nodes
+  whose material was refused (of every kind, models included: Effekseer itself would draw them as plain unlit nodes
+  without their textures), GPU particle nodes; soft particles, the materials' depth fade included, are drawn with hard
+  edges (no copy of the scene depth) and sounds are not played.
+- Every colour fragment shader, efkbgfx's and the materials', ends in `efkSceneOut` (`shaders/efk_scene_out.sh`): the
+  encoding of these draws into the scene picture is set in that one place. Today it writes the colour as it is. Caribbean Legend's effects use none of them except the
   ones the corpus check lists.
+
+## Materials
+
+A material (`.efkmat`: parameters and Effekseer's generic node code) is made into shaders when the first effect that
+names it loads (`src/effekseer/materials.hpp`, `material_compiler.hpp`), as Effekseer's own renderers do: nothing is
+compiled for materials no effect loads. On a texture worker, Effekseer's GLSL generator writes the GLSL ES 3.0 of the
+sprite program (sprites, ribbons, rings, tracks) and of the model program (10 instances a draw). The text is fitted to
+bgfx (attribute names, highp throughout, the colour through `efkSceneOut`) and parsed and linked by glslang; on Vulkan
+glslang makes the SPIR-V, with each stage's uniforms in one block at the offsets of Effekseer's constant buffers
+(`EffekseerRenderer::MaterialShaderParameterGenerator`) and each sampler split into texture and sampler in bgfx's
+binding layout. The result is bgfx's shader container (version 14), the stage's uniform table included; efkbgfx makes
+the program (`CreateMaterialShader`) on the game thread. Until then the material's nodes are not drawn, never drawn
+otherwise. Time, camera, scene light, the node's colour and parameters reach the program as in Effekseer's GL renderer.
+
+The four containers are kept in the texture cache directory (`DerivedDataShape` "EFKMAT", key: the file's bytes, the
+backend and `kMaterialCompilerVersion`); a later load reads them on the worker. An entry whose header, size or
+checksum does not match is removed and the material compiled again (logged). Refused, logged once with the material
+and the reason: a lit shading model, refraction, custom data, simple-vertex materials, gradient parameters, texture
+indices that are not 0..n-1, a generated stage glslang refuses. The frame work line counts the materials made ready
+(`efk_materials`, `efk_materials_cached`) and the workers' milliseconds on them (`efk_material_ms`).
 
 ## Textures
 
@@ -52,6 +77,7 @@ when the last of them does (a few updates after the unload, when the manager has
 ## Checks
 
 `tests/renderer_bgfx/effekseer_check.cpp` (on OpenGL ES and Vulkan) draws the samples of the pinned efkbgfx sources
-through the shim; `renderer_bgfx.effekseer_check.corpus` loads, plays and draws every effect of the installed game in
-`$STORM_GAME_DIR` and prints what each uses and its instances at its peak, the measurement behind the manager's budgets
+through the shim, with materials of its own written in the `.efkmat` layout (their colour drawn, a broken one refused,
+the cache read back and a damaged entry rebuilt); `renderer_bgfx.effekseer_check.corpus` loads, plays and draws every effect of the installed game in
+`$STORM_GAME_DIR`, compiles every material they name and prints what each uses and its instances at its peak, the measurement behind the manager's budgets
 (`src/effekseer/system.cpp`); not run without a game.

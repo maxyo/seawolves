@@ -125,6 +125,12 @@ void NoteSeaField(double worker_ms, double wait_ms, uint64_t upload_bytes, bool 
     shim::totals.sea_late_frames += fresh ? 0 : 1;
 }
 
+void NoteEffectMaterial(double compile_ms, bool from_cache)
+{
+    ++(from_cache ? shim::totals.efk_materials_cached : shim::totals.efk_materials_compiled);
+    shim::totals.efk_material_ms += compile_ms;
+}
+
 uint64_t GpuMemoryBudget()
 {
     return static_cast<uint64_t>(std::max<int64_t>(0, bgfx::getStats()->gpuMemoryMax));
@@ -135,6 +141,9 @@ PerfCounters PerfCounters::Since(const PerfCounters &start) const
     PerfCounters d = *this;
     d.frames -= start.frames;
     d.draws -= start.draws;
+    d.efk_materials_compiled -= start.efk_materials_compiled;
+    d.efk_materials_cached -= start.efk_materials_cached;
+    d.efk_material_ms -= start.efk_material_ms;
     d.sea_field_ms -= start.sea_field_ms;
     d.sea_wait_ms -= start.sea_wait_ms;
     d.sea_field_frames -= start.sea_field_frames;
