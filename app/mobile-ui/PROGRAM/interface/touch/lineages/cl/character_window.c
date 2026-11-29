@@ -47,10 +47,8 @@ void TouchAdpCharacterWindow_Card(aref ui, ref chr, aref out)
 void TouchAdpCharacterWindow_Perks(aref ui, ref chr, aref out)
 {
 	aref model = TouchLegLib_Model(ui);
-	out.perks.complete = false;
 	aref nodes;
 	makearef(nodes, out.perks.nodes);
-	out.perks.edges = "";
 	string stateOf = "GetCharPerkInterfaceState";
 	for (int k = 0; k < GetAttributesNum(model); k++)
 	{
@@ -73,6 +71,42 @@ void TouchAdpCharacterWindow_Perks(aref ui, ref chr, aref out)
 		makearef(image, node.image);
 		TouchLegLib_NodeImage(model, name, image);
 	}
+	TouchClCharacterWindow_Links(out);
+}
+
+// The links between the perks drawn, as the game keeps them (ChrPerksList.list.<perk>.condition: every one needed);
+// complete when each perk a drawn one needs is drawn too.
+void TouchClCharacterWindow_Links(aref out)
+{
+	aref nodes, edges;
+	makearef(nodes, out.perks.nodes);
+	makearef(edges, out.perks.edges);
+	object drawn; // perk id (the game's ids compare without case) -> k of its node
+	for (int n = 0; n < GetAttributesNum(nodes); n++)
+	{
+		aref node = GetAttributeN(nodes, n);
+		drawn.(node.id) = n;
+	}
+	bool complete = true;
+	for (n = 0; n < GetAttributesNum(nodes); n++)
+	{
+		node = GetAttributeN(nodes, n);
+		string perk = node.id;
+		if (!CheckAttribute(&ChrPerksList, "list." + perk + ".condition")) continue;
+		aref conditions;
+		makearef(conditions, ChrPerksList.list.(perk).condition);
+		for (int c = 0; c < GetAttributesNum(conditions); c++)
+		{
+			string need = GetAttributeName(GetAttributeN(conditions, c));
+			if (!CheckAttribute(&drawn, need)) { complete = false; continue; }
+			aref needed = GetAttributeN(nodes, sti(drawn.(need)));
+			aref edge = TouchLib_Add(edges, "e");
+			edge.from = needed.id;
+			edge.to = perk;
+			edge.met = needed.learned;
+		}
+	}
+	out.perks.complete = complete;
 }
 
 // The game's tooltip of the skill's row: its description, base, progress and the sources raising and lowering it.

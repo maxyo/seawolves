@@ -45,6 +45,9 @@ void MobileTableCollect(const Table &t, std::string_view screen, std::vector<Mob
                     if (sscanf(text, "%f,%f,%f,%f", &uv.left, &uv.top, &uv.right, &uv.bottom) != 4)
                         return;
                 ref = storm::mobile::Reference({texture, uv});
+                // the touch screen draws a cell's texture by its name, as a picture node's
+                if (const std::string name = MobileTextureName(texture); ref.handle && !name.empty())
+                    ref.source = {"texture", {}, name, {}, {}, -1, {uv.left, uv.top, uv.right, uv.bottom}};
             }
             if (ref.handle)
                 output.images.push_back(ref);
