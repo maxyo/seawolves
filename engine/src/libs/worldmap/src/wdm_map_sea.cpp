@@ -12,6 +12,7 @@
 
 #include <spdlog/spdlog.h>
 
+#include <algorithm>
 #include <cmath>
 #include <filesystem>
 #include <map>
@@ -27,6 +28,8 @@ constexpr float kMapHour = 13.0f;
 // Its renderer's defaults for the map sea's uniforms (wdm_params, set in its constructor; only its editor changes
 // them): the roughness, the power of the sun's glint and the foam's strength.
 constexpr float kRoughness = 0.05f, kGlintPower = 256.0f, kFoamStrength = 0.3f;
+// The most steps of the swells' parallax trace by quality preset («Низкая» draws no swells; «Высокая» the port's 16).
+constexpr std::array<float, 3> kTraceSteps = {0.0f, 6.0f, 16.0f};
 
 // The light of a season's image (its hour's hdr_texture), read once per process; nullopt (reported once) when it
 // cannot be read: the map then keeps the fill of the time of day's sky.
@@ -273,6 +276,7 @@ void WdmMapSea::LRender(VRenderer *rs)
     rs->SetVertexShaderConstantF(4, storm::math::data(mtx_), 4);
     storm::math::invertRigid(view);
     const glm::vec3 eye = storm::math::pos(view);
+    const size_t preset = size_t(std::clamp(storm::render::CurrentEffectsPreset(), 0, 2));
     const float constants[8][4] = {{deep_.x, deep_.y, deep_.z, time_},
                                    {shallow_.x, shallow_.y, shallow_.z, storm::worldmap::kFoamStrength},
                                    {towards_sun_.x, towards_sun_.y, towards_sun_.z, 0.0f},
@@ -280,7 +284,7 @@ void WdmMapSea::LRender(VRenderer *rs)
                                    {fill_.x, fill_.y, fill_.z, 0.0f},
                                    {eye.x, eye.y, eye.z, 0.0f},
                                    {ambient_.x, ambient_.y, ambient_.z, storm::worldmap::kRoughness},
-                                   {storm::worldmap::kGlintPower, 0.0f, 0.0f, 0.0f}};
+                                   {storm::worldmap::kGlintPower, float(preset), storm::worldmap::kTraceSteps[preset], 0.0f}};
     rs->SetPixelShaderConstantF(0, &constants[0][0], 8);
     for (size_t i = 0; i < textures_.size(); ++i)
         rs->TextureSet(int32_t(i), textures_[i]);

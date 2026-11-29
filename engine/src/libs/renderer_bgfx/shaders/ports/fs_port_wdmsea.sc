@@ -20,7 +20,8 @@ SAMPLER2D(s_tex2, 2); // the small normal map
 SAMPLER2D(s_tex3, 3); // the foam noise map
 // u_psc (WdmMapSea::LRender): [0] rgb the deep colour, w the clock (seconds); [1] rgb the shallow colour, w the foam's
 // strength; [2] xyz towards the sun (world); [3] rgb the sun's light on surfaces; [4] rgb the fill; [5] xyz the eye;
-// [6] rgb the preset's ambient (colour times intensity), w the roughness; [7] x the glint's Phong power.
+// [6] rgb the preset's ambient (colour times intensity), w the roughness; [7] x the glint's Phong power, y the quality
+// preset (0 «Низкая», 1 «Средняя», 2 «Высокая»), z the parallax trace's most steps.
 
 #define WDM_ACTIVITY_MIN 0.1
 #define WDM_DEPTH_COLOR 0.7
@@ -93,13 +94,13 @@ vec2 wdmSwell(vec2 p, vec2 dir, float amp, float freq, float speed, float t, flo
 }
 
 // Where the view ray, going down from the crests' height, first meets the two swells: the height of that point.
-float wdmTraceSwell(vec2 phase, vec2 amplitude, vec2 phasePerHeight)
+float wdmTraceSwell(vec2 phase, vec2 amplitude, vec2 phasePerHeight, float maxSteps)
 {
     float peak = amplitude.x + amplitude.y;
     if (peak <= 0.0)
         return 0.0;
     float travel = 2.0 * peak * max(abs(phasePerHeight.x), abs(phasePerHeight.y));
-    int steps = int(clamp(ceil(travel * 2.0), 3.0, 16.0));
+    int steps = int(clamp(ceil(travel * 2.0), 3.0, maxSteps));
     float lastY = peak;
     float lastGap = peak - dot(amplitude, sin(phase + peak * phasePerHeight));
     for (int i = 1; i <= 16; ++i)
@@ -207,47 +208,67 @@ void main()
     float activity = mix(WDM_ACTIVITY_MIN, 1.0, clamp(mask.b, 0.0, 1.0));
     float surfZone = smoothstep(WDM_SURF_START, WDM_SURF_END, mask.g);
 
+    // The quality preset's share of the relief (u_psc[7].y): «Низкая» only the mask's colour, the foam and the scrolled
+    // normal maps; «Средняя» also the varying strength and the swells with a short parallax trace; «Высокая» all.
+    float detail = u_psc[7].y;
+    vec3 toEye = u_psc[5].xyz - world;
+
     // How strong the waves are here: a warped noise drifting over the plane.
-    vec2 base = world.xz * 0.4;
-    vec2 warp = vec2(wdmFbm(base * 0.73 + vec2(t * 0.6 * 0.31, -t * 0.6 * 0.27) + vec2(13.7, 91.2)),
-                     wdmFbm(base * 0.81 + vec2(-t * 0.6 * 0.23, t * 0.6 * 0.34) + vec2(77.4, 28.6))) *
-                    2.0 -
-                1.0;
-    float variation = 2.0 * wdmFbm(base + vec2(t * 0.8, t * 0.8 * 0.37) + warp * 0.55);
+    float variation = 1.0;
+    if (detail > 0.5)
+    {
+        vec2 base = world.xz * 0.4;
+        vec2 warp = vec2(wdmFbm(base * 0.73 + vec2(t * 0.6 * 0.31, -t * 0.6 * 0.27) + vec2(13.7, 91.2)),
+                         wdmFbm(base * 0.81 + vec2(-t * 0.6 * 0.23, t * 0.6 * 0.34) + vec2(77.4, 28.6))) *
+                        2.0 -
+                    1.0;
+        variation = 2.0 * wdmFbm(base + vec2(t * 0.8, t * 0.8 * 0.37) + warp * 0.55);
+    }
     float detailActivity = clamp(activity * variation, 0.0, 2.0);
 
-    // The swells on the warped plane.
-    vec2 gw = world.xz * 0.08;
-    vec2 gwarp = vec2(wdmFbm(gw + vec2(t * 0.15, -t * 0.15 * 0.37) + vec2(12.4, 91.7)),
-                      wdmFbm(gw * 1.13 + vec2(-t * 0.15 * 0.29, t * 0.15 * 0.41) + vec2(71.2, 34.8))) *
-                     2.0 -
-                 1.0;
-    vec2 gp = (world.xz + gwarp * 2.25) * 0.2;
-    vec2 dir1 = vec2(1.0, 0.04), dir2 = vec2(0.85, -0.22), freq = vec2(1.15, 1.55);
-    vec2 s1 = wdmSwell(gp, dir1, 0.46, freq.x, 2.0 * 2.5, t, 1.31, 0.15);
-    vec2 s2 = wdmSwell(gp, dir2, 0.26, freq.y, 1.3 * 2.5, t, 4.77, 0.35);
-    vec2 phase = vec2(s1.x, s2.x);
-    vec2 amplitude = vec2(s1.y, s2.y);
+    vec2 waveXz = world.xz;
+    vec2 waveUv = uv;
+    vec3 swell = vec3(0.0, 0.0, 1.0);
+    if (detail > 0.5)
+    {
+        // The swells on the warped plane.
+        vec2 gw = world.xz * 0.08;
+        vec2 gwarp = vec2(wdmFbm(gw + vec2(t * 0.15, -t * 0.15 * 0.37) + vec2(12.4, 91.7)),
+                          wdmFbm(gw * 1.13 + vec2(-t * 0.15 * 0.29, t * 0.15 * 0.41) + vec2(71.2, 34.8))) *
+                         2.0 -
+                     1.0;
+        vec2 gp = (world.xz + gwarp * 2.25) * 0.2;
+        vec2 dir1 = vec2(1.0, 0.04), dir2 = vec2(0.85, -0.22), freq = vec2(1.15, 1.55);
+        vec2 s1 = wdmSwell(gp, dir1, 0.46, freq.x, 2.0 * 2.5, t, 1.31, 0.15);
+        vec2 s2 = wdmSwell(gp, dir2, 0.26, freq.y, 1.3 * 2.5, t, 4.77, 0.35);
+        vec2 phase = vec2(s1.x, s2.x);
+        vec2 amplitude = vec2(s1.y, s2.y);
 
-    // The swells' parallax: the view ray in screen pixels per unit of height, traced through the swells' heights.
-    vec3 toEye = u_psc[5].xyz - world;
-    vec2 ray = toEye.xz / max(max(toEye.y, 0.25 * length(toEye.xz)), 0.001);
-    vec2 dx = dFdx(world.xz), dy = dFdy(world.xz);
-    float det = dx.x * dy.y - dx.y * dy.x;
-    vec2 rayPixels = abs(det) > 1e-10 ? vec2(ray.x * dy.y - ray.y * dy.x, dx.x * ray.y - dx.y * ray.x) / det : vec2_splat(0.0);
-    vec2 phasePerHeight = dFdx(phase) * rayPixels.x + dFdy(phase) * rayPixels.y;
-    vec2 uvPerHeight = dFdx(uv) * rayPixels.x + dFdy(uv) * rayPixels.y;
-    float relief = 3.0 * activity * (1.0 - surfZone);
-    relief *= smoothstep(0.25, 1.0, length(rayPixels) * (amplitude.x + amplitude.y) * relief);
-    float hit = toEye.y > 0.0 ? wdmTraceSwell(phase, amplitude * relief, phasePerHeight) : 0.0;
-    vec2 waveXz = world.xz + ray * hit;
-    vec2 waveUv = uv + uvPerHeight * hit;
-    vec3 swell = wdmStrength(wdmSwellNormal(phase + phasePerHeight * hit, amplitude, dir1, dir2, freq),
-                             clamp(0.13 * activity * mix(1.0, variation, 0.35), 0.0, 2.0));
+        // The swells' parallax: the view ray in screen pixels per unit of height, traced through the swells'
+        // heights in at most u_psc[7].z steps.
+        vec2 ray = toEye.xz / max(max(toEye.y, 0.25 * length(toEye.xz)), 0.001);
+        vec2 dx = dFdx(world.xz), dy = dFdy(world.xz);
+        float det = dx.x * dy.y - dx.y * dy.x;
+        vec2 rayPixels = abs(det) > 1e-10 ? vec2(ray.x * dy.y - ray.y * dy.x, dx.x * ray.y - dx.y * ray.x) / det
+                                          : vec2_splat(0.0);
+        vec2 phasePerHeight = dFdx(phase) * rayPixels.x + dFdy(phase) * rayPixels.y;
+        vec2 uvPerHeight = dFdx(uv) * rayPixels.x + dFdy(uv) * rayPixels.y;
+        float relief = 3.0 * activity * (1.0 - surfZone);
+        relief *= smoothstep(0.25, 1.0, length(rayPixels) * (amplitude.x + amplitude.y) * relief);
+        float hit = toEye.y > 0.0 ? wdmTraceSwell(phase, amplitude * relief, phasePerHeight, u_psc[7].z) : 0.0;
+        waveXz = world.xz + ray * hit;
+        waveUv = uv + uvPerHeight * hit;
+        swell = wdmStrength(wdmSwellNormal(phase + phasePerHeight * hit, amplitude, dir1, dir2, freq),
+                            clamp(0.13 * activity * mix(1.0, variation, 0.35), 0.0, 2.0));
+    }
 
-    float turbulent = clamp(wdmTurbulentHeight(waveXz, t) * activity * mix(1.0, variation, 0.45), 0.0, 1.0);
-    turbulent = smoothstep(0.0, 1.0, pow(turbulent, 0.85));
-    vec3 turbulence = normalize(vec3(-dFdx(turbulent) * 0.5, -dFdy(turbulent) * 0.5, 1.0));
+    vec3 turbulence = vec3(0.0, 0.0, 1.0);
+    if (detail > 1.5)
+    {
+        float turbulent = clamp(wdmTurbulentHeight(waveXz, t) * activity * mix(1.0, variation, 0.45), 0.0, 1.0);
+        turbulent = smoothstep(0.0, 1.0, pow(turbulent, 0.85));
+        turbulence = normalize(vec3(-dFdx(turbulent) * 0.5, -dFdy(turbulent) * 0.5, 1.0));
+    }
 
     vec3 deep = u_psc[0].rgb;
     vec3 color = mix(deep, mix(deep, u_psc[1].rgb, mask.r), WDM_DEPTH_COLOR);
