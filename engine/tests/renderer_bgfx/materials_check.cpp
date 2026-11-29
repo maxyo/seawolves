@@ -160,6 +160,8 @@ class Harness
     uint32_t ambient = 0x404040;
     float exposure = 1.0f, emission = 1.0f, sun_scale = 1.0f; // the scene environment's
     float wetness = 0.0f;
+    glm::vec3 sky{0.0f};                 // the environment's sky light (an interior window's colour)
+    float daylight = 1.0f;               // the environment's twilight: 1 day
     glm::vec3 normal{0.0f, 0.0f, -1.0f}; // the quad's vertices'
     uint32_t clear = 0xFF000000;
     bool blended = false;        // as GEOM sets a blended surface's states
@@ -200,6 +202,8 @@ class Harness
         environment.exposure = exposure;
         environment.emission = emission;
         environment.wetness = wetness;
+        environment.sky_light = sky;
+        environment.twilight = daylight;
         environment.wind_dir = {1.0f, 0.0f};
         environment.wind_speed = wind;
         render::SetSceneEnvironment(environment);
@@ -1073,4 +1077,123 @@ TEST_CASE("a shore material darkens where the wetness history says the waves wet
     // Wet 1: a quarter of the albedo (exp2(-2 x darkening)), half of the picture (gamma 2), less the highlight.
     CHECK(waves[0] < 0.62f * waves[1]);
     CHECK(waves[0] > 0.35f * waves[1]);
+}
+
+namespace
+{
+// A room round the quad (view = world here: the quad at z 5 over x, y -2..2, facing the camera at the origin) whose
+// interior light has no ambient (diffuse 0) and no probes, and one window: a skylight over the quad's left part,
+// facing down into the room (`facing` false: its corners the other way round, it lights the outside).
+struct WindowRoom
+{
+    fx::InteriorLight light;
+    std::vector<glm::vec3> positions;
+    std::vector<uint32_t> colors, indices;
+    std::vector<std::array<float, 2>> uvs;
+    explicit WindowRoom(bool facing, float intensity)
+    {
+        light.center = {0.0f, 0.0f, 5.0f};
+        light.size = {12.0f, 12.0f, 12.0f};
+        light.blend_distance = 0.5f;
+        light.diffuse = 0.0f;
+        light.dims = {1, 1, 1};
+        light.exposure_ev = 0.0f;
+        fx::InteriorLight::Window w;
+        w.corners = {glm::vec3(-2.0f, 2.5f, 3.5f), glm::vec3(-1.0f, 2.5f, 3.5f), glm::vec3(-1.0f, 2.5f, 4.5f),
+                     glm::vec3(-2.0f, 2.5f, 4.5f)};
+        if (!facing)
+            std::swap(w.corners[1], w.corners[3]);
+        light.windows = {w};
+        light.window_day = {intensity, 12.0f};
+        light.window_night = {0.0f, 12.0f};
+        positions = {{-2, -2, 5}, {2, -2, 5}, {2, 2, 5}, {-2, 2, 5}};
+        colors.assign(4, 0xFF808080);
+        uvs.assign(4, {0.0f, 0.0f});
+        indices = {0, 1, 2, 0, 2, 3};
+    }
+    void Set() const
+    {
+        render::EffectsLocationGeometry g;
+        g.name = "window room";
+        g.positions = positions;
+        g.colors = colors;
+        g.uvs = uvs;
+        g.indices = indices;
+        g.interior = true;
+        g.room_lo = {-6.0f, -6.0f, -1.0f};
+        g.room_hi = {6.0f, 6.0f, 11.0f};
+        g.interior_light = &light;
+        render::SetEffectsLocationGeometry(g);
+    }
+};
+
+// The mean over a block of the picture's columns (the harness's middle rows) of what the window gives a pixel:
+// `shown` of its form factor (the picture's value of that light).
+float MeanFormFactor(
+    const fx::InteriorLight::Window &w, float reach, uint32_t x0, uint32_t x1,
+    const std::function<float(float)> &shown = [](float f) { return f; })
+{
+    double sum = 0.0;
+    int n = 0;
+    for (uint32_t y = kSize / 4; y < 3 * kSize / 4; ++y)
+        for (uint32_t x = x0; x < x1; ++x, ++n)
+        {
+            const glm::vec3 p{-2.0f + 4.0f * (float(x) + 0.5f) / float(kSize),
+                              2.0f - 4.0f * (float(y) + 0.5f) / float(kSize), 5.0f};
+            sum += shown(fx::WindowFormFactor(w, reach, p, {0.0f, 0.0f, -1.0f}));
+        }
+    return float(sum / n);
+}
+} // namespace
+
+TEST_CASE("an interior's window lights the wall by its share of the hemisphere, in the sky's colour")
+{
+    Harness &h = harness();
+    h.Settle(2);
+    const float sun = h.sun;
+    const uint32_t ambient = h.ambient;
+    h.sun = 0.0f;
+    h.ambient = 0x000000;
+    h.sky = {0.1f, 0.2f, 0.4f};
+    const render::EffectsSurfaceMaterial plain{};
+    const auto render_room = [&](const WindowRoom &room, std::array<uint32_t, 2> columns) {
+        room.Set();
+        h.columns = columns;
+        for (int frame = 0; frame < 4; ++frame)
+            h.Render(&plain);
+        return h.Render(&plain);
+    };
+    const std::array<uint32_t, 2> left{kSize / 8, 3 * kSize / 8}, right{5 * kSize / 8, 7 * kSize / 8};
+    const WindowRoom room(true, 6.0f);
+    const Mean near = render_room(room, left), far = render_room(room, right);
+    const WindowRoom away(false, 6.0f);
+    const Mean outside = render_room(away, left);
+    h.columns = {kSize / 4, 3 * kSize / 4};
+    render::SetEffectsLocationGeometry({});
+    h.sun = sun;
+    h.ambient = ambient;
+    h.sky = glm::vec3(0.0f);
+    // The picture holds the light's square root (gamma 2): the blocks' light in the ratio of their form factors.
+    const fx::InteriorLight::Window &w = room.light.windows[0];
+    const float expected =
+        std::sqrt(MeanFormFactor(w, 12.0f, left[0], left[1]) / MeanFormFactor(w, 12.0f, right[0], right[1]));
+    INFO("near " << near.luma() << " far " << far.luma() << " expected ratio " << expected << " outside "
+                 << outside.luma() << " near b/r " << near.b / std::max(near.r, 1.0f));
+    CHECK(near.luma() > 20.0f);
+    CHECK(near.luma() / std::max(far.luma(), 1.0f) == Approx(expected).epsilon(0.15));
+    // The level: the albedo (sRGB 180: linear 0.456) times the window's blue (1) times its intensity and form factor,
+    // through the picture's compression (fxCompressHdr) and square root.
+    const float albedo = std::pow((180.0f / 255.0f + 0.055f) / 1.055f, 2.4f);
+    const glm::vec3 colour = h.sky / 0.4f;
+    const float luma = glm::dot(colour, glm::vec3(0.2126f, 0.7152f, 0.0722f));
+    const float blue = MeanFormFactor(w, 12.0f, left[0], left[1], [&](float f) {
+        const float c = albedo * 6.0f * f;
+        return 255.0f * std::sqrt(c / (1.0f + 0.6666667f * luma * c));
+    });
+    INFO("near blue " << near.b << " expected " << blue);
+    CHECK(near.b == Approx(blue).epsilon(0.1));
+    // Its colour is the sky's at its brightest channel 1 (b 4x r in light: 2x in the picture).
+    CHECK(near.b / std::max(near.r, 1.0f) == Approx(2.0f).epsilon(0.15));
+    // Facing away, it lights the other side, not the wall.
+    CHECK(outside.luma() < 3.0f);
 }
