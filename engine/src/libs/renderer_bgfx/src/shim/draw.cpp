@@ -9,6 +9,7 @@
 #include "texture_fades.hpp"
 #include "util.hpp"
 #include "loading_transaction.hpp"
+#include <algorithm>
 #include <cfloat>
 #include <limits>
 #include <utility>
@@ -671,6 +672,9 @@ uint32_t Device::apply_ff_lights(const effects::FfDraw &fx)
     float material[4][4];
     memcpy(material[0], &s.material.Diffuse, sizeof(float) * 4);
     memcpy(material[1], &s.material.Ambient, sizeof(float) * 4);
+    if (!effects::Host::instance().environment().legacy_materials)
+        for (int i = 0; i < 2; ++i)
+            std::fill_n(material[i], 3, 1.0f); // alpha stays: fades ride on it
     memcpy(material[2], &s.material.Specular, sizeof(float) * 4);
     memcpy(material[3], &s.material.Emissive, sizeof(float) * 4);
     set_uniform(U_MATERIAL, &material[0][0], 4);

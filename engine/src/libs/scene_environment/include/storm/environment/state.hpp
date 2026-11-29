@@ -43,6 +43,10 @@ struct State
     float hour = 12.0f; // 0..24
     bool sky = true;    // open to the sky: a sky is drawn and the sun or moon lights the place (false: an interior)
     bool sea = false;   // the open sea (its fog profile)
+    // The fixed-function materials the game's scripts and inis set (D3DMATERIAL: rigging.ini's sails) apply. A game
+    // whose data lights its scenes by the hour (time_of_day.json) shades every model by its textures in its own
+    // engine's material pass, which takes no such material: false.
+    bool legacy_materials = true;
 
     // The sun and the moon, also below the horizon (world, y up, towards them).
     glm::vec3 sun_dir{0.0f, 1.0f, 0.0f};
