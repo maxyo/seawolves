@@ -8,6 +8,7 @@
 #include "shot_pattern.hpp"
 
 #include <cmath>
+#include <string_view>
 
 #include <catch2/catch.hpp>
 
@@ -123,6 +124,10 @@ TEST_CASE("locomotion.stride")
     REQUIRE(s.dir == MoveDir::forward);
     s.want(MoveDir::forward, true, true);
     REQUIRE(s.phase == StridePhase::starting); // holding the key does not cut the start short
+    // a turn during the start plays the new direction's start clip
+    s.want(MoveDir::forwardRight, true, true);
+    REQUIRE(s.phase == StridePhase::starting);
+    REQUIRE(s.dir == MoveDir::forwardRight);
     s.clipEnded();
     REQUIRE(s.phase == StridePhase::moving);
 
@@ -157,6 +162,24 @@ TEST_CASE("locomotion.stride")
     s.want(MoveDir::right, true, true);
     REQUIRE(s.phase == StridePhase::starting);
     REQUIRE(s.dir == MoveDir::right);
+}
+
+TEST_CASE("locomotion.clip_entry")
+{
+    using P = StridePhase;
+    const StrideClip sprintFwd{P::moving, Gait::sprint, MoveDir::forward};
+    // a sprint dropping to a forward run keeps the feet in step; to a side run it starts anew
+    REQUIRE(clipEntry(sprintFwd, {P::moving, Gait::run, MoveDir::forwardLeft}) == ClipEntry::stepTimer);
+    REQUIRE(clipEntry(sprintFwd, {P::moving, Gait::run, MoveDir::left}) == ClipEntry::samePoint);
+    REQUIRE(clipEntry(sprintFwd, {P::moving, Gait::sprint, MoveDir::forwardRight}) == ClipEntry::samePoint);
+    REQUIRE(clipEntry({P::moving, Gait::walk, MoveDir::forward}, {P::moving, Gait::walk, MoveDir::left}) ==
+            ClipEntry::fromStart);
+    REQUIRE(clipEntry({P::starting, Gait::run, MoveDir::forward}, {P::starting, Gait::run, MoveDir::right}) ==
+            ClipEntry::pace);
+    REQUIRE(clipEntry({P::starting, Gait::run, MoveDir::forward}, {P::stopping, Gait::run, MoveDir::forward}) ==
+            ClipEntry::restOfPace);
+    REQUIRE(std::string_view(stepTimerData(Foot::left)) == "Timer right");
+    REQUIRE(std::string_view(stepTimerData(Foot::none)) == "Timer left");
 }
 
 TEST_CASE("locomotion.sprint")

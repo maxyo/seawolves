@@ -177,10 +177,31 @@ void Stride::want(MoveDir wanted, bool hasStart, bool hasStop)
     }
     else if (wanted != dir)
     {
-        // A turn while under way changes the loop at once; the start clips are made from standing only.
+        // A turn in the loop changes the loop at once; a turn during a start clip starts the new direction's.
         dir = wanted;
-        phase = StridePhase::moving;
+        phase = phase == StridePhase::starting && hasStart ? StridePhase::starting : StridePhase::moving;
     }
+}
+
+ClipEntry clipEntry(const StrideClip &replaced, const StrideClip &next)
+{
+    const bool forwardish =
+        next.dir == MoveDir::forward || next.dir == MoveDir::forwardRight || next.dir == MoveDir::forwardLeft;
+    if (next.phase == StridePhase::moving && replaced.phase == StridePhase::moving)
+    {
+        if (replaced.gait == Gait::sprint && next.gait == Gait::run && forwardish)
+            return ClipEntry::stepTimer;
+        if (replaced.dir != next.dir && next.gait != Gait::walk)
+            return ClipEntry::samePoint;
+    }
+    if (replaced.phase == StridePhase::starting)
+    {
+        if (next.phase == StridePhase::starting && next.dir != replaced.dir)
+            return ClipEntry::pace;
+        if (next.phase == StridePhase::stopping)
+            return ClipEntry::restOfPace;
+    }
+    return ClipEntry::fromStart;
 }
 
 void Stride::clipEnded()

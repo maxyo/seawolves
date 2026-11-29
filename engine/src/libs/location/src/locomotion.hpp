@@ -209,4 +209,30 @@ struct Stride
     void reset();
 };
 
+// A directional clip as the stride played it, and where the next one starts when it replaces it (CL's
+// UpdateAnimation 0x14061f950 with its direction update 0x140618cb0): a turn in a run or sprint loop goes on at the
+// same point of the stride; a sprint dropping to a forward run starts the run at the ani's "Timer left|right" of
+// the foot due; a turn during a start clip starts the new one at the pace reached; a stop during a start clip
+// starts at one less that pace.
+struct StrideClip
+{
+    StridePhase phase = StridePhase::still;
+    Gait gait = Gait::walk;
+    MoveDir dir = MoveDir::none;
+};
+enum class ClipEntry : uint8_t
+{
+    fromStart,
+    samePoint,
+    stepTimer,
+    pace,
+    restOfPace,
+};
+ClipEntry clipEntry(const StrideClip &replaced, const StrideClip &next);
+// The ani data naming where the run clip has the foot due after `last`.
+constexpr const char *stepTimerData(Foot last)
+{
+    return last == Foot::left ? "Timer right" : "Timer left";
+}
+
 } // namespace storm::location

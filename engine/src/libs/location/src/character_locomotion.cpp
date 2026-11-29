@@ -5,6 +5,7 @@
 #include "core.h"
 
 #include <cmath>
+#include <cstdlib>
 
 using namespace storm::location;
 
@@ -151,16 +152,18 @@ Gait Character::DirectionalGait(MoveDir dir) const
     return gaitFor(dir, IsRun(), sprinting && !overload);
 }
 
-Character::ActionMove *Character::DirectionalClip()
+Character::ActionMove *Character::DirectionalClip(Gait &gait)
 {
     auto &t = *directional;
     const size_t f = IsFight() ? 1 : 0, d = dirIndex(stride.dir);
     size_t g = static_cast<size_t>(DirectionalGait(stride.dir));
+    gait = Gait::walk;
     if (OnStairs())
         return &t.stairs[f][stairsIndex(stride.dir)][isUp ? 0 : 1];
     // The scripts name a forward-diagonal sprint that the animation sets do not have: that diagonal runs.
     if (g == static_cast<size_t>(Gait::sprint) && !t.move[f][g][d].inAnimation)
         g = static_cast<size_t>(Gait::run);
+    gait = static_cast<Gait>(g);
     switch (stride.phase)
     {
     case StridePhase::starting:
@@ -190,14 +193,47 @@ bool Character::StepStride()
 void Character::PlayDirectionalClip()
 {
     curIdleIndex = -1;
-    ActionMove *clip = DirectionalClip();
+    Gait gait;
+    ActionMove *clip = DirectionalClip(gait);
     if (curMove == clip)
         return;
+    MODEL *m = Model();
+    Animation *a = m ? m->GetAnimation() : nullptr;
+    const char *playing = a && a->Player(0).IsPlaying() ? a->Player(0).GetAction() : nullptr;
+    const bool replacesStride = curMove && curMove->name && playing && storm::iEquals(playing, curMove->name);
+    const StrideClip next{stride.phase, gait, stride.dir};
+    const ClipEntry entry = replacesStride ? clipEntry(curStrideClip, next) : ClipEntry::fromStart;
+    const float position = replacesStride ? a->Player(0).GetPosition() : 0.0f;
+    const float pace = DirectionalPace();
     curMove = clip;
-    if (SetAction(clip->name, clip->tblend, std::fabs(clip->speed), clip->turnspd))
-        animSpeed *= MoveAnimSpeed();
-    else
+    curStrideClip = next;
+    if (!SetAction(clip->name, clip->tblend, std::fabs(clip->speed), clip->turnspd))
+    {
         core.Trace("Character animation: not set move action: \"%s\"", clip->name ? clip->name : "");
+        return;
+    }
+    animSpeed *= MoveAnimSpeed();
+    switch (entry)
+    {
+    case ClipEntry::samePoint:
+        a->Player(0).SetPosition(position);
+        break;
+    case ClipEntry::stepTimer:
+        // Only the forward run clips carry the data; another run starts from its beginning, as in CL.
+        if (const char *timer = a->Player(0).GetData(stepTimerData(stride.lastStep)); timer && timer[0])
+            a->Player(0).SetPosition(static_cast<float>(atof(timer)));
+        break;
+    case ClipEntry::pace:
+        if (pace > 0.0f)
+            a->Player(0).SetPosition(pace);
+        break;
+    case ClipEntry::restOfPace:
+        if (pace < 1.0f)
+            a->Player(0).SetPosition(1.0f - pace);
+        break;
+    case ClipEntry::fromStart:
+        break;
+    }
 }
 
 bool Character::OnStairs() const

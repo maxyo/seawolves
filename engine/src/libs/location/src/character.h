@@ -485,7 +485,7 @@ class Character : public Entity
     void ReadDirectionalActions(ATTRIBUTES *actions);
     void UpdateDirectionalData(Animation *a);
     storm::location::Gait DirectionalGait(storm::location::MoveDir dir) const;
-    ActionMove *DirectionalClip();
+    ActionMove *DirectionalClip(storm::location::Gait &gait);
     bool StepStride();
     void PlayDirectionalClip();
     bool OnStairs() const;
@@ -684,6 +684,7 @@ class Character : public Entity
     float androidMotionWalkSpeed = 0.0f;
 #endif
     ActionMove *curMove; // Current move action
+    storm::location::StrideClip curStrideClip; // what curMove is when the stride chose it
 
     ActionMove walk;           // Walking forward
     ActionMove backwalk;       // Walking back
