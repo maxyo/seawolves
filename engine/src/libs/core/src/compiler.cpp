@@ -6684,6 +6684,35 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
             const bool characters = storm::gameProfileFacts().text_positions_in_characters;
             const auto length = characters ? utf8::Utf8StringLength(chars) : static_cast<int32_t>(strlen(chars));
             auto clamp = [length](int32_t i) { return std::clamp(i < 0 ? length + i : i, 0, length); };
+            if (characters)
+            {
+                // Caribbean Legend's engine refuses a bound outside the text, loudly; a slice keeps the text whole
+                const bool given_end = flags & 2;
+                const char *refused = nullptr;
+                if (character)
+                {
+                    if (start >= length || start < -length)
+                    {
+                        SetError("Wrong index %d for string '%s'", start, chars);
+                        pV->ClearType();
+                        pV->Set(std::string());
+                        break;
+                    }
+                }
+                else if (start < -length || (given_end && end < -length) ||
+                         (given_end && (start < 0) == (end < 0) && end < start))
+                    refused = "String out of bounds";
+                else if (clamp(start) > clamp(end))
+                    refused = "Right index should be greater or equals that left index.";
+                if (refused)
+                {
+                    SetError("%s", refused);
+                    const std::string whole = chars;
+                    pV->ClearType();
+                    pV->Set(whole);
+                    break;
+                }
+            }
             start = clamp(start);
             end = character ? std::min(start + 1, length) : clamp(end);
             if (characters)

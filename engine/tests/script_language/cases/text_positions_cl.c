@@ -32,6 +32,35 @@ int test_slices_count_characters()
 	return word[1 .. 3] == "ри" && word[-1 ..] == "т" && word[.. 2] == "Пр" && word[0] == "П" && word[5] == "т";
 }
 
+// a slice bound outside the text is an error and the text stays whole (a 1 here fails the check)
+// expect-runtime-error: String out of bounds
+int fail_slice_bound_before_the_text()
+{
+	string word = "Привет";
+	string cut = word[.. -7];
+	string from = word[-7 ..];
+	string reversed = word[4 .. 2];
+	return cut != word || from != word || reversed != word || word[.. -6] != "" || word[-6 ..] != word;
+}
+
+// expect-runtime-error: Right index should be greater or equals that left index.
+int fail_slice_right_before_left()
+{
+	string word = "Привет";
+	string cut = word[5 .. -3];
+	string mixed = word[-2 .. 3];
+	return cut != word || mixed != word || word[2 .. 99] != "ивет" || word[9 ..] != "";
+}
+
+// expect-runtime-error: Wrong index 6 for string
+int fail_index_outside_the_text()
+{
+	string word = "Привет";
+	string past = word[6];
+	string before = word[-7];
+	return past != "" || before != "" || word[-6] != "П" || word[-1] != "т";
+}
+
 int test_findsubstr_start_at_the_int_limit()
 {
 	return findSubStr("a text of more than sixteen bytes", "z", 2147483647) == -1;
