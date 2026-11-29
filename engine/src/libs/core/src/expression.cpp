@@ -852,8 +852,10 @@ bool COMPILER::CompileExpression_L7(SEGMENT_DESC &Segment)
 
                 if (sttResult == OP_DOLLAR)
                 {
+                    // a$type(default): the default for an unset aref too (Caribbean Legend's engine reads a null
+                    // attribute reference there without an error)
                     CompileToken(Segment, STACK_POP_VOID);
-                    CompileToken(Segment, MOVEAP);
+                    CompileToken(Segment, MOVEAP_QUIET);
                     CompileToken(Segment, AP);
                     CompileToken(Segment, sttVariableField, 1, (char *)&dwVarCode, sizeof(uint32_t));
                     return CompileAttributeDefault(Segment);

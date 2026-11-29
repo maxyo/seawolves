@@ -173,6 +173,7 @@ enum S_TOKEN_TYPE
     LEFTOP_SUBINDEX,
     AP_FROM_STACK,
     OP_IS_TYPE,
+    MOVEAP_QUIET, // as MOVEAP; an unset or dangling aref gives a null rAP without an error (a$type(default))
     TOKEN_TYPES_COUNT
 };
 // bytecode stores the instruction in one byte (read as uint8_t)

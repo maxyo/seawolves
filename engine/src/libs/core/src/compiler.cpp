@@ -4972,6 +4972,7 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
         storm::ScriptRunning(true);
     entid_t eid;
     ATTRIBUTES *pLeftOperandAClass;
+    bool quietAp = false; // the MOVEAP is a MOVEAP_QUIET
     DATA *pLeftOperandElement = nullptr; // a[i][j] = ...: the element itself
     bool bDebugWaitForThisFunc;
     DATA *pVDst;
@@ -7165,8 +7166,10 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
             break;
 
         case MOVEAP_BXINDEX:
+        case MOVEAP_QUIET:
         case MOVEAP:
 
+            quietAp = Token_type == MOVEAP_QUIET;
             if (Token_type == MOVEAP_BXINDEX)
             {
                 bUseIndex = true;
@@ -7199,6 +7202,13 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
                 {
                     SetError("invalid array index");
                     return false;
+                }
+                if (DATA *aref = pVV->GetVarPointer(); quietAp && aref != nullptr &&
+                                                        aref->GetType() == VAR_AREFERENCE &&
+                                                        (aref->AttributesClass == nullptr || aref->AReferenceDangling()))
+                {
+                    rAP = nullptr;
+                    break;
                 }
                 rAP = pVV->GetAClass();
                 break;
