@@ -2,6 +2,8 @@
 // colour of the scene and the scene grade are taken.
 #pragma once
 
+#include "storm/fx/cloud_cubes.hpp"
+
 #include <storm_glm.h>
 
 #include <array>
@@ -58,12 +60,25 @@ struct WeatherInput
 // One textured cloud layer (texture_library.json's cloud_preset): two cubes (bgfx::TextureHandle::idx, 0xffff: no
 // layer) holding its response to light from +x, +y, +z with its opacity, and from -x, -y, -z with its ambient
 // response.
+// A layer's cosine-weighted means over the sky above the horizon, as the drawn sky shades it (fs_fx_sky.sc
+// fxShadeLayer): its opacity, and its responses and ambient response where it is opaque (times the radiance scale;
+// +x and +z alike, so a turn about the vertical leaves them). What the sky's irradiance takes of the layer.
+struct CloudMeans
+{
+    float opacity = 0.0f;
+    glm::vec3 positive{0.0f}, negative{0.0f};
+    float ambient = 0.0f;
+};
+
 struct CloudLayer
 {
     uint16_t positive = 0xffff, negative = 0xffff;
     float radiance_scale = 1.0f;
     float ambient_scale = 1.0f;
     bool has_ambient = false; // the negative cube's alpha is the ambient response; else the mean of the six
+    // Its means (MeasureCloudMeans); a generated base layer's are where it is opaque, its cover the weather's.
+    CloudMeans means;
+    bool generated = false;
 };
 struct CloudLayers
 {
@@ -89,9 +104,12 @@ struct SkyState
 {
     glm::vec3 sun_dir{0.0f, 1.0f, 0.0f};
     glm::vec3 horizon{0.5f, 0.6f, 0.7f}; // the sky round the horizon under its haze, on the display's scale (0..1)
-    glm::vec3 dome{0.3f, 0.45f, 0.7f};   // linear, the cosine-weighted mean of the sky above
-    glm::vec3 mean{0.3f, 0.45f, 0.7f};   // linear, the clear sky's mean over the whole sphere (the fog's sky colour)
-    float cloud_fill = 0.0f;             // CloudFill of this sky
+    glm::vec3 dome{0.3f, 0.45f, 0.7f};   // linear, the cosine-weighted mean of the clear sky above
+    // Linear, the same of the sky above with its clouds: Caribbean Legend's irradiance cube looking up, the light of a
+    // face that looks up (environment::ResolveSkyFill).
+    glm::vec3 irradiance{0.3f, 0.45f, 0.7f};
+    glm::vec3 mean{0.3f, 0.45f, 0.7f}; // linear, the clear sky's mean over the whole sphere (the fog's sky colour)
+    float cloud_fill = 0.0f;           // CloudFill of this sky
     float fog_density = 0.003f;
     float fog_layer = 0.0f; // WeatherInput::fog_layer
     float night = 0.0f;     // 0 day .. 1 night
@@ -108,8 +126,11 @@ float CloudFill(const WeatherInput &weather, glm::vec3 dome);
 // A linear light times `exposure` on the display's scale as the drawn sky compresses it (fx_tonemap.sh fxCompressHdr).
 glm::vec3 CompressHdr(glm::vec3 linear, float exposure);
 
-// `cloud_ambient`: the strength of the sky's light on the clouds (the game's cloud preset's).
-SkyState ComputeSky(const WeatherInput &weather, float cloud_ambient);
+// `layers`: the clouds the sky draws (their means and the strength of the sky's light on them).
+SkyState ComputeSky(const WeatherInput &weather, const CloudLayers &layers);
+
+// The means of a layer's cubes (cloud_cubes.hpp, linear responses) as fxShadeLayer shades it without a cut.
+CloudMeans MeasureCloudMeans(const CloudCube &cube, float ambient_scale, bool has_ambient);
 
 // A cloud lit as fs_fx_sky.sc's fxCloudShade lights it (no layer turned, all its light reaching it): its six-way
 // responses, opacity and ambient response, seen along `view` against the atmosphere `sky` there; `weather`'s fill

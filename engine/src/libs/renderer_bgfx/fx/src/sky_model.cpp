@@ -260,19 +260,95 @@ float CloudFill(const WeatherInput &weather, glm::vec3 dome)
     return colour > 0.0f ? glm::dot(dome * weather.sky_fill, kLumaRec709) / colour : 0.0f;
 }
 
-SkyState ComputeSky(const WeatherInput &weather, float cloud_ambient)
+CloudMeans MeasureCloudMeans(const CloudCube &cube, float ambient_scale, bool has_ambient)
 {
+    // Every texel above the horizon by its solid angle times its height (the cosine about the vertical); the faces'
+    // texel heights in bgfx's order (+x, -x, +y, -y, +z, -z), rows from the top.
+    const int n = cube.size;
+    double weight = 0.0, opacity = 0.0, ambient = 0.0;
+    glm::dvec3 positive{0.0}, negative{0.0};
+    for (int face = 0; face < 6; ++face)
+    {
+        if (face == 3)
+            continue; // -y: under the horizon
+        for (int row = 0; row < n; ++row)
+            for (int column = 0; column < n; ++column)
+            {
+                const double s = 2.0 * (column + 0.5) / n - 1.0, t = 2.0 * (row + 0.5) / n - 1.0;
+                const double length = std::sqrt(1.0 + s * s + t * t);
+                const double height = (face == 2 ? 1.0 : -t) / length;
+                if (height <= 0.0)
+                    continue;
+                const double w = height / (length * length * length);
+                const size_t at = (static_cast<size_t>(face) * n * n + static_cast<size_t>(row) * n + column) * 4;
+                const uint8_t *a = &cube.a[at], *b = &cube.b[at];
+                weight += w;
+                opacity += w * a[3];
+                ambient += w * b[3];
+                positive += w * glm::dvec3(a[0], a[1], a[2]);
+                negative += w * glm::dvec3(b[0], b[1], b[2]);
+            }
+    }
+    CloudMeans means;
+    if (weight <= 0.0 || opacity <= 0.0)
+        return means;
+    // The texels hold their responses times their opacity: over the opacity's sum they are an opaque cloud's.
+    const double scale = cube.radiance_scale / opacity;
+    const auto level = [](glm::dvec3 v) { return glm::vec3(0.5 * (v.x + v.z), v.y, 0.5 * (v.x + v.z)); };
+    means.opacity = static_cast<float>(opacity / (255.0 * weight));
+    means.positive = level(positive * scale);
+    means.negative = level(negative * scale);
+    means.ambient = has_ambient ? static_cast<float>(ambient * scale * ambient_scale)
+                                : glm::dot(means.positive + means.negative, glm::vec3(1.0f / 6.0f));
+    return means;
+}
+
+namespace
+{
+// A layer's means as the sky draws them now: a generated layer opaque over the weather's cover.
+CloudMeans Shown(const CloudLayer &layer, float cover)
+{
+    if (layer.positive == 0xffff)
+        return {};
+    CloudMeans m = layer.means;
+    if (layer.generated)
+        m.opacity *= cover;
+    return m;
+}
+
+// The layer along `dir`: an opaque cloud (the thin edges' extra light and the light through them are a small share
+// of a layer's texels) over the share of the sky its mean opacity covers.
+glm::vec4 ShadeMeans(const WeatherInput &lit, float cloud_ambient, const CloudMeans &m, glm::vec3 dir, glm::vec3 sky)
+{
+    if (m.opacity <= 0.0f)
+        return glm::vec4(0.0f);
+    const glm::vec4 cloud = CloudShade(lit, cloud_ambient, m.positive, m.negative, 1.0f, m.ambient, dir, sky);
+    return glm::vec4(glm::vec3(cloud) * m.opacity, m.opacity);
+}
+
+glm::vec3 Over(glm::vec3 background, glm::vec4 cloud)
+{
+    return glm::vec3(cloud) + background * (1.0f - cloud.a);
+}
+} // namespace
+
+SkyState ComputeSky(const WeatherInput &weather, const CloudLayers &layers)
+{
+    const float cloud_ambient = layers.ambient_strength;
     SkyState sky;
     sky.sun_dir = weather.sun_dir;
     sky.fog_density = weather.fog_density;
     sky.fog_layer = weather.fog_layer;
     sky.night = 1.0f - glm::clamp(weather.daylight, 0.0f, 1.0f);
-    // The light the sky gives a face looking up: the cosine-weighted mean of the clear atmosphere above the horizon,
-    // as Caribbean Legend's irradiance cube holds it (its environment pass leaves the lower hemisphere black; the
-    // ground is added apart, environment::ResolveSkyFill); its scenes are lit without the clouds, under a rain too.
-    // Cosine-distributed rings (their own filter takes 128 such taps): 12 x 6 stay within 2 % of a fine sum, the
-    // bright haze at the horizon needing the rings rather than the azimuths.
+    // The light the sky gives a face looking up: the cosine-weighted mean of the sky above the horizon with its
+    // clouds, as Caribbean Legend's irradiance cube holds it (its environment pass draws the sky and the full cloud
+    // layers without the discs and leaves the lower hemisphere black; the ground is added apart,
+    // environment::ResolveSkyFill). The clouds are each layer's means (CloudMeans) composed as fs_fx_sky.sc's fxClouds
+    // composes them; the clear dome alone sets the fill on the clouds (CloudFill). Cosine-distributed rings (their own
+    // filter takes 128 such taps): 12 x 6 stay within 2 % of a fine sum, the bright haze at the horizon needing the
+    // rings rather than the azimuths.
     constexpr int kRings = 12, kRingTaps = 6;
+    std::array<glm::vec3, kRings * kRingTaps> taps{}, clear{};
     glm::vec3 dome{0.0f};
     for (int k = 0; k < kRings; ++k)
     {
@@ -282,10 +358,38 @@ SkyState ComputeSky(const WeatherInput &weather, float cloud_ambient)
         {
             const float angle =
                 2.0f * kPi * (static_cast<float>(i) + 0.5f * static_cast<float>(k % 2)) / static_cast<float>(kRingTaps);
-            dome += SkyBackground(weather, {std::cos(angle) * r, y, std::sin(angle) * r});
+            const size_t at = static_cast<size_t>(k * kRingTaps + i);
+            taps[at] = {std::cos(angle) * r, y, std::sin(angle) * r};
+            clear[at] = SkyBackground(weather, taps[at]);
+            dome += clear[at];
         }
     }
     sky.dome = dome / static_cast<float>(kRings * kRingTaps);
+    {
+        WeatherInput lit = weather;
+        lit.fill_intensity = CloudFill(weather, sky.dome);
+        const CloudMeans base = Shown(layers.base, weather.clouds), upper = Shown(layers.upper, weather.clouds);
+        const CloudMeans rain = Shown(layers.rain, 1.0f);
+        const float shown = glm::clamp(weather.cloud_look.y, 0.0f, 1.0f);
+        const float reveal = glm::clamp(weather.rain_clouds, 0.0f, 1.0f);
+        glm::vec3 lit_sum{0.0f};
+        for (size_t at = 0; at < taps.size(); ++at)
+        {
+            const glm::vec3 background = clear[at], dir = taps[at];
+            const glm::vec4 rain_cloud =
+                reveal > 0.0f ? ShadeMeans(lit, cloud_ambient, rain, dir, background) * reveal : glm::vec4(0.0f);
+            glm::vec3 result = background;
+            if (shown > 0.0f)
+            {
+                const glm::vec4 lower = ShadeMeans(lit, cloud_ambient, base, dir, background);
+                if (lower.a < 1.0f)
+                    result = Over(result, ShadeMeans(lit, cloud_ambient, upper, dir, background));
+                result = glm::mix(background, Over(result, lower), shown);
+            }
+            lit_sum += glm::max(Over(result, rain_cloud), 0.0f);
+        }
+        sky.irradiance = lit_sum / static_cast<float>(taps.size());
+    }
     // The fog's sky colour: Caribbean Legend's height fog takes its sky cube (128 texels a face, eight mips) at mip 7,
     // one texel: the plain mean of all its texels, the sky under the horizon and the bright haze in it. A period's
     // mip_max lowers that mip for far fog (to about 5 for the sky at 0.28); the mean stands for those mips here, within

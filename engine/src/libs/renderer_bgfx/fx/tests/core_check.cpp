@@ -326,7 +326,7 @@ void CheckSky()
     // The state: night by the daylight, the horizon on the display's scale, the dome bluer than the horizon by day.
     WeatherInput day;
     day.sun_dir = noon;
-    const SkyState sky = ComputeSky(day, kGeneratedCloudAmbient);
+    const SkyState sky = ComputeSky(day, CloudLayers{.ambient_strength = kGeneratedCloudAmbient});
     CHECK(sky.night == 0.0f && glm::all(glm::lessThan(sky.horizon, glm::vec3(1.0f))));
     CHECK(sky.dome.b / sky.dome.r > sky.horizon.b / sky.horizon.r);
     // The light the sky gives a face looking up: the cosine-weighted mean of the atmosphere above the horizon (a fine
@@ -347,17 +347,70 @@ void CheckSky()
     WeatherInput rainy = day;
     rainy.rain_clouds = 1.0f;
     rainy.sun_light = glm::vec3(0.4f);
-    const SkyState overcast = ComputeSky(rainy, kGeneratedCloudAmbient);
+    const SkyState overcast = ComputeSky(rainy, CloudLayers{.ambient_strength = kGeneratedCloudAmbient});
     CHECK(near3(overcast.dome, sky.dome));
+    // Without cloud layers a face looking up takes the clear dome; under clouds (Caribbean Legend's irradiance cube
+    // holds the full cloud layers) more cover gives a brighter, more neutral light, the clear dome left as it is.
+    CHECK(near3(sky.irradiance, sky.dome));
+    {
+        WeatherInput cloudy = day;
+        cloudy.sun_light = glm::vec3(5.0f);
+        cloudy.cloud_look = {1.0f, 1.0f, 1.0f, 0.0f};
+        cloudy.cloud_day = {1.0f, 1.0f, 1.0f, 1.0f};
+        cloudy.fill_color = glm::vec3(1.0f);
+        cloudy.fill_intensity = 1.0f;
+        CloudLayers layers{.ambient_strength = kGeneratedCloudAmbient};
+        layers.base.positive = layers.base.negative = 0;
+        layers.base.generated = true;
+        layers.base.means = {1.0f, kCumulusPositive, kCumulusNegative,
+                             glm::dot(kCumulusPositive + kCumulusNegative, glm::vec3(1.0f / 6.0f))};
+        const auto at = [&](float cover) {
+            cloudy.clouds = cover;
+            return ComputeSky(cloudy, layers);
+        };
+        const SkyState clear = at(0.0f), half = at(0.5f), full = at(1.0f);
+        CHECK(near3(clear.irradiance, clear.dome));
+        CHECK(near3(half.dome, clear.dome));
+        const auto luma = [](glm::vec3 v) { return glm::dot(v, glm::vec3(0.2126f, 0.7152f, 0.0722f)); };
+        CHECK(luma(half.irradiance) > 4.0f * luma(clear.irradiance)); // 3.4 against 0.39 here
+        CHECK(luma(full.irradiance) > luma(half.irradiance));
+        const float neutral_half = half.irradiance.r / half.irradiance.b;
+        const float neutral_clear = clear.irradiance.r / clear.irradiance.b;
+        CHECK(neutral_half > 2.0f * neutral_clear); // 0.92 against 0.36 here
+    }
+    // A layer's means: its opacity and responses over the sky above by solid angle and height, the faces under the
+    // horizon left out, +x and +z alike.
+    {
+        CloudCube cube;
+        cube.size = 4;
+        cube.radiance_scale = 2.0f;
+        cube.a.assign(6 * 16 * 4, 0);
+        cube.b.assign(6 * 16 * 4, 0);
+        for (size_t t = 0; t < 6 * 16; ++t)
+        {
+            const bool down = t / 16 == 3 || (t / 16 != 2 && (t % 16) / 4 >= 2); // -y and the sides' lower rows
+            const uint8_t v = down ? 255 : 102;
+            cube.a[4 * t + 0] = v;
+            cube.a[4 * t + 1] = 51;
+            cube.a[4 * t + 3] = down ? 255 : 51;
+            cube.b[4 * t + 3] = 255;
+        }
+        const CloudMeans m = MeasureCloudMeans(cube, 0.5f, true);
+        CHECK(Near(m.opacity, 0.2f, 1e-4f));
+        // Where opaque: the responses over the opacity (+x 0.4 and +z 0 levelled to 0.2, over 0.2), times the scale.
+        CHECK((Near(m.positive.x, 2.0f, 1e-4f) && Near(m.positive.z, m.positive.x, 1e-6f)));
+        CHECK(Near(m.positive.y, 2.0f, 1e-4f));
+        CHECK(Near(m.ambient, 1.0f / 0.2f * 2.0f * 0.5f, 1e-3f));
+    }
     day.daylight = 0.0f;
-    CHECK(ComputeSky(day, kGeneratedCloudAmbient).night == 1.0f);
+    CHECK(ComputeSky(day, CloudLayers{.ambient_strength = kGeneratedCloudAmbient}).night == 1.0f);
     for (float h : {-1.0f, -0.5f, 0.0f, 0.3f})
     {
         WeatherInput any = day;
         any.daylight = 0.5f;
         any.sun_dir = {0.0f, h, -std::sqrt(1.0f - h * h)};
         any.moon_dir = {0.0f, 1.0f, 0.0f};
-        const SkyState state = ComputeSky(any, kGeneratedCloudAmbient);
+        const SkyState state = ComputeSky(any, CloudLayers{.ambient_strength = kGeneratedCloudAmbient});
         for (int i = 0; i < 3; ++i)
             CHECK(std::isfinite(state.dome[i]) && std::isfinite(state.horizon[i]));
     }
@@ -1870,7 +1923,7 @@ void CheckCheapUpgrades()
     WeatherInput weather;
     weather.sun_dir = {0.6f, 0.8f, 0.0f};
     weather.fog_density = 0.002f;
-    const SkyState noon = ComputeSky(weather, kGeneratedCloudAmbient);
+    const SkyState noon = ComputeSky(weather, CloudLayers{.ambient_strength = kGeneratedCloudAmbient});
 
     // Aerial perspective: the game's fog density, a haze layer that thins with the camera's height, world up
     // taken from the view matrix, haze colour = the horizon (gamma encoded).
@@ -1894,7 +1947,7 @@ void CheckCheapUpgrades()
         WeatherInput w;
         w.sun_dir = {std::sqrt(1.0f - sun_height * sun_height), sun_height, 0.0f};
         w.daylight = glm::clamp(sun_height * 5.0f + 0.5f, 0.0f, 1.0f); // any even ramp through dusk
-        return ComputeSky(w, kGeneratedCloudAmbient);
+        return ComputeSky(w, CloudLayers{.ambient_strength = kGeneratedCloudAmbient});
     };
     const glm::vec3 grey{0.5f, 0.5f, 0.5f};
     const glm::vec3 gain_identity{1.0f, 1.0f, 1.0f};

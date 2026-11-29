@@ -33,6 +33,12 @@ glm::vec4 LayerUniform(const CloudLayer &layer, float turn)
             layer.has_ambient ? layer.ambient_scale : -1.0f};
 }
 
+// A generated layer's means where it is opaque (its responses' measured means; the cover scales them).
+CloudMeans GeneratedMeans(glm::vec3 positive, glm::vec3 negative)
+{
+    return {1.0f, positive, negative, glm::dot(positive + negative, glm::vec3(1.0f / 6.0f))};
+}
+
 // One cube of RGBA8 faces (cloud_cubes.hpp's order) with the given creation flags.
 bgfx::TextureHandle Cube(const std::vector<uint8_t> &texels, int size, uint64_t flags)
 {
@@ -72,7 +78,7 @@ void Sky::Update(const WeatherInput &weather, float camera_height)
     if (state_valid_ && std::memcmp(&weather_, &weather, sizeof weather) == 0)
         return;
     weather_ = weather;
-    state_ = ComputeSky(weather, Layers().ambient_strength);
+    state_ = ComputeSky(weather, Layers());
     state_valid_ = true;
 }
 
@@ -117,9 +123,12 @@ void Sky::SetCloudFiles(const std::array<std::filesystem::path, 3> &files)
             file_cubes_[2 * i + 1] = Cube(file->cube.b, file->cube.size, 0);
             *layers[i] = {file_cubes_[2 * i].idx, file_cubes_[2 * i + 1].idx, file->cube.radiance_scale,
                           file->ambient_scale, file->has_ambient};
+            layers[i]->means = MeasureCloudMeans(file->cube, file->ambient_scale, file->has_ambient);
             render::Log().info(
-                "fx: sky clouds from {} ({} texels a face) in {:.0f} ms", files[i].filename().string(), file->cube.size,
-                std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count());
+                "fx: sky clouds from {} ({} texels a face) in {:.0f} ms; over the sky above {:.2f} opaque",
+                files[i].filename().string(), file->cube.size,
+                std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count(),
+                layers[i]->means.opacity);
         }
     }
     SetCloudLayers(file_layers_);
@@ -157,12 +166,16 @@ void Sky::EnsureGenerated()
         generated_cubes_[0] = Cube(made.base.a, made.base.size, kSrgb);
         generated_cubes_[1] = Cube(made.base.b, made.base.size, kSrgb);
         generated_.base = {generated_cubes_[0].idx, generated_cubes_[1].idx, made.base.radiance_scale, 0.0f, false};
+        generated_.base.means = GeneratedMeans(kCumulusPositive, kCumulusNegative);
+        generated_.base.generated = true;
     }
     if (rain)
     {
         generated_cubes_[2] = Cube(made.rain.a, made.rain.size, kSrgb);
         generated_cubes_[3] = Cube(made.rain.b, made.rain.size, kSrgb);
         generated_.rain = {generated_cubes_[2].idx, generated_cubes_[3].idx, made.rain.radiance_scale, 0.0f, false};
+        generated_.rain.means = GeneratedMeans(kRainPositive, kRainNegative);
+        generated_.rain.generated = true;
     }
     generated_.ambient_strength = kGeneratedCloudAmbient;
     render::Log().info("fx: sky clouds made in {:.0f} ms ({})",

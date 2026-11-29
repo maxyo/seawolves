@@ -90,9 +90,11 @@ the sea's reflection (`fs_fx_sky.sc`; `sky_model.cpp` is its CPU side):
   sky's distance in it.
 - The sum times the exposure is compressed into the 8-bit picture as the material programs' light is
   (`fxCompressHdr`); the post chain's tone curve follows. The sky state keeps, under the rain clouds' cover, the
-  horizon's colour on the display's scale (the aerial fog, fog that takes the sky's colour), and the clear atmosphere's
-  cosine-weighted mean above the horizon, without the clouds (the light the sky gives an upward face: the fill of the
-  scene multiplies it, `environment::ResolveSkyFill`; nothing comes from under the horizon, as in the game's cube).
+  horizon's colour on the display's scale (the aerial fog, fog that takes the sky's colour), the clear atmosphere's
+  cosine-weighted mean above the horizon (the fill on the clouds), and the same with the cloud layers composed over
+  it, each by its means measured once from its cube (`CloudMeans`): the light the sky gives an upward face, as the
+  game's irradiance cube holds the full cloud layers (the fill of the scene multiplies it,
+  `environment::ResolveSkyFill`; nothing comes from under the horizon, as in the game's cube).
 
 **Clouds** are lit as Caribbean Legend's textured clouds are, by its period-driven terms (`fxCloudShade`, CPU side
 `CloudShade`): each texel holds its response to light from the six axes; the response towards the sun, raised to the
