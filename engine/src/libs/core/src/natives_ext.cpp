@@ -388,7 +388,9 @@ void postEventNoTimeScale(NativeCall &call, const Args &args)
         call.compiler.CreateMessage(message, args.base(), 2, true);
         message->Move2Start();
     }
-    call.compiler.AddPostEvent(new S_EVENTMSG(name.c_str(), message, delay));
+    auto *event = new S_EVENTMSG(name.c_str(), message, delay);
+    event->noTimeScale = true;
+    call.compiler.AddPostEvent(event);
 }
 
 void clearPostEventsForEvent(NativeCall &call, const Args &args)

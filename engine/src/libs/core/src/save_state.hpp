@@ -32,14 +32,16 @@
 //   fref              string function name (null = a null function reference)
 // Under the wide number model (script_numbers.hpp) the state begins with vdword kWideMark (bytes ff ff ff ff ff), a
 // program directory length no state can hold, and uint32 format; its int values are int64, its floats double.
-// parseState refuses a state of the other model. Format 1: as above. Format 2 (kWideFormat, written now):
+// parseState refuses a state of the other model. Format 1 (an earlier test build's): as above. Format 3 (kWideFormat,
+// written now; no build wrote a 2):
 //   attribute         vdword children, vdword name code, vdword holds; holds 0: string value; holds 1: uint32 type
 //                     (int, float, string, fref) and a value of it (a held value, ATTRIBUTES::Hold); then the children
 //   the attribute references section is always there (vdword 0 when empty), each target with its uint32 type: ref
 //                     (ref layout) or aref (aref layout)
-// Format 3 (kWideFormat): format 2, then the events (script_events.hpp; the HighSeas state model fills them):
+//   after them the events (script_events.hpp; the HighSeas state model fills them):
 //   events            vdword n + n handlers (string event, string function), vdword n + n posted events
-//   posted event      string name, uint32 milliseconds remaining, string format (null: no arguments), one argument
+//   posted event      string name, uint32 milliseconds remaining, uint8 no time scale (0, 1: PostEventNoTimeScale),
+//                     string format (null: no arguments), one argument
 //                     per letter: l int64, f double, s string, p uint64; a vdword kind (0 empty; 1 a global's
 //                     attribute: place, string path, null for the root; 2 a copy: attribute); i, e vdword kind (0
 //                     empty; 1 place)
@@ -76,8 +78,6 @@ inline constexpr uint32_t kNoIndex = 0xffffffff;
 inline constexpr size_t kMaxAttributeDepth = 512;
 inline constexpr uint32_t kWideMark = 0xffffffff;
 inline constexpr uint32_t kWideFormat = 3;
-inline constexpr uint32_t kHeldValuesFormat = 2; // the first format whose attributes say whether they hold a value
-inline constexpr uint32_t kEventsFormat = 3;     // the first format with the events
 
 static_assert(sizeof(S_TOKEN_TYPE) == sizeof(uint32_t), "the save stores the variable type as 4 bytes");
 
@@ -344,7 +344,7 @@ inline bool readAttribute(StateReader &in, ATTRIBUTES *self, ATTRIBUTES *parent,
     uint32_t children, code, holds = 0;
     std::optional<std::string> value;
     std::optional<DATA> held;
-    if (!in.VDword(children) || !in.VDword(code) || (in.Format() >= kHeldValuesFormat && !in.VDword(holds)))
+    if (!in.VDword(children) || !in.VDword(code) || (in.Format() == kWideFormat && !in.VDword(holds)))
         return fail(error, "truncated attribute", in);
     if (holds > 1)
         return fail(error, "attribute holds " + std::to_string(holds), in);
@@ -506,7 +506,7 @@ inline bool parseAttributeReferences(StateReader &in, std::vector<SavedAttribute
                                      std::string &error)
 {
     references.clear();
-    const bool typed = in.Format() >= kHeldValuesFormat; // the section is always there, its targets typed
+    const bool typed = in.Format() == kWideFormat; // the section is always there, its targets typed
     if (in.Remaining() == 0 && !typed)
         return true;
     const size_t trailing = in.Remaining();
@@ -568,8 +568,14 @@ inline bool readEvents(StateReader &in, script::EventState *events, VIRTUAL_COMP
     for (uint32_t n = 0; n < count; n++)
     {
         PostedEvent event;
-        if (!name(event.name, "event name") || !in.Raw(event.remaining) || !in.String(event.format))
+        uint8_t noTimeScale;
+        if (!name(event.name, "event name") || !in.Raw(event.remaining) || !in.Raw(noTimeScale) ||
+            !in.String(event.format))
             return detail::fail(error, "truncated posted event", in);
+        if (noTimeScale > 1)
+            return detail::fail(
+                error, "posted event '" + event.name + "' has a time scale mark " + std::to_string(noTimeScale), in);
+        event.noTimeScale = noTimeScale == 1;
         for (const char letter : event.format.value_or(""))
         {
             bool read = true;
@@ -679,8 +685,8 @@ inline bool parseState(const char *data, size_t size, ParsedState &state, std::s
         uint32_t format;
         if (!in.Raw(format))
             return detail::fail(error, "truncated format word", in);
-        // Format 1 (an earlier test build's) still loads: its attributes hold text only.
-        if (format == 0 || format > kWideFormat)
+        // Format 1 (an earlier test build's) still loads: its attributes hold text only, it has no events.
+        if (format != 1 && format != kWideFormat)
             return detail::fail(error, "unknown format word " + std::to_string(format), in);
         in.SetFormat(format);
         state.format = format;
@@ -714,7 +720,7 @@ inline bool parseState(const char *data, size_t size, ParsedState &state, std::s
     }
     if (!parseVariables(in, state.variables, error) || !parseAttributeReferences(in, state.attributeReferences, error))
         return false;
-    if (in.Format() >= kEventsFormat)
+    if (in.Format() == kWideFormat)
     {
         state.events = in.Position();
         if (!readEvents(in, nullptr, nullptr, error))
@@ -1374,6 +1380,8 @@ inline void writeEvents(StateWriter &out, const script::EventState &events)
     {
         out.string(event.name.c_str());
         out.data(&event.remaining, sizeof(event.remaining));
+        const uint8_t noTimeScale = event.noTimeScale ? 1 : 0;
+        out.data(&noTimeScale, sizeof(noTimeScale));
         out.string(event.format ? event.format->c_str() : nullptr);
         for (const auto &parameter : event.parameters)
         {
@@ -1411,14 +1419,13 @@ inline void writeEvents(StateWriter &out, const script::EventState &events)
                 if (entity->object)
                     place(*entity->object);
             }
-            else if (const auto *variable = std::get_if<EventVariable>(&parameter))
-            {
-                out.vdword(variable->variable ? 1 : 0);
-                if (variable->variable)
-                    place(*variable->variable);
-            }
             else
-                throw std::logic_error("a posted event's vector argument is not saved (CaptureEvents drops it)");
+            {
+                const auto &variable = std::get<EventVariable>(parameter);
+                out.vdword(variable.variable ? 1 : 0);
+                if (variable.variable)
+                    place(*variable.variable);
+            }
         }
     }
 }

@@ -6,7 +6,6 @@
 
 #include "attributes.h"
 
-#include <array>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -49,15 +48,17 @@ struct EventVariable
     std::optional<NamedVariable> variable;
 };
 
-// One argument, by the letter of its format: l int64, f double, s text, p pointer, c vector, a, i, e.
-using EventParameter = std::variant<int64_t, double, std::string, uint64_t, std::array<float, 3>, EventAttribute,
-                                    EventEntity, EventVariable>;
+// One argument, by the letter of its format: l int64, f double, s text, p pointer, a, i, e. (A vector, c, only the
+// game's own engine posts.)
+using EventParameter = std::variant<int64_t, double, std::string, uint64_t, EventAttribute, EventEntity, EventVariable>;
 
 struct PostedEvent
 {
     std::string name;
-    uint32_t remaining = 0;            // milliseconds until it runs
-    bool noTimeScale = false;          // the game's own engine runs such an event by real time; ours has no such clock
+    uint32_t remaining = 0; // milliseconds until it runs
+    // PostEventNoTimeScale: the game's own engine runs such an event by real time and saves the mark (bNoTimeScale);
+    // ours scaled the delay once at the post, so `remaining` is already in its clock
+    bool noTimeScale = false;
     std::optional<std::string> format; // nullopt: posted without arguments
     std::vector<EventParameter> parameters;
 };

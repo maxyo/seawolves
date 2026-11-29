@@ -353,6 +353,13 @@ int HoldDeletedAref()
 	return 1;
 }
 
+// An event whose delay runs by real time (the game's own engine saves the mark with it).
+int PostRealTime()
+{
+	PostEventNoTimeScale("evReal", 100);
+	return 1;
+}
+
 // A handler whose function is in a segment the save's program does not load (cllib.c).
 int SetLibraryHandler()
 {
@@ -1065,6 +1072,35 @@ TEST_CASE("a Caribbean Legend save reports what it cannot keep of held reference
                                             Catch::Matchers::Contains("OnLibrary"));
         CHECK(game.compiler.HasActiveEventHandler("evDelayed", "OnDelayed"));
     }
+}
+
+TEST_CASE("a Caribbean Legend save marks the events whose delay runs by real time")
+{
+    Game game(storm::GameProfile::CaribbeanLegend, "highseas.c");
+    REQUIRE(game.Run("Prepare") == 1);
+    REQUIRE(game.Run("PostRealTime") == 1);
+    const auto saved = [&] {
+        Bytes raw;
+        std::string error;
+        REQUIRE(storm::save::readState(File(SlotFile()), raw, error));
+        storm::save::ParsedState state;
+        REQUIRE(storm::save::parseState(raw.data(), raw.size(), state, error));
+        storm::script::EventState events;
+        storm::save::StateReader in(raw.data(), raw.size(), state.events, state.format);
+        REQUIRE(storm::save::readEvents(in, &events, &game.compiler, error));
+        std::vector<std::pair<std::string, bool>> marks;
+        for (const auto &event : events.posted)
+            marks.emplace_back(event.name, event.noTimeScale);
+        return marks;
+    };
+    const std::vector<std::pair<std::string, bool>> expected{
+        {"evDelayed", false}, {"evPlain", false}, {"evReal", true}};
+    REQUIRE(Save(Description(40)));
+    CHECK(saved() == expected);
+    REQUIRE(Load());
+    REQUIRE(Save(Description(41))); // the loaded event keeps its mark
+    CHECK(saved() == expected);
+    CHECK(game.diagnostics.empty());
 }
 
 TEST_CASE("a To Each His Own save keeps no posted events, as before")

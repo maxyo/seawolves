@@ -72,5 +72,7 @@ The game profile's `state_model` says what the script state holds besides variab
   object, whose entity is read when the event runs (the load comes before the game's OnLoad makes the entities again;
   the game's own loader keeps the object too); an object without an entity then is reported. Nothing of a segment
   the engine attaches for itself (`COMPILER::Attach`: the touch interface's scripts, the scene sweep's) is saved:
-  neither its variables nor its handlers nor the events its code posts; the engine attaches it again after a load. `PostEventNoTimeScale` scales its delay when
-  posted, so a saved event is not marked as one.
+  neither its variables nor its handlers nor the events its code posts; the engine attaches it again after a load.
+  `PostEventNoTimeScale` scales its delay when posted, so a saved event's time is in the scaled clock; the event is
+  saved marked as one, as the game's own engine marks it. A save of an earlier test build (format 1) has no events:
+  its load says so once.

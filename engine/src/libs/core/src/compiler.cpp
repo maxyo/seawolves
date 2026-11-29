@@ -7710,6 +7710,9 @@ bool COMPILER::LoadState(const std::vector<char> &raw, const storm::save::Parsed
             return &array;
         }, state.format);
     storm::save::applyAttributeReferences(state.attributeReferences, VarTab, loadedNewArrays, *this, report);
+    if (state.format == 1 && storm::gameProfileFacts().state_model == storm::StateModel::HighSeas)
+        LoadWarning("an earlier test build's save keeps no event handlers or posted events: the game's own handlers "
+                    "and timers are not restored");
     if (state.events != 0 && storm::gameProfileFacts().state_model == storm::StateModel::HighSeas)
     {
         storm::script::EventState events;

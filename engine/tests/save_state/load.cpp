@@ -775,10 +775,14 @@ void otherModelRefused()
                 error.find("earlier test build") != std::string::npos,
             "an unmarked state was not refused under the wide model: " + error);
     std::vector<char> otherFormat = wide;
-    otherFormat[5] = storm::save::kWideFormat + 1;
-    require(!storm::save::parseState(otherFormat.data(), otherFormat.size(), state, error) &&
-                error.find("unknown format word " + std::to_string(storm::save::kWideFormat + 1)) != std::string::npos,
-            "a state of another wide format was not refused: " + error);
+    // 2: the word between held values and events, which no build wrote
+    for (const uint32_t word : {uint32_t{2}, storm::save::kWideFormat + 1})
+    {
+        otherFormat[5] = static_cast<char>(word);
+        require(!storm::save::parseState(otherFormat.data(), otherFormat.size(), state, error) &&
+                    error.find("unknown format word " + std::to_string(word)) != std::string::npos,
+                "a state of another wide format was not refused: " + error);
+    }
     storm::script::Numbers::select(false);
     require(storm::save::parseState(narrow.data(), narrow.size(), state, error),
             "the narrow state does not parse: " + error);
@@ -918,7 +922,7 @@ void heldValues()
 }
 
 // The events section (format 3): handlers and posted events with an argument of every kind come back as written; a
-// damaged section is refused whole; a format 2 state has none.
+// damaged section is refused whole.
 void eventsSection()
 {
     storm::script::Numbers::select(true);
@@ -928,7 +932,7 @@ void eventsSection()
     auto tree = std::make_shared<ATTRIBUTES>(game.SCodec);
     tree->CreateAttribute("x").SetValue(std::string_view("copied"));
     game.events.handlers = {{"evTick", "OnTick"}, {"evDay", "OnDay"}};
-    PostedEvent full{"evDelayed", 4000, false, std::string("lfspaaaiiee"), {}};
+    PostedEvent full{"evDelayed", 4000, true, std::string("lfspaaaiiee"), {}};
     full.parameters = {int64_t{1} << 40,
                        0.1,
                        std::string("text"),
@@ -954,8 +958,8 @@ void eventsSection()
     require(read.posted.size() == 2 && !read.posted[1].format && read.posted[1].name == "evPlain",
             "an event without arguments did not come back");
     const PostedEvent &back = read.posted[0];
-    require(back.name == "evDelayed" && back.remaining == 4000 && back.format == full.format &&
-                back.parameters.size() == 11,
+    require(back.name == "evDelayed" && back.remaining == 4000 && back.noTimeScale && back.format == full.format &&
+                back.parameters.size() == 11 && !read.posted[1].noTimeScale,
             "the posted event's head did not come back");
     const auto &p = back.parameters;
     require(std::get<int64_t>(p[0]) == int64_t{1} << 40 && std::get<double>(p[1]) == 0.1 &&

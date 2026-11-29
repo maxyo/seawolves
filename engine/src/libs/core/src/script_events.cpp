@@ -59,6 +59,7 @@ storm::script::EventState COMPILER::CaptureEvents(const storm::save::ReferenceIn
         PostedEvent saved;
         saved.name = event->pEventName;
         saved.remaining = event->nPeriod > event->nTime ? event->nPeriod - event->nTime : 0;
+        saved.noTimeScale = event->noTimeScale;
         const MESSAGE *message = event->pMessageClass;
         if (message == nullptr)
         {
@@ -200,6 +201,7 @@ void COMPILER::RestoreEvents(const storm::script::EventState &state, const std::
     {
         auto event = std::make_unique<S_EVENTMSG>(posted.name.c_str(), nullptr, posted.remaining);
         event->bProcess = true; // its time counts from the next frame on, as before the save
+        event->noTimeScale = posted.noTimeScale;
         std::string problem;
         if (posted.format)
         {
@@ -218,8 +220,6 @@ void COMPILER::RestoreEvents(const storm::script::EventState &state, const std::
                     message->Set(*text);
                 else if (const auto *pointer = std::get_if<uint64_t>(&parameter))
                     message->Set(static_cast<uintptr_t>(*pointer));
-                else if (std::holds_alternative<std::array<float, 3>>(parameter))
-                    problem = "a vector argument"; // posted only by the game's own engine
                 else if (const auto *attribute = std::get_if<EventAttribute>(&parameter))
                 {
                     ATTRIBUTES *target = nullptr;
