@@ -4,6 +4,8 @@
 
 **Русский**
 
+- Caribbean Legend: помещения в каждое время суток показаны камерой помещений из настроек игры (своя яркость,
+  контраст, насыщенность, тёплый оттенок днём); в море — свечение и светящиеся материалы этого времени суток.
 - Caribbean Legend: свечение ярких мест (bloom) по часам — как в самой игре: порог, мягкость и сила из её пресетов
   освещения мест (ночью в городе порог ниже).
 - Caribbean Legend: дымка у земли и над морем окрашена так, как в самой игре: её цвет из настроек времени суток больше
@@ -311,6 +313,8 @@
 
 **English**
 
+- Caribbean Legend: interiors use the game's interior camera of each period (its own brightness, contrast, saturation,
+  warm tint by day); at sea the period's bloom and glowing materials apply.
 - Caribbean Legend: the glow of bright places (bloom) per hour as in the game itself: threshold, softness and strength
   from its places' lighting presets (lower threshold at night in towns).
 - Caribbean Legend: the height haze over land and sea is coloured as in the game itself: the period's colour is no

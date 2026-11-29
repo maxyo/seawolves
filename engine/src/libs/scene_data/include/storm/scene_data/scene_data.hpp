@@ -177,6 +177,7 @@ struct ToneMapping
     std::string type; // "aces"
     int version = 0;
     float exposure_ev = 0.0f;
+    float base_exposure = 1.0f; // > 0; a period's interior camera has its own
     float contrast = 1.0f;
     float saturation = 1.0f;
     float temperature = 0.0f, tint = 0.0f;
@@ -215,6 +216,9 @@ struct TimeOfDayPeriod
     float ground_intensity = 0.0f;
     float base_exposure = 1.0f; // > 0
     ToneMapping camera;
+    ToneMapping interior_camera; // the camera of the interiors in this period
+    float bloom_intensity = 0.0f, bloom_threshold = 1.0f, bloom_soft_threshold = 1.0f;
+    float emission = 0.0f;
 };
 
 struct CelestialTimes

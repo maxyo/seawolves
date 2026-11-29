@@ -312,6 +312,19 @@ TEST_CASE("a frame's state")
     in.camera = &aces;
     const State cellar = Evaluate(in);
     CHECK((cellar.exposure == Approx(1.5f) && cellar.grade && cellar.grade->contrast == Approx(0.7f)));
+    // The period's interior camera where the game's hours give one: its base exposure too.
+    scene_data::TimeOfDay inner = tod;
+    for (auto &p : inner.periods)
+    {
+        p.interior_camera.type = "aces";
+        p.interior_camera.base_exposure = 2.0f;
+        p.interior_camera.saturation = 1.2f;
+    }
+    Inputs room{inner, in.atmosphere, &aces, in.table};
+    room.hour = in.hour;
+    room.sky = false;
+    const State tavern = Evaluate(room);
+    CHECK((tavern.exposure == Approx(6.0f) && tavern.grade && tavern.grade->saturation == Approx(1.2f)));
     in.camera = nullptr;
 }
 

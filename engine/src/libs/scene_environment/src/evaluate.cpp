@@ -69,6 +69,21 @@ TimeOfDayPeriod Blend(const TimeOfDayPeriod &a, const TimeOfDayPeriod &b, float 
     p.camera.lift = Mix(a.camera.lift, b.camera.lift, t);
     p.camera.gamma = Mix(a.camera.gamma, b.camera.gamma, t);
     p.camera.gain = Mix(a.camera.gain, b.camera.gain, t);
+    const scene_data::ToneMapping &ia = a.interior_camera, &ib = b.interior_camera;
+    p.interior_camera.base_exposure = std::exp2(Mix(std::log2(ia.base_exposure), std::log2(ib.base_exposure), t));
+    p.interior_camera.exposure_ev = Mix(ia.exposure_ev, ib.exposure_ev, t);
+    p.interior_camera.contrast = Mix(ia.contrast, ib.contrast, t);
+    p.interior_camera.saturation = Mix(ia.saturation, ib.saturation, t);
+    p.interior_camera.temperature = Mix(ia.temperature, ib.temperature, t);
+    p.interior_camera.tint = Mix(ia.tint, ib.tint, t);
+    p.interior_camera.color_filter = Mix(ia.color_filter, ib.color_filter, t);
+    p.interior_camera.lift = Mix(ia.lift, ib.lift, t);
+    p.interior_camera.gamma = Mix(ia.gamma, ib.gamma, t);
+    p.interior_camera.gain = Mix(ia.gain, ib.gain, t);
+    p.bloom_intensity = Mix(a.bloom_intensity, b.bloom_intensity, t);
+    p.bloom_threshold = Mix(a.bloom_threshold, b.bloom_threshold, t);
+    p.bloom_soft_threshold = Mix(a.bloom_soft_threshold, b.bloom_soft_threshold, t);
+    p.emission = Mix(a.emission, b.emission, t);
     return p;
 }
 
@@ -496,9 +511,24 @@ State Evaluate(const Inputs &in)
         s.fill_color = hour_fill;
         s.fill_intensity = hour_fill_intensity;
         s.light_color = hour_sun;
-        s.exposure = hour_exposure * std::exp2(in.camera ? in.camera->exposure_ev : 0.0f);
-        if (in.camera)
-            s.grade = Grade(*in.camera);
+        // Inside, the period's interior camera where the game's hours give one (time_of_day.json), else the game's
+        // own camera; the place's hour exposure on top.
+        const std::optional<TimeOfDayPeriod> period =
+            tod.enabled ? std::optional<TimeOfDayPeriod>(PeriodAt(tod, h)) : std::nullopt;
+        const scene_data::ToneMapping *camera =
+            period && !period->interior_camera.type.empty() ? &period->interior_camera : in.camera;
+        s.exposure = hour_exposure * (camera ? camera->base_exposure * std::exp2(camera->exposure_ev) : 1.0f);
+        if (camera)
+            s.grade = Grade(*camera);
+    }
+    // Without the place's hours the period's bloom and emission.
+    if (tod.enabled && !in.table)
+    {
+        const TimeOfDayPeriod p = PeriodAt(tod, h);
+        s.bloom_intensity = p.bloom_intensity;
+        s.bloom_threshold = p.bloom_threshold;
+        s.bloom_soft = p.bloom_soft_threshold;
+        s.emission = p.emission;
     }
 
     // Fog: the hour table's where it has fog, the atmosphere's height fog for the rest.

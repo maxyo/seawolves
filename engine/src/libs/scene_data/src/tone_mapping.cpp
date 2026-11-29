@@ -15,6 +15,11 @@ void ReadToneMapping(Reader &reader, const Json &object, const std::string &path
             reader.Int(value, child, out.version);
         else if (key == "exposure_ev")
             reader.Float(value, child, out.exposure_ev);
+        else if (key == "base_exposure")
+        {
+            if (reader.Float(value, child, out.base_exposure) && !(out.base_exposure > 0.0f))
+                reader.Error(child, "must be above 0");
+        }
         else if (key == "contrast")
             reader.Float(value, child, out.contrast);
         else if (key == "saturation")

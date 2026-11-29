@@ -39,6 +39,23 @@ void ReadPeriod(Reader &reader, const Json &object, const std::string &path, Tim
         }
         if (key == "camera")
             return detail::ReadToneMapping(reader, value, child, period.camera), true;
+        if (key == "interior_camera")
+            return detail::ReadToneMapping(reader, value, child, period.interior_camera), true;
+        if (key == "emission")
+            return reader.Float(value, child, period.emission), true;
+        if (key == "bloom")
+        {
+            reader.Object(value, child, [&](const std::string &k, const Json &v, const std::string &p) {
+                if (k == "intensity")
+                    return reader.Float(v, p, period.bloom_intensity), true;
+                if (k == "threshold")
+                    return reader.Float(v, p, period.bloom_threshold), true;
+                if (k == "soft_threshold")
+                    return reader.Float(v, p, period.bloom_soft_threshold), true;
+                return false;
+            });
+            return true;
+        }
         return false;
     });
 }
