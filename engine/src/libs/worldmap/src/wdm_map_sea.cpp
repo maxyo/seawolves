@@ -24,8 +24,9 @@ namespace
 {
 // Caribbean Legend's engine lays the map's sun on its arc at 13 o'clock whatever the time (WorldMap::Init).
 constexpr float kMapHour = 13.0f;
-// Its sea's foam strength is an engine uniform whose value is not known: full, as the shader's foam is authored.
-constexpr float kFoamStrength = 1.0f;
+// Its renderer's defaults for the map sea's uniforms (wdm_params, set in its constructor; only its editor changes
+// them): the roughness, the power of the sun's glint and the foam's strength.
+constexpr float kRoughness = 0.05f, kGlintPower = 256.0f, kFoamStrength = 0.3f;
 
 // The light of a season's image (its hour's hdr_texture), read once per process; nullopt (reported once) when it
 // cannot be read: the map then keeps the fill of the time of day's sky.
@@ -196,6 +197,7 @@ void WdmMapSea::SetLight(const storm::worldmap::MapLight &light)
     towards_sun_ = light.state.light_dir;
     sun_ = storm::environment::SurfaceLight(light.state);
     fill_ = storm::render::SceneAmbient();
+    ambient_ = light.state.fill_color * light.state.fill_intensity;
 }
 
 WdmMapSea::~WdmMapSea()
@@ -271,13 +273,15 @@ void WdmMapSea::LRender(VRenderer *rs)
     rs->SetVertexShaderConstantF(4, storm::math::data(mtx_), 4);
     storm::math::invertRigid(view);
     const glm::vec3 eye = storm::math::pos(view);
-    const float constants[6][4] = {{deep_.x, deep_.y, deep_.z, time_},
+    const float constants[8][4] = {{deep_.x, deep_.y, deep_.z, time_},
                                    {shallow_.x, shallow_.y, shallow_.z, storm::worldmap::kFoamStrength},
                                    {towards_sun_.x, towards_sun_.y, towards_sun_.z, 0.0f},
                                    {sun_.x, sun_.y, sun_.z, 0.0f},
                                    {fill_.x, fill_.y, fill_.z, 0.0f},
-                                   {eye.x, eye.y, eye.z, 0.0f}};
-    rs->SetPixelShaderConstantF(0, &constants[0][0], 6);
+                                   {eye.x, eye.y, eye.z, 0.0f},
+                                   {ambient_.x, ambient_.y, ambient_.z, storm::worldmap::kRoughness},
+                                   {storm::worldmap::kGlintPower, 0.0f, 0.0f, 0.0f}};
+    rs->SetPixelShaderConstantF(0, &constants[0][0], 8);
     for (size_t i = 0; i < textures_.size(); ++i)
         rs->TextureSet(int32_t(i), textures_[i]);
     rs->DrawBuffer(vb_, stride_, ib_, start_vertex_, num_vertices_, start_index_, triangles_, "WdmMapSea");

@@ -7,7 +7,9 @@ $input v_color0, v_color1, v_texcoord0, v_texcoord1, v_texcoord2, v_texcoord3, v
 // - relief: the medium and small normal maps scrolled over the first texture coordinates, two swells on the world
 //   plane (phase noise, breakup, a warp) with the swell's parallax traced along the view, ridged turbulent waves; all
 //   scaled by the mask's wave activity (B) and calmed in the surf;
-// - light: Lambert under the sun as surfaces take it and the fill, times the exposure.
+// - light: Lambert under the sun as surfaces take it and the fill; the sun's GGX highlight (F0 0.04) at the engine's
+//   roughness, a little rougher where the waves are calm, and the engine's Phong glint of the sun's reflection times the
+//   preset's ambient; times the exposure. (Its reflections of the sky and the ships are not drawn.)
 // The large normal map has no strength in that game, and its cloud textures are not read by its sea: neither is bound.
 #define FF_SCENE_ENCODED 1 // the light is written in the picture's encoding below
 #include "port_ps.sh"
@@ -17,13 +19,15 @@ SAMPLER2D(s_tex1, 1); // the medium normal map
 SAMPLER2D(s_tex2, 2); // the small normal map
 SAMPLER2D(s_tex3, 3); // the foam noise map
 // u_psc (WdmMapSea::LRender): [0] rgb the deep colour, w the clock (seconds); [1] rgb the shallow colour, w the foam's
-// strength; [2] xyz towards the sun (world); [3] rgb the sun's light on surfaces; [4] rgb the fill; [5] xyz the eye.
+// strength; [2] xyz towards the sun (world); [3] rgb the sun's light on surfaces; [4] rgb the fill; [5] xyz the eye;
+// [6] rgb the preset's ambient (colour times intensity), w the roughness; [7] x the glint's Phong power.
 
 #define WDM_ACTIVITY_MIN 0.1
 #define WDM_DEPTH_COLOR 0.7
 #define WDM_SURF_START 0.5
 #define WDM_SURF_END 0.92
 #define WDM_FOAM_ALPHA 0.8
+#define WDM_PI 3.14159265
 
 float wdmHash(vec2 p)
 {
@@ -266,6 +270,25 @@ void main()
     vec3 bitangent = -normalize(cross(up, tangent));
     vec3 normal = normalize(tangent * n.x + bitangent * n.y + up * n.z);
 
-    vec3 light = color * (u_psc[3].rgb * max(dot(normal, u_psc[2].xyz), 0.0) + u_psc[4].rgb);
+    // The sun's highlight as that engine's direct light gives it (its x10 / pi: u_psc[3] is the light times 10 / pi):
+    // GGX with the height-correlated Smith visibility, Schlick's Fresnel, the specular share 1 - roughness.
+    vec3 L = u_psc[2].xyz;
+    vec3 V = normalize(toEye);
+    float roughness = clamp(mix(u_psc[6].w + 0.01, u_psc[6].w, activity), 0.045, 1.0);
+    float nl = max(dot(normal, L), 0.0);
+    float nv = max(dot(normal, V), 0.001);
+    vec3 H = normalize(V + L);
+    float alpha = max(roughness * roughness, 0.002025);
+    float a2 = alpha * alpha;
+    float nh = max(dot(normal, H), 0.0);
+    float d = max(nh * nh * a2 + (1.0 - nh * nh), 1e-7);
+    float distribution = a2 / (WDM_PI * d * d);
+    float visibility = 0.5 / max(nl * sqrt(nv * nv * (1.0 - a2) + a2) + nv * sqrt(nl * nl * (1.0 - a2) + a2), 1e-7);
+    float x = 1.0 - max(dot(H, V), 0.0);
+    float fresnel = (0.04 + 0.96 * x * x * x * x * x) * (1.0 - roughness);
+    vec3 highlight = u_psc[3].rgb * (WDM_PI * fresnel * distribution * visibility * nl);
+    // The glint: the sun's reflection towards the eye to the engine's power, times the preset's ambient.
+    vec3 glint = u_psc[6].rgb * pow(max(dot(reflect(-L, normal), V), 0.0), u_psc[7].x);
+    vec3 light = color * (u_psc[3].rgb * nl * (1.0 - fresnel) + u_psc[4].rgb) + highlight + glint;
     PORT_PS_OUTPUT(vec4(fxSceneLight(light * u_fxSceneOut.x), 1.0));
 }
