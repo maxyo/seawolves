@@ -1,0 +1,71 @@
+# save_highseas
+
+Reads the save files Caribbean Legend's own engine writes into typed values (`include/storm/save_highseas/save_file.hpp`):
+`parse` takes a whole file image, `parseDescription` only the description and picture a save list shows. Nothing here
+touches the script VM; the values keep their full width (64-bit integers, doubles).
+
+A save is untrusted input and this is where it enters: anything the reader does not know is refused with the section,
+the byte offset and the reason, never skipped or defaulted. Every byte of an accepted file is accounted for. What a
+file says about sizes and counts is checked against the bytes that are left before anything is allocated for it.
+
+## The file
+
+| offset | field |
+| --- | --- |
+| 0 | info string, 32 bytes zero padded (the game does not read it; old builds leave garbage after the zero) |
+| 32 | u32 extOffset (= 48 + packedSize), u32 extSize (the unpacked description) |
+| 40 | u32 rawSize (the unpacked state, at most 0x8000000), u32 packedSize, the packed state |
+| extOffset | u32 packed size, the packed description, then the end of the file |
+
+Each part is one zstd frame or one zlib stream (newer builds of the game write zstd, older ones zlib) that unpacks to
+exactly its declared size. A declared size no stream of that length can reach (deflate: 1032 bytes per byte, zstd:
+32768) is refused before its buffer is allocated.
+
+The description: u32 text bytes, u32 picture bytes, the text (`key=value` lines ending in `\r`, then one zero), the
+picture: a JPEG, raw 960x540 RGBA, or none. A 256x256 RGBA picture marks the game's oldest saves, whose array counts
+are read differently: refused.
+
+## The state
+
+`vdword`: one byte below 0xfe, `fe` + u16, or `ff` + u32. String: vdword length with the terminating zero, the bytes
+(length 0 = null string; no zero inside).
+
+    program directory, vdword n + n names (the attribute name table), vdword n + n segments, vdword n + n variables
+    variable   name, value
+    value      u32 type | flags << 16, i32 count (0: one value; -(n+1): an array of n), the elements (no header each)
+
+| type | element |
+| --- | --- |
+| 6 int, 12 uint | 8 bytes |
+| 7 float | an 8-byte double |
+| 0xa9 bool | 8 bytes, 0 or 1 |
+| 8 string, 0xd1 fref | string (fref: a function's name) |
+| 9 object | u64 entity id of the saving process, the root attribute |
+| 10 ref, 11 aref | vdword marker: `0xffffffff` empty; `0xffffffaa` vdword element (`0xffffffff` = whole), the global's name; `0xffffffbb` a value with its header written here; `0xffffffcc` vdword wild id. An aref adds its attribute path (a string) after any marker but the empty one |
+
+Flags (OR-ed into a header's elements and attribute tree): 0x2 numbers are 8 bytes and attribute nodes have `holds`
+(always set for int, float, bool, object); 0x4 wild; 0x8 attribute name codes are codes of the saved name table
+(always set); 0x10 attribute nodes carry an observer list.
+
+Attribute node: vdword children, vdword name code, vdword holds; holds 0: its text (a string); holds 1: `0xbb` + a
+value, or `0xcc` + wild id; under 0x10 a vdword observer count (and as many function names); then the children.
+A name code is `hash << 16 | position`: the hash is the ELF hash of the ASCII-lowered name, the position the number
+of names before it in the table whose hashes share the low 16 bits. The first name of the table is the empty one
+(code 0).
+
+Wild ids number the values written inside references and attributes (`0xbb`), in file order: such a value takes
+the next id, and when it is an array each of its elements then takes one before it is read. A `0xcc` names one
+already written.
+
+The global `__eventsData` holds the event system as attributes, read into `Events`: `eventTable.<event>.common.
+<function> = flags` and an empty `object`; `postEventTable.<n>` with `nPeriod`, `pEventName`, `bNoTimeScale` (newer
+files) and an optional `pEventMsg` (`format`, `isThisObject`, `params.<n>` = `value` or `varName` + `indexes.<n>`).
+
+## Refused until a file needs them
+
+The game's reader knows these, its writer does not produce them, and no save seen has them: kstring values (0xc4),
+flag 0x1 (a variable made at run time), headers without 0x2 or 0x8, positive counts, references by variable index,
+non-empty observer lists, event handlers of objects, an event's `format`, the 256x256 picture.
+
+Checks: `tests/save_highseas` (the reader on fixtures its own writer makes; a fuzz run; `save_highseas.corpus` dumps
+the game's own saves from `$STORM_HIGHSEAS_SAVES` with counts and digests to compare two engines' files).

@@ -36,6 +36,7 @@ Texts kept in this repository: [licenses/](licenses) and [../android/archive/lic
 | meshoptimizer | pin `meshoptimizer` | MIT | fetched: `src/libs/geometry/far_lod/CMakeLists.txt` | `meshoptimizer-MIT.txt` |
 | bvh (madmann91) | pin `bvh` | MIT | fetched: `src/libs/renderer_bgfx/fx/CMakeLists.txt` | `bvh-MIT.txt` |
 | xxHash | 0.8.3 | BSD-2-Clause | fetched: `src/libs/renderer_bgfx/cmake/xxhash.cmake`; header-only, in `libengine.so` | `xxHash-BSD-2-Clause.txt` |
+| zstd (its decoder only: `lib/common`, `lib/decompress`) | 1.5.7, pin `zstd` | BSD-3-Clause (dual BSD-3-Clause OR GPL-2.0-only, used under BSD-3-Clause) | fetched: `cmake/zstd.cmake`; static in `src/libs/save_highseas` (reads Caribbean Legend's own saves) | `zstd-BSD-3-Clause.txt` |
 | SMAA | pin `smaa` | MIT | fetched: `src/libs/renderer_bgfx/fx/CMakeLists.txt` | `SMAA-MIT.txt` |
 | AMD FidelityFX FSR 1 | pin `fidelityfx-fsr` | MIT | fetched: `src/libs/renderer_bgfx/fx/CMakeLists.txt` | `FidelityFX-FSR-MIT.txt` |
 | Effekseer (runtime: core and EffekseerRendererCommon, without the editor's network server) | 1.80h, pin `effekseer` | MIT | fetched: `src/libs/renderer_bgfx/effekseer/CMakeLists.txt`; static in `libengine.so` | `Effekseer-MIT.txt` |

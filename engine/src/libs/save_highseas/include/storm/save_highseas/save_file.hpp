@@ -1,0 +1,213 @@
+// The save files of Caribbean Legend's own engine, read into typed values (README.md beside this library).
+#pragma once
+
+#include <array>
+#include <cstdint>
+#include <deque>
+#include <memory>
+#include <span>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <variant>
+#include <vector>
+
+namespace storm::save_highseas
+{
+enum class Compression : uint8_t
+{
+    Zlib,
+    Zstd,
+};
+
+// A value's type by its code in the file.
+enum class Type : uint16_t
+{
+    Int = 6,
+    Float = 7,
+    String = 8,
+    Object = 9,
+    Ref = 10,
+    ARef = 11,
+    Uint = 12,
+    Bool = 0xa9,
+    FRef = 0xd1,
+};
+const char *typeName(Type type);
+
+// The flags of a value header (the high half of its first word); a header's flags hold the ones it inherits.
+namespace flag
+{
+inline constexpr uint16_t RunTime = 0x1;     // a variable the game created at run time
+inline constexpr uint16_t Wide = 0x2;        // numbers take 8 bytes, attribute nodes say whether they hold a value
+inline constexpr uint16_t Wild = 0x4;        // a value outside the globals: it and each of its elements take a wild id
+inline constexpr uint16_t DirectCodes = 0x8; // attribute name codes are codes of the saved name table
+inline constexpr uint16_t Observers = 0x10;  // attribute nodes carry a list of observer functions
+inline constexpr uint16_t Known = 0x1f;
+} // namespace flag
+
+// A string of the state, viewing State::bytes. A null string (stored length 0) differs from an empty one.
+class Text
+{
+  public:
+    Text() = default;
+    explicit Text(std::string_view text) : data_(text.data()), size_(text.size())
+    {
+    }
+    bool null() const
+    {
+        return data_ == nullptr;
+    }
+    std::string_view view() const
+    {
+        return data_ ? std::string_view(data_, size_) : std::string_view();
+    }
+
+  private:
+    const char *data_ = nullptr;
+    size_t size_ = 0;
+};
+
+inline constexpr uint32_t kWholeVariable = 0xffffffff;
+
+// A ref or aref value, or the value an attribute holds.
+struct Reference
+{
+    enum class Kind : uint8_t
+    {
+        Empty,
+        Variable, // a global by its name (and an element of it)
+        Inline,   // a value written here (marker 0xbb): State::inlineValues[inlineValue], wild id `wild`
+        Earlier,  // a wild value written before in this state (marker 0xcc): id `wild`
+    };
+    Kind kind = Kind::Empty;
+    Text variable;
+    uint32_t element = kWholeVariable;
+    uint32_t inlineValue = 0;
+    uint32_t wild = 0;
+    Text path; // aref only: the attribute path below the target (may be null)
+};
+
+struct Attribute
+{
+    uint32_t name = 0;               // index in State::names
+    Text text;                       // the attribute's text when it holds no script value
+    std::unique_ptr<Reference> held; // Inline or Earlier
+    std::vector<Attribute> children;
+};
+
+struct Object
+{
+    uint64_t entity = 0; // the entity id of the process that saved
+    Attribute root;
+};
+
+// One variable's value or one inline value: a single value is an element list of one.
+struct Value
+{
+    Type type = Type::Int;
+    uint16_t flags = 0;
+    bool array = false;
+    std::variant<std::vector<int64_t>,   // Int
+                 std::vector<double>,    // Float
+                 std::vector<uint64_t>,  // Uint
+                 std::vector<bool>,      // Bool
+                 std::vector<Text>,      // String, FRef (a function's name)
+                 std::vector<Object>,    // Object
+                 std::vector<Reference>> // Ref, ARef
+        elements;
+};
+
+struct Variable
+{
+    Text name;
+    Value value;
+};
+
+// What a wild id stands for: an inline value, or one element of it.
+struct WildSlot
+{
+    uint32_t inlineValue = 0;
+    uint32_t element = kWholeVariable;
+};
+
+// The unpacked script state. It owns the bytes every Text points into: move it, never copy it.
+struct State
+{
+    std::vector<char> bytes;
+    Text programDirectory;
+    std::vector<Text> names; // the attribute name table, in saved order
+    std::vector<Text> segments;
+    std::vector<Variable> variables;
+    std::deque<Value> inlineValues; // in the order they were written
+    std::vector<WildSlot> wild;     // by wild id
+};
+
+// The event handlers and posted events the state keeps in the global `__eventsData`, by their attributes.
+struct EventHandler
+{
+    Text function;
+    Text flags;
+};
+
+struct Event
+{
+    Text name;
+    std::vector<EventHandler> handlers;
+};
+
+struct PostEventParameter
+{
+    Text value;    // a value as text, or
+    Text variable; // a global's name and the indexes into it
+    std::vector<Text> indexes;
+};
+
+struct PostEvent
+{
+    Text period;
+    Text name;
+    Text noTimeScale; // null in files that predate it
+    bool hasMessage = false;
+    Text format;
+    Text isThisObject;
+    std::vector<PostEventParameter> parameters;
+};
+
+struct Events
+{
+    std::vector<Event> handlers;
+    std::vector<PostEvent> posted;
+};
+
+enum class PictureFormat : uint8_t
+{
+    None,
+    Jpeg,
+    Rgba960x540,
+};
+
+struct Description
+{
+    std::vector<std::pair<std::string, std::string>> entries; // the key=value lines, in file order
+    PictureFormat pictureFormat = PictureFormat::None;
+    std::vector<char> picture;
+};
+
+struct SaveFile
+{
+    std::array<char, 32> info{}; // the info string, zero padded; the bytes after its zero are not read by the game
+    Compression stateCompression = Compression::Zlib;
+    Compression descriptionCompression = Compression::Zlib;
+    Description description;
+    State state;
+    Events events;
+};
+
+// Reads a whole file image. False with `error` set (the section, the byte offset and what is wrong) for anything
+// that is not such a save of a version this reader knows; `save` is then unspecified.
+bool parse(std::span<const char> image, SaveFile &save, std::string &error);
+
+// The description and picture only (the state is not unpacked).
+bool parseDescription(std::span<const char> image, Description &description, std::string &error);
+} // namespace storm::save_highseas

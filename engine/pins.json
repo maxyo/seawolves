@@ -176,6 +176,11 @@
     "url": "https://github.com/Cyan4973/xxHash/archive/refs/tags/v{version}.tar.gz",
     "sha256": "aae608dfe8213dfd05d909a57718ef82f30722c392344583d3f39050c7f29a80"
   },
+  "zstd": {
+    "version": "1.5.7",
+    "url": "https://github.com/facebook/zstd/releases/download/v{version}/zstd-{version}.tar.gz",
+    "sha256": "eb33e51f49a15e023950cd7825ca74a4a2b43db8354825ac24fc1b7ee09e6fa3"
+  },
   "bgfx-cmake": {
     "version": "be0ef0d",
     "git": "https://github.com/bkaradzic/bgfx.cmake.git",
