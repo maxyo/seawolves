@@ -385,6 +385,19 @@ void WdmWindUI::DrawSeasonsRing(VRenderer *rs)
                         "WdmDrawMapBlend");
 }
 
+// A game whose scripts give the map's interface host (WM_INTERFACE) groups of their own ("dynamic", Caribbean
+// Legend's wm_hud) shows the date, the supplies and the coordinates there: the wind interface keeps only the
+// compass, the wind, the seasons ring and the wind's speed, as that game's engine draws it.
+static bool ScriptsDrawMapHud()
+{
+    const auto id = core.GetEntityId("WM_INTERFACE");
+    const Entity *host = id ? core.GetEntityPointerSafe(id) : nullptr;
+    const ATTRIBUTES *dynamic = host && host->AttributesPointer ? host->AttributesPointer->FindAClass(
+                                                                      host->AttributesPointer, "dynamic")
+                                                                : nullptr;
+    return dynamic && dynamic->GetAttributesNum() > 0;
+}
+
 // Rendering
 void WdmWindUI::LRender(VRenderer *rs)
 {
@@ -520,6 +533,9 @@ void WdmWindUI::LRender(VRenderer *rs)
         snprintf(tbuf, sizeof(tbuf), "%.1f", widForce * 18.0f);
         windText->Print(tbuf);
     }
+
+    if (ScriptsDrawMapHud())
+        return;
 
     // writing a date
     sprintf_s(tbuf, sizeof(tbuf) - 1, "%i %s %i", wdmObjects->wm->day, month[wdmObjects->wm->mon - 1],
