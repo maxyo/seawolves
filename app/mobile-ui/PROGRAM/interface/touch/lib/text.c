@@ -89,6 +89,28 @@ string TouchLib_Trim(string text)
 	return TouchLib_Cut(text, begin, end);
 }
 
+// `text` without the runs of `mark` that start and end its lines: a game's padding of its paragraphs and buttons (Caribbean
+// Legend's "~~~~"), which its own font draws as nothing.
+string TouchLib_Unpad(string text, string mark)
+{
+	string newline = TouchLib_Newline();
+	string out = "";
+	int from = 0;
+	while (from <= strlen(text))
+	{
+		int end = findSubStr(text, newline, from);
+		if (end < 0) end = strlen(text);
+		int begin = from;
+		int last = end;
+		while (begin < last && strcut(text, begin, begin) == mark) begin++;
+		while (last > begin && strcut(text, last - 1, last - 1) == mark) last--;
+		if (from > 0) out += newline;
+		out += TouchLib_Cut(text, begin, last);
+		from = end + 1;
+	}
+	return out;
+}
+
 // What a caption says after its colon, "Мораль: Хорошая" -> "Хорошая"; the whole text without one.
 string TouchLib_AfterColon(string text)
 {

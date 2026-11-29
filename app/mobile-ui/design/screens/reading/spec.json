@@ -31,8 +31,10 @@
       "shape": [{"icon": "text", "word": "text", "tone": "text"}]
     },
     "actions": {"type": "json", "default": [], "shape": {"$of": "c-dialog.actions"}},
+    "answers": {"type": "json", "default": [], "doc": "a page's further answers (a story's choices): a full line each under its text", "shape": {"$of": "c-dialog.actions"}},
     "extras": {"type": "json", "default": {}, "shape": {"$of": "s-extras.extras"}},
     "picture": {"type": "json", "default": null, "shape": {"$of": "s-interlude.picture"}},
+    "turn": {"type": "json", "default": null, "doc": "the window's ‹ › switch in a card: whether each step can be taken now", "shape": {"$null": {"back": "bool", "next": "bool"}}},
     "check": {"type": "json", "default": null, "shape": {"$null": {"label": "text", "on": "bool", "disabled": "bool", "reason": "text"}}}
   }
 }

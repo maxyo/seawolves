@@ -1,0 +1,956 @@
+{
+ "$comment": "Caribbean Legend's trade_exchange window (fixture game-cl: node ids only; every text a placeholder).",
+ "fixture": "game-cl",
+ "cases": [
+  {
+   "name": "the exchange with an officer: both people's items in one list, no money",
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 1,
+    "screenRevision": 12,
+    "screen": "items_exchange",
+    "widgets": [
+     {
+      "node": "FADER",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 41,
+        "imageRevision": 41,
+        "source": {
+         "group": "fader",
+         "image": "fader",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "KEY_BTNS",
+      "type": "image",
+      "index": 0,
+      "images": [
+       {
+        "handle": 0,
+        "imageRevision": 0,
+        "source": {
+         "group": "keyboard_icons",
+         "image": "f",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "rowId": "f",
+      "context": {
+       "x": "876",
+       "y": "1020"
+      }
+     },
+     {
+      "node": "EXIT_BTNE",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 42,
+        "imageRevision": 42,
+        "source": {
+         "group": "le_icons",
+         "image": "eyes",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "STORECAPTION",
+      "type": "text",
+      "label": "  xxxxx xxxxxxxxxx  ",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "MAIN_CHARACTER_PICTURE",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 43,
+        "imageRevision": 43,
+        "source": {
+         "image": "201",
+         "kind": "portrait"
+        }
+       }
+      ]
+     },
+     {
+      "node": "OTHER_PICTURE",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 44,
+        "imageRevision": 44,
+        "source": {
+         "image": "131",
+         "kind": "portrait"
+        }
+       }
+      ]
+     },
+     {
+      "node": "LEFTSCROLLBUTTON",
+      "type": "button",
+      "label": "‹",
+      "index": -1
+     },
+     {
+      "node": "RIGHTSCROLLBUTTON",
+      "type": "button",
+      "label": "›",
+      "index": -1
+     },
+     {
+      "node": "OTHER_NAME",
+      "type": "text",
+      "label": "xxxxx xxxx",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "CHARACTER_NAME",
+      "type": "text",
+      "label": "xxxxx xx xxx",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "WEIGHT_ICON",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 45,
+        "imageRevision": 45,
+        "source": {
+         "group": "EQUIP_ICONS",
+         "image": "weight",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "WEIGHT_ICON2",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 45,
+        "imageRevision": 45,
+        "source": {
+         "group": "EQUIP_ICONS",
+         "image": "weight",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "MAIN_CHARACTER_WEIGHT",
+      "type": "text",
+      "label": "5.8 / 150",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "OTHER_WEIGHT",
+      "type": "text",
+      "label": "0.0 / 222",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "TABSTR_1",
+      "type": "text",
+      "label": "xxx",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "TABSTR_2",
+      "type": "text",
+      "label": "xxxxxxxxxx",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "TABSTR_3",
+      "type": "text",
+      "label": "xxxxxxxx",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "TABSTR_4",
+      "type": "text",
+      "label": "xxxxxxx",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "TABSTR_5",
+      "type": "text",
+      "label": "xxxxxx",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "TABBTN_1",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 53,
+        "imageRevision": 53,
+        "source": {
+         "group": "TABS4",
+         "image": "TabSelected",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABBTN_2",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 54,
+        "imageRevision": 54,
+        "source": {
+         "group": "TABS4",
+         "image": "TabDeSelected",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABBTN_3",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 54,
+        "imageRevision": 54,
+        "source": {
+         "group": "TABS4",
+         "image": "TabDeSelected",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABBTN_4",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 54,
+        "imageRevision": 54,
+        "source": {
+         "group": "TABS4",
+         "image": "TabDeSelected",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABBTN_5",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 54,
+        "imageRevision": 54,
+        "source": {
+         "group": "TABS4",
+         "image": "TabDeSelected",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABLE_LIST",
+      "type": "choice",
+      "label": "xxxx\t-\t500",
+      "value": "1",
+      "index": 0,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "text": "xxxx",
+        "images": [
+         {
+          "handle": 46,
+          "imageRevision": 46,
+          "source": {
+           "group": "ITEMS_25",
+           "image": "itm13",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "-"
+       },
+       {
+        "text": "500"
+       }
+      ],
+      "columnHeaders": [
+       "xxxxxxxx",
+       "xxx",
+       "xxx-xx"
+      ]
+     },
+     {
+      "node": "TABLE_LIST",
+      "type": "choice",
+      "label": "xxxxxx\t0.3\t1",
+      "value": "0",
+      "index": 1,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "text": "xxxxxx",
+        "images": [
+         {
+          "handle": 47,
+          "imageRevision": 47,
+          "source": {
+           "group": "ITEMS_37",
+           "image": "itm8",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "0.3"
+       },
+       {
+        "text": "1"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_LIST",
+      "type": "choice",
+      "label": "xxxxx\t2.0\t20",
+      "value": "0",
+      "index": 2,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "text": "xxxxx",
+        "images": [
+         {
+          "handle": 48,
+          "imageRevision": 48,
+          "source": {
+           "group": "ITEMS_28",
+           "image": "itm3",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "2.0"
+       },
+       {
+        "text": "20"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_LIST",
+      "type": "choice",
+      "label": "xxxxx\t0.1\t1",
+      "value": "0",
+      "index": 3,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "text": "xxxxx",
+        "images": [
+         {
+          "handle": 49,
+          "imageRevision": 49,
+          "source": {
+           "group": "ITEMS_28",
+           "image": "itm11",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "0.1"
+       },
+       {
+        "text": "1"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_LIST",
+      "type": "choice",
+      "label": "xxxxxxxxxx xxxx\t0.1\t1",
+      "value": "0",
+      "index": 4,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "text": "xxxxxxxxxx xxxx",
+        "images": [
+         {
+          "handle": 50,
+          "imageRevision": 50,
+          "source": {
+           "group": "ITEMS_25",
+           "image": "itm3",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "0.1"
+       },
+       {
+        "text": "1"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_LIST",
+      "type": "choice",
+      "label": "xxxxx x xxxxxxxxxxx\t0.2\t2",
+      "value": "0",
+      "index": 5,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "text": "xxxxx x xxxxxxxxxxx",
+        "images": [
+         {
+          "handle": 51,
+          "imageRevision": 51,
+          "source": {
+           "group": "ITEMS_25",
+           "image": "itm4",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "0.2"
+       },
+       {
+        "text": "2"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_LIST",
+      "type": "choice",
+      "label": "xxxxxxx xxxxxxx\t0.3\t3",
+      "value": "0",
+      "index": 6,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "text": "xxxxxxx xxxxxxx",
+        "images": [
+         {
+          "handle": 52,
+          "imageRevision": 52,
+          "source": {
+           "group": "ITEMS_25",
+           "image": "itm7",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "0.3"
+       },
+       {
+        "text": "3"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_LIST2",
+      "type": "table",
+      "value": "0",
+      "index": -1,
+      "enabled": false,
+      "columnHeaders": [
+       "xxxxxxxx",
+       "xxx",
+       "xxx-xx"
+      ]
+     },
+     {
+      "node": "INFO_CAPTION",
+      "type": "text",
+      "label": "xxxx",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "INFO_ITEMS_PICTURE",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 56,
+        "imageRevision": 56,
+        "source": {
+         "group": "ITEMS_25",
+         "image": "itm13",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "ITEM_WEIGHT_VALUE",
+      "type": "text",
+      "label": "0.0",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "INFO_ITEMS_TEXT",
+      "type": "text",
+      "label": "xxxxxxxxxx xxxxxxxxx xxxxxx xxxxxxx xxxxxxx. xx xxxx xxxxxxxxxx xxxxxx xxxxx xxxxxxxx xxxxxxxx xxxxxxxx xxxxxxxx.",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "QTY_ADD_BUTTON",
+      "type": "button",
+      "label": "‹",
+      "index": -1
+     },
+     {
+      "node": "QTY_REMOVE_BUTTON",
+      "type": "button",
+      "label": "›",
+      "index": -1
+     },
+     {
+      "node": "QTY_EDIT_BOX",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 55,
+        "imageRevision": 55,
+        "source": {
+         "group": "le_icons",
+         "image": "editbox",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "QTY_EDIT",
+      "type": "edit",
+      "value": "0",
+      "index": -1
+     },
+     {
+      "node": "QTY_INFO_SHIP_QTY",
+      "type": "text",
+      "label": "500",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "QTY_INFO_STORE_QTY",
+      "type": "text",
+      "label": "0",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "QTY_OK_BUTTON",
+      "type": "button",
+      "label": "xx",
+      "index": -1
+     },
+     {
+      "node": "QTY_CANCEL_BUTTON",
+      "type": "button",
+      "label": "xxxxxx",
+      "index": -1
+     },
+     {
+      "node": "GETALL_BUTTON",
+      "type": "button",
+      "label": "xxxxx xxx!",
+      "index": -1
+     },
+     {
+      "node": "MAIN_CHARACTER_TABLE_CAPTION",
+      "type": "text",
+      "label": "xxxxxxxx xxxxx",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "OTHER_TABLE_CAPTION",
+      "type": "text",
+      "label": "xxxxxxxx x xxxxxxx",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "KEY_STRS",
+      "type": "text",
+      "label": "xxxxx xxx",
+      "index": 4,
+      "rowId": "getAll"
+     },
+     {
+      "node": "KEY_STRS",
+      "type": "text",
+      "label": "/",
+      "index": 0
+     },
+     {
+      "node": "KEY_STRS",
+      "type": "text",
+      "label": "xxxx xxxxxxxxxxx",
+      "index": 1
+     },
+     {
+      "node": "KEY_STRS",
+      "type": "text",
+      "label": "xxxxxxxxxxx",
+      "index": 2
+     },
+     {
+      "node": "KEY_STRS",
+      "type": "text",
+      "label": "xxxxxxxxxxxxx",
+      "index": 3
+     }
+    ]
+   },
+   "events": [],
+   "capability": "trade_exchange",
+   "folder": "trade",
+   "props": {
+    "actions": [],
+    "deal": {
+     "all": true,
+     "allLabel": "<common.all>",
+     "disabled": false,
+     "label": "<trade.yours>",
+     "lessLabel": "<trade.give>",
+     "max": 500,
+     "min": 0,
+     "moreLabel": "<trade.take>",
+     "moreReason": "",
+     "origin": 500,
+     "reason": "",
+     "stack": true,
+     "steps": [
+      1,
+      10
+     ],
+     "summary": "-",
+     "surface": "wood",
+     "value": 500,
+     "zones": true
+    },
+    "dealing": true,
+    "info": false,
+    "infoLabel": "<common.description>",
+    "list": {
+     "cols": [
+      {
+       "icon": "hero",
+       "iconTone": "brass",
+       "label": "<trade.yours>",
+       "sort": "",
+       "sortable": true
+      },
+      {
+       "icon": "chest",
+       "iconTone": "brass",
+       "label": "<trade.theirs>",
+       "sort": "",
+       "sortable": true
+      }
+     ],
+     "filters": [
+      {
+       "disabled": false,
+       "id": "TABBTN_1",
+       "label": "xxx",
+       "selected": true
+      },
+      {
+       "disabled": false,
+       "id": "TABBTN_2",
+       "label": "xxxxxxxxxx",
+       "selected": false
+      },
+      {
+       "disabled": false,
+       "id": "TABBTN_3",
+       "label": "xxxxxxxx",
+       "selected": false
+      },
+      {
+       "disabled": false,
+       "id": "TABBTN_4",
+       "label": "xxxxxxx",
+       "selected": false
+      },
+      {
+       "disabled": false,
+       "id": "TABBTN_5",
+       "label": "xxxxxx",
+       "selected": false
+      }
+     ],
+     "label": "xxxxxxxx",
+     "quick": "hand",
+     "rows": [
+      {
+       "cells": [
+        "500",
+        ""
+       ],
+       "disabled": false,
+       "facts": [
+        {
+         "icon": "weight",
+         "v": "2.3"
+        }
+       ],
+       "id": "",
+       "image": {
+        "kind": "item",
+        "texture": "atlas:ITEMS_25/itm13"
+       },
+       "meta": "",
+       "metaTone": "",
+       "name": "xxxx",
+       "quick": false,
+       "reason": "",
+       "selected": true,
+       "sub": "",
+       "text": ""
+      },
+      {
+       "cells": [
+        "1",
+        ""
+       ],
+       "disabled": false,
+       "id": "",
+       "image": {
+        "kind": "item",
+        "texture": "atlas:ITEMS_37/itm8"
+       },
+       "meta": "",
+       "metaTone": "",
+       "name": "xxxxxx",
+       "quick": false,
+       "reason": "",
+       "selected": false,
+       "sub": ""
+      },
+      {
+       "cells": [
+        "20",
+        ""
+       ],
+       "disabled": false,
+       "id": "",
+       "image": {
+        "kind": "item",
+        "texture": "atlas:ITEMS_28/itm3"
+       },
+       "meta": "",
+       "metaTone": "",
+       "name": "xxxxx",
+       "quick": false,
+       "reason": "",
+       "selected": false,
+       "sub": ""
+      },
+      {
+       "cells": [
+        "1",
+        ""
+       ],
+       "disabled": false,
+       "id": "",
+       "image": {
+        "kind": "item",
+        "texture": "atlas:ITEMS_28/itm11"
+       },
+       "meta": "",
+       "metaTone": "",
+       "name": "xxxxx",
+       "quick": false,
+       "reason": "",
+       "selected": false,
+       "sub": ""
+      },
+      {
+       "cells": [
+        "1",
+        ""
+       ],
+       "disabled": false,
+       "id": "",
+       "image": {
+        "kind": "item",
+        "texture": "atlas:ITEMS_25/itm3"
+       },
+       "meta": "",
+       "metaTone": "",
+       "name": "xxxxxxxxxx xxxx",
+       "quick": false,
+       "reason": "",
+       "selected": false,
+       "sub": ""
+      },
+      {
+       "cells": [
+        "2",
+        ""
+       ],
+       "disabled": false,
+       "id": "",
+       "image": {
+        "kind": "item",
+        "texture": "atlas:ITEMS_25/itm4"
+       },
+       "meta": "",
+       "metaTone": "",
+       "name": "xxxxx x xxxxxxxxxxx",
+       "quick": false,
+       "reason": "",
+       "selected": false,
+       "sub": ""
+      },
+      {
+       "cells": [
+        "3",
+        ""
+       ],
+       "disabled": false,
+       "id": "",
+       "image": {
+        "kind": "item",
+        "texture": "atlas:ITEMS_25/itm7"
+       },
+       "meta": "",
+       "metaTone": "",
+       "name": "xxxxxxx xxxxxxx",
+       "quick": false,
+       "reason": "",
+       "selected": false,
+       "sub": ""
+      }
+     ]
+    },
+    "primary": null,
+    "stats": [],
+    "subject": null,
+    "title": "<trade.exchange>"
+   },
+   "modals": [],
+   "calls": [
+    "deal  0..500 answer 500"
+   ],
+   "game": {
+    "GameInterface.TABLE_LIST.tr1.index": 1,
+    "GameInterface.TABLE_LIST.tr2.index": 2,
+    "GameInterface.TABLE_LIST.tr3.index": 3,
+    "GameInterface.TABLE_LIST.tr4.index": 4,
+    "GameInterface.TABLE_LIST.tr5.index": 5,
+    "GameInterface.TABLE_LIST.tr6.index": 6,
+    "GameInterface.TABLE_LIST.tr7.index": 7
+   }
+  }
+ ]
+}

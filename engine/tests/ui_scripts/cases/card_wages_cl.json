@@ -1,0 +1,216 @@
+{
+ "$comment": "Caribbean Legend's card_wages window (fixture game-cl: node ids only; every text a placeholder).",
+ "fixture": "game-cl",
+ "cases": [
+  {
+   "name": "the salary card: its text, its bill, the ways to pay it offers; a refusal presses the game's button",
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 1,
+    "screenRevision": 5,
+    "screen": "salary",
+    "widgets": [
+     {
+      "node": "FADER",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 29,
+        "imageRevision": 29,
+        "source": {
+         "group": "fader",
+         "image": "fader",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TITLE",
+      "type": "heading",
+      "label": "  xxxx xxxxxxxx  ",
+      "index": -1
+     },
+     {
+      "node": "HELP",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 30,
+        "imageRevision": 30,
+        "source": {
+         "group": "HELP_ICONS",
+         "image": "HelpLight",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "STORY_ICON_BG",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 31,
+        "imageRevision": 31,
+        "source": {
+         "group": "BIG_BARS",
+         "image": "pointer",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "STORY_ICON",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 32,
+        "imageRevision": 32,
+        "source": {
+         "group": "EQUIP_ICONS",
+         "image": "commerce skill icon",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TEXT_INFO",
+      "type": "text",
+      "label": "xxxxxx xxxxxxxxxxx x xxx x xxxxx xxxxxxx xxxxxxxxxx xxxxx x xxxxx x xxxxxxxxxx, xxx xxxx xxxxxx xxxxx xx xxxxx.\nxxxxx xxxxxxxx x xxxxxxxxxx, xxxx xxxxx xxxxxxx. xxxxxx xxx xxxxxxx xxxx xxx.",
+      "index": -1
+     },
+     {
+      "node": "STAMP",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 33,
+        "imageRevision": 33,
+        "source": {
+         "group": "LE_ICONS",
+         "image": "stamp_0",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TEXT_CURRENT_MONEY",
+      "type": "text",
+      "label": " 500 xxxx",
+      "index": -1
+     },
+     {
+      "node": "KEY_STRS",
+      "type": "text",
+      "label": "xxxxxx",
+      "index": 0
+     },
+     {
+      "node": "KEY_STRS",
+      "type": "text",
+      "label": "xxxxxxx",
+      "index": 1
+     },
+     {
+      "node": "TABLE_BUDGET",
+      "type": "choice",
+      "label": "\t\txxxxxxxxxx\t-25  883",
+      "value": "1",
+      "index": 0,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": "xxxxxxxxxx"
+       },
+       {
+        "text": "-25  883"
+       }
+      ]
+     },
+     {
+      "node": "TEXT_OVERALL",
+      "type": "text",
+      "label": "xxxxx: -25  883 xxxx",
+      "index": -1
+     },
+     {
+      "node": "BUTTON1",
+      "type": "button",
+      "label": "xxxxxxxxx xxx",
+      "index": -1,
+      "enabled": false
+     },
+     {
+      "node": "BUTTON3",
+      "type": "button",
+      "label": "xxxxxxxxxx xxxxxxx",
+      "index": -1
+     }
+    ]
+   },
+   "events": [
+    [
+     "answer-a1",
+     "click",
+     ""
+    ]
+   ],
+   "capability": "card_wages",
+   "folder": "reading",
+   "props": {
+    "actions": [
+     {
+      "busy": false,
+      "disabled": true,
+      "id": "answer-a0",
+      "label": "xxxxxxxxx xxx",
+      "reason": "",
+      "variant": "secondary"
+     },
+     {
+      "busy": false,
+      "disabled": false,
+      "id": "answer-a1",
+      "label": "xxxxxxxxxx xxxxxxx",
+      "reason": "",
+      "variant": "secondary"
+     }
+    ],
+    "icon": "money",
+    "mode": "card",
+    "text": "xxxxxx xxxxxxxxxxx x xxx x xxxxx xxxxxxx xxxxxxxxxx xxxxx x xxxxx x xxxxxxxxxx, xxx xxxx xxxxxx xxxxx xx xxxxx.\nxxxxx xxxxxxxx x xxxxxxxxxx, xxxx xxxxx xxxxxxx. xxxxxx xxx xxxxxxx xxxx xxx.\nxxxxx: -25  883 xxxx\nxxxxxxxxxx  -25  883",
+    "title": "xxxx xxxxxxxx"
+   },
+   "modals": [
+    "card "
+   ],
+   "calls": [
+    "send BUTTON3 press "
+   ]
+  }
+ ]
+}

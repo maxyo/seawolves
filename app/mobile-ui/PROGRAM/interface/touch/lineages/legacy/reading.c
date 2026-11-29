@@ -3,7 +3,10 @@
 // (map, DirSailEnc, LeaveBattle, salary; a lesson, a message), the news notices with their flags (ColonyInfo,
 // NationLegend) and the interlude's picture and line (boal_frame). The binding's data names the nodes: title, amount
 // (the line that is the window's sum), picture with its ornament (the window's own frame texture, no picture of the
-// moment), flags {n<k>: node}, relation, check (a switch beside the answers). Implements contracts/reading.c.
+// moment), flags {n<k>: node}, relation, check (a switch beside the answers), and for a window of its own layout lines
+// (its text nodes in order, in place of INFO_TEXT…), pad (the mark its texts start their lines with), facts {node,
+// label: the label's column, the value the next}, answers (its other answer buttons in order) and turn {back, next}
+// (its ‹ › switch). Implements contracts/reading.c.
 
 // The flags' nations, and between two of them the game's relation picture (NationLegend.c GetRelationName): Enemy is
 // war, Friend an alliance, Neutral peace.
@@ -51,16 +54,45 @@ void TouchAdpReading_State(aref ui, aref out)
 	aref model = TouchLegLib_Model(ui);
 	aref data;
 	makearef(data, ui.data);
-	out.title = TouchLegLib_Label(model, data.title);
+	out.title = TouchLib_Trim(TouchLegLib_Label(model, data.title));
 	out.amount = TouchLegLib_Label(model, data.amount);
 	aref lines;
 	makearef(lines, out.lines);
-	for (int k = 0; k < GetAttributesNum(model); k++)
+	int k;
+	out.paragraphs = CheckAttribute(data, "lines");
+	if (CheckAttribute(data, "lines"))
 	{
-		aref node = GetAttributeN(model, k);
-		string name = GetAttributeName(node);
-		if (TouchLib_StartsWith(name, "INFO_TEXT") && name != data.amount) TouchLegLib_Lines(model, name, lines, "l");
+		// The window's texts named in its order by the binding.
+		object named;
+		TouchLib_Words(data.lines, &named);
+		for (k = 0; k < GetAttributesNum(&named); k++)
+		{
+			aref word = GetAttributeN(&named, k);
+			if (CheckAttribute(model, word.text)) TouchLegLib_Lines(model, word.text, lines, "l");
+		}
 	}
+	else
+	{
+		for (k = 0; k < GetAttributesNum(model); k++)
+		{
+			aref node = GetAttributeN(model, k);
+			string name = GetAttributeName(node);
+			if (TouchLib_StartsWith(name, "INFO_TEXT") && name != data.amount) TouchLegLib_Lines(model, name, lines, "l");
+		}
+	}
+	string pad = "";
+	if (CheckAttribute(data, "pad")) pad = data.pad;
+	if (pad != "")
+	{
+		for (k = 0; k < GetAttributesNum(lines); k++)
+		{
+			aref padded = GetAttributeN(lines, k);
+			padded.text = TouchLib_Unpad(padded.text, pad);
+		}
+	}
+	aref facts;
+	makearef(facts, out.facts);
+	if (CheckAttribute(data, "facts")) TouchLegLib_Facts(model, data.facts.node, sti(data.facts.label), facts);
 	object picture;
 	if (TouchLegLib_NodeImage(model, data.picture, &picture))
 	{
@@ -85,6 +117,28 @@ void TouchAdpReading_State(aref ui, aref out)
 		answer.label = "";
 		TouchLegLib_Option(model, data.check, answer);
 	}
+	if (CheckAttribute(data, "answers"))
+	{
+		object answers;
+		TouchLib_Words(data.answers, &answers);
+		aref others;
+		makearef(others, out.answers);
+		for (k = 0; k < GetAttributesNum(&answers); k++)
+		{
+			aref button = GetAttributeN(&answers, k);
+			if (!CheckAttribute(model, button.text)) continue; // the game shows only the answers it has
+			aref other = TouchLib_Add(others, "a");
+			TouchLegLib_Button(model, button.text, other);
+			other.label = TouchLib_Trim(UiOneLine(other.label));
+			if (pad != "") other.label = TouchLib_Unpad(other.label, pad);
+			other.node = button.text;
+		}
+	}
+	if (CheckAttribute(data, "turn"))
+	{
+		out.turn.back = UiOffers(data.turn.back, "press");
+		out.turn.next = UiOffers(data.turn.next, "press");
+	}
 	// A cancel without a caption is no answer of the window.
 	if (TouchLegLib_Label(model, "B_CANCEL") != "")
 	{
@@ -101,6 +155,22 @@ void TouchAdpReading_Accept(aref ui)
 void TouchAdpReading_Check(aref ui, bool on)
 {
 	TouchLegLib_OptionToggle(ui, ui.data.check, 0, on);
+}
+
+void TouchAdpReading_Answer(aref ui, string key)
+{
+	object state;
+	TouchAdpReading_State(ui, &state);
+	if (!CheckAttribute(&state, "answers." + key)) UiError("reading: the window has no answer " + key);
+	if (sti(state.answers.(key).can)) UiSend(state.answers.(key).node, "press", "");
+}
+
+void TouchAdpReading_Turn(aref ui, int step)
+{
+	if (!CheckAttribute(ui, "data.turn")) UiError("reading: the window has no switch");
+	string node = ui.data.turn.next;
+	if (step < 0) node = ui.data.turn.back;
+	if (UiOffers(node, "press")) UiSend(node, "press", "");
 }
 
 void TouchAdpReading_Decline(aref ui)

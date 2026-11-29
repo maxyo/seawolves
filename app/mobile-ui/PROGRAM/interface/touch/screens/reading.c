@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The reading windows over the running game: a card with the game's answers, a notice of news under its flags, the
+// The reading windows over the running game: a card with the game's answers (and its figures and ‹ › switch), a notice of news under its flags, the
 // interlude's line over its picture, a page of long text with its switch and answers, or nothing for a window the game
 // closes at once. The look of each capability: mode ("card", "notice", "frame", "page", "none"), icon, decline (the variant of the second answer), the string keys
 // acceptLabel and declineLabel (the game's captions where ""), acceptRefused and declineRefused (said of an answer
@@ -45,7 +45,22 @@ void TouchReading_Card(aref ui, aref game)
 	makearef(look, ui.look);
 	TouchReading.icon = look.icon;
 	TouchReading.title = game.title;
-	TouchReading.text = TouchReading_Joined(game, " ");
+	string separator = " ";
+	if (sti(game.paragraphs)) separator = TouchLib_Newline();
+	TouchReading.text = TouchReading_Joined(game, separator);
+	// The window's figures under its text, a line each.
+	for (int k = 0; k < TouchLib_Count(game, "facts"); k++)
+	{
+		aref fact = TouchLib_Item(game, "facts", k);
+		TouchReading.text = TouchReading.text + TouchLib_Newline() + fact.label + "  " + fact.value;
+	}
+	if (CheckAttribute(game, "turn"))
+	{
+		TouchReading.turn.back = sti(game.turn.back);
+		TouchReading.turn.next = sti(game.turn.next);
+		UiOn("turn-back", "");
+		UiOn("turn-next", "");
+	}
 	aref actions;
 	makearef(actions, TouchReading.actions);
 	string aside = "";
@@ -57,15 +72,23 @@ void TouchReading_Card(aref ui, aref game)
 		                    TouchReading_Key(look, "declineRefused"));
 		if (sti(look.aside) && sti(decline.can)) aside = "cancel";
 	}
-	aref accept;
-	makearef(accept, game.accept);
-	TouchReading_Button(actions, accept, "ok", "primary", TouchReading_Key(look, "acceptLabel"),
-	                    TouchReading_Key(look, "acceptRefused"));
-	// The window's sum is said on the answer that pays it, not in the text.
-	if (game.amount != "")
+	for (k = 0; k < TouchLib_Count(game, "answers"); k++)
 	{
-		aref pay = GetAttributeN(actions, GetAttributesNum(actions) - 1);
-		pay.sub = "−" + game.amount;
+		aref other = TouchLib_Item(game, "answers", k);
+		TouchReading_Button(actions, other, "answer-" + GetAttributeName(other), "secondary", "", "");
+	}
+	if (CheckAttribute(game, "accept"))
+	{
+		aref accept;
+		makearef(accept, game.accept);
+		TouchReading_Button(actions, accept, "ok", "primary", TouchReading_Key(look, "acceptLabel"),
+		                    TouchReading_Key(look, "acceptRefused"));
+		// The window's sum is said on the answer that pays it, not in the text.
+		if (game.amount != "")
+		{
+			aref pay = GetAttributeN(actions, GetAttributesNum(actions) - 1);
+			pay.sub = "−" + game.amount;
+		}
 	}
 	UiModal("card", aside);
 }
@@ -133,6 +156,14 @@ void TouchReading_Page(aref ui, aref game)
 		makearef(accept, game.accept);
 		TouchReading_Button(actions, accept, "ok", "primary", "", "");
 	}
+	// The window's other answers (a story's choices) under its text, a full line each.
+	aref answers;
+	if (TouchLib_Count(game, "answers") > 0) makearef(answers, TouchReading.answers);
+	for (int k = 0; k < TouchLib_Count(game, "answers"); k++)
+	{
+		aref other = TouchLib_Item(game, "answers", k);
+		TouchReading_Button(answers, other, "answer-" + GetAttributeName(other), "secondary", "", "");
+	}
 	UiOn("header-back", "");
 }
 
@@ -180,5 +211,13 @@ void TouchReading_Tap()
 		if (sti(game.decline.can)) TouchAdpReading_Decline(ui);
 		return;
 	}
+	if (id == "turn-back" || id == "turn-next")
+	{
+		int step = 1;
+		if (id == "turn-back") step = -1;
+		TouchAdpReading_Turn(ui, step);
+		return;
+	}
+	if (TouchLib_StartsWith(id, "answer-")) { TouchAdpReading_Answer(ui, TouchLib_Cut(id, 7, strlen(id))); return; }
 	if (sti(game.accept.can)) TouchAdpReading_Accept(ui);
 }

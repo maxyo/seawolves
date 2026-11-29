@@ -1,0 +1,192 @@
+{
+ "$comment": "Caribbean Legend's ship_trait window (fixture game-cl: node ids only; every text a placeholder).",
+ "fixture": "game-cl",
+ "cases": [
+  {
+   "name": "the trait card: the window's texts, its switch, its answers; a step sends the game's arrow",
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 1,
+    "screenRevision": 5,
+    "screen": "change_ship_trait",
+    "widgets": [
+     {
+      "node": "FADER",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 29,
+        "imageRevision": 29,
+        "source": {
+         "group": "fader",
+         "image": "fader",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "INFO_CAPTION",
+      "type": "text",
+      "label": "xxxxxxx xxxxx xxxxxxx",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "SHIP_SPEC",
+      "type": "text",
+      "label": "xxx xxxxxxx: xxxxxx",
+      "index": -1
+     },
+     {
+      "node": "TRAIT_CAPTION",
+      "type": "text",
+      "label": "xxxxxxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "TRAIT_ICON_BACKGROUND",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 30,
+        "imageRevision": 30,
+        "source": {
+         "group": "PERKS_SHIPS",
+         "image": "background",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TRAIT_ICON",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 33,
+        "imageRevision": 33,
+        "source": {
+         "group": "PERKS_SHIPS",
+         "image": "trait22",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TRAIT_ICON_BORDER",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 32,
+        "imageRevision": 32,
+        "source": {
+         "group": "PERKS_SHIPS",
+         "image": "border",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TRAIT_DESC",
+      "type": "text",
+      "label": "xx xxxxxxx xxxxxxxxx xxxxxx xxxxx xx xxxxxxx xxxxxxxxxx x xxxxxxxxxxxxxx xxxxx. xxxxxxxxxx xxxxxxx xxxxxxxxx xxxxxxxxxxxxxxx xxxxxxxxx xxxxxxx x xxxxxxx. xxxxxxxx xxxxxxxxxxxxxx xxxxxxx xx xxxxxxxxxx x xxxxxxxx xxxxxxxxxx, xxxxxx xxxxxxxxxxx x xxxxxxx x xxxxxx.",
+      "index": -1
+     },
+     {
+      "node": "TRAIT_CHANGE_LEFT",
+      "type": "button",
+      "label": "‹",
+      "index": -1
+     },
+     {
+      "node": "TRAIT_CHANGE_RIGHT",
+      "type": "button",
+      "label": "›",
+      "index": -1
+     },
+     {
+      "node": "TRAIT_DESC2",
+      "type": "text",
+      "label": "xxxxxxxxxxxxxx xxxxxxx: 5–15%.\nxxxxxxxxxxxxxx xxxxxxx: 12% (xxxxx xx xxxxxxxxxxxxxxxxx).",
+      "index": -1
+     },
+     {
+      "node": "B_OK",
+      "type": "button",
+      "label": "xxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "B_CANCEL",
+      "type": "button",
+      "label": "xxxxxx",
+      "index": -1
+     }
+    ]
+   },
+   "events": [
+    [
+     "turn-next",
+     "click",
+     ""
+    ],
+    [
+     "turn-back",
+     "click",
+     ""
+    ]
+   ],
+   "capability": "ship_trait",
+   "folder": "reading",
+   "props": {
+    "actions": [
+     {
+      "busy": false,
+      "disabled": false,
+      "id": "cancel",
+      "label": "xxxxxx",
+      "reason": "",
+      "variant": "quiet"
+     },
+     {
+      "busy": false,
+      "disabled": false,
+      "id": "ok",
+      "label": "xxxxxxx",
+      "reason": "",
+      "variant": "primary"
+     }
+    ],
+    "icon": "ship",
+    "mode": "card",
+    "text": "xxx xxxxxxx: xxxxxx\nxxxxxxxxxxx\nxx xxxxxxx xxxxxxxxx xxxxxx xxxxx xx xxxxxxx xxxxxxxxxx x xxxxxxxxxxxxxx xxxxx. xxxxxxxxxx xxxxxxx xxxxxxxxx xxxxxxxxxxxxxxx xxxxxxxxx xxxxxxx x xxxxxxx. xxxxxxxx xxxxxxxxxxxxxx xxxxxxx xx xxxxxxxxxx x xxxxxxxx xxxxxxxxxx, xxxxxx xxxxxxxxxxx x xxxxxxx x xxxxxx.\nxxxxxxxxxxxxxx xxxxxxx: 5–15%.\nxxxxxxxxxxxxxx xxxxxxx: 12% (xxxxx xx xxxxxxxxxxxxxxxxx).",
+    "title": "xxxxxxx xxxxx xxxxxxx",
+    "turn": {
+     "back": true,
+     "next": true
+    }
+   },
+   "modals": [
+    "card cancel"
+   ],
+   "calls": [
+    "send TRAIT_CHANGE_RIGHT press ",
+    "send TRAIT_CHANGE_LEFT press "
+   ]
+  }
+ ]
+}

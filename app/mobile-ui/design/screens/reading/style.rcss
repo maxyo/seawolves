@@ -14,3 +14,7 @@ s-reading .rd-page { flex: 1 1 0; min-width: 0; height: 100%; }
 s-reading .rd-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 16dp 22dp; }
 s-reading .rd-page-text { font-size: 18dp; line-height: 1.5; color: @{color.ink}; white-space: pre-line; }
 s-reading .rd-check { flex: 0 1 auto; min-width: 0; }
+/* a card's ‹ › switch: through what the window offers (a ship's traits), centred under its text */
+s-reading .rd-turn { display: flex; flex-direction: row; justify-content: center; gap: @{space.lg}dp; }
+/* a page's further answers: one under the other, the width of the text */
+s-reading .rd-answers { display: flex; flex-direction: column; gap: @{space.sm}dp; margin-top: @{space.lg}dp; }

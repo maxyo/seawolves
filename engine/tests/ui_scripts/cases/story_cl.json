@@ -1,0 +1,178 @@
+{
+ "$comment": "Caribbean Legend's story window (fixture game-cl: node ids only; every text a placeholder).",
+ "fixture": "game-cl",
+ "cases": [
+  {
+   "name": "the story page: its text without its padding, its choices; an offered choice presses the game's button",
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 1,
+    "screenRevision": 10,
+    "screen": "story_frame",
+    "widgets": [
+     {
+      "node": "FADER",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 38,
+        "imageRevision": 38,
+        "source": {
+         "group": "fader",
+         "image": "fader",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "STORY_TITLE",
+      "type": "text",
+      "label": "xxxxx xxxx",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "HELP",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 39,
+        "imageRevision": 39,
+        "source": {
+         "group": "HELP_ICONS",
+         "image": "HelpLight",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "STORY_ICON_BG",
+      "type": "image",
+      "index": -1,
+      "enabled": false,
+      "images": [
+       {
+        "handle": 40,
+        "imageRevision": 40,
+        "source": {
+         "group": "BIG_BARS",
+         "image": "pointer",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "STORY_LOGS",
+      "type": "text",
+      "label": "~~~~~~~~~~~~~~~~~~~~~~~xxxxxxx xxxxxxxxxxxx xxxx xxxxxx, xxxxxxxxxx xxxxxxx xxxxx. x xxx xxxxx xxxxx xxxxxxxxxx xxxxxxxxxxxxxxxx, x xxxx x xxxxxx xxxx xxx xxxxxxx xxxxxxx xxxxxxx xxxxxxxxxxxxx xxxxxxxx xx xxx.\n~~~~~~~~~~~~~~~~~~~~~~~ xxxxxxxxxxxxx xxxxx xxxxxxxx xxxxxxxxxxxx x xxxxxxxxxxxxx xxxxxxxx, x xxxxxx xxxxxxx xxxxxxxx xxxxxx x xxxxxx, xxxxxxxxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxx.\n~~~~~~~~~~~~~~~~~~~~~~~xxxxxxxxx xxx xxxxxx xxxxx xxxxx xxxxxxxx xxxxxxx xxxxxxxx xxxxxxxx xx-xx xxxxxxxx xxxxxxxxx xxxxxxx. xxxx x xxxxxxxx xx xxxxxxxxxx xx xxxxxxxxx xxxxxxxxxxx, x xxxxxxx xxxxxxx xxxxx xxxxxxxxxxxxx xxxx. xxxx xxx xxx xxxxxxxxxxxx xxxxxxxxx, xx x xxxx xxxx xxxxxxxx xxxxxx xxxxxxx xxxxxx xxxxxx.\n~~~~~~~~~~~~~~~~~~~~~~~x xxxxx xxx xxxxxx xxxxx xxxxxx xxxxxxxx xxxxxxx xx xxxxxxxx, x xx xxxxxx xxxxxxxxxx xxxx x xxx, xxx xxxxxxxxx xxxxxxx xxxx xx xxxxx xxxx x xxxxxx. xxx xxxxx xxxxxx xxx xxxxxxx xxxxxxxxxxx xxxxxxxxxxxxx: xxxxxxx xx xxxxx xxxxxxx x xxxxxx x xxxxxxxx xxxxxxx xxxxxx, xxxxx xxxxxxxxxx, xxx xx xxxxxx xx xx xxxxxx x xxxxxxxx x xxxxxx-xx xxxxxxxxxxxx xxxxxxx, x x xxxxx xxxxxx xxxxxxxxx, xxx xx xxxxx xxxxxxx. xxxxxx xxx xxx xxx — xxx xx xxxxx. x xxxxxx xxxxx xxxxx, xxxxxxx xxxxx x xxxx, xxxx xx xxxxxx x xxxxx xxxxxxxx.\n~~~~~~~~~~~~~~~~~~~~~~~x xxxxxx xxxxxx xx xxxxxxx xxxxxxxxx xxxxx-xx xxxxx xxxxxxxx xxxxxxxxx. xxxxxx xxxxxx xxxx xxxxxx xxxxxxxxx xxxxxxxxxxx – xxxxxxx xxxxxxxxx xxxxxxx xxxxx xxxxxxxx, xxxxxxx xxxxxx, x xxxxx xxxxxxxxxxxx xxx xxxxxx, xxx xxxxxxx xx xxxxxxx xxx xxxxx xxxxxxx xxxxxxxx xxxxxxxxxx.\n~~~~~~~~~~~~~~~~~~~~~~~ xxxxxxxxxxx xxxxxxx xxxxxxxxxxxxxxxxx xxxxxxx, xx xxxxxxxxxx xxxxxxxx xxxxxxxx x xxxx xxxx xxxxxxxxxxxx xxxxxxxx.~~~~~~~~~~~~~~~~~~~~~~~",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "REACTIONS_TITLE",
+      "type": "text",
+      "label": "xxxxxxx",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "BUTTON1",
+      "type": "button",
+      "label": "~~~~~~~~~~~~~~~~~~~~xxxxxx, xxxxxx xxxxx xx xxxxxx?",
+      "index": -1,
+      "enabled": false
+     },
+     {
+      "node": "BUTTON2",
+      "type": "button",
+      "label": "~~~~~~~~~~~~~~~~~~~~xx xxxxxx xxxxxxx xxxxxx!",
+      "index": -1,
+      "enabled": false
+     },
+     {
+      "node": "BUTTON3",
+      "type": "button",
+      "label": "~~~~~~~~~~~~~~~~~~~~x xxxx xxx xxxxxxxxx xxxxxxxxx",
+      "index": -1,
+      "enabled": false
+     },
+     {
+      "node": "ACTIONS_TITLE",
+      "type": "text",
+      "label": "xxxxxxx",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "BUTTON4",
+      "type": "button",
+      "label": "~~~~~~~~~~~~~~~~~~~~xxxxxxxxx",
+      "index": -1
+     }
+    ]
+   },
+   "events": [
+    [
+     "answer-a3",
+     "click",
+     ""
+    ]
+   ],
+   "capability": "story",
+   "folder": "reading",
+   "props": {
+    "actions": [],
+    "answers": [
+     {
+      "busy": false,
+      "disabled": true,
+      "id": "answer-a0",
+      "label": "xxxxxx, xxxxxx xxxxx xx xxxxxx?",
+      "reason": "",
+      "variant": "secondary"
+     },
+     {
+      "busy": false,
+      "disabled": true,
+      "id": "answer-a1",
+      "label": "xx xxxxxx xxxxxxx xxxxxx!",
+      "reason": "",
+      "variant": "secondary"
+     },
+     {
+      "busy": false,
+      "disabled": true,
+      "id": "answer-a2",
+      "label": "x xxxx xxx xxxxxxxxx xxxxxxxxx",
+      "reason": "",
+      "variant": "secondary"
+     },
+     {
+      "busy": false,
+      "disabled": false,
+      "id": "answer-a3",
+      "label": "xxxxxxxxx",
+      "reason": "",
+      "variant": "secondary"
+     }
+    ],
+    "icon": "",
+    "mode": "page",
+    "text": "xxxxxxx xxxxxxxxxxxx xxxx xxxxxx, xxxxxxxxxx xxxxxxx xxxxx. x xxx xxxxx xxxxx xxxxxxxxxx xxxxxxxxxxxxxxxx, x xxxx x xxxxxx xxxx xxx xxxxxxx xxxxxxx xxxxxxx xxxxxxxxxxxxx xxxxxxxx xx xxx.\n xxxxxxxxxxxxx xxxxx xxxxxxxx xxxxxxxxxxxx x xxxxxxxxxxxxx xxxxxxxx, x xxxxxx xxxxxxx xxxxxxxx xxxxxx x xxxxxx, xxxxxxxxxxxxxxxx xxxxxxxxxx xxxxxxxxxx xxxxx.\nxxxxxxxxx xxx xxxxxx xxxxx xxxxx xxxxxxxx xxxxxxx xxxxxxxx xxxxxxxx xx-xx xxxxxxxx xxxxxxxxx xxxxxxx. xxxx x xxxxxxxx xx xxxxxxxxxx xx xxxxxxxxx xxxxxxxxxxx, x xxxxxxx xxxxxxx xxxxx xxxxxxxxxxxxx xxxx. xxxx xxx xxx xxxxxxxxxxxx xxxxxxxxx, xx x xxxx xxxx xxxxxxxx xxxxxx xxxxxxx xxxxxx xxxxxx.\nx xxxxx xxx xxxxxx xxxxx xxxxxx xxxxxxxx xxxxxxx xx xxxxxxxx, x xx xxxxxx xxxxxxxxxx xxxx x xxx, xxx xxxxxxxxx xxxxxxx xxxx xx xxxxx xxxx x xxxxxx. xxx xxxxx xxxxxx xxx xxxxxxx xxxxxxxxxxx xxxxxxxxxxxxx: xxxxxxx xx xxxxx xxxxxxx x xxxxxx x xxxxxxxx xxxxxxx xxxxxx, xxxxx xxxxxxxxxx, xxx xx xxxxxx xx xx xxxxxx x xxxxxxxx x xxxxxx-xx xxxxxxxxxxxx xxxxxxx, x x xxxxx xxxxxx xxxxxxxxx, xxx xx xxxxx xxxxxxx. xxxxxx xxx xxx xxx — xxx xx xxxxx. x xxxxxx xxxxx xxxxx, xxxxxxx xxxxx x xxxx, xxxx xx xxxxxx x xxxxx xxxxxxxx.\nx xxxxxx xxxxxx xx xxxxxxx xxxxxxxxx xxxxx-xx xxxxx xxxxxxxx xxxxxxxxx. xxxxxx xxxxxx xxxx xxxxxx xxxxxxxxx xxxxxxxxxxx – xxxxxxx xxxxxxxxx xxxxxxx xxxxx xxxxxxxx, xxxxxxx xxxxxx, x xxxxx xxxxxxxxxxxx xxx xxxxxx, xxx xxxxxxx xx xxxxxxx xxx xxxxx xxxxxxx xxxxxxxx xxxxxxxxxx.\n xxxxxxxxxxx xxxxxxx xxxxxxxxxxxxxxxxx xxxxxxx, xx xxxxxxxxxx xxxxxxxx xxxxxxxx x xxxx xxxx xxxxxxxxxxxx xxxxxxxx.",
+    "title": "xxxxx xxxx"
+   },
+   "modals": [],
+   "calls": [
+    "send BUTTON4 press "
+   ]
+  }
+ ]
+}

@@ -1205,6 +1205,15 @@ TEST_CASE("the menus' script gives the pack screens the props and actions of the
     CheckCases("game-over", "menu_cl");
 }
 
+TEST_CASE("Caribbean Legend's own reading and exchange windows give the pack screens the props and actions of the "
+          "recorded models")
+{
+    CheckCases("reading", "ship_trait_cl", "ship_trait");
+    CheckCases("reading", "card_wages_cl", "card_wages");
+    CheckCases("reading", "story_cl", "story");
+    CheckCases("trade", "trade_exchange_cl", "trade_exchange");
+}
+
 TEST_CASE("the colonies book's script gives the pack screen the props and actions of the recorded models")
 {
     CheckCases("colonies", "colonies_cl");

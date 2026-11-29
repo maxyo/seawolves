@@ -1193,6 +1193,38 @@
       ]
     },
     {
+      "file": "interface/touch/lineages/cl/trade.c", "set": "caribbean_legend", "uses": ["adapter:trade"],
+      "binds": [
+        {
+          "capability": "trade_exchange",
+          "interface": "items_exchange",
+          "nodes": [
+            "@goods-head", ["TABLE_LIST2", "choice|table"], ["CHARACTERS_SCROLL", "choice"], ["TABBTN_*", "image|button"],
+            ["TABSTR_*", "text"], ["STORECAPTION", "text"], ["CHARACTER_NAME", "text"], ["OTHER_NAME", "text"],
+            ["MAIN_CHARACTER_WEIGHT", "text"], ["OTHER_WEIGHT", "text"], ["LEFTSCROLLBUTTON", "button"],
+            ["RIGHTSCROLLBUTTON", "button"], ["GETALL_BUTTON", "button"], ["MAIN_CHARACTER_TABLE_CAPTION", "text"],
+            ["OTHER_TABLE_CAPTION", "text"], ["INFO_CAPTION", "text"], ["INFO_ITEMS_TEXT", "text"],
+            ["ITEM_WEIGHT_VALUE", "text"], ["KEY_STRS", "text"], "@qty-window"
+          ],
+          "data": {
+            "own": 2, "other": -1, "name": 0, "buy": -1, "sell": -1, "pack": -1, "packWeight": -1, "items": true,
+            "goods": false, "pieces": false, "types": false, "owners": "CHARACTERS_SCROLL",
+            "second": {"node": "TABLE_LIST2", "own": -1, "other": 2, "name": 0, "buy": -1, "sell": -1, "pack": -1, "packWeight": -1}
+          }
+        }
+      ],
+      "screens": [
+        {
+          "capability": "trade_exchange",
+          "component": "s-trade",
+          "look": {
+            "title": "trade.exchange", "small": true, "quick": true, "carryIcon": "weight", "baseIcon": "chest",
+            "ownCaption": "", "ownIcon": "", "otherCaption": "", "otherIcon": ""
+          }
+        }
+      ]
+    },
+    {
       "file": "interface/touch/lineages/cl/reading.c",
       "set": "caribbean_legend",
       "uses": ["adapter:reading"],
@@ -1207,6 +1239,44 @@
           "data": {"title": "TITLE", "amount": "", "picture": "", "check": "TUTORIAL_CHECKBOX"}
         },
         {
+          "capability": "ship_trait", "interface": "change_ship_trait",
+          "nodes": [
+            ["INFO_CAPTION", "text", true], ["SHIP_SPEC", "text"], ["TRAIT_CAPTION", "text"], ["TRAIT_DESC", "text"],
+            ["TRAIT_DESC2", "text"], ["TRAIT_CHANGE_LEFT", "button"], ["TRAIT_CHANGE_RIGHT", "button"], ["B_OK", "button"],
+            ["B_CANCEL", "button"], ["TRAIT_ICON", "image"], ["TRAIT_ICON_BACKGROUND", "image"],
+            ["TRAIT_ICON_BORDER", "image"], ["FADER", "image"]
+          ],
+          "data": {
+            "title": "INFO_CAPTION", "amount": "", "picture": "", "lines": "SHIP_SPEC TRAIT_CAPTION TRAIT_DESC TRAIT_DESC2",
+            "turn": {"back": "TRAIT_CHANGE_LEFT", "next": "TRAIT_CHANGE_RIGHT"}
+          }
+        },
+        {
+          "capability": "card_wages", "interface": "salary",
+          "nodes": [
+            ["TITLE", "heading|text", true], ["TEXT_INFO", "text"], ["TEXT_OVERALL", "text"], ["TEXT_CURRENT_MONEY", "text"],
+            ["TABLE_BUDGET", "choice|table"], ["KEY_STRS", "text"], ["BUTTON1", "button"], ["BUTTON2", "button"],
+            ["BUTTON3", "button"], ["FADER", "image"], ["HELP", "image"], ["STAMP", "image"], ["STORY_ICON", "image"],
+            ["STORY_ICON_BG", "image"]
+          ],
+          "data": {
+            "title": "TITLE", "amount": "", "picture": "", "lines": "TEXT_INFO TEXT_OVERALL",
+            "facts": {"node": "TABLE_BUDGET", "label": 2}, "answers": "BUTTON1 BUTTON2 BUTTON3"
+          }
+        },
+        {
+          "capability": "story", "interface": "story_frame",
+          "nodes": [
+            ["STORY_TITLE", "text", true], ["STORY_LOGS", "text"], ["REACTIONS_TITLE", "text"], ["ACTIONS_TITLE", "text"],
+            ["BUTTON*", "button"], ["FADER", "image"], ["HELP", "image"], ["STORY_ICON", "image"], ["STORY_ICON_BG", "image"],
+            ["KEY_STRS", "text"], ["KEY_BTNS", "image"]
+          ],
+          "data": {
+            "title": "STORY_TITLE", "amount": "", "picture": "", "lines": "STORY_LOGS", "pad": "~",
+            "answers": "BUTTON1 BUTTON2 BUTTON3 BUTTON4 BUTTON5 BUTTON6"
+          }
+        },
+        {
           "capability": "message", "interface": "message",
           "nodes": [["INFO_TEXT", "text", true], ["B_OK", "button"]],
           "data": {"title": "", "amount": "", "picture": ""}
@@ -1214,7 +1284,15 @@
       ],
       "screens": [
         {"capability": "lesson", "component": "s-reading", "look": {"mode": "page"}},
-        {"capability": "message", "component": "s-reading", "look": {"mode": "page"}}
+        {"capability": "message", "component": "s-reading", "look": {"mode": "page"}},
+        {"capability": "story", "component": "s-reading", "look": {"mode": "page"}},
+        {
+          "capability": "ship_trait", "component": "s-reading",
+          "look": {
+            "mode": "card", "icon": "ship", "decline": "quiet", "acceptLabel": "", "declineLabel": "", "acceptRefused": "",
+            "declineRefused": "", "aside": true
+          }
+        }
       ]
     },
     {

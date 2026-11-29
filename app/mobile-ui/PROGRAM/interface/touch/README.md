@@ -235,7 +235,8 @@ actions; a window with nothing to show says so.
 Look here before writing one; a helper earns its place with three sites (or two large ones), takes data (node names,
 keys), not flags that switch behaviours, and computes nothing the game computes.
 - `lib/text.c`: `TouchLib_Newline`, `Cut`, `StartsWith`, `EndsWith`, `Trim`, `AfterColon`, `Figure` (a caption's
-  label and value), `FindDigit`, `Thousands`, `FillTwo`, `Counted` (a count with its word).
+  label and value), `FindDigit`, `Thousands`, `FillTwo`, `Counted` (a count with its word), `Unpad` (the padding marks
+  a game starts its lines with).
 - `lib/hud.c`: `TouchLib_Reading` (a prop as a reading), `TouchLib_TimeScale` (the time acceleration button).
 - `lib/list.c`: entries (`Add`, `Count`, `Item`, `Selected`, `Find` (by a field's value), `Current`: of a list the game always marks one of,
   `Order`, `TapIndex`, `Copy`: a sub-object when it is there), list heads (`Column`, `SortTap`, `Filter`), `Fact`, `Stat`, buttons (`Button`: one the adapter offers,
