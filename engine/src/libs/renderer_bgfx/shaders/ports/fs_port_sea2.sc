@@ -262,19 +262,22 @@ float seaShoreNoise(vec2 position)
                mix(seaShoreHash(cell + vec2(0.0, 1.0)), seaShoreHash(cell + vec2(1.0, 1.0)), s.x), s.y);
 }
 
-// The lace pattern (s_seaLace's red), or where the game has none its product of two noises.
-float seaShoreLace(vec2 uv)
+// The lace pattern (s_seaLace's red), or where the game has none its product of two noises. The footprint comes from
+// the place's own change across the pixel (`dx`, `dy`): the pattern's place jumps with the trail's age and cycle, whose
+// implicit derivatives would pick a mip that averages the lace's thin strands into grey blotches.
+float seaShoreLace(vec2 uv, vec2 dx, vec2 dy)
 {
     if (u_psc[25].w > 0.5)
-        return texture2D(s_seaLace, uv).r;
+        return texture2DGrad(s_seaLace, uv, dx, dy).r;
     return seaShoreNoise(uv * 7.0) * seaShoreNoise(uv * 15.0 + vec2(3.2, 1.7));
 }
 
 // The foam of a place's surf, as the game's engine draws it: a lace born behind each breaking wave that drifts
 // shoreward, erodes and dies within its lifetime, and a front of foam on the crest, in a band of the surf's profile
-// depth, faded by a slow variation and broken by a noise. `at` metres from the surf map's centre, `band` and `wave` the
-// vertex's surf inputs (sea_surface.sh seaShoreFoamInputs); `height` the foam's relief. Returns its opacity.
-float seaShoreFoam(vec2 at, vec4 band, vec2 wave, out float height)
+// depth, faded by a slow variation and broken by a noise. `at` metres from the surf map's centre (`atDx`, `atDy` its
+// change across the pixel), `band` and `wave` the vertex's surf inputs (sea_surface.sh seaShoreFoamInputs); `height`
+// the foam's relief. Returns its opacity.
+float seaShoreFoam(vec2 at, vec2 atDx, vec2 atDy, vec4 band, vec2 wave, out float height)
 {
     height = 0.0;
     vec4 lace = u_psc[17], trail = u_psc[18], zone = u_psc[19], placement = u_psc[20], front = u_psc[21];
@@ -310,8 +313,10 @@ float seaShoreFoam(vec2 at, vec4 band, vec2 wave, out float height)
         float cycle = floor(phase / SEA_TWO_PI) + turns;
         vec2 uv = (at - dir * trail.z * age + distortion * trail.w) / size + fract(cycle * vec2(0.173, 0.317));
         vec2 detail = vec2(0.8 * uv.x - 0.6 * uv.y, 0.6 * uv.x + 0.8 * uv.y) * 2.13 + vec2(0.37, 0.61);
-        float large = seaShoreLace(uv);
-        float pattern = large * mix(0.82, 1.0, seaShoreLace(detail));
+        vec2 dx = atDx / size, dy = atDy / size;
+        float large = seaShoreLace(uv, dx, dy);
+        float pattern = large * mix(0.82, 1.0, seaShoreLace(detail, vec2(0.8 * dx.x - 0.6 * dx.y, 0.6 * dx.x + 0.8 * dx.y) * 2.13,
+                                                           vec2(0.8 * dy.x - 0.6 * dy.y, 0.6 * dy.x + 0.8 * dy.y) * 2.13));
         float erosion = lace.y * 0.4 + smoothstep(0.15, 1.0, progress) * 0.26;
         laceCover = min(lace.x, 1.0) * birth * decay * smoothstep(erosion, erosion + max(lace.z * 0.04, 0.0001), pattern) *
                     (1.0 - exp(-lace.x * 3.0 * pattern));
@@ -332,7 +337,7 @@ float seaShoreFoam(vec2 at, vec4 band, vec2 wave, out float height)
             float frontCycle = floor((shifted + SEA_PI) / SEA_TWO_PI) + turns;
             vec2 uv = (at - dir * front.w * frontAge + distortion * trail.w) / frontSize +
                       fract(frontCycle * vec2(0.271, 0.613));
-            float pattern = texture2D(s_tex0, uv).r;
+            float pattern = texture2DGrad(s_tex0, uv, atDx / frontSize, atDy / frontSize).r;
             frontCover = mask * smoothstep(0.025, 0.35, pattern) * (1.0 - exp(-front.x * 3.0 * pattern));
             height = mix(height, pattern, frontCover);
         }
@@ -557,7 +562,8 @@ void main()
         // The surf's foam outside the calm strips (v_texcoord0.w), lit by its relief; its cover roughens the water as
         // the whitecaps' does.
         float shoreHeight;
-        float shore = seaShoreFoam(v_normal.zw, v_position, v_normal.xy, shoreHeight) * v_texcoord0.w;
+        float shore = seaShoreFoam(v_normal.zw, dFdx(v_normal.zw), dFdy(v_normal.zw), v_position, v_normal.xy, shoreHeight) *
+                      v_texcoord0.w;
         vec3 breaker = u_psc[24].rgb;
         if (u_psc[20].w != 0.0)
             breaker *= seaShoreFoamLight(n, vec3(v_texcoord4.z, v_fog.w, v_texcoord4.w), shoreHeight);

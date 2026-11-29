@@ -348,6 +348,9 @@ void SEA::UpdateShore()
             shoreFoam_ = *fft_->shore_foam;
             for (const std::string &name : storm::scene_data::OverrideShoreFoam(*shoreFoam_, scene.surf->profile.shore_foam))
                 spdlog::error("sea: the surf map's shoreFoam key '{}' is no surf foam setting: left out", name);
+            // The surf profile's foam scales the lace's and the front's intensity (that engine's upload of the shore foam).
+            shoreFoam_->intensity *= scene.surf->profile.foam;
+            shoreFoam_->front_intensity *= scene.surf->profile.foam;
         }
     }
     driver_.SetShore(shore_);
