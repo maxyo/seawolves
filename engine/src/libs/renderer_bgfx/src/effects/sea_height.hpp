@@ -25,12 +25,9 @@ class SeaHeight
   public:
     static constexpr uint16_t kSize = 256;
     static constexpr float kSide = 64.0f; // metres the square spans, centred on the camera
-    // Grid points along a side (0.56 m apart over the square and its margins): the waves' run up a beach, not the
-    // finest cascade's ripples; each point runs the sea's whole vertex surface code.
+    // Grid points along a side (0.5 m apart): the waves' run up a beach, not the finest cascade's ripples; each point
+    // runs the sea's whole vertex surface code up to four times (vs_sea_height.sc).
     static constexpr uint16_t kGrid = 129;
-    // Metres beyond the square the grid reaches, so water pushed in by the choppy displacement (at most ~3 m in a
-    // storm's crests) still covers its edge.
-    static constexpr float kMargin = 4.0f;
 
     SeaHeight() = default;
     SeaHeight(const SeaHeight &) = delete;
@@ -46,7 +43,7 @@ class SeaHeight
   private:
     bool Create();
 
-    bgfx::TextureHandle texture_ = BGFX_INVALID_HANDLE, depth_ = BGFX_INVALID_HANDLE;
+    bgfx::TextureHandle texture_ = BGFX_INVALID_HANDLE;
     float origin_x_ = 0.0f, origin_z_ = 0.0f; // the square drawn in frame_
     bgfx::FrameBufferHandle frame_buffer_ = BGFX_INVALID_HANDLE;
     bgfx::VertexBufferHandle vertices_ = BGFX_INVALID_HANDLE;
