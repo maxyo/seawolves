@@ -716,8 +716,16 @@ Player *Player::FindAttackCharacter()
     auto isFgt = false;
     const auto isEnemy = false;
     auto enemyCos = -1.0f;
-    const auto cdx = sinf(ay);
-    const auto cdz = cosf(ay);
+    float yaw = ay;
+    if (FightsByNewerModel())
+    {
+        glm::vec3 camPos, camAng;
+        float perspective;
+        location->GetRS()->GetCamera(camPos, camAng, perspective);
+        yaw = camAng.y;
+    }
+    const auto cdx = sinf(yaw);
+    const auto cdz = cosf(yaw);
     int32_t j = -1;
     for (size_t i = 0; i < fndCharacter.size(); i++)
     {

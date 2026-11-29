@@ -359,6 +359,11 @@ class Character : public Entity
     void Hit(FightAction type, storm::location::BlockBreak breakKind = storm::location::BlockBreak::front);
     // The stun icon's visibility over the bar, 0 when none (hit_stun.hpp)
     float StunIcon() const;
+    // In the fight stance between two fight actions: the newer bars and marks follow the player's target only then.
+    bool BetweenFightActions() const
+    {
+        return fgtCurType == fgt_none && !priorityAction.name;
+    }
     // Shot
     void Fire();
     // Check if the gun is loaded
@@ -773,8 +778,9 @@ class Character : public Entity
     // scripts give them, the clip follows the kind of the strike that broke the block
     ActionCharacter blockBreaks[storm::location::kBlockBreaks][4];
     int32_t numBlockBreaks[storm::location::kBlockBreaks] = {};
-    // The grouped broken-block clips mark Caribbean Legend's fight model, which locks and stuns hit reactions.
-    bool UsesHitStun() const
+    // The grouped broken-block clips mark Caribbean Legend's fight model: hit reactions lock and stun, the player
+    // aims where the camera looks.
+    bool FightsByNewerModel() const
     {
         return numBlockBreaks[static_cast<size_t>(storm::location::BlockBreak::front)] > 0;
     }

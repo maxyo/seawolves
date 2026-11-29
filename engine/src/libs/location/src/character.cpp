@@ -1832,7 +1832,7 @@ void Character::Hit(FightAction type, storm::location::BlockBreak breakKind)
                   fgt_hit_round == static_cast<int32_t>(storm::location::HitKind::round) &&
                   fgt_hit_fire == static_cast<int32_t>(storm::location::HitKind::fire) &&
                   fgt_blockbreak == static_cast<int32_t>(storm::location::HitKind::blockBreak));
-    if (UsesHitStun() && !hitStun.Take(type, fgtCurType == fgt_block || fgtCurType == fgt_blockhit))
+    if (FightsByNewerModel() && !hitStun.Take(type, fgtCurType == fgt_block || fgtCurType == fgt_blockhit))
         return;
     isNFHit = false;
     {
@@ -1929,7 +1929,7 @@ void Character::Hit(FightAction type, storm::location::BlockBreak breakKind)
 
 float Character::StunIcon() const
 {
-    return UsesHitStun() ? hitStun.Icon() : 0.0f;
+    return FightsByNewerModel() ? hitStun.Icon() : 0.0f;
 }
 
 // Shot

@@ -488,7 +488,9 @@ void Location::Realize(uint32_t delta_time)
     if (overheadHud.Active() || overheadHud.MarksActive())
     {
         auto *const player = static_cast<Player *>(supervisor.player);
-        target = player && player->IsFight() && !player->IsDead() ? player->FindAttackCharacter() : nullptr;
+        target = player && player->IsFight() && !player->IsDead() && player->BetweenFightActions()
+                     ? player->FindAttackCharacter()
+                     : nullptr;
     }
     if (overheadHud.Active())
         overheadHud.Draw(*this, bDrawBars, target);
