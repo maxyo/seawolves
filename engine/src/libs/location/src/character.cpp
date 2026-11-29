@@ -937,6 +937,7 @@ uint32_t Character::AttributeChanged(ATTRIBUTES *apnt)
         stsUpRunBack.ChangeName(apnt->GetAttribute("stsUpRunBack"));
         stsDownRunBack.ChangeName(apnt->GetAttribute("stsDownRunBack"));
         swim.ChangeName(apnt->GetAttribute("swim"));
+        swimSprint.ChangeName(apnt->GetAttribute("swim_sprint"));
         nfhit.ChangeName(apnt->GetAttribute("HitNoFight"));
         // Reading turn actions
         actionTurnL.ChangeName(apnt->GetAttribute("turnLeft"));
@@ -3895,6 +3896,7 @@ void Character::UpdateActionsData()
     UpdateActionMoveData(stsUpRunBack, a);
     UpdateActionMoveData(stsDownRunBack, a);
     UpdateActionMoveData(swim, a);
+    UpdateActionMoveData(swimSprint, a);
     UpdateActionMoveData(fall, a);
     UpdateActionMoveData(fall_land, a);
     UpdateActionMoveData(fall_water, a);
@@ -4191,10 +4193,9 @@ void Character::UpdateAnimation()
     }
     else if (isSwim)
     {
-        if (!SetAction(swim.name, swim.tblend, swim.speed, swim.turnspd))
-        {
-            core.Trace("Character animation: not set priority action: \"%s\"", swim.name);
-        }
+        const ActionMove &clip = SwimSprinting() ? swimSprint : swim;
+        if (!SetAction(clip.name, clip.tblend, clip.speed, clip.turnspd))
+            core.Trace("Character animation: not set swim action: \"%s\"", clip.name);
         curMove = nullptr;
         stride.reset();
         fgtCurType = fgtSetType = fgt_none;

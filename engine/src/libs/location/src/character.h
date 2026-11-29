@@ -282,6 +282,7 @@ class Character : public Entity
     // Sprint while wanted, if the game's energy check allows it when the sprint starts; answers whether it sprints.
     bool SetSprint(bool want);
     bool IsSprint() const;
+    bool SwimSprinting() const;
     // A fight dodge: backstep or sidestep, energy-checked (Recoil, StrafeRight, StrafeLeft).
     void Dodge(storm::location::Dodge dodge);
     // Stay
@@ -689,6 +690,7 @@ class Character : public Entity
     ActionMove stsUpRunBack;   // Run up the stairs back
     ActionMove stsDownRunBack; // Run down the stairs back
     ActionMove swim;           // Swim
+    ActionMove swimSprint;     // Swim at a sprint (the scripts' swim_sprint)
     ActionMove fall;           // Jumping off
     ActionMove fall_land;      // Jumping off, getting up on the ground
     ActionMove fall_water;     // Jumping, surfacing in water

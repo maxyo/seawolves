@@ -136,7 +136,14 @@ void Character::Dodge(storm::location::Dodge dodge)
 
 bool Character::IsSprint() const
 {
-    return directional && stride.phase != StridePhase::still && DirectionalGait(stride.dir) == Gait::sprint;
+    return SwimSprinting() ||
+           (directional && stride.phase != StridePhase::still && DirectionalGait(stride.dir) == Gait::sprint);
+}
+
+// In the water a sprint swims with the scripts' swim_sprint clip, as in CL's UpdateAnimation (0x14061f950)
+bool Character::SwimSprinting() const
+{
+    return isSwim && isMove && sprinting && !overload && swimSprint.name && swimSprint.inAnimation;
 }
 
 Gait Character::DirectionalGait(MoveDir dir) const
