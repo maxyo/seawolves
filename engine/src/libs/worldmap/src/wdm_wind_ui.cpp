@@ -1,6 +1,8 @@
 #ifdef STORM_TOUCH_UI
+#include "environment_data.hpp"
 #include "platform/android_ui.hpp"
 #include "platform/android_worldmap.hpp"
+#include "storm/environment/evaluate.hpp"
 #include <SDL2/SDL_timer.h>
 #endif
 //    Spirenkov Maxim, 2005
@@ -471,6 +473,11 @@ void WdmWindUI::LRender(VRenderer *rs)
     if (androidMoraleValid) source.morale = (morale + 1.0) * 50.0;
     if (androidFoodValid) source.foodDays = food;
     source.rumDays = rum;
+    // A game lit by its hours (time_of_day.json) has the sun's arc for its day; the others' day is their weathers'
+    // (android_worldmap_state.hpp readMapDayHours).
+    if (storm::weather::GameEnvironment())
+        source.dayHours = std::pair{static_cast<int>(storm::environment::kSunriseHour),
+                                    static_cast<int>(storm::environment::kSunsetHour)};
     source.coordinates = storm::android::scriptCaption(wdmObjects->coordinate, "worldMap");
     source.flag = wdmObjects->nationFlagIndex;
     if (auto *attributes = wdmObjects->wm->AttributesPointer)

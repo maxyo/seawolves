@@ -72,8 +72,9 @@ struct MapInstrumentFrame
     std::string island; // the island whose area the map ship sails in (worldMap.island), "" the open sea
     std::optional<double> timeScale; // the world's time scale the scripts set (x1 = 1)
     std::optional<int> foodDays, rumDays, flag, stormState;
-    std::optional<int> moonPhase;                // mapMoonPhase of the map's day
-    std::optional<std::pair<int, int>> dayHours; // mapDayHours of the game's weathers
+    std::optional<int> moonPhase; // mapMoonPhase of the map's day
+    // {dawn, dusk}: the sun's arc of a game lit by its hours, else mapDayHours of the game's weathers
+    std::optional<std::pair<int, int>> dayHours;
 };
 struct MapShipFrame
 {

@@ -68,7 +68,8 @@ inline WorldMapFrame readWorldMapFrame(const GameplayState &gameplay, bool ready
     {
         frame.instruments = worldMapHud.source;
         frame.instrumentsVisible = frame.instruments.visible;
-        frame.instruments.dayHours = readMapDayHours();
+        if (!frame.instruments.dayHours) // not the sun's arc of a game lit by its hours (WdmWindUI)
+            frame.instruments.dayHours = readMapDayHours();
         // The engine's own island of the map ship (WdmIslands::Update writes it every frame).
         auto *map = core.Entity_GetAttributeClass(frame.owner, "island");
         frame.instruments.island = map && map->HasValue() ? scriptCaption(map->GetValue(), "worldMap") : std::string{};
