@@ -1,11 +1,67 @@
 #include "token.h"
 
 #include <cctype>
+#include <charconv>
 #include <cstdio>
+#include <string>
+#include <string_view>
 
 #include "utf8.h"
 #include "string_compare.hpp"
 #include "debug-trap.h"
+
+namespace
+{
+// A backtick literal's text with C escapes processed, as Caribbean Legend's lexer: \a \b \f \n \r \t \v \\ \` \?,
+// \xHH (a byte), \uXXXX and \UXXXXXXXX (UTF-8); another escaped character is itself. A numeric escape takes its full
+// width (its number ends at a character that is no hex digit, and is 0 without digits); one that the closing quote
+// cuts ends the text there.
+std::string BacktickText(std::string_view raw)
+{
+    std::string text;
+    for (size_t at = 0; at < raw.size();)
+    {
+        if (raw[at] != '\\')
+        {
+            text += raw[at++];
+            continue;
+        }
+        if (at + 1 >= raw.size())
+            break;
+        const char escaped = raw[at + 1];
+        const size_t digits = escaped == 'x' ? 2 : escaped == 'u' ? 4 : escaped == 'U' ? 8 : 0;
+        if (digits)
+        {
+            if (at + 1 + digits >= raw.size())
+                break;
+            uint32_t value = 0;
+            std::from_chars(raw.data() + at + 2, raw.data() + at + 2 + digits, value, 16);
+            if (escaped == 'x')
+                text += static_cast<char>(value);
+            else
+            {
+                char utf8[5];
+                text.append(utf8, utf8::CodepointToUtf8(utf8, value));
+            }
+            at += 2 + digits;
+            continue;
+        }
+        switch (escaped)
+        {
+        case 'a': text += '\a'; break;
+        case 'b': text += '\b'; break;
+        case 'f': text += '\f'; break;
+        case 'n': text += '\n'; break;
+        case 'r': text += '\r'; break;
+        case 't': text += '\t'; break;
+        case 'v': text += '\v'; break;
+        default: text += escaped; break;
+        }
+        at += 2;
+    }
+    return text;
+}
+} // namespace
 
 #define DISCARD_DATABUFFER                                                                                             \
     {                                                                                                                  \
@@ -534,7 +590,7 @@ S_TOKEN_TYPE TOKEN::Get(bool bKeepData)
         eTokenType = INVALID_TOKEN;
         return eTokenType;
     case '"':
-    case '`': { // CL also quotes strings with backticks
+    case '`': { // CL also quotes strings with backticks, and only those take escapes
         const char quote = sym;
         Program += utf8::u8_inc(Program);
         pBase = Program;
@@ -543,11 +599,19 @@ S_TOKEN_TYPE TOKEN::Get(bool bKeepData)
             sym = *Program;
             if (sym == quote)
             {
-                SetNTokenData(pBase, Program - pBase);
+                if (quote == '`')
+                {
+                    const auto text = BacktickText({pBase, static_cast<size_t>(Program - pBase)});
+                    SetNTokenData(text.data(), static_cast<std::ptrdiff_t>(text.size()));
+                }
+                else
+                    SetNTokenData(pBase, Program - pBase);
                 eTokenType = STRING;
                 Program += utf8::u8_inc(Program);
                 return eTokenType;
             }
+            if (sym == '\\' && quote == '`' && Program[1] != 0)
+                Program += utf8::u8_inc(Program);
             Program += utf8::u8_inc(Program);
         } while (sym != 0);
         counter = Program - pBase;
