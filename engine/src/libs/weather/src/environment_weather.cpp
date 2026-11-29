@@ -172,9 +172,16 @@ void WEATHER::BuildTable()
     table_ = storm::environment::BuildHourTable(
         place_->hours, day_ ? &*day_ : nullptr, sea, rain, [this](const std::string &name) {
             const storm::environment::Hours *hours = data_->Rain(name);
-            if (!hours)
-                ReportOnce(name.ends_with("_sea") ? "no rain preset " + name + ": the rain's own preset lights the sea"
-                                                  : "no rain preset " + name);
+            // A rain without a sea variant lights the sea with its own preset: the game's data is made so (Caribbean
+            // Legend ships rain_1..3_sea and no rain_4_sea), not a fault.
+            if (!hours && name.ends_with("_sea"))
+            {
+                if (reported_.insert(name).second)
+                    spdlog::info("weather: rain preset {} has no sea variant: its own preset lights the sea",
+                                 name.substr(0, name.size() - 4));
+            }
+            else if (!hours)
+                ReportOnce("no rain preset " + name);
             return hours;
         });
 }
