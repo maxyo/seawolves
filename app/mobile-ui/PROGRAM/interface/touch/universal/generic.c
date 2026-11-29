@@ -735,6 +735,8 @@ void TouchGeneric_BlockView(aref view, aref acts, aref model, aref block, string
 			tabs.tabs.(t).node = item.node;
 			tabs.tabs.(t).row = item.row;
 		}
+		// More tabs than the four of a choice row (TouchGeneric_ChoiceKind) run on in rows: stretched, their captions overlap.
+		view.wrap = count > 4;
 		UiOn(first.node, "select");
 		return;
 	}

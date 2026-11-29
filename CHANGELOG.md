@@ -314,6 +314,8 @@
   флага с кнопкой «Сменить флаг» самой игры.
 - Caribbean Legend: окно навыков — общий экран персонажа: характеристики и умения с бонусами игры, способности
   выбранной группы картинками самой игры (изучение — кнопкой окна игры), офицеры отряда.
+- Окно без своего экрана с большим числом вкладок (энциклопедия Caribbean Legend — 14 разделов) переносит вкладки на
+  следующие строки: раньше их подписи наезжали друг на друга.
 
 **English**
 
@@ -635,6 +637,8 @@
   one's standing with the hero and the flag chosen, raised with the game's own button.
 - Caribbean Legend: the abilities window opens the common character screen: characteristics and skills with the game's
   bonuses, the perks of the group shown as the game's own pictures (learned through the game's window), the officers.
+- A window without a screen of its own that has many tabs (Caribbean Legend's encyclopedia: 14 categories) runs its
+  tabs on in rows: their captions used to overlap.
 
 ## 1.0.0-alpha.1 — 2026-11-26
 

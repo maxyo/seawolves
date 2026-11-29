@@ -21,6 +21,9 @@ c-tabs.look-segment.stretch { display: flex; width: 100%; align-self: auto; }
 c-tabs.look-segment .tabs-tab { height: @{spec.height.segment}dp; min-width: 56dp; justify-content: center; border-bottom-width: 0; border-left: 1dp @{color.brassLine/.45}; }
 c-tabs.look-segment .tabs-tab.first { border-left-width: 0; }
 c-tabs.look-segment.stretch .tabs-tab { flex: 1 1 0; padding: 0 8dp; }
+/* wrap: more tabs than a row holds run on in rows, each as wide as its caption, a row's filled */
+c-tabs.look-segment.wrap { display: flex; flex-wrap: wrap; width: 100%; align-self: auto; }
+c-tabs.look-segment.wrap .tabs-tab { flex: 1 0 auto; padding: 0 10dp; border-bottom: 1dp @{color.brassLine/.25}; }
 c-tabs.look-segment .tabs-tab.sel { background-color: @{color.brassGlow/.25}; }
 c-tabs.look-segment .tabs-tab.pressed { background-color: @{color.brassGlow/.34}; }
 
