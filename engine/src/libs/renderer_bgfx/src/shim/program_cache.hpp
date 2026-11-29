@@ -46,6 +46,14 @@ class ProgramCache final : public bgfx::CallbackI
     // Logs what changed since the last call (once per presented frame that loaded or stored programs).
     void log_activity();
 
+    // An effect material's program is compiled from game data at run time, the engine's own ship with it. The name
+    // its shaders are given (bgfx::setName) for `label` tells them apart: the driver's refusal of such a program is
+    // logged once and its draws are left out, the refusal of any other is bgfx's fatal error.
+    std::string name_from_game_data(const std::string &label);
+    // The backends' refusal of a program (patches/bgfx-program-parallel-link.patch, bgfx-vulkan-pipeline-cache.patch),
+    // on the render thread: true when it is made from game data and its draws are left out.
+    static bool program_refused(const char *vs, const char *fs, const char *reason);
+
     // bgfx::CallbackI
     void fatal(const char *file, uint16_t line, bgfx::Fatal::Enum code, const char *str) override;
     void traceVargs(const char *file, uint16_t line, const char *format, va_list args) override;
@@ -73,6 +81,11 @@ class ProgramCache final : public bgfx::CallbackI
         uint64_t bytes = 0;
         std::filesystem::file_time_type used{};
     };
+    struct GameDataProgram
+    {
+        std::string label;
+        bool logged = false;
+    };
     std::filesystem::path file_of(uint64_t id) const;
     void forget(uint64_t id, const char *why);
     void evict();
@@ -94,6 +107,9 @@ class ProgramCache final : public bgfx::CallbackI
     std::set<uint64_t> served_; // ids loaded this run: a later write of one means the driver rejected it
     render::ProgramCacheStats stats_{};
     render::ProgramCacheStats logged_{};
+    std::mutex game_data_mutex_;
+    std::map<std::string, std::string> game_data_names_; // label -> shader name
+    std::map<std::string, GameDataProgram> game_data_;   // shader name -> its program
 };
 
 } // namespace storm::shim

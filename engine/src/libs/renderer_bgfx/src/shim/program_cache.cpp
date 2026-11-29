@@ -19,12 +19,23 @@
 #include <tracy/TracyC.h>
 #endif
 
+// patches/bgfx-program-parallel-link.patch (src/renderer_gl.cpp) and bgfx-vulkan-pipeline-cache.patch
+// (src/renderer_vk.cpp) define these.
+namespace bgfx
+{
+typedef bool (*ProgramRefusedFn)(const char *_vs, const char *_fs, const char *_reason);
+void setGlProgramRefused(ProgramRefusedFn _refused);
+void setVkProgramRefused(ProgramRefusedFn _refused);
+} // namespace bgfx
+
 namespace storm::shim
 {
 
 namespace
 {
 namespace fs = std::filesystem;
+// The backends keep a shader's name in 48 bytes (m_stormName).
+constexpr size_t kShaderNameBytes = 47;
 // The recorded pipelines of the scenes (pipeline_sets.hpp), next to the pipeline cache in the device's directory.
 constexpr char kPipelineSetsFile[] = "pipelines.bin";
 
@@ -63,6 +74,8 @@ void ProgramCache::configure(const render::ProgramCacheConfig &config)
 
 void ProgramCache::attach_device(const std::string &device, bool vulkan)
 {
+    bgfx::setGlProgramRefused(&ProgramCache::program_refused);
+    bgfx::setVkProgramRefused(&ProgramCache::program_refused);
     std::lock_guard lock(mutex_);
     entries_.clear();
     total_bytes_ = 0;
@@ -370,6 +383,37 @@ void ProgramCache::cacheWrite(uint64_t id, const void *data, uint32_t size)
     evict();
 }
 
+std::string ProgramCache::name_from_game_data(const std::string &label)
+{
+    std::lock_guard lock(game_data_mutex_);
+    if (const auto it = game_data_names_.find(label); it != game_data_names_.end())
+        return it->second;
+    // Unique by its number, and as much of the label's end (the file name) as the backends keep.
+    std::string name = "#" + std::to_string(game_data_names_.size()) + " ";
+    size_t from = label.size() - std::min(label.size(), kShaderNameBytes - name.size());
+    while (from < label.size() && (static_cast<unsigned char>(label[from]) & 0xC0) == 0x80)
+        ++from; // not inside a UTF-8 sequence
+    name += label.substr(from);
+    game_data_names_.emplace(label, name);
+    game_data_.emplace(name, GameDataProgram{label});
+    return name;
+}
+
+bool ProgramCache::program_refused(const char *vs, const char *fs, const char *reason)
+{
+    ProgramCache &cache = instance();
+    std::lock_guard lock(cache.game_data_mutex_);
+    for (const char *name : {vs, fs})
+        if (const auto it = cache.game_data_.find(name); it != cache.game_data_.end())
+        {
+            if (render::Once(it->second.logged))
+                render::Log().error("bgfx: the driver refused {}, its draws are not drawn: {}", it->second.label,
+                                    reason);
+            return true;
+        }
+    return false;
+}
+
 void ProgramCache::fatal(const char *file, uint16_t line, bgfx::Fatal::Enum code, const char *str)
 {
     if (code == bgfx::Fatal::DebugCheck)
@@ -377,14 +421,7 @@ void ProgramCache::fatal(const char *file, uint16_t line, bgfx::Fatal::Enum code
         render::Log().warn("bgfx debug check ({}:{}): {}", file, line, str);
         return;
     }
-    // A shader the driver refuses (an Effekseer material made at run time, or a driver's own defect in one of ours):
-    // the backend leaves its program unlinked (OpenGL, bgfx-program-parallel-link.patch) or its pipeline refused
-    // (Vulkan, bgfx-vulkan-pipeline-cache.patch) and its draws draw nothing; the game goes on.
-    if (code == bgfx::Fatal::InvalidShader)
-    {
-        render::Log().error("bgfx: the driver refused a shader, its draws are not drawn ({}:{}): {}", file, line, str);
-        return;
-    }
+    // Here also a refusal of one of the engine's own programs (program_refused): the picture would be broken.
     // At error level (error.log flushes at once, before the abort below), and on Vulkan recorded for this driver:
     // a driver that ended the game once is not started on Vulkan again (Context::vulkan_failed).
     render::Log().error("bgfx FATAL ({}:{}): {}", file, line, str);

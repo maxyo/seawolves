@@ -1,5 +1,7 @@
 #include "effekseer/materials.hpp"
 
+#include "shim/program_cache.hpp"
+
 #include "storm/render/log.hpp"
 #include "storm/render/perf_stats.hpp"
 #include "storm/render/texture_cache.hpp"
@@ -196,9 +198,10 @@ void MaterialLoader::attach(Pending &pending)
         const bgfx::ShaderHandle vsh = bgfx::createShader(bgfx::copy(vs.data(), uint32_t(vs.size())));
         const bgfx::ShaderHandle fsh = bgfx::createShader(bgfx::copy(fs.data(), uint32_t(fs.size())));
         const std::string label = pending.name + (model ? " (model)" : " (sprite)");
-        // The name a driver's refusal of the shader is reported with.
-        bgfx::setName(vsh, label.c_str(), int32_t(label.size()));
-        bgfx::setName(fsh, label.c_str(), int32_t(label.size()));
+        // Marks the program as made from game data: a driver's refusal of it leaves its nodes undrawn.
+        const std::string name = storm::shim::ProgramCache::instance().name_from_game_data(label);
+        bgfx::setName(vsh, name.c_str(), int32_t(name.size()));
+        bgfx::setName(fsh, name.c_str(), int32_t(name.size()));
         programs[model] = EffekseerRendererBGFX::CreateMaterialShader(
             renderer_, {vsh.idx}, {fsh.idx}, uniforms.vertex_size, uniforms.pixel_size, vertex.data(),
             int(vertex.size()), pixel.data(), int(pixel.size()), sampler_bindings.data(), int(sampler_bindings.size()),

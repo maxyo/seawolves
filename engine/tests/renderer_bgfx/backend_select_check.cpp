@@ -1,6 +1,7 @@
 // The backend choice (src/shim/backend_select.hpp) without a GPU: what DecideBackend answers for each request and
 // device, the denylist, the crash guard of a Vulkan start (VulkanStartGuard on storm/fx/gpu_crash_guard.hpp), and a
-// bgfx FATAL reaching the engine's log at error level before the process aborts (ProgramCache::fatal).
+// bgfx FATAL reaching the engine's log at error level before the process aborts (ProgramCache::fatal), and a program
+// the driver refuses left out only when it is made from game data (ProgramCache::program_refused).
 #include "backend_select.hpp"
 #include "program_cache.hpp"
 #include "log_lines.hpp"
@@ -235,6 +236,38 @@ int main()
     ok &= expect(fatal_log.rfind("E ERROR: bgfx FATAL (renderer_vk.cpp:5828): Failed to create graphics PSO", 0) == 0,
                  "a bgfx FATAL is logged at error level (error.log), with bgfx's message: " + fatal_log.substr(0, 80));
     ok &= expect(WIFSIGNALED(status) && WTERMSIG(status) == SIGABRT, "... and the process aborts after it");
+    // A program the driver refuses, as the backends report it (patches/bgfx-program-parallel-link.patch,
+    // bgfx-vulkan-pipeline-cache.patch): left out when made from game data, else bgfx's fatal error.
+    static bool vulkan = false;
+    static bool own_program = false;
+    const auto refuse = [] {
+        shim::ProgramCache &cache = shim::ProgramCache::instance();
+        cache.attach_device("test device", vulkan);
+        const std::string material = cache.name_from_game_data(
+            "resource/effects/nsa/Material/nsa_simple_smoke_volume_volume_muzzle_smoke.efkmat (model)");
+        const std::string vs = own_program ? "vs_ff_lit" : material;
+        for (int pipeline = 0; pipeline < 2; ++pipeline)
+            if (!shim::ProgramCache::program_refused(vs.c_str(), vs.c_str(), "vkCreateGraphicsPipelines failed -1"))
+                cache.fatal("renderer.cpp", 1, bgfx::Fatal::InvalidShader, "vkCreateGraphicsPipelines failed -1");
+    };
+    for (const bool backend : {true, false})
+    {
+        const std::string on = backend ? " (Vulkan)" : " (OpenGL ES)";
+        vulkan = backend;
+        own_program = false;
+        const std::string material_log = in_child(refuse, &status);
+        const size_t refused = material_log.find("E ERROR: bgfx: the driver refused resource/effects/nsa/Material/"
+                                                 "nsa_simple_smoke_volume_volume_muzzle_smoke.efkmat (model)");
+        ok &= expect(refused != std::string::npos && material_log.find("\nE ", refused) == std::string::npos &&
+                         WIFEXITED(status) && WEXITSTATUS(status) == 0,
+                     "an effect material's program the driver refuses is logged once and the game goes on" + on + ": " +
+                         material_log.substr(0, 160));
+        own_program = true;
+        const std::string own_log = in_child(refuse, &status);
+        ok &= expect(own_log.find("E ERROR: bgfx FATAL (renderer.cpp:1)") != std::string::npos && WIFSIGNALED(status) &&
+                         WTERMSIG(status) == SIGABRT,
+                     "one of the engine's own programs the driver refuses is bgfx's fatal error" + on);
+    }
     const std::string check_log = in_child(
         [] { shim::ProgramCache::instance().fatal("bgfx.cpp", 1, bgfx::Fatal::DebugCheck, "a debug check"); }, &status);
     ok &=

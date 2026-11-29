@@ -9,8 +9,10 @@ compiles on threads of its own. The engine's lighting programs take 0.8 s each t
 - createShader only starts the compile; createProgram attaches the shaders and leaves the program for
   linkPendingPrograms, which at the start of submit() starts the links of all programs created by this frame's
   commands and only then reads their status (ProgramGL::finishLink: binary to the cache, init, detach);
-- a shader's compile status is read when a program with it fails to link: a failed compile is reported as
-  Fatal::InvalidShader with the shader's name (bgfx::setName); a callback that returns leaves the program unlinked;
+- a shader's compile status is read when a program with it fails to link; the refusal (a failed compile, else the
+  failed link, which upstream only traced) goes with the shaders' names (bgfx::setName, kept as the host gave them)
+  to the function set by bgfx::setGlProgramRefused: a program it accepts stays unlinked and draws nothing, any other
+  is Fatal::InvalidShader;
 - on Linux and Windows bgfx takes the GL entry points from the GLES library, which exports the core ones only
   (glvnd's libGLESv2): glMaxShaderCompilerThreadsKHR comes from eglGetProcAddress.
 A program from the program cache (glProgramBinary) is ready at creation as before. Measured on the RTX 5070 Ti with
@@ -60,10 +62,32 @@ index 44805d8..a5506b8 100644
  #if !BGFX_CONFIG_RENDERER_OPENGL
  GL_IMPORT______(true,  PFNGLPOINTSIZEPROC,                         glPointSize);
 diff --git a/src/renderer_gl.cpp b/src/renderer_gl.cpp
-index ab9cbd9..0aa409b 100644
+index ab9cbd9..f1cfd9b 100644
 --- a/src/renderer_gl.cpp
 +++ b/src/renderer_gl.cpp
-@@ -26,6 +26,10 @@ namespace bgfx { namespace gl
+@@ -13,8 +13,21 @@
+ #	include "emscripten.h"
+ #	include <atomic>
+ 
++namespace bgfx
++{
++	/// Storm Engine patch (renderer_bgfx/patches/bgfx-program-parallel-link.patch). Called on the render thread when
++	/// the driver refuses a program (a shader's compile or the link) with the names of its shaders (bgfx::setName)
++	/// and bgfx's message. True: the program stays unlinked and its draws draw nothing; false, or no function set:
++	/// Fatal::InvalidShader. The engine declares the same names (src/shim/program_cache.cpp).
++	typedef bool (*ProgramRefusedFn)(const char* _vs, const char* _fs, const char* _reason);
++	void setGlProgramRefused(ProgramRefusedFn _refused);
++
++} // namespace bgfx
++
+ namespace bgfx { namespace gl
+ {
++	static ProgramRefusedFn s_stormProgramRefused = NULL;
++
+ 	// storm (bgfx-gl-uniform-commit.patch): glUniform* calls of this backend and the bytes they upload, since
+ 	// start-up. Written by the render thread, read by the engine's render metrics on the game thread.
+ 	std::atomic<uint64_t> g_stormUniformUploadCalls{0};
+@@ -26,6 +39,10 @@ namespace bgfx { namespace gl
  		g_stormUniformUploadBytes.fetch_add(_bytes, std::memory_order_relaxed);
  	}
  
@@ -74,7 +98,7 @@ index ab9cbd9..0aa409b 100644
  	// storm: anisotropy level cap applied at the next reset (see updateResolution). Written by the engine's game
  	// thread, read by the render thread every frame.
  	std::atomic<float> g_stormMaxAnisotropy{0.0f};
-@@ -775,6 +779,7 @@ namespace bgfx { namespace gl
+@@ -775,6 +792,7 @@ namespace bgfx { namespace gl
  
  			KHR_debug,
  			KHR_no_error,
@@ -82,7 +106,7 @@ index ab9cbd9..0aa409b 100644
  
  			MOZ_WEBGL_compressed_texture_s3tc,
  			MOZ_WEBGL_depth_texture,
-@@ -1011,6 +1016,7 @@ namespace bgfx { namespace gl
+@@ -1011,6 +1029,7 @@ namespace bgfx { namespace gl
  
  		{ "KHR_debug",                                BGFX_CONFIG_RENDERER_OPENGL >= 43,        true  },
  		{ "KHR_no_error",                             false,                                    true  },
@@ -90,7 +114,7 @@ index ab9cbd9..0aa409b 100644
  
  		{ "MOZ_WEBGL_compressed_texture_s3tc",        false,                                    true  },
  		{ "MOZ_WEBGL_depth_texture",                  false,                                    true  },
-@@ -3052,6 +3058,21 @@ namespace bgfx { namespace gl
+@@ -3052,6 +3071,21 @@ namespace bgfx { namespace gl
  						|| s_extension[Extension::IMG_shader_binary     ].m_supported
  						) && numFormats > 0;
  
@@ -112,7 +136,7 @@ index ab9cbd9..0aa409b 100644
  				m_textureSwizzleSupport = false
  					|| s_extension[Extension::ARB_texture_swizzle].m_supported
  					|| s_extension[Extension::EXT_texture_swizzle].m_supported
-@@ -3502,7 +3523,30 @@ namespace bgfx { namespace gl
+@@ -3502,7 +3536,30 @@ namespace bgfx { namespace gl
  		void createProgram(ProgramHandle _handle, ShaderHandle _vsh, ShaderHandle _fsh) override
  		{
  			ShaderGL dummyFragmentShader;
@@ -144,15 +168,22 @@ index ab9cbd9..0aa409b 100644
  		}
  
  		void destroyProgram(ProgramHandle _handle) override
-@@ -4113,6 +4157,7 @@ namespace bgfx { namespace gl
+@@ -4113,6 +4170,14 @@ namespace bgfx { namespace gl
  				break;
  
  			case Handle::Shader:
-+				bx::strCopy(m_shaders[_handle.idx].m_stormName, BX_COUNTOF(m_shaders[_handle.idx].m_stormName), _name, _len);
++				{
++					// Storm Engine patch: the name as the host gave it, without bgfx's "SH <index>: " (the index is
++					// of this run only).
++					const bx::StringView name(_name, _len);
++					const bx::StringView colon = bx::strFind(name, ": ");
++					bx::strCopy(m_shaders[_handle.idx].m_stormName, BX_COUNTOF(m_shaders[_handle.idx].m_stormName)
++						, colon.isEmpty() ? name : bx::StringView(colon.getPtr() + 2, name.getTerm() ) );
++				}
  				GL_CHECK(glObjectLabel(GL_SHADER, m_shaders[_handle.idx].m_id, len, _name) );
  				break;
  
-@@ -5684,6 +5729,8 @@ namespace bgfx { namespace gl
+@@ -5684,6 +5749,8 @@ namespace bgfx { namespace gl
  		HandleArenaT<VertexBufferGL, BGFX_CONFIG_MAX_VERTEX_BUFFERS> m_vertexBuffers;
  		HandleArenaT<ShaderGL,       BGFX_CONFIG_MAX_SHADERS>        m_shaders;
  		HandleArenaT<ProgramGL,      BGFX_CONFIG_MAX_PROGRAMS>       m_program;
@@ -161,7 +192,7 @@ index ab9cbd9..0aa409b 100644
  		HandleArenaT<TextureGL,      BGFX_CONFIG_MAX_TEXTURES>       m_textures;
  		VertexLayout m_vertexLayouts[BGFX_CONFIG_MAX_VERTEX_LAYOUTS];
  		HandleArenaT<FrameBufferGL,  BGFX_CONFIG_MAX_FRAME_BUFFERS>  m_frameBuffers;
-@@ -6029,61 +6076,97 @@ namespace bgfx { namespace gl
+@@ -6029,61 +6096,108 @@ namespace bgfx { namespace gl
  		return GL_ZERO;
  	}
  
@@ -199,8 +230,7 @@ index ab9cbd9..0aa409b 100644
 +		{
 +			GL_CHECK(glAttachShader(m_id, _fsh.m_id) );
 +		}
- 
--				if (0 != _fsh.m_id)
++
 +		m_linkId = id;
 +		m_linkVsh = _vsh.m_id;
 +		m_linkFsh = _fsh.m_id;
@@ -218,15 +248,19 @@ index ab9cbd9..0aa409b 100644
 +	{
 +		GLint linked = 0;
 +		GL_CHECK(glGetProgramiv(m_id, GL_LINK_STATUS, &linked) );
-+
+ 
+-				if (0 != _fsh.m_id)
 +		if (0 == linked)
 +		{
-+			// The shaders' compile status is read here, after their compiles ran side by side.
-+			// A refused compile is reported as Fatal::InvalidShader with the shader's name; a callback that returns
-+			// leaves the program unlinked (m_id 0), and its draws draw nothing.
++			// The shaders' compile status is read here, after their compiles ran side by side. The refusal goes to
++			// the engine's ProgramRefusedFn: a program it leaves out stays unlinked (m_id 0) and draws nothing; any
++			// other is Fatal::InvalidShader.
 +			const GLuint shaders[] = { m_linkVsh, m_linkFsh };
 +			const char* names[] = { m_linkVshName, m_linkFshName };
-+			for (uint32_t ii = 0; ii < 2; ++ii)
++			char log[1024];
++			char reason[1200];
++			reason[0] = '\0';
++			for (uint32_t ii = 0; ii < 2 && '\0' == reason[0]; ++ii)
 +			{
 +				GLint compiled = 1;
 +				if (0 != shaders[ii])
@@ -241,27 +275,33 @@ index ab9cbd9..0aa409b 100644
 -				if (0 == linked)
 +				if (0 == compiled)
  				{
- 					char log[1024];
+-					char log[1024];
 -					GL_CHECK(glGetProgramInfoLog(m_id, sizeof(log), NULL, log) );
 -					BX_TRACE("%d: %s", linked, log);
 +					GL_CHECK(glGetShaderInfoLog(shaders[ii], sizeof(log), NULL, log) );
-+					BGFX_FATAL(false, bgfx::Fatal::InvalidShader, "Failed to compile shader %s: %s", names[ii], log);
++					bx::snprintf(reason, sizeof(reason), "Failed to compile shader %s: %s", names[ii], log);
  				}
  			}
  
 -			if (0 == linked)
--			{
++			if ('\0' == reason[0])
+ 			{
 -				BX_WARN(0 != _vsh.m_id, "Invalid vertex/compute shader.");
 -				GL_CHECK(glDeleteProgram(m_id) );
 -				m_usedCount = 0;
 -				m_id = 0;
 -				return;
--			}
--
++				GL_CHECK(glGetProgramInfoLog(m_id, sizeof(log), NULL, log) );
++				bx::snprintf(reason, sizeof(reason), "Failed to link program %s + %s: %s", m_linkVshName, m_linkFshName, log);
+ 			}
+ 
 -			s_renderGL->programCache(m_id, id);
-+			char log[1024];
-+			GL_CHECK(glGetProgramInfoLog(m_id, sizeof(log), NULL, log) );
-+			BX_TRACE("%d: %s", linked, log);
++			if (NULL == s_stormProgramRefused
++			|| !s_stormProgramRefused(m_linkVshName, m_linkFshName, reason) )
++			{
++				BGFX_FATAL(false, bgfx::Fatal::InvalidShader, "%s", reason);
++			}
++
 +			GL_CHECK(glDeleteProgram(m_id) );
 +			m_usedCount = 0;
 +			m_id = 0;
@@ -289,7 +329,7 @@ index ab9cbd9..0aa409b 100644
  			}
  		}
  	}
-@@ -8148,30 +8231,11 @@ namespace bgfx { namespace gl
+@@ -8148,30 +8262,11 @@ namespace bgfx { namespace gl
  				GL_CHECK(glShaderSource(m_id, 1, &str, &len) );
  			}
  
@@ -323,7 +363,7 @@ index ab9cbd9..0aa409b 100644
  				 &&  s_extension[Extension::ANGLE_translated_shader_source].m_supported
  				 &&  NULL != glGetTranslatedShaderSourceANGLE)
  			{
-@@ -9824,6 +9888,8 @@ namespace bgfx { namespace gl
+@@ -9824,6 +9919,8 @@ namespace bgfx { namespace gl
  
  		m_glctx.makeCurrent(NULL);
  
@@ -332,6 +372,22 @@ index ab9cbd9..0aa409b 100644
  		BGFX_GL_PROFILER_BEGIN_LITERAL("rendererSubmit", kColorView);
  
  		if (0 != m_vao)
+@@ -11393,6 +11490,15 @@ namespace bgfx { namespace gl
+ 	}
+ } } // namespace bgfx
+ 
++namespace bgfx
++{
++	void setGlProgramRefused(ProgramRefusedFn _refused)
++	{
++		gl::s_stormProgramRefused = _refused;
++	}
++
++} // namespace bgfx
++
+ #else
+ 
+ namespace bgfx { namespace gl
 diff --git a/src/renderer_gl.h b/src/renderer_gl.h
 index a0c2103..f7c7414 100644
 --- a/src/renderer_gl.h
