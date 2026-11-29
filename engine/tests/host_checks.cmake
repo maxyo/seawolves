@@ -10,7 +10,9 @@ function(storm_check_test name)
     cmake_parse_arguments(PARSE_ARGV 1 arg "RUN_SERIAL" "TIMEOUT;PROCESSORS" "COMMAND;ENV;LABELS;INPUTS")
     set(tmp "${CMAKE_BINARY_DIR}/tmp/${name}")
     list(TRANSFORM arg_COMMAND REPLACE "<tmp>" "${tmp}")
-    set(environment "TMPDIR=${tmp}" ${arg_ENV})
+    # A check never reads or writes the folders of the person running it: the engine rotates its logs there.
+    set(environment "TMPDIR=${tmp}" "XDG_STATE_HOME=${tmp}/state" "XDG_DATA_HOME=${tmp}/data"
+        "XDG_CONFIG_HOME=${tmp}/config" ${arg_ENV})
     add_test(NAME ${name} COMMAND ${arg_COMMAND})
     set_property(GLOBAL APPEND PROPERTY STORM_TEST_TMP "${tmp}")
     if(NOT arg_TIMEOUT)
