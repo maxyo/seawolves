@@ -25,6 +25,8 @@
 //     same draw (a plate drawn for the shadow volumes only casts the sun's shadow on it). That draw keeps the sun's
 //     map at its unit and the plain filters: with the maps every pixel is what it is without them, the sun's shadow
 //     included.
+//   * a light's glow (render::DrawEffectsHalos, its centre absolute world) is drawn at its light for a camera far from
+//     the world's origin, as the renderer hands it over: the device's world is relative to the camera.
 #include "device.hpp"
 #include "check_backend.hpp"
 #include "lamps.hpp"
@@ -177,6 +179,39 @@ class Harness
             render::SetEffectsTechnique(nullptr);
         }
         check(d_.EndScene(), "EndScene");
+        std::vector<uint8_t> pixels = read_back();
+        check(d_.Present(), "Present");
+        return pixels;
+    }
+
+    // The glows of `halos` alone on black, from 5 m over (camera.x, camera.z) looking down as render() does, the
+    // device's world relative to the camera (Renderer::SetCamera).
+    std::vector<uint8_t> render_glows(const glm::vec3 &camera, std::span<const render::EffectsHalo> halos)
+    {
+        check(d_.BeginScene(), "BeginScene");
+        check(d_.Clear(0, nullptr, D3DCLEAR_TARGET | D3DCLEAR_ZBUFFER, 0xFF000000, 1.0f, 0), "Clear");
+        D3DMATRIX view{};
+        view.m[0][0] = 1.0f;
+        view.m[1][2] = -1.0f;
+        view.m[2][1] = 1.0f;
+        view.m[3][3] = 1.0f;
+        D3DMATRIX projection{};
+        projection.m[0][0] = projection.m[1][1] = 1.0f / 3.0f;
+        projection.m[2][2] = 0.1f;
+        projection.m[3][3] = 1.0f;
+        render::SetEffectsWorldOrigin(camera);
+        d_.SetTransform(D3DTS_VIEW, &view);
+        d_.SetTransform(D3DTS_PROJECTION, &projection);
+        render::DrawEffectsHalos(halos);
+        check(d_.EndScene(), "EndScene");
+        std::vector<uint8_t> pixels = read_back();
+        check(d_.Present(), "Present");
+        return pixels;
+    }
+
+  private:
+    std::vector<uint8_t> read_back()
+    {
         check(d_.GetRenderTargetData(back_, readback_), "GetRenderTargetData");
         D3DLOCKED_RECT locked;
         check(readback_->LockRect(&locked, nullptr, D3DLOCK_READONLY), "LockRect(readback)");
@@ -184,11 +219,9 @@ class Harness
         for (uint32_t y = 0; y < kSize; ++y)
             std::memcpy(&pixels[y * kSize * 4], static_cast<uint8_t *>(locked.pBits) + y * locked.Pitch, kSize * 4);
         readback_->UnlockRect();
-        check(d_.Present(), "Present");
         return pixels;
     }
 
-  private:
     Device &d_;
     storm::shim::Surface *readback_ = nullptr, *back_ = nullptr;
 };
@@ -705,6 +738,34 @@ int main()
                    "a lamp-lit draw that reads the sun's map keeps it: the edge maps leave the sun's shadow as it is",
                    detail);
 
+            // A light's glow, the camera 47 m from the world's origin: the glow is over its light, 1 m from the
+            // camera in x and z (a third of the half picture each way), not where the light would be seen from the
+            // origin (there it is out of the picture).
+            render::ConfigureEffects(2, {{"fx_ao_volume", 0}, {"fx_lamp_shadows", 0}, {"fx_lamp_halos", 1}});
+            const glm::vec3 camera{40.0f, 5.0f, -25.0f};
+            const render::EffectsHalo glow{{41.0f, 0.0f, -26.0f}, 0.3f, {1.0f, 1.0f, 1.0f}, 30.0f, {}};
+            std::vector<uint8_t> glows;
+            double weight = 0.0, gx = 0.0, gy = 0.0;
+            for (int frame = 0; frame < 200 && weight == 0.0; ++frame) // until the glow's program is loaded
+            {
+                render::SetSceneEnvironment(weather);
+                glows = harness.render_glows(camera, std::span(&glow, 1));
+                for (uint32_t y = 0; y < kSize; ++y)
+                    for (uint32_t x = 0; x < kSize; ++x)
+                    {
+                        const double g = glows[(static_cast<size_t>(y) * kSize + x) * 4 + 1];
+                        weight += g;
+                        gx += g * (x + 0.5);
+                        gy += g * (y + 0.5);
+                    }
+                SDL_Delay(5);
+            }
+            const double px = weight > 0.0 ? gx / weight : -1.0, py = weight > 0.0 ? gy / weight : -1.0;
+            std::snprintf(detail, sizeof(detail), "the glow's middle at (%.1f, %.1f) of %u, expected (64, 64)", px, py,
+                          kSize);
+            expect(std::fabs(px - 64.0) < 1.5 && std::fabs(py - 64.0) < 1.5,
+                   "a light's glow is drawn at its light for a camera away from the world's origin", detail);
+
             render::SetEffectsDynamicLights({});
             host_check::SetLamps({});
             render::SetEffectsLocationGeometry({});
@@ -716,7 +777,7 @@ int main()
     SDL_DestroyWindow(window);
     SDL_Quit();
     std::printf(
-        ok ? "PASS: lamp faces: same-frame caster faces, atlas on demand, reach, moving light shape, edge maps\n"
+        ok ? "PASS: lamp faces: same-frame caster faces, atlas on demand, reach, moving light shape, edge maps, glows\n"
            : "FAIL: lamp faces\n");
     return ok ? 0 : 1;
 }

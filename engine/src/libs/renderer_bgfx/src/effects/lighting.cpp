@@ -762,7 +762,10 @@ void Lighting::draw_halos(shim::Device &device, std::span<const render::EffectsH
     if (halos.empty() || !settings_.lamp_halos || !environment_set_ || !picture || !device.rt ||
         device.rt->store.get() != picture)
         return;
-    const D3DMATRIX &v = device.s.view;
+    // The lights' centres are absolute; the device's view is of its camera-relative world.
+    std::array<float, 16> v;
+    memcpy(v.data(), &device.s.view.m[0][0], sizeof(float) * 16);
+    v = AbsoluteView(v, origin_);
     const std::array<float, 16> projection = BackendProjection(device, device.s.proj);
     const std::array<float, 4> scene_out = device.scene_out();
     const uint16_t view = device.ensure_view();
@@ -770,7 +773,7 @@ void Lighting::draw_halos(shim::Device &device, std::span<const render::EffectsH
     {
         std::array<float, 3> eye;
         for (int c = 0; c < 3; ++c)
-            eye[c] = h.centre[0] * v.m[0][c] + h.centre[1] * v.m[1][c] + h.centre[2] * v.m[2][c] + v.m[3][c];
+            eye[c] = h.centre[0] * v[c] + h.centre[1] * v[4 + c] + h.centre[2] * v[8 + c] + v[12 + c];
         const float shown = environment_.exposure * HaloFade(eye.data(), h.max_distance);
         if (shown > 0.0f)
             halos_.Draw(view, eye, h.size, {h.color[0] * shown, h.color[1] * shown, h.color[2] * shown}, projection,
