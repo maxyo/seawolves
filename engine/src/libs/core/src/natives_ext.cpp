@@ -385,7 +385,7 @@ void postEventNoTimeScale(NativeCall &call, const Args &args)
     if (args.size() >= 4)
     {
         message = new MESSAGE();
-        call.compiler.CreateMessage(message, args.base(), 2);
+        call.compiler.CreateMessage(message, args.base(), 2, true);
         message->Move2Start();
     }
     call.compiler.AddPostEvent(new S_EVENTMSG(name.c_str(), message, delay));

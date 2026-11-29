@@ -37,11 +37,24 @@
 //                     (int, float, string, fref) and a value of it (a held value, ATTRIBUTES::Hold); then the children
 //   the attribute references section is always there (vdword 0 when empty), each target with its uint32 type: ref
 //                     (ref layout) or aref (aref layout)
+// Format 3 (kWideFormat): format 2, then the events (script_events.hpp; the HighSeas state model fills them):
+//   events            vdword n + n handlers (string event, string function), vdword n + n posted events
+//   posted event      string name, uint32 milliseconds remaining, string format (null: no arguments), one argument
+//                     per letter: l int64, f double, s string, p uint64; a vdword kind (0 empty; 1 a global's
+//                     attribute: place, string path, null for the root; 2 a copy: attribute); i, e vdword kind (0
+//                     empty; 1 place)
+//   place             string variable name ("#new n": a saved `new` array), uint32 element (0xffffffff: the whole)
+// The `new` arrays the references reach follow the globals as variables of their own (save_references.hpp); a
+// reference to one names its place, kNewArrayPlace + n.
+//   after the variables and the `new` arrays, only when an attribute holds a script reference
+//   (ATTRIBUTES::SetReference): vdword n, n times: the attribute as an aref (never empty), the target as a ref. An
+//                     engine without this section refuses such a state ("bytes after the last variable").
 
 #include "attributes.h"
 #include "data.h"
 #include "s_vartab.h"
 #include "save_references.hpp"
+#include "script_events.hpp"
 #include "script_numbers.hpp"
 #include "platform/jni_text.hpp"
 
@@ -62,8 +75,9 @@ inline constexpr uint32_t kNoIndex = 0xffffffff;
 // Deeper attribute trees than any game writes; bounds the recursion on a damaged file.
 inline constexpr size_t kMaxAttributeDepth = 512;
 inline constexpr uint32_t kWideMark = 0xffffffff;
-inline constexpr uint32_t kWideFormat = 2;
+inline constexpr uint32_t kWideFormat = 3;
 inline constexpr uint32_t kHeldValuesFormat = 2; // the first format whose attributes say whether they hold a value
+inline constexpr uint32_t kEventsFormat = 3;     // the first format with the events
 
 static_assert(sizeof(S_TOKEN_TYPE) == sizeof(uint32_t), "the save stores the variable type as 4 bytes");
 
@@ -222,6 +236,7 @@ struct ParsedState
     std::vector<std::string> segments;
     std::vector<SavedVariable> variables;
     std::vector<SavedAttributeReference> attributeReferences;
+    size_t events = 0; // the offset of the events (format 3), read again by readEvents at the load
 };
 
 // Where a value goes; NoSink only consumes it.
@@ -500,6 +515,133 @@ inline bool parseAttributeReferences(StateReader &in, std::vector<SavedAttribute
     return true;
 }
 
+// The events (format 3, layout above) into `events`, or only checked when it is null; `codec` names the copied
+// attributes' codes (the program's, after the load registered the state's names).
+inline bool readEvents(StateReader &in, script::EventState *events, VSTRING_CODEC *codec, std::string &error)
+{
+    using namespace script;
+    const auto name = [&](std::string &value, const char *what) {
+        std::optional<std::string> text;
+        if (!in.String(text) || !text || text->empty())
+            return detail::fail(error, std::string("event: no ") + what, in);
+        value = std::move(*text);
+        return true;
+    };
+    const auto place = [&](NamedVariable &value) {
+        uint32_t element;
+        if (!name(value.variable, "variable name") || !in.Raw(element))
+            return false;
+        if (element != kNoIndex)
+            value.element = element;
+        return true;
+    };
+    uint32_t count;
+    if (!in.VDword(count) || count > in.Remaining() / 2)
+        return detail::fail(error, "event handlers beyond the end of the data", in);
+    for (uint32_t n = 0; n < count; n++)
+    {
+        EventHandler handler;
+        if (!name(handler.event, "event name") || !name(handler.function, "handler name"))
+            return false;
+        if (events)
+            events->handlers.push_back(std::move(handler));
+    }
+    if (!in.VDword(count) || count > in.Remaining() / 6)
+        return detail::fail(error, "posted events beyond the end of the data", in);
+    for (uint32_t n = 0; n < count; n++)
+    {
+        PostedEvent event;
+        if (!name(event.name, "event name") || !in.Raw(event.remaining) || !in.String(event.format))
+            return detail::fail(error, "truncated posted event", in);
+        for (const char letter : event.format.value_or(""))
+        {
+            bool read = true;
+            switch (letter)
+            {
+            case 'l': {
+                int64_t value;
+                read = in.Raw(value);
+                event.parameters.emplace_back(value);
+                break;
+            }
+            case 'f': {
+                double value;
+                read = in.Raw(value);
+                event.parameters.emplace_back(value);
+                break;
+            }
+            case 's': {
+                std::optional<std::string> value;
+                read = in.String(value) && value.has_value();
+                event.parameters.emplace_back(value.value_or(""));
+                break;
+            }
+            case 'p': {
+                uint64_t value;
+                read = in.Raw(value);
+                event.parameters.emplace_back(value);
+                break;
+            }
+            case 'a': {
+                uint32_t kind;
+                EventAttribute argument;
+                if (!in.VDword(kind) || kind > 2)
+                    return detail::fail(
+                        error, "posted event '" + event.name + "': attribute argument of kind " + std::to_string(kind),
+                        in);
+                if (kind == 1)
+                {
+                    NamedAttribute target;
+                    std::optional<std::string> path;
+                    if (!place(target.owner) || !in.String(path))
+                        return detail::fail(error, "truncated attribute argument", in);
+                    for (size_t from = 0; path && from <= path->size();)
+                    {
+                        const size_t dot = std::min(path->find('.', from), path->size());
+                        target.path.push_back(path->substr(from, dot - from));
+                        from = dot + 1;
+                    }
+                    argument.target = std::move(target);
+                }
+                else if (kind == 2)
+                {
+                    auto tree = events ? std::make_shared<ATTRIBUTES>(*codec) : nullptr;
+                    if (!detail::readAttribute(in, tree.get(), nullptr, 0, error))
+                        return false;
+                    argument.target = std::move(tree);
+                }
+                event.parameters.emplace_back(std::move(argument));
+                break;
+            }
+            case 'i':
+            case 'e': {
+                uint32_t kind;
+                std::optional<NamedVariable> target;
+                if (!in.VDword(kind) || kind > 1)
+                    return detail::fail(
+                        error, "posted event '" + event.name + "': variable argument of kind " + std::to_string(kind),
+                        in);
+                if (kind == 1 && !place(target.emplace()))
+                    return detail::fail(error, "truncated variable argument", in);
+                if (letter == 'i')
+                    event.parameters.emplace_back(EventEntity{std::move(target)});
+                else
+                    event.parameters.emplace_back(EventVariable{std::move(target)});
+                break;
+            }
+            default:
+                return detail::fail(
+                    error, "posted event '" + event.name + "' has format letter '" + std::string(1, letter) + "'", in);
+            }
+            if (!read)
+                return detail::fail(error, "truncated argument of posted event '" + event.name + "'", in);
+        }
+        if (events)
+            events->posted.push_back(std::move(event));
+    }
+    return true;
+}
+
 // The whole state, of the running game's number model; it must end exactly where its last variable (or its attribute
 // references section) ends.
 inline bool parseState(const char *data, size_t size, ParsedState &state, std::string &error)
@@ -555,6 +697,12 @@ inline bool parseState(const char *data, size_t size, ParsedState &state, std::s
     }
     if (!parseVariables(in, state.variables, error) || !parseAttributeReferences(in, state.attributeReferences, error))
         return false;
+    if (in.Format() >= kEventsFormat)
+    {
+        state.events = in.Position();
+        if (!readEvents(in, nullptr, nullptr, error))
+            return false;
+    }
     if (in.Remaining() != 0)
         return detail::fail(error, std::to_string(in.Remaining()) + " bytes after the last variable", in);
     return true;
@@ -1148,6 +1296,74 @@ class StateWriter
     const ReferenceIndex *references_ = nullptr;
     const char *name_ = "";
 };
+
+// The events (format 3), after the attribute references section.
+inline void writeEvents(StateWriter &out, const script::EventState &events)
+{
+    using namespace script;
+    const auto place = [&](const NamedVariable &value) {
+        out.string(value.variable.c_str());
+        const uint32_t element = value.element.value_or(kNoIndex);
+        out.data(&element, sizeof(element));
+    };
+    out.vdword(static_cast<uint32_t>(events.handlers.size()));
+    for (const auto &handler : events.handlers)
+    {
+        out.string(handler.event.c_str());
+        out.string(handler.function.c_str());
+    }
+    out.vdword(static_cast<uint32_t>(events.posted.size()));
+    for (const auto &event : events.posted)
+    {
+        out.string(event.name.c_str());
+        out.data(&event.remaining, sizeof(event.remaining));
+        out.string(event.format ? event.format->c_str() : nullptr);
+        for (const auto &parameter : event.parameters)
+        {
+            if (const auto *number = std::get_if<int64_t>(&parameter))
+                out.data(number, sizeof(*number));
+            else if (const auto *real = std::get_if<double>(&parameter))
+                out.data(real, sizeof(*real));
+            else if (const auto *text = std::get_if<std::string>(&parameter))
+                out.string(text->c_str());
+            else if (const auto *pointer = std::get_if<uint64_t>(&parameter))
+                out.data(pointer, sizeof(*pointer));
+            else if (const auto *attribute = std::get_if<EventAttribute>(&parameter))
+            {
+                if (const auto *target = std::get_if<NamedAttribute>(&attribute->target))
+                {
+                    out.vdword(1);
+                    place(target->owner);
+                    std::string path;
+                    for (const auto &step : target->path)
+                        path += (path.empty() ? "" : ".") + step;
+                    out.string(target->path.empty() ? nullptr : path.c_str());
+                }
+                else if (const auto *tree = std::get_if<AttributeTree>(&attribute->target))
+                {
+                    out.vdword(2);
+                    out.attributes(tree->get());
+                }
+                else
+                    out.vdword(0);
+            }
+            else if (const auto *entity = std::get_if<EventEntity>(&parameter))
+            {
+                out.vdword(entity->object ? 1 : 0);
+                if (entity->object)
+                    place(*entity->object);
+            }
+            else if (const auto *variable = std::get_if<EventVariable>(&parameter))
+            {
+                out.vdword(variable->variable ? 1 : 0);
+                if (variable->variable)
+                    place(*variable->variable);
+            }
+            else
+                throw std::logic_error("a posted event's vector argument is not saved (CaptureEvents drops it)");
+        }
+    }
+}
 
 // The `new` arrays the references of the state reach, after its globals.
 inline void writeNewArrays(StateWriter &out, const ReferenceIndex &references)

@@ -49,6 +49,8 @@ class S_EVENTTAB
     const EVENTINFO *GetEvent(uint32_t event_code) const;
     // Every event that has a handler now.
     void ForEachHandled(const std::function<void(const EVENTINFO &)> &visit) const;
+    // Every handler of every event, whatever its status.
+    void ForEachHandler(const std::function<void(const EVENTINFO &, const EVENT_FUNC_INFO &)> &visit) const;
     // Whether the function is an executable handler of the event now: registered and not deleted.
     bool HasActiveHandler(const char *event_name, uint32_t func_code);
     uint32_t MakeHashValue(const char *string);

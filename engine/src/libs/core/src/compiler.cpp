@@ -844,11 +844,18 @@ DATA *COMPILER::PushEventValue(MESSAGE &message)
         return value;
     case 'l':
         value = SStack.Push();
-        value->Set(message.Long());
+        value->SetInteger(message.ScriptLong());
         return value;
     case 'f':
         value = SStack.Push();
-        value->Set(message.Float());
+        std::visit(
+            [value](auto number) {
+                if constexpr (std::is_same_v<decltype(number), float>)
+                    value->Set(number); // a NaN by its bits
+                else
+                    value->SetFloat(number);
+            },
+            message.ScriptFloat());
         return value;
     case 's':
         value = SStack.Push();
@@ -7569,6 +7576,10 @@ std::vector<char> COMPILER::SerializeState()
     }
     storm::save::writeNewArrays(out, references);
     out.attributeReferences();
+    if (storm::script::Numbers::wide())
+        storm::save::writeEvents(out, storm::gameProfileFacts().state_model == storm::StateModel::HighSeas
+                                          ? CaptureEvents(references)
+                                          : storm::script::EventState{});
     return out.take();
 }
 
@@ -7675,6 +7686,15 @@ bool COMPILER::LoadState(const std::vector<char> &raw, const storm::save::Parsed
             return &array;
         }, state.format);
     storm::save::applyAttributeReferences(state.attributeReferences, VarTab, loadedNewArrays, report);
+    if (state.events != 0 && storm::gameProfileFacts().state_model == storm::StateModel::HighSeas)
+    {
+        storm::script::EventState events;
+        storm::save::StateReader in(raw.data(), raw.size(), state.events, state.format);
+        // parseState accepted these bytes: a failure here is a defect of this reader.
+        if (std::string error; !storm::save::readEvents(in, &events, &SCodec, error))
+            throw std::logic_error("Load: the events no longer read: " + error);
+        RestoreEvents(events, loadedNewArrays, report);
+    }
 #ifdef STORM_SCENE_SWEEP
     WriteStateDump("load"); // the state as loaded, before the game's OnLoad runs
 #endif

@@ -23,6 +23,24 @@ float MESSAGE::Float()
     return get<float>(params_[index - 1]);
 }
 
+int64_t MESSAGE::ScriptLong()
+{
+    ValidateFormat('l');
+    const auto &param = params_[index - 1];
+    if (const auto *wide = std::get_if<int64_t>(&param))
+        return *wide;
+    return get<int32_t>(param);
+}
+
+std::variant<float, double> MESSAGE::ScriptFloat()
+{
+    ValidateFormat('f');
+    const auto &param = params_[index - 1];
+    if (const auto *wide = std::get_if<double>(&param))
+        return *wide;
+    return get<float>(param);
+}
+
 uintptr_t MESSAGE::Pointer()
 {
     ValidateFormat('p');
@@ -66,6 +84,20 @@ const std::string & MESSAGE::String()
 bool MESSAGE::Set(int32_t value)
 {
     ValidateFormat('l');
+    params_[index - 1] = value;
+    return true;
+}
+
+bool MESSAGE::SetScriptLong(int64_t value)
+{
+    ValidateFormat('l');
+    params_[index - 1] = value;
+    return true;
+}
+
+bool MESSAGE::SetScriptFloat(double value)
+{
+    ValidateFormat('f');
     params_[index - 1] = value;
     return true;
 }
@@ -156,6 +188,11 @@ const char * MESSAGE::StringPointer()
 std::string_view MESSAGE::GetFormat() const
 {
     return format_;
+}
+
+const storm::MessageParam &MESSAGE::ParamAt(size_t position) const
+{
+    return params_.at(position);
 }
 
 bool MESSAGE::ParamValid() const

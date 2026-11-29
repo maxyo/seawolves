@@ -78,6 +78,14 @@ void S_EVENTTAB::ForEachHandled(const std::function<void(const EVENTINFO &)> &vi
         }
 }
 
+void S_EVENTTAB::ForEachHandler(const std::function<void(const EVENTINFO &, const EVENT_FUNC_INFO &)> &visit) const
+{
+    for (uint32_t ti = 0; ti < HASHTABLE_SIZE; ti++)
+        for (uint32_t tc = 0; tc < Event_num[ti]; tc++)
+            for (uint32_t n = 0; n < pTable[ti][tc].elements; n++)
+                visit(pTable[ti][tc], pTable[ti][tc].pFuncInfo[n]);
+}
+
 bool S_EVENTTAB::HasActiveHandler(const char *event_name, uint32_t func_code)
 {
     const EVENTINFO *event = GetEvent(FindEvent(event_name));

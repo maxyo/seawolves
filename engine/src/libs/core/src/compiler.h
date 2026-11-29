@@ -25,6 +25,7 @@
 #include "platform/frame_work.hpp"
 #include "ringbuffer_stack.hpp"
 #include "script_program.hpp"
+#include "script_events.hpp"
 
 #include <chrono>
 #include <cstring>
@@ -308,6 +309,7 @@ class COMPILER : public VIRTUAL_COMPILER, public storm::script::Program
     S_TOKEN_TYPE GetIntFunctionReturnType(uint32_t code);
     bool IntFuncArgumentsInRange(uint32_t code, uint32_t arguments);
     uint32_t GetInternalFunctionArgumentsNum(uint32_t code);
+    // s2s: the message goes to scripts (Event, PostEvent), not to an entity.
     bool CreateMessage(MESSAGE *pMs, uint32_t stack_offset, uint32_t vindex, bool s2s = false);
     void ProcessEvent(const char *event_name, MESSAGE *pMs);
     DATA *PushEventValue(MESSAGE &message);
@@ -318,6 +320,10 @@ class COMPILER : public VIRTUAL_COMPILER, public storm::script::Program
     void WriteStateDump(const char *label); // scene_sweep.cpp
 #endif
     std::vector<char> SerializeState(); // the script state of a save (save_state.hpp)
+    // The handlers and posted events as data, and back (script_events.cpp, HighSeas state model).
+    storm::script::EventState CaptureEvents(const storm::save::ReferenceIndex &references);
+    void RestoreEvents(const storm::script::EventState &state, const std::vector<DATA *> &newArrays,
+                       const std::function<void(const std::string &)> &report);
     // storm::script::Program
     storm::script::Attached Attach(const char *segment) override;
     bool Executing() const override

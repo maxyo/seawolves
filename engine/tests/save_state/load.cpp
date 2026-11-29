@@ -86,6 +86,7 @@ class COMPILER final : public VIRTUAL_COMPILER
     VarTable VarTab;
     std::deque<DATA> newArrays; // COMPILER::newArrays_: the arrays of `new type[n]`
     std::vector<std::string> errors;
+    storm::script::EventState events; // what a HighSeas save keeps of the events (COMPILER::CaptureEvents)
     COMPILER()
     {
         VarTab.SetVCompiler(this);
@@ -129,6 +130,8 @@ class COMPILER final : public VIRTUAL_COMPILER
         }
         storm::save::writeNewArrays(out, references);
         out.attributeReferences();
+        if (storm::script::Numbers::wide())
+            storm::save::writeEvents(out, events);
         return out.take();
     }
     // CoreImpl::ProcessStateLoading and COMPILER::LoadState: the whole state parses before
@@ -908,9 +911,93 @@ void heldValues()
     storm::script::Numbers::select(false);
 }
 
+// The events section (format 3): handlers and posted events with an argument of every kind come back as written; a
+// damaged section is refused whole; a format 2 state has none.
+void eventsSection()
+{
+    storm::script::Numbers::select(true);
+    using namespace storm::script;
+    COMPILER game;
+    game.add("Shop", VAR_OBJECT).GetAClass()->CreateAttribute("name").SetValue(std::string_view("Tortuga"));
+    auto tree = std::make_shared<ATTRIBUTES>(game.SCodec);
+    tree->CreateAttribute("x").SetValue(std::string_view("copied"));
+    game.events.handlers = {{"evTick", "OnTick"}, {"evDay", "OnDay"}};
+    PostedEvent full{"evDelayed", 4000, false, std::string("lfspaaaiiee"), {}};
+    full.parameters = {int64_t{1} << 40,
+                       0.1,
+                       std::string("text"),
+                       uint64_t{0xdeadbeef},
+                       EventAttribute{},
+                       EventAttribute{NamedAttribute{{"Shop", std::nullopt}, {"name"}}},
+                       EventAttribute{tree},
+                       EventEntity{},
+                       EventEntity{NamedVariable{"Shop", std::nullopt}},
+                       EventVariable{NamedVariable{"#new 0", 2u}},
+                       EventVariable{}};
+    game.events.posted = {full, PostedEvent{"evPlain", 0, false, std::nullopt, {}}};
+    const std::vector<char> image = game.save();
+    storm::save::ParsedState state;
+    std::string error;
+    require(storm::save::parseState(image.data(), image.size(), state, error), "the events do not parse: " + error);
+    require(state.format == 3 && state.events != 0, "the state has no events section");
+    EventState read;
+    storm::save::StateReader in(image.data(), image.size(), state.events, state.format);
+    require(storm::save::readEvents(in, &read, &game.SCodec, error), "the events do not read: " + error);
+    require(read.handlers.size() == 2 && read.handlers[1].event == "evDay" && read.handlers[1].function == "OnDay",
+            "the handlers did not come back");
+    require(read.posted.size() == 2 && !read.posted[1].format && read.posted[1].name == "evPlain",
+            "an event without arguments did not come back");
+    const PostedEvent &back = read.posted[0];
+    require(back.name == "evDelayed" && back.remaining == 4000 && back.format == full.format &&
+                back.parameters.size() == 11,
+            "the posted event's head did not come back");
+    const auto &p = back.parameters;
+    require(std::get<int64_t>(p[0]) == int64_t{1} << 40 && std::get<double>(p[1]) == 0.1 &&
+                std::get<std::string>(p[2]) == "text" && std::get<uint64_t>(p[3]) == 0xdeadbeef,
+            "a value argument did not come back");
+    require(std::holds_alternative<std::monostate>(std::get<EventAttribute>(p[4]).target),
+            "an empty attribute argument did not come back");
+    const auto &place = std::get<NamedAttribute>(std::get<EventAttribute>(p[5]).target);
+    require(place.owner.variable == "Shop" && !place.owner.element && place.path == std::vector<std::string>{"name"},
+            "an attribute place did not come back");
+    const auto &copy = std::get<AttributeTree>(std::get<EventAttribute>(p[6]).target);
+    require(copy && copy->GetAttributeClass("x") && copy->GetAttributeClass("x")->GetValue() == "copied",
+            "an attribute copy did not come back");
+    require(!std::get<EventEntity>(p[7]).object && std::get<EventEntity>(p[8]).object->variable == "Shop",
+            "an entity argument did not come back");
+    require(std::get<EventVariable>(p[9]).variable->variable == "#new 0" &&
+                std::get<EventVariable>(p[9]).variable->element == 2u && !std::get<EventVariable>(p[10]).variable,
+            "a variable argument did not come back");
+
+    // Damaged: a format letter no event has, an argument kind beyond the known ones, a cut section.
+    const auto refused = [&](const std::vector<char> &bytes, const char *what, const char *reason) {
+        storm::save::ParsedState parsed;
+        std::string why;
+        require(!storm::save::parseState(bytes.data(), bytes.size(), parsed, why) &&
+                    why.find(reason) != std::string::npos,
+                std::string(what) + " was not refused for its reason: " + why);
+    };
+    std::vector<char> damaged = image;
+    const std::string format = "lfspaaaiiee";
+    const auto at = std::search(damaged.begin(), damaged.end(), format.begin(), format.end());
+    require(at != damaged.end(), "the format's bytes were not found");
+    *at = 'q';
+    refused(damaged, "a format letter 'q'", "format letter 'q'");
+    // after the format and its zero: int64, double, "text" (length byte and 5 bytes), uint64, then the empty
+    // attribute argument's kind and the place's kind
+    const size_t kindAt = static_cast<size_t>(at - damaged.begin()) + format.size() + 1 + 8 + 8 + 6 + 8 + 1;
+    damaged = image;
+    require(damaged[kindAt - 1] == 0 && damaged[kindAt] == 1, "the argument kinds are not where they were expected");
+    damaged[kindAt] = 3;
+    refused(damaged, "an attribute argument of kind 3", "attribute argument of kind 3");
+    refused(std::vector<char>(image.begin(), image.end() - 1), "a cut events section", "truncated");
+    storm::script::Numbers::select(false);
+}
+
 int main()
 {
     heldValues();
+    eventsSection();
     narrowLayout();
     wideRoundTrip();
     otherModelRefused();

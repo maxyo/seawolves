@@ -2,6 +2,7 @@
 
 #include "message.h"
 
+#include <memory>
 #include <string_view>
 #include <utility>
 #include <vector>
@@ -20,6 +21,8 @@ class S_EVENTMSG
     bool bInvalide;
     // The attribute parameters of the message: the position in the format, the attribute as it was posted.
     std::vector<std::pair<size_t, ATTRIBUTES::Handle>> attributes;
+    // The attribute arguments a load restored as copies (an attribute of no global object): they live with the event.
+    std::vector<std::shared_ptr<ATTRIBUTES>> trees;
 
     S_EVENTMSG()
     {

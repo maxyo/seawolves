@@ -267,6 +267,66 @@ int Spin()
 }
 )";
 
+// The program of the Caribbean Legend cases (HighSeas state model): attributes holding values, a handler set at run
+// time, a posted event with an argument of every kind a script posts.
+constexpr char kHighSeasProgram[] = R"(
+int gFired = 0;
+int gWide = 0;
+float gReal = 0.0;
+string gText = "";
+string gAttribute = "";
+string gCopy = "";
+int gVariable = 0;
+int gTarget = 41;
+object gShop;
+ref gObjects;
+
+int Three()
+{
+	return 3;
+}
+
+void OnDelayed(int wide, float real, string text, aref attribute, aref copied, ref variable)
+{
+	gFired = gFired + 1;
+	gWide = wide;
+	gReal = real;
+	gText = text;
+	gAttribute = attribute.name;
+	gCopy = copied.x;
+	gVariable = variable;
+}
+
+void OnLoad()
+{
+}
+
+int Prepare()
+{
+	gShop.money := 1099511627779;
+	gShop.rate := 0.1;
+	gShop.call := &Three;
+	gShop.child.name = "Tortuga";
+	ref objects = new object[1];
+	objects[0].x = "copied";
+	SetEventHandler("evDelayed", "OnDelayed", 0);
+	PostEvent("evDelayed", 5000, "lfsaae", 1099511627779, 0.1, "text", &gShop.child, objects[0], &gTarget);
+	PostEvent("evPlain", 7000);
+	return 1;
+}
+
+int Check()
+{
+	int found = 0;
+	if (gShop.money + 1 == 1099511627780) found = found + 1;
+	if (gShop.rate + 1 == 1.1) found = found + 2;
+	if (gShop.call() == 3) found = found + 4;
+	if (gFired == 1 && gWide == 1099511627779 && gReal == 0.1 && gText == "text") found = found + 8;
+	if (gAttribute == "Tortuga" && gCopy == "copied" && gVariable == 41) found = found + 16;
+	return found;
+}
+)";
+
 void ChooseGame()
 {
     static bool chosen = false;
@@ -279,6 +339,7 @@ void ChooseGame()
     fs::create_directories(game / "PROGRAM");
     std::ofstream(game / "PROGRAM" / "main.c") << kProgram;
     std::ofstream(game / "PROGRAM" / "library.c") << "int gLibrary = 1;\n";
+    std::ofstream(game / "PROGRAM" / "highseas.c") << kHighSeasProgram;
     fs::current_path(game);
     storm::setGameProfile(storm::GameProfile::Legacy);
     storm::storage::select({.game = game, .saves = SavesFolder()});
@@ -322,11 +383,13 @@ namespace
 // The program above in a compiler of its own, with an empty saves folder.
 struct Game
 {
-    const bool chosen = (ChooseGame(), true); // the game's folders before the compiler exists
+    // the game's folders and profile before the compiler exists
+    const bool chosen;
     std::vector<std::string> diagnostics;
     COMPILER compiler;
 
-    Game()
+    explicit Game(storm::GameProfile profile = storm::GameProfile::Legacy, const char *program = "main.c")
+        : chosen((ChooseGame(), storm::setGameProfile(profile), true))
     {
         fs::remove_all(SavesFolder());
         fs::create_directories(SavesFolder() / "Hero");
@@ -334,7 +397,7 @@ struct Game
 
         compiler.ConfigureCompileCheck(&diagnostics, true);
         compiler.SetProgramDirectory("PROGRAM");
-        REQUIRE(compiler.BC_LoadSegment("main.c"));
+        REQUIRE(compiler.BC_LoadSegment(program));
     }
     ~Game()
     {
@@ -342,6 +405,7 @@ struct Game
         storm::save::trash().rollback();
         compiler.Release();
         core_internal.Compiler = nullptr;
+        storm::setGameProfile(storm::GameProfile::Legacy);
     }
 
     std::string Text(const char *variable)
@@ -736,6 +800,39 @@ TEST_CASE("a reference on an attribute a path cannot name is not saved; one insi
     CHECK(odd->GetAClass()->GetReference() == nullptr);
     CHECK(game.Run("CheckOddNamesAndNewOwner") == 3);
     CHECK(game.diagnostics.empty());
+}
+
+TEST_CASE("a Caribbean Legend save keeps held attribute values, handlers and posted events with their time")
+{
+    Game game(storm::GameProfile::CaribbeanLegend, "highseas.c");
+    REQUIRE(game.Run("Prepare") == 1);
+    game.compiler.ProcessFrame(1000); // 4000 ms left
+    REQUIRE(Save(Description(30)));
+    CHECK(game.diagnostics.empty());
+    REQUIRE(Load());
+    CHECK(game.diagnostics.empty());
+    CHECK(game.compiler.HasActiveEventHandler("evDelayed", "OnDelayed"));
+    CHECK(game.compiler.EventPosted("evDelayed"));
+    CHECK(game.compiler.EventPosted("evPlain"));
+    CHECK(game.Run("Check") == 7); // the held values, not yet the event
+    game.compiler.ProcessFrame(3999);
+    CHECK(game.Run("Check") == 7);
+    game.compiler.ProcessFrame(1);
+    CHECK(game.Run("Check") == 31);
+    CHECK(!game.compiler.EventPosted("evDelayed"));
+    CHECK(game.compiler.EventPosted("evPlain"));
+    CHECK(game.diagnostics.empty());
+}
+
+TEST_CASE("a To Each His Own save keeps no posted events, as before")
+{
+    Game game;
+    REQUIRE(game.Run("AskNoLoad") == 1);
+    REQUIRE(game.compiler.EventPosted("evntSaveRecord"));
+    REQUIRE(Save(Description(31)));
+    REQUIRE(Load());
+    CHECK(!game.compiler.EventPosted("evntSaveRecord"));
+    CHECK(!game.compiler.HasActiveEventHandler("evntLoad", "CountLoad"));
 }
 
 TEST_CASE("a save the running program cannot take is refused with the game still running")

@@ -1544,7 +1544,7 @@ DATA *COMPILER::BC_CallIntFunction(uint32_t func_code, DATA *&pVResult, uint32_t
         if (arguments > 1)
         {
             MESSAGE ms;
-            if (CreateMessage(&ms, s_off, 1))
+            if (CreateMessage(&ms, s_off, 1, true))
             {
                 ms.Move2Start();
                 ProcessEvent(pChar, &ms);
@@ -1582,7 +1582,7 @@ DATA *COMPILER::BC_CallIntFunction(uint32_t func_code, DATA *&pVResult, uint32_t
         if (arguments >= 4) // event w/o message
         {
             pMS = new MESSAGE();
-            if (CreateMessage(pMS, s_off, 2))
+            if (CreateMessage(pMS, s_off, 2, true))
                 pMS->Move2Start();
             else
             {
@@ -2505,6 +2505,9 @@ void COMPILER::DumpAttributes(ATTRIBUTES *pA, int32_t level)
 // half-built message would throw (std::bad_variant_access) and end the session.
 bool COMPILER::CreateMessage(MESSAGE *pMs, uint32_t s_off, uint32_t var_offset, bool s2s)
 {
+    // A message for scripts (Event, PostEvent) keeps the wide model's 64-bit ints and doubles; one for an entity has
+    // its 32-bit values.
+    const bool wide = s2s && storm::script::Numbers::wide();
     uintptr_t TempPtr;
     int32_t TempLong1;
     float TempFloat1;
@@ -2557,6 +2560,13 @@ bool COMPILER::CreateMessage(MESSAGE *pMs, uint32_t s_off, uint32_t var_offset, 
             pV = pV->GetVarPointer();
             if (pV == nullptr || pV->GetType() != VAR_INTEGER)
                 return invalid(n, "int", pV);
+            if (wide)
+            {
+                int64_t value;
+                pV->Get(value);
+                pMs->SetScriptLong(value);
+                break;
+            }
             pV->Get(TempLong1);
             pMs->Set(TempLong1);
             break;
@@ -2573,6 +2583,13 @@ bool COMPILER::CreateMessage(MESSAGE *pMs, uint32_t s_off, uint32_t var_offset, 
                 return invalid(n, "float or int", pV);
             if (pV->GetType() == VAR_INTEGER)
                 pV->Convert(VAR_FLOAT);
+            if (wide)
+            {
+                double value;
+                pV->Get(value);
+                pMs->SetScriptFloat(value);
+                break;
+            }
             pV->Get(TempFloat1);
             pMs->Set(TempFloat1);
             break;

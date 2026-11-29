@@ -25,7 +25,7 @@ public:
 namespace storm
 {
 using MessageParam = std::variant<uint8_t, uint16_t, uint32_t, int32_t, float, double, ATTRIBUTES *, entid_t, VDATA *,
-                                  glm::vec3, std::string>;
+                                  glm::vec3, std::string, int64_t>;
 
 namespace detail {
 
@@ -59,6 +59,10 @@ class MESSAGE final
 
     int32_t Long();
     float Float();
+    // A script's 'l' and 'f' (Event, PostEvent): the wide number model keeps 64-bit ints and doubles in them (Set
+    // below), the narrow one int32 and float as Long and Float read them.
+    int64_t ScriptLong();
+    std::variant<float, double> ScriptFloat();
     uintptr_t Pointer();
     ATTRIBUTES *AttributePointer();
     // The 'a' parameter at `position` of the format, the read position untouched.
@@ -69,6 +73,8 @@ class MESSAGE final
     const std::string &String();
 
     bool Set(int32_t value);
+    bool SetScriptLong(int64_t value);
+    bool SetScriptFloat(double value);
     bool Set(uintptr_t value);
     bool Set(float value);
     bool Set(std::string value);
@@ -93,6 +99,8 @@ class MESSAGE final
     const char *StringPointer();
 
     [[nodiscard]] std::string_view GetFormat() const;
+    // The parameter at `position` of the format, the read position untouched (a save reads every one).
+    [[nodiscard]] const storm::MessageParam &ParamAt(size_t position) const;
     [[nodiscard]] bool ParamValid() const;
 
 private:

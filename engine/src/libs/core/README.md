@@ -34,7 +34,9 @@ internal functions above go through `Numbers`. The boundary: natives and entity 
 rounded to float32; a NaN by its bits), and `Set(int32_t)` / `Set(float)` widen; the VM's own readers use
 `Get(int64_t&)` / `Get(double&)`. Engine code writes a signed int into an attribute with
 `ATTRIBUTES::SetAttributeUseInt` (the wide model's text is the signed number; the narrow one keeps the unsigned
-32-bit text `SetAttributeUseDword` writes, which is for bit patterns). Event and message arguments are 32-bit. A save (`save_state.hpp`) holds int and
+32-bit text `SetAttributeUseDword` writes, which is for bit patterns). A message to an entity carries 32-bit values;
+the arguments of `Event` and `PostEvent` keep the model's width (`MESSAGE::ScriptLong`, `ScriptFloat`). A save
+(`save_state.hpp`) holds int and
 float values in the width of the model: 4 bytes under the narrow one, 8 under the wide one, whose state is marked at
 its start (until Caribbean Legend's saves are written in its own engine's format); a state of the other model is
 refused.
@@ -59,3 +61,9 @@ The game profile's `state_model` says what the script state holds besides variab
   none). Any text written to the attribute (`=`, engine setters) drops the held value; deleting the attribute drops
   it; copying the tree (`CopyAttributes`, `obj = other`) copies it. Our VM has no uint or bool type: such a value is
   an int. A dynamic object's actor (`ATTRIBUTES::SetReference`) is a held `ref` under both models.
+- HighSeas also: a save keeps the handlers set at run time and the posted events with their time left and their
+  arguments (`script_events.hpp`; COMPILER `CaptureEvents` / `RestoreEvents`, the interim format's events section in
+  `save_state.hpp`). An argument naming an attribute or a variable is saved by the global it belongs to, by name; an
+  attribute of no global object as a copy; a variable or entity of no global is reported and saved empty; at the load
+  an argument that no longer resolves drops its event with a report. `PostEventNoTimeScale` scales its delay when
+  posted, so a saved event is not marked as one.
