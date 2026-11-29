@@ -45,8 +45,14 @@ The table is read on first use; anything else it holds, an unknown key included,
 | `PAUSE_ALL` | `l` paused | |
 | `SET_SPEED` / `GET_SPEED` | `l` handle, `f` / `e` | |
 | `SET_COLOR` | `l` handle, `l` ARGB | |
+| `SET_CAPTURE` | `l` on | |
+| `STOP_CAPTURED` | — | |
 
-`SET_CAPTURE` and `STOP_CAPTURED` (the editor's recording) are logged as not handled: no script sends them.
+`SET_CAPTURE` and `STOP_CAPTURED` come from the `particles` entity, as in Caribbean Legend's engine: between
+`PS_CREATIONCAPTURE_BEG` and `_END` (a location's effects: `Program/locations/particles.c` `CreateParticles`) the
+effects played are noted, and `PS_CLEAR_CAPTURED` (the day turning to night or back, before the scripts make them
+again) or the next capture's begin stops them. Without it every change of the day would add a second set of chimney
+smoke over the first.
 
 The scripts create the entity without layers: it adds itself to `EXECUTE` and `SEA_EXECUTE` (the update) and to
 `REALIZE` and `SEA_REALIZE` at 65536, where the scripts put the `particles` entity (the draw). The land and the sea

@@ -71,6 +71,26 @@ const EffectTable &Table()
     return table;
 }
 
+namespace
+{
+// The effects played while the particles entity captures what a location creates (Program/locations/particles.c
+// CreateParticles: chimneys, fires, torches); it has them stopped when the day turns to night or back and the
+// scripts make them again (MSG_EFFECT_SET_CAPTURE, MSG_EFFECT_STOP_CAPTURED).
+struct Capture
+{
+    bool on = false;
+    std::vector<efk::InstanceId> played;
+};
+Capture g_capture;
+
+efk::InstanceId Noted(efk::InstanceId instance)
+{
+    if (instance != efk::kNoInstance && g_capture.on)
+        g_capture.played.push_back(instance);
+    return instance;
+}
+} // namespace
+
 efk::InstanceId PlayEntry(const EffectEntry &entry, const efk::Vec3 &position, const efk::Vec3 &angles,
                           const efk::Vec3 &scale, int32_t start_frame)
 {
@@ -79,7 +99,7 @@ efk::InstanceId PlayEntry(const EffectEntry &entry, const efk::Vec3 &position, c
         return efk::kNoInstance; // logged by the loader
     const efk::InstanceId instance = efk::Play(effect, position, angles, scale, start_frame);
     efk::SetSpeed(instance, entry.speed);
-    return instance;
+    return Noted(instance);
 }
 } // namespace storm::effects
 
@@ -140,6 +160,25 @@ void FollowLightGroups()
     }
 }
 } // namespace
+
+void SetCapture(bool on)
+{
+    // A new capture forgets the last one's effects without stopping them.
+    if (on)
+        g_capture.played.clear();
+    g_capture.on = on;
+}
+
+void StopCaptured()
+{
+    for (const efk::InstanceId instance : g_capture.played)
+        if (efk::Exists(instance))
+        {
+            g_ties.erase(instance);
+            efk::Stop(instance);
+        }
+    g_capture.played.clear();
+}
 
 void TieToLightGroup(efk::InstanceId instance, std::string group)
 {
@@ -212,10 +251,16 @@ uint64_t Effects::ProcessMessage(MESSAGE &message)
             return storm::effects::Handle(efk::kNoInstance);
         }
         const efk::EffectId effect = efk::LoadEffect(path);
-        return storm::effects::Handle(
+        return storm::effects::Handle(storm::effects::Noted(
             effect ? efk::Play(effect, placement->position, placement->angles, placement->scale, placement->start_frame)
-                   : efk::kNoInstance);
+                   : efk::kNoInstance));
     }
+    case MSG_EFFECT_SET_CAPTURE:
+        storm::effects::SetCapture(message.Long() != 0);
+        return 0;
+    case MSG_EFFECT_STOP_CAPTURED:
+        storm::effects::StopCaptured();
+        return 0;
     case MSG_EFFECT_DELETE:
         efk::Stop(message.Long());
         return 0;
@@ -300,7 +345,6 @@ uint64_t Effects::ProcessMessage(MESSAGE &message)
         return 0;
     }
     default:
-        // MSG_EFFECT_SET_CAPTURE and MSG_EFFECT_STOP_CAPTURED (the editor's recording) included: no script sends them.
         spdlog::error("Effects: message {} is not handled", code);
         return 0;
     }

@@ -19,6 +19,11 @@ render::effekseer::InstanceId PlayEntry(const EffectEntry &entry, const render::
                                         const render::effekseer::Vec3 &angles = {},
                                         const render::effekseer::Vec3 &scale = {1, 1, 1}, int32_t start_frame = 0);
 
+// The particles entity's creation capture: effects played while it is on are noted (a new capture forgets the last
+// one's); StopCaptured stops the noted ones that still play.
+void SetCapture(bool on);
+void StopCaptured();
+
 // Ties a played effect to a point light group (a light type: "torchlight"): it is shown and runs only while the
 // place's lighting preset has the group lit (environment::PointLightGroupLit); an empty group unties it.
 void TieToLightGroup(render::effekseer::InstanceId instance, std::string group);

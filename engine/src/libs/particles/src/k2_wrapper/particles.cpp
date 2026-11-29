@@ -95,16 +95,28 @@ uint64_t PARTICLES::ProcessMessage(MESSAGE &message)
         break;
     }
 
+    // The Effekseer effects of a game that has them (the "Effects" entity) take part in the capture, as in Caribbean
+    // Legend's engine: a new capture stops the last one's effects, a clear stops them too.
     case PS_CREATIONCAPTURE_BEG: {
+        if (!CreationCapture)
+            if (const entid_t effects = core.GetEntityId("Effects"); effects != invalid_entity)
+            {
+                core.Send_Message(effects, "l", MSG_EFFECT_STOP_CAPTURED);
+                core.Send_Message(effects, "ll", MSG_EFFECT_SET_CAPTURE, 1);
+            }
         CreationCapture = true;
         break;
     }
     case PS_CREATIONCAPTURE_END: {
         CreationCapture = false;
+        if (const entid_t effects = core.GetEntityId("Effects"); effects != invalid_entity)
+            core.Send_Message(effects, "ll", MSG_EFFECT_SET_CAPTURE, 0);
         break;
     }
     case PS_CLEAR_CAPTURED: {
         DeleteCaptured();
+        if (const entid_t effects = core.GetEntityId("Effects"); effects != invalid_entity)
+            core.Send_Message(effects, "l", MSG_EFFECT_STOP_CAPTURED);
         break;
     }
 
