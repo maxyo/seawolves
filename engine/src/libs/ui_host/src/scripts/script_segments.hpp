@@ -111,6 +111,8 @@ class Attacher final : public storm::script::Attacher
     {
         hooks_.unloaded(segment);
     }
+    // `file` (a script file as the VM names it) is one of the touch interface's segments, not the game's.
+    bool Ours(const std::string &file) const;
     // The program the segments are attached to, nullptr between programs.
     storm::script::Program *Running() const
     {

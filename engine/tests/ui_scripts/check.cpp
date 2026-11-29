@@ -1347,7 +1347,10 @@ TEST_CASE("a screen's script gets the admitted widgets in its object, a table's 
 TEST_CASE("script screen events are refused while a script runs; natives outside a screen and script errors fail")
 {
     Log log;
-    Vm vm;
+    // inside.c is a segment of the touch interface here: its own runtime errors are ours.
+    Json list = Json::parse(PackList());
+    list["segments"].push_back({{"file", "interface/test/inside.c"}});
+    Vm vm(list.dump());
     vm.Start();
     REQUIRE(vm.compiler.BC_LoadSegment("interface/test/inside.c"));
     storm::ui_scripts::VmPort port(vm.attacher);
@@ -1371,6 +1374,13 @@ TEST_CASE("script screen events are refused while a script runs; natives outside
     // So does a runtime error of the script.
     const storm::ui::ScriptScreen fault{.capability = "fault", .interface = "fault", .component = "s-rest"};
     CHECK_THROWS_WITH(port.Build(fault, {}, calls), Catch::Contains("script screen fault: a script error in UiBuild"));
+    const storm::ui::ScriptScreen ours{.capability = "ourfault", .interface = "ourfault", .component = "s-rest"};
+    CHECK_THROWS_WITH(port.Build(ours, {}, calls),
+                      Catch::Contains("script screen ourfault: a script error in UiBuild"));
+    // A runtime error inside a function of the game's own scripts is the game's: logged, named once, the build stands.
+    port.Build({.capability = "gamefault", .interface = "gamefault", .component = "s-rest"}, {}, calls);
+    CHECK(vm.Integer("InsideRead") == 7);
+    CHECK(log.Has("script screen gamefault: the game's scripts reported 1 script errors in UiBuild (seadogs.c)"));
 
     // The game's whole numbers by name: a global, an attribute of an object and of a reference; absent or of another
     // type, the native fails the build.

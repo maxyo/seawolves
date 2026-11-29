@@ -1019,3 +1019,11 @@ void TestGoodsOrder()
 	Goods[33].name = "Powder";
 	iCurGoodIndex = 33;
 }
+
+// A function of the game whose own code raises a runtime error, goes on as the game's engine does, and answers.
+int GameErring()
+{
+	float zero = 0.0;
+	float none = 1.0 / zero;
+	return 7;
+}

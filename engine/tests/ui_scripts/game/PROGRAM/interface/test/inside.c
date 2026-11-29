@@ -33,6 +33,9 @@ void BadBuild()
 	asked.extra = 1;
 	if (ui.capability == "commandfield") UiCommand("quick", &asked);
 	if (ui.capability == "fault") two[at] = 1; // a runtime error: the interpreter logs it and goes on
+	if (ui.capability == "gamefault") InsideRead = GameErring();
+	float zero = 0.0;
+	if (ui.capability == "ourfault") InsideRead = makeint(1.0 / zero); // ours: the interpreter logs it and goes on
 	if (ui.capability == "gameint")
 	{
 		makeref(InsideRef, GameInterface);

@@ -3,6 +3,7 @@
 #include "core.h"
 #include "game_profile.hpp"
 #include "istring.hpp"
+#include "string_compare.hpp"
 #include "v_data.h"
 #include "v_file_service.h"
 
@@ -484,5 +485,12 @@ void Attacher::Released()
 {
     program_ = nullptr;
     hooks_.released();
+}
+
+bool Attacher::Ours(const std::string &file) const
+{
+    std::string named = file;
+    std::ranges::replace(named, '\\', '/');
+    return std::ranges::any_of(segments_, [&](const Segment &segment) { return storm::iEquals(segment.file, named); });
 }
 } // namespace storm::ui_scripts

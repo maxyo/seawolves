@@ -15,6 +15,7 @@
 #include "vma.hpp"
 
 #include <fmt/format.h>
+#include <fmt/ranges.h>
 #include <spdlog/spdlog.h>
 
 #include <algorithm>
@@ -821,15 +822,27 @@ ATTRIBUTES &VmPort::FillUi(const storm::ui::ScriptScreen &screen, const std::vec
 namespace
 {
 
-// A native that failed, or a runtime error of the script (the interpreter logs it and goes on), fails the build or
-// tap: what the script did after it rests on a half-made state.
-void Failed(const storm::ui::ScriptScreen &screen, const Scope &scope, uint64_t errors, const std::string &event)
+// A native that failed, or a runtime error raised in the touch interface's own scripts (the interpreter logs it and
+// goes on), fails the build or tap: what the script did after it rests on a half-made state. An error raised inside
+// the game's own scripts while ours call them is the game's behaviour, which its engine tolerates as well: it is in
+// the error log already and is named here once; the screen stands. An error with no script line counts as ours.
+void Failed(const storm::ui::ScriptScreen &screen, const Scope &scope, const storm::android::ScriptErrorScope &errors,
+            const storm::ui_scripts::Attacher &attacher, const std::string &event)
 {
     if (!scope.state.failure.empty())
         throw std::runtime_error("script screen " + screen.capability + ": " + scope.state.failure);
-    if (storm::android::scriptErrorEpoch != errors)
-        throw std::runtime_error("script screen " + screen.capability + ": a script error in " + event +
-                                 " (the error log has it)");
+    std::vector<std::string> games;
+    for (const storm::android::ScriptErrorOrigin &origin : errors.errors())
+    {
+        if (origin.file.empty() || attacher.Ours(origin.file))
+            throw std::runtime_error("script screen " + screen.capability + ": a script error in " + event +
+                                     " (the error log has it)");
+        if (std::ranges::find(games, origin.file) == games.end())
+            games.push_back(origin.file);
+    }
+    if (!games.empty())
+        spdlog::warn("script screen {}: the game's scripts reported {} script errors in {} ({})", screen.capability,
+                     errors.errors().size(), event, fmt::join(games, ", "));
 }
 } // namespace
 
@@ -850,9 +863,9 @@ void VmPort::Build(const storm::ui::ScriptScreen &screen, const std::vector<cons
     storm::script::Program &program = Between(screen, "build");
     ATTRIBUTES &ui = FillUi(screen, widgets);
     Scope scope(call, program);
-    const uint64_t errors = storm::android::scriptErrorEpoch;
+    const storm::android::ScriptErrorScope errors;
     core.Event("UiBuild", "a", &ui);
-    Failed(screen, scope, errors, "UiBuild");
+    Failed(screen, scope, errors, attacher_, "UiBuild");
 }
 
 void VmPort::Event(const storm::ui::ScriptScreen &screen, const std::string &id, const std::string &verb,
@@ -863,9 +876,9 @@ void VmPort::Event(const storm::ui::ScriptScreen &screen, const std::string &id,
     if (!ui.GetAttributeClass("model"))
         throw std::logic_error("script screen " + screen.capability + " event " + id + " before its first build");
     Scope scope(call, program);
-    const uint64_t errors = storm::android::scriptErrorEpoch;
+    const storm::android::ScriptErrorScope errors;
     core.Event("UiTap", "assss", &ui, id.c_str(), verb.c_str(), value.c_str());
-    Failed(screen, scope, errors, "UiTap " + id);
+    Failed(screen, scope, errors, attacher_, "UiTap " + id);
 }
 } // namespace storm::ui_scripts
 
