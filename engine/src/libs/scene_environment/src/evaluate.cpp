@@ -18,8 +18,8 @@ constexpr float kPresetFillIrradiance = 0.1f;
 // A game lit by its hours: its material pass's x10 on the sun's and moon's light over its diffuse term's pi
 // (State::surface_scale).
 constexpr float kSurfaceScale = 10.0f / glm::pi<float>();
-// The half sizes of the sun's and the moon's sprites in Caribbean Legend's sky (its sky shader's own).
-constexpr float kSunSize = 0.12f, kMoonSize = 0.075f;
+// The half sizes of the sun's and the moon's sprites in Caribbean Legend's sky with its hours (its sky shader's own).
+constexpr float kSunSize = 0.12f, kMoonSize = 0.104f;
 
 glm::vec3 Vec(const Rgb &c)
 {

@@ -247,7 +247,7 @@ TEST_CASE("a frame's state")
     // The sky's own: the period's radiances as given, the sun's light on its disc, Caribbean Legend's disc sizes.
     CHECK((noon.sky_day == glm::vec3(1.0f) && noon.sky_night == glm::vec3(0.01f, 0.02f, 0.03f)));
     CHECK((noon.sun_light.x == Approx(3.0f) && noon.moon_light == glm::vec3(0.0f)));
-    CHECK((noon.sun_size == 0.12f && noon.moon_size == 0.075f));
+    CHECK((noon.sun_size == 0.12f && noon.moon_size == 0.104f));
     // Exposure blends in log2: half way from sunset's 1 to the night's 4 is 2.
     in.hour = 20.0f;
     CHECK(Evaluate(in).exposure == Approx(2.0f));
