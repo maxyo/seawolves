@@ -80,7 +80,7 @@ class NPCharacter : public AICharacter
 
     bool PostInit() override;
 
-    uint32_t ChlProcessMessage(int32_t messageID, MESSAGE &message) override;
+    uint64_t ChlProcessMessage(int32_t messageID, MESSAGE &message) override;
     void Move(float dltTime) override;
     void Update(float dltTime) override;
     void Reset() override;

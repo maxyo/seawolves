@@ -228,7 +228,7 @@ class Character : public Entity
         return true;
     };
 
-    virtual uint32_t ChlProcessMessage(int32_t messageID, MESSAGE &message)
+    virtual uint64_t ChlProcessMessage(int32_t messageID, MESSAGE &message)
     {
         return 0;
     };
@@ -453,11 +453,11 @@ class Character : public Entity
     bool zTurnByChr(MESSAGE &message);
     bool zTurnByPoint(MESSAGE &message);
     bool zDistByCharacter(MESSAGE &message, bool is2D);
-    uint32_t zExMessage(MESSAGE &message);
+    uint64_t zExMessage(MESSAGE &message);
     // Caribbean Legend's commands that a dead character refuses; nullopt: not one of them
-    std::optional<uint32_t> zExMessageCaribbeanLegend(const std::string &msg, MESSAGE &message);
+    std::optional<uint64_t> zExMessageCaribbeanLegend(const std::string &msg, MESSAGE &message);
     // The interaction session commands (character_interaction_commands.cpp); nullopt: not one of them
-    std::optional<uint32_t> zExMessageInteraction(const std::string &msg, MESSAGE &message);
+    std::optional<uint64_t> zExMessageInteraction(const std::string &msg, MESSAGE &message);
     // A running position blend places the character this frame (true), instead of its fall and the floor.
     bool StepInteraction(float dltTime);
     // The frame's move from `start` (on the patch at `startNode`) against the location's props.

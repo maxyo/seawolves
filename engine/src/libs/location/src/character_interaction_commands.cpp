@@ -100,7 +100,7 @@ void Character::HoldActionUntilBlendEnd(Animation &animation)
     interaction_.heldUntilBlend = interaction_.blend.Id();
 }
 
-std::optional<uint32_t> Character::zExMessageInteraction(const std::string &msg, MESSAGE &message)
+std::optional<uint64_t> Character::zExMessageInteraction(const std::string &msg, MESSAGE &message)
 {
     using storm::iEquals;
     // The commands that place the character need its model (Caribbean Legend refuses them without one).

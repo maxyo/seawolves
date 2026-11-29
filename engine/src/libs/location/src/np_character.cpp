@@ -130,7 +130,7 @@ void NPCharacter::UpdateSprint(float distanceSquared)
     SetSprint(storm::location::DecideSprint(s, Tuning().sprint));
 }
 
-uint32_t NPCharacter::ChlProcessMessage(int32_t messageID, MESSAGE &message)
+uint64_t NPCharacter::ChlProcessMessage(int32_t messageID, MESSAGE &message)
 {
     char buf[128];
     switch (messageID)

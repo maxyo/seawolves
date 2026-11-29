@@ -699,7 +699,7 @@ uint64_t Character::ProcessMessage(MESSAGE &message)
     const auto messageID = message.Long();
     if (messageID == MSG_CHARACTER_EX_MSG)
     {
-        return storm::location::ExMessageResult(zExMessage(message));
+        return zExMessage(message);
     }
     if (deadName)
     {
@@ -3477,7 +3477,7 @@ bool Character::zDistByCharacter(MESSAGE &message, bool is2D)
     return true;
 }
 
-uint32_t Character::zExMessage(MESSAGE &message)
+uint64_t Character::zExMessage(MESSAGE &message)
 {
     const std::string &msg = message.String();
     LocatorArray *la;
@@ -3585,7 +3585,7 @@ uint32_t Character::zExMessage(MESSAGE &message)
             Character *chr = FindDialogCharacter();
             if (chr && chr->AttributesPointer)
             {
-                return chr->AttributesPointer->GetAttributeAsDword("index", -1);
+                return static_cast<int32_t>(chr->AttributesPointer->GetAttributeAsDword("index", -1));
             }
             return -1;
         }
@@ -3694,7 +3694,7 @@ uint32_t Character::zExMessage(MESSAGE &message)
     return 0;
 }
 
-std::optional<uint32_t> Character::zExMessageCaribbeanLegend(const std::string &msg, MESSAGE &message)
+std::optional<uint64_t> Character::zExMessageCaribbeanLegend(const std::string &msg, MESSAGE &message)
 {
     if (storm::iEquals(msg, "IsValidChangeMode"))
         return CanChangeFightMode();
