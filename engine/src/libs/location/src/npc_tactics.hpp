@@ -229,4 +229,33 @@ DodgeChoice ChooseDodge(const glm::vec3 &self, float facing, const std::array<bo
                         const glm::vec3 &towards, float probeDistance,
                         const std::function<bool(const glm::vec3 &landing)> &passes);
 
+// Caribbean Legend's musketeer officer (its scripts' SetMusketer): fires from its place, keeps the enemies off, takes a
+// firing position in its zone. `stand` answers the floor point where it may stand and walk to safely, or none.
+using StandAt = std::function<std::optional<glm::vec3>(const glm::vec3 &)>;
+
+// Where it backs off to when an enemy comes within the engage distance: of the samples on two rings (the retreat
+// destination share of its musketeer distance, then one escape step), the one farthest from the nearest enemy and
+// farther than it stands now; a tie goes to the shorter walk.
+std::optional<glm::vec3> RetreatPosition(const glm::vec3 &self, std::span<const glm::vec3> enemies, float distance,
+                                         const EscapeTuning &escape, const MusketeerTuning &tuning,
+                                         const StandAt &stand);
+
+// A firing position round the zone's centre: a target in sight scores the visibility bonus, the walk costs its
+// penalty a metre; taken when it beats standing still by the improvement.
+std::optional<glm::vec3> FiringPosition(const glm::vec3 &self, const OrderZone &zone, const MusketeerTuning &tuning,
+                                        const StandAt &stand, const std::function<bool(const glm::vec3 &)> &seesTarget);
+
+// The place an attacking musketeer closes in to, on the line from the enemy to it.
+glm::vec3 ApproachPoint(const glm::vec3 &self, const glm::vec3 &enemy, float distance, const EscapeTuning &escape,
+                        const MusketeerTuning &tuning);
+
+// A lone enemy close in front, not attacking: a weak one gets an ordinary strike, an exhausted one a break attack.
+enum class MusketMelee : uint8_t
+{
+    none,
+    attack,
+    breakAttack
+};
+MusketMelee ChooseMusketMelee(float enemyHpRatio, float enemyEnergyRatio, const MusketeerTuning &tuning);
+
 } // namespace storm::location

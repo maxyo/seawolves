@@ -349,4 +349,87 @@ DodgeChoice ChooseDodge(const glm::vec3 &self, float facing, const std::array<bo
     return best;
 }
 
+std::optional<glm::vec3> RetreatPosition(const glm::vec3 &self, std::span<const glm::vec3> enemies, float distance,
+                                         const EscapeTuning &escape, const MusketeerTuning &t, const StandAt &stand)
+{
+    const auto nearest = [&](const glm::vec3 &p) {
+        float best = -1.0f;
+        for (const glm::vec3 &e : enemies)
+        {
+            const float d = PlaneDistanceSquared(p, e);
+            if (best < 0.0f || d < best)
+                best = d;
+        }
+        return best;
+    };
+    float bestRoom = nearest(self);
+    float bestWalk = 0.0f;
+    std::optional<glm::vec3> best;
+    for (int ring = 0; ring < 2; ring++)
+    {
+        const float radius =
+            ring == 0 ? std::max(t.retreatDestinationRatio * distance, escape.stepDistance) : escape.stepDistance;
+        for (int32_t i = 0; i < t.retreatSamples; i++)
+        {
+            const float angle = 6.2831855f * static_cast<float>(i) / static_cast<float>(t.retreatSamples);
+            const auto at = stand(self + glm::vec3(std::sin(angle), 0.0f, std::cos(angle)) * radius);
+            if (!at)
+                continue;
+            const float room = nearest(*at);
+            const float walk = DistanceSquared(*at, self);
+            if (room > bestRoom || (best && room == bestRoom && walk < bestWalk))
+            {
+                best = at;
+                bestRoom = room;
+                bestWalk = walk;
+            }
+        }
+    }
+    return best;
+}
+
+std::optional<glm::vec3> FiringPosition(const glm::vec3 &self, const OrderZone &zone, const MusketeerTuning &t,
+                                        const StandAt &stand, const std::function<bool(const glm::vec3 &)> &seesTarget)
+{
+    const float still = seesTarget(self) ? t.positionVisibilityBonus : 0.0f;
+    std::optional<glm::vec3> best;
+    float bestScore = 0.0f;
+    const float radius = t.positionRadiusRatio * zone.radius;
+    for (int32_t i = 0; i < t.positionSamples; i++)
+    {
+        const float angle = 6.2831855f * static_cast<float>(i) / static_cast<float>(t.positionSamples);
+        const auto at = stand(zone.centre + glm::vec3(std::sin(angle), 0.0f, std::cos(angle)) * radius);
+        if (!at)
+            continue;
+        const float score = (seesTarget(*at) ? t.positionVisibilityBonus : 0.0f) -
+                            std::sqrt(DistanceSquared(*at, self)) * t.positionTravelPenalty;
+        if (!best || score > bestScore)
+        {
+            best = at;
+            bestScore = score;
+        }
+    }
+    if (best && bestScore >= still + t.positionImprovement)
+        return best;
+    return std::nullopt;
+}
+
+glm::vec3 ApproachPoint(const glm::vec3 &self, const glm::vec3 &enemy, float distance, const EscapeTuning &escape,
+                        const MusketeerTuning &t)
+{
+    glm::vec3 away = self - enemy;
+    const float length = std::sqrt(away.x * away.x + away.y * away.y + away.z * away.z);
+    away = length > 0.0f ? away / length : glm::vec3(0.0f, 0.0f, 1.0f);
+    return enemy + away * (std::max(distance, escape.engageDistance) * t.approachStopRatio);
+}
+
+MusketMelee ChooseMusketMelee(float enemyHpRatio, float enemyEnergyRatio, const MusketeerTuning &t)
+{
+    if (enemyHpRatio > 0.0f && enemyHpRatio < t.meleeHpRatio)
+        return MusketMelee::attack;
+    if (enemyHpRatio > 0.0f && enemyEnergyRatio >= 0.0f && enemyEnergyRatio < t.meleeBreakEnergyRatio)
+        return MusketMelee::breakAttack;
+    return MusketMelee::none;
+}
+
 } // namespace storm::location

@@ -652,6 +652,9 @@ bool NPCharacter::UpdateOfficerOrder(float dltTime)
     orderLabel = decision.label;
     orderMoveRetry = std::max(0.0f, orderMoveRetry - dltTime);
     SetFightMode(decision.fightMode);
+    // Caribbean Legend's order decision gives a musketeer (its scripts' SetMusketer) its own fight in a combat.
+    if (situation.combat && musketerByCommand)
+        return UpdateMusketeerOrder(dltTime, situation, target, enemies);
     if (const auto handled = UpdateBreakAway(dltTime, situation, enemies))
         return *handled;
     switch (decision.action)
@@ -693,6 +696,269 @@ bool NPCharacter::UpdateOfficerOrder(float dltTime)
         return true;
     }
     return true;
+}
+
+// A musketeer's way passes nearer by a threat than another officer's.
+float NPCharacter::ThreatClearance()
+{
+    return musketerByCommand ? Tuning().musketeer.threatPassDistance : Tuning().escape.threatClearance;
+}
+
+// Caribbean Legend's musketeer under an order: it fires at its target from where it stands, backs off an enemy that
+// comes within the engage distance, keeps a firing position in a guarded zone, closes in when attacking with no target
+// in range, and otherwise holds, facing the nearest enemy, blocking, parrying a break attack it reads and striking a
+// lone weakened enemy with the musket.
+bool NPCharacter::UpdateMusketeerOrder(float dltTime, const storm::location::OrderSituation &situation,
+                                       NPCharacter *target, std::span<NPCharacter *const> enemies)
+{
+    using namespace storm::location;
+    const MusketeerTuning &mt = Tuning().musketeer;
+    const EscapeTuning &et = Tuning().escape;
+    const OrderZone zone = ZoneOf(situation);
+    const float distance =
+        AttributesPointer ? AttributesPointer->GetAttributeAsFloat("MusketerDistance", mt.defaultDistance)
+                          : mt.defaultDistance;
+    musketRetreatWait = std::max(0.0f, musketRetreatWait - dltTime);
+    musketPositionWait -= dltTime;
+    const bool returning = zone.active && !InOrderZone(zone, curPos, 0.0f);
+    orderLabel = returning                                   ? "musketeer: return to zone"
+                 : situation.order == OfficerOrder::hold     ? "musketeer: hold zone"
+                 : situation.order == OfficerOrder::guard    ? "musketeer: guard zone"
+                                                             : "musketeer: attack";
+    const bool moving = returning || command.cmd == aicmd_gotopoint;
+    const bool ownFree = fgtCurType == fgt_none || fgtCurType == fgt_block;
+
+    if (target && isFireEnable && IsGunLoad() && ownFree && fMusketerFireTime <= 0.0f &&
+        storm::math::lengthSquared(target->curPos - curPos) <= Tuning().fight.fireDist * Tuning().fight.fireDist &&
+        (!firingPosition || atFiringPosition) && !moving)
+    {
+        const float dx = target->curPos.x - curPos.x;
+        const float dz = target->curPos.z - curPos.z;
+        CmdStay();
+        Turn(dx, dz);
+        orderLabel = "musketeer: aim at reachable priority target";
+        float kdst;
+        if (std::sin(ay) * dx + std::cos(ay) * dz > std::hypot(dx, dz) * Tuning().fight.fireForwardAlignment &&
+            FindGunTarget(kdst, true) == target)
+        {
+            Fire();
+            fMusketerFireTime = Tuning().fight.fireCooldown;
+            orderLabel = "musketeer: fire";
+        }
+    }
+
+    // The enemies aimed at it within the retreat start share of its distance.
+    std::vector<NPCharacter *> who;
+    std::vector<glm::vec3> threats;
+    for (const Threat &t : GatherThreats(enemies, who))
+        threats.push_back(t.position);
+    const float scan = std::max(mt.retreatStartRatio * distance, et.engageDistance);
+    std::vector<glm::vec3> near;
+    float nearest = scan * scan;
+    for (const glm::vec3 &p : threats)
+    {
+        const float d = (p.x - curPos.x) * (p.x - curPos.x) + (p.z - curPos.z) * (p.z - curPos.z);
+        if (std::fabs(p.y - curPos.y) <= zone.height && d <= scan * scan)
+        {
+            near.push_back(p);
+            nearest = std::min(nearest, d);
+        }
+    }
+    const bool pressed = !near.empty() && nearest < et.engageDistance * et.engageDistance;
+    if (returning)
+        return MusketeerMoveTo(zone.centre, zone, threats);
+    // A move it started (a retreat, a firing position, an approach) runs on until it arrives or a new retreat is due.
+    if (musketGoal && command.cmd == aicmd_gotopoint && glm::length(*musketGoal - curPos) > et.routeStopDistance &&
+        !(pressed && musketRetreatWait <= 0.0f))
+        return MusketeerMoveTo(*musketGoal, zone, threats);
+    musketGoal.reset();
+
+    const auto world = GetLocation()->RouteWorldFor(RouteRadius(radius * 0.5f), RouteHeight(height));
+    const StandAt stand = [&](const glm::vec3 &p) -> std::optional<glm::vec3> {
+        glm::vec3 to = p;
+        if (Walk(world, currentNode, curPos, to) < 0 || std::fabs(to.y - curPos.y) > et.levelTolerance ||
+            !world.free(to) || (zone.active && !InOrderZone(zone, to, 0.0f)) ||
+            !WaySafe(curPos, to, threats, zone.height))
+            return std::nullopt;
+        return to;
+    };
+    if (pressed && musketRetreatWait <= 0.0f)
+    {
+        musketRetreatWait = mt.moveRetryInterval;
+        if (const auto at = RetreatPosition(curPos, near, distance, et, mt, stand))
+        {
+            orderLabel = "musketeer: increase nearest enemy distance";
+            musketPositionWait = mt.positionCheckInterval;
+            return MusketeerMoveTo(*at, zone, threats);
+        }
+    }
+    if (zone.active && !pressed)
+    {
+        if (musketPositionWait <= 0.0f && (!firingPosition || (!moving && IsGunLoad())))
+        {
+            musketPositionWait = mt.positionCheckInterval;
+            const auto sees = [&](const glm::vec3 &from) {
+                const glm::vec3 eye(0.0f, height * 0.9f, 0.0f);
+                for (NPCharacter *e : enemies)
+                    if (storm::math::lengthSquared(e->curPos - from) <=
+                            Tuning().fight.fireDist * Tuning().fight.fireDist &&
+                        world.sight(from + eye, e->curPos + eye))
+                        return true;
+                return false;
+            };
+            if (const auto at = FiringPosition(curPos, zone, mt, stand, sees))
+            {
+                firingPosition = at;
+                atFiringPosition = false;
+            }
+        }
+        if (firingPosition)
+        {
+            const float d = glm::length(*firingPosition - curPos);
+            if (d <= et.routeStopDistance)
+                atFiringPosition = true;
+            if (d > mt.positionResumeDistance)
+                atFiringPosition = false;
+            if (!atFiringPosition)
+            {
+                orderLabel = "musketeer: move to firing position";
+                return MusketeerMoveTo(*firingPosition, zone, threats);
+            }
+        }
+    }
+    if (!zone.active && !target)
+    {
+        NPCharacter *closest = nullptr;
+        float best = 0.0f;
+        for (NPCharacter *e : enemies)
+        {
+            const float d = storm::math::lengthSquared(e->curPos - curPos);
+            if (!closest || d < best)
+            {
+                closest = e;
+                best = d;
+            }
+        }
+        if (closest && best > Tuning().fight.fireDist * Tuning().fight.fireDist)
+        {
+            orderLabel = "musketeer: approach";
+            return MusketeerMoveTo(ApproachPoint(curPos, closest->curPos, distance, et, mt), zone, threats);
+        }
+    }
+    MusketeerHold(dltTime, zone, enemies, false);
+    return true;
+}
+
+// Runs to `point`, round the threats when the patch's way passes by one; with no safe way it defends where it stands.
+bool NPCharacter::MusketeerMoveTo(const glm::vec3 &point, const storm::location::OrderZone &zone,
+                                  std::span<const glm::vec3> threats)
+{
+    musketGoal = point;
+    glm::vec3 waypoint = point;
+    bool direct = escape.route.empty() && WaySafe(curPos, point, threats, zone.height);
+    if (!direct && !NextGuardedWaypoint(point, threats, waypoint))
+    {
+        MusketeerHold(0.0f, zone, {}, true);
+        return true;
+    }
+    direct = direct || escape.route.empty();
+    SetRunMode(true);
+    const float repath = direct ? Tuning().tactical.repathDistanceSquared : 1e-6f;
+    if (command.cmd == aicmd_gotopoint && storm::math::lengthSquared(command.pnt - waypoint) <= repath)
+        return true;
+    if (!CmdGotoPoint(waypoint.x, waypoint.y, waypoint.z,
+                      direct ? Tuning().escape.routeStopDistance : Tuning().escape.stepStopDistance, -1, false))
+        MusketeerHold(0.0f, zone, {}, true);
+    return true;
+}
+
+// Holds its place facing the nearest enemy on its level; an enemy aimed at it within the engage distance is met in
+// defence.
+void NPCharacter::MusketeerHold(float dltTime, const storm::location::OrderZone &zone,
+                                std::span<NPCharacter *const> enemies, bool unsafe)
+{
+    using namespace storm::location;
+    const EscapeTuning &et = Tuning().escape;
+    musketGoal.reset();
+    if (command.cmd != aicmd_stay)
+        CmdStay();
+    SetSprint(false);
+    NPCharacter *closest = nullptr;
+    float best = 0.0f;
+    for (NPCharacter *e : enemies)
+    {
+        const float d = storm::math::lengthSquared(e->curPos - curPos);
+        if (std::fabs(e->curPos.y - curPos.y) <= zone.height && (!closest || d < best))
+        {
+            closest = e;
+            best = d;
+        }
+    }
+    if (closest && !IsInInteractionSession() && fgtCurType != fgt_parry && fgtSetType != fgt_parry)
+        Turn(closest->curPos.x - curPos.x, closest->curPos.z - curPos.z);
+    if (!unsafe)
+        orderLabel = "musketeer: reload at firing position";
+    else
+        orderLabel = "musketeer: unsafe route, defend in place";
+    if (!closest || best > et.engageDistance * et.engageDistance)
+        return;
+    escape.untilIntent -= dltTime;
+    if (escape.untilIntent <= 0.0f)
+    {
+        escape.untilIntent = Tuning().fight.decisionInterval;
+        escape.defenceIntent = PrTest(defenceCur);
+        const bool breaking = closest->fgtCurType == fgt_attack_break && closest->FightsAt(this);
+        if ((fgtCurType == fgt_none || fgtCurType == fgt_block) && escape.defenceIntent && breaking &&
+            PrTest(BreakRecognitionChance(fightLevel, Tuning().defence)))
+        {
+            Parry();
+            return;
+        }
+    }
+    if (MusketMeleeStrike(closest, enemies))
+        return;
+    if (!IsInInteractionSession() && (fgtCurType == fgt_none || fgtCurType == fgt_block))
+    {
+        blockTime = std::max(blockTime, et.blockHoldTime);
+        Block();
+    }
+}
+
+bool NPCharacter::MusketMeleeStrike(NPCharacter *enemy, std::span<NPCharacter *const> enemies)
+{
+    using namespace storm::location;
+    if (!wantToAttack || IsInInteractionSession() || (fgtCurType != fgt_none && fgtCurType != fgt_block))
+        return false;
+    const float dx = enemy->curPos.x - curPos.x;
+    const float dz = enemy->curPos.z - curPos.z;
+    const float d = std::hypot(dx, dz);
+    if (d > Tuning().fight.goDist || std::sin(ay) * dx + std::cos(ay) * dz < d * 0.8f)
+        return false;
+    int32_t pressing = 0;
+    for (NPCharacter *e : enemies)
+        pressing += e->FightsAt(this) && std::fabs(e->curPos.y - curPos.y) <= Tuning().tactical.defaultZoneHeight &&
+                    std::hypot(e->curPos.x - curPos.x, e->curPos.z - curPos.z) <= Tuning().escape.engageDistance;
+    const bool attacking = enemy->fgtCurType >= fgt_attack_fast && enemy->fgtCurType <= fgt_attack_feintc;
+    if (pressing != 1 || attacking)
+        return false;
+    float hp = 0.0f;
+    float energy = -1.0f;
+    if (VDATA *v = core.Event("NpcEvtHP", "i", enemy->GetId()))
+        v->Get(hp);
+    if (VDATA *v = core.Event("NpcEvtEny", "i", enemy->GetId()))
+        v->Get(energy);
+    switch (ChooseMusketMelee(hp, energy, Tuning().musketeer))
+    {
+    case MusketMelee::attack:
+        Attack(enemy, fgt_attack_fast);
+        return true;
+    case MusketMelee::breakAttack:
+        Attack(enemy, fgt_attack_break);
+        return true;
+    case MusketMelee::none:
+        break;
+    }
+    return false;
 }
 
 bool NPCharacter::Dodging() const
@@ -1058,7 +1324,7 @@ bool NPCharacter::WaySafe(const glm::vec3 &from, const glm::vec3 &to, std::span<
     std::vector<glm::vec3> points;
     for (const RoutePoint &p : path)
         points.push_back(p.pos);
-    return PathAvoidsThreats(from, points, threats, Tuning().escape.threatClearance, level,
+    return PathAvoidsThreats(from, points, threats, ThreatClearance(), level,
                              Tuning().escape.routeMaxSteps);
 }
 
@@ -1098,7 +1364,7 @@ bool NPCharacter::NextGuardedWaypoint(const glm::vec3 &goal, std::span<const glm
     using namespace storm::location;
     const EscapeTuning &t = Tuning().escape;
     EscapeState &e = escape;
-    const float clearance = t.threatClearance;
+    const float clearance = ThreatClearance();
     const auto legSafe = [&](const glm::vec3 &a, const glm::vec3 &b) {
         const std::array<glm::vec3, 1> leg = {b};
         return PathAvoidsThreats(a, leg, threats, clearance, height, 1);
@@ -1317,7 +1583,8 @@ void NPCharacter::UpdateFightCharacter(float dltTime)
         if (bTryFire && wantToFire && isFireEnable)
         {
             if (dst < Tuning().fight.fireDist * Tuning().fight.fireDist &&
-                (dst > Tuning().fight.goDist * Tuning().fight.goDist || fightLevel > Tuning().fight.closeFireSkill))
+                (dst > Tuning().fight.goDist * Tuning().fight.goDist || fightLevel > Tuning().fight.closeFireSkill ||
+                 musketerByCommand))
             {
                 if (IsGunLoad())
                 {

@@ -319,3 +319,41 @@ TEST_CASE("the dodge lands nearest the way back; the right of a character facing
     CHECK(choice.dodge == Dodge::right);
     CHECK(choice.landing.z < 0.0f); // the sidestep tried furthest back that passes
 }
+
+TEST_CASE("a pressed musketeer backs off to the sample farthest from the nearest enemy, never nearer than now")
+{
+    const EscapeTuning escape;
+    const MusketeerTuning t;
+    const std::vector<glm::vec3> enemies = {{1.0f, 0, 0}};
+    const StandAt anywhere = [](const glm::vec3 &p) { return std::optional<glm::vec3>(p); };
+    const auto at = RetreatPosition({0, 0, 0}, enemies, 10.0f, escape, t, anywhere);
+    REQUIRE(at);
+    CHECK(at->x < -7.0f); // the far ring, straight away from the enemy
+    // only places nearer the enemy than it stands: it stays
+    const StandAt towards = [](const glm::vec3 &p) {
+        return p.x > 0.5f ? std::optional<glm::vec3>(glm::vec3(0.9f, 0, 0)) : std::nullopt;
+    };
+    CHECK_FALSE(RetreatPosition({0, 0, 0}, enemies, 10.0f, escape, t, towards));
+}
+
+TEST_CASE("a firing position is taken only when its sight of a target beats standing still by the improvement")
+{
+    const MusketeerTuning t;
+    OrderZone zone{{0, 0, 0}, 7.0f, 1.5f, true};
+    const StandAt anywhere = [](const glm::vec3 &p) { return std::optional<glm::vec3>(p); };
+    const auto seesFromEast = [](const glm::vec3 &p) { return p.x > 4.0f; };
+    const auto at = FiringPosition({3, 0, 0}, zone, t, anywhere, seesFromEast);
+    REQUIRE(at);
+    CHECK(at->x > 4.0f);
+    // the walk from the centre (4.55 m) costs more than the sight is worth over the improvement
+    CHECK_FALSE(FiringPosition({0, 0, 0}, zone, t, anywhere, seesFromEast));
+    CHECK_FALSE(FiringPosition({3, 0, 0}, zone, t, anywhere, [](const glm::vec3 &) { return true; }));
+}
+
+TEST_CASE("a musketeer strikes a weak enemy, breaks an exhausted one, leaves a fresh one")
+{
+    const MusketeerTuning t;
+    CHECK(ChooseMusketMelee(0.1f, 1.0f, t) == MusketMelee::attack);
+    CHECK(ChooseMusketMelee(0.9f, 0.01f, t) == MusketMelee::breakAttack);
+    CHECK(ChooseMusketMelee(0.9f, 0.9f, t) == MusketMelee::none);
+}

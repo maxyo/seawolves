@@ -248,6 +248,20 @@ class NPCharacter : public AICharacter
     bool HoldGround(NPCharacter *threat);
     void ResetEscape();
     bool Dodging() const;
+    float ThreatClearance();
+    // A musketeer officer's fight
+    float musketRetreatWait = 0.0f;
+    float musketPositionWait = 0.0f;
+    std::optional<glm::vec3> firingPosition;
+    bool atFiringPosition = false;
+    std::optional<glm::vec3> musketGoal; // where its running move goes
+    bool UpdateMusketeerOrder(float dltTime, const storm::location::OrderSituation &situation, NPCharacter *target,
+                              std::span<NPCharacter *const> enemies);
+    bool MusketeerMoveTo(const glm::vec3 &point, const storm::location::OrderZone &zone,
+                         std::span<const glm::vec3> threats);
+    void MusketeerHold(float dltTime, const storm::location::OrderZone &zone, std::span<NPCharacter *const> enemies,
+                       bool unsafe);
+    bool MusketMeleeStrike(NPCharacter *enemy, std::span<NPCharacter *const> enemies);
     // NPC sprint
     bool canSprint = false;         // its scripts set chr_ai.type.can_sprint
     float sprintEnergyCost = -1.0f; // NPC_Event_GetSprintEnergyCost; negative: none
