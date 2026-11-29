@@ -241,7 +241,10 @@ void main()
     if (sunReach > 0.0 && dot(N, L) > 0.0)
         sunShadow = fxSunShadow(P, Ng) * sunReach;
     vec3 sun = fxLightColor(u_fxLight[1].rgb);
-    vec3 direct = sun * (max(dot(N, L), 0.0) * sunShadow) + pointDiffuse + lamps.rgb + lampMoved;
+    // The material's own occlusion shades its direct light too, down to a tenth (Caribbean Legend's
+    // MaterialDirectOcclusion); the AO volume, a place's, only the ambient.
+    float directShade = mix(0.1, 1.0, clamp(occlusion, 0.0, 1.0));
+    vec3 direct = (sun * (max(dot(N, L), 0.0) * sunShadow) + pointDiffuse + lamps.rgb + lampMoved) * directShade;
 #ifndef FX_FF_LAYER
     vec3 through = vec3_splat(0.0);
     if (foliage)
@@ -253,7 +256,7 @@ void main()
         float forward = pow(max(dot(-L, V), 0.0), 4.0);
         float shade = sunReach > 0.0 ? fxSunShadow(P, Ng) * sunReach : 0.0;
         through = sun * subsurface.rgb * (u_fxPbr[3].x * u_fxPbr[4].z * back * (0.15 + 0.35 * forward) * occlusion *
-                                          shade);
+                                          shade * directShade);
     }
 #endif
     float ambientShade = occlusion * aoVolume;
@@ -266,7 +269,7 @@ void main()
     vec3 F0 = mix(vec3_splat(0.04), base, metal);
     float nv = max(dot(N, V), 1e-4);
     vec3 fresnel = F0 + (vec3_splat(1.0) - F0) * pow(1.0 - nv, 5.0);
-    color += fresnel * (fxSunSpecular(N, V, spec) * sunShadow + pointSpecular + lampSpecular);
+    color += fresnel * (fxSunSpecular(N, V, spec) * sunShadow + pointSpecular + lampSpecular) * directShade;
     // The ambient's reflection: the hemisphere along the reflected ray through the split sum's analytic fit.
     color += fxEnvSpecular(F0, roughness, nv) * fxAmbient(reflect(-V, N)) * (ambientShade * spec.y);
 #ifndef FX_FF_LAYER

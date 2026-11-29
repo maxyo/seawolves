@@ -16,7 +16,8 @@
 //   threshold: nothing of it when dry, its deeper bed under water first; the wind bends a plant's vertices its colour
 //   marks and leaves unmarked ones where they are; an instanced draw (render::EffectsInstances) places the quad once
 //   per record, every record where it says; a vertex occlusion darkens the ambient by the second texture coordinates'
-//   u; a two-sided material lights a back face as its front; the albedo is decoded with the sRGB curve; a tree's look
+//   u; a two-sided material lights a back face as its front; the material's own occlusion shades its direct light
+//   down to a tenth; the albedo is decoded with the sRGB curve; a tree's look
 //   (render::EffectsFoliageLook) darkens the ambient by its subsurface map's alpha to the look's power and scales the
 //   albedo by its brightness.
 #include "device.hpp"
@@ -439,6 +440,22 @@ TEST_CASE("the emission map adds its colour by its strength and the scene's fact
     CHECK(off.r < 5.0f);
     h.sun = sun;
     h.ambient = ambient;
+}
+
+TEST_CASE("the material's own occlusion shades its direct light down to a tenth")
+{
+    Harness &h = harness();
+    h.Settle(2);
+    const uint32_t ambient = h.ambient;
+    h.ambient = 0; // the sun alone
+    render::EffectsSurfaceMaterial open{.rma = h.Texture(0xFFFF00FFu, true)};     // rough, no metal, no occlusion
+    render::EffectsSurfaceMaterial occluded{.rma = h.Texture(0xFFFF0000u, true)}; // occlusion 0
+    const float lit = h.Render(&open).luma();
+    const float shaded = h.Render(&occluded).luma();
+    h.ambient = ambient;
+    INFO("occlusion 1 " << lit << ", occlusion 0 " << shaded); // a tenth of the light: sqrt 0.32 of the picture
+    CHECK(shaded < 0.45f * lit);
+    CHECK(shaded > 0.2f * lit);
 }
 
 TEST_CASE("the albedo is decoded with the sRGB curve")
