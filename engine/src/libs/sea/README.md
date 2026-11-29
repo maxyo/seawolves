@@ -125,6 +125,21 @@ layout or a weather set while loading) and the share of sea frames that drew the
   faded between the settings' distances, at the hour's opacity and in the hour's foam colour darkened by the foam's
   roughness (the settings' "appearance" per period, blended by the hour's share of each period). A game without
   them (Sea Dogs: To Each His Own) draws none.
+- The waves and foam of the ships' hulls, for a game whose FFT settings describe them (`fft_ship_wake`,
+  `fft_ship_wave_height`, `fft_ship_foam_*`, the periods' `ship_foam_*`; `ship_wake`), as that game's engine builds
+  them: per hull one emitter (`BuildShipWakeEmitter`) of the bow's V, the stern's arms and the keel's wash, each arm's
+  shape turning from its slow to its fast one between its speeds in knots and rising from its minimum speed, the
+  bow's arm following the hull's side as far as the bend's speeds say, and the hull's contact foam along its
+  waterline (the eight stations' half beams; `fft_ship_foam_contact_strength` times the foam's strength, within
+  `fft_ship_foam_radius`). The square they are drawn into is centred on the player's hull (the camera's focus without
+  one), at least the settings' smallest size and 1.25 times the emitter's diagonal; the hulls whose emitters meet it
+  go nearest first, at most `render::EffectsShipWake::kMaxEmitters` (more: an error, once). The renderer evaluates
+  them per texel into its own target (`renderer_bgfx/src/effects/ship_wake.hpp`, the preset's size; none on
+  «Низкая»), in place of its own hull wakes (`fx::SeaWakes`): the vertex shader raises the water by their height, the
+  pixel shader adds their slope to the waves' before the normal and lays their crest and contact foam through the
+  surf's lace pattern at the hour's opacity in its fresh foam colour. `WaveXZ` leaves the raised height out: what
+  floats rides the sea's waves alone. Not drawn yet: the ships' spray (`fft_ship_spray`), the far ships' fade by the
+  mesh's step (that engine fades the raised height where its mesh is coarser than four texels).
 - The water's look of a game whose FFT settings describe it (the "appearance" per period and `fft_deep_opacity` ..
   `fft_horizon_sea_*`), drawn as that game's engine combines it, in linear scene units times the scene's exposure
   like the lit materials: the body in the hour's deep colour, its opacity by the water behind (the depth capture),

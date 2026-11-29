@@ -1,0 +1,67 @@
+#pragma once
+
+// A game's FFT ship wake (render::EffectsShipWake), drawn once a frame before the sea in one fragment pass: the hulls'
+// emitters per texel of the square, here and at the neighbouring texels for the slope by central differences, into an
+// RGBA16F target (rise along x and z, foam, height) that the sea's programs read (sea_wakes.sh). That game's engine
+// draws the same in two compute passes (the heights, then their slopes); here the heights are evaluated five times in
+// the one pass, which measured cheaper than a second pass and target. Texels a side by the preset (fx::Settings::
+// sea_ship_wake); a device that cannot render into RGBA16F has none (logged once) and keeps the hulls' foam wakes
+// (fx::SeaWakes).
+
+#include "storm/render/effects.hpp"
+
+#include <bgfx/bgfx.h>
+
+#include <array>
+#include <cstdint>
+
+namespace storm::shim
+{
+struct Device;
+}
+
+namespace storm::effects
+{
+
+class ShipWake
+{
+  public:
+    ShipWake() = default;
+    ShipWake(const ShipWake &) = delete;
+    ShipWake &operator=(const ShipWake &) = delete;
+
+    // Draws `wake` into a target of `size` texels a side, once per `frame`. False: nothing to sample this frame
+    // (unsupported device, no view left).
+    bool Render(shim::Device &device, const render::EffectsShipWake &wake, uint16_t size, uint32_t frame);
+    // What the sea samples (valid after a true Render): the target, the absolute world x, z of its centre (on whole
+    // texels) and its side in metres.
+    bgfx::TextureHandle Texture() const
+    {
+        return surface_;
+    }
+    std::array<double, 2> Centre() const
+    {
+        return centre_;
+    }
+    float Side() const
+    {
+        return side_;
+    }
+    void Shutdown();
+
+  private:
+    bool Create(uint16_t size);
+    void Release();
+
+    uint16_t size_ = 0;
+    bgfx::TextureHandle surface_ = BGFX_INVALID_HANDLE;
+    bgfx::FrameBufferHandle target_ = BGFX_INVALID_HANDLE;
+    bgfx::VertexBufferHandle triangle_ = BGFX_INVALID_HANDLE;
+    bgfx::UniformHandle u_wake_ = BGFX_INVALID_HANDLE;
+    std::array<double, 2> centre_{};
+    float side_ = 0.0f;
+    uint32_t frame_ = UINT32_MAX;
+    bool unsupported_ = false;
+};
+
+} // namespace storm::effects

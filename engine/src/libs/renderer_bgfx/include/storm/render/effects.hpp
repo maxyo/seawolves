@@ -10,6 +10,7 @@
 
 #include "storm/environment/state.hpp"
 #include "storm/render/effects_halo.hpp"
+#include "storm/render/ship_wake.hpp"
 #include "storm/render/sway.hpp"
 #include "storm/fx/aggregate_light.hpp"
 #include "storm/fx/interior_light.hpp"
@@ -248,7 +249,8 @@ struct EffectsWaveSource
     float stern = -0.4f, stem = 0.4f;
     std::array<float, kHullStations> station_side{};
     std::array<float, kHullStations> station_half{};
-    float speed = 0.0f; // m/s over the water along `forward`
+    float speed = 0.0f;  // m/s over the water along `forward`
+    bool player = false; // the player's own ship (a game's FFT ship wake is centred on it)
 };
 // Caustics on what lies under a place's water (a game's FFT caustics, in a location): its settings (scene_data
 // FftCaustics), the water's still level (world y), the clock (seconds) and the pattern (bgfx::TextureHandle::idx of the
@@ -308,6 +310,7 @@ struct EffectsSeaFrame
     std::optional<EffectsShoreWetness> shore_wetness;           // none: the shore stays dry this frame
     std::optional<EffectsCharactersWetness> characters_wetness; // none: the characters stay dry this frame
     std::optional<EffectsSeaHeight> height;                     // none: not asked for (not a location)
+    std::optional<EffectsShipWake> ship_wake;                   // none: the game has no FFT ship wake
 };
 void SetEffectsSeaFrame(const EffectsSeaFrame &frame);
 

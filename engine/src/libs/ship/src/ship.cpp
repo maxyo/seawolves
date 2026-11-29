@@ -1258,6 +1258,7 @@ void SHIP::AddWaveSource(float fDeltaTime)
                    State.vBoxSize.z, State.vBoxSize.x);
     }
     source.speed = fWaveSpeed;
+    source.player = GetACharacter()->GetAttributeAsDword("MainCharacter", 0) != 0;
     pSea->AddWaveSource(source);
 }
 

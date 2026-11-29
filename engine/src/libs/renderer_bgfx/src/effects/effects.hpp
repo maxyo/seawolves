@@ -16,6 +16,7 @@
 #include "storm/fx/sea_wakes.hpp"
 #include "effects/sea_height.hpp"
 #include "effects/shore_wetness.hpp"
+#include "effects/ship_wake.hpp"
 #include "storm/render/effects.hpp"
 #include "storm/render/program_cache.hpp"
 
@@ -343,9 +344,12 @@ class Host
     bool open_sea_backdrop_view(shim::Device &device, const std::array<float, 32> &transform);
     // The hulls' wakes: the sea's frame (set_sea_frame) and their target.
     void advance_sea_wakes(shim::Device &device);
-    void set_sea_wakes_uniforms();
+    void set_sea_wakes_uniforms(shim::Device &device);
     fx::SeaWakes sea_wakes_;
     SeaHeight sea_height_;
+    ShipWake ship_wake_;
+    bool ship_wake_ready_ = false; // this frame's ship wake target is drawn
+    std::vector<render::EffectsShipWakeEmitter> ship_wake_emitters_;
     render::EffectsSeaHeight sea_height_drawn_{}; // the last one drawn, in frame sea_height_frame_
     uint32_t sea_height_frame_ = UINT32_MAX;
     ShoreWetness shore_wetness_;   // the history over the sea height's square, for the shore materials
@@ -358,6 +362,7 @@ class Host
     uint32_t sea_wakes_frame_ = UINT32_MAX; // ... of the last frame the wakes were drawn in
     bgfx::UniformHandle u_sea_wake_ = BGFX_INVALID_HANDLE;
     bgfx::UniformHandle s_sea_wake_ = BGFX_INVALID_HANDLE;
+    bgfx::UniformHandle s_sea_ship_ = BGFX_INVALID_HANDLE;
     // The fx view transform last set on a shim view this frame: another camera in the same view needs a new view.
     bgfx::ViewId transform_view_ = UINT16_MAX;
     std::array<float, 32> transform_{};

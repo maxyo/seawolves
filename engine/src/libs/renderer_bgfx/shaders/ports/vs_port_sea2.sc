@@ -10,6 +10,7 @@ $output v_texcoord0, v_texcoord1, v_texcoord2, v_texcoord3, v_texcoord4, v_fog, 
 #include "port_vs.sh"
 #define SEA_SHORE
 #include "sea_surface.sh"
+#include "sea_wakes.sh"
 
 void main()
 {
@@ -20,6 +21,8 @@ void main()
     float foam;
     vec4 shore = vec4(1.0, 1.0, 0.0, 0.0);
     seaVertex(a_position, a_normal, still, pos, normal, foam, coordinates, warp, shore);
+    // A game's FFT ship wake raises its waves (the pixel shader takes their slope).
+    pos.y += seaShipWake(pos.xz).w;
     vec4 clip = vec4(dot(pos, u_vsc[18]), dot(pos, u_vsc[19]), dot(pos, u_vsc[20]), dot(pos, u_vsc[21]));
 
     // The shore's share of the FFT slopes and the calm strips' weight (sea_surface.sh seaShoreApply).

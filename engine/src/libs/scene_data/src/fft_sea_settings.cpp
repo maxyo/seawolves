@@ -54,8 +54,18 @@ constexpr LookKey kLookKeys[] = {
 };
 constexpr size_t kLookKeyCount = std::size(kLookKeys) + 2; // and deep_color, shallow_color
 
-// Returns how many of the period's water look keys it holds.
-size_t ReadAppearance(Reader &reader, const Json &object, const std::string &path, FftSeaAppearance &out)
+// The ship foam's keys of a period, by name.
+constexpr LookKey kShipFoamKeys[] = {
+    {"ship_foam_brightness", &FftSeaAppearance::ship_foam_brightness},
+    {"ship_foam_fresh_roughness", &FftSeaAppearance::ship_foam_fresh_roughness},
+    {"ship_foam_old_roughness", &FftSeaAppearance::ship_foam_old_roughness},
+    {"ship_foam_opacity", &FftSeaAppearance::ship_foam_opacity},
+};
+constexpr size_t kShipFoamKeyCount = std::size(kShipFoamKeys) + 2; // and the fresh and old colours
+
+// Returns how many of the period's water look keys it holds; `ship_keys` counts its ship foam keys.
+size_t ReadAppearance(Reader &reader, const Json &object, const std::string &path, FftSeaAppearance &out,
+                      size_t &ship_keys)
 {
     size_t look_keys = 0;
     reader.Require(object, path, {"foam_color", "foam_brightness", "foam_roughness", "sea_foam_opacity"});
@@ -66,6 +76,18 @@ size_t ReadAppearance(Reader &reader, const Json &object, const std::string &pat
             return reader.Color(value, child, out.shore_foam_color), true;
         if (key == "shore_foam_brightness")
             return reader.Float(value, child, out.shore_foam_brightness), true;
+        if (key == "ship_foam_fresh_color" || key == "ship_foam_old_color")
+        {
+            ship_keys += reader.Color(
+                value, child, key == "ship_foam_fresh_color" ? out.ship_foam_fresh_color : out.ship_foam_old_color);
+            return true;
+        }
+        for (const LookKey &k : kShipFoamKeys)
+            if (key == k.name)
+            {
+                ship_keys += reader.Float(value, child, out.*k.field);
+                return true;
+            }
         if (key == "deep_color" || key == "shallow_color")
         {
             look_keys += reader.Color(value, child, key == "deep_color" ? out.deep_color : out.shallow_color);
@@ -203,6 +225,114 @@ constexpr IslandKey kIslandKeys[] = {
     {"fft_island_waves_outer_distance", &FftIslandWaves::outer_distance},
     {"fft_island_waves_curve", &FftIslandWaves::curve},
 };
+// fft_ship_wake's keys, by name: an arm's speed range, its two shapes' fields, the wake's own.
+struct WakeShapeKey
+{
+    const char *name;
+    float FftWakeShape::*field;
+};
+constexpr WakeShapeKey kWakeShapeKeys[] = {
+    {"height", &FftWakeShape::height},
+    {"width", &FftWakeShape::width},
+    {"length", &FftWakeShape::length},
+    {"angle", &FftWakeShape::angle},
+    {"decay", &FftWakeShape::decay},
+    {"hullFollow", &FftWakeShape::hull_follow},
+    {"tailWidth", &FftWakeShape::tail_width},
+    {"offset", &FftWakeShape::offset},
+    {"hullLength", &FftWakeShape::hull_length},
+};
+struct WakeArmKey
+{
+    const char *name;
+    float FftWakeArm::*field;
+};
+constexpr WakeArmKey kWakeArmKeys[] = {
+    {"minimumSpeed", &FftWakeArm::minimum_speed}, {"slowSpeed", &FftWakeArm::slow_speed},
+    {"fastSpeed", &FftWakeArm::fast_speed},       {"offset", &FftWakeArm::offset},
+    {"thickness", &FftWakeArm::thickness},
+};
+struct ShipWakeKey
+{
+    const char *name;
+    float FftShipWake::*field;
+};
+constexpr ShipWakeKey kShipWakeKeys[] = {
+    {"bowBendStartSpeed", &FftShipWake::bow_bend_start_speed},
+    {"bowBendEndSpeed", &FftShipWake::bow_bend_end_speed},
+    {"bowBendPower", &FftShipWake::bow_bend_power},
+    {"bowTipOffset", &FftShipWake::bow_tip_offset},
+    {"bowHullReach", &FftShipWake::bow_hull_reach},
+    {"bowFlareStart", &FftShipWake::bow_flare_start},
+    {"bowFlareSmoothing", &FftShipWake::bow_flare_smoothing},
+    {"sternSeparation", &FftShipWake::stern_separation},
+    {"keelCrest", &FftShipWake::keel_crest},
+    {"keelTrough", &FftShipWake::keel_trough},
+    {"keelCrestLength", &FftShipWake::keel_crest_length},
+    {"keelTroughLength", &FftShipWake::keel_trough_length},
+    {"minimumWorldSize", &FftShipWake::minimum_world_size},
+};
+// The ship foam's keys at the top level, by name (fft_ship_foam_enabled false: the strength is 0).
+constexpr ShipWakeKey kShipFoamTopKeys[] = {
+    {"fft_ship_foam_strength", &FftShipWake::foam_strength},
+    {"fft_ship_foam_bow_strength", &FftShipWake::bow_foam_strength},
+    {"fft_ship_foam_bow_width", &FftShipWake::bow_foam_width},
+    {"fft_ship_foam_bow_decay", &FftShipWake::bow_foam_decay},
+    {"fft_ship_foam_stern_strength", &FftShipWake::stern_foam_strength},
+    {"fft_ship_foam_stern_width", &FftShipWake::stern_foam_width},
+    {"fft_ship_foam_stern_decay", &FftShipWake::stern_foam_decay},
+    {"fft_ship_foam_keel_strength", &FftShipWake::keel_foam_strength},
+    {"fft_ship_foam_contact_strength", &FftShipWake::contact_strength},
+    {"fft_ship_foam_radius", &FftShipWake::foam_radius},
+    {"fft_ship_foam_crest_threshold", &FftShipWake::crest_threshold},
+    {"fft_object_foam_texture_scale", &FftShipWake::object_foam_texture_scale},
+    {"fft_ship_wave_height", &FftShipWake::wave_height},
+};
+
+// Returns how many of the keys an arm needs it holds (its speeds, enabled and both shapes' fields).
+size_t ReadWakeArm(Reader &reader, const Json &object, const std::string &path, FftWakeArm &out)
+{
+    size_t keys = 0;
+    reader.Object(object, path, [&](const std::string &key, const Json &value, const std::string &child) {
+        if (key == "enabled")
+            return keys += reader.Bool(value, child, out.enabled), true;
+        for (const WakeArmKey &k : kWakeArmKeys)
+            if (key == k.name)
+                return keys += reader.Float(value, child, out.*k.field), true;
+        if (key != "slow" && key != "fast")
+            return false;
+        FftWakeShape &shape = key == "slow" ? out.slow : out.fast;
+        reader.Object(value, child, [&](const std::string &name, const Json &field, const std::string &at) {
+            for (const WakeShapeKey &k : kWakeShapeKeys)
+                if (name == k.name)
+                    return keys += reader.Float(field, at, shape.*k.field), true;
+            return false;
+        });
+        return true;
+    });
+    return keys;
+}
+constexpr size_t kWakeArmKeyCount = 1 + std::size(kWakeArmKeys) + 2 * std::size(kWakeShapeKeys);
+
+// Returns how many of fft_ship_wake's keys it holds (its arms' counted by ReadWakeArm).
+size_t ReadShipWake(Reader &reader, const Json &object, const std::string &path, FftShipWake &out)
+{
+    size_t keys = 0;
+    reader.Object(object, path, [&](const std::string &key, const Json &value, const std::string &child) {
+        if (key == "bow" || key == "stern" || key == "keel")
+        {
+            FftWakeArm &arm = key == "bow" ? out.bow : key == "stern" ? out.stern : out.keel;
+            keys += ReadWakeArm(reader, value, child, arm);
+            return true;
+        }
+        for (const ShipWakeKey &k : kShipWakeKeys)
+            if (key == k.name)
+                return keys += reader.Float(value, child, out.*k.field), true;
+        return false;
+    });
+    return keys;
+}
+constexpr size_t kShipWakeKeyCount = 3 * kWakeArmKeyCount + std::size(kShipWakeKeys);
 } // namespace
 
 FftSeaSettings ParseFftSeaSettings(std::string_view json, Report &report)
@@ -230,9 +360,21 @@ FftSeaSettings ParseFftSeaSettings(std::string_view json, Report &report)
     FftShoreWetness shore_wet;
     FftCharactersWetness characters_wet;
     size_t shore_wet_keys = 0, characters_wet_keys = 0;
+    bool ship_waves_on = false, ship_foam_on = false;
+    FftShipWake ship_wake;
+    size_t ship_wake_keys = 0, ship_top_keys = 0, ship_look_keys = 0;
     reader.Object(root, "$", [&](const std::string &key, const Json &value, const std::string &path) {
         if (key == "fft_sea_foam_enabled")
             return reader.Bool(value, path, whitecaps), true;
+        if (key == "fft_ship_waves_enabled")
+            return reader.Bool(value, path, ship_waves_on), true;
+        if (key == "fft_ship_foam_enabled")
+            return reader.Bool(value, path, ship_foam_on), true;
+        if (key == "fft_ship_wake")
+            return ship_wake_keys += ReadShipWake(reader, value, path, ship_wake), true;
+        for (const ShipWakeKey &k : kShipFoamTopKeys)
+            if (key == k.name)
+                return ship_top_keys += reader.Float(value, path, ship_wake.*k.field), true;
         if (key == "fft_island_waves_enabled")
             return reader.Bool(value, path, island_waves), true;
         if (key == "fft_caustics_enabled")
@@ -291,7 +433,7 @@ FftSeaSettings ParseFftSeaSettings(std::string_view json, Report &report)
                 for (size_t p = 0; p < kPeriods; p++)
                     if (name == kPeriodNames[p])
                     {
-                        look_keys += ReadAppearance(reader, object, child, out.appearance[p]);
+                        look_keys += ReadAppearance(reader, object, child, out.appearance[p], ship_look_keys);
                         return true;
                     }
                 return false;
@@ -327,6 +469,21 @@ FftSeaSettings ParseFftSeaSettings(std::string_view json, Report &report)
             out.whitecaps = caps;
         else
             reader.Error("$", "fft_sea_foam_enabled without all of the whitecaps' keys");
+    }
+    if (ship_waves_on || ship_foam_on)
+    {
+        if (ship_wake_keys == kShipWakeKeyCount && ship_top_keys == std::size(kShipFoamTopKeys) &&
+            ship_look_keys == kPeriods * kShipFoamKeyCount)
+        {
+            if (!ship_waves_on)
+                ship_wake.wave_height = 0.0f;
+            if (!ship_foam_on)
+                ship_wake.foam_strength = 0.0f;
+            out.ship_wake = ship_wake;
+        }
+        else
+            reader.Error("$", "fft_ship_waves_enabled or fft_ship_foam_enabled without all of fft_ship_wake's, the "
+                              "ship foam's and the periods' ship_foam_* keys");
     }
     if (island_waves)
     {
@@ -388,12 +545,16 @@ FftSeaAppearance BlendFftAppearance(const std::array<FftSeaAppearance, kPeriods>
             out.deep_color[i] += w * look.deep_color[i];
             out.shallow_color[i] += w * look.shallow_color[i];
             out.shore_foam_color[i] += w * look.shore_foam_color[i];
+            out.ship_foam_fresh_color[i] += w * look.ship_foam_fresh_color[i];
+            out.ship_foam_old_color[i] += w * look.ship_foam_old_color[i];
         }
         out.foam_brightness += w * look.foam_brightness;
         out.shore_foam_brightness += w * look.shore_foam_brightness;
         out.foam_roughness += w * look.foam_roughness;
         out.sea_foam_opacity += w * look.sea_foam_opacity;
         for (const LookKey &k : kLookKeys)
+            out.*k.field += w * look.*k.field;
+        for (const LookKey &k : kShipFoamKeys)
             out.*k.field += w * look.*k.field;
     }
     return out;

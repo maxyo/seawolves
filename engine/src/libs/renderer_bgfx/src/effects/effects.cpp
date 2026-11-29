@@ -100,6 +100,8 @@ const Option kOptions[] = {
     {"fx_sea_scene_colour", "0 off, 1 on", [](fx::Settings &s, int v) { s.sea_scene_colour = on(v); }},
     {"fx_sea_specular", "0 off, 1 on", [](fx::Settings &s, int v) { s.sea_specular = on(v); }},
     {"fx_sea_wakes", "0 off, 1 on: the wakes of hulls", [](fx::Settings &s, int v) { s.sea_wakes = on(v); }},
+    {"fx_sea_ship_wake", "0 off, 64..512: texels along a side of a game's FFT ship wake",
+     [](fx::Settings &s, int v) { s.sea_ship_wake = static_cast<uint16_t>(std::clamp(v, 0, 512)); }},
     {"fx_lamp_shadows", "lamps that relight a location with their shadows, 0, 8 or 16",
      [](fx::Settings &s, int v) { s.lamp_shadows = static_cast<uint8_t>(std::clamp(v, 0, 16)); }},
     {"fx_lamp_soft", "0 3x3, 1 5x5 filter of the strongest lamp's shadows",
@@ -204,12 +206,13 @@ std::string describe(const fx::Settings &s)
     snprintf(text, sizeof(text),
              "tonemap=%d bloom=%d(1/%u,%u) shafts=%d smaa=%d scene_height=%u sharpen=%d(%.2f) dither=%d flare=%d "
              "scene_grading=%d grade=%d msaa=%u a2c=%d aniso=%u prepass=%d sea=%ux%u,%d%d%d turbidity=%d wakes=%d "
+             "ship_wake=%u "
              "shadows=%d lighting=0x%x parallax=%d(%.2f, shadow %d, cavity %d) characters=%d(%.2f) wet=%u flashes=%u "
              "materials=%d(maps %d)",
              s.tonemap, s.bloom, s.bloom_downscale, s.bloom_levels, s.sun_shafts, s.smaa, s.render_height, s.sharpen,
              static_cast<double>(s.sharpness), s.dither, s.lens_flare, s.scene_grading, static_cast<int>(s.grade),
              s.msaa, s.alpha_to_coverage, s.anisotropy, s.depth_prepass, s.sea_cascades, s.sea_cascade_size,
-             s.sea_soft_edges, s.sea_scene_colour, s.sea_specular, s.sea_turbidity, s.sea_wakes,
+             s.sea_soft_edges, s.sea_scene_colour, s.sea_specular, s.sea_turbidity, s.sea_wakes, s.sea_ship_wake,
              static_cast<int>(s.shadows), s.lighting_flags, static_cast<int>(s.parallax),
              static_cast<double>(s.parallax_strength), s.parallax_shadow, s.relief_cavity,
              static_cast<int>(s.character_relief), static_cast<double>(s.character_relief_strength), s.wet_surfaces,
@@ -262,11 +265,13 @@ void Host::shutdown()
     sea_wakes_.Shutdown();
     sea_height_.Shutdown();
     shore_wetness_.Shutdown();
+    ship_wake_.Shutdown();
+    ship_wake_ready_ = false;
     sea_height_frame_ = UINT32_MAX;
     sea_wakes_ready_ = false;
     sea_wakes_frame_ = UINT32_MAX;
-    for (bgfx::UniformHandle *uniform :
-         {&u_sea_fx_, &s_sea_depth_, &s_sea_scene_, &s_sea_lace_, &s_sea_sun_road_, &u_sea_wake_, &s_sea_wake_})
+    for (bgfx::UniformHandle *uniform : {&u_sea_fx_, &s_sea_depth_, &s_sea_scene_, &s_sea_lace_, &s_sea_sun_road_,
+                                         &u_sea_wake_, &s_sea_wake_, &s_sea_ship_})
         if (bgfx::isValid(*uniform))
         {
             bgfx::destroy(*uniform);

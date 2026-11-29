@@ -190,6 +190,8 @@ struct Settings
     float sea_specular_strength = 0.6f;
     // The wakes of the hulls (sea_wakes.hpp): foam astern and at the bow.
     bool sea_wakes = false;
+    // A game's FFT ship wake (effects/ship_wake.hpp): texels along a side of its target, 0 none.
+    uint16_t sea_ship_wake = 0;
     uint32_t lighting_flags = kLightingNone;
     uint8_t point_lights = 4; // per draw with kLightingPoint: 4 or 8
     uint8_t flash_lights = 0; // shots and explosions lit at once, 0..8 (needs kLightingPoint; at most half a draw's)

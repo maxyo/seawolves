@@ -422,6 +422,10 @@ storm_host_check(sea_ocean_field
     INCLUDES ${glm_headers} ${src}/libs/sea/src ${src}/libs/sea/include ${src}/libs/scene_data/include ${util_include}
     OPTIONS -O1 -g ${asan_strict} -fno-omit-frame-pointer ${warnings}
     LIBS storm_ffmpeg CATCH2)
+storm_host_check(sea_ship_wake SOURCES check.cpp ${src}/libs/sea/src/ship_wake.cpp
+    INCLUDES ${glm_headers} ${src}/libs/math/include ${src}/libs/sea/src ${src}/libs/renderer_bgfx/include
+             ${src}/libs/scene_data/include ${util_include}
+    OPTIONS -O1 -g ${asan_strict} ${warnings} CATCH2)
 storm_host_check(ship_physics SOURCES check.cpp ${src}/libs/ship/src/ship_physics.cpp
     INCLUDES ${src}/libs/ship/src ${fmt_headers} ${storm_json_SOURCE_DIR}/include
     DEFINES FMT_HEADER_ONLY OPTIONS -O1 -g ${warnings} ${asan_strict} CATCH2)

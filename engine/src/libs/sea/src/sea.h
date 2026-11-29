@@ -11,6 +11,7 @@
 #include "parallel_for.hpp"
 #include "sea_surface_gpu.hpp"
 #include "sea_tree.hpp"
+#include "ship_wake.hpp"
 #include "storm/scene_data/scene_data.hpp"
 #include "wave_focus.hpp"
 
@@ -161,6 +162,11 @@ class SEA : public SEA_BASE, private SeaBlockTree
     // The hulls the Execute stage put on the water, handed to the renderer's wakes when the sea draws.
     std::vector<storm::render::EffectsWaveSource> waveSources_;
     storm::sea::WaveFocus waveFocus_;
+    // A game's FFT ship wake (ship_wake.hpp): this frame's hulls and the emitters handed to the renderer.
+    std::vector<storm::sea::ShipWakeHull> shipWakeHulls_;
+    std::vector<storm::render::EffectsShipWakeEmitter> shipWakeEmitters_;
+    bool shipWakeOverflowLogged_ = false;
+    void ShipWake(storm::render::EffectsSeaFrame &frame);
 
     float fFogSeaDensity, fFogStartDistance;
     glm::vec3 vFogColor;

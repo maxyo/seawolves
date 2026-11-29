@@ -241,6 +241,63 @@ void SEA::AddWaveSource(const storm::render::EffectsWaveSource &source)
     waveSources_.push_back(source);
 }
 
+// A game's FFT ship wake: this frame's hulls as emitters around the player's ship (the focus without one), the
+// nearest to it first, and the hour's fresh foam.
+void SEA::ShipWake(storm::render::EffectsSeaFrame &frame)
+{
+    if (!fft_ || !fft_->ship_wake)
+        return;
+    const storm::scene_data::FftShipWake &wake = *fft_->ship_wake;
+    shipWakeHulls_.clear();
+    const storm::sea::ShipWakeHull *player = nullptr;
+    size_t playerIndex = SIZE_MAX;
+    for (const auto &s : waveSources_)
+    {
+        const float middle = 0.5f * (s.stem + s.stern);
+        if (s.player)
+            playerIndex = shipWakeHulls_.size();
+        shipWakeHulls_.push_back({{s.position.x + s.forward[0] * middle, s.position.z + s.forward[1] * middle},
+                                  {s.forward[0], s.forward[1]},
+                                  s.stem - s.stern,
+                                  2.0f * s.half_width,
+                                  s.speed,
+                                  {}});
+        std::copy(s.station_half.begin(), s.station_half.end(), shipWakeHulls_.back().half_beam.begin());
+    }
+    if (playerIndex != SIZE_MAX)
+        player = &shipWakeHulls_[playerIndex];
+    const auto square = storm::sea::ShipWakeSquareOf(wake, player, {frame.focus.x, frame.focus.z});
+    constexpr size_t kLimit = storm::render::EffectsShipWake::kMaxEmitters;
+    const size_t meeting = storm::sea::ShipWakeEmitters(wake, shipWakeHulls_, square, kLimit, shipWakeEmitters_);
+    if (meeting > kLimit && !shipWakeOverflowLogged_)
+    {
+        shipWakeOverflowLogged_ = true;
+        spdlog::error("sea: {} ships make waves in the ship wake's square, it holds {}: the farthest have none (logged "
+                      "once)",
+                      meeting, kLimit);
+    }
+    const storm::scene_data::FftSeaAppearance look =
+        storm::scene_data::BlendFftAppearance(fft_->appearance, storm::render::ScenePeriods());
+    storm::render::EffectsShipWake out;
+    out.centre = square.centre;
+    out.size = square.size;
+    out.wave_height = wake.wave_height;
+    out.foam_strength = wake.foam_strength;
+    out.crest_threshold = wake.crest_threshold;
+    out.bow_foam = {std::max(wake.bow_foam_strength, 0.0f), std::max(wake.bow_foam_width, 0.001f),
+                    std::max(wake.bow_foam_decay, 0.0f), std::max(wake.keel_foam_strength, 0.0f)};
+    out.stern_foam = {std::max(wake.stern_foam_strength, 0.0f), std::max(wake.stern_foam_width, 0.001f),
+                      std::max(wake.stern_foam_decay, 0.0f), 0.0f};
+    for (int i = 0; i < 3; ++i)
+        out.fresh_color[i] = look.ship_foam_fresh_color[i] * look.ship_foam_brightness;
+    out.opacity = std::max(look.ship_foam_opacity, 0.0f);
+    out.pattern_size = std::max(wake.object_foam_texture_scale, 0.001f);
+    out.contact_radius = std::max(wake.foam_radius, 0.001f);
+    out.emitters = shipWakeEmitters_;
+    frame.ship_wake = out;
+}
+
+
 // The field WaveXZ below reads, for the coast foam's vertex shader (vs_port_coastfoam.sc): keep the two together.
 bool SEA::HeightField(SeaHeightField &field) const
 {
@@ -848,6 +905,7 @@ void SEA::Realize(uint32_t dwDeltaTime)
         }
         waves.shore_lace = shoreLace_ >= 0 ? storm::render::BgfxTextureOf(rs->GetTextureFromID(shoreLace_), nullptr, nullptr)
                                            : UINT16_MAX;
+        ShipWake(waves);
         storm::render::SetEffectsSeaFrame(waves);
 
         glm::mat4 mWorldView, mWorldViewProj;

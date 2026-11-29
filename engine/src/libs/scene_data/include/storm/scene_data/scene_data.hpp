@@ -439,6 +439,51 @@ struct FftSeaAppearance
     float reflection_facing_strength = 0.0f, reflection_grazing_limit = 0.0f, reflection_brightness_limit = 0.0f;
     float sun_glare_intensity = 0.0f, sun_glare_sharpness = 0.0f, sun_glare_brightness_limit = 0.0f;
     float moon_glare_intensity = 0.0f, moon_glare_sharpness = 0.0f, moon_glare_brightness_limit = 0.0f;
+    // The ships' foam (FftShipWake): the fresh foam on the wake's crests and the old foam of the hull's collar, each
+    // colour times `ship_foam_brightness`, their roughness, and the opacity of both.
+    Rgb ship_foam_fresh_color{}, ship_foam_old_color{};
+    float ship_foam_brightness = 0.0f, ship_foam_fresh_roughness = 0.0f, ship_foam_old_roughness = 0.0f;
+    float ship_foam_opacity = 0.0f;
+};
+
+// One arm of a ship's wake (fft_ship_wake.bow, .stern, .keel) at the slow or the fast end of its speed range: the
+// ridge's height (metres), half width before `thickness`, length along the hull's way, angle off the keel (degrees),
+// decay along its length, how far the bow's arm follows the hull's side, how much wider its tail grows, its offset
+// along the hull and the share of the hull's length it starts along.
+struct FftWakeShape
+{
+    float height = 0.0f, width = 0.0f, length = 0.0f, angle = 0.0f, decay = 0.0f;
+    float hull_follow = 0.0f, tail_width = 0.0f, offset = 0.0f, hull_length = 0.0f;
+};
+// An arm: it rises from `minimum_speed` to its slow shape at `slow_speed` and turns into its fast shape at
+// `fast_speed` (knots), offset along the hull, its width times `thickness`.
+struct FftWakeArm
+{
+    bool enabled = false;
+    float minimum_speed = 0.0f, slow_speed = 0.0f, fast_speed = 0.0f, offset = 0.0f, thickness = 0.0f;
+    FftWakeShape slow, fast;
+};
+// The waves and foam a ship's hull makes on the sea (fft_ship_wake, fft_ship_wave_height, fft_ship_foam_*): the
+// bow's V, the stern's and the keel's wash (`bow`, `stern`, `keel`); the bow's bend into the hull between two speeds
+// (knots), its tip, reach along the hull and flare; the stern arms' separation; the keel wash's crest and trough;
+// the smallest square (metres) the wake is drawn into. `wave_height` scales the waves (0: fft_ship_waves_enabled
+// false); the foam on their crests is `foam_strength` (0: fft_ship_foam_enabled false) of each arm's strength, width
+// and extra decay where a ridge's height times `wave_height` passes `crest_threshold`. The hull's contact foam:
+// `contact_strength` within `foam_radius` metres of the hull, its pattern `object_foam_texture_scale` metres.
+struct FftShipWake
+{
+    FftWakeArm bow, stern, keel;
+    float bow_bend_start_speed = 0.0f, bow_bend_end_speed = 0.0f, bow_bend_power = 0.0f;
+    float bow_tip_offset = 0.0f, bow_hull_reach = 0.0f, bow_flare_start = 0.0f, bow_flare_smoothing = 0.0f;
+    float stern_separation = 0.0f;
+    float keel_crest = 0.0f, keel_trough = 0.0f, keel_crest_length = 0.0f, keel_trough_length = 0.0f;
+    float minimum_world_size = 0.0f;
+    float wave_height = 0.0f;
+    float foam_strength = 0.0f;
+    float bow_foam_strength = 0.0f, bow_foam_width = 0.0f, bow_foam_decay = 0.0f;
+    float stern_foam_strength = 0.0f, stern_foam_width = 0.0f, stern_foam_decay = 0.0f;
+    float keel_foam_strength = 0.0f, contact_strength = 0.0f, foam_radius = 0.0f, crest_threshold = 0.0f;
+    float object_foam_texture_scale = 0.0f;
 };
 
 // The water's body (fft_deep_opacity .. fft_shore_fade): its opacity from `shallow_opacity` to `deep_opacity` over
@@ -512,10 +557,12 @@ struct FftSeaSettings
     std::optional<FftShoreWetness> shore_wetness; // all of its keys with its enabled key true, or none
     std::optional<FftCharactersWetness> characters_wetness; // the same
     FftCascadeSettings macro, main, micro;
-    float main_warp_strength = 0.0f;                     // metres the main cascade's sampling is pushed around
-    float main_warp_world_size = 0.0f;                   // metres of one cell of that push's noise
-    float wind_speed = 0.0f;                             // m/s of the wind the spectrum is made for (fft_wind_speed)
-    std::optional<FftWhitecapSettings> whitecaps;        // all of its keys, or none (fft_sea_foam_enabled false: none)
+    float main_warp_strength = 0.0f;              // metres the main cascade's sampling is pushed around
+    float main_warp_world_size = 0.0f;            // metres of one cell of that push's noise
+    float wind_speed = 0.0f;                      // m/s of the wind the spectrum is made for (fft_wind_speed)
+    std::optional<FftWhitecapSettings> whitecaps; // all of its keys, or none (fft_sea_foam_enabled false: none)
+    // all of its keys (and the ship foam's in every period) with its waves or its foam enabled, or none
+    std::optional<FftShipWake> ship_wake;
     std::array<FftSeaAppearance, kPeriods> appearance{}; // by TimeOfDayPeriod index
     // the water's look (its keys at the top level and in every period), or none of its keys (the sea's own look)
     std::optional<FftWaterSettings> water;

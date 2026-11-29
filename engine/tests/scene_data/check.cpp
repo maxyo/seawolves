@@ -444,6 +444,41 @@ TEST_CASE("fft sea settings")
     Report wet_partial;
     ParseFftSeaSettings("{" + simulation + ", " + appearance + R"(, "fft_shore_wetness_enabled": true})", wet_partial);
     CHECK_FALSE(wet_partial.ok());
+    // The ships' wake: fft_ship_wake's arms and keys, the top-level ship foam keys and every period's ship foam, with
+    // its waves or its foam enabled; the foam disabled zeroes its strength.
+    const std::string shape = R"({"height": 0.5, "width": 2, "length": 11, "angle": 44, "decay": 2, "hullFollow": 0,
+        "tailWidth": 1.7, "offset": 0.35, "hullLength": 0.25})";
+    const std::string arm = R"({"enabled": true, "minimumSpeed": 0.9, "slowSpeed": 7.4, "fastSpeed": 13.2,
+        "offset": 0.9, "thickness": 1.5, "slow": )" +
+                            shape + R"(, "fast": )" + shape + "}";
+    const std::string wake = R"("fft_ship_waves_enabled": true, "fft_ship_foam_enabled": false,
+        "fft_ship_wave_height": 1.76, "fft_ship_foam_strength": 2, "fft_ship_foam_bow_strength": 1,
+        "fft_ship_foam_bow_width": 0.8, "fft_ship_foam_bow_decay": 3, "fft_ship_foam_stern_strength": 0.65,
+        "fft_ship_foam_stern_width": 0.8, "fft_ship_foam_stern_decay": 1.5, "fft_ship_foam_keel_strength": 0.3,
+        "fft_ship_foam_contact_strength": 0.18, "fft_ship_foam_radius": 0.48, "fft_ship_foam_crest_threshold": 0.055,
+        "fft_object_foam_texture_scale": 16.4, "fft_ship_wake": {"bow": )" +
+                             arm + R"(, "stern": )" + arm + R"(, "keel": )" + arm +
+                             R"(, "bowBendStartSpeed": 8.8, "bowBendEndSpeed": 13.8,
+        "bowBendPower": 2.3, "bowTipOffset": 1.1, "bowHullReach": 0.11, "bowFlareStart": 0.29, "bowFlareSmoothing": 1,
+        "sternSeparation": 0.25, "keelCrest": 0.27, "keelTrough": 0.4, "keelCrestLength": 0.15,
+        "keelTroughLength": 0.14, "minimumWorldSize": 128})";
+    const std::string ship_look = look + R"(, "ship_foam_fresh_color": [0.76, 0.76, 0.76],
+        "ship_foam_old_color": [0.34, 0.34, 0.34], "ship_foam_brightness": 0.54, "ship_foam_fresh_roughness": 0.475,
+        "ship_foam_old_roughness": 0, "ship_foam_opacity": 0.68)";
+    const std::string ship_appearance = R"("appearance": {"dawn": {)" + ship_look + R"(}, "day": {)" + ship_look +
+                                        R"(}, "sunset": {)" + ship_look + R"(}, "night": {)" + ship_look + "}}";
+    Report waked;
+    const FftSeaSettings ships =
+        ParseFftSeaSettings("{" + simulation + ", " + ship_appearance + ", " + wake + "}", waked);
+    CHECK(waked.ok());
+    REQUIRE(ships.ship_wake);
+    CHECK((ships.ship_wake->wave_height == 1.76f && ships.ship_wake->foam_strength == 0.0f));
+    CHECK((ships.ship_wake->keel.fast.hull_length == 0.25f && ships.ship_wake->bow.thickness == 1.5f));
+    CHECK((ships.ship_wake->minimum_world_size == 128.0f && ships.ship_wake->crest_threshold == 0.055f));
+    CHECK(ships.appearance[kDay].ship_foam_old_color[0] == 0.34f);
+    Report wake_partial;
+    ParseFftSeaSettings("{" + simulation + ", " + appearance + ", " + wake + "}", wake_partial); // no ship foam looks
+    CHECK_FALSE(wake_partial.ok());
     Report broken;
     ParseFftSeaSettings(R"({"fft_wind_speed": 12, "simulation": {"micro": {"size": 0}}})", broken);
     CHECK_FALSE(broken.ok());

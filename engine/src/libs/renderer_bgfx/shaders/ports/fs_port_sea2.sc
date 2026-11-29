@@ -13,7 +13,8 @@ $input v_texcoord0, v_texcoord1, v_texcoord2, v_texcoord3, v_texcoord4, v_fog, v
 // - the sun's or moon's glint: a GGX microfacet lobe (Walter et al. 2007) whose roughness is the hidden slope
 //   variance and the light's disc, in the sun's colour, or the moon's disc reflected as the game draws it into its
 //   sun road cube (s_cube2): the moon's road peaks at the disc's own colour;
-// - soft edges, the hulls' wakes (sea_wakes.sh);
+// - soft edges, the hulls' wakes (sea_wakes.sh); a game's FFT ship wake (sea_wakes.sh seaShipWake): its waves' slope
+//   and its crest and contact foam;
 // - whitecaps (a game's FFT settings' sea, src/libs/sea ocean_foam): the foam the worker accumulated where the main
 //   cascade's surface is squeezed (v_foam.z), drawn as that game draws it: above a cutoff, through its foam pattern's
 //   red channel, faded with the distance (v_foam.w), at the hour's opacity, in the hour's foam colour darkened by
@@ -547,6 +548,9 @@ void main()
     vec2 wake = seaWake(v_texcoord4.zw); // x foam, y calm
     // The wake's churned water damps the waves' slopes.
     slope *= vec4(vec2_splat(1.0 - 0.6 * wake.y), vec2_splat(1.0 - 0.8 * wake.y));
+    // A game's FFT ship wake: its waves' slope joins the sea's before the normal is made, as that game's engine adds it.
+    vec4 ship = seaShipWake(v_texcoord4.zw);
+    slope.xy += ship.xy;
 
     // The water look's normal: the game's engine compresses the summed slope (|s| / (1 + 1.33 |s|)) before it lights,
     // reflects and glints with it, so steep facets tilt less towards the sky and the sun.
@@ -585,6 +589,18 @@ void main()
         vec3 dn = dFdx(n), dm = dFdy(n);
         vec3 color = seaLook(n, e, 0.5 * (dot(dn, dn) + dot(dm, dm)), gap, length(v_texcoord1.xz), v_texcoord4.xy, foam,
                              foamRoughness, shore, breaker, behind, body);
+        // The ship wake's crest foam outside the calm strips: through the surf's lace pattern (the whitecaps' where
+        // the game has none) at the hour's opacity, in the hour's fresh foam colour (unlit by the material).
+        if (ship.z > 0.0 && u_seaWake[4].w > 0.0)
+        {
+            vec2 uv = seaShipFoamUv(v_texcoord4.zw);
+            vec2 dx = dFdx(v_texcoord4.zw) * u_seaWake[5].z, dy = dFdy(v_texcoord4.zw) * u_seaWake[5].z;
+            float pattern = u_psc[25].w > 0.5 ? texture2DGrad(s_seaLace, uv, dx, dy).r : texture2DGrad(s_tex0, uv, dx, dy).r;
+            float crest = clamp(clamp(ship.z, 0.0, 1.0) * clamp(pattern, 0.0, 1.0) * u_seaWake[4].w, 0.0, 1.0) *
+                          v_texcoord0.w;
+            color = mix(color, u_seaWake[4].rgb * u_seaFx[0].x, crest);
+            behind *= 1.0 - crest;
+        }
         r0 = vec4(fxEncode(fxCompressHdr(color)), behind);
         water = fxEncode(fxCompressHdr(body * max(u_psc[8].w, 0.0)));
     }

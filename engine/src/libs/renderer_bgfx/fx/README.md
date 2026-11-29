@@ -216,7 +216,9 @@ cached on the device, never shipped.
 
 ### Ship wakes (`sea_wakes.hpp`, `wake_trail.hpp`)
 
-`Settings::sea_wakes` (Medium and High). What a hull leaves is churned water, drawn as foam:
+`Settings::sea_wakes` (Medium and High). What a hull leaves is churned water, drawn as foam. A game whose FFT settings
+describe its ships' waves (Caribbean Legend 2.0) draws those instead whenever their target is drawn
+(`effects/ship_wake.hpp`, the sea's README).
 
 - **The trail astern.** `WakeTrails` keeps where each stern has been: a point every `kSpacing` metres of its way,
   with the game time it was laid and how hard the hull churned the water there (`Strength`: nothing under

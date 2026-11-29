@@ -24,6 +24,9 @@ constexpr uint8_t kWakeStage = 12;
 // s_seaLace): the interiors' room light and lamp grid units, which no sea draw has.
 constexpr uint8_t kSeaSceneStage = 8;
 constexpr uint8_t kSeaLaceStage = 9;
+// The Sea2 unit of a game's FFT ship wake (effects::ShipWake, sea_wakes.sh s_seaShip): the emission's unit, which the
+// sea's draws (stage 2 a cube, at unit 7) leave free.
+constexpr uint8_t kShipWakeStage = 2;
 // Metres one repeat of the game's foam texture (pena.tga, a photograph of churned water) covers.
 constexpr double kFoamTile = 10.0;
 
@@ -268,8 +271,11 @@ void Host::prepare_sea(shim::Device &device)
         sea_drawn_frame_ = shim::Context::instance().frame_index();
         sea_drawn_ = true;
     }
+    ship_wake_ready_ = device_ready_ && settings_.sea_ship_wake > 0 && sea_frame_.ship_wake &&
+                       sea_frame_set_ == frame &&
+                       ship_wake_.Render(device, *sea_frame_.ship_wake, settings_.sea_ship_wake, frame);
     advance_sea_wakes(device);
-    set_sea_wakes_uniforms();
+    set_sea_wakes_uniforms(device);
     if (device_ready_ && sea_frame_.height && sea_frame_set_ == frame &&
         sea_height_.Render(device, sea_frame_, frame, *sea_frame_.height))
     {
@@ -362,6 +368,11 @@ void Host::set_sea_frame(const render::EffectsSeaFrame &frame)
     sea_frame_ = frame;
     sea_sources_.assign(frame.sources.begin(), frame.sources.end());
     sea_frame_.sources = sea_sources_;
+    if (frame.ship_wake)
+    {
+        ship_wake_emitters_.assign(frame.ship_wake->emitters.begin(), frame.ship_wake->emitters.end());
+        sea_frame_.ship_wake->emitters = ship_wake_emitters_;
+    }
     sea_frame_set_ = shim::Context::instance().submitted_frames();
     lighting_.set_caustics(frame.caustics, sea_frame_set_);
     lighting_.set_shore_wetness(frame.shore_wetness, sea_frame_set_);
@@ -379,7 +390,9 @@ std::optional<render::EffectsSeaHeight> Host::sea_height() const
 void Host::advance_sea_wakes(shim::Device &device)
 {
     const uint32_t frame = shim::Context::instance().submitted_frames();
-    if (!settings_.sea_wakes)
+    // A game's FFT ship wake drawn this frame takes the hulls' wakes' place: its stern arms and keel wash are that
+    // game's trail (and its own foam ribbons are drawn as before).
+    if (!settings_.sea_wakes || ship_wake_ready_)
     {
         sea_wakes_.Reset();
         sea_wakes_ready_ = false;
@@ -418,19 +431,27 @@ void Host::advance_sea_wakes(shim::Device &device)
         device.schedule.write(wake_view, sea_wakes_.Target().idx);
 }
 
-void Host::set_sea_wakes_uniforms()
+void Host::set_sea_wakes_uniforms(shim::Device &device)
 {
     if (!bgfx::isValid(u_sea_wake_))
     {
-        u_sea_wake_ = bgfx::createUniform("u_seaWake", bgfx::UniformType::Vec4, 3);
+        u_sea_wake_ = bgfx::createUniform("u_seaWake", bgfx::UniformType::Vec4, 6);
         s_sea_wake_ = bgfx::createUniform("s_seaWake", bgfx::UniformType::Sampler);
+        s_sea_ship_ = bgfx::createUniform("s_seaShip", bgfx::UniformType::Sampler);
     }
     const bool frame = sea_frame_set_ == shim::Context::instance().submitted_frames();
     const auto &origin = sea_frame_.vertex_origin;
+    // From the absolute world, as the fraction of a repeat of `tile` metres (the origin moves with the camera).
+    const auto tile_uv = [](float world, double tile) {
+        const double t = static_cast<double>(world) / tile;
+        return static_cast<float>(t - std::floor(t));
+    };
     // The wakes (fx::SeaWakes): [0] xy target uv at the sea's vertex origin, z 1 / metres it covers, w 1 = on;
     // [1] xy the foam texture's uv at the sea's vertex origin, z its repeats per metre; [2] rgb the sun's light on
-    // the level sea, for the foam.
-    std::array<float, 12> wake{};
+    // the level sea, for the foam. A game's FFT ship wake (effects::ShipWake, sea_wakes.sh seaShipWake): [3] xy its
+    // target's uv at the sea's vertex origin, z 1 / metres it covers (0: none this frame); [4] rgb the hour's fresh
+    // foam (linear), w its opacity; [5] xy the foam pattern's uv at the sea's vertex origin, z its repeats per metre.
+    std::array<float, 24> wake{};
     const bool wakes = device_ready_ && frame && settings_.sea_wakes && sea_wakes_ready_;
     if (wakes)
     {
@@ -439,13 +460,8 @@ void Host::set_sea_wakes_uniforms()
         wake[1] = static_cast<float>((static_cast<double>(origin[2]) - centre[1]) / fx::SeaWakes::kExtent + 0.5);
         wake[2] = 1.0f / fx::SeaWakes::kExtent;
         wake[3] = 1.0f;
-        // From the absolute world, as the fraction of a repeat (the origin moves with the camera).
-        const auto tile_uv = [](float world) {
-            const double t = static_cast<double>(world) / kFoamTile;
-            return static_cast<float>(t - std::floor(t));
-        };
-        wake[4] = tile_uv(origin[0]);
-        wake[5] = tile_uv(origin[2]);
+        wake[4] = tile_uv(origin[0], kFoamTile);
+        wake[5] = tile_uv(origin[2], kFoamTile);
         wake[6] = static_cast<float>(1.0 / kFoamTile);
         // The sun's colour by the sine of its height and the share of its disc the sky shows; none from the moon or
         // under the horizon.
@@ -456,9 +472,30 @@ void Host::set_sea_wakes_uniforms()
                 wake[8 + i] = sun_display_[i] * lit;
         }
     }
-    bgfx::setUniform(u_sea_wake_, wake.data(), 3);
+    const bool ship = frame && ship_wake_ready_;
+    if (ship)
+    {
+        const render::EffectsShipWake &w = *sea_frame_.ship_wake;
+        const auto centre = ship_wake_.Centre();
+        const double side = ship_wake_.Side();
+        wake[12] = static_cast<float>((static_cast<double>(origin[0]) - centre[0]) / side + 0.5);
+        wake[13] = static_cast<float>((static_cast<double>(origin[2]) - centre[1]) / side + 0.5);
+        wake[14] = static_cast<float>(1.0 / side);
+        for (int i = 0; i < 3; ++i)
+            wake[16 + i] = w.fresh_color[i];
+        wake[19] = w.opacity;
+        wake[20] = tile_uv(origin[0], w.pattern_size);
+        wake[21] = tile_uv(origin[2], w.pattern_size);
+        wake[22] = 1.0f / w.pattern_size;
+    }
+    bgfx::setUniform(u_sea_wake_, wake.data(), 6);
     if (wakes)
         bgfx::setTexture(kWakeStage, s_sea_wake_, sea_wakes_.Target(), BGFX_SAMPLER_UVW_CLAMP);
+    if (ship)
+    {
+        bgfx::setTexture(kShipWakeStage, s_sea_ship_, ship_wake_.Texture(), BGFX_SAMPLER_UVW_CLAMP);
+        device.note_read(ship_wake_.Texture());
+    }
 }
 
 void Host::release_sea_backdrop()
