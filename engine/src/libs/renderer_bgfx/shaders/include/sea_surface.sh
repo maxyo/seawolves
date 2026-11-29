@@ -135,8 +135,8 @@ void seaMainPixelCoordinates(vec2 local, int first, out vec4 coordinates, out ve
 
 #ifdef SEA_SHORE
 // The place's shore (the sea port only; src/libs/sea/src/ocean_shore.hpp, Shore::Apply: the same texels and formulas;
-// registers c11..c16 of sea_surface_gpu.hpp). RGBA32F at D3DVERTEXTEXTURESAMPLER1, 512 texels wide: rows 0.. the surf
-// bands' premultiplied planes, 512.. the calm strips, 1024.. the distance to land.
+// registers c11..c17 of sea_surface_gpu.hpp). RGBA32F at D3DVERTEXTEXTURESAMPLER1, 512 texels wide: rows 0.. the surf
+// bands' premultiplied planes, 512.. the calm strips, 1024.. the distance to land, then the sea floor.
 SAMPLER2D(s_vtex1, 15);
 #define SEA_SHORE_GRID 512.0
 #define SEA_TWO_PI 6.28318530718
@@ -187,6 +187,23 @@ float seaIslandWeight(vec2 local)
     float q = (distance - shape.y) / (shape.z - shape.y);
     float u = q / max(shape.w * (1.0 - q) + q, 1e-12);
     return shape.x + (1.0 - shape.x) * u * u * (3.0 - 2.0 * u);
+}
+
+// The water's depth over the place's sea floor at `local` (metres from the mesh's origin) for a surface at `level`: x
+// the depth (metres), y how much of the floor's map is there (0..1); that engine's sea floor read before its colour
+// curve (fs_port_sea2.sc seaFloorColour). Rows from block c17.w: the floor's height times its coverage, the coverage.
+vec2 seaFloorDepth(vec2 local, float level)
+{
+    vec4 floorGrid = u_vsc[17];
+    if (floorGrid.z <= 0.0)
+        return vec2_splat(0.0);
+    vec2 t = (local - floorGrid.xy) / floorGrid.z - 0.5;
+    if (t.x < -0.5 || t.y < -0.5 || t.x > SEA_SHORE_GRID - 0.5 || t.y > SEA_SHORE_GRID - 0.5)
+        return vec2_splat(0.0);
+    vec2 s = seaShoreTexel(floorGrid.w, t).xy;
+    if (s.y <= 0.0001)
+        return vec2_splat(0.0);
+    return vec2(max(level - s.x / s.y, 0.0), smoothstep(0.0, 1.0, s.y));
 }
 
 // The band at `offset` from the grid's centre: travel, inward direction over the width, coverage (Shore::Band).

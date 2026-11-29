@@ -54,8 +54,9 @@ uniform vec4 u_seaFx[6];
 // intensity; [10] the reflection's
 // clarity, distortion, sky brightness, Fresnel power; [11] its facing and grazing weights, brightness limit, w the far
 // flat sea's strength; [12] the sun's glare intensity, sharpness, limit, w the far flat sea's end; [13] the moon's, w
-// its start; [14] the opacity deep, shallow, its depth and curve; [15] z the absorption per metre, w the shore's
-// fade.
+// its start; [14] the opacity deep, shallow, its depth and curve; [15] x the colour's fade towards the deep (metres),
+// z the absorption per metre, w the shore's fade; [16] rgb the shallow colour, w the sea floor's depth of the deep
+// colour.
 
 // Slope variance (per axis) of the ripples finer than the last cascade's samples, which no texture holds: keeps the
 // glint of a calm sea from shrinking to a mirror's point.
@@ -219,32 +220,50 @@ vec3 seaLookGlare(vec3 n, vec3 e, float variance)
     return glare * smoothstep(-0.02, 0.05, l.y);
 }
 
+// The share of the deep colour over the sea floor (`floorDepth`, v_texcoord4.xy: the water's depth there and the floor
+// map's coverage, sea_surface.sh seaFloorDepth): that engine's curve, from the shallow colour to the deep one over the
+// last `fade` metres down to the deep colour's depth; 1 (deep) where no floor is mapped.
+float seaFloorColour(vec2 floorDepth)
+{
+    float deep = u_psc[16].w;
+    float fade = u_psc[15].x;
+    if (floorDepth.y <= 0.0 || deep <= 0.0 || fade <= 0.0)
+        return 1.0;
+    float end = max(deep, 0.001);
+    float t = clamp((floorDepth.x - end) / min(max(fade, 0.001), end) + 1.0, 0.0, 1.0);
+    return mix(1.0, t * t * (3.0 - 2.0 * t), floorDepth.y);
+}
+
 // The water look: (the scene behind times its weight + the body in the depth's colour) times the water's brightness
 // and the material's (1 - roughness, the foam's and the distance's added), the sky over it by the reflection's weight,
 // the glare, the whitecaps; beyond the near sea a flat sea's reflection takes over. Returns the linear colour times the
-// exposure; `behind` the weight of the scene behind, `body` the water's own colour.
-vec3 seaLook(vec3 n, vec3 e, float variance, float gap, float range, float foam, float foamRoughness, out float behind,
-             out vec3 body)
+// exposure; `floorDepth` the water's over the sea floor (seaFloorColour); `behind` the weight of the scene behind,
+// `body` the water's own colour.
+vec3 seaLook(vec3 n, vec3 e, float variance, float gap, float range, vec2 floorDepth, float foam, float foamRoughness,
+             out float behind, out vec3 body)
 {
     float exposure = u_seaFx[0].x;
-    // The water behind the surface (view depth); none captured: deep. The body takes the deep colour: the game
-    // shades towards its shallow colour by a baked map of the sea floor's depth, which we do not have (the scene's
-    // depth behind the water also holds hulls and fish, which must not turn the water shallow).
+    // The water behind the surface (view depth); none captured: deep. The body's colour goes from the shallow colour
+    // to the deep one by the sea floor's depth (a map of the place's seabed models, not the scene's depth, which also
+    // holds hulls and fish).
+    vec3 colour = mix(u_psc[16].rgb, u_psc[8].rgb, seaFloorColour(floorDepth));
     float thickness = gap >= 0.0 ? gap : 1.0e4;
     float opacityDepth = pow(clamp(thickness / max(u_psc[14].z, 0.001), 0.0, 1.0), max(u_psc[14].w, 0.001));
     float opacity = clamp(mix(u_psc[14].y, u_psc[14].x, opacityDepth) * smoothstep(0.0, max(u_psc[15].w, 0.001),
                                                                                          thickness), 0.0, 1.0);
     float absorbed = 1.0 - exp(-thickness * max(u_psc[15].z, 0.0));
-    // The game's refraction brightness 0.21: how much of the clear water's share of the scene shows.
-    float sceneWeight = (0.21 * (1.0 - opacity) + (1.0 - absorbed) * opacity) * (1.0 - opacity);
-    body = u_psc[8].rgb * (opacity + absorbed * opacity * (1.0 - opacity)) * exposure;
+    // A scene behind the surface of a sea seen from above lies under the water (the floor): all of the clear water's
+    // share of it shows and the water's brightness does not dim it; otherwise the game's refraction brightness 0.21.
+    bool submerged = gap >= 0.0 && e.y > 0.0;
+    float sceneWeight = ((submerged ? 1.0 : 0.21) * (1.0 - opacity) + (1.0 - absorbed) * opacity) * (1.0 - opacity);
+    body = colour * (opacity + absorbed * opacity * (1.0 - opacity)) * exposure;
 
     // The far water's added roughness, between 1200 and 7000 of the game's simulation units (0.36 m each).
     float far = smoothstep(432.0, 2520.0, range);
     float material = 1.0 - clamp(foamRoughness + 0.22 * far, 0.04, 1.0);
     float brightness = material * max(u_psc[8].w, 0.0);
     vec3 color = body * brightness;
-    behind = sceneWeight * brightness;
+    behind = submerged ? sceneWeight : sceneWeight * brightness;
     float intensity = u_psc[9].w;
     if (intensity > 0.0)
     {
@@ -267,7 +286,7 @@ vec3 seaLook(vec3 n, vec3 e, float variance, float gap, float range, float foam,
     {
         float calm = 1.0 - clamp(SEA_WATER_ROUGHNESS, 0.04, 1.0);
         vec3 flatColor = body * calm * max(u_psc[8].w, 0.0);
-        float flatBehind = sceneWeight * calm * max(u_psc[8].w, 0.0);
+        float flatBehind = submerged ? sceneWeight : sceneWeight * calm * max(u_psc[8].w, 0.0);
         if (intensity > 0.0)
         {
             vec3 dir = vec3(-e.x, abs(e.y), -e.z);
@@ -393,8 +412,8 @@ void main()
     {
         float behind;
         vec3 body;
-        vec3 color = seaLook(n, e, slope.z + slope.w, gap, length(v_texcoord1.xz), foam, foamRoughness, behind,
-                               body);
+        vec3 color = seaLook(n, e, slope.z + slope.w, gap, length(v_texcoord1.xz), v_texcoord4.xy, foam,
+                             foamRoughness, behind, body);
         r0 = vec4(fxEncode(fxCompressHdr(color)), behind);
         water = fxEncode(fxCompressHdr(body * max(u_psc[8].w, 0.0)));
     }

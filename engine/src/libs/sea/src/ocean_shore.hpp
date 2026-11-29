@@ -32,8 +32,9 @@ class Shore
 
     // `surf` rasterised as that engine's fft_shore_field.comp does (one band per stroke segment, the nearest band a
     // texel is inside of; the calm strips behind strokes that suppress waves), `land` as its distance to land for the
-    // macro cascade's calm near the island. Either may be absent.
-    Shore(const scene_data::SurfMap *surf, const SceneLand *land, float full_depth,
+    // macro cascade's calm near the island, `floor` (triangles, three corners each) as the height of the highest
+    // surface over each texel seen from above, as that engine maps a place's sea floor. Any may be absent.
+    Shore(const scene_data::SurfMap *surf, const SceneLand *land, const std::vector<glm::vec3> *floor, float full_depth,
           std::optional<scene_data::FftIslandWaves> island);
 
     bool HasSurf() const
@@ -43,6 +44,10 @@ class Shore
     bool HasLand() const
     {
         return land_texel_ > 0.0f;
+    }
+    bool HasFloor() const
+    {
+        return floor_texel_ > 0.0f;
     }
 
     // The macro cascade's share near the island: near_strength within the inner distance, 1 beyond the outer.
@@ -59,21 +64,23 @@ class Shore
     void Apply(float x, float z, double time, SurfacePoint &sum) const;
 
     // The texture the vertex shader reads (RGBA32F, kGrid wide): rows 0.. the surf bands (premultiplied planes),
-    // kGrid.. the calm strips, 2 kGrid.. (with land) the distance to land in .x (metres).
+    // kGrid.. the calm strips, 2 kGrid.. (with land) the distance to land in .x (metres), then (with a floor) the sea
+    // floor's height times its coverage in .x, the coverage (0 or 1) in .y.
     const std::vector<float> &Texels() const
     {
         return texels_;
     }
     int Rows() const
     {
-        return HasLand() ? 3 * kGrid : 2 * kGrid;
+        return (2 + HasLand() + HasFloor()) * kGrid;
     }
-    // The vertex registers c11..c16 (sea_surface_gpu.hpp kShoreRegisters) for a mesh origin and the sea's clock.
-    void Registers(double origin_x, double origin_z, double time, float out[6][4]) const;
+    // The vertex registers c11..c17 (sea_surface_gpu.hpp kShoreRegisters) for a mesh origin and the sea's clock.
+    void Registers(double origin_x, double origin_z, double time, float out[7][4]) const;
 
   private:
     glm::vec4 Texel(int block, float tx, float tz) const;
     glm::vec4 Grid(int block, glm::vec2 offset, float size) const;
+    void RasterFloor(const std::vector<glm::vec3> &floor, int block);
 
     std::vector<float> texels_;
     // surf: centre and side (metres; 0 none) of the bands' grid, the profile, whether a stroke suppresses waves
@@ -86,6 +93,9 @@ class Shore
     glm::dvec2 land_origin_{0.0};
     float land_texel_ = 0.0f;
     scene_data::FftIslandWaves island_{};
+    // floor: the grid's corner and texel side (metres; 0 none)
+    glm::dvec2 floor_origin_{0.0};
+    float floor_texel_ = 0.0f;
 };
 
 // The phase offsets of the breaking waves' slow variation at a band grid's centre (that engine's surf_wave reads the

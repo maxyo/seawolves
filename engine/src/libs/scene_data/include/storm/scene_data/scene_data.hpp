@@ -387,7 +387,7 @@ struct FftWhitecapSettings
 };
 
 // One period's look of the sea ("appearance": dawn, day, sunset, night), the keys the sea draws: the whitecaps' colour
-// and opacity; the water's deep colour and its brightness; the sky's reflection (how strong, how sharp,
+// and opacity; the water's deep and shallow colours and its brightness; the sky's reflection (how strong, how sharp,
 // how far the waves bend it, its Fresnel curve between the facing and grazing weights, its brightness limit); the sun's
 // and moon's glare (strength, sharpness of the highlight, peak limit).
 struct FftSeaAppearance
@@ -396,7 +396,7 @@ struct FftSeaAppearance
     float foam_brightness = 0.0f;
     float foam_roughness = 0.0f;
     float sea_foam_opacity = 0.0f;
-    Rgb deep_color{};
+    Rgb deep_color{}, shallow_color{};
     float water_brightness = 0.0f;
     float reflection_intensity = 0.0f, reflection_clarity = 0.0f, reflection_distortion = 0.0f;
     float reflection_sky_brightness = 0.0f, reflection_fresnel_power = 0.0f;
@@ -406,13 +406,15 @@ struct FftSeaAppearance
 };
 
 // The water's body (fft_deep_opacity .. fft_shore_fade): its opacity from `shallow_opacity` to `deep_opacity` over
-// `depth_opacity` metres of water behind the surface (curve `power_opacity`), the light absorbed per metre and the
-// shore's fade-in; and the far sea drawn flat (fft_horizon_sea_*: `horizon_strength` of it reached between
-// `horizon_start` and `horizon_end` metres).
+// `depth_opacity` metres of water behind the surface (curve `power_opacity`), its colour from the period's shallow
+// colour to its deep one where the sea floor lies `color_depth` metres down (over the last `color_depth_fade`), the
+// light absorbed per metre and the shore's fade-in; and the far sea drawn flat (fft_horizon_sea_*: `horizon_strength`
+// of it reached between `horizon_start` and `horizon_end` metres).
 struct FftWaterSettings
 {
     float deep_opacity = 0.0f, shallow_opacity = 0.0f, depth_opacity = 0.0f, power_opacity = 0.0f;
     float absorption = 0.0f, shore_fade = 0.0f;
+    float color_depth = 0.0f, color_depth_fade = 0.0f;
     float horizon_strength = 0.0f, horizon_start = 0.0f, horizon_end = 0.0f;
 };
 

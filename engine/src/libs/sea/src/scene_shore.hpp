@@ -1,4 +1,5 @@
-// What sea_scene_shore.h's setters hold, for SEA: the place's surf map and land, and a revision that changes with them.
+// What sea_scene_shore.h's setters hold, for SEA: the place's surf map, land and sea floor, and a revision that changes
+// with them.
 #pragma once
 
 #include "sea_scene_shore.h"
@@ -12,6 +13,7 @@ struct SceneShore
 {
     std::shared_ptr<const scene_data::SurfMap> surf;
     std::shared_ptr<const SceneLand> land;
+    std::shared_ptr<const std::vector<glm::vec3>> floor; // SetSceneSeaFloor's triangles
     uint64_t revision = 0;
 };
 const SceneShore &CurrentSceneShore();

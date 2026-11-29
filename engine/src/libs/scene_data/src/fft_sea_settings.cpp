@@ -1,8 +1,6 @@
 // Resource/INI/FFTSettings.json: the cascades of the game's own FFT sea.
 #include "json_reader.hpp"
 
-#include <algorithm>
-
 namespace storm::scene_data
 {
 namespace
@@ -52,14 +50,7 @@ constexpr LookKey kLookKeys[] = {
     {"moon_glare_sharpness", &FftSeaAppearance::moon_glare_sharpness},
     {"moon_glare_brightness_limit", &FftSeaAppearance::moon_glare_brightness_limit},
 };
-constexpr size_t kLookKeyCount = std::size(kLookKeys) + 1; // and deep_color
-// Known keys the sea does not draw: the colour of shallow water by the game's baked map of the sea floor's depth,
-// which no game file gives us (the period's shallow_color, fft_color_depth, fft_color_depth_fade).
-constexpr std::string_view kUndrawnKeys[] = {"shallow_color", "fft_color_depth", "fft_color_depth_fade"};
-bool Undrawn(const std::string &key)
-{
-    return std::find(std::begin(kUndrawnKeys), std::end(kUndrawnKeys), key) != std::end(kUndrawnKeys);
-}
+constexpr size_t kLookKeyCount = std::size(kLookKeys) + 2; // and deep_color, shallow_color
 
 // Returns how many of the period's water look keys it holds.
 size_t ReadAppearance(Reader &reader, const Json &object, const std::string &path, FftSeaAppearance &out)
@@ -69,13 +60,11 @@ size_t ReadAppearance(Reader &reader, const Json &object, const std::string &pat
     reader.Object(object, path, [&](const std::string &key, const Json &value, const std::string &child) {
         if (key == "foam_color")
             return reader.Color(value, child, out.foam_color), true;
-        if (key == "deep_color")
+        if (key == "deep_color" || key == "shallow_color")
         {
-            look_keys += reader.Color(value, child, out.deep_color);
+            look_keys += reader.Color(value, child, key == "deep_color" ? out.deep_color : out.shallow_color);
             return true;
         }
-        if (Undrawn(key))
-            return true;
         for (const LookKey &k : kLookKeys)
             if (key == k.name)
             {
@@ -104,6 +93,8 @@ constexpr WaterKey kWaterKeys[] = {
     {"fft_power_opacity", &FftWaterSettings::power_opacity},
     {"fft_absorbtion", &FftWaterSettings::absorption},
     {"fft_shore_fade", &FftWaterSettings::shore_fade},
+    {"fft_color_depth", &FftWaterSettings::color_depth},
+    {"fft_color_depth_fade", &FftWaterSettings::color_depth_fade},
     {"fft_horizon_sea_strength", &FftWaterSettings::horizon_strength},
     {"fft_horizon_sea_start", &FftWaterSettings::horizon_start},
     {"fft_horizon_sea_end", &FftWaterSettings::horizon_end},
@@ -189,8 +180,6 @@ FftSeaSettings ParseFftSeaSettings(std::string_view json, Report &report)
                 water_keys += reader.Float(value, path, water.*k.field);
                 return true;
             }
-        if (Undrawn(key))
-            return true;
         if (key == "appearance")
         {
             reader.Require(value, path, {"dawn", "day", "sunset", "night"});
@@ -262,6 +251,7 @@ FftSeaAppearance BlendFftAppearance(const std::array<FftSeaAppearance, kPeriods>
         {
             out.foam_color[i] += w * look.foam_color[i];
             out.deep_color[i] += w * look.deep_color[i];
+            out.shallow_color[i] += w * look.shallow_color[i];
         }
         out.foam_brightness += w * look.foam_brightness;
         out.foam_roughness += w * look.foam_roughness;

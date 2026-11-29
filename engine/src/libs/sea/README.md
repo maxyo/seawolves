@@ -49,7 +49,7 @@ Legend 2.0) gets that game's shore, as its engine makes it:
   each texel the plane of the nearest band it lies in (travel seaward of the line over the band's width,
   premultiplied by the stroke's strength, ends faded), and the calm strip it lies in; the island's distance to land
   over its box and 1500 m beyond (Felzenszwalb and Huttenlocher's distance transform). One RGBA32F texture holds
-  both for the vertex shader (D3DVERTEXTEXTURESAMPLER1, `sea_surface_gpu.hpp` registers c11..c16).
+  both for the vertex shader (D3DVERTEXTEXTURESAMPLER1, `sea_surface_gpu.hpp` registers c11..c17).
 - On the surface (`Field::Point` and `sea_surface.sh` alike, so `WaveXZ` and the ships read what is drawn): the
   macro cascade times 0.2 within 400 m of land, back to 1 at 1500 m (the settings' curve); all FFT displacement over
   a band from 0.21 on its line to 1 where the band's depth profile (8 m at its outer edge) reaches the settings'
@@ -58,6 +58,20 @@ Legend 2.0) gets that game's shore, as its engine makes it:
   edges), and crests pushed into it from the sea are held back. The pixel shader takes the same share of the FFT
   slopes, the breaking waves' slope, and draws no whitecaps in a calm strip. Not drawn: the band's fade with the
   camera's distance (`drawDistance`) and the surf's own foam (`shoreFoam`).
+
+### Sea floor
+
+A game with an FFT water look (`shallow_color` per period, `fft_color_depth`, `fft_color_depth_fade`) colours the
+water by the depth of the sea floor under it, as its engine does: a location hands the triangles of its ground to the
+sea when its first frame is drawn (`SetSceneSeaFloor`): its seabed models (named `<name>_sb` or `<name>_seabed`), not
+its other models (a town's ground over its harbour lies at the water's level); a place that loads none stays deep; the
+`Shore` rasterises them seen from above into 512 x 512 texels over their square extent (widened by 256/255), each
+texel the highest surface over its centre and a coverage of 1 (the next block of the shore's texture, register c17).
+The vertex shader reads the water's depth there under the displaced surface; the pixel shader shades from the
+period's shallow colour to its deep one over the last `fft_color_depth_fade` metres down to `fft_color_depth`, deep
+where no floor is mapped. The scene's own depth behind the water stays the opacity's (it also holds hulls and fish):
+where the scene behind lies under the water (its floor, seen from above), all of the clear water's share of it shows,
+not the refraction brightness's, and the water's brightness does not dim it.
 
 ## The sea over time (`src/ocean_driver`, `src/ocean_worker`)
 

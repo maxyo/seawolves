@@ -131,9 +131,44 @@ float Location::RoofedShare()
     return all > 0.0 ? static_cast<float>(roofed / all) : 0.0f;
 }
 
+// The seabed models' triangles for the colour of the water over them (sea_scene_shore.h). Not the place's other
+// models: a town's ground over its harbour stands at the water's level and would make all of it shallow.
+void Location::ReportSeaFloor()
+{
+    std::vector<glm::vec3> triangles, local;
+    std::vector<uint32_t> indices;
+    for (int32_t i = 0; i < model.Models(); ++i)
+    {
+        MODEL *m = model[i];
+        const char *name = model.GetModelName(i);
+        if (!m || !name || !storm::sea::IsSeabedModel(name))
+            continue;
+        for (int32_t n = 0;; ++n)
+        {
+            NODE *node = m->GetNode(n);
+            if (!node)
+                break;
+            if (!node->geo)
+                continue;
+            local.clear();
+            indices.clear();
+            if (!node->geo->AppendTriangles(local, indices))
+            {
+                spdlog::error("location: the buffers of seabed model {} cannot be read: the water over it keeps the deep "
+                              "colour", name);
+                continue;
+            }
+            for (const uint32_t index : indices)
+                triangles.push_back(storm::math::transformPoint(node->glob_mtx, local[index]));
+        }
+    }
+    storm::sea::SetSceneSeaFloor(std::move(triangles));
+}
+
 void Location::ReportGeometry()
 {
     geometryReported_ = true;
+    ReportSeaFloor();
     const char *id = AttributesPointer ? AttributesPointer->GetAttribute("id") : nullptr;
     const char *weather = AttributesPointer ? AttributesPointer->GetAttribute("lockWeather") : nullptr;
     // What casts the lamps' shadows and occludes the ambient light: the still models one can collide with (walls,

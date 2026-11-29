@@ -25,10 +25,8 @@
 
 CREATE_CLASS(SEA)
 
-// The sea's vertex constant registers (vs_port_sea2.sc); c4..c10 are the surface's (sea_surface_gpu.hpp).
-constexpr uint32_t kVsFog = 0;    // x the fog's exp2 factor per clip-space depth, yz the whitecaps' fade (metres)
-constexpr uint32_t kVsWvp = 17;    // c17..c20 world * view * projection, transposed
-constexpr uint32_t kVsCamera = 21; // the camera, minus the sea's vertex offset
+// The sea's vertex constant registers (vs_port_sea2.sc); the others are sea_surface_gpu.hpp's.
+constexpr uint32_t kVsFog = 0; // x the fog's exp2 factor per clip-space depth, yz the whitecaps' fade (metres)
 
 SEA *SEA::pSea = nullptr;
 
@@ -324,14 +322,18 @@ void SEA::UpdateShore()
     shoreRevision_ = scene.revision;
     shore_.reset();
     const bool calms = fft_ && (fft_->shore_full_depth > 0.0f || fft_->island_waves);
-    if (calms && (scene.surf || (scene.land && fft_->island_waves)))
+    const bool surf = calms && scene.surf, land = calms && scene.land && fft_->island_waves;
+    // The sea floor colours the water of a game's FFT water look (its shallow colour).
+    const bool floor = fft_ && fft_->water && scene.floor;
+    if (surf || land || floor)
     {
         const auto start = std::chrono::steady_clock::now();
-        shore_ = std::make_shared<const storm::sea::ocean::Shore>(scene.surf.get(), scene.land.get(),
-                                                                 fft_->shore_full_depth, fft_->island_waves);
-        spdlog::info("sea: shore built in {:.1f} ms (surf {}, land {})",
+        shore_ = std::make_shared<const storm::sea::ocean::Shore>(
+            surf ? scene.surf.get() : nullptr, land ? scene.land.get() : nullptr, floor ? scene.floor.get() : nullptr,
+            fft_->shore_full_depth, fft_->island_waves);
+        spdlog::info("sea: shore built in {:.1f} ms (surf {}, land {}, floor {})",
                      std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count(),
-                     shore_->HasSurf(), shore_->HasLand());
+                     shore_->HasSurf(), shore_->HasLand(), shore_->HasFloor());
     }
     driver_.SetShore(shore_);
     TEXTURE_RELEASE(rs, shoreTexture_);
@@ -849,14 +851,14 @@ void SEA::Realize(uint32_t dwDeltaTime)
             rs->TextureSet(D3DVERTEXTEXTURESAMPLER1, shoreTexture_);
         }
         const auto camera = glm::vec4(vCamPos.x - vWorldOffset.x, vCamPos.y, vCamPos.z - vWorldOffset.z, 1.0f);
-        rs->SetVertexShaderConstantF(kVsCamera, (const float *)&camera, 1);
-        rs->SetVertexShaderConstantF(kVsWvp, (const float *)&mWorldViewProj, 4);
+        rs->SetVertexShaderConstantF(sea_gpu::kSeaCameraRegister, (const float *)&camera, 1);
+        rs->SetVertexShaderConstantF(sea_gpu::kSeaWvpRegister, (const float *)&mWorldViewProj, 4);
 
         {
             // The pixel shader's constants (fs_port_sea2.sc, u_psc): the whitecaps' drawing, per cascade the slope
             // coordinate of the mesh's origin wrapped in double like the vertex shader's, the game's water keys and
             // the water's look of a game's FFT settings.
-            float constants[16][4]{};
+            float constants[17][4]{};
             double pattern = 0.0; // the foam pattern's repeats per metre
             // The hour's look: the periods' appearance blended by their shares of the hour.
             const storm::scene_data::FftSeaAppearance look =
@@ -876,7 +878,7 @@ void SEA::Realize(uint32_t dwDeltaTime)
             if (fft_ && fft_->water) // otherwise the game's Sea2 keys (constants[9][0] = 0)
             {
                 const storm::scene_data::FftWaterSettings &water = *fft_->water;
-                const float rows[8][4] = {
+                const float rows[9][4] = {
                     {look.deep_color[0], look.deep_color[1], look.deep_color[2], look.water_brightness},
                     {1.0f, 0.0f, 0.0f, std::max(look.reflection_intensity, 0.0f)},
                     {look.reflection_clarity, look.reflection_distortion, look.reflection_sky_brightness,
@@ -888,7 +890,8 @@ void SEA::Realize(uint32_t dwDeltaTime)
                     {look.moon_glare_intensity, look.moon_glare_sharpness, look.moon_glare_brightness_limit,
                      water.horizon_start},
                     {water.deep_opacity, water.shallow_opacity, water.depth_opacity, water.power_opacity},
-                    {0.0f, 0.0f, water.absorption, water.shore_fade},
+                    {water.color_depth_fade, 0.0f, water.absorption, water.shore_fade},
+                    {look.shallow_color[0], look.shallow_color[1], look.shallow_color[2], water.color_depth},
                 };
                 memcpy(constants[8], rows, sizeof(rows));
             }
@@ -923,7 +926,7 @@ void SEA::Realize(uint32_t dwDeltaTime)
             memcpy(constants[5], &water, sizeof(water));
             memcpy(constants[6], &sky, sizeof(sky));
             memcpy(constants[7], &optics, sizeof(optics));
-            rs->SetPixelShaderConstantF(0, &constants[0][0], 16);
+            rs->SetPixelShaderConstantF(0, &constants[0][0], 17);
 
             // The program samples stages 0..6: none holds what another draw left there. Stage 0: the whitecaps' pattern.
             rs->TextureSet(0, constants[0][0] > 0.0f ? foamPattern_ : -1);

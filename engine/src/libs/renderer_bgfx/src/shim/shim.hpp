@@ -438,7 +438,7 @@ struct FfStages
 inline constexpr uint32_t kMaxLights = 8;
 inline constexpr uint32_t kRenderStateCount = 210;
 inline constexpr uint32_t kVsConstants = 96;
-inline constexpr uint32_t kPsConstants = 16; // c0..c15: the sea port uses all (ps_2_0 has 32)
+inline constexpr uint32_t kPsConstants = 17; // c0..c16: the sea port uses all (ps_2_0 has 32)
 
 struct DeviceState
 {

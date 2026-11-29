@@ -374,6 +374,8 @@ TEST_CASE("fft sea settings")
     REQUIRE(lit.water);
     CHECK(lit.water->horizon_end == 2000.0f);
     CHECK(lit.appearance[kDay].deep_color[2] == 0.2f);
+    CHECK(lit.appearance[kDay].shallow_color[1] == 0.4f);
+    CHECK(lit.water->color_depth_fade == 23.0f);
     CHECK(lit.appearance[kNight].moon_glare_sharpness == 2500.0f);
     Report half;
     ParseFftSeaSettings("{" + simulation + ", " + water_appearance + "}", half);

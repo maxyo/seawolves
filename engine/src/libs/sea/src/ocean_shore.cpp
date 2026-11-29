@@ -320,8 +320,8 @@ glm::vec2 SurfVariationPhase(glm::dvec2 center)
     return {wrap(center.x * kLongSet.x + center.y * kLongSet.y), wrap(center.x * kShortSet.x + center.y * kShortSet.y)};
 }
 
-Shore::Shore(const scene_data::SurfMap *surf, const SceneLand *land, float full_depth,
-             std::optional<scene_data::FftIslandWaves> island)
+Shore::Shore(const scene_data::SurfMap *surf, const SceneLand *land, const std::vector<glm::vec3> *floor,
+             float full_depth, std::optional<scene_data::FftIslandWaves> island)
     : full_depth_(full_depth)
 {
     constexpr int n = kGrid;
@@ -333,7 +333,8 @@ Shore::Shore(const scene_data::SurfMap *surf, const SceneLand *land, float full_
         sea_blend_ = surf->profile.sea_blend_percent * 0.01f;
     }
     const bool with_land = land && land->size > 0 && island;
-    texels_.assign(static_cast<size_t>(with_land ? 3 : 2) * n * n * 4, 0.0f);
+    const bool with_floor = floor && floor->size() >= 3;
+    texels_.assign(static_cast<size_t>(2 + with_land + with_floor) * n * n * 4, 0.0f);
     if (!segments.empty())
     {
         const float step = surf_size_ / n;
@@ -410,6 +411,54 @@ Shore::Shore(const scene_data::SurfMap *surf, const SceneLand *land, float full_
             for (int y = 0; y < n; ++y)
                 texels_[(static_cast<size_t>(2 * n + y) * n + x) * 4] = std::sqrt(out[y]) * land_texel_;
         }
+    }
+    if (with_floor)
+        RasterFloor(*floor, with_land ? 3 : 2);
+}
+
+// That engine's sea floor map: a square over the triangles' extent (widened by 256/255), each texel the height of
+// the highest triangle whose plane covers its centre, coverage 1 there (0 where none does).
+void Shore::RasterFloor(const std::vector<glm::vec3> &floor, int block)
+{
+    constexpr int n = kGrid;
+    glm::vec2 lo(std::numeric_limits<float>::max()), hi(std::numeric_limits<float>::lowest());
+    for (const glm::vec3 &p : floor)
+    {
+        lo = glm::min(lo, glm::vec2(p.x, p.z));
+        hi = glm::max(hi, glm::vec2(p.x, p.z));
+    }
+    const float side = std::max({hi.x - lo.x, hi.y - lo.y, 1.0f}) * (256.0f / 255.0f);
+    floor_texel_ = side / n;
+    floor_origin_ = glm::dvec2(0.5f * (lo + hi)) - glm::dvec2(0.5 * side);
+    float *texels = &texels_[static_cast<size_t>(block) * n * n * 4];
+    for (size_t t = 0; t + 2 < floor.size(); t += 3)
+    {
+        const auto at = [&](size_t i) {
+            return glm::vec2((glm::dvec2(floor[t + i].x, floor[t + i].z) - floor_origin_) / double(floor_texel_));
+        };
+        const glm::vec2 a = at(0), b = at(1), c = at(2);
+        const float area = (c.y - a.y) * (b.x - a.x) - (b.y - a.y) * (c.x - a.x);
+        if (std::abs(area) < 1e-8f)
+            continue;
+        const glm::vec2 tlo = glm::max(glm::min(a, glm::min(b, c)) - 0.5f, glm::vec2(0.0f));
+        const glm::vec2 thi = glm::min(glm::max(a, glm::max(b, c)) - 0.5f, glm::vec2(n - 1.0f));
+        for (int y = static_cast<int>(std::ceil(tlo.y)); y <= static_cast<int>(std::floor(thi.y)); ++y)
+            for (int x = static_cast<int>(std::ceil(tlo.x)); x <= static_cast<int>(std::floor(thi.x)); ++x)
+            {
+                const glm::vec2 p(x + 0.5f, y + 0.5f);
+                const float wa = ((b.x - p.x) * (c.y - p.y) - (c.x - p.x) * (b.y - p.y)) / area;
+                const float wb = ((c.x - p.x) * (a.y - p.y) - (a.x - p.x) * (c.y - p.y)) / area;
+                const float wc = 1.0f - wa - wb;
+                if (std::min({wa, wb, wc}) < -1e-5f)
+                    continue;
+                const float height = wa * floor[t].y + wb * floor[t + 1].y + wc * floor[t + 2].y;
+                float *texel = &texels[(static_cast<size_t>(y) * n + x) * 4];
+                if (texel[1] == 0.0f || height > texel[0])
+                {
+                    texel[0] = height;
+                    texel[1] = 1.0f;
+                }
+            }
     }
 }
 
@@ -558,9 +607,9 @@ void Shore::Apply(float x, float z, double time, SurfacePoint &sum) const
     }
 }
 
-void Shore::Registers(double origin_x, double origin_z, double time, float out[6][4]) const
+void Shore::Registers(double origin_x, double origin_z, double time, float out[7][4]) const
 {
-    for (int r = 0; r < 6; ++r)
+    for (int r = 0; r < 7; ++r)
         for (int i = 0; i < 4; ++i)
             out[r][i] = 0.0f;
     if (HasSurf())
@@ -591,6 +640,13 @@ void Shore::Registers(double origin_x, double origin_z, double time, float out[6
         out[5][1] = island_.inner_distance;
         out[5][2] = island_.outer_distance;
         out[5][3] = island_.curve;
+    }
+    if (HasFloor())
+    {
+        out[6][0] = static_cast<float>(floor_origin_.x - origin_x);
+        out[6][1] = static_cast<float>(floor_origin_.y - origin_z);
+        out[6][2] = floor_texel_;
+        out[6][3] = static_cast<float>(HasLand() ? 3 : 2);
     }
 }
 } // namespace storm::sea::ocean

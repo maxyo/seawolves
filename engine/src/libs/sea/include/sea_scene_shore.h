@@ -2,6 +2,8 @@
 // read by SEA. Game thread only.
 #pragma once
 
+#include "storm_glm.h"
+
 #include <cstdint>
 #include <string_view>
 #include <vector>
@@ -21,6 +23,12 @@ struct SceneLand
 // place's.
 void OfferSceneSurf(std::string_view models_dir);
 void SetSceneLand(SceneLand land);
-// The place is gone: its surf map and land with it.
+// The place's sea floor: the triangles (world space, three corners each) of its seabed models (IsSeabedModel). The
+// water over it takes the colour of shallow water (README.md "Sea floor").
+void SetSceneSeaFloor(std::vector<glm::vec3> triangles);
+// Whether `model` (a file name, its folders before it) is a seabed model: a game names them <name>_sb or
+// <name>_seabed.
+bool IsSeabedModel(std::string_view model);
+// The place is gone: its surf map, land and sea floor with it.
 void ClearSceneShore();
 } // namespace storm::sea

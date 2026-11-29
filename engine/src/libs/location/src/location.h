@@ -187,6 +187,7 @@ class Location : public Entity
     void CorrectBar(float v, float start, float end, BarVertex *vrt);
     // Tells the renderer the still, collidable geometry of an interior for its ambient-occlusion volume.
     void ReportGeometry();
+    void ReportSeaFloor();
     float RoofedShare();
     // A place is an interior when at least this share of where one walks lies under a roof.
     static constexpr float kInteriorRoofedShare = 0.7f;

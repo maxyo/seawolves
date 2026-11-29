@@ -123,8 +123,9 @@ int main()
             for (uint32_t x = 0; x < 64; ++x)
                 land.land[z * 64 + x] = -3400.0f + 50.0f * (z + 1) <= -200.0f ? 1 : 0;
         const scene_data::FftIslandWaves island{0.2f, 400.0f, 1500.0f, 1.67f};
-        const auto shores = std::array{std::make_shared<const sea::ocean::Shore>(&band, &land, 25.16f, island),
-                                       std::make_shared<const sea::ocean::Shore>(&strip, nullptr, 25.16f, island)};
+        const auto shores =
+            std::array{std::make_shared<const sea::ocean::Shore>(&band, &land, nullptr, 25.16f, island),
+                       std::make_shared<const sea::ocean::Shore>(&strip, nullptr, nullptr, 25.16f, island)};
         std::array<std::unique_ptr<sea::ocean::Field>, 2> shored;
         for (size_t i = 0; i < shores.size(); ++i)
         {
@@ -207,7 +208,7 @@ int main()
             {"surf band near the island", 3, 0.0, 0.0, 10.0f, false, 1},
             {"calm strip", 3, 0.0, 0.0, 10.0f, false, 2},
         };
-        // clip x = (x - 2.3) * 0.75, clip y = z * 0.35 + 0.2 y (D3D rows of the matrix c24..c27)
+        // clip x = (x - 2.3) * 0.75, clip y = z * 0.35 + 0.2 y (D3D rows of the matrix, kSeaWvpRegister)
         constexpr float sx = 0.75f, cx = 2.3f, sz = 0.35f, sy = 0.2f, cz = 0.3f;
         for (const Case &test : cases)
         {
@@ -249,11 +250,11 @@ int main()
             }
             // The rest of the port's registers as SEA sets them: no fog, no foam, the camera, the projection.
             c[0] = {0.0f, 1000.0f, 0.0f, 0.0f};
-            c[21] = {2.3f, 50.0f, 0.3f, 1.0f};
-            c[17] = {sx, 0, 0, -cx * sx};
-            c[18] = {0, sy, sz, -cz * sz - centre};
-            c[19] = {0, 0, 0, 0.5f};
-            c[20] = {0, 0, 0, 1};
+            c[sea_gpu::kSeaCameraRegister] = {2.3f, 50.0f, 0.3f, 1.0f};
+            c[sea_gpu::kSeaWvpRegister] = {sx, 0, 0, -cx * sx};
+            c[sea_gpu::kSeaWvpRegister + 1] = {0, sy, sz, -cz * sz - centre};
+            c[sea_gpu::kSeaWvpRegister + 2] = {0, 0, 0, 0.5f};
+            c[sea_gpu::kSeaWvpRegister + 3] = {0, 0, 0, 1};
             const float p[8][4] = {{0.0f, 0.0f, 0.0f, 0.0f},  {0.0f, 0.0f, 0.0f, -1.0f},  {0.0f, 0.0f, 0.0f, -1.0f},
                                    {0.0f, 0.0f, 0.0f, -1.0f}, {0.0f, 0.0f, 0.0f, 0.0f},   {0.0f, 1.0f, 0.0f, 0.0f},
                                    {0.0f, 0.0f, 0.0f, 0.0f},  {1000.0f, 0.0f, 0.0f, 0.0f}};

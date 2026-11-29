@@ -29,7 +29,7 @@ inline constexpr uint32_t kRegisters = 7;
 //           still level, as SEA::WaveXZ returns), w the source of the vertices: 1 the shader displaces the flat grid,
 //           0 the CPU wrote them displaced (position and normal; SEA's path until the self-check passed)
 //   c9, c10 the main cascade's sampling (main_sampling_registers; all 0: sampled as the others)
-// The shore's registers (c11..c16, the sea port only: sea_surface.sh with SEA_SHORE; ocean_shore.hpp Shore::Registers)
+// The shore's registers (c11..c17, the sea port only: sea_surface.sh with SEA_SHORE; ocean_shore.hpp Shore::Registers)
 // and its texels at D3DVERTEXTEXTURESAMPLER1 (RGBA32F, Shore::kGrid wide, Shore::Texels):
 //   c11  xy the surf bands' grid centre minus the mesh's origin, z its side (metres; 0: no surf), w the sea blend
 //   c12  the breaking waves' height, spacing, speed, steepness (the surf map's profile)
@@ -37,8 +37,12 @@ inline constexpr uint32_t kRegisters = 7;
 //   c14  x the waves' share on the painted line, y the band depth of full waves, z 1: calm strips in rows kGrid..
 //   c15  xy the land distance grid's corner minus the mesh's origin, z its texel (metres; 0: no land)
 //   c16  the macro cascade near the island: near strength, inner and outer distance, curve
+//   c17  xy the sea floor grid's corner minus the mesh's origin, z its texel (metres; 0: no floor), w its block
 inline constexpr uint32_t kShoreFirstRegister = 11;
-inline constexpr uint32_t kShoreRegisters = 6;
+inline constexpr uint32_t kShoreRegisters = 7;
+// The sea port's world * view * projection (transposed, c18..c21) and camera minus the sea's vertex offset (c22).
+inline constexpr uint32_t kSeaWvpRegister = 18;
+inline constexpr uint32_t kSeaCameraRegister = 22;
 inline constexpr float kSurfaceGpu = 1.0f;
 inline constexpr float kSurfaceCpu = 0.0f;
 
