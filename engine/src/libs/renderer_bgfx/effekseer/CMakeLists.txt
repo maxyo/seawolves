@@ -54,7 +54,7 @@ foreach(kind unlit lit distortion)
         endif()
         storm_bgfx_embed_shaders(TARGET storm_efk_shaders_${group}_${kind} NAMESPACE efk_${group}_${kind}
             VARYING "${efk_shader_dir}/${varying}_varying.def.sc" VARIANTS ${jobs}
-            INCLUDES "${efk_shader_dir}" "${CMAKE_CURRENT_LIST_DIR}/shaders")
+            INCLUDES "${efk_shader_dir}" "${CMAKE_CURRENT_LIST_DIR}/shaders" "${CMAKE_CURRENT_LIST_DIR}/../fx/shaders/include")
         list(APPEND efk_shader_targets storm_efk_shaders_${group}_${kind})
     endforeach()
 endforeach()
@@ -76,11 +76,17 @@ target_link_libraries(storm_effekseer_material_compiler PUBLIC storm_effekseer_r
 target_compile_options(storm_effekseer_material_compiler PRIVATE -w)
 set_target_properties(storm_effekseer_material_compiler PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
-# efk_scene_out.sh as a C++ string for the materials' fragment shaders (the one output function of every Effekseer
-# draw; efkbgfx's shaders include the same file).
-set(efk_scene_out "${CMAKE_CURRENT_LIST_DIR}/shaders/efk_scene_out.sh")
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${efk_scene_out}")
-file(READ "${efk_scene_out}" efk_scene_out_text)
+# efk_scene_out.sh with what it includes, as a C++ string for the materials' fragment shaders (the one output function
+# of every Effekseer draw; efkbgfx's shaders include the same files). glslang reads it without an includer.
+set(efk_scene_out_files "${CMAKE_CURRENT_LIST_DIR}/../fx/shaders/include/fx_tonemap.sh"
+    "${CMAKE_CURRENT_LIST_DIR}/../fx/shaders/include/fx_scene_out.sh" "${CMAKE_CURRENT_LIST_DIR}/shaders/efk_scene_out.sh")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${efk_scene_out_files})
+set(efk_scene_out_text "")
+foreach(file ${efk_scene_out_files})
+    file(READ "${file}" text)
+    string(REGEX REPLACE "#include [^\n]*\n" "" text "${text}")
+    string(APPEND efk_scene_out_text "${text}")
+endforeach()
 file(CONFIGURE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/generated/efk_scene_out.inc"
     CONTENT "R\"efk(${efk_scene_out_text})efk\"\n" @ONLY)
 add_library(storm_effekseer_scene_out INTERFACE)

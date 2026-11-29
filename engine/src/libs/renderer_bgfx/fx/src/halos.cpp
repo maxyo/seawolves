@@ -43,12 +43,13 @@ bool Halos::Prepare(int &budget)
         return false;
     program_ = LoadProgram("vs_fx_halo", "fs_fx_halo");
     u_halo_ = bgfx::createUniform("u_halo", bgfx::UniformType::Vec4);
+    u_scene_out_ = bgfx::createUniform("u_fxSceneOut", bgfx::UniformType::Vec4);
     --budget;
     return bgfx::isValid(program_);
 }
 
 bool Halos::Draw(bgfx::ViewId view, const std::array<float, 3> &centre, float size, const std::array<float, 3> &color,
-                 const std::array<float, 16> &projection)
+                 const std::array<float, 16> &projection, const std::array<float, 4> &scene_out)
 {
     // View space looks along +z (D3D's left-handed view); a corona reaching the near plane is left out.
     if (!bgfx::isValid(program_) || centre[2] - size * kExtent < 0.1f)
@@ -76,6 +77,7 @@ bool Halos::Draw(bgfx::ViewId view, const std::array<float, 3> &centre, float si
     }
     const float halo[4] = {color[0], color[1], color[2], 0.0f};
     bgfx::setUniform(u_halo_, halo);
+    bgfx::setUniform(u_scene_out_, scene_out.data());
     bgfx::setVertexBuffer(0, &buffer);
     bgfx::setState(BGFX_STATE_WRITE_RGB | BGFX_STATE_DEPTH_TEST_LEQUAL | BGFX_STATE_PT_TRISTRIP |
                    BGFX_STATE_BLEND_FUNC(BGFX_STATE_BLEND_ONE, BGFX_STATE_BLEND_ONE));
@@ -87,10 +89,13 @@ void Halos::Shutdown()
 {
     if (bgfx::isValid(program_))
         bgfx::destroy(program_);
-    if (bgfx::isValid(u_halo_))
-        bgfx::destroy(u_halo_);
+    for (bgfx::UniformHandle *u : {&u_halo_, &u_scene_out_})
+    {
+        if (bgfx::isValid(*u))
+            bgfx::destroy(*u);
+        *u = BGFX_INVALID_HANDLE;
+    }
     program_ = BGFX_INVALID_HANDLE;
-    u_halo_ = BGFX_INVALID_HANDLE;
 }
 
 } // namespace storm::fx

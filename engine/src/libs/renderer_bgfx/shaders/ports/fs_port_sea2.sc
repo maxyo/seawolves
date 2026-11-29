@@ -20,6 +20,7 @@ $input v_texcoord0, v_texcoord1, v_texcoord2, v_texcoord3, v_texcoord4, v_fog, v
 //   the foam's roughness (its material brightness, 1 - roughness), over the water and what shows through it.
 // A game's FFT settings with a water look (u_psc[9].x = 1) replace the body, reflection and glint with that game's
 // own (seaLook below), in linear scene units like its lit materials, compressed into the picture as they are.
+#define FF_SCENE_ENCODED 1 // the water look writes the picture's encoding itself
 #include "port_ps.sh"
 #include "fx_common.sh"
 #include "fx_tonemap.sh"

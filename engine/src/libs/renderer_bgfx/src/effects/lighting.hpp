@@ -290,7 +290,7 @@ class Lighting
         surface_ = surface;
     }
     // After a draw prepare() took: the glow of its lamp object, if it has one (note_halo), into the draw's view.
-    void submit_halo(uint16_t view);
+    void submit_halo(uint16_t view, const std::array<float, 4> &scene_out);
     // How the draws that follow bend in the wind (render::SetEffectsSway; null: they stand still).
     void set_sway(const render::EffectsSway *sway)
     {

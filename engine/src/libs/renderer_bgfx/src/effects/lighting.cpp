@@ -665,12 +665,12 @@ void Lighting::note_halo(const DrawPrep &p)
                                 BackendProjection(p.device, p.device.s.proj)};
 }
 
-void Lighting::submit_halo(uint16_t view)
+void Lighting::submit_halo(uint16_t view, const std::array<float, 4> &scene_out)
 {
     if (!halo_pending_)
         return;
     const PendingHalo &h = *halo_pending_;
-    halos_.Draw(view, h.centre, h.size, h.color, h.projection);
+    halos_.Draw(view, h.centre, h.size, h.color, h.projection, scene_out);
     halo_pending_.reset();
 }
 

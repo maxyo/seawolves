@@ -1,0 +1,155 @@
+// A draw that is not a material (an unlit fixed-function quad of a known colour) into the scene picture of a game lit
+// by its hours is written as that colour's light times the exposure in the encoding the material programs write
+// (fx_scene_out.sh): what the composite expands it to is the light the game's camera takes. Into another target, or
+// in a game whose picture holds its display colours, the colour is written as it is. Real GPU readback.
+#include "device.hpp"
+#include "check_backend.hpp"
+#include "storm/environment/state.hpp"
+#include "storm/fx/sky_model.hpp"
+#include "storm/render/effects.hpp"
+
+#include <SDL2/SDL.h>
+
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+
+using namespace storm;
+using shim::Device;
+
+namespace
+{
+constexpr uint32_t kSize = 16;
+constexpr uint32_t kColor = 0xFF8040C0; // A, R, G, B
+
+void check(HRESULT result, const char *what)
+{
+    if (FAILED(result))
+    {
+        std::fprintf(stderr, "FAIL: %s returned 0x%08x\n", what, static_cast<unsigned>(result));
+        std::exit(1);
+    }
+}
+
+int channel(uint32_t argb, int shift)
+{
+    return static_cast<int>((argb >> shift) & 0xFF);
+}
+
+bool same(uint32_t a, uint32_t b)
+{
+    for (int shift = 0; shift < 24; shift += 8)
+        if (std::abs(channel(a, shift) - channel(b, shift)) > 1)
+            return false;
+    return true;
+}
+
+// kColor's light times `exposure` as the material programs write it: sqrt(fxCompressHdr(light * exposure)).
+uint32_t encoded(float exposure)
+{
+    const glm::vec3 c(channel(kColor, 16) / 255.0f, channel(kColor, 8) / 255.0f, channel(kColor, 0) / 255.0f);
+    const glm::vec3 e = glm::sqrt(glm::clamp(fx::CompressHdr(c * c, exposure), 0.0f, 1.0f)) * 255.0f + 0.5f;
+    return 0xFF000000u | uint32_t(e.x) << 16 | uint32_t(e.y) << 8 | uint32_t(e.z);
+}
+} // namespace
+
+int main()
+{
+    if (SDL_Init(SDL_INIT_VIDEO) != 0)
+    {
+        std::fprintf(stderr, "FAIL: SDL video: %s (an X display is needed)\n", SDL_GetError());
+        return 1;
+    }
+    host_check::UseBackendFromEnvironment();
+    SDL_Window *window = SDL_CreateWindow("scene_out_check", 0, 0, kSize, kSize, 0);
+    if (!window || !shim::Context::instance().init(window, kSize, kSize, false))
+    {
+        std::fprintf(stderr, "FAIL: no selected backend window: %s\n", SDL_GetError());
+        return 1;
+    }
+    bool ok = true;
+    {
+        D3DPRESENT_PARAMETERS params{};
+        params.BackBufferWidth = kSize;
+        params.BackBufferHeight = kSize;
+        auto *device = new Device(window, params);
+        Device &d = *device;
+        shim::Surface *target = nullptr, *readback = nullptr, *back = nullptr;
+        check(d.CreateRenderTarget(kSize, kSize, D3DFMT_A8R8G8B8, D3DMULTISAMPLE_NONE, 0, FALSE, &target, nullptr),
+              "CreateRenderTarget");
+        check(d.CreateOffscreenPlainSurface(kSize, kSize, D3DFMT_A8R8G8B8, D3DPOOL_SYSTEMMEM, &readback, nullptr),
+              "CreateOffscreenPlainSurface");
+        check(d.GetRenderTarget(0, &back), "GetRenderTarget");
+
+        // The quad over `into` (the scene picture or another target) under `environment`; the middle pixel.
+        const auto draw = [&](shim::Surface *into, const environment::State &environment) {
+            uint32_t shown = 0;
+            for (int frame = 0; frame < 3; ++frame) // the first frames may build the programs
+            {
+                render::SetSceneEnvironment(environment);
+                check(d.BeginScene(), "BeginScene");
+                check(d.SetRenderTarget(0, into), "SetRenderTarget");
+                check(d.SetDepthStencilSurface(nullptr), "SetDepthStencilSurface");
+                check(d.Clear(0, nullptr, D3DCLEAR_TARGET, 0x00000000, 1.0f, 0), "Clear");
+                D3DMATRIX identity{};
+                identity.m[0][0] = identity.m[1][1] = identity.m[2][2] = identity.m[3][3] = 1.0f;
+                d.SetTransform(D3DTS_WORLD, &identity);
+                d.SetTransform(D3DTS_VIEW, &identity);
+                d.SetTransform(D3DTS_PROJECTION, &identity);
+                d.SetRenderState(D3DRS_ZENABLE, FALSE);
+                d.SetRenderState(D3DRS_LIGHTING, FALSE);
+                d.SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+                d.SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+                d.SetRenderState(D3DRS_FOGENABLE, FALSE);
+                d.SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_SELECTARG1);
+                d.SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_DIFFUSE);
+                d.SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_SELECTARG1);
+                d.SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_DIFFUSE);
+                d.SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+                struct QuadVertex
+                {
+                    float x, y, z;
+                    uint32_t diffuse;
+                };
+                const QuadVertex quad[] = {{-1, -1, .5f, kColor}, {-1, 1, .5f, kColor}, {1, 1, .5f, kColor},
+                                           {-1, -1, .5f, kColor}, {1, 1, .5f, kColor},  {1, -1, .5f, kColor}};
+                d.SetFVF(D3DFVF_XYZ | D3DFVF_DIFFUSE);
+                check(d.DrawPrimitiveUP(D3DPT_TRIANGLELIST, 2, quad, sizeof(QuadVertex)), "Draw");
+                check(d.EndScene(), "EndScene");
+                check(d.GetRenderTargetData(into, readback), "GetRenderTargetData");
+                D3DLOCKED_RECT locked;
+                check(readback->LockRect(&locked, nullptr, D3DLOCK_READONLY), "LockRect(readback)");
+                std::memcpy(&shown, static_cast<uint8_t *>(locked.pBits) + kSize / 2 * locked.Pitch + kSize / 2 * 4, 4);
+                readback->UnlockRect();
+                check(d.SetRenderTarget(0, back), "SetRenderTarget(back)");
+                check(d.Present(), "Present");
+            }
+            return shown;
+        };
+        const auto expect = [&](const char *what, uint32_t shown, uint32_t expected) {
+            const bool pass = same(shown, expected);
+            std::printf("%s: %s: %06x, expected %06x\n", pass ? "ok" : "FAIL", what, shown & 0xFFFFFF,
+                        expected & 0xFFFFFF);
+            ok &= pass;
+        };
+
+        environment::State hours;
+        hours.legacy_materials = false;
+        hours.exposure = 1.5f;
+        expect("a game lit by its hours, the scene picture", draw(back, hours), encoded(1.5f));
+        hours.exposure = 3.36f;
+        expect("the same at night's exposure", draw(back, hours), encoded(3.36f));
+        expect("a game lit by its hours, another target", draw(target, hours), kColor);
+        expect("the scripts' weather, the scene picture", draw(back, environment::State{}), kColor);
+
+        target->Release();
+        readback->Release();
+        back->Release();
+        device->Release();
+    }
+    SDL_DestroyWindow(window);
+    SDL_Quit();
+    std::printf(ok ? "PASS: scene output\n" : "FAIL: scene output\n");
+    return ok ? 0 : 1;
+}

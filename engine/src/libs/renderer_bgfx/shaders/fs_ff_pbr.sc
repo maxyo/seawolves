@@ -10,6 +10,7 @@ $input v_color0, v_color1, v_texcoord0, v_texcoord1, v_texcoord2, v_texcoord3, v
 #define FX_LIGHT_HEMISPHERE 1
 #define FX_LIGHT_POINT 1
 #define FX_LIGHT_POINT_MAX 8
+#define FF_SCENE_ENCODED 1 // its light is written in the picture's encoding below
 #include "ff_finish.sh"
 #include "fx_lighting.sh"
 #include "fx_tonemap.sh"

@@ -151,6 +151,7 @@ Device::Device(SDL_Window *sdl_window, const D3DPRESENT_PARAMETERS &present) : w
         {U_PSC, "u_psc", bgfx::UniformType::Vec4, kPsConstants},
         {U_BEM, "u_psBem", bgfx::UniformType::Vec4, kFfStages},
         {U_DEPTHBIAS, "u_ffDepthBias", bgfx::UniformType::Vec4, 1},
+        {U_SCENE_OUT, "u_fxSceneOut", bgfx::UniformType::Vec4, 1},
     };
     for (const auto &entry : table)
     {
@@ -728,6 +729,13 @@ uint16_t Device::effects_view(bool fresh)
     view_has_content = true; // a later Clear opens a new view instead of clearing the fx draws
     invalidate_uniforms();
     return id;
+}
+
+std::array<float, 4> Device::scene_out() const
+{
+    const environment::State &env = effects::Host::instance().environment();
+    const bool scene = view_color && lane_of(*view_color) == ViewSchedule::Lane::Scene;
+    return {scene && !env.legacy_materials ? env.exposure : 0.0f, 0.0f, 0.0f, 0.0f};
 }
 
 uint16_t Device::effects_target_view(const char *name, std::initializer_list<uint16_t> writes,

@@ -540,6 +540,7 @@ void Draw(const float view[16], const float projection[16])
                                 -(view[12] * view[8] + view[13] * view[9] + view[14] * view[10])};
     parameter.CameraFrontDirection = {view[2], view[6], view[10]};
     EffekseerRendererBGFX::SetViewId(s.renderer, device->effects_view(true));
+    EffekseerRendererBGFX::SetSceneOut(s.renderer, device->scene_out().data());
     s.renderer->ResetDrawCallCount();
     const environment::State &env = effects::Host::instance().environment();
     // Their scale of the listed effects' fill: the json's at night, none by day or indoors.

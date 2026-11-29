@@ -11,7 +11,8 @@ efkbgfx on Effekseer 1.80 inside the engine's bgfx build.
   compiles a material's programs and hands them over (CreateMaterialShader, with each uniform's offset in Effekseer's
   constant buffers and each sampler's unit); sprites, ribbons, rings and tracks of a material use the material vertex
   layout (EffekseerRenderer::DynamicVertex, no custom data), models the model layout.
-- Every colour fragment shader ends in efkSceneOut (efk_scene_out.sh, in the engine), as the materials' do.
+- Every colour fragment shader ends in efkSceneOut (efk_scene_out.sh, in the engine), as the materials' do; every
+  program's u_fxSceneOut takes the host's value (SetSceneOut).
 - A material node whose material is not drawn as a material (none loaded, or one Effekseer's collector refuses) is not
   drawn at all, for every node kind: Effekseer would draw it as a plain unlit node without its textures.
 - No scene background or depth copy: distortion nodes are skipped by Effekseer, soft particles are drawn hard.
@@ -19,7 +20,7 @@ efkbgfx on Effekseer 1.80 inside the engine's bgfx build.
   counted for Effekseer's statistics; the view is set per frame (SetViewId).
 
 diff --git a/renderer/bgfxrenderer.cpp b/renderer/bgfxrenderer.cpp
-index 6124dad..12fbe7b 100644
+index 6124dad..b793d08 100644
 --- a/renderer/bgfxrenderer.cpp
 +++ b/renderer/bgfxrenderer.cpp
 @@ -11,11 +11,14 @@
@@ -382,7 +383,7 @@ index 6124dad..12fbe7b 100644
  			Effekseer::ModelRef model = nullptr;
  
  			if (parameter.IsProceduralMode)
-@@ -635,11 +450,10 @@ private:
+@@ -635,11 +450,11 @@ private:
  	EffekseerRenderer::DistortingCallback* m_distortingCallback = nullptr;
  	StaticIndexBuffer* m_indexBuffer = nullptr;
  	Shader* m_currentShader = nullptr;
@@ -391,11 +392,12 @@ index 6124dad..12fbe7b 100644
  	int32_t m_squareMaxCount = 0;
  	int32_t m_indexBufferStride = 2;
  	bgfx_view_id_t m_viewid = 0;
++	float m_sceneOut[4] = {};	// u_fxSceneOut of the frame's draws (SetSceneOut)
 +	Effekseer::Backend::TextureRef m_noTexture = nullptr;
  	bgfx_vertex_layout_t m_modellayout;
  
  	struct VertexLayoutInfo {
-@@ -653,14 +467,8 @@ private:
+@@ -653,14 +468,8 @@ private:
  	int m_current_layout = 0;
  	InitArgs m_initArgs;
  	bgfx_encoder_t *m_encoder = nullptr;
@@ -411,7 +413,7 @@ index 6124dad..12fbe7b 100644
  	//! because gleDrawElements has only index offset
  	int32_t GetIndexSpriteCount() const {
  		int vsSize = EffekseerRenderer::GetMaximumVertexSizeInAllTypes() * m_squareMaxCount * 4;
-@@ -704,7 +512,10 @@ private:
+@@ -704,7 +513,10 @@ private:
  		m_indexBuffer = CreateIndexBuffer(mem, m_indexBufferStride);
  	}
  	void GenVertexLayout(bgfx_vertex_layout_t *layout, EffekseerRenderer::RendererShaderType t) const {
@@ -423,7 +425,7 @@ index 6124dad..12fbe7b 100644
  		const auto &elements = v->GetElements();
  		BGFX(vertex_layout_begin)(layout, BGFX_RENDERER_TYPE_NOOP);
  		for (int i = 0; i < elements.size(); i++) {
-@@ -783,6 +594,7 @@ private:
+@@ -783,6 +595,7 @@ private:
  			BGFX(vertex_layout_add)(layout, BGFX_ATTRIB_BITANGENT, 3, BGFX_ATTRIB_TYPE_FLOAT, false, false);
  			BGFX(vertex_layout_add)(layout, BGFX_ATTRIB_TANGENT, 3, BGFX_ATTRIB_TYPE_FLOAT, false, false);
  			BGFX(vertex_layout_add)(layout, BGFX_ATTRIB_TEXCOORD0, 2, BGFX_ATTRIB_TYPE_FLOAT, false, false);
@@ -431,7 +433,7 @@ index 6124dad..12fbe7b 100644
  			BGFX(vertex_layout_add)(layout, BGFX_ATTRIB_COLOR0, 4, BGFX_ATTRIB_TYPE_UINT8, true, false);
  		BGFX(vertex_layout_end)(layout);
  		
-@@ -790,8 +602,9 @@ private:
+@@ -790,8 +603,9 @@ private:
  		GenVertexLayout(&m_layouts[LAYOUT_SIMPLE].layout, 		EffekseerRenderer::RendererShaderType::Unlit);
  		GenVertexLayout(&m_layouts[LAYOUT_ADVLIGHTING].layout, 	EffekseerRenderer::RendererShaderType::AdvancedLit);
  		GenVertexLayout(&m_layouts[LAYOUT_ADVSIMPLE].layout, 	EffekseerRenderer::RendererShaderType::AdvancedUnlit);
@@ -442,7 +444,7 @@ index 6124dad..12fbe7b 100644
  	}
  	void SetPixelConstantBuffer(Shader *shaders[]) const {
  		for (auto t: {
-@@ -916,9 +729,7 @@ private:
+@@ -916,9 +730,7 @@ private:
  				assert(false);
  				break;
  			}
@@ -453,7 +455,7 @@ index 6124dad..12fbe7b 100644
  				return false;
  			}
  			s->SetVertexConstantBufferSize(sizeof(EffekseerRenderer::StandardRendererVertexBuffer));
-@@ -941,13 +752,6 @@ private:
+@@ -941,13 +753,6 @@ private:
  		GetImpl()->ShaderAdDistortion = std::unique_ptr<EffekseerRenderer::ShaderBase>(shaders[(int)EffekseerRenderer::RendererShaderType::AdvancedBackDistortion]);
  		return true;
  	}
@@ -467,7 +469,7 @@ index 6124dad..12fbe7b 100644
  public:
  	RendererImplemented() {
  		m_device = Effekseer::MakeRefPtr<GraphicsDevice>(this);
-@@ -969,19 +773,19 @@ public:
+@@ -969,19 +774,19 @@ public:
  		if (!InitShaders(init)) {
  			return false;
  		}
@@ -491,7 +493,7 @@ index 6124dad..12fbe7b 100644
  		GetImpl()->CreateProxyTextures(this);
  		return true;
  	}
-@@ -1041,15 +845,14 @@ public:
+@@ -1041,15 +846,14 @@ public:
  	Effekseer::TrackRendererRef CreateTrackRenderer() override {
  		return Effekseer::TrackRendererRef(new EffekseerRenderer::TrackRendererBase<RendererImplemented, false>(this));
  	}
@@ -512,7 +514,7 @@ index 6124dad..12fbe7b 100644
  	}
  	EffekseerRenderer::DistortingCallback* GetDistortingCallback() override {
  		return m_distortingCallback;
-@@ -1059,11 +862,14 @@ public:
+@@ -1059,11 +863,17 @@ public:
  		m_distortingCallback = callback;
  	}
  	const Effekseer::Backend::TextureRef& GetBackground() override {
@@ -526,10 +528,13 @@ index 6124dad..12fbe7b 100644
 +	}
 +	void SetViewId(bgfx_view_id_t viewid) {
 +		m_viewid = viewid;
++	}
++	void SetSceneOut(const float value[4]) {
++		memcpy(m_sceneOut, value, sizeof(m_sceneOut));
  	}
  
  	BGFXStandardRenderer* GetStandardRenderer() {
-@@ -1084,6 +890,12 @@ public:
+@@ -1084,6 +894,12 @@ public:
  	}
  	void SetLayout(Shader* shader) {}
  
@@ -542,7 +547,7 @@ index 6124dad..12fbe7b 100644
  	void AllocVertexBuffer() {
  		auto &info = m_layouts[m_current_layout];
  		info.offset = 0;
-@@ -1107,10 +919,9 @@ public:
+@@ -1107,10 +923,9 @@ public:
  		case EffekseerRenderer::RendererShaderType::AdvancedUnlit :
  			m_current_layout = LAYOUT_ADVSIMPLE;
  			break;
@@ -555,7 +560,7 @@ index 6124dad..12fbe7b 100644
  		}
  		if (m_layouts[m_current_layout].cap == 0) {
  			m_layouts[m_current_layout].cap = 4 * GetSquareMaxCount();
-@@ -1118,12 +929,6 @@ public:
+@@ -1118,12 +933,6 @@ public:
  		}
  	}
  	bool AppendSprites(int count, int& stride, void*& data) {
@@ -568,7 +573,7 @@ index 6124dad..12fbe7b 100644
  		auto& layout = m_layouts[m_current_layout];
  		assert(layout.cap > 0);
  		stride = layout.tvb.stride;
-@@ -1155,6 +960,8 @@ public:
+@@ -1155,6 +964,8 @@ public:
  		const uint32_t indexCount = count / 4 * 6;
  		BGFX(encoder_set_index_buffer)(m_encoder, m_indexBuffer->GetInterface(), 0, indexCount);
  		BGFX(encoder_submit)(m_encoder, m_viewid, m_currentShader->m_program, 0, BGFX_DISCARD_ALL);
@@ -577,7 +582,7 @@ index 6124dad..12fbe7b 100644
  	}
  	void DrawPolygon(int32_t vertexCount, int32_t indexCount) {
  		// todo:
-@@ -1162,6 +969,8 @@ public:
+@@ -1162,6 +973,8 @@ public:
  	void DrawPolygonInstanced(int32_t vertexCount, int32_t indexCount, int32_t instanceCount) {
  		BGFX(encoder_set_instance_count)(m_encoder, instanceCount);
  		BGFX(encoder_submit)(m_encoder, m_viewid, m_currentShader->m_program, 0, BGFX_DISCARD_ALL);
@@ -586,7 +591,7 @@ index 6124dad..12fbe7b 100644
  	}
  	void BeginShader(Shader* shader) {
  		assert(m_currentShader == nullptr);
-@@ -1185,7 +994,8 @@ public:
+@@ -1185,7 +998,8 @@ public:
  		for (int32_t ii=0; ii<count; ++ii){
  			auto sampler = shader->m_samplers[ii];
  			if (BGFX_HANDLE_IS_VALID(sampler)){
@@ -596,7 +601,7 @@ index 6124dad..12fbe7b 100644
  				const auto &state = m_renderState->GetActiveState();
  				uint32_t flags = BGFX_SAMPLER_NONE;	// default min/mag/mip as 'linear' and uv address as 'repeat'
  				if (state.TextureFilterTypes[ii] == Effekseer::TextureFilterType::Nearest){
-@@ -1194,14 +1004,7 @@ public:
+@@ -1194,14 +1008,7 @@ public:
  				if (state.TextureWrapTypes[ii] == Effekseer::TextureWrapType::Clamp){
  					flags |= BGFX_SAMPLER_U_CLAMP|BGFX_SAMPLER_V_CLAMP;
  				}
@@ -612,7 +617,7 @@ index 6124dad..12fbe7b 100644
  			}
  		}
  	}
-@@ -1219,20 +1022,27 @@ public:
+@@ -1219,20 +1026,44 @@ public:
  	virtual int AddRef() override { return Effekseer::ReferenceObject::AddRef(); }
  	virtual int Release() override { return Effekseer::ReferenceObject::Release(); }
  
@@ -625,7 +630,24 @@ index 6124dad..12fbe7b 100644
  	// Shader API
 -	bool InitShader(Shader *s, bgfx_shader_handle_t vs, bgfx_shader_handle_t fs) const {
 +	bool InitShader(Shader *s, const char *name) const {
-+		return InitShader(s, {LoadShader(name, true)}, {LoadShader(name, false)}, name);
++		if (!InitShader(s, {LoadShader(name, true)}, {LoadShader(name, false)}, name))
++			return false;
++		BindSceneOut(s);
++		return true;
++	}
++	// The engine's u_fxSceneOut (its fx_scene_out.sh, in every colour fragment shader): the host's value of the frame.
++	int BindSceneOut(Shader *s) const {
++		int bound = 0;
++		bgfx_uniform_info_t info;
++		for (int i = 0; i < s->m_vsSize + s->m_fsSize; i++) {
++			BGFX(get_uniform_info)(s->m_uniform[i].handle, &info);
++			if (strcmp(info.name, "u_fxSceneOut") == 0) {
++				s->m_uniform[i].ptr = const_cast<float *>(m_sceneOut);
++				s->m_uniform[i].count = 1;
++				++bound;
++			}
++		}
++		return bound;
 +	}
 +	bool InitShader(Shader *s, bgfx_shader_handle_t vs, bgfx_shader_handle_t fs, const char *name) const {
  		if (!(BGFX_HANDLE_IS_VALID(vs) && BGFX_HANDLE_IS_VALID(fs))){
@@ -645,7 +667,7 @@ index 6124dad..12fbe7b 100644
  			s->m_render = nullptr;
  			return false;
  		}
-@@ -1255,6 +1065,56 @@ public:
+@@ -1255,6 +1086,56 @@ public:
  		}
  		return true;
  	}
@@ -660,7 +682,7 @@ index 6124dad..12fbe7b 100644
 +		}
 +		s->SetVertexConstantBufferSize(vertexBufferSize);
 +		s->SetPixelConstantBufferSize(pixelBufferSize);
-+		int bound = 0;
++		int bound = BindSceneOut(s);
 +		for (int i = 0; i < vertexUniformCount; ++i)
 +			bound += AddUniform(s, vertexUniforms[i].name, Shader::UniformType::Vertex, vertexUniforms[i].offset) >= 0;
 +		for (int i = 0; i < pixelUniformCount; ++i)
@@ -702,7 +724,7 @@ index 6124dad..12fbe7b 100644
  	void ReleaseShader(Shader *s) const {
  		if (s->isValid()) {
  			BGFX(destroy_program)(s->m_program);
-@@ -1324,16 +1184,35 @@ public:
+@@ -1324,16 +1205,35 @@ public:
  		return i;
  	}
  
@@ -747,7 +769,7 @@ index 6124dad..12fbe7b 100644
  	}
  	void ReleaseTexture(Texture *t) const {
  		bgfx_texture_handle_t h = t->RemoveInterface();
-@@ -1366,43 +1245,6 @@ public:
+@@ -1366,43 +1266,6 @@ public:
  			return false;
  		return true;
  	}
@@ -791,7 +813,7 @@ index 6124dad..12fbe7b 100644
  };
  
  void RenderState::Update(bool forced) {
-@@ -1413,43 +1255,43 @@ void RenderState::Update(bool forced) {
+@@ -1413,43 +1276,43 @@ void RenderState::Update(bool forced) {
  		| BGFX_STATE_FRONT_CCW
  		| BGFX_STATE_MSAA;
  
@@ -848,7 +870,7 @@ index 6124dad..12fbe7b 100644
  }
  
  Effekseer::Backend::TextureRef GraphicsDevice::CreateTexture(const Effekseer::Backend::TextureParameter& param, const Effekseer::CustomVector<uint8_t>& initialData) {
-@@ -1469,6 +1311,11 @@ Texture::~Texture() {
+@@ -1469,6 +1332,11 @@ Texture::~Texture() {
  	m_render->ReleaseTexture(this);
  }
  
@@ -860,7 +882,7 @@ index 6124dad..12fbe7b 100644
  // Create Renderer
  
  EffekseerRenderer::RendererRef CreateRenderer(struct InitArgs *init) {
-@@ -1484,4 +1331,25 @@ Effekseer::ModelRendererRef CreateModelRenderer(EffekseerRenderer::RendererRef r
+@@ -1484,4 +1352,29 @@ Effekseer::ModelRendererRef CreateModelRenderer(EffekseerRenderer::RendererRef r
  	return modelRenderer.DownCast<RendererImplemented::ModelRenderer>()->Initialize(init) ? modelRenderer : nullptr;
  }
  
@@ -876,6 +898,10 @@ index 6124dad..12fbe7b 100644
 +	renderer.DownCast<RendererImplemented>()->SetViewId(viewid);
 +}
 +
++void SetSceneOut(const EffekseerRenderer::RendererRef &renderer, const float value[4]) {
++	renderer.DownCast<RendererImplemented>()->SetSceneOut(value);
++}
++
 +Effekseer::Backend::TextureRef CreateTextureFromHandle(const EffekseerRenderer::RendererRef &renderer,
 +	bgfx_texture_handle_t handle, int width, int height, int levels) {
 +	return renderer.DownCast<RendererImplemented>()->WrapTexture(handle, width, height, levels);
@@ -887,7 +913,7 @@ index 6124dad..12fbe7b 100644
 +
  }
 diff --git a/renderer/bgfxrenderer.h b/renderer/bgfxrenderer.h
-index b184128..fad451e 100644
+index b184128..3e4dd69 100644
 --- a/renderer/bgfxrenderer.h
 +++ b/renderer/bgfxrenderer.h
 @@ -4,6 +4,7 @@
@@ -898,7 +924,7 @@ index b184128..fad451e 100644
  
  #if defined(_MSC_VER) && defined(EFXBGFX_DYNAMIC_LIB)
  #	if EFXBGFX_EXPORTS 
-@@ -15,34 +16,43 @@
+@@ -15,34 +16,45 @@
  #	define EFXBGFX_API
  #endif //_MSC_VER
  
@@ -959,6 +985,8 @@ index b184128..fad451e 100644
 +		int pixelUniformCount, const MaterialBinding *samplers, int samplerCount, const char *name);
 +	// The bgfx view the next BeginRendering() .. EndRendering() submits to.
 +	EFXBGFX_API void SetViewId(const EffekseerRenderer::RendererRef &renderer, bgfx_view_id_t viewid);
++	// The value of the engine's u_fxSceneOut for the draws that follow.
++	EFXBGFX_API void SetSceneOut(const EffekseerRenderer::RendererRef &renderer, const float value[4]);
  }
  
  #endif

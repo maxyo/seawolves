@@ -24,7 +24,7 @@ enum class MaterialBackend : uint8_t
 
 // Bump when anything that shapes the containers changes (the generator's pin, the fitting, the container layout): it
 // seeds the cache key, so an older entry is not found.
-inline constexpr uint32_t kMaterialCompilerVersion = 1;
+inline constexpr uint32_t kMaterialCompilerVersion = 2;
 
 // Why the renderer cannot draw this material (a feature none of the supported games' materials use), or empty.
 std::string MaterialRefusal(const Effekseer::MaterialFile &file);

@@ -1,10 +1,12 @@
 // Output stage shared by the fixed-function combiner and the ps_1_x ports:
 // user clip plane, alpha test, specular add and fog, exactly as D3D9 applies
-// them after the pixel pipeline. Call gl_FragColor = ffFinish(colour) in main().
+// them after the pixel pipeline, then the colour into the scene picture (fx_scene_out.sh; a shader that encodes its
+// light itself defines FF_SCENE_ENCODED). Call gl_FragColor = ffFinish(colour) in main().
 #ifndef FF_FINISH_SH
 #define FF_FINISH_SH
 #include "storm_common.sh"
 #include "fx_aerial.sh"
+#include "fx_scene_out.sh"
 
 // [0] texture factor  [1] fog colour rgb, fog mode (0 off, 1 exp, 2 exp2, 3 linear, 4 factor passthrough,
 //     5 exp with the effects' aerial perspective: fx_aerial.sh fxAerialFog, height above the eye in v_fog.w)
@@ -84,6 +86,9 @@ vec4 ffFinishAt(vec4 color, vec4 fog, vec2 uv0, vec3 specular, vec2 fragCoord)
         else f = d;
         color.rgb = mix(u_ffFs[1].rgb, color.rgb, clamp(f, 0.0, 1.0));
     }
+#ifndef FF_SCENE_ENCODED
+    color.rgb = fxSceneOut(color.rgb);
+#endif
 #ifndef FF_OPAQUE
     if (killed) discard;
 #endif

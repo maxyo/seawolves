@@ -41,8 +41,8 @@ Only the runtime and the generator are built from the pinned trees; nothing is v
   without their textures), GPU particle nodes; soft particles, the materials' depth fade included, are drawn with hard
   edges (no copy of the scene depth) and sounds are not played.
 - Every colour fragment shader, efkbgfx's and the materials', ends in `efkSceneOut` (`shaders/efk_scene_out.sh`): the
-  encoding of these draws into the scene picture is set in that one place. Today it writes the colour as it is. Caribbean Legend's effects use none of them except the
-  ones the corpus check lists.
+  engine's rule for draws that are not materials (`fx_scene_out.sh`, renderer README "Light and exposure"); its
+  uniform takes the device's value for the effects' view (efkbgfx `SetSceneOut`).
 
 ## Materials
 

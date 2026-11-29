@@ -772,6 +772,7 @@ void Device::apply_ff_fragment(bool ps_port, bool specialised, uint32_t fog_mode
     fs[3][2] = static_cast<float>(stage_count);
     set_uniform(U_FS, &fs[0][0], 4);
     set_uniform(U_LOD_FADE, lod_fade_, 1);
+    set_uniform(U_SCENE_OUT, scene_out().data(), 1);
 }
 
 // ---------------------------------------------------------------------------
@@ -2074,7 +2075,7 @@ bool Device::submit_draw(uint16_t view_id, bgfx::ProgramHandle handle, const Lay
                                      !s.rs[D3DRS_ALPHABLENDENABLE] || s.rs[D3DRS_BLENDOP] == D3DBLENDOP_ADD);
     if (backdrop)
         effects_host.submit_sea_backdrop(*this, layout.skinned, bits & BGFX_STATE_CULL_MASK, false);
-    effects_host.lighting().submit_halo(view_id);
+    effects_host.lighting().submit_halo(view_id, scene_out());
     view_has_content = true;
     render::PerfCounters &counters = perf();
     ++counters.draws;

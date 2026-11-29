@@ -20,10 +20,12 @@ namespace storm::render::effekseer
 {
 namespace
 {
-// The one output function of every Effekseer fragment shader (effekseer/shaders/efk_scene_out.sh).
+// The one output function of every Effekseer fragment shader (effekseer/shaders/efk_scene_out.sh, with the engine's
+// fx_scene_out.sh and fx_tonemap.sh), and its uniform, which the renderer's value fills (efkbgfx SetSceneOut).
 constexpr const char *kSceneOut =
 #include "efk_scene_out.inc"
     ;
+constexpr const char *kSceneOutUniform = "u_fxSceneOut";
 
 // The game's largest generic code is 2,470 bytes (28.11's 91 materials): beyond a bound the generator's work, its
 // std::regex's recursion and the driver's stack copy of the generated text grow with the file.
@@ -242,7 +244,7 @@ std::string varying_line(const Declaration &d, const char *direction, int locati
 
 // The stage's text for the backend, fitted to bgfx: highp throughout, attributes under bgfx's names (OpenGL ES) or
 // at the container's locations (Vulkan), the uniforms in the stage's block at their buffer offsets and the samplers
-// split into texture and sampler (Vulkan), the colour through efkSceneOut.
+// split into texture and sampler (Vulkan).
 std::optional<std::string> emit_stage(const Stage &stage, bool vertex, bool model, MaterialBackend backend,
                                       const std::vector<std::pair<std::string, int>> &offsets,
                                       const std::vector<std::pair<std::string, int>> &samplers, std::string &text)
@@ -322,8 +324,7 @@ std::optional<std::string> emit_stage(const Stage &stage, bool vertex, bool mode
         }
     }
     if (!vertex)
-        out << kSceneOut << "\n"
-            << "layout(location = 0) "
+        out << "layout(location = 0) "
             << "out highp vec4 efk_FragColor;\nvoid main()\n{\n    efk_material_main();\n"
                "    efk_FragColor = efkSceneOut(FRAGCOLOR);\n}\n";
     text = out.str();
@@ -461,11 +462,13 @@ std::optional<std::string> compile_program(Effekseer::MaterialFile &file, bool m
     static constexpr const char *kCommon =
         "#version 300 es\n#define IN in\n#define OUT out\n#define CENTROID centroid\n";
     const std::string vs_source = std::string(kCommon) + "#define TEX2D textureLod\n" + generated.CodeVS;
-    // The generated main writes FRAGCOLOR; it becomes efk_material_main, which emit_stage's main calls.
-    const std::string fs_source = std::string(kCommon) +
+    // The generated main writes FRAGCOLOR; it becomes efk_material_main, which emit_stage's main passes through
+    // efkSceneOut (its uniform is sorted with the generated ones, after Effekseer's constant buffer).
+    const std::string fs_source = std::string(kCommon) + "#define vec3_splat(x) vec3(x)\n" + kSceneOut +
                                   "#define TEX2D texture\nvec4 FRAGCOLOR;\n#define main efk_material_main\n" +
                                   generated.CodePS;
-    const MaterialUniforms offsets = MaterialUniformOffsets(file, model);
+    MaterialUniforms offsets = MaterialUniformOffsets(file, model);
+    offsets.pixel.emplace_back(kSceneOutUniform, (offsets.pixel_size + 15) / 16 * 16);
     const std::vector<std::pair<std::string, int>> samplers = MaterialSamplers(file);
     Stage vs, fs;
     std::string vs_text, fs_text, preprocessed;

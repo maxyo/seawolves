@@ -276,6 +276,11 @@ once each.
   its exposure is compressed into the 8-bit target by the inverse of the composite's expansion (`fx_tonemap.sh`
   `fxCompressHdr`): up to a luminance of 3 the post chain gives it back, and on «Низкая» (no post
   chain) the compression is the tone curve.
+- What a fragment that is not a material writes into the scene picture (`fx/shaders/include/fx_scene_out.sh`, one
+  rule: the fixed-function family and the ports through `ff_finish.sh`, halos, Effekseer): while the target is the
+  scene of a game lit by its hours (`Device::scene_out`), its colour is a display colour whose square is light, written
+  times the exposure and compressed as the materials write; the fixed-function device's lights come in scene units
+  for it. Elsewhere, and for a game lit by its scripts' weather, the colour is written as it is.
 - Rain: with the wet surfaces (`Settings::wet_surfaces`) an outdoor material's roughness where the rain reaches
   (`ffWetAt`, as the wet surfaces above) is multiplied by Caribbean Legend's weather roughness, (2 - wetness) / 2 of
   the environment's wetness; characters and sails keep theirs. All four families hold the WET block for it.

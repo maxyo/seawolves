@@ -278,7 +278,7 @@ void WEATHER::ApplyEnvironment()
     fFloats[whf_sun_height_angle] = std::asin(std::clamp(state_.light_dir.y, -1.0f, 1.0f));
     fFloats[whf_sun_azimuth_angle] = std::atan2(-state_.light_dir.z, state_.light_dir.x);
 
-    // The fixed-function device takes the light through the exposure, its colours stopping at 1.
+    // The fog colour through the exposure, its colours stopping at 1 (the material programs fog with it too).
     const glm::vec3 fog =
         storm::environment::DisplayLight(storm::environment::DisplayLight(state_.fog_color, state_.exposure) +
                                              storm::render::SkyMean() * state_.fog_sky_tint,
@@ -292,9 +292,12 @@ void WEATHER::ApplyEnvironment()
         pRS->GetCamera(eye, angles, fov);
         density *= std::exp(-std::max(eye.y - state_.fog_base, 0.0f) / state_.fog_layer);
     }
+    // The lights of the fixed-function device in scene units, their colours stopping at 1: its draws into the scene
+    // picture get the exposure where they are written (the renderer's fx_scene_out.sh). The scripts' weather has an
+    // exposure of 1.
     SetDeviceStates(density > 0.0f, Packed(fog), density,
-                    Packed(storm::environment::DisplayLight(storm::render::SceneAmbient(), state_.exposure)),
-                    state_.light_dir, glm::sqrt(storm::environment::DisplayLight(state_.light_color, state_.exposure)));
+                    Packed(storm::environment::DisplayLight(storm::render::SceneAmbient(), 1.0f)), state_.light_dir,
+                    glm::sqrt(storm::environment::DisplayLight(state_.light_color, 1.0f)));
 }
 
 void WEATHER::RaiseHourEvents()
