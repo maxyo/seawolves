@@ -34,9 +34,33 @@ $input v_color0, v_color1, v_texcoord0, v_texcoord1, v_texcoord2, v_texcoord3, v
 #include "ff_terrain.sh"
 #endif
 #ifndef FX_FF_INTERIOR
-// The outdoor surface data (Lighting::bind_surface_data): layers 0, 1 the shore's wetness (darkening, film) at four
-// heights above the still level, one per channel.
+// The outdoor surface data (Lighting::bind_surface_data): the shore's wetness history (darkening in layers 0-3, film
+// in 4-7) at sixteen heights above the still level, one per channel.
 SAMPLER2DARRAY(s_fxSurfaceData, 8);
+
+// The history at `at` (0..1 over its square) on a cubic B-spline of its texels, from four bilinear reads: bilinear
+// alone draws the wet edge, a step from one 25 cm texel to the next, as a staircase of scallops along the beach.
+vec4 ffShoreHistory(vec2 at, float layer)
+{
+    vec2 size = vec2(textureSize(s_fxSurfaceData, 0).xy);
+    vec2 t = at * size - 0.5;
+    vec2 f = fract(t);
+    vec2 i = t - f;
+    vec2 f2 = f * f;
+    vec2 f3 = f2 * f;
+    vec2 w0 = (1.0 - 3.0 * f + 3.0 * f2 - f3) / 6.0;
+    vec2 w1 = (4.0 - 6.0 * f2 + 3.0 * f3) / 6.0;
+    vec2 w2 = (1.0 + 3.0 * f + 3.0 * f2 - 3.0 * f3) / 6.0;
+    vec2 w3 = f3 / 6.0;
+    vec2 g0 = w0 + w1;
+    vec2 g1 = w2 + w3;
+    vec2 c0 = (i - 0.5 + w1 / g0) / size;
+    vec2 c1 = (i + 1.5 + w3 / g1) / size;
+    return g0.y * (g0.x * texture2DArray(s_fxSurfaceData, vec3(c0.x, c0.y, layer)) +
+                   g1.x * texture2DArray(s_fxSurfaceData, vec3(c1.x, c0.y, layer))) +
+           g1.y * (g0.x * texture2DArray(s_fxSurfaceData, vec3(c0.x, c1.y, layer)) +
+                   g1.x * texture2DArray(s_fxSurfaceData, vec3(c1.x, c1.y, layer)));
+}
 #endif
 
 SAMPLER2D(s_tex0, 0); // the albedo (stage 0)
@@ -258,10 +282,9 @@ void main()
                 vec4 channels = vec4(0.0, 1.0, 2.0, 3.0);
                 vec4 pickLow = vec4(equal(channels, vec4_splat(low - 4.0 * layers.x))) * (low + 1.0 - level);
                 vec4 pickHigh = vec4(equal(channels, vec4_splat(low + 1.0 - 4.0 * layers.y))) * (level - low);
-                wet = vec2(dot(texture2DArray(s_fxSurfaceData, vec3(at, layers.x)), pickLow) +
-                               dot(texture2DArray(s_fxSurfaceData, vec3(at, layers.y)), pickHigh),
-                           dot(texture2DArray(s_fxSurfaceData, vec3(at, 4.0 + layers.x)), pickLow) +
-                               dot(texture2DArray(s_fxSurfaceData, vec3(at, 4.0 + layers.y)), pickHigh));
+                wet = vec2(dot(ffShoreHistory(at, layers.x), pickLow) + dot(ffShoreHistory(at, layers.y), pickHigh),
+                           dot(ffShoreHistory(at, 4.0 + layers.x), pickLow) +
+                               dot(ffShoreHistory(at, 4.0 + layers.y), pickHigh));
             }
         }
 #endif

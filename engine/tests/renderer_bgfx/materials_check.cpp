@@ -1092,8 +1092,8 @@ TEST_CASE("a shore material darkens where the wetness history says the waves wet
     wetness.Shutdown();
     bgfx::destroy(sea);
     INFO("resting state " << resting[0] << " | " << resting[1] << "; with the history, wetted half " << waves[0]
-                          << ", dry half " << waves[1] << "; the wetted half above the top " << waves[2]
-                          << " (resting " << resting[2] << ")");
+                          << ", dry half " << waves[1] << "; the wetted half above the top " << waves[2] << " (resting "
+                          << resting[2] << ")");
     CHECK(std::fabs(resting[0] - resting[1]) < 2.0f);
     CHECK(std::fabs(waves[1] - resting[1]) < 2.0f);
     // Wet 1: a quarter of the albedo (exp2(-2 x darkening)), half of the picture (gamma 2), less the highlight.

@@ -300,7 +300,8 @@ once each.
   shore field, as theirs) and dries over the game's
   times, into one of two arrays in turn (two views of their own ahead of the scene) once the frames' game seconds add
   up to a step a half float dries by. The outdoor material families read the last one at unit 8 (`s_fxSurfaceData`,
-  `Lighting::bind_surface_data`; u_fxPbr[8]) between the two heights nearest the pixel; above the top height none.
+  `Lighting::bind_surface_data`; u_fxPbr[8]) between the two heights nearest the pixel, on a cubic B-spline of its
+  texels (bilinear drew the wet edge's texel steps as scallops); above the top height none.
 - Colour and data: the albedo and the emission are colour (squared: the targets' gamma 2.0); normal and rma maps are
   numbers (`render::DeclareMaterialMap`): their rebuilt mips are plain averages (`texture::TexelSpace::Data`, its own
   cache key), whatever the file's header says; the GPU format is the transcode tier's as for every texture.
