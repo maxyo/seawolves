@@ -51,6 +51,7 @@ def shard(game):
             relief_models=None,
             program_cache=None,
             script_cache=None,
+            detailed_diagnostics=False,
         ),
         size=(640, 360),
         queue=['loc:test'],

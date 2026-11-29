@@ -71,6 +71,5 @@ class WdmMapSea : public WdmRenderObject
     bool drawable_ = false;
     float time_ = 0.0f;
     // The constants of fs_port_wdmsea that do not change while the map is open.
-    glm::vec3 deep_{0.0f}, shallow_{0.0f}, towards_sun_{0.0f, 1.0f, 0.0f}, sun_{0.0f}, fill_{0.0f},
-        ambient_{0.0f};
+    glm::vec3 deep_{0.0f}, shallow_{0.0f}, towards_sun_{0.0f, 1.0f, 0.0f}, sun_{0.0f}, fill_{0.0f}, ambient_{0.0f};
 };

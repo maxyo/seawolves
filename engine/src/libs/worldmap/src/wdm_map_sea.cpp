@@ -277,14 +277,15 @@ void WdmMapSea::LRender(VRenderer *rs)
     storm::math::invertRigid(view);
     const glm::vec3 eye = storm::math::pos(view);
     const size_t preset = size_t(std::clamp(storm::render::CurrentEffectsPreset(), 0, 2));
-    const float constants[8][4] = {{deep_.x, deep_.y, deep_.z, time_},
-                                   {shallow_.x, shallow_.y, shallow_.z, storm::worldmap::kFoamStrength},
-                                   {towards_sun_.x, towards_sun_.y, towards_sun_.z, 0.0f},
-                                   {sun_.x, sun_.y, sun_.z, 0.0f},
-                                   {fill_.x, fill_.y, fill_.z, 0.0f},
-                                   {eye.x, eye.y, eye.z, 0.0f},
-                                   {ambient_.x, ambient_.y, ambient_.z, storm::worldmap::kRoughness},
-                                   {storm::worldmap::kGlintPower, float(preset), storm::worldmap::kTraceSteps[preset], 0.0f}};
+    const float constants[8][4] = {
+        {deep_.x, deep_.y, deep_.z, time_},
+        {shallow_.x, shallow_.y, shallow_.z, storm::worldmap::kFoamStrength},
+        {towards_sun_.x, towards_sun_.y, towards_sun_.z, 0.0f},
+        {sun_.x, sun_.y, sun_.z, 0.0f},
+        {fill_.x, fill_.y, fill_.z, 0.0f},
+        {eye.x, eye.y, eye.z, 0.0f},
+        {ambient_.x, ambient_.y, ambient_.z, storm::worldmap::kRoughness},
+        {storm::worldmap::kGlintPower, float(preset), storm::worldmap::kTraceSteps[preset], 0.0f}};
     rs->SetPixelShaderConstantF(0, &constants[0][0], 8);
     for (size_t i = 0; i < textures_.size(); ++i)
         rs->TextureSet(int32_t(i), textures_[i]);
