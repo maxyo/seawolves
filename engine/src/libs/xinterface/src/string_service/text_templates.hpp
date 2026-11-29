@@ -52,6 +52,7 @@ class TextTemplateLanguage final : public texts::TextTemplates
     size_t ExpandAttribute(Run &run, std::string &out, std::string_view text, size_t start);
     bool Builtin(Run &run, std::string &out, const Construct &c, int depth);
     bool ScriptFunction(Run &run, std::string &out, const Construct &c, int depth);
+    void ExpandResult(Run &run, std::string &out, const Construct &c, std::string_view result, int depth);
     std::string ExpandInFile(Run &run, std::string_view value, std::string_view file, int depth);
     void Report(std::string problem);
 

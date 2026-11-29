@@ -465,6 +465,20 @@ size_t TextTemplateLanguage::ExpandConstruct(Run &run, std::string &out, std::st
     return pos;
 }
 
+// A function's answer is a template too, as in the game's engine: the scripts write `\_` in the picture and font
+// names they return (`QUEST\_CTA\_SIGNS`) and the expansion drops the backslash.
+void TextTemplateLanguage::ExpandResult(Run &run, std::string &out, const Construct &c, std::string_view result,
+                                        int depth)
+{
+    if (depth + 1 >= kMaxDepth)
+    {
+        Report(fmt::format("template: {}: nested too deep", c.raw));
+        out.append(result);
+        return;
+    }
+    ExpandInto(run, out, result, depth + 1);
+}
+
 bool TextTemplateLanguage::ScriptFunction(Run &run, std::string &out, const Construct &c, int depth)
 {
     // `$colonyVoc(x)` is DLG_ColonyVoc, `$character(x)` RT_Character, `$perkBaseValue(x)` PerkBaseValue
@@ -481,7 +495,7 @@ bool TextTemplateLanguage::ScriptFunction(Run &run, std::string &out, const Cons
     for (const std::string &name : {std::string(c.name), "DLG_" + capitalised, "RT_" + capitalised, capitalised})
         if (auto result = run.scripts.Call(name, args))
         {
-            out += *result;
+            ExpandResult(run, out, c, *result, depth);
             return true;
         }
     return false;
@@ -511,7 +525,7 @@ bool TextTemplateLanguage::Builtin(Run &run, std::string &out, const Construct &
     const auto script = [&](std::string_view function, const std::vector<ScriptArg> &args) {
         if (auto value = run.scripts.Call(function, args))
         {
-            out += *value;
+            ExpandResult(run, out, c, *value, depth);
             return true;
         }
         return fail(fmt::format("no script function {}", function));

@@ -61,7 +61,8 @@ struct Scripts final : storm::texts::ScriptAccess
                                                       "DLG_HumanModifierValue",
                                                       "Goodbye",
                                                       "GetShipTypeName",
-                                                      "GetCityName"};
+                                                      "GetCityName",
+                                                      "RT_Badge"};
         if (!known.contains(function))
             return std::nullopt;
         std::string call = std::string(function) + "(";
@@ -72,6 +73,8 @@ struct Scripts final : storm::texts::ScriptAccess
                                                            : std::string("&context")) +
                     ",";
         calls.push_back(call + ")");
+        if (function == "RT_Badge") // a picture group as the scripts write it, and a template
+            return "[icon:group=ALPHA\\_BETA,pic=x] $name";
         return function == "SF_Indent" ? "    " : "<" + calls.back() + ">";
     }
     std::optional<std::string> Value(std::string_view name) override
@@ -105,6 +108,8 @@ TEST_CASE("text_templates.constructs")
     CHECK(language.Expand("$red text", scripts) == "     text");
     CHECK(language.Expand("$value(HEAL)", scripts) == "0.15");
     CHECK(language.Expand("$abs(-3) $abs(4)", scripts) == "3 4");
+    // a function's answer is expanded again: its `\_` loses the backslash, its `$name` is the name
+    CHECK(language.Expand("$badge(a)", scripts) == "[icon:group=ALPHA_BETA,pic=x] Charles");
     const size_t reports = texts.reports.size();
     CHECK(language.Expand("one $dialogBreak() two", scripts) == "one $dialogBreak() two"); // for the dialogue window
     CHECK(texts.reports.size() == reports);
