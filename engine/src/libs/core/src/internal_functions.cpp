@@ -278,11 +278,12 @@ DATA *COMPILER::BC_CallIntFunction(uint32_t func_code, DATA *&pVResult, uint32_t
     DATA *pV3;
     DATA *pV4;
 
-    float TempFloat1;
-    float TempFloat2;
-    int32_t TempLong1;
-    int32_t TempLong2;
-    int32_t TempLong;
+    // an argument of another type than a function reads leaves these at zero
+    float TempFloat1 = 0;
+    float TempFloat2 = 0;
+    int32_t TempLong1 = 0;
+    int32_t TempLong2 = 0;
+    int32_t TempLong = 0;
     bool TempBool;
     const char *pChar;
     const char *pChar2;
@@ -750,96 +751,47 @@ DATA *COMPILER::BC_CallIntFunction(uint32_t func_code, DATA *&pVResult, uint32_t
         }
         break;
     case FUNC_SHL:
-        pV = SStack.Pop();
-        if (!pV)
-        {
-            SetError(INVALID_FA);
-            break;
-        }
-        pV->Get(TempLong2);
-
-        pV = SStack.Pop();
-        if (!pV)
-        {
-            SetError(INVALID_FA);
-            break;
-        }
-        pV->Get(TempLong1);
-        TempLong1 = TempLong1 << TempLong2;
-
-        pV = SStack.Push();
-        pV->Set(TempLong1);
-        pVResult = pV;
-        return pV;
-
     case FUNC_SHR:
-        pV = SStack.Pop();
-        if (!pV)
-        {
-            SetError(INVALID_FA);
-            break;
-        }
-        pV->Get(TempLong2);
-
-        pV = SStack.Pop();
-        if (!pV)
-        {
-            SetError(INVALID_FA);
-            break;
-        }
-        pV->Get(TempLong1);
-        TempLong1 = TempLong1 >> TempLong2;
-
-        pV = SStack.Push();
-        pV->Set(TempLong1);
-        pVResult = pV;
-        return pV;
-
     case FUNC_AND:
+    case FUNC_OR: {
         pV = SStack.Pop();
         if (!pV)
         {
             SetError(INVALID_FA);
             break;
         }
-        pV->Get(TempLong2);
-
+        const bool right_int = pV->Get(TempLong2);
         pV = SStack.Pop();
         if (!pV)
         {
             SetError(INVALID_FA);
             break;
         }
-        pV->Get(TempLong1);
-        TempLong1 = TempLong1 & TempLong2;
-
+        if (!right_int || !pV->Get(TempLong1))
+        {
+            SetError("%s: an argument is not an int", IntFuncTable[func_code].pName);
+            break;
+        }
+        switch (func_code)
+        {
+        case FUNC_SHL:
+            TempLong1 = TempLong1 << TempLong2;
+            break;
+        case FUNC_SHR:
+            TempLong1 = TempLong1 >> TempLong2;
+            break;
+        case FUNC_AND:
+            TempLong1 = TempLong1 & TempLong2;
+            break;
+        default:
+            TempLong1 = TempLong1 | TempLong2;
+            break;
+        }
         pV = SStack.Push();
         pV->Set(TempLong1);
         pVResult = pV;
         return pV;
-
-    case FUNC_OR:
-        pV = SStack.Pop();
-        if (!pV)
-        {
-            SetError(INVALID_FA);
-            break;
-        }
-        pV->Get(TempLong2);
-
-        pV = SStack.Pop();
-        if (!pV)
-        {
-            SetError(INVALID_FA);
-            break;
-        }
-        pV->Get(TempLong1);
-        TempLong1 = TempLong1 | TempLong2;
-
-        pV = SStack.Push();
-        pV->Set(TempLong1);
-        pVResult = pV;
-        return pV;
+    }
 
     case FUNC_EVENTSBREAK:
         bEventsBreak = true;
