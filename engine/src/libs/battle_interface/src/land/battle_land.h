@@ -2,6 +2,10 @@
 
 #include "bi_utils.h"
 #include "bi_defines.h"
+#include "../image/img_render.h"
+
+#include <memory>
+#include <set>
 #ifdef STORM_TOUCH_UI
 #include <platform/android_land_commands.hpp>
 #endif
@@ -43,6 +47,7 @@ class BATTLE_LAND_INTERFACE : public Entity
     void EndShow();
     void Release();
     void EnableMessageIcons(VDATA *pvdat);
+    void DrawCrosshair();
     // data
   protected:
     VRenderer *m_pRS;
@@ -53,4 +58,10 @@ class BATTLE_LAND_INTERFACE : public Entity
     std::vector<BITextInfo> m_TextInfo;
 
     BIImagesInfo m_Images;
+
+    // The aiming crosshair: the elements of the attribute "crosshair.elements", re-read every frame while shown.
+    bool m_bShowCrosshair = false;
+    std::unique_ptr<BIImageRender> m_crosshair;
+
+    std::set<int32_t> m_reportedMessages;
 };

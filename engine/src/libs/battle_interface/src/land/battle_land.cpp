@@ -7,6 +7,8 @@
 #include "battle_man_sign.h"
 #include "../dynamic_interface.h"
 #include "core.h"
+
+#include <spdlog/spdlog.h>
 #include "message.h"
 #include "string_compare.hpp"
 #include "shared/battle_interface/msg_control.h"
@@ -99,13 +101,16 @@ void BATTLE_LAND_INTERFACE::Realize(uint32_t delta_time)
 #else
         BIUtils::PrintTextInfoArray(m_TextInfo);
 #endif
+        if (m_bShowCrosshair)
+            DrawCrosshair();
         DynamicInterfaceService::Draw(DynamicInterfaceService::Host::Land);
     }
 }
 
 uint64_t BATTLE_LAND_INTERFACE::ProcessMessage(MESSAGE &message)
 {
-    switch (message.Long())
+    const int32_t code = message.Long();
+    switch (code)
     {
     case MSG_BATTLE_LAND_START:
         if (m_pManSign)
@@ -165,8 +170,39 @@ uint64_t BATTLE_LAND_INTERFACE::ProcessMessage(MESSAGE &message)
     case BI_MSG_CARE_COMMANDLIST_UPDATE:
         m_pManSign->SetUpdate();
         break;
+
+    case MSG_BATTLE_LAND_CROSSHAIR_SHOW:
+        m_bShowCrosshair = message.Long() != 0;
+        break;
+
+    case MSG_BATTLE_LAND_SET_ICONTEX:
+        // The game's own engine takes no action on it either: the icon textures come with the man sign's attributes.
+        break;
+
+    default:
+        if (m_reportedMessages.insert(code).second)
+            spdlog::error("BATTLE_LAND_INTERFACE: message {} is not handled", code);
+        break;
     }
     return 0;
+}
+
+void BATTLE_LAND_INTERFACE::DrawCrosshair()
+{
+    if (!m_crosshair)
+        m_crosshair = std::make_unique<BIImageRender>(m_pRS);
+    m_crosshair->ReleaseAllImages();
+    ATTRIBUTES *elements = AttributesPointer ? AttributesPointer->FindAClass(AttributesPointer, "crosshair.elements") : nullptr;
+    if (!elements)
+    {
+        if (m_reportedMessages.insert(MSG_BATTLE_LAND_CROSSHAIR_SHOW).second)
+            spdlog::error("BATTLE_LAND_INTERFACE: the crosshair is shown but has no elements");
+        return;
+    }
+    for (uint32_t i = 0; i < elements->GetAttributesNum(); ++i)
+        if (ATTRIBUTES *element = elements->GetAttributeClass(i))
+            BIUtils::CreateImageElement(*m_crosshair, element);
+    m_crosshair->Render();
 }
 
 void BATTLE_LAND_INTERFACE::Release()
