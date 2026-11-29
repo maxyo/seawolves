@@ -19,7 +19,7 @@
 // as saved: the script language changes a variable's type at run time (`int i; i += 0.5;`
 // makes i a float, DATA::Plus), and the save wrote that run-time type.
 //
-// Layout (unchanged since the original engine; sizes are those of the arm64 and x86-64 builds):
+// Layout (the original engine's; sizes are those of the arm64 and x86-64 builds):
 //   string            vdword n (0 = null string), n bytes including the terminating zero
 //   state             string program directory, vdword n + n strings (name codec),
 //                     vdword n + n strings (segments), vdword n + n variables
@@ -30,6 +30,9 @@
 //   ref               vdword variable (0xffffffff = empty), vdword element (0xffffffff = none)
 //   aref              vdword variable (0xffffffff = empty), vdword element, string path
 //   fref              string function name (null = a null function reference)
+// Under the wide number model (script_numbers.hpp) the state begins with vdword kWideMark (bytes ff ff ff ff ff), a
+// program directory length no state can hold, and uint32 kWideFormat; its int values are int64, its floats double.
+// parseState refuses a state of the other model.
 // The `new` arrays the references reach follow the globals as variables of their own (save_references.hpp); a
 // reference to one names its place, kNewArrayPlace + n.
 //   after the variables and the `new` arrays, only when an attribute holds a script reference
@@ -40,6 +43,7 @@
 #include "data.h"
 #include "s_vartab.h"
 #include "save_references.hpp"
+#include "script_numbers.hpp"
 #include "platform/jni_text.hpp"
 
 #include <spdlog/spdlog.h>
@@ -57,6 +61,8 @@ namespace storm::save
 inline constexpr uint32_t kNoIndex = 0xffffffff;
 // Deeper attribute trees than any game writes; bounds the recursion on a damaged file.
 inline constexpr size_t kMaxAttributeDepth = 512;
+inline constexpr uint32_t kWideMark = 0xffffffff;
+inline constexpr uint32_t kWideFormat = 1;
 
 static_assert(sizeof(S_TOKEN_TYPE) == sizeof(uint32_t), "the save stores the variable type as 4 bytes");
 
@@ -206,10 +212,10 @@ struct ParsedState
 // Where a value goes; NoSink only consumes it.
 struct NoSink
 {
-    void Integer(int32_t)
+    void Integer(int64_t)
     {
     }
-    void Float(float)
+    void Float(double)
     {
     }
     void Pointer(uintptr_t)
@@ -272,6 +278,21 @@ inline bool readAttribute(StateReader &in, ATTRIBUTES *self, ATTRIBUTES *parent,
             return false;
     return true;
 }
+
+// An int or a float in the width of the number model; a narrow float keeps its NaN bits.
+template <typename Narrow, typename Wide> bool readNumber(StateReader &in, Wide &value)
+{
+    if (script::Numbers::wide())
+        return in.Raw(value);
+    Narrow narrow;
+    if (!in.Raw(narrow))
+        return false;
+    if constexpr (std::is_floating_point_v<Narrow>)
+        value = script::fromNativeFloat(narrow);
+    else
+        value = narrow;
+    return true;
+}
 } // namespace detail
 
 // One value of `type`, delivered to `sink`.
@@ -280,15 +301,15 @@ template <typename Sink> bool readValue(StateReader &in, uint32_t type, Sink &si
     switch (type)
     {
     case VAR_INTEGER: {
-        int32_t value;
-        if (!in.Raw(value))
+        int64_t value;
+        if (!detail::readNumber<int32_t>(in, value))
             return detail::fail(error, "truncated int", in);
         sink.Integer(value);
         return true;
     }
     case VAR_FLOAT: {
-        float value;
-        if (!in.Raw(value))
+        double value;
+        if (!detail::readNumber<float>(in, value))
             return detail::fail(error, "truncated float", in);
         sink.Float(value);
         return true;
@@ -407,11 +428,34 @@ inline bool parseAttributeReferences(StateReader &in, std::vector<SavedAttribute
     return true;
 }
 
-// The whole state; it must end exactly where its last variable (or its attribute references section) ends.
+// The whole state, of the running game's number model; it must end exactly where its last variable (or its attribute
+// references section) ends.
 inline bool parseState(const char *data, size_t size, ParsedState &state, std::string &error)
 {
     StateReader in(data, size);
     state = {};
+    StateReader head = in;
+    uint32_t mark = 0;
+    const bool marked = head.VDword(mark) && mark == kWideMark;
+    if (script::Numbers::wide())
+    {
+        if (!marked)
+        {
+            error = "it has 32-bit numbers: written by an earlier test build, or under the narrow number model";
+            return false;
+        }
+        in = head;
+        uint32_t format;
+        if (!in.Raw(format))
+            return detail::fail(error, "truncated format word", in);
+        if (format != kWideFormat)
+            return detail::fail(error, "unknown format word " + std::to_string(format), in);
+    }
+    else if (marked)
+    {
+        error = "it has 64-bit numbers: written under the wide number model";
+        return false;
+    }
     if (!in.String(state.programDirectory))
         return detail::fail(error, "truncated program directory", in);
     uint32_t count;
@@ -556,13 +600,13 @@ inline std::vector<DATA *> applyVariables(const char *data, size_t size, const s
         VSTRING_CODEC *codec;
         const decltype(place) *resolve;
 
-        void Integer(int32_t value)
+        void Integer(int64_t value)
         {
-            target->Set(value);
+            target->SetInteger(value);
         }
-        void Float(float value)
+        void Float(double value)
         {
-            target->Set(value);
+            target->SetFloat(value);
         }
         void Pointer(uintptr_t value)
         {
@@ -800,13 +844,13 @@ class StateWriter
                 const bool scalar = isScalar(arrayType) && isScalar(itemType);
                 if (scalar)
                 {
-                    int32_t integer;
-                    float real;
+                    int64_t integer;
+                    double real;
                     const char *text;
                     if (itemType == VAR_INTEGER && item->Get(integer))
-                        converted.Set(integer);
+                        converted.SetInteger(integer);
                     else if (itemType == VAR_FLOAT && item->Get(real))
-                        converted.Set(real);
+                        converted.SetFloat(real);
                     else if (itemType == VAR_STRING && item->Get(text))
                         converted.Set(text);
                     converted.Convert(arrayType);
@@ -819,24 +863,18 @@ class StateWriter
         }
         switch (pV->GetType())
         {
-        case VAR_INTEGER: {
-            int32_t integer;
-            pV->Get(integer);
-            data(&integer, sizeof(integer));
+        case VAR_INTEGER:
+            number<int32_t, int64_t>(pV);
             break;
-        }
         case VAR_PTR: {
             uintptr_t pointer;
             pV->GetPtr(pointer);
             data(&pointer, sizeof(pointer));
             break;
         }
-        case VAR_FLOAT: {
-            float real;
-            pV->Get(real);
-            data(&real, sizeof(real));
+        case VAR_FLOAT:
+            number<float, double>(pV);
             break;
-        }
         case VAR_STRING: {
             const char *text;
             pV->Get(text);
@@ -915,6 +953,21 @@ class StateWriter
         }
     }
 
+    // An int or a float in the width of the number model.
+    template <typename Narrow, typename Wide> void number(DATA *value)
+    {
+        if (script::Numbers::wide())
+        {
+            Wide wide;
+            value->Get(wide);
+            data(&wide, sizeof(wide));
+            return;
+        }
+        Narrow narrow;
+        value->Get(narrow);
+        data(&narrow, sizeof(narrow));
+    }
+
     // An attribute of the object being written holds a script reference to `target`.
     void attributeReference(DATA *target)
     {
@@ -962,13 +1015,19 @@ inline void writeNewArrays(StateWriter &out, const ReferenceIndex &references)
     }
 }
 
-// The head of the state, up to its variables: the program directory, the names of `codec` in the order its Get and
-// GetNext walk them (registered again in that order on load, every name gets its saved code back), the segment the
-// program is loaded from (the scripts load the others themselves), and the number of variables that follow.
+// The head of the state, up to its variables: the wide model's mark and format word, the program directory, the names
+// of `codec` in the order its Get and GetNext walk them (registered again in that order on load, every name gets its
+// saved code back), the segment the program is loaded from (the scripts load the others themselves), and the number of
+// variables that follow.
 template <class Codec>
 void writeHead(StateWriter &out, const char *programDirectory, Codec &codec, const std::string &segment,
                uint32_t variables)
 {
+    if (script::Numbers::wide())
+    {
+        out.vdword(kWideMark);
+        out.data(&kWideFormat, sizeof(kWideFormat));
+    }
     out.string(programDirectory);
     out.vdword(codec.GetNum());
     for (uint32_t n = 0; n < codec.GetNum(); n++)

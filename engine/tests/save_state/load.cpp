@@ -1,5 +1,6 @@
 // Loading script globals the program cannot take back as a whole, with the production reader (save_state.hpp).
 #include <algorithm>
+#include <bit>
 #include <cstdarg>
 #include <cstring>
 #include <deque>
@@ -670,8 +671,124 @@ void compactLayout()
     require(static_cast<uint8_t>(bytes[expected.size() + sizeof(header)]) == 0xff, "an unset reference is not empty");
 }
 
+// The narrow model's state, byte for byte as the original engine lays it out: no mark, 4-byte int and float values.
+void narrowLayout()
+{
+    COMPILER game;
+    game.add("iCount", VAR_INTEGER).Set(static_cast<int32_t>(-2));
+    game.add("fRate", VAR_FLOAT).Set(1.5f);
+    std::vector<char> expected;
+    const auto put = [&](const auto &value) {
+        const char *bytes = reinterpret_cast<const char *>(&value);
+        expected.insert(expected.end(), bytes, bytes + sizeof(value));
+    };
+    const auto string = [&](const std::string &text) {
+        expected.push_back(static_cast<char>(text.size() + 1));
+        expected.insert(expected.end(), text.c_str(), text.c_str() + text.size() + 1);
+    };
+    string("PROGRAM\\");
+    expected.push_back(1);
+    string("code-zero");
+    expected.push_back(1);
+    string("seadogs.c");
+    expected.push_back(2);
+    string("iCount");
+    put(uint32_t{VAR_INTEGER});
+    put(uint32_t{1});
+    put(int32_t{-2});
+    string("fRate");
+    put(uint32_t{VAR_FLOAT});
+    put(uint32_t{1});
+    put(uint32_t{0x3fc00000}); // 1.5f
+    require(game.save() == expected, "the narrow state's bytes changed");
+}
+
+// A state of the wide number model: marked, its 64-bit ints and doubles (a drifted element's too) come back bit for
+// bit.
+void wideRoundTrip()
+{
+    storm::script::Numbers::select(true);
+    constexpr int64_t big = (int64_t{1} << 40) + 3;
+    constexpr double tenth = 0.1; // no float32
+    const auto build = [](COMPILER &game) {
+        game.add("iBig", VAR_INTEGER);
+        game.add("fTenth", VAR_FLOAT);
+        game.add("Table", VAR_INTEGER, 2);
+        game.add("Rates", VAR_FLOAT, 2);
+    };
+    std::vector<char> image;
+    {
+        COMPILER game;
+        build(game);
+        game.VarTab.GetVar(0)->value->SetInteger(big);
+        game.VarTab.GetVar(1)->value->SetFloat(tenth);
+        game.VarTab.GetVar(2)->value->GetArrayElement(1)->SetInteger(-big);
+        game.VarTab.GetVar(3)->value->GetArrayElement(0)->SetInteger(big); // saved converted to the array's float
+        image = game.save();
+    }
+    const uint8_t head[] = {0xff, 0xff, 0xff, 0xff, 0xff, 1, 0, 0, 0};
+    require(image.size() > sizeof(head) && std::equal(head, head + sizeof(head), (const uint8_t *)image.data()),
+            "the wide state does not begin with its mark and format word");
+    COMPILER loaded;
+    build(loaded);
+    loaded.load(image);
+    require(loaded.errors.empty(), "the wide load reported: " + (loaded.errors.empty() ? "" : loaded.errors[0]));
+    const auto integer = [&](size_t variable, int element) {
+        DATA *value = loaded.VarTab.GetVar(variable)->value.get();
+        value = element < 0 ? value : value->GetArrayElement(element);
+        int64_t result = 0;
+        require(value->GetType() == VAR_INTEGER && value->Get(result), "not an int");
+        return result;
+    };
+    const auto real = [&](size_t variable, int element) {
+        DATA *value = loaded.VarTab.GetVar(variable)->value.get();
+        value = element < 0 ? value : value->GetArrayElement(element);
+        double result = 0;
+        require(value->GetType() == VAR_FLOAT && value->Get(result), "not a float");
+        return std::bit_cast<uint64_t>(result);
+    };
+    require(integer(0, -1) == big && integer(2, 1) == -big, "a 64-bit int did not come back");
+    require(real(1, -1) == std::bit_cast<uint64_t>(tenth), "a double did not come back bit for bit");
+    require(real(3, 0) == std::bit_cast<uint64_t>(static_cast<double>(big)), "a drifted element lost its width");
+    require(loaded.save() == image, "the loaded wide state saves differently");
+    storm::script::Numbers::select(false);
+}
+
+// A state of the other number model is refused where it enters, before anything of it is applied.
+void otherModelRefused()
+{
+    COMPILER game;
+    game.add("iCount", VAR_INTEGER).Set(static_cast<int32_t>(7));
+    const std::vector<char> narrow = game.save();
+    storm::script::Numbers::select(true);
+    const std::vector<char> wide = game.save();
+    storm::save::ParsedState state;
+    std::string error;
+    require(storm::save::parseState(wide.data(), wide.size(), state, error), "the wide state does not parse: " + error);
+    require(!storm::save::parseState(narrow.data(), narrow.size(), state, error) &&
+                error.find("earlier test build") != std::string::npos,
+            "an unmarked state was not refused under the wide model: " + error);
+    std::vector<char> otherFormat = wide;
+    otherFormat[5] = 2;
+    require(!storm::save::parseState(otherFormat.data(), otherFormat.size(), state, error) &&
+                error.find("unknown format word 2") != std::string::npos,
+            "a state of another wide format was not refused: " + error);
+    storm::script::Numbers::select(false);
+    require(storm::save::parseState(narrow.data(), narrow.size(), state, error),
+            "the narrow state does not parse: " + error);
+    require(!storm::save::parseState(wide.data(), wide.size(), state, error) &&
+                error.find("wide number model") != std::string::npos,
+            "a marked state was not refused under the narrow model: " + error);
+}
+
 int main()
 {
+    narrowLayout();
+    wideRoundTrip();
+    otherModelRefused();
+    storm::script::Numbers::select(true);
+    damagedStates();
+    storm::script::Numbers::select(false);
     compactLayout();
     typeDrift();
     referenceBeforeResize();

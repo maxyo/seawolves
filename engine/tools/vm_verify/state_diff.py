@@ -15,9 +15,20 @@ import sys
 INTEGER, FLOAT, STRING, OBJECT, REFERENCE, AREFERENCE, PTR = 6, 7, 8, 9, 10, 11, 12
 
 
+# A state of the wide number model begins with this mark and a format word; its ints and floats are 8 bytes
+# (src/libs/core/src/save_state.hpp).
+WIDE_MARK, WIDE_FORMAT = b'\xff\xff\xff\xff\xff', 1
+
+
 class Reader:
     def __init__(self, data):
         self.data, self.at = data, 0
+        self.integer, self.real = '<i', '<f'
+        if data.startswith(WIDE_MARK):
+            self.at = len(WIDE_MARK)
+            if struct.unpack('<I', self.take(4))[0] != WIDE_FORMAT:
+                raise ValueError('unknown format word')
+            self.integer, self.real = '<q', '<d'
 
     def take(self, size):
         chunk = self.data[self.at : self.at + size]
@@ -57,9 +68,10 @@ def attributes(reader, codec, path, out):
 
 def value(reader, kind, codec, path, out):
     if kind == INTEGER:
-        out[path] = struct.unpack('<i', reader.take(4))[0]
+        out[path] = struct.unpack(reader.integer, reader.take(struct.calcsize(reader.integer)))[0]
     elif kind == FLOAT:
-        out[path] = struct.unpack('<f', reader.take(4))[0], reader.data[reader.at - 4 : reader.at].hex()
+        size = struct.calcsize(reader.real)
+        out[path] = struct.unpack(reader.real, reader.take(size))[0], reader.data[reader.at - size : reader.at].hex()
     elif kind == PTR:
         out[path] = struct.unpack('<Q', reader.take(8))[0]
     elif kind == STRING:
