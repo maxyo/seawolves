@@ -1128,7 +1128,7 @@ bool Lighting::compute_light_terms(DrawPrep &p, const DrawLights &lights)
         const auto form = [exposure](const glm::vec3 &c) { return glm::sqrt(glm::max(c * exposure, 0.0f)); };
         // The scene's light as the material pass takes it (prepare_material): the device's sun stops at 1 by its
         // brightest channel, which at dusk dims and reddens it against the unclipped sky light below.
-        const glm::vec3 sun = form(environment_.light_color * kDirect);
+        const glm::vec3 sun = form(environment::SurfaceLight(environment_) * kDirect);
         for (int i = 0; i < 3; ++i)
             u[1][i] = sun[i];
         if (hemisphere)
@@ -1351,7 +1351,7 @@ void Lighting::prepare_material(DrawPrep &p)
     if (environment_set_)
     {
         lights.input.sun_dir = environment_.light_dir;
-        lights.input.sun_diffuse = glm::sqrt(glm::max(environment_.light_color, glm::vec3(0.0f)));
+        lights.input.sun_diffuse = glm::sqrt(glm::max(environment::SurfaceLight(environment_), glm::vec3(0.0f)));
         lights.input.ambient = glm::sqrt(glm::max(environment_.ambient + environment_.sky_light, glm::vec3(0.0f)));
     }
     else if (render::Once(environment_reported_))

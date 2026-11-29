@@ -240,6 +240,8 @@ TEST_CASE("a frame's state")
     const State noon = Evaluate(in);
     CHECK((noon.light_is_sun && noon.light_dir.y == Approx(1.0f)));
     CHECK(noon.light_color.x == Approx(3.0f)); // the day period, not the hour table
+    // Surfaces take it x10 / pi (the game's material pass), the sea as it is.
+    CHECK(SurfaceLight(noon).x == Approx(3.0f * 10.0f / glm::pi<float>()));
     CHECK(noon.exposure == Approx(2.0f));
     CHECK(noon.shadow_strength == Approx(1.0f));
     // The sky's own: the period's radiances as given, the sun's light on its disc, Caribbean Legend's disc sizes.
@@ -584,6 +586,7 @@ TEST_CASE("the scripts' attribute weather")
     CHECK(evening.sun_dir.x == Approx(0.0f).margin(1e-5));
     CHECK((evening.light_is_sun && evening.light_dir == evening.sun_dir && evening.moon_dir.y < 0.0f));
     CHECK(evening.light_color.g == Approx(0.36f)); // gamma 2 to linear
+    CHECK(SurfaceLight(evening) == evening.light_color);
     CHECK(evening.ambient.b == Approx(0.16f));
     CHECK(evening.fog_density == 0.002f);
     CHECK(evening.twilight == 1.0f);

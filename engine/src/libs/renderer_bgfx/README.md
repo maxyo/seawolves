@@ -271,7 +271,7 @@ once each.
   the chain rebuilt as numbers for rma and normal maps; on a GPU with neither, or without texture arrays, the layered
   materials draw their base (an ERROR says so). A layer file the game does not have is named once by the geometry and
   its layer drawn from the base. Models of the same layers share one set.
-- Light and exposure: the scene environment's (`environment::State`, render::SetSceneEnvironment): its direct light,
+- Light and exposure: the scene environment's (`environment::State`, render::SetSceneEnvironment): its direct light as surfaces take it (`environment::SurfaceLight`),
   the sky's fill above and the ground's below, linear in scene units, plus the emission times its factor; the sum times
   its exposure is compressed into the 8-bit target by the inverse of the composite's expansion (`fx_tonemap.sh`
   `fxCompressHdr`): up to a luminance of 3 the post chain gives it back, and on «Низкая» (no post

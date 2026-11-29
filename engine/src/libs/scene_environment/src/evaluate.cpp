@@ -15,6 +15,9 @@ using scene_data::TimeOfDayPeriod;
 // Where no sky is drawn (an interior, a place without the time of day) an hourly preset's fill multiplies this
 // irradiance; ours, set by eye on the interiors. Outdoors the fill multiplies the drawn sky's (State::sky_fill).
 constexpr float kPresetFillIrradiance = 0.1f;
+// A game lit by its hours: its material pass's x10 on the sun's and moon's light over its diffuse term's pi
+// (State::surface_scale).
+constexpr float kSurfaceScale = 10.0f / glm::pi<float>();
 // The half sizes of the sun's and the moon's sprites in Caribbean Legend's sky (its sky shader's own).
 constexpr float kSunSize = 0.12f, kMoonSize = 0.075f;
 
@@ -478,6 +481,8 @@ State Evaluate(const Inputs &in)
     s.light_is_sun = !c.moon_shadows && c.sun_dir.y > 0.0f;
     s.shadow_strength = shadow * c.shadow_fade;
     s.legacy_materials = !tod.enabled;
+    if (tod.enabled)
+        s.surface_scale = kSurfaceScale;
     if (tod.enabled && in.sky)
     {
         // The weather keeps the direct light and the fill while it rains. The fill multiplies the drawn sky's light.

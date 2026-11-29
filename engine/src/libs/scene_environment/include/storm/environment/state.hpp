@@ -63,6 +63,11 @@ struct State
     // The direct light: the sun, or the moon at night.
     glm::vec3 light_dir{0.0f, 1.0f, 0.0f};
     glm::vec3 light_color{0.0f};
+    // What surfaces take of the direct light (SurfaceLight): a game lit by its hours multiplies its sun's and moon's
+    // light by 10 in its material pass and divides the albedo's diffuse term by pi, so 10 / pi in our terms (no 1 / pi
+    // in our diffuse, a highlight lobe times pi); 1 for the scripts' weather. The sea takes light_color as it is: that
+    // engine's sea lights itself by its own sun without the 10.
+    float surface_scale = 1.0f;
     bool light_is_sun = true;     // the sun is the direct light and stands above the horizon
     float shadow_strength = 1.0f; // 0 none .. 1 full
 
@@ -158,6 +163,12 @@ inline void ResolveSkyFill(State &state, const glm::vec3 &dome)
 inline glm::vec3 SideAmbient(const State &state)
 {
     return state.ambient + 0.5f * (state.sky_light + state.ground);
+}
+
+// The direct light on a surface of the scene (a material, a sail as canvas): light_color times surface_scale.
+inline glm::vec3 SurfaceLight(const State &state)
+{
+    return state.light_color * state.surface_scale;
 }
 
 // A light for the legacy fixed-function pipeline, whose colours stop at 1: exposed, then scaled down until no

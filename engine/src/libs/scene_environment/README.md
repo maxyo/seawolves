@@ -30,7 +30,8 @@ A game that ships `Resource/INI/time_of_day.json` (Caribbean Legend) is evaluate
 - **A frame.** Outdoors the periods give the direct light (the sun's colour from the periods between the end of
   dawn and the start of the night, the moon's from the night) and the fill; while an hour rains its table keeps
   them, and the sun's and the moon's light on the clouds and the discs is the rain's too. Indoors the table alone
-  lights. Outdoors the fill multiplies the light of the sky as it is drawn (the mean of the clear sky above, without
+  lights. Surfaces take the direct light times 10 / pi (`SurfaceLight`: that game's material pass multiplies its sun
+  and moon by 10 and divides its diffuse term by pi), the sea takes it as it is. Outdoors the fill multiplies the light of the sky as it is drawn (the mean of the clear sky above, without
   its clouds, `ResolveSkyFill` in the renderer), tinted by the periods' sky tint, and the ground's bounce that
   light's luminance; indoors, without a sky, a constant irradiance. The sky's light reaches upward faces and the
   ground's downward ones; one ambient for faces of every direction (the fixed-function device's, a lit model's flat
