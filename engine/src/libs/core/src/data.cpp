@@ -1761,12 +1761,8 @@ bool DATA::CopyAny(DATA *pV)
             Error("Can't copy two arrays with different data type");
             return false;
         }
-        if (Number_of_elements != pV->Number_of_elements)
-        {
-            Error("Can't copy two arrays with different size");
-            return false;
-        }
-
+        // the destination takes the source's size, as Caribbean Legend's engine does
+        Number_of_elements = pV->Number_of_elements;
         ArrayPTR = pV->ArrayPTR;
         return true;
     }

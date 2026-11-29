@@ -2890,6 +2890,8 @@ bool COMPILER::CompileLocalDeclarator(SEGMENT_DESC &Segment, uint32_t depth, boo
         if (next == OP_EQUAL && Token.Get() == BLOCK_IN)
             return CompileArrayInitializer(Segment, LOCAL_VARIABLE, slot);
         Token.SetProgramControl(after_array);
+        if (next == OP_EQUAL)
+            CompileToken(Segment, LOCAL_VARIABLE, 1, &slot, sizeof(uint32_t)); // "= array": a whole-array assignment
         return true;
     }
     if (next == OP_EQUAL || !first)
