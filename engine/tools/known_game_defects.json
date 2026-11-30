@@ -888,6 +888,13 @@
         "no rAP data"
       ],
       "reason": "The fort-yard boarding location Boarding_fortyard defines no id.label (boarding.c), which the location scripts read when it loads; an unset attribute is reported by the script VM as a missed attribute."
+    },
+    {
+      "game": "legacy",
+      "scene": "loc:Judgement_dungeon_01",
+      "file": "RESOURCE/MODELS/Locations/Inside/DungeonOld1/DUNGEONOLD1_EVENING23.COL",
+      "error": "black frame",
+      "reason": "The game forces the weather '23 Hour' here (Beliz.c: QuestlockWeather) and ships baked vertex colours for it whose brightest vertex is 26 of 255 (mean 11); the location has no lamp models (no fonars, unlike Judgement_dungeon_09) and the engine draws those colours as they are. The picture is the data's: from six camera variants (four azimuths, both reload locators) no frame is brighter than 17 of 255."
     }
   ]
 }
