@@ -510,7 +510,7 @@ class LauncherScreen final : public Screen
                     bindings.Error("launcher: unknown import stage " + stage);
                 title = bindings.Text("launcher.stage.reading");
             }
-            if ((stage == "copying" || stage == "installing") && total > 0)
+            if ((stage == "copying" || stage == "reading" || stage == "installing") && total > 0)
             {
                 percent = std::min(100.0, std::floor(bytes * 100 / total));
                 status =

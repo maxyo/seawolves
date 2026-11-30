@@ -720,13 +720,17 @@ public final class ArchiveInstaller {
 
     private static NativeArchives.Progress progress(ResourceImporter.Monitor monitor, long total) {
         int[] reported = {0};
+        long[] readTotal = {0};
         return (stage, path, bytes, totalBytes, files) -> {
             if (cancelled(monitor)) return true; // JNI contract: true means cancel.
             if (monitor != null) {
                 if (stage == 2 && reported[0] != 2)
                     monitor.stage(ResourceImporter.Stage.NESTED, totalBytes);
-                if (stage == 1 && reported[0] == 2)
-                    monitor.stage(ResourceImporter.Stage.READING, 0);
+                // Reading reports the position in the container being read; a new container or a
+                // return from nested copying starts a new total.
+                if (stage == 1 && (reported[0] == 2 || readTotal[0] != totalBytes))
+                    monitor.stage(ResourceImporter.Stage.READING, totalBytes);
+                if (stage == 1) readTotal[0] = totalBytes;
                 reported[0] = stage;
                 monitor.progress(
                         (int) Math.min(Integer.MAX_VALUE, Math.max(0, files)), Math.max(0, bytes));
