@@ -6,6 +6,8 @@
 #include <cmath>
 #include <limits>
 #include <numbers>
+#include <optional>
+#include <tuple>
 
 namespace storm::sea::ocean
 {
@@ -25,250 +27,251 @@ float Cross(glm::vec2 a, glm::vec2 b)
     return a.x * b.y - a.y * b.x;
 }
 
-// One segment of a stroke, as that engine's shore field reads it (positions from the grid's centre).
+// One segment of a painted stroke, positions from the band grid's centre.
 struct Segment
 {
-    glm::vec2 p0, p1, n0, n1;            // endpoints, the band's seaward directions there
-    float w0 = 0.0f, w1 = 0.0f;          // band widths there
-    float strength = 0.0f, along = 0.0f; // the stroke's strength, metres of the stroke before p0
-    float length = 0.0f;                 // the open stroke's length (0 closed): its ends fade
-    float calm = 0.0f;                   // metres of calm water behind the line (0: none)
-    float mode = 0.0f, end_cap = 0.0f;   // >= 2: bands between the directed edges; 1 / end_cap: open ends cut
+    glm::vec2 from, to;         // the shoreline's ends
+    glm::vec2 out_from, out_to; // unit seaward directions at the ends
+    float width_from = 0.0f, width_to = 0.0f;
+    float strength = 0.0f;
+    float start = 0.0f;             // metres of the stroke before `from`
+    float stroke_length = 0.0f;     // the whole open stroke (0: closed, no ends to fade)
+    float calm_reach = 0.0f;        // metres of calm water landward (0: none)
+    bool painted_direction = false; // an end carries a painted direction: cross-sections between the two
+    bool open_start = false, open_end = false;
+
+    glm::vec2 Edge() const
+    {
+        return to - from;
+    }
 };
 
-// At shoreline parameter t the band's cross-section joins the points on the two painted edges (that engine's
-// sampleBand): solves cross(world - shore(t), ray(t)) = 0 for the nearest root within the band.
-bool SampleBand(const Segment &s, glm::vec2 world, glm::vec2 first, glm::vec2 last, float lead, float tail,
-                float fixed_reach, float &t, float &travel, float &width, glm::vec2 &seaward)
+// Where a texel meets a segment's sweep of cross-sections.
+struct CrossSection
 {
-    const glm::vec2 edge = s.p1 - s.p0, p = world - s.p0, delta = last - first;
-    const float a = -Cross(edge, delta);
-    const float b = Cross(p, delta) - Cross(edge, first);
-    const float c = Cross(p, first);
-    const float epsilon = 1e-6f * std::max(1.0f, glm::length(edge) * std::max(glm::length(first), glm::length(last)));
-    float roots[2]{};
-    int count = 1;
-    if (std::abs(a) <= epsilon)
+    float along = 0.0f;  // 0 at `from` .. 1 at `to`
+    float metres = 0.0f; // signed distance from the shoreline along the cross-section
+    float span = 0.0f;   // the cross-section's length there
+    glm::vec2 heading{0.0f};
+};
+
+// The roots of a x^2 + b x + c inside [lo, hi], the cancellation-free form for the smaller one (Press et al.,
+// Numerical Recipes, 5.6); `tiny` the size under which a coefficient counts as zero.
+int QuadraticRoots(float a, float b, float c, float tiny, float out[2])
+{
+    if (std::abs(a) <= tiny)
     {
-        if (std::abs(b) <= epsilon)
-            return false;
-        roots[0] = -c / b;
+        if (std::abs(b) <= tiny)
+            return 0;
+        out[0] = -c / b;
+        return 1;
     }
-    else
+    const float disc = b * b - 4.0f * a * c;
+    if (disc < 0.0f)
+        return 0;
+    const float q = -0.5f * (b + std::copysign(std::sqrt(disc), b));
+    if (q == 0.0f)
     {
-        const float discriminant = b * b - 4.0f * a * c;
-        if (discriminant < 0.0f)
-            return false;
-        const float q = -0.5f * (b + (b < 0.0f ? -1.0f : 1.0f) * std::sqrt(discriminant));
-        if (q == 0.0f)
-            roots[0] = -b / (2.0f * a);
-        else
-        {
-            roots[0] = q / a;
-            roots[1] = c / q;
-            count = 2;
-        }
+        out[0] = -0.5f * b / a;
+        return 1;
     }
-    float nearest = 1e30f;
-    for (int i = 0; i < count; ++i)
-    {
-        if (roots[i] < -0.00001f || roots[i] > 1.00001f)
-            continue;
-        const float u = std::clamp(roots[i], 0.0f, 1.0f);
-        const glm::vec2 ray = glm::mix(first, last, u);
-        const float span = glm::length(ray);
-        if (span < 0.001f)
-            continue;
-        const glm::vec2 direction = ray / span;
-        const float metres = glm::dot(p - u * edge, direction);
-        if (metres <= -lead || metres >= (fixed_reach > 0.0f ? fixed_reach : span) + tail ||
-            std::abs(metres) >= nearest)
-            continue;
-        nearest = std::abs(metres);
-        t = u;
-        travel = metres;
-        width = span;
-        seaward = direction;
-    }
-    return nearest < 1e30f;
+    out[0] = c / q;
+    out[1] = q / a;
+    return 2;
 }
 
-// A stroke's points' seaward directions: the painted direction, or the mean of the two edges' left normals.
-std::vector<glm::vec2> PointDirections(const scene_data::SurfStroke &stroke)
+// The cross-sections of a segment sweep the quad from + u edge + s (side_from + u (side_to - side_from)), u and s in
+// [0, 1]. A texel inside it is found by inverting that bilinear map (Quilez, "Inverse bilinear interpolation":
+// cross the equation with the cross-section through the texel, a quadratic in s, then u by projection). `keep`
+// decides on (metres, span); of what it keeps, the hit nearest the shoreline wins.
+template <typename Keep>
+std::optional<CrossSection> Invert(const Segment &seg, glm::vec2 texel, glm::vec2 side_from, glm::vec2 side_to,
+                                   Keep keep)
 {
-    const size_t n = stroke.points.size();
-    const auto edge_normal = [&](size_t i) {
-        const scene_data::SurfPoint &a = stroke.points[i], &b = stroke.points[(i + 1) % n];
-        const glm::vec2 e(b.x - a.x, b.z - a.z);
-        const float l = glm::length(e);
-        return l > 0.0f ? glm::vec2(-e.y, e.x) / l : glm::vec2(0.0f);
-    };
-    std::vector<glm::vec2> out(n);
-    for (size_t i = 0; i < n; ++i)
+    const glm::vec2 edge = seg.Edge(), h = texel - seg.from, turn = side_to - side_from;
+    const float scale = glm::length(edge) * std::max(glm::length(side_from), glm::length(side_to));
+    float s[2];
+    const int n = QuadraticRoots(Cross(turn, side_from), Cross(h, turn) + Cross(edge, side_from), Cross(h, edge),
+                                 2e-6f * std::max(scale, 1.0f), s);
+    std::optional<CrossSection> best;
+    for (int i = 0; i < n; ++i)
     {
-        const scene_data::SurfPoint &p = stroke.points[i];
-        glm::vec2 d(0.0f);
-        if (p.direction)
-            d = glm::vec2((*p.direction)[0], (*p.direction)[1]);
-        else
-        {
-            const bool first = i == 0 && !stroke.closed, last = i + 1 == n && !stroke.closed;
-            if (!last)
-                d += edge_normal(i);
-            if (!first)
-                d += edge_normal((i + n - 1) % n);
-            const float l = glm::length(d);
-            d = l > 0.0f ? d / l : d;
-        }
-        out[i] = stroke.flip ? -d : d;
+        const glm::vec2 line = edge + s[i] * turn;
+        const float line2 = glm::dot(line, line);
+        if (line2 <= 0.0f)
+            continue;
+        const float u = glm::dot(h - s[i] * side_from, line) / line2;
+        if (u < -2e-5f || u > 1.0f + 2e-5f)
+            continue;
+        const glm::vec2 side = side_from + std::clamp(u, 0.0f, 1.0f) * turn;
+        const float span = glm::length(side);
+        if (span < 1e-3f)
+            continue;
+        const CrossSection hit{std::clamp(u, 0.0f, 1.0f), s[i] * span, span, side / span};
+        if (keep(hit.metres, span) && (!best || std::abs(hit.metres) < std::abs(best->metres)))
+            best = hit;
+    }
+    return best;
+}
+
+// Without painted directions a band is measured from the nearest point of the shoreline along the blended normal.
+std::optional<CrossSection> Nearest(const Segment &seg, glm::vec2 texel)
+{
+    const glm::vec2 edge = seg.Edge();
+    const float u = glm::dot(texel - seg.from, edge) / glm::dot(edge, edge);
+    if ((seg.open_start && u < 0.0f) || (seg.open_end && u > 1.0f))
+        return std::nullopt;
+    const float at = std::clamp(u, 0.0f, 1.0f);
+    const glm::vec2 normal = glm::mix(seg.out_from, seg.out_to, at);
+    const float length = glm::length(normal);
+    if (length < 1e-4f)
+        return std::nullopt;
+    const glm::vec2 away = texel - (seg.from + at * edge);
+    const float distance = glm::length(away);
+    return CrossSection{at, glm::dot(away, normal) < 0.0f ? -distance : distance,
+                        glm::mix(seg.width_from, seg.width_to, at), normal / length};
+}
+
+// The calm strip a texel lies deepest in: (the landward depth's gradient, its offset, the strip's depth), 0 none.
+glm::vec4 CalmTexel(const std::vector<Segment> &segments, const std::vector<uint32_t> &candidates, glm::vec2 texel,
+                    float feather)
+{
+    glm::vec4 out(0.0f);
+    float deepest = -std::numeric_limits<float>::max();
+    for (const uint32_t id : candidates) // ascending ids: a tie keeps the first
+    {
+        const Segment &seg = segments[id];
+        if (seg.calm_reach <= 0.0f)
+            continue;
+        const float reach = seg.calm_reach + feather;
+        const auto hit = Invert(seg, texel, -reach * seg.out_from, -reach * seg.out_to,
+                                [&](float m, float) { return m > -feather && m < reach; });
+        if (!hit)
+            continue;
+        const float depth = std::min(hit->metres, seg.calm_reach - hit->metres);
+        if (depth <= deepest)
+            continue;
+        deepest = depth;
+        // The depth along the slanted cross-section as a plane: the segment's own normal over its share of it.
+        const glm::vec2 normal = glm::normalize(glm::vec2(-seg.Edge().y, seg.Edge().x));
+        const float share = glm::dot(hit->heading, normal);
+        const glm::vec2 gradient = std::abs(share) > 0.01f ? normal / share : hit->heading;
+        out = glm::vec4(gradient, -glm::dot(seg.from, gradient), seg.calm_reach);
     }
     return out;
 }
 
-std::vector<Segment> Segments(const scene_data::SurfMap &surf, glm::dvec2 &center, float &size)
+// The surf band a texel belongs to, as the plane of (metres seaward / width) premultiplied by the stroke's strength
+// (open ends faded): a band the texel is inside beats a feathered margin, then the nearest shoreline, then the first.
+glm::vec4 BandTexel(const std::vector<Segment> &segments, const std::vector<uint32_t> &candidates, glm::vec2 texel,
+                    float feather)
 {
-    std::vector<Segment> out;
-    glm::vec2 low(std::numeric_limits<float>::max()), high(std::numeric_limits<float>::lowest());
-    const auto grow = [&](glm::vec2 p) {
-        low = glm::min(low, p);
-        high = glm::max(high, p);
+    glm::vec4 out(0.0f);
+    std::tuple<bool, float> rank{true, std::numeric_limits<float>::max()}; // (outside, distance): smaller wins
+    for (const uint32_t id : candidates)
+    {
+        const Segment &seg = segments[id];
+        if (seg.strength <= 0.0f)
+            continue;
+        const auto hit = seg.painted_direction
+                             ? Invert(seg, texel, seg.width_from * seg.out_from, seg.width_to * seg.out_to,
+                                      [&](float m, float span) { return m > -feather && m < span + feather; })
+                             : Nearest(seg, texel);
+        if (!hit || hit->metres < -feather || hit->metres > hit->span + feather)
+            continue;
+        const std::tuple<bool, float> mine{hit->metres < 0.0f || hit->metres >= hit->span, std::abs(hit->metres)};
+        if (!(mine < rank))
+            continue;
+        float weight = seg.strength;
+        if (seg.stroke_length > 0.0f)
+        {
+            const float at = seg.start + hit->along * glm::length(seg.Edge());
+            const float ramp = std::min(0.3f * hit->span, seg.stroke_length / 6.0f);
+            weight *= Smoothstep(0.0f, ramp, std::min(at, seg.stroke_length - at));
+        }
+        if (weight <= 1e-4f)
+            continue;
+        rank = mine;
+        const glm::vec2 slope = -hit->heading / hit->span; // fraction of the width per metre, shoreward
+        out = weight * glm::vec4(hit->metres / hit->span + glm::dot(texel, slope), slope, 1.0f);
+    }
+    return out;
+}
+
+// Each point's seaward direction: the painted one, else the mean of the left normals of the edges that meet there.
+std::vector<glm::vec2> Headings(const scene_data::SurfStroke &stroke)
+{
+    const size_t count = stroke.points.size();
+    const auto left = [&](size_t i) {
+        const scene_data::SurfPoint &a = stroke.points[i], &b = stroke.points[(i + 1) % count];
+        const glm::vec2 d(b.x - a.x, b.z - a.z);
+        const float l = glm::length(d);
+        return l > 0.0f ? glm::vec2(-d.y, d.x) / l : glm::vec2(0.0f);
     };
+    std::vector<glm::vec2> headings;
+    headings.reserve(count);
+    for (size_t i = 0; i < count; ++i)
+    {
+        const scene_data::SurfPoint &point = stroke.points[i];
+        glm::vec2 h(0.0f);
+        if (point.direction)
+            h = {(*point.direction)[0], (*point.direction)[1]};
+        else
+        {
+            if (stroke.closed || i + 1 < count)
+                h += left(i);
+            if (stroke.closed || i > 0)
+                h += left((i + count - 1) % count);
+            if (const float l = glm::length(h); l > 0.0f)
+                h /= l;
+        }
+        headings.push_back(stroke.flip ? -h : h);
+    }
+    return headings;
+}
+
+// The strokes cut into segments (world metres); strokes with neither surf nor calm water are left out.
+std::vector<Segment> CutStrokes(const scene_data::SurfMap &surf)
+{
+    std::vector<Segment> segments;
     for (const scene_data::SurfStroke &stroke : surf.strokes)
     {
         const float calm = stroke.suppress_waves ? stroke.suppression_distance : 0.0f;
-        const size_t n = stroke.points.size();
-        if (n < 2 || (stroke.strength <= 0.0f && calm <= 0.0f))
+        const size_t count = stroke.points.size();
+        if (count < 2 || (stroke.strength <= 0.0f && calm <= 0.0f))
             continue;
-        const std::vector<glm::vec2> directions = PointDirections(stroke);
-        const size_t first = out.size();
-        const size_t count = stroke.closed ? n : n - 1;
-        float along = 0.0f;
-        for (size_t i = 0; i < count; ++i)
+        const std::vector<glm::vec2> headings = Headings(stroke);
+        const size_t edges = stroke.closed ? count : count - 1;
+        const size_t first = segments.size();
+        float walked = 0.0f;
+        for (size_t i = 0; i < edges; ++i)
         {
-            const size_t j = (i + 1) % n;
+            const size_t j = (i + 1) % count;
             const scene_data::SurfPoint &a = stroke.points[i], &b = stroke.points[j];
-            Segment s;
-            s.p0 = {a.x, a.z};
-            s.p1 = {b.x, b.z};
-            const float length = glm::distance(s.p0, s.p1);
+            Segment seg;
+            seg.from = {a.x, a.z};
+            seg.to = {b.x, b.z};
+            const float length = glm::length(seg.Edge());
             if (length < 0.01f)
                 continue;
-            s.n0 = directions[i];
-            s.n1 = directions[j];
-            s.w0 = a.width;
-            s.w1 = b.width;
-            s.strength = stroke.strength;
-            s.along = along;
-            s.calm = calm;
-            s.mode = ((a.direction || b.direction) ? 2.0f : 0.0f) + (!stroke.closed && i == 0 ? 1.0f : 0.0f);
-            s.end_cap = !stroke.closed && i + 1 == count ? 1.0f : 0.0f;
-            along += length;
-            for (const glm::vec2 p : {s.p0, s.p1})
-            {
-                grow(p);
-                grow(p + s.n0 * std::max(s.w0, s.w1));
-                grow(p + s.n1 * std::max(s.w0, s.w1));
-                grow(p - s.n0 * calm);
-                grow(p - s.n1 * calm);
-            }
-            out.push_back(s);
+            seg.out_from = headings[i];
+            seg.out_to = headings[j];
+            seg.width_from = a.width;
+            seg.width_to = b.width;
+            seg.strength = stroke.strength;
+            seg.start = walked;
+            seg.calm_reach = calm;
+            seg.painted_direction = a.direction.has_value() || b.direction.has_value();
+            seg.open_start = !stroke.closed && i == 0;
+            seg.open_end = !stroke.closed && i + 1 == edges;
+            segments.push_back(seg);
+            walked += length;
         }
-        for (size_t i = first; i < out.size(); ++i)
-            out[i].length = stroke.closed ? 0.0f : along;
+        if (!stroke.closed)
+            for (size_t k = first; k < segments.size(); ++k)
+                segments[k].stroke_length = walked;
     }
-    if (out.empty())
-        return out;
-    // That engine's grid: the bounds' centre, the longer side and 2.5 % more.
-    center = glm::dvec2((low + high) * 0.5f);
-    size = std::max(high.x - low.x, high.y - low.y) * 1.025f + 4.0f;
-    for (Segment &s : out)
-    {
-        s.p0 -= glm::vec2(center);
-        s.p1 -= glm::vec2(center);
-    }
-    return out;
-}
-
-// One texel of the bands and the calm strips (its candidates every segment whose reach covers the
-// texel; positions from the grid's centre).
-void RasterTexel(const std::vector<Segment> &segments, const std::vector<uint32_t> &candidates, glm::vec2 world,
-                 float feather, glm::vec4 &field, glm::vec4 &calm)
-{
-    float nearest = 1e30f, best_inside = -1e30f;
-    bool inside_winner = false;
-    uint32_t winner = 0xffffffffu, calm_winner = 0xffffffffu;
-    field = calm = glm::vec4(0.0f);
-    for (const uint32_t id : candidates)
-    {
-        const Segment &s = segments[id];
-        float t = 0.0f, travel = 0.0f, width = 0.0f;
-        glm::vec2 seaward(0.0f);
-        if (s.calm > 0.0f)
-        {
-            const float reach = s.calm + feather;
-            if (SampleBand(s, world, -s.n0 * reach, -s.n1 * reach, feather, 0.0f, reach, t, travel, width, seaward))
-            {
-                const float inside = std::min(travel, s.calm - travel);
-                if (inside > best_inside || (inside == best_inside && id < calm_winner))
-                {
-                    best_inside = inside;
-                    calm_winner = id;
-                    const glm::vec2 edge = s.p1 - s.p0;
-                    const glm::vec2 normal = glm::normalize(glm::vec2(-edge.y, edge.x));
-                    const float projection = glm::dot(seaward, normal);
-                    const glm::vec2 gradient = std::abs(projection) > 0.01f ? normal / projection : seaward;
-                    calm = glm::vec4(gradient, -glm::dot(s.p0, gradient), s.calm);
-                }
-            }
-        }
-        if (s.strength <= 0.0f)
-            continue;
-        if (s.mode >= 2.0f)
-        {
-            if (!SampleBand(s, world, s.n0 * s.w0, s.n1 * s.w1, feather, feather, 0.0f, t, travel, width, seaward))
-                continue;
-        }
-        else
-        {
-            const glm::vec2 edge = s.p1 - s.p0;
-            const float raw = glm::dot(world - s.p0, edge) / glm::dot(edge, edge);
-            if ((s.mode > 0.5f && raw < 0.0f) || (s.end_cap > 0.5f && raw > 1.0f))
-                continue;
-            t = std::clamp(raw, 0.0f, 1.0f);
-            const glm::vec2 offset = world - (s.p0 + edge * t);
-            seaward = glm::mix(s.n0, s.n1, t);
-            const float normal_length = glm::length(seaward);
-            if (normal_length < 0.0001f)
-                continue;
-            seaward /= normal_length;
-            travel = (glm::dot(offset, seaward) >= 0.0f ? 1.0f : -1.0f) * glm::length(offset);
-            width = s.w0 + (s.w1 - s.w0) * t;
-        }
-        const float d = std::abs(travel);
-        if (travel < -feather || travel > width + feather)
-            continue;
-        const bool inside = travel >= 0.0f && travel < width;
-        if (!inside && inside_winner)
-            continue;
-        if (inside == inside_winner && (d > nearest || (d == nearest && id >= winner)))
-            continue;
-        float weight = s.strength;
-        if (s.length > 0.0f)
-        {
-            const float along = s.along + t * glm::distance(s.p0, s.p1);
-            const float fade = std::min(0.35f * width, 0.15f * s.length);
-            weight *= Smoothstep(0.0f, fade, std::min(along, s.length - along));
-        }
-        if (weight <= 0.0001f)
-            continue;
-        nearest = d;
-        winner = id;
-        inside_winner = inside;
-        // The local wave plane: interpolating planes recovers the travel at any point between texels.
-        const glm::vec2 inward = -seaward / width;
-        const float intercept = travel / width + glm::dot(world, inward);
-        field = glm::vec4(intercept, inward, 1.0f) * weight;
-    }
+    return segments;
 }
 
 // Squared distances (in texels) to the nearest zero of `f` along a line (Felzenszwalb and Huttenlocher 2012).
@@ -328,7 +331,30 @@ Shore::Shore(const scene_data::SurfMap *surf, const SceneLand *land, const std::
     std::vector<Segment> segments;
     if (surf)
     {
-        segments = Segments(*surf, surf_center_, surf_size_);
+        segments = CutStrokes(*surf);
+        if (!segments.empty())
+        {
+            // The grid: a square over everything the bands and strips reach, a little larger so none touches its edge.
+            glm::vec2 lo(std::numeric_limits<float>::max()), hi(std::numeric_limits<float>::lowest());
+            for (const Segment &seg : segments)
+            {
+                const float out = std::max(seg.width_from, seg.width_to);
+                for (const glm::vec2 p : {seg.from, seg.to})
+                    for (const glm::vec2 h : {seg.out_from, seg.out_to})
+                        for (const glm::vec2 q : {p, p + out * h, p - seg.calm_reach * h})
+                        {
+                            lo = glm::min(lo, q);
+                            hi = glm::max(hi, q);
+                        }
+            }
+            surf_center_ = glm::dvec2(0.5f * (lo + hi));
+            surf_size_ = 1.025f * std::max(hi.x - lo.x, hi.y - lo.y) + 4.0f;
+            for (Segment &seg : segments)
+            {
+                seg.from -= glm::vec2(surf_center_);
+                seg.to -= glm::vec2(surf_center_);
+            }
+        }
         profile_ = surf->profile;
         sea_blend_ = surf->profile.sea_blend_percent * 0.01f;
     }
@@ -339,16 +365,16 @@ Shore::Shore(const scene_data::SurfMap *surf, const SceneLand *land, const std::
     {
         const float step = surf_size_ / n;
         const float feather = std::max(0.75f, 1.5f * step);
-        // Candidates per block of 8 x 8 texels, as that engine's work groups gather them.
+        // Each block of 8 x 8 texels lists the segments whose reach overlaps it.
         constexpr int kBlock = 8;
         const int blocks = n / kBlock;
         std::vector<std::vector<uint32_t>> candidates(static_cast<size_t>(blocks) * blocks);
         for (uint32_t id = 0; id < segments.size(); ++id)
         {
-            const Segment &s = segments[id];
-            calm_strips_ = calm_strips_ || s.calm > 0.0f;
-            const float margin = std::max(s.calm, std::max(s.w0, s.w1)) + feather;
-            const glm::vec2 lo = glm::min(s.p0, s.p1) - margin, hi = glm::max(s.p0, s.p1) + margin;
+            const Segment &seg = segments[id];
+            calm_strips_ = calm_strips_ || seg.calm_reach > 0.0f;
+            const float margin = std::max({seg.calm_reach, seg.width_from, seg.width_to}) + feather;
+            const glm::vec2 lo = glm::min(seg.from, seg.to) - margin, hi = glm::max(seg.from, seg.to) + margin;
             const auto block = [&](float v) {
                 return std::clamp(static_cast<int>(std::floor((v + 0.5f * surf_size_) / (step * kBlock))), 0,
                                   blocks - 1);
@@ -360,17 +386,12 @@ Shore::Shore(const scene_data::SurfMap *surf, const SceneLand *land, const std::
         for (int y = 0; y < n; ++y)
             for (int x = 0; x < n; ++x)
             {
-                const glm::vec2 world = glm::vec2(-0.5f * surf_size_) + (glm::vec2(x, y) + 0.5f) * step;
-                glm::vec4 field, calm;
-                RasterTexel(segments, candidates[static_cast<size_t>(y / kBlock) * blocks + x / kBlock], world, feather,
-                            field, calm);
-                float *f = &texels_[(static_cast<size_t>(y) * n + x) * 4];
-                float *c = &texels_[(static_cast<size_t>(n + y) * n + x) * 4];
-                for (int i = 0; i < 4; ++i)
-                {
-                    f[i] = field[i];
-                    c[i] = calm[i];
-                }
+                const glm::vec2 texel = glm::vec2(-0.5f * surf_size_) + (glm::vec2(x, y) + 0.5f) * step;
+                const std::vector<uint32_t> &near = candidates[static_cast<size_t>(y / kBlock) * blocks + x / kBlock];
+                const glm::vec4 band = BandTexel(segments, near, texel, feather);
+                const glm::vec4 calm = CalmTexel(segments, near, texel, feather);
+                std::copy_n(&band[0], 4, &texels_[(static_cast<size_t>(y) * n + x) * 4]);
+                std::copy_n(&calm[0], 4, &texels_[(static_cast<size_t>(n + y) * n + x) * 4]);
             }
     }
     else
@@ -416,8 +437,8 @@ Shore::Shore(const scene_data::SurfMap *surf, const SceneLand *land, const std::
         RasterFloor(*floor, with_land ? 3 : 2);
 }
 
-// That engine's sea floor map: a square over the triangles' extent (widened by 256/255), each texel the height of
-// the highest triangle whose plane covers its centre, coverage 1 there (0 where none does).
+// The sea floor seen from above: a square over the triangles' extent (widened by 256/255), each texel the height of
+// the highest triangle over its centre and a coverage of 1 there (0 where none is).
 void Shore::RasterFloor(const std::vector<glm::vec3> &floor, int block)
 {
     constexpr int n = kGrid;

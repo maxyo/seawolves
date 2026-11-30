@@ -25,9 +25,9 @@ struct SurfBand
 class Shore
 {
   public:
-    // Texels per side of each of the shore's grids (that engine's 512 at texture multiplier 1).
+    // Texels per side of each of the shore's grids.
     static constexpr int kGrid = 512;
-    // The waves keep this share of their height on the painted line (that engine's shader constant).
+    // The waves keep this share of their height on the painted line.
     static constexpr float kFftMinimum = 0.21f;
 
     // `surf` rasterised as one band per stroke segment, the nearest band a
