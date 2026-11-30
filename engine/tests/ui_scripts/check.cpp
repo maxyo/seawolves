@@ -1211,6 +1211,7 @@ TEST_CASE("Caribbean Legend's own reading and exchange windows give the pack scr
     CheckCases("reading", "ship_trait_cl", "ship_trait");
     CheckCases("reading", "card_wages_cl", "card_wages");
     CheckCases("reading", "story_cl", "story");
+    CheckCases("reading", "wardrobe_cl", "wardrobe");
     CheckCases("trade", "trade_exchange_cl", "trade_exchange");
 }
 

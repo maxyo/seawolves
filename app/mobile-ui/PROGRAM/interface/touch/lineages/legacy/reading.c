@@ -6,7 +6,7 @@
 // moment), flags {n<k>: node}, relation, check (a switch beside the answers), and for a window of its own layout lines
 // (its text nodes in order, in place of INFO_TEXT…), pad (the mark its texts start their lines with), facts {node,
 // label: the label's column, the value the next}, answers (its other answer buttons in order) and turn {back, next}
-// (its ‹ › switch). Implements contracts/reading.c.
+// (its ‹ › switch), accept (its accepting button, in place of B_OK / B_OK2). Implements contracts/reading.c.
 
 // The flags' nations, and between two of them the game's relation picture (NationLegend.c GetRelationName): Enemy is
 // war, Friend an alliance, Neutral peace.
@@ -43,9 +43,11 @@ void TouchLegReading_Flags(aref model, aref data, aref out)
 	out.relation = relations.(named);
 }
 
-// The window's answer that accepts (a window shows one of its two OK buttons at a time).
-string TouchLegReading_Accept(aref model)
+// The window's answer that accepts (a window shows one of its two OK buttons at a time; the binding's accept names the
+// button of a window that has its own).
+string TouchLegReading_Accept(aref model, aref data)
 {
+	if (CheckAttribute(data, "accept")) return TouchLegLib_Exit(model, data.accept);
 	return TouchLegLib_Exit(model, "B_OK B_OK2");
 }
 
@@ -105,7 +107,7 @@ void TouchAdpReading_State(aref ui, aref out)
 	}
 	TouchLegReading_Flags(model, data, out);
 	aref answer;
-	string accept = TouchLegReading_Accept(model);
+	string accept = TouchLegReading_Accept(model, data);
 	if (accept != "")
 	{
 		makearef(answer, out.accept);
@@ -149,7 +151,9 @@ void TouchAdpReading_State(aref ui, aref out)
 
 void TouchAdpReading_Accept(aref ui)
 {
-	UiSend(TouchLegReading_Accept(TouchLegLib_Model(ui)), "press", "");
+	aref data;
+	makearef(data, ui.data);
+	UiSend(TouchLegReading_Accept(TouchLegLib_Model(ui), data), "press", "");
 }
 
 void TouchAdpReading_Check(aref ui, bool on)

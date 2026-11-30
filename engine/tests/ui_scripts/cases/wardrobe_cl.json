@@ -1,0 +1,81 @@
+{
+ "$comment": "Caribbean Legend's character_skins window (the cabin wardrobe; fixture game-cl: node ids only; every text a placeholder): its notice and OK, which the game closes.",
+ "fixture": "game-cl",
+ "cases": [
+  {
+   "name": "the wardrobe's notice as a card: its text and its OK, which presses the game's popup button",
+   "capability": "wardrobe",
+   "folder": "reading",
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 1,
+    "screenRevision": 5,
+    "screen": "character_skins",
+    "widgets": [
+     {
+      "node": "FRAME_CONFIRMATION_POPUP",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 29,
+        "imageRevision": 29,
+        "source": {
+         "group": "paper_confirm",
+         "image": "paper",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TEXT_CONFIRMATION_POPUP",
+      "type": "text",
+      "label": "xxx xxxx. xxxx xxx xx xxxxxxxxx xxxx. x xxxx xx xxxxxxx xxxxxx xxxx xxx-xx xxxxx.",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "OK_BUTTON_CONFIRMATION_POPUP",
+      "type": "button",
+      "label": "xx",
+      "index": -1
+     }
+    ]
+   },
+   "events": [
+    [
+     "ok",
+     "click",
+     ""
+    ]
+   ],
+   "props": {
+    "actions": [
+     {
+      "busy": false,
+      "disabled": false,
+      "id": "ok",
+      "label": "xx",
+      "reason": "",
+      "variant": "primary"
+     }
+    ],
+    "icon": "",
+    "mode": "card",
+    "text": "xxx xxxx. xxxx xxx xx xxxxxxxxx xxxx. x xxxx xx xxxxxxx xxxxxx xxxx xxx-xx xxxxx.",
+    "title": ""
+   },
+   "modals": [
+    "card "
+   ],
+   "calls": [
+    "send OK_BUTTON_CONFIRMATION_POPUP press "
+   ]
+  }
+ ]
+}

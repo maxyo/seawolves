@@ -1280,11 +1280,29 @@
           "capability": "message", "interface": "message",
           "nodes": [["INFO_TEXT", "text", true], ["B_OK", "button"]],
           "data": {"title": "", "amount": "", "picture": ""}
+        },
+        {
+          "capability": "wardrobe", "interface": "character_skins",
+          "nodes": [
+            ["MAIN_WINDOW", "*"], ["TEXT_CONFIRMATION_POPUP", "text"], ["OK_BUTTON_CONFIRMATION_POPUP", "button"],
+            ["*_CONFIRMATION_POPUP", "*"]
+          ],
+          "data": {
+            "title": "", "amount": "", "picture": "", "lines": "TEXT_CONFIRMATION_POPUP",
+            "accept": "OK_BUTTON_CONFIRMATION_POPUP"
+          }
         }
       ],
       "screens": [
         {"capability": "lesson", "component": "s-reading", "look": {"mode": "page"}},
         {"capability": "message", "component": "s-reading", "look": {"mode": "page"}},
+        {
+          "capability": "wardrobe", "component": "s-reading",
+          "look": {
+            "mode": "card", "icon": "", "decline": "quiet", "acceptLabel": "", "declineLabel": "", "acceptRefused": "",
+            "declineRefused": "", "aside": false
+          }
+        },
         {"capability": "story", "component": "s-reading", "look": {"mode": "page"}},
         {
           "capability": "ship_trait", "component": "s-reading",

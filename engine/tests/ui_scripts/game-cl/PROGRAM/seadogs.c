@@ -1,7 +1,7 @@
 // A later game of the family as the touch interface's scripts meet it: its windows are its own buttons (the title's
 // commands are nodes of its window). Only what the common readers (lineages/legacy/lib.c) and the set's adapters
 // require of the game, added with them.
-object Interfaces[17];
+object Interfaces[18];
 object GameInterface;
 object Characters[4];
 object PlayerProfile;
@@ -31,6 +31,7 @@ void Main()
 	Interfaces[14].IniFile = "RESOURCE\INI\INTERFACES\salary.ini";
 	Interfaces[15].IniFile = "RESOURCE\INI\INTERFACES\story_frame.ini";
 	Interfaces[16].IniFile = "RESOURCE\INI\INTERFACES\items_exchange.ini";
+	Interfaces[17].IniFile = "RESOURCE\INI\INTERFACES\character_skins.ini";
 	TestItems();
 	TestShip();
 }
