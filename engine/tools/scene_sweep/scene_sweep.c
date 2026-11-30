@@ -129,6 +129,8 @@ string ssKind = "";
 string ssId = "";
 string ssGroup = "";		// locator the hero enters the current location at
 string ssLocator = "";
+string ssDoorFrom = "";		// a shared location is entered through this location's door ssDoor (SceneSweep_FindDoorTo)
+string ssDoor = "";
 int ssEnemyBalls = 0;		// cannons the battle enemy has fired
 int ssAtSeaTime = 0;		// game time at sea while waiting for them
 int ssWindowFrames = 0;		// frames in a row a window of the game stayed up after exitCancel
@@ -149,6 +151,7 @@ void SceneSweep_Begin(string scene)
 	if(split + 1 < strlen(scene)) ssId = strcut(scene, split + 1, strlen(scene) - 1);
 	ssStep = 0;
 	ssViaHome = false;
+	ssDoorFrom = "";
 	ssEnemyBalls = 0;
 	ssAtSeaTime = 0;
 	SceneSweepEvent("begin " + scene);
@@ -779,7 +782,12 @@ bool SceneSweep_InLocation(string id)
 bool SceneSweep_NeedsLand()
 {
 	if(ssKind == "scenario") return false;
-	if(ssKind == "loc" || ssKind == "night" || ssKind == "combat" || ssKind == "surface" || ssKind == "wade" || ssKind == "saveload") return false;
+	// A land scene from the sea: the game's quest reload names its placeholder location as the one the hero comes
+	// from, and entry scripts read that one (a fort asks whether he comes out of its prison); a player comes from land.
+	if(ssKind == "loc" || ssKind == "night" || ssKind == "combat" || ssKind == "surface" || ssKind == "wade" || ssKind == "saveload")
+	{
+		return ssHome != "" && (bSeaActive || SceneSweep_OnMap());
+	}
 	if(ssKind == "map" || ssKind == "storm")
 	{
 		if(SceneSweep_OnMap()) return false;
@@ -1065,6 +1073,12 @@ void SceneSweep_NextStep()
 // the location's model, so a missing one shows only now (the game merely traces it).
 bool SceneSweep_InLocationAtEntry()
 {
+	aref fader;
+	if(ssDoorFrom != "")
+	{
+		if(SceneSweep_InLocation(ssDoorFrom) && !GetEntity(&fader, "fader")) SceneSweep_WalkThroughDoor();
+		return false;
+	}
 	if(!SceneSweep_InLocation(ssId)) return false;
 	int loaded = FindLoadedLocation();
 	if(!CheckAttribute(&Locations[loaded], "locators." + ssGroup + "." + ssLocator))
@@ -1157,7 +1171,51 @@ void SceneSweep_StartLocation(int hour)
 	SceneSweep_Weather(hour);
 	chrDisableReloadToLocation = false;
 	sQuestNameAfterReload = "_";
+	// A location the game shares between towns (MustSetReloadBack: a room, a store house) takes its town, name and
+	// way back from the location the hero comes from as he walks in (ReloadToLocation). Loaded directly it would keep
+	// those of whatever scene came before, or none: the hero walks in through a door that leads there.
+	if(CheckAttribute(&Locations[n], "MustSetReloadBack") && SceneSweep_FindDoorTo(ssId))
+	{
+		if(!DoQuestReloadToLocation(ssDoorFrom, "reload", ssDoor, "")) SceneSweep_Fail("the game refused the reload to " + ssDoorFrom + " " + ssDoor);
+		return;
+	}
 	if(!DoQuestReloadToLocation(ssId, group, locator, "")) SceneSweep_Fail("the game refused the reload to " + group + ":" + locator);
+}
+
+// The first location (not itself a shared one) with a door to `id`: ssDoorFrom, ssDoor; the hero then enters `id` at
+// that door's emerge locator (ssGroup, ssLocator).
+bool SceneSweep_FindDoorTo(string id)
+{
+	aref reloads, door;
+	int i, j;
+	for(i = 0; i < nLocationsNum; i++)
+	{
+		if(!CheckAttribute(&Locations[i], "filespath.models") || CheckAttribute(&Locations[i], "MustSetReloadBack")) continue;
+		if(!CheckAttribute(&Locations[i], "reload")) continue;
+		makearef(reloads, Locations[i].reload);
+		for(j = 0; j < GetAttributesNum(reloads); j++)
+		{
+			door = GetAttributeN(reloads, j);
+			if(!CheckAttribute(door, "go") || !CheckAttribute(door, "name") || !CheckAttribute(door, "emerge")) continue;
+			if(door.go != id) continue;
+			ssDoorFrom = Locations[i].id;
+			ssDoor = door.name;
+			ssGroup = "reload";
+			ssLocator = door.emerge;
+			return true;
+		}
+	}
+	return false;
+}
+
+// The hero stands in ssDoorFrom: he goes through its door ssDoor as a player walking into it does.
+void SceneSweep_WalkThroughDoor()
+{
+	aref reloads;
+	makearef(reloads, Locations[FindLocation(ssDoorFrom)].reload);
+	ssDoorFrom = "";
+	SceneSweepEvent("through the door " + ssDoor);
+	if(Reload(reloads, ssDoor, pchar.location) != 1) SceneSweep_Fail("the game refused the door " + ssDoor);
 }
 
 // The sea login angle ay with which the camera behind the ship looks towards a light at azimuth `az`, `offset`

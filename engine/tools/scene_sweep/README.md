@@ -23,6 +23,12 @@ The fights on a boarding deck are swept only through the game's own boarding (`b
 plain location load lacks what the boarding sets up from the running sea (its weather, the sea moved to the land
 layers, the land interface), so its scripts report weather that was never created and the picture is not the deck's.
 
+A location the game shares between towns (`MustSetReloadBack`: rooms, store houses) takes its town and its way back
+from the location the hero walks in from, so the sweep enters it as a player does: at the first other location with a
+door there, then through that door. A land scene that follows a sea or world map scene first lands where the game
+began, as the player comes ashore: the game's own reload from the sea names a placeholder as the location the hero
+comes from, and the scripts of some locations read it (a fort asks whether he came out of its prison).
+
 The calls that differ between the games' scripts are in small files `run.py` joins into `scene_sweep_game.c`,
 chosen by what the game's scripts define: the main menu's new game (`menu_by_command.c`: `ProcCommand` takes
 "New"; `menu_by_node.c`: the `NEW_GAME` node) and the weather of an hour (`weather_by_name.c`: `SetNextWeather`;
