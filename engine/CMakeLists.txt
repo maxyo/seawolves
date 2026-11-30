@@ -3,9 +3,10 @@ project(storm-engine)
 include("${CMAKE_CURRENT_LIST_DIR}/cmake/StormBuildCache.cmake")
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
-if(NOT ANDROID)
+if(NOT ANDROID AND NOT WIN32)
     message(STATUS "Linux host build of the engine (cmake/host.cmake). Android: "
-        "-DCMAKE_TOOLCHAIN_FILE=cmake/toolchains/android-arm64.cmake (cmake/android.cmake, tools/android/README.md)")
+        "-DCMAKE_TOOLCHAIN_FILE=cmake/toolchains/android-arm64.cmake (cmake/android.cmake, tools/android/README.md); "
+        "Windows: -DCMAKE_TOOLCHAIN_FILE=cmake/toolchains/windows-x86_64.cmake (cmake/windows.cmake, README.md)")
 endif()
 include(StormSetup)
 
@@ -17,6 +18,8 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 
 if(ANDROID)
     include(android)
+elseif(WIN32)
+    include(windows)
 else()
     include(host)
 endif()

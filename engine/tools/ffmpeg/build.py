@@ -9,6 +9,8 @@ change to any of them builds a new prefix. Flags and their reasons: tools/ffmpeg
   python3 tools/ffmpeg/build.py --source <ffmpeg source> --revision <commit> --cache <dir> --target host
   python3 tools/ffmpeg/build.py --source <ffmpeg source> --revision <commit> --cache <dir> --target android-arm64 --ndk <ndk>
   (android-x86_64: the same for emulator debug builds)
+  python3 tools/ffmpeg/build.py --source <ffmpeg source> --revision <commit> --cache <dir> --target windows-x86_64
+  (the mingw-w64 cross compiler, x86_64-w64-mingw32-gcc, on PATH)
 """
 
 import argparse
@@ -76,6 +78,18 @@ TARGETS = {
         '--enable-decoder=vp8_mediacodec,vp9_mediacodec',
         '--extra-ldflags=-Wl,-z,max-page-size=16384',
     ],
+    # The Windows desktop engine, cross-compiled with mingw-w64 (cmake/windows.cmake). Windows' own threads and the
+    # compiler's runtimes linked in: the DLLs need nothing beside them but the system's.
+    'windows-x86_64': [
+        '--enable-cross-compile',
+        '--target-os=mingw32',
+        '--arch=x86_64',
+        '--cross-prefix=x86_64-w64-mingw32-',
+        '--disable-x86asm',
+        '--disable-pthreads',
+        '--enable-w32threads',
+        '--extra-ldflags=-static',
+    ],
 }
 # NDK compiler triple of each Android target.
 TRIPLES = {'android-arm64': 'aarch64-linux-android26', 'android-x86_64': 'x86_64-linux-android26'}
@@ -90,6 +104,9 @@ def launcher():
 def compiler(args):
     if args.target == 'host':
         cc = os.environ.get('CC', 'cc')
+        return [f'--cc={launcher()}{cc}'], cc
+    if args.target == 'windows-x86_64':
+        cc = 'x86_64-w64-mingw32-gcc'
         return [f'--cc={launcher()}{cc}'], cc
     tools = args.ndk.resolve() / 'toolchains/llvm/prebuilt/linux-x86_64/bin'
     triple = TRIPLES[args.target]
@@ -120,7 +137,7 @@ def main():
     source = args.source.resolve()
     if not (source / 'configure').is_file():
         sys.exit(f'Not an FFmpeg source tree: {source}')
-    if args.target != 'host' and not args.ndk:
+    if args.target.startswith('android-') and not args.ndk:
         sys.exit('--ndk is required for Android targets')
     tool_flags, cc = compiler(args)
     flags = COMMON + TARGETS[args.target]
@@ -155,8 +172,9 @@ def build(source, revision, prefix, configure_flags, recorded_flags, jobs):
             if subprocess.run(command, cwd=work, stdout=out, stderr=subprocess.STDOUT).returncode:
                 sys.exit(f'FFmpeg build failed: {" ".join(command[:1])}; see {log}')
     for name in LIBRARIES:
-        if not (prefix / 'lib' / f'lib{name}.so').exists():
-            sys.exit(f'FFmpeg build produced no lib{name}.so; see {log}')
+        library = f'lib{name}.dll.a' if prefix.name.startswith('windows-') else f'lib{name}.so'
+        if not (prefix / 'lib' / library).exists():
+            sys.exit(f'FFmpeg build produced no {library}; see {log}')
     # The configured licence is what ends up in the binaries: refuse anything but LGPL 2.1+.
     if '#define FFMPEG_LICENSE "LGPL version 2.1 or later"' not in (work / 'config.h').read_text():
         sys.exit(f'FFmpeg was not configured as LGPL-2.1-or-later; see {work / "config.h"}')

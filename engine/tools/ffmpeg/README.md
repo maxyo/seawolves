@@ -74,3 +74,14 @@ hosts, so the x86 SIMD paths are off).
 
 `host` adds `--disable-x86asm` (no nasm on the development hosts; the host build only serves
 tests and the desktop development build).
+
+`windows-x86_64` (the Windows desktop engine, cross-compiled with mingw-w64: `x86_64-w64-mingw32-gcc` on `PATH`)
+adds:
+
+```text
+--enable-cross-compile --target-os=mingw32 --arch=x86_64 --cross-prefix=x86_64-w64-mingw32-
+--disable-x86asm --disable-pthreads --enable-w32threads --extra-ldflags=-static
+```
+
+Windows' own threads and the compiler's runtimes linked in: the DLLs (`bin/av*-<major>.dll`, import libraries `lib/lib*.dll.a`) need
+nothing beside them but the system's. No nasm, as for `host`.

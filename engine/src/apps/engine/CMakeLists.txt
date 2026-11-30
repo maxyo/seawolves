@@ -1,5 +1,7 @@
 if(ANDROID)
 set(SYSTEM_DEPS log android)
+elseif(WIN32)
+set(SYSTEM_DEPS "")
 else()
 set(SYSTEM_DEPS "ffi")
 endif()
@@ -26,6 +28,10 @@ STORM_SETUP(
 # The script cache is keyed on the binary's build ID (core compiler.cpp EngineBuildId): always link one.
 target_link_options(engine PRIVATE "-Wl,--build-id=sha1")
 storm_build_stamp(engine WATERMARK)
+if(WIN32)
+    target_sources(engine PRIVATE windows/engine.rc)
+    set_property(SOURCE windows/engine.rc APPEND PROPERTY OBJECT_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/windows/engine.manifest")
+endif()
 
 if(ANDROID)
     set_target_properties(engine PROPERTIES VERSION "" SOVERSION "" LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/game")

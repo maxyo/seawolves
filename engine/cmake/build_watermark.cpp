@@ -3,7 +3,7 @@
 #include "watermark.hpp"
 
 #ifndef STORM_BUILD_WATERMARK_STRING
-#error "The build sets no STORM_BUILD_PLATFORM (cmake/android.cmake, cmake/host.cmake)"
+#error "The build sets no STORM_BUILD_PLATFORM (cmake/android.cmake, cmake/host.cmake, cmake/windows.cmake)"
 #endif
 
 namespace storm

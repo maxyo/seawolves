@@ -39,7 +39,7 @@ if(STORM_TRACY)
 endif()
 if(ANDROID)
     target_link_libraries(bgfx PUBLIC android log EGL GLESv3)
-else()
+elseif(NOT WIN32) # bgfx loads libEGL.dll itself on Windows
     target_link_libraries(bgfx PUBLIC EGL GLESv2)
 endif()
 
