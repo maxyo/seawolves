@@ -537,6 +537,7 @@
   "launcher.result.import_failed": "Impossible de lire les fichiers.",
   "launcher.result.import_recovery_failed": "Impossible de reprendre la dernière installation.",
   "launcher.result.import_archive_unsupported": "Impossible d’ouvrir cette archive. Décompressez-la sur un ordinateur.\n{1}",
+  "launcher.result.import_archive_unsupported_compression": "L’archive est intacte, mais elle est compressée d’une manière que l’appli ne sait pas décompresser (par exemple, un dictionnaire de plus de 64 Mo). Décompressez-la sur un ordinateur et choisissez « Dossier du jeu », ou recompressez-la avec un dictionnaire plus petit.\n{1}",
   "launcher.result.import_archive_encrypted": "Ce chiffrement n’est pas pris en charge.\n{1}",
   "launcher.result.import_archive_damaged": "L’archive est endommagée ou incomplète.\n{1}",
   "launcher.result.import_archive_memory": "Mémoire insuffisante. Fermez d’autres applis ou décompressez l’archive sur un ordinateur.",

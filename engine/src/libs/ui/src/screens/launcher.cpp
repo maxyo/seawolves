@@ -222,6 +222,7 @@ std::span<const LauncherResult> LauncherResults()
         {StringKey("launcher.result.import_failed"), false},
         {StringKey("launcher.result.import_recovery_failed"), false},
         {StringKey("launcher.result.import_archive_unsupported"), true},
+        {StringKey("launcher.result.import_archive_unsupported_compression"), true},
         {StringKey("launcher.result.import_archive_encrypted"), true},
         {StringKey("launcher.result.import_archive_damaged"), true},
         {StringKey("launcher.result.import_archive_memory"), false},

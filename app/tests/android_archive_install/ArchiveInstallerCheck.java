@@ -344,6 +344,14 @@ public final class ArchiveInstallerCheck {
             {
                 discovery(
                         "",
+                        "{\"location\":[\"big.rar\"],\"status\":13,\"error\":\"Declared dictionary size is not supported\",\"missing_volumes\":[]}",
+                        ""),
+                "unsupported_compression",
+                "big.rar: Declared dictionary size is not supported"
+            },
+            {
+                discovery(
+                        "",
                         "{\"location\":[\"game.ace\"],\"status\":2,\"error\":\"u\",\"missing_volumes\":[]},{\"location\":[\"menu.exe\"],\"status\":3,\"error\":\"x\",\"missing_volumes\":[]}",
                         ""),
                 "unsupported",
@@ -473,6 +481,7 @@ public final class ArchiveInstallerCheck {
             {"3", "unsupported"},
             {"5", "damaged"},
             {"6", "limit"},
+            {"13", "unsupported_compression"},
             {"11", "encrypted"},
             {"12", "memory"},
             {"8", "volumes"},

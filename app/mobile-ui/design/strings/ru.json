@@ -537,6 +537,7 @@
   "launcher.result.import_failed": "Не удалось прочитать файлы.",
   "launcher.result.import_recovery_failed": "Прошлую установку не удалось продолжить.",
   "launcher.result.import_archive_unsupported": "Такой архив не открыть. Распакуйте его на компьютере.\n{1}",
+  "launcher.result.import_archive_unsupported_compression": "Архив не повреждён, но упакован так, что приложение не может его распаковать (например, словарь больше 64 МБ). Распакуйте его на компьютере и выберите «Папка с игрой» или упакуйте заново с меньшим словарём.\n{1}",
   "launcher.result.import_archive_encrypted": "Такое шифрование архива не поддерживается.\n{1}",
   "launcher.result.import_archive_damaged": "Архив повреждён или скачан не до конца.\n{1}",
   "launcher.result.import_archive_memory": "Не хватило памяти. Закройте другие приложения или распакуйте архив на компьютере.",

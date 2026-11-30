@@ -40,6 +40,7 @@ public final class ArchiveInstaller {
     /** A failure the user can act on; {@link #reason} selects the explanation, {@link #detail} names files. */
     public static final class Failure extends IOException {
         public static final String UNSUPPORTED = "unsupported",
+                UNSUPPORTED_COMPRESSION = "unsupported_compression",
                 ENCRYPTED = "encrypted",
                 DAMAGED = "damaged",
                 MEMORY = "memory",
@@ -548,6 +549,7 @@ public final class ArchiveInstaller {
         List<String> missing = new ArrayList<>(),
                 unsupported = new ArrayList<>(),
                 damaged = new ArrayList<>(),
+                packed = new ArrayList<>(),
                 deep = new ArrayList<>();
         for (int i = 0; i < issues.length(); i++) {
             JSONObject issue = issues.getJSONObject(i);
@@ -558,6 +560,9 @@ public final class ArchiveInstaller {
                     break;
                 case ArchiveStatus.UNSUPPORTED:
                     unsupported.add(where);
+                    break;
+                case ArchiveStatus.UNSUPPORTED_COMPRESSION:
+                    packed.add(where + ": " + issue.optString("error"));
                     break;
                 case ArchiveStatus.LIMIT:
                     deep.add(where);
@@ -582,6 +587,12 @@ public final class ArchiveInstaller {
         if (!damaged.isEmpty())
             return new Failure(
                     Failure.DAMAGED, join(damaged, "\n"), "Damaged sources: " + damaged, null);
+        if (!packed.isEmpty())
+            return new Failure(
+                    Failure.UNSUPPORTED_COMPRESSION,
+                    join(packed, "\n"),
+                    "Unsupported compression: " + packed,
+                    null);
         if (!unsupported.isEmpty())
             return new Failure(
                     Failure.UNSUPPORTED,
@@ -898,6 +909,12 @@ public final class ArchiveInstaller {
             case ArchiveStatus.UNSUPPORTED_EXECUTABLE:
                 throw new Failure(
                         Failure.UNSUPPORTED, "", "Unsupported archive or installer" + suffix, null);
+            case ArchiveStatus.UNSUPPORTED_COMPRESSION:
+                throw new Failure(
+                        Failure.UNSUPPORTED_COMPRESSION,
+                        detail,
+                        "Archive uses a compression this build cannot unpack" + suffix,
+                        null);
             case ArchiveStatus.ENCRYPTED:
             case ArchiveStatus.ENCRYPTION_UNSUPPORTED:
                 {

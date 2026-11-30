@@ -14,6 +14,7 @@ import tarfile
 import tempfile
 import unittest
 import zipfile
+import zlib
 
 import reader
 
@@ -215,6 +216,32 @@ class Archives(unittest.TestCase):
         data = path.read_bytes()
         path.write_bytes(data[: len(data) // 2])
         self.assertEqual(self.refused(path), 5)
+
+    def rar5(self, dictionary_steps):
+        """One empty stored file in a RAR5 whose compression info declares a dictionary of 128 KiB << steps."""
+
+        def vint(n):
+            out = bytearray()
+            while n >= 0x80:
+                out.append(n & 0x7F | 0x80)
+                n >>= 7
+            return bytes(out + bytes([n]))
+
+        def block(body):
+            sized = vint(len(body)) + body
+            return struct.pack('<I', zlib.crc32(sized)) + sized
+
+        name = b'a.txt'
+        # type, flags (data area), data size, file flags, unpacked size, attributes, compression info, host OS, name length
+        fields = (2, 2, 1, 0, 1, 0, dictionary_steps << 10, 1, len(name))
+        path = self.source / 'big-dictionary.rar'
+        path.write_bytes(b'Rar!\x1a\x07\x01\x00' + block(bytes([1, 0, 0])) + block(b''.join(map(vint, fields)) + name) + b'x')
+        return path
+
+    def test_rar5_dictionary_over_the_limit(self):
+        # Intact, but libarchive refuses a dictionary over 64 MiB with the error text of damaged data.
+        self.assertEqual(self.refused(self.rar5(10)), 13)  # 128 MiB: STORM_ARCHIVE_UNSUPPORTED_COMPRESSION
+        self.assertNotEqual(self.refused(self.rar5(9)), 13)  # 64 MiB is within the limit
 
     def test_zip_crc(self):
         # Discovery reads only the directory of a ZIP: a damaged member is found when it is written.

@@ -537,6 +537,7 @@
   "launcher.result.import_failed": "No se pudieron leer los archivos.",
   "launcher.result.import_recovery_failed": "No se pudo continuar la última instalación.",
   "launcher.result.import_archive_unsupported": "Este archivo comprimido no se puede abrir. Descomprímelo en un ordenador.\n{1}",
+  "launcher.result.import_archive_unsupported_compression": "El archivo está bien, pero está comprimido de una forma que la app no puede descomprimir (por ejemplo, un diccionario de más de 64 MB). Descomprímelo en un ordenador y elige «Carpeta del juego», o vuelve a comprimirlo con un diccionario menor.\n{1}",
   "launcher.result.import_archive_encrypted": "Este cifrado de archivo comprimido no es compatible.\n{1}",
   "launcher.result.import_archive_damaged": "El archivo comprimido está dañado o no se descargó entero.\n{1}",
   "launcher.result.import_archive_memory": "Falta memoria. Cierra otras apps o descomprime el archivo comprimido en un ordenador.",

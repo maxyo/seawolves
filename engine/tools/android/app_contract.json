@@ -127,5 +127,6 @@
   },
   "archive_status": {"OK": 0, "IO": 1, "UNSUPPORTED": 2, "UNSUPPORTED_EXECUTABLE": 3, "ENCRYPTED": 4,
                      "INVALID": 5, "LIMIT": 6, "CANCELLED": 7, "MISSING_VOLUME": 8, "NO_GAME_DATA": 9,
-                     "NO_SPACE": 10, "ENCRYPTION_UNSUPPORTED": 11, "MEMORY": 12}
+                     "NO_SPACE": 10, "ENCRYPTION_UNSUPPORTED": 11, "MEMORY": 12,
+                     "UNSUPPORTED_COMPRESSION": 13}
 }

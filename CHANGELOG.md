@@ -4,6 +4,9 @@
 
 **Русский**
 
+- Импорт архива: целый RAR, упакованный со словарём больше 64 МБ (или способом, которого приложению не хватает: кодек 7z,
+  метод ZIP), больше не называется повреждённым; сообщение говорит, что архив цел, и советует распаковать его на
+  компьютере или упаковать заново с меньшим словарём.
 - Caribbean Legend: при выходе на карту мира и при переходе между берегом и морем картинка загрузки держится до
   конца загрузки; раньше при высокой частоте кадров она пропадала ещё во время затемнения, и игрок видел
   недостроенную сцену или чёрный экран.
@@ -387,6 +390,9 @@
 
 **English**
 
+- Archive import: an intact RAR packed with a dictionary over 64 MB (or in a way the app lacks: a 7z codec, a ZIP method)
+  is no longer called damaged; the message says the archive is fine and suggests unpacking it on a computer or
+  repacking it with a smaller dictionary.
 - Caribbean Legend: entering the world map and going between a shore and the sea keep the loading picture up until
   the load ends; at a high frame rate it went during the fade, and the player saw the scene being built, or black.
 - Caribbean Legend: on the world map the compass draws the sun and the moon by the game's hours of the day, and

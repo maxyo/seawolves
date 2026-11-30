@@ -537,6 +537,7 @@
   "launcher.result.import_failed": "Couldn't read the files.",
   "launcher.result.import_recovery_failed": "Couldn't resume the last install.",
   "launcher.result.import_archive_unsupported": "Can't open this kind of archive. Unpack it on a computer.\n{1}",
+  "launcher.result.import_archive_unsupported_compression": "The archive is fine, but it's packed in a way this app can't unpack (for example, a dictionary over 64 MB). Unpack it on a computer and choose “Game folder”, or repack it with a smaller dictionary.\n{1}",
   "launcher.result.import_archive_encrypted": "This archive's encryption isn't supported.\n{1}",
   "launcher.result.import_archive_damaged": "The archive is damaged or not fully downloaded.\n{1}",
   "launcher.result.import_archive_memory": "Ran out of memory. Close other apps or unpack the archive on a computer.",

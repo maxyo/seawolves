@@ -196,6 +196,28 @@ struct Reader
         checked(archive_read_open1(value));
         opened = true;
     }
+    // An intact archive packed with a setting libarchive cannot unpack (a RAR5 dictionary over 64 MiB, a codec or a
+    // method this build lacks). libarchive reports every one as ARCHIVE_FATAL with ARCHIVE_ERRNO_FILE_FORMAT, the
+    // same as damaged data, so only its message tells them apart; this is the one place that reads it. The phrases
+    // are those of the rar5, rar, 7zip and zip readers of the pinned libarchive.
+    static bool refuses_compression(const std::string &error)
+    {
+        static const char *const phrases[] = {
+            "Declared dictionary size is not supported", // rar5
+            "Compression method not supported",          // rar5
+            "Unsupported filter type",                   // rar5
+            "Unsupported compression method for RAR",    // rar
+            "Parsing filters is unsupported",            // rar
+            "Unsupported filter ",                       // 7z
+            "codec is unsupported",                      // 7z: LZMA, BZ2, ZSTD, DEFLATE
+            "Unsupported form of BCJ2",                  // 7z
+            "Unsupported ZIP compression method",        // zip
+        };
+        for (const char *phrase : phrases)
+            if (error.find(phrase) != std::string::npos)
+                return true;
+        return false;
+    }
     // A libarchive failure, while reading the header of the next entry (entry null) or the data of entry.
     [[noreturn]] void fail(archive_entry *entry = nullptr)
     {
@@ -211,6 +233,8 @@ struct Reader
             throw Failure(decryptable() && archive_errno(value) != ENOTSUP ? STORM_ARCHIVE_ENCRYPTED
                                                                            : STORM_ARCHIVE_ENCRYPTION_UNSUPPORTED,
                           error);
+        if (refuses_compression(error))
+            throw Failure(STORM_ARCHIVE_UNSUPPORTED_COMPRESSION, entry ? error + ": " + previous : error);
         // The data of an entry: the player is told which member is damaged.
         throw Failure(STORM_ARCHIVE_INVALID, entry ? error + ": " + previous : error);
     }
