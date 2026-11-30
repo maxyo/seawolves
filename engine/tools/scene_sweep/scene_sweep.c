@@ -1148,6 +1148,10 @@ void SceneSweep_StartLocation(int hour)
 	// reload only once their LifeDay is over. Hundreds of locations within one game day
 	// would fill the 1200 character slots (NPC_GeneratePhantomCharacter returns -1).
 	AddDataToCurrent(0, 0, 1);
+	// The game frees the ships of the freed phantoms only when the hero leaves land for the sea or the map
+	// (EmptyAllFantomShips); a player passes there between towns, the sweep's land-to-land loads never do, and
+	// after about 250 locations the 900 ship slots are full (CreateBaseShip finds none).
+	EmptyAllFantomShips();
 	SetCharacterGoods(pchar, GOOD_FOOD, 500);	// and the hero restocks, or the crew starves on the way
 	SetCurrentTime(hour, 0);
 	SceneSweep_Weather(hour);
