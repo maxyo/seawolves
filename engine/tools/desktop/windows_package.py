@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Build the Release desktop engine for Windows x86-64 and package it for players: seawolves-<VERSION>-windows-x86_64.zip.
+"""Build the Release desktop engine for Windows x86-64 and package it for players:
+seawolves-<VERSION>-windows-x86_64.zip.
 
     windows_package.py --build-dir DIR --out DIR [--jobs N] [--no-build]
 
@@ -45,9 +46,10 @@ def run(*command, **kwargs):
 
 
 def build(build_dir, jobs):
+    # The configure step builds FFmpeg (cmake/ffmpeg.cmake): it takes the same job count.
     run('cmake', '-S', ENGINE, '-B', build_dir, '-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release',
         f'-DCMAKE_TOOLCHAIN_FILE={ENGINE / "cmake/toolchains/windows-x86_64.cmake"}',
-        f'-DPython3_EXECUTABLE={sys.executable}')
+        f'-DPython3_EXECUTABLE={sys.executable}', env=dict(os.environ, CMAKE_BUILD_PARALLEL_LEVEL=str(jobs)))
     run('cmake', '--build', build_dir, '--parallel', jobs, '--target', 'engine', 'storm_relief_model_files')
 
 

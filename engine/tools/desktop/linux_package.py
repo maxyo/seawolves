@@ -58,8 +58,9 @@ def run(*command, **kwargs):
 
 
 def build(build_dir, jobs):
+    # The configure step builds FFmpeg (cmake/ffmpeg.cmake): it takes the same job count.
     run('cmake', '-S', ENGINE, '-B', build_dir, '-G', 'Ninja', '-DCMAKE_BUILD_TYPE=Release',
-        f'-DPython3_EXECUTABLE={sys.executable}')
+        f'-DPython3_EXECUTABLE={sys.executable}', env=dict(os.environ, CMAKE_BUILD_PARALLEL_LEVEL=str(jobs)))
     # relief_models is not a dependency of the desktop engine (it reads them only when engine.ini names them).
     run('cmake', '--build', build_dir, '--parallel', jobs, '--target', 'engine', 'storm_relief_model_files')
 
