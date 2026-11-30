@@ -11,38 +11,34 @@ namespace storm::sea_ai::rangefinder
 {
 namespace
 {
-constexpr float kBand = 200.0f;
-constexpr float kBandShrink = 0.8f;
-constexpr size_t kMaxVertices = 0x7ff8; // their mesh's vertex budget
+constexpr float kBand = 250.0f;
+constexpr float kBandShrink = 0.75f;
+constexpr size_t kMaxVertices = 0x7ff8; // a 16-bit index range's worth, in whole triangles
 constexpr int kMaxShips = 128;
-constexpr float kFortClusterRadius = 150.0f;
+constexpr float kFortClusterRadius = 160.0f;
 
-// Colours of their chart (ARGB).
-constexpr uint32_t kPlate = 0x70081014;
-constexpr uint32_t kPlateEdge = 0x00081014;
-constexpr uint32_t kShadow = 0x00081014; // the shadow over the dial takes its alpha per vertex
-constexpr uint32_t kTint = 0x268ba9a0;
-constexpr uint32_t kGuide = 0x69c3be9d;
-constexpr uint32_t kGuideLabel = 0xbedcdac3;
-constexpr uint32_t kBase = 0xdce7c27d;
-constexpr uint32_t kMaxRangeArc = 0xbed6aa70;
-constexpr uint32_t kMinRangeArc = 0x96bc876c;
-constexpr uint32_t kLockedCannon = 0x00fff5b4;
-constexpr uint32_t kAim = 0xffffffe6;
-constexpr uint32_t kAimOutline = 0xff1c201c;
-constexpr uint32_t kOwnShip = 0xe6172b30;
-constexpr uint32_t kLight = 0xf0ffe190;
+// The chart's palette (ARGB): a night-blue plate with a pale blue wash and pale grid, brass for the board's base and
+// the own ship's outline, amber for the farthest flight, coral for the nearest.
+constexpr uint32_t kPlate = 0x7a0b1a26;
+constexpr uint32_t kPlateEdge = 0x000b1a26;
+constexpr uint32_t kShadow = 0x000b1a26; // the shadow over the dial takes its alpha per vertex
+constexpr uint32_t kTint = 0x2a6fa0c8;
+constexpr uint32_t kGuide = 0x70d8e4ea;
+constexpr uint32_t kGuideLabel = 0xc8eef3f5;
+constexpr uint32_t kBase = 0xe0f0c060;
+constexpr uint32_t kMaxRangeArc = 0xc8f0a040;
+constexpr uint32_t kMinRangeArc = 0xa0e87858;
+constexpr uint32_t kLockedCannon = 0x00ffd040;
+constexpr uint32_t kAim = 0xfff8f8f0;
+constexpr uint32_t kAimOutline = 0xff14181c;
+constexpr uint32_t kOwnShip = 0xe8203848;
+constexpr uint32_t kLight = 0xf0fff0b0;
+// The forts' fill and outline alpha where they lie well inside the chart.
+constexpr float kFortFill = 90.0f, kFortOutline = 190.0f;
 
-// The own ship's hull outline, bow up, in HUD scale units.
-constexpr std::array<glm::vec2, 9> kHull = {{{0.0f, 18.0f},
-                                             {3.5f, 12.0f},
-                                             {5.5f, 5.0f},
-                                             {5.2f, -6.0f},
-                                             {3.6f, -15.0f},
-                                             {-3.6f, -15.0f},
-                                             {-5.2f, -6.0f},
-                                             {-5.5f, 5.0f},
-                                             {-3.5f, 12.0f}}};
+// The own ship's hull outline, bow up, in HUD scale units: a pointed bow, full shoulders, a square stern.
+constexpr std::array<glm::vec2, 7> kHull = {
+    {{0.0f, 17.0f}, {4.0f, 9.0f}, {5.0f, 0.0f}, {4.4f, -12.0f}, {-4.4f, -12.0f}, {-5.0f, 0.0f}, {-4.0f, 9.0f}}};
 
 uint32_t WithAlpha(uint32_t color, float alpha)
 {
@@ -165,7 +161,7 @@ class Chart
     void ArcSpan(const Arc &arc, float r, float a0, float a1);
 
     void Plate(const std::vector<glm::vec2> &wedge);
-    void DialShadow(const std::vector<glm::vec2> &plate8, const std::vector<glm::vec2> &plate14);
+    void DialShadow(const std::vector<glm::vec2> &inner, const std::vector<glm::vec2> &outer);
     void Ships();
     void Forts();
     void FortFill(ColoredPoint a, ColoredPoint b, ColoredPoint c, uint32_t color, int depth);
@@ -261,15 +257,12 @@ float Chart::Inside(glm::vec2 p) const
     return d;
 }
 
-// Full inside the chart, half at 10 px outside, gone at 14 px.
+// Full from 3 px inside the chart, easing out to nothing at kFadeOut px outside it.
+constexpr float kFadeOut = 12.0f;
 float Chart::Fade(glm::vec2 p) const
 {
-    const float d = Inside(p);
-    if (d < -10.0f)
-        return Clamp01(d * 0.25f + 3.5f) * 0.5f;
-    if (d < 0.0f)
-        return Clamp01(d * 0.1f + 1.0f) * 0.4f + 0.5f;
-    return Clamp01(d * 0.25f) * 0.1f + 0.9f;
+    const float t = Clamp01((Inside(p) + kFadeOut) / (kFadeOut + 3.0f));
+    return t * t * (3.0f - 2.0f * t);
 }
 
 // An arc of distance `d`; one close to an arc added before it fades, as its label does near the aim.
@@ -284,7 +277,7 @@ void Chart::AddArc(float d, uint32_t color, float width, bool dashed, bool label
     arc.width = width;
     arc.dashed = dashed;
     arc.labelled = labelled && in_.fontHeight >= 1;
-    arc.label = {top.x, std::min(top.y, clip_ - s * 6.0f)};
+    arc.label = {top.x, std::min(top.y, clip_ - s * 7.0f)};
     if (arc.labelled)
     {
         arc.text = std::to_string(static_cast<int>(std::round(d)));
@@ -303,28 +296,18 @@ void Chart::AddArc(float d, uint32_t color, float width, bool dashed, bool label
         }
         else
         {
-            lo = s * 2.0f;
-            hi = s * 14.0f;
+            lo = s * 3.0f;
+            hi = s * 16.0f;
         }
         const float gap = std::abs(top.y - (L_.originY - Radius(other.d)));
-        float f;
-        if (gap >= hi)
-        {
-            const float t = Clamp01((gap - hi) * (0.25f / s));
-            f = (0.45f - t * 0.3f) * t * t + 0.85f;
-        }
-        else
-        {
-            const float t = Clamp01((gap - lo) / (hi - lo));
-            f = (2.55f - t * 1.7f) * t * t;
-        }
-        fade = std::min(fade, 1.0f - (1.0f - f) * other.fade);
+        const float t = Clamp01((gap - lo) / (hi - lo));
+        fade = std::min(fade, 1.0f - (1.0f - t * t * (3.0f - 2.0f * t)) * other.fade);
     }
     arc.fade = fade;
     uint32_t label = arc.labelled && color == kGuide ? kGuideLabel : color;
     label = WithAlpha(label, std::round(static_cast<float>(Alpha(label)) * fade));
-    if (arc.labelled && std::abs(aim_.x - arc.label.x) <= s * 4.0f + arc.halfWidth &&
-        std::abs(aim_.y - arc.label.y) <= s * 10.0f)
+    if (arc.labelled && std::abs(aim_.x - arc.label.x) <= s * 5.0f + arc.halfWidth &&
+        std::abs(aim_.y - arc.label.y) <= s * 11.0f)
         label = (label & 0xFFFFFF) | ((label & 0xFE000000) >> 1);
     arc.labelColor = label;
     arc.arcColor = WithAlpha(color, std::round(static_cast<float>(Alpha(color)) * fade));
@@ -346,9 +329,9 @@ void Chart::ArcSpan(const Arc &arc, float r, float a0, float a1)
         }
         return;
     }
-    // dashes of 5 s every 8 s along the arc
-    for (float a = a0; a < a1; a += L_.s * 8.0f / r)
-        Line(AtAngle(arc.d, a), AtAngle(arc.d, std::min(a + L_.s * 5.0f / r, a1)), arc.arcColor, arc.width, true, 1.0f);
+    // dashes of 6 s every 10 s along the arc
+    for (float a = a0; a < a1; a += L_.s * 10.0f / r)
+        Line(AtAngle(arc.d, a), AtAngle(arc.d, std::min(a + L_.s * 6.0f / r, a1)), arc.arcColor, arc.width, true, 1.0f);
 }
 
 // The arc across the wedge, open around its label.
@@ -417,39 +400,39 @@ std::vector<glm::vec2> Grow(const std::vector<glm::vec2> &poly, float by, float 
     return out;
 }
 
-// A dark plate under the wedge with a soft edge from 8 s to 14 s out.
+// A dark plate under the wedge with a soft edge from 6 s to 12 s out.
 void Chart::Plate(const std::vector<glm::vec2> &wedge)
 {
     const float s = L_.s;
-    const auto plate8 = Grow(wedge, s * 8.0f, clip_);
-    const auto plate14 = Grow(wedge, s * 14.0f, clip_);
+    const auto inner = Grow(wedge, s * 6.0f, clip_);
+    const auto outer = Grow(wedge, s * 12.0f, clip_);
     const glm::vec2 centre(L_.x0, clip_);
-    const size_t n = plate8.size();
+    const size_t n = inner.size();
     for (size_t i = 0; i < n; i++)
     {
         const size_t j = (i + 1) % n;
-        Tri(centre, plate8[i], plate8[j], kPlate);
-        Tri({plate8[i], kPlate}, {plate14[i], kPlateEdge}, {plate14[j], kPlateEdge});
-        Tri({plate8[i], kPlate}, {plate14[j], kPlateEdge}, {plate8[j], kPlate});
+        Tri(centre, inner[i], inner[j], kPlate);
+        Tri({inner[i], kPlate}, {outer[i], kPlateEdge}, {outer[j], kPlateEdge});
+        Tri({inner[i], kPlate}, {outer[j], kPlateEdge}, {inner[j], kPlate});
     }
     if (n > 2)
-        DialShadow(plate8, plate14);
+        DialShadow(inner, outer);
 }
 
-// The plate's shadow continued down over the dial: a grid from 6 s over the clip line to the dial's top, shaded by
+// The plate's shadow continued down over the dial: a grid from 5 s over the clip line to the dial's top, shaded by
 // how far inside both the plate's side edges and outside the dial's ellipse each point is.
-void Chart::DialShadow(const std::vector<glm::vec2> &plate8, const std::vector<glm::vec2> &plate14)
+void Chart::DialShadow(const std::vector<glm::vec2> &inner, const std::vector<glm::vec2> &outer)
 {
     const float s = L_.s;
-    const float top = clip_ - s * 6.0f;
-    const size_t n = plate8.size();
+    const float top = clip_ - s * 5.0f;
+    const size_t n = inner.size();
     // the plate's outline runs left base, arc, right base: its first and last edges are the wedge's sides
-    const Plane left = EdgePlane(plate8[0], plate8[1]), right = EdgePlane(plate8[n - 2], plate8[n - 1]);
+    const Plane left = EdgePlane(inner[0], inner[1]), right = EdgePlane(inner[n - 2], inner[n - 1]);
     const auto xAt = [top](glm::vec2 a, glm::vec2 b) {
         const float dy = b.y - a.y;
         return std::abs(dy) > 0.0001f ? (top - a.y) * (b.x - a.x) / dy + a.x : a.x;
     };
-    const float x0 = xAt(plate14[0], plate14[1]), x1 = xAt(plate14[n - 2], plate14[n - 1]);
+    const float x0 = xAt(outer[0], outer[1]), x1 = xAt(outer[n - 2], outer[n - 1]);
     const float spread = std::min(std::max(std::abs(x1 - L_.x0), std::abs(x0 - L_.x0)) / L_.dialHalfW, 1.0f);
     const float bottom = (1.0f - std::sqrt(std::max(1.0f - spread * spread, 0.0f))) * L_.dialHalfH + clip_;
     const int cols = std::clamp(static_cast<int>(std::ceil((x1 - x0) / (s * 2.0f))), 8, 64);
@@ -466,8 +449,8 @@ void Chart::DialShadow(const std::vector<glm::vec2> &plate8, const std::vector<g
                 std::sqrt(ey * ey / (L_.dialHalfH * L_.dialHalfH) + ex * ex / (L_.dialHalfW * L_.dialHalfW)), 0.0001f);
             const float outside = (sum - std::sqrt(sum)) / grad;
             const glm::vec2 p(x, y);
-            const float v = std::min({outside, left.At(p) + s * 6.0f, right.At(p) + s * 6.0f}) / (s * 6.0f);
-            pts.push_back({p, WithAlpha(kShadow, std::round(Clamp01(v) * 112.0f))});
+            const float v = std::min({outside, left.At(p) + s * 5.0f, right.At(p) + s * 5.0f}) / (s * 5.0f);
+            pts.push_back({p, WithAlpha(kShadow, std::round(Clamp01(v) * 120.0f))});
         }
         return pts;
     };
@@ -504,40 +487,40 @@ void Chart::Ships()
         const float forward = glm::dot(heading, in_.axis);
         const float side = heading.x * in_.axis.y - heading.y * in_.axis.x;
         const glm::vec2 dir(side, -forward), across(forward, side);
-        const glm::vec2 base = p - dir * (s * 3.0f);
+        const glm::vec2 base = p - dir * (s * 3.5f);
         const uint32_t color = WithAlpha(ship.color, std::round(fade * 255.0f));
-        Tri(p + dir * (s * 5.0f), base + across * (s * 2.5f), base - across * (s * 2.5f), color);
+        Tri(p + dir * (s * 6.0f), base + across * (s * 3.0f), base - across * (s * 3.0f), color);
         if (++drawn >= kMaxShips)
             break;
     }
 }
 
-// A fort triangle filled at 100 alpha where it lies well inside the chart, faded per corner near its edges, split
-// while large so the fade follows the edge.
+// A fort triangle filled at kFortFill alpha where it lies well inside the chart, faded per corner near its edges,
+// split while large so the fade follows the edge.
 void Chart::FortFill(ColoredPoint a, ColoredPoint b, ColoredPoint c, uint32_t color, int depth)
 {
     bool inside = true;
     for (const auto &plane : planes_)
     {
         const float da = plane.At(a.p), db = plane.At(b.p), dc = plane.At(c.p);
-        if (std::max({da, db, dc}) <= -14.0f)
+        if (std::max({da, db, dc}) <= -kFadeOut)
             return;
-        if (std::min({da, db, dc}) < 4.0f)
+        if (std::min({da, db, dc}) < 3.0f)
             inside = false;
     }
     if (innerRadius_ > 0.0f)
     {
         const glm::vec2 o(L_.x0, L_.originY);
         const float near = std::max({glm::length(a.p - o), glm::length(b.p - o), glm::length(c.p - o)});
-        if (innerRadius_ > 14.0f && near <= innerRadius_ - 14.0f)
+        if (innerRadius_ > kFadeOut && near <= innerRadius_ - kFadeOut)
             return;
         const float far = std::min({glm::length(a.p - o), glm::length(b.p - o), glm::length(c.p - o)});
-        if (far < innerRadius_ + 4.0f)
+        if (far < innerRadius_ + 3.0f)
             inside = false;
     }
     if (inside)
     {
-        const uint32_t full = (color & 0xFFFFFF) | 0x64000000;
+        const uint32_t full = WithAlpha(color, kFortFill);
         Tri(a.p, b.p, c.p, full);
         return;
     }
@@ -551,7 +534,7 @@ void Chart::FortFill(ColoredPoint a, ColoredPoint b, ColoredPoint c, uint32_t co
         FortFill(ab, bc, ca, color, depth + 1);
         return;
     }
-    const auto faded = [&](glm::vec2 p) { return ColoredPoint{p, WithAlpha(color, std::round(Fade(p) * 100.0f))}; };
+    const auto faded = [&](glm::vec2 p) { return ColoredPoint{p, WithAlpha(color, std::round(Fade(p) * kFortFill))}; };
     const ColoredPoint fa = faded(a.p), fb = faded(b.p), fc = faded(c.p);
     if ((fa.color | fb.color | fc.color) & 0xFF000000)
         Tri(fa, fb, fc);
@@ -607,7 +590,7 @@ void Chart::Forts()
             bool outside = false;
             for (const auto &plane : planes_)
                 if (plane.a * (plane.a < 0.0f ? lo.x : hi.x) + plane.b * (plane.b < 0.0f ? lo.y : hi.y) + plane.c <
-                    -(s * 2.5f + 14.0f))
+                    -(s * 2.5f + kFadeOut))
                     outside = true;
             if (outside)
                 continue;
@@ -630,7 +613,7 @@ void Chart::Forts()
                             grown.push_back(p + glm::vec2(dx, dy));
                 hull = Hull(grown);
             }
-            // the outline clipped to 14 px beyond the chart
+            // the outline clipped to kFadeOut px beyond the chart
             std::vector<glm::vec2> shape = hull;
             for (const auto &plane : planes_)
             {
@@ -638,10 +621,10 @@ void Chart::Forts()
                     break;
                 std::vector<glm::vec2> next;
                 glm::vec2 prev = shape.back();
-                float dPrev = plane.At(prev) + 14.0f;
+                float dPrev = plane.At(prev) + kFadeOut;
                 for (const auto &cur : shape)
                 {
-                    const float dCur = plane.At(cur) + 14.0f;
+                    const float dCur = plane.At(cur) + kFadeOut;
                     if ((dPrev >= 0.0f) != (dCur >= 0.0f))
                         next.push_back(prev + (cur - prev) * (dPrev / (dPrev - dCur)));
                     if (dCur >= 0.0f)
@@ -662,7 +645,7 @@ void Chart::Forts()
                 bool gone = false;
                 for (const auto &plane : planes_)
                 {
-                    const float da = plane.At(a) + 14.0f, db = plane.At(b) + 14.0f;
+                    const float da = plane.At(a) + kFadeOut, db = plane.At(b) + kFadeOut;
                     if (da < 0.0f && db < 0.0f)
                     {
                         gone = true;
@@ -685,7 +668,7 @@ void Chart::Forts()
                 {
                     const glm::vec2 p0 = from + span * (static_cast<float>(i) / static_cast<float>(pieces));
                     const glm::vec2 p1 = from + span * (static_cast<float>(i + 1) / static_cast<float>(pieces));
-                    const float alpha = std::round(Fade((p0 + p1) * 0.5f) * 205.0f);
+                    const float alpha = std::round(Fade((p0 + p1) * 0.5f) * kFortOutline);
                     if (alpha > 0.0f)
                         Line(p0, p1, WithAlpha(fort.color, alpha), s, false, 1.0f);
                 }
@@ -695,7 +678,7 @@ void Chart::Forts()
                 const float fade = Fade(*locked);
                 if (fade > 0.0f)
                 {
-                    const float r = s * 1.5f;
+                    const float r = s * 1.75f;
                     const glm::vec2 p = *locked;
                     const uint32_t color = WithAlpha(kLockedCannon, std::round(fade * 255.0f));
                     Tri(p + glm::vec2(0.0f, -r), p + glm::vec2(r, 0.0f), p + glm::vec2(0.0f, r), color);
@@ -707,7 +690,7 @@ void Chart::Forts()
 
 void Chart::AimMark()
 {
-    const float r = L_.s * 4.0f;
+    const float r = L_.s * 3.5f;
     const glm::vec2 top = aim_ + glm::vec2(0.0f, -r), bottom = aim_ + glm::vec2(0.0f, r);
     const glm::vec2 left = aim_ + glm::vec2(-r, 0.0f), right = aim_ + glm::vec2(r, 0.0f);
     Tri(top, right, bottom, kAim);
@@ -739,7 +722,7 @@ void Chart::OwnShip()
         if (std::abs(a.y - clip_) >= 0.01f || std::abs(b.y - clip_) >= 0.01f)
             Line(a, b, kBase, s * 1.25f, true, 1.5f);
     }
-    const float r = s * 1.8f;
+    const float r = s * 2.0f;
     for (int i = 4; i < 8; i++)
     {
         const float a0 = static_cast<float>(i) * std::numbers::pi_v<float> / 4.0f;
@@ -801,7 +784,7 @@ Output Chart::Run()
     OwnShip();
     for (const auto &arc : arcs_)
         if (arc.labelled && Alpha(arc.labelColor) != 0)
-            out_.labels.push_back({arc.text, arc.label.x, arc.label.y - s * 6.0f, arc.labelColor});
+            out_.labels.push_back({arc.text, arc.label.x, arc.label.y - s * 7.0f, arc.labelColor});
     return std::move(out_);
 }
 } // namespace
@@ -822,24 +805,25 @@ Layout MakeLayout(float width, float height, float hudScale, const std::optional
                   const std::optional<glm::vec2> &chargePos, const std::optional<glm::vec2> &chargeSize)
 {
     Layout L;
-    L.s = std::min(width / 1920.0f, height / 1080.0f) * hudScale * 1.2f;
+    L.s = std::min(width / 1920.0f, height / 1080.0f) * hudScale * 1.15f;
     L.x0 = width * 0.5f;
-    L.clipY = height - L.s * 200.0f;
+    L.clipY = height - L.s * 190.0f;
     L.dialHalfW = L.dialHalfH = L.s * 75.0f;
     if (dial && dial->left < dial->right && dial->top < dial->bottom)
     {
+        // The dial's ring fills 11/32 of its picture's half-size either way (the game's CannonsReloadBack).
         L.dialHalfW = (dial->right - dial->left) * 0.34375f;
         L.dialHalfH = (dial->bottom - dial->top) * 0.34375f;
-        L.clipY = (dial->top + dial->bottom) * 0.5f - L.dialHalfH - L.s * 4.0f;
+        L.clipY = (dial->top + dial->bottom) * 0.5f - L.dialHalfH - L.s * 5.0f;
     }
     else if (chargePos && chargeSize && chargeSize->x > 0.0f && chargeSize->y > 0.0f)
     {
         L.dialHalfW = chargeSize->x * 0.34375f;
         L.dialHalfH = chargeSize->y * 0.34375f;
-        L.clipY = chargePos->y - L.dialHalfH - L.s * 4.0f;
+        L.clipY = chargePos->y - L.dialHalfH - L.s * 5.0f;
     }
-    L.pixelsPerMetre = L.s * 0.3f;
-    L.originY = L.clipY + L.pixelsPerMetre * 20.0f;
+    L.pixelsPerMetre = L.s * 0.28f;
+    L.originY = L.clipY + L.pixelsPerMetre * 24.0f;
     return L;
 }
 

@@ -9,14 +9,14 @@
 #include <vector>
 
 // The rangefinder of the newer games' aiming camera: a chart over the cannon dial at the bottom of the sea HUD, the
-// aimed board's fire wedge seen from above with distances compressed (each 200 m band 0.8 of the one before), range
+// aimed board's fire wedge seen from above with distances compressed (each 250 m band 0.75 of the one before), range
 // arcs, the other ships, the forts, the aim and the own ship. Built here as screen-space coloured triangles and
 // labels from plain numbers; AICannonAim gathers the numbers and draws the result.
 namespace storm::sea_ai::rangefinder
 {
-// The chart's distance in metres of a real distance: 200 m bands, each 0.8 of the one before (1000 m at infinity).
+// The chart's distance in metres of a real distance: 250 m bands, each 0.75 of the one before (1000 m at infinity).
 float Compress(float metres);
-// A range rounded up to the 200 m the arcs step by.
+// A range rounded up to the 250 m the arcs step by.
 float RoundUpRange(float metres);
 
 struct Layout
@@ -24,7 +24,7 @@ struct Layout
     float s = 1.0f;                           // the HUD scale everything is sized by
     float x0 = 0.0f;                          // the chart's centre line
     float clipY = 0.0f;                       // nothing is drawn below this line
-    float originY = 0.0f;                     // the board's base, 6 s under the line
+    float originY = 0.0f;                     // the board's base, 6.72 s under the line
     float dialHalfW = 0.0f, dialHalfH = 0.0f; // the dial under the chart: the ellipse the chart's shadow ends at
     float pixelsPerMetre = 0.0f;
 };
@@ -97,6 +97,6 @@ struct Output
 // Empty when the board or the screen gives nothing to chart.
 Output Build(const Input &in);
 
-// Groups of cannons standing within 150 m of each other (the game's fort clusters), as cannon indices.
+// Groups of cannons standing within 160 m of each other (one fort's batteries), as cannon indices.
 std::vector<std::vector<uint32_t>> FortClusters(const std::vector<glm::vec2> &cannons);
 } // namespace storm::sea_ai::rangefinder

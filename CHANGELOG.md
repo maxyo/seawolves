@@ -393,6 +393,9 @@
 - Небо: закат и рассвет считаются по-новому: низкое солнце окрашивает горизонт цветом своего света, прошедшего через
   воздух; в Caribbean Legend сумерки — синева вверху, розовая полоса над горизонтом напротив солнца и послесвечение
   после заката. Днём небо и облака прежние.
+- Caribbean Legend: дальномер прицела у пушек нарисован по-своему: тёмно-синяя карта с бледной сеткой, отметки
+  дальности через 250 м, наибольшая дальность янтарём, ближняя граница коралловым, основание борта и свой корабль
+  латунью.
 
 **English**
 
@@ -789,6 +792,9 @@
 - Sky: sunset and dawn are worked out anew: a low sun tints the horizon in the colour its own light keeps through the
   air; in Caribbean Legend the twilight is blue overhead, a rose band over the horizon opposite the sun and an
   afterglow after sunset. The day sky and the clouds are as before.
+- Caribbean Legend: the cannons' rangefinder chart has a look of its own: a night-blue chart with a pale grid, range
+  marks every 250 m, the farthest flight in amber, the nearest limit in coral, the board's base and the own ship in
+  brass.
 
 ## 1.0.0-alpha.1 — 2026-11-26
 
