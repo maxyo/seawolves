@@ -384,7 +384,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ninja-build ccache g++-mingw-w64-x86-64-posix \
-            gcc-mingw-w64-x86-64-posix binutils-mingw-w64-x86-64
+            gcc-mingw-w64-x86-64-posix binutils-mingw-w64-x86-64 \
+            libx11-dev libgl-dev  # the host shaderc: bgfx.cmake finds X11 and OpenGL on Linux
           sudo update-alternatives --set x86_64-w64-mingw32-gcc /usr/bin/x86_64-w64-mingw32-gcc-posix
           sudo update-alternatives --set x86_64-w64-mingw32-g++ /usr/bin/x86_64-w64-mingw32-g++-posix
       # As the Linux build: the fetched pinned sources and the compiler cache.
