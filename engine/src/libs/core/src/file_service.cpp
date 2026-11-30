@@ -178,14 +178,15 @@ std::vector<std::string> FILE_SERVICE::_GetPathsOrFilenamesByMask(const char *so
 }
 
 template <typename DirIterator>
-std::vector<std::filesystem::path> iter_directory(DirIterator &it, std::error_code &ec, const char *mask,
-                                                  bool getPaths, bool onlyDirs, bool onlyFiles)
+std::vector<std::filesystem::path> iter_directory(const std::filesystem::path &folder, DirIterator &it,
+                                                  std::error_code &ec, const char *mask, bool getPaths, bool onlyDirs,
+                                                  bool onlyFiles)
 {
     std::vector<std::filesystem::path> result;
 
     if (ec)
     {
-        spdlog::warn("Failed to open save folder: {}", ec.message());
+        spdlog::warn("Cannot list folder '{}': {}", folder.string(), ec.message());
         return result;
     }
 
@@ -224,7 +225,7 @@ std::vector<std::filesystem::path> iter_directory(DirIterator &it, std::error_co
 
     if (ec)
     {
-        spdlog::error("Failed to enumerate folder: {}", ec.message());
+        spdlog::error("Failed to enumerate folder '{}': {}", folder.string(), ec.message());
         result.clear();
     }
 
@@ -266,12 +267,12 @@ std::vector<std::filesystem::path> FILE_SERVICE::_GetFsPathsByMask(const char *s
     if (recursive)
     {
         auto it = std::filesystem::recursive_directory_iterator(srcPath, ec);
-        result = iter_directory(it, ec, mask, getPaths, onlyDirs, onlyFiles);
+        result = iter_directory(srcPath, it, ec, mask, getPaths, onlyDirs, onlyFiles);
     }
     else
     {
         auto it = std::filesystem::directory_iterator(srcPath, ec);
-        result = iter_directory(it, ec, mask, getPaths, onlyDirs, onlyFiles);
+        result = iter_directory(srcPath, it, ec, mask, getPaths, onlyDirs, onlyFiles);
     }
     if (saves)
     {
