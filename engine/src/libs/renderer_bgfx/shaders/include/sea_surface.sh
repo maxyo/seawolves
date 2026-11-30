@@ -6,6 +6,8 @@
 #ifndef SEA_SURFACE_SH
 #define SEA_SURFACE_SH
 
+#include "sea_noise.sh"
+
 // The field: the cascades' samples stacked in one RGBA16F texture (dx, h, dz, whitecap foam per texel), read texel by texel at the
 // vertex texture unit, as the skinned draws read their bone palettes (ff_skin.sh). D3DVERTEXTEXTURESAMPLER0.
 SAMPLER2D(s_vtex, 13);
@@ -54,18 +56,10 @@ void seaCascade(vec2 local, vec4 cascade, inout vec3 offset, inout vec3 alongX, 
 #define SEA_SECONDARY_WEIGHT 0.63323779 // 0.45 / |(0.55, 0.45)|
 #define SEA_SECONDARY_MIX 0.45
 
-// The warp noise's value at an integer cell (sea_gpu::warp_hash: the same integer hash).
+// The warp noise's value at an integer cell, in [-1, 1] (sea_gpu::warp_hash: the same integer hash).
 vec2 seaWarpHash(vec2 cell)
 {
-    uvec2 c = uvec2(ivec2(cell));
-    uint seed = (c.x * 1597334677u) ^ (c.y * 3812015801u);
-    uvec2 v = uvec2(seed, seed ^ 0x9e3779b9u);
-    v ^= v >> 16u;
-    v *= 0x7feb352du;
-    v ^= v >> 15u;
-    v *= 0x846ca68bu;
-    v ^= v >> 16u;
-    return vec2(v >> 8u) * (2.0 / 16777215.0) - vec2_splat(1.0);
+    return vec2(seaCellBits(cell)) * (2.0 / 16777215.0) - vec2_splat(1.0);
 }
 
 // The main cascade's two sample coordinates at the still point `local` (sea_gpu::main_sampling_registers in `c9`,
@@ -276,7 +270,7 @@ vec2 seaCrestShape(float phase)
     return vec2(sin(phase) + 0.2 * sin(2.0 * phase - 0.6), cos(phase) + 0.4 * cos(2.0 * phase - 0.6));
 }
 
-// What the pixel shader's surf foam reads at `local` (fs_port_sea2.sc seaShoreFoam): `band` x the band's profile depth
+// What the pixel shader's surf foam reads at `local` (fs_port_sea2.sc seaSurfFoam): `band` x the band's profile depth
 // (metres), y its coverage, zw the shoreward direction; `wave` x the breakers' phase without the clock's whole turns
 // (the pixel shader adds them, 2 pi speed / spacing per second), y their lull, zw the point in metres from the surf
 // map's centre (the foam patterns' place: steady while the mesh's origin moves). Zero outside a band.

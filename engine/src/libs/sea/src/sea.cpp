@@ -1042,7 +1042,7 @@ void SEA::Realize(uint32_t dwDeltaTime)
             const bool shoreFoam = shoreFoam_ && foamPattern_ >= 0;
             if (shoreFoam)
             {
-                // The surf foam (fs_port_sea2.sc seaShoreFoam): its settings, the surf's profile, the clock's turns of
+                // The surf foam (fs_port_sea2.sc seaSurfFoam): its settings, the surf's profile, the clock's turns of
                 // the surf's phase (in double: the shader adds the turn to the vertex's phase), its colour.
                 const storm::scene_data::FftShoreFoam &f = *shoreFoam_;
                 float surfRegisters[sea_gpu::kShoreRegisters][4]{};
