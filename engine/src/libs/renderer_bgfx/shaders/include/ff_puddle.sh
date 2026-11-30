@@ -1,17 +1,19 @@
 // One puddle look for every game (renderer_bgfx README, "Puddles"). Included by ff_wet.sh. A game's puddle meshes
-// give the bed as their mask (fs_ff_pbr.sc); a game without them gets the relief's hollows (ff_wet.sh). Growth,
-// edges and colours are Caribbean Legend's: the water covers the bed where the mask passes a threshold falling from
-// 1 to 0.01 as wetness^0.65 rises, a soaked ring lies just outside it, and both lie over the ground as dark water.
+// give the bed as their mask (fs_ff_pbr.sc); a game without them gets the relief's hollows (ff_wet.sh). Growth, edges
+// and colours follow the puddles of the games that bring puddle meshes: the water covers the bed where the mask passes
+// a level that sinks from 1 to 0.01 as wetness^0.65 rises, a soaked ring lies just outside it, and both lie over the
+// ground as dark water.
 
 // x: the water 0..1, y: the soaked ring 0..1. mask: the bed (1 the deepest, the first to fill); wetness: the pixel's.
 vec2 ffPuddle(float mask, float wetness)
 {
     if (wetness <= 1e-4)
         return vec2_splat(0.0);
-    float threshold = mix(1.0, 0.01, pow(wetness, 0.65));
-    float ring = max(threshold - 0.045, 0.001);
-    float water = smoothstep(threshold, threshold + 0.025, mask);
-    return vec2(water, clamp(smoothstep(ring, ring + 0.025, mask) - water, 0.0, 1.0));
+    // The level the water reaches down the bed, and the soaked ring a little lower.
+    float level = 1.0 - 0.99 * pow(wetness, 0.65);
+    float filled = smoothstep(0.0, 0.025, mask - level);
+    float soaked = smoothstep(0.0, 0.025, mask - max(level - 0.045, 0.001));
+    return vec2(filled, clamp(soaked - filled, 0.0, 1.0));
 }
 
 // What lies over the ground: rgb the colour (linear), a its share. The water is nearly black and covers 70 % of the

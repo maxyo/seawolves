@@ -17,13 +17,14 @@ void main()
     vec2 o = u_fxBloom.xy;
     vec3 c = 0.25 * (tap(v_uv + vec2(-o.x, -o.y)) + tap(v_uv + vec2(o.x, -o.y)) + tap(v_uv + vec2(-o.x, o.y)) + tap(v_uv + o));
 #ifdef FX_GAME_BLOOM
-    // A quadratic knee of width 2 * knee centred on the threshold, then linear above it, on the brightest channel.
+    // The soft-knee threshold on the brightest channel: a quadratic over 2 * knee about the threshold, linear above it
+    // (the quadratic threshold of Unity's open post-processing stack v2, Bloom).
     c = fxExpandLdr(c);
-    float l = max(c.r, max(c.g, c.b));
+    float brightest = max(c.r, max(c.g, c.b));
     float knee = u_fxBloom.w;
-    float soft = clamp(l - (u_fxBloom.z - knee), 0.0, 2.0 * knee);
-    soft = soft * soft * 0.25 / (knee + 0.00001);
-    gl_FragColor = vec4(fxBloomEncode(c * (max(soft, l - u_fxBloom.z) / max(l, 0.00001))), 1.0);
+    float into = clamp(brightest - u_fxBloom.z + knee, 0.0, 2.0 * knee);
+    float kept = max(into * into / (4.0 * knee + 0.00004), brightest - u_fxBloom.z);
+    gl_FragColor = vec4(fxBloomEncode(c * (kept / max(brightest, 0.00001))), 1.0);
 #else
     // Soft-knee threshold on the brightest channel of the scene's own (LDR) colour, so saturated lights
     // (lanterns, a low sun) glow as readily as white ones.
