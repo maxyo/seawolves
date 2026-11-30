@@ -569,6 +569,26 @@ class Discovery(unittest.TestCase):
         self.scratch.mkdir()
         self.assertEqual(self.discover(progress=lambda *a: 1)[0], 7)
 
+    def test_listing_reports_archive_position(self):
+        files = game()
+        files['RESOURCE/big.bin'] = os.urandom(3 << 20)
+        path = self.source / 'big.zip'
+        write_zip(path, files)
+        reports = []
+
+        def record(user, stage, path, done, total, files):
+            if stage == 1:
+                reports.append((done, total))
+            return 0
+
+        self.found(progress=record)
+        size = path.stat().st_size
+        # Each container read starts at 0 and counts toward the archive size; reports before one is open have no total.
+        sized = [(done, total) for done, total in reports if total]
+        self.assertTrue(sized)
+        self.assertTrue(all(total == size and done <= size for done, total in sized), sized)
+        self.assertTrue(any(0 < done < size for done, _ in sized), sized)
+
     def test_scratch_must_be_empty_and_separate(self):
         write_zip(self.source / 'game.zip', game())
         (self.scratch / 'left-over').write_bytes(b'x')

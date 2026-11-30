@@ -81,7 +81,9 @@ void Context::check(const std::string &path)
     if (std::chrono::duration_cast<std::chrono::seconds>(std::chrono::steady_clock::now() - started).count() >=
         static_cast<int64_t>(limits.max_seconds))
         throw Failure(STORM_ARCHIVE_LIMIT, "Extraction time limit exceeded");
-    if (progress && progress(userdata, stage, path.c_str(), total, stage_total, extracted))
+    const bool reading = stage == STORM_ARCHIVE_STAGE_READING;
+    if (progress && progress(userdata, stage, path.c_str(), reading ? read_bytes : total,
+                             reading ? read_total : stage_total, extracted))
         throw Failure(STORM_ARCHIVE_CANCELLED, "Import cancelled");
 }
 void Context::account(uint64_t n, const std::string &path)

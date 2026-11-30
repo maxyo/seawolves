@@ -88,6 +88,9 @@ struct Context
     void *userdata;
     int stage = 0;
     uint64_t stage_total = 0;
+    // The READING stage reports how far the reader is through the container it walks: archive bytes consumed of its
+    // size. Decoded bytes would not move while a solid archive is only listed.
+    uint64_t read_bytes = 0, read_total = 0;
     uint64_t container_input = 0, container_decoded = 0;
     uint64_t written_since_space_check = 0;
     // The game root written (its prefix in the container, "" or ending in '/'): members of other roots are skipped.
@@ -104,6 +107,8 @@ struct Context
     {
         container_input = input_bytes;
         container_decoded = 0;
+        read_bytes = 0;
+        read_total = input_bytes;
     }
     std::string select(const std::string &path);
     int create(const std::string &path);

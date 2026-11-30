@@ -23,7 +23,9 @@ extern "C"
         STORM_ARCHIVE_STAGE_NESTED = 2,  /* writing nested containers to scratch */
         STORM_ARCHIVE_STAGE_INSTALL = 3  /* writing the selected game into staging */
     };
-    /* bytes/total are for the current stage (total 0 when unknown); files counts
+    /* bytes/total are for the current stage (total 0 when unknown); in READING they are the archive bytes consumed
+     * of the size of the container being listed, which moves even while a solid archive is only decoded to be
+     * skipped. files counts
      * created game files. Return nonzero to cancel. Called on the calling thread. */
     typedef int (*storm_archive_stage_progress)(void *, int stage, const char *path, uint64_t bytes, uint64_t total,
                                                 uint64_t files);

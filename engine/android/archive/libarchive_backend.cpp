@@ -90,8 +90,9 @@ struct Reader
     {
         try
         {
-            context->check();
             auto bytes = archive_filter_bytes(a, 0);
+            context->read_bytes = bytes > 0 ? static_cast<uint64_t>(bytes) : 0;
+            context->check();
             if (bytes > 0 && static_cast<uint64_t>(bytes) > context->limits.max_total_bytes)
                 throw Failure(STORM_ARCHIVE_LIMIT, "Decoded archive stream exceeds limit");
             return true;
