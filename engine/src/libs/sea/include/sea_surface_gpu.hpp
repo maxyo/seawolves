@@ -85,7 +85,8 @@ inline double secondary_weight()
     return kSecondaryMix / std::hypot(1.0 - kSecondaryMix, kSecondaryMix);
 }
 
-// The warp noise's value at an integer cell: two numbers in -1..1 from that engine's integer hash.
+// The warp noise's value at an integer cell: two numbers in -1..1 from an integer hash (sea_noise.sh seaCellBits:
+// two odd multipliers, then the lowbias32 mix).
 inline void warp_hash(int64_t cellX, int64_t cellZ, double out[2])
 {
     const auto x = static_cast<uint32_t>(static_cast<int32_t>(cellX));
