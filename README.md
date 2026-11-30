@@ -4,13 +4,15 @@
 
 # Seawolves
 
-Sea Dogs: To Each His Own («Корсары: Каждому своё») on an Android phone, from your own copy of the game.
+Sea Dogs: To Each His Own («Корсары: Каждому своё») and Caribbean Legend on an Android phone and on a computer, from
+your own copy of the game.
 
 Seawolves is an unofficial fan port: a touch interface and a port of the game's open-source engine,
 [Storm Engine](https://github.com/storm-devs/storm-engine). **It contains no game files** — you need your own
 legally obtained copy.
 
-**Status: first public alpha.** The game starts, plays and saves; a full playthrough has not been verified.
+**Status: second public alpha.** The games start, play and save; a full playthrough has not been verified. Caribbean
+Legend support and the desktop builds are new and the least tested.
 Expect bugs and please [report them](#reporting-a-bug).
 
 <p align="center">
@@ -28,14 +30,24 @@ licence ([NOTICE](NOTICE)).</sub>
 
 ## Quick start
 
-1. **Get the game**: version `ver. 1.7.3 (26.11.21) x64`, installed on a computer or as an archive or installer.
+1. **Get the game**: Sea Dogs: To Each His Own version `ver. 1.7.3 (26.11.21) x64` or Caribbean Legend version 2.0,
+   installed on a computer or as an archive or installer.
 2. **Install the app**: download the APK from [Releases](https://github.com/maxyo/seawolves/releases), open it on
    the phone and allow the installation when Android asks.
 3. **Import the game**: start Seawolves, open **Game files** and pick the game's folder, its ZIP, 7z or RAR archive,
    or `setup.exe` together with all its `setup-*.bin` files.
 4. **Play.**
 
-Other game versions start too, but the fixes to the game's scripts are applied only to 1.7.3.
+Other versions of To Each His Own start too, but the fixes to the game's scripts are applied only to 1.7.3. Of
+Caribbean Legend only version 2.0 is supported; saves made by its own engine do not load.
+
+### On a computer
+
+From [Releases](https://github.com/maxyo/seawolves/releases) download the archive for Linux x86-64
+(`seawolves-<version>-linux-x86_64.tar.gz`, needs glibc 2.34 or newer) or Windows x86-64
+(`seawolves-<version>-windows-x86_64.zip`, Windows 10 or 11 and a driver with Vulkan 1.1), unpack it and start it with
+the game's folder: `./seawolves --game <game folder>` on Linux, `engine.exe --game <game folder>` on Windows. The
+game folder is only read; details are in `README.txt` inside the archive.
 
 ## Requirements
 
@@ -47,7 +59,8 @@ Other game versions start too, but the fixes to the game's scripts are applied o
 | Free storage | 15 GB | 20 GB |
 | GPU | mid-range of 2021 or newer | flagship of 2023 or newer |
 
-Played on Galaxy S24, Xiaomi 15 Ultra and Pixel 10 Pro.
+Played on Galaxy S24, Xiaomi 15 Ultra and Pixel 10 Pro. The table is for To Each His Own; Caribbean Legend needs about
+42 GB for the game plus room for caches and is less tested on phones.
 
 <details>
 <summary>GPUs in detail and what was tested</summary>
@@ -92,7 +105,7 @@ apksigner verify --print-certs seawolves-<version>-arm64.apk
 # Signer #1 certificate SHA-256 digest: 31c67a4b0d1471f1e800dc498b07b0c65d5268167bfc7b578fb8dd5f6e7879ea
 ```
 
-Every release is signed with this one key. A build from source is signed with another key, so it cannot update a
+`SHA256SUMS` names the desktop archives too. Every release APK is signed with this one key. A build from source is signed with another key, so it cannot update a
 release and a release cannot update it.
 
 </details>
@@ -103,6 +116,7 @@ release and a release cannot update it.
 - A redesigned interface in Russian, English, German, Spanish, French and Italian.
 - Vulkan or OpenGL ES, three quality presets with an automatic choice, reworked lighting and shadows.
 - The game's videos, autosaves, sending and restoring saves.
+- Caribbean Legend 2.0: its sky, light, weather and sea from the game's own data, touch screens for its windows.
 - Fixes to bugs in the game's own scripts. Pirates on the world map are rarer by default (Settings → Pirates on the
   world map).
 
@@ -116,7 +130,7 @@ Security problems: [SECURITY.md](SECURITY.md).
 
 ## Plans
 
-No dates and no promises: an iOS port, a mod manager, other games of the Sea Dogs series and Caribbean Legend.
+No dates and no promises: an iOS port, a mod manager, other games of the Sea Dogs series.
 
 ## Building
 
