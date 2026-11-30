@@ -25,9 +25,7 @@ layers, the land interface), so its scripts report weather that was never create
 
 A location the game shares between towns (`MustSetReloadBack`: rooms, store houses) takes its town and its way back
 from the location the hero walks in from, so the sweep enters it as a player does: at the first other location with a
-door there, then through that door. A land scene that follows a sea or world map scene first lands where the game
-began, as the player comes ashore: the game's own reload from the sea names a placeholder as the location the hero
-comes from, and the scripts of some locations read it (a fort asks whether he came out of its prison).
+door there, then through that door.
 
 The calls that differ between the games' scripts are in small files `run.py` joins into `scene_sweep_game.c`,
 chosen by what the game's scripts define: the main menu's new game (`menu_by_command.c`: `ProcCommand` takes
@@ -93,7 +91,7 @@ Keep reports out of the repository.
 **Known defects of the game** that the engine reports correctly but cannot fix (we never ship or patch game data or
 scripts) are listed in `../known_game_defects.json`, keyed by the game profile the engine reports at start (`profile`
 in events.log): a script error by its file, line and our message (never the game's script text), any other line by
-its text, each with the scene pattern and the proof; its texture entries are the engine's (the renderer logs no error
+its text, each with its scene pattern (or a list of them) and the proof; its texture entries are the engine's (the renderer logs no error
 for them). A scene whose only problems match its game's entries is reported `KNOWN`. Remove an entry once its cause is
 gone.
 

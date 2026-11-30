@@ -783,12 +783,7 @@ bool SceneSweep_InLocation(string id)
 bool SceneSweep_NeedsLand()
 {
 	if(ssKind == "scenario") return false;
-	// A land scene from the sea: the game's quest reload names its placeholder location as the one the hero comes
-	// from, and entry scripts read that one (a fort asks whether he comes out of its prison); a player comes from land.
-	if(ssKind == "loc" || ssKind == "night" || ssKind == "combat" || ssKind == "surface" || ssKind == "wade" || ssKind == "saveload")
-	{
-		return ssHome != "" && (bSeaActive || SceneSweep_OnMap());
-	}
+	if(ssKind == "loc" || ssKind == "night" || ssKind == "combat" || ssKind == "surface" || ssKind == "wade" || ssKind == "saveload") return false;
 	if(ssKind == "map" || ssKind == "storm")
 	{
 		if(SceneSweep_OnMap()) return false;

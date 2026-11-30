@@ -115,6 +115,11 @@ def known_defect(defect, reason):
     return 'error' in defect and defect['error'] in reason
 
 
+def scene_patterns(defect):
+    """An entry's scene: one shell pattern, or a list of them."""
+    return [defect['scene']] if isinstance(defect['scene'], str) else defect['scene']
+
+
 def classify(scene, reasons, game, defects=KNOWN_DEFECTS):
     """Splits a scene's reasons into (failing, known): a reason is known when an entry of this game (the profile's
     key; None before the engine named it) whose scene pattern matches this scene ("*": any scene, a defect of the
@@ -126,7 +131,7 @@ def classify(scene, reasons, game, defects=KNOWN_DEFECTS):
                 defect
                 for defect in defects
                 if defect['game'] == game
-                and fnmatch.fnmatchcase(scene, defect['scene'])
+                and any(fnmatch.fnmatchcase(scene, pattern) for pattern in scene_patterns(defect))
                 and known_defect(defect, reason)
             ),
             None,

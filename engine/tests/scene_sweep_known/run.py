@@ -35,6 +35,11 @@ def check_script_defects():
     label = 'script error: RUNTIME ERROR in scripts\\utils.c(3455): missed attribute: label'
     assert sweep.status_of('loc:Terrain', [label], 'caribbean_legend') == 'known'
     assert sweep.status_of('loc:SentJons_town', [label], 'caribbean_legend') == 'fail'
+    # An entry with a list of scene patterns is known in each of them only.
+    deck = 'script error: RUNTIME ERROR in weather\\WhrUtils.c(189): assertion failed: x'
+    assert sweep.status_of('loc:Deck_Near_Ship', [deck], 'caribbean_legend') == 'known'
+    assert sweep.status_of('night:Cabin', [deck], 'caribbean_legend') == 'known'
+    assert sweep.status_of('loc:SentJons_town', [deck], 'caribbean_legend') == 'fail'
 
 
 def check_texture_entries_are_the_engines():
