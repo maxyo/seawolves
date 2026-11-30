@@ -68,6 +68,12 @@
 - Картинка Caribbean Legend ещё отличается от оригинала: помещения темнее, растительность светлее и теплее; следов на
   песке, временного сглаживания и затенения в углах (SSAO) пока нет.
 - Трое торговцев Caribbean Legend не появляются из-за ошибки в скриптах самой игры.
+- Caribbean Legend: часть моделей (модели кораблей в портовых управлениях, отдельные предметы в тавернах и борделях)
+  рисуется без текстур, которые игра называет, но не поставляет; в каюте «Мементо» нельзя пользоваться обстановкой;
+  люстра в церквях Сантьяго и Сан-Хуана не светит; не слышен уличный шум, записанный в формате WMA; несколько
+  подземелий ночью почти совсем темны.
+- Caribbean Legend: редкий случайный эпизод в джунглях островов без бухт (например, Провиденсия) может остановить
+  игру с сообщением о зависшем скрипте.
 - Сплошной (solid) архив импортируется заметно дольше, чем распаковывается на компьютере.
 - Полное прохождение ни одной из игр не проверено.
 
@@ -144,6 +150,12 @@ archives:** you need your own legally obtained copy.
 - Caribbean Legend's picture still differs from the original: interiors are darker, vegetation brighter and warmer;
   footprints in the sand, temporal anti-aliasing and ambient occlusion are not there yet.
 - Three of Caribbean Legend's merchants do not appear because of a bug in the game's own scripts.
+- Caribbean Legend: some models (the ship models in port offices, single props in taverns and brothels) are drawn
+  without textures the game names but does not ship; the furniture of the «Memento» cabin cannot be used; the
+  chandelier in the churches of Santiago and San Juan gives no light; street noise stored as WMA is not heard; a few
+  dungeons are almost black at night.
+- Caribbean Legend: a rare random encounter in the jungle of islands without bays (Providence, for one) can stop the
+  game with a message about a hung script.
 - A solid archive takes noticeably longer to import than to unpack on a computer.
 - No full playthrough of either game has been verified.
 
