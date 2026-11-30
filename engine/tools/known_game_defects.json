@@ -427,7 +427,7 @@
     },
     {
       "game": "caribbean_legend",
-      "scene": "loc:Terrain",
+      "scene": "*:Terrain",
       "file": "Program/locations/init/QuestLocations.c (Terrain)",
       "script": "Loc_ai\\LAi_utilites.c",
       "line": 3275,
@@ -439,7 +439,7 @@
     },
     {
       "game": "caribbean_legend",
-      "scene": "loc:Terrain",
+      "scene": "*:Terrain",
       "file": "Program/locations/init/QuestLocations.c (Terrain)",
       "script": "scripts\\utils.c",
       "line": 3455,
@@ -464,24 +464,24 @@
     },
     {
       "game": "caribbean_legend",
-      "scene": "*:Clone_location",
+      "scene": "*:Clone_location*",
       "file": "Program/locations/init/QuestLocations.c",
       "error": "not loaded: the game went back to its main menu",
-      "reason": "Clone_location names the model locations\\farmfield, which Caribbean Legend does not ship; nothing in its scripts enters it as it is. The load fails and the game shows its main menu."
+      "reason": "Clone_location and its copies Clone_location_1, _2 name the model locations\\farmfield, which Caribbean Legend does not ship; nothing in its scripts enters it as it is. The load fails and the game shows its main menu."
     },
     {
       "game": "caribbean_legend",
-      "scene": "*:Clone_location",
+      "scene": "*:Clone_location*",
       "file": "Program/locations/init/QuestLocations.c",
       "error": "was unloaded before its reveal (its load failed)",
-      "reason": "Clone_location names the model locations\\farmfield, which Caribbean Legend does not ship."
+      "reason": "Clone_location and its copies Clone_location_1, _2 name the model locations\\farmfield, which Caribbean Legend does not ship."
     },
     {
       "game": "caribbean_legend",
-      "scene": "*:Clone_location",
+      "scene": "*:Clone_location*",
       "file": "Program/locations/init/QuestLocations.c",
       "error": "missing model: resource\\models\\locations\\farmfield.gm",
-      "reason": "Clone_location names the model locations\\farmfield, which Caribbean Legend does not ship."
+      "reason": "Clone_location and its copies Clone_location_1, _2 name the model locations\\farmfield, which Caribbean Legend does not ship."
     },
     {
       "game": "legacy",
@@ -841,6 +841,321 @@
       "scene": "*"
     },
     {
+      "game": "caribbean_legend",
+      "texture": "a_big",
+      "named_by": "Resource/Models/locations/inside/StoreSmall/StoreSmall_locators.gm",
+      "reason": "Caribbean Legend ships no texture of this name in any folder of Textures (searched by name, every extension).",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "ammo/hat_3_nom.png",
+      "named_by": "Resource/Models/Locations/Inside/ClockTower/ClockTower_props.gm",
+      "reason": "Caribbean Legend ships no texture of this name in any folder of Textures (searched by name, every extension).",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "ammo/hat_3_rma.png",
+      "named_by": "Resource/Models/Locations/Inside/ClockTower/ClockTower_props.gm",
+      "reason": "Caribbean Legend ships no texture of this name in any folder of Textures (searched by name, every extension).",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "buildings/estateoglu1_nom.dds",
+      "named_by": "Resource/Models/object/Residence06.gm",
+      "reason": "Caribbean Legend ships no texture of this name in any folder of Textures (searched by name, every extension).",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "buildings/estateoglu1_rma.dds",
+      "named_by": "Resource/Models/object/Residence06.gm",
+      "reason": "Caribbean Legend ships no texture of this name in any folder of Textures (searched by name, every extension).",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "buildings/flh03_1_portpax_ao.dds",
+      "named_by": "Resource/Models/locations/Town_Maracaibo/Town/Maracaibo.gm and Resource/Models/locations/Town_PortPax/Town/PortPax.gm",
+      "reason": "Caribbean Legend ships no texture of this name in any folder of Textures (searched by name, every extension).",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "buildings/shadow.dds",
+      "named_by": "Resource/Models/locations/Town_Caracas/Town/Caracas.gm and Resource/Models/locations/Town_Curacao/Town/Curacao.gm and Resource/Models/locations/Town_Maracaibo/Town/Maracaibo.gm and Resource/Models/locations/Town_PortoBello/Town/PortoBello.gm and Resource/Models/locations/Town_PuertoRico/Town/SanJuan.gm and Resource/Models/locations/Town_StMartin/Town/StMartin.gm",
+      "reason": "Caribbean Legend ships no texture of this name in any folder of Textures (searched by name, every extension).",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "buildings/sph1_portpax_ao.dds",
+      "named_by": "Resource/Models/locations/Town_PortPax/Town/PortPax.gm",
+      "reason": "Caribbean Legend ships no texture of this name in any folder of Textures (searched by name, every extension).",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "bump_city.dds",
+      "named_by": "Resource/Models/locations/Town_Nevis/Town/Nevis.gm and Resource/Models/locations/Town_PortPax/Town/PortPax_sb.gm",
+      "reason": "Caribbean Legend: named as bump_city.dds, shipped only elsewhere (location/bump_city.dds, buildings/bump_city.dds). The game's texture lookup reads the named path only.",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "caracashn2_ao2",
+      "named_by": "Resource/Models/object/BigHouse22.gm",
+      "reason": "Caribbean Legend ships no texture of this name in any folder of Textures (searched by name, every extension).",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "characters/3per_1.dds",
+      "named_by": "Resource/Models/characters/Lucas.gm",
+      "reason": "Caribbean Legend ships no texture of this name in any folder of Textures (searched by name, every extension).",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "devlin",
+      "named_by": "Resource/Models/locations/Town_PuertoRico/Town/SanJuan.gm",
+      "reason": "Caribbean Legend ships no texture of this name in any folder of Textures (searched by name, every extension).",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "jungle_land_09",
+      "named_by": "Resource/Models/locations/Outside/Jungles/TownExitM/DouExit_dno.gm",
+      "reason": "Caribbean Legend ships no texture of this name in any folder of Textures (searched by name, every extension).",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "kanion_leaf",
+      "named_by": "Resource/Models/Locations/Outside/Canyon/canyon_locators.gm",
+      "reason": "Caribbean Legend ships no texture of this name in any folder of Textures (searched by name, every extension).",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "lighting/*/locations/town_curacao/town/shadow",
+      "named_by": "Resource/Models/Locations/Inside/ClockTower/ClockTower_outside.gm",
+      "reason": "Caribbean Legend ships no Textures/Lighting folder: this model still names a lightmap.",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "loading/inside/commonhut",
+      "named_by": "Program/locations/init (Curacao.c, Cumana.c, laVega.c, Bermudes.c and others)",
+      "reason": "Loading picture the location scripts name; Caribbean Legend does not ship it in Textures/Loading.",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "loading/inside/commonroom_mh9",
+      "named_by": "Program/locations/init (SentMartin.c, Curacao.c, Maracaibo.c)",
+      "reason": "Loading picture the location scripts name; Caribbean Legend does not ship it in Textures/Loading.",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "loading/jonny_load/quest/barbadosplantation_(caiman)",
+      "named_by": "Program/locations/init/QuestLocations.c",
+      "reason": "Loading picture the location scripts name; Caribbean Legend does not ship it in Textures/Loading.",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "location/brothel_installation_platform_nom.dd",
+      "named_by": "Resource/Models/locations/inside/Brothel/Brothel.gm",
+      "reason": "The model's material file names the texture with its last letter cut off ('.dd'); the game ships it as location/brothel_installation_platform_nom.dds. Not found under the named name by the game either.",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "location/brothel_installation_platform_rma.dd",
+      "named_by": "Resource/Models/locations/inside/Brothel/Brothel.gm",
+      "reason": "The model's material file names the texture with its last letter cut off ('.dd'); the game ships it as location/brothel_installation_platform_rma.dds. Not found under the named name by the game either.",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "location_06_1",
+      "named_by": "Resource/Models/locations/inside/SmallResidence/SmallResidence_locators.gm and Resource/Models/locations/inside/pirateresidence/ResP_l.gm and Resource/Models/locations/inside/residence_PKM/ResP_locators_x.gm",
+      "reason": "Caribbean Legend ships no texture of this name in any folder of Textures (searched by name, every extension).",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "portugal_signs",
+      "named_by": "Resource/Models/locations/inside/Tavern09/Tavern09_locators.gm and Resource/Models/locations/inside/tavern09/Tavern09_locators.gm",
+      "reason": "Caribbean Legend ships no texture of this name in any folder of Textures (searched by name, every extension).",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "props/amsterdam_ornament.dds",
+      "named_by": "Resource/Models/locations/inside/PortOffice4/PortOffice_props.gm",
+      "reason": "Caribbean Legend: named as props/amsterdam_ornament.dds, shipped only elsewhere (ships/amsterdam1/hull3/amsterdam_ornament.tga.tx, ships/amsterdam1/hull1/amsterdam_ornament.tga.tx, ships/amsterdam1/hull4/amsterdam_ornament.tga.tx). The game's texture lookup reads the named path only.",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "props/bighouse03_curtain_nom.dds.001",
+      "named_by": "Resource/Models/locations/inside/bedRoom1/bedRoom1_props.gm",
+      "reason": "Caribbean Legend: the material file names it with an exporter's numbered suffix; the file (props/bighouse03_curtain_nom.dds) has none. The game's texture lookup knows only the .tx and .tga endings: not found there either.",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "props/bighouse03_curtain_rma.dds.001",
+      "named_by": "Resource/Models/locations/inside/bedRoom1/bedRoom1_props.gm",
+      "reason": "Caribbean Legend: the material file names it with an exporter's numbered suffix; the file (props/bighouse03_curtain_rma.dds) has none. The game's texture lookup knows only the .tx and .tga endings: not found there either.",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "props/bucket_limewash_originaluv.dds",
+      "named_by": "Resource/Models/object/Bucket_01_lime.gm",
+      "reason": "Caribbean Legend ships no texture of this name in any folder of Textures (searched by name, every extension).",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "props/ladybeth",
+      "named_by": "Resource/Models/Locations/Inside/ClockTower/ClockTower_props.gm and Resource/Models/object/ShipModel_02.gm",
+      "reason": "Caribbean Legend: named as props/ladybeth, shipped only elsewhere (ships/ladybeth1/hull1/ladybeth.tga.tx, worldmap/geometry/ladybeth.dds). The game's texture lookup reads the named path only.",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "props/marketframe_nom.dds.002",
+      "named_by": "Resource/Models/locations/inside/tavern11/Tavern11_props.gm",
+      "reason": "Caribbean Legend: the material file names it with an exporter's numbered suffix; the file (location/marketframe_nom.dds, props/marketframe_nom.dds) has none. The game's texture lookup knows only the .tx and .tga endings: not found there either.",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "props/marketframe_rma.dds.002",
+      "named_by": "Resource/Models/locations/inside/tavern11/Tavern11_props.gm",
+      "reason": "Caribbean Legend: the material file names it with an exporter's numbered suffix; the file (location/marketframe_rma.dds, props/marketframe_rma.dds) has none. The game's texture lookup knows only the .tx and .tga endings: not found there either.",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "props/shipyardbookcase1_2_nom",
+      "named_by": "Resource/Models/locations/inside/PortOffice4/PortOffice_props.gm",
+      "reason": "Caribbean Legend ships no texture of this name in any folder of Textures (searched by name, every extension).",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "props/shipyardbookcase1_2_rma",
+      "named_by": "Resource/Models/locations/inside/PortOffice4/PortOffice_props.gm",
+      "reason": "Caribbean Legend ships no texture of this name in any folder of Textures (searched by name, every extension).",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "props/sn_marsred.dds",
+      "named_by": "Resource/Models/locations/inside/PortOffice4/PortOffice_props.gm",
+      "reason": "Caribbean Legend: named as props/sn_marsred.dds, shipped only elsewhere (ships/1shipstextures/sn_marsred.tga.tx, ships/1shipstextures/sn_marsred.dds, worldmap/geometry/sn_marsred.dds). The game's texture lookup reads the named path only.",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "props/trim_1",
+      "named_by": "Resource/Models/Locations/Inside/ClockTower/ClockTower_props.gm",
+      "reason": "Caribbean Legend: named as props/trim_1, shipped only elsewhere (ships/memento1/hull1/trim_1.tga.tx, ships/memento1/hullq/trim_1.tga.tx, ships/amsterdam1/hull3/trim_1.tga.tx). The game's texture lookup reads the named path only.",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "props/trim_1_1",
+      "named_by": "Resource/Models/Locations/Inside/ClockTower/ClockTower_props.gm",
+      "reason": "Caribbean Legend: named as props/trim_1_1, shipped only elsewhere (ships/galeon_sm1/hull1/trim_1_1.tga.tx, ships/galeon_l1/hull3/trim_1_1.tga.tx, ships/galeon_l1/hull1/trim_1_1.tga.tx). The game's texture lookup reads the named path only.",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "props/virginmary",
+      "named_by": "Resource/Models/Locations/Inside/ClockTower/ClockTower_props.gm and Resource/Models/object/shipmodel_01_no_flags.gm",
+      "reason": "Caribbean Legend: named as props/virginmary, shipped only elsewhere (ships/galeon_sm1/hull1/virginmary.tga.tx, worldmap/geometry/virginmary.dds). The game's texture lookup reads the named path only.",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "res1",
+      "named_by": "Resource/Models/locations/inside/ResBedRoom/bed_l.gm",
+      "reason": "Caribbean Legend ships no texture of this name in any folder of Textures (searched by name, every extension).",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "rsd_1",
+      "named_by": "Resource/Models/locations/inside/BigHouse01/BigHouse01_locators.gm and Resource/Models/locations/inside/BigHouse01_2Door/BigHouse01_2Door_locators.gm and Resource/Models/locations/inside/brothelElite_room2/brothelElite_room2_locators.gm",
+      "reason": "Caribbean Legend ships no texture of this name in any folder of Textures (searched by name, every extension).",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "sh03_envday",
+      "named_by": "Resource/Models/locations/inside/Pirate_House/PirH_w.gm",
+      "reason": "Caribbean Legend ships no texture of this name in any folder of Textures (searched by name, every extension).",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "shadow_rocks",
+      "named_by": "Resource/Models/locations/Outside/Jungles/jungle13/jungle13.gm",
+      "reason": "Caribbean Legend ships no texture of this name in any folder of Textures (searched by name, every extension).",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "shadow_terrain",
+      "named_by": "Resource/Models/locations/Outside/Shores/Lighthouse2/lighthouse2.gm",
+      "reason": "Caribbean Legend ships no texture of this name in any folder of Textures (searched by name, every extension).",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "snd_stairway",
+      "named_by": "Resource/Models/locations/inside/Hut3/Hut3_locators.gm",
+      "reason": "Caribbean Legend ships no texture of this name in any folder of Textures (searched by name, every extension).",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "snd_stone",
+      "named_by": "Resource/Models/locations/inside/Hut3/Hut3_locators.gm and Resource/Models/locations/inside/HutFish/HutFish_locators.gm",
+      "reason": "Caribbean Legend ships no texture of this name in any folder of Textures (searched by name, every extension).",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "wall_c2_1",
+      "named_by": "Resource/Models/Locations/EstateRooms/EstateKitchen/EstateKitchen.gm",
+      "reason": "Caribbean Legend: named as wall_c2_1, shipped only elsewhere (location/wall_c2_1.dds, ships/1shipstextures/wall_c2_1.dds, ships/1shipstextures/wall_c2_1.tga.tx). The game's texture lookup reads the named path only.",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "waterblend",
+      "named_by": "Resource/Models/locations/Outside/Jungles/TownExitM/Waterfall.gm",
+      "reason": "Caribbean Legend ships no texture of this name in any folder of Textures (searched by name, every extension).",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "wd3efe3_4k_albedo.jpg",
+      "named_by": "Resource/Models/object/Jrock_01.gm",
+      "reason": "Caribbean Legend ships no texture of this name in any folder of Textures (searched by name, every extension).",
+      "scene": "*"
+    },
+    {
       "game": "legacy",
       "scene": "*:Terrain",
       "file": "PROGRAM/locations/init/QuestLocations.c (Terrain)",
@@ -1096,6 +1411,243 @@
         "no rAP data"
       ],
       "reason": "Not the game's own defect: a state the sweep carries over. Entering Mine_exit locks the location and starts the bandits' talk two seconds later (Saga_MineBanditsTalk); a player cannot leave before it. The sweep lifts the lock and goes on at once, so the talk starts in the next scene with a speaker who is not there. The sweep takes Mine right after Mine_exit; Mine alone passes."
+    },
+    {
+      "game": "legacy",
+      "scene": "*:*_fort",
+      "file": "PROGRAM/Loc_ai/LAi_utilites.c (CreateFortsNPC) and PROGRAM/quests/quests.c (DoReloadCharacterToLocation)",
+      "script": "Loc_ai\\LAi_utilites.c",
+      "line": 2836,
+      "messages": [
+        "missed attribute: type",
+        "no rAP data"
+      ],
+      "reason": "Not the game's own defect: a state of the sweep. A fort's entry script reads the type of the location the hero came from (to see whether he escaped its prison). Entered by the game's quest reload straight from the sea, that location is the placeholder Locations[0], which has no type. A player comes to a fort from land. Reproduced: wake:orbit-full then loc:Marigo_fort fails; after a land scene it passes."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "*",
+      "file": "Program/scripts/GenQuests.c (the Indian encounter's clean-up)",
+      "script": "scripts\\GenQuests.c",
+      "line": 9166,
+      "messages": [
+        "missed attribute: EncCarib_",
+        "null ap",
+        "no rAP data"
+      ],
+      "reason": "As in the legacy game: stepping into an Indian encounter's detector completes and removes its EncCarib quest, but the next-day clean-up is cancelled only after the talk; a hero who leaves before it gets the clean-up, which reads the removed quest. The sweep enters at the first door, in some caves inside the detector, and a day passes per scene."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "*",
+      "file": "Program/scripts/GenQuests.c (the raiders encounter's clean-up)",
+      "script": "scripts\\GenQuests.c",
+      "line": 9076,
+      "messages": [
+        "missed attribute: EncRaiders_",
+        "null ap",
+        "no rAP data"
+      ],
+      "reason": "The raiders encounter has the same shape as the Indian one: stepping into the detector removes EncRaiders_<location>, and the next-day clean-up reads it unless the encounter was played out."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "*:Location_reserve_*",
+      "file": "Program/scripts/utils.c (SelectQuestShoreLocation) and Program/Loc_ai/loc_encounters",
+      "script": "scripts\\utils.c",
+      "line": 2142,
+      "messages": [
+        "Using reference variable without initializing",
+        "null ap",
+        "no rAP data"
+      ],
+      "reason": "As in the legacy game: a random jungle encounter asks for a shore of the hero's island; the reserve jungles lie outside every island's range of locations, the island lookup gives -1 and the function then uses its island reference without having set it."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "*",
+      "file": "Program/worldmap/worldmap_globals.c (Map_ReleaseQuestEncounter)",
+      "script": "worldmap\\worldmap_globals.c",
+      "line": 165,
+      "messages": [
+        "missed attribute: characterid",
+        "no rAP data"
+      ],
+      "reason": "Releasing a quest encounter deletes only the characterID of matching entries of the queue waiting for the map and leaves the entries; every later release compares the characterID of every entry, the emptied ones included."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "loc:Quest_ShipboardFuneral",
+      "file": "Program/locations/init/QuestLocations.c (Quest_ShipboardFuneral)",
+      "script": "locations\\locations_loader.c",
+      "line": 245,
+      "messages": [
+        "missed attribute: environment",
+        "null ap",
+        "no rAP data"
+      ],
+      "reason": "The funeral deck of a companion quest defines no environment block, which the location loader reads; the quest brings the hero there with its own launch parameters. Our script engine reports the unset attribute; the game's reads it as empty."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "loc:Quest_ShipboardFuneral",
+      "file": "Program/locations/init/QuestLocations.c (Quest_ShipboardFuneral)",
+      "script": "locations\\locations_loader.c",
+      "line": 256,
+      "messages": [
+        "missed attribute: environment",
+        "null ap",
+        "no rAP data"
+      ],
+      "reason": "The funeral deck of a companion quest defines no environment block, which the location loader reads; the quest brings the hero there with its own launch parameters. Our script engine reports the unset attribute; the game's reads it as empty."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "loc:Quest_ShipboardFuneral",
+      "file": "Program/locations/init/QuestLocations.c (Quest_ShipboardFuneral)",
+      "script": "locations\\locations_loader.c",
+      "line": 539,
+      "messages": [
+        "missed attribute: environment",
+        "null ap",
+        "no rAP data"
+      ],
+      "reason": "The funeral deck of a companion quest defines no environment block, which the location loader reads; the quest brings the hero there with its own launch parameters. Our script engine reports the unset attribute; the game's reads it as empty."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "loc:Quest_ShipboardFuneral",
+      "file": "Program/locations/init/QuestLocations.c (Quest_ShipboardFuneral)",
+      "script": "animals.c",
+      "line": 30,
+      "messages": [
+        "missed attribute: environment",
+        "null ap",
+        "no rAP data"
+      ],
+      "reason": "The funeral deck defines no environment block (see the locations_loader.c entries); the animals script reads it too."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": [
+        "*:BOARDING_*",
+        "*:Boarding_*",
+        "*:Cabin*",
+        "*:Deck_*",
+        "*:My_Cabin*"
+      ],
+      "file": "Program/weather/WhrUtils.c and Program/locations/locations_loader.c",
+      "script": "weather\\WhrUtils.c",
+      "line": 189,
+      "messages": [
+        "assertion failed"
+      ],
+      "reason": "Not the game's own defect: a state of the sweep. The loader creates weather only for places that are not boarding places; a ship's deck or cabin gets the sea's weather from the boarding or the ship that brings the hero there. Loaded from land by the sweep it has none, and the game's own assertion that weather exists fires. The decks' fights are swept through boarding:<island>."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "*:OldWorld_*",
+      "file": "Program/locations/init",
+      "error": "missing model: resource\\models\\Locations\\OldWorld\\",
+      "reason": "The game's scripts define the OldWorld locations (Program/locations/init/OldWorld.c), whose models Caribbean Legend does not ship (no Resource/Models/Locations/OldWorld); nothing in its scripts leads there."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "*:OldWorld_*",
+      "file": "Program/locations/init",
+      "error": "not loaded: the game went back to its main menu",
+      "reason": "The game's scripts define the OldWorld locations (Program/locations/init/OldWorld.c), whose models Caribbean Legend does not ship (no Resource/Models/Locations/OldWorld); nothing in its scripts leads there. The load fails and the game shows its main menu."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "*:OldWorld_*",
+      "file": "Program/locations/init",
+      "error": "was unloaded before its reveal (its load failed)",
+      "reason": "The game's scripts define the OldWorld locations (Program/locations/init/OldWorld.c), whose models Caribbean Legend does not ship (no Resource/Models/Locations/OldWorld); nothing in its scripts leads there."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "*:DH_interior",
+      "file": "Program/locations/init",
+      "error": "missing model: resource\\models\\locations\\inside\\DH_interior\\",
+      "reason": "The game's scripts define DH_interior (Program/locations/init/PuertoRico.c), whose model the game does not ship; its door in San Juan is marked for beta testing only and closed to players."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "*:DH_interior",
+      "file": "Program/locations/init",
+      "error": "not loaded: the game went back to its main menu",
+      "reason": "The game's scripts define DH_interior (Program/locations/init/PuertoRico.c), whose model the game does not ship; its door in San Juan is marked for beta testing only and closed to players. The load fails and the game shows its main menu."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "*:DH_interior",
+      "file": "Program/locations/init",
+      "error": "was unloaded before its reveal (its load failed)",
+      "reason": "The game's scripts define DH_interior (Program/locations/init/PuertoRico.c), whose model the game does not ship; its door in San Juan is marked for beta testing only and closed to players."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "*:Farmacia",
+      "file": "Program/locations/init",
+      "error": "missing model: resource\\models\\locations\\inside\\Farmacia1\\",
+      "reason": "The game's scripts define Farmacia (Program/locations/init/Curacao.c), whose model the game does not ship; both its doors in Villemstad are disabled."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "*:Farmacia",
+      "file": "Program/locations/init",
+      "error": "not loaded: the game went back to its main menu",
+      "reason": "The game's scripts define Farmacia (Program/locations/init/Curacao.c), whose model the game does not ship; both its doors in Villemstad are disabled. The load fails and the game shows its main menu."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "*:Farmacia",
+      "file": "Program/locations/init",
+      "error": "was unloaded before its reveal (its load failed)",
+      "reason": "The game's scripts define Farmacia (Program/locations/init/Curacao.c), whose model the game does not ship; both its doors in Villemstad are disabled."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "loc:SanAndres_town",
+      "file": "Program/locations/init/Providence.c",
+      "error": "missing model: resource\\models\\locations\\Town_SanAndres\\Town\\SanAndres_jump_patch.gm",
+      "reason": "The hidden colony's town names a jump patch model the game does not ship (as in the legacy game)."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "*",
+      "file": "Resource/Models/Islands/Antigua/Antigua.foliage and Resource/Models/Locations/Town_PuertoRico/Town/Town.foliage",
+      "error": "foliage: resource\\models\\foliage/oak_",
+      "reason": "These foliage files place trees of the kinds oak_cl1..3, oak_cl6 and oak_desktop_field; Resource/Models/Foliage ships no oak tree at all (other kinds, e.g. Mahogany_CL1, are shipped). Those trees are drawn by no engine."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "*",
+      "file": "Resource/Models/Locations (sound locators) and Program/sound.c",
+      "error": "Audio load/play failed 'Resource/Sounds/fireplac'",
+      "reason": "Program/sound.c plays, for each locator of a location's sound group, the alias named by the locator's name without its last two characters; these locators are misspelt (a fireplace or torch locator with a typo or a short number), so the alias asked for exists in neither sound_alias.ini nor Resource/Sounds, in any letter case."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "*",
+      "file": "Resource/Models/Locations (sound locators) and Program/sound.c",
+      "error": "Audio load/play failed 'Resource/Sounds/totch'",
+      "reason": "Program/sound.c plays, for each locator of a location's sound group, the alias named by the locator's name without its last two characters; these locators are misspelt (a fireplace or torch locator with a typo or a short number), so the alias asked for exists in neither sound_alias.ini nor Resource/Sounds, in any letter case."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "loc:Cumana_town",
+      "file": "Resource/Models/Locations/Town_Cumana/Town/Cumana_object.gm",
+      "error": "of 'locations\\town_cumana\\town\\cumana_object' has the id",
+      "reason": "Cumana's object container repeats locator names inside a group (Oak_02, Palm_01, Palm_03: l1, l2, ... twice), so two placements get the same id; the game's own engine also logs a duplicate locator name in a group and skips it."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "*",
+      "file": "Resource/Models/Locations/Town_PortSpein (market object container); Resource/INI/location_objects.json",
+      "error": "group 'Market_01_Empty' is not in location_objects.json",
+      "reason": "The market container places locators of the group Market_01_Empty, which the game's object library does not define (it has Market_01). The game's own engine reports a group missing from the library and places nothing there."
     }
   ]
 }
