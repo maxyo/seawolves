@@ -1,10 +1,10 @@
 # Changelog / Список изменений
 
-## 1.0.0-beta.1 — unreleased
+## 1.0.0-alpha.2 — unreleased
 
 **Русский**
 
-Первая бета Seawolves. Кроме «Корсаров: Каждому своё» 1.7.3 теперь запускается Caribbean Legend 2.0, а кроме Android
+Вторая альфа Seawolves. Кроме «Корсаров: Каждому своё» 1.7.3 теперь запускается Caribbean Legend 2.0, а кроме Android
 появились сборки для компьютера: Linux и Windows (x86-64). **Файлов игр нет ни в приложении, ни в архивах:** нужна
 своя легально полученная копия.
 
@@ -51,8 +51,8 @@
 
 ### Компьютер: Linux и Windows
 
-- Сборки для Linux x86-64 (`seawolves-1.0.0-beta.1-linux-x86_64.tar.gz`; нужны glibc 2.34 или новее: Ubuntu 22.04,
-  Debian 12, Fedora 35, SteamOS 3 и новее) и Windows x86-64 (`seawolves-1.0.0-beta.1-windows-x86_64.zip`).
+- Сборки для Linux x86-64 (`seawolves-1.0.0-alpha.2-linux-x86_64.tar.gz`; нужны glibc 2.34 или новее: Ubuntu 22.04,
+  Debian 12, Fedora 35, SteamOS 3 и новее) и Windows x86-64 (`seawolves-1.0.0-alpha.2-windows-x86_64.zip`).
   Игра идёт со своим интерфейсом, клавиатурой и мышью; запуск: `seawolves --game <папка игры>`.
 - Графика на компьютере — отдельная настройка каждого эффекта, по умолчанию полное качество; в «Каждому своё» список
   открывает флажок «Графика движка» на экране настроек игры.
@@ -76,7 +76,7 @@
 
 **English**
 
-The first beta of Seawolves. Besides Sea Dogs: To Each His Own 1.7.3 it now runs Caribbean Legend 2.0, and besides
+The second alpha of Seawolves. Besides Sea Dogs: To Each His Own 1.7.3 it now runs Caribbean Legend 2.0, and besides
 Android there are desktop builds for Linux and Windows (x86-64). **No game files are included in the app or the
 archives:** you need your own legally obtained copy.
 
@@ -127,8 +127,8 @@ archives:** you need your own legally obtained copy.
 
 ### Desktop: Linux and Windows
 
-- Builds for Linux x86-64 (`seawolves-1.0.0-beta.1-linux-x86_64.tar.gz`; needs glibc 2.34 or newer: Ubuntu 22.04,
-  Debian 12, Fedora 35, SteamOS 3 and newer) and Windows x86-64 (`seawolves-1.0.0-beta.1-windows-x86_64.zip`). The game
+- Builds for Linux x86-64 (`seawolves-1.0.0-alpha.2-linux-x86_64.tar.gz`; needs glibc 2.34 or newer: Ubuntu 22.04,
+  Debian 12, Fedora 35, SteamOS 3 and newer) and Windows x86-64 (`seawolves-1.0.0-alpha.2-windows-x86_64.zip`). The game
   runs with its own interface, keyboard and mouse; start it with `seawolves --game <game folder>`.
 - Desktop graphics are an option per effect, full quality by default; in To Each His Own the «Графика движка» check
   box on the game's options screen lists them.
