@@ -1,0 +1,334 @@
+RAR5: unpack dictionaries up to 1 GiB, within the memory the caller allows.
+
+libarchive 3.8.10 (and its later releases) refuses a RAR5 dictionary over 64 MiB, although the format declares
+up to 1 GiB (128 KiB << 13). Everything that depends on the window size was read for 128 MiB .. 1 GiB: indexes
+are masked int64/ssize_t/uint64 on 64-bit builds, the filters take offsets below 4 GiB. What was not sound is
+fixed here:
+
+- The match distance was an int (dist_cache too) that wrapped before its overflow check; it is int64_t now and
+  copy_string() refuses a distance beyond the window (the cache keeps distances across files).
+- init_unpack() allocated a second window-sized buffer for filter output that run_filter() frees before its
+  first use, because it allocates the block it needs (at most 4 MiB, parse_filter): twice the memory for nothing,
+  1 GiB more at the largest dictionary. It is not allocated any more.
+- The growth of a solid archive's window (realloc) left the new part uninitialised (upstream master fixes it in
+  c6174543 and 9b3af41e, which also keep the old data; this patch zeroes the new part) and ran too when
+  init_unpack() replaced the buffers at once.
+- The header checks run before any allocation: an exponent above 1 GiB, bits 14 and up of the compression
+  information (RAR 7's larger and fractional dictionaries) and a compression version other than 0 for compressed
+  data are refused; libarchive decoded those as version 0, that is, produced wrong data.
+- The option "window-memory" (archive_read_set_format_option(a, "rar5", "window-memory", "<bytes>")) is what the
+  caller allows the window of one file; the default is the 64 MiB dictionary of before. A larger dictionary is
+  refused at the header with the memory it needs and the memory allowed.
+Refusals keep the text "Declared dictionary size is not supported" / "Compression method not supported".
+
+diff --git a/libarchive/archive_read_support_format_rar5.c b/libarchive/archive_read_support_format_rar5.c
+--- a/libarchive/archive_read_support_format_rar5.c
++++ b/libarchive/archive_read_support_format_rar5.c
+@@ -85,6 +85,13 @@
+ };
+ static const size_t g_unpack_window_size = 0x20000;
+ 
++/* The largest dictionary the RAR5 header can declare (128 KiB << 13). */
++#define MAX_WINDOW_SIZE ((uint64_t) 1 << 30)
++
++/* The window memory allowed when the caller sets no "window-memory" option:
++ * a 64 MiB dictionary, the largest this reader accepted before. */
++#define DEFAULT_WINDOW_MEMORY ((uint64_t) 64 << 20)
++
+ /* Bid returned when the RAR5 signature is found at offset 0.  Bidders
+  * conventionally return the number of bits they verified, so an exact
+  * match of the 8-byte signature bids 64 (like the ar and warc readers
+@@ -236,9 +243,11 @@
+ 	int flags;                   /* Uncompression flags. */
+ 	int method;                  /* Uncompression algorithm method. */
+ 	int version;                 /* Uncompression algorithm version. */
+-	ssize_t window_size;         /* Size of window_buf. */
++	ssize_t window_size;         /* Size of window_buf in use. */
+ 	uint8_t* window_buf;         /* Circular buffer used during
+ 	                                decompression. */
++	size_t window_buf_size;      /* Allocated size of window_buf; can
++	                                exceed window_size. */
+ 	uint8_t* filtered_buf;       /* Buffer used when applying filters. */
+ 	const uint8_t* block_buf;    /* Buffer used when merging blocks. */
+ 	ssize_t window_mask;         /* Convenience field; window_size - 1. */
+@@ -277,7 +286,7 @@
+ 	ssize_t last_block_length;   /* Used for sanity checking. */
+ 
+ 	/* Distance cache used during lzss uncompression. */
+-	int dist_cache[4];
++	int64_t dist_cache[4];
+ 
+ 	/* Data buffer stack. */
+ 	struct data_ready dready[2];
+@@ -333,6 +342,9 @@
+ struct rar5 {
+ 	int header_initialized;
+ 
++	/* Bytes unpacking may allocate for the window of one file. */
++	uint64_t window_memory;
++
+ 	/* Set to 1 if current file is positioned AFTER the magic value
+ 	 * of the archive file. This is used in header reading functions. */
+ 	int skipped_magic;
+@@ -837,8 +849,8 @@
+ 	return ARCHIVE_OK;
+ }
+ 
+-static void dist_cache_push(struct rar5 *rar5, int value) {
+-	int* q = rar5->cstate.dist_cache;
++static void dist_cache_push(struct rar5 *rar5, int64_t value) {
++	int64_t* q = rar5->cstate.dist_cache;
+ 
+ 	q[3] = q[2];
+ 	q[2] = q[1];
+@@ -846,9 +858,10 @@
+ 	q[0] = value;
+ }
+ 
+-static int dist_cache_touch(struct rar5 *rar5, int idx) {
+-	int* q = rar5->cstate.dist_cache;
+-	int i, dist = q[idx];
++static int64_t dist_cache_touch(struct rar5 *rar5, int idx) {
++	int64_t* q = rar5->cstate.dist_cache;
++	int64_t dist = q[idx];
++	int i;
+ 
+ 	for(i = idx; i > 0; i--)
+ 		q[i] = q[i - 1];
+@@ -1217,15 +1230,36 @@
+ 	return -1;
+ }
+ 
++/* "window-memory": the bytes unpacking may allocate for the window of one
++ * file (decimal), set by the caller that knows what its host can give. */
+ static int rar5_options(struct archive_read *a, const char *key,
+     const char *val) {
+-	(void) a;
+-	(void) key;
+-	(void) val;
++	struct rar5 *rar5 = a->format->data;
+ 
+-	/* No options supported in this version. Return the ARCHIVE_WARN code
+-	 * to signal the options supervisor that the unpacker didn't handle
+-	 * setting this option. */
++	if(strcmp(key, "window-memory") == 0) {
++		unsigned long long bytes;
++		char *end;
++
++		if(val == NULL || *val < '0' || *val > '9') {
++			archive_set_error(&a->archive, EINVAL,
++			    "rar5: window-memory is not a number of bytes");
++			return ARCHIVE_FATAL;
++		}
++
++		errno = 0;
++		bytes = strtoull(val, &end, 10);
++		if(*end != '\0' || errno == ERANGE) {
++			archive_set_error(&a->archive, EINVAL,
++			    "rar5: window-memory is not a number of bytes");
++			return ARCHIVE_FATAL;
++		}
++
++		rar5->window_memory = bytes;
++		return ARCHIVE_OK;
++	}
++
++	/* Return the ARCHIVE_WARN code to signal the options supervisor that
++	 * the unpacker didn't handle setting this option. */
+ 
+ 	return ARCHIVE_WARN;
+ }
+@@ -1823,6 +1857,21 @@
+ 	return ARCHIVE_OK;
+ }
+ 
++/* The memory unpacking a file with this window allocates at once: the window,
++ * and while the window of a solid archive grows in place the old one too. */
++static uint64_t window_memory_needed(const struct rar5 *rar5,
++    uint64_t window_size)
++{
++	if(rar5->main.solid && rar5->cstate.window_buf) {
++		if(rar5->cstate.window_buf_size >= window_size)
++			return 0;
++
++		return window_size + rar5->cstate.window_buf_size;
++	}
++
++	return window_size;
++}
++
+ static int process_head_file(struct archive_read* a, struct rar5 *rar5,
+     struct archive_entry* entry, size_t block_flags)
+ {
+@@ -1952,7 +2001,7 @@
+ 	c_method = (int) (compression_info >> 7) & 0x7;
+ 	c_version = (int) (compression_info & 0x3f);
+ 
+-	/* RAR5 seems to limit the dictionary size to 64MB. */
++	/* Bits 10..13 declare the dictionary as 128 KiB << n. */
+ 	window_size = (rar5->file.dir > 0) ?
+ 		0 :
+ 		g_unpack_window_size << ((compression_info >> 10) & 15);
+@@ -1972,16 +2021,50 @@
+ 		return ARCHIVE_FATAL;
+ 	}
+ 
++	/* Bits 14 and up (the RAR 7 extension: larger and fractional
++	 * dictionaries) and a compression version other than 0 are not
++	 * implemented; decoding them as version 0 gives wrong data. */
++	if(rar5->file.dir == 0 && (compression_info >> 14) != 0) {
++		archive_set_error(&a->archive, ARCHIVE_ERRNO_FILE_FORMAT,
++		    "Declared dictionary size is not supported: "
++		    "extended dictionary size");
++		return ARCHIVE_FATAL;
++	}
++
++	if(rar5->file.dir == 0 && c_method != 0 && c_version != 0) {
++		archive_set_error(&a->archive, ARCHIVE_ERRNO_FILE_FORMAT,
++		    "Compression method not supported: "
++		    "compression version %d", c_version);
++		return ARCHIVE_FATAL;
++	}
++
+ 	/* Check if window_size is a sane value. Also, if the file is not
+ 	 * declared as a directory, disallow window_size == 0. */
+-	if(window_size > (64 * 1024 * 1024) ||
++	if(window_size > MAX_WINDOW_SIZE ||
+ 	    (rar5->file.dir == 0 && window_size == 0))
+ 	{
+ 		archive_set_error(&a->archive, ARCHIVE_ERRNO_FILE_FORMAT,
+-		    "Declared dictionary size is not supported");
++		    "Declared dictionary size is not supported: "
++		    "the largest is %u MiB", (unsigned) (MAX_WINDOW_SIZE >> 20));
+ 		return ARCHIVE_FATAL;
+ 	}
+ 
++	/* Refuse before allocating what the caller does not allow. */
++	{
++		const uint64_t needed = window_memory_needed(rar5, window_size);
++
++		if(needed > rar5->window_memory) {
++			archive_set_error(&a->archive,
++			    ARCHIVE_ERRNO_FILE_FORMAT,
++			    "Declared dictionary size is not supported: "
++			    "unpacking needs %llu MiB of memory, %llu MiB "
++			    "are available",
++			    (unsigned long long) ((needed + (1 << 20) - 1) >> 20),
++			    (unsigned long long) (rar5->window_memory >> 20));
++			return ARCHIVE_FATAL;
++		}
++	}
++
+ 	if(rar5->file.solid > 0) {
+ 		/* Re-check if current window size is the same as previous
+ 		 * window size (for solid files only). */
+@@ -1997,8 +2080,8 @@
+ 	else
+ 		rar5->cstate.data_encrypted = 0; /* Reset for new buffer */
+ 
+-	if(rar5->cstate.window_size < (ssize_t) window_size &&
+-	    rar5->cstate.window_buf)
++	if(rar5->main.solid && rar5->cstate.window_buf &&
++	    rar5->cstate.window_buf_size < window_size)
+ 	{
+ 		/* The `data_ready` stack contains pointers to the `window_buf` or
+ 		 * `filtered_buf` buffers.  Since we're about to reallocate the first
+@@ -2008,7 +2091,10 @@
+ 		clear_data_ready_stack(rar5);
+ 
+ 		/* If window_buf has been allocated before, reallocate it, so
+-		 * that its size will match new window_size. */
++		 * that its size will match new window_size. This happens only
++		 * when init_unpack keeps the buffers (a solid archive); it
++		 * replaces them otherwise. The new part must not expose what
++		 * the heap held before. */
+ 
+ 		uint8_t* new_window_buf =
+ 			realloc(rar5->cstate.window_buf, (size_t) window_size);
+@@ -2020,11 +2106,13 @@
+ 			return ARCHIVE_FATAL;
+ 		}
+ 
++		memset(new_window_buf + rar5->cstate.window_buf_size, 0,
++		    (size_t) window_size - rar5->cstate.window_buf_size);
+ 		rar5->cstate.window_buf = new_window_buf;
++		rar5->cstate.window_buf_size = (size_t) window_size;
+ 	}
+ 
+-	/* Values up to 64M should fit into ssize_t on every
+-	 * architecture. */
++	/* The declared size is at most MAX_WINDOW_SIZE: it fits ssize_t. */
+ 	rar5->cstate.window_size = (ssize_t) window_size;
+ 
+ 	if(rar5->file.solid > 0 && rar5->file.solid_window_size == 0) {
+@@ -2730,16 +2818,14 @@
+ 	free(rar5->cstate.filtered_buf);
+ 
+ 	rar5->cstate.window_buf = NULL;
++	rar5->cstate.window_buf_size = 0;
+ 	rar5->cstate.filtered_buf = NULL;
+ 
+ 	if(rar5->cstate.window_size > 0) {
+ 		rar5->cstate.window_buf = calloc(1, rar5->cstate.window_size);
+ 		if(rar5->cstate.window_buf == NULL)
+ 			return ARCHIVE_FATAL;
+-		rar5->cstate.filtered_buf = calloc(1,
+-		    rar5->cstate.window_size);
+-		if(rar5->cstate.filtered_buf == NULL)
+-			return ARCHIVE_FATAL;
++		rar5->cstate.window_buf_size = rar5->cstate.window_size;
+ 	}
+ 
+ 	clear_data_ready_stack(rar5);
+@@ -3283,7 +3369,7 @@
+ 	return length;
+ }
+ 
+-static int copy_string(struct archive_read* a, int len, int dist) {
++static int copy_string(struct archive_read* a, int len, int64_t dist) {
+ 	struct rar5 *rar5 = a->format->data;
+ 	const ssize_t cmask = rar5->cstate.window_mask;
+ 	const uint64_t write_ptr = rar5->cstate.write_ptr +
+@@ -3293,6 +3379,14 @@
+ 	if (rar5->cstate.window_buf == NULL)
+ 		return ARCHIVE_FATAL;
+ 
++	/* A match reaches back at most one window. The distance cache keeps
++	 * distances across files, so check here every distance used. */
++	if (dist < 1 || dist > rar5->cstate.window_size) {
++		archive_set_error(&a->archive, ARCHIVE_ERRNO_FILE_FORMAT,
++		    "Distance pointer overflow");
++		return rar5->main.solid ? ARCHIVE_FATAL : ARCHIVE_FAILED;
++	}
++
+ 	if (rar5->cstate.write_ptr > rar5->file.unpacked_size ||
+ 	    len > rar5->file.unpacked_size - rar5->cstate.write_ptr) {
+ 		archive_set_error(&a->archive, ARCHIVE_ERRNO_FILE_FORMAT,
+@@ -3387,8 +3481,8 @@
+ 		} else if(num >= 262) {
+ 			uint16_t dist_slot;
+ 			int len = decode_code_length(a, rar5, p, num - 262),
+-				dbits,
+-				dist = 1;
++				dbits;
++			int64_t dist = 1;
+ 
+ 			if(len == -1) {
+ 				archive_set_error(&a->archive,
+@@ -3519,7 +3613,7 @@
+ 		} else {
+ 			/* num < 262 */
+ 			const int idx = num - 258;
+-			const int dist = dist_cache_touch(rar5, idx);
++			const int64_t dist = dist_cache_touch(rar5, idx);
+ 
+ 			uint16_t len_slot;
+ 			int len;
+@@ -4629,6 +4723,7 @@
+ /* Must match deallocations in rar5_deinit */
+ static int rar5_init(struct rar5 *rar5) {
+ 	memset(rar5, 0, sizeof(struct rar5));
++	rar5->window_memory = DEFAULT_WINDOW_MEMORY;
+ 
+ 	if(CDE_OK != cdeque_init(&rar5->cstate.filters, 8192))
+ 		return ARCHIVE_FATAL;

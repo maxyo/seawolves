@@ -205,9 +205,28 @@ public final class ArchiveInstaller {
 
     private ArchiveInstaller() {}
 
-    static long[] limits() {
+    /** What the reader's codecs may allocate at once when the device cannot give more: the former fixed cap. */
+    static final long MEMORY_FLOOR = 768L << 20;
+
+    /**
+     * What the codecs may allocate at once: what the system gives before it counts memory as low (the
+     * ActivityManager's availMem less its low-memory threshold), never less than {@link #MEMORY_FLOOR}.
+     */
+    static long memoryBudget(long availMem, long lowMemoryThreshold) {
+        return Math.max(MEMORY_FLOOR, availMem - lowMemoryThreshold);
+    }
+
+    static long[] limits(long memoryBytes) {
         return new long[] {
-            TOTAL_BYTES, FILE_BYTES, ENTRIES, SECONDS, SCRATCH_BYTES, DEPTH, RATIO, RESERVE
+            TOTAL_BYTES,
+            FILE_BYTES,
+            ENTRIES,
+            SECONDS,
+            SCRATCH_BYTES,
+            DEPTH,
+            RATIO,
+            RESERVE,
+            memoryBytes
         };
     }
 
@@ -222,6 +241,7 @@ public final class ArchiveInstaller {
             File directory,
             File game,
             AssetManager assets,
+            long memoryBytes,
             ResourceImporter.Monitor monitor,
             Choices choices)
             throws IOException {
@@ -236,7 +256,15 @@ public final class ArchiveInstaller {
         requireSeparateSource(source, destination);
         return ResourceImporter.importExtracted(
                 (stage, progress) ->
-                        installFrom(source, destination, assets, stage, progress, choices, true),
+                        installFrom(
+                                source,
+                                destination,
+                                assets,
+                                memoryBytes,
+                                stage,
+                                progress,
+                                choices,
+                                true),
                 destination,
                 monitor);
     }
@@ -257,7 +285,8 @@ public final class ArchiveInstaller {
      * nothing; only this says whether the set holds the game. Failures throw. It does not
      * identify the copies (no script patch layer): it only asks whether a game is there.
      */
-    static Discovery discoverGame(File directory, File scratch) throws IOException {
+    static Discovery discoverGame(File directory, File scratch, long memoryBytes)
+            throws IOException {
         File source = directory.getCanonicalFile();
         if (!source.isDirectory() || !source.canRead())
             throw new IOException("The downloaded files are missing or unreadable");
@@ -275,7 +304,7 @@ public final class ArchiveInstaller {
                                                 scratch.getPath(),
                                                 null,
                                                 null,
-                                                limits(),
+                                                limits(memoryBytes),
                                                 null);
                                 int status = status(result);
                                 JSONObject json = json(result);
@@ -305,8 +334,8 @@ public final class ArchiveInstaller {
      * The installed game as the import describes a found copy (title, version, languages, size, patches) and the
      * script patch set the engine applies to it (identified against the APK's script patch layer, read through `assets`).
      */
-    static GameRoot describeInstalled(File game, File scratch, AssetManager assets)
-            throws IOException {
+    static GameRoot describeInstalled(
+            File game, File scratch, AssetManager assets, long memoryBytes) throws IOException {
         requireLayer(assets);
         try {
             GameRoot[] found = {null};
@@ -321,7 +350,7 @@ public final class ArchiveInstaller {
                                         scratch.getPath(),
                                         null,
                                         assets,
-                                        limits(),
+                                        limits(memoryBytes),
                                         null);
                         JSONObject json = json(result);
                         check(status(result), result, json);
@@ -349,6 +378,7 @@ public final class ArchiveInstaller {
             List<? extends Document> documents,
             File game,
             AssetManager assets,
+            long memoryBytes,
             ResourceImporter.Monitor monitor,
             Choices choices)
             throws IOException {
@@ -392,7 +422,14 @@ public final class ArchiveInstaller {
                         for (Document document : documents)
                             copy(document, input, copied, declared, progress);
                         return installFrom(
-                                input, destination, assets, stage, progress, choices, false);
+                                input,
+                                destination,
+                                assets,
+                                memoryBytes,
+                                stage,
+                                progress,
+                                choices,
+                                false);
                     } finally {
                         ResourceImporter.deleteTree(
                                 input); // Free the copies before publication needs the space.
@@ -410,6 +447,7 @@ public final class ArchiveInstaller {
             File source,
             File game,
             AssetManager assets,
+            long memoryBytes,
             File stage,
             ResourceImporter.Monitor monitor,
             Choices choices,
@@ -421,13 +459,28 @@ public final class ArchiveInstaller {
                     () -> {
                         String[] password = {null};
                         JSONObject document =
-                                discover(source, scratch, assets, password, monitor, choices);
+                                discover(
+                                        source,
+                                        scratch,
+                                        assets,
+                                        memoryBytes,
+                                        password,
+                                        monitor,
+                                        choices);
                         List<GameRoot> roots = roots(document);
                         GameRoot chosen = choose(roots, document, monitor, choices);
                         if (move && chosen.kind.equals("folder") && chosen.location.isEmpty())
                             return ResourceImporter.moveInto(
                                     new File(source, chosen.root), game, stage, monitor);
-                        return extract(source, scratch, chosen, stage, password, monitor, choices);
+                        return extract(
+                                source,
+                                scratch,
+                                chosen,
+                                stage,
+                                memoryBytes,
+                                password,
+                                monitor,
+                                choices);
                     });
         } finally {
             ResourceImporter.deleteTree(scratch);
@@ -438,6 +491,7 @@ public final class ArchiveInstaller {
             File source,
             File scratch,
             AssetManager assets,
+            long memoryBytes,
             String[] password,
             ResourceImporter.Monitor monitor,
             Choices choices)
@@ -453,7 +507,7 @@ public final class ArchiveInstaller {
                             scratch.getPath(),
                             password[0],
                             assets,
-                            limits(),
+                            limits(memoryBytes),
                             progress(monitor, 0));
             int status = status(result);
             JSONObject json = json(result);
@@ -624,6 +678,7 @@ public final class ArchiveInstaller {
             File scratch,
             GameRoot chosen,
             File stage,
+            long memoryBytes,
             String[] password,
             ResourceImporter.Monitor monitor,
             Choices choices)
@@ -639,7 +694,7 @@ public final class ArchiveInstaller {
                             password[0],
                             chosen.id,
                             stage.getPath(),
-                            limits(),
+                            limits(memoryBytes),
                             progress(monitor, chosen.bytes));
             int status = status(result);
             if (status == ArchiveStatus.ENCRYPTED) {

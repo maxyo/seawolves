@@ -10,14 +10,15 @@ import tempfile
 
 class Limits(C.Structure):
     _fields_ = [
-        (n, C.c_uint64) for n in ('total', 'file', 'entries', 'seconds', 'scratch', 'depth', 'ratio', 'reserve')
+        (n, C.c_uint64)
+        for n in ('total', 'file', 'entries', 'seconds', 'scratch', 'depth', 'ratio', 'reserve', 'memory')
     ]
 
 
 def limits(**values):
     """Source limits for the checks: the app's (ArchiveInstaller) with a small reserve, any field overridden."""
     defaults = dict(
-        total=1 << 34, file=1 << 32, entries=400000, seconds=600, scratch=1 << 34, depth=3, ratio=100, reserve=1 << 20
+        total=1 << 34, file=1 << 32, entries=400000, seconds=600, scratch=1 << 34, depth=3, ratio=100, reserve=1 << 20, memory=768 << 20
     )
     defaults.update(values)
     return Limits(**defaults)

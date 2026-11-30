@@ -182,6 +182,15 @@ struct Reader
         checked(archive_read_support_format_tar(value));
         checked(archive_read_support_format_rar(value));
         checked(archive_read_support_format_rar5(value));
+        // What the codecs may still allocate bounds a RAR5 dictionary: refused at the header, before the allocation.
+        // The decoder also reads a whole block ahead (up to 16 MiB, the 3-byte size of the block header) into a grown
+        // buffer while the old one is alive, and a filter block (4 MiB) is unpacked into its own buffer: that is kept
+        // free of the window.
+        constexpr size_t rar5_read_ahead = 2 * (16ULL << 20);
+        const size_t room = memory_available();
+        checked(archive_read_set_format_option(
+            value, "rar5", "window-memory",
+            std::to_string(room > rar5_read_ahead ? room - rar5_read_ahead : 0).c_str()));
         checked(archive_read_support_format_cab(value));
         checked(archive_read_support_format_iso9660(value));
         if (!context->password.empty())
@@ -196,10 +205,10 @@ struct Reader
         checked(archive_read_open1(value));
         opened = true;
     }
-    // An intact archive packed with a setting libarchive cannot unpack (a RAR5 dictionary over 64 MiB, a codec or a
-    // method this build lacks). libarchive reports every one as ARCHIVE_FATAL with ARCHIVE_ERRNO_FILE_FORMAT, the
-    // same as damaged data, so only its message tells them apart; this is the one place that reads it. The phrases
-    // are those of the rar5, rar, 7zip and zip readers of the pinned libarchive.
+    // An intact archive packed with a setting libarchive cannot unpack (a RAR5 dictionary over 1 GiB or over the
+    // memory the device gives, a codec or a method this build lacks). libarchive reports every one as ARCHIVE_FATAL
+    // with ARCHIVE_ERRNO_FILE_FORMAT, the same as damaged data, so only its message tells them apart; this is the one
+    // place that reads it. The phrases are those of the rar5, rar, 7zip and zip readers of the pinned libarchive.
     static bool refuses_compression(const std::string &error)
     {
         static const char *const phrases[] = {

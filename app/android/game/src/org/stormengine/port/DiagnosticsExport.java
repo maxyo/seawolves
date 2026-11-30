@@ -109,7 +109,8 @@ final class DiagnosticsExport {
                     ArchiveInstaller.describeInstalled(
                             new File(path),
                             new File(context.getCacheDir(), "diagnostics-game-scan"),
-                            context.getAssets());
+                            context.getAssets(),
+                            ArchiveMemory.bytes(context));
             ArchiveInstaller.Identification identity = root.identification;
             report.fact(
                             "installed",

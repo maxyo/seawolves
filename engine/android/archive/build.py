@@ -32,9 +32,12 @@ def main():
     p.add_argument('--abi', choices=sorted(android_abi.ABIS), default=android_abi.DEFAULT)
     # Host only: allocator fault controls (STORM_ARCHIVE_TESTING) and the JNI bridge, for tests/archive.
     p.add_argument('--host-testing', action='store_true')
+    # Host only: every library under AddressSanitizer and UBSan (UB aborts); run it with libasan preloaded.
+    p.add_argument('--sanitize', action='store_true')
     a = p.parse_args()
-    if a.host_testing and a.ndk:
-        p.error('--host-testing builds the host reader; never with --ndk')
+    if (a.host_testing or a.sanitize) and a.ndk:
+        p.error('--host-testing and --sanitize build the host reader; never with --ndk')
+    sanitize = '-fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer' if a.sanitize else ''
     build = a.build_dir.resolve()
     src = pinned_sources.fetch(ROOT / 'sources', build / 'pinned')
     prefix = build / 'prefix'
@@ -47,6 +50,8 @@ def main():
         '-DBUILD_SHARED_LIBS=OFF',
         f'-DCMAKE_INSTALL_PREFIX={prefix}',
     ]
+    if a.sanitize:
+        common += [f'-DCMAKE_{kind}_FLAGS={sanitize}' for kind in ('C', 'CXX', 'SHARED_LINKER')]
     if a.ndk:
         common += [
             f'-DCMAKE_TOOLCHAIN_FILE={a.ndk.resolve()}/build/cmake/android.toolchain.cmake',
@@ -78,6 +83,7 @@ def main():
             '-DXZ_TOOL_SCRIPTS=OFF',
             '-DXZ_NLS=OFF',
             '-DBUILD_TESTING=OFF',
+            *(['-DXZ_SANDBOX=no'] if a.sanitize else []),  # the sandbox refuses -fsanitize, and no xz tool is built
         ],
         'install',
     )
@@ -120,7 +126,7 @@ def main():
         'libarchive',
         src['libarchive'],
         [
-            '-DCMAKE_C_FLAGS=-fexceptions',
+            f'-DCMAKE_C_FLAGS=-fexceptions {sanitize}',
             f'-DCMAKE_PREFIX_PATH={prefix}',
             f'-DCMAKE_FIND_ROOT_PATH={prefix}',
             f'-DZLIB_ROOT={prefix}',

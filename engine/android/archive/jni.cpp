@@ -78,20 +78,20 @@ int progress(void *data, int stage, const char *path, uint64_t bytes, uint64_t t
     c.env->DeleteLocalRef(text);
     return cancel || exception;
 }
-// [totalBytes,fileBytes,entries,seconds,scratchBytes,depth,ratio,reserveBytes]
+// [totalBytes,fileBytes,entries,seconds,scratchBytes,depth,ratio,reserveBytes,memoryBytes]
 bool source_limits(JNIEnv *env, jlongArray bounds, storm_archive_source_limits &limits)
 {
-    if (env->GetArrayLength(bounds) != 8)
+    if (env->GetArrayLength(bounds) != 9)
         return false;
-    jlong v[8];
-    env->GetLongArrayRegion(bounds, 0, 8, v);
+    jlong v[9];
+    env->GetLongArrayRegion(bounds, 0, 9, v);
     if (env->ExceptionCheck())
         return false;
     for (auto x : v)
         if (x <= 0)
             return false;
-    limits = {uint64_t(v[0]), uint64_t(v[1]), uint64_t(v[2]), uint64_t(v[3]),
-              uint64_t(v[4]), uint64_t(v[5]), uint64_t(v[6]), uint64_t(v[7])};
+    limits = {uint64_t(v[0]), uint64_t(v[1]), uint64_t(v[2]), uint64_t(v[3]), uint64_t(v[4]),
+              uint64_t(v[5]), uint64_t(v[6]), uint64_t(v[7]), uint64_t(v[8])};
     return true;
 }
 bool callback(JNIEnv *env, jobject cb, Callback &out)
@@ -145,9 +145,8 @@ Java_org_stormengine_port_NativeArchives_discover(JNIEnv *env, jclass, jstring s
         Text src(env, source), tmp(env, scratch), secret(env, password);
         storm_archive_source_limits limits{};
         if (!bounds || !source_limits(env, bounds, limits))
-            return env->ExceptionCheck()
-                       ? nullptr
-                       : result(env, STORM_ARCHIVE_LIMIT, "Expected eight positive source limits", "");
+            return env->ExceptionCheck() ? nullptr
+                                         : result(env, STORM_ARCHIVE_LIMIT, "Expected nine positive source limits", "");
         Callback progress_callback;
         if (!callback(env, cb, progress_callback))
             return nullptr;
@@ -171,9 +170,8 @@ extern "C" JNIEXPORT jobjectArray JNICALL Java_org_stormengine_port_NativeArchiv
         Text src(env, source), tmp(env, scratch), root(env, id), out(env, staging), secret(env, password);
         storm_archive_source_limits limits{};
         if (!bounds || !source_limits(env, bounds, limits))
-            return env->ExceptionCheck()
-                       ? nullptr
-                       : result(env, STORM_ARCHIVE_LIMIT, "Expected eight positive source limits", "");
+            return env->ExceptionCheck() ? nullptr
+                                         : result(env, STORM_ARCHIVE_LIMIT, "Expected nine positive source limits", "");
         Callback progress_callback;
         if (!callback(env, cb, progress_callback))
             return nullptr;

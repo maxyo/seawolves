@@ -11,7 +11,7 @@ public final class NativeArchives {
  static native String[] extractRoot(String source,String scratch,String password,String id,String staging,long[] limits,Progress progress);
  static native String[] removeTree(String path);
  static native String checkSave(String path);
- static final long[] LIMITS={64L<<30,4L<<30,400000,3600,32L<<30,3,100,1<<20};
+ static final long[] LIMITS={64L<<30,4L<<30,400000,3600,32L<<30,3,100,1<<20,768L<<20};
  static void require(boolean ok,String what){if(!ok)throw new AssertionError(what);}
  static String field(String json,String name){int at=json.indexOf("\""+name+"\":\"")+name.length()+4;return json.substring(at,json.indexOf('"',at));}
  public static void main(String[] args)throws Exception {

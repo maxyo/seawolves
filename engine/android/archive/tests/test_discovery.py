@@ -33,7 +33,7 @@ p.add_argument('--libarchive-tests', type=Path)
 p.add_argument('--inno-installer', type=Path)
 args, remaining = p.parse_known_args()
 lib = reader.load(args.library)
-Limits, Progress = reader.Limits, reader.Progress
+Progress = reader.Progress
 lib.storm_archive_test_free_bytes.argtypes = [C.c_uint64]
 HAVE_7Z = shutil.which('7z') is not None
 VERSION_HEADER = (
@@ -99,18 +99,7 @@ class Discovery(unittest.TestCase):
         self.tmp.cleanup()
 
     def limits(self, **values):
-        defaults = dict(
-            total=1 << 34,
-            file=1 << 32,
-            entries=400000,
-            seconds=600,
-            scratch=1 << 34,
-            depth=3,
-            ratio=100,
-            reserve=1 << 20,
-        )
-        defaults.update(values)
-        return Limits(**defaults)
+        return reader.limits(**values)
 
     def discover(self, password=None, limits=None, progress=None, source=None, layer=None):
         """`layer`: the directory of a script patch layer."""

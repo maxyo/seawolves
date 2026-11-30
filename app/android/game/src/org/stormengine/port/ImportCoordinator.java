@@ -337,15 +337,21 @@ final class ImportCoordinator {
             // The found copies are identified against the script patch layer the engine will apply
             // (the choice marks a copy that is not the tested version), the APK's.
             AssetManager assets = context.getAssets();
+            long memory = ArchiveMemory.bytes(context);
             if (directory != null) {
                 Log.i("StormImport", "Importing the finished download " + directory);
-                ArchiveInstaller.installDirectory(directory, game, assets, monitor, bridge);
+                ArchiveInstaller.installDirectory(directory, game, assets, memory, monitor, bridge);
             } else if (tree)
-                importTree(new TreeImporter(resolver, uris.get(0), assets), game, assets, monitor);
+                importTree(
+                        new TreeImporter(resolver, uris.get(0), assets, memory),
+                        game,
+                        assets,
+                        memory,
+                        monitor);
             else {
                 List<PickedDocument> documents = new ArrayList<>();
                 for (Uri uri : uris) documents.add(PickedDocument.query(resolver, uri));
-                ArchiveInstaller.installDocuments(documents, game, assets, monitor, bridge);
+                ArchiveInstaller.installDocuments(documents, game, assets, memory, monitor, bridge);
             }
             key = "import_finished";
         } catch (ResourceImporter.CancelledException e) {
@@ -388,7 +394,11 @@ final class ImportCoordinator {
 
     /** Unpacked roots in the folder are offered; a folder without one is read for archives and installers. */
     private void importTree(
-            TreeImporter folder, File game, AssetManager assets, ResourceImporter.Monitor monitor)
+            TreeImporter folder,
+            File game,
+            AssetManager assets,
+            long memory,
+            ResourceImporter.Monitor monitor)
             throws IOException {
         monitor.stage(ResourceImporter.Stage.READING, 0);
         TreeImporter.Scan scan = folder.scan(monitor);
@@ -402,7 +412,8 @@ final class ImportCoordinator {
                     "No unpacked game in the folder; reading "
                             + scan.containers.size()
                             + " archive/installer files");
-            ArchiveInstaller.installDocuments(scan.containers, game, assets, monitor, bridge);
+            ArchiveInstaller.installDocuments(
+                    scan.containers, game, assets, memory, monitor, bridge);
             return;
         }
         if (!scan.containers.isEmpty())

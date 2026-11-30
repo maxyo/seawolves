@@ -68,10 +68,13 @@ final class TreeImporter {
     /** The APK's assets: the roots are identified against its script patch layer. */
     private final AssetManager assets;
 
-    TreeImporter(ContentResolver resolver, Uri tree, AssetManager assets) {
+    private final long memoryBytes;
+
+    TreeImporter(ContentResolver resolver, Uri tree, AssetManager assets, long memoryBytes) {
         this.resolver = resolver;
         this.tree = tree;
         this.assets = assets;
+        this.memoryBytes = memoryBytes;
     }
 
     Scan scan(ResourceImporter.Monitor monitor) throws IOException {
@@ -218,7 +221,7 @@ final class TreeImporter {
                             work.getPath(),
                             null,
                             assets,
-                            ArchiveInstaller.limits(),
+                            ArchiveInstaller.limits(memoryBytes),
                             null);
             if (!"0".equals(result[0]))
                 throw new IOException("Cannot read the game's version: " + result[2]);

@@ -537,7 +537,7 @@
   "launcher.result.import_failed": "Die Dateien ließen sich nicht lesen.",
   "launcher.result.import_recovery_failed": "Die letzte Installation ließ sich nicht fortsetzen.",
   "launcher.result.import_archive_unsupported": "Dieses Archiv lässt sich nicht öffnen. Entpacke es am Computer.\n{1}",
-  "launcher.result.import_archive_unsupported_compression": "Das Archiv ist in Ordnung, aber so gepackt, dass die App es nicht entpacken kann (zum Beispiel Wörterbuch über 64 MB). Entpacke es am Computer und wähle „Spielordner“ oder packe es mit kleinerem Wörterbuch neu.\n{1}",
+  "launcher.result.import_archive_unsupported_compression": "Das Archiv ist in Ordnung, aber so gepackt, dass die App es nicht entpacken kann (zum Beispiel Wörterbuch über 1 GB oder größer als der Speicher des Geräts). Entpacke es am Computer und wähle „Spielordner“ oder packe es mit kleinerem Wörterbuch neu.\n{1}",
   "launcher.result.import_archive_encrypted": "Diese Verschlüsselung wird nicht unterstützt.\n{1}",
   "launcher.result.import_archive_damaged": "Das Archiv ist beschädigt oder unvollständig heruntergeladen.\n{1}",
   "launcher.result.import_archive_memory": "Zu wenig Arbeitsspeicher. Schließe andere Apps oder entpacke das Archiv am Computer.",

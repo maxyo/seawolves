@@ -39,6 +39,7 @@ extern "C"
         uint64_t max_depth;         /* Nested container levels, 1..3. */
         uint64_t max_ratio;         /* Decoded:compressed bound per container. */
         uint64_t reserve_bytes;     /* Free space kept on the device. */
+        uint64_t memory_bytes;      /* What the codecs may allocate at once; the app's measure of its device. */
     };
     /* The engine's script patch layer (platform/layer_files.hpp): the app's is read from the APK's assets
      * (jni.cpp); storm_archive_layer_directory reads one from a directory (host checks). */

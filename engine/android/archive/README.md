@@ -34,6 +34,12 @@ from `build.py`.
 - `libarchive-3.8.10-undecryptable-zip.patch`: a ZIP entry no passphrase can open in this build (WinZip AES
   without a crypto library, PKWARE strong encryption) fails with `ENOTSUP`, so the reader tells it from a wrong
   password by the error code.
+- `libarchive-3.8.10-rar5-large-dictionary.patch`: RAR5 dictionaries up to 1 GiB (the format's own maximum)
+  instead of 64 MiB, within the memory the caller allows (`window-memory` option, set from the call's
+  `memoryBytes` less what the decoder's block read-ahead and filter output keep free): the match distance can no
+  longer wrap, the window-sized filter buffer nothing used is not allocated, and what the header declares beyond what is
+  implemented (larger exponents, RAR 7's extension bits, another compression version) is refused instead of
+  decoded as version 0. A refusal is `UNSUPPORTED_COMPRESSION` (13) with the memory needed and allowed.
 
 ## Android JNI contract
 
@@ -74,7 +80,7 @@ app decides by them alone (its `ArchiveStatus` holds the codes by name). Both th
 | 9 | Required game structure missing |
 | 10 | Not enough free storage |
 | 11 | Encrypted input no password opens in this reader (see passwords) |
-| 12 | The reader's memory ran out (its 768 MiB codec cap, or a larger installer dictionary) |
+| 12 | The reader's memory ran out (`memoryBytes` of codec allocations, or a larger installer dictionary) |
 
 Statuses 4, 6, 7 and 10 to 12 end the call; other container failures during discovery become `issues`.
 
@@ -147,9 +153,10 @@ field of the save layout at fault (`packedSize`, `extOffset`, …). It runs the 
 
 ### Limits, space, passwords
 
-`long[8]`, all positive: `[totalBytes, fileBytes, entries, seconds, scratchBytes, maxDepth, maxRatio,
-reserveBytes]` (`storm_archive_source_limits`); the app passes 64 GiB, 4 GiB, 400000, 3600, 32 GiB, 3, 100,
-64 MiB (`ArchiveInstaller`). Decoded bytes of one container
+`long[9]`, all positive: `[totalBytes, fileBytes, entries, seconds, scratchBytes, maxDepth, maxRatio,
+reserveBytes, memoryBytes]` (`storm_archive_source_limits`); the app passes 64 GiB, 4 GiB, 400000, 3600, 32 GiB, 3,
+100, 64 MiB and what the device gives (`ArchiveInstaller`: the ActivityManager's available memory less its
+low-memory threshold, at least 768 MiB). Decoded bytes of one container
 may not exceed `maxRatio` × its input size + 1 MiB. Free space must cover the data plus `reserveBytes`;
 status 10 returns `{"no_space":{"step":"nested"|"install","needed_bytes":N,"available_bytes":M}}`.
 
@@ -159,8 +166,9 @@ again, from `extractRoot` when the ZIP's directory is not encrypted). Status 11 
 libarchive is built without a crypto library, so it decrypts nothing of 7z and RAR (data or headers), nor WinZip
 AES or PKWARE strong encryption (they fail with `ENOTSUP`, `patches/`), nor encrypted Inno installers. The reader
 decides by the format, the entries' encryption flags and libarchive's error code, never by a message. Archive/codec
-memory is capped at 768 MiB per instance; some installers use a 512 MiB LZMA dictionary, so expect memory pressure
-on low-memory phones (status 12).
+memory is capped at `memoryBytes` (one process-wide cap, set by each call); some installers use a 512 MiB LZMA
+dictionary, so expect memory pressure on low-memory phones (status 12). A RAR5 dictionary is held whole for the
+unpack (window and filter buffer, committed at once): the reader refuses one the cap cannot hold with status 13.
 
 ## Formats
 
@@ -216,6 +224,11 @@ python3 android/archive/tests/test_names.py --library /absolute/build/reader/lib
 python3 android/archive/tests/test_oom.py --library /absolute/build/reader/libstorm_archive.so \
   --report /absolute/build/archive-oom.json
 ```
+
+The RAR5 cases of `test_archives.py` write their archives by code (`tests/rar5_fixture.py`: the real container and a
+real LZ77 block that libarchive's decoder reads; no `rar` program is needed), so a window of any declared size runs.
+`build.py --host-testing --sanitize` builds the host reader under AddressSanitizer and UBSan (undefined behaviour
+aborts); run the tests with `LD_PRELOAD=$(cc -print-file-name=libasan.so) ASAN_OPTIONS=detect_leaks=0`.
 
 `--inno-installer` adds a local reference Inno 5.6 installer (missing volumes, damaged volumes, cancellation); no
 game assets are in the tests. Host JNI check:

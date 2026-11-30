@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Host checks of the archive reader (android/archive): synthetic archives and adversarial fixtures, source-set
 discovery and nested extraction, entry names that are not UTF-8, allocation failures at every position, and the JNI bridge under the JDK checker.
-No game data.
+No game data. RAR5 dictionaries up to 1 GiB are tested with archives written by code (tests/rar5_fixture.py).
 
 Builds the reader for the host with android/archive/build.py --host-testing (fault injection and the host JNI
 bridge; sources and builds stay in --build-dir, so later runs are incremental), then runs android/archive/tests.
@@ -40,6 +40,15 @@ subprocess.run(
 )
 library = build / 'output/libstorm_archive.so'
 subprocess.run([sys.executable, str(tests / 'test_archives.py'), '--library', str(library)], check=True)
+# Archives made by RAR itself with 128 MiB .. 1 GiB dictionaries are too large to commit: a local folder, if given.
+fixtures = os.environ.get('STORM_RAR_FIXTURES')
+if fixtures:
+    subprocess.run(
+        [sys.executable, str(tests / 'test_rar5_corpus.py'), '--library', str(library), '--fixtures', fixtures],
+        check=True,
+    )
+else:
+    print('NOT_RUN: RAR5 archives with large dictionaries (set STORM_RAR_FIXTURES to the folder of dict-*.rar)')
 # libarchive's own RAR fixtures (in the pinned sources build.py fetched): multi-volume sets, Unicode names.
 libarchive = json.loads((build / 'pinned/sources.json').read_text())['libarchive']
 subprocess.run(

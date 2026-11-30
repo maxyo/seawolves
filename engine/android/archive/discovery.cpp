@@ -424,6 +424,8 @@ struct Session
         if (!v.max_total_bytes || !v.max_file_bytes || !v.max_entries || !v.max_seconds || !v.max_scratch_bytes ||
             !v.max_ratio)
             throw Failure(STORM_ARCHIVE_LIMIT, "All source limits must be positive");
+        if (!v.memory_bytes)
+            throw Failure(STORM_ARCHIVE_LIMIT, "The memory limit must be positive");
         if (v.max_depth < 1 || v.max_depth > kMaxDepth)
             throw Failure(STORM_ARCHIVE_LIMIT, "Nested container depth must be 1..3");
         return v;
@@ -440,6 +442,7 @@ struct Session
             throw Failure(STORM_ARCHIVE_INVALID, "Source and scratch directories must be separate");
         if (password)
             budget.password = password;
+        set_memory_limit(limits.memory_bytes);
     }
     std::string base_path(char base) const
     {

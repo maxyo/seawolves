@@ -341,7 +341,10 @@ public final class GameLauncherActivity extends UiScreenActivity {
                             try {
                                 ArchiveInstaller.GameRoot root =
                                         ArchiveInstaller.describeInstalled(
-                                                game, scratch, getAssets());
+                                                game,
+                                                scratch,
+                                                getAssets(),
+                                                ArchiveMemory.bytes(this));
                                 found = copyState(root);
                             } catch (Exception error) {
                                 Log.e("StormLauncher", "Cannot describe the installed game", error);

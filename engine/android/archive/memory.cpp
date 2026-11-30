@@ -12,7 +12,7 @@
 #include <exception>
 namespace
 {
-constexpr size_t cap = 768ULL * 1024 * 1024;
+std::atomic<size_t> cap{0};
 std::atomic<size_t> used{0};
 thread_local bool failed = false;
 thread_local storm_archive::CodecArena *current_arena = nullptr;
@@ -23,7 +23,7 @@ struct alignas(std::max_align_t) Header
     storm_archive::CodecArena *owner;
 };
 #ifdef STORM_ARCHIVE_TESTING
-thread_local size_t fail_at = 0, attempts = 0, test_quota = cap;
+thread_local size_t fail_at = 0, attempts = 0, test_quota = 0;
 thread_local bool persistent = false;
 #endif
 bool reserve(size_t n) noexcept
@@ -35,9 +35,9 @@ bool reserve(size_t n) noexcept
         storm_archive::mark_allocation_failure();
         return false;
     }
-    const size_t limit = test_quota;
+    const size_t limit = test_quota ? test_quota : cap.load(std::memory_order_relaxed);
 #else
-    const size_t limit = cap;
+    const size_t limit = cap.load(std::memory_order_relaxed);
 #endif
     size_t old = used.load(std::memory_order_relaxed);
     do
@@ -74,6 +74,15 @@ bool allocation_failed()
 void clear_allocation_failure()
 {
     failed = false;
+}
+void set_memory_limit(std::size_t bytes) noexcept
+{
+    cap.store(bytes, std::memory_order_relaxed);
+}
+std::size_t memory_available() noexcept
+{
+    const size_t limit = cap.load(std::memory_order_relaxed), old = used.load(std::memory_order_relaxed);
+    return old < limit ? limit - old : 0;
 }
 void mark_allocation_failure() noexcept
 {
@@ -210,7 +219,7 @@ extern "C"
         attempts = 0;
         fail_at = at;
         persistent = repeat != 0;
-        test_quota = quota ? quota : cap;
+        test_quota = quota;
     }
     size_t storm_archive_test_used()
     {

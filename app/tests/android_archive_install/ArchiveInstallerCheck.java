@@ -181,10 +181,12 @@ public final class ArchiveInstallerCheck {
         }
     }
 
+    static final long MEMORY = 900L << 20;
+
     static int install(Answers answers, ResourceImporter.Monitor monitor, Doc... docs)
             throws IOException {
         return ArchiveInstaller.installDocuments(
-                Arrays.asList(docs), game, assets, monitor, answers);
+                Arrays.asList(docs), game, assets, MEMORY, monitor, answers);
     }
 
     public static void main(String[] args) throws Exception {
@@ -220,10 +222,17 @@ public final class ArchiveInstallerCheck {
                     "Reader did not read the private copies: "
                             + NativeArchives.sources
                             + NativeArchives.inputNames);
-        if (!Arrays.equals(NativeArchives.limits, ArchiveInstaller.limits())
-                || ArchiveInstaller.limits()[5] != 3)
+        if (!Arrays.equals(NativeArchives.limits, ArchiveInstaller.limits(MEMORY))
+                || ArchiveInstaller.limits(MEMORY)[5] != 3
+                || NativeArchives.limits[8] != MEMORY)
             throw new AssertionError(
                     "Limits not passed: " + Arrays.toString(NativeArchives.limits));
+        // What the system gives before it counts memory as low, never less than the former fixed
+        // cap.
+        if (ArchiveInstaller.memoryBudget(6L << 30, 1L << 30) != 5L << 30
+                || ArchiveInstaller.memoryBudget(1L << 30, 600L << 20) != 768L << 20
+                || ArchiveInstaller.memoryBudget(0, 1L << 30) != 768L << 20)
+            throw new AssertionError("Memory budget");
         if (!stages.seen.equals(
                 Arrays.asList(
                         ResourceImporter.Stage.COPYING,
@@ -645,7 +654,7 @@ public final class ArchiveInstallerCheck {
                                 "")));
         Answers chooseSecond = new Answers();
         chooseSecond.choices.add(1);
-        if (ArchiveInstaller.installDirectory(set, game, assets, null, chooseSecond) != 3
+        if (ArchiveInstaller.installDirectory(set, game, assets, MEMORY, null, chooseSecond) != 3
                 || !NativeArchives.sources.get(0).equals(set.getCanonicalPath()))
             throw new AssertionError("Download set source " + NativeArchives.sources);
         if (chooseSecond.offered.size() != 2
@@ -658,20 +667,29 @@ public final class ArchiveInstallerCheck {
         rejected(
                 () ->
                         ArchiveInstaller.installDirectory(
-                                overlapping, game, assets, null, new Answers()));
+                                overlapping, game, assets, MEMORY, null, new Answers()));
         rejected(
                 () ->
                         ArchiveInstaller.installDirectory(
-                                new File(root, "missing-set"), game, assets, null, new Answers()));
+                                new File(root, "missing-set"),
+                                game,
+                                assets,
+                                MEMORY,
+                                null,
+                                new Answers()));
         // Copies are never identified without the APK's layer.
         NativeArchives.reset();
-        rejected(() -> ArchiveInstaller.installDirectory(set, game, null, null, new Answers()));
+        rejected(
+                () ->
+                        ArchiveInstaller.installDirectory(
+                                set, game, null, MEMORY, null, new Answers()));
         rejected(
                 () ->
                         ArchiveInstaller.installDocuments(
                                 Arrays.asList(new Doc("y.zip", 1)),
                                 game,
                                 null,
+                                MEMORY,
                                 null,
                                 new Answers()));
         if (!NativeArchives.sources.isEmpty()) throw new AssertionError("Read without a layer");
@@ -732,15 +750,15 @@ public final class ArchiveInstallerCheck {
         rejected(
                 () ->
                         ArchiveInstaller.installDirectory(
-                                loose, game, assets, cancelAfterMove, new Answers()));
+                                loose, game, assets, MEMORY, cancelAfterMove, new Answers()));
         if (!new File(looseGame, "Resource/x.txt").isFile()
                 || !new File(looseGame, "Engine.ini").isFile()
                 || new File(looseGame, "Resource/bad.dll").exists())
             throw new AssertionError("A cancelled move gives the parts back (programs left out)");
         NativeArchives.reset();
         NativeArchives.discoveries.add(ok(discovery(folder, "", "")));
-        if (ArchiveInstaller.installDirectory(loose, game, assets, null, new Answers()) != 3)
-            throw new AssertionError("Moved file count");
+        if (ArchiveInstaller.installDirectory(loose, game, assets, MEMORY, null, new Answers())
+                != 3) throw new AssertionError("Moved file count");
         if (!Files.readString(new File(game, "RESOURCE/x.txt").toPath()).equals("moved")
                 || !new File(game, "engine.ini").isFile()
                 || !new File(game, "PROGRAM/a.c").isFile()

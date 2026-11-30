@@ -39,7 +39,8 @@ final class SetDiscovery {
                         ArchiveInstaller.Discovery found =
                                 ArchiveInstaller.discoverGame(
                                         catalog.importSource(id),
-                                        new File(app.getCacheDir(), "set-discovery"));
+                                        new File(app.getCacheDir(), "set-discovery"),
+                                        ArchiveMemory.bytes(app));
                         String result = found.name().toLowerCase(Locale.ROOT);
                         catalog.recordDiscovery(id, result);
                         Log.i(

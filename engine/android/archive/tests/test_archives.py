@@ -16,6 +16,7 @@ import unittest
 import zipfile
 import zlib
 
+import rar5_fixture
 import reader
 
 p = argparse.ArgumentParser()
@@ -217,31 +218,105 @@ class Archives(unittest.TestCase):
         path.write_bytes(data[: len(data) // 2])
         self.assertEqual(self.refused(path), 5)
 
-    def rar5(self, dictionary_steps):
-        """One empty stored file in a RAR5 whose compression info declares a dictionary of 128 KiB << steps."""
+    def rar5(self, steps, size, filter_length=0, info=None, **stream):
+        """A game in a RAR5 whose big file declares a dictionary of 128 KiB << steps (or the compression info `info`):
+        (path, the file's bytes' CRC32)."""
+        data = bytes(size) if stream.get('literals') is False else rar5_fixture.expected(size, filter_length)
+        crc = zlib.crc32(data)
+        path = self.source / 'game.rar'
+        path.write_bytes(
+            rar5_fixture.archive(
+                [
+                    ('app/engine.ini', b'[engine]\n'),
+                    ('app/PROGRAM/game.c', b'void game() {}'),
+                    ('app/RESOURCE/big.bin', rar5_fixture.compressed(size, filter_length, **stream), size, crc, info or rar5_fixture.info(steps)),
+                ]
+            )
+        )
+        return path, crc
 
-        def vint(n):
-            out = bytearray()
-            while n >= 0x80:
-                out.append(n & 0x7F | 0x80)
-                n >>= 7
-            return bytes(out + bytes([n]))
+    def rar5_install(self, path, memory=768 << 20):
+        # Far above the ratio of a real archive: the streams here are one match code per 4 KiB.
+        return self.install(path, bounds=reader.limits(memory=memory, ratio=1 << 30))
 
-        def block(body):
-            sized = vint(len(body)) + body
-            return struct.pack('<I', zlib.crc32(sized)) + sized
+    def clean_output(self):
+        shutil.rmtree(self.output)
+        self.output.mkdir()
 
-        name = b'a.txt'
-        # type, flags (data area), data size, file flags, unpacked size, attributes, compression info, host OS, name length
-        fields = (2, 2, 1, 0, 1, 0, dictionary_steps << 10, 1, len(name))
-        path = self.source / 'big-dictionary.rar'
-        path.write_bytes(b'Rar!\x1a\x07\x01\x00' + block(bytes([1, 0, 0])) + block(b''.join(map(vint, fields)) + name) + b'x')
-        return path
+    def installed_crc(self):
+        return zlib.crc32((self.output / 'RESOURCE/big.bin').read_bytes())
 
-    def test_rar5_dictionary_over_the_limit(self):
-        # Intact, but libarchive refuses a dictionary over 64 MiB with the error text of damaged data.
-        self.assertEqual(self.refused(self.rar5(10)), 13)  # 128 MiB: STORM_ARCHIVE_UNSUPPORTED_COMPRESSION
-        self.assertNotEqual(self.refused(self.rar5(9)), 13)  # 64 MiB is within the limit
+    def test_rar5_large_dictionary(self):
+        # Files longer than the window, so that matches and the filter's output wrap around it; the period of the data
+        # is no divisor of the window, so a wrong wrap changes the bytes. The CRC32 stored in the archive is the check.
+        for steps, size, filter_length in [(0, 300000, 60000), (10, 300 << 20, 4 << 20), (11, 300 << 20, 4 << 20)]:
+            with self.subTest(window=128 << 10 << steps):
+                self.clean_output()
+                path, crc = self.rar5(steps, size, filter_length)
+                self.assertEqual(self.rar5_install(path), (0, ''))
+                self.assertEqual((self.output / 'RESOURCE/big.bin').stat().st_size, size)
+                self.assertEqual(self.installed_crc(), crc)
+
+    def test_rar5_dictionary_larger_than_the_data(self):
+        for steps in (10, 13):
+            with self.subTest(steps=steps):
+                self.clean_output()
+                path, crc = self.rar5(steps, 100000, 5000)
+                self.assertEqual(self.rar5_install(path, memory=1100 << 20), (0, ''))
+                self.assertEqual(self.installed_crc(), crc)
+
+    def test_rar5_dictionary_budget(self):
+        # A 128 MiB dictionary needs 128 MiB and the reader keeps 32 MiB free for the block it reads ahead and the filter
+        # output; the reader's own state is below 1 MiB.
+        path, crc = self.rar5(10, 5 << 20, 4 << 20)
+        self.assertEqual(self.rar5_install(path, memory=(128 + 32 + 1) << 20), (0, ''))
+        self.assertEqual(self.installed_crc(), crc)
+        self.clean_output()
+        code, error = self.rar5_install(path, memory=(128 + 32 - 1) << 20)
+        self.assertEqual(code, 13, error)  # STORM_ARCHIVE_UNSUPPORTED_COMPRESSION, not the status of memory that ran out
+        self.assertIn('128 MiB', error)
+
+    def test_rar5_hostile_dictionary_is_refused_before_it_is_allocated(self):
+        # The largest dictionary on a few bytes of data, with less memory than it needs: refused at the header. An
+        # allocation of it would end in the status of memory that ran out (12), as a 1 GiB window takes the whole limit.
+        path, _ = self.rar5(13, 100000)
+        for memory in (768 << 20, 100 << 20):
+            with self.subTest(memory=memory):
+                code, error = self.rar5_install(path, memory=memory)
+                self.assertEqual(code, 13, error)
+                self.assertIn('1024 MiB', error)
+
+    def test_rar5_unimplemented_headers_are_refused(self):
+        # Exponents over 1 GiB, the RAR 7 extension bits and a compression version other than 0 are not decoded as
+        # version 0 (that gave wrong data without an error).
+        for name, info in [
+            ('2 GiB', rar5_fixture.info(14)),
+            ('4 GiB', rar5_fixture.info(15)),
+            ('extension bit 14', rar5_fixture.info(0) | 1 << 14),
+            ('fraction bits', rar5_fixture.info(10) | 1 << 15),
+            ('version 1', rar5_fixture.info(0) | 1),
+        ]:
+            with self.subTest(name):
+                path, _ = self.rar5(0, 100000, info=info)
+                code, error = self.rar5_install(path, memory=4 << 30)
+                self.assertEqual(code, 13, error)
+
+    def test_rar5_wrong_decode_is_damage_never_success(self):
+        # The stored CRC32 of the file is checked after unpacking: one literal decoded as another byte must not install.
+        path, _ = self.rar5(10, 5 << 20, 4 << 20, flip=100)
+        code, error = self.rar5_install(path)
+        self.assertEqual(code, 5, error)
+        self.assertIn('big.bin', error)
+
+    def test_rar5_distance_beyond_the_window(self):
+        # Zeros read from before the start of a 128 KiB window equal the file's stored zeros, so without the check of
+        # the distance this archive installs; it is damaged.
+        path, _ = self.rar5(0, 4000, distance=262144, literals=False)
+        self.assertEqual(self.rar5_install(path)[0], 5)
+        self.clean_output()
+        path, crc = self.rar5(0, 4000, distance=131072, literals=False)  # the whole window back is allowed
+        self.assertEqual(self.rar5_install(path), (0, ''))
+        self.assertEqual(self.installed_crc(), crc)
 
     def test_zip_crc(self):
         # Discovery reads only the directory of a ZIP: a damaged member is found when it is written.

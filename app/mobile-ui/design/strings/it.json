@@ -537,7 +537,7 @@
   "launcher.result.import_failed": "Impossibile leggere i file.",
   "launcher.result.import_recovery_failed": "Impossibile riprendere l'ultima installazione.",
   "launcher.result.import_archive_unsupported": "Questo archivio non si apre. Estrailo su un computer.\n{1}",
-  "launcher.result.import_archive_unsupported_compression": "L'archivio è integro, ma è compresso in un modo che l'app non sa decomprimere (per esempio, un dizionario oltre 64 MB). Decomprimilo su un computer e scegli «Cartella del gioco», oppure ricomprimilo con un dizionario più piccolo.\n{1}",
+  "launcher.result.import_archive_unsupported_compression": "L'archivio è integro, ma è compresso in un modo che l'app non sa decomprimere (per esempio, un dizionario oltre 1 GB o più grande della memoria del dispositivo). Decomprimilo su un computer e scegli «Cartella del gioco», oppure ricomprimilo con un dizionario più piccolo.\n{1}",
   "launcher.result.import_archive_encrypted": "Questa cifratura non è supportata.\n{1}",
   "launcher.result.import_archive_damaged": "L'archivio è danneggiato o scaricato solo in parte.\n{1}",
   "launcher.result.import_archive_memory": "Memoria insufficiente. Chiudi altre app o estrai l'archivio su un computer.",

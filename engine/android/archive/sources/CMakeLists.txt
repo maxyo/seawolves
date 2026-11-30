@@ -8,10 +8,11 @@ include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/StormBuildCache.cmake")
 set(patches "${CMAKE_CURRENT_LIST_DIR}/../patches")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     "${patches}/innoextract-1.9-bounds.patch" "${patches}/libarchive-3.8.10-no-exit.patch"
-    "${patches}/libarchive-3.8.10-undecryptable-zip.patch")
+    "${patches}/libarchive-3.8.10-undecryptable-zip.patch" "${patches}/libarchive-3.8.10-rar5-large-dictionary.patch")
 storm_fetch_pin(storm_innoextract innoextract STORM_POPULATE_ONLY STORM_PATCHES . "${patches}/innoextract-1.9-bounds.patch")
 storm_fetch_pin(storm_libarchive libarchive STORM_POPULATE_ONLY
-    STORM_PATCHES . "${patches}/libarchive-3.8.10-no-exit.patch" "${patches}/libarchive-3.8.10-undecryptable-zip.patch")
+    STORM_PATCHES . "${patches}/libarchive-3.8.10-no-exit.patch" "${patches}/libarchive-3.8.10-undecryptable-zip.patch"
+    "${patches}/libarchive-3.8.10-rar5-large-dictionary.patch")
 storm_fetch_pin(storm_xz xz STORM_POPULATE_ONLY)
 storm_fetch_pin(storm_bzip2 bzip2 STORM_POPULATE_ONLY)
 # The same pin as the torrent library's (android/torrent/sources): one shared copy.
