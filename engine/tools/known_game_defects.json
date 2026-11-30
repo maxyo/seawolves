@@ -828,6 +828,66 @@
       "named_by": "Program/locations/init/QuestLocations.c (Ship_deck)",
       "reason": "Loading picture named by the location; Caribbean Legend ships no Textures/Loading/Art folder.",
       "scene": "*"
+    },
+    {
+      "game": "legacy",
+      "scene": "loc:Terrain",
+      "file": "PROGRAM/locations/init/QuestLocations.c (Terrain)",
+      "script": "Loc_ai\\LAi_utilites.c",
+      "line": 2288,
+      "messages": [
+        "missed attribute: label",
+        "no rAP data"
+      ],
+      "reason": "The location Terrain defines no id.label (QuestLocations.c), which the location scripts read when it loads; an unset attribute is reported by the script VM as a missed attribute."
+    },
+    {
+      "game": "legacy",
+      "scene": "loc:Terrain",
+      "file": "PROGRAM/locations/init/QuestLocations.c (Terrain)",
+      "script": "Loc_ai\\LAi_utilites.c",
+      "line": 2606,
+      "messages": [
+        "missed attribute: label",
+        "no rAP data"
+      ],
+      "reason": "The location Terrain defines no id.label (QuestLocations.c), which the location scripts read when it loads; an unset attribute is reported by the script VM as a missed attribute."
+    },
+    {
+      "game": "legacy",
+      "scene": "loc:Terrain",
+      "file": "PROGRAM/locations/init/QuestLocations.c (Terrain)",
+      "script": "battle_interface\\landinterface.c",
+      "line": 661,
+      "messages": [
+        "missed attribute: label",
+        "no rAP data"
+      ],
+      "reason": "The location Terrain defines no id.label (QuestLocations.c), which the location scripts read when it loads; an unset attribute is reported by the script VM as a missed attribute."
+    },
+    {
+      "game": "legacy",
+      "scene": "loc:Boarding_fortyard",
+      "file": "PROGRAM/locations/init/boarding.c (Boarding_fortyard)",
+      "script": "Loc_ai\\LAi_utilites.c",
+      "line": 2617,
+      "messages": [
+        "missed attribute: label",
+        "no rAP data"
+      ],
+      "reason": "The fort-yard boarding location Boarding_fortyard defines no id.label (boarding.c), which the location scripts read when it loads; an unset attribute is reported by the script VM as a missed attribute."
+    },
+    {
+      "game": "legacy",
+      "scene": "loc:Boarding_fortyard",
+      "file": "PROGRAM/locations/init/boarding.c (Boarding_fortyard)",
+      "script": "battle_interface\\landinterface.c",
+      "line": 661,
+      "messages": [
+        "missed attribute: label",
+        "no rAP data"
+      ],
+      "reason": "The fort-yard boarding location Boarding_fortyard defines no id.label (boarding.c), which the location scripts read when it loads; an unset attribute is reported by the script VM as a missed attribute."
     }
   ]
 }
