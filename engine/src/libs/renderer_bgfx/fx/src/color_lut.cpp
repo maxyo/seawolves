@@ -106,11 +106,14 @@ ColorGrade SceneGrade(const SkyState &sky, float overcast, float interior)
 }
 
 // ---- ACES camera ----
-// The Academy's ACES 1 colour spaces (AP0, AP1, D60) and the Rec. 709 / XYZ matrices; columns as in GLSL.
+// The colour spaces and the reference rendering of the Academy Color Encoding System 1.x (github.com/ampas/aces-dev:
+// the AP0 and AP1 primaries, ACEScc of S-2014-003, the RRT's sweeteners and the SDR video ODT's surround and
+// desaturation), the RRT and ODT tone scales as one rational fit (Stephen Hill, github.com/TheRealMJP/BakingLab,
+// ACES.hlsl). Matrices are column-major as glm builds them.
 namespace aces
 {
-const glm::mat3 kSrgbToAp0{0.4397010f, 0.0897923f, 0.0175440f, 0.3829780f, 0.8134230f,
-                           0.1115440f, 0.1773350f, 0.0967616f, 0.8707040f};
+const glm::mat3 kRec709ToAp0{0.4397010f, 0.0897923f, 0.0175440f, 0.3829780f, 0.8134230f,
+                             0.1115440f, 0.1773350f, 0.0967616f, 0.8707040f};
 const glm::mat3 kAp0ToAp1{1.4514393161f,  -0.0765537734f, 0.0083161484f,  -0.2365107469f, 1.1762296998f,
                           -0.0060324498f, -0.2149285693f, -0.0996759264f, 0.9977163014f};
 const glm::mat3 kAp1ToAp0{0.6954522414f, 0.0447945634f, -0.0055258826f, 0.1406786965f, 0.8596711185f,
@@ -119,95 +122,121 @@ const glm::mat3 kAp1ToXyz{0.6624541811f, 0.2722287168f, -0.0055746495f, 0.134004
                           0.0040607335f, 0.1561876870f, 0.0536895174f,  1.0103391003f};
 const glm::mat3 kD60ToD65{0.98722400f,  -0.00759836f, 0.00307257f, -0.00611327f, 1.00186000f,
                           -0.00509595f, 0.0159533f,   0.0053302f,  1.0816800f};
-const glm::mat3 kXyzToSrgb{3.2409699419f,  -0.9692436363f, 0.0556300797f, -1.5373831776f, 1.8759675015f,
-                           -0.2039769589f, -0.4986107603f, 0.0415550574f, 1.0569715142f};
-const glm::mat3 kSrgbToXyz =
+const glm::mat3 kXyzToRec709{3.2409699419f,  -0.9692436363f, 0.0556300797f, -1.5373831776f, 1.8759675015f,
+                             -0.2039769589f, -0.4986107603f, 0.0415550574f, 1.0569715142f};
+const glm::mat3 kRec709ToXyz =
     glm::transpose(glm::mat3{0.4123907993f, 0.3575843394f, 0.1804807884f, 0.2126390059f, 0.7151686788f, 0.0721923154f,
                              0.0193308187f, 0.1191947798f, 0.9505321522f});
-const glm::mat3 kBradford =
+const glm::mat3 kXyzToBradfordLms =
     glm::transpose(glm::mat3{0.8951f, 0.2664f, -0.1614f, -0.7502f, 1.7135f, 0.0367f, 0.0389f, -0.0685f, 1.0296f});
-constexpr glm::vec3 kAp1Luma{0.272229f, 0.674082f, 0.0536895f};
+const glm::mat3 kRec709ToAp1 = kAp0ToAp1 * kRec709ToAp0;
+const glm::mat3 kAp1ToDisplay = kXyzToRec709 * kD60ToD65 * kAp1ToXyz;
+// AP1's luminance: the Y row of kAp1ToXyz.
+constexpr glm::vec3 kAp1Y{0.2722287168f, 0.6740817658f, 0.0536895174f};
 
-float Luma(glm::vec3 c)
+glm::vec3 Desaturate(glm::vec3 ap1, float keep)
 {
-    return glm::dot(c, kAp1Luma);
+    return glm::mix(glm::vec3(glm::dot(ap1, kAp1Y)), ap1, keep);
 }
 
-// The white point moved along the daylight locus by `temperature` (x by -0.05 a unit) and off it by `tint`, adapted
-// to D65 with Bradford.
-glm::vec3 WhiteBalance(glm::vec3 c, float temperature, float tint)
+// The white the camera is balanced for: D65's chromaticity moved along the CIE daylight locus by `temperature`
+// (x by -0.05 a unit) and off it by `tint` (y by 0.05 a unit); the locus y = 2.87 x - 3 x^2 - 0.275 (CIE 15:2004).
+// The picture is adapted from that white to D65 in Bradford's cone space (von Kries scaling).
+glm::vec3 BalanceWhite(glm::vec3 rec709, float warmer, float greener)
 {
-    if (temperature == 0.0f && tint == 0.0f)
-        return c;
-    const auto locus = [](float x) { return -3.0f * x * x + 2.87f * x; };
-    const float x = 0.3127f - temperature * 0.05f;
-    const float y = 0.3290f + locus(x) - locus(0.3127f) + tint * 0.05f;
-    const glm::vec3 white = kBradford * glm::vec3{x / y, 1.0f, (1.0f - x - y) / y};
-    const glm::vec3 reference = kBradford * glm::vec3{0.3127f / 0.3290f, 1.0f, (1.0f - 0.3127f - 0.3290f) / 0.3290f};
-    return glm::max(kXyzToSrgb * glm::inverse(kBradford) * ((kBradford * kSrgbToXyz * c) * reference / white),
-                    glm::vec3(0.0f));
+    if (warmer == 0.0f && greener == 0.0f)
+        return rec709;
+    const auto white_lms = [](float x, float y) {
+        return kXyzToBradfordLms * glm::vec3{x / y, 1.0f, (1.0f - x - y) / y};
+    };
+    const auto daylight_y = [](float x) { return 2.87f * x - 3.0f * x * x - 0.275f; };
+    // The locus is moved by D65's own offset from it so that a neutral camera keeps D65.
+    const float x = 0.3127f - 0.05f * warmer;
+    const float y = daylight_y(x) + (0.3290f - daylight_y(0.3127f)) + 0.05f * greener;
+    const glm::vec3 lms = kXyzToBradfordLms * (kRec709ToXyz * rec709) * (white_lms(0.3127f, 0.3290f) / white_lms(x, y));
+    return glm::max(kXyzToRec709 * (glm::inverse(kXyzToBradfordLms) * lms), glm::vec3(0.0f));
 }
 
-float CcEncode(float x)
+// ACEScc (S-2014-003): log2 light offset so that 2^-15.. maps onto 0..1-ish, linear below 2^-15.
+constexpr float kCcOffset = 9.72f, kCcRange = 17.52f;
+float ToAcesCc(float linear)
 {
-    return (std::log2(x < 0x1p-15f ? 0x1p-16f + x * 0.5f : x) + 9.72f) / 17.52f;
+    const float lifted = linear < 0x1p-15f ? 0x1p-16f + 0.5f * linear : linear;
+    return (std::log2(lifted) + kCcOffset) / kCcRange;
 }
-float CcDecode(float x)
+float FromAcesCc(float cc)
 {
-    const float linear = std::exp2(x * 17.52f - 9.72f);
-    return std::max(x < (-15.0f + 9.72f) / 17.52f ? (linear - 0x1p-16f) * 2.0f : linear, 0.0f);
+    const float linear = std::exp2(cc * kCcRange - kCcOffset);
+    const float knee = (std::log2(0x1p-15f) + kCcOffset) / kCcRange;
+    return std::max(cc < knee ? 2.0f * (linear - 0x1p-16f) : linear, 0.0f);
 }
-constexpr float kCcMidGrey = 0.4135884f; // ACEScc of 0.18
+const float kCcGrey = ToAcesCc(0.18f);
 
-// The RRT's glow and red modifier on AP0, the fitted RRT + SDR ODT tone scale on AP1, the dim surround and the ODT's
-// desaturation, to linear Rec. 709.
+// The RRT's uniform cubic B-spline window of `width` about 0, peak 1 (ACES rrt: cubic_basis_shaper).
+float RedWindow(float hue, float width)
+{
+    const float u = (hue + 0.5f * width) * 4.0f / width;
+    if (u <= 0.0f || u >= 4.0f)
+        return 0.0f;
+    const float b = u < 1.0f   ? u * u * u
+                    : u < 2.0f ? ((-3.0f * u + 12.0f) * u - 12.0f) * u + 4.0f
+                    : u < 3.0f ? ((3.0f * u - 24.0f) * u + 60.0f) * u - 44.0f
+                               : (4.0f - u) * (4.0f - u) * (4.0f - u);
+    return b / 6.0f * 1.5f;
+}
+
+// The RRT's two sweeteners on AP0: a glow lifting dark saturated colours and a red modifier pulling bright reds'
+// red towards a pivot.
+glm::vec3 RrtSweeteners(glm::vec3 ap0)
+{
+    const float top = std::max({ap0.r, ap0.g, ap0.b}), bottom = std::min({ap0.r, ap0.g, ap0.b});
+    const float saturation = (std::max(top, 1e-10f) - std::max(bottom, 1e-10f)) / std::max(top, 1e-2f);
+    const float chroma =
+        std::sqrt(std::max(ap0.b * (ap0.b - ap0.g) + ap0.g * (ap0.g - ap0.r) + ap0.r * (ap0.r - ap0.b), 0.0f));
+    const float yc = (ap0.r + ap0.g + ap0.b + 1.75f * chroma) / 3.0f;
+    // glow_fwd with a gain of 0.05 times the sigmoid of the saturation, about the mid 0.08.
+    const float x = (saturation - 0.4f) / 0.2f;
+    const float t = std::max(1.0f - 0.5f * std::fabs(x), 0.0f);
+    const float sign = x > 0.0f ? 1.0f : x < 0.0f ? -1.0f : 0.0f;
+    const float gain = 0.05f * 0.5f * (1.0f + sign * (1.0f - t * t));
+    const float glow = yc <= 0.08f * 2.0f / 3.0f ? gain : yc >= 0.16f ? 0.0f : gain * (0.08f / yc - 0.5f);
+    ap0 *= 1.0f + glow;
+    if (top == bottom)
+        return ap0;
+    const float hue = glm::degrees(std::atan2(std::sqrt(3.0f) * (ap0.g - ap0.b), 2.0f * ap0.r - ap0.g - ap0.b));
+    ap0.r += RedWindow(hue, 135.0f) * saturation * (0.03f - ap0.r) * (1.0f - 0.82f);
+    return ap0;
+}
+
+// The RRT and the SDR ODT from AP0 to linear Rec. 709 on the display: the sweeteners, the RRT's 0.96 saturation, the
+// fitted tone scale, the dim surround's 0.9811 power on the luminance and the ODT's 0.93 saturation.
 glm::vec3 SdrTransform(glm::vec3 ap0)
 {
-    ap0 = glm::clamp(ap0, 0.0f, 65504.0f);
-    const float lo = std::min({ap0.r, ap0.g, ap0.b}), hi = std::max({ap0.r, ap0.g, ap0.b});
-    const float saturation = (std::max(hi, 1e-10f) - std::max(lo, 1e-10f)) / std::max(hi, 1e-2f);
-    const float chroma = std::sqrt(std::max(glm::dot(ap0, ap0) - ap0.r * ap0.g - ap0.g * ap0.b - ap0.b * ap0.r, 0.0f));
-    const float yc = (ap0.r + ap0.g + ap0.b + 1.75f * chroma) / 3.0f;
-    const float s = (saturation - 0.4f) / 0.2f;
-    const float foot = std::max(1.0f - std::abs(s) * 0.5f, 0.0f);
-    const float gain = 0.025f * (1.0f + (s > 0.0f ? 1.0f : s < 0.0f ? -1.0f : 0.0f) * (1.0f - foot * foot));
-    const float glow = yc <= 2.0f / 3.0f * 0.08f ? gain : yc >= 2.0f * 0.08f ? 0.0f : gain * (0.08f / yc - 0.5f);
-    ap0 *= 1.0f + glow;
-
-    const float hue =
-        hi == lo ? 0.0f : glm::degrees(std::atan2(std::sqrt(3.0f) * (ap0.g - ap0.b), 2.0f * ap0.r - ap0.g - ap0.b));
-    const float window = glm::smoothstep(0.0f, 1.0f, 1.0f - std::abs(2.0f * hue / 135.0f));
-    ap0.r += window * window * saturation * (0.03f - ap0.r) * (1.0f - 0.82f);
-
-    glm::vec3 ap1 = glm::max(kAp0ToAp1 * ap0, 0.0f);
-    ap1 = glm::mix(glm::vec3(Luma(ap1)), ap1, 0.96f);
-    glm::vec3 mapped = (ap1 * (ap1 + 0.0245786f) - 0.000090537f) / (ap1 * (0.983729f * ap1 + 0.4329510f) + 0.238081f);
-    const float luminance = glm::dot(mapped, glm::vec3{0.2722287168f, 0.6740817658f, 0.0536895174f});
-    if (luminance <= 0.0f)
+    glm::vec3 ap1 = Desaturate(glm::max(kAp0ToAp1 * RrtSweeteners(glm::clamp(ap0, 0.0f, 65504.0f)), 0.0f), 0.96f);
+    ap1 = (ap1 * (ap1 + 0.0245786f) - 0.000090537f) / (ap1 * (0.983729f * ap1 + 0.4329510f) + 0.238081f);
+    const float y = glm::dot(ap1, kAp1Y);
+    if (y <= 0.0f)
         return glm::vec3(0.0f);
-    mapped *= std::pow(luminance, 0.9811f) / luminance;
-    mapped = glm::mix(glm::vec3(Luma(mapped)), mapped, 0.93f);
-    return glm::clamp(kXyzToSrgb * kD60ToD65 * kAp1ToXyz * mapped, 0.0f, 1.0f);
+    return glm::clamp(kAp1ToDisplay * Desaturate(ap1 * std::pow(y, 0.9811f - 1.0f), 0.93f), 0.0f, 1.0f);
 }
 } // namespace aces
 
+// The game's camera grade (AcesCamera) in ACEScg, in the order its data was made for: white balance, contrast about
+// mid grey in ACEScc, the colour filter, lift / gamma / gain, saturation; then the reference rendering.
 glm::vec3 AcesCameraTransform(glm::vec3 scene, const AcesCamera &camera)
 {
     using namespace aces;
-    const glm::vec3 color = WhiteBalance(glm::clamp(scene, 0.0f, 65504.0f), camera.temperature, camera.tint);
-    glm::vec3 ap1 = glm::max(kAp0ToAp1 * kSrgbToAp0 * color, 0.0f);
+    glm::vec3 ap1 =
+        glm::max(kRec709ToAp1 * BalanceWhite(glm::clamp(scene, 0.0f, 65504.0f), camera.temperature, camera.tint), 0.0f);
     if (camera.contrast != 1.0f)
-        for (int i = 0; i < 3; ++i)
-            ap1[i] = CcDecode((CcEncode(ap1[i]) - kCcMidGrey) * camera.contrast + kCcMidGrey);
-    ap1 *= kAp0ToAp1 * kSrgbToAp0 * camera.color_filter;
-    const glm::vec3 lifted = glm::max(ap1 + camera.lift, 0.0f);
-    for (int i = 0; i < 3; ++i)
-        ap1[i] = lifted[i] > 0.0f
-                     ? std::exp2(std::clamp(std::log2(lifted[i]) / std::max(camera.gamma[i], 0.1f), -100.0f, 16.0f)) *
-                           camera.gain[i]
+        for (int c = 0; c < 3; ++c)
+            ap1[c] = FromAcesCc(kCcGrey + camera.contrast * (ToAcesCc(ap1[c]) - kCcGrey));
+    const glm::vec3 raised = glm::max(ap1 * (kRec709ToAp1 * camera.color_filter) + camera.lift, 0.0f);
+    for (int c = 0; c < 3; ++c)
+        ap1[c] = raised[c] > 0.0f
+                     ? camera.gain[c] * std::min(std::pow(raised[c], 1.0f / std::max(camera.gamma[c], 0.1f)), 65536.0f)
                      : 0.0f;
-    ap1 = glm::max(glm::mix(glm::vec3(Luma(ap1)), ap1, camera.saturation), 0.0f);
-    return SdrTransform(kAp1ToAp0 * ap1);
+    return SdrTransform(kAp1ToAp0 * glm::max(Desaturate(ap1, camera.saturation), 0.0f));
 }
 
 glm::vec3 AcesLutLight(glm::vec3 coord)
