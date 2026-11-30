@@ -39,7 +39,8 @@ from `build.py`.
   `memoryBytes` less what the decoder's block read-ahead and filter output keep free): the match distance can no
   longer wrap, the window-sized filter buffer nothing used is not allocated, and what the header declares beyond what is
   implemented (larger exponents, RAR 7's extension bits, another compression version) is refused instead of
-  decoded as version 0. A refusal is `UNSUPPORTED_COMPRESSION` (13) with the memory needed and allowed.
+  decoded as version 0. A refusal is `UNSUPPORTED_COMPRESSION` (13) with the memory needed and allowed. The same
+  patch ends an empty member of a solid archive without decoding (libarchive read the next header as a block).
 
 ## Android JNI contract
 
@@ -228,7 +229,7 @@ python3 android/archive/tests/test_oom.py --library /absolute/build/reader/libst
 The RAR5 cases of `test_archives.py` write their archives by code (`tests/rar5_fixture.py`: the real container and a
 real LZ77 block that libarchive's decoder reads; no `rar` program is needed), so a window of any declared size runs.
 `build.py --host-testing --sanitize` builds the host reader under AddressSanitizer and UBSan (undefined behaviour
-aborts); run the tests with `LD_PRELOAD=$(cc -print-file-name=libasan.so) ASAN_OPTIONS=detect_leaks=0`.
+aborts); run the tests with `LD_PRELOAD="$(cc -print-file-name=libasan.so) $(cc -print-file-name=libstdc++.so)" ASAN_OPTIONS=detect_leaks=0` (without libstdc++ preloaded ASan aborts at the first C++ exception).
 
 `--inno-installer` adds a local reference Inno 5.6 installer (missing volumes, damaged volumes, cancellation); no
 game assets are in the tests. Host JNI check:

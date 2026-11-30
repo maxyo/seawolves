@@ -318,6 +318,31 @@ class Archives(unittest.TestCase):
         self.assertEqual(self.rar5_install(path), (0, ''))
         self.assertEqual(self.installed_crc(), crc)
 
+    def test_rar5_empty_member_of_a_solid_archive(self):
+        # RAR gives an empty member the archive's compression method with no packed bytes; reading it must not take the
+        # next member's header for a compressed block.
+        size = 50000
+        info = rar5_fixture.info(0)
+        data = rar5_fixture.expected(size)
+        packed = rar5_fixture.compressed(size)
+        path = self.source / 'game.rar'
+        path.write_bytes(
+            rar5_fixture.archive(
+                [
+                    ('app/engine.ini', b'[engine]\n'),
+                    ('app/PROGRAM/game.c', b'void game() {}'),
+                    ('app/RESOURCE/big.bin', packed, size, zlib.crc32(data), info),
+                    ('app/RESOURCE/empty.ini', b'', 0, 0, info | rar5_fixture.SOLID),
+                    ('app/RESOURCE/after.bin', packed, size, zlib.crc32(data), info | rar5_fixture.SOLID),
+                ],
+                solid=True,
+            )
+        )
+        self.assertEqual(self.rar5_install(path), (0, ''))
+        self.assertEqual((self.output / 'RESOURCE/empty.ini').read_bytes(), b'')
+        for name in ('big.bin', 'after.bin'):
+            self.assertEqual((self.output / 'RESOURCE' / name).read_bytes(), data)
+
     def test_zip_crc(self):
         # Discovery reads only the directory of a ZIP: a damaged member is found when it is written.
         path = self.source / 'corrupt.zip'

@@ -19,6 +19,10 @@ fixed here:
 - The option "window-memory" (archive_read_set_format_option(a, "rar5", "window-memory", "<bytes>")) is what the
   caller allows the window of one file; the default is the 64 MiB dictionary of before. A larger dictionary is
   refused at the header with the memory it needs and the memory allowed.
+- An empty member of a solid archive is finished without decoding: RAR gives it the archive's compression method,
+  and libarchive 3.8.10 (a defect independent of the dictionary size; upstream master has no check for it)
+  read the next member's header as a compressed block ("Block checksum error" or "Unsupported block header size"),
+  failing the import of any solid archive that holds an empty file.
 Refusals keep the text "Declared dictionary size is not supported" / "Compression method not supported".
 
 diff --git a/libarchive/archive_read_support_format_rar5.c b/libarchive/archive_read_support_format_rar5.c
@@ -107,10 +111,7 @@ diff --git a/libarchive/archive_read_support_format_rar5.c b/libarchive/archive_
 -	(void) key;
 -	(void) val;
 +	struct rar5 *rar5 = a->format->data;
- 
--	/* No options supported in this version. Return the ARCHIVE_WARN code
--	 * to signal the options supervisor that the unpacker didn't handle
--	 * setting this option. */
++
 +	if(strcmp(key, "window-memory") == 0) {
 +		unsigned long long bytes;
 +		char *end;
@@ -128,7 +129,10 @@ diff --git a/libarchive/archive_read_support_format_rar5.c b/libarchive/archive_
 +			    "rar5: window-memory is not a number of bytes");
 +			return ARCHIVE_FATAL;
 +		}
-+
+ 
+-	/* No options supported in this version. Return the ARCHIVE_WARN code
+-	 * to signal the options supervisor that the unpacker didn't handle
+-	 * setting this option. */
 +		rar5->window_memory = bytes;
 +		return ARCHIVE_OK;
 +	}
@@ -324,7 +328,27 @@ diff --git a/libarchive/archive_read_support_format_rar5.c b/libarchive/archive_
  
  			uint16_t len_slot;
  			int len;
-@@ -4629,6 +4723,7 @@
+@@ -4480,6 +4574,19 @@
+ 		return ARCHIVE_FATAL;
+ 	}
+ 
++	/* A member without data has no block to decode, whatever method its
++	 * header declares: RAR gives an empty file of a solid archive the
++	 * archive's method, and the decoder would take the next member's
++	 * header for a block. */
++	if(rar5->file.unpacked_size == 0 && rar5->file.bytes_remaining == 0 &&
++	    rar5->file.eof == 0)
++	{
++		rar5->file.eof = 1;
++		if(offset)
++			*offset = 0;
++		return verify_global_checksums(a);
++	}
++
+ 	if(!rar5->skip_mode && (rar5->cstate.last_write_ptr > rar5->file.unpacked_size)) {
+ 		archive_set_error(&a->archive, ARCHIVE_ERRNO_PROGRAMMER,
+ 		    "Unpacker has written too many bytes");
+@@ -4629,6 +4736,7 @@
  /* Must match deallocations in rar5_deinit */
  static int rar5_init(struct rar5 *rar5) {
  	memset(rar5, 0, sizeof(struct rar5));

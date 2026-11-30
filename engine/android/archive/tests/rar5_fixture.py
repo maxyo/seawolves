@@ -128,6 +128,9 @@ def info(dictionary_steps, method=3):
     return dictionary_steps << 10 | method << 7
 
 
+SOLID = 0x40  # the compression info flag of a file that continues the previous one's window
+
+
 def file_header(name, packed, size, crc, compression_info=0):
     """The header and data of one file; the compression info of a stored one is 0."""
     name = name.encode()
@@ -138,9 +141,9 @@ def file_header(name, packed, size, crc, compression_info=0):
     return block(head) + packed
 
 
-def archive(files):
+def archive(files, solid=False):
     """A RAR5 of files: (name, content bytes) are stored; (name, packed, size, crc, compression info) as given."""
-    out = b'Rar!\x1a\x07\x01\x00' + block(bytes([1, 0, 0]))
+    out = b'Rar!\x1a\x07\x01\x00' + block(bytes([1, 0, 4 if solid else 0]))
     for entry in files:
         if len(entry) == 2:
             name, content = entry
@@ -161,21 +164,18 @@ def read_vint(data, at):
         shift += 7
 
 
-def game_around(rar, name):
-    """A RAR5 that holds the one file of the archive `rar` (made by RAR) as `name`, next to the small stored files a
-    game root needs: the file's header is rewritten (name, header CRC32), its packed data is kept as it is."""
-    assert rar.startswith(b'Rar!\x1a\x07\x01\x00')
-    size, body = read_vint(rar, 8 + 4)  # the main header: CRC32, size
-    main_end = body + size
-    start = main_end  # the file header
+def renamed_member(rar, start, rename):
+    """The file header at `start` of a RAR5 made by RAR with its name passed through `rename`, header CRC32 rewritten,
+    and its packed data as it is: (bytes, offset after the member), or None when the block there is not a file."""
     size, body = read_vint(rar, start + 4)
     header = rar[body : body + size]
     kind, at = read_vint(header, 0)
+    if kind != 2:
+        return None
     flags, at = read_vint(header, at)
-    assert kind == 2 and flags & 2, 'a file header with a data area'
-    extra = 0
+    assert flags & 2, 'a file header with a data area'
     if flags & 1:
-        extra, at = read_vint(header, at)
+        _, at = read_vint(header, at)  # the size of the extra area
     packed, at = read_vint(header, at)
     file_flags, at = read_vint(header, at)
     _, at = read_vint(header, at)  # unpacked size
@@ -184,10 +184,36 @@ def game_around(rar, name):
     _, at = read_vint(header, at)  # compression info
     _, at = read_vint(header, at)  # host OS
     length, name_at = read_vint(header, at)
-    renamed = header[:at] + vint(len(name.encode())) + name.encode() + header[name_at + length :]
+    name = rename(header[name_at : name_at + length].decode()).encode()
+    renamed = header[:at] + vint(len(name)) + name + header[name_at + length :]
     data_start = body + size
-    data = rar[data_start : data_start + packed]
-    out = rar[:main_end] + b''.join(
+    return block(renamed) + rar[data_start : data_start + packed], data_start + packed
+
+
+def game_around(rar, name):
+    """A RAR5 that holds the one file of the archive `rar` (made by RAR) as `name`, next to the small stored files a
+    game root needs: the file's header is rewritten (name, header CRC32), its packed data is kept as it is."""
+    assert rar.startswith(b'Rar!\x1a\x07\x01\x00')
+    size, body = read_vint(rar, 8 + 4)  # the main header: CRC32, size
+    main_end = body + size
+    member, end = renamed_member(rar, main_end, lambda _: name)
+    return rar[:main_end] + stored_game_files() + member + rar[end:]
+
+
+def solid_game_around(rar, folder):
+    """The same for a solid archive of many files: every file of `rar` goes under `folder` (a path ending in /)."""
+    assert rar.startswith(b'Rar!\x1a\x07\x01\x00')
+    size, body = read_vint(rar, 8 + 4)
+    main_end = at = body + size
+    members = []
+    while member := renamed_member(rar, at, lambda name: folder + name):
+        members.append(member[0])
+        at = member[1]
+    return rar[:main_end] + stored_game_files() + b''.join(members) + rar[at:]
+
+
+def stored_game_files():
+    """The small stored files that, beside a game's resources, make a game root."""
+    return b''.join(
         file_header(n, c, len(c), zlib.crc32(c)) for n, c in [('engine.ini', b'[engine]\n'), ('PROGRAM/game.c', b'void game() {}')]
     )
-    return out + block(renamed) + data + rar[data_start + packed :]
