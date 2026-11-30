@@ -1,19 +1,18 @@
 $input v_color0, v_color1, v_texcoord0, v_texcoord1, v_texcoord2, v_texcoord3, v_texcoord4, v_fog
-// The world map's own sea model (Caribbean Legend's "wdm_material"; technique WdmMapSea, vs_port_wdmsea), lit forward
-// as that game's deferred pass lights it, with its numbers:
-// - colour: the hour's deep and shallow colours mixed by the mask's depth (R), drawn 70 % of the way from the deep;
-// - surf foam: fronts that run from the open sea to the shore across the mask's surf band (G), a new one 0.95 times a
-//   second, each broken into segments by value noise and the game's foam noise map;
-// - relief: the medium and small normal maps scrolled over the first texture coordinates, two swells on the world
-//   plane (phase noise, breakup, a warp) with the swell's parallax traced along the view, ridged turbulent waves; all
-//   scaled by the mask's wave activity (B) and calmed in the surf;
-// - light: Lambert under the sun as surfaces take it and the fill; the sun's GGX highlight (F0 0.04) at the engine's
-//   roughness, a little rougher where the waves are calm, and the engine's Phong glint of the sun's reflection times the
-//   preset's ambient; times the exposure. (Its reflections of the sky and the ships are not drawn.)
-// The large normal map has no strength in that game, and its cloud textures are not read by its sea: neither is bound.
+// The world map's own sea model (a game's "wdm_material"; technique WdmMapSea, vs_port_wdmsea), lit forward:
+// - colour: the hour's deep colour, 70 % of the way to the shallow one by the mask's depth (R);
+// - surf: foam fronts that run across the mask's surf band (G) from the open sea to the shore, about one a second,
+//   broken into strands by noise and by the material's foam noise map;
+// - relief: the medium and small normal maps drifting over the first texture coordinates; on «Средняя» and up two
+//   swells over the world plane with their parallax traced along the view, on «Высокая» ridged wind-driven chop; all
+//   scaled by the mask's wave activity (B), calmer in the surf;
+// - light: Lambert under the sun and the fill; the sun's GGX highlight (F0 0.04) at the map's roughness, and a sharp
+//   Phong glint of the sun in the preset's ambient; times the exposure. The sky and the ships are not reflected.
+// The material's large normal map and cloud textures are not read: neither is bound.
 #define FF_SCENE_ENCODED 1 // the light is written in the picture's encoding below
 #include "port_ps.sh"
 #include "fx_scene_out.sh"
+#include "sea_noise.sh"
 SAMPLER2D(s_tex0, 0); // the ocean mask (second texture coordinates): R depth, G surf, B wave activity
 SAMPLER2D(s_tex1, 1); // the medium normal map
 SAMPLER2D(s_tex2, 2); // the small normal map
@@ -23,178 +22,187 @@ SAMPLER2D(s_tex3, 3); // the foam noise map
 // [6] rgb the preset's ambient (colour times intensity), w the roughness; [7] x the glint's Phong power, y the quality
 // preset (0 «Низкая», 1 «Средняя», 2 «Высокая»), z the parallax trace's most steps.
 
-#define WDM_ACTIVITY_MIN 0.1
-#define WDM_DEPTH_COLOR 0.7
-#define WDM_SURF_START 0.5
-#define WDM_SURF_END 0.92
-#define WDM_FOAM_ALPHA 0.8
 #define WDM_PI 3.14159265
+// The mask's surf band: where G starts and stops counting as surf.
+#define WDM_SURF_FROM 0.5
+#define WDM_SURF_TO 0.9
 
-float wdmHash(vec2 p)
+// Fractal sums of the value noise, each octave twice as fine, half as strong and moved off the last's grid.
+float wdmOctaves(vec2 p, int count)
 {
-    vec3 q = fract(vec3(p.x, p.y, p.x) * 0.1031);
-    q += dot(q, q.yzx + 33.33);
-    return fract((q.x + q.y) * q.z);
+    float sum = 0.0;
+    float weight = 0.5;
+    float total = 0.0;
+    for (int i = 0; i < 4; ++i)
+    {
+        if (i >= count)
+            break;
+        sum += weight * seaValueNoise(p);
+        total += weight;
+        p = p * 2.0 + vec2(7.0, 13.0);
+        weight *= 0.5;
+    }
+    return sum / total;
 }
 
-float wdmNoise(vec2 p)
+// The plane bent by a slow noise flow: two noise channels drifting with the clock push the point by up to `reach`.
+vec2 wdmWarp(vec2 p, float scale, float reach, float t, vec2 drift)
 {
-    vec2 i = floor(p);
-    vec2 f = fract(p);
-    vec2 u = f * f * (3.0 - 2.0 * f);
-    float a = wdmHash(i), b = wdmHash(i + vec2(1.0, 0.0));
-    float c = wdmHash(i + vec2(0.0, 1.0)), d = wdmHash(i + vec2(1.0, 1.0));
-    return mix(mix(a, b, u.x), mix(c, d, u.x), u.y);
+    return p + reach * (seaValueNoise2(p * scale + drift * t) * 2.0 - 1.0);
 }
 
-// Four octaves, halving; each octave's coordinates scaled and shifted.
-float wdmFbm(vec2 p)
+// A normal as a tangent-space slope (x, y over z = 1), so relief layers add by their slopes.
+vec2 wdmSlope(vec3 n, float strength)
 {
-    float v = 0.5 * wdmNoise(p);
-    p = p * 2.03 + vec2(17.3, 41.7);
-    v += 0.25 * wdmNoise(p);
-    p = p * 2.01 + vec2(73.1, 19.4);
-    v += 0.125 * wdmNoise(p);
-    p = p * 2.07 + vec2(29.8, 61.2);
-    v += 0.0625 * wdmNoise(p);
-    return clamp(v, 0.0, 1.0);
+    return n.xy / max(n.z, 0.05) * strength;
 }
 
-// Two octaves, two thirds and one third.
-float wdmFbm2(vec2 p)
+// ---- swells ----
+// Two long swells across the world plane, each a sine train whose phase wanders with a slow noise and whose crests
+// break into lengths. x the phases, y their amplitudes; `heading` the two directions.
+void wdmSwells(vec2 p, float t, out vec2 phase, out vec2 amplitude, out vec4 heading)
 {
-    float v = 0.6667 * wdmNoise(p);
-    v += 0.3333 * wdmNoise(p * 2.03 + vec2(17.3, 41.7));
-    return clamp(v, 0.0, 1.0);
+    heading = vec4(normalize(vec2(1.0, 0.05)), normalize(vec2(0.9, -0.25)));
+    vec2 k = vec2(1.1, 1.6);
+    vec2 speed = vec2(5.0, 3.3);
+    vec2 wander = vec2(wdmOctaves(p * 0.05 + vec2(0.05, -0.03) * t, 3), wdmOctaves(p * 0.05 + vec2(31.0, 17.0), 3));
+    phase = vec2(dot(p, heading.xy), dot(p, heading.zw)) * k + speed * t + (wander * 2.0 - 1.0) * 1.2;
+    // The crests break where a noise stretched along them falls low.
+    vec2 along1 = vec2(dot(p, vec2(-heading.y, heading.x)), dot(p, heading.xy) * 0.35) * 0.07;
+    vec2 along2 = vec2(dot(p, vec2(-heading.w, heading.z)), dot(p, heading.zw) * 0.35) * 0.07;
+    vec2 breaks = vec2(wdmOctaves(along1 + vec2(0.04, -0.02) * t, 3), wdmOctaves(along2 + vec2(53.0, 7.0), 3));
+    amplitude = vec2(0.45, 0.25) * mix(vec2_splat(1.0), smoothstep(0.4, 0.95, breaks), vec2(0.1, 0.25));
 }
 
-vec3 wdmStrength(vec3 n, float strength)
+float wdmSwellHeight(vec2 phase, vec2 amplitude)
 {
-    return normalize(vec3(n.xy * strength, n.z));
+    return dot(amplitude, sin(phase));
 }
 
-vec3 wdmBlend(vec3 a, vec3 b)
+// The height where the view ray first meets the swells, marching down from their crests in at most `limit` steps
+// and refining the last step by the secant (parallax occlusion mapping, Tatarchuk, "Dynamic Parallax Occlusion
+// Mapping with Approximate Soft Shadows", 2006). `perHeight` the phases' change per unit of height along the ray.
+float wdmSwellHit(vec2 phase, vec2 amplitude, vec2 perHeight, float limit)
 {
-    return normalize(vec3(a.xy + b.xy, 1.0));
-}
-
-// One swell's phase and amplitude at `p` (the warped world plane): its phase wanders with noise and its crests break up
-// along their length.
-vec2 wdmSwell(vec2 p, vec2 dir, float amp, float freq, float speed, float t, float seed, float breakupWeight)
-{
-    vec2 d = normalize(dir);
-    vec2 side = vec2(-d.y, d.x);
-    float wander =
-        (wdmFbm(p * 0.055 + vec2(t * 0.18 * 0.27, -t * 0.18 * 0.16) + vec2(seed * 4.13, seed * 1.71)) * 2.0 - 1.0) *
-        1.25;
-    vec2 cut = vec2(dot(p, side) * 0.075, dot(p, d) * 0.075 * 0.35) + vec2(t * 0.12 * 0.31, -t * 0.12 * 0.19) +
-               vec2(seed, seed * 2.37);
-    float breakup = mix(1.0, smoothstep(0.45, 0.95, wdmFbm(cut)), 0.45);
-    return vec2(dot(p, d) * freq + t * speed + wander, amp * mix(1.0, breakup, breakupWeight));
-}
-
-// Where the view ray, going down from the crests' height, first meets the two swells: the height of that point.
-float wdmTraceSwell(vec2 phase, vec2 amplitude, vec2 phasePerHeight, float maxSteps)
-{
-    float peak = amplitude.x + amplitude.y;
-    if (peak <= 0.0)
+    float top = amplitude.x + amplitude.y;
+    if (top <= 0.0)
         return 0.0;
-    float travel = 2.0 * peak * max(abs(phasePerHeight.x), abs(phasePerHeight.y));
-    int steps = int(clamp(ceil(travel * 2.0), 3.0, maxSteps));
-    float lastY = peak;
-    float lastGap = peak - dot(amplitude, sin(phase + peak * phasePerHeight));
+    float span = 2.0 * top * max(abs(perHeight.x), abs(perHeight.y));
+    float steps = clamp(ceil(span * 2.0), 3.0, limit);
+    float above = top - wdmSwellHeight(phase + top * perHeight, amplitude);
+    float height = top;
     for (int i = 1; i <= 16; ++i)
     {
-        if (i > steps)
+        if (float(i) > steps)
             break;
-        float y = mix(peak, -peak, float(i) / float(steps));
-        float gap = y - dot(amplitude, sin(phase + y * phasePerHeight));
+        float next = top - 2.0 * top * float(i) / steps;
+        float gap = next - wdmSwellHeight(phase + next * perHeight, amplitude);
         if (gap <= 0.0)
-            return mix(lastY, y, lastGap / max(lastGap - gap, 1e-6));
-        lastY = y;
-        lastGap = gap;
+            return height + (next - height) * above / max(above - gap, 1e-6);
+        height = next;
+        above = gap;
     }
-    return -peak;
+    return -top;
 }
 
-// The swells' slope, their crests sharpened by a third of a squared cosine.
-vec3 wdmSwellNormal(vec2 phase, vec2 amplitude, vec2 dir1, vec2 dir2, vec2 freq)
+// The swells' rise per unit of the plane at `phase`: their crests narrowed by blending each cosine a third of the way to its signed square.
+vec2 wdmSwellSlope(vec2 phase, vec2 amplitude, vec4 heading, vec2 k)
 {
     vec2 c = cos(phase);
-    vec2 shaped = mix(c, sign(c) * c * c, 0.35);
-    vec2 slope = normalize(dir1) * (shaped.x * amplitude.x * freq.x) + normalize(dir2) * (shaped.y * amplitude.y * freq.y);
-    return normalize(vec3(-slope, 1.0));
+    vec2 narrow = mix(c, c * abs(c), 0.35) * amplitude * k;
+    return heading.xy * narrow.x + heading.zw * narrow.y;
 }
 
-// One ridged layer of the turbulent waves: stretched along its direction, two drifting copies that pulse into each
-// other.
-float wdmTurbulentLayer(vec2 p, vec2 dir, float speed, float morph, float scale, float t, vec2 seed)
+// ---- chop ----
+// Ridged noise (1 - |2 n - 1|: Musgrave's ridged multifractal, in "Texturing and Modeling: A Procedural Approach",
+// 2003) stretched along the wind, two drifting copies cross-fading so the ridges change shape.
+float wdmRidges(vec2 p, vec2 wind, float rate, float t, vec2 seed)
 {
-    vec2 d = normalize(dir);
-    vec2 s = vec2(-d.y, d.x);
-    vec2 q = vec2(dot(p * scale, d) * 1.45, dot(p * scale, s) * 0.72);
-    vec2 q1 = q + d * t * speed + vec2(t * speed * 0.37, -t * speed * 0.21) + seed;
-    vec2 q2 = q * 1.31 - d * t * speed * 0.55 + vec2(-t * speed * 0.25, t * speed * 0.39) + seed * 1.71 +
-              vec2(19.7, 43.2);
-    float r1 = 1.0 - abs(wdmFbm2(q1) * 2.0 - 1.0);
-    float r2 = 1.0 - abs(wdmFbm2(q2) * 2.0 - 1.0);
-    float pulse = 0.5 + 0.5 * sin(t * morph + dot(seed, vec2(0.37, 0.61)));
-    return pow(clamp(mix(r1, r2, pulse), 0.0, 1.0), 2.15);
+    vec2 side = vec2(-wind.y, wind.x);
+    vec2 q = vec2(dot(p, wind) * 1.4, dot(p, side) * 0.7);
+    vec2 a = q + (wind * 1.3 + vec2(0.4, -0.2)) * rate * t + seed;
+    vec2 b = q * 1.3 - (wind * 0.6 + vec2(0.25, -0.4)) * rate * t + seed.yx * 1.7;
+    float ra = 1.0 - abs(2.0 * wdmOctaves(a, 2) - 1.0);
+    float rb = 1.0 - abs(2.0 * wdmOctaves(b, 2) - 1.0);
+    float blend = 0.5 + 0.5 * sin(t * rate * 2.2 + seed.x);
+    return pow(clamp(mix(ra, rb, blend), 0.0, 1.0), 2.2);
 }
 
-float wdmTurbulentHeight(vec2 xz, float t)
+// The chop's height (0..1) at `xz`: three ridge layers of falling size on a plane bent by a slow flow, gathered in
+// patches that drift with the clock.
+float wdmChop(vec2 xz, float t)
 {
-    vec2 da = normalize(vec2(0.85, 0.22)), db = normalize(vec2(0.75, 0.32)), dc = normalize(vec2(0.95, -0.10));
-    vec2 wa = xz * 0.00875 + da * t * 0.18;
-    vec2 wb = xz * 0.01775 - db * t * 0.13;
-    vec2 warp = vec2(wdmFbm2(wa + vec2(13.7, 91.2)) - wdmFbm2(wb + vec2(77.4, 28.6)),
-                     wdmFbm2(wa * 1.31 + vec2(51.3, 19.7)) - wdmFbm2(wb * 1.17 + vec2(22.8, 63.5)));
-    vec2 p = xz * 0.06 + warp * 9.0 * 0.06;
-    float h = 0.60 * wdmTurbulentLayer(p, da, 0.52, 1.35, 1.00, t, vec2(11.3, 47.9)) +
-              0.28 * wdmTurbulentLayer(p, db, 0.37, 1.05, 1.85, t, vec2(73.2, 19.4)) +
-              0.04 * wdmTurbulentLayer(p, dc, 0.31, 0.85, 3.40, t, vec2(31.8, 92.6));
-    vec2 drift = vec2(wdmFbm2(xz * 0.00475 + vec2(t * 0.041, -t * 0.026)),
-                      wdmFbm2(xz * 0.00575 + vec2(-t * 0.033, t * 0.052)));
-    float activity = wdmFbm2(xz * 0.008 + da * t * 0.12 + drift * 0.45 + vec2(43.1, 17.8));
-    return clamp(h * mix(1.0, activity, 0.38) * 0.7, 0.0, 1.0);
+    vec2 wind = normalize(vec2(0.9, 0.25));
+    vec2 p = wdmWarp(xz * 0.06, 0.15, 0.5, t, vec2(0.02, -0.015));
+    float h = 0.6 * wdmRidges(p, wind, 0.5, t, vec2(11.0, 47.0)) +
+              0.3 * wdmRidges(p * 1.9, normalize(vec2(0.8, 0.35)), 0.4, t, vec2(73.0, 19.0)) +
+              0.05 * wdmRidges(p * 3.4, normalize(vec2(1.0, -0.1)), 0.3, t, vec2(31.0, 92.0));
+    float patches = wdmOctaves(xz * 0.008 + wind * 0.1 * t, 2);
+    return clamp(h * mix(1.0, patches, 0.4) * 0.7, 0.0, 1.0);
 }
 
-// One shore front at `front` (0 the open sea's edge of the surf band, 1 the shore): a sharp face, a fading tail.
-float wdmFront(float coord, float front)
+// ---- surf ----
+// The share of a foam front at `front` (0 the band's sea edge, 1 the shore) that covers `place` across the band:
+// a steep face shoreward of the front's position and a tail fading behind it.
+float wdmFrontShape(float place, float front)
 {
-    float d = front - coord;
-    float tail = 1.0 - smoothstep(0.030, 0.030 + 0.240, d);
-    return smoothstep(-0.010, 0.0, d) * pow(clamp(tail, 0.0, 1.0), 1.25);
+    float behind = front - place;
+    return smoothstep(-0.01, 0.0, behind) * pow(1.0 - smoothstep(0.03, 0.28, behind), 1.25);
 }
 
-// The segments a front of cycle `cycle` is broken into: three value noises over the mask, softened by the foam noise.
-float wdmSegments(vec2 uv, float cycle)
+// The strands the front of wave `index` is broken into: two noises over the mask and the foam noise map.
+float wdmStrands(vec2 uv, float index)
 {
-    float a = wdmNoise(uv * 180.0 + vec2(cycle * 19.17, cycle * 7.31));
-    float b = wdmNoise(uv * 260.0 + vec2(cycle * 5.73 + 17.31, cycle * 23.41 + 43.77));
-    float c = wdmNoise(uv * 360.0 + vec2(cycle * 31.13 + 71.19, cycle * 3.91 + 11.43));
-    float segment = smoothstep(0.58, 0.80, max(max(a, b), c));
-    float soft = smoothstep(0.52, 0.94, texture2D(s_tex3, uv * 16.0 + vec2(cycle * 0.173, cycle * 0.317)).r);
-    return clamp(mix(segment, segment * soft, 0.85), 0.0, 1.0);
+    vec2 shift = seaCellHash(vec2(index, 3.0)) * 64.0;
+    float n = max(seaValueNoise(uv * 200.0 + shift), seaValueNoise(uv * 330.0 - shift));
+    float strands = smoothstep(0.55, 0.8, n);
+    float map = smoothstep(0.5, 0.95, texture2D(s_tex3, uv * 16.0 + seaCellHash(vec2(index, 4.0))).r);
+    return strands * mix(1.0, map, 0.85);
 }
 
-float wdmCycleFoam(vec2 uv, float coord, float t, float cycle)
+// The surf's foam: fronts leave the band's sea edge every 1 / 0.95 s and cross it at 0.7 of its width per second;
+// the one before the latest still shows at three quarters.
+float wdmSurf(float surf, vec2 uv, float t, float strength)
 {
-    float front = (t - cycle / 0.95) * 0.68;
-    if (front < -0.1 || front > 1.0 + 0.030 + 0.240)
+    float zone = smoothstep(WDM_SURF_FROM, WDM_SURF_FROM + 0.08, surf) *
+                 (1.0 - smoothstep(WDM_SURF_TO - 0.06, WDM_SURF_TO, surf));
+    if (zone <= 0.0)
         return 0.0;
-    return wdmFront(coord, front) * wdmSegments(uv, cycle);
+    float index = floor(t * 0.95);
+    float ripple = texture2D(s_tex3, uv * 5.0 + seaCellHash(vec2(index, 5.0))).r - 0.5;
+    float place = clamp((surf + 0.003 * ripple - WDM_SURF_FROM) / (WDM_SURF_TO - WDM_SURF_FROM), 0.0, 1.0);
+    float foam = 0.0;
+    for (int i = 0; i < 2; ++i)
+    {
+        float wave = index - float(i);
+        float front = (t - wave / 0.95) * 0.7;
+        if (front > -0.1 && front < 1.3)
+            foam = max(foam, (i == 0 ? 1.0 : 0.75) * wdmFrontShape(place, front) * wdmStrands(uv, wave));
+    }
+    return clamp(foam * zone * smoothstep(0.08, 0.36, place) * strength, 0.0, 1.0);
 }
 
-float wdmSurfFoam(float surf, vec2 uv, float t, float strength)
+// ---- light ----
+// The sun's GGX highlight with the height-correlated Smith visibility in the arrangement of Filament's
+// documentation (Guy and Agopian, "Physically Based Rendering in Filament", 4.4), Schlick's Fresnel at F0 0.04
+// times the specular share 1 - roughness. `fresnel` is returned for the diffuse's share.
+float wdmHighlight(vec3 n, vec3 v, vec3 l, float roughness, out float fresnel)
 {
-    float cycle = floor(t * 0.95);
-    float distort = texture2D(s_tex3, uv * 3.0 * 1.73 + vec2(cycle * 5.11, cycle * 9.37)).r;
-    float coord = clamp((surf + (distort - 0.5) * 0.003 - WDM_SURF_START) / (WDM_SURF_END - WDM_SURF_START), 0.0, 1.0);
-    float wave = clamp(max(wdmCycleFoam(uv, coord, t, cycle), 0.75 * wdmCycleFoam(uv, coord, t, cycle - 1.0)), 0.0, 1.0);
-    float zone = smoothstep(WDM_SURF_START, WDM_SURF_START + 0.08, surf) *
-                 (1.0 - smoothstep(WDM_SURF_END - 0.06, WDM_SURF_END, surf));
-    return clamp(wave * zone * smoothstep(0.08, 0.36, coord) * strength, 0.0, 1.0);
+    vec3 h = normalize(v + l);
+    float nl = max(dot(n, l), 0.0);
+    float nv = max(dot(n, v), 0.001);
+    float nh = max(dot(n, h), 0.0);
+    float a = max(roughness * roughness, 0.045 * 0.045);
+    float a2 = a * a;
+    float lobe = nh * nh * (a2 - 1.0) + 1.0;
+    float distribution = a2 / (WDM_PI * max(lobe * lobe, 1e-7));
+    float lambdaV = nl * sqrt((nv - a2 * nv) * nv + a2);
+    float lambdaL = nv * sqrt((nl - a2 * nl) * nl + a2);
+    float visibility = 0.5 / max(lambdaV + lambdaL, 1e-7);
+    float m = 1.0 - max(dot(h, v), 0.0);
+    float m2 = m * m;
+    fresnel = (0.04 + 0.96 * m2 * m2 * m) * (1.0 - roughness);
+    return WDM_PI * fresnel * distribution * visibility * nl;
 }
 
 void main()
@@ -203,113 +211,78 @@ void main()
     vec2 maskUv = v_texcoord0.zw;
     vec3 world = v_texcoord1.xyz;
     float t = u_psc[0].w;
+    float quality = u_psc[7].y; // «Низкая» the colour, the foam and the normal maps; «Средняя» + swells; «Высокая» + chop
+    vec3 eyeward = u_psc[5].xyz - world;
 
     vec4 mask = texture2D(s_tex0, maskUv);
-    float activity = mix(WDM_ACTIVITY_MIN, 1.0, clamp(mask.b, 0.0, 1.0));
-    float surfZone = smoothstep(WDM_SURF_START, WDM_SURF_END, mask.g);
+    float activity = mix(0.1, 1.0, clamp(mask.b, 0.0, 1.0));
+    float surfShare = smoothstep(WDM_SURF_FROM, WDM_SURF_TO, mask.g);
 
-    // The quality preset's share of the relief (u_psc[7].y): «Низкая» only the mask's colour, the foam and the scrolled
-    // normal maps; «Средняя» also the varying strength and the swells with a short parallax trace; «Высокая» all.
-    float detail = u_psc[7].y;
-    vec3 toEye = u_psc[5].xyz - world;
-
-    // How strong the waves are here: a warped noise drifting over the plane.
-    float variation = 1.0;
-    if (detail > 0.5)
+    // How lively the waves are here: a noise over the bent plane, about 1 on average.
+    float liveliness = 1.0;
+    if (quality > 0.5)
     {
-        vec2 base = world.xz * 0.4;
-        vec2 warp = vec2(wdmFbm(base * 0.73 + vec2(t * 0.6 * 0.31, -t * 0.6 * 0.27) + vec2(13.7, 91.2)),
-                         wdmFbm(base * 0.81 + vec2(-t * 0.6 * 0.23, t * 0.6 * 0.34) + vec2(77.4, 28.6))) *
-                        2.0 -
-                    1.0;
-        variation = 2.0 * wdmFbm(base + vec2(t * 0.8, t * 0.8 * 0.37) + warp * 0.55);
+        vec2 p = wdmWarp(world.xz * 0.4, 0.75, 0.55, t, vec2(0.18, -0.15));
+        liveliness = 2.0 * wdmOctaves(p + vec2(0.8, 0.3) * t, 4);
     }
-    float detailActivity = clamp(activity * variation, 0.0, 2.0);
+    float lively = clamp(activity * liveliness, 0.0, 2.0);
 
-    vec2 waveXz = world.xz;
-    vec2 waveUv = uv;
-    vec3 swell = vec3(0.0, 0.0, 1.0);
-    if (detail > 0.5)
+    vec2 relief = vec2_splat(0.0);
+    vec2 reliefUv = uv;
+    vec2 chopXz = world.xz;
+    if (quality > 0.5)
     {
-        // The swells on the warped plane.
-        vec2 gw = world.xz * 0.08;
-        vec2 gwarp = vec2(wdmFbm(gw + vec2(t * 0.15, -t * 0.15 * 0.37) + vec2(12.4, 91.7)),
-                          wdmFbm(gw * 1.13 + vec2(-t * 0.15 * 0.29, t * 0.15 * 0.41) + vec2(71.2, 34.8))) *
-                         2.0 -
-                     1.0;
-        vec2 gp = (world.xz + gwarp * 2.25) * 0.2;
-        vec2 dir1 = vec2(1.0, 0.04), dir2 = vec2(0.85, -0.22), freq = vec2(1.15, 1.55);
-        vec2 s1 = wdmSwell(gp, dir1, 0.46, freq.x, 2.0 * 2.5, t, 1.31, 0.15);
-        vec2 s2 = wdmSwell(gp, dir2, 0.26, freq.y, 1.3 * 2.5, t, 4.77, 0.35);
-        vec2 phase = vec2(s1.x, s2.x);
-        vec2 amplitude = vec2(s1.y, s2.y);
-
-        // The swells' parallax: the view ray in screen pixels per unit of height, traced through the swells'
-        // heights in at most u_psc[7].z steps.
-        vec2 ray = toEye.xz / max(max(toEye.y, 0.25 * length(toEye.xz)), 0.001);
-        vec2 dx = dFdx(world.xz), dy = dFdy(world.xz);
-        float det = dx.x * dy.y - dx.y * dy.x;
-        vec2 rayPixels = abs(det) > 1e-10 ? vec2(ray.x * dy.y - ray.y * dy.x, dx.x * ray.y - dx.y * ray.x) / det
+        vec2 plane = wdmWarp(world.xz, 0.08, 2.2, t, vec2(0.15, -0.06)) * 0.2;
+        vec2 phase, amplitude;
+        vec4 heading;
+        wdmSwells(plane, t, phase, amplitude, heading);
+        // The view ray in pixels per unit of height (the screen derivatives of the world plane inverted), and the
+        // swells' phases and the normal maps' coordinates along it.
+        vec2 ray = eyeward.xz / max(max(eyeward.y, 0.25 * length(eyeward.xz)), 0.001);
+        vec2 px = dFdx(world.xz), py = dFdy(world.xz);
+        float det = px.x * py.y - px.y * py.x;
+        vec2 rayPixels = abs(det) > 1e-10 ? vec2(ray.x * py.y - ray.y * py.x, px.x * ray.y - px.y * ray.x) / det
                                           : vec2_splat(0.0);
         vec2 phasePerHeight = dFdx(phase) * rayPixels.x + dFdy(phase) * rayPixels.y;
-        vec2 uvPerHeight = dFdx(uv) * rayPixels.x + dFdy(uv) * rayPixels.y;
-        float relief = 3.0 * activity * (1.0 - surfZone);
-        relief *= smoothstep(0.25, 1.0, length(rayPixels) * (amplitude.x + amplitude.y) * relief);
-        float hit = toEye.y > 0.0 ? wdmTraceSwell(phase, amplitude * relief, phasePerHeight, u_psc[7].z) : 0.0;
-        waveXz = world.xz + ray * hit;
-        waveUv = uv + uvPerHeight * hit;
-        swell = wdmStrength(wdmSwellNormal(phase + phasePerHeight * hit, amplitude, dir1, dir2, freq),
-                            clamp(0.13 * activity * mix(1.0, variation, 0.35), 0.0, 2.0));
+        float depth = 3.0 * activity * (1.0 - surfShare);
+        depth *= smoothstep(0.25, 1.0, length(rayPixels) * (amplitude.x + amplitude.y) * depth);
+        float hit = eyeward.y > 0.0 ? wdmSwellHit(phase, amplitude * depth, phasePerHeight, u_psc[7].z) : 0.0;
+        chopXz = world.xz + ray * hit;
+        reliefUv = uv + (dFdx(uv) * rayPixels.x + dFdy(uv) * rayPixels.y) * hit;
+        float swellStrength = clamp(0.13 * activity * mix(1.0, liveliness, 0.35), 0.0, 2.0);
+        relief -= swellStrength * wdmSwellSlope(phase + phasePerHeight * hit, amplitude, heading, vec2(1.1, 1.6));
     }
-
-    vec3 turbulence = vec3(0.0, 0.0, 1.0);
-    if (detail > 1.5)
+    if (quality > 1.5)
     {
-        float turbulent = clamp(wdmTurbulentHeight(waveXz, t) * activity * mix(1.0, variation, 0.45), 0.0, 1.0);
-        turbulent = smoothstep(0.0, 1.0, pow(turbulent, 0.85));
-        turbulence = normalize(vec3(-dFdx(turbulent) * 0.5, -dFdy(turbulent) * 0.5, 1.0));
+        float chop = clamp(wdmChop(chopXz, t) * activity * mix(1.0, liveliness, 0.45), 0.0, 1.0);
+        chop = smoothstep(0.0, 1.0, pow(chop, 0.85));
+        relief -= 0.5 * vec2(dFdx(chop), dFdy(chop));
     }
 
-    vec3 deep = u_psc[0].rgb;
-    vec3 color = mix(deep, mix(deep, u_psc[1].rgb, mask.r), WDM_DEPTH_COLOR);
-    float foam = wdmSurfFoam(mask.g, maskUv, t, u_psc[1].w);
-    color = mix(color, vec3_splat(1.0), foam * WDM_FOAM_ALPHA);
+    vec3 color = mix(u_psc[0].rgb, u_psc[1].rgb, 0.7 * mask.r);
+    float foam = wdmSurf(mask.g, maskUv, t, u_psc[1].w);
+    color = mix(color, vec3_splat(1.0), 0.8 * foam);
 
-    vec2 mediumUv = waveUv * 0.5 + vec2(0.0, 1.0) * t * 0.03;
-    vec2 smallUv = waveUv * 3.2 + normalize(vec2(0.3, 1.0)) * t * 0.03;
-    vec3 medium = wdmStrength(texture2D(s_tex1, mediumUv).xyz * 2.0 - 1.0,
-                              0.8 * detailActivity * mix(1.0, 1.0 - 0.525, surfZone));
-    vec3 small = wdmStrength(texture2D(s_tex2, smallUv).xyz * 2.0 - 1.0,
-                             0.4 * detailActivity * mix(1.0, 1.0 - 0.276, surfZone));
-    vec2 foamSlope = clamp(vec2(dFdx(foam), dFdy(foam)), vec2_splat(-0.08), vec2_splat(0.08));
-    vec3 n = wdmBlend(wdmBlend(wdmBlend(wdmBlend(medium, small), swell), turbulence),
-                      normalize(vec3(-foamSlope * 8.0, 1.0)));
+    vec2 medium = reliefUv * 0.5 + vec2(0.0, 0.03) * t;
+    vec2 small = reliefUv * 3.2 + vec2(0.0087, 0.0287) * t;
+    relief += wdmSlope(texture2D(s_tex1, medium).xyz * 2.0 - 1.0, 0.8 * lively * (1.0 - 0.5 * surfShare));
+    relief += wdmSlope(texture2D(s_tex2, small).xyz * 2.0 - 1.0, 0.4 * lively * (1.0 - 0.3 * surfShare));
+    // The foam's own edge, a little raised.
+    relief -= 8.0 * clamp(vec2(dFdx(foam), dFdy(foam)), vec2_splat(-0.08), vec2_splat(0.08));
 
-    // Tangent space of the flat sea from the screen derivatives of the world position and the normal maps' coordinates.
+    // The flat sea's tangent frame: the world's change along the normal maps' u, from the screen derivatives.
     vec3 up = vec3(0.0, 1.0, 0.0);
-    vec3 tangent = normalize(dFdx(world) * dFdy(uv).y - dFdy(world) * dFdx(uv).y);
-    vec3 bitangent = -normalize(cross(up, tangent));
-    vec3 normal = normalize(tangent * n.x + bitangent * n.y + up * n.z);
+    vec3 alongU = normalize(dFdx(world) * dFdy(uv).y - dFdy(world) * dFdx(uv).y);
+    vec3 alongV = normalize(cross(alongU, up));
+    vec3 normal = normalize(alongU * relief.x + alongV * relief.y + up);
 
-    // The sun's highlight as that engine's direct light gives it (its x10 / pi: u_psc[3] is the light times 10 / pi):
-    // GGX with the height-correlated Smith visibility, Schlick's Fresnel, the specular share 1 - roughness.
-    vec3 L = u_psc[2].xyz;
-    vec3 V = normalize(toEye);
-    float roughness = clamp(mix(u_psc[6].w + 0.01, u_psc[6].w, activity), 0.045, 1.0);
-    float nl = max(dot(normal, L), 0.0);
-    float nv = max(dot(normal, V), 0.001);
-    vec3 H = normalize(V + L);
-    float alpha = max(roughness * roughness, 0.002025);
-    float a2 = alpha * alpha;
-    float nh = max(dot(normal, H), 0.0);
-    float d = max(nh * nh * a2 + (1.0 - nh * nh), 1e-7);
-    float distribution = a2 / (WDM_PI * d * d);
-    float visibility = 0.5 / max(nl * sqrt(nv * nv * (1.0 - a2) + a2) + nv * sqrt(nl * nl * (1.0 - a2) + a2), 1e-7);
-    float x = 1.0 - max(dot(H, V), 0.0);
-    float fresnel = (0.04 + 0.96 * x * x * x * x * x) * (1.0 - roughness);
-    vec3 highlight = u_psc[3].rgb * (WDM_PI * fresnel * distribution * visibility * nl);
-    // The glint: the sun's reflection towards the eye to the engine's power, times the preset's ambient.
-    vec3 glint = u_psc[6].rgb * pow(max(dot(reflect(-L, normal), V), 0.0), u_psc[7].x);
-    vec3 light = color * (u_psc[3].rgb * nl * (1.0 - fresnel) + u_psc[4].rgb) + highlight + glint;
+    vec3 l = u_psc[2].xyz;
+    vec3 v = normalize(eyeward);
+    float roughness = clamp(u_psc[6].w + 0.01 * (1.0 - activity), 0.045, 1.0);
+    float fresnel;
+    vec3 highlight = u_psc[3].rgb * wdmHighlight(normal, v, l, roughness, fresnel);
+    vec3 glint = u_psc[6].rgb * pow(max(dot(reflect(-l, normal), v), 0.0), u_psc[7].x);
+    vec3 lit = u_psc[3].rgb * max(dot(normal, l), 0.0) * (1.0 - fresnel) + u_psc[4].rgb;
+    vec3 light = color * lit + highlight + glint;
     PORT_PS_OUTPUT(vec4(fxSceneLight(light * u_fxSceneOut.x), 1.0));
 }
