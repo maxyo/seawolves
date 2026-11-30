@@ -27,7 +27,7 @@ GOLD, SILVER = (220, 170, 60), (200, 200, 205)
 
 
 def frame(
-    upper=(120, 170, 220), lower=(30, 80, 100), portrait=True, compass=True, dialogue=False, at=TOP_RIGHT, rim=GOLD
+    upper=(120, 170, 220), lower=(30, 80, 100), portrait=True, compass=True, at=TOP_RIGHT, rim=GOLD
 ):
     """A noisy two-part scene with the game's HUD elements where the scene reports them."""
     rng = random.Random(1)
@@ -43,13 +43,11 @@ def frame(
     if compass:
         x, y, size = at[0], at[1], at[2] * 0.45
         draw.ellipse((x - size, y - size, x + size, y + size), outline=rim, width=10)
-    if dialogue:
-        draw.rectangle((70, 615, 1210, 690), fill=(170, 130, 70))
     return image
 
 
-def reasons(image, kind, at=TOP_RIGHT):
-    return sweep.frame_reasons(image, None, kind, compass=at)[0]
+def reasons(image, kind, at=TOP_RIGHT, dialogue=False):
+    return sweep.frame_reasons(image, None, kind, compass=at, dialogue=dialogue)[0]
 
 
 def expect(name, found, wanted):
@@ -81,7 +79,9 @@ expect('a sea scene that reports no navigator', reasons(frame(), 'sea', None), [
 expect('a location with its portrait', reasons(frame(compass=False), 'loc'), [])
 expect('a location without portrait', reasons(frame(portrait=False, compass=False), 'loc'), ['portrait missing'])
 expect(
-    'a dialogue in a location (no portrait)', reasons(frame(portrait=False, compass=False, dialogue=True), 'loc'), []
+    'a dialogue the scene reports (no portrait)',
+    reasons(frame(portrait=False, compass=False), 'loc', dialogue=True),
+    [],
 )
 expect('a dark interior (dark everywhere)', reasons(frame(upper=(4, 4, 4), lower=(0, 0, 0), compass=False), 'loc'), [])
 expect('the main menu has no HUD', reasons(frame(portrait=False, compass=False), 'menu'), [])

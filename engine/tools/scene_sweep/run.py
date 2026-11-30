@@ -504,9 +504,6 @@ NO_HUD_KINDS = ('menu', 'newgame')
 SEA_HUD_KINDS = ('sea', 'battle', 'dusk', 'dawn', 'moon', 'skynight', 'skyday', 'ship', 'wake', 'storm', 'crest')
 PORTRAIT_BOX = (0.0, 0.0, 0.08, 0.14)
 HUD_RIM_MIN = 0.02
-# A dialogue hides the portrait and shows its parchment panel across the bottom.
-DIALOGUE_BOX = (0.06, 0.86, 0.94, 0.95)
-DIALOGUE_TAN_MIN = 0.4
 
 
 def share(image, box, test, size=(80, 40)):
@@ -535,10 +532,6 @@ def compass_box(compass):
         min(1.0, (x + width / 2) / screen_width),
         min(1.0, (y + height / 2) / screen_height),
     )
-
-
-def tan(r, g, b):
-    return r > 110 and g > 80 and b < 110 and r > g > b and r - b > 40
 
 
 def black(r, g, b):
@@ -595,9 +588,10 @@ XDOTOOL_KEYS = {
 }
 
 
-def frame_reasons(image, previous_digest, kind, hud=None, compass=None):
+def frame_reasons(image, previous_digest, kind, hud=None, compass=None, dialogue=False):
     """Detects frames that cannot be a rendered scene. Returns (reasons, digest). `hud`: a touch build's report,
-    which replaces the game HUD's pixel test; `compass`: the scene's report of the compass's place (compass_box)."""
+    which replaces the game HUD's pixel test; `compass`: the scene's report of the compass's place (compass_box);
+    `dialogue`: the scene reported a dialogue at the capture (it hides the portrait)."""
     small = image.convert('L').resize((160, 90))
     digest = hashlib.sha1(small.tobytes()).hexdigest()
     # The HUD is drawn even when the scene is not: judge the middle of the frame.
@@ -621,9 +615,7 @@ def frame_reasons(image, previous_digest, kind, hud=None, compass=None):
         reasons += hud.reasons(kind)
     elif kind not in NO_HUD_KINDS:
         missing = []
-        if share(image, PORTRAIT_BOX, rim) < HUD_RIM_MIN and (
-            kind in SEA_HUD_KINDS or share(image, DIALOGUE_BOX, tan) < DIALOGUE_TAN_MIN
-        ):
+        if share(image, PORTRAIT_BOX, rim) < HUD_RIM_MIN and not dialogue:
             missing.append('portrait')
         if kind in SEA_HUD_KINDS and compass is not None and share(image, compass_box(compass), rim) < HUD_RIM_MIN:
             missing.append('compass')
@@ -904,6 +896,7 @@ class Shard(threading.Thread):
                     # begin_ms: when the scene began, in ms since its engine started (menu:main: the boot's time).
                     current, begun, metrics = rest, time.monotonic(), {'begin_ms': int(stamp)}
                     compass = None
+                    dialogue = False
                     map_ship = map_ship_from = None
                 elif kind == 'loaded':
                     loaded = time.monotonic()
@@ -918,6 +911,9 @@ class Shard(threading.Thread):
                     # The weather's wind at the capture: m/s and the game's angle.
                     speed, angle = rest.split()
                     metrics['wind'] = {'speed': round(float(speed), 2), 'angle': round(float(angle), 3)}
+                elif kind == 'dialogue':
+                    # A dialogue is up at the capture (a character speaks to the hero as he enters).
+                    dialogue = True
                 elif kind == 'compass':
                     # Where the game's navigator draws the compass, for the HUD check of this capture.
                     compass = tuple(float(value) for value in rest.split())
@@ -976,11 +972,11 @@ class Shard(threading.Thread):
                     kind = current.split(':', 1)[0]
                     if variant is None or variant == '0':
                         # Later variants show the same scene: only the first is checked against the previous scene.
-                        reasons, previous_frame = frame_reasons(image, previous_frame, kind, hud, compass)
+                        reasons, previous_frame = frame_reasons(image, previous_frame, kind, hud, compass, dialogue)
                         metrics.update(measured)
                         metrics.setdefault('capture_reasons', []).extend(reasons)
                     else:
-                        reasons, _ = frame_reasons(image, None, kind, hud, compass)
+                        reasons, _ = frame_reasons(image, None, kind, hud, compass, dialogue)
                         metrics.setdefault('capture_reasons', []).extend(
                             f'variant {variant}: {reason}' for reason in reasons
                         )

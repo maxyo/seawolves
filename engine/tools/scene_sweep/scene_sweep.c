@@ -576,6 +576,7 @@ void SceneSweep_Frame()
 		}
 		if(CheckAttribute(&Weather, "Wind.Speed")) SceneSweepEvent("wind " + Weather.Wind.Speed + " " + Weather.Wind.Angle);
 		SceneSweep_ReportCompass();
+		if(DialogRun) SceneSweepEvent("dialogue");
 		if(ssKind == "saveload") SceneSweepEvent("posted at the capture: " + SceneSweepPosted());
 		if(ssKind == "map" && SceneSweep_OnMap()) SceneSweepEvent("mapship " + worldMap.playerShipX + " " + worldMap.playerShipZ);
 		SceneSweepCapture();
