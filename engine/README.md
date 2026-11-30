@@ -70,6 +70,26 @@ The players' Linux package is made by `tools/desktop/linux_package.py` (the rele
 distribution's container, `app/tools/android/RELEASE.md`); its docstring says what the archive holds and which
 system libraries and versions it needs.
 
+### Windows
+
+The Windows x86-64 engine is cross-compiled on Linux with mingw-w64 (Debian and Ubuntu:
+`g++-mingw-w64-x86-64-posix`, whose POSIX thread model the C++ threads need):
+
+```sh
+cmake -S . -B build/windows-release -G Ninja -DCMAKE_BUILD_TYPE=Release \
+      -DCMAKE_TOOLCHAIN_FILE=cmake/toolchains/windows-x86_64.cmake
+cmake --build build/windows-release --target engine
+python3 tools/desktop/windows_package.py --build-dir build/windows-release --out <empty folder>   # the players' zip
+```
+
+`cmake/windows.cmake` builds SDL2 and zlib from their pins and FFmpeg as DLLs (`tools/ffmpeg`); the compiler's
+runtimes are linked in, so engine.exe needs only the DLLs the build puts beside it. Its manifest makes UTF-8 the
+process's code page (paths, arguments and the environment are UTF-8 as on Linux) and the window aware of each
+monitor's scale. The renderer chooses as on Linux; without `libEGL.dll` and `libGLESv2.dll` beside it (none are
+shipped) OpenGL ES cannot start, so Windows runs Vulkan 1.1 only. engine.exe is a console program: started from a
+command prompt it prints there (`--folders`), started from Explorer it opens a console window beside the game's. The operating system's side is `src/libs/util/include/platform/system.hpp` and its Windows implementation
+`src/libs/util/windows/system.cpp`; the stall watchdog reports stalls without backtraces there.
+
 **A refused load on the desktop.** A save that cannot be loaded (damaged, cut, or written by another engine) is
 refused before the running game is torn down; the reason is in the log (`LOAD FAILED`) and a message box tells the
 player. What follows is the game's own scripts' doing: a running game goes on, and Caribbean Legend returns to its

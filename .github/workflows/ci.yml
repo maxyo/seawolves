@@ -363,6 +363,53 @@ jobs:
             ~/.cache/ccache-storm
           key: ${{ steps.cache.outputs.cache-primary-key }}
 
+  engine-windows-x64:
+    name: Engine Windows x64 build
+    needs: changes
+    if: needs.changes.outputs.engine == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: engine
+    env:
+      CCACHE_MAXSIZE: 2G
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Cross-compiled with mingw-w64 (cmake/toolchains/windows-x86_64.cmake), POSIX thread model.
+      - name: Install host packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ninja-build ccache g++-mingw-w64-x86-64-posix \
+            gcc-mingw-w64-x86-64-posix binutils-mingw-w64-x86-64
+          sudo update-alternatives --set x86_64-w64-mingw32-gcc /usr/bin/x86_64-w64-mingw32-gcc-posix
+          sudo update-alternatives --set x86_64-w64-mingw32-g++ /usr/bin/x86_64-w64-mingw32-g++-posix
+      # As the Linux build: the fetched pinned sources and the compiler cache.
+      - name: Restore fetched dependencies and compiler output
+        id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/storm-deps
+            ~/.cache/ccache-storm
+          key: engine-windows-x64-${{ hashFiles('engine/CMakeLists.txt', 'engine/cmake/windows.cmake', 'engine/src/libs/renderer_bgfx/cmake/bgfx_fetch.cmake', 'engine/src/libs/renderer_bgfx/patches/*', 'engine/pins.json') }}-${{ github.sha }}
+          restore-keys: engine-windows-x64-
+      - name: Build
+        run: |
+          cmake -S . -B build/windows-release -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_TOOLCHAIN_FILE=cmake/toolchains/windows-x86_64.cmake
+          cmake --build build/windows-release --parallel --target engine
+      - name: Save fetched dependencies and compiler output
+        if: ${{ success() && github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/storm-deps
+            ~/.cache/ccache-storm
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
   required:
     name: Required checks
     needs: [changes, workflows, app, engine, engine-ui]

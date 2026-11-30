@@ -79,6 +79,20 @@ which is built of the same code as `libengine.so`, with every text of [licenses/
 | --- | --- | --- | --- | --- |
 | mimalloc | 2.1.7, pin `mimalloc` | MIT | fetched: `cmake/host.cmake`; `lib/libmimalloc.so.2` | `mimalloc-LICENSE` |
 
+## In the Windows package
+
+The release's `seawolves-<version>-windows-x86_64.zip` (`tools/desktop/windows_package.py`) carries the desktop engine
+built with mingw-w64 (`cmake/windows.cmake`), with every text of [licenses/](licenses), the build's `engine-licenses`
+and FFmpeg's `configure.txt` under `licenses/`. Beyond the APK's libraries it ships:
+
+| Name | Pin | Licence | Where | Licence text in the package |
+| --- | --- | --- | --- | --- |
+| mimalloc | 2.1.7, pin `mimalloc` | MIT | fetched: `cmake/mimalloc.cmake`; `mimalloc.dll` | `mimalloc-LICENSE` |
+| SDL | 2.0.18, pin `sdl` | Zlib | fetched: `cmake/windows.cmake`; `SDL2.dll` | `SDL-LICENSE.txt` |
+| zlib | 1.3.2, pin `zlib` | Zlib | fetched: `cmake/windows.cmake`; static in `engine.exe` | `zlib-LICENSE` |
+| mingw-w64 runtime (CRT startup, winpthreads) | the build host's mingw-w64 13 | ZPL-2.1, MIT and others (the notice lists them) | the toolchain's packages; static in `engine.exe` and the DLLs | `mingw-w64-runtime-copyright.txt` (Debian's `mingw-w64-common` copyright) |
+| GCC runtime (libstdc++, libgcc, libgomp) | the build host's GCC 13 | GPL-3.0-or-later WITH GCC-exception-3.1 | the toolchain's packages; static in `engine.exe` and the DLLs | `gcc-runtime-copyright.txt` (Debian's `gcc-mingw-w64-base` copyright) |
+
 ## Development and test builds only
 
 | Name | Pin | Licence | Where | Use |
