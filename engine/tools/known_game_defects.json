@@ -404,6 +404,17 @@
     {
       "game": "caribbean_legend",
       "scene": "*",
+      "file": "Program/interface/option_screen.c",
+      "script": "interface\\option_screen.c",
+      "line": 121,
+      "messages": [
+        "'*' is not defined for string and string"
+      ],
+      "reason": "The options screen's video memory estimate multiplies Render.screen_x by Render.screen_y. The renderer gives these attributes as text (Caribbean Legend's renderer writes them as decimal text too), and text cannot be multiplied: Caribbean Legend refuses the operation as well (an attribute holding only text), so the product is never computed in either engine. Ours reports it once."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "*",
       "file": "Program/Loc_ai/LAi_events.c and Program/dialog.c",
       "script": "Loc_ai\\LAi_events.c",
       "line": 513,
