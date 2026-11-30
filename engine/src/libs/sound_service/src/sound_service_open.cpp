@@ -93,7 +93,17 @@ bool SoundService::Init()
                 uint64_t(std::clamp(ini->GetInt("sound", "stream_threshold_mb", 4), 1, 64)) * 1024 * 1024;
             limits.asyncDecode = ini->GetInt("sound", "async_decode", 1) != 0;
         }
-        audio = std::make_unique<storm_audio::Mixer>(false, budget, limits);
+        try
+        {
+            audio = std::make_unique<storm_audio::Mixer>(false, budget, limits);
+        }
+        catch (const std::exception &e)
+        {
+            // No output device the process can open: the game runs silent, said once. Init still succeeds: a refused
+            // Init drops the service (core InitService) and every later GetService("SoundService") would try again.
+            spdlog::error("Audio: no output device ({}): the game runs without sound", e.what());
+            return true;
+        }
         core.Trace("Open audio: miniaudio 0.11.23 + stb_vorbis, %u physical voices, %u MiB sample cache, stream above "
                    "%u MiB, %s decode",
                    budget, unsigned(limits.cacheBytes >> 20), unsigned(limits.streamBytes >> 20),
@@ -358,7 +368,8 @@ uint32_t SoundService::EventPlay(const char *name, const glm::vec3 *position, in
 {
     if (!events)
     {
-        if (missingFiles.insert(std::string("event:") + name).second)
+        // Without an output device there are no banks either: that was said once at Init.
+        if (audio && missingFiles.insert(std::string("event:") + name).second)
             spdlog::warn("Sound event '{}': the game has no sound banks; not played", name);
         return 0;
     }
