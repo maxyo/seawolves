@@ -190,18 +190,26 @@ jobs:
       # Both caches are restored here and saved after the checks, also when a check failed (actions/cache alone
       # saves only after a passing job): what was fetched or compiled stays valid, and the next run does not start
       # cold. A cache that was restored whole (its key matched) is not saved again.
-      # The pinned downloads of this part: the FFmpeg build (tools/ffmpeg/build.py). The pinned sources
-      # (engine/pins.json, the archive and torrent libraries' too) are fetched into ~/.cache/storm-deps, kept with the
-      # compiler cache.
+      # The pinned downloads of this part: the FFmpeg build (tools/ffmpeg/build.py). Its key is the FFmpeg pin's commit
+      # and build.py, the two things its prefix directory name is made of: a change of another pin keeps it valid.
+      - name: Name the FFmpeg cache
+        id: ffmpeg_key
+        env:
+          BUILD_PY: ${{ hashFiles('engine/tools/ffmpeg/build.py') }}
+        run: echo "key=$(python3 -c "import json; print(json.load(open('pins.json'))['ffmpeg']['commit'])")-$BUILD_PY" >> "$GITHUB_OUTPUT"
       - name: Restore the pinned downloads
         id: pinned
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: engine/build/host-ci/ffmpeg-cache
-          key: host-pinned-${{ matrix.part }}-${{ hashFiles('engine/pins.json', 'engine/tools/ffmpeg/build.py') }}
-      # Fetched sources (bgfx, engine/pins.json) and the host shaderc of the bgfx pin (both built once per pin into
-      # ~/.cache/storm-deps) and the Storm ccache (tools/ccache/README.md): a new entry per commit, the latest one
-      # of the pins restored.
+          key: host-pinned-${{ matrix.part }}-${{ steps.ffmpeg_key.outputs.key }}
+      # The pinned sources (bgfx, engine/pins.json), the host shaderc of the bgfx pin (both built once per pin into
+      # ~/.cache/storm-deps) and the Storm ccache (tools/ccache/README.md): a new entry per commit on main, the latest
+      # one restored. After a pin changes the exact key misses and the fallback prefix restores the latest entry of
+      # the part: its directories are named by the digest of the pin's fetch arguments and by the shaderc key
+      # (StormBuildCache.cmake storm_fetch_declare, storm_shaderc.cmake), so a stale one is never used, and ccache keys
+      # on the preprocessed source, so a stale entry never hits wrongly. Only what depends on the changed pin is
+      # fetched or rebuilt. Pull requests restore and do not save: one entry is 0.3 to 1.2 GB and the cache holds 10 GB.
       - name: Restore the compiler cache
         id: compiler
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -210,7 +218,7 @@ jobs:
             ~/.cache/storm-deps
             ~/.cache/ccache-storm
           key: host-${{ matrix.part }}-${{ hashFiles('engine/src/libs/renderer_bgfx/cmake/bgfx_fetch.cmake', 'engine/src/libs/renderer_bgfx/patches/*', 'engine/src/libs/renderer_bgfx/host-tools/CMakeLists.txt', 'engine/pins.json') }}-${{ github.sha }}
-          restore-keys: host-${{ matrix.part }}-${{ hashFiles('engine/src/libs/renderer_bgfx/cmake/bgfx_fetch.cmake', 'engine/src/libs/renderer_bgfx/patches/*', 'engine/src/libs/renderer_bgfx/host-tools/CMakeLists.txt', 'engine/pins.json') }}-
+          restore-keys: host-${{ matrix.part }}-
       - name: Run host checks
         # Clang, like the NDK that builds the shipped engine.
         env:
@@ -221,13 +229,17 @@ jobs:
           xvfb-run -a python3 tools/ci/run_host_tests.py $SELECT
       # The C/C++ format check uses the clang-format of the pinned NDK (tools/format/cxx_format.py): --fetch
       # downloads the NDK archive once and keeps clang-format alone, cached per NDK pin.
+      - name: Name the clang-format cache
+        if: ${{ matrix.part == 'checks' && !cancelled() }}
+        id: clang_format_key
+        run: echo "key=$(python3 tools/pins.py get ndk sha256)" >> "$GITHUB_OUTPUT"
       - name: Restore the NDK's clang-format
         if: ${{ matrix.part == 'checks' && !cancelled() }}
         id: clang_format
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: engine/build/android-ci/tools/clang-format-*
-          key: clang-format-${{ hashFiles('engine/pins.json') }}
+          key: clang-format-${{ steps.clang_format_key.outputs.key }}
       - name: Check the C/C++ format
         if: ${{ matrix.part == 'checks' && !cancelled() }}
         run: |
@@ -246,7 +258,7 @@ jobs:
           path: engine/build/host-ci/ffmpeg-cache
           key: ${{ steps.pinned.outputs.cache-primary-key }}
       - name: Save the compiler cache
-        if: ${{ !cancelled() && steps.compiler.outputs.cache-hit != 'true' }}
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.compiler.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -279,19 +291,32 @@ jobs:
           # libegl-dev, libgles-dev: storm_ui_shot and storm_ui_unit link -lEGL -lGLESv2.
           sudo apt-get install -y --no-install-recommends ninja-build ccache libx11-dev libgl-dev \
             libegl1 libegl-mesa0 libgles2 libgl1-mesa-dri libegl-dev libgles-dev
-      - name: Cache fetched UI dependencies and compiler output
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # The fetched pinned sources and the compiler cache: a new entry per commit on main, the latest restored. After a
+      # pin changes the fallback prefix restores it (stale pins are unused: the source directories are named by the digest
+      # of their fetch arguments, ccache keys on the preprocessed source). Pull requests restore and do not save: an entry
+      # is 0.6 to 0.9 GB and the cache holds 10 GB.
+      - name: Restore fetched dependencies and compiler output
+        id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cache/storm-deps
             ~/.cache/ccache-storm
           key: engine-ui-host-${{ hashFiles('engine/src/libs/ui/CMakeLists.txt', 'engine/src/libs/renderer_bgfx/cmake/bgfx_fetch.cmake', 'engine/pins.json') }}-${{ github.sha }}
-          restore-keys: engine-ui-host-${{ hashFiles('engine/src/libs/ui/CMakeLists.txt', 'engine/src/libs/renderer_bgfx/cmake/bgfx_fetch.cmake', 'engine/pins.json') }}-
+          restore-keys: engine-ui-host-
       - name: Build and test
         run: |
           cmake -S src/libs/ui -B build/ui-host -G Ninja -DCMAKE_BUILD_TYPE=Release
           cmake --build build/ui-host --parallel
           ctest --test-dir build/ui-host --output-on-failure
+      - name: Save fetched dependencies and compiler output
+        if: ${{ success() && github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/storm-deps
+            ~/.cache/ccache-storm
+          key: ${{ steps.cache.outputs.cache-primary-key }}
 
   engine-linux-x64:
     name: Engine Linux x64 build
@@ -312,18 +337,31 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends ninja-build ccache libsdl2-dev
-      - name: Cache fetched UI dependencies and compiler output
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      # The fetched pinned sources and the compiler cache: a new entry per commit on main, the latest restored. After a
+      # pin changes the fallback prefix restores it (stale pins are unused: the source directories are named by the digest
+      # of their fetch arguments, ccache keys on the preprocessed source). Pull requests restore and do not save: an entry
+      # is 0.6 to 0.9 GB and the cache holds 10 GB.
+      - name: Restore fetched dependencies and compiler output
+        id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.cache/storm-deps
             ~/.cache/ccache-storm
           key: engine-linux-x64-${{ hashFiles('engine/CMakeLists.txt', 'engine/src/libs/renderer_bgfx/cmake/bgfx_fetch.cmake', 'engine/src/libs/renderer_bgfx/patches/*', 'engine/pins.json') }}-${{ github.sha }}
-          restore-keys: engine-linux-x64-${{ hashFiles('engine/CMakeLists.txt', 'engine/src/libs/renderer_bgfx/cmake/bgfx_fetch.cmake', 'engine/src/libs/renderer_bgfx/patches/*', 'engine/pins.json') }}-
+          restore-keys: engine-linux-x64-
       - name: Build and test
         run: |
           cmake -S . -B build/Release -G Ninja -DCMAKE_BUILD_TYPE=Release
           cmake --build build/Release --parallel
+      - name: Save fetched dependencies and compiler output
+        if: ${{ success() && github.ref == 'refs/heads/main' && steps.cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/storm-deps
+            ~/.cache/ccache-storm
+          key: ${{ steps.cache.outputs.cache-primary-key }}
 
   required:
     name: Required checks
