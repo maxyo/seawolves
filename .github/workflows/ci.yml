@@ -103,7 +103,8 @@ jobs:
       # pinned dependency archives and the compiler cache are kept between runs.
       # The build has no render backend (STORM_UI_RENDER_BACKEND=OFF): no bgfx, shaderc, X11 or OpenGL.
       - name: Install the UI host build tools
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ccache ninja-build
+        # libsdl2-2.0-0: the script VM the UI checks build links SDL.
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ccache ninja-build libsdl2-2.0-0
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -290,7 +291,7 @@ jobs:
           # renderer on Mesa's surfaceless EGL (llvmpipe) in the ui_whole_frame test.
           # libegl-dev, libgles-dev: storm_ui_shot and storm_ui_unit link -lEGL -lGLESv2.
           sudo apt-get install -y --no-install-recommends ninja-build ccache libx11-dev libgl-dev \
-            libegl1 libegl-mesa0 libgles2 libgl1-mesa-dri libegl-dev libgles-dev
+            libegl1 libegl-mesa0 libgles2 libgl1-mesa-dri libegl-dev libgles-dev libsdl2-2.0-0
       # The fetched pinned sources and the compiler cache: a new entry per commit on main, the latest restored. After a
       # pin changes the fallback prefix restores it (stale pins are unused: the source directories are named by the digest
       # of their fetch arguments, ccache keys on the preprocessed source). Pull requests restore and do not save: an entry

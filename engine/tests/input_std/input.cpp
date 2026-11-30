@@ -286,9 +286,16 @@ TEST_CASE("input_std.input")
         SDL_WarpMouseInWindow(window, 320, 120);
         SDL_PumpEvents();
         const auto pointer = input.PointerInWindow();
-        REQUIRE(pointer);
-        CHECK(pointer->first == Approx(0.5f).margin(0.01f));
-        CHECK(pointer->second == Approx(0.25f).margin(0.01f));
+        // SDL's dummy video driver puts a warped pointer over the window only from 2.32 on; before that no window has
+        // the pointer, and the adapter must say so.
+        if (SDL_GetMouseFocus() == window)
+        {
+            REQUIRE(pointer);
+            CHECK(pointer->first == Approx(0.5f).margin(0.01f));
+            CHECK(pointer->second == Approx(0.25f).margin(0.01f));
+        }
+        else
+            REQUIRE_FALSE(pointer);
         REQUIRE(input.SetRelativeMouseMode(true));
         received.clear();
 #endif

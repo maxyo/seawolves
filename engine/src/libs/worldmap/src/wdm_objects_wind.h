@@ -352,8 +352,8 @@ class WindField
             steps = 0;
             for (int32_t i = 0; i < 4; i++)
             {
-                const auto ang = rand() * (3.14159265358979f * 2.0f / RAND_MAX);
-                const auto amp = rand() * (4.0f / RAND_MAX);
+                const auto ang = rand() * (3.14159265358979f * 2.0f / static_cast<float>(RAND_MAX));
+                const auto amp = rand() * (4.0f / static_cast<float>(RAND_MAX));
                 initors[i][1].x = (amp * sinf(ang) - initors[i][0].x) * (1.0f / (WindFieldSteps - 1));
                 initors[i][1].y = (amp * cosf(ang) - initors[i][0].y) * (1.0f / (WindFieldSteps - 1));
             }
