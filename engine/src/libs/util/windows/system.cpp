@@ -40,7 +40,12 @@ void NameThread(const char *name)
     const int length = MultiByteToWideChar(CP_UTF8, 0, name, -1, nullptr, 0);
     std::wstring wide(static_cast<size_t>(length), L'\0');
     MultiByteToWideChar(CP_UTF8, 0, name, -1, wide.data(), length);
-    SetThreadDescription(GetCurrentThread(), wide.c_str());
+    // Looked up at run time: older mingw-w64 headers do not declare it.
+    using Describe = HRESULT(WINAPI *)(HANDLE, PCWSTR);
+    static const auto describe = reinterpret_cast<Describe>(
+        reinterpret_cast<void *>(GetProcAddress(GetModuleHandleW(L"kernel32.dll"), "SetThreadDescription")));
+    if (describe)
+        describe(GetCurrentThread(), wide.c_str());
 }
 
 void LowerThreadPriority()

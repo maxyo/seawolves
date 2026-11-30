@@ -39,8 +39,8 @@ PLATFORM = 'linux-x86_64'
 BUNDLED = ('libavformat.so.', 'libavcodec.so.', 'libswscale.so.', 'libswresample.so.', 'libavutil.so.',
            'libmimalloc.so.')
 # The system's: glibc, the compiler runtime, the GL dispatch libraries of the driver, X11, SDL2 and zlib.
-SYSTEM = {'libc.so.6', 'libm.so.6', 'libdl.so.2', 'libpthread.so.0', 'librt.so.1', 'ld-linux-x86-64.so.2',
-          'libstdc++.so.6', 'libgcc_s.so.1', 'libz.so.1', 'libSDL2-2.0.so.0',
+SYSTEM = {'libc.so.6', 'libm.so.6', 'libmvec.so.1', 'libdl.so.2', 'libpthread.so.0', 'librt.so.1',
+          'ld-linux-x86-64.so.2', 'libstdc++.so.6', 'libgcc_s.so.1', 'libz.so.1', 'libSDL2-2.0.so.0',
           'libX11.so.6', 'libXext.so.6', 'libSM.so.6', 'libICE.so.6',
           'libOpenGL.so.0', 'libGLX.so.0', 'libGL.so.1', 'libEGL.so.1', 'libGLESv2.so.2'}
 FAMILIES = ('GLIBC', 'GLIBCXX', 'CXXABI')
