@@ -64,15 +64,18 @@ void TouchMenu_Pause(aref ui)
 	bool resumes = sti(game.resume.can);
 	aref buttons;
 	makearef(buttons, TouchMenu.buttons);
-	TouchMenu_Tile(buttons, &game, "save");
-	TouchMenu_Tile(buttons, &game, "load");
 	bool saves = false;
 	string saveReason = "";
 	if (CheckAttribute(&game, "buttons.save"))
 	{
 		saves = sti(game.buttons.save.can);
+		// The game greys its save out where its own scripts forbid saving (a tutorial, a place it keeps saves from):
+		// without a word the player takes the grey button for a fault.
+		if (!saves && game.buttons.save.reason == "") game.buttons.save.reason = UiText("menu.save_not_allowed");
 		saveReason = game.buttons.save.reason;
 	}
+	TouchMenu_Tile(buttons, &game, "save");
+	TouchMenu_Tile(buttons, &game, "load");
 	TouchMenu_Quick(buttons, &game, "quick-save", resumes && saves, saveReason);
 	TouchMenu_Quick(buttons, &game, "quick-load", resumes && sti(game.quickLoad), UiText("menu.no_quick_save"));
 	TouchMenu_Tile(buttons, &game, "options");

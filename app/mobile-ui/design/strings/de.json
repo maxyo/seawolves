@@ -150,6 +150,7 @@
   "menu.quick_save": "Schnellspeichern",
   "menu.quick_load": "Schnellladen",
   "menu.no_quick_save": "Noch kein Schnellspeicherstand",
+  "menu.save_not_allowed": "Das Spiel erlaubt hier kein Speichern",
   "settings.title": "Einstellungen",
   "settings.tab_game": "Spiel",
   "settings.tab_sound_graphics": "Ton & Grafik",

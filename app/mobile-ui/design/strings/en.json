@@ -150,6 +150,7 @@
   "menu.quick_save": "Quick save",
   "menu.quick_load": "Quick load",
   "menu.no_quick_save": "No quick save yet",
+  "menu.save_not_allowed": "The game does not allow saving here",
   "settings.title": "Settings",
   "settings.tab_game": "Game",
   "settings.tab_sound_graphics": "Sound & graphics",

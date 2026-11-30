@@ -150,6 +150,7 @@
   "menu.quick_save": "Быстрое сохранение",
   "menu.quick_load": "Быстрая загрузка",
   "menu.no_quick_save": "Быстрой записи пока нет",
+  "menu.save_not_allowed": "Игра не даёт сохраниться здесь",
   "settings.title": "Настройки",
   "settings.tab_game": "Игра",
   "settings.tab_sound_graphics": "Звук и графика",

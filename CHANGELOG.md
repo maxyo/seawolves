@@ -4,6 +4,9 @@
 
 **Русский**
 
+- Меню паузы на сенсорном экране: касание серой кнопки «Сохранить» или «Быстрое сохранение» там, где сама игра не
+  даёт сохраниться (обучение в начале Caribbean Legend, хардкор вне церкви), показывает это подсказкой, а не только
+  встряхивает кнопку.
 - Игра, скрипты которой эта сборка не может запустить (версия, которую движок не поддерживает, или повреждённые файлы),
   больше не заканчивается тихим выходом: окно называет это прямо, перечисляет поддерживаемые игры и показывает первую
   ошибку компиляции.
@@ -399,6 +402,9 @@
 
 **English**
 
+- Touch pause menu: tapping the greyed «Save» or «Quick save» where the game itself does not allow saving (the opening
+  tutorial of Caribbean Legend, a hardcore game away from a church) now says so in a hint instead of only shaking the
+  button.
 - A game whose scripts this build cannot start (a version the engine does not support, or damaged files) no longer ends
   in a silent exit: the dialog says so, lists the supported games and shows the first compile error.
 - Archive import: an intact RAR packed with a dictionary over 64 MB (or in a way the app lacks: a 7z codec, a ZIP method)

@@ -832,6 +832,159 @@
    ]
   },
   {
+   "name": "where the game forbids saving: its greyed save and the quick save say why, a tap sends nothing",
+   "capability": "menu_game",
+   "folder": "game-menu",
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 1,
+    "screenRevision": 4,
+    "screen": "game_menu",
+    "widgets": [
+     {
+      "node": "LOGO",
+      "type": "image",
+      "index": -1,
+      "enabled": false
+     },
+     {
+      "node": "ANDROID_GAME",
+      "type": "text",
+      "label": "Герой Альфа · Порт Альфа",
+      "index": -1,
+      "context": {
+       "hero": "Герой Альфа",
+       "location": "Порт Альфа",
+       "gameDate": "1654-10-01",
+       "gameTime": "10:20"
+      }
+     },
+     {
+      "node": "MB_OPTIONS",
+      "type": "button",
+      "label": "Настройки",
+      "index": -1
+     },
+     {
+      "node": "MB_RESUME",
+      "type": "button",
+      "label": "Продолжить",
+      "index": -1,
+      "context": {
+       "resumeOnCancel": "1"
+      }
+     },
+     {
+      "node": "MB_SAVE",
+      "type": "button",
+      "label": "Сохранить",
+      "index": -1,
+      "enabled": false
+     },
+     {
+      "node": "MB_LOAD",
+      "type": "button",
+      "label": "Загрузить",
+      "index": -1
+     },
+     {
+      "node": "MB_EXITGAME",
+      "type": "button",
+      "label": "Выйти из игры",
+      "index": -1
+     },
+     {
+      "node": "MB_UPDATES",
+      "type": "button",
+      "label": "Дополнения",
+      "index": -1,
+      "enabled": false
+     },
+     {
+      "node": "VERSION_TEXT",
+      "type": "text",
+      "label": "ver. 0.0",
+      "value": "1",
+      "index": -1
+     },
+     {
+      "node": "MB_EXITMENU",
+      "type": "button",
+      "label": "Главное меню",
+      "index": -1
+     }
+    ]
+   },
+   "events": [["save", "click", ""], ["quick-save", "click", ""]],
+   "props": {
+    "buttons": [
+     {
+      "busy": false,
+      "disabled": true,
+      "id": "save",
+      "label": "Сохранить",
+      "reason": "<menu.save_not_allowed>",
+      "variant": "secondary"
+     },
+     {
+      "busy": false,
+      "disabled": false,
+      "id": "load",
+      "label": "Загрузить",
+      "reason": "",
+      "variant": "secondary"
+     },
+     {
+      "busy": false,
+      "disabled": true,
+      "hold": false,
+      "id": "quick-save",
+      "label": "<menu.quick_save>",
+      "reason": "<menu.save_not_allowed>",
+      "variant": "secondary"
+     },
+     {
+      "busy": false,
+      "disabled": true,
+      "hold": true,
+      "id": "quick-load",
+      "label": "<menu.quick_load>",
+      "reason": "<menu.no_quick_save>",
+      "variant": "secondary"
+     },
+     {
+      "busy": false,
+      "disabled": false,
+      "id": "options",
+      "label": "Настройки",
+      "reason": "",
+      "variant": "secondary"
+     },
+     {
+      "busy": false,
+      "disabled": false,
+      "id": "exit",
+      "label": "Главное меню",
+      "reason": "",
+      "variant": "secondary"
+     }
+    ],
+    "confirm": null,
+    "line": "Герой Альфа · Порт Альфа · 1 <common.month_10> 1654",
+    "resume": {
+     "busy": false,
+     "disabled": false,
+     "id": "resume",
+     "label": "Продолжить",
+     "reason": "",
+     "variant": "primary"
+    }
+   },
+   "modals": [],
+   "calls": []
+  },
+  {
    "name": "the exit question: ours, the host told before the game's yes",
    "capability": "menu_game",
    "folder": "game-menu",

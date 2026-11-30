@@ -150,6 +150,7 @@
   "menu.quick_save": "Salvataggio rapido",
   "menu.quick_load": "Caricamento rapido",
   "menu.no_quick_save": "Nessun salvataggio rapido per ora",
+  "menu.save_not_allowed": "Il gioco non consente di salvare qui",
   "settings.title": "Impostazioni",
   "settings.tab_game": "Gioco",
   "settings.tab_sound_graphics": "Audio e grafica",
