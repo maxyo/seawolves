@@ -345,7 +345,7 @@
       "reason": "Program/sound.c plays a location's \"brothel\" sound locator by the bare alias \"brothel\" (the line that prefixed the colony's nation is commented out). sound_alias.ini defines only the nation-prefixed aliases (fra_brothel, hol_brothel, villemstad_brothel), and no file or bank event of that name exists (checked against the aliases, Resource/Sounds and the banks' string table). The engine finds no alias and no file and reports it; the original game has no sound there either."
     },
     {
-      "game": "Caribbean Legend",
+      "game": "caribbean_legend",
       "scene": "*",
       "file": "Resource/Models/Locations/Test_Location/Test_Location_object.gm (object containers); Resource/INI/location_objects.json",
       "error": "group 'Shelves_01' is not in location_objects.json",
@@ -842,7 +842,7 @@
     },
     {
       "game": "legacy",
-      "scene": "loc:Terrain",
+      "scene": "*:Terrain",
       "file": "PROGRAM/locations/init/QuestLocations.c (Terrain)",
       "script": "Loc_ai\\LAi_utilites.c",
       "line": 2288,
@@ -850,11 +850,11 @@
         "missed attribute: label",
         "no rAP data"
       ],
-      "reason": "The location Terrain defines no id.label (QuestLocations.c), which the location scripts read when it loads; an unset attribute is reported by the script VM as a missed attribute."
+      "reason": "The location Terrain defines no id.label (QuestLocations.c), which the location scripts read when it loads; an unset attribute is reported by the script VM as a missed attribute; the same at every hour (night:Terrain)."
     },
     {
       "game": "legacy",
-      "scene": "loc:Terrain",
+      "scene": "*:Terrain",
       "file": "PROGRAM/locations/init/QuestLocations.c (Terrain)",
       "script": "Loc_ai\\LAi_utilites.c",
       "line": 2606,
@@ -862,11 +862,11 @@
         "missed attribute: label",
         "no rAP data"
       ],
-      "reason": "The location Terrain defines no id.label (QuestLocations.c), which the location scripts read when it loads; an unset attribute is reported by the script VM as a missed attribute."
+      "reason": "The location Terrain defines no id.label (QuestLocations.c), which the location scripts read when it loads; an unset attribute is reported by the script VM as a missed attribute; the same at every hour (night:Terrain)."
     },
     {
       "game": "legacy",
-      "scene": "loc:Terrain",
+      "scene": "*:Terrain",
       "file": "PROGRAM/locations/init/QuestLocations.c (Terrain)",
       "script": "battle_interface\\landinterface.c",
       "line": 661,
@@ -874,11 +874,11 @@
         "missed attribute: label",
         "no rAP data"
       ],
-      "reason": "The location Terrain defines no id.label (QuestLocations.c), which the location scripts read when it loads; an unset attribute is reported by the script VM as a missed attribute."
+      "reason": "The location Terrain defines no id.label (QuestLocations.c), which the location scripts read when it loads; an unset attribute is reported by the script VM as a missed attribute; the same at every hour (night:Terrain)."
     },
     {
       "game": "legacy",
-      "scene": "loc:Boarding_fortyard",
+      "scene": "*:Boarding_fortyard",
       "file": "PROGRAM/locations/init/boarding.c (Boarding_fortyard)",
       "script": "Loc_ai\\LAi_utilites.c",
       "line": 2617,
@@ -886,11 +886,11 @@
         "missed attribute: label",
         "no rAP data"
       ],
-      "reason": "The fort-yard boarding location Boarding_fortyard defines no id.label (boarding.c), which the location scripts read when it loads; an unset attribute is reported by the script VM as a missed attribute."
+      "reason": "The fort-yard boarding location Boarding_fortyard defines no id.label (boarding.c), which the location scripts read when it loads; an unset attribute is reported by the script VM as a missed attribute; the same at every hour (night:Boarding_fortyard)."
     },
     {
       "game": "legacy",
-      "scene": "loc:Boarding_fortyard",
+      "scene": "*:Boarding_fortyard",
       "file": "PROGRAM/locations/init/boarding.c (Boarding_fortyard)",
       "script": "battle_interface\\landinterface.c",
       "line": 661,
@@ -898,7 +898,31 @@
         "missed attribute: label",
         "no rAP data"
       ],
-      "reason": "The fort-yard boarding location Boarding_fortyard defines no id.label (boarding.c), which the location scripts read when it loads; an unset attribute is reported by the script VM as a missed attribute."
+      "reason": "The fort-yard boarding location Boarding_fortyard defines no id.label (boarding.c), which the location scripts read when it loads; an unset attribute is reported by the script VM as a missed attribute; the same at every hour (night:Boarding_fortyard)."
+    },
+    {
+      "game": "legacy",
+      "scene": "*:Boarding_bastion*",
+      "file": "PROGRAM/locations/init/boarding.c (Boarding_bastion1, Boarding_bastion2)",
+      "script": "Loc_ai\\LAi_utilites.c",
+      "line": 2617,
+      "messages": [
+        "missed attribute: label",
+        "no rAP data"
+      ],
+      "reason": "The fort bastions the storming goes on to after the fort yard (boarding.nextdeck) define no id.label and boarding = \"false\", so the location's login scripts run and read the label; an unset attribute is reported by the script VM as a missed attribute. Nothing in the game's scripts sets it."
+    },
+    {
+      "game": "legacy",
+      "scene": "*:Boarding_bastion*",
+      "file": "PROGRAM/locations/init/boarding.c (Boarding_bastion1, Boarding_bastion2)",
+      "script": "battle_interface\\landinterface.c",
+      "line": 661,
+      "messages": [
+        "missed attribute: label",
+        "no rAP data"
+      ],
+      "reason": "The fort bastions the storming goes on to after the fort yard (boarding.nextdeck) define no id.label and boarding = \"false\", so the location's login scripts run and read the label; an unset attribute is reported by the script VM as a missed attribute. Nothing in the game's scripts sets it."
     },
     {
       "game": "legacy",
@@ -906,6 +930,13 @@
       "file": "RESOURCE/MODELS/Locations/Inside/DungeonOld1/DUNGEONOLD1_EVENING23.COL",
       "error": "black frame",
       "reason": "The game forces the weather '23 Hour' here (Beliz.c: QuestlockWeather) and ships baked vertex colours for it whose brightest vertex is 26 of 255 (mean 11); the location has no lamp models (no fonars, unlike Judgement_dungeon_09) and the engine draws those colours as they are. The picture is the data's: from six camera variants (four azimuths, both reload locators) no frame is brighter than 17 of 255."
+    },
+    {
+      "game": "legacy",
+      "scene": "loc:Judgement_dungeon_06",
+      "file": "RESOURCE/MODELS/Locations/Inside/DungeonVault3/DUNGEONVAULT3_EVENING23.COL",
+      "error": "black frame",
+      "reason": "Like Judgement_dungeon_01: the game forces the weather '23 Hour' here (Beliz.c: QuestlockWeather) and ships baked vertex colours for it whose brightest vertex is 27 of 255 (mean 12); the location has no lamp models. The frame shows the vault, the hero and the HUD, mean brightness 7 of 255: the picture is the data's."
     },
     {
       "game": "legacy",
@@ -945,6 +976,126 @@
         "no rAP data"
       ],
       "reason": "The geyser loop of the hell dungeon (Mtraxx_RetributionHellSplash, a timer every ~1.5 s) tests pchar.location only at its start and then creates ten particles at 'item' locators of whatever location is current: when the hero leaves Judgement_dungeon_09 while a pass is running, the old location's locators are already gone and the next location is not set yet (a race in the game's own scripts, seen only when a scene follows Judgement_dungeon_09 in one engine session; Judgement_dumpcave alone passes). The sweep leaves by the game's own reload."
+    },
+    {
+      "game": "legacy",
+      "scene": "*:LostShipsCity",
+      "file": "PROGRAM/locations/init/LostShipsCity.c (LostShipsCity_town) and PROGRAM/battle_interface/BattleInterface.c",
+      "script": "battle_interface\\BattleInterface.c",
+      "line": 3149,
+      "messages": [
+        "missed attribute: fastreload",
+        "no rAP data"
+      ],
+      "reason": "At sea the battle interface asks, for every island landing marked as a town, the colony of the location it leads to (its fastreload). Both landings of the island of abandoned ships lead to LostShipsCity_town, whose fastreload line is commented out in its init file, so the read is of an unset attribute every time the sea near it is shown."
+    },
+    {
+      "game": "legacy",
+      "scene": "*",
+      "file": "PROGRAM/worldmap/worldmap_globals.c (wdmUpdateAllEncounterLivetime) and PROGRAM/worldmap/worldmap_encgen.c (Map_TraderSucces_quest)",
+      "script": "worldmap\\worldmap_globals.c",
+      "line": 604,
+      "messages": [
+        "aref names a deleted attribute"
+      ],
+      "reason": "The world map's daily update of quest encounters hands an expired one to Map_TraderSucces_quest, which for some quest captains releases that encounter (Map_ReleaseQuestEncounter deletes its node), and then reads the name of the aref that pointed at the deleted node to delete it again. The engine reports the stale aref and the second delete finds nothing; the encounter is gone either way, as the script means. Tied to the game's clock, so it shows wherever the map's update runs."
+    },
+    {
+      "game": "legacy",
+      "scene": "*",
+      "file": "PROGRAM/worldmap/worldmap_globals.c (Map_ReleaseQuestEncounter)",
+      "script": "worldmap\\worldmap_globals.c",
+      "line": 141,
+      "messages": [
+        "missed attribute: addQuestEncounters",
+        "no rAP data"
+      ],
+      "reason": "Releasing a quest encounter deletes only the characterID of the matching entry of the queue of encounters waiting for the map, then scans the queue again and compares the characterID of every entry, the emptied one included. With two or more entries queued every release reads the deleted attribute. The queue is emptied when the map opens; the sweep never sails between towns, so quest scripts that release encounters on entering a location meet a longer queue than a player usually has, but the read is the script's."
+    },
+    {
+      "game": "legacy",
+      "scene": "*",
+      "file": "PROGRAM/Loc_ai/LAi_monsters.c and PROGRAM/quests/quests_reaction.c (LandEnc_CaribBegin, LandEnc_CaribOver)",
+      "script": "quests\\quests_reaction.c",
+      "line": 1568,
+      "messages": [
+        "missed attribute: EncCarib_",
+        "null ap",
+        "no rAP data"
+      ],
+      "reason": "A jungle or cave encounter with Indians sets two quests: EncCarib_<location> (the hero steps into the encounter's detector) and TimeCarib_<location> (a day later: clean up). Stepping in completes and removes EncCarib_<location>, but TimeCarib is cancelled only after the talk that follows; a hero who leaves before the talk gets the clean-up a day later, which reads the count of the removed EncCarib quest. The sweep enters at the first door, which in some caves is inside the detector, and moves on a day: the clean-up fires in a later scene."
+    },
+    {
+      "game": "legacy",
+      "scene": "*:Location_reserve_*",
+      "file": "PROGRAM/scripts/utils.c (SelectQuestShoreLocation) and PROGRAM/Loc_ai/LAi_monsters.c",
+      "script": "scripts\\utils.c",
+      "line": 1377,
+      "messages": [
+        "Using reference variable without initializing",
+        "null ap",
+        "no rAP data"
+      ],
+      "reason": "The random jungle encounter of smugglers (JusticeOnSale, LAi_monsters.c) asks SelectQuestShoreLocation for a shore of the hero's island. The reserve jungles are defined in QuestLocations.c, outside every island's range of locations (locations_init.c IslandsList), so the island lookup gives -1 and the function reads its island reference without having set it. Random: only when that encounter is rolled."
+    },
+    {
+      "game": "legacy",
+      "scene": "*:Panama_*",
+      "file": "PROGRAM/locations/locations_init.c (IslandsList.Panama) and PROGRAM/islands/islands_init.c",
+      "script": "islands\\islands.c",
+      "line": 17,
+      "messages": [
+        "invalid index -1",
+        "&[-1]: not an element of an array"
+      ],
+      "reason": "Panama's locations are listed under the island name Panama (locations_init.c IslandsList), but no island has that id (islands_init.c), so the hero's island there is -1 and GetIslandByIndex indexes the island table with it; the game's own scripts skip Panama in one such place (LAi_monsters.c), not in the others. Random: only when a generator asks for the hero's island in Panama."
+    },
+    {
+      "game": "legacy",
+      "scene": "*:Panama_*",
+      "file": "PROGRAM/locations/locations_init.c (IslandsList.Panama) and PROGRAM/islands/islands_init.c",
+      "script": "characters\\characterUtilite.c",
+      "line": 1951,
+      "messages": [
+        "function 'GetIslandByIndex' stack error"
+      ],
+      "reason": "The same read: GetCharacterCurrentIslandId in Panama, where the island index is -1 (see the islands.c(17) entry)."
+    },
+    {
+      "game": "legacy",
+      "scene": "*:Panama_*",
+      "file": "PROGRAM/locations/locations_init.c (IslandsList.Panama) and PROGRAM/islands/islands_init.c",
+      "script": "characters\\characterUtilite.c",
+      "line": 1952,
+      "messages": [
+        "missed attribute: id",
+        "no rAP data"
+      ],
+      "reason": "The same read: GetCharacterCurrentIslandId in Panama, where the island index is -1 (see the islands.c(17) entry)."
+    },
+    {
+      "game": "legacy",
+      "scene": "loc:Mine",
+      "file": "PROGRAM/Loc_ai/LAi_utilites.c (CreateMineBandits: Mine_exit) and PROGRAM/Loc_ai/templates/LAi_dialog.c",
+      "script": "Loc_ai\\templates\\LAi_dialog.c",
+      "line": 421,
+      "messages": [
+        "missed attribute: index",
+        "no rAP data"
+      ],
+      "reason": "Not the game's own defect: a state the sweep carries over. Entering Mine_exit locks the location and starts the bandits' talk two seconds later (Saga_MineBanditsTalk); a player cannot leave before it. The sweep lifts the lock and goes on at once, so the talk starts in the next scene with a speaker who is not there. The sweep takes Mine right after Mine_exit; Mine alone passes."
+    },
+    {
+      "game": "legacy",
+      "scene": "loc:Mine",
+      "file": "PROGRAM/Loc_ai/LAi_utilites.c (CreateMineBandits: Mine_exit) and PROGRAM/Loc_ai/templates/LAi_dialog.c",
+      "script": "Loc_ai\\templates\\LAi_dialog.c",
+      "line": 48,
+      "messages": [
+        "missed attribute: index",
+        "no rAP data"
+      ],
+      "reason": "Not the game's own defect: a state the sweep carries over. Entering Mine_exit locks the location and starts the bandits' talk two seconds later (Saga_MineBanditsTalk); a player cannot leave before it. The sweep lifts the lock and goes on at once, so the talk starts in the next scene with a speaker who is not there. The sweep takes Mine right after Mine_exit; Mine alone passes."
     }
   ]
 }
