@@ -184,7 +184,7 @@ float seaIslandWeight(vec2 local)
 }
 
 // The water's depth over the place's sea floor at `local` (metres from the mesh's origin) for a surface at `level`: x
-// the depth (metres), y how much of the floor's map is there (0..1); that engine's sea floor read before its colour
+// the depth (metres), y how much of the floor's map is there (0..1), read before the colour
 // curve (fs_port_sea2.sc seaFloorColour). Rows from block c17.w: the floor's height times its coverage, the coverage.
 vec2 seaFloorDepth(vec2 local, float level)
 {

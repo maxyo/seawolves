@@ -16,11 +16,11 @@ $input v_texcoord0, v_texcoord1, v_texcoord2, v_texcoord3, v_texcoord4, v_fog, v
 // - soft edges, the hulls' wakes (sea_wakes.sh); a game's FFT ship wake (sea_wakes.sh seaShipWake): its waves' slope
 //   and its crest and contact foam;
 // - whitecaps (a game's FFT settings' sea, src/libs/sea ocean_foam): the foam the worker accumulated where the main
-//   cascade's surface is squeezed (v_foam.z), drawn as that game draws it: above a cutoff, through its foam pattern's
+//   cascade's surface is squeezed (v_foam.z), drawn above the settings' cutoff, through its foam pattern's
 //   red channel, faded with the distance (v_foam.w), at the hour's opacity, in the hour's foam colour darkened by
 //   the foam's roughness (its material brightness, 1 - roughness), over the water and what shows through it.
-// A game's FFT settings with a water look (u_psc[9].x = 1) replace the body, reflection and glint with that game's
-// own (seaLook below), in linear scene units like its lit materials, compressed into the picture as they are.
+// A game's FFT settings with a water look (u_psc[9].x = 1) replace the body, reflection and glint with the look
+// those settings describe (seaLook below), in linear scene units like its lit materials, compressed into the picture as they are.
 #define FF_SCENE_ENCODED 1 // the water look writes the picture's encoding itself
 #include "port_ps.sh"
 #include "fx_common.sh"
@@ -84,7 +84,7 @@ uniform vec4 u_seaFx[7];
 #define SEA_MOON_LOBES 8.0
 // The water's own roughness, into which the foam's blends (the material brightness of the whitecaps' colour).
 #define SEA_WATER_ROUGHNESS 0.24
-// The water look's slope compression (that engine's normal_slope_compression).
+// The water look's slope compression: the summed slope s lights as s / (1 + 1.33 |s|).
 #define SEA_SLOPE_COMPRESSION 1.33
 // The fixed-function finish (fog, alpha test); the technique has no vertex specular to add. Fog mode 5 (the scene's
 // height fog, ff_finish.sh) reads the distance and height in v_fog; any other the sea's own fog factor (v_foam.x).
@@ -194,76 +194,74 @@ vec3 seaLookSky(vec3 dir, float radius)
     return fxExpandLdr(fxDecode(c));
 }
 
-// The reflection cube's depth along its face's axis towards `dir` (metres), negative where it holds the sky.
-float seaReflectionDepth(vec3 dir)
+// What the reflection cube holds towards `dir` (s_seaReflection: its depth along the face's axis): xyz the surface
+// there from the capture point (metres), w that depth; w < 0 where it holds the sky.
+vec4 seaCubeSurface(vec3 dir)
 {
     float packed = dot(textureCube(s_seaReflection, dir).rgb, vec3(1.0, 1.0 / 255.0, 1.0 / 65025.0));
-    float depth = -1.0;
-    if (packed < 0.9999)
-        depth = packed * u_seaFx[6].w;
-    return depth;
+    if (packed >= 0.9999)
+        return vec4(0.0, 0.0, 0.0, -1.0);
+    vec3 a = abs(dir);
+    float axis = packed * u_seaFx[6].w;
+    return vec4(dir * (axis / max(a.x, max(a.y, a.z))), axis);
 }
 
-// What the cube holds towards `ray` (its `depth`) for the water at `delta` from the capture point (`toward` the
-// direction from there): x how much of it lies behind the water (an object in front of the water point is not its
-// reflection; the cube's texel footprint allowed at contact), y how far behind the water it stands over its own
-// distance (an object touching the water is not distorted by the waves, a far one fully). The sky: (1, 1).
-vec2 seaReflectionWeights(float depth, vec3 ray, vec3 delta, vec3 toward)
+// How a cube surface relates to the water at `delta` from the capture point (`toward` its direction): x 1 when it
+// stands behind the water point along `toward`, ramping in over one to two of the cube's texels (a surface in front
+// of the water cannot be its reflection); y how far behind it stands over its own distance (0 for a surface touching
+// the water: the waves do not distort it; 1 far away). The sky: (1, 1).
+vec2 seaCubeKeep(vec4 surface, vec3 delta, vec3 toward)
 {
-    if (depth < 0.0)
+    if (surface.w < 0.0)
         return vec2_splat(1.0);
-    vec3 a = abs(ray);
-    vec3 captured = ray / max(max(a.x, a.y), a.z) * depth;
-    float travel = dot(captured - delta, toward);
-    float footprint = max(2.0 * depth / float(textureSize(s_seaReflection, 0).x), 0.01);
-    return vec2(smoothstep(-2.0 * footprint, -footprint, travel),
-                clamp((travel - 2.0 * footprint) / max(length(captured), 0.001), 0.0, 1.0));
+    float texel = max(2.0 * surface.w / float(textureSize(s_seaReflection, 0).x), 0.01);
+    float behind = dot(surface.xyz - delta, toward);
+    float keep = clamp(behind / texel + 2.0, 0.0, 1.0);
+    return vec2(keep * keep * (3.0 - 2.0 * keep),
+                clamp((behind - 2.0 * texel) / max(length(surface.xyz), 0.001), 0.0, 1.0));
+}
+
+// The reflection with the cube's depth: the waves bend the ray of the still reflection (`stillRay` -> `dir`) only by
+// how far behind the water what it shows stands, a bent ray that meets a surface in front of the water keeps the
+// still one's, the sky comes from whichever ray met it; sky and objects each at the hour's strength.
+vec3 seaLookDepthReflection(vec3 dir, vec3 stillRay, vec3 delta, float blur)
+{
+    vec3 toward = normalize(delta);
+    vec4 straight = seaCubeSurface(toward);
+    vec2 straightKeep = seaCubeKeep(straight, delta, toward);
+    vec3 bend = dir - stillRay;
+    vec3 ray = normalize(toward + (bend - toward * dot(bend, toward)) * straightKeep.y);
+    ray.y = max(ray.y, 0.0);
+    vec4 bent = seaCubeSurface(ray);
+    float bentKeep = seaCubeKeep(bent, delta, toward).x;
+    float bentObject = bent.w >= 0.0 ? bentKeep : 0.0;
+    float straightObject = (straight.w >= 0.0 ? straightKeep.x : 0.0) * (1.0 - bentKeep);
+    vec3 seen = seaLookSky(ray, blur);
+    vec3 still = seaLookSky(toward, 0.0);
+    vec3 sky = bent.w >= 0.0 && straight.w < 0.0 ? still : seen;
+    return sky * (1.0 - clamp(bentObject + straightObject, 0.0, 1.0)) * max(u_psc[10].z, 0.0) +
+           (seen * bentObject + still * straightObject) * max(u_psc[15].y, 0.0);
 }
 
 // The reflection along `dir` (`stillRay` the ray a still surface reflects; `delta` the water from the cube's capture
-// point, the camera mirrored in the still water), never below the horizon, its peak pressed softly under the hour's
-// limit (a knee at half of it). With the cube's depth, as that game's engine reflects: the waves bend the reflected
-// objects only by how far behind the water they stand, the sky at the hour's sky brightness and the objects at the
-// hour's object strength; without it, all of the cube as the sky.
+// point, the camera mirrored in the still water), never below the horizon. Its peak is eased under the hour's limit:
+// above a knee at half the limit it follows knee (2 - knee / peak), which meets the limit as the peak grows.
 vec3 seaLookReflection(vec3 dir, vec3 stillRay, vec3 delta)
 {
-    float radius = 0.06 * (1.0 - clamp(u_psc[10].x, 0.0, 1.0));
-    vec3 radiance;
+    float blur = 0.06 * (1.0 - clamp(u_psc[10].x, 0.0, 1.0));
+    vec3 light;
     if (u_seaFx[6].z > 0.5)
-    {
-        vec3 toward = normalize(delta);
-        float baseDepth = seaReflectionDepth(toward);
-        vec2 base = seaReflectionWeights(baseDepth, toward, delta, toward);
-        vec3 bend = dir - stillRay;
-        bend = (bend - toward * dot(bend, toward)) * base.y;
-        vec3 ray = normalize(toward + bend);
-        ray.y = max(ray.y, 0.0);
-        float depth = seaReflectionDepth(ray);
-        float valid = seaReflectionWeights(depth, ray, delta, toward).x;
-        vec3 seen = seaLookSky(ray, radius);
-        vec3 still = seaLookSky(toward, 0.0);
-        // A bent ray that meets a surface in front of the water falls back to the undistorted reflection; the sky's
-        // share comes from whichever of the two rays met the sky (a surface's texel is no sky).
-        float object = (depth >= 0.0 ? valid : 0.0) + (baseDepth >= 0.0 ? base.x : 0.0) * (1.0 - valid);
-        vec3 objects = seen * (depth >= 0.0 ? valid : 0.0) + still * (baseDepth >= 0.0 ? base.x : 0.0) * (1.0 - valid);
-        vec3 sky = seen;
-        if (depth >= 0.0 && baseDepth < 0.0)
-            sky = still;
-        radiance = sky * (1.0 - clamp(object, 0.0, 1.0)) * max(u_psc[10].z, 0.0) + objects * max(u_psc[15].y, 0.0);
-    }
+        light = seaLookDepthReflection(dir, stillRay, delta, blur);
     else
-    {
-        dir.y = max(dir.y, 0.0);
-        radiance = seaLookSky(dir, radius) * max(u_psc[10].z, 0.0);
-    }
+        light = seaLookSky(vec3(dir.x, max(dir.y, 0.0), dir.z), blur) * max(u_psc[10].z, 0.0);
     float knee = 0.5 * max(u_psc[11].z, 0.0) * u_seaFx[0].x;
-    float peak = max(radiance.r, max(radiance.g, radiance.b));
+    float peak = max(light.r, max(light.g, light.b));
     if (peak > knee)
     {
-        float excess = peak - knee;
-        radiance *= (knee + excess * knee / max(knee + excess, 0.00001)) / max(peak, 0.00001);
+        float t = knee / peak;
+        light *= t * (2.0 - t);
     }
-    return radiance;
+    return light;
 }
 
 // The reflection's weight: from the facing weight to the grazing one along the hour's Fresnel curve.
@@ -273,30 +271,33 @@ float seaLookReflectionWeight(float cosine, float facing, float grazing)
     return mix(min(facing, grazing), grazing, fresnel);
 }
 
-// The sun's or moon's glare: a normalised Phong lobe of the hour's sharpness, widened by the slopes the pixel hides,
-// reddened towards the horizon for the sun, its peak capped at the hour's limit.
+// The sun's or moon's glare: a Phong lobe of the hour's sharpness, normalised to keep its energy ((n + 2) / 2 pi), its
+// sharpness lowered by the slopes the pixel hides (Toksvig, "Mipmapping Normal Maps", 2005), reddened towards the
+// horizon for the sun, its peak capped at the hour's limit.
 vec3 seaLookGlare(vec3 n, vec3 e, float variance)
 {
     vec3 l = u_seaFx[1].xyz;
     vec3 light = vec3(u_seaFx[2].yz, u_seaFx[4].w);
-    bool solar = u_seaFx[5].w > 0.5;
-    vec3 settings = solar ? u_psc[12].xyz : u_psc[13].xyz;
-    float peakLight = max(light.r, max(light.g, light.b));
-    if (peakLight <= 0.0)
+    float brightest = max(light.r, max(light.g, light.b));
+    if (brightest <= 0.0)
         return vec3_splat(0.0);
-    float sunset = solar ? 1.0 - smoothstep(0.02, 0.22, l.y) : 0.0;
-    vec3 tint = mix(light / peakLight, vec3(1.0, 0.52, 0.22), sunset * 0.65);
-    float shininess = max(settings.y, 1.0);
-    float filtered = shininess / (1.0 + shininess * variance);
-    float highlight = pow(max(dot(reflect(-l, n), e), 0.0), filtered) * (filtered + 2.0) / (shininess + 2.0);
-    vec3 glare = tint * highlight * max(settings.x, 0.0) * peakLight;
-    float peak = max(glare.r, max(glare.g, glare.b));
-    glare *= min(1.0, max(settings.z, 0.0) * u_seaFx[0].x / max(peak, 0.00001));
-    return glare * smoothstep(-0.02, 0.05, l.y);
+    vec3 settings = u_seaFx[5].w > 0.5 ? u_psc[12].xyz : u_psc[13].xyz; // intensity, sharpness, limit
+    float sharp = max(settings.y, 1.0);
+    float widened = sharp / (1.0 + sharp * variance);
+    float energy = (widened + 2.0) / (sharp + 2.0);
+    float lobe = energy * pow(max(dot(reflect(-l, n), e), 0.0), widened);
+    float low = u_seaFx[5].w > 0.5 ? 0.65 * (1.0 - smoothstep(0.02, 0.22, l.y)) : 0.0;
+    vec3 colour = mix(light / brightest, vec3(1.0, 0.52, 0.22), low) * (brightest * max(settings.x, 0.0));
+    vec3 glare = colour * lobe;
+    float cap = max(settings.z, 0.0) * u_seaFx[0].x;
+    if (cap <= 0.0)
+        return vec3_splat(0.0);
+    float over = max(max(glare.r, glare.g), max(glare.b, 0.00001)) / cap;
+    return glare * smoothstep(-0.02, 0.05, l.y) / max(over, 1.0);
 }
 
 // The share of the deep colour over the sea floor (`floorDepth`, v_texcoord4.xy: the water's depth there and the floor
-// map's coverage, sea_surface.sh seaFloorDepth): that engine's curve, from the shallow colour to the deep one over the
+// map's coverage, sea_surface.sh seaFloorDepth): a smooth curve from the shallow colour to the deep one over the
 // last `fade` metres down to the deep colour's depth; 1 (deep) where no floor is mapped.
 float seaFloorColour(vec2 floorDepth)
 {
@@ -466,10 +467,11 @@ float seaShoreFoamLight(vec3 n, vec3 position, float height)
 
 // The water look: (the scene behind times its weight + the body in the depth's colour) times the water's brightness
 // and the material's (1 - roughness, the foam's and the distance's added), the sky over it by the reflection's weight,
-// the glare (widened by `variance`: the normal's change across the pixel, as the game's engine filters its highlight,
+// the glare (widened by `variance`: the normal's change across the pixel, which keeps the highlight's size steady,
 // not the sub-pixel slopes' variance, which spread the sun into white patches over a fresh breeze), the whitecaps;
-// beyond the near sea a flat sea's reflection takes over. Returns the linear colour times the exposure; `floorDepth` the water's over the sea floor (seaFloorColour); `behind` the weight of the scene behind,
-// `body` the water's own colour.
+// beyond the near sea a flat sea's reflection takes over. Returns the linear colour times the exposure; `floorDepth`
+// the water's over the sea floor (seaFloorColour); `behind` the weight of the scene behind, `body` the water's own
+// colour.
 vec3 seaLook(vec3 n, vec3 e, vec3 delta, float variance, float gap, float range, vec2 floorDepth, float foam,
              float foamRoughness, float shore, vec3 breaker, out float behind, out vec3 body)
 {
@@ -626,12 +628,12 @@ void main()
     vec2 wake = seaWake(v_texcoord4.zw); // x foam, y calm
     // The wake's churned water damps the waves' slopes.
     slope *= vec4(vec2_splat(1.0 - 0.6 * wake.y), vec2_splat(1.0 - 0.8 * wake.y));
-    // A game's FFT ship wake: its waves' slope joins the sea's before the normal is made, as that game's engine adds it.
+    // A game's FFT ship wake: its waves' slope joins the sea's before the normal is made.
     vec4 ship = seaShipWake(v_texcoord4.zw);
     slope.xy += ship.xy;
 
-    // The water look's normal: the game's engine compresses the summed slope (|s| / (1 + 1.33 |s|)) before it lights,
-    // reflects and glints with it, so steep facets tilt less towards the sky and the sun.
+    // The water look's normal: the summed slope compressed (SEA_SLOPE_COMPRESSION) before it lights, reflects and
+    // glints, so steep facets tilt less towards the sky and the sun.
     vec2 lit = slope.xy;
     if (u_psc[9].x > 0.5)
         lit *= 1.0 / (1.0 + SEA_SLOPE_COMPRESSION * length(lit));
@@ -718,7 +720,7 @@ void main()
     gl_FragColor = seaFinish(clamp(r0, 0.0, 1.0));
     if (u_psc[9].x > 0.5 && u_seaFx[6].x > 0.5)
     {
-        // The water look mixes the scene behind it in linear light, as the game's engine composes it: the blend of
+        // The water look mixes the scene behind it in linear light, as the game's colours expect: the blend of
         // the encoded picture (destination * alpha) brightens the water's own colour wherever it is not black.
         vec3 scene = fxExpandLdr(fxDecode(texture2D(s_seaScene, gl_FragCoord.xy * u_viewTexel.xy).rgb));
         vec3 mixed = fxExpandLdr(fxDecode(gl_FragColor.rgb)) + gl_FragColor.a * scene;
