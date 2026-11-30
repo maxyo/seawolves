@@ -4,6 +4,9 @@
 
 **Русский**
 
+- Игра, скрипты которой эта сборка не может запустить (версия, которую движок не поддерживает, или повреждённые файлы),
+  больше не заканчивается тихим выходом: окно называет это прямо, перечисляет поддерживаемые игры и показывает первую
+  ошибку компиляции.
 - Импорт архива: целый RAR, упакованный со словарём больше 64 МБ (или способом, которого приложению не хватает: кодек 7z,
   метод ZIP), больше не называется повреждённым; сообщение говорит, что архив цел, и советует распаковать его на
   компьютере или упаковать заново с меньшим словарём.
@@ -390,6 +393,8 @@
 
 **English**
 
+- A game whose scripts this build cannot start (a version the engine does not support, or damaged files) no longer ends
+  in a silent exit: the dialog says so, lists the supported games and shows the first compile error.
 - Archive import: an intact RAR packed with a dictionary over 64 MB (or in a way the app lacks: a 7z codec, a ZIP method)
   is no longer called damaged; the message says the archive is fine and suggests unpacking it on a computer or
   repacking it with a smaller dictionary.

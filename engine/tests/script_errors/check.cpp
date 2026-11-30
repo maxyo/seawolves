@@ -2,6 +2,7 @@
 #include "compiler.h"
 #include "core_impl.h"
 #include "game_profile.hpp"
+#include "game_start_error.hpp"
 #include "platform/android_script_errors.hpp"
 #include "platform/storage.hpp"
 
@@ -43,9 +44,12 @@ void WriteProgram()
            "\treached = reached + 100;\n}\n"
            "void Raise()\n{\n\tint raised = 1;\n\tEvent(\"Raised\", \"l\", raised);\n\treached = reached + 1000;\n}\n"
            "int HowFar()\n{\n\treturn reached;\n}\n";
+    // The program engine.ini starts: its last line declares a built-in with another return type than the engine's.
+    std::ofstream(game / "PROGRAM" / "broken.c") << "void Fine()\n{\n}\nnative string GetDeltaTime();\n";
+    std::ofstream(game / "engine.ini") << "program_directory = PROGRAM\nrun = broken.c\n";
     fs::current_path(game);
     storm::setGameProfile(storm::GameProfile::Legacy);
-    storm::storage::select({.game = game, .saves = game / "saves"});
+    storm::storage::select({.game = game, .saves = game / "saves", .cache = game / "cache"});
     fio->ScanResourcePaths();
 }
 
@@ -195,4 +199,25 @@ TEST_CASE("other operand kinds at the same instruction are logged as another err
     CHECK(std::ranges::count_if(program.diagnostics, [](const std::string &line) {
               return line.find("is not defined for") != line.npos;
           }) == 2);
+}
+
+// A game whose scripts do not compile (another game's, a damaged one) must stop the start with an error the host
+// shows the player, naming the first compile error, not an exception of the frame loop.
+TEST_CASE("a program that does not compile at start stops it with the game's own error naming the first problem")
+{
+    core_internal.Init();
+    try
+    {
+        core_internal.Run();
+        FAIL("the start went on with a program that does not compile");
+    }
+    catch (const storm::GameStartError &error)
+    {
+        const std::string what = error.what();
+        INFO(what);
+        CHECK(what.find("First error: COMPILE ERROR") != what.npos);
+        CHECK(what.find("GetDeltaTime") != what.npos);
+        CHECK(what.find("Caribbean Legend") != what.npos);
+    }
+    core_internal.CleanUp();
 }

@@ -7,6 +7,7 @@
 #endif
 #include "core_impl.h"
 #include "game_profile.hpp"
+#include "game_start_error.hpp"
 #include "loading_scene.hpp"
 #include "scene_hold.hpp"
 
@@ -103,6 +104,17 @@ ENGINE_VERSION getTargetEngineVersion(const std::string_view &version)
     }
 
     return ENGINE_VERSION::UNKNOWN;
+}
+
+// What the player is told when the game's scripts do not compile: the profile the engine ran them under, the games it
+// has a profile for, and the first compile error.
+std::string unstartableGameMessage(const std::string &firstError)
+{
+    std::string supported;
+    for (const auto &profile : kGameProfiles)
+        supported += (supported.empty() ? "" : "; ") + std::string(profile.name);
+    return "This build could not start the game's scripts (run as " + std::string(gameProfileFacts().name) +
+           "); it supports: " + supported + ". First error: " + (firstError.empty() ? "none reported" : firstError);
 }
 } // namespace
 } // namespace storm
@@ -405,7 +417,7 @@ void CoreImpl::ProcessEngineIniFile()
     if (res)
     {
         if (!Compiler->CreateProgram(String))
-            throw std::runtime_error("fail to create program");
+            throw storm::GameStartError(storm::unstartableGameMessage(Compiler->FirstCompileError()));
         if (!Compiler->Run())
             throw std::runtime_error("fail to run program");
 

@@ -760,6 +760,7 @@
   "host.logs_unavailable": "Registros no disponibles",
   "host.script_fixes_damaged": "Correcciones de scripts dañadas",
   "host.game_data_required": "Se necesitan los archivos del juego",
+  "host.game_start_failed": "Esta versión del juego no se puede iniciar",
   "plural.form": "one",
   "generic.empty": "Esta ventana del juego no tiene nada que tocar con el dedo; ciérrela con la flecha de la cabecera.",
   "settings.show": "Abrir los ajustes del juego"

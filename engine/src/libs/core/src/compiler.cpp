@@ -292,6 +292,8 @@ void COMPILER::ReportError(const char *LogBuffer, bool log)
     case CS_COMPILATION:
         compileErrors_++;
         sprintf_s(ErrorBuffer, "COMPILE ERROR in %s(%d): %s", DebugSourceFileName, DebugSourceLine + 1, LogBuffer);
+        if (firstCompileError_.empty())
+            firstCompileError_ = ErrorBuffer;
         origin = {DebugSourceFileName ? DebugSourceFileName : "", static_cast<int>(DebugSourceLine + 1)};
         break;
     case CS_RUNTIME:
@@ -490,6 +492,7 @@ void COMPILER::LoadPreprocess()
 bool COMPILER::CreateProgram(const char *file_name)
 {
     LoadPreprocess();
+    firstCompileError_.clear();
     const bool bRes = BC_LoadSegment(file_name);
 
     return bRes;

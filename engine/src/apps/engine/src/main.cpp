@@ -25,6 +25,7 @@
 #include <spdlog/spdlog.h>
 
 #include "core_private.h"
+#include "game_start_error.hpp"
 #include "lifecycle_diagnostics_service.hpp"
 #include "logging.hpp"
 #include "log_rotation.hpp"
@@ -129,7 +130,8 @@ void ShowEngineError(const char *title, const char *key, const char *text)
 // engine down in order.
 bool fatalError = false;
 
-void ReportFatalError(const char *what)
+// `title` is the strings tables' key of the dialog's title; a game this build cannot start has its own.
+void ReportFatalError(const char *what, [[maybe_unused]] const char *title = "host.game_stopped")
 {
     fatalError = true;
     isRunning = false;
@@ -142,7 +144,7 @@ void ReportFatalError(const char *what)
 #ifdef __ANDROID__
     // The app's dialog speaks the player's language; SDL's below is the desktop's, and Android's only when the app's
     // could not be shown (logged).
-    if (storm::android::showEngineError("host.game_stopped", what))
+    if (storm::android::showEngineError(title, what))
         return;
 #endif
     // SDL's Android bridge shows a Java dialog and waits for dismissal
@@ -862,6 +864,10 @@ void RunLoop(Loop &loop)
         while (isRunning && RunIteration(loop))
         {
         }
+    }
+    catch (const storm::GameStartError &error)
+    {
+        ReportFatalError(error.what(), "host.game_start_failed");
     }
     catch (const std::exception &error)
     {

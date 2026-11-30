@@ -760,6 +760,7 @@
   "host.logs_unavailable": "Журналы недоступны",
   "host.script_fixes_damaged": "Исправления скриптов повреждены",
   "host.game_data_required": "Нужны файлы игры",
+  "host.game_start_failed": "Эту версию игры не удалось запустить",
   "plural.form": "slavic",
   "generic.empty": "В этом окне игры нечего нажать пальцем; закройте его стрелкой в заголовке.",
   "settings.show": "Открыть настройки игры"

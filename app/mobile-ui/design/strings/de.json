@@ -760,6 +760,7 @@
   "host.logs_unavailable": "Protokolle nicht verfügbar",
   "host.script_fixes_damaged": "Skriptkorrekturen beschädigt",
   "host.game_data_required": "Spieldateien erforderlich",
+  "host.game_start_failed": "Diese Spielversion lässt sich nicht starten",
   "plural.form": "one",
   "generic.empty": "Dieses Spielfenster hat nichts, was ein Finger erreichen kann; schließen Sie es mit dem Pfeil in der Kopfzeile.",
   "settings.show": "Spieleinstellungen öffnen"

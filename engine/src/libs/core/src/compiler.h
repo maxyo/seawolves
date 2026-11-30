@@ -127,6 +127,11 @@ class COMPILER : public VIRTUAL_COMPILER, public storm::script::Program
     void ReportError(const char *text, bool log);
     void SetWarning(const char *data_PTR, ...);
     bool CreateProgram(const char *file_name);
+    // The first compile error of the last CreateProgram, as logged; empty when none was reported.
+    const std::string &FirstCompileError() const
+    {
+        return firstCompileError_;
+    }
     bool AddProgramFile(const char *file_name);
 
     void UnloadSegment(const char *segment_name);
@@ -611,6 +616,7 @@ private:
     uint64_t cacheKey_ = 0;
     std::string scriptLanguage_; // see SetScriptLanguage
     uint32_t compileErrors_ = 0; // errors reported while compiling the current segment
+    std::string firstCompileError_; // the first compile error since CreateProgram began
     bool missingNativesAreErrors_ = true;
     std::set<std::string> missingNatives_; // reported once per segment
     // pass 2: locals visible at the current point, innermost last

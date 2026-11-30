@@ -760,6 +760,7 @@
   "host.logs_unavailable": "Logs unavailable",
   "host.script_fixes_damaged": "Script fixes damaged",
   "host.game_data_required": "Game files required",
+  "host.game_start_failed": "This game version can't be started",
   "plural.form": "one",
   "generic.empty": "This game window has nothing a finger can reach; close it with the arrow in the header.",
   "settings.show": "Open the game's settings"
