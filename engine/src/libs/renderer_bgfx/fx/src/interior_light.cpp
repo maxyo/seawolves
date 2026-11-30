@@ -152,33 +152,28 @@ float WindowFormFactor(const InteriorLight::Window &window, float reach, glm::ve
     const float bound = Bound(window, reach), distance = glm::length(offset);
     if (distance >= bound || glm::dot(offset, inward) <= 0.001f)
         return 0.0f;
-    // The window clipped to the surface's hemisphere, then the clamped cosine over that spherical polygon.
-    std::array<glm::vec3, 6> polygon;
-    int count = 0;
-    glm::vec3 previous = window.corners[3] - p;
-    float previous_height = glm::dot(previous, n);
-    for (const glm::vec3 &corner : window.corners)
+    // As ffInteriorWindow: the quad cut to the part above the surface's tangent plane, then Lambert's polygon formula
+    // edge by edge.
+    std::array<glm::vec3, 5> kept;
+    size_t count = 0;
+    for (size_t k = 0; k < 4; ++k)
     {
-        const glm::vec3 current = corner - p;
-        const float height = glm::dot(current, n);
-        if ((previous_height > 0.0f) != (height > 0.0f))
-            polygon[size_t(count++)] = glm::mix(previous, current, previous_height / (previous_height - height));
-        if (height > 0.0f)
-            polygon[size_t(count++)] = current;
-        previous = current;
-        previous_height = height;
+        const glm::vec3 a = window.corners[k] - p, b = window.corners[(k + 1) % 4] - p;
+        const float ha = glm::dot(a, n), hb = glm::dot(b, n);
+        if (ha > 0.0f && count < kept.size())
+            kept[count++] = glm::normalize(a);
+        if ((ha > 0.0f) != (hb > 0.0f) && count < kept.size())
+            kept[count++] = glm::normalize(a + (b - a) * (ha / (ha - hb)));
     }
     if (count < 3)
         return 0.0f;
-    glm::vec3 a = glm::normalize(polygon[size_t(count - 1)]);
     float integral = 0.0f;
-    for (int i = 0; i < count; ++i)
+    for (size_t k = 0; k < count; ++k)
     {
-        const glm::vec3 b = glm::normalize(polygon[size_t(i)]);
-        const glm::vec3 axis = glm::cross(a, b);
-        const float sine = glm::length(axis);
-        integral -= glm::dot(axis, n) * std::atan2(sine, glm::dot(a, b)) / std::max(sine, 1e-7f);
-        a = b;
+        const glm::vec3 a = kept[k], b = kept[(k + 1) % count];
+        const glm::vec3 normal = glm::cross(a, b);
+        const float sine = glm::length(normal);
+        integral -= std::atan2(sine, glm::dot(a, b)) * glm::dot(normal, n) / std::max(sine, 1e-7f);
     }
     const float fade = 1.0f - glm::smoothstep(0.65f * bound, bound, distance);
     return glm::clamp(integral / glm::two_pi<float>(), 0.0f, 1.0f) * fade;
