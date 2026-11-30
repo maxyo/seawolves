@@ -59,10 +59,10 @@
     "sha256": "4398e2161806edfb47567900d61a1d16b6e8a5462712b0c286dc95cc87ce5725"
   },
   "mimalloc": {
-    "version": "2.0.3",
-    "commit": "f412df7a2b64421e1f1d61fde6055a6ea288e8f5",
+    "version": "2.1.7",
+    "commit": "8c532c32c3c96e5ba1f2283e032f69ead8add00f",
     "url": "https://codeload.github.com/microsoft/mimalloc/tar.gz/{commit}",
-    "sha256": "eab3b7f47c84e6ba2070cec8e1ceffb66429e1516fde8dd6bacbba1948e49f7a"
+    "sha256": "5b419de5ed9273f63b8537d26ff9d49549808224036f483589ed8524a56461f7"
   },
   "catch2": {
     "version": "2.13.7",
