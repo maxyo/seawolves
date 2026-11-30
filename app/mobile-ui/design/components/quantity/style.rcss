@@ -1,17 +1,18 @@
-/* C-Quantity: THE quantity control. One 44 dp line [«Все»] «−−− −− −» [number + slider] «+ ++ +++» [«Все»]; trade zones: sell left, buy right. */
+/* C-Quantity: THE quantity control. One 48 dp line [«Все»] «−−− −− −» [number + slider] «+ ++ +++» [«Все»]; trade zones: sell left, buy right. */
 c-quantity { display: block; width: 100%; color: @{color.text}; }
 c-quantity.disabled { opacity: 0.55; }
 c-quantity .wrap { position: relative; display: flex; flex-direction: row; align-items: center; gap: 2dp; box-sizing: border-box; width: 100%; height: @{spec.height}dp; }
-c-quantity .grp { display: flex; flex-direction: row; flex: 0 0 auto; }
+c-quantity .grp { display: flex; flex-direction: row; flex: 0 0 auto; gap: 4dp; }
 
-/* steps: bare glyphs, each a 44×44 hit area (dense: 36×44) */
-c-quantity .step { display: block; flex: 0 0 auto; box-sizing: border-box; width: @{spec.step}dp; height: @{spec.height}dp; border-radius: 24dp;
+/* steps: a 48×48 plate each, the glyph at the title size: a finger target reads as one on its own */
+c-quantity .step { display: block; flex: 0 0 auto; box-sizing: border-box; width: @{spec.step}dp; height: @{spec.height}dp; border-radius: 8dp;
+    border: 1dp @{color.brass/.45}; background-color: @{color.black/.25};
     text-align: center; white-space: nowrap; font-weight: bold; font-size: @{spec.glyphFont}dp; line-height: @{spec.height}dp; letter-spacing: 1dp;
     color: @{color.brass}; font-effect: shadow(0dp 1dp @{color.black}); }
 c-quantity.dense .step { width: @{spec.stepDense}dp; font-size: @{spec.glyphFontDense}dp; }
 c-quantity .step.pressed { color: @{color.textSelected}; transform: translateY(1dp);
     decorator: radial-gradient(circle farthest-corner at center, @{color.brass/.26}, @{color.brass/0} 70%); }
-c-quantity .step.dim { color: @{color.brass/.32}; font-effect: none; decorator: none; transform: none; }
+c-quantity .step.dim { color: @{color.brass/.32}; border-color: @{color.brass/.15}; background-color: @{color.black/.1}; font-effect: none; decorator: none; transform: none; }
 
 /* middle: number line + slider; the whole middle drags, the number opens the keypad */
 c-quantity .mid { position: relative; flex: 1 1 0; min-width: 96dp; height: @{spec.height}dp; box-sizing: border-box; padding: 0 10dp; }
@@ -74,6 +75,7 @@ c-quantity.stack.zoned .mid { left: 44dp; }
 /* parchment: ink */
 c-quantity.surface-parchment { color: @{color.ink}; }
 c-quantity.surface-parchment .step, c-quantity.surface-parchment .all { color: @{color.inkMuted}; font-effect: none; }
+c-quantity.surface-parchment .step { border-color: @{color.inkMuted/.45}; background-color: @{color.paperShade/.18}; }
 c-quantity.surface-parchment .step.pressed { color: @{color.ink}; decorator: radial-gradient(circle farthest-corner at center, @{color.paperShade/.22}, @{color.paperShade/0} 70%); }
 c-quantity.surface-parchment .all.pressed { color: @{color.ink}; }
 c-quantity.surface-parchment .step.dim, c-quantity.surface-parchment .all.dim { color: @{color.inkMuted/.35}; decorator: none; }
@@ -91,6 +93,7 @@ c-quantity.surface-parchment.active .knob { shadow: @{color.black/.5} 0 1dp 3dp 
 
 /* glass (HUD): light glyphs with a dark outline */
 c-quantity.surface-glass .step, c-quantity.surface-glass .all { color: @{color.iconDuo}; font-effect: glow(1dp 2dp 0dp 1dp @{color.black/.85}); }
+c-quantity.surface-glass .step { border-color: @{color.iconDuo/.45}; background-color: @{color.black/.3}; }
 c-quantity.surface-glass .step.pressed, c-quantity.surface-glass .all.pressed { color: @{color.textSelected}; }
 c-quantity.surface-glass .step.dim, c-quantity.surface-glass .all.dim { color: @{color.iconDuo/.35}; font-effect: none; }
 c-quantity.surface-glass .cap { color: @{color.textSecond}; font-effect: glow(1dp 2dp 0dp 1dp @{color.black/.85}); }

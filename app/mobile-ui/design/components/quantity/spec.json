@@ -48,8 +48,8 @@
     "digit": 10,
     "captionSlot": 72,
     "captionFont": @{type.caption},
-    "glyphFont": @{type.name},
-    "glyphFontDense": @{type.body},
+    "glyphFont": @{type.title},
+    "glyphFontDense": @{type.title},
     "allFont": @{type.body}
   }
 }
