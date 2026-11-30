@@ -15,7 +15,6 @@ STORM_SETUP(
     mimalloc
     ${SDL2_LIBRARIES}
     zlib
-    ffi
 )
 # The script cache (test --cache) is keyed on the binary's build ID.
 target_link_options(script_check PRIVATE "-Wl,--build-id=sha1")

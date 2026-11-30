@@ -208,7 +208,7 @@ jobs:
           dnf -y install git tar gzip patch make perl diffutils binutils cmake ninja-build python3.12 python3.12-pip \
             gcc-toolset-14-gcc gcc-toolset-14-gcc-c++ gcc-toolset-14-binutils \
             SDL2-devel libX11-devel libXext-devel libSM-devel libICE-devel mesa-libGL-devel mesa-libEGL-devel \
-            libglvnd-devel zlib-devel libffi-devel
+            libglvnd-devel zlib-devel
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}

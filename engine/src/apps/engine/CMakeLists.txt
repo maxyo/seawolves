@@ -1,9 +1,7 @@
 if(ANDROID)
 set(SYSTEM_DEPS log android)
-elseif(WIN32)
-set(SYSTEM_DEPS "")
 else()
-set(SYSTEM_DEPS "ffi")
+set(SYSTEM_DEPS "")
 endif()
 
 STORM_SETUP(

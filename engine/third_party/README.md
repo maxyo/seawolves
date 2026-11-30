@@ -106,6 +106,6 @@ and FFmpeg's `configure.txt` under `licenses/`. Beyond the APK's libraries it sh
 | lunasvg, with plutovg inside | 3.5.0, pin `lunasvg` | MIT | fetched: `src/libs/ui/CMakeLists.txt` (the stand-alone host build) | rasterising the UI pack's icon atlas (`storm_ui_icon_bake`) and writing captures' PNGs (`storm_ui_shot`) |
 | google-java-format | 1.28.0 | Apache-2.0 | fetched: `app/tools/android/java_format.py` | formatting the Java sources |
 | AOSP org.json (`com.vaadin.external.google:android-json`) | 0.0.20131108.vaadin1 | Apache-2.0 | fetched: `app/tests/java_check.py` | Android's own `org.json` on the classpath of the app's Java host checks; never packaged |
-| the host's SDL2, zlib and libffi | the distribution's | Zlib, MIT | system packages (`cmake/host.cmake`) | the Linux host engine, also the Linux release package (not packaged: `tools/desktop/linux_package.py` SYSTEM); zlib also the audio import tool |
+| the host's SDL2 and zlib | the distribution's | Zlib | system packages (`cmake/host.cmake`) | the Linux host engine, also the Linux release package (not packaged: `tools/desktop/linux_package.py` SYSTEM); zlib also the audio import tool |
 | libogg | 1.3.6, pin `libogg` | BSD-3-Clause | fetched: `tools/audio-import/cmake/xiph.cmake` | the audio import tool (`tools/audio-import`) and its checks; never packaged |
 | libvorbis (with vorbisenc) | 1.3.7, pin `libvorbis` | BSD-3-Clause | fetched: `tools/audio-import/cmake/xiph.cmake` | the audio import tool and its checks; its encoder's setup headers are the engine's Vorbis setup table (next table) |
