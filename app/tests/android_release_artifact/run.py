@@ -13,19 +13,23 @@ like this one (app/tools/android, engine/, VERSION and CHANGELOG.md at the root)
   another key is not kept, and what it leaves is the artifact the publication takes;
 - tools/android/publish_release.py: the dry run stages the release and publishes nothing; the release of the tag is
   created (pre-release for a beta) only for the main key's APK matching its checksum, manifest and build-info, never
-  over an existing release, and downloaded back;
+  over an existing release, and downloaded back; the desktop packages go with it only when each is one archive of a
+  known platform matching its checksum and its build-info (this version and commit, a clean tree), and every asset is
+  downloaded back;
 - tools/android/build_debug.sh refuses a release build without a release tag, or with signing variables, before it
   builds anything.
 """
 import base64
 import hashlib
 import importlib.util
+import io
 import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import zipfile
 
@@ -90,7 +94,8 @@ if args[:2] == ['release', 'view']:
     print(json.dumps({'url': 'https://example.invalid/releases/tag/' + args[2]}))
 elif args[:2] == ['release', 'create']:
     (state / 'released').write_text('')
-    shutil.copyfile(args[3], state / Path(args[3]).name)
+    for asset in args[3:args.index('--repo')]:
+        shutil.copyfile(asset, state / Path(asset).name)
 elif args[:2] == ['release', 'download']:
     name = args[args.index('--pattern') + 1]
     shutil.copyfile(state / name, Path(args[args.index('--dir') + 1]) / name)
@@ -213,8 +218,33 @@ with tempfile.TemporaryDirectory(prefix='release-check-') as temp:
         (directory / 'SHA256SUMS').write_text(f'{digest}  {apk.name}\n')
         return digest
 
+    def desktop(directory, head, platform='linux-x86_64', name=None, sums=None, extra=None, info=None):
+        """A desktop package job's artifact: its archive with build-info.json, and SHA256SUMS."""
+        shutil.rmtree(directory, ignore_errors=True)
+        directory.mkdir(parents=True)
+        suffix = '.zip' if platform.startswith('windows') else '.tar.gz'
+        top = f'seawolves-1.0.0-beta-{platform}'
+        archive = directory / (name or top + suffix)
+        member = 'build-info.txt' if 'missing' in (info or {}) else 'build-info.json'
+        info = json.dumps({'version': '1.0.0-beta', 'commit': head, 'dirty': False, 'platform': platform, **(info or {})})
+        if suffix == '.zip':
+            with zipfile.ZipFile(archive, 'w') as z:
+                z.writestr(f'{top}/{member}', info)
+                z.writestr(f'{top}/engine.exe', 'engine')
+        else:
+            with tarfile.open(archive, 'w:gz') as tar:
+                for path, data in ((f'{top}/{member}', info.encode()), (f'{top}/engine', b'engine')):
+                    entry = tarfile.TarInfo(path)
+                    entry.size = len(data)
+                    tar.addfile(entry, io.BytesIO(data))
+        digest = sums or hashlib.sha256(archive.read_bytes()).hexdigest()
+        (directory / 'SHA256SUMS').write_text(f'{digest}  {archive.name}\n')
+        if extra:
+            (directory / extra).write_text('extra')
+        return archive.name, hashlib.sha256(archive.read_bytes()).hexdigest()
+
     def publish(tag='v1.0.0-beta', dry_run=False, digest=MAIN, released=False, info=None, extra=None, signed=None,
-                **changes):
+                desktops=(), **changes):
         commit = git(repo, 'rev-parse', 'HEAD')
         state = temp / 'state'
         shutil.rmtree(state, ignore_errors=True)
@@ -226,11 +256,16 @@ with tempfile.TemporaryDirectory(prefix='release-check-') as temp:
         apk_digest = None if signed else artifact(repo / 'build/artifact', commit, info, **changes)
         if extra:
             (repo / 'build/artifact' / extra).write_text('extra')
+        desktop_args = []
+        for index, case in enumerate(desktops):
+            directory = repo / f'build/desktop-{index}'
+            desktop(directory, commit, **case)
+            desktop_args += ['--desktop', str(directory)]
         env = dict(os.environ, FAKE_STATE=str(state), PATH=f'{temp / "bin"}{os.pathsep}{os.environ["PATH"]}')
         result = subprocess.run([sys.executable, str(repo / 'app/tools/android/publish_release.py'), '--tag', tag,
                                  '--artifact', str(signed or repo / 'build/artifact'), '--commit', commit,
                                  '--apksigner', str(temp / 'bin/apksigner'), '--out', str(repo / 'build/release'),
-                                 '--repository', 'example/app', *(['--dry-run'] if dry_run else [])],
+                                 '--repository', 'example/app', *desktop_args, *(['--dry-run'] if dry_run else [])],
                                 env=env, capture_output=True, text=True)
         calls = [json.loads(line) for line in (state / 'calls').read_text().splitlines()] if (state / 'calls').exists() else []
         creates = [call for call in calls if call[:2] == ['release', 'create']]
@@ -271,6 +306,44 @@ with tempfile.TemporaryDirectory(prefix='release-check-') as temp:
     assert '--prerelease' in creates[0] and '--latest=false' in creates[0], creates
     assert creates[0][creates[0].index('--title') + 1] == '1.0.0-beta'
     assert 'downloaded back' in result.stdout and digest in result.stdout
+
+    # Desktop packages beside the APK.
+    linux, windows = {}, {'platform': 'windows-x86_64'}
+    result, creates, digest = publish(dry_run=True, released=False, desktops=(linux, windows))
+    assert result.returncode == 0 and not creates, result.stdout + result.stderr
+    names = {'seawolves-1.0.0-beta-linux-x86_64.tar.gz', 'seawolves-1.0.0-beta-windows-x86_64.zip'}
+    assert sorted(p.name for p in staged.iterdir()) == sorted({'RELEASE-NOTES.md', 'SHA256SUMS',
+                                                              'seawolves-1.0.0-beta-arm64.apk', *names})
+    sums = dict(reversed(line.split('  ')) for line in (staged / 'SHA256SUMS').read_text().splitlines())
+    assert set(sums) == names | {'seawolves-1.0.0-beta-arm64.apk'} and sums['seawolves-1.0.0-beta-arm64.apk'] == digest
+    for name in names:
+        assert hashlib.sha256((staged / name).read_bytes()).hexdigest() == sums[name]
+        assert f'`{name}` SHA-256: `{sums[name]}`' in (staged / 'RELEASE-NOTES.md').read_text()
+    desktop_refused = [
+        ('a checksum of other bytes', dict(sums='0' * 64)),
+        ('another version in the name', dict(name='seawolves-1.0.0-beta.1-linux-x86_64.tar.gz')),
+        ('an unknown platform', dict(platform='macos-arm64', name='seawolves-1.0.0-beta-macos-arm64.tar.gz')),
+        ('a Linux package as a zip', dict(name='seawolves-1.0.0-beta-linux-x86_64.zip')),
+        ('build-info of another commit', dict(info={'commit': 'b' * 40})),
+        ('build-info of another version', dict(info={'version': '1.0.0-beta.1'})),
+        ('build-info of a dirty tree', dict(info={'dirty': True})),
+        ('build-info of another platform', dict(platform='windows-x86_64', info={'platform': 'linux-x86_64'})),
+        ('no build-info', dict(info={'missing': True})),
+        ('an extra file', dict(extra='notes.txt')),
+    ]
+    for label, case in desktop_refused:
+        result, creates, _ = publish(desktops=(case,))
+        assert result.returncode and not creates, f'{label}: accepted ({result.stdout}{result.stderr})'
+    result, creates, _ = publish(desktops=(linux, linux))
+    assert result.returncode and 'twice' in result.stderr and not creates, result.stdout + result.stderr
+    result, creates, digest = publish(desktops=(linux, windows))
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert len(creates) == 1 and names <= {Path(arg).name for arg in creates[0]}, creates
+    calls = [json.loads(line) for line in (temp / 'state/calls').read_text().splitlines()]
+    downloads = {call[call.index('--pattern') + 1] for call in calls if call[:2] == ['release', 'download']}
+    assert downloads == names | {'seawolves-1.0.0-beta-arm64.apk'}, downloads
+    print(f'PASS desktop packages: staged, summed and uploaded beside the APK, each downloaded back; '
+          f'{len(desktop_refused) + 1} unsafe packages refused')
 
     # Signing: the job between the build and the publication.
     SECRETS = {'ANDROID_KEYSTORE_BASE64': base64.b64encode(b'keystore').decode(), 'ANDROID_KEY_ALIAS': 'alias',

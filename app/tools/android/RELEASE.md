@@ -44,9 +44,9 @@ APK in place and a released APK never updates it: Android refuses an update sign
 2. **Rehearse that commit** (optional, recommended; nothing is published):
    `gh workflow run release.yml --ref main -f rehearse_tag=v1.0.0-alpha.1`. The run makes exactly the release build
    with the tag's versionName and versionCode, signs it with the release key in the same signing job as a release,
-   runs every publication check, and uploads `android-release-draft` (the versioned APK, SHA256SUMS and the
-   release notes it would publish) next to `android-release-unsigned`, `android-release-apk` and
-   `android-native-debug-symbols`.
+   runs every publication check, and uploads `android-release-draft` (the versioned APK, the desktop packages,
+   SHA256SUMS and the release notes it would publish) next to `android-release-unsigned`, `android-release-apk`,
+   `linux-release-package` and `android-native-debug-symbols`.
 3. **Tag and push** the same commit:
 
    ```sh
@@ -64,15 +64,23 @@ APK in place and a released APK never updates it: Android refuses an update sign
    (checksum, build manifest, packaged build-info), signs it with the pinned SDK's `apksigner`, and checks that its
    only signer is the release key and that it is still aligned. Its artifact `android-release-apk` is the signed
    `seawolves-arm64-release.apk` with its checksum and the manifest.
-5. **Publish** (the `publish` job of the same run; it is the only job that can write to the repository and it
+5. **Desktop packages** (the `linux` job of the same run, beside the APK's build; no secret).
+   `engine/tools/desktop/linux_package.py` builds the Release desktop engine in an AlmaLinux 9 container and packs
+   `seawolves-<version>-linux-x86_64.tar.gz` (the engine, its layers and relief models, FFmpeg and mimalloc, a run
+   script, the licences, build-info.json). It refuses a binary or bundled library that needs more than glibc 2.34,
+   GLIBCXX 3.4.29 or CXXABI 1.3.13 (Ubuntu 22.04, Debian 12, Fedora 35, SteamOS 3 and newer) and any other library
+   than the system ones it names. The Windows package plugs in as a job of its own (the comment in `release.yml`
+   says what it leaves).
+6. **Publish** (the `publish` job of the same run; it is the only job that can write to the repository and it
    builds nothing). `app/tools/android/publish_release.py` checks the APK again (checksum, build manifest:
    the tag's commit, clean sources, release build, the tag's versionName/versionCode; packaged build-info) and
-   that its only signer is the release key (`release_signing.py`, `MAIN_RELEASE_CERT_SHA256`), then creates the
-   GitHub release of the tag: titled with the version alone (`1.0.0-alpha.1`), a pre-release for alpha, beta and rc (not marked latest),
-   with `seawolves-<version>-arm64.apk`, `SHA256SUMS` and notes made of the CHANGELOG section plus the APK
-   checksum, the certificate digest and a link to the exact source commit. It downloads the APK back and compares
-   it. An existing release is never replaced.
-6. **After the release**, bump VERSION to the next planned version and open its section as `— unreleased`.
+   that its only signer is the release key (`release_signing.py`, `MAIN_RELEASE_CERT_SHA256`), and each desktop
+   package (its checksum, and its build-info.json: the tag's version and commit, a clean tree, its platform), then
+   creates the GitHub release of the tag: titled with the version alone (`1.0.0-alpha.1`), a pre-release for alpha,
+   beta and rc (not marked latest), with `seawolves-<version>-arm64.apk`, the desktop packages, `SHA256SUMS` and
+   notes made of the CHANGELOG section plus the checksums, the certificate digest and a link to the exact source
+   commit. It downloads every asset back and compares it. An existing release is never replaced.
+7. **After the release**, bump VERSION to the next planned version and open its section as `— unreleased`.
 
 Keep the run's `android-native-debug-symbols` (90 days) for crash
 symbolication: a player's report names each native frame's build id, and the NDK's

@@ -2,7 +2,8 @@
 """Publish the GitHub release of a tag from the APK its release workflow run just built.
 
     publish_release.py --tag v1.0.0-alpha.1 --artifact <downloaded android-release-apk> --commit <tag commit>
-        --apksigner <build-tools>/apksigner --out <empty directory> [--repository <account>/<name>] [--dry-run]
+        --apksigner <build-tools>/apksigner --out <empty directory> [--desktop <downloaded desktop package>]...
+        [--repository <account>/<name>] [--dry-run]
 
 Run by the release workflow's publish job on the tag's checkout. It publishes nothing unless all of this holds:
 
@@ -11,12 +12,15 @@ Run by the release workflow's publish job on the tag's checkout. It publishes no
 - the artifact (the signing job's, sign_release.py) is exactly the release APK, SHA256SUMS and build-manifest.json; the APK matches
   its checksum and the manifest (this commit, a clean tree, release build of the Release engine, the tag's
   versionName and versionCode) and its packaged build-info;
-- the APK has one signer, the main release key (release_signing.py).
+- the APK has one signer, the main release key (release_signing.py);
+- each --desktop artifact (a desktop package job's) is exactly one seawolves-<version>-<platform> archive of a
+  known platform (DESKTOP) and its SHA256SUMS line; the archive matches it, and its build-info.json names this
+  version, this commit, a clean tree and that platform. A platform comes once.
 
-It stages the assets in --out (seawolves-<version>-arm64.apk, SHA256SUMS for that name, RELEASE-NOTES.md from the
-CHANGELOG section with the checksum, the signing certificate and the exact sources) and, unless --dry-run, creates
-the release of the existing tag (a pre-release for alpha, beta and rc), downloads the APK back and compares it. An
-existing release is never replaced.
+It stages the assets in --out (seawolves-<version>-arm64.apk, the desktop archives, SHA256SUMS for all of them,
+RELEASE-NOTES.md from the CHANGELOG section with the checksums, the signing certificate and the exact sources) and,
+unless --dry-run, creates the release of the existing tag (a pre-release for alpha, beta and rc), downloads every
+asset back and compares it. An existing release is never replaced.
 """
 import argparse
 import hashlib
@@ -26,6 +30,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import zipfile
 
@@ -34,6 +39,9 @@ import release_version  # noqa: E402
 from release_signing import SigningError, check_signature  # noqa: E402
 
 APK = 'seawolves-arm64-release.apk'
+# The desktop packages a release carries: platform -> archive suffix (engine/tools/desktop/linux_package.py, and the
+# Windows package job of release.yml).
+DESKTOP = {'linux-x86_64': '.tar.gz', 'windows-x86_64': '.zip'}
 REPOSITORY = 'maxyo/seawolves'
 
 
@@ -79,11 +87,41 @@ def check_artifact(directory, commit, version, name=APK):
     return apk, digest
 
 
-def release_notes(section, version, apk_name, digest, certificate, commit, repository):
+def check_desktop(directory, commit, version):
+    """Validate a downloaded desktop package artifact; return (platform, archive path, its SHA-256)."""
+    entries = list(directory.iterdir())
+    archives = [path for path in entries if path.name != 'SHA256SUMS']
+    require(len(entries) == 2 and len(archives) == 1,
+            f'unexpected desktop artifact contents: {sorted(path.name for path in entries)}')
+    require(all(path.is_file() and not path.is_symlink() for path in entries), 'artifact entries must be regular files')
+    archive = archives[0]
+    platform = next((name for name, suffix in DESKTOP.items()
+                     if archive.name == f'seawolves-{version.text}-{name}{suffix}'), None)
+    require(platform, f'{archive.name} is not a desktop package of {version.text} ({", ".join(DESKTOP)})')
+    digest = sha256(archive)
+    require((directory / 'SHA256SUMS').read_text() == f'{digest}  {archive.name}\n',
+            f'SHA256SUMS does not match {archive.name}')
+    member = f'seawolves-{version.text}-{platform}/build-info.json'
+    try:
+        if archive.name.endswith('.zip'):
+            with zipfile.ZipFile(archive) as z:
+                info = json.loads(z.read(member))
+        else:
+            with tarfile.open(archive) as tar:
+                info = json.loads(tar.extractfile(member).read())
+    except (KeyError, AttributeError, OSError, zipfile.BadZipFile, tarfile.TarError, json.JSONDecodeError) as error:
+        raise PublishError(f'{archive.name}: no readable {member} ({error})')
+    for field, value in {'version': version.text, 'commit': commit, 'dirty': False, 'platform': platform}.items():
+        require(info.get(field) == value, f'{archive.name} build-info {field} is {info.get(field)!r}, expected {value!r}')
+    return platform, archive, digest
+
+
+def release_notes(section, version, apk_name, digest, certificate, commit, repository, desktop):
     return (f'{section}\n\n---\n\n'
             f'- APK: `{apk_name}`, versionName `{version.text}`, versionCode `{version.code}`\n'
             f'- SHA-256: `{digest}`\n'
             f'- Signing certificate SHA-256: `{certificate}`\n'
+            + ''.join(f'- `{name}` SHA-256: `{desktop_digest}`\n' for name, desktop_digest in desktop) +
             f'- Source (application and engine): [seawolves@{commit[:12]}](https://github.com/{repository}/tree/{commit})\n')
 
 
@@ -100,6 +138,7 @@ def main():
     p.add_argument('--commit', required=True)
     p.add_argument('--apksigner', type=Path, required=True)
     p.add_argument('--out', type=Path, required=True)
+    p.add_argument('--desktop', type=Path, action='append', default=[], help='a desktop package artifact (repeatable)')
     p.add_argument('--repository', default=REPOSITORY)
     p.add_argument('--dry-run', action='store_true', help='stage and check everything, publish nothing')
     a = p.parse_args()
@@ -110,29 +149,40 @@ def main():
         version, section = release_version.check(a.tag, rehearse=a.dry_run)
         apk, digest = check_artifact(a.artifact, a.commit, version)
         certificate = check_signature(a.apksigner, apk)
+        desktop = [check_desktop(directory, a.commit, version) for directory in a.desktop]
+        platforms = [platform for platform, _, _ in desktop]
+        require(len(set(platforms)) == len(platforms), f'a desktop platform comes twice: {platforms}')
         a.out.mkdir(parents=True, exist_ok=True)
         name = f'seawolves-{version.text}-arm64.apk'
-        shutil.copyfile(apk, a.out / name)
-        require(sha256(a.out / name) == digest, 'the staged APK differs from the verified one')
-        (a.out / 'SHA256SUMS').write_text(f'{digest}  {name}\n')
+        assets = {name: (apk, digest),
+                  **{archive.name: (archive, archive_digest) for _, archive, archive_digest in desktop}}
+        for asset, (source, asset_digest) in assets.items():
+            shutil.copyfile(source, a.out / asset)
+            require(sha256(a.out / asset) == asset_digest, f'the staged {asset} differs from the verified one')
+        (a.out / 'SHA256SUMS').write_text(
+            ''.join(f'{asset_digest}  {asset}\n' for asset, (_, asset_digest) in assets.items()))
         notes = a.out / 'RELEASE-NOTES.md'
-        notes.write_text(release_notes(section, version, name, digest, certificate, a.commit, a.repository))
+        notes.write_text(release_notes(section, version, name, digest, certificate, a.commit, a.repository,
+                                       [(archive.name, archive_digest) for _, archive, archive_digest in desktop]))
         kind = 'pre-release' if version.prerelease else 'release'
         if a.dry_run:
             print(f'Dry run: {kind} {a.tag} staged in {a.out} (versionCode {version.code}, APK SHA-256 {digest}, '
-                  f'main key {certificate}); nothing published')
+                  f'main key {certificate}, desktop {", ".join(platforms) or "none"}); nothing published')
             return
         exists = subprocess.run(['gh', 'release', 'view', a.tag, '--repo', a.repository],
                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         require(exists.returncode != 0, f'release {a.tag} exists already; a release is never replaced')
         flags = ['--prerelease', '--latest=false'] if version.prerelease else ['--latest']
-        gh('release', 'create', a.tag, str(a.out / name), str(a.out / 'SHA256SUMS'), '--repo', a.repository,
-           '--verify-tag', '--title', version.text, '--notes-file', str(notes), *flags)
+        gh('release', 'create', a.tag, *(str(a.out / asset) for asset in assets), str(a.out / 'SHA256SUMS'),
+           '--repo', a.repository, '--verify-tag', '--title', version.text, '--notes-file', str(notes), *flags)
         with tempfile.TemporaryDirectory(prefix='release-download-') as back:
-            gh('release', 'download', a.tag, '--repo', a.repository, '--pattern', name, '--dir', back)
-            require(sha256(Path(back) / name) == digest, f'the APK downloaded from {a.tag} differs from the verified one')
+            for asset, (_, asset_digest) in assets.items():
+                gh('release', 'download', a.tag, '--repo', a.repository, '--pattern', asset, '--dir', back)
+                require(sha256(Path(back) / asset) == asset_digest,
+                        f'{asset} downloaded from {a.tag} differs from the verified one')
         url = json.loads(gh('release', 'view', a.tag, '--repo', a.repository, '--json', 'url'))['url']
-        print(f'Published {kind} {url}\nAPK {name} SHA-256 {digest} (downloaded back and compared)\n'
+        print(f'Published {kind} {url}\nAPK {name} SHA-256 {digest} (every asset downloaded back and compared)\n'
+              + ''.join(f'{asset} SHA-256 {asset_digest}\n' for asset, (_, asset_digest) in list(assets.items())[1:]) +
               f'Signer certificate SHA-256 {certificate} (main release key)\nCommit {a.commit}')
     except (PublishError, release_version.ReleaseError, SigningError) as error:
         sys.exit(f'publish_release: {error}')
