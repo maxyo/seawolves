@@ -1534,7 +1534,8 @@
         "*:Boarding_*",
         "*:Cabin*",
         "*:Deck_*",
-        "*:My_Cabin*"
+        "*:My_Cabin*",
+        "*:Quest_ShipboardFuneral"
       ],
       "file": "Program/weather/WhrUtils.c and Program/locations/locations_loader.c",
       "script": "weather\\WhrUtils.c",
