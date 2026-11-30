@@ -89,12 +89,25 @@ ContainerExpansion ExpandContainer(std::span<const ContainerLocator> locators, c
     return result;
 }
 
-nlohmann::json ReadContainerState(std::string_view file, std::string &error)
+std::string_view Describe(ContainerStateError error)
 {
-    // The bounds and reasons are Caribbean Legend's engine's (its container loader refuses the same three ways).
+    switch (error)
+    {
+    case ContainerStateError::badSize:
+        return "the size of the appended placement state does not fit the file";
+    case ContainerStateError::badContent:
+        return "the appended placement state is not a version this engine reads";
+    case ContainerStateError::none:
+        break;
+    }
+    return {};
+}
+
+nlohmann::json ReadContainerState(std::string_view file, ContainerStateError &error)
+{
     constexpr std::string_view kMarker = "DYNOBJ01";
     constexpr uint64_t kLargest = 0x1000000;
-    error.clear();
+    error = ContainerStateError::none;
     if (file.size() < 16 || file.substr(file.size() - kMarker.size()) != kMarker)
         return nlohmann::json::object();
     uint64_t size = 0;
@@ -102,14 +115,14 @@ nlohmann::json ReadContainerState(std::string_view file, std::string &error)
         size |= static_cast<uint64_t>(static_cast<uint8_t>(file[file.size() - 16 + i])) << (8 * i);
     if (size == 0 || size > kLargest || size > file.size() - 16)
     {
-        error = "Invalid GM instance state size";
+        error = ContainerStateError::badSize;
         return nlohmann::json::object();
     }
     const auto root = nlohmann::json::parse(file.substr(file.size() - 16 - size, size), nullptr, false);
     if (!root.is_object() || root.value("version", nlohmann::json()) != 1 || !root.contains("objects") ||
         !root.at("objects").is_object())
     {
-        error = "Unsupported GM instance state";
+        error = ContainerStateError::badContent;
         return nlohmann::json::object();
     }
     nlohmann::json objects = nlohmann::json::object();

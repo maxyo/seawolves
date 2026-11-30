@@ -52,8 +52,17 @@ ContainerExpansion ExpandContainer(std::span<const ContainerLocator> locators, c
 // The state Caribbean Legend's editor appends to a container after its geometry, [JSON][size: 8 bytes][DYNOBJ01]:
 // {"version": 1, "objects": {<placement's locator UUID>: {...}}}, what each placement starts with (its texture preset,
 // hours, behaviour settings). Returns the objects by lowercase UUID, an empty object for a file without the marker;
-// a malformed state is refused whole with that engine's reason in `error`.
-nlohmann::json ReadContainerState(std::string_view file, std::string &error);
+// a malformed state is refused whole with the reason in `error`.
+enum class ContainerStateError
+{
+    none,
+    badSize,    // the size field is zero, above the limit, or larger than the file
+    badContent, // the block is not a JSON object of version 1 with an `objects` object
+};
+
+[[nodiscard]] std::string_view Describe(ContainerStateError error);
+
+nlohmann::json ReadContainerState(std::string_view file, ContainerStateError &error);
 
 // A placement's hours, "schedule": {"from": h, "to": h}: present from `from` until `to`, past midnight when to <= from.
 struct PlacementHours

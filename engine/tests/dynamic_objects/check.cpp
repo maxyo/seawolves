@@ -499,23 +499,24 @@ std::string WithState(const std::string &json)
 
 TEST_CASE("a container's appended state is read by its size and marker, and refused whole when malformed")
 {
-    std::string error;
+    using Error = storm::location::ContainerStateError;
+    auto error = Error::none;
     const auto objects = storm::location::ReadContainerState(
         WithState(R"({"version":1,"objects":{"AB12-X":{"texture_preset":"blue"}}})"), error);
-    CHECK(error.empty());
+    CHECK(error == Error::none);
     CHECK(objects.at("ab12-x").at("texture_preset") == "blue");
 
     CHECK(storm::location::ReadContainerState("GEOMETRY only, no state at its end", error).empty());
-    CHECK(error.empty());
+    CHECK(error == Error::none);
     const std::string state = R"({"version":1,"objects":{}})";
     CHECK(storm::location::ReadContainerState(WithState(state, 0), error).empty());
-    CHECK(error == "Invalid GM instance state size");
+    CHECK(error == Error::badSize);
     CHECK(storm::location::ReadContainerState(WithState(state, state.size() + 9), error).empty());
-    CHECK(error == "Invalid GM instance state size");
+    CHECK(error == Error::badSize);
     CHECK(storm::location::ReadContainerState(WithState(R"({"version":2,"objects":{}})"), error).empty());
-    CHECK(error == "Unsupported GM instance state");
+    CHECK(error == Error::badContent);
     CHECK(storm::location::ReadContainerState(WithState(R"({"version":1,"objects":[]})"), error).empty());
-    CHECK(error == "Unsupported GM instance state");
+    CHECK(error == Error::badContent);
 }
 
 TEST_CASE("placements with hours are absent outside them, with what their slots hold")

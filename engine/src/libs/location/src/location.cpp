@@ -1245,10 +1245,11 @@ nlohmann::json Location::ContainerState(const std::string &containerPath)
         return nlohmann::json::object();
     }
     const std::unique_ptr<char[]> owned(data);
-    std::string error;
+    auto error = storm::location::ContainerStateError::none;
     nlohmann::json state = storm::location::ReadContainerState(std::string_view(data, size), error);
-    if (!error.empty())
-        spdlog::error("LocationObjects: {}: {}; its placements start without their saved state", file, error);
+    if (error != storm::location::ContainerStateError::none)
+        spdlog::error("LocationObjects: {}: {}; its placements start without their saved state", file,
+                      storm::location::Describe(error));
     return state;
 }
 
