@@ -11,6 +11,8 @@ The game folder is the one that holds engine.ini, PROGRAM and RESOURCE. It is on
 later a plain engine.exe starts the same game; --game picks another. Started from Explorer, engine.exe opens a
 console window beside the game's; it closes with the game.
 
+This build has not been tested on real Windows yet, only under Wine: please report what does not work.
+
 Needs
   Windows 10 (version 1903) or 11, 64-bit, and a graphics driver with Vulkan 1.1.
 
@@ -32,5 +34,5 @@ Seawolves {version} для Windows x86-64
 
 Запуск: распакуйте архив, откройте командную строку в его папке и выполните
 engine.exe --game "C:\путь\к\игре" (папка с engine.ini, PROGRAM и RESOURCE; она только читается). Дальше
-достаточно engine.exe. Нужны Windows 10 (1903) или 11, 64-битная, и драйвер видеокарты с Vulkan 1.1.
+достаточно engine.exe. Эта сборка на настоящей Windows ещё не проверялась, только под Wine. Нужны Windows 10 (1903) или 11, 64-битная, и драйвер видеокарты с Vulkan 1.1.
 Сохранения и настройки — в %APPDATA%\seawolves, журналы — в %LOCALAPPDATA%\seawolves\logs.
