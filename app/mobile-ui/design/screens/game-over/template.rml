@@ -1,4 +1,5 @@
-<div class="go-shade"></div>
+<t-if test="picture"><div class="go-back"><ui-game-image texture="{{picture.texture}}" uv="{{picture.uv}}"/></div></t-if>
+<div class="go-shade{{ picture ? ' over-picture' : '' }}"></div>
 <div class="go-text"><div class="go-title">{{title}}</div><div class="go-rule"></div>
 <div class="go-actions"><t-for each="actions" as="a"><c-button id="{{a.id}}" label="{{a.label}}" variant="{{ a_i == 0 ? 'primary' : 'secondary' }}" busy="{{ a.busy ? 1 : 0 }}" style="width: 220dp"/></t-for></div></div>
 <s-extras id="extras" extras="{{ json(extras) }}"/>

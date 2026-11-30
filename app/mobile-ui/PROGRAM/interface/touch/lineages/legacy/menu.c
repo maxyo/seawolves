@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The menus of this lineage: the pause menu (game_menu: MB_* buttons, its exit question: TouchLegLib_Question), the
 // quick save's plate (quick_save) and the death screen: the engine's model of the game's death picture (game_over: KIND,
-// END) or the game's death window, whose binding names its text and buttons (data.text, data.buttons.<id>: node;
-// lineages/*/menu_windows.c). The engine adds ANDROID_GAME (context gameDate YYYY-MM-DD), ANDROID_RECORDS (every record: the game's quick
-// load is offered when its record, records.c, is one) and MB_RESUME's context resumeOnCancel. Implements contracts/menu.c.
+// END) or the game's death window, whose binding names its text, picture and buttons (data.text, data.picture,
+// data.buttons.<id>: node; lineages/*/menu_windows.c). The engine adds ANDROID_GAME (context gameDate YYYY-MM-DD),
+// ANDROID_RECORDS (every record: the game's quick load is offered when its record, records.c, is one) and MB_RESUME's
+// context resumeOnCancel. Implements contracts/menu.c.
 
 void TouchLegMenu_Button(aref model, string node, aref buttons, string id)
 {
@@ -112,6 +113,13 @@ void TouchAdpMenu_Over(aref ui, aref out)
 	}
 	out.kind = "";
 	out.text = UiOneLine(TouchLegLib_Label(model, ui.data.text));
+	object picture;
+	if (TouchLegLib_NodeImage(model, ui.data.picture, &picture))
+	{
+		aref shown;
+		makearef(shown, out.picture);
+		CopyAttributes(shown, &picture);
+	}
 	aref ways;
 	makearef(ways, ui.data.buttons);
 	for (int k = 0; k < GetAttributesNum(ways); k++)

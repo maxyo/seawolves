@@ -20,7 +20,8 @@ extern void TouchAdpMenu_Saving(aref ui, aref out);
 //
 // Over(ui, out): kind (sea, land, defeat: how the game ended; "" where the game's death window says it in its own
 // words), text (those words, "" none), buttons.<id> {label} (the ways on the game's death window offers now, ids
-// load, title; absent: the engine's death picture, whose choices are the screen's and which End ends).
+// load, title; absent: the engine's death picture, whose choices are the screen's and which End ends), picture (the
+// death window's picture; absent: none, or the engine draws the game's picture under the screen).
 extern void TouchAdpMenu_Over(aref ui, aref out);
 extern void TouchAdpMenu_End(aref ui);              // the game's own end of its death picture
 extern void TouchAdpMenu_OverPress(aref ui, string id); // a button of Over by its id

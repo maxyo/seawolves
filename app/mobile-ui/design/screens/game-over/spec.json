@@ -3,6 +3,7 @@
   "doc": "Game over over the game's death picture (state channel `gameOver`) or its death window, filled by the script interface/touch/screens/menu.c.",
   "props": {
     "title": {"type": "text", "default": ""},
+    "picture": {"type": "json", "default": null, "shape": {"$null": "texture"}, "doc": "the game's death picture where its death is a window of its own (null: the engine draws the game's picture under the screen)"},
     "actions": {"type": "json", "default": [], "shape": [{"id": "text", "label": "text", "busy": "bool"}]},
     "extras": {"type": "json", "default": {}, "shape": {"$of": "s-extras.extras"}}
   }

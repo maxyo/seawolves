@@ -127,6 +127,7 @@ void TouchMenu_Over(aref ui)
 	{
 		// The game's death window: its words and the ways on it offers.
 		TouchMenu.title = game.text;
+		TouchLib_Copy(&TouchMenu, "picture", &game, "picture");
 		UiOn("header-back", ""); // the game leaves its window by itself
 		if (!CheckAttribute(&game, "buttons")) return;
 		aref ways;

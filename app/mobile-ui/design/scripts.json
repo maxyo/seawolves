@@ -1133,7 +1133,7 @@
             ["DEATH_TEXT", "text", true], ["MB_LOAD", "button"], ["MB_MENU", "button"], ["DEATH_PIC", "*"],
             ["MAIN_BACK", "*"], ["FOG_*", "*"]
           ],
-          "data": {"text": "DEATH_TEXT", "buttons": {"load": "MB_LOAD", "title": "MB_MENU"}}
+          "data": {"text": "DEATH_TEXT", "picture": "DEATH_PIC", "buttons": {"load": "MB_LOAD", "title": "MB_MENU"}}
         }
       ]
     },
