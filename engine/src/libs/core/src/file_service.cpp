@@ -585,13 +585,14 @@ std::string FILE_SERVICE::ConvertPathResource(const char *path)
     std::string conv = convert_path(path);
     std::string path_lwr = conv; // save original string if we will need to create new file in existing folder
     std::ranges::for_each(path_lwr, [](char &c) { c = static_cast<char>(std::tolower(static_cast<unsigned char>(c))); });
+    // The index's keys are '/'-separated on every platform: generic_string, not Windows' own '\\'.
     std::filesystem::path tmp_path = std::filesystem::u8path(path_lwr).lexically_normal(); // remove relative paths
-    path_lwr = tmp_path.string();
+    path_lwr = tmp_path.generic_string();
     std::string result = ResourcePaths[path_lwr];
     if (result.empty())
     {
         // if we need to create new file in existing folder, then we need to check ResourcePaths[parent_folder]
-        result = ResourcePaths[tmp_path.parent_path().string()];
+        result = ResourcePaths[tmp_path.parent_path().generic_string()];
         if (result.empty())
         {
             // no such parent folder

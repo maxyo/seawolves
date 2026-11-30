@@ -184,13 +184,13 @@ endforeach()
 storm_host_check(atomic_save INCLUDES ${src}/libs/core/src OPTIONS -O2 ${warnings} ${asan_strict} LIBS -lz
     CATCH2)
 storm_host_check(background_read SOURCES check.cpp ${src}/libs/core/src/background_read.cpp
-    INCLUDES ${glm_headers} ${src}/libs/core/include ${src}/libs/geometry/src ${fmt_headers}
+    INCLUDES ${glm_headers} ${src}/libs/core/include ${src}/libs/geometry/src ${util_include} ${fmt_headers}
     DEFINES FMT_HEADER_ONLY SPDLOG_FMT_EXTERNAL
     OPTIONS -O1 -g -Wall -Wextra -Wno-multichar ${asan_strict} -pthread CATCH2)
 # The CPU admission of the bakes and the relief networks; the second run exits while a bake waits for a permit.
 storm_host_check(cpu_admission SOURCES check.cpp ${src}/libs/renderer_bgfx/fx/src/bakes.cpp ${render_log_source}
-    INCLUDES ${src}/libs/renderer_bgfx/fx/include ${render_log_headers} DEFINES ${render_log_defines}
-    OPTIONS -O0 -pthread -UNDEBUG ${warnings} TIMEOUT 300)
+    INCLUDES ${src}/libs/renderer_bgfx/fx/include ${src}/libs/util/include ${render_log_headers}
+    DEFINES ${render_log_defines} OPTIONS -O0 -pthread -UNDEBUG ${warnings} TIMEOUT 300)
 storm_check_test(cpu_admission.exit COMMAND cpu_admission --exit-waiting-bake LABELS host TIMEOUT 300)
 storm_host_check(desktop_folders INCLUDES ${util_include} ${storm_json_SOURCE_DIR}/include OPTIONS ${warnings} ${asan_strict}
     CATCH2)
@@ -287,7 +287,7 @@ storm_host_check(locomotion SOURCES check.cpp ${src}/libs/location/src/locomotio
 storm_host_check(natives_ext SOURCES check.cpp ${src}/libs/core/src/natives_logic.cpp
     INCLUDES ${src}/libs/core/src ${util_include} ${fmt_headers} DEFINES FMT_HEADER_ONLY OPTIONS ${warnings} ${asan_strict}
     CATCH2)
-storm_host_check(log_rotation INCLUDES ${src}/libs/diagnostics/include OPTIONS ${warnings} ${asan_strict} CATCH2)
+storm_host_check(log_rotation INCLUDES ${src}/libs/diagnostics/include ${src}/libs/util/include OPTIONS ${warnings} ${asan_strict} CATCH2)
 storm_host_check(logging SOURCES check.cpp ${src}/libs/diagnostics/src/logging.cpp
         ${src}/libs/diagnostics/src/spdlog_sinks/syncable_sink.cpp
     INCLUDES ${src}/libs/diagnostics/include ${src}/libs/diagnostics/src ${util_include} ${STORM_TEST_SDL_INCLUDE}
@@ -352,6 +352,7 @@ storm_host_check(relief_staged SOURCES check.cpp ${src}/libs/renderer_bgfx/src/e
     INCLUDES ${glm_headers} ${CMAKE_CURRENT_LIST_DIR}/relief_scheduler/stubs ${src}/libs/renderer_bgfx/src
              ${src}/libs/renderer_bgfx/include ${src}/libs/renderer_bgfx/fx/include ${src}/libs/relief
              ${src}/libs/renderer_bgfx/src/texture/core ${render_log_headers} ${src}/libs/scene_environment/include
+             ${src}/libs/util/include
     DEFINES ${render_log_defines}
     OPTIONS -O0 -g -pthread ${warnings} -fno-access-control -ffunction-sections -fdata-sections ${asan_strict}
     LIBS -Wl,--gc-sections CATCH2)
@@ -483,7 +484,7 @@ storm_host_check(texture_cache_codec SOURCES codec.cpp ${src}/libs/renderer_bgfx
     OPTIONS -O0 -ffunction-sections -fdata-sections LIBS storm_xxhash -Wl,--gc-sections CATCH2)
 storm_host_check(texture_service SOURCES check.cpp ${src}/libs/renderer_bgfx/src/texture/core/service.cpp
         ${render_log_source}
-    INCLUDES stubs ${src}/libs/renderer_bgfx/src ${render_log_headers} DEFINES ${render_log_defines}
+    INCLUDES stubs ${src}/libs/renderer_bgfx/src ${src}/libs/util/include ${render_log_headers} DEFINES ${render_log_defines}
     OPTIONS -pthread ${warnings} -fno-access-control ${asan_strict} CATCH2)
 storm_host_check(thermal_api INCLUDES ${src}/libs/renderer_bgfx/src/effects OPTIONS ${warnings} ${asan_strict})
 storm_host_check(thermal_api.sensor SOURCES poll.cpp ${src}/libs/renderer_bgfx/src/effects/thermal.cpp

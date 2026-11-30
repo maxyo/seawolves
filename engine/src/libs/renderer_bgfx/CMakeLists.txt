@@ -6,6 +6,7 @@ include(FetchContent)
 # Third-party code must not inherit the engine's global flags (UNICODE, the
 # Windows type headers, -std=c++20 for C sources ...).
 set_directory_properties(PROPERTIES INCLUDE_DIRECTORIES "" COMPILE_DEFINITIONS "" COMPILE_OPTIONS "")
+include("${CMAKE_CURRENT_LIST_DIR}/../util/platform.cmake")
 # bgfx runs its GL backend on its own render thread, which owns the EGL context; the game thread records frames
 # and hands them over in bgfx::frame() (shim/device.hpp, Context). A host that must stay on one thread calls
 # bgfx::renderFrame() before bgfx::init (the launcher's screens under a GLSurfaceView, ui/android/jni_host.cpp;
@@ -165,7 +166,8 @@ target_include_directories(storm_bgfx
     PUBLIC include "${CMAKE_CURRENT_LIST_DIR}/../util/include" "${CMAKE_CURRENT_BINARY_DIR}/generated"
            "${CMAKE_CURRENT_LIST_DIR}/../scene_environment/include"
     PRIVATE src)
-target_link_libraries(storm_bgfx PUBLIC storm_bgfx_runtime PRIVATE storm_bgfx_shaders storm_efkbgfx ${SDL2_LIBRARIES})
+target_link_libraries(storm_bgfx PUBLIC storm_bgfx_runtime PRIVATE storm_bgfx_shaders storm_efkbgfx storm_platform
+    ${SDL2_LIBRARIES})
 # Effekseer materials (src/effekseer/material_compiler.cpp): the generator, and glslang, the copy ncnn builds for the
 # relief networks (cmake/ncnn.cmake) — the same static library, linked once.
 target_link_libraries(storm_bgfx PRIVATE storm_effekseer_material_compiler storm_effekseer_scene_out glslang
@@ -218,6 +220,7 @@ find_package(Threads REQUIRED)
 target_link_libraries(storm_texture_core PUBLIC Threads::Threads)
 target_link_libraries(storm_texture_core PUBLIC storm_render_log)
 target_link_libraries(storm_texture_core PRIVATE storm_xxhash)
+target_link_libraries(storm_texture_core PRIVATE storm_platform)
 set_target_properties(storm_texture_core PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_link_libraries(storm_bgfx PRIVATE storm_texture_core)
 # The relief generation (src/effects/relief_generator.hpp): PBRify's models through ncnn (src/libs/relief).

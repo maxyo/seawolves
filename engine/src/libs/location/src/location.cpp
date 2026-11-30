@@ -285,8 +285,8 @@ void Location::ReportGeometry()
 {
     geometryReported_ = true;
     ReportSeaFloor();
-    const char *id = AttributesPointer ? AttributesPointer->GetAttribute("id") : nullptr;
-    const char *weather = AttributesPointer ? AttributesPointer->GetAttribute("lockWeather") : nullptr;
+    const char *id = AttributesPointer ? static_cast<const char *>(AttributesPointer->GetAttribute("id")) : nullptr;
+    const char *weather = AttributesPointer ? static_cast<const char *>(AttributesPointer->GetAttribute("lockWeather")) : nullptr;
     // What casts the lamps' shadows and occludes the ambient light: the still models one can collide with (walls,
     // floors, furniture, houses), with the lighting baked into their vertices. Models without collision are what lies
     // outside the room (the backdrop behind the windows, hundreds of metres wide) or glass; animated and moving models
@@ -438,7 +438,7 @@ std::optional<storm::render::EffectsLightmap> ReadLightmap(const std::string &fi
 void Location::ReportLightmaps()
 {
     lightmapsReported_ = true;
-    const char *id = AttributesPointer ? AttributesPointer->GetAttribute("id") : nullptr;
+    const char *id = AttributesPointer ? static_cast<const char *>(AttributesPointer->GetAttribute("id")) : nullptr;
     if (interior_)
     {
         core.Trace("Location %s: one walks under a roof here (ReportGeometry): no town light", id ? id : "?");
@@ -534,7 +534,7 @@ bool Location::Init()
     lighter = core.CreateEntity("Lighter");
     LoadNpcTuning();
     // The location's recorded Vulkan pipelines are created while it loads (storm/render/pipelines.hpp).
-    const char *id = AttributesPointer ? AttributesPointer->GetAttribute("id") : nullptr;
+    const char *id = AttributesPointer ? static_cast<const char *>(AttributesPointer->GetAttribute("id")) : nullptr;
     if (!id)
         core.Trace("Location::Init: the location has no id: its pipelines are recorded as location/?");
     storm::render::BeginScenePipelines(("location/" + std::string(id ? id : "?")).c_str(), GetId());
@@ -1263,7 +1263,7 @@ std::set<std::string> Location::AbsentPlacements(const std::string &containerPat
     // The hour of the game the scripts keep, as Caribbean Legend reads it when a container is placed.
     auto *environment = static_cast<VDATA *>(core.GetScriptVariable("Environment"));
     ATTRIBUTES *root = environment ? environment->GetAClass() : nullptr;
-    const char *time = root ? root->GetAttribute("time") : nullptr;
+    const char *time = root ? static_cast<const char *>(root->GetAttribute("time")) : nullptr;
     const float hour = time ? static_cast<float>(std::atof(time)) : -1.0f;
     if (!(hour >= 0.0f && hour < 24.0f))
     {
@@ -1308,8 +1308,10 @@ void Location::AddPropLighting(entid_t prop, const storm::location::ObjectInstan
     rules.light_group = dynamicObjects->registry.LightGroup(placement.model);
     // A prop that names no light type takes the place's: the type the game gives that locator group here.
     rules.group_type = [this](const std::string &group) {
-        const char *type = AttributesPointer ? AttributesPointer->GetAttribute(("models.night.lights." + group).c_str())
-                                             : nullptr;
+        const char *type =
+            AttributesPointer
+                ? static_cast<const char *>(AttributesPointer->GetAttribute(("models.night.lights." + group).c_str()))
+                : nullptr;
         return std::string(type ? type : "");
     };
     rules.landfire = FindLocatorsGroup("landfire") != nullptr;

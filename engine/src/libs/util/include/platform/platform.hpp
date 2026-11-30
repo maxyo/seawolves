@@ -18,6 +18,15 @@
 #define PATH_SEP '/'
 #define WRONG_PATH_SEP '\\'
 
+#if defined(_WIN32)
+// The Windows CRT has these too, with its own handling of an overflow (the invalid parameter handler) and a static
+// sprintf_s the linker would meet twice: the engine's own below keep their names of their own there.
+#define strcat_s storm_strcat_s
+#define strcpy_s storm_strcpy_s
+#define strncpy_s storm_strncpy_s
+#define sprintf_s storm_sprintf_s
+#endif
+
 inline int strcat_s(char * dest, size_t num, const char * source)
 {
     if(!dest)

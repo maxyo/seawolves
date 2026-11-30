@@ -51,6 +51,19 @@ inline BaseFolders baseFolders(const std::function<const char *(const char *)> &
     };
     return {folder("XDG_CONFIG_HOME", ".config"), folder("XDG_DATA_HOME", ".local/share"),
             folder("XDG_CACHE_HOME", ".cache"), folder("XDG_STATE_HOME", ".local/state")};
+#elif defined(_WIN32)
+    // What the player keeps (settings, saves) roams with the profile; what is made again and the logs stay local.
+    const auto folder = [&](const char *variable) {
+        const char *value = environment(variable);
+        if (!value || !*value)
+            throw std::runtime_error(std::string(variable) + " is not set");
+        const auto path = storage::utf8Path(value);
+        if (!path.is_absolute())
+            throw std::runtime_error(std::string(variable) + " is not an absolute path: " + value);
+        return path;
+    };
+    const auto roaming = folder("APPDATA"), local = folder("LOCALAPPDATA");
+    return {roaming, roaming, local, local};
 #else
 #error "storm::desktop::baseFolders has no per-user folders for this platform"
 #endif

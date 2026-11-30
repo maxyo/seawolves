@@ -63,9 +63,6 @@
 #include <SDL_rwops.h>
 #include <SDL_timer.h>
 
-
-#include <unistd.h>
-
 CREATE_SERVICE(Renderer)
 
 CREATE_SCRIPTLIBRIARY(DX9RENDER_SCRIPT_LIBRIARY)

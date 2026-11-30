@@ -267,7 +267,7 @@ void mimalloc_fun(const char *msg, void *arg)
     }
 
     FILE *mimalloc_log =
-        fopen(mimalloc_log_path.c_str(), "a+b");
+        fopen(mimalloc_log_path.string().c_str(), "a+b");
     if (mimalloc_log != nullptr)
     {
         fputs(msg, mimalloc_log);

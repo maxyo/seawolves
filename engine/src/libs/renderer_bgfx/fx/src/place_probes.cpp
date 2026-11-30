@@ -9,9 +9,7 @@
 #include <cstring>
 #include <map>
 
-#if defined(__linux__)
-#include <time.h>
-#endif
+#include "platform/system.hpp"
 
 namespace storm::fx
 {
@@ -48,18 +46,6 @@ void Put(std::vector<uint8_t> &out, const void *data, size_t size)
 template <class T> void Put(std::vector<uint8_t> &out, const T &value)
 {
     Put(out, &value, sizeof(value));
-}
-
-// The processor time the calling thread has used, in milliseconds (0 where the system has no such clock): what a
-// bake costs whatever else the device is doing.
-double ThreadCpuMs()
-{
-#if defined(__linux__)
-    timespec t{};
-    if (clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t) == 0)
-        return static_cast<double>(t.tv_sec) * 1000.0 + static_cast<double>(t.tv_nsec) * 1e-6;
-#endif
-    return 0.0;
 }
 
 uint8_t Byte(float unit)
@@ -211,7 +197,7 @@ PlaceProbes BakePlaceProbes(const Occluders &occluders, std::span<const glm::vec
     std::vector<uint8_t> closed(count, 0);
     std::atomic<uint64_t> rays{0}, cpu_us{0};
     ParallelRanges(count, params.threads, [&](size_t first, size_t last) {
-        const double began = ThreadCpuMs();
+        const double began = storm::platform::system::ThreadCpuMs(); // what a bake costs whatever else runs
         uint64_t traced = 0;
         for (size_t c = first; c < last; ++c)
         {
@@ -272,7 +258,7 @@ PlaceProbes BakePlaceProbes(const Occluders &occluders, std::span<const glm::vec
                     probes.ao.visibility[c * kAoLobes + k] = Byte(1.0f - occlusion[k] / lobe_total[k]);
         }
         rays += traced;
-        cpu_us += static_cast<uint64_t>(std::max(0.0, ThreadCpuMs() - began) * 1000.0);
+        cpu_us += static_cast<uint64_t>(std::max(0.0, storm::platform::system::ThreadCpuMs() - began) * 1000.0);
     });
     probes.rays = rays.load();
     probes.cpu_ms = static_cast<double>(cpu_us.load()) / 1000.0;

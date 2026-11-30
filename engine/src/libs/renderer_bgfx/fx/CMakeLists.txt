@@ -37,7 +37,8 @@ add_library(storm_bgfx_fx_core STATIC
     src/height_map.cpp src/parallax_trust.cpp src/parallax_exclusions.cpp src/cutout.cpp src/gpu_crash_guard.cpp
     src/skin_tone.cpp)
 target_compile_features(storm_bgfx_fx_core PUBLIC cxx_std_20)
-target_include_directories(storm_bgfx_fx_core PUBLIC include PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../../util/include") # fnv_hash.hpp
+target_include_directories(storm_bgfx_fx_core PUBLIC include)
+target_link_libraries(storm_bgfx_fx_core PRIVATE storm_platform) # fnv_hash.hpp, platform/system.hpp
 target_include_directories(storm_bgfx_fx_core SYSTEM PRIVATE "${storm_bvh_SOURCE_DIR}/src")
 # storm/fx/model_digests.hpp: the relief and ×2 models' digests, from their pins.
 include("${CMAKE_CURRENT_LIST_DIR}/../../relief/model/digests.cmake")

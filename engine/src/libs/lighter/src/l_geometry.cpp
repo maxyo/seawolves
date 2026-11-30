@@ -13,8 +13,6 @@
 
 #include <spdlog/spdlog.h>
 
-#include <unistd.h>
-
 // Construction, destruction
 
 LGeometry::LGeometry()

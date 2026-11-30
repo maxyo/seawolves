@@ -22,6 +22,7 @@
 // save is kept as "<name>.storm-bak" until the new file is in place and the
 // directory entry is durable, and only then the backup is removed.
 
+#include <algorithm>
 #include <cerrno>
 #include <cstdint>
 #include <cstdio>
@@ -36,7 +37,12 @@
 #include <zlib.h>
 
 #include <fcntl.h>
+#if defined(_WIN32)
+#include <io.h>
+#include <sys/stat.h>
+#else
 #include <unistd.h>
+#endif
 
 namespace storm::save
 {
@@ -354,10 +360,46 @@ inline std::string lastError(const char *what)
     return std::string(what) + ": " + std::generic_category().message(errno);
 }
 
+#if defined(_WIN32)
+inline int openNew(const fs::path &path)
+{
+    return ::_wopen(path.c_str(), _O_WRONLY | _O_CREAT | _O_TRUNC | _O_BINARY | _O_NOINHERIT, _S_IREAD | _S_IWRITE);
+}
+inline long long writeSome(int fd, const char *data, size_t size)
+{
+    return ::_write(fd, data, static_cast<unsigned>(std::min<size_t>(size, 1u << 30)));
+}
+inline int flushFile(int fd)
+{
+    return ::_commit(fd); // FlushFileBuffers on the file's handle
+}
+inline int closeFile(int fd)
+{
+    return ::_close(fd);
+}
+#else
+inline int openNew(const fs::path &path)
+{
+    return ::open(path.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
+}
+inline long long writeSome(int fd, const char *data, size_t size)
+{
+    return ::write(fd, data, size);
+}
+inline int flushFile(int fd)
+{
+    return ::fsync(fd);
+}
+inline int closeFile(int fd)
+{
+    return ::close(fd);
+}
+#endif
+
 // Write and flush to stable storage. Returns false with `error` set.
 inline bool writeDurable(const fs::path &path, const char *data, size_t size, std::string &error)
 {
-    const int fd = ::open(path.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
+    const int fd = openNew(path);
     if (fd < 0)
     {
         error = lastError("create temporary save");
@@ -367,7 +409,7 @@ inline bool writeDurable(const fs::path &path, const char *data, size_t size, st
     size_t written = 0;
     while (written < size)
     {
-        const auto n = ::write(fd, data + written, size - written);
+        const auto n = writeSome(fd, data + written, size - written);
         if (n < 0)
         {
             if (errno == EINTR)
@@ -378,12 +420,12 @@ inline bool writeDurable(const fs::path &path, const char *data, size_t size, st
         }
         written += static_cast<size_t>(n);
     }
-    if (ok && ::fsync(fd) != 0)
+    if (ok && flushFile(fd) != 0)
     {
         ok = false;
         error = lastError("sync temporary save");
     }
-    if (::close(fd) != 0 && ok)
+    if (closeFile(fd) != 0 && ok)
     {
         ok = false;
         error = lastError("close temporary save");
@@ -392,15 +434,18 @@ inline bool writeDurable(const fs::path &path, const char *data, size_t size, st
 }
 
 // Make a rename durable. Some filesystems refuse directory fsync; that is not
-// a reason to fail a save whose data is already synced.
-inline void syncDirectory(const fs::path &directory)
+// a reason to fail a save whose data is already synced. Windows has no directory
+// flush: NTFS journals the rename itself.
+inline void syncDirectory([[maybe_unused]] const fs::path &directory)
 {
+#if !defined(_WIN32)
     const int fd = ::open(directory.empty() ? "." : directory.c_str(), O_RDONLY | O_DIRECTORY | O_CLOEXEC);
     if (fd >= 0)
     {
         (void)::fsync(fd);
         ::close(fd);
     }
+#endif
 }
 
 inline void removeQuietly(const fs::path &path)

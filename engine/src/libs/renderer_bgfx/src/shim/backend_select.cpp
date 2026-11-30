@@ -8,10 +8,11 @@
 #define VK_NO_STDINT_H
 #include <vulkan-local/vulkan_core.h>
 
+#include <SDL2/SDL_loadso.h>
+
 #include <array>
 #include <cstdio>
 #include <cstring>
-#include <dlfcn.h>
 #include <vector>
 
 namespace storm::shim
@@ -26,13 +27,22 @@ struct Loader
     ~Loader()
     {
         if (library)
-            dlclose(library);
+            SDL_UnloadObject(library);
     }
     template <typename Function> Function symbol(const char *name) const
     {
-        return reinterpret_cast<Function>(dlsym(library, name));
+        return reinterpret_cast<Function>(SDL_LoadFunction(library, name));
     }
 };
+
+// The system's Vulkan loader, by the name each platform's Vulkan documentation gives it.
+#if defined(__ANDROID__)
+constexpr const char *kVulkanLoader = "libvulkan.so";
+#elif defined(_WIN32)
+constexpr const char *kVulkanLoader = "vulkan-1.dll";
+#else
+constexpr const char *kVulkanLoader = "libvulkan.so.1";
+#endif
 
 std::string version_text(uint32_t version)
 {
@@ -71,14 +81,10 @@ VulkanDevice ProbeVulkan()
 {
     VulkanDevice out;
     Loader loader;
-#ifdef __ANDROID__
-    loader.library = dlopen("libvulkan.so", RTLD_NOW | RTLD_LOCAL);
-#else
-    loader.library = dlopen("libvulkan.so.1", RTLD_NOW | RTLD_LOCAL);
-#endif
+    loader.library = SDL_LoadObject(kVulkanLoader);
     if (!loader.library)
     {
-        out.problem = "no Vulkan loader on this system (libvulkan)";
+        out.problem = std::string("no Vulkan loader on this system (") + kVulkanLoader + ")";
         return out;
     }
     const auto create_instance = loader.symbol<PFN_vkCreateInstance>("vkCreateInstance");

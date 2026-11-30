@@ -229,7 +229,7 @@ uint64_t write_file(const fs::path &directory, uint64_t key, const FileHeader &h
     const fs::path target = cache_file_path(directory, key);
     fs::path temp = target;
     temp += "." + std::to_string(std::hash<std::thread::id>{}(std::this_thread::get_id()) & 0xffff) + ".tmp";
-    FILE *file = fopen(temp.c_str(), "wb");
+    FILE *file = fopen(temp.string().c_str(), "wb");
     if (!file)
         return 0;
     bool ok = fwrite(&header, sizeof(header), 1, file) == 1 && fwrite(data, 1, size, file) == size;
@@ -249,7 +249,7 @@ uint64_t write_file(const fs::path &directory, uint64_t key, const FileHeader &h
 template <typename Valid> std::optional<Blob> read_file(const fs::path &directory, uint64_t key, Valid &&valid)
 {
     const fs::path path = cache_file_path(directory, key);
-    FILE *file = fopen(path.c_str(), "rb");
+    FILE *file = fopen(path.string().c_str(), "rb");
     if (!file)
         return std::nullopt;
     FileHeader header{};

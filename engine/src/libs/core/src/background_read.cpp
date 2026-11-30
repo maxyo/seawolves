@@ -10,9 +10,7 @@
 
 #include <spdlog/spdlog.h>
 
-#if defined(__linux__) || defined(__ANDROID__)
-#include <pthread.h>
-#endif
+#include "platform/system.hpp"
 
 namespace storm::io
 {
@@ -56,9 +54,7 @@ class BackgroundReader
 
     void run()
     {
-#if defined(__linux__) || defined(__ANDROID__)
-        pthread_setname_np(pthread_self(), "storm-file-read");
-#endif
+        storm::platform::system::NameThread("storm-file-read");
         for (;;)
         {
             std::shared_ptr<BackgroundRead> read;

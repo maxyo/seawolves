@@ -806,9 +806,11 @@ bool CoreImpl::SetSaveData(const char *file_name, void *data_ptr, int32_t data_s
                       path.string(), error);
         std::error_code ec;
         const auto space = std::filesystem::space(path.parent_path().empty() ? std::filesystem::path(".") : path.parent_path(), ec);
-        const bool full = error.find(std::generic_category().message(ENOSPC)) != std::string::npos ||
-                          error.find(std::generic_category().message(EDQUOT)) != std::string::npos ||
-                          (!ec && space.available < save->image.size());
+        bool full = error.find(std::generic_category().message(ENOSPC)) != std::string::npos ||
+                    (!ec && space.available < save->image.size());
+#ifdef EDQUOT // a disk quota (POSIX); Windows reports one as ENOSPC
+        full = full || error.find(std::generic_category().message(EDQUOT)) != std::string::npos;
+#endif
         FailSave(save->record, error, full);
         return false;
     }

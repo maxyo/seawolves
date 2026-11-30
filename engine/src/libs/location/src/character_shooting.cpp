@@ -49,10 +49,9 @@ float Uniform()
 
 std::string Character::FirearmItem() const
 {
-    const char *item =
-        AttributesPointer
-            ? AttributesPointer->GetAttribute(fightMode == FightMode::musket ? "equip.musket" : "equip.gun")
-            : nullptr;
+    const char *item = AttributesPointer ? static_cast<const char *>(AttributesPointer->GetAttribute(
+                                               fightMode == FightMode::musket ? "equip.musket" : "equip.gun"))
+                                         : nullptr;
     return item ? item : "";
 }
 

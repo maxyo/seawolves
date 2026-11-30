@@ -11,9 +11,7 @@
 #include <algorithm>
 #include <mutex>
 
-#if defined(__linux__) || defined(__ANDROID__)
-#include <unistd.h>
-#endif
+#include "platform/system.hpp"
 
 namespace storm::effects
 {
@@ -26,16 +24,6 @@ constexpr auto kForget = std::chrono::seconds(5);
 
 std::mutex directory_mutex;
 std::filesystem::path upscale_directory;
-
-uint64_t DeviceRam()
-{
-#if defined(__linux__) || defined(__ANDROID__)
-    const long pages = sysconf(_SC_PHYS_PAGES), page = sysconf(_SC_PAGE_SIZE);
-    if (pages > 0 && page > 0)
-        return static_cast<uint64_t>(pages) * static_cast<uint64_t>(page);
-#endif
-    return 0;
-}
 
 // GPU memory of a ×2 of width x height in the tier's block format with its whole chain.
 uint64_t ChainBytes(uint32_t width, uint32_t height, uint32_t block_bytes)
@@ -97,7 +85,7 @@ bool Upscales::resolve()
         bc_ = bc && !(texture::Service::instance().mode() == texture::Mode::Etc2 && etc2);
         supported_ = bc || etc2;
         max_size_ = caps->limits.maxTextureSize;
-        const uint64_t ram = DeviceRam();
+        const uint64_t ram = storm::platform::system::PhysicalMemoryBytes();
         budget_ = wanted_budget_mb_ ? static_cast<uint64_t>(wanted_budget_mb_) << 20 : fx::UpscaleBudgetBytes(ram);
         // The storage limit (kUpscaleCacheBytes): the least recently used go first. Off the main thread.
         texture::Service::instance().post([directory = directory_] {
@@ -127,7 +115,8 @@ void Upscales::configure(bool enabled, uint16_t budget_mb)
     if (configured_ && budget_changed)
     {
         // Zero restores the RAM policy too, without requiring an off/on cycle or renderer restart.
-        budget_ = budget_mb ? static_cast<uint64_t>(budget_mb) << 20 : fx::UpscaleBudgetBytes(DeviceRam());
+        budget_ = budget_mb ? static_cast<uint64_t>(budget_mb) << 20
+                            : fx::UpscaleBudgetBytes(storm::platform::system::PhysicalMemoryBytes());
         render::Log().info("effects upscale: budget {:.0f} MB ({})", static_cast<double>(budget_) / 1048576.0,
                            budget_mb ? "fx_upscale_budget" : "device RAM policy");
     }

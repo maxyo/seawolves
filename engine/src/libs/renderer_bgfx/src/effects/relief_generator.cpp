@@ -15,11 +15,7 @@
 #include <chrono>
 #include <limits>
 
-#if defined(__linux__) || defined(__ANDROID__)
-#include <sys/resource.h>
-#include <sys/syscall.h>
-#include <unistd.h>
-#endif
+#include "platform/system.hpp"
 
 namespace storm::effects
 {
@@ -96,11 +92,7 @@ void ReliefGenerator::configure(ReliefSetup setup)
             std::lock_guard lock(mutex_);
             wake_.notify_all();
         },
-        [] {
-#if defined(__linux__) || defined(__ANDROID__)
-            setpriority(PRIO_PROCESS, static_cast<id_t>(syscall(SYS_gettid)), 10);
-#endif
-        });
+        [] { storm::platform::system::LowerThreadPriority(); });
     idle_since_ = Clock::now();
     render::Log().info(
         "effects: relief generation: only the textures the current scene draws with their relief or gloss");
@@ -407,11 +399,9 @@ void ReliefGenerator::reconcile_upscales(std::unique_lock<std::mutex> &lock)
 
 void ReliefGenerator::run()
 {
-#if defined(__linux__) || defined(__ANDROID__)
     // Below the game's threads; ncnn's CPU thread pool (simpleomp), created on this thread at its first inference,
-    // inherits it.
-    setpriority(PRIO_PROCESS, static_cast<id_t>(syscall(SYS_gettid)), 10);
-#endif
+    // inherits it on Linux and Android.
+    storm::platform::system::LowerThreadPriority();
     for (;;)
     {
         drain_finalized();

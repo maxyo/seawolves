@@ -14,11 +14,10 @@
 #include <thread>
 #include <vector>
 
+#include "platform/system.hpp"
+
 #if defined(__linux__)
 #include <sched.h>
-#include <sys/resource.h>
-#include <sys/syscall.h>
-#include <unistd.h>
 #endif
 
 namespace storm::fx
@@ -31,13 +30,6 @@ CpuAdmission &SharedCpuAdmission()
 
 namespace
 {
-void LowerThreadPriority()
-{
-#if defined(__linux__)
-    setpriority(PRIO_PROCESS, static_cast<id_t>(syscall(SYS_gettid)), 10);
-#endif
-}
-
 // The device's cores by speed: /sys/devices/system/cpu/cpuN/cpu_capacity (arm64 Linux, Android); empty where the
 // kernel gives none (every core counts the same).
 std::vector<unsigned> ReadCapacities()
@@ -275,7 +267,7 @@ class BakeQueue
 
     void run(Lane &lane)
     {
-        LowerThreadPriority();
+        storm::platform::system::LowerThreadPriority();
         const bool load = &lane == &loads_;
         std::unique_lock lock(mutex_);
         for (;;)
@@ -514,7 +506,7 @@ void ParallelRanges(size_t count, unsigned threads, const std::function<void(siz
     std::vector<std::thread> pool;
     for (unsigned t = 1; t < threads; ++t)
         pool.emplace_back([&, t] {
-            LowerThreadPriority();
+            storm::platform::system::LowerThreadPriority();
             guarded(t);
         });
     guarded(0);

@@ -1,7 +1,8 @@
-// The process's memory from /proc (Linux, Android) for the renderer's "memory:" line, and the resident peaks by
-// kind: VmHWM alone cannot say whether a peak was anonymous memory (what the low-memory killer counts against the
-// app) or file pages (reclaimable). The stall watchdog's thread notes them every poll from the engine's start: the
-// peak can sit inside one long load frame, where the game thread logs nothing.
+// The process's memory for the renderer's "memory:" line, and the resident peaks by kind: VmHWM alone cannot say
+// whether a peak was anonymous memory (what the low-memory killer counts against the app) or file pages
+// (reclaimable). The stall watchdog's thread notes them every poll from the engine's start: the peak can sit inside
+// one long load frame, where the game thread logs nothing. Linux and Android read /proc; Windows gives the working
+// set and its peak but no split by kind (util/windows/system.cpp).
 #pragma once
 
 #include <algorithm>
@@ -16,6 +17,7 @@
 #include <utility>
 
 #if defined(__linux__)
+#include <time.h>
 #include <unistd.h>
 #endif
 
@@ -56,11 +58,34 @@ template <size_t N> std::string_view ReadProc(const char *path, char (&buffer)[N
     return {buffer, size};
 }
 
+// The process's and the system's memory in MB; -1 for what the platform does not give.
+struct Memory
+{
+    double rss = -1.0, anon = -1.0, file = -1.0, swap = -1.0, peak = -1.0; // the process: resident, by kind, peak
+    double available = -1.0, total = -1.0;                                 // the system
+};
+
+#if defined(_WIN32)
+Memory ReadMemory();
+double ProcessSeconds();
+#elif defined(__linux__)
+inline Memory ReadMemory()
+{
+    Memory memory;
+    char buffer[4096];
+    FieldsMb(ReadProc("/proc/self/status", buffer), {{"VmRSS", &memory.rss},
+                                                     {"RssAnon", &memory.anon},
+                                                     {"RssFile", &memory.file},
+                                                     {"VmSwap", &memory.swap},
+                                                     {"VmHWM", &memory.peak}});
+    FieldsMb(ReadProc("/proc/meminfo", buffer), {{"MemAvailable", &memory.available}, {"MemTotal", &memory.total}});
+    return memory;
+}
+
 // Seconds since this process started (the kernel's start time in /proc/self/stat against CLOCK_BOOTTIME); -1 where
 // it is unknown.
 inline double ProcessSeconds()
 {
-#if defined(__linux__)
     static const double start = [] {
         char buffer[1024];
         const std::string_view stat = ReadProc("/proc/self/stat", buffer);
@@ -78,10 +103,10 @@ inline double ProcessSeconds()
     if (start < 0.0 || clock_gettime(CLOCK_BOOTTIME, &now) != 0)
         return -1.0;
     return static_cast<double>(now.tv_sec) + static_cast<double>(now.tv_nsec) * 1e-9 - start;
-#else
-    return -1.0;
-#endif
 }
+#else
+#error "platform/process_memory.hpp: no implementation for this platform"
+#endif
 
 struct RssPeaks
 {
@@ -95,29 +120,25 @@ inline RssPeaks &Peaks()
     return peaks;
 }
 
-// Keeps the maxima of a /proc/self/status text read `seconds` after the process started. One writer: the stall
-// watchdog's thread.
-inline void NoteRssPeaks(std::string_view status, double seconds)
+// Keeps the maxima of the memory read `seconds` after the process started. One writer: the stall watchdog's thread.
+inline void NoteRssPeaks(const Memory &memory, double seconds)
 {
-    double anon = 0.0, file = 0.0;
-    FieldsMb(status, {{"RssAnon", &anon}, {"RssFile", &file}});
     RssPeaks &peaks = Peaks();
-    if (anon > peaks.anon_mb.load(std::memory_order_relaxed))
+    if (memory.anon > peaks.anon_mb.load(std::memory_order_relaxed))
     {
         peaks.anon_at_s.store(seconds, std::memory_order_relaxed);
-        peaks.anon_mb.store(anon, std::memory_order_relaxed);
+        peaks.anon_mb.store(memory.anon, std::memory_order_relaxed);
     }
-    if (file > peaks.file_mb.load(std::memory_order_relaxed))
+    if (memory.file > peaks.file_mb.load(std::memory_order_relaxed))
     {
         peaks.file_at_s.store(seconds, std::memory_order_relaxed);
-        peaks.file_mb.store(file, std::memory_order_relaxed);
+        peaks.file_mb.store(memory.file, std::memory_order_relaxed);
     }
 }
 
 inline void NoteRssPeaks()
 {
-    char buffer[4096];
-    NoteRssPeaks(ReadProc("/proc/self/status", buffer), ProcessSeconds());
+    NoteRssPeaks(ReadMemory(), ProcessSeconds());
 }
 
 // The start's phases, in order, for the "memory at start" line: where in the start a peak (as the 1.6 GB anonymous one
@@ -149,12 +170,13 @@ struct StartMark
 class StartMemory
 {
   public:
-    void Mark(StartPhase phase, std::string_view status, double seconds, const RssPeaks &peaks)
+    void Mark(StartPhase phase, const Memory &memory, double seconds, const RssPeaks &peaks)
     {
         StartMark &mark = marks_[static_cast<size_t>(phase)];
         if (mark.seconds >= 0.0)
             return;
-        FieldsMb(status, {{"RssAnon", &mark.anon}, {"RssFile", &mark.file}});
+        mark.anon = memory.anon;
+        mark.file = memory.file;
         mark.anon_peak = std::max(mark.anon, peaks.anon_mb.load(std::memory_order_relaxed));
         mark.file_peak = std::max(mark.file, peaks.file_mb.load(std::memory_order_relaxed));
         mark.seconds = std::max(seconds, 0.0);
@@ -176,8 +198,7 @@ inline StartMemory &Start()
 
 inline void MarkStart(StartPhase phase)
 {
-    char buffer[4096];
-    Start().Mark(phase, ReadProc("/proc/self/status", buffer), ProcessSeconds(), Peaks());
+    Start().Mark(phase, ReadMemory(), ProcessSeconds(), Peaks());
 }
 
 } // namespace storm::platform::process_memory

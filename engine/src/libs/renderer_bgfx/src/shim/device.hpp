@@ -396,7 +396,7 @@ class Context final : public render::FrameOwner
     uint32_t handed_frame_ = 0;     // number of the last frame bgfx::frame() handed to the render thread
     uint32_t done_frame_ = 0;       // number of the last frame the render thread finished
     bool render_info_read_ = false; // the render thread's first finished frame filled what follows
-    int render_tid_ = 0;            // the render thread's Linux tid
+    int render_tid_ = 0;            // the render thread's id
     DeviceInfo render_gl_info_;     // OpenGL ES: the driver's strings, read on the render thread
     std::chrono::steady_clock::time_point hand_time_[4]{}; // when frame (number & 3) was given to bgfx::frame()
     std::chrono::steady_clock::time_point done_time_{};    // when done_frame_ was finished

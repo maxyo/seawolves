@@ -4,6 +4,7 @@
 #include "platform/frame_work.hpp"
 #include "platform/process_memory.hpp"
 #include "platform/stall_watch.hpp"
+#include "platform/system.hpp"
 
 #include <algorithm>
 #include <cerrno>
@@ -221,6 +222,8 @@ void StallWatchdog::Start()
                                             "are reported without backtraces",
                                             Signal(), errno));
     }
+#else
+    sink_(Level::Warning, "stall watchdog: no stack sampling on this platform: stalls are reported without backtraces");
 #endif
     stop_ = false;
     thread_ = std::thread([this] { Run(); });
@@ -239,9 +242,7 @@ void StallWatchdog::Stop()
 
 void StallWatchdog::Run()
 {
-#if defined(__linux__)
-    pthread_setname_np(pthread_self(), "stall-watchdog");
-#endif
+    storm::platform::system::NameThread("stall-watchdog");
     std::unique_lock lock(mutex_);
     while (!wake_.wait_for(lock, std::chrono::duration<double>(config_.poll_seconds), [this] { return stop_; }))
     {

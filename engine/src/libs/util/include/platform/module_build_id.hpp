@@ -1,7 +1,19 @@
 #pragma once
-// The GNU build ID of a loaded ELF module (Linux, Android): the linker's hash of the linked file (NT_GNU_BUILD_ID,
-// -Wl,--build-id). It changes whenever the module's code or data change and only then: a rebuilt identical binary,
-// a ccache hit or a new commit that does not touch the module keep it.
+// The build ID of a loaded module: the linker's hash of the linked file (-Wl,--build-id). It changes whenever the
+// module's code or data change and only then: a rebuilt identical binary, a ccache hit or a new commit that does not
+// touch the module keep it. ELF (Linux, Android): the NT_GNU_BUILD_ID note. PE (Windows): the CodeView record the
+// linker writes in its place (util/windows/system.cpp).
+//
+// moduleBuildId(address): the build ID, in hex, of the loaded module that contains `address` (a function of that
+// module). Throws std::runtime_error when no module contains it or the module was linked without a build ID.
+#include <string>
+
+#if defined(_WIN32)
+namespace storm::platform
+{
+std::string moduleBuildId(const void *address);
+} // namespace storm::platform
+#else
 #include "../hex.hpp"
 
 #include <cstddef>
@@ -10,7 +22,6 @@
 #include <elf.h>
 #include <link.h>
 #include <stdexcept>
-#include <string>
 
 namespace storm::platform
 {
@@ -72,8 +83,6 @@ inline int findBuildId(dl_phdr_info *info, size_t, void *data)
 }
 } // namespace detail
 
-// The build ID, in hex, of the loaded module that contains `address` (a function of that module). Throws
-// std::runtime_error when no module contains it or the module was linked without a build ID.
 inline std::string moduleBuildId(const void *address)
 {
     detail::BuildIdSearch search;
@@ -86,3 +95,4 @@ inline std::string moduleBuildId(const void *address)
     return search.id;
 }
 } // namespace storm::platform
+#endif

@@ -5,11 +5,7 @@
 #include <chrono>
 #include <string_view>
 
-#if defined(__linux__) || defined(__ANDROID__)
-#include <sys/resource.h>
-#include <sys/syscall.h>
-#include <unistd.h>
-#endif
+#include "platform/system.hpp"
 
 namespace storm::texture
 {
@@ -23,12 +19,6 @@ constexpr size_t kMaxQueuedBytes = 96u << 20;
 constexpr auto kReportInterval = std::chrono::seconds(10);
 constexpr uint32_t kEvictEveryWrites = 64;
 
-void lower_thread_priority()
-{
-#if defined(__linux__) || defined(__ANDROID__)
-    setpriority(PRIO_PROCESS, static_cast<id_t>(syscall(SYS_gettid)), 10);
-#endif
-}
 } // namespace
 
 Service &Service::instance()
@@ -189,7 +179,7 @@ Service::CacheBytes Service::reserve_cache_bytes(const std::shared_ptr<CacheTask
 
 void Service::cache_worker()
 {
-    lower_thread_priority();
+    storm::platform::system::LowerThreadPriority();
     std::unique_lock lock(mutex_);
     while (!stopping_)
     {
@@ -323,7 +313,7 @@ void Service::start_workers()
 
 void Service::worker(unsigned index)
 {
-    lower_thread_priority();
+    storm::platform::system::LowerThreadPriority();
     auto last_report = std::chrono::steady_clock::now();
     std::unique_lock lock(mutex_);
     while (!stopping_)

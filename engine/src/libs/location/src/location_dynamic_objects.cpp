@@ -192,7 +192,7 @@ void Location::AddDynamicObject(const std::string &container, const storm::locat
 {
     if (!dynamicObjects)
     {
-        const char *id = AttributesPointer ? AttributesPointer->GetAttribute("id") : nullptr;
+        const char *id = AttributesPointer ? static_cast<const char *>(AttributesPointer->GetAttribute("id")) : nullptr;
         dynamicObjects = std::make_unique<DynamicObjectsLink>(*this, AttributesPointer->GetStringCodec(), id ? id : "");
     }
     dynamicObjects->registry.AddPlacement(container, placement, model, state);

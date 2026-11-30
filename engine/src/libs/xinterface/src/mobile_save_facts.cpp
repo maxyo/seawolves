@@ -8,6 +8,7 @@
 #include "save_identity.hpp"
 #include "save_record.hpp"
 #include "save_thumbnail.hpp"
+#include "platform/system.hpp"
 
 #include <spdlog/spdlog.h>
 
@@ -86,8 +87,7 @@ const SaveFactsCache::Entry &SaveFactsCache::get(const std::string &path)
             spdlog::error("Save '{}' has no readable description: listed without its facts, the game cannot load it",
                           path);
         const std::time_t local_time = fio->_ToTimeT(stamp);
-        std::tm local{};
-        localtime_r(&local_time, &local);
+        const std::tm local = storm::platform::system::LocalTime(local_time);
         char created[24];
         std::strftime(created, sizeof(created), "%Y-%m-%d %H:%M", &local);
         entry.facts.created = created;
@@ -110,8 +110,7 @@ std::string CreatedWhen(const std::string &created)
     then.tm_mon -= 1;
     then.tm_hour = 12;
     const std::time_t now = std::time(nullptr);
-    std::tm today{};
-    localtime_r(&now, &today);
+    std::tm today = storm::platform::system::LocalTime(now);
     today.tm_hour = 12;
     today.tm_min = today.tm_sec = 0;
     const int year = then.tm_year;

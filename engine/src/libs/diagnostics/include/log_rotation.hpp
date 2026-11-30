@@ -1,4 +1,6 @@
 #pragma once
+#include "platform/system.hpp"
+
 #include <algorithm>
 #include <ctime>
 #include <filesystem>
@@ -128,8 +130,7 @@ inline std::vector<std::string> rotatePreviousSessionLogs(const std::filesystem:
 // Local time as the engine's log lines show it ("2026-11-13 18:49:54").
 inline std::string logTime(std::time_t time)
 {
-    std::tm local{};
-    localtime_r(&time, &local);
+    const std::tm local = storm::platform::system::LocalTime(time);
     char text[32];
     return std::strftime(text, sizeof(text), "%Y-%m-%d %H:%M:%S", &local) ? text : "?";
 }

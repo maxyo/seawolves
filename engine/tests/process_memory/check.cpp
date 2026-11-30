@@ -3,8 +3,6 @@
 
 #include <catch2/catch.hpp>
 
-#include <string>
-
 namespace pm = storm::platform::process_memory;
 
 namespace
@@ -19,10 +17,12 @@ constexpr const char *kStatus = "Name:\tengine\n"
                                 "RssShmem:\t    1024 kB\n"
                                 "VmSwap:\t       0 kB\n";
 
-std::string status(int anon_kb, int file_kb)
+pm::Memory resident(double anon_mb, double file_mb)
 {
-    return "Name:\tengine\nRssAnon:\t " + std::to_string(anon_kb) + " kB\nRssFile:\t " + std::to_string(file_kb) +
-           " kB\n";
+    pm::Memory memory;
+    memory.anon = anon_mb;
+    memory.file = file_mb;
+    return memory;
 }
 } // namespace
 
@@ -51,18 +51,27 @@ TEST_CASE("the peaks of each kind keep their maximum and its time")
 {
     const pm::RssPeaks &peaks = pm::Peaks();
     CHECK(peaks.anon_mb == -1.0); // nothing noted yet
-    pm::NoteRssPeaks(status(100 * 1024, 900 * 1024), 1.0);
-    pm::NoteRssPeaks(status(1500 * 1024, 300 * 1024), 4.5); // the anonymous peak, file pages lower
-    pm::NoteRssPeaks(status(600 * 1024, 950 * 1024), 9.0);  // the file peak, later
-    pm::NoteRssPeaks(status(700 * 1024, 100 * 1024), 12.0);
+    pm::NoteRssPeaks(resident(100, 900), 1.0);
+    pm::NoteRssPeaks(resident(1500, 300), 4.5); // the anonymous peak, file pages lower
+    pm::NoteRssPeaks(resident(600, 950), 9.0);  // the file peak, later
+    pm::NoteRssPeaks(resident(700, 100), 12.0);
     CHECK(peaks.anon_mb == Approx(1500.0));
     CHECK(peaks.anon_at_s == Approx(4.5));
     CHECK(peaks.file_mb == Approx(950.0));
     CHECK(peaks.file_at_s == Approx(9.0));
-    // An unreadable status (no fields) changes nothing.
-    pm::NoteRssPeaks("", 20.0);
+    // Memory the platform does not give (-1) changes nothing.
+    pm::NoteRssPeaks(pm::Memory{}, 20.0);
     CHECK(peaks.anon_mb == Approx(1500.0));
     CHECK(peaks.file_at_s == Approx(9.0));
+}
+
+TEST_CASE("this process's memory and the system's")
+{
+    const pm::Memory memory = pm::ReadMemory();
+    CHECK(memory.rss > 0.0);
+    CHECK(memory.peak >= memory.rss);
+    CHECK(memory.total > memory.rss);
+    CHECK(memory.available > 0.0);
 }
 
 TEST_CASE("this process's age")
@@ -78,8 +87,8 @@ TEST_CASE("a start phase keeps its first mark: memory now and the largest noted 
     peaks.anon_mb = 1600.0; // sampled between two phases, gone again at the next
     peaks.file_mb = 100.0;
     pm::StartMemory start;
-    start.Mark(pm::StartPhase::TitleBegins, status(400 * 1024, 300 * 1024), 4.0, peaks);
-    start.Mark(pm::StartPhase::TitleBegins, status(900 * 1024, 900 * 1024), 6.0, peaks); // a later scene's begin
+    start.Mark(pm::StartPhase::TitleBegins, resident(400, 300), 4.0, peaks);
+    start.Mark(pm::StartPhase::TitleBegins, resident(900, 900), 6.0, peaks); // a later scene's begin
     const pm::StartMark &mark = start.Marks()[static_cast<size_t>(pm::StartPhase::TitleBegins)];
     CHECK(mark.seconds == Approx(4.0));
     CHECK(mark.anon == Approx(400.0));

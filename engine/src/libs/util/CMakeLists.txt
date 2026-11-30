@@ -8,3 +8,6 @@ target_include_directories(util PUBLIC "${CMAKE_SOURCE_DIR}/src/libs/ui/include"
 if(STORM_TOUCH_UI)
     target_link_libraries(util PUBLIC nlohmann_json::nlohmann_json)
 endif()
+
+include("${CMAKE_CURRENT_LIST_DIR}/platform.cmake")
+target_link_libraries(util PUBLIC storm_platform)

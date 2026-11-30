@@ -6,13 +6,14 @@
 #include <storm/render/perf_stats.hpp>
 #include <storm/render/texture_cache.hpp>
 
+#include "string_compare.hpp"
+
 #include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstring>
 #include <numeric>
 #include <spdlog/spdlog.h>
-#include <strings.h>
 
 namespace far_lod = storm::geometry::far_lod;
 namespace render_lod = storm::render::far_lod;
@@ -150,7 +151,7 @@ bool GeomFarLod::Wanted(const char *file_name, float radius, bool animated)
 {
     std::string_view model(file_name);
     constexpr std::string_view kModels = "resource\\models\\";
-    if (model.size() > kModels.size() && strncasecmp(file_name, kModels.data(), kModels.size()) == 0)
+    if (model.size() > kModels.size() && storm::iEquals(model.substr(0, kModels.size()), kModels))
         model.remove_prefix(kModels.size());
     return far_lod::Wanted(model, radius, animated);
 }

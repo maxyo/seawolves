@@ -22,11 +22,7 @@
 #include <string>
 #include <typeinfo>
 
-#if defined(__linux__)
-#include <pthread.h>
-#include <sys/syscall.h>
-#include <unistd.h>
-#endif
+#include "system.hpp"
 
 namespace storm::platform::stall_watch
 {
@@ -37,14 +33,9 @@ inline int64_t Now()
         .count();
 }
 
-// The thread's kernel id (0 where the watchdog cannot signal threads).
 inline int ThreadId()
 {
-#if defined(__linux__)
-    return static_cast<int>(syscall(SYS_gettid));
-#else
-    return 0;
-#endif
+    return system::ThreadId();
 }
 
 struct Thread

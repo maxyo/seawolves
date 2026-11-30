@@ -41,11 +41,15 @@ inline bool indexable(const std::filesystem::directory_entry &entry)
     return entry.is_regular_file() || entry.is_directory();
 }
 
-// `root` is the game directory with a trailing separator and must be the working directory.
+// `root` is the game directory with a trailing separator ('/', or Windows' own '\\') and must be the working directory.
 inline void scan(Map &map, const std::string &root)
 {
     std::error_code error;
-    if (root.empty() || root.back() != '/' || !std::filesystem::equivalent(".", root, error) || error)
+    const char last = root.empty() ? '\0' : root.back();
+    const bool separated = last == '/' || last == static_cast<char>(std::filesystem::path::preferred_separator);
+    // Canonical paths, not std::filesystem::equivalent: libstdc++ on Windows cannot open a directory to compare it.
+    const auto here = std::filesystem::canonical(std::filesystem::current_path(), error);
+    if (!separated || error || here != std::filesystem::canonical(root, error) || error)
         throw std::runtime_error("The resource index root '" + root + "' is not the working directory");
     const auto prefix = ResourceKey(root);
     for (const auto &entry : std::filesystem::recursive_directory_iterator(root))

@@ -67,7 +67,7 @@ std::string Character::AimHitName(bool second) const
     const char *attribute = second ? "aim_hit2" : "aim_hit1";
     const ATTRIBUTES *actions =
         AttributesPointer ? AttributesPointer->FindAClass(AttributesPointer, "actions") : nullptr;
-    if (const char *scripted = actions ? actions->GetAttribute(attribute) : nullptr)
+    if (const char *scripted = actions ? static_cast<const char *>(actions->GetAttribute(attribute)) : nullptr)
         return scripted;
     std::string name = second ? "hit_aiming_2" : "hit_aiming_1";
     if (musketActions)

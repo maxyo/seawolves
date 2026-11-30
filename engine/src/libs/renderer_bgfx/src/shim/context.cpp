@@ -6,9 +6,11 @@
 #include "frame_pacing.hpp"
 #include "gpu_passes.hpp"
 #include "perf.hpp"
+#include "native_window.hpp"
 #include "pipeline_sets.hpp"
 #include "platform/frame_work.hpp"
 #include "platform/process_memory.hpp"
+#include "platform/system.hpp"
 #include "profiler.hpp"
 #include "program_cache.hpp"
 #include "storm/render/d3d_interop.hpp"
@@ -18,8 +20,9 @@
 #include "storm/render/shader_blob.hpp"
 
 #include <SDL2/SDL.h>
-#include <SDL2/SDL_syswm.h>
+#if !defined(_WIN32) // no OpenGL ES backend on Windows (README.md, "Windows")
 #include <GLES2/gl2.h>
+#endif
 
 #include <algorithm>
 #include <array>
@@ -36,7 +39,6 @@
 #include <string>
 #include <vector>
 #include <thread>
-#include <unistd.h>
 
 #ifdef __ANDROID__
 #include <android/log.h>
@@ -254,29 +256,6 @@ namespace
 // past the swap chain's first presents and the first screens' pipelines.
 constexpr uint32_t kVulkanConfirmFrames = 60;
 
-bool native_handles(SDL_Window *window, void **nwh, void **ndt)
-{
-    SDL_SysWMinfo info;
-    SDL_VERSION(&info.version);
-    if (!SDL_GetWindowWMInfo(window, &info))
-    {
-        // On X, SDL's offscreen driver here means the display could not be opened when SDL started.
-        const char *driver = SDL_GetCurrentVideoDriver();
-        render::Log().error("SDL_GetWindowWMInfo failed on SDL's video driver {}: {}", driver ? driver : "(none)",
-                            SDL_GetError());
-        return false;
-    }
-    *ndt = nullptr;
-#if defined(__ANDROID__)
-    *nwh = info.info.android.window;
-#elif defined(SDL_VIDEO_DRIVER_X11)
-    *nwh = reinterpret_cast<void *>(static_cast<uintptr_t>(info.info.x11.window));
-    *ndt = info.info.x11.display;
-#else
-    *nwh = nullptr;
-#endif
-    return *nwh != nullptr;
-}
 } // namespace
 
 bool DeviceInfo::has_extension(const char *name) const
@@ -390,6 +369,9 @@ void Context::render_frame_done(uint32_t frame)
     DeviceInfo info;
     // The first frame bgfx::init runs creates the device (OpenGL ES: the GL context); start_backend() waits for
     // what is read here. Only the GL backend has a GL context to ask.
+#if defined(_WIN32)
+    const bool first = !context.render_info_read_;
+#else
     const bool first = !context.render_info_read_ && (!context.gl_backend_ || glGetString(GL_VERSION));
     if (first && context.gl_backend_)
     {
@@ -409,13 +391,14 @@ void Context::render_frame_done(uint32_t frame)
         }
         glGetIntegerv(GL_MAX_VERTEX_TEXTURE_IMAGE_UNITS, &info.vertex_texture_units);
     }
+#endif
     {
         std::lock_guard lock(context.release_mutex_);
         if (first)
         {
             context.render_gl_info_ = std::move(info);
             context.render_info_read_ = true;
-            context.render_tid_ = static_cast<int>(gettid());
+            context.render_tid_ = storm::platform::system::ThreadId();
         }
         // The frame's work began when it was handed over, or when the frame before it was finished.
         const auto began = std::max(context.done_time_, context.hand_time_[frame & 3]);
@@ -1275,14 +1258,8 @@ void plot_frame_stats()
     static uint32_t frames = 0;
     if (frames++ % 30 == 0)
     {
-        // Resident pages (statm field 2): twice a second at 60 fps.
-        if (FILE *statm = fopen("/proc/self/statm", "r"))
-        {
-            unsigned long size = 0, resident = 0;
-            if (fscanf(statm, "%lu %lu", &size, &resident) == 2)
-                STORM_PROFILE_PLOT("resident MB", double(resident) * sysconf(_SC_PAGESIZE) / (1024.0 * 1024.0));
-            fclose(statm);
-        }
+        // Twice a second at 60 fps.
+        STORM_PROFILE_PLOT("resident MB", storm::platform::process_memory::ReadMemory().rss);
     }
 }
 } // namespace
@@ -1294,20 +1271,14 @@ namespace
 [[maybe_unused]] const bool kLoadedMarked =
     (storm::platform::process_memory::MarkStart(storm::platform::process_memory::StartPhase::Loaded), true);
 
-// Every 30 s with the frame work line: the process's memory (/proc/self/status) with its resident peaks by kind
-// (platform/process_memory.hpp), the system's available memory (/proc/meminfo: the low-memory killer's view) and the
+// Every 30 s with the frame work line: the process's memory with its resident peaks by kind
+// (platform/process_memory.hpp), the system's available memory (the low-memory killer's view) and the
 // GPU memory bgfx knows (bgfx::Stats, as of the last frame), so the session's memory history is in the log (the
 // diagnostics export keeps these lines of the whole session).
 void log_memory()
 {
     namespace process_memory = storm::platform::process_memory;
-    double rss = 0, anon = 0, file = 0, swap = 0, peak = 0, available = 0, total = 0;
-    char buffer[4096];
-    process_memory::FieldsMb(
-        process_memory::ReadProc("/proc/self/status", buffer),
-        {{"VmRSS", &rss}, {"RssAnon", &anon}, {"RssFile", &file}, {"VmSwap", &swap}, {"VmHWM", &peak}});
-    process_memory::FieldsMb(process_memory::ReadProc("/proc/meminfo", buffer),
-                             {{"MemAvailable", &available}, {"MemTotal", &total}});
+    const process_memory::Memory memory = process_memory::ReadMemory();
     const process_memory::RssPeaks &peaks = process_memory::Peaks();
     const render::PerfCounters &now = perf();
     constexpr double kMb = 1.0 / (1024.0 * 1024.0);
@@ -1315,10 +1286,11 @@ void log_memory()
                        "system_available_mb={:.0f} system_total_mb={:.0f} gpu_tex_mb={:.1f} gpu_rt_mb={:.1f} "
                        "tex_shadow_mb={:.1f} buf_shadow_mb={:.1f} buf_gpu_mb={:.1f} rss_anon_peak_mb={:.0f} "
                        "rss_file_peak_mb={:.0f} peak_at_s={:.1f}/{:.1f}",
-                       rss, anon, file, swap, peak, available, total, now.texture_memory * kMb,
-                       now.render_target_memory * kMb, now.texture_shadow_bytes * kMb, now.buffer_shadow_bytes * kMb,
-                       now.buffer_gpu_bytes * kMb, peaks.anon_mb.load(std::memory_order_relaxed),
-                       peaks.file_mb.load(std::memory_order_relaxed), peaks.anon_at_s.load(std::memory_order_relaxed),
+                       memory.rss, memory.anon, memory.file, memory.swap, memory.peak, memory.available, memory.total,
+                       now.texture_memory * kMb, now.render_target_memory * kMb, now.texture_shadow_bytes * kMb,
+                       now.buffer_shadow_bytes * kMb, now.buffer_gpu_bytes * kMb,
+                       peaks.anon_mb.load(std::memory_order_relaxed), peaks.file_mb.load(std::memory_order_relaxed),
+                       peaks.anon_at_s.load(std::memory_order_relaxed),
                        peaks.file_at_s.load(std::memory_order_relaxed));
 }
 
