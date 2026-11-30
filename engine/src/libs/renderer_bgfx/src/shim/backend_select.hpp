@@ -68,12 +68,16 @@ struct BackendDecision
 std::string VulkanDenied(const VulkanDevice &device);
 
 // Pure: the backend to try first. `crash`: the reason of the crash guard's record for this device and driver (an
-// earlier Vulkan start that killed the process or failed), empty when there is none.
+// earlier Vulkan start that killed the process or failed), empty when there is none. `opengles`: the build has
+// OpenGL ES to fall back to (render::HasOpenGlesBackend).
 //
 // Vulkan, asked for or not, needs the loader and a device with Vulkan 1.1, VK_KHR_swapchain and VK_KHR_maintenance1
-// (bgfx's device), and no crash record. `auto` takes it when the device also is a hardware GPU (no CPU
-// implementation: lavapipe, SwiftShader), keeps the textures compressed (ETC2 or BC) and is not denylisted.
-BackendDecision DecideBackend(render::Backend request, const VulkanDevice &device, const std::string &crash);
+// (bgfx's device). With OpenGL ES beside it, it also needs no crash record, and `auto` takes it when the device also
+// is a hardware GPU (no CPU implementation: lavapipe, SwiftShader), keeps the textures compressed (ETC2 or BC) and is
+// not denylisted. Without OpenGL ES nothing else could start: Vulkan whenever the device has it, a crash record or
+// not.
+BackendDecision DecideBackend(render::Backend request, const VulkanDevice &device, const std::string &crash,
+                              bool opengles);
 
 // The crash guard of a Vulkan start (storm/fx/gpu_crash_guard.hpp, <cache>/RenderBackend/vulkan-*.txt): the marker
 // holds the device's cache_key from before bgfx::init until frames were presented (Context::present) or the device

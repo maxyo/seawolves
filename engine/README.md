@@ -85,8 +85,9 @@ python3 tools/desktop/windows_package.py --build-dir build/windows-release --out
 `cmake/windows.cmake` builds SDL2 and zlib from their pins and FFmpeg as DLLs (`tools/ffmpeg`); the compiler's
 runtimes are linked in, so engine.exe needs only the DLLs the build puts beside it. Its manifest makes UTF-8 the
 process's code page (paths, arguments and the environment are UTF-8 as on Linux) and the window aware of each
-monitor's scale. The renderer chooses as on Linux; without `libEGL.dll` and `libGLESv2.dll` beside it (none are
-shipped) OpenGL ES cannot start, so Windows runs Vulkan 1.1 only. engine.exe is a console program: started from a
+monitor's scale. The Windows build has Vulkan 1.1 alone (bgfx's OpenGL ES needs an EGL, which Windows lacks): it
+runs Vulkan whenever the device has it, tries it again after a start that crashed (logged as an error), and a device
+without it cannot start, which the start failure says. engine.exe is a console program: started from a
 command prompt it prints there (`--folders`), started from Explorer it opens a console window beside the game's. The operating system's side is `src/libs/util/include/platform/system.hpp` and its Windows implementation
 `src/libs/util/windows/system.cpp`; the stall watchdog reports stalls without backtraces there.
 

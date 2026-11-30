@@ -30,8 +30,15 @@ include("${CMAKE_CURRENT_LIST_DIR}/cmake/bgfx_upstream.cmake")
 # Two backends, on Android and on the Linux development host alike, so the same shader blobs and code paths are
 # exercised: OpenGL ES 3.0 and Vulkan (which one a device runs: src/shim/backend_select.hpp). Selecting renderers
 # explicitly disables all the others (bgfx/src/config.h). bgfx loads libvulkan itself at run time: no link
-# dependency, and a system without Vulkan runs OpenGL ES.
+# dependency, and a system without Vulkan runs OpenGL ES. Windows has no EGL to run bgfx's OpenGL ES: its code is
+# built everywhere (this port's bgfx patches hook into it), but the shim treats Vulkan as the only backend there and
+# has nothing to fall back to (STORM_RENDER_OPENGLES).
 target_compile_definitions(bgfx PRIVATE BGFX_CONFIG_RENDERER_OPENGLES=30 BGFX_CONFIG_RENDERER_VULKAN=1)
+if(WIN32)
+    set(storm_render_opengles 0)
+else()
+    set(storm_render_opengles 1)
+endif()
 # Tracy builds (cmake/tracy.cmake): bgfx reports its own scopes through the callback's profiler functions
 # (shim/program_cache.cpp).
 if(STORM_TRACY)
@@ -192,7 +199,7 @@ set_source_files_properties(src/shim/backend_select.cpp PROPERTIES
 target_link_libraries(storm_bgfx PRIVATE ${CMAKE_DL_LIBS})
 set_target_properties(storm_bgfx PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_compile_options(storm_bgfx PRIVATE -fsigned-char)
-target_compile_definitions(storm_bgfx PRIVATE NOMINMAX)
+target_compile_definitions(storm_bgfx PRIVATE NOMINMAX STORM_RENDER_OPENGLES=${storm_render_opengles})
 # context.cpp records Tracy zones through src/libs/util/include/profiler.hpp (no other util header).
 set_property(SOURCE src/shim/context.cpp APPEND PROPERTY INCLUDE_DIRECTORIES "${CMAKE_CURRENT_LIST_DIR}/../util/include")
 

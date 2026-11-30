@@ -20,7 +20,7 @@
 #include "storm/render/shader_blob.hpp"
 
 #include <SDL2/SDL.h>
-#if !defined(_WIN32) // no OpenGL ES backend on Windows (README.md, "Windows")
+#if STORM_RENDER_OPENGLES
 #include <GLES2/gl2.h>
 #endif
 
@@ -188,6 +188,11 @@ void NotifySurfaceRestored()
 void SetRenderThread(bool enabled)
 {
     shim::Context::instance().set_render_thread(enabled);
+}
+
+bool HasOpenGlesBackend()
+{
+    return STORM_RENDER_OPENGLES != 0;
 }
 
 void SetRenderBackend(Backend backend, const std::filesystem::path &state_directory)
@@ -369,7 +374,7 @@ void Context::render_frame_done(uint32_t frame)
     DeviceInfo info;
     // The first frame bgfx::init runs creates the device (OpenGL ES: the GL context); start_backend() waits for
     // what is read here. Only the GL backend has a GL context to ask.
-#if defined(_WIN32)
+#if !STORM_RENDER_OPENGLES
     const bool first = !context.render_info_read_;
 #else
     const bool first = !context.render_info_read_ && (!context.gl_backend_ || glGetString(GL_VERSION));
@@ -476,7 +481,7 @@ bool Context::start(SDL_Window *window, uint32_t width, uint32_t height, bool vs
     {
         const VulkanDevice vulkan = ProbeVulkan();
         const VulkanStartGuard guard(backend_state_directory_, vulkan);
-        BackendDecision decision = DecideBackend(backend_request_, vulkan, guard.crash());
+        BackendDecision decision = DecideBackend(backend_request_, vulkan, guard.crash(), render::HasOpenGlesBackend());
         bool vulkan_failed = false;
         if (decision.vulkan)
         {
@@ -491,6 +496,13 @@ bool Context::start(SDL_Window *window, uint32_t width, uint32_t height, bool vs
                 std::lock_guard lock(vulkan_record_mutex_);
                 vulkan_record_.emplace(guard);
             }
+            else if (!render::HasOpenGlesBackend())
+            {
+                render::Log().error("render backend: Vulkan failed on {}: {}; this build has no other backend",
+                                    vulkan.describe(), failure);
+                guard.fail(failure);
+                return false;
+            }
             else
             {
                 // The explicit exception to "no fallbacks": a device whose Vulkan cannot run the game still has to
@@ -504,6 +516,12 @@ bool Context::start(SDL_Window *window, uint32_t width, uint32_t height, bool vs
                 decision = {false, "Vulkan failed (" + failure + ")"};
                 failure.clear();
             }
+        }
+        if (!decision.vulkan && !render::HasOpenGlesBackend())
+        {
+            render::Log().error("render backend: no Vulkan 1.1 to start, and this build has no other backend: {}",
+                                decision.reason);
+            return false;
         }
         if (!decision.vulkan && !start_backend(bgfx::RendererType::OpenGLES, nullptr, width, height, &failure))
         {

@@ -212,9 +212,10 @@ std::string VulkanDenied(const VulkanDevice &device)
     return {};
 }
 
-BackendDecision DecideBackend(render::Backend request, const VulkanDevice &device, const std::string &crash)
+BackendDecision DecideBackend(render::Backend request, const VulkanDevice &device, const std::string &crash,
+                              bool opengles)
 {
-    if (request == render::Backend::OpenGLES)
+    if (request == render::Backend::OpenGLES && opengles)
         return {false, "render_backend asks for OpenGL ES"};
     const bool asked = request == render::Backend::Vulkan;
     const std::string prefix = asked ? "render_backend asks for Vulkan, but " : "";
@@ -224,6 +225,11 @@ BackendDecision DecideBackend(render::Backend request, const VulkanDevice &devic
         return {false, prefix + "the device has Vulkan " + version_text(device.api_version) + ", older than 1.1"};
     if (!device.swapchain)
         return {false, prefix + "the device lacks VK_KHR_swapchain or VK_KHR_maintenance1"};
+    if (!opengles)
+        return {true, crash.empty() ? "Vulkan is this build's only backend"
+                                    : "Vulkan is this build's only backend: tried again although an earlier start on "
+                                      "this device and driver " +
+                                          crash};
     if (!crash.empty())
         return {false, prefix + "an earlier Vulkan start on this device and driver " + crash +
                            " (kept until the driver changes or the cache is cleared)"};

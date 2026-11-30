@@ -1,7 +1,8 @@
 // The backend choice (src/shim/backend_select.hpp) without a GPU: what DecideBackend answers for each request and
-// device, the denylist, the crash guard of a Vulkan start (VulkanStartGuard on storm/fx/gpu_crash_guard.hpp), and a
-// bgfx FATAL reaching the engine's log at error level before the process aborts (ProgramCache::fatal), and a program
-// the driver refuses left out only when it is made from game data (ProgramCache::program_refused).
+// device, with OpenGL ES to fall back to and without, the denylist, the crash guard of a Vulkan start (VulkanStartGuard
+// on storm/fx/gpu_crash_guard.hpp), and a bgfx FATAL reaching the engine's log at error level before the process aborts
+// (ProgramCache::fatal), and a program the driver refuses left out only when it is made from game data
+// (ProgramCache::program_refused).
 #include "backend_select.hpp"
 #include "program_cache.hpp"
 #include "log_lines.hpp"
@@ -94,34 +95,49 @@ int main()
     uncompressed.compressed_textures = false;
     const std::string crashed = "crashed the process";
 
-    ok &=
-        expect(!DecideBackend(render::Backend::OpenGLES, good, {}).vulkan, "gles asked: OpenGL ES on a Vulkan device");
-    ok &= expect(DecideBackend(render::Backend::Vulkan, good, {}).vulkan, "vulkan asked: Vulkan on a 1.3 device");
-    ok &=
-        expect(DecideBackend(render::Backend::Vulkan, device(1, 1), {}).vulkan, "vulkan asked: Vulkan on a 1.1 device");
-    ok &= expect(!DecideBackend(render::Backend::Vulkan, old, {}).vulkan, "vulkan asked: not on a 1.0 device");
-    ok &= expect(!DecideBackend(render::Backend::Vulkan, none, {}).vulkan, "vulkan asked: not without a loader");
-    ok &= expect(!DecideBackend(render::Backend::Vulkan, bare, {}).vulkan, "vulkan asked: not without a swap chain");
-    ok &= expect(!DecideBackend(render::Backend::Vulkan, good, crashed).vulkan,
+    ok &= expect(!DecideBackend(render::Backend::OpenGLES, good, {}, true).vulkan,
+                 "gles asked: OpenGL ES on a Vulkan device");
+    ok &= expect(DecideBackend(render::Backend::Vulkan, good, {}, true).vulkan, "vulkan asked: Vulkan on a 1.3 device");
+    ok &= expect(DecideBackend(render::Backend::Vulkan, device(1, 1), {}, true).vulkan,
+                 "vulkan asked: Vulkan on a 1.1 device");
+    ok &= expect(!DecideBackend(render::Backend::Vulkan, old, {}, true).vulkan, "vulkan asked: not on a 1.0 device");
+    ok &= expect(!DecideBackend(render::Backend::Vulkan, none, {}, true).vulkan, "vulkan asked: not without a loader");
+    ok &= expect(!DecideBackend(render::Backend::Vulkan, bare, {}, true).vulkan,
+                 "vulkan asked: not without a swap chain");
+    ok &= expect(!DecideBackend(render::Backend::Vulkan, good, crashed, true).vulkan,
                  "vulkan asked: not after a Vulkan start on this driver crashed or failed");
-    ok &= expect(DecideBackend(render::Backend::Vulkan, software, {}).vulkan &&
-                     DecideBackend(render::Backend::Vulkan, uncompressed, {}).vulkan,
+    ok &= expect(DecideBackend(render::Backend::Vulkan, software, {}, true).vulkan &&
+                     DecideBackend(render::Backend::Vulkan, uncompressed, {}, true).vulkan,
                  "vulkan asked: also on a CPU implementation and without compressed textures (host checks, lavapipe)");
     for (const VulkanDevice *each : {&none, &old, &bare})
-        ok &= expect(!DecideBackend(render::Backend::Vulkan, *each, {}).reason.empty(), "every refusal has a reason");
+        ok &= expect(!DecideBackend(render::Backend::Vulkan, *each, {}, true).reason.empty(),
+                     "every refusal has a reason");
 
     // auto: Vulkan wherever the device has what the game needs.
-    ok &= expect(DecideBackend(render::Backend::Auto, good, {}).vulkan, "auto: Vulkan on a capable 1.3 device");
-    ok &= expect(DecideBackend(render::Backend::Auto, device(1, 1), {}).vulkan, "auto: Vulkan on a capable 1.1 device");
-    ok &= expect(!DecideBackend(render::Backend::Auto, old, {}).vulkan &&
-                     !DecideBackend(render::Backend::Auto, none, {}).vulkan &&
-                     !DecideBackend(render::Backend::Auto, bare, {}).vulkan,
+    ok &= expect(DecideBackend(render::Backend::Auto, good, {}, true).vulkan, "auto: Vulkan on a capable 1.3 device");
+    ok &= expect(DecideBackend(render::Backend::Auto, device(1, 1), {}, true).vulkan,
+                 "auto: Vulkan on a capable 1.1 device");
+    ok &= expect(!DecideBackend(render::Backend::Auto, old, {}, true).vulkan &&
+                     !DecideBackend(render::Backend::Auto, none, {}, true).vulkan &&
+                     !DecideBackend(render::Backend::Auto, bare, {}, true).vulkan,
                  "auto: never where a Vulkan asked for is refused");
-    const shim::BackendDecision after_crash = DecideBackend(render::Backend::Auto, good, crashed);
+    const shim::BackendDecision after_crash = DecideBackend(render::Backend::Auto, good, crashed, true);
     ok &= expect(!after_crash.vulkan && after_crash.reason.find(crashed) != std::string::npos,
                  "auto: OpenGL ES after a crash on this driver, and says so");
-    ok &= expect(!DecideBackend(render::Backend::Auto, software, {}).vulkan, "auto: not on a CPU implementation");
-    ok &= expect(!DecideBackend(render::Backend::Auto, uncompressed, {}).vulkan,
+    // A build without OpenGL ES (Windows) has nothing to fall back to: a crashed start is tried again, and every
+    // request runs Vulkan where the device has it.
+    const shim::BackendDecision only_after_crash = DecideBackend(render::Backend::Auto, good, crashed, false);
+    ok &= expect(only_after_crash.vulkan && only_after_crash.reason.find(crashed) != std::string::npos,
+                 "no OpenGL ES: Vulkan again after a crash on this driver, and says so");
+    ok &= expect(DecideBackend(render::Backend::Vulkan, good, crashed, false).vulkan &&
+                     DecideBackend(render::Backend::OpenGLES, good, {}, false).vulkan &&
+                     DecideBackend(render::Backend::Auto, software, {}, false).vulkan,
+                 "no OpenGL ES: Vulkan for every request, on a CPU implementation too");
+    ok &= expect(!DecideBackend(render::Backend::Auto, old, crashed, false).vulkan &&
+                     !DecideBackend(render::Backend::Auto, none, {}, false).vulkan,
+                 "no OpenGL ES: still no Vulkan where the device lacks 1.1 or a loader");
+    ok &= expect(!DecideBackend(render::Backend::Auto, software, {}, true).vulkan, "auto: not on a CPU implementation");
+    ok &= expect(!DecideBackend(render::Backend::Auto, uncompressed, {}, true).vulkan,
                  "auto: not without ETC2 or BC textures (8x the texture memory)");
     ok &= expect(shim::VulkanDenied(good).empty(), "the denylist holds no driver without evidence");
 
@@ -133,7 +149,7 @@ int main()
     rogue.vendor_id = 0x1010;
     rogue.device_id = 0x22104018;
     rogue.driver_version = 0x582558; // 5776728
-    const shim::BackendDecision rogue_auto = DecideBackend(render::Backend::Auto, rogue, {});
+    const shim::BackendDecision rogue_auto = DecideBackend(render::Backend::Auto, rogue, {}, true);
     ok &= expect(!rogue_auto.vulkan && rogue_auto.reason.find("denylist") != std::string::npos &&
                      rogue_auto.reason.find("5776728") != std::string::npos,
                  "auto: OpenGL ES on the A12's PowerVR Rogue driver, with the evidence in the reason");
@@ -142,14 +158,14 @@ int main()
     dseries.vendor_id = 0x1010;
     dseries.device_id = 0x46050000;
     dseries.driver_version = 0x67ab5a; // 6794074
-    ok &= expect(!DecideBackend(render::Backend::Auto, dseries, {}).vulkan,
+    ok &= expect(!DecideBackend(render::Backend::Auto, dseries, {}, true).vulkan,
                  "auto: OpenGL ES on the Pixel 10 Pro's PowerVR D-Series driver");
-    ok &= expect(DecideBackend(render::Backend::Vulkan, rogue, {}).vulkan &&
-                     DecideBackend(render::Backend::Vulkan, dseries, {}).vulkan,
+    ok &= expect(DecideBackend(render::Backend::Vulkan, rogue, {}, true).vulkan &&
+                     DecideBackend(render::Backend::Vulkan, dseries, {}, true).vulkan,
                  "vulkan asked: Vulkan on a denylisted driver too (the player's or developer's explicit choice)");
     VulkanDevice other_vendor = good;
     other_vendor.driver_version = 0x582558;
-    ok &= expect(DecideBackend(render::Backend::Auto, other_vendor, {}).vulkan,
+    ok &= expect(DecideBackend(render::Backend::Auto, other_vendor, {}, true).vulkan,
                  "auto: the same driver number of another vendor is not denied");
 
     // The cache root holds the app's previous-exit.txt; the guard's files are in its RenderBackend directory.
@@ -188,7 +204,10 @@ int main()
     {
         const VulkanStartGuard next(directory, good);
         ok &= expect(next.crash() == crashed, "a start that never confirmed is a crash at the next start");
-        ok &= expect(!DecideBackend(render::Backend::Auto, good, next.crash()).vulkan, "... and auto runs OpenGL ES");
+        ok &= expect(!DecideBackend(render::Backend::Auto, good, next.crash(), true).vulkan,
+                     "... and auto runs OpenGL ES");
+        ok &= expect(DecideBackend(render::Backend::Auto, good, next.crash(), false).vulkan,
+                     "... but a build without OpenGL ES starts Vulkan again");
     }
     ok &= expect(VulkanStartGuard(directory, good).crash() == crashed, "... at every start after it, for that driver");
     VulkanDevice updated = good;
@@ -204,7 +223,7 @@ int main()
     VulkanStartGuard(directory, good).fail("the backend self-test read 0,0,0");
     const std::string failed = VulkanStartGuard(directory, good).crash();
     ok &= expect(failed.find("self-test") != std::string::npos &&
-                     !DecideBackend(render::Backend::Auto, good, failed).vulkan,
+                     !DecideBackend(render::Backend::Auto, good, failed, true).vulkan,
                  "a failed self-test is recorded with its reason and keeps auto on OpenGL ES");
     std::filesystem::remove_all(directory);
     {
@@ -216,7 +235,7 @@ int main()
     }
     const std::string fatal = VulkanStartGuard(directory, good).crash();
     ok &= expect(fatal.find("bgfx FATAL") != std::string::npos &&
-                     !DecideBackend(render::Backend::Auto, good, fatal).vulkan,
+                     !DecideBackend(render::Backend::Auto, good, fatal, true).vulkan,
                  "a renderer FATAL after a confirmed start is recorded and keeps auto on OpenGL ES");
     std::filesystem::remove_all(directory);
     ok &= expect(VulkanStartGuard(directory, good).crash().empty(), "a cleared cache forgets every record");

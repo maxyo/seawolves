@@ -1435,7 +1435,10 @@ bool Renderer::Init()
             throw std::runtime_error("Cannot initialize renderer: OpenGL ES 3.0 could not create a graphics device. "
                                      "The game cannot start with this graphics driver.");
 #else
-            throw std::runtime_error("Cannot initialize renderer: could not create an OpenGL ES 3.0 device");
+            throw std::runtime_error(storm::render::HasOpenGlesBackend()
+                                         ? "Cannot initialize renderer: could not create an OpenGL ES 3.0 device"
+                                         : "Cannot initialize renderer: Vulkan 1.1 is required, and it could not "
+                                           "start (the log says why)");
 #endif
 #ifdef __ANDROID__
         // The render scale a later view size keeps (ApplyViewResize).

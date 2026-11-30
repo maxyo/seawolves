@@ -294,6 +294,9 @@ struct BackendChoice
     std::string line;    // as logged after "render backend: ", with the request and the Vulkan device
 };
 const BackendChoice &RenderBackendChoice();
+// Whether this build has OpenGL ES beside Vulkan (not on Windows). Without it a device that cannot start Vulkan 1.1
+// cannot start at all, and a crashed Vulkan start is tried again rather than given up.
+bool HasOpenGlesBackend();
 
 // Platform surface lifecycle, reported by the application loop (Android pause/resume).
 // Between Lost and Restored nothing is presented and FrameClient::OnUiRender is not called.
