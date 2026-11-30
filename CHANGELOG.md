@@ -5,17 +5,15 @@
 **Русский**
 
 Вторая альфа Seawolves. Кроме «Корсаров: Каждому своё» 1.7.3 теперь запускается Caribbean Legend 2.0, а кроме Android
-появились сборки для компьютера: Linux и Windows (x86-64). **Файлов игр нет ни в приложении, ни в архивах:** нужна
+появилась сборка для компьютера: Linux (x86-64). **Файлов игр нет ни в приложении, ни в архивах:** нужна
 своя легально полученная копия.
-
-**Сборка для Windows на настоящей Windows не проверялась** — только под Wine. Сообщайте, если она не запускается.
 
 <details>
 <summary>Что изменилось</summary>
 
 - Caribbean Legend 2.0: запуск из вашей копии на телефоне и компьютере, сенсорные экраны и управление, картинка по
   данным самой игры (небо, свет, погода, море).
-- Сборки для Linux (glibc 2.34 и новее) и Windows 10/11 (нужен Vulkan 1.1): `seawolves --game <папка игры>`.
+- Сборка для Linux (glibc 2.34 и новее): `./seawolves --game <папка игры>`.
 - Новое небо, погода, мокрые улицы и лужи после дождя в обеих играх.
 - Экраны интерфейса больше не повторяют правила игры: цены, сделки, ремонт и найм считает сама игра.
 - Сохранения надёжнее: прерванная запись не губит прежнюю, файл проверяется до загрузки.
@@ -35,7 +33,6 @@
   затенения в углах; у части моделей нет текстур, которых игра не поставляет; несколько подземелий ночью почти черны.
 - Caribbean Legend: редкий случайный эпизод в джунглях островов без бухт может остановить игру с сообщением о
   зависшем скрипте; трое торговцев не появляются из-за ошибки в скриптах игры.
-- Windows: только Vulkan 1.1; при запуске двойным щелчком рядом открывается окно консоли.
 - Сплошной (solid) архив импортируется заметно дольше, чем распаковывается на компьютере.
 - Полное прохождение ни одной из игр не проверено.
 
@@ -47,17 +44,15 @@ Legend.
 **English**
 
 The second alpha of Seawolves. Besides Sea Dogs: To Each His Own 1.7.3 it now runs Caribbean Legend 2.0, and besides
-Android there are desktop builds: Linux and Windows (x86-64). **No game files are in the app or the archives:** you
+Android there is a desktop build: Linux (x86-64). **No game files are in the app or the archives:** you
 need your own legally obtained copy.
-
-**The Windows build has not been tested on real Windows** — only under Wine. Please report it if it does not start.
 
 <details>
 <summary>What changed</summary>
 
 - Caribbean Legend 2.0: starts from your copy on a phone and on a computer, touch screens and controls, a picture
   driven by the game's own data (sky, light, weather, sea).
-- Builds for Linux (glibc 2.34 or newer) and Windows 10/11 (needs Vulkan 1.1): `seawolves --game <game folder>`.
+- A build for Linux (glibc 2.34 or newer): `./seawolves --game <game folder>`.
 - A new sky, weather, wet streets and puddles after rain in both games.
 - Interface screens no longer repeat the game's rules: prices, deals, repairs and hiring are worked out by the game.
 - Safer saves: an interrupted save does not ruin the previous one, a file is checked before it is loaded.
@@ -78,7 +73,6 @@ need your own legally obtained copy.
   almost black at night.
 - Caribbean Legend: a rare random encounter in the jungle of islands without bays can stop the game with a message
   about a hung script; three merchants do not appear because of a bug in the game's scripts.
-- Windows: Vulkan 1.1 only; started with a double click, a console window opens beside the game.
 - A solid archive takes noticeably longer to import than to unpack on a computer.
 - No full playthrough of either game has been verified.
 

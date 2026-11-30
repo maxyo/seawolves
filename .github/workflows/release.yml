@@ -234,6 +234,7 @@ jobs:
   # The Windows package (engine/tools/desktop/windows_package.py), from the checked-out commit like the APK,
   # cross-compiled with mingw-w64 (cmake/toolchains/windows-x86_64.cmake). The compiler's runtimes are linked in, so
   # the packager refuses any DLL that is neither built with the engine nor one every Windows 10 has.
+  # Built and kept as an artifact of the run; not published yet: the publish job does not take it.
   windows:
     name: Windows package
     runs-on: ubuntu-24.04
@@ -275,7 +276,7 @@ jobs:
   # repository, and it runs no build.
   publish:
     name: Check and publish
-    needs: [sign, linux, windows]
+    needs: [sign, linux]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -301,11 +302,6 @@ jobs:
         with:
           name: linux-release-package
           path: app/build/desktop/linux
-      - name: Download the Windows package of this run
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          name: windows-release-package
-          path: app/build/desktop/windows
       - name: Check and publish the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -321,7 +317,7 @@ jobs:
           # DRY_RUN is empty or one option: unquoted on purpose.
           # shellcheck disable=SC2086
           python3 app/tools/android/publish_release.py --tag "$STORM_RELEASE_TAG" --artifact app/build/release-artifact \
-            --desktop app/build/desktop/linux --desktop app/build/desktop/windows \
+            --desktop app/build/desktop/linux \
             --commit "$GITHUB_SHA" --apksigner "$apksigner" --out app/build/release --repository "$GITHUB_REPOSITORY" $DRY_RUN
           cat app/build/release/RELEASE-NOTES.md >> "$GITHUB_STEP_SUMMARY"
       - name: Retain the staged release of a rehearsal
