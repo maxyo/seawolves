@@ -110,7 +110,8 @@ void Components()
 {
     using namespace storm::location;
     const auto source = [](uint64_t id, glm::vec3 position) {
-        return ComponentSource{id, position, {2.2f, 1.5f, 0.5f}, {2.2f, 1.5f, 0.5f}, 15.0f, {0.5f, 0.0f, 1.5f}, {}, false};
+        return ComponentSource{id, position, {2.2f, 1.5f, 0.5f}, {2.2f, 1.5f, 0.5f}, 15.0f, {0.5f, 0.0f, 1.5f},
+                               {}, false};
     };
     const auto close = [](double a, double b) { return std::abs(a - b) < 1e-5; };
     CHECK(BuildLightComponents({}).empty());
