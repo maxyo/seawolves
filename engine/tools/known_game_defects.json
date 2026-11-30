@@ -906,6 +906,45 @@
       "file": "RESOURCE/MODELS/Locations/Inside/DungeonOld1/DUNGEONOLD1_EVENING23.COL",
       "error": "black frame",
       "reason": "The game forces the weather '23 Hour' here (Beliz.c: QuestlockWeather) and ships baked vertex colours for it whose brightest vertex is 26 of 255 (mean 11); the location has no lamp models (no fonars, unlike Judgement_dungeon_09) and the engine draws those colours as they are. The picture is the data's: from six camera variants (four azimuths, both reload locators) no frame is brighter than 17 of 255."
+    },
+    {
+      "game": "legacy",
+      "scene": "*",
+      "file": "PROGRAM/quests/reaction_functions.c (Mtraxx_RetributionHellSplash) and PROGRAM/Locations/particles.c",
+      "script": "Locations\\particles.c",
+      "line": 641,
+      "messages": [
+        "missed attribute: locators",
+        "null ap",
+        "no rAP data"
+      ],
+      "reason": "The geyser loop of the hell dungeon (Mtraxx_RetributionHellSplash, a timer every ~1.5 s) tests pchar.location only at its start and then creates ten particles at 'item' locators of whatever location is current: when the hero leaves Judgement_dungeon_09 while a pass is running, the old location's locators are already gone and the next location is not set yet (a race in the game's own scripts, seen only when a scene follows Judgement_dungeon_09 in one engine session; Judgement_dumpcave alone passes). The sweep leaves by the game's own reload."
+    },
+    {
+      "game": "legacy",
+      "scene": "*",
+      "file": "PROGRAM/quests/reaction_functions.c (Mtraxx_RetributionHellSplash) and PROGRAM/Locations/particles.c",
+      "script": "Locations\\particles.c",
+      "line": 642,
+      "messages": [
+        "missed attribute: locators",
+        "null ap",
+        "no rAP data"
+      ],
+      "reason": "The geyser loop of the hell dungeon (Mtraxx_RetributionHellSplash, a timer every ~1.5 s) tests pchar.location only at its start and then creates ten particles at 'item' locators of whatever location is current: when the hero leaves Judgement_dungeon_09 while a pass is running, the old location's locators are already gone and the next location is not set yet (a race in the game's own scripts, seen only when a scene follows Judgement_dungeon_09 in one engine session; Judgement_dumpcave alone passes). The sweep leaves by the game's own reload."
+    },
+    {
+      "game": "legacy",
+      "scene": "*",
+      "file": "PROGRAM/quests/reaction_functions.c (Mtraxx_RetributionHellSplash) and PROGRAM/Locations/particles.c",
+      "script": "Locations\\particles.c",
+      "line": 643,
+      "messages": [
+        "missed attribute: locators",
+        "null ap",
+        "no rAP data"
+      ],
+      "reason": "The geyser loop of the hell dungeon (Mtraxx_RetributionHellSplash, a timer every ~1.5 s) tests pchar.location only at its start and then creates ten particles at 'item' locators of whatever location is current: when the hero leaves Judgement_dungeon_09 while a pass is running, the old location's locators are already gone and the next location is not set yet (a race in the game's own scripts, seen only when a scene follows Judgement_dungeon_09 in one engine session; Judgement_dumpcave alone passes). The sweep leaves by the game's own reload."
     }
   ]
 }
