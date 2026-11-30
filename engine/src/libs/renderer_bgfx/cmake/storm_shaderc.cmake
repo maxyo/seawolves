@@ -78,7 +78,8 @@ else()
             foreach(step
                     "-S;${CMAKE_CURRENT_LIST_DIR}/../host-tools;-B;${build};-G;Ninja;-DCMAKE_BUILD_TYPE=Release;-DSTORM_DEPS_CACHE=${STORM_DEPS_CACHE}"
                     "--build;${build}")
-                execute_process(COMMAND "${CMAKE_COMMAND}" -E env "CCACHE_BASEDIR=${build}" "${CMAKE_COMMAND}" ${step}
+                execute_process(COMMAND "${CMAKE_COMMAND}" -E env ${STORM_HOST_BUILD_ENV} "CCACHE_BASEDIR=${build}"
+                "${CMAKE_COMMAND}" ${step}
                     RESULT_VARIABLE result)
                 if(NOT result EQUAL 0)
                     message(FATAL_ERROR "Building the host shaderc in ${build} failed")

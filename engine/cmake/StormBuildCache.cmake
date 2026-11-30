@@ -55,6 +55,10 @@ function(storm_git_outside_repo dir result_var output_var)
     set(${output_var} "${output}" PARENT_SCOPE)
 endfunction()
 
+# What a nested build of a HOST tool is started with (cmake -E env ${STORM_HOST_BUILD_ENV} ...): it must find the host's
+# own compiler, so the compiler and toolchain of the engine's cross build are taken out of its environment.
+set(STORM_HOST_BUILD_ENV --unset=CC --unset=CXX --unset=CMAKE_TOOLCHAIN_FILE)
+
 # storm_patch_paths(<patch> <paths var> <created var>): the files <patch> changes (relative to the
 # directory it applies in) and, of them, the files it creates. Renames and copies are refused.
 function(storm_patch_paths patch paths_var created_var)

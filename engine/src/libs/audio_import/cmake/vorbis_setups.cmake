@@ -29,7 +29,8 @@ if(NOT EXISTS "${table}")
         foreach(step
                 "-S;${storm_vorbis_setups_root}/tools/audio-import;-B;${build};-G;Ninja;-DCMAKE_BUILD_TYPE=Release;-DSTORM_DEPS_CACHE=${STORM_DEPS_CACHE}"
                 "--build;${build};--target;storm-audio-import")
-            execute_process(COMMAND "${CMAKE_COMMAND}" -E env "CCACHE_BASEDIR=${build}" "${CMAKE_COMMAND}" ${step}
+            execute_process(COMMAND "${CMAKE_COMMAND}" -E env ${STORM_HOST_BUILD_ENV} "CCACHE_BASEDIR=${build}"
+                "${CMAKE_COMMAND}" ${step}
                 RESULT_VARIABLE result)
             if(NOT result EQUAL 0)
                 message(FATAL_ERROR "Building the host audio import tool in ${build} failed")
