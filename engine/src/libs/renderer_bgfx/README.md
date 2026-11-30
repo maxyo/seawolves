@@ -191,14 +191,15 @@ terms move to the fragment shader (`fx_lighting.sh`, `fx_coverage.sh`), then cal
   (`u_fxWet[1].w` real seconds wrapped at `kRippleSeconds`, over which every rate repeats). Cost: the rings (two
   cells' hash, ring and fade) only in the pixels under water, about 50 ALU there.
 - Wind (`ff_sway.sh`, `render::SetEffectsSway`): the lit programs that are not skinned bend the vertices of plants and
-  tents along the environment's wind (its direction, `environment::WindStrength` of its speed, the gusts' gain),
-  Caribbean Legend's technique with its numbers. A game's marks: a material's `animation` `plant` (vertex colour R or
+  tents along the environment's wind (its direction, `environment::WindStrength` of its speed, the gusts' gain). A
+  game's marks: a material's `animation` `plant` (vertex colour R or
   G a palm's or tree's moving part, B a shrub's, the second texture coordinates' v how far up the leaf; a slow swing
   that leans and quickens in a strong wind, the leaves fluttering along their normals) or `tent` (R the cloth, B its
   hanging edge, waving along the normals); every preset. The foliage's instanced trees (`Kind::Foliage`, the same
-  wind): in the tree's own frame each leaf card turns about its anchor (the mesh's third texture coordinates), and the
-  tree bends along the wind by its height squared with gusts, branch waves and a ripple, the detail fading out by the
-  game's `detail_distance` (islands: all motion by `island_animation_distance`); the gains are `foliage.json`'s. A marked object is two-sided, as Caribbean Legend draws its
+  wind): in the tree's own frame each leaf card turns about a tilted axis of its own through its anchor (the mesh's
+  third texture coordinates), and the tree leans along the wind by its height squared with slow gusts, two slow waves
+  along and across the wind and a short fast ripple running through it, the normal following the move to first order,
+  the detail fading out by the game's `detail_distance` (islands: all motion by `island_animation_distance`); the gains are `foliage.json`'s. A marked object is two-sided, as Caribbean Legend draws its
   animated objects: GEOM turns culling off for it (`GEOS::SURFACE::two_sided`) and the material program lights a back
   face as the side the viewer sees (its normal flipped by the triangle's facing). A game without marks (`Settings::sway_guess`, the graphics
   option `vegetation_sway`, off by default): GEOM marks an object whose material has a plant's texture
@@ -355,7 +356,8 @@ once each.
   Two more fetches and the puddle look in their pixels only (a uniform branch elsewhere).
 - Caustics under a place's water (a game's FFT caustics, in a location: `render::EffectsSeaFrame::caustics`, set by the
   sea each frame): the game's pattern (`Water_Caustics.dds`) where the sun refracted through a flat surface meets the
-  water, two reads at two scales drifting, faded by the depth below the still level, times the sun's and the
+  water, two reads drifting apart (the second turned and smaller) over a slow warp, faded by the depth below the still
+  level, times the sun's and the
   ambient's light again (`ff_caustics.sh`). Block CAUSTICS of every outdoor lit and pbr family (a
   town's harbour is lit by its lamps: `lit_lamps`, `pbr_lamps`, `pbr_layer_lamps`; a lit draw, a character's legs or
   an object without a material, takes it on its per-pixel sun and ambient). Unit 12 is shared: the AO volume's in the

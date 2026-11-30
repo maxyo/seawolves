@@ -69,84 +69,92 @@ vec3 ffSway(vec3 P, vec3 N, vec4 color, vec2 uv1, float scale, out float normalS
 }
 
 #ifdef FF_FOLIAGE_MESH
-vec3 ffRotate(vec3 v, vec3 axis, float angle)
+// `v` turned by `angle` about the unit `axis` (Rodrigues' rotation formula, written with the double cross product).
+vec3 ffTurnAbout(vec3 v, vec3 axis, float angle)
 {
-    float s = sin(angle);
-    float c = cos(angle);
-    return v * c + cross(axis, v) * s + axis * dot(axis, v) * (1.0 - c);
+    vec3 across = cross(axis, v);
+    return v + sin(angle) * across + (1.0 - cos(angle)) * cross(axis, across);
 }
 
-// An instanced tree's vertex moved by the wind in the tree's own frame (Caribbean Legend's foliage motion, its numbers):
-// a leaf card (anchor.w 3 a frond, 4 a leaf) turns about its anchor (anchor.xyz); the whole tree bends along the wind
-// by its height squared, with gusts, and two branch waves and a ripple run through it. The detail fades out with
-// distance. `n` turns with the vertex. footScale, axes: the instance's records (ff_instances.sh).
+// One wave running through a tree: its height over a point `p` of the tree's frame, and the slope of it. xyz the
+// wave's direction over its length in radians a metre, w its speed in radians a second.
+float ffTreeWave(vec3 p, vec4 wave, float t, float phase, out vec3 slope)
+{
+    float x = dot(p, wave.xyz) - wave.w * t + phase;
+    slope = cos(x) * wave.xyz;
+    return sin(x);
+}
+
+// An instanced tree's vertex moved by the wind in the tree's own frame (footScale, axes: the instance's records,
+// ff_instances.sh). The whole tree leans along the wind by its height squared, the lean swelling with slow gusts;
+// two slow waves (along and across the wind) sway its boughs and a short fast one ripples its leaves; leaf cards
+// (anchor.w 3 a frond, 4 a leaf) flutter about their anchors (anchor.xyz). Trees apart swing apart, and the detail
+// fades out with the distance. `n` follows the move: (I + J)^-T n to first order, J the move's derivative.
 vec3 ffFoliageSway(vec3 p, inout vec3 n, vec4 anchor, vec4 footScale, vec4 axes)
 {
-    float wind = clamp(u_fxSway[1].y, 0.0, 1.0) * u_fxSway[2].z;
-    float flutter = clamp(u_fxSway[1].y * u_fxSway[1].z, 0.0, 1.0) * u_fxSway[2].z;
-    if (u_fxSway[0].w < 3.5 || max(wind, flutter) <= 0.0 || p.y <= 0.0)
+    float breeze = clamp(u_fxSway[1].y, 0.0, 1.0) * u_fxSway[2].z;
+    float shiver = clamp(u_fxSway[1].y * u_fxSway[1].z, 0.0, 1.0) * u_fxSway[2].z;
+    if (u_fxSway[0].w < 3.5 || max(breeze, shiver) <= 0.0 || p.y <= 0.0)
         return p;
-    vec3 axisX = vec3(axes.x, 0.0, axes.y);
-    vec3 axisZ = vec3(axes.z, 0.0, axes.w);
-    vec3 windWorld = vec3(u_fxSway[2].x, 0.0, u_fxSway[2].y);
-    vec3 along = vec3(dot(windWorld, axisX) / dot(axisX, axisX), 0.0, dot(windWorld, axisZ) / dot(axisZ, axisZ));
-    if (dot(along, along) < 1e-8)
+    // The wind in the tree's frame: its axes carry the instance's scale, so a world vector divides by their squares.
+    vec2 windXz = u_fxSway[2].xy;
+    vec2 local = vec2(dot(windXz, axes.xy) / dot(axes.xy, axes.xy), dot(windXz, axes.zw) / dot(axes.zw, axes.zw));
+    if (dot(local, local) < 1e-8)
         return p;
-    along = normalize(along);
-    vec3 across = cross(vec3(0.0, 1.0, 0.0), along);
+    local = normalize(local);
+    vec3 downwind = vec3(local.x, 0.0, local.y);
+    vec3 crosswind = vec3(local.y, 0.0, -local.x);
+
     float t = u_fxSway[1].x * u_fxSway[1].w;
-    float phase = dot(footScale.xz, vec2(0.11, 0.07));
+    float phase = dot(footScale.xz, vec2(0.173, 0.097));
     float reach = max(u_fxSway[3].y, 1.0);
-    float distance = length(mul(u_model[0], vec4(footScale.xyz, 1.0)).xyz);
+    float far = length(mul(u_model[0], vec4(footScale.xyz, 1.0)).xyz);
     if (u_fxSway[3].z > 0.5)
     {
-        float fade = 1.0 - smoothstep(reach * 0.75, reach, distance);
-        wind *= fade;
-        flutter *= fade;
-        if (max(wind, flutter) <= 0.0)
+        float shown = 1.0 - smoothstep(0.75 * reach, reach, far);
+        breeze *= shown;
+        shiver *= shown;
+        if (max(breeze, shiver) <= 0.0)
             return p;
     }
-    float detail = 1.0 - smoothstep(reach * 0.5, reach, distance);
+    float close = 1.0 - smoothstep(0.5 * reach, reach, far);
 
-    vec3 offset = p - anchor.xyz;
-    float radius = length(offset);
+    // A leaf card turns about a tilted axis of its own by two beating waves; the radius keeps the turn to the card
+    // (the game's fronds reach about 4 m from their anchor, its leaves 2 m).
+    vec3 arm = p - anchor.xyz;
+    float armLength = length(arm);
     bool frond = anchor.w < 3.5;
-    if (anchor.w > 2.5 && anchor.w < 5.5 && radius > 1e-5 && radius < (frond ? 4.0 : 2.0) && detail > 0.0)
+    if (anchor.w > 2.5 && anchor.w < 5.5 && close > 0.0 && armLength > 1e-5 && armLength < (frond ? 4.0 : 2.0))
     {
-        float leafPhase = phase + dot(anchor.xyz, vec3(1.37, 2.11, 0.73));
-        vec3 axis = normalize(vec3(sin(leafPhase), 0.35, cos(leafPhase)));
-        float wave = 0.55 * sin(t * 7.2 + leafPhase) + 0.45 * sin(t * 11.8 + leafPhase * 1.31);
-        float angle = wave * (frond ? 0.035 : 0.12) * flutter * u_fxSway[3].x * detail;
-        p = anchor.xyz + ffRotate(offset, axis, angle);
-        n = ffRotate(n, axis, angle);
+        float seed = phase + dot(anchor.xyz, vec3(2.03, 1.41, 0.67));
+        vec3 axis = normalize(vec3(cos(seed), 0.45, sin(seed)));
+        float beat = 0.6 * sin(6.3 * t + seed) + 0.4 * sin(10.9 * t + 1.7 * seed);
+        float angle = beat * (frond ? 0.04 : 0.10) * shiver * u_fxSway[3].x * close;
+        p = anchor.xyz + ffTurnAbout(arm, axis, angle);
+        n = ffTurnAbout(n, axis, angle);
     }
 
     float height = max(u_fxInstanceBand[1].x, 0.01);
-    float h = clamp(p.y / height, 0.0, 1.0);
-    float mask = h * h;
-    vec3 slope = vec3(0.0, (p.y > 0.0 && p.y < height) ? 2.0 * h / height : 0.0, 0.0);
-    float gust = 0.55 + 0.25 * sin(t * 0.63 + phase) + 0.2 * sin(t * 1.17 + phase * 1.73);
-    float bend = height * 0.035 * gust;
-    wind *= u_fxSway[2].w;
-    vec3 wave1 = vec3(0.31, 0.19, 0.23);
-    vec3 wave2 = vec3(-0.27, 0.29, 0.37);
-    vec3 wave3 = vec3(2.3, 1.7, -1.9);
-    float a = dot(p, wave1) + t * 1.43 + phase;
-    float b = dot(p, wave2) - t * 1.91 + phase * 1.31;
-    float c = dot(p, wave3) + t * 6.7 + phase * 2.17;
-    float capped = min(height, 20.0);
-    float branch = capped * 0.009 * detail;
-    float ripple = 0.018 * detail;
-    float sway = capped * 0.006 * detail;
-    float u = bend + branch * sin(a) + ripple * sin(c);
-    float v = sway * sin(b);
-    // The normal follows the bend: the displacement's derivatives make the moved frame (its columns' cross products).
-    vec3 du = (slope * u + mask * (branch * cos(a) * wave1 + ripple * cos(c) * wave3)) * wind;
-    vec3 dv = (slope * v + mask * (sway * cos(b) * wave2)) * wind;
-    vec3 jx = vec3(1.0, 0.0, 0.0) + along * du.x + across * dv.x;
-    vec3 jy = vec3(0.0, 1.0, 0.0) + along * du.y + across * dv.y;
-    vec3 jz = vec3(0.0, 0.0, 1.0) + along * du.z + across * dv.z;
-    n = normalize(cross(jy, jz) * n.x + cross(jz, jx) * n.y + cross(jx, jy) * n.z) * length(n);
-    return p + (along * u + across * v) * (mask * wind);
+    float up = clamp(p.y / height, 0.0, 1.0);
+    float weight = up * up;
+    vec3 weightSlope = vec3(0.0, p.y < height ? 2.0 * up / height : 0.0, 0.0);
+    float gust = 0.6 + 0.22 * sin(0.71 * t + phase) + 0.18 * sin(1.29 * t + 1.9 * phase);
+    float bough = min(height, 20.0) * close;
+    vec3 slopeA;
+    vec3 slopeB;
+    vec3 slopeC;
+    float waveA = ffTreeWave(p, vec4(0.27, 0.21, 0.17, 1.6), t, phase, slopeA);
+    float waveB = ffTreeWave(p, vec4(-0.22, 0.33, 0.29, 2.1), t, 1.4 * phase, slopeB);
+    float waveC = ffTreeWave(p, vec4(1.9, 2.4, -1.6, 7.3), t, 2.3 * phase, slopeC);
+    // Metres down the wind and across it, before the height's weight.
+    float down = 0.032 * height * gust + 0.008 * bough * waveA + 0.016 * close * waveC;
+    float side = 0.0055 * bough * waveB;
+    vec3 downSlope = 0.008 * bough * slopeA + 0.016 * close * slopeC;
+    vec3 sideSlope = 0.0055 * bough * slopeB;
+    float strength = breeze * u_fxSway[2].w;
+    vec3 gradDown = (weightSlope * down + weight * downSlope) * strength;
+    vec3 gradSide = (weightSlope * side + weight * sideSlope) * strength;
+    n = normalize(n - gradDown * dot(downwind, n) - gradSide * dot(crosswind, n)) * length(n);
+    return p + (downwind * down + crosswind * side) * (weight * strength);
 }
 #endif
