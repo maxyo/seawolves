@@ -343,6 +343,30 @@ class Archives(unittest.TestCase):
         for name in ('big.bin', 'after.bin'):
             self.assertEqual((self.output / 'RESOURCE' / name).read_bytes(), data)
 
+    def test_rar5_member_ends_with_a_block_after_its_filtered_data(self):
+        # The last bytes of a member leave the decoder through a filter, after the block that holds them; RAR 7 then
+        # writes a last block of its own. The member is over when that block is read: reading it again took the next
+        # member's header for a block.
+        size = 60000
+        info = rar5_fixture.info(0)
+        data = rar5_fixture.expected(size, size)
+        packed = rar5_fixture.compressed(size, size, trailer=True)
+        path = self.source / 'game.rar'
+        path.write_bytes(
+            rar5_fixture.archive(
+                [
+                    ('app/engine.ini', b'[engine]\n'),
+                    ('app/PROGRAM/game.c', b'void game() {}'),
+                    ('app/RESOURCE/big.bin', packed, size, zlib.crc32(data), info),
+                    ('app/RESOURCE/after.bin', packed, size, zlib.crc32(data), info | rar5_fixture.SOLID),
+                ],
+                solid=True,
+            )
+        )
+        self.assertEqual(self.rar5_install(path), (0, ''))
+        for name in ('big.bin', 'after.bin'):
+            self.assertEqual((self.output / 'RESOURCE' / name).read_bytes(), data)
+
     def test_zip_crc(self):
         # Discovery reads only the directory of a ZIP: a damaged member is found when it is written.
         path = self.source / 'corrupt.zip'

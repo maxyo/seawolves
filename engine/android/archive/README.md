@@ -40,7 +40,9 @@ from `build.py`.
   longer wrap, the window-sized filter buffer nothing used is not allocated, and what the header declares beyond what is
   implemented (larger exponents, RAR 7's extension bits, another compression version) is refused instead of
   decoded as version 0. A refusal is `UNSUPPORTED_COMPRESSION` (13) with the memory needed and allowed. The same
-  patch ends an empty member of a solid archive without decoding (libarchive read the next header as a block).
+  patch ends an empty member of a solid archive without decoding (libarchive read the next header as a block), and a
+  member whose last bytes leave through a filter when the decoder reaches the end of its stream (libarchive read
+  the next member's header as a block).
 
 ## Android JNI contract
 

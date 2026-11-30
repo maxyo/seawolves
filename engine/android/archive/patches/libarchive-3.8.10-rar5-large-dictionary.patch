@@ -23,6 +23,12 @@ fixed here:
   and libarchive 3.8.10 (a defect independent of the dictionary size; upstream master has no check for it)
   read the next member's header as a compressed block ("Block checksum error" or "Unsupported block header size"),
   failing the import of any solid archive that holds an empty file.
+- A member whose last bytes leave through a filter is finished when the decoder reaches the end of its stream
+  (also independent of the dictionary size; upstream master has no check for it). A filter's output is delivered
+  after the block that completes it, and RAR 7 ends such a member with a block of its own: the decoder reached
+  the end of the stream in that call, returned the end without marking the member finished or checking its
+  checksum, and the next call read the following member's header as a block ("Block checksum error", "Unsupported
+  block header size"). Seen with WAV data, where RAR applies its delta filter, in a solid archive.
 Refusals keep the text "Declared dictionary size is not supported" / "Compression method not supported".
 
 diff --git a/libarchive/archive_read_support_format_rar5.c b/libarchive/archive_read_support_format_rar5.c
@@ -129,14 +135,14 @@ diff --git a/libarchive/archive_read_support_format_rar5.c b/libarchive/archive_
 +			    "rar5: window-memory is not a number of bytes");
 +			return ARCHIVE_FATAL;
 +		}
++
++		rar5->window_memory = bytes;
++		return ARCHIVE_OK;
++	}
  
 -	/* No options supported in this version. Return the ARCHIVE_WARN code
 -	 * to signal the options supervisor that the unpacker didn't handle
 -	 * setting this option. */
-+		rar5->window_memory = bytes;
-+		return ARCHIVE_OK;
-+	}
-+
 +	/* Return the ARCHIVE_WARN code to signal the options supervisor that
 +	 * the unpacker didn't handle setting this option. */
  
@@ -348,7 +354,27 @@ diff --git a/libarchive/archive_read_support_format_rar5.c b/libarchive/archive_
  	if(!rar5->skip_mode && (rar5->cstate.last_write_ptr > rar5->file.unpacked_size)) {
  		archive_set_error(&a->archive, ARCHIVE_ERRNO_PROGRAMMER,
  		    "Unpacker has written too many bytes");
-@@ -4629,6 +4736,7 @@
+@@ -4501,6 +4608,19 @@
+ 	}
+ 
+ 	ret = do_unpack(a, rar5, buff, size, offset);
++	if(ret == ARCHIVE_EOF && rar5->file.eof == 0 &&
++	    rar5->cstate.last_write_ptr == rar5->file.unpacked_size)
++	{
++		/* All the data was delivered before the member's last block
++		 * was read: a filter's output is delivered after the block
++		 * that completes it, and RAR 7 ends the member with a block
++		 * of its own after that. The decoder reached the end of the
++		 * stream here, so the member is finished: without this, the
++		 * next call decoded the following member's header as a
++		 * block. */
++		rar5->file.eof = 1;
++		return verify_global_checksums(a);
++	}
+ 	if(ret != ARCHIVE_OK) {
+ 		return ret;
+ 	}
+@@ -4629,6 +4749,7 @@
  /* Must match deallocations in rar5_deinit */
  static int rar5_init(struct rar5 *rar5) {
  	memset(rar5, 0, sizeof(struct rar5));

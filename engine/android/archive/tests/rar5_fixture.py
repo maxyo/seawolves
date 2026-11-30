@@ -69,17 +69,9 @@ def slot_of(distance):
     return slot, n - ((2 | slot & 1) << dbits), dbits
 
 
-def compressed(size, filter_length=0, distance=PERIOD, literals=True, flip=None):
-    """The packed data of a file of expected(size, filter_length): one block, its own Huffman tables.
-
-    Literal codes are 9 bits (symbols 0..254 and 256, the filter), the match symbol 1 bit; a match is that bit,
-    9 length bits (3586..4097 less what the decoder adds for far distances), the distance slot symbol and its
-    extra bits. literals=False starts with a match straight away, so the bytes are what the window held before
-    (zeros): the file is that many zeros. flip: the index of a pattern literal written as another byte."""
-    assert filter_length <= min(size, FILTER_BLOCK)
-    slot, extra, dbits = slot_of(distance)
+def tables(slots):
+    """The Huffman tables of a block (see compressed()), written to a new Bits: the match distance slots in `slots`."""
     lengths = [9] * 255 + [0] + [9] + [0] * 5 + [0] * 43 + [1]  # literal symbols, 256 (filter), 257..261, 262.. (43 zero)
-    slots = sorted({slot, slot ^ 1})
     lengths += [1 if s in slots else 0 for s in range(64)]
     lengths += [4] * 16
     lengths += [1, 1] + [0] * 42
@@ -90,6 +82,27 @@ def compressed(size, filter_length=0, distance=PERIOD, literals=True, flip=None)
         bits.put(2 if symbol in bd else 0, 4)
     for length in lengths:
         bits.put(bd[length], 2)
+    return bits
+
+
+def block_head(data, used, last):
+    flags = used - 1 | 2 << 3 | 0x40 * last | 0x80
+    return bytes([flags, 0x5A ^ flags ^ (len(data) & 255) ^ (len(data) >> 8 & 255) ^ (len(data) >> 16)]) + struct.pack('<I', len(data))[:3]
+
+
+def compressed(size, filter_length=0, distance=PERIOD, literals=True, flip=None, trailer=False):
+    """The packed data of a file of expected(size, filter_length): one block, its own Huffman tables.
+
+    Literal codes are 9 bits (symbols 0..254 and 256, the filter), the match symbol 1 bit; a match is that bit,
+    9 length bits (3586..4097 less what the decoder adds for far distances), the distance slot symbol and its
+    extra bits. literals=False starts with a match straight away, so the bytes are what the window held before
+    (zeros): the file is that many zeros. flip: the index of a pattern literal written as another byte.
+    trailer: the member ends with a last block of its own that holds only tables, no symbol (RAR 7 writes one after
+    the block of a filtered end), and the block with the data is not marked as the last."""
+    assert filter_length <= min(size, FILTER_BLOCK)
+    slot, extra, dbits = slot_of(distance)
+    slots = sorted({slot, slot ^ 1})
+    bits = tables(slots)
     if filter_length:
         bits.put(256 + 255, 9)  # symbol 256
         bits.put(0, 2), bits.put(0, 8)  # start 0
@@ -118,9 +131,11 @@ def compressed(size, filter_length=0, distance=PERIOD, literals=True, flip=None)
         elif dbits:
             bits.put(extra, dbits)
     data, used = bits.finish()
-    flags = used - 1 | 2 << 3 | 0x40 | 0x80
-    head = bytes([flags, 0x5A ^ flags ^ (len(data) & 255) ^ (len(data) >> 8 & 255) ^ (len(data) >> 16)])
-    return head + struct.pack('<I', len(data))[:3] + data
+    packed = block_head(data, used, not trailer) + data
+    if trailer:
+        data, used = tables(slots).finish()
+        packed += block_head(data, used, True) + data
+    return packed
 
 
 def info(dictionary_steps, method=3):
@@ -200,8 +215,9 @@ def game_around(rar, name):
     return rar[:main_end] + stored_game_files() + member + rar[end:]
 
 
-def solid_game_around(rar, folder):
-    """The same for a solid archive of many files: every file of `rar` goes under `folder` (a path ending in /)."""
+def solid_game_around(rar, folder, program=True):
+    """The same for a solid archive of many files: every file of `rar` goes under `folder` (a path ending in /);
+    program=False when the archive holds the game's PROGRAM folder itself."""
     assert rar.startswith(b'Rar!\x1a\x07\x01\x00')
     size, body = read_vint(rar, 8 + 4)
     main_end = at = body + size
@@ -209,11 +225,10 @@ def solid_game_around(rar, folder):
     while member := renamed_member(rar, at, lambda name: folder + name):
         members.append(member[0])
         at = member[1]
-    return rar[:main_end] + stored_game_files() + b''.join(members) + rar[at:]
+    return rar[:main_end] + stored_game_files(program) + b''.join(members) + rar[at:]
 
 
-def stored_game_files():
+def stored_game_files(program=True):
     """The small stored files that, beside a game's resources, make a game root."""
-    return b''.join(
-        file_header(n, c, len(c), zlib.crc32(c)) for n, c in [('engine.ini', b'[engine]\n'), ('PROGRAM/game.c', b'void game() {}')]
-    )
+    files = [('engine.ini', b'[engine]\n')] + [('PROGRAM/game.c', b'void game() {}')] * program
+    return b''.join(file_header(n, c, len(c), zlib.crc32(c)) for n, c in files)
