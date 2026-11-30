@@ -338,7 +338,7 @@ float seaShoreLace(vec2 uv, vec2 dx, vec2 dy)
 // The foam of a place's surf, as the game's engine draws it: a lace born behind each breaking wave that drifts
 // shoreward, erodes and dies within its lifetime, and a front of foam on the crest, in a band of the surf's profile
 // depth, faded by a slow variation and broken by a noise. `at` metres from the surf map's centre (`atDx`, `atDy` its
-// change across the pixel), `band` and `wave` the vertex's surf inputs (sea_surface.sh seaShoreFoamInputs); `height`
+// change across the pixel), `band` and `wave` the vertex's surf inputs (sea_surface.sh seaBreakerInputs); `height`
 // the foam's relief. Returns its opacity.
 float seaShoreFoam(vec2 at, vec2 atDx, vec2 atDy, vec4 band, vec2 wave, out float height)
 {
@@ -599,7 +599,7 @@ void main()
         seaAddMoments(texture2D(s_cube0, still * u_psc[2].z + u_psc[2].xy), slope);
     if (u_psc[3].w > 0.0)
         seaAddMoments(texture2D(s_cube1, still * u_psc[3].z + u_psc[3].xy), slope);
-    // The shore (sea_surface.sh seaShoreApply): the FFT slopes' share over the surf band and in the calm strips
+    // The shore (sea_surface.sh seaSurfDisplace): the FFT slopes' share over the surf band and in the calm strips
     // (v_texcoord0.z), the breaking waves' own slope (v_texcoord1.w, v_foam.y).
     slope.xy = slope.xy * v_texcoord0.z + vec2(v_texcoord1.w, v_foam.y);
     slope.zw = mix(vec2_splat(SEA_RIPPLE_VARIANCE), slope.zw, v_texcoord0.z * v_texcoord0.z);

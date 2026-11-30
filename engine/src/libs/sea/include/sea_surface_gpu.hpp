@@ -33,8 +33,9 @@ inline constexpr uint32_t kRegisters = 7;
 // and its texels at D3DVERTEXTEXTURESAMPLER1 (RGBA32F, Shore::kGrid wide, Shore::Texels):
 //   c11  xy the surf bands' grid centre minus the mesh's origin, z its side (metres; 0: no surf), w the sea blend
 //   c12  the breaking waves' height, spacing, speed, steepness (the surf map's profile)
-//   c13  x the sea's clock (seconds), y the profile's variation, zw its two sets' phases at the grid's centre
-//   c14  x the waves' share on the painted line, y the band depth of full waves, z 1: calm strips in rows kGrid..
+//   c13  x the sea's clock (seconds), y the profile's variation, zw its two trains' phases at the grid's centre
+//   c14  x the waves' share on the painted line, y the band depth of full waves, z 1: calm strips in rows kGrid..,
+//        w the breakers' greatest shoreward push (metres) that keeps their face from folding over
 //   c15  xy the land distance grid's corner minus the mesh's origin, z its texel (metres; 0: no land)
 //   c16  the macro cascade near the island: near strength, inner and outer distance, curve
 //   c17  xy the sea floor grid's corner minus the mesh's origin, z its texel (metres; 0: no floor), w its block

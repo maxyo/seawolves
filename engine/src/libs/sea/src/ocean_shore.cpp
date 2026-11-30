@@ -14,8 +14,47 @@ namespace storm::sea::ocean
 namespace
 {
 constexpr float kTwoPi = 2.0f * std::numbers::pi_v<float>;
-// The breaking waves' slow variation: two sets of crests across the band.
-constexpr glm::vec2 kLongSet{0.109f, 0.063f}, kShortSet{-0.072f, 0.185f};
+
+// The breakers' slow variation: two trains of long crests fixed to the world (sea_surface.sh SEA_TRAIN_A/B): their
+// wavelength and heading, their drift per surf cycle, how much they bend the breakers' phase and lull their height.
+struct Train
+{
+    float metres, degrees, drift, bend, lull;
+    glm::vec2 Wavevector() const
+    {
+        const float k = 2.0f * std::numbers::pi_v<float> / metres, a = degrees * std::numbers::pi_v<float> / 180.0f;
+        return k * glm::vec2(std::cos(a), std::sin(a));
+    }
+};
+constexpr Train kTrains[2] = {{46.0f, 34.0f, 0.6f, 1.5f, 0.2f}, {29.0f, 116.0f, -0.75f, 1.0f, 0.15f}};
+// The breakers' height where both trains are at their lowest is 0.65 - 0.2 - 0.15 of the full height.
+constexpr float kLullBase = 0.65f;
+
+// The breaker's profile over one wave (sea_surface.sh seaCrestShape): a first harmonic with a lagging second one, a
+// second-order Stokes shape whose shoreward face is the steeper; its value and its change with the phase.
+constexpr float kHarmonic = 0.2f, kHarmonicLag = 0.6f;
+glm::vec2 CrestShape(float phase)
+{
+    return {std::sin(phase) + kHarmonic * std::sin(2.0f * phase - kHarmonicLag),
+            std::cos(phase) + 2.0f * kHarmonic * std::cos(2.0f * phase - kHarmonicLag)};
+}
+// Below the mean line the trough sinks this share of the profile; ahead of the crest it is pushed shoreward by up to
+// this many times its height.
+constexpr float kTrough = 0.3f, kPushPerHeight = 1.8f;
+
+// The steepest change of max(shape, 0)^power over a wave, sampled.
+float SteepestRise(float power)
+{
+    constexpr int kSamples = 4096;
+    float steepest = 0.0f;
+    for (int i = 0; i < kSamples; ++i)
+    {
+        const glm::vec2 c = CrestShape(kTwoPi * static_cast<float>(i) / kSamples);
+        if (c.x > 0.0f)
+            steepest = std::max(steepest, std::abs(power * std::pow(c.x, power - 1.0f) * c.y));
+    }
+    return steepest;
+}
 
 float Smoothstep(float e0, float e1, float x)
 {
@@ -315,12 +354,14 @@ void DistanceLine(const std::vector<float> &f, std::vector<float> &d)
 }
 } // namespace
 
-glm::vec2 SurfVariationPhase(glm::dvec2 center)
+glm::vec2 SurfTrainPhases(glm::dvec2 point)
 {
-    const auto wrap = [](double v) {
-        return static_cast<float>(v - std::floor(v / (2.0 * std::numbers::pi)) * 2.0 * std::numbers::pi);
+    const auto phase = [&](const Train &t) {
+        const glm::dvec2 k(t.Wavevector());
+        const double v = glm::dot(point, k);
+        return static_cast<float>(v - 2.0 * std::numbers::pi * std::floor(v / (2.0 * std::numbers::pi)));
     };
-    return {wrap(center.x * kLongSet.x + center.y * kLongSet.y), wrap(center.x * kShortSet.x + center.y * kShortSet.y)};
+    return {phase(kTrains[0]), phase(kTrains[1])};
 }
 
 Shore::Shore(const scene_data::SurfMap *surf, const SceneLand *land, const std::vector<glm::vec3> *floor,
@@ -357,6 +398,10 @@ Shore::Shore(const scene_data::SurfMap *surf, const SceneLand *land, const std::
         }
         profile_ = surf->profile;
         sea_blend_ = surf->profile.sea_blend_percent * 0.01f;
+        // The breaker's face folds over where the shoreward push outruns the phase's fall across the band (push x
+        // steepest rise x 2 pi / spacing = 1); the push leans it at most about a third of the way there.
+        if (profile_.spacing > 0.0f)
+            fold_push_ = 0.35f * profile_.spacing / (kTwoPi * SteepestRise(std::max(profile_.steepness, 1.0f)));
     }
     const bool with_land = land && land->size > 0 && island;
     const bool with_floor = floor && floor->size() >= 3;
@@ -531,26 +576,24 @@ SurfBand Shore::Band(float x, float z) const
     if (!HasSurf())
         return {};
     const glm::vec2 offset(glm::dvec2(x, z) - surf_center_);
-    const glm::vec4 s = Grid(0, offset, surf_size_);
-    if (s.w <= 0.0001f)
+    const glm::vec4 texel = Grid(0, offset, surf_size_);
+    if (texel.w <= 1e-4f)
         return {};
-    const glm::vec3 plane = glm::vec3(s) / s.w;
-    const glm::vec2 inward(plane.y, plane.z);
-    const float inverse_width = glm::length(inward);
-    if (inverse_width < 0.00001f)
+    const glm::vec2 slope = glm::vec2(texel.y, texel.z) / texel.w;
+    const float per_metre = glm::length(slope);
+    if (per_metre < 1e-5f)
         return {};
-    const float fraction = plane.x - glm::dot(offset, inward);
-    const float travel = fraction / inverse_width;
-    const float sea =
-        sea_blend_ > 0.0f ? 1.0f - Smoothstep(1.0f - sea_blend_, 1.0f, fraction) : (fraction < 1.0f ? 1.0f : 0.0f);
-    return {travel, inward, s.w * Smoothstep(-1.5f, -0.1f, travel) * sea};
+    const float across = texel.x / texel.w - glm::dot(offset, slope);
+    const float metres = across / per_metre;
+    const float to_sea = sea_blend_ > 0.0f ? 1.0f - Smoothstep(1.0f - sea_blend_, 1.0f, across) : (across <= 1.0f);
+    return {metres, slope, texel.w * to_sea * Smoothstep(-1.5f, 0.0f, metres)};
 }
 
 float Shore::FftWeight(const SurfBand &band) const
 {
     const float depth = 8.0f * std::clamp(band.travel * glm::length(band.inward), 0.0f, 1.0f);
-    const float shallow = kFftMinimum + (1.0f - kFftMinimum) * Smoothstep(0.0f, std::max(full_depth_, 0.001f), depth);
-    return 1.0f + (shallow - 1.0f) * std::clamp(band.coverage, 0.0f, 1.0f);
+    const float shallow = glm::mix(kFftMinimum, 1.0f, Smoothstep(0.0f, std::max(full_depth_, 0.001f), depth));
+    return glm::mix(1.0f, shallow, std::clamp(band.coverage, 0.0f, 1.0f));
 }
 
 float Shore::WaveWeight(float x, float z) const
@@ -574,55 +617,52 @@ void Shore::Apply(float x, float z, double time, SurfacePoint &sum) const
     };
     const SurfBand band = Band(x, z);
     scale(sum, glm::vec3(FftWeight(band)));
-    if (band.coverage > 0.0001f && profile_.height > 0.0f)
+    if (band.coverage > 1e-4f && profile_.height > 0.0f)
     {
-        // The breaking waves, and their change along x and z
-        // through the phase.
-        const glm::vec2 dir = band.inward / std::max(glm::length(band.inward), 0.00001f);
+        const glm::vec2 shoreward = glm::normalize(band.inward);
         const glm::vec2 offset(glm::dvec2(x, z) - surf_center_);
-        const glm::vec2 shore = offset + dir * band.travel;
-        const glm::vec2 phase0 = SurfVariationPhase(surf_center_);
+        const glm::vec2 foot = offset + shoreward * band.travel;
         const float cycles = static_cast<float>(time) * profile_.speed / profile_.spacing;
-        const float long_arg = glm::dot(shore, kLongSet) + phase0.x + cycles * 0.57f;
-        const float short_arg = glm::dot(shore, kShortSet) + phase0.y - cycles * 0.81f;
-        const float long_set = std::sin(long_arg), short_set = std::sin(short_arg);
-        const float variation = profile_.variation;
-        const float phase =
-            kTwoPi * (band.travel / profile_.spacing + cycles) + variation * (1.6f * long_set + 0.9f * short_set);
-        const float envelope = 1.0f + (0.66f + 0.22f * long_set + 0.12f * short_set - 1.0f) * variation;
-        const float height = profile_.height * band.coverage * envelope;
-        const float base = std::sin(phase) + 0.22f * std::sin(2.0f * phase - 0.55f);
-        const float positive = std::max(base, 0.0f);
-        const float steep = profile_.steepness, horizontal = std::max(steep, 1.0f);
-        const float max_slope = 1.44f * horizontal * std::pow(1.22f, horizontal - 1.0f);
-        const float push = std::min(1.79f * height, 0.8f * profile_.spacing / (kTwoPi * max_slope));
-        const float forward = push * std::pow(positive, horizontal);
-        const float rise = (std::pow(positive, steep) + 0.32f * std::min(base, 0.0f)) * height;
-        const float d_base = std::cos(phase) + 0.44f * std::cos(2.0f * phase - 0.55f);
-        const float p = std::max(positive, 1e-6f);
-        const float d_rise =
-            base > 0.0f ? height * steep * std::pow(p, steep - 1.0f) * d_base : height * 0.32f * d_base;
-        const float d_forward = base > 0.0f ? push * horizontal * std::pow(p, horizontal - 1.0f) * d_base : 0.0f;
-        // The phase falls shoreward; the variation's sets move with the shore point across the band.
-        const auto across = [&](glm::vec2 k) { return k - dir * glm::dot(dir, k); };
-        const glm::vec2 d_phase =
-            -dir * (kTwoPi / profile_.spacing) +
-            variation * (1.6f * std::cos(long_arg) * across(kLongSet) + 0.9f * std::cos(short_arg) * across(kShortSet));
-        sum.offset += glm::vec3(dir.x * forward, rise, dir.y * forward);
-        const auto change = [&](float d) {
-            return glm::vec3(dir.x * d_forward * d, d_rise * d, dir.y * d_forward * d);
-        };
-        sum.along_x += change(d_phase.x);
-        sum.along_z += change(d_phase.y);
+        // The trains at the shore point: the phase's bend, the height's lull and the bend's change across the band.
+        const glm::vec2 start = SurfTrainPhases(surf_center_);
+        float bend = 0.0f, lull = kLullBase;
+        glm::vec2 bend_slope(0.0f);
+        for (int i = 0; i < 2; ++i)
+        {
+            const glm::vec2 k = kTrains[i].Wavevector();
+            const float arg = glm::dot(foot, k) + start[i] + cycles * kTrains[i].drift;
+            bend += kTrains[i].bend * std::sin(arg);
+            lull += kTrains[i].lull * std::sin(arg);
+            bend_slope += kTrains[i].bend * std::cos(arg) * (k - shoreward * glm::dot(shoreward, k));
+        }
+        const float amount = profile_.variation;
+        const float k = kTwoPi / profile_.spacing;
+        const glm::vec2 crest = CrestShape(k * band.travel + kTwoPi * cycles + amount * bend);
+        const float height = profile_.height * band.coverage * glm::mix(1.0f, lull, amount);
+        const float steep = profile_.steepness, lean = std::max(steep, 1.0f);
+        const float push = std::min(kPushPerHeight * height, fold_push_);
+        const float up = std::max(crest.x, 0.0f), up_safe = std::max(up, 1e-6f);
+        const float rise = height * (std::pow(up, steep) + kTrough * std::min(crest.x, 0.0f));
+        const float forward = push * std::pow(up, lean);
+        // Rise and push per radian of phase; the phase falls shoreward and bends with the trains.
+        const glm::vec2 per_phase =
+            crest.y * (crest.x > 0.0f ? glm::vec2(height * steep * std::pow(up_safe, steep - 1.0f),
+                                                  push * lean * std::pow(up_safe, lean - 1.0f))
+                                      : glm::vec2(kTrough * height, 0.0f));
+        const glm::vec2 phase_slope = amount * bend_slope - shoreward * k;
+        const glm::vec3 per_step(shoreward.x * per_phase.y, per_phase.x, shoreward.y * per_phase.y);
+        sum.offset += glm::vec3(shoreward.x * forward, rise, shoreward.y * forward);
+        sum.along_x += per_step * phase_slope.x;
+        sum.along_z += per_step * phase_slope.y;
     }
     if (calm_strips_)
     {
         const float weight = WaveWeight(x, z);
         if (weight > 0.0f)
         {
-            // Crests pushed from the seaward side stay out of the calm strip.
-            const float pushed = WaveWeight(x + sum.offset.x, z + sum.offset.z);
-            scale(sum, glm::vec3(pushed, 1.0f, pushed));
+            // Crests pushed in from the seaward side stay out of the strip.
+            const float held = WaveWeight(x + sum.offset.x, z + sum.offset.z);
+            scale(sum, glm::vec3(held, 1.0f, held));
         }
         scale(sum, glm::vec3(weight));
     }
@@ -635,7 +675,7 @@ void Shore::Registers(double origin_x, double origin_z, double time, float out[7
             out[r][i] = 0.0f;
     if (HasSurf())
     {
-        const glm::vec2 phase = SurfVariationPhase(surf_center_);
+        const glm::vec2 phase = SurfTrainPhases(surf_center_);
         out[0][0] = static_cast<float>(surf_center_.x - origin_x);
         out[0][1] = static_cast<float>(surf_center_.y - origin_z);
         out[0][2] = surf_size_;
@@ -651,6 +691,7 @@ void Shore::Registers(double origin_x, double origin_z, double time, float out[7
         out[3][0] = kFftMinimum;
         out[3][1] = full_depth_;
         out[3][2] = calm_strips_ ? 1.0f : 0.0f;
+        out[3][3] = fold_push_;
     }
     if (HasLand())
     {

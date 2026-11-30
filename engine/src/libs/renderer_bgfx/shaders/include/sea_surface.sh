@@ -206,30 +206,36 @@ vec2 seaFloorDepth(vec2 local, float level)
     return vec2(max(level - s.x / s.y, 0.0), smoothstep(0.0, 1.0, s.y));
 }
 
-// The band at `offset` from the grid's centre: travel, inward direction over the width, coverage (Shore::Band).
-vec4 seaSurfBand(vec2 offset)
+// The surf band at `offset` metres from the band grid's centre (Shore::Band): x metres seaward of the painted line, yz
+// the shoreward slope of the band's fraction (1 / width per metre), w how much of the band is there.
+vec4 seaSurfAt(vec2 offset)
 {
     if (u_vsc[11].z <= 0.0)
         return vec4_splat(0.0);
-    vec4 s = seaShoreGrid(0.0, offset);
-    if (s.w <= 0.0001)
+    vec4 texel = seaShoreGrid(0.0, offset);
+    if (texel.w <= 0.0001)
         return vec4_splat(0.0);
-    vec3 plane = s.xyz / s.w;
-    float inverseWidth = length(plane.yz);
-    if (inverseWidth < 0.00001)
+    vec2 slope = texel.yz / texel.w;
+    float perMetre = length(slope);
+    if (perMetre < 0.00001)
         return vec4_splat(0.0);
-    float fraction = plane.x - dot(offset, plane.yz);
-    float travel = fraction / inverseWidth;
-    float blend = u_vsc[11].w;
-    float sea = blend > 0.0 ? 1.0 - smoothstep(1.0 - blend, 1.0, fraction) : (fraction < 1.0 ? 1.0 : 0.0);
-    return vec4(travel, plane.yz, s.w * smoothstep(-1.5, -0.1, travel) * sea);
+    float across = texel.x / texel.w - dot(offset, slope); // 0 on the line, 1 at the band's seaward edge
+    float metres = across / perMetre;
+    float toSea = u_vsc[11].w > 0.0 ? 1.0 - smoothstep(1.0 - u_vsc[11].w, 1.0, across) : step(across, 1.0);
+    return vec4(metres, slope, texel.w * toSea * smoothstep(-1.5, 0.0, metres));
 }
 
-float seaShoreFftWeight(vec4 band)
+// The band's depth profile: 8 m at its seaward edge, 0 on the line.
+float seaSurfDepth(vec4 band)
 {
-    float depth = 8.0 * clamp(band.x * length(band.yz), 0.0, 1.0);
-    float shallow = u_vsc[14].x + (1.0 - u_vsc[14].x) * smoothstep(0.0, max(u_vsc[14].y, 0.001), depth);
-    return 1.0 + (shallow - 1.0) * clamp(band.w, 0.0, 1.0);
+    return 8.0 * clamp(band.x * length(band.yz), 0.0, 1.0);
+}
+
+// The FFT waves' share over the band (Shore::FftWeight): c14.x on the line, 1 where the profile reaches c14.y.
+float seaSurfFftShare(vec4 band)
+{
+    float shallow = mix(u_vsc[14].x, 1.0, smoothstep(0.0, max(u_vsc[14].y, 0.001), seaSurfDepth(band)));
+    return mix(1.0, shallow, clamp(band.w, 0.0, 1.0));
 }
 
 // 0 inside a calm strip, 1 elsewhere (Shore::WaveWeight).
@@ -240,32 +246,53 @@ float seaShoreWaveWeightAt(vec2 offset)
     vec4 strip = seaShoreGrid(1.0, offset);
     if (strip.w <= 0.0001)
         return 1.0;
-    float inland = dot(offset, strip.xy) + strip.z;
-    return 1.0 - smoothstep(0.0, 0.75, min(inland, strip.w - inland));
+    // Metres into the strip from its seaward edge and from its landward one: still from 0.75 m in.
+    vec2 inside = vec2(dot(offset, strip.xy) + strip.z, 0.0);
+    inside.y = strip.w - inside.x;
+    float still = smoothstep(0.0, 0.75, min(inside.x, inside.y));
+    return 1.0 - still;
+}
+
+// The breakers' slow variation (ocean_shore.cpp kTrains): two trains of long crests fixed to the world, each drifting
+// with the surf's clock, at the shore point `foot`. x the bend of the breakers' phase, y the lull of their height
+// (1: full), zw the bend's change per metre for a point moving across `shoreward` (the shore point does not move along it).
+#define SEA_TRAIN_A vec2(0.11324, 0.07638) // 2 pi / 46 m, heading 34 degrees
+#define SEA_TRAIN_B vec2(-0.09498, 0.19473) // 2 pi / 29 m, heading 116 degrees
+vec4 seaSurfVariation(vec2 foot, vec2 shoreward, float cycles)
+{
+    vec2 arg = vec2(dot(foot, SEA_TRAIN_A), dot(foot, SEA_TRAIN_B)) + u_vsc[13].zw + cycles * vec2(0.6, -0.75);
+    vec2 wave = sin(arg);
+    vec2 turn = cos(arg) * vec2(1.5, 1.0);
+    vec2 gradient = turn.x * SEA_TRAIN_A + turn.y * SEA_TRAIN_B;
+    float amount = u_vsc[13].y;
+    return vec4(amount * dot(wave, vec2(1.5, 1.0)), mix(1.0, 0.65 + dot(wave, vec2(0.2, 0.15)), amount),
+                amount * (gradient - shoreward * dot(shoreward, gradient)));
+}
+
+// The breaker's profile over one wave and its change with the phase (ocean_shore.cpp CrestShape): a first harmonic
+// with a lagging second one, a second-order Stokes shape whose shoreward face is the steeper.
+vec2 seaCrestShape(float phase)
+{
+    return vec2(sin(phase) + 0.2 * sin(2.0 * phase - 0.6), cos(phase) + 0.4 * cos(2.0 * phase - 0.6));
 }
 
 // What the pixel shader's surf foam reads at `local` (fs_port_sea2.sc seaShoreFoam): `band` x the band's profile depth
-// (metres), y its coverage, zw the shoreward direction; `wave` x the breaking waves' phase without the clock's whole
-// turns (the pixel shader adds them, 2 pi speed / spacing per second), y their envelope, zw the point in metres from
-// the surf map's centre (the foam patterns' place: steady while the mesh's origin moves). Zero outside a band.
-void seaShoreFoamInputs(vec2 local, out vec4 band, out vec4 wave)
+// (metres), y its coverage, zw the shoreward direction; `wave` x the breakers' phase without the clock's whole turns
+// (the pixel shader adds them, 2 pi speed / spacing per second), y their lull, zw the point in metres from the surf
+// map's centre (the foam patterns' place: steady while the mesh's origin moves). Zero outside a band.
+void seaBreakerInputs(vec2 local, out vec4 band, out vec4 wave)
 {
     band = vec4_splat(0.0);
     wave = vec4_splat(0.0);
     vec2 fromCentre = local - u_vsc[11].xy;
-    vec4 b = seaSurfBand(fromCentre);
+    vec4 surf = seaSurfAt(fromCentre);
     vec4 profile = u_vsc[12];
-    if (b.w <= 0.0001 || profile.x <= 0.0)
+    if (surf.w <= 0.0001 || profile.x <= 0.0)
         return;
-    vec2 dir = b.yz / max(length(b.yz), 0.00001);
-    vec2 foot = fromCentre + dir * b.x;
-    float cycles = u_vsc[13].x * profile.z / profile.y;
-    float longSet = sin(dot(foot, vec2(0.109, 0.063)) + u_vsc[13].z + cycles * 0.57);
-    float shortSet = sin(dot(foot, vec2(-0.072, 0.185)) + u_vsc[13].w - cycles * 0.81);
-    float variation = u_vsc[13].y;
-    band = vec4(8.0 * clamp(b.x * length(b.yz), 0.0, 1.0), b.w, dir);
-    wave = vec4(SEA_TWO_PI * b.x / profile.y + variation * (1.6 * longSet + 0.9 * shortSet),
-                1.0 + (0.66 + 0.22 * longSet + 0.12 * shortSet - 1.0) * variation, fromCentre);
+    vec2 shoreward = normalize(surf.yz);
+    vec4 variation = seaSurfVariation(fromCentre + shoreward * surf.x, shoreward, u_vsc[13].x * profile.z / profile.y);
+    band = vec4(seaSurfDepth(surf), surf.w, shoreward);
+    wave = vec4(SEA_TWO_PI * surf.x / profile.y + variation.x, variation.y, fromCentre);
 }
 
 // The weights alone, where the vertex is not displaced here (beyond the reach, the CPU's vertices).
@@ -273,55 +300,45 @@ void seaShoreWeights(vec2 local, inout vec4 shore)
 {
     vec2 offset = local - u_vsc[11].xy;
     shore.y = seaShoreWaveWeightAt(offset);
-    shore.x = seaShoreFftWeight(seaSurfBand(offset)) * shore.y;
+    shore.x = seaSurfFftShare(seaSurfAt(offset)) * shore.y;
 }
 
-// The FFT displacement at the still point `local` turned into the surface near the shore (Shore::Apply).
-void seaShoreApply(vec2 local, inout vec3 offset, inout vec3 alongX, inout vec3 alongZ, inout vec4 shore)
+// The FFT displacement at the still point `local` turned into the surface near the shore (Shore::Apply): the FFT
+// share over the band, the breakers added (their slope into shore.zw), the calm strips stilled.
+void seaSurfDisplace(vec2 local, inout vec3 offset, inout vec3 alongX, inout vec3 alongZ, inout vec4 shore)
 {
     vec2 fromCentre = local - u_vsc[11].xy;
-    vec4 band = seaSurfBand(fromCentre);
-    float fft = seaShoreFftWeight(band);
-    offset *= fft;
-    alongX *= fft;
-    alongZ *= fft;
-    vec4 profile = u_vsc[12];
-    if (band.w > 0.0001 && profile.x > 0.0)
+    vec4 surf = seaSurfAt(fromCentre);
+    float share = seaSurfFftShare(surf);
+    offset *= share;
+    alongX *= share;
+    alongZ *= share;
+    vec4 profile = u_vsc[12]; // height, spacing, speed, steepness
+    if (surf.w > 0.0001 && profile.x > 0.0)
     {
-        vec2 dir = band.yz / max(length(band.yz), 0.00001);
-        vec2 foot = fromCentre + dir * band.x;
+        vec2 shoreward = normalize(surf.yz);
         float cycles = u_vsc[13].x * profile.z / profile.y;
-        float longArg = dot(foot, vec2(0.109, 0.063)) + u_vsc[13].z + cycles * 0.57;
-        float shortArg = dot(foot, vec2(-0.072, 0.185)) + u_vsc[13].w - cycles * 0.81;
-        float longSet = sin(longArg);
-        float shortSet = sin(shortArg);
-        float variation = u_vsc[13].y;
-        float phase = SEA_TWO_PI * (band.x / profile.y + cycles) + variation * (1.6 * longSet + 0.9 * shortSet);
-        float envelope = 1.0 + (0.66 + 0.22 * longSet + 0.12 * shortSet - 1.0) * variation;
-        float height = profile.x * band.w * envelope;
-        float base = sin(phase) + 0.22 * sin(2.0 * phase - 0.55);
-        float positive = max(base, 0.0);
-        float steep = profile.w;
-        float horizontal = max(steep, 1.0);
-        float maxSlope = 1.44 * horizontal * pow(1.22, horizontal - 1.0);
-        float push = min(1.79 * height, 0.8 * profile.y / (SEA_TWO_PI * maxSlope));
-        float forward = push * pow(positive, horizontal);
-        float rise = (pow(positive, steep) + 0.32 * min(base, 0.0)) * height;
-        float dBase = cos(phase) + 0.44 * cos(2.0 * phase - 0.55);
-        float p = max(positive, 1e-6);
-        float dRise = base > 0.0 ? height * steep * pow(p, steep - 1.0) * dBase : height * 0.32 * dBase;
-        float dForward = base > 0.0 ? push * horizontal * pow(p, horizontal - 1.0) * dBase : 0.0;
-        vec2 kLong = vec2(0.109, 0.063);
-        vec2 kShort = vec2(-0.072, 0.185);
-        vec2 dPhase = -dir * (SEA_TWO_PI / profile.y) +
-                      variation * (1.6 * cos(longArg) * (kLong - dir * dot(dir, kLong)) +
-                                   0.9 * cos(shortArg) * (kShort - dir * dot(dir, kShort)));
-        offset += vec3(dir.x * forward, rise, dir.y * forward);
-        vec3 surfX = vec3(dir.x * dForward * dPhase.x, dRise * dPhase.x, dir.y * dForward * dPhase.x);
-        vec3 surfZ = vec3(dir.x * dForward * dPhase.y, dRise * dPhase.y, dir.y * dForward * dPhase.y);
-        alongX += surfX;
-        alongZ += surfZ;
-        shore.zw = vec2(surfX.y / max(1.0 + surfX.x, 0.25), surfZ.y / max(1.0 + surfZ.z, 0.25));
+        vec4 variation = seaSurfVariation(fromCentre + shoreward * surf.x, shoreward, cycles);
+        float k = SEA_TWO_PI / profile.y;
+        vec2 crest = seaCrestShape(k * surf.x + SEA_TWO_PI * cycles + variation.x);
+        float height = profile.x * surf.w * variation.y;
+        float lean = max(profile.w, 1.0);
+        float push = min(1.8 * height, u_vsc[14].w);
+        float up = max(crest.x, 0.0);
+        float rise = height * (pow(up, profile.w) + 0.3 * min(crest.x, 0.0));
+        float forward = push * pow(up, lean);
+        // Their change with the phase; the phase falls shoreward.
+        vec2 perPhase = crest.x > 0.0 ? vec2(height * profile.w * pow(max(up, 1e-6), profile.w - 1.0),
+                                             push * lean * pow(max(up, 1e-6), lean - 1.0))
+                                      : vec2(0.3 * height, 0.0);
+        perPhase *= crest.y;
+        vec2 phaseSlope = variation.zw - shoreward * k;
+        offset += vec3(shoreward.x * forward, rise, shoreward.y * forward);
+        vec3 perStep = vec3(shoreward.x * perPhase.y, perPhase.x, shoreward.y * perPhase.y);
+        alongX += perStep * phaseSlope.x;
+        alongZ += perStep * phaseSlope.y;
+        shore.zw = vec2(perStep.y * phaseSlope.x / max(1.0 + perStep.x * phaseSlope.x, 0.25),
+                        perStep.y * phaseSlope.y / max(1.0 + perStep.z * phaseSlope.y, 0.25));
     }
     float weight = 1.0;
     if (u_vsc[14].z > 0.0)
@@ -329,17 +346,18 @@ void seaShoreApply(vec2 local, inout vec3 offset, inout vec3 alongX, inout vec3 
         weight = seaShoreWaveWeightAt(fromCentre);
         if (weight > 0.0)
         {
-            float pushed = seaShoreWaveWeightAt(fromCentre + offset.xz);
-            vec3 k = vec3(pushed, 1.0, pushed);
-            offset *= k;
-            alongX *= k;
-            alongZ *= k;
+            // Crests pushed in from the seaward side stay out of the strip.
+            float held = seaShoreWaveWeightAt(fromCentre + offset.xz);
+            vec3 k3 = vec3(held, 1.0, held);
+            offset *= k3;
+            alongX *= k3;
+            alongZ *= k3;
         }
         offset *= weight;
         alongX *= weight;
         alongZ *= weight;
     }
-    shore = vec4(fft * weight, weight, shore.zw * weight);
+    shore = vec4(share * weight, weight, shore.zw * weight);
 }
 #else
 #define SEA_SHORE_PARAM
@@ -373,7 +391,7 @@ vec3 seaField(vec2 local, int first, out vec3 normal, out float foam, out vec4 c
         seaCascade(local, mainCascade, offset, alongX, alongZ, foam);
     seaCascade(local, u_vsc[first + 2], offset, alongX, alongZ, foam);
 #ifdef SEA_SHORE
-    seaShoreApply(local, offset, alongX, alongZ, shore);
+    seaSurfDisplace(local, offset, alongX, alongZ, shore);
 #endif
     normal = normalize(cross(vec3(alongZ.x, alongZ.y, 1.0 + alongZ.z), vec3(1.0 + alongX.x, alongX.y, alongX.z)));
     return offset;

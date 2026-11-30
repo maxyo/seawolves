@@ -88,6 +88,7 @@ class Shore
     float surf_size_ = 0.0f;
     scene_data::SurfProfile profile_{};
     float sea_blend_ = 0.0f, full_depth_ = 0.0f;
+    float fold_push_ = 0.0f; // the breakers' greatest shoreward push that keeps their face from folding (metres)
     bool calm_strips_ = false;
     // land: the grid's corner and texel side (metres; 0 none), the curve
     glm::dvec2 land_origin_{0.0};
@@ -98,7 +99,7 @@ class Shore
     float floor_texel_ = 0.0f;
 };
 
-// The phase offsets of the breaking waves' slow variation at a band grid's centre (the variation follows the world
-// position; the shader reads offsets from the centre): dot(centre, k) of its two sets, wrapped.
-glm::vec2 SurfVariationPhase(glm::dvec2 center);
+// The phases of the breakers' two variation trains at `point` (wrapped): the trains are fixed to the world, the shader
+// measures from the band grid's centre.
+glm::vec2 SurfTrainPhases(glm::dvec2 point);
 } // namespace storm::sea::ocean

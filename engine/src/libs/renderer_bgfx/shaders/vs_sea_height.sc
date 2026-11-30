@@ -42,5 +42,5 @@ void main()
     // the sea's waves run on undamped: taken, they wet every surface up to their crests.
     // y: the field's coverage, decided on per pixel (a vertex's no-water height interpolated would cut the edge in saw
     // teeth).
-    v_texcoord0 = vec4(height, seaSurfBand(target - u_vsc[7].xy - u_vsc[11].xy).w, 0.0, 1.0);
+    v_texcoord0 = vec4(height, seaSurfAt(target - u_vsc[7].xy - u_vsc[11].xy).w, 0.0, 1.0);
 }

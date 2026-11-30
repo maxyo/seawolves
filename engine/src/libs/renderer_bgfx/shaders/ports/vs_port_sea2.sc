@@ -25,7 +25,7 @@ void main()
     pos.y += seaShipWake(pos.xz).w;
     vec4 clip = vec4(dot(pos, u_vsc[18]), dot(pos, u_vsc[19]), dot(pos, u_vsc[20]), dot(pos, u_vsc[21]));
 
-    // The shore's share of the FFT slopes and the calm strips' weight (sea_surface.sh seaShoreApply).
+    // The shore's share of the FFT slopes and the calm strips' weight (sea_surface.sh seaSurfDisplace).
     v_texcoord0 = vec4(still, shore.xy);
     v_texcoord1 = vec4(u_vsc[22].xyz - pos.xyz, shore.z); // towards the eye; the breaking waves' slope
     v_texcoord2 = coordinates;                         // the main cascade's sample coordinates (sea_surface.sh)
@@ -33,9 +33,9 @@ void main()
     // The water's depth over the sea floor and its map's coverage (the water's colour); the sea's own position, for
     // the wakes (sea_wakes.sh).
     v_texcoord4 = vec4(seaFloorDepth(pos.xz - u_vsc[7].xy, pos.y), pos.xz);
-    // The surf's foam (sea_surface.sh seaShoreFoamInputs) at the still point.
+    // The surf's foam (sea_surface.sh seaBreakerInputs) at the still point.
     vec4 foamBand, foamWave;
-    seaShoreFoamInputs(still, foamBand, foamWave);
+    seaBreakerInputs(still, foamBand, foamWave);
     v_position = foamBand;
     v_normal = foamWave;
     // The fog: the scene's height fog as the land takes it (the effects' aerial fog: the distance and the height above
