@@ -69,12 +69,21 @@ The fonts, icons and pictures of the application are listed in [../../NOTICE](..
 FreeType: portions of this software are copyright © 2026 The FreeType Project (https://freetype.org). All rights
 reserved.
 
+## In the Linux package
+
+The release's `seawolves-<version>-linux-x86_64.tar.gz` (`tools/desktop/linux_package.py`) carries the desktop engine,
+which is built of the same code as `libengine.so`, with every text of [licenses/](licenses), the build's
+`engine-licenses` and FFmpeg's `configure.txt` under `licenses/`. Beyond the APK's libraries it ships:
+
+| Name | Pin | Licence | Where | Licence text in the package |
+| --- | --- | --- | --- | --- |
+| mimalloc | 2.1.7, pin `mimalloc` | MIT | fetched: `cmake/host.cmake`; `lib/libmimalloc.so.2` | `mimalloc-LICENSE` |
+
 ## Development and test builds only
 
 | Name | Pin | Licence | Where | Use |
 | --- | --- | --- | --- | --- |
 | Tracy profiler client | 0.14.1, pin `tracy` | BSD-3-Clause | fetched: `cmake/tracy.cmake` | `-DSTORM_TRACY=ON` development builds; a debug APK built with it packages `Tracy-BSD-3-Clause.txt`, release APKs never contain it |
-| mimalloc | 2.0.3, pin `mimalloc` | MIT | fetched: `cmake/host.cmake` | the Linux host engine only |
 | Catch2 | 2.13.7, pin `catch2` | BSL-1.0 | fetched: `cmake/engine_dependencies.cmake` | host unit tests |
 | bgfx.cmake | pin `bgfx-cmake` | BSD-2-Clause | fetched: `src/libs/renderer_bgfx/cmake/bgfx_fetch.cmake` | the CMake build of bgfx, bx and bimg; bgfx's shader compiler (`shaderc`, with its bundled glslang, SPIRV-Tools and SPIRV-Cross) runs on the build host |
 | pnnx, PyTorch, spandrel, ONNX and their Python dependencies | `src/libs/relief/model/requirements-ncnn.txt`, `upscale-requirements.txt` | their own (BSD-3-Clause, MIT, Apache-2.0) | fetched with pip | converting the PBRify models on the build host |
@@ -83,6 +92,6 @@ reserved.
 | lunasvg, with plutovg inside | 3.5.0, pin `lunasvg` | MIT | fetched: `src/libs/ui/CMakeLists.txt` (the stand-alone host build) | rasterising the UI pack's icon atlas (`storm_ui_icon_bake`) and writing captures' PNGs (`storm_ui_shot`) |
 | google-java-format | 1.28.0 | Apache-2.0 | fetched: `app/tools/android/java_format.py` | formatting the Java sources |
 | AOSP org.json (`com.vaadin.external.google:android-json`) | 0.0.20131108.vaadin1 | Apache-2.0 | fetched: `app/tests/java_check.py` | Android's own `org.json` on the classpath of the app's Java host checks; never packaged |
-| the host's SDL2 and zlib | the distribution's | Zlib | system packages (`cmake/host.cmake`) | the Linux host engine; zlib also the audio import tool |
+| the host's SDL2, zlib and libffi | the distribution's | Zlib, MIT | system packages (`cmake/host.cmake`) | the Linux host engine, also the Linux release package (not packaged: `tools/desktop/linux_package.py` SYSTEM); zlib also the audio import tool |
 | libogg | 1.3.6, pin `libogg` | BSD-3-Clause | fetched: `tools/audio-import/cmake/xiph.cmake` | the audio import tool (`tools/audio-import`) and its checks; never packaged |
 | libvorbis (with vorbisenc) | 1.3.7, pin `libvorbis` | BSD-3-Clause | fetched: `tools/audio-import/cmake/xiph.cmake` | the audio import tool and its checks; its encoder's setup headers are the engine's Vorbis setup table (next table) |

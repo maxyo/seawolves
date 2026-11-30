@@ -18,6 +18,11 @@ set(MI_BUILD_STATIC OFF CACHE BOOL "" FORCE)
 set(MI_BUILD_OBJECT OFF CACHE BOOL "" FORCE)
 set(MI_OVERRIDE OFF CACHE BOOL "" FORCE)
 add_subdirectory("${storm_mimalloc_SOURCE_DIR}" "${CMAKE_BINARY_DIR}/mimalloc" EXCLUDE_FROM_ALL)
+# mimalloc links libatomic wherever the linker finds it and uses none of it on x86-64; as needed, the library does
+# not name it, and the desktop package needs no libatomic on the player's system.
+target_link_options(mimalloc PRIVATE -Wl,--as-needed)
+# The desktop package ships libmimalloc (tools/desktop/linux_package.py) with the licences in engine-licenses.
+configure_file("${storm_mimalloc_SOURCE_DIR}/LICENSE" "${storm_licenses}/mimalloc-LICENSE" COPYONLY)
 add_library(zlib INTERFACE)
 target_link_libraries(zlib INTERFACE z)
 include(ffmpeg)

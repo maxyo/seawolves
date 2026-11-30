@@ -66,6 +66,9 @@ The whole engine on the Linux host uses the same pinned sources as Android plus 
 build installs the layers the engine lays over the game beside the executable (below); `-DSTORM_SCRIPT_PATCHES=DIR`
 names the application's `script-patches` folder (default: the repository's `app/script-patches`). Run it with
 `<build>/engine --game <game folder>`.
+The players' Linux package is made by `tools/desktop/linux_package.py` (the release workflow runs it in an old
+distribution's container, `app/tools/android/RELEASE.md`); its docstring says what the archive holds and which
+system libraries and versions it needs.
 
 **A refused load on the desktop.** A save that cannot be loaded (damaged, cut, or written by another engine) is
 refused before the running game is torn down; the reason is in the log (`LOAD FAILED`) and a message box tells the

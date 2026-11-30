@@ -1,0 +1,38 @@
+Seawolves {version} for Linux x86-64
+=====================================
+
+Seawolves runs «Корсары: Каждому своё» (Sea Dogs: To Each His Own) 1.7.3 and Caribbean Legend 2.0 from your own
+copy of the game. No game files are included. https://github.com/maxyo/seawolves
+
+Start
+  ./seawolves --game /path/to/the/game
+The game folder is the one that holds engine.ini, PROGRAM and RESOURCE. It is only read. Seawolves remembers it:
+later a plain ./seawolves starts the same game; --game picks another.
+
+Needs
+  glibc {glibc} or newer (Ubuntu 22.04, Debian 12, Fedora 35, SteamOS 3 or newer), a graphics driver with Vulkan 1.1
+  or OpenGL ES 3.0, and these system libraries (on Debian and Ubuntu: libsdl2-2.0-0 libopengl0 libegl1 libgles2
+  libsm6 libffi8): SDL2, the GL dispatch libraries (libOpenGL, libGLX, libEGL, libGLESv2), X11 (libX11, libXext,
+  libSM, libICE), zlib and libffi. When one is missing the start says which.
+
+Where your files go
+  saves                ~/.local/share/seawolves/<game>/saves
+  settings, engine.ini ~/.config/seawolves/<game>
+  logs                 ~/.local/state/seawolves/logs
+  caches               ~/.cache/seawolves
+Graphics options are kept in that engine.ini. Texture generation (normal maps, parallax, x2 textures) is off; to use
+it, add a line relief_models=<this folder>/relief_models to that engine.ini and turn the option on.
+
+Licences: LICENSE and NOTICE (Seawolves, GPL-3.0), licenses/ (the libraries and models built in).
+
+---
+
+Seawolves {version} для Linux x86-64
+
+Запускает «Корсары: Каждому своё» 1.7.3 и Caribbean Legend 2.0 из вашей копии игры; файлов игры в архиве нет.
+
+Запуск: ./seawolves --game /путь/к/игре (папка с engine.ini, PROGRAM и RESOURCE; она только читается). Дальше
+достаточно ./seawolves. Нужны glibc {glibc} или новее, драйвер с Vulkan 1.1 или OpenGL ES 3.0 и системные
+библиотеки выше (в Debian и Ubuntu: libsdl2-2.0-0 libopengl0 libegl1 libgles2 libsm6 libffi8).
+Сохранения — в ~/.local/share/seawolves, настройки и engine.ini — в ~/.config/seawolves, журналы — в
+~/.local/state/seawolves/logs.
