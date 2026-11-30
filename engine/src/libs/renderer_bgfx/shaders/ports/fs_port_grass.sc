@@ -20,6 +20,8 @@ void main()
 {
     vec4 albedo = texture2D(s_tex0, v_texcoord0.xy);
     albedo.a *= v_color0.a; // the blade's level-of-detail fade (vs_port_grass oD0.w)
+    // Their grass is cut at 180/255 and not blended; the technique's alpha test (ref 80) and blend then see 0 or 1.
+    albedo.a = albedo.a >= 180.0 / 255.0 ? 1.0 : 0.0;
     vec3 P = v_position.xyz;
     vec3 N = normalize(v_normal.xyz);
     vec3 L = u_fxLight[0].xyz;

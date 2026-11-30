@@ -342,7 +342,8 @@ once each.
   (`shim::ShaderPort::lit_vertex` / `lit_fragment`, `Lighting::prepare_port`; `vs_port_grass_lit.sc`, `fs_port_grass.sc`)
   instead of the grass technique's fixed-function stages: lit as Caribbean Legend lights its grass cards, the albedo
   times the sun on the clump's normal (the up tilted 0.3 towards the card's normal) with the sun's shadow, plus the
-  scene's sky and ground fill on it, times the exposure, encoded and fogged as the materials are. The presets without
+  scene's sky and ground fill on it, times the exposure, encoded and fogged as the materials are. The blade's alpha is cut at 180/255 and
+  not blended (theirs; the technique's 80 and its blend stay for the fixed-function stages). The presets without
   the sun's maps take `fs_port_grass` (no shadow), the others `fs_port_grass_shadow`.
 - Rain: with the wet surfaces (`Settings::wet_surfaces`) an outdoor material's roughness where the rain reaches
   (`ffWetAt`, as the wet surfaces above) is multiplied by Caribbean Legend's weather roughness, (2 - wetness) / 2 of
