@@ -278,8 +278,8 @@ once each.
   volume of the ground draws, still or not, in pre-game view 7 when the camera leaves its middle: 0.17-0.19 ms of GPU
   a bake on a desktop RTX 5070 Ti, Vulkan, all in one frame every 12 m walked, a spike «Средняя» does without): the
   distance is the height above the ground under the pixel, a
-  steep side is unfolded onto the ground as theirs. The colour is the ground's as drawn, times its own stage 1: theirs
-  reads the ground's layers without it, and Basse-Terre's ground, whose stage 1 halves it, would give every foot twice
+  steep side is unfolded onto the ground. The colour is the ground's as drawn, times its own stage 1: the
+  game's own ground colour omits it, and Basse-Terre's ground, whose stage 1 halves it, would give every foot twice
   the ground's brightness. Not taken: a cliff's side (only the top is seen from above), a
   ground under another one (a roof over a rock's foot), the ground's normal maps (coarser than a clip texel). Families
   `pbr_terrain`, `pbr_terrain_lamps` (block TERRAIN, the clip at unit 13): plain static materials only; a layered or
@@ -297,7 +297,7 @@ once each.
   to 1.08 m, the game's highest surf profile height plus its contact edge, 7 cm apart: the band above the waterline
   goes from wet to dry within 15 cm), one per channel of eight RGBA16F array layers (four of the darkening, four of
   the film), rises where the water reaches each height (the still level's under the land, none beyond the place's
-  shore field, as theirs) and dries over the game's
+  shore field) and dries over the game's
   times, into one of two arrays in turn (two views of their own ahead of the scene) once the frames' game seconds add
   up to a step a half float dries by. The outdoor material families read the last one at unit 8 (`s_fxSurfaceData`,
   `Lighting::bind_surface_data`; u_fxPbr[8]) between the two heights nearest the pixel, on a cubic B-spline of its

@@ -70,7 +70,7 @@ enum class NumberModel : uint8_t
 enum class StateModel : uint8_t
 {
     Storm,    // attributes hold text only; handlers and posted events are not part of a save
-    HighSeas, // Caribbean Legend's engine: `:=` makes an attribute hold a script value; a save keeps the handlers
+    HighSeas, // Caribbean Legend: `:=` makes an attribute hold a script value; a save keeps the handlers
               // and the posted events
 };
 
@@ -88,11 +88,11 @@ struct GameProfileFacts
     // The renderer makes normal, gloss and height maps and the neural x2 textures from the game's textures. A game that
     // ships its own maps gets none of them, not even for its models without maps, and no «Обработка текстур» settings.
     bool generates_texture_maps;
-    // The game camera keeps the vertical angle of a 16:9 picture on every window shape (Caribbean Legend's engine);
+    // The game camera keeps the vertical angle of a 16:9 picture on every window shape (Caribbean Legend);
     // otherwise the horizontal angle (renderer/src/projection.hpp).
     bool camera_keeps_vertical_angle;
     NumberModel number_model;
-    // strlen, strcut, findSubStr, text[a .. b] and text[i] count UTF-8 characters (Caribbean Legend's engine; its
+    // strlen, strcut, findSubStr, text[a .. b] and text[i] count UTF-8 characters (Caribbean Legend; its
     // findSubStr also ignores the case of Latin and Cyrillic letters); otherwise bytes. GetSymbol and @ count
     // characters for every game.
     bool text_positions_in_characters;

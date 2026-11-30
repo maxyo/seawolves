@@ -60,7 +60,7 @@ class PostChain
             float intensity = 0.0f, threshold = 1.0f, soft_threshold = 1.0f;
         };
         std::optional<GameBloom> game_bloom;
-        // A game's own shafts of the sun or moon (its engine's technique, with `aces` and the scene's depth): the
+        // A game's own shafts of the sun or moon (the game's technique, with `aces` and the scene's depth): the
         // light in view space (D3D's, +z ahead) and up, the scene's projection terms, and its settings.
         struct GameShafts
         {
@@ -89,7 +89,7 @@ class PostChain
         } wobble;
     };
     static constexpr int kLutSlicesPerFrame = 2;
-    static constexpr float kGameBloomShare = 0.04f; // Caribbean Legend's bloom.frag
+    static constexpr float kGameBloomShare = 0.04f; // the share of the scene Caribbean Legend adds as bloom
 
     PostChain() = default;
     ~PostChain();

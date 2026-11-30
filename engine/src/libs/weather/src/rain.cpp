@@ -205,7 +205,7 @@ void RAIN::Execute(uint32_t Delta_Time)
 
 void RAIN::PlayRainEffect()
 {
-    // Caribbean Legend's scripts give the rain no drops: its engine plays the effect table's "rain_cl" at the eye
+    // Caribbean Legend's scripts give the rain no drops: the game plays the effect table's "rain_cl" at the eye
     // while the weather's hour rains outdoors and the scripts show the rain.
     constexpr const char *kRainEffect = "rain_cl";
     if (dwNumDrops != 0)

@@ -596,7 +596,7 @@ void LocationCamera::SetViewMode(const std::string &mode)
 }
 
 // The follow view's targets: the aim view takes locCamera.AimingMusket /
-// AimingPistol (the original's compiled values when absent), any other view the scripts' offsetX/Y/Z (none: the head
+// AimingPistol (fixed values when absent), any other view the scripts' offsetX/Y/Z (none: the head
 // pivot of older games). The offset eases at DeltaOffset metres per second (three times that into and out of the aim
 // view); walls shorten it at once and give it back slowly.
 void LocationCamera::UpdateFollowView(float dltTime)

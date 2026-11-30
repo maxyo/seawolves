@@ -9,7 +9,7 @@ namespace storm::location
 {
 namespace
 {
-// The numbers below are Caribbean Legend's engine's.
+// The numbers below are Caribbean Legend's.
 constexpr int kRetries = 2;               // finer searches after a failed one
 constexpr float kGoalReach = 0.75f;       // a cell this near the goal ends the search if the goal is straight ahead
 constexpr float kLevelTolerance = 0.1f;   // a leg ends on the goal's floor, not one above or below
@@ -88,7 +88,7 @@ void Route::Plan(const RouteWorld &world, const RoutePoint &at, const RoutePoint
 
 // Takes the patch's path leg by leg while the legs are clear; at a leg a prop cuts, searches the grid from there to
 // the next point of the patch's path the character fits on, and goes on from that point when the search reaches it.
-// Caribbean Legend's engine searches from the start to the goal as soon as one leg is cut; searching round each cut
+// Caribbean Legend searches from the start to the goal as soon as one leg is cut; searching round each cut
 // alone finds the same detours for a fraction of the work.
 void Route::FollowPatch(const RouteWorld &world)
 {
@@ -308,7 +308,7 @@ RouteAnswer Route::Next(const RouteWorld &world, const RoutePoint &at, const Rou
     }
     if (state_ != State::Searching)
         return RouteAnswer::Failed;
-    // Caribbean Legend's engine has the character stand while it searches; walking the legs already clear (towards
+    // Caribbean Legend has the character stand while it searches; walking the legs already clear (towards
     // the cut being searched round) keeps it from standing for the many frames a long search takes on a phone.
     // At the cut itself it waits for the search.
     constexpr float kAtCut = 0.05f;

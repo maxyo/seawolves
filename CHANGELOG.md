@@ -536,7 +536,7 @@
   darken with them. The stars are made anew (the game's star catalogue and planets are no longer drawn), and the sun and the
   moon are discs of the sky with the game's own pictures (the moon in its phase by the date).
 - Caribbean Legend: the sky's clouds are the game's own three cloud texture layers (rain clouds, the main clouds,
-  cirrus), lit and slowly turning as its engine draws them; the camera's exposure and grade come from its periods of
+  cirrus), lit and slowly turning as the game draws them; the camera's exposure and grade come from its periods of
   the day, and the scene's fill light from the drawn sky without its clouds, so the night is no longer nearly black.
 - Caribbean Legend: a storm at sea is lit by the storm's own preset (the game has no sea variant of it): the sky and
   the sea in a storm are grey and dark, not in the clear weather's sunset colours.
@@ -545,7 +545,7 @@
   takes the scene's light as everything else does: at night it no longer glows yellow-green in the jungle (in To Each
   His Own night grass is darker too and takes the colour of its surroundings).
 - Caribbean Legend: at a rainy hour the sun's and the moon's light on the scene, on the clouds and on the discs comes
-  from the game's rain preset, as in its engine: a rainy day is overcast, with dimmer, flatter light and faint
+  from the game's rain preset, as in the game: a rainy day is overcast, with dimmer, flatter light and faint
   shadows.
 - In «Каждому своё» the sun's shadows now follow the hour's own light direction, as the game's weather sets it.
 - Under rain clouds the sun has no glow, and in «Каждому своё» it casts no shadows either.
@@ -554,17 +554,17 @@
   lightning bolts lights the clouds and everything around for a moment at night; by day its own glow is the flash.
 - Caribbean Legend: while the hour rains and the scripts show the rain, the game's own rain effect falls around the
   camera.
-- Wetness after a rain is one for every game and is computed as Caribbean Legend's engine computes it: in the rain the
+- Wetness after a rain is one for every game and is computed as Caribbean Legend computes it: in the rain the
   street is wet by the rain's strength, and after it dries over about three game hours (a third per hour) instead of
   four minutes. In «Каждому своё» the street stays wet after leaving a tavern or a house too. On «Средняя» and
   «Высокая» Caribbean Legend's materials under the open sky get smoother in and after the rain (roughness down to
-  half), as in its engine.
+  half), as in the game.
 - Puddles are one for every game, as in Caribbean Legend: they grow with the wetness from the deepest places, a dark
   wet rim lies around the water, the water is near black and smooth, and in the rain the drops' rings spread on it.
   Caribbean Legend: the game's own puddles (Bridgetown, Guadeloupe) no longer lie as dark patches in dry weather;
   they show only when it is wet. In «Каждому своё» on «Высокая» puddles still gather in the relief's hollows, with
   the same look.
-- The wind is one for every game: its direction, strength and gusts (in the rain, as in Caribbean Legend's engine)
+- The wind is one for every game: its direction, strength and gusts (in the rain, as in Caribbean Legend)
   come from the weather. Caribbean Legend: the palms, trees, shrubs and awnings the game marks sway in the wind; in a
   strong wind the palms lean and swing faster, the leaves flutter, the awnings' edges ripple. In «Каждому своё» the
   grass takes the same wind. A game without such marks has the option «Качание растений (догадка)» (Plant sway, a

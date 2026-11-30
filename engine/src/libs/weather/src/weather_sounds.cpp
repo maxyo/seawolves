@@ -6,7 +6,7 @@ namespace storm::weather
 {
 namespace
 {
-// Caribbean Legend's engine maps the wind of 7..18 m/s onto WindSpeed 0..1 and starts thunder above this rain.
+// Caribbean Legend maps the wind of 7..18 m/s onto WindSpeed 0..1 and starts thunder above this rain.
 constexpr float kWindFloor = 7.0f, kWindSpan = 11.0f, kThunderRain = 0.76f;
 } // namespace
 

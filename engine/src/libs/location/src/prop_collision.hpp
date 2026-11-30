@@ -12,7 +12,7 @@ namespace storm::location
 {
 
 // The props a location placed (object containers), as world-space collision triangles, and a character's vertical
-// cylinder moved against them as Caribbean Legend's engine does: only the part of a prop between the feet (plus a
+// cylinder moved against them as Caribbean Legend does: only the part of a prop between the feet (plus a
 // step) and the head blocks, tested on the ground plane.
 using PropTriangle = std::array<glm::vec3, 3>;
 

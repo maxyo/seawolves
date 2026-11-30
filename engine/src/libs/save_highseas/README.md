@@ -21,7 +21,7 @@ memory its values take is charged to a budget of 8 bytes per byte of the unpacke
 
 Each part is one zstd frame or one zlib stream (newer builds of the game write zstd, older ones zlib) that unpacks to
 exactly its declared size. A declared size no stream of that length can reach (deflate: 1032 bytes per byte, zstd:
-32768) is refused; otherwise the declared size is allocated, up to their loader's limits (128 MiB state, 64 MiB
+32768) is refused; otherwise the declared size is allocated, up to the game's limits (128 MiB state, 64 MiB
 description), even for a small file.
 
 The description: u32 text bytes, u32 picture bytes, the text (`key=value` lines ending in `\r`, then one zero), the

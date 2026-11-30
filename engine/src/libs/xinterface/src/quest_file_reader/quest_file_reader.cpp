@@ -48,7 +48,7 @@ std::pair<std::string_view, std::string_view::const_iterator> ReadUserDataID(con
 
 namespace storm
 {
-// As Caribbean Legend's engine: a template is expanded when it is looked up, before the record's @<...> data goes in.
+// As Caribbean Legend: a template is expanded when it is looked up, before the record's @<...> data goes in.
 std::string QuestFileReader::Expanded(const QuestTexts::Text &text)
 {
     return text.templated ? texts::ExpandTemplate(text.text) : text.text;

@@ -577,7 +577,7 @@ bool AICharacter::FindRoute()
 {
     using storm::location::RouteAnswer;
     using storm::location::RoutePoint;
-    // Caribbean Legend's engine tries two spots near a goal a frame; a goal moved half a metre (or off its level)
+    // Caribbean Legend tries two spots near a goal a frame; a goal moved half a metre (or off its level)
     // looks for its own spots.
     constexpr int kSpotsPerFrame = 2;
     constexpr float kSpotsKeep = 0.5f;

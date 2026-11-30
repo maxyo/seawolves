@@ -17,7 +17,7 @@ vec3 fxEncode(vec3 c)
     return sqrt(clamp(c, 0.0, 1.0));
 }
 
-// A colour texture's texel as light: Caribbean Legend's engine loads colour textures in sRGB formats (the
+// A colour texture's texel as light: Caribbean Legend loads colour textures in sRGB formats (the
 // hardware decodes them with the exact curve); the targets' gamma 2.0 is ours, not the textures'.
 vec3 fxSrgbDecode(vec3 c)
 {

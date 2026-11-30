@@ -1,4 +1,4 @@
-// The follow camera's own answer to a shot, as Caribbean Legend's engine gives it (shot_effects.hpp, camera message
+// The follow camera's own answer to a shot, as Caribbean Legend gives it (shot_effects.hpp, camera message
 // "shot"): a recoil of damped springs (pitch, yaw, roll, a step back) and a short fading shake.
 #pragma once
 

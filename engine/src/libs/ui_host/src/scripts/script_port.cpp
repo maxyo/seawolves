@@ -824,7 +824,7 @@ namespace
 
 // A native that failed, or a runtime error raised in the touch interface's own scripts (the interpreter logs it and
 // goes on), fails the build or tap: what the script did after it rests on a half-made state. An error raised inside
-// the game's own scripts while ours call them is the game's behaviour, which its engine tolerates as well: it is in
+// the game's own scripts while ours call them is the game's behaviour, which the game tolerates as well: it is in
 // the error log already and is named here once; the screen stands. An error with no script line counts as ours.
 void Failed(const storm::ui::ScriptScreen &screen, const Scope &scope, const storm::android::ScriptErrorScope &errors,
             const storm::ui_scripts::Attacher &attacher, const std::string &event)

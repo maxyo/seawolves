@@ -47,7 +47,7 @@ void main()
                            texture2DArray(s_clipLayerMaterial, uvB)).rgb;
     }
     // As the material programs draw it: the ground's stage 1 darkens its colour (Basse-Terre's by half), so an object
-    // that takes it is not brighter than the ground beside it; the occlusion as theirs lights it.
+    // that takes it is not brighter than the ground beside it; the occlusion lights it the same way.
     if (u_fxClip[5].x > 0.5)
         colour *= fxSrgbDecode(texture2D(s_clipStage1, v_texcoord0.zw).rgb) * FF_STAGE1_FACTOR;
     float occlusion = u_fxClip[3].z > 0.5 ? rma.b : 1.0;

@@ -48,7 +48,7 @@ constexpr uint16_t kKString = 0xc4;
 // takes 480 bytes of stack on arm64 at -O2 (1.8 KB at -O0 on x86-64): 64 levels need 31 KB, on a game thread of 1 MB.
 constexpr int kMaxDepth = 64;
 // The memory the typed values of a state may take, per byte of the unpacked state. The game's two saves take 3.7 and
-// 3.9 (25.8 MB for 7.1 MB, 26.2 MB for 6.8 MB): a state of their loader's largest size (128 MiB) built like them
+// 3.9 (25.8 MB for 7.1 MB, 26.2 MB for 6.8 MB): a state of the game's largest size (128 MiB) built like them
 // takes 0.5 GB and passes. Shapes that cost more per byte (empty attributes, null strings, short names) are refused.
 constexpr size_t kBudgetPerByte = 8;
 constexpr size_t kBudgetFloor = 1 << 20;
@@ -128,7 +128,7 @@ size_t valueBytes(Type type)
     return 1;
 }
 
-// The name codes of their engine's string table: (hash << 16) | position in the hash's chain, where the hash is the
+// The name codes of the game's string table: (hash << 16) | position in the hash's chain, where the hash is the
 // ELF hash of the ASCII-lowered name and a chain holds the names whose hashes share the low 16 bits, in table order.
 uint32_t nameHash(std::string_view name)
 {

@@ -75,8 +75,8 @@ int Signed(int index, int size)
     return index < size / 2 ? index : index - size;
 }
 
-// Caribbean Legend 2.0's FFT sea beside its settings file: the numbers its engine holds for each cascade (macro,
-// main, micro) and the whole sea. Read from its engine (SOURCES.md); our own code re-expresses the technique.
+// Caribbean Legend 2.0's FFT sea beside its settings file: the numbers the game holds for each cascade (macro,
+// main, micro) and the whole sea.
 // Simulation units per metre of the settings' cascade sizes, and the height factor over them.
 constexpr float kFftWorldScale = 0.06f;
 constexpr float kFftDisplacement = 700.0f;

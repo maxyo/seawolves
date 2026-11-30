@@ -974,7 +974,7 @@ bool NPCharacter::Dodging() const
     return dodge(fgtCurType) || dodge(fgtSetType);
 }
 
-// Caribbean Legend's engine: an officer whose zone holds it (out of it, or far from its centre with no target) first
+// Caribbean Legend: an officer whose zone holds it (out of it, or far from its centre with no target) first
 // fights where it stands when no step round it is open, else breaks away from the enemies aimed at it.
 std::optional<bool> NPCharacter::UpdateBreakAway(float dltTime, const storm::location::OrderSituation &situation,
                                                  std::span<NPCharacter *const> enemies)
@@ -1226,7 +1226,7 @@ std::optional<bool> NPCharacter::UpdateEscape(float dltTime, const storm::locati
     bool dodgeNow = false;
     if (recognized)
     {
-        // Caribbean Legend's engine counts the enemies within 2.4 m for the dodge chance.
+        // Caribbean Legend counts the enemies within 2.4 m for the dodge chance.
         constexpr float kDodgeCrowd = 2.4f;
         size_t crowd = 0;
         for (NPCharacter *c : enemies)
@@ -1255,7 +1255,7 @@ std::optional<bool> NPCharacter::UpdateEscape(float dltTime, const storm::locati
         Parry();
         return true;
     }
-    // This engine has no block held while walking: where Caribbean Legend's engine would walk in block, it fights
+    // This engine has no block held while walking: where Caribbean Legend would walk in block, it fights
     // where it stands.
     if (!urgent && hasWaypoint && escapeNearest > t.runReleaseDistance && !IsInInteractionSession())
     {

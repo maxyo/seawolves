@@ -3288,7 +3288,7 @@ static int64_t WideDecimal(const char *text)
 int64_t COMPILER::ParseIntLiteral(const char *text, bool negative)
 {
     // decimal (a leading 0 is not octal) or 0x hexadecimal; an optional u suffix; wraps to the model's width. The wide
-    // model reads a decimal as their engine does: the uint64 bits, 0 beyond 2^64 - 1.
+    // model reads a decimal as Caribbean Legend does: the uint64 bits, 0 beyond 2^64 - 1.
     const auto value = text[0] == '0' && (text[1] == 'x' || text[1] == 'X')
                            ? static_cast<int64_t>(strtoull(text + 2, nullptr, 16))
                            : storm::script::Numbers::wide() ? WideDecimal(text)
@@ -7010,7 +7010,7 @@ bool COMPILER::BC_Execute(uint32_t function_code, DATA *&pVReturnResult, const c
             auto clamp = [length](int32_t i) { return std::clamp(i < 0 ? length + i : i, 0, length); };
             if (characters)
             {
-                // Caribbean Legend's engine refuses a bound outside the text, loudly; a slice keeps the text whole
+                // Caribbean Legend refuses a bound outside the text, loudly; a slice keeps the text whole
                 const bool given_end = flags & 2;
                 const char *refused = nullptr;
                 if (character)

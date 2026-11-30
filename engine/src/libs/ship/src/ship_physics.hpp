@@ -1,4 +1,4 @@
-// The ship motion of Caribbean Legend's engine (its second ship physics): the hull rides a plane fitted to the water
+// The ship motion of Caribbean Legend: the hull rides a plane fitted to the water
 // under it through springs, and the wind heels it through the sails' moment against the hull's righting moment. A game
 // turns it on by shipping resource/INI/ShipPhysics.json; without the file a ship moves as in the older games.
 #pragma once

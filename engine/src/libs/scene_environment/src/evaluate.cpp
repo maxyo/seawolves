@@ -214,7 +214,7 @@ Celestial EvaluateCelestial(const scene_data::CelestialTimes &times, float hour,
 
 const std::array<scene_data::CloudPeriod, scene_data::kPeriods> &EngineCloudPeriods()
 {
-    // Its engine's built-in textured_clouds: one look for every period but the intensity, opacity, sunlight and
+    // The game's built-in cloud periods: one look for every period but the intensity, opacity, sunlight and
     // ambient of dawn, sunset and night.
     static const std::array<scene_data::CloudPeriod, scene_data::kPeriods> periods = [] {
         scene_data::CloudPeriod day;

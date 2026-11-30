@@ -30,10 +30,10 @@ class Shore
     // The waves keep this share of their height on the painted line (that engine's shader constant).
     static constexpr float kFftMinimum = 0.21f;
 
-    // `surf` rasterised as that engine's fft_shore_field.comp does (one band per stroke segment, the nearest band a
+    // `surf` rasterised as one band per stroke segment, the nearest band a
     // texel is inside of; the calm strips behind strokes that suppress waves), `land` as its distance to land for the
     // macro cascade's calm near the island, `floor` (triangles, three corners each) as the height of the highest
-    // surface over each texel seen from above, as that engine maps a place's sea floor. Any may be absent.
+    // surface over each texel seen from above. Any may be absent.
     Shore(const scene_data::SurfMap *surf, const SceneLand *land, const std::vector<glm::vec3> *floor, float full_depth,
           std::optional<scene_data::FftIslandWaves> island);
 
@@ -98,7 +98,7 @@ class Shore
     float floor_texel_ = 0.0f;
 };
 
-// The phase offsets of the breaking waves' slow variation at a band grid's centre (that engine's surf_wave reads the
-// world position; the shader reads offsets from the centre): dot(centre, k) of its two sets, wrapped.
+// The phase offsets of the breaking waves' slow variation at a band grid's centre (the variation follows the world
+// position; the shader reads offsets from the centre): dot(centre, k) of its two sets, wrapped.
 glm::vec2 SurfVariationPhase(glm::dvec2 center);
 } // namespace storm::sea::ocean

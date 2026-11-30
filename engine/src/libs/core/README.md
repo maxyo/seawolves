@@ -50,9 +50,9 @@ attribute reference, pointer, other) pick a rule from the model's table in `scri
 - Both models: numbers with numbers (an int beside a float becomes a float); `+` with text on either side
   concatenates (a number on the left becomes text); text + int, float, text, attribute or pointer appends its text.
   Anything else with text, objects, functions and unset references is refused.
-- Wide only, as Caribbean Legend's engine: an attribute operand stands for its value. One holding a value (`:=`)
+- Wide only, as Caribbean Legend: an attribute operand stands for its value. One holding a value (`:=`)
   computes with it; in `a.b op= x` (and `r op= x` with `r` an aref) the result is held again, while an aref in an
-  expression gives the result and leaves the attribute as it was (their engine would change it). One holding text:
+  expression gives the result and leaves the attribute as it was (Caribbean Legend would change it). One holding text:
   `+` appends that text (a number on the left becomes text; an attribute without text adds nothing) and `- * /`
   refuse it; `a.b += x` appends to its text. An attribute on the left of `+` in an expression is its text. `x op= y`
   converts the result back to the variable's type (`int i; i -= 0.5;` truncates, `i += "3"` reads the text back as
@@ -68,7 +68,7 @@ attribute reference, pointer, other) pick a rule from the model's table in `scri
 
 An array's elements live in a `std::deque` behind a pointer (`DATA::ArrayPTR`, `ArrayElements`): growing it (`+=`, `SetArraySize`, `@a = n`) never
 moves an element, so a `ref` to one stays valid. Not covered: shrinking destroys the elements past the new size, and a
-`ref` to one of them dangles (Caribbean Legend's engine keeps each element alive behind a shared pointer).
+`ref` to one of them dangles (Caribbean Legend keeps each element alive behind a shared pointer).
 
 ## Attribute values and saved events
 

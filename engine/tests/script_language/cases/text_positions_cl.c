@@ -12,7 +12,7 @@ int test_strcut_cuts_characters()
 	return strcut(word, 1, 3) == "рив" && lower == "привет" && strcut(word, -2, 0) == "При";
 }
 
-// their engine counts end - start + 1 in 32 bits: a count past the int range is negative and cuts nothing
+// Caribbean Legend counts end - start + 1 in 32 bits: a count past the int range is negative and cuts nothing
 int test_strcut_count_past_the_int_range()
 {
 	return strcut("a text of more than sixteen bytes", -2147483648, 0) == "";

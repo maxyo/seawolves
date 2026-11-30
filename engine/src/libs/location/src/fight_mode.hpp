@@ -49,7 +49,7 @@ inline std::string modeClipAction(ModeClip clip, MoveDir dir, bool run)
     return std::string(moving[i]) + std::string(dirName(dir)) + (run ? " run" : " walk");
 }
 
-// The travel speed (m/s) of a mode change clip on the move, by direction: Caribbean Legend's engine fixes them.
+// The travel speed (m/s) of a mode change clip on the move, by direction: Caribbean Legend fixes them.
 constexpr float modeClipSpeed(MoveDir dir, bool run)
 {
     switch (dir)

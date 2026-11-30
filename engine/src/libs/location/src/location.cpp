@@ -1260,7 +1260,7 @@ std::set<std::string> Location::AbsentPlacements(const std::string &containerPat
     });
     if (!scheduled)
         return {};
-    // The hour of the game the scripts keep, as Caribbean Legend's engine reads it when a container is placed.
+    // The hour of the game the scripts keep, as Caribbean Legend reads it when a container is placed.
     auto *environment = static_cast<VDATA *>(core.GetScriptVariable("Environment"));
     ATTRIBUTES *root = environment ? environment->GetAClass() : nullptr;
     const char *time = root ? root->GetAttribute("time") : nullptr;
@@ -1375,7 +1375,7 @@ void Location::BuildProps()
     std::unordered_set<entid_t> placed;
     for (const auto &[name, ids] : objectContainers)
         placed.insert(ids.begin(), ids.end());
-    // The props' collision geometry, as Caribbean Legend's engine takes it: every visible prop that stands still.
+    // The props' collision geometry, as Caribbean Legend takes it: every visible prop that stands still.
     std::vector<std::vector<storm::location::PropTriangle>> props;
     for (int32_t i = 0; i < model.Models(); ++i)
     {
@@ -1413,12 +1413,12 @@ storm::location::RouteWorld Location::RouteWorldFor(float radius, float height)
     };
     world.free = [this, radius, height](const glm::vec3 &at) { return props_.Free(at, radius, height); };
     world.sight = [this, height](const glm::vec3 &from, const glm::vec3 &to) {
-        // Caribbean Legend's engine: a 2.5 cm cylinder 10 cm high, at half the character's height.
+        // Caribbean Legend: a 2.5 cm cylinder 10 cm high, at half the character's height.
         const glm::vec3 waist(0.0f, height * 0.5f - 0.05f, 0.0f);
         return !props_.Sweep(from + waist, to + waist, 0.025f, 0.1f).hit;
     };
     world.patchPath = [this](const RoutePoint &from, const RoutePoint &goal) {
-        // The patch's way crosses one triangle per point; Caribbean Legend's engine takes up to 512.
+        // The patch's way crosses one triangle per point; Caribbean Legend takes up to 512.
         constexpr int kPoints = 512;
         std::vector<RoutePoint> path;
         RoutePoint at = from;

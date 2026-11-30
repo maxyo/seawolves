@@ -1451,7 +1451,7 @@ bool DATA::Inverse()
         return false;
     if (Data_type == VAR_AREFERENCE && storm::script::Numbers::wide())
     {
-        // their engine negates only the value an attribute holds: one that holds text is refused
+        // Caribbean Legend negates only the value an attribute holds: one that holds text is refused
         const ATTRIBUTES *target = AttributesClass ? AReferenceTarget() : nullptr;
         const auto *held = target ? static_cast<const DATA *>(target->GetHeld()) : nullptr;
         if (held == nullptr)
@@ -1620,7 +1620,7 @@ bool DATA::Arithmetic(storm::script::Arithmetic operation, DATA *pV, bool compou
     case ArithmeticRule::Refused:
         return OperationRefused(name, pV);
     }
-    // `int i; i -= 0.5;` computes in the float and keeps the variable an int, as their engine converts it back
+    // `int i; i -= 0.5;` computes in the float and keeps the variable an int, as Caribbean Legend converts it back
     if (done && compound && Numbers::wide() && Data_type != left_type)
         return Convert(left_type);
     return done;
@@ -1730,7 +1730,7 @@ bool DATA::AttributeArithmetic(storm::script::Arithmetic operation, DATA &right,
         return false;
     if (const auto *held = static_cast<const DATA *>(target->GetHeld()))
     {
-        // a copy: for an aref operand their engine computes in the held value itself (`x = r * k` changes r's
+        // a copy: for an aref operand Caribbean Legend computes in the held value itself (`x = r * k` changes r's
         // attribute there); no script relies on it
         const std::unique_ptr<VDATA> copy = held->Clone();
         auto &value = static_cast<DATA &>(*copy);
@@ -1917,7 +1917,7 @@ bool DATA::CopyAny(DATA *pV)
             Error("Can't copy two arrays with different data type");
             return false;
         }
-        // the destination takes the source's size, as Caribbean Legend's engine does
+        // the destination takes the source's size, as Caribbean Legend does
         Number_of_elements = pV->Number_of_elements;
         ArrayPTR = pV->ArrayPTR;
         return true;
@@ -2256,7 +2256,7 @@ bool DATA::CompareAndSetResult(DATA *pV, S_TOKEN_TYPE op)
         Set(static_cast<int32_t>(op == OP_BOOL_EQUAL ? equal : !equal));
         return true;
     }
-    // Caribbean Legend's engine compares a text with a number as two doubles; the narrow model converts the text to
+    // Caribbean Legend compares a text with a number as two doubles; the narrow model converts the text to
     // the number's type
     const bool number_right = pV->GetType() == VAR_INTEGER || pV->GetType() == VAR_FLOAT;
     if (storm::script::Numbers::wide() && Data_type == VAR_STRING && number_right)

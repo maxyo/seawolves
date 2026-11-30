@@ -169,7 +169,7 @@ bool ensure_manager()
         return false;
     }
     s.manager = Effekseer::Manager::Create(kMaxInstances);
-    // Effekseer's default right-handed system under the game's left-handed camera, as Caribbean Legend's engine sets
+    // Effekseer's default right-handed system under the game's left-handed camera, as Caribbean Legend sets
     // it: the game's effects are made to look right so (the rain's cylinders around the eye show their inner faces).
     s.manager->SetSpriteRenderer(s.renderer->CreateSpriteRenderer());
     s.manager->SetRibbonRenderer(s.renderer->CreateRibbonRenderer());
@@ -280,7 +280,7 @@ Effekseer::Color color8(const glm::vec3 &c)
     return Effekseer::Color(uint8_t(v.x), uint8_t(v.y), uint8_t(v.z), 255);
 }
 
-// The light a lit effect node takes, as Caribbean Legend's engine hands it to its effect renderer each frame: the
+// The light a lit effect node takes, as Caribbean Legend hands it to its effect renderer each frame: the
 // direction the light travels (from the sun or the moon: that game's six-way smoke materials negate it to face the
 // light), the direct light's colour and the sky's fill, each clipped to 1.
 void set_scene_light(EffekseerRenderer::Renderer &renderer, const environment::State &env, float fill_scale)
@@ -536,7 +536,7 @@ void Update(float frames, float seconds)
     sys().textures->Poll();
     sys().materials->Poll();
     sys().time += std::max(0.0f, seconds);
-    // Whole frames, as Caribbean Legend's engine updates (UpdateInterval 1): ribbons take one instance a step.
+    // Whole frames, as Caribbean Legend updates (UpdateInterval 1): ribbons take one instance a step.
     Effekseer::Manager::UpdateParameter parameter;
     parameter.DeltaFrame = std::max(0.0f, frames);
     parameter.UpdateInterval = 1.0f;

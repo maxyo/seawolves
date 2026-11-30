@@ -863,7 +863,7 @@ bool COMPILER::CompileExpression_L7(SEGMENT_DESC &Segment)
 
                 if (sttResult == OP_DOLLAR)
                 {
-                    // a$type(default): the default for an unset aref too (Caribbean Legend's engine reads a null
+                    // a$type(default): the default for an unset aref too (Caribbean Legend reads a null
                     // attribute reference there without an error)
                     CompileToken(Segment, STACK_POP_VOID);
                     CompileToken(Segment, MOVEAP_QUIET);
@@ -1144,7 +1144,7 @@ S_TOKEN_TYPE COMPILER::DetectCallThrough()
             if (FuncTab.GetVar(lvi, CurrentFuncCode, code))
                 type = lvi.type;
         }
-        // Caribbean Legend's engine calls any value followed by '(': a text names the function (CALL takes either);
+        // Caribbean Legend calls any value followed by '(': a text names the function (CALL takes either);
         // CALL_NAMED: a variable that names no function followed by '(' (nothing is called)
         const bool callable = type == VAR_FREF || (type == VAR_STRING && storm::script::Numbers::wide());
         result = callable ? CALL : CALL_NAMED;

@@ -341,7 +341,7 @@ bool WdmShip::SetIcon(const std::string &name)
 
 void WdmShip::DrawIcon(VRenderer *rs) const
 {
-    // Caribbean Legend's engine draws it facing the camera at the ship's point moved 5 units along +x and +z, its colour
+    // Caribbean Legend draws it facing the camera at the ship's point moved 5 units along +x and +z, its colour
     // doubled (the scripts' grey is white) and faded with the ship.
     glm::mat4 view, projection;
     rs->GetTransform(D3DTS_VIEW, storm::math::d3dMatrix(view));

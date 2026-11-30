@@ -1,5 +1,5 @@
 $input v_uv
-// The shafts as Caribbean Legend's engine draws them (its light_shafts.frag and light_shafts.h): the source mask
+// The shafts as Caribbean Legend draws them: the source mask
 // smeared towards the light's place on screen, `samples` taps over `length` of the way weighted e^(-falloff t) and
 // normalised, times the source's intensity; then faded in over the first near_fade metres of the scene's depth.
 // Stored as the root of an eighth of the light (the composite squares it back).

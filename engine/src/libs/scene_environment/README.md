@@ -50,11 +50,11 @@ A game that ships `Resource/INI/time_of_day.json` (Caribbean Legend) is evaluate
 - **Weather.** The scripts' rows of the day (`WeatherState`, 24 hours and the next day's first) give the clouds, the
   rain's intensity and the flags of each hour. The clouds' cover is a fifth of the hour's cloud density, the scale
   the scripts themselves give a rain's intensity by. The rain clouds cover the sky in the hours that rain and grow or thin
-  over the hour before or after. The wetness (`State::wetness`, Caribbean Legend's engine's): in an hour the scripts
+  over the hour before or after. The wetness (`State::wetness`, Caribbean Legend's): in an hour the scripts
   mark rainy the hour's rain intensity (the rain's rising strength in the marked hour before a rain); after the rain
   the last rainy hour's intensity drying by a third per game hour (`WetnessAfter`).
 - **Wind.** The scripts' wind angle a blows towards (sin a, cos a) in x, z, as the rest of the engine reads it; its
-  speed is the scripts'. While it rains, gusts (`WindGusts`, Caribbean Legend's engine's: a gain rising to 1.3..1.5,
+  speed is the scripts'. While it rains, gusts (`WindGusts`, Caribbean Legend's: a gain rising to 1.3..1.5,
   holding, falling back, waiting 30..50 s) raise it; WEATHER advances them for both kinds of data. What the wind moves
   takes its strength on that engine's scale (`WindStrength`, speed 7 to 18).
 - **Lightning.** A flash (`LightningFlash`, Caribbean Legend's shape: one or two pulses over its seconds) multiplies
@@ -77,12 +77,12 @@ the sky entity's folders; `EvaluateLegacy` makes the same state of them:
   below the horizon; the sky's daylight follows the sun's elevation. The sun's and the moon's discs have the half
   sizes of the sun glow's sprites at their distance.
 - **Colours.** The scripts' gamma-encoded sun, ambient and fog colours, squared; no fog when it is off. The sky
-  scatters Caribbean Legend's engine's own radiances (the state's defaults), and its haze band is that game's:
+  scatters Caribbean Legend's own radiances (the state's defaults), and its haze band is that game's:
   8.65° high, fading over all of it, in the sky's colour 1.42° up. The scripts' fog stays off the sky.
 - **Clouds.** The sky folders, one per part of the day, say what each part's painted sky showed (`LegacySkyFolder`,
   a table by folder: the cover of fair-weather clouds, rain clouds for the storms'); between two parts the cover
   blends. The rain's drops add rain clouds (a full rain at 5000 drops); the sun's shadows fade as the rain clouds
-  close. The clouds look and are lit by Caribbean Legend's engine's own periods (`EngineCloudPeriods`) at its
+  close. The clouds look and are lit by Caribbean Legend's own periods (`EngineCloudPeriods`) at its
   own transition hours, shown whole (the folders' cover is what showed); their fill is the scripts' ambient in its
   units (a clear noon's is 1).
 - **Wetness.** The scripts give only the rain's drops now, not a day of hours: `LegacyWetness` keeps the wetness at

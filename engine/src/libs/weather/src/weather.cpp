@@ -66,7 +66,7 @@ void WEATHER::LoadClouds()
         return;
     }
     // The atmosphere lists the upper, base and rain layers' files; the sky takes base, upper, rain. Of several files
-    // for a layer the first: which one their engine draws when is not known.
+    // for a layer the first: which one Caribbean Legend draws when is not known.
     std::array<std::filesystem::path, 3> paths;
     constexpr std::array<size_t, 3> kSkyLayer = {1, 0, 2};
     for (size_t i = 0; i < clouds->layer_files.size(); ++i)
@@ -124,7 +124,7 @@ void WEATHER::Execute(uint32_t Delta_Time)
 
 void WEATHER::Flash(float seconds, storm::environment::LightningFlash::Source source)
 {
-    // One or two pulses, at random, as Caribbean Legend's engine flashes.
+    // One or two pulses, at random, as Caribbean Legend flashes.
     flash_.Start(seconds, 1 + (std::rand() & 1), source);
 }
 

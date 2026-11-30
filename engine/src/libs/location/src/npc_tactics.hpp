@@ -128,7 +128,7 @@ bool DecideSprint(const SprintSituation &situation, const SprintTuning &tuning);
 float SegmentDistanceSquared(const glm::vec3 &point, const glm::vec3 &from, const glm::vec3 &to);
 
 // An ordered officer out of its zone, or far from its centre with no target, breaks away from the enemies aimed at it
-// before it walks back: the escape of Caribbean Legend's engine.
+// before it walks back: the escape of Caribbean Legend.
 bool EscapeEligible(const OrderSituation &situation, const OrderState &state, const TacticalTuning &tuning);
 // The exit probes run in the same frames, and while a missing exit is held.
 bool ExitCheckEligible(const OrderSituation &situation, const OrderState &state, bool noExitHeld,
@@ -217,7 +217,7 @@ bool HasLocalExit(const glm::vec3 &self, std::span<const glm::vec3> enemies, con
 // Advances the check; `probe` runs it when its interval is out. Answers whether the officer fights in place.
 bool UpdateExitCheck(ExitCheck &check, float dltTime, const std::function<bool()> &probe, const TacticalTuning &tuning);
 
-// The dodge Caribbean Legend's engine picks when a threat is about to strike: of the backstep and the two sidesteps
+// The dodge Caribbean Legend picks when a threat is about to strike: of the backstep and the two sidesteps
 // the character may play, the one whose landing passes `passes` and lies nearest to `towards`. The backstep is probed
 // straight back, a sidestep at 90, 80, 100, 70 and 110 degrees from ahead to its side, `probeDistance` away.
 struct DodgeChoice

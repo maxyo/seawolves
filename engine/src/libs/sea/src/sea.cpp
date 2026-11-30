@@ -161,8 +161,8 @@ bool SEA::Init()
             keys_.fft->whitecaps = storm::sea::ocean::Whitecaps{caps->threshold,  caps->softness,   caps->strength,
                                                                 caps->source,     caps->generation, caps->decay};
         }
-        // Its engine's own foam patterns: the whitecaps and the surf foam's front draw foam_pattern's red channel, the
-        // surf foam's lace foam_pattern2's (a noise where the game has none, as its engine draws).
+        // The game's own foam patterns: the whitecaps and the surf foam's front draw foam_pattern's red channel, the
+        // surf foam's lace foam_pattern2's (a noise where the game has none, as Caribbean Legend draws).
         if (fft_->whitecaps || fft_->shore_foam)
             foamPattern_ = rs->TextureCreate("weather\\sea\\foam_pattern.dds");
         if (fft_->shore_foam)

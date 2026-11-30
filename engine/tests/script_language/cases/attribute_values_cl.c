@@ -1,5 +1,5 @@
 // profile: Caribbean Legend
-// `obj.attr := value` makes the attribute hold the value (Caribbean Legend's engine): reads give it back as it is, its
+// `obj.attr := value` makes the attribute hold the value (Caribbean Legend): reads give it back as it is, its
 // text is the value's text, a text written to the attribute drops it, a copy of the tree copies it
 object shop;
 object copy;

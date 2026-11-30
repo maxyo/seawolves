@@ -18,7 +18,7 @@ TEST_CASE("bi_image_source.texture")
 {
     REQUIRE(ElementImageSource("battle_interface\\cannons.tga", nullptr, nullptr) == ImageSource::Texture);
     REQUIRE(ElementImageSource("battle_interface\\cannons.tga", "CANNONS_MANAGEMENT", nullptr) == ImageSource::Texture);
-    // Both described: the picture, as the newer games' engine reads it.
+    // Both described: the picture, as the newer games expect.
     REQUIRE(ElementImageSource("battle_interface\\cannons.tga", "CANNONS_MANAGEMENT", "health_1") ==
             ImageSource::Picture);
 }

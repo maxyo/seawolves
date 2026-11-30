@@ -12,7 +12,7 @@ namespace storm::sea::ocean
 namespace
 {
 constexpr float kTwoPi = 2.0f * std::numbers::pi_v<float>;
-// The breaking waves' slow variation: two sets of crests across the band (that engine's surf_wave).
+// The breaking waves' slow variation: two sets of crests across the band.
 constexpr glm::vec2 kLongSet{0.109f, 0.063f}, kShortSet{-0.072f, 0.185f};
 
 float Smoothstep(float e0, float e1, float x)
@@ -189,8 +189,8 @@ std::vector<Segment> Segments(const scene_data::SurfMap &surf, glm::dvec2 &cente
     return out;
 }
 
-// One texel of the bands and the calm strips (that engine's fft_shore_field.comp main, its candidates every segment
-// whose reach covers the texel; positions from the grid's centre).
+// One texel of the bands and the calm strips (its candidates every segment whose reach covers the
+// texel; positions from the grid's centre).
 void RasterTexel(const std::vector<Segment> &segments, const std::vector<uint32_t> &candidates, glm::vec2 world,
                  float feather, glm::vec4 &field, glm::vec4 &calm)
 {
@@ -555,7 +555,7 @@ void Shore::Apply(float x, float z, double time, SurfacePoint &sum) const
     scale(sum, glm::vec3(FftWeight(band)));
     if (band.coverage > 0.0001f && profile_.height > 0.0f)
     {
-        // The breaking waves (that engine's surf_wave and surf_profile_displacement), and their change along x and z
+        // The breaking waves, and their change along x and z
         // through the phase.
         const glm::vec2 dir = band.inward / std::max(glm::length(band.inward), 0.00001f);
         const glm::vec2 offset(glm::dvec2(x, z) - surf_center_);

@@ -2411,7 +2411,7 @@ void Character::Move(float dltTime)
 }
 
 // Update character position
-// Caribbean Legend's engine: the cylinder (half the character's radius: wider in a fight, its height) slides along
+// Caribbean Legend: the cylinder (half the character's radius: wider in a fight, its height) slides along
 // the props from where the frame started; the slid position goes back on the patch, and a patch step that would carry
 // it into a prop is cut short there.
 void Character::CollideWithProps(const glm::vec3 &start, int32_t startNode, PtcData &ptc)

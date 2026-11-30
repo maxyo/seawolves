@@ -272,8 +272,8 @@ void main()
                                  : vec2_splat(0.0);
 #ifndef FX_FF_INTERIOR
         // Where the history covers the pixel: its wetness at the pixel's height, between the two nearest of its 16
-        // heights (4 a layer; the darkening's layers 0-3, the film's 4-7). Above the top one none, as theirs takes
-        // none above a column's top: no wave reaches there.
+        // heights (4 a layer; the darkening's layers 0-3, the film's 4-7). Above the top one none:
+        // no wave reaches above a column's top.
         vec2 at = (Pw.xz - u_fxPbr[8].xy) * u_fxPbr[8].z;
         if (u_fxPbr[8].w > 0.0 && all(greaterThanEqual(at, vec2_splat(0.0))) && all(lessThan(at, vec2_splat(1.0))))
         {

@@ -14,16 +14,16 @@ namespace
 // The layout before the packed state: the info string, extOffset, extSize, rawSize, packedSize.
 constexpr size_t kInfoBytes = 32;
 constexpr size_t kStateAt = kInfoBytes + 4 * sizeof(uint32_t);
-// Their loader's limits on the unpacked sizes.
+// The game's limits on the unpacked sizes.
 constexpr uint32_t kMaxStateBytes = 0x8000000;
 constexpr uint32_t kMaxDescriptionBytes = 0x4000000;
 // The most a byte of the stream can unpack to (deflate's maximum ratio; zstd's 128 KiB block from a 4-byte RLE
 // block): a declared size no stream of that length can reach is refused. A small file may still ask for the full
-// limit above: that is their loader's.
+// limit above: that is the game's own.
 constexpr uint64_t kZlibMaxRatio = 1032;
 constexpr uint64_t kZstdMaxRatio = 32768;
 // A picture is a JPEG or 960x540 RGBA. A picture of 256x256 RGBA's size, whatever its bytes, marks the oldest saves,
-// whose array counts their loader reads differently.
+// whose array counts the game reads differently.
 constexpr uint32_t kRgbaPictureBytes = 960 * 540 * 4;
 constexpr uint32_t kOldestPictureBytes = 256 * 256 * 4;
 constexpr unsigned char kZstdMagic[] = {0x28, 0xb5, 0x2f, 0xfd};

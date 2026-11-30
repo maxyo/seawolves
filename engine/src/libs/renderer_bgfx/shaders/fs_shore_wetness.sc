@@ -17,7 +17,7 @@ vec4 shoreWetLayer(float water, vec2 before, bool held, float layer)
     vec4 wet = held ? texture2DArrayLod(s_shorePrevious, vec3(before, u_shoreWet[1].w + layer), 0.0) : vec4_splat(0.0);
     vec4 heights = (vec4(0.0, 1.0, 2.0, 3.0) + 4.0 * layer) * u_shoreWet[3].x;
     float edge = u_shoreWet[2].x;
-    // Every column takes the contact of the water there, as theirs does over its shore field: under the land within it
+    // Every column takes the contact of the water there, over the shore field: under the land within it
     // the sea's surface lies at its still level, so the sand just above the waterline stays in the still water's
     // contact; beyond it (vs_sea_height.sc) the surface lies far below and every height dries.
     vec4 contact = smoothstep(-edge, edge, water - heights);

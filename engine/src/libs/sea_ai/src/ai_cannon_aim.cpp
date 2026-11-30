@@ -912,7 +912,7 @@ void AICannonAim::DrawRangefinder()
     AIHelper::pRS->GetViewport(&viewport);
     const auto width = static_cast<float>(viewport.Width), height = static_cast<float>(viewport.Height);
 
-    // Render.screen_y over iHudScale, 1 when the scripts have neither (as their engine takes it)
+    // Render.screen_y over iHudScale, 1 when the scripts have neither (as Caribbean Legend takes it)
     float hudScale = 1.0f;
     auto *base = static_cast<VDATA *>(core.GetScriptVariable("iHudScale"));
     auto *render = static_cast<VDATA *>(core.GetScriptVariable("Render"));

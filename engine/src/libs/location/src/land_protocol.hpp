@@ -22,7 +22,7 @@ struct LandFacts
 {
     LandEventLayout events;
     // The most an NPC's attack or defence activity counts: To Each His Own's scripts give its best fighters up to
-    // 1.1 and rely on it; Caribbean Legend's engine takes at most 1 of the same answer.
+    // 1.1 and rely on it; Caribbean Legend takes at most 1 of the same answer.
     float npcActivityMax;
 };
 

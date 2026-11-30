@@ -294,7 +294,7 @@ class LampShadows
     std::vector<Slot> slot_;
     // Slots without faces, u_fxLamps' slots kMaxShadowLamps.. (colour w 1: no shadow is looked up): a lamp without a
     // shadow lights only the room it stands in, so only a place that ships its game's interior light (plain_room_,
-    // Caribbean Legend: its renderer lights every point light) gives them, to lamps inside its room.
+    // Caribbean Legend: it lights every point light) gives them, to lamps inside its room.
     std::array<Slot, fx::kMaxPlainLamps> plain_{};
     bool plain_room_ = false;
     bool layout_dirty_ = true; // the lamps or the geometry changed: every slot is chosen and drawn again at once

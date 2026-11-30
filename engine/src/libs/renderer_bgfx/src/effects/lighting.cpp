@@ -1245,9 +1245,9 @@ bool Lighting::compute_light_terms(DrawPrep &p, const DrawLights &lights)
                     !environment_.legacy_materials && sun_slot >= 0;
     if (p.game_canvas)
     {
-        // A game lit by its hours draws its sails in its material pass (Caribbean Legend's scene_lighting.h, ID_SAIL):
+        // A game lit by its hours draws its sails in its material pass (Caribbean Legend):
         // the scene's light as on any surface, the sun at pbr_sail_dir_light_intensity and light through the canvas
-        // at sail_cloth_params.x, both their engine's defaults (its settings constructor: 0.2 and 1.4; ambient 1.0).
+        // at sail_cloth_params.x, both the game's defaults (0.2 and 1.4; ambient 1.0).
         constexpr float kDirect = 0.2f, kTransmission = 1.4f;
         const float exposure = environment_.exposure;
         const auto form = [exposure](const glm::vec3 &c) { return glm::sqrt(glm::max(c * exposure, 0.0f)); };

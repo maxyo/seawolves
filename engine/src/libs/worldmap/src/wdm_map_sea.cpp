@@ -23,9 +23,9 @@ namespace storm::worldmap
 {
 namespace
 {
-// Caribbean Legend's engine lays the map's sun on its arc at 13 o'clock whatever the time (WorldMap::Init).
+// Caribbean Legend lays the map's sun on its arc at 13 o'clock whatever the time.
 constexpr float kMapHour = 13.0f;
-// Its renderer's defaults for the map sea's uniforms (wdm_params, set in its constructor; only its editor changes
+// The game's defaults for the map sea's uniforms (wdm_params; only its editor changes
 // them): the roughness, the power of the sun's glint and the foam's strength.
 constexpr float kRoughness = 0.05f, kGlintPower = 256.0f, kFoamStrength = 0.3f;
 // The most steps of the swells' parallax trace by quality preset («Низкая» draws no swells; «Высокая» the port's 16).

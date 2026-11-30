@@ -105,7 +105,7 @@ class Core
     }
     virtual VDATA *Event(const std::string_view &event_name, MESSAGE &message) = 0;
     // Runs the script function `name` with the message's values as its arguments; nullopt when the scripts have no
-    // such function, else its result (nullptr when it returns nothing). Caribbean Legend's engine calls some script
+    // such function, else its result (nullptr when it returns nothing). Caribbean Legend calls some script
     // functions by name rather than through events.
     virtual std::optional<VDATA *> CallFunction(const std::string_view &name, MESSAGE &arguments) = 0;
     template <typename... Args>

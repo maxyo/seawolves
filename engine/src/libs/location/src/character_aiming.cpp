@@ -1,4 +1,4 @@
-// Character: aiming a firearm (aiming.hpp) as Caribbean Legend's engine does it. The aim clips are priority actions;
+// Character: aiming a firearm (aiming.hpp) as Caribbean Legend does it. The aim clips are priority actions;
 // a character whose animation has no "aiming start" never raises the gun.
 #include "character.h"
 

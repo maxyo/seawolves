@@ -258,13 +258,13 @@ class COMPILER : public VIRTUAL_COMPILER, public storm::script::Program
     bool AssignValue(DATA *destination, DATA *value);
     int32_t IntValue(DATA *pV);
     // An operand of | & << >> ~ |= &=. The narrow model converts it as IntValue; the wide model takes only an int, as
-    // Caribbean Legend's engine: another type is an error and the left operand keeps its value.
+    // Caribbean Legend: another type is an error and the left operand keeps its value.
     bool BitOperand(DATA *pV, int64_t &value);
     static DATA *Deref(DATA *pV);
     // obj.attr := value (MOVE_HOLD): the attribute holds a copy of the value; false after a script error.
     bool HoldInAttribute(ATTRIBUTES &attribute, DATA *source);
     void SetRepeatedError(const char *text) override;
-    // Caribbean Legend's engine converts an argument and a returned value to a declared int, float or string as an
+    // Caribbean Legend converts an argument and a returned value to a declared int, float or string as an
     // assignment does (an attribute's text read as a number); the narrow model keeps the value's type, as vanilla did
     static bool ConvertsToDeclared(S_TOKEN_TYPE declared);
     // into = the value `value` stands for (a reference's variable's value; the variable is not touched)

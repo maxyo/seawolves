@@ -31,7 +31,7 @@ Only the runtime and the generator are built from the pinned trees; nothing is v
   the effect's node says so; they blend into the game picture and go through the post chain with the rest of the
   scene. The projection is the scene's D3D projection in the backend's clip space (`effects::BackendProjection`, the
   same as the fx world passes); a bottom-left-origin target flips Y, so culling swaps its winding (`mirror_winding`).
-- Light: lit nodes take the scene's light each frame as Caribbean Legend's engine hands it to its effect renderer: the
+- Light: lit nodes take the scene's light each frame as Caribbean Legend's effects expect: the
   direction the light travels, from the sun or the moon (its six-way smoke materials face the light by negating it),
   the direct light's colour and the sky's fill (`environment::State` `light_color`, `fill_color` x `fill_intensity`),
   each clipped to 1, without the exposure and without the surfaces' scale (`surface_scale`). The effects `SetNightAmbient` lists (the game's
@@ -43,8 +43,8 @@ Only the runtime and the generator are built from the pinned trees; nothing is v
   edges (no copy of the scene depth) and sounds are not played.
 - Every colour fragment shader, efkbgfx's and the materials', ends in `efkSceneOut` (`shaders/efk_scene_out.sh`). In
   a scene lit by its hours an effect's colour is light times the scene's exposure, in the picture's encoding
-  (`fx_scene_out.sh` `fxSceneLight`): Caribbean Legend's engine draws its effects into its linear half-float scene and
-  never turns on Effekseer's gamma handling (`MaintainGammaColorInLinearColorSpace`), so their colours are not squared
+  (`fx_scene_out.sh` `fxSceneLight`): Caribbean Legend draws its effects into its linear half-float scene and
+  never turns on Effekseer's gamma handling (`MaintainGammaColorInLinearColorSpace`), so the colours are not squared
   as display colours are. Elsewhere the colour is written as it is. The uniform takes the device's value for the
   effects' view (efkbgfx `SetSceneOut`).
 

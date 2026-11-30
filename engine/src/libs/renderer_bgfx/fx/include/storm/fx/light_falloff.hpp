@@ -48,7 +48,7 @@ struct LightProfile
 // The shape of a game light: its D3D range and attenuation constants (1 / (att0 + att1 d + att2 d²)). A light that
 // gives nothing (all constants zero or negative) or has no range gets range 0: it lights nothing.
 LightShape ShapeOfGameLight(float range, float att0, float att1, float att2, const LightFalloff &falloff);
-// What that game's renderer multiplies a type's brightnessScale by when it hands the light to its shaders.
+// What that game multiplies a type's brightnessScale by when it lights a scene.
 inline constexpr float kProfileBrightness = 100.0f;
 // The shape of a light with its type's own profile: kProfileBrightness times its brightness, over pi (that game's
 // diffuse term divides by pi, ours does not), `falloff` left out (the profile is the game's light as it is).

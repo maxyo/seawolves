@@ -150,7 +150,7 @@ TEST_CASE("wide text to number")
     CHECK(NarrowNumbers::floatLiteral("0.1") == 0.1f);
 }
 
-TEST_CASE("wide number to text: the shortest decimal, never an exponent, NaN as their engine spells it")
+TEST_CASE("wide number to text: the shortest decimal, never an exponent, NaN as Caribbean Legend spells it")
 {
     CHECK(WideNumbers::text(0.20000000298023224) == "0.20000000298023224");
     CHECK(WideNumbers::text(0.1) == "0.1");

@@ -1,4 +1,4 @@
-// Character: the fight mode and its change (fight_mode.hpp), as Caribbean Legend's engine does it; a character the
+// Character: the fight mode and its change (fight_mode.hpp), as Caribbean Legend does it; a character the
 // scripts never give a musket only moves between peace and blade.
 #include "character.h"
 

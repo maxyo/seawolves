@@ -130,8 +130,8 @@ int test_held_attributes_compute()
 	       negated == -2 && sum == 31;
 }
 
-// an attribute holding text is refused by - * /, as their engine refuses it loudly; the text left in its place is then
-// appended to the held int and read back as an int, as theirs does
+// an attribute holding text is refused by - * /, as Caribbean Legend refuses it loudly; the text left in its place is then
+// appended to the held int and read back as an int, as Caribbean Legend does
 // expect-runtime-error: '/' is not defined for string and int
 int fail_text_attribute_divided()
 {

@@ -341,7 +341,7 @@ TEST_CASE("a frame's state")
 
 TEST_CASE("the clouds' look of the hour")
 {
-    // Caribbean Legend's engine's own periods by its own transition hours (5, 6, 7, 9, 17, 18, 19, 20).
+    // Caribbean Legend's own periods by its own transition hours (5, 6, 7, 9, 17, 18, 19, 20).
     const auto &periods = EngineCloudPeriods();
     const CloudLook noon = EvaluateCloudLook(periods, kEngineTransitionHours, 12.0f);
     CHECK((noon.intensity == Approx(2.09f) && noon.opacity == Approx(0.28f) && noon.twilight == 0.0f));

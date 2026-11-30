@@ -58,7 +58,7 @@ void ReadFonar(Reader &reader, const Json &object, const std::string &path, Fona
 }
 
 // The atlas transform of "uv_region": `from` mapped onto `to` per axis. A degenerate or mirrored rectangle is an error
-// (Caribbean Legend's loader drops it too): the colour texture keeps the model's coordinates.
+// (Caribbean Legend drops it too): the colour texture keeps the model's coordinates.
 void ReadUvRegion(Reader &reader, const Json &object, const std::string &path, std::optional<std::array<float, 4>> &out)
 {
     std::array<float, 4> from{}, to{};

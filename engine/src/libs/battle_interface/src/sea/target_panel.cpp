@@ -16,7 +16,7 @@ namespace
 // small screens around those anchors (the ship picture on the left, the captain on the right).
 constexpr float kHalfWidth = 254.f;
 constexpr float kLeftAnchor = 38.f, kRightAnchor = 470.f, kIconTop = 36.f;
-constexpr float kRefresh = 0.25f; // seconds between two questions to the scripts, as their engine
+constexpr float kRefresh = 0.25f; // seconds between two questions to the scripts, as Caribbean Legend
 
 constexpr uint32_t kWhite = 0xFFFFFFFF;
 constexpr uint32_t kUnknown = 0xBE8B9299; // what the spyglass did not tell: greyed

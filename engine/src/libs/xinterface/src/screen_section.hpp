@@ -25,7 +25,7 @@ inline std::optional<float> ScreenSectionRatio(std::string_view section)
 }
 
 // Picks among the screen sections the one laid out for the window's ratio: within 3 % of it, the nearest when
-// several are (the newer games' engine; 21:9 and 43:18 overlap so).
+// several are (as the newer games' layouts expect; 21:9 and 43:18 overlap so).
 class ScreenSectionPick
 {
   public:

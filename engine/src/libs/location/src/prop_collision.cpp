@@ -239,7 +239,7 @@ PropHit PropCollision::SweepAmong(const std::vector<uint32_t> &near, const glm::
         if (Inside(c, polygon.p, polygon.n))
             embedded.push_back(polygon.prop);
     // A character that starts inside a prop (placed there, or the prop appeared on it) is not held by that prop, so
-    // it can always walk out. Caribbean Legend's engine holds it per triangle when it moves deeper; there the inner
+    // it can always walk out. Caribbean Legend holds it per triangle when it moves deeper; there the inner
     // edge between the two triangles of a crate's top becomes a wall and holds a character walking out.
     for (const Polygon &polygon : polygons)
         if (std::find(embedded.begin(), embedded.end(), polygon.prop) == embedded.end())
@@ -289,7 +289,7 @@ bool PropCollision::Clear(const glm::vec3 &from, const glm::vec3 &to, float radi
     if (!Touches(lo, hi))
         return true;
     const std::vector<uint32_t> near = Near(lo, hi);
-    // Over a slope, swept in steps of a quarter metre as Caribbean Legend's engine does, so the step and head limits
+    // Over a slope, swept in steps of a quarter metre as Caribbean Legend does, so the step and head limits
     // follow the floor; on the level one sweep has the same limits.
     const int steps =
         std::fabs(to.y - from.y) <= kStep ? 1 : std::max(1, static_cast<int>(std::ceil(glm::distance(a, b) * 4.0f)));
@@ -307,7 +307,7 @@ bool PropCollision::Clear(const glm::vec3 &from, const glm::vec3 &to, float radi
 glm::vec3 PropCollision::MoveAndSlide(const glm::vec3 &from, const glm::vec3 &to, float radius, float height,
                                       bool &hit) const
 {
-    // Caribbean Legend's engine gives a move five contacts (a corner takes two), then the character stops.
+    // Caribbean Legend gives a move five contacts (a corner takes two), then the character stops.
     constexpr int kContacts = 5;
     // The slide keeps a little wider than the final check (Sweep with `radius`), so where it ends passes that check.
     constexpr float kSlideMargin = 0.002f;

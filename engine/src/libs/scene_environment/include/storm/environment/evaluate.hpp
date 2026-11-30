@@ -33,19 +33,19 @@ struct Celestial
     float shadow_fade = 1.0f; // the shadows fade out while the light that casts them changes
     bool moon_shadows = false;
 };
-// The hours the sun rises and sets on its arc (Caribbean Legend's engine's), for every game lit by its hours.
+// The hours the sun rises and sets on its arc (Caribbean Legend's), for every game lit by its hours.
 inline constexpr float kSunriseHour = 6.0f, kSunsetHour = 20.0f;
 // The sun's day is kSunriseHour..kSunsetHour; its noon elevation and the azimuth of its arc's plane in degrees.
 Celestial EvaluateCelestial(const scene_data::CelestialTimes &times, float hour, float noon_elevation_deg,
                             float azimuth_deg);
 
-// Caribbean Legend's engine's own transition hours, cloud periods and the layers' rotation speeds (upper, base, rain),
+// Caribbean Legend's own transition hours, cloud periods and the layers' rotation speeds (upper, base, rain),
 // for a game whose data gives none.
 inline constexpr scene_data::TransitionHours kEngineTransitionHours{5.0f, 6.0f, 7.0f, 9.0f, 17.0f, 18.0f, 19.0f, 20.0f};
 const std::array<scene_data::CloudPeriod, scene_data::kPeriods> &EngineCloudPeriods();
 inline constexpr std::array<float, 3> kEngineCloudSpeeds{0.1f, 0.3f, 1.0f};
-// Degrees per second a layer turns per unit of its rotation speed: its engine turns a layer by 0.06 degrees per unit
-// of its clock, which runs 1/350 per millisecond.
+// Degrees per second a layer turns per unit of its rotation speed: Caribbean Legend turns a layer by 0.06 degrees per
+// unit of its clock, which runs 1/350 per millisecond.
 inline constexpr float kCloudSpinPerSpeed = 0.06f * 1000.0f / 350.0f;
 // The clouds' look at `hour`: the periods blended by the transition hours.
 CloudLook EvaluateCloudLook(const std::array<scene_data::CloudPeriod, scene_data::kPeriods> &periods,
@@ -112,7 +112,7 @@ struct Inputs
 };
 State Evaluate(const Inputs &in);
 
-// A lightning's flash, shaped as Caribbean Legend's engine shapes it: over its seconds one or two pulses, each rising
+// A lightning's flash, shaped as Caribbean Legend shapes it: over its seconds one or two pulses, each rising
 // over a tenth of its share and falling over the rest. It multiplies the sky's light and the fill by
 // 1 + pulse * (peak - 1), the peak 40 at night. By day (6 to 19 o'clock) the flash message's peak is 0.5, as in
 // Caribbean Legend; a bolt of the old lightning entity leaves sky and fill alone by day, its own sprite being the
@@ -139,7 +139,7 @@ class LightningFlash
 // (the fill the drawn sky gives follows its radiances).
 void ApplyFlash(State &state, float multiplier);
 
-// The wind's gusts, as Caribbean Legend's engine makes them while an hour rains: the gain rises to a peak of 1.3..1.5
+// The wind's gusts, as Caribbean Legend makes them while an hour rains: the gain rises to a peak of 1.3..1.5
 // over 10..15 s, holds it 4..8 s, falls back to 1 over 4..8 s and waits 30..50 s; without rain it is 1 (a gust under
 // way finishes). The durations and peaks are drawn from `seed`'s generator.
 class WindGusts

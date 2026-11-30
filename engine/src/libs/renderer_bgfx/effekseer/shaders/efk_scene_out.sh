@@ -1,5 +1,5 @@
 // The colour an Effekseer draw writes into the scene picture: every Effekseer fragment shader ends here, efkbgfx's
-// (patches/efkbgfx-storm.patch) and the materials' (src/effekseer/material_compiler.cpp). Caribbean Legend's engine
+// (patches/efkbgfx-storm.patch) and the materials' (src/effekseer/material_compiler.cpp). Caribbean Legend
 // draws its effects into its linear half-float scene without Effekseer's gamma handling (it never sets
 // MaintainGammaColorInLinearColorSpace): an effect's colour is light, which the scene's exposure scales as any other
 // (fx_scene_out.sh); in another target, or a game whose picture holds display colours, it is written as it is.

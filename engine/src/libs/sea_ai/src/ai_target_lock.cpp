@@ -11,7 +11,7 @@
 
 namespace
 {
-constexpr float kLockRange = 1200.0f; // metres from the player's ship, as their engine
+constexpr float kLockRange = 1200.0f; // metres from the player's ship, as Caribbean Legend
 
 // The squared distance in pixels from the screen centre, or infinity when `p` is behind the camera or off screen.
 float ScreenCentreDistance(const glm::vec3 &p)
@@ -37,7 +37,7 @@ bool WithinRange(const AIShip *own, const glm::vec3 &p)
     return d.x * d.x + d.z * d.z <= kLockRange * kLockRange;
 }
 
-// Forts count while in normal mode; while the sea is alarmed only an enemy fort does (their engine's rule).
+// Forts count while in normal mode; while the sea is alarmed only an enemy fort does (the game's rule).
 bool FortCounts(const AIShip *own, AIFort::AI_FORT *fort)
 {
     if (!fort->isNormalMode())

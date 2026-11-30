@@ -118,7 +118,7 @@ class Writer
     bool observers = true; // false: the older layout, without flag 0x10 and the attributes' observer lists
 };
 
-// The fixtures' name table and the codes their engine gives its names, worked out apart from the reader: the
+// The fixtures' name table and the codes Caribbean Legend gives its names, worked out apart from the reader: the
 // ASCII-lowered ELF hash << 16 | the position among the names whose hashes share the low 16 bits ("ppq" and
 // "aaaa" share them; "aaab" and "hppr" share only the low 15). The game's own table starts with the empty name, as this
 // one.

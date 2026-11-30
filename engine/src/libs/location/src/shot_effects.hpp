@@ -1,4 +1,4 @@
-// What a game gives its engine for a shot, read as Caribbean Legend's engine reads it:
+// What a game gives its engine for a shot, read as Caribbean Legend reads it:
 // Resource/INI/shooting_effects.json (per profile: the muzzle flash, the gun pan's puff and the tracer, Effekseer
 // effects, and the camera's recoil and shake) and Resource/INI/shooting_ignition.json (the pan's sound). One-handed
 // guns use "one_handed", the musket "two_handed". A game without the files has none of it.

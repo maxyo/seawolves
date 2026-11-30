@@ -586,12 +586,11 @@ fx::WeatherInput Host::weather_input() const
     return input;
 }
 
-// A game lit by its hours draws its engine's shafts of the sun or the moon (Caribbean Legend: light_shaft_mask.frag,
-// light_shafts.frag; the numbers of its renderer and settings defaults: source radius 0.12 for the sun and 0.075 for
-// the moon times 1.0, intensity 1.2 and 0.12, length 1, falloff 2, 32 samples, faded in over 20 m; screen windows
-// of half the width 0.6 and of the height -0.1..1.1 with 0.12 wide edges; faded in by the light's height times 33.3).
-// The light's colour is the scene's; their engine reddens a low sun towards (1, 0.52, 0.22) and dims by the clouds'
-// cover, which ours do not. No light in front of the camera: none.
+// A game lit by its hours draws shafts of the sun or the moon (Caribbean Legend; the game's defaults: source radius
+// 0.12 for the sun and 0.075 for the moon times 1.0, intensity 1.2 and 0.12, length 1, falloff 2, 32 samples, faded in
+// over 20 m; screen windows of half the width 0.6 and of the height -0.1..1.1 with 0.12 wide edges; faded in by the
+// light's height times 33.3). The light's colour is the scene's; Caribbean Legend reddens a low sun towards (1, 0.52,
+// 0.22) and dims by the clouds' cover, which ours do not. No light in front of the camera: none.
 bool Host::light_on_screen(const PostTargets &targets, glm::vec3 &in_view, float &x, float &y) const
 {
     const auto &p = targets.projection;

@@ -12,7 +12,7 @@ namespace storm::environment
 {
 
 // How the clouds look and are lit in this hour (the periods of Caribbean Legend's textured clouds, blended; the
-// defaults are its engine's own day). Radii and widths in degrees.
+// defaults are the game's own day). Radii and widths in degrees.
 struct CloudLook
 {
     float intensity = 2.09f; // their radiance multiplier
@@ -91,7 +91,7 @@ struct State
     float exposure = 1.0f;            // scene -> display
     std::optional<CameraGrade> grade; // none: the renderer grades the place by its own moods
 
-    // The radiance the sky's air scatters by day and by night; the defaults are Caribbean Legend's engine's own,
+    // The radiance the sky's air scatters by day and by night; the defaults are Caribbean Legend's own,
     // for a game whose data has none.
     glm::vec3 sky_day{2.0f};
     glm::vec3 sky_night{0.01f, 0.02f, 0.025f};
@@ -143,7 +143,7 @@ struct State
     float emission = 1.0f;
 };
 
-// Caribbean Legend's engine's wetness: while an hour rains it is the rain's strength; once the rain stopped it dries
+// Caribbean Legend's wetness: while an hour rains it is the rain's strength; once the rain stopped it dries
 // by a third per game hour from where it was. `left` the wetness when the rain stopped, `hours` since then.
 inline float WetnessAfter(float left, float hours)
 {

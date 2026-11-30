@@ -23,7 +23,7 @@ namespace storm::render
 struct LoadingScreen
 {
     // Outside a loading transaction the screen the scripts opened stays until their ReloadProgressEnd, at most this
-    // long (Caribbean Legend's engine): its scripts open it as the fade to the next scene starts, a fade of hundreds
+    // long (Caribbean Legend): its scripts open it as the fade to the next scene starts, a fade of hundreds
     // of frames at a high frame rate, and the load after it needs the screen as its cover.
     static constexpr uint32_t kRetentionMs = 60000;
 

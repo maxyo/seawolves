@@ -1,4 +1,4 @@
-// Caustics on what lies under a place's water (a game's fft_caustics_*, as its engine draws them; FX_FF_CAUSTICS: the
+// Caustics on what lies under a place's water (a game's fft_caustics_*, as Caribbean Legend draws them; FX_FF_CAUSTICS: the
 // pbr families without the AO volume, whose unit 12 this takes: src/effects/lighting.cpp bind_unit12).
 // u_fxCaustics: [0] x strength, y 1 / the pattern's size (metres), z the clock times the speed, w the depth (metres) at
 // which they are half as strong; [1] x the water's still level (world y), y the pattern's cutoff, z its softness (0: a

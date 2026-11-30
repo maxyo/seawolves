@@ -608,7 +608,7 @@ void OverheadHud::DrawQuestPointers(LocatorArray &group)
     D3DVIEWPORT9 vp;
     rs_->GetViewport(&vp);
     const int32_t fontHeight = rs_->CharHeight(font);
-    // Their engine places the glyph by half the width of a distance text in the first font.
+    // Caribbean Legend places the glyph by half the width of a distance text in the first font.
     const int32_t halfWidth = rs_->StringWidth("10 m", FONT_DEFAULT, 1.0f) / 2;
 
     const std::string_view name = group.GetGroupName();

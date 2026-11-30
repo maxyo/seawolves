@@ -1,4 +1,4 @@
-// Where the shards of a grapeshot go (Caribbean Legend's engine): over an ellipse `width` x `height` metres across,
+// Where the shards of a grapeshot go (Caribbean Legend): over an ellipse `width` x `height` metres across,
 // standing 30 m along the aim: shard i of n (1..n) in the i-th of n slices of its width, at a random height inside.
 #pragma once
 

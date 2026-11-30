@@ -577,7 +577,7 @@ TEST_CASE("a placement's saved state is laid over its prefab's behaviour, and a 
     CHECK(objects.Request("interaction", data, nullptr) == 0);
 }
 
-TEST_CASE("a walker claims the nearest free seat to rest on, walks up and sits, as Caribbean Legend's engine allows")
+TEST_CASE("a walker claims the nearest free seat to rest on, walks up and sits, as Caribbean Legend allows")
 {
     storm::test::Codec codec;
     Host host;

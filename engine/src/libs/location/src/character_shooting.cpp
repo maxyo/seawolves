@@ -1,4 +1,4 @@
-// Character: firing a gun as Caribbean Legend's engine does it: the item's ignition delay, then a ball (a narrow beam
+// Character: firing a gun as Caribbean Legend does it: the item's ignition delay, then a ball (a narrow beam
 // of nine rays) or a grapeshot (shot_pattern.hpp). A game without those script events fires at once, one ball.
 #include "character.h"
 

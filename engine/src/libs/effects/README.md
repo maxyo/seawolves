@@ -53,7 +53,7 @@ The engine plays the flames of the props a location places the same way (`storm/
 | `SET_CAPTURE` | `l` on | |
 | `STOP_CAPTURED` | — | |
 
-`SET_CAPTURE` and `STOP_CAPTURED` come from the `particles` entity, as in Caribbean Legend's engine: between
+`SET_CAPTURE` and `STOP_CAPTURED` come from the `particles` entity, as in Caribbean Legend: between
 `PS_CREATIONCAPTURE_BEG` and `_END` (a location's effects: `Program/locations/particles.c` `CreateParticles`) the
 effects played are noted, and `PS_CLEAR_CAPTURED` (the day turning to night or back, before the scripts make them
 again) or the next capture's begin stops them. Without it every change of the day would add a second set of chimney

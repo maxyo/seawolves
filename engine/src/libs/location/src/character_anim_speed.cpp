@@ -1,4 +1,5 @@
-// Character: the clip speeds the scripts set in chr.anim_speed (Caribbean Legend's scripts). Each clip starts at 1 and takes the factors of its kind; a character without them plays as before.
+// Character: the clip speeds the scripts set in chr.anim_speed (Caribbean Legend's scripts). Each clip starts at 1 and
+// takes the factors of its kind; a character without them plays as before.
 #include "character.h"
 
 #include <algorithm>
@@ -45,7 +46,7 @@ float Character::PriorityAnimSpeed() const
 }
 
 // The stride's clip: stairs walk; a gait faster than walking runs, a sprint on top; the fight's start clips run only
-// with the musket, as in their engine.
+// with the musket, as in Caribbean Legend.
 float Character::MoveAnimSpeed() const
 {
     if (OnStairs())

@@ -257,7 +257,7 @@ class EventReader
         return true;
     }
 
-    // Array indexes: their writer prints unsigned 64-bit numbers.
+    // Array indexes: the game's saves hold unsigned 64-bit numbers.
     bool Indexes(const Attribute &list, const std::string &path, std::vector<Text> &indexes)
     {
         if (!Texts(list, path, indexes))

@@ -1,5 +1,5 @@
 // The light an environment image (a Radiance .hdr cube) gives faces looking up and down: Caribbean Legend's diffuse
-// light from an hour's "hdr_texture" where its engine lights by the image instead of its procedural sky.
+// light from an hour's "hdr_texture" where the game lights by the image instead of its procedural sky.
 #pragma once
 
 #include <storm_glm.h>

@@ -19,7 +19,7 @@ struct PlacePreset
     std::vector<std::string> locations;
     environment::Hours hours;
     environment::LitHoursByGroup point_light_hours;
-    // A preset of exactly four hours is Caribbean Legend's world map's: its engine takes them, in their order, as the
+    // A preset of exactly four hours is Caribbean Legend's world map's: the game takes them, in their order, as the
     // light of the four seasons, not of hours (scene_data::LightingPreset::sun_azimuth).
     std::optional<std::array<scene_data::LightingHour, 4>> seasons;
     std::optional<float> sun_azimuth, sun_height;

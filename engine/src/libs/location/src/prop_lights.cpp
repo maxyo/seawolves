@@ -11,7 +11,7 @@ namespace storm::location
 {
 namespace
 {
-// The locator groups Caribbean Legend's engine lights a prop's locators by.
+// The locator groups Caribbean Legend lights a prop's locators by.
 constexpr std::array<std::string_view, 20> kLightGroups{
     "light",          "candles",       "candles_medium", "chandeliers", "heaters",   "fireglows",    "torchlightes",
     "torchlightes_o", "fonar",         "lamp",           "handledlamp", "fonarwall", "ship_lantern", "blueteleport",
@@ -42,7 +42,7 @@ PropLighting PropLightingOf(std::span<const ContainerLocator> locators, const gl
             return rules.light_group;
         return rules.group_type ? rules.group_type(std::string(group)) : std::string();
     };
-    // The flames' lifts scale with the prop (their engine: the cube root of the placement's volume scale).
+    // The flames' lifts scale with the prop (Caribbean Legend: the cube root of the placement's volume scale).
     const float det = std::abs(glm::determinant(glm::mat3(transform)));
     const float scale = std::isfinite(det) && det > 0.0f ? std::clamp(std::cbrt(det), 0.001f, 1000.0f) : 1.0f;
     for (const ContainerLocator &locator : locators)

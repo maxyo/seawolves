@@ -1,4 +1,4 @@
-// The aiming of a firearm (Caribbean Legend's engine): a held aim raises the gun, a shot is fired from the aim, a hit
+// The aiming of a firearm (Caribbean Legend): a held aim raises the gun, a shot is fired from the aim, a hit
 // flinches it, letting go lowers it. The pure state machine; Character plays the clips it asks for.
 #pragma once
 

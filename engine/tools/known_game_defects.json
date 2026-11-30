@@ -367,7 +367,7 @@
       "messages": [
         "assertion failed"
       ],
-      "reason": "The game's start-up asserts that a character index is valid for characters its init files never create (three indices). Caribbean Legend's own engine evaluates assert in release builds too: it raises the same runtime error and the game goes on."
+      "reason": "The game's start-up asserts that a character index is valid for characters its init files never create (three indices). Caribbean Legend evaluates assert in release builds too: it raises the same runtime error and the game goes on."
     },
     {
       "game": "legacy",
@@ -399,7 +399,7 @@
       "messages": [
         "'-' is not defined for string and int"
       ],
-      "reason": "A misplaced parenthesis subtracts a number from a text in every new game. Caribbean Legend's engine returns 0 for a text left operand of '-' without a log line; ours reports it once and leaves the value."
+      "reason": "A misplaced parenthesis subtracts a number from a text in every new game. Caribbean Legend returns 0 for a text left operand of '-' without a log line; ours reports it once and leaves the value."
     },
     {
       "game": "caribbean_legend",
@@ -412,7 +412,7 @@
         "null ap",
         "no rAP data"
       ],
-      "reason": "The dead-character event compares the dead with the global reference CharacterRef, which only dialog.c sets when a dialogue starts: a death before the first dialogue reads an unset reference. Caribbean Legend's VM reports the same error (its VM functions 0x14083..0x1408b use this message) and goes on."
+      "reason": "The dead-character event compares the dead with the global reference CharacterRef, which only dialog.c sets when a dialogue starts: a death before the first dialogue reads an unset reference. Caribbean Legend reports the same error and goes on."
     },
     {
       "game": "caribbean_legend",
@@ -424,7 +424,7 @@
         "missed attribute: label",
         "no rAP data"
       ],
-      "reason": "The special location Terrain has no id.label, which the location scripts read. Caribbean Legend's VM has no missed-attribute message at all (its VM error strings hold no 'missed attribute', 'null ap' or 'no rAP data'): a missing attribute reads as empty there, silently."
+      "reason": "The special location Terrain has no id.label, which the location scripts read. Caribbean Legend reports no missed attribute at all: a missing attribute reads as empty there, silently."
     },
     {
       "game": "caribbean_legend",
@@ -436,7 +436,7 @@
         "missed attribute: label",
         "no rAP data"
       ],
-      "reason": "The special location Terrain has no id.label, which the location scripts read. Caribbean Legend's VM has no missed-attribute message at all (its VM error strings hold no 'missed attribute', 'null ap' or 'no rAP data'): a missing attribute reads as empty there, silently."
+      "reason": "The special location Terrain has no id.label, which the location scripts read. Caribbean Legend reports no missed attribute at all: a missing attribute reads as empty there, silently."
     },
     {
       "game": "caribbean_legend",
@@ -449,7 +449,7 @@
         "missed attribute: z",
         "no rAP data"
       ],
-      "reason": "In a storm the ship update reads the tornado's x and z before the weather scripts give the tornado a position. Caribbean Legend's VM has no missed-attribute message at all (its VM error strings hold no 'missed attribute', 'null ap' or 'no rAP data'): a missing attribute reads as empty there, silently. Our compiler names the line of the block's '{' for this statement (one line early; not reproduced in a small case)."
+      "reason": "In a storm the ship update reads the tornado's x and z before the weather scripts give the tornado a position. Caribbean Legend reports no missed attribute at all: a missing attribute reads as empty there, silently. Our compiler names the line of the block's '{' for this statement (one line early; not reproduced in a small case)."
     },
     {
       "game": "caribbean_legend",

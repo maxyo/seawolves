@@ -564,7 +564,7 @@ void BATTLE_NAVIGATOR::Init(VRenderer *RenderService, Entity *pOwnerEI)
 
     // Get navigation window parameters
     m_NavigationWidth = BIUtils::GetIntFromAttr(pARoot, "navigatorWidth", 128);
-    // the speed ring spans the navigator's width times speedRingScale (their engine's default 1.1)
+    // the speed ring spans the navigator's width times speedRingScale (the game's default 1.1)
     m_speedRingWidth = static_cast<float>(m_NavigationWidth) * BIUtils::GetFloatFromAttr(pARoot, "speedRingScale", 1.1f);
     m_NavigationHeight = BIUtils::GetIntFromAttr(pARoot, "navigatorHeight", 128);
     m_XNavigator = BIUtils::GetIntFromAttr(pARoot, "rightPos", 640) - m_NavigationWidth / 2;

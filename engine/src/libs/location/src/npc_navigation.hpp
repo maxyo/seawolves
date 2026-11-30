@@ -38,7 +38,7 @@ inline bool InsideArea(const glm::vec3 &position, const glm::vec3 &centre, float
            std::fabs(position.y - centre.y) < heightTolerance;
 }
 
-// Caribbean Legend's engine plans with the character's cylinder rounded up to 2.5 cm, the radius a step wider than
+// Caribbean Legend plans with the character's cylinder rounded up to 2.5 cm, the radius a step wider than
 // the one its frame move collides with, so a route keeps clear of what would hold the walk.
 inline float RouteRadius(float radius)
 {
@@ -66,12 +66,12 @@ inline float RouteCell(int level)
 }
 
 // The grid of one cell size for one cylinder and the links found so far between neighbouring cells, shared by every
-// route of a location (its props stand still), as Caribbean Legend's engine keeps it: a cell is one per patch node
+// route of a location (its props stand still), as Caribbean Legend keeps it: a cell is one per patch node
 // under it, so floors above each other stay apart.
 class RouteGraph
 {
   public:
-    // Caribbean Legend's engine refuses cells beyond this many.
+    // Caribbean Legend refuses cells beyond this many.
     static constexpr size_t kMaxCells = 0x80000;
 
     explicit RouteGraph(float cell) : cell_(cell)
@@ -124,7 +124,7 @@ struct RouteWorld
     std::function<RouteGraph &(int level)> graph;
 };
 
-// The search work all characters of a location may do in one frame (Caribbean Legend's engine's numbers).
+// The search work all characters of a location may do in one frame (Caribbean Legend's numbers).
 struct RouteBudget
 {
     int32_t steps = 4096;
@@ -141,7 +141,7 @@ enum class RouteAnswer
     Failed
 };
 
-// The way to a goal around the props, as Caribbean Legend's engine finds it: straight, else the patch's path when no
+// The way to a goal around the props, as Caribbean Legend finds it: straight, else the patch's path when no
 // prop stands on it, else a search over a grid of quarter-metre cells spread over the frames; while following, the
 // character aims at the furthest of the next waypoints it can walk to straight, and searches again when the one it
 // aims at is cut off.

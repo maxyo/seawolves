@@ -38,7 +38,7 @@ The waves are a statistical wave field in the manner of Tessendorf's "Simulating
 ## Shore (`src/ocean_shore`, `src/scene_shore`)
 
 A game whose FFT settings calm the waves near land (`fft_shore_fft_full_depth`, `fft_island_waves_*`: Caribbean
-Legend 2.0) gets that game's shore, as its engine makes it:
+Legend 2.0) gets that game's shore:
 
 - Its places paint their shorelines: `<folder>_surf.json` in the folder of a location's or a sea island's models
   (`storm::scene_data::SurfMap`): strokes of points with the width of the surf band seaward of each, optionally the
@@ -68,9 +68,9 @@ Legend 2.0) gets that game's shore, as its engine makes it:
 ### Sea floor
 
 A game with an FFT water look (`shallow_color` per period, `fft_color_depth`, `fft_color_depth_fade`) colours the
-water by the depth of the sea floor under it, as its engine does: a location hands the triangles of its ground to the
+water by the depth of the sea floor under it, as the game does: a location hands the triangles of its ground to the
 sea when its first frame is drawn (`SetSceneSeaFloor`): the objects its models' material files mark with `"seabed": true`
-(the key that engine's floor map reads), not its seabed models as a whole (`<name>_sb`: the game's water over them
+(the key the game's floor map reads), not its seabed models as a whole (`<name>_sb`: the game's water over them
 stays navy) nor its other models; a place without such objects stays deep (the game's files mark one object); the
 `Shore` rasterises them seen from above into 512 x 512 texels over their square extent (widened by 256/255), each
 texel the highest surface over its centre and a coverage of 1 (the next block of the shore's texture, register c17).

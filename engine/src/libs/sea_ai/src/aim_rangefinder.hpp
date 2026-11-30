@@ -97,6 +97,6 @@ struct Output
 // Empty when the board or the screen gives nothing to chart.
 Output Build(const Input &in);
 
-// Groups of cannons standing within 150 m of each other (their engine's fort clusters), as cannon indices.
+// Groups of cannons standing within 150 m of each other (the game's fort clusters), as cannon indices.
 std::vector<std::vector<uint32_t>> FortClusters(const std::vector<glm::vec2> &cannons);
 } // namespace storm::sea_ai::rangefinder

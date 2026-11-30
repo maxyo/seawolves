@@ -18,7 +18,7 @@ namespace
 {
 using storm::environment::State;
 
-// The lighting preset of a location that no preset lists (Caribbean Legend's engine takes it by this name).
+// The lighting preset of a location that no preset lists (Caribbean Legend takes it by this name).
 constexpr std::string_view kUnlistedPlacePreset = "BasePresets";
 
 // What the scripts define under `name`; reported once when they do not.
@@ -170,7 +170,7 @@ void WEATHER::BuildTable()
     if (pipeline_.lighting == Proc::Noop)
         return;
     const bool sea = pipeline_.lighting == Proc::Sea;
-    // At sea the sea's preset, else the one that lists the place, else (as Caribbean Legend's engine) BasePresets.
+    // At sea the sea's preset, else the one that lists the place, else (as Caribbean Legend) BasePresets.
     place_ = sea ? data_->Named("Sea") : data_->ForLocation(built_place_);
     if (!place_ && !sea)
         place_ = data_->Named(kUnlistedPlacePreset);

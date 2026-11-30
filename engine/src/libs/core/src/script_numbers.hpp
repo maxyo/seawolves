@@ -199,7 +199,7 @@ struct WideNumbers
     {
         return static_cast<int64_t>(static_cast<uint64_t>(a) * static_cast<uint64_t>(b));
     }
-    // The lowest int divided by -1 traps in their engine (idiv); here it wraps as arm64's sdiv does.
+    // The lowest int divided by -1 traps in Caribbean Legend (idiv); here it wraps as arm64's sdiv does.
     static int64_t divInt(int64_t a, int64_t b)
     {
         return b == -1 ? subInt(0, a) : a / b;
@@ -208,7 +208,7 @@ struct WideNumbers
     {
         return b == -1 ? 0 : a % b;
     }
-    // the same rules on 64 bits, as their engine
+    // the same rules on 64 bits, as Caribbean Legend
     static int64_t bitOr(int64_t a, int64_t b)
     {
         return a | b;
@@ -280,7 +280,7 @@ struct WideNumbers
         return value;
     }
     // The shortest decimal that reads back as the same double, never with an exponent; a NaN as MSVC's to_chars
-    // spells it (their engine's text).
+    // spells it (the game's text).
     static std::string text(double value)
     {
         if (std::isnan(value))
@@ -298,7 +298,7 @@ struct WideNumbers
     {
         return text(value);
     }
-    // a text compared with a number, as their engine reads it: blanks and one + skipped, then a double; 0 if none
+    // a text compared with a number, as Caribbean Legend reads it: blanks and one + skipped, then a double; 0 if none
     static double comparedText(std::string_view text)
     {
         const auto start = text.find_first_not_of(" \t");

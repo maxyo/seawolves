@@ -23,7 +23,7 @@ namespace
 {
 using json = nlohmann::json;
 
-// Ambient rest, Caribbean Legend's engine's numbers: one seat search a second for all walkers, at most three walkers on
+// Ambient rest, Caribbean Legend's numbers: one seat search a second for all walkers, at most three walkers on
 // their way at once, a seat within 8 m and 1 m up or down, a claim kept 20 s, the sitting down from within 0.75 m.
 constexpr float kRestSearchPeriod = 1.0f;
 constexpr size_t kRestClaimsAtOnce = 3;

@@ -205,9 +205,9 @@ vec3 fxSunTransmission(vec3 N, vec3 V, float weave)
     return fxLightColor(u_fxLight[1].rgb * vec3(1.0, 0.85, 0.6)) * (through * weave * u_fxLight[2].w);
 }
 
-// The same light as Caribbean Legend's engine passes it through canvas (its sail_lighting.h, numbers theirs): back
+// The same light as Caribbean Legend passes it through canvas (the game's numbers): back
 // scatter that starts before the sun is behind, a forward lobe sharpening towards the sun, blue absorbed along the
-// slant path; tinted by the canvas's colour. Their 1/pi of the diffuse is dropped as fxSunDiffuse drops it.
+// slant path; tinted by the canvas's colour. The game's 1/pi of the diffuse is dropped as fxSunDiffuse drops it.
 vec3 fxCanvasTransmission(vec3 N, vec3 V, vec3 albedo)
 {
     float nl = dot(N, u_fxLight[0].xyz);

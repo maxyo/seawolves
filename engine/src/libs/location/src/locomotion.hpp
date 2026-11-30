@@ -159,9 +159,9 @@ struct WorldVector
 };
 WorldVector worldTravel(MoveDir dir, float ay);
 
-// Where a directional mover travels this frame, the one direction the playing clip's speed goes along: a fight-mode switch or an aimed walk keeps the wanted
-// direction, a swimmer swims forward with or without a key held (the heading steers), any other priority action stands, a raised block walks
-// its own way, otherwise the legs' stride.
+// Where a directional mover travels this frame, the one direction the playing clip's speed goes along: a fight-mode
+// switch or an aimed walk keeps the wanted direction, a swimmer swims forward with or without a key held (the heading
+// steers), any other priority action stands, a raised block walks its own way, otherwise the legs' stride.
 struct TravelSources
 {
     std::optional<MoveDir> modeClip; // a fight-mode switch clip plays as the priority action
@@ -255,10 +255,10 @@ struct Stride
     void carry(MoveDir wanted);
 };
 
-// A directional clip as the stride played it, and where the next one starts when it replaces it: a turn in a run or sprint loop goes on at the
-// same point of the stride; a sprint dropping to a forward run starts the run at the ani's "Timer left|right" of
-// the foot due; a turn during a start clip starts the new one at the pace reached; a stop during a start clip
-// starts at one less that pace.
+// A directional clip as the stride played it, and where the next one starts when it replaces it: a turn in a run or
+// sprint loop goes on at the same point of the stride; a sprint dropping to a forward run starts the run at the ani's
+// "Timer left|right" of the foot due; a turn during a start clip starts the new one at the pace reached; a stop during
+// a start clip starts at one less that pace.
 struct StrideClip
 {
     StridePhase phase = StridePhase::still;

@@ -168,7 +168,7 @@ class LocationCamera : public Entity
     ViewMode viewMode = ViewMode::sync;
     void SetViewMode(const std::string &mode);
 
-    // The follow view as Caribbean Legend's engine frames it: the camera orbits a look point moved from the head
+    // The follow view as Caribbean Legend frames it: the camera orbits a look point moved from the head
     // pivot by offset (metres to the camera's right, up, forward), at the script's radius times kRadius; the aim
     // view has its own offset, multiplier and field of view. Older games set no offset and keep the head pivot.
     glm::vec3 offset{0.0f};      // current offset, easing to the view's target

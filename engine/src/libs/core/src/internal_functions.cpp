@@ -339,7 +339,7 @@ DATA *COMPILER::BC_CallIntFunction(uint32_t func_code, DATA *&pVResult, uint32_t
     int32_t slen, slen2;
     char sVarName[64];
 
-    // the wide model (Caribbean Legend's engine): an int read as int64 or a float as a double, the CRT's double function
+    // the wide model (Caribbean Legend): an int read as int64 or a float as a double, the CRT's double function
     const auto wideArgument = [](DATA *argument, double &value) {
         if (argument->GetType() == VAR_INTEGER)
         {
@@ -953,7 +953,7 @@ DATA *COMPILER::BC_CallIntFunction(uint32_t func_code, DATA *&pVResult, uint32_t
         pV3->Get(TempLong2);
         if (storm::gameProfileFacts().text_positions_in_characters)
         {
-            // their engine: characters; a negative start is the first character
+            // Caribbean Legend: characters; a negative start is the first character
             if (TempLong1 > TempLong2 || TempLong1 >= utf8::Utf8StringLength(pChar) ||
                 TempLong2 >= utf8::Utf8StringLength(pChar))
             {
@@ -964,7 +964,7 @@ DATA *COMPILER::BC_CallIntFunction(uint32_t func_code, DATA *&pVResult, uint32_t
                 return pV;
             }
             const int32_t begin = utf8::u8_offset(pChar, TempLong1);
-            // their engine counts end - start + 1 in 32 bits: a count past the int range wraps, cutting nothing
+            // Caribbean Legend counts end - start + 1 in 32 bits: a count past the int range wraps, cutting nothing
             const auto count =
                 static_cast<int32_t>(static_cast<uint32_t>(TempLong2) - static_cast<uint32_t>(TempLong1) + 1u);
             const std::string cut(pChar + begin, utf8::u8_offset(pChar + begin, count));
@@ -1035,14 +1035,14 @@ DATA *COMPILER::BC_CallIntFunction(uint32_t func_code, DATA *&pVResult, uint32_t
         }
         if (storm::gameProfileFacts().text_positions_in_characters)
         {
-            // their engine: character positions, letters compared case folded
+            // Caribbean Legend: character positions, letters compared case folded
             const int32_t characters = utf8::Utf8StringLength(pChar);
             const int32_t part_characters = utf8::Utf8StringLength(pChar2);
             int32_t found = -1;
             if (characters >= part_characters)
             {
                 int32_t offset = utf8::u8_offset(pChar, TempLong1);
-                // as their engine, while start + part <= count, written so that a start near INT32_MAX cannot wrap
+                // as Caribbean Legend, while start + part <= count, written so that a start near INT32_MAX cannot wrap
                 for (int32_t at = TempLong1; at <= characters - part_characters; ++at)
                 {
                     if (EqualFoldedCharacters(pChar + offset, pChar2, part_characters))
@@ -1105,7 +1105,7 @@ DATA *COMPILER::BC_CallIntFunction(uint32_t func_code, DATA *&pVResult, uint32_t
         pV2->Convert(VAR_FLOAT);
         pV2->Get(base);
 
-        // their engine: pow of the doubles, rounded to float32; the narrow model: of the float32 arguments
+        // Caribbean Legend: pow of the doubles, rounded to float32; the narrow model: of the float32 arguments
         TempFloat1 = static_cast<float>(storm::script::Numbers::wide()
                                             ? std::pow(base, exponent)
                                             : pow(static_cast<float>(base), static_cast<float>(exponent)));
@@ -1783,7 +1783,7 @@ DATA *COMPILER::BC_CallIntFunction(uint32_t func_code, DATA *&pVResult, uint32_t
             const bool integer = pV->GetType() == VAR_INTEGER;
             double value = 0;
             wideArgument(pV, value);
-            if (!(value >= 0)) // their engine refuses a NaN with the negatives
+            if (!(value >= 0)) // Caribbean Legend refuses a NaN with the negatives
             {
                 SetError("Negative func 'sqrt' argument");
                 return nullptr;

@@ -1,5 +1,5 @@
 $input v_uv
-// The source of the sun's or moon's shafts as Caribbean Legend's engine finds it (its light_shaft_mask.frag): the sky
+// The source of the sun's or moon's shafts as Caribbean Legend finds it: the sky
 // (the cleared depth) above the horizon within a few source radii of the light, e^(-2 r^2) fading out by r^2 = 4, r the
 // angle to the light over the radius (r^2 = 2 (1 - cos) / radius^2). Drawn at half the scene's size.
 #include "fx_common.sh"

@@ -160,7 +160,7 @@ A game whose lights.ini gives its types a profile of their own (Caribbean Legend
     linear light at distance d = colour · 100 · brightness / π · (edge / (1 + (max(d - core, 0) / width)²))²,
     edge = max(1 - d² / radius², 0)
 
-(its renderer multiplies the brightness by 100, `kProfileBrightness`; its diffuse term divides by π, ours does not). `LightShape::width` carries 1 / width to the shaders (0: the windowed
+(the game multiplies the brightness by 100, `kProfileBrightness`, and divides its diffuse term by π; ours does not). `LightShape::width` carries 1 / width to the shaders (0: the windowed
 inverse square): in a lamp slot as minus its third component, in a point light as minus `params.y`, in an aggregate
 group's second texel.
 
@@ -264,22 +264,22 @@ metres starts a trail anew; after frames without the sea, trails of hulls that a
 ### Lamp halos (`halos.hpp`)
 
 A game's lamp objects with a glow in their material file (Caribbean Legend's `fonar`: size in world units, intensity,
-colour, distance it is seen to, offset from the object's centre) get the soft corona its engine draws for a lamp
+colour, distance it is seen to, offset from the object's centre) get the soft corona Caribbean Legend draws for a lamp
 without an emission mask: a core e^(-3 r^2) and a faint lobe 0.16 e^(-r^2 / 2), r in coronas' radii. The quad is
 drawn right after the lamp's object, into its view, with the depth test: the scene before the lamp's point hides the
-corona per pixel. Their engine instead dims the whole corona by the share of the lamp's area it sees (a depth read we
-do not have on every preset), and shapes it by the blurred emission mask where the object has one; their lens flares
-(`flare_*`) are not drawn. On «Средняя» and «Высокая» (`fx_lamp_halos`).
+corona per pixel. Caribbean Legend instead dims the whole corona by the share of the lamp's area it sees (a depth read we
+do not have on every preset), and shapes it by the blurred emission mask where the object has one; the game's lens
+flares (`flare_*`) are not drawn. On «Средняя» and «Высокая» (`fx_lamp_halos`).
 
 ### A game's sun shafts (`post_chain.hpp` `Frame::GameShafts`)
 
-A game lit by its hours (Caribbean Legend) draws its engine's shafts instead of ours (the bloom's smear towards the
+A game lit by its hours (Caribbean Legend) draws its own shafts instead of ours (the bloom's smear towards the
 sun): the source is the sky (the cleared scene depth) above the horizon within a few radii of the sun or the moon,
 e^(-2 r^2) fading out by r^2 = 4 (`fs_fx_shaft_mask`, half the scene's size); it is smeared towards the light's place
 over its length in `samples` taps weighted e^(-falloff t), normalised, times the intensity, and faded in over the
 first metres of the scene's depth (`fs_fx_shaft_blur`); the ACES composite adds it times the light's colour. The
-numbers are their renderer's and their settings' defaults (effects.cpp `Host::game_shafts`). It needs the scene's
+numbers are the game's defaults (effects.cpp `Host::game_shafts`). It needs the scene's
 depth: with shafts on the scene's depth target is a texture at the display size too (`RendererState::scene_depth_read`;
 a multisampled one only where its depth resolves, else none are drawn, logged once). The light is placed on the screen
 by the camera the game's renderer sets (`render::SetEffectsCameraView`), not by the scene's last draw, which may be one
-in camera space. Their clouds' transmission over the source and the low sun's reddening are not taken.
+in camera space. The game's clouds' transmission over the source and the low sun's reddening are not taken.

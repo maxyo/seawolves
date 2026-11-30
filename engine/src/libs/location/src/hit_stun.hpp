@@ -9,7 +9,7 @@
 namespace storm::location
 {
 
-// The hits a character takes, numbered as Character::FightAction (and as their engine numbers them).
+// The hits a character takes, numbered as Character::FightAction (and as Caribbean Legend numbers them).
 enum class HitKind : int32_t
 {
     attack = 8,
