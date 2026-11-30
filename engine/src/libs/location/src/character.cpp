@@ -1673,7 +1673,7 @@ void Character::Block()
     if (fgtCurType != fgt_blockhit && fgtSetType != fgt_blockhit && fgtCurType != fgt_blockbreak &&
         fgtSetType != fgt_blockbreak)
     {
-        // Already blocking that way: nothing to do (CL 0x140612f60), the clip goes on; callers block every frame.
+        // Already blocking that way: nothing to do, the clip goes on; callers block every frame.
         const auto dir = static_cast<int32_t>(BlockDir()); // 0: standing
         if (fgtCurType == fgt_block && fgtCurIndex == dir)
             return;
@@ -2126,9 +2126,9 @@ void Character::Move(float dltTime)
     if (kSpd > 1.0f)
         kSpd = 1.0f;
     kSpdCur += (kSpd - kSpdCur) * k;
-    // The clip's anim_speed scales its playback and its travel alike, as in Caribbean Legend's engine. There a clip
-    // without travel (strikes, reactions, idles) plays at exactly that speed (0x140614dd0: target move speed 0); older
-    // games vary every clip per character.
+    // The clip's anim_speed scales its playback and its travel alike, as Caribbean Legend's scripts expect. A clip
+    // without travel (strikes, reactions, idles) plays at exactly that speed; older games vary every clip per
+    // character.
     const bool standingClip = bspeed.old + bspeed.dlt == 0.0f;
     k = (FightsByNewerModel() && standingClip ? 1.0f : kSpdCur * 0.3f + 0.7f + kSpdDlt) * animSpeed;
 #ifdef STORM_TOUCH_UI

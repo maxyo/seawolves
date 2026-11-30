@@ -151,13 +151,13 @@ bool Character::IsSprint() const
            (directional && stride.phase != StridePhase::still && DirectionalGait(stride.dir) == Gait::sprint);
 }
 
-// In the water a sprint swims with the scripts' swim_sprint clip, as in CL's UpdateAnimation (0x14061f950)
+// In the water a sprint swims with the scripts' swim_sprint clip, as the game's animation expects
 bool Character::SwimSprinting() const
 {
     return isSwim && sprinting && !overload && swimSprint.name && swimSprint.inAnimation;
 }
 
-// Wading deeper than the run line walks: neither a run nor a sprint (CL's gait 0x140618af0 refuses both there)
+// Wading deeper than the run line walks: neither a run nor a sprint (the game refuses both there)
 Gait Character::DirectionalGait(MoveDir dir) const
 {
     return gaitFor(dir, IsRun(), sprinting && !overload && !isRunDisable);

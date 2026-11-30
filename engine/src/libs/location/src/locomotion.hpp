@@ -96,7 +96,7 @@ constexpr Gait gaitFor(MoveDir dir, bool run, bool sprint)
 }
 
 // Whether a sprint goes on (its energy is asked only as it starts): while the key is held, and in the water after it is
-// let go, until the swimmer is out of it, as CL's engine keeps it (0x140618af0); the scripts' StopSprint ends it.
+// let go, until the swimmer is out of it, as Caribbean Legend's scripts expect; the scripts' StopSprint ends it.
 constexpr bool sprintGoesOn(bool sprinting, bool key, bool swimming)
 {
     return key || (sprinting && swimming);
@@ -159,9 +159,8 @@ struct WorldVector
 };
 WorldVector worldTravel(MoveDir dir, float ay);
 
-// Where a directional mover travels this frame, the one direction the playing clip's speed goes along (CL's direction
-// code, 0x140618cb0 and 0x140614dd0): a fight-mode switch or an aimed walk keeps the wanted direction, a swimmer swims
-// forward with or without a key held (the heading steers), any other priority action stands, a raised block walks
+// Where a directional mover travels this frame, the one direction the playing clip's speed goes along: a fight-mode switch or an aimed walk keeps the wanted
+// direction, a swimmer swims forward with or without a key held (the heading steers), any other priority action stands, a raised block walks
 // its own way, otherwise the legs' stride.
 struct TravelSources
 {
@@ -256,8 +255,7 @@ struct Stride
     void carry(MoveDir wanted);
 };
 
-// A directional clip as the stride played it, and where the next one starts when it replaces it (CL's
-// UpdateAnimation 0x14061f950 with its direction update 0x140618cb0): a turn in a run or sprint loop goes on at the
+// A directional clip as the stride played it, and where the next one starts when it replaces it: a turn in a run or sprint loop goes on at the
 // same point of the stride; a sprint dropping to a forward run starts the run at the ani's "Timer left|right" of
 // the foot due; a turn during a start clip starts the new one at the pace reached; a stop during a start clip
 // starts at one less that pace.

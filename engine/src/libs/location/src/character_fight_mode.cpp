@@ -164,7 +164,7 @@ bool Character::PlayModeClip(ModeClip clip)
 }
 
 // While the mode change plays, the legs keep following the keys or the NPC's travel: the clip of the wanted direction
-// and gait takes over at the same point of the change (CL's 0x14060f270, every frame of the change), and the stride
+// and gait takes over at the same point of the change (every frame of the change), and the stride
 // goes on at full pace, so the walk or run after it needs no start clip.
 void Character::FollowModeClip()
 {

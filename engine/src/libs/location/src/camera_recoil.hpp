@@ -19,8 +19,8 @@ struct ShotCameraProfile
     float durationS = 0, offsetM = 0, angleDeg = 0, shakeHz = 0;
 };
 
-// One spring channel: position and velocity, stepped by the exact solution of x'' + 2zw x' + w^2 x = 0
-// (0x1405c62a0); it rests at zero once both are negligible.
+// One spring channel: position and velocity, stepped by the exact solution of x'' + 2zw x' + w^2 x = 0;
+// it rests at zero once both are negligible.
 struct RecoilSpring
 {
     float x = 0, v = 0;
@@ -57,7 +57,7 @@ struct RecoilSpring
             x = v = 0.0f;
     }
 
-    // Within +-limit, the velocity stopped only when it points further out (0x1405c6560); no limit: no motion.
+    // Within +-limit, the velocity stopped only when it points further out; no limit: no motion.
     void Clamp(float limit)
     {
         if (limit <= 0.0f)

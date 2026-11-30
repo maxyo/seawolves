@@ -29,7 +29,7 @@ constexpr float kAimRange = 100.0f;       // m: the aimed ball's reach
 constexpr float kBeamSpread = 0.2f;       // m: the beam's outer rays at the far end
 constexpr float kHeadShotRadius2 = 0.15f; // m²: a hit this close to the eyes is a head shot
 
-// Where CL's tracer goes (0x1406103e0): a character's chest, else 100 m along the muzzle.
+// Where the tracer goes: a character's chest, else 100 m along the muzzle.
 glm::vec3 TracerTarget(const glm::vec3 &targetPos)
 {
     return targetPos + glm::vec3(0.0f, 1.4f, 0.0f);
@@ -74,7 +74,7 @@ void Character::StartShot(bool aimed, float aimTimeOfShot)
         vd->Get(delay);
     if (!std::isfinite(delay) || delay < 0.0f)
         delay = 0.0f;
-    // CL 0x14060f750: the pan's puff and sound come with every shot, before the powder's delay
+    // The pan's puff and sound come with every shot, before the powder's delay
     PlayGunPan();
     if (delay <= 0.0f)
         return FireShot(aimed, aimTimeOfShot);
@@ -162,7 +162,7 @@ bool Character::IsFriendOf(const Character &other) const
 
 namespace
 {
-// Plays a shot effect through the Effects entity at the profile's speed, white at its opacity (CL 0x1404cde00); false
+// Plays a shot effect through the Effects entity at the profile's speed, white at its opacity; false
 // when it cannot play.
 bool PlayShotEffect(const std::string &file, const glm::vec3 &pos, const glm::vec3 &angles, const glm::vec3 &scale,
                     float speed, float opacity)
@@ -218,7 +218,7 @@ void Character::PlayGunPan()
                    {s, s, s}, fx->gunPan.speed, fx->gunPan.opacity);
 }
 
-// CL 0x140610c00: the muzzle effect where the firearm's gun_fire locator points; the old particle flash when the
+// The muzzle effect where the firearm's gun_fire locator points; the old particle flash when the
 // locator or the effect is missing, and always for a game without the profile.
 std::optional<glm::mat4> Character::ShotFlash()
 {
@@ -250,7 +250,7 @@ std::optional<glm::mat4> Character::ShotFlash()
     return found ? std::optional(muzzle) : std::nullopt;
 }
 
-// CL 0x140610e80: a streak from the muzzle to `to`, stopped by what it meets; none shorter than 5 cm.
+// A streak from the muzzle to `to`, stopped by what it meets; none shorter than 5 cm.
 void Character::ShotTracer(const std::optional<glm::mat4> &muzzle, const glm::vec3 &to)
 {
     const ShotProfile *fx = ShotEffectsProfile();

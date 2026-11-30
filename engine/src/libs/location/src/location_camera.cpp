@@ -372,7 +372,7 @@ void LocationCamera::Realize(uint32_t delta_time)
     }
     auto realPos = camPos;
     auto *sb = static_cast<SEA_BASE *>(core.GetEntityPointer(sea));
-    // Above the waves where the location allows swimming (CL 0x1405c70f0), except in the follow camera's aim view
+    // Above the waves where the location allows swimming, except in the follow camera's aim view
     if (sb && wmode != cwm_free && location->IsSwimming() && !(wmode == cwm_follow && viewMode == ViewMode::aim))
     {
         const auto seaY = sb->WaveXZ(camPos.x, camPos.z) + 1.0f;
@@ -535,8 +535,8 @@ uint64_t LocationCamera::ProcessMessage(MESSAGE &message)
         pos.y = message.Float();
         pos.z = message.Float();
         forcedPos = true;
-        // Caribbean Legend's last argument: the point is where a character stands, so the camera looks at a
-        // character's chest height above it, as at the hero; without it, at the point itself (0x1405ec790).
+        // The scripts' last argument: the point is where a character stands, so the camera looks at a
+        // character's chest height above it, as at the hero; without it, at the point itself.
         fromToAtCharacter = storm::location::ReadOptionalLong(message, 8).value_or(1) != 0;
         return 1;
 
@@ -595,10 +595,10 @@ void LocationCamera::SetViewMode(const std::string &mode)
     isLookMode = viewMode == ViewMode::fpv;
 }
 
-// The follow view's targets (Caribbean Legend 0x1405c70f0): the aim view takes locCamera.AimingMusket /
+// The follow view's targets: the aim view takes locCamera.AimingMusket /
 // AimingPistol (the original's compiled values when absent), any other view the scripts' offsetX/Y/Z (none: the head
 // pivot of older games). The offset eases at DeltaOffset metres per second (three times that into and out of the aim
-// view); walls shorten it at once and give it back slowly (0x140629920).
+// view); walls shorten it at once and give it back slowly.
 void LocationCamera::UpdateFollowView(float dltTime)
 {
     struct Preset
@@ -689,7 +689,7 @@ glm::vec3 LocationCamera::LookPoint(float ang) const
     return wanted > 0.0f ? pivot + OffsetWorld(ang) * (offsetLength / wanted) : pivot;
 }
 
-// The hero's shot (0x1405c98a0 "shot"): 1 when the camera answers it itself, 0 lets the scripts shake it (no
+// The hero's "shot" message: 1 when the camera answers it itself, 0 lets the scripts shake it (no
 // shooting_effects.json, effects off, or a camera not following).
 bool LocationCamera::StartShotCamera(bool twoHanded)
 {
@@ -725,7 +725,7 @@ void LocationCamera::ClearShotCamera()
     shotActive = false;
 }
 
-// The springs move the camera's pitch and heading (0x1405c9470); the step back, the roll and the shake are only drawn.
+// The springs move the camera's pitch and heading; the step back, the roll and the shake are only drawn.
 void LocationCamera::UpdateShotCamera(float dltTime)
 {
     if (!shotActive)
@@ -757,7 +757,7 @@ void LocationCamera::UpdateShotCamera(float dltTime)
         ClearShotCamera();
 }
 
-// The drawn part (0x1405c70f0 end): the camera steps back along the view and shakes in its own plane, the view turns
+// The drawn part: the camera steps back along the view and shakes in its own plane, the view turns
 // a little and rolls; the step is cut short by the walls.
 void LocationCamera::ApplyShotCamera(glm::vec3 &from, glm::vec3 &to, glm::vec3 &up) const
 {

@@ -367,7 +367,7 @@
       "messages": [
         "assertion failed"
       ],
-      "reason": "The game's start-up asserts that a character index is valid for characters its init files never create (three indices). Caribbean Legend's own engine evaluates assert in release builds too: its internal function 102 (2.8.11 at 0x140895d24) raises the same runtime error and the game goes on."
+      "reason": "The game's start-up asserts that a character index is valid for characters its init files never create (three indices). Caribbean Legend's own engine evaluates assert in release builds too: it raises the same runtime error and the game goes on."
     },
     {
       "game": "legacy",
@@ -399,7 +399,7 @@
       "messages": [
         "'-' is not defined for string and int"
       ],
-      "reason": "A misplaced parenthesis subtracts a number from a text in every new game. Caribbean Legend's engine returns 0 for a text left operand of '-' without a log line (2.8.11 FUN_14086f210, old 0x140830650); ours reports it once and leaves the value."
+      "reason": "A misplaced parenthesis subtracts a number from a text in every new game. Caribbean Legend's engine returns 0 for a text left operand of '-' without a log line; ours reports it once and leaves the value."
     },
     {
       "game": "caribbean_legend",
@@ -777,14 +777,14 @@
       "game": "caribbean_legend",
       "texture": "props/candlesmall_nom.dds.001",
       "named_by": "Resource/Models/object/Lustra_02.json and Lustra_03.json",
-      "reason": "Caribbean Legend: model sidecars name these with an exporter's \".001\" suffix; the files have none. Their texture lookup knows only the .tx and .tga endings (2.8.11 FUN_140196210): not found there either.",
+      "reason": "Caribbean Legend: model sidecars name these with an exporter's \".001\" suffix; the files have none. The game's texture lookup knows only the .tx and .tga endings: not found there either.",
       "scene": "*"
     },
     {
       "game": "caribbean_legend",
       "texture": "props/candlesmall_rma.dds.001",
       "named_by": "Resource/Models/object/Lustra_02.json and Lustra_03.json",
-      "reason": "Caribbean Legend: model sidecars name these with an exporter's \".001\" suffix; the files have none. Their texture lookup knows only the .tx and .tga endings (2.8.11 FUN_140196210): not found there either.",
+      "reason": "Caribbean Legend: model sidecars name these with an exporter's \".001\" suffix; the files have none. The game's texture lookup knows only the .tx and .tga endings: not found there either.",
       "scene": "*"
     },
     {
@@ -812,7 +812,7 @@
       "game": "caribbean_legend",
       "texture": "hut4",
       "named_by": "Resource/Models/Locations/Outside/Shores/MountainPathDMChest/MountainPathDMChest_locators.gm",
-      "reason": "Caribbean Legend: named without its folder; Textures/MainMenu/ and Textures/buildings/ both ship one. Their texture lookup reads the named path only (2.8.11 FUN_140196210).",
+      "reason": "Caribbean Legend: named without its folder; Textures/MainMenu/ and Textures/buildings/ both ship one. The game's texture lookup reads the named path only.",
       "scene": "*"
     },
     {

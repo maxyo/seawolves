@@ -173,7 +173,7 @@ void NPCharacter::Move(float dltTime)
 }
 
 // Update character position
-// A block held on its timer stays the current action, so Block() each frame keeps its clip going (CL 0x140614d90)
+// A block held on its timer stays the current action, so Block() each frame keeps its clip going
 void NPCharacter::Reset()
 {
     if (blockTime <= 0.0f)

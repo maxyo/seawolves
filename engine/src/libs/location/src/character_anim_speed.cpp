@@ -1,5 +1,4 @@
-// Character: the clip speeds the scripts set in chr.anim_speed (Caribbean Legend's engine, 0x14061f950 and its
-// helpers). Each clip starts at 1 and takes the factors of its kind; a character without them plays as before.
+// Character: the clip speeds the scripts set in chr.anim_speed (Caribbean Legend's scripts). Each clip starts at 1 and takes the factors of its kind; a character without them plays as before.
 #include "character.h"
 
 #include <algorithm>

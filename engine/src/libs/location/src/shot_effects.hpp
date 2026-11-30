@@ -54,7 +54,7 @@ struct ShotEffects
 
 namespace detail
 {
-// CL's reader keeps a scale at least 0.01, a speed at least 0.05 and an opacity at least 0 (0x1404cb870).
+// The game's data is read with a scale of at least 0.01, a speed of at least 0.05 and an opacity of at least 0.
 inline void ReadEffect(const nlohmann::json &j, ShotEffect &e)
 {
     e.enabled = j.value("enabled", false);
@@ -133,7 +133,7 @@ inline void ParseShotIgnition(std::string_view json, ShotEffects &effects, std::
 }
 
 // Which of a grapeshot's `pellets` (0-based) draws a tracer: all when they are no more than `maxPerShot`, else that
-// many spread evenly (CL 0x1406111e0).
+// many spread evenly.
 constexpr bool PelletHasTracer(int32_t index, int32_t pellets, int32_t maxPerShot)
 {
     if (index < 0 || index >= pellets || maxPerShot <= 0)
