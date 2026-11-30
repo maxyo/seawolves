@@ -1,7 +1,7 @@
 $input v_wpos
 // The drawn sky (fx::Sky::Draw; renderer_bgfx/README.md, "Sky"): the atmosphere about the sun and about the moon, the
 // stars, the sun's and the moon's discs, the clouds, the haze band at the horizon and the height fog, in linear light
-// times the scene's exposure, compressed into the picture as the material programs are. fx::SkyBackground is its CPU
+// times the scene's exposure, compressed into the picture as the material programs are. fx::ClearSkyRadiance is its CPU
 // side; change both together.
 #include "fx_common.sh"
 #include "fx_tonemap.sh"
@@ -47,119 +47,151 @@ SAMPLERCUBE(s_fxCloudRainB, 8);
 // [31] rgb the sky's mean light times the fog's tint of it, added to its colour (fx::SkyState::mean)
 uniform vec4 u_fxSky[32];
 
-// ---- the atmosphere: three shells of air over a planet (fx::SkyAtmosphere) ----
-#define FX_EARTH_RADIUS 6371000.0
-#define FX_RAYLEIGH_DEPTH 8228.0
-#define FX_MIE_DEPTH 1800.0
-#define FX_OZONE_HEIGHT 30000.0
-#define FX_MIE 16e-6
-#define FX_LN2 0.6931472
+// ---- the clear air (fx::SkyAtmosphere) ----
+// Single scattering in a planet's air (Nishita et al., "Display of the Earth taking into account atmospheric
+// scattering", SIGGRAPH 1993): molecules up to FX_MOLECULE_TOP and haze up to FX_HAZE_TOP scatter, an ozone shell only
+// absorbs. The haze scatters forwards by a Henyey-Greenstein lobe (Henyey and Greenstein, 1941).
+#define FX_PLANET 6371000.0
+#define FX_MOLECULE_TOP 8228.0
+#define FX_HAZE_TOP 1800.0
+#define FX_OZONE_FLOOR 30000.0
+#define FX_OZONE_CEILING 38228.0
+#define FX_HAZE_SCATTER 16e-6
+#define FX_MOLECULE_SCATTER vec3(5.6e-6, 1.25e-5, 2.9e-5)
+#define FX_OZONE_ABSORB vec3(2.0556e-6, 4.9788e-6, 2.136e-7)
 
-// From the ground to the top of a shell `depth` thick along a ray of elevation sine `y`; written without the
-// difference of two squares of the planet's radius, which a float cannot hold.
-float fxShellPath(float y, float depth)
+// Metres from the ground to the height `top` along a ray of elevation sine `s`; under the horizon the ray crosses
+// the planet's far side first. Written so that no two nearly equal numbers are subtracted.
+float fxAirPath(float s, float top)
 {
-    float yr = y * FX_EARTH_RADIUS;
-    float k = depth * (2.0 * FX_EARTH_RADIUS + depth);
-    float root = sqrt(yr * yr + k);
-    return yr > 0.0 ? k / (yr + root) : root - yr;
+    float q = top * (2.0 * FX_PLANET + top);
+    float rise = s * FX_PLANET;
+    float span = sqrt(rise * rise + q) + abs(rise);
+    return rise > 0.0 ? q / span : span;
 }
 
-// The path lengths through the Rayleigh shell, the Mie shell and the ozone layer.
-vec3 fxThickness(float y)
+// The metres of molecules, of haze and of ozone along a ray of elevation sine `s`.
+vec3 fxAirColumns(float s)
 {
-    float yr = y * FX_EARTH_RADIUS;
-    float low = FX_OZONE_HEIGHT * (2.0 * FX_EARTH_RADIUS + FX_OZONE_HEIGHT);
-    float high = (FX_OZONE_HEIGHT + FX_RAYLEIGH_DEPTH) * (2.0 * FX_EARTH_RADIUS + FX_OZONE_HEIGHT + FX_RAYLEIGH_DEPTH);
-    float ozone = (high - low) / (sqrt(yr * yr + high) + sqrt(yr * yr + low));
-    return vec3(fxShellPath(y, FX_RAYLEIGH_DEPTH), fxShellPath(y, FX_MIE_DEPTH), ozone);
+    return vec3(fxAirPath(s, FX_MOLECULE_TOP), fxAirPath(s, FX_HAZE_TOP),
+                fxAirPath(s, FX_OZONE_CEILING) - fxAirPath(s, FX_OZONE_FLOOR));
 }
 
-// Optical depth in powers of two of a path of these lengths.
-vec3 fxOpticalDepth(vec3 thickness)
+// Their extinction: the optical depth per channel.
+vec3 fxExtinction(vec3 columns)
 {
-    vec3 rayleigh = vec3(5.6e-6, 1.25e-5, 2.9e-5);
-    vec3 ozone = vec3(3.426, 8.298, 0.356) * 6e-7;
-    return (rayleigh * thickness.x + vec3_splat(FX_MIE * thickness.y) + ozone * thickness.z) * (1.0 / FX_LN2);
+    return FX_MOLECULE_SCATTER * columns.x + vec3_splat(FX_HAZE_SCATTER * columns.y) + FX_OZONE_ABSORB * columns.z;
 }
 
-// fx::TwilightSky.
-vec3 fxTwilightSky(vec3 sky, vec3 view, vec3 sun, vec3 radiance)
+// The share of the light that a point along the view passes on: e^-t averaged over the optical depths t between the
+// view's column and the light's, (e^-a - e^-b) / (b - a); its series where the two nearly meet.
+vec3 fxPassedShare(vec3 a, vec3 b)
 {
-    float dusk = 1.0 - smoothstep(0.025, 0.42, sun.y);
-    if (dusk <= 0.0)
+    vec3 gap = abs(a - b);
+    vec3 series = 1.0 - gap * (0.5 - gap / 6.0);
+    vec3 exact = (1.0 - exp(-gap)) / max(gap, vec3_splat(1e-6));
+    return exp(-min(a, b)) * mix(exact, series, step(gap, vec3_splat(0.01)));
+}
+
+// The haze's lobe towards the eye at the cosine `mu` from the light; it narrows as the light rises (`height`).
+float fxHazeLobe(float mu, float height)
+{
+    float g = 0.776 - 0.15 * height;
+    return (0.512 + 0.1 * height) * (1.0 - g * g) * pow(1.0 + g * g - 2.0 * g * mu, -1.5);
+}
+
+// An elevation below 0.03 eased onto the horizon (a smooth maximum with 0): the sun of a celestial cycle keeps
+// lighting the upper air for a while after it has set.
+float fxGrazingElevation(float y)
+{
+    return 0.5 * (y + sqrt(y * y + 0.0009));
+}
+
+// 1 with the light at or under the horizon, 0 from the elevation sine `top` up, a half cosine between.
+float fxLowLight(float y, float top)
+{
+    return 0.5 + 0.5 * cos(3.14159265 * clamp(y / top, 0.0, 1.0));
+}
+
+// The colour the light keeps after the extinction `depth` (scaled by 1.5 for the longer way the sky's light takes),
+// its strongest channel 1.
+vec3 fxReddening(vec3 depth)
+{
+    return exp(-1.5 * (depth - min(depth.r, min(depth.g, depth.b))));
+}
+
+// The cosine between two directions' bearings.
+float fxBearingCos(vec3 a, vec3 b)
+{
+    return dot(a.xz, b.xz) / max(length(a.xz) * length(b.xz), 0.0001);
+}
+
+float fxMax3(vec3 v)
+{
+    return max(v.r, max(v.g, v.b));
+}
+
+// A low sun without a celestial cycle: the horizon glows in its light reddened by the long way along it (the
+// extinction twice over), most on its side; the far side sinks towards the night's sky.
+vec3 fxLowSunGlow(vec3 sky, vec3 night, vec3 dir, vec3 sun, vec3 reddened)
+{
+    float low = fxLowLight(sun.y, 0.35);
+    if (low <= 0.0)
         return sky;
-    float horizon = 1.0 - smoothstep(0.0, 0.52, abs(view.y));
-    float sunward = smoothstep(-0.42, 0.92, dot(view.xz, sun.xz) / max(length(sun.xz), 0.001));
-    float last = 1.0 - smoothstep(0.015, 0.19, sun.y);
-    vec3 band = mix(vec3(1.0, 0.48, 0.18), vec3(1.0, 0.255, 0.09), last);
-    vec3 shade = mix(vec3(0.20, 0.38, 0.82), vec3(0.56, 0.38, 0.62), horizon);
-    vec3 tint = mix(shade, band, horizon * sunward);
-    float peak = max(sky.r, max(sky.g, sky.b));
-    vec3 graded = mix(sky, peak * tint, dusk * mix(0.58, 0.92, horizon));
-    float twilight = last * smoothstep(-0.21, -0.025, sun.y);
-    vec3 veil = mix(vec3(0.016, 0.034, 0.082), tint * 0.16, horizon);
-    return graded + radiance * veil * twilight;
+    float facing = 0.5 + 0.5 * fxBearingCos(dir, sun);
+    vec3 dimmed = mix(sky, night, 0.8 * low * (1.0 - facing));
+    float glow = 0.92 * low * exp(-3.0 * max(dir.y, 0.0)) * (0.1 + 0.9 * facing);
+    return mix(dimmed, fxMax3(dimmed) * reddened * reddened, glow);
 }
 
-// The sky along `dir` lit from `light` with the day's radiance (`solar`) or the night's; w the light's optical depth
-// (red, in powers of two), which dims the moon's halo.
-vec4 fxAtmosphere(vec3 dir, vec3 light, bool solar)
+// Evening and dawn with a celestial cycle: under a sun below 25 degrees the sky is graded towards the colours of a
+// clear twilight: the reddened sunlight low on the sun's side, the molecules' blue overhead and, low on the far side,
+// a rose band of the two (the anti-twilight arch over the Earth's shadow). From just above the horizon to 12 degrees
+// under it the upper air keeps an afterglow.
+vec3 fxEveningSky(vec3 sky, vec3 dir, vec3 sun, vec3 reddened)
 {
-    vec3 thickness = fxThickness(dir.y);
-    float mu = max(dot(dir, light), 0.0);
-    vec3 rayleigh = thickness.x * (0.4 * mu * mu + 1.12) * vec3(5.6e-6, 1.25e-5, 2.9e-5);
-    float g = 0.8 - light.y * 0.15 - FX_MIE * 1500.0;
-    float g2 = g * g;
-    float a = inversesqrt(1.0 + g2 - 2.0 * g * mu);
-    float mie = thickness.y * (0.4 + light.y * 0.1 + FX_MIE * 7000.0) * (1.0 - g2) * a * a * a * FX_MIE;
-    // With a celestial cycle the sun's path approaches the tangent smoothly at sunset instead of crossing the ground.
-    bool cycle = solar && u_fxSky[3].w > 0.5;
-    vec3 incident = light;
-    if (cycle)
-    {
-        float shoulder = max(0.06 - abs(light.y), 0.0);
-        incident.y = max(light.y, 0.0) + shoulder * shoulder / 0.24;
-    }
-    vec3 toLight = fxOpticalDepth(fxThickness(incident.y));
-    vec3 toEye = fxOpticalDepth(thickness);
-    // The light's path and the eye's differ: the mean transmission over that difference.
-    vec3 d = abs(toLight - toEye) * FX_LN2;
-    vec3 mean = vec3(d.x < 0.01 ? 1.0 - d.x * 0.5 + d.x * d.x / 6.0 : (1.0 - exp(-d.x)) / d.x,
-                     d.y < 0.01 ? 1.0 - d.y * 0.5 + d.y * d.y / 6.0 : (1.0 - exp(-d.y)) / d.y,
-                     d.z < 0.01 ? 1.0 - d.z * 0.5 + d.z * d.z / 6.0 : (1.0 - exp(-d.z)) / d.z);
-    vec3 lit = exp2(-min(toEye, toLight)) * mean * (0.6 + light.y * 0.3);
-    vec3 night = clamp(u_fxSky[3].rgb * (rayleigh + vec3_splat(mie)) * lit, 0.0, 100.5);
-    if (!solar)
-        return vec4(night, toLight.x);
-    vec3 solarMie = vec3_splat(mie);
-    if (cycle)
-        solarMie *= mix(vec3_splat(0.82), vec3(0.30, 0.13, 0.055), 1.0 - smoothstep(0.01, 0.29, light.y));
-    vec3 sky = clamp(u_fxSky[2].rgb * (rayleigh + solarMie) * lit, 0.0, 100.5);
-    if (cycle)
-        return vec4(fxTwilightSky(sky, dir, light, u_fxSky[2].rgb), toLight.x);
+    float setting = fxLowLight(sun.y, 0.42);
+    if (setting <= 0.0)
+        return sky;
+    float low = exp(-3.0 * abs(dir.y));
+    float facing = 0.5 + 0.5 * fxBearingCos(dir, sun);
+    vec3 blue = FX_MOLECULE_SCATTER / FX_MOLECULE_SCATTER.b;
+    vec3 overhead = mix(blue, 0.5 * (reddened + blue), low);
+    vec3 tone = mix(overhead, mix(reddened, vec3(1.0, 0.45, 0.2), 0.35), low * facing * facing);
+    vec3 toned = mix(sky, fxMax3(sky) * tone, setting * (0.55 + 0.35 * low));
+    float afterglow = max(sin(3.14159265 * clamp((sun.y + 0.21) * 2.5, 0.0, 1.0)), 0.0);
+    return toned + u_fxSky[2].rgb * mix(blue * 0.085, tone * 0.16, low) * afterglow;
+}
 
-    // A low sun reddens the horizon on its side and darkens the other side towards the night's sky.
-    float up = max(dir.y, 0.0);
-    float low = 1.0 - smoothstep(0.08, 0.35, light.y);
-    float lowest = 1.0 - smoothstep(0.025, 0.10, light.y);
-    float red = 1.0 - smoothstep(0.02, 0.22, light.y);
-    float band = 1.0 - smoothstep(0.0, 0.45, up);
-    float wide = 1.0 - smoothstep(0.0, 0.72, up);
-    float side = smoothstep(-0.60, 0.70, dot(dir.xz, light.xz) / max(length(dir.xz) * length(light.xz), 0.0001));
-    vec3 sunset = max(sky.r, max(sky.g, sky.b)) * mix(vec3(1.1, 0.30, 0.025), vec3(1.1, 0.10, 0.008), red);
-    sky = mix(sky, night, low * (1.0 - side) * mix(0.35, 0.70, wide));
-    sky = mix(sky, sunset, max(low * band * 0.85, lowest * wide * 0.95) * mix(0.08, 1.0, side));
-    return vec4(sky, toLight.x);
+// The sky along `dir` lit from `light`, by the sun (`bySun`) with the day's radiance or by the moon with the night's;
+// w: the extinction towards the light (red), which dims the moon's halo.
+vec4 fxAtmosphere(vec3 dir, vec3 light, bool bySun)
+{
+    bool cycle = bySun && u_fxSky[3].w > 0.5;
+    vec3 columns = fxAirColumns(dir.y);
+    vec3 towardsLight = fxExtinction(fxAirColumns(cycle ? fxGrazingElevation(light.y) : light.y));
+    vec3 passed = fxPassedShare(fxExtinction(columns), towardsLight) * (0.6 + 0.3 * light.y);
+    float mu = max(dot(dir, light), 0.0);
+    vec3 molecules = FX_MOLECULE_SCATTER * (columns.x * (1.12 + 0.4 * mu * mu));
+    float haze = FX_HAZE_SCATTER * columns.y * fxHazeLobe(mu, light.y);
+    vec3 night = clamp(u_fxSky[3].rgb * (molecules + haze) * passed, 0.0, 100.5);
+    if (!bySun)
+        return vec4(night, towardsLight.x);
+    vec3 reddened = fxReddening(towardsLight);
+    // A setting sun's forward glare in the haze dims and reddens with its light.
+    vec3 hazeTint = cycle ? mix(vec3_splat(0.82), 0.3 * reddened, fxLowLight(light.y, 0.3)) : vec3_splat(1.0);
+    vec3 sky = clamp(u_fxSky[2].rgb * (molecules + haze * hazeTint) * passed, 0.0, 100.5);
+    sky = cycle ? fxEveningSky(sky, dir, light, reddened) : fxLowSunGlow(sky, night, dir, light, reddened);
+    return vec4(sky, towardsLight.x);
 }
 
 // The sky about the sun by day, about the moon by night, blended by the daylight.
 vec4 fxSkyAtmosphere(vec3 dir)
 {
     float day = u_fxSky[0].w;
-    vec4 solar = day > 0.0 ? fxAtmosphere(dir, u_fxSky[0].xyz, true) : vec4_splat(0.0);
-    vec4 lunar = day < 1.0 ? fxAtmosphere(dir, u_fxSky[1].xyz, false) : vec4_splat(0.0);
-    return mix(lunar, solar, day);
+    vec4 bySunSky = day > 0.0 ? fxAtmosphere(dir, u_fxSky[0].xyz, true) : vec4_splat(0.0);
+    vec4 byMoon = day < 1.0 ? fxAtmosphere(dir, u_fxSky[1].xyz, false) : vec4_splat(0.0);
+    return mix(byMoon, bySunSky, day);
 }
 
 // ---- stars ----
@@ -187,15 +219,15 @@ float fxStars(vec3 dir, vec3 dx, vec3 dy)
 {
     float density = clamp(u_fxSky[2].w, 0.0, 1.0);
     float mean = (1.0 - density) * (0.6 / 61.0);
-    float unresolved = smoothstep(4.0, 8.0, 2500.0 * max(length(dx), length(dy)));
+    float blurred = smoothstep(4.0, 8.0, 2500.0 * max(length(dx), length(dy)));
     float stars = mean;
-    if (unresolved < 1.0)
+    if (blurred < 1.0)
     {
         dx *= 0.25;
         dy *= 0.25;
         float sum = fxStarSample(normalize(dir - dx - dy), density) + fxStarSample(normalize(dir + dx - dy), density) +
                     fxStarSample(normalize(dir - dx + dy), density) + fxStarSample(normalize(dir + dx + dy), density);
-        stars = mix(sum * 0.25, mean, unresolved);
+        stars = mix(sum * 0.25, mean, blurred);
     }
     return stars * smoothstep(0.0, 0.4, dir.y);
 }
@@ -218,123 +250,146 @@ vec2 fxTurn(vec2 v, vec2 cs)
     return vec2(cs.x * v.x + cs.y * v.y, cs.x * v.y - cs.y * v.x);
 }
 
-// ---- cloud lighting (Caribbean Legend's textured clouds, its period-driven terms) ----
-// A layer's response to light along `l` from its responses to light from the six axes.
-float fxSixWay(vec3 positive, vec3 negative, vec3 l)
+// ---- the clouds' light ----
+// Six-way lighting: a texel holds the light it passes on for light arriving along each of the six axes; light from
+// any direction takes those of the three axes on its side weighted by its squared components, which sum to one
+// (the "six-way lightmaps" of real-time smoke, e.g. Unity's VFX Graph six-way lit output).
+float fxSixWayLight(vec3 plusAxes, vec3 minusAxes, vec3 l)
 {
-    return dot(mix(negative, positive, step(vec3_splat(0.0), l)), l * l);
+    vec3 up = max(l, vec3_splat(0.0));
+    vec3 down = min(l, vec3_splat(0.0));
+    return dot(plusAxes, up * up) + dot(minusAxes, down * down);
 }
 
-// The response towards its peak raised to the contrast.
-float fxShapeResponse(float response, float peak, float contrast)
+// `value` as a share of the texel's brightest response raised to the hour's contrast (0.5..2), on the same scale.
+float fxContrast(float value, float brightest, float contrast)
 {
-    float top = max(peak, 0.0001);
-    return top * pow(clamp(response / top, 0.0, 1.0), clamp(contrast, 0.5, 2.0));
+    float scale = max(brightest, 0.0001);
+    return scale * pow(clamp(value / scale, 0.0, 1.0), clamp(contrast, 0.5, 2.0));
 }
 
-// Light shining through a cloud near the sun or the moon (`solar` 1) : a halo and a core within the radius.
-float fxTransmission(float opacity, float alignment, float height, float strength, float radiusDeg, float solar)
+// The light of the sun (`isSun` 1) or the moon seen through a cloud near it: a broad faint glow and a bright core,
+// both falling off exponentially with the angle from the body counted in its radius (`radius` degrees, as 1 - cos).
+// Thin cloud lets it through; under the hour-lit cloud terms dense cloud keeps its own light.
+float fxSilverLining(float opacity, float facing, float bodyHeight, float strength, float radius, float isSun)
 {
-    float spread = max(1.0 - cos(radians(clamp(radiusDeg, 0.5, 45.0))), 0.000001);
-    float distance = max(1.0 - clamp(alignment, -1.0, 1.0), 0.0) / spread;
-    float mask = mix(0.75, 0.20, solar) * exp2(-4.0 * distance) +
-                 mix(1.25, 3.80, solar) * exp2(-mix(24.0, 80.0, solar) * distance);
-    float o = clamp(opacity, 0.0, 1.0);
-    // Thin edges let the light through; with Caribbean Legend 2.0's cloud terms dense clouds keep their own light.
-    float presence = o * (2.0 - o) * (u_fxSky[10].z > 0.0 ? 1.0 - 0.82 * smoothstep(0.42, 0.96, o) : 1.0);
-    return max(strength, 0.0) * mask * presence * smoothstep(-0.02, 0.02, height);
+    float unit = max(1.0 - cos(radians(clamp(radius, 0.5, 45.0))), 0.000001);
+    float off = max(1.0 - clamp(facing, -1.0, 1.0), 0.0) / unit;
+    float glow = mix(0.75, 0.20, isSun) * exp(-2.7725887 * off);
+    float spot = mix(1.25, 3.80, isSun) * exp(-0.6931472 * mix(24.0, 80.0, isSun) * off);
+    float clear = 1.0 - clamp(opacity, 0.0, 1.0);
+    float through = 1.0 - clear * clear;
+    if (u_fxSky[10].z > 0.0)
+        through *= 1.0 - 0.82 * smoothstep(0.42, 0.96, 1.0 - clear);
+    return (glow + spot) * through * max(strength, 0.0) * smoothstep(-0.02, 0.02, bodyHeight);
 }
 
-// The larger of the two, with a soft shoulder where they meet.
-float fxBlendTransmission(float response, float transmission)
+// The larger of two values, rounded off where they come within `k` of each other: the quadratic smooth minimum of
+// Inigo Quilez (iquilezles.org/articles/smin) turned into a maximum.
+float fxSoftMax(float a, float b, float k)
 {
-    float width = transmission * 0.5;
-    float overlap = max(width - abs(response - transmission), 0.0) / max(width, 0.000001);
-    return max(response, transmission) + overlap * overlap * width * 0.25;
+    float h = max(k - abs(a - b), 0.0) / max(k, 0.000001);
+    return max(a, b) + 0.25 * k * h * h;
 }
 
-float fxMax3(vec3 v)
+// A body's light on a texel: its six-way response at the hour's contrast, or the light through the cloud near it,
+// whichever is more, `toBody` in the layer's frame, `body` in the world's.
+float fxBodyResponse(vec3 plusAxes, vec3 minusAxes, float brightest, float opacity, vec3 toBody, vec3 body,
+                     vec3 view, vec2 lining, float isSun)
 {
-    return max(v.r, max(v.g, v.b));
+    float answer = fxContrast(fxSixWayLight(plusAxes, minusAxes, toBody), brightest, u_fxSky[16].w);
+    float through = fxSilverLining(opacity, dot(view, body), body.y, lining.x, lining.y, isSun);
+    return fxSoftMax(answer, through, 0.5 * through);
 }
 
-// A cloud texel lit by the sun, the sky's fill, the twilight and the moon: `positive`, `negative` its six responses
-// (times its radiance scale), `ambient` its response to the sky's light;
-// `l`, `m` towards the sun and the moon in the layer's frame, `view` the view direction, `sky` the atmosphere behind.
-vec4 fxCloudShade(vec3 positive, vec3 negative, float opacity, float ambient, vec3 l, vec3 m, vec3 view, vec3 sky)
+// The fill on the clouds: the fill's colour drawn towards the sky's own hue at the fill's luminance (by the hour's
+// tint `toSky`), and its strength: with the hour-lit cloud terms weakened by the root of the sky's luminance
+// (sky_model.hpp CloudFill).
+vec3 fxCloudFillColour(vec3 sky, float skyLuma, float toSky)
 {
-    vec4 look = u_fxSky[13];
-    vec4 low = u_fxSky[15];
-    vec4 day = u_fxSky[16];
-    vec4 dusk = u_fxSky[17];
-    vec4 tint = u_fxSky[18];
-    vec4 fill = u_fxSky[19];
+    vec3 fill = u_fxSky[19].rgb;
+    vec3 hue = max(sky, vec3_splat(0.0)) * (fxLuma(fill) / max(skyLuma, 0.0001));
+    return mix(fill, hue, clamp(toSky, 0.0, 1.0) * smoothstep(0.0, 0.01, skyLuma));
+}
+
+float fxCloudFillStrength(float skyLuma)
+{
+    float fill = u_fxSky[10].z > 0.0 ? u_fxSky[19].w * sqrt(clamp(skyLuma, 0.0, 1.0)) : u_fxSky[19].w;
+    return u_fxSky[17].w * max(u_fxSky[16].y, 0.0) * fill;
+}
+
+// The sun's colour on the lit side, warmed towards the evening's (by the hour's warmth `heat` and its share of
+// dawn and dusk `eveningShare`), and the deeper red it puts on the undersides.
+vec3 fxCloudSunColour(vec3 light, float sunHeight, float eveningShare, float heat, out vec3 underside)
+{
+    float strongest = fxMax3(light);
+    float set = 1.0 - smoothstep(0.02, 0.22, sunHeight);
+    vec3 evening = strongest * mix(vec3(1.0, 0.52, 0.16), vec3(1.0, 0.26, 0.025), set);
+    underside = mix(light, strongest * vec3(1.0, 0.10, 0.015), clamp(heat, 0.0, 1.0));
+    return mix(light, mix(light, evening, eveningShare), heat);
+}
+
+// How much the evening sun lights a texel's underside: its response from below, the hour's glow on the bases, seen
+// towards the sun, while the sun is just over the horizon.
+float fxUndersideGlow(float fromBelow, float baseGlow, vec3 view, vec3 sun, float eveningShare)
+{
+    float rising = smoothstep(-0.02, 0.02, sun.y) * (1.0 - smoothstep(0.0, 0.18, sun.y));
+    return max(fromBelow, 0.0) * max(baseGlow, 0.0) * smoothstep(-0.35, 1.0, dot(view, sun)) * rising * eveningShare;
+}
+
+// A cloud texel lit by the sun, the fill, the evening sky and the moon: `plusAxes`, `minusAxes` its six responses
+// (times its radiance scale), `ambient` its response to the sky's light, `toSun`, `toMoon` in the layer's frame, `view`
+// the view direction, `sky` the clear air behind it. The hour's terms: u_fxSky[13..19].
+vec4 fxCloudShade(vec3 plusAxes, vec3 minusAxes, float opacity, float ambient, vec3 toSun, vec3 toMoon, vec3 view,
+                  vec3 sky)
+{
+    vec4 evening = u_fxSky[15];
+    vec4 farSide = u_fxSky[17];
     vec3 sun = u_fxSky[0].xyz;
-    vec3 source = u_fxSky[4].rgb;
-    float twilight = clamp(look.w, 0.0, 1.0);
-    float edge = mix(1.0, clamp(look.z, 0.0, 4.0), 1.0 - smoothstep(0.20, 0.95, clamp(opacity, 0.0, 1.0)));
-    float peak = fxMax3(max(positive, negative));
-    float baked = fxSixWay(positive, negative, l);
-    float response = fxShapeResponse(baked, peak, day.w);
-    response = fxBlendTransmission(response, fxTransmission(opacity, dot(view, sun), sun.y, u_fxSky[14].x,
-                                                            u_fxSky[14].z, 1.0));
+    float eveningShare = clamp(u_fxSky[13].w, 0.0, 1.0);
+    float brightest = fxMax3(max(plusAxes, minusAxes));
+    // Thin edges take the hour's edge multiplier.
+    float edges = mix(1.0, clamp(u_fxSky[13].z, 0.0, 4.0), 1.0 - smoothstep(0.20, 0.95, clamp(opacity, 0.0, 1.0)));
 
-    // The sun's light, reddened and warmed by a low sun, and its light on the clouds' bases.
-    float lowLight = mix(1.0, max(low.x, 0.0), twilight);
-    float sunlight = max(day.x, 0.0) * lowLight;
-    float brightness = fxMax3(source);
-    vec3 sunsetColour =
-        mix(vec3(1.0, 0.52, 0.16), vec3(1.0, 0.26, 0.025), 1.0 - smoothstep(0.02, 0.22, sun.y)) * brightness;
-    vec3 direct = mix(source, mix(source, sunsetColour, twilight), low.z);
-    float base = max(negative.g, 0.0) * max(low.y, 0.0) * smoothstep(-0.35, 1.0, dot(view, sun)) *
-                 smoothstep(-0.02, 0.02, sun.y) * twilight * (1.0 - smoothstep(0.0, 0.18, sun.y));
-    vec3 baseColour = mix(source, vec3(1.0, 0.10, 0.015) * brightness, clamp(low.z, 0.0, 1.0));
-    vec3 sunRadiance = response * direct * sunlight * edge;
+    float skyLuma = fxLuma(max(sky, vec3_splat(0.0)));
+    vec3 fillColour = fxCloudFillColour(sky, skyLuma, u_fxSky[16].z);
+    float fillStrength = fxCloudFillStrength(skyLuma);
+    vec3 fromSky = ambient * fillColour * fillStrength;
 
-    // The sky's light: the fill, tinted towards the sky's hue at its luminance.
-    vec3 luma = vec3(0.2126, 0.7152, 0.0722);
-    float skyLuma = dot(max(sky, vec3_splat(0.0)), luma);
-    vec3 skyHue = max(sky, vec3_splat(0.0)) * (dot(fill.rgb, luma) / max(skyLuma, 0.0001));
-    vec3 ambientColour = mix(fill.rgb, skyHue, clamp(day.z, 0.0, 1.0) * smoothstep(0.0, 0.01, skyLuma));
-    // Caribbean Legend 2.0's cloud terms weaken the fill by the square root of the luminance behind (sky_model.hpp
-    // CloudFill).
-    float fillOnClouds = u_fxSky[10].z > 0.0 ? fill.w * sqrt(clamp(skyLuma, 0.0, 1.0)) : fill.w;
-    float strength = dusk.w * max(day.y, 0.0) * fillOnClouds;
-    vec3 radiance = sunRadiance + ambient * ambientColour * strength;
+    float sunlight = max(u_fxSky[16].x, 0.0) * mix(1.0, max(evening.x, 0.0), eveningShare) * edges;
+    vec3 underside;
+    vec3 sunColour = fxCloudSunColour(u_fxSky[4].rgb, sun.y, eveningShare, evening.z, underside);
+    float sunResponse = fxBodyResponse(plusAxes, minusAxes, brightest, opacity, toSun, sun, view, u_fxSky[14].xz, 1.0);
+    vec3 fromSun = sunColour * (sunResponse * sunlight);
+    vec3 light = fromSun + fromSky;
 
-    // A low sun's colour on the lit edges, at the brightness they have.
-    float sunLuma = dot(max(sunRadiance, vec3_splat(0.0)), luma);
+    // In the evening the lit side takes the sun's colour at the brightness both lights give it.
+    float sunLuma = fxLuma(max(fromSun, vec3_splat(0.0)));
     if (sunLuma > 0.00001)
     {
-        float total = dot(max(radiance, vec3_splat(0.0)), luma);
-        float share = clamp(sunLuma / max(total, 0.00001), 0.0, 1.0);
-        float lit = clamp(baked / max(peak, 0.0001), 0.0, 1.0);
-        radiance = mix(radiance, sunRadiance * (total / sunLuma), clamp(low.w, 0.0, 1.0) * lit * share * twilight);
+        float both = fxLuma(max(light, vec3_splat(0.0)));
+        float lit = clamp(fxSixWayLight(plusAxes, minusAxes, toSun) / max(brightest, 0.0001), 0.0, 1.0);
+        float recolour = clamp(evening.w, 0.0, 1.0) * lit * clamp(sunLuma / max(both, 0.00001), 0.0, 1.0) * eveningShare;
+        light = mix(light, fromSun * (both / sunLuma), recolour);
     }
-    radiance += base * baseColour * sunlight * edge;
+    light += underside * (fxUndersideGlow(minusAxes.g, evening.y, view, sun, eveningShare) * sunlight);
 
-    // Away from a low sun the clouds take the twilight's tinted sky light, and at the horizon the sky itself.
-    float across = sqrt(max(sun.x * sun.x + sun.z * sun.z, 0.000001));
-    float towards = (view.x * sun.x + view.z * sun.z) / across;
-    float side = sin(radians(clamp(dusk.y, 15.0, 180.0) * 0.5));
-    float away = (1.0 - smoothstep(-side, side, towards)) * twilight * clamp(dusk.x, 0.0, 1.0);
-    vec3 dim = clamp(tint.rgb, 0.0, 1.0);
-    dim *= min(dot(max(ambientColour, vec3_splat(0.0)), luma), skyLuma) * max(dusk.z, 0.0) /
-           max(dot(dim, luma), 0.0001);
-    radiance = mix(radiance, ambient * dim * strength, away);
-    radiance = mix(radiance, sky * opacity, 0.25 * away * (1.0 - smoothstep(0.0, 0.18, abs(view.y))));
+    // On the side away from an evening sun the clouds take the twilight's tinted sky light, and near the horizon the
+    // sky behind them.
+    float halfWidth = sin(radians(clamp(farSide.y, 15.0, 180.0) * 0.5));
+    float bearing = dot(view.xz, sun.xz) / sqrt(max(dot(sun.xz, sun.xz), 0.000001));
+    float away = (1.0 - smoothstep(-halfWidth, halfWidth, bearing)) * eveningShare * clamp(farSide.x, 0.0, 1.0);
+    vec3 tint = clamp(u_fxSky[18].rgb, 0.0, 1.0);
+    float tintLuma = min(fxLuma(max(fillColour, vec3_splat(0.0))), skyLuma) * max(farSide.z, 0.0);
+    light = mix(light, ambient * fillStrength * tintLuma / max(fxLuma(tint), 0.0001) * tint, away);
+    light = mix(light, sky * opacity, 0.25 * away * (1.0 - smoothstep(0.0, 0.18, abs(view.y))));
 
-    // The moon's light, through the clouds round it too.
-    vec3 moonLight = u_fxSky[5].rgb;
-    if (fxMax3(moonLight) > 0.0)
-    {
-        vec3 moon = u_fxSky[1].xyz;
-        float lunar = fxShapeResponse(fxSixWay(positive, negative, m), peak, day.w);
-        lunar = fxBlendTransmission(lunar, fxTransmission(opacity, dot(view, moon), moon.y, u_fxSky[14].y,
-                                                          u_fxSky[14].w, 0.0));
-        radiance += lunar * moonLight * edge * max(tint.w, 0.0);
-    }
-    return vec4(radiance * max(look.x, 0.0), opacity);
+    vec3 moonGlow = u_fxSky[5].rgb;
+    if (fxMax3(moonGlow) > 0.0)
+        light += moonGlow * (fxBodyResponse(plusAxes, minusAxes, brightest, opacity, toMoon, u_fxSky[1].xyz, view,
+                                             u_fxSky[14].yw, 0.0) *
+                              edges * max(u_fxSky[18].w, 0.0));
+    return vec4(light * max(u_fxSky[13].x, 0.0), opacity);
 }
 
 // A direction turned about the vertical by a layer's turn (cosine, sine).
@@ -371,10 +426,10 @@ float fxRainReveal(vec3 dir, float cover)
     return smoothstep(threshold - feather, threshold + feather, n);
 }
 
-// A cloud layer over a background: its light added, the background dimmed by its opacity.
-vec3 fxOver(vec3 background, vec4 cloud)
+// A layer of premultiplied light `front` (a its opacity) in front of `behind`.
+vec3 fxInFront(vec4 front, vec3 behind)
 {
-    return cloud.rgb + background * (1.0 - cloud.a);
+    return behind * (1.0 - front.a) + front.rgb;
 }
 
 // One layer along `dir` (its uniform `layer`, the cubes A and B sampled at the turned direction, its alpha's cut
@@ -385,15 +440,15 @@ vec4 fxShadeLayer(vec4 a, vec4 b, vec4 layer, float from, float scale, vec3 dir,
     vec3 m = fxTurnLayer(u_fxSky[1].xyz, layer.xy);
     float opacity = clamp((a.a - from) * scale, 0.0, 1.0);
     float k = layer.z * opacity / max(a.a, 1.0 / 255.0);
-    vec3 positive = a.rgb * k;
-    vec3 negative = b.rgb * k;
-    float ambient = layer.w >= 0.0 ? b.a * layer.w * k : dot(positive + negative, vec3_splat(1.0 / 6.0));
-    return fxCloudShade(positive, negative, opacity, ambient, l, m, dir, sky);
+    vec3 plus = a.rgb * k;
+    vec3 minus = b.rgb * k;
+    float ambient = layer.w >= 0.0 ? b.a * layer.w * k : dot(plus + minus, vec3_splat(1.0 / 6.0));
+    return fxCloudShade(plus, minus, opacity, ambient, l, m, dir, sky);
 }
 
 // The rain layer shown by its cover (opaque, it replaces the sky): faded in evenly with Caribbean Legend 2.0's cloud
 // terms, else revealed through noise; the base layer over the upper one, both shown by the hour's opacity.
-vec3 fxClouds(vec3 background, vec3 sky, vec3 dir)
+vec3 fxClouds(vec3 behind, vec3 sky, vec3 dir)
 {
     vec4 rain = vec4_splat(0.0);
     vec4 rainLayer = u_fxSky[22];
@@ -407,28 +462,29 @@ vec3 fxClouds(vec3 background, vec3 sky, vec3 dir)
         if (rain.a >= 1.0)
             return rain.rgb;
     }
-    vec3 result = background;
+    vec3 composed = behind;
     float shown = clamp(u_fxSky[13].y, 0.0, 1.0);
     if (shown > 0.0)
     {
         vec4 baseLayer = u_fxSky[21];
         vec3 local = fxTurnLayer(dir, baseLayer.xy);
-        vec4 lower = vec4_splat(0.0);
+        vec4 under = vec4_splat(0.0);
         if (baseLayer.z > 0.0)
-            lower = fxShadeLayer(textureCubeLod(s_fxCloudBaseA, local, 0.0),
+            under = fxShadeLayer(textureCubeLod(s_fxCloudBaseA, local, 0.0),
                                  textureCubeLod(s_fxCloudBaseB, local, 0.0), baseLayer, u_fxSky[11].y,
                                  u_fxSky[12].y, dir, sky);
         vec4 upperLayer = u_fxSky[20];
-        if (lower.a < 1.0 && upperLayer.z > 0.0)
+        if (under.a < 1.0 && upperLayer.z > 0.0)
         {
             local = fxTurnLayer(dir, upperLayer.xy);
-            result = fxOver(result, fxShadeLayer(textureCubeLod(s_fxCloudUpperA, local, 0.0),
-                                                 textureCubeLod(s_fxCloudUpperB, local, 0.0), upperLayer,
-                                                 u_fxSky[11].x, u_fxSky[12].x, dir, sky));
+            composed = fxInFront(fxShadeLayer(textureCubeLod(s_fxCloudUpperA, local, 0.0),
+                                            textureCubeLod(s_fxCloudUpperB, local, 0.0), upperLayer, u_fxSky[11].x,
+                                            u_fxSky[12].x, dir, sky),
+                               composed);
         }
-        result = mix(background, fxOver(result, lower), shown);
+        composed = mix(behind, fxInFront(under, composed), shown);
     }
-    return fxOver(result, rain);
+    return fxInFront(rain, composed);
 }
 // ---- height fog over the sky ----
 // The fog's optical depth along `interval` metres between two heights, the density falling by 1/e per layer above its
@@ -459,20 +515,20 @@ void main()
 
         vec3 sun = u_fxSky[0].xyz;
         float sunSize = u_fxSky[4].w;
-        float sunUp = smoothstep(-0.04, 0.03, sun.y);
+        float sunShown = smoothstep(-0.04, 0.03, sun.y);
         vec2 uv = fxDiscUv(dir, sun, max(sunSize, 1e-6));
-        if (sunUp > 0.0 && sunSize > 0.0 && all(greaterThanEqual(uv, vec2_splat(0.0))) &&
+        if (sunShown > 0.0 && sunSize > 0.0 && all(greaterThanEqual(uv, vec2_splat(0.0))) &&
             all(lessThanEqual(uv, vec2_splat(1.0))))
         {
             // The sprite turns with the camera's yaw.
             vec2 cs = u_fxSky[10].xy;
-            vec2 uvDx = fxTurn(fxDiscUv(dir + dx, sun, sunSize) - uv, cs);
-            vec2 uvDy = fxTurn(fxDiscUv(dir + dy, sun, sunSize) - uv, cs);
+            vec2 gradX = fxTurn(fxDiscUv(dir + dx, sun, sunSize) - uv, cs);
+            vec2 gradY = fxTurn(fxDiscUv(dir + dy, sun, sunSize) - uv, cs);
             uv = fxTurn(uv - 0.5, cs) + 0.5;
-            float sunset = 1.0 - smoothstep(0.02, 0.22, sun.y);
-            vec3 tint = mix(u_fxSky[4].rgb, vec3(1.0, 0.52, 0.22), sunset * 0.65);
-            vec4 disc = texture2DGrad(s_fxSunDisc, uv, uvDx, uvDy);
-            sky += (disc.rgb * tint - vec3_splat(stars * disc.a)) * sunUp;
+            // Its light warms towards orange as it sets.
+            vec3 tint = mix(u_fxSky[4].rgb, vec3(1.0, 0.52, 0.22), 0.65 - 0.65 * smoothstep(0.02, 0.22, sun.y));
+            vec4 disc = texture2DGrad(s_fxSunDisc, uv, gradX, gradY);
+            sky += (disc.rgb * tint - vec3_splat(stars * disc.a)) * sunShown;
         }
 
         vec3 moon = u_fxSky[1].xyz;
@@ -490,7 +546,7 @@ void main()
         float align = max(dot(dir, moon), 0.0);
         sky += u_fxSky[5].rgb *
                (10.0 * pow(align, 10000.0) * (1.0 - smoothstep(-0.05, 0.2, moon.y)) + pow(align, 3500.0)) *
-               exp2(-atmosphere.a * 0.5) * 0.005 * moonUp * (1.0 - day);
+               exp(-0.5 * atmosphere.a) * 0.005 * moonUp * (1.0 - day);
     }
 
     sky = fxClouds(sky, atmosphere.rgb, dir);

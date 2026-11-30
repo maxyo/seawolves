@@ -390,6 +390,9 @@
   когда игра позволяет прицелиться или сменить оружие. Выстрел пока отдельной кнопкой.
 - Caribbean Legend: подсказка умения в окне навыков — подсказка самой игры; описания способностей без служебной
   разметки цвета и шрифта.
+- Небо: закат и рассвет считаются по-новому: низкое солнце окрашивает горизонт цветом своего света, прошедшего через
+  воздух; в Caribbean Legend сумерки — синева вверху, розовая полоса над горизонтом напротив солнца и послесвечение
+  после заката. Днём небо и облака прежние.
 
 **English**
 
@@ -783,6 +786,9 @@
   reload time.
 - Caribbean Legend: the equipment shows the game window's loading buttons for the chosen pistol or musket and its open
   button for a map.
+- Sky: sunset and dawn are worked out anew: a low sun tints the horizon in the colour its own light keeps through the
+  air; in Caribbean Legend the twilight is blue overhead, a rose band over the horizon opposite the sun and an
+  afterglow after sunset. The day sky and the clouds are as before.
 
 ## 1.0.0-alpha.1 — 2026-11-26
 

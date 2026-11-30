@@ -280,8 +280,8 @@ void CheckToneCurve()
 
 void CheckSky()
 {
-    // Caribbean Legend's atmosphere at the engine's own radiances (expected values worked out from the formulas in
-    // double precision, apart from this code).
+    // The clear air at the engine's own radiances (expected values worked out from the model's formulas in double
+    // precision, apart from this code).
     const auto unit = [](glm::vec3 v) { return glm::normalize(v); };
     const auto near3 = [](glm::vec3 a, glm::vec3 b) {
         return glm::all(glm::lessThanEqual(glm::abs(a - b), 0.01f * b + 1e-6f));
@@ -290,33 +290,36 @@ void CheckSky()
     const glm::vec3 noon = unit({0.3f, 0.95f, 0.0f});
     CHECK(near3(glm::vec3(SkyAtmosphere(w, {0.0f, 1.0f, 0.0f}, noon, true)), {0.30901f, 0.40954f, 0.64193f}));
     CHECK(near3(glm::vec3(SkyAtmosphere(w, {-1.0f, 0.0f, 0.0f}, noon, true)), {0.94549f, 1.11869f, 1.27863f}));
-    // A sun at 3 degrees: the horizon below it red, the far side dim, the zenith a dark blue.
+    // A sun at 3 degrees: the horizon below it red in the sunlight's reddened colour, the far side dim, the zenith a
+    // dark blue.
     const glm::vec3 setting = unit({1.0f, 0.05f, 0.0f});
-    CHECK(near3(glm::vec3(SkyAtmosphere(w, unit({1.0f, 0.04f, 0.0f}), setting, true)), {3.49380f, 0.48202f, 0.05389f}));
+    CHECK(near3(glm::vec3(SkyAtmosphere(w, unit({1.0f, 0.04f, 0.0f}), setting, true)), {3.22572f, 0.32089f, 0.03968f}));
     CHECK(
-        near3(glm::vec3(SkyAtmosphere(w, unit({-1.0f, 0.04f, 0.0f}), setting, true)), {0.09664f, 0.05134f, 0.01466f}));
-    CHECK(near3(glm::vec3(SkyAtmosphere(w, {0.0f, 1.0f, 0.0f}, setting, true)), {0.02710f, 0.03714f, 0.04781f}));
-    // With the sun and moon running through the day (Caribbean Legend's celestial sky) the same low sun grades the sky
-    // into its twilight: the horizon away from the sun rose (red and blue over green) where the older tint leaves it
-    // brown, and the zenith a deeper blue.
+        near3(glm::vec3(SkyAtmosphere(w, unit({-1.0f, 0.04f, 0.0f}), setting, true)), {0.06544f, 0.03901f, 0.01144f}));
+    CHECK(near3(glm::vec3(SkyAtmosphere(w, {0.0f, 1.0f, 0.0f}, setting, true)), {0.02129f, 0.02804f, 0.03610f}));
+    // With the sun and moon running through the day (a celestial cycle) the same low sun grades the sky into a
+    // twilight: the horizon away from the sun rose (red and blue over green) where the plain low sun leaves it brown,
+    // and the zenith a deeper blue.
     WeatherInput cycle = w;
     cycle.celestial_cycle = true;
     const glm::vec3 away = SkyAtmosphere(cycle, unit({-1.0f, 0.04f, 0.0f}), setting, true);
     CHECK((away.r > away.g && away.b > away.g));
+    CHECK(near3(away, {0.31100f, 0.19279f, 0.29450f}));
     const glm::vec3 old_away = SkyAtmosphere(w, unit({-1.0f, 0.04f, 0.0f}), setting, true);
     CHECK(old_away.b < old_away.g);
     const glm::vec3 zenith = SkyAtmosphere(cycle, {0.0f, 1.0f, 0.0f}, setting, true);
     CHECK(zenith.b > 1.5f * zenith.r);
-    // The night's sky about the moon, and the optical depth towards it.
+    CHECK(near3(zenith, {0.05364f, 0.10368f, 0.21852f}));
+    // The night's sky about the moon, and the extinction towards it.
     const glm::vec4 night = SkyAtmosphere(w, {0.0f, 1.0f, 0.0f}, unit({0.0f, 0.5f, -1.0f}), false);
     CHECK(near3(glm::vec3(night), {0.00041271f, 0.00148464f, 0.00353559f}));
-    CHECK(Near(night.w, 0.294555f, 0.003f));
+    CHECK(Near(night.w, 0.204170f, 0.002f));
     // The daylight blends the sky about the sun into the one about the moon.
     w.sun_dir = noon;
     w.moon_dir = unit({0.0f, 0.5f, -1.0f});
     w.daylight = 0.25f;
-    CHECK(near3(SkyBackground(w, {0.0f, 1.0f, 0.0f}), 0.25f * glm::vec3(0.30901f, 0.40954f, 0.64193f) +
-                                                          0.75f * glm::vec3(0.00041271f, 0.00148464f, 0.00353559f)));
+    CHECK(near3(ClearSkyRadiance(w, {0.0f, 1.0f, 0.0f}), 0.25f * glm::vec3(0.30901f, 0.40954f, 0.64193f) +
+                                                             0.75f * glm::vec3(0.00041271f, 0.00148464f, 0.00353559f)));
     // The haze band: Caribbean Legend's 8.65 degrees, half way up it a little more than half.
     w.haze = 1.0f;
     w.haze_height = std::sin(glm::radians(8.65f));
@@ -330,7 +333,7 @@ void CheckSky()
     CHECK(sky.night == 0.0f && glm::all(glm::lessThan(sky.horizon, glm::vec3(1.0f))));
     CHECK(sky.dome.b / sky.dome.r > sky.horizon.b / sky.horizon.r);
     // The light the sky gives a face looking up: the cosine-weighted mean of the atmosphere above the horizon (a fine
-    // sum of SkyBackground here).
+    // sum of ClearSkyRadiance here).
     glm::vec3 up{0.0f};
     constexpr int kSteps = 96;
     for (int k = 0; k < kSteps; ++k)
@@ -338,7 +341,7 @@ void CheckSky()
         {
             const float u = (k + 0.5f) / kSteps, angle = 6.2831853f * (i + 0.5f) / kSteps;
             const float r = std::sqrt(u);
-            up += SkyBackground(day, {r * std::cos(angle), std::sqrt(1.0f - u), r * std::sin(angle)});
+            up += ClearSkyRadiance(day, {r * std::cos(angle), std::sqrt(1.0f - u), r * std::sin(angle)});
         }
     up /= float(kSteps * kSteps);
     for (int i = 0; i < 3; ++i)
@@ -350,7 +353,7 @@ void CheckSky()
         {
             const float theta = 1.5707963f * (k + 0.5f) / kSteps, angle = 6.2831853f * (i + 0.5f) / kSteps;
             const glm::vec3 d{std::sin(theta) * std::cos(angle), std::cos(theta), std::sin(theta) * std::sin(angle)};
-            side += SkyBackground(day, d) * (std::sin(theta) * std::sin(theta) / 3.1415927f);
+            side += ClearSkyRadiance(day, d) * (std::sin(theta) * std::sin(theta) / 3.1415927f);
         }
     side *= (1.5707963f / kSteps) * (6.2831853f / kSteps) / 3.1415927f;
     for (int i = 0; i < 3; ++i)

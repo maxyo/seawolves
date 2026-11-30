@@ -60,9 +60,11 @@ scene ─► [wobble] ─┬─────────────────�
 ```
 
 The composite's tone curve is AgX on the luminance, and the grade a 3D table of the display's values; a game whose
-data gives its camera as `"type": "aces"` (Caribbean Legend's per period, `AcesCamera`) has its own engine's chain
-instead, baked into the table indexed by the log2 of the scene's light (2^-12..2^4): white balance, contrast in
-ACEScc around mid grey, colour filter, lift / gamma / gain and saturation in AP1, the ACES RRT and SDR ODT, sRGB.
+data gives its camera as `"type": "aces"` (Caribbean Legend's per period, `AcesCamera`) has an ACES chain instead,
+baked into the table indexed by the log2 of the scene's light (2^-12..2^4): the camera's grade in the order its data
+was made for (white balance, contrast in ACEScc around mid grey, colour filter, lift / gamma / gain and saturation in
+AP1), then the ACES 1 reference rendering (the RRT's sweeteners as aces-dev has them, the tone scales as Stephen Hill's
+fit, the SDR ODT's surround and desaturation), sRGB.
 
 Everything before EASU runs at the scene's internal size; EASU runs when the scene is smaller than the target
 (`Settings::render_height`), RCAS and the lens flare at the target size. With `Settings::PostIsIdentity()` the chain is
@@ -70,15 +72,19 @@ a single copy; passes that are off cost nothing. Everything runs in gamma-encode
 
 ### Sky (`sky.hpp`, `sky_model.hpp`)
 
-The visible sky of every game (`render::DrawSky`, from the weather's sky entity) is Caribbean Legend's sky computed
-term by term in one triangle at the far plane behind what the scene has drawn, in the scene before its geometry and in
-the sea's reflection (`fs_fx_sky.sc`; `sky_model.cpp` is its CPU side):
+The visible sky of every game (`render::DrawSky`, from the weather's sky entity) is computed in one triangle at the far
+plane behind what the scene has drawn, in the scene before its geometry and in the sea's reflection (`fs_fx_sky.sc`;
+`sky_model.cpp` is its CPU side, function by function):
 
-- **Atmosphere.** Three shells over a planet of 6371 km: Rayleigh air 8228 m deep, Mie haze 1800 m, ozone from 30 km.
-  The path along the view and towards the light through each, Rayleigh and Mie scattering with their phase terms,
-  the transmission of the shorter path times the mean over the difference of the two; times the environment's day
-  radiance about the sun and the night's about the moon, blended by the daylight. A low sun reddens the horizon on
-  its side and darkens the far side towards the night's sky.
+- **Atmosphere.** Single scattering over a planet of 6371 km: molecules up to 8228 m, haze up to 1800 m, an ozone
+  shell from 30 to 38.2 km that only absorbs. The metres of each along the view and towards the light, the molecules'
+  and the haze's (Henyey-Greenstein) lobes, the light passed on as e^-t averaged between the view's and the light's
+  optical depths; times the environment's day radiance about the sun and the night's about the moon, blended by the
+  daylight. A low sun reddens the horizon on its side in the colour its own light keeps through the air
+  (`fxLowSunGlow`) and dims the far side towards the night's sky. With a celestial cycle (a game lit by its hours) the
+  sun's light path eases onto the horizon, its glare in the haze dims and reddens as it sets, and the low sky is
+  graded into a clear twilight (`fxEveningSky`): the reddened light low on the sun's side, the molecules' blue
+  overhead, a rose band of the two low on the far side, and an afterglow in the upper air to 12 degrees after sunset.
 - **Stars** on cells of 1/2500 of a direction, 4 % of them lit, brightness to the 60th power, four samples per
   pixel, their mean where a pixel spans many cells; they fade in as the daylight goes.
 - **Discs.** The game's sun and moon sprites (`render::SetSkyDiscs`, from the sun glow's `SunTexture` and
@@ -96,10 +102,10 @@ the sea's reflection (`fs_fx_sky.sc`; `sky_model.cpp` is its CPU side):
   game's irradiance cube holds the full cloud layers (the fill of the scene multiplies it,
   `environment::ResolveSkyFill`; nothing comes from under the horizon, as in the game's cube).
 
-**Clouds** are lit as Caribbean Legend's textured clouds are, by its period-driven terms (`fxCloudShade`, CPU side
-`CloudShade`): each texel holds its response to light from the six axes; the response towards the sun, raised to the
-period's contrast, takes the sun's light, reddened and warmed while the hour is dawn or sunset, with a halo of light
-through the clouds near the sun; the sky's light is the fill tinted towards the atmosphere behind the cloud; at
+**Clouds** are lit by the hour's terms of a game's cloud look (`fxCloudShade`, CPU side `CloudShade`): each texel
+holds its response to light from the six axes (six-way lighting); the response towards the sun, raised to the
+period's contrast, takes the sun's light, reddened and warmed while the hour is dawn or sunset, or the light through
+the clouds near the sun where that is more (a smooth maximum); the sky's light is the fill tinted towards the atmosphere behind the cloud; at
 twilight the side away from the sun takes a tinted, dim sky light and the low sun lights the clouds' bases; the moon
 lights them by night; thin edges take a multiplier. The hour's look (`environment::CloudLook`) blends the periods.
 A game whose layers are its own cloud files and that is lit by its hours (Caribbean Legend 2.0, `GameCloudTerms`) takes

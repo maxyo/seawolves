@@ -1,7 +1,8 @@
 // The drawn sky (fx::Sky::Draw, fs_fx_sky.sc) from the scene environment, on OpenGL ES and Vulkan in an SDL window:
 //   * under the rain clouds the haze band takes their colour;
-//   * Caribbean Legend's atmosphere, its haze band, the height fog over the sky and the sun's and the moon's discs draw
-//     the values worked out from its formulas apart from this code (a pixel within 3 of 255 per channel);
+//   * the clear air (noon and a celestial cycle's evening, the same model as fx::ClearSkyRadiance), the haze band, the
+//     height fog over the sky and the sun's and the moon's discs draw the values worked out from the formulas apart
+//     from this code (a pixel within 3 of 255 per channel);
 //   * without a game's textures (the generated layers) a clear sky is smooth; clouds break it up, the more of it the
 //     larger their cover; the rain clouds' full cover is an even grey, less blue than the clear sky;
 //   * the layer's turn moves the clouds; the same turn draws the same picture;
@@ -254,7 +255,18 @@ int main()
             const Picture zenith = harness.render(Noon());
             expect(Pixel(zenith, 127, 127, {125.4f, 144.5f, 181.1f}) &&
                        Pixel(zenith, 128, 128, {126.2f, 145.1f, 181.5f}),
-                   "the noon zenith is Caribbean Legend's atmosphere");
+                   "the noon zenith of the clear air");
+
+            // The evening of a celestial cycle (a game lit by its hours): a sun 3 degrees up, seen 14 degrees up
+            // towards it and away from it, the values of fx_core's model (fx::ClearSkyRadiance) worked out apart.
+            environment::State evening = SunlitEnvironment(glm::normalize(glm::vec3(1.0f, 0.05f, 0.0f)));
+            evening.fog_density = 0.0f;
+            evening.legacy_materials = false;
+            expect(Pixel(harness.render(evening, 1.0f, true), 128, 96, {145.6f, 111.6f, 128.5f}),
+                   "an evening sky towards the low sun, as the CPU model has it");
+            evening.sun_dir = evening.light_dir = glm::normalize(glm::vec3(-1.0f, 0.05f, 0.0f));
+            expect(Pixel(harness.render(evening, 1.0f, true), 128, 96, {91.1f, 97.5f, 131.8f}),
+                   "an evening sky away from the low sun, as the CPU model has it");
 
             environment::State hazy = Noon(); // Caribbean Legend's band, as «Каждому своё» takes it
             hazy.haze = 1.0f;

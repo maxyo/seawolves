@@ -10,124 +10,129 @@ namespace storm::fx
 namespace
 {
 constexpr float kPi = 3.14159265358979f;
-constexpr float kEarthRadius = 6371000.0f;
-constexpr float kRayleighDepth = 8228.0f, kMieDepth = 1800.0f, kOzoneHeight = 30000.0f;
-constexpr glm::vec3 kRayleigh{5.6e-6f, 1.25e-5f, 2.9e-5f};
-constexpr glm::vec3 kOzone{3.426f * 6e-7f, 8.298f * 6e-7f, 0.356f * 6e-7f};
-constexpr float kMie = 16e-6f;
-constexpr float kLn2 = 0.6931472f;
 
-// The CPU side of fs_fx_sky.sc's fxShellPath, fxThickness and fxOpticalDepth.
-float ShellPath(float y, float depth)
+// The clear air: fs_fx_sky.sc's fxAirPath .. fxEveningSky, function by function (the comments are there).
+constexpr float kPlanet = 6371000.0f;
+constexpr float kMoleculeTop = 8228.0f, kHazeTop = 1800.0f, kOzoneFloor = 30000.0f, kOzoneCeiling = 38228.0f;
+constexpr float kHazeScatter = 16e-6f;
+constexpr glm::vec3 kMoleculeScatter{5.6e-6f, 1.25e-5f, 2.9e-5f};
+constexpr glm::vec3 kOzoneAbsorb{2.0556e-6f, 4.9788e-6f, 2.136e-7f};
+
+float AirPath(float s, float top)
 {
-    const float yr = y * kEarthRadius;
-    const float k = depth * (2.0f * kEarthRadius + depth);
-    const float root = std::sqrt(yr * yr + k);
-    return yr > 0.0f ? k / (yr + root) : root - yr;
+    const float q = top * (2.0f * kPlanet + top);
+    const float rise = s * kPlanet;
+    const float span = std::sqrt(rise * rise + q) + std::fabs(rise);
+    return rise > 0.0f ? q / span : span;
 }
 
-glm::vec3 Thickness(float y)
+glm::vec3 AirColumns(float s)
 {
-    const float yr = y * kEarthRadius;
-    const float low = kOzoneHeight * (2.0f * kEarthRadius + kOzoneHeight);
-    const float high = (kOzoneHeight + kRayleighDepth) * (2.0f * kEarthRadius + kOzoneHeight + kRayleighDepth);
-    const float ozone = (high - low) / (std::sqrt(yr * yr + high) + std::sqrt(yr * yr + low));
-    return {ShellPath(y, kRayleighDepth), ShellPath(y, kMieDepth), ozone};
+    return {AirPath(s, kMoleculeTop), AirPath(s, kHazeTop), AirPath(s, kOzoneCeiling) - AirPath(s, kOzoneFloor)};
 }
 
-glm::vec3 OpticalDepth(glm::vec3 t)
+glm::vec3 Extinction(glm::vec3 columns)
 {
-    return (kRayleigh * t.x + glm::vec3(kMie * t.y) + kOzone * t.z) * (1.0f / kLn2);
+    return kMoleculeScatter * columns.x + glm::vec3(kHazeScatter * columns.y) + kOzoneAbsorb * columns.z;
 }
 
-float MeanTransmission(float d)
+glm::vec3 PassedShare(glm::vec3 a, glm::vec3 b)
 {
-    return d < 0.01f ? 1.0f - d * 0.5f + d * d / 6.0f : (1.0f - std::exp(-d)) / d;
-}
-
-float Smooth(float a, float b, float x)
-{
-    return glm::smoothstep(a, b, x);
-}
-} // namespace
-
-namespace
-{
-// The twilight grade of a sky with a celestial cycle: the low sky towards the sun takes the sunset band's colour, the
-// rest a dusky blue that turns rose at the horizon; the upper air keeps a veil of sunlight for a while after the sun
-// has left the ground.
-glm::vec3 TwilightSky(glm::vec3 sky, glm::vec3 view, glm::vec3 sun, glm::vec3 radiance)
-{
-    const float dusk = 1.0f - Smooth(0.025f, 0.42f, sun.y);
-    if (dusk <= 0.0f)
-        return sky;
-    const float horizon = 1.0f - Smooth(0.0f, 0.52f, std::fabs(view.y));
-    const float along = (view.x * sun.x + view.z * sun.z) / std::max(std::sqrt(sun.x * sun.x + sun.z * sun.z), 0.001f);
-    const float sunward = Smooth(-0.42f, 0.92f, along);
-    const float last = 1.0f - Smooth(0.015f, 0.19f, sun.y);
-    const glm::vec3 band = glm::mix(glm::vec3(1.0f, 0.48f, 0.18f), glm::vec3(1.0f, 0.255f, 0.09f), last);
-    const glm::vec3 shade = glm::mix(glm::vec3(0.20f, 0.38f, 0.82f), glm::vec3(0.56f, 0.38f, 0.62f), horizon);
-    const glm::vec3 tint = glm::mix(shade, band, horizon * sunward);
-    const float peak = std::max(sky.r, std::max(sky.g, sky.b));
-    const glm::vec3 graded = glm::mix(sky, peak * tint, dusk * glm::mix(0.58f, 0.92f, horizon));
-    const float twilight = last * Smooth(-0.21f, -0.025f, sun.y);
-    const glm::vec3 veil = glm::mix(glm::vec3(0.016f, 0.034f, 0.082f), tint * 0.16f, horizon);
-    return graded + radiance * veil * twilight;
-}
-} // namespace
-
-glm::vec4 SkyAtmosphere(const WeatherInput &w, glm::vec3 dir, glm::vec3 light, bool solar)
-{
-    const glm::vec3 thickness = Thickness(dir.y);
-    const float mu = std::max(glm::dot(dir, light), 0.0f);
-    const glm::vec3 rayleigh = thickness.x * (0.4f * mu * mu + 1.12f) * kRayleigh;
-    const float g = 0.8f - light.y * 0.15f - kMie * 1500.0f;
-    const float g2 = g * g;
-    const float a = 1.0f / std::sqrt(1.0f + g2 - 2.0f * g * mu);
-    const float mie = thickness.y * (0.4f + light.y * 0.1f + kMie * 7000.0f) * (1.0f - g2) * a * a * a * kMie;
-    // With a celestial cycle the sun's path approaches the tangent smoothly at sunset instead of crossing the ground.
-    glm::vec3 incident = light;
-    const bool cycle = w.celestial_cycle && solar;
-    if (cycle)
+    glm::vec3 share;
+    for (int i = 0; i < 3; ++i)
     {
-        constexpr float kTangent = 0.06f;
-        const float shoulder = std::max(kTangent - std::fabs(light.y), 0.0f);
-        incident.y = std::max(light.y, 0.0f) + shoulder * shoulder / (4.0f * kTangent);
+        const float gap = std::fabs(a[i] - b[i]);
+        const float mean = gap <= 0.01f ? 1.0f - gap * (0.5f - gap / 6.0f) : (1.0f - std::exp(-gap)) / gap;
+        share[i] = std::exp(-std::min(a[i], b[i])) * mean;
     }
-    const glm::vec3 to_light = OpticalDepth(Thickness(incident.y));
-    const glm::vec3 to_eye = OpticalDepth(thickness);
-    const glm::vec3 d = glm::abs(to_light - to_eye) * kLn2;
-    const glm::vec3 mean{MeanTransmission(d.x), MeanTransmission(d.y), MeanTransmission(d.z)};
-    const glm::vec3 lit = glm::exp2(-glm::min(to_eye, to_light)) * mean * (0.6f + light.y * 0.3f);
-    const glm::vec3 night = glm::clamp(w.sky_night * (rayleigh + glm::vec3(mie)) * lit, 0.0f, 100.5f);
-    if (!solar)
-        return {night, to_light.x};
-    glm::vec3 solar_mie{mie};
-    if (cycle)
-        solar_mie *= glm::mix(glm::vec3(0.82f), glm::vec3(0.30f, 0.13f, 0.055f), 1.0f - Smooth(0.01f, 0.29f, light.y));
-    glm::vec3 sky = glm::clamp(w.sky_day * (rayleigh + solar_mie) * lit, 0.0f, 100.5f);
-    if (cycle)
-        return {TwilightSky(sky, dir, light, w.sky_day), to_light.x};
-    const float up = std::max(dir.y, 0.0f);
-    const float low = 1.0f - Smooth(0.08f, 0.35f, light.y);
-    const float lowest = 1.0f - Smooth(0.025f, 0.10f, light.y);
-    const float red = 1.0f - Smooth(0.02f, 0.22f, light.y);
-    const float band = 1.0f - Smooth(0.0f, 0.45f, up);
-    const float wide = 1.0f - Smooth(0.0f, 0.72f, up);
-    const glm::vec2 dh{dir.x, dir.z}, lh{light.x, light.z};
-    const float side = Smooth(-0.60f, 0.70f, glm::dot(dh, lh) / std::max(glm::length(dh) * glm::length(lh), 0.0001f));
-    const glm::vec3 sunset = std::max(sky.r, std::max(sky.g, sky.b)) *
-                             glm::mix(glm::vec3(1.1f, 0.30f, 0.025f), glm::vec3(1.1f, 0.10f, 0.008f), red);
-    sky = glm::mix(sky, night, low * (1.0f - side) * glm::mix(0.35f, 0.70f, wide));
-    sky = glm::mix(sky, sunset, std::max(low * band * 0.85f, lowest * wide * 0.95f) * glm::mix(0.08f, 1.0f, side));
-    return {sky, to_light.x};
+    return share;
 }
 
-glm::vec3 SkyBackground(const WeatherInput &w, glm::vec3 dir)
+float HazeLobe(float mu, float height)
 {
-    const glm::vec4 solar = w.daylight > 0.0f ? SkyAtmosphere(w, dir, w.sun_dir, true) : glm::vec4(0.0f);
-    const glm::vec4 lunar = w.daylight < 1.0f ? SkyAtmosphere(w, dir, w.moon_dir, false) : glm::vec4(0.0f);
-    return glm::vec3(glm::mix(lunar, solar, w.daylight));
+    const float g = 0.776f - 0.15f * height;
+    return (0.512f + 0.1f * height) * (1.0f - g * g) * std::pow(1.0f + g * g - 2.0f * g * mu, -1.5f);
+}
+
+float GrazingElevation(float y)
+{
+    return 0.5f * (y + std::sqrt(y * y + 0.0009f));
+}
+
+float LowLight(float y, float top)
+{
+    return 0.5f + 0.5f * std::cos(kPi * glm::clamp(y / top, 0.0f, 1.0f));
+}
+
+glm::vec3 Reddening(glm::vec3 depth)
+{
+    return glm::exp(-1.5f * (depth - std::min({depth.r, depth.g, depth.b})));
+}
+
+float BearingCos(glm::vec3 a, glm::vec3 b)
+{
+    const glm::vec2 ha{a.x, a.z}, hb{b.x, b.z};
+    return glm::dot(ha, hb) / std::max(glm::length(ha) * glm::length(hb), 0.0001f);
+}
+
+float Max3(glm::vec3 v)
+{
+    return std::max({v.r, v.g, v.b});
+}
+
+glm::vec3 LowSunGlow(glm::vec3 sky, glm::vec3 night, glm::vec3 dir, glm::vec3 sun, glm::vec3 reddened)
+{
+    const float low = LowLight(sun.y, 0.35f);
+    if (low <= 0.0f)
+        return sky;
+    const float facing = 0.5f + 0.5f * BearingCos(dir, sun);
+    const glm::vec3 dimmed = glm::mix(sky, night, 0.8f * low * (1.0f - facing));
+    const float glow = 0.92f * low * std::exp(-3.0f * std::max(dir.y, 0.0f)) * (0.1f + 0.9f * facing);
+    return glm::mix(dimmed, Max3(dimmed) * reddened * reddened, glow);
+}
+
+glm::vec3 EveningSky(glm::vec3 sky, glm::vec3 dir, glm::vec3 sun, glm::vec3 reddened, glm::vec3 day)
+{
+    const float setting = LowLight(sun.y, 0.42f);
+    if (setting <= 0.0f)
+        return sky;
+    const float low = std::exp(-3.0f * std::fabs(dir.y));
+    const float facing = 0.5f + 0.5f * BearingCos(dir, sun);
+    const glm::vec3 blue = kMoleculeScatter / kMoleculeScatter.b;
+    const glm::vec3 overhead = glm::mix(blue, 0.5f * (reddened + blue), low);
+    const glm::vec3 tone =
+        glm::mix(overhead, glm::mix(reddened, glm::vec3(1.0f, 0.45f, 0.2f), 0.35f), low * facing * facing);
+    const glm::vec3 toned = glm::mix(sky, Max3(sky) * tone, setting * (0.55f + 0.35f * low));
+    const float afterglow = std::max(std::sin(kPi * glm::clamp((sun.y + 0.21f) * 2.5f, 0.0f, 1.0f)), 0.0f);
+    return toned + day * glm::mix(blue * 0.085f, tone * 0.16f, low) * afterglow;
+}
+} // namespace
+
+glm::vec4 SkyAtmosphere(const WeatherInput &w, glm::vec3 dir, glm::vec3 light, bool by_sun)
+{
+    const bool cycle = by_sun && w.celestial_cycle;
+    const glm::vec3 columns = AirColumns(dir.y);
+    const glm::vec3 towards_light = Extinction(AirColumns(cycle ? GrazingElevation(light.y) : light.y));
+    const glm::vec3 passed = PassedShare(Extinction(columns), towards_light) * (0.6f + 0.3f * light.y);
+    const float mu = std::max(glm::dot(dir, light), 0.0f);
+    const glm::vec3 molecules = kMoleculeScatter * (columns.x * (1.12f + 0.4f * mu * mu));
+    const float haze = kHazeScatter * columns.y * HazeLobe(mu, light.y);
+    const glm::vec3 night = glm::clamp(w.sky_night * (molecules + haze) * passed, 0.0f, 100.5f);
+    if (!by_sun)
+        return {night, towards_light.x};
+    const glm::vec3 reddened = Reddening(towards_light);
+    const glm::vec3 haze_tint =
+        cycle ? glm::mix(glm::vec3(0.82f), 0.3f * reddened, LowLight(light.y, 0.3f)) : glm::vec3(1.0f);
+    const glm::vec3 sky = glm::clamp(w.sky_day * (molecules + haze * haze_tint) * passed, 0.0f, 100.5f);
+    return {cycle ? EveningSky(sky, dir, light, reddened, w.sky_day) : LowSunGlow(sky, night, dir, light, reddened),
+            towards_light.x};
+}
+
+glm::vec3 ClearSkyRadiance(const WeatherInput &w, glm::vec3 dir)
+{
+    const glm::vec4 by_sun = w.daylight > 0.0f ? SkyAtmosphere(w, dir, w.sun_dir, true) : glm::vec4(0.0f);
+    const glm::vec4 by_moon = w.daylight < 1.0f ? SkyAtmosphere(w, dir, w.moon_dir, false) : glm::vec4(0.0f);
+    return glm::vec3(glm::mix(by_moon, by_sun, w.daylight));
 }
 
 float SkyHazeAmount(const WeatherInput &w, float dir_y)
@@ -141,115 +146,128 @@ float SkyHazeAmount(const WeatherInput &w, float dir_y)
 
 namespace
 {
-float SixWay(glm::vec3 positive, glm::vec3 negative, glm::vec3 l)
+// The clouds' light: fs_fx_sky.sc's fxSixWayLight .. fxCloudShade, function by function (the comments are there).
+float SixWayLight(glm::vec3 plus_axes, glm::vec3 minus_axes, glm::vec3 l)
 {
-    const glm::vec3 r{l.x >= 0.0f ? positive.x : negative.x, l.y >= 0.0f ? positive.y : negative.y,
-                      l.z >= 0.0f ? positive.z : negative.z};
-    return glm::dot(r, l * l);
+    const glm::vec3 up = glm::max(l, 0.0f), down = glm::min(l, 0.0f);
+    return glm::dot(plus_axes, up * up) + glm::dot(minus_axes, down * down);
 }
 
-float ShapeResponse(float response, float peak, float contrast)
+float Contrast(float value, float brightest, float contrast)
 {
-    const float top = std::max(peak, 0.0001f);
-    return top * std::pow(glm::clamp(response / top, 0.0f, 1.0f), glm::clamp(contrast, 0.5f, 2.0f));
+    const float scale = std::max(brightest, 0.0001f);
+    return scale * std::pow(glm::clamp(value / scale, 0.0f, 1.0f), glm::clamp(contrast, 0.5f, 2.0f));
 }
 
-float Transmission(float opacity, float alignment, float height, float strength, float radius_deg, float solar,
+float SilverLining(float opacity, float facing, float body_height, float strength, float radius, float is_sun,
                    bool game_terms)
 {
-    const float spread = std::max(1.0f - std::cos(glm::radians(glm::clamp(radius_deg, 0.5f, 45.0f))), 0.000001f);
-    const float distance = std::max(1.0f - glm::clamp(alignment, -1.0f, 1.0f), 0.0f) / spread;
-    const float mask = glm::mix(0.75f, 0.20f, solar) * std::exp2(-4.0f * distance) +
-                       glm::mix(1.25f, 3.80f, solar) * std::exp2(-glm::mix(24.0f, 80.0f, solar) * distance);
-    const float o = glm::clamp(opacity, 0.0f, 1.0f);
-    // Thin edges let the light through; dense clouds keep their own light.
-    const float presence = o * (2.0f - o) * (game_terms ? 1.0f - 0.82f * Smooth(0.42f, 0.96f, o) : 1.0f);
-    return std::max(strength, 0.0f) * mask * presence * Smooth(-0.02f, 0.02f, height);
+    const float unit = std::max(1.0f - std::cos(glm::radians(glm::clamp(radius, 0.5f, 45.0f))), 0.000001f);
+    const float off = std::max(1.0f - glm::clamp(facing, -1.0f, 1.0f), 0.0f) / unit;
+    const float glow = glm::mix(0.75f, 0.20f, is_sun) * std::exp(-2.7725887f * off);
+    const float spot = glm::mix(1.25f, 3.80f, is_sun) * std::exp(-0.6931472f * glm::mix(24.0f, 80.0f, is_sun) * off);
+    const float clear = 1.0f - glm::clamp(opacity, 0.0f, 1.0f);
+    float through = 1.0f - clear * clear;
+    if (game_terms)
+        through *= 1.0f - 0.82f * glm::smoothstep(0.42f, 0.96f, 1.0f - clear);
+    return (glow + spot) * through * std::max(strength, 0.0f) * glm::smoothstep(-0.02f, 0.02f, body_height);
 }
 
-float BlendTransmission(float response, float transmission)
+float SoftMax(float a, float b, float k)
 {
-    const float width = transmission * 0.5f;
-    const float overlap = std::max(width - std::fabs(response - transmission), 0.0f) / std::max(width, 0.000001f);
-    return std::max(response, transmission) + overlap * overlap * width * 0.25f;
+    const float h = std::max(k - std::fabs(a - b), 0.0f) / std::max(k, 0.000001f);
+    return std::max(a, b) + 0.25f * k * h * h;
 }
 
-float Max3(glm::vec3 v)
+float BodyResponse(glm::vec3 plus_axes, glm::vec3 minus_axes, float brightest, float opacity, glm::vec3 body,
+                   glm::vec3 view, glm::vec2 lining, float is_sun, float contrast, bool game_terms)
 {
-    return std::max(v.r, std::max(v.g, v.b));
+    const float response = Contrast(SixWayLight(plus_axes, minus_axes, body), brightest, contrast);
+    const float through = SilverLining(opacity, glm::dot(view, body), body.y, lining.x, lining.y, is_sun, game_terms);
+    return SoftMax(response, through, 0.5f * through);
+}
+
+glm::vec3 CloudSunColour(glm::vec3 light, float sun_height, float evening_share, float heat, glm::vec3 &underside)
+{
+    const float strongest = Max3(light);
+    const float set = 1.0f - glm::smoothstep(0.02f, 0.22f, sun_height);
+    const glm::vec3 evening = strongest * glm::mix(glm::vec3(1.0f, 0.52f, 0.16f), glm::vec3(1.0f, 0.26f, 0.025f), set);
+    underside = glm::mix(light, strongest * glm::vec3(1.0f, 0.10f, 0.015f), glm::clamp(heat, 0.0f, 1.0f));
+    return glm::mix(light, glm::mix(light, evening, evening_share), heat);
+}
+
+float UndersideGlow(float from_below, float base_glow, glm::vec3 view, glm::vec3 sun, float evening_share)
+{
+    const float rising = glm::smoothstep(-0.02f, 0.02f, sun.y) * (1.0f - glm::smoothstep(0.0f, 0.18f, sun.y));
+    return std::max(from_below, 0.0f) * std::max(base_glow, 0.0f) * glm::smoothstep(-0.35f, 1.0f, glm::dot(view, sun)) *
+           rising * evening_share;
+}
+
+float Luma(glm::vec3 c)
+{
+    return glm::dot(c, kLumaRec709);
 }
 } // namespace
 
-glm::vec4 CloudShade(const WeatherInput &w, const CloudLayers &layers, glm::vec3 positive, glm::vec3 negative,
+glm::vec4 CloudShade(const WeatherInput &w, const CloudLayers &layers, glm::vec3 plus_axes, glm::vec3 minus_axes,
                      float opacity, float ambient, glm::vec3 view, glm::vec3 sky)
 {
-    const glm::vec4 &look = w.cloud_look, &low = w.cloud_sunset, &day = w.cloud_day, &dusk = w.cloud_twilight,
-                    &tint = w.cloud_tint, &tr = w.cloud_transmission;
-    const glm::vec3 sun = w.sun_dir, source = w.sun_light;
+    const glm::vec4 &evening = w.cloud_sunset, &hour = w.cloud_day, &far_side = w.cloud_twilight;
+    const glm::vec3 sun = w.sun_dir;
     const bool game_terms = GameCloudTerms(w, layers);
-    const float twilight = glm::clamp(look.w, 0.0f, 1.0f);
-    const float edge =
-        glm::mix(1.0f, glm::clamp(look.z, 0.0f, 4.0f), 1.0f - Smooth(0.20f, 0.95f, glm::clamp(opacity, 0.0f, 1.0f)));
-    const float peak = Max3(glm::max(positive, negative));
-    const float baked = SixWay(positive, negative, sun);
-    float response = ShapeResponse(baked, peak, day.w);
-    response =
-        BlendTransmission(response, Transmission(opacity, glm::dot(view, sun), sun.y, tr.x, tr.z, 1.0f, game_terms));
+    const float evening_share = glm::clamp(w.cloud_look.w, 0.0f, 1.0f);
+    const float brightest = Max3(glm::max(plus_axes, minus_axes));
+    const float edges = glm::mix(1.0f, glm::clamp(w.cloud_look.z, 0.0f, 4.0f),
+                                 1.0f - glm::smoothstep(0.20f, 0.95f, glm::clamp(opacity, 0.0f, 1.0f)));
 
-    const float sunlight = std::max(day.x, 0.0f) * glm::mix(1.0f, std::max(low.x, 0.0f), twilight);
-    const float brightness = Max3(source);
-    const glm::vec3 sunset_colour =
-        glm::mix(glm::vec3(1.0f, 0.52f, 0.16f), glm::vec3(1.0f, 0.26f, 0.025f), 1.0f - Smooth(0.02f, 0.22f, sun.y)) *
-        brightness;
-    const glm::vec3 direct = glm::mix(source, glm::mix(source, sunset_colour, twilight), low.z);
-    const float base = std::max(negative.g, 0.0f) * std::max(low.y, 0.0f) * Smooth(-0.35f, 1.0f, glm::dot(view, sun)) *
-                       Smooth(-0.02f, 0.02f, sun.y) * twilight * (1.0f - Smooth(0.0f, 0.18f, sun.y));
-    const glm::vec3 base_colour =
-        glm::mix(source, glm::vec3(1.0f, 0.10f, 0.015f) * brightness, glm::clamp(low.z, 0.0f, 1.0f));
-    const glm::vec3 sun_radiance = response * direct * sunlight * edge;
+    const float sky_luma = Luma(glm::max(sky, 0.0f));
+    const glm::vec3 hue = glm::max(sky, 0.0f) * (Luma(w.fill_color) / std::max(sky_luma, 0.0001f));
+    const glm::vec3 fill_colour =
+        glm::mix(w.fill_color, hue, glm::clamp(hour.z, 0.0f, 1.0f) * glm::smoothstep(0.0f, 0.01f, sky_luma));
+    const float fill_strength = layers.ambient_strength * std::max(hour.y, 0.0f) * CloudFill(w, sky_luma, game_terms);
+    const glm::vec3 from_sky = ambient * fill_colour * fill_strength;
 
-    const glm::vec3 luma = kLumaRec709;
-    const float sky_luma = glm::dot(glm::max(sky, 0.0f), luma);
-    const glm::vec3 sky_hue = glm::max(sky, 0.0f) * (glm::dot(w.fill_color, luma) / std::max(sky_luma, 0.0001f));
-    const glm::vec3 ambient_colour =
-        glm::mix(w.fill_color, sky_hue, glm::clamp(day.z, 0.0f, 1.0f) * Smooth(0.0f, 0.01f, sky_luma));
-    const float strength = layers.ambient_strength * std::max(day.y, 0.0f) * CloudFill(w, sky_luma, game_terms);
-    glm::vec3 radiance = sun_radiance + ambient * ambient_colour * strength;
+    const float sunlight = std::max(hour.x, 0.0f) * glm::mix(1.0f, std::max(evening.x, 0.0f), evening_share) * edges;
+    glm::vec3 underside;
+    const glm::vec3 sun_colour = CloudSunColour(w.sun_light, sun.y, evening_share, evening.z, underside);
+    const float sun_response = BodyResponse(plus_axes, minus_axes, brightest, opacity, sun, view,
+                                            {w.cloud_transmission.x, w.cloud_transmission.z}, 1.0f, hour.w, game_terms);
+    const glm::vec3 from_sun = sun_colour * (sun_response * sunlight);
+    glm::vec3 light = from_sun + from_sky;
 
-    if (const float sun_luma = glm::dot(glm::max(sun_radiance, 0.0f), luma); sun_luma > 0.00001f)
+    if (const float sun_luma = Luma(glm::max(from_sun, 0.0f)); sun_luma > 0.00001f)
     {
-        const float total = glm::dot(glm::max(radiance, 0.0f), luma);
-        const float share = glm::clamp(sun_luma / std::max(total, 0.00001f), 0.0f, 1.0f);
-        const float lit = glm::clamp(baked / std::max(peak, 0.0001f), 0.0f, 1.0f);
-        radiance = glm::mix(radiance, sun_radiance * (total / sun_luma),
-                            glm::clamp(low.w, 0.0f, 1.0f) * lit * share * twilight);
+        const float both = Luma(glm::max(light, 0.0f));
+        const float lit =
+            glm::clamp(SixWayLight(plus_axes, minus_axes, sun) / std::max(brightest, 0.0001f), 0.0f, 1.0f);
+        const float recolour = glm::clamp(evening.w, 0.0f, 1.0f) * lit *
+                               glm::clamp(sun_luma / std::max(both, 0.00001f), 0.0f, 1.0f) * evening_share;
+        light = glm::mix(light, from_sun * (both / sun_luma), recolour);
     }
-    radiance += base * base_colour * sunlight * edge;
+    light += underside * (UndersideGlow(minus_axes.g, evening.y, view, sun, evening_share) * sunlight);
 
-    const float across = std::sqrt(std::max(sun.x * sun.x + sun.z * sun.z, 0.000001f));
-    const float towards = (view.x * sun.x + view.z * sun.z) / across;
-    const float side = std::sin(glm::radians(glm::clamp(dusk.y, 15.0f, 180.0f) * 0.5f));
-    const float away = (1.0f - Smooth(-side, side, towards)) * twilight * glm::clamp(dusk.x, 0.0f, 1.0f);
-    glm::vec3 dim = glm::clamp(glm::vec3(tint), 0.0f, 1.0f);
-    dim *= std::min(glm::dot(glm::max(ambient_colour, 0.0f), luma), sky_luma) * std::max(dusk.z, 0.0f) /
-           std::max(glm::dot(dim, luma), 0.0001f);
-    radiance = glm::mix(radiance, ambient * dim * strength, away);
-    radiance = glm::mix(radiance, sky * opacity, 0.25f * away * (1.0f - Smooth(0.0f, 0.18f, std::fabs(view.y))));
+    const float half_width = std::sin(glm::radians(glm::clamp(far_side.y, 15.0f, 180.0f) * 0.5f));
+    const float bearing =
+        (view.x * sun.x + view.z * sun.z) / std::sqrt(std::max(sun.x * sun.x + sun.z * sun.z, 0.000001f));
+    const float away =
+        (1.0f - glm::smoothstep(-half_width, half_width, bearing)) * evening_share * glm::clamp(far_side.x, 0.0f, 1.0f);
+    const glm::vec3 tint = glm::clamp(glm::vec3(w.cloud_tint), 0.0f, 1.0f);
+    const float tint_luma = std::min(Luma(glm::max(fill_colour, 0.0f)), sky_luma) * std::max(far_side.z, 0.0f);
+    light = glm::mix(light, ambient * fill_strength * tint_luma / std::max(Luma(tint), 0.0001f) * tint, away);
+    light = glm::mix(light, sky * opacity, 0.25f * away * (1.0f - glm::smoothstep(0.0f, 0.18f, std::fabs(view.y))));
 
     if (Max3(w.moon_light) > 0.0f)
-    {
-        float lunar = ShapeResponse(SixWay(positive, negative, w.moon_dir), peak, day.w);
-        lunar = BlendTransmission(
-            lunar, Transmission(opacity, glm::dot(view, w.moon_dir), w.moon_dir.y, tr.y, tr.w, 0.0f, game_terms));
-        radiance += lunar * w.moon_light * edge * std::max(tint.w, 0.0f);
-    }
-    return {radiance * std::max(look.x, 0.0f), opacity};
+        light +=
+            w.moon_light * (BodyResponse(plus_axes, minus_axes, brightest, opacity, w.moon_dir, view,
+                                         {w.cloud_transmission.y, w.cloud_transmission.w}, 0.0f, hour.w, game_terms) *
+                            edges * std::max(w.cloud_tint.w, 0.0f));
+    return {light * std::max(w.cloud_look.x, 0.0f), opacity};
 }
 
 glm::vec3 SkyUnderRain(const WeatherInput &w, const CloudLayers &layers, glm::vec3 dir)
 {
     const CloudMeans &rain = layers.rain.means;
-    const glm::vec3 sky = SkyBackground(w, dir);
+    const glm::vec3 sky = ClearSkyRadiance(w, dir);
     if (w.rain_clouds <= 0.0f || rain.opacity <= 0.0f)
         return sky;
     const glm::vec3 deck = glm::vec3(CloudShade(w, layers, rain.positive, rain.negative, 1.0f, rain.ambient, dir, sky));
@@ -338,9 +356,9 @@ glm::vec4 ShadeMeans(const WeatherInput &weather, const CloudLayers &layers, con
     return glm::vec4(glm::vec3(cloud) * m.opacity, m.opacity);
 }
 
-glm::vec3 Over(glm::vec3 background, glm::vec4 cloud)
+glm::vec3 InFront(glm::vec4 front, glm::vec3 behind)
 {
-    return glm::vec3(cloud) + background * (1.0f - cloud.a);
+    return behind * (1.0f - front.a) + glm::vec3(front);
 }
 } // namespace
 
@@ -377,7 +395,7 @@ SkyState ComputeSky(const WeatherInput &weather, const CloudLayers &layers)
             // (1 / pi) of the radiance times cos (up) or sin / pi (sideways) over the ring's solid angle.
             up_weight[at] = kPi * y * r / kTaps;
             side_weight[at] = r * r / kTaps;
-            clear[at] = SkyBackground(weather, taps[at]);
+            clear[at] = ClearSkyRadiance(weather, taps[at]);
             dome += clear[at] * up_weight[at];
         }
     }
@@ -398,10 +416,10 @@ SkyState ComputeSky(const WeatherInput &weather, const CloudLayers &layers)
             {
                 const glm::vec4 lower = ShadeMeans(weather, layers, base, dir, background);
                 if (lower.a < 1.0f)
-                    result = Over(result, ShadeMeans(weather, layers, upper, dir, background));
-                result = glm::mix(background, Over(result, lower), shown);
+                    result = InFront(ShadeMeans(weather, layers, upper, dir, background), result);
+                result = glm::mix(background, InFront(lower, result), shown);
             }
-            const glm::vec3 radiance = glm::max(Over(result, rain_cloud), 0.0f);
+            const glm::vec3 radiance = glm::max(InFront(rain_cloud, result), 0.0f);
             lit_sum += radiance * up_weight[at];
             side_sum += radiance * side_weight[at];
         }
@@ -424,7 +442,7 @@ SkyState ComputeSky(const WeatherInput &weather, const CloudLayers &layers)
                 d[face / 2] = face % 2 ? -1.0f : 1.0f;
                 d[(face / 2 + 1) % 3] = u;
                 d[(face / 2 + 2) % 3] = v;
-                mean += SkyBackground(weather, glm::normalize(d));
+                mean += ClearSkyRadiance(weather, glm::normalize(d));
             }
     sky.mean = mean / static_cast<float>(6 * kFaceTexels * kFaceTexels);
     constexpr int kAzimuths = 16;

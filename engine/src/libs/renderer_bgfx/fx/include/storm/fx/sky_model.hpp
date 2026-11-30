@@ -24,8 +24,9 @@ struct WeatherInput
     glm::vec3 sky_day{2.0f};
     glm::vec3 sky_night{0.01f, 0.02f, 0.025f};
     // The sun and the moon run through the day (a game lit by its hours, environment::State::legacy_materials false):
-    // Caribbean Legend's sky then lets grazing sunlight reach the upper air at sunset, dims the sun's forward glare as
-    // it sets and grades the low sky into its twilight colours; otherwise its older sunset tint.
+    // the sky then keeps grazing sunlight in the upper air after sunset, dims and reddens the sun's glare in the haze
+    // as it sets and grades the low sky into a clear twilight's colours (fs_fx_sky.sc fxEveningSky); otherwise a low
+    // sun only reddens the horizon on its side and dims the far side (fxLowSunGlow).
     bool celestial_cycle = false;
     // The discs: each body's own light and its sprite's half size (the tangent of the angle to its edge; 0: none).
     glm::vec3 sun_light{0.0f}, moon_light{0.0f};
@@ -154,11 +155,11 @@ glm::vec4 CloudShade(const WeatherInput &weather, const CloudLayers &layers, glm
 // The sky along `dir` under the rain clouds' cover: the rain layer of means `rain` faded in by the cover, linear.
 glm::vec3 SkyUnderRain(const WeatherInput &weather, const CloudLayers &layers, glm::vec3 dir);
 
-// The atmosphere along a unit `dir` lit from `light`: the day's sky (`solar`) or the night's; w the optical depth
-// towards the light (red, in powers of two). fs_fx_sky.sc fxAtmosphere.
-glm::vec4 SkyAtmosphere(const WeatherInput &weather, glm::vec3 dir, glm::vec3 light, bool solar);
+// The atmosphere along a unit `dir` lit from `light`: the day's sky (`by_sun`) or the night's; w the extinction
+// (optical depth) towards the light, red. fs_fx_sky.sc fxAtmosphere.
+glm::vec4 SkyAtmosphere(const WeatherInput &weather, glm::vec3 dir, glm::vec3 light, bool by_sun);
 // The sky about the sun and about the moon blended by the daylight (fxSkyAtmosphere), linear.
-glm::vec3 SkyBackground(const WeatherInput &weather, glm::vec3 dir);
+glm::vec3 ClearSkyRadiance(const WeatherInput &weather, glm::vec3 dir);
 // The haze band's opacity at an elevation sine (fs_fx_sky.sc main).
 float SkyHazeAmount(const WeatherInput &weather, float dir_y);
 
