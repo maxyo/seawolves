@@ -43,9 +43,11 @@ Caribbean Legend поддерживается только 2.0; сохранен
 ### На компьютере
 
 Скачайте со страницы [Releases](https://github.com/maxyo/seawolves/releases) архив для Linux x86-64
-(`seawolves-<версия>-linux-x86_64.tar.gz`, нужна glibc 2.34 или новее), распакуйте и запустите с папкой игры:
-`./seawolves --game <папка игры>`. Папка игры только читается; подробности — в `README.txt` внутри архива. Сборка
-для Windows готовится и пока не выкладывается.
+(`seawolves-<версия>-linux-x86_64.tar.gz`, нужна glibc 2.34 или новее) или Windows x86-64
+(`seawolves-<версия>-windows-x86_64.zip`, Windows 10 или 11 и драйвер с Vulkan 1.1), распакуйте и запустите с папкой
+игры: `./seawolves --game <папка игры>` на Linux, `engine.exe --game <папка игры>` на Windows. Папка игры только
+читается; подробности — в `README.txt` внутри архива. **Сборка для Windows на настоящей Windows не проверялась** —
+только под Wine.
 
 ## Требования
 
