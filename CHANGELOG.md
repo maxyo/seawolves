@@ -4,6 +4,9 @@
 
 **Русский**
 
+> **Это очень сырая версия: играть в неё пока нельзя.** Она выложена, чтобы её можно было посмотреть и сообщить об
+> ошибках.
+
 Вторая альфа Seawolves. Кроме «Корсаров: Каждому своё» 1.7.3 теперь запускается Caribbean Legend 2.0, а кроме Android
 появилась сборка для компьютера: Linux (x86-64). **Файлов игр нет ни в приложении, ни в архивах:** нужна
 своя легально полученная копия.
@@ -42,6 +45,9 @@
 Legend.
 
 **English**
+
+> **This is a very raw version: it is not playable yet.** It is published so that it can be looked at and bugs can
+> be reported.
 
 The second alpha of Seawolves. Besides Sea Dogs: To Each His Own 1.7.3 it now runs Caribbean Legend 2.0, and besides
 Android there is a desktop build: Linux (x86-64). **No game files are in the app or the archives:** you
