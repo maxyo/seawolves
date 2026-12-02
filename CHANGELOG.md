@@ -1,6 +1,6 @@
 # Changelog / Список изменений
 
-## Unreleased
+## 1.0.0-alpha.3 — unreleased
 
 **Русский**
 
