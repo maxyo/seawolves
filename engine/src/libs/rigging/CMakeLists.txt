@@ -1,5 +1,5 @@
 STORM_SETUP(
     TARGET_NAME rigging
     TYPE storm_module
-    DEPENDENCIES core geometry model renderer sea_ai ship weather
+    DEPENDENCIES core geometry model renderer scene_data sea_ai ship weather
 )

@@ -168,7 +168,10 @@ terms move to the fragment shader (`fx_lighting.sh`, `fx_coverage.sh`), then cal
   derived normal map uses `FX_LIGHT_NORMALMAP` with the map at stage 14; lit draws perturb the normal, baked ones scale
   their colour. Characters take it with `Settings::character_relief`, faded out on skin and hair by the vertices' skin
   weight; their parallax is shallow and has no self-shadow. A relief map that follows stage 0 and has a height takes
-  `FX_LIGHT_PARALLAX` with the height at stage 7.
+  `FX_LIGHT_PARALLAX` with the height at stage 7. A game's own normal map for a legacy technique's lit draws
+  (`render::SetEffectsGameRelief`: Caribbean Legend's texture library sail preset, one relief of seams and reef band
+  that fits every ship's sail picture) takes the relief's place on stage 0's coordinates at full strength, without
+  parallax; it costs no unit (14, which sails never take otherwise: their class has no derived relief).
 - Sun shadows (`shadows.hpp`): lit draws into the game picture receive both layers; surfaces with their own static
   light (lightmapped and baked ground, decks) take a moving caster's shadow from the dynamic layer alone
   (`FfDraw::ground`). What casts is decided by the published shadow volumes (`shadow_casters.hpp`), not here. The

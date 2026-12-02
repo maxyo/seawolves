@@ -9,6 +9,7 @@
 
 #include "character.h"
 #include "entity.h"
+#include "geometry.h"
 #include "storm/render/effects.hpp"
 #include "storm/scene_data/scene_data.hpp"
 
@@ -141,28 +142,25 @@ bool Grass::Init()
 // different atlases is reported: the place's choice is not followed then.
 void Grass::LoadPresetTexture()
 {
-    constexpr const char *kFile = "resource\\texture_library.json";
     presetTexture_.clear();
-    std::ifstream stream(std::filesystem::u8path(fio->ConvertPathResource(kFile)), std::ios::binary);
-    if (!stream.is_open())
-        return;
-    storm::scene_data::Report report;
-    const std::map<std::string, std::string> presets =
-        storm::scene_data::ParseGrassPresets(std::string(std::istreambuf_iterator<char>(stream), {}), report);
-    for (const std::string &error : report.errors)
-        spdlog::error("Grass: {}: {}", kFile, error);
-    for (const std::string &key : report.unknown_keys)
-        spdlog::warn("Grass: {}: {} is not drawn", kFile, key);
+    auto *geometry = static_cast<VGEOMETRY *>(core.GetService("geometry"));
+    if (!geometry)
+        throw std::runtime_error("No service: geometry");
+    const auto &presets = geometry->TextureLibrary()[storm::scene_data::TextureKind::Grass];
     if (presets.empty())
         return;
     const auto found = presets.find("default");
-    const std::string &albedo = found != presets.end() ? found->second : presets.begin()->second;
-    if (std::ranges::any_of(presets, [&](const auto &preset) { return preset.second != albedo; }))
-        spdlog::error("Grass: {}: its grass presets name different atlases; every place draws {}", kFile, albedo);
+    const std::string &albedo = (found != presets.end() ? found->second : presets.begin()->second).albedo;
+    if (std::ranges::any_of(presets, [](const auto &preset) {
+            return !preset.second.rma.empty() || !preset.second.normal.empty();
+        }))
+        spdlog::warn("Grass: the texture library's grass rma and normal maps are not drawn");
+    if (std::ranges::any_of(presets, [&](const auto &preset) { return preset.second.albedo != albedo; }))
+        spdlog::error("Grass: the texture library's grass presets name different atlases; every place draws {}", albedo);
     const std::optional<std::string> name = storm::scene_data::MaterialTextureName(albedo);
     if (!name)
     {
-        spdlog::error("Grass: {}: the grass atlas {} is not under resource\\textures", kFile, albedo);
+        spdlog::error("Grass: the grass atlas {} is not under resource\\textures", albedo);
         return;
     }
     presetTexture_ = *name;

@@ -443,6 +443,45 @@ const storm::scene_data::MeshLodProfile *GEOM_SERVICE_R::MeshLodProfile(const st
     return nullptr;
 }
 
+const storm::scene_data::TextureLibrary &GEOMETRY::TextureLibrary()
+{
+    using storm::scene_data::TextureKind;
+    constexpr const char *kFile = "resource\\texture_library.json";
+    // The kinds something draws: Grass, SAIL (its normal map), Blood (its albedo).
+    constexpr std::array kDrawn = {TextureKind::Grass, TextureKind::Sail, TextureKind::Blood};
+    if (texture_library_)
+        return *texture_library_;
+    texture_library_.emplace();
+    std::ifstream stream(std::filesystem::u8path(fio->ConvertPathResource(kFile)), std::ios::binary);
+    if (!stream.is_open())
+        return *texture_library_;
+    storm::scene_data::Report report;
+    *texture_library_ =
+        storm::scene_data::ParseTextureLibrary(std::string(std::istreambuf_iterator<char>(stream), {}), report);
+    for (const std::string &error : report.errors)
+        spdlog::error("texture library: {}: {}", kFile, error);
+    for (const std::string &key : report.unknown_keys)
+        spdlog::warn("texture library: {}: {} is not read", kFile, key);
+    for (size_t i = 0; i < texture_library_->kinds.size(); ++i)
+    {
+        const auto kind = static_cast<TextureKind>(i);
+        if (!texture_library_->kinds[i].empty() && std::ranges::find(kDrawn, kind) == kDrawn.end())
+            spdlog::warn("texture library: {} is not drawn", storm::scene_data::TextureKindKey(kind));
+    }
+    return *texture_library_;
+}
+
+int32_t GEOMETRY::CreateLibraryTexture(const std::string &path, bool map, const char *requester)
+{
+    const std::optional<std::string> name = storm::scene_data::MaterialTextureName(path);
+    if (!name)
+    {
+        spdlog::error("texture library: {} of {} is not under resource\\textures", path, requester);
+        return -1;
+    }
+    return GSR.CreateMaterialTexture(name->c_str(), map, requester);
+}
+
 GEOS::ID GEOM_SERVICE_R::CreateMaterialTexture(const char *name, bool map, const char *requester)
 {
     if (!RenderService)

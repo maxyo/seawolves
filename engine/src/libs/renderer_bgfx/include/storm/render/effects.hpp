@@ -218,6 +218,10 @@ struct EffectsSurfaceMaterial
     shim::BaseTexture *subsurface = nullptr;
 };
 void SetEffectsSurfaceMaterial(const EffectsSurfaceMaterial *material);
+// A game's own normal map for the lit draws of a legacy technique that follow (Caribbean Legend's sail canvas: its
+// texture library's sail preset): their relief on stage 0's coordinates, where a derived relief would lean their
+// normal (renderer_bgfx README, "Lighting"); null: none. Declared with DeclareMaterialMap.
+void SetEffectsGameRelief(shim::BaseTexture *normal);
 
 void SetEffectsSway(const EffectsSway *sway);
 // A texture the game ships as a material's normal or rma map: its mips are averaged as numbers, not as colour.

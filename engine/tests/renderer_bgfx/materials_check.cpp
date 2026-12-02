@@ -3,7 +3,8 @@
 // (render::EffectsGame), «Высокая» unless a case says otherwise. Compared by the mean of the picture's middle:
 //   the material draws, and otherwise than the legacy lit program;
 //   its normal map leans the light: a texel leaning towards the sun is brighter than a flat one, one leaning away
-//   darker; on «Низкая» (no normal maps) the leaning map draws as the flat one;
+//   darker; on «Низкая» (no normal maps) the leaning map draws as the flat one; a game's relief of a sail drawn by the
+//   legacy lit program (render::SetEffectsGameRelief) leans its light likewise;
 //   a smooth material under a sun behind the camera shows a highlight a rough one has not; a metal's highlight takes
 //   its colour; the rma map's roughness, metal and occlusion draw as the same constants;
 //   the emission map adds its colour by its strength and the scene's emission factor, without any light;
@@ -192,7 +193,9 @@ class Harness
     float uv0_shift = 0.0f; // added to the first texture coordinates' u (the second ones run 0..1 over the quad)
     std::array<uint32_t, 2> columns{kSize / 4, 3 * kSize / 4}; // of the picture the mean takes
     std::array<uint32_t, 2> rows{kSize / 4, 3 * kSize / 4};
-    std::function<void(Device &)> during; // within the frame, after the clear (side views of the effects)
+    std::function<void(Device &)> during;   // within the frame, after the clear (side views of the effects)
+    const char *technique = nullptr;        // the technique the renderer executes (render::SetEffectsTechnique)
+    shim::Texture2D *game_relief = nullptr; // a game's relief of the legacy draw (render::SetEffectsGameRelief)
 
     // A layered material's picture once its arrays are there (asked for by the first draw, made on a worker).
     Mean RenderLayered(const render::EffectsSurfaceMaterial &material)
@@ -278,6 +281,8 @@ class Harness
                             {c[0] + uv0_shift, c[1]},
                             {c[0], c[1]}});
         device_->SetFVF(D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_DIFFUSE | D3DFVF_TEX2);
+        render::SetEffectsTechnique(technique);
+        render::SetEffectsGameRelief(game_relief);
         render::SetEffectsSurfaceMaterial(material);
         render::SetEffectsSway(sway);
         render::SetEffectsInstances(instances);
@@ -285,6 +290,8 @@ class Harness
         render::SetEffectsInstances(nullptr);
         render::SetEffectsSurfaceMaterial(nullptr);
         render::SetEffectsSway(nullptr);
+        render::SetEffectsGameRelief(nullptr);
+        render::SetEffectsTechnique(nullptr);
         check(device_->EndScene(), "EndScene");
         check(device_->GetRenderTargetData(back_, readback_), "GetRenderTargetData");
         D3DLOCKED_RECT locked;
@@ -414,6 +421,43 @@ TEST_CASE("the normal map leans the light, on «Средняя» and «Высо�
             CHECK(std::fabs(shaded.luma() - flat.luma()) < 1.0f);
         }
     }
+    h.Settle(2);
+    h.to_sun = {0.5f, 0.3f, -1.0f};
+}
+
+TEST_CASE("a game's relief leans a sail's light in the legacy lit program, on «Средняя» and «Высокая» only")
+{
+    Harness &h = harness();
+    h.to_sun = {0.8f, 0.0f, -0.6f}; // low on the picture's right
+    h.technique = "shipsail";
+    shim::Texture2D *const albedo = h.albedo;
+    h.albedo = h.Texture(0xFF404040); // canvas lit from the front and through it: below white
+    shim::Texture2D *towards = h.Texture(Leaning(0.6f), true), *away = h.Texture(Leaning(-0.6f), true);
+    for (const int preset : {2, 1, 0})
+    {
+        h.Settle(preset);
+        h.game_relief = nullptr;
+        const Mean flat = h.Render(nullptr);
+        h.game_relief = towards;
+        const Mean lit = h.Render(nullptr);
+        h.game_relief = away;
+        const Mean shaded = h.Render(nullptr);
+        INFO("preset " << preset << ": flat " << flat.luma() << ", towards " << lit.luma() << ", away "
+                       << shaded.luma());
+        if (preset > 0)
+        {
+            CHECK(lit.luma() > flat.luma() + 8.0f);
+            CHECK(shaded.luma() < flat.luma() - 8.0f);
+        }
+        else
+        {
+            CHECK(std::fabs(lit.luma() - flat.luma()) < 1.0f);
+            CHECK(std::fabs(shaded.luma() - flat.luma()) < 1.0f);
+        }
+    }
+    h.game_relief = nullptr;
+    h.technique = nullptr;
+    h.albedo = albedo;
     h.Settle(2);
     h.to_sun = {0.5f, 0.3f, -1.0f};
 }

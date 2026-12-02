@@ -1080,6 +1080,11 @@ void SetEffectsSurfaceMaterial(const EffectsSurfaceMaterial *material)
     effects::Host::instance().lighting().set_surface(material);
 }
 
+void SetEffectsGameRelief(shim::BaseTexture *normal)
+{
+    effects::Host::instance().lighting().set_game_relief(normal);
+}
+
 void SetEffectsSway(const EffectsSway *sway)
 {
     effects::Host::instance().lighting().set_sway(sway);

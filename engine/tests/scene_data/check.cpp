@@ -664,8 +664,11 @@ TEST_CASE("scene data of an installed game", "[.corpus]")
         else if (name == "texture_library.json")
         {
             Report report;
-            const auto presets = ParseGrassPresets(read(entry.path()), report);
-            record("grass presets", entry.path(), report, int(presets.size()));
+            const TextureLibrary library = ParseTextureLibrary(read(entry.path()), report);
+            int presets = 0;
+            for (const auto &kind : library.kinds)
+                presets += int(kind.size());
+            record("texture library", entry.path(), report, presets);
         }
         else if (name == "aces.json")
         {
@@ -739,20 +742,33 @@ TEST_CASE("grass cover")
     CHECK((bad.far_density == 1.0f && bad.start == 0.0f));
 }
 
-TEST_CASE("grass presets: each preset's atlas, the library's other kinds left alone")
+TEST_CASE("texture library: each kind's presets and maps, other sections left alone")
 {
     Report report;
-    const auto presets = ParseGrassPresets(
+    const TextureLibrary library = ParseTextureLibrary(
         R"({"grass_preset": {"default": {"albedo_texture": "resource\\Textures\\Grass\\A.dds", "rma_texture": "",
                                          "normal_texture": ""},
                              "wet": {"albedo_texture": "B.dds", "normal_texture": "B_nom.dds"}},
-            "footprint_preset": {"default": {"albedo_texture": "F.dds"}}})",
+            "sail_preset": {"default": {"albedo_texture": "S.dds", "rma_texture": "S_rma.dds",
+                                        "normal_texture": "S_nom.dds", "tiling": 2}},
+            "cloud_preset": {"default": {"albedo_texture": "C.dds", "radiance_scale": 1}}})",
         report);
     CHECK(report.errors.empty());
-    CHECK(presets.size() == 2);
-    CHECK(presets.at("default") == "resource\\Textures\\Grass\\A.dds");
-    CHECK(presets.at("wet") == "B.dds");
-    CHECK(contains(report.unknown_keys, "$.grass_preset.wet.normal_texture"));
+    const auto &grass = library[TextureKind::Grass];
+    CHECK(grass.size() == 2);
+    CHECK(grass.at("default").albedo == "resource\\Textures\\Grass\\A.dds");
+    CHECK(grass.at("default").normal.empty());
+    CHECK(grass.at("wet").normal == "B_nom.dds");
+    const TexturePreset *sail = DefaultPreset(library, TextureKind::Sail);
+    REQUIRE(sail);
+    CHECK(sail->albedo == "S.dds");
+    CHECK(sail->rma == "S_rma.dds");
+    CHECK(sail->normal == "S_nom.dds");
+    // A kind the file does not have, or a game without the file: no preset, the draws keep their own textures.
+    CHECK(!DefaultPreset(library, TextureKind::Blood));
+    Report none;
+    CHECK(!DefaultPreset(ParseTextureLibrary("{}", none), TextureKind::Sail));
+    CHECK(report.unknown_keys == std::vector<std::string>{"$.sail_preset.default.tiling"});
 }
 
 TEST_CASE("model materials: terrain blending and its ground")

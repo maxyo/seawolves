@@ -7,6 +7,7 @@
 //  textured_clouds}
 //  * when a model's LOD objects draw      INI/mesh_lod_profiles.json         {profiles: {<name>: ...}}
 //  * the game's own FFT sea               INI/FFTSettings.json               {simulation, fft_wind_speed, ...}
+//  * texture sets (grass, sails, blood)   texture_library.json               {grass_preset, sail_preset, ...}
 //  * a place's surf                       <folder>_surf.json                 {version, profile, strokes}
 //  * an interior's lighting volumes        <folder>_interior_lighting.json    {version, volumes}
 //  * an interior's baked light (binary)   <folder>_interior_lighting.irradiance  (HSEGI001, ParseInteriorIrradiance)
@@ -179,10 +180,40 @@ struct GrassCover
 
 GrassCover ParseGrassCover(std::string_view json, Report &report);
 
-// Resource/texture_library.json's grass_preset: each preset's atlas of grass cards (albedo_texture, by name), the
-// texture Caribbean Legend's grass draws instead of the one its scripts name. The file's other sections are not read
-// here; a preset's rma or normal map is reported as not modelled.
-std::map<std::string, std::string> ParseGrassPresets(std::string_view json, Report &report);
+// ---- texture library --------------------------------------------------------------------------
+
+// The kinds of Resource/texture_library.json whose presets are texture sets; its other sections (cloud_preset,
+// footprint_surfaces) have layouts of their own and are not read here.
+enum class TextureKind : uint8_t
+{
+    Grass,
+    Footprint,
+    Blood,
+    Blot,
+    Sail,
+    Rope,
+    Flag,
+    Count,
+};
+std::string_view TextureKindKey(TextureKind kind); // "grass_preset", ...
+
+// One preset's maps as the file names them (game paths, MaterialTextureName; empty: none).
+struct TexturePreset
+{
+    std::string albedo, rma, normal;
+};
+// Per kind, its presets by name ("default", ...).
+struct TextureLibrary
+{
+    std::array<std::map<std::string, TexturePreset>, static_cast<size_t>(TextureKind::Count)> kinds;
+    const std::map<std::string, TexturePreset> &operator[](TextureKind kind) const
+    {
+        return kinds[static_cast<size_t>(kind)];
+    }
+};
+TextureLibrary ParseTextureLibrary(std::string_view json, Report &report);
+// The preset of `kind` that sails and blood take: its `default`, the only one Caribbean Legend 2.0 has; null: none.
+const TexturePreset *DefaultPreset(const TextureLibrary &library, TextureKind kind);
 
 // ---- lighting preset --------------------------------------------------------------------------
 

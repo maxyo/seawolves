@@ -1805,8 +1805,9 @@ bool Device::bind_textures(const DrawCall &call, const LayoutInfo &layout, uint3
         bind_stage_texture(stage, *store, binds, fx_lighting, fx_draw);
     }
     bind_town_ratio(town, ps_port, fx_lighting);
-    // A game's own material: its maps are made like the stages' textures and sampled as stage 0's.
-    if (fx_draw.pbr)
+    // A game's own material, or a game's relief of a legacy draw (pbr_maps[0]): its maps are made like the stages'
+    // textures and sampled as stage 0's.
+    if (fx_draw.pbr || fx_draw.pbr_maps[0])
     {
         const bool scene_draw = rt == back_color && !layout.rhw && s.proj.m[2][3] != 0.0f;
         bgfx::TextureHandle *handles[7] = {&fx_draw.normal_map,  &fx_draw.material,    &fx_draw.emission,

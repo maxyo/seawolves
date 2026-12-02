@@ -132,6 +132,9 @@ struct FfVariants
 {
     bool lighting = false; // per-pixel or point lighting: the lit and baked families draw
     uint8_t lit_specular = 0, baked_specular = 0, relief = 0, character_relief = 0, shadow = 0;
+    // The lit draws' relief variants: the derived relief's, or 1 where a game's own relief
+    // (render::SetEffectsGameRelief) draws, as its materials' normal maps do.
+    uint8_t lit_relief = 0;
     FfBlocks possible;
     bool ground = false;      // plain draws under moving casters take fs_ff_dyn
     bool specialised = false; // Settings::ff_specialised
@@ -234,7 +237,8 @@ struct FfDraw
     // A game's own material (fs_ff_pbr.sc): its maps (normal, rma, emission; null: none), made with the stages'
     // textures (Device::bind_textures), which sets `normal_map`, `material` and `emission` from them; u_fxPbr.
     bool pbr = false;
-    // and the layer mask, the puddle's mask and normal map, a layered material's stage 1
+    // and the layer mask, the puddle's mask and normal map, a layered material's stage 1; a legacy lit draw's game
+    // relief (render::SetEffectsGameRelief) is its normal map
     std::array<shim::BaseTexture *, 7> pbr_maps{};
     bgfx::TextureHandle emission = BGFX_INVALID_HANDLE;
     uint32_t emission_flags = 0;
@@ -309,6 +313,11 @@ class Lighting
     const render::EffectsSurfaceMaterial *surface() const
     {
         return surface_;
+    }
+    // The game's own normal map of the legacy lit draws that follow (render::SetEffectsGameRelief; null: none).
+    void set_game_relief(shim::BaseTexture *normal)
+    {
+        game_relief_ = normal;
     }
     // The ground under the camera seen from above, for the objects that blend into it (effects/terrain_clip.hpp).
     const TerrainClip &terrain_clip() const
@@ -631,6 +640,8 @@ class Lighting
     fx::Settings settings_{};
     uint32_t flags_ = 0;
     const render::EffectsSurfaceMaterial *surface_ = nullptr;
+    shim::BaseTexture *game_relief_ = nullptr;
+    bool game_relief_drawn_ = false; // FfVariants::lit_relief has it
     const render::EffectsSway *sway_ = nullptr;
     float sway_time_ = 0.0f; // seconds, wrapped at kSwaySeconds
     // u_fxSway of a lit draw (ff_sway.sh): the wind in the draw's view; zero where nothing bends.

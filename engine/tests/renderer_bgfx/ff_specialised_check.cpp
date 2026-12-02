@@ -791,8 +791,10 @@ TEST_CASE("prepare_programs prepares exactly the lit, baked and ground programs 
     const uint32_t fs_ground = shim::shader_id_by_name("fs_ff_dyn");
     // The fragment shaders compared: the families' programs, the specialised ones, the ground's, with their twins.
     std::set<uint32_t> compared{fs_ground};
+    // (Not the material families': a game's own materials take them by their own rule.)
     for (const effects::FfProgramRow &row : effects::kFfProgramRows)
-        compared.insert(shim::shader_id_by_name(row.name));
+        if (!effects::kFfFamilyRows[static_cast<size_t>(row.program.family)].pbr)
+            compared.insert(shim::shader_id_by_name(row.name));
     for (const effects::FfSpecialisedRow &row : effects::kFfSpecialisedRows)
         compared.insert(shim::shader_id_by_name(row.name));
     for (const uint32_t fs : std::set<uint32_t>(compared))
@@ -814,6 +816,8 @@ TEST_CASE("prepare_programs prepares exactly the lit, baked and ground programs 
                     fx::ApplyTextureProcessing(settings,
                                                {.normal_maps = processing > 0, .height_maps = processing > 1});
                     settings.ff_specialised = option;
+                    // A game that ships its maps draws without derived ones (and with a game's relief on lit draws).
+                    settings.material_programs = processing == 0 && option;
                     if (!specular_on)
                         settings.lighting_flags &= ~fx::kLightingSpecular;
                     INFO("preset " << preset << " processing " << processing << " option " << option << " specular "
@@ -829,7 +833,7 @@ TEST_CASE("prepare_programs prepares exactly the lit, baked and ground programs 
                         for (const bool lit : {true, false})
                             for (int bits = 0; bits < 16; ++bits)
                                 for (int specular = 0; specular <= 1; ++specular)
-                                    for (int relief = 0; relief <= v.relief; ++relief)
+                                    for (int relief = 0; relief <= (lit ? v.lit_relief : v.relief); ++relief)
                                         for (const bool interior : {false, true})
                                             for (const bool sun_shadow : {false, true})
                                                 for (const std::optional<uint8_t> setup : setups)

@@ -1,7 +1,13 @@
 #include "blood.h"
 #include "character.h"
 #include "core.h"
+#include "geometry.h"
 #include "math_inlines.h"
+#include "storm/scene_data/scene_data.hpp"
+
+#include <spdlog/spdlog.h>
+
+#include <utility>
 
 #define BLOOD_RADIUS 1.f        // blood stain size
 #define BLOOD_LIVE_TIME 5.5f    // sec
@@ -35,7 +41,21 @@ bool Blood::Init()
     pCol = static_cast<COLLIDE *>(core.GetService("coll"));
     Assert(pCol);
 
-    texID = pRS->TextureCreate("blood.tga");
+    // A game whose texture library has a blood preset (Caribbean Legend, which ships no blood.tga) lays its albedo, an
+    // atlas of the same 4 x 2 pools. Its rma and normal maps are not drawn: the pools are unlit decals.
+    auto *geometry = static_cast<VGEOMETRY *>(core.GetService("geometry"));
+    Assert(geometry);
+    using storm::scene_data::TextureKind;
+    const auto *preset = storm::scene_data::DefaultPreset(geometry->TextureLibrary(), TextureKind::Blood);
+    if (preset && !preset->albedo.empty())
+    {
+        texID = geometry->CreateLibraryTexture(preset->albedo, false, "blood");
+        static bool reported = false;
+        if ((!preset->rma.empty() || !preset->normal.empty()) && !std::exchange(reported, true))
+            spdlog::warn("Blood: the texture library's blood rma and normal maps are not drawn");
+    }
+    else
+        texID = pRS->TextureCreate("blood.tga");
 
     return true;
 }

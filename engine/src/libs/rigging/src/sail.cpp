@@ -2,9 +2,13 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
 
 #include "core.h"
 
+#include "geometry.h"
+#include "storm/render/effects.hpp"
+#include "storm/scene_data/scene_data.hpp"
 #include "weather_base.h"
 #include "entity.h"
 #include "math_inlines.h"
@@ -17,6 +21,8 @@
 #include "ship_base.h"
 #include "string_compare.hpp"
 #include "v_file_service.h"
+
+#include <spdlog/spdlog.h>
 
 #define WIND_SPEED_MAX 12.f
 
@@ -202,6 +208,7 @@ SAIL::~SAIL()
     INDEX_BUFFER_RELEASE(RenderService, sg.indxBuf);
     TEXTURE_RELEASE(RenderService, texl);
     TEXTURE_RELEASE(RenderService, m_nEmptyGerbTex);
+    TEXTURE_RELEASE(RenderService, canvasRelief_);
     delete[] WindVect;
     WindVect = nullptr;
     m_nMastCreatedCharacter = -1;
@@ -213,6 +220,7 @@ bool SAIL::Init()
 {
 
     SetDevice();
+    LoadCanvasRelief();
 
     return true;
 }
@@ -495,6 +503,8 @@ void SAIL::Realize(uint32_t Delta_Time)
             return;
         RenderService->SetMaterial(mat);
         RenderService->TextureSet(2, texl);
+        if (canvasRelief_ >= 0)
+            storm::render::SetEffectsGameRelief(RenderService->GetTextureFromID(canvasRelief_));
         glm::mat4 matv, matp, matc;
         RenderService->GetTransform(D3DTS_VIEW, storm::math::d3dMatrix(matv));
         RenderService->GetTransform(D3DTS_PROJECTION, storm::math::d3dMatrix(matp));
@@ -554,7 +564,25 @@ void SAIL::Realize(uint32_t Delta_Time)
         while (RenderService->TechniqueExecuteNext())
         {
         }
+        if (canvasRelief_ >= 0)
+            storm::render::SetEffectsGameRelief(nullptr);
     }
+}
+
+// The sail preset's normal map lights every sail (all sail pictures share one layout: seams, reef band, bolt-rope);
+// its albedo and rma map are not drawn: each ship keeps the sail picture its scripts give, and the canvas stays matte.
+void SAIL::LoadCanvasRelief()
+{
+    auto *geometry = static_cast<VGEOMETRY *>(core.GetService("geometry"));
+    Assert(geometry);
+    using storm::scene_data::TextureKind;
+    const auto *preset = storm::scene_data::DefaultPreset(geometry->TextureLibrary(), TextureKind::Sail);
+    if (!preset || preset->normal.empty())
+        return;
+    canvasRelief_ = geometry->CreateLibraryTexture(preset->normal, true, "sails");
+    static bool reported = false;
+    if ((!preset->albedo.empty() || !preset->rma.empty()) && !std::exchange(reported, true))
+        spdlog::info("SAIL: the texture library's sail albedo and rma map are not drawn");
 }
 
 namespace

@@ -78,6 +78,10 @@ class SAIL : public SAIL_BASE
     D3DMATERIAL9 mat;
     int32_t texl;
     int32_t m_nEmptyGerbTex;
+    // The canvas's relief: the normal map of the game's texture library's sail preset (one sail layout for every
+    // ship's sail picture); -1: the game has none.
+    int32_t canvasRelief_ = -1;
+    void LoadCanvasRelief();
 
   public:
     SAIL();

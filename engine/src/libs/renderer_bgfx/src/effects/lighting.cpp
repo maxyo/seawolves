@@ -354,6 +354,7 @@ MapReaders DrawReadsMaps(const fx::Settings &settings, bool has_normal, bool cha
 void Lighting::configure(const fx::Settings &settings, const fx::RendererState &state, fx::LampDepth lamp_depth)
 {
     settings_ = settings;
+    game_relief_drawn_ = VariantsFor(settings).lit_relief > 0;
     interior_.set_windows(std::min<int>(settings.interior_windows, fx::kInteriorWindows));
     flags_ = settings.lighting_flags;
     lighting_ = (flags_ & (fx::kLightingPerPixel | fx::kLightingPoint)) != 0;
@@ -420,6 +421,7 @@ FfVariants VariantsFor(const fx::Settings &settings)
     // 1: the normal maps, 2: and the parallax variants (draws whose map has no height keep the plain relief ones).
     const bool height = settings.parallax != fx::ParallaxQuality::Off || settings.relief_cavity;
     v.relief = v.lighting && (flags & fx::kLightingNormalMap) ? (height ? 2 : 1) : 0;
+    v.lit_relief = std::max<uint8_t>(v.relief, v.lighting && settings.material_programs && settings.material_maps);
     v.character_relief = settings.character_relief == fx::CharacterRelief::Off       ? 0
                          : settings.character_relief == fx::CharacterRelief::Normals ? std::min<uint8_t>(v.relief, 1)
                                                                                      : v.relief;
@@ -463,7 +465,7 @@ bool Lighting::prepare_programs(shim::Device &device, const fx::Settings &settin
         {
             if (!chosen[f])
                 continue;
-            for (int n = 0; n <= v.relief; ++n)
+            for (int n = 0; n <= (kFfFamilyRows[f].lit ? v.lit_relief : v.relief); ++n)
             {
                 if (kFfFamilyRows[f].lit)
                 {
@@ -489,7 +491,8 @@ bool Lighting::prepare_programs(shim::Device &device, const fx::Settings &settin
             if (row.entry != FfEntry::Family)
                 continue;
             const bool lit = kFfFamilyRows[static_cast<size_t>(row.family)].lit;
-            if (row.relief > v.relief || (lit ? row.specular != v.lit_specular : row.specular > v.baked_specular))
+            if (row.relief > (lit ? v.lit_relief : v.relief) ||
+                (lit ? row.specular != v.lit_specular : row.specular > v.baked_specular))
                 continue;
             bool reached = false;
             for (const bool interior : {false, true})
@@ -600,8 +603,10 @@ struct Lighting::DrawPrep
     bool lamp_on = false;
     bool baked = false;
     fx::LightSelection baked_lights;
-    // Relief: stage 0's or stage 1's normal map.
+    // Relief: stage 0's or stage 1's normal map, or the game's own (render::SetEffectsGameRelief) on stage 0's
+    // coordinates.
     bgfx::TextureHandle normal_map = BGFX_INVALID_HANDLE;
+    shim::BaseTexture *game_relief = nullptr;
     float relief_fade = 0.0f; // a map just uploaded fades in (effects::kReliefFade)
     int relief_stage = -1;
     NormalMaps::Relief relief_map;
@@ -886,7 +891,12 @@ void Lighting::select_relief(DrawPrep &p)
     // Characters: with Settings::character_relief, faded out on skin and hair per vertex (ff_fragment.sh ffSkin).
     p.character = p.lit && material_ == Material::Character;
     p.reads = DrawReadsMaps(settings_, p.layout.has_normal, p.character);
-    if (p.reads.relief && device.s.tss[0][D3DTSS_COLOROP] != D3DTOP_DISABLE)
+    if (game_relief_ && game_relief_drawn_ && p.lit && p.layout.has_normal)
+    {
+        p.game_relief = game_relief_;
+        p.relief_stage = 0;
+    }
+    else if (p.reads.relief && device.s.tss[0][D3DTSS_COLOROP] != D3DTOP_DISABLE)
     {
         const auto enabled_store = [&](int stage) {
             return device.s.tss[stage][D3DTSS_COLOROP] != D3DTOP_DISABLE ? shim::store_of(device.s.textures[stage])
@@ -1240,7 +1250,9 @@ bool Lighting::compute_light_terms(DrawPrep &p, const DrawLights &lights)
         u[2][3] = 0.0f;
     if (!per_pixel || !(flags_ & fx::kLightingRim))
         u[5][1] = 0.0f;
-    u[5][0] *= p.relief_fade * (p.character ? settings_.character_relief_strength : 1.0f);
+    // A game's own normal map at full strength, as its materials'.
+    u[5][0] =
+        p.game_relief ? 1.0f : u[5][0] * p.relief_fade * (p.character ? settings_.character_relief_strength : 1.0f);
     p.game_canvas = material_ == Material::Sail && lit && per_pixel && environment_set_ &&
                     !environment_.legacy_materials && sun_slot >= 0;
     if (p.game_canvas)
@@ -1284,7 +1296,7 @@ int Lighting::choose_relief_variant(DrawPrep &p, bool two_sided)
     const NormalMaps::Relief &relief_map = p.relief_map;
     const float relief_fade = p.relief_fade;
     const auto &u = draw.light.u_fxLight;
-    const bool has_relief = bgfx::isValid(p.normal_map) && u[5][0] > 0.0f;
+    const bool has_relief = (bgfx::isValid(p.normal_map) || p.game_relief) && u[5][0] > 0.0f;
     // The gloss can be ready while the normal map is pending or its strength is zero; the reference's colour always
     // comes from the stage-0 albedo, independently of relief UVs.
     if (fx::DrawNeedsSkinTone(has_relief, bgfx::isValid(p.gloss_map.handle), character && p.layout.skinned, p.stage0,
@@ -1297,7 +1309,14 @@ int Lighting::choose_relief_variant(DrawPrep &p, bool two_sided)
     draw.ff = {two_sided && u[2][3] > 0.0f ? 1.0f : 0.0f, has_relief ? static_cast<float>(relief_stage) : 0.0f,
                p.game_canvas ? 1.0f : 0.0f, 0.0f};
     int relief = 0;
-    if (has_relief)
+    if (has_relief && p.game_relief)
+    {
+        // Made and bound with the stages' textures (Device::bind_textures); no height, so no parallax.
+        relief = 1;
+        draw.pbr_maps[0] = p.game_relief;
+        ++frame_.relief;
+    }
+    else if (has_relief)
     {
         relief = 1;
         draw.normal_map = p.normal_map;

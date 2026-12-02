@@ -50,6 +50,12 @@ class GEOMETRY final : public VGEOMETRY
     void SetTexturePath(const char *);
 
     void SetCausticMode(bool bSet = false);
+
+    const storm::scene_data::TextureLibrary &TextureLibrary() override;
+    int32_t CreateLibraryTexture(const std::string &path, bool map, const char *requester) override;
+
+  private:
+    std::optional<storm::scene_data::TextureLibrary> texture_library_;
 };
 
 class GEOM_SERVICE_R final : public GEOM_SERVICE

@@ -6,6 +6,11 @@
 #include "service.h"
 #include "vma.hpp"
 
+namespace storm::scene_data
+{
+struct TextureLibrary;
+}
+
 class ANIMATION
 {
   public:
@@ -51,4 +56,10 @@ class VGEOMETRY : public SERVICE
     virtual void SetTexturePath(const char *) = 0;
 
     virtual void SetCausticMode(bool bSet = false) = 0;
+
+    // The game's texture library (resource\texture_library.json), read at the first call; empty without the file.
+    virtual const storm::scene_data::TextureLibrary &TextureLibrary() = 0;
+    // The renderer's texture of a library map (a game path; `map`: a normal or rma map, whose texels are numbers); -1
+    // when the path is not under resource\textures or the file cannot be loaded (logged).
+    virtual int32_t CreateLibraryTexture(const std::string &path, bool map, const char *requester) = 0;
 };
