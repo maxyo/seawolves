@@ -321,11 +321,10 @@ final class TestLoop {
         installPushedGame(launcher, summary);
         // A first install for the graphics choice: no stored preset, measurement or player's
         // choice, so the automatic preset measures again.
-        if (!launcher.getSharedPreferences("graphics", Context.MODE_PRIVATE)
-                .edit()
-                .clear()
-                .commit()) throw new IOException("Cannot clear the graphics preferences");
-        note(launcher, "graphics preferences cleared (first-install state)");
+        File settings = new File(launcher.getFilesDir(), "settings.json");
+        if (settings.exists() && !settings.delete())
+            throw new IOException("Cannot delete " + settings);
+        note(launcher, "settings deleted (first-install state)");
         mainMenuStart = true;
         // «Продолжить» loads the newest record: the scenario's save is made the newest.
         File save = new File(launcher.getFilesDir(), "storm/SaveData/player/" + SCENE_SAVE);

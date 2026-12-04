@@ -8,7 +8,10 @@ engine, the settings the engine reads, saves and the diagnostics report. Buildin
 
 The settings screen of the portable UI shows the app's preferences on the state channel `appSettings` and sends
 them back with «Готово» (UI action `app-settings`); the engine reads them at start and re-applies the graphics
-effects at once (the mailbox's graphics reload). They never change the player's game installation.
+effects at once (the mailbox's graphics reload). They never change the player's game installation. They live in one
+file, `files/settings.json` (`SettingsFile`), with the app's few remembered answers (the closed minimum requirements
+notice, the asked notification permission): every process reads it fresh and changes it under a file lock, so the
+launcher, the game and the diagnostics report always see the same values.
 
 - `fx_preset`: the graphics preset, 0 «Низкая», 1 «Средняя», 2 «Высокая». On the first start the engine measures
   the title scene and picks one (`autoPresetChosen`), again after an engine with a newer measurement version, never
@@ -66,6 +69,5 @@ the system's trace is not included); the tails of the engine's log files of the 
 before it, each labelled with its start, pid and how it ended, preceded by a digest of the rest (periodic
 summaries, stall reports, errors) when a file is longer than its tail; and the app's own logcat lines.
 
-«Подробная диагностика» on the About screen (off by default; kept in `diagnostics-detailed.txt` because the game's
-process reads it when it comes back to the foreground) turns on the engine's costly diagnostics for a report (engine
+«Подробная диагностика» on the About screen (off by default; `diagnostics_detailed` in the settings file) turns on the engine's costly diagnostics for a report (engine
 renderer_bgfx/README.md, «Diagnostics»); the report's Build section says whether it is on.

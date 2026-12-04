@@ -77,6 +77,8 @@ CHECKS = {
     # is a stand-in (stubs): the reader itself is the engine's save_check.
     'android_save_restore': ('SaveRestoreCheck.java', ['SaveArchive', 'SaveExport', 'SaveRestore', 'Streams', 'ZipDirectory'],
                              {'stubs': [TESTS / 'android_save_restore/stubs']}),
+    # Child JVMs of the check change the file at once (the app's three processes).
+    'android_settings_file': ('SettingsFileCheck.java', ['SettingsFile', 'DurableFile'], {'stubs': [STUBS / 'android']}),
     'android_shortcuts': ('GameplayShortcutsCheck.java', ['GameplayShortcuts', 'AppNames'], {}),
     'android_streams': ('StreamsCheck.java', ['Streams'], {}),
     'android_texture_memory_class': ('TextureMemoryClassCheck.java', ['TextureMemoryClass'], {}),

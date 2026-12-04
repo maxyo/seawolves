@@ -2,7 +2,6 @@ package org.stormengine.port;
 
 import android.app.ActivityManager;
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.hardware.display.DisplayManager;
 import android.util.DisplayMetrics;
 import android.util.Log;
@@ -21,18 +20,13 @@ import java.util.Iterator;
 import java.util.Locale;
 
 /**
- * The app-owned preferences of the settings screen (graphics, interface, one game rule), stored in the app and read
- * by the engine; never written into the player's game. The keys and their meaning: android/game/README.md.
+ * The app-owned preferences of the settings screen (graphics, interface, one game rule), stored in the app's
+ * {@link SettingsFile} and read by the engine; never written into the player's game. The keys and their meaning:
+ * android/game/README.md.
  */
 final class GraphicsSettings {
     static final int[] TEXTURE_QUALITIES = {0, 1, 2};
     static final int TEXTURE_QUALITY_DEFAULT = 2;
-
-    /** «Размер интерфейса» and «Подробная диагностика» are kept in files, not the preferences, because both the
-     *  launcher's process and the game's use them (StormUiView; the About screen while the game runs), and a
-     *  process reads its preferences only once. */
-    private static final String UI_SCALE_FILE = "ui-scale.txt",
-            DIAGNOSTICS_FILE = "diagnostics-detailed.txt";
 
     /** The layout height the screens are designed down to, less a little: a UI size that would leave less of the
      *  display's short side is not offered (ui_scale_options; the screens would overflow). */
@@ -186,57 +180,19 @@ final class GraphicsSettings {
 
     /** «Подробная диагностика» (About screen): off until the player turns it on. */
     static boolean detailedDiagnostics(Context context) {
-        return readFile(
-                        context,
-                        DIAGNOSTICS_FILE,
-                        AppNames.SETTING_DIAGNOSTICS_DETAILED,
-                        AppNames.DEFAULT_DIAGNOSTICS_DETAILED)
-                != 0;
+        return get(context, AppNames.SETTING_DIAGNOSTICS_DETAILED, 0) != 0;
     }
 
     static void detailedDiagnostics(Context context, boolean on) {
-        writeFile(context, DIAGNOSTICS_FILE, AppNames.SETTING_DIAGNOSTICS_DETAILED, on ? 1 : 0);
-        Log.i(TAG, "detailed diagnostics " + (on ? "on" : "off"));
-    }
-
-    private static int readUiScale(Context context) {
-        return readFile(
-                context, UI_SCALE_FILE, AppNames.SETTING_UI_SCALE, AppNames.DEFAULT_UI_SCALE);
-    }
-
-    /** A setting kept in a file of its own: its value, or `fallback` before the player chose one. */
-    private static int readFile(Context context, String name, String key, int fallback) {
-        File file = new File(context.getFilesDir(), name);
-        if (!file.isFile()) return fallback;
-        try {
-            return valid(
-                    context,
-                    key,
-                    Integer.parseInt(
-                            new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8)
-                                    .trim()));
-        } catch (IOException | NumberFormatException error) {
-            Log.e(TAG, "cannot read " + file + ": the default " + key + " is used", error);
-            return fallback;
-        }
-    }
-
-    private static void writeFile(Context context, String name, String key, int value) {
-        try {
-            DurableFile.write(
-                    new File(context.getFilesDir(), name),
-                    String.valueOf(value).getBytes(StandardCharsets.UTF_8));
-        } catch (IOException error) {
-            Log.e(TAG, "cannot store " + key + " " + value, error);
-        }
+        if (file(context).update(v -> v.put(AppNames.SETTING_DIAGNOSTICS_DETAILED, on ? 1 : 0)))
+            Log.i(TAG, "detailed diagnostics " + (on ? "on" : "off"));
     }
 
     /** The stored texture level; before the player chose one, the level of the phone's memory class
      *  (TextureMemoryClass), not stored. */
-    private static int textureQuality(Context context) {
-        SharedPreferences prefs = prefs(context);
-        if (prefs.contains(AppNames.SETTING_TEXTURE_QUALITY))
-            return prefs.getInt(AppNames.SETTING_TEXTURE_QUALITY, TEXTURE_QUALITY_DEFAULT);
+    private static int textureQuality(Context context, JSONObject stored) {
+        if (stored.has(AppNames.SETTING_TEXTURE_QUALITY))
+            return stored.optInt(AppNames.SETTING_TEXTURE_QUALITY, TEXTURE_QUALITY_DEFAULT);
         return memoryClassTextureQuality(context);
     }
 
@@ -281,13 +237,13 @@ final class GraphicsSettings {
         return PIRATE_FREQUENCY_DEFAULT;
     }
 
-    private static SharedPreferences prefs(Context context) {
-        return context.getSharedPreferences("graphics", Context.MODE_PRIVATE);
+    private static SettingsFile file(Context context) {
+        return AppSettings.open(context);
     }
 
     /** Who chose the stored preset: the automatic measurement until the player changes it in the settings. */
-    private static String source(Context context) {
-        return prefs(context).getString(SOURCE, PresetSource.AUTO);
+    private static String source(JSONObject stored) {
+        return stored.optString(SOURCE, PresetSource.AUTO);
     }
 
     /** The renderer bench asked for with «Готово» (debug key bench: 1 full, 2 quick), until the engine takes it;
@@ -297,44 +253,50 @@ final class GraphicsSettings {
     /** The stored value; `fallback` for a key this build does not offer and for a debug override left to the preset.
      *  The bench request is handed out once. */
     static int get(Context context, String key, int fallback) {
+        return get(context, file(context).read(), key, fallback);
+    }
+
+    private static int get(Context context, JSONObject stored, String key, int fallback) {
         if (key.equals(AppNames.DEBUG_BENCH) && debugValues(context, key) != null) {
             int request = benchRequest;
             benchRequest = -1;
             return request < 0 ? fallback : request;
         }
         if (key.equals(AppNames.FACT_FX_PRESET_AUTO))
-            return PresetSource.autoKey(source(context), prefs(context).getInt(MEASURED, 0));
-        if (key.equals(AppNames.FACT_FX_AUTO_RENDER_HEIGHT)) return autoRenderHeight(context);
+            return PresetSource.autoKey(source(stored), stored.optInt(MEASURED, 0));
+        if (key.equals(AppNames.FACT_FX_AUTO_RENDER_HEIGHT))
+            return autoRenderHeight(context, stored);
         if (debugValues(context, key) != null) {
-            int value = valid(context, key, prefs(context).getInt(key, -1));
+            int value = valid(context, key, stored.optInt(key, -1));
             return value < 0 ? fallback : value;
         }
         if (key.equals(AppNames.SETTING_FRAME_RATE))
-            return valid(context, key, prefs(context).getInt(key, FrameRates.DEFAULT));
+            return valid(context, key, stored.optInt(key, FrameRates.DEFAULT));
         if (key.equals(AppNames.SETTING_PIRATE_FREQUENCY))
-            return valid(context, key, prefs(context).getInt(key, PIRATE_FREQUENCY_DEFAULT));
-        if (key.equals(AppNames.SETTING_UI_SCALE)) return readUiScale(context);
+            return valid(context, key, stored.optInt(key, PIRATE_FREQUENCY_DEFAULT));
+        if (key.equals(AppNames.SETTING_UI_SCALE))
+            return valid(context, key, stored.optInt(key, AppNames.DEFAULT_UI_SCALE));
         if (key.equals(AppNames.SETTING_DIAGNOSTICS_DETAILED))
-            return detailedDiagnostics(context) ? 1 : 0;
+            return valid(context, key, stored.optInt(key, AppNames.DEFAULT_DIAGNOSTICS_DETAILED));
         if (key.equals(AppNames.SETTING_HUD_TRANSPARENCY))
-            return valid(
-                    context, key, prefs(context).getInt(key, AppNames.DEFAULT_HUD_TRANSPARENCY));
+            return valid(context, key, stored.optInt(key, AppNames.DEFAULT_HUD_TRANSPARENCY));
         if (key.equals(AppNames.SETTING_LEFT_HANDED))
-            return valid(context, key, prefs(context).getInt(key, AppNames.DEFAULT_LEFT_HANDED));
+            return valid(context, key, stored.optInt(key, AppNames.DEFAULT_LEFT_HANDED));
         if (key.equals(AppNames.SETTING_HAPTICS))
-            return valid(context, key, prefs(context).getInt(key, AppNames.DEFAULT_HAPTICS));
+            return valid(context, key, stored.optInt(key, AppNames.DEFAULT_HAPTICS));
         if (key.equals(AppNames.SETTING_TEXTURE_QUALITY))
-            return valid(context, key, textureQuality(context));
+            return valid(context, key, textureQuality(context, stored));
         if (TextureProcessing.isKey(key))
-            return valid(context, key, prefs(context).getInt(key, TextureProcessing.DEFAULT));
-        return known(key) ? valid(context, key, prefs(context).getInt(key, 0)) : fallback;
+            return valid(context, key, stored.optInt(key, TextureProcessing.DEFAULT));
+        return known(key) ? valid(context, key, stored.optInt(key, 0)) : fallback;
     }
 
     /** Every preference as the JSON of the "appSettings" state channel (debug overrides as stored, -1 = preset). */
     static String json(Context context) {
+        JSONObject stored = file(context).read();
         JSONObject result = new JSONObject();
         try {
-            for (String key : AppNames.SETTINGS) result.put(key, get(context, key, 0));
+            for (String key : AppNames.SETTINGS) result.put(key, get(context, stored, key, 0));
             JSONArray rates = new JSONArray();
             for (int rate : FrameRates.offered(refreshRates(context))) rates.put(rate);
             result.put(AppNames.FACT_FRAME_RATE_OPTIONS, rates);
@@ -347,12 +309,11 @@ final class GraphicsSettings {
                     GameCache.clearMarker(context.getFilesDir()).exists());
             result.put(
                     AppNames.FACT_FX_PRESET_AUTO,
-                    PresetSource.AUTO.equals(source(context))
-                            && prefs(context).getInt(MEASURED, 0) > 0);
-            result.put(AppNames.FACT_FX_AUTO_RENDER_HEIGHT, autoRenderHeight(context));
+                    PresetSource.AUTO.equals(source(stored)) && stored.optInt(MEASURED, 0) > 0);
+            result.put(AppNames.FACT_FX_AUTO_RENDER_HEIGHT, autoRenderHeight(context, stored));
             if (DebugBuild.on(context))
                 for (String key : AppNames.DEBUG_KEYS)
-                    result.put(key, valid(context, key, prefs(context).getInt(key, -1)));
+                    result.put(key, valid(context, key, stored.optInt(key, -1)));
         } catch (JSONException impossible) {
             throw new IllegalStateException(impossible);
         }
@@ -362,9 +323,27 @@ final class GraphicsSettings {
     /** Stores the values the settings screen sent; unknown keys and malformed JSON are errors. */
     static void apply(Context context, String json) throws JSONException {
         JSONObject values = new JSONObject(json);
-        SharedPreferences.Editor edit = prefs(context).edit();
-        int storedPreset = get(context, AppNames.SETTING_FX_PRESET, 0);
-        String source = source(context);
+        Iterator<String> keys = values.keys();
+        while (keys.hasNext()) {
+            String key = keys.next();
+            if (!known(key) && debugValues(context, key) == null)
+                throw new JSONException("unknown graphics setting " + key);
+        }
+        StringBuilder overrides = new StringBuilder();
+        if (!file(context).update(stored -> store(context, stored, values, overrides)))
+            throw new JSONException("the settings file could not be written");
+        if (DebugBuild.on(context))
+            Log.i(
+                    TAG,
+                    "debug fx overrides:"
+                            + (overrides.length() == 0 ? " none (presets only)" : overrides));
+    }
+
+    private static void store(
+            Context context, JSONObject stored, JSONObject values, StringBuilder overrides)
+            throws JSONException {
+        int storedPreset = get(context, stored, AppNames.SETTING_FX_PRESET, 0);
+        String source = source(stored);
         String after =
                 PresetSource.afterSettings(
                         source,
@@ -376,7 +355,7 @@ final class GraphicsSettings {
                                         values.getInt(AppNames.SETTING_FX_PRESET))
                                 : null);
         if (!after.equals(source)) {
-            edit.putString(SOURCE, after)
+            stored.put(SOURCE, after)
                     .remove(HEIGHT); // the measured height belongs to the automatic choice
             Log.i(
                     TAG,
@@ -389,38 +368,49 @@ final class GraphicsSettings {
                             + "); no measurement replaces it");
         }
         Iterator<String> keys = values.keys();
-        StringBuilder overrides = new StringBuilder();
         while (keys.hasNext()) {
             String key = keys.next();
-            if (!known(key) && debugValues(context, key) == null)
-                throw new JSONException("unknown graphics setting " + key);
             int value = valid(context, key, values.getInt(key));
             if (key.equals(AppNames.DEBUG_BENCH)) {
                 benchRequest = value;
                 continue;
             }
-            if (key.equals(AppNames.SETTING_UI_SCALE)) {
-                writeFile(context, UI_SCALE_FILE, key, value);
-                continue;
-            }
-            edit.putInt(key, value);
+            stored.put(key, value);
             if (debugValues(context, key) != null && value >= 0)
                 overrides.append(' ').append(key).append('=').append(value);
         }
-        edit.apply();
-        if (DebugBuild.on(context))
-            Log.i(
-                    TAG,
-                    "debug fx overrides:"
-                            + (overrides.length() == 0 ? " none (presets only)" : overrides));
     }
 
     /** The engine's measurement chose `preset` (measurement `version`, its numbers as JSON): stored unless the player
      *  chose a preset; true when stored. */
-    static synchronized boolean measured(
+    static boolean measured(
             Context context, int preset, int renderHeight, int version, String report) {
-        String source = source(context);
-        if (!PresetSource.measurementMayStore(source)) {
+        if (renderHeight < 0 || renderHeight > 4320 || (renderHeight > 0 && preset != 0))
+            throw new IllegalArgumentException(
+                    "graphics preset: the measurement reports scene height "
+                            + renderHeight
+                            + " with preset "
+                            + preset
+                            + "; a measured height belongs to «Низкая» only");
+        int valid = valid(context, AppNames.SETTING_FX_PRESET, preset);
+        // The player's choice is read under the same lock the store takes: one made meanwhile is
+        // never overwritten.
+        int[] chosen = {-1};
+        boolean written =
+                file(context)
+                        .update(
+                                v -> {
+                                    if (!PresetSource.measurementMayStore(source(v))) {
+                                        chosen[0] = get(context, v, AppNames.SETTING_FX_PRESET, 0);
+                                        return;
+                                    }
+                                    v.put(AppNames.SETTING_FX_PRESET, valid)
+                                            .put(SOURCE, PresetSource.AUTO)
+                                            .put(HEIGHT, renderHeight)
+                                            .put(MEASURED, version)
+                                            .put(MEASUREMENT, report);
+                                });
+        if (written && chosen[0] >= 0) {
             Log.w(
                     TAG,
                     "graphics preset: the measurement chose "
@@ -430,29 +420,12 @@ final class GraphicsSettings {
                             + ", version "
                             + version
                             + ") but the player chose "
-                            + get(context, AppNames.SETTING_FX_PRESET, 0)
+                            + chosen[0]
                             + ": kept; "
                             + report);
             return false;
         }
-        if (renderHeight < 0 || renderHeight > 4320 || (renderHeight > 0 && preset != 0))
-            throw new IllegalArgumentException(
-                    "graphics preset: the measurement reports scene height "
-                            + renderHeight
-                            + " with preset "
-                            + preset
-                            + "; a measured height belongs to «Низкая» only");
-        boolean stored =
-                prefs(context)
-                        .edit()
-                        .putInt(
-                                AppNames.SETTING_FX_PRESET,
-                                valid(context, AppNames.SETTING_FX_PRESET, preset))
-                        .putString(SOURCE, PresetSource.AUTO)
-                        .putInt(HEIGHT, renderHeight)
-                        .putInt(MEASURED, version)
-                        .putString(MEASUREMENT, report)
-                        .commit();
+        boolean stored = written;
         if (stored)
             Log.i(
                     TAG,
@@ -472,42 +445,52 @@ final class GraphicsSettings {
         return stored;
     }
 
-    private static int autoRenderHeight(Context context) {
+    private static int autoRenderHeight(Context context, JSONObject stored) {
         return PresetSource.autoRenderHeight(
-                source(context),
-                get(context, AppNames.SETTING_FX_PRESET, 0),
-                prefs(context).getInt(HEIGHT, 0));
+                source(stored),
+                get(context, stored, AppNames.SETTING_FX_PRESET, 0),
+                stored.optInt(HEIGHT, 0));
     }
 
     /** "texture_normal_maps on (chosen)" or "... off (default)". */
-    private static String textureProcessingFact(Context context, String key) {
+    private static String textureProcessingFact(Context context, JSONObject stored, String key) {
         return key
-                + (get(context, key, 0) != 0 ? " on" : " off")
-                + (prefs(context).contains(key) ? " (chosen)" : " (default)");
+                + (get(context, stored, key, 0) != 0 ? " on" : " off")
+                + (stored.has(key) ? " (chosen)" : " (default)");
     }
 
     /** The graphics choice for the diagnostics export. */
     static void describe(Context context, DiagnosticsReport report) {
-        report.fact("preset", get(context, AppNames.SETTING_FX_PRESET, 0))
-                .fact("source", source(context))
-                .fact("scene height", autoRenderHeight(context))
-                .fact("measurement version", prefs(context).getInt(MEASURED, 0))
-                .fact("measurement", prefs(context).getString(MEASUREMENT, "none"))
+        JSONObject stored = file(context).read();
+        report.fact("preset", get(context, stored, AppNames.SETTING_FX_PRESET, 0))
+                .fact("source", source(stored))
+                .fact("scene height", autoRenderHeight(context, stored))
+                .fact("measurement version", stored.optInt(MEASURED, 0))
+                .fact("measurement", stored.optString(MEASUREMENT, "none"))
                 .fact(
                         AppNames.SETTING_TEXTURE_QUALITY,
-                        get(context, AppNames.SETTING_TEXTURE_QUALITY, TEXTURE_QUALITY_DEFAULT))
+                        get(
+                                context,
+                                stored,
+                                AppNames.SETTING_TEXTURE_QUALITY,
+                                TEXTURE_QUALITY_DEFAULT))
                 .fact(
                         "texture processing",
-                        textureProcessingFact(context, TextureProcessing.NORMAL_MAPS)
+                        textureProcessingFact(context, stored, TextureProcessing.NORMAL_MAPS)
                                 + ", "
-                                + textureProcessingFact(context, TextureProcessing.HEIGHT_MAPS)
+                                + textureProcessingFact(
+                                        context, stored, TextureProcessing.HEIGHT_MAPS)
                                 + ", "
-                                + textureProcessingFact(context, TextureProcessing.UPSCALE))
+                                + textureProcessingFact(context, stored, TextureProcessing.UPSCALE))
                 .fact(
                         AppNames.SETTING_FRAME_RATE,
-                        get(context, AppNames.SETTING_FRAME_RATE, FrameRates.DEFAULT))
+                        get(context, stored, AppNames.SETTING_FRAME_RATE, FrameRates.DEFAULT))
                 .fact(
                         AppNames.SETTING_PIRATE_FREQUENCY,
-                        get(context, AppNames.SETTING_PIRATE_FREQUENCY, PIRATE_FREQUENCY_DEFAULT));
+                        get(
+                                context,
+                                stored,
+                                AppNames.SETTING_PIRATE_FREQUENCY,
+                                PIRATE_FREQUENCY_DEFAULT));
     }
 }

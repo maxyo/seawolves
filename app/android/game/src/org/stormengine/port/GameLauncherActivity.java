@@ -246,8 +246,7 @@ public final class GameLauncherActivity extends UiScreenActivity {
         }
         boolean below =
                 !MinimumRequirements.misses(memory.totalMem, vulkan, gles, lowFrame).isEmpty();
-        boolean closed =
-                getSharedPreferences("launcher", MODE_PRIVATE).getBoolean(MIN_REQ_CLOSED, false);
+        boolean closed = AppSettings.open(this).read().optBoolean(MIN_REQ_CLOSED, false);
         String line =
                 MinimumRequirements.describe(memory.totalMem, vulkan, gles, lowFrame)
                         + (below
@@ -456,10 +455,7 @@ public final class GameLauncherActivity extends UiScreenActivity {
                 break;
             case "below-minimum-dismiss":
                 belowMinimum = false;
-                if (!getSharedPreferences("launcher", MODE_PRIVATE)
-                        .edit()
-                        .putBoolean(MIN_REQ_CLOSED, true)
-                        .commit())
+                if (!AppSettings.open(this).update(v -> v.put(MIN_REQ_CLOSED, true)))
                     Log.e(
                             "StormLauncher",
                             "minimum requirements: the closed notice could not be stored; it comes back at the next start");

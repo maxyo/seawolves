@@ -16,6 +16,7 @@
   предметов: игра задаёт в своих данных мягкий край тени.
 - Установка игры продолжается, если выйти из приложения: её ход виден в уведомлении, отменить можно и оттуда, а
   вернувшись, вы видите тот же экран установки.
+- Настройки приложения хранятся в одном файле, и отчёт диагностики всегда показывает текущие значения.
 
 **English**
 
@@ -31,6 +32,7 @@
   moving things: the game's data asks for a soft shadow edge.
 - Installing the game goes on when you leave the app: a notification shows its progress and can cancel it, and coming
   back shows the same install screen.
+- The app's settings live in one file, so the diagnostics report always shows the current values.
 
 ## 1.0.0-alpha.2 — 2026-12-01
 
