@@ -1713,6 +1713,13 @@
       "file": "Program/scripts/utils.c (SelectQuestShoreLocation) and Program/characters/TravelMap.c (shores of the islands)",
       "error": "A game script did not finish and was stopped (isLocationFreeForQuests)",
       "reason": "The endless loop of the entry above, as the engine names the call it stopped."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "*",
+      "file": "Resource/Models/Ships/SAILORSPOINTS (the ships' sailor way points)",
+      "error": "are not point types; no sailor heads for those points",
+      "reason": "Twelve of the game's way point files give points the types 11, 13, 14 or 17; its sailor editor names only the types 0..10 (walk, the four gun sides, five masts, not a target). The engine keeps those points as steps of the way that no sailor heads for, which is what comparisons with the named types make of them."
     }
   ]
 }

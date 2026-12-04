@@ -5,6 +5,11 @@
 #include "v_file_service.h"
 #include "vma.hpp"
 
+#include <fmt/ranges.h>
+#include <spdlog/spdlog.h>
+
+#include <set>
+
 bool Point::IsMast() const
 {
     return (pointType == PT_TYPE_MAST_1 || pointType == PT_TYPE_MAST_2 || pointType == PT_TYPE_MAST_3 ||
@@ -160,6 +165,9 @@ int SailorsPoints::ReadFromFile(std::string fileName)
     float x, y, z;
     uint32_t type;
 
+    // Caribbean Legend's files give some points types that are no point type (11, 13, 14, 17): such a point is kept as
+    // a step of the way that no sailor heads for, as the comparisons with the named types leave it.
+    std::set<uint32_t> unknown;
     points.point.resize(points.count);
     for (auto i = 0; i < points.count; i++)
     {
@@ -167,12 +175,20 @@ int SailorsPoints::ReadFromFile(std::string fileName)
         pIni->ReadString("POINT_DATA", str, param, sizeof(param) - 1);
 
         sscanf(param, "%f,%f,%f,%u", &x, &y, &z, &type);
+        if (type > PT_TYPE_NOT_TARGETPOINT)
+        {
+            unknown.insert(type);
+            type = PT_TYPE_NOT_TARGETPOINT;
+        }
 
         points.point[i].x = x;
         points.point[i].y = y;
         points.point[i].z = z;
         points.point[i].pointType = static_cast<PointType>(type);
     }
+    if (!unknown.empty())
+        spdlog::error("Sailors: {}: point types {} are not point types; no sailor heads for those points", fileName,
+                      fmt::join(unknown, ", "));
 
     pIni->ReadString("SIZE", "links", param, sizeof(param) - 1);
     sscanf(param, "%d", &links.count);
