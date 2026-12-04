@@ -111,7 +111,8 @@ class Frames
             green.resize(size_t(kWidth) * kHeight);
             for (uint32_t y = 0; y < kHeight; ++y)
                 for (uint32_t x = 0; x < kWidth; ++x)
-                    green[size_t(y) * kWidth + x] = static_cast<uint8_t *>(locked.pBits)[y * locked.Pitch + x * 4 + channel];
+                    green[size_t(y) * kWidth + x] =
+                        static_cast<uint8_t *>(locked.pBits)[y * locked.Pitch + x * 4 + channel];
             readback_->UnlockRect();
         }
         check(d_.Present(), "Present");
@@ -174,9 +175,14 @@ int main()
     {
         Frames frames(*device);
         const auto configure = [&](bool temporal) {
-            render::ConfigureEffects(1, {{"fx_temporal", temporal ? 1 : 0}, {"fx_msaa", 1}, {"fx_smaa", 0},
-                                         {"fx_render_height", 480}, {"fx_sharpen", 0}, {"fx_dither", 0},
-                                         {"fx_bloom", 0}, {"fx_tonemap", 0}});
+            render::ConfigureEffects(1, {{"fx_temporal", temporal ? 1 : 0},
+                                         {"fx_msaa", 1},
+                                         {"fx_smaa", 0},
+                                         {"fx_render_height", 480},
+                                         {"fx_sharpen", 0},
+                                         {"fx_dither", 0},
+                                         {"fx_bloom", 0},
+                                         {"fx_tonemap", 0}});
             while (render::CurrentEffects().pending)
                 frames.render(true, 0xFFFFFFFF, false);
         };
@@ -195,7 +201,8 @@ int main()
             frames.render(true, 0xFFFFFFFF, false);
         const double smoothed = stray(frames.render(true, 0xFFFFFFFF, true));
         ok &= expect(smoothed < 0.5 * plain, "the edge is smoothed: its rows stray " + std::to_string(smoothed) +
-                                                 " pixels from a line, " + std::to_string(plain) + " without the upscaler");
+                                                 " pixels from a line, " + std::to_string(plain) +
+                                                 " without the upscaler");
         // A cut (a frame without the scene), then a green wedge: no red of the white one is left in it.
         frames.render(false, 0, false);
         const std::vector<uint8_t> red = frames.render(true, 0xFF00FF00, true, 2);
