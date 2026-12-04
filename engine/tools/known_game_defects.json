@@ -1413,18 +1413,6 @@
       "reason": "Not the game's own defect: a state the sweep carries over. Entering Mine_exit locks the location and starts the bandits' talk two seconds later (Saga_MineBanditsTalk); a player cannot leave before it. The sweep lifts the lock and goes on at once, so the talk starts in the next scene with a speaker who is not there. The sweep takes Mine right after Mine_exit; Mine alone passes."
     },
     {
-      "game": "legacy",
-      "scene": "*:*_fort",
-      "file": "PROGRAM/Loc_ai/LAi_utilites.c (CreateFortsNPC) and PROGRAM/quests/quests.c (DoReloadCharacterToLocation)",
-      "script": "Loc_ai\\LAi_utilites.c",
-      "line": 2836,
-      "messages": [
-        "missed attribute: type",
-        "no rAP data"
-      ],
-      "reason": "Not the game's own defect: a state of the sweep. A fort's entry script reads the type of the location the hero came from (to see whether he escaped its prison). Entered by the game's quest reload straight from the sea, that location is the placeholder Locations[0], which has no type. A player comes to a fort from land. Reproduced: wake:orbit-full then loc:Marigo_fort fails; after a land scene it passes."
-    },
-    {
       "game": "caribbean_legend",
       "scene": "*",
       "file": "Program/scripts/GenQuests.c (the Indian encounter's clean-up)",

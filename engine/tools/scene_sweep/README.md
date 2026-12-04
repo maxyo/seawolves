@@ -31,7 +31,9 @@ The calls that differ between the games' scripts are in small files `run.py` joi
 chosen by what the game's scripts define: the main menu's new game (`menu_by_command.c`: `ProcCommand` takes
 "New"; `menu_by_node.c`: the `NEW_GAME` node) and the weather of an hour (`weather_by_name.c`: `SetNextWeather`;
 `weather_by_hour.c`: the weather follows the time, `Whr_IsStorm`). A game that begins at sea gets its first
-window closed and takes the first location the sweep enters as the place the sea scenes return to.
+window closed and takes the first location the sweep enters as the place the sea scenes return to. A sea scene, and a
+land scene after the sea, first lands the hero there, as a player comes ashore before walking in: that landing is a
+result of its own, `home:<location>`, so what the home location reports is not counted against the scene.
 
 While a sea, world map or location scene settles, a window the game raises (a tutorial, the map's encounter card) is
 closed as the player's Escape closes it: it stops the game's time, which the waits count. One the game does not let the

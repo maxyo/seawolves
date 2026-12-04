@@ -783,7 +783,12 @@ bool SceneSweep_InLocation(string id)
 bool SceneSweep_NeedsLand()
 {
 	if(ssKind == "scenario") return false;
-	if(ssKind == "loc" || ssKind == "night" || ssKind == "combat" || ssKind == "surface" || ssKind == "wade" || ssKind == "saveload") return false;
+	// A land scene from the sea: the game's quest reload names its placeholder location as the one the hero comes
+	// from, and entry scripts read that one (a fort asks whether he comes out of its prison); a player comes from land.
+	if(ssKind == "loc" || ssKind == "night" || ssKind == "combat" || ssKind == "surface" || ssKind == "wade" || ssKind == "saveload")
+	{
+		return ssHome != "" && (bSeaActive || SceneSweep_OnMap());
+	}
 	if(ssKind == "map" || ssKind == "storm")
 	{
 		if(SceneSweep_OnMap()) return false;
@@ -805,7 +810,9 @@ void SceneSweep_Start()
 				SceneSweep_Fail("the game began at sea and no location was entered yet to return to");
 				return;
 			}
+			// The way back is a record of its own: what the home location reports is not the scene's.
 			ssViaHome = true;
+			SceneSweepEvent("begin home:" + ssHome);
 			chrDisableReloadToLocation = false;
 			sQuestNameAfterReload = "_";
 			if(!DoQuestReloadToLocation(ssHome, ssHomeGroup, ssHomeLocator, "")) SceneSweep_Fail("the game refused the reload to land");
@@ -906,6 +913,8 @@ bool SceneSweep_Loaded()
 		if(!SceneSweep_InLocation(ssHome)) return false;
 		if(GetEntity(fader, "fader")) return false;
 		ssViaHome = false;
+		SceneSweepEvent("end home:" + ssHome);
+		SceneSweepEvent("begin " + ssScene);
 		SceneSweep_Start();
 		return false;
 	}
