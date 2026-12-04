@@ -4,6 +4,8 @@
 
 **Русский**
 
+- Caribbean Legend: в помещениях запечённый свет комнаты больше не просачивается сквозь стены: точка берёт свет только
+  тех запечённых точек, которые стоят перед ней и видят её, как в самой игре (стены церкви днём чуть темнее и теплее).
 - Caribbean Legend: на парусах видны швы, рифовые полосы и плетение ткани (рельеф паруса из библиотеки текстур игры);
   лужи крови в бою рисуются текстурой игры, а не заглушкой.
 - Исправлено: установка игры из папки с распакованной игрой прерывалась ошибкой, а восстановление сохранения сразу
@@ -37,6 +39,8 @@
 
 **English**
 
+- Caribbean Legend: indoors the room's baked light no longer leaks through walls: a surface takes the light only of
+  the baked probes that stand in front of it and see it, as the game does (church walls by day a little darker and warmer).
 - Caribbean Legend: sails show their seams, reef bands and weave (the sail relief of the game's texture library);
   blood pools in a fight draw the game's texture instead of a placeholder.
 - Fixed: installing the game from a folder with the unpacked game failed with an error, and restoring a save right after

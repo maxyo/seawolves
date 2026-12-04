@@ -34,6 +34,8 @@ struct InteriorLight
         glm::vec3 dc{0.0f};
         std::array<glm::vec3, 3> l1{}; // e(n) = dc + n.x l1[0] + n.y l1[1] + n.z l1[2], world axes
         bool valid = false;
+        // Metres to the nearest surface in 16 octahedral bins of the direction from the probe (bin x + 4 y).
+        std::array<float, 16> depth{};
     };
     // A volume recolours the ambient inside it: its luminance times tint / luminance(tint) times tint_mix plus itself
     // times 1 - tint_mix, all times diffuse, faded in over blend_distance metres from the box's faces. Where volumes
@@ -100,10 +102,15 @@ float InteriorCoverage(const InteriorLight::Volume &volume, glm::vec3 p);
 // The EV the volumes add to the camera's exposure at `eye`: their exposure_ev mixed as their recolourings are.
 float InteriorExposureEv(const InteriorLight &light, glm::vec3 eye);
 
+// The room light's texture is kInteriorSlabs slabs of probes along z.
+inline constexpr int kInteriorSlabs = 8;
+
 // The probes of the hour, `shares` of each period (they sum to 1), as the room light's texture: a dims x by y by
-// 4 * z image of RGBA floats, four slabs along z (the dc, then the first band along world x, y and z), each times the
-// probe's validity, which the first slab's alpha holds; saturation, directionality and strength applied, so that a
-// filtered sum over the alpha is the game's mean over the valid probes. Empty when no period of the shares is baked.
+// kInteriorSlabs * z image of RGBA floats. Slabs 0..3: the dc, then the first band along world x, y and z, the mean
+// over the periods in which the probe is valid (saturation, directionality and strength applied); the first slab's
+// alpha is the share of the hour in which it is valid. Slabs 4..7: the depths, one row of four bins a slab, of the
+// period with the largest share (the periods are baked from the same geometry: 99.6 % of the depths of Caribbean
+// Legend 2.0's 188 files agree between periods). Empty when no period of the shares is baked.
 std::vector<float> BuildInteriorLight(const InteriorLight &light, const std::array<float, 4> &shares);
 
 } // namespace storm::fx

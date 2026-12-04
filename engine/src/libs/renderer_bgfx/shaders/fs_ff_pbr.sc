@@ -388,7 +388,20 @@ void main()
     vec3 ambient = fxAmbient(N);
 #ifdef FX_FF_INTERIOR
     vec3 interiorN = normalize(mul(u_fxLampView, vec4(N, 0.0)).xyz);
-    ambient = ffInteriorAmbient(ambient, Pw, Nw, interiorN) + ffInteriorWindows(Pw, interiorN);
+    vec3 interiorR = normalize(mul(u_fxLampView, vec4(reflect(-V, N), 0.0)).xyz);
+    vec4 interiorResponse;
+    float interiorCover;
+    float interiorBaked;
+    ffInteriorVolumes(Pw, interiorResponse, interiorCover, interiorBaked);
+    vec3 bakedN = vec3_splat(0.0);
+    vec3 bakedR = vec3_splat(0.0);
+    if (interiorBaked > 0.0)
+    {
+        ffInteriorBaked(Pw, Nw, interiorN, interiorR, bakedN, bakedR);
+        bakedN *= interiorBaked;
+        bakedR *= interiorBaked;
+    }
+    ambient = ffInteriorAmbient(ambient, interiorResponse, interiorCover, bakedN) + ffInteriorWindows(Pw, interiorN);
 #endif
     ambient *= ambientShade;
     vec3 color = base * (1.0 - metal) * (direct + ambient);
@@ -412,7 +425,7 @@ void main()
     vec3 reflected = fxAmbient(R);
 #ifdef FX_FF_INTERIOR
     // Indoors that game reflects its local probes, the lit room; here the room's light along the reflected ray.
-    reflected = ffInteriorAmbient(reflected, Pw, Nw, normalize(mul(u_fxLampView, vec4(R, 0.0)).xyz));
+    reflected = ffInteriorAmbient(reflected, interiorResponse, interiorCover, bakedR);
 #endif
     color += fxEnvSpecular(F0, roughness, nv) * reflected * (ambientShade * spec.y);
 #ifndef FX_FF_LAYER

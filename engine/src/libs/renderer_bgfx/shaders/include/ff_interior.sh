@@ -1,8 +1,8 @@
 // A game's interior light (the INTERIOR block of the interior families; src/effects/lamp_shadows.hpp, "the interior
 // light"): its lighting volumes recolour the ambient inside them, the light baked into its probes is added inside
 // their volume, and its windows add the daylight (a game lit by its hours lights its interiors so). The probes are the
-// room light at unit 8 (s_fxRoomLight of ff_lamps.sh): four slabs along z, the irradiance's dc and its first band
-// along world x, y and z, each times the probe's validity, which the first slab's alpha holds
+// room light at unit 8 (s_fxRoomLight of ff_lamps.sh): eight slabs along z, the irradiance's dc (alpha: the probe's validity) and
+// its first band along world x, y and z, then the distances to the nearest surfaces in 16 octahedral bins, four a slab
 // (fx::BuildInteriorLight). All in absolute world space.
 // u_fxInterior[0..2]: the rows of the turn from the world into the probes' box, 0..1 over its size (w the offset)
 // u_fxInterior[3]: xyz the probes along that box's axes, w the volume they light (-1: none)
@@ -33,26 +33,109 @@ float ffInteriorCoverage(int v, vec3 Pw)
     return smoothstep(0.0, 1.0, min(min(depth.x, depth.y), depth.z));
 }
 
-// The baked light at Pw for the shading normal N, taken off the surface along its geometric normal Ng (world): the
-// valid probes around it weighted trilinearly, a cell with few valid probes faded rather than amplified.
-vec3 ffInteriorBaked(vec3 Pw, vec3 Ng, vec3 N)
+#define FF_INTERIOR_SLABS 8.0
+
+// Texel `slab` of probe `cell` (whole probe indices) of the room light, read at its centre: the exact value.
+vec4 ffInteriorProbe(vec3 cell, float slab)
 {
     vec3 dims = u_fxInterior[3].xyz;
-    // The free space on the lit side: 0.45 of the smallest cell off the surface, at most 0.8 m (a row's length is
-    // one over its axis's size).
-    vec3 spacing = vec3(1.0 / length(u_fxInterior[0].xyz), 1.0 / length(u_fxInterior[1].xyz),
-                        1.0 / length(u_fxInterior[2].xyz)) / dims;
-    float lift = min(0.45 * min(min(spacing.x, spacing.y), spacing.z), 0.8);
-    vec3 box = ffInteriorBox(0, Pw + Ng * lift);
-    vec3 cell = clamp(box * dims - 0.5, vec3_splat(0.0), dims - 1.0);
-    vec2 xy = (cell.xy + 0.5) / dims.xy;
-    float z = (cell.z + 0.5) / (4.0 * dims.z);
-    float slab = 0.25;
-    vec4 dc = texture3D(s_fxRoomLight, vec3(xy, z));
-    vec3 e = dc.rgb + N.x * texture3D(s_fxRoomLight, vec3(xy, z + slab)).rgb +
-             N.y * texture3D(s_fxRoomLight, vec3(xy, z + 2.0 * slab)).rgb +
-             N.z * texture3D(s_fxRoomLight, vec3(xy, z + 3.0 * slab)).rgb;
-    return max(e, vec3_splat(0.0)) / max(dc.a, 0.1);
+    return texture3D(s_fxRoomLight, vec3((cell.xy + 0.5) / dims.xy,
+                                         (slab * dims.z + cell.z + 0.5) / (FF_INTERIOR_SLABS * dims.z)));
+}
+
+// The octahedral bin coordinates (0..1) of a direction, the lower hemisphere folded over the corners.
+vec2 ffOctahedral(vec3 d)
+{
+    vec2 uv = d.xy / max(abs(d.x) + abs(d.y) + abs(d.z), 1e-8);
+    if (d.z < 0.0)
+        uv = (vec2_splat(1.0) - abs(uv.yx)) * mix(vec2_splat(-1.0), vec2_splat(1.0), step(vec2_splat(0.0), uv));
+    return uv * 0.5 + 0.5;
+}
+
+// Whether `distance` along bin `bin` (may lie one bin outside the 4 x 4 square) is still free space from the probe
+// `cell`: the bins across an edge of the octahedron are that edge's bins in reverse order.
+float ffProbeFree(vec3 cell, vec2 bin, float distance, float fade)
+{
+    vec2 b = clamp(bin, vec2_splat(0.0), vec2_splat(3.0));
+    if (bin.x != b.x)
+        b.y = 3.0 - b.y;
+    if (bin.y < 0.0 || bin.y > 3.0)
+        b.x = 3.0 - b.x;
+    vec4 row = ffInteriorProbe(cell, 4.0 + b.y);
+    float hit = dot(row, vec4(equal(vec4_splat(b.x), vec4(0.0, 1.0, 2.0, 3.0))));
+    return 1.0 - smoothstep(hit, hit + fade, distance);
+}
+
+// How much of the surface point at `delta` from the probe (taken off along its normal Ng) the probe sees: its bins'
+// distances against the point's, interpolated between the four nearest bins. A bin holds the nearest surface over a
+// wide cone, so a point seen at a grazing angle is measured by its surface's plane on the facing side; never nearer
+// than `nearest`, so the lift off the surface cannot carry the point past a blocker beside it.
+float ffProbeSight(vec3 cell, vec3 delta, vec3 Ng, float nearest, float fade)
+{
+    float distance = length(delta);
+    float plane = -dot(delta, Ng);
+    float measured = mix(distance, max(plane, 0.5 * distance), smoothstep(0.0, 0.5, plane / max(distance, 0.001)));
+    measured = max(measured, nearest);
+    vec2 xy = ffOctahedral(delta) * 4.0 - 0.5;
+    vec2 at = floor(xy);
+    vec2 f = xy - at;
+    float a = ffProbeFree(cell, at, measured, fade);
+    float b = ffProbeFree(cell, at + vec2(1.0, 0.0), measured, fade);
+    float c = ffProbeFree(cell, at + vec2(0.0, 1.0), measured, fade);
+    float d = ffProbeFree(cell, at + vec2(1.0, 1.0), measured, fade);
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+// The baked light at Pw (geometric normal Ng) for two normals at once, the surface's N and the reflected ray's R: the
+// eight probes around the point taken off the surface, weighted trilinearly, by standing in front of the surface and
+// by seeing it; a cell with little support fades rather than being amplified.
+void ffInteriorBaked(vec3 Pw, vec3 Ng, vec3 N, vec3 R, out vec3 lightN, out vec3 lightR)
+{
+    vec3 dims = u_fxInterior[3].xyz;
+    vec3 size = vec3(1.0 / length(u_fxInterior[0].xyz), 1.0 / length(u_fxInterior[1].xyz),
+                     1.0 / length(u_fxInterior[2].xyz));
+    vec3 spacing = size / dims;
+    float cellSize = min(min(spacing.x, spacing.y), spacing.z);
+    // The free space on the lit side: 0.45 of the smallest cell off the surface, at most 0.8 m.
+    vec3 lift = Ng * min(0.45 * cellSize, 0.8);
+    vec3 box = ffInteriorBox(0, Pw);
+    vec3 coord = clamp(ffInteriorBox(0, Pw + lift) * dims - 0.5, vec3_splat(0.0), dims - 1.0);
+    vec3 base = floor(coord);
+    vec3 f = coord - base;
+    float fade = clamp(0.2 * cellSize, 0.04, 0.4);
+    vec3 sumN = vec3_splat(0.0);
+    vec3 sumR = vec3_splat(0.0);
+    float weights = 0.0;
+    for (int corner = 0; corner < 8; ++corner)
+    {
+        float c = float(corner);
+        vec3 side = vec3(mod(c, 2.0), mod(floor(c * 0.5), 2.0), floor(c * 0.25));
+        vec3 part = mix(vec3_splat(1.0) - f, f, side);
+        float weight = part.x * part.y * part.z;
+        vec3 cell = min(base + side, dims - 1.0);
+        vec4 dc = ffInteriorProbe(cell, 0.0);
+        weight *= dc.a;
+        if (weight <= 0.0)
+            continue;
+        vec3 inBox = (box - (cell + 0.5) / dims) * size;
+        vec3 delta = inBox.x * u_fxInterior[0].xyz * size.x + inBox.y * u_fxInterior[1].xyz * size.y +
+                     inBox.z * u_fxInterior[2].xyz * size.z;
+        float front = -dot(delta, Ng);
+        weight *= smoothstep(-0.035 * cellSize, 0.10 * cellSize, front);
+        if (weight <= 0.0)
+            continue;
+        weight *= ffProbeSight(cell, delta + lift, Ng, front - min(0.06 * cellSize, 0.1), fade);
+        if (weight <= 0.0)
+            continue;
+        vec3 bx = ffInteriorProbe(cell, 1.0).rgb;
+        vec3 by = ffInteriorProbe(cell, 2.0).rgb;
+        vec3 bz = ffInteriorProbe(cell, 3.0).rgb;
+        sumN += weight * max(dc.rgb + N.x * bx + N.y * by + N.z * bz, vec3_splat(0.0));
+        sumR += weight * max(dc.rgb + R.x * bx + R.y * by + R.z * bz, vec3_splat(0.0));
+        weights += weight;
+    }
+    lightN = sumN / max(weights, 0.1);
+    lightR = sumR / max(weights, 0.1);
 }
 
 // The irradiance a uniformly bright polygon gives a unit normal N, over pi, from one of its edges a -> b (unit
@@ -121,15 +204,16 @@ vec3 ffInteriorWindows(vec3 Pw, vec3 N)
     return u_fxInterior[4].rgb * sum;
 }
 
-// The ambient irradiance `ambient` at Pw as the interior light leaves it: the volumes' recolourings mixed by their
-// fades and applied by the strongest fade, and the probes' light by their volume's fade.
-vec3 ffInteriorAmbient(vec3 ambient, vec3 Pw, vec3 Ng, vec3 N)
+// What the lighting volumes make of the ambient at Pw: `response` their recolourings mixed by their fades (rgb times
+// the ambient's luminance, w times the ambient itself), `coverage` the strongest fade, `baked` the fade of the volume
+// the probes light. All 0 where no volume covers the point or the draw has no interior light.
+void ffInteriorVolumes(vec3 Pw, out vec4 response, out float coverage, out float baked)
 {
     float count = u_fxInterior[8].w;
-    vec4 response = vec4_splat(0.0);
+    response = vec4_splat(0.0);
+    coverage = 0.0;
+    baked = 0.0;
     float weights = 0.0;
-    float coverage = 0.0;
-    float baked = 0.0;
     for (int v = 0; v < FF_INTERIOR_VOLUMES; ++v)
     {
         if (float(v) >= count)
@@ -141,13 +225,15 @@ vec3 ffInteriorAmbient(vec3 ambient, vec3 Pw, vec3 Ng, vec3 N)
         if (float(v) == u_fxInterior[3].w)
             baked = w;
     }
-    if (weights <= 0.0)
-        return ambient;
-    response /= weights;
+    if (weights > 0.0)
+        response /= weights;
+}
+
+// The ambient irradiance `ambient` as the volumes leave it (ffInteriorVolumes), plus `baked`, the probes' light there
+// already times their volume's fade.
+vec3 ffInteriorAmbient(vec3 ambient, vec4 response, float coverage, vec3 baked)
+{
     float luma = dot(ambient, vec3(0.2126, 0.7152, 0.0722));
     vec3 inside = ambient * response.w + luma * response.rgb;
-    vec3 lit = mix(ambient, inside, coverage);
-    if (baked > 0.0)
-        lit += ffInteriorBaked(Pw, Ng, N) * baked;
-    return lit;
+    return mix(ambient, inside, coverage) + baked;
 }

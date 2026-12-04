@@ -55,15 +55,23 @@ float InteriorExposureEv(const InteriorLight &light, glm::vec3 eye)
 std::vector<float> BuildInteriorLight(const InteriorLight &light, const std::array<float, 4> &shares)
 {
     const size_t count = size_t(light.dims[0]) * light.dims[1] * light.dims[2];
-    if (count == 0)
+    int depths = -1; // the baked period with the largest share
+    for (int p = 0; p < 4; ++p)
+        if (shares[size_t(p)] > 0.0f && light.periods[size_t(p)].size() == count &&
+            (depths < 0 || shares[size_t(p)] > shares[size_t(depths)]))
+            depths = p;
+    if (count == 0 || depths < 0)
         return {};
     const glm::vec3 luma{0.2126f, 0.7152f, 0.0722f};
     // Saturation about the luminance is linear in the light, so it applies to the dc and the band alike.
     const auto saturate = [&](const glm::vec3 &c) {
         return glm::mix(glm::vec3(glm::dot(c, luma)), c, light.saturation) * light.strength;
     };
-    std::vector<float> out(count * 4 * 4, 0.0f);
-    bool any = false;
+    std::vector<float> out(count * kInteriorSlabs * 4, 0.0f);
+    const auto put = [&](size_t slab, size_t i, const glm::vec4 &v) {
+        for (int c = 0; c < 4; ++c)
+            out[(slab * count + i) * 4 + c] = v[c];
+    };
     for (size_t i = 0; i < count; ++i)
     {
         glm::vec3 dc{0.0f};
@@ -71,27 +79,22 @@ std::vector<float> BuildInteriorLight(const InteriorLight &light, const std::arr
         float valid = 0.0f;
         for (size_t p = 0; p < 4; ++p)
         {
-            if (shares[p] <= 0.0f || light.periods[p].size() != count)
+            if (shares[p] <= 0.0f || light.periods[p].size() != count || !light.periods[p][i].valid)
                 continue;
-            any = true;
             const InteriorLight::Probe &probe = light.periods[p][i];
-            if (!probe.valid)
-                continue;
             dc += shares[p] * probe.dc;
             for (int b = 0; b < 3; ++b)
                 l1[b] += shares[p] * probe.l1[b];
             valid += shares[p];
         }
-        const glm::vec4 slab[4] = {glm::vec4(saturate(dc), valid),
-                                   glm::vec4(saturate(l1[0]) * light.directionality, 0.0f),
-                                   glm::vec4(saturate(l1[1]) * light.directionality, 0.0f),
-                                   glm::vec4(saturate(l1[2]) * light.directionality, 0.0f)};
-        for (size_t s = 0; s < 4; ++s)
-            for (int c = 0; c < 4; ++c)
-                out[(s * count + i) * 4 + c] = slab[s][c];
+        const float mean = valid > 0.0f ? 1.0f / valid : 0.0f;
+        put(0, i, glm::vec4(saturate(dc * mean), valid));
+        for (size_t b = 0; b < 3; ++b)
+            put(1 + b, i, glm::vec4(saturate(l1[b] * mean) * light.directionality, 0.0f));
+        const std::array<float, 16> &d = light.periods[size_t(depths)][i].depth;
+        for (size_t row = 0; row < 4; ++row)
+            put(4 + row, i, glm::vec4(d[4 * row], d[4 * row + 1], d[4 * row + 2], d[4 * row + 3]));
     }
-    if (!any)
-        return {};
     return out;
 }
 

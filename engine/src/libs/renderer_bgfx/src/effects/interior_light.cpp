@@ -72,12 +72,12 @@ void InteriorLight::upload()
     // samples; the volumes still recolour the ambient.
     const std::array<int, 3> dims = texels.empty() ? std::array<int, 3>{1, 1, 1} : v.dims;
     if (texels.empty())
-        texels.assign(16, 0.0f);
+        texels.assign(fx::kInteriorSlabs * 4, 0.0f);
     std::vector<uint16_t> half(texels.size());
     std::transform(texels.begin(), texels.end(), half.begin(), [](float f) { return bx::halfFromFloat(f); });
     map_ = bgfx::createTexture3D(static_cast<uint16_t>(dims[0]), static_cast<uint16_t>(dims[1]),
-                                 static_cast<uint16_t>(4 * dims[2]), false, bgfx::TextureFormat::RGBA16F,
-                                 BGFX_SAMPLER_UVW_CLAMP,
+                                 static_cast<uint16_t>(fx::kInteriorSlabs * dims[2]), false,
+                                 bgfx::TextureFormat::RGBA16F, BGFX_SAMPLER_UVW_CLAMP,
                                  bgfx::copy(half.data(), static_cast<uint32_t>(half.size() * sizeof(uint16_t))));
     // The turn from the world into a box, 0..1 over its size: three rows from `row` on.
     const auto box_rows = [this](size_t row, const fx::InteriorBox &box) {

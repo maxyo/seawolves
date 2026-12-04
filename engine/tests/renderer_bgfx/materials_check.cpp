@@ -1369,6 +1369,12 @@ TEST_CASE("every lighting volume of an interior recolours its part, and the prob
     // Two volumes side by side over the quad (x -2..0 and 0..2): the left one leaves the ambient red, the right one
     // blue. The right one's probes, all green, lie over a box 0.5 m off its own (the bake was made before the volume
     // moved), still over the right half.
+    // A probe that sees everything around it.
+    const auto seen = [](glm::vec3 dc) {
+        fx::InteriorLight::Probe probe{dc, {}, true};
+        probe.depth.fill(100.0f);
+        return probe;
+    };
     WindowRoom room(true, 0.0f);
     room.light.windows.clear();
     room.light.volumes.clear();
@@ -1389,7 +1395,7 @@ TEST_CASE("every lighting volume of an interior recolours its part, and the prob
     room.light.grid.size = {2.0f, 12.0f, 12.0f};
     room.light.dims = {1, 1, 1};
     for (auto &period : room.light.periods)
-        period = {fx::InteriorLight::Probe{{0.0f, 8.0f, 0.0f}, {}, true}};
+        period = {seen({0.0f, 8.0f, 0.0f})};
     const render::EffectsSurfaceMaterial plain{};
     const auto render_room = [&](std::array<uint32_t, 2> columns) {
         room.Set();
@@ -1404,8 +1410,7 @@ TEST_CASE("every lighting volume of an interior recolours its part, and the prob
     room.light.grid.center = {2.0f, 0.0f, 5.0f};
     room.light.dims = {2, 1, 1};
     for (auto &period : room.light.periods)
-        period = {fx::InteriorLight::Probe{{0.0f, 0.0f, 0.0f}, {}, true},
-                  fx::InteriorLight::Probe{{0.0f, 8.0f, 0.0f}, {}, true}};
+        period = {seen({0.0f, 0.0f, 0.0f}), seen({0.0f, 8.0f, 0.0f})};
     const Mean shifted = render_room({5 * kSize / 8, 7 * kSize / 8});
     h.columns = {kSize / 4, 3 * kSize / 4};
     render::SetEffectsLocationGeometry({});
@@ -1419,6 +1424,56 @@ TEST_CASE("every lighting volume of an interior recolours its part, and the prob
     CHECK(right.g > 1.5f * right.b); // its probes, though their box is not the volume's
     INFO("shifted " << shifted.r << "/" << shifted.g << "/" << shifted.b);
     CHECK(shifted.g < 0.5f * right.g); // over their own box the green probe lies beyond the block
+}
+
+TEST_CASE("an interior's probes light a surface only from in front of it and where they see it")
+{
+    // The quad (z 5, facing the camera: -z) in a box of 2 x 1 x 2 probes, x -1.5 / 1.5, z 4 (in front) / 6 (behind):
+    // in front on the left a bright probe whose every bin meets a surface 5 cm away (it sees nothing of the quad), on
+    // the right a dim one that sees it, behind both bright ones. The room has no ambient and no windows.
+    WindowRoom room(true, 0.0f);
+    room.light.windows.clear();
+    room.light.volumes[0].box.center = {0.0f, 0.0f, 5.0f};
+    room.light.volumes[0].box.size = {6.0f, 4.0f, 4.0f};
+    room.light.volumes[0].blend_distance = 0.1f;
+    room.light.baked = 0;
+    room.light.grid = room.light.volumes[0].box;
+    room.light.dims = {2, 1, 2};
+    fx::InteriorLight::Probe blind{{1.0f, 1.0f, 1.0f}, {}, true}, dim{{0.2f, 0.2f, 0.2f}, {}, true},
+        behind{{1.0f, 1.0f, 1.0f}, {}, true};
+    blind.depth.fill(0.05f);
+    dim.depth.fill(100.0f);
+    behind.depth.fill(100.0f);
+    for (auto &period : room.light.periods)
+        period = {blind, dim, behind, behind};
+    Harness &h = harness();
+    h.Settle(2);
+    const float sun = h.sun;
+    const uint32_t ambient = h.ambient;
+    h.sun = 0.0f;
+    h.ambient = 0x000000;
+    const render::EffectsSurfaceMaterial plain{};
+    room.Set();
+    const auto render_block = [&](std::array<uint32_t, 2> columns) {
+        h.columns = columns;
+        for (int frame = 0; frame < 4; ++frame)
+            h.Render(&plain);
+        return h.Render(&plain);
+    };
+    const Mean left = render_block({kSize / 8, 3 * kSize / 8}), right = render_block({5 * kSize / 8, 7 * kSize / 8});
+    h.columns = {kSize / 4, 3 * kSize / 4};
+    render::SetEffectsLocationGeometry({});
+    h.sun = sun;
+    h.ambient = ambient;
+    // On the right the dim probe alone (the bright ones behind the quad take no part): the albedo (sRGB 180) times
+    // its light, through the picture's compression and square root.
+    const float albedo = std::pow((180.0f / 255.0f + 0.055f) / 1.055f, 2.4f);
+    const float c = albedo * 0.2f;
+    const float expected = 255.0f * std::sqrt(c / (1.0f + 0.6666667f * c));
+    INFO("left " << left.luma() << " right " << right.luma() << " expected " << expected);
+    CHECK(right.luma() == Approx(expected).epsilon(0.1));
+    // On the left the bright probe is blind: only the dim one's thin share there, faded.
+    CHECK(left.luma() < right.luma());
 }
 
 TEST_CASE("an object that blends into the ground takes the ground's colour at its foot and keeps its own above")

@@ -423,14 +423,17 @@ the interior families (`pbr_interior`, `pbr_layer_interior`; its lit draws `lit_
 interior, whatever the options:
 inside the volume's box the ambient is recoloured (its luminance times the tint, `tint_mix`, and itself, all times
 `diffuse`, faded in over `blend_distance`) and the light baked into its probes for the periods of the hour is added
-(`shaders/include/ff_interior.sh`: the probes at unit 8 as four RGBA16F slabs, the dc and the first band, each times
-the probe's validity, so the filtered sum over the validity is the game's mean over the valid probes); the camera's
+(`shaders/include/ff_interior.sh`: the probes at unit 8 as eight RGBA16F slabs, the dc with the probe's validity, the
+first band and the distances to the nearest surfaces in 16 octahedral bins; a pixel takes the eight probes around it
+as the game does, each weighted by standing in front of the surface and by seeing it through its bins, so the light
+baked on the far side of a wall does not leak in; the eight are read for the surface's normal and the reflected ray
+in one pass); the camera's
 exposure takes the volume's `exposure_ev` where the camera stands in it. The place's windows (its locators of the
 group `good_rays`, four corners each) add the daylight: per pixel the cosine-weighted share of its hemisphere a window
 takes up (`fx::WindowFormFactor`, `ffInteriorWindow`) times the file's `window_lighting` intensity of the hour, in the
 colour of the sky on a wall looking out, out to the file's reach from the window, without a shadow; of more windows
 than `Settings::interior_windows` (8, 4, 2 by preset) those whose light begins nearest to the camera. Not ported: the
-probes' smoothing and their visibility test (the octahedral distances). Positions are absolute world. The textures are always bound (1x1 open ones when there
+probes' smoothing. Positions are absolute world. The textures are always bound (1x1 open ones when there
 is nothing), since GL refuses a draw that leaves a shadow or 3D sampler on a unit of another type.
 
 ### Sun shadows (`shadows.hpp`)

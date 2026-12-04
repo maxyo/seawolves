@@ -2483,18 +2483,26 @@ void CheckInteriorLight()
     light.directionality = 0.5f;
     InteriorLight::Probe lit{{0.1f, 0.2f, 0.3f}, {glm::vec3(0.0f), glm::vec3(0.4f), glm::vec3(0.0f)}, true};
     InteriorLight::Probe wall{{9.0f, 9.0f, 9.0f}, {}, false};
+    InteriorLight::Probe night = lit;
+    for (size_t k = 0; k < 16; ++k)
+        night.depth[k] = 10.0f + float(k);
     light.periods[1] = {lit, wall};
-    light.periods[3] = {lit, lit};
+    light.periods[3] = {night, night};
     CHECK(BuildInteriorLight(light, {1.0f, 0.0f, 0.0f, 0.0f}).empty()); // dawn is not baked
-    const std::vector<float> half = BuildInteriorLight(light, {0.0f, 0.5f, 0.0f, 0.5f});
-    CHECK(half.size() == 2 * 4 * 4);
-    if (half.size() != 2 * 4 * 4)
+    const size_t texels = 2 * kInteriorSlabs * 4;
+    const std::vector<float> mix = BuildInteriorLight(light, {0.0f, 0.4f, 0.0f, 0.6f});
+    CHECK(mix.size() == texels);
+    if (mix.size() != texels)
         return;
     // Probe 0, valid in both periods: dc times strength, valid 1; its first band along y times directionality.
-    CHECK(Near(half[0], 0.2f, 1e-6f) && Near(half[3], 1.0f, 1e-6f));
-    CHECK(Near(half[(2 * 2 + 0) * 4 + 1], 0.4f, 1e-6f));
-    // Probe 1, inside a wall by day: only the night's half counts, and its validity says so.
-    CHECK(Near(half[4], 0.1f, 1e-6f) && Near(half[7], 0.5f, 1e-6f));
+    CHECK(Near(mix[0], 0.2f, 1e-6f) && Near(mix[3], 1.0f, 1e-6f));
+    CHECK(Near(mix[(2 * 2 + 0) * 4 + 1], 0.4f, 1e-6f));
+    // Probe 1, inside a wall by day: the night's light alone, and its validity the night's share.
+    CHECK(Near(mix[4], 0.2f, 1e-6f) && Near(mix[7], 0.6f, 1e-6f));
+    // The depths of the larger share's period, a row of four bins a slab: probe 0's bins 0..3 and 12..15.
+    CHECK((mix[(4 * 2 + 0) * 4] == 10.0f && mix[(4 * 2 + 0) * 4 + 3] == 13.0f));
+    CHECK((mix[(7 * 2 + 0) * 4] == 22.0f && mix[(7 * 2 + 0) * 4 + 3] == 25.0f));
+    CHECK(BuildInteriorLight(light, {0.0f, 0.6f, 0.0f, 0.4f})[(4 * 2 + 0) * 4] == 0.0f); // the day's
 
     // Windows from the good_rays locators: four corners a window, a reversed one lights the other side; what is not
     // a corner and a window short of one are said and left out.

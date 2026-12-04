@@ -218,7 +218,8 @@ std::optional<storm::fx::InteriorLight> LoadInteriorLight(std::string_view model
                               {glm::vec3{p.l1[0][0], p.l1[0][1], p.l1[0][2]},
                                glm::vec3{p.l1[1][0], p.l1[1][1], p.l1[1][2]},
                                glm::vec3{p.l1[2][0], p.l1[2][1], p.l1[2][2]}},
-                              p.valid});
+                              p.valid,
+                              p.depth});
     }
     if (lighting.windows.enabled)
     {
