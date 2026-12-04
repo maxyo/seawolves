@@ -1274,9 +1274,10 @@ void LampShadows::check_pair_read(shim::Device &device, Casters &casters)
         // Between "both pass" (255) and "none" (0), with room for a filter's coarse weights.
         pair_read_ = pair_pixel_[0] >= 96 && pair_pixel_[0] <= 160 ? PairRead::Mean : PairRead::Other;
         if (pair_read_ == PairRead::Other)
-            render::Log().error("effects: lamps: a depth compare between two texels reads {} of 255, not their mean: "
-                                "no edge maps on this device (fx_lamp_edges)",
-                                pair_pixel_[0]);
+            // A preset asks for them: a device without them is a device's fact, said once, not a fault.
+            render::Log().warn("effects: lamps: a depth compare between two texels reads {} of 255, not their mean: "
+                               "no edge maps on this device (fx_lamp_edges)",
+                               pair_pixel_[0]);
         else
             render::Log().info("effects: lamps: edge maps on (a depth compare between two texels reads {} of 255)",
                                pair_pixel_[0]);
