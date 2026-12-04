@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <future>
 #include <memory>
+#include <set>
 #include <thread>
 #include <vector>
 
@@ -52,13 +53,18 @@ void LifecycleDiagnosticsService::terminate()
     std::promise<void> done;
     auto flushed = done.get_future();
     std::thread([loggers = std::move(loggers), done = std::move(done)]() mutable {
+        // Loggers share sinks (every logger's errors go to error.log): each file is synced and closed once, after
+        // every logger has flushed into it.
+        std::set<std::shared_ptr<logging::sinks::syncable_sink>> files;
         for (const auto &logger : loggers)
         {
             logger->flush();
             for (auto &sink : logger->sinks())
-                if (const auto syncable = std::dynamic_pointer_cast<logging::sinks::syncable_sink>(sink))
-                    syncable->terminate_immediately();
+                if (auto syncable = std::dynamic_pointer_cast<logging::sinks::syncable_sink>(sink))
+                    files.insert(std::move(syncable));
         }
+        for (const auto &file : files)
+            file->terminate_immediately();
         done.set_value();
     }).detach();
     if (flushed.wait_for(kFlushLimit) == std::future_status::timeout)

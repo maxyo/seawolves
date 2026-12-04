@@ -289,6 +289,7 @@ storm_host_check(natives_ext SOURCES check.cpp ${src}/libs/core/src/natives_logi
     CATCH2)
 storm_host_check(log_rotation INCLUDES ${src}/libs/diagnostics/include ${src}/libs/util/include OPTIONS ${warnings} ${asan_strict} CATCH2)
 storm_host_check(logging SOURCES check.cpp ${src}/libs/diagnostics/src/logging.cpp
+        ${src}/libs/diagnostics/src/lifecycle_diagnostics_service.cpp
         ${src}/libs/diagnostics/src/spdlog_sinks/syncable_sink.cpp
     INCLUDES ${src}/libs/diagnostics/include ${src}/libs/diagnostics/src ${util_include} ${STORM_TEST_SDL_INCLUDE}
              ${fmt_headers} ${storm_json_SOURCE_DIR}/include

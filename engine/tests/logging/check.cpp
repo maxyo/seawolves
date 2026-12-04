@@ -4,7 +4,9 @@
 // and the periodic flush puts the lines of a producer that stops (a hung game thread) on disk by spdlog's flush thread
 // alone. That wait is on the file, not on a clock (kFlushPeriod is the production constant handed to
 // spdlog::flush_every): a flusher that never runs hangs here and run.py's deadlock guard reports it.
+// The exit (LifecycleDiagnosticsService) closes each log file once, though loggers share them.
 #include "diagnostic_facts.hpp"
+#include "lifecycle_diagnostics_service.hpp"
 #include "logging.hpp"
 
 #include <nlohmann/json.hpp>
@@ -130,7 +132,13 @@ TEST_CASE("logging")
     std::fflush(stdout);
     while (count(read(logs + "hung.log"), "the last line before the hang") != 1)
         std::this_thread::sleep_for(std::chrono::milliseconds(50));
-    spdlog::shutdown();
+    // The exit: the fact loggers share the system logger's files; each is closed once and keeps its lines.
+    storm::diag::LifecycleDiagnosticsService service;
+    {
+        const auto guard = service.initialize();
+        system->info("the last line before the exit");
+    }
+    REQUIRE(count(read(logs + "system.log"), "the last line before the exit") == 1);
     std::puts(
         "PASS: every logger's errors are in error.log, once, with their logger; lines flushed by the periodic flush");
 }
