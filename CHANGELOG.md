@@ -23,8 +23,6 @@
   места, а не полной (быстрее).
 - Исправлен редкий вылет Caribbean Legend на суше: игра падала, если предметы места появлялись или убирались, пока
   персонаж искал путь в обход них.
-- Caribbean Legend: несколько пляжей, ущелье Серпентин и Санта-Каталина вдали рисуются упрощённой моделью, как остальные
-  места, а не полной (быстрее).
 - Caribbean Legend: зоны дальности орудий снова видны на воде; перед кораблём, на который наведены пушки, лежит
   дуга-метка цели.
 - Caribbean Legend, «Высокая»: деревья отбрасывают тень от солнца на 100 м, как задано в данных игры, а не на 30 м:
@@ -53,8 +51,6 @@
   every other place instead of the full one (faster).
 - Fixed a rare Caribbean Legend crash on land: the game crashed when a place's props were placed or removed while a
   character was searching its way around them.
-- Caribbean Legend: several shores, the Serpentine gorge and Santa Catalina use the simplified far-distance model like
-  every other place instead of the full one (faster).
 - Caribbean Legend: the guns' range outlines show on the water again; an arc on the water marks the ship the guns are
   locked on.
 - Caribbean Legend, «Высокая»: trees cast the sun's shadow out to 100 m, as the game's data asks, instead of 30 m: the
