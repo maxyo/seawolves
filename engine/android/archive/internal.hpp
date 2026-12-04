@@ -1,4 +1,5 @@
 #pragma once
+#include <nlohmann/json.hpp>
 #include "failure.hpp"
 #include "storm_archive.h"
 #include "volume_names.hpp"
@@ -26,7 +27,8 @@ void clear_allocation_failure();
 int boundary(char **json, char *error, size_t capacity, const std::function<void(std::string &failure)> &call);
 // A result document the caller frees with storm_archive_free.
 char *result_json(const std::string &text);
-std::string json_quote(const std::string &s);
+// A result document as text; a name or message that is not UTF-8 has its bad bytes replaced (U+FFFD).
+std::string json_text(const nlohmann::json &document);
 // Lower-case hex of bytes, and back (the opaque game root id); from_hex refuses anything else as an invalid id.
 std::string to_hex(const std::string &bytes);
 std::string from_hex(const std::string &text);

@@ -26,6 +26,8 @@ if(ANDROID)
 endif()
 add_library(storm_torrent SHARED torrent_session.cpp)
 target_link_libraries(storm_torrent PRIVATE torrent-rasterbar)
+include("${CMAKE_CURRENT_LIST_DIR}/../../cmake/nlohmann_json.cmake") # the strings of its documents
+target_link_libraries(storm_torrent PRIVATE nlohmann_json::nlohmann_json)
 target_compile_options(storm_torrent PRIVATE -Wall -Wextra -Werror)
 # The JNI text conversions shared by every native library (platform/jni_text.hpp).
 set(STORM_UTIL_INCLUDE "${CMAKE_CURRENT_SOURCE_DIR}/../../src/libs/util/include")

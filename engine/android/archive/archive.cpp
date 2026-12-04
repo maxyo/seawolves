@@ -272,22 +272,9 @@ std::string from_hex(const std::string &text)
     }
     return out;
 }
-std::string json_quote(const std::string &s)
+std::string json_text(const nlohmann::json &document)
 {
-    std::string out = "\"";
-    for (unsigned char c : s)
-    {
-        if (c == '"' || c == '\\')
-        {
-            out += '\\';
-            out += c;
-        }
-        else if (c < 32)
-            out += "\\u00" + to_hex(std::string(1, static_cast<char>(c)));
-        else
-            out += c;
-    }
-    return out + '"';
+    return document.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
 }
 char *result_json(const std::string &text)
 {
@@ -340,12 +327,7 @@ int boundary(char **json, char *error, size_t cap, const std::function<void(std:
     catch (const Failure &x)
     {
         if (failure.empty() && !x.missing.empty())
-        {
-            failure = "{\"missing_volumes\":[";
-            for (size_t i = 0; i < x.missing.size(); ++i)
-                failure += (i ? "," : "") + json_quote(x.missing[i]);
-            failure += "]}";
-        }
+            failure = json_text({{"missing_volumes", x.missing}});
         return finish(allocation_failed() ? STORM_ARCHIVE_MEMORY : x.status, x.what());
     }
     catch (const std::bad_alloc &)

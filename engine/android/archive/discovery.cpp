@@ -346,25 +346,17 @@ std::vector<storm::script_patches::Set> load_patch_layer(const storm::layers::La
     }
 }
 // [{"id","game","version","identify":[resource keys]}], in the layer's order.
-std::string patch_sets_json(const std::vector<storm::script_patches::Set> &sets)
+nlohmann::json patch_sets_json(const std::vector<storm::script_patches::Set> &sets)
 {
-    std::string out = "[";
-    for (size_t i = 0; i < sets.size(); ++i)
+    auto out = nlohmann::json::array();
+    for (const auto &set : sets)
     {
-        const auto &set = sets[i];
-        if (i)
-            out += ',';
-        out += "{\"id\":" + json_quote(set.id) + ",\"game\":" + json_quote(set.game) +
-               ",\"version\":" + json_quote(set.version) + ",\"identify\":[";
-        for (size_t k = 0; k < set.identify.size(); ++k)
-        {
-            if (k)
-                out += ',';
-            out += json_quote(set.identify[k].first);
-        }
-        out += "]}";
+        auto identify = nlohmann::json::array();
+        for (const auto &key : set.identify)
+            identify.push_back(key.first);
+        out.push_back({{"id", set.id}, {"game", set.game}, {"version", set.version}, {"identify", identify}});
     }
-    return out + "]";
+    return out;
 }
 
 struct Session
@@ -828,16 +820,8 @@ struct Session
         // libarchive's error code, libarchive_backend.cpp). Either ends the call: the app asks or explains.
         if (e.status == STORM_ARCHIVE_ENCRYPTED || e.status == STORM_ARCHIVE_ENCRYPTION_UNSUPPORTED)
         {
-            std::ostringstream json;
-            json << "{\"encrypted\":{\"location\":[";
-            for (size_t i = 0; i < location.size(); ++i)
-            {
-                if (i)
-                    json << ',';
-                json << json_quote(location[i]);
-            }
-            json << "],\"password_given\":" << (budget.password.empty() ? "false" : "true") << "}}";
-            failure_json = json.str();
+            failure_json =
+                json_text({{"encrypted", {{"location", location}, {"password_given", !budget.password.empty()}}}});
             throw e;
         }
         if (e.status == STORM_ARCHIVE_LIMIT || e.status == STORM_ARCHIVE_MEMORY ||
@@ -976,8 +960,8 @@ struct Session
         auto available = free_bytes(parent.value), needed = size + remaining + limits.reserve_bytes;
         if (available < size + limits.reserve_bytes)
         {
-            failure_json = "{\"no_space\":{\"step\":\"nested\",\"needed_bytes\":" + std::to_string(needed) +
-                           ",\"available_bytes\":" + std::to_string(available) + "}}";
+            failure_json = json_text(
+                {{"no_space", {{"step", "nested"}, {"needed_bytes", needed}, {"available_bytes", available}}}});
             throw Failure(STORM_ARCHIVE_NO_SPACE,
                           "Not enough free storage to unpack nested archive " + basename_of(member));
         }
@@ -1105,76 +1089,42 @@ struct Session
     }
     std::string json() const
     {
-        std::ostringstream out;
-        out.exceptions(std::ios::badbit | std::ios::failbit);
-        auto list = [&](const auto &values) {
-            out << '[';
-            bool first = true;
-            for (const auto &v : values)
-            {
-                if (!first)
-                    out << ',';
-                first = false;
-                out << json_quote(v);
-            }
-            out << ']';
-        };
-        out << "{\"version\":2,\"candidates\":[";
-        for (size_t i = 0; i < candidates.size(); ++i)
-        {
-            const auto &c = candidates[i];
-            if (i)
-                out << ',';
-            out << "{\"id\":" << json_quote(candidate_id(c)) << ",\"kind\":" << json_quote(c.kind)
-                << ",\"format\":" << json_quote(c.format) << ",\"location\":";
-            list(c.location);
-            out << ",\"root\":" << json_quote(c.root) << ",\"title\":" << json_quote(c.title)
-                << ",\"version\":" << json_quote(c.version) << ",\"languages\":";
-            list(c.languages);
-            out << ",\"default_language\":" << json_quote(c.language) << ",\"file_count\":" << c.files
-                << ",\"unpacked_bytes\":" << c.bytes << ",\"patch_markers\":";
-            list(c.markers);
-            out << ",\"ready\":" << (c.missing.empty() ? "true" : "false") << ",\"missing_volumes\":";
-            list(c.missing);
-            out << ",\"identified\":" << (c.identified ? "true" : "false") << ",\"patch_set\":";
-            if (c.patch_set)
-                out << "{\"id\":" << json_quote(c.patch_set->id) << ",\"version\":" << json_quote(c.patch_set->version)
-                    << '}';
-            else
-                out << "null";
-            out << '}';
-        }
-        out << "],\"patch_sets\":";
-        if (identifying)
-            out << patch_sets_json(sets);
-        else
-            out << "null";
-        out << ",\"issues\":[";
-        for (size_t i = 0; i < issues.size(); ++i)
-        {
-            const auto &e = issues[i];
-            if (i)
-                out << ',';
-            out << "{\"location\":";
-            list(e.location);
-            out << ",\"status\":" << e.status << ",\"error\":" << json_quote(e.error) << ",\"missing_volumes\":";
-            list(e.missing);
-            out << '}';
-        }
-        out << "],\"partial_roots\":[";
-        for (size_t i = 0; i < partials.size(); ++i)
-        {
-            const auto &p = partials[i];
-            if (i)
-                out << ',';
-            out << "{\"location\":";
-            list(p.location);
-            out << ",\"root\":" << json_quote(p.root) << ",\"has_engine_ini\":" << (p.engine ? "true" : "false")
-                << ",\"has_program\":" << (p.program ? "true" : "false")
-                << ",\"has_resource\":" << (p.resource ? "true" : "false") << '}';
-        }
-        out << "],\"scratch_bytes\":" << scratch_bytes << '}';
-        return out.str();
+        auto candidate_list = nlohmann::json::array();
+        for (const auto &c : candidates)
+            candidate_list.push_back(
+                {{"id", candidate_id(c)},
+                 {"kind", c.kind},
+                 {"format", c.format},
+                 {"location", c.location},
+                 {"root", c.root},
+                 {"title", c.title},
+                 {"version", c.version},
+                 {"languages", c.languages},
+                 {"default_language", c.language},
+                 {"file_count", c.files},
+                 {"unpacked_bytes", c.bytes},
+                 {"patch_markers", c.markers},
+                 {"ready", c.missing.empty()},
+                 {"missing_volumes", c.missing},
+                 {"identified", c.identified},
+                 {"patch_set", c.patch_set ? nlohmann::json{{"id", c.patch_set->id}, {"version", c.patch_set->version}}
+                                           : nlohmann::json()}});
+        auto issue_list = nlohmann::json::array();
+        for (const auto &e : issues)
+            issue_list.push_back(
+                {{"location", e.location}, {"status", e.status}, {"error", e.error}, {"missing_volumes", e.missing}});
+        auto partial_list = nlohmann::json::array();
+        for (const auto &p : partials)
+            partial_list.push_back({{"location", p.location},
+                                    {"root", p.root},
+                                    {"has_engine_ini", p.engine},
+                                    {"has_program", p.program},
+                                    {"has_resource", p.resource}});
+        return json_text({{"candidates", candidate_list},
+                          {"patch_sets", identifying ? patch_sets_json(sets) : nlohmann::json()},
+                          {"issues", issue_list},
+                          {"partial_roots", partial_list},
+                          {"scratch_bytes", scratch_bytes}});
     }
 
     // ---- Extraction of one chosen root ----
@@ -1217,9 +1167,10 @@ struct Session
         auto available = free_bytes(ctx.root.value);
         if (available < bytes + limits.reserve_bytes)
         {
-            failure_json =
-                "{\"no_space\":{\"step\":\"install\",\"needed_bytes\":" + std::to_string(bytes + limits.reserve_bytes) +
-                ",\"available_bytes\":" + std::to_string(available) + "}}";
+            failure_json = json_text({{"no_space",
+                                       {{"step", "install"},
+                                        {"needed_bytes", bytes + limits.reserve_bytes},
+                                        {"available_bytes", available}}}});
             throw Failure(STORM_ARCHIVE_NO_SPACE, "Not enough free storage for the game files");
         }
         auto path = child(base_path(base), rel);
@@ -1355,8 +1306,8 @@ extern "C" int storm_archive_patch_layer(const storm_archive_layer *layer, char 
             throw storm_archive::Failure(STORM_ARCHIVE_INVALID, "Missing result output");
         if (!layer)
             throw storm_archive::Failure(STORM_ARCHIVE_IO, "Missing script patch layer");
-        *json = storm_archive::result_json(
-            "{\"patch_sets\":" + storm_archive::patch_sets_json(storm_archive::load_patch_layer(*layer->layer)) + "}");
+        *json = storm_archive::result_json(storm_archive::json_text(
+            {{"patch_sets", storm_archive::patch_sets_json(storm_archive::load_patch_layer(*layer->layer))}}));
     });
 }
 extern "C" storm_archive_layer *storm_archive_layer_directory(const char *path, char *error, size_t cap)

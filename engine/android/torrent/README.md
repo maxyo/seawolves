@@ -78,7 +78,7 @@ file names alone (`evidence:"filenames-only"`, `verifiedGame:false`) and they ar
 never combined:
 
 ```json
-{"metadataVersion":2,"name":"bundle","totalBytes":30,"pieceBytes":16384,
+{"name":"bundle","totalBytes":30,"pieceBytes":16384,
  "candidate":true,"verifiedGame":false,"evidence":"filenames-only",
  "kind":"installer-candidate","candidates":[
   {"id":"installer:0","kind":"installer-candidate","root":"bundle","rootKey":"bundle",

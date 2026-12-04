@@ -41,7 +41,7 @@ final class DownloadLibraryState {
         }
     }
 
-    /** Parsed native metadata of a set (metadata version 2). */
+    /** Parsed native metadata of a set. */
     static final class Metadata {
         final String name;
         final long totalBytes;
@@ -208,7 +208,7 @@ final class DownloadLibraryState {
         return rows;
     }
 
-    /** The set's parsed metadata snapshot; IOException for metadata older than version 2 (resume refreshes it). */
+    /** The set's parsed metadata snapshot. */
     Metadata metadata(GameDownloads.Entry e) throws IOException {
         Snapshot snapshot = snapshots.get(e.id);
         if (snapshot != null && snapshot.stamp == e.metadataStamp) return snapshot.metadata;
@@ -256,8 +256,6 @@ final class DownloadLibraryState {
 
     static Metadata parse(String json) throws IOException {
         JSONObject root = GameDownloads.object(json);
-        if (!Integer.valueOf(2).equals(root.opt("metadataVersion")))
-            throw new IOException("Unsupported torrent metadata version");
         JSONArray files = list(root, "files");
         List<String> paths = new ArrayList<>();
         long[] sizes = new long[files.length()];

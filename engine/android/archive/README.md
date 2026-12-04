@@ -49,14 +49,18 @@ from `build.py`.
 Class `org.stormengine.port.NativeArchives`, `System.loadLibrary("storm_archive")`.
 
 ```java
-static native String[] discover(String source, String emptyScratch, String passwordOrNull,
-                                String patchLayerOrNull, long[] limits, Progress callbackOrNull);
-static native String[] patchLayer(String patchLayer);
-static native String[] removeTree(String absolutePath);
+static native Result discover(String source, String emptyScratch, String passwordOrNull,
+                              AssetManager patchLayerOrNull, long[] limits, Progress callbackOrNull);
+static native Result patchLayer(AssetManager patchLayer);
+static native Result removeTree(String absolutePath);
 static native String checkSave(String path);
-static native String[] extractRoot(String source, String scratch, String passwordOrNull,
-                                   String rootId, String emptyPrivateStaging,
-                                   long[] limits, Progress callbackOrNull);
+static native Result extractRoot(String source, String scratch, String passwordOrNull,
+                                 String rootId, String emptyPrivateStaging,
+                                 long[] limits, Progress callbackOrNull);
+static final class Result {
+    final int status; final String error; final String document; // document: null when there is none
+    static Result of(int status, String error, String document); // made by the JNI bridge
+}
 interface Progress {
     boolean onProgress(int stage, String path, long bytes, long totalBytes, long filesCreated);
 }
@@ -64,7 +68,7 @@ interface Progress {
 
 Calls are synchronous (use a worker thread). The callback runs on that thread and returns **true to
 cancel**; it may fire with an empty path, and `filesCreated` counts opened output files. Results are
-`[decimalStatus, error, json]` (`removeTree`: `[decimalStatus, error]`); success is only status 0 from
+`Result`s (status, error, document; `removeTree` has no document); success is only status 0 from
 `extractRoot`. The error is a message for the log: the status and the result document say what happened, and the
 app decides by them alone (its `ArchiveStatus` holds the codes by name). Both the C enum of `storm_archive.h` and
 `ArchiveStatus` are generated from `tools/android/app_contract.json` (`archive_status`).
@@ -98,8 +102,7 @@ signature, Inno Setup installers with sibling volumes, multi-volume sets (`game.
 levels (members written to `scratch/<n>/`). Each root is a separate candidate; roots are never merged.
 
 ```json
-{"version":2,
- "candidates":[{"id":"…","kind":"archive","format":"zip","location":["download.zip","repack.7z"],
+{"candidates":[{"id":"…","kind":"archive","format":"zip","location":["download.zip","repack.7z"],
    "root":"Game/","title":"…","version":"…","languages":["english","russian"],
    "default_language":"russian","file_count":46418,"unpacked_bytes":12734518486,
    "patch_markers":["Patch_1.3_readme.txt"],"ready":true,"missing_volumes":[],
@@ -131,7 +134,7 @@ the app's download-library check «does this set hold a game»): every candidate
 `patch_sets` is `null`. A layer path that is not a directory fails with status 1, a damaged layer (or two
 sets identifying one copy) with status 5; neither is ever reported as "no set".
 
-`patchLayer(path)` returns `[status, error, {"patch_sets":[…]}]` (the same entries) for a caller that
+`patchLayer(assets)` returns the document `{"patch_sets":[…]}` (the same entries) for a caller that
 copies a copy's identify files itself before discovery (the app's picked-folder import).
 
 ### extractRoot
@@ -142,7 +145,7 @@ executable/library/shell extensions are excluded. The caller deletes scratch aft
 
 ### removeTree
 
-`removeTree(path)` returns `[status, error]` after removing the file or tree at an absolute path (nothing to do
+`removeTree(path)` returns its status after removing the file or tree at an absolute path (nothing to do
 when it is absent). It works on the bytes of each name and never follows a link, so it removes trees that Java
 cannot list: a directory written by an older reader with names that are not UTF-8 (ART's `File.list` aborts on them
 under CheckJNI and garbles them otherwise). The app removes its import transaction directories with it.

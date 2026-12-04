@@ -4,7 +4,17 @@ package org.stormengine.port;
 final class NativeArchives {
     private NativeArchives() {}
 
-    static String[] removeTree(String path) {
-        return HostTreeRemoval.removeTree(path);
+    static final class Result {
+        final int status;
+        final String error;
+
+        Result(String[] scripted) {
+            status = Integer.parseInt(scripted[0]);
+            error = scripted[1];
+        }
+    }
+
+    static Result removeTree(String path) {
+        return new Result(HostTreeRemoval.removeTree(path));
     }
 }

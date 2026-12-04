@@ -36,7 +36,7 @@ public final class ArchiveInstallerCheck {
     }
 
     static String discovery(String candidates, String issues, String partial) {
-        return "{\"version\":2,\"candidates\":["
+        return "{\"candidates\":["
                 + candidates
                 + "],\"patch_sets\":"
                 + PATCH_SETS
@@ -795,10 +795,21 @@ public final class ArchiveInstallerCheck {
     }
 }
 
-/** Scripted reader boundary returning engine-contract results. */
+/** Scripted reader boundary returning engine-contract results (scripted as {status, error, document}). */
 final class NativeArchives {
     interface Progress {
         boolean onProgress(int stage, String path, long bytes, long totalBytes, long files);
+    }
+
+    static final class Result {
+        final int status;
+        final String error, document;
+
+        Result(String[] scripted) {
+            status = Integer.parseInt(scripted[0]);
+            error = scripted[1];
+            document = scripted.length > 2 && !scripted[2].isEmpty() ? scripted[2] : null;
+        }
     }
 
     static boolean oom, missingRoot, callbackCancelled;
@@ -825,11 +836,11 @@ final class NativeArchives {
 
     static final List<AssetManager> layers = new ArrayList<>();
 
-    static String[] removeTree(String path) {
-        return HostTreeRemoval.removeTree(path);
+    static Result removeTree(String path) {
+        return new Result(HostTreeRemoval.removeTree(path));
     }
 
-    static String[] discover(
+    static Result discover(
             String source,
             String scratch,
             String password,
@@ -855,12 +866,12 @@ final class NativeArchives {
                 throw new UncheckedIOException(e);
             }
         if (progress.onProgress(1, "", 0, 0, 0) || progress.onProgress(2, "nested.zip", 10, 10, 0))
-            return new String[] {"7", "Import cancelled", ""};
+            return new Result(new String[] {"7", "Import cancelled", ""});
         if (discoveries.isEmpty()) throw new AssertionError("Unexpected discovery");
-        return discoveries.pop();
+        return new Result(discoveries.pop());
     }
 
-    static String[] extractRoot(
+    static Result extractRoot(
             String source,
             String scratch,
             String password,
@@ -886,12 +897,12 @@ final class NativeArchives {
                 if (oom) throw new OutOfMemoryError("Native test boundary allocation failure");
                 if (progress.onProgress(3, name, i + 1, 30, i + 1)) {
                     callbackCancelled = true;
-                    return new String[] {"7", "Import cancelled", ""};
+                    return new Result(new String[] {"7", "Import cancelled", ""});
                 }
             }
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
-        return extractions.isEmpty() ? new String[] {"0", "", ""} : extractions.pop();
+        return new Result(extractions.isEmpty() ? new String[] {"0", "", ""} : extractions.pop());
     }
 }

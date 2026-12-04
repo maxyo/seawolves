@@ -298,7 +298,7 @@ public final class ArchiveInstaller {
                                 if (!scratch.mkdirs())
                                     throw new IOException(
                                             "Cannot create private scratch directory");
-                                String[] result =
+                                NativeArchives.Result result =
                                         NativeArchives.discover(
                                                 source.getPath(),
                                                 scratch.getPath(),
@@ -306,7 +306,7 @@ public final class ArchiveInstaller {
                                                 null,
                                                 limits(memoryBytes),
                                                 null);
-                                int status = status(result);
+                                int status = result.status;
                                 JSONObject json = json(result);
                                 if (status == ArchiveStatus.ENCRYPTED
                                         || status == ArchiveStatus.ENCRYPTION_UNSUPPORTED)
@@ -314,9 +314,7 @@ public final class ArchiveInstaller {
                                 if (status == ArchiveStatus.NO_GAME_DATA)
                                     return Discovery.NONE.ordinal();
                                 check(status, result, json);
-                                if (json == null
-                                        || json.optInt("version") != 2
-                                        || json.optJSONArray("candidates") == null)
+                                if (json == null || json.optJSONArray("candidates") == null)
                                     throw new IOException(
                                             "Archive reader returned no discovery result");
                                 List<GameRoot> roots = roots(json);
@@ -344,7 +342,7 @@ public final class ArchiveInstaller {
                         ResourceImporter.deleteTree(scratch);
                         if (!scratch.mkdirs())
                             throw new IOException("Cannot create private scratch directory");
-                        String[] result =
+                        NativeArchives.Result result =
                                 NativeArchives.discover(
                                         game.getCanonicalPath(),
                                         scratch.getPath(),
@@ -353,7 +351,7 @@ public final class ArchiveInstaller {
                                         limits(memoryBytes),
                                         null);
                         JSONObject json = json(result);
-                        check(status(result), result, json);
+                        check(result.status, result, json);
                         List<GameRoot> roots =
                                 json == null ? Collections.<GameRoot>emptyList() : roots(json);
                         if (roots.size() != 1 || !roots.get(0).root.isEmpty())
@@ -501,7 +499,7 @@ public final class ArchiveInstaller {
             ResourceImporter.deleteTree(scratch);
             if (!scratch.mkdir()) throw new IOException("Cannot create private scratch directory");
             if (monitor != null) monitor.stage(ResourceImporter.Stage.READING, 0);
-            String[] result =
+            NativeArchives.Result result =
                     NativeArchives.discover(
                             source.getPath(),
                             scratch.getPath(),
@@ -509,16 +507,14 @@ public final class ArchiveInstaller {
                             assets,
                             limits(memoryBytes),
                             progress(monitor, 0));
-            int status = status(result);
+            int status = result.status;
             JSONObject json = json(result);
             if (status == ArchiveStatus.ENCRYPTED) {
                 password[0] = askPassword(location(json), password[0] != null, choices);
                 continue;
             }
             check(status, result, json);
-            if (json == null
-                    || json.optInt("version") != 2
-                    || json.optJSONArray("candidates") == null)
+            if (json == null || json.optJSONArray("candidates") == null)
                 throw new IOException("Archive reader returned no discovery result");
             return json;
         }
@@ -687,7 +683,7 @@ public final class ArchiveInstaller {
             checkCancelled(monitor);
             requireSpace(stage, chosen.bytes, "install the game files");
             if (monitor != null) monitor.stage(ResourceImporter.Stage.INSTALLING, chosen.bytes);
-            String[] result =
+            NativeArchives.Result result =
                     NativeArchives.extractRoot(
                             source.getPath(),
                             scratch.getPath(),
@@ -696,7 +692,7 @@ public final class ArchiveInstaller {
                             stage.getPath(),
                             limits(memoryBytes),
                             progress(monitor, chosen.bytes));
-            int status = status(result);
+            int status = result.status;
             if (status == ArchiveStatus.ENCRYPTED) {
                 // A wrong ZIP password is only detected while decrypting file data.
                 clear(stage);
@@ -930,24 +926,14 @@ public final class ArchiveInstaller {
         return text.toString();
     }
 
-    private static int status(String[] result) throws IOException {
-        if (result == null || result.length != 3 || result[0] == null)
-            throw new IOException("Archive reader returned no valid result");
-        try {
-            return Integer.parseInt(result[0]);
-        } catch (NumberFormatException error) {
-            throw new IOException("Archive reader returned an invalid status", error);
-        }
+    private static JSONObject json(NativeArchives.Result result) throws JSONException {
+        return result.document == null ? null : new JSONObject(result.document);
     }
 
-    private static JSONObject json(String[] result) throws JSONException {
-        return result[2] == null || result[2].isEmpty() ? null : new JSONObject(result[2]);
-    }
-
-    private static void check(int status, String[] result, JSONObject json)
+    private static void check(int status, NativeArchives.Result result, JSONObject json)
             throws IOException, JSONException {
         if (status == ArchiveStatus.OK) return;
-        String detail = result[1] == null ? "" : result[1];
+        String detail = result.error;
         String suffix = detail.isEmpty() ? "" : ": " + detail;
         switch (status) {
             case ArchiveStatus.CANCELLED:

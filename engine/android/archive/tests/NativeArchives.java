@@ -7,9 +7,12 @@ import java.io.*;
 public final class NativeArchives {
  static {System.loadLibrary("storm_archive");}
  interface Progress {boolean onProgress(int stage,String path,long bytes,long total,long files);}
- static native String[] discover(String source,String scratch,String password,Object assets,long[] limits,Progress progress);
- static native String[] extractRoot(String source,String scratch,String password,String id,String staging,long[] limits,Progress progress);
- static native String[] removeTree(String path);
+ static final class Result {final int status;final String error,document;private Result(int s,String e,String d){status=s;error=e;document=d;}
+  static Result of(int status,String error,String document){return new Result(status,error,document);}
+  public String toString(){return status+"|"+error+"|"+document;}}
+ static native Result discover(String source,String scratch,String password,Object assets,long[] limits,Progress progress);
+ static native Result extractRoot(String source,String scratch,String password,String id,String staging,long[] limits,Progress progress);
+ static native Result removeTree(String path);
  static native String checkSave(String path);
  static final long[] LIMITS={64L<<30,4L<<30,400000,3600,32L<<30,3,100,1<<20,768L<<20};
  static void require(boolean ok,String what){if(!ok)throw new AssertionError(what);}
@@ -26,21 +29,21 @@ public final class NativeArchives {
      zip.putNextEntry(new ZipEntry("Корсары/"+file));zip.write(file.getBytes(StandardCharsets.UTF_8));zip.closeEntry();
     }
    }
-   String[] info=discover(source.toString(),scratch.toString(),null,null,new long[]{1,2,3},null);
-   require(info[0].equals("6")&&info.length==3,"Invalid limits are explicit: "+info[0]);
+   Result info=discover(source.toString(),scratch.toString(),null,null,new long[]{1,2,3},null);
+   require(info.status==6,"Invalid limits are explicit: "+info);
    final boolean[] reading={false};
    info=discover(source.toString(),scratch.toString(),null,null,LIMITS,(stage,path,bytes,total,files)->{reading[0]|=stage==1;return false;});
-   require(info[0].equals("0"),"discover: "+info[1]);require(reading[0],"Reading stage reported");
-   require(info[2].contains("\"root\":\"Корсары/\"")&&info[2].contains("игра-🚢.zip"),"Discovery UTF-16 round trip: "+info[2]);
-   require(info[2].contains("\"identified\":false,\"patch_set\":null")&&info[2].contains("\"patch_sets\":null"),"No layer: nothing identified: "+info[2]);
+   require(info.status==0,"discover: "+info.error);require(reading[0],"Reading stage reported");
+   require(info.document.contains("\"root\":\"Корсары/\"")&&info.document.contains("игра-🚢.zip"),"Discovery UTF-16 round trip: "+info.document);
+   require(info.document.contains("\"identified\":false")&&info.document.contains("\"patch_set\":null")&&info.document.contains("\"patch_sets\":null"),"No layer: nothing identified: "+info.document);
    try(var files=Files.list(scratch)){require(files.count()==0,"Scratch empty after a plain archive");}
-   String id=field(info[2],"id");
+   String id=field(info.document,"id");
    info=extractRoot(source.toString(),scratch.toString(),null,id,out.toString(),LIMITS,(stage,path,bytes,total,files)->files>=1);
-   require(info[0].equals("7"),"Callback true cancels: "+info[0]);
+   require(info.status==7,"Callback true cancels: "+info);
    try(var files=Files.walk(out)){files.sorted(java.util.Comparator.reverseOrder()).filter(p->!p.equals(out)).forEach(p->p.toFile().delete());}
    final boolean[] observed={false};
    info=extractRoot(source.toString(),scratch.toString(),null,id,out.toString(),LIMITS,(stage,path,bytes,total,files)->{if(stage==3&&path.equals(name))observed[0]=true;return false;});
-   require(info[0].equals("0"),"extractRoot: "+info[1]);require(observed[0],"Callback Unicode");
+   require(info.status==0&&info.document==null,"extractRoot: "+info);require(observed[0],"Callback Unicode");
    require(Files.readString(out.resolve(name)).equals(name),"Output Unicode path and bytes");
    // A ZIP without the UTF-8 flag, names in the DOS code page (as Windows writes them on a Russian system): the
    // reader writes the UTF-8 names, the ones Java lists.
@@ -52,15 +55,15 @@ public final class NativeArchives {
     }
    }
    info=discover(dos.toString(),dosScratch.toString(),null,null,LIMITS,null);
-   require(info[0].equals("0")&&info[2].contains("\"root\":\"Игра/\""),"DOS names discovered: "+String.join("|",info));
-   info=extractRoot(dos.toString(),dosScratch.toString(),null,field(info[2],"id"),dosOut.toString(),LIMITS,null);
-   require(info[0].equals("0"),"DOS names extracted: "+info[1]);
+   require(info.status==0&&info.document.contains("\"root\":\"Игра/\""),"DOS names discovered: "+info);
+   info=extractRoot(dos.toString(),dosScratch.toString(),null,field(info.document,"id"),dosOut.toString(),LIMITS,null);
+   require(info.status==0,"DOS names extracted: "+info.error);
    require(java.util.Arrays.asList(dosOut.resolve("RESOURCE").toFile().list()).equals(java.util.Arrays.asList("tavern_ГПК.tga.tx")),"DOS name as UTF-8");
    // removeTree: a tree with names that are not UTF-8 (made by sh: a Java string cannot spell them).
    Path raw=root.resolve("raw");
    require(new ProcessBuilder("sh","-c","d=\"$0/$(printf 'a\\203b')\" && mkdir -p \"$d/c\" && : > \"$d/c/$(printf '\\377')\"",raw.toString()).inheritIO().start().waitFor()==0,"raw tree made");
-   String[] removed=removeTree(raw.toString());
-   require(removed.length==2&&removed[0].equals("0")&&!Files.exists(raw),"removeTree: "+String.join("|",removed));
+   Result removed=removeTree(raw.toString());
+   require(removed.status==0&&removed.document==null&&!Files.exists(raw),"removeTree: "+removed);
    // checkSave: the engine's save reader over a UTF-16 path; a file that is not a save is refused with the field.
    Path notSave=root.resolve("сохранение-🚢");Files.write(notSave,new byte[64]);
    String why=checkSave(notSave.toString());

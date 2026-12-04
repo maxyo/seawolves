@@ -7,6 +7,7 @@
 #include "platform/jni_text.hpp"
 #include "save_file.hpp"
 #include <jni.h>
+#include <algorithm>
 #include <string>
 #include <memory>
 #include <stdexcept>
@@ -32,28 +33,26 @@ struct Text
         return value.c_str();
     }
 };
-// [status, error, json] (json: the result document, or empty), or [status, error] without one.
-jobjectArray result(JNIEnv *e, int code, const char *error, const char *json = nullptr)
+// The call's NativeArchives.Result: its status, the reader's message and its document (null: none).
+jobject result(JNIEnv *e, int code, const char *error, const char *json = nullptr)
 {
-    auto cls = e->FindClass("java/lang/String");
+    constexpr auto of = storm::android::upcall::NativeArchives_Result::of;
+    std::string name = storm::android::upcall::NativeArchives_Result::className;
+    std::replace(name.begin(), name.end(), '.', '/');
+    auto cls = e->FindClass(name.c_str());
     if (!cls)
         return nullptr;
-    const int count = json ? 3 : 2;
-    auto array = e->NewObjectArray(count, cls, nullptr);
-    e->DeleteLocalRef(cls);
-    if (!array)
-        return nullptr;
-    const std::string number = std::to_string(code);
-    const char *values[] = {number.c_str(), error, json};
-    for (int i = 0; i < count; ++i)
-    {
-        auto s = java_string(e, values[i]);
-        if (!s)
-            return nullptr;
-        e->SetObjectArrayElement(array, i, s);
-        e->DeleteLocalRef(s);
-    }
-    return array;
+    auto make = e->GetStaticMethodID(cls, of.name, of.signature);
+    auto message = make ? java_string(e, error) : nullptr;
+    auto document = message && json && *json ? java_string(e, json) : nullptr;
+    jobject out = nullptr;
+    if (message && (document || !json || !*json))
+        out = e->CallStaticObjectMethod(cls, make, static_cast<jint>(code), message, document);
+    for (const jobject local :
+         {static_cast<jobject>(cls), static_cast<jobject>(message), static_cast<jobject>(document)})
+        if (local)
+            e->DeleteLocalRef(local);
+    return out;
 }
 struct Callback
 {
@@ -107,7 +106,7 @@ bool callback(JNIEnv *env, jobject cb, Callback &out)
     env->DeleteLocalRef(cls);
     return out.method != nullptr;
 }
-template <class F> jobjectArray boundary(JNIEnv *env, F f)
+template <class F> jobject boundary(JNIEnv *env, F f)
 {
     try
     {
@@ -135,13 +134,14 @@ std::optional<storm_archive_layer> apk_layer(JNIEnv *env, jobject assets)
     return storm_archive_layer{storm::apk::layer(AAssetManager_fromJava(env, assets), "script-patches")};
 }
 } // namespace
-// Results are [status, error, json]; json is the discovery document or a
-// failure description (encrypted, no space, missing volumes), or empty.
-extern "C" JNIEXPORT jobjectArray JNICALL
-Java_org_stormengine_port_NativeArchives_discover(JNIEnv *env, jclass, jstring source, jstring scratch,
-                                                  jstring password, jobject assets, jlongArray bounds, jobject cb)
+// Results are NativeArchives.Result; the document is the discovery document or a failure description (encrypted,
+// no space, missing volumes), or null.
+extern "C" JNIEXPORT jobject JNICALL Java_org_stormengine_port_NativeArchives_discover(JNIEnv *env, jclass,
+                                                                                       jstring source, jstring scratch,
+                                                                                       jstring password, jobject assets,
+                                                                                       jlongArray bounds, jobject cb)
 {
-    return boundary(env, [&]() -> jobjectArray {
+    return boundary(env, [&]() -> jobject {
         Text src(env, source), tmp(env, scratch), secret(env, password);
         storm_archive_source_limits limits{};
         if (!bounds || !source_limits(env, bounds, limits))
@@ -162,11 +162,11 @@ Java_org_stormengine_port_NativeArchives_discover(JNIEnv *env, jclass, jstring s
         return result(env, code, error, json ? json.get() : "");
     });
 }
-extern "C" JNIEXPORT jobjectArray JNICALL Java_org_stormengine_port_NativeArchives_extractRoot(
+extern "C" JNIEXPORT jobject JNICALL Java_org_stormengine_port_NativeArchives_extractRoot(
     JNIEnv *env, jclass, jstring source, jstring scratch, jstring password, jstring id, jstring staging,
     jlongArray bounds, jobject cb)
 {
-    return boundary(env, [&]() -> jobjectArray {
+    return boundary(env, [&]() -> jobject {
         Text src(env, source), tmp(env, scratch), root(env, id), out(env, staging), secret(env, password);
         storm_archive_source_limits limits{};
         if (!bounds || !source_limits(env, bounds, limits))
@@ -186,11 +186,11 @@ extern "C" JNIEXPORT jobjectArray JNICALL Java_org_stormengine_port_NativeArchiv
         return result(env, code, error, json ? json.get() : "");
     });
 }
-// [status, error, json]: the sets of the APK's script patch layer (storm_archive_patch_layer).
-extern "C" JNIEXPORT jobjectArray JNICALL Java_org_stormengine_port_NativeArchives_patchLayer(JNIEnv *env, jclass,
-                                                                                              jobject assets)
+// The sets of the APK's script patch layer (storm_archive_patch_layer).
+extern "C" JNIEXPORT jobject JNICALL Java_org_stormengine_port_NativeArchives_patchLayer(JNIEnv *env, jclass,
+                                                                                         jobject assets)
 {
-    return boundary(env, [&]() -> jobjectArray {
+    return boundary(env, [&]() -> jobject {
         const auto layer = apk_layer(env, assets);
         char error[2048]{};
         char *raw = nullptr;
@@ -199,11 +199,11 @@ extern "C" JNIEXPORT jobjectArray JNICALL Java_org_stormengine_port_NativeArchiv
         return result(env, code, error, json ? json.get() : "");
     });
 }
-// [status, error]: removes a tree by the bytes of its names (storm_archive_remove_tree).
-extern "C" JNIEXPORT jobjectArray JNICALL Java_org_stormengine_port_NativeArchives_removeTree(JNIEnv *env, jclass,
-                                                                                              jstring path)
+// Removes a tree by the bytes of its names (storm_archive_remove_tree).
+extern "C" JNIEXPORT jobject JNICALL Java_org_stormengine_port_NativeArchives_removeTree(JNIEnv *env, jclass,
+                                                                                         jstring path)
 {
-    return boundary(env, [&]() -> jobjectArray {
+    return boundary(env, [&]() -> jobject {
         Text target(env, path);
         char error[2048]{};
         int code = storm_archive_remove_tree(path ? target.data() : nullptr, error, sizeof(error));

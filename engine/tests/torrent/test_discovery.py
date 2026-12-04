@@ -62,7 +62,7 @@ def main():
             'other/Beta/engine.exe',
         ]
         result = inspect(fixture('mixed.torrent', [(name, 10) for name in names]))
-        assert result['metadataVersion'] == 2 and result['kind'] == 'mixed-candidates'
+        assert result['kind'] == 'mixed-candidates'
         assert result['verifiedGame'] is False and result['evidence'] == 'filenames-only'
         roots = [c for c in result['candidates'] if c['kind'] == 'loose-game-candidate']
         assert {c['root'] for c in roots} == {'bundle/wrappers/deep/Alpha', 'bundle/other/Beta'}

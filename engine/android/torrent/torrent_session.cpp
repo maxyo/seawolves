@@ -1,6 +1,7 @@
 #include "torrent_session.hpp"
 #include "platform/jni_text.hpp"
 #include "volume_names.hpp"
+#include <nlohmann/json.hpp>
 #include <libtorrent/add_torrent_params.hpp>
 #include <libtorrent/alert_types.hpp>
 #include <libtorrent/bdecode.hpp>
@@ -41,25 +42,12 @@ struct JsonStream : std::ostringstream
     }
 };
 using storm_archive::volume_names::lower;
+// A JSON string. The documents are written here rather than built as nlohmann trees: destroying a tree allocates, so
+// an allocation failure there would end the process instead of leaving the document absent. Names are UTF-8 by the time
+// they are written (utf8_name); a message of the system or libtorrent has any other byte replaced (U+FFFD).
 std::string quote(std::string const &s)
 {
-    JsonStream out;
-    out << '"';
-    for (unsigned char c : s)
-    {
-        if (c == '"' || c == '\\')
-            out << '\\' << c;
-        else if (c < 32)
-        {
-            char b[7];
-            snprintf(b, sizeof b, "\\u%04x", c);
-            out << b;
-        }
-        else
-            out << c;
-    }
-    out << '"';
-    return out.str();
+    return nlohmann::json(s).dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
 }
 void component(std::string const &s)
 {
@@ -416,7 +404,7 @@ Manifest manifest(lt::torrent_info const &ti)
         kinds.insert(c.kind);
     std::string kind = kinds.empty() ? "unknown" : kinds.size() > 1 ? "mixed-candidates" : *kinds.begin();
     JsonStream out;
-    out << "{\"metadataVersion\":2,\"name\":" << quote(ti.name()) << ",\"totalBytes\":" << files.total_size()
+    out << "{\"name\":" << quote(ti.name()) << ",\"totalBytes\":" << files.total_size()
         << ",\"pieceBytes\":" << ti.piece_length() << ",\"candidate\":" << (candidates.empty() ? "false" : "true")
         << ",\"verifiedGame\":false,\"evidence\":\"filenames-only\",\"kind\":" << quote(kind) << ",\"candidates\":[";
     for (std::size_t j = 0; j < candidates.size(); ++j)

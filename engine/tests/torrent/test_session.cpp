@@ -62,7 +62,6 @@ int main(int argc, char **argv)
         auto manifest = storm::torrent::inspect_file((root / "good.torrent").string());
         require(manifest.find("installer-candidate") != std::string::npos, "Expected installer candidate");
         require(manifest.find("\"verifiedGame\":false") != std::string::npos, "Metadata must not claim game identity");
-        require(manifest.find("\"metadataVersion\":2") != std::string::npos, "Expected metadata version 2");
         require(manifest.find("\"companionIndices\":[1]") != std::string::npos,
                 "Installer volumes must be companion hints");
         auto bad = metadata;

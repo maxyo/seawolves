@@ -122,7 +122,8 @@
       ["GamePerformance", "gameThread", "(I)V", "static"],
       ["GamePerformance", "reportFrameWork", "(J)V", "static"],
       ["GamePerformance", "updateTargetWork", "(J)V", "static"],
-      ["NativeArchives.Progress", "onProgress", "(ILjava/lang/String;JJJ)Z"]
+      ["NativeArchives.Progress", "onProgress", "(ILjava/lang/String;JJJ)Z"],
+      ["NativeArchives.Result", "of", "(ILjava/lang/String;Ljava/lang/String;)Lorg/stormengine/port/NativeArchives$Result;", "static"]
     ]
   },
   "archive_status": {"OK": 0, "IO": 1, "UNSUPPORTED": 2, "UNSUPPORTED_EXECUTABLE": 3, "ENCRYPTED": 4,

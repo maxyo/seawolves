@@ -158,12 +158,12 @@ final class TreeImporter {
 
     /** The resource keys (lower case, as installed) the layer's script patch sets identify a game by. */
     private TreeSet<String> identifyFiles() throws IOException {
-        String[] result = NativeArchives.patchLayer(assets);
-        if (Integer.parseInt(result[0]) != ArchiveStatus.OK)
-            throw new IOException("Cannot read the script patch layer: " + result[1]);
+        NativeArchives.Result result = NativeArchives.patchLayer(assets);
+        if (result.status != ArchiveStatus.OK)
+            throw new IOException("Cannot read the script patch layer: " + result.error);
         TreeSet<String> keys = new TreeSet<>();
         try {
-            JSONArray sets = new JSONObject(result[2]).getJSONArray("patch_sets");
+            JSONArray sets = new JSONObject(result.document).getJSONArray("patch_sets");
             for (int i = 0; i < sets.length(); i++) {
                 JSONArray identify = sets.getJSONObject(i).getJSONArray("identify");
                 for (int k = 0; k < identify.length(); k++) keys.add(identify.getString(k));
@@ -215,7 +215,7 @@ final class TreeImporter {
                 placeholder.getParentFile().mkdirs();
                 new FileOutputStream(placeholder).close();
             }
-            String[] result =
+            NativeArchives.Result result =
                     NativeArchives.discover(
                             source.getPath(),
                             work.getPath(),
@@ -223,9 +223,9 @@ final class TreeImporter {
                             assets,
                             ArchiveInstaller.limits(memoryBytes),
                             null);
-            if (!"0".equals(result[0]))
-                throw new IOException("Cannot read the game's version: " + result[1]);
-            JSONObject document = new JSONObject(result[2]);
+            if (result.status != ArchiveStatus.OK)
+                throw new IOException("Cannot read the game's version: " + result.error);
+            JSONObject document = new JSONObject(result.document);
             JSONArray candidates = document.getJSONArray("candidates");
             if (candidates.length() != 1)
                 throw new IOException(

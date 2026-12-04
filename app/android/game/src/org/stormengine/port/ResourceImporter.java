@@ -460,8 +460,8 @@ public final class ResourceImporter {
      * CheckJNI and garbles them otherwise, so they could never be deleted).
      */
     static void deleteTree(File file) throws IOException {
-        String[] result = NativeArchives.removeTree(file.getAbsolutePath());
-        if (Integer.parseInt(result[0]) != ArchiveStatus.OK)
-            throw new IOException("Cannot remove " + file.getName() + ": " + result[1]);
+        NativeArchives.Result result = NativeArchives.removeTree(file.getAbsolutePath());
+        if (result.status != ArchiveStatus.OK)
+            throw new IOException("Cannot remove " + file.getName() + ": " + result.error);
     }
 }
