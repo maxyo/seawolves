@@ -23,6 +23,8 @@
   места, а не полной (быстрее).
 - Исправлен редкий вылет Caribbean Legend на суше: игра падала, если предметы места появлялись или убирались, пока
   персонаж искал путь в обход них.
+- Caribbean Legend: несколько пляжей, ущелье Серпентин и Санта-Каталина вдали рисуются упрощённой моделью, как остальные
+  места, а не полной (быстрее).
 
 **English**
 
@@ -45,6 +47,8 @@
   every other place instead of the full one (faster).
 - Fixed a rare Caribbean Legend crash on land: the game crashed when a place's props were placed or removed while a
   character was searching its way around them.
+- Caribbean Legend: several shores, the Serpentine gorge and Santa Catalina use the simplified far-distance model like
+  every other place instead of the full one (faster).
 
 ## 1.0.0-alpha.2 — 2026-12-01
 

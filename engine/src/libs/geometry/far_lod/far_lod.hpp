@@ -75,7 +75,8 @@ inline constexpr float kLocationRadius = 50.f;
 bool Wanted(std::string_view model, float radius, bool animated);
 
 // Why the layout cannot be given LODs, or nothing when it can: every object's triangle and vertex ranges inside the
-// model, every index inside the object's vertex range, no two objects sharing triangles or (in one buffer) vertices.
+// model, every index inside the object's vertex range, no two objects sharing triangles. Objects may share vertices
+// (two materials of one surface over one vertex range): the levels are indices only, and a shared position is a seam.
 std::optional<std::string> CheckMeshLayout(std::span<const MeshObject> objects,
                                            std::span<const uint32_t> buffer_vertex_counts,
                                            std::span<const uint16_t> triangles);

@@ -266,6 +266,21 @@ void synthetic()
             fail("a flat grid kept all its triangles at level 1");
     }
     {
+        // Two materials of one surface: a bumpy grid's rows split into two objects over its one vertex range, the
+        // vertices of the middle row used by both (verify.hpp checks that seam at every level).
+        Builder b;
+        b.grid(0, 0, 60, 1.f, 4.f);
+        Model model = b.done();
+        MeshObject second = model.objects[0];
+        model.objects[0].triangle_count /= 2;
+        second.first_triangle += model.objects[0].triangle_count;
+        second.triangle_count -= model.objects[0].triangle_count;
+        model.objects.push_back(second);
+        const Totals t = check(model);
+        if (t.kept[far_lod::kLevels - 1] > 0.5 * t.triangles)
+            fail("the grid split over one vertex range did not simplify");
+    }
+    {
         // A broken layout is refused.
         Builder b;
         b.grid(0, 0, 4, 1.f, 0.f);

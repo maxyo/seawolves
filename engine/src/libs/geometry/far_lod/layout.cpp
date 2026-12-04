@@ -123,7 +123,6 @@ std::optional<std::string> CheckMeshLayout(std::span<const MeshObject> objects,
         return "the triangle array is not whole triangles";
     const uint64_t triangle_count = triangles.size() / 3;
     std::vector<std::pair<uint64_t, uint64_t>> triangle_ranges;
-    std::vector<std::vector<std::pair<uint64_t, uint64_t>>> vertex_ranges(buffer_vertex_counts.size());
     for (size_t o = 0; o < objects.size(); ++o)
     {
         const MeshObject &object = objects[o];
@@ -141,20 +140,11 @@ std::optional<std::string> CheckMeshLayout(std::span<const MeshObject> objects,
             if (index >= object.vertex_count)
                 return name + " has an index outside its vertex range";
         triangle_ranges.emplace_back(object.first_triangle, uint64_t(object.first_triangle) + object.triangle_count);
-        if (object.vertex_count > 0)
-            vertex_ranges[object.vertex_buffer].emplace_back(object.first_vertex,
-                                                             uint64_t(object.first_vertex) + object.vertex_count);
     }
-    const auto overlapping = [](std::vector<std::pair<uint64_t, uint64_t>> &ranges) {
-        std::ranges::sort(ranges);
-        return std::ranges::adjacent_find(ranges, [](const auto &a, const auto &b) { return b.first < a.second; }) !=
-               ranges.end();
-    };
-    if (overlapping(triangle_ranges))
+    std::ranges::sort(triangle_ranges);
+    if (std::ranges::adjacent_find(triangle_ranges, [](const auto &a, const auto &b) { return b.first < a.second; }) !=
+        triangle_ranges.end())
         return "two objects share triangles";
-    for (auto &ranges : vertex_ranges)
-        if (overlapping(ranges))
-            return "two objects share vertices";
     return std::nullopt;
 }
 
