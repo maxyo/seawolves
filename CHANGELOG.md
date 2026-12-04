@@ -28,6 +28,8 @@
 - Caribbean Legend, «Высокая»: деревья отбрасывают тень от солнца на 100 м, как задано в данных игры, а не на 30 м:
   джунгли за развилкой и кроны вдали стоят в тени полога, а не на ярком солнце.
 - Caribbean Legend: в каюте «Мементо» снова висит её убранство (скелеты-музыканты, маска, ловец снов, череп и шлем).
+- «Средняя» и «Высокая»: тени ламп в помещениях сглаживаются только у своего края — картинка та же, работы видеокарте
+  меньше.
 - Если запуск на Vulkan уронил игру, телефон помнит это и после «Очистить кэш» и не падает второй раз.
 - Caribbean Legend: внутреннее освещение прохода за бухтой (несколько объёмов света) и Санта-Каталины (запечённый свет,
   сдвинутый относительно своего объёма) рисуется полностью, как задано в данных игры.
@@ -60,6 +62,7 @@
   jungle past a fork and the crowns farther away stand in their canopy's shade, not in bright sun.
 - Caribbean Legend: the Memento's cabin shows its decor again (the skeleton musicians, the mask, the dreamcatcher, the
   skull and the helmet).
+- «Средняя» and «Высокая»: lamp shadows indoors are smoothed only at their edge: the same picture for less GPU work.
 - A Vulkan start that crashed the game is remembered after "Clear cache" too, so it does not crash a second time.
 - Caribbean Legend: the interior light of the passage behind a shore (several lighting volumes) and of Santa Catalina
   (baked light laid off its volume) is drawn whole, as the game's data gives it.
