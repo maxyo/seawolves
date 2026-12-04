@@ -1547,4 +1547,9 @@ void SetEffectsSunGlare(float glare, float ghosts)
 {
     effects::Host::instance().set_sun_glare(glare, ghosts);
 }
+
+void SetEffectsSunPenumbra(std::optional<float> widest)
+{
+    effects::Host::instance().lighting().shadows().set_penumbra(widest);
+}
 } // namespace storm::render

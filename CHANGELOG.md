@@ -12,6 +12,8 @@
 - Caribbean Legend: офицеры-мушкетёры стреляют по врагам и за пределами своей зоны охраны и продолжают стрелять после
   первого выстрела.
 - Caribbean Legend: в свежий ветер и шторм гребни больших волн обрушиваются пеной, и её видно до горизонта.
+- Caribbean Legend: на «Высокой» края солнечных теней от зданий и деревьев сглажены так же, как у движущихся
+  предметов: игра задаёт в своих данных мягкий край тени.
 
 **English**
 
@@ -23,6 +25,8 @@
   swordsman's.
 - Caribbean Legend: officers with muskets shoot at enemies outside their guard zone and keep firing after the first shot.
 - Caribbean Legend: in a strong wind and a storm the crests of the long waves break into foam, seen out to the horizon.
+- Caribbean Legend: on «Высокая» the sun shadows of buildings and trees have the same smoothed edge as those of
+  moving things: the game's data asks for a soft shadow edge.
 
 ## 1.0.0-alpha.2 — 2026-12-01
 

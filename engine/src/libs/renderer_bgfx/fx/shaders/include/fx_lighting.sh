@@ -600,8 +600,8 @@ void fxPointTerms(vec3 Ng, vec3 N, vec3 P, vec3 V, vec2 spec, out vec3 diffuse, 
 #include "fx_sun_map.sh"
 
 // 1 = fully lit by the sun, 1 - strength = fully shadowed. P and N in view space. The still geometry's layer with
-// the preset's filter, the moving casters' with a 3x3 texel tent (fxSunDynamic); each only where it holds something
-// for this draw.
+// the preset's filter or, where the game asks for filtered edges, the tent; the moving casters' with the tent
+// (fxSunTent); each only where it holds something for this draw.
 float fxSunShadow(vec3 P, vec3 N)
 {
     // A draw that receives nothing (fx::Shadows::BindUnshadowed: strength 0; the result below would be 1 too).
@@ -620,7 +620,9 @@ float fxSunShadow(vec3 P, vec3 N)
     {
         vec3 coord = base + along * u_fxShadow[0].z;
         coord.z -= u_fxShadow[0].w;
-        if (u_fxLight[4].w > 0.5)
+        if (u_fxShadow[3].w > 0.5)
+            lit = fxSunTent(coord.xy, 0.0, coord.z);
+        else if (u_fxLight[4].w > 0.5)
         {
             // Four hardware-filtered taps on a rotated square: a 4x4 texel soft edge.
             vec2 o = u_fxShadow[0].xx;
@@ -634,7 +636,7 @@ float fxSunShadow(vec3 P, vec3 N)
             lit = shadow2DArray(s_fxShadowMap, vec4(coord.xy, 0.0, coord.z));
     }
     if (u_fxShadow[2].z > 0.5)
-        lit = min(lit, fxSunDynamic(uvDynamic, moving.z - u_fxShadow[1].w));
+        lit = min(lit, fxSunTent(uvDynamic, 1.0, moving.z - u_fxShadow[1].w));
     return 1.0 - (1.0 - lit) * inside * u_fxShadow[0].y;
 }
 // A baked surface under the moving casters (fxSunGround): 1 unless this draw is a ground receiver.

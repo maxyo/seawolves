@@ -31,6 +31,9 @@ struct SunFrame
     glm::vec3 origin{};         // the world position the callers' coordinates are relative to
     float strength = 1.0f;      // SunShadowStrength of the frame's sun
     bool redraw_static = false; // the tracker asked for the static layer
+    // The game asks for filtered edges (render::SetEffectsSunPenumbra): with the preset's filtered static layer, it
+    // takes the dynamic layer's tent (fx_sun_map.sh fxSunTent).
+    bool tent_edges = false;
 };
 
 // How a draw receives.
@@ -114,6 +117,7 @@ class Shadows
     bool static_valid_ = false; // the static layer was drawn into this texture
     bool static_wanted_ = false;
     bool static_casters_ = false;
+    bool static_tent_ = false;  // this frame's static layer is read with the tent
     bool dynamic_dirty_ = true; // the dynamic layer holds something other than "open"
     uint32_t dynamic_casters_ = 0;
     bool reported_bind_ = false; // one report per object is enough: both causes mean "no shadow map"

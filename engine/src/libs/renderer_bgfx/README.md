@@ -442,6 +442,14 @@ Lit draws and the towns' relit walls read both layers; surfaces that hold their 
 dynamic one, and only where a moving caster's shadow can reach (`shaded()`). The map is an array at stage 15. A sun at
 or below the horizon gives no shadows; indoors no sun map is made.
 
+The moving casters' layer is read with a 3x3 texel tent. The still layer takes the preset's filter, or the same tent
+where the game's data gives a sun penumbra (`shadows.json`, `render::SetEffectsSunPenumbra`) and the preset filters the
+layer (Высокая); the other presets and a game without the data keep their filter. The penumbra that data asks for
+(at most 3.1 cm in Caribbean Legend 2.0) stays below one texel at our map sizes, so no variable penumbra is drawn: a
+wider one is reported once and drawn as the tent. The file's other keys (map size, update interval in frames, temporal
+sampling) are not read: the preset sets the map size, the static layer is redrawn by the sun's step, and there is no
+temporal resolve to take a rotating pattern.
+
 ### Shadow casters (`shadow_casters.hpp`, `include/storm/render/shadow_casters.hpp`)
 
 What casts is decided by the lights, not by the camera. The lights publish the frame's shadow volumes (the sun's two

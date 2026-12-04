@@ -29,7 +29,8 @@ struct EnvironmentData
 {
     scene_data::TimeOfDay time_of_day;
     std::optional<scene_data::Atmosphere> atmosphere;
-    std::optional<scene_data::ToneMapping> camera; // aces.json: the camera where the time of day does not grade
+    std::optional<scene_data::ToneMapping> camera;     // aces.json: the camera where the time of day does not grade
+    std::optional<scene_data::SunShadows> sun_shadows; // shadows.json; none: the game has no file
     std::vector<PlacePreset> places;
     std::map<std::string, environment::Hours, std::less<>> rain; // by file name without .json, lower case
 

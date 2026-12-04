@@ -92,6 +92,7 @@ bool Shadows::Begin(const Settings &settings, const SunFrame &frame)
         return false;
     active_ = true;
     static_wanted_ = frame.redraw_static || !static_valid_;
+    static_tent_ = frame.tent_edges && SunShadowBudgetFor(settings.shadows).static_taps > 1;
 
     const SunLayers &layers = frame.layers;
     const bgfx::Caps *caps = bgfx::getCaps();
@@ -195,7 +196,7 @@ void Shadows::Bind(const std::array<float, 16> &camera_view, const SunReceiver &
     params[2][1] = static_casters_ ? 1.0f : 0.0f;
     params[2][2] = receiver.dynamic_reaches ? 1.0f : 0.0f;
     // A ground receiver is not in the dynamic layer: its tap needs only the depth format's own step (D16, x4).
-    params[3] = {receiver.shade, 4.0f / 65535.0f, receiver.ground ? 1.0f : 0.0f, 0.0f};
+    params[3] = {receiver.shade, 4.0f / 65535.0f, receiver.ground ? 1.0f : 0.0f, static_tent_ ? 1.0f : 0.0f};
     bgfx::setUniform(u_matrix_, view_to_shadow_.data());
     bgfx::setUniform(u_params_, params.data(), 4);
     bgfx::setTexture(kShadowMapStage, s_map_, map_);

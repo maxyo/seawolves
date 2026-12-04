@@ -156,6 +156,13 @@ bool SunShadows::prepare(shim::Device &device, const std::array<float, 16> &view
     frame.origin = {origin[0], origin[1], origin[2]};
     frame.strength = strength;
     frame.redraw_static = step.redraw != fx::SunLayerTracker::Redraw::None;
+    frame.tent_edges = penumbra_.has_value();
+    // The tent's edge is as wide as one texel's penumbra; a wider one the game asks for is not drawn.
+    if (penumbra_ && *penumbra_ > layers_.static_texel && render::Once(reported_penumbra_))
+        render::Log().error(
+            "effects: sun shadows: the game's penumbra {:.3f} m is wider than a sun map texel ({:.3f} m) "
+            "and is drawn as the texel's",
+            *penumbra_, layers_.static_texel);
     active_ = shadows_.Begin(settings_, frame);
     if (!active_)
     {

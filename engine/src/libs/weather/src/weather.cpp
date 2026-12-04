@@ -49,6 +49,9 @@ bool WEATHER::Init()
     data_ = storm::weather::GameEnvironment();
     if (data_)
         sky_ = core.CreateEntity("Sky");
+    storm::render::SetEffectsSunPenumbra(data_ && data_->sun_shadows
+                                             ? std::optional(data_->sun_shadows->WidestPenumbra())
+                                             : std::nullopt);
     // Here, behind the location's loading screen: the sky makes its own layers for a game without cloud files.
     LoadClouds();
     return true;

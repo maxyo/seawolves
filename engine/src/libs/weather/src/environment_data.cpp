@@ -89,6 +89,7 @@ std::unique_ptr<EnvironmentData> Load()
     constexpr const char *kTimeOfDay = "resource\\ini\\time_of_day.json";
     constexpr const char *kAtmosphere = "resource\\ini\\atmosphere.json";
     constexpr const char *kCamera = "resource\\ini\\aces.json";
+    constexpr const char *kShadows = "resource\\ini\\shadows.json";
     if (!fio->_FileOrDirectoryExists(kTimeOfDay))
         return nullptr;
     const auto started = std::chrono::steady_clock::now();
@@ -120,6 +121,16 @@ std::unique_ptr<EnvironmentData> Load()
     }
     else
         spdlog::error("environment: {} cannot be read: no camera grade where the time of day does not grade", kCamera);
+    if (fio->_FileOrDirectoryExists(kShadows))
+    {
+        const std::optional<std::string> text = Read(kShadows);
+        scene_data::Report shadows_report;
+        scene_data::SunShadows shadows = scene_data::ParseSunShadows(text.value_or(""), shadows_report);
+        if (!text)
+            spdlog::error("environment: {} cannot be read: the sun shadows keep the preset's edges", kShadows);
+        else if (Reported(kShadows, shadows_report))
+            data->sun_shadows = shadows;
+    }
     LoadPresets(*data, "resource\\lighting");
     LoadPresets(*data, "resource\\lighting\\worldmap"); // the world map's (the location WorldMap)
     LoadPresets(*data, "resource\\weather");

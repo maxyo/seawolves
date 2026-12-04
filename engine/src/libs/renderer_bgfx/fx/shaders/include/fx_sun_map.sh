@@ -12,7 +12,8 @@ uniform mat4 u_fxShadowMtx; // view space -> the static layer's uv and depth
 // [2] x: the dynamic layer's normal offset, y: the static layer holds casters, z: a moving caster's shadow can
 //     reach this draw, w: facing scale (the light-space depth of a unit normal times it: 1 facing the sun)
 // [3] ground receivers. x: the surface's light without the sun over its light with it, y: depth step of the dynamic
-//     layer, z: 1 = this draw is a ground receiver (baked variants), w: unused
+//     layer, z: 1 = this draw is a ground receiver (baked variants); w: 1 = the static layer takes fxSunTent too (the
+//     game's data asks for filtered edges)
 uniform vec4 u_fxShadow[4];
 
 // Shadows fade out over the last tenth of the dynamic layer's square (the shadowed region) and of the depth range.
@@ -22,10 +23,10 @@ float fxSunInside(vec2 uvDynamic, float depth)
     return clamp((1.0 - max(max(edge.x, edge.y), depth)) * 10.0, 0.0, 1.0);
 }
 
-// The moving casters' layer at `uv`, `depth`: 1 = lit. A 3x3 texel tent of depth comparisons from four hardware-filtered
-// taps, weighted so their bilinear footprints add up to the tent: its edge runs over two texels without stair steps (one
-// tap's edge spans one texel and shows the texels' squares along a character's or a ship's outline).
-float fxSunDynamic(vec2 uv, float depth)
+// A layer at `uv`, `depth`: 1 = lit. A 3x3 texel tent of depth comparisons from four hardware-filtered taps, weighted
+// so their bilinear footprints add up to the tent: its edge runs over two texels without stair steps (one tap's edge
+// spans one texel and shows the texels' squares along a character's or a ship's outline).
+float fxSunTent(vec2 uv, float layer, float depth)
 {
     float texel = u_fxShadow[0].x; // both layers have the same size
     vec2 t = uv / texel + vec2_splat(0.5);
@@ -36,10 +37,10 @@ float fxSunDynamic(vec2 uv, float depth)
     vec2 w1 = vec2_splat(1.0) + 2.0 * s;
     vec2 o0 = ((vec2_splat(2.0) - s) / w0 - vec2_splat(1.0)) * texel;
     vec2 o1 = (s / w1 + vec2_splat(1.0)) * texel;
-    float lit = w0.x * w0.y * shadow2DArray(s_fxShadowMap, vec4(base + vec2(o0.x, o0.y), 1.0, depth));
-    lit += w1.x * w0.y * shadow2DArray(s_fxShadowMap, vec4(base + vec2(o1.x, o0.y), 1.0, depth));
-    lit += w0.x * w1.y * shadow2DArray(s_fxShadowMap, vec4(base + vec2(o0.x, o1.y), 1.0, depth));
-    lit += w1.x * w1.y * shadow2DArray(s_fxShadowMap, vec4(base + vec2(o1.x, o1.y), 1.0, depth));
+    float lit = w0.x * w0.y * shadow2DArray(s_fxShadowMap, vec4(base + vec2(o0.x, o0.y), layer, depth));
+    lit += w1.x * w0.y * shadow2DArray(s_fxShadowMap, vec4(base + vec2(o1.x, o0.y), layer, depth));
+    lit += w0.x * w1.y * shadow2DArray(s_fxShadowMap, vec4(base + vec2(o0.x, o1.y), layer, depth));
+    lit += w1.x * w1.y * shadow2DArray(s_fxShadowMap, vec4(base + vec2(o1.x, o1.y), layer, depth));
     return lit * (1.0 / 16.0);
 }
 
@@ -56,7 +57,7 @@ float fxSunGround(vec3 c, float facing)
     float reach = fxSunInside(uvDynamic, c.z) * u_fxShadow[0].y * facing;
     if (reach <= 0.0)
         return 1.0;
-    float dark = 1.0 - fxSunDynamic(uvDynamic, c.z - u_fxShadow[3].y);
+    float dark = 1.0 - fxSunTent(uvDynamic, 1.0, c.z - u_fxShadow[3].y);
     dark *= reach;
     return 1.0 - dark * (1.0 - u_fxShadow[3].x);
 }

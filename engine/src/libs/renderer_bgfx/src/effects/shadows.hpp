@@ -14,6 +14,7 @@
 
 #include <array>
 #include <functional>
+#include <optional>
 #include <string>
 #include <vector>
 #include <cstdint>
@@ -45,6 +46,12 @@ class SunShadows
         sun_dir_ = sun_dir;
         sun_present_ = present;
         hour_strength_ = std::clamp(strength, 0.0f, 1.0f);
+    }
+    // The game's widest penumbra (render::SetEffectsSunPenumbra); none: the preset's edges on the still layer.
+    void set_penumbra(std::optional<float> widest)
+    {
+        penumbra_ = widest;
+        reported_penumbra_ = false;
     }
     // The place's still, collidable geometry (render::SetEffectsLocationGeometry, outdoors): it casts into the
     // static layer in tiles, with the holes its textures' alpha cuts (effects/casters.hpp). Empty: none (indoors, at
@@ -153,6 +160,8 @@ class SunShadows
     glm::vec3 origin_{};
     bool sun_present_ = false;
     float hour_strength_ = 1.0f;
+    std::optional<float> penumbra_;
+    bool reported_penumbra_ = false;
     float strength() const
     {
         return fx::SunShadowStrength(sun_dir_[1]) * hour_strength_;

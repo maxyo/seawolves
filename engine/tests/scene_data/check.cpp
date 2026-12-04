@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -670,6 +671,12 @@ TEST_CASE("scene data of an installed game", "[.corpus]")
                 presets += int(kind.size());
             record("texture library", entry.path(), report, presets);
         }
+        else if (name == "shadows.json")
+        {
+            Report report;
+            ParseSunShadows(read(entry.path()), report);
+            record("sun shadows", entry.path(), report, 1);
+        }
         else if (name == "aces.json")
         {
             Report report;
@@ -740,6 +747,31 @@ TEST_CASE("grass cover")
     const GrassCover bad = ParseGrassCover(R"({"enabled": true, "far_density": 1.5, "start": -1})", wrong);
     CHECK(wrong.errors.size() == 2);
     CHECK((bad.far_density == 1.0f && bad.start == 0.0f));
+}
+
+TEST_CASE("sun shadows: the penumbra's numbers in the game's ranges, others refused")
+{
+    Report report;
+    const SunShadows shadows = ParseSunShadows(
+        R"({"angular_diameter": 1.8, "blocker_distance": 2.0, "filter": 1, "penumbra_limit": 1.0, "resolution": 2048})",
+        report);
+    CHECK(report.errors.empty());
+    CHECK(contains(report.unknown_keys, "$.resolution"));
+    // tan(0.9 degrees) x 2 m, under the 1 m limit.
+    CHECK(std::fabs(shadows.WidestPenumbra() - 0.031418f) < 1e-5f);
+    // The limit caps a far caster's: tan(2.5 degrees) x 200 m = 8.7 m.
+    Report far;
+    CHECK(ParseSunShadows(R"({"angular_diameter": 5, "blocker_distance": 200, "penumbra_limit": 0.5})", far)
+              .WidestPenumbra() == 0.5f);
+
+    Report wrong;
+    const SunShadows bad =
+        ParseSunShadows(R"({"angular_diameter": 6, "blocker_distance": 0.5, "penumbra_limit": "wide"})", wrong);
+    CHECK(wrong.errors.size() == 3);
+    CHECK((bad.angular_diameter == 1.0f && bad.blocker_distance == 50.0f && bad.penumbra_limit == 0.75f));
+    Report broken;
+    ParseSunShadows(R"({"angular_diameter": 1.8,)", broken);
+    CHECK_FALSE(broken.ok());
 }
 
 TEST_CASE("texture library: each kind's presets and maps, other sections left alone")

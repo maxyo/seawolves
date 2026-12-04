@@ -7,6 +7,7 @@
 //  textured_clouds}
 //  * when a model's LOD objects draw      INI/mesh_lod_profiles.json         {profiles: {<name>: ...}}
 //  * the game's own FFT sea               INI/FFTSettings.json               {simulation, fft_wind_speed, ...}
+//  * the sun shadows' penumbra            INI/shadows.json                   {angular_diameter, blocker_distance, ...}
 //  * texture sets (grass, sails, blood)   texture_library.json               {grass_preset, sail_preset, ...}
 //  * a place's surf                       <folder>_surf.json                 {version, profile, strokes}
 //  * an interior's lighting volumes        <folder>_interior_lighting.json    {version, volumes}
@@ -179,6 +180,22 @@ struct GrassCover
 };
 
 GrassCover ParseGrassCover(std::string_view json, Report &report);
+
+// ---- sun shadows --------------------------------------------------------------------------------
+
+// Resource/INI/shadows.json: the sun's penumbra, as wide as its disc (`angular_diameter`, degrees) makes it over the
+// distance from the caster (at most `blocker_distance` metres counted), and never wider than `penumbra_limit` metres.
+// The defaults and the accepted ranges are the game's.
+struct SunShadows
+{
+    float angular_diameter = 1.0f;
+    float blocker_distance = 50.0f;
+    float penumbra_limit = 0.75f;
+    // The widest penumbra the file asks for (its radius, metres).
+    float WidestPenumbra() const;
+};
+
+SunShadows ParseSunShadows(std::string_view json, Report &report);
 
 // ---- texture library --------------------------------------------------------------------------
 

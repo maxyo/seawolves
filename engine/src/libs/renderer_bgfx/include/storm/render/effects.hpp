@@ -143,6 +143,11 @@ std::array<float, 4> ScenePeriods();
 // them; a frame without the call has no glare.
 void SetEffectsSunGlare(float glare, float ghosts);
 
+// The widest sun penumbra the game's data asks for (radius, metres: scene_data::SunShadows); none: the game has no
+// such data. With it the preset with filtered sun shadows gives the place's still geometry the tent edge of the moving
+// casters (renderer_bgfx README, "Sun shadows").
+void SetEffectsSunPenumbra(std::optional<float> widest);
+
 // The technique block CTechnique executes (lower case), nullptr when its passes are closed. The per-pixel lighting
 // picks the material from it (characters, sails, ...).
 void SetEffectsTechnique(const char *name);
