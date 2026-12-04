@@ -19,24 +19,37 @@ std::array<glm::vec3, 3> InteriorBoxAxes(glm::vec3 degrees)
             glm::vec3{sx * sy * cz - sz * cy, cz * cx, sx * cy * cz + sz * sy}, glm::vec3{cx * sy, -sx, cx * cy}};
 }
 
-glm::vec3 InteriorBoxCoordinates(const InteriorLight &light, glm::vec3 p)
+glm::vec3 InteriorBoxCoordinates(const InteriorBox &box, glm::vec3 p)
 {
-    const glm::vec3 d = p - light.center;
-    return {glm::dot(light.axes[0], d) / light.size.x + 0.5f, glm::dot(light.axes[1], d) / light.size.y + 0.5f,
-            glm::dot(light.axes[2], d) / light.size.z + 0.5f};
+    const glm::vec3 d = p - box.center;
+    return {glm::dot(box.axes[0], d) / box.size.x + 0.5f, glm::dot(box.axes[1], d) / box.size.y + 0.5f,
+            glm::dot(box.axes[2], d) / box.size.z + 0.5f};
 }
 
-float InteriorCoverage(const InteriorLight &light, glm::vec3 p)
+float InteriorCoverage(const InteriorLight::Volume &volume, glm::vec3 p)
 {
-    const glm::vec3 box = InteriorBoxCoordinates(light, p);
+    const glm::vec3 box = InteriorBoxCoordinates(volume.box, p);
     if (glm::any(glm::lessThan(box, glm::vec3(0.0f))) || glm::any(glm::greaterThan(box, glm::vec3(1.0f))))
         return 0.0f;
-    const glm::vec3 depth = (0.5f - glm::abs(box - 0.5f)) * light.size;
+    const glm::vec3 depth = (0.5f - glm::abs(box - 0.5f)) * volume.box.size;
     const float inside = std::min({depth.x, depth.y, depth.z});
-    if (light.blend_distance <= 0.0f)
+    if (volume.blend_distance <= 0.0f)
         return 1.0f;
-    const float t = std::clamp(inside / light.blend_distance, 0.0f, 1.0f);
+    const float t = std::clamp(inside / volume.blend_distance, 0.0f, 1.0f);
     return t * t * (3.0f - 2.0f * t);
+}
+
+float InteriorExposureEv(const InteriorLight &light, glm::vec3 eye)
+{
+    float sum = 0.0f, weights = 0.0f, coverage = 0.0f;
+    for (const InteriorLight::Volume &volume : light.volumes)
+    {
+        const float w = InteriorCoverage(volume, eye);
+        sum += w * volume.exposure_ev;
+        weights += w;
+        coverage = std::max(coverage, w);
+    }
+    return weights > 0.0f ? sum / weights * coverage : 0.0f;
 }
 
 std::vector<float> BuildInteriorLight(const InteriorLight &light, const std::array<float, 4> &shares)

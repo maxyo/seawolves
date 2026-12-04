@@ -2463,11 +2463,21 @@ void CheckInteriorLight()
     const auto axes = InteriorBoxAxes({0.0f, 90.0f, 0.0f});
     CHECK(Near(axes[0].z, -1.0f, 1e-6f) && Near(axes[2].x, 1.0f, 1e-6f) && Near(axes[1].y, 1.0f, 1e-6f));
     InteriorLight light;
-    light.size = {4.0f, 2.0f, 2.0f};
-    light.blend_distance = 0.5f;
-    CHECK(InteriorCoverage(light, {0.0f, 0.0f, 0.0f}) == 1.0f);
-    CHECK(InteriorCoverage(light, {1.75f, 0.0f, 0.0f}) == 0.5f);
-    CHECK(InteriorCoverage(light, {2.1f, 0.0f, 0.0f}) == 0.0f);
+    InteriorLight::Volume &volume = light.volumes.emplace_back();
+    volume.box.size = {4.0f, 2.0f, 2.0f};
+    volume.blend_distance = 0.5f;
+    CHECK(InteriorCoverage(volume, {0.0f, 0.0f, 0.0f}) == 1.0f);
+    CHECK(InteriorCoverage(volume, {1.75f, 0.0f, 0.0f}) == 0.5f);
+    CHECK(InteriorCoverage(volume, {2.1f, 0.0f, 0.0f}) == 0.0f);
+    // The camera's exposure in two overlapping volumes: their EVs mixed by their fades, times the strongest fade.
+    volume.exposure_ev = 1.0f;
+    InteriorLight::Volume second = volume;
+    second.box.center = {1.0f, 0.0f, 0.0f};
+    second.exposure_ev = 0.0f;
+    light.volumes.push_back(second);
+    CHECK(Near(InteriorExposureEv(light, {0.0f, 0.0f, 0.0f}), 0.5f, 1e-6f));         // both full: the mean
+    CHECK(Near(InteriorExposureEv(light, {1.75f, 0.0f, 0.0f}), 1.0f / 3.0f, 1e-6f)); // fades 0.5 and 1: 0.5 / 1.5
+    CHECK(InteriorExposureEv(light, {3.5f, 0.0f, 0.0f}) == 0.0f);
     light.dims = {2, 1, 1};
     light.strength = 2.0f;
     light.directionality = 0.5f;

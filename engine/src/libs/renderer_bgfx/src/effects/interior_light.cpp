@@ -44,7 +44,7 @@ void InteriorLight::set_periods(const std::array<float, 4> &shares)
 
 float InteriorLight::exposure_ev() const
 {
-    return light_ ? fx::InteriorCoverage(*light_, eye_) * light_->exposure_ev : 0.0f;
+    return light_ ? fx::InteriorExposureEv(*light_, eye_) : 0.0f;
 }
 
 void InteriorLight::upload()
@@ -67,8 +67,9 @@ void InteriorLight::upload()
         return;
     }
     std::vector<float> texels = fx::BuildInteriorLight(v, shares_);
-    // No baked period in this hour's mix (or no probes): one probe that is not valid, so the volume still recolours
-    // the ambient and adds nothing.
+    const bool texels_baked = !texels.empty();
+    // No baked period in this hour's mix (or no probes): one probe that is not valid at the unit, which no volume
+    // samples; the volumes still recolour the ambient.
     const std::array<int, 3> dims = texels.empty() ? std::array<int, 3>{1, 1, 1} : v.dims;
     if (texels.empty())
         texels.assign(16, 0.0f);
@@ -78,20 +79,26 @@ void InteriorLight::upload()
                                  static_cast<uint16_t>(4 * dims[2]), false, bgfx::TextureFormat::RGBA16F,
                                  BGFX_SAMPLER_UVW_CLAMP,
                                  bgfx::copy(half.data(), static_cast<uint32_t>(half.size() * sizeof(uint16_t))));
-    for (int a = 0; a < 3; ++a)
+    // The turn from the world into a box, 0..1 over its size: three rows from `row` on.
+    const auto box_rows = [this](size_t row, const fx::InteriorBox &box) {
+        for (int a = 0; a < 3; ++a)
+        {
+            const glm::vec3 axis = box.axes[a] / box.size[a];
+            uniforms_[row + a] = {axis.x, axis.y, axis.z, 0.5f - glm::dot(axis, box.center)};
+        }
+    };
+    for (size_t i = 0; i < v.volumes.size(); ++i)
     {
-        const glm::vec3 row = v.axes[a] / v.size[a];
-        uniforms_[a] = {row.x, row.y, row.z, 0.5f - glm::dot(row, v.center)};
+        const fx::InteriorLight::Volume &volume = v.volumes[i];
+        box_rows(kVolumes + 5 * i, volume.box);
+        const glm::vec3 fade = volume.blend_distance > 0.0f ? volume.box.size / volume.blend_distance : glm::vec3(1e6f);
+        uniforms_[kVolumes + 5 * i + 3] = {fade.x, fade.y, fade.z, float(v.volumes.size())};
+        const float luma = std::max(glm::dot(volume.tint, glm::vec3(0.2126f, 0.7152f, 0.0722f)), 1e-5f);
+        const glm::vec3 tint = volume.tint / luma * volume.tint_mix * volume.diffuse;
+        uniforms_[kVolumes + 5 * i + 4] = {tint.r, tint.g, tint.b, (1.0f - volume.tint_mix) * volume.diffuse};
     }
-    const glm::vec3 fade = v.blend_distance > 0.0f ? v.size / v.blend_distance : glm::vec3(1e6f);
-    uniforms_[3] = {fade.x, fade.y, fade.z, 1.0f};
-    const float luma = std::max(glm::dot(v.tint, glm::vec3(0.2126f, 0.7152f, 0.0722f)), 1e-5f);
-    const glm::vec3 tint = v.tint / luma * v.tint_mix * v.diffuse;
-    uniforms_[4] = {tint.r, tint.g, tint.b, (1.0f - v.tint_mix) * v.diffuse};
-    // The game samples the free space on the lit side: 0.45 of the smallest cell off the surface, at most 0.8 m.
-    const glm::vec3 spacing = v.size / glm::vec3(dims[0], dims[1], dims[2]);
-    const float cell = std::min({spacing.x, spacing.y, spacing.z});
-    uniforms_[5] = {float(dims[0]), float(dims[1]), float(dims[2]), std::min(0.45f * cell, 0.8f)};
+    box_rows(0, v.grid);
+    uniforms_[3] = {float(dims[0]), float(dims[1]), float(dims[2]), float(texels_baked ? v.baked : -1)};
 }
 
 bool InteriorLight::bind()
@@ -109,9 +116,13 @@ bool InteriorLight::bind()
         bgfx::setUniform(u_interior_, off.data(), kRows);
         return false;
     }
+    // The windows take the rows the volumes leave.
+    const size_t first = kVolumes + 5 * light_->volumes.size();
+    const int room = static_cast<int>((kRows - first) / 4);
     const std::vector<std::array<float, 4>> windows =
-        fx::PackInteriorWindows(*light_, eye_, daylight_, window_sky_, most_windows_);
-    std::copy(windows.begin(), windows.end(), uniforms_.begin() + 6);
+        fx::PackInteriorWindows(*light_, eye_, daylight_, window_sky_, std::min(most_windows_, room));
+    uniforms_[4] = windows.front();
+    std::copy(windows.begin() + 1, windows.end(), uniforms_.begin() + static_cast<std::ptrdiff_t>(first));
     bgfx::setUniform(u_interior_, uniforms_.data(), kRows);
     bgfx::setTexture(fx::kRoomLightStage, s_room_, map_, BGFX_SAMPLER_UVW_CLAMP);
     return true;

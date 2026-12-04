@@ -1,6 +1,6 @@
 // A game's interior light (Caribbean Legend: <folder>_interior_lighting.json and .irradiance beside an interior's
-// models; scene_data's InteriorLighting and InteriorIrradiance): one lighting volume, an oriented box in which the
-// ambient is recoloured and the light baked into a grid of probes per period of the day is added
+// models; scene_data's InteriorLighting and InteriorIrradiance): lighting volumes, oriented boxes in which the
+// ambient is recoloured, and the light baked into a grid of probes per period of the day, added inside its volume
 // (shaders/include/ff_interior.sh; renderer_bgfx/README.md, "Lamps").
 #pragma once
 
@@ -16,6 +16,17 @@
 namespace storm::fx
 {
 
+// An oriented box: centre, size and the world directions of its axes (InteriorBoxAxes).
+struct InteriorBox
+{
+    glm::vec3 center{0.0f}, size{1.0f};
+    std::array<glm::vec3, 3> axes{glm::vec3{1, 0, 0}, glm::vec3{0, 1, 0}, glm::vec3{0, 0, 1}};
+};
+
+// The most lighting volumes a place draws: Caribbean Legend 2.0's 194 interior light files have one each, but for the
+// passage behind a shore with four.
+inline constexpr int kInteriorVolumes = 4;
+
 struct InteriorLight
 {
     struct Probe
@@ -24,17 +35,24 @@ struct InteriorLight
         std::array<glm::vec3, 3> l1{}; // e(n) = dc + n.x l1[0] + n.y l1[1] + n.z l1[2], world axes
         bool valid = false;
     };
-    // The box: centre, size and world directions of its axes (InteriorBoxAxes).
-    glm::vec3 center{0.0f}, size{1.0f};
-    std::array<glm::vec3, 3> axes{glm::vec3{1, 0, 0}, glm::vec3{0, 1, 0}, glm::vec3{0, 0, 1}};
-    std::array<int, 3> dims{};                 // probes along the axes
+    // A volume recolours the ambient inside it: its luminance times tint / luminance(tint) times tint_mix plus itself
+    // times 1 - tint_mix, all times diffuse, faded in over blend_distance metres from the box's faces. Where volumes
+    // overlap their recolourings are mixed by their fades, and the strongest fade applies the mix.
+    struct Volume
+    {
+        InteriorBox box;
+        float blend_distance = 0.5f, diffuse = 0.25f, tint_mix = 0.0f;
+        glm::vec3 tint{1.0f, 0.84f, 0.68f};
+        float exposure_ev = 0.75f; // added to the camera's exposure while the camera is inside, by its fade there
+    };
+    std::vector<Volume> volumes; // at most kInteriorVolumes
+    // The baked light: probes laid over the grid's own box (where the bake put them, which need not be its volume's
+    // box), added inside the volume `baked` (an index of volumes; -1: none) by that volume's fade.
+    int baked = -1;
+    InteriorBox grid;
+    std::array<int, 3> dims{};                 // probes along the grid's axes
     std::array<std::vector<Probe>, 4> periods; // dawn, day, sunset, night; x fastest; empty: not baked
     float strength = 1.0f, saturation = 1.0f, directionality = 1.0f;
-    // The ambient inside: its luminance times tint / luminance(tint) times tint_mix plus itself times 1 - tint_mix,
-    // all times diffuse, faded in over blend_distance metres from the box's faces.
-    float blend_distance = 0.5f, diffuse = 0.25f, tint_mix = 0.0f;
-    glm::vec3 tint{1.0f, 0.84f, 0.68f};
-    float exposure_ev = 0.75f; // added to the camera's exposure while the camera is inside, by its fade there
     // The windows the daylight comes in through (InteriorWindows) and their light by day and by night: `intensity`
     // times the share of the hemisphere the window takes up at a surface, out to `reach` metres from the window.
     struct Window
@@ -76,9 +94,11 @@ std::vector<std::array<float, 4>> PackInteriorWindows(const InteriorLight &light
 std::array<glm::vec3, 3> InteriorBoxAxes(glm::vec3 degrees);
 
 // The box's coordinates of `p`, 0..1 over its size along each axis.
-glm::vec3 InteriorBoxCoordinates(const InteriorLight &light, glm::vec3 p);
+glm::vec3 InteriorBoxCoordinates(const InteriorBox &box, glm::vec3 p);
 // 0 outside the box .. 1 at blend_distance inside its faces and further (smoothstep), as the game fades a volume in.
-float InteriorCoverage(const InteriorLight &light, glm::vec3 p);
+float InteriorCoverage(const InteriorLight::Volume &volume, glm::vec3 p);
+// The EV the volumes add to the camera's exposure at `eye`: their exposure_ev mixed as their recolourings are.
+float InteriorExposureEv(const InteriorLight &light, glm::vec3 eye);
 
 // The probes of the hour, `shares` of each period (they sum to 1), as the room light's texture: a dims x by y by
 // 4 * z image of RGBA floats, four slabs along z (the dc, then the first band along world x, y and z), each times the

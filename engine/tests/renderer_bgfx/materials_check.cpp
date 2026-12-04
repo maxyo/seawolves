@@ -1251,12 +1251,13 @@ struct WindowRoom
     std::vector<std::array<float, 2>> uvs;
     explicit WindowRoom(bool facing, float intensity)
     {
-        light.center = {0.0f, 0.0f, 5.0f};
-        light.size = {12.0f, 12.0f, 12.0f};
-        light.blend_distance = 0.5f;
-        light.diffuse = 0.0f;
+        fx::InteriorLight::Volume &volume = light.volumes.emplace_back();
+        volume.box.center = {0.0f, 0.0f, 5.0f};
+        volume.box.size = {12.0f, 12.0f, 12.0f};
+        volume.blend_distance = 0.5f;
+        volume.diffuse = 0.0f;
+        volume.exposure_ev = 0.0f;
         light.dims = {1, 1, 1};
-        light.exposure_ev = 0.0f;
         fx::InteriorLight::Window w;
         w.corners = {glm::vec3(-2.0f, 2.5f, 3.5f), glm::vec3(-1.0f, 2.5f, 3.5f), glm::vec3(-1.0f, 2.5f, 4.5f),
                      glm::vec3(-2.0f, 2.5f, 4.5f)};
@@ -1355,6 +1356,69 @@ TEST_CASE("an interior's window lights the wall by its share of the hemisphere, 
     CHECK(near.b / std::max(near.r, 1.0f) == Approx(2.0f).epsilon(0.15));
     // Facing away, it lights the other side, not the wall.
     CHECK(outside.luma() < 3.0f);
+}
+
+TEST_CASE("every lighting volume of an interior recolours its part, and the probes lie over their own box")
+{
+    Harness &h = harness();
+    h.Settle(2);
+    const uint32_t ambient = h.ambient;
+    const float sun = h.sun;
+    h.sun = 0.0f;
+    h.ambient = 0x808080;
+    // Two volumes side by side over the quad (x -2..0 and 0..2): the left one leaves the ambient red, the right one
+    // blue. The right one's probes, all green, lie over a box 0.5 m off its own (the bake was made before the volume
+    // moved), still over the right half.
+    WindowRoom room(true, 0.0f);
+    room.light.windows.clear();
+    room.light.volumes.clear();
+    const auto add = [&](float x, glm::vec3 tint) {
+        fx::InteriorLight::Volume &v = room.light.volumes.emplace_back();
+        v.box.center = {x, 0.0f, 5.0f};
+        v.box.size = {2.0f, 12.0f, 12.0f};
+        v.blend_distance = 0.01f;
+        v.diffuse = 1.0f;
+        v.tint_mix = 1.0f;
+        v.tint = tint;
+        v.exposure_ev = 0.0f;
+    };
+    add(-1.0f, {1.0f, 0.05f, 0.05f});
+    add(1.0f, {0.05f, 0.05f, 1.0f});
+    room.light.baked = 1;
+    room.light.grid.center = {1.0f, 0.5f, 5.0f};
+    room.light.grid.size = {2.0f, 12.0f, 12.0f};
+    room.light.dims = {1, 1, 1};
+    for (auto &period : room.light.periods)
+        period = {fx::InteriorLight::Probe{{0.0f, 8.0f, 0.0f}, {}, true}};
+    const render::EffectsSurfaceMaterial plain{};
+    const auto render_room = [&](std::array<uint32_t, 2> columns) {
+        room.Set();
+        h.columns = columns;
+        for (int frame = 0; frame < 4; ++frame)
+            h.Render(&plain);
+        return h.Render(&plain);
+    };
+    const Mean left = render_room({kSize / 8, 3 * kSize / 8}), right = render_room({5 * kSize / 8, 7 * kSize / 8});
+    // Two probes along x over the box x 1..3, the one at x 1.5 dark, the one at 2.5 green: laid over the volume's box
+    // (x 0..2) instead, the green one would stand over the block x 0.5..1.5.
+    room.light.grid.center = {2.0f, 0.0f, 5.0f};
+    room.light.dims = {2, 1, 1};
+    for (auto &period : room.light.periods)
+        period = {fx::InteriorLight::Probe{{0.0f, 0.0f, 0.0f}, {}, true},
+                  fx::InteriorLight::Probe{{0.0f, 8.0f, 0.0f}, {}, true}};
+    const Mean shifted = render_room({5 * kSize / 8, 7 * kSize / 8});
+    h.columns = {kSize / 4, 3 * kSize / 4};
+    render::SetEffectsLocationGeometry({});
+    h.ambient = ambient;
+    h.sun = sun;
+    INFO("left " << left.r << "/" << left.g << "/" << left.b << ", right " << right.r << "/" << right.g << "/"
+                 << right.b);
+    CHECK(left.r > 2.0f * left.b);
+    CHECK(left.g < left.r);          // no probes on the left
+    CHECK(right.b > 2.0f * right.r); // the second volume is drawn
+    CHECK(right.g > 1.5f * right.b); // its probes, though their box is not the volume's
+    INFO("shifted " << shifted.r << "/" << shifted.g << "/" << shifted.b);
+    CHECK(shifted.g < 0.5f * right.g); // over their own box the green probe lies beyond the block
 }
 
 TEST_CASE("an object that blends into the ground takes the ground's colour at its foot and keeps its own above")

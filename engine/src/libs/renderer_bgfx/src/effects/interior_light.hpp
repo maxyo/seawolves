@@ -1,5 +1,5 @@
 // A game's interior light on the GPU (fx/interior_light.hpp; shaders/include/ff_interior.sh): the probes of the hour
-// as the room light at unit 8 of the interior families and the volume's uniforms, and the camera's exposure inside.
+// as the room light at unit 8 of the interior families and the volumes' uniforms, and the camera's exposure inside.
 #pragma once
 
 #include "storm/fx/interior_light.hpp"
@@ -36,7 +36,7 @@ class InteriorLight
     {
         eye_ = eye;
     }
-    // The EV the volume adds to the camera's exposure where the camera stands (0 outside, or without one).
+    // The EV the volumes add to the camera's exposure where the camera stands (0 outside, or without one).
     float exposure_ev() const;
     // A draw of an interior family: u_fxInterior and the probes at the room light's unit; false (u_fxInterior off,
     // the unit left to the caller) without the light or its texture.
@@ -52,7 +52,11 @@ class InteriorLight
     bool dirty_ = false, reported_ = false;
     bgfx::TextureHandle map_ = BGFX_INVALID_HANDLE;
     bgfx::UniformHandle s_room_ = BGFX_INVALID_HANDLE, u_interior_ = BGFX_INVALID_HANDLE;
-    static constexpr size_t kRows = 7 + 4 * fx::kInteriorWindows;
+    // u_fxInterior (ff_interior.sh): five rows of the probes and the windows' light, then five rows a volume and
+    // four a window. 42 rows: what the interior families leave of GLES 3.0's 224 vec4 (uniform_budget); one volume
+    // and eight windows fit, each further volume takes a window's place.
+    static constexpr size_t kVolumes = 5;
+    static constexpr size_t kRows = 42;
     std::array<std::array<float, 4>, kRows> uniforms_{};
 };
 

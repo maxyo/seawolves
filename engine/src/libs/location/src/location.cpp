@@ -131,7 +131,7 @@ std::optional<std::string> ReadGameFile(const std::string &file)
 }
 
 // The game's own interior light: <folder>_interior_lighting.json beside the models with the probes its
-// .irradiance baked for the volume (Caribbean Legend), and its windows from the locators of the group good_rays
+// .irradiance baked for its volumes (Caribbean Legend), and its windows from the locators of the group good_rays
 // (`rays`: name and position). Nullopt when the place has none or a file is malformed (said).
 std::optional<storm::fx::InteriorLight> LoadInteriorLight(std::string_view models_dir,
                                                          std::span<const std::pair<std::string, glm::vec3>> rays)
@@ -157,41 +157,60 @@ std::optional<storm::fx::InteriorLight> LoadInteriorLight(std::string_view model
         spdlog::error("location: {}: {}; no interior light", base, report.errors.front());
         return std::nullopt;
     }
-    const auto enabled = std::ranges::find(lighting.volumes, true, &sd::InteriorLightingVolume::enabled);
-    if (enabled == lighting.volumes.end())
-        return std::nullopt;
-    if (std::ranges::count(lighting.volumes, true, &sd::InteriorLightingVolume::enabled) > 1)
-        spdlog::error("location: {}: more than one lighting volume; only the first ({}) is drawn", base, enabled->id);
-    const sd::InteriorLightingVolume &volume = *enabled;
     storm::fx::InteriorLight out;
-    out.center = {volume.position[0], volume.position[1], volume.position[2]};
-    out.size = {volume.size[0], volume.size[1], volume.size[2]};
-    out.axes = storm::fx::InteriorBoxAxes({volume.rotation[0], volume.rotation[1], volume.rotation[2]});
-    out.strength = volume.gi_strength;
-    out.saturation = volume.gi_saturation;
-    out.directionality = volume.gi_directionality;
-    out.blend_distance = volume.blend_distance;
-    out.diffuse = volume.diffuse;
-    out.tint_mix = volume.tint_mix;
-    out.tint = {volume.tint[0], volume.tint[1], volume.tint[2]};
-    out.exposure_ev = volume.exposure_ev;
-    // The probes are laid over the grid's own box, which the bake took from the volume.
-    for (const sd::IrradianceGrid &grid : grids.grids)
+    std::vector<std::string_view> ids;
+    for (const sd::InteriorLightingVolume &volume : lighting.volumes)
     {
-        if (grid.volume != volume.id)
+        if (!volume.enabled)
             continue;
-        const glm::vec3 center{grid.position[0], grid.position[1], grid.position[2]};
-        const glm::vec3 size{grid.size[0], grid.size[1], grid.size[2]};
-        const auto axes = storm::fx::InteriorBoxAxes({grid.rotation[0], grid.rotation[1], grid.rotation[2]});
-        if (glm::distance(center, out.center) > 0.01f || glm::distance(size, out.size) > 0.01f ||
-            (out.dims[0] && grid.dims != out.dims))
+        if (out.volumes.size() == storm::fx::kInteriorVolumes)
         {
-            spdlog::error("location: {}: the baked grid of {} (period {}) is not its volume's box: left out", base,
-                          grid.volume, grid.period);
+            spdlog::error("location: {}: more than {} lighting volumes; {} is left out", base,
+                          storm::fx::kInteriorVolumes, volume.id);
             continue;
         }
-        out.axes = axes;
-        out.dims = grid.dims;
+        storm::fx::InteriorLight::Volume &v = out.volumes.emplace_back();
+        v.box.center = {volume.position[0], volume.position[1], volume.position[2]};
+        v.box.size = {volume.size[0], volume.size[1], volume.size[2]};
+        v.box.axes = storm::fx::InteriorBoxAxes({volume.rotation[0], volume.rotation[1], volume.rotation[2]});
+        v.blend_distance = volume.blend_distance;
+        v.diffuse = volume.diffuse;
+        v.tint_mix = volume.tint_mix;
+        v.tint = {volume.tint[0], volume.tint[1], volume.tint[2]};
+        v.exposure_ev = volume.exposure_ev;
+        ids.push_back(volume.id);
+    }
+    if (out.volumes.empty())
+        return std::nullopt;
+    // The probes lie where the bake put them: over the grid's own box, which the volume may have left since.
+    for (const sd::IrradianceGrid &grid : grids.grids)
+    {
+        const auto volume = std::ranges::find(ids, grid.volume);
+        if (volume == ids.end())
+            continue;
+        const int index = static_cast<int>(volume - ids.begin());
+        if (out.baked < 0)
+        {
+            out.baked = index;
+            out.grid.center = {grid.position[0], grid.position[1], grid.position[2]};
+            out.grid.size = {grid.size[0], grid.size[1], grid.size[2]};
+            out.grid.axes = storm::fx::InteriorBoxAxes({grid.rotation[0], grid.rotation[1], grid.rotation[2]});
+            out.dims = grid.dims;
+            const sd::InteriorLightingVolume &settings =
+                *std::ranges::find(lighting.volumes, grid.volume, &sd::InteriorLightingVolume::id);
+            out.strength = settings.gi_strength;
+            out.saturation = settings.gi_saturation;
+            out.directionality = settings.gi_directionality;
+        }
+        const glm::vec3 center{grid.position[0], grid.position[1], grid.position[2]};
+        const glm::vec3 size{grid.size[0], grid.size[1], grid.size[2]};
+        if (index != out.baked || grid.dims != out.dims || glm::distance(center, out.grid.center) > 0.01f ||
+            glm::distance(size, out.grid.size) > 0.01f)
+        {
+            spdlog::error("location: {}: the baked grid of {} (period {}) is not the place's one baked grid: left out",
+                          base, grid.volume, grid.period);
+            continue;
+        }
         auto &probes = out.periods[size_t(grid.period)];
         probes.clear();
         for (const sd::IrradianceProbe &p : grid.probes)
@@ -210,8 +229,8 @@ std::optional<storm::fx::InteriorLight> LoadInteriorLight(std::string_view model
         out.window_day = {lighting.windows.day_intensity, lighting.windows.day_reach};
         out.window_night = {lighting.windows.night_intensity, lighting.windows.night_reach};
     }
-    spdlog::info("location: interior light of {} ({} x {} x {} probes, {} windows)", base, out.dims[0], out.dims[1],
-                 out.dims[2], out.windows.size());
+    spdlog::info("location: interior light of {} ({} volumes, {} x {} x {} probes, {} windows)", base,
+                 out.volumes.size(), out.dims[0], out.dims[1], out.dims[2], out.windows.size());
     return out;
 }
 } // namespace

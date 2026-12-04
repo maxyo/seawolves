@@ -29,6 +29,8 @@
   джунгли за развилкой и кроны вдали стоят в тени полога, а не на ярком солнце.
 - Caribbean Legend: в каюте «Мементо» снова висит её убранство (скелеты-музыканты, маска, ловец снов, череп и шлем).
 - Если запуск на Vulkan уронил игру, телефон помнит это и после «Очистить кэш» и не падает второй раз.
+- Caribbean Legend: внутреннее освещение прохода за бухтой (несколько объёмов света) и Санта-Каталины (запечённый свет,
+  сдвинутый относительно своего объёма) рисуется полностью, как задано в данных игры.
 
 **English**
 
@@ -58,6 +60,8 @@
 - Caribbean Legend: the Memento's cabin shows its decor again (the skeleton musicians, the mask, the dreamcatcher, the
   skull and the helmet).
 - A Vulkan start that crashed the game is remembered after "Clear cache" too, so it does not crash a second time.
+- Caribbean Legend: the interior light of the passage behind a shore (several lighting volumes) and of Santa Catalina
+  (baked light laid off its volume) is drawn whole, as the game's data gives it.
 
 ## 1.0.0-alpha.2 — 2026-12-01
 
