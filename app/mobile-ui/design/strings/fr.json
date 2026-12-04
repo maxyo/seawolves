@@ -501,6 +501,7 @@
   "launcher.stage.finishing": "Presque fini",
   "launcher.stage.deleting": "Suppression du jeu",
   "launcher.progress_of": "{1} % · {2} sur {3}",
+  "launcher.stage_percent": "{1} · {2} %",
   "launcher.files_count": "{1} fichiers",
   "launcher.use": "Installer",
   "launcher.root_unnamed": "Jeu",

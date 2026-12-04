@@ -501,6 +501,7 @@
   "launcher.stage.finishing": "Почти готово",
   "launcher.stage.deleting": "Удаляем игру",
   "launcher.progress_of": "{1}% · {2} из {3}",
+  "launcher.stage_percent": "{1} · {2}%",
   "launcher.files_count": "файлов: {1}",
   "launcher.use": "Установить",
   "launcher.root_unnamed": "Игра",

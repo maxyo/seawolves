@@ -122,7 +122,13 @@ public final class ImportService extends Service {
     private Notification progress(ImportCoordinator.Snapshot snapshot) {
         deleting = snapshot.stage == ResourceImporter.Stage.DELETING;
         String operation = words.get(deleting ? "launcher.title_setup" : "host.import_title");
-        // The stage as the title, the screen's numbers as the text: a collapsed notice shows both.
+        // The collapsed notice hides the text under a progress bar, so the percent is in the title
+        // too.
+        int permille =
+                snapshot.totalBytes > 0 && snapshot.bytes <= snapshot.totalBytes
+                        ? (int) (snapshot.bytes * 1000 / snapshot.totalBytes)
+                        : -1;
+        String percent = String.valueOf(permille / 10);
         String title;
         if (snapshot.cancelling) title = words.get("launcher.cancelling");
         else if (!snapshot.choices.isEmpty()) title = words.get("launcher.title_choose");
@@ -134,15 +140,12 @@ public final class ImportService extends Service {
                                     + (snapshot.stage == null
                                             ? "reading"
                                             : snapshot.stage.name().toLowerCase(Locale.ROOT)));
-        int permille =
-                snapshot.totalBytes > 0 && snapshot.bytes <= snapshot.totalBytes
-                        ? (int) (snapshot.bytes * 1000 / snapshot.totalBytes)
-                        : -1;
+        if (permille >= 0) title = words.format("launcher.stage_percent", title, percent);
         String text =
                 permille >= 0
                         ? words.format(
                                 "launcher.progress_of",
-                                String.valueOf(permille / 10),
+                                percent,
                                 DownloadWords.size(words, snapshot.bytes),
                                 DownloadWords.size(words, snapshot.totalBytes))
                         : snapshot.bytes > 0 ? DownloadWords.size(words, snapshot.bytes) : null;
