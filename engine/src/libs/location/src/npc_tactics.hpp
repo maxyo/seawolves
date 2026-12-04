@@ -66,6 +66,12 @@ std::optional<size_t> ChooseOrderTarget(std::span<const TargetCandidate> candida
                                         const OrderZone &zone, bool guard, TargetMemory &memory, float dltTime,
                                         const TacticalTuning &tuning);
 
+// A musketeer's target is not bound to the zone: a scan chooses among the enemies its musket reaches (`reachable`: in
+// fire range, first on the line of fire), in the same order; the target is kept between scans while it lives.
+std::optional<size_t> ChooseMusketTarget(std::span<const TargetCandidate> candidates, const glm::vec3 &self,
+                                         const std::function<bool(size_t)> &reachable, bool guard, TargetMemory &memory,
+                                         float dltTime, const TacticalTuning &tuning);
+
 // What the officer knows this frame.
 struct OrderSituation
 {

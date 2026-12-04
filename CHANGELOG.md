@@ -9,6 +9,8 @@
 - Исправлено: установка игры из папки с распакованной игрой прерывалась ошибкой, а восстановление сохранения сразу
   после запуска приложения отвергало исправный файл со словами «Этот файл — не сохранение игры».
 - Caribbean Legend: с мушкетом в руках герой стоит, бьёт, блокирует и уклоняется движениями мушкетёра, а не фехтовальщика.
+- Caribbean Legend: офицеры-мушкетёры стреляют по врагам и за пределами своей зоны охраны и продолжают стрелять после
+  первого выстрела.
 
 **English**
 
@@ -18,6 +20,7 @@
   the app started refused a sound file with "This file isn’t a game save."
 - Caribbean Legend: with the musket drawn the hero stands, strikes, blocks and dodges with the musketeer's moves, not the
   swordsman's.
+- Caribbean Legend: officers with muskets shoot at enemies outside their guard zone and keep firing after the first shot.
 
 ## 1.0.0-alpha.2 — 2026-12-01
 

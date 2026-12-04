@@ -646,8 +646,13 @@ bool NPCharacter::UpdateOfficerOrder(float dltTime)
                                   anchor && c->FightsAt(anchor), anchor && anchor->FightsAt(c)});
             enemies.push_back(c);
         }
-        const auto chosen = ChooseOrderTarget(candidates, curPos, ZoneOf(situation),
-                                              situation.order == OfficerOrder::guard, orderTarget, dltTime, tuning);
+        const bool guard = situation.order == OfficerOrder::guard;
+        const auto chosen =
+            musketerByCommand
+                ? ChooseMusketTarget(
+                      candidates, curPos, [&](size_t i) { return MusketReaches(enemies[i]); }, guard, orderTarget,
+                      dltTime, tuning)
+                : ChooseOrderTarget(candidates, curPos, ZoneOf(situation), guard, orderTarget, dltTime, tuning);
         if (chosen)
             target = enemies[*chosen];
         situation.hasTarget = target != nullptr;
@@ -705,6 +710,20 @@ bool NPCharacter::UpdateOfficerOrder(float dltTime)
     return true;
 }
 
+bool NPCharacter::MusketReaches(NPCharacter *c)
+{
+    const glm::vec3 d = c->curPos - curPos;
+    const float range = Tuning().fight.fireDist;
+    if (storm::math::lengthSquared(d) > range * range || d.x * d.x + d.z * d.z < 1e-8f)
+        return false;
+    const float facing = ay;
+    ay = std::atan2(d.x, d.z);
+    float kdst;
+    const bool first = FindGunTarget(kdst, CheckShotOnlyEnemyTest(), true) == c;
+    ay = facing;
+    return first;
+}
+
 // A musketeer's way passes nearer by a threat than another officer's.
 float NPCharacter::ThreatClearance()
 {
@@ -735,23 +754,26 @@ bool NPCharacter::UpdateMusketeerOrder(float dltTime, const storm::location::Ord
     const bool moving = returning || command.cmd == aicmd_gotopoint;
     const bool ownFree = fgtCurType == fgt_none || fgtCurType == fgt_block;
 
-    if (target && isFireEnable && IsGunLoad() && ownFree && fMusketerFireTime <= 0.0f &&
-        storm::math::lengthSquared(target->curPos - curPos) <= Tuning().fight.fireDist * Tuning().fight.fireDist &&
-        (!firingPosition || atFiringPosition) && !moving)
+    // On its way somewhere (back to the zone, away from an enemy, to a firing position) it stops to fire only when
+    // the target is already first on its line of fire. Aiming takes the whole frame.
+    float kdst;
+    const bool underWay = moving || (firingPosition && !atFiringPosition);
+    if (target && isFireEnable && IsGunLoad() && ownFree && fMusketerFireTime <= 0.0f && MusketReaches(target) &&
+        (!underWay || FindGunTarget(kdst, CheckShotOnlyEnemyTest(), true) == target))
     {
         const float dx = target->curPos.x - curPos.x;
         const float dz = target->curPos.z - curPos.z;
         CmdStay();
         Turn(dx, dz);
         orderLabel = "musketeer: aim at reachable priority target";
-        float kdst;
         if (std::sin(ay) * dx + std::cos(ay) * dz > std::hypot(dx, dz) * Tuning().fight.fireForwardAlignment &&
-            FindGunTarget(kdst, true) == target)
+            FindGunTarget(kdst, CheckShotOnlyEnemyTest(), true) == target)
         {
             Fire();
             fMusketerFireTime = Tuning().fight.fireCooldown;
             orderLabel = "musketeer: fire";
         }
+        return true;
     }
 
     // The enemies aimed at it within the retreat start share of its distance.

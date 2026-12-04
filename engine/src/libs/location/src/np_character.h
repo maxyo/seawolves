@@ -250,6 +250,8 @@ class NPCharacter : public AICharacter
     void ResetEscape();
     bool Dodging() const;
     float ThreatClearance();
+    // In fire range and first on the line of fire when turned to it
+    bool MusketReaches(NPCharacter *c);
     // A musketeer officer's fight
     float musketRetreatWait = 0.0f;
     float musketPositionWait = 0.0f;

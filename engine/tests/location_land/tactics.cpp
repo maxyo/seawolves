@@ -165,6 +165,23 @@ TEST_CASE("only enemies inside an active zone are chosen")
     CHECK(ChooseOrderTarget(c, {}, zone, true, memory, 0.0f, tuning) == 1);
 }
 
+TEST_CASE("a musketeer chooses among the enemies its musket reaches, in or out of the zone")
+{
+    std::vector<TargetCandidate> c = {{1, {3, 0, 0}}, {2, {15, 0, 0}, true}, {3, {9, 0, 0}}};
+    std::vector<bool> reach = {false, true, true};
+    const auto reachable = [&](size_t i) { return reach[i]; };
+    TargetMemory memory;
+    // The nearest is not on the line of fire; the one aiming at the musketeer goes first, far out of a 7 m zone
+    CHECK(ChooseMusketTarget(c, {}, reachable, true, memory, 0.0f, tuning) == 1);
+    // Out of reach between scans it stays the target; the next scan drops it
+    reach[1] = false;
+    CHECK(ChooseMusketTarget(c, {}, reachable, true, memory, 0.1f, tuning) == 1);
+    CHECK(ChooseMusketTarget(c, {}, reachable, true, memory, 0.15f, tuning) == 2);
+    reach = {false, false, false};
+    memory = {};
+    CHECK_FALSE(ChooseMusketTarget(c, {}, reachable, true, memory, 0.0f, tuning));
+}
+
 TEST_CASE("the target is kept between scans while it stays in the zone; a lost target is replaced at once")
 {
     OrderZone zone{{0, 0, 0}, 7.0f, 1.5f, true};

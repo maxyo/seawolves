@@ -55,9 +55,12 @@ bool InOrderZone(const OrderZone &zone, const glm::vec3 &position, float margin)
            PlaneDistanceSquared(position, zone.centre) <= reach * reach;
 }
 
-std::optional<size_t> ChooseOrderTarget(std::span<const TargetCandidate> candidates, const glm::vec3 &self,
-                                        const OrderZone &zone, bool guard, TargetMemory &memory, float dltTime,
-                                        const TacticalTuning &tuning)
+namespace
+{
+// `keep`: a remembered target is still taken between scans; `eligible`: a scan may choose it.
+std::optional<size_t> ChooseTarget(std::span<const TargetCandidate> candidates, const glm::vec3 &self,
+                                   const std::function<bool(size_t)> &keep, const std::function<bool(size_t)> &eligible,
+                                   bool guard, TargetMemory &memory, float dltTime, const TacticalTuning &tuning)
 {
     memory.untilScan -= dltTime;
     if (memory.untilScan > 0.0f)
@@ -65,9 +68,9 @@ std::optional<size_t> ChooseOrderTarget(std::span<const TargetCandidate> candida
         if (!memory.id)
             return std::nullopt; // the last scan found no one: wait for the next
         for (size_t i = 0; i < candidates.size(); i++)
-            if (candidates[i].id == *memory.id && InOrderZone(zone, candidates[i].position, 0.0f))
+            if (candidates[i].id == *memory.id && keep(i))
                 return i;
-        // the target is gone or left the zone: scan now
+        // the target is gone or no longer kept: scan now
     }
     memory.untilScan = tuning.targetCheckInterval;
     std::optional<size_t> best;
@@ -76,7 +79,7 @@ std::optional<size_t> ChooseOrderTarget(std::span<const TargetCandidate> candida
     for (size_t i = 0; i < candidates.size(); i++)
     {
         const TargetCandidate &candidate = candidates[i];
-        if (!InOrderZone(zone, candidate.position, 0.0f))
+        if (!eligible(i))
             continue;
         const int priority = TargetPriority(candidate, guard);
         const float distance = DistanceSquared(candidate.position, self);
@@ -91,6 +94,22 @@ std::optional<size_t> ChooseOrderTarget(std::span<const TargetCandidate> candida
     }
     memory.id = best ? std::optional(candidates[*best].id) : std::nullopt;
     return best;
+}
+} // namespace
+
+std::optional<size_t> ChooseOrderTarget(std::span<const TargetCandidate> candidates, const glm::vec3 &self,
+                                        const OrderZone &zone, bool guard, TargetMemory &memory, float dltTime,
+                                        const TacticalTuning &tuning)
+{
+    const auto inZone = [&](size_t i) { return InOrderZone(zone, candidates[i].position, 0.0f); };
+    return ChooseTarget(candidates, self, inZone, inZone, guard, memory, dltTime, tuning);
+}
+
+std::optional<size_t> ChooseMusketTarget(std::span<const TargetCandidate> candidates, const glm::vec3 &self,
+                                         const std::function<bool(size_t)> &reachable, bool guard, TargetMemory &memory,
+                                         float dltTime, const TacticalTuning &tuning)
+{
+    return ChooseTarget(candidates, self, [](size_t) { return true; }, reachable, guard, memory, dltTime, tuning);
 }
 
 OrderZone ZoneOf(const OrderSituation &situation)
