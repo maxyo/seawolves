@@ -367,7 +367,7 @@ struct Support
                              // (renderer knowledge, like scene_depth): msaa together with sea soft edges / render scale
     bool anisotropy = false; // anisotropic texture filtering
     bool ao_volume = false;  // RGBA8 3D textures with linear filtering: Settings::ao_volume
-    bool temporal = false; // RG16F render targets (the motion vectors) and a sampleable scene depth: Settings::temporal
+    bool temporal = false;   // compute, images, RG16F targets, a sampleable scene depth (Vulkan): Settings::temporal
 
     std::string Describe() const;
 };

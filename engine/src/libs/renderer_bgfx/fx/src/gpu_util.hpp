@@ -14,6 +14,8 @@ namespace storm::fx::detail
 // Program from two embedded shader blobs (names as in shaders/shaders.cmake).
 // Returns an invalid handle when a name is unknown.
 bgfx::ProgramHandle LoadProgram(const char *vertex, const char *fragment);
+// Program from one embedded compute shader blob (cs_*).
+bgfx::ProgramHandle LoadComputeProgram(const char *compute);
 
 // One triangle covering the view. `uv` (0..1 over the view, already oriented for sampling a render target)
 // goes to a_texcoord0 unless `corner_data` supplies three values per corner (bottom-left, bottom-right,
@@ -45,6 +47,9 @@ uint8_t MsaaSamples(); // 1, 2 or 4
 bool SupportsSmaa();
 // `format` can be rendered to and sampled.
 bool SupportsRenderTarget(bgfx::TextureFormat::Enum format);
+// The temporal anti-aliasing: RG16F motion vectors, and Arm ASR's compute passes, images (R32U with atomics, R32F,
+// RGBA16F) and four colour attachments. bgfx's OpenGL ES backend is 3.0: no compute there.
+bool SupportsTemporal();
 // The format of SMAA's edge target: RG8 where it renders, else RGBA8.
 bgfx::TextureFormat::Enum SmaaEdgeFormat();
 

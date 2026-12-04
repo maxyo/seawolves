@@ -1,7 +1,8 @@
-# storm_fx_add_shader(<list-var> <name> <source> [DEFINES A B=1 ...])
+# storm_fx_add_shader(<list-var> <name> <source> [DEFINES A B=1 ...] [GLES <profile>])
 #
-# Registers one shader variant. <name> must start with vs_ or fs_; several
-# variants may share a source and differ only in their defines.
+# Registers one shader variant. <name> must start with vs_, fs_ or cs_ (compute); several
+# variants may share a source and differ only in their defines. GLES: its OpenGL ES profile when it needs a newer one
+# than STORM_FX_SHADER_PROFILE (images, compute: 320_es); the renderer runs it only where the device has that version.
 #
 # storm_fx_build_shaders(TARGET <interface target> NAMESPACE <id> VARYING <varying.def.sc>
 #                        INCLUDES <dir>... SHADERS <entries>)
@@ -21,9 +22,9 @@ if(POLICY CMP0116)
 endif()
 
 function(storm_fx_add_shader list_var name source)
-    cmake_parse_arguments(arg "" "" "DEFINES" ${ARGN})
+    cmake_parse_arguments(arg "" "GLES" "DEFINES" ${ARGN})
     string(REPLACE ";" "," defines "${arg_DEFINES}")
-    set(${list_var} ${${list_var}} "${name}|${source}|${defines}" PARENT_SCOPE)
+    set(${list_var} ${${list_var}} "${name}|${source}|${defines}|${arg_GLES}" PARENT_SCOPE)
 endfunction()
 
 function(storm_fx_build_shaders)
@@ -47,12 +48,18 @@ function(storm_fx_build_shaders)
         list(GET fields 0 name)
         list(GET fields 1 source)
         list(GET fields 2 defines)
+        list(GET fields 3 gles)
+        if(NOT gles)
+            set(gles ${STORM_FX_SHADER_PROFILE})
+        endif()
         if(name MATCHES "^vs_")
             set(type vertex)
         elseif(name MATCHES "^fs_")
             set(type fragment)
+        elseif(name MATCHES "^cs_")
+            set(type compute)
         else()
-            message(FATAL_ERROR "fx shader variant must be named vs_* or fs_*: ${name}")
+            message(FATAL_ERROR "fx shader variant must be named vs_*, fs_* or cs_*: ${name}")
         endif()
         # FX_SHADER is always defined so the option never has an empty value; the
         # list is passed as one quoted argument (shaderc expects "A;B").
@@ -62,7 +69,7 @@ function(storm_fx_build_shaders)
         set(output "${gen_dir}/${name}.bin")
         add_custom_command(OUTPUT "${output}"
             COMMAND ${STORM_SHADERC_LAUNCHER} "${STORM_FX_SHADERC_COMMAND}" -f "${source}" -o "${output}"
-                --platform android -p ${STORM_FX_SHADER_PROFILE} -O 3 ${common} --define "${defines}"
+                --platform android -p ${gles} -O 3 ${common} --define "${defines}"
             DEPENDS ${deps} DEPFILE "${output}.d" VERBATIM)
         list(APPEND outputs "${output}")
         set(output_spirv "${gen_dir}/${name}.spv.bin")

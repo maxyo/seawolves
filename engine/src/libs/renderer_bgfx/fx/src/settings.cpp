@@ -262,7 +262,7 @@ std::string Support::Describe() const
     text += word(anisotropy);
     text += ", RGBA8 3D textures (AO volume): ";
     text += word(ao_volume);
-    text += ", RG16F targets (temporal anti-aliasing): ";
+    text += ", compute, images and RG16F targets (temporal anti-aliasing): ";
     text += word(temporal);
     return text;
 }
@@ -293,7 +293,8 @@ constexpr Rule kRules[] = {
      "the scene's internal height must be 360..4320 pixels (or 0, native): clamped"},
     {[](const Settings &s, const Support &c) { return s.temporal && !c.temporal; },
      [](Settings &s) { s.temporal = false; },
-     "temporal anti-aliasing needs RG16F render targets and a sampleable scene depth: switched off"},
+     "temporal anti-aliasing needs compute shaders and images (Vulkan), RG16F targets and a sampleable scene depth: "
+     "switched off"},
     {[](const Settings &s, const Support &) { return s.temporal && (s.msaa > 1 || s.alpha_to_coverage || s.smaa); },
      [](Settings &s) {
          s.msaa = 1;

@@ -712,6 +712,8 @@ void Device::scene_complete()
         targets.scene_depth = back_depth->store->handle;
     targets.first_view = static_cast<bgfx::ViewId>(render::kGameViewBegin + views_used);
     memcpy(targets.projection.data(), &scene_proj.m[0][0], sizeof(float) * 16);
+    if (host.temporal().on())
+        targets.temporal_depth = back_depth->store->handle;
     const auto post_count = host.submit_post(targets);
     // The chain writes the processed picture (and targets of its own nothing else touches) and reads the scene.
     for (uint16_t i = 0; i < post_count; ++i)

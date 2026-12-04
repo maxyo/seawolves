@@ -1415,7 +1415,7 @@ void Device::begin_draw(const LayoutInfo &layout)
         scene_drawn = true;
         scene_proj = s.proj;
         if (!scene_done)
-            effects::Host::instance().temporal().scene_camera(s.view, s.proj);
+            effects::Host::instance().temporal().scene_camera(effects::Host::instance().camera_view(), s.proj);
     }
 }
 
@@ -2295,7 +2295,7 @@ bgfx::ProgramHandle Device::velocity_program(const DrawCall &call, const LayoutI
     for (int i = 0; i < 16; ++i)
         world[i] = s.world.m[i / 4][i % 4];
     const uint32_t fs = velocity_partner(program.vs_id);
-    if (world == *temporal.previous_world() || fs == UINT32_MAX)
+    if (world == *temporal.previous_world() || !temporal.camera_view(s.view) || fs == UINT32_MAX)
         return BGFX_INVALID_HANDLE;
     return this->program(program.vs_id, fs);
 }

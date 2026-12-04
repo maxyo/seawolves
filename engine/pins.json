@@ -224,6 +224,12 @@
     "url": "https://codeload.github.com/GPUOpen-Effects/FidelityFX-FSR/tar.gz/{commit}",
     "sha256": "b529a31d21971ee9f2a3231bbe17e31d183ccbb7fb6e3f7b0508b2624f61c2d9"
   },
+  "arm-asr": {
+    "version": "25.06",
+    "commit": "0501f490bd9946a2e1806b5363d7ab8a9a6a5e0a",
+    "url": "https://codeload.github.com/arm/accuracy-super-resolution-generic-library/tar.gz/{commit}",
+    "sha256": "4be2c6387eaab43213be919c49b8b40a0af237311172632ca9420064cd2e2e08"
+  },
   "meshoptimizer": {
     "version": "1.3",
     "commit": "9e1f07b159d3cb777f1c67ed31fc11fd117986f4",

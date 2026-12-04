@@ -63,6 +63,7 @@ enum ProgramIndex
     kBloomPrefilterGame, // the game's bright pass (Frame::game_bloom)
     kShaftMask,          // a game's shafts (Frame::game_shafts): the source on the sky
     kShaftBlur,          // ... smeared towards the light
+    kCopyDepth,          // the temporal upscaler's picture onto the target with the scene's depth, without sharpening
 };
 
 constexpr const char *kFragmentNames[] = {
@@ -73,9 +74,9 @@ constexpr const char *kFragmentNames[] = {
     "fs_fx_smaa_weights", "fs_fx_smaa_blend",      "fs_fx_easu",
     "fs_fx_rcas",         "fs_fx_wobble",          "fs_fx_sprite",
     "fs_fx_easu_depth",   "fs_fx_rcas_depth",      "fs_fx_bloom_prefilter_g",
-    "fs_fx_shaft_mask",   "fs_fx_shaft_blur",
+    "fs_fx_shaft_mask",   "fs_fx_shaft_blur",      "fs_fx_copy_depth",
 };
-static_assert(std::size(kFragmentNames) == kShaftBlur + 1);
+static_assert(std::size(kFragmentNames) == kCopyDepth + 1);
 
 constexpr uint64_t kWriteColor = BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A;
 // The scene's depth into the target's: every pixel, whatever was there (Frame::scene_depth).
@@ -105,6 +106,7 @@ void PostChain::Shutdown()
     Destroy(smaa_weights_.fb);
     Destroy(antialiased_.fb);
     Destroy(upscaled_.fb);
+    temporal_.Shutdown();
     Destroy(smaa_area_);
     Destroy(smaa_search_);
     Destroy(wobbled_.fb);
@@ -185,7 +187,7 @@ bool PostChain::Prepare(const Settings &settings, int &budget)
     // The programs Submit() picks for these settings (a frame with the scene depth and the sun on screen).
     // A set over the program enum, not a list: it holds every program at most once, so no preset can overflow it.
     // std::bitset::set checks the index, so a new program past kCount fails loudly instead of writing the stack.
-    static_assert(Programs::kCount == kShaftBlur + 1, "Programs::kCount must cover the program enum");
+    static_assert(Programs::kCount == kCopyDepth + 1, "Programs::kCount must cover the program enum");
     std::bitset<Programs::kCount> needed;
     needed.set(kWobble); // underwater, on every preset
     needed.set(kCopy);   // a frame at the display size without post effects (or a scale that is 1 there)
@@ -225,7 +227,11 @@ bool PostChain::Prepare(const Settings &settings, int &budget)
         }
         if (settings.lens_flare)
             needed.set(kFlare);
+        if (settings.temporal)
+            needed.set(settings.sharpen ? kRcasDepth : kCopyDepth);
     }
+    if (settings.temporal && !temporal_.Prepare(budget))
+        return false;
     for (int index = 0; index < Programs::kCount; ++index)
         if (needed.test(index) && !bgfx::isValid(programs_->handles[index]))
         {
@@ -377,9 +383,10 @@ uint16_t PostChain::Submit(const Settings &settings, const Frame &input)
     // The composite (bloom, tone curve, grade), then SMAA and FSR. Different sizes: the scene is the internal picture
     // of Settings::render_height, EASU brings it to the target and RCAS sharpens it there (only after an upscale).
     const bool upscale = !same_size;
+    const bool temporal = settings.temporal && bgfx::isValid(frame.temporal.velocity);
     const bool then_smaa = settings.smaa;
-    const bool then_sharpen = settings.sharpen && upscale;
-    const bool composite_is_final = !then_smaa && !upscale;
+    const bool then_sharpen = settings.sharpen && (upscale || temporal);
+    const bool composite_is_final = !then_smaa && !upscale && !temporal;
     // When it would change nothing it is skipped, unless it is the pass that writes the target (lens flare alone).
     const bool run_composite = NeedsComposite(settings) || composite_is_final;
     if (run_composite && !composite_is_final)
@@ -393,7 +400,7 @@ uint16_t PostChain::Submit(const Settings &settings, const Frame &input)
     if (then_smaa)
         current = SubmitSmaa(frame, view, current, upscale, then_sharpen);
 
-    SubmitFsr(settings, frame, view, current, upscale, then_sharpen);
+    SubmitFsr(settings, frame, view, current, upscale, temporal, then_sharpen);
     if (settings.lens_flare && frame.sun_visibility > 0.0f)
         SubmitLensFlare(settings, frame, view);
     return static_cast<uint16_t>(view - frame.first_view);
@@ -608,8 +615,43 @@ bgfx::TextureHandle PostChain::SubmitSmaa(const Frame &frame, bgfx::ViewId &view
 // FSR 1: EASU upscales `current` to the target size, RCAS sharpens it there. The constants are the reference's
 // (FsrEasuCon / FsrRcasCon); [3].zw of the uniform carries the input size.
 void PostChain::SubmitFsr(const Settings &settings, const Frame &frame, bgfx::ViewId &view, bgfx::TextureHandle current,
-                          bool upscale, bool then_sharpen)
+                          bool upscale, bool temporal, bool then_sharpen)
 {
+    if (temporal)
+    {
+        TemporalUpscale::Input input = frame.temporal;
+        input.color = current;
+        input.render_width = frame.scene_width;
+        input.render_height = frame.scene_height;
+        input.display_width = frame.target_width;
+        input.display_height = frame.target_height;
+        input.reset = input.reset || frame.scene_cut;
+        if (const bgfx::TextureHandle upscaled = temporal_.Submit(view, input); bgfx::isValid(upscaled))
+        {
+            current = upscaled;
+            upscale = false;
+            if (!then_sharpen)
+            {
+                // The upscaled picture onto the target as it is, with the scene's depth where the chain carries it.
+                SetupView(view, "fx temporal copy", frame.target, frame.target_width, frame.target_height, true);
+                bgfx::setTexture(0, s_scene_, current, kClampPoint);
+                const bool with_depth = bgfx::isValid(frame.scene_depth);
+                if (with_depth)
+                    BindSceneDepth(view, frame.scene_depth);
+                SubmitScreenTriangle(view++, Program(with_depth ? kCopyDepth : kCopy),
+                                     kWriteColor | (with_depth ? kWriteDepth : 0), frame.flip_v);
+                return;
+            }
+        }
+        else if (!upscale)
+        {
+            // Nothing upscaled (TemporalUpscale::Submit logged why): the composite's picture onto the target.
+            SetupView(view, "fx copy", frame.target, frame.target_width, frame.target_height, true);
+            bgfx::setTexture(0, s_scene_, current, kClampPoint);
+            SubmitScreenTriangle(view++, Program(kCopy), kWriteColor, frame.flip_v);
+            return;
+        }
+    }
     float fsr[4][4] = {};
     const auto fsr_constants = [&fsr](const AU1 *con, int count, float input_width, float input_height) {
         std::memset(fsr, 0, sizeof(fsr));

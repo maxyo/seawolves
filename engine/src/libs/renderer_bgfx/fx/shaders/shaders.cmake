@@ -43,9 +43,17 @@ storm_fx_add_shader(fx_shaders fs_fx_rcas "${fx_sc}/fs_fx_rcas.sc")
 # ... the pass that writes the display-size picture last also writes the scene's depth there (render scale).
 storm_fx_add_shader(fx_shaders fs_fx_easu_depth "${fx_sc}/fs_fx_easu.sc" DEFINES FX_DEPTH)
 storm_fx_add_shader(fx_shaders fs_fx_rcas_depth "${fx_sc}/fs_fx_rcas.sc" DEFINES FX_DEPTH)
+storm_fx_add_shader(fx_shaders fs_fx_copy_depth "${fx_sc}/fs_fx_copy.sc" DEFINES FX_DEPTH)
 
 
 storm_fx_add_shader(fx_shaders fs_fx_sea_depth "${fx_sc}/fs_fx_sea_depth.sc")
+# Arm ASR's passes (include/fx_asr.sh, temporal_upscale.hpp): images and compute, OpenGL ES 3.2.
+foreach(pass reconstruct depth_clip accumulate)
+    storm_fx_add_shader(fx_shaders fs_fx_asr_${pass} "${fx_sc}/fs_fx_asr_${pass}.sc" GLES 320_es)
+endforeach()
+foreach(pass lock luminance)
+    storm_fx_add_shader(fx_shaders cs_fx_asr_${pass} "${fx_sc}/cs_fx_asr_${pass}.sc" GLES 320_es)
+endforeach()
 # The scene's motion vectors as the camera moved (velocity.hpp).
 storm_fx_add_shader(fx_shaders fs_fx_velocity "${fx_sc}/fs_fx_velocity.sc")
 storm_fx_add_shader(fx_shaders vs_fx_halo "${fx_sc}/vs_fx_halo.sc")
@@ -62,4 +70,5 @@ storm_fx_add_shader(fx_shaders vs_fx_sky "${fx_sc}/vs_fx_sky.sc")
 storm_fx_add_shader(fx_shaders fs_fx_sky "${fx_sc}/fs_fx_sky.sc")
 
 storm_fx_build_shaders(TARGET storm_fx_shaders NAMESPACE storm_fx_shaders VARYING "${fx_sc}/varying.def.sc"
-    INCLUDES "${fx_sc}/include" "${storm_smaa_SOURCE_DIR}" "${storm_fidelityfx_fsr_SOURCE_DIR}/ffx-fsr" SHADERS ${fx_shaders})
+    INCLUDES "${fx_sc}/include" "${storm_smaa_SOURCE_DIR}" "${storm_fidelityfx_fsr_SOURCE_DIR}/ffx-fsr"
+    "${storm_arm_asr_SOURCE_DIR}/include/gpu" SHADERS ${fx_shaders})

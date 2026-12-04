@@ -61,6 +61,20 @@ bgfx::ProgramHandle LoadProgram(const char *vertex, const char *fragment)
     return program;
 }
 
+bgfx::ProgramHandle LoadComputeProgram(const char *compute)
+{
+    const bgfx::ShaderHandle cs = LoadShader(compute);
+    if (!bgfx::isValid(cs))
+    {
+        render::Log().error("fx: no shader blob {}: compute program not created", compute);
+        return BGFX_INVALID_HANDLE;
+    }
+    const bgfx::ProgramHandle program = bgfx::createProgram(cs, true);
+    if (!bgfx::isValid(program))
+        render::Log().error("fx: compute program {} not created", compute);
+    return program;
+}
+
 } // namespace storm::fx::detail
 
 namespace storm::fx
@@ -190,6 +204,15 @@ bool SupportsSmaa()
 bool SupportsRenderTarget(bgfx::TextureFormat::Enum format)
 {
     return Format(format, BGFX_CAPS_FORMAT_TEXTURE_2D | BGFX_CAPS_FORMAT_TEXTURE_FRAMEBUFFER);
+}
+
+bool SupportsTemporal()
+{
+    const bgfx::Caps *caps = bgfx::getCaps();
+    constexpr uint32_t kImage = BGFX_CAPS_FORMAT_TEXTURE_IMAGE_READ | BGFX_CAPS_FORMAT_TEXTURE_IMAGE_WRITE;
+    return SupportsRenderTarget(bgfx::TextureFormat::RG16F) && (caps->supported & BGFX_CAPS_COMPUTE) &&
+           caps->limits.maxFBAttachments >= 4 && Format(bgfx::TextureFormat::R32U, kImage) &&
+           Format(bgfx::TextureFormat::R32F, kImage) && Format(bgfx::TextureFormat::RGBA16F, kImage);
 }
 
 bgfx::TextureFormat::Enum SmaaEdgeFormat()

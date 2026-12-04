@@ -694,6 +694,7 @@ uint16_t Host::submit_post(const PostTargets &targets)
         frame.scene_grade = fx::SceneGrade(sky_state(), env_.overcast, weather ? 0.0f : 1.0f);
     frame.scene_cut = scene_cut_pending_;
     scene_cut_pending_ = false;
+    frame.temporal = temporal_.upscale_input(targets.temporal_depth, targets.projection);
     const uint16_t used = post_.Submit(settings_, frame);
     last_post_first_ = targets.first_view;
     last_post_views_ = used;

@@ -73,15 +73,15 @@ a single copy; passes that are off cost nothing. Everything runs in gamma-encode
 
 ### Temporal anti-aliasing (`temporal.hpp`, `velocity.hpp`)
 
-`Settings::temporal` (developer key `fx_temporal`, in no preset yet) prepares the inputs of a temporal upscaler (Arm
-ASR, the FSR 2 algorithm) and replaces MSAA, alpha to coverage and SMAA (`ConstrainSettings`); a device without RG16F
-render targets or a sampleable scene depth keeps them, with a line in the log.
+`Settings::temporal` (developer key `fx_temporal`, in no preset yet) draws the scene jittered with its motion vectors
+and upscales it with Arm ASR (the FSR 2 algorithm) in EASU's place; it replaces MSAA, alpha to coverage and SMAA
+(`ConstrainSettings`). ASR needs compute shaders, images and four colour attachments, which bgfx's OpenGL ES 3.0
+backend has not: it runs on Vulkan, and a device without them keeps its anti-aliasing, with a line in the log.
 
 - **Jitter.** Every draw into the scene before its boundary is shaken by a sub-pixel offset in the clip fix-up that
   ends its vertex shader (`ClipFixup`, used by the shim's draws and `effects::BackendProjection`): the upscaler's
   Halton (2, 3) sequence, a cycle of 8 times the square of the upscale ratio (`JitterPhases`, `JitterPixels`).
-  Pre-transformed draws, shadow maps, reflections and everything after the scene boundary are not shaken. Until the
-  upscaler draws, the picture visibly shakes with the key on.
+  Pre-transformed draws, shadow maps, reflections and everything after the scene boundary are not shaken.
 - **Motion vectors** (`Velocity`): an RG16F texture of the scene's size, each pixel's motion to where its surface
   was in the previous frame, in texture coordinates, without the jitter (`fx_motion.sh`). Two views after the scene
   write it: the camera's pass reprojects every pixel through the scene's depth with the camera of both frames, then
@@ -94,6 +94,15 @@ render targets or a sampleable scene depth keeps them, with a line in the log.
   with its node), the wind's sway, flags, the grass and the sea (vertex ports), Effekseer effects, instanced trees;
   a draw without a previous frame (its first frame) is not told apart.
 - Cost: one full-screen pass at the scene's size, a second submission of each moving draw, 4 bytes a pixel.
+- **The upscaler** (`TemporalUpscale`, shaders `fs_fx_asr_*`, `cs_fx_asr_*` over `include/fx_asr.sh`): the library's
+  passes at its "Quality" shader preset, on the composite's picture (after the tone curve and bloom, so they run at
+  the scene's size): the luminance pyramid (compute), the dilated motion and the previous depth reconstructed (an image
+  atomic), the depth clip, the thin features' locks (compute), the accumulation into a history at the display size.
+  Its sharpening is ours: RCAS follows as after EASU. The picture is exposed already (exposure 1, no reactive mask);
+  a cut (`Frame::scene_cut`) or a frame without the previous camera resets the history. Its shaders are the 32-bit
+  path (highp), gathers as four texel fetches; the CPU side (constants, the jitter sequence's smoothing) follows the
+  library's `ffxm_fsr2.cpp`. Its targets: 29 bytes a scene pixel and 40 a display pixel, 135 MB for a 1778 x 1000
+  scene on a 1920 x 1080 display.
 
 ### Sky (`sky.hpp`, `sky_model.hpp`)
 

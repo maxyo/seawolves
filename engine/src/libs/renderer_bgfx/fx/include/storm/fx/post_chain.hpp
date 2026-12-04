@@ -5,6 +5,7 @@
 
 #include "storm/fx/color_lut.hpp"
 #include "storm/fx/settings.hpp"
+#include "storm/fx/temporal_upscale.hpp"
 
 #include <bgfx/bgfx.h>
 
@@ -19,7 +20,7 @@ class PostChain
 {
   public:
     // Views consumed at most by one Submit(): a contiguous range the caller reserves.
-    static constexpr uint16_t kMaxViews = 24;
+    static constexpr uint16_t kMaxViews = 24 + TemporalUpscale::kMaxViews;
 
     struct Frame
     {
@@ -76,8 +77,11 @@ class PostChain
         };
         std::optional<GameShafts> game_shafts;
         // A cut (location loaded, interior entered, the camera jumped): the scene grade is applied in this
-        // frame instead of being followed in the background.
+        // frame instead of being followed in the background; the temporal upscaler keeps no history.
         bool scene_cut = false;
+        // Settings::temporal: the scene was jittered (velocity valid) and the upscaler takes its depth, motion vectors,
+        // jitter and projection (TemporalUpscale::Input; its sizes and colour come from this frame).
+        TemporalUpscale::Input temporal{};
         // The game's underwater screen wobble (Render.SeaEffect), on every preset: the legacy look. amplitude is
         // the wave height as a fraction of the picture size (the game's SeaEffectSize), phase in radians. The
         // rest of the chain processes the wobbled picture.
@@ -131,7 +135,7 @@ class PostChain
     bgfx::TextureHandle SubmitSmaa(const Frame &frame, bgfx::ViewId &view, bgfx::TextureHandle current, bool upscale,
                                    bool then_sharpen);
     void SubmitFsr(const Settings &settings, const Frame &frame, bgfx::ViewId &view, bgfx::TextureHandle current,
-                   bool upscale, bool then_sharpen);
+                   bool upscale, bool temporal, bool then_sharpen);
     void SubmitLensFlare(const Settings &settings, const Frame &frame, bgfx::ViewId &view);
     bool SubmitGameShafts(const Frame &frame, bgfx::ViewId &view);
     struct Target
@@ -156,7 +160,7 @@ class PostChain
     // destroyed with the last chain that uses them.
     struct Programs
     {
-        static constexpr int kCount = 23;
+        static constexpr int kCount = 24;
         std::array<bgfx::ProgramHandle, kCount> handles{};
         Programs()
         {
@@ -174,6 +178,7 @@ class PostChain
     Target smaa_weights_{};
     Target antialiased_{};                                // SMAA output when the upscale or sharpening follows
     Target upscaled_{};                                   // EASU output when sharpening follows, target size
+    TemporalUpscale temporal_;                            // Arm ASR in EASU's place (Settings::temporal)
     bgfx::TextureHandle smaa_area_ = BGFX_INVALID_HANDLE; // the reference's precomputed tables (RG8, R8)
     bgfx::TextureHandle smaa_search_ = BGFX_INVALID_HANDLE;
     Target wobbled_{};               // the wobbled scene when more passes follow

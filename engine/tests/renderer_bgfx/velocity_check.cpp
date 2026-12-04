@@ -1,5 +1,5 @@
 // The temporal anti-aliasing's motion vectors (fx_temporal, renderer_bgfx/fx/README.md "Temporal anti-aliasing")
-// through the shim in an SDL window, on OpenGL ES and on Vulkan, read back from the velocity target:
+// through the shim in an SDL window, on Vulkan (OpenGL ES has none: not run), read back from the velocity target:
 // - a still scene under a still camera has no motion, whatever the frame's jitter (the jitter is not motion), while
 //   the picture itself is shaken by it;
 // - a still quad under a camera moved sideways reads the camera's parallax at its depth (the camera's pass over the
@@ -93,6 +93,7 @@ class Frames
         view.m[3][0] = -camera_x;
         d_.SetTransform(D3DTS_WORLD, &identity);
         d_.SetTransform(D3DTS_VIEW, &view);
+        render::SetEffectsCameraView(*reinterpret_cast<const glm::mat4 *>(&view)); // as the game's camera does
         D3DMATRIX projection{};
         projection.m[0][0] = kZoom * static_cast<float>(kHeight) / kWidth;
         projection.m[1][1] = kZoom;
@@ -229,6 +230,12 @@ int main()
         render::ConfigureEffects(1, {{"fx_temporal", 1}, {"fx_dither", 0}});
         while (render::CurrentEffects().pending)
             frames.render(0.0f, true, 0.0f, box, false);
+        if (!effects::Host::instance().support().temporal)
+        {
+            // bgfx's OpenGL ES backend has no compute shaders: no temporal anti-aliasing there (fx::SupportsTemporal).
+            std::printf("NOT_RUN: this backend has no temporal anti-aliasing\n");
+            return 77;
+        }
         ok &= expect(effects::Host::instance().settings().temporal, "fx_temporal is active on this device");
 
         // A still scene: no motion; the jitter of two frames in a row moves the picture's edges.

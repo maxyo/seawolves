@@ -39,6 +39,7 @@ Texts kept in this repository: [licenses/](licenses) and [../android/archive/lic
 | zstd (its decoder only: `lib/common`, `lib/decompress`) | 1.5.7, pin `zstd` | BSD-3-Clause (dual BSD-3-Clause OR GPL-2.0-only, used under BSD-3-Clause) | fetched: `cmake/zstd.cmake`; static in `src/libs/save_highseas` (reads Caribbean Legend's own saves) | `zstd-BSD-3-Clause.txt` |
 | SMAA | pin `smaa` | MIT | fetched: `src/libs/renderer_bgfx/fx/CMakeLists.txt` | `SMAA-MIT.txt` |
 | AMD FidelityFX FSR 1 | pin `fidelityfx-fsr` | MIT | fetched: `src/libs/renderer_bgfx/fx/CMakeLists.txt` | `FidelityFX-FSR-MIT.txt` |
+| Arm Accuracy Super Resolution (ASR, from AMD FidelityFX Super Resolution 2) | 25.06, pin `arm-asr` | MIT | fetched: `src/libs/renderer_bgfx/fx/CMakeLists.txt`; its shaders compiled into the engine's | `Arm-ASR-MIT.txt` |
 | Effekseer (runtime: core and EffekseerRendererCommon, without the editor's network server; its GLSL generator of materials, `EffekseerMaterialCompiler`) | 1.80h, pin `effekseer` | MIT | fetched: `src/libs/renderer_bgfx/effekseer/CMakeLists.txt`; static in `libengine.so` | `Effekseer-MIT.txt` |
 | stb_image, inside Effekseer (its PNG decoder) | as Effekseer | MIT OR Unlicense | static in `libengine.so` | `bimg-stb-MIT-or-Unlicense.txt` (the same text) |
 | efkbgfx (Effekseer's bgfx renderer), with this port's patch | pin `efkbgfx`, with `src/libs/renderer_bgfx/effekseer/patches` | MIT | fetched: `src/libs/renderer_bgfx/effekseer/CMakeLists.txt`; static in `libengine.so` | `efkbgfx-MIT.txt` |

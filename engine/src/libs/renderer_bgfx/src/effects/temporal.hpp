@@ -5,11 +5,13 @@
 #pragma once
 
 #include "storm/fx/temporal.hpp"
+#include "storm/fx/temporal_upscale.hpp"
 #include "storm/fx/velocity.hpp"
 
 #include <storm_glm.h> // D3DMATRIX
 
 #include <array>
+#include <chrono>
 #include <optional>
 
 namespace storm::shim
@@ -35,8 +37,14 @@ class Temporal
     bool prepare(shim::Device &device, int &budget);
     // The jitter of a draw into the device's current target, in pixels of it: the frame's in the scene, else none.
     std::array<float, 2> jitter(const shim::Device &device);
-    // A perspective draw into the scene with this camera (Device::begin_draw).
-    void scene_camera(const D3DMATRIX &view, const D3DMATRIX &proj);
+    // A perspective draw into the scene with this projection; `camera` is the game's camera view
+    // (render::SetEffectsCameraView): draws in camera space have an identity view of their own (Device::begin_draw).
+    void scene_camera(const glm::mat4 &camera, const D3DMATRIX &proj);
+    // A draw with this view sees the scene's camera: its copy's motion holds (Device::velocity_program).
+    bool camera_view(const D3DMATRIX &view) const;
+    // The upscaler's inputs of this frame (fx::PostChain::Frame::temporal): none (no velocity) when nothing was
+    // jittered. `projection`: the scene's (Host::PostTargets::projection).
+    fx::TemporalUpscale::Input upscale_input(bgfx::TextureHandle depth, const std::array<float, 16> &projection) const;
     // render::PreviousWorld.
     const std::optional<fx::RowMatrix> &previous_world() const
     {
@@ -82,6 +90,7 @@ class Temporal
     std::array<float, 2> jitter_{};   // pixels of the scene picture
     uint16_t width_ = 0, height_ = 0; // the scene picture's
     bool camera_seen_ = false, previous_camera_ = false;
+    std::chrono::steady_clock::time_point scene_time_{}, previous_scene_time_{};
     fx::RowMatrix view_{}, proj_{}, previous_view_{}, previous_proj_{};
     std::optional<fx::RowMatrix> previous_world_;
     uint16_t camera_view_ = UINT16_MAX, copy_view_ = UINT16_MAX;

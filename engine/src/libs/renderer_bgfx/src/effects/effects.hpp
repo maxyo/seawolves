@@ -165,6 +165,8 @@ class Host
         // The scene's projection: the D3D row-vector matrix of the last perspective draw into the scene (its view is
         // the camera's, set_camera_view: that draw may be one in camera space, with an identity view).
         std::array<float, 16> projection{};
+        // Settings::temporal: the scene's depth (also when the chain does not carry it to the target).
+        bgfx::TextureHandle temporal_depth = BGFX_INVALID_HANDLE;
     };
     uint16_t submit_post(const PostTargets &targets);
     std::optional<fx::PostChain::Frame::GameShafts> game_shafts(const PostTargets &targets) const;
@@ -212,6 +214,10 @@ class Host
     void set_camera_view(const glm::mat4 &view)
     {
         camera_view_ = view;
+    }
+    const glm::mat4 &camera_view() const
+    {
+        return camera_view_;
     }
     // The sea's soft edges and turbidity without a cut of the scene: what the scene draws before the sea (the island,
     // the town, the hulls) is drawn again, depth only, into a single-sample target of its own (Device::draw), whose

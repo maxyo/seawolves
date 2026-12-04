@@ -27,7 +27,10 @@ storm_fetch_pin(storm_smaa smaa STORM_POPULATE_ONLY)
 # (shaders/include/fx_fsr.sh) and their constant setup on the CPU (src/post_chain.cpp).
 # Offline: -DFETCHCONTENT_SOURCE_DIR_STORM_FIDELITYFX_FSR=...
 storm_fetch_pin(storm_fidelityfx_fsr fidelityfx-fsr STORM_POPULATE_ONLY)
-FetchContent_MakeAvailable(storm_bvh storm_smaa storm_fidelityfx_fsr)
+# Arm Accuracy Super Resolution (MIT): its shader headers (include/gpu: the FSR 2 passes and their core), compiled
+# with the glue of shaders/include/fx_asr.sh. Offline: -DFETCHCONTENT_SOURCE_DIR_STORM_ARM_ASR=...
+storm_fetch_pin(storm_arm_asr arm-asr STORM_POPULATE_ONLY)
+FetchContent_MakeAvailable(storm_bvh storm_smaa storm_fidelityfx_fsr storm_arm_asr)
 include(shaders/shaders.cmake)
 
 add_library(storm_bgfx_fx_core STATIC
@@ -55,14 +58,15 @@ set_target_properties(storm_bgfx_fx_core PROPERTIES POSITION_INDEPENDENT_CODE ON
 
 add_library(storm_bgfx_fx STATIC
     src/gpu_util.cpp src/post_chain.cpp src/sea_depth.cpp src/sea_wakes.cpp src/halos.cpp src/sky.cpp src/cloud_file.cpp src/image_light.cpp src/lighting.cpp src/shadows.cpp src/sun_relight.cpp src/capabilities.cpp
-    src/self_test.cpp src/velocity.cpp)
+    src/self_test.cpp src/velocity.cpp src/temporal_upscale.cpp)
 target_link_libraries(storm_bgfx_fx PUBLIC storm_bgfx_fx_core storm_bgfx_runtime PRIVATE storm_fx_shaders)
 # The cloud files (src/cloud_file.cpp): zip archives (util's zip_archive.hpp over the platform's zlib) with a JSON
 # manifest.
 include("${CMAKE_CURRENT_LIST_DIR}/../../../../cmake/nlohmann_json.cmake")
 target_include_directories(storm_bgfx_fx PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../../util/include")
 target_link_libraries(storm_bgfx_fx PRIVATE z nlohmann_json::nlohmann_json)
-target_include_directories(storm_bgfx_fx SYSTEM PRIVATE "${storm_smaa_SOURCE_DIR}/Textures" "${storm_fidelityfx_fsr_SOURCE_DIR}/ffx-fsr")
+target_include_directories(storm_bgfx_fx SYSTEM PRIVATE "${storm_smaa_SOURCE_DIR}/Textures" "${storm_fidelityfx_fsr_SOURCE_DIR}/ffx-fsr"
+    "${storm_arm_asr_SOURCE_DIR}/src/components/fsr2")
 # storm/render/shader_blob.hpp (header only): the embedded blob of the running backend; also for the tools that
 # embed their own shaders with storm_fx_build_shaders.
 target_include_directories(storm_bgfx_fx PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/../include")

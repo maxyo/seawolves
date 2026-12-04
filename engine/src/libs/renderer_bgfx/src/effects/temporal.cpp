@@ -49,11 +49,36 @@ std::array<float, 2> Temporal::jitter(const shim::Device &device)
     return jitter_;
 }
 
-void Temporal::scene_camera(const D3DMATRIX &view, const D3DMATRIX &proj)
+void Temporal::scene_camera(const glm::mat4 &camera, const D3DMATRIX &proj)
 {
-    view_ = Row(view);
+    for (int i = 0; i < 16; ++i)
+        view_[i] = camera[i / 4][i % 4]; // glm's storage is D3D's row order
     proj_ = Row(proj);
     camera_seen_ = true;
+}
+
+bool Temporal::camera_view(const D3DMATRIX &view) const
+{
+    return Row(view) == view_;
+}
+
+fx::TemporalUpscale::Input Temporal::upscale_input(bgfx::TextureHandle depth,
+                                                   const std::array<float, 16> &projection) const
+{
+    fx::TemporalUpscale::Input input;
+    if (!on_ || !camera_seen_ || frame_ != presented_)
+        return input;
+    input.velocity = velocity_.Texture();
+    input.depth = depth;
+    input.jitter = jitter_;
+    input.proj00 = projection[0];
+    input.proj11 = projection[5];
+    input.proj22 = projection[10];
+    input.proj32 = projection[14];
+    input.delta_seconds =
+        previous_camera_ ? std::chrono::duration<float>(scene_time_ - previous_scene_time_).count() : 0.0f;
+    input.reset = !previous_camera_;
+    return input;
 }
 
 bool Temporal::open_views(shim::Device &device)
@@ -96,6 +121,7 @@ void Temporal::scene_complete(shim::Device &device)
     if (!on_ || !camera_seen_)
         return;
     begin_scene_frame(device);
+    scene_time_ = std::chrono::steady_clock::now();
     if (!open_views(device))
         return;
     const auto &context = shim::Context::instance();
@@ -116,6 +142,7 @@ void Temporal::end_frame(bool scene_frame)
     {
         previous_view_ = view_;
         previous_proj_ = proj_;
+        previous_scene_time_ = scene_time_;
         ++index_;
     }
     camera_seen_ = false;
