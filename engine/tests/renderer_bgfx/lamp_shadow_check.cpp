@@ -19,7 +19,7 @@
 //     filter and after a change of the filter, with a character's shadow over the still ones in the same frame, for
 //     four lamps and for a carried lantern. At most two slots get their maps in a frame; a lantern gets its in the
 //     first frame it stands still, not while it moves, and they follow its new place. A device whose compare between
-//     two texels is not their mean (the check asks with a point-filtered sampler) gets no maps, one error line and
+//     two texels is not their mean (the check asks with a point-filtered sampler) gets no maps, one warning line and
 //     the same picture;
 //   * edge maps under the sun: outdoors, the lit floor lit by the low lamp over the posts reads the sun's map in the
 //     same draw (a plate drawn for the shadow volumes only casts the sun's shadow on it). That draw keeps the sun's
@@ -622,10 +622,10 @@ int main()
                    "four lamps get their edge maps at most two a frame", detail);
 
             // A device whose compare is not filtered linearly.
-            int errors = 0;
+            int warnings = 0;
             host_check::CollectLog([&](spdlog::level::level_enum level, std::string_view text) {
-                if (level >= spdlog::level::err && text.find("not their mean") != std::string_view::npos)
-                    ++errors;
+                if (level == spdlog::level::warn && text.find("not their mean") != std::string_view::npos)
+                    ++warnings;
             });
             auto &lamp_shadows = effects::Host::instance().lighting().lamp_shadows();
             lamp_shadows.ask_pair_read(BGFX_SAMPLER_COMPARE_LEQUAL | BGFX_SAMPLER_POINT | BGFX_SAMPLER_U_CLAMP |
@@ -636,12 +636,12 @@ int main()
             lamp_shadows.ask_pair_read(UINT32_MAX);
             settle_counting(most, all);
             std::snprintf(detail, sizeof(detail),
-                          "asked with a point filter: %llu maps, %d error lines, %zu pixels differ; asked again as "
+                          "asked with a point filter: %llu maps, %d warning lines, %zu pixels differ; asked again as "
                           "the device is: %llu maps",
-                          static_cast<unsigned long long>(point_maps), errors, differing(four_plain, four_point),
+                          static_cast<unsigned long long>(point_maps), warnings, differing(four_plain, four_point),
                           static_cast<unsigned long long>(all));
-            expect(point_maps == 0 && errors == 1 && differing(four_plain, four_point) == 0 && all == 4,
-                   "a device whose depth compare is not filtered gets no edge maps, one error and the same picture",
+            expect(point_maps == 0 && warnings == 1 && differing(four_plain, four_point) == 0 && all == 4,
+                   "a device whose depth compare is not filtered gets no edge maps, one warning and the same picture",
                    detail);
 
             // A carried lantern over the posts: lit floor.
