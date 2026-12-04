@@ -308,6 +308,21 @@ inline int graphicsSetting(const char *key, int fallback)
         });
     return read ? value : fallback;
 }
+// How the system says the game's previous process ended (GameActivity.getPreviousExit: ApplicationExitInfo's reason
+// name; empty when unknown or when the activity could not be asked, which the GPU crash guards take as a crash).
+inline std::string previousExit()
+{
+    std::string reason;
+    CallActivity(upcall::GameActivity::getPreviousExit, [&](JNIEnv *env, jobject activity, jmethodID method) {
+        const auto text = static_cast<jstring>(env->CallObjectMethod(activity, method));
+        if (!text)
+            return false;
+        reason = storm::jni_text::ToUtf8(env, text);
+        env->DeleteLocalRef(text);
+        return true;
+    });
+    return reason;
+}
 // The automatic graphics preset chose `preset` (renderer auto_preset.hpp, measurement `version`, `report` its
 // 0: the preset's own): GameActivity.autoPresetChosen stores it unless the player chose a preset meanwhile, tells the
 // player in the game's `language` (the string service's, as the interfaces' models carry it) and asks for

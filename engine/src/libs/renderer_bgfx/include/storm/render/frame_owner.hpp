@@ -269,9 +269,9 @@ enum class Backend
     OpenGLES,
     Vulkan,
 };
-// `state_directory` (under the cache root; may be cleared at any time): the crash guard's files. A Vulkan start
-// leaves its marker there until frames were presented, so a driver that kills the process in it (or fails it) is
-// not started on Vulkan again until the driver changes or the cache is cleared.
+// `state_directory` (the device's state, kept across cache clears: fx::GuardDirectory): the crash guard's files. A
+// Vulkan start leaves its marker there until frames were presented, so a driver that kills the process in it (or
+// fails it) is not started on Vulkan again until the driver changes.
 void SetRenderBackend(Backend backend, const std::filesystem::path &state_directory);
 // Makes the backend self-test of the next device fail (engine.ini render_backend_self_test = fail): tests the
 // OpenGL ES fallback of a Vulkan start and its record. Before the device is created.

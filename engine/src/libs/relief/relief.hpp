@@ -70,9 +70,9 @@ class Session
             0; // the last texture's CPU networks' memory peak, bytes (backend.hpp kCpuNetworkBytes)
     };
     // `threads`: the most threads a CPU network's tile runs on (a tile under fx::CpuAdmission gets its permit's); 0 =
-    // every core. `cache`: where the GPU crash guard keeps its record (the cache root's relief directory). Null and
-    // `error` on failure.
-    static std::unique_ptr<Session> Open(const Models &models, int threads, const std::filesystem::path &cache,
+    // every core. `state`: where the GPU crash guard keeps its record (fx::GuardDirectory's relief directory; empty:
+    // none is kept). Null and `error` on failure.
+    static std::unique_ptr<Session> Open(const Models &models, int threads, const std::filesystem::path &state,
                                          std::string &error);
     ~Session();
     // One texture file under `textures` (the game's RESOURCE/Textures; the key does not depend on where the game

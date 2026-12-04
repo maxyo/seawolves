@@ -43,6 +43,19 @@ inline path GetLogsPath()
     return path;
 }
 
+// Facts about this device that must outlive a cache clear (the GPU crash guards' records): the app's private files on
+// Android, the per-user state folder on desktop.
+inline path GetDeviceStatePath()
+{
+#if defined(__ANDROID__)
+    static const path path = storm::android::userDirectory() / "DeviceState";
+#else
+    static const path path = storm::desktop::deviceStateFolder(
+        storm::desktop::baseFolders([](const char *name) -> const char * { return std::getenv(name); }));
+#endif
+    return path;
+}
+
 inline path GetSaveDataPath()
 {
     return storm::storage::folders().saves;

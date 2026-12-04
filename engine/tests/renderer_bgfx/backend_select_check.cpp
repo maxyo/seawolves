@@ -168,20 +168,18 @@ int main()
     ok &= expect(DecideBackend(render::Backend::Auto, other_vendor, {}, true).vulkan,
                  "auto: the same driver number of another vendor is not denied");
 
-    // The cache root holds the app's previous-exit.txt; the guard's files are in its RenderBackend directory.
+    // The guard's files are in the state directory's RenderBackend directory; the platform says how the previous
+    // process ended (fx::SetGuardState).
     const std::filesystem::path cache_root =
         std::filesystem::temp_directory_path() / ("storm-backend-select-check-" + std::to_string(getpid()));
     const std::filesystem::path directory = cache_root / "RenderBackend";
-    const auto previous_exit = [&](const char *line) {
-        std::filesystem::create_directories(cache_root);
-        std::ofstream(cache_root / "previous-exit.txt", std::ios::trunc) << line << "\n";
-    };
+    const auto previous_exit = [&](const char *reason) { fx::SetGuardState(cache_root, reason); };
     std::filesystem::remove_all(cache_root);
     // The system killed the process for memory, or stopped it (the lock screen's cleaner), while the start ran: logged,
     // not a crash. A crash, an ANR, a signal or an unknown reason still are.
     for (const char *reason : {"low_memory", "other", "user_requested", "user_stopped", "exit_self", "package_updated"})
     {
-        previous_exit((std::string(reason) + " 1763300000000 LockScreenClean").c_str());
+        previous_exit(reason);
         VulkanStartGuard(directory, good).begin();
         ok &= expect(VulkanStartGuard(directory, good).crash().empty(),
                      std::string("a marker left by a process the system ended (") + reason + ") is no crash");
@@ -189,7 +187,7 @@ int main()
     }
     for (const char *reason : {"crash", "crash_native", "anr", "signaled", "unknown"})
     {
-        previous_exit((std::string(reason) + " 1763300000000 description").c_str());
+        previous_exit(reason);
         VulkanStartGuard(directory, good).begin();
         ok &= expect(VulkanStartGuard(directory, good).crash() == crashed,
                      std::string("a marker left by a process that ended with ") + reason + " is a crash");
@@ -238,8 +236,8 @@ int main()
                      !DecideBackend(render::Backend::Auto, good, fatal, true).vulkan,
                  "a renderer FATAL after a confirmed start is recorded and keeps auto on OpenGL ES");
     std::filesystem::remove_all(directory);
-    ok &= expect(VulkanStartGuard(directory, good).crash().empty(), "a cleared cache forgets every record");
-    ok &= expect(VulkanStartGuard({}, good).crash().empty(), "no cache directory: no guard");
+    ok &= expect(VulkanStartGuard(directory, good).crash().empty(), "a removed state directory forgets every record");
+    ok &= expect(VulkanStartGuard({}, good).crash().empty(), "no state directory: no guard");
     std::filesystem::remove_all(directory);
 
     // A bgfx FATAL (vkCreateGraphicsPipelines VK_ERROR_OUT_OF_HOST_MEMORY on the Galaxy A12) is an error line, then

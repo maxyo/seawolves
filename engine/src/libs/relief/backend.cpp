@@ -759,9 +759,9 @@ std::unique_ptr<Network> LoadGpuNetwork(std::span<const uint8_t> param, std::spa
 namespace
 {
 // The relief's files of the shared guard: relief-gpu-running.txt, relief-gpu-crashed.txt.
-fx::GpuCrashGuard Guard(const std::filesystem::path &cache)
+fx::GpuCrashGuard Guard(const std::filesystem::path &state)
 {
-    return fx::GpuCrashGuard(cache, "relief-gpu");
+    return fx::GpuCrashGuard(state, "relief-gpu");
 }
 } // namespace
 
@@ -770,26 +770,26 @@ std::string GpuLabel(const GpuDevice &gpu)
     return gpu.name + ", driver " + gpu.driver + ", " + kGpuPath;
 }
 
-void MarkGpuRunning(const std::filesystem::path &cache, const std::string &what)
+void MarkGpuRunning(const std::filesystem::path &state, const std::string &what)
 {
-    Guard(cache).mark(what);
+    Guard(state).mark(what);
 }
 
-void ClearGpuRunning(const std::filesystem::path &cache)
+void ClearGpuRunning(const std::filesystem::path &state)
 {
-    Guard(cache).clear();
+    Guard(state).clear();
 }
 
-std::string GpuCrash(const std::filesystem::path &cache)
+std::string GpuCrash(const std::filesystem::path &state)
 {
-    return Guard(cache).crashed().what;
+    return Guard(state).crashed().what;
 }
 
-bool GpuPossible(const std::filesystem::path &cache)
+bool GpuPossible(const std::filesystem::path &state)
 {
-    // The system's word on how the previous process ended (the app writes it into the cache root, the relief
-    // directory's parent): a marker left by a process the system killed for memory or stopped is not a crash.
-    if (const fx::GpuCrashGuard::Record left = Guard(cache).take_leftover(fx::PreviousExit(cache.parent_path()));
+    // The system's word on how the previous process ended: a marker left by a process the system killed for memory or
+    // stopped is not a crash.
+    if (const fx::GpuCrashGuard::Record left = Guard(state).take_leftover(fx::PreviousExit());
         !left.empty() && !left.counted)
         render::Log().info("relief GPU work was running when the previous run ended, but {}: the GPU stays possible",
                            left.why);
@@ -800,15 +800,15 @@ bool GpuPossible(const std::filesystem::path &cache)
         else
             render::Log().error("relief GPU inference crashed the previous run on {}: using the CPU", left.what);
     }
-    const std::string crash = GpuCrash(cache);
+    const std::string crash = GpuCrash(state);
     if (crash == kGpuOpening)
     {
         render::Log().warn("relief device: CPU (Vulkan crashed a previous run while it opened)");
         return false;
     }
-    MarkGpuRunning(cache, kGpuOpening);
+    MarkGpuRunning(state, kGpuOpening);
     const GpuDevice &gpu = Gpu();
-    ClearGpuRunning(cache);
+    ClearGpuRunning(state);
     if (!crash.empty())
     {
         if (crash == GpuLabel(gpu))
@@ -816,7 +816,7 @@ bool GpuPossible(const std::filesystem::path &cache)
             render::Log().warn("relief device: CPU (GPU inference crashed a previous run on {})", crash);
             return false;
         }
-        Guard(cache).forget(); // another GPU or driver since
+        Guard(state).forget(); // another GPU or driver since
     }
     if (!gpu.available)
     {

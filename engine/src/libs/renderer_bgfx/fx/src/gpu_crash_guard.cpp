@@ -1,6 +1,7 @@
 #include "storm/fx/gpu_crash_guard.hpp"
 
 #include <fstream>
+#include <utility>
 #include <system_error>
 
 namespace storm::fx
@@ -60,12 +61,26 @@ GpuCrashGuard::Record GpuCrashGuard::take_leftover(std::string_view previous_exi
     return leftover;
 }
 
-std::string PreviousExit(const std::filesystem::path &cache_root)
+namespace
 {
-    std::ifstream in(cache_root / "previous-exit.txt");
-    std::string reason;
-    in >> reason;
-    return reason;
+std::filesystem::path guard_directory;
+std::string previous_exit;
+} // namespace
+
+void SetGuardState(std::filesystem::path directory, std::string exit)
+{
+    guard_directory = std::move(directory);
+    previous_exit = std::move(exit);
+}
+
+const std::filesystem::path &GuardDirectory()
+{
+    return guard_directory;
+}
+
+const std::string &PreviousExit()
+{
+    return previous_exit;
 }
 
 bool ExitMayBeCrash(std::string_view reason)

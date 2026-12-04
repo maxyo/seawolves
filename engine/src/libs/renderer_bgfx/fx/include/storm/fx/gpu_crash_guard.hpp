@@ -1,7 +1,8 @@
 // The crash guard of GPU work that can kill the process inside a driver (the relief's GPU inference, a Vulkan start of
 // the renderer): a marker written through before the work and removed after it succeeded. A marker found at the next
 // start means the process died in that work. It becomes the crash record, and the GPU and driver it names keep their
-// alternative (the CPU, OpenGL ES) until the driver changes or «Очистить кэш» removes the files. The callers log a
+// alternative (the CPU, OpenGL ES) until the driver changes. The files are a fact about the device, kept in its
+// state directory (GuardDirectory), never in a cache the system may empty. The callers log a
 // found marker at error and say in their choice line why the alternative runs.
 //
 // Two files in `directory`: <name>-running.txt (the marker: what was running) and <name>-crashed.txt (the record:
@@ -45,9 +46,9 @@ class GpuCrashGuard
     void clear() const;
     // At start, before reading the record: a marker left by the previous run becomes the record ("the process died
     // in it") and is returned; empty when there was none. `previous_exit`: how the system says the previous process
-    // ended (PreviousExit), empty when unknown. A crash, an ANR, a signal or an unknown end keep the marker as a crash;
-    // any other end (the system killing the process for memory, the user or the system stopping it, an update) was not
-    // the GPU work's doing: returned with `counted` false and the reason, nothing recorded.
+    // ended (PreviousExit()), empty when unknown. A crash, an ANR, a signal or an unknown end keep the marker as a
+    // crash; any other end (the system killing the process for memory, the user or the system stopping it, an update)
+    // was not the GPU work's doing: returned with `counted` false and the reason, nothing recorded.
     Record take_leftover(std::string_view previous_exit = {}) const;
     // What the record holds (empty: no crash recorded).
     Record crashed() const;
@@ -60,10 +61,13 @@ class GpuCrashGuard
     std::filesystem::path marker_, record_;
 };
 
-// How the previous process of the game ended, as the Android app writes it into the engine's cache root before the
-// engine starts (`previous-exit.txt`: ApplicationExitInfo's reason name, e.g. "crash_native", "low_memory", "other",
-// then its time and the system's description); empty when there is no such file (the host, Android before 11).
-std::string PreviousExit(const std::filesystem::path &cache_root);
+// Set once at the engine's start, before any guard is made: the directory the guards keep their files in (empty: none
+// is kept, the guards say so) and how the system says the game's previous process ended (the app's exit history:
+// ApplicationExitInfo's reason name, e.g. "crash_native", "low_memory", "other"; empty when unknown: the host, Android
+// before 11).
+void SetGuardState(std::filesystem::path directory, std::string previous_exit);
+const std::filesystem::path &GuardDirectory();
+const std::string &PreviousExit();
 // The reasons that may be the guarded work's doing: a crash, an ANR, a signal, or no reason known.
 bool ExitMayBeCrash(std::string_view reason);
 

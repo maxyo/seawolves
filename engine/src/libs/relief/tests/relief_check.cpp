@@ -3,6 +3,7 @@
 // once, cancelled; the neural ×2 (the upscaler, the maps of a small texture made from its ×2 and the ×2 kept for the
 // game, a character's ×2 alone); GPU against CPU; the crash guard. With --memory: the CPU networks' memory bound.
 #include "relief.hpp"
+#include "storm/fx/gpu_crash_guard.hpp"
 #include "tx_file.hpp"
 #include "formats.hpp"
 #include "../../renderer_bgfx/tests/check.hpp"
@@ -455,17 +456,16 @@ int main(int argc, char **argv)
                 << relief::Gpu().name << ", driver " << relief::Gpu().driver << "\n";
             open();
             CHECK(relief::GpuCrash(cache).empty() && !running());
-            // A marker left by a process the system killed for memory (the app's previous-exit.txt in the cache root):
-            // no crash recorded, the GPU stays possible; a native crash is kept as one.
-            const std::filesystem::path exit_file = cache.parent_path() / "previous-exit.txt";
-            std::ofstream(exit_file, std::ios::trunc) << "low_memory 1763300000000 critical_mem_pressure\n";
+            // A marker left by a process the system killed for memory (fx::SetGuardState's previous exit): no crash
+            // recorded, the GPU stays possible; a native crash is kept as one.
+            fx::SetGuardState(cache, "low_memory");
             relief::MarkGpuRunning(cache, gpu);
             open();
             CHECK(relief::GpuCrash(cache).empty() && !running());
-            std::ofstream(exit_file, std::ios::trunc) << "crash_native 1763300000000 signal 11\n";
+            fx::SetGuardState(cache, "crash_native");
             relief::MarkGpuRunning(cache, gpu);
             CHECK(open().rfind("CPU", 0) == 0 && relief::GpuCrash(cache) == gpu);
-            std::filesystem::remove(exit_file);
+            fx::SetGuardState(cache, "");
         }
     }
     std::filesystem::remove_all(root);

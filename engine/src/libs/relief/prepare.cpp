@@ -252,7 +252,7 @@ struct Session::Impl
 {
     Models models; // owned by the caller, alive with the session
     int threads = 1;
-    std::filesystem::path cache;
+    std::filesystem::path state;                 // the GPU crash guard's directory
     bool gpu_possible = false;                   // a GPU, its graphs, no crash recorded for it
     bool on_gpu = false;                         // the last texture's device
     std::function<bool()> gpu_free, scene_shown; // the game's state (SetGame)
@@ -291,7 +291,7 @@ struct Session::Impl
         if (!use_gpu || cancelled || !Shown())
             return false;
         if (gpu_unproven)
-            ClearGpuRunning(cache);
+            ClearGpuRunning(state);
         render::Log().info("relief {}: stopped on the GPU (the player sees the game's scene): made again on the CPU",
                            name);
         return true;
@@ -349,9 +349,9 @@ struct Session::Impl
         std::lock_guard lock(networks_mutex);
         // The networks' pipelines are made on the GPU now: the crash guard's marker stays until its first texture.
         // A failed load may have closed Vulkan (EnsureDevice): its opening is guarded as in GpuPossible.
-        MarkGpuRunning(cache, kGpuOpening);
+        MarkGpuRunning(state, kGpuOpening);
         gpu_unproven = true;
-        MarkGpuRunning(cache, GpuLabel(Gpu()));
+        MarkGpuRunning(state, GpuLabel(Gpu()));
         const auto yield = [this] { return Shown(); };
         const struct
         {
@@ -430,7 +430,7 @@ struct Session::Impl
             return true;
         case GpuLoad::SceneShown: {
             // Nothing crashed: the marker goes, the GPU stays unproven until a texture completes on it.
-            ClearGpuRunning(cache);
+            ClearGpuRunning(state);
             render::Log().info("relief GPU networks: {} of {} loaded when the scene showed: this texture on the CPU, "
                                "the rest when the GPU is free again",
                                std::count_if(gpu.begin(), gpu.end(), [](const auto &n) { return n != nullptr; }) +
@@ -452,7 +452,7 @@ struct Session::Impl
             gpu_upscaler.reset();
             gpu = {};
         }
-        ClearGpuRunning(cache);
+        ClearGpuRunning(state);
         gpu_unproven = false;
         ReleaseGpu();
         gpu_possible = stats.gpu_possible = false;
@@ -469,7 +469,7 @@ struct Session::Impl
     {
         // Closed before the GPU's first texture (no work came): nothing crashed.
         if (gpu_unproven)
-            ClearGpuRunning(cache);
+            ClearGpuRunning(state);
     }
 };
 
@@ -478,7 +478,7 @@ Session::Session(std::unique_ptr<Impl> impl) : impl_(std::move(impl))
 }
 Session::~Session() = default;
 
-std::unique_ptr<Session> Session::Open(const Models &models, int threads, const std::filesystem::path &cache,
+std::unique_ptr<Session> Session::Open(const Models &models, int threads, const std::filesystem::path &state,
                                        std::string &error)
 {
     auto impl = std::make_unique<Impl>();
@@ -486,7 +486,7 @@ std::unique_ptr<Session> Session::Open(const Models &models, int threads, const 
     threads = threads > 0 ? std::min(threads, cores) : cores;
     impl->models = models;
     impl->threads = threads;
-    impl->cache = cache;
+    impl->state = state;
     for (const auto &bytes : {models.normal_param, models.normal_bin, models.height_param, models.height_bin,
                               models.roughness_param, models.roughness_bin, models.upscale_param, models.upscale_bin})
         if (bytes.empty())
@@ -494,7 +494,7 @@ std::unique_ptr<Session> Session::Open(const Models &models, int threads, const 
             error = "relief: a network's ncnn graph is missing (relief.hpp kModelFiles)";
             return nullptr;
         }
-    impl->gpu_possible = impl->stats.gpu_possible = GpuPossible(cache);
+    impl->gpu_possible = impl->stats.gpu_possible = GpuPossible(state);
     // The CPU's networks now (the game's device while it is played; a failure here leaves the session unopened), the
     // GPU's at the first texture that runs on it.
     if (!impl->EnsureCpu(error))
@@ -706,7 +706,7 @@ std::optional<ComputeResult> Session::UpscaleSource(Compute &c)
         const fx::UpscaleTarget target = fx::ClassifyUpscale(candidate.name, c.relief, false);
         // The crash guard around the GPU's first texture (backend.hpp MarkGpuRunning): the ×2 is its first network.
         if (use_gpu && impl_->gpu_unproven)
-            MarkGpuRunning(impl_->cache, GpuLabel(Gpu()));
+            MarkGpuRunning(impl_->state, GpuLabel(Gpu()));
         if (!upscaler.Run(c.rgba, width, height, fx::UpscaleWraps(target, c.relief), x2, failure))
         {
             if (impl_->Yielded(use_gpu, candidate.name))
@@ -766,7 +766,7 @@ std::optional<ComputeResult> Session::RunModels(Compute &c)
     };
     // The crash guard around the GPU's first texture (backend.hpp MarkGpuRunning).
     if (use_gpu && impl_->gpu_unproven)
-        MarkGpuRunning(impl_->cache, GpuLabel(Gpu()));
+        MarkGpuRunning(impl_->state, GpuLabel(Gpu()));
     // A map without its height (`with_height` off) of a class with one still carries the gloss of a gloss class in its
     // material (the draws take a relief texture's gloss from there, lighting.cpp), made as a gloss map's is.
     const std::optional<uint64_t> &key = c.key;
@@ -807,7 +807,7 @@ std::optional<ComputeResult> Session::RunModels(Compute &c)
     impl_->stats.infer_seconds += infer_ms / 1000.0;
     if (use_gpu && impl_->gpu_unproven && !failed)
     {
-        ClearGpuRunning(impl_->cache);
+        ClearGpuRunning(impl_->state);
         impl_->gpu_unproven = false;
     }
     c.model_ms = c.lap(); // the inputs, padding and crops around the inferences, and the inferences
@@ -929,7 +929,7 @@ ComputeResult Session::ComputeUpscale(const std::filesystem::path &textures, con
         return Outcome::Failed;
     Upscaler &upscaler = use_gpu ? *impl_->gpu_upscaler : *impl_->cpu_upscaler;
     if (use_gpu && impl_->gpu_unproven)
-        MarkGpuRunning(impl_->cache, GpuLabel(Gpu()));
+        MarkGpuRunning(impl_->state, GpuLabel(Gpu()));
     if (!upscaler.Run(rgba, static_cast<int>(lw), static_cast<int>(lh), fx::UpscaleWraps(target, verdict.relief), x2,
                       failure))
     {
@@ -941,7 +941,7 @@ ComputeResult Session::ComputeUpscale(const std::filesystem::path &textures, con
     }
     if (use_gpu && impl_->gpu_unproven)
     {
-        ClearGpuRunning(impl_->cache);
+        ClearGpuRunning(impl_->state);
         impl_->gpu_unproven = false;
     }
     const double infer_ms = upscaler.infer_ms();

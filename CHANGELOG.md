@@ -30,6 +30,7 @@
 - Caribbean Legend, «Высокая»: деревья отбрасывают тень от солнца на 100 м, как задано в данных игры, а не на 30 м:
   джунгли за развилкой и кроны вдали стоят в тени полога, а не на ярком солнце.
 - Caribbean Legend: в каюте «Мементо» снова висит её убранство (скелеты-музыканты, маска, ловец снов, череп и шлем).
+- Если запуск на Vulkan уронил игру, телефон помнит это и после «Очистить кэш» и не падает второй раз.
 
 **English**
 
@@ -60,6 +61,7 @@
   jungle past a fork and the crowns farther away stand in their canopy's shade, not in bright sun.
 - Caribbean Legend: the Memento's cabin shows its decor again (the skeleton musicians, the mask, the dreamcatcher, the
   skull and the helmet).
+- A Vulkan start that crashed the game is remembered after "Clear cache" too, so it does not crash a second time.
 
 ## 1.0.0-alpha.2 — 2026-12-01
 

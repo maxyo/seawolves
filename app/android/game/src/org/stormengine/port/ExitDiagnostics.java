@@ -8,8 +8,6 @@ import android.content.SharedPreferences;
 import android.os.Build;
 import android.util.Log;
 
-import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -128,51 +126,30 @@ final class ExitDiagnostics {
 
     /**
      * How the game process before this one ended, for the engine's GPU crash guards (engine fx/gpu_crash_guard.hpp
-     * PreviousExit): {@code <root>/previous-exit.txt} = the reason's name ({@link DiagnosticsReport#reasonName}), its
-     * time and the system's description, one line. A guard's marker left by a process the system killed for memory
-     * or stopped is then no crash. Without a history (Android before 11, none yet) the file is removed: unknown.
+     * PreviousExit): the reason's name ({@link DiagnosticsReport#reasonName}). A guard's marker left by a process the
+     * system killed for memory or stopped is then no crash. Empty without a history (Android before 11, none yet):
+     * unknown.
      */
-    static void writePreviousGameExit(Context context, File root) {
-        File file = new File(root, "previous-exit.txt");
-        String line = null;
-        if (Build.VERSION.SDK_INT >= 30) {
-            try {
-                String game = context.getPackageName() + ":game";
-                int self = android.os.Process.myPid();
-                for (ApplicationExitInfo exit :
-                        context.getSystemService(ActivityManager.class)
-                                .getHistoricalProcessExitReasons(null, 0, 16)) {
-                    if (!game.equals(exit.getProcessName()) || exit.getPid() == self) continue;
-                    String description =
-                            exit.getDescription() == null
-                                    ? ""
-                                    : exit.getDescription().replace('\n', ' ');
-                    String reason = DiagnosticsReport.reasonName(exit.getReason());
-                    // A reason newer than our table: the engine keeps it a crash.
-                    if (reason.indexOf(' ') >= 0) reason = "unknown";
-                    line = reason + " " + exit.getTimestamp() + " " + description;
-                    break; // newest first
-                }
-            } catch (RuntimeException unavailable) {
-                Log.w(
-                        "StormExit",
-                        "Exit history is unavailable: the engine takes the previous exit as unknown",
-                        unavailable);
+    static String previousGameExit(Context context) {
+        if (Build.VERSION.SDK_INT < 30) return "";
+        try {
+            String game = context.getPackageName() + ":game";
+            int self = android.os.Process.myPid();
+            for (ApplicationExitInfo exit :
+                    context.getSystemService(ActivityManager.class)
+                            .getHistoricalProcessExitReasons(null, 0, 16)) {
+                if (!game.equals(exit.getProcessName()) || exit.getPid() == self) continue;
+                String reason = DiagnosticsReport.reasonName(exit.getReason());
+                // A reason newer than our table: the engine keeps it a crash.
+                return reason.indexOf(' ') >= 0 ? "unknown" : reason; // newest first
             }
-        }
-        if (line == null) {
-            if (file.exists() && !file.delete()) Log.e("StormExit", "Cannot remove " + file);
-            return;
-        }
-        try (FileOutputStream out = new FileOutputStream(file)) {
-            out.write((line + "\n").getBytes(StandardCharsets.UTF_8));
-        } catch (IOException error) {
-            Log.e(
+        } catch (RuntimeException unavailable) {
+            Log.w(
                     "StormExit",
-                    "Cannot write " + file + ": the engine takes the previous exit as unknown",
-                    error);
-            file.delete();
+                    "Exit history is unavailable: the engine takes the previous exit as unknown",
+                    unavailable);
         }
+        return "";
     }
 
     /** The system's exit history of our processes (every reason, newest first) for the diagnostics export. */

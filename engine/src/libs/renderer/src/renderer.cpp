@@ -1,5 +1,6 @@
 #include "background_read.hpp"
 #include "diagnostic_facts.hpp"
+#include "storm/fx/gpu_crash_guard.hpp"
 #include "loading_transaction.hpp"
 #include "storm/render/pipelines.hpp"
 #include "renderer_impl.h"
@@ -1273,7 +1274,8 @@ bool Renderer::Init()
         storm::render::SetRenderThread(renderThread != 0);
         // Key render_backend (frame_owner.hpp SetRenderBackend): auto (the default: Vulkan wherever the device runs it
         // well), gles or vulkan. The Android graphics setting of the same name wins: 0 auto, 1 gles, 2 vulkan. The
-        // Vulkan crash guard keeps its files under the cache root («Очистить кэш» clears them). Logged by the shim.
+        // GPU crash guards keep their files in the device's state directory, which a cache clear leaves. Logged by the
+        // shim.
         ini->ReadString(nullptr, "render_backend", str, sizeof(str), "auto");
         int renderBackend = std::string_view(str) == "gles" ? 1 : std::string_view(str) == "vulkan" ? 2 : 0;
         if (renderBackend == 0 && std::string_view(str) != "auto")
@@ -1281,7 +1283,13 @@ bool Renderer::Init()
 #ifdef __ANDROID__
         renderBackend = std::clamp(storm::android::graphicsSetting(storm::app::debug::render_backend.key, renderBackend), 0, 2);
 #endif
-        storm::render::SetRenderBackend(static_cast<storm::render::Backend>(renderBackend), fs::GetCachePath() / "RenderBackend");
+#ifdef __ANDROID__
+        storm::fx::SetGuardState(fs::GetDeviceStatePath(), storm::android::previousExit());
+#else
+        storm::fx::SetGuardState(fs::GetDeviceStatePath(), {}); // no exit history: a leftover marker is a crash
+#endif
+        storm::render::SetRenderBackend(static_cast<storm::render::Backend>(renderBackend),
+                                        storm::fx::GuardDirectory() / "RenderBackend");
         // What a model texture that cannot be created draws with (storm/render/missing_texture.hpp): developer key
         // missing_texture_look = neutral (release's flat grey) or loud (the checker); by default loud in debuggable
         // Android builds and on the host, neutral in release builds.

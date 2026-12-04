@@ -103,6 +103,7 @@
       ["GameActivity", "getCacheRoot", "()Ljava/lang/String;"],
       ["GameActivity", "getGameDataDirectory", "()Ljava/lang/String;"],
       ["GameActivity", "getGraphicsSetting", "(Ljava/lang/String;I)I"],
+      ["GameActivity", "getPreviousExit", "()Ljava/lang/String;"],
       ["GameActivity", "onHaptic", "(I)V"],
       ["GameActivity", "onLocationReadiness", "(JLjava/lang/String;ZLjava/lang/String;)V"],
       ["GameActivity", "onUiAction", "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V"],

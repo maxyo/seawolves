@@ -1,4 +1,5 @@
 #include "storm/fx/cpu_admission.hpp"
+#include "storm/fx/gpu_crash_guard.hpp"
 #include "loading_retry.hpp"
 #include "effects/relief_generator.hpp"
 
@@ -642,7 +643,10 @@ bool ReliefGenerator::open_session()
     const relief::Models models{models_[0], models_[1], models_[2], models_[3],
                                 models_[4], models_[5], models_[6], models_[7]};
     std::unique_ptr<relief::Session> session =
-        read ? relief::Session::Open(models, threads, setup_.directory, error) : nullptr;
+        read ? relief::Session::Open(
+                   models, threads,
+                   fx::GuardDirectory().empty() ? std::filesystem::path() : fx::GuardDirectory() / "relief", error)
+             : nullptr;
     if (!session)
     {
         model_failed_ = true;

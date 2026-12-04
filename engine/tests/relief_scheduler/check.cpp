@@ -162,6 +162,14 @@ spdlog::logger &Log(const facts::Kind &)
     return Log();
 }
 } // namespace storm::render
+namespace storm::fx
+{
+const std::filesystem::path &GuardDirectory()
+{
+    static const std::filesystem::path none; // no crash guard files in these checks
+    return none;
+}
+} // namespace storm::fx
 namespace storm::effects
 {
 NormalMapEntry::~NormalMapEntry() = default;

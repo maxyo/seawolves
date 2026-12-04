@@ -74,6 +74,11 @@ inline fs::path logsFolder(const BaseFolders &base)
     return base.state / kFolderName / "logs";
 }
 
+inline fs::path deviceStateFolder(const BaseFolders &base)
+{
+    return base.state / kFolderName / "device";
+}
+
 namespace detail
 {
 inline std::string hex64(uint64_t value)

@@ -79,6 +79,11 @@ public final class GameActivity extends SDLActivity {
 
     private AudioFocus audioFocus;
 
+    /** How the game's previous process ended, for the engine's GPU crash guards (ExitDiagnostics). */
+    public String getPreviousExit() {
+        return ExitDiagnostics.previousGameExit(this);
+    }
+
     public int getGraphicsSetting(String key, int fallback) {
         return GraphicsSettings.get(this, key, fallback);
     }
@@ -175,8 +180,6 @@ public final class GameActivity extends SDLActivity {
         }
         if (!root.isDirectory() && !root.mkdirs())
             throw new IllegalStateException("Cannot create the engine cache " + root);
-        ExitDiagnostics.writePreviousGameExit(
-                this, root); // before the engine's GPU crash guards read it
         cacheRoot = root;
         measureCache(root);
         return root.getAbsolutePath();

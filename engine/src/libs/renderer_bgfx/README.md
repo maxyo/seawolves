@@ -37,9 +37,11 @@ on Android and on the Linux development host alike.
 self-test pass. Otherwise the device runs OpenGL ES; every start logs one line
 `render backend: ...: <reason>` that the diagnostics export and the graphics settings show.
 
-A process that died during the Vulkan start leaves `<cache>/RenderBackend/vulkan-running.txt`; the next start
-records it (`vulkan-crashed.txt`) and that device and driver run OpenGL ES until the driver changes or
-Clear cache. A bgfx FATAL on Vulkan later in the run (`ProgramCache::fatal`: an error line in error.log, then
+A process that died during the Vulkan start leaves `<state>/RenderBackend/vulkan-running.txt` (the device's state
+directory, `fs::GetDeviceStatePath`, which a cache clear leaves: the record is a fact about the device); the next start
+records it (`vulkan-crashed.txt`) and that device and driver run OpenGL ES until the driver changes. A marker left
+by a process the system ended for another reason (killed for memory, stopped: the app's exit history,
+`GameActivity.getPreviousExit`) is no crash. A bgfx FATAL on Vulkan later in the run (`ProgramCache::fatal`: an error line in error.log, then
 the abort) is recorded the same way (`Context::vulkan_failed`); so is a pipeline of one of the engine's own programs
 that the driver refuses. Only a program made from game data, an effect material's, is left out instead
 (`ProgramCache::program_refused`: logged once, its draws not drawn).

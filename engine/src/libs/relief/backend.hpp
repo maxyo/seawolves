@@ -96,19 +96,20 @@ bool ReleaseGpu();
 std::unique_ptr<Network> LoadGpuNetwork(std::span<const uint8_t> param, std::span<const uint8_t> bin, int halo,
                                         int scale, std::function<bool()> yield, std::string &error);
 
-// The crash guard of the GPU work, on storm/fx/gpu_crash_guard.hpp: `cache`'s marker holds GpuLabel of the GPU
-// (kGpuOpening while Vulkan opens) while GPU work runs. One left at the next start, unless the system ended the process
-// (fx::PreviousExit), sends that GPU and driver to the CPU until «Очистить кэш». kGpuPath versions the label: a crash
+// The crash guard of the GPU work, on storm/fx/gpu_crash_guard.hpp: the marker in `state` (the device's state
+// directory the session was opened with) holds GpuLabel of the GPU (kGpuOpening while Vulkan opens) while GPU work
+// runs. One left at the next start, unless the system ended the process (fx::PreviousExit), sends that GPU and driver
+// to the CPU. kGpuPath versions the label: a crash
 // recorded by another version of the GPU path or another driver is not this one's.
 // GpuPossible: whether a session may use the GPU: the marker left by the previous run read, Vulkan opened under the
 // guard unless it crashed while opening, no crash recorded for this GPU and driver. Logged.
-bool GpuPossible(const std::filesystem::path &cache);
+bool GpuPossible(const std::filesystem::path &state);
 inline constexpr const char *kGpuPath = "relief GPU path 2 (staged submissions)";
 inline constexpr const char *kGpuOpening = "opening Vulkan, relief GPU path 2 (staged submissions)";
 std::string GpuLabel(const GpuDevice &gpu); // "<name>, driver <version>, <kGpuPath>"
-void MarkGpuRunning(const std::filesystem::path &cache, const std::string &what);
-void ClearGpuRunning(const std::filesystem::path &cache);
+void MarkGpuRunning(const std::filesystem::path &state, const std::string &what);
+void ClearGpuRunning(const std::filesystem::path &state);
 // The GPU (GpuLabel) or kGpuOpening that crashed a previous run, or empty.
-std::string GpuCrash(const std::filesystem::path &cache);
+std::string GpuCrash(const std::filesystem::path &state);
 
 } // namespace storm::relief
