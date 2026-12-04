@@ -27,6 +27,7 @@ constexpr float kAhead = 18.0f;
 constexpr float kPlayerReach = 250.0f;
 constexpr bgfx::ViewId kStaticView = render::kPreGameViewBegin;
 constexpr bgfx::ViewId kDynamicView = render::kPreGameViewBegin + 3; // 1 and 2 are the lamp atlases
+constexpr bgfx::ViewId kFarView = render::kPreGameViewBegin + 8;
 // The place's still geometry is cut into tiles of this size (xz) so the static layer draws only what it reaches.
 constexpr float kTileSize = 24.0f;
 
@@ -59,8 +60,9 @@ void SunShadows::set_casters(const render::EffectsLocationGeometry &geometry)
     append_foliage();
 }
 
-void SunShadows::set_foliage(const render::EffectsLocationGeometry &geometry)
+void SunShadows::set_foliage(const render::EffectsLocationGeometry &geometry, float shadow_distance)
 {
+    foliage_reach_ = geometry.indices.empty() ? 0.0f : shadow_distance;
     foliage_.positions.assign(geometry.positions.begin(), geometry.positions.end());
     foliage_.uvs.assign(geometry.uvs.begin(), geometry.uvs.end());
     foliage_.indices.assign(geometry.indices.begin(), geometry.indices.end());
@@ -145,13 +147,14 @@ bool SunShadows::prepare(shim::Device &device, const std::array<float, 16> &view
         build_tiles();
     if (cut_signature() != drawn_cut_signature_)
         tracker_.Invalidate();
-    const fx::SunLayerTracker::Frame step =
-        tracker_.Advance({sun_dir_[0], sun_dir_[1], sun_dir_[2]}, focus, fx::SunShadowBudgetFor(settings_.shadows).size,
-                         tiles_.empty() ? fx::kSunShadowRadiusSea : fx::kSunShadowRadius);
+    const fx::SunLayerTracker::Frame step = tracker_.Advance(
+        {sun_dir_[0], sun_dir_[1], sun_dir_[2]}, focus, fx::SunShadowBudgetFor(settings_.shadows).size,
+        tiles_.empty() ? fx::kSunShadowRadiusSea : fx::kSunShadowRadius, tiles_.empty() ? 0.0f : foliage_reach_);
     layers_ = step.layers;
     fx::SunFrame frame;
     frame.static_view = kStaticView;
     frame.dynamic_view = kDynamicView;
+    frame.far_view = kFarView;
     frame.layers = layers_;
     frame.origin = {origin[0], origin[1], origin[2]};
     frame.strength = strength;
@@ -180,6 +183,20 @@ bool SunShadows::prepare(shim::Device &device, const std::array<float, 16> &view
                 return std::fabs(x) <= l.static_half + r && std::fabs(y) <= l.static_half + r &&
                        z >= l.near_plane - r && z <= l.far_plane + r;
             });
+        if (l.far_half > 0.0f)
+        {
+            const std::array<uint32_t, 2> far_layer =
+                draw_tiles(device, casters, kFarView, frame.origin, [&l](const glm::vec3 &c, float r) {
+                    const float x = glm::dot(c, l.right) - l.anchor[0], y = glm::dot(c, l.up) - l.anchor[1],
+                                z = glm::dot(c, l.forward) - l.anchor[2];
+                    return std::fabs(x) <= l.far_half + r && std::fabs(y) <= l.far_half + r && z >= l.near_plane - r &&
+                           z <= l.far_plane + r;
+                });
+            counters_.far_tiles += far_layer[0];
+            counters_.far_triangles += far_layer[1];
+            totals_.far_tiles += far_layer[0];
+            totals_.far_triangles += far_layer[1];
+        }
         drawn_cut_signature_ = cut_signature();
         counters_.static_tiles += drawn[0];
         counters_.static_triangles += drawn[1];

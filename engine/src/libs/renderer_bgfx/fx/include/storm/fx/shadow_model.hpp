@@ -1,11 +1,14 @@
-// CPU side of the sun shadows: two layers on one projection.
+// CPU side of the sun shadows: two layers on one projection, and a far third where a place asks for it.
 //   * the static layer holds the place's still geometry. It is anchored in the world and drawn again only when the
 //     shadowed region leaves its guard band, the sun has moved by kSunStepDegrees, or it was invalidated;
 //   * the dynamic layer holds the moving casters (characters, ships, sails, props) and is drawn every frame that has
 //     any. It follows the shadowed region inside the static layer's square.
-// Both use the light basis of the direction the static layer was drawn with and the same depth range, so a receiver
-// computes one coordinate: the dynamic layer's uv is the static one's scaled and shifted. Both move in whole texels
-// of their own grid, so shadow edges do not crawl when the camera moves.
+//   * the far layer (only while a place asks for its still geometry's shadows beyond the region: its trees' shadow
+//     distance) holds the same still geometry over that distance at coarser texels, centred and drawn with the
+//     static layer; receivers read it where the static layer's region ends.
+// All use the light basis of the direction the static layer was drawn with and the same depth range, so a receiver
+// computes one coordinate: the dynamic and far layers' uv is the static one's scaled and shifted. Both move in whole
+// texels of their own grid, so shadow edges do not crawl when the camera moves.
 #pragma once
 
 #include "storm/fx/settings.hpp"
@@ -54,6 +57,7 @@ struct SunLayers
     std::array<float, 2> dynamic_center{};     // light-space x, y of the dynamic layer's centre (snapped to its texels)
     float static_half = 0.0f;                  // half the static layer's side, metres
     float dynamic_half = 0.0f;                 // ... the dynamic layer's
+    float far_half = 0.0f;                     // ... the far layer's (0: there is none)
     float near_plane = 0.0f, far_plane = 0.0f; // light-space z range relative to the anchor, both layers
     float static_texel = 0.0f, dynamic_texel = 0.0f; // world size of one texel
     int size = 0;
@@ -64,10 +68,13 @@ struct SunLayers
     // Light space -> clip (orthographic, depth 0..1 over [near, far]) of each layer.
     std::array<float, 16> StaticProjection() const;
     std::array<float, 16> DynamicProjection() const;
+    std::array<float, 16> FarProjection() const;
     // Static layer uv (0..1, top-left origin) and depth (0..1) of a world position.
     glm::vec3 StaticCoord(glm::vec3 world) const;
     // The dynamic layer's uv of a static one: uv * [0] + ([1], [2]) (top-left origin for both).
     glm::vec3 DynamicFromStatic() const;
+    // The far layer's: (uv - 0.5) * this + 0.5 (both centred on the anchor); 0 without one.
+    float FarFromStatic() const;
 };
 
 // Decides, frame by frame, where the layers are and whether the static one must be drawn again.
@@ -87,8 +94,9 @@ class SunLayerTracker
         Redraw redraw = Redraw::None;
     };
     // `sun`: towards the sun; `focus`: the shadowed region's centre, absolute world; `size`: texels per side;
-    // `radius`: the region's (kSunShadowRadius, kSunShadowRadiusSea).
-    Frame Advance(glm::vec3 sun, glm::vec3 focus, int size, float radius = kSunShadowRadius);
+    // `radius`: the region's (kSunShadowRadius, kSunShadowRadiusSea); `far_radius`: how far the still geometry's
+    // shadows reach when a place asks for more than the region (the far layer); not more than `radius`: no far layer.
+    Frame Advance(glm::vec3 sun, glm::vec3 focus, int size, float radius = kSunShadowRadius, float far_radius = 0.0f);
     // The static layer's content is void (geometry, a cut-out texture, quality or the device changed).
     void Invalidate()
     {

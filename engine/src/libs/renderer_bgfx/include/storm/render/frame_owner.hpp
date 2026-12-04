@@ -33,8 +33,8 @@ namespace storm::render
 
 // bgfx::ViewId values. Compile-time constants so clients can size tables.
 inline constexpr uint16_t kPreGameViewBegin = 0; // passes that must run before the scene (e.g. a shadow map)
-inline constexpr uint16_t kPreGameViewCount = 8;
-inline constexpr uint16_t kGameViewBegin = 8;
+inline constexpr uint16_t kPreGameViewCount = 9;
+inline constexpr uint16_t kGameViewBegin = 9;
 inline constexpr uint16_t kGameViewEnd = 224;
 inline constexpr uint16_t kPostViewBegin = 224; // post-processing of the game target, before the composite
 inline constexpr uint16_t kPostViewCount = 24;

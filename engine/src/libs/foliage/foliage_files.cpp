@@ -233,6 +233,7 @@ std::optional<Settings> ReadSettings(std::string_view text, std::string &error)
                               .transmission = fields.number((prefix + "transmission").c_str()),
                               .mip_bias = fields.number_or((prefix + "mip_bias").c_str(), 0.0f)};
     };
+    settings.land_shadows = {.enabled = fields.boolean("shadows"), .distance = fields.number("shadow_distance")};
     settings.land_look = look("");
     settings.island_look = look("island_");
     for (const Settings::Look *l : {&settings.land_look, &settings.island_look})
@@ -242,7 +243,7 @@ std::optional<Settings> ReadSettings(std::string_view text, std::string &error)
     if (fields.ok() && (settings.island_density < 0 || settings.island_density > 1))
         fields.fail("has island_density " + std::to_string(settings.island_density) + " outside 0..1");
     if (fields.ok() && (settings.draw_distance <= 0 || settings.impostor_distance < 0 || settings.lod_scale <= 0 ||
-                        settings.island_draw_distance <= 0))
+                        settings.island_draw_distance <= 0 || settings.land_shadows.distance < 0))
         fields.fail("has a distance or lod_scale that is not positive");
     if (!fields.ok())
     {

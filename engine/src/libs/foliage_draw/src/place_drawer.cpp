@@ -166,7 +166,7 @@ struct PlaceDrawer::State
     ~State()
     {
         if (casting)
-            render::SetEffectsFoliageCasters({});
+            render::SetEffectsFoliageCasters({}, 0.f);
         for (std::optional<AssetDraw> &asset : assets)
             if (asset)
                 ReleaseAsset(*renderer, *asset);
@@ -220,7 +220,7 @@ int32_t LoadTexture(VRenderer &renderer, const AssetDraw &asset, const std::stri
 std::optional<AssetDraw> LoadAsset(VRenderer &renderer, const std::string &resource)
 {
     AssetDraw draw;
-    draw.game_path = "resource\\models\\" + resource;
+    draw.game_path = AssetGamePath(resource);
     std::string error;
     draw.archive = zip::Archive::Open(ResourcePath(draw.game_path), error);
     std::optional<Asset> asset = draw.archive ? ReadAsset(*draw.archive, error) : std::nullopt;
@@ -360,7 +360,7 @@ void PlaceDrawer::State::cast_shadows(bool on)
     casting = on;
     if (!on)
     {
-        render::SetEffectsFoliageCasters({});
+        render::SetEffectsFoliageCasters({}, 0.f);
         return;
     }
     std::vector<glm::vec3> positions;
@@ -417,7 +417,8 @@ void PlaceDrawer::State::cast_shadows(bool on)
         }
     }
     render::SetEffectsFoliageCasters(
-        {.name = name, .positions = positions, .uvs = uvs, .indices = indices, .surfaces = surfaces});
+        {.name = name, .positions = positions, .uvs = uvs, .indices = indices, .surfaces = surfaces},
+        GameSettings()->land_shadows.distance);
 }
 
 void PlaceDrawer::State::load_levels()
@@ -558,7 +559,7 @@ void PlaceDrawer::Draw(const glm::vec3 &offset)
         s.preset = preset;
         s.load_levels();
     }
-    s.cast_shadows(s.scene == Scene::Land && s.preset == 2);
+    s.cast_shadows(s.scene == Scene::Land && s.preset == 2 && GameSettings()->land_shadows.enabled);
     glm::vec3 camera, angles;
     float perspective = 0;
     rs.GetCamera(camera, angles, perspective);

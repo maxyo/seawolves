@@ -29,7 +29,7 @@ struct Kind
     Group group;
 };
 
-inline constexpr Kind kSession{"fact.session", Group::Event};       // the start: build and pid
+inline constexpr Kind kSession{"fact.session", Group::Event};        // the start: build and pid
 inline constexpr Kind kUncleanEnd{"fact.unclean_end", Group::Event}; // how the session before this one ended
 inline constexpr Kind kStallWatchdog{"fact.stall_watchdog", Group::Event};
 inline constexpr Kind kDiagnostics{"fact.diagnostics", Group::Event}; // detailed diagnostics on or off
@@ -52,10 +52,10 @@ inline constexpr Kind kUpscale{"fact.upscale", Group::Periodic};
 inline constexpr Kind kTextureRealize{"fact.texture_realize", Group::Periodic};
 inline constexpr Kind kRenderThread{"fact.render_thread", Group::Periodic};
 
-inline constexpr std::array kKinds{kSession,       kUncleanEnd,    kStallWatchdog,  kDiagnostics,   kMemoryAtStart,
-                                   kSurface,       kThermalLoad,   kBench,          kRenderer,      kRenderBackend,
-                                   kEffectsSupport, kEffectsPreset, kFramePacing,   kFrameWork,     kGpuPasses,
-                                   kScriptWork,    kMemory,        kThermalStatus,  kBackgroundWork, kUpscale,
+inline constexpr std::array kKinds{kSession,        kUncleanEnd,    kStallWatchdog, kDiagnostics,    kMemoryAtStart,
+                                   kSurface,        kThermalLoad,   kBench,         kRenderer,       kRenderBackend,
+                                   kEffectsSupport, kEffectsPreset, kFramePacing,   kFrameWork,      kGpuPasses,
+                                   kScriptWork,     kMemory,        kThermalStatus, kBackgroundWork, kUpscale,
                                    kTextureRealize, kRenderThread};
 
 inline const Kind *Find(std::string_view logger)

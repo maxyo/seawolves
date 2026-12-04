@@ -27,6 +27,8 @@
   места, а не полной (быстрее).
 - Caribbean Legend: зоны дальности орудий снова видны на воде; перед кораблём, на который наведены пушки, лежит
   дуга-метка цели.
+- Caribbean Legend, «Высокая»: деревья отбрасывают тень от солнца на 100 м, как задано в данных игры, а не на 30 м:
+  джунгли за развилкой и кроны вдали стоят в тени полога, а не на ярком солнце.
 
 **English**
 
@@ -53,6 +55,8 @@
   every other place instead of the full one (faster).
 - Caribbean Legend: the guns' range outlines show on the water again; an arc on the water marks the ship the guns are
   locked on.
+- Caribbean Legend, «Высокая»: trees cast the sun's shadow out to 100 m, as the game's data asks, instead of 30 m: the
+  jungle past a fork and the crowns farther away stand in their canopy's shade, not in bright sun.
 
 ## 1.0.0-alpha.2 — 2026-12-01
 

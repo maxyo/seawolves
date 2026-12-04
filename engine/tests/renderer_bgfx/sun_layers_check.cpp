@@ -9,6 +9,8 @@
 //     the still plate's shadow is the bake's business, and inside it the moving caster darkens the floor as in the
 //     open (its shadow lies over the shade the bake shows, as it is);
 //   * the same with a dynamic light on it (the baked per-pixel variant's ground mode).
+// With the player 60 m away the floor lies outside the shadowed region: no layer darkens it, unless the place's trees
+// ask for their shadows that far (render::SetEffectsFoliageCasters' distance): then the static layer reaches it.
 // The static layer is drawn once and not again while the camera stays inside its guard band or the sun moves less
 // than a step; it is drawn again when the camera leaves the band and when the sun steps. The dynamic layer is drawn
 // only in frames with a moving caster. Without sun shadows (the option off, Низкая) no receiver is dark and nothing
@@ -480,6 +482,44 @@ int main()
                 scene.origin = {};
                 render::SetEffectsLocationGeometry(
                     {"sun_layers_check", positions, colors, uvs, indices, {}, false, room_lo, room_hi});
+            }
+
+            // ---- the still geometry's shadows past the region, as far as the place's trees ask ----
+            {
+                render::ConfigureEffects(2, {{"fx_ao_volume", 0}, {"fx_lamp_shadows", 0}, {"fx_town_light", 0}});
+                scene.lit_floor = true;
+                scene.plates = true;
+                scene.eye = {0.0f, 0.0f};
+                static const int player = 0;
+                render::SetEffectsPlayerPosition({60.0f, 0.0f, 0.0f}, &player, render::EffectsPlayerRole::Character);
+                const auto shades = [&](const char *what) {
+                    const std::vector<uint8_t> picture = settle(scene);
+                    dump(picture, what);
+                    const float open = floor_at(picture, 2.4f, 2.4f), moving = floor_at(picture, -1.7f, -1.5f),
+                                still = floor_at(picture, -1.7f, 0.8f);
+                    std::printf("player 60 m away, %s: open %.1f, under the moving plate %.1f, under the still plate "
+                                "%.1f\n",
+                                what, open, moving, still);
+                    expect(moving > 0.9f * open, "a moving caster outside the shadowed region casts nothing");
+                    return still < 0.7f * open;
+                };
+                expect(!shades("far_without_trees"),
+                       "without trees the still geometry outside the region casts nothing");
+                // One tree triangle, out of the way under the floor: what counts is the distance it asks for.
+                const std::vector<glm::vec3> tree = {
+                    {30.0f, -2.0f, 30.0f}, {31.0f, -2.0f, 30.0f}, {30.0f, -2.0f, 31.0f}};
+                const std::vector<std::array<float, 2>> tree_uvs(3, {0.0f, 0.0f});
+                const std::vector<uint32_t> tree_indices = {0, 1, 2};
+                render::EffectsLocationGeometry trees;
+                trees.name = "sun_layers_check trees";
+                trees.positions = tree;
+                trees.uvs = tree_uvs;
+                trees.indices = tree_indices;
+                render::SetEffectsFoliageCasters(trees, 100.0f);
+                expect(shades("far_with_trees"), "trees that cast to 100 m extend the still geometry's shadows there");
+                render::SetEffectsFoliageCasters({}, 0.0f);
+                expect(!shades("far_trees_gone"), "without the trees the reach goes back to the region");
+                render::ClearEffectsPlayerPosition(&player);
             }
 
             // ---- no sun shadows: nothing is drawn, nothing is dark ----

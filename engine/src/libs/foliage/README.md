@@ -56,8 +56,10 @@ Caribbean Legend's foliage shaders: the albedo's brightness, saturation and cont
 the power `ao_strength` as the ambient's occlusion, the NormalGloss alpha's roughness and slope, the sun through the
 leaves by the SubsurfaceAo colour; render::EffectsFoliageLook). The meshes move in the wind (`render::EffectsSway::Foliage`, renderer_bgfx
 README "Wind") with `foliage.json`'s land or island gains; the impostors stand still. On land on «Высокая» every tree
-casts the sun's shadow as a still caster of its static layer (`render::SetEffectsFoliageCasters`): its coarsest mesh
-level, the cards cut by their alpha (Jungle6: 1.18M triangles, 53 MB of tiles). The trees drawn are those of the cells within the preset's distance (capped by
+casts the sun's shadow as a still caster of its static layer (`render::SetEffectsFoliageCasters`) when `foliage.json`'s
+`shadows` is on: its coarsest mesh level, the cards cut by their alpha (Jungle6: 1.18M triangles, 53 MB of tiles); the
+sun map then has a far layer to `shadow_distance` from the shadowed region's centre (renderer_bgfx README, "Sun
+shadows"). The trees drawn are those of the cells within the preset's distance (capped by
 `foliage.json`), at the share: on islands `island_density` × the player's density × the preset's share, on land all.
 They are picked again when the camera crosses a quarter of a cell or the distance or share changes. The per-preset
 numbers are one table at the top of `place_drawer.cpp`.

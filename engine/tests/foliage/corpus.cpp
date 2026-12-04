@@ -1,15 +1,22 @@
 // Every foliage file of the installed game ($STORM_GAME_DIR) through the readers: the settings, each place and each
-// asset a place names. Prints the counts; fails on the first refusal or a missing asset; 77 without a game.
+// asset a place names. Prints the counts; fails on the first refusal or on a missing asset that is not one of the
+// games' known defects (tools/known_game_defects.json: an "error" in the line the engine logs for it); 77 without a
+// game.
 #include <foliage_files.hpp>
 #include <selection.hpp>
 #include <zip_archive.hpp>
 
+#include <nlohmann/json.hpp>
+
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <map>
 #include <sstream>
+#include <string>
+#include <vector>
 
 namespace fs = std::filesystem;
 using namespace storm::foliage;
@@ -29,6 +36,17 @@ std::string ReadText(const fs::path &path)
     std::stringstream text;
     text << file.rdbuf();
     return text.str();
+}
+
+// The known defects' "error" texts (a substring of the line the engine logs).
+std::vector<std::string> KnownErrors()
+{
+    std::vector<std::string> errors;
+    const nlohmann::json document = nlohmann::json::parse(ReadText(STORM_KNOWN_DEFECTS));
+    for (const auto &defect : document.at("defects"))
+        if (defect.contains("error"))
+            errors.push_back(defect["error"].get<std::string>());
+    return errors;
 }
 } // namespace
 
@@ -51,7 +69,9 @@ int main()
     for (const auto &entry : fs::directory_iterator(resource / "Models" / "Foliage"))
         asset_files["foliage/" + Lower(entry.path().filename().string())] = entry.path();
 
+    const std::vector<std::string> known = KnownErrors();
     std::map<std::string, Asset> assets;
+    std::map<std::string, size_t> known_missing; // asset -> its trees, which no engine draws
     size_t places = 0, trees = 0;
     for (const auto &entry : fs::recursive_directory_iterator(resource / "Models"))
     {
@@ -66,13 +86,21 @@ int main()
         uint64_t near_triangles = 0;
         for (const std::string &name : place->assets)
         {
-            if (!assets.contains(name))
+            if (!assets.contains(name) && !known_missing.contains(name))
             {
                 const auto file = asset_files.find(name);
                 if (file == asset_files.end())
                 {
-                    std::printf("FAIL %s names %s, which the game lacks\n", entry.path().c_str(), name.c_str());
-                    return 1;
+                    const std::string logged = "foliage: " + AssetGamePath(name);
+                    if (std::none_of(known.begin(), known.end(), [&logged](const std::string &error) {
+                            return logged.find(error) != std::string::npos;
+                        }))
+                    {
+                        std::printf("FAIL %s names %s, which the game lacks\n", entry.path().c_str(), name.c_str());
+                        return 1;
+                    }
+                    known_missing.emplace(name, 0);
+                    continue;
                 }
                 const auto archive = storm::zip::Archive::Open(file->second, error);
                 auto asset = archive ? ReadAsset(*archive, error) : std::nullopt;
@@ -89,7 +117,13 @@ int main()
         }
         for (const Instance &instance : place->instances)
         {
-            for (const Mesh &mesh : assets.at(place->assets[instance.asset]).meshes)
+            const std::string &name = place->assets[instance.asset];
+            if (const auto missing = known_missing.find(name); missing != known_missing.end())
+            {
+                ++missing->second;
+                continue;
+            }
+            for (const Mesh &mesh : assets.at(name).meshes)
                 near_triangles += mesh.lod == 0 ? mesh.indices.size() / 3 : 0;
         }
         const Cells cells = BuildCells(*place, 64.f);
@@ -111,6 +145,9 @@ int main()
         }
         std::printf(" triangles, %zu textures\n", asset.textures.size());
     }
+    for (const auto &[name, count] : known_missing)
+        std::printf("KNOWN %s is not shipped: %zu trees name it (tools/known_game_defects.json)\n", name.c_str(),
+                    count);
     std::printf("PASS %zu places, %zu trees, %zu assets\n", places, trees, assets.size());
     return places > 0 ? 0 : 1;
 }

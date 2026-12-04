@@ -20,6 +20,7 @@ void Shadows::Shutdown()
 {
     Destroy(static_target_);
     Destroy(dynamic_target_);
+    Destroy(far_target_);
     Destroy(map_);
     Destroy(caster_);
     Destroy(s_map_);
@@ -30,7 +31,7 @@ void Shadows::Shutdown()
     dynamic_dirty_ = true;
 }
 
-void Shadows::EnsureResources(int map_size)
+void Shadows::EnsureResources(int map_size, bool far_layer)
 {
     if (!bgfx::isValid(s_map_))
     {
@@ -38,15 +39,16 @@ void Shadows::EnsureResources(int map_size)
         u_matrix_ = bgfx::createUniform("u_fxShadowMtx", bgfx::UniformType::Mat4);
         u_params_ = bgfx::createUniform("u_fxShadow", bgfx::UniformType::Vec4, 4);
     }
-    if (map_size_ == map_size && bgfx::isValid(map_))
+    if (map_size_ == map_size && map_far_ == far_layer && bgfx::isValid(map_))
         return;
     Destroy(static_target_);
     Destroy(dynamic_target_);
+    Destroy(far_target_);
     Destroy(map_);
     // Linear filtering on a compare sampler is the hardware 2x2 percentage-closer filter.
-    map_ =
-        bgfx::createTexture2D(static_cast<uint16_t>(map_size), static_cast<uint16_t>(map_size), false, 2,
-                              bgfx::TextureFormat::D16, BGFX_TEXTURE_RT | BGFX_SAMPLER_COMPARE_LEQUAL | kClampLinear);
+    map_ = bgfx::createTexture2D(static_cast<uint16_t>(map_size), static_cast<uint16_t>(map_size), false,
+                                 far_layer ? 3 : 2, bgfx::TextureFormat::D16,
+                                 BGFX_TEXTURE_RT | BGFX_SAMPLER_COMPARE_LEQUAL | kClampLinear);
     // A framebuffer per layer: drawing one neither loads nor stores the other.
     // (No resolve flags: Attachment::init's default asks for mips, which a depth attachment cannot have.)
     bgfx::Attachment layer;
@@ -54,11 +56,17 @@ void Shadows::EnsureResources(int map_size)
     static_target_ = bgfx::createFrameBuffer(1, &layer, false);
     layer.init(map_, bgfx::Access::Write, 1, 1, 0, BGFX_ATTACHMENT_NONE);
     dynamic_target_ = bgfx::createFrameBuffer(1, &layer, false);
-    if (!bgfx::isValid(static_target_) || !bgfx::isValid(dynamic_target_))
+    if (far_layer)
+    {
+        layer.init(map_, bgfx::Access::Write, 2, 1, 0, BGFX_ATTACHMENT_NONE);
+        far_target_ = bgfx::createFrameBuffer(1, &layer, false);
+    }
+    if (!bgfx::isValid(static_target_) || !bgfx::isValid(dynamic_target_) || (far_layer && !bgfx::isValid(far_target_)))
         render::Log().error(
             "fx: Shadows: the sun map's layers could not be made render targets (D16 array, {} x {}): no sun shadows",
             map_size, map_size);
     map_size_ = map_size;
+    map_far_ = far_layer;
     static_valid_ = false;
     dynamic_dirty_ = true;
 }
@@ -86,9 +94,10 @@ bool Shadows::Begin(const Settings &settings, const SunFrame &frame)
                 "fx: Shadows::Begin(): no D16 array depth render target on this device (Support::shadow_map)");
         return false;
     }
-    EnsureResources(size);
+    const bool far_layer = frame.layers.far_half > 0.0f;
+    EnsureResources(size, far_layer);
     if (frame.strength <= 0.0f || frame.layers.size != size || !bgfx::isValid(static_target_) ||
-        !bgfx::isValid(dynamic_target_))
+        !bgfx::isValid(dynamic_target_) || (far_layer && !bgfx::isValid(far_target_)))
         return false;
     active_ = true;
     static_wanted_ = frame.redraw_static || !static_valid_;
@@ -117,6 +126,16 @@ bool Shadows::Begin(const Settings &settings, const SunFrame &frame)
         bgfx::setViewClear(frame.static_view, BGFX_CLEAR_DEPTH, 0, 1.0f, 0);
         bgfx::setViewTransform(frame.static_view, view.data(), clip(layers.StaticProjection()).data());
         bgfx::touch(frame.static_view);
+        if (far_layer)
+        {
+            bgfx::setViewName(frame.far_view, "fx sun map, still geometry far");
+            bgfx::setViewMode(frame.far_view, bgfx::ViewMode::Default);
+            bgfx::setViewFrameBuffer(frame.far_view, far_target_);
+            bgfx::setViewRect(frame.far_view, 0, 0, side, side);
+            bgfx::setViewClear(frame.far_view, BGFX_CLEAR_DEPTH, 0, 1.0f, 0);
+            bgfx::setViewTransform(frame.far_view, view.data(), clip(layers.FarProjection()).data());
+            bgfx::touch(frame.far_view);
+        }
         static_valid_ = true;
     }
     dynamic_view_ = frame.dynamic_view;
@@ -142,6 +161,7 @@ bool Shadows::Begin(const Settings &settings, const SunFrame &frame)
                   1.5f * layers.static_texel / depth_range};
     params_[1] = {k[0], k[1], dynamic_v, 1.5f * layers.dynamic_texel / depth_range};
     params_[2] = {1.5f * layers.dynamic_texel, 0.0f, 0.0f, -4.0f * depth_range}; // facing: 1 from 14° to the sun on
+    far_scale_ = layers.FarFromStatic();
     return true;
 }
 
@@ -168,7 +188,7 @@ bool Shadows::BindUnshadowed(const Settings &settings)
             render::Log().error("fx: Shadows::BindUnshadowed(): no shadow map for these settings");
         return false;
     }
-    EnsureResources(size);
+    EnsureResources(size, map_far_);
     static const std::array<float, 16> identity{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
     static const std::array<std::array<float, 4>, 4> unshadowed{};
     bgfx::setUniform(u_matrix_, identity.data());
@@ -193,10 +213,11 @@ void Shadows::Bind(const std::array<float, 16> &camera_view, const SunReceiver &
         camera_view_ = camera_view;
     }
     std::array<std::array<float, 4>, 4> params = params_;
-    params[2][1] = static_casters_ ? 1.0f : 0.0f;
+    params[2][1] = static_casters_ ? (static_tent_ ? 2.0f : 1.0f) : 0.0f; // fx_sun_map.sh: the still layers' filter
     params[2][2] = receiver.dynamic_reaches ? 1.0f : 0.0f;
     // A ground receiver is not in the dynamic layer: its tap needs only the depth format's own step (D16, x4).
-    params[3] = {receiver.shade, 4.0f / 65535.0f, receiver.ground ? 1.0f : 0.0f, static_tent_ ? 1.0f : 0.0f};
+    params[3] = {receiver.shade, 4.0f / 65535.0f, receiver.ground ? 1.0f : 0.0f,
+                 receiver.far_layer ? far_scale_ : 0.0f};
     bgfx::setUniform(u_matrix_, view_to_shadow_.data());
     bgfx::setUniform(u_params_, params.data(), 4);
     bgfx::setTexture(kShadowMapStage, s_map_, map_);

@@ -41,6 +41,12 @@ struct Settings
         float brightness = 1, saturation = 1, contrast = 1, ao_strength = 1, roughness_scale = 1, normal_strength = 1,
               transmission = 0, mip_bias = 0;
     } land_look, island_look;
+    // The trees' sun shadows on land: whether they cast, and how far from the shadowed region's centre (metres).
+    struct Shadows
+    {
+        bool enabled = false;
+        float distance = 0;
+    } land_shadows;
 };
 std::optional<Settings> ReadSettings(std::string_view json, std::string &error);
 
@@ -57,6 +63,11 @@ struct Place
     std::vector<Instance> instances;
 };
 std::optional<Place> ReadPlace(std::string_view json, std::string &error);
+// The game path of an asset a place names ("foliage/<name>.bmfoliage"), as the engine opens and reports it.
+inline std::string AssetGamePath(std::string_view resource)
+{
+    return "resource\\models\\" + std::string(resource);
+}
 
 // Models/Foliage/<name>.bmfoliage: a zip of a manifest, the meshes of every level, their per-vertex attributes and the
 // DDS textures.

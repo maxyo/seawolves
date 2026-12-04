@@ -1,7 +1,8 @@
 // The sun's shadow maps for the receivers that define FX_LIGHT_SHADOW (fx_lighting.sh) or include
 // ff_dyn_shadow.sh: one D16 array texture of two layers on one projection (fx/shadow_model.hpp), hardware-filtered
 // depth compare. Layer 0, static: the place's still geometry, drawn only when SunLayerTracker asks. Layer 1,
-// dynamic: the moving casters, cleared and drawn in the frames that have any.
+// dynamic: the moving casters, cleared and drawn in the frames that have any. Layer 2, far (the array has it only
+// while SunLayers::far_half asks for it): the still geometry again over the far distance, drawn with layer 0.
 //
 // Per frame:
 //   const auto step = tracker.Advance(sun, focus, SunShadowBudgetFor(settings.shadows).size);
@@ -9,6 +10,7 @@
 //   {
 //       if (shadows.StaticWanted())                          // the tracker's redraw, or a new texture
 //           for each still caster: ... bgfx::submit(static_view, shadows.CasterProgram());
+//                                      (and into far_view what reaches the far layer, if it exists)
 //       for each moving caster: ... bgfx::submit(dynamic_view, shadows.CasterProgram()); shadows.CountDynamic();
 //   }
 //   ...
@@ -27,6 +29,7 @@ struct SunFrame
 {
     bgfx::ViewId static_view = 0; // two views before the scene views
     bgfx::ViewId dynamic_view = 0;
+    bgfx::ViewId far_view = 0;  // drawn with the static one when layers.far_half > 0
     SunLayers layers;           // of this frame (SunLayerTracker::Advance)
     glm::vec3 origin{};         // the world position the callers' coordinates are relative to
     float strength = 1.0f;      // SunShadowStrength of the frame's sun
@@ -40,6 +43,9 @@ struct SunFrame
 struct SunReceiver
 {
     bool dynamic_reaches = true; // a moving caster's shadow can fall on it (else the dynamic layer is not read)
+    // The far layer is read past the region. Not by a tree's impostor: its quad stands inside the tree's own crown,
+    // whose coarse caster would split it into a lit and a shadowed half (its atlas holds the crown's own shading).
+    bool far_layer = true;
     // Ground mode (fx_sun_map.sh fxSunGround): only the moving casters' shadows darken the surface, down to `shade`
     // (its light without the sun over its light with it), over whatever shade the surface's own light shows.
     bool ground = false;
@@ -99,11 +105,13 @@ class Shadows
     void Shutdown();
 
   private:
-    void EnsureResources(int map_size);
+    void EnsureResources(int map_size, bool far_layer);
 
-    bgfx::TextureHandle map_ = BGFX_INVALID_HANDLE; // two layers
-    bgfx::FrameBufferHandle static_target_ = BGFX_INVALID_HANDLE, dynamic_target_ = BGFX_INVALID_HANDLE;
+    bgfx::TextureHandle map_ = BGFX_INVALID_HANDLE; // two layers, or three with the far one
+    bgfx::FrameBufferHandle static_target_ = BGFX_INVALID_HANDLE, dynamic_target_ = BGFX_INVALID_HANDLE,
+                            far_target_ = BGFX_INVALID_HANDLE;
     int map_size_ = 0;
+    bool map_far_ = false; // the array has the far layer
     bgfx::ProgramHandle caster_ = BGFX_INVALID_HANDLE;
     bgfx::UniformHandle s_map_ = BGFX_INVALID_HANDLE;
     bgfx::UniformHandle u_matrix_ = BGFX_INVALID_HANDLE;
@@ -117,7 +125,8 @@ class Shadows
     bool static_valid_ = false; // the static layer was drawn into this texture
     bool static_wanted_ = false;
     bool static_casters_ = false;
-    bool static_tent_ = false;  // this frame's static layer is read with the tent
+    bool static_tent_ = false;  // this frame's still layers are read with the tent
+    float far_scale_ = 0.0f;    // SunLayers::FarFromStatic of this frame (0: no far layer)
     bool dynamic_dirty_ = true; // the dynamic layer holds something other than "open"
     uint32_t dynamic_casters_ = 0;
     bool reported_bind_ = false; // one report per object is enough: both causes mean "no shadow map"

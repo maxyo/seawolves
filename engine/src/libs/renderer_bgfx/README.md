@@ -440,10 +440,16 @@ cut-out texture, the quality or the device changes, and costs nothing otherwise.
 casters in every frame that has any; it is published as a shadow volume and the place's own draws are left out of it.
 Lit draws and the towns' relit walls read both layers; surfaces that hold their own static light read only the
 dynamic one, and only where a moving caster's shadow can reach (`shaded()`). The map is an array at stage 15. A sun at
-or below the horizon gives no shadows; indoors no sun map is made.
+or below the horizon gives no shadows; indoors no sun map is made. Both layers cover the shadowed region
+(`fx::kSunShadowRadius` around the focus). While a place's trees cast and ask for their shadows farther
+(`render::SetEffectsFoliageCasters`' distance: Caribbean Legend's `foliage.json` `shadow_distance`, 100 m) the array
+has a third, far layer: the same still tiles over that distance, drawn with the static layer (and only then), read with
+the still layer's filter (below) where the region ends, so the jungle beyond it stays under its canopy's shade. The static layer keeps
+its fine texels near the player (one wide static layer softened the leaves' flecks there). Without trees the array has
+two layers and every receiver is as before.
 
-The moving casters' layer is read with a 3x3 texel tent. The still layer takes the preset's filter, or the same tent
-where the game's data gives a sun penumbra (`shadows.json`, `render::SetEffectsSunPenumbra`) and the preset filters the
+The moving casters' layer is read with a 3x3 texel tent. The still layers (static and far) take the preset's filter,
+or the same tent where the game's data gives a sun penumbra (`shadows.json`, `render::SetEffectsSunPenumbra`) and the preset filters the
 layer (Высокая); the other presets and a game without the data keep their filter. The penumbra that data asks for
 (at most 3.1 cm in Caribbean Legend 2.0) stays below one texel at our map sizes, so no variable penumbra is drawn: a
 wider one is reported once and drawn as the tent. The file's other keys (map size, update interval in frames, temporal

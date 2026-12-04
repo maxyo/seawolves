@@ -599,9 +599,29 @@ void fxPointTerms(vec3 Ng, vec3 N, vec3 P, vec3 V, vec2 spec, out vec3 diffuse, 
 #ifdef FX_LIGHT_SHADOW
 #include "fx_sun_map.sh"
 
+// A still layer (0 the static one, 2 the far one) at `c` (uv, depth): 1 = lit. The tent where the game asks for
+// filtered edges (u_fxShadow[2].y 2), else the preset's filter: four taps on a rotated square (a 4x4 texel soft edge)
+// or one.
+float fxSunStill(vec3 c, float layer)
+{
+    if (u_fxShadow[2].y > 1.5)
+        return fxSunTent(c.xy, layer, c.z);
+    if (u_fxLight[4].w > 0.5)
+    {
+        vec2 o = u_fxShadow[0].xx;
+        float lit = shadow2DArray(s_fxShadowMap, vec4(c.xy + vec2(-1.1 * o.x, -0.4 * o.y), layer, c.z));
+        lit += shadow2DArray(s_fxShadowMap, vec4(c.xy + vec2(0.4 * o.x, -1.1 * o.y), layer, c.z));
+        lit += shadow2DArray(s_fxShadowMap, vec4(c.xy + vec2(1.1 * o.x, 0.4 * o.y), layer, c.z));
+        lit += shadow2DArray(s_fxShadowMap, vec4(c.xy + vec2(-0.4 * o.x, 1.1 * o.y), layer, c.z));
+        return lit * 0.25;
+    }
+    return shadow2DArray(s_fxShadowMap, vec4(c.xy, layer, c.z));
+}
+
 // 1 = fully lit by the sun, 1 - strength = fully shadowed. P and N in view space. The still geometry's layer with
 // the preset's filter or, where the game asks for filtered edges, the tent; the moving casters' with the tent
-// (fxSunTent); each only where it holds something for this draw.
+// (fxSunTent); each only where it holds something for this draw. Past the shadowed region the far layer, where there
+// is one, with the still layer's filter (fxSunStill), so its edges look alike across the region's border.
 float fxSunShadow(vec3 P, vec3 N)
 {
     // A draw that receives nothing (fx::Shadows::BindUnshadowed: strength 0; the result below would be 1 too).
@@ -611,33 +631,31 @@ float fxSunShadow(vec3 P, vec3 N)
     vec3 along = mul(u_fxShadowMtx, vec4(N, 0.0)).xyz; // the map moves this far per view unit along the normal
     vec3 moving = base + along * u_fxShadow[2].x;
     vec2 uvDynamic = moving.xy * u_fxShadow[1].x + u_fxShadow[1].yz;
-    // Outside the shadowed region (and beyond the far plane) everything is lit: no map is read there.
+    // Outside the shadowed region (and beyond the far plane) everything is lit but for the far layer's shadows.
     float inside = fxSunInside(uvDynamic, moving.z);
+    float farDark = 0.0;
+    if (u_fxShadow[3].w > 0.0 && inside < 1.0 && u_fxShadow[2].y > 0.5)
+    {
+        float k = u_fxShadow[3].w;
+        vec3 farCoord = base + along * (u_fxShadow[0].z / k);
+        farCoord.xy = (farCoord.xy - vec2_splat(0.5)) * k + vec2_splat(0.5);
+        farCoord.z -= u_fxShadow[0].w / k;
+        float reach = fxSunInside(farCoord.xy, farCoord.z);
+        if (reach > 0.0)
+            farDark = (1.0 - fxSunStill(farCoord, 2.0)) * reach * (1.0 - inside);
+    }
     if (inside <= 0.0)
-        return 1.0;
+        return 1.0 - farDark * u_fxShadow[0].y;
     float lit = 1.0;
     if (u_fxShadow[2].y > 0.5)
     {
         vec3 coord = base + along * u_fxShadow[0].z;
         coord.z -= u_fxShadow[0].w;
-        if (u_fxShadow[3].w > 0.5)
-            lit = fxSunTent(coord.xy, 0.0, coord.z);
-        else if (u_fxLight[4].w > 0.5)
-        {
-            // Four hardware-filtered taps on a rotated square: a 4x4 texel soft edge.
-            vec2 o = u_fxShadow[0].xx;
-            lit = shadow2DArray(s_fxShadowMap, vec4(coord.xy + vec2(-1.1 * o.x, -0.4 * o.y), 0.0, coord.z));
-            lit += shadow2DArray(s_fxShadowMap, vec4(coord.xy + vec2(0.4 * o.x, -1.1 * o.y), 0.0, coord.z));
-            lit += shadow2DArray(s_fxShadowMap, vec4(coord.xy + vec2(1.1 * o.x, 0.4 * o.y), 0.0, coord.z));
-            lit += shadow2DArray(s_fxShadowMap, vec4(coord.xy + vec2(-0.4 * o.x, 1.1 * o.y), 0.0, coord.z));
-            lit *= 0.25;
-        }
-        else
-            lit = shadow2DArray(s_fxShadowMap, vec4(coord.xy, 0.0, coord.z));
+        lit = fxSunStill(coord, 0.0);
     }
     if (u_fxShadow[2].z > 0.5)
         lit = min(lit, fxSunTent(uvDynamic, 1.0, moving.z - u_fxShadow[1].w));
-    return 1.0 - (1.0 - lit) * inside * u_fxShadow[0].y;
+    return 1.0 - ((1.0 - lit) * inside + farDark) * u_fxShadow[0].y;
 }
 // A baked surface under the moving casters (fxSunGround): 1 unless this draw is a ground receiver.
 float fxSunGroundAt(vec3 P, vec3 N)

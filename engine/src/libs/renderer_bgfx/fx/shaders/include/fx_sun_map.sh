@@ -1,6 +1,7 @@
 // The sun's shadow maps (fx/shadows.hpp): one D16 array on sampler stage 15 (fx::kShadowMapStage), layer 0 the
-// place's still geometry (drawn when it changes), layer 1 the moving casters (every frame). One projection: the
-// dynamic layer's uv is the static one's scaled and shifted. Included by fx_lighting.sh (FX_LIGHT_SHADOW: lit
+// place's still geometry (drawn when it changes), layer 1 the moving casters (every frame), layer 2 (where a place
+// asks for it) the still geometry past the region, coarser. One projection: the dynamic and far layers' uv is the
+// static one's scaled and shifted. Included by fx_lighting.sh (FX_LIGHT_SHADOW: lit
 // receivers read both layers) and by the fixed-function ground variant (fs_ff_dyn: the moving casters only).
 #ifndef FX_SUN_MAP_SH
 #define FX_SUN_MAP_SH
@@ -9,17 +10,19 @@ SAMPLER2DARRAYSHADOW(s_fxShadowMap, 15);
 uniform mat4 u_fxShadowMtx; // view space -> the static layer's uv and depth
 // [0] x: one texel in uv, y: shadow strength, z: the static layer's normal offset in view units, w: its depth bias
 // [1] x, yz: the dynamic layer's uv = static uv * x + yz, w: its depth bias for receivers that cast into it
-// [2] x: the dynamic layer's normal offset, y: the static layer holds casters, z: a moving caster's shadow can
+// [2] x: the dynamic layer's normal offset, y: how the still layers are read: 0 they hold no casters, 1 the preset's
+//     filter, 2 fxSunTent (the game's data asks for filtered edges); z: a moving caster's shadow can
 //     reach this draw, w: facing scale (the light-space depth of a unit normal times it: 1 facing the sun)
 // [3] ground receivers. x: the surface's light without the sun over its light with it, y: depth step of the dynamic
-//     layer, z: 1 = this draw is a ground receiver (baked variants); w: 1 = the static layer takes fxSunTent too (the
-//     game's data asks for filtered edges)
+//     layer, z: 1 = this draw is a ground receiver (baked variants); w: the far layer's uv = (static uv - 0.5) * w +
+//     0.5, and its texel over the static one's is 1 / w (0: no far layer)
 uniform vec4 u_fxShadow[4];
 
-// Shadows fade out over the last tenth of the dynamic layer's square (the shadowed region) and of the depth range.
-float fxSunInside(vec2 uvDynamic, float depth)
+// Shadows fade out over the last tenth of a layer's square (the dynamic one's: the shadowed region) and of the depth
+// range.
+float fxSunInside(vec2 uv, float depth)
 {
-    vec2 edge = abs(uvDynamic - vec2_splat(0.5)) * 2.0;
+    vec2 edge = abs(uv - vec2_splat(0.5)) * 2.0;
     return clamp((1.0 - max(max(edge.x, edge.y), depth)) * 10.0, 0.0, 1.0);
 }
 

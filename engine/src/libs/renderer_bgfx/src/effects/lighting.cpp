@@ -1,6 +1,7 @@
 #include "effects/lighting.hpp"
 #include "effects/effects.hpp"
 #include "effects/layer_arrays.hpp"
+#include "storm/render/instances.hpp"
 #include "storm/render/skinned_vertex.hpp"
 #include "storm/fx/texture_pixels.hpp"
 #include "storm/fx/skin_tone.hpp"
@@ -1461,6 +1462,8 @@ void Lighting::finish_lit(DrawPrep &p, const DrawLights &lights, int relief, int
         memcpy(draw.view.data(), &device.s.view.m[0][0], sizeof(float) * 16);
         draw.shadow =
             shadows_.prepare(const_cast<shim::Device &>(device), draw.view, origin_, casters_, shadow_casters_);
+        draw.sun_receiver.far_layer =
+            !(p.device.instances && p.device.instances->kind == render::EffectsInstances::Kind::Impostor);
     }
     choose_program(p, {.lit = true,
                        .pbr = draw.pbr,

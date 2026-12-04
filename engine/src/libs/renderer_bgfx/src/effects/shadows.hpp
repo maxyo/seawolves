@@ -58,8 +58,8 @@ class SunShadows
     // sea).
     void set_casters(const render::EffectsLocationGeometry &geometry);
     // The place's trees as still casters (render::SetEffectsFoliageCasters): kept beside the place's geometry, in the
-    // same tiles, until replaced; empty: none.
-    void set_foliage(const render::EffectsLocationGeometry &geometry);
+    // same tiles, until replaced; empty: none. While there are any, the far layer reaches `shadow_distance`.
+    void set_foliage(const render::EffectsLocationGeometry &geometry, float shadow_distance);
     // For a draw into the game picture with the camera `view` (D3D row-vector device world -> view; `origin`: the
     // device world's origin in absolute world, Lighting::set_world_origin): prepares this frame's layers on the first
     // call (the static one only when it is due) and publishes the dynamic one to `volumes` for the casters that
@@ -119,8 +119,10 @@ class SunShadows
         uint32_t static_redraws = 0;   // frames that drew the static layer
         uint32_t static_tiles = 0;     // ... their tiles
         uint32_t static_triangles = 0; // ... and triangles
-        uint32_t dynamic_casters = 0;  // draws submitted into the dynamic layer
-        uint32_t dynamic_frames = 0;   // frames that drew the dynamic layer
+        uint32_t far_tiles = 0;        // ... and of the far layer, drawn with it
+        uint32_t far_triangles = 0;
+        uint32_t dynamic_casters = 0; // draws submitted into the dynamic layer
+        uint32_t dynamic_frames = 0;  // frames that drew the dynamic layer
     };
     Counters take_counters()
     {
@@ -154,6 +156,7 @@ class SunShadows
         std::vector<uint32_t> indices;          // into `positions`
         std::vector<shim::TexStorePtr> texture; // per triangle
     } foliage_;
+    float foliage_reach_ = 0.0f; // the trees' shadow distance while there are any: the far layer's
     size_t location_vertices_ = 0, location_indices_ = 0;
     void append_foliage();
     glm::vec3 sun_dir_{0.0f, 1.0f, 0.0f};

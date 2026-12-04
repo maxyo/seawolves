@@ -350,7 +350,9 @@ TEST_CASE("the settings keep the keys drawn with and refuse what is missing or o
                      {"island_animation_speed", 0.18},
                      {"island_sway", 2.9},
                      {"island_flutter", 1.5},
-                     {"island_animation_distance", 1000}};
+                     {"island_animation_distance", 1000},
+                     {"shadows", true},
+                     {"shadow_distance", 100}};
     for (const char *prefix : {"", "island_"})
         for (const char *key : {"brightness", "saturation", "contrast", "ao_strength", "roughness_scale",
                                 "normal_strength", "transmission"})
@@ -368,6 +370,8 @@ TEST_CASE("the settings keep the keys drawn with and refuse what is missing or o
     CHECK(good->island_look.ao_strength == 6.f);
     CHECK(good->land_look.ao_strength == 1.f);
     CHECK(good->land_look.mip_bias == 0.f); // the file lacks the key
+    CHECK(good->land_shadows.enabled);
+    CHECK(good->land_shadows.distance == 100.f);
     settings["mip_bias"] = -1.0;
     CHECK(ReadSettings(settings.dump(), error)->land_look.mip_bias == -1.f);
     CHECK(ReadSettings(settings.dump(), error)->island_look.mip_bias == 0.f);

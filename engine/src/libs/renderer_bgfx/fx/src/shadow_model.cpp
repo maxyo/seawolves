@@ -54,6 +54,16 @@ std::array<float, 16> SunLayers::StaticProjection() const
     return Ortho(0.0f, 0.0f, static_half, near_plane, far_plane);
 }
 
+std::array<float, 16> SunLayers::FarProjection() const
+{
+    return Ortho(0.0f, 0.0f, far_half, near_plane, far_plane);
+}
+
+float SunLayers::FarFromStatic() const
+{
+    return far_half > 0.0f ? static_half / far_half : 0.0f;
+}
+
 std::array<float, 16> SunLayers::DynamicProjection() const
 {
     return Ortho(dynamic_center[0] - anchor[0], dynamic_center[1] - anchor[1], dynamic_half, near_plane, far_plane);
@@ -74,13 +84,15 @@ glm::vec3 SunLayers::DynamicFromStatic() const
     return {k, 0.5f * (1.0f - k) - 0.5f * dx, 0.5f * (1.0f - k) + 0.5f * dy};
 }
 
-SunLayerTracker::Frame SunLayerTracker::Advance(glm::vec3 sun, glm::vec3 focus, int size, float radius)
+SunLayerTracker::Frame SunLayerTracker::Advance(glm::vec3 sun, glm::vec3 focus, int size, float radius,
+                                                float far_radius)
 {
     Frame frame;
     frame.redraw = Redraw::None;
     sun = glm::normalize(
         sun); // the step is a fraction of a degree: a direction a little off unit length must not read as one
-    if (!valid_ || drawn_.size != size || drawn_.dynamic_half != radius)
+    const float far_half = far_radius > radius ? far_radius + kSunStaticBand : 0.0f;
+    if (!valid_ || drawn_.size != size || drawn_.dynamic_half != radius || drawn_.far_half != far_half)
         frame.redraw = Redraw::First;
     else if (glm::dot(sun, drawn_.sun) < std::cos(kSunStepDegrees * 0.01745329f))
         frame.redraw = Redraw::Sun;
@@ -98,11 +110,14 @@ SunLayerTracker::Frame SunLayerTracker::Advance(glm::vec3 sun, glm::vec3 focus, 
         s.size = size;
         s.static_half = radius + kSunStaticBand;
         s.dynamic_half = radius;
+        s.far_half = far_half;
         s.static_texel = 2.0f * s.static_half / static_cast<float>(std::max(size, 1));
         s.dynamic_texel = 2.0f * s.dynamic_half / static_cast<float>(std::max(size, 1));
-        // The depth range holds the region wherever the band lets it go, and the casters towards the sun.
-        s.near_plane = -(radius + kSunStaticBand + kSunCasterReach);
-        s.far_plane = radius + kSunStaticBand;
+        // The depth range holds the region (or the far layer's) wherever the band lets it go, and the casters
+        // towards the sun.
+        const float reach = std::max(s.static_half, far_half);
+        s.near_plane = -(reach + kSunCasterReach);
+        s.far_plane = reach;
         if (frame.redraw != Redraw::Band)
         {
             s.sun = sun;
