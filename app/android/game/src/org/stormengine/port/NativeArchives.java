@@ -63,6 +63,15 @@ final class NativeArchives {
     /** null when `name` is one safe name by the same rule, else why not. */
     static native String unsafeName(String name);
 
+    /** Whether the save export and restore carry a profile or save of this name (the engine's rule). */
+    static native boolean carriedSaveName(String name);
+
+    /** Whether the name is one of the engine's own working files beside the saves. */
+    static native boolean reservedSaveName(String name);
+
+    /** The name as the engine compares save path components. */
+    static native String foldedSaveName(String name);
+
     /** null when the engine would load the save at `path`, else the reason, naming the field at fault. Reads only. */
     static native String checkSave(String path);
 

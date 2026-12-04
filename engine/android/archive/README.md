@@ -56,6 +56,9 @@ static native Result removeTree(String absolutePath);
 static native String checkSave(String path);
 static native String unsafePath(String relativePath); // null: safe by safe_names.hpp, else why not
 static native String unsafeName(String name);         // the same for one name
+static native boolean carriedSaveName(String name);   // the engine's rules for names in a save folder
+static native boolean reservedSaveName(String name);
+static native String foldedSaveName(String name);
 static native Result extractRoot(String source, String scratch, String passwordOrNull,
                                  String rootId, String emptyPrivateStaging,
                                  long[] limits, Progress callbackOrNull);
@@ -151,6 +154,12 @@ executable/library/shell extensions are excluded. The caller deletes scratch aft
 when it is absent). It works on the bytes of each name and never follows a link, so it removes trees that Java
 cannot list: a directory written by an older reader with names that are not UTF-8 (ART's `File.list` aborts on them
 under CheckJNI and garbles them otherwise). The app removes its import transaction directories with it.
+
+### Save names
+
+`carriedSaveName(name)`, `reservedSaveName(name)` and `foldedSaveName(name)` answer by the engine's own rules for the
+names in a save folder (`src/libs/core/src/save_trash.hpp`, `platform/storage.hpp`): which names the save export and
+restore carry, which are the engine's working files, and how a name compares. The app keeps no copy of them.
 
 ### checkSave
 

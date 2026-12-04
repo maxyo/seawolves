@@ -39,6 +39,7 @@
 #include <filesystem>
 #include <set>
 #include <string>
+#include <string_view>
 #include <system_error>
 #include <vector>
 
@@ -56,6 +57,17 @@ inline bool hasSuffix(const std::string &name, const char *suffix)
 inline bool isReservedName(const std::string &name)
 {
     return hasSuffix(name, kTempSuffix) || hasSuffix(name, kBackupSuffix) || hasSuffix(name, kDeletedSuffix);
+}
+
+// A profile or save name (UTF-8) the app's save export and restore carry between devices. Narrower than what the game
+// lists (anything not reserved): also one plain file name, not hidden. The game shows a file a player put there by
+// hand under such a name; an archive of saves can neither hold nor place one.
+inline bool isCarriedName(std::string_view name)
+{
+    constexpr size_t kNameBytes = 255; // a file name on the app's storage (ext4, f2fs)
+    return !name.empty() && name.size() <= kNameBytes && name.front() != '.' &&
+           name.find_first_of(std::string_view("/\\\0", 3)) == std::string_view::npos &&
+           !isReservedName(std::string(name));
 }
 
 class Trash

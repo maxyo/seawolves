@@ -16,6 +16,9 @@ public final class NativeArchives {
  static native String checkSave(String path);
  static native String unsafePath(String path);
  static native String unsafeName(String name);
+ static native boolean carriedSaveName(String name);
+ static native boolean reservedSaveName(String name);
+ static native String foldedSaveName(String name);
  static final long[] LIMITS={64L<<30,4L<<30,400000,3600,32L<<30,3,100,1<<20,768L<<20};
  static void require(boolean ok,String what){if(!ok)throw new AssertionError(what);}
  static String field(String json,String name){int at=json.indexOf("\""+name+"\":\"")+name.length()+4;return json.substring(at,json.indexOf('"',at));}
@@ -71,6 +74,12 @@ public final class NativeArchives {
    String why=checkSave(notSave.toString());
    require(why!=null&&why.contains("packedSize 0")&&Files.size(notSave)==64,"checkSave: "+why);
    require(checkSave(root.resolve("нет").toString())!=null,"checkSave of a missing file");
+   // The engine's rules for names in a save folder, as the app's export and restore ask them.
+   require(carriedSaveName("Сохранение 1")&&carriedSaveName("я".repeat(127)),"a plain save name is carried");
+   for(String bad:new String[]{"",".hidden","a/b","a\\b","a\0b","save.storm-tmp","save.storm-bak","save.storm-deleted","я".repeat(128)})
+    require(!carriedSaveName(bad),"carried: "+bad);
+   require(reservedSaveName("save.storm-deleted")&&!reservedSaveName("save")&&!reservedSaveName(".hidden"),"reserved names");
+   require(foldedSaveName("Player-Игрок").equals("player-Игрок"),"folding is ASCII only: "+foldedSaveName("Player-Игрок"));
    // The one rule for untrusted names (safe_names.hpp), as the app asks it.
    require(unsafeName("Игра-🚢.zip")==null&&unsafeName("я".repeat(127))==null,"safe names: "+unsafeName("я".repeat(127)));
    for(String bad:new String[]{"","." ,"..","a/b","a\\b","C:x","x.","x ","a\u0085b","a\u0001b","я".repeat(128)})

@@ -5,7 +5,6 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
@@ -16,7 +15,6 @@ import java.util.zip.ZipOutputStream;
  * engine's own save reader whether a file would load.
  */
 final class SaveArchive {
-    static final String[] RESERVED = {".storm-tmp", ".storm-bak", ".storm-deleted"};
     static final String TEMP_SUFFIX = ".storm-tmp";
 
     /** The game's profile when nothing names another (selectCharacter.c DEFAULT_NAME, option_sl.c patch). */
@@ -56,31 +54,17 @@ final class SaveArchive {
         return new File(filesDir, "storm/SaveData");
     }
 
+    /** The engine owns the rules for names in a save folder (save_trash.hpp); these ask it. */
     static boolean reserved(String name) {
-        for (String suffix : RESERVED) if (name.endsWith(suffix)) return true;
-        return false;
+        return NativeArchives.reservedSaveName(name);
     }
 
-    /** The engine's comparison of save path components (platform/storage.hpp folded()). */
     static String folded(String name) {
-        StringBuilder out = new StringBuilder(name.length());
-        for (int i = 0; i < name.length(); ++i) {
-            char c = name.charAt(i);
-            out.append(c >= 'A' && c <= 'Z' ? (char) (c + ('a' - 'A')) : c);
-        }
-        return out.toString();
+        return NativeArchives.foldedSaveName(name);
     }
 
-    /** A component a save path may have: one plain name, never hidden, never the engine's own, a file name's length. */
     private static boolean plain(String name) {
-        return name != null
-                && !name.isEmpty()
-                && name.indexOf('/') < 0
-                && name.indexOf('\\') < 0
-                && name.indexOf('\0') < 0
-                && !name.startsWith(".")
-                && !reserved(name)
-                && name.getBytes(StandardCharsets.UTF_8).length <= 255;
+        return NativeArchives.carriedSaveName(name);
     }
 
     static void checkProfile(String profile) throws Refused {

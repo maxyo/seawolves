@@ -148,6 +148,15 @@ TEST_CASE("save_trash")
         REQUIRE((!trash.discard(dir / "missing") && !trash.discard(dir) && trash.pendingCount() == 0));
         REQUIRE((isReservedName("x.storm-deleted") && isReservedName("x.storm-bak") && isReservedName("x.storm-tmp")));
         REQUIRE((!isReservedName("x") && !isReservedName(".storm-deleted") && !isReservedName("x.storm-deleted2")));
+        // What the app's export and restore carry: a listed name that is one plain, visible file name.
+        REQUIRE((isCarriedName("x") && isCarriedName("Сохранение 1") && isCarriedName(std::string(255, 'a'))));
+        for (const std::string &name : {std::string(), std::string(".hidden"), std::string("a/b"), std::string("a\\b"),
+                                        std::string("a\0b", 3), std::string("x.storm-tmp"), std::string("x.storm-bak"),
+                                        std::string("x.storm-deleted"), std::string(256, 'a')})
+        {
+            INFO(name);
+            REQUIRE(!isCarriedName(name));
+        }
         REQUIRE(trash.recover(dir / "no such folder") == 0);
     }
     { // A name too long to take the suffix cannot be set aside: it is deleted at once and the caller is told why.

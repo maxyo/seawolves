@@ -6,7 +6,8 @@
 #include <optional>
 #include "app_upcalls.hpp"
 #include "platform/jni_text.hpp"
-#include "save_file.hpp"
+#include "save_trash.hpp"
+#include "platform/storage.hpp"
 #include <jni.h>
 #include <algorithm>
 #include <string>
@@ -225,6 +226,45 @@ extern "C" JNIEXPORT jstring JNICALL Java_org_stormengine_port_NativeArchives_un
 {
     const char *why = name ? storm_archive::unsafe_component(ToUtf8(env, name)) : "no name";
     return why ? java_string(env, why) : nullptr;
+}
+// The engine's rules for the names in a save folder (save_trash.hpp), as the app's save export and restore ask them.
+extern "C" JNIEXPORT jboolean JNICALL Java_org_stormengine_port_NativeArchives_carriedSaveName(JNIEnv *env, jclass,
+                                                                                               jstring name)
+{
+    try
+    {
+        return name && storm::save::isCarriedName(ToUtf8(env, name)) ? JNI_TRUE : JNI_FALSE;
+    }
+    catch (const std::invalid_argument &) // text no file name holds (U+0000, a lone surrogate)
+    {
+        return JNI_FALSE;
+    }
+}
+extern "C" JNIEXPORT jboolean JNICALL Java_org_stormengine_port_NativeArchives_reservedSaveName(JNIEnv *env, jclass,
+                                                                                                jstring name)
+{
+    try
+    {
+        return name && storm::save::isReservedName(ToUtf8(env, name)) ? JNI_TRUE : JNI_FALSE;
+    }
+    catch (const std::invalid_argument &)
+    {
+        return JNI_FALSE;
+    }
+}
+// `name` as the engine compares save path components.
+extern "C" JNIEXPORT jstring JNICALL Java_org_stormengine_port_NativeArchives_foldedSaveName(JNIEnv *env, jclass,
+                                                                                             jstring name)
+{
+    try
+    {
+        return name ? java_string(env, storm::storage::folded(ToUtf8(env, name)).c_str()) : nullptr;
+    }
+    catch (const std::invalid_argument &x)
+    {
+        storm::jni_text::Throw(env, "java/lang/IllegalArgumentException", x.what());
+        return nullptr;
+    }
 }
 // null when the engine would load the save at `path`, else why not (the field at fault). Reads only.
 extern "C" JNIEXPORT jstring JNICALL Java_org_stormengine_port_NativeArchives_checkSave(JNIEnv *env, jclass,
