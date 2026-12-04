@@ -6,6 +6,7 @@ SOURCE_FILES = frozenset({
     'drawable/ic_launcher_background.xml',
     'drawable/ic_launcher_foreground.xml',
     'drawable/ic_notification_download.xml',
+    'drawable/ic_notification_import.xml',
     'drawable/ic_notification_pause.xml',
     'mipmap-anydpi/ic_launcher.xml',
     'mipmap-anydpi/ic_launcher_round.xml',

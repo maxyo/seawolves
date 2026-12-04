@@ -45,7 +45,8 @@ final class DownloadWords {
                 .replace(".", words.get("launcher.decimal_mark"));
     }
 
-    private static String size(MenuText words, double bytes) {
+    /** A size as the launcher writes it: «1,4 ГБ», «850,0 МБ». */
+    static String size(MenuText words, double bytes) {
         return bytes >= GIB / 10
                 ? words.format("launcher.gb", decimal(words, bytes / GIB))
                 : words.format("launcher.mb", decimal(words, bytes / MIB));

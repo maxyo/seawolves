@@ -32,6 +32,12 @@ public final class ImportService extends Service {
     private MenuText words;
     private Object[] shown;
 
+    /** The running operation is a deletion: its result notice keeps the deletion's title. */
+    private boolean deleting;
+
+    /** The player cancelled from the notice itself: the cancel needs no notice of its own. */
+    private boolean cancelledHere;
+
     /** Called by the coordinator on the main thread when an operation starts. */
     static void start(Context context) {
         try {
@@ -74,10 +80,12 @@ public final class ImportService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && CANCEL.equals(intent.getAction())) {
             Log.i(TAG, "Cancel from the notification");
+            cancelledHere = true;
             imports.cancel();
             return START_NOT_STICKY;
         }
         shown = null;
+        cancelledHere = false;
         Notification notice = progress(imports.snapshot());
         if (Build.VERSION.SDK_INT >= 29)
             startForeground(NOTIFICATION, notice, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);
@@ -101,7 +109,9 @@ public final class ImportService extends Service {
                 getSystemService(NotificationManager.class).notify(NOTIFICATION, notice);
             return;
         }
-        if (!snapshot.resultKey.isEmpty() && !imports.watched())
+        if (!snapshot.resultKey.isEmpty()
+                && !imports.watched()
+                && !(cancelledHere && snapshot.resultKey.equals("import_cancelled")))
             getSystemService(NotificationManager.class)
                     .notify(RESULT_NOTIFICATION, result(snapshot));
         stopForeground(STOP_FOREGROUND_REMOVE);
@@ -110,14 +120,15 @@ public final class ImportService extends Service {
 
     /** The ongoing notice of `snapshot`, or null when it says what the shown one says. */
     private Notification progress(ImportCoordinator.Snapshot snapshot) {
-        boolean deleting = snapshot.stage == ResourceImporter.Stage.DELETING;
-        String title = words.get(deleting ? "launcher.title_setup" : "host.import_title");
-        String text;
-        if (snapshot.cancelling) text = words.get("launcher.cancelling");
-        else if (!snapshot.choices.isEmpty()) text = words.get("launcher.title_choose");
-        else if (snapshot.passwordFor != null) text = words.get("launcher.password_title");
+        deleting = snapshot.stage == ResourceImporter.Stage.DELETING;
+        String operation = words.get(deleting ? "launcher.title_setup" : "host.import_title");
+        // The stage as the title, the screen's numbers as the text: a collapsed notice shows both.
+        String title;
+        if (snapshot.cancelling) title = words.get("launcher.cancelling");
+        else if (!snapshot.choices.isEmpty()) title = words.get("launcher.title_choose");
+        else if (snapshot.passwordFor != null) title = words.get("launcher.password_title");
         else
-            text =
+            title =
                     words.get(
                             "launcher.stage."
                                     + (snapshot.stage == null
@@ -127,12 +138,21 @@ public final class ImportService extends Service {
                 snapshot.totalBytes > 0 && snapshot.bytes <= snapshot.totalBytes
                         ? (int) (snapshot.bytes * 1000 / snapshot.totalBytes)
                         : -1;
-        Object[] content = {title, text, permille, snapshot.canCancel};
+        String text =
+                permille >= 0
+                        ? words.format(
+                                "launcher.progress_of",
+                                String.valueOf(permille / 10),
+                                DownloadWords.size(words, snapshot.bytes),
+                                DownloadWords.size(words, snapshot.totalBytes))
+                        : snapshot.bytes > 0 ? DownloadWords.size(words, snapshot.bytes) : null;
+        Object[] content = {title, text, permille, snapshot.canCancel, operation};
         if (Arrays.equals(content, shown)) return null;
         shown = content;
         Notification.Builder builder =
                 new Notification.Builder(this, CHANNEL)
-                        .setSmallIcon(R.drawable.ic_notification_download)
+                        .setSmallIcon(R.drawable.ic_notification_import)
+                        .setSubText(operation)
                         .setContentTitle(title)
                         .setContentText(text)
                         .setContentIntent(openLauncher())
@@ -167,8 +187,8 @@ public final class ImportService extends Service {
                         : "";
         String text = words.format("launcher.result." + key, detail).trim();
         return new Notification.Builder(this, CHANNEL)
-                .setSmallIcon(R.drawable.ic_notification_download)
-                .setContentTitle(words.get("host.import_title"))
+                .setSmallIcon(R.drawable.ic_notification_import)
+                .setContentTitle(words.get(deleting ? "launcher.title_setup" : "host.import_title"))
                 .setContentText(text)
                 .setStyle(new Notification.BigTextStyle().bigText(text))
                 .setContentIntent(openLauncher())
