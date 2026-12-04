@@ -54,6 +54,8 @@ static native Result discover(String source, String emptyScratch, String passwor
 static native Result patchLayer(AssetManager patchLayer);
 static native Result removeTree(String absolutePath);
 static native String checkSave(String path);
+static native String unsafePath(String relativePath); // null: safe by safe_names.hpp, else why not
+static native String unsafeName(String name);         // the same for one name
 static native Result extractRoot(String source, String scratch, String passwordOrNull,
                                  String rootId, String emptyPrivateStaging,
                                  long[] limits, Progress callbackOrNull);
@@ -160,7 +162,7 @@ field of the save layout at fault (`packedSize`, `extOffset`, …). It runs the 
 ### Limits, space, passwords
 
 `long[9]`, all positive: `[totalBytes, fileBytes, entries, seconds, scratchBytes, maxDepth, maxRatio,
-reserveBytes, memoryBytes]` (`storm_archive_source_limits`); the app passes 64 GiB, 4 GiB, 400000, 3600, 32 GiB, 3,
+reserveBytes, memoryBytes]` (`storm_archive_source_limits`); the app passes 64 GiB, 4 GiB, 200000, 3600, 32 GiB, 3,
 100, 64 MiB and what the device gives (`ArchiveInstaller`: the ActivityManager's available memory less its
 low-memory threshold, at least 768 MiB). Decoded bytes of one container
 may not exceed `maxRatio` × its input size + 1 MiB. Free space must cover the data plus `reserveBytes`;

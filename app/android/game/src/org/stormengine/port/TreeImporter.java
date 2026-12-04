@@ -22,8 +22,7 @@ import java.util.TreeSet;
 
 /**
  * A folder chosen with the Storage Access Framework. Every unpacked game root
- * in it (engine.ini, PROGRAM and RESOURCE together, up to {@link #MAX_DEPTH}
- * folders deep) is offered; a folder without one is searched for archives and
+ * in it (engine.ini, PROGRAM and RESOURCE together) is offered; a folder without one is searched for archives and
  * installers, which are then read like picked documents. Only engine.ini,
  * options, PROGRAM and RESOURCE are copied, into an empty private stage that
  * the recoverable ResourceImporter transaction publishes. No broad storage
@@ -32,7 +31,7 @@ import java.util.TreeSet;
 final class TreeImporter {
     private static final long LIMIT = ArchiveInstaller.TOTAL_BYTES;
     private static final long RESERVE = ArchiveInstaller.RESERVE;
-    private static final int MAX_FILES = 200000, MAX_DEPTH = 6, MAX_CONTAINERS = 1000;
+    private static final long MAX_FILES = ArchiveInstaller.ENTRIES;
     private static final String[] COLUMNS = {
         DocumentsContract.Document.COLUMN_DOCUMENT_ID,
                 DocumentsContract.Document.COLUMN_DISPLAY_NAME,
@@ -79,8 +78,8 @@ final class TreeImporter {
 
     Scan scan(ResourceImporter.Monitor monitor) throws IOException {
         Scan scan = new Scan();
-        ArrayList<String[]> pending = new ArrayList<>(); // {documentId, relative path, depth}
-        pending.add(new String[] {DocumentsContract.getTreeDocumentId(tree), "", "0"});
+        ArrayList<String[]> pending = new ArrayList<>(); // {documentId, relative path}
+        pending.add(new String[] {DocumentsContract.getTreeDocumentId(tree), ""});
         int seen = 0;
         while (!pending.isEmpty()) {
             String[] next = pending.remove(pending.size() - 1);
@@ -92,19 +91,12 @@ final class TreeImporter {
                 scan.roots.add(new String[] {next[0], next[1]});
                 continue;
             }
-            int depth = Integer.parseInt(next[2]);
             for (String[] child : children) {
                 check(monitor);
                 String relative = next[1].isEmpty() ? child[1] : next[1] + "/" + child[1];
-                if (directory(child)) {
-                    if (depth < MAX_DEPTH)
-                        pending.add(new String[] {child[0], relative, String.valueOf(depth + 1)});
-                } else if (container(child[1])) {
-                    if (scan.containers.size() >= MAX_CONTAINERS)
-                        throw new ArchiveInstaller.Failure(
-                                ArchiveInstaller.Failure.LIMIT, "The folder has too many archives");
+                if (directory(child)) pending.add(new String[] {child[0], relative});
+                else if (container(child[1]))
                     scan.containers.add(new TreeDocument(child[0], relative, parse(child[3])));
-                }
             }
         }
         return scan;
@@ -377,13 +369,10 @@ final class TreeImporter {
             for (String[] child : children(next[0])) {
                 check(monitor);
                 String name = child[1];
-                if (name == null
-                        || name.isEmpty()
-                        || name.equals(".")
-                        || name.equals("..")
-                        || name.contains("/")
-                        || name.indexOf('\0') >= 0)
-                    throw new IOException("Game folder contains an unsafe name");
+                String why = NativeArchives.unsafeName(name);
+                if (why != null)
+                    throw new IOException(
+                            "Game folder contains an unsafe name (" + why + "): " + name);
                 String relative = next[1] + "/" + name;
                 if (directory(child)) pending.add(new String[] {child[0], relative});
                 else {

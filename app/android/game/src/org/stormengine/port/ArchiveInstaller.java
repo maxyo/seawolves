@@ -29,13 +29,17 @@ import java.util.Locale;
 public final class ArchiveInstaller {
     static final long TOTAL_BYTES = 64L << 30;
     static final long FILE_BYTES = 4L << 30;
-    static final long ENTRIES = 400000;
+
+    /** Files (and folders) of one import, by every path: the largest real games hold 46,421 (TEHO 1.7.3, 1,818
+     *  folders) and 37,172 (Caribbean Legend 2.0) files; about four times that leaves room for a copy with its
+     *  extras unpacked beside it. */
+    static final long ENTRIES = 200000;
+
     static final long SECONDS = 3600;
     static final long SCRATCH_BYTES = 32L << 30;
     static final long DEPTH = 3;
     static final long RATIO = 100;
     static final long RESERVE = 64L << 20;
-    private static final int MAX_DOCUMENTS = 1000;
 
     /** A failure the user can act on; {@link #reason} selects the explanation, {@link #detail} names files. */
     public static final class Failure extends IOException {
@@ -384,8 +388,6 @@ public final class ArchiveInstaller {
         requireLayer(assets);
         if (documents == null || documents.isEmpty() || game == null)
             throw new Failure(Failure.SELECTION, "Choose files to import first");
-        if (documents.size() > MAX_DOCUMENTS)
-            throw new Failure(Failure.SELECTION, "Too many documents selected");
         HashSet<String> unique = new HashSet<>();
         long total = 0, unpacked = 0;
         for (Document document : documents) {
@@ -862,31 +864,12 @@ public final class ArchiveInstaller {
         if (cancelled(monitor)) throw new ResourceImporter.CancelledException();
     }
 
-    private static void requireName(String name) throws IOException {
-        if (name == null
-                || name.isEmpty()
-                || name.length() > 255
-                || name.equals(".")
-                || name.equals("..")
-                || name.endsWith(".")
-                || name.endsWith(" "))
-            throw new Failure(Failure.SELECTION, String.valueOf(name), "Invalid file name", null);
-        for (int i = 0; i < name.length(); i++) {
-            char c = name.charAt(i);
-            if (c < 32 || c == 127 || c == '/' || c == '\\' || c == ':')
-                throw new Failure(Failure.SELECTION, name, "Unsafe file name", null);
-        }
-    }
-
-    /** A relative path of safe names (documents picked from a folder keep their sub-folders). */
+    /** A relative path of safe names by the reader's one rule (documents picked from a folder keep their sub-folders). */
     private static void requirePath(String path) throws IOException {
-        if (path == null
-                || path.isEmpty()
-                || path.startsWith("/")
-                || path.endsWith("/")
-                || path.length() > 1024)
-            throw new Failure(Failure.SELECTION, String.valueOf(path), "Invalid file name", null);
-        for (String part : path.split("/", -1)) requireName(part);
+        String why = NativeArchives.unsafePath(path);
+        if (why != null)
+            throw new Failure(
+                    Failure.SELECTION, String.valueOf(path), "Unsafe file name: " + why, null);
     }
 
     /** The APK's script patch layer (`assets`): copies are identified against it, never without it. */

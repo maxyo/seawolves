@@ -14,6 +14,8 @@ public final class NativeArchives {
  static native Result extractRoot(String source,String scratch,String password,String id,String staging,long[] limits,Progress progress);
  static native Result removeTree(String path);
  static native String checkSave(String path);
+ static native String unsafePath(String path);
+ static native String unsafeName(String name);
  static final long[] LIMITS={64L<<30,4L<<30,400000,3600,32L<<30,3,100,1<<20,768L<<20};
  static void require(boolean ok,String what){if(!ok)throw new AssertionError(what);}
  static String field(String json,String name){int at=json.indexOf("\""+name+"\":\"")+name.length()+4;return json.substring(at,json.indexOf('"',at));}
@@ -69,7 +71,14 @@ public final class NativeArchives {
    String why=checkSave(notSave.toString());
    require(why!=null&&why.contains("packedSize 0")&&Files.size(notSave)==64,"checkSave: "+why);
    require(checkSave(root.resolve("нет").toString())!=null,"checkSave of a missing file");
-   System.out.println("JNI Unicode paths, discovery, staged progress, cancellation, root extraction, DOS names, tree removal and the save check passed");
+   // The one rule for untrusted names (safe_names.hpp), as the app asks it.
+   require(unsafeName("Игра-🚢.zip")==null&&unsafeName("я".repeat(127))==null,"safe names: "+unsafeName("я".repeat(127)));
+   for(String bad:new String[]{"","." ,"..","a/b","a\\b","C:x","x.","x ","a\u0085b","a\u0001b","я".repeat(128)})
+    require(unsafeName(bad)!=null,"unsafe name accepted: "+bad);
+   require(unsafePath("Корсары/RESOURCE/x.zip")==null,"a safe path");
+   for(String bad:new String[]{"/abs.zip","dir/","a//b.zip","../x.zip","a/C:x.zip","a/".repeat(32)+"b"})
+    require(unsafePath(bad)!=null,"unsafe path accepted: "+bad);
+   System.out.println("JNI Unicode paths, discovery, staged progress, cancellation, root extraction, DOS names, tree removal and the save check and the name rule passed");
   } finally {
    try(var files=Files.walk(root)){files.sorted(java.util.Comparator.reverseOrder()).forEach(p->{try{Files.delete(p);}catch(IOException e){throw new RuntimeException(e);}});}
   }

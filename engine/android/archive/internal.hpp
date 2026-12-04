@@ -42,8 +42,7 @@ struct Fd
     Fd(const Fd &) = delete;
     Fd &operator=(const Fd &) = delete;
 };
-// Validated relative member path split into components: UTF-8 (every name the reader writes or reports is), no
-// traversal, control characters (C0, DEL, C1), drive/ADS colons, empty components or Windows trailing dots.
+// A member path split into components, each safe by safe_names.hpp (backslashes are separators, trailing ones dropped).
 std::vector<std::string> path_parts(const std::string &raw);
 // A name for messages and logs: bytes that are not UTF-8, and control characters, as \xNN.
 std::string printable_name(const std::string &raw);

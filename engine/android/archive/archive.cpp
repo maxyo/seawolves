@@ -1,4 +1,5 @@
 #include "internal.hpp"
+#include "safe_names.hpp"
 #include "memory.hpp"
 #include "platform/jni_text.hpp"
 #include <algorithm>
@@ -102,38 +103,23 @@ std::vector<std::string> path_parts(const std::string &raw)
 {
     std::string s = raw;
     std::replace(s.begin(), s.end(), '\\', '/');
-    if (s.empty() || s.size() > 1024 || s.front() == '/' || s.find(':') != s.npos)
-        throw Failure(STORM_ARCHIVE_INVALID, "Unsafe archive path");
+    if (!s.empty() && s.front() == '/')
+        throw Failure(STORM_ARCHIVE_INVALID, "Unsafe archive path (absolute): " + printable_name(raw));
     while (!s.empty() && s.back() == '/')
         s.pop_back();
+    if (const char *why = unsafe_relative_path(s))
+        throw Failure(std::string_view(why) == "a path deeper than 32 folders" ? STORM_ARCHIVE_LIMIT
+                                                                               : STORM_ARCHIVE_INVALID,
+                      std::string("Unsafe archive path (") + why + "): " + printable_name(raw));
     std::vector<std::string> parts;
-    size_t pos = 0;
-    while (pos < s.size())
+    for (size_t start = 0;;)
     {
-        size_t end = s.find('/', pos);
+        const size_t end = s.find('/', start);
+        parts.push_back(s.substr(start, end == s.npos ? s.npos : end - start));
         if (end == s.npos)
-            end = s.size();
-        auto part = s.substr(pos, end - pos);
-        if (part.empty() || part == "." || part == ".." || part.size() > 255 || part.back() == '.' ||
-            part.back() == ' ')
-            throw Failure(STORM_ARCHIVE_INVALID, "Unsafe archive component");
-        for (size_t at = 0; at < part.size();)
-        {
-            const auto [c, length] = storm::jni_text::DecodeUtf8(part, at);
-            if (!length)
-                throw Failure(STORM_ARCHIVE_INVALID, "Archive path is not UTF-8: " + printable_name(raw));
-            if (c < 32 || c == 127 || (c >= 0x80 && c <= 0x9F))
-                throw Failure(STORM_ARCHIVE_INVALID, "Control character in archive path: " + printable_name(raw));
-            at += length;
-        }
-        parts.push_back(part);
-        if (parts.size() > 32)
-            throw Failure(STORM_ARCHIVE_LIMIT, "Archive path too deep");
-        pos = end + 1;
+            return parts;
+        start = end + 1;
     }
-    if (parts.empty())
-        throw Failure(STORM_ARCHIVE_INVALID, "Empty archive path");
-    return parts;
 }
 std::string join_parts(const std::vector<std::string> &parts, size_t count)
 {

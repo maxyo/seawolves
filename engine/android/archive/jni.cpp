@@ -1,5 +1,6 @@
 #include "storm_archive.h"
 #include "internal.hpp"
+#include "safe_names.hpp"
 #include "platform/apk_assets.hpp"
 #include <android/asset_manager_jni.h>
 #include <optional>
@@ -209,6 +210,21 @@ extern "C" JNIEXPORT jobject JNICALL Java_org_stormengine_port_NativeArchives_re
         int code = storm_archive_remove_tree(path ? target.data() : nullptr, error, sizeof(error));
         return result(env, code, error);
     });
+}
+// null when `relativePath` (components separated by '/') is safe by the reader's one rule (safe_names.hpp), else why
+// not.
+extern "C" JNIEXPORT jstring JNICALL Java_org_stormengine_port_NativeArchives_unsafePath(JNIEnv *env, jclass,
+                                                                                         jstring relativePath)
+{
+    const char *why = relativePath ? storm_archive::unsafe_relative_path(ToUtf8(env, relativePath)) : "no name";
+    return why ? java_string(env, why) : nullptr;
+}
+// null when `name` is one safe component by the same rule, else why not.
+extern "C" JNIEXPORT jstring JNICALL Java_org_stormengine_port_NativeArchives_unsafeName(JNIEnv *env, jclass,
+                                                                                         jstring name)
+{
+    const char *why = name ? storm_archive::unsafe_component(ToUtf8(env, name)) : "no name";
+    return why ? java_string(env, why) : nullptr;
 }
 // null when the engine would load the save at `path`, else why not (the field at fault). Reads only.
 extern "C" JNIEXPORT jstring JNICALL Java_org_stormengine_port_NativeArchives_checkSave(JNIEnv *env, jclass,

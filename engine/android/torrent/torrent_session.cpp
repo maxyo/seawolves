@@ -1,5 +1,6 @@
 #include "torrent_session.hpp"
 #include "platform/jni_text.hpp"
+#include "safe_names.hpp"
 #include "volume_names.hpp"
 #include <nlohmann/json.hpp>
 #include <libtorrent/add_torrent_params.hpp>
@@ -51,9 +52,8 @@ std::string quote(std::string const &s)
 }
 void component(std::string const &s)
 {
-    if (s.empty() || s == "." || s == ".." || s.size() > 255 || s.find_first_of("/\\:") != std::string::npos ||
-        std::any_of(s.begin(), s.end(), [](unsigned char c) { return c < 32 || c == 127; }))
-        throw std::runtime_error("Unsafe torrent path component");
+    if (const char *why = storm_archive::unsafe_component_bytes(s))
+        throw std::runtime_error(std::string("Unsafe torrent path component: ") + why);
 }
 // The spelling libtorrent writes to disk must be UTF-8: libtorrent replaces other bytes with '_' itself, which would
 // garble the name silently (BEP 3: names are UTF-8; "name.utf-8"/"path.utf-8" carry it when "name"/"path" do not).
@@ -133,6 +133,10 @@ void raw_info(lt::bdecode_node const &info)
     }
     else
         utf8_name(info.dict_find_string_value("name").to_string());
+    // The spelling written to disk follows the whole rule.
+    if (const char *why = storm_archive::unsafe_component(utf_name ? utf_name.string_value().to_string()
+                                                                   : info.dict_find_string_value("name").to_string()))
+        throw std::runtime_error(std::string("Unsafe torrent name: ") + why);
     auto files = info.dict_find_list("files");
     if (files && files.list_size() > max_files)
         throw std::runtime_error("Too many torrent files");
@@ -166,6 +170,8 @@ void raw_info(lt::bdecode_node const &info)
         for (int j = 0; j < effective.list_size(); ++j)
             effective_path += (effective_path.empty() ? "" : "/") + effective.list_string_value_at(j).to_string();
         utf8_name(effective_path);
+        if (const char *why = storm_archive::unsafe_relative_path(effective_path))
+            throw std::runtime_error(std::string("Unsafe torrent path: ") + why);
         effective_paths.add(effective_path);
         if (f.dict_find("symlink path"))
             throw std::runtime_error("Torrent symlinks are forbidden");

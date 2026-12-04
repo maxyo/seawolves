@@ -56,6 +56,13 @@ final class NativeArchives {
     /** Removes a file or tree by the bytes of its names, never following a link. */
     static native Result removeTree(String absolutePath);
 
+    /** null when `relativePath` ('/' between its names) is safe by the reader's one rule for untrusted names, else
+     *  why not. */
+    static native String unsafePath(String relativePath);
+
+    /** null when `name` is one safe name by the same rule, else why not. */
+    static native String unsafeName(String name);
+
     /** null when the engine would load the save at `path`, else the reason, naming the field at fault. Reads only. */
     static native String checkSave(String path);
 

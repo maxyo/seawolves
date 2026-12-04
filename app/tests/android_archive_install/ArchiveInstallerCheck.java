@@ -568,10 +568,15 @@ public final class ArchiveInstallerCheck {
                                         new Doc("GAME.zip", 2)));
         if (!reason(duplicate).equals("selection") || !NativeArchives.sources.isEmpty())
             throw new AssertionError("Duplicate names");
-        for (String unsafe :
-                new String[] {"../x.zip", "/abs.zip", "a//b.zip", "C:x.zip", "dir/", "x.zip "})
-            if (!reason(rejected(() -> install(new Answers(), null, new Doc(unsafe, 1))))
-                    .equals("selection")) throw new AssertionError("Unsafe name " + unsafe);
+        // The rule itself is the reader's (engine android/archive/safe_names.hpp, its host checks):
+        // a name it refuses
+        // is a refused selection, before anything is copied.
+        NativeArchives.unsafe.add("../x.zip");
+        if (!reason(rejected(() -> install(new Answers(), null, new Doc("../x.zip", 1))))
+                        .equals("selection")
+                || !NativeArchives.sources.isEmpty())
+            throw new AssertionError("An unsafe name is not refused");
+        NativeArchives.unsafe.clear();
         NativeArchives.reset();
         NativeArchives.discoveries.add(
                 ok(discovery(candidate("A", "", "\"Game/setup.exe\"", ""), "", "")));
@@ -835,6 +840,11 @@ final class NativeArchives {
     }
 
     static final List<AssetManager> layers = new ArrayList<>();
+    static final java.util.Set<String> unsafe = new java.util.HashSet<>();
+
+    static String unsafePath(String path) {
+        return unsafe.contains(path) ? "refused by the check" : null;
+    }
 
     static Result removeTree(String path) {
         return new Result(HostTreeRemoval.removeTree(path));
