@@ -51,6 +51,11 @@ using namespace storm::fx;
 
 namespace
 {
+float Max3Of(glm::vec3 v)
+{
+    return std::max({v.x, v.y, v.z});
+}
+
 bool Near(float a, float b, float eps)
 {
     return std::fabs(a - b) <= eps;
@@ -532,6 +537,45 @@ void CheckSky()
                 deck = deck && (up > 0.0f ? alpha == 255 : alpha == 0);
             }
     CHECK(deck);
+
+    // A game's cloud files under its celestial cycle: by a low sun the part facing up warms on the sun's side and the
+    // sheltered part cools; at night under a bright moon in view the part facing up is paler; by day nothing changes.
+    {
+        WeatherInput dusk{};
+        dusk.celestial_cycle = true;
+        dusk.sun_dir = glm::normalize(glm::vec3(1.0f, 0.02f, 0.0f));
+        dusk.daylight = 0.6f;
+        dusk.cloud_look = {1.0f, 1.0f, 1.0f, 1.0f};
+        const glm::vec3 top_plus{0.2f, 0.9f, 0.2f}, top_minus{0.2f, 0.1f, 0.2f}; // facing up
+        const glm::vec3 under_plus{0.2f, 0.1f, 0.2f}, under_minus{0.2f, 0.9f, 0.2f};
+        const glm::vec3 to_sun = glm::normalize(glm::vec3(1.0f, 0.1f, 0.0f));
+        const glm::vec3 top_lit = CloudTopsTint(dusk, top_plus, top_minus, to_sun);
+        CHECK((top_lit.r > 1.5f && top_lit.b < 1.0f));
+        CHECK(Max3Of(CloudTopsTint(dusk, under_plus, under_minus, to_sun)) < 1.0f);
+        const glm::vec3 away = CloudTopsTint(dusk, top_plus, top_minus, -to_sun);
+        CHECK(away.r < top_lit.r);
+
+        WeatherInput night = dusk;
+        night.sun_dir = glm::normalize(glm::vec3(1.0f, -0.5f, 0.0f));
+        night.daylight = 0.0f;
+        night.cloud_look.w = 0.0f;
+        night.moon_dir = glm::normalize(glm::vec3(0.0f, 0.6f, 1.0f));
+        night.moon_light = glm::vec3(0.5f);
+        night.moon_size = 0.01f;
+        night.cloud_tint.w = 1.0f;
+        const glm::vec3 moonlit = CloudTopsTint(night, top_plus, top_minus, night.moon_dir);
+        CHECK((moonlit.g > 1.3f && moonlit.b > 1.2f));
+        WeatherInput no_disc = night;
+        no_disc.moon_size = 0.0f;
+        CHECK(Near(CloudTopsTint(no_disc, top_plus, top_minus, night.moon_dir).g, 1.0f, 1e-6f));
+
+        WeatherInput noon = dusk;
+        noon.sun_dir = glm::vec3(0.0f, 1.0f, 0.0f);
+        noon.daylight = 1.0f;
+        noon.cloud_look.w = 0.0f;
+        const glm::vec3 day = CloudTopsTint(noon, top_plus, top_minus, to_sun);
+        CHECK((Near(day.r, 1.0f, 1e-6f) && Near(day.g, 1.0f, 1e-6f) && Near(day.b, 1.0f, 1e-6f)));
+    }
 }
 
 void CheckLighting()

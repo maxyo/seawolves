@@ -209,6 +209,22 @@ float Luma(glm::vec3 c)
 }
 } // namespace
 
+glm::vec3 CloudTopsTint(const WeatherInput &w, glm::vec3 plus_axes, glm::vec3 minus_axes, glm::vec3 view)
+{
+    const float top = plus_axes.y / std::max(plus_axes.y + minus_axes.y, 0.0001f);
+    const float exposed = glm::smoothstep(0.46f, 0.82f, top);
+    const float low_sun = glm::smoothstep(-0.075f, 0.025f, w.sun_dir.y) * glm::clamp(w.cloud_look.w, 0.0f, 1.0f);
+    const float moon_energy =
+        w.moon_size > 0.0f ? Luma(glm::max(w.moon_light, 0.0f)) * std::max(w.cloud_tint.w, 0.0f) : 0.0f;
+    const float moon_in_view = glm::smoothstep(0.0f, 0.018f, moon_energy) * glm::smoothstep(0.0f, 0.03f, w.moon_dir.y) *
+                               glm::smoothstep(-0.10f, 0.95f, glm::dot(view, w.moon_dir));
+    const glm::vec3 warm = glm::mix(glm::vec3(0.83f, 0.87f, 0.96f), glm::vec3(1.77f, 1.16f, 0.78f), exposed);
+    const glm::vec3 pale = glm::mix(glm::vec3(0.78f, 0.82f, 0.86f), glm::vec3(1.46f, 1.43f, 1.35f), exposed);
+    const float night = 1.0f - glm::clamp(w.daylight, 0.0f, 1.0f);
+    return glm::mix(glm::vec3(1.0f), pale, night * moon_in_view * (1.0f - low_sun)) *
+           glm::mix(glm::vec3(1.0f), warm, low_sun * glm::smoothstep(-0.30f, 0.94f, glm::dot(view, w.sun_dir)));
+}
+
 glm::vec4 CloudShade(const WeatherInput &w, const CloudLayers &layers, glm::vec3 plus_axes, glm::vec3 minus_axes,
                      float opacity, float ambient, glm::vec3 view, glm::vec3 sky)
 {
@@ -261,6 +277,8 @@ glm::vec4 CloudShade(const WeatherInput &w, const CloudLayers &layers, glm::vec3
             w.moon_light * (BodyResponse(plus_axes, minus_axes, brightest, opacity, w.moon_dir, view,
                                          {w.cloud_transmission.y, w.cloud_transmission.w}, 0.0f, hour.w, game_terms) *
                             edges * std::max(w.cloud_tint.w, 0.0f));
+    if (game_terms && w.celestial_cycle)
+        light *= CloudTopsTint(w, plus_axes, minus_axes, view);
     return {light * std::max(w.cloud_look.x, 0.0f), opacity};
 }
 

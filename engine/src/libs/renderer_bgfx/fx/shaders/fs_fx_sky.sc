@@ -337,6 +337,27 @@ float fxUndersideGlow(float fromBelow, float baseGlow, vec3 view, vec3 sun, floa
     return max(fromBelow, 0.0) * max(baseGlow, 0.0) * smoothstep(-0.35, 1.0, dot(view, sun)) * rising * eveningShare;
 }
 
+// The tint of a texel of a game's cloud files lit by its hours, while the sun is low or the moon lights the night: the
+// part facing up (its upward response over both vertical ones) turns warm on the side of a low sun and pale where a
+// bright moon stands in view, the sheltered part cool (sky_model.hpp CloudTopsTint).
+vec3 fxCloudTopsTint(vec3 plusAxes, vec3 minusAxes, vec3 view, float eveningShare)
+{
+    vec3 sun = u_fxSky[0].xyz;
+    vec3 moon = u_fxSky[1].xyz;
+    float top = plusAxes.y / max(plusAxes.y + minusAxes.y, 0.0001);
+    float exposed = smoothstep(0.46, 0.82, top);
+    float lowSun = smoothstep(-0.075, 0.025, sun.y) * eveningShare;
+    float moonEnergy = u_fxSky[5].w > 0.0 ? fxLuma(max(u_fxSky[5].rgb, vec3_splat(0.0))) * max(u_fxSky[18].w, 0.0)
+                                          : 0.0;
+    float moonInView = smoothstep(0.0, 0.018, moonEnergy) * smoothstep(0.0, 0.03, moon.y) *
+                       smoothstep(-0.10, 0.95, dot(view, moon));
+    vec3 warm = mix(vec3(0.83, 0.87, 0.96), vec3(1.77, 1.16, 0.78), exposed);
+    vec3 pale = mix(vec3(0.78, 0.82, 0.86), vec3(1.46, 1.43, 1.35), exposed);
+    float night = 1.0 - clamp(u_fxSky[0].w, 0.0, 1.0);
+    return mix(vec3_splat(1.0), pale, night * moonInView * (1.0 - lowSun)) *
+           mix(vec3_splat(1.0), warm, lowSun * smoothstep(-0.30, 0.94, dot(view, sun)));
+}
+
 // A cloud texel lit by the sun, the fill, the evening sky and the moon: `plusAxes`, `minusAxes` its six responses
 // (times its radiance scale), `ambient` its response to the sky's light, `toSun`, `toMoon` in the layer's frame, `view`
 // the view direction, `sky` the clear air behind it. The hour's terms: u_fxSky[13..19].
@@ -389,6 +410,8 @@ vec4 fxCloudShade(vec3 plusAxes, vec3 minusAxes, float opacity, float ambient, v
         light += moonGlow * (fxBodyResponse(plusAxes, minusAxes, brightest, opacity, toMoon, u_fxSky[1].xyz, view,
                                              u_fxSky[14].yw, 0.0) *
                               edges * max(u_fxSky[18].w, 0.0));
+    if (u_fxSky[10].z > 0.0 && u_fxSky[3].w > 0.5)
+        light *= fxCloudTopsTint(plusAxes, minusAxes, view, eveningShare);
     return vec4(light * max(u_fxSky[13].x, 0.0), opacity);
 }
 

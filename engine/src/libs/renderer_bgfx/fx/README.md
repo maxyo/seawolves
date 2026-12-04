@@ -110,8 +110,10 @@ twilight the side away from the sun takes a tinted, dim sky light and the low su
 lights them by night; thin edges take a multiplier. The hour's look (`environment::CloudLook`) blends the periods.
 A game whose layers are its own cloud files and that is lit by its hours (Caribbean Legend 2.0, `GameCloudTerms`) takes
 its sky's newer terms: the fill weakened by the square root of the luminance of the atmosphere behind the cloud, dense
-clouds keeping their own light near the sun and the moon, the rain layer fading in evenly; generated clouds keep the
-older ones.
+clouds keeping their own light near the sun and the moon, the rain layer fading in evenly, and under its celestial
+cycle the tops' tint (`fxCloudTopsTint`): the part of a cloud facing up (its upward response over both vertical ones)
+warm on the side of a low sun and pale where a bright moon stands in view, the sheltered part cool; generated clouds
+keep the older ones.
 
 Three layers of two cubes each draw them: the rain layer, shown by its cover (faded in, or revealed through three
 octaves of value noise for the older terms) and opaque where full (it replaces the sky), the base layer over the upper one, both shown by the hour's opacity. The cubes are sRGB textures (the

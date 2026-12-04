@@ -147,6 +147,10 @@ bool SkyStill(const WeatherInput &computed, const WeatherInput &weather);
 // The means of a layer's cubes (cloud_cubes.hpp, linear responses) as fxShadeLayer shades it without a cut.
 CloudMeans MeasureCloudMeans(const CloudCube &cube, float ambient_scale, bool has_ambient);
 
+// The tint fxCloudTopsTint gives a texel of a game's cloud files under its celestial cycle (CloudShade applies it):
+// the part facing up warm on the side of a low sun, pale under a bright moon in view, the sheltered part cool.
+glm::vec3 CloudTopsTint(const WeatherInput &weather, glm::vec3 positive, glm::vec3 negative, glm::vec3 view);
+
 // A cloud of `layers` lit as fs_fx_sky.sc's fxCloudShade lights it (no layer turned, all its light reaching it): its
 // six-way responses, opacity and ambient response, seen along `view` against the atmosphere `sky` there. rgb linear, a
 // opacity.
