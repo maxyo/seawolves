@@ -6,15 +6,15 @@
 
 - Caribbean Legend: на парусах видны швы, рифовые полосы и плетение ткани (рельеф паруса из библиотеки текстур игры);
   лужи крови в бою рисуются текстурой игры, а не заглушкой.
-- Исправлено: установка игры из папки сразу после запуска приложения прерывалась ошибкой, а восстановление сохранения
-  отвергало исправный файл со словами «Этот файл — не сохранение игры».
+- Исправлено: установка игры из папки с распакованной игрой прерывалась ошибкой, а восстановление сохранения сразу
+  после запуска приложения отвергало исправный файл со словами «Этот файл — не сохранение игры».
 
 **English**
 
 - Caribbean Legend: sails show their seams, reef bands and weave (the sail relief of the game's texture library);
   blood pools in a fight draw the game's texture instead of a placeholder.
-- Fixed: installing the game from a folder right after the app started failed with an error, and restoring a save
-  refused a sound file with "This file isn’t a game save."
+- Fixed: installing the game from a folder with the unpacked game failed with an error, and restoring a save right after
+  the app started refused a sound file with "This file isn’t a game save."
 
 ## 1.0.0-alpha.2 — 2026-12-01
 

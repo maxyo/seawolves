@@ -224,8 +224,8 @@ final class TreeImporter {
                             ArchiveInstaller.limits(memoryBytes),
                             null);
             if (!"0".equals(result[0]))
-                throw new IOException("Cannot read the game's version: " + result[2]);
-            JSONObject document = new JSONObject(result[3]);
+                throw new IOException("Cannot read the game's version: " + result[1]);
+            JSONObject document = new JSONObject(result[2]);
             JSONArray candidates = document.getJSONArray("candidates");
             if (candidates.length() != 1)
                 throw new IOException(
