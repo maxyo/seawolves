@@ -34,6 +34,8 @@
   меньше.
 - Временное сглаживание Arm ASR («TAA»): значение настройки сглаживания на компьютере и переключатель в настройках
   на Android (нужен Vulkan; по умолчанию выключено). Тонкие снасти с ним бледнее, чем с MSAA 4x.
+- Упавший в бою персонаж и анимированные модели не пропадают у края экрана и не теряют тень: их границы считаются по
+  текущей позе, а не по стойке из файла.
 - Если запуск на Vulkan уронил игру, телефон помнит это и после «Очистить кэш» и не падает второй раз.
 - Caribbean Legend: внутреннее освещение прохода за бухтой (несколько объёмов света) и Санта-Каталины (запечённый свет,
   сдвинутый относительно своего объёма) рисуется полностью, как задано в данных игры.
@@ -73,6 +75,8 @@
 - «Средняя» and «Высокая»: lamp shadows indoors are smoothed only at their edge: the same picture for less GPU work.
 - Arm ASR's temporal anti-aliasing ("TAA"): a value of the anti-aliasing option on desktop and a switch in the
   settings on Android (needs Vulkan; off by default). Thin rigging is fainter with it than with MSAA 4x.
+- A character fallen in a fight and animated models no longer vanish at the screen's edge or lose their shadow: they
+  are bounded by their current pose, not by the standing pose of their file.
 - A Vulkan start that crashed the game is remembered after "Clear cache" too, so it does not crash a second time.
 - Caribbean Legend: the interior light of the passage behind a shore (several lighting volumes) and of Santa Catalina
   (baked light laid off its volume) is drawn whole, as the game's data gives it.
