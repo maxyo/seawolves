@@ -27,8 +27,8 @@ import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Game import: one application-owned worker; screens subscribe while visible and read {@link #snapshot()} on each
- * change. Call everything on the main thread.
+ * Game import: one application-owned worker, kept alive by {@link ImportService} while it runs; screens subscribe
+ * while visible and read {@link #snapshot()} on each change. Call everything on the main thread.
  */
 final class ImportCoordinator {
     interface Listener {
@@ -37,7 +37,7 @@ final class ImportCoordinator {
 
     /** Immutable view of the import for rendering. */
     static final class Snapshot {
-        final boolean busy, recovering, canCancel;
+        final boolean busy, recovering, canCancel, cancelling;
         final ResourceImporter.Stage stage;
         final int files;
         final long bytes, totalBytes;
@@ -51,6 +51,7 @@ final class ImportCoordinator {
             busy = c.busy;
             recovering = c.recovering;
             canCancel = c.canCancel();
+            cancelling = c.busy && c.cancelled;
             stage = c.stage;
             files = c.files;
             bytes = c.bytes;
@@ -67,6 +68,7 @@ final class ImportCoordinator {
     private final Context context;
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Set<Listener> listeners = new HashSet<>();
+    private Listener service;
     private final LinkedBlockingQueue<Object[]> answers = new LinkedBlockingQueue<>();
     private boolean busy = true, recovering = true;
     private volatile boolean cancelled, committing;
@@ -130,6 +132,17 @@ final class ImportCoordinator {
 
     void remove(Listener listener) {
         listeners.remove(listener);
+    }
+
+    /** ImportService's notice (null: none); not a screen, so {@link #watched} leaves it out. */
+    void serve(Listener notice) {
+        service = notice;
+        if (notice != null) notice.changed();
+    }
+
+    /** Whether a screen shows the import (and so its result). */
+    boolean watched() {
+        return !listeners.isEmpty();
     }
 
     Snapshot snapshot() {
@@ -212,6 +225,7 @@ final class ImportCoordinator {
         answers.clear();
         holdImport();
         notifyListeners();
+        ImportService.start(context);
         new Thread(() -> run(uris, tree, directory), "storm-resource-import").start();
         return true;
     }
@@ -450,6 +464,7 @@ final class ImportCoordinator {
         passwordFor = null;
         holdImport();
         notifyListeners();
+        ImportService.start(context);
         new Thread(
                         () -> {
                             String key = "game_deleted";
@@ -530,6 +545,7 @@ final class ImportCoordinator {
 
     private void notifyListeners() {
         for (Listener listener : new ArrayList<>(listeners)) listener.changed();
+        if (service != null) service.changed();
     }
 
     /** A document granted through the system picker, read only through its content URI. */

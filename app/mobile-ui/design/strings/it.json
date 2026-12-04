@@ -737,6 +737,7 @@
   "common.decimal_mark": ",",
   "host.look": "Guardare: scorri a destra",
   "host.download_title": "Download",
+  "host.import_title": "Installazione del gioco",
   "host.download_working": "Preparazione dei file…",
   "host.download_magnet_set": "Download da link",
   "host.download_pause": "Pausa",

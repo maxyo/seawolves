@@ -737,6 +737,7 @@
   "common.decimal_mark": ",",
   "host.look": "Камера: проведите справа",
   "host.download_title": "Загрузки",
+  "host.import_title": "Установка игры",
   "host.download_working": "Готовим файлы…",
   "host.download_magnet_set": "Загрузка по ссылке",
   "host.download_pause": "Пауза",

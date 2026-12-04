@@ -12,7 +12,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
-import android.view.WindowManager;
 
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -103,7 +102,7 @@ public final class GameLauncherActivity extends UiScreenActivity {
     private ImportCoordinator imports;
 
     /** The files of a ready game are being changed (setup over a ready game, with ←). */
-    private boolean changingFiles, wasBusy, cancelRequested;
+    private boolean changingFiles, wasBusy;
 
     /** The last readyPath failure written to the log; "" once the game is ready. */
     private String loggedProblem = "";
@@ -201,6 +200,7 @@ public final class GameLauncherActivity extends UiScreenActivity {
     protected void onStart() {
         super.onStart();
         imports.add(importListener);
+        ImportService.forgetResult(this);
         importDownload(getIntent());
     }
 
@@ -276,10 +276,6 @@ public final class GameLauncherActivity extends UiScreenActivity {
         if (showingAbout) return about.state();
         ImportCoordinator.Snapshot snapshot = imports.snapshot();
         boolean busy = snapshot.busy;
-        // Large archives take many minutes; the import continues only while the app stays open.
-        if (snapshot.busy) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
-        if (!snapshot.busy) cancelRequested = false;
         String path = null, problem = "";
         if (!busy) {
             try {
@@ -392,7 +388,7 @@ public final class GameLauncherActivity extends UiScreenActivity {
     private JSONObject importState(ImportCoordinator.Snapshot snapshot) throws JSONException {
         JSONObject state = new JSONObject();
         state.put("recovering", snapshot.recovering);
-        state.put("cancelling", cancelRequested);
+        state.put("cancelling", snapshot.cancelling);
         state.put("canCancel", snapshot.canCancel);
         state.put(
                 "stage",
@@ -450,7 +446,6 @@ public final class GameLauncherActivity extends UiScreenActivity {
                 showingAbout = true;
                 break;
             case "cancel":
-                cancelRequested = imports.snapshot().canCancel;
                 imports.cancel();
                 break;
             case "choose":
@@ -695,6 +690,7 @@ public final class GameLauncherActivity extends UiScreenActivity {
         }
         if (request == IMPORT_FOLDER) imports.startTree(uris.get(0));
         else imports.startDocuments(uris);
+        NotificationPermission.askOnce(this);
         publish();
     }
 }

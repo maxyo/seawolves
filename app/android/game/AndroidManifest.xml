@@ -2,7 +2,7 @@
 <!-- tools/android/build_apk.py sets the application id and the label and removes the component gallery from every
      build that is not made with its option. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- The download library: torrents in the foreground service of the :downloads process. -->
+    <!-- Foreground services: the download library's torrents (:downloads) and the game import (launcher's process). -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
@@ -51,6 +51,11 @@
             android:process=":downloads"
             android:screenOrientation="sensorLandscape"
             android:configChanges="keyboard|keyboardHidden|navigation|orientation|screenLayout|screenSize|smallestScreenSize|uiMode|locale|layoutDirection" />
+
+        <service
+            android:name="org.stormengine.port.ImportService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
 
         <service
             android:name="org.stormengine.port.TorrentDownloadService"

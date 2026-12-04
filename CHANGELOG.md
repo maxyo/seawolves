@@ -14,6 +14,8 @@
 - Caribbean Legend: в свежий ветер и шторм гребни больших волн обрушиваются пеной, и её видно до горизонта.
 - Caribbean Legend: на «Высокой» края солнечных теней от зданий и деревьев сглажены так же, как у движущихся
   предметов: игра задаёт в своих данных мягкий край тени.
+- Установка игры продолжается, если выйти из приложения: её ход виден в уведомлении, отменить можно и оттуда, а
+  вернувшись, вы видите тот же экран установки.
 
 **English**
 
@@ -27,6 +29,8 @@
 - Caribbean Legend: in a strong wind and a storm the crests of the long waves break into foam, seen out to the horizon.
 - Caribbean Legend: on «Высокая» the sun shadows of buildings and trees have the same smoothed edge as those of
   moving things: the game's data asks for a soft shadow edge.
+- Installing the game goes on when you leave the app: a notification shows its progress and can cancel it, and coming
+  back shows the same install screen.
 
 ## 1.0.0-alpha.2 — 2026-12-01
 

@@ -3,9 +3,7 @@ package org.stormengine.port;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -324,7 +322,7 @@ public final class DownloadLibraryActivity extends UiScreenActivity {
     private void addMagnet() {
         if (magnetDraft.isEmpty()) return;
         clearError();
-        askNotifications();
+        NotificationPermission.askOnce(this);
         TorrentDownloadService.addMagnet(this, magnetDraft);
         magnetDraft = "";
     }
@@ -476,7 +474,7 @@ public final class DownloadLibraryActivity extends UiScreenActivity {
         if (!uris.isEmpty())
             try {
                 clearError();
-                askNotifications();
+                NotificationPermission.askOnce(this);
                 TorrentDownloadService.addLocal(this, uris, pickerKind);
             } catch (RuntimeException error) {
                 error(error);
@@ -495,21 +493,8 @@ public final class DownloadLibraryActivity extends UiScreenActivity {
     private void command(String action, String id, int[] selection) {
         clearError();
         if (!TorrentDownloadService.DELETE.equals(action)
-                && !TorrentDownloadService.PAUSE.equals(action)) askNotifications();
+                && !TorrentDownloadService.PAUSE.equals(action))
+            NotificationPermission.askOnce(this);
         TorrentDownloadService.command(this, action, id, selection);
-    }
-
-    private void askNotifications() {
-        if (Build.VERSION.SDK_INT >= 33
-                && !getSharedPreferences("download-errors", MODE_PRIVATE)
-                        .getBoolean("notificationAsked", false)
-                && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
-                        != PackageManager.PERMISSION_GRANTED) {
-            getSharedPreferences("download-errors", MODE_PRIVATE)
-                    .edit()
-                    .putBoolean("notificationAsked", true)
-                    .apply();
-            requestPermissions(new String[] {android.Manifest.permission.POST_NOTIFICATIONS}, 74);
-        }
     }
 }
