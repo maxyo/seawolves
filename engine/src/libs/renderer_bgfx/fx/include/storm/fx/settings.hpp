@@ -176,6 +176,9 @@ struct Settings
     bool alpha_to_coverage = false; // smooth edges of alpha-tested geometry; needs msaa > 1
     uint8_t anisotropy = 1;         // 1 (off), 4 or 8: anisotropic filtering of world textures
     bool depth_prepass = false;     // opaque scene draws lay their depth first: each pixel is shaded once
+    // Temporal anti-aliasing (fx/README.md "Temporal anti-aliasing"): the scene's camera jittered and its motion
+    // vectors drawn; replaces MSAA, alpha to coverage and SMAA (ConstrainSettings).
+    bool temporal = false;
 
     // ---- world passes ----
     // The sea's wave field (src/libs/sea, ocean_field.hpp): `sea_cascades` cascades of sea_cascade_size squared
@@ -364,6 +367,7 @@ struct Support
                              // (renderer knowledge, like scene_depth): msaa together with sea soft edges / render scale
     bool anisotropy = false; // anisotropic texture filtering
     bool ao_volume = false;  // RGBA8 3D textures with linear filtering: Settings::ao_volume
+    bool temporal = false; // RG16F render targets (the motion vectors) and a sampleable scene depth: Settings::temporal
 
     std::string Describe() const;
 };
@@ -387,6 +391,7 @@ struct RendererState
     uint8_t max_anisotropy = 1; // > 1: BGFX_SAMPLER_MIN_ANISOTROPIC | BGFX_SAMPLER_MAG_ANISOTROPIC on mip-mapped world
                                 // textures and BGFX_RESET_MAXANISOTROPY; cap the level at this value
     bool depth_prepass = false; // Settings::depth_prepass
+    bool temporal = false;      // Settings::temporal: the scene's draws jittered, its motion vectors drawn
     uint16_t render_height = 0; // Settings::render_height: with RenderScale() < 1 the scene colour + depth target
                                 // is that fraction of the display size; PostChain upscales it, the interfaces
                                 // draw on the display-size picture

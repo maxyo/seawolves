@@ -2,6 +2,7 @@
 
 #include "storm_glm.h"
 #include "renderer.h"
+#include <storm/render/motion.hpp>
 #include "geos.h"
 #include "vma.hpp"
 
@@ -111,6 +112,7 @@ class VANT_BASE : public Entity
         int32_t sIndx, nIndx;
 
         glm::mat4 *pMatWorld;
+        storm::render::MotionHistory motion; // *pMatWorld of the frame before, for the motion vectors
         entid_t model_id;
         entid_t shipEI;
     };

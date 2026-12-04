@@ -51,16 +51,15 @@ std::array<float, 16> BackendProjection(const shim::Device &device, const D3DMAT
     const auto &context = shim::Context::instance();
     const float vw = static_cast<float>(std::max<DWORD>(1, device.s.viewport.Width));
     const float vh = static_cast<float>(std::max<DWORD>(1, device.s.viewport.Height));
-    const float fy = context.flip_y() ? -1.0f : 1.0f;
-    float fix[4][4] = {{1, 0, 0, 0}, {0, fy, 0, 0}, {0, 0, 1, 0}, {1.0f / vw, -fy / vh, 0, 1}};
-    if (context.caps()->homogeneousDepth)
-    {
-        const float keep = 1.0f - 2e-6f;
-        fix[2][2] = 2.0f * keep;
-        fix[3][2] = -keep;
-    }
+    const std::array<float, 2> scale = device.target_scale();
+    const fx::RowMatrix fix =
+        fx::ClipFixup(vw * scale[0], vh * scale[1], context.flip_y(), context.caps()->homogeneousDepth, 0.0,
+                      Host::instance().temporal().jitter(device));
+    float fixf[16];
+    for (int i = 0; i < 16; ++i)
+        fixf[i] = static_cast<float>(fix[i]);
     std::array<float, 16> out;
-    bx::mtxMul(out.data(), &proj.m[0][0], &fix[0][0]);
+    bx::mtxMul(out.data(), &proj.m[0][0], fixf);
     return out;
 }
 

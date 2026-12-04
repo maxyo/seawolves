@@ -8,6 +8,7 @@
 #include "model.h"
 #include "gpu_skinning.hpp"
 #include "skinning_stream_cache.hpp"
+#include <storm/render/motion.hpp>
 
 class NODER : public NODE
 {
@@ -29,6 +30,7 @@ class NODER : public NODE
     float max_view_dist;
     float distance_blend;
 
+    storm::render::MotionHistory motion_; // the world matrix of the frame before, for the motion vectors
     bool deferLoad_ = false; // InitDeferred
     bool deferred_ = false;  // the geometry is pending: no size or child nodes taken from it yet
     bool AttachGeometry(const char *lightPath, const char *pname, const char *lmPath);

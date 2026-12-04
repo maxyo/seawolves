@@ -646,8 +646,9 @@ void Device::scene_complete()
         leave_scaled_picture(true);
         return;
     }
-    scene_done = true;
     auto &host = effects::Host::instance();
+    host.temporal().scene_complete(*this); // the camera's motion vectors, from the scene's depth
+    scene_done = true;
     // A scaled scene is upscaled straight onto the parked display-size picture; a display-size one ping-pongs.
     const bool scaled = held_color != nullptr;
     if (!(host.post_active() || scaled) || !Context::instance().ready())
@@ -788,6 +789,14 @@ uint16_t Device::side_view(const char *name, uint16_t writes)
     bgfx::setViewFrameBuffer(id, BGFX_INVALID_HANDLE);
     bgfx::setViewClear(id, BGFX_CLEAR_NONE);
     bgfx::setViewTransform(id, nullptr, nullptr);
+    return id;
+}
+
+uint16_t Device::after_scene_view(const char *name, uint16_t writes)
+{
+    const uint16_t id = side_view(name, writes);
+    if (id != UINT16_MAX)
+        schedule.open(id, ViewSchedule::Lane::Post, name, {writes});
     return id;
 }
 

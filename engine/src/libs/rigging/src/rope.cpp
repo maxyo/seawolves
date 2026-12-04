@@ -154,6 +154,7 @@ void ROPE::Realize(uint32_t Delta_Time)
                             static_cast<SHIP_BASE *>(core.GetEntityPointer(gdata[i].shipEI))
                                 ->SetLightAndFog(true);
                             RenderService->SetTransform(D3DTS_WORLD, storm::math::d3dMatrix(*gdata[i].pMatWorld));
+                            const storm::render::PreviousWorld moved(gdata[i].motion.Track(*gdata[i].pMatWorld));
 
                             RenderService->TextureSet(0, texl);
                             RenderService->SetMaterial(mat);

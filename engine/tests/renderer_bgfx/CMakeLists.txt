@@ -181,6 +181,8 @@ storm_renderer_check(msaa_resolve_check GPU VULKAN_ONLY)
 # A frame out of game views: the passes beyond the budget go to the sink, the earlier targets keep their draws.
 storm_renderer_check(view_budget_check GPU INCLUDES ${renderer})
 storm_renderer_check(scene_passes_check GPU VULKAN_ONLY INCLUDES ${renderer} ENV STORM_VK_PIPELINE_STATISTICS=1)
+# The temporal anti-aliasing's motion vectors, read back.
+storm_renderer_check(velocity_check GPU INCLUDES ${renderer})
 # The depth pre-pass; the drivers' own shader caches off, so a new pipeline is created, not found.
 storm_renderer_check(depth_prepass_check GPU INCLUDES ${renderer} ${model} ENV STORM_VK_PIPELINE_STATISTICS=1
     MESA_SHADER_CACHE_DISABLE=true __GL_SHADER_DISK_CACHE=0)

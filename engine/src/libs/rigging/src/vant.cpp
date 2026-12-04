@@ -113,6 +113,7 @@ void VANT_BASE::Realize(uint32_t Delta_Time)
                 static_cast<SHIP_BASE *>(core.GetEntityPointer(gdata[gn].shipEI))->SetLights();
 
                 RenderService->SetTransform(D3DTS_WORLD, storm::math::d3dMatrix(*gdata[gn].pMatWorld));
+                const storm::render::PreviousWorld moved(gdata[gn].motion.Track(*gdata[gn].pMatWorld));
                 RenderService->DrawBuffer(vBuf, sizeof(VANTVERTEX), iBuf, 0, nVert, gdata[gn].sIndx, gdata[gn].nIndx);
 
                 static_cast<SHIP_BASE *>(core.GetEntityPointer(gdata[gn].shipEI))->UnSetLights();

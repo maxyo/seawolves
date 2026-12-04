@@ -27,7 +27,8 @@ development. Useful ones:
 - `fx_wet_force`: forces a rain wetness for review;
 - `fx_character_relief` (0/1/2), `fx_character_relief_strength`, `fx_character_parallax_depth`,
   `fx_character_skin_colour`: relief review (debuggable builds);
-- `fx_light_linear`: linear-light sums (in no preset: the game's lights were tuned in gamma space).
+- `fx_light_linear`: linear-light sums (in no preset: the game's lights were tuned in gamma space);
+- `fx_temporal`: the temporal anti-aliasing's inputs (below).
 
 Parallax exclusions: the shipped list is `src/parallax_exclusions.inc` (`exclude <name>` / `include <name>` lines).
 The log line `effects parallax: texture ...` (detailed diagnostics) says why a texture has no parallax.
@@ -69,6 +70,30 @@ fit, the SDR ODT's surround and desaturation), sRGB.
 Everything before EASU runs at the scene's internal size; EASU runs when the scene is smaller than the target
 (`Settings::render_height`), RCAS and the lens flare at the target size. With `Settings::PostIsIdentity()` the chain is
 a single copy; passes that are off cost nothing. Everything runs in gamma-encoded RGBA8 targets.
+
+### Temporal anti-aliasing (`temporal.hpp`, `velocity.hpp`)
+
+`Settings::temporal` (developer key `fx_temporal`, in no preset yet) prepares the inputs of a temporal upscaler (Arm
+ASR, the FSR 2 algorithm) and replaces MSAA, alpha to coverage and SMAA (`ConstrainSettings`); a device without RG16F
+render targets or a sampleable scene depth keeps them, with a line in the log.
+
+- **Jitter.** Every draw into the scene before its boundary is shaken by a sub-pixel offset in the clip fix-up that
+  ends its vertex shader (`ClipFixup`, used by the shim's draws and `effects::BackendProjection`): the upscaler's
+  Halton (2, 3) sequence, a cycle of 8 times the square of the upscale ratio (`JitterPhases`, `JitterPixels`).
+  Pre-transformed draws, shadow maps, reflections and everything after the scene boundary are not shaken. Until the
+  upscaler draws, the picture visibly shakes with the key on.
+- **Motion vectors** (`Velocity`): an RG16F texture of the scene's size, each pixel's motion to where its surface
+  was in the previous frame, in texture coordinates, without the jitter (`fx_motion.sh`). Two views after the scene
+  write it: the camera's pass reprojects every pixel through the scene's depth with the camera of both frames, then
+  copies of the draws whose world matrix moved (`render::PreviousWorld`, handed over by the model nodes and the
+  ships' sails, ropes and shrouds through `render::MotionHistory`) draw their own motion over it. A copy has the
+  colour draw's vertex shader and a velocity fragment shader per vertex output set (`fs_ff_velocity*`), and is
+  depth-tested equal against the scene's depth, so it lands only where its surface is the nearest. One matrix per
+  draw (`MotionMatrix`) takes the pixel's jittered clip position to the previous frame's clip position.
+- **Not moved by their own motion yet** (they get the camera's): the bones of skinned characters (a character moves
+  with its node), the wind's sway, flags, the grass and the sea (vertex ports), Effekseer effects, instanced trees;
+  a draw without a previous frame (its first frame) is not told apart.
+- Cost: one full-screen pass at the scene's size, a second submission of each moving draw, 4 bytes a pixel.
 
 ### Sky (`sky.hpp`, `sky_model.hpp`)
 

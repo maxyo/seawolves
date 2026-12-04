@@ -5,6 +5,7 @@
 
 #include "storm_glm.h"
 #include "renderer.h"
+#include <storm/render/motion.hpp>
 #include "sail_base.h"
 #include "sail_grid.hpp"
 
@@ -200,6 +201,7 @@ class SAILONE : public SAILONE_BASE
     int mastNum;        // mast number
     NODE *hostNode;     // host
     glm::mat4 *pMatWorld; // the matrix of this node
+    storm::render::MotionHistory motion; // *pMatWorld of the frame before, for the motion vectors
 
     SAILTIEROPE sailtrope{};
     float oldWindAngl;

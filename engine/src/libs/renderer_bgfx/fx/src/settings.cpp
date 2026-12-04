@@ -262,6 +262,8 @@ std::string Support::Describe() const
     text += word(anisotropy);
     text += ", RGBA8 3D textures (AO volume): ";
     text += word(ao_volume);
+    text += ", RG16F targets (temporal anti-aliasing): ";
+    text += word(temporal);
     return text;
 }
 
@@ -289,6 +291,15 @@ constexpr Rule kRules[] = {
      },
      [](Settings &s) { s.render_height = std::clamp<uint16_t>(s.render_height, 360, 4320); },
      "the scene's internal height must be 360..4320 pixels (or 0, native): clamped"},
+    {[](const Settings &s, const Support &c) { return s.temporal && !c.temporal; },
+     [](Settings &s) { s.temporal = false; },
+     "temporal anti-aliasing needs RG16F render targets and a sampleable scene depth: switched off"},
+    {[](const Settings &s, const Support &) { return s.temporal && (s.msaa > 1 || s.alpha_to_coverage || s.smaa); },
+     [](Settings &s) {
+         s.msaa = 1;
+         s.alpha_to_coverage = s.smaa = false;
+     },
+     "temporal anti-aliasing replaces MSAA, alpha to coverage and SMAA: they are switched off"},
     {[](const Settings &s, const Support &) { return s.msaa != 1 && s.msaa != 2 && s.msaa != 4; },
      [](Settings &s) { s.msaa = s.msaa > 2 ? 4 : 1; }, "MSAA sample count must be 1, 2 or 4: rounded"},
     {[](const Settings &s, const Support &c) { return s.msaa == 4 && c.msaa_samples == 2; },
@@ -492,6 +503,7 @@ RendererState RendererStateFor(const Settings &settings)
     state.alpha_to_coverage = settings.alpha_to_coverage && settings.msaa > 1;
     state.max_anisotropy = settings.anisotropy;
     state.depth_prepass = settings.depth_prepass;
+    state.temporal = settings.temporal;
     state.render_height = settings.render_height;
     state.scene_depth_read = settings.sun_shafts && settings.bloom && !settings.PostIsIdentity();
     return state;
@@ -528,9 +540,9 @@ Support RestrictSupport(const Support &device, CapsProfile profile)
     Support s = device;
     switch (profile)
     {
-    case CapsProfile::Gles30Minimal: // R8/RG8 textures are core GLES 3.0: SMAA stays
+    case CapsProfile::Gles30Minimal: // R8/RG8 textures are core GLES 3.0: SMAA stays; half-float targets are not
         s.msaa_samples = 1;
-        s.msaa_depth = s.anisotropy = false;
+        s.msaa_depth = s.anisotropy = s.temporal = false;
         break;
     case CapsProfile::MaliG5x:
         s.msaa_depth = false;

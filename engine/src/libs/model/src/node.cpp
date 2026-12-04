@@ -428,6 +428,7 @@ void NODER::Draw()
             if (!geo_in_camera)
                 casts_only.emplace();
             rs->SetTransform(D3DTS_WORLD, (D3DMATRIX *)&glob_mtx);
+            const storm::render::PreviousWorld moved(motion_.Track(glob_mtx));
             gs->SetTechnique(&technique[0]);
             if (max_view_dist > 0.f && distance_blend > 0.f)
             {

@@ -88,6 +88,8 @@ const Option kOptions[] = {
      [](fx::Settings &s, int v) { s.grade_saturation = static_cast<float>(std::clamp(v, 0, 200)) / 100.0f; }},
     {"fx_msaa", "1, 2, 4", [](fx::Settings &s, int v) { s.msaa = static_cast<uint8_t>(std::clamp(v, 1, 4)); }},
     {"fx_alpha_to_coverage", "0 off, 1 on", [](fx::Settings &s, int v) { s.alpha_to_coverage = on(v); }},
+    {"fx_temporal", "0 off, 1 temporal anti-aliasing: the scene jittered, its motion vectors drawn (MSAA, SMAA off)",
+     [](fx::Settings &s, int v) { s.temporal = on(v); }},
     {"fx_depth_prepass", "0 off, 1 opaque scene draws lay their depth first",
      [](fx::Settings &s, int v) { s.depth_prepass = on(v); }},
     {"fx_anisotropy", "1, 4, 8",
@@ -262,6 +264,7 @@ void Host::shutdown()
     lighting_.shutdown();
     sky_.Shutdown();
     sea_depth_.Shutdown();
+    temporal_.shutdown();
     sea_wakes_.Shutdown();
     sea_height_.Shutdown();
     shore_wetness_.Shutdown();
@@ -477,6 +480,7 @@ void Host::activate(const fx::Settings &settings, const fx::Support &support)
     bgfx::gl::g_stormMaxAnisotropy.store(static_cast<float>(state.max_anisotropy), std::memory_order_relaxed);
     bgfx::vk::g_stormMaxAnisotropy.store(static_cast<float>(state.max_anisotropy), std::memory_order_relaxed);
     lighting_.configure(settings_, renderer_state_, support.lamp_depth);
+    temporal_.configure(renderer_state_.temporal);
     upscales().configure(settings_.upscale, settings_.upscale_budget_mb);
     // One line per change of what runs in the background: «Низкая» makes the far LODs only, no bake and no texture.
     const fx::BackgroundProducts products = fx::BackgroundProductsFor(settings_);
@@ -722,11 +726,12 @@ void Host::advance_switch()
     // The post chain's programs also on «Низкая»: the underwater wobble runs on every preset.
     // The sea's backdrop draws with the sun's caster programs (world.cpp).
     const bool sea_depth = target_.sea_soft_edges || target_.sea_turbidity; // and the scene colour (needs either)
-    const bool ready =
-        post_.Prepare(target_, budget) &&
-        (!sea_depth ||
-         (sea_depth_.Prepare(budget) && lighting_.casters().prepare_programs(*device, Casters::Pass::Sun, budget))) &&
-        (!target_.sea_wakes || sea_wakes_.Prepare(budget)) && lighting_.prepare_programs(*device, target_, budget);
+    const bool ready = post_.Prepare(target_, budget) &&
+                       (!sea_depth || (sea_depth_.Prepare(budget) &&
+                                       lighting_.casters().prepare_programs(*device, Casters::Pass::Sun, budget))) &&
+                       (!target_.sea_wakes || sea_wakes_.Prepare(budget)) &&
+                       (!target_.temporal || temporal_.prepare(*device, budget)) &&
+                       lighting_.prepare_programs(*device, target_, budget);
     switch_programs_ += per_frame - budget;
     report_.prepared_programs = switch_programs_;
     if (!ready)
@@ -765,6 +770,7 @@ void Host::end_frame(bool scene_frame, uint32_t frame)
     poll_self_test(frame);
     if (!scene_frame)
         scene_cut_pending_ = true;
+    temporal_.end_frame(scene_frame);
     end_weather_frame();
     sun_glare_ = sun_ghosts_ = 0.0f;
     const std::array<int, 2> draw_shadows{lighting_.shadows().initial_state(!lighting_.lamp_shadows().interior()),

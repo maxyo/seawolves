@@ -4,6 +4,7 @@
 #include "bone_palettes.hpp"
 #include "frame_overlap.hpp"
 #include "shim.hpp"
+#include "storm/fx/temporal.hpp"
 #include "storm/render/frame_owner.hpp"
 #include "storm/render/missing_texture.hpp"
 #include "view_schedule.hpp"
@@ -602,7 +603,15 @@ struct Device final : Object
     // `sway`: the lit draw's u_fxSway (Lighting::bind_sway), which its depth pre-pass copy needs as well.
     bool submit_draw(uint16_t view_id, bgfx::ProgramHandle handle, const LayoutInfo &layout, bool vs_port,
                      const DrawStateBits &state, bgfx::ProgramHandle prepass, bool split_after,
-                     const std::array<std::array<float, 4>, 4> *sway);
+                     bgfx::ProgramHandle velocity, const std::array<std::array<float, 4>, 4> *sway);
+    // Temporal anti-aliasing (effects/temporal.hpp): the program of a moving draw's velocity copy, invalid when the
+    // draw has none, and its submission into the motion vectors' copy view.
+    bgfx::ProgramHandle velocity_program(const DrawCall &call, const LayoutInfo &layout, const DrawProgram &program,
+                                         uint64_t bits);
+    void submit_velocity(bgfx::ProgramHandle handle, const DrawStateBits &state, bool keep,
+                         const std::array<std::array<float, 4>, 4> *sway);
+    // The clip fix-up of the last draw, with its jitter and without (apply_ff_uniforms), for its velocity copy.
+    fx::RowMatrix draw_fix_jittered{}, draw_fix{};
     // The depth pre-pass (README, "Depth pre-pass"): the program of the draw's depth-only copy, invalid when the draw
     // has none, and its submission after the colour copy's.
     bgfx::ProgramHandle prepass_program(const DrawCall &call, const LayoutInfo &layout, uint32_t element_count,
@@ -722,6 +731,10 @@ struct Device final : Object
     // Graphics effects: a view of its own beside the game's current one (which stays open), into a target of the
     // effects that only `writes` names: Target lane (ViewSchedule). UINT16_MAX when the budget is spent (logged).
     uint16_t side_view(const char *name, uint16_t writes);
+    // Graphics effects: a view of its own after the scene's views, into a target of the effects that only `writes`
+    // names: Post lane. It declares no read of the scene's targets: that would make the scene's later views wait for
+    // it; the lane alone runs it after them.
+    uint16_t after_scene_view(const char *name, uint16_t writes);
     // Graphics effects: the draw about to be submitted samples `texture` (drawn by an effects target view).
     void note_read(bgfx::TextureHandle texture);
     // A view for a bgfx::blit out of `source` into a read-back texture (Target lane, ViewSchedule).
@@ -741,6 +754,8 @@ struct Device final : Object
     bool prepare_program(uint32_t vs_id, uint32_t fs_id, int &budget);
     // The depth pre-pass's programs, as prepare_program: false when the budget ran out.
     bool prepare_prepass_programs(int &budget);
+    // The velocity copies' programs (temporal anti-aliasing), as prepare_program.
+    bool prepare_velocity_programs(int &budget);
 
     SDL_Window *window = nullptr;
     D3DPRESENT_PARAMETERS params{};
@@ -950,5 +965,8 @@ uint32_t embedded_shader_count();
 // The depth pre-pass's fragment shader for a vertex shader (draw.cpp), UINT32_MAX if it has none (the skinned ones,
 // the ports): its draws get no copy.
 uint32_t depth_only_partner(uint32_t vs_id);
+// The velocity copy's fragment shader for a vertex shader (draw.cpp), UINT32_MAX if it has none (the ports, the
+// instanced ones): its draws keep the camera's motion.
+uint32_t velocity_partner(uint32_t vs_id);
 
 } // namespace storm::shim

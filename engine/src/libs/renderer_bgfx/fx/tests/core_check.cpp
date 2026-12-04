@@ -665,7 +665,7 @@ void CheckSupport()
     all.lut_3d = all.shadow_map = all.scene_depth = all.normal_map = true;
     all.lamp_depth = LampDepth::D24;
     all.msaa_samples = 4;
-    all.msaa_depth = all.anisotropy = all.ao_volume = all.smaa = true;
+    all.msaa_depth = all.anisotropy = all.ao_volume = all.smaa = all.temporal = true;
     for (QualityPreset preset : {QualityPreset::Low, QualityPreset::Medium, QualityPreset::High})
     {
         const Settings settings = Settings::FromPreset(preset);
@@ -1098,6 +1098,20 @@ void CheckSupport()
     constrained = ConstrainSettings(odd, all, changes);
     CHECK(!changes.empty() && constrained == Settings{});
     CHECK(Support{}.Describe().find("NO") != std::string::npos && all.Describe().find("NO") == std::string::npos);
+
+    // The temporal anti-aliasing replaces MSAA, alpha to coverage and SMAA, said in one line; a device without
+    // half-float targets keeps them and is told why.
+    Settings temporal = high;
+    temporal.temporal = true;
+    changes.clear();
+    constrained = ConstrainSettings(temporal, all, changes);
+    CHECK(constrained.temporal && constrained.msaa == 1 && !constrained.alpha_to_coverage && !constrained.smaa &&
+          changes.size() == 1 && RendererStateFor(constrained).temporal);
+    Support no_half_float = all;
+    no_half_float.temporal = false;
+    changes.clear();
+    constrained = ConstrainSettings(temporal, no_half_float, changes);
+    CHECK(!constrained.temporal && constrained.msaa == high.msaa && changes.size() == 1);
 }
 
 void CheckLightFalloff()
@@ -2352,7 +2366,7 @@ void CheckCapsProfiles()
     all.lut_3d = all.shadow_map = all.scene_depth = all.normal_map = true;
     all.lamp_depth = LampDepth::D24;
     all.msaa_samples = 4;
-    all.msaa_depth = all.anisotropy = all.smaa = true;
+    all.msaa_depth = all.anisotropy = all.smaa = all.temporal = true;
     for (int p = 0; p < static_cast<int>(CapsProfile::Count); ++p)
     {
         const auto profile = static_cast<CapsProfile>(p);

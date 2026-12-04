@@ -398,23 +398,21 @@ void Device::apply_ff_uniforms(const LayoutInfo &layout, bool vs_port, bool ps_p
     // of the store (fewer pixels on a scaled scene store), like point sizes.
     const std::array<float, 2> scale = target_scale();
 
-    // D3D clip space -> backend clip space (row-vector matrix, applied last).
-    D3DMATRIX fix = identity();
-    const float fy = flip ? -1.0f : 1.0f;
-    const float bias = as_float(rs[D3DRS_DEPTHBIAS]);
-    fix.m[1][1] = fy;
-    fix.m[3][0] = 1.0f / (vw * scale[0]);
-    fix.m[3][1] = -fy / (vh * scale[1]);
-    if (caps->homogeneousDepth)
+    // D3D clip space -> backend clip space (row-vector matrix, applied last); the scene's draws are shaken by the
+    // temporal anti-aliasing's jitter.
+    const std::array<float, 2> jitter =
+        layout.rhw ? std::array<float, 2>{} : effects::Host::instance().temporal().jitter(*this);
+    const fx::RowMatrix fixup = fx::ClipFixup(vw * scale[0], vh * scale[1], flip, caps->homogeneousDepth,
+                                              as_float(rs[D3DRS_DEPTHBIAS]), jitter);
+    D3DMATRIX fix;
+    for (int i = 0; i < 16; ++i)
+        fix.m[i / 4][i % 4] = static_cast<float>(fixup[i]);
+    if (effects::Host::instance().temporal().on())
     {
-        // D3D keeps z == 0 and z == w; after the remap to [-1, 1] rounding would clip them,
-        // so the range is shrunk by a few depth-buffer steps.
-        const float keep = 1.0f - 2e-6f;
-        fix.m[2][2] = 2.0f * keep;
-        fix.m[3][2] = (-1.0f + 2.0f * bias) * keep;
+        draw_fix_jittered = fixup;
+        draw_fix = fx::ClipFixup(vw * scale[0], vh * scale[1], flip, caps->homogeneousDepth,
+                                 as_float(rs[D3DRS_DEPTHBIAS]), {0.0f, 0.0f});
     }
-    else
-        fix.m[3][2] = bias;
 
     D3DMATRIX world_view, proj;
     multiply(s.world, s.view, world_view);
@@ -1388,8 +1386,9 @@ bool Device::draw(const DrawCall &call, const LayoutInfo &layout, uint32_t eleme
     const DrawStateBits state = set_draw_state(layout, fan ? D3DPT_TRIANGLELIST : call.type, fx_draw.state);
     bool split_after = false;
     const bgfx::ProgramHandle prepass = prepass_program(call, layout, element_count, program, state, split_after);
+    const bgfx::ProgramHandle velocity = velocity_program(call, layout, program, state.bits);
     const auto start = std::chrono::steady_clock::now();
-    const bool submitted = submit_draw(view_id, program.handle, layout, vs_port, state, prepass, split_after,
+    const bool submitted = submit_draw(view_id, program.handle, layout, vs_port, state, prepass, split_after, velocity,
                                        fx_draw.active && fx_draw.lit ? &fx_draw.sway : nullptr);
     pair_see_through |= submitted && see_through;
     if (submitted && program.specialised)
@@ -1415,6 +1414,8 @@ void Device::begin_draw(const LayoutInfo &layout)
     {
         scene_drawn = true;
         scene_proj = s.proj;
+        if (!scene_done)
+            effects::Host::instance().temporal().scene_camera(s.view, s.proj);
     }
 }
 
@@ -2052,7 +2053,7 @@ Device::DrawStateBits Device::set_draw_state(const LayoutInfo &layout, D3DPRIMIT
 // The submit (or the hidden game picture's discard), the scene's reveal and cover reports and the frame's counters.
 bool Device::submit_draw(uint16_t view_id, bgfx::ProgramHandle handle, const LayoutInfo &layout, bool vs_port,
                          const DrawStateBits &state, bgfx::ProgramHandle prepass, bool split_after,
-                         const std::array<std::array<float, 4>, 4> *sway)
+                         bgfx::ProgramHandle velocity, const std::array<std::array<float, 4>, 4> *sway)
 {
     const uint64_t bits = state.bits;
     // Keep discovery, material sync, lighting preparation and caster uniforms above intact.
@@ -2072,10 +2073,12 @@ bool Device::submit_draw(uint16_t view_id, bgfx::ProgramHandle handle, const Lay
     auto &effects_host = effects::Host::instance();
     // An instanced draw stays out of it: the backdrop's copy has no instance data.
     const bool backdrop = !instances && effects_host.sea_backdrop(*this, layout, vs_port);
-    const bool pre = bgfx::isValid(prepass);
-    bgfx::submit(view_id, handle, 0, backdrop || pre ? BGFX_DISCARD_NONE : BGFX_DISCARD_ALL);
+    const bool pre = bgfx::isValid(prepass), moved = bgfx::isValid(velocity);
+    bgfx::submit(view_id, handle, 0, backdrop || pre || moved ? BGFX_DISCARD_NONE : BGFX_DISCARD_ALL);
     if (pre)
-        submit_prepass(prepass, state, backdrop, sway);
+        submit_prepass(prepass, state, backdrop || moved, sway);
+    if (moved)
+        submit_velocity(velocity, state, backdrop, sway);
     // The pre copies of later draws must not reach this one: they go to a new view pair, run after this view.
     if (split_after)
         view_dirty = true;
@@ -2239,6 +2242,89 @@ void Device::submit_prepass(bgfx::ProgramHandle handle, const DrawStateBits &sta
     if (sway)
         effects::Host::instance().lighting().bind_sway(*sway);
     bgfx::submit(prepass_view, handle, 0, keep ? BGFX_DISCARD_NONE : BGFX_DISCARD_ALL);
+}
+
+namespace
+{
+// A program's fragment inputs must be its vertex outputs: one velocity shader per output set. The skinned draws move
+// with their node: the bones' own motion is not in their copy.
+std::span<const std::pair<uint32_t, uint32_t>> velocity_pairs()
+{
+    static const std::pair<uint32_t, uint32_t> velocity_fs[] = {
+        {shader_id_by_name("vs_ff"), shader_id_by_name("fs_ff_velocity")},
+        {shader_id_by_name("vs_ff_unlit"), shader_id_by_name("fs_ff_velocity")},
+        {shader_id_by_name("vs_ff_skin"), shader_id_by_name("fs_ff_velocity")},
+        {shader_id_by_name("vs_ff_unlit_skin"), shader_id_by_name("fs_ff_velocity")},
+        {shader_id_by_name("vs_ff_lit"), shader_id_by_name("fs_ff_velocity_lit")},
+        {shader_id_by_name("vs_ff_lit_skin"), shader_id_by_name("fs_ff_velocity_lit")},
+        {shader_id_by_name("vs_ff_dyn"), shader_id_by_name("fs_ff_velocity_dyn")},
+        {shader_id_by_name("vs_ff_unlit_dyn"), shader_id_by_name("fs_ff_velocity_dyn")}};
+    return velocity_fs;
+}
+} // namespace
+
+uint32_t velocity_partner(uint32_t vs_id)
+{
+    for (const auto &[vs, fs] : velocity_pairs())
+        if (vs == vs_id)
+            return fs;
+    return UINT32_MAX;
+}
+
+bool Device::prepare_velocity_programs(int &budget)
+{
+    for (const auto &[vs, fs] : velocity_pairs())
+        if (!prepare_program(vs, fs, budget))
+            return false;
+    return true;
+}
+
+bgfx::ProgramHandle Device::velocity_program(const DrawCall &call, const LayoutInfo &layout, const DrawProgram &program,
+                                             uint64_t bits)
+{
+    // A draw into the scene whose world moved since the previous frame, that leaves its depth where it shows: the
+    // copy finds its pixels by an equal depth.
+    const effects::Temporal &temporal = effects::Host::instance().temporal();
+    if (!temporal.on() || !temporal.previous_world() || rt != back_color || scene_done || layout.rhw ||
+        s.proj.m[2][3] == 0.0f || program.vs_port || instances || !(bits & BGFX_STATE_WRITE_Z) ||
+        !(bits & BGFX_STATE_DEPTH_TEST_MASK) ||
+        !(call.type == D3DPT_TRIANGLELIST || call.type == D3DPT_TRIANGLESTRIP || call.type == D3DPT_TRIANGLEFAN))
+        return BGFX_INVALID_HANDLE;
+    // A still one keeps the camera's motion, which the camera's pass draws.
+    fx::RowMatrix world;
+    for (int i = 0; i < 16; ++i)
+        world[i] = s.world.m[i / 4][i % 4];
+    const uint32_t fs = velocity_partner(program.vs_id);
+    if (world == *temporal.previous_world() || fs == UINT32_MAX)
+        return BGFX_INVALID_HANDLE;
+    return this->program(program.vs_id, fs);
+}
+
+// The moving draw's velocity copy (`keep`: the bindings stay for one more copy). The copy view runs after the scene;
+// the uniforms its position reads are sent with it.
+void Device::submit_velocity(bgfx::ProgramHandle handle, const DrawStateBits &state, bool keep,
+                             const std::array<std::array<float, 4>, 4> *sway)
+{
+    effects::Temporal &temporal = effects::Host::instance().temporal();
+    const uint16_t view = temporal.copy_view(*this);
+    if (view == UINT16_MAX)
+    {
+        if (!keep)
+            bgfx::discard(BGFX_DISCARD_ALL);
+        return;
+    }
+    bgfx::discard(BGFX_DISCARD_STATE);
+    bgfx::setState((state.bits & (BGFX_STATE_CULL_MASK | BGFX_STATE_PT_MASK)) | BGFX_STATE_WRITE_R |
+                   BGFX_STATE_WRITE_G | BGFX_STATE_DEPTH_TEST_EQUAL);
+    if (state.scissor)
+        bgfx::setScissor((*state.scissor)[0], (*state.scissor)[1], (*state.scissor)[2], (*state.scissor)[3]);
+    const Uniform &proj = uniforms[U_PROJ], &vs = uniforms[U_VS];
+    bgfx::setUniform(proj.handle, proj.last.data(), 1);
+    bgfx::setUniform(vs.handle, vs.last.data(), static_cast<uint16_t>(vs.last.size() / 4));
+    if (sway)
+        effects::Host::instance().lighting().bind_sway(*sway);
+    temporal.set_copy_motion(s.world, s.view, s.proj, draw_fix_jittered, draw_fix);
+    bgfx::submit(view, handle, 0, keep ? BGFX_DISCARD_NONE : BGFX_DISCARD_ALL);
 }
 
 namespace

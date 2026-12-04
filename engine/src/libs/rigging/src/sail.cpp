@@ -519,6 +519,7 @@ void SAIL::Realize(uint32_t Delta_Time)
             {
                 i = gdata[j].sailIdx[idx];
                 RenderService->SetTransform(D3DTS_WORLD, storm::math::d3dMatrix(*slist[i]->pMatWorld));
+                const storm::render::PreviousWorld moved(slist[i]->motion.Track(*slist[i]->pMatWorld));
                 RenderService->TextureSet(0, slist[i]->surfaceTex);
                 if (slist[i]->m_bIsGerald)
                 {

@@ -35,7 +35,7 @@ add_library(storm_bgfx_fx_core STATIC
     src/lighting_model.cpp src/light_falloff.cpp src/light_set.cpp src/shadow_model.cpp src/normal_map.cpp src/settings.cpp
     src/ao_volume.cpp src/lamp_shadows.cpp src/interior_light.cpp src/bakes.cpp src/sun_fit.cpp src/town_light.cpp src/visibility.cpp src/place_probes.cpp src/relief_model.cpp src/relief_store.cpp src/gloss_map.cpp src/upscale.cpp
     src/height_map.cpp src/parallax_trust.cpp src/parallax_exclusions.cpp src/cutout.cpp src/gpu_crash_guard.cpp
-    src/skin_tone.cpp)
+    src/skin_tone.cpp src/temporal.cpp)
 target_compile_features(storm_bgfx_fx_core PUBLIC cxx_std_20)
 target_include_directories(storm_bgfx_fx_core PUBLIC include)
 target_link_libraries(storm_bgfx_fx_core PRIVATE storm_platform) # fnv_hash.hpp, platform/system.hpp
@@ -55,7 +55,7 @@ set_target_properties(storm_bgfx_fx_core PROPERTIES POSITION_INDEPENDENT_CODE ON
 
 add_library(storm_bgfx_fx STATIC
     src/gpu_util.cpp src/post_chain.cpp src/sea_depth.cpp src/sea_wakes.cpp src/halos.cpp src/sky.cpp src/cloud_file.cpp src/image_light.cpp src/lighting.cpp src/shadows.cpp src/sun_relight.cpp src/capabilities.cpp
-    src/self_test.cpp)
+    src/self_test.cpp src/velocity.cpp)
 target_link_libraries(storm_bgfx_fx PUBLIC storm_bgfx_fx_core storm_bgfx_runtime PRIVATE storm_fx_shaders)
 # The cloud files (src/cloud_file.cpp): zip archives (util's zip_archive.hpp over the platform's zlib) with a JSON
 # manifest.
@@ -82,4 +82,8 @@ if(NOT CMAKE_CROSSCOMPILING)
         target_include_directories(storm_fx_${check}_check PRIVATE include)
         add_test(NAME fx_${check} COMMAND storm_fx_${check}_check)
     endforeach()
+    # The temporal anti-aliasing's jitter and motion vectors (temporal.hpp with shaders/include/fx_motion.sh).
+    add_executable(storm_fx_motion_check tests/motion_check.cpp)
+    target_link_libraries(storm_fx_motion_check PRIVATE storm_bgfx_fx_core)
+    add_test(NAME fx_motion COMMAND storm_fx_motion_check)
 endif()

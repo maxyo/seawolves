@@ -17,6 +17,7 @@
 #include "effects/sea_height.hpp"
 #include "effects/shore_wetness.hpp"
 #include "effects/ship_wake.hpp"
+#include "effects/temporal.hpp"
 #include "storm/render/effects.hpp"
 #include "storm/render/program_cache.hpp"
 
@@ -124,6 +125,11 @@ class Host
     {
         sun_glare_ = glare;
         sun_ghosts_ = ghosts;
+    }
+    // Temporal anti-aliasing's jitter and motion vectors (effects/temporal.hpp).
+    Temporal &temporal()
+    {
+        return temporal_;
     }
     // Per-pixel lighting and alpha to coverage of the fixed-function emulator (effects/lighting.hpp).
     Lighting &lighting()
@@ -306,6 +312,7 @@ class Host
     std::chrono::steady_clock::time_point next_thermal_summary_{}; // end_frame: the next thermal status line
     bool post_submitted_ = false;
     Lighting lighting_;
+    Temporal temporal_;
     fx::Sky sky_;
     fx::SeaDepth sea_depth_;
     PlaceBake place_;

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "renderer.h"
+#include <storm/render/motion.hpp>
 #include "geos.h"
 #include "storm_glm.h"
 #include "sail_base.h"
@@ -126,6 +127,7 @@ class ROPE : public ROPE_BASE
         entid_t shipEI;
         entid_t modelEI;
         glm::mat4 *pMatWorld;
+        storm::render::MotionHistory motion; // *pMatWorld of the frame before, for the motion vectors
         int32_t sv, nv;
         int32_t st, nt;
     };
