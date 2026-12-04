@@ -405,7 +405,7 @@ void clearPostEventsForEvent(NativeCall &call, const Args &args)
 }
 
 // AppendAttributes(dst, src): copies src's values and children into dst without clearing dst
-// (CopyAttributes replaces dst).
+// (CopyAttributes replaces dst); a child dst already has takes src's values over its own.
 void appendAttributes(ATTRIBUTES *dst, const ATTRIBUTES *src)
 {
     if (const auto *held = static_cast<const DATA *>(src->GetHeld()))
@@ -415,7 +415,7 @@ void appendAttributes(ATTRIBUTES *dst, const ATTRIBUTES *src)
     for (size_t i = 0; i < src->GetAttributesNum(); ++i)
     {
         const ATTRIBUTES *child = src->GetAttributeClass(static_cast<uint32_t>(i));
-        appendAttributes(&dst->CreateAttribute(child->GetThisName()), child);
+        appendAttributes(dst->VerifyAttributeClass(child->GetThisName()), child);
     }
 }
 

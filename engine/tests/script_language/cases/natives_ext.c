@@ -44,6 +44,19 @@ int test_attributes()
 	return attrrename(k, "kept") && CheckAttribute(&a, "kept") && CheckAttribute(&a, "add") && !CheckAttribute(&a, "keep");
 }
 
+int test_append_onto_present()
+{
+	object a;
+	object b;
+	a.place.x = 0;
+	a.place.y = 0;
+	b.place.x = 5;
+	AppendAttributes(&a, &b);
+	aref place;
+	makearef(place, a.place);
+	return sti(a.place.x) == 5 && sti(a.place.y) == 0 && GetAttributesNum(&a) == 1 && GetAttributesNum(place) == 2;
+}
+
 string Inner()
 {
 	return GetCallerName();
