@@ -114,7 +114,7 @@ set(asan -fsanitize=address,undefined)
 set(asan_strict ${asan} -fno-sanitize-recover=all)
 set(fmt_headers ${STORM_TEST_SOURCES}/fmt/include ${STORM_TEST_SOURCES}/spdlog/include)
 # The renderer's log (renderer_bgfx/log): its header over the pinned spdlog and fmt, header-only, and its source.
-set(render_log_headers ${STORM_ROOT}/src/libs/renderer_bgfx/log/include ${fmt_headers})
+set(render_log_headers ${STORM_ROOT}/src/libs/renderer_bgfx/log/include ${STORM_ROOT}/src/libs/util/include ${fmt_headers})
 set(render_log_defines FMT_HEADER_ONLY SPDLOG_FMT_EXTERNAL)
 set(render_log_source ${STORM_ROOT}/src/libs/renderer_bgfx/log/log.cpp)
 # GLM as the engine includes it: through storm_glm.h, which holds its configuration (src/libs/math/README.md).

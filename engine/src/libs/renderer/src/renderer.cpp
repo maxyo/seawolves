@@ -1,4 +1,5 @@
 #include "background_read.hpp"
+#include "diagnostic_facts.hpp"
 #include "loading_transaction.hpp"
 #include "storm/render/pipelines.hpp"
 #include "renderer_impl.h"
@@ -965,7 +966,7 @@ void EndBench(const std::string &aborted)
         if (core.GetTimeScale() == 0.0f)
             core.SetTimeScale(benchTimeScale);
         else
-            spdlog::warn("bench: the scripts set the time scale to {} while it ran; left as they set it",
+            storm::facts::Log(storm::facts::kBench).warn("bench: the scripts set the time scale to {} while it ran; left as they set it",
                          core.GetTimeScale());
     }
     benchTimeScale = -1.0f;
@@ -973,12 +974,12 @@ void EndBench(const std::string &aborted)
     ApplyEffects(effectsPreset, effectsAutoHeight, effectsOptions);
     if (aborted.empty())
     {
-        spdlog::info("bench: done; the player's settings again");
+        storm::facts::Log(storm::facts::kBench).info("bench: done; the player's settings again");
         storm::android::ui::toast("Бенчмарк окончен: «О программе» → «Поделиться отчётом»");
     }
     else
     {
-        spdlog::warn("bench: aborted at slot {} of {}: {}; the player's settings again", bench->slot() + 1,
+        storm::facts::Log(storm::facts::kBench).warn("bench: aborted at slot {} of {}: {}; the player's settings again", bench->slot() + 1,
                      bench->slots(), aborted);
         storm::android::ui::toast("Бенчмарк прерван (причина в отчёте)");
     }
@@ -989,7 +990,7 @@ void ApplyBenchSlot(const storm::render::Bench::Step &step, int width, int heigh
 {
     const auto [preset, options] = BenchSettings(step.variant);
     benchSlotScene = BenchScene(preset, options, width, height);
-    spdlog::info("bench: slot {} of {}: {}", bench->slot() + 1, bench->slots(),
+    storm::facts::Log(storm::facts::kBench).info("bench: slot {} of {}: {}", bench->slot() + 1, bench->slots(),
                  step.variant < 0 ? std::string("reference")
                                   : fmt::format("{} ({})", bench->variants()[static_cast<size_t>(step.variant)].name,
                                                 bench->variants()[static_cast<size_t>(step.variant)].options));
@@ -1027,7 +1028,7 @@ void StartBench(int request, int width, int height)
     }
     if (!refused.empty())
     {
-        spdlog::error("bench: not started: {}", refused);
+        storm::facts::Log(storm::facts::kBench).error("bench: not started: {}", refused);
         storm::android::ui::toast("Бенчмарк не начат: " + told);
         return;
     }
@@ -1039,7 +1040,7 @@ void StartBench(int request, int width, int height)
     benchBackgroundEntries = storm::android::backgroundEntries.load();
     benchProgressAt = 0.0;
     const auto [preset, options] = BenchSettings(-1);
-    spdlog::info("bench: {} run, {} variants between {} measurements of the reference (preset {}, options:{}); "
+    storm::facts::Log(storm::facts::kBench).info("bench: {} run, {} variants between {} measurements of the reference (preset {}, options:{}); "
                  "starts when the game is played; settle {:.1f} s and {} frames, measure {:.1f} s and {} frames",
                  mode == storm::render::BenchMode::Quick ? "quick" : "full", bench->variants().size(),
                  bench->variants().size() + 1, preset, [&] {
@@ -1051,7 +1052,7 @@ void StartBench(int request, int width, int height)
                  storm::render::kAutoPresetSettleSeconds, storm::render::kAutoPresetSettleFrames,
                  storm::render::kAutoPresetMeasureSeconds, storm::render::kAutoPresetMinFrames);
     if (height <= 1400)
-        spdlog::warn("bench: the display is {} pixels tall: scene heights from {} on draw at the display's size, "
+        storm::facts::Log(storm::facts::kBench).warn("bench: the display is {} pixels tall: scene heights from {} on draw at the display's size, "
                      "the scaled path does not run there",
                      height, height);
     storm::render::SetBenchPresentation(true);
@@ -1082,7 +1083,7 @@ void BenchFrame(int width, int height)
     {
         benchTimeScale = core.GetTimeScale();
         core.SetTimeScale(0.0f);
-        spdlog::info("bench: the game is played: game time stopped (time scale {} until the end)", benchTimeScale);
+        storm::facts::Log(storm::facts::kBench).info("bench: the game is played: game time stopped (time scale {} until the end)", benchTimeScale);
         storm::android::ui::toast("Бенчмарк начат: не трогайте экран; меню прерывает замер");
     }
     const Bench::Step step = bench->frame(frame);
@@ -1095,13 +1096,13 @@ void BenchFrame(int width, int height)
         }
     }
     if (!step.invalid.empty())
-        spdlog::warn("bench: measured again: {}", step.invalid);
+        storm::facts::Log(storm::facts::kBench).warn("bench: measured again: {}", step.invalid);
     if (step.result)
     {
         const storm::render::BenchResult &r = *step.result;
         const storm::render::BenchVariant &v = bench->variants()[r.variant];
         const double reference = (r.before.mean_ms + r.after.mean_ms) / 2.0;
-        spdlog::info("bench: {} | {} | gpu_ms mean {:.2f} p95 {:.2f} over {} gpu frames of {} presented in {:.1f} s, "
+        storm::facts::Log(storm::facts::kBench).info("bench: {} | {} | gpu_ms mean {:.2f} p95 {:.2f} over {} gpu frames of {} presented in {:.1f} s, "
                      "gpu share {:.0f} %, incomplete 0, measured again {}, ready after {:.1f} s | reference before {:.2f} "
                      "after {:.2f} (delta {:+.2f} ms, {:+.1f} %) | {} | relief maps resident {} ({} with height/gloss, {} waiting{}) "
                      "| thermal {} | refresh {:.1f} Hz, {} | debuggable {}, GWP-ASan {}",
@@ -1134,7 +1135,7 @@ void BenchFrame(int width, int height)
         else if (frame.now_s >= benchProgressAt)
         {
             benchProgressAt = 0.0;
-            spdlog::info("bench: slot {} of {} waits for {}{}", bench->slot() + 1, bench->slots(),
+            storm::facts::Log(storm::facts::kBench).info("bench: slot {} of {} waits for {}{}", bench->slot() + 1, bench->slots(),
                          bench->waiting_for(), relief.paused.empty() ? "" : " (relief paused: " + relief.paused + ")");
         }
     }

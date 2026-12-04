@@ -40,11 +40,11 @@ void realize_frame_end()
     budget_reported = now;
     if (budget_window.empty())
         return;
-    render::Log().info("texture realize (play): {} textures in {} frames, {:.1f} ms (worst frame {:.1f} ms); budget "
-                       "{:.0f} ms a frame: {} draws left out over {} frames, {} transcode swaps postponed",
-                       budget_window.made, budget_window.frames_made, budget_window.ms, budget_window.worst_ms,
-                       RealizeBudget::kFrameMs, budget_window.left_out, budget_window.frames_left_out,
-                       budget_window.postponed);
+    render::Log(storm::facts::kTextureRealize)
+        .info("texture realize (play): {} textures in {} frames, {:.1f} ms (worst frame {:.1f} ms); budget "
+              "{:.0f} ms a frame: {} draws left out over {} frames, {} transcode swaps postponed",
+              budget_window.made, budget_window.frames_made, budget_window.ms, budget_window.worst_ms,
+              RealizeBudget::kFrameMs, budget_window.left_out, budget_window.frames_left_out, budget_window.postponed);
     budget_window = {};
 }
 } // namespace

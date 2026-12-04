@@ -347,9 +347,9 @@ std::chrono::nanoseconds Context::frame_gate(uint32_t number, std::chrono::nanos
                 : fmt::format("game {:.1f} ms + render {:.1f} ms, {:.0f}% of the {:.2f} ms frame smoothed",
                               Ms(game).count(), Ms(render).count(), 100.0 * overlap_.load(), Ms(interval).count());
         if (overlapped)
-            render::Log().info("render thread: frames overlap ({})", why);
+            render::Log(storm::facts::kRenderThread).info("render thread: frames overlap ({})", why);
         else
-            render::Log().info("render thread: frames take turns ({})", why);
+            render::Log(storm::facts::kRenderThread).info("render thread: frames take turns ({})", why);
     }
     const uint32_t awaited = number - (overlapped ? 1 : 0);
     const auto started = std::chrono::steady_clock::now();
@@ -431,9 +431,10 @@ bool Context::vulkan_failed(const std::string &why)
     std::lock_guard lock(vulkan_record_mutex_);
     if (!vulkan_record_)
         return false;
-    render::Log().error("render backend: Vulkan failed the game on this driver ({}): recorded, the next start runs "
-                        "OpenGL ES until the driver changes or the cache is cleared",
-                        why);
+    render::Log(storm::facts::kRenderBackend)
+        .error("render backend: Vulkan failed the game on this driver ({}): recorded, the next start runs "
+               "OpenGL ES until the driver changes or the cache is cleared",
+               why);
     vulkan_record_->fail(why);
     return true;
 }
@@ -498,8 +499,9 @@ bool Context::start(SDL_Window *window, uint32_t width, uint32_t height, bool vs
             }
             else if (!render::HasOpenGlesBackend())
             {
-                render::Log().error("render backend: Vulkan failed on {}: {}; this build has no other backend",
-                                    vulkan.describe(), failure);
+                render::Log(storm::facts::kRenderBackend)
+                    .error("render backend: Vulkan failed on {}: {}; this build has no other backend",
+                           vulkan.describe(), failure);
                 guard.fail(failure);
                 return false;
             }
@@ -508,9 +510,10 @@ bool Context::start(SDL_Window *window, uint32_t width, uint32_t height, bool vs
                 // The explicit exception to "no fallbacks": a device whose Vulkan cannot run the game still has to
                 // start. Said as an error, with the reason, kept in the choice line below and recorded for this
                 // driver, so the next starts go to OpenGL ES at once.
-                render::Log().error("render backend: Vulkan failed on {}: {}. Starting on OpenGL ES; Vulkan is not "
-                                    "tried again on this driver until the cache is cleared",
-                                    vulkan.describe(), failure);
+                render::Log(storm::facts::kRenderBackend)
+                    .error("render backend: Vulkan failed on {}: {}. Starting on OpenGL ES; Vulkan is not "
+                           "tried again on this driver until the cache is cleared",
+                           vulkan.describe(), failure);
                 guard.fail(failure);
                 vulkan_failed = true;
                 decision = {false, "Vulkan failed (" + failure + ")"};
@@ -519,8 +522,9 @@ bool Context::start(SDL_Window *window, uint32_t width, uint32_t height, bool vs
         }
         if (!decision.vulkan && !render::HasOpenGlesBackend())
         {
-            render::Log().error("render backend: no Vulkan 1.1 to start, and this build has no other backend: {}",
-                                decision.reason);
+            render::Log(storm::facts::kRenderBackend)
+                .error("render backend: no Vulkan 1.1 to start, and this build has no other backend: {}",
+                       decision.reason);
             return false;
         }
         if (!decision.vulkan && !start_backend(bgfx::RendererType::OpenGLES, nullptr, width, height, &failure))
@@ -548,8 +552,9 @@ bool Context::start(SDL_Window *window, uint32_t width, uint32_t height, bool vs
                                     : "",
                            backend_choice_.line);
         if (decision.vulkan && !vulkan.large_points)
-            render::Log().info(
-                "render backend: the Vulkan device has no largePoints: point lists (the stars) are one pixel wide");
+            render::Log(storm::facts::kRenderBackend)
+                .info(
+                    "render backend: the Vulkan device has no largePoints: point lists (the stars) are one pixel wide");
     }
     initialised_ = true;
     surface_.width_px = width;
@@ -563,16 +568,18 @@ bool Context::start(SDL_Window *window, uint32_t width, uint32_t height, bool vs
     if (window_)
         read_density();
     ++surface_.generation;
-    render::Log().info(
-        "bgfx renderer={} {}x{} originBottomLeft={:d} homogeneousDepth={:d} maxTextureSize={} BC1={:d} "
-        "BC3={:d} ETC2={:d} BGRA8={:d} border_clamp={:d} border_colors={:d} timer_queries={} "
-        "depth_stencil={}",
-        bgfx::getRendererName(bgfx::getRendererType()), width, height, caps_->originBottomLeft, caps_->homogeneousDepth,
-        caps_->limits.maxTextureSize, (caps_->formats[bgfx::TextureFormat::BC1] & BGFX_CAPS_FORMAT_TEXTURE_2D) != 0,
-        (caps_->formats[bgfx::TextureFormat::BC3] & BGFX_CAPS_FORMAT_TEXTURE_2D) != 0,
-        (caps_->formats[bgfx::TextureFormat::ETC2] & BGFX_CAPS_FORMAT_TEXTURE_2D) != 0,
-        (caps_->formats[bgfx::TextureFormat::BGRA8] & BGFX_CAPS_FORMAT_TEXTURE_2D) != 0, border_clamp_, border_colors_,
-        timer_queries_, render::DepthStencilFormat() == bgfx::TextureFormat::D24S8 ? "D24S8" : "D32FS8");
+    render::Log(storm::facts::kRenderer)
+        .info("bgfx renderer={} {}x{} originBottomLeft={:d} homogeneousDepth={:d} maxTextureSize={} BC1={:d} "
+              "BC3={:d} ETC2={:d} BGRA8={:d} border_clamp={:d} border_colors={:d} timer_queries={} "
+              "depth_stencil={}",
+              bgfx::getRendererName(bgfx::getRendererType()), width, height, caps_->originBottomLeft,
+              caps_->homogeneousDepth, caps_->limits.maxTextureSize,
+              (caps_->formats[bgfx::TextureFormat::BC1] & BGFX_CAPS_FORMAT_TEXTURE_2D) != 0,
+              (caps_->formats[bgfx::TextureFormat::BC3] & BGFX_CAPS_FORMAT_TEXTURE_2D) != 0,
+              (caps_->formats[bgfx::TextureFormat::ETC2] & BGFX_CAPS_FORMAT_TEXTURE_2D) != 0,
+              (caps_->formats[bgfx::TextureFormat::BGRA8] & BGFX_CAPS_FORMAT_TEXTURE_2D) != 0, border_clamp_,
+              border_colors_, timer_queries_,
+              render::DepthStencilFormat() == bgfx::TextureFormat::D24S8 ? "D24S8" : "D32FS8");
     effects::Host::instance().on_device_created();
     for (auto &entry : clients_)
     {
@@ -651,14 +658,17 @@ bool Context::start_backend(bgfx::RendererType::Enum type, const VulkanDevice *v
     caps_ = bgfx::getCaps();
     render_thread_active_ = (caps_->supported & BGFX_CAPS_RENDERER_MULTITHREADED) != 0;
     if (render_thread_active_ != render_thread_)
-        render::Log().error("render thread: asked for {}, bgfx runs {}", render_thread_ ? "on" : "off",
-                            render_thread_active_ ? "multithreaded" : "single-threaded");
+        render::Log(storm::facts::kRenderThread)
+            .error("render thread: asked for {}, bgfx runs {}", render_thread_ ? "on" : "off",
+                   render_thread_active_ ? "multithreaded" : "single-threaded");
     else if (render_thread_active_)
-        render::Log().info("render thread: on (bgfx multithreaded: the backend, the driver and the present run on "
-                           "bgfx's render thread)");
+        render::Log(storm::facts::kRenderThread)
+            .info("render thread: on (bgfx multithreaded: the backend, the driver and the present run on "
+                  "bgfx's render thread)");
     else
-        render::Log().info(
-            "render thread: OFF (render_thread=0): bgfx renders and presents inside bgfx::frame() on the game thread");
+        render::Log(storm::facts::kRenderThread)
+            .info("render thread: OFF (render_thread=0): bgfx renders and presents inside bgfx::frame() on the game "
+                  "thread");
     if (window)
     {
         // The render thread reports its id (and on OpenGL ES reads the driver's strings) after the first frame of
@@ -820,9 +830,9 @@ bool Context::backend_self_test(std::string *failure)
         *failure = "the backend self-test was made to fail (render_backend_self_test = fail)";
         return false;
     }
-    render::Log().info(
-        "render backend: self-test passed on {} (shaders, a pipeline, a texture, a target and its read-back)",
-        bgfx::getRendererName(bgfx::getRendererType()));
+    render::Log(storm::facts::kRenderBackend)
+        .info("render backend: self-test passed on {} (shaders, a pipeline, a texture, a target and its read-back)",
+              bgfx::getRendererName(bgfx::getRendererType()));
     storm::platform::process_memory::MarkStart(storm::platform::process_memory::StartPhase::SelfTest);
     return true;
 }
@@ -1020,7 +1030,7 @@ void Context::surface_lost()
         ++surface_.generation;
         frame_aborted_ = frame_open_;
         picture_held_ = false; // the kept pause picture may not survive the surface: drawn again and kept anew
-        render::Log().info("surface lost: presentation suspended");
+        render::Log(storm::facts::kSurface).info("surface lost: presentation suspended");
         PipelineSets::instance().surface_lost();
     }
     bool unapplied = false;
@@ -1300,16 +1310,16 @@ void log_memory()
     const process_memory::RssPeaks &peaks = process_memory::Peaks();
     const render::PerfCounters &now = perf();
     constexpr double kMb = 1.0 / (1024.0 * 1024.0);
-    render::Log().info("memory: rss_mb={:.0f} rss_anon_mb={:.0f} rss_file_mb={:.0f} swap_mb={:.0f} rss_peak_mb={:.0f} "
-                       "system_available_mb={:.0f} system_total_mb={:.0f} gpu_tex_mb={:.1f} gpu_rt_mb={:.1f} "
-                       "tex_shadow_mb={:.1f} buf_shadow_mb={:.1f} buf_gpu_mb={:.1f} rss_anon_peak_mb={:.0f} "
-                       "rss_file_peak_mb={:.0f} peak_at_s={:.1f}/{:.1f}",
-                       memory.rss, memory.anon, memory.file, memory.swap, memory.peak, memory.available, memory.total,
-                       now.texture_memory * kMb, now.render_target_memory * kMb, now.texture_shadow_bytes * kMb,
-                       now.buffer_shadow_bytes * kMb, now.buffer_gpu_bytes * kMb,
-                       peaks.anon_mb.load(std::memory_order_relaxed), peaks.file_mb.load(std::memory_order_relaxed),
-                       peaks.anon_at_s.load(std::memory_order_relaxed),
-                       peaks.file_at_s.load(std::memory_order_relaxed));
+    render::Log(storm::facts::kMemory)
+        .info("memory: rss_mb={:.0f} rss_anon_mb={:.0f} rss_file_mb={:.0f} swap_mb={:.0f} rss_peak_mb={:.0f} "
+              "system_available_mb={:.0f} system_total_mb={:.0f} gpu_tex_mb={:.1f} gpu_rt_mb={:.1f} "
+              "tex_shadow_mb={:.1f} buf_shadow_mb={:.1f} buf_gpu_mb={:.1f} rss_anon_peak_mb={:.0f} "
+              "rss_file_peak_mb={:.0f} peak_at_s={:.1f}/{:.1f}",
+              memory.rss, memory.anon, memory.file, memory.swap, memory.peak, memory.available, memory.total,
+              now.texture_memory * kMb, now.render_target_memory * kMb, now.texture_shadow_bytes * kMb,
+              now.buffer_shadow_bytes * kMb, now.buffer_gpu_bytes * kMb, peaks.anon_mb.load(std::memory_order_relaxed),
+              peaks.file_mb.load(std::memory_order_relaxed), peaks.anon_at_s.load(std::memory_order_relaxed),
+              peaks.file_at_s.load(std::memory_order_relaxed));
 }
 
 GpuPasses &gpu_passes()
@@ -1345,25 +1355,27 @@ void log_frame_work()
         const double sea_frames = static_cast<double>(std::max<uint64_t>(counters.sea_field_frames, 1));
         const double sea_fields =
             static_cast<double>(std::max<uint64_t>(counters.sea_field_frames - counters.sea_late_frames, 1));
-        render::Log().info(
-            "frame work: {:.1f} s, {} frames; {} render_submit_ms={:.2f} shim_ms={:.2f} draws={:.0f} {} "
-            "shim_prepare_ms={:.2f} shim_caster_ms={:.2f} shim_realize_ms={:.2f} shim_submit_ms={:.2f} "
-            "sea_field_ms={:.2f} sea_wait_ms={:.2f} sea_field_kb={:.0f} sea_late={:.0f}% instanced_draws={:.1f} "
-            "instanced_tris={:.0f} instances={:.0f} efk_materials={} efk_materials_cached={} efk_material_ms={:.1f} "
-            "efk_instances_peak={}",
-            seconds, window.frames, frame_work::Describe(window, 6), per_frame(counters.submit_ms),
-            per_frame(counters.shim_ms), per_frame(static_cast<double>(counters.draws)),
-            frame_work::DescribeWorstEvent(window), per_frame(prepare), per_frame(counters.shim_caster_ms),
-            per_frame(counters.shim_realize_ms), per_frame(counters.shim_submit_ms), counters.sea_field_ms / sea_fields,
-            counters.sea_wait_ms / sea_frames, static_cast<double>(counters.sea_field_bytes) / sea_fields / 1024.0,
-            100.0 * static_cast<double>(counters.sea_late_frames) / sea_frames,
-            per_frame(static_cast<double>(counters.instanced_draws)),
-            per_frame(static_cast<double>(counters.instanced_triangles)),
-            per_frame(static_cast<double>(counters.instances)), counters.efk_materials_compiled,
-            counters.efk_materials_cached, counters.efk_material_ms, counters.efk_instances_peak);
+        render::Log(storm::facts::kFrameWork)
+            .info("frame work: {:.1f} s, {} frames; {} render_submit_ms={:.2f} shim_ms={:.2f} draws={:.0f} {} "
+                  "shim_prepare_ms={:.2f} shim_caster_ms={:.2f} shim_realize_ms={:.2f} shim_submit_ms={:.2f} "
+                  "sea_field_ms={:.2f} sea_wait_ms={:.2f} sea_field_kb={:.0f} sea_late={:.0f}% instanced_draws={:.1f} "
+                  "instanced_tris={:.0f} instances={:.0f} efk_materials={} efk_materials_cached={} "
+                  "efk_material_ms={:.1f} "
+                  "efk_instances_peak={}",
+                  seconds, window.frames, frame_work::Describe(window, 6), per_frame(counters.submit_ms),
+                  per_frame(counters.shim_ms), per_frame(static_cast<double>(counters.draws)),
+                  frame_work::DescribeWorstEvent(window), per_frame(prepare), per_frame(counters.shim_caster_ms),
+                  per_frame(counters.shim_realize_ms), per_frame(counters.shim_submit_ms),
+                  counters.sea_field_ms / sea_fields, counters.sea_wait_ms / sea_frames,
+                  static_cast<double>(counters.sea_field_bytes) / sea_fields / 1024.0,
+                  100.0 * static_cast<double>(counters.sea_late_frames) / sea_frames,
+                  per_frame(static_cast<double>(counters.instanced_draws)),
+                  per_frame(static_cast<double>(counters.instanced_triangles)),
+                  per_frame(static_cast<double>(counters.instances)), counters.efk_materials_compiled,
+                  counters.efk_materials_cached, counters.efk_material_ms, counters.efk_instances_peak);
     }
     if (const std::string passes = Describe(gpu_passes().take(), seconds); !passes.empty())
-        render::Log().info("{}", passes);
+        render::Log(storm::facts::kGpuPasses).info("{}", passes);
 }
 } // namespace
 
@@ -1463,8 +1475,8 @@ void Context::present(bgfx::TextureHandle game_color, uint32_t game_width, uint3
             // A Vulkan start is confirmed by frames on the screen: its marker goes (backend_select.hpp).
             if (backend_guard_ && ++backend_presented_ >= kVulkanConfirmFrames)
             {
-                render::Log().info("render backend: Vulkan presented {} frames; its start is confirmed",
-                                   kVulkanConfirmFrames);
+                render::Log(storm::facts::kRenderBackend)
+                    .info("render backend: Vulkan presented {} frames; its start is confirmed", kVulkanConfirmFrames);
                 backend_guard_->succeed();
                 backend_guard_.reset();
             }

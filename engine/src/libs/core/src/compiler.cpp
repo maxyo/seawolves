@@ -1,4 +1,5 @@
 #include "script_state.hpp"
+#include "diagnostic_facts.hpp"
 #include "compiler.h"
 #include "platform/android_script_errors.hpp"
 #ifdef STORM_TOUCH_UI
@@ -1191,7 +1192,7 @@ void COMPILER::ReportScriptWork()
     if (cache_loads_.count)
         line += fmt::format("; segments loaded from cache: {} in {} ms (slowest '{}' {} ms)", cache_loads_.count,
                             cache_loads_.ms, cache_loads_.slowest, cache_loads_.slowest_ms);
-    spdlog::info("{}", line);
+    storm::facts::Log(storm::facts::kScriptWork).info("{}", line);
     cache_loads_ = {};
     lookups = {};
     event_work_.clear();

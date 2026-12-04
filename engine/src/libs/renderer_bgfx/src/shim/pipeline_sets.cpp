@@ -680,7 +680,7 @@ void log_start_memory()
                     : fmt::format(" {}={:.1f}:{:.0f}/{:.0f}:{:.0f}/{:.0f}", process_memory::kStartPhaseNames[i],
                                   mark.seconds, mark.anon, mark.file, mark.anon_peak, mark.file_peak);
     }
-    Log().info("{}", line);
+    storm::render::Log(storm::facts::kMemoryAtStart).info("{}", line);
 }
 
 // The scene begun last is shown (a phase keeps its first mark).

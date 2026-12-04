@@ -207,7 +207,7 @@ set_property(SOURCE src/shim/context.cpp APPEND PROPERTY INCLUDE_DIRECTORIES "${
 include(cmake/spdlog.cmake)
 add_library(storm_render_log STATIC log/log.cpp)
 target_compile_features(storm_render_log PUBLIC cxx_std_20)
-target_include_directories(storm_render_log PUBLIC log/include)
+target_include_directories(storm_render_log PUBLIC log/include "${CMAKE_CURRENT_LIST_DIR}/../util/include")
 target_link_libraries(storm_render_log PUBLIC spdlog)
 if(ANDROID)
     target_link_libraries(storm_render_log PRIVATE log)

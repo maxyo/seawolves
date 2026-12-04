@@ -66,7 +66,8 @@ uint64_t display_refresh_period()
     auto activity = env ? static_cast<jobject>(SDL_AndroidGetActivity()) : nullptr;
     if (!activity)
     {
-        render::Log().error("frame pacing: no JNI environment or activity to read the display's refresh rate");
+        render::Log(storm::facts::kFramePacing)
+            .error("frame pacing: no JNI environment or activity to read the display's refresh rate");
         return 0;
     }
     float rate = 0.0f;
@@ -93,7 +94,8 @@ uint64_t display_refresh_period()
             env->DeleteLocalRef(local);
     if (!(rate > 1.0f))
     {
-        render::Log().error("frame pacing: Display.getRefreshRate gave no rate; the display mode is not checked");
+        render::Log(storm::facts::kFramePacing)
+            .error("frame pacing: Display.getRefreshRate gave no rate; the display mode is not checked");
         return 0;
     }
     return static_cast<uint64_t>(1e9 / rate + 0.5);
@@ -135,8 +137,9 @@ void FramePacing::start(bool render_thread, bool vulkan)
                 ? reinterpret_cast<int32_t (*)(void *, const void *)>(dlsym(vulkan_library_, "vkQueuePresentKHR"))
                 : nullptr;
         if (!vk_queue_present_)
-            render::Log().error(
-                "frame pacing: the Vulkan loader has no vkQueuePresentKHR: without Swappy nothing can be presented");
+            render::Log(storm::facts::kFramePacing)
+                .error("frame pacing: the Vulkan loader has no vkQueuePresentKHR: without Swappy nothing can be "
+                       "presented");
         interval_ = target_;
         storm::platform::frameWorkTarget(target_);
         static const bgfx::VkPresentHooks hooks = {&FramePacing::vk_swap_chain_created,
@@ -185,13 +188,14 @@ void FramePacing::unpaced(const char *why)
         std::lock_guard lock(mutex_);
         refresh_period_ = std::chrono::nanoseconds(1'000'000'000LL / mode.refresh_rate);
     }
-    render::Log().error("frame pacing: Swappy {} unavailable ({}); presenting with {}, the display's own rate ({}), "
-                        "unpaced; ADPF aims at {:.2f} ms; frame times are still logged",
-                        vulkan_ ? "Vk" : "GL", why,
-                        vulkan_ ? "vkQueuePresentKHR on the FIFO swap chain" : "eglSwapBuffers at swap interval 1",
-                        mode.refresh_rate > 0 ? std::to_string(mode.refresh_rate) + " Hz"
-                                              : std::string("refresh unknown to SDL"),
-                        to_ms(target_));
+    render::Log(storm::facts::kFramePacing)
+        .error("frame pacing: Swappy {} unavailable ({}); presenting with {}, the display's own rate ({}), "
+               "unpaced; ADPF aims at {:.2f} ms; frame times are still logged",
+               vulkan_ ? "Vk" : "GL", why,
+               vulkan_ ? "vkQueuePresentKHR on the FIFO swap chain" : "eglSwapBuffers at swap interval 1",
+               mode.refresh_rate > 0 ? std::to_string(mode.refresh_rate) + " Hz"
+                                     : std::string("refresh unknown to SDL"),
+               to_ms(target_));
 }
 
 void FramePacing::vk_swap_chain_created(void *physical_device, void *device, void *queue, uint32_t queue_family,
@@ -338,12 +342,14 @@ void FramePacing::check_display_mode()
         return; // logged
     if (DisplayInMode(chosen, display))
     {
-        render::Log().info("frame pacing: the display runs the chosen {:.0f} Hz mode", 1e9 / chosen);
+        render::Log(storm::facts::kFramePacing)
+            .info("frame pacing: the display runs the chosen {:.0f} Hz mode", 1e9 / chosen);
         return;
     }
-    render::Log().error("frame pacing: the display stayed at {:.2f} Hz instead of the {:.2f} Hz mode chosen for "
-                        "{:.0f} fps; choosing again among whole refreshes of {:.2f} ms",
-                        1e9 / display, 1e9 / chosen, 1e9 / target_.count(), display / 1e6);
+    render::Log(storm::facts::kFramePacing)
+        .error("frame pacing: the display stayed at {:.2f} Hz instead of the {:.2f} Hz mode chosen for "
+               "{:.0f} fps; choosing again among whole refreshes of {:.2f} ms",
+               1e9 / display, 1e9 / chosen, 1e9 / target_.count(), display / 1e6);
     choose_interval(display);
 }
 
@@ -393,8 +399,8 @@ void FramePacing::choose_interval(uint64_t display_period)
     if (choice.period == 0)
     {
         // Swappy knows no display period: keep its own default pacing.
-        render::Log().error(
-            "frame pacing: Swappy reports no display refresh period; it paces at its own default interval");
+        render::Log(storm::facts::kFramePacing)
+            .error("frame pacing: Swappy reports no display refresh period; it paces at its own default interval");
         return;
     }
     const uint64_t interval = choice.interval();
@@ -415,14 +421,15 @@ void FramePacing::choose_interval(uint64_t display_period)
     mode_check_period_ = display_period ? 0 : choice.period;
     mode_check_at_ = Clock::now() + kModeCheckDelay;
     // Swappy Vk has no CPU affinity of its own to switch off.
-    render::Log().info(
-        "frame pacing: Swappy {} {}.{}.{} ({}); frame rate {:.0f} fps ({}); display modes {}; current refresh "
-        "{:.2f} ms ({:.0f} Hz){}; swap interval {:.2f} ms ({:.1f} fps, {} refreshes of the {:.0f} Hz mode), fixed: a "
-        "late frame takes the next refresh (auto swap interval and auto pipeline off); CPU affinity off (ADPF)",
-        vulkan_ ? "Vk" : "GL", SWAPPY_MAJOR_VERSION, SWAPPY_MINOR_VERSION, SWAPPY_BUGFIX_VERSION, STORM_SWAPPY_PACKAGE,
-        1e9 / target, bench_ ? "the bench's fastest mode" : "setting", rates, current / 1e6,
-        current ? 1e9 / current : 0.0, display_period ? ", the only mode used (the display stayed in it)" : "",
-        interval / 1e6, 1e9 / interval, choice.refreshes, 1e9 / choice.period);
+    render::Log(storm::facts::kFramePacing)
+        .info("frame pacing: Swappy {} {}.{}.{} ({}); frame rate {:.0f} fps ({}); display modes {}; current refresh "
+              "{:.2f} ms ({:.0f} Hz){}; swap interval {:.2f} ms ({:.1f} fps, {} refreshes of the {:.0f} Hz mode), "
+              "fixed: a "
+              "late frame takes the next refresh (auto swap interval and auto pipeline off); CPU affinity off (ADPF)",
+              vulkan_ ? "Vk" : "GL", SWAPPY_MAJOR_VERSION, SWAPPY_MINOR_VERSION, SWAPPY_BUGFIX_VERSION,
+              STORM_SWAPPY_PACKAGE, 1e9 / target, bench_ ? "the bench's fastest mode" : "setting", rates, current / 1e6,
+              current ? 1e9 / current : 0.0, display_period ? ", the only mode used (the display stayed in it)" : "",
+              interval / 1e6, 1e9 / interval, choice.refreshes, 1e9 / choice.period);
     interval_ = std::chrono::nanoseconds(interval);
     storm::platform::frameWorkTarget(interval_);
 }
@@ -431,8 +438,8 @@ void FramePacing::set_frame_rate(uint32_t fps)
 {
     if (fps < 1 || fps > 1000)
     {
-        render::Log().error("frame pacing: frame rate {} fps is not valid; keeping {:.0f} fps", fps,
-                            1e9 / target_.count());
+        render::Log(storm::facts::kFramePacing)
+            .error("frame pacing: frame rate {} fps is not valid; keeping {:.0f} fps", fps, 1e9 / target_.count());
         return;
     }
     const std::chrono::nanoseconds target(1'000'000'000LL / fps);
@@ -447,9 +454,10 @@ void FramePacing::set_frame_rate(uint32_t fps)
         return;
     }
     interval_ = target_;
-    render::Log().info(
-        "frame pacing: frame rate {} fps (setting); without Swappy the present stays unpaced, ADPF aims at {:.2f} ms",
-        fps, to_ms(target_));
+    render::Log(storm::facts::kFramePacing)
+        .info("frame pacing: frame rate {} fps (setting); without Swappy the present stays unpaced, ADPF aims at "
+              "{:.2f} ms",
+              fps, to_ms(target_));
     storm::platform::frameWorkTarget(target_);
 }
 
@@ -489,14 +497,16 @@ void FramePacing::set_bench(bool on)
     bench_gpu_.clear();
     bench_ = on;
     if (on)
-        render::Log().warn("frame pacing: the bench presents without Swappy (debuggable builds only, while it runs)");
+        render::Log(storm::facts::kFramePacing)
+            .warn("frame pacing: the bench presents without Swappy (debuggable builds only, while it runs)");
     else
-        render::Log().info("frame pacing: the bench ended; presents through Swappy again");
+        render::Log(storm::facts::kFramePacing).info("frame pacing: the bench ended; presents through Swappy again");
     if (swappy_)
         choose_interval(); // the fastest mode for the bench, the setting's after it (logged)
     else
-        render::Log().error("frame pacing: no Swappy to choose the display mode; the bench measures at the display's "
-                            "current rate");
+        render::Log(storm::facts::kFramePacing)
+            .error("frame pacing: no Swappy to choose the display mode; the bench measures at the display's "
+                   "current rate");
 }
 
 render::BenchFrames FramePacing::take_bench_frames()
@@ -610,16 +620,17 @@ void FramePacing::presented(Clock::time_point before, Clock::time_point after)
     if (swappy_ && !bench_ && swap_interval_.unexpected(before, interval, refresh))
     {
         // Only this class sets the interval (auto swap interval off): another one is Swappy's own, said loudly.
-        render::Log().error("frame pacing: Swappy presents every {:.2f} ms ({:.1f} fps) instead of the {:.2f} ms "
-                            "chosen for the setting",
-                            to_ms(interval), interval.count() ? 1e9 / interval.count() : 0.0, to_ms(chosen));
+        render::Log(storm::facts::kFramePacing)
+            .error("frame pacing: Swappy presents every {:.2f} ms ({:.1f} fps) instead of the {:.2f} ms "
+                   "chosen for the setting",
+                   to_ms(interval), interval.count() ? 1e9 / interval.count() : 0.0, to_ms(chosen));
     }
     if (swappy_ && refresh != refresh_period_)
     {
-        render::Log().info(
-            "frame pacing: the display refresh is {:.2f} ms ({:.0f} Hz), was {:.2f} ms; swap interval {:.2f} ms",
-            to_ms(refresh), refresh.count() ? 1e9 / refresh.count() : 0.0, to_ms(refresh_period_),
-            to_ms(swap_interval_.expected()));
+        render::Log(storm::facts::kFramePacing)
+            .info("frame pacing: the display refresh is {:.2f} ms ({:.0f} Hz), was {:.2f} ms; swap interval {:.2f} ms",
+                  to_ms(refresh), refresh.count() ? 1e9 / refresh.count() : 0.0, to_ms(refresh_period_),
+                  to_ms(swap_interval_.expected()));
         refresh_period_ = refresh;
     }
     const auto elapsed = after - window_start_;
@@ -651,13 +662,14 @@ void FramePacing::log_stats(double seconds)
     else
         snprintf(pacing, sizeof(pacing), "%s, no Swappy%s", vulkan_ ? "vkQueuePresentKHR" : "eglSwapBuffers",
                  bench_ ? " (bench)" : "");
-    render::Log().info("frame pacing: {:.1f} s, {} frames ({:.1f} fps), {}, {:.2f} ms refresh{}; frame ms p50 {:.2f} "
-                       "p95 {:.2f} p99 {:.2f} max {:.2f}; refreshes per frame 1:{:.1f}% 2:{:.1f}% 3:{:.1f}% 4:{:.1f}% "
-                       "5:{:.1f}% 6+:{:.1f}%; present wait mean {:.2f} ms",
-                       seconds, count, count / seconds, pacing, refresh, refresh_period_.count() ? "" : " (assumed)",
-                       percentile(50), percentile(95), percentile(99), sorted.back(), share(buckets[0], count),
-                       share(buckets[1], count), share(buckets[2], count), share(buckets[3], count),
-                       share(buckets[4], count), share(buckets[5], count), wait_ms_ / count);
+    render::Log(storm::facts::kFramePacing)
+        .info("frame pacing: {:.1f} s, {} frames ({:.1f} fps), {}, {:.2f} ms refresh{}; frame ms p50 {:.2f} "
+              "p95 {:.2f} p99 {:.2f} max {:.2f}; refreshes per frame 1:{:.1f}% 2:{:.1f}% 3:{:.1f}% 4:{:.1f}% "
+              "5:{:.1f}% 6+:{:.1f}%; present wait mean {:.2f} ms",
+              seconds, count, count / seconds, pacing, refresh, refresh_period_.count() ? "" : " (assumed)",
+              percentile(50), percentile(95), percentile(99), sorted.back(), share(buckets[0], count),
+              share(buckets[1], count), share(buckets[2], count), share(buckets[3], count), share(buckets[4], count),
+              share(buckets[5], count), wait_ms_ / count);
 }
 
 void FramePacing::reset_stats()

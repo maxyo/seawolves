@@ -448,15 +448,15 @@ void Host::apply()
     report_.pending = switching_;
     if (changed)
     {
-        render::Log().info(
-            "effects: preset {} ({}){}, texture processing: normal maps {}, height maps {}{}, upscale x2 {}: {}",
-            preset_, std::string(fx::NameRu(static_cast<fx::QualityPreset>(preset_))),
-            switching_ ? " requested, prepared while the current settings draw" : "",
-            processing.normal_maps ? "on" : "off", processing.height_maps ? "on" : "off",
-            processing.height_maps && !processing.normal_maps ? " (not drawn without the normal maps)" : "",
-            processing.upscale ? "on" : "off", report_.summary);
+        render::Log(storm::facts::kEffectsPreset)
+            .info("effects: preset {} ({}){}, texture processing: normal maps {}, height maps {}{}, upscale x2 {}: {}",
+                  preset_, std::string(fx::NameRu(static_cast<fx::QualityPreset>(preset_))),
+                  switching_ ? " requested, prepared while the current settings draw" : "",
+                  processing.normal_maps ? "on" : "off", processing.height_maps ? "on" : "off",
+                  processing.height_maps && !processing.normal_maps ? " (not drawn without the normal maps)" : "",
+                  processing.upscale ? "on" : "off", report_.summary);
         for (const auto &line : report_.changes)
-            render::Log().info("effects: preset {} on this device: {}", preset_, line);
+            render::Log(storm::facts::kEffectsPreset).info("effects: preset {} on this device: {}", preset_, line);
     }
 }
 
@@ -744,9 +744,9 @@ void Host::advance_switch()
     activate(target_, target_support_);
     const double ms =
         std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - switch_started_).count();
-    render::Log().info("effects: preset {} ({}) active after {} frames, {:.0f} ms ({} programs prepared)", preset_,
-                       std::string(fx::NameRu(static_cast<fx::QualityPreset>(preset_))), switch_frames_, ms,
-                       switch_programs_);
+    render::Log(storm::facts::kEffectsPreset)
+        .info("effects: preset {} ({}) active after {} frames, {:.0f} ms ({} programs prepared)", preset_,
+              std::string(fx::NameRu(static_cast<fx::QualityPreset>(preset_))), switch_frames_, ms, switch_programs_);
 }
 
 uint64_t Host::release_post_targets()
@@ -801,15 +801,17 @@ void Host::share_background_work()
     fx::CpuAdmission &admission = fx::SharedCpuAdmission();
     const unsigned threads = background_threads(heat, admission.normal_gameplay_threads());
     if (admission.set_gameplay_limit(threads))
-        render::Log().info("effects: background work while the game is played: {} of {} cores (thermal load {}: {})",
-                           threads, admission.maximum_threads(), thermal_load_name(heat), thermal_text());
+        render::Log(storm::facts::kBackgroundWork)
+            .info("effects: background work while the game is played: {} of {} cores (thermal load {}: {})", threads,
+                  admission.maximum_threads(), thermal_load_name(heat), thermal_text());
     background_play(!ScenePreparing());
     const auto now = std::chrono::steady_clock::now();
     if (now >= next_thermal_summary_)
     {
         next_thermal_summary_ = now + render::kSummaryPeriod;
-        render::Log().info("effects: thermal status: {}; background work while the game is played: {} of {} cores",
-                           thermal_text(), threads, admission.maximum_threads());
+        render::Log(storm::facts::kThermalStatus)
+            .info("effects: thermal status: {}; background work while the game is played: {} of {} cores",
+                  thermal_text(), threads, admission.maximum_threads());
     }
 }
 

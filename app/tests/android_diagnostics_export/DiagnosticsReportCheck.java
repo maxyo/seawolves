@@ -13,17 +13,44 @@ public final class DiagnosticsReportCheck {
         if (!ok) throw new AssertionError(what);
     }
 
+    /** One record of an engine facts file, as the engine's facts sink writes it. */
+    private static String fact(
+            String time, long pid, String logger, String group, String level, String text) {
+        try {
+            return new org.json.JSONObject()
+                            .put("time", time)
+                            .put("pid", pid)
+                            .put("logger", logger)
+                            .put("group", group)
+                            .put("level", level)
+                            .put("text", text)
+                            .toString()
+                    + "\n";
+        } catch (org.json.JSONException impossible) {
+            throw new IllegalStateException(impossible);
+        }
+    }
+
+    private static String start(String time, long pid) {
+        return fact(
+                time,
+                pid,
+                "fact.session",
+                "event",
+                "info",
+                "Logging system initialized. Running on X, pid " + pid);
+    }
+
     private static String line(String level, String tag, String message) {
         return "11-11 07:20:13.308  4242  4250 " + level + " " + tag + ": " + message;
     }
 
     public static void main(String[] args) throws IOException {
         filterChecks();
-        rendererFactChecks();
         patchSetChecks();
         logChecks();
         System.out.println(
-                "PASS: diagnostics report filter, renderer facts, log tails, whole-session digests and sections");
+                "PASS: diagnostics report filter, facts, log tails, whole-session digests and sections");
     }
 
     private static void filterChecks() throws IOException {
@@ -64,73 +91,6 @@ public final class DiagnosticsReportCheck {
                 "message keeps its own colons");
     }
 
-    private static void rendererFactChecks() throws IOException {
-        // Renderer facts are the engine's own lines, not recomputed.
-        check(
-                DiagnosticsReport.rendererFact(
-                        line(
-                                "I",
-                                "storm-bgfx",
-                                "bgfx renderer=OpenGLES 1280x720 originBottomLeft=1")),
-                "caps line");
-        check(
-                DiagnosticsReport.rendererFact(
-                        line(
-                                "I",
-                                "storm-bgfx",
-                                "fx: OpenGLES: 3D colour table: yes, shadow map: NO")),
-                "support line");
-        check(
-                DiagnosticsReport.rendererFact(
-                        line("I", "storm-bgfx", "effects: preset 2 on this device: MSAA off")),
-                "disabled effects");
-        check(
-                !DiagnosticsReport.rendererFact(line("I", "storm-bgfx", "fx: water ready")),
-                "other fx lines stay in the log only");
-        check(
-                DiagnosticsReport.rendererFact(
-                        line(
-                                "I",
-                                "storm-bgfx",
-                                "render backend: Vulkan (render_backend = vulkan): render_backend asks for Vulkan; Vulkan device: Adreno (TM) 740, Vulkan 1.3.128")),
-                "backend choice");
-        check(
-                DiagnosticsReport.rendererFact(
-                        line(
-                                "I",
-                                "storm-bgfx",
-                                "ERROR: render backend: OpenGL ES (render_backend = vulkan): Vulkan failed (bgfx::init failed on Vulkan)")),
-                "backend refused");
-        check(
-                DiagnosticsReport.rendererFact(
-                        line(
-                                "E",
-                                "storm-bgfx",
-                                "ERROR: render backend: the previous Vulkan start never presented its first frames: the process died in it on Mali-G52, Vulkan 1.1.0")),
-                "Vulkan crash guard");
-        check(
-                DiagnosticsReport.rendererFact(
-                        line(
-                                "E",
-                                "storm-bgfx",
-                                "ERROR: render backend: OpenGL ES (render_backend = auto): an earlier Vulkan start on this device and driver crashed the process (kept until the driver changes or the cache is cleared)")),
-                "auto kept off Vulkan after a crash");
-        check(
-                DiagnosticsReport.rendererFact(
-                        line(
-                                "I",
-                                "storm-bgfx",
-                                "frame pacing: Swappy GL 2.1.2 (games-frame-pacing 2.1.3); swap interval 16.67 ms")),
-                "frame pacing choice");
-        check(
-                DiagnosticsReport.rendererFact(
-                        line("E", "storm-bgfx", "frame pacing: Swappy GL unavailable")),
-                "frame pacing failure");
-        check(
-                !DiagnosticsReport.rendererFact(line("I", "StormUi", "bgfx renderer=fake")),
-                "only the renderer's tag");
-    }
-
     private static void patchSetChecks() throws IOException {
         // The Game section names the script patch set the engine applies to the installed game, or
         // that none does.
@@ -159,7 +119,24 @@ public final class DiagnosticsReportCheck {
         try {
             write(
                     new File(logs, "system.log"),
-                    "[2026-11-13 18:49:54.185] [system] [info] Logging system initialized. Running on X, pid 19252\n");
+                    "[2026-11-13 18:49:54.185] [system] [info] text line\n");
+            write(
+                    new File(logs, "facts.log"),
+                    start("2026-11-13 18:49:54.185", 19252)
+                            + fact(
+                                    "2026-11-13 18:49:55.000",
+                                    19252,
+                                    "fact.renderer",
+                                    "renderer",
+                                    "info",
+                                    "[storm-bgfx] bgfx renderer=Vulkan 1280x720")
+                            + fact(
+                                    "2026-11-13 18:49:56.000",
+                                    19252,
+                                    "fact.frame_work",
+                                    "periodic",
+                                    "info",
+                                    "frame work: 30.0 s"));
             write(new File(logs, "ff_keys.json"), "{}");
             StringBuilder big = new StringBuilder();
             for (int i = 0; big.length() <= DiagnosticsReport.MAX_FILE_BYTES + 1000; ++i)
@@ -168,7 +145,6 @@ public final class DiagnosticsReportCheck {
             write(new File(logs, "compile.log"), big.toString());
 
             StringBuilder input = new StringBuilder("--------- beginning of main\n");
-            input.append(line("I", "storm-bgfx", "bgfx renderer=OpenGLES 1280x720")).append('\n');
             input.append(line("I", "ActivityThread", "dropped")).append('\n');
             for (int i = 0; i < DiagnosticsReport.MAX_LOG_LINES + 5; ++i)
                 input.append(line("I", "StormGame", "tick " + i)).append('\n');
@@ -180,33 +156,41 @@ public final class DiagnosticsReportCheck {
                     text.startsWith("Title\n\n== Device ==\nmodel: Pixel\n"),
                     "title and facts first");
             int renderer = text.indexOf("== Renderer"),
+                    facts = text.indexOf("== Engine facts facts.log (latest session)"),
                     compile = text.indexOf("== Engine log compile.log (latest session) =="),
                     system = text.indexOf("== Engine log system.log (latest session) =="),
                     log = text.indexOf("== Log (logcat");
             check(
-                    renderer > 0 && renderer < compile && compile < system && system < log,
+                    renderer > 0
+                            && renderer < facts
+                            && facts < compile
+                            && compile < system
+                            && system < log,
                     "section order");
+            check(
+                    text.contains(
+                            "== Renderer (recorded by the engine, latest session) ==\n2026-11-13 18:49:55.000 [info] fact.renderer: [storm-bgfx] bgfx renderer=Vulkan 1280x720\n\n=="),
+                    "the renderer's facts, and only they, in the renderer section");
+            check(!text.contains("== Engine log facts.log"), "the facts are not tailed as a log");
             check(!text.contains("ff_keys.json"), "only .log files");
             check(text.contains("(last 256 KiB of "), "a long file says it is cut");
             check(
                     text.contains("NEWEST\n\n== Engine log system.log (latest session)"),
                     "the newest bytes of a long file are kept");
             check(!text.contains("\nline 0\n"), "the oldest bytes are cut");
-            check(text.contains("(oldest 6 lines dropped)"), "the log keeps the newest lines");
+            check(text.contains("(oldest 5 lines dropped)"), "the log keeps the newest lines");
             check(
                     text.contains("tick " + (DiagnosticsReport.MAX_LOG_LINES + 4))
                             && !text.contains("tick 4\n"),
                     "newest log lines");
             check(!text.contains("ActivityThread"), "foreign lines filtered");
-            // The caps line rotated out of the kept log: said, not silently missing.
-            check(text.contains("NOT IN THE LOG"), "renderer facts missing are reported");
             check(
                     text.contains("== Engine logs, earlier sessions ==\nNONE: "),
                     "no earlier session is said");
             check(
                     text.contains(
                             "== Engine logs, latest session ==\nstarted: 2026-11-13 18:49:54.185\npid: 19252\nlast written: "),
-                    "the latest session is labelled with its start line");
+                    "the latest session is labelled with its start fact");
             check(
                     text.contains(
                             "== Exit history (system, our processes, newest first) ==\nNONE: "),
@@ -222,17 +206,24 @@ public final class DiagnosticsReportCheck {
                             && DiagnosticsReport.generation("odd.prev0.log") == 0
                             && DiagnosticsReport.generation("ff_keys.json") == -1,
                     "generations");
-            write(
-                    new File(logs, "system.prev2.log"),
-                    "[2026-11-13 18:30:01.002] [system] [info] Logging system initialized. Running on X, pid 4242\nHUNG HERE\n");
+            write(new File(logs, "system.prev2.log"), "HUNG HERE\n");
+            write(new File(logs, "facts.prev2.log"), start("2026-11-13 18:30:01.002", 4242));
             StringBuilder bigPrevious = new StringBuilder();
             for (int i = 0; bigPrevious.length() <= 3 * DiagnosticsReport.MAX_FILE_BYTES; ++i)
                 bigPrevious.append("old ").append(i).append('\n');
             bigPrevious.append("PREVIOUS NEWEST");
             write(new File(logs, "compile.prev2.log"), bigPrevious.toString());
+            write(new File(logs, "system.prev1.log"), "CRASHED HERE\n");
             write(
-                    new File(logs, "system.prev1.log"),
-                    "[2026-11-13 18:45:00.000] [system] [info] Logging system initialized. Running on X, pid 5151\n[2026-11-13 18:45:00.001] [system] [error] Previous session ended without a clean exit: started 2026-11-13 18:30:01, pid 4242; its last log line: HUNG HERE\nCRASHED HERE\n");
+                    new File(logs, "facts.prev1.log"),
+                    start("2026-11-13 18:45:00.000", 5151)
+                            + fact(
+                                    "2026-11-13 18:45:00.001",
+                                    5151,
+                                    "fact.unclean_end",
+                                    "event",
+                                    "error",
+                                    "Previous session ended without a clean exit: started 2026-11-13 18:30:01, pid 4242; its last log line: HUNG HERE"));
             write(new File(logs, "error.prev3.log"), "oldest error\n");
             write(
                     new File(logs, DiagnosticsReport.RUNNING_MARKER),
@@ -269,7 +260,7 @@ public final class DiagnosticsReportCheck {
             int history = all.indexOf("== Exit history"),
                     oldest =
                             all.indexOf(
-                                    "== Engine logs, 3 sessions before the latest ==\nstarted: NOT LOGGED: this session has no system log"),
+                                    "== Engine logs, 3 sessions before the latest ==\nstarted: NOT RECORDED"),
                     hung =
                             all.indexOf(
                                     "== Engine logs, 2 sessions before the latest ==\nstarted: 2026-11-13 18:30:01.002\npid: 4242\nlast written: "),
@@ -299,15 +290,14 @@ public final class DiagnosticsReportCheck {
                             && latestCompile < latestSystem,
                     "every session, labelled, oldest first, after the exit history");
             check(
-                    all.contains("pid: 4242\nlast written: ")
-                            && all.substring(hung, hungCompile).contains("exit: anr at ")
+                    all.substring(hung, hungCompile).contains("exit: anr at ")
                             && all.substring(hung, hungCompile)
                                     .contains(": Input dispatching timed out\n"),
                     "a session's exit from the history, by pid");
             check(
                     all.substring(hung, hungCompile)
                             .contains(
-                                    "ENDED WITHOUT A CLEAN EXIT: started 2026-11-13 18:30:01, pid 4242; its last log line: HUNG HERE\n"),
+                                    "ENDED WITHOUT A CLEAN EXIT: Previous session ended without a clean exit: started 2026-11-13 18:30:01, pid 4242; its last log line: HUNG HERE\n"),
                     "the next start's record of an unclean end, at the session it is about");
             check(
                     all.substring(crashed, latestSession).contains("exit: crash_native at "),
@@ -343,207 +333,126 @@ public final class DiagnosticsReportCheck {
             check(
                     all.length() < 3 * DiagnosticsReport.MAX_FILE_BYTES,
                     "a big older log does not crowd out the latest one");
-            new File(logs, DiagnosticsReport.RUNNING_MARKER).delete();
-            new File(logs, "error.prev3.log").delete();
-            new File(logs, "system.prev1.log").delete();
+            for (String name :
+                    new String[] {
+                        DiagnosticsReport.RUNNING_MARKER,
+                        "error.prev3.log",
+                        "system.prev1.log",
+                        "facts.prev1.log",
+                        "facts.prev2.log",
+                        "compile.prev2.log"
+                    }) new File(logs, name).delete();
 
-            // An engine before the pid was logged, and a system log without the start line.
-            write(
-                    new File(logs, "system.prev2.log"),
-                    "[2026-11-13 18:30:01.002] [system] [info] Logging system initialized. Running on X\n");
-            write(new File(logs, "system.log"), "no start line\n");
+            // A session without facts (an engine that never got as far), and no exit history.
+            write(new File(logs, "facts.log"), "not a record\n");
             DiagnosticsReport unavailable = new DiagnosticsReport("T");
             unavailable.exitProblem("Android 10 keeps no exit history (API 30+)");
             String old = unavailable.finish(logs);
             check(
-                    old.contains(
-                            "2 sessions before the latest ==\nstarted: 2026-11-13 18:30:01.002\npid: not logged"),
-                    "start without a pid");
+                    old.contains("2 sessions before the latest ==\nstarted: NOT RECORDED"),
+                    "a session without facts says so");
             check(
-                    old.contains("latest session ==\nstarted: NOT LOGGED: system.log has no"),
-                    "a missing start line is said");
+                    old.contains("[error] report: UNREADABLE RECORD: not a record"),
+                    "a damaged record is said, not dropped");
+            check(
+                    old.contains(
+                            "NOT RECORDED: no game session in the kept logs reached the renderer"),
+                    "no renderer facts is said");
             check(!old.contains("RUNNING MARKER"), "no marker, no marker line");
             check(
                     old.contains(
                             "== Exit history (system, our processes, newest first) ==\nUNAVAILABLE: Android 10"),
                     "no history is said");
 
-            // A long session: the digest before the tail keeps the whole session's summaries, stall
-            // reports and errors.
-            check(
-                    DiagnosticsReport.digestKind(
-                                    "[2026-11-18 15:00:00.000] [system] [info] [storm-bgfx] frame pacing: 30.0 s, 900 frames")
-                            == 1,
-                    "frame pacing summary");
-            check(
-                    DiagnosticsReport.digestKind(
-                                    "[2026-11-18 15:00:00.000] [system] [info] [storm-bgfx] memory: rss_mb=900")
-                            > 0,
-                    "memory line");
-            check(
-                    DiagnosticsReport.digestKind(
-                                    "[2026-11-18 15:00:00.000] [system] [info] script work: 30.0 s")
-                            > 0,
-                    "script work");
-            check(
-                    DiagnosticsReport.digestKind(
-                                    "[2026-11-18 15:00:00.000] [system] [info] [storm-bgfx] gpu passes: 30.0 s; gpu_frame_ms mean 7.42")
-                            > 0,
-                    "the GPU time per pass");
-            check(
-                    DiagnosticsReport.digestKind(
-                                    "[2026-11-18 15:00:00.000] [system] [warning] stall watchdog (report 1): the game thread")
-                            == 0,
-                    "stall report");
-            check(
-                    DiagnosticsReport.digestKind(
-                                    "[2026-11-18 15:00:00.000] [system] [info] [storm-bgfx] ERROR: effects: x")
-                            == 0,
-                    "renderer error");
-            check(
-                    DiagnosticsReport.digestKind(
-                                    "[2026-11-18 15:00:00.000] [system] [error] script: missed attribute")
-                            == 0,
-                    "error");
-            check(
-                    DiagnosticsReport.digestKind(
-                                    "[2026-11-18 15:00:00.000] [system] [info] [storm-bgfx] effects: thermal load hold (warm for 180 s without cooling below headroom 0.60): x")
-                            == 0,
-                    "a thermal load change is kept");
-            check(
-                    DiagnosticsReport.digestKind(
-                                    "[2026-11-18 15:00:00.000] [system] [info] [storm-bgfx] effects: thermal load sensing: AThermal status (API 37)")
-                            == 0,
-                    "the thermal sensing line is kept");
-            check(
-                    DiagnosticsReport.digestKind(
-                                    "[2026-11-18 15:00:00.000] [system] [info] [storm-bgfx] diagnostics: detailed on")
-                            == 0,
-                    "whether the session ran with detailed diagnostics is kept");
-            check(
-                    DiagnosticsReport.digestKind(
-                                    "[2026-11-18 15:00:00.000] [system] [info] [storm-bgfx] memory at start (phase=s:anon/file MB:anon/file peak MB so far): loaded=0.4:52/31:52/31")
-                            == 0,
-                    "the memory at each phase of the start is kept");
-            check(
-                    DiagnosticsReport.digestKind(
-                                    "[2026-11-18 15:00:00.000] [system] [info] bench: msaa 1 | fx_msaa=1 | gpu_ms mean 9.10")
-                            == 0,
-                    "the renderer bench's lines are kept");
-            check(
-                    DiagnosticsReport.digestKind(
-                                    "[2026-11-18 15:00:00.000] [system] [info] [storm-bgfx] effects: thermal status: none, headroom 0.71 now / 0.78 in 10 s")
-                            > 0,
-                    "the 30 s thermal reading is a periodic summary");
-            check(
-                    DiagnosticsReport.digestKind(
-                                    "[2026-11-18 15:00:00.000] [system] [info] [storm-bgfx] effects parallax: x")
-                            == -1,
-                    "noise");
+            // A long session: the facts keep the whole session's summaries, stall reports and
+            // errors; a repeated error is folded; over the budget each kind of summary is thinned.
             File session = Files.createTempDirectory("storm-session").toFile();
             try {
-                StringBuilder longLog =
-                        new StringBuilder(
-                                "[2026-11-18 14:00:00.000] [system] [info] Logging system initialized. Running on X, pid 28662\n");
-                longLog.append(
-                        "[2026-11-18 14:00:01.000] [system] [info] [storm-bgfx] frame pacing: 30.0 s, FIRST SUMMARY\n");
-                longLog.append(
-                        "[2026-11-18 14:00:01.500] [system] [info] [storm-bgfx] memory: rss_mb=812 FIRST MEMORY\n");
-                longLog.append(
-                        "[2026-11-18 14:00:02.000] [system] [error] stall watchdog (report 1): EARLY STALL\n");
-                longLog.append(
-                        "[2026-11-18 14:00:02.001] [system] [error] stall watchdog: game #00 pc 00000000001234ab  /data/app/lib/arm64/libengine.so\n");
+                StringBuilder records = new StringBuilder(start("2026-11-18 14:00:00.000", 28662));
+                records.append(
+                        fact(
+                                "2026-11-18 14:00:01.000",
+                                28662,
+                                "fact.memory",
+                                "periodic",
+                                "info",
+                                "FIRST MEMORY"));
+                records.append(
+                        fact(
+                                "2026-11-18 14:00:02.000",
+                                28662,
+                                "fact.stall_watchdog",
+                                "event",
+                                "error",
+                                "EARLY STALL"));
                 for (int i = 0; i < 1000; ++i)
-                    longLog.append("[2026-11-18 14:01:")
-                            .append(String.format("%02d", i % 60))
-                            .append(".000] [system] [error] the same error\n");
-                for (int i = 0; longLog.length() < 4 * DiagnosticsReport.MAX_FILE_BYTES; ++i)
-                    longLog.append(
-                                    "[2026-11-18 14:02:00.000] [system] [info] [storm-bgfx] effects parallax: noise ")
-                            .append(i)
-                            .append('\n');
-                longLog.append(
-                        "[2026-11-18 14:59:59.000] [system] [info] [storm-bgfx] frame pacing: 30.0 s, LAST BEFORE TAIL\n");
-                for (int i = 0; i < 6000; ++i)
-                    longLog.append("[2026-11-18 15:38:00.000] [system] [info] tail noise ")
-                            .append(i)
-                            .append('\n');
-                longLog.append("TAIL NEWEST\n");
-                write(new File(session, "system.log"), longLog.toString());
+                    records.append(
+                            fact(
+                                    "2026-11-18 14:01:" + String.format("%02d", i % 60) + ".000",
+                                    28662,
+                                    "system",
+                                    "event",
+                                    "error",
+                                    "the same error"));
+                int summaries = 0;
+                for (; records.length() < 3 * DiagnosticsReport.MAX_DIGEST_BYTES; ++summaries)
+                    records.append(
+                            fact(
+                                    "2026-11-18 14:02:00.000",
+                                    28662,
+                                    "fact.upscale",
+                                    "periodic",
+                                    "info",
+                                    "summary " + summaries + " of a long session"));
+                records.append(
+                        fact(
+                                "2026-11-18 14:59:00.000",
+                                28662,
+                                "fact.upscale",
+                                "periodic",
+                                "info",
+                                "summary LAST"));
+                records.append(
+                        fact(
+                                "2026-11-18 14:59:30.000",
+                                28662,
+                                "fact.upscale",
+                                "periodic",
+                                "warning",
+                                "A SUMMARY'S WARNING"));
+                write(new File(session, "facts.log"), records.toString());
+                write(new File(session, "system.log"), "TAIL NEWEST\n");
                 String digested = new DiagnosticsReport("T").finish(session);
-                int
-                        digestAt =
-                                digested.indexOf(
-                                        "== Engine log system.log digest (latest session): the summaries, stall reports and errors before its tail =="),
+                int factsAt = digested.indexOf("== Engine facts facts.log (latest session)"),
                         tailAt = digested.indexOf("== Engine log system.log (latest session) ==");
-                check(digestAt > 0 && digestAt < tailAt, "the digest comes before the tail");
-                String part = digested.substring(digestAt, tailAt);
-                check(
-                        part.contains("FIRST SUMMARY\n")
-                                && part.contains("FIRST MEMORY\n")
-                                && part.contains("LAST BEFORE TAIL\n"),
-                        "the session's summaries");
-                check(
-                        part.contains("EARLY STALL\n")
-                                && part.contains("stall watchdog: game #00 pc 00000000001234ab"),
-                        "the stall report and its backtrace");
+                check(factsAt > 0 && factsAt < tailAt, "the facts come before the tail");
+                String part = digested.substring(factsAt, tailAt);
+                check(part.contains("FIRST MEMORY\n"), "a single summary of its kind is kept");
+                check(part.contains("EARLY STALL\n"), "the stall report");
+                check(part.contains("A SUMMARY'S WARNING\n"), "a summary's warning is an event");
                 check(
                         part.contains(
                                         "the same error  [repeated 999 more times, the last at 2026-11-18 14:01:39.000]")
                                 && part.split("the same error", -1).length == 2,
                         "a repeated error folded into its first line");
                 check(
-                        !part.contains("effects parallax") && !part.contains("tail noise"),
-                        "noise and the tail are not in the digest");
-                check(digested.contains("TAIL NEWEST\n"), "the tail follows");
-
-                // Over the budget: each kind of summary thinned evenly, its last line kept, within
-                // the budget.
-                StringBuilder huge =
-                        new StringBuilder(
-                                "[2026-11-18 14:00:00.000] [system] [info] Logging system initialized. Running on X, pid 1\n");
-                int summaries = 0;
-                for (; huge.length() < 3 * DiagnosticsReport.MAX_DIGEST_BYTES; ++summaries)
-                    huge.append(
-                                    "[2026-11-18 14:00:00.000] [system] [info] [storm-bgfx] effects upscale: summary ")
-                            .append(summaries)
-                            .append(" of a long session\n");
-                huge.append(
-                        "[2026-11-18 14:00:00.000] [system] [info] [storm-bgfx] effects upscale: summary LAST\n");
-                for (int i = 0; i < 6000; ++i)
-                    huge.append("[2026-11-18 15:38:00.000] [system] [info] tail noise ")
-                            .append(i)
-                            .append('\n');
-                write(new File(session, "system.log"), huge.toString());
-                String thinned = new DiagnosticsReport("T").finish(session);
-                part =
-                        thinned.substring(
-                                thinned.indexOf("digest (latest session)"),
-                                thinned.indexOf("== Engine log system.log (latest session) =="));
-                check(
-                        part.contains("th line of each kind of summary kept")
+                        part.contains("th record of each kind of summary kept")
                                 && part.contains("summary 0 of")
                                 && part.contains("summary LAST\n")
                                 && !part.contains("summary 1 of"),
                         "summaries thinned evenly, first and last kept");
                 check(
                         part.length() <= DiagnosticsReport.MAX_DIGEST_BYTES + 1024,
-                        "the digest stays within its budget");
+                        "the facts stay within their budget");
+                check(digested.contains("TAIL NEWEST\n"), "the tail follows");
             } finally {
                 for (File file : session.listFiles()) file.delete();
                 session.delete();
             }
 
             DiagnosticsReport fresh = new DiagnosticsReport("T");
-            fresh.readLog(
-                    new BufferedReader(
-                            new StringReader(
-                                    line("I", "storm-bgfx", "bgfx renderer=Vulkan") + "\n")));
             fresh.logProblem("logcat exited with 1");
             String small = fresh.finish(new File(logs, "absent"));
-            check(
-                    small.contains("== Renderer (logged by the engine) ==\n11-11"),
-                    "renderer facts copied");
             check(small.contains("MISSING: "), "a missing log directory is reported");
             check(
                     small.contains("LOGCAT FAILED: logcat exited with 1"),

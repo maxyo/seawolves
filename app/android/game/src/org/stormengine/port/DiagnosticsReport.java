@@ -1,11 +1,12 @@
 package org.stormengine.port;
 
+import org.json.JSONException;
+import org.json.JSONObject;
+
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
-import java.io.FilterInputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.RandomAccessFile;
 import java.nio.charset.StandardCharsets;
@@ -38,66 +39,24 @@ final class DiagnosticsReport {
     static final int MAX_FILE_BYTES = 256 * 1024;
 
     /**
-     * Bytes of a long engine log's digest: its lines before the tail that tell the whole session's history (a hang at
-     * the end of a long session otherwise leaves only its last minutes). Errors repeated word for word are folded
-     * into their first line; when the digest is still longer, the periodic summaries are thinned evenly per kind.
+     * Bytes of a session's facts in the report: over it the periodic summaries are thinned evenly per kind and the
+     * events keep their first and last halves (a hang at the end of a long session otherwise leaves only its last
+     * minutes).
      */
     static final int MAX_DIGEST_BYTES = 192 * 1024;
-
-    /**
-     * The engine's periodic summaries and diagnostics the digest keeps, by the start of their message (after the
-     * level and the renderer's "[storm-bgfx] " tag).
-     */
-    static final String[] DIGEST_PERIODIC = {
-        "frame pacing: ",
-        "frame work: ",
-        "gpu passes: ",
-        "script work: ",
-        "memory: ",
-        "effects: thermal status",
-        "effects: background work",
-        "effects upscale: ",
-        "texture realize",
-        "render thread: ",
-        "surface lost"
-    };
 
     /** The engine keeps the logs of the last game processes as <name>.prev<k>.log, k sessions back (engine log_rotation.hpp). */
     private static final Pattern GENERATION = Pattern.compile("^(.+)\\.prev([1-9][0-9]{0,2})$");
 
-    private static final Pattern GENERATION_BASE =
-            Pattern.compile("^system(\\.prev[1-9][0-9]{0,2})?\\.log$");
+    /** The engine's facts of a session, one JSON object a line (engine diagnostic_facts.hpp kFileBase). */
+    static final String FACTS = "facts";
 
     /** Left by the engine while a session runs in the foreground. */
     static final String RUNNING_MARKER = "session-running.txt";
 
-    /** The engine's record, at a start, of the session before it that ended without a clean exit. */
-    private static final String UNCLEAN_LINE = "Previous session ended without a clean exit";
+    /** The facts' loggers the report reads by name (engine diagnostic_facts.hpp). */
+    private static final String SESSION = "fact.session", UNCLEAN_END = "fact.unclean_end";
 
-    /** The engine's first line of a session: "[time] [system] [info] Logging system initialized. Running on X, pid N". */
-    private static final String START_LINE = "Logging system initialized";
-
-    private static final Pattern START =
-            Pattern.compile("^\\[([^\\]]+)\\].*" + START_LINE + ".*?(?:, pid (\\d+))?$");
-
-    /**
-     * Digest lines always kept (before any periodic line when the budget is short), besides errors: the start, the
-     * stall watchdog, the render backend, the thermal load's sensing line and its changes, whether the session ran
-     * with detailed diagnostics, the memory at each phase of the start, and the renderer bench's lines (debuggable
-     * builds).
-     */
-    static final String[] DIGEST_IMPORTANT = {
-        START_LINE,
-        "stall watchdog",
-        "render backend: ",
-        UNCLEAN_LINE,
-        "effects: thermal load ",
-        "diagnostics: detailed ",
-        "memory at start",
-        "bench: "
-    };
-
-    private static final int START_SEARCH_LINES = 64;
     private static final Set<String> KEPT_TAGS =
             new HashSet<>(Arrays.asList("AndroidRuntime", "libc", "DEBUG"));
 
@@ -161,21 +120,6 @@ final class DiagnosticsReport {
                 || tag.startsWith("storm")
                 || tag.startsWith("SDL")
                 || KEPT_TAGS.contains(tag);
-    }
-
-    /**
-     * The renderer facts the engine logs: the backend it chose and why, the device's caps, the effects' support once
-     * per start, the frame pacing's rate choice and its 30 s summaries.
-     */
-    static boolean rendererFact(String line) {
-        String[] entry = parse(line);
-        if (entry == null || !entry[1].equals("storm-bgfx")) return false;
-        String message = entry[2];
-        return message.startsWith("bgfx renderer=")
-                || message.contains("render backend: ")
-                || message.contains("3D colour table:")
-                || message.startsWith("effects: preset")
-                || message.startsWith("frame pacing: ");
     }
 
     void readLog(BufferedReader reader) throws IOException {
@@ -281,48 +225,49 @@ final class DiagnosticsReport {
         exitProblem = problem;
     }
 
-    /** Appends the renderer facts, the exit history, the engine's log files and the log lines; returns the whole text. */
+    /** Appends the renderer facts, the exit history, the engine's logs and facts and the log lines; returns the whole text. */
     String finish(File engineLogs) {
-        section("Renderer (logged by the engine)");
-        int facts = 0;
-        for (String line : log)
-            if (rendererFact(line)) {
-                text.append(line).append('\n');
-                ++facts;
-            }
-        if (facts == 0)
-            text.append(
-                    "NOT IN THE LOG: the game has not started since the log buffer began; start it, then export again\n");
-        exitHistory();
         File[] files = engineLogs.listFiles((dir, name) -> generation(name) >= 0);
-        if (files == null) section("Engine logs").fact("MISSING", engineLogs.getPath());
-        else {
+        TreeMap<Integer, List<File>> sessions = new TreeMap<>();
+        if (files != null) {
             Arrays.sort(files);
-            TreeMap<Integer, List<File>> sessions = new TreeMap<>();
             for (File file : files) {
                 List<File> session = sessions.get(generation(file.getName()));
                 if (session == null)
                     sessions.put(generation(file.getName()), session = new ArrayList<>());
                 session.add(file);
             }
-            if (!sessions.containsKey(0)) sessions.put(0, new ArrayList<File>());
+        }
+        if (!sessions.containsKey(0)) sessions.put(0, new ArrayList<File>());
+        Map<Integer, List<Fact>> facts = new HashMap<>();
+        for (Map.Entry<Integer, List<File>> session : sessions.entrySet())
+            facts.put(session.getKey(), facts(factsFile(session.getValue())));
+
+        section("Renderer (recorded by the engine, latest session)");
+        int shown = 0;
+        for (Fact fact : facts.get(0))
+            if (fact.group.equals("renderer")) {
+                text.append(fact).append('\n');
+                ++shown;
+            }
+        if (shown == 0)
+            text.append("NOT RECORDED: no game session in the kept logs reached the renderer\n");
+        exitHistory();
+        if (files == null) section("Engine logs").fact("MISSING", engineLogs.getPath());
+        else {
             if (sessions.size() == 1)
                 section("Engine logs, earlier sessions")
                         .text
                         .append("NONE: no engine logs of earlier sessions\n");
             // Oldest first: the session a hang or crash ended, then the starts after it. The engine
-            // records a session's unclean end in the next session's system log.
-            for (int generation : sessions.descendingKeySet()) {
-                Head newer =
-                        sessions.containsKey(generation - 1)
-                                ? head(system(sessions.get(generation - 1)))
-                                : null;
+            // records a session's unclean end among the next session's facts.
+            for (int generation : sessions.descendingKeySet())
                 session(
                         generation,
                         sessions.get(generation),
-                        newer,
+                        facts.get(generation),
+                        facts.containsKey(generation - 1) ? facts.get(generation - 1) : null,
                         new File(engineLogs, RUNNING_MARKER));
-            }
         }
         section("Log (logcat, our processes)");
         for (String problem : logProblems)
@@ -375,8 +320,9 @@ final class DiagnosticsReport {
         }
     }
 
-    /** One game process's engine logs, labelled with its start line (time, pid), how it ended and when they were last written. */
-    private void session(int generation, List<File> files, Head newer, File marker) {
+    /** One game process's facts and engine logs, labelled with its start (time, pid), how it ended and when they were last written. */
+    private void session(
+            int generation, List<File> files, List<Fact> facts, List<Fact> newer, File marker) {
         String name =
                 generation == 0
                         ? "latest session"
@@ -388,56 +334,42 @@ final class DiagnosticsReport {
             text.append("NONE: no engine logs of the ").append(name).append('\n');
             return;
         }
-        File system = system(files);
-        Head head = head(system);
-        if (head.unreadable != null) fact("started", "UNREADABLE: " + head.unreadable);
-        else if (head.started == null)
-            fact(
-                    "started",
-                    "NOT LOGGED: "
-                            + (system != null
-                                    ? system.getName() + " has no \"" + START_LINE + "\" line"
-                                    : "this session has no system log"));
-        else
-            fact("started", head.started)
-                    .fact(
-                            "pid",
-                            head.pid != null
-                                    ? head.pid
-                                    : "not logged (engine before the pid was logged)");
+        Fact start = first(facts, SESSION);
+        String pid = start == null ? null : String.valueOf(start.pid);
+        if (start == null)
+            fact("started", "NOT RECORDED: the session's facts have no start (" + SESSION + ")");
+        else fact("started", start.time).fact("pid", pid);
         long written = 0;
         for (File file : files) written = Math.max(written, file.lastModified());
         fact("last written", time(written));
-        if (head.pid != null)
+        if (pid != null)
             for (Exit exit : exits)
-                if (String.valueOf(exit.pid).equals(head.pid))
+                if (String.valueOf(exit.pid).equals(pid))
                     fact(
                             "exit",
                             reasonName(exit.reason)
                                     + " at "
                                     + time(exit.time)
                                     + (exit.description != null ? ": " + exit.description : ""));
-        if (newer != null && newer.unclean != null)
-            fact("ENDED WITHOUT A CLEAN EXIT", newer.unclean);
+        Fact unclean = newer == null ? null : first(newer, UNCLEAN_END);
+        if (unclean != null) fact("ENDED WITHOUT A CLEAN EXIT", unclean.text);
         if (generation == 0 && marker.isFile())
             fact(
                     "RUNNING MARKER",
                     read(marker).trim().replace('\n', ';')
                             + " (the game is running, or it ended and has not started since: without \"background\" it ended in the foreground or hangs; heartbeat/background are Unix seconds)");
+        File factsFile = factsFile(files);
+        if (factsFile != null) {
+            section(
+                    "Engine facts "
+                            + factsFile.getName()
+                            + " ("
+                            + name
+                            + "): the start, summaries, stall reports, warnings and errors");
+            digest(facts, text);
+        }
         for (File file : files) {
-            if (file.length() > MAX_FILE_BYTES) {
-                section(
-                        "Engine log "
-                                + file.getName()
-                                + " digest ("
-                                + name
-                                + "): the summaries, stall reports and errors before its tail");
-                try {
-                    digest(file, file.length() - MAX_FILE_BYTES, text);
-                } catch (IOException error) {
-                    text.append("UNREADABLE: ").append(error).append('\n');
-                }
-            }
+            if (file.equals(factsFile)) continue;
             section("Engine log " + file.getName() + " (" + name + ")");
             try {
                 tail(file, text);
@@ -455,47 +387,6 @@ final class DiagnosticsReport {
         return Integer.parseInt(match.group(2));
     }
 
-    private static File system(List<File> session) {
-        for (File file : session)
-            if (GENERATION_BASE.matcher(file.getName()).matches()) return file;
-        return null;
-    }
-
-    /** What the head of a session's system log says: its start line, and the engine's record of the previous session's unclean end. */
-    static final class Head {
-        String started, pid, unclean;
-
-        /** Why the system log could not be read; null when it was. */
-        String unreadable;
-    }
-
-    static Head head(File system) {
-        Head head = new Head();
-        if (system == null) return head;
-        try (BufferedReader in =
-                new BufferedReader(
-                        new InputStreamReader(
-                                new FileInputStream(system), StandardCharsets.UTF_8))) {
-            for (int i = 0; i < START_SEARCH_LINES; ++i) {
-                String line = in.readLine();
-                if (line == null) break;
-                Matcher match = START.matcher(line);
-                if (head.started == null && match.find()) {
-                    head.started = match.group(1);
-                    head.pid = match.group(2);
-                }
-                int unclean = line.indexOf(UNCLEAN_LINE);
-                if (unclean >= 0)
-                    head.unclean =
-                            line.substring(unclean + UNCLEAN_LINE.length())
-                                    .replaceFirst("^[^:]*: ", "");
-            }
-        } catch (IOException error) {
-            head.unreadable = error.toString();
-        }
-        return head;
-    }
-
     private static String read(File file) {
         try {
             return new String(Files.readAllBytes(file.toPath()), StandardCharsets.UTF_8);
@@ -504,99 +395,103 @@ final class DiagnosticsReport {
         }
     }
 
-    /** The message of an engine log line: after "[time] [logger] [level] " and the renderer's "[storm-bgfx] " tag. */
-    private static String message(String line) {
-        int at = 0;
-        for (int i = 0; i < 3 && at < line.length() && line.charAt(at) == '['; ++i) {
-            int close = line.indexOf("] ", at);
-            if (close < 0) break;
-            at = close + 2;
-        }
-        String message = line.substring(at);
-        return message.startsWith("[storm-bgfx] ") ? message.substring(13) : message;
-    }
+    /** One record of a session's facts file (engine diagnostic_facts.hpp). */
+    static final class Fact {
+        final String time, logger, group, level, text;
+        final long pid;
 
-    private static boolean startsWithAny(String message, String[] prefixes) {
-        for (String prefix : prefixes) if (message.startsWith(prefix)) return true;
-        return false;
-    }
-
-    /** -1: not in the digest; 0: important (errors, stalls, the start); 1 + k: the periodic summary DIGEST_PERIODIC[k]. */
-    static int digestKind(String line) {
-        String message = message(line);
-        if (line.contains("] [error] ")
-                || line.contains("] [critical] ")
-                || message.startsWith("ERROR")
-                || startsWithAny(message, DIGEST_IMPORTANT)) return 0;
-        for (int k = 0; k < DIGEST_PERIODIC.length; ++k)
-            if (message.startsWith(DIGEST_PERIODIC[k])) return 1 + k;
-        return -1;
-    }
-
-    /** The first `limit` bytes of a stream. */
-    private static final class Bounded extends FilterInputStream {
-        private long left;
-
-        Bounded(InputStream in, long limit) {
-            super(in);
-            left = limit;
+        Fact(String time, long pid, String logger, String group, String level, String text) {
+            this.time = time;
+            this.pid = pid;
+            this.logger = logger;
+            this.group = group;
+            this.level = level;
+            this.text = text;
         }
 
         @Override
-        public int read() throws IOException {
-            if (left <= 0) return -1;
-            int b = super.read();
-            if (b >= 0) --left;
-            return b;
+        public String toString() {
+            return time + " [" + level + "] " + logger + ": " + text;
         }
+    }
 
-        @Override
-        public int read(byte[] buffer, int offset, int length) throws IOException {
-            if (left <= 0) return -1;
-            int n = super.read(buffer, offset, (int) Math.min(length, left));
-            if (n > 0) left -= n;
-            return n;
+    private static File factsFile(List<File> session) {
+        for (File file : session) {
+            String name = file.getName();
+            if (name.substring(0, name.indexOf('.')).equals(FACTS)) return file;
         }
+        return null;
+    }
+
+    /** The records of a facts file (none for null); a line that is not one is kept as an error saying so. */
+    static List<Fact> facts(File file) {
+        List<Fact> facts = new ArrayList<>();
+        if (file == null) return facts;
+        try (BufferedReader in =
+                new BufferedReader(
+                        new InputStreamReader(new FileInputStream(file), StandardCharsets.UTF_8))) {
+            for (String line; (line = in.readLine()) != null; ) {
+                try {
+                    JSONObject record = new JSONObject(line);
+                    facts.add(
+                            new Fact(
+                                    record.getString("time"),
+                                    record.getLong("pid"),
+                                    record.getString("logger"),
+                                    record.getString("group"),
+                                    record.getString("level"),
+                                    record.getString("text")));
+                } catch (JSONException malformed) {
+                    facts.add(
+                            new Fact(
+                                    "?",
+                                    0,
+                                    "report",
+                                    "event",
+                                    "error",
+                                    "UNREADABLE RECORD: " + line));
+                }
+            }
+        } catch (IOException error) {
+            facts.add(new Fact("?", 0, "report", "event", "error", "UNREADABLE: " + error));
+        }
+        return facts;
+    }
+
+    private static Fact first(List<Fact> facts, String logger) {
+        for (Fact fact : facts) if (fact.logger.equals(logger)) return fact;
+        return null;
     }
 
     /**
-     * The digest of a file's first `bytes` (the part its tail leaves out), at most {@link #MAX_DIGEST_BYTES}: its
-     * important lines and periodic summaries in their order; an error repeated word for word is kept once with its
-     * count; over the budget the important lines keep their first and last halves and each kind of summary is thinned
-     * to every n-th line (its last one always kept), and the header says so.
+     * A session's facts within {@link #MAX_DIGEST_BYTES}, in their order: an event repeated word for word is kept
+     * once with its count; over the budget the events (every record but the periodic summaries) keep their first
+     * and last halves and each kind of summary is thinned to every n-th record (its last one always kept), and the
+     * header says so.
      */
-    static void digest(File file, long bytes, StringBuilder out) throws IOException {
+    static void digest(List<Fact> facts, StringBuilder out) {
         List<String> lines = new ArrayList<>();
-        List<Integer> kinds = new ArrayList<>();
-        Map<String, Integer> firstError = new HashMap<>(); // message -> index in lines
+        List<String> kinds = new ArrayList<>(); // "" for an event, the logger of a periodic summary
+        Map<String, Integer> firstEvent =
+                new HashMap<>(); // logger, level and text -> index in lines
         Map<Integer, int[]> repeats = new LinkedHashMap<>(); // index -> {count}
         Map<Integer, String> lastRepeat = new HashMap<>();
-        int matched = 0;
-        try (BufferedReader in =
-                new BufferedReader(
-                        new InputStreamReader(
-                                new Bounded(new FileInputStream(file), bytes),
-                                StandardCharsets.UTF_8))) {
-            for (String line; (line = in.readLine()) != null; ) {
-                int kind = digestKind(line);
-                if (kind < 0) continue;
-                ++matched;
-                if (kind == 0) {
-                    String key = message(line);
-                    Integer first = firstError.get(key);
-                    if (first != null) {
-                        int[] count = repeats.get(first);
-                        if (count == null) repeats.put(first, count = new int[1]);
-                        ++count[0];
-                        int close = line.indexOf(']');
-                        lastRepeat.put(first, close > 0 ? line.substring(1, close) : "?");
-                        continue;
-                    }
-                    firstError.put(key, lines.size());
+        for (Fact fact : facts) {
+            boolean periodic = fact.group.equals("periodic") && fact.level.equals("info");
+            if (!periodic) {
+                String key = fact.logger + '\n' + fact.level + '\n' + fact.text;
+                Integer first = firstEvent.get(key);
+                if (first != null) {
+                    int[] count = repeats.get(first);
+                    if (count == null) repeats.put(first, count = new int[1]);
+                    ++count[0];
+                    lastRepeat.put(first, fact.time);
+                    continue;
                 }
-                lines.add(line);
-                kinds.add(kind);
+                firstEvent.put(key, lines.size());
             }
+            lines.add(fact.toString());
+            kinds.add(periodic ? fact.logger : "");
         }
         for (Map.Entry<Integer, int[]> entry : repeats.entrySet())
             lines.set(
@@ -607,71 +502,66 @@ final class DiagnosticsReport {
                             + " more times, the last at "
                             + lastRepeat.get(entry.getKey())
                             + "]");
-        // The budget: important lines first (their first and last halves when they alone are over
-        // half of it), then the summaries, every n-th of each kind.
-        long important = 0, periodic = 0;
+        long events = 0, periodic = 0;
         for (int i = 0; i < lines.size(); ++i) {
             long size = lines.get(i).length() + 1;
-            if (kinds.get(i) == 0) important += size;
+            if (kinds.get(i).isEmpty()) events += size;
             else periodic += size;
         }
         boolean[] keep = new boolean[lines.size()];
-        long importantKept = 0;
-        int importantDropped = 0;
-        if (important <= MAX_DIGEST_BYTES / 2) {
-            for (int i = 0; i < lines.size(); ++i) if (kinds.get(i) == 0) keep[i] = true;
-            importantKept = important;
+        long eventsKept = 0;
+        int eventsDropped = 0;
+        if (events <= MAX_DIGEST_BYTES / 2) {
+            for (int i = 0; i < lines.size(); ++i) if (kinds.get(i).isEmpty()) keep[i] = true;
+            eventsKept = events;
         } else {
             long head = 0, tail = 0;
             for (int i = 0; i < lines.size(); ++i)
-                if (kinds.get(i) == 0 && head + lines.get(i).length() + 1 <= MAX_DIGEST_BYTES / 4) {
+                if (kinds.get(i).isEmpty()
+                        && head + lines.get(i).length() + 1 <= MAX_DIGEST_BYTES / 4) {
                     keep[i] = true;
                     head += lines.get(i).length() + 1;
                 }
             for (int i = lines.size() - 1; i >= 0; --i)
-                if (kinds.get(i) == 0
+                if (kinds.get(i).isEmpty()
                         && !keep[i]
                         && tail + lines.get(i).length() + 1 <= MAX_DIGEST_BYTES / 4) {
                     keep[i] = true;
                     tail += lines.get(i).length() + 1;
-                } else if (kinds.get(i) == 0 && !keep[i]) break;
+                } else if (kinds.get(i).isEmpty() && !keep[i]) break;
             for (int i = 0; i < lines.size(); ++i)
-                if (kinds.get(i) == 0 && !keep[i]) ++importantDropped;
-            importantKept = head + tail;
+                if (kinds.get(i).isEmpty() && !keep[i]) ++eventsDropped;
+            eventsKept = head + tail;
         }
-        long room = MAX_DIGEST_BYTES - importantKept;
+        long room = MAX_DIGEST_BYTES - eventsKept;
         int stride = periodic <= room ? 1 : (int) ((periodic + room - 1) / Math.max(room, 1));
-        int[] seen = new int[DIGEST_PERIODIC.length + 1];
-        int[] last = new int[DIGEST_PERIODIC.length + 1];
-        Arrays.fill(last, -1);
-        for (int i = 0; i < lines.size(); ++i) if (kinds.get(i) > 0) last[kinds.get(i)] = i;
+        Map<String, Integer> seen = new HashMap<>(), last = new HashMap<>();
+        for (int i = 0; i < lines.size(); ++i)
+            if (!kinds.get(i).isEmpty()) last.put(kinds.get(i), i);
         for (int i = 0; i < lines.size(); ++i) {
-            int kind = kinds.get(i);
-            if (kind > 0 && (seen[kind]++ % stride == 0 || i == last[kind])) keep[i] = true;
+            String kind = kinds.get(i);
+            if (kind.isEmpty()) continue;
+            int n = seen.containsKey(kind) ? seen.get(kind) : 0;
+            seen.put(kind, n + 1);
+            if (n % stride == 0 || i == last.get(kind)) keep[i] = true;
         }
         int kept = 0;
         for (boolean k : keep) if (k) ++kept;
-        out.append("(the first ")
-                .append(bytes / 1024)
-                .append(" KiB, before the tail: ")
-                .append(matched)
-                .append(" summary, stall and error lines");
+        out.append('(').append(facts.size()).append(" records");
         if (!repeats.isEmpty())
-            out.append(", errors repeated word for word folded into their first line");
-        if (importantDropped > 0)
-            out.append(", ")
-                    .append(importantDropped)
-                    .append(" error/stall lines in the middle left out");
+            out.append(", events repeated word for word folded into their first line");
+        if (eventsDropped > 0)
+            out.append(", ").append(eventsDropped).append(" events in the middle left out");
         if (stride > 1)
-            out.append(", every ").append(stride).append("th line of each kind of summary kept");
-        out.append("; ").append(kept).append(" lines shown)\n");
+            out.append(", every ").append(stride).append("th record of each kind of summary kept");
+        out.append("; ").append(kept).append(" shown)\n");
         boolean gap = false;
         for (int i = 0; i < lines.size(); ++i) {
             if (keep[i]) {
                 out.append(lines.get(i)).append('\n');
                 gap = false;
-            } else if (kinds.get(i) == 0 && !gap) {
-                out.append("(... error/stall lines left out ...)\n");
+            } else if (kinds.get(i).isEmpty() && !gap) {
+                out.append("(... events left out ...)\n");
                 gap = true;
             }
         }

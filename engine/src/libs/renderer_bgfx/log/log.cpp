@@ -1,5 +1,6 @@
 #include "storm/render/log.hpp"
 
+#include <array>
 #include <cstdio>
 #include <cstdlib>
 #include <memory>
@@ -86,6 +87,7 @@ spdlog::logger &Default()
 }
 
 std::atomic<spdlog::logger *> current{nullptr};
+std::array<std::atomic<spdlog::logger *>, facts::kKinds.size()> current_facts{};
 std::atomic<bool> detailed{false};
 bool detailed_set = false; // the first set logs its state too
 // Every logger ever set stays alive: another thread may still be writing through the one replaced.
@@ -100,16 +102,33 @@ spdlog::logger &Log()
     return Default();
 }
 
+spdlog::logger &Log(const facts::Kind &kind)
+{
+    for (size_t i = 0; i < facts::kKinds.size(); ++i)
+        if (facts::kKinds[i].logger == kind.logger)
+            if (spdlog::logger *logger = current_facts[i].load(std::memory_order_acquire))
+                return *logger;
+    return Log();
+}
+
 void SetLogSinks(std::string name, std::vector<spdlog::sink_ptr> sinks, spdlog::level::level_enum level,
                  spdlog::level::level_enum flush_on)
 {
     if (sinks.empty())
     {
         current.store(nullptr, std::memory_order_release);
+        for (auto &fact : current_facts)
+            fact.store(nullptr, std::memory_order_release);
         return;
     }
-    auto logger = Make(std::move(name), std::move(sinks), level, flush_on);
     std::lock_guard lock(kept_mutex);
+    for (size_t i = 0; i < facts::kKinds.size(); ++i)
+    {
+        auto fact = Make(std::string(facts::kKinds[i].logger), sinks, level, flush_on);
+        kept.push_back(fact);
+        current_facts[i].store(fact.get(), std::memory_order_release);
+    }
+    auto logger = Make(std::move(name), std::move(sinks), level, flush_on);
     kept.push_back(logger);
     current.store(logger.get(), std::memory_order_release);
 }
@@ -118,7 +137,7 @@ void SetDetailedDiagnostics(bool on)
 {
     const bool first = !std::exchange(detailed_set, true);
     if (detailed.exchange(on, std::memory_order_relaxed) != on || first)
-        Log().info("diagnostics: detailed {}", on ? "on" : "off");
+        render::Log(facts::kDiagnostics).info("diagnostics: detailed {}", on ? "on" : "off");
 }
 
 bool DetailedDiagnostics()

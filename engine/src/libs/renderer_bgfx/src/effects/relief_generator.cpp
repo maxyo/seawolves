@@ -878,7 +878,8 @@ void ReliefGenerator::finish(const PendingFinalize &pending, const relief::Final
         }
         else
         {
-            render::Log().error("effects upscale: ×2 of {} not made ({})", entry->name, result.failure);
+            render::Log(storm::facts::kUpscale)
+                .error("effects upscale: ×2 of {} not made ({})", entry->name, result.failure);
             entry->state = UpscaleEntry::Failed;
         }
         return;

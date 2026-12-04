@@ -84,6 +84,10 @@ spdlog::logger &Log()
     static spdlog::logger quiet("check"); // no sinks: the lines are not looked at here
     return quiet;
 }
+spdlog::logger &Log(const facts::Kind &)
+{
+    return Log();
+}
 } // namespace storm::render
 namespace storm::effects
 {

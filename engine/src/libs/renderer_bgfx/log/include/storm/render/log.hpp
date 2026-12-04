@@ -8,14 +8,18 @@
 
 #include <spdlog/logger.h>
 
+#include "diagnostic_facts.hpp"
+
 namespace storm::render
 {
 // The renderer's log (shim, effects, fx, textures): spdlog, the level is the call (Log().error(...)). In the log
 // files and on stderr every line reads "[storm-bgfx] <text>", an error "[storm-bgfx] ERROR: <text>", a warning
-// "[storm-bgfx] WARNING: <text>": the scene sweep and the diagnostics digest look for these marks. On Android every
-// line also goes to logcat under the tag storm-bgfx as "<text>" / "ERROR: <text>" (the diagnostics report's renderer
-// facts). Until SetLogSinks the lines go to stderr. Any thread may log.
+// "[storm-bgfx] WARNING: <text>": the scene sweep looks for these marks. On Android every line also goes to logcat
+// under the tag storm-bgfx as "<text>" / "ERROR: <text>". Until SetLogSinks the lines go to stderr. Any thread may log.
 spdlog::logger &Log();
+// The renderer's line of a fact (diagnostic_facts.hpp): marked and tagged as every renderer line, recorded as `kind`
+// once SetLogSinks gave the engine's sinks.
+spdlog::logger &Log(const facts::Kind &kind);
 
 // From now on the lines go to `sinks` (besides logcat) from `level` up, under the logger name `name`, flushed at once
 // from `flush_on` up (the engine: its system log's files, logging.hpp fileSinks). Empty `sinks`: stderr again.

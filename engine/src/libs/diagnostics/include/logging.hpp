@@ -32,6 +32,9 @@ std::vector<spdlog::sink_ptr> fileSinks(const std::string &name);
 // Android, logging.cpp).
 inline constexpr std::chrono::seconds kFlushPeriod{2};
 
+// The loggers of the facts (diagnostic_facts.hpp) with the system log's sinks: called once the system log is open.
+void registerFactLoggers();
+
 // Flushes every logger every kFlushPeriod from spdlog's own thread: a hung game thread keeps its last lines.
 void startPeriodicFlush();
 } // namespace storm::logging

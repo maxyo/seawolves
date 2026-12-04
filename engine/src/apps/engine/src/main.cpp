@@ -1,4 +1,5 @@
 #include "storm/render/pipelines.hpp"
+#include "diagnostic_facts.hpp"
 #include "storm/render/loading_schedule.hpp"
 #include <chrono>
 #include <exception>
@@ -429,15 +430,14 @@ bool StartLogs()
         const auto logs = fs::GetLogsPath();
         const auto &[uncleanEnd, logFailures] = storm::logging::previousSession();
         spdlog::set_default_logger(storm::logging::getOrCreateLogger(defaultLoggerName));
+        storm::logging::registerFactLoggers();
         storm::logging::startPeriodicFlush();
-        // The diagnostics export labels each session's logs with this line's time and pid (app DiagnosticsReport).
-        spdlog::info("Logging system initialized. Running on {}, pid {}", storm::kBuildWatermark,
+        storm::facts::Log(storm::facts::kSession).info("Logging system initialized. Running on {}, pid {}", storm::kBuildWatermark,
                      spdlog::details::os::pid());
         for (const auto &failure : logFailures)
             spdlog::error("Previous session logs: {}", failure);
-        // The export shows this line with the session it is about (app DiagnosticsReport).
         if (!uncleanEnd.empty())
-            spdlog::error("Previous session ended without a clean exit: {}", uncleanEnd);
+            storm::facts::Log(storm::facts::kUncleanEnd).error("Previous session ended without a clean exit: {}", uncleanEnd);
         auto *marker = new storm::logging::SessionMarker(logs, storm::logging::logTime(std::time(nullptr)),
                                                          static_cast<long>(spdlog::details::os::pid()));
         SessionMarkerResult(marker->Start(std::time(nullptr)));
@@ -744,16 +744,18 @@ void StartStallWatchdog(storm::diagnostics::StallWatchdog &watchdog, double seco
 #endif
     if (seconds > 0.0)
     {
-        spdlog::info("stall watchdog: on, reports after {:.1f} s without progress of the game or the render thread", seconds);
+        storm::facts::Log(storm::facts::kStallWatchdog).info("stall watchdog: on, reports after {:.1f} s without progress of the game or the render thread", seconds);
         watchdog.Start();
     }
     else
-        spdlog::warn("stall watchdog: off (engine.ini stall_watchdog_seconds = 0): a hang leaves no report");
+        storm::facts::Log(storm::facts::kStallWatchdog).warn("stall watchdog: off (engine.ini stall_watchdog_seconds = 0): a hang leaves no report");
 }
 
 void LogStall(storm::diagnostics::StallWatchdog::Level level, const std::string &line)
 {
-    spdlog::log(level == storm::diagnostics::StallWatchdog::Level::Error ? spdlog::level::err : spdlog::level::warn, "{}", line);
+    storm::facts::Log(storm::facts::kStallWatchdog)
+        .log(level == storm::diagnostics::StallWatchdog::Level::Error ? spdlog::level::err : spdlog::level::warn, "{}",
+             line);
 }
 
 // What one iteration of the main loop works with.

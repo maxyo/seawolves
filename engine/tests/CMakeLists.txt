@@ -291,7 +291,7 @@ storm_host_check(log_rotation INCLUDES ${src}/libs/diagnostics/include ${src}/li
 storm_host_check(logging SOURCES check.cpp ${src}/libs/diagnostics/src/logging.cpp
         ${src}/libs/diagnostics/src/spdlog_sinks/syncable_sink.cpp
     INCLUDES ${src}/libs/diagnostics/include ${src}/libs/diagnostics/src ${util_include} ${STORM_TEST_SDL_INCLUDE}
-             ${fmt_headers}
+             ${fmt_headers} ${storm_json_SOURCE_DIR}/include
     DEFINES FMT_HEADER_ONLY SPDLOG_FMT_EXTERNAL OPTIONS ${asan_strict} -pthread CATCH2)
 storm_host_check(message_diagnostics SOURCES ${src}/libs/core/src/message.cpp check.cpp
     INCLUDES ${glm_headers} ${src}/libs/core/include ${util_include}

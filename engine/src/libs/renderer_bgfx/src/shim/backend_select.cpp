@@ -251,30 +251,34 @@ VulkanStartGuard::VulkanStartGuard(std::filesystem::path directory, const Vulkan
 {
     if (!guard_.enabled())
     {
-        render::Log().info(
-            "render backend: no cache directory configured: a Vulkan start that kills the process is not remembered");
+        render::Log(storm::facts::kRenderBackend)
+            .info("render backend: no cache directory configured: a Vulkan start that kills the process is not "
+                  "remembered");
         return;
     }
     // The system's word on how the previous process ended (the app writes previous-exit.txt into the cache root, the
     // state directory's parent): a marker left by a process the system killed for memory or stopped is not a crash.
     if (const fx::GpuCrashGuard::Record left = guard_.take_leftover(fx::PreviousExit(directory.parent_path()));
         !left.empty() && !left.counted)
-        render::Log().info("render backend: the previous Vulkan start on {} had not presented its first frames when "
-                           "the process ended, but {}: Vulkan stays possible",
-                           left.what, left.why);
+        render::Log(storm::facts::kRenderBackend)
+            .info("render backend: the previous Vulkan start on {} had not presented its first frames when "
+                  "the process ended, but {}: Vulkan stays possible",
+                  left.what, left.why);
     else if (!left.empty())
-        render::Log().error(
-            "render backend: the previous Vulkan start never presented its first frames: the process died in it on {}",
-            left.what);
+        render::Log(storm::facts::kRenderBackend)
+            .error("render backend: the previous Vulkan start never presented its first frames: the process died in it "
+                   "on {}",
+                   left.what);
     const fx::GpuCrashGuard::Record record = guard_.crashed();
     if (record.empty())
         return;
     if (record.what != key_)
     {
         // Another device or driver since: its failure says nothing about this one.
-        render::Log().info(
-            "render backend: the Vulkan failure recorded on {} is for another driver; Vulkan is tried again on {}",
-            record.what, key_);
+        render::Log(storm::facts::kRenderBackend)
+            .info(
+                "render backend: the Vulkan failure recorded on {} is for another driver; Vulkan is tried again on {}",
+                record.what, key_);
         guard_.forget();
         return;
     }

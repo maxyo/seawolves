@@ -90,19 +90,21 @@ bool Upscales::resolve()
         // The storage limit (kUpscaleCacheBytes): the least recently used go first. Off the main thread.
         texture::Service::instance().post([directory = directory_] {
             const uint64_t bytes = texture::evict_cache(directory, fx::kUpscaleCacheBytes, fx::kUpscaleExtension);
-            render::Log().info("effects upscale: the upscale directory holds {:.1f} MB (limit {:.0f} MB)",
-                               static_cast<double>(bytes) / 1048576.0,
-                               static_cast<double>(fx::kUpscaleCacheBytes) / 1048576.0);
+            render::Log(storm::facts::kUpscale)
+                .info("effects upscale: the upscale directory holds {:.1f} MB (limit {:.0f} MB)",
+                      static_cast<double>(bytes) / 1048576.0, static_cast<double>(fx::kUpscaleCacheBytes) / 1048576.0);
         });
         if (!supported_)
-            render::Log().error("effects upscale: unavailable (the GPU has neither ETC2 nor BC textures): every "
-                                "texture draws at its own size");
+            render::Log(storm::facts::kUpscale)
+                .error("effects upscale: unavailable (the GPU has neither ETC2 nor BC textures): every "
+                       "texture draws at its own size");
         else
-            render::Log().info(
-                "effects upscale: budget {:.0f} MB ({:.0f} MB RAM: RAM / 32, 64..384 MB, unless fx_upscale_budget), "
-                "{}, GPU textures up to {} px, ×2 within {:.0f} m (kept until {:.0f} m), directory {}",
-                static_cast<double>(budget_) / 1048576.0, static_cast<double>(ram) / 1048576.0,
-                bc_ ? "BC1/BC3" : "ETC2", max_size_, fx::kUpscaleNear, fx::kUpscaleFar, directory_.string());
+            render::Log(storm::facts::kUpscale)
+                .info("effects upscale: budget {:.0f} MB ({:.0f} MB RAM: RAM / 32, 64..384 MB, unless "
+                      "fx_upscale_budget), "
+                      "{}, GPU textures up to {} px, ×2 within {:.0f} m (kept until {:.0f} m), directory {}",
+                      static_cast<double>(budget_) / 1048576.0, static_cast<double>(ram) / 1048576.0,
+                      bc_ ? "BC1/BC3" : "ETC2", max_size_, fx::kUpscaleNear, fx::kUpscaleFar, directory_.string());
     }
     return true;
 }
@@ -117,8 +119,9 @@ void Upscales::configure(bool enabled, uint16_t budget_mb)
         // Zero restores the RAM policy too, without requiring an off/on cycle or renderer restart.
         budget_ = budget_mb ? static_cast<uint64_t>(budget_mb) << 20
                             : fx::UpscaleBudgetBytes(storm::platform::system::PhysicalMemoryBytes());
-        render::Log().info("effects upscale: budget {:.0f} MB ({})", static_cast<double>(budget_) / 1048576.0,
-                           budget_mb ? "fx_upscale_budget" : "device RAM policy");
+        render::Log(storm::facts::kUpscale)
+            .info("effects upscale: budget {:.0f} MB ({})", static_cast<double>(budget_) / 1048576.0,
+                  budget_mb ? "fx_upscale_budget" : "device RAM policy");
     }
     if (!resolve())
         return; // applied when the directory is known (the first texture)
@@ -127,7 +130,7 @@ void Upscales::configure(bool enabled, uint16_t budget_mb)
     if (enabled == enabled_)
         return;
     enabled_ = enabled;
-    render::Log().info("effects upscale: {}", enabled ? "on" : "off: every ×2 released");
+    render::Log(storm::facts::kUpscale).info("effects upscale: {}", enabled ? "on" : "off: every ×2 released");
     planned_ = false;
     frames_since_on_ = 0;
     next_plan_ = Clock::now() + kPlanPeriod; // the draws report their distances first
@@ -167,8 +170,9 @@ void Upscales::on_texture_loaded(shim::TexStore &store, const std::string &name,
         if (!configured_)
         {
             if (render::Once(directory_reported_))
-                render::Log().error("effects upscale: a texture loaded before the upscale directory "
-                                    "(render::ConfigureRelief) or the renderer: no ×2 for it");
+                render::Log(storm::facts::kUpscale)
+                    .error("effects upscale: a texture loaded before the upscale directory "
+                           "(render::ConfigureRelief) or the renderer: no ×2 for it");
             return;
         }
     }
@@ -196,9 +200,9 @@ void Upscales::on_texture_loaded(shim::TexStore &store, const std::string &name,
     if (std::max(store.width, store.height) * 2 > max_size_)
     {
         if (render::Once(size_reported_))
-            render::Log().info(
-                "effects upscale: {} ({}x{}) and textures like it get no ×2: larger than the GPU's {} px", name,
-                store.width, store.height, max_size_);
+            render::Log(storm::facts::kUpscale)
+                .info("effects upscale: {} ({}x{}) and textures like it get no ×2: larger than the GPU's {} px", name,
+                      store.width, store.height, max_size_);
         return;
     }
     auto entry = std::make_shared<UpscaleEntry>();
@@ -281,7 +285,8 @@ void Upscales::look_up(const std::shared_ptr<UpscaleEntry> &entry, bool read)
                         return;
                     }
                     if (!error.empty())
-                        render::Log().error("effects upscale: {}: {} (made again)", entry->name, error);
+                        render::Log(storm::facts::kUpscale)
+                            .error("effects upscale: {}: {} (made again)", entry->name, error);
                     entry->state = UpscaleEntry::Missing;
                     return;
                 }
@@ -319,8 +324,9 @@ void Upscales::end_frame(LoadingUploadScope scope)
         if (!bgfx::isValid(handle) || info.width != entry->width * 2 || info.height != entry->height * 2)
         {
             // A ×2 of another size: the game file is not the texture loaded (a smaller top level, texture_degradation).
-            render::Log().error("effects upscale: {}: its ×2 is {}x{}, the texture {}x{}: drawn at its own size",
-                                entry->name, info.width, info.height, entry->width, entry->height);
+            render::Log(storm::facts::kUpscale)
+                .error("effects upscale: {}: its ×2 is {}x{}, the texture {}x{}: drawn at its own size", entry->name,
+                       info.width, info.height, entry->width, entry->height);
             if (bgfx::isValid(handle))
                 bgfx::destroy(handle);
             entry->state = UpscaleEntry::Failed;
@@ -356,12 +362,12 @@ void Upscales::end_frame(LoadingUploadScope scope)
         {
             logged_ = s;
             next_log_ = now + render::kSummaryPeriod;
-            render::Log().info("effects upscale: {} textures at ×2 ({:.1f} MB of the {:.0f} MB budget); {} being "
-                               "looked up/read, {} read awaiting upload, {} queued for generation, {} not made yet, {} "
-                               "unusable (logged); {} loaded textures with a ×2 target",
-                               s.resident, static_cast<double>(s.bytes) / 1048576.0,
-                               static_cast<double>(s.budget) / 1048576.0, s.reading, s.upload_pending, s.waiting,
-                               s.missing, s.failed, s.entries);
+            render::Log(storm::facts::kUpscale)
+                .info("effects upscale: {} textures at ×2 ({:.1f} MB of the {:.0f} MB budget); {} being "
+                      "looked up/read, {} read awaiting upload, {} queued for generation, {} not made yet, {} "
+                      "unusable (logged); {} loaded textures with a ×2 target",
+                      s.resident, static_cast<double>(s.bytes) / 1048576.0, static_cast<double>(s.budget) / 1048576.0,
+                      s.reading, s.upload_pending, s.waiting, s.missing, s.failed, s.entries);
         }
     }
 }
@@ -414,8 +420,9 @@ void Upscales::plan()
             if (!ReliefGenerator::instance().request_upscale(alive[i]))
                 entry.state = UpscaleEntry::Missing; // its queue is full: the next plan asks again
             else if (render::DetailedDiagnostics())
-                render::Log().info("effects upscale: {} ({}, {}x{}): no ×2 {:016x} yet: requested", entry.name,
-                                   fx::UpscaleTargetName(entry.target), entry.width, entry.height, entry.key);
+                render::Log(storm::facts::kUpscale)
+                    .info("effects upscale: {} ({}, {}x{}): no ×2 {:016x} yet: requested", entry.name,
+                          fx::UpscaleTargetName(entry.target), entry.width, entry.height, entry.key);
         }
     }
     limited_ = plan.limited;
@@ -423,12 +430,14 @@ void Upscales::plan()
     if (plan.limited != logged_limited_)
     {
         if (plan.limited > 0)
-            render::Log().info("effects upscale: budget: {} textures within {:.0f} m stay at their own size (the "
-                               "nearest at {:.1f} m): the {:.0f} MB budget holds {:.1f} MB of ×2",
-                               plan.limited, fx::kUpscaleNear, plan.nearest_limited,
-                               static_cast<double>(budget_) / 1048576.0, static_cast<double>(plan.bytes) / 1048576.0);
+            render::Log(storm::facts::kUpscale)
+                .info("effects upscale: budget: {} textures within {:.0f} m stay at their own size (the "
+                      "nearest at {:.1f} m): the {:.0f} MB budget holds {:.1f} MB of ×2",
+                      plan.limited, fx::kUpscaleNear, plan.nearest_limited, static_cast<double>(budget_) / 1048576.0,
+                      static_cast<double>(plan.bytes) / 1048576.0);
         else if (logged_limited_ > 0)
-            render::Log().info("effects upscale: budget: every texture within {:.0f} m fits again", fx::kUpscaleNear);
+            render::Log(storm::facts::kUpscale)
+                .info("effects upscale: budget: every texture within {:.0f} m fits again", fx::kUpscaleNear);
         logged_limited_ = plan.limited;
     }
 }

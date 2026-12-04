@@ -41,7 +41,7 @@ ThermalSensor &device_sensor()
     static void *const library = [] {
         void *handle = dlopen("libandroid.so", RTLD_NOW);
         if (!handle)
-            render::Log().error("effects: thermal load sensing: libandroid.so did not load");
+            render::Log(storm::facts::kThermalLoad).error("effects: thermal load sensing: libandroid.so did not load");
         return handle;
     }();
     static ThermalSensor sensor(android_get_device_api_level(),
@@ -56,21 +56,23 @@ ThermalSensor::ThermalSensor(int level, const std::function<void *(const char *)
     {
         const auto resolution = resolve_thermal_api(level, lookup);
         if (!resolution.error.empty())
-            render::Log().error("effects: thermal load sensing: {}", resolution.error);
+            render::Log(storm::facts::kThermalLoad).error("effects: thermal load sensing: {}", resolution.error);
         if (!resolution.available)
         {
-            render::Log().error("effects: thermal load sensing: no thermal signal on Android API {} (AThermal needs "
-                                "API 30): the background work never yields to heat on this device",
-                                level);
+            render::Log(storm::facts::kThermalLoad)
+                .error("effects: thermal load sensing: no thermal signal on Android API {} (AThermal needs "
+                       "API 30): the background work never yields to heat on this device",
+                       level);
             return;
         }
         api_ = resolution.api;
         manager_ = api_.acquire();
         if (!manager_)
         {
-            render::Log().error("effects: thermal load sensing: AThermal_acquireManager returned null on Android API "
-                                "{}: no thermal signal, the background work never yields to heat",
-                                level);
+            render::Log(storm::facts::kThermalLoad)
+                .error("effects: thermal load sensing: AThermal_acquireManager returned null on Android API "
+                       "{}: no thermal signal, the background work never yields to heat",
+                       level);
             return;
         }
         std::string thresholds = "none (API 35 has them)";
@@ -100,16 +102,18 @@ ThermalSensor::ThermalSensor(int level, const std::function<void *(const char *)
                 delete[] list; // from API 36 the caller owns the array (android/thermal.h)
         }
         if (!api_.headroom)
-            render::Log().error("effects: thermal load sensing: no headroom on Android API {} (API 31 has it): the "
-                                "status alone decides, and some devices keep it NONE while they heat",
-                                level);
-        render::Log().info(
-            "effects: thermal load sensing: AThermal status{} (API {}); device headroom thresholds: {}; one thread "
-            "from headroom {:.2f} ({}), waiting from {:.2f} ({}) or after {} s warm, normal again below {:.2f}",
-            api_.headroom ? " and headroom now and in 10 s" : "", level, thresholds, levels_.warm,
-            levels_.device_light ? "the device's light" : "default", levels_.stop,
-            levels_.device_moderate ? "the device's moderate" : "ADPF heuristic", kSustainedWarmMilliseconds / 1000,
-            levels_.cool);
+            render::Log(storm::facts::kThermalLoad)
+                .error("effects: thermal load sensing: no headroom on Android API {} (API 31 has it): the "
+                       "status alone decides, and some devices keep it NONE while they heat",
+                       level);
+        render::Log(storm::facts::kThermalLoad)
+            .info(
+                "effects: thermal load sensing: AThermal status{} (API {}); device headroom thresholds: {}; one thread "
+                "from headroom {:.2f} ({}), waiting from {:.2f} ({}) or after {} s warm, normal again below {:.2f}",
+                api_.headroom ? " and headroom now and in 10 s" : "", level, thresholds, levels_.warm,
+                levels_.device_light ? "the device's light" : "default", levels_.stop,
+                levels_.device_moderate ? "the device's moderate" : "ADPF heuristic", kSustainedWarmMilliseconds / 1000,
+                levels_.cool);
     }
     state_ = ThermalState(levels_);
 }
@@ -139,11 +143,12 @@ ThermalLoad ThermalSensor::sample(int64_t now)
             {
                 ++unavailable_;
                 if (render::Once(said_unavailable_))
-                    render::Log().error(
-                        "effects: thermal load sensing: AThermal_getThermalHeadroom returned {:.2f} (read {}): {}",
-                        sample, reads_,
-                        had_headroom_ ? "a reading is kept for 25 s, then the status alone decides"
-                                      : "the device may not support it; the status alone decides");
+                    render::Log(storm::facts::kThermalLoad)
+                        .error(
+                            "effects: thermal load sensing: AThermal_getThermalHeadroom returned {:.2f} (read {}): {}",
+                            sample, reads_,
+                            had_headroom_ ? "a reading is kept for 25 s, then the status alone decides"
+                                          : "the device may not support it; the status alone decides");
             }
             had_headroom_ = had_headroom_ || std::isfinite(sample);
         }
@@ -156,8 +161,9 @@ ThermalLoad ThermalSensor::sample(int64_t now)
                  thermal_status_name(status), static_cast<double>(input.headroom_now),
                  static_cast<double>(input.headroom_forecast), kHeadroomForecastSeconds, reads_, unavailable_, battery);
         if (changed || status != last_status_)
-            render::Log().info("effects: thermal load {} ({}): {}; status {}", thermal_load_name(state_.load()),
-                               state_.reason(), background_policy(state_.load()), reading);
+            render::Log(storm::facts::kThermalLoad)
+                .info("effects: thermal load {} ({}): {}; status {}", thermal_load_name(state_.load()), state_.reason(),
+                      background_policy(state_.load()), reading);
         last_status_ = status;
         load_ = state_.load();
         std::lock_guard text(text_mutex_);
@@ -207,16 +213,19 @@ void battery_temperature(int tenths_celsius)
     // thermal lines (thermal_text), a missing one as an error.
     const int was = g_battery.exchange(tenths_celsius);
     if (tenths_celsius == kNoBatteryTemperature && was != kNoBatteryTemperature)
-        render::Log().error("effects: thermal load sensing: the battery broadcast has no temperature");
+        render::Log(storm::facts::kThermalLoad)
+            .error("effects: thermal load sensing: the battery broadcast has no temperature");
 }
 
 void hold_background_work(const char *why)
 {
     const char *was = g_hold.exchange(why);
     if (why && !was)
-        render::Log().info("effects: background work (relief generation, ray bakes) held: {}", why);
+        render::Log(storm::facts::kBackgroundWork)
+            .info("effects: background work (relief generation, ray bakes) held: {}", why);
     else if (!why && was)
-        render::Log().info("effects: background work (relief generation, ray bakes) released (was held: {})", was);
+        render::Log(storm::facts::kBackgroundWork)
+            .info("effects: background work (relief generation, ray bakes) released (was held: {})", was);
 }
 
 void background_play(bool playing)

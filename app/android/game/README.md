@@ -63,11 +63,13 @@ its screen, drops it).
 ## The diagnostics report (`DiagnosticsReport`, `DiagnosticsExport`)
 
 «Поделиться отчётом» writes one text file: build, game, device, GPU (an EGL probe), graphics settings; the
-renderer facts the engine logged (backend and why, caps, effects support); the system's exit history of the app's
-processes (reason, status, importance, pss/rss, description; an ANR's trace head; for a native crash a line that
-the system's trace is not included); the tails of the engine's log files of the latest game process and the ones
-before it, each labelled with its start, pid and how it ended, preceded by a digest of the rest (periodic
-summaries, stall reports, errors) when a file is longer than its tail; and the app's own logcat lines.
+renderer facts the engine recorded (device and caps, backend and why, effects support and preset, frame pacing); the
+system's exit history of the app's processes (reason, status, importance, pss/rss, description; an ANR's trace head;
+for a native crash a line that the system's trace is not included); for the latest game process and the ones before
+it, labelled with its start, pid and how it ended, the engine's facts of that session (`facts.log`: one JSON record a
+line with its kind, group and level, engine `diagnostic_facts.hpp`; periodic summaries thinned evenly within a budget,
+errors repeated word for word folded) and the tails of its log files; and the app's own logcat lines. The report
+reads kinds and levels, never the wording of a log line.
 
 «Подробная диагностика» on the About screen (off by default; `diagnostics_detailed` in the settings file) turns on the engine's costly diagnostics for a report (engine
 renderer_bgfx/README.md, «Diagnostics»); the report's Build section says whether it is on.

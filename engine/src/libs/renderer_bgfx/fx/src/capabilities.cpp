@@ -21,7 +21,8 @@ Support DetectSupport(const RendererFacts &renderer)
     support.anisotropy = renderer.anisotropy;
     support.scene_depth = renderer.scene_depth;
     support.msaa_depth = renderer.scene_depth && renderer.msaa_depth;
-    render::Log().info("fx: {}: {}", bgfx::getRendererName(bgfx::getCaps()->rendererType), support.Describe());
+    render::Log(storm::facts::kEffectsSupport)
+        .info("fx: {}: {}", bgfx::getRendererName(bgfx::getCaps()->rendererType), support.Describe());
     return support;
 }
 

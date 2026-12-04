@@ -1,10 +1,13 @@
 // Host check of the engine's loggers (src/libs/diagnostics/src/logging.cpp): every logger's errors also land in
 // error.log, with the logger that wrote them; lines below error stay in their own log; a warning is on disk at once;
+// facts.log holds each fact's line and every logger's warnings and errors as the records the app's report reads;
 // and the periodic flush puts the lines of a producer that stops (a hung game thread) on disk by spdlog's flush thread
 // alone. That wait is on the file, not on a clock (kFlushPeriod is the production constant handed to
 // spdlog::flush_every): a flusher that never runs hangs here and run.py's deadlock guard reports it.
+#include "diagnostic_facts.hpp"
 #include "logging.hpp"
 
+#include <nlohmann/json.hpp>
 #include <spdlog/spdlog.h>
 
 #include <chrono>
@@ -15,6 +18,7 @@
 #include <fstream>
 #include <iterator>
 #include <string>
+#include <vector>
 
 #include <catch2/catch.hpp>
 
@@ -75,6 +79,39 @@ TEST_CASE("logging")
     REQUIRE(count(errorLog, "script error line") == 1);                          // error.log keeps its own lines once
     REQUIRE((errorLog.find("info line") == std::string::npos &&
              errorLog.find("warning line") == std::string::npos)); // lines below error stay in their own log
+
+    // The facts: a fact's every line under its kind and group, other loggers' warnings and errors, nothing else; each
+    // record one JSON object with the fields the app's DiagnosticsReport reads.
+    storm::logging::registerFactLoggers();
+    storm::facts::Log(storm::facts::kFrameWork).info("frame work fact");
+    storm::facts::Log(storm::facts::kSession).info("session fact");
+    spdlog::apply_all([](const std::shared_ptr<spdlog::logger> &logger) { logger->flush(); });
+    std::vector<nlohmann::json> records;
+    {
+        std::ifstream in(logs + "facts.log");
+        for (std::string line; std::getline(in, line);)
+            records.push_back(nlohmann::json::parse(line));
+    }
+    const auto find = [&records](const std::string &text) -> const nlohmann::json * {
+        for (const auto &record : records)
+            if (record.at("text") == text)
+                return &record;
+        return nullptr;
+    };
+    for (const auto &record : records)
+        for (const char *field : {"time", "pid", "logger", "group", "level", "text"})
+            REQUIRE(record.contains(field));
+    const auto *work = find("frame work fact"), *session = find("session fact"), *error = find("system error line"),
+               *warning = find("compile warning line");
+    REQUIRE((work && work->at("logger") == "fact.frame_work" && work->at("group") == "periodic" &&
+             work->at("level") == "info"));
+    REQUIRE((session && session->at("group") == "event"));
+    REQUIRE(
+        (error && error->at("logger") == "system" && error->at("group") == "event" && error->at("level") == "error"));
+    REQUIRE((warning && warning->at("level") == "warning"));
+    REQUIRE((!find("system info line") && !find("script error line"))); // other loggers' lines below warn stay out;
+                                                                        // error.log's own lines are no fact
+    REQUIRE(count(read(logs + "system.log"), "frame work fact") == 1);  // a fact is a log line too
 
     // A warning reaches the file at once, with the lines logged before it (no flush call, no periodic flush yet).
     auto warned = getOrCreateLogger("warned");
