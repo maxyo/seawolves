@@ -156,7 +156,7 @@ prints the current one.
 | `render_scale` | the 3D scene's size, % of the window's height (FSR 1 upscale below 100) | 100 | at once |
 | `full_screen` | 0 a window, 1 full screen | 1 | next start |
 | `vsync` | 0 off, 1 in step with the display | 1 | at once |
-| `anti_aliasing` | 0 off, 1 SMAA, 2 MSAA 2x, 3 MSAA 4x (MSAA with alpha to coverage for leaves and rigging) | 3 | at once |
+| `anti_aliasing` | 0 off, 1 SMAA, 2 MSAA 2x, 3 MSAA 4x (MSAA with alpha to coverage for leaves and rigging), 4 temporal (Arm ASR; needs compute shaders, else the renderer turns it off and says so) | 3 | at once |
 | `anisotropic_filtering` | 1 off, 2, 4, 8, 16: anisotropic filtering of the world's textures | 16 | at once |
 | `texture_quality` | 0 low, 1 medium, 2 high: the textures from their second mip, their first, their full size | 2 | next start |
 | `sun_shadows` | 0 off, 1 low, 2 soft | 2 | at once |
