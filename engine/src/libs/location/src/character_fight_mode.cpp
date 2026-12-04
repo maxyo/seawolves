@@ -342,7 +342,7 @@ void Character::MusketTo(bool hand)
     core.Send_Message(blade, "l", hand ? MSG_MUSKET_HAND : MSG_MUSKET_BELT);
 }
 
-// The default actions with or without the musket tag; the scripts set theirs on Event_SetAnimations.
+// The fight clips in the form of the new mode (actionInMode); the scripts hear of it with Event_SetAnimations.
 void Character::RebuildActions(bool musket, bool replay)
 {
     musketActions = musket;

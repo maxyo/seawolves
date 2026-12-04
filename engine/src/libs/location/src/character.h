@@ -55,6 +55,8 @@ class Character : public Entity
         ~ActionCharacter();
         void SetName(const char *_name);
         void ChangeName(const char *_name);
+        // A clip the musket has its own of: the name in the form the fight mode plays (fight_mode.hpp actionInMode)
+        void ChangeName(const char *_name, bool musket);
 
         char *name;   // Action name
         float tblend; // Blending start time
@@ -218,7 +220,7 @@ class Character : public Entity
 
     void SetSignModel();
     void SetSignTechnique();
-    void ReadFightActions(ATTRIBUTES *at, ActionCharacter actions[4], int32_t &counter);
+    void ReadFightActions(ATTRIBUTES *at, ActionCharacter actions[4], int32_t &counter, bool musketClips);
     void ReadBlockBreaks(ATTRIBUTES *actions);
     // The clip of a broken block of variant `kind` (BlockBreak), each variant's clips in turn without repeats
     const ActionCharacter &BlockBreakClip(int32_t kind);

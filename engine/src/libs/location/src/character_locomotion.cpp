@@ -30,10 +30,10 @@ void Character::ReadDirectionalActions(ATTRIBUTES *actions)
     const auto read = [actions](ActionMove &am, const std::string &attribute) {
         am.SetName(actions->GetAttribute(attribute.c_str()));
     };
-    // In musket mode the fight rows take the musket's clips: the scripts name them without the tag.
+    // The fight rows follow the fight mode (actionInMode)
     const auto readFight = [this, actions](ActionMove &am, const std::string &attribute) {
         const char *name = actions->GetAttribute(attribute.c_str());
-        am.SetName(name && musketActions ? (std::string(name) + std::string(kMusketTag)).c_str() : name);
+        am.SetName(name ? actionInMode(name, musketActions).c_str() : nullptr);
     };
     for (size_t g = 0; g < kGaits; g++)
         for (size_t d = 0; d < kMoveDirs; d++)
@@ -53,9 +53,12 @@ void Character::ReadDirectionalActions(ATTRIBUTES *actions)
             read(t.stairs[0][d][u], stairsAttribute(false, d, u == 0));
             readFight(t.stairs[1][d][u], stairsAttribute(true, d, u == 0));
         }
-    for (size_t axe = 0; axe < 2; axe++)
-        for (size_t d = 0; d < kMoveDirs; d++)
-            readFight(t.block[axe][d], blockAttribute(axe != 0, static_cast<MoveDir>(d + 1)));
+    // The axe's block has no musket clips
+    for (size_t d = 0; d < kMoveDirs; d++)
+    {
+        readFight(t.block[0][d], blockAttribute(false, static_cast<MoveDir>(d + 1)));
+        read(t.block[1][d], blockAttribute(true, static_cast<MoveDir>(d + 1)));
+    }
 }
 
 void Character::UpdateDirectionalData(Animation *a)

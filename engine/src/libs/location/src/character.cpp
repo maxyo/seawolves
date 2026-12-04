@@ -137,6 +137,13 @@ void Character::ActionCharacter::ChangeName(const char *_name)
     SetName(_name);
 }
 
+void Character::ActionCharacter::ChangeName(const char *_name, bool musket)
+{
+    if (!_name)
+        return;
+    SetName(storm::location::actionInMode(_name, musket).c_str());
+}
+
 Character::ActionCharacter::~ActionCharacter()
 {
     if (name)
@@ -996,24 +1003,25 @@ uint32_t Character::AttributeChanged(ATTRIBUTES *apnt)
         }
         // Reading actions in battle mode
         // Moving
-        fightwalk.ChangeName(apnt->GetAttribute("fightwalk"));
-        fightbackwalk.ChangeName(apnt->GetAttribute("fightbackwalk"));
-        fightrun.ChangeName(apnt->GetAttribute("fightrun"));
-        fightbackrun.ChangeName(apnt->GetAttribute("fightbackrun"));
+        fightwalk.ChangeName(apnt->GetAttribute("fightwalk"), musketActions);
+        fightbackwalk.ChangeName(apnt->GetAttribute("fightbackwalk"), musketActions);
+        fightrun.ChangeName(apnt->GetAttribute("fightrun"), musketActions);
+        fightbackrun.ChangeName(apnt->GetAttribute("fightbackrun"), musketActions);
         // Direct attacks
-        ReadFightActions(apnt->FindAClass(apnt, "attack_fast"), attackFast, numAttackFast);
-        ReadFightActions(apnt->FindAClass(apnt, "attack_force"), attackForce, numAttackForce);
-        ReadFightActions(apnt->FindAClass(apnt, "attack_round"), attackRound, numAttackRound);
-        ReadFightActions(apnt->FindAClass(apnt, "attack_break"), attackBreak, numAttackBreak);
+        ReadFightActions(apnt->FindAClass(apnt, "attack_fast"), attackFast, numAttackFast, true);
+        ReadFightActions(apnt->FindAClass(apnt, "attack_force"), attackForce, numAttackForce, true);
+        ReadFightActions(apnt->FindAClass(apnt, "attack_round"), attackRound, numAttackRound, true);
+        ReadFightActions(apnt->FindAClass(apnt, "attack_break"), attackBreak, numAttackBreak, true);
         int32_t fnt1, fnt2;
-        ReadFightActions(apnt->FindAClass(apnt, "attack_feint"), attackFeint, fnt1);
-        ReadFightActions(apnt->FindAClass(apnt, "attack_feintc"), attackFeintC, fnt2);
+        ReadFightActions(apnt->FindAClass(apnt, "attack_feint"), attackFeint, fnt1, true);
+        ReadFightActions(apnt->FindAClass(apnt, "attack_feintc"), attackFeintC, fnt2, true);
         numAttackFeint = std::min(fnt1, fnt2);
-        ReadFightActions(apnt->FindAClass(apnt, "attack_block_bypass"), attackBlockBypass, numAttackBlockBypass);
-        ReadFightActions(apnt->FindAClass(apnt, "attack_power_break"), attackPowerBreak, numAttackPowerBreak);
-        ReadFightActions(apnt->FindAClass(apnt, "attack_power_round"), attackPowerRound, numAttackPowerRound);
-        ReadFightActions(apnt->FindAClass(apnt, "hit_attack"), hit, numHits);
-        ReadFightActions(apnt->FindAClass(apnt, "parry"), parry, numParry);
+        // The musket has no clips of its own for these
+        ReadFightActions(apnt->FindAClass(apnt, "attack_block_bypass"), attackBlockBypass, numAttackBlockBypass, false);
+        ReadFightActions(apnt->FindAClass(apnt, "attack_power_break"), attackPowerBreak, numAttackPowerBreak, false);
+        ReadFightActions(apnt->FindAClass(apnt, "attack_power_round"), attackPowerRound, numAttackPowerRound, false);
+        ReadFightActions(apnt->FindAClass(apnt, "hit_attack"), hit, numHits, true);
+        ReadFightActions(apnt->FindAClass(apnt, "parry"), parry, numParry, true);
         // Shot
         // The scripts of Caribbean Legend leave the shot to the engine's name, the musket's in musket mode
         if (const char *scripted = apnt->GetAttribute("shot"))
@@ -1021,18 +1029,18 @@ uint32_t Character::AttributeChanged(ATTRIBUTES *apnt)
         else
             shot.SetName(musketActions ? (std::string("Shot") + std::string(storm::location::kMusketTag)).c_str() : "Shot");
         // Hits
-        hitFeint.ChangeName(apnt->GetAttribute("hit_feint"));
-        hitParry.ChangeName(apnt->GetAttribute("hit_parry"));
-        hitRound.ChangeName(apnt->GetAttribute("hit_round"));
-        hitFire.ChangeName(apnt->GetAttribute("hit_shot"));
-        block.ChangeName(apnt->GetAttribute("block"));
+        hitFeint.ChangeName(apnt->GetAttribute("hit_feint"), musketActions);
+        hitParry.ChangeName(apnt->GetAttribute("hit_parry"), musketActions);
+        hitRound.ChangeName(apnt->GetAttribute("hit_round"), musketActions);
+        hitFire.ChangeName(apnt->GetAttribute("hit_shot"), musketActions);
+        block.ChangeName(apnt->GetAttribute("block"), musketActions);
         blockaxe.ChangeName(apnt->GetAttribute("block_axe"));
-        blockhit.ChangeName(apnt->GetAttribute("blockhit"));
+        blockhit.ChangeName(apnt->GetAttribute("blockhit"), musketActions);
         blockaxehit.ChangeName(apnt->GetAttribute("blockaxehit"));
         ReadBlockBreaks(apnt);
-        recoil.ChangeName(apnt->GetAttribute("recoil"));
-        strafe_l.ChangeName(apnt->GetAttribute("strafeleft"));
-        strafe_r.ChangeName(apnt->GetAttribute("straferight"));
+        recoil.ChangeName(apnt->GetAttribute("recoil"), musketActions);
+        strafe_l.ChangeName(apnt->GetAttribute("strafeleft"), musketActions);
+        strafe_r.ChangeName(apnt->GetAttribute("straferight"), musketActions);
         // read the actions of death
         at = apnt->FindAClass(apnt, "fightdead");
         if (at)
@@ -1064,10 +1072,7 @@ uint32_t Character::AttributeChanged(ATTRIBUTES *apnt)
                 const char *iname = at->GetAttribute(i);
                 if (!iname || !iname[0])
                     continue;
-                if (j == 0)
-                    actionFightIdle[j++].ChangeName(iname);
-                else
-                    actionFightIdle[j++].SetName(iname);
+                actionFightIdle[j++].ChangeName(iname, musketActions);
             }
             if (j < 1)
                 j = 1;
@@ -1166,7 +1171,8 @@ void Character::SetSignTechnique()
     core.Send_Message(sign, "ls", MSG_MODEL_SET_TECHNIQUE, pcTechniqueName);
 }
 
-void Character::ReadFightActions(ATTRIBUTES *at, ActionCharacter actions[4], int32_t &counter)
+// `musketClips`: the musket has its own of these clips (the name follows the fight mode).
+void Character::ReadFightActions(ATTRIBUTES *at, ActionCharacter actions[4], int32_t &counter, bool musketClips)
 {
     if (at)
     {
@@ -1177,14 +1183,10 @@ void Character::ReadFightActions(ATTRIBUTES *at, ActionCharacter actions[4], int
             const char *iname = at->GetAttribute(i);
             if (!iname || !iname[0])
                 continue;
-            if (j == 0)
-            {
-                actions[j++].ChangeName(iname);
-            }
+            if (musketClips)
+                actions[j++].ChangeName(iname, musketActions);
             else
-            {
                 actions[j++].SetName(iname);
-            }
         }
         if (j < 1)
             j = 1;
@@ -1206,7 +1208,7 @@ void Character::ReadBlockBreaks(ATTRIBUTES *actions)
         n = 0;
     if (!front || front->GetAttributesNum() == 0)
     {
-        blockbreak.ChangeName(actions->GetAttribute("blockbreak"));
+        blockbreak.ChangeName(actions->GetAttribute("blockbreak"), musketActions);
         return;
     }
     for (size_t k = 0; k < storm::location::kBlockBreaks; k++)
@@ -1215,7 +1217,7 @@ void Character::ReadBlockBreaks(ATTRIBUTES *actions)
         const uint32_t num = group ? group->GetAttributesNum() : 0;
         for (uint32_t i = 0; i < num && numBlockBreaks[k] < 4; i++)
             if (const char *name = group->GetAttribute(i); name && name[0])
-                blockBreaks[k][numBlockBreaks[k]++].SetName(name);
+                blockBreaks[k][numBlockBreaks[k]++].ChangeName(name, musketActions);
     }
 }
 

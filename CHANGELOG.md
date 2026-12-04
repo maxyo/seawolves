@@ -8,6 +8,7 @@
   лужи крови в бою рисуются текстурой игры, а не заглушкой.
 - Исправлено: установка игры из папки с распакованной игрой прерывалась ошибкой, а восстановление сохранения сразу
   после запуска приложения отвергало исправный файл со словами «Этот файл — не сохранение игры».
+- Caribbean Legend: с мушкетом в руках герой стоит, бьёт, блокирует и уклоняется движениями мушкетёра, а не фехтовальщика.
 
 **English**
 
@@ -15,6 +16,8 @@
   blood pools in a fight draw the game's texture instead of a placeholder.
 - Fixed: installing the game from a folder with the unpacked game failed with an error, and restoring a save right after
   the app started refused a sound file with "This file isn’t a game save."
+- Caribbean Legend: with the musket drawn the hero stands, strikes, blocks and dodges with the musketeer's moves, not the
+  swordsman's.
 
 ## 1.0.0-alpha.2 — 2026-12-01
 

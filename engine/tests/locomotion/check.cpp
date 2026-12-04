@@ -1,9 +1,11 @@
 // Directional locomotion (src/libs/location/src/locomotion.hpp): which direction an input asks for, where a direction
 // takes the mover and which direction its clip travels, the action names the scripts set, the clips' speed curves and
 // the legs' state; the fight input (fight_input.hpp): the classic scheme's strikes and the broken block's clip order;
-// the aim of a firearm (aiming.hpp) and where a grapeshot's shards go (shot_pattern.hpp).
+// the aim of a firearm (aiming.hpp), where a grapeshot's shards go (shot_pattern.hpp) and the fight clips' names in
+// each fight mode (fight_mode.hpp).
 #include "aiming.hpp"
 #include "fight_input.hpp"
+#include "fight_mode.hpp"
 #include "locomotion.hpp"
 #include "shot_pattern.hpp"
 
@@ -302,6 +304,16 @@ TEST_CASE("fight.block_break_clips")
     const int next = bag.take(3, 0);                         // refilled
     REQUIRE((next >= 0 && next < 3));
     REQUIRE(ClipBag{}.take(1, 12345u) == 0);
+}
+
+// The scripts name a fight clip once, in the mode the character had then (with the tag in musket mode).
+TEST_CASE("fight.clip_names_follow_the_mode")
+{
+    REQUIRE(actionInMode("fight stand_1", true) == "fight stand_1_mus");
+    REQUIRE(actionInMode("fight stand_1_mus", true) == "fight stand_1_mus");
+    REQUIRE(actionInMode("attack_fast_2_mus", false) == "attack_fast_2");
+    REQUIRE(actionInMode("attack_fast_2", false) == "attack_fast_2");
+    REQUIRE(actionInMode("", true).empty());
 }
 
 TEST_CASE("aiming.raise_shoot_lower")

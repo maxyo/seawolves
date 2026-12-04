@@ -34,6 +34,20 @@ enum class ModeClip : uint8_t
 // Appended to every default action name while the character holds the musket.
 inline constexpr std::string_view kMusketTag = "_mus";
 
+// An action name as the fight mode plays it: with the musket tag in musket mode, without it otherwise. The scripts
+// name a character's fight clips once, in the mode it had then, and do not name them again when the mode changes.
+inline std::string actionInMode(std::string_view name, bool musket)
+{
+    if (name.empty())
+        return {};
+    if (name.ends_with(kMusketTag))
+        name.remove_suffix(kMusketTag.size());
+    std::string out(name);
+    if (musket)
+        out += kMusketTag;
+    return out;
+}
+
 // The mode change clip standing (dir none) or on the move: "Normal to fight", "normal to blade back-left run".
 inline std::string modeClipAction(ModeClip clip, MoveDir dir, bool run)
 {
