@@ -604,10 +604,15 @@ storm_host_check(sail_normals.fill SOURCES check.cpp ${src}/libs/rigging/src/sai
     INCLUDES ${src}/libs/rigging/src ${glm_headers} OPTIONS -O1 ${warnings} ${asan_strict} CATCH2)
 storm_host_check(sail_normals.grid SOURCES grid_check.cpp INCLUDES ${glm_headers}
     OPTIONS -O1 ${warnings} ${asan_strict} CATCH2)
-storm_host_check(sea_tree_continuity SOURCES check.cpp ${src}/libs/sea/src/sea_tree.cpp
+# The sea's wave tree, compiled once for the two checks that read it (the sea library itself needs the renderer).
+add_library(sea_tree_objects OBJECT "${src}/libs/sea/src/sea_tree.cpp")
+target_include_directories(sea_tree_objects PRIVATE ${src}/libs/sea/src ${glm_headers} ${fmt_headers})
+target_compile_definitions(sea_tree_objects PRIVATE FMT_HEADER_ONLY SPDLOG_FMT_EXTERNAL)
+target_compile_options(sea_tree_objects PRIVATE -O2 -g ${asan_strict} -fno-omit-frame-pointer)
+storm_host_check(sea_tree_continuity LIBS sea_tree_objects
     INCLUDES ${src}/libs/sea/src ${glm_headers} ${fmt_headers} DEFINES FMT_HEADER_ONLY SPDLOG_FMT_EXTERNAL
     OPTIONS -O2 -g ${asan_strict} -fno-omit-frame-pointer CATCH2)
-storm_host_check(sea_vertex_budget SOURCES check.cpp ${src}/libs/sea/src/sea_tree.cpp
+storm_host_check(sea_vertex_budget LIBS sea_tree_objects
     INCLUDES ${src}/libs/sea/src ${glm_headers} ${fmt_headers} DEFINES FMT_HEADER_ONLY SPDLOG_FMT_EXTERNAL
     OPTIONS -O2 -g ${asan_strict} -fno-omit-frame-pointer CATCH2)
 storm_host_check(worldmap_labels INCLUDES ${src}/libs/worldmap/src ${glm_headers} OPTIONS ${warnings} ${asan_strict} CATCH2)
