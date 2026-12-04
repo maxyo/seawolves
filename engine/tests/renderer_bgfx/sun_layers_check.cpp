@@ -12,9 +12,10 @@
 // With the player 60 m away the floor lies outside the shadowed region: no layer darkens it, unless the place's trees
 // ask for their shadows that far (render::SetEffectsFoliageCasters' distance): then the static layer reaches it.
 // The static layer is drawn once and not again while the camera stays inside its guard band or the sun moves less
-// than a step; it is drawn again when the camera leaves the band and when the sun steps. The dynamic layer is drawn
-// only in frames with a moving caster. Without sun shadows (the option off, Низкая) no receiver is dark and nothing
-// is drawn into either layer.
+// than a step; it is drawn again when the camera leaves the band and when the sun jumps. While the sun turns slowly
+// it is drawn by steps into two slots the receivers blend, and still shades; with fx_sun_every_frame in every frame.
+// The dynamic layer is drawn only in frames with a moving caster. Without sun shadows (the option off, Низкая) no
+// receiver is dark and nothing is drawn into either layer.
 #include "device.hpp"
 #include "check_backend.hpp"
 #include "lamps.hpp"
@@ -398,7 +399,7 @@ int main()
                        "the dynamic layer is drawn in every frame with casters");
                 // A sun that moved less than a step: nothing. A step: once.
                 scene.eye = {0.0f, 0.0f};
-                set_sun(0.2f);
+                set_sun(0.02f);
                 for (int f = 0; f < 5; ++f)
                     frame(scene);
                 expect(sun_shadows.totals().static_redraws == base.static_redraws,
@@ -407,12 +408,12 @@ int main()
                 for (int f = 0; f < 5; ++f)
                     frame(scene);
                 expect(sun_shadows.totals().static_redraws == base.static_redraws + 1,
-                       "a sun step draws the static layer once");
+                       "a sun's jump draws the static layer once");
                 set_sun(0.0f);
                 for (int f = 0; f < 5; ++f)
                     picture = frame(scene);
                 expect(sun_shadows.totals().static_redraws == base.static_redraws + 2,
-                       "the sun stepping back draws it once more");
+                       "the sun jumping back draws it once more");
                 expect(floor_at(picture, -1.7f, 0.8f) < 0.7f * floor_at(picture, 2.4f, 2.4f),
                        "the redrawn static layer still shades");
                 // Leaving the band: once; the kept layer shades from the new place too.
@@ -425,6 +426,45 @@ int main()
                 for (int f = 0; f < 5; ++f)
                     picture = frame(scene);
                 expect(sun_shadows.totals().static_redraws == base.static_redraws + 4, "coming back draws it once");
+                // Time flowing: the sun turns 0.01° a frame, 4° in all. A step of the still layer about every 0.05°
+                // (the second slot's first one draws slot 0 again), one slot a frame at most; the still plate shades
+                // through the blended, slanted slots.
+                {
+                    const auto flowing = sun_shadows.totals();
+                    for (int f = 1; f <= 400; ++f)
+                    {
+                        set_sun(0.01f * static_cast<float>(f));
+                        picture = frame(scene);
+                    }
+                    const uint32_t draws = sun_shadows.totals().static_redraws - flowing.static_redraws;
+                    // The way the sun went (45° up: 0.71° for each degree turned), and a step's draw comes up to a
+                    // frame's motion after it.
+                    const float arc = 2.0f * std::asin(0.5f * glm::length(sun_at(4.0f) - sun_at(0.0f))) / 0.01745329f;
+                    const float step = storm::fx::kSunStepDegrees, per_frame = arc / 400.0f;
+                    std::printf("%s: the sun went %.2f degrees in 400 frames: the still layer drawn %u times\n", name,
+                                arc, draws);
+                    expect(draws + 2 >= static_cast<uint32_t>(arc / (step + per_frame)) && draws <= arc / step + 2,
+                           "a slowly turning sun draws the still layer by its steps");
+                    open = floor_at(picture, 2.4f, 2.4f);
+                    expect(floor_at(picture, -1.7f, 0.8f) < 0.7f * open, "the blended still layer shades");
+                    // Every frame: drawn in each, still shading.
+                    render::ConfigureEffects(
+                        preset,
+                        {{"fx_ao_volume", 0}, {"fx_lamp_shadows", 0}, {"fx_town_light", 0}, {"fx_sun_every_frame", 1}});
+                    settle(scene);
+                    const auto every = sun_shadows.totals();
+                    for (int f = 0; f < 10; ++f)
+                        picture = frame(scene);
+                    expect(sun_shadows.totals().static_redraws == every.static_redraws + 10,
+                           "fx_sun_every_frame draws the still layer in every frame");
+                    expect(floor_at(picture, -1.7f, 0.8f) < 0.7f * floor_at(picture, 2.4f, 2.4f),
+                           "the still layer drawn every frame shades");
+                    render::ConfigureEffects(preset,
+                                             {{"fx_ao_volume", 0}, {"fx_lamp_shadows", 0}, {"fx_town_light", 0}});
+                    settle(scene);
+                    set_sun(0.0f);
+                    settle(scene);
+                }
                 // No moving caster (the floor baked: a lit floor is one itself): the dynamic layer is not drawn, and
                 // its last shadow is gone. The still plate's shadow is the bake's then; on a lit floor it stays.
                 scene.plates = false;

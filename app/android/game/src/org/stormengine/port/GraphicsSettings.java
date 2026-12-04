@@ -140,6 +140,12 @@ final class GraphicsSettings {
             return step(key, value, AppNames.STEPS_LEFT_HANDED, AppNames.DEFAULT_LEFT_HANDED);
         if (key.equals(AppNames.SETTING_HAPTICS))
             return step(key, value, AppNames.STEPS_HAPTICS, AppNames.DEFAULT_HAPTICS);
+        if (key.equals(AppNames.SETTING_SUN_SHADOWS_EVERY_FRAME))
+            return step(
+                    key,
+                    value,
+                    AppNames.STEPS_SUN_SHADOWS_EVERY_FRAME,
+                    AppNames.DEFAULT_SUN_SHADOWS_EVERY_FRAME);
         if (key.equals(AppNames.SETTING_DIAGNOSTICS_DETAILED))
             return step(
                     key,
@@ -284,6 +290,8 @@ final class GraphicsSettings {
             return valid(context, key, stored.optInt(key, AppNames.DEFAULT_LEFT_HANDED));
         if (key.equals(AppNames.SETTING_HAPTICS))
             return valid(context, key, stored.optInt(key, AppNames.DEFAULT_HAPTICS));
+        if (key.equals(AppNames.SETTING_SUN_SHADOWS_EVERY_FRAME))
+            return valid(context, key, stored.optInt(key, AppNames.DEFAULT_SUN_SHADOWS_EVERY_FRAME));
         if (key.equals(AppNames.SETTING_TEXTURE_QUALITY))
             return valid(context, key, textureQuality(context, stored));
         if (TextureProcessing.isKey(key))

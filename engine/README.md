@@ -160,6 +160,7 @@ prints the current one.
 | `anisotropic_filtering` | 1 off, 2, 4, 8, 16: anisotropic filtering of the world's textures | 16 | at once |
 | `texture_quality` | 0 low, 1 medium, 2 high: the textures from their second mip, their first, their full size | 2 | next start |
 | `sun_shadows` | 0 off, 1 low, 2 soft | 2 | at once |
+| `sun_shadows_every_frame` | 0 the still sun shadows drawn by steps the receivers blend, 1 drawn every frame (costs the GPU more) | 0 | at once |
 | `lamp_shadows` | 0, 8, 16: lamps around the camera that light with their shadows | 16 | at once |
 | `lamps_per_pixel` | 1..8: the most lamps that light one pixel with their shadows | 3 | at once |
 | `ambient_occlusion` | interiors: 0 off, 1 as the game's data, 2 moderate, 3 strong | 2 | at once |

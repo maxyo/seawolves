@@ -226,6 +226,9 @@ struct Settings
     float character_parallax_depth = 1.0f; // with CharacterRelief::Parallax: against their class's depth, 0..10
     bool character_skin_colour = true;     // torso and arm texels in the skin's colour count as skin (skin_tone.hpp)
     ShadowQuality shadows = ShadowQuality::Off; // sun shadows on per-pixel lit surfaces (needs kLightingPerPixel)
+    // The place's still geometry is drawn into the sun's map in every frame along the sun instead of by steps the
+    // receivers blend (shadow_model.hpp SunStill::EveryFrame). In no preset: its cost is measured on the desktop only.
+    bool sun_every_frame = false;
     bool town_light = false; // towns relit for the live sun (needs kLightingPerPixel; src/effects/town_light.hpp)
     bool town_walls = false; // with town_light: walls and props without a lightmap relit the same way
     bool visibility = true;  // the location's visibility volume (visibility.hpp) for the lit draws

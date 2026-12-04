@@ -618,6 +618,19 @@ float fxSunStill(vec3 c, float layer)
     return shadow2DArray(s_fxShadowMap, vec4(c.xy, layer, c.z));
 }
 
+// The still slots at `c` (unslanted uv, depth): slot 0 in `layer0`, slot 1 in `layer1`, their slants times `scale`
+// (the far layer's uv scale), blended by the sun's way between them; one slot alone costs one read.
+float fxSunStillPair(vec3 c, float layer0, float layer1, float scale)
+{
+    float w = u_fxShadow[3].y;
+    float lit = 0.0;
+    if (w < 1.0)
+        lit = (1.0 - w) * fxSunStill(vec3(fxSunSlant(c, u_fxShadow[4].xy * scale), c.z), layer0);
+    if (w > 0.0)
+        lit += w * fxSunStill(vec3(fxSunSlant(c, u_fxShadow[4].zw * scale), c.z), layer1);
+    return lit;
+}
+
 // 1 = fully lit by the sun, 1 - strength = fully shadowed. P and N in view space. The still geometry's layer with
 // the preset's filter or, where the game asks for filtered edges, the tent; the moving casters' with the tent
 // (fxSunTent); each only where it holds something for this draw. Past the shadowed region the far layer, where there
@@ -627,10 +640,10 @@ float fxSunShadow(vec3 P, vec3 N)
     // A draw that receives nothing (fx::Shadows::BindUnshadowed: strength 0; the result below would be 1 too).
     if (u_fxShadow[0].y <= 0.0)
         return 1.0;
-    vec3 base = mul(u_fxShadowMtx, vec4(P, 1.0)).xyz;
-    vec3 along = mul(u_fxShadowMtx, vec4(N, 0.0)).xyz; // the map moves this far per view unit along the normal
+    vec3 base = fxShadowSpace(vec4(P, 1.0)).xyz;
+    vec3 along = fxShadowSpace(vec4(N, 0.0)).xyz; // the map moves this far per view unit along the normal
     vec3 moving = base + along * u_fxShadow[2].x;
-    vec2 uvDynamic = moving.xy * u_fxShadow[1].x + u_fxShadow[1].yz;
+    vec2 uvDynamic = fxSunDynamicUv(moving);
     // Outside the shadowed region (and beyond the far plane) everything is lit but for the far layer's shadows.
     float inside = fxSunInside(uvDynamic, moving.z);
     float farDark = 0.0;
@@ -642,7 +655,7 @@ float fxSunShadow(vec3 P, vec3 N)
         farCoord.z -= u_fxShadow[0].w / k;
         float reach = fxSunInside(farCoord.xy, farCoord.z);
         if (reach > 0.0)
-            farDark = (1.0 - fxSunStill(farCoord, 2.0)) * reach * (1.0 - inside);
+            farDark = (1.0 - fxSunStillPair(farCoord, 2.0, 4.0, k)) * reach * (1.0 - inside);
     }
     if (inside <= 0.0)
         return 1.0 - farDark * u_fxShadow[0].y;
@@ -651,7 +664,7 @@ float fxSunShadow(vec3 P, vec3 N)
     {
         vec3 coord = base + along * u_fxShadow[0].z;
         coord.z -= u_fxShadow[0].w;
-        lit = fxSunStill(coord, 0.0);
+        lit = fxSunStillPair(coord, 0.0, u_fxShadow[3].w > 0.0 ? 3.0 : 2.0, 1.0);
     }
     if (u_fxShadow[2].z > 0.5)
         lit = min(lit, fxSunTent(uvDynamic, 1.0, moving.z - u_fxShadow[1].w));
@@ -662,8 +675,8 @@ float fxSunGroundAt(vec3 P, vec3 N)
 {
     if (u_fxShadow[3].z < 0.5)
         return 1.0;
-    vec3 c = mul(u_fxShadowMtx, vec4(P, 1.0)).xyz;
-    return fxSunGround(c, clamp(mul(u_fxShadowMtx, vec4(N, 0.0)).z * u_fxShadow[2].w, 0.0, 1.0));
+    vec3 c = fxShadowSpace(vec4(P, 1.0)).xyz;
+    return fxSunGround(c, clamp(fxShadowSpace(vec4(N, 0.0)).z * u_fxShadow[2].w, 0.0, 1.0));
 }
 #else
 #define fxSunShadow(P, N) 1.0

@@ -233,6 +233,9 @@ class Table
                                   {bindings_.Text("settings.texture_low"), bindings_.Text("settings.texture_medium"),
                                    bindings_.Text("settings.texture_high")},
                                   true));
+        // «Тени от солнца каждый кадр» (fx::Settings::sun_every_frame): smoother still shadows at a GPU cost, in no
+        // preset; applied at once.
+        options.push_back(Toggle(app::setting::sun_shadows_every_frame, "settings.sun_shadows_every_frame"));
         return options;
     }
 

@@ -49,14 +49,45 @@ std::array<float, 16> SunLayers::View(glm::vec3 origin) const
             right[2], up[2], forward[2], 0.0f, tx,       ty,    tz,         1.0f};
 }
 
+glm::vec2 SunLayers::Slant(glm::vec3 sun) const
+{
+    // Light space x, y per metre of z along the ray away from the sun: x' = x - slant.x * z projects along it.
+    const glm::vec3 away = -sun;
+    const float z = glm::dot(away, forward);
+    return {glm::dot(away, right) / z, glm::dot(away, up) / z};
+}
+
+glm::vec2 SunLayers::DynamicSlant() const
+{
+    return glm::mix(Slant(still_sun[0]), Slant(still_sun[1]), blend);
+}
+
+namespace
+{
+// An orthographic projection after the slant x -= s.x * z, y -= s.y * z (z from the anchor's plane).
+std::array<float, 16> Slanted(glm::vec2 slant, std::array<float, 16> ortho)
+{
+    // Row-vector convention: clip = l * ortho; the slant adds -s * z (row 2) to x and y before it.
+    std::array<float, 16> out = ortho;
+    for (int c = 0; c < 4; ++c)
+        out[8 + c] = ortho[8 + c] - slant[0] * ortho[c] - slant[1] * ortho[4 + c];
+    return out;
+}
+} // namespace
+
 std::array<float, 16> SunLayers::StaticProjection() const
 {
     return Ortho(0.0f, 0.0f, static_half, near_plane, far_plane);
 }
 
-std::array<float, 16> SunLayers::FarProjection() const
+std::array<float, 16> SunLayers::StillProjection(int slot) const
 {
-    return Ortho(0.0f, 0.0f, far_half, near_plane, far_plane);
+    return Slanted(Slant(still_sun[slot]), Ortho(0.0f, 0.0f, static_half, near_plane, far_plane));
+}
+
+std::array<float, 16> SunLayers::FarProjection(int slot) const
+{
+    return Slanted(Slant(still_sun[slot]), Ortho(0.0f, 0.0f, far_half, near_plane, far_plane));
 }
 
 float SunLayers::FarFromStatic() const
@@ -66,7 +97,8 @@ float SunLayers::FarFromStatic() const
 
 std::array<float, 16> SunLayers::DynamicProjection() const
 {
-    return Ortho(dynamic_center[0] - anchor[0], dynamic_center[1] - anchor[1], dynamic_half, near_plane, far_plane);
+    return Slanted(DynamicSlant(), Ortho(dynamic_center[0] - anchor[0], dynamic_center[1] - anchor[1], dynamic_half,
+                                         near_plane, far_plane));
 }
 
 glm::vec3 SunLayers::StaticCoord(glm::vec3 world) const
@@ -74,6 +106,20 @@ glm::vec3 SunLayers::StaticCoord(glm::vec3 world) const
     const float x = glm::dot(world, right) - anchor[0], y = glm::dot(world, up) - anchor[1],
                 z = glm::dot(world, forward) - anchor[2];
     return {0.5f + 0.5f * x / static_half, 0.5f - 0.5f * y / static_half, (z - near_plane) / (far_plane - near_plane)};
+}
+
+glm::vec2 SunLayers::UvSlant(glm::vec2 slant) const
+{
+    // z = (depth - 0.5) * range: the anchor's plane is the depth range's middle.
+    const float k = 0.5f * (far_plane - near_plane) / static_half;
+    return {-slant[0] * k, slant[1] * k};
+}
+
+glm::vec3 SunLayers::StillCoord(glm::vec3 world, int slot) const
+{
+    const glm::vec3 c = StaticCoord(world);
+    const glm::vec2 uv = glm::vec2(c) + (c[2] - 0.5f) * UvSlant(Slant(still_sun[slot]));
+    return {uv[0], uv[1], c[2]};
 }
 
 glm::vec3 SunLayers::DynamicFromStatic() const
@@ -84,29 +130,49 @@ glm::vec3 SunLayers::DynamicFromStatic() const
     return {k, 0.5f * (1.0f - k) - 0.5f * dx, 0.5f * (1.0f - k) + 0.5f * dy};
 }
 
+glm::vec3 SunLayers::DynamicLight(glm::vec3 world) const
+{
+    const glm::vec2 s = DynamicSlant();
+    const float z = glm::dot(world, forward) - anchor[2];
+    return {glm::dot(world, right) - s[0] * z, glm::dot(world, up) - s[1] * z, glm::dot(world, forward)};
+}
+
+void SunLayerTracker::Rebuild(glm::vec3 basis_sun, glm::vec3 slot_sun, glm::vec3 focus)
+{
+    SunLayers &s = drawn_;
+    s.forward = glm::normalize(-basis_sun);
+    s.right = glm::normalize(glm::cross(
+        std::fabs(s.forward[1]) > 0.99f ? glm::vec3{0.0f, 0.0f, 1.0f} : glm::vec3{0.0f, 1.0f, 0.0f}, s.forward));
+    s.up = glm::cross(s.forward, s.right);
+    s.anchor = {Snap(glm::dot(focus, s.right), s.static_texel), Snap(glm::dot(focus, s.up), s.static_texel),
+                glm::dot(focus, s.forward)};
+    s.still_sun = {slot_sun, slot_sun};
+    newest_ = 0;
+    both_ = false;
+}
+
+glm::vec3 SunLayerTracker::Shown() const
+{
+    return glm::normalize(glm::mix(drawn_.still_sun[0], drawn_.still_sun[1], drawn_.blend));
+}
+
 SunLayerTracker::Frame SunLayerTracker::Advance(glm::vec3 sun, glm::vec3 focus, int size, float radius,
-                                                float far_radius)
+                                                float far_radius, SunStill still)
 {
     Frame frame;
-    frame.redraw = Redraw::None;
-    sun = glm::normalize(
-        sun); // the step is a fraction of a degree: a direction a little off unit length must not read as one
+    // The step is a fraction of a degree: a direction a little off unit length must not read as one.
+    sun = glm::normalize(sun);
+    const float step = glm::radians(kSunStepDegrees);
+    // The chord, not acos of the dot: float acos cannot tell angles under about 0.02 degrees apart.
+    const auto apart = [](glm::vec3 a, glm::vec3 b) {
+        return 2.0f * std::asin(std::min(0.5f * glm::length(a - b), 1.0f));
+    };
     const float far_half = far_radius > radius ? far_radius + kSunStaticBand : 0.0f;
-    if (!valid_ || drawn_.size != size || drawn_.dynamic_half != radius || drawn_.far_half != far_half)
-        frame.redraw = Redraw::First;
-    else if (glm::dot(sun, drawn_.sun) < std::cos(kSunStepDegrees * 0.01745329f))
-        frame.redraw = Redraw::Sun;
-    else
+    SunLayers &s = drawn_;
+    const bool jump = valid_ && apart(sun, last_sun_) > step;
+    last_sun_ = sun;
+    if (!valid_ || s.size != size || s.dynamic_half != radius || s.far_half != far_half || still_ != still)
     {
-        const float d[3] = {glm::dot(focus, drawn_.right) - drawn_.anchor[0],
-                            glm::dot(focus, drawn_.up) - drawn_.anchor[1],
-                            glm::dot(focus, drawn_.forward) - drawn_.anchor[2]};
-        if (std::max({std::fabs(d[0]), std::fabs(d[1]), std::fabs(d[2])}) > kSunStaticBand)
-            frame.redraw = Redraw::Band;
-    }
-    if (frame.redraw != Redraw::None)
-    {
-        SunLayers &s = drawn_;
         s.size = size;
         s.static_half = radius + kSunStaticBand;
         s.dynamic_half = radius;
@@ -114,26 +180,75 @@ SunLayerTracker::Frame SunLayerTracker::Advance(glm::vec3 sun, glm::vec3 focus, 
         s.static_texel = 2.0f * s.static_half / static_cast<float>(std::max(size, 1));
         s.dynamic_texel = 2.0f * s.dynamic_half / static_cast<float>(std::max(size, 1));
         // The depth range holds the region (or the far layer's) wherever the band lets it go, and the casters
-        // towards the sun.
-        const float reach = std::max(s.static_half, far_half);
-        s.near_plane = -(reach + kSunCasterReach);
+        // towards the sun; as far on the other side, so the anchor's plane is its middle.
+        const float reach = std::max(s.static_half, far_half) + kSunCasterReach;
+        s.near_plane = -reach;
         s.far_plane = reach;
-        if (frame.redraw != Redraw::Band)
-        {
-            s.sun = sun;
-            s.forward = glm::normalize(-sun);
-            s.right = glm::normalize(
-                glm::cross(std::fabs(s.forward[1]) > 0.99f ? glm::vec3{0.0f, 0.0f, 1.0f} : glm::vec3{0.0f, 1.0f, 0.0f},
-                           s.forward));
-            s.up = glm::cross(s.forward, s.right);
-        }
-        s.anchor = {Snap(glm::dot(focus, s.right), s.static_texel), Snap(glm::dot(focus, s.up), s.static_texel),
-                    glm::dot(focus, s.forward)};
+        s.pair = false;
+        still_ = still;
         valid_ = true;
+        Rebuild(sun, sun, focus);
+        frame.redraw = Redraw::First;
+        frame.slot = 0;
     }
-    drawn_.dynamic_center = {Snap(glm::dot(focus, drawn_.right), drawn_.dynamic_texel),
-                             Snap(glm::dot(focus, drawn_.up), drawn_.dynamic_texel)};
-    frame.layers = drawn_;
+    else if (still != SunStill::Blend)
+    {
+        // Along the sun every frame: drawn so (EveryFrame) or with nothing to draw (None).
+        Rebuild(sun, sun, focus);
+        if (still == SunStill::EveryFrame)
+        {
+            frame.redraw = Redraw::Frame;
+            frame.slot = 0;
+        }
+    }
+    else if (jump)
+    {
+        Rebuild(sun, sun, focus);
+        frame.redraw = Redraw::Jump;
+        frame.slot = 0;
+    }
+    else
+    {
+        const glm::vec3 shown = Shown();
+        const float d[3] = {glm::dot(focus, s.right) - s.anchor[0], glm::dot(focus, s.up) - s.anchor[1],
+                            glm::dot(focus, s.forward) - s.anchor[2]};
+        if (std::max({std::fabs(d[0]), std::fabs(d[1]), std::fabs(d[2])}) > kSunStaticBand)
+        {
+            Rebuild(shown, shown, focus);
+            frame.redraw = Redraw::Band;
+            frame.slot = 0;
+        }
+        else if (apart(shown, -s.forward) > glm::radians(kSunTurnDegrees))
+        {
+            Rebuild(shown, shown, focus);
+            frame.redraw = Redraw::Turn;
+            frame.slot = 0;
+        }
+        else if (apart(sun, s.still_sun[size_t(newest_)]) >= step)
+        {
+            if (!s.pair)
+            {
+                // A new slot voids the old texture: slot 0 again, along what is shown; the next frame steps.
+                s.pair = true;
+                Rebuild(shown, shown, focus);
+                frame.redraw = Redraw::Pair;
+                frame.slot = 0;
+            }
+            else
+            {
+                newest_ = 1 - newest_;
+                s.still_sun[size_t(newest_)] = sun;
+                both_ = true;
+                frame.redraw = Redraw::Sun;
+                frame.slot = newest_;
+            }
+        }
+    }
+    // The newest slot's weight: the sun's way past its direction, one step to full; alone without the other.
+    const float w = both_ ? std::clamp(apart(sun, s.still_sun[size_t(newest_)]) / step, 0.0f, 1.0f) : 1.0f;
+    s.blend = newest_ == 1 ? w : 1.0f - w;
+    s.dynamic_center = {Snap(glm::dot(focus, s.right), s.dynamic_texel), Snap(glm::dot(focus, s.up), s.dynamic_texel)};
+    frame.layers = s;
     return frame;
 }
 

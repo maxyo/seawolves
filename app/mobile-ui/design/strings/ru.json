@@ -188,6 +188,7 @@
   "settings.texture_normal_maps": "Карты нормалей",
   "settings.texture_height_maps": "Параллакс",
   "settings.texture_upscale": "Апскейл текстур ×2",
+  "settings.sun_shadows_every_frame": "Тени от солнца каждый кадр",
   "settings.texture_height_maps_need_normals": "Параллаксу нужны карты нормалей: включите их",
   "settings.texture_upscale_unsupported": "Апскейл ×2 недоступен: GPU без сжатых текстур ETC2/BC",
   "settings.texture_upscale_unknown": "Апскейл ×2: устройство ещё проверяется",

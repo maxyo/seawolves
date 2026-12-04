@@ -438,28 +438,40 @@ is nothing), since GL refuses a draw that leaves a shadow or 3D sampler on a uni
 
 ### Sun shadows (`shadows.hpp`)
 
-Two layers on one projection around the camera's focus, both drawn in pre-game views so receivers of the same frame
-read them. The static layer holds the place's still geometry in tiles with the holes its textures' alpha cuts; it is
-redrawn when the shadowed region leaves its guard band, the sun moves by `fx::kSunStepDegrees`, or the geometry, a
-cut-out texture, the quality or the device changes, and costs nothing otherwise. The dynamic layer holds the moving
-casters in every frame that has any; it is published as a shadow volume and the place's own draws are left out of it.
-Lit draws and the towns' relit walls read both layers; surfaces that hold their own static light read only the
-dynamic one, and only where a moving caster's shadow can reach (`shaded()`). The map is an array at stage 15. A sun at
-or below the horizon gives no shadows; indoors no sun map is made. Both layers cover the shadowed region
-(`fx::kSunShadowRadius` around the focus). While a place's trees cast and ask for their shadows farther
-(`render::SetEffectsFoliageCasters`' distance: Caribbean Legend's `foliage.json` `shadow_distance`, 100 m) the array
-has a third, far layer: the same still tiles over that distance, drawn with the static layer (and only then), read with
-the still layer's filter (below) where the region ends, so the jungle beyond it stays under its canopy's shade. The static layer keeps
-its fine texels near the player (one wide static layer softened the leaves' flecks there). Without trees the array has
-two layers and every receiver is as before.
+Layers on one light basis around the camera's focus, all drawn in pre-game views so receivers of the same frame read
+them. Each layer projects along its own direction onto the basis (a slanted orthographic projection), so receivers
+compute one coordinate and slant it per layer (`fx_sun_map.sh`). The static layer holds the place's still geometry in
+tiles with the holes its textures' alpha cuts; the dynamic layer holds the moving casters in every frame that has any;
+it is published as a shadow volume and the place's own draws are left out of it.
+
+The sun moves continuously (Caribbean Legend's hour, 350 s on land); the still geometry is drawn again when the sun is
+`fx::kSunStepDegrees` (0.05°) from the newest drawing. While it moves the static layer has two slots: the older and
+the newest drawing, and receivers blend them by the sun's way past the newest, so the shadows glide, one step behind
+the sun, and at most one slot is drawn a frame. The moving casters' layer projects along the blend too, so their
+shadows agree with the still ones'. The second slot exists only from the first step of a place on (time flowing over
+still geometry; never at sea, where nothing still casts and the layers follow the sun every frame, nor where the
+game moves the sun by its own steps, which redraw at once). A jump of the sun (a skip of time, a game's own step), a
+region that leaves its guard band and a slant past `fx::kSunTurnDegrees` (the basis turns) draw slot 0 alone, along
+what is shown at that moment. A cut-out texture, the geometry, the quality or the device changing void both.
+`Settings::sun_every_frame` (`fx_sun_every_frame`, the game options' `sun_shadows_every_frame`) draws the still layers
+in every frame along the sun instead, with no blend; no preset turns it on. Lit draws and the towns' relit walls read
+the still and the dynamic layers; surfaces that hold their own static light read only the dynamic one, and only where
+a moving caster's shadow can reach (`shaded()`). The map is an array at stage 15. A sun at or below the horizon gives
+no shadows; indoors no sun map is made. The layers cover the shadowed region (`fx::kSunShadowRadius` around the
+focus). While a place's trees cast and ask for their shadows farther (`render::SetEffectsFoliageCasters`' distance:
+Caribbean Legend's `foliage.json` `shadow_distance`, 100 m) the array has a far layer per still slot: the same still
+tiles over that distance, drawn with their slot (and only then), read with the still layer's filter (below) where the
+region ends, so the jungle beyond it stays under its canopy's shade. The static layer keeps its fine texels near the
+player (one wide static layer softened the leaves' flecks there). Layers: still slot 0, dynamic, far 0, then still
+slot 1 and far 1 while there are two; a D16 layer is 8 MB at Высокая's 2048 and 2 MB at Средняя's 1024.
 
 The moving casters' layer is read with a 3x3 texel tent. The still layers (static and far) take the preset's filter,
 or the same tent where the game's data gives a sun penumbra (`shadows.json`, `render::SetEffectsSunPenumbra`) and the preset filters the
 layer (Высокая); the other presets and a game without the data keep their filter. The penumbra that data asks for
 (at most 3.1 cm in Caribbean Legend 2.0) stays below one texel at our map sizes, so no variable penumbra is drawn: a
 wider one is reported once and drawn as the tent. The file's other keys (map size, update interval in frames, temporal
-sampling) are not read: the preset sets the map size, the static layer is redrawn by the sun's step, and there is no
-temporal resolve to take a rotating pattern.
+sampling) are not read: the preset sets the map size, the still layers are redrawn by the sun's step, and there is
+no temporal resolve to take a rotating pattern.
 
 ### Shadow casters (`shadow_casters.hpp`, `include/storm/render/shadow_casters.hpp`)
 
@@ -499,7 +511,7 @@ sets by the hour) the direction the set was baked with is fitted (`fx::FitBakedS
 (`fx::CalibrateTownLight`) and the walls' (`fx::CalibrateTownWalls`), read from the place's cache file or made on the
 bake thread. A set whose sun the fit cannot tell is not relit (dividing by a wrong sun's light would double the
 shadows); nothing is fitted at night. The place's still geometry is drawn into the place's sun map along the bake's
-direction once and again whenever the hour's sun moves by `fx::kSunStepDegrees`; each ratio map is then composed again
+direction once and again whenever the hour's sun moves by a quarter degree; each ratio map is then composed again
 on the GPU, one a frame. The ratio's texels are about 0.2 m apart (`fx::SunRelight::RatioSize`), under 1 MB for a
 town. The ratio fades in over `shim::kTextureFadeMs` and out when the town light is switched off; until it is there,
 and on Низкая, the game's lightmaps are drawn as they are.

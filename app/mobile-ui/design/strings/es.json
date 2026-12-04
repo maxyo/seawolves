@@ -188,6 +188,7 @@
   "settings.texture_normal_maps": "Mapas de normales",
   "settings.texture_height_maps": "Paralaje",
   "settings.texture_upscale": "Escalado de texturas ×2",
+  "settings.sun_shadows_every_frame": "Sombras del sol en cada fotograma",
   "settings.texture_height_maps_need_normals": "El paralaje necesita los mapas de normales: actívalos",
   "settings.texture_upscale_unsupported": "Escalado ×2 no disponible: la GPU no tiene texturas ETC2/BC",
   "settings.texture_upscale_unknown": "Escalado ×2: el dispositivo aún se está comprobando",

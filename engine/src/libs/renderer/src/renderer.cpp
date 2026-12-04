@@ -623,6 +623,12 @@ void ConfigureGraphicsEffects(const std::function<int(const char *, int)> &iniVa
             overridden += fmt::format(" {}={}", name, value);
         }
     }
+    // «Тени от солнца каждый кадр»: the app's choice (Java keeps it one of its steps), as the desktop's graphics option.
+    if (const int every = storm::android::graphicsSetting(storm::app::setting::sun_shadows_every_frame, -1); every >= 0)
+    {
+        effectsOptions.push_back({"fx_sun_every_frame", every});
+        overridden += fmt::format(" fx_sun_every_frame={}", every);
+    }
 #endif
     spdlog::info("graphics effects: preset {}, options:{}", effectsPreset, overridden.empty() ? " none" : overridden);
     if (const char *overrides = std::getenv("STORM_FX_OPTIONS"); overrides && *overrides)

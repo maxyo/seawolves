@@ -188,6 +188,7 @@
   "settings.texture_normal_maps": "Normal maps",
   "settings.texture_height_maps": "Parallax",
   "settings.texture_upscale": "Texture upscaling ×2",
+  "settings.sun_shadows_every_frame": "Sun shadows every frame",
   "settings.texture_height_maps_need_normals": "Parallax needs normal maps: turn them on",
   "settings.texture_upscale_unsupported": "Upscaling ×2 unavailable: the GPU has no ETC2/BC compressed textures",
   "settings.texture_upscale_unknown": "Upscaling ×2: the device is still being checked",

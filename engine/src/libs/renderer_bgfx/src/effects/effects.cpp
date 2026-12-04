@@ -138,6 +138,8 @@ const Option kOptions[] = {
      [](fx::Settings &s, int v) { s.ao_gain = static_cast<float>(std::clamp(v, 50, 200)) / 100.0f; }},
     {"fx_shadows", "0 off, 1 low, 2 soft",
      [](fx::Settings &s, int v) { s.shadows = static_cast<fx::ShadowQuality>(std::clamp(v, 0, 2)); }},
+    {"fx_sun_every_frame", "0 the still sun shadows drawn by steps the receivers blend, 1 drawn every frame",
+     [](fx::Settings &s, int v) { s.sun_every_frame = on(v); }},
     {"fx_town_light", "0 the game's town lightmaps, 1 relit for the live sun (a light ratio over them)",
      [](fx::Settings &s, int v) { s.town_light = on(v); }},
     {"fx_town_walls", "0 the game's baked walls in towns, 1 relit by our sun and sky (with fx_town_light)",
@@ -209,14 +211,14 @@ std::string describe(const fx::Settings &s)
              "tonemap=%d bloom=%d(1/%u,%u) shafts=%d smaa=%d scene_height=%u sharpen=%d(%.2f) dither=%d flare=%d "
              "scene_grading=%d grade=%d msaa=%u a2c=%d aniso=%u prepass=%d sea=%ux%u,%d%d%d turbidity=%d wakes=%d "
              "ship_wake=%u "
-             "shadows=%d lighting=0x%x parallax=%d(%.2f, shadow %d, cavity %d) characters=%d(%.2f) wet=%u flashes=%u "
+             "shadows=%d%s lighting=0x%x parallax=%d(%.2f, shadow %d, cavity %d) characters=%d(%.2f) wet=%u flashes=%u "
              "materials=%d(maps %d, terrain %d)",
              s.tonemap, s.bloom, s.bloom_downscale, s.bloom_levels, s.sun_shafts, s.smaa, s.render_height, s.sharpen,
              static_cast<double>(s.sharpness), s.dither, s.lens_flare, s.scene_grading, static_cast<int>(s.grade),
              s.msaa, s.alpha_to_coverage, s.anisotropy, s.depth_prepass, s.sea_cascades, s.sea_cascade_size,
              s.sea_soft_edges, s.sea_scene_colour, s.sea_specular, s.sea_turbidity, s.sea_wakes, s.sea_ship_wake,
-             static_cast<int>(s.shadows), s.lighting_flags, static_cast<int>(s.parallax),
-             static_cast<double>(s.parallax_strength), s.parallax_shadow, s.relief_cavity,
+             static_cast<int>(s.shadows), s.sun_every_frame ? " every frame" : "", s.lighting_flags,
+             static_cast<int>(s.parallax), static_cast<double>(s.parallax_strength), s.parallax_shadow, s.relief_cavity,
              static_cast<int>(s.character_relief), static_cast<double>(s.character_relief_strength), s.wet_surfaces,
              s.flash_lights, s.material_programs, s.material_maps, s.terrain_blending);
     return text;
@@ -1008,7 +1010,7 @@ void Host::profile_frame()
                 "relief_draws={} parallax_draws={} gloss_draws={} aerial_draws={} shadowed_draws={} "
                 "sun_ground_draws={} ao_draws={} lamp_draws={} lamp_slots={} lamp_static_faces={} "
                 "sun_static_redraws={} sun_static_tiles={} sun_static_triangles={} sun_far_triangles={} "
-                "sun_dynamic_frames={} "
+                "sun_dynamic_frames={} sun_blend_frames={} "
                 "sun_dynamic_casters={} lightmapped_draws={} town_relit_draws={} town_ratio_missed={} "
                 "town_place_draws={} town_composes={} town_wall_draws={} wet_draws={} compound_uploads={} "
                 "compound_bytes={} compound_members_bound={} compound_fallbacks={} flash_events={} flashes={} "
@@ -1025,7 +1027,7 @@ void Host::profile_frame()
                 counts.baked, counts.coverage, counts.relief, counts.parallax, counts.glossy, counts.aerial,
                 counts.shadowed, counts.ground, counts.ao, counts.lamp_lit, lighting_.lamp_shadows().last_slots(),
                 lighting_.lamp_shadows().last_static_faces(), sun.static_redraws, sun.static_tiles,
-                sun.static_triangles, sun.far_triangles, sun.dynamic_frames, sun.dynamic_casters,
+                sun.static_triangles, sun.far_triangles, sun.dynamic_frames, sun.blend_frames, sun.dynamic_casters,
                 lighting_.town_light().last_counts()[0], lighting_.town_light().last_counts()[1],
                 lighting_.town_light().last_counts()[2], town.place_draws, town.composes, counts.town_walls, counts.wet,
                 counts.aggregate_uploads, counts.aggregate_bytes, counts.aggregate_members, counts.aggregate_fallbacks,

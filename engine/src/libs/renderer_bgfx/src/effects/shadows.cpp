@@ -147,9 +147,12 @@ bool SunShadows::prepare(shim::Device &device, const std::array<float, 16> &view
         build_tiles();
     if (cut_signature() != drawn_cut_signature_)
         tracker_.Invalidate();
+    const fx::SunStill still = tiles_.empty()              ? fx::SunStill::None
+                               : settings_.sun_every_frame ? fx::SunStill::EveryFrame
+                                                           : fx::SunStill::Blend;
     const fx::SunLayerTracker::Frame step = tracker_.Advance(
         {sun_dir_[0], sun_dir_[1], sun_dir_[2]}, focus, fx::SunShadowBudgetFor(settings_.shadows).size,
-        tiles_.empty() ? fx::kSunShadowRadiusSea : fx::kSunShadowRadius, tiles_.empty() ? 0.0f : foliage_reach_);
+        tiles_.empty() ? fx::kSunShadowRadiusSea : fx::kSunShadowRadius, tiles_.empty() ? 0.0f : foliage_reach_, still);
     layers_ = step.layers;
     fx::SunFrame frame;
     frame.static_view = kStaticView;
@@ -158,7 +161,7 @@ bool SunShadows::prepare(shim::Device &device, const std::array<float, 16> &view
     frame.layers = layers_;
     frame.origin = {origin[0], origin[1], origin[2]};
     frame.strength = strength;
-    frame.redraw_static = step.redraw != fx::SunLayerTracker::Redraw::None;
+    frame.still_slot = step.slot;
     frame.tent_edges = penumbra_.has_value();
     // The tent's edge is as wide as one texel's penumbra; a wider one the game asks for is not drawn.
     if (penumbra_ && *penumbra_ > layers_.static_texel && render::Once(reported_penumbra_))
@@ -175,23 +178,25 @@ bool SunShadows::prepare(shim::Device &device, const std::array<float, 16> &view
     if (shadows_.StaticWanted())
     {
         const fx::SunLayers &l = layers_;
+        // A tile's sphere against a layer's box in light space, along the slot's slant (the sphere's x, y spread with
+        // it).
+        const glm::vec2 slant = l.Slant(l.still_sun[size_t(std::max(step.slot, 0))]);
+        const auto reaches = [&l, slant](float half) {
+            return [&l, slant, half](const glm::vec3 &c, float r) {
+                const float z = glm::dot(c, l.forward) - l.anchor[2];
+                const float x = glm::dot(c, l.right) - l.anchor[0] - slant[0] * z,
+                            y = glm::dot(c, l.up) - l.anchor[1] - slant[1] * z;
+                const float spread = r * (1.0f + std::max(std::fabs(slant[0]), std::fabs(slant[1])));
+                return std::fabs(x) <= half + spread && std::fabs(y) <= half + spread && z >= l.near_plane - r &&
+                       z <= l.far_plane + r;
+            };
+        };
         const std::array<uint32_t, 2> drawn =
-            draw_tiles(device, casters, kStaticView, frame.origin, [&l](const glm::vec3 &c, float r) {
-                // The tile's sphere against the layer's box in light space.
-                const float x = glm::dot(c, l.right) - l.anchor[0], y = glm::dot(c, l.up) - l.anchor[1],
-                            z = glm::dot(c, l.forward) - l.anchor[2];
-                return std::fabs(x) <= l.static_half + r && std::fabs(y) <= l.static_half + r &&
-                       z >= l.near_plane - r && z <= l.far_plane + r;
-            });
+            draw_tiles(device, casters, kStaticView, frame.origin, reaches(l.static_half));
         if (l.far_half > 0.0f)
         {
             const std::array<uint32_t, 2> far_layer =
-                draw_tiles(device, casters, kFarView, frame.origin, [&l](const glm::vec3 &c, float r) {
-                    const float x = glm::dot(c, l.right) - l.anchor[0], y = glm::dot(c, l.up) - l.anchor[1],
-                                z = glm::dot(c, l.forward) - l.anchor[2];
-                    return std::fabs(x) <= l.far_half + r && std::fabs(y) <= l.far_half + r && z >= l.near_plane - r &&
-                           z <= l.far_plane + r;
-                });
+                draw_tiles(device, casters, kFarView, frame.origin, reaches(l.far_half));
             counters_.far_tiles += far_layer[0];
             counters_.far_triangles += far_layer[1];
             totals_.far_tiles += far_layer[0];
@@ -206,6 +211,11 @@ bool SunShadows::prepare(shim::Device &device, const std::array<float, 16> &view
         ++totals_.static_redraws;
     }
     shadows_.SetStaticCasters(!tiles_.empty());
+    if (!tiles_.empty() && layers_.pair && layers_.blend > 0.0f && layers_.blend < 1.0f)
+    {
+        ++counters_.blend_frames;
+        ++totals_.blend_frames;
+    }
     // The dynamic layer as a shadow volume, in the device's world: what moves and meets it is drawn into it by the
     // shim's caster entry. The place's still geometry is in the static layer from its tiles: its own draws stay out.
     ShadowVolume volume;
@@ -215,7 +225,10 @@ bool SunShadows::prepare(shim::Device &device, const std::array<float, 16> &view
     volume.view = kDynamicView;
     volume.origin = origin;
     volume.state = fx::Shadows::kCasterState;
-    volume.light = {layers_.sun[0], layers_.sun[1], layers_.sun[2], 0.0f};
+    // The dynamic layer's direction: the blend of the still slots' (the true sun where nothing still is drawn).
+    const glm::vec2 slant = layers_.DynamicSlant();
+    const glm::vec3 light = glm::normalize(-(layers_.forward + slant[0] * layers_.right + slant[1] * layers_.up));
+    volume.light = {light[0], light[1], light[2], 0.0f};
     volume.shadow_length = layers_.far_plane - layers_.near_plane;
     std::array<float, 16> to_clip;
     bx::mtxMul(to_clip.data(), layers_.View(frame.origin).data(), layers_.DynamicProjection().data());
@@ -289,9 +302,9 @@ bool SunShadows::shaded(const glm::vec3 &center, float radius) const
 {
     if (!active_ || !footprint_)
         return false;
-    // The casters' box swept along the light (forward: away from the sun), in light space.
-    const glm::vec3 at = center + origin_;
-    const float x = glm::dot(at, layers_.right), y = glm::dot(at, layers_.up), z = glm::dot(at, layers_.forward);
+    // The casters' box swept along the dynamic layer's light, in light space.
+    const glm::vec3 at = layers_.DynamicLight(center + origin_);
+    const float x = at[0], y = at[1], z = at[2];
     return x >= footprint_lo_[0] - radius && x <= footprint_hi_[0] + radius && y >= footprint_lo_[1] - radius &&
            y <= footprint_hi_[1] + radius && z >= footprint_near_ - radius;
 }
@@ -440,8 +453,8 @@ void SunShadows::end_frame()
                     glm::vec3{corner & 1 ? stats.hi[0] : stats.lo[0], corner & 2 ? stats.hi[1] : stats.lo[1],
                               corner & 4 ? stats.hi[2] : stats.lo[2]} +
                     origin_;
-                const float x = glm::dot(p, layers_.right), y = glm::dot(p, layers_.up),
-                            z = glm::dot(p, layers_.forward);
+                const glm::vec3 l = layers_.DynamicLight(p);
+                const float x = l[0], y = l[1], z = l[2];
                 footprint_lo_ = {std::min(footprint_lo_[0], x), std::min(footprint_lo_[1], y)};
                 footprint_hi_ = {std::max(footprint_hi_[0], x), std::max(footprint_hi_[1], y)};
                 footprint_near_ = std::min(footprint_near_, z);

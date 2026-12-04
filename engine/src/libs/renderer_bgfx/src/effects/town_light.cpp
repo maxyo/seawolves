@@ -25,6 +25,9 @@ constexpr float kTexelMetres =
 constexpr bgfx::ViewId kPlaceView = render::kPreGameViewBegin + 4;   // the place's sun map
 constexpr bgfx::ViewId kComposeView = render::kPreGameViewBegin + 5; // one lightmap a frame
 constexpr size_t kFitSamples = 1500;
+// The place's sun map is drawn again when the hour's sun has moved this far: each redraw recomposes every ratio map,
+// one a frame, so the relit lightmaps follow the sun in these steps.
+constexpr float kPlaceSunStepDegrees = 0.25f;
 // A lightmap set's section of the place's cache file (effects/place.hpp PlaceStore), keyed by the place and the set
 // (its lightmapped triangles and its lightmaps' texels): the fit of the direction the set was baked with and, when
 // that fit is trusted, the lightmaps' tones and the walls'. Bump kSetVersion on any change of what a set's bake makes.
@@ -669,7 +672,7 @@ void TownLight::render(shim::Device &device, SunShadows &shadows, Casters &caste
     }
     // The place's sun map: when the sun moved a step, or what it was drawn with changed.
     const bool place_void = place_sun_ == glm::vec3{0.0f, 0.0f, 0.0f} || !relight_.PlaceDrawn();
-    if (up && (place_void || place_is_bake_ || Angle(live_sun_, place_sun_) > fx::kSunStepDegrees))
+    if (up && (place_void || place_is_bake_ || Angle(live_sun_, place_sun_) > kPlaceSunStepDegrees))
     {
         draw_place(live_sun_);
         place_is_bake_ = false;

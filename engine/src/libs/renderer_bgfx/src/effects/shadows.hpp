@@ -123,6 +123,7 @@ class SunShadows
         uint32_t far_triangles = 0;
         uint32_t dynamic_casters = 0; // draws submitted into the dynamic layer
         uint32_t dynamic_frames = 0;  // frames that drew the dynamic layer
+        uint32_t blend_frames = 0;    // frames whose receivers read both still slots (fx_sun_map.sh)
     };
     Counters take_counters()
     {

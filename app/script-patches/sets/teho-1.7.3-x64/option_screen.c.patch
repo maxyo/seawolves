@@ -46,7 +46,7 @@
  	//FillControlsList();
  	string srow = "tr" + GameInterface.controls_list.select;
  	if( !CheckAttribute(&GameInterface,"controls_list."+srow) ) {return;}
-@@ -1159,3 +1170,232 @@
+@@ -1159,3 +1170,233 @@
  	}
  }
  
@@ -85,6 +85,7 @@
 +	case "anisotropic_filtering": return GfxText("Анизотропная фильтрация", "Anisotropic filtering"); break;
 +	case "texture_quality": return GfxText("Качество текстур", "Texture quality"); break;
 +	case "sun_shadows": return GfxText("Тени от солнца", "Sun shadows"); break;
++	case "sun_shadows_every_frame": return GfxText("Тени от солнца каждый кадр", "Sun shadows every frame"); break;
 +	case "lamp_shadows": return GfxText("Тени от ламп", "Lamp shadows"); break;
 +	case "lamps_per_pixel": return GfxText("Ламп на точку", "Lamps per pixel"); break;
 +	case "ambient_occlusion": return GfxText("Затенение в помещениях", "Interior occlusion"); break;

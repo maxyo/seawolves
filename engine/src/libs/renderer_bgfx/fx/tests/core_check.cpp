@@ -1439,7 +1439,7 @@ void CheckShadows()
     // The focus is at the centre of the static layer (within a texel), inside the depth range.
     const auto centre = layers.StaticCoord(focus);
     CHECK(Near(centre[0], 0.5f, 1.0f / 1024.0f) && Near(centre[1], 0.5f, 1.0f / 1024.0f));
-    CHECK(Near(centre[2], 160.0f / 200.0f, 1e-3f));
+    CHECK(Near(centre[2], 0.5f, 1e-3f)); // the anchor's plane is the depth range's middle
     // A caster 100 m up the sun ray: same texel, smaller depth, still inside.
     const auto nearer =
         layers.StaticCoord({focus[0] + sun[0] * 100.0f, focus[1] + sun[1] * 100.0f, focus[2] + sun[2] * 100.0f});
@@ -1470,29 +1470,21 @@ void CheckShadows()
         CHECK(Near(f[0] * k[0] + k[1], 0.5f, 1.5f / 1024.0f) && Near(f[1] * k[0] + k[2], 0.5f, 1.5f / 1024.0f));
     }
     CHECK(redraws == 0);
-    // A sun that moved less than the step: still nothing. More: drawn again, with the new direction.
-    const float tilt = 0.2f * 0.01745329f;
-    const glm::vec3 near_sun = [&] {
-        glm::vec3 v{sun[0] + tilt, sun[1], sun[2]};
-        const float l = std::sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
-        return glm::vec3{v[0] / l, v[1] / l, v[2] / l};
-    }();
-    CHECK(tracker.Advance(near_sun, focus, 1024).redraw == Redraw::None);
-    const float step_tilt = 0.6f * 0.01745329f;
-    const glm::vec3 far_sun = [&] {
-        glm::vec3 v{sun[0] + step_tilt, sun[1], sun[2]};
-        const float l = std::sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);
-        return glm::vec3{v[0] / l, v[1] / l, v[2] / l};
-    }();
+    // A sun that moved less than the step: still nothing. More, by one jump: drawn again along it, nothing blended.
+    const auto tilted = [](glm::vec3 v, float degrees) {
+        return glm::normalize(glm::vec3{v[0] + glm::radians(degrees), v[1], v[2]});
+    };
+    CHECK(tracker.Advance(tilted(sun, 0.4f * kSunStepDegrees), focus, 1024).redraw == Redraw::None);
+    const glm::vec3 far_sun = tilted(sun, 0.6f);
     const auto stepped = tracker.Advance(far_sun, focus, 1024);
-    CHECK(stepped.redraw == Redraw::Sun && Near(stepped.layers.sun[0], far_sun[0], 1e-6f) &&
-          Near(stepped.layers.sun[2], far_sun[2], 1e-6f));
+    CHECK(stepped.redraw == Redraw::Jump && stepped.slot == 0 && !stepped.layers.pair &&
+          Near(stepped.layers.still_sun[0][0], far_sun[0], 1e-6f) && stepped.layers.blend == 0.0f);
     CHECK(tracker.Advance(far_sun, focus, 1024).redraw == Redraw::None);
-    // Leaving the band: drawn again around the new place, with the same sun; then quiet again.
+    // Leaving the band: drawn again around the new place, along the same sun; then quiet again.
     const glm::vec3 away{focus[0] + 14.0f, focus[1], focus[2] + 9.0f};
     const auto left = tracker.Advance(far_sun, away, 1024);
-    CHECK(left.redraw == Redraw::Band && Near(left.layers.sun[0], far_sun[0], 1e-6f) &&
-          Near(left.layers.sun[2], far_sun[2], 1e-6f));
+    CHECK(left.redraw == Redraw::Band && Near(left.layers.still_sun[0][0], far_sun[0], 1e-6f) &&
+          Near(left.layers.still_sun[0][2], far_sun[2], 1e-6f));
     CHECK(Near(left.layers.StaticCoord(away)[0], 0.5f, 1.0f / 1024.0f));
     CHECK(tracker.Advance(far_sun, away, 1024).redraw == Redraw::None);
     // Along the sun too (a climb): the depth range is anchored like the square.
@@ -1503,7 +1495,7 @@ void CheckShadows()
           Redraw::None);
     // The sea's wider region: its own layers, both wider; the land's again when the place has still geometry.
     {
-        const auto sea = tracker.Advance(far_sun, up_sun, 1024, kSunShadowRadiusSea);
+        const auto sea = tracker.Advance(far_sun, up_sun, 1024, kSunShadowRadiusSea, 0.0f, SunStill::None);
         CHECK(sea.redraw == Redraw::First && Near(sea.layers.dynamic_texel, 90.0f / 1024.0f, 1e-6f));
         const auto edge =
             sea.layers.StaticCoord({up_sun[0] + sea.layers.right[0] * 44.0f, up_sun[1] + sea.layers.right[1] * 44.0f,
@@ -1511,13 +1503,103 @@ void CheckShadows()
         const auto ks = sea.layers.DynamicFromStatic();
         CHECK(edge[0] * ks[0] + ks[1] > 0.0f &&
               edge[0] * ks[0] + ks[1] < 1.0f); // 44 m off the ship is inside the dynamic layer
-        CHECK(tracker.Advance(far_sun, up_sun, 1024, kSunShadowRadiusSea).redraw == Redraw::None);
+        // Nothing still to draw: the moving casters' direction is the sun's in every frame, and nothing is drawn.
+        glm::vec3 moving = far_sun;
+        for (int frame = 0; frame < 50; ++frame)
+        {
+            moving = tilted(moving, 0.3f * kSunStepDegrees);
+            const auto at_sea = tracker.Advance(moving, up_sun, 1024, kSunShadowRadiusSea, 0.0f, SunStill::None);
+            CHECK(at_sea.slot < 0 && !at_sea.layers.pair);
+            const glm::vec2 d = at_sea.layers.DynamicSlant() - at_sea.layers.Slant(moving);
+            CHECK(std::fabs(d[0]) < 1e-5f && std::fabs(d[1]) < 1e-5f);
+        }
         CHECK(tracker.Advance(far_sun, up_sun, 1024).redraw == Redraw::First);
     }
     // Invalidated (new geometry, device) or another size: drawn again.
     tracker.Invalidate();
     CHECK(tracker.Advance(far_sun, up_sun, 1024).redraw == Redraw::First);
     CHECK(tracker.Advance(far_sun, up_sun, 2048).redraw == Redraw::First);
+
+    // Time flowing over a place with still casters: one still slot at most per frame; the second slot exists from
+    // the first step on; what the receivers see (the slots blended, the moving casters' direction) moves on by about
+    // the sun's motion of a frame, never by a step, and trails the sun by about one step. A caster 10 m up the sun
+    // casts its shadow on the ground, whose uv in the blended slots moves by a fraction of a texel per frame.
+    {
+        SunLayerTracker flowing;
+        const float per_frame = 0.07f * kSunStepDegrees;
+        glm::vec3 now = sun;
+        auto frame = flowing.Advance(now, focus, 2048);
+        CHECK(frame.redraw == Redraw::First && !frame.layers.pair);
+        const glm::vec3 ground{focus[0] + 3.0f, focus[1] - 1.0f, focus[2] - 2.0f};
+        const auto shadow_uv = [&ground](const SunLayers &l, glm::vec3 shown) {
+            // The ground point under a caster 10 m up the shown direction: the slots' uv of the caster, blended.
+            const glm::vec3 caster = ground + 10.0f * shown;
+            glm::vec3 c0 = l.StillCoord(caster, 0), c1 = l.StillCoord(caster, l.pair ? 1 : 0);
+            return glm::mix(glm::vec2(c0), glm::vec2(c1), l.blend);
+        };
+        const auto degrees_apart = [](glm::vec3 a, glm::vec3 b) {
+            return glm::degrees(2.0f * std::asin(std::min(0.5f * glm::length(a - b), 1.0f)));
+        };
+        const auto shown_of = [](const SunLayers &l) {
+            const glm::vec2 s = l.DynamicSlant();
+            return glm::normalize(-(l.forward + s[0] * l.right + s[1] * l.up));
+        };
+        glm::vec3 shown = shown_of(frame.layers);
+        glm::vec2 uv = shadow_uv(frame.layers, shown);
+        int still_draws = 0, pairs = 0, suns = 0;
+        float worst_move = 0.0f, worst_lag = 0.0f;
+        float travelled = 0.0f, fastest = 0.0f;
+        for (int f = 0; f < 3000; ++f) // about 9 degrees: the basis turns once
+        {
+            const glm::vec3 last = now;
+            now = tilted(now, per_frame);
+            travelled += degrees_apart(now, last);
+            fastest = std::max(fastest, degrees_apart(now, last));
+            frame = flowing.Advance(now, focus, 2048);
+            still_draws += frame.slot >= 0 ? 1 : 0;
+            pairs += frame.redraw == Redraw::Pair ? 1 : 0;
+            suns += frame.redraw == Redraw::Sun ? 1 : 0;
+            CHECK(frame.redraw != Redraw::Jump && frame.redraw != Redraw::First);
+            const glm::vec3 next = shown_of(frame.layers);
+            worst_move = std::max(worst_move, degrees_apart(next, shown));
+            worst_lag = std::max(worst_lag, degrees_apart(next, now));
+            // The same ground point's shadow, read through this frame's layers, against the last frame's.
+            if (frame.redraw != Redraw::Band && frame.redraw != Redraw::Turn)
+            {
+                const glm::vec2 moved = (shadow_uv(frame.layers, next) - uv) * 2048.0f;
+                CHECK(std::fabs(moved[0]) < 0.5f && std::fabs(moved[1]) < 0.5f);
+            }
+            shown = next;
+            uv = shadow_uv(frame.layers, shown);
+        }
+        CHECK(frame.layers.pair && pairs == 1);
+        std::printf("sun layers, time flowing: %.2f degrees in 3000 frames, %d steps, %d still draws; the shown "
+                    "direction moved at most %.4f degrees a frame (the sun %.4f), trailed it by at most %.3f\n",
+                    travelled, suns, still_draws, worst_move, fastest, worst_lag);
+        // A step per kSunStepDegrees but for the pair's and the turn's (each holds what is shown a frame or two).
+        CHECK(suns >= int(travelled / kSunStepDegrees) - 6 && still_draws <= suns + 4);
+        CHECK(worst_move < 2.0f * fastest);
+        CHECK(worst_lag < kSunStepDegrees + 4.0f * fastest);
+        // Time stops inside a step: nothing is drawn, the picture holds.
+        const auto held = flowing.Advance(now, focus, 2048);
+        CHECK(held.slot < 0 && Near(held.layers.blend, frame.layers.blend, 1e-6f));
+        // The region leaves its band: drawn along what is shown, not along the sun: no jump of the shadows.
+        const glm::vec3 before = shown_of(held.layers);
+        const auto moved = flowing.Advance(now, {focus[0] + 14.0f, focus[1], focus[2]}, 2048);
+        CHECK(moved.redraw == Redraw::Band && moved.slot == 0);
+        CHECK(degrees_apart(shown_of(moved.layers), before) < 1e-3f);
+        // Every frame: slot 0 along the sun in every frame, no second slot.
+        SunLayerTracker every;
+        glm::vec3 e = sun;
+        for (int f = 0; f < 20; ++f)
+        {
+            e = tilted(e, per_frame);
+            const auto ef = every.Advance(e, focus, 2048, kSunShadowRadius, 0.0f, SunStill::EveryFrame);
+            CHECK(ef.slot == 0 && !ef.layers.pair && Near(ef.layers.still_sun[0][0], e[0], 1e-6f));
+            const glm::vec2 d = ef.layers.DynamicSlant();
+            CHECK(std::fabs(d[0]) < 1e-5f && std::fabs(d[1]) < 1e-5f);
+        }
+    }
 
     // Texel snapping: a small camera move shifts neither layer by a fraction of a texel.
     const auto before = tracker.Advance(far_sun, up_sun, 2048);
@@ -1531,7 +1613,7 @@ void CheckShadows()
     CHECK(Near(shift_u, std::round(shift_u), 3e-2f) && Near(shift_v, std::round(shift_v), 3e-2f));
     // The projections agree with the coordinates: clip of the view * projection is the uv.
     {
-        const auto view = before.layers.View(), proj = before.layers.StaticProjection(),
+        const auto view = before.layers.View(), proj = before.layers.StillProjection(0),
                    dyn = before.layers.DynamicProjection();
         float l[3], c[3], d[3];
         for (int j = 0; j < 3; ++j)
@@ -1552,6 +1634,38 @@ void CheckShadows()
         for (int j = 0; j < 3; ++j)
             CHECK(Near(p[0] * relative[j] + p[1] * relative[4 + j] + p[2] * relative[8 + j] + relative[12 + j], l[j],
                        2e-3f));
+    }
+    // Slanted layers: each slot's projection agrees with its coordinate, a caster up its own sun ray falls on the same
+    // texel, and the dynamic layer's projection is the blend's slant of the static coordinate, scaled.
+    {
+        SunLayers l = before.layers;
+        l.pair = true;
+        l.still_sun = {tilted(far_sun, 2.0f), tilted(far_sun, -1.5f)};
+        l.blend = 0.3f;
+        const auto clip_of = [&l](const std::array<float, 16> &proj, glm::vec3 p) {
+            const auto view = l.View();
+            float lv[3], c[3];
+            for (int j = 0; j < 3; ++j)
+                lv[j] = p[0] * view[j] + p[1] * view[4 + j] + p[2] * view[8 + j] + view[12 + j];
+            for (int j = 0; j < 3; ++j)
+                c[j] = lv[0] * proj[j] + lv[1] * proj[4 + j] + lv[2] * proj[8 + j] + proj[12 + j];
+            return glm::vec3{0.5f + 0.5f * c[0], 0.5f - 0.5f * c[1], c[2]};
+        };
+        for (int slot = 0; slot < 2; ++slot)
+        {
+            const glm::vec3 c = clip_of(l.StillProjection(slot), probe), expect = l.StillCoord(probe, slot);
+            CHECK(Near(c[0], expect[0], 1e-4f) && Near(c[1], expect[1], 1e-4f) && Near(c[2], expect[2], 1e-4f));
+            const glm::vec3 up_ray = l.StillCoord(probe + 60.0f * l.still_sun[size_t(slot)], slot);
+            CHECK(Near(up_ray[0], expect[0], 1e-4f) && Near(up_ray[1], expect[1], 1e-4f) && up_ray[2] < expect[2]);
+        }
+        const glm::vec3 d = clip_of(l.DynamicProjection(), probe), c = l.StaticCoord(probe);
+        const glm::vec2 slanted = glm::vec2(c) + (c[2] - 0.5f) * l.UvSlant(l.DynamicSlant());
+        const glm::vec3 k = l.DynamicFromStatic();
+        CHECK(Near(d[0], slanted[0] * k[0] + k[1], 1e-4f) && Near(d[1], slanted[1] * k[0] + k[2], 1e-4f));
+        l.far_half = 110.0f; // the far layer: its slot's uv scaled about the anchor
+        const glm::vec3 f = clip_of(l.FarProjection(1), probe), still = l.StillCoord(probe, 1);
+        CHECK(Near(f[0], (still[0] - 0.5f) * l.FarFromStatic() + 0.5f, 1e-4f) &&
+              Near(f[1], (still[1] - 0.5f) * l.FarFromStatic() + 0.5f, 1e-4f));
     }
     // The place's map: every ground point inside, with a margin; casters up to the reach towards the sun.
     {

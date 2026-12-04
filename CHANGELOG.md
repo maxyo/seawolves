@@ -38,6 +38,8 @@
 - Caribbean Legend: внутреннее освещение прохода за бухтой (несколько объёмов света) и Санта-Каталины (запечённый свет,
   сдвинутый относительно своего объёма) рисуется полностью, как задано в данных игры.
 - Caribbean Legend: люстра в церквях Сантьяго и Сан-Хуана светит свечами.
+- Caribbean Legend: тени от солнца плавно ползут вслед за солнцем, а не перескакивают раз в несколько секунд. Новая
+  настройка «Тени от солнца каждый кадр» (на всех платформах, выключена) рисует их каждый кадр за счёт видеокарты.
 
 **English**
 
@@ -75,6 +77,8 @@
 - Caribbean Legend: the interior light of the passage behind a shore (several lighting volumes) and of Santa Catalina
   (baked light laid off its volume) is drawn whole, as the game's data gives it.
 - Caribbean Legend: the chandelier in the churches of Santiago and San Juan sheds its candles' light.
+- Caribbean Legend: the sun's shadows creep after the sun instead of jumping every few seconds. A new setting, «Sun
+  shadows every frame» (every platform, off), draws them in every frame at a GPU cost.
 
 ## 1.0.0-alpha.2 — 2026-12-01
 

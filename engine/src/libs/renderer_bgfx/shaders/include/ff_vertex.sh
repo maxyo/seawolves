@@ -39,8 +39,11 @@ uniform vec4 u_ffLightAtt[8];      // att0, att1, att2, unused
 #ifdef FX_FF_DYN
 // The moving casters' sun shadows on this draw (fx_sun_map.sh): the static layer's uv and depth, and how far the
 // surface faces the sun, go to the fragment shader.
-uniform mat4 u_fxShadowMtx;
-uniform vec4 u_fxShadow[4];
+uniform vec4 u_fxShadow[8];
+vec3 ffShadowSpace(vec4 v)
+{
+    return vec3(dot(u_fxShadow[5], v), dot(u_fxShadow[6], v), dot(u_fxShadow[7], v));
+}
 #endif
 uniform vec4 u_ffTexCfg[5];
 uniform mat4 u_ffTexMtx[5];
@@ -168,8 +171,8 @@ void main()
         // Facing the sun; a vertex without a usable normal (none, or a zero one) counts as facing it.
         float facing = 1.0;
         if (u_ffVs[1].w > 0.5 && dot(N, N) > 1e-8)
-            facing = clamp(mul(u_fxShadowMtx, vec4(normalize(N), 0.0)).z * u_fxShadow[2].w, 0.0, 1.0);
-        v_shadow = vec4(mul(u_fxShadowMtx, vec4(P, 1.0)).xyz, facing);
+            facing = clamp(ffShadowSpace(vec4(normalize(N), 0.0)).z * u_fxShadow[2].w, 0.0, 1.0);
+        v_shadow = vec4(ffShadowSpace(vec4(P, 1.0)).xyz, facing);
 #endif
 #ifdef FX_FF_LIT
         v_normal = vec4(N, skinWeight); // w: the skin weight (ff_fragment.sh ffSkin)

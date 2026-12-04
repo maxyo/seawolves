@@ -1,14 +1,14 @@
 // The sun's shadow maps for the receivers that define FX_LIGHT_SHADOW (fx_lighting.sh) or include
-// ff_dyn_shadow.sh: one D16 array texture of two layers on one projection (fx/shadow_model.hpp), hardware-filtered
-// depth compare. Layer 0, static: the place's still geometry, drawn only when SunLayerTracker asks. Layer 1,
-// dynamic: the moving casters, cleared and drawn in the frames that have any. Layer 2, far (the array has it only
-// while SunLayers::far_half asks for it): the still geometry again over the far distance, drawn with layer 0.
+// ff_dyn_shadow.sh: one D16 array texture on one light basis (fx/shadow_model.hpp), hardware-filtered depth compare.
+// Layer 0: still slot 0 (the place's still geometry); 1: the moving casters, cleared and drawn in the frames that have
+// any; 2: the far still layer of slot 0 while SunLayers::far_half asks for it; then, while SunLayers::pair, still
+// slot 1 (layer 2, or 3 with a far layer) and its far layer (4). A still slot is drawn when SunLayerTracker asks.
 //
 // Per frame:
-//   const auto step = tracker.Advance(sun, focus, SunShadowBudgetFor(settings.shadows).size);
-//   if (shadows.Begin(settings, {static_view, dynamic_view, step.layers, origin, strength, step.redraw != None}))
+//   const auto step = tracker.Advance(sun, focus, SunShadowBudgetFor(settings.shadows).size, ...);
+//   if (shadows.Begin(settings, {static_view, dynamic_view, far_view, step.layers, origin, strength, step.slot}))
 //   {
-//       if (shadows.StaticWanted())                          // the tracker's redraw, or a new texture
+//       if (shadows.StaticWanted())                          // the tracker's slot, or a new texture
 //           for each still caster: ... bgfx::submit(static_view, shadows.CasterProgram());
 //                                      (and into far_view what reaches the far layer, if it exists)
 //       for each moving caster: ... bgfx::submit(dynamic_view, shadows.CasterProgram()); shadows.CountDynamic();
@@ -29,11 +29,11 @@ struct SunFrame
 {
     bgfx::ViewId static_view = 0; // two views before the scene views
     bgfx::ViewId dynamic_view = 0;
-    bgfx::ViewId far_view = 0;  // drawn with the static one when layers.far_half > 0
-    SunLayers layers;           // of this frame (SunLayerTracker::Advance)
-    glm::vec3 origin{};         // the world position the callers' coordinates are relative to
-    float strength = 1.0f;      // SunShadowStrength of the frame's sun
-    bool redraw_static = false; // the tracker asked for the static layer
+    bgfx::ViewId far_view = 0; // drawn with the static one when layers.far_half > 0
+    SunLayers layers;          // of this frame (SunLayerTracker::Advance)
+    glm::vec3 origin{};        // the world position the callers' coordinates are relative to
+    float strength = 1.0f;     // SunShadowStrength of the frame's sun
+    int still_slot = -1;       // the still slot the tracker asked for (-1: none)
     // The game asks for filtered edges (render::SetEffectsSunPenumbra): with the preset's filtered static layer, it
     // takes the dynamic layer's tent (fx_sun_map.sh fxSunTent).
     bool tent_edges = false;
@@ -67,8 +67,8 @@ class Shadows
     // below the horizon: shadows fade out as the sun sets, by design); receivers then get "fully lit" from Bind().
     // An unsupported device is an error (Support::shadow_map).
     bool Begin(const Settings &settings, const SunFrame &frame);
-    // After a true Begin(): the static layer is cleared this frame and must be drawn (frame.redraw_static, or the
-    // texture is new).
+    // After a true Begin(): a still slot (and its far layer) is cleared this frame and must be drawn
+    // (frame.still_slot, or the texture is new).
     bool StaticWanted() const
     {
         return static_wanted_;
@@ -92,7 +92,7 @@ class Shadows
     void End();
     bgfx::ProgramHandle CasterProgram();
 
-    // Sets the map (sampler stage kShadowMapStage), u_fxShadowMtx and u_fxShadow for the next draw call.
+    // Sets the map (sampler stage kShadowMapStage), u_fxShadow for the next draw call.
     // `camera_view`: the receiver's world -> view matrix (receivers shade in view space; draws of one frame may use
     // different cameras). Required for every draw of a receiver program; before the first Begin() it is an error.
     void Bind(const std::array<float, 16> &camera_view, const SunReceiver &receiver);
@@ -105,21 +105,24 @@ class Shadows
     void Shutdown();
 
   private:
-    void EnsureResources(int map_size, bool far_layer);
+    static constexpr int kParams = 8; // u_fxShadow (fx_sun_map.sh): five rows and the three of view_to_shadow_
+    void EnsureResources(int map_size, bool far_layer, bool pair);
+    void DestroyTargets();
 
-    bgfx::TextureHandle map_ = BGFX_INVALID_HANDLE; // two layers, or three with the far one
-    bgfx::FrameBufferHandle static_target_ = BGFX_INVALID_HANDLE, dynamic_target_ = BGFX_INVALID_HANDLE,
-                            far_target_ = BGFX_INVALID_HANDLE;
+    bgfx::TextureHandle map_ = BGFX_INVALID_HANDLE; // the layers above
+    std::array<bgfx::FrameBufferHandle, 2> still_target_{{BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE}},
+        far_target_{{BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE}};
+    bgfx::FrameBufferHandle dynamic_target_ = BGFX_INVALID_HANDLE;
     int map_size_ = 0;
-    bool map_far_ = false; // the array has the far layer
+    bool map_far_ = false;  // the array has the far layer
+    bool map_pair_ = false; // ... and the second still slot
     bgfx::ProgramHandle caster_ = BGFX_INVALID_HANDLE;
     bgfx::UniformHandle s_map_ = BGFX_INVALID_HANDLE;
-    bgfx::UniformHandle u_matrix_ = BGFX_INVALID_HANDLE;
     bgfx::UniformHandle u_params_ = BGFX_INVALID_HANDLE;
     std::array<float, 16> world_to_shadow_{}; // callers' world -> static layer uv and 0..1 depth
     std::array<float, 16> camera_view_{};     // the camera view_to_shadow_ was made for
     std::array<float, 16> view_to_shadow_{};
-    std::array<std::array<float, 4>, 4> params_{};
+    std::array<std::array<float, 4>, kParams> params_{};
     bgfx::ViewId dynamic_view_ = 0;
     bool active_ = false;       // Begin() accepted this frame
     bool static_valid_ = false; // the static layer was drawn into this texture
