@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <functional>
 #include <array>
+#include <memory>
 #include <queue>
 #include <unordered_map>
 #include <vector>
@@ -120,8 +121,9 @@ struct RouteWorld
     std::function<bool(const glm::vec3 &from, const glm::vec3 &to)> sight;
     // The patch's own path (props not seen), the goal last; empty when the patch has none.
     std::function<std::vector<RoutePoint>(const RoutePoint &from, const RoutePoint &goal)> patchPath;
-    // The shared grid of the search at this retry (0: the coarsest).
-    std::function<RouteGraph &(int level)> graph;
+    // The shared grid of the search at this retry (0: the coarsest). The location makes new grids when its props
+    // change; a search holds the grid it began on, whose cells its open and visited lists number.
+    std::function<std::shared_ptr<RouteGraph>(int level)> graph;
 };
 
 // The search work all characters of a location may do in one frame (Caribbean Legend's numbers).
@@ -191,7 +193,8 @@ class Route
     RoutePoint target_;             // where the running search leads
     size_t next_ = 0;
     int32_t expansions_ = 0;
-    std::unordered_map<int32_t, Visited> visited_; // by graph cell
+    std::shared_ptr<RouteGraph> graph_;            // the grid of the running search
+    std::unordered_map<int32_t, Visited> visited_; // by cell of graph_
     std::priority_queue<std::pair<float, int32_t>, std::vector<std::pair<float, int32_t>>, std::greater<>> open_;
 };
 

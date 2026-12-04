@@ -1437,13 +1437,15 @@ storm::location::RouteWorld Location::RouteWorldFor(float radius, float height)
     };
     const auto r = static_cast<int32_t>(std::lround(radius * 40.0f));
     const auto h = static_cast<int32_t>(std::lround(height * 40.0f));
-    world.graph = [this, r, h](int level) -> storm::location::RouteGraph & {
-        auto &[graph, reported] =
-            routeGraphs_.try_emplace({r, h, level}, storm::location::RouteCell(level), false).first->second;
-        if (graph.Full() && !reported)
+    world.graph = [this, r, h](int level) {
+        auto &[graph, reported] = routeGraphs_[{r, h, level}];
+        if (!graph)
+            graph = std::make_shared<storm::location::RouteGraph>(storm::location::RouteCell(level));
+        if (graph->Full() && !reported)
         {
             reported = true;
-            spdlog::warn("Navigation: the route grid of {} m cells is full; its searches see no further", graph.Cell());
+            spdlog::warn("Navigation: the route grid of {} m cells is full; its searches see no further",
+                         graph->Cell());
         }
         return graph;
     };

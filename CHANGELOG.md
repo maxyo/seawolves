@@ -19,6 +19,10 @@
 - Настройки приложения хранятся в одном файле, и отчёт диагностики всегда показывает текущие значения.
 - Caribbean Legend: на закате верхушки облаков со стороны солнца теплеют, а ночью под яркой луной светлеют, как
   в самой игре.
+- Caribbean Legend: несколько пляжей, ущелье Серпентин и Санта-Каталина вдали рисуются упрощённой моделью, как остальные
+  места, а не полной (быстрее).
+- Исправлен редкий вылет Caribbean Legend на суше: игра падала, если предметы места появлялись или убирались, пока
+  персонаж искал путь в обход них.
 
 **English**
 
@@ -37,6 +41,10 @@
 - The app's settings live in one file, so the diagnostics report always shows the current values.
 - Caribbean Legend: at sunset the tops of the clouds on the sun's side turn warm, and at night under a bright moon
   they turn paler, as in the game itself.
+- Caribbean Legend: several shores, the Serpentine gorge and Santa Catalina use the simplified far-distance model like
+  every other place instead of the full one (faster).
+- Fixed a rare Caribbean Legend crash on land: the game crashed when a place's props were placed or removed while a
+  character was searching its way around them.
 
 ## 1.0.0-alpha.2 — 2026-12-01
 

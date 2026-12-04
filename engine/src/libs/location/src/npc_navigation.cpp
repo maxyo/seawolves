@@ -55,6 +55,7 @@ void Route::Reset()
     patch_.clear();
     visited_.clear();
     open_ = {};
+    graph_.reset();
 }
 
 void Route::Plan(const RouteWorld &world, const RoutePoint &at, const RoutePoint &goal, int level)
@@ -119,7 +120,8 @@ void Route::FollowPatch(const RouteWorld &world)
 
 void Route::StartSearch(const RouteWorld &world, const RoutePoint &from)
 {
-    RouteGraph &graph = world.graph(level_);
+    graph_ = world.graph(level_);
+    RouteGraph &graph = *graph_;
     visited_.clear();
     open_ = {};
     expansions_ = 0;
@@ -158,7 +160,7 @@ void Route::Search(const RouteWorld &world, RouteBudget &budget)
 
 void Route::Expand(const RouteWorld &world, RouteBudget &budget, std::chrono::steady_clock::time_point begin)
 {
-    RouteGraph &graph = world.graph(level_);
+    RouteGraph &graph = *graph_;
     const auto slice = std::min(budget.time, budget.call);
     for (int32_t steps = 0;
          steps < kStepsPerCall && budget.steps > 0 && std::chrono::steady_clock::now() - begin < slice; ++steps)

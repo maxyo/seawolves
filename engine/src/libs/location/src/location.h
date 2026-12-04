@@ -236,8 +236,9 @@ class Location : public Entity
     bool propsDirty_ = false; // a container came or went: Props() rebuilds
     storm::location::RouteBudget routeBudget_;
     // Route grids by cylinder (radius and height in 2.5 cm) and retry, and whether a full one was reported; dropped
-    // when the props change.
-    std::map<std::tuple<int32_t, int32_t, int>, std::pair<storm::location::RouteGraph, bool>> routeGraphs_;
+    // when the props change (a search under way keeps the grid it began on).
+    std::map<std::tuple<int32_t, int32_t, int>, std::pair<std::shared_ptr<storm::location::RouteGraph>, bool>>
+        routeGraphs_;
     void BuildProps();
     class DynamicObjectsLink;
     std::unique_ptr<DynamicObjectsLink> dynamicObjects; // at the first object container

@@ -34,7 +34,7 @@ struct Place
 {
     float extent = 10.0f;
     PropCollision props;
-    std::map<int, RouteGraph> graphs;
+    std::map<int, std::shared_ptr<RouteGraph>> graphs;
     RouteWorld world;
 
     explicit Place(std::initializer_list<Box> boxes, float half = 10.0f) : extent(half)
@@ -53,8 +53,11 @@ struct Place
             return !props.Sweep(a + up, b + up, 0.025f, 0.1f).hit;
         };
         world.patchPath = [](const RoutePoint &, const RoutePoint &goal) { return std::vector<RoutePoint>{goal}; };
-        world.graph = [this](int level) -> RouteGraph & {
-            return graphs.try_emplace(level, RouteCell(level)).first->second;
+        world.graph = [this](int level) {
+            auto &graph = graphs[level];
+            if (!graph)
+                graph = std::make_shared<RouteGraph>(RouteCell(level));
+            return graph;
         };
     }
     void Crates(std::initializer_list<Box> boxes)
@@ -226,6 +229,27 @@ TEST_CASE("a crate set down on the route makes the NPC search again and go round
     REQUIRE(route.Next(place.world, {at, 0}, goal, budget, next) == RouteAnswer::Waypoint);
     CHECK(place.props.Clear(at, next.pos, kRadius, kHeight));
     CHECK(next.pos.x < goal.pos.x);
+}
+
+TEST_CASE("props that change while a search is under way leave it its grid")
+{
+    // A search spread over frames numbers the cells of the grid it began on; a container placed meanwhile makes the
+    // location drop its grids. The search goes on over its own until the NPC walks.
+    Place place({{{-0.5f, 0.0f, -4.0f}, {0.5f, 1.5f, 4.0f}}});
+    Route route;
+    const glm::vec3 at(-3.0f, 0.0f, 0.0f);
+    const RoutePoint goal{{3.0f, 0.0f, 0.0f}, 0};
+    RouteBudget budget = Steps(20);
+    RoutePoint next;
+    REQUIRE(route.Next(place.world, {at, 0}, goal, budget, next) == RouteAnswer::Pending);
+    place.Crates({{{-0.5f, 0.0f, -4.0f}, {0.5f, 1.5f, 4.0f}}, {{5.0f, 0.0f, 5.0f}, {6.0f, 1.0f, 6.0f}}});
+    RouteAnswer answer = RouteAnswer::Pending;
+    for (int frame = 0; frame < 200 && answer == RouteAnswer::Pending; ++frame)
+    {
+        budget = Steps(20);
+        answer = route.Next(place.world, {at, 0}, goal, budget, next);
+    }
+    CHECK(answer == RouteAnswer::Waypoint);
 }
 
 TEST_CASE("a goal that moves a little keeps the route, one that moves out of its last leg changes it")
