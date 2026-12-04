@@ -44,6 +44,11 @@ class Driver
     {
         return moments_[current_][cascade];
     }
+    // The share of a breaking crest the current field's whitecaps show on (ShownOnCrests; 0 without whitecaps).
+    float CrestShown() const
+    {
+        return crest_shown_[current_];
+    }
     bool Ready() const
     {
         return fields_[current_] != nullptr;
@@ -77,6 +82,9 @@ class Driver
     std::optional<SeaSpectra> built_;
     // The whitecaps' foam on the water (FFT settings' seas), carried from field to field; the worker's.
     std::vector<float> foam_source_, foam_;
+    // The long waves' crest foam (the cascade before the main one), carried likewise.
+    std::vector<float> crest_source_, crest_;
+    float crest_shown_[2] = {};
     double foam_time_ = 0.0;
     std::exception_ptr failure_;
     double job_ms_ = 0.0, worker_ms_ = 0.0, wait_ms_ = 0.0;

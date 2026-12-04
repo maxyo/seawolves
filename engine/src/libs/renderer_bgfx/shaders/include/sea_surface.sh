@@ -34,7 +34,8 @@ void seaBilinear(vec2 t, float row, out vec3 value, out vec3 alongU, out vec3 al
 }
 
 // The cascade of register `cascade` (sea_gpu::cascade_register) at the still point `local`: adds its displacement,
-// that displacement's derivatives per metre along x and z, and its whitecaps' foam (only the main cascade holds any).
+// that displacement's derivatives per metre along x and z, and its foam (the main cascade's whitecaps, the coarsest's
+// crest foam).
 void seaCascade(vec2 local, vec4 cascade, inout vec3 offset, inout vec3 alongX, inout vec3 alongZ, inout float foam)
 {
     if (cascade.w < 0.0)
@@ -360,7 +361,7 @@ void seaSurfDisplace(vec2 local, inout vec3 offset, inout vec3 alongX, inout vec
 
 // The displacement of the still point `local` by the three cascades at registers first .. first + 2 (the main one
 // sampled as seaMainCascade with first + 5, first + 6 when those give a cell size), the displaced surface's unit
-// normal (storm::sea::ocean::SurfacePoint::Normal) and the whitecaps' foam there; `coordinates` and `warp` as
+// normal (storm::sea::ocean::SurfacePoint::Normal) and the main cascade's whitecaps there; `coordinates` and `warp` as
 // seaMainCascade's (the main cascade's plain sample coordinates and no push when it is sampled as the others).
 vec3 seaField(vec2 local, int first, out vec3 normal, out float foam, out vec4 coordinates, out vec4 warp SEA_SHORE_PARAM)
 {
@@ -371,7 +372,9 @@ vec3 seaField(vec2 local, int first, out vec3 normal, out float foam, out vec4 c
     vec4 mainCascade = u_vsc[first + 1];
     coordinates = vec4((local * mainCascade.x + mainCascade.yz) / float(textureSize(s_vtex, 0).x), 0.0, 0.0);
     warp = vec4_splat(0.0);
-    seaCascade(local, u_vsc[first], offset, alongX, alongZ, foam);
+    // The coarsest cascade's foam is the long waves' crest foam, which the pixel shader reads apart.
+    float crest = 0.0;
+    seaCascade(local, u_vsc[first], offset, alongX, alongZ, crest);
 #ifdef SEA_SHORE
     float island = seaIslandWeight(local);
     offset *= island;

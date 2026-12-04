@@ -159,7 +159,8 @@ bool SEA::Init()
         if (const auto &caps = fft_->whitecaps)
         {
             keys_.fft->whitecaps = storm::sea::ocean::Whitecaps{caps->threshold,  caps->softness,   caps->strength,
-                                                                caps->source,     caps->generation, caps->decay};
+                                                                caps->source,     caps->generation, caps->decay,
+                                                                caps->cutoff};
         }
         // The game's own foam patterns: the whitecaps and the surf foam's front draw foam_pattern's red channel, the
         // surf foam's lace foam_pattern2's (a noise where the game has none, as Caribbean Legend draws).
@@ -968,7 +969,7 @@ void SEA::Realize(uint32_t dwDeltaTime)
             // The pixel shader's constants (fs_port_sea2.sc, u_psc): the whitecaps' drawing, per cascade the slope
             // coordinate of the mesh's origin wrapped in double like the vertex shader's, the game's water keys and
             // the water's look of a game's FFT settings.
-            float constants[26][4]{};
+            float constants[27][4]{};
             double pattern = 0.0; // the foam pattern's repeats per metre
             // The hour's look: the periods' appearance blended by their shares of the hour.
             const storm::scene_data::FftSeaAppearance look =
@@ -984,6 +985,7 @@ void SEA::Realize(uint32_t dwDeltaTime)
                 for (int i = 0; i < 3; i++)
                     constants[4][i] = look.foam_brightness * look.foam_color[i];
                 constants[4][3] = look.foam_roughness;
+                constants[26][0] = driver_.CrestShown();
             }
             if (fft_ && fft_->water) // otherwise the game's Sea2 keys (constants[9][0] = 0)
             {
@@ -1067,7 +1069,7 @@ void SEA::Realize(uint32_t dwDeltaTime)
                 };
                 memcpy(constants[17], rows, sizeof(rows));
             }
-            rs->SetPixelShaderConstantF(0, &constants[0][0], 26);
+            rs->SetPixelShaderConstantF(0, &constants[0][0], 27);
 
             // The program samples stages 0..6: none holds what another draw left there. Stage 0: the whitecaps' and
             // the surf foam front's pattern.

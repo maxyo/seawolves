@@ -11,6 +11,7 @@
 - Caribbean Legend: с мушкетом в руках герой стоит, бьёт, блокирует и уклоняется движениями мушкетёра, а не фехтовальщика.
 - Caribbean Legend: офицеры-мушкетёры стреляют по врагам и за пределами своей зоны охраны и продолжают стрелять после
   первого выстрела.
+- Caribbean Legend: в свежий ветер и шторм гребни больших волн обрушиваются пеной, и её видно до горизонта.
 
 **English**
 
@@ -21,6 +22,7 @@
 - Caribbean Legend: with the musket drawn the hero stands, strikes, blocks and dodges with the musketeer's moves, not the
   swordsman's.
 - Caribbean Legend: officers with muskets shoot at enemies outside their guard zone and keep firing after the first shot.
+- Caribbean Legend: in a strong wind and a storm the crests of the long waves break into foam, seen out to the horizon.
 
 ## 1.0.0-alpha.2 — 2026-12-01
 

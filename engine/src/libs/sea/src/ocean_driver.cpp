@@ -28,6 +28,7 @@ void Driver::Layout(int cascades, int size, const SeaInput &keys)
     ease_ = 1.0;
     built_.reset();
     foam_.clear();
+    crest_.clear();
     foam_time_ = clock_;
     for (auto &moments : moments_)
         moments.assign(layout.size(), {});
@@ -55,7 +56,10 @@ void Driver::Run(std::optional<SeaInput> build)
         keys_.fft && next.Layout().size() > kFftMainCascade ? keys_.fft->whitecaps : std::nullopt;
     const double foam_dt = std::max(time - foam_time_, 0.0);
     foam_time_ = time;
-    worker_.Start([this, &next, &moments, time, caps, foam_dt, build = std::move(build)] {
+    // The long waves' crests break for the whitecap cover the main cascade's waves, grown full, cannot make.
+    const float cover =
+        std::max(WhitecapCover(keys_.wind_speed) - WhitecapCover(FftCascadeFullWind(kFftMainCascade)), 0.0f);
+    worker_.Start([this, &next, &moments, time, caps, foam_dt, cover, build = std::move(build)] {
         const auto start = std::chrono::steady_clock::now();
         try
         {
@@ -68,6 +72,10 @@ void Driver::Run(std::optional<SeaInput> build)
                 WhitecapSource(next, kFftMainCascade, *caps, foam_source_);
                 AccumulateWhitecaps(foam_source_, *caps, foam_dt, foam_);
                 next.SetFoam(kFftMainCascade, foam_);
+                CrestSource(next, kFftMainCascade - 1, cover, crest_source_);
+                AccumulateWhitecaps(crest_source_, *caps, foam_dt, crest_);
+                next.SetFoam(kFftMainCascade - 1, crest_);
+                crest_shown_[1 - current_] = ShownOnCrests(foam_, caps->cutoff);
             }
             if (build)
                 built_ = BuildSea(*build, next.Layout());

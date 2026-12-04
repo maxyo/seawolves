@@ -18,7 +18,8 @@ $input v_texcoord0, v_texcoord1, v_texcoord2, v_texcoord3, v_texcoord4, v_fog, v
 // - whitecaps (a game's FFT settings' sea, src/libs/sea ocean_foam): the foam the worker accumulated where the main
 //   cascade's surface is squeezed (v_foam.z), drawn above the settings' cutoff, through its foam pattern's
 //   red channel, faded with the distance (v_foam.w), at the hour's opacity, in the hour's foam colour darkened by
-//   the foam's roughness (its material brightness, 1 - roughness), over the water and what shows through it.
+//   the foam's roughness (its material brightness, 1 - roughness), over the water and what shows through it;
+//   with the foam on the long waves' breaking crests (the coarsest cascade's) drawn alike, but not faded.
 // A game's FFT settings with a water look (u_psc[9].x = 1) replace the body, reflection and glint with the look
 // those settings describe (seaLook below), in linear scene units like its lit materials, compressed into the picture as they are.
 #define FF_SCENE_ENCODED 1 // the water look writes the picture's encoding itself
@@ -73,6 +74,7 @@ uniform vec4 u_seaFx[7];
 // clock's turn of the surf's phase (radians); [25] x the clock's whole turns (mod 4096), yz the surf map's centre
 // (world x, z: the patterns' and noises' place is the world's, as the game hashes them), w 1: s_seaLace holds the lace
 // (else the procedural noise).
+// [26] x the share of a breaking crest the main cascade's foam shows on, over all of its samples (seaWhitecaps).
 
 // Slope variance (per axis) of the ripples finer than the last cascade's samples, which no texture holds: keeps the
 // glint of a calm sea from shrinking to a mirror's point.
@@ -138,16 +140,17 @@ float seaFoamCoarse(vec2 still)
     vec2 footprint = fwidth(still * u_psc[2].z * float(textureSize(s_vtex, 0).x));
     return clamp(max(footprint.x, footprint.y) - 1.0, 0.0, 1.0);
 }
-float seaFoamSample(vec2 t, float size)
+// A cascade's foam (its rows `row` ..) bilinearly at the sample coordinate `t`.
+float seaFoamSample(vec2 t, float size, float row)
 {
     vec2 i = floor(t);
     vec2 f = t - i;
     vec2 w0 = mod(i, size);
     vec2 w1 = mod(i + 1.0, size);
-    float a = texelFetch(s_vtex, ivec2(w0.x, w0.y + size), 0).w;
-    float b = texelFetch(s_vtex, ivec2(w1.x, w0.y + size), 0).w;
-    float c = texelFetch(s_vtex, ivec2(w0.x, w1.y + size), 0).w;
-    float d = texelFetch(s_vtex, ivec2(w1.x, w1.y + size), 0).w;
+    float a = texelFetch(s_vtex, ivec2(w0.x, w0.y + row), 0).w;
+    float b = texelFetch(s_vtex, ivec2(w1.x, w0.y + row), 0).w;
+    float c = texelFetch(s_vtex, ivec2(w0.x, w1.y + row), 0).w;
+    float d = texelFetch(s_vtex, ivec2(w1.x, w1.y + row), 0).w;
     return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
 // The main cascade sampled twice (u_psc[9].y): the two reads mixed as the game mixes them (0.45).
@@ -156,24 +159,35 @@ float seaFoamAt(vec2 still, vec4 coordinates, float atVertex, float coarse)
     if (coarse >= 1.0)
         return atVertex;
     float size = float(textureSize(s_vtex, 0).x);
-    float foam = u_psc[9].y > 0.5 ? mix(seaFoamSample(coordinates.xy * size, size),
-                                        seaFoamSample(coordinates.zw * size, size), 0.45)
-                                  : seaFoamSample((still * u_psc[2].z + u_psc[2].xy) * size, size);
+    float foam = u_psc[9].y > 0.5 ? mix(seaFoamSample(coordinates.xy * size, size, size),
+                                        seaFoamSample(coordinates.zw * size, size, size), 0.45)
+                                  : seaFoamSample((still * u_psc[2].z + u_psc[2].xy) * size, size, size);
     return mix(foam, atVertex, coarse);
 }
 
 // The whitecaps' cover at the still point (0: none) from the foam (`foamAt`: the vertices' accumulated foam, their
-// distance fade, seaFoamCoarse) and the roughness of the water there (its foam's blended in).
-float seaWhitecaps(vec2 still, vec4 coordinates, vec3 foamAt, out float roughness)
+// distance fade, seaFoamCoarse), the long waves' crest foam (the coarsest cascade's, src/libs/sea ocean_foam
+// CrestSource: not faded, those crests stand out far) and the roughness of the water there (its foam's blended in).
+// `patternDx`, `patternDy`: the foam pattern coordinate's change across the pixel.
+float seaWhitecaps(vec2 still, vec4 coordinates, vec3 foamAt, vec2 patternDx, vec2 patternDy, out float roughness)
 {
     roughness = SEA_WATER_ROUGHNESS;
-    if (u_psc[0].x <= 0.0 || foamAt.y <= 0.0)
+    if (u_psc[0].x <= 0.0)
         return 0.0;
-    float base = smoothstep(u_psc[0].y, u_psc[0].y + u_psc[0].z, seaFoamAt(still, coordinates, foamAt.x, foamAt.z));
+    float made = seaFoamAt(still, coordinates, foamAt.x, foamAt.z);
+    float base = smoothstep(u_psc[0].y, u_psc[0].y + u_psc[0].z, made) * foamAt.y;
+    if (u_psc[1].w > 0.0)
+    {
+        // On a breaking crest the main cascade's foam shows from its first trace, not only above the cutoff; where
+        // the pixel covers many of its samples, on the share it shows on over all of them.
+        float size = float(textureSize(s_vtex, 0).x);
+        float crest = clamp(seaFoamSample((still * u_psc[1].z + u_psc[1].xy) * size, size, 0.0), 0.0, 1.0);
+        base = max(base, crest * mix(smoothstep(0.0, u_psc[0].y, made), u_psc[26].x, foamAt.z));
+    }
     if (base <= 0.0)
         return 0.0;
-    float pattern = clamp(texture2DLod(s_tex0, still * u_psc[0].w + u_psc[7].zw, 0.0).r, 0.0, 1.0);
-    float cover = clamp(base * foamAt.y * pattern * u_psc[0].x, 0.0, 1.0);
+    float pattern = clamp(texture2DGrad(s_tex0, still * u_psc[0].w + u_psc[7].zw, patternDx, patternDy).r, 0.0, 1.0);
+    float cover = clamp(base * pattern * u_psc[0].x, 0.0, 1.0);
     roughness = mix(SEA_WATER_ROUGHNESS, u_psc[4].w, cover);
     return cover;
 }
@@ -649,7 +663,8 @@ void main()
     }
     float foamRoughness;
     // No whitecaps in the calm strips (v_texcoord0.w).
-    float foam = seaWhitecaps(still, v_texcoord2, vec3(v_foam.zw, seaFoamCoarse(still)), foamRoughness) * v_texcoord0.w;
+    float foam = seaWhitecaps(still, v_texcoord2, vec3(v_foam.zw, seaFoamCoarse(still)), dFdx(still) * u_psc[0].w,
+                              dFdy(still) * u_psc[0].w, foamRoughness) * v_texcoord0.w;
     vec4 r0;
     vec3 water;
     if (u_psc[9].x > 0.5)

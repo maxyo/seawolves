@@ -167,6 +167,11 @@ float FftCascadeStrength(size_t cascade, float wind_speed)
     return Curve(kFftEngine[cascade].strength, wind) * kFftStrength;
 }
 
+float FftCascadeFullWind(size_t cascade)
+{
+    return kFftCalmWind + kFftEngine[cascade].strength.to_wind * (kFftFullWind - kFftCalmWind);
+}
+
 bool SeaInput::operator==(const SeaInput &other) const
 {
     // Without FFT settings the wind's speed does not enter the sea.

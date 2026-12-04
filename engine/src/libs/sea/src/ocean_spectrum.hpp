@@ -78,10 +78,12 @@ struct FftCascade
     bool operator==(const FftCascade &) const = default;
 };
 // Its whitecaps (ocean_foam.hpp): foam made where the main cascade's Jacobian falls below `threshold` (over
-// `softness`), `strength` x `source` of it, building up at `generation` and fading at `decay` per second.
+// `softness`), `strength` x `source` of it, building up at `generation` and fading at `decay` per second; drawn above
+// `cutoff`.
 struct Whitecaps
 {
     float threshold = 0.0f, softness = 0.0f, strength = 0.0f, source = 0.0f, generation = 0.0f, decay = 0.0f;
+    float cutoff = 0.0f;
     bool operator==(const Whitecaps &) const = default;
 };
 struct FftSea
@@ -119,4 +121,6 @@ SeaSpectra BuildSea(const SeaInput &input, const std::vector<Cascade> &layout);
 // The FFT settings' height factor of a cascade at the weather's wind speed (m/s): how strong the wind lets each
 // cascade's waves stand (FftSpectrum's strength). Exposed for the checks.
 float FftCascadeStrength(size_t cascade, float wind_speed);
+// The weather's wind speed (m/s) from which a cascade's strength no longer grows.
+float FftCascadeFullWind(size_t cascade);
 } // namespace storm::sea::ocean

@@ -5,6 +5,36 @@
 
 namespace storm::sea::ocean
 {
+namespace
+{
+// The Jacobian determinant of the surface whose horizontal displacement over an n x n periodic grid of `step` metres
+// is `moved`, by central differences, at least -0.25.
+void Jacobians(const std::vector<glm::vec2> &moved, int n, float step, std::vector<float> &out)
+{
+    out.resize(moved.size());
+    const float per_metre = 0.5f / step;
+    for (int y = 0; y < n; y++)
+    {
+        const size_t up = static_cast<size_t>((y + 1) & (n - 1)) * n, down = static_cast<size_t>((y - 1) & (n - 1)) * n;
+        const size_t row = static_cast<size_t>(y) * n;
+        for (int x = 0; x < n; x++)
+        {
+            const size_t right = row + ((x + 1) & (n - 1)), left = row + ((x - 1) & (n - 1));
+            const glm::vec2 along_x = (moved[right] - moved[left]) * per_metre;
+            const glm::vec2 along_z = (moved[up + x] - moved[down + x]) * per_metre;
+            out[row + x] = std::max((1.0f + along_x.x) * (1.0f + along_z.y) - along_z.x * along_x.y, -0.25f);
+        }
+    }
+}
+
+// 1 - smoothstep(from, to, j).
+float Below(float j, float from, float to)
+{
+    const float t = std::clamp((j - from) / std::max(to - from, 1e-4f), 0.0f, 1.0f);
+    return 1.0f - t * t * (3.0f - 2.0f * t);
+}
+} // namespace
+
 void WhitecapSource(const Field &field, size_t main, const Whitecaps &caps, std::vector<float> &out)
 {
     const Cascade &cascade = field.Layout()[main];
@@ -26,22 +56,48 @@ void WhitecapSource(const Field &field, size_t main, const Whitecaps &caps, std:
             }
             moved[i] = d;
         }
-    out.resize(samples.size());
-    const float per_metre = 0.5f / step;
-    for (int y = 0; y < n; y++)
+    Jacobians(moved, n, step, out);
+    for (float &j : out)
+        j = std::clamp(Below(j, caps.threshold, caps.threshold + caps.softness) * caps.strength, 0.0f, 1.0f);
+}
+
+float WhitecapCover(float wind_speed)
+{
+    return 3.84e-6f * std::pow(std::max(wind_speed, 0.0f), 3.41f);
+}
+
+void CrestSource(const Field &field, size_t coarse, float share, std::vector<float> &out)
+{
+    const Cascade &cascade = field.Layout()[coarse];
+    const std::vector<Displacement> &samples = field.Samples(coarse);
+    std::vector<glm::vec2> moved(samples.size());
+    for (size_t i = 0; i < samples.size(); i++)
+        moved[i] = glm::vec2(samples[i].dx, samples[i].dz);
+    Jacobians(moved, cascade.size, cascade.patch / static_cast<float>(cascade.size), out);
+    const size_t last = out.size() - 1;
+    const auto full = static_cast<size_t>(std::clamp(share, 0.0f, 1.0f) * static_cast<float>(last));
+    if (full == 0)
     {
-        const size_t up = static_cast<size_t>((y + 1) & (n - 1)) * n, down = static_cast<size_t>((y - 1) & (n - 1)) * n;
-        const size_t row = static_cast<size_t>(y) * n;
-        for (int x = 0; x < n; x++)
-        {
-            const size_t right = row + ((x + 1) & (n - 1)), left = row + ((x - 1) & (n - 1));
-            const glm::vec2 along_x = (moved[right] - moved[left]) * per_metre;
-            const glm::vec2 along_z = (moved[up + x] - moved[down + x]) * per_metre;
-            const float jacobian = std::max((1.0f + along_x.x) * (1.0f + along_z.y) - along_z.x * along_x.y, -0.25f);
-            const float t = std::clamp((jacobian - caps.threshold) / std::max(caps.softness, 1e-4f), 0.0f, 1.0f);
-            out[row + x] = std::clamp((1.0f - t * t * (3.0f - 2.0f * t)) * caps.strength, 0.0f, 1.0f);
-        }
+        std::fill(out.begin(), out.end(), 0.0f);
+        return;
     }
+    // The Jacobians at the share and at twice the share of the samples squeezed most.
+    std::vector<float> sorted = out;
+    std::nth_element(sorted.begin(), sorted.begin() + full, sorted.end());
+    const float from = sorted[full];
+    const size_t edge = std::min(2 * full, last);
+    std::nth_element(sorted.begin() + full, sorted.begin() + edge, sorted.end());
+    const float to = sorted[edge];
+    for (float &j : out)
+        j = Below(j, from, to);
+}
+
+float ShownOnCrests(const std::vector<float> &foam, float cutoff)
+{
+    double sum = 0.0;
+    for (float f : foam)
+        sum += 1.0f - Below(f, 0.0f, cutoff);
+    return foam.empty() ? 0.0f : static_cast<float>(sum / static_cast<double>(foam.size()));
 }
 
 void AccumulateWhitecaps(const std::vector<float> &source, const Whitecaps &caps, double dt, std::vector<float> &foam)

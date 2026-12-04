@@ -5,7 +5,7 @@
 #define PORT_PS_SH
 #include "ff_finish.sh"
 
-uniform vec4 u_psc[26]; // c0..c25 as set through SetPixelShaderConstantF (shim.hpp kPsConstants)
+uniform vec4 u_psc[27]; // c0..c26 as set through SetPixelShaderConstantF (shim.hpp kPsConstants)
 uniform vec4 u_psBem[5]; // per stage D3DTSS_BUMPENVMAT00, 01, 10, 11 (texbem)
 
 // Register range. The D3D9 reference (DXVK, like every SM2+ GPU, which reports an

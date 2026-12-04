@@ -6,6 +6,7 @@
 
 #include <catch2/catch.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <stdexcept>
@@ -419,4 +420,31 @@ TEST_CASE("whitecaps: foam where the main cascade's surface is squeezed, built u
     for (size_t i = 0; i < current.Samples(kFftMainCascade).size(); i++)
         REQUIRE(glm::unpackHalf1x16(static_cast<uint16_t>(current.SampleHalves(kFftMainCascade)[i] >> 48)) ==
                 current.Samples(kFftMainCascade)[i].foam);
+}
+
+TEST_CASE("crest foam: made only at the share of the long waves' samples squeezed most")
+{
+    // One steep wave along x (16 m over 64 m): every column of samples has its own Jacobian, lowest at the crest.
+    constexpr int n = 64;
+    CascadeSpectrum wave;
+    wave.amplitude.assign(n * n, {});
+    wave.omega.assign(n * n, 0.0f);
+    wave.amplitude[4] = 1.0f;
+    wave.choppiness = 1.5f;
+    Field field({{n, 64.0f, 0.0f, 100.0f}});
+    field.SetSpectra({wave}, 0.0f);
+    field.Update(0.0);
+    std::vector<float> source;
+    // One column's share: foam in the crest's columns (one per wave, four waves), none beside them.
+    CrestSource(field, 0, 4.0f / n, source);
+    float made = 0.0f;
+    for (float s : source)
+        made += s;
+    CHECK(made == Approx(4.0f * n).margin(0.5f));
+    CHECK(source[static_cast<size_t>(5) * n + 0] == 1.0f); // the crest
+    CHECK(source[static_cast<size_t>(5) * n + 1] == 0.0f);
+    CHECK(source[static_cast<size_t>(5) * n + 8] == 0.0f); // the trough
+
+    CrestSource(field, 0, 0.0f, source);
+    CHECK(std::all_of(source.begin(), source.end(), [](float s) { return s == 0.0f; }));
 }

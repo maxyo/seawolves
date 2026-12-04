@@ -125,6 +125,13 @@ layout or a weather set while loading) and the share of sea frames that drew the
   faded between the settings' distances, at the hour's opacity and in the hour's foam colour darkened by the foam's
   roughness (the settings' "appearance" per period, blended by the hour's share of each period). A game without
   them (Sea Dogs: To Each His Own) draws none.
+- The long waves' breaking crests, for the same games. The main cascade's waves stop growing at a fresh breeze
+  (`FftCascadeFullWind`) while the long ones grow on into a storm, so above that wind the whitecap cover measured at sea (Monahan and
+  O'Muircheartaigh 1980, 3.84e-6 U^3.41) that the main cascade cannot make is made on the long waves (`CrestSource`):
+  the coarsest cascade's samples whose own surface is squeezed most, that share of them, carried as the whitecaps
+  are and held in that cascade's fourth channel. On such a crest the pixel shader shows the main cascade's foam from
+  its first trace instead of above the cutoff, through the same pattern and colour; where a pixel covers many main
+  samples, on the share of them it shows on (`ShownOnCrests`), so the far crests stay white.
 - The waves and foam of the ships' hulls, for a game whose FFT settings describe them (`fft_ship_wake`,
   `fft_ship_wave_height`, `fft_ship_foam_*`, the periods' `ship_foam_*`; `ship_wake`), built
   this way: per hull one emitter (`BuildShipWakeEmitter`) of the bow's V, the stern's arms and the keel's wash, each arm's
