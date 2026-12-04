@@ -16,8 +16,17 @@ struct CodecArena
     CodecArena &operator=(const CodecArena &) = delete;
 };
 void mark_allocation_failure() noexcept;
-// What the codecs of this process may hold at once, and what is left of it. One call at a time per process.
-void set_memory_limit(std::size_t bytes) noexcept;
+// What the codecs of this process may hold at once while an archive session reads a source (the device's budget the
+// call carries); one session at a time per process. Outside a session nothing is capped: the library then reads only
+// the APK's own script patch layer, a save (whose reader bounds every section) or names of a tree to remove.
+class MemoryLimit
+{
+  public:
+    explicit MemoryLimit(std::size_t bytes) noexcept;
+    ~MemoryLimit() noexcept;
+    MemoryLimit(const MemoryLimit &) = delete;
+    MemoryLimit &operator=(const MemoryLimit &) = delete;
+};
 std::size_t memory_available() noexcept;
 // Result documents outlive a reader, including reentrant callback calls.
 void *allocate_result(std::size_t size) noexcept;

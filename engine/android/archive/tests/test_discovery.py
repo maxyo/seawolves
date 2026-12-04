@@ -20,6 +20,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tarfile
 import tempfile
 import unittest
@@ -278,6 +279,29 @@ class Discovery(unittest.TestCase):
         code, _, error = self.discover(layer=layer)
         self.assertEqual(code, 5, error)
         self.assertIn('Damaged script patch layer', error)
+
+    def test_patch_layer_outside_a_session(self):
+        # A fresh process lists the layer before any archive session sets a memory budget (the launcher reads it
+        # before a folder import), and again after a session with a budget too small for the listing has ended.
+        layer = self.patch_layer(('a-set', '1', b'a'))
+        script = f"""
+import ctypes as C, sys
+sys.path.insert(0, {str(Path(__file__).parent)!r})
+import reader
+lib = reader.load({str(Path(args.library).resolve())!r})
+def listing():
+    with reader.patch_layer(lib, {str(layer)!r}) as handle:
+        data, error = C.c_void_p(), C.create_string_buffer(2048)
+        code = lib.storm_archive_patch_layer(handle, C.byref(data), error, len(error))
+        lib.storm_archive_free(data)
+        if code:
+            sys.exit(error.value.decode())
+listing()
+reader.discover(lib, {str(self.source)!r}, {str(self.scratch)!r}, bounds=reader.limits(memory=1))
+listing()
+"""
+        run = subprocess.run([sys.executable, '-c', script], capture_output=True, text=True)
+        self.assertEqual(run.returncode, 0, run.stderr + run.stdout)
 
     def test_patch_layer_listing(self):
         def listing(path):

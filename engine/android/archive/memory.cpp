@@ -12,7 +12,8 @@
 #include <exception>
 namespace
 {
-std::atomic<size_t> cap{0};
+constexpr size_t kNoSession = std::numeric_limits<size_t>::max();
+std::atomic<size_t> cap{kNoSession};
 std::atomic<size_t> used{0};
 thread_local bool failed = false;
 thread_local storm_archive::CodecArena *current_arena = nullptr;
@@ -75,9 +76,13 @@ void clear_allocation_failure()
 {
     failed = false;
 }
-void set_memory_limit(std::size_t bytes) noexcept
+MemoryLimit::MemoryLimit(std::size_t bytes) noexcept
 {
     cap.store(bytes, std::memory_order_relaxed);
+}
+MemoryLimit::~MemoryLimit() noexcept
+{
+    cap.store(kNoSession, std::memory_order_relaxed);
 }
 std::size_t memory_available() noexcept
 {

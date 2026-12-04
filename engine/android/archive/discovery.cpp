@@ -372,6 +372,7 @@ struct Session
     std::string only; // A single source file inside source (declared first: set while resolving source).
     std::string source, scratch;
     storm_archive_source_limits limits;
+    MemoryLimit memory_limit; // before everything the session allocates
     Context budget;
     std::vector<Candidate> candidates;
     std::vector<Issue> issues;
@@ -433,7 +434,7 @@ struct Session
     Session(const char *src, const char *tmp, const char *password, const storm_archive_source_limits *l,
             storm_archive_stage_progress cb, void *user)
         : source(resolve(src, only)), scratch(directory(tmp, "scratch")), limits(checked(l)),
-          budget(nullptr, limits, cb, user)
+          memory_limit(limits.memory_bytes), budget(nullptr, limits, cb, user)
     {
         auto inside = [](const std::string &a, const std::string &b) {
             return a == b || (a.size() > b.size() && a.compare(0, b.size(), b) == 0 && a[b.size()] == '/');
@@ -442,7 +443,6 @@ struct Session
             throw Failure(STORM_ARCHIVE_INVALID, "Source and scratch directories must be separate");
         if (password)
             budget.password = password;
-        set_memory_limit(limits.memory_bytes);
     }
     std::string base_path(char base) const
     {
