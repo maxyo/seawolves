@@ -32,8 +32,8 @@
 - Caribbean Legend: в каюте «Мементо» снова висит её убранство (скелеты-музыканты, маска, ловец снов, череп и шлем).
 - «Средняя» и «Высокая»: тени ламп в помещениях сглаживаются только у своего края — картинка та же, работы видеокарте
   меньше.
-- Новое значение сглаживания на компьютере: «TAA» — временное сглаживание Arm ASR (нужен Vulkan). Тонкие снасти с
-  ним бледнее, чем с MSAA 4x; по умолчанию остаётся MSAA 4x.
+- Временное сглаживание Arm ASR («TAA»): значение настройки сглаживания на компьютере и переключатель в настройках
+  на Android (нужен Vulkan; по умолчанию выключено). Тонкие снасти с ним бледнее, чем с MSAA 4x.
 - Если запуск на Vulkan уронил игру, телефон помнит это и после «Очистить кэш» и не падает второй раз.
 - Caribbean Legend: внутреннее освещение прохода за бухтой (несколько объёмов света) и Санта-Каталины (запечённый свет,
   сдвинутый относительно своего объёма) рисуется полностью, как задано в данных игры.
@@ -71,8 +71,8 @@
 - Caribbean Legend: the Memento's cabin shows its decor again (the skeleton musicians, the mask, the dreamcatcher, the
   skull and the helmet).
 - «Средняя» and «Высокая»: lamp shadows indoors are smoothed only at their edge: the same picture for less GPU work.
-- A new anti-aliasing value on desktop: "TAA", Arm ASR's temporal anti-aliasing (needs Vulkan). Thin rigging is
-  fainter with it than with MSAA 4x; the default stays MSAA 4x.
+- Arm ASR's temporal anti-aliasing ("TAA"): a value of the anti-aliasing option on desktop and a switch in the
+  settings on Android (needs Vulkan; off by default). Thin rigging is fainter with it than with MSAA 4x.
 - A Vulkan start that crashed the game is remembered after "Clear cache" too, so it does not crash a second time.
 - Caribbean Legend: the interior light of the passage behind a shore (several lighting volumes) and of Santa Catalina
   (baked light laid off its volume) is drawn whole, as the game's data gives it.

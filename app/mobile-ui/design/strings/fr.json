@@ -189,6 +189,7 @@
   "settings.texture_height_maps": "Parallaxe",
   "settings.texture_upscale": "Upscaling des textures ×2",
   "settings.sun_shadows_every_frame": "Ombres du soleil à chaque image",
+  "settings.temporal_anti_aliasing": "Anticrénelage temporel (TAA)",
   "settings.texture_height_maps_need_normals": "La parallaxe a besoin des cartes de normales : activez-les",
   "settings.texture_upscale_unsupported": "Upscaling ×2 indisponible : le GPU n’a pas de textures ETC2/BC",
   "settings.texture_upscale_unknown": "Upscaling ×2 : l’appareil est encore en cours de vérification",

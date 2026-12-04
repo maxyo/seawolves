@@ -629,6 +629,12 @@ void ConfigureGraphicsEffects(const std::function<int(const char *, int)> &iniVa
         effectsOptions.push_back({"fx_sun_every_frame", every});
         overridden += fmt::format(" fx_sun_every_frame={}", every);
     }
+    // «Временное сглаживание»: only when the player asked for it, so the preset's anti-aliasing stays otherwise.
+    if (storm::android::graphicsSetting(storm::app::setting::temporal_anti_aliasing, 0) == 1)
+    {
+        effectsOptions.push_back({"fx_temporal", 1});
+        overridden += " fx_temporal=1";
+    }
 #endif
     spdlog::info("graphics effects: preset {}, options:{}", effectsPreset, overridden.empty() ? " none" : overridden);
     if (const char *overrides = std::getenv("STORM_FX_OPTIONS"); overrides && *overrides)

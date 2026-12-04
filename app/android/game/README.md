@@ -31,6 +31,8 @@ launcher, the game and the diagnostics report always see the same values.
   `hud_transparency`.
 - `sun_shadows_every_frame`: «Тени от солнца каждый кадр», 0 by default: the still sun shadows drawn in every frame
   instead of by steps the receivers blend, applied at once.
+- `temporal_anti_aliasing`: «Временное сглаживание (TAA)», 0 by default: Arm ASR instead of the preset's
+  anti-aliasing, applied at once; needs Vulkan with compute shaders, else the preset's stays.
 - Debuggable builds only: single `fx_*` and `render_*` overrides (`AppNames.DEBUG_KEYS`, each kept only at a value
   the settings screen offers, -1 = the preset's value) for bisecting rendering problems on a phone.
 

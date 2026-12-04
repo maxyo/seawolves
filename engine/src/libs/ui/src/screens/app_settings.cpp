@@ -236,6 +236,9 @@ class Table
         // «Тени от солнца каждый кадр» (fx::Settings::sun_every_frame): smoother still shadows at a GPU cost, in no
         // preset; applied at once.
         options.push_back(Toggle(app::setting::sun_shadows_every_frame, "settings.sun_shadows_every_frame"));
+        // «Временное сглаживание» (fx::Settings::temporal, Arm ASR) instead of the preset's anti-aliasing, in no
+        // preset; applied at once. A device without what it needs keeps the preset's, and the renderer says so.
+        options.push_back(Toggle(app::setting::temporal_anti_aliasing, "settings.temporal_anti_aliasing"));
         return options;
     }
 

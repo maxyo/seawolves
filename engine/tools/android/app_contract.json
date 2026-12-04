@@ -37,7 +37,7 @@
     "launcher": ["launcher"]
   },
   "settings": {
-    "keys": ["fx_preset", "texture_quality", "texture_normal_maps", "texture_height_maps", "texture_upscale", "frame_rate", "pirate_frequency", "ui_scale", "hud_transparency", "left_handed", "haptics", "sun_shadows_every_frame"],
+    "keys": ["fx_preset", "texture_quality", "texture_normal_maps", "texture_height_maps", "texture_upscale", "frame_rate", "pirate_frequency", "ui_scale", "hud_transparency", "left_handed", "haptics", "sun_shadows_every_frame", "temporal_anti_aliasing"],
     "about_keys": ["diagnostics_detailed"],
     "steps": {
       "ui_scale": {"values": [100, 115, 130], "default": 100},
@@ -45,6 +45,7 @@
       "left_handed": {"values": [0, 1], "default": 0},
       "haptics": {"values": [0, 1], "default": 1},
       "sun_shadows_every_frame": {"values": [0, 1], "default": 0},
+      "temporal_anti_aliasing": {"values": [0, 1], "default": 0},
       "diagnostics_detailed": {"values": [0, 1], "default": 0}
     },
     "host_facts": ["cache_bytes", "cache_clear_pending", "frame_rate_options", "fx_auto_render_height", "fx_preset_auto", "ui_scale_options"],

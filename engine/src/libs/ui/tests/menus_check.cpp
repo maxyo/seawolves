@@ -419,7 +419,7 @@ struct SettingsRun
         router.OnEvent({volume[0]["id"], "commit", "40"});
         ExpectEqual(surface.Last(), prefix + "MUSIC_SLIDE\t-1\tset@12:40", "slider release sets the position");
         Json preset = page[0]["columns"][1]["rows"][0];
-        Expect(page[0]["columns"][1]["rows"].size() == 9 && preset["id"] == "app-fx_preset" &&
+        Expect(page[0]["columns"][1]["rows"].size() == 10 && preset["id"] == "app-fx_preset" &&
                    preset["selected"] == 0 && preset["restart"] == false && preset["label"] == "" &&
                    preset["options"] ==
                        Json::array({"<settings.fx_low>", "<settings.fx_medium>", "<settings.fx_high>"}),
@@ -448,37 +448,42 @@ struct SettingsRun
                    every["label"] == "<settings.sun_shadows_every_frame>" && every["on"] == false &&
                    every["disabled"] == false,
                "«Тени от солнца каждый кадр», off: " + every.dump());
+        const Json temporal = page[0]["columns"][1]["rows"][4];
+        Expect(temporal["id"] == "app-temporal_anti_aliasing" && temporal["kind"] == "toggle" &&
+                   temporal["label"] == "<settings.temporal_anti_aliasing>" && temporal["on"] == false &&
+                   temporal["disabled"] == false,
+               "«Временное сглаживание», off: " + temporal.dump());
         // «Обработка текстур»: a heading and three switches, applied at once with «Готово», apart from the preset.
         const auto processing = [this](size_t row) { return surface.props["sections"][0]["columns"][1]["rows"][row]; };
-        Expect(processing(5)["kind"] == "heading" && processing(5)["label"] == "<settings.texture_processing>" &&
-                   processing(6)["kind"] == "toggle" && processing(6)["id"] == "app-texture_normal_maps" &&
-                   processing(6)["label"] == "<settings.texture_normal_maps>" && processing(6)["on"] == true &&
-                   processing(6)["disabled"] == false && processing(7)["id"] == "app-texture_height_maps" &&
-                   processing(7)["label"] == "<settings.texture_height_maps>" && processing(7)["on"] == true &&
-                   processing(7)["disabled"] == false && processing(8)["id"] == "app-texture_upscale" &&
-                   processing(8)["label"] == "<settings.texture_upscale>" && processing(8)["on"] == false,
-               "«Обработка текстур»: «Карты нормалей», «Параллакс», «Апскейл текстур ×2»: " + processing(5).dump() +
-                   processing(6).dump() + processing(7).dump() + processing(8).dump());
-        Expect(processing(8)["disabled"] == true && processing(8)["reason"] == "<settings.texture_upscale_unknown>",
-               "«Апскейл текстур ×2» disabled with why until the renderer reports the device: " + processing(8).dump());
+        Expect(processing(6)["kind"] == "heading" && processing(6)["label"] == "<settings.texture_processing>" &&
+                   processing(7)["kind"] == "toggle" && processing(7)["id"] == "app-texture_normal_maps" &&
+                   processing(7)["label"] == "<settings.texture_normal_maps>" && processing(7)["on"] == true &&
+                   processing(7)["disabled"] == false && processing(8)["id"] == "app-texture_height_maps" &&
+                   processing(8)["label"] == "<settings.texture_height_maps>" && processing(8)["on"] == true &&
+                   processing(8)["disabled"] == false && processing(9)["id"] == "app-texture_upscale" &&
+                   processing(9)["label"] == "<settings.texture_upscale>" && processing(9)["on"] == false,
+               "«Обработка текстур»: «Карты нормалей», «Параллакс», «Апскейл текстур ×2»: " + processing(6).dump() +
+                   processing(7).dump() + processing(8).dump() + processing(9).dump());
+        Expect(processing(9)["disabled"] == true && processing(9)["reason"] == "<settings.texture_upscale_unknown>",
+               "«Апскейл текстур ×2» disabled with why until the renderer reports the device: " + processing(9).dump());
         router.OnEvent({"app-texture_normal_maps", "change", "0"});
-        Expect(processing(6)["on"] == false && processing(7)["disabled"] == true && processing(7)["on"] == true &&
-                   processing(7)["reason"] == "<settings.texture_height_maps_need_normals>",
+        Expect(processing(7)["on"] == false && processing(8)["disabled"] == true && processing(8)["on"] == true &&
+                   processing(8)["reason"] == "<settings.texture_height_maps_need_normals>",
                "without the normal maps «Параллакс» is disabled with its stored value and the reason: " +
-                   processing(7).dump());
+                   processing(8).dump());
         router.OnEvent({"app-texture_normal_maps", "change", "1"});
-        Expect(processing(7)["disabled"] == false && processing(7)["on"] == true,
+        Expect(processing(8)["disabled"] == false && processing(8)["on"] == true,
                "the normal maps on again: the height row as it was");
         router.SetState("renderCaps", Json{{"upscale", "supported"}});
         router.OnEvent({"app-texture_upscale", "change", "1"});
-        Expect(processing(8)["disabled"] == false && processing(8)["on"] == true,
-               "a device that can show the ×2 offers it: " + processing(8).dump());
+        Expect(processing(9)["disabled"] == false && processing(9)["on"] == true,
+               "a device that can show the ×2 offers it: " + processing(9).dump());
         router.OnEvent({"app-texture_upscale", "change", "0"});
         router.SetState("renderCaps", Json{{"upscale", "unsupported"}});
         router.OnEvent({"app-texture_height_maps", "change", "0"});
-        Expect(processing(8)["disabled"] == true &&
-                   processing(8)["reason"] == "<settings.texture_upscale_unsupported>" && processing(7)["on"] == false,
-               "a device without ETC2 or BC textures shows the ×2 disabled with that reason: " + processing(8).dump());
+        Expect(processing(9)["disabled"] == true &&
+                   processing(9)["reason"] == "<settings.texture_upscale_unsupported>" && processing(8)["on"] == false,
+               "a device without ETC2 or BC textures shows the ×2 disabled with that reason: " + processing(9).dump());
         router.OnEvent({"app-texture_height_maps", "change", "1"});
         router.SetState("renderCaps", Json{{"upscale", "unsupported"}, {"texture_processing", false}});
         const Json &rows = surface.props["sections"][0]["columns"][1]["rows"];
@@ -490,13 +495,13 @@ struct SettingsRun
 
     void Cache()
     {
-        const Json cache = page[0]["columns"][1]["rows"][4];
+        const Json cache = page[0]["columns"][1]["rows"][5];
         Expect(cache["kind"] == "button" && cache["id"] == "app-cache-clear" && cache["label"] == "<settings.cache>" &&
                    cache["display"] == "<settings.cache_clear>" && cache["disabled"] == false,
                "«Кэш» with its size and «Очистить»: " + cache.dump());
         surface.commands.clear();
         router.OnEvent({"app-cache-clear", "click", ""});
-        const Json cleared = surface.props["sections"][0]["columns"][1]["rows"][4];
+        const Json cleared = surface.props["sections"][0]["columns"][1]["rows"][5];
         Expect(surface.commands.size() == 1 && surface.commands[0] == "host app-cache-clear " &&
                    cleared["display"] == "<settings.cache_clear>",
                "«Очистить» asks the host at once (it clears at the next start): " + Json(surface.commands).dump() +
@@ -507,7 +512,7 @@ struct SettingsRun
             reported["cache_clear_pending"] = true;
             router.SetState("appSettings", reported);
         }
-        const Json pending = surface.props["sections"][0]["columns"][1]["rows"][4];
+        const Json pending = surface.props["sections"][0]["columns"][1]["rows"][5];
         Expect(pending["disabled"] == false && pending["display"] == "" &&
                    pending["hint"] == "<settings.cache_pending>",
                "the host's report of the pending clear shows on the open screen: " + pending.dump());
@@ -527,7 +532,8 @@ struct SettingsRun
                    surface.commands[0] ==
                        "host app-settings "
                        "{\"frame_rate\":120,\"fx_preset\":2,\"haptics\":1,\"hud_transparency\":60,"
-                       "\"left_handed\":1,\"pirate_frequency\":100,\"sun_shadows_every_frame\":0,\"texture_height_"
+                       "\"left_handed\":1,\"pirate_frequency\":100,\"sun_shadows_every_frame\":0,\"temporal_anti_"
+                       "aliasing\":0,\"texture_height_"
                        "maps\":1,\"texture_normal_maps\":1,\"texture_quality\":2,\"texture_upscale\":0,\"ui_"
                        "scale\":115}" &&
                    surface.commands[1] == prefix + "BTN_OK\t-1\tpress",
