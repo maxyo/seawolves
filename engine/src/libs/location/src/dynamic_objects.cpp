@@ -510,14 +510,32 @@ std::string DynamicObjects::LightGroup(const std::string &model)
     if (prefab == nullptr)
         return {};
     const auto group = prefab->find("light_group");
-    if (group == prefab->end())
-        return {};
-    if (!group->is_string())
+    if (group != prefab->end())
     {
-        spdlog::error("Dynamic objects: resource\\models\\object\\{}.json: light_group is not a text", model);
+        if (!group->is_string())
+        {
+            spdlog::error("Dynamic objects: resource\\models\\object\\{}.json: light_group is not a text", model);
+            return {};
+        }
+        return group->get<std::string>();
+    }
+    // A prefab without one: the light type its point light objects give in their glow ("PointLight" with
+    // "fonar": {"light_type"}), as a chandelier names its candles' type on its candle object.
+    std::set<std::string> types;
+    if (const auto models = prefab->find("models"); models != prefab->end() && models->is_object())
+        for (const auto &[name, object] : models->items())
+            if (object.is_object() && object.value("PointLight", false))
+                if (const json::json_pointer type("/fonar/light_type");
+                    object.contains(type) && object.at(type).is_string())
+                    types.insert(object.at(type).get<std::string>());
+    if (types.size() > 1)
+    {
+        spdlog::error("Dynamic objects: resource\\models\\object\\{}.json: its point lights give {} light types "
+                      "and no light_group chooses",
+                      model, types.size());
         return {};
     }
-    return group->get<std::string>();
+    return types.empty() ? std::string() : *types.begin();
 }
 
 const json *DynamicObjects::Prefab(const std::string &model)

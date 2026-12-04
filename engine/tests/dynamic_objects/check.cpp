@@ -23,6 +23,12 @@ const std::map<std::string, std::string> kPrefabs{
     {"bench",
      R"({"behavior":{"components":{"hasseats":{"canSit":true,"sit":"Bench_Sit","enabled":true,"config":{"distance":3.0,"seats":{"a":{"name":"Left"},"b":{"name":"Right"}}}}}}})"},
     {"lamp", R"({"models":{"lamp":{}}})"},
+    // Light types: named for the prefab, given by its point light objects only, or by two that disagree.
+    {"candlestick", R"({"light_group":"candle","models":{"candlestick":{"fonar":{"light_type":"candle"}}}})"},
+    {"chandelier",
+     R"({"models":{"body":{"PointLight":false,"fonar":{"light_type":"chandelier"}},"sides":{"PointLight":true,"fonar":{"light_type":"candle"}}}})"},
+    {"two_lights",
+     R"({"models":{"a":{"PointLight":true,"fonar":{"light_type":"candle"}},"b":{"PointLight":true,"fonar":{"light_type":"lamp"}}}})"},
 };
 
 struct Host final : storm::location::DynamicObjectsHost
@@ -217,6 +223,18 @@ TEST_CASE("an instance's record has its place and its prefab's behaviour without
     prefab.SetAttribute("prefab", std::string_view("Nothing"));
     CHECK(objects.Request("prefab", prefab, nullptr) == 0);
     CHECK(Text(prefab, "error") == "prefab_not_found");
+}
+
+TEST_CASE("a prop's light type is its prefab's light_group, else the one its point light objects give")
+{
+    storm::test::Codec codec;
+    Host host;
+    const auto library = Library();
+    DynamicObjects objects(codec, "Test_Hall", library, host);
+    CHECK(objects.LightGroup("candlestick") == "candle");
+    CHECK(objects.LightGroup("chandelier") == "candle"); // the candles' object casts the light, not the body
+    CHECK(objects.LightGroup("two_lights").empty());     // said: no light_group chooses between them
+    CHECK(objects.LightGroup("lamp").empty());
 }
 
 TEST_CASE("the configure native sets the lifetime of a base type and keeps it for any other")

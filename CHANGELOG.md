@@ -31,6 +31,7 @@
 - Если запуск на Vulkan уронил игру, телефон помнит это и после «Очистить кэш» и не падает второй раз.
 - Caribbean Legend: внутреннее освещение прохода за бухтой (несколько объёмов света) и Санта-Каталины (запечённый свет,
   сдвинутый относительно своего объёма) рисуется полностью, как задано в данных игры.
+- Caribbean Legend: люстра в церквях Сантьяго и Сан-Хуана светит свечами.
 
 **English**
 
@@ -62,6 +63,7 @@
 - A Vulkan start that crashed the game is remembered after "Clear cache" too, so it does not crash a second time.
 - Caribbean Legend: the interior light of the passage behind a shore (several lighting volumes) and of Santa Catalina
   (baked light laid off its volume) is drawn whole, as the game's data gives it.
+- Caribbean Legend: the chandelier in the churches of Santiago and San Juan sheds its candles' light.
 
 ## 1.0.0-alpha.2 — 2026-12-01
 

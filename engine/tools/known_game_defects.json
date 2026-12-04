@@ -1708,6 +1708,20 @@
       "file": "Resource/Models/Ships/SAILORSPOINTS (the ships' sailor way points)",
       "error": "are not point types; no sailor heads for those points",
       "reason": "Twelve of the game's way point files give points the types 11, 13, 14 or 17; its sailor editor names only the types 0..10 (walk, the four gun sides, five masts, not a target). The engine keeps those points as steps of the way that no sailor heads for, which is what comparisons with the named types make of them."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "night:Judgement_dungeon_01",
+      "file": "Resource/Models/Locations/Inside/DungeonOld1 (DungeonOld1_interior_lighting.irradiance) and Resource/Lighting/Crypt.json",
+      "error": "black frame",
+      "reason": "At midnight the place has no light of its own: its baked interior light is zero in every period of the day, its locators hold no light group and no prop lights it; the Crypt preset's ambient at hour 0 (0.05, exposure 1) multiplies the night sky's light. The game draws it dark at night by its data."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "night:Judgement_dungeon_09",
+      "file": "Resource/Models/Locations/Inside/DungeonVault4 (locators, interior lighting) and Resource/Lighting/BaseCave.json",
+      "error": "black frame",
+      "reason": "The vault's only lights are its heaters (range 3.9 m in lights.ini); the entrance reload1 where the hero comes in stands 12.9 m from the nearest. Its baked interior light is the same dim grid in every period (median 0.006) and the BaseCave preset's ambient at hour 0 (0.05, exposure 1) multiplies the night sky's light: dark at the entrance at night by the game's data."
     }
   ]
 }
