@@ -187,14 +187,34 @@ std::optional<bool> Location::DynamicObjectsLink::UpdateSeatSession(DATA *actor,
         core.CallFunction("DynamicObject_HasSeats_UpdateActor", "ef", reinterpret_cast<VDATA *>(actor), seconds));
 }
 
+ATTRIBUTES &Location::DynamicObjectsLink::CreatedRecords()
+{
+    return *location.AttributesPointer->CreateSubAClass(location.AttributesPointer, "dynamic_objects.objects");
+}
+
+std::optional<bool> Location::DynamicObjectsLink::Prepare(ATTRIBUTES &record)
+{
+    return Answer(core.CallFunction("DynamicObject_Prepare", "aa", &record, location.AttributesPointer));
+}
+
+std::optional<entid_t> Location::DynamicObjectsLink::CreateModel(const std::string &prefab, const std::string &model,
+                                                                 const glm::mat4 &transform)
+{
+    return location.CreateDynamicObjectModel(prefab, model, transform);
+}
+
+void Location::StartDynamicObjects()
+{
+    if (dynamicObjects)
+        return;
+    const char *id = AttributesPointer ? static_cast<const char *>(AttributesPointer->GetAttribute("id")) : nullptr;
+    dynamicObjects = std::make_unique<DynamicObjectsLink>(*this, AttributesPointer->GetStringCodec(), id ? id : "");
+    dynamicObjects->registry.DropLoadLifetimeRecords();
+}
+
 void Location::AddDynamicObject(const std::string &container, const storm::location::ObjectInstance &placement,
                                 entid_t model, const nlohmann::json *state)
 {
-    if (!dynamicObjects)
-    {
-        const char *id = AttributesPointer ? static_cast<const char *>(AttributesPointer->GetAttribute("id")) : nullptr;
-        dynamicObjects = std::make_unique<DynamicObjectsLink>(*this, AttributesPointer->GetStringCodec(), id ? id : "");
-    }
     dynamicObjects->registry.AddPlacement(container, placement, model, state);
 }
 

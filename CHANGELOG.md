@@ -29,6 +29,7 @@
   дуга-метка цели.
 - Caribbean Legend, «Высокая»: деревья отбрасывают тень от солнца на 100 м, как задано в данных игры, а не на 30 м:
   джунгли за развилкой и кроны вдали стоят в тени полога, а не на ярком солнце.
+- Caribbean Legend: в каюте «Мементо» снова висит её убранство (скелеты-музыканты, маска, ловец снов, череп и шлем).
 
 **English**
 
@@ -57,6 +58,8 @@
   locked on.
 - Caribbean Legend, «Высокая»: trees cast the sun's shadow out to 100 m, as the game's data asks, instead of 30 m: the
   jungle past a fork and the crowns farther away stand in their canopy's shade, not in bright sun.
+- Caribbean Legend: the Memento's cabin shows its decor again (the skeleton musicians, the mask, the dreamcatcher, the
+  skull and the helmet).
 
 ## 1.0.0-alpha.2 — 2026-12-01
 

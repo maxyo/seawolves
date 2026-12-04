@@ -172,7 +172,9 @@ class Location : public Entity
     // The lights and flames a placed prop carries (prop_lights.hpp), and their removal with it
     void AddPropLighting(entid_t prop, const storm::location::ObjectInstance &placement);
     void RemovePropLighting(entid_t prop);
-    // Caribbean Legend's dynamic objects (location_dynamic_objects.cpp, dynamic_objects.hpp)
+    // Caribbean Legend's dynamic objects (location_dynamic_objects.cpp, dynamic_objects.hpp), from the first object
+    // container on
+    void StartDynamicObjects();
     void AddDynamicObject(const std::string &container, const storm::location::ObjectInstance &placement,
                           entid_t model, const nlohmann::json *state);
     // The state a container's file carries after its geometry (storm::location::ReadContainerState).
@@ -182,6 +184,9 @@ class Location : public Entity
     uint64_t DynamicObjectMessage(MESSAGE &message);
     void UpdateDynamicObjects(float seconds);
     void RemoveDynamicObjects(const std::vector<entid_t> &models);
+    // A prop the scripts create at run time, loaded as the containers' props are
+    std::optional<entid_t> CreateDynamicObjectModel(const std::string &prefab, const std::string &modelName,
+                                                    const glm::mat4 &transform);
     bool LoadCharacterPatch(const char *ptcName);
     void LoadCaustic() const;
     bool LoadJumpPatch(const char *modelName);
@@ -231,6 +236,14 @@ class Location : public Entity
     std::optional<storm::location::ObjectLibrary> objectLibrary;
     // Folded models path + container name -> the props it placed
     std::unordered_map<std::string, std::vector<entid_t>> objectContainers;
+    // How the containers' props are drawn (MSG_LOCATION_ADD_OBJECT_CONTAINER), which created props share
+    struct PropLook
+    {
+        std::string tech;
+        int32_t level = 0;
+        bool dynamicLights = false;
+    } propLook_;
+    std::vector<entid_t> createdProps_; // the props of dynamic objects the scripts created
     std::unordered_map<entid_t, std::vector<int32_t>> propFlames_; // a prop's playing flames (Effekseer instances)
     storm::location::PropCollision props_;
     bool propsDirty_ = false; // a container came or went: Props() rebuilds

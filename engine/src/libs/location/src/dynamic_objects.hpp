@@ -85,6 +85,13 @@ class DynamicObjectsHost
     virtual std::optional<bool> Check(const char *function, ATTRIBUTES &owner, ATTRIBUTES &context) = 0;
     // DynamicObject_HasSeats_UpdateActor(actor, time): whether the actor's seat session is still in a transition.
     virtual std::optional<bool> UpdateSeatSession(DATA *actor, float time) = 0;
+    // The location's loc.dynamic_objects.objects: the records of the objects the scripts created, saved with it.
+    virtual ATTRIBUTES &CreatedRecords() = 0;
+    // DynamicObject_Prepare(record, loc): whether a created object may be placed; nullopt: the scripts have none.
+    virtual std::optional<bool> Prepare(ATTRIBUTES &record) = 0;
+    // A prop of `model` drawn and collided with at `transform`; nullopt when the model cannot be loaded.
+    virtual std::optional<entid_t> CreateModel(const std::string &prefab, const std::string &model,
+                                               const glm::mat4 &transform) = 0;
 };
 
 class DynamicObjects
@@ -99,6 +106,9 @@ class DynamicObjects
                       const nlohmann::json *state = nullptr);
     // The instances of a container's props, when the container goes.
     void RemoveModels(const std::vector<entid_t> &models);
+    // A location loads: the records of created objects that live until the next load ("load" lifetime) go. Created
+    // objects of other lifetimes are not placed again (no shipped script creates them); each is reported.
+    void DropLoadLifetimeRecords();
 
     // MSG_LOCATION_DYNAMIC_OBJECT "lsa" / "lsaa": the request's answer (0 or 1); data.error says why not.
     int32_t Request(std::string_view action, ATTRIBUTES &data, ATTRIBUTES *instance);
@@ -146,6 +156,9 @@ class DynamicObjects
     bool Interactions(Instance &owner, const DynamicObjectActor &actor, ATTRIBUTES &data);
     bool OfferCheck(Instance &owner, ATTRIBUTES &action, const DynamicObjectActor &actor, ATTRIBUTES &result);
     int32_t Nearest(ATTRIBUTES &data);
+    // "create": an instance of data.prefab at data.position / rotation (degrees) / scale, its record a new child of
+    // the location's created records named by a random UUID, which data.id receives.
+    int32_t Create(ATTRIBUTES &data);
     int32_t Execute(Instance &owner, ATTRIBUTES &data);
     int32_t Command(Instance &owner, ATTRIBUTES &data);
     bool SitOrStand(Instance &owner, ATTRIBUTES &data, bool stand);

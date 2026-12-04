@@ -11,10 +11,14 @@
 #include <nlohmann/json.hpp>
 #include <spdlog/spdlog.h>
 
+#include <glm/gtc/matrix_transform.hpp>
+
 #include <algorithm>
 #include <array>
+#include <charconv>
 #include <cmath>
 #include <limits>
+#include <random>
 #include <tuple>
 
 namespace storm::location
@@ -255,6 +259,53 @@ void Decompose(const glm::mat4 &m, glm::vec3 &rotation, glm::vec3 &scale)
     const glm::vec3 nx = x / scale.x, ny = y / scale.y, nz = z / scale.z;
     rotation = glm::degrees(glm::vec3(std::atan2(-nz.y, std::sqrt(nx.y * nx.y + ny.y * ny.y)), std::atan2(nz.x, nz.z),
                                       std::atan2(nx.y, ny.y)));
+}
+// The inverse of Decompose: the matrix of a place, Euler angles in degrees (yaw about y, then pitch, then roll about
+// the front) and a scale.
+glm::mat4 Compose(const glm::vec3 &position, const glm::vec3 &rotation, const glm::vec3 &scale)
+{
+    const glm::vec3 radians = glm::radians(rotation);
+    glm::mat4 m = glm::translate(glm::mat4(1.0f), position);
+    m = glm::rotate(m, radians.y, glm::vec3(0.0f, 1.0f, 0.0f));
+    m = glm::rotate(m, radians.x, glm::vec3(1.0f, 0.0f, 0.0f));
+    m = glm::rotate(m, radians.z, glm::vec3(0.0f, 0.0f, 1.0f));
+    return glm::scale(m, scale);
+}
+
+// A vector the scripts give as name.x, name.y, name.z; nullopt unless all three are numbers.
+std::optional<glm::vec3> ReadVector(const ATTRIBUTES &data, const char *name)
+{
+    const ATTRIBUTES *vector = data.GetAttributeClass(name);
+    if (vector == nullptr)
+        return std::nullopt;
+    glm::vec3 value;
+    for (int i = 0; i < 3; ++i)
+    {
+        const ATTRIBUTES *axis = vector->GetAttributeClass(std::string_view("xyz" + i, 1));
+        if (axis == nullptr || !axis->HasValue())
+            return std::nullopt;
+        const std::string &text = axis->GetValue();
+        const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value[i]);
+        if (error != std::errc{} || end != text.data() + text.size() || !std::isfinite(value[i]))
+            return std::nullopt;
+    }
+    return value;
+}
+
+// A random (version 4) UUID: the id of an object the scripts create.
+std::string RandomUuid()
+{
+    thread_local std::mt19937_64 random{std::random_device{}()};
+    std::array<uint8_t, 16> bytes{};
+    for (size_t i = 0; i < bytes.size(); i += 8)
+    {
+        const uint64_t bits = random();
+        for (size_t k = 0; k < 8; ++k)
+            bytes[i + k] = static_cast<uint8_t>(bits >> (8 * k));
+    }
+    bytes[6] = static_cast<uint8_t>((bytes[6] & 0x0f) | 0x40);
+    bytes[8] = static_cast<uint8_t>((bytes[8] & 0x3f) | 0x80);
+    return Hex(bytes);
 }
 } // namespace
 
@@ -556,6 +607,116 @@ void DynamicObjects::RemoveModels(const std::vector<entid_t> &models)
         records_.DeleteAttributeClassX(instance->record);
         return true;
     });
+}
+
+void DynamicObjects::DropLoadLifetimeRecords()
+{
+    ATTRIBUTES &records = host_.CreatedRecords();
+    std::vector<ATTRIBUTES *> dropped;
+    for (size_t n = 0; n < records.GetAttributesNum(); ++n)
+    {
+        ATTRIBUTES *record = records.GetAttributeClass(static_cast<uint32_t>(n));
+        if (Flag(record, "components.lifetime.enabled", true) &&
+            Text(record, "components.lifetime.config.mode") == "load")
+            dropped.push_back(record);
+        else if (!Flag(record, "removed", false))
+            spdlog::warn("Dynamic objects: created object {} ('{}', lifetime '{}') is not placed again",
+                         record->GetThisName(), Text(record, "prefab"),
+                         Text(record, "components.lifetime.config.mode"));
+    }
+    for (ATTRIBUTES *record : dropped)
+        records.DeleteAttributeClassX(record);
+}
+
+int32_t DynamicObjects::Create(ATTRIBUTES &data)
+{
+    const std::string prefab = Text(&data, "prefab");
+    if (prefab.empty())
+    {
+        Fail(data, "invalid_request", "prefab");
+        return 0;
+    }
+    const auto model = library_.models.find(AsciiLower(prefab));
+    if (model == library_.models.end())
+    {
+        Fail(data, "prefab_not_found", prefab);
+        return 0;
+    }
+    std::array<glm::vec3, 3> place;
+    const std::array<const char *, 3> names{"position", "rotation", "scale"};
+    for (size_t i = 0; i < names.size(); ++i)
+    {
+        const auto vector = ReadVector(data, names[i]);
+        if (!vector)
+        {
+            Fail(data, "invalid_transform", names[i]);
+            return 0;
+        }
+        place[i] = *vector;
+    }
+    // Caribbean Legend's limits of a dynamic object's scale.
+    if (glm::any(glm::lessThan(place[2], glm::vec3(0.001f))) ||
+        glm::any(glm::greaterThan(place[2], glm::vec3(1000.0f))))
+    {
+        Fail(data, "invalid_transform", "scale");
+        return 0;
+    }
+
+    const std::string id = RandomUuid();
+    ATTRIBUTES &records = host_.CreatedRecords();
+    ATTRIBUTES &record = records.CreateAttribute(id);
+    record = data.Copy();
+    for (const char *transient : {"error", "errorDetails", "placement", "behaviorDefinition"})
+        DeleteChild(record, transient);
+    SetText(record, "id", id);
+    SetText(record, "location", location_);
+    const auto prepared = host_.Prepare(record);
+    if (!prepared || !*prepared)
+    {
+        const std::string error = Text(&record, "error");
+        records.DeleteAttributeClassX(&record);
+        if (!prepared)
+            Fail(data, "handler_missing", "DynamicObject_Prepare");
+        else
+            Fail(data, error.empty() ? "condition_rejected" : error);
+        return 0;
+    }
+    auto instance = std::make_unique<Instance>();
+    instance->id = id;
+    instance->prefab = prefab;
+    instance->model = model->second;
+    instance->position = place[0];
+    instance->rotation = place[1];
+    instance->scale = place[2];
+    instance->transform = Compose(place[0], place[1], place[2]);
+    const auto entity = host_.CreateModel(prefab, instance->model, instance->transform);
+    if (!entity)
+    {
+        records.DeleteAttributeClassX(&record);
+        Fail(data, "model_create_failed", instance->model);
+        return 0;
+    }
+    instance->entity = *entity;
+    for (const auto &locator : host_.ModelLocators(*entity))
+        instance->locators.emplace(locator.name, locator.transform);
+    instance->floor = host_.ModelFloor(*entity);
+
+    SetText(record, "prefab", prefab);
+    SetVector(record, "position", instance->position);
+    SetVector(record, "rotation", instance->rotation);
+    SetVector(record, "scale", instance->scale);
+    SetText(record, "model", instance->model);
+    SetText(record, "loaded", "1");
+    SetText(record, "busy", "0");
+    if (const json *definition = Prefab(instance->model))
+        if (const auto behavior = definition->find("behavior"); behavior != definition->end() && behavior->is_object())
+            if (const auto found = behavior->find("components"); found != behavior->end())
+                MergeMissing(Child(record, "components"), *found);
+    ConfigureDynamicObjectComponents(record, -1);
+    instance->record = &record;
+    instances_.push_back(std::move(instance));
+    SetText(data, "id", id);
+    return 1;
 }
 
 DynamicObjects::Instance *DynamicObjects::FindById(std::string_view id)
@@ -1309,6 +1470,8 @@ int32_t DynamicObjects::Request(std::string_view action, ATTRIBUTES &data, ATTRI
     }
     if (action == "interaction")
         return Nearest(data);
+    if (action == "create")
+        return Create(data);
     if (action == "abort_seat_sessions")
     {
         AbortSeatSessions();

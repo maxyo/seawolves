@@ -111,6 +111,29 @@ struct Host final : storm::location::DynamicObjectsHost
         offered.push_back(owner.GetAttribute("id"));
         return offer;
     }
+    ATTRIBUTES created{scripts.codec}; // loc.dynamic_objects.objects
+    ATTRIBUTES &CreatedRecords() override
+    {
+        return created;
+    }
+    std::optional<bool> prepares = true;
+    std::optional<bool> Prepare(ATTRIBUTES &record) override
+    {
+        calls.emplace_back("Prepare");
+        if (prepares == false)
+            record.SetAttribute("error", std::string_view("instance_expired"));
+        return prepares;
+    }
+    std::map<entid_t, glm::mat4> models; // the props created, by entity
+    bool modelLoads = true;
+    std::optional<entid_t> CreateModel(const std::string &, const std::string &model, const glm::mat4 &at) override
+    {
+        if (!modelLoads || !kPrefabs.contains(model))
+            return std::nullopt;
+        const entid_t entity{100 + models.size()};
+        models[entity] = at;
+        return entity;
+    }
 };
 
 storm::location::ObjectLibrary Library()
@@ -648,4 +671,126 @@ TEST_CASE("a walker claims the nearest free seat to rest on, walks up and sits, 
     held.CreateAttribute("actor").SetReference(&host.hero);
     held.SetAttribute("seatId", std::string_view("b"));
     CHECK(objects.Request("seat_query", held, objects.Record(bench, nullptr)) == 1);
+}
+
+namespace
+{
+// A creation request as the scripts send it (DynamicObject_Create): the prefab definition, then the place.
+void CreateRequest(ATTRIBUTES &data, const char *prefab, const glm::vec3 &position, const glm::vec3 &rotation)
+{
+    data.SetAttribute("prefab", std::string_view(prefab));
+    const auto vector = [&](const char *name, const glm::vec3 &v) {
+        ATTRIBUTES &child = *data.CreateSubAClass(&data, name);
+        child.SetAttributeUseFloat("x", v.x);
+        child.SetAttributeUseFloat("y", v.y);
+        child.SetAttributeUseFloat("z", v.z);
+    };
+    vector("position", position);
+    vector("rotation", rotation);
+    vector("scale", glm::vec3(1.0f));
+    storm::location::ConfigureDynamicObjectComponents(data, 4); // DYNAMIC_OBJECT_BASE_UNTIL_LOAD
+}
+} // namespace
+
+TEST_CASE("a created object is placed where the scripts ask, its record among the location's created records")
+{
+    Host host;
+    auto &codec = host.scripts.codec;
+    const auto library = Library();
+    DynamicObjects objects(codec, "Test_Cabin", library, host);
+    ATTRIBUTES data(codec);
+    // Turned a quarter round to the right, its front tipped 30 degrees down.
+    CreateRequest(data, "Desk_01", {1.0f, 2.0f, 3.0f}, {30.0f, 90.0f, 0.0f});
+    REQUIRE(objects.Request("create", data, nullptr) == 1);
+    const std::string id = Text(data, "id");
+    CHECK(id.size() == 36);
+    CHECK(id[14] == '4');
+    CHECK(host.calls == std::vector<std::string>{"Prepare"});
+
+    ATTRIBUTES *record = host.created.GetAttributeClass(id);
+    REQUIRE(record != nullptr);
+    CHECK(objects.Record(id, nullptr) == record);
+    CHECK(Text(*record, "id") == id);
+    CHECK(Text(*record, "model") == "desk");
+    CHECK(Text(*record, "location") == "Test_Cabin");
+    CHECK(Text(*record, "loaded") == "1");
+    CHECK(Text(*record, "components.lifetime.config.mode") == "load");
+    CHECK(Text(*record, "components.interaction.actions.use.priority") == "3");
+
+    // The model stands at the place, its front (+z) facing +x and tipped down.
+    REQUIRE(host.models.size() == 1);
+    const glm::mat4 &at = host.models.begin()->second;
+    CHECK(glm::all(glm::epsilonEqual(glm::vec3(at[3]), glm::vec3(1.0f, 2.0f, 3.0f), 1e-5f)));
+    const glm::vec3 front = glm::normalize(glm::vec3(at[2]));
+    CHECK(glm::all(glm::epsilonEqual(front, glm::vec3(std::cos(glm::radians(30.0f)), -0.5f, 0.0f), 1e-5f)));
+    CHECK(std::abs(glm::vec3(at[0]).y) < 1e-5f); // no roll
+
+    // Found as any instance: the nearest target, its record by request.
+    host.heroAt = {1.5f, 2.0f, 3.0f};
+    ATTRIBUTES nearest(codec);
+    REQUIRE(objects.Request("interaction", nearest, nullptr) == 1);
+    CHECK(Text(nearest, "ownerId") == id);
+    ATTRIBUTES described(codec);
+    REQUIRE(objects.Request("get", described, record) == 1);
+    CHECK(Text(described, "rotation.y") == "90");
+    CHECK(Text(described, "rotation.x") == "30");
+}
+
+TEST_CASE("a creation the scripts' Prepare refuses, or with a bad place or prefab, leaves nothing behind")
+{
+    Host host;
+    auto &codec = host.scripts.codec;
+    const auto library = Library();
+    DynamicObjects objects(codec, "Test_Cabin", library, host);
+    ATTRIBUTES data(codec);
+    CreateRequest(data, "Desk_01", {}, {});
+    host.prepares = false;
+    CHECK(objects.Request("create", data, nullptr) == 0);
+    CHECK(Text(data, "error") == "instance_expired");
+    host.prepares = std::nullopt;
+    CHECK(objects.Request("create", data, nullptr) == 0);
+    CHECK(Text(data, "error") == "handler_missing");
+    host.prepares = true;
+
+    data.CreateSubAClass(&data, "scale")->SetAttribute("y", std::string_view("big"));
+    CHECK(objects.Request("create", data, nullptr) == 0);
+    CHECK(Text(data, "error") == "invalid_transform");
+    CHECK(Text(data, "errorDetails") == "scale");
+    data.CreateSubAClass(&data, "scale")->SetAttributeUseFloat("y", 0.0f);
+    CHECK(objects.Request("create", data, nullptr) == 0);
+    CHECK(Text(data, "errorDetails") == "scale");
+    data.CreateSubAClass(&data, "scale")->SetAttributeUseFloat("y", 1.0f);
+
+    host.modelLoads = false;
+    CHECK(objects.Request("create", data, nullptr) == 0);
+    CHECK(Text(data, "error") == "model_create_failed");
+    host.modelLoads = true;
+    data.SetAttribute("prefab", std::string_view("Chair_01"));
+    CHECK(objects.Request("create", data, nullptr) == 0);
+    CHECK(Text(data, "error") == "prefab_not_found");
+
+    CHECK(host.created.GetAttributesNum() == 0);
+    CHECK(objects.Count() == 0);
+    CHECK(host.models.empty());
+}
+
+TEST_CASE("a location's next load drops the created records that live until it, and only those")
+{
+    Host host;
+    auto &codec = host.scripts.codec;
+    const auto library = Library();
+    {
+        DynamicObjects first(codec, "Test_Cabin", library, host);
+        ATTRIBUTES data(codec);
+        CreateRequest(data, "Lamp_01", {}, {});
+        REQUIRE(first.Request("create", data, nullptr) == 1);
+    }
+    ATTRIBUTES &kept = host.created.CreateAttribute("0f0e6e3a-1111-4222-8333-944455556666");
+    kept.CreateSubAClass(&kept, "components.lifetime.config")->SetAttribute("mode", std::string_view("days"));
+    REQUIRE(host.created.GetAttributesNum() == 2);
+
+    DynamicObjects second(codec, "Test_Cabin", library, host);
+    second.DropLoadLifetimeRecords();
+    REQUIRE(host.created.GetAttributesNum() == 1);
+    CHECK(host.created.GetAttributeClass("0f0e6e3a-1111-4222-8333-944455556666") != nullptr);
 }

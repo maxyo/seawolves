@@ -1184,6 +1184,8 @@ bool Location::AddObjectContainer(const std::string &name, const char *tech, int
     }
     gs->DeleteGeometry(container);
 
+    StartDynamicObjects();
+    propLook_ = {tech, level, useDynamicLights};
     const auto expansion = storm::location::ExpandContainer(locatorsOfContainer, *objectLibrary);
     for (const auto &problem : expansion.problems)
         spdlog::error("LocationObjects: container '{}': {}", name, problem);
@@ -1232,6 +1234,27 @@ bool Location::AddObjectContainer(const std::string &name, const char *tech, int
     spdlog::info("LocationObjects: spawned {} instances from container '{}' ({} absent at this hour)", placed.size(),
                  name, absent.size());
     return true;
+}
+
+std::optional<entid_t> Location::CreateDynamicObjectModel(const std::string &prefab, const std::string &modelName,
+                                                         const glm::mat4 &transform)
+{
+    const std::string locationModels = model.modelspath;
+    model.modelspath = "object\\";
+    core.Send_Message(lighter, "ss", "ModelsPath", model.modelspath.c_str());
+    const auto im = LoadStaticModel(modelName.c_str(), propLook_.tech.c_str(), propLook_.level, propLook_.dynamicLights);
+    model.modelspath = locationModels;
+    core.Send_Message(lighter, "ss", "ModelsPath", model.modelspath.c_str());
+    if (im < 0)
+    {
+        spdlog::error("LocationObjects: cannot load model '{}' of created object '{}'", modelName, prefab);
+        return std::nullopt;
+    }
+    model[im]->mtx = transform;
+    createdProps_.push_back(model.ID(im));
+    AddPropLighting(model.ID(im), {modelName, prefab, prefab, transform});
+    propsDirty_ = true;
+    return model.ID(im);
 }
 
 nlohmann::json Location::ContainerState(const std::string &containerPath)
@@ -1374,7 +1397,7 @@ void Location::BuildProps()
 {
     propsDirty_ = false;
     routeGraphs_.clear();
-    std::unordered_set<entid_t> placed;
+    std::unordered_set<entid_t> placed(createdProps_.begin(), createdProps_.end());
     for (const auto &[name, ids] : objectContainers)
         placed.insert(ids.begin(), ids.end());
     // The props' collision geometry, as Caribbean Legend takes it: every visible prop that stands still.

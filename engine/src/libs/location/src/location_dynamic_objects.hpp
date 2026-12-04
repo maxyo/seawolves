@@ -23,6 +23,10 @@ class Location::DynamicObjectsLink final : public storm::location::DynamicObject
                                               ATTRIBUTES &result) override;
     std::optional<bool> Check(const char *function, ATTRIBUTES &owner, ATTRIBUTES &context) override;
     std::optional<bool> UpdateSeatSession(DATA *actor, float time) override;
+    ATTRIBUTES &CreatedRecords() override;
+    std::optional<bool> Prepare(ATTRIBUTES &record) override;
+    std::optional<entid_t> CreateModel(const std::string &prefab, const std::string &model,
+                                       const glm::mat4 &transform) override;
 
     Location &location;
     storm::location::DynamicObjects registry;
