@@ -73,7 +73,7 @@ a single copy; passes that are off cost nothing. Everything runs in gamma-encode
 
 ### Temporal anti-aliasing (`temporal.hpp`, `velocity.hpp`)
 
-`Settings::temporal` (developer key `fx_temporal`, in no preset yet) draws the scene jittered with its motion vectors
+`Settings::temporal` (key `fx_temporal`; the desktop's `anti_aliasing` option's value 4; in no preset yet) draws the scene jittered with its motion vectors
 and upscales it with Arm ASR (the FSR 2 algorithm) in EASU's place; it replaces MSAA, alpha to coverage and SMAA
 (`ConstrainSettings`). ASR needs compute shaders, images and four colour attachments, which bgfx's OpenGL ES 3.0
 backend has not: it runs on Vulkan, and a device without them keeps its anti-aliasing, with a line in the log.

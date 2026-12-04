@@ -46,7 +46,7 @@
  	//FillControlsList();
  	string srow = "tr" + GameInterface.controls_list.select;
  	if( !CheckAttribute(&GameInterface,"controls_list."+srow) ) {return;}
-@@ -1159,3 +1170,231 @@
+@@ -1159,3 +1170,232 @@
  	}
  }
  
@@ -128,6 +128,7 @@
 +		case 1: return "SMAA"; break;
 +		case 2: return "MSAA 2x"; break;
 +		case 3: return "MSAA 4x"; break;
++		case 4: return "TAA"; break;
 +		}
 +	break;
 +	case "anisotropic_filtering":

@@ -82,6 +82,10 @@ TEST_CASE("script_graphics.anti_aliasing")
     REQUIRE((smaa(aa(0, 1)) == 0 && msaa(aa(0, 1)) > 1 && msaa(aa(0, 3)) > msaa(aa(0, 1))));
     // The game's default TAA (and DLAA) is never "none": the most samples.
     REQUIRE(msaa(aa(0, 0, true)) == 4);
+    // The temporal one stands alone: no MSAA or SMAA under it, and no other value asks for it.
+    for (const int value : FindGraphicsOption("anti_aliasing")->choices)
+        REQUIRE(Effects("anti_aliasing", value).at("fx_temporal") == (value == 4 ? 1 : 0));
+    REQUIRE((msaa(4) == 1 && smaa(4) == 0));
     // Alpha to coverage (the leaves' edges) exactly where MSAA runs.
     for (const int value : FindGraphicsOption("anti_aliasing")->choices)
         REQUIRE(Effects("anti_aliasing", value).at("fx_alpha_to_coverage") == (msaa(value) > 1 ? 1 : 0));

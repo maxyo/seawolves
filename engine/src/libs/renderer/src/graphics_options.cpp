@@ -14,6 +14,7 @@ using Out = std::vector<EffectsOption>;
 constexpr int kToggle[] = {0, 1};
 constexpr int kThree[] = {0, 1, 2};
 constexpr int kFour[] = {0, 1, 2, 3};
+constexpr int kAntiAliasing[] = {0, 1, 2, 3, 4};
 constexpr int kAnisotropy[] = {1, 2, 4, 8, 16};
 constexpr int kLampCounts[] = {0, 8, 16};
 constexpr int kPointLights[] = {0, 4, 8};
@@ -41,12 +42,14 @@ constexpr GraphicsOption kOptions[] = {
      nullptr},
     {"vsync", OptionKind::Toggle, 0, 1, kToggle, 1, OptionTakes::Live, false, "0 off, 1 in step with the display",
      nullptr},
-    {"anti_aliasing", OptionKind::Choice, 0, 3, kFour, 3, OptionTakes::Live, false,
-     "0 off, 1 SMAA, 2 MSAA 2x, 3 MSAA 4x (MSAA with alpha to coverage for leaves and rigging)",
+    {"anti_aliasing", OptionKind::Choice, 0, 4, kAntiAliasing, 3, OptionTakes::Live, false,
+     "0 off, 1 SMAA, 2 MSAA 2x, 3 MSAA 4x (MSAA with alpha to coverage for leaves and rigging), 4 temporal (Arm ASR; "
+     "needs compute shaders, else the renderer turns it off and says so)",
      [](int v, uint32_t, Out &out) {
          One(out, "fx_msaa", v == 3 ? 4 : v == 2 ? 2 : 1);
          One(out, "fx_smaa", v == 1);
-         One(out, "fx_alpha_to_coverage", v >= 2);
+         One(out, "fx_alpha_to_coverage", v == 2 || v == 3);
+         One(out, "fx_temporal", v == 4);
      }},
     {"anisotropic_filtering", OptionKind::Choice, 1, 16, kAnisotropy, 16, OptionTakes::Live, false,
      "1 off, 2, 4, 8, 16: anisotropic filtering of the world's textures",
