@@ -33,6 +33,51 @@ TEST_CASE("the range overlay: the ready tint, a reloading board's smoothed blink
     REQUIRE(parsed->ready_color[3] == 1.0f);
     REQUIRE(parsed->dash_gap == 5.28f);
     REQUIRE_FALSE(ParseCannonSectorSettings(R"({"sector_hidden_angle": 95})", error));
+
+    // the target marker is drawn only for a file that has the block, whose values are checked like the others
+    REQUIRE_FALSE(parsed->target_marker);
+    const auto marked = ParseCannonSectorSettings(R"({"target_marker": {"end_gap": 10, "tick_count": 4}})", error);
+    REQUIRE(marked);
+    REQUIRE(marked->target_marker);
+    REQUIRE(marked->target_marker->end_gap == 10.0f);
+    REQUIRE(marked->target_marker->end_angle == 140.0f);
+    REQUIRE_FALSE(ParseCannonSectorSettings(R"({"target_marker": {"end_angle": 400}})", error));
+    REQUIRE(error.find("target_marker.end_angle") != std::string::npos);
+    REQUIRE_FALSE(ParseCannonSectorSettings(R"({"target_marker": {"tick_count": 2.5}})", error));
+    REQUIRE_FALSE(ParseCannonSectorSettings(R"({"target_marker": 1})", error));
+}
+
+TEST_CASE("the target arc spans the ship's scaled beam before its hull, bending more seen end-on")
+{
+    using namespace storm::sea_ai;
+    TargetMarkerSettings m;
+    const glm::vec2 own(0.0f, 0.0f), target(0.0f, 400.0f);
+    // seen broadside-on (the target heads east, across the line of sight)
+    const auto side = TargetArcFor(m, own, target, 1.5707963f, 10.0f, 50.0f);
+    REQUIRE(side);
+    const float size = 18.0f * m.width_scale * m.end_width; // a 10 m beam scales under the minimum size
+    REQUIRE(glm::distance(side->At(-1.0f), side->At(1.0f)) == Approx(2.0f * size));
+    // the chord stands half the beam and the end gap short of the target, the middle bulges to the own ship
+    const glm::vec2 chord = (side->At(-1.0f) + side->At(1.0f)) * 0.5f;
+    REQUIRE(chord.y == Approx(400.0f - 5.0f - m.end_gap));
+    REQUIRE(side->At(0.0f).y < chord.y);
+    REQUIRE(side->half == Approx(m.minimum_bend_angle * 0.5f * 0.017453292f));
+    REQUIRE(side->sharp == 0.0f);
+
+    // seen bow-on: the same chord bent by end_angle, before half the length
+    const auto bow = TargetArcFor(m, own, target, 0.0f, 10.0f, 50.0f);
+    REQUIRE(bow);
+    REQUIRE(bow->half == Approx(m.end_angle * 0.5f * 0.017453292f));
+    REQUIRE(glm::distance(bow->At(-1.0f), bow->At(1.0f)) == Approx(2.0f * size));
+    REQUIRE((bow->At(-1.0f) + bow->At(1.0f)).y * 0.5f == Approx(400.0f - 25.0f - m.end_gap));
+    REQUIRE(400.0f - 25.0f - m.end_gap - bow->At(0.0f).y > chord.y - side->At(0.0f).y);
+
+    // within 100 m the gap closes and the strokes are of pixels
+    const auto near = TargetArcFor(m, own, glm::vec2(0.0f, 80.0f), 1.5707963f, 10.0f, 50.0f);
+    REQUIRE(near);
+    REQUIRE((near->At(-1.0f) + near->At(1.0f)).y * 0.5f == Approx(75.0f));
+    REQUIRE(near->sharp == 1.0f);
+    REQUIRE_FALSE(TargetArcFor(m, own, own, 0.0f, 10.0f, 50.0f));
 }
 
 TEST_CASE("the aiming camera keeps within the aimed board's zone, through the bow")

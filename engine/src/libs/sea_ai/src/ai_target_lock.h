@@ -19,6 +19,8 @@ class AITargetLock
 
     // The locked character (a ship's captain or a fort), nullptr when none.
     ATTRIBUTES *Character() const;
+    // The locked ship, nullptr when none or the lock is on a fort.
+    AIShip *Ship(const AIShip *own) const;
     // Fires every board of `own` that bears on the target; raises SHIP_FIRE_ACTION when one fired.
     bool Fire(AIShip *own) const;
 

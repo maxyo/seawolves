@@ -656,19 +656,19 @@ void AIShipCannonController::BoardBase(const AISHIP_BORT &bort, glm::vec3 &origi
     halfWidth = bort.aCannons.empty() ? 0.0f : (hi - lo) * 0.5f;
 }
 
+void AIShipCannonController::RealizeOverWater(float fDeltaTime)
+{
+    if (cannonsRange.Shown())
+    {
+        fCannonsRangeTime += fDeltaTime;
+        storm::sea_ai::DrawCannonSectors(*this, fCannonsRangeTime);
+    }
+    else
+        fCannonsRangeTime = 0.0f;
+}
+
 void AIShipCannonController::Realize(float fDeltaTime)
 {
-    if (GetAIShip()->isMainCharacter())
-    {
-        if (cannonsRange.Shown())
-        {
-            fCannonsRangeTime += fDeltaTime;
-            storm::sea_ai::DrawCannonSectors(*this, fCannonsRangeTime);
-        }
-        else
-            fCannonsRangeTime = 0.0f;
-    }
-
     using namespace std::chrono_literals;
 
     if (core.Controls->GetDebugAsyncKeyState('H') < 0)

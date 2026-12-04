@@ -3,7 +3,10 @@
 // AI_MESSAGE_CANNONS_RANGE: the outlines of the player's fire zones on the sea, as the newer game's engine draws them
 // with resource/INI/cannon_sector_settings.json: the board the camera looks along shows dashed sides, a solid range
 // limit and dashed range arcs with their distances; a reloading board blinks in the reloading tint. The message's
-// first three colours only switch it on; of the fourth only the alpha counts (the blink's height).
+// first three colours only switch it on; of the fourth only the alpha counts (the blink's height). The file's
+// target_marker block adds an arc on the water before the ship the outside camera's guns are locked on.
+
+#include "storm_glm.h"
 
 #include <algorithm>
 #include <array>
@@ -15,6 +18,34 @@
 
 namespace storm::sea_ai
 {
+// The arc before a locked ship: its chord spans the ship's beam (scaled and held between the sizes, in metres), bent
+// by minimum_bend_angle seen broadside-on and by end_angle seen bow- or stern-on, end_gap metres short of the hull.
+struct TargetMarkerSettings
+{
+    float ship_size_scale = 0.6f;
+    float minimum_size = 18.0f;
+    float maximum_size = 40.0f;
+    float width_scale = 0.84f;
+    float end_width = 0.8f;
+    float minimum_bend_angle = 110.5f; // degrees
+    float end_angle = 140.0f;
+    float tick_count = 8.0f;
+    float tick_length = 0.18f; // of the widest arc's radius
+    float end_gap = 20.1f;
+    float line_width = 2.0f;    // pixels
+    float line_softness = 2.0f; // pixels
+    float softness_scale = 1.2f;
+    float minimum_pixels = 2.05f;
+    float minimum_stroke = 0.15f;       // metres, far away
+    float maximum_stroke_ratio = 0.05f; // of the widest arc's radius, far away
+    float stroke_scale = 1.0f;
+    float opacity = 0.6f;
+    float horizon_opacity = 0.6f;
+    float day_opacity_multiplier = 4.0f;
+    float night_opacity_multiplier = 0.05f;
+    std::array<float, 4> ready_color{0.978f, 0.739f, 0.343f, 1.0f};
+};
+
 struct CannonSectorSettings
 {
     float opacity = 1.0f;
@@ -36,6 +67,7 @@ struct CannonSectorSettings
     float transverse_opacity = 1.0f;
     float day_opacity_multiplier = 2.0f;
     float night_opacity_multiplier = 0.4f;
+    std::optional<TargetMarkerSettings> target_marker; // drawn only for a file that has the block
 };
 
 // The file's settings; a key it leaves out keeps the default, a value out of its range fails the file.
@@ -118,6 +150,54 @@ template <typename F> void ForEachLabelStroke(int value, F &&each)
             if (mask & (1u << k))
                 each(x + kStroke[k][0], kStroke[k][1] - 2.5f, x + kStroke[k][2], kStroke[k][3] - 2.5f);
     }
+}
+
+// The arc before a locked ship on the water (x, z): `ends` of its chord, `centre` and `radius` of its circle, which
+// bulges towards the own ship, and the bearings `from`..`to` of its points seen from the centre.
+struct TargetArc
+{
+    glm::vec2 centre{}, toward{}; // `toward`: unit, from the target to the own ship
+    float radius = 0.0f, half = 0.0f;
+    float widest = 0.0f; // the radius of the arc bent by end_angle, the measure of ticks and far strokes
+    int ticks = 0;
+    float sharp = 0.0f; // 1 within 100 m (strokes of pixels), 0 past 150 m (strokes of metres)
+    // A point of the arc, `t` from -1 to 1 along it.
+    [[nodiscard]] glm::vec2 At(float t) const
+    {
+        const glm::vec2 right(toward.y, -toward.x);
+        const float a = t * half;
+        return centre + radius * (std::sin(a) * right + std::cos(a) * toward);
+    }
+};
+
+// `beam` and `length`: the target's box; `heading`: its yaw. Empty when the ships stand on one point.
+inline std::optional<TargetArc> TargetArcFor(const TargetMarkerSettings &m, const glm::vec2 &own,
+                                             const glm::vec2 &target, float heading, float beam, float length)
+{
+    const glm::vec2 offset = target - own;
+    const float distance = std::sqrt(offset.x * offset.x + offset.y * offset.y);
+    if (!(distance > 1e-4f))
+        return std::nullopt;
+    const glm::vec2 u = offset / distance;
+    const glm::vec2 forward(std::sin(heading), std::cos(heading)), right(forward.y, -forward.x);
+    constexpr float kDegree = 0.017453292f;
+    const float endOn = std::asin(std::clamp(std::abs(glm::dot(forward, u)), 0.0f, 1.0f)) / (0.5f * 3.14159265f);
+    const float size =
+        std::clamp(beam * m.ship_size_scale, m.minimum_size, m.maximum_size) * m.width_scale * m.end_width;
+    TargetArc arc;
+    arc.half = ((1.0f - endOn) * m.minimum_bend_angle + endOn * m.end_angle) * 0.5f * kDegree;
+    arc.radius = std::max(size / std::sin(arc.half), 0.001f);
+    arc.widest = std::max(size / std::sin(m.end_angle * 0.5f * kDegree), 0.001f);
+    arc.ticks = static_cast<int>(std::clamp(std::round(m.tick_count), 0.0f, 64.0f));
+    // the end gap closes as the ships come within 100 m, the arc then touching the hull
+    const float depth = 0.5f * (std::abs(glm::dot(u, right)) * beam + std::abs(glm::dot(u, forward)) * length);
+    const float t = std::clamp((distance - 100.0f) * 0.02f, 0.0f, 1.0f);
+    const float far = t * t * (3.0f - 2.0f * t);
+    const glm::vec2 chord = target - u * (depth + m.end_gap * far);
+    arc.toward = -u;
+    arc.centre = chord - arc.toward * (arc.radius * std::cos(arc.half));
+    arc.sharp = 1.0f - far;
+    return arc;
 }
 
 inline float LabelWidthUnits(int value)

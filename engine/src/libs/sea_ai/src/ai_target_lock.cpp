@@ -159,6 +159,13 @@ ATTRIBUTES *AITargetLock::Character() const
     return nullptr;
 }
 
+AIShip *AITargetLock::Ship(const AIShip *own) const
+{
+    AIShip *ship;
+    glm::vec3 cannon;
+    return Resolve(own, ship, cannon) ? ship : nullptr;
+}
+
 bool AITargetLock::Fire(AIShip *own) const
 {
     AIShip *ship;

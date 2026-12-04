@@ -37,6 +37,8 @@ class AIShipCameraController
 
   public:
     void Realize(float fDeltaTime);
+    // The arc before the locked ship, drawn by SeaWaterMarks once the sea is drawn.
+    void RealizeOverWater();
     void Execute(float fDeltaTime);
 
     bool Fire();

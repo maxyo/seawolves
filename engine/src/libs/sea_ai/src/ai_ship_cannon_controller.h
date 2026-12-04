@@ -161,6 +161,8 @@ class AIShipCannonController
     // execute/realize section
     void Execute(float fDeltaTime);
     void Realize(float fDeltaTime);
+    // The player's range outlines, drawn by SeaWaterMarks once the sea is drawn.
+    void RealizeOverWater(float fDeltaTime);
 
     // init section
     bool Init(ATTRIBUTES *_pAShip);

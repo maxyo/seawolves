@@ -19,6 +19,7 @@ SEA_AI::SEA_AI()
 
 SEA_AI::~SEA_AI()
 {
+    core.EraseEntity(waterMarks_);
     for (auto &i : AIGroup::AIGroups)
         STORM_DELETE(i);
     AIGroup::AIGroups.clear();
@@ -31,6 +32,7 @@ bool SEA_AI::Init()
     // The sea scene (sea login; not a town's sea): its recorded Vulkan pipelines are created while it loads.
     storm::render::BeginScenePipelines("sea", GetId());
     Helper.SetDevice();
+    waterMarks_ = core.CreateEntity("SeaWaterMarks");
     return true;
 }
 

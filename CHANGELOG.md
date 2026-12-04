@@ -25,6 +25,8 @@
   персонаж искал путь в обход них.
 - Caribbean Legend: несколько пляжей, ущелье Серпентин и Санта-Каталина вдали рисуются упрощённой моделью, как остальные
   места, а не полной (быстрее).
+- Caribbean Legend: зоны дальности орудий снова видны на воде; перед кораблём, на который наведены пушки, лежит
+  дуга-метка цели.
 
 **English**
 
@@ -49,6 +51,8 @@
   character was searching its way around them.
 - Caribbean Legend: several shores, the Serpentine gorge and Santa Catalina use the simplified far-distance model like
   every other place instead of the full one (faster).
+- Caribbean Legend: the guns' range outlines show on the water again; an arc on the water marks the ship the guns are
+  locked on.
 
 ## 1.0.0-alpha.2 — 2026-12-01
 

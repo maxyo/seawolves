@@ -1,6 +1,7 @@
 #include "ai_fort.h"
 #include "ai_cannon_aim.h"
 #include "ai_ship.h"
+#include "cannons_range_overlay.h"
 #include "controls.h"
 #include "player_cannon_target.hpp"
 #include "storm/cosmetic_time.hpp"
@@ -233,6 +234,14 @@ void AIShipCameraController::LeaveAimingCamera()
 {
     if (aim_)
         aim_->Leave();
+}
+
+void AIShipCameraController::RealizeOverWater()
+{
+    if (!isCameraOutside())
+        return;
+    if (AIShip *target = lock_.Ship(GetAIShip()))
+        storm::sea_ai::DrawTargetArc(*GetAIShip(), *target);
 }
 
 void AIShipCameraController::Realize(float fDeltaTime)

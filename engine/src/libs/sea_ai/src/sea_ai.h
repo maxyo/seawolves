@@ -8,6 +8,7 @@ class SEA_AI : public Entity
 {
   private:
     bool bFirstInit;
+    entid_t waterMarks_{}; // SeaWaterMarks
 
     void AddShip(entid_t _eidShip, ATTRIBUTES *pCharacter, ATTRIBUTES *pAShip);
     void SetCompanionEnemy(ATTRIBUTES *pACharacter);

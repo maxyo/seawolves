@@ -8,6 +8,7 @@
 
 #include <spdlog/spdlog.h>
 
+#include <limits>
 #include <memory>
 #include <vector>
 
@@ -34,13 +35,29 @@ uint32_t Argb(const glm::vec3 &rgb, float alpha)
     return (c(alpha) << 24) | (c(rgb.r) << 16) | (c(rgb.g) << 8) | c(rgb.b);
 }
 
-// Soft lines on the water, a few pixels wide wherever they are, fading towards the horizon and near the ship.
+// How lines on the water are stroked.
+struct StrokeStyle
+{
+    float pixels;         // half width on screen
+    float horizonWidth;   // the share of the width left at the horizon
+    float horizonOpacity; // the share of the opacity left at the horizon
+    float innerFade;      // metres along the axis over which lines fade in from the origin, 0 for none
+    // Far away a stroke is held between these widths in metres; `sharp` mixes in the on-screen width (1 = only it).
+    float minWorld = 0.0f, maxWorld = std::numeric_limits<float>::infinity(), sharp = 1.0f;
+};
+
+StrokeStyle SectorStyle(const CannonSectorSettings &s)
+{
+    return {std::max(s.line_width + s.line_softness * 1.5f, 1.5f), s.horizon_width_factor, s.horizon_opacity_factor,
+            s.inner_fade_distance};
+}
+
+// Soft lines on the water, a few pixels wide wherever they are, fading towards the horizon (and near the ship).
 class Strokes
 {
   public:
-    Strokes(const CannonSectorSettings &s, const glm::vec3 &rgb, float alpha, const glm::vec2 &origin,
-            const glm::vec2 &axis)
-        : s_(s), rgb_(rgb), alpha_(alpha), origin_(origin), axis_(axis)
+    Strokes(const StrokeStyle &style, const glm::vec3 &rgb, float alpha, const glm::vec2 &origin, const glm::vec2 &axis)
+        : style_(style), rgb_(rgb), alpha_(alpha), origin_(origin), axis_(axis)
     {
         AIHelper::pRS->GetCamera(camera_, cameraAng_, fov_);
         const POINT screen = AIHelper::pRS->GetScreenSize();
@@ -94,24 +111,28 @@ class Strokes
         const glm::vec3 ray = pos - camera_;
         const float distance = std::max(glm::length(ray), 0.01f);
         const float persp = Smoothstep(0.035f, 0.20f, std::abs(ray.y) / distance);
-        const float radius = std::max(s_.line_width + s_.line_softness * 1.5f, 1.5f) *
-                             (s_.horizon_width_factor + (1.0f - s_.horizon_width_factor) * persp);
+        const float radius = style_.pixels * (style_.horizonWidth + (1.0f - style_.horizonWidth) * persp);
+        const float onScreen = 1.5f * radius * pixel_ * distance;
+        const float far = std::clamp(onScreen, style_.minWorld, std::max(style_.minWorld, style_.maxWorld));
         const float along = glm::dot(p - origin_, axis_);
-        const float innerFade = s_.inner_fade_distance > 0.0f ? Smoothstep(0.0f, s_.inner_fade_distance, along) : 1.0f;
-        const float horizon = s_.horizon_opacity_factor + (1.0f - s_.horizon_opacity_factor) * persp;
-        return {pos, 1.5f * radius * pixel_ * distance, alpha * alpha_ * innerFade * horizon * s_.opacity};
+        const float innerFade = style_.innerFade > 0.0f ? Smoothstep(0.0f, style_.innerFade, along) : 1.0f;
+        const float horizon = style_.horizonOpacity + (1.0f - style_.horizonOpacity) * persp;
+        return {pos, far + (onScreen - far) * style_.sharp, alpha * alpha_ * innerFade * horizon};
     }
 
-    // A piece as a strip three vertices across: full in the middle, clear at the edges.
+    // A piece as a strip three vertices across, full in the middle and clear at the edges, turned to face the camera:
+    // lying flat, a line across the view of a low camera would be under a pixel thin.
     void Piece(const glm::vec2 &a, const glm::vec2 &b, float alpha)
     {
         const glm::vec2 d = b - a;
         if (glm::dot(d, d) < 1e-8f)
             return;
-        const glm::vec2 n = glm::normalize(glm::vec2(-d.y, d.x));
         const Point pa = At(a, alpha), pb = At(b, alpha);
-        const glm::vec3 na(n.x * pa.halfWidth, 0.0f, n.y * pa.halfWidth),
-            nb(n.x * pb.halfWidth, 0.0f, n.y * pb.halfWidth);
+        const glm::vec3 across = glm::cross(pb.pos - pa.pos, (pa.pos + pb.pos) * 0.5f - camera_);
+        if (glm::dot(across, across) < 1e-12f)
+            return;
+        const glm::vec3 n = glm::normalize(across);
+        const glm::vec3 na = n * pa.halfWidth, nb = n * pb.halfWidth;
         const uint32_t ca = Argb(rgb_, pa.alpha), cb = Argb(rgb_, pb.alpha);
         const uint32_t ea = ca & 0x00FFFFFF, eb = cb & 0x00FFFFFF;
         for (const float side : {-1.0f, 1.0f})
@@ -126,7 +147,7 @@ class Strokes
         }
     }
 
-    const CannonSectorSettings &s_;
+    StrokeStyle style_;
     glm::vec3 rgb_;
     float alpha_;
     glm::vec2 origin_, axis_;
@@ -147,7 +168,7 @@ float NightNow()
 void DrawSector(const CannonSectorSettings &s, const glm::vec2 &origin, float halfWidth, const glm::vec2 &u,
                 float range, float half, const glm::vec3 &rgb, float alpha)
 {
-    Strokes strokes(s, rgb, alpha, origin, u);
+    Strokes strokes(SectorStyle(s), rgb, alpha * s.opacity, origin, u);
     const glm::vec2 across(-u.y, u.x);
     const float period = s.dash_length + s.dash_gap;
     const float axisAy = atan2f(u.x, u.y);
@@ -317,6 +338,45 @@ void DrawCannonSectors(AIShipCannonController &controller, float seconds)
     }
 }
 
+void DrawTargetArc(AIShip &own, const AIShip &target)
+{
+    const auto &marker = SectorSettings().target_marker;
+    if (!marker || !own.isMainCharacter() || own.isDead() || target.isDead())
+        return;
+    const auto &m = *marker;
+    const glm::vec3 p = target.GetPos(), o = own.GetPos(), box = target.GetBoxsize();
+    const auto arc = TargetArcFor(m, glm::vec2(o.x, o.z), glm::vec2(p.x, p.z), target.GetAng().y, box.x, box.z);
+    if (!arc)
+        return;
+    const float dayNight =
+        m.day_opacity_multiplier + (m.night_opacity_multiplier - m.day_opacity_multiplier) * NightNow();
+    const float alpha = std::clamp(m.opacity * m.ready_color[3] * dayNight, 0.0f, 1.0f);
+    if (alpha <= 0.0f)
+        return;
+    const float halfPixels = 0.5f * std::max(m.line_width * m.stroke_scale, m.minimum_pixels) +
+                             0.5f * std::max(m.line_softness * m.softness_scale * m.stroke_scale, 1.0f);
+    const StrokeStyle style{halfPixels / 1.5f,
+                            1.0f,
+                            m.horizon_opacity,
+                            0.0f,
+                            m.minimum_stroke * m.stroke_scale,
+                            arc->widest * m.maximum_stroke_ratio * m.stroke_scale,
+                            arc->sharp};
+    Strokes strokes(style, glm::vec3(m.ready_color[0], m.ready_color[1], m.ready_color[2]), alpha, arc->centre,
+                    arc->toward);
+    const int pieces = std::max(2, static_cast<int>(std::ceil(2.0f * arc->half * arc->radius / kPiece)));
+    for (int i = 0; i < pieces; i++)
+        strokes.Line(arc->At(-1.0f + 2.0f * i / pieces), arc->At(-1.0f + 2.0f * (i + 1) / pieces), 1.0f);
+    // ticks along the arc, pointing away from its centre
+    const float tick = arc->widest * m.tick_length;
+    for (int i = 0; i < arc->ticks; i++)
+    {
+        const glm::vec2 a = arc->At(-1.0f + 2.0f * (i + 1) / (arc->ticks + 1));
+        strokes.Line(a, a + glm::normalize(a - arc->centre) * tick, 1.0f);
+    }
+    strokes.Draw();
+}
+
 void DrawAimWalls(AIShipCannonController &controller, const AIShipCannonController::AISHIP_BORT &bort)
 {
     const auto &s = SectorSettings();
@@ -375,6 +435,6 @@ void DrawAimWalls(AIShipCannonController &controller, const AIShipCannonControll
     AIHelper::pRS->SetTransform(D3DTS_WORLD, storm::math::d3dMatrix(glm::mat4(1.0f)));
     AIHelper::pRS->DrawPrimitiveUP(D3DPT_TRIANGLELIST, D3DFVF_XYZ | D3DFVF_DIFFUSE,
                                    static_cast<uint32_t>(vertices.size() / 3), vertices.data(), sizeof(Vertex),
-                                   "CannonsRange");
+                                   "CannonAimWalls");
 }
 } // namespace storm::sea_ai
