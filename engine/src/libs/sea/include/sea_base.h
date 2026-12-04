@@ -1,7 +1,11 @@
 #pragma once
 
 #include "cannon_trace.h"
-#include "storm/render/effects.hpp"
+
+namespace storm::render
+{
+struct EffectsWaveSource;
+}
 
 // The wave field SEA_BASE::WaveXZ reads this frame (its heights; no wakes), for the GPU's other readers (the coast
 // foam's strands): its texture and what sea_surface.sh needs to read it (sea_surface_gpu.hpp).

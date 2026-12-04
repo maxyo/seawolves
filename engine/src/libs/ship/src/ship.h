@@ -15,6 +15,7 @@
 #include "ship_base.h"
 #include "ship_msg.h"
 #include "ship_physics.hpp"
+#include "storm/render/effects.hpp"
 #include "hull_waterline.h"
 
 #include <memory>

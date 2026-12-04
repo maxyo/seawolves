@@ -12,6 +12,7 @@
 #include "sea_surface_gpu.hpp"
 #include "sea_tree.hpp"
 #include "ship_wake.hpp"
+#include "storm/render/effects.hpp"
 #include "storm/scene_data/scene_data.hpp"
 #include "wave_focus.hpp"
 

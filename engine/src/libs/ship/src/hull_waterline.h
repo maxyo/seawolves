@@ -4,8 +4,6 @@
 // sea (its draft, heel and pitch included) as the stations the wave field takes.
 #pragma once
 
-#include "storm/render/effects.hpp"
-
 #include "storm_glm.h"
 
 #include <memory>
@@ -14,6 +12,11 @@
 
 class GEOS;
 class SEA_BASE;
+
+namespace storm::render
+{
+struct EffectsWaveSource;
+}
 
 namespace storm::ship
 {

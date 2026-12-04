@@ -3,6 +3,7 @@
 #include "core.h"
 #include "geos.h"
 #include "sea_base.h"
+#include "storm/render/effects.hpp"
 #include "storm_glm.h"
 
 #include <algorithm>
