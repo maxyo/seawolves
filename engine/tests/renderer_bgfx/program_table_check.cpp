@@ -77,8 +77,10 @@ TEST_CASE("every draw's program is the narrowest embedded one, and every program
                 // they take (a harbour's ground is lit by the town's lamps). An interior place draws through the
                 // interior families whatever its options: the AO volume's unit is there with the game's interior light.
                 CHECK(family.blocks.caustics == !(needs.ao || needs.interior));
+                // An interior has no sun shadow map: its families have no sun shadow variant.
                 if (needs.interior)
-                    CHECK((family.blocks.interior && family.blocks.ao));
+                    CHECK((family.blocks.interior && family.blocks.ao && !family.sun_shadow));
+                CHECK(choice.program.shadow == (shadow && family.sun_shadow ? 1 : 0));
                 for (const effects::FfFamilyRow &other : effects::kFfFamilyRows)
                     if (other.pbr && holds(other.blocks, needs))
                         CHECK_FALSE((holds(family.blocks, other.blocks) && !holds(other.blocks, family.blocks)));
@@ -136,7 +138,7 @@ TEST_CASE("every draw's program is the narrowest embedded one, and every program
                                         if (lit)
                                             CHECK(family.blocks.caustics == !(needs.ao || needs.interior));
                                         if (needs.interior)
-                                            CHECK((family.blocks.interior && family.blocks.ao));
+                                            CHECK((family.blocks.interior && family.blocks.ao && !family.sun_shadow));
                                         for (const effects::FfFamilyRow &other : effects::kFfFamilyRows)
                                             if (other.lit == lit && !other.pbr && !other.room &&
                                                 holds(other.blocks, needs))
@@ -144,7 +146,7 @@ TEST_CASE("every draw's program is the narrowest embedded one, and every program
                                                              !holds(other.blocks, family.blocks)));
                                         CHECK(program.specular == specular);
                                         CHECK(program.relief == relief);
-                                        CHECK(program.shadow == shadow);
+                                        CHECK(program.shadow == (shadow && family.sun_shadow ? 1 : 0));
                                         CHECK(embedded_with_twin(row->name));
                                         chosen.insert(row->name);
                                         if (!choice.specialised)
@@ -177,7 +179,7 @@ TEST_CASE("every draw's program is the narrowest embedded one, and every program
                                         else
                                         {
                                             CHECK(special.program.family == program.family);
-                                            CHECK(special.program.shadow == shadow);
+                                            CHECK(special.program.shadow == program.shadow);
                                         }
                                         chosen.insert(special.name);
                                     }

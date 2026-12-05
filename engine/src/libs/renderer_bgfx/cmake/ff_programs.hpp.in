@@ -24,6 +24,8 @@ struct FfFamilyRow
     bool lit;  // fs_ff_lit.sc or fs_ff_pbr.sc, else fs_ff_baked.sc
     bool pbr;  // fs_ff_pbr.sc: a game's own materials
     bool room; // an interior kind: specialised programs only
+    // Its programs come in the sun shadow's variant too (shadow 1); else a draw takes shadow 0 (ChooseProgram).
+    bool sun_shadow;
     FfBlocks blocks;
 };
 inline constexpr std::array<FfFamilyRow, @FF_FAMILY_COUNT@> kFfFamilyRows{{

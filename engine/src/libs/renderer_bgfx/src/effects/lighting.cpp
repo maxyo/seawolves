@@ -134,6 +134,13 @@ glm::vec3 LinearForm(const glm::vec3 &c)
 {
     return glm::sqrt(glm::max(c, 0.0f));
 }
+
+// The sun shadow variant of a family's programs for a draw on a preset with (`shadow`) or without the sun's shadows:
+// a family without the variant (FfFamilyRow::sun_shadow) has the unshadowed one only.
+uint8_t FamilyShadow(size_t family, bool shadow)
+{
+    return shadow && kFfFamilyRows[family].sun_shadow ? 1 : 0;
+}
 } // namespace
 
 bool Lighting::aggregate_available() const
@@ -295,14 +302,14 @@ FfChoice ChooseProgram(const DrawFacts &facts)
     FfChoice choice{.program = {.family = static_cast<FfFamily>(*narrowest),
                                 .specular = facts.specular,
                                 .relief = facts.relief,
-                                .shadow = facts.shadow}};
+                                .shadow = FamilyShadow(*narrowest, facts.shadow)}};
     if (!facts.specialised_on || !facts.setup)
         return choice;
     FfSpecialised key{.entry = FfEntry::Family,
                       .family = choice.program.family,
                       .specular = facts.specular,
                       .relief = facts.relief,
-                      .shadow = facts.shadow,
+                      .shadow = choice.program.shadow,
                       .setup = *facts.setup};
     // Indoors the narrowest interior kind within the draw's family; it has no sun shadow.
     if (facts.interior && !facts.sun_shadow)
@@ -475,21 +482,22 @@ bool Lighting::prepare_programs(shim::Device &device, const fx::Settings &settin
         {
             if (!chosen[f])
                 continue;
+            const uint8_t shadow = FamilyShadow(f, v.shadow != 0);
             for (int n = 0; n <= (kFfFamilyRows[f].lit ? v.lit_relief : v.relief); ++n)
             {
                 if (kFfFamilyRows[f].lit)
                 {
-                    if (!device.prepare_program(vs_lit_, fs_[f][v.lit_specular][n][v.shadow], budget))
+                    if (!device.prepare_program(vs_lit_, fs_[f][v.lit_specular][n][shadow], budget))
                         return false;
                     // Characters (the skinned draws): their relief variants with their relief
                     // (Settings::character_relief).
                     if (n <= v.character_relief &&
-                        !device.prepare_program(vs_lit_skin_, fs_[f][v.lit_specular][n][v.shadow], budget))
+                        !device.prepare_program(vs_lit_skin_, fs_[f][v.lit_specular][n][shadow], budget))
                         return false;
                     continue;
                 }
                 for (int s = 0; s <= v.baked_specular; ++s)
-                    if (!device.prepare_program(vs_lit_, fs_[f][s][n][v.shadow], budget))
+                    if (!device.prepare_program(vs_lit_, fs_[f][s][n][shadow], budget))
                         return false;
             }
         }
@@ -539,10 +547,10 @@ bool Lighting::prepare_programs(shim::Device &device, const fx::Settings &settin
             if (!kFfFamilyRows[f].pbr || (blocks.lamps && !v.possible.lamps && !v.possible.ao) ||
                 (blocks.terrain && !settings.terrain_blending))
                 continue;
+            const uint8_t shadow = FamilyShadow(f, v.shadow != 0);
             for (int n = 0; n <= (settings.material_maps ? 1 : 0); ++n)
                 for (const uint32_t vs : {vs_lit_, vs_lit_skin_})
-                    if ((vs == vs_lit_ || !blocks.terrain) &&
-                        !device.prepare_program(vs, fs_[f][1][n][v.shadow], budget))
+                    if ((vs == vs_lit_ || !blocks.terrain) && !device.prepare_program(vs, fs_[f][1][n][shadow], budget))
                         return false;
         }
     // The ground's clip that the objects blending into it read (effects/terrain_clip.hpp).

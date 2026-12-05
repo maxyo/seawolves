@@ -26,7 +26,8 @@ set(ff_blocks LAMPS AO TOWN_WALL WET LAYER CAUSTICS INTERIOR TERRAIN)
 # volume that is off leaves its placeholder at unit 12). The caustics under a place's water (CAUSTICS) ride with the
 # outdoor lit and pbr families and the baked one without the lamps: they take the AO volume's unit (all 16 are in use
 # with the lamps).
-# Each family adds 12 programs to the «Высокая» switch (6 axis variants and their opaque twins), so the small blocks
+# Each family adds 12 programs to the «Высокая» switch (6 axis variants and their opaque twins; an interior family 6,
+# without the sun shadow, ff_family_axis_shadow_*), so the small blocks
 # (AO, town wall, rain) ride with a family instead of having their own.
 set(ff_families
     "lit|lit|WET,CAUSTICS"
@@ -54,6 +55,12 @@ set(ff_axis_shadow "|" "h|FX_LIGHT_SHADOW")
 # highlights (a metal is black without them), and their normal maps are the game's, with no height for the parallax.
 set(ff_axis_specular_pbr "s|FX_LIGHT_SPECULAR")
 set(ff_axis_relief_pbr "|" "n|FX_LIGHT_NORMALMAP")
+# A family may compile some values of an axis only (ff_family_axis_<axis>_<family>, over its entry's). The interior
+# families draw where no sun shadow map is made (Lighting::prepare): they have no sun shadow variants, which keeps
+# the sun's maps' uniforms out of the largest programs (GLES 3.0's 224 vec4).
+set(ff_family_axis_shadow_lit_interior "|")
+set(ff_family_axis_shadow_pbr_interior "|")
+set(ff_family_axis_shadow_pbr_layer_interior "|")
 
 # The plain entries (shaders/<name>.sc) whose opaque twins are compiled; the families' programs all have one.
 set(ff_plain_twins fs_ff fs_ff_dyn fs_ff_cube0 fs_ff_cube1 fs_ff_cube2)
