@@ -325,15 +325,33 @@ corona per pixel. Caribbean Legend instead dims the whole corona by the share of
 do not have on every preset), and shapes it by the blurred emission mask where the object has one; the game's lens
 flares (`flare_*`) are not drawn. On «Средняя» and «Высокая» (`fx_lamp_halos`).
 
-### A game's sun shafts (`post_chain.hpp` `Frame::GameShafts`)
+### Sun shafts (`post_chain.hpp` `Frame::Shafts`)
 
-A game lit by its hours (Caribbean Legend) draws its own shafts instead of ours (the bloom's smear towards the
-sun): the source is the sky (the cleared scene depth) above the horizon within a few radii of the sun or the moon,
-e^(-2 r^2) fading out by r^2 = 4 (`fs_fx_shaft_mask`, half the scene's size); it is smeared towards the light's place
-over its length in `samples` taps weighted e^(-falloff t), normalised, times the intensity, and faded in over the
-first metres of the scene's depth (`fs_fx_shaft_blur`); the ACES composite adds it times the light's colour. The
-numbers are the game's defaults (effects.cpp `Host::game_shafts`). It needs the scene's
-depth: with shafts on the scene's depth target is a texture at the display size too (`RendererState::scene_depth_read`;
-a multisampled one only where its depth resolves, else none are drawn, logged once). The light is placed on the screen
-by the camera the game's renderer sets (`render::SetEffectsCameraView`), not by the scene's last draw, which may be one
-in camera space. The game's clouds' transmission over the source and the low sun's reddening are not taken.
+One technique for every game: the rays of the sun or the moon through the gaps in palms, rigging and clouds.
+
+- **The sky as drawn.** `PostChain::CaptureSky` copies the scene target right after the sky is drawn into it, before
+  any world draw, at the shafts' size. The copy is two things at once: the light the sky was drawn with (the disc, its
+  halo and whatever clouds cover them) and the reference for what is still open sky later.
+- **The source** (`fs_fx_shaft_mask`, the scene's size over `sun_shaft_divisor`): the copy's light near the light,
+  `luma(fxExpandLdr(copy)) / 3`, shaped by e^(-2 r^2) fading out by r^2 = 4 (r the angle to the light over the
+  source's radius) and only above the world's horizon. A cloud over the light gives no source, a gap between clouds
+  does. Times the open share of the sky: every world draw comes after the sky, so a texel is open where the finished
+  scene is as bright as the copy there (a sixth darker counts as covered), whatever covered it, with depth or without,
+  opaque or blended; the four scene texels under each mask texel are averaged, so a rope or a leaf thinner than a mask
+  texel takes its part. A glow sprite drawn over the sky only brightens it and keeps it open.
+- **The rays** (`fs_fx_shaft_blur`): the source smeared towards the light's place over `length` of the way in
+  `sun_shaft_samples` taps weighted e^(-falloff t), normalised, times the intensity, and faded in over the first
+  `near_fade` metres of the scene's depth. Over the sky only what the occluders make of the source is kept: the even
+  glow an unobstructed source would gather is the sky's own halo and is taken out, so a clear or a fully covered light
+  draws no veil. Over palms, rigging and land the gathered light shows by the open share at the pixel.
+- **The composite** adds it times the light's colour (a low sun reddens toward (1, 0.52, 0.22), the moon is cold) in
+  both tone chains. The strength fades as the light leaves the screen and nears the horizon (effects.cpp
+  `Host::shafts`); none with the light behind the camera.
+- **Data**: the atmosphere's `light_shafts` section (`enabled`, `sun_radius`, `moon_radius`, `near_fade`, and per
+  period `sun_intensity`, `moon_intensity`, `length`, `falloff`, blended over `transition_hours`). A game whose
+  atmosphere has none takes the engine's own (`weather/data/ini/atmosphere.json`, logged).
+- **Presets** (`fx_sun_shafts`): «Низкая» none; «Средняя» at a quarter of the scene with 16 taps; «Высокая» at half
+  with 32. They need the scene's depth as a texture (`RendererState::scene_depth_read`; a multisampled one only where
+  its depth resolves, else none are drawn, logged once) and the composite's light (bloom or the tone curve).
+- The light is placed on the screen by the camera the game's renderer sets (`render::SetEffectsCameraView`), not by
+  the scene's last draw, which may be one in camera space.

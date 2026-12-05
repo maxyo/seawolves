@@ -7,6 +7,8 @@
 - Миникарта в море показывает два лучших курса для этого корабля при нынешнем ветре, как стрелки компаса в игре:
   тонкие зелёные стрелки под углом, который скрипты игры дают кораблю к ветру; стрелка наверху значит, что корабль идёт
   самым быстрым курсом. Прямые и косые паруса дают разные углы.
+- Лучи солнца и луны на «Высокой» и «Средней» во всех играх: свет пробивается полосами сквозь просветы в листьях пальм,
+  в такелаже и между облаками. Прежнее размытое свечение ярких предметов в сторону солнца убрано.
 - «Каждому своё»: луна на небе снова размера, который задают скрипты игры, а не втрое больше; дальние острова
   растворяются в дымке у горизонта цвета нарисованного неба, а не стоят плоским синим силуэтом днём и бежевым ночью.
 - Острова: край суши у воды продолжается под волны, а узкие щели между кусками берега закрыты, так что у подножия
@@ -91,6 +93,8 @@
 - The sea minimap shows the ship's two best courses in the current wind, as the game's own compass needles do: thin green
   needles at the angle to the wind the game's scripts give the ship; a needle at the top means the ship is on its
   fastest course. Square and fore-and-aft rigs get different angles.
+- Rays of the sun and the moon on High and Medium in every game: the light breaks through in streaks between palm
+  leaves, through the rigging and between clouds. The old smear of bright things toward the sun is gone.
 - To Each His Own: the moon is again the size the game's scripts give it, not three times larger; far islands fade
   into the haze at the horizon in the drawn sky's colour instead of standing as a flat blue silhouette by day and a
   beige one at night.

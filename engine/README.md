@@ -170,7 +170,7 @@ prints the current one.
 | `town_light` | 0 the game's town lightmaps, 1 towns relit for the live sun | 1 | at once |
 | `aerial_perspective` | 0 the game's fog, 1 aerial perspective and height fog | 1 | at once |
 | `bloom` | 0 off, 1 on | 1 | at once |
-| `sun_shafts` | 0 off, 1 on (part of the bloom) | 1 | at once |
+| `sun_shafts` | 0 off, 1 rays of the sun and the moon through gaps in palms, rigging and clouds | 1 | at once |
 | `lens_flare` | 0 off, 1 the sun's glare | 1 | at once |
 | `tone_mapping` | 0 off, 1 a tone curve | 1 | at once |
 | `colour_grade` | 0 the original, 1 Caribbean (restrained), 2 overcast | 1 | at once |
