@@ -36,14 +36,14 @@ class PostChain
         // (which then has one, with a stencil) by the pass that writes the target's every pixel at its size: RCAS, or
         // EASU without sharpening. Its stencil is cleared. Invalid: the target's depth is left alone.
         bgfx::TextureHandle scene_depth = BGFX_INVALID_HANDLE;
-        // Sun shafts and lens flare: sun position in scene uv (0..1, origin top-left), 0..1 visibility (0 when
+        // Lens flare: sun position in scene uv (0..1, origin top-left), 0..1 visibility (0 when
         // the sun is behind the camera, below the horizon or under clouds) and the sun's colour (0..1, the game's).
         glm::vec3 sun_color{1.0f, 0.9f, 0.7f};
         std::array<float, 2> sun_uv{0.5f, 0.5f};
         float sun_visibility = 0.0f;
         // Lens flare only: 0..1, how much of the sun the camera sees past terrain, buildings and sails (the
         // engine's sun glow traces it), for the glare; the flare ghosts take `sun_ghosts` (0 where the game's
-        // weather has no flare). The sun shafts find the occluders themselves, in the image.
+        // weather has no flare).
         float sun_glare = 0.0f;
         float sun_ghosts = 0.0f;
         // Settings::scene_grading: the grade of the place and hour, e.g. SceneGrade(sky.State(), overcast,
@@ -61,21 +61,22 @@ class PostChain
             float intensity = 0.0f, threshold = 1.0f, soft_threshold = 1.0f;
         };
         std::optional<GameBloom> game_bloom;
-        // A game's own shafts of the sun or moon (the game's technique, with `aces` and the scene's depth): the
-        // light in view space (D3D's, +z ahead) and up, the scene's projection terms, and its settings.
-        struct GameShafts
+        // The shafts of the sun or moon (Settings::sun_shafts, with the scene's depth): the light in view space (D3D's,
+        // +z ahead) and up, the scene's projection terms, and the hour's settings (README «Sun shafts»).
+        struct Shafts
         {
             std::array<float, 3> light{}, up{};
             std::array<float, 2> uv{0.5f, 0.5f};        // the light on screen, as sun_uv
             float inv_proj_x = 1.0f, inv_proj_y = 1.0f; // 1 / projection[0][0], 1 / projection[1][1]
             float depth_a = 0.0f, depth_b = 0.0f;       // view depth = depth_a / (depth - depth_b)
             float radius = 0.12f;                       // the source's radius (radians)
+            float threshold = 0.0f;                     // the sky's share of its brightness at the light below
+                                                        // which it gives no source (clouds)
             float intensity = 0.0f;                     // times the screen window and the light's height
             float length = 1.0f, falloff = 2.0f, near_fade = 20.0f;
-            int samples = 32;
             glm::vec3 color{1.0f};
         };
-        std::optional<GameShafts> game_shafts;
+        std::optional<Shafts> shafts;
         // A cut (location loaded, interior entered, the camera jumped): the scene grade is applied in this
         // frame instead of being followed in the background; the temporal upscaler keeps no history.
         bool scene_cut = false;
@@ -137,7 +138,7 @@ class PostChain
     void SubmitFsr(const Settings &settings, const Frame &frame, bgfx::ViewId &view, bgfx::TextureHandle current,
                    bool upscale, bool temporal, bool then_sharpen);
     void SubmitLensFlare(const Settings &settings, const Frame &frame, bgfx::ViewId &view);
-    bool SubmitGameShafts(const Frame &frame, bgfx::ViewId &view);
+    bool SubmitShafts(const Settings &settings, const Frame &frame, bgfx::ViewId &view);
     struct Target
     {
         bgfx::FrameBufferHandle fb = BGFX_INVALID_HANDLE;
@@ -160,7 +161,7 @@ class PostChain
     // destroyed with the last chain that uses them.
     struct Programs
     {
-        static constexpr int kCount = 24;
+        static constexpr int kCount = 23;
         std::array<bgfx::ProgramHandle, kCount> handles{};
         Programs()
         {
@@ -182,10 +183,9 @@ class PostChain
     bgfx::TextureHandle smaa_area_ = BGFX_INVALID_HANDLE; // the reference's precomputed tables (RG8, R8)
     bgfx::TextureHandle smaa_search_ = BGFX_INVALID_HANDLE;
     Target wobbled_{};               // the wobbled scene when more passes follow
-    Target shaft_mask_{}, shafts_{}; // a game's shafts: the source and the smeared light, half the scene's size (R8)
+    Target shaft_mask_{}, shafts_{}; // the shafts: the source and the smeared light (R8, Settings::sun_shaft_divisor)
     bgfx::TextureHandle black_ = BGFX_INVALID_HANDLE; // the shafts of a frame without them
-    bool shafts_seen_ = false;
-    bool shafts_drawn_ = false; // this frame's composite adds shafts_
+    bool shafts_drawn_ = false;                       // this frame's composite adds shafts_
     bool reported_depth_ = false;
     bgfx::UniformHandle s_shafts_ = BGFX_INVALID_HANDLE, u_shaft_light_ = BGFX_INVALID_HANDLE,
                         u_shaft_up_ = BGFX_INVALID_HANDLE, u_shaft_view_ = BGFX_INVALID_HANDLE,
@@ -217,7 +217,6 @@ class PostChain
     bgfx::UniformHandle u_fsr_ = BGFX_INVALID_HANDLE;
     bgfx::UniformHandle u_fsr_out_ = BGFX_INVALID_HANDLE;
     bgfx::UniformHandle s_scene_depth_ = BGFX_INVALID_HANDLE;
-    bool reported_shafts_ = false;
     bool reported_lut_ = false;
 };
 

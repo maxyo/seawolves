@@ -48,7 +48,6 @@ enum ProgramIndex
     kBloomPrefilter,
     kBloomDown,
     kBloomUp,
-    kShafts,
     kComposite,                      // + 1 bloom, + 2 tone curve
     kCompositeAces = kComposite + 4, // + 1 bloom: the table holds an ACES camera's tone curve
     kSmaaEdges = kCompositeAces + 2, // vs_fx_smaa_* + fs_fx_smaa_*
@@ -61,20 +60,17 @@ enum ProgramIndex
     kEasuDepth, // + the scene's depth (Frame::scene_depth)
     kRcasDepth,
     kBloomPrefilterGame, // the game's bright pass (Frame::game_bloom)
-    kShaftMask,          // a game's shafts (Frame::game_shafts): the source on the sky
+    kShaftMask,          // the sun shafts (Frame::shafts): the source on the sky
     kShaftBlur,          // ... smeared towards the light
     kCopyDepth,          // the temporal upscaler's picture onto the target with the scene's depth, without sharpening
 };
 
 constexpr const char *kFragmentNames[] = {
-    "fs_fx_copy",         "fs_fx_bloom_prefilter", "fs_fx_bloom_down",
-    "fs_fx_bloom_up",     "fs_fx_shafts",          "fs_fx_composite",
-    "fs_fx_composite_b",  "fs_fx_composite_t",     "fs_fx_composite_bt",
-    "fs_fx_composite_a",  "fs_fx_composite_ab",    "fs_fx_smaa_edges",
-    "fs_fx_smaa_weights", "fs_fx_smaa_blend",      "fs_fx_easu",
-    "fs_fx_rcas",         "fs_fx_wobble",          "fs_fx_sprite",
-    "fs_fx_easu_depth",   "fs_fx_rcas_depth",      "fs_fx_bloom_prefilter_g",
-    "fs_fx_shaft_mask",   "fs_fx_shaft_blur",      "fs_fx_copy_depth",
+    "fs_fx_copy",        "fs_fx_bloom_prefilter", "fs_fx_bloom_down",   "fs_fx_bloom_up",    "fs_fx_composite",
+    "fs_fx_composite_b", "fs_fx_composite_t",     "fs_fx_composite_bt", "fs_fx_composite_a", "fs_fx_composite_ab",
+    "fs_fx_smaa_edges",  "fs_fx_smaa_weights",    "fs_fx_smaa_blend",   "fs_fx_easu",        "fs_fx_rcas",
+    "fs_fx_wobble",      "fs_fx_sprite",          "fs_fx_easu_depth",   "fs_fx_rcas_depth",  "fs_fx_bloom_prefilter_g",
+    "fs_fx_shaft_mask",  "fs_fx_shaft_blur",      "fs_fx_copy_depth",
 };
 static_assert(std::size(kFragmentNames) == kCopyDepth + 1);
 
@@ -207,13 +203,11 @@ bool PostChain::Prepare(const Settings &settings, int &budget)
                 needed.set(kBloomPrefilterGame);
             needed.set(kBloomDown);
             needed.set(kBloomUp);
-            if (settings.sun_shafts)
-                needed.set(kShafts);
-            if (settings.sun_shafts && shafts_seen_)
-            {
-                needed.set(kShaftMask);
-                needed.set(kShaftBlur);
-            }
+        }
+        if (settings.sun_shafts)
+        {
+            needed.set(kShaftMask);
+            needed.set(kShaftBlur);
         }
         if (NeedsComposite(settings))
             needed.set(kComposite + (settings.bloom ? 1 : 0) + (settings.tonemap ? 2 : 0));
@@ -367,16 +361,11 @@ uint16_t PostChain::Submit(const Settings &settings, const Frame &input)
         return 1;
     }
 
-    if (settings.sun_shafts && !settings.bloom)
-        if (render::Once(reported_shafts_))
-            render::Log().error("fx: sun shafts are on but bloom, which carries them, is off");
-
-    // A game's own shafts replace ours (SubmitBloom); they need the scene's depth for the sky.
-    shafts_seen_ |= frame.game_shafts.has_value();
-    shafts_drawn_ = settings.sun_shafts && settings.bloom && frame.game_shafts && DrawsAces(settings, frame) &&
-                    bgfx::isValid(frame.scene_depth) && SubmitGameShafts(frame, view);
-    if (settings.sun_shafts && frame.game_shafts && !bgfx::isValid(frame.scene_depth) && render::Once(reported_depth_))
-        render::Log().warn("fx: a game's sun shafts need the scene's depth, which this frame's scene target cannot "
+    // The shafts need the scene's depth for the sky.
+    shafts_drawn_ =
+        settings.sun_shafts && frame.shafts && bgfx::isValid(frame.scene_depth) && SubmitShafts(settings, frame, view);
+    if (settings.sun_shafts && frame.shafts && !bgfx::isValid(frame.scene_depth) && render::Once(reported_depth_))
+        render::Log().warn("fx: the sun shafts need the scene's depth, which this frame's scene target cannot "
                            "give (multisampled without a depth resolve): none drawn");
     const int levels = settings.bloom ? SubmitBloom(settings, frame, view) : 0;
 
@@ -434,15 +423,14 @@ bool PostChain::SubmitWobble(Frame &frame, bgfx::ViewId &view, bool copy_only)
     return false;
 }
 
-// The bloom's levels (and the sun shafts they carry); their count.
+// The bloom's levels; their count.
 int PostChain::SubmitBloom(const Settings &settings, const Frame &frame, bgfx::ViewId &view)
 {
     int levels = 0;
     const uint16_t divisor = settings.bloom_downscale >= 4 ? 4 : 2;
     uint16_t width = std::max<uint16_t>(frame.scene_width / divisor, 1);
     uint16_t height = std::max<uint16_t>(frame.scene_height / divisor, 1);
-    // Sun shafts are injected one level below the top, so they need two levels.
-    levels = std::clamp<int>(settings.bloom_levels, settings.sun_shafts ? 2 : 1, kMaxBloomLevels);
+    levels = std::clamp<int>(settings.bloom_levels, 1, kMaxBloomLevels);
     while (levels > 1 && (std::min(width, height) >> levels) < 4)
         --levels;
     for (int i = 0; i <= levels; ++i)
@@ -477,19 +465,6 @@ int PostChain::SubmitBloom(const Settings &settings, const Frame &frame, bgfx::V
         bgfx::setUniform(u_bloom_, half);
         bgfx::setTexture(0, s_scene_, bgfx::getTexture(bloom_[i].fb), kClampLinear);
         SubmitScreenTriangle(view++, up, kWriteColor);
-
-        if (i == 2 && settings.sun_shafts && !frame.game_shafts && frame.sun_visibility > 0.0f)
-        {
-            // Level 2 now holds a wide blur of the bright pass: smear it towards the sun into level 1.
-            SetupView(view, "fx sun shafts", bloom_[1].fb, bloom_[1].width, bloom_[1].height);
-            const float sun_v = bgfx::getCaps()->originBottomLeft ? 1.0f - frame.sun_uv[1] : frame.sun_uv[1];
-            const float shafts[4] = {frame.sun_uv[0], sun_v, settings.sun_shafts_intensity * frame.sun_visibility,
-                                     0.85f};
-            const bgfx::ProgramHandle program = Program(kShafts);
-            bgfx::setUniform(u_shafts_, shafts);
-            bgfx::setTexture(0, s_scene_, bgfx::getTexture(bloom_[2].fb), kClampLinear);
-            SubmitScreenTriangle(view++, program, kWriteColor | BGFX_STATE_BLEND_ADD);
-        }
     }
     return levels;
 }
@@ -523,16 +498,15 @@ void PostChain::SubmitComposite(const Settings &settings, const Frame &frame, bg
     if (levels > 0)
         bgfx::setTexture(1, s_bloom_, bgfx::getTexture(bloom_[0].fb), kClampLinear);
     bgfx::setTexture(2, s_lut_, lut_, kClampLinear);
-    if (aces)
     {
-        // A game's shafts (fs_fx_composite.sc FX_ACES): their light, or none.
+        // The sun shafts' light, or none.
         if (!bgfx::isValid(black_))
         {
             static const uint8_t kBlack[4] = {};
             black_ = bgfx::createTexture2D(1, 1, false, 1, bgfx::TextureFormat::RGBA8, kClampPoint,
                                            bgfx::copy(kBlack, sizeof(kBlack)));
         }
-        const glm::vec3 c = shafts_drawn_ ? frame.game_shafts->color : glm::vec3(0.0f);
+        const glm::vec3 c = shafts_drawn_ ? frame.shafts->color : glm::vec3(0.0f);
         const float color[4] = {c.r, c.g, c.b, 0.0f};
         bgfx::setUniform(u_shaft_color_, color);
         bgfx::setTexture(3, s_shafts_, shafts_drawn_ ? bgfx::getTexture(shafts_.fb) : black_, kClampLinear);
@@ -540,30 +514,33 @@ void PostChain::SubmitComposite(const Settings &settings, const Frame &frame, bg
     SubmitScreenTriangle(view++, composite, kWriteColor, composite_is_final && frame.flip_v);
 }
 
-// A game's shafts (Frame::game_shafts) into shafts_: their source on the sky, then smeared towards the light. False
-// when the light is off this frame.
-bool PostChain::SubmitGameShafts(const Frame &frame, bgfx::ViewId &view)
+// The sun shafts (Frame::shafts) into shafts_: their source on the sky, then smeared towards the light. False when
+// the light is off this frame.
+bool PostChain::SubmitShafts(const Settings &settings, const Frame &frame, bgfx::ViewId &view)
 {
-    const Frame::GameShafts &g = *frame.game_shafts;
+    const Frame::Shafts &g = *frame.shafts;
     if (g.intensity <= 0.0f)
         return false;
-    const uint16_t width = std::max<uint16_t>(frame.scene_width / 2, 1),
-                   height = std::max<uint16_t>(frame.scene_height / 2, 1);
+    const uint16_t divisor = std::max<uint16_t>(settings.sun_shaft_divisor, 1);
+    const uint16_t width = std::max<uint16_t>(frame.scene_width / divisor, 1),
+                   height = std::max<uint16_t>(frame.scene_height / divisor, 1);
     EnsureTarget(shaft_mask_, width, height, bgfx::TextureFormat::R8);
     EnsureTarget(shafts_, width, height, bgfx::TextureFormat::R8);
+    const float light_v = bgfx::getCaps()->originBottomLeft ? 1.0f - g.uv[1] : g.uv[1];
     const float light[4] = {g.light[0], g.light[1], g.light[2], g.radius};
     const float up[4] = {g.up[0], g.up[1], g.up[2], bgfx::getCaps()->originBottomLeft ? 1.0f : 0.0f};
-    const float unproject[4] = {g.inv_proj_x, g.inv_proj_y, 0.0f, 0.0f};
+    const float unproject[4] = {g.inv_proj_x, g.inv_proj_y, g.threshold, 0.0f};
+    const float shafts[4] = {g.uv[0], light_v, g.intensity, g.length};
     SetupView(view, "fx shaft source", shaft_mask_.fb, width, height, true);
     bgfx::setUniform(u_shaft_light_, light);
     bgfx::setUniform(u_shaft_up_, up);
     bgfx::setUniform(u_shaft_view_, unproject);
+    bgfx::setUniform(u_shafts_, shafts);
+    bgfx::setTexture(0, s_scene_, frame.scene_color, kClampLinear);
     bgfx::setTexture(1, s_scene_depth_, frame.scene_depth, kClampPoint);
     SubmitScreenTriangle(view++, Program(kShaftMask), kWriteColor);
 
-    const float light_v = bgfx::getCaps()->originBottomLeft ? 1.0f - g.uv[1] : g.uv[1];
-    const float shafts[4] = {g.uv[0], light_v, g.intensity, g.length};
-    const float blur[4] = {g.falloff, static_cast<float>(g.samples), g.near_fade, 0.0f};
+    const float blur[4] = {g.falloff, static_cast<float>(settings.sun_shaft_samples), g.near_fade, 0.0f};
     const float depth[4] = {g.depth_a, g.depth_b, 0.0f, 0.0f};
     SetupView(view, "fx shafts", shafts_.fb, width, height, true);
     bgfx::setUniform(u_shafts_, shafts);

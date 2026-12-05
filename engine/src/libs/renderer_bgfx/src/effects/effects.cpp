@@ -600,11 +600,6 @@ fx::WeatherInput Host::weather_input() const
     return input;
 }
 
-// A game lit by its hours draws shafts of the sun or the moon (Caribbean Legend; the game's defaults: source radius
-// 0.12 for the sun and 0.075 for the moon times 1.0, intensity 1.2 and 0.12, length 1, falloff 2, 32 samples, faded in
-// over 20 m; screen windows of half the width 0.6 and of the height -0.1..1.1 with 0.12 wide edges; faded in by the
-// light's height times 33.3). The light's colour is the scene's; Caribbean Legend reddens a low sun towards (1, 0.52,
-// 0.22) and dims by the clouds' cover, which ours do not. No light in front of the camera: none.
 bool Host::light_on_screen(const PostTargets &targets, glm::vec3 &in_view, float &x, float &y) const
 {
     const auto &p = targets.projection;
@@ -619,31 +614,46 @@ bool Host::light_on_screen(const PostTargets &targets, glm::vec3 &in_view, float
     return true;
 }
 
-std::optional<fx::PostChain::Frame::GameShafts> Host::game_shafts(const PostTargets &targets) const
+// The shafts of the sun or the moon (fx README «Sun shafts»): the strength, length and falloff of the hour's period
+// (scene_data::LightShafts), faded as the light leaves the screen (fully off 0.1 of the picture past its edge, full
+// 0.02 inside), as it nears the horizon and as rain clouds hide its disc. A low sun's shafts redden toward
+// (1, 0.52, 0.22); the moon's are cold. None without the hour's shafts or with the light behind the camera.
+std::optional<fx::PostChain::Frame::Shafts> Host::shafts(const PostTargets &targets) const
 {
     const auto &p = targets.projection;
     const glm::vec3 &d = env_.light_dir;
-    fx::PostChain::Frame::GameShafts g;
     glm::vec3 light;
     float x = 0.0f, y = 0.0f;
-    if (p[0] == 0.0f || p[5] == 0.0f || !light_on_screen(targets, light, x, y))
+    if (env_.shaft_intensity <= 0.0f || p[0] == 0.0f || p[5] == 0.0f || !light_on_screen(targets, light, x, y))
         return std::nullopt;
+    fx::PostChain::Frame::Shafts g;
     for (int c = 0; c < 3; ++c)
     {
         g.light[c] = light[c];
         g.up[c] = camera_view_[1][c];
     }
-    const float v_top = 0.5f - 0.5f * y;
-    g.uv = {0.5f + 0.5f * x, bgfx::getCaps()->originBottomLeft ? 1.0f - v_top : v_top};
-    const auto edge = [](float inside) {
-        const float t = std::clamp(inside / 0.12f, 0.0f, 1.0f);
-        return t * t * (3.0f - 2.0f * t);
+    const float u = 0.5f + 0.5f * x, v_top = 0.5f - 0.5f * y;
+    g.uv = {u, bgfx::getCaps()->originBottomLeft ? 1.0f - v_top : v_top};
+    const auto inside = [](float t) {
+        return glm::smoothstep(-0.1f, 0.02f, t) * glm::smoothstep(-0.1f, 0.02f, 1.0f - t);
     };
-    const float window = edge(0.6f - std::abs(0.5f * x)) * edge(std::min(v_top + 0.1f, 1.1f - v_top));
-    const bool sun = env_.light_is_sun;
-    g.radius = sun ? 0.12f : 0.075f;
-    g.intensity = (sun ? 1.2f : 0.12f) * window * std::clamp(d[1] * 33.3f, 0.0f, 1.0f);
-    g.color = sun ? glm::vec3(sun_display_) : glm::vec3(0.65f, 0.75f, 1.0f);
+    const float height = glm::smoothstep(0.0f, 0.03f, d[1]);
+    g.intensity = env_.shaft_intensity * inside(u) * inside(v_top) * height * env_.DiscShown();
+    if (g.intensity <= 0.0f)
+        return std::nullopt;
+    if (env_.light_is_sun)
+    {
+        const float e = std::clamp((d[1] - 0.02f) * 5.0f, 0.0f, 1.0f);
+        const float warm = 0.65f - (1.95f - 1.3f * e) * e * e;
+        g.color = glm::mix(glm::vec3(sun_display_), glm::vec3(1.0f, 0.52f, 0.22f), warm);
+    }
+    else
+        g.color = glm::vec3(0.65f, 0.75f, 1.0f);
+    g.radius = env_.shaft_radius;
+    g.threshold = env_.shaft_threshold;
+    g.length = env_.shaft_length;
+    g.falloff = env_.shaft_falloff;
+    g.near_fade = env_.shaft_near_fade;
     g.inv_proj_x = 1.0f / p[0];
     g.inv_proj_y = 1.0f / p[5];
     g.depth_a = p[14];
@@ -688,8 +698,8 @@ uint16_t Host::submit_post(const PostTargets &targets)
         frame.sun_glare = sun_glare_;
         frame.sun_ghosts = sun_ghosts_;
     }
-    if (weather && !env_.legacy_materials)
-        frame.game_shafts = game_shafts(targets);
+    if (weather && settings_.sun_shafts)
+        frame.shafts = shafts(targets);
     // A game's own ACES camera where its data gives one; else our tone curve and a grade by the place's mood.
     if (env_.grade)
     {

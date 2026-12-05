@@ -175,7 +175,7 @@ class Host
         bgfx::TextureHandle temporal_depth = BGFX_INVALID_HANDLE;
     };
     uint16_t submit_post(const PostTargets &targets);
-    std::optional<fx::PostChain::Frame::GameShafts> game_shafts(const PostTargets &targets) const;
+    std::optional<fx::PostChain::Frame::Shafts> shafts(const PostTargets &targets) const;
     // The scene light (env_.light_dir) on the screen: its direction in view space and its position in clip space
     // (x, y in -1..1). False when it is behind the camera.
     bool light_on_screen(const PostTargets &targets, glm::vec3 &in_view, float &x, float &y) const;

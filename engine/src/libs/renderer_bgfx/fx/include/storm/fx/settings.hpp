@@ -173,8 +173,9 @@ struct Settings
     bool sharpen = false;   // FSR 1 RCAS after the EASU upscale
     float sharpness = 0.5f; // 0..1 RCAS strength, 1 = the reference's maximum
     bool sun_shafts = false;
-    float sun_shafts_intensity = 0.35f;
-    bool dither = false; // ±0.5/255 ordered noise on the sky and the final image: no banding
+    int sun_shaft_samples = 32;     // taps of the smear toward the light
+    uint16_t sun_shaft_divisor = 2; // the shafts' targets are the scene's size over this
+    bool dither = false;            // ±0.5/255 ordered noise on the sky and the final image: no banding
     // The generated clouds drift with the wind and are made anew (on one background thread, fx::Sky::FollowDrift)
     // once this share of their height from where they were made; 0: they stand still.
     float cloud_remake = 0.0f;
@@ -411,7 +412,7 @@ struct RendererState
     uint16_t render_height = 0; // Settings::render_height: with RenderScale() < 1 the scene colour + depth target
                                 // is that fraction of the display size; PostChain upscales it, the interfaces
                                 // draw on the display-size picture
-    bool scene_depth_read = false; // the post chain samples the scene's depth at the display size too (a game's sun
+    bool scene_depth_read = false; // the post chain samples the scene's depth at the display size too (the sun
                                    // shafts find the sky by it): the depth target is a texture, not a render buffer
 };
 RendererState RendererStateFor(const Settings &settings);

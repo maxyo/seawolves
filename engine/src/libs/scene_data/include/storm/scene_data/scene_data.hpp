@@ -457,6 +457,19 @@ struct FarHaze
     TransitionHours transition_hours{};
 };
 
+// The shafts of the sun or the moon over the sky behind occluders (atmosphere.json light_shafts, a section of the
+// engine's own data, used by every game whose data does not give one): per period the sun's and the moon's strength,
+// how far toward the light the sky is smeared (a share of the way) and how fast the smear fades (falloff); the
+// source's angular radius (radians), the share of the sky's brightness at the light below which sky gives no source
+// (clouds), and the view depth over which the shafts fade in (metres).
+struct LightShafts
+{
+    bool enabled = false;
+    float sun_radius = 0.0f, moon_radius = 0.0f, threshold = 0.0f, near_fade = 0.0f;
+    std::array<float, kPeriods> sun_intensity{}, moon_intensity{}, length{}, falloff{};
+    TransitionHours transition_hours{};
+};
+
 struct Atmosphere
 {
     int version = 0;
@@ -465,6 +478,7 @@ struct Atmosphere
     std::optional<HeightFogProfile> land, sea; // height_fog.profiles.Land / Sea
     std::optional<TexturedClouds> textured_clouds;
     std::optional<FarHaze> far_haze;
+    std::optional<LightShafts> light_shafts;
 };
 
 Atmosphere ParseAtmosphere(std::string_view json, Report &report);

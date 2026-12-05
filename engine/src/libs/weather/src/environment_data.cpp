@@ -132,11 +132,11 @@ void LoadPresets(const Files &files, EnvironmentData &data, const std::string &f
 }
 
 constexpr const char *kTimeOfDay = "resource\\ini\\time_of_day.json";
+constexpr const char *kAtmosphere = "resource\\ini\\atmosphere.json";
 
 // The environment of `files`; nullptr when their time of day is not usable.
 std::unique_ptr<EnvironmentData> Load(const Files &files)
 {
-    constexpr const char *kAtmosphere = "resource\\ini\\atmosphere.json";
     constexpr const char *kCamera = "resource\\ini\\aces.json";
     constexpr const char *kShadows = "resource\\ini\\shadows.json";
     const auto started = std::chrono::steady_clock::now();
@@ -186,12 +186,32 @@ std::unique_ptr<EnvironmentData> Load(const Files &files)
     return data;
 }
 
+// The sun shafts are the engine's look: a game whose atmosphere data gives none takes the engine's own.
+void TakeEngineShafts(EnvironmentData &data)
+{
+    if (data.atmosphere && data.atmosphere->light_shafts)
+        return;
+    const std::optional<std::string> text = EngineFiles().read(kAtmosphere);
+    scene_data::Report report;
+    scene_data::Atmosphere own = scene_data::ParseAtmosphere(text.value_or(""), report);
+    // The engine's own files are checked by tests/scene_environment: unusable, the build is broken.
+    if (!text || !Reported(kAtmosphere, report) || !own.light_shafts)
+        throw std::runtime_error("the engine's own atmosphere data has no usable light_shafts");
+    if (!data.atmosphere)
+        data.atmosphere.emplace();
+    data.atmosphere->light_shafts = own.light_shafts;
+    spdlog::info("environment: the game's atmosphere gives no light_shafts: the engine's own");
+}
+
 std::unique_ptr<EnvironmentData> Load()
 {
     if (fio->_FileOrDirectoryExists(kTimeOfDay))
     {
         if (std::unique_ptr<EnvironmentData> data = Load(GameFiles()))
+        {
+            TakeEngineShafts(*data);
             return data;
+        }
         spdlog::error("environment: the game's {} is not usable: the engine's own environment data lights it",
                       kTimeOfDay);
     }

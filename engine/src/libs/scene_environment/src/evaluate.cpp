@@ -707,6 +707,20 @@ State Evaluate(const Inputs &in)
     s.fog_density = hour_fog_density + (1.0f - fog_weight) * period_density;
     s.fog_color = fog_weight * hour_fog_color + (1.0f - fog_weight) * period_fog_color;
     s.fog_from_horizon = !tod.enabled && in.sky;
+    if (in.atmosphere && in.atmosphere->light_shafts && in.atmosphere->light_shafts->enabled && in.sky)
+    {
+        const scene_data::LightShafts &shafts = *in.atmosphere->light_shafts;
+        const PeriodMix m = mix_of(shafts.transition_hours);
+        const auto mixed = [&](const std::array<float, scene_data::kPeriods> &v) {
+            return Mix(v[size_t(m.from)], v[size_t(m.to)], m.t);
+        };
+        s.shaft_intensity = mixed(s.light_is_sun ? shafts.sun_intensity : shafts.moon_intensity);
+        s.shaft_length = mixed(shafts.length);
+        s.shaft_falloff = mixed(shafts.falloff);
+        s.shaft_radius = s.light_is_sun ? shafts.sun_radius : shafts.moon_radius;
+        s.shaft_threshold = shafts.threshold;
+        s.shaft_near_fade = shafts.near_fade;
+    }
     if (in.atmosphere && in.atmosphere->far_haze && in.atmosphere->far_haze->enabled && in.sky)
     {
         const scene_data::FarHaze &haze = *in.atmosphere->far_haze;

@@ -28,7 +28,8 @@ Settings Settings::FromPreset(QualityPreset preset)
 
     // «Средняя» and «Высокая» keep the legacy palette and exposure under a restrained colour grade; the effects add
     // depth and atmosphere. «Средняя» takes the cheap ones (a tone curve, the grade of the place and hour, aerial
-    // perspective, rim light), «Высокая» all of them (+ the sun glare and sun shafts). A faint bloom on the
+    // perspective, rim light, the sun shafts at a quarter of the scene), «Высокая» all of them (+ the sun glare, the
+    // shafts at half the scene). A faint bloom on the
     // brightest highlights, MSAA, sharper textures, per-pixel lighting.
     s.bloom = true;
     s.bloom_threshold = 0.92f;
@@ -95,6 +96,9 @@ Settings Settings::FromPreset(QualityPreset preset)
         s.wet_surfaces = 1;
         s.material_maps = true;
         s.lamp_halos = true; // a few quads a frame
+        s.sun_shafts = true;
+        s.sun_shaft_samples = 16;
+        s.sun_shaft_divisor = 4;
         return s;
     }
     s.render_height = kHighRenderHeight;
@@ -353,9 +357,9 @@ constexpr Rule kRules[] = {
      },
      [](Settings &s) { s.lighting_flags &= ~static_cast<uint32_t>(kLightingLinear); },
      "linear-light lighting needs per-pixel lighting or per-pixel point lights: switched off"},
-    {[](const Settings &s, const Support &) { return s.sun_shafts && !s.bloom; },
+    {[](const Settings &s, const Support &c) { return s.sun_shafts && (!c.scene_depth || (!s.bloom && !s.tonemap)); },
      [](Settings &s) { s.sun_shafts = false; },
-     "sun shafts are part of the bloom chain and bloom is off: sun shafts switched off"},
+     "sun shafts need the scene's depth and the composite's light (bloom or the tone curve): sun shafts switched off"},
     {[](const Settings &s, const Support &c) { return s.sea_soft_edges && !c.scene_depth; },
      [](Settings &s) { s.sea_soft_edges = false; },
      "soft sea edges need a sampleable scene depth texture: switched off"},
@@ -511,7 +515,7 @@ RendererState RendererStateFor(const Settings &settings)
     state.depth_prepass = settings.depth_prepass;
     state.temporal = settings.temporal;
     state.render_height = settings.render_height;
-    state.scene_depth_read = settings.sun_shafts && settings.bloom && !settings.PostIsIdentity();
+    state.scene_depth_read = settings.sun_shafts && !settings.PostIsIdentity();
     return state;
 }
 

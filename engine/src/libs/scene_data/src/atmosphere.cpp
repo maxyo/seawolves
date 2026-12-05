@@ -143,6 +143,58 @@ void ReadFarHaze(Reader &reader, const Json &object, const std::string &path, Fa
             reader.Error(path, "max_opacity must be above 0 and at most 1");
 }
 
+void ReadLightShafts(Reader &reader, const Json &object, const std::string &path, LightShafts &shafts)
+{
+    reader.Require(object, path,
+                   {"enabled", "sun_radius", "moon_radius", "threshold", "near_fade", "sun_intensity", "moon_intensity",
+                    "length", "falloff", "transition_hours"});
+    const std::pair<const char *, float *> numbers[] = {{"sun_radius", &shafts.sun_radius},
+                                                        {"moon_radius", &shafts.moon_radius},
+                                                        {"threshold", &shafts.threshold},
+                                                        {"near_fade", &shafts.near_fade}};
+    const std::pair<const char *, std::array<float, kPeriods> *> periods[] = {
+        {"sun_intensity", &shafts.sun_intensity},
+        {"moon_intensity", &shafts.moon_intensity},
+        {"length", &shafts.length},
+        {"falloff", &shafts.falloff}};
+    reader.Object(object, path, [&](const std::string &key, const Json &value, const std::string &child) {
+        if (key == "enabled")
+        {
+            reader.Bool(value, child, shafts.enabled);
+            return true;
+        }
+        if (key == "transition_hours")
+        {
+            reader.Transitions(value, child, shafts.transition_hours);
+            return true;
+        }
+        for (const auto &[name, field] : numbers)
+            if (key == name)
+            {
+                reader.Float(value, child, *field);
+                return true;
+            }
+        for (const auto &[name, field] : periods)
+            if (key == name)
+            {
+                ReadPeriods(reader, value, child, {"Morning", "Day", "Evening", "Night"}, *field,
+                            [&](const Json &v, const std::string &p, float &x) { reader.Float(v, p, x); });
+                return true;
+            }
+        return false;
+    });
+    if (!(shafts.sun_radius > 0.0f && shafts.moon_radius > 0.0f))
+        reader.Error(path, "sun_radius and moon_radius must be above 0");
+    if (!(shafts.threshold >= 0.0f && shafts.threshold < 1.0f))
+        reader.Error(path, "threshold must be at least 0 and below 1");
+    if (!(shafts.near_fade >= 0.0f))
+        reader.Error(path, "near_fade must not be below 0");
+    for (size_t i = 0; i < kPeriods; ++i)
+        if (!(shafts.sun_intensity[i] >= 0.0f && shafts.moon_intensity[i] >= 0.0f && shafts.length[i] > 0.0f &&
+              shafts.length[i] <= 1.0f && shafts.falloff[i] >= 0.0f))
+            reader.Error(path, "intensities and falloff must not be below 0, length must be in (0, 1]");
+}
+
 void ReadCloudPeriod(Reader &reader, const Json &object, const std::string &path, CloudPeriod &period)
 {
     const std::pair<const char *, float *> numbers[] = {
@@ -247,6 +299,8 @@ Atmosphere ParseAtmosphere(std::string_view json, Report &report)
             ReadHaze(reader, value, path, out.horizon_haze.emplace());
         else if (key == "far_haze")
             ReadFarHaze(reader, value, path, out.far_haze.emplace());
+        else if (key == "light_shafts")
+            ReadLightShafts(reader, value, path, out.light_shafts.emplace());
         else if (key == "textured_clouds")
             ReadClouds(reader, value, path, out.textured_clouds.emplace());
         else if (key == "height_fog")

@@ -1,16 +1,14 @@
 $input v_uv
-// Scene (+ bloom) -> tone curve -> colour grade. Variants: FX_BLOOM, FX_TONEMAP; FX_ACES: the table is a game's ACES
-// camera (color_lut.hpp AcesCamera), indexed by the log2 of the scene's light.
+// Scene (+ bloom, + sun shafts) -> tone curve -> colour grade. Variants: FX_BLOOM, FX_TONEMAP; FX_ACES: the table is a
+// game's ACES camera (color_lut.hpp AcesCamera), indexed by the log2 of the scene's light.
 #include "fx_common.sh"
 #include "fx_tonemap.sh"
 
 SAMPLER2D(s_fxScene, 0);
 SAMPLER2D(s_fxBloomTex, 1);
 SAMPLER3D(s_fxLut, 2);
-#ifdef FX_ACES
-SAMPLER2D(s_fxShaftTex, 3); // a game's shafts (post_chain.cpp SubmitGameShafts): the root of an eighth of their light
+SAMPLER2D(s_fxShaftTex, 3); // the sun shafts (post_chain.cpp SubmitShafts): the root of an eighth of their light
 uniform vec4 u_fxShaftColor;
-#endif
 uniform vec4 u_fxTone; // x: exposure * mid-grey bias, y: curve strength (FX_ACES: the share the bloom replaces), z: bloom
                        // intensity, w: exposure
 uniform vec4 u_fxLut;  // x: (N - 1) / N, y: 0.5 / N, z: log2 of the ACES table's darkest light, w: 1 / its stops
@@ -19,17 +17,18 @@ uniform vec4 u_fxDither; // x: amplitude (0 = off), y: noise seed (changes every
 void main()
 {
     vec3 c = texture2D(s_fxScene, v_uv).rgb;
+    float shaft = texture2D(s_fxShaftTex, v_uv).r;
+    vec3 shaft_light = u_fxShaftColor.rgb * (shaft * shaft * 8.0);
 #ifdef FX_ACES
     vec3 lin = fxDecode(c);
     vec3 light = fxExpandLdr(lin);
 #ifdef FX_BLOOM
     light = light * (1.0 - u_fxTone.y) + fxBloomDecode(texture2D(s_fxBloomTex, v_uv).rgb) * u_fxTone.z;
 #endif
-    float shaft = texture2D(s_fxShaftTex, v_uv).r;
-    light += u_fxShaftColor.rgb * (shaft * shaft * 8.0);
+    light += shaft_light;
     c = clamp((log2(max(light * u_fxTone.x, vec3_splat(1e-10))) - vec3_splat(u_fxLut.z)) * u_fxLut.w, 0.0, 1.0);
 #elif defined(FX_BLOOM) || defined(FX_TONEMAP)
-    vec3 lin = fxDecode(c);
+    vec3 lin = fxDecode(c) + shaft_light;
     vec3 bloom = vec3_splat(0.0);
 #ifdef FX_BLOOM
     bloom = fxBloomDecode(texture2D(s_fxBloomTex, v_uv).rgb) * u_fxTone.z;

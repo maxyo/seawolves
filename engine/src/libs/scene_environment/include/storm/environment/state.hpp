@@ -154,6 +154,10 @@ struct State
     // The hour's bloom and emission (the lit materials and the post chain read these).
     float bloom_intensity = 0.0f, bloom_threshold = 0.0f, bloom_soft = 0.0f;
     float emission = 1.0f;
+
+    // The sun's or moon's shafts (scene_data::LightShafts of the hour's period): off while `shaft_intensity` is 0.
+    float shaft_intensity = 0.0f, shaft_length = 1.0f, shaft_falloff = 0.0f;
+    float shaft_radius = 0.0f, shaft_threshold = 0.0f, shaft_near_fade = 0.0f;
 };
 
 // Caribbean Legend's wetness: while an hour rains it is the rain's strength; once the rain stopped it dries
