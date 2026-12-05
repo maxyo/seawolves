@@ -9,7 +9,8 @@
 #include "fx_scene_out.sh"
 
 // [0] texture factor  [1] fog colour rgb, fog mode (0 off, 1 exp, 2 exp2, 3 linear, 4 factor passthrough,
-//     5 exp with the effects' aerial perspective: fx_aerial.sh fxAerialFog, height above the eye in v_fog.w)
+//     5 exp with the effects' aerial perspective: fx_aerial.sh fxAerialFog, height above the eye in v_fog.w, the
+//     cosine of its azimuth to the sun's in v_fog.z)
 //     (mode 5: fog start, fog end hold the haze, see Lighting::aerial_fog)
 // [2] fog start, fog end, fog density, alpha ref  [3] alpha func (0 = off, else D3DCMP), specular add, stage count, fog depth is in v_fog.z
 uniform vec4 u_ffFs[4];
@@ -37,6 +38,17 @@ bool ffLodFadeKilled(vec2 fragCoord)
 // this draw (the lit variants carry it for every draw; the plain coverage variant is only used with it on).
 uniform vec4 u_fxCoverage;
 #endif
+
+// A device fog colour as it mixes in here. The device's is light times the exposure (the encoded programs fog in
+// light); a display colour is the root of its light without the exposure, which fxSceneOut gives back.
+vec3 ffFogColour(vec3 device)
+{
+#ifndef FF_SCENE_ENCODED
+    if (u_fxSceneOut.x > 0.0)
+        return sqrt(max(device, vec3(0.0, 0.0, 0.0)) / u_fxSceneOut.x);
+#endif
+    return device;
+}
 
 // fog: v_fog; uv0: v_texcoord0.xy; specular: v_color1.rgb (stage inputs, passed in: storm_common.sh); fragCoord:
 // gl_FragCoord.xy, which only main() can read (shaderc's HLSL path): ffFinishWith passes it.
@@ -74,15 +86,9 @@ vec4 ffFinishAt(vec4 color, vec4 fog, vec2 uv0, vec3 specular, vec2 fragCoord)
 #endif
     if (u_ffFs[3].y > 0.5) color.rgb += specular;
     float mode = u_ffFs[1].w;
-    // The device's fog colour is light times the exposure (the encoded programs fog in light); a display colour, as
-    // it mixes in here, is the root of its light without the exposure, which fxSceneOut gives back.
-    vec3 fogColor = u_ffFs[1].rgb;
-#ifndef FF_SCENE_ENCODED
-    if (u_fxSceneOut.x > 0.0)
-        fogColor = sqrt(max(fogColor, vec3(0.0, 0.0, 0.0)) / u_fxSceneOut.x);
-#endif
     if (mode > 4.5)
-        color.rgb = fxAerialFog(color.rgb, fogColor, u_ffFs[2].z, fog.x, fog.w, u_ffFs[2].xy);
+        color.rgb = fxAerialFog(color.rgb, ffFogColour(fxHazeColour(u_ffFs[1].rgb, fog.z)), u_ffFs[2].z, fog.x, fog.w,
+                                u_ffFs[2].xy);
     else if (mode > 0.5)
     {
         float f;
@@ -91,7 +97,7 @@ vec4 ffFinishAt(vec4 color, vec4 fog, vec2 uv0, vec3 specular, vec2 fragCoord)
         else if (mode < 2.5) f = exp(-(u_ffFs[2].z * d) * (u_ffFs[2].z * d));
         else if (mode < 3.5) f = (u_ffFs[2].y - d) / max(u_ffFs[2].y - u_ffFs[2].x, 1e-6);
         else f = d;
-        color.rgb = mix(fogColor, color.rgb, clamp(f, 0.0, 1.0));
+        color.rgb = mix(ffFogColour(u_ffFs[1].rgb), color.rgb, clamp(f, 0.0, 1.0));
     }
 #ifndef FF_SCENE_ENCODED
     color.rgb = fxSceneOut(color.rgb);

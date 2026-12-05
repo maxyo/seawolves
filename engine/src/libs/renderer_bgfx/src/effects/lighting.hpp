@@ -377,9 +377,11 @@ class Lighting
         return fs_ground_;
     }
     // Fog of a draw with fog enabled in D3DFOG_EXP mode (the game's): true when it takes the aerial perspective (fog
-    // mode 5); u_fxAerialUp is then set for that draw and `haze` goes where fog mode 5 reads it (the fog start and end
-    // slots of u_ffFs, unused by exp fog). `view`: the draw's world -> view.
+    // mode 5); u_fxAerialAxes is then set for that draw and `haze` goes where fog mode 5 reads it (the fog start and
+    // end slots of u_ffFs, unused by exp fog). `view`: the draw's world -> view.
     bool aerial_fog(const D3DMATRIX &view, bool vs_port, bool aerial_port, std::array<float, 2> &haze);
+    // The fog's haze of a fogged draw (fx_aerial.sh u_fxHaze, fx::SkyState::haze_terms; none indoors).
+    void bind_haze();
 
     void set_technique(const char *name);
     // The frame's dynamic point lights (not in any baked colours, absolute world); kept until a frame passes without
@@ -717,7 +719,8 @@ class Lighting
     bool cube_reported_ = false;
     bool bounds_reported_ = false;
     bool aerial_port_reported_ = false;
-    bgfx::UniformHandle u_aerial_up_ = BGFX_INVALID_HANDLE;
+    bgfx::UniformHandle u_aerial_axes_ = BGFX_INVALID_HANDLE;
+    bgfx::UniformHandle u_haze_ = BGFX_INVALID_HANDLE;
     fx::Lighting fx_;
     bgfx::UniformHandle u_ff_ = BGFX_INVALID_HANDLE;
     // AO volume (ff_fragment.sh ffAoVolume): sampler stage kAoVolumeStage, view -> volume uvw, parameters

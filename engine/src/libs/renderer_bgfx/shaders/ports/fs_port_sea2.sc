@@ -77,8 +77,20 @@ uniform vec4 u_seaFx[12];
 // The slope compression: the summed slope s lights as s / (1 + 1.33 |s|).
 #define SEA_SLOPE_COMPRESSION 1.33
 // The fixed-function finish (fog, alpha test); the technique has no vertex specular to add. Fog mode 5 (the scene's
-// height fog, ff_finish.sh) reads the distance and height in v_fog; any other the sea's own fog factor (v_foam.x).
-#define seaFinish(color) ffFinishWith(color, u_ffFs[1].w > 4.5 ? v_fog : vec4(v_foam.x, v_fog.yzw), v_texcoord0.xy, vec3_splat(0.0))
+// height fog, ff_finish.sh) reads the distance and height in v_fog and the cosine of the view's azimuth to the sun's;
+// the sea's own fog factor (v_foam.x, mode 4) mixes in the horizon's colour toward the view here, as the land's
+// fog takes it (fx_aerial.sh fxHazeColour).
+float seaToSun(vec3 toEye)
+{
+    return dot(-toEye.xz, u_fxHaze[3].xy) / max(length(toEye.xz), 1e-3);
+}
+vec4 seaFogged(vec4 color, float toSun, float factor)
+{
+    if (u_ffFs[1].w > 3.5 && u_ffFs[1].w < 4.5)
+        color.rgb = mix(ffFogColour(fxHazeColour(u_ffFs[1].rgb, toSun)), color.rgb, clamp(factor, 0.0, 1.0));
+    return color;
+}
+#define seaFinish(color) ffFinishWith(seaFogged(color, seaToSun(v_texcoord1.xyz), v_foam.x), u_ffFs[1].w > 4.5 ? vec4(v_fog.xy, seaToSun(v_texcoord1.xyz), v_fog.w) : vec4(1.0, v_fog.yzw), v_texcoord0.xy, vec3_splat(0.0))
 
 // The main cascade's mean slope read at its two coordinates (sea_surface.sh seaMainCascade): the second's along the
 // first's axes (rotated and scaled 0.83), both weighted and carried through the warp's derivatives.

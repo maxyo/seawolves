@@ -446,6 +446,17 @@ struct TexturedClouds
     std::array<std::vector<std::string>, 3> layer_files;
 };
 
+// The haze of the scripts' fog where the fog takes the drawn sky's colour (atmosphere.json far_haze, a section of
+// the engine's own data for a game lit by its places' hours): it begins start_distance metres from the eye and covers
+// at most a period's max_opacity, so near land stays clear and far land keeps some of its relief.
+struct FarHaze
+{
+    bool enabled = false;
+    float start_distance = 0.0f;
+    std::array<float, kPeriods> max_opacity{};
+    TransitionHours transition_hours{};
+};
+
 struct Atmosphere
 {
     int version = 0;
@@ -453,6 +464,7 @@ struct Atmosphere
     bool height_fog = false;                   // height_fog.enabled
     std::optional<HeightFogProfile> land, sea; // height_fog.profiles.Land / Sea
     std::optional<TexturedClouds> textured_clouds;
+    std::optional<FarHaze> far_haze;
 };
 
 Atmosphere ParseAtmosphere(std::string_view json, Report &report);

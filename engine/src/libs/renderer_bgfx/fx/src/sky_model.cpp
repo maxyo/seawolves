@@ -476,6 +476,12 @@ SkyState ComputeSky(const WeatherInput &weather, const CloudLayers &layers)
     }
     const float haze = SkyHazeAmount(weather, 0.0f);
     glm::vec3 sum{0.0f};
+    // The horizon by the cosine c of each azimuth to the sun's, fitted as h0 + h1 c + h2 c^2 (least squares).
+    const glm::vec2 sun_level{weather.sun_dir.x, weather.sun_dir.z};
+    const float sun_reach = glm::length(sun_level);
+    const glm::vec2 to_sun = sun_reach > 1e-4f ? sun_level / sun_reach : glm::vec2(0.0f);
+    glm::mat3 normal{0.0f};
+    std::array<glm::vec3, 3> moments{};
     for (int i = 0; i < kAzimuths; ++i)
     {
         const float angle = 2.0f * kPi * (static_cast<float>(i) + 0.5f) / static_cast<float>(kAzimuths);
@@ -484,9 +490,34 @@ SkyState ComputeSky(const WeatherInput &weather, const CloudLayers &layers)
         const float at = (static_cast<float>(i) + 0.5f) * static_cast<float>(kHazeAzimuths) / kAzimuths;
         const int k = static_cast<int>(at);
         const glm::vec3 band = glm::mix(sky.haze[size_t(k)], sky.haze[size_t((k + 1) % kHazeAzimuths)], at - float(k));
-        sum += glm::mix(SkyUnderRain(weather, layers, dir, sky_light), band, haze);
+        const glm::vec3 here = glm::mix(SkyUnderRain(weather, layers, dir, sky_light), band, haze);
+        sum += here;
+        const float c = glm::dot(glm::vec2(dir.x, dir.z), to_sun);
+        const glm::vec3 basis{1.0f, c, c * c};
+        normal += glm::outerProduct(basis, basis);
+        const glm::vec3 shown = CompressHdr(here, weather.exposure);
+        for (int k = 0; k < 3; ++k)
+            moments[size_t(k)] += basis[k] * shown;
     }
     sky.horizon = CompressHdr(sum / static_cast<float>(kAzimuths), weather.exposure);
+    sky.haze_terms[0].w = 1.0f - weather.fog_max;
+    sky.haze_terms[1].w = weather.fog_start;
+    sky.haze_terms[3] = {to_sun, 0.0f, 0.0f};
+    if (weather.fog_from_horizon && sun_reach > 1e-4f)
+    {
+        const glm::mat3 inverse = glm::inverse(normal);
+        const glm::vec3 mean = glm::max(sky.horizon, glm::vec3(1e-4f));
+        for (int k = 0; k < 3; ++k)
+        {
+            glm::vec3 term{0.0f};
+            for (int j = 0; j < 3; ++j)
+                term += inverse[j][k] * moments[size_t(j)];
+            term /= mean;
+            if (k == 0)
+                term -= 1.0f;
+            sky.haze_terms[size_t(k)] = {term, sky.haze_terms[size_t(k)].w};
+        }
+    }
     return sky;
 }
 
@@ -509,12 +540,13 @@ bool SkyStill(const WeatherInput &a, const WeatherInput &b)
            near(a.haze_height, b.haze_height) && near(a.haze_edge, b.haze_edge) && near(a.haze_sample, b.haze_sample) &&
            near3(a.haze_color, b.haze_color) && near3(a.fog_color, b.fog_color) && near(a.fog_density, b.fog_density) &&
            near(a.fog_base, b.fog_base) && near(a.fog_layer, b.fog_layer) && near(a.fog_start, b.fog_start) &&
-           near(a.fog_end, b.fog_end) && near(a.fog_max, b.fog_max) && near3(a.fog_sky_tint, b.fog_sky_tint) &&
-           near(a.clouds, b.clouds) && near(a.rain_clouds, b.rain_clouds) && near4(a.cloud_look, b.cloud_look) &&
-           near4(a.cloud_transmission, b.cloud_transmission) && near4(a.cloud_sunset, b.cloud_sunset) &&
-           near4(a.cloud_day, b.cloud_day) && near4(a.cloud_twilight, b.cloud_twilight) &&
-           near4(a.cloud_tint, b.cloud_tint) && near3(a.fill_color, b.fill_color) &&
-           near(a.fill_intensity, b.fill_intensity) && near3(a.sky_fill, b.sky_fill);
+           near(a.fog_end, b.fog_end) && near(a.fog_max, b.fog_max) && a.fog_from_horizon == b.fog_from_horizon &&
+           near3(a.fog_sky_tint, b.fog_sky_tint) && near(a.clouds, b.clouds) && near(a.rain_clouds, b.rain_clouds) &&
+           near4(a.cloud_look, b.cloud_look) && near4(a.cloud_transmission, b.cloud_transmission) &&
+           near4(a.cloud_sunset, b.cloud_sunset) && near4(a.cloud_day, b.cloud_day) &&
+           near4(a.cloud_twilight, b.cloud_twilight) && near4(a.cloud_tint, b.cloud_tint) &&
+           near3(a.fill_color, b.fill_color) && near(a.fill_intensity, b.fill_intensity) &&
+           near3(a.sky_fill, b.sky_fill);
 }
 
 glm::vec3 CompressHdr(glm::vec3 linear, float exposure)

@@ -2396,17 +2396,34 @@ bool Lighting::aerial_fog(const D3DMATRIX &view, bool vs_port, bool aerial_port,
                 "effects: aerial perspective: draws with a ported vertex shader keep the fixed-function fog");
         return false;
     }
-    if (!bgfx::isValid(u_aerial_up_))
-        u_aerial_up_ = bgfx::createUniform("u_fxAerialUp", bgfx::UniformType::Vec4);
-    // World up in view space is the second row of the row-vector view matrix; the eye's height -t * R^T, in absolute
-    // world (the device's view is camera-relative: its eye is at the origin's height).
-    const float up[4] = {view.m[1][0], view.m[1][1], view.m[1][2], 0.0f};
+    if (!bgfx::isValid(u_aerial_axes_))
+        u_aerial_axes_ = bgfx::createUniform("u_fxAerialAxes", bgfx::UniformType::Vec4, 2);
+    // World up in view space is the second row of the row-vector view matrix, the sun's horizontal direction the sum
+    // of the x and z rows by it; the eye's height -t * R^T, in absolute world (the device's view is camera-relative:
+    // its eye is at the origin's height).
+    const glm::vec4 &sun = sky_->haze_terms[3];
+    const float axes[8] = {view.m[1][0],
+                           view.m[1][1],
+                           view.m[1][2],
+                           0.0f,
+                           sun.x * view.m[0][0] + sun.y * view.m[2][0],
+                           sun.x * view.m[0][1] + sun.y * view.m[2][1],
+                           sun.x * view.m[0][2] + sun.y * view.m[2][2],
+                           0.0f};
     const float eye_height =
         origin_[1] - (view.m[3][0] * view.m[1][0] + view.m[3][1] * view.m[1][1] + view.m[3][2] * view.m[1][2]);
     haze = fx::ComputeAerialFogHaze(eye_height, sky_->fog_layer);
-    bgfx::setUniform(u_aerial_up_, up);
+    bgfx::setUniform(u_aerial_axes_, axes, 2);
     ++frame_.aerial;
     return true;
+}
+
+void Lighting::bind_haze()
+{
+    if (!bgfx::isValid(u_haze_))
+        u_haze_ = bgfx::createUniform("u_fxHaze", bgfx::UniformType::Vec4, 4);
+    static constexpr std::array<glm::vec4, 4> kNone{};
+    bgfx::setUniform(u_haze_, sky_ ? sky_->haze_terms.data() : kNone.data(), 4);
 }
 
 // Every 30 frames, when it changed: the parallax census of the last frame; every kCoverageFrames the coverage table.
@@ -2530,7 +2547,8 @@ void Lighting::shutdown()
                                    &u_wet_,
                                    &u_gloss_,
                                    &u_skin_tone_,
-                                   &u_aerial_up_,
+                                   &u_aerial_axes_,
+                                   &u_haze_,
                                    &s_ao_volume_,
                                    &s_caustics_,
                                    &u_caustics_,

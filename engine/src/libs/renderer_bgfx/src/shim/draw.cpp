@@ -481,6 +481,8 @@ void Device::apply_ff_uniforms(const LayoutInfo &layout, bool vs_port, bool ps_p
     if ((fog_mode == D3DFOG_EXP || (aerial_port && fog)) &&
         effects::Host::instance().lighting().aerial_fog(s.view, vs_port, aerial_port, aerial_haze))
         fog_mode = kFogAerial;
+    if (fog)
+        effects::Host::instance().lighting().bind_haze();
 
     if (!vs_port)
     {

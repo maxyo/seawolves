@@ -707,6 +707,13 @@ State Evaluate(const Inputs &in)
     s.fog_density = hour_fog_density + (1.0f - fog_weight) * period_density;
     s.fog_color = fog_weight * hour_fog_color + (1.0f - fog_weight) * period_fog_color;
     s.fog_from_horizon = !tod.enabled && in.sky;
+    if (in.atmosphere && in.atmosphere->far_haze && in.atmosphere->far_haze->enabled && in.sky)
+    {
+        const scene_data::FarHaze &haze = *in.atmosphere->far_haze;
+        const PeriodMix m = mix_of(haze.transition_hours);
+        s.fog_start = haze.start_distance;
+        s.fog_max = Mix(haze.max_opacity[size_t(m.from)], haze.max_opacity[size_t(m.to)], m.t);
+    }
 
     // The haze band at the horizon.
     if (in.atmosphere && in.atmosphere->horizon_haze && in.atmosphere->horizon_haze->enabled && in.sky)

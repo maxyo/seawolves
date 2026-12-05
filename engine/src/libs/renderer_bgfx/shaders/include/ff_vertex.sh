@@ -24,7 +24,9 @@ uniform mat4 u_ffProj; // projection (or screen matrix for XYZRHW) with the D3D-
 // [6] xyz: point attenuation A/B/C  w: game viewport height when distance scaling enabled (0 otherwise)
 uniform vec4 u_ffVs[7];
 uniform vec4 u_ffClipPlane;   // view-space plane, all zero when disabled
-uniform vec4 u_fxAerialUp;     // world up in view space: v_fog.w = height above the eye (effects' aerial fog, mode 5)
+// The effects' aerial fog (mode 5): [0] world up in view space (v_fog.w: the height above the eye), [1] the sun's
+// horizontal direction in view space (v_fog.z: the cosine of the azimuth to it, fx_aerial.sh fxHazeColour)
+uniform vec4 u_fxAerialAxes[2];
 #ifndef FF_UNLIT
 uniform vec4 u_ffMaterial[4]; // diffuse, ambient, specular, emissive
 uniform vec4 u_ffAmbient;
@@ -166,7 +168,9 @@ void main()
         if (u_ffVs[3].z > 0.5) fogDepth = specular.a; // fog enabled without a mode: the factor comes with the vertex
         float clipDist = dot(u_ffClipPlane.xyz, P) + u_ffClipPlane.w;
         if (dot(u_ffClipPlane, u_ffClipPlane) == 0.0) clipDist = 1.0;
-        v_fog = vec4(fogDepth, clipDist, 0.0, dot(P, u_fxAerialUp.xyz));
+        float rise = dot(P, u_fxAerialAxes[0].xyz);
+        vec3 level = P - rise * u_fxAerialAxes[0].xyz;
+        v_fog = vec4(fogDepth, clipDist, dot(level, u_fxAerialAxes[1].xyz) / max(length(level), 1e-3), rise);
 #ifdef FX_FF_DYN
         // Facing the sun; a vertex without a usable normal (none, or a zero one) counts as facing it.
         float facing = 1.0;

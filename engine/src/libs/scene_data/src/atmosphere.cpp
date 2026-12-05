@@ -119,6 +119,30 @@ void ReadProfile(Reader &reader, const Json &object, const std::string &path, He
     });
 }
 
+void ReadFarHaze(Reader &reader, const Json &object, const std::string &path, FarHaze &haze)
+{
+    reader.Require(object, path, {"enabled", "start_distance", "max_opacity", "transition_hours"});
+    reader.Object(object, path, [&](const std::string &key, const Json &value, const std::string &child) {
+        if (key == "enabled")
+            reader.Bool(value, child, haze.enabled);
+        else if (key == "start_distance")
+            reader.Float(value, child, haze.start_distance);
+        else if (key == "transition_hours")
+            reader.Transitions(value, child, haze.transition_hours);
+        else if (key == "max_opacity")
+            ReadPeriods(reader, value, child, {"Morning", "Day", "Evening", "Night"}, haze.max_opacity,
+                        [&](const Json &v, const std::string &p, float &opacity) { reader.Float(v, p, opacity); });
+        else
+            return false;
+        return true;
+    });
+    if (!(haze.start_distance >= 0.0f))
+        reader.Error(path, "start_distance must not be below 0");
+    for (const float opacity : haze.max_opacity)
+        if (!(opacity > 0.0f && opacity <= 1.0f))
+            reader.Error(path, "max_opacity must be above 0 and at most 1");
+}
+
 void ReadCloudPeriod(Reader &reader, const Json &object, const std::string &path, CloudPeriod &period)
 {
     const std::pair<const char *, float *> numbers[] = {
@@ -221,6 +245,8 @@ Atmosphere ParseAtmosphere(std::string_view json, Report &report)
             reader.Int(value, path, out.version);
         else if (key == "horizon_haze")
             ReadHaze(reader, value, path, out.horizon_haze.emplace());
+        else if (key == "far_haze")
+            ReadFarHaze(reader, value, path, out.far_haze.emplace());
         else if (key == "textured_clouds")
             ReadClouds(reader, value, path, out.textured_clouds.emplace());
         else if (key == "height_fog")
