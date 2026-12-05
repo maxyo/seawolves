@@ -4,9 +4,11 @@
 
 **Русский**
 
-- Миникарта в море показывает два лучших курса для этого корабля при нынешнем ветре, как стрелки компаса в игре:
-  тонкие зелёные стрелки под углом, который скрипты игры дают кораблю к ветру; стрелка наверху значит, что корабль идёт
-  самым быстрым курсом. Прямые и косые паруса дают разные углы.
+- Caribbean Legend: кольцо скоростей на миникарте в море стало ободом диска, снаружи полос
+  готовности пушек: плавный переход цветов игры от медленных курсов к быстрым, с прозрачностью, которую даёт игра
+  (её вариант «низкой интенсивности» теперь заметен), а не сплошная яркая полоса под полосами готовности. В новой
+  игре кольцо сразу цветное, а не белое до первой загрузки сохранения. Кольцо нарисовано как в игре: объёмная
+  полоса приглушённых цветов, светлая посередине и темнее к краям, в тёмной окантовке, отделённая от полос готовности.
 - Лучи солнца на «Высокой» и «Средней» во всех играх, одинаково сильные: свет пробивается полосами сквозь просветы в
   листьях пальм, в такелаже и между облаками. Прежнее размытое свечение ярких предметов в сторону солнца убрано.
 - «Каждому своё»: луна на небе снова размера, который задают скрипты игры, а не втрое больше; дальние острова
@@ -90,9 +92,11 @@
 
 **English**
 
-- The sea minimap shows the ship's two best courses in the current wind, as the game's own compass needles do: thin green
-  needles at the angle to the wind the game's scripts give the ship; a needle at the top means the ship is on its
-  fastest course. Square and fore-and-aft rigs get different angles.
+- Caribbean Legend: the speed ring on the sea minimap is now the disc's rim, outside the guns' readiness bands: a smooth
+  run of the game's colours from slow to fast courses, with the opacity the game gives (its low-intensity scheme now
+  shows), instead of a solid bright strip under the readiness bands. In a new game the ring is coloured from the start,
+  not white until a save is loaded. The ring is drawn as in the game: a rounded band of softened colours, light along
+  the middle and deeper at the edges, framed by dark lines and set apart from the readiness bands.
 - Rays of the sun on High and Medium in every game, equally strong: the light breaks through in streaks between palm
   leaves, through the rigging and between clouds. The old smear of bright things toward the sun is gone.
 - To Each His Own: the moon is again the size the game's scripts give it, not three times larger; far islands fade
