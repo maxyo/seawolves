@@ -129,12 +129,13 @@ plane behind what the scene has drawn, in the scene before its geometry and in t
   computed on the CPU for eight azimuths and blended between them, and the **height fog** between the eye and the
   sky's distance in it.
 - The sum times the exposure is compressed into the 8-bit picture as the material programs' light is
-  (`fxCompressHdr`); the post chain's tone curve follows. The sky state keeps, under the rain clouds' cover, the
-  horizon's colour on the display's scale (the aerial fog, fog that takes the sky's colour), the clear atmosphere's
-  cosine-weighted mean above the horizon (the fill on the clouds), and the same with the cloud layers composed over
-  it, each by its means measured once from its cube (`CloudMeans`): the light the sky gives an upward face, as the
-  game's irradiance cube holds the full cloud layers (the fill of the scene multiplies it,
-  `environment::ResolveSkyFill`; nothing comes from under the horizon, as in the game's cube).
+  (`fxCompressHdr`); the post chain's tone curve follows. Its alpha is the share of the sky behind the clouds left in
+  the picture (the sun shafts' source, below). The sky state keeps, under the rain clouds' cover, the horizon's colour
+  on the display's scale (the aerial fog, fog that takes the sky's colour), the clear atmosphere's cosine-weighted
+  mean above the horizon (the fill on the clouds), and the same with the cloud layers composed over it, each by its
+  means measured once from its cube (`CloudMeans`): the light the sky gives an upward face, as the game's irradiance
+  cube holds the full cloud layers (the fill of the scene multiplies it, `environment::ResolveSkyFill`; nothing comes
+  from under the horizon, as in the game's cube).
 
 **Clouds** are lit by the hour's terms of a game's cloud look (`fxCloudShade`, CPU side `CloudShade`): each texel
 holds its response to light from the six axes (six-way lighting); the response towards the sun, raised to the
@@ -330,19 +331,23 @@ flares (`flare_*`) are not drawn. On «Средняя» and «Высокая» (
 One technique for every game: the rays of the sun or the moon through the gaps in palms, rigging and clouds.
 
 - **The sky as drawn.** `PostChain::CaptureSky` copies the scene target right after the sky is drawn into it, before
-  any world draw, at the shafts' size. The copy is two things at once: the light the sky was drawn with (the disc, its
-  halo and whatever clouds cover them) and the reference for what is still open sky later.
-- **The source** (`fs_fx_shaft_mask`, the scene's size over `sun_shaft_divisor`): the copy's light near the light,
-  `luma(fxExpandLdr(copy)) / 3`, shaped by e^(-2 r^2) fading out by r^2 = 4 (r the angle to the light over the
-  source's radius) and only above the world's horizon. A cloud over the light gives no source, a gap between clouds
-  does. Times the open share of the sky: every world draw comes after the sky, so a texel is open where the finished
-  scene is as bright as the copy there (a sixth darker counts as covered), whatever covered it, with depth or without,
-  opaque or blended; the four scene texels under each mask texel are averaged, so a rope or a leaf thinner than a mask
-  texel takes its part. A glow sprite drawn over the sky only brightens it and keeps it open.
+  any world draw, at the shafts' size. Its colour is the reference for what is still open sky later; its alpha is what
+  the clouds let through there of the clear sky, its disc and its halo (`fs_fx_sky`: the share of the sky behind the
+  clouds left in the picture, 1 clear, 0 under a solid cloud).
+- **The source** (`fs_fx_shaft_mask`, the scene's size over `sun_shaft_divisor`): the light's own, not how bright a
+  game draws its disc and halo. Its shape is e^(-2 r^2) fading out by r^2 = 4 (r the angle to the light over the
+  source's radius), only above the world's horizon, times the copy's alpha: a cloud over the light gives no source, a
+  gap between clouds does. Its strength is the light's luminance in the scene's units (the disc's light times the
+  exposure, effects.cpp `Host::shafts`), the whole source at the picture's white or above: the sun by day gives all of
+  it in every game, a dim moon next to nothing. Times the open share of the sky: every world draw comes after the sky,
+  so a texel is open where the finished scene is as bright as the copy there (a sixth darker counts as covered),
+  whatever covered it, with depth or without, opaque or blended; the four scene texels under each mask texel are
+  averaged, so a rope or a leaf thinner than a mask texel takes its part. A glow sprite drawn over the sky only
+  brightens it and keeps it open.
 - **The rays** (`fs_fx_shaft_blur`): the source smeared towards the light's place over `length` of the way in
   `sun_shaft_samples` taps weighted e^(-falloff t), normalised, times the intensity, and faded in over the first
   `near_fade` metres of the scene's depth. Over the sky only what the occluders make of the source is kept: the even
-  glow an unobstructed source would gather is the sky's own halo and is taken out, so a clear or a fully covered light
+  glow the clouds' share of an unobstructed source would gather is taken out, so a clear or a fully covered light
   draws no veil. Over palms, rigging and land the gathered light shows by the open share at the pixel.
 - **The composite** adds it times the light's colour (a low sun reddens toward (1, 0.52, 0.22), the moon is cold) in
   both tone chains. The strength fades as the light leaves the screen and nears the horizon (effects.cpp

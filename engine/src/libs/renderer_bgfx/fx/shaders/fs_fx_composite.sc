@@ -20,12 +20,11 @@ void main()
     float shaft = texture2D(s_fxShaftTex, v_uv).r;
     vec3 shaft_light = u_fxShaftColor.rgb * (shaft * shaft * 8.0);
 #ifdef FX_ACES
-    vec3 lin = fxDecode(c);
+    vec3 lin = fxDecode(c) + shaft_light;
     vec3 light = fxExpandLdr(lin);
 #ifdef FX_BLOOM
     light = light * (1.0 - u_fxTone.y) + fxBloomDecode(texture2D(s_fxBloomTex, v_uv).rgb) * u_fxTone.z;
 #endif
-    light += shaft_light;
     c = clamp((log2(max(light * u_fxTone.x, vec3_splat(1e-10))) - vec3_splat(u_fxLut.z)) * u_fxLut.w, 0.0, 1.0);
 #elif defined(FX_BLOOM) || defined(FX_TONEMAP)
     vec3 lin = fxDecode(c) + shaft_light;
