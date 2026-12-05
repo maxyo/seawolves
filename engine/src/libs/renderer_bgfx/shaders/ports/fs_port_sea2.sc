@@ -328,8 +328,11 @@ vec4 seaMirrorTexel(vec2 uv, vec3 dir, float reach, vec3 toward)
     float z = texture2DLod(s_seaMirrorDepth, uv, 0.0).r;
     if (z >= 1.0)
         return vec4(1.0, 1.0, 0.0, 1.0);
+    // Both terms change sign together with the projection's depth convention (with the 0..1 depth the rows' w term is
+    // negative, and so is the denominator): the distance is their ratio's size.
     vec4 d = vec4(dir, 0.0);
-    float distance = (u_seaFx[9].w - z * u_seaFx[10].w) / max(z * dot(u_seaFx[10], d) - dot(u_seaFx[9], d), 1.0e-6);
+    float distance = abs(u_seaFx[9].w - z * u_seaFx[10].w) /
+                     max(abs(z * dot(u_seaFx[10], d) - dot(u_seaFx[9], d)), 1.0e-6);
     float texel = max(2.0 * distance / float(textureSize(s_seaMirrorDepth, 0).y), 0.01);
     return seaSurfaceJudged(dir * distance, texel, reach, toward);
 }

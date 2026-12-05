@@ -8,6 +8,7 @@
 
 #include <catch2/catch.hpp>
 
+#include <algorithm>
 #include <cmath>
 
 namespace
@@ -30,7 +31,8 @@ glm::vec2 MirrorNdc(const storm::render::MirrorCamera &m, const glm::vec3 &direc
 float DistanceAlong(const std::array<glm::vec4, 4> &rows, const glm::vec3 &direction, float depth)
 {
     const glm::vec4 d(direction, 0.0f);
-    return (rows[2].w - depth * rows[3].w) / (depth * glm::dot(rows[3], d) - glm::dot(rows[2], d));
+    return std::abs(rows[2].w - depth * rows[3].w) /
+           std::max(std::abs(depth * glm::dot(rows[3], d) - glm::dot(rows[2], d)), 1.0e-6f);
 }
 } // namespace
 
