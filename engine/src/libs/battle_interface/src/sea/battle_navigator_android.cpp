@@ -297,8 +297,8 @@ bool BATTLE_NAVIGATOR::DrawAndroid() const
     // The minimap: a dark disc, heading up, with the
     // island map; per gun side its firing envelope (range and arc) and, along the rim, how far
     // it is loaded; the side the camera faces (it is the side that fires) lit; the wind as an
-    // arrow across the disc, longer the stronger it blows; contacts as dots, the own ship as a
-    // triangle in the middle.
+    // arrow across the disc, longer the stronger it blows; the ship's two best courses in that
+    // wind as pointers; contacts as dots, the own ship as a triangle in the middle.
     const float inner = radius - ink.dp; // inside the thin rim
     mesh.arc(0, 2 * pi, 60, inner, 0xc0183b48);
     mesh.flush(rs);
@@ -427,6 +427,26 @@ bool BATTLE_NAVIGATOR::DrawAndroid() const
         mesh.line({cx, cy}, at(begin + b.zone, reach), ink.dp * .75f, edge);
     }
     mesh.flush(rs);
+    // The best courses for this ship in this wind: the two headings the game's sea script fixes at
+    // Ship.WindAgainstSpeed off the downwind direction, the pointers of its own compass. A mark at the top means the
+    // ship sails it now.
+    if (m_bBestCourseVisible && m_windSpeedAvailable && m_fShipWindAgainst > 0)
+    {
+        constexpr uint32_t mark = 0xff9fd08a, markInk = 0xe0101418; // ok, and the dark ink of the hulls
+        const float to = m_fWindAngle - m_fAngle, tip = inner - 8 * ink.dp;
+        for (const float side : {1.f, -1.f})
+        {
+            const float course = to + side * m_fShipWindAgainst;
+            const auto head = sea_nav::arrowHead({cx, cy}, course, tip, 9 * ink.dp, 8 * ink.dp);
+            const auto rim = sea_nav::arrowHead({cx, cy}, course, tip + 1.4f * ink.dp, 11 * ink.dp, 11 * ink.dp);
+            const Point from = at(course, .38f * inner), neck = at(course, tip - 9 * ink.dp);
+            mesh.line(from, neck, 3.4f * ink.dp, markInk);
+            mesh.triangle(rim[0], rim[1], rim[2], markInk);
+            mesh.line(from, neck, 1.8f * ink.dp, mark);
+            mesh.triangle(head[0], head[1], head[2], mark);
+        }
+        mesh.flush(rs);
+    }
     // Ships as small hulls pointing where they sail (bow, shoulders, square stern), the length
     // their real one on the map's scale between 7 and 14 dp, ringed in dark ink to stand out on
     // sea and land alike.
