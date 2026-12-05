@@ -378,8 +378,10 @@ class Lighting
     }
     // Fog of a draw with fog enabled in D3DFOG_EXP mode (the game's): true when it takes the aerial perspective (fog
     // mode 5); u_fxAerialAxes is then set for that draw and `haze` goes where fog mode 5 reads it (the fog start and
-    // end slots of u_ffFs, unused by exp fog). `view`: the draw's world -> view.
-    bool aerial_fog(const D3DMATRIX &view, bool vs_port, bool aerial_port, std::array<float, 2> &haze);
+    // end slots of u_ffFs, unused by exp fog). `view`: the draw's world -> view. `fixed_port`: a ported vertex shader
+    // that does not lay its fog out for it (it keeps the fixed-function fog); `own_factor`: the fog is a port's own
+    // factor (ShaderPort::aerial_fog without the game's exp fog), replaced only by a game's height fog.
+    bool aerial_fog(const D3DMATRIX &view, bool fixed_port, bool own_factor, std::array<float, 2> &haze);
     // The fog's haze of a fogged draw (fx_aerial.sh u_fxHaze, fx::SkyState::haze_terms; none indoors).
     void bind_haze();
 

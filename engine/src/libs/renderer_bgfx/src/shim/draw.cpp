@@ -462,7 +462,7 @@ void Device::apply_ff_uniforms(const LayoutInfo &layout, bool vs_port, bool ps_p
         if (rs[D3DRS_FOGTABLEMODE] != D3DFOG_NONE)
         {
             fog_mode = rs[D3DRS_FOGTABLEMODE];
-            fog_from_clip_depth = vs_port;
+            fog_from_clip_depth = vs_port && !aerial_port; // an aerial port has the depth in x, as the vertex
         }
         else if (vs_port)
             fog_mode = kFogFactor;
@@ -478,8 +478,9 @@ void Device::apply_ff_uniforms(const LayoutInfo &layout, bool vs_port, bool ps_p
     std::array<float, 2> aerial_haze{};
     // A port that lays its fog out for the aerial fog takes it whatever its technique's fog mode (none: the port's
     // own factor, which stays where the scene's fog is no height fog).
-    if ((fog_mode == D3DFOG_EXP || (aerial_port && fog)) &&
-        effects::Host::instance().lighting().aerial_fog(s.view, vs_port, aerial_port, aerial_haze))
+    const bool exp_fog = fog_mode == D3DFOG_EXP;
+    if ((exp_fog || (aerial_port && fog)) && effects::Host::instance().lighting().aerial_fog(
+                                                 s.view, vs_port && !aerial_port, aerial_port && !exp_fog, aerial_haze))
         fog_mode = kFogAerial;
     if (fog)
         effects::Host::instance().lighting().bind_haze();

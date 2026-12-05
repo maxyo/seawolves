@@ -9,7 +9,7 @@ namespace
 // The 11 vs_1_1 / ps_1_x shaders referenced by src/techniques (see shaders/ports), the coast foam's pair
 // (technique CoastFoam, src/libs/island/src/foam.cpp) and the world map sea's (technique WdmMapSea).
 const ShaderPort ports[] = {
-    {"grass_main", true, "vs_port_grass", 0, PORT_VSC_GRASS, false, false, false, false, false, "vs_port_grass_lit",
+    {"grass_main", true, "vs_port_grass", 0, PORT_VSC_GRASS, false, false, false, true, false, "vs_port_grass_lit",
      "fs_port_grass", "fs_port_grass_shadow"},
     {"particles_vertex_shader", true, "vs_port_particles", 0, PORT_VSC_PARTICLES},
     {"particles_pixel_shader", false, "fs_port_particles", 4, 0},

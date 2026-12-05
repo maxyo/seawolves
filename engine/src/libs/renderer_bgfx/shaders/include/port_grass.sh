@@ -12,6 +12,8 @@
 #define PORT_VSC_COUNT PORT_VSC_GRASS
 #define GRASS_CHARACTERS 16
 #include "port_vs.sh"
+// The effects' aerial fog (as ff_vertex.sh): [0] world up in view space, [1] the sun's horizontal direction in view space
+uniform vec4 u_fxAerialAxes[2];
 
 void main()
 {
@@ -206,9 +208,16 @@ void main()
     // A card holds several blades: it is lit as a clump at rest, its normal the up tilted 0.3 towards the card's
     // normal (cross(across, up)), so the wind moves its outline without darkening it.
     vec3 clump = normalize(mix(vec3(0.0, 1.0, 0.0), vec3(-across.y, 0.0, across.x), 0.3));
-    PORT_GRASS_LIT_OUT(u_vsc[83] * r2.x + u_vsc[84] * worldY + u_vsc[85] * r2.y + u_vsc[86],
-                       vec4((u_vsc[83] * clump.x + u_vsc[84] * clump.y + u_vsc[85] * clump.z).xyz, 0.0));
+    vec4 place = u_vsc[83] * r2.x + u_vsc[84] * worldY + u_vsc[85] * r2.y + u_vsc[86];
+    PORT_GRASS_LIT_OUT(place, vec4((u_vsc[83] * clump.x + u_vsc[84] * clump.y + u_vsc[85] * clump.z).xyz, 0.0));
 
     PORT_VS_OUTPUT(oPos, oD0, oD1, oT0, oT1, oT2, oT3, oT4, oFog);
+    // The fog laid out as the fixed-function vertex lays it out (ff_vertex.sh): the eye depth, no clip plane, the
+    // cosine of the azimuth to the sun's and the height above the eye, so that the blades take the fog of the ground
+    // they stand on, the effects' aerial fog included (ShaderPort::aerial_fog). The vertex shader's own fog factor
+    // oFog is 1 (grass_main writes none).
+    float rise = dot(place.xyz, u_fxAerialAxes[0].xyz);
+    vec3 level = place.xyz - rise * u_fxAerialAxes[0].xyz;
+    v_fog = vec4(oPos.w, 1.0, dot(level, u_fxAerialAxes[1].xyz) / max(length(level), 1e-3), rise);
 }
 #endif

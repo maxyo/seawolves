@@ -20,8 +20,9 @@ struct ShaderPort
     // (sea_surface.sh)
     bool vertex_texture = false;
     // vertex ports that lay out v_fog as the fixed-function vertex does for the effects' aerial fog (distance, clip,
-    // -, height above the eye): they take it where the scene's fog is a game's height fog (the sea, its surface fogged
-    // as the land is)
+    // the port's own z, height above the eye): they take it for the game's exp fog as the fixed-function draws do (the
+    // grass, its z the cosine of the azimuth to the sun's), and for the port's own fog factor where the scene's fog is
+    // a game's height fog (the sea, its surface fogged as the land is)
     bool aerial_fog = false;
     // vertex ports that also read D3DVERTEXTEXTURESAMPLER1 (s_vtex1 at kShoreTextureUnit): the sea's shore
     bool shore_texture = false;
