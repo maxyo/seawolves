@@ -7,11 +7,12 @@ $input v_uv
 // Only what the occluders make of the source is drawn: the same ray over the unobstructed source (fxIdealSource)
 // times the share `c` of the source the sky shows is the even glow the sky's own halo already holds, and what the
 // ray gathers above it, over 1 - c, are the rays through the gaps between clouds; a clear source (c = 1) and a covered
-// one draw no glow over the sky. Over palms, rigging and land in front of the sky the gathered light shows whole.
+// one draw no glow over the sky. Over palms, rigging and land in front of the sky the gathered light shows whole, by
+// the open share of the sky fs_fx_shaft_mask.sc found at the pixel (its g).
 #include "fx_common.sh"
 
-SAMPLER2D(s_fxScene, 0);
-SAMPLER2D(s_fxSceneDepth, 1);
+SAMPLER2D(s_fxScene, 0);      // fs_fx_shaft_mask.sc: r the source, g the open share of the sky
+SAMPLER2D(s_fxSceneDepth, 1); // for the fade near the camera
 uniform vec4 u_fxShafts;     // xy: the light in uv, z: intensity, w: length
 uniform vec4 u_fxShaftBlur;  // x: falloff, y: samples (16..96), z: near fade (m), w: unused
 uniform vec4 u_fxShaftDepth; // view depth = x / (depth - y)
@@ -71,10 +72,11 @@ void main()
     }
     // Over the sky the even glow is taken out (the rays between the clouds stay); over what stands in front of the
     // sky all the gathered light shows: its silhouette's rays.
-    float depth = texture2D(s_fxSceneDepth, v_uv).r;
+    float open = texture2D(s_fxScene, v_uv).g;
     float shown = fxShownShare();
-    float rays = depth < 1.0 ? gathered : max(gathered - shown * clear, 0.0) / max(1.0 - shown, 0.1);
+    float rays = mix(gathered, max(gathered - shown * clear, 0.0) / max(1.0 - shown, 0.1), open);
     float light = u_fxShafts.z * rays / max(total, 1e-4);
+    float depth = texture2D(s_fxSceneDepth, v_uv).r;
     if (u_fxShaftBlur.z > 0.0 && depth < 1.0)
         light *= smoothstep(0.0, u_fxShaftBlur.z, u_fxShaftDepth.x / (depth - u_fxShaftDepth.y));
     gl_FragColor = vec4(sqrt(clamp(0.125 * light, 0.0, 1.0)), 0.0, 0.0, 1.0);

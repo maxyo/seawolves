@@ -114,10 +114,10 @@ void PostChain::Shutdown()
     Destroy(u_dither_);
     Destroy(u_wobble_);
     for (bgfx::UniformHandle *uniform :
-         {&s_scene_,      &s_bloom_,      &s_lut_,         &u_bloom_,      &u_shafts_,      &u_tone_,
-          &u_lut_,        &u_smaa_,       &s_smaa_edges_,  &s_smaa_area_,  &s_smaa_search_, &s_smaa_weights_,
-          &u_fsr_,        &u_fsr_out_,    &s_scene_depth_, &s_shafts_,     &u_shaft_light_, &u_shaft_world_,
-          &u_shaft_view_, &u_shaft_blur_, &u_shaft_depth_, &u_shaft_color_})
+         {&s_scene_,      &s_bloom_,      &s_lut_,         &u_bloom_,       &u_shafts_,      &u_tone_,
+          &u_lut_,        &u_smaa_,       &s_smaa_edges_,  &s_smaa_area_,   &s_smaa_search_, &s_smaa_weights_,
+          &u_fsr_,        &u_fsr_out_,    &s_scene_depth_, &s_shafts_,      &u_shaft_light_, &u_shaft_world_,
+          &u_shaft_view_, &u_shaft_blur_, &u_shaft_depth_, &u_shaft_color_, &s_shaft_sky_})
         Destroy(*uniform);
     pending_slice_ = -1;
 }
@@ -145,6 +145,7 @@ void PostChain::EnsureUniforms()
         u_fsr_out_ = bgfx::createUniform("u_fxFsrOut", bgfx::UniformType::Vec4);
         s_scene_depth_ = bgfx::createUniform("s_fxSceneDepth", bgfx::UniformType::Sampler);
         s_shafts_ = bgfx::createUniform("s_fxShaftTex", bgfx::UniformType::Sampler);
+        s_shaft_sky_ = bgfx::createUniform("s_fxShaftSky", bgfx::UniformType::Sampler);
         u_shaft_light_ = bgfx::createUniform("u_fxShaftLight", bgfx::UniformType::Vec4);
         u_shaft_world_ = bgfx::createUniform("u_fxShaftWorld", bgfx::UniformType::Vec4, 3);
         u_shaft_view_ = bgfx::createUniform("u_fxShaftView", bgfx::UniformType::Vec4);
@@ -264,8 +265,8 @@ uint64_t PostChain::ReleaseTargets(uint32_t idle_submits)
     };
     for (Target &target : bloom_)
         release(target);
-    for (Target *target :
-         {&graded_, &smaa_edges_, &smaa_weights_, &antialiased_, &upscaled_, &wobbled_, &shaft_mask_, &shafts_})
+    for (Target *target : {&graded_, &smaa_edges_, &smaa_weights_, &antialiased_, &upscaled_, &wobbled_, &shaft_sky_,
+                           &shaft_mask_, &shafts_})
         release(*target);
     return released;
 }
@@ -362,7 +363,7 @@ uint16_t PostChain::Submit(const Settings &settings, const Frame &input)
         return 1;
     }
 
-    // The shafts need the scene's depth for the sky.
+    // The shafts need the scene's depth for their fade near the camera.
     shafts_drawn_ =
         settings.sun_shafts && frame.shafts && bgfx::isValid(frame.scene_depth) && SubmitShafts(settings, frame, view);
     if (settings.sun_shafts && frame.shafts && !bgfx::isValid(frame.scene_depth) && render::Once(reported_depth_))
@@ -530,14 +531,22 @@ bool PostChain::SubmitShafts(const Settings &settings, const Frame &frame, bgfx:
                                "drawn");
         return false;
     }
+    // Without the sky as it was drawn nothing says what covers it.
+    if (shaft_sky_submit_ != submits_ || !bgfx::isValid(shaft_sky_.fb))
+    {
+        if (render::Once(reported_sky_))
+            render::Log().warn("fx: the sun shafts need the sky copied after it was drawn into the scene, which this "
+                               "frame did not do: none drawn");
+        return false;
+    }
     const uint16_t divisor = std::max<uint16_t>(settings.sun_shaft_divisor, 1);
     const uint16_t width = std::max<uint16_t>(frame.scene_width / divisor, 1),
                    height = std::max<uint16_t>(frame.scene_height / divisor, 1);
-    EnsureTarget(shaft_mask_, width, height, bgfx::TextureFormat::R8);
+    EnsureTarget(shaft_mask_, width, height, bgfx::TextureFormat::RG8);
     EnsureTarget(shafts_, width, height, bgfx::TextureFormat::R8);
     const float light_v = bgfx::getCaps()->originBottomLeft ? 1.0f - g.uv[1] : g.uv[1];
     const float light[4] = {g.light[0], g.light[1], g.light[2], g.radius};
-    // zw: a quarter of a mask texel in the scene's uv, where the mask reads its block of the scene's depth.
+    // zw: a quarter of a mask texel in the scene's uv, where the mask reads its block of the scene.
     const float unproject[4] = {g.inv_proj_x, g.inv_proj_y, 0.25f * divisor / frame.scene_width,
                                 0.25f * divisor / frame.scene_height};
     const std::array<glm::vec4, 3> world = {{{g.world[0], 0.0f}, {g.world[1], 0.0f}, {g.world[2], 0.0f}}};
@@ -546,7 +555,8 @@ bool PostChain::SubmitShafts(const Settings &settings, const Frame &frame, bgfx:
     bgfx::setUniform(u_shaft_light_, light);
     bgfx::setUniform(u_shaft_view_, unproject);
     bgfx::setUniform(u_shaft_world_, world.data(), 3);
-    bgfx::setTexture(1, s_scene_depth_, frame.scene_depth, kClampPoint);
+    bgfx::setTexture(0, s_scene_, frame.scene_color, kClampLinear);
+    bgfx::setTexture(1, s_shaft_sky_, bgfx::getTexture(shaft_sky_.fb), kClampLinear);
     SubmitScreenTriangle(view++, Program(kShaftMask), kWriteColor);
 
     const float blur[4] = {g.falloff, static_cast<float>(settings.sun_shaft_samples), g.near_fade, 0.0f};
@@ -561,6 +571,21 @@ bool PostChain::SubmitShafts(const Settings &settings, const Frame &frame, bgfx:
     bgfx::setTexture(1, s_scene_depth_, frame.scene_depth, kClampPoint);
     SubmitScreenTriangle(view++, Program(kShaftBlur), kWriteColor);
     return true;
+}
+
+bgfx::TextureHandle PostChain::CaptureSky(const Settings &settings, bgfx::ViewId view, bgfx::TextureHandle scene,
+                                          uint16_t width, uint16_t height)
+{
+    EnsureUniforms();
+    const uint16_t divisor = std::max<uint16_t>(settings.sun_shaft_divisor, 1);
+    EnsureTarget(shaft_sky_, width / divisor, height / divisor, bgfx::TextureFormat::RGBA8);
+    SetupView(view, "fx shaft sky", shaft_sky_.fb, shaft_sky_.width, shaft_sky_.height, true);
+    bgfx::setTexture(0, s_scene_, scene, kClampLinear);
+    if (!SubmitScreenTriangle(view, Program(kCopy), kWriteColor))
+        return BGFX_INVALID_HANDLE;
+    // For the next Submit: CaptureSky runs while the game draws the frame, Submit after it.
+    shaft_sky_submit_ = submits_ + 1;
+    return bgfx::getTexture(shaft_sky_.fb);
 }
 
 // SMAA 1x at the scene size: edges, blending weights, neighbourhood blend. The picture it leaves.

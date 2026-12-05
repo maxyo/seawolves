@@ -1,13 +1,17 @@
 $input v_uv
-// The source of the sun's or moon's shafts: the sky (the cleared depth) above the horizon within a few source radii of
-// the light, e^(-2 r^2) fading out by r^2 = 4, r the angle to the light over the radius (r^2 = 2 (1 - cos) / radius^2),
-// times the light the sky's cloud layers let through along the direction (the cubes' opacity the sky was drawn with
-// this frame, fx::Sky::BindCloudCover): a cloud over the light gives no source, the gaps between clouds do. Drawn at a
-// fraction of the scene's size.
+// The source of the sun's or moon's shafts: the open sky above the horizon within a few source radii of the light,
+// e^(-2 r^2) fading out by r^2 = 4, r the angle to the light over the radius (r^2 = 2 (1 - cos) / radius^2), times the
+// light the sky's cloud layers let through along the direction (the cubes' opacity the sky was drawn with this frame,
+// fx::Sky::BindCloudCover): a cloud over the light gives no source, the gaps between clouds do. Open sky is what the
+// finished scene left as the sky was drawn (PostChain::CaptureSky): every world draw comes after the sky, so whatever
+// stands in front of it, with or without depth, opaque or blended, changed the pixel. Near a light the sky is the
+// brightest thing on the screen and what covers it darkens it; a glow sprite drawn over it only brightens it and keeps
+// it open. Drawn at a fraction of the scene's size: r the source, g the open share of the texel (fs_fx_shaft_blur.sc).
 #include "fx_common.sh"
 #include "fx_cloud_layers.sh"
 
-SAMPLER2D(s_fxSceneDepth, 1);
+SAMPLER2D(s_fxScene, 0);    // the finished scene, gamma encoded
+SAMPLER2D(s_fxShaftSky, 1); // the scene right after the sky was drawn, at this pass's size
 // The cloud layers' cubes as the sky has them (fs_fx_sky.sc, its sampler names; fx::kShaftCloudStage on): the
 // opacity in alpha; the generated layers' cubes before they were made anew, faded out from.
 SAMPLERCUBE(s_fxCloudUpperA, 2);
@@ -79,29 +83,31 @@ float fxCloudTransmission(vec3 dir)
     return through * (1.0 - shown + shown * layers);
 }
 
+// How open the sky is at `uv`: 1 where the scene is as bright as the sky drawn there, 0 where it is a sixth darker.
+float fxOpenSky(vec2 uv)
+{
+    vec3 luma = vec3(0.2126, 0.7152, 0.0722);
+    float sky = dot(texture2D(s_fxShaftSky, uv).rgb, luma);
+    float scene = dot(texture2D(s_fxScene, uv).rgb, luma);
+    return smoothstep(0.83, 0.97, scene / max(sky, 1.0 / 255.0));
+}
+
 void main()
 {
-    // The share of the scene's texels under this one that are sky: a rope or a leaf thinner than a mask texel takes
-    // its part of the source, and so does a gap between leaves; one depth tap would keep or drop either whole.
+    // The share of the scene's texels under this one that are open sky: a rope or a leaf thinner than a mask texel
+    // takes its part of the source, and so does a gap between leaves; one tap would keep or drop either whole.
     vec2 quarter = u_fxShaftView.zw;
-    float sky = 0.25 * (step(1.0, texture2D(s_fxSceneDepth, v_uv + vec2(-quarter.x, -quarter.y)).r) +
-                        step(1.0, texture2D(s_fxSceneDepth, v_uv + vec2(quarter.x, -quarter.y)).r) +
-                        step(1.0, texture2D(s_fxSceneDepth, v_uv + vec2(-quarter.x, quarter.y)).r) +
-                        step(1.0, texture2D(s_fxSceneDepth, v_uv + vec2(quarter.x, quarter.y)).r));
-    if (sky <= 0.0)
-    {
-        gl_FragColor = vec4_splat(0.0);
-        return;
-    }
+    float sky = 0.25 * (fxOpenSky(v_uv + vec2(-quarter.x, -quarter.y)) + fxOpenSky(v_uv + vec2(quarter.x, -quarter.y)) +
+                        fxOpenSky(v_uv + vec2(-quarter.x, quarter.y)) + fxOpenSky(v_uv + vec2(quarter.x, quarter.y)));
     vec3 direction = normalize(vec3((v_uv.x * 2.0 - 1.0) * u_fxShaftView.x, (1.0 - v_uv.y * 2.0) * u_fxShaftView.y, 1.0));
     float r2 = max(2.0 * (1.0 - dot(direction, u_fxShaftLight.xyz)), 0.0) / max(u_fxShaftLight.w * u_fxShaftLight.w, 1e-6);
     vec3 world = vec3(dot(u_fxShaftWorld[0].xyz, direction), dot(u_fxShaftWorld[1].xyz, direction),
                       dot(u_fxShaftWorld[2].xyz, direction));
-    if (world.y <= 0.0 || r2 >= 4.0)
+    if (sky <= 0.0 || world.y <= 0.0 || r2 >= 4.0)
     {
-        gl_FragColor = vec4_splat(0.0);
+        gl_FragColor = vec4(0.0, sky, 0.0, 1.0);
         return;
     }
     float source = exp(-2.0 * r2) * (1.0 - smoothstep(1.0, 4.0, r2));
-    gl_FragColor = vec4(sky * source * fxCloudTransmission(world), 0.0, 0.0, 1.0);
+    gl_FragColor = vec4(sky * source * fxCloudTransmission(world), sky, 0.0, 1.0);
 }

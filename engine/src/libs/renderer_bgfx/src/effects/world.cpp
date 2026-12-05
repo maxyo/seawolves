@@ -108,6 +108,19 @@ void Host::draw_sky()
     sky_.Draw(device->effects_view(false), {corner(-1.0f, -1.0f), corner(1.0f, -1.0f), corner(-1.0f, 1.0f)},
               shim::Context::instance().flip_y());
     sky_drawn_ = true;
+    // The game draws its sky first: the scene target holds only the sky now, which the sun shafts compare the finished
+    // scene with. The sky drawn into a reflection is not the scene's.
+    if (settings_.sun_shafts && device->rt && device->view_color &&
+        device->lane_of(*device->view_color) == shim::ViewSchedule::Lane::Scene)
+    {
+        shim::TexStore *color = device->rt->store.get();
+        color->sync();
+        const bgfx::ViewId copy = device->effects_target_view("fx shaft sky", {}, {color->handle.idx});
+        const bgfx::TextureHandle sky = post_.CaptureSky(
+            settings_, copy, color->handle, static_cast<uint16_t>(color->width), static_cast<uint16_t>(color->height));
+        if (bgfx::isValid(sky))
+            device->schedule.write(copy, sky.idx);
+    }
 }
 
 glm::vec3 Host::sky_mean()

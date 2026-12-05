@@ -23,6 +23,12 @@ class PostChain
     // Views consumed at most by one Submit(): a contiguous range the caller reserves.
     static constexpr uint16_t kMaxViews = 24 + TemporalUpscale::kMaxViews;
 
+    // The sun shafts' sky: the scene target (`scene`, gamma encoded) copied in `view` right after the sky is drawn into
+    // it, before any other world draw, at the shafts' size. The next Submit's shafts take a pixel as open sky by how
+    // little the finished scene darkened it since. Returns the copy's texture (invalid when it could not be made).
+    bgfx::TextureHandle CaptureSky(const Settings &settings, bgfx::ViewId view, bgfx::TextureHandle scene,
+                                   uint16_t width, uint16_t height);
+
     struct Frame
     {
         bgfx::TextureHandle scene_color = BGFX_INVALID_HANDLE; // RGBA8, gamma encoded, the game's offscreen target
@@ -62,9 +68,9 @@ class PostChain
             float intensity = 0.0f, threshold = 1.0f, soft_threshold = 1.0f;
         };
         std::optional<GameBloom> game_bloom;
-        // The shafts of the sun or moon (Settings::sun_shafts, with the scene's depth): the light in view space (D3D's,
-        // +z ahead), the view -> world rotation, the scene's projection terms, the hour's settings and the sky whose
-        // cloud layers this frame was drawn with (README «Sun shafts»).
+        // The shafts of the sun or moon (Settings::sun_shafts, with the scene's depth and CaptureSky this frame): the
+        // light in view space (D3D's, +z ahead), the view -> world rotation, the scene's projection terms, the hour's
+        // settings and the sky whose cloud layers this frame was drawn with (README «Sun shafts»).
         struct Shafts
         {
             std::array<float, 3> light{};
@@ -184,15 +190,18 @@ class PostChain
     TemporalUpscale temporal_;                            // Arm ASR in EASU's place (Settings::temporal)
     bgfx::TextureHandle smaa_area_ = BGFX_INVALID_HANDLE; // the reference's precomputed tables (RG8, R8)
     bgfx::TextureHandle smaa_search_ = BGFX_INVALID_HANDLE;
-    Target wobbled_{};               // the wobbled scene when more passes follow
-    Target shaft_mask_{}, shafts_{}; // the shafts: the source and the smeared light (R8, Settings::sun_shaft_divisor)
+    Target wobbled_{}; // the wobbled scene when more passes follow
+    // The shafts (Settings::sun_shaft_divisor): the sky as drawn (CaptureSky), the source with the open share of each
+    // texel (RG8), the smeared light (R8).
+    Target shaft_sky_{}, shaft_mask_{}, shafts_{};
+    uint32_t shaft_sky_submit_ = UINT32_MAX;          // submits_ when CaptureSky last wrote shaft_sky_: this Submit's
     bgfx::TextureHandle black_ = BGFX_INVALID_HANDLE; // the shafts of a frame without them
     bool shafts_drawn_ = false;                       // this frame's composite adds shafts_
-    bool reported_depth_ = false, reported_clouds_ = false;
-    bgfx::UniformHandle s_shafts_ = BGFX_INVALID_HANDLE, u_shaft_light_ = BGFX_INVALID_HANDLE,
-                        u_shaft_world_ = BGFX_INVALID_HANDLE, u_shaft_view_ = BGFX_INVALID_HANDLE,
-                        u_shaft_blur_ = BGFX_INVALID_HANDLE, u_shaft_depth_ = BGFX_INVALID_HANDLE,
-                        u_shaft_color_ = BGFX_INVALID_HANDLE;
+    bool reported_depth_ = false, reported_clouds_ = false, reported_sky_ = false;
+    bgfx::UniformHandle s_shafts_ = BGFX_INVALID_HANDLE, s_shaft_sky_ = BGFX_INVALID_HANDLE,
+                        u_shaft_light_ = BGFX_INVALID_HANDLE, u_shaft_world_ = BGFX_INVALID_HANDLE,
+                        u_shaft_view_ = BGFX_INVALID_HANDLE, u_shaft_blur_ = BGFX_INVALID_HANDLE,
+                        u_shaft_depth_ = BGFX_INVALID_HANDLE, u_shaft_color_ = BGFX_INVALID_HANDLE;
     bgfx::TextureHandle lut_ = BGFX_INVALID_HANDLE;
     ColorGrade lut_grade_{}; // the player's grade in lut_
     SceneLook lut_scene_{};
