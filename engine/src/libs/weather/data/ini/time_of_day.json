@@ -1,0 +1,14 @@
+{
+ "version": 1,
+ "enabled": false,
+ "transition_hours": [5.0, 6.0, 7.0, 9.0, 17.0, 18.0, 19.0, 20.0],
+ "sun_height": 72.0,
+ "sun_azimuth": 160.0,
+ "celestial": {"moon_overlap_hours": 0.5, "handoff_hours": 0.5, "twilight_hours": 1.0, "shadow_morning_hour": 6.2, "shadow_evening_hour": 19.8, "shadow_morning_fade_minutes": 20.0, "shadow_evening_fade_minutes": 20.0},
+ "presets": {
+  "dawn": {"light_color": [1.0, 0.6694, 0.6694], "light_intensity": 0.2515, "sky_day_radiance": [2.0, 2.0, 2.0], "sky_night_radiance": [0.01, 0.02, 0.025], "sky_fill_color": [1.0, 1.0, 1.0], "sky_fill_intensity": 1.0, "diffuse_sky_tint": [1.0, 1.0, 1.0], "ground_color": [1.0, 1.0, 1.0], "ground_intensity": 0.0, "base_exposure": 1.0, "camera": {"type": "aces"}},
+  "day": {"light_color": [1.0, 1.0, 0.7561], "light_intensity": 1.0994, "sky_day_radiance": [2.0, 2.0, 2.0], "sky_night_radiance": [0.01, 0.02, 0.025], "sky_fill_color": [1.0, 1.0, 1.0], "sky_fill_intensity": 1.0, "diffuse_sky_tint": [1.0, 1.0, 1.0], "ground_color": [1.0, 1.0, 1.0], "ground_intensity": 0.0, "base_exposure": 1.0, "camera": {"type": "aces"}},
+  "sunset": {"light_color": [1.0, 0.9246, 0.9246], "light_intensity": 0.3512, "sky_day_radiance": [2.0, 2.0, 2.0], "sky_night_radiance": [0.01, 0.02, 0.025], "sky_fill_color": [1.0, 1.0, 1.0], "sky_fill_intensity": 1.0, "diffuse_sky_tint": [1.0, 1.0, 1.0], "ground_color": [1.0, 1.0, 1.0], "ground_intensity": 0.0, "base_exposure": 1.0, "camera": {"type": "aces"}},
+  "night": {"light_color": [1.0, 1.0, 1.0], "light_intensity": 0.0187, "sky_day_radiance": [2.0, 2.0, 2.0], "sky_night_radiance": [0.01, 0.02, 0.025], "sky_fill_color": [1.0, 1.0, 1.0], "sky_fill_intensity": 1.0, "diffuse_sky_tint": [1.0, 1.0, 1.0], "ground_color": [1.0, 1.0, 1.0], "ground_intensity": 0.0, "base_exposure": 1.0, "camera": {"type": "aces"}}
+ }
+}

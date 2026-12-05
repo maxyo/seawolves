@@ -549,10 +549,11 @@ storm_check_test(scene_data.corpus COMMAND scene_data.parsers "[corpus]" LABELS 
 # A prefab's texture presets read by scene_data and laid on a surface (geometry/src/texture_preset.hpp).
 storm_host_check(texture_preset OPTIONS ${warnings} LIBS scene_data
     INCLUDES ${src}/libs/geometry/src ${src}/libs/geometry/include ${src}/libs/math/include ${glm_headers} CATCH2)
-# The scene environment's evaluation as the engine builds it; "[corpus]" evaluates the presets of the installed game
-# in $STORM_GAME_DIR.
+# The scene environment's evaluation as the engine builds it, and the engine's own environment data; "[corpus]"
+# evaluates the presets of the installed game in $STORM_GAME_DIR.
 add_subdirectory(${src}/libs/scene_environment scene_environment_library)
-storm_host_check(scene_environment.check OPTIONS ${warnings} LIBS scene_environment CATCH2)
+storm_host_check(scene_environment.check OPTIONS ${warnings} LIBS scene_environment CATCH2
+    DEFINES STORM_ENGINE_ENVIRONMENT="${src}/libs/weather/data")
 storm_check_test(scene_environment.corpus COMMAND scene_environment.check "[corpus]" LABELS game TIMEOUT 600)
 
 # The bank library (src/libs/audio_import) and the import tool's encoder parts (tools/audio-import), checked with stb_vorbis (the copy in the pinned

@@ -12,9 +12,10 @@ using scene_data::LightingHour;
 using scene_data::Rgb;
 using scene_data::TimeOfDayPeriod;
 
-// Indoors in a game without the time of day an hourly preset's fill multiplies this irradiance; ours, set by eye on
-// its interiors. Elsewhere the fill multiplies the clear sky's (State::sky_fill).
-constexpr float kPresetFillIrradiance = 0.1f;
+// Where a place's hours light the scene (a time of day not enabled) an hour's fill multiplies this irradiance: a fill
+// of 1, a clear noon's in the clouds' terms, is then the ambient of «Каждому своё»'s clear noons (its scripts' 95..105
+// of 255, gamma-encoded). Elsewhere the fill multiplies the clear sky's (State::sky_fill).
+constexpr float kPresetFillIrradiance = 0.154f;
 // A game lit by its hours: its material pass's x10 on the sun's and moon's light over its diffuse term's pi
 // (State::surface_scale).
 constexpr float kSurfaceScale = 10.0f / glm::pi<float>();
@@ -128,6 +129,8 @@ LightingHour MixHour(const LightingHour &a, const LightingHour &b, float t)
         const scene_data::Fog fb = b.fog.value_or(scene_data::Fog{fa.color, 0.0f});
         h.fog = scene_data::Fog{Mix(fa.color, fb.color, t), Mix(fa.density, fb.density, t)};
     }
+    if (a.cloud_cover || b.cloud_cover)
+        h.cloud_cover = Mix(a.cloud_cover.value_or(0.0f), b.cloud_cover.value_or(0.0f), t);
     if (a.sea && b.sea)
     {
         h.sea->color = Mix(a.sea->color, b.sea->color, t);
@@ -140,6 +143,31 @@ LightingHour MixHour(const LightingHour &a, const LightingHour &b, float t)
         h.point_lights[group] = {Mix(from.color, light.color, t), Mix(from.intensity, light.intensity, t)};
     }
     return h;
+}
+
+// `a` towards `b` by `t`; `b` itself from 1 on.
+float Toward(float a, float b, float t)
+{
+    return t >= 1.0f ? b : Mix(a, b, t);
+}
+
+Rgb Toward(const Rgb &a, const Rgb &b, float t)
+{
+    return t >= 1.0f ? b : Mix(a, b, t);
+}
+
+// A rain preset's hour over a place's by `weight`: the sun, the ambient, the shadow and the fog's density (the place
+// keeps its fog colour, the rain's where the place has none).
+void LayRain(LightingHour &hour, const LightingHour &over, float weight)
+{
+    hour.sun_color = Toward(hour.sun_color, over.sun_color, weight);
+    hour.sun_intensity = Toward(hour.sun_intensity, over.sun_intensity, weight);
+    hour.ambient_color = Toward(hour.ambient_color, over.ambient_color, weight);
+    hour.ambient_intensity = Toward(hour.ambient_intensity, over.ambient_intensity, weight);
+    hour.shadow_ao = Toward(hour.shadow_ao, over.shadow_ao, weight);
+    if (over.fog)
+        hour.fog = scene_data::Fog{hour.fog ? hour.fog->color : over.fog->color,
+                                   Toward(hour.fog ? hour.fog->density : 0.0f, over.fog->density, weight)};
 }
 
 scene_data::CloudPeriod BlendClouds(const scene_data::CloudPeriod &a, const scene_data::CloudPeriod &b, float t)
@@ -210,6 +238,32 @@ Celestial EvaluateCelestial(const scene_data::CelestialTimes &times, float hour,
     c.shadow_fade = std::min(fade(times.shadow_evening_hour, times.shadow_evening_fade_minutes),
                              fade(times.shadow_morning_hour, times.shadow_morning_fade_minutes));
     return c;
+}
+
+const scene_data::TexturedClouds *CloudFiles(const scene_data::Atmosphere *atmosphere)
+{
+    if (!atmosphere || !atmosphere->textured_clouds)
+        return nullptr;
+    const scene_data::TexturedClouds &clouds = *atmosphere->textured_clouds;
+    if (!clouds.enabled || std::ranges::all_of(clouds.layer_files, [](const auto &f) { return f.empty(); }))
+        return nullptr;
+    return &clouds;
+}
+
+std::array<float, 3> WindCloudSpin(float wind_speed)
+{
+    // A positive turn moves the clouds to the right of the wind against it (fs_fx_sky.sc fxTurnLayer turns the
+    // direction the layer is sampled at, from +x towards +z).
+    const float base = -kWindCloudSpin * std::max(wind_speed, 0.0f);
+    return {-0.5f * base, base, 1.5f * base};
+}
+
+float RainWetness::Update(float rain, float hour)
+{
+    const float passed = hour_ < 0.0f ? 0.0f : std::fmod(hour - hour_ + 24.0f, 24.0f);
+    hour_ = hour;
+    level_ = std::max(rain, WetnessAfter(level_, passed));
+    return level_;
 }
 
 const std::array<scene_data::CloudPeriod, scene_data::kPeriods> &EngineCloudPeriods()
@@ -406,16 +460,7 @@ HourTable BuildHourTable(const Hours &base, const WeatherDay *weather, bool sea,
             rain = rain_preset(name);
         if (!rain)
             continue;
-        const LightingHour &over = (*rain)[h];
-        LightingHour &hour = table.hours[h];
-        hour.sun_color = over.sun_color;
-        hour.sun_intensity = over.sun_intensity;
-        hour.ambient_color = over.ambient_color;
-        hour.ambient_intensity = over.ambient_intensity;
-        hour.shadow_ao = over.shadow_ao;
-        // The rain gives the fog's density; the place keeps its fog colour (the rain's where the place has none).
-        if (over.fog)
-            hour.fog = scene_data::Fog{hour.fog ? hour.fog->color : over.fog->color, over.fog->density};
+        LayRain(table.hours[h], (*rain)[h], 1.0f);
         table.rain[h] = true;
     }
     return table;
@@ -444,20 +489,36 @@ State Evaluate(const Inputs &in)
     // The hour table: what the place's presets give between this hour and the next.
     glm::vec3 hour_sun{0.0f}, hour_fill{0.0f};
     float hour_fill_intensity = 0.0f;
-    float hour_exposure = 1.0f, rain_weight = 0.0f, shadow = 1.0f;
-    float fog_weight = 0.0f; // the share of the fog the hour table gives
+    float hour_exposure = 1.0f, rain_weight = in.rain_now ? in.rain_now->rain : 0.0f, shadow = 1.0f;
+    std::optional<float> hour_cover; // the generated layers' cover the place's hours give
+    float fog_weight = 0.0f;         // the share of the fog the hour table gives
     glm::vec3 hour_fog_color{0.0f};
     float hour_fog_density = 0.0f;
     if (in.table)
     {
-        const LightingHour &a = in.table->hours[size_t(h0)], &b = in.table->hours[size_t(h1)];
+        LightingHour a = in.table->hours[size_t(h0)], b = in.table->hours[size_t(h1)];
+        if (in.rain_now)
+        {
+            // The rain as it falls lights the hours by its strength, a storm over it by its share.
+            const auto over = [&](const Hours *light, float weight) {
+                if (light && weight > 0.0f)
+                {
+                    LayRain(a, (*light)[size_t(h0)], weight);
+                    LayRain(b, (*light)[size_t(h1)], weight);
+                }
+            };
+            over(in.rain_now->rain_light, in.rain_now->rain);
+            over(in.rain_now->storm_light, in.rain_now->storm);
+        }
         const LightingHour m = MixHour(a, b, f);
+        hour_cover = m.cloud_cover;
         hour_sun = Vec(m.sun_color) * m.sun_intensity;
         hour_fill = Vec(m.ambient_color);
         hour_fill_intensity = m.ambient_intensity;
         hour_exposure = Mix(a.exposure, b.exposure, f);
         shadow = m.shadow_ao;
-        rain_weight = Mix(in.table->rain[size_t(h0)] ? 1.0f : 0.0f, in.table->rain[size_t(h1)] ? 1.0f : 0.0f, f);
+        if (!in.rain_now)
+            rain_weight = Mix(in.table->rain[size_t(h0)] ? 1.0f : 0.0f, in.table->rain[size_t(h1)] ? 1.0f : 0.0f, f);
         s.bloom_intensity = m.bloom_intensity;
         s.bloom_threshold = m.bloom_threshold;
         s.bloom_soft = m.bloom_soft_threshold;
@@ -487,6 +548,32 @@ State Evaluate(const Inputs &in)
     s.legacy_materials = !tod.enabled;
     if (tod.enabled)
         s.surface_scale = kSurfaceScale;
+    if (in.sky)
+    {
+        // The sky: the periods' radiances, the discs and the clouds. The sun's colour is the periods' between the end
+        // of dawn and the start of the night, never the night's; the moon's is the night's. Where the periods light the
+        // scene the rain's light replaces theirs while it rains, which then also lights the clouds and tints the discs.
+        const float w = tod.enabled ? std::clamp(1.0f - rain_weight, 0.0f, 1.0f) : 1.0f;
+        const TimeOfDayPeriod p = PeriodAt(tod, h);
+        s.sky_day = Vec(p.sky_day_radiance);
+        s.sky_night = Vec(p.sky_night_radiance);
+        const TimeOfDayPeriod day = PeriodAt(tod, std::clamp(h, tod.transition_hours[1], tod.transition_hours[6]));
+        const TimeOfDayPeriod &night = tod.periods[scene_data::kNight];
+        s.sun_light = glm::mix(hour_sun, Vec(day.light_color) * day.light_intensity, w) * c.sun_weight;
+        s.moon_light = glm::mix(hour_sun, Vec(night.light_color) * night.light_intensity, w) * (1.0f - c.sun_weight);
+        s.sun_size = kSunSize;
+        s.moon_size = kMoonSize;
+        const scene_data::TexturedClouds *clouds =
+            in.atmosphere && in.atmosphere->textured_clouds && in.atmosphere->textured_clouds->enabled
+                ? &*in.atmosphere->textured_clouds
+                : nullptr;
+        s.cloud_look = EvaluateCloudLook(clouds ? clouds->periods : EngineCloudPeriods(), tod.transition_hours, h);
+        if (CloudFiles(in.atmosphere))
+            for (size_t i = 0; i < clouds->rotation_speeds.size(); ++i)
+                s.cloud_spin[i] = clouds->rotation_speeds[i] * kCloudSpinPerSpeed;
+        else
+            s.cloud_spin = WindCloudSpin(in.wind_speed);
+    }
     if (tod.enabled && in.sky)
     {
         // The weather keeps the direct light and the fill while it rains. The fill multiplies the drawn sky's light.
@@ -499,26 +586,7 @@ State Evaluate(const Inputs &in)
         s.ground_fill = Vec(p.ground_color) * p.ground_intensity;
         s.exposure = p.base_exposure * std::exp2(p.camera.exposure_ev);
         s.grade = Grade(p.camera);
-        s.sky_day = Vec(p.sky_day_radiance);
-        s.sky_night = Vec(p.sky_night_radiance);
-        // The sun's colour is the periods' between the end of dawn and the start of the night, never the night's;
-        // the moon's is the night's. While it rains both are the rain's light, which then also lights the clouds and
-        // tints the discs.
-        const TimeOfDayPeriod day = PeriodAt(tod, std::clamp(h, tod.transition_hours[1], tod.transition_hours[6]));
-        const TimeOfDayPeriod &night = tod.periods[scene_data::kNight];
-        s.sun_light = glm::mix(hour_sun, Vec(day.light_color) * day.light_intensity, w) * c.sun_weight;
-        s.moon_light = glm::mix(hour_sun, Vec(night.light_color) * night.light_intensity, w) * (1.0f - c.sun_weight);
         s.light_color = s.sun_light + s.moon_light;
-        s.sun_size = kSunSize;
-        s.moon_size = kMoonSize;
-        const scene_data::TexturedClouds *clouds =
-            in.atmosphere && in.atmosphere->textured_clouds && in.atmosphere->textured_clouds->enabled
-                ? &*in.atmosphere->textured_clouds
-                : nullptr;
-        s.cloud_look = EvaluateCloudLook(clouds ? clouds->periods : EngineCloudPeriods(), tod.transition_hours, h);
-        const std::array<float, 3> &speeds = clouds ? clouds->rotation_speeds : kEngineCloudSpeeds;
-        for (size_t i = 0; i < speeds.size(); ++i)
-            s.cloud_spin[i] = speeds[i] * kCloudSpinPerSpeed;
     }
     else
     {
@@ -624,6 +692,13 @@ State Evaluate(const Inputs &in)
         s.lightning = a.lightning;
         s.tornado = a.tornado;
         s.rainbow = a.rainbow;
+    }
+    else
+    {
+        // Without the rows of the day the place's hours give the clouds and the rain falls as it does now.
+        s.clouds = std::clamp(hour_cover.value_or(0.0f), 0.0f, 1.0f);
+        if (in.rain_now)
+            s.rain = s.rain_clouds = s.overcast = std::clamp(in.rain_now->rain, 0.0f, 1.0f);
     }
     return s;
 }

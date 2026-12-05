@@ -80,17 +80,6 @@ float Max3(glm::vec3 v)
     return std::max({v.r, v.g, v.b});
 }
 
-glm::vec3 LowSunGlow(glm::vec3 sky, glm::vec3 night, glm::vec3 dir, glm::vec3 sun, glm::vec3 reddened)
-{
-    const float low = LowLight(sun.y, 0.35f);
-    if (low <= 0.0f)
-        return sky;
-    const float facing = 0.5f + 0.5f * BearingCos(dir, sun);
-    const glm::vec3 dimmed = glm::mix(sky, night, 0.8f * low * (1.0f - facing));
-    const float glow = 0.92f * low * std::exp(-3.0f * std::max(dir.y, 0.0f)) * (0.1f + 0.9f * facing);
-    return glm::mix(dimmed, Max3(dimmed) * reddened * reddened, glow);
-}
-
 glm::vec3 EveningSky(glm::vec3 sky, glm::vec3 dir, glm::vec3 sun, glm::vec3 reddened, glm::vec3 day)
 {
     const float setting = LowLight(sun.y, 0.42f);
@@ -110,9 +99,8 @@ glm::vec3 EveningSky(glm::vec3 sky, glm::vec3 dir, glm::vec3 sun, glm::vec3 redd
 
 glm::vec4 SkyAtmosphere(const WeatherInput &w, glm::vec3 dir, glm::vec3 light, bool by_sun)
 {
-    const bool cycle = by_sun && w.celestial_cycle;
     const glm::vec3 columns = AirColumns(dir.y);
-    const glm::vec3 towards_light = Extinction(AirColumns(cycle ? GrazingElevation(light.y) : light.y));
+    const glm::vec3 towards_light = Extinction(AirColumns(by_sun ? GrazingElevation(light.y) : light.y));
     const glm::vec3 passed = PassedShare(Extinction(columns), towards_light) * (0.6f + 0.3f * light.y);
     const float mu = std::max(glm::dot(dir, light), 0.0f);
     const glm::vec3 molecules = kMoleculeScatter * (columns.x * (1.12f + 0.4f * mu * mu));
@@ -121,11 +109,9 @@ glm::vec4 SkyAtmosphere(const WeatherInput &w, glm::vec3 dir, glm::vec3 light, b
     if (!by_sun)
         return {night, towards_light.x};
     const glm::vec3 reddened = Reddening(towards_light);
-    const glm::vec3 haze_tint =
-        cycle ? glm::mix(glm::vec3(0.82f), 0.3f * reddened, LowLight(light.y, 0.3f)) : glm::vec3(1.0f);
+    const glm::vec3 haze_tint = glm::mix(glm::vec3(0.82f), 0.3f * reddened, LowLight(light.y, 0.3f));
     const glm::vec3 sky = glm::clamp(w.sky_day * (molecules + haze * haze_tint) * passed, 0.0f, 100.5f);
-    return {cycle ? EveningSky(sky, dir, light, reddened, w.sky_day) : LowSunGlow(sky, night, dir, light, reddened),
-            towards_light.x};
+    return {EveningSky(sky, dir, light, reddened, w.sky_day), towards_light.x};
 }
 
 glm::vec3 ClearSkyRadiance(const WeatherInput &w, glm::vec3 dir)
@@ -277,7 +263,7 @@ glm::vec4 CloudShade(const WeatherInput &w, const CloudLayers &layers, glm::vec3
             w.moon_light * (BodyResponse(plus_axes, minus_axes, brightest, opacity, w.moon_dir, view,
                                          {w.cloud_transmission.y, w.cloud_transmission.w}, 0.0f, hour.w, game_terms) *
                             edges * std::max(w.cloud_tint.w, 0.0f));
-    if (game_terms && w.celestial_cycle)
+    if (game_terms)
         light *= CloudTopsTint(w, plus_axes, minus_axes, view);
     light *= std::max(w.cloud_look.x, 0.0f);
     if (!game_terms)
@@ -504,7 +490,7 @@ bool SkyStill(const WeatherInput &a, const WeatherInput &b)
 {
     const float turn = std::cos(glm::radians(kSkyStepDegrees));
     if (glm::dot(a.sun_dir, b.sun_dir) < turn || glm::dot(a.moon_dir, b.moon_dir) < turn ||
-        a.celestial_cycle != b.celestial_cycle || a.haze_from_sky != b.haze_from_sky)
+        a.haze_from_sky != b.haze_from_sky)
         return false;
     const auto near = [](float x, float y) {
         return std::fabs(x - y) <= kSkyStep * std::max({std::fabs(x), std::fabs(y), 1e-4f});

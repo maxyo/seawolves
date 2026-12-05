@@ -292,34 +292,23 @@ void CheckToneCurve()
 
 void CheckSky()
 {
-    // The clear air at the engine's own radiances (expected values worked out from the model's formulas in double
-    // precision, apart from this code).
+    // The clear air at the engine's own radiances, the sun's haze tinted by its height (the noon values are the
+    // model's own output, pinned so a change to it shows here).
     const auto unit = [](glm::vec3 v) { return glm::normalize(v); };
     const auto near3 = [](glm::vec3 a, glm::vec3 b) {
         return glm::all(glm::lessThanEqual(glm::abs(a - b), 0.01f * b + 1e-6f));
     };
     WeatherInput w;
     const glm::vec3 noon = unit({0.3f, 0.95f, 0.0f});
-    CHECK(near3(glm::vec3(SkyAtmosphere(w, {0.0f, 1.0f, 0.0f}, noon, true)), {0.30901f, 0.40954f, 0.64193f}));
-    CHECK(near3(glm::vec3(SkyAtmosphere(w, {-1.0f, 0.0f, 0.0f}, noon, true)), {0.94549f, 1.11869f, 1.27863f}));
-    // A sun at 3 degrees: the horizon below it red in the sunlight's reddened colour, the far side dim, the zenith a
-    // dark blue.
-    const glm::vec3 setting = unit({1.0f, 0.05f, 0.0f});
-    CHECK(near3(glm::vec3(SkyAtmosphere(w, unit({1.0f, 0.04f, 0.0f}), setting, true)), {3.22572f, 0.32089f, 0.03968f}));
-    CHECK(
-        near3(glm::vec3(SkyAtmosphere(w, unit({-1.0f, 0.04f, 0.0f}), setting, true)), {0.06544f, 0.03901f, 0.01144f}));
-    CHECK(near3(glm::vec3(SkyAtmosphere(w, {0.0f, 1.0f, 0.0f}, setting, true)), {0.02129f, 0.02804f, 0.03610f}));
-    // With the sun and moon running through the day (a celestial cycle) the same low sun grades the sky into a
-    // twilight: the horizon away from the sun rose (red and blue over green) where the plain low sun leaves it brown,
+    CHECK(near3(glm::vec3(SkyAtmosphere(w, {0.0f, 1.0f, 0.0f}, noon, true)), {0.27324f, 0.37662f, 0.61212f}));
+    CHECK(near3(glm::vec3(SkyAtmosphere(w, {-1.0f, 0.0f, 0.0f}, noon, true)), {0.91018f, 1.09759f, 1.26763f}));
+    // A sun at 3 degrees grades the sky into a twilight: the horizon away from the sun rose (red and blue over green)
     // and the zenith a deeper blue.
-    WeatherInput cycle = w;
-    cycle.celestial_cycle = true;
-    const glm::vec3 away = SkyAtmosphere(cycle, unit({-1.0f, 0.04f, 0.0f}), setting, true);
+    const glm::vec3 setting = unit({1.0f, 0.05f, 0.0f});
+    const glm::vec3 away = SkyAtmosphere(w, unit({-1.0f, 0.04f, 0.0f}), setting, true);
     CHECK((away.r > away.g && away.b > away.g));
     CHECK(near3(away, {0.31100f, 0.19279f, 0.29450f}));
-    const glm::vec3 old_away = SkyAtmosphere(w, unit({-1.0f, 0.04f, 0.0f}), setting, true);
-    CHECK(old_away.b < old_away.g);
-    const glm::vec3 zenith = SkyAtmosphere(cycle, {0.0f, 1.0f, 0.0f}, setting, true);
+    const glm::vec3 zenith = SkyAtmosphere(w, {0.0f, 1.0f, 0.0f}, setting, true);
     CHECK(zenith.b > 1.5f * zenith.r);
     CHECK(near3(zenith, {0.05364f, 0.10368f, 0.21852f}));
     // The night's sky about the moon, and the extinction towards it.
@@ -330,7 +319,7 @@ void CheckSky()
     w.sun_dir = noon;
     w.moon_dir = unit({0.0f, 0.5f, -1.0f});
     w.daylight = 0.25f;
-    CHECK(near3(ClearSkyRadiance(w, {0.0f, 1.0f, 0.0f}), 0.25f * glm::vec3(0.30901f, 0.40954f, 0.64193f) +
+    CHECK(near3(ClearSkyRadiance(w, {0.0f, 1.0f, 0.0f}), 0.25f * glm::vec3(0.27324f, 0.37662f, 0.61212f) +
                                                              0.75f * glm::vec3(0.00041271f, 0.00148464f, 0.00353559f)));
     // The haze band: Caribbean Legend's 8.65 degrees, half way up it a little more than half.
     w.haze = 1.0f;
@@ -387,9 +376,6 @@ void CheckSky()
         CHECK(!SkyStill(base, filled));
         filled.sky_fill = glm::vec3(4.0f * (1.0f + 0.5f * kSkyStep));
         CHECK(SkyStill(base, filled));
-        WeatherInput cycled = day;
-        cycled.celestial_cycle = !day.celestial_cycle;
-        CHECK(!SkyStill(day, cycled));
         WeatherInput turning = day;
         turning.cloud_turn = {1.0f, 2.0f, 3.0f};
         CHECK(SkyStill(day, turning));
@@ -588,11 +574,10 @@ void CheckSky()
         CHECK(shade(lit, files).r < 1e-4f);
     }
 
-    // A game's cloud files under its celestial cycle: by a low sun the part facing up warms on the sun's side and the
+    // A game's cloud files: by a low sun the part facing up warms on the sun's side and the
     // sheltered part cools; at night under a bright moon in view the part facing up is paler; by day nothing changes.
     {
         WeatherInput dusk{};
-        dusk.celestial_cycle = true;
         dusk.sun_dir = glm::normalize(glm::vec3(1.0f, 0.02f, 0.0f));
         dusk.daylight = 0.6f;
         dusk.cloud_look = {1.0f, 1.0f, 1.0f, 1.0f};

@@ -231,7 +231,7 @@ void Sky::Draw(bgfx::ViewId view, const std::array<glm::vec3, 3> &corners, bool 
         {w.sun_dir, w.daylight},
         {w.moon_dir, w.exposure},
         {w.sky_day, kStarDensity},
-        {w.sky_night, w.celestial_cycle ? 1.0f : 0.0f},
+        {w.sky_night, 0.0f},
         {w.sun_light, sun_disc ? w.sun_size : 0.0f},
         {w.moon_light, moon_disc ? w.moon_size : 0.0f},
         {w.haze, 1.0f / std::max(w.haze_height, 1e-3f), 1.0f / std::max(w.haze_edge, 0.05f), 0.0f},

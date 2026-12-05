@@ -95,8 +95,7 @@ std::optional<MapSeaModel> FindMapSea(const std::string &name, const glm::mat4 &
 
 bool MapLitBySeasons()
 {
-    const weather::EnvironmentData *data = weather::GameEnvironment();
-    const weather::PlacePreset *place = data ? data->ForLocation("WorldMap") : nullptr;
+    const weather::PlacePreset *place = weather::GameEnvironment().ForLocation("WorldMap");
     return place && place->seasons;
 }
 
@@ -108,14 +107,13 @@ int SeasonOfRingAngle(float angle)
 
 std::optional<MapLight> EvaluateMapLight(int season)
 {
-    const weather::EnvironmentData *data = weather::GameEnvironment();
-    if (!data)
-        return std::nullopt;
+    const weather::EnvironmentData *data = &weather::GameEnvironment();
     const weather::PlacePreset *place = data->ForLocation("WorldMap");
     if (!place)
     {
-        spdlog::error(
-            "World map: no lighting preset lists the location WorldMap: the map keeps the last scene's light");
+        // The engine's own presets light no world map: the map keeps the weather's light («Каждому своё»'s map
+        // creates its WEATHER as a place does).
+        spdlog::info("World map: no lighting preset lists the location WorldMap: the map keeps the weather's light");
         return std::nullopt;
     }
     // Under the seasons' preset that engine takes the season's light as it is, the sun laid by the preset's angles.

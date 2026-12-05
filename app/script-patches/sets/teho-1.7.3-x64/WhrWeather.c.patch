@@ -8,3 +8,17 @@
  		}
  	}
  	if (startGameWeather)
+@@ -503,6 +504,13 @@
+ 		}
+ 	}
+ 
++	// the engine's light: a storm lights as one, a locked weather of one hour holds that hour, one of the whole day its own look
++	Weather.Storm = Whr_GetLong(aCurWeather, "Storm");
++	if (bQuestlockWeather && !sti(Weather.Storm))
++	{
++		if (sti(aCurWeather.Hour.Min) == sti(aCurWeather.Hour.Max)) { Weather.Lock.Hour = aCurWeather.Hour.Min; }
++		else { Weather.Lock.Look = aCurWeather.id; }
++	}
+ 	Weather.isDone = "";
+ 
+ 	SetEventHandler(WEATHER_CALC_FOG_COLOR,"Whr_OnCalcFogColor",0);

@@ -114,8 +114,7 @@ plane behind what the scene has drawn, in the scene before its geometry and in t
   shell from 30 to 38.2 km that only absorbs. The metres of each along the view and towards the light, the molecules'
   and the haze's (Henyey-Greenstein) lobes, the light passed on as e^-t averaged between the view's and the light's
   optical depths; times the environment's day radiance about the sun and the night's about the moon, blended by the
-  daylight. A low sun reddens the horizon on its side in the colour its own light keeps through the air
-  (`fxLowSunGlow`) and dims the far side towards the night's sky. With a celestial cycle (a game lit by its hours) the
+  daylight. The sun and the moon run through the day for every game: the
   sun's light path eases onto the horizon, its glare in the haze dims and reddens as it sets, and the low sky is
   graded into a clear twilight (`fxEveningSky`): the reddened light low on the sun's side, the molecules' blue
   overhead, a rose band of the two low on the far side, and an afterglow in the upper air to 12 degrees after sunset.
@@ -144,9 +143,8 @@ twilight the side away from the sun takes a tinted, dim sky light and the low su
 lights them by night; thin edges take a multiplier. The hour's look (`environment::CloudLook`) blends the periods.
 A game whose layers are its own cloud files and that is lit by its hours (Caribbean Legend 2.0, `GameCloudTerms`) takes
 its sky's newer terms: the fill weakened by the square root of the luminance of the atmosphere behind the cloud, dense
-clouds keeping their own light near the sun and the moon, the rain layer fading in evenly, and under its celestial
-cycle the tops' tint (`fxCloudTopsTint`): the part of a cloud facing up (its upward response over both vertical ones)
-warm on the side of a low sun and pale where a bright moon stands in view, the sheltered part cool; generated clouds
+clouds keeping their own light near the sun and the moon, the rain layer fading in evenly, and the tops' tint (`fxCloudTopsTint`): the part of a cloud facing up (its upward response over both vertical ones)
+warm on the side of a low sun and pale where a bright moon stands in view, the sheltered part cool; generated layers
 keep the older ones. Under the older terms a cloud low in the light (twilight, night, a sun below 0.35 of its height)
 takes at least `kCloudSkyShare` of the sky behind it, by its opacity and its ambient response, so the sun's colour
 seen through the sky edges it and it never shows as a black cut-out on a bright evening sky.

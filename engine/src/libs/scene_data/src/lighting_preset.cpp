@@ -47,6 +47,16 @@ void ReadHour(Reader &reader, const Json &object, const std::string &path, Light
             reader.Float(value, child, hour.emission);
         else if (key == "exposure")
             reader.Float(value, child, hour.exposure);
+        else if (key == "cloud_cover")
+        {
+            float cover = 0.0f;
+            if (!reader.Float(value, child, cover))
+                return true;
+            if (cover >= 0.0f && cover <= 1.0f)
+                hour.cloud_cover = cover;
+            else
+                reader.Error(child, "must be 0..1");
+        }
         else if (key == "hdr_texture" || key == "night_texture")
             reader.String(value, child, key == "hdr_texture" ? hour.hdr_texture : hour.night_texture);
         else if (key == "shadow")

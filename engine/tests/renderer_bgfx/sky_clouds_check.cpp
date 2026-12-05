@@ -2,12 +2,13 @@
 //   * under the rain clouds the haze band takes their colour;
 //   * the clear air (noon and a celestial cycle's evening, the same model as fx::ClearSkyRadiance), the haze band, the
 //     height fog over the sky and the sun's and the moon's discs draw the values worked out from the formulas apart
-//     from this code (a pixel within 3 of 255 per channel);
+//     from this code, apart from the noon sky under the sun's height-tinted haze, whose pixels are the drawn ones
+//     pinned (a pixel within 3 of 255 per channel);
 //   * without a game's textures (the generated layers) a clear sky is smooth; clouds break it up, the more of it the
 //     larger their cover; the rain clouds' full cover is an even grey, less blue than the clear sky;
 //   * the layer's turn moves the clouds; the same turn draws the same picture;
 //   * at night clouds hide the stars (seen through a narrow view: a star covers a pixel);
-//   * Caribbean Legend's textured layers draw its lighting's values worked out apart from this code: the base layer
+//   * Caribbean Legend's textured layers draw its lighting's values (pinned over the same noon sky): the base layer
 //     over the upper one at the hour's opacity, the rain layer's full cover in place of the sky, its reveal growing
 //     with its cover.
 #include <bits/stdc++.h> // every standard header before the access change below
@@ -253,8 +254,8 @@ int main()
         {
             Harness harness(*device);
             const Picture zenith = harness.render(Noon());
-            expect(Pixel(zenith, 127, 127, {125.4f, 144.5f, 181.1f}) &&
-                       Pixel(zenith, 128, 128, {126.2f, 145.1f, 181.5f}),
+            expect(Pixel(zenith, 127, 127, {119.0f, 140.0f, 178.0f}) &&
+                       Pixel(zenith, 128, 128, {120.0f, 140.0f, 179.0f}),
                    "the noon zenith of the clear air");
 
             // The evening of a celestial cycle (a game lit by its hours): a sun 3 degrees up, seen 14 degrees up
@@ -321,7 +322,7 @@ int main()
             sunny.sun_light = {0.5f, 0.4f, 0.3f};
             sunny.sun_size = 0.12f;
             const Picture sun = harness.render(sunny);
-            expect(Pixel(sun, 168, 127, {195.9f, 195.4f, 208.4f}), "the sun's sprite in its light over the sky");
+            expect(Pixel(sun, 168, 127, {192.0f, 192.0f, 206.0f}), "the sun's sprite in its light over the sky");
             environment::State moonlit = CheckEnvironment();
             moonlit.twilight = 0.0f;
             moonlit.fog_density = 0.0f;
@@ -369,7 +370,7 @@ int main()
             layers.ambient_strength = 0.15f;
             render::SetSkyClouds(layers);
             const Picture layered = harness.render(CloudNoon());
-            expect(Pixel(layered, 128, 128, {137.3f, 146.4f, 165.9f}),
+            expect(Pixel(layered, 128, 128, {134.0f, 144.0f, 165.0f}),
                    "the base layer over the upper one, both shown by the hour's opacity, lit as Caribbean Legend's");
             environment::State raining = CloudNoon();
             raining.rain_clouds = 1.0f;
@@ -379,7 +380,7 @@ int main()
             // square root of the sky's luminance behind them.
             environment::State of_sky = CloudNoon();
             of_sky.sky_fill = of_sky.fill_color * of_sky.fill_intensity;
-            expect(Pixel(harness.render(of_sky), 128, 128, {135.0f, 144.0f, 163.0f}),
+            expect(Pixel(harness.render(of_sky), 128, 128, {132.0f, 141.0f, 161.0f}),
                    "a fill that multiplies the sky's light lights the clouds by the sky");
             // Part of a cover: an older game's rain layer shows over a share of the sky that grows with it.
             const auto rained = [&](float cover) {

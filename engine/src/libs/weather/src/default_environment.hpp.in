@@ -1,0 +1,14 @@
+// Generated from src/libs/weather/data by the weather's CMakeLists.txt.
+#pragma once
+
+#include <array>
+#include <string_view>
+#include <utility>
+
+namespace storm::weather
+{
+// The engine's own environment files by their path under data/.
+inline constexpr std::array<std::pair<std::string_view, std::string_view>, @STORM_DEFAULT_ENVIRONMENT_COUNT@>
+    kDefaultEnvironment{{
+@STORM_DEFAULT_ENVIRONMENT@    }};
+} // namespace storm::weather

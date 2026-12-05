@@ -1,5 +1,5 @@
-// WEATHER when the scene environment is evaluated from the game's data (scene_environment's README): the scripts give
-// the place, the clock and the weather of the day, the data the light, sky and fog.
+// WEATHER's scene environment, evaluated from the environment data (scene_environment's README): the scripts give the
+// place, the clock and the weather, the data the light, sky and fog.
 #include "weather.h"
 
 #include "core.h"
@@ -70,8 +70,7 @@ uint64_t WEATHER::ProcessMessage(MESSAGE &message)
 {
     const int32_t code = message.Long();
     if (storm::collidingIdMeaning(storm::gameProfile(), storm::CollidingIdDomain::Message, code) ==
-            storm::CollidingIdMeaning::WhrUpdateState &&
-        data_)
+        storm::CollidingIdMeaning::WhrUpdateState)
         ReadWeatherState();
     return 0;
 }
@@ -110,7 +109,7 @@ bool WEATHER::ReadPipeline()
     pipeline_.wind = proc("WHR_SEC_WIND");
     pipeline_.rain_render = proc("WHR_SEC_RAIN_RENDER");
     pipeline_.lighting = proc("WHR_SEC_LIGHTING");
-    pipeline_.fixed_hour = stage("WHR_SEC_PARAM").value_or(0);
+    pipeline_.fixed_hour = static_cast<float>(stage("WHR_SEC_PARAM").value_or(0));
     return true;
 }
 
@@ -144,6 +143,44 @@ void WEATHER::ReadWeatherState()
     BuildTable();
 }
 
+void WEATHER::ReadLock()
+{
+    ATTRIBUTES *lock = AttributesPointer ? AttributesPointer->FindAClass(AttributesPointer, "Lock") : nullptr;
+    const char *hour = lock ? lock->GetAttribute("Hour") : nullptr;
+    const char *look = lock ? lock->GetAttribute("Look") : nullptr;
+    lock_hour_ = hour && *hour ? std::optional(lock->GetAttributeAsFloat("Hour")) : std::nullopt;
+    lock_look_ = look ? look : "";
+    storm_ = AttributesPointer && AttributesPointer->GetAttributeAsDword("Storm", 0) != 0;
+    table_stale_ = true;
+}
+
+storm::environment::RainNow WEATHER::RainFallingNow()
+{
+    storm::environment::RainNow now;
+    float drops = 0.0f;
+    if (const auto rain_id = core.GetEntityId("rain"))
+        if (const auto *rain = static_cast<RAIN *>(core.GetEntityPointer(rain_id)))
+            drops = static_cast<float>(rain->NumDrops());
+    // The scripts' day rains fall with 2000..5000 drops: a full rain at 5000. A storm is the scripts' weather's own
+    // (Weather.Storm), full whether or not its rain falls (the players' option turns the rain off).
+    now.storm = storm_ ? 1.0f : 0.0f;
+    now.rain = std::max(std::min(drops / 5000.0f, 1.0f), now.storm);
+    const bool sea = pipeline_.lighting == Pipeline::Proc::Sea;
+    const auto light = [&](const std::string &name) {
+        const storm::environment::Hours *hours = sea ? data_->Rain(name + "_sea") : nullptr;
+        if (!hours)
+            hours = data_->Rain(name);
+        if (!hours)
+            ReportOnce("no rain preset " + name);
+        return hours;
+    };
+    if (now.rain > 0.0f)
+        now.rain_light = light("rain");
+    if (now.storm > 0.0f)
+        now.storm_light = light("storm");
+    return now;
+}
+
 std::string WEATHER::PlaceId() const
 {
     // The loaded location's id (a clone's the id of the location it copies: clonedLocationMeta.locationId), else the
@@ -165,13 +202,18 @@ void WEATHER::BuildTable()
 {
     using Proc = Pipeline::Proc;
     table_.reset();
+    table_stale_ = false;
     place_ = nullptr;
     built_place_ = PlaceId();
     if (pipeline_.lighting == Proc::Noop)
         return;
     const bool sea = pipeline_.lighting == Proc::Sea;
-    // At sea the sea's preset, else the one that lists the place, else (as Caribbean Legend) BasePresets.
-    place_ = sea ? data_->Named("Sea") : data_->ForLocation(built_place_);
+    // The preset a locked weather names, else at sea the sea's, else the one that lists the place, else (as Caribbean
+    // Legend) BasePresets.
+    if (!lock_look_.empty() && !(place_ = data_->Named(lock_look_)))
+        ReportOnce("no lighting preset is named " + lock_look_ + " (the scripts' locked weather)");
+    if (!place_)
+        place_ = sea ? data_->Named("Sea") : data_->ForLocation(built_place_);
     if (!place_ && !sea)
         place_ = data_->Named(kUnlistedPlacePreset);
     if (!place_)
@@ -210,7 +252,16 @@ std::optional<storm::scene_data::Fog> WEATHER::HourFog() const
 void WEATHER::UpdateEnvironment()
 {
     using Proc = Pipeline::Proc;
-    if (pipeline_.lighting != Proc::Sea && PlaceId() != built_place_)
+    if (!scripts_pipeline_)
+    {
+        // Scripts without a WeatherPipeline: the sea where no location is loaded; a locked weather's hour.
+        const Proc lighting = core.GetEntityId("location") ? Proc::Default : Proc::Sea;
+        table_stale_ = table_stale_ || lighting != pipeline_.lighting;
+        pipeline_.lighting = lighting;
+        pipeline_.lum_pos = lock_hour_ ? Proc::FixHour : Proc::Default;
+        pipeline_.fixed_hour = lock_hour_.value_or(0.0f);
+    }
+    if (table_stale_ || (pipeline_.lighting != Proc::Sea && PlaceId() != built_place_))
         BuildTable();
     const float clock = fFloats[whf_time_counter];
     storm::environment::Inputs in{data_->time_of_day};
@@ -218,10 +269,19 @@ void WEATHER::UpdateEnvironment()
     in.camera = data_->camera ? &*data_->camera : nullptr;
     in.table = table_ ? &*table_ : nullptr;
     in.weather = day_ ? &*day_ : nullptr;
-    in.hour = pipeline_.lum_pos == Proc::FixHour ? static_cast<float>(pipeline_.fixed_hour) : clock;
+    const storm::environment::RainNow rain = scripts_rows_ ? storm::environment::RainNow{} : RainFallingNow();
+    in.rain_now = scripts_rows_ ? nullptr : &rain;
+    in.hour = pipeline_.lum_pos == Proc::FixHour ? pipeline_.fixed_hour : clock;
     in.sky = pipeline_.wind != Proc::Inside && pipeline_.rain_render != Proc::Inside;
     in.sea = pipeline_.lighting == Proc::Sea;
+    in.wind_speed = fFloats[whf_wind_speed];
     state_ = storm::environment::Evaluate(in);
+    if (!scripts_rows_)
+    {
+        // The scripts make WEATHER anew for every place: the drying goes on from the last place outdoors.
+        static storm::environment::RainWetness wetness;
+        state_.wetness = wetness.Update(state_.rain, state_.hour);
+    }
     state_.wind_dir = {std::sin(fFloats[whf_wind_angle]), std::cos(fFloats[whf_wind_angle])};
     state_.wind_speed = fFloats[whf_wind_speed];
     ApplyEnvironment();

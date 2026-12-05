@@ -1,6 +1,7 @@
 #include "environment_data.hpp"
 
 #include "core.h"
+#include "default_environment.hpp"
 #include "string_compare.hpp"
 #include "v_file_service.h"
 
@@ -8,20 +9,66 @@
 
 #include <algorithm>
 #include <chrono>
+#include <functional>
 #include <memory>
+#include <stdexcept>
 
 namespace storm::weather
 {
 namespace
 {
-std::optional<std::string> Read(const std::string &file)
+// Where the environment's files come from: the game's through the file service, or the engine's own (data/,
+// compiled in). Paths are the game's ("resource\\ini\\time_of_day.json").
+struct Files
 {
-    char *data = nullptr;
-    uint32_t size = 0;
-    if (!fio->LoadFile(file.c_str(), &data, &size))
+    std::function<std::optional<std::string>(const std::string &path)> read;
+    std::function<bool(const std::string &path)> exists;
+    std::function<std::vector<std::string>(const std::string &folder)> json_in; // the *.json names in a folder
+};
+
+Files GameFiles()
+{
+    Files files;
+    files.read = [](const std::string &file) -> std::optional<std::string> {
+        char *data = nullptr;
+        uint32_t size = 0;
+        if (!fio->LoadFile(file.c_str(), &data, &size))
+            return std::nullopt;
+        const std::unique_ptr<char[]> owned(data);
+        return std::string(data, size);
+    };
+    files.exists = [](const std::string &file) { return fio->_FileOrDirectoryExists(file.c_str()); };
+    files.json_in = [](const std::string &folder) {
+        return fio->_GetPathsOrFilenamesByMask(folder.c_str(), "*.json", false);
+    };
+    return files;
+}
+
+// The engine's own files by the game's path: "resource\\lighting\\Sea.json" is data/lighting/Sea.json.
+Files EngineFiles()
+{
+    const auto own = [](const std::string &path) {
+        std::string name = path.starts_with("resource\\") ? path.substr(9) : path;
+        std::ranges::replace(name, '\\', '/');
+        return name;
+    };
+    Files files;
+    files.read = [own](const std::string &file) -> std::optional<std::string> {
+        for (const auto &[name, text] : kDefaultEnvironment)
+            if (name == own(file))
+                return std::string(text);
         return std::nullopt;
-    const std::unique_ptr<char[]> owned(data);
-    return std::string(data, size);
+    };
+    files.exists = [files](const std::string &file) { return files.read(file).has_value(); };
+    files.json_in = [own](const std::string &folder) {
+        std::vector<std::string> names;
+        const std::string prefix = own(folder) + "/";
+        for (const auto &[name, text] : kDefaultEnvironment)
+            if (name.starts_with(prefix) && name.find('/', prefix.size()) == std::string_view::npos)
+                names.emplace_back(name.substr(prefix.size()));
+        return names;
+    };
+    return files;
 }
 
 // Logs what a file's parse reported; false when it had errors (the file is not used).
@@ -42,12 +89,12 @@ std::string Lower(std::string_view text)
     return out;
 }
 
-void LoadPresets(EnvironmentData &data, const char *folder)
+void LoadPresets(const Files &files, EnvironmentData &data, const std::string &folder)
 {
-    for (const std::string &name : fio->_GetPathsOrFilenamesByMask(folder, "*.json", false))
+    for (const std::string &name : files.json_in(folder))
     {
-        const std::string file = std::string(folder) + "\\" + name;
-        const std::optional<std::string> text = Read(file);
+        const std::string file = folder + "\\" + name;
+        const std::optional<std::string> text = files.read(file);
         if (!text)
         {
             spdlog::error("environment: {} cannot be read", file);
@@ -84,26 +131,22 @@ void LoadPresets(EnvironmentData &data, const char *folder)
     }
 }
 
-std::unique_ptr<EnvironmentData> Load()
+constexpr const char *kTimeOfDay = "resource\\ini\\time_of_day.json";
+
+// The environment of `files`; nullptr when their time of day is not usable.
+std::unique_ptr<EnvironmentData> Load(const Files &files)
 {
-    constexpr const char *kTimeOfDay = "resource\\ini\\time_of_day.json";
     constexpr const char *kAtmosphere = "resource\\ini\\atmosphere.json";
     constexpr const char *kCamera = "resource\\ini\\aces.json";
     constexpr const char *kShadows = "resource\\ini\\shadows.json";
-    if (!fio->_FileOrDirectoryExists(kTimeOfDay))
-        return nullptr;
     const auto started = std::chrono::steady_clock::now();
     auto data = std::make_unique<EnvironmentData>();
-    const std::optional<std::string> tod = Read(kTimeOfDay);
+    const std::optional<std::string> tod = files.read(kTimeOfDay);
     scene_data::Report report;
     data->time_of_day = scene_data::ParseTimeOfDay(tod.value_or(""), report);
     if (!tod || !Reported(kTimeOfDay, report))
-    {
-        // Without a valid time of day there is no sun, moon or sky to evaluate: the weather stays the scripts'.
-        spdlog::error("environment: {} is not usable: the scene environment is not evaluated from data", kTimeOfDay);
         return nullptr;
-    }
-    if (const std::optional<std::string> text = Read(kAtmosphere))
+    if (const std::optional<std::string> text = files.read(kAtmosphere))
     {
         scene_data::Report atmosphere_report;
         scene_data::Atmosphere atmosphere = scene_data::ParseAtmosphere(*text, atmosphere_report);
@@ -112,18 +155,21 @@ std::unique_ptr<EnvironmentData> Load()
     }
     else
         spdlog::error("environment: {} cannot be read: no horizon haze, height fog or cloud look", kAtmosphere);
-    if (const std::optional<std::string> text = Read(kCamera))
+    // The camera grades where the time of day does not; a time of day that is not enabled has none.
+    if (files.exists(kCamera))
     {
+        const std::optional<std::string> text = files.read(kCamera);
         scene_data::Report camera_report;
-        scene_data::ToneMapping camera = scene_data::ParseToneMapping(*text, camera_report);
-        if (Reported(kCamera, camera_report))
+        scene_data::ToneMapping camera = scene_data::ParseToneMapping(text.value_or(""), camera_report);
+        if (!text)
+            spdlog::error("environment: {} cannot be read: no camera grade where the time of day does not grade",
+                          kCamera);
+        else if (Reported(kCamera, camera_report))
             data->camera = camera;
     }
-    else
-        spdlog::error("environment: {} cannot be read: no camera grade where the time of day does not grade", kCamera);
-    if (fio->_FileOrDirectoryExists(kShadows))
+    if (files.exists(kShadows))
     {
-        const std::optional<std::string> text = Read(kShadows);
+        const std::optional<std::string> text = files.read(kShadows);
         scene_data::Report shadows_report;
         scene_data::SunShadows shadows = scene_data::ParseSunShadows(text.value_or(""), shadows_report);
         if (!text)
@@ -131,12 +177,30 @@ std::unique_ptr<EnvironmentData> Load()
         else if (Reported(kShadows, shadows_report))
             data->sun_shadows = shadows;
     }
-    LoadPresets(*data, "resource\\lighting");
-    LoadPresets(*data, "resource\\lighting\\worldmap"); // the world map's (the location WorldMap)
-    LoadPresets(*data, "resource\\weather");
+    LoadPresets(files, *data, "resource\\lighting");
+    LoadPresets(files, *data, "resource\\lighting\\worldmap"); // the world map's (the location WorldMap)
+    LoadPresets(files, *data, "resource\\weather");
     spdlog::info(
         "environment: time of day, {} place presets, {} rain presets in {} ms", data->places.size(), data->rain.size(),
         std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started).count());
+    return data;
+}
+
+std::unique_ptr<EnvironmentData> Load()
+{
+    if (fio->_FileOrDirectoryExists(kTimeOfDay))
+    {
+        if (std::unique_ptr<EnvironmentData> data = Load(GameFiles()))
+            return data;
+        spdlog::error("environment: the game's {} is not usable: the engine's own environment data lights it",
+                      kTimeOfDay);
+    }
+    else
+        spdlog::info("environment: the game has no {}: the engine's own environment data", kTimeOfDay);
+    std::unique_ptr<EnvironmentData> data = Load(EngineFiles());
+    // The engine's own files are checked by tests/scene_environment: unusable, the build is broken.
+    if (!data)
+        throw std::runtime_error("the engine's own environment data is not usable");
     return data;
 }
 } // namespace
@@ -161,11 +225,11 @@ const environment::Hours *EnvironmentData::Rain(std::string_view name) const
     return found != rain.end() ? &found->second : nullptr;
 }
 
-const EnvironmentData *GameEnvironment()
+const EnvironmentData &GameEnvironment()
 {
     // The game's files do not change while it runs.
     static const std::unique_ptr<EnvironmentData> data = Load();
-    return data.get();
+    return *data;
 }
 
 } // namespace storm::weather

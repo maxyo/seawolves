@@ -266,6 +266,9 @@ struct LightingHour
     float exposure = 1.0f;
     float shadow_ao = 1.0f;
     std::optional<Fog> fog;
+    // How much of the sky the generated cloud layers cover in this hour, 0..1: the engine's own presets give it for a
+    // game whose scripts give no weather rows of the day (Caribbean Legend's give the cover there, its files never).
+    std::optional<float> cloud_cover;
     std::string hdr_texture;   // e.g. "resource/lighting/Day_Jungle.hdr"
     std::string night_texture; // the hour's other image-based light
     std::map<std::string, PointLightGroup> point_lights;

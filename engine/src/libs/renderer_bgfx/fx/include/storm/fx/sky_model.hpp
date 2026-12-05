@@ -23,11 +23,6 @@ struct WeatherInput
     float exposure = 1.0f; // scene -> display
     glm::vec3 sky_day{2.0f};
     glm::vec3 sky_night{0.01f, 0.02f, 0.025f};
-    // The sun and the moon run through the day (a game lit by its hours, environment::State::legacy_materials false):
-    // the sky then keeps grazing sunlight in the upper air after sunset, dims and reddens the sun's glare in the haze
-    // as it sets and grades the low sky into a clear twilight's colours (fs_fx_sky.sc fxEveningSky); otherwise a low
-    // sun only reddens the horizon on its side and dims the far side (fxLowSunGlow).
-    bool celestial_cycle = false;
     // The discs: each body's own light and its sprite's half size (the tangent of the angle to its edge; 0: none).
     glm::vec3 sun_light{0.0f}, moon_light{0.0f};
     float sun_size = 0.0f, moon_size = 0.0f;
@@ -156,7 +151,7 @@ bool SkyStill(const WeatherInput &computed, const WeatherInput &weather);
 // The means of a layer's cubes (cloud_cubes.hpp, linear responses) as fxShadeLayer shades it without a cut.
 CloudMeans MeasureCloudMeans(const CloudCube &cube, float ambient_scale, bool has_ambient);
 
-// The tint fxCloudTopsTint gives a texel of a game's cloud files under its celestial cycle (CloudShade applies it):
+// The tint fxCloudTopsTint gives a texel of a game's cloud files (CloudShade applies it):
 // the part facing up warm on the side of a low sun, pale under a bright moon in view, the sheltered part cool.
 glm::vec3 CloudTopsTint(const WeatherInput &weather, glm::vec3 positive, glm::vec3 negative, glm::vec3 view);
 

@@ -10,37 +10,6 @@ inline std::string mapText(ATTRIBUTES *attributes, const char *path)
     auto *value = attributes ? attributes->FindAClass(attributes, path) : nullptr;
     return value && value->HasValue() ? scriptCaption(value->GetValue(), "worldMap") : std::string{};
 }
-// A script flag (bool or int attribute): absent or empty is false, as sti() of it; else 0 / 1.
-inline std::optional<bool> mapFlag(ATTRIBUTES *attributes, const char *path)
-{
-    auto *value = attributes ? attributes->FindAClass(attributes, path) : nullptr;
-    if (!value || !value->HasValue() || value->GetValue().empty())
-        return false;
-    const auto number = shipNumberValue(value->GetValue());
-    if (!number || (*number != 0 && *number != 1))
-        return std::nullopt;
-    return *number == 1;
-}
-// Each hour's Night flag from the scripts' Weathers, the record FindWeatherByHour takes for it: the first with that
-// hour.min that is neither skipped nor a storm.
-inline std::optional<std::pair<int, int>> readMapDayHours()
-{
-    auto *weathers = static_cast<VDATA *>(core.GetScriptVariable("Weathers"));
-    if (!weathers)
-        return std::nullopt;
-    std::array<std::optional<bool>, 24> night;
-    for (uint32_t n = 0; n < weathers->GetElementsNum(); ++n)
-    {
-        auto *record = weathers->GetAClass(n);
-        const auto hour = shipNumber(record, "Hour.Min");
-        if (!hour || mapFlag(record, "skip").value_or(true) || mapFlag(record, "Storm").value_or(true))
-            continue;
-        const int h = static_cast<int>(*hour);
-        if (h >= 0 && h < 24 && !night[h])
-            night[h] = mapFlag(record, "Night");
-    }
-    return mapDayHours(night);
-}
 inline WorldMapFrame readWorldMapFrame(const GameplayState &gameplay, bool ready)
 {
     WorldMapFrame frame;
@@ -68,8 +37,6 @@ inline WorldMapFrame readWorldMapFrame(const GameplayState &gameplay, bool ready
     {
         frame.instruments = worldMapHud.source;
         frame.instrumentsVisible = frame.instruments.visible;
-        if (!frame.instruments.dayHours) // not the sun's arc of a game lit by its hours (WdmWindUI)
-            frame.instruments.dayHours = readMapDayHours();
         // The engine's own island of the map ship (WdmIslands::Update writes it every frame).
         auto *map = core.Entity_GetAttributeClass(frame.owner, "island");
         frame.instruments.island = map && map->HasValue() ? scriptCaption(map->GetValue(), "worldMap") : std::string{};

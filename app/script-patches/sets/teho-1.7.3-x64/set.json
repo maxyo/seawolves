@@ -120,7 +120,7 @@
     {
       "path": "PROGRAM/weather/WhrWeather.c",
       "base_sha256": "8090f5a4b871ae120bb27aa8c6cb63b2c408c2c9542463d1c49d238e2230fb1e",
-      "result_sha256": "8c0c8eb51f0a524a89413418b231d985751b6f44cc0e9a29bd9e33e9db5f7a6e",
+      "result_sha256": "5815c58a5e010c24c5c4f17f5a7507b04a5fadbf039c657f4a2b45216f307091",
       "patch": "WhrWeather.c.patch"
     },
     {
@@ -390,14 +390,25 @@
     },
     {
       "id": "menu-weather-sky",
-      "title": "The title screen sky matches the title screen weather instead of the time of day of the last game",
+      "title": "The title screen keeps its own weather instead of drifting towards the hour of the last game",
       "targets": [
         "PROGRAM/weather/WhrWeather.c"
       ],
       "license": "GPL-3.0-only",
       "source": "https://github.com/storm-devs/sd-teho-public",
-      "bug": "CreateWeatherEnvironment picks the blend weather (FindBlendWeather) before the main-menu block locks iCurWeatherNum to InterfaceStates.mainmenuweather, so the lock left iBlendWeatherNum set; FillSkyDir then built the 24-hour sky set at the game's current time (WhrSky.c). After a night session the title screen kept the day lighting of its locked weather under the night sky (dark). The main-menu lock now clears the blend weather like the other weather locks (iBlendWeatherNum = -1), so the sky is the locked weather's own. Same in sd-teho-public",
+      "bug": "CreateWeatherEnvironment picks the blend weather (FindBlendWeather) before the main-menu block locks iCurWeatherNum to InterfaceStates.mainmenuweather, so the lock left iBlendWeatherNum set and WhrUpdate kept blending the locked weather's fog, sea and rain towards the game's current hour. The main-menu lock now clears the blend weather like the other weather locks (iBlendWeatherNum = -1). Same in sd-teho-public",
       "save_compatibility": "Code only; no new globals or saved attributes. Affects only the title screen scene."
+    },
+    {
+      "id": "weather-lock-light",
+      "title": "Storms, rooms, caves and the title screen keep the light of the weather the game sets for them",
+      "targets": [
+        "PROGRAM/weather/WhrWeather.c"
+      ],
+      "license": "GPL-3.0-only",
+      "source": "https://github.com/storm-devs/sd-teho-public",
+      "bug": "A presentation change, not a defect of the scripts: the engine lights every place from its own time of day and no longer reads the hourly Sun, Fog and Sky attributes of the scripts' weather, so what those attributes alone said has to be named to it. CreateWeatherEnvironment now also writes Weather.Storm (the current weather's Storm flag: a storm is lit as one even when the player's options turn the rain off), Weather.Lock.Hour when a locked weather (QuestlockWeather of a location or island, the title screen's weather) covers one hour (the rooms' \"23 Hour\", \"20 Hour\", the title screen's) and Weather.Lock.Look with the weather's id when it covers the whole day (\"Underwater\")",
+      "save_compatibility": "Code only; no new globals or saved attributes (Weather's attributes are rebuilt on every weather change). Existing saves load unchanged."
     },
     {
       "id": "global-game-options",

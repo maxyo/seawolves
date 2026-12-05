@@ -41,14 +41,20 @@ inline constexpr float kSunriseHour = 6.0f, kSunsetHour = 20.0f;
 Celestial EvaluateCelestial(const scene_data::CelestialTimes &times, float hour, float noon_elevation_deg,
                             float azimuth_deg);
 
-// Caribbean Legend's own transition hours, cloud periods and the layers' rotation speeds (upper, base, rain),
-// for a game whose data gives none.
-inline constexpr scene_data::TransitionHours kEngineTransitionHours{5.0f, 6.0f, 7.0f, 9.0f, 17.0f, 18.0f, 19.0f, 20.0f};
+// Caribbean Legend's own cloud periods, for a game whose atmosphere gives none.
 const std::array<scene_data::CloudPeriod, scene_data::kPeriods> &EngineCloudPeriods();
-inline constexpr std::array<float, 3> kEngineCloudSpeeds{0.1f, 0.3f, 1.0f};
 // Degrees per second a layer turns per unit of its rotation speed: Caribbean Legend turns a layer by 0.06 degrees per
 // unit of its clock, which runs 1/350 per millisecond.
 inline constexpr float kCloudSpinPerSpeed = 0.06f * 1000.0f / 350.0f;
+// The atmosphere's textured clouds when they name cloud files; nullptr when the sky generates its layers.
+const scene_data::TexturedClouds *CloudFiles(const scene_data::Atmosphere *atmosphere);
+// The layers' turn (degrees per second: upper, base, rain) where the sky generates them, by the wind (the scripts'
+// units, about metres per second): the base layer turns kWindCloudSpin a second per unit of wind, so that its clouds
+// to the right of the wind (looking downwind) go with it; the upper layer half as fast the other way (another wind
+// aloft); the rain clouds with the base layer, half again as fast. A turn about the vertical moves the clouds along
+// the wind on one side only, whatever way it blows: the wind's direction fixes the senses by that rule.
+inline constexpr float kWindCloudSpin = 0.02f;
+std::array<float, 3> WindCloudSpin(float wind_speed);
 // The clouds' look at `hour`: the periods blended by the transition hours.
 CloudLook EvaluateCloudLook(const std::array<scene_data::CloudPeriod, scene_data::kPeriods> &periods,
                             const scene_data::TransitionHours &hours, float hour);
@@ -97,6 +103,29 @@ struct HourTable
 HourTable BuildHourTable(const Hours &base, const WeatherDay *weather, bool sea, bool rain_allowed,
                          const std::function<const Hours *(const std::string &)> &rain_preset);
 
+// The rain of a game whose scripts give no weather rows of the day, as it falls now: its strength, the share of it
+// that is a storm, and the rain presets that light each (nullptr: none of that name, the caller reports it). The
+// rain's light lies over the place's hour by the strength, the storm's over that by its share.
+struct RainNow
+{
+    float rain = 0.0f, storm = 0.0f; // 0..1
+    const Hours *rain_light = nullptr, *storm_light = nullptr;
+};
+
+// The wetness where the rain is known only as it falls (RainNow): at least the rain's strength while it rains,
+// drying as WetnessAfter over the game's hours that passed (a skip of hours dries too), so a rain that thins out
+// leaves the place as wet as it made it.
+class RainWetness
+{
+  public:
+    // `rain` the state's rain now, `hour` the game's hour (0..24).
+    float Update(float rain, float hour);
+
+  private:
+    float level_ = 0.0f;
+    float hour_ = -1.0f; // the previous update's (< 0: none yet)
+};
+
 // Everything a frame's state comes from. The other pointers may be null when the game has no such data.
 // A game camera's ACES grade; none for a tone mapping the renderer does not know (scene_data reports its type).
 std::optional<CameraGrade> Grade(const scene_data::ToneMapping &camera);
@@ -108,8 +137,10 @@ struct Inputs
     const scene_data::ToneMapping *camera = nullptr; // the game's camera where the time of day does not grade
     const HourTable *table = nullptr;
     const WeatherDay *weather = nullptr;
+    const RainNow *rain_now = nullptr; // where `weather` is null
     float hour = 12.0f;
-    bool sky = true; // outdoors
+    float wind_speed = 0.0f; // turns generated cloud layers (WindCloudSpin)
+    bool sky = true;         // outdoors
     bool sea = false;
 };
 State Evaluate(const Inputs &in);

@@ -10,7 +10,8 @@ scene's units and `exposure` brings the scene to the display. The fixed-function
 
 ## From a game's data (`storm/environment/evaluate.hpp`)
 
-A game that ships `Resource/INI/time_of_day.json` (Caribbean Legend) is evaluated from its data:
+A game's `Resource/INI/time_of_day.json` (Caribbean Legend), or the engine's own for a game without one, is
+evaluated from its data:
 
 - **Periods.** Four periods (dawn, day, sunset, night) each give the direct light, the sky's day and night
   radiance, the fill, the ground bounce, the exposure and the camera's grade. Eight transition hours pair them
@@ -67,30 +68,28 @@ A game that ships `Resource/INI/time_of_day.json` (Caribbean Legend) is evaluate
   blend is the twilight's. Its rotation speeds turn the upper, base and rain layers (WEATHER adds up the turn). The
   layers' textures come from `texture_library.json`'s default cloud preset.
 
-## From the scripts' attributes (`storm/environment/legacy.hpp`)
+## A game without the data
 
-A game without the data («Каждому своё») sets its weather through the WEATHER entity's attributes and its sky through
-the sky entity's folders; `EvaluateLegacy` makes the same state of them:
+A game that ships no `time_of_day.json` («Каждому своё») takes the engine's own (`src/libs/weather/data`, compiled
+in, read by the same readers): a time of day that is not `enabled`, an atmosphere, place presets and rain presets.
+They are evaluated as above, with these differences, each following from the data:
 
-- **Sun and moon.** The hour's weather places its light (`Weather.Sun.HeightAngle`, `AzimuthAngle`, blended between
-  the hours by the scripts) and says whether it is the moon (the sun glow's `Moon`): that body stands there, the other
-  below the horizon; the sky's daylight follows the sun's elevation. The sun's and the moon's discs have the half
-  sizes of the sun glow's sprites at their distance.
-- **Colours.** The scripts' gamma-encoded sun, ambient and fog colours, squared; no fog when it is off. The sky
-  scatters Caribbean Legend's own radiances (the state's defaults), and its haze band is that game's:
-  8.65° high, fading over all of it, in the sky's colour 1.42° up. The scripts' fog stays off the sky.
-- **Clouds.** The sky folders, one per part of the day, say what each part's painted sky showed (`LegacySkyFolder`,
-  a table by folder: the cover of fair-weather clouds, rain clouds for the storms'); between two parts the cover
-  blends. The rain's drops add rain clouds (a full rain at 5000 drops); the sun's shadows fade as the rain clouds
-  close. The clouds look and are lit by Caribbean Legend's own periods (`EngineCloudPeriods`) at its
-  own transition hours, shown whole (the folders' cover is what showed); their fill is the scripts' ambient in its
-  units (a clear noon's is 1). The wind turns the layers (`WindCloudSpin`, `kWindCloudSpin` degrees a second per
-  metre a second of wind): the base layer's clouds on the right of the wind go with it, the upper layer turns half as
-  fast the other way, the rain layer one and a half times as fast as the base. A turn about the eye has no direction
-  of its own, so the wind's angle does not enter.
-- **Wetness.** The scripts give only the rain's drops now, not a day of hours: `LegacyWetness` keeps the wetness at
-  least the rain's strength while it rains and dries it as `WetnessAfter` over the game's hours that pass (WEATHER
-  keeps one across the places, which the scripts make it anew for).
+- **A time of day not enabled.** Its periods do not light the scene: the place's hours do, outdoors as indoors (the
+  sun's colour and intensity as the direct light, the fill times `kPresetFillIrradiance` as the ambient, the hour's
+  exposure, no camera grade), and the game's fixed-function materials apply (`legacy_materials`). The periods still
+  give the sky's radiances and the sun's and the moon's own light on their discs and the clouds; the sun and the moon
+  run on the same arc.
+- **No weather rows.** The place's hours give the generated clouds' cover (`cloud_cover`, the engine's presets' own
+  key). The scripts' rain (WEATHER reads the rain entity's drops) is a `RainNow`: its strength (a full rain at 5000
+  drops) lays the `rain` preset over the hour, the storm's share (from 6000 to 25000 drops) the `storm` preset over
+  that (at sea their `_sea` variants where present); the rain clouds follow the strength, and `RainWetness` keeps
+  the wetness from it.
+- **Place.** Without the scripts' WeatherPipeline the place is the sea where no location is loaded, and a weather the
+  scripts lock gives the hour it stands for or the preset of its name (WEATHER's `Lock.Hour`, `Lock.Look`).
+- **Generated clouds.** Where the atmosphere names no cloud files the sky generates its layers and the wind turns them
+  (`WindCloudSpin`, `kWindCloudSpin` degrees a second per metre a second of wind): the base layer's clouds on the right
+  of the wind go with it, the upper layer turns half as fast the other way, the rain layer one and a half times as
+  fast as the base. A turn about the eye has no direction of its own, so the wind's angle does not enter.
 
 `tests/scene_environment` checks the evaluation on data written there and, with `$STORM_GAME_DIR`, every preset of
 an installed game for every quarter hour.

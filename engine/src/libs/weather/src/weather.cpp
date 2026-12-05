@@ -49,12 +49,14 @@ bool WEATHER::Init()
 {
     SetDevice();
     SetBeginData();
-    data_ = storm::weather::GameEnvironment();
-    if (data_)
-        sky_ = core.CreateEntity("Sky");
-    storm::render::SetEffectsSunPenumbra(data_ && data_->sun_shadows
-                                             ? std::optional(data_->sun_shadows->WidestPenumbra())
-                                             : std::nullopt);
+    data_ = &storm::weather::GameEnvironment();
+    scripts_pipeline_ = core.GetScriptVariable("WeatherPipeline") != nullptr;
+    scripts_rows_ = core.GetScriptVariable("WeatherState") != nullptr;
+    sky_ = core.CreateEntity("Sky");
+    if (auto *sky = static_cast<SKY *>(core.GetEntityPointer(sky_)))
+        sky->Draw();
+    storm::render::SetEffectsSunPenumbra(data_->sun_shadows ? std::optional(data_->sun_shadows->WidestPenumbra())
+                                                            : std::nullopt);
     // Here, behind the location's loading screen: the sky makes its own layers for a game without cloud files.
     LoadClouds();
     return true;
@@ -83,10 +85,8 @@ uint32_t DateSeed()
 void WEATHER::LoadClouds()
 {
     const storm::scene_data::TexturedClouds *clouds =
-        data_ && data_->atmosphere && data_->atmosphere->textured_clouds && data_->atmosphere->textured_clouds->enabled
-            ? &*data_->atmosphere->textured_clouds
-            : nullptr;
-    if (!clouds || std::ranges::all_of(clouds->layer_files, [](const auto &files) { return files.empty(); }))
+        storm::environment::CloudFiles(data_->atmosphere ? &*data_->atmosphere : nullptr);
+    if (!clouds)
     {
         storm::render::SetSkyClouds({.seed = DateSeed()});
         return;
@@ -136,61 +136,15 @@ void WEATHER::Execute(uint32_t Delta_Time)
         }
         // updating date in scripts
     }
-    if (data_)
-    {
-        UpdateEnvironment();
-        RaiseHourEvents();
-        PlaceSky();
-    }
-    else
-    {
-        PushLegacyEnvironment();
-    }
+    UpdateEnvironment();
+    RaiseHourEvents();
+    PlaceSky();
 }
 
 void WEATHER::Flash(float seconds, storm::environment::LightningFlash::Source source)
 {
     // One or two pulses, at random, as Caribbean Legend flashes.
     flash_.Start(seconds, 1 + (std::rand() & 1), source);
-}
-
-// The scripts' attributes as the scene environment.
-void WEATHER::PushLegacyEnvironment()
-{
-    storm::environment::LegacyInputs in;
-    in.hour = fFloats[whf_time_counter];
-    in.light_elevation = light_elevation_;
-    in.light_azimuth = light_azimuth_;
-    // The sun glow knows whether the hour's light is the moon, and the sizes of its sun and moon sprites at their
-    // distance.
-    if (const auto *glow = core.GetEntityPointerSafe(core.GetEntityId("sunglow")); glow && glow->AttributesPointer)
-    {
-        ATTRIBUTES *a = glow->AttributesPointer;
-        in.moon = a->GetAttributeAsDword("Moon", 0) != 0;
-        if (ATTRIBUTES *g = a->FindAClass(a, "Glow"))
-            if (const float dist = g->GetAttributeAsFloat("Dist", 0.0f); dist > 0.0f)
-            {
-                in.sun_size = g->GetAttributeAsFloat("SunSize", 0.0f) / dist;
-                in.moon_size = g->GetAttributeAsFloat("MoonSize", 0.0f) / dist;
-            }
-    }
-    GetColor(whc_sun_color, &in.sun_color);
-    GetColor(whc_sun_ambient, &in.ambient);
-    GetColor(whc_fog_color, &in.fog_color);
-    in.fog = iLongs[whi_fog_enable] != 0;
-    in.fog_density = fFloats[whf_fog_density];
-    if (const auto rain_id = core.GetEntityId("rain"))
-        if (const auto *rain = static_cast<RAIN *>(core.GetEntityPointer(rain_id)))
-            in.rain_drops = static_cast<float>(rain->NumDrops());
-    if (const auto *sky = static_cast<const SKY *>(core.GetEntityPointerSafe(core.GetEntityId("sky"))))
-        in.sky = sky->Cover(in.hour).value_or(storm::environment::LegacySky{});
-    in.wind_angle = fFloats[whf_wind_angle];
-    in.wind_speed = fFloats[whf_wind_speed];
-    state_ = storm::environment::EvaluateLegacy(in);
-    // The scripts make WEATHER anew for every place: the drying goes on from the last place outdoors.
-    static storm::environment::LegacyWetness wetness;
-    state_.wetness = wetness.Update(state_.rain, in.hour);
-    ApplyEnvironment();
 }
 
 void WEATHER::CleanUP()
@@ -259,30 +213,7 @@ void WEATHER::GetVector(uint32_t dwCode, glm::vec3 *vOut)
 
 uint32_t WEATHER::AttributeChanged(ATTRIBUTES *pAttribute)
 {
-    auto *const pParent = pAttribute->GetParent(); // if (*pAttribute == "Hour")
-    if (*pParent == "fog")
-    {
-        if (*pAttribute == "Enable")
-        {
-            iLongs[whi_fog_enable] = pAttribute->GetAttributeAsDword();
-            return 0;
-        }
-        if (*pAttribute == "Start")
-        {
-            fFloats[whf_fog_start] = pAttribute->GetAttributeAsFloat();
-            return 0;
-        }
-        if (*pAttribute == "Density")
-        {
-            fFloats[whf_fog_density] = pAttribute->GetAttributeAsFloat();
-            return 0;
-        }
-        if (*pAttribute == "Color")
-        {
-            dwColors[whc_fog_color] = pAttribute->GetAttributeAsDword();
-            return 0;
-        }
-    }
+    auto *const pParent = pAttribute->GetParent();
     if (*pParent == "wind")
     {
         if (*pAttribute == "Angle")
@@ -296,29 +227,6 @@ uint32_t WEATHER::AttributeChanged(ATTRIBUTES *pAttribute)
             return 0;
         }
         return 0;
-    }
-    if (*pParent == "sun")
-    {
-        if (*pAttribute == "Color")
-        {
-            dwColors[whc_sun_color] = pAttribute->GetAttributeAsDword();
-            return 0;
-        }
-        if (*pAttribute == "Ambient")
-        {
-            dwColors[whc_sun_ambient] = pAttribute->GetAttributeAsDword();
-            return 0;
-        }
-        if (*pAttribute == "HeightAngle")
-        {
-            light_elevation_ = pAttribute->GetAttributeAsFloat();
-            return 0;
-        }
-        if (*pAttribute == "AzimuthAngle")
-        {
-            light_azimuth_ = pAttribute->GetAttributeAsFloat();
-            return 0;
-        }
     }
     if (*pParent == "time")
     {
@@ -347,10 +255,8 @@ uint32_t WEATHER::AttributeChanged(ATTRIBUTES *pAttribute)
     }
     if (*pAttribute == "isDone")
     {
-        if (data_)
-            UpdateEnvironment();
-        else
-            PushLegacyEnvironment();
+        ReadLock();
+        UpdateEnvironment();
     }
     return 0;
 }

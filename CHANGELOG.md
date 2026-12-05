@@ -58,6 +58,9 @@
 - «Каждому своё»: облака стали чётче и не повторяются, небо меняется день ото дня и с погодой (тот же день в
   сохранении — то же небо), над кучевыми облаками идёт второй, высокий слой, и слои с ветром плывут в разные стороны;
   на закате и ночью облака подсвечены небом и луной, а не чернеют на фоне зари.
+- «Каждому своё»: небо, солнце и луна живут той же системой, что и в Caribbean Legend: солнце и луна идут по
+  небу плавно, а не перескакивают раз в час, свет, туман и облака меняются от часа к часу без скачков, дождь и шторм
+  затеняют их постепенно; комнаты и пещеры освещены как раньше.
 
 **English**
 
@@ -116,6 +119,9 @@
   (the same day of a save, the same sky), a second, high layer lies over the cumulus, and the layers drift different
   ways with the wind; at dusk and by night the sky and the moon light the clouds instead of leaving them black against
   the afterglow.
+- To Each His Own: the sky, the sun and the moon run on the same system as in Caribbean Legend: the sun and the
+  moon cross the sky smoothly instead of jumping once an hour, the light, fog and clouds change from hour to hour
+  without a jump, and rain and storms darken them gradually; rooms and caves are lit as before.
 
 ## 1.0.0-alpha.2 — 2026-12-01
 

@@ -1,8 +1,7 @@
-// The scene environment's evaluation (src/libs/scene_environment) on data written here; "[corpus]": every lighting
-// and rain preset of the installed game in $STORM_GAME_DIR evaluated for every hour (not run without a game that has
-// a time of day).
+// The scene environment's evaluation (src/libs/scene_environment) on data written here and on the engine's own data
+// (src/libs/weather/data); "[corpus]": every lighting and rain preset of the installed game in $STORM_GAME_DIR
+// evaluated for every hour (not run without a game that has a time of day).
 #include "storm/environment/evaluate.hpp"
-#include "storm/environment/legacy.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -341,16 +340,17 @@ TEST_CASE("a frame's state")
 
 TEST_CASE("the clouds' look of the hour")
 {
+    constexpr scene_data::TransitionHours kHours{5.0f, 6.0f, 7.0f, 9.0f, 17.0f, 18.0f, 19.0f, 20.0f};
     // Caribbean Legend's own periods by its own transition hours (5, 6, 7, 9, 17, 18, 19, 20).
     const auto &periods = EngineCloudPeriods();
-    const CloudLook noon = EvaluateCloudLook(periods, kEngineTransitionHours, 12.0f);
+    const CloudLook noon = EvaluateCloudLook(periods, kHours, 12.0f);
     CHECK((noon.intensity == Approx(2.09f) && noon.opacity == Approx(0.28f) && noon.twilight == 0.0f));
-    const CloudLook dusk = EvaluateCloudLook(periods, kEngineTransitionHours, 18.5f);
+    const CloudLook dusk = EvaluateCloudLook(periods, kHours, 18.5f);
     CHECK((dusk.opacity == Approx(0.95f) && dusk.twilight == 1.0f));
     // Half way from the sunset to the night (smoothstep of 0.5): the twilight's share halves, the opacity rises to 1.
-    const CloudLook late = EvaluateCloudLook(periods, kEngineTransitionHours, 19.5f);
+    const CloudLook late = EvaluateCloudLook(periods, kHours, 19.5f);
     CHECK((late.twilight == Approx(0.5f) && late.opacity == Approx(0.975f) && late.ambient_intensity == Approx(0.54f)));
-    const CloudLook night = EvaluateCloudLook(periods, kEngineTransitionHours, 2.0f);
+    const CloudLook night = EvaluateCloudLook(periods, kHours, 2.0f);
     CHECK((night.intensity == Approx(0.35f) && night.twilight == 0.0f));
     // A game's periods come from its data, the layers' speeds in degrees per second.
     scene_data::TimeOfDay tod = Day();
@@ -360,6 +360,9 @@ TEST_CASE("the clouds' look of the hour")
     clouds.periods = periods;
     clouds.periods[scene_data::kDay].opacity = 0.5f;
     clouds.rotation_speeds = {0.1f, 0.3f, 1.0f};
+    clouds.layer_files[2] = {"rain.bmsky"};
+    // The weather reads the layers' file names through it: the atmosphere's own, not a copy.
+    CHECK(CloudFiles(&atmosphere) == &clouds);
     Inputs in{tod};
     in.atmosphere = &atmosphere;
     in.hour = 13.0f;
@@ -474,7 +477,7 @@ TEST_CASE("wetness over the hours")
     CHECK(wet(20.0f) == 0.0f);
 
     // A game without hours: the rain thins out, the place stays as wet as it made it, then dries by the game's hours.
-    LegacyWetness legacy;
+    RainWetness legacy;
     CHECK(legacy.Update(0.8f, 22.0f) == Approx(0.8f));
     CHECK(legacy.Update(0.1f, 22.1f) == Approx(0.8f - 0.1f / 3.0f));
     CHECK(legacy.Update(0.0f, 23.0f) == Approx(0.8f - 1.0f / 3.0f));
@@ -579,75 +582,117 @@ TEST_CASE("every preset of an installed game for every hour", "[.corpus]")
     std::printf("%zu place presets, %zu rain presets, %d states\n", places.size(), rain.size(), states);
 }
 
-TEST_CASE("the scripts' attribute weather")
+TEST_CASE("a time of day that is not enabled: the place's hours light the scene")
 {
-    LegacyInputs in;
-    in.sun_color = {0.5f, 0.6f, 0.8f};
-    in.ambient = {0.2f, 0.2f, 0.4f};
-    in.fog_color = {0.5f, 0.5f, 0.5f};
-    in.fog = true;
-    in.fog_density = 0.002f;
+    scene_data::TimeOfDay tod = Day();
+    tod.enabled = false;
+    HourTable table;
+    table.hours = Flat(0.5f);
+    for (auto &hour : table.hours)
+        hour.cloud_cover = 0.3f;
+    table.hours[13].cloud_cover = 0.7f;
+    Inputs in{tod};
+    in.table = &table;
+    in.hour = 12.5f;
+    const State noon = Evaluate(in);
+    CHECK((noon.light_color == glm::vec3(0.5f) && SurfaceLight(noon) == noon.light_color));
+    CHECK(noon.ambient.r == Approx(0.5f * 0.154f));
+    CHECK((noon.legacy_materials && noon.exposure == 1.0f && !noon.grade && noon.sky_fill == glm::vec3(0.0f)));
+    // The sky is the periods': the sun's own light on its disc and the clouds, on the one arc.
+    CHECK((noon.sun_light == glm::vec3(3.0f) && noon.moon_light == glm::vec3(0.0f) && noon.sun_dir.y > 0.5f));
+    CHECK((noon.light_is_sun && noon.sun_size > 0.0f && noon.sky_day == glm::vec3(1.0f)));
+    CHECK(noon.clouds == Approx(0.5f)); // the hours' cover, between 12 and 13
+    in.hour = 0.5f;
+    const State night = Evaluate(in);
+    CHECK((night.moon_dir.y > 0.0f && !night.light_is_sun && night.light_dir == night.moon_dir));
+    CHECK((night.light_color == glm::vec3(0.5f) && night.sun_light == glm::vec3(0.0f) && night.moon_light.b > 0.0f));
 
-    // The hour's light where the weather puts it: elevation 0.25, azimuth pi/2 (x 0, z -cos).
-    in.light_elevation = 0.25f;
-    in.light_azimuth = glm::pi<float>() / 2.0f;
-    const State evening = EvaluateLegacy(in);
-    CHECK(evening.sun_dir.y == Approx(std::sin(0.25f)));
-    CHECK(evening.sun_dir.z == Approx(-std::cos(0.25f)));
-    CHECK(evening.sun_dir.x == Approx(0.0f).margin(1e-5));
-    CHECK((evening.light_is_sun && evening.light_dir == evening.sun_dir && evening.moon_dir.y < 0.0f));
-    CHECK(evening.light_color.g == Approx(0.36f)); // gamma 2 to linear
-    CHECK(SurfaceLight(evening) == evening.light_color);
-    CHECK(evening.ambient.b == Approx(0.16f));
-    CHECK(evening.fog_density == 0.002f);
-    CHECK(evening.twilight == 1.0f);
-    CHECK((evening.sun_light.x == Approx(evening.light_color.x / 0.74f) && evening.moon_light == glm::vec3(0.0f)));
-
-    in.light_elevation = -1.0f; // a weather whose light is under the horizon: night, nothing casts
-    CHECK((!EvaluateLegacy(in).light_is_sun && EvaluateLegacy(in).twilight == 0.0f));
-
-    in.light_elevation = 0.3f; // a night's weather: its light is the moon, of the sprite's size; the sun is down
-    in.moon = true;
-    in.sun_size = 0.05f;
-    in.moon_size = 0.03f;
-    const State night = EvaluateLegacy(in);
-    CHECK(night.moon_dir.y == Approx(std::sin(0.3f)));
-    CHECK((!night.light_is_sun && night.light_dir == night.moon_dir && night.moon_size == 0.03f &&
-           night.sun_size == 0.05f && night.moon_light.z == Approx(night.light_color.z / 0.74f) &&
-           night.sun_light == glm::vec3(0.0f)));
-    CHECK(night.sun_dir.y < 0.0f);
-    CHECK(night.twilight == 0.0f);
-    CHECK((evening.light_shadows && !night.light_shadows)); // the scripts' moon casts none
-    in.moon = false;
-    in.light_elevation = 0.25f;
-
-    // The periods by the hour and the engine's transition hours: what per-period data (the sea's look) blends with.
+    // A rain as it falls lays its preset over the hour by its strength, a storm's over that by its share.
+    Hours rain = Flat(0.1f), storm = Flat(0.02f);
+    for (auto &hour : rain)
+    {
+        hour.shadow_ao = 0.0f;
+        hour.fog = scene_data::Fog{{0.2f, 0.2f, 0.2f}, 0.4f};
+    }
+    RainNow falling{0.5f, 0.0f, &rain, &storm};
+    in.rain_now = &falling;
     in.hour = 12.0f;
-    CHECK(EvaluateLegacy(in).periods == std::array<float, 4>{0.0f, 1.0f, 0.0f, 0.0f});
-    in.hour = 1.0f;
-    CHECK(EvaluateLegacy(in).periods == std::array<float, 4>{0.0f, 0.0f, 0.0f, 1.0f});
-    in.hour = 17.5f;
-    const std::array<float, 4> dusk = EvaluateLegacy(in).periods;
+    const State showers = Evaluate(in);
+    CHECK((showers.light_color.r == Approx(0.3f) && showers.shadow_strength == Approx(0.5f)));
+    CHECK((showers.rain == 0.5f && showers.rain_clouds == 0.5f && showers.overcast == 0.5f));
+    CHECK(showers.fog_density == Approx(0.2f * 0.01f));
+    falling = {1.0f, 1.0f, &rain, &storm};
+    const State gale = Evaluate(in);
+    CHECK((gale.light_color.r == Approx(0.02f) && gale.rain_clouds == 1.0f && gale.DiscShown() == 0.0f));
+    falling = {1.0f, 0.0f, nullptr, nullptr}; // no preset of that name: the place's light, the rain still falls
+    CHECK((Evaluate(in).light_color.r == Approx(0.5f) && Evaluate(in).rain == 1.0f));
+}
+
+TEST_CASE("the engine's own environment data")
+{
+    namespace fs = std::filesystem;
+    const fs::path root = STORM_ENGINE_ENVIRONMENT;
+    const auto read = [](const fs::path &file) {
+        std::ifstream in(file, std::ios::binary);
+        std::stringstream text;
+        text << in.rdbuf();
+        return text.str();
+    };
+    scene_data::Report report;
+    const scene_data::TimeOfDay tod = scene_data::ParseTimeOfDay(read(root / "ini/time_of_day.json"), report);
+    const scene_data::Atmosphere atmosphere = scene_data::ParseAtmosphere(read(root / "ini/atmosphere.json"), report);
+    for (const std::string &error : report.errors)
+        UNSCOPED_INFO(error);
+    CHECK(report.errors.empty());
+    CHECK(report.unknown_keys.empty());
+    CHECK(!tod.enabled);             // the places' hours light the scene
+    CHECK(!CloudFiles(&atmosphere)); // the sky generates its layers
+    // The periods by the hour and the data's transition hours: what per-period data (the sea's look) blends with.
+    CHECK(PeriodShares(tod.transition_hours, 12.0f) == std::array<float, 4>{0.0f, 1.0f, 0.0f, 0.0f});
+    CHECK(PeriodShares(tod.transition_hours, 1.0f) == std::array<float, 4>{0.0f, 0.0f, 0.0f, 1.0f});
+    const std::array<float, 4> dusk = PeriodShares(tod.transition_hours, 17.5f);
     CHECK((dusk[1] > 0.0f && dusk[2] > 0.0f && dusk[1] + dusk[2] == Approx(1.0f)));
-    in.hour = 12.0f;
-
-    // Clouds: the folders' cover; the rain's drops raise the rain clouds; a storm's folder is overcast.
-    in.sky = *LegacySkyFolder("weather\\skies\\16\\");
-    in.rain_drops = 2500.0f;
-    const State showers = EvaluateLegacy(in);
-    CHECK((showers.clouds == Approx(0.65f) && showers.rain == Approx(0.5f) && showers.rain_clouds == Approx(0.5f)));
-    in.sky = *LegacySkyFolder("WEATHER/SKIES/Storm02");
-    const State storm = EvaluateLegacy(in);
-    CHECK((storm.rain_clouds == 1.0f && storm.overcast == 1.0f && storm.shadow_strength == 0.0f));
-    CHECK(showers.shadow_strength == Approx(0.5f));
-    CHECK(LegacySkyFolder("weather\\skies\\12\\")->clouds < LegacySkyFolder("weather\\skies\\18\\")->clouds);
-    CHECK(!LegacySkyFolder("weather\\skies\\Twilight1\\"));
-
-    // The haze band is Caribbean Legend's, in the sky's colour, with or without the scripts' fog.
-    CHECK((evening.haze == 1.0f && evening.haze_from_sky && evening.haze_color == glm::vec3(1.0f) &&
-           evening.haze_height == Approx(0.150398f) && evening.haze_sample == Approx(0.0247837f)));
-    in.fog = false;
-    CHECK((EvaluateLegacy(in).fog_density == 0.0f && EvaluateLegacy(in).haze == 1.0f));
+    std::map<std::string, Hours> places, rain;
+    for (const char *folder : {"lighting", "weather"})
+        for (const auto &entry : fs::directory_iterator(root / folder))
+        {
+            scene_data::Report preset_report;
+            const scene_data::LightingPreset preset =
+                scene_data::ParseLightingPreset(read(entry.path()), preset_report);
+            INFO(entry.path().string());
+            CHECK(preset_report.errors.empty());
+            CHECK(preset_report.unknown_keys.empty());
+            const std::optional<Hours> hours = CompleteHours(preset);
+            REQUIRE(hours);
+            for (const auto &hour : preset.hours)
+                CHECK((hour && (preset.weather_type == "rain" || hour->cloud_cover)));
+            (preset.weather_type == "rain" ? rain[entry.path().stem().string()] : places[preset.preset_name]) = *hours;
+        }
+    for (const char *name : {"BasePresets", "Sea", "Underwater"})
+        CHECK(places.contains(name));
+    for (const char *name : {"rain", "storm"})
+        CHECK(rain.contains(name));
+    // Every quarter hour of every place, outdoors, at sea and in a storm, gives a finite light.
+    for (const auto &[name, hours] : places)
+    {
+        HourTable table;
+        table.hours = hours;
+        for (const bool sea : {false, true})
+            for (int q = 0; q < 96; ++q)
+            {
+                const RainNow falling{1.0f, q % 2 ? 1.0f : 0.0f, &rain.at("rain"), &rain.at("storm")};
+                Inputs in{tod};
+                in.atmosphere = &atmosphere;
+                in.table = &table;
+                in.rain_now = q % 3 ? &falling : nullptr;
+                in.hour = float(q) / 4.0f;
+                in.sea = sea;
+                const State s = Evaluate(in);
+                INFO(name << " " << in.hour);
+                CHECK((Finite(s.light_color) && Finite(s.ambient) && Finite(s.fog_color) && Finite(s.sun_light)));
+                CHECK((s.ambient.r > 0.0f && s.exposure > 0.0f && s.clouds >= 0.0f && s.clouds <= 1.0f));
+            }
+    }
 }
 
 TEST_CASE("the wind's gusts come only while it rains")
@@ -663,15 +708,21 @@ TEST_CASE("the wind's gusts come only while it rains")
     for (int i = 0; i < 400; ++i)
         last = gusts.Advance(0.1f, false);
     CHECK(last == 1.0f);
-    // A legacy weather's angle: the direction every engine part reads, (sin a, cos a).
-    LegacyInputs in;
-    in.wind_angle = glm::half_pi<float>();
-    CHECK(EvaluateLegacy(in).wind_dir.x == Approx(1.0f));
-    // Without rotation speeds in its data the layers turn by the wind: the base and upper layers opposite ways, the
-    // faster the stronger it blows.
+    // Where the sky generates its layers the wind turns them: the base and upper layers opposite ways, the rain layer
+    // with the base, the faster the stronger it blows; a game's cloud files turn by its rotation speeds.
+    const scene_data::TimeOfDay tod = Day();
+    Inputs in{tod};
     in.wind_speed = 10.0f;
-    const State windy = EvaluateLegacy(in);
-    CHECK((windy.cloud_spin[1] < 0.0f && windy.cloud_spin[0] > 0.0f));
+    const State windy = Evaluate(in);
+    CHECK((windy.cloud_spin[1] < 0.0f && windy.cloud_spin[0] > 0.0f && windy.cloud_spin[2] < windy.cloud_spin[1]));
     in.wind_speed = 5.0f;
-    CHECK(EvaluateLegacy(in).cloud_spin[1] == Approx(0.5f * windy.cloud_spin[1]));
+    CHECK(Evaluate(in).cloud_spin[1] == Approx(0.5f * windy.cloud_spin[1]));
+    scene_data::Atmosphere atmosphere;
+    atmosphere.textured_clouds.emplace();
+    atmosphere.textured_clouds->enabled = true;
+    atmosphere.textured_clouds->rotation_speeds = {0.1f, 0.3f, 1.0f};
+    in.atmosphere = &atmosphere;
+    CHECK(Evaluate(in).cloud_spin[1] < 0.0f); // no files: still the wind's
+    atmosphere.textured_clouds->layer_files[1] = {"cumulus.bmsky"};
+    CHECK(Evaluate(in).cloud_spin[1] == Approx(0.3f * kCloudSpinPerSpeed));
 }

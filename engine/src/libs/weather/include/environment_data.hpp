@@ -1,5 +1,5 @@
-// The game's environment data (scene_environment's README): the time of day, the atmosphere and the lighting and rain
-// presets, read once per process.
+// The environment data (scene_environment's README): the time of day, the atmosphere and the lighting and rain presets
+// of the game, or the engine's own for a game without them, read once per process.
 #pragma once
 
 #include "storm/environment/point_lights.hpp"
@@ -41,8 +41,7 @@ struct EnvironmentData
     const environment::Hours *Rain(std::string_view name) const;
 };
 
-// The game's data; nullptr when it has no resource\ini\time_of_day.json: then its scripts set the weather through
-// the WEATHER entity's attributes.
-const EnvironmentData *GameEnvironment();
+// The game's data, or the engine's own (data/) for a game without resource\ini\time_of_day.json.
+const EnvironmentData &GameEnvironment();
 
 } // namespace storm::weather

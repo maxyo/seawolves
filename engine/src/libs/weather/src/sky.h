@@ -1,17 +1,10 @@
 #pragma once
 
 #include "entity.h"
-#include "storm/environment/legacy.hpp"
 
-#include <optional>
-#include <set>
-#include <string>
-#include <vector>
-
-// The sky: drawn by the renderer (storm/render/effects.hpp DrawSky) in the layers it is placed in and in the sea's
-// reflection. The scripts of «Каждому своё» create it and give it their weather's sky folders (Dir.d<i>, one per
-// part of the day, and Dir = the hour): what the folders show is the clouds' cover (environment::LegacySkyFolder).
-// WEATHER creates one when the environment comes from the game's data.
+// The sky: drawn by the renderer (storm/render/effects.hpp DrawSky) in the layers WEATHER places it in and in the sea's
+// reflection. WEATHER creates the one that draws (Draw); a sky the scripts create themselves («Каждому своё» makes one
+// and gives it its painted skies' folders) stands in their layers and draws nothing, so the sky is drawn once.
 class SKY : public Entity
 {
   public:
@@ -19,14 +12,15 @@ class SKY : public Entity
     {
         return true;
     }
-    uint32_t AttributeChanged(ATTRIBUTES *attribute) override;
     uint64_t ProcessMessage(MESSAGE &message) override;
     void ProcessStage(Stage stage, uint32_t delta) override;
 
-    // The folders' cover at `hour`, between the two folders around it; nullopt without folders.
-    std::optional<storm::environment::LegacySky> Cover(float hour) const;
+    // This sky is WEATHER's: it draws.
+    void Draw()
+    {
+        draws_ = true;
+    }
 
   private:
-    std::vector<storm::environment::LegacySky> folders_; // the day in equal parts, from midnight
-    std::set<std::string> reported_;
+    bool draws_ = false;
 };

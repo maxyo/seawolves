@@ -21,7 +21,7 @@ SAMPLERCUBE(s_fxCloudRainB, 8);
 // [0] xyz towards the sun, w the sky's daylight (1 day .. 0 night)
 // [1] xyz towards the moon, w the scene's exposure
 // [2] rgb the day sky's radiance, w the stars' density (0..1: the share of cells without a star)
-// [3] rgb the night sky's radiance, w 1 = the sun and moon run through the day (fx::WeatherInput::celestial_cycle)
+// [3] rgb the night sky's radiance, w unused
 // [4] rgb the sun's light (linear), w its disc's half size (tangent of the angle; 0: no disc)
 // [5] rgb the moon's light, w its disc's half size
 // [6] haze: x opacity at the horizon, y 1 / the sine of its height, z 1 / its edge's fade
@@ -102,7 +102,7 @@ float fxHazeLobe(float mu, float height)
     return (0.512 + 0.1 * height) * (1.0 - g * g) * pow(1.0 + g * g - 2.0 * g * mu, -1.5);
 }
 
-// An elevation below 0.03 eased onto the horizon (a smooth maximum with 0): the sun of a celestial cycle keeps
+// An elevation below 0.03 eased onto the horizon (a smooth maximum with 0): the sun keeps
 // lighting the upper air for a while after it has set.
 float fxGrazingElevation(float y)
 {
@@ -133,20 +133,7 @@ float fxMax3(vec3 v)
     return max(v.r, max(v.g, v.b));
 }
 
-// A low sun without a celestial cycle: the horizon glows in its light reddened by the long way along it (the
-// extinction twice over), most on its side; the far side sinks towards the night's sky.
-vec3 fxLowSunGlow(vec3 sky, vec3 night, vec3 dir, vec3 sun, vec3 reddened)
-{
-    float low = fxLowLight(sun.y, 0.35);
-    if (low <= 0.0)
-        return sky;
-    float facing = 0.5 + 0.5 * fxBearingCos(dir, sun);
-    vec3 dimmed = mix(sky, night, 0.8 * low * (1.0 - facing));
-    float glow = 0.92 * low * exp(-3.0 * max(dir.y, 0.0)) * (0.1 + 0.9 * facing);
-    return mix(dimmed, fxMax3(dimmed) * reddened * reddened, glow);
-}
-
-// Evening and dawn with a celestial cycle: under a sun below 25 degrees the sky is graded towards the colours of a
+// Evening and dawn: under a sun below 25 degrees the sky is graded towards the colours of a
 // clear twilight: the reddened sunlight low on the sun's side, the molecules' blue overhead and, low on the far side,
 // a rose band of the two (the anti-twilight arch over the Earth's shadow). From just above the horizon to 12 degrees
 // under it the upper air keeps an afterglow.
@@ -169,9 +156,8 @@ vec3 fxEveningSky(vec3 sky, vec3 dir, vec3 sun, vec3 reddened)
 // w: the extinction towards the light (red), which dims the moon's halo.
 vec4 fxAtmosphere(vec3 dir, vec3 light, bool bySun)
 {
-    bool cycle = bySun && u_fxSky[3].w > 0.5;
     vec3 columns = fxAirColumns(dir.y);
-    vec3 towardsLight = fxExtinction(fxAirColumns(cycle ? fxGrazingElevation(light.y) : light.y));
+    vec3 towardsLight = fxExtinction(fxAirColumns(bySun ? fxGrazingElevation(light.y) : light.y));
     vec3 passed = fxPassedShare(fxExtinction(columns), towardsLight) * (0.6 + 0.3 * light.y);
     float mu = max(dot(dir, light), 0.0);
     vec3 molecules = FX_MOLECULE_SCATTER * (columns.x * (1.12 + 0.4 * mu * mu));
@@ -181,9 +167,9 @@ vec4 fxAtmosphere(vec3 dir, vec3 light, bool bySun)
         return vec4(night, towardsLight.x);
     vec3 reddened = fxReddening(towardsLight);
     // A setting sun's forward glare in the haze dims and reddens with its light.
-    vec3 hazeTint = cycle ? mix(vec3_splat(0.82), 0.3 * reddened, fxLowLight(light.y, 0.3)) : vec3_splat(1.0);
+    vec3 hazeTint = mix(vec3_splat(0.82), 0.3 * reddened, fxLowLight(light.y, 0.3));
     vec3 sky = clamp(u_fxSky[2].rgb * (molecules + haze * hazeTint) * passed, 0.0, 100.5);
-    sky = cycle ? fxEveningSky(sky, dir, light, reddened) : fxLowSunGlow(sky, night, dir, light, reddened);
+    sky = fxEveningSky(sky, dir, light, reddened);
     return vec4(sky, towardsLight.x);
 }
 
@@ -412,10 +398,10 @@ vec4 fxCloudShade(vec3 plusAxes, vec3 minusAxes, float opacity, float ambient, v
         light += moonGlow * (fxBodyResponse(plusAxes, minusAxes, brightest, opacity, toMoon, u_fxSky[1].xyz, view,
                                              u_fxSky[14].yw, 0.0) *
                               edges * max(u_fxSky[18].w, 0.0));
-    if (u_fxSky[10].z > 0.0 && u_fxSky[3].w > 0.5)
+    if (u_fxSky[10].z > 0.0)
         light *= fxCloudTopsTint(plusAxes, minusAxes, view, eveningShare);
     light *= max(u_fxSky[13].x, 0.0);
-    // Under the older terms, while the sun is low (as the sky's low-sun glow, fxLowSunGlow) and by night a cloud passes
+    // On generated layers, while the sun is low and by night a cloud passes
     // on at least a share of the sky's light about it, by its opacity and, for half of it, its ambient response:
     // against an evening sky it takes the sky's colour, darker where it is dense, never a black cut-out.
     float twilight = max(max(eveningShare, 1.0 - clamp(u_fxSky[0].w, 0.0, 1.0)), fxLowLight(sun.y, 0.35));
