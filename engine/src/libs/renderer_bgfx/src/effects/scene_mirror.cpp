@@ -87,8 +87,7 @@ bool SceneMirror::make_target(uint16_t width, uint16_t height)
     {
         colour_ = bgfx::createTexture2D(width, height, false, 1, bgfx::TextureFormat::RGBA8,
                                         BGFX_TEXTURE_RT | BGFX_SAMPLER_UVW_CLAMP);
-        depth_ = bgfx::createTexture2D(width, height, false, 1, bgfx::TextureFormat::D24S8,
-                                       BGFX_TEXTURE_RT_WRITE_ONLY);
+        depth_ = bgfx::createTexture2D(width, height, false, 1, bgfx::TextureFormat::D24S8, BGFX_TEXTURE_RT_WRITE_ONLY);
         const bgfx::TextureHandle attachments[] = {colour_, depth_};
         if (bgfx::isValid(colour_) && bgfx::isValid(depth_))
             target_ = bgfx::createFrameBuffer(2, attachments, false);
