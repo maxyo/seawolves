@@ -338,10 +338,12 @@ struct Cumulus
     Plane masses, warp_x, warp_z, second;
 
     // The cumulus' height profile at `h` (0 base .. 1 the highest top): a sharp rise over the base (flat bases) and a
-    // fall towards the top, so a cut keeps rounded tops that rise the higher the denser the shape below them.
+    // steady fall to the top, so a cut at `c` keeps a cloud up to 1 - c / shape: its top rises with the shape as
+    // rounded as the shape is. A profile flat over the base puts most of a cloud's top at one height with walls at
+    // its rim: far off, rows of flat-topped blocks.
     static float Gradient(float h)
     {
-        return glm::smoothstep(0.0f, 0.05f, h) * std::max(1.0f - h * h, 0.0f);
+        return glm::smoothstep(0.0f, 0.05f, h) * std::max(1.0f - h, 0.0f);
     }
     // At `p` (x, height over the base, z; metres), filtered to `footprint` metres. Where it cannot pass `above` (0 or
     // more) it is some value no higher: the erosion only takes away.
@@ -647,16 +649,18 @@ Layer MakeUpper(ParallelFor &workers, const Pattern &pattern, glm::vec2 shift)
 // The cumulus' alpha and light are worked out on a cube of half the faces' size: they change slowly across the sky.
 constexpr int kCumulusLightSize = kBaseCloudSize / 2;
 
-// Along the view ray from the base to the highest top, in steps no finer than the width of a texel of `step_angle`
-// there, the volumes filtered to a texel of `angle`.
+// Along the view ray from the base to the highest top, in steps (`visit`'s third argument, metres) no finer than the
+// width of a texel of `step_angle` there, the volumes filtered to a texel of `angle`.
 template <typename Visit> void ViewRay(glm::vec3 v, float step_angle, float angle, Visit &&visit)
 {
     const float near = kCloudBase / v.y, far = near + std::min(kCloudDepth / v.y, 40000.0f);
-    for (float s = near; s <= far; s += std::max(80.0f, 0.5f * s * step_angle))
+    for (float s = near; s <= far;)
     {
+        const float step = std::max(80.0f, 0.5f * s * step_angle);
         const glm::vec3 p = v * s - glm::vec3(0.0f, kCloudBase, 0.0f);
-        if (!visit(p, std::max(s * angle, 40.0f)))
+        if (!visit(p, std::max(s * angle, 40.0f), step))
             break;
+        s += step;
     }
 }
 
@@ -670,7 +674,7 @@ float CumulusAlpha(const Cumulus &clouds, glm::vec3 raw, int n, int fine)
         return 0.0f;
     const float angle = 2.0f / float(n) / std::sqrt(glm::dot(raw, raw));
     float densest = 0.0f;
-    ViewRay(v, angle, angle * float(n) / float(fine), [&](glm::vec3 p, float footprint) {
+    ViewRay(v, angle, angle * float(n) / float(fine), [&](glm::vec3 p, float footprint, float) {
         // Higher up nothing denser can be met.
         if (Cumulus::Gradient(p.y / kCloudDepth) < densest)
             return false;
@@ -680,8 +684,12 @@ float CumulusAlpha(const Cumulus &clouds, glm::vec3 raw, int n, int fine)
     return densest;
 }
 
-// Where the eye meets the cloud the `cut` keeps (or, for a cloud only a larger cover keeps, nearly its densest), the
-// light from each axis through it by Beer's law, the density above the cut being the extinction (Schneider 2015).
+// The light from each axis as the eye sees it along `raw`: at the points its view ray passes through the cloud the
+// `cut` keeps (or, for a cloud only a larger cover keeps, nearly its densest), each weighted by the share of the view
+// it takes (the transmittance before it times its opacity): near the horizon neighbouring texels' rays meet clouds
+// kilometres apart, and the light of the one point where each first passes the cut would jump from texel to texel.
+// The light through the cloud by the scattering octaves, the density above the cut being the extinction (Schneider
+// 2015).
 void CumulusLight(const Cumulus &clouds, glm::vec3 raw, int size, float cut, Texel &out)
 {
     const glm::vec3 v = glm::normalize(raw);
@@ -689,41 +697,42 @@ void CumulusLight(const Cumulus &clouds, glm::vec3 raw, int size, float cut, Tex
         return;
     const float angle = 2.0f / float(size) / std::sqrt(glm::dot(raw, raw));
     const float seen_cut = std::min(cut, out.alpha - 0.02f);
-    glm::vec3 at{0.0f};
-    float footprint = 40.0f;
-    int steps = 0;
-    bool met = false, outside = false; // the eye has met the cloud; a step outside it came before
-    glm::vec3 before{0.0f};
-    ViewRay(v, angle, angle, [&](glm::vec3 p, float f) {
-        outside = steps++ > 0;
-        before = at;
-        at = p;
-        footprint = f;
-        met = clouds.Density(p, f) >= seen_cut;
-        return !met;
-    });
-    // Between the last step outside and the first inside, so the light does not step with the view ray's steps.
-    for (int i = 0; met && outside && i < 6; ++i)
-    {
-        const glm::vec3 mid = 0.5f * (before + at);
-        (clouds.Density(mid, footprint) >= seen_cut ? at : before) = mid;
-    }
-    constexpr int kLightSteps = 8;
-    constexpr float kLightStep = 90.0f;         // metres
     constexpr float kExtinction = 1.0f / 40.0f; // per metre at a density one above the cut
-    for (size_t k = 0; k < kAxes.size(); ++k)
-    {
-        float depth = 0.0f;
-        for (int i = 1; i <= kLightSteps; ++i)
+    constexpr int kLightSteps = 6;
+    constexpr float kLightStep = 120.0f; // metres
+    // The view is taken as fully covered below this transmittance; a faint cloud is lit from at most kSeenPoints
+    // points along the ray (each costs 6 * kLightSteps lookups of the density).
+    constexpr float kSeenThrough = 0.05f;
+    constexpr int kSeenPoints = 6;
+    Response sum{};
+    float weight = 0.0f, through = 1.0f;
+    int points = 0;
+    ViewRay(v, angle, angle, [&](glm::vec3 p, float footprint, float step) {
+        const float above = clouds.Density(p, footprint) - seen_cut;
+        if (above <= 0.0f)
+            return true;
+        const float opacity = 1.0f - std::exp(-kExtinction * above / (1.0f - seen_cut) * step);
+        const float w = through * opacity;
+        through -= w;
+        weight += w;
+        for (size_t k = 0; k < kAxes.size(); ++k)
         {
-            const glm::vec3 p = at + kAxes[k] * (kLightStep * (float(i) - 0.5f));
-            if (p.y < 0.0f || p.y > kCloudDepth)
-                break;
-            depth += std::max(clouds.Density(p, footprint) - cut, 0.0f) / (1.0f - cut) * kLightStep;
+            float depth = 0.0f;
+            for (int i = 1; i <= kLightSteps; ++i)
+            {
+                const glm::vec3 q = p + kAxes[k] * (kLightStep * (float(i) - 0.5f));
+                if (q.y < 0.0f || q.y > kCloudDepth)
+                    break;
+                depth += std::max(clouds.Density(q, footprint) - cut, 0.0f) / (1.0f - cut) * kLightStep;
+            }
+            // A cumulus' shaded side and base take the sun's light scattered through it, not only what passes
+            // straight.
+            sum[k] += w * Scattered(kExtinction * depth);
         }
-        // A cumulus' shaded side and base take the sun's light scattered through it, not only what passes straight.
-        out.response[k] = Scattered(kExtinction * depth);
-    }
+        return through > kSeenThrough && ++points < kSeenPoints;
+    });
+    for (size_t k = 0; k < kAxes.size(); ++k)
+        out.response[k] = weight > 0.0f ? sum[k] / weight : 1.0f;
 }
 
 // The alpha at or above which the share `cover` of the weighted texels lies, for each step of the cover.
