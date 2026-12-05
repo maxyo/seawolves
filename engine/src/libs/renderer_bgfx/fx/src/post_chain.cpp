@@ -553,6 +553,8 @@ bool PostChain::SubmitShafts(const Settings &settings, const Frame &frame, bgfx:
     bgfx::setUniform(u_shafts_, shafts);
     bgfx::setUniform(u_shaft_blur_, blur);
     bgfx::setUniform(u_shaft_depth_, depth);
+    bgfx::setUniform(u_shaft_light_, light);
+    bgfx::setUniform(u_shaft_view_, unproject);
     bgfx::setTexture(0, s_scene_, bgfx::getTexture(shaft_mask_.fb), kClampLinear);
     bgfx::setTexture(1, s_scene_depth_, frame.scene_depth, kClampPoint);
     SubmitScreenTriangle(view++, Program(kShaftBlur), kWriteColor);
