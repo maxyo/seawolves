@@ -4,6 +4,8 @@
 
 **Русский**
 
+- «Каждому своё»: луна на небе снова размера, который задают скрипты игры, а не втрое больше; дальние острова
+  растворяются в дымке у горизонта цвета нарисованного неба, а не стоят плоским синим силуэтом днём и бежевым ночью.
 - Ночью стёкла горящих фонарей на улицах и в порту светятся рисунком горящего фонаря, как задумано в игре, а не
   остаются тёмными; то же у жаровен и фонарей в помещениях.
 - Ночью свет и тени фонарей, свечей и люстр включаются у тех источников, которые сильнее всего видны в кадре: учитываются
@@ -72,6 +74,9 @@
 
 **English**
 
+- To Each His Own: the moon is again the size the game's scripts give it, not three times larger; far islands fade
+  into the haze at the horizon in the drawn sky's colour instead of standing as a flat blue silhouette by day and a
+  beige one at night.
 - At night the glass of lit street and port lanterns shows the game's burning-lantern picture instead of staying
   dark; the same for braziers and lamps indoors.
 - At night the lamps, candles and chandeliers that get their light and shadows are the ones that show most in the
