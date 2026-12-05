@@ -146,6 +146,7 @@ storm_renderer_check(shadow_casters_check GPU INCLUDES ${renderer} ${model})
 storm_renderer_check(sun_layers_check GPU INCLUDES ${renderer})
 storm_renderer_check(sun_relight_check GPU INCLUDES ${renderer} ASAN)
 storm_renderer_check(sky_clouds_check GPU INCLUDES ${renderer})
+storm_renderer_check(shaft_world_check GPU INCLUDES ${renderer})
 storm_renderer_check(texture_format_check GPU INCLUDES ${renderer})
 # The same program on the path of a device without BC4 (decoded to R8); a test of the host tree only.
 if(NOT STORM_CHECK_ASAN)
