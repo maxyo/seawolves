@@ -15,6 +15,9 @@
   растворяются в дымке у горизонта цвета нарисованного неба, а не стоят плоским синим силуэтом днём и бежевым ночью.
 - Острова: край суши у воды продолжается под волны, а узкие щели между кусками берега закрыты, так что у подножия
   дальнего берега и в щелях больше не просвечивает небо.
+- «Каждому своё»: заросли на склонах островов, видные с моря, снова зелёные: дымка ложится на них так же, как на
+  землю под ними, а не заливает их бледным цветом неба плоскими пятнами. На «Низкой» дальняя дымка теперь та же, что
+  на «Средней» и «Высокой»: суша, корабли и город в нескольких сотнях метров больше не тонут в светлой мгле.
 - Море: дымка над водой начинается и густеет так же, как над сушей на том же расстоянии, поэтому вода у подножия
   дальнего острова больше не светлее его берега; открытое море по-прежнему сливается с небом у горизонта. Отражение берега
   в воде больше не затянуто дымкой дважды: свет отражённой суши проходит дымку один раз, на всём своём пути до глаза.
@@ -104,6 +107,10 @@
   beige one at night.
 - Islands: the land's edge at the water continues under the waves and narrow slits between pieces of the shore are
   closed, so the sky no longer shows through at the foot of a far coast or through the slits.
+- To Each His Own: the thickets on island hillsides seen from the sea are green again: the haze lies on them as on
+  the ground beneath, instead of filling them with the pale sky colour as flat patches. On «Низкая» the far haze is
+  now the same as on «Средняя» and «Высокая»: land, ships and towns a few hundred metres away no longer drown in a
+  bright mist.
 - Sea: the haze over the water begins and thickens as over land at the same distance, so the water at the foot of a
   far island is no longer lighter than its shore; the open sea still meets the sky at the horizon. The land reflected
   in the water is no longer hazed twice: its light takes the haze once, over its whole path to the eye.
