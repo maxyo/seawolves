@@ -317,7 +317,7 @@ void SceneSweep_ApplySeaVariant(int index)
 		SeaCameras.Camera = "SeaFreeCamera";
 		SeaCameras_UpdateCamera();
 		SceneSweep_SeaCamera();
-		SceneSweepEvent("variant " + index + " sea camera " + SceneSweepVariantAbove() + " m");
+		SceneSweepEvent("variant " + index + " sea camera " + SceneSweepVariantAbove() + " m, ship heading " + Radian2Degree(stf(Characters[nMainCharacterIndex].Ship.Ang.y)));
 	}
 	else
 	{

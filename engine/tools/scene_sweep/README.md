@@ -125,7 +125,8 @@ products are reported in `report.json` (`background`) unless the variant waits f
   for places no locator marks; not together with `at=`.
 - `above=<metres>` (sea scenes): the free camera stands that high over the water above the hero's ship (with
   `away=<metres>`, that far back from it) and looks along `look=` from the ship's bow (clockwise from above) raised by
-  `look_up=` (-89: straight down); it follows the ship. A variant without it has the game's camera; there `look=`
+  `look_up=` (-89: straight down); it follows the ship; its event in `events.log` records the ship's heading (degrees, the game's `ay`), so that `look=` can be
+  aimed at a known direction (the light's azimuth less that heading). A variant without it has the game's camera; there `look=`
   alone turns the ship camera to look that way from the bow (the aiming camera takes the board it looks at).
 - `press=<control>` (repeatable): once the variant draws, the key the game binds to that control
   (`objControlsState`) is pressed and released on the engine's display with `xdotool`, as the player presses it, e.g.
