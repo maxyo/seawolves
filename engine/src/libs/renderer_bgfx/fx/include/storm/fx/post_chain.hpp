@@ -24,9 +24,15 @@ class PostChain
 
     // The sun shafts' sky: the scene target (`scene`, gamma encoded) copied in `view` right after the sky is drawn into
     // it, before any other world draw, at the shafts' size. The next Submit's shafts take a pixel as open sky by how
-    // little the finished scene darkened it since. Returns the copy's texture (invalid when it could not be made).
+    // little the world darkened it since (CaptureWorld). Returns the copy's texture (invalid when it could not be
+    // made).
     bgfx::TextureHandle CaptureSky(const Settings &settings, bgfx::ViewId view, bgfx::TextureHandle scene,
                                    uint16_t width, uint16_t height);
+    // The world as the next Submit's shafts see it: the scene target copied in `view` where the world ends before the
+    // chain runs (an interface drawn into the scene first), so that what the interface draws over the sky throws no
+    // ray. Without it the shafts read the scene the chain is given. Returns the copy's texture.
+    bgfx::TextureHandle CaptureWorld(const Settings &settings, bgfx::ViewId view, bgfx::TextureHandle scene,
+                                     uint16_t width, uint16_t height);
 
     struct Frame
     {
@@ -192,6 +198,8 @@ class PostChain
     // The shafts (Settings::sun_shaft_divisor): the sky as drawn (CaptureSky), the source with the open share of each
     // texel (RG8), the smeared light (R8).
     Target shaft_sky_{}, shaft_mask_{}, shafts_{};
+    Target shaft_world_{};                            // CaptureWorld, the scene's size
+    uint32_t shaft_world_submit_ = UINT32_MAX;        // submits_ when CaptureWorld last wrote shaft_world_
     uint32_t shaft_sky_submit_ = UINT32_MAX;          // submits_ when CaptureSky last wrote shaft_sky_: this Submit's
     bgfx::TextureHandle black_ = BGFX_INVALID_HANDLE; // the shafts of a frame without them
     bool shafts_drawn_ = false;                       // this frame's composite adds shafts_

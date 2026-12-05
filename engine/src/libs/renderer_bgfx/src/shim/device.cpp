@@ -13,6 +13,7 @@
 #include <SDL2/SDL.h>
 
 #include <algorithm>
+#include <utility>
 #include <cmath>
 
 // patches/bgfx-vulkan-resolve-in-pass.patch (src/renderer_vk.cpp).
@@ -552,6 +553,7 @@ HRESULT Device::Present()
     const bool scene_frame = scene_drawn;
     scene_done = false;
     scene_drawn = false;
+    world_done = false;
     interface_drawn = false;
     context.set_game_target({back_color->store->handle.idx, back_depth->store->handle.idx, back_color->store->width,
                              back_color->store->height});
@@ -620,8 +622,20 @@ HRESULT Device::Present()
     return D3D_OK;
 }
 
+// The world ends at the first screen-space draw into the game picture after its 3D, or where the post chain runs,
+// whichever comes first. A game draws some interface into the scene before it asks for the post chain (the marks and
+// bars over characters, a layer that returns before its request): the shafts must not take it for the world.
+void Device::end_world()
+{
+    if (std::exchange(world_done, true) || scene_done)
+        return;
+    effects::Host::instance().capture_world(*this);
+    view_dirty = true; // the interface goes into a view after the copy
+}
+
 void Device::scene_complete()
 {
+    world_done = true;
     interface_drawn = true;
     // Every interface of the frame ends the scene (Renderer::MakePostProcess): only the first one runs the post
     // chain. The later ones draw on the processed picture; run again, the chain graded, bloomed and tone-mapped it

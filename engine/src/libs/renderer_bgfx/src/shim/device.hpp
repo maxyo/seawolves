@@ -719,6 +719,7 @@ struct Device final : Object
     // Graphics effects (src/effects): the 3D scene of this frame is complete; runs the post chain on it and
     // makes its output the game picture the interface is drawn on. Once per presented frame.
     void scene_complete();
+    void end_world();
     // After the post chain: the processed picture (the parked display-size one when `scaled`, else post_color) becomes
     // the game picture the interface is drawn on.
     void use_processed_picture(bool scaled);
@@ -817,8 +818,9 @@ struct Device final : Object
     bool scaled_copy_logged = false;
     bool depth_resolve_logged = false;
     std::array<uint32_t, 3> scene_size_logged{}; // scene width, height and internal height last logged
-    bool scene_done = false;                     // the post chain ran (or was not needed) in this presented frame
-    bool scene_drawn = false;                    // a perspective draw reached the game picture in this presented frame
+    bool world_done = false;      // the world of this presented frame ended: an interface or the post chain came
+    bool scene_done = false;      // the post chain ran (or was not needed) in this presented frame
+    bool scene_drawn = false;     // a perspective draw reached the game picture in this presented frame
     bool interface_drawn = false; // an interface announced itself (MakePostProcess) in this presented frame
     bool post_view_logged = false;
     bool interface_first_logged = false;

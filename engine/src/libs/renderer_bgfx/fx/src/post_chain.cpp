@@ -266,7 +266,7 @@ uint64_t PostChain::ReleaseTargets(uint32_t idle_submits)
     for (Target &target : bloom_)
         release(target);
     for (Target *target : {&graded_, &smaa_edges_, &smaa_weights_, &antialiased_, &upscaled_, &wobbled_, &shaft_sky_,
-                           &shaft_mask_, &shafts_})
+                           &shaft_mask_, &shafts_, &shaft_world_})
         release(*target);
     return released;
 }
@@ -547,7 +547,8 @@ bool PostChain::SubmitShafts(const Settings &settings, const Frame &frame, bgfx:
     bgfx::setUniform(u_shaft_light_, light);
     bgfx::setUniform(u_shaft_view_, unproject);
     bgfx::setUniform(u_shaft_up_, up);
-    bgfx::setTexture(0, s_scene_, frame.scene_color, kClampLinear);
+    const bool world = shaft_world_submit_ == submits_ && bgfx::isValid(shaft_world_.fb);
+    bgfx::setTexture(0, s_scene_, world ? bgfx::getTexture(shaft_world_.fb) : frame.scene_color, kClampLinear);
     bgfx::setTexture(1, s_shaft_sky_, bgfx::getTexture(shaft_sky_.fb), kClampLinear);
     SubmitScreenTriangle(view++, Program(kShaftMask), kWriteColor);
 
@@ -578,6 +579,19 @@ bgfx::TextureHandle PostChain::CaptureSky(const Settings &settings, bgfx::ViewId
     // For the next Submit: CaptureSky runs while the game draws the frame, Submit after it.
     shaft_sky_submit_ = submits_ + 1;
     return bgfx::getTexture(shaft_sky_.fb);
+}
+
+bgfx::TextureHandle PostChain::CaptureWorld(const Settings &settings, bgfx::ViewId view, bgfx::TextureHandle scene,
+                                            uint16_t width, uint16_t height)
+{
+    EnsureUniforms();
+    EnsureTarget(shaft_world_, width, height, bgfx::TextureFormat::RGBA8);
+    SetupView(view, "fx shaft world", shaft_world_.fb, width, height, true);
+    bgfx::setTexture(0, s_scene_, scene, kClampPoint);
+    if (!settings.sun_shafts || !SubmitScreenTriangle(view, Program(kCopy), kWriteColor))
+        return BGFX_INVALID_HANDLE;
+    shaft_world_submit_ = submits_ + 1;
+    return bgfx::getTexture(shaft_world_.fb);
 }
 
 // SMAA 1x at the scene size: edges, blending weights, neighbourhood blend. The picture it leaves.

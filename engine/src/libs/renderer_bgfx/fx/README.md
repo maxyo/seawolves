@@ -340,10 +340,13 @@ One technique for every game: the rays of the sun or the moon through the gaps i
   gap between clouds does. Its strength is the light's luminance in the scene's units (the disc's light times the
   exposure, effects.cpp `Host::shafts`), the whole source at the picture's white or above: the sun by day gives all of
   it in every game, a dim moon next to nothing. Times the open share of the sky: every world draw comes after the sky,
-  so a texel is open where the finished scene is as bright as the copy there (a sixth darker counts as covered),
+  so a texel is open where the world is as bright as the copy there (a sixth darker counts as covered),
   whatever covered it, with depth or without, opaque or blended; the four scene texels under each mask texel are
   averaged, so a rope or a leaf thinner than a mask texel takes its part. A glow sprite drawn over the sky only
-  brightens it and keeps it open.
+  brightens it and keeps it open. The world is the scene where it ends: at the first screen-space draw into the
+  scene after its 3D (the marks and bars a game draws over characters before it asks for the post chain; the shim's
+  `Device::end_world` copies the scene there, `PostChain::CaptureWorld`) or where the post chain runs, whichever
+  comes first; an interface over the sky throws no ray.
 - **The rays** (`fs_fx_shaft_blur`): the source smeared towards the light's place over `length` of the way in
   `sun_shaft_samples` taps weighted e^(-falloff t), normalised, times the intensity, and faded in over the first
   `near_fade` metres of the scene's depth. Over the sky only what the occluders make of the source is kept: the even

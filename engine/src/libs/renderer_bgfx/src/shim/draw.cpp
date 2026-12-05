@@ -1413,6 +1413,8 @@ void Device::begin_draw(const LayoutInfo &layout)
             clear_if_new(store);
             view_dirty = true; // this draw goes into a view after the clear
         }
+    if (rt == back_color && scene_drawn && !world_done && (layout.rhw || s.proj.m[2][3] == 0.0f))
+        end_world();
     // Effects: a perspective draw into the game picture makes this frame a 3D scene (Device::scene_complete).
     if (rt == back_color && !layout.rhw && s.proj.m[2][3] != 0.0f)
     {

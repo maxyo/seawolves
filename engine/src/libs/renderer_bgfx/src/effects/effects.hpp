@@ -101,6 +101,8 @@ class Host
     void set_environment(const environment::State &state);
     // render::DrawSky on the device's current target and camera.
     void draw_sky();
+    // The world of this frame ends before the post chain runs (Device::end_world): the sun shafts read it as it is now.
+    void capture_world(shim::Device &device);
     glm::vec3 sky_mean();
     glm::vec3 sky_horizon();
     void set_sky_discs(uint16_t sun, uint16_t moon)
