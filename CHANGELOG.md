@@ -5,7 +5,7 @@
 **Русский**
 
 - Миникарта в море показывает два лучших курса для этого корабля при нынешнем ветре, как стрелки компаса в игре:
-  зелёные указатели под углом, который скрипты игры дают кораблю к ветру; указатель наверху значит, что корабль идёт
+  тонкие зелёные стрелки под углом, который скрипты игры дают кораблю к ветру; стрелка наверху значит, что корабль идёт
   самым быстрым курсом. Прямые и косые паруса дают разные углы.
 - «Каждому своё»: луна на небе снова размера, который задают скрипты игры, а не втрое больше; дальние острова
   растворяются в дымке у горизонта цвета нарисованного неба, а не стоят плоским синим силуэтом днём и бежевым ночью.
@@ -88,8 +88,8 @@
 
 **English**
 
-- The sea minimap shows the ship's two best courses in the current wind, as the game's own compass pointers do: green
-  pointers at the angle to the wind the game's scripts give the ship; a pointer at the top means the ship is on its
+- The sea minimap shows the ship's two best courses in the current wind, as the game's own compass needles do: thin green
+  needles at the angle to the wind the game's scripts give the ship; a needle at the top means the ship is on its
   fastest course. Square and fore-and-aft rigs get different angles.
 - To Each His Own: the moon is again the size the game's scripts give it, not three times larger; far islands fade
   into the haze at the horizon in the drawn sky's colour instead of standing as a flat blue silhouette by day and a
