@@ -45,12 +45,13 @@
   "fft_horizon_sea_end": 2000.0,
 
   "fft_caustics_enabled": true,
-  "fft_caustics_intensity": 1.5,
-  "fft_caustics_world_size": 4.0,
+  "fft_caustics_intensity": 2.0,
+  "fft_caustics_world_size": 3.3,
   "fft_caustics_speed": 0.8,
-  "fft_caustics_depth_fade": 10.0,
+  "fft_caustics_depth_fade": 5.0,
   "fft_caustics_cutoff": 0.0,
   "fft_caustics_softness": 0.2,
+  "fft_caustics_shore_depth": 1.0,
 
   "characters_wetness_enabled": true,
   "characters_wetness_speed": 3.0,

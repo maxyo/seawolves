@@ -283,6 +283,7 @@ struct EffectsWaveSource
 struct EffectsCaustics
 {
     float intensity = 0.0f, world_size = 0.0f, speed = 0.0f, depth_fade = 0.0f, cutoff = 0.0f, softness = 0.0f;
+    float shore_depth = 0.0f;
     float water_level = 0.0f;
     double time = 0.0;
     uint16_t pattern = UINT16_MAX;

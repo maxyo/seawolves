@@ -2292,7 +2292,7 @@ void Lighting::bind_caustics()
                                  c.water_level,
                                  c.cutoff,
                                  c.softness,
-                                 1.0f};
+                                 c.shore_depth};
         std::copy(std::begin(values), std::end(values), caustics);
     }
     bgfx::setUniform(u_caustics_, caustics, 2);

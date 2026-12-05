@@ -56,7 +56,8 @@ The foam's patterns are the game's (`weather\sea\foam_pattern.dds` for the white
 `foam_pattern2.dds` for the lace, `Water_Caustics.dds` for the caustics) or, where it has none, made at load
 (`sea_patterns.hpp`): 256 x 256 tiles that repeat seamlessly, with every mip level. The foam: the borders of two
 sizes of Worley cells (1996), pushed by periodic Perlin noise, in broad patches; the lace: thin strands of the same
-borders with holes; the caustics: a bright net of cell borders. The log names each one made.
+borders with holes; the caustics: a net of thin cell borders that fade off to either side, brighter in some
+stretches. The log names each one made.
 
 ## Shore (`src/ocean_shore`, `src/scene_shore`)
 

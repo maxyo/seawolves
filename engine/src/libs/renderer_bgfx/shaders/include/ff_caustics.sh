@@ -2,7 +2,8 @@
 // lit, baked and pbr families without the AO volume, whose unit 12 this takes: src/effects/lighting.cpp bind_unit12).
 // u_fxCaustics: [0] x strength, y 1 / the pattern's size (metres), z the clock times the speed, w the depth (metres) at
 // which they are half as strong; [1] x the water's still level (world y), y the pattern's cutoff, z its softness (0: a
-// step), w 1 = on (else no fetch).
+// step), w the depth (metres) below the still level over which they grow from none at the waterline (0: off, no
+// fetch).
 #ifdef FX_FF_CAUSTICS
 SAMPLER2D(s_fxCaustics, 12);
 uniform vec4 u_fxCaustics[2];
@@ -21,16 +22,17 @@ float ffCausticsPattern(vec2 at, float t, float lod)
 
 // The sunlight the water above focuses on the point Pw (world, normal Nw; Lw towards the sun, eye the camera): the
 // sun's ray refracted into the water (index 1.33) meets the still surface over the point at the pattern, which is
-// cut and softened, weaker the deeper the point (half at u_fxCaustics[0].w) and the more the ray grazes the surface.
+// cut and softened, growing from none at the waterline over u_fxCaustics[1].w, weaker the deeper the point (half at
+// u_fxCaustics[0].w) and the more the ray grazes the surface.
 float ffCaustics(vec3 Pw, vec3 Nw, vec3 Lw, vec3 eye)
 {
-    if (u_fxCaustics[1].w < 0.5)
+    if (u_fxCaustics[1].w <= 0.0)
         return 0.0;
     float below = u_fxCaustics[1].x - Pw.y;
     if (below <= 0.0)
         return 0.0;
     vec3 ray = refract(-Lw, vec3(0.0, 1.0, 0.0), 0.75);
-    float strength = u_fxCaustics[0].x * smoothstep(0.0, 0.2, below) * exp(-0.6931472 * below / u_fxCaustics[0].w) *
+    float strength = u_fxCaustics[0].x * smoothstep(0.0, u_fxCaustics[1].w, below) * exp(-0.6931472 * below / u_fxCaustics[0].w) *
                      mix(0.25, 1.0, abs(dot(Nw, ray))) * smoothstep(0.0, 0.15, Lw.y);
     if (strength <= 0.0001 * u_fxCaustics[0].x)
         return 0.0;

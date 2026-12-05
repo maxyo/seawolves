@@ -913,7 +913,7 @@ void SEA::Realize(uint32_t dwDeltaTime)
         {
             const storm::scene_data::FftCaustics &c = *settings_.caustics;
             waves.caustics = storm::render::EffectsCaustics{
-                c.intensity, c.world_size, c.speed, c.depth_fade, c.cutoff, c.softness,
+                c.intensity, c.world_size, c.speed, c.depth_fade, c.cutoff, c.softness, c.shore_depth,
                 static_cast<float>(driver_.Current().MeanLevel()), driver_.Current().Time(),
                 storm::render::BgfxTextureOf(rs->GetTextureFromID(causticsPattern_), nullptr, nullptr)};
         }

@@ -275,7 +275,7 @@ void main()
     // Under a place's water the caustics focus the sun's and the ambient's light again, as on the materials.
     float focus = 1.0;
 #ifdef FX_FF_CAUSTICS
-    if (u_fxCaustics[1].w > 0.5)
+    if (u_fxCaustics[1].w > 0.0)
         focus += ffCaustics(Pw, Nw, normalize(mul(u_fxLampView, vec4(u_fxLight[0].xyz, 0.0)).xyz),
                             mul(u_fxLampView, vec4(0.0, 0.0, 0.0, 1.0)).xyz);
 #endif
@@ -394,7 +394,7 @@ void main()
 #ifdef FX_FF_CAUSTICS
     // Under a place's water the caustics focus the sun's part of the bake (about half of it, as kUnmeasuredSunShade
     // takes in src/effects/lighting.cpp), as the moving casters' shadows take it.
-    if (u_fxCaustics[1].w > 0.5)
+    if (u_fxCaustics[1].w > 0.0)
         movingShade *= 1.0 + 0.5 * ffCaustics(Pw, Nw, normalize(mul(u_fxLampView, vec4(u_fxLight[0].xyz, 0.0)).xyz),
                                               mul(u_fxLampView, vec4(0.0, 0.0, 0.0, 1.0)).xyz);
 #endif

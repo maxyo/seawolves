@@ -410,7 +410,7 @@ void main()
 #endif
 #ifdef FX_FF_CAUSTICS
     // Under a place's water: the sun's and the ambient's light again where the caustics focus it.
-    if (u_fxCaustics[1].w > 0.5)
+    if (u_fxCaustics[1].w > 0.0)
         color += base * (1.0 - metal) * (sun * (max(dot(N, L), 0.0) * sunShadow) + ambient) *
                  ffCaustics(Pw, Nw, normalize(mul(u_fxLampView, vec4(L, 0.0)).xyz),
                             mul(u_fxLampView, vec4(0.0, 0.0, 0.0, 1.0)).xyz);

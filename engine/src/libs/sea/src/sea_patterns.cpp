@@ -102,9 +102,13 @@ float Value(SeaPattern kind, glm::vec2 uv)
         return std::max(strands, 0.6f * threads) * (0.4f + 0.6f * holes);
     }
     case SeaPattern::Caustics: {
-        static const Cells net(6, 31);
-        const float line = net.Border(uv, Warp(uv, 3.0f, 0.35f), 0.14f);
-        return line * line;
+        // Thin lines that fade off to either side, brighter in some stretches than others: about a twentieth of the
+        // tile lit on average, the lines' cores rarely above half.
+        static const Cells net(12, 31);
+        const glm::vec2 d = net.Nearest(uv * 12.0f + Warp(uv, 4.0f, 0.5f));
+        const float line = std::exp(-(d.y - d.x) / 0.045f);
+        const float glow = glm::smoothstep(-0.5f, 0.6f, Fbm(uv, 5.0f, 3, 4.1f));
+        return line * (0.2f + 0.6f * glow);
     }
     }
     throw std::invalid_argument("sea: no such pattern");

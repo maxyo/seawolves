@@ -380,6 +380,8 @@ FftSeaSettings ParseFftSeaSettings(std::string_view json, Report &report)
             return reader.Bool(value, path, island_waves), true;
         if (key == "fft_caustics_enabled")
             return reader.Bool(value, path, caustics_on), true;
+        if (key == "fft_caustics_shore_depth")
+            return reader.Float(value, path, caustics.shore_depth), true;
         if (key == "fft_shore_wetness_enabled")
             return reader.Bool(value, path, shore_wet_on), true;
         if (key == "characters_wetness_enabled")
@@ -523,11 +525,12 @@ FftSeaSettings ParseFftSeaSettings(std::string_view json, Report &report)
     }
     if (caustics_on)
     {
-        if (caustics_keys == std::size(kCausticsKeys) && caustics.world_size > 0.0f && caustics.depth_fade > 0.0f)
+        if (caustics_keys == std::size(kCausticsKeys) && caustics.world_size > 0.0f && caustics.depth_fade > 0.0f &&
+            caustics.shore_depth > 0.0f)
             out.caustics = caustics;
         else
-            reader.Error("$",
-                         "fft_caustics_enabled without all of its keys, or a pattern size or depth fade not above 0");
+            reader.Error("$", "fft_caustics_enabled without all of its keys, or a pattern size, depth fade or shore "
+                              "depth not above 0");
     }
     // Both rise at a speed, dry over a time and soften by an edge, all above 0.
     if (shore_wet_on)
