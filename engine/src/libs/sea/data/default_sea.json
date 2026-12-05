@@ -32,11 +32,11 @@
   "fft_island_waves_curve": 1.5,
 
   "fft_deep_opacity": 0.95,
-  "fft_shallow_opacity": 0.4,
+  "fft_shallow_opacity": 0.9,
   "fft_depth_opacity": 12.0,
   "fft_power_opacity": 1.0,
   "fft_absorbtion": 0.8,
-  "fft_shore_fade": 1.0,
+  "fft_shore_fade": 0.02,
   "fft_color_depth": 25.0,
   "fft_color_depth_fade": 20.0,
   "fft_horizon_sea_strength": 1.0,
