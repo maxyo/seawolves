@@ -8,7 +8,7 @@
   },
   "fft_wind_speed": 18.0,
   "script_wave_heights": true,
-  "script_storm_whitecaps": {"from_height": 10.0, "to_height": 30.0, "threshold": 0.6, "strength": 0.9},
+  "script_storm_whitecaps": {"from_height": 10.0, "to_height": 30.0, "threshold": 0.4, "strength": 1.0},
   "water_follows_light": true,
 
   "fft_sea_foam_enabled": true,
