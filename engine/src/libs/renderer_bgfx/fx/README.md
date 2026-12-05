@@ -349,8 +349,8 @@ One technique for every game: the rays of the sun or the moon through the gaps i
   `near_fade` metres of the scene's depth. Over the sky only what the occluders make of the source is kept: the even
   glow the clouds' share of an unobstructed source would gather is taken out, so a clear or a fully covered light
   draws no veil. Over palms, rigging and land the gathered light shows by the open share at the pixel.
-- **The composite** adds it times the light's colour (a low sun reddens toward (1, 0.52, 0.22), the moon is cold) in
-  both tone chains. The strength fades as the light leaves the screen and nears the horizon (effects.cpp
+- **The composite** adds it times the light's colour (a low sun reddens toward (1, 0.52, 0.22), the moon is cold) to
+  the scene before its highlights are expanded, in both tone chains alike. The strength fades as the light leaves the screen and nears the horizon (effects.cpp
   `Host::shafts`); none with the light behind the camera.
 - **Data**: the atmosphere's `light_shafts` section (`enabled`, `sun_radius`, `moon_radius`, `near_fade`, and per
   period `sun_intensity`, `moon_intensity`, `length`, `falloff`, blended over `transition_hours`). A game whose
