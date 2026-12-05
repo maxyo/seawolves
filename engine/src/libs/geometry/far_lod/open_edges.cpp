@@ -23,7 +23,7 @@ struct Corner
 
 struct OpenEdge
 {
-    Corner a, b; // in the order of their triangle
+    Corner a, b;           // in the order of their triangle
     uint32_t triangle = 0; // in the model's numbering
     glm::vec3 pa{}, pb{};
 };
@@ -97,7 +97,8 @@ std::vector<Flap> joins(const std::vector<OpenEdge> &edges)
     };
     for (uint32_t i = 0; i < edges.size(); ++i)
     {
-        const glm::vec3 lo = glm::min(edges[i].pa, edges[i].pb) - kSeamGap, hi = glm::max(edges[i].pa, edges[i].pb) + kSeamGap;
+        const glm::vec3 lo = glm::min(edges[i].pa, edges[i].pb) - kSeamGap,
+                        hi = glm::max(edges[i].pa, edges[i].pb) + kSeamGap;
         for (float x = std::floor(lo.x / kCell) * kCell; x <= hi.x; x += kCell)
             for (float z = std::floor(lo.z / kCell) * kCell; z <= hi.z; z += kCell)
                 grid[cell(x, z)].push_back(i);
@@ -127,7 +128,8 @@ std::vector<Flap> joins(const std::vector<OpenEdge> &edges)
         if (j == std::numeric_limits<uint32_t>::max() || (partner[j] == i && j < i))
             continue;
         const OpenEdge &f = edges[j];
-        flaps.push_back({edges[i], closestOnSegment(edges[i].pa, f.pa, f.pb), closestOnSegment(edges[i].pb, f.pa, f.pb)});
+        flaps.push_back(
+            {edges[i], closestOnSegment(edges[i].pa, f.pa, f.pb), closestOnSegment(edges[i].pb, f.pa, f.pb)});
     }
     return flaps;
 }
@@ -137,13 +139,15 @@ glm::vec2 uvStep(Model &model, uint32_t triangle, uint32_t object_index, uint32_
 {
     const auto &object = model.objects[object_index];
     Buffer &buffer = model.buffers[object.vertex_buffer];
-    const uint32_t v0 = object.first_vertex + model.triangles[3 * triangle], v1 = object.first_vertex + model.triangles[3 * triangle + 1],
+    const uint32_t v0 = object.first_vertex + model.triangles[3 * triangle],
+                   v1 = object.first_vertex + model.triangles[3 * triangle + 1],
                    v2 = object.first_vertex + model.triangles[3 * triangle + 2];
     const glm::vec3 e1 = position(buffer, v1) - position(buffer, v0), e2 = position(buffer, v2) - position(buffer, v0);
     const float a = glm::dot(e1, e1), b = glm::dot(e1, e2), c = glm::dot(e2, e2), det = a * c - b * b;
     if (!(det > 1e-12f * a * c))
         return {};
-    const float s = (c * glm::dot(d, e1) - b * glm::dot(d, e2)) / det, t = (a * glm::dot(d, e2) - b * glm::dot(d, e1)) / det;
+    const float s = (c * glm::dot(d, e1) - b * glm::dot(d, e2)) / det,
+                t = (a * glm::dot(d, e2) - b * glm::dot(d, e1)) / det;
     return s * (uv(buffer, v1, set) - uv(buffer, v0, set)) + t * (uv(buffer, v2, set) - uv(buffer, v0, set));
 }
 
@@ -163,7 +167,9 @@ Result Close(Model &model)
     {
         const float top = std::max(e.pa.y, e.pb.y);
         if (top <= kSkirtTop && top > kSkirtBottom && opposite(model, e).y > top)
-            flaps.push_back({e, {e.pa.x, std::min(e.pa.y, kSkirtBottom), e.pa.z}, {e.pb.x, std::min(e.pb.y, kSkirtBottom), e.pb.z}});
+            flaps.push_back({e,
+                             {e.pa.x, std::min(e.pa.y, kSkirtBottom), e.pa.z},
+                             {e.pb.x, std::min(e.pb.y, kSkirtBottom), e.pb.z}});
         else
             rest.push_back(e);
     }
@@ -189,11 +195,13 @@ Result Close(Model &model)
             ++result.refused;
             continue;
         }
-        for (const auto &[corner, from, to] : {std::tuple{flap.edge.a, flap.edge.pa, flap.ta}, std::tuple{flap.edge.b, flap.edge.pb, flap.tb}})
+        for (const auto &[corner, from, to] :
+             {std::tuple{flap.edge.a, flap.edge.pa, flap.ta}, std::tuple{flap.edge.b, flap.edge.pb, flap.tb}})
         {
             const size_t at = buffer.vertices.size();
             buffer.vertices.resize(at + buffer.stride);
-            std::memcpy(&buffer.vertices[at], &buffer.vertices[size_t(object.first_vertex + corner.vertex) * buffer.stride], buffer.stride);
+            std::memcpy(&buffer.vertices[at],
+                        &buffer.vertices[size_t(object.first_vertex + corner.vertex) * buffer.stride], buffer.stride);
             const uint32_t vertex = uint32_t(at / buffer.stride);
             position(buffer, vertex) = to;
             for (uint32_t set = 0; set < buffer.uv_sets; ++set)

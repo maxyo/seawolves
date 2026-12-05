@@ -41,9 +41,9 @@ struct Model
 
 struct Result
 {
-    uint32_t skirted = 0, joined = 0;  // open edges given a skirt / joined to the edge facing them
+    uint32_t skirted = 0, joined = 0;     // open edges given a skirt / joined to the edge facing them
     uint32_t vertices = 0, triangles = 0; // added
-    uint32_t refused = 0;                // edges left open: their object has no 16-bit index left
+    uint32_t refused = 0;                 // edges left open: their object has no 16-bit index left
 };
 
 // Adds the skirts and joins to `model`: new vertices at the end of their buffer (each object's vertex range grows to
