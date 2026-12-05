@@ -15,7 +15,7 @@
   причалы и паруса; полные — ещё и всё у воды: людей, корпуса кораблей, ящики, деревья. «Высокая» берёт высокие.
 - «Корсары: Каждому своё»: море рисуется той же реализацией волн и воды, что и в Caribbean Legend; старая вода
   удалена. Высоту волн по-прежнему задаёт погода игры (штиль остаётся штилем, шторм штормом, с барашками и пеной), рябь
-  ветра видна и в штиль, и в гавани, у причалов вода отражает берег, вода темнеет вместе с небом в шторм, а в
+  ветра видна и в штиль, и в гавани, где она мельче, чем в открытом море, и у причалов вода отражает берег, вода темнеет вместе с небом в шторм, а в
   сумерках отражает небо, за кораблём виден след.
 - «Каждому своё»: облака плывут по ветру, верхний слой — своим курсом и быстрее; верхний слой — разорванные округлые
   облачка вместо длинных изогнутых полос; в шторм и дождь небо и облака темнеют вместе с погодой; дорожка на воде
@@ -78,7 +78,7 @@
   also everything by the water: people, ships' hulls, crates, trees. «Высокая» takes high.
 - Sea Dogs: To Each His Own: the sea is drawn by the same implementation of waves and water as in Caribbean Legend;
   the old water is removed. The game's weather still sets the waves' height (a calm stays calm, a storm a storm, with
-  whitecaps and foam), the wind's ripples show in a calm and in harbours, water by the piers reflects the shore, the
+  whitecaps and foam), the wind's ripples show in a calm and in harbours, smaller there than at open sea, so water by the piers reflects the shore, the
   water darkens with the sky in a storm and reflects the sky at dusk, and ships leave a wake.
 - To Each His Own: clouds drift with the wind, the upper layer on its own heading and faster; the upper layer is broken
   rounded cloudlets instead of long curved streaks; in storms and rain the sky and clouds darken with the weather; the

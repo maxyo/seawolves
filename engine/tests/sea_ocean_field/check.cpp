@@ -128,7 +128,8 @@ TEST_CASE("script waves set the long and short waves' heights and the still leve
 
     // The long waves on the largest cascade; the next is the chop: the wind's own (a calm keeps its relief), raised to
     // the short waves' height, but no higher than the cap leaves beside the long waves and the finest cascade (a
-    // harbour's level holds); the finest the wind's own; one cascade carries both.
+    // harbour's level holds); the finest the wind's own; under a cap lower than the wind's whole sea both shrink by
+    // the share of it the cap leaves (a sheltered place's ripples); one cascade carries both.
     for (const auto &[count, size] : {std::pair{1, 64}, std::pair{2, 64}, std::pair{3, 64}, std::pair{3, 128}})
         for (const SeaInput &input : {Script(6.0f, 1.0f), Script(100.0f, 3.0f), Script(30.0f, 1.0f, 2.0f),
                                       Script(30.0f, 1.0f, 200.0f, 5.0f), Script(6.0f, 30.0f, 200.0f, 5.0f)})
@@ -144,15 +145,18 @@ TEST_CASE("script waves set the long and short waves' heights and the still leve
                 CHECK(variance(0) == Approx(script.hs_long * script.hs_long / 16.0).epsilon(1e-4));
                 SeaInput wind = input;
                 wind.fft.script_wave_heights = false;
-                const double own = HeightVariance({BuildSea(wind, layout).spectra[1]});
+                const SeaSpectra wind_sea = BuildSea(wind, layout);
+                const double own = HeightVariance({wind_sea.spectra[1]});
                 const double cap = 0.36 * input.script.max_sea_height;
+                const double whole = 16.0 * HeightVariance(wind_sea.spectra);
+                const double shelter = cap * cap < whole ? cap * cap / whole : 1.0; // on the variances
                 double room = cap * cap / 16.0 - script.hs_long * script.hs_long / 16.0;
                 if (count == 3)
-                    room -= variance(2);
+                    room -= HeightVariance({wind_sea.spectra[2]});
                 const double chop = std::max(std::min(own, room), script.hs_short * script.hs_short / 16.0);
-                CHECK(variance(1) == Approx(chop).epsilon(1e-3));
+                CHECK(variance(1) == Approx(chop * shelter).epsilon(1e-3));
                 if (count == 3)
-                    CHECK(variance(2) == Approx(HeightVariance({BuildSea(wind, layout).spectra[2]})));
+                    CHECK(variance(2) == Approx(HeightVariance({wind_sea.spectra[2]}) * shelter));
             }
             CHECK(sea.mean_level == Approx(script.mean_level));
         }
@@ -612,7 +616,7 @@ TEST_CASE("the sea's own patterns repeat without a seam and carry every mip leve
     CHECK_THROWS_AS(storm::sea::MakeSeaPattern(SeaPattern::Foam, 48), std::invalid_argument);
 }
 
-TEST_CASE("under a land place's cap the chop loses its long waves: the level holds, the ripples stay")
+TEST_CASE("under a land place's cap the chop loses its long waves and the ripples calm: the level holds")
 {
     // A beach's weather (the scripts' first wave 10, second 1, a land place's cap 0.5) at a fresh wind: the wind's
     // own chop is several times what the cap allows.
@@ -623,7 +627,15 @@ TEST_CASE("under a land place's cap the chop loses its long waves: the level hol
     const SeaSpectra sheltered = BuildSea(beach, layout), free = BuildSea(open, layout);
     const double cap = 0.36 * 0.5;
     REQUIRE(std::sqrt(16.0 * HeightVariance({free.spectra[1]})) > 3.0 * cap);
-    CHECK(std::sqrt(16.0 * HeightVariance(sheltered.spectra)) == Approx(cap).epsilon(1e-3));
+    CHECK(std::sqrt(16.0 * HeightVariance(sheltered.spectra)) <= cap * 1.001);
+    // The ripples (the finest cascade) by the share of the wind's whole sea the cap leaves: a harbour's mirror stays
+    // readable through them.
+    SeaInput calm = open;
+    calm.fft.script_wave_heights = false;
+    const SeaSpectra wind_sea = BuildSea(calm, layout);
+    const double share = cap * cap / (16.0 * HeightVariance(wind_sea.spectra));
+    REQUIRE(share < 0.1);
+    CHECK(HeightVariance({sheltered.spectra[2]}) == Approx(HeightVariance({wind_sea.spectra[2]}) * share));
 
     // Over a minute at a point the level moves as little as the cap's sea lets it.
     Field field(layout);

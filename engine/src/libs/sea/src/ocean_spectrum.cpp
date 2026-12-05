@@ -280,8 +280,11 @@ SeaSpectra BuildSea(const SeaInput &input, const std::vector<Cascade> &layout)
     // chop: never below the wind's own (a calm or a harbour under the scripts' cap keeps the wind's relief, as the old
     // sea kept its bump maps), raised to the short waves' height or to the settings' share of the long waves' (a storm
     // breaks into whitecaps), its lean kept: its folds make the whitecaps. The finest keeps the wind's own ripples. A
-    // single cascade carries the whole sea's height.
+    // single cascade carries the whole sea's height. Under a cap lower than the wind's whole sea (a harbour, a beach)
+    // the place is sheltered: the chop's and the ripples' amplitudes, so their slopes, shrink by the share of the
+    // wind's sea the cap leaves, as a short fetch's do; the open sea's would scatter a harbour's mirror into noise.
     const ScriptSea script = MapScriptWaves(input.script);
+    const double wind_sea = std::sqrt(16.0 * HeightVariance(out.spectra));
     const auto height = [&](size_t c) { return std::sqrt(16.0 * HeightVariance({out.spectra[c]})); };
     const auto scale = [&](size_t c, double factor, bool lean) {
         for (std::complex<float> &a : out.spectra[c].amplitude)
@@ -316,6 +319,9 @@ SeaSpectra BuildSea(const SeaInput &input, const std::vector<Cascade> &layout)
             ShelterChop(out.spectra[kFftMainCascade], chop);
         else
             scale(kFftMainCascade, std::max(factor(kFftMainCascade, script.hs_short), 1.0), false);
+        if (cap > 0.0 && cap < wind_sea)
+            for (size_t c = kFftMainCascade; c < out.spectra.size(); c++)
+                scale(c, cap / wind_sea, false);
     }
     out.mean_level = script.mean_level;
     return out;

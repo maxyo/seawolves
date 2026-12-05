@@ -48,7 +48,10 @@ with its bump maps), raised to the second wave's height, its lean kept, so a sto
 is the whole sea's height, as the old frames kept it (a land place 0.5, 2 in a storm; boarding 1.2): where the wind's
 chop is higher than the cap leaves beside the long waves and the finest cascade, its longer waves are taken out by a
 smooth high-pass (amplitude times k^2 / (k^2 + k0^2)) down to that height, never below the second wave's, so a beach's
-waterline holds and its ripples stay. The open sea's cap (200) never comes into it. A single cascade carries both; the finest keeps the wind's own ripples, and the wind keeps the shape within each. `WaveXZ`
+waterline holds and its ripples stay. The open sea's cap (200) never comes into it. A single cascade carries both; the finest keeps the wind's own ripples, and the wind keeps the shape within each.
+Under a cap lower than the wind's whole sea (a harbour, a beach) the place is sheltered: the chop's and the finest
+cascade's amplitudes, so their slopes, shrink by the share of the wind's sea the cap leaves, as a short fetch's do; with
+the open sea's slopes a harbour's reflection scatters into noise. `WaveXZ`
 reads the same field and level, so what floats sits on what is drawn. Of the other Sea2 keys only `LodScale` and
 `GridStep` (the mesh) and `Scale1` are read.
 
