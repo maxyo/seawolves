@@ -379,14 +379,6 @@ bool BATTLE_NAVIGATOR::DrawAndroid() const
             mesh.line(a, b, 1.1f * ink.dp, kCoastColor);
         mesh.flush(rs);
     }
-    // The speed at each course to the wind along the rim, as the desktop compass has it.
-    if (m_bSpeedRing)
-    {
-        std::array<BI_COLORONLY_VERTEX, std::tuple_size_v<decltype(m_speedByAngle)> * 6> ring;
-        SpeedRingVertices(ring.data(), cx, cy, inner * 0.92f, inner, 1.f);
-        rs->DrawPrimitiveUP(D3DPT_TRIANGLELIST, BI_COLORONLY_VERTEX_FORMAT, static_cast<int32_t>(ring.size() / 3),
-                            ring.data(), sizeof(BI_COLORONLY_VERTEX), "battle_only_color");
-    }
     const auto at = [&](float angle, float r) {
         const auto p = polar(angle, r);
         return Point{cx + p.x, cy + p.y};
@@ -489,9 +481,21 @@ bool BATTLE_NAVIGATOR::DrawAndroid() const
         }
         mesh.flush(rs);
     }
-    // the thin brass rim of the design
-    mesh.arc(0, 2 * pi, 120.f * (radius - .5f * ink.dp) / radius, std::max(1.f, ink.dp), 0xc0a98948);
-    mesh.flush(rs);
+    // The rim: where the game answers with the speed at each course to the wind, that ring (the gradient of its
+    // compass) in the rim's place, outside the readiness bands; lit along its inner edge and deeper at the outer one
+    // like the game's own ring. Otherwise the thin brass rim of the design.
+    if (m_bSpeedRing)
+    {
+        std::array<BI_COLORONLY_VERTEX, kSpeedRingBands * 6> ring;
+        SpeedRingVertices(ring.data(), cx, cy, inner - 1.5f * ink.dp, radius, 1.f, .3f, -.3f);
+        rs->DrawPrimitiveUP(D3DPT_TRIANGLELIST, BI_COLORONLY_VERTEX_FORMAT, kSpeedRingBands * 2, ring.data(),
+                            sizeof(BI_COLORONLY_VERTEX), "battle_only_color");
+    }
+    else
+    {
+        mesh.arc(0, 2 * pi, 120.f * (radius - .5f * ink.dp) / radius, std::max(1.f, ink.dp), 0xc0a98948);
+        mesh.flush(rs);
+    }
     // Every eligible contact in the colours of the design (enemy, ally, neutral); a script's
     // explicit colour for a ship still wins, the dead are grey. Drawn over the readiness bands and
     // the rim, wholly inside it: a contact at the edge of the range is never hidden under them.

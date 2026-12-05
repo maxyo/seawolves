@@ -121,7 +121,7 @@ void BATTLE_NAVIGATOR::Draw() const
     // the speed ring lies on the compass's rim
     if (m_bSpeedRing)
         rs->DrawPrimitive(D3DPT_TRIANGLELIST, m_idSpeedRingVBuf, sizeof(BI_COLORONLY_VERTEX), 0,
-                          static_cast<int32_t>(m_speedByAngle.size()) * 2, "battle_only_color");
+                          kSpeedRingBands * 2, "battle_only_color");
 
     // cannons charge indicator; with a charge panel (BattleInterface.ammo) its fans are the panel's, hidden with it
     const bool fans = !m_pAmmo || m_bChargePanelShown;
@@ -405,13 +405,12 @@ void BATTLE_NAVIGATOR::InitSpeedRing()
     m_speedColors.clear();
     m_speedColorsKnown = false;
     m_idSpeedRingVBuf = rs->CreateVertexBuffer(BI_COLORONLY_VERTEX_FORMAT,
-                                               static_cast<int32_t>(m_speedByAngle.size()) * 6 *
-                                                   sizeof(BI_COLORONLY_VERTEX),
+                                               kSpeedRingBands * 6 * static_cast<int32_t>(sizeof(BI_COLORONLY_VERTEX)),
                                                D3DUSAGE_WRITEONLY);
     m_bSpeedRing = m_idSpeedRingVBuf != -1;
 }
 
-uint32_t BATTLE_NAVIGATOR::SpeedColor(float speed) const
+uint32_t BATTLE_NAVIGATOR::SpeedColor(float speed, float light) const
 {
     if (m_speedColors.size() < 2)
         return 0xFFFFFFFF;
@@ -422,11 +421,15 @@ uint32_t BATTLE_NAVIGATOR::SpeedColor(float speed) const
     const auto &[s0, c0] = m_speedColors[i - 1];
     const auto &[s1, c1] = m_speedColors[i];
     const float t = s1 > s0 ? std::clamp((speed - s0) / (s1 - s0), 0.f, 1.f) : 1.f;
-    uint32_t color = 0xFF000000; // the ring is opaque whatever alpha the stops carry
-    for (int shift = 0; shift < 24; shift += 8)
+    // every channel, alpha too: the game's gradients differ in opacity alone (a low-intensity scheme)
+    uint32_t color = 0;
+    for (int shift = 0; shift < 32; shift += 8)
     {
         const float a = static_cast<float>((c0 >> shift) & 0xFF), b = static_cast<float>((c1 >> shift) & 0xFF);
-        color |= static_cast<uint32_t>(std::lround(a + (b - a) * t)) << shift;
+        float v = a + (b - a) * t;
+        if (shift < 24)
+            v = light >= 0 ? v + (255.f - v) * light : v * (1.f + light);
+        color |= static_cast<uint32_t>(std::lround(v)) << shift;
     }
     return color;
 }
@@ -456,24 +459,31 @@ void BATTLE_NAVIGATOR::ReadSpeedColors()
 }
 
 void BATTLE_NAVIGATOR::SpeedRingVertices(BI_COLORONLY_VERTEX *out, float cx, float cy, float inner, float outer,
-                                         float aspect) const
+                                         float aspect, float innerLight, float outerLight) const
 {
     const float turn = m_fWindAngle - m_fAngle;
     const auto at = [&](float angle, float radius, uint32_t color) {
         return BI_COLORONLY_VERTEX{glm::vec3(cx + sinf(angle) * radius, cy - cosf(angle) * radius * aspect, 1.f), 0.5f,
                                    color};
     };
-    const int n = static_cast<int>(m_speedByAngle.size());
-    for (int i = 0; i < n; i++)
+    const int samples = static_cast<int>(m_speedByAngle.size()), steps = kSpeedRingBands / samples;
+    const auto speed = [&](int band) {
+        const int i = band / steps;
+        const float t = static_cast<float>(band % steps) / steps;
+        return m_speedByAngle[i] + (m_speedByAngle[(i + 1) % samples] - m_speedByAngle[i]) * t;
+    };
+    for (int i = 0; i < kSpeedRingBands; i++)
     {
-        const float a0 = i * 5.f / 180.f * PI + turn, a1 = (i + 1) * 5.f / 180.f * PI + turn;
-        const uint32_t c0 = SpeedColor(m_speedByAngle[i]), c1 = SpeedColor(m_speedByAngle[(i + 1) % n]);
-        out[i * 6 + 0] = at(a0, inner, c0);
-        out[i * 6 + 1] = at(a0, outer, c0);
-        out[i * 6 + 2] = at(a1, outer, c1);
-        out[i * 6 + 3] = at(a0, inner, c0);
-        out[i * 6 + 4] = at(a1, outer, c1);
-        out[i * 6 + 5] = at(a1, inner, c1);
+        const float a0 = 2 * PI * i / kSpeedRingBands + turn, a1 = 2 * PI * (i + 1) / kSpeedRingBands + turn;
+        const float s0 = speed(i), s1 = speed((i + 1) % kSpeedRingBands);
+        const uint32_t in0 = SpeedColor(s0, innerLight), in1 = SpeedColor(s1, innerLight);
+        const uint32_t out0 = SpeedColor(s0, outerLight), out1 = SpeedColor(s1, outerLight);
+        out[i * 6 + 0] = at(a0, inner, in0);
+        out[i * 6 + 1] = at(a0, outer, out0);
+        out[i * 6 + 2] = at(a1, outer, out1);
+        out[i * 6 + 3] = at(a0, inner, in0);
+        out[i * 6 + 4] = at(a1, outer, out1);
+        out[i * 6 + 5] = at(a1, inner, in1);
     }
 }
 
