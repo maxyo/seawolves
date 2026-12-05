@@ -641,6 +641,14 @@ State Evaluate(const Inputs &in)
         if (camera)
             s.grade = Grade(*camera);
     }
+    // The sea's glare (State::water_light): a game lit by its places' hours takes the sun and moon of the periods'
+    // sky its water mirrors, at the periods' exposure.
+    s.water_light = s.light_color;
+    if (!tod.enabled && in.sky)
+    {
+        const TimeOfDayPeriod p = PeriodAt(tod, h);
+        s.water_light = (s.sun_light + s.moon_light) * (p.base_exposure * std::exp2(p.camera.exposure_ev) / s.exposure);
+    }
     // Without the place's hours the period's bloom and emission.
     if (tod.enabled && !in.table)
     {

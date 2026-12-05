@@ -78,7 +78,8 @@ They are evaluated as above, with these differences, each following from the dat
   sun's colour and intensity as the direct light, the fill times `kPresetFillIrradiance` as the ambient, the hour's
   exposure, no camera grade), and the game's fixed-function materials apply (`legacy_materials`). The periods still
   give the sky's radiances and the sun's and the moon's own light on their discs and the clouds; the sun and the moon
-  run on the same arc.
+  run on the same arc. The sea's glare (`State::water_light`) takes that sun and moon, seen at the periods' camera
+  exposure over the hour's: the look of the water is made in the periods' units, the hours' colours are darker.
 - **No weather rows.** The place's hours give the generated clouds' cover (`cloud_cover`, the engine's presets' own
   key). The scripts' rain (WEATHER reads the rain entity's drops) is a `RainNow`: its strength (a full rain at 5000
   drops) lays the `rain` preset over the hour, the storm's share (from 6000 to 25000 drops) the `storm` preset over

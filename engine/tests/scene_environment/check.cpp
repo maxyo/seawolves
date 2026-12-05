@@ -606,6 +606,26 @@ TEST_CASE("a time of day that is not enabled: the place's hours light the scene"
     const State night = Evaluate(in);
     CHECK((night.moon_dir.y > 0.0f && !night.light_is_sun && night.light_dir == night.moon_dir));
     CHECK((night.light_color == glm::vec3(0.5f) && night.sun_light == glm::vec3(0.0f) && night.moon_light.b > 0.0f));
+    // The sea's glare takes the periods' sun or moon, seen at the periods' exposure over the hour's; indoors and in a
+    // game lit by its periods the direct light.
+    for (auto &period : tod.periods)
+    {
+        period.base_exposure = 2.0f;
+        period.camera.exposure_ev = 1.0f;
+    }
+    in.hour = 12.5f;
+    const State glare = Evaluate(in);
+    CHECK((glare.water_light == glare.sun_light * 4.0f && glare.light_color == glm::vec3(0.5f)));
+    in.hour = 0.5f;
+    const State moon = Evaluate(in);
+    CHECK((moon.water_light == moon.moon_light * 4.0f && moon.water_light.b > 0.0f));
+    in.sky = false;
+    CHECK(Evaluate(in).water_light == Evaluate(in).light_color);
+    in.sky = true;
+    tod.enabled = true;
+    const State periods = Evaluate(in);
+    CHECK(periods.water_light == periods.light_color);
+    tod.enabled = false;
 
     // A rain as it falls lays its preset over the hour by its strength, a storm's over that by its share.
     Hours rain = Flat(0.1f), storm = Flat(0.02f);

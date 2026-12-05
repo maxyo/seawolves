@@ -65,9 +65,15 @@ struct State
     glm::vec3 light_color{0.0f};
     // What surfaces take of the direct light (SurfaceLight): a game lit by its hours multiplies its sun's and moon's
     // light by 10 in its material pass and divides the albedo's diffuse term by pi, so 10 / pi in our terms (no 1 / pi
-    // in our diffuse, a highlight lobe times pi); 1 for the scripts' weather. The sea takes light_color as it is: that
-    // engine's sea lights itself by its own sun without the 10.
+    // in our diffuse, a highlight lobe times pi); 1 for the scripts' weather. The sea's glare takes water_light without
+    // the 10: that engine's sea lights itself by its own sun.
     float surface_scale = 1.0f;
+    // The sun's or moon's light the sea's glare takes, in the units of the time of day's periods its look was made
+    // for: their sun and moon seen at their camera's exposure, brought to this frame's exposure. A game lit by its
+    // periods: light_color. A game lit by its places' hours (time of day not enabled) lights its surfaces by the
+    // hours' fixed-function colours at exposure 1, darker than the periods' sky its water mirrors: outdoors its glare
+    // takes the periods' sun and moon (sun_light + moon_light) times their exposure over the hour's.
+    glm::vec3 water_light{0.0f};
     bool light_is_sun = true; // the sun is the direct light and stands above the horizon
     // The direct light casts shadows: the sun above the horizon, or by night the moon where a game lit by its hours
     // gives it the shadows (Caribbean Legend's celestial shadow hours); the scripts' weather: the sun only.

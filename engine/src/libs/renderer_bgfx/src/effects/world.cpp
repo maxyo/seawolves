@@ -302,7 +302,7 @@ void Host::prepare_sea(shim::Device &device)
     // The water lights in linear scene units: the light times the exposure (as much of the sun as the sky shows) and
     // the exposure for its limits.
     const float exposure = has_weather() ? env_.exposure : 1.0f;
-    const glm::vec3 light = has_weather() ? glm::max(env_.light_color, glm::vec3(0.0f)) * exposure *
+    const glm::vec3 light = has_weather() ? glm::max(env_.water_light, glm::vec3(0.0f)) * exposure *
                                                 (sun_lit ? clear_sky : 1.0f)
                                           : glm::vec3(0.0f);
     // The reflection cube's depth (capture_sea_reflection_face): kept with the cube's faces, which are drawn by turns.
