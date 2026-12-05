@@ -390,7 +390,9 @@ void CheckSky()
         lit.fill_intensity = 4.0f;
         CloudLayers files{.ambient_strength = 1.0f, .from_files = true};
         const auto ambient = [&](glm::vec3 sky) {
-            return CloudShade(lit, files, glm::vec3(0.0f), glm::vec3(0.0f), 1.0f, 1.0f, {0.0f, 1.0f, 0.0f}, sky).g;
+            return CloudShade(lit, files, glm::vec3(0.0f), glm::vec3(0.0f), 1.0f, 1.0f, {0.0f, 1.0f, 0.0f}, sky,
+                              glm::vec3(0.0f))
+                .g;
         };
         CHECK(Near(ambient(glm::vec3(0.25f)), 4.0f, 1e-4f));
         lit.sky_fill = glm::vec3(4.0f);
@@ -552,26 +554,30 @@ void CheckSky()
             }
     CHECK(deck);
 
-    // Under the older terms a dense cloud in the shadow of a low sun keeps a share of the evening sky about it (not a
-    // black cut-out); under a high sun, and under a game's own terms, it does not.
+    // A generated layer's dense cloud in the shadow of a low sun takes the clear sky's own light by its ambient
+    // response (not a black cut-out), at noon too; a game's own layers do not.
     {
         WeatherInput low{};
         low.sun_dir = {1.0f, 0.0f, 0.0f};
         low.daylight = 1.0f;
-        const glm::vec3 evening_sky{0.8f, 0.35f, 0.15f}, view{-1.0f, 0.1f, 0.0f};
+        const glm::vec3 evening_sky{0.8f, 0.35f, 0.15f}, view{-1.0f, 0.1f, 0.0f}, light{0.3f, 0.2f, 0.25f};
         const auto shade = [&](const WeatherInput &w, const CloudLayers &layers) {
-            return glm::vec3(CloudShade(w, layers, glm::vec3(0.0f), glm::vec3(0.0f), 1.0f, 0.0f, view, evening_sky));
+            return glm::vec3(
+                CloudShade(w, layers, glm::vec3(0.0f), glm::vec3(0.0f), 1.0f, 0.5f, view, evening_sky, light));
         };
-        const CloudLayers generated{.ambient_strength = kGeneratedCloudAmbient};
-        CHECK(Near(shade(low, generated).r, 0.5f * kCloudSkyShare * evening_sky.r, 1e-4f));
+        const CloudLayers generated{};
+        CHECK(Near(shade(low, generated).r, 0.5f * light.r, 1e-4f));
         WeatherInput noon = low;
         noon.sun_dir = {0.0f, 1.0f, 0.0f};
-        CHECK(shade(noon, generated).r < 1e-4f);
+        CHECK(Near(shade(noon, generated).g, 0.5f * light.g, 1e-4f));
         CloudLayers files = generated;
         files.from_files = true;
         WeatherInput lit = low;
         lit.sky_fill = glm::vec3(1.0f);
         CHECK(shade(lit, files).r < 1e-4f);
+        // The sky's state carries that light for the generated layers only: the mean of the dome and the side.
+        CHECK(ComputeSky(low, generated).cloud_light.r > 0.0f);
+        CHECK(ComputeSky(low, files).cloud_light == glm::vec3(0.0f));
     }
 
     // A game's cloud files: by a low sun the part facing up warms on the sun's side and the

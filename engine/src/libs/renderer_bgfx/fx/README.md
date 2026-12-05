@@ -145,9 +145,10 @@ A game whose layers are its own cloud files and that is lit by its hours (Caribb
 its sky's newer terms: the fill weakened by the square root of the luminance of the atmosphere behind the cloud, dense
 clouds keeping their own light near the sun and the moon, the rain layer fading in evenly, and the tops' tint (`fxCloudTopsTint`): the part of a cloud facing up (its upward response over both vertical ones)
 warm on the side of a low sun and pale where a bright moon stands in view, the sheltered part cool; generated layers
-keep the older ones. Under the older terms a cloud low in the light (twilight, night, a sun below 0.35 of its height)
-takes at least `kCloudSkyShare` of the sky behind it, by its opacity and its ambient response, so the sun's colour
-seen through the sky edges it and it never shows as a black cut-out on a bright evening sky.
+keep the older ones. The scene's fill does not light a generated layer: the clear sky it stands in does, by the
+cloud's ambient response times `SkyState::cloud_light` (the mean of the sky's light on a face looking up and on one
+looking sideways, `u_fxSky[32]`), at every hour, so its bases follow the evening and night sky about them and are never
+darker than that light allows.
 
 Three layers of two cubes each draw them: the rain layer, shown by its cover (faded in, or revealed through three
 octaves of value noise for the older terms) and opaque where full (it replaces the sky), the base layer over the upper one, both shown by the hour's opacity. The cubes are sRGB textures (the

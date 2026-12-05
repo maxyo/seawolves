@@ -16,7 +16,7 @@ using namespace detail;
 
 namespace
 {
-constexpr uint16_t kSkyUniforms = 24 + kHazeAzimuths; // u_fxSky, fs_fx_sky.sc
+constexpr uint16_t kSkyUniforms = 25 + kHazeAzimuths; // u_fxSky, fs_fx_sky.sc
 constexpr uint8_t kFirstCube = 3;                     // s_fxCloud*, fs_fx_sky.sc
 
 bool Drawn(const CloudLayer &layer)
@@ -181,7 +181,8 @@ void Sky::EnsureGenerated()
     }
     if (rain)
         keep(made.rain, 4, kRainPositive, kRainNegative, generated_.rain);
-    generated_.ambient_strength = kGeneratedCloudAmbient;
+    // The scene's fill does not light the generated layers: the clear sky does (SkyState::cloud_light).
+    generated_.ambient_strength = 0.0f;
     state_valid_ = false;
     const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count();
     if (base)
@@ -239,7 +240,7 @@ void Sky::Draw(bgfx::ViewId view, const std::array<glm::vec3, 3> &corners, bool 
         {w.fog_start, w.fog_end, camera_height_, 0.0f},
         {w.fog_color, 0.0f},
         {std::cos(yaw), std::sin(yaw), GameCloudTerms(w, clouds) ? 1.0f : 0.0f,
-         GameCloudTerms(w, clouds) ? 0.0f : kCloudSkyShare},
+         Textured() ? 0.0f : float(kUpperCloudSize)},
         {upper.from, base.from, 0.0f, w.rain_clouds},
         {upper.scale, base.scale, 1.0f, detail},
         w.cloud_look,
@@ -256,6 +257,7 @@ void Sky::Draw(bgfx::ViewId view, const std::array<glm::vec3, 3> &corners, bool 
     for (int i = 0; i < kHazeAzimuths; ++i)
         u[size_t(23 + i)] = {state_.haze[size_t(i)], 0.0f};
     u[size_t(23 + kHazeAzimuths)] = {state_.mean * w.fog_sky_tint, 0.0f};
+    u[size_t(24 + kHazeAzimuths)] = {state_.cloud_light, Textured() ? 0.0f : float(kBaseCloudSize)};
     bgfx::setUniform(u_sky_, u.data(), kSkyUniforms);
     // Without a sprite its disc is off (size 0); the sampler still needs a texture.
     bgfx::setTexture(1, s_sun_disc_, sun_disc ? sun_disc_ : blank_, kClampLinear);

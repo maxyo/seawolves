@@ -29,8 +29,7 @@ SAMPLERCUBE(s_fxCloudRainB, 8);
 // [8] fog: x where it begins, y how far the sky stands (0: no fog over the sky), z the eye's height
 // [9] rgb the fog's colour
 // [10] xy cos and sin of the camera's yaw (the sun's sprite turns with it), z 1: Caribbean Legend 2.0's cloud terms
-//      (sky_model.hpp GameCloudTerms), w the share of the twilight sky's light the older terms keep on a cloud
-//      (fx::kCloudSkyShare; 0 under the game's terms)
+//      (sky_model.hpp GameCloudTerms), w the generated upper layer's face size (texels; 0 for a game's layers)
 // [11] xyz the upper, base and rain layers' opacity: where their alpha passes this, w the rain clouds' cover
 // [12] xyz times this (a game's layers 0 and 1: the alpha itself), w the generated layers' detail
 //      (fx::kGeneratedCloudDetail; 0 for a game's layers)
@@ -47,7 +46,9 @@ SAMPLERCUBE(s_fxCloudRainB, 8);
 //      w its ambient response's scale (below 0: the mean of its six responses)
 // [23..30] rgb the haze band's colour at the azimuths 0, 45 .. 315 degrees from +x towards +z
 // [31] rgb the sky's mean light times the fog's tint of it, added to its colour (fx::SkyState::mean)
-uniform vec4 u_fxSky[32];
+// [32] rgb the clear sky's light on a generated layer's cloud (fx::SkyState::cloud_light; 0 for a game's layers), w the
+//      generated base layer's face size
+uniform vec4 u_fxSky[33];
 
 // ---- the clear air (fx::SkyAtmosphere) ----
 // Single scattering in a planet's air (Nishita et al., "Display of the Earth taking into account atmospheric
@@ -401,12 +402,9 @@ vec4 fxCloudShade(vec3 plusAxes, vec3 minusAxes, float opacity, float ambient, v
     if (u_fxSky[10].z > 0.0)
         light *= fxCloudTopsTint(plusAxes, minusAxes, view, eveningShare);
     light *= max(u_fxSky[13].x, 0.0);
-    // On generated layers, while the sun is low and by night a cloud passes
-    // on at least a share of the sky's light about it, by its opacity and, for half of it, its ambient response:
-    // against an evening sky it takes the sky's colour, darker where it is dense, never a black cut-out.
-    float twilight = max(max(eveningShare, 1.0 - clamp(u_fxSky[0].w, 0.0, 1.0)), fxLowLight(sun.y, 0.35));
-    float passed = 0.5 * opacity + 0.5 * min(ambient, opacity);
-    return vec4(max(light, sky * (passed * u_fxSky[10].w * twilight)), opacity);
+    // A generated layer takes the clear sky's own light by its ambient response (fx::SkyState::cloud_light): its
+    // bases and shadowed sides are lit by the sky they stand in at every hour, never darker than it allows.
+    return vec4(light + ambient * u_fxSky[32].rgb, opacity);
 }
 
 // A direction turned about the vertical by a layer's turn (cosine, sine).
@@ -458,11 +456,23 @@ vec3 fxInFront(vec4 front, vec3 behind)
 }
 
 // One layer along `dir` (its uniform `layer`, the cubes A and B sampled at the turned direction `local`, its alpha's
-// cut `from` and `scale`, the detail at the cut). The responses carry the alpha: they follow the opacity the cut leaves.
-vec4 fxShadeLayer(vec4 a, vec4 b, vec4 layer, float from, float scale, float detail, vec3 local, vec3 dir, vec3 sky)
+// cut `from` and `scale`, the detail at the cut, its faces' `size` in texels). The responses carry the alpha: they
+// follow the opacity the cut leaves.
+vec4 fxShadeLayer(vec4 a, vec4 b, vec4 layer, float from, float scale, float detail, float size, vec3 local, vec3 dir,
+                  vec3 sky)
 {
     vec3 l = fxTurnLayer(u_fxSky[0].xyz, layer.xy);
     vec3 m = fxTurnLayer(u_fxSky[1].xyz, layer.xy);
+    // A generated layer's cut spans at least the alpha's change over 1.5 of its texels (the change over a pixel over
+    // the texels a pixel spans; a face's 2 units hold `size`): a narrower cut would draw the bilinear steps between
+    // the texels as square, stepped edges once a texel covers several pixels.
+    if (size > 0.0)
+    {
+        float texels = max(length(fwidth(local)) * 0.5 * size, 0.0001);
+        float width = max(1.0 / scale, 1.5 * fwidth(a.a) / texels);
+        from += 0.5 / scale - 0.5 * width;
+        scale = 1.0 / width;
+    }
     float cut = (a.a - from) * scale;
     // Within reach of the cut the detail moves the alpha by up to half `detail` of the cut's edge either way: the
     // edges no longer follow the texels.
@@ -488,7 +498,7 @@ vec3 fxClouds(vec3 behind, vec3 sky, vec3 dir)
         vec3 local = fxTurnLayer(dir, rainLayer.xy);
         float reveal = u_fxSky[10].z > 0.0 ? cover : fxRainReveal(local, cover);
         rain = fxShadeLayer(textureCubeLod(s_fxCloudRainA, local, 0.0), textureCubeLod(s_fxCloudRainB, local, 0.0),
-                            rainLayer, u_fxSky[11].z, u_fxSky[12].z, 0.0, local, dir, sky) * reveal;
+                            rainLayer, u_fxSky[11].z, u_fxSky[12].z, 0.0, 0.0, local, dir, sky) * reveal;
         if (rain.a >= 1.0)
             return rain.rgb;
     }
@@ -502,14 +512,14 @@ vec3 fxClouds(vec3 behind, vec3 sky, vec3 dir)
         if (baseLayer.z > 0.0)
             under = fxShadeLayer(textureCubeLod(s_fxCloudBaseA, local, 0.0),
                                  textureCubeLod(s_fxCloudBaseB, local, 0.0), baseLayer, u_fxSky[11].y,
-                                 u_fxSky[12].y, u_fxSky[12].w, local, dir, sky);
+                                 u_fxSky[12].y, u_fxSky[12].w, u_fxSky[32].w, local, dir, sky);
         vec4 upperLayer = u_fxSky[20];
         if (under.a < 1.0 && upperLayer.z > 0.0)
         {
             local = fxTurnLayer(dir, upperLayer.xy);
             composed = fxInFront(fxShadeLayer(textureCubeLod(s_fxCloudUpperA, local, 0.0),
                                             textureCubeLod(s_fxCloudUpperB, local, 0.0), upperLayer, u_fxSky[11].x,
-                                            u_fxSky[12].x, u_fxSky[12].w, local, dir, sky),
+                                            u_fxSky[12].x, u_fxSky[12].w, u_fxSky[10].w, local, dir, sky),
                                composed);
         }
         composed = mix(behind, fxInFront(under, composed), shown);

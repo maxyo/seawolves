@@ -283,19 +283,26 @@ struct Plane
 // every device.
 struct Pattern
 {
-    glm::vec2 shape_shift{0.0f}, erosion_shift{0.0f}, field_shift{0.0f};
-    glm::mat2 turn{1.0f};
+    glm::vec2 shape_shift{0.0f}, erosion_shift{0.0f}, field_shift{0.0f}, second_shift{0.0f};
+    glm::mat2 turn{1.0f}, second_turn{1.0f};
 
     explicit Pattern(uint32_t seed)
     {
         std::mt19937 draw(seed);
         const auto unit = [&] { return float(draw() >> 8) / float(1u << 24); };
         const auto shift = [&](float range) { return glm::vec2(unit(), unit()) * range; };
+        const auto rotation = [](float angle) {
+            return glm::mat2(std::cos(angle), std::sin(angle), -std::sin(angle), std::cos(angle));
+        };
         const float angle = glm::two_pi<float>() * unit();
-        turn = glm::mat2(std::cos(angle), std::sin(angle), -std::sin(angle), std::cos(angle));
+        turn = rotation(angle);
         shape_shift = shift(kShapePeriod);
         erosion_shift = shift(kErosionPeriod);
         field_shift = shift(1.0e6f);
+        // The second lattice of the shape stands at a turn of about the golden angle to the first, so the two never
+        // line up again.
+        second_turn = rotation(angle + 2.39996f + 0.5f * unit());
+        second_shift = shift(kShapePeriod);
     }
 };
 
@@ -314,14 +321,19 @@ const Volume &ErosionVolume(ParallelFor &workers)
 // How far the large-scale warp moves the pattern (metres) and its wavelength: it bends the shape's tiles, so the
 // rows they would line up in towards the horizon do not show.
 constexpr float kWarp = 900.0f, kWarpWavelength = 11000.0f;
+// The shape volume repeats every kShapePeriod: alone, its copies would stand at that even spacing in a row towards the
+// horizon. A second lookup of it, turned (Pattern::second_turn) and kSecondScale times larger, takes over in patches
+// about kSecondWavelength across (kSecondSpan the share of the way between them they blend over): the clouds' sizes
+// vary and no copy of a group recurs at a fixed spacing.
+constexpr float kSecondScale = 1.37f, kSecondWavelength = 9000.0f, kSecondSpan = 0.3f;
 
 struct Cumulus
 {
     const Volume &shape, &erosion;
     Pattern pattern;
     // Groups of clouds and clear stretches tens of kilometres across: a factor on the shape; the warp's two
-    // components.
-    Plane masses, warp_x, warp_z;
+    // components; the share of the second lookup of the shape (0..1).
+    Plane masses, warp_x, warp_z, second;
 
     // The cumulus' height profile at `h` (0 base .. 1 the highest top): a sharp rise over the base (flat bases) and a
     // fall towards the top, so a cut keeps rounded tops that rise the higher the denser the shape below them.
@@ -337,9 +349,17 @@ struct Cumulus
         if (g <= 0.0f)
             return 0.0f;
         const glm::vec2 plane{p.x, p.z};
-        const glm::vec2 q = pattern.turn * (plane + kWarp * glm::vec2(warp_x.at(plane), warp_z.at(plane)));
+        const glm::vec2 warped = plane + kWarp * glm::vec2(warp_x.at(plane), warp_z.at(plane));
+        const glm::vec2 q = pattern.turn * warped;
         const glm::vec2 s = q + pattern.shape_shift, e = q + pattern.erosion_shift;
-        const float base = shape.sample({s.x, p.y, s.y}, footprint) * masses.at(plane) * g;
+        const float share = second.at(plane);
+        float form = share < 1.0f ? shape.sample({s.x, p.y, s.y}, footprint) : 0.0f;
+        if (share > 0.0f)
+        {
+            const glm::vec2 t = pattern.second_turn * warped / kSecondScale + pattern.second_shift;
+            form = glm::mix(form, shape.sample({t.x, p.y, t.y}, footprint / kSecondScale), share);
+        }
+        const float base = form * masses.at(plane) * g;
         if (above >= 0.0f && base <= above)
             return base;
         // Finer than the footprint the erosion is its mean.
@@ -505,12 +525,16 @@ Texel MarchDeck(const Field &field, glm::vec3 raw, int size)
 constexpr float kUpperDepth = 400.0f;
 
 // The sheet's field at `p` on its plane (0 clear .. 1 thickest), filtered to `footprint` metres: cells about a
-// kilometre across drawn out into rows, in groups tens of kilometres across.
+// kilometre across in groups tens of kilometres across. A warp of kUpperWarp metres over kUpperWarpWavelength bends
+// the cells' lattice, so they neither line up in rows nor share one size.
+constexpr float kUpperWarp = 1600.0f, kUpperWarpWavelength = 8000.0f;
 float UpperDensity(const Pattern &pattern, glm::vec2 p, float footprint)
 {
     const glm::vec2 q = pattern.turn * p + pattern.field_shift;
     const float groups = 0.5f + 0.5f * Octaves(q + glm::vec2(31000.0f, -17000.0f), 20000.0f, 2, footprint);
-    const float cells = 0.5f + 0.5f * Octaves(q * glm::vec2(0.6f, 1.0f), 1400.0f, 4, footprint);
+    const glm::vec2 warp{Octaves(q + glm::vec2(7100.0f, -2300.0f), kUpperWarpWavelength, 2, footprint),
+                         Octaves(q + glm::vec2(-4100.0f, 9900.0f), kUpperWarpWavelength, 2, footprint)};
+    const float cells = 0.5f + 0.5f * Octaves(q + kUpperWarp * warp, 1400.0f, 4, footprint);
     return cells * glm::smoothstep(0.3f, 0.7f, groups);
 }
 
@@ -753,8 +777,12 @@ Layer MakeCumulus(ParallelFor &workers, const Pattern &pattern)
         Plane::Make(
             workers,
             [&](glm::vec2 p) { return Octaves(p + at + glm::vec2(5300.0f, 0.0f), kWarpWavelength, 2, Plane::kCell); }),
+        Plane::Make(
+            workers,
+            [&](glm::vec2 p) { return Octaves(p + at + glm::vec2(0.0f, 7700.0f), kWarpWavelength, 2, Plane::kCell); }),
         Plane::Make(workers, [&](glm::vec2 p) {
-            return Octaves(p + at + glm::vec2(0.0f, 7700.0f), kWarpWavelength, 2, Plane::kCell);
+            const float n = Octaves(p + at + glm::vec2(-12100.0f, 3900.0f), kSecondWavelength, 2, Plane::kCell);
+            return glm::smoothstep(-kSecondSpan, kSecondSpan, n);
         })};
     Layer out{kBaseCloudSize, kCumulusLightSize, {}, {}};
     out.texels =
