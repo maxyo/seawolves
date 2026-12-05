@@ -17,7 +17,8 @@ SAMPLERCUBE(s_fxCloudOldUpperA, 5);
 SAMPLERCUBE(s_fxCloudOldBaseA, 6);
 SAMPLERCUBE(s_fxCloudOldRainA, 7);
 uniform vec4 u_fxShaftLight;    // xyz: towards the light, view space; w: the source radius (radians)
-uniform vec4 u_fxShaftView;     // x: 1 / projection[0][0], y: 1 / projection[1][1], z: 1 when the rows run bottom-up (GL)
+// x: 1 / projection[0][0], y: 1 / projection[1][1]; the scene's rows run top-down on every backend (D3D's order)
+uniform vec4 u_fxShaftView;
 uniform vec4 u_fxShaftWorld[3]; // xyz: the view -> world rotation's rows (row 1: up in view space)
 // fx::Sky::BindCloudCover:
 // [0..2] the upper, base and rain layers: xy the cosine and sine of its turn, z where its opacity begins in the
@@ -84,8 +85,7 @@ void main()
         gl_FragColor = vec4_splat(0.0);
         return;
     }
-    float row = u_fxShaftView.z > 0.5 ? 1.0 - v_uv.y : v_uv.y;
-    vec3 direction = normalize(vec3((v_uv.x * 2.0 - 1.0) * u_fxShaftView.x, (1.0 - row * 2.0) * u_fxShaftView.y, 1.0));
+    vec3 direction = normalize(vec3((v_uv.x * 2.0 - 1.0) * u_fxShaftView.x, (1.0 - v_uv.y * 2.0) * u_fxShaftView.y, 1.0));
     float r2 = max(2.0 * (1.0 - dot(direction, u_fxShaftLight.xyz)), 0.0) / max(u_fxShaftLight.w * u_fxShaftLight.w, 1e-6);
     vec3 world = vec3(dot(u_fxShaftWorld[0].xyz, direction), dot(u_fxShaftWorld[1].xyz, direction),
                       dot(u_fxShaftWorld[2].xyz, direction));
