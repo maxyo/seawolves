@@ -13,7 +13,8 @@
 //   FX_FF_LAMPS     the location's lamps with their shadows (ffLampLight, off per draw by u_fxLamps[0].x = 0)
 //                   relight the baked colours and light the lit draws; lit draws of an interior take the room light
 //                   as their ambient (ffRoomLight, u_fxLampGrid[2].w).
-//   FX_FF_CAUSTICS  the caustics under a place's water (ff_caustics.sh) on the lit draws' sun and ambient.
+//   FX_FF_CAUSTICS  the caustics under a place's water (ff_caustics.sh) on the lit draws' sun and ambient, and on the
+//                   sun's part of the baked colours.
 //   FX_FF_AO        the interior's ambient occlusion volume (ffAoVolume, off per draw by u_fxAoParams.x = 0): darkens
 //                   the ambient of lit draws and the baked colours.
 //   FX_FF_TOWN_WALL FX_FF_BAKED: a town's walls relit by our sun and sky (u_fxTownWall[0].w = 0: off for the draw).
@@ -389,6 +390,13 @@ void main()
     float movingShade = fxSunGroundAt(P, Ng);
 #else
     float movingShade = 1.0;
+#endif
+#ifdef FX_FF_CAUSTICS
+    // Under a place's water the caustics focus the sun's part of the bake (about half of it, as kUnmeasuredSunShade
+    // takes in src/effects/lighting.cpp), as the moving casters' shadows take it.
+    if (u_fxCaustics[1].w > 0.5)
+        movingShade *= 1.0 + 0.5 * ffCaustics(Pw, Nw, normalize(mul(u_fxLampView, vec4(u_fxLight[0].xyz, 0.0)).xyz),
+                                              mul(u_fxLampView, vec4(0.0, 0.0, 0.0, 1.0)).xyz);
 #endif
 #ifdef FX_FF_LAMPS
     // The place's lamps relight the baked colour b: b * (b + G * lit) / (b + k * G * unshadowed). Where no lamp

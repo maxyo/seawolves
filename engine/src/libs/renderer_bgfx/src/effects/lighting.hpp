@@ -731,6 +731,8 @@ class Lighting
     void bind_unit8(const FfDraw &draw, const FfFamilyRow &row);
     void bind_surface_data();
     void bind_caustics();
+    // The sea set this frame's caustics (or the last frame's) with a pattern.
+    bool caustics_set() const;
     std::optional<render::EffectsCaustics> caustics_;
     uint32_t caustics_frame_ = 0; // submitted frame the sea last set them in
     std::optional<render::EffectsShoreWetness> shore_wetness_;

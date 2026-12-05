@@ -24,14 +24,15 @@ set(ff_blocks LAMPS AO TOWN_WALL WET LAYER CAUSTICS INTERIOR TERRAIN)
 #                13, effects/terrain_clip.hpp), outdoors on «Высокая»; pbr_terrain_lamps the same lit by the lamps
 # An interior place draws its lit draws and materials through the interior families whatever the options (an AO
 # volume that is off leaves its placeholder at unit 12). The caustics under a place's water (CAUSTICS) ride with the
-# outdoor lit and pbr families: they take the AO volume's unit (all 16 are in use with the lamps).
+# outdoor lit and pbr families and the baked one without the lamps: they take the AO volume's unit (all 16 are in use
+# with the lamps).
 # Each family adds 12 programs to the «Высокая» switch (6 axis variants and their opaque twins), so the small blocks
 # (AO, town wall, rain) ride with a family instead of having their own.
 set(ff_families
     "lit|lit|WET,CAUSTICS"
     "lit_lamps|lit|LAMPS,WET,CAUSTICS"
     "lit_interior|lit|LAMPS,AO,INTERIOR,WET"
-    "baked|baked|TOWN_WALL,WET"
+    "baked|baked|TOWN_WALL,WET,CAUSTICS"
     "baked_lamps|baked|LAMPS,AO,TOWN_WALL,WET"
     "pbr|pbr|WET,CAUSTICS"
     "pbr_lamps|pbr|LAMPS,WET,CAUSTICS"

@@ -981,6 +981,13 @@ void Lighting::classify_surface(DrawPrep &p)
             target == picture && !lamps_.interior() &&
             !(p.lit && (material_ == Material::Character || material_ == Material::Sail));
     p.baked |= !p.lit_state && p.wet;
+    // Under a place's water the caustics light the baked location geometry too: a draw into the game picture outdoors
+    // whose bounds reach below the water's still level takes the baked variant (the baked family has them).
+    if (!p.lit_state && caustics_set() && lighting_ && layout.has_normal && target && target == picture &&
+        !lamps_.interior())
+        if (const DrawSphere &sphere = p.sphere_source.get();
+            sphere.valid && sphere.center.y + origin_.y - sphere.radius < caustics_->water_level)
+            p.baked = true;
     // A plant bent by the guess needs the lit vertex program, so baked location geometry takes the baked variant.
     p.baked |= !p.lit_state && lighting_ && target && target == picture && guesses_sway();
 }
@@ -2247,6 +2254,13 @@ void Lighting::bind_unit12(const FfDraw &draw, const FfBlocks &blocks)
         bind_caustics();
 }
 
+// Set by the sea this frame or the last: a place without its sea draws none.
+bool Lighting::caustics_set() const
+{
+    return caustics_ && caustics_->pattern != UINT16_MAX &&
+           caustics_frame_ + 1 >= shim::Context::instance().submitted_frames();
+}
+
 void Lighting::bind_caustics()
 {
     if (!bgfx::isValid(u_caustics_))
@@ -2257,10 +2271,8 @@ void Lighting::bind_caustics()
         caustics_off_ =
             bgfx::createTexture2D(1, 1, false, 1, bgfx::TextureFormat::R8, BGFX_SAMPLER_POINT, bgfx::copy(&off, 1));
     }
-    // Set by the sea this frame or the last (a place without its sea draws none); the AO volume of an interior owns
-    // the unit where both are asked for.
-    bool on = caustics_ && caustics_->pattern != UINT16_MAX &&
-              caustics_frame_ + 1 >= shim::Context::instance().submitted_frames();
+    // The AO volume of an interior owns the unit where both are asked for.
+    bool on = caustics_set();
     if (on && ao_volume_)
     {
         if (render::Once(caustics_ao_logged_))
