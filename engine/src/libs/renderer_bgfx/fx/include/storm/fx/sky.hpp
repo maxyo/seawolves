@@ -84,15 +84,18 @@ class Sky
                                                             BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE}};
     CoverCut base_cut_{}, upper_cut_{};
     // Where the generated layers were made (metres each has drifted: upper, base, rain); the layers being made anew,
-    // their seed and shift; the cubes before them (as generated_cubes_), where those were made and when the change
-    // began.
+    // their seed and shift; the cubes before them (as generated_cubes_), where those were made; when the making and the
+    // change began.
     std::array<glm::vec2, 3> made_shift_{};
     std::future<GeneratedClouds> next_;
     uint32_t next_seed_ = 0;
     std::array<glm::vec2, 3> next_shift_{}, old_shift_{};
     std::array<bgfx::TextureHandle, 6> old_cubes_ = {{BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE,
                                                       BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE}};
-    std::chrono::steady_clock::time_point fade_begun_{};
+    std::chrono::steady_clock::time_point next_begun_{}, fade_begun_{};
+    // The cubes before them' layers and cuts (as generated_, base_cut_, upper_cut_).
+    CloudLayers old_generated_{};
+    CoverCut old_base_cut_{}, old_upper_cut_{};
     // The old cubes' samplers (as s_cubes_).
     std::array<bgfx::UniformHandle, 6> s_old_cubes_ = {{BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE,
                                                         BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE}};

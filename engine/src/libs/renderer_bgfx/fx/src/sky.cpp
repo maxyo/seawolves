@@ -229,7 +229,10 @@ void Sky::FollowDrift()
         // Made for a sky the place has since replaced (another seed): dropped.
         if (next_seed_ != generated_.seed)
             return;
-        // The cubes shown so far stay for the cross-fade.
+        // The cubes shown so far stay for the cross-fade, with the terms they are drawn with.
+        old_generated_ = generated_;
+        old_base_cut_ = base_cut_;
+        old_upper_cut_ = upper_cut_;
         for (size_t i = 0; i < old_cubes_.size(); ++i)
         {
             Destroy(old_cubes_[i]);
@@ -241,8 +244,11 @@ void Sky::FollowDrift()
         made_shift_ = next_shift_;
         fade_begun_ = started;
         state_valid_ = false;
-        render::Log().info("fx: sky clouds moved with the wind, made anew for {:.0f} m of drift",
-                           glm::length(next_shift_[1] - old_shift_[1]));
+        const auto ms = [](auto from, auto to) { return std::chrono::duration<double, std::milli>(to - from).count(); };
+        render::Log().info("fx: sky clouds moved with the wind, made anew for {:.0f} m of drift in {:.0f} ms on {} "
+                           "threads, taken in {:.1f} ms",
+                           glm::length(next_shift_[1] - old_shift_[1]), ms(next_begun_, started), kRemakeThreads,
+                           ms(started, std::chrono::steady_clock::now()));
         return;
     }
     float farthest = 0.0f;
@@ -252,6 +258,7 @@ void Sky::FollowDrift()
         return;
     next_seed_ = generated_.seed;
     next_shift_ = weather_.cloud_shift;
+    next_begun_ = std::chrono::steady_clock::now();
     next_ = std::async(std::launch::async, [seed = next_seed_, shift = next_shift_] {
         return GenerateClouds(true, seed, shift, kRemakeThreads);
     });
@@ -287,12 +294,30 @@ void Sky::Draw(bgfx::ViewId view, const std::array<glm::vec3, 3> &corners, bool 
     FollowDrift();
     if (!bgfx::isValid(program_))
         return;
-    const CloudLayers clouds = Layers();
+    // The share of the generated layers' new cubes while they fade in over the ones before them.
+    const float fade = std::clamp(
+        std::chrono::duration<float>(std::chrono::steady_clock::now() - fade_begun_).count() / kDriftFade, 0.0f, 1.0f);
+    const bool fading = !Textured() && fade < 1.0f && bgfx::isValid(old_cubes_[0]);
+    CloudLayers clouds = Layers();
     // A game's layers show as their alpha says; the generated base and upper layers' alpha is cut at their cover's
     // threshold, broken up below their texels by the detail (fs_fx_sky.sc fxCloudDetail).
-    const CoverCut::Remap base = Textured() ? CoverCut::Remap{} : base_cut_.ForCover(weather_.clouds);
-    const CoverCut::Remap upper =
-        Textured() ? CoverCut::Remap{} : upper_cut_.ForCover(weather_.clouds * generated_.upper.cover_share);
+    const float upper_cover = weather_.clouds * generated_.upper.cover_share;
+    CoverCut::Remap base = Textured() ? CoverCut::Remap{} : base_cut_.ForCover(weather_.clouds);
+    CoverCut::Remap upper = Textured() ? CoverCut::Remap{} : upper_cut_.ForCover(upper_cover);
+    if (fading)
+    {
+        // The cut and the brightness the cubes are drawn with move from the old cubes' to the new ones' as the cubes
+        // themselves do: at the change's start the sky is the one drawn the frame before.
+        const auto blend = [&](CoverCut::Remap from, CoverCut::Remap to) {
+            return CoverCut::Remap{glm::mix(from.from, to.from, fade), glm::mix(from.scale, to.scale, fade)};
+        };
+        base = blend(old_base_cut_.ForCover(weather_.clouds), base);
+        upper = blend(old_upper_cut_.ForCover(upper_cover), upper);
+        for (auto [now, before] :
+             {std::pair{&clouds.base, &old_generated_.base}, std::pair{&clouds.upper, &old_generated_.upper},
+              std::pair{&clouds.rain, &old_generated_.rain}})
+            now->radiance_scale = glm::mix(before->radiance_scale, now->radiance_scale, fade);
+    }
     const float detail = Textured() ? 0.0f : kGeneratedCloudDetail;
     const WeatherInput &w = weather_;
     const bool sun_disc = bgfx::isValid(sun_disc_), moon_disc = bgfx::isValid(moon_disc_);
@@ -331,9 +356,6 @@ void Sky::Draw(bgfx::ViewId view, const std::array<glm::vec3, 3> &corners, bool 
     u[size_t(24 + kHazeAzimuths)] = {state_.cloud_light, Textured() ? 0.0f : float(kBaseCloudSize)};
     // [33..36] the generated layers' drift since their cubes were made, divided by the height they are moved at
     // (upper, base; rain and the cross-fade), and the same for the cubes before them.
-    const float fade = std::clamp(
-        std::chrono::duration<float>(std::chrono::steady_clock::now() - fade_begun_).count() / kDriftFade, 0.0f, 1.0f);
-    const bool fading = !Textured() && fade < 1.0f && bgfx::isValid(old_cubes_[0]);
     const auto drift = [&](const std::array<glm::vec2, 3> &made, size_t i) {
         return Textured() ? glm::vec2(0.0f) : (w.cloud_shift[i] - made[i]) / kDriftHeight[i];
     };
