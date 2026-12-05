@@ -65,8 +65,10 @@ class Field
     void Ease(float weight);
     bool Easing() const
     {
-        return !target_.empty();
+        return target_ != nullptr;
     }
+    // Takes `other`'s spectra, change and weight (the same layout): the spectra are shared, not copied.
+    void ShareSpectra(const Field &other);
 
     // Cascade `cascade` at `time` seconds of the sea's clock. Cascades are independent: one thread each, with its
     // own transform of the cascade's size.
@@ -130,7 +132,7 @@ class Field
     glm::vec2 StillPoint(float x, float z, size_t cascades) const;
     float Mixed(float from, float to) const
     {
-        return target_.empty() ? from : from + (to - from) * weight_;
+        return target_ ? from + (to - from) * weight_ : from;
     }
 
     std::vector<Cascade> layout_;
@@ -142,7 +144,8 @@ class Field
     std::optional<MainSampling> main_sampling_;
     std::shared_ptr<const Shore> shore_;
     double time_ = 0.0; // of the last UpdateCascade: the shore's breaking waves run on it
-    std::vector<CascadeSpectrum> spectra_, target_;
+    // Never changed once made: fields made from them on other threads share them.
+    std::shared_ptr<const std::vector<CascadeSpectrum>> spectra_, target_;
     float mean_level_ = 0.0f;
     float target_mean_level_ = 0.0f, weight_ = 0.0f;
     std::vector<float> cascade_low_, cascade_high_; // per cascade, of the last update

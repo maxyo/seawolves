@@ -4,6 +4,8 @@
 #include "parallel_for.hpp"
 
 #include <condition_variable>
+#include <cstdint>
+#include <deque>
 #include <functional>
 #include <mutex>
 #include <thread>
@@ -18,9 +20,11 @@ class Worker
     Worker(const Worker &) = delete;
     Worker &operator=(const Worker &) = delete;
 
-    // Runs `job` on the worker's thread; the previous job must have been waited for.
-    void Start(std::function<void()> job);
-    // Returns once the started job has run (at once when none was).
+    // Queues `job` on the worker's thread: jobs run one after another in the order started. Returns its number.
+    uint64_t Start(std::function<void()> job);
+    // Returns once job `number` (and so every one started before it) has run.
+    void Wait(uint64_t number);
+    // Returns once every started job has run (at once when none was).
     void Wait();
     // Inside a job: fn(i) for i in [0, count), spread over the worker's helpers (one cascade each).
     template <typename Function> void Parallel(size_t count, Function &&fn)
@@ -34,8 +38,9 @@ class Worker
     ParallelFor helpers_;
     std::mutex mutex_;
     std::condition_variable wake_, done_;
-    std::function<void()> job_;
-    bool busy_ = false, stop_ = false;
+    std::deque<std::function<void()>> jobs_;
+    uint64_t started_ = 0, finished_ = 0;
+    bool stop_ = false;
     std::thread thread_;
 };
 } // namespace storm::sea::ocean

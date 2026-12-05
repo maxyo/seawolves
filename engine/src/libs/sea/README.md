@@ -106,20 +106,21 @@ wherever it is not black and dims the floor seen through the edge.
 
 `SEA::Realize` hands the driver the frame's time step, the weather's keys and the layout the graphics preset asks
 (`storm::render::CurrentEffectsSea`: Низкая 2 cascades of 64², Средняя 3 of 64², Высокая 3 of 128², the option
-`fx_sea_cascade_size` 256 on desktops). Two fields take turns: the one drawn and read by `WaveXZ`, and the one the
-worker thread makes meanwhile (one helper per cascade). The next frame's field is chosen after a frame's draw
-(`SEA::AdvanceField`), before the next frame's ships and cameras run, so everything afloat reads the field the screen
-shows. The worker makes each field at the sea clock of the frame that starts it and has the next frame's game work
-and draw to finish; the frame after takes it, waiting when the worker is not done. So the height read at a frame
-(ships, boats, floating objects, the camera) is the field at the previous frame's sea clock, whatever the threads'
-timing: two runs with the same frame times read the same heights. A weather change builds the new spectrum on the
-worker and eases into it over seconds: the draws are the same, only each wave's amplitude moves from the old
-spectrum's to the new one's. A new layout, and any change while a scene loads, is made at once. The wind: the waves travel downwind; the game's wind angle a blows towards
+`fx_sea_cascade_size` 256 on desktops). Three fields take turns: the one drawn and read by `WaveXZ`, and two the
+worker thread makes meanwhile, one after the other (one helper per cascade). The next frame's field is chosen after
+a frame's draw (`SEA::AdvanceField`), before the next frame's ships and cameras run, so everything afloat reads the
+field the screen shows. The worker makes each field at the sea clock of the frame that starts it, and it is read two
+frames later (`Driver::kLatency`): the worker has two frames of game work and draw to finish it, and the game thread
+waits only when it falls that far behind. So the height read at a frame (ships, boats, floating objects, the camera)
+is the field at the sea clock of two frames before, whatever the threads' timing: two runs with the same frame times
+read the same heights. A weather change builds the new spectrum on the worker and eases into it over seconds, from
+the frame that reads the field it was built with: the draws are the same, only each wave's amplitude moves from the
+old spectrum's to the new one's; the fields share the spectra. A new layout, and any change while a scene loads, is made at once. The wind: the waves travel downwind; the game's wind angle a blows towards
 (sin a, cos a) (its flags and rain), which is the field's direction pi/2 - a.
 
 The frame-work line of the renderer's log carries the worker's milliseconds and the bytes uploaded per new field
 (`sea_field_ms`, `sea_field_kb`) and the game thread's wait for the worker per new field (`sea_wait_ms`: a worker
-slower than a frame, a new layout or a weather set while loading).
+more than two frames behind, a new layout or a weather set while loading).
 
 ## Reflection (`src/env_map.cpp`)
 

@@ -378,8 +378,9 @@ float SEA::WindDirection() const
     return std::numbers::pi_v<float> / 2.0f - angle->GetAttributeAsFloat();
 }
 
-// The next frame's field, after this frame's draw: the one the worker made at this frame's sea clock (waiting for it
-// when it has not finished; ocean_driver.hpp). The next frame's ships, cameras and draw all read it.
+// The next frame's field, after this frame's draw: the one the worker started Driver::kLatency frames before, at that
+// frame's sea clock (waiting for it only when it has not finished; ocean_driver.hpp). The next frame's ships, cameras
+// and draw all read it.
 void SEA::AdvanceField(float dt)
 {
     if (bStop)

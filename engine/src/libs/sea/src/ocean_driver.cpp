@@ -9,6 +9,10 @@ namespace storm::sea::ocean
 void Driver::Layout(int cascades, int size, const SeaInput &keys)
 {
     worker_.Wait();
+    pending_.clear();
+    for (std::exception_ptr &failure : failure_)
+        if (failure)
+            std::rethrow_exception(std::exchange(failure, nullptr));
     const std::vector<Cascade> layout = SeaLayout(keys, cascades, size);
     const SeaSpectra sea = BuildSea(keys, layout);
     for (auto &field : fields_)
@@ -26,7 +30,10 @@ void Driver::Layout(int cascades, int size, const SeaInput &keys)
     size_ = size;
     keys_ = keys;
     ease_ = 1.0;
-    built_.reset();
+    for (std::optional<SeaSpectra> &built : built_)
+        built.reset();
+    easing_to_.reset();
+    current_ = newest_ = 0;
     foam_.clear();
     crest_.clear();
     foam_time_ = clock_;
@@ -47,10 +54,27 @@ void Driver::SetShore(std::shared_ptr<const Shore> shore)
             field->SetShore(shore_);
 }
 
-void Driver::Run(std::optional<SeaInput> build)
+void Driver::Run(std::optional<SeaInput> build, double dt)
 {
-    Field &next = *fields_[1 - current_];
-    std::vector<std::vector<uint32_t>> &moments = moments_[1 - current_];
+    int free = 0;
+    while (free == current_ || std::ranges::any_of(pending_, [free](const auto &p) { return p.first == free; }))
+        free++;
+    Field &next = *fields_[free];
+    // The new field starts from the newest one's spectra and change; a change taken at this frame starts here.
+    if (free != newest_)
+        next.ShareSpectra(*fields_[newest_]);
+    if (easing_to_)
+    {
+        next.EaseTo(std::move(easing_to_->spectra), easing_to_->mean_level);
+        easing_to_.reset();
+        ease_ = 0.0;
+    }
+    if (ease_ < 1.0)
+    {
+        ease_ = std::min(1.0, ease_ + dt / kEaseSeconds);
+        next.Ease(static_cast<float>(ease_));
+    }
+    std::vector<std::vector<uint32_t>> &moments = moments_[free];
     const double time = clock_;
     const std::optional<Whitecaps> caps = next.Layout().size() > kFftMainCascade ? keys_.fft.whitecaps : std::nullopt;
     const double foam_dt = std::max(time - foam_time_, 0.0);
@@ -62,33 +86,36 @@ void Driver::Run(std::optional<SeaInput> build)
         keys_.fft.script_wave_heights
             ? 0.0f
             : std::max(WhitecapCover(keys_.wind_speed) - WhitecapCover(FftCascadeFullWind(kFftMainCascade)), 0.0f);
-    worker_.Start([this, &next, &moments, time, caps, foam_dt, cover, build = std::move(build)] {
-        const auto start = std::chrono::steady_clock::now();
-        try
-        {
-            worker_.Parallel(transforms_.size(), [&](size_t c) {
-                next.UpdateCascade(c, time, *transforms_[c]);
-                PackSlopeMoments(next.Slopes(c), next.Layout()[c].size, moments[c]);
-            });
-            if (caps)
+    const uint64_t job =
+        worker_.Start([this, &next, &moments, free, time, caps, foam_dt, cover, build = std::move(build)] {
+            const auto start = std::chrono::steady_clock::now();
+            try
             {
-                WhitecapSource(next, kFftMainCascade, *caps, foam_source_);
-                AccumulateWhitecaps(foam_source_, *caps, foam_dt, foam_);
-                next.SetFoam(kFftMainCascade, foam_);
-                CrestSource(next, kFftMainCascade - 1, cover, crest_source_);
-                AccumulateWhitecaps(crest_source_, *caps, foam_dt, crest_);
-                next.SetFoam(kFftMainCascade - 1, crest_);
-                crest_shown_[1 - current_] = ShownOnCrests(foam_, caps->cutoff);
+                worker_.Parallel(transforms_.size(), [&](size_t c) {
+                    next.UpdateCascade(c, time, *transforms_[c]);
+                    PackSlopeMoments(next.Slopes(c), next.Layout()[c].size, moments[c]);
+                });
+                if (caps)
+                {
+                    WhitecapSource(next, kFftMainCascade, *caps, foam_source_);
+                    AccumulateWhitecaps(foam_source_, *caps, foam_dt, foam_);
+                    next.SetFoam(kFftMainCascade, foam_);
+                    CrestSource(next, kFftMainCascade - 1, cover, crest_source_);
+                    AccumulateWhitecaps(crest_source_, *caps, foam_dt, crest_);
+                    next.SetFoam(kFftMainCascade - 1, crest_);
+                    crest_shown_[free] = ShownOnCrests(foam_, caps->cutoff);
+                }
+                if (build)
+                    built_[free] = BuildSea(*build, next.Layout());
             }
-            if (build)
-                built_ = BuildSea(*build, next.Layout());
-        }
-        catch (...)
-        {
-            failure_ = std::current_exception();
-        }
-        job_ms_ = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
-    });
+            catch (...)
+            {
+                failure_[free] = std::current_exception();
+            }
+            job_ms_[free] = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+        });
+    pending_.emplace_back(free, job);
+    newest_ = free;
 }
 
 void Driver::Frame(int cascades, int size, const SeaInput &keys, double dt, bool snap)
@@ -101,24 +128,27 @@ void Driver::Frame(int cascades, int size, const SeaInput &keys, double dt, bool
     {
         clock_ += dt;
         Layout(cascades, size, keys);
-        Run(std::nullopt);
+        Run(std::nullopt, dt);
         worker_ms_ = 0.0;
         wait_ms_ = waited();
         return;
     }
-    worker_.Wait();
-    wait_ms_ = waited();
-    if (failure_)
-        std::rethrow_exception(std::exchange(failure_, nullptr));
-    worker_ms_ = job_ms_;
-    current_ = 1 - current_;
-    if (built_)
+    worker_ms_ = wait_ms_ = 0.0;
+    if (pending_.size() >= static_cast<size_t>(kLatency))
     {
-        // Both fields ease alike: the one read now and the one the worker makes next.
-        for (auto &field : fields_)
-            field->EaseTo(built_->spectra, built_->mean_level);
-        built_.reset();
-        ease_ = 0.0;
+        const auto [field, job] = pending_.front();
+        pending_.pop_front();
+        worker_.Wait(job);
+        wait_ms_ = waited();
+        if (failure_[field])
+            std::rethrow_exception(std::exchange(failure_[field], nullptr));
+        worker_ms_ = job_ms_[field];
+        current_ = field;
+        if (built_[field])
+        {
+            easing_to_ = std::move(built_[field]);
+            built_[field].reset();
+        }
     }
     std::optional<SeaInput> build;
     if (keys != keys_)
@@ -126,13 +156,7 @@ void Driver::Frame(int cascades, int size, const SeaInput &keys, double dt, bool
         keys_ = keys;
         build = keys;
     }
-    if (ease_ < 1.0)
-    {
-        ease_ = std::min(1.0, ease_ + dt / kEaseSeconds);
-        for (auto &field : fields_)
-            field->Ease(static_cast<float>(ease_));
-    }
     clock_ += dt;
-    Run(std::move(build));
+    Run(std::move(build), dt);
 }
 } // namespace storm::sea::ocean

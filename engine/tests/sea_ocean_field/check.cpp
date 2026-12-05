@@ -323,6 +323,31 @@ TEST_CASE("the field read at a frame depends on the frame times and the weather,
     CHECK(hurried.front() != hurried.back());
 }
 
+TEST_CASE("the field read at a frame was made at the sea clock of kLatency frames before")
+{
+    const SeaInput keys = Script(7.0f, 1.1f);
+    const std::vector<Cascade> layout = SeaLayout(keys, 3, 64);
+    const SeaSpectra sea = BuildSea(keys, layout);
+    Field reference(layout);
+    reference.SetSpectra(sea.spectra, sea.mean_level);
+    Driver driver;
+    std::vector<double> clock{0.02};
+    driver.Frame(3, 64, keys, 0.02, true);
+    for (int frame = 1; frame < 12; frame++)
+    {
+        const double dt = 0.01 + 0.003 * (frame % 4);
+        clock.push_back(clock.back() + dt);
+        driver.Frame(3, 64, keys, dt, false);
+        // Until the worker's first field is due the frames read the one the new layout made at once.
+        const double made = clock[std::max(frame - Driver::kLatency, 0)];
+        REQUIRE(driver.Current().Time() == made);
+        reference.Update(made);
+        for (size_t c = 0; c < layout.size(); c++)
+            for (size_t i = 0; i < reference.Samples(c).size(); i++)
+                REQUIRE(driver.Current().Samples(c)[i].h == reference.Samples(c)[i].h);
+    }
+}
+
 TEST_CASE("the FFT settings make the sea: their patches, clocks, heights and leans, and the weather's wind")
 {
     SeaInput input = Wind(12.0f);

@@ -17,20 +17,28 @@ Worker::~Worker()
     thread_.join();
 }
 
-void Worker::Start(std::function<void()> job)
+uint64_t Worker::Start(std::function<void()> job)
 {
+    uint64_t number;
     {
         std::lock_guard lock(mutex_);
-        job_ = std::move(job);
-        busy_ = true;
+        jobs_.push_back(std::move(job));
+        number = ++started_;
     }
     wake_.notify_one();
+    return number;
+}
+
+void Worker::Wait(uint64_t number)
+{
+    std::unique_lock lock(mutex_);
+    done_.wait(lock, [this, number] { return finished_ >= number; });
 }
 
 void Worker::Wait()
 {
     std::unique_lock lock(mutex_);
-    done_.wait(lock, [this] { return !busy_; });
+    done_.wait(lock, [this] { return finished_ == started_; });
 }
 
 void Worker::Loop()
@@ -38,15 +46,15 @@ void Worker::Loop()
     std::unique_lock lock(mutex_);
     for (;;)
     {
-        wake_.wait(lock, [this] { return stop_ || job_; });
+        wake_.wait(lock, [this] { return stop_ || !jobs_.empty(); });
         if (stop_)
             return;
-        std::function<void()> job = std::move(job_);
-        job_ = nullptr;
+        std::function<void()> job = std::move(jobs_.front());
+        jobs_.pop_front();
         lock.unlock();
         job();
         lock.lock();
-        busy_ = false;
+        finished_++;
         done_.notify_all();
     }
 }
