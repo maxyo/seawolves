@@ -43,9 +43,12 @@ cap. The scripts pair the first wave with long wave lengths (a swell) and the se
 128 / Scale1 m with about five waves to a tile, a storm's 0.08 giving 320 m) along the wind (JONSWAP, cos-2s spreading
 of 16, deep-water frequencies), in place of the wind's long waves, and scales it to the first's height (where it grows,
 its lean shrinks by the same factor, so a swell is tall, not folded). A first wave without a scale keeps the wind's
-long waves, and the sea reports it once. The next is the chop: never below the wind's own (a calm, and a harbour under the
-cap, keep the relief the old sea drew with its bump maps), raised to the second wave's height, its lean kept, so a
-storm's chop folds into whitecaps. A single cascade carries both; the finest keeps the wind's own ripples, and the wind keeps the shape within each. `WaveXZ`
+long waves, and the sea reports it once. The next is the chop: the wind's own (a calm keeps the relief the old sea drew
+with its bump maps), raised to the second wave's height, its lean kept, so a storm's chop folds into whitecaps. The cap
+is the whole sea's height, as the old frames kept it (a land place 0.5, 2 in a storm; boarding 1.2): where the wind's
+chop is higher than the cap leaves beside the long waves and the finest cascade, its longer waves are taken out by a
+smooth high-pass (amplitude times k^2 / (k^2 + k0^2)) down to that height, never below the second wave's, so a beach's
+waterline holds and its ripples stay. The open sea's cap (200) never comes into it. A single cascade carries both; the finest keeps the wind's own ripples, and the wind keeps the shape within each. `WaveXZ`
 reads the same field and level, so what floats sits on what is drawn. Of the other Sea2 keys only `LodScale` and
 `GridStep` (the mesh) and `Scale1` are read.
 

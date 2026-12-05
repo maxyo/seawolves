@@ -126,9 +126,9 @@ TEST_CASE("script waves set the long and short waves' heights and the still leve
     CHECK(harbour.mean_level / open.mean_level == Approx(2.0f / 31.0f));
     CHECK(MapScriptWaves({}).Hs() == 0.0f);
 
-    // The long waves on the largest cascade; the next is the chop: the wind's own at least (a calm and a harbour under
-    // the cap keep their relief), raised to the short waves' height; the
-    // finest the wind's own; one cascade carries both.
+    // The long waves on the largest cascade; the next is the chop: the wind's own (a calm keeps its relief), raised to
+    // the short waves' height, but no higher than the cap leaves beside the long waves and the finest cascade (a
+    // harbour's level holds); the finest the wind's own; one cascade carries both.
     for (const auto &[count, size] : {std::pair{1, 64}, std::pair{2, 64}, std::pair{3, 64}, std::pair{3, 128}})
         for (const SeaInput &input : {Script(6.0f, 1.0f), Script(100.0f, 3.0f), Script(30.0f, 1.0f, 2.0f),
                                       Script(30.0f, 1.0f, 200.0f, 5.0f), Script(6.0f, 30.0f, 200.0f, 5.0f)})
@@ -145,7 +145,12 @@ TEST_CASE("script waves set the long and short waves' heights and the still leve
                 SeaInput wind = input;
                 wind.fft.script_wave_heights = false;
                 const double own = HeightVariance({BuildSea(wind, layout).spectra[1]});
-                CHECK(variance(1) == Approx(std::max(own, script.hs_short * script.hs_short / 16.0)).epsilon(1e-4));
+                const double cap = 0.36 * input.script.max_sea_height;
+                double room = cap * cap / 16.0 - script.hs_long * script.hs_long / 16.0;
+                if (count == 3)
+                    room -= variance(2);
+                const double chop = std::max(std::min(own, room), script.hs_short * script.hs_short / 16.0);
+                CHECK(variance(1) == Approx(chop).epsilon(1e-3));
                 if (count == 3)
                     CHECK(variance(2) == Approx(HeightVariance({BuildSea(wind, layout).spectra[2]})));
             }
@@ -605,4 +610,51 @@ TEST_CASE("the sea's own patterns repeat without a seam and carry every mip leve
         CHECK(lit < n * n * 19 / 20);
     }
     CHECK_THROWS_AS(storm::sea::MakeSeaPattern(SeaPattern::Foam, 48), std::invalid_argument);
+}
+
+TEST_CASE("under a land place's cap the chop loses its long waves: the level holds, the ripples stay")
+{
+    // A beach's weather (the scripts' first wave 10, second 1, a land place's cap 0.5) at a fresh wind: the wind's
+    // own chop is several times what the cap allows.
+    const SeaInput beach = Script(10.0f, 1.0f, 0.5f, 12.0f, 0.3f);
+    SeaInput open = beach;
+    open.script.max_sea_height = 200.0f;
+    const std::vector<Cascade> layout = SeaLayout(beach, 3, 128);
+    const SeaSpectra sheltered = BuildSea(beach, layout), free = BuildSea(open, layout);
+    const double cap = 0.36 * 0.5;
+    REQUIRE(std::sqrt(16.0 * HeightVariance({free.spectra[1]})) > 3.0 * cap);
+    CHECK(std::sqrt(16.0 * HeightVariance(sheltered.spectra)) == Approx(cap).epsilon(1e-3));
+
+    // Over a minute at a point the level moves as little as the cap's sea lets it.
+    Field field(layout);
+    field.SetSpectra(sheltered.spectra, sheltered.mean_level);
+    float low = 1e9f, high = -1e9f;
+    for (int i = 0; i < 240; i++)
+    {
+        field.Update(0.25 * i);
+        const float h = field.Height(3.0f, 5.0f, 3);
+        low = std::min(low, h);
+        high = std::max(high, h);
+    }
+    CHECK(high - low < 2.0 * cap);
+
+    // The chop's slopes (its relief) fall less than its height: its short waves are kept, its long ones go.
+    const auto moments = [](const CascadeSpectrum &s) {
+        double height = 0.0, slope = 0.0;
+        for (size_t i = 0; i < s.amplitude.size(); i++)
+        {
+            const double e = std::norm(std::complex<double>(s.amplitude[i]));
+            const double k = static_cast<double>(s.omega[i]) * s.omega[i] / kGravity;
+            height += e;
+            slope += e * k * k;
+        }
+        return std::pair{height, slope};
+    };
+    const auto [h_free, s_free] = moments(free.spectra[1]);
+    const auto [h_kept, s_kept] = moments(sheltered.spectra[1]);
+    CHECK(s_kept / s_free > 4.0 * (h_kept / h_free));
+    // The open sea's chop is the wind's own.
+    SeaInput wind = open;
+    wind.fft.script_wave_heights = false;
+    CHECK(HeightVariance({free.spectra[1]}) == Approx(HeightVariance({BuildSea(wind, layout).spectra[1]})));
 }

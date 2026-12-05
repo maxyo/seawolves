@@ -174,6 +174,38 @@ CascadeSpectrum ScriptSwell(const Cascade &cascade, const ScriptWaves &waves, fl
         a *= static_cast<float>(hs / std::sqrt(16.0 * variance));
     return spectrum;
 }
+
+// A sheltered place's chop under the height `hs` (metres, under the chop's own): its longer waves taken out by a smooth
+// high-pass, the amplitude times k^2 / (k^2 + k0^2), with k0 found by bisection, so the short waves keep the relief
+// and the place's level holds. A fetch-limited sea is short in the same way.
+void ShelterChop(CascadeSpectrum &spectrum, double hs)
+{
+    const double target = hs * hs / 16.0;
+    const auto variance = [&](double k0) {
+        double sum = 0.0;
+        for (size_t i = 0; i < spectrum.amplitude.size(); i++)
+        {
+            const double k = static_cast<double>(spectrum.omega[i]) * spectrum.omega[i] / kGravity;
+            const double w = k * k / (k * k + k0 * k0);
+            sum += std::norm(std::complex<double>(spectrum.amplitude[i])) * w * w;
+        }
+        return 2.0 * sum;
+    };
+    const float omega_max = *std::max_element(spectrum.omega.begin(), spectrum.omega.end());
+    double low = 0.0, high = 4.0 * omega_max * omega_max / kGravity;
+    for (int step = 0; step < 48; step++)
+    {
+        const double mid = 0.5 * (low + high);
+        (variance(mid) > target ? low : high) = mid;
+    }
+    const double rest = variance(high);
+    const double fit = rest > target ? std::sqrt(target / rest) : 1.0;
+    for (size_t i = 0; i < spectrum.amplitude.size(); i++)
+    {
+        const double k = static_cast<double>(spectrum.omega[i]) * spectrum.omega[i] / kGravity;
+        spectrum.amplitude[i] *= static_cast<float>(fit * k * k / (k * k + high * high));
+    }
+}
 } // namespace
 
 float FftCascadeStrength(size_t cascade, float wind_speed)
@@ -272,7 +304,18 @@ SeaSpectra BuildSea(const SeaInput &input, const std::vector<Cascade> &layout)
             out.spectra[0] = std::move(swell);
         }
         scale(0, factor(0, script.hs_long), true);
-        scale(kFftMainCascade, std::max(factor(kFftMainCascade, script.hs_short), 1.0), false);
+        // The scripts' cap is the whole sea's height (a land place's 0.5, boarding's 1.2): a chop the wind raised over
+        // what the cap leaves beside the long waves and the finest cascade is sheltered down to it, never below the
+        // short waves' own height.
+        const double cap = kHsPerAmp * input.script.max_sea_height;
+        double room = cap * cap - static_cast<double>(script.hs_long) * script.hs_long;
+        for (size_t c = kFftMainCascade + 1; c < out.spectra.size(); c++)
+            room -= 16.0 * HeightVariance({out.spectra[c]});
+        const double chop = std::max(std::sqrt(std::max(room, 0.0)), static_cast<double>(script.hs_short));
+        if (height(kFftMainCascade) > chop)
+            ShelterChop(out.spectra[kFftMainCascade], chop);
+        else
+            scale(kFftMainCascade, std::max(factor(kFftMainCascade, script.hs_short), 1.0), false);
     }
     out.mean_level = script.mean_level;
     return out;
