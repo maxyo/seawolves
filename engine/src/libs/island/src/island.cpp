@@ -18,6 +18,7 @@
 #include <spdlog/spdlog.h>
 #include <cstdio>
 #include <fstream>
+#include <limits>
 
 CREATE_CLASS(ISLAND)
 
@@ -108,6 +109,20 @@ void ISLAND::SetDevice()
 
 bool bView = false;
 
+// The island is drawn in depth slices of the camera's far distance, the farthest first and without depth writes. The
+// nearest slice keeps the camera's near plane (centimetres), so where it clips at its far plane one step of the
+// float depth spans tens of metres (near 0.115 m, far 8000 m: 33 m); land just short of that plane fell out of both
+// slices and the sky showed through it as dotted lines across far hills. The farther slices therefore begin this much
+// nearer: the nearer slices drawn after them cover the overlap again wherever they reach it.
+// On the desktop (Vulkan) one step closes the lines; four are taken because the phones' depth interpolation was not
+// measured, and the overlap costs only a band the nearer slice draws over again.
+static float SliceOverlap(float fNear, float fFar)
+{
+    constexpr float kDepthStepsCovered = 4.0f;
+    const float depth_step = std::numeric_limits<float>::epsilon() / 2.0f; // one float step just under 1
+    return kDepthStepsCovered * depth_step * (fFar - fNear) * fFar / fNear;
+}
+
 void ISLAND::Realize(uint32_t Delta_Time)
 {
     uint32_t dwAmbient, dwAmbientOld;
@@ -156,13 +171,14 @@ void ISLAND::Realize(uint32_t Delta_Time)
 
     pRS->GetRenderState(D3DRS_FOGDENSITY, (uint32_t *)&fOldFogDensity);
     pRS->SetRenderState(D3DRS_FOGDENSITY, F2DW(fIslandFogDensity));
+    const float fSliceOverlap = SliceOverlap(fOldNear, fOldFar);
     int32_t j;
     for (j = static_cast<int32_t>(fMaxDistance / fOldFar); j >= 0; j--)
     {
         ++storm::render::far_lod::counters.island_slices;
         if (j != 0)
             pRS->SetRenderState(D3DRS_ZWRITEENABLE, false);
-        pRS->SetNearFarPlane((j == 0) ? fOldNear : fOldFar * static_cast<float>(j),
+        pRS->SetNearFarPlane((j == 0) ? fOldNear : fOldFar * static_cast<float>(j) - fSliceOverlap,
                              fOldFar * static_cast<float>(j + 1));
         pModel->ProcessStage(storm::loading::active ? Stage::loading_realize : Stage::realize, Delta_Time);
         // The trees' reach is inside the nearest slice (PlaceDrawer::Draw checks it against the far plane): drawn once.
