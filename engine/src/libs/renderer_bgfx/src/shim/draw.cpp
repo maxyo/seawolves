@@ -1349,6 +1349,10 @@ bool Device::draw(const DrawCall &call, const LayoutInfo &layout, uint32_t eleme
     if (!choose_program(call, layout, element_count, fx_lighting, fx_draw, program))
         return false;
     const bool vs_port = program.vs_port, ps_port = program.ps_port;
+    // The copy in the mirror runs in a view of its own: it takes this draw's uniforms only when all are sent with it.
+    const bool mirrored = mirror_takes(call, layout, element_count, program);
+    if (mirrored)
+        invalidate_uniforms();
 
     // Effects: the Sea2 ports' improvements; the soft edges and the waves may capture the scene depth in a view of
     // their own first, so this comes before the draw's view.
@@ -1389,7 +1393,7 @@ bool Device::draw(const DrawCall &call, const LayoutInfo &layout, uint32_t eleme
     const bgfx::ProgramHandle velocity = velocity_program(call, layout, program, state.bits);
     const auto start = std::chrono::steady_clock::now();
     const bool submitted = submit_draw(view_id, program.handle, layout, vs_port, state, prepass, split_after, velocity,
-                                       fx_draw.active && fx_draw.lit ? &fx_draw.sway : nullptr);
+                                       fx_draw.active && fx_draw.lit ? &fx_draw.sway : nullptr, mirrored);
     pair_see_through |= submitted && see_through;
     if (submitted && program.specialised)
         ++perf().specialised_draws;
@@ -2053,7 +2057,7 @@ Device::DrawStateBits Device::set_draw_state(const LayoutInfo &layout, D3DPRIMIT
 // The submit (or the hidden game picture's discard), the scene's reveal and cover reports and the frame's counters.
 bool Device::submit_draw(uint16_t view_id, bgfx::ProgramHandle handle, const LayoutInfo &layout, bool vs_port,
                          const DrawStateBits &state, bgfx::ProgramHandle prepass, bool split_after,
-                         bgfx::ProgramHandle velocity, const std::array<std::array<float, 4>, 4> *sway)
+                         bgfx::ProgramHandle velocity, const std::array<std::array<float, 4>, 4> *sway, bool mirrored)
 {
     const uint64_t bits = state.bits;
     // Keep discovery, material sync, lighting preparation and caster uniforms above intact.
@@ -2074,7 +2078,10 @@ bool Device::submit_draw(uint16_t view_id, bgfx::ProgramHandle handle, const Lay
     // An instanced draw stays out of it: the backdrop's copy has no instance data.
     const bool backdrop = !instances && effects_host.sea_backdrop(*this, layout, vs_port);
     const bool pre = bgfx::isValid(prepass), moved = bgfx::isValid(velocity);
-    bgfx::submit(view_id, handle, 0, backdrop || pre || moved ? BGFX_DISCARD_NONE : BGFX_DISCARD_ALL);
+    const bool copies = backdrop || pre || moved;
+    bgfx::submit(view_id, handle, 0, copies || mirrored ? BGFX_DISCARD_NONE : BGFX_DISCARD_ALL);
+    if (mirrored)
+        submit_mirror(handle, copies, layout.skinned);
     if (pre)
         submit_prepass(prepass, state, backdrop || moved, sway);
     if (moved)
@@ -2760,6 +2767,59 @@ void Device::draw_caster(const DrawCall &call, const LayoutInfo &layout, uint32_
     if (layout.skinned && !bind_palette())
         return;
     casters.submit(*this, lighting.casters(), caster);
+}
+
+// What the camera draws of the scene near the water, shaded as in the picture: the fixed-function draws (a shader
+// port's matrices are the game's own constants), triangles, no user clip plane or stencil (the mirror has its own clip
+// and none), nothing sampled from a target (it may be drawn later in the frame than the mirror's view runs).
+bool Device::mirror_takes(const DrawCall &call, const LayoutInfo &layout, uint32_t element_count,
+                          const DrawProgram &program)
+{
+    if (rt != back_color || scene_done || layout.rhw || s.proj.m[2][3] == 0.0f || program.vs_port || program.ps_port ||
+        s.rs[D3DRS_CLIPPLANEENABLE] != 0 || s.rs[D3DRS_STENCILENABLE] != 0)
+        return false;
+    if (call.type != D3DPT_TRIANGLELIST && call.type != D3DPT_TRIANGLESTRIP && call.type != D3DPT_TRIANGLEFAN)
+        return false;
+    for (uint32_t stage = 0; stage < kFfStages && s.tss[stage][D3DTSS_COLOROP] != D3DTOP_DISABLE; ++stage)
+        if (const TexStore *store = store_of(s.textures[stage]); store && store->render_target)
+            return false;
+    effects::SceneMirror &mirror = effects::Host::instance().scene_mirror();
+    if (!mirror.ready(*this))
+        return false;
+    // Near the water: the lowest point of the model node being drawn (absolute world), else of the draw's vertices;
+    // a draw without bounds (instanced, or its vertices unread) is taken.
+    if (const glm::vec4 &node = effects::Host::instance().lighting().shadow_casters().bounds(); node.w >= 0.0f)
+        return node.y - node.w <= mirror.level() + effects::SceneMirror::kReach;
+    glm::vec3 center, world;
+    float radius = 0.0f;
+    if (instances || !draw_bounds(call, layout, element_count, center, radius))
+        return true;
+    radius = world_sphere(s.world, center, radius, world);
+    return world.y - radius <= mirror.device_level() + effects::SceneMirror::kReach;
+}
+
+void Device::submit_mirror(bgfx::ProgramHandle handle, bool keep, bool skinned)
+{
+    const effects::SceneMirror &mirror = effects::Host::instance().scene_mirror();
+    // The draw keeps its transform (world * view): from its view space through the mirrored camera.
+    glm::dmat4 view;
+    for (int i = 0; i < 16; ++i)
+        view[i / 4][i % 4] = s.view.m[i / 4][i % 4];
+    const fx::RowMatrix fix =
+        fx::ClipFixup(mirror.width(), mirror.height(), Context::instance().flip_y(),
+                      Context::instance().caps()->homogeneousDepth, as_float(s.rs[D3DRS_DEPTHBIAS]), {0.0f, 0.0f});
+    glm::dmat4 fixup;
+    for (int i = 0; i < 16; ++i)
+        fixup[i / 4][i % 4] = fix[i];
+    const glm::mat4 proj(fixup * mirror.to_clip() * glm::inverse(view));
+    const Uniform &projection = uniforms[U_PROJ];
+    bgfx::setScissor(UINT16_MAX);
+    bgfx::setUniform(projection.handle, &proj[0][0], 1);
+    bgfx::submit(mirror.view(), handle, 0, keep ? BGFX_DISCARD_NONE : BGFX_DISCARD_ALL);
+    if (keep)
+        bgfx::setUniform(projection.handle, projection.last.data(), 1); // the next copy's is the colour draw's
+    ++perf().mirror_draws;
+    perf().mirror_skinned += skinned ? 1 : 0;
 }
 
 } // namespace storm::shim

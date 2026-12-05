@@ -1,9 +1,9 @@
-// The sea's mirror camera (src/libs/sea/src/mirror_camera.hpp): a ray of the view that meets the still water reaches
-// it from the mirrored camera along its mirror image, and that direction must land in the mirror where the view shows
-// the water, turned left for right (the mirror is drawn by a proper camera) and drawn in by the margin the mirror is
-// widened by; the rays the waves bend stay in the mirror's frame up to that margin. For cameras high and low, looking
-// down steeply and along the water, across the scene's usual widths.
-#include "../../src/libs/sea/src/mirror_camera.hpp"
+// The sea's mirror camera (renderer_bgfx/include/storm/render/mirror_camera.hpp): a ray of the view that meets the
+// still water reaches it from the mirrored camera along its mirror image, and that direction must land in the mirror
+// where the view shows the water, turned left for right (the mirror is drawn by a proper camera) and drawn in by the
+// margin the mirror is widened by; the rays the waves bend stay in the mirror's frame up to that margin. For cameras
+// high and low, looking down steeply and along the water, across the scene's usual widths.
+#include "storm/render/mirror_camera.hpp"
 
 #include <catch2/catch.hpp>
 
@@ -17,7 +17,7 @@ glm::vec2 Ndc(const glm::mat4 &clip, const glm::vec3 &direction)
     return glm::vec2(c) / c.w;
 }
 
-glm::vec2 MirrorNdc(const storm::sea::MirrorCamera &m, const glm::vec3 &direction)
+glm::vec2 MirrorNdc(const storm::render::MirrorCamera &m, const glm::vec3 &direction)
 {
     const glm::vec4 d(direction, 1.0f);
     const glm::vec4 c(glm::dot(m.rows[0], d), glm::dot(m.rows[1], d), glm::dot(m.rows[2], d), glm::dot(m.rows[3], d));
@@ -42,8 +42,8 @@ TEST_CASE("a ray of the view meets the water where the mirror shows it")
                     glm::mat4 view;
                     storm::math::viewMatrix(view, camera, camera + forward, up);
                     const glm::mat4 projection = storm::math::projectionMatrix(1.1f, width, 1000.0f, 0.1f, 4000.0f);
-                    const storm::sea::MirrorCamera m =
-                        storm::sea::MirrorOf(camera, forward, up, kLevel, projection, kWiden);
+                    const storm::render::MirrorCamera m =
+                        storm::render::MirrorOf(camera, forward, up, kLevel, projection, kWiden);
                     glm::mat4 rotation = view;
                     rotation[3] = glm::vec4(0, 0, 0, 1);
                     const glm::mat4 clip = projection * rotation;
@@ -68,4 +68,60 @@ TEST_CASE("a ray of the view meets the water where the mirror shows it")
                         CHECK(std::atan(1.0f / m.projection[axis][axis]) ==
                               Approx(std::atan(1.0f / projection[axis][axis]) + kWiden).margin(1e-5));
                 }
+}
+
+TEST_CASE("the mirror's oblique near plane lies on the water")
+{
+    constexpr float kLevel = -0.3f;
+    for (const float height : {1.7f, 15.0f})
+        for (const float pitch : {-0.1f, -0.6f})
+        {
+            const glm::vec3 camera(5.0f, kLevel + height, 8.0f);
+            const glm::vec3 forward(0.6f * std::cos(pitch), std::sin(pitch), 0.8f * std::cos(pitch));
+            const glm::vec3 up = glm::normalize(glm::vec3(0, 1, 0) - forward * forward.y);
+            const glm::mat4 projection = storm::math::projectionMatrix(1.1f, 1920.0f, 1080.0f, 0.1f, 4000.0f);
+            const storm::render::MirrorCamera m =
+                storm::render::MirrorOf(camera, forward, up, kLevel, projection, 0.17f);
+            const glm::mat4 oblique = storm::render::WaterNear(m, m.projection, kLevel);
+            // Points across the mirror's frame, near and far: above the water kept, under it clipped, on it at depth 0.
+            const glm::mat4 toWorld = glm::inverse(m.view);
+            int above = 0, under = 0;
+            for (const float x : {-0.9f, 0.0f, 0.9f})
+                for (const float y : {-0.9f, -0.3f, 0.3f, 0.9f})
+                    for (const float distance : {2.0f, 30.0f, 800.0f})
+                    {
+                        const glm::vec4 inView(x * distance / m.projection[0][0], y * distance / m.projection[1][1],
+                                               distance, 1.0f);
+                        const glm::vec3 p(toWorld * inView);
+                        const float height = p.y - kLevel;
+                        const glm::vec4 plain = m.projection * inView;
+                        const glm::vec4 clip = oblique * inView;
+                        CAPTURE(x, y, distance, height, clip.z, clip.w);
+                        // Only the depth changes: the picture is the mirror's.
+                        CHECK(clip.x == Approx(plain.x).epsilon(1e-4));
+                        CHECK(clip.y == Approx(plain.y).epsilon(1e-4));
+                        CHECK(clip.w == Approx(plain.w).epsilon(1e-4));
+                        const float depth = clip.z / clip.w;
+                        if (std::abs(height) < 1e-2f)
+                            continue;
+                        if (height < 0.0f)
+                        {
+                            ++under;
+                            CHECK(depth < 0.0f);
+                        }
+                        else
+                        {
+                            ++above;
+                            CHECK((depth > 0.0f && depth < 1.0f));
+                        }
+                        // The point where the ray from the mirrored eye through it meets the water: depth 0.
+                        const glm::vec3 eye(toWorld[3]);
+                        const glm::vec3 water = eye + (p - eye) * ((kLevel - eye.y) / (p.y - eye.y));
+                        const glm::vec4 onWater = oblique * m.view * glm::vec4(water, 1.0f);
+                        if (onWater.w > 0.0f)
+                            CHECK(onWater.z / onWater.w == Approx(0.0f).margin(1e-4));
+                    }
+            CHECK(above > 0);
+            CHECK(under > 0);
+        }
 }

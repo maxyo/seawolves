@@ -46,7 +46,7 @@
  	//FillControlsList();
  	string srow = "tr" + GameInterface.controls_list.select;
  	if( !CheckAttribute(&GameInterface,"controls_list."+srow) ) {return;}
-@@ -1159,3 +1170,234 @@
+@@ -1159,3 +1170,242 @@
  	}
  }
  
@@ -104,7 +104,7 @@
 +	case "sharpen": return GfxText("Резкость", "Sharpening"); break;
 +	case "sea_detail": return GfxText("Детали моря", "Sea detail"); break;
 +	case "sea_wakes": return GfxText("Следы кораблей", "Ship wakes"); break;
-+	case "sea_mirror": return GfxText("Чёткие отражения в воде", "Sharp water reflections"); break;
++	case "sea_reflections": return GfxText("Отражения в воде", "Water reflections"); break;
 +	case "far_lod": return GfxText("Упрощение дальних моделей", "Far model simplification"); break;
 +	case "wet_surfaces": return GfxText("Мокрые поверхности", "Wet surfaces"); break;
 +	case "vegetation_sway": return GfxText("Качание растений (догадка)", "Plant sway (a guess)"); break;
@@ -151,6 +151,14 @@
 +		if (value == 0) return GfxText("как в игре", "as the game");
 +		if (value == 1) return GfxText("среднее", "medium");
 +		return GfxText("высокое", "high");
++	break;
++	case "sea_reflections":
++		switch (value) {
++		case 0: return GfxText("низкие", "low"); break;
++		case 1: return GfxText("средние", "medium"); break;
++		case 2: return GfxText("высокие", "high"); break;
++		case 3: return GfxText("полные", "full"); break;
++		}
 +	break;
 +	case "wet_surfaces":
 +		if (value == 0) return GfxText("выкл.", "off");

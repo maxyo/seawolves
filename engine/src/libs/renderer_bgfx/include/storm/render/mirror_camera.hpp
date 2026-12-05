@@ -1,4 +1,5 @@
-// The camera of the sea's mirror (README "Reflection"), without the renderer: host-checked by tests/sea_mirror_camera.
+// The camera of the sea's mirror (src/libs/sea README "Reflection"), shared by the sea and the renderer's mirror of the
+// whole scene, without the renderer: host-checked by tests/sea_mirror_camera.
 //
 // The mirror is drawn from the camera mirrored in the still water, as the reflection cube is, so the sea's pixel
 // program reads both along the same reflected ray. A mirror's basis is left-handed; the mirror is drawn by the proper
@@ -11,7 +12,7 @@
 #include <array>
 #include <cmath>
 
-namespace storm::sea
+namespace storm::render
 {
 struct MirrorCamera
 {
@@ -52,4 +53,22 @@ inline MirrorCamera MirrorOf(const glm::vec3 &camera, const glm::vec3 &forward, 
         m.rows[row] = glm::vec4(toClip[0][row], toClip[1][row], toClip[2][row], toClip[3][row]);
     return m;
 }
-} // namespace storm::sea
+
+// `projection` with its near plane on the still water at `level` (Lengyel 2005, "Oblique View Frustum Depth Projection
+// and Clipping"): a draw that is not clipped otherwise loses everything under the water. The renderer's conventions:
+// row vectors as stored (glm column-vector product), depth 0..1. The mirrored eye lies under the water.
+inline glm::mat4 WaterNear(const MirrorCamera &m, const glm::mat4 &projection, float level)
+{
+    // The water in the mirror's view space, the side above it positive.
+    const glm::vec4 plane = glm::vec4(0.0f, 1.0f, 0.0f, -level) * glm::inverse(m.view);
+    // The view-space corner of the far plane opposite the plane, which keeps its depth 1.
+    const glm::vec4 corner((std::copysign(1.0f, plane.x) - projection[2][0]) / projection[0][0],
+                           (std::copysign(1.0f, plane.y) - projection[2][1]) / projection[1][1], 1.0f,
+                           (1.0f - projection[2][2]) / projection[3][2]);
+    const glm::vec4 depth = plane / glm::dot(plane, corner);
+    glm::mat4 oblique = projection;
+    for (int row = 0; row < 4; ++row)
+        oblique[row][2] = depth[row];
+    return oblique;
+}
+} // namespace storm::render

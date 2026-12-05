@@ -215,7 +215,11 @@ vec3 seaReflected(vec3 dir)
     if (weight <= 0.0)
         return cube;
     vec2 uv = vec2(0.5 + 0.5 * ndc.x, 0.5 - 0.5 * ndc.y);
-    return mix(cube, texture2DLod(s_seaMirror, uv, 0.0).rgb, weight * weight * (3.0 - 2.0 * weight));
+    // The mirrors are cleared to 0: a texel left so (the sky the whole scene's mirror leaves out) takes the cube. The
+    // alpha the game's draws write is theirs (a texture's, a material's), not a coverage: it is not a weight.
+    vec4 mirrored = texture2DLod(s_seaMirror, uv, 0.0);
+    float drawn = step(0.5 / 255.0, max(max(mirrored.r, mirrored.g), max(mirrored.b, mirrored.a)));
+    return mix(cube, mirrored.rgb, weight * weight * (3.0 - 2.0 * weight) * drawn);
 }
 
 // The reflected scene (seaReflected) in linear scene units times the exposure; blurred over a cone of `radius`

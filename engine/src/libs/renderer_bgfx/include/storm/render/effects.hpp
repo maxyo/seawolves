@@ -14,6 +14,7 @@
 #include "storm/render/sway.hpp"
 #include "storm/fx/aggregate_light.hpp"
 #include "storm/fx/interior_light.hpp"
+#include "storm/fx/settings.hpp"
 #include "storm/fx/sky_model.hpp"
 
 #include <storm_glm.h>
@@ -319,7 +320,7 @@ struct EffectsSeaHeight
 // still water, which the sea's pixel program reads along a reflected ray where it is in the mirror's frame.
 struct EffectsSeaMirror
 {
-    shim::BaseTexture *texture = nullptr;
+    uint16_t texture = UINT16_MAX; // bgfx texture
     // Rows of the mirror's projection times its view without translation: a direction d from the mirrored camera lands
     // at clip (dot(rows[0], (d, 1)), .. rows[3]).
     std::array<glm::vec4, 4> rows{};
@@ -594,9 +595,14 @@ struct EffectsSea
 {
     int cascades = 2;
     int size = 64;
-    int mirror = 0; // fx::Settings::sea_mirror: the mirror's size is the scene's divided by it; 0 none
+    fx::SeaReflections reflections = fx::SeaReflections::Cube;
 };
 EffectsSea CurrentEffectsSea();
+// The sea's mirror of the whole scene (fx::SeaReflections::Full; renderer_bgfx README, "Scene mirror"), asked for by
+// the sea every frame it is drawn: `level` the still water (absolute world), `widen` radians added to each half angle
+// of the view. The renderer copies the scene's draws near the water into it, in this frame and the next. This frame's
+// mirror; none when the device cannot make it (logged once).
+std::optional<EffectsSeaMirror> SceneMirror(float level, float widen);
 
 // `view` of the world passes is the world -> view matrix as the engine sees it (VRenderer::GetTransform(D3DTS_VIEW)):
 // the device itself holds a camera-relative view, because Renderer moves the camera translation into the world matrix.

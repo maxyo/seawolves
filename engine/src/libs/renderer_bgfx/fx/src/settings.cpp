@@ -110,7 +110,7 @@ Settings Settings::FromPreset(QualityPreset preset)
     s.sea_scene_colour = true;
     s.sea_wakes = true;
     s.sea_ship_wake = 256;
-    s.sea_mirror = 2;
+    s.sea_reflections = SeaReflections::High;
     s.lighting_flags = kLightingPerPixel | kLightingHemisphere | kLightingSpecular | kLightingTranslucent |
                        kLightingPoint | kLightingNormalMap | kLightingRim | kLightingAerial;
     s.point_lights = 8;

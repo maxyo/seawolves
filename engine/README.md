@@ -179,7 +179,7 @@ prints the current one.
 | `sharpen` | 0 off, 1 FSR 1 sharpening after the upscale (render scale below 100) | 1 | at once |
 | `sea_detail` | 0 the sea without the sun's glint, 1 the sun's glint, 2 also soft shores | 2 | at once |
 | `sea_wakes` | 0 off, 1 foam astern and at the bow | 1 | at once |
-| `sea_mirror` | 0 the reflection cube alone, 1 the sea's mirror of the scene at half its size: sharp reflections near the camera | 1 | at once |
+| `sea_reflections` | 0 low: the reflection cube alone, 1 medium: and a mirror of the sky, shore and sails at a quarter of the scene's size, 2 high: the same at half its size, 3 full: the whole scene near the water mirrored at half its size | 2 | at once |
 | `far_lod` | 0 every model whole, 1..4 pixels a far model's simplified level may differ by | 1 | at once |
 | `wet_surfaces` | 0 off, 1 wet in the rain, 2 also puddles | 2 | at once |
 | `vegetation_sway` | 0 off, 1 plants of a game without wind marks bend in the wind by their height (a guess from their textures) (old games only) | 0 | at once |

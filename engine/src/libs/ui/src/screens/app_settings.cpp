@@ -239,9 +239,13 @@ class Table
         // «Временное сглаживание» (fx::Settings::temporal, Arm ASR) instead of the preset's anti-aliasing, in no
         // preset; applied at once. A device without what it needs keeps the preset's, and the renderer says so.
         options.push_back(Toggle(app::setting::temporal_anti_aliasing, "settings.temporal_anti_aliasing"));
-        // «Чёткие отражения в воде» (fx::Settings::sea_mirror): on, the preset's mirror (only «Высокая» has one); off,
-        // none on any preset. Applied at once.
-        options.push_back(Toggle(app::setting::sea_mirror, "settings.sea_mirror"));
+        // «Отражения в воде» (fx::SeaReflections): the preset's level or one the player chose. Applied at once.
+        options.push_back(Segment(
+            app::setting::sea_reflections, bindings_.Text("settings.sea_reflections"),
+            std::vector<int>(app::step::sea_reflections.values.begin(), app::step::sea_reflections.values.end()),
+            {bindings_.Text("settings.reflections_preset"), bindings_.Text("settings.reflections_low"),
+             bindings_.Text("settings.reflections_medium"), bindings_.Text("settings.reflections_high"),
+             bindings_.Text("settings.reflections_full")}));
         return options;
     }
 

@@ -16,6 +16,7 @@
 #include "storm/fx/sea_wakes.hpp"
 #include "effects/sea_height.hpp"
 #include "effects/shore_wetness.hpp"
+#include "effects/scene_mirror.hpp"
 #include "effects/ship_wake.hpp"
 #include "effects/temporal.hpp"
 #include "storm/render/effects.hpp"
@@ -132,6 +133,10 @@ class Host
         return temporal_;
     }
     // Per-pixel lighting and alpha to coverage of the fixed-function emulator (effects/lighting.hpp).
+    SceneMirror &scene_mirror()
+    {
+        return scene_mirror_;
+    }
     Lighting &lighting()
     {
         return lighting_;
@@ -384,6 +389,7 @@ class Host
     fx::SeaWakes sea_wakes_;
     SeaHeight sea_height_;
     ShipWake ship_wake_;
+    SceneMirror scene_mirror_;
     bool ship_wake_ready_ = false; // this frame's ship wake target is drawn
     std::vector<render::EffectsShipWakeEmitter> ship_wake_emitters_;
     render::EffectsSeaHeight sea_height_drawn_{}; // the last one drawn, in frame sea_height_frame_

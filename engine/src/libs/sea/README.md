@@ -103,26 +103,38 @@ layout or a weather set while loading) and the share of sea frames that drew the
 
 ## Reflection (`src/env_map.cpp`)
 
-The water reflects the scene seen from the camera mirrored in the still water (the field's mean level), held in two
-targets drawn from that point. Both are clipped at the still level, so nothing under the water (a harbour's floor, a
-pier's piles, the hulls below their waterline) stands between the mirrored camera and the water to hide what it
-reflects:
+The water reflects the scene seen from the camera mirrored in the still water (the field's mean level). Nothing under
+the water (a harbour's floor, a pier's piles, the hulls below their waterline) is drawn from that point, so nothing
+stands between the mirrored camera and the water to hide what it reflects. The setting «Отражения в воде»
+(`fx::SeaReflections`: the effects option `fx_sea_reflections`, the desktop option `sea_reflections`, the Android row of
+the same name over the preset's level) chooses what holds the reflection:
 
-- the reflection cube (`EnvMap_Render`): six faces of 128 texels, drawn by need within a budget
-  (`cube_schedule.hpp`); the sun road cube beside it (`SunRoad_Render`) for the glint's colour;
-- the mirror (`Mirror_Render`, `mirror_camera.hpp`), where the preset asks for it (`fx_sea_mirror`: «Высокая»; the
-  desktop option `sea_mirror`, the Android switch «Чёткие отражения в воде»): the reflection layers drawn every frame
-  by the proper camera at the mirrored point that looks along the mirrored view with the mirrored up (the same rays,
-  the picture turned over, every draw keeps its winding), its half angles widened by the cube schedule's margin for
-  the waves' tilt, into a target of the scene's size divided by the setting (2 or 4). Under the surface, or while no
-  sea was drawn in the previous frame, it is not drawn. A target the device cannot make is an error in the log, once,
-  and the cube alone stays.
+- low, every level: the reflection cube (`EnvMap_Render`), six faces of 128 texels clipped at the still level, drawn
+  by need within a budget (`cube_schedule.hpp`); the sun road cube beside it (`SunRoad_Render`) for the glint's colour;
+- medium and high: and the mirror (`Mirror_Render`): the game's reflection layers (`SEA_REFLECTION`,
+  `SEA_REFLECTION2`: what the scripts put there, the sky, the island's or the location's models marked for it, sails
+  and flags) drawn every frame, clipped at the still level, into a target of a quarter (medium) or half (high) of the
+  scene's size;
+- full: and the renderer's mirror of the whole scene (renderer_bgfx README, "Scene mirror"): every fixed-function draw
+  of the picture whose lowest point is near the water, characters, hulls, props, plants and the ground, drawn once
+  more into a target of half the scene's size, with the oblique near plane on the water. It does not depend on what a
+  game puts in its layers.
 
-Both are drawn with the game's own look: the renderer relights, shades and wets only what is drawn into the game's
-picture, so neither needs a shadow pass of its own. The pixel shader (`fs_port_sea2.sc` `seaReflected`) reads both
-along the reflected ray, bent by the waves' normal: the mirror where the ray lands in its frame, fading into the cube
-over its margin; the cube where the waves bend the ray out of the view and everywhere without the mirror. Through
-rough water the bent rays leave the mirror's frame more often and the cube takes those pixels.
+Both mirrors are drawn by the proper camera at the mirrored point that looks along the mirrored view with the mirrored
+up (`storm/render/mirror_camera.hpp`: the same rays, the picture turned over, every draw keeps its winding), their half
+angles widened by the cube schedule's margin for the waves' tilt. Under the surface, or while no sea was drawn in the
+previous frame, no mirror is drawn. A level the device cannot draw falls to the next one down, with an error in the
+log once: full to high when the renderer cannot make its target or view, high and medium to the cube alone when the
+sea cannot make its target.
+
+The cube and the layers' mirror are drawn with the game's own look (no sun shadows: the renderer relights only what is
+drawn into the game's picture), so neither needs a shadow pass of its own; the whole scene's mirror repeats the
+picture's own draws with their lighting and the frame's shadow maps. The pixel shader (`fs_port_sea2.sc`
+`seaReflected`) reads them along the reflected ray, bent by the waves' normal: the mirror where the ray lands in its
+frame and something was drawn there (its alpha), fading into the cube over its margin; the cube where the waves bend
+the ray out of the view, where the mirror holds nothing (the whole scene's mirror leaves the sky to the cube) and
+everywhere without a mirror. Through rough water the bent rays leave the mirror's frame more often and the cube takes
+those pixels.
 
 ## On the GPU
 

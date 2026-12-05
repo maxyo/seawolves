@@ -509,6 +509,31 @@ particles) casts nothing; a blended material that writes depth (sails) casts lik
 (`vs_ff_caster*`, `fs_ff_caster*`, `fs_ff_lamp_caster*`) live there too; none writes its depth, so early depth testing
 stays on.
 
+### Scene mirror (`scene_mirror.hpp`, `Device::mirror_takes`)
+
+The sea's mirror of the whole scene (`fx::SeaReflections::Full`; the sea's README, "Reflection"). The sea asks for it
+each frame it is drawn (`render::SceneMirror`, with the still level); from the first draw of the picture after that,
+in this frame and the next, the mirror has a target of half the scene's size and a view of its own (a side view, so
+the scene's pass is not cut), and the camera mirrored in the water from the scene's view of that frame.
+
+- What goes in: the picture's fixed-function triangle draws before the scene's boundary whose lowest point (the model
+  node's sphere, else the draw's vertices) lies at most `SceneMirror::kReach` (25 m) above the water, without a user
+  clip plane or stencil, sampling no target (a target drawn later in the frame than the mirror's view runs would be
+  read stale).
+  Shader ports stay out: their matrices are the game's own constants. The sky is not drawn: the mirror is cleared to
+  0 and the sea takes the reflection cube where a texel stayed so (not where its alpha is low: the alpha the game's
+  draws write is a texture's or material's, not a coverage). The reach: in the Tortuga harbours of both games and on
+  the open sea by two ships, the draws whose lowest point is more than 25 m above the water were 0-4 a frame (<= 2 %),
+  those 10-25 m up 13-20 % (rigging, the town on the hill), which a closer reach would leave unreflected.
+- How: right after the colour draw's submit its bindings are kept and the same program is submitted into the mirror's
+  view with only the projection changed: from the draw's view space through the mirrored camera, whose projection has
+  its near plane on the water (oblique: nothing under the water is drawn). Its uniforms are the colour draw's (a copy
+  carries the uniforms sent since the last submit that dropped them, and the shim sends all of its own for a draw that
+  is copied); its light and the frame's shadow maps are the picture's. The draws' order is kept (a sequential view):
+  blended draws such as sails and flags are drawn over what is behind them as in the picture.
+- Cost: the copied draws a second time at a quarter of the pixels; `mirror_draws` and `mirror_skinned` in the frame
+  work line count them.
+
 ### Town light (`town_light.hpp`, `fx/town_light.hpp`, `fx/sun_relight.hpp`)
 
 On Средняя and Высокая the hour's sun relights the towns' lightmaps as a light ratio map per lightmap, which the

@@ -153,9 +153,10 @@ constexpr GraphicsOption kOptions[] = {
      }},
     {"sea_wakes", OptionKind::Toggle, 0, 1, kToggle, 1, OptionTakes::Live, false, "0 off, 1 foam astern and at the bow",
      [](int v, uint32_t, Out &out) { One(out, "fx_sea_wakes", v); }},
-    {"sea_mirror", OptionKind::Toggle, 0, 1, kToggle, 1, OptionTakes::Live, false,
-     "0 the reflection cube alone, 1 the sea's mirror of the scene at half its size: sharp reflections near the camera",
-     [](int v, uint32_t, Out &out) { One(out, "fx_sea_mirror", v ? 2 : 0); }},
+    {"sea_reflections", OptionKind::Choice, 0, 3, kFour, 2, OptionTakes::Live, false,
+     "0 low: the reflection cube alone, 1 medium: and a mirror of the sky, shore and sails at a quarter of the scene's "
+     "size, 2 high: the same at half its size, 3 full: the whole scene near the water mirrored at half its size",
+     [](int v, uint32_t, Out &out) { One(out, "fx_sea_reflections", v); }},
     // «Высокая»'s pixel: a simplification no larger than a pixel is not seen.
     {"far_lod",
      OptionKind::Number,

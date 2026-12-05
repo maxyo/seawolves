@@ -204,7 +204,7 @@
     {
       "path": "PROGRAM/interface/option_screen.c",
       "base_sha256": "80a9dc8f8c0b66cf45d31df9ff6e29b8c12710607aafbc88259f25fdba4facd4",
-      "result_sha256": "ebefdb3e561913c860a2db1438e2560b33a3cd8deec04d923c13185405f47fcf",
+      "result_sha256": "8f94e935e905655aeee34f36f345bb1e0a134c08c51a2d0834456afa12988e31",
       "patch": "option_screen.c.patch"
     },
     {

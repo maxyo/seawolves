@@ -5,11 +5,12 @@
 
 #include "entity.h"
 #include "math_inlines.h"
-#include "mirror_camera.hpp"
 #include "sea.h"
 #include "shared/messages.h"
 
 #include "shared/layers.h"
+#include "storm/render/d3d_interop.hpp"
+#include "storm/render/mirror_camera.hpp"
 
 #include <spdlog/spdlog.h>
 
@@ -200,16 +201,32 @@ void SEA::Mirror_Release()
 
 std::optional<storm::render::EffectsSeaMirror> SEA::Mirror_Render()
 {
-    // Only over a sea seen from above (under the surface the cube alone), and while the preset asks for it.
-    const int divisor = storm::render::CurrentEffectsSea().mirror;
-    if (divisor <= 0)
+    // Only over a sea seen from above (under the surface the cube alone), and while the setting asks for it.
+    using storm::fx::SeaReflections;
+    const SeaReflections reflections = storm::render::CurrentEffectsSea().reflections;
+    if (reflections == SeaReflections::Cube)
     {
         if (mirror_ >= 0)
             Mirror_Release();
         return std::nullopt;
     }
-    if (bUnderSea || !cubeSeaInView_ || !driver_.Ready() || mirrorFailed_)
+    if (bUnderSea || !cubeSeaInView_ || !driver_.Ready())
         return std::nullopt;
+    const float level = driver_.Current().MeanLevel();
+    if (reflections == SeaReflections::Full)
+    {
+        // Where the renderer cannot make it (it says so once), the reflection layers' mirror at «High» stands in.
+        if (std::optional<storm::render::EffectsSeaMirror> scene =
+                storm::render::SceneMirror(level, storm::sea::CubeSchedule::kMargin))
+        {
+            if (mirror_ >= 0)
+                Mirror_Release();
+            return scene;
+        }
+    }
+    if (mirrorFailed_)
+        return std::nullopt;
+    const int divisor = reflections == SeaReflections::Medium ? 4 : 2;
     const POINT scene = rs->GetRenderTargetSize();
     const POINT size{std::max<LONG>(scene.x / divisor, 1), std::max<LONG>(scene.y / divisor, 1)};
     if (mirror_ < 0 || size.x != mirrorSize_.x || size.y != mirrorSize_.y)
@@ -239,10 +256,9 @@ std::optional<storm::render::EffectsSeaMirror> SEA::Mirror_Render()
     const glm::mat4 oldProjection = rs->GetProjection();
     glm::mat4 inverseView = oldView;
     storm::math::invertRigid(inverseView);
-    const float level = driver_.Current().MeanLevel();
     // Widened by the angle the cube schedule widens the rays it reads by, for the waves' tilt.
-    const storm::sea::MirrorCamera camera =
-        storm::sea::MirrorOf(vCamPos, glm::vec3(inverseView[2]), glm::vec3(inverseView[1]), level, oldProjection,
+    const storm::render::MirrorCamera camera =
+        storm::render::MirrorOf(vCamPos, glm::vec3(inverseView[2]), glm::vec3(inverseView[1]), level, oldProjection,
                              storm::sea::CubeSchedule::kMargin);
 
     rs->EndScene();
@@ -268,7 +284,7 @@ std::optional<storm::render::EffectsSeaMirror> SEA::Mirror_Render()
     rs->BeginScene();
 
     storm::render::EffectsSeaMirror mirror;
-    mirror.texture = rs->GetTextureFromID(mirror_);
+    mirror.texture = storm::render::BgfxTextureOf(rs->GetTextureFromID(mirror_), nullptr, nullptr);
     mirror.rows = camera.rows;
     mirror.margin = camera.margin;
     return mirror;

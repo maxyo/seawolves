@@ -603,7 +603,12 @@ struct Device final : Object
     // `sway`: the lit draw's u_fxSway (Lighting::bind_sway), which its depth pre-pass copy needs as well.
     bool submit_draw(uint16_t view_id, bgfx::ProgramHandle handle, const LayoutInfo &layout, bool vs_port,
                      const DrawStateBits &state, bgfx::ProgramHandle prepass, bool split_after,
-                     bgfx::ProgramHandle velocity, const std::array<std::array<float, 4>, 4> *sway);
+                     bgfx::ProgramHandle velocity, const std::array<std::array<float, 4>, 4> *sway, bool mirrored);
+    // The sea's mirror of the whole scene (effects/scene_mirror.hpp): whether the colour draw about to be made is
+    // copied into it, and the copy, submitted right after the colour draw (`keep`: its bindings stay for another).
+    bool mirror_takes(const DrawCall &call, const LayoutInfo &layout, uint32_t element_count,
+                      const DrawProgram &program);
+    void submit_mirror(bgfx::ProgramHandle handle, bool keep, bool skinned);
     // Temporal anti-aliasing (effects/temporal.hpp): the program of a moving draw's velocity copy, invalid when the
     // draw has none, and its submission into the motion vectors' copy view.
     bgfx::ProgramHandle velocity_program(const DrawCall &call, const LayoutInfo &layout, const DrawProgram &program,

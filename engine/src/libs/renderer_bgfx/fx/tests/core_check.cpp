@@ -153,8 +153,11 @@ void CheckSettings()
     CHECK(!(medium.lighting_flags & kLightingLinear) && !(high.lighting_flags & kLightingLinear));
     // The hulls' wakes: Средняя and Высокая, never Низкая.
     CHECK(medium.sea_wakes && high.sea_wakes && !original.sea_wakes);
-    // The sea's mirror: «Высокая» only, until a phone's measurement says otherwise.
-    CHECK(high.sea_mirror == 2 && medium.sea_mirror == 0 && original.sea_mirror == 0);
+    // Water reflections: the cube alone on «Низкая», no more on «Средняя» than on «Высокая», the whole scene's mirror
+    // in no preset until a phone's measurement says otherwise.
+    CHECK(original.sea_reflections == SeaReflections::Cube);
+    CHECK(medium.sea_reflections <= high.sea_reflections);
+    CHECK(high.sea_reflections == SeaReflections::High);
     // Gloss maps on «Высокая» only for now (their cost on «Средняя» waits for phone numbers).
     CHECK((medium.lighting_flags & kLightingPerPixel) && !(medium.lighting_flags & kLightingSpecular) &&
           !medium.gloss && high.gloss && !original.gloss);

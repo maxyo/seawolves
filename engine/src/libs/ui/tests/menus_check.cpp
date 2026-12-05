@@ -453,10 +453,11 @@ struct SettingsRun
                    temporal["label"] == "<settings.temporal_anti_aliasing>" && temporal["on"] == false &&
                    temporal["disabled"] == false,
                "«Временное сглаживание», off: " + temporal.dump());
-        const Json mirror = page[0]["columns"][1]["rows"][5];
-        Expect(mirror["id"] == "app-sea_mirror" && mirror["kind"] == "toggle" &&
-                   mirror["label"] == "<settings.sea_mirror>" && mirror["on"] == true && mirror["disabled"] == false,
-               "«Чёткие отражения в воде», on: " + mirror.dump());
+        const Json reflections = page[0]["columns"][1]["rows"][5];
+        Expect(reflections["id"] == "app-sea_reflections" && reflections["kind"] == "segment" &&
+                   reflections["label"] == "<settings.sea_reflections>" && reflections["options"].size() == 5 &&
+                   reflections["selected"] == 0 && reflections["disabled"] == false,
+               "«Отражения в воде», the preset's: " + reflections.dump());
         // «Обработка текстур»: a heading and three switches, applied at once with «Готово», apart from the preset.
         const auto processing = [this](size_t row) { return surface.props["sections"][0]["columns"][1]["rows"][row]; };
         Expect(processing(7)["kind"] == "heading" && processing(7)["label"] == "<settings.texture_processing>" &&
@@ -533,17 +534,18 @@ struct SettingsRun
         Expect(surface.props["sections"][0]["columns"][1]["rows"][0]["hint"] == "",
                "the measured scene height belongs to «Низкая» only");
         router.OnEvent({"done", "click", ""});
-        Expect(surface.commands.size() == 2 &&
-                   surface.commands[0] ==
-                       "host app-settings "
-                       "{\"frame_rate\":120,\"fx_preset\":2,\"haptics\":1,\"hud_transparency\":60,"
-                       "\"left_handed\":1,\"pirate_frequency\":100,\"sea_mirror\":1,\"sun_shadows_every_frame\":0,"
-                       "\"temporal_anti_"
-                       "aliasing\":0,\"texture_height_"
-                       "maps\":1,\"texture_normal_maps\":1,\"texture_quality\":2,\"texture_upscale\":0,\"ui_"
-                       "scale\":115}" &&
-                   surface.commands[1] == prefix + "BTN_OK\t-1\tpress",
-               "«Готово» hands the app options to the host; fx_preset_auto and fx_auto_render_height stay with it");
+        Expect(
+            surface.commands.size() == 2 &&
+                surface.commands[0] ==
+                    "host app-settings "
+                    "{\"frame_rate\":120,\"fx_preset\":2,\"haptics\":1,\"hud_transparency\":60,"
+                    "\"left_handed\":1,\"pirate_frequency\":100,\"sea_reflections\":-1,\"sun_shadows_every_frame\":0,"
+                    "\"temporal_anti_"
+                    "aliasing\":0,\"texture_height_"
+                    "maps\":1,\"texture_normal_maps\":1,\"texture_quality\":2,\"texture_upscale\":0,\"ui_"
+                    "scale\":115}" &&
+                surface.commands[1] == prefix + "BTN_OK\t-1\tpress",
+            "«Готово» hands the app options to the host; fx_preset_auto and fx_auto_render_height stay with it");
         surface.commands.clear();
         router.OnEvent({"done", "click", ""});
         Expect(surface.commands.size() == 1, "unchanged app options are not sent again");

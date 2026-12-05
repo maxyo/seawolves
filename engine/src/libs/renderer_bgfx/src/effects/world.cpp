@@ -68,7 +68,7 @@ std::array<float, 16> BackendProjection(const shim::Device &device, const D3DMAT
 
 render::EffectsSea Host::sea() const
 {
-    return {settings_.sea_cascades, settings_.sea_cascade_size, settings_.sea_mirror};
+    return {settings_.sea_cascades, settings_.sea_cascade_size, settings_.sea_reflections};
 }
 
 render::EffectsWorld Host::world() const
@@ -329,9 +329,9 @@ void Host::prepare_sea(shim::Device &device)
     float rows[kSeaFxRows][4]{};
     memcpy(rows, sea_fx, sizeof(sea_fx));
     // The mirror of this frame (rows 7..11): its rows from the mirrored camera, whether it is bound and its margins.
-    const shim::TexStore *mirror =
-        sea_frame_.mirror && sea_frame_set_ == frame ? shim::store_of(sea_frame_.mirror->texture) : nullptr;
-    const bool mirrored = mirror && bgfx::isValid(mirror->handle);
+    const bgfx::TextureHandle mirror{sea_frame_.mirror && sea_frame_set_ == frame ? sea_frame_.mirror->texture
+                                                                                  : bgfx::kInvalidHandle};
+    const bool mirrored = bgfx::isValid(mirror);
     if (mirrored)
     {
         for (int row = 0; row < 4; ++row)
@@ -349,10 +349,9 @@ void Host::prepare_sea(shim::Device &device)
         sea_no_mirror_ = bgfx::createTexture2D(1, 1, false, 1, bgfx::TextureFormat::RGBA8, BGFX_SAMPLER_POINT,
                                                bgfx::copy(&black, sizeof(black)));
     }
-    bgfx::setTexture(kSeaMirrorStage, s_sea_mirror_, mirrored ? mirror->handle : sea_no_mirror_,
-                     BGFX_SAMPLER_UVW_CLAMP);
+    bgfx::setTexture(kSeaMirrorStage, s_sea_mirror_, mirrored ? mirror : sea_no_mirror_, BGFX_SAMPLER_UVW_CLAMP);
     if (mirrored)
-        device.note_read(mirror->handle);
+        device.note_read(mirror);
     if (depth_ready) // otherwise neither optical feature reads the unit
     {
         bgfx::setTexture(fx::kNormalMapStage, s_sea_depth_, sea_depth_.Texture(),
@@ -724,5 +723,13 @@ EffectsWorld CurrentEffectsWorld()
 EffectsSea CurrentEffectsSea()
 {
     return effects::Host::instance().sea();
+}
+
+std::optional<EffectsSeaMirror> SceneMirror(float level, float widen)
+{
+    shim::Device *device = shim::Device::current;
+    if (!device)
+        return std::nullopt;
+    return effects::Host::instance().scene_mirror().request(*device, level, widen);
 }
 } // namespace storm::render

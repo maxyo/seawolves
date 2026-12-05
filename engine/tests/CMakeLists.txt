@@ -424,7 +424,7 @@ endforeach()
 storm_host_check(sea_turbidity SOURCES check.cpp ${src}/libs/renderer_bgfx/fx/src/settings.cpp
     INCLUDES ${glm_headers} ${src}/libs/renderer_bgfx/fx/include OPTIONS -O1 ${asan_strict})
 storm_host_check(sea_wave_focus INCLUDES ${glm_headers} OPTIONS -O1 -g ${asan} -fno-omit-frame-pointer STD 17 CATCH2)
-storm_host_check(sea_mirror_camera INCLUDES ${src}/libs/math/include ${glm_headers}
+storm_host_check(sea_mirror_camera INCLUDES ${src}/libs/math/include ${src}/libs/renderer_bgfx/include ${glm_headers}
     OPTIONS ${warnings} ${asan_strict} CATCH2)
 # The wave field links the engine's FFmpeg (its av_tx transform), built as the engine's host build builds it.
 include("${STORM_ROOT}/cmake/ffmpeg.cmake")
