@@ -5,9 +5,10 @@ $input v_texcoord0, v_texcoord1, v_texcoord2, v_texcoord3, v_texcoord4, v_fog, v
 //   slope per level (src/libs/sea, PackSlopeMoments); the normal follows the mean of what the pixel covers and the
 //   variance it hides widens the sun's highlight (Bruneton, Neyret and Holzschuch 2010), so detail too fine for a
 //   pixel becomes roughness instead of flicker;
-// - Schlick's Fresnel term with the game's Sea.Frenel, averaged over the hidden slopes; reflection of the scene's
-//   cube (s_cube3) along the mean normal, never below the horizon (the cube's lower face is never drawn above water;
-//   a ray reflected downwards meets the sea again, whose colour at the horizon the side faces hold);
+// - Schlick's Fresnel term with the game's Sea.Frenel, averaged over the hidden slopes; reflection of the scene
+//   (seaReflected: the mirror, else the cube s_cube3) along the mean normal, never below the horizon (the cube's lower
+//   face is never drawn above water; a ray reflected downwards meets the sea again, whose colour at the horizon the
+//   side faces hold);
 // - the body of the water in the game's colour (Sea2.WaterColor), its transparency by the view's slant
 //   (Sea2.Attenuation, Transparency) and by the depth behind it (the scene distance capture, s_seaDepth);
 // - the sun's or moon's glint: a GGX microfacet lobe (Walter et al. 2007) whose roughness is the hidden slope
@@ -41,6 +42,7 @@ SAMPLER2D(s_seaScene, 8); // the scene's colour behind the water (u_seaFx[6].x),
 SAMPLER2D(s_seaLace, 9);  // the surf foam's lace pattern (u_psc[25].w; a game's weather\\sea\\foam_pattern2.dds)
 SAMPLERCUBE(s_seaReflection, 10); // s_cube3's depth along each face's axis (u_seaFx[6].z), packed as s_seaDepth
 SAMPLER2D(s_vtex, 13);    // the wave field's samples (sea_surface.sh): the whitecaps' foam in the main cascade's .w
+SAMPLER2D(s_seaMirror, 3); // the sea's mirror (u_seaFx[11].x): the scene from the camera mirrored in the still water
 // [0] y: soft edges, z: glint (each 0 or 1), w: far plane of the packed scene distance
 // [1] xyz: towards the sun or moon (world), w: the square of its disc's half size (tangent of the angle to the edge)
 // [2] x: the sun glint's strength, w: 1 / edge depth (metres)
@@ -51,7 +53,10 @@ SAMPLER2D(s_vtex, 13);    // the wave field's samples (sea_surface.sh): the whit
 // s_seaReflection holds the reflection's depth, w: the far plane of its packing.
 // The water look: [0].x the exposure; [2].yz, [4].w the sun's or moon's light (linear, times the exposure and the
 // share of the sun the sky shows).
-uniform vec4 u_seaFx[7];
+// [7..10] the mirror's rows: a direction d from the mirrored camera lands at clip (dot([7], (d, 1)), .. [10]);
+// [11] x 1: s_seaMirror holds the mirror, yz the share of its half width and height it fades out over (its rows run
+// top down on every backend: the shim draws a target turned over where the origin is at the bottom).
+uniform vec4 u_seaFx[12];
 // u_psc (src/libs/sea/src/sea.cpp): [0] whitecaps: x the hour's opacity (0: none), y cutoff, z softness, w the
 // pattern's repeats per metre; [1..3] cascade 0..2: xy the slope coordinate of the mesh's origin, z the slope
 // coordinates per metre (1 / patch), w < 0: no such cascade; [4] rgb the hour's foam colour (linear), w its
@@ -192,17 +197,38 @@ float seaWhitecaps(vec2 still, vec4 coordinates, vec3 foamAt, vec2 patternDx, ve
     return cover;
 }
 
-// The reflected scene (the cube holds it as the picture does) in linear scene units times the exposure; blurred over
-// a cone of `radius` radians by four more taps (the cube has no mips).
+// The scene reflected towards `dir` from the mirrored camera, as the picture holds it: the mirror where `dir` lands in
+// its frame (it is drawn every frame at a fraction of the scene's size), faded out over its margin into the reflection
+// cube (drawn from the same point by turns, a face 128 texels).
+vec3 seaReflected(vec3 dir)
+{
+    vec3 cube = textureCube(s_cube3, dir).rgb;
+    if (u_seaFx[11].x < 0.5)
+        return cube;
+    vec4 d = vec4(dir, 1.0);
+    vec4 clip = vec4(dot(u_seaFx[7], d), dot(u_seaFx[8], d), dot(u_seaFx[9], d), dot(u_seaFx[10], d));
+    if (clip.w <= 0.0)
+        return cube;
+    vec2 ndc = clip.xy / clip.w;
+    vec2 inside = (1.0 - abs(ndc)) / max(u_seaFx[11].yz, vec2_splat(0.001));
+    float weight = clamp(min(inside.x, inside.y), 0.0, 1.0);
+    if (weight <= 0.0)
+        return cube;
+    vec2 uv = vec2(0.5 + 0.5 * ndc.x, 0.5 - 0.5 * ndc.y);
+    return mix(cube, texture2DLod(s_seaMirror, uv, 0.0).rgb, weight * weight * (3.0 - 2.0 * weight));
+}
+
+// The reflected scene (seaReflected) in linear scene units times the exposure; blurred over a cone of `radius`
+// radians by four more taps (neither the cube nor the mirror has mips).
 vec3 seaLookSky(vec3 dir, float radius)
 {
-    vec3 c = textureCube(s_cube3, dir).rgb;
+    vec3 c = seaReflected(dir);
     if (radius > 0.0)
     {
         vec3 t = normalize(cross(dir, abs(dir.y) < 0.99 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
         vec3 b = cross(dir, t);
-        c += textureCube(s_cube3, normalize(dir + radius * t)).rgb + textureCube(s_cube3, normalize(dir - radius * t)).rgb;
-        c += textureCube(s_cube3, normalize(dir + radius * b)).rgb + textureCube(s_cube3, normalize(dir - radius * b)).rgb;
+        c += seaReflected(normalize(dir + radius * t)) + seaReflected(normalize(dir - radius * t));
+        c += seaReflected(normalize(dir + radius * b)) + seaReflected(normalize(dir - radius * b));
         c *= 0.2;
     }
     return fxExpandLdr(fxDecode(c));
@@ -564,7 +590,7 @@ vec4 seaClassic(vec3 n, vec3 e, float nv, vec4 slope, float gap, float cover, fl
     float fresnel = f0 + (1.0 - f0) * seaMeanFresnel(nv, sigmaV);
     vec3 r = reflect(-e, n);
     r.y = max(r.y, 0.0);
-    vec3 sky = textureCube(s_cube3, r).rgb;
+    vec3 sky = seaReflected(r);
     // The slant's transparency: the game's 2^(-Attenuation / |view y|).
     float clear = exp2(-u_psc[7].x / max(abs(e.y), 0.01));
     water = u_psc[5].rgb * (1.0 - fresnel) * (1.0 - clear);

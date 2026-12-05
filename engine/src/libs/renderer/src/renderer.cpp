@@ -635,6 +635,12 @@ void ConfigureGraphicsEffects(const std::function<int(const char *, int)> &iniVa
         effectsOptions.push_back({"fx_temporal", 1});
         overridden += " fx_temporal=1";
     }
+    // «Чёткие отражения в воде»: off takes the sea's mirror away on every preset; on leaves the preset's.
+    if (storm::android::graphicsSetting(storm::app::setting::sea_mirror, 1) == 0)
+    {
+        effectsOptions.push_back({"fx_sea_mirror", 0});
+        overridden += " fx_sea_mirror=0";
+    }
 #endif
     spdlog::info("graphics effects: preset {}, options:{}", effectsPreset, overridden.empty() ? " none" : overridden);
     if (const char *overrides = std::getenv("STORM_FX_OPTIONS"); overrides && *overrides)

@@ -5,10 +5,15 @@
 
 #include "entity.h"
 #include "math_inlines.h"
+#include "mirror_camera.hpp"
 #include "sea.h"
 #include "shared/messages.h"
 
 #include "shared/layers.h"
+
+#include <spdlog/spdlog.h>
+
+#include <algorithm>
 
 void SEA::EnvMap_GetSideMatrix(D3DCUBEMAP_FACES Face, glm::mat4 &mView)
 {
@@ -183,4 +188,88 @@ bool SEA::EnvMap_Render()
     rs->BeginScene();
 
     return true;
+}
+
+void SEA::Mirror_Release()
+{
+    TEXTURE_RELEASE(rs, mirror_);
+    rs->DepthSurfaceRelease(mirrorDepth_);
+    mirrorDepth_ = {};
+    mirrorSize_ = {};
+}
+
+std::optional<storm::render::EffectsSeaMirror> SEA::Mirror_Render()
+{
+    // Only over a sea seen from above (under the surface the cube alone), and while the preset asks for it.
+    const int divisor = storm::render::CurrentEffectsSea().mirror;
+    if (divisor <= 0)
+    {
+        if (mirror_ >= 0)
+            Mirror_Release();
+        return std::nullopt;
+    }
+    if (bUnderSea || !cubeSeaInView_ || !driver_.Ready() || mirrorFailed_)
+        return std::nullopt;
+    const POINT scene = rs->GetRenderTargetSize();
+    const POINT size{std::max<LONG>(scene.x / divisor, 1), std::max<LONG>(scene.y / divisor, 1)};
+    if (mirror_ < 0 || size.x != mirrorSize_.x || size.y != mirrorSize_.y)
+    {
+        Mirror_Release();
+        mirror_ = rs->TextureCreate(static_cast<UINT>(size.x), static_cast<UINT>(size.y), 1, D3DUSAGE_RENDERTARGET,
+                                    D3DFMT_A8R8G8B8, D3DPOOL_DEFAULT);
+        mirrorDepth_ = rs->DepthSurfaceCreate(static_cast<UINT>(size.x), static_cast<UINT>(size.y), D3DFMT_D24S8);
+        if (mirror_ < 0 || !mirrorDepth_)
+        {
+            spdlog::error("sea: the mirror's {}x{} target cannot be made: the water reflects the cube alone", size.x,
+                          size.y);
+            Mirror_Release();
+            mirrorFailed_ = true;
+            return std::nullopt;
+        }
+        mirrorSize_ = size;
+    }
+
+    namespace far_lod = storm::render::far_lod;
+    struct PassScope // the far LODs choose for this target (storm/render/far_lod.hpp)
+    {
+        PassScope() { far_lod::pass = far_lod::Reflection; }
+        ~PassScope() { far_lod::pass = far_lod::Main; }
+    } pass_scope;
+    const glm::mat4 oldView = rs->GetView();
+    const glm::mat4 oldProjection = rs->GetProjection();
+    glm::mat4 inverseView = oldView;
+    storm::math::invertRigid(inverseView);
+    const float level = driver_.Current().MeanLevel();
+    // Widened by the angle the cube schedule widens the rays it reads by, for the waves' tilt.
+    const storm::sea::MirrorCamera camera =
+        storm::sea::MirrorOf(vCamPos, glm::vec3(inverseView[2]), glm::vec3(inverseView[1]), level, oldProjection,
+                             storm::sea::CubeSchedule::kMargin);
+
+    rs->EndScene();
+    rs->PushRenderTarget();
+    rs->BeginScene();
+    rs->SetRenderTarget(mirror_, 0, 0, mirrorDepth_);
+    rs->Clear(0, nullptr, D3DCLEAR_ZBUFFER | D3DCLEAR_TARGET, 0x0, 1.0f, 0);
+    rs->SetProjection(camera.projection);
+    rs->SetView(camera.view);
+    uint32_t clipping = 0;
+    rs->GetRenderState(D3DRS_CLIPPLANEENABLE, &clipping);
+    const float above[4] = {0.0f, 1.0f, 0.0f, -level}; // as the cube's (EnvMap_Render)
+    rs->SetClipPlane(0, above);
+    rs->SetRenderState(D3DRS_CLIPPLANEENABLE, 1);
+    for (const auto layer : {SEA_REFLECTION, SEA_REFLECTION2})
+        for (auto ent_id : core.GetEntityIds(layer))
+            core.Send_Message(ent_id, "l", MSG_SEA_REFLECTION_DRAW);
+    rs->SetRenderState(D3DRS_CLIPPLANEENABLE, clipping);
+    rs->EndScene();
+    rs->PopRenderTarget();
+    rs->SetView(oldView);
+    rs->SetProjection(oldProjection);
+    rs->BeginScene();
+
+    storm::render::EffectsSeaMirror mirror;
+    mirror.texture = rs->GetTextureFromID(mirror_);
+    mirror.rows = camera.rows;
+    mirror.margin = camera.margin;
+    return mirror;
 }

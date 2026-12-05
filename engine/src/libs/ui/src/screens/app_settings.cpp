@@ -239,6 +239,9 @@ class Table
         // «Временное сглаживание» (fx::Settings::temporal, Arm ASR) instead of the preset's anti-aliasing, in no
         // preset; applied at once. A device without what it needs keeps the preset's, and the renderer says so.
         options.push_back(Toggle(app::setting::temporal_anti_aliasing, "settings.temporal_anti_aliasing"));
+        // «Чёткие отражения в воде» (fx::Settings::sea_mirror): on, the preset's mirror (only «Высокая» has one); off,
+        // none on any preset. Applied at once.
+        options.push_back(Toggle(app::setting::sea_mirror, "settings.sea_mirror"));
         return options;
     }
 

@@ -315,6 +315,18 @@ struct EffectsSeaHeight
     uint16_t texture = UINT16_MAX;
 };
 
+// The sea's mirror drawn this frame (src/libs/sea README, "Reflection"): the scene seen from the camera mirrored in the
+// still water, which the sea's pixel program reads along a reflected ray where it is in the mirror's frame.
+struct EffectsSeaMirror
+{
+    shim::BaseTexture *texture = nullptr;
+    // Rows of the mirror's projection times its view without translation: a direction d from the mirrored camera lands
+    // at clip (dot(rows[0], (d, 1)), .. rows[3]).
+    std::array<glm::vec4, 4> rows{};
+    // The share of its half width and half height beyond the view's own reflected rays: it fades out over it.
+    glm::vec2 margin{};
+};
+
 struct EffectsSeaFrame
 {
     glm::vec3 vertex_origin{}; // absolute world of the sea vertices' origin (the sea's camera offset)
@@ -335,6 +347,7 @@ struct EffectsSeaFrame
     std::optional<EffectsCharactersWetness> characters_wetness; // none: the characters stay dry this frame
     std::optional<EffectsSeaHeight> height;                     // none: not asked for (not a location)
     std::optional<EffectsShipWake> ship_wake;                   // none: the game has no FFT ship wake
+    std::optional<EffectsSeaMirror> mirror;                     // none: the reflection cube alone
 };
 void SetEffectsSeaFrame(const EffectsSeaFrame &frame);
 // A face (0..5, D3D order) of the sea's reflection cube was just drawn into the current target with its depth (near and
@@ -581,6 +594,7 @@ struct EffectsSea
 {
     int cascades = 2;
     int size = 64;
+    int mirror = 0; // fx::Settings::sea_mirror: the mirror's size is the scene's divided by it; 0 none
 };
 EffectsSea CurrentEffectsSea();
 

@@ -190,6 +190,7 @@
   "settings.texture_upscale": "Textur-Upscaling ×2",
   "settings.sun_shadows_every_frame": "Sonnenschatten jedes Bild",
   "settings.temporal_anti_aliasing": "Zeitliche Kantenglättung (TAA)",
+  "settings.sea_mirror": "Scharfe Spiegelungen im Wasser",
   "settings.texture_height_maps_need_normals": "Parallax braucht Normal Maps: zuerst einschalten",
   "settings.texture_upscale_unsupported": "Upscaling ×2 nicht verfügbar: GPU ohne ETC2/BC-Texturen",
   "settings.texture_upscale_unknown": "Upscaling ×2: das Gerät wird noch geprüft",

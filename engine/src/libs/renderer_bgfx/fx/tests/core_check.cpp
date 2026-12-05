@@ -153,6 +153,8 @@ void CheckSettings()
     CHECK(!(medium.lighting_flags & kLightingLinear) && !(high.lighting_flags & kLightingLinear));
     // The hulls' wakes: Средняя and Высокая, never Низкая.
     CHECK(medium.sea_wakes && high.sea_wakes && !original.sea_wakes);
+    // The sea's mirror: «Высокая» only, until a phone's measurement says otherwise.
+    CHECK(high.sea_mirror == 2 && medium.sea_mirror == 0 && original.sea_mirror == 0);
     // Gloss maps on «Высокая» only for now (their cost on «Средняя» waits for phone numbers).
     CHECK((medium.lighting_flags & kLightingPerPixel) && !(medium.lighting_flags & kLightingSpecular) &&
           !medium.gloss && high.gloss && !original.gloss);

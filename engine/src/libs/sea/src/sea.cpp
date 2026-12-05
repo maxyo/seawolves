@@ -841,6 +841,7 @@ void SEA::Realize(uint32_t dwDeltaTime)
     }
     EnvMap_Render();
     SunRoad_Render();
+    const std::optional<storm::render::EffectsSeaMirror> mirror = Mirror_Render();
 
     pFrustumPlanes = rs->GetPlanes();
 
@@ -907,6 +908,7 @@ void SEA::Realize(uint32_t dwDeltaTime)
         waves.shore_lace = shoreLace_ >= 0 ? storm::render::BgfxTextureOf(rs->GetTextureFromID(shoreLace_), nullptr, nullptr)
                                            : UINT16_MAX;
         ShipWake(waves);
+        waves.mirror = mirror;
         storm::render::SetEffectsSeaFrame(waves);
 
         glm::mat4 mWorldView, mWorldViewProj;
@@ -1435,6 +1437,8 @@ void SEA::CreateTargets()
 
 void SEA::ReleaseTargets()
 {
+    Mirror_Release();
+    mirrorFailed_ = false; // a new device: its target is tried again
     TEXTURE_RELEASE(rs, envMap);
     TEXTURE_RELEASE(rs, sunRoadMap);
     rs->DepthSurfaceRelease(zStencil);

@@ -101,6 +101,29 @@ The frame-work line of the renderer's log carries the worker's milliseconds and 
 (`sea_field_ms`, `sea_field_kb`), the game thread's wait for the worker per sea frame (`sea_wait_ms`: only at a new
 layout or a weather set while loading) and the share of sea frames that drew the previous field again (`sea_late`).
 
+## Reflection (`src/env_map.cpp`)
+
+The water reflects the scene seen from the camera mirrored in the still water (the field's mean level), held in two
+targets drawn from that point. Both are clipped at the still level, so nothing under the water (a harbour's floor, a
+pier's piles, the hulls below their waterline) stands between the mirrored camera and the water to hide what it
+reflects:
+
+- the reflection cube (`EnvMap_Render`): six faces of 128 texels, drawn by need within a budget
+  (`cube_schedule.hpp`); the sun road cube beside it (`SunRoad_Render`) for the glint's colour;
+- the mirror (`Mirror_Render`, `mirror_camera.hpp`), where the preset asks for it (`fx_sea_mirror`: «Высокая»; the
+  desktop option `sea_mirror`, the Android switch «Чёткие отражения в воде»): the reflection layers drawn every frame
+  by the proper camera at the mirrored point that looks along the mirrored view with the mirrored up (the same rays,
+  the picture turned over, every draw keeps its winding), its half angles widened by the cube schedule's margin for
+  the waves' tilt, into a target of the scene's size divided by the setting (2 or 4). Under the surface, or while no
+  sea was drawn in the previous frame, it is not drawn. A target the device cannot make is an error in the log, once,
+  and the cube alone stays.
+
+Both are drawn with the game's own look: the renderer relights, shades and wets only what is drawn into the game's
+picture, so neither needs a shadow pass of its own. The pixel shader (`fs_port_sea2.sc` `seaReflected`) reads both
+along the reflected ray, bent by the waves' normal: the mirror where the ray lands in its frame, fading into the cube
+over its margin; the cube where the waves bend the ray out of the view and everywhere without the mirror. Through
+rough water the bent rays leave the mirror's frame more often and the cube takes those pixels.
+
 ## On the GPU
 
 - The samples, the cascades stacked in one RGBA16F texture (`include/sea_surface_gpu.hpp`), read with texelFetch in

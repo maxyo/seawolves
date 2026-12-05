@@ -198,6 +198,9 @@ struct Settings
     bool sea_wakes = false;
     // A game's FFT ship wake (effects/ship_wake.hpp): texels along a side of its target, 0 none.
     uint16_t sea_ship_wake = 0;
+    // The sea's mirror (src/libs/sea README, "Reflection"): the scene drawn once more from the camera mirrored in the
+    // still water into a target of the scene's size divided by this (2 or 4); 0 none, the reflection cube alone.
+    uint8_t sea_mirror = 0;
     uint32_t lighting_flags = kLightingNone;
     uint8_t point_lights = 4; // per draw with kLightingPoint: 4 or 8
     uint8_t flash_lights = 0; // shots and explosions lit at once, 0..8 (needs kLightingPoint; at most half a draw's)

@@ -46,7 +46,7 @@
  	//FillControlsList();
  	string srow = "tr" + GameInterface.controls_list.select;
  	if( !CheckAttribute(&GameInterface,"controls_list."+srow) ) {return;}
-@@ -1159,3 +1170,233 @@
+@@ -1159,3 +1170,234 @@
  	}
  }
  
@@ -104,6 +104,7 @@
 +	case "sharpen": return GfxText("Резкость", "Sharpening"); break;
 +	case "sea_detail": return GfxText("Детали моря", "Sea detail"); break;
 +	case "sea_wakes": return GfxText("Следы кораблей", "Ship wakes"); break;
++	case "sea_mirror": return GfxText("Чёткие отражения в воде", "Sharp water reflections"); break;
 +	case "far_lod": return GfxText("Упрощение дальних моделей", "Far model simplification"); break;
 +	case "wet_surfaces": return GfxText("Мокрые поверхности", "Wet surfaces"); break;
 +	case "vegetation_sway": return GfxText("Качание растений (догадка)", "Plant sway (a guess)"); break;

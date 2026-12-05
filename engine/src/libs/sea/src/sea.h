@@ -4,6 +4,7 @@
 #include "sea_base.h"
 #include <array>
 #include <chrono>
+#include <optional>
 #include "renderer.h"
 #include "vma.hpp"
 #include "cube_schedule.hpp"
@@ -196,6 +197,13 @@ class SEA : public SEA_BASE, private SeaBlockTree
 
     bool SunRoad_Render();
     bool EnvMap_Render();
+    // The sea's mirror (README "Reflection"), drawn when the preset asks for it; none: the cube alone.
+    std::optional<storm::render::EffectsSeaMirror> Mirror_Render();
+    void Mirror_Release();
+    int32_t mirror_ = -1;
+    storm::render::DepthSurfaceId mirrorDepth_;
+    POINT mirrorSize_{};
+    bool mirrorFailed_ = false; // its target could not be made (logged): not tried again
 
     // Environment and sun-road cube faces drawn this frame (bit per D3DCUBEMAP_FACES; cube_schedule.hpp).
     storm::sea::CubeSchedule cubeSchedule_;

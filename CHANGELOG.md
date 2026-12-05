@@ -5,6 +5,8 @@
 **Русский**
 
 - Отражения в воде у причалов: сваи под водой больше не отражаются тёмными столбами посреди открытой воды.
+- На «Высокой» спокойная вода отражает берег, причалы и корабли чётко, как зеркало, а не размытым кубом (новая
+  настройка «Чёткие отражения в воде», на компьютере — в настройках графики игры).
 - Caribbean Legend: в помещениях запечённый свет комнаты больше не просачивается сквозь стены: точка берёт свет только
   тех запечённых точек, которые стоят перед ней и видят её, как в самой игре (стены церкви днём чуть темнее и теплее).
 - Caribbean Legend: на парусах видны швы, рифовые полосы и плетение ткани (рельеф паруса из библиотеки текстур игры);
@@ -47,6 +49,8 @@
 **English**
 
 - Water reflections by piers: the piles under the water no longer show as dark posts in the open water.
+- On «Высокая» calm water mirrors the shore, piers and ships sharply instead of through a blurred cube (a new setting
+  "Sharp water reflections", on desktop in the game's graphics options).
 - Caribbean Legend: indoors the room's baked light no longer leaks through walls: a surface takes the light only of
   the baked probes that stand in front of it and see it, as the game does (church walls by day a little darker and warmer).
 - Caribbean Legend: sails show their seams, reef bands and weave (the sail relief of the game's texture library);

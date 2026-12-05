@@ -25,6 +25,9 @@ constexpr uint8_t kWakeStage = 12;
 constexpr uint8_t kSeaSceneStage = 8;
 constexpr uint8_t kSeaLaceStage = 9;
 constexpr uint8_t kSeaReflectionStage = 10; // the reflection cube's depth (fs_port_sea2.sc s_seaReflection)
+// The sea's mirror (fs_port_sea2.sc s_seaMirror): the 2D unit of stage 3, whose texture the sea's draws bind as a cube
+// (unit 11).
+constexpr uint8_t kSeaMirrorStage = 3;
 // The Sea2 unit of a game's FFT ship wake (effects::ShipWake, sea_wakes.sh s_seaShip): the emission's unit, which the
 // sea's draws (stage 2 a cube, at unit 7) leave free.
 constexpr uint8_t kShipWakeStage = 2;
@@ -65,7 +68,7 @@ std::array<float, 16> BackendProjection(const shim::Device &device, const D3DMAT
 
 render::EffectsSea Host::sea() const
 {
-    return {settings_.sea_cascades, settings_.sea_cascade_size};
+    return {settings_.sea_cascades, settings_.sea_cascade_size, settings_.sea_mirror};
 }
 
 render::EffectsWorld Host::world() const
@@ -174,7 +177,7 @@ void Host::prepare_sea(shim::Device &device)
 {
     if (!bgfx::isValid(u_sea_fx_))
     {
-        u_sea_fx_ = bgfx::createUniform("u_seaFx", bgfx::UniformType::Vec4, 7);
+        u_sea_fx_ = bgfx::createUniform("u_seaFx", bgfx::UniformType::Vec4, kSeaFxRows);
         s_sea_depth_ = bgfx::createUniform("s_seaDepth", bgfx::UniformType::Sampler);
         s_sea_scene_ = bgfx::createUniform("s_seaScene", bgfx::UniformType::Sampler);
         s_sea_lace_ = bgfx::createUniform("s_seaLace", bgfx::UniformType::Sampler);
@@ -323,7 +326,33 @@ void Host::prepare_sea(shim::Device &device)
         sea_reflection_far_,
     };
     // clang-format on
-    bgfx::setUniform(u_sea_fx_, sea_fx, 7);
+    float rows[kSeaFxRows][4]{};
+    memcpy(rows, sea_fx, sizeof(sea_fx));
+    // The mirror of this frame (rows 7..11): its rows from the mirrored camera, whether it is bound and its margins.
+    const shim::TexStore *mirror =
+        sea_frame_.mirror && sea_frame_set_ == frame ? shim::store_of(sea_frame_.mirror->texture) : nullptr;
+    const bool mirrored = mirror && bgfx::isValid(mirror->handle);
+    if (mirrored)
+    {
+        for (int row = 0; row < 4; ++row)
+            memcpy(rows[7 + row], &sea_frame_.mirror->rows[row][0], sizeof(rows[0]));
+        rows[11][0] = 1.0f;
+        rows[11][1] = sea_frame_.mirror->margin.x;
+        rows[11][2] = sea_frame_.mirror->margin.y;
+    }
+    bgfx::setUniform(u_sea_fx_, rows, kSeaFxRows);
+    // Bound either way: a texture of another kind left on the unit drops the draw (GL).
+    if (!bgfx::isValid(sea_no_mirror_))
+    {
+        static const uint32_t black = 0;
+        s_sea_mirror_ = bgfx::createUniform("s_seaMirror", bgfx::UniformType::Sampler);
+        sea_no_mirror_ = bgfx::createTexture2D(1, 1, false, 1, bgfx::TextureFormat::RGBA8, BGFX_SAMPLER_POINT,
+                                               bgfx::copy(&black, sizeof(black)));
+    }
+    bgfx::setTexture(kSeaMirrorStage, s_sea_mirror_, mirrored ? mirror->handle : sea_no_mirror_,
+                     BGFX_SAMPLER_UVW_CLAMP);
+    if (mirrored)
+        device.note_read(mirror->handle);
     if (depth_ready) // otherwise neither optical feature reads the unit
     {
         bgfx::setTexture(fx::kNormalMapStage, s_sea_depth_, sea_depth_.Texture(),

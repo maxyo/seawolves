@@ -152,6 +152,8 @@ final class GraphicsSettings {
                     value,
                     AppNames.STEPS_TEMPORAL_ANTI_ALIASING,
                     AppNames.DEFAULT_TEMPORAL_ANTI_ALIASING);
+        if (key.equals(AppNames.SETTING_SEA_MIRROR))
+            return step(key, value, AppNames.STEPS_SEA_MIRROR, AppNames.DEFAULT_SEA_MIRROR);
         if (key.equals(AppNames.SETTING_DIAGNOSTICS_DETAILED))
             return step(
                     key,
@@ -301,6 +303,8 @@ final class GraphicsSettings {
                     context, key, stored.optInt(key, AppNames.DEFAULT_SUN_SHADOWS_EVERY_FRAME));
         if (key.equals(AppNames.SETTING_TEMPORAL_ANTI_ALIASING))
             return valid(context, key, stored.optInt(key, AppNames.DEFAULT_TEMPORAL_ANTI_ALIASING));
+        if (key.equals(AppNames.SETTING_SEA_MIRROR))
+            return valid(context, key, stored.optInt(key, AppNames.DEFAULT_SEA_MIRROR));
         if (key.equals(AppNames.SETTING_TEXTURE_QUALITY))
             return valid(context, key, textureQuality(context, stored));
         if (TextureProcessing.isKey(key))

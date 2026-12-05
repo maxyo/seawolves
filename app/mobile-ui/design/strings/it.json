@@ -190,6 +190,7 @@
   "settings.texture_upscale": "Upscaling delle texture ×2",
   "settings.sun_shadows_every_frame": "Ombre del sole a ogni fotogramma",
   "settings.temporal_anti_aliasing": "Antialiasing temporale (TAA)",
+  "settings.sea_mirror": "Riflessi nitidi nell'acqua",
   "settings.texture_height_maps_need_normals": "La parallasse richiede le mappe normali: attivale",
   "settings.texture_upscale_unsupported": "Upscaling ×2 non disponibile: la GPU non ha texture ETC2/BC",
   "settings.texture_upscale_unknown": "Upscaling ×2: il dispositivo è ancora in verifica",

@@ -327,7 +327,12 @@ class Host
     // is baked only then. Per place: SetEffectsLocationGeometry starts it afresh.
     bool ao_wanted_ = false, ao_said_ = false;
     float camera_height_ = 0.0f; // of the last world pass
+    // u_seaFx of the sea's pixel program (fs_port_sea2.sc).
+    static constexpr uint16_t kSeaFxRows = 12;
     bgfx::UniformHandle u_sea_fx_ = BGFX_INVALID_HANDLE;
+    // The sea's mirror (EffectsSeaFrame::mirror) and the black texture its unit gets without one.
+    bgfx::UniformHandle s_sea_mirror_ = BGFX_INVALID_HANDLE;
+    bgfx::TextureHandle sea_no_mirror_ = BGFX_INVALID_HANDLE;
     bgfx::UniformHandle s_sea_depth_ = BGFX_INVALID_HANDLE;
     // The sea's sun road cube (stage 2, unit 7): a draw without one gets this black cube, so the sampler never
     // meets a 2D texture another program left on the unit (GL: a type mismatch drops the draw). Black: no sun, no
