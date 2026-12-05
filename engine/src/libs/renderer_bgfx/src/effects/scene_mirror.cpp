@@ -3,6 +3,7 @@
 #include "effects/effects.hpp"
 #include "../shim/device.hpp"
 #include "../shim/shim.hpp"
+#include "storm/render/depth_stencil.hpp"
 #include "storm/render/log.hpp"
 #include "storm/render/mirror_camera.hpp"
 
@@ -72,7 +73,8 @@ bool SceneMirror::open(shim::Device &device)
     const glm::mat4 oblique = render::WaterNear(camera, camera.projection, device_level_);
     to_clip_ = glm::dmat4(oblique) * glm::dmat4(camera.view);
     frame_.texture = colour_.idx;
-    frame_.rows = camera.rows;
+    frame_.depth = depth_.idx;
+    frame_.rows = render::ClipRows(oblique, camera.view); // its depth is the oblique projection's
     frame_.margin = camera.margin;
     return true;
 }
@@ -82,12 +84,14 @@ bool SceneMirror::make_target(uint16_t width, uint16_t height)
     release_target();
     const bgfx::Caps *caps = shim::Context::instance().caps();
     constexpr uint16_t kTarget = BGFX_CAPS_FORMAT_TEXTURE_FRAMEBUFFER;
-    if (caps && (caps->formats[bgfx::TextureFormat::RGBA8] & kTarget) &&
-        (caps->formats[bgfx::TextureFormat::D24S8] & kTarget))
+    // The depth is read by the water look, as the shim's depth surfaces are (the reflection cube's).
+    const bgfx::TextureFormat::Enum depthFormat = render::DepthStencilFormat();
+    if (caps && (caps->formats[bgfx::TextureFormat::RGBA8] & kTarget) && (caps->formats[depthFormat] & kTarget))
     {
         colour_ = bgfx::createTexture2D(width, height, false, 1, bgfx::TextureFormat::RGBA8,
                                         BGFX_TEXTURE_RT | BGFX_SAMPLER_UVW_CLAMP);
-        depth_ = bgfx::createTexture2D(width, height, false, 1, bgfx::TextureFormat::D24S8, BGFX_TEXTURE_RT_WRITE_ONLY);
+        depth_ = bgfx::createTexture2D(width, height, false, 1, depthFormat,
+                                       BGFX_TEXTURE_RT | BGFX_SAMPLER_UVW_CLAMP | BGFX_SAMPLER_POINT);
         const bgfx::TextureHandle attachments[] = {colour_, depth_};
         if (bgfx::isValid(colour_) && bgfx::isValid(depth_))
             target_ = bgfx::createFrameBuffer(2, attachments, false);

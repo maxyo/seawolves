@@ -28,6 +28,7 @@ constexpr uint8_t kSeaReflectionStage = 10; // the reflection cube's depth (fs_p
 // The sea's mirror (fs_port_sea2.sc s_seaMirror): the 2D unit of stage 3, whose texture the sea's draws bind as a cube
 // (unit 11).
 constexpr uint8_t kSeaMirrorStage = 3;
+constexpr uint8_t kSeaMirrorDepthStage = 7; // the lit draws' material unit, which the sea's program has not
 // The Sea2 unit of the sea's ship wake (effects::ShipWake, sea_wakes.sh s_seaShip): the emission's unit, which the
 // sea's draws leave free (stage 2 without a texture).
 constexpr uint8_t kShipWakeStage = 2;
@@ -341,6 +342,7 @@ void Host::prepare_sea(shim::Device &device)
     const bgfx::TextureHandle mirror{sea_frame_.mirror && sea_frame_set_ == frame ? sea_frame_.mirror->texture
                                                                                   : bgfx::kInvalidHandle};
     const bool mirrored = bgfx::isValid(mirror);
+    const bgfx::TextureHandle mirror_depth{mirrored ? sea_frame_.mirror->depth : bgfx::kInvalidHandle};
     if (mirrored)
     {
         for (int row = 0; row < 4; ++row)
@@ -348,6 +350,10 @@ void Host::prepare_sea(shim::Device &device)
         rows[11][0] = 1.0f;
         rows[11][1] = sea_frame_.mirror->margin.x;
         rows[11][2] = sea_frame_.mirror->margin.y;
+        rows[11][3] = bgfx::isValid(mirror_depth) ? 1.0f : 0.0f;
+        if (!bgfx::isValid(mirror_depth) && render::Once(sea_mirror_depth_logged_))
+            render::Log().error("effects: the sea's mirror has no readable depth: the water judges what it reflects by "
+                                "the reflection cube (logged once)");
     }
     bgfx::setUniform(u_sea_fx_, rows, kSeaFxRows);
     // Bound either way: a texture of another kind left on the unit drops the draw (GL).
@@ -361,6 +367,13 @@ void Host::prepare_sea(shim::Device &device)
     bgfx::setTexture(kSeaMirrorStage, s_sea_mirror_, mirrored ? mirror : sea_no_mirror_, BGFX_SAMPLER_UVW_CLAMP);
     if (mirrored)
         device.note_read(mirror);
+    if (!bgfx::isValid(s_sea_mirror_depth_))
+        s_sea_mirror_depth_ = bgfx::createUniform("s_seaMirrorDepth", bgfx::UniformType::Sampler);
+    bgfx::setTexture(kSeaMirrorDepthStage, s_sea_mirror_depth_,
+                     bgfx::isValid(mirror_depth) ? mirror_depth : sea_no_mirror_,
+                     BGFX_SAMPLER_UVW_CLAMP | BGFX_SAMPLER_POINT);
+    if (bgfx::isValid(mirror_depth))
+        device.note_read(mirror_depth);
     if (depth_ready) // otherwise neither optical feature reads the unit
     {
         bgfx::setTexture(fx::kNormalMapStage, s_sea_depth_, sea_depth_.Texture(),

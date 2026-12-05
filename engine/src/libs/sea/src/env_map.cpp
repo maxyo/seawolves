@@ -233,6 +233,7 @@ std::optional<storm::render::EffectsSeaMirror> SEA::Mirror_Render()
     rs->SetClipPlane(0, above);
     rs->SetRenderState(D3DRS_CLIPPLANEENABLE, 1);
     DrawReflections();
+    const uint16_t depth = storm::render::CurrentDepthTexture();
     rs->SetRenderState(D3DRS_CLIPPLANEENABLE, clipping);
     rs->EndScene();
     rs->PopRenderTarget();
@@ -242,6 +243,7 @@ std::optional<storm::render::EffectsSeaMirror> SEA::Mirror_Render()
 
     storm::render::EffectsSeaMirror mirror;
     mirror.texture = storm::render::BgfxTextureOf(rs->GetTextureFromID(mirror_), nullptr, nullptr);
+    mirror.depth = depth;
     mirror.rows = camera.rows;
     mirror.margin = camera.margin;
     return mirror;

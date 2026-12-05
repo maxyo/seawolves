@@ -344,6 +344,8 @@ class Host
     // The sea's mirror (EffectsSeaFrame::mirror) and the black texture its unit gets without one.
     bgfx::UniformHandle s_sea_mirror_ = BGFX_INVALID_HANDLE;
     bgfx::TextureHandle sea_no_mirror_ = BGFX_INVALID_HANDLE;
+    bgfx::UniformHandle s_sea_mirror_depth_ = BGFX_INVALID_HANDLE;
+    bool sea_mirror_depth_logged_ = false;
     bgfx::UniformHandle s_sea_depth_ = BGFX_INVALID_HANDLE;
     // The capture of this frame: the target it was taken of and the view the sea continues in after it.
     SeaDepthHeld sea_depth_held_;

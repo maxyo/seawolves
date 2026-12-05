@@ -19,13 +19,27 @@ struct MirrorCamera
     glm::vec3 eye{};      // the camera mirrored in the still water
     glm::mat4 view{1.0f}; // world -> view (row-vector layout as the renderer's, glm column-vector product)
     glm::mat4 projection{1.0f};
-    // Rows of `projection` times `view` without its translation: a direction d from `eye` lands at clip
-    // (dot(rows[0], (d, 1)), dot(rows[1], (d, 1)), .., dot(rows[3], (d, 1))).
+    // ClipRows(projection, view): where a direction from `eye` lands in the mirror.
     std::array<glm::vec4, 4> rows{};
     // The share of the mirror's half width and half height beyond the view's own reflected rays (the margin for the
     // waves' tilt): the program fades the mirror out over it.
     glm::vec2 margin{};
 };
+
+// Rows of `projection` times `view` without its translation: a point d metres from the camera (view's axes, world
+// units) lands at clip (dot(rows[0], (d, 1)), dot(rows[1], (d, 1)), .., dot(rows[3], (d, 1))); a direction lands where
+// any point along it does in x, y and w, and rows[2] with rows[3] give the depth (0..1) of the point a distance along
+// it.
+inline std::array<glm::vec4, 4> ClipRows(const glm::mat4 &projection, const glm::mat4 &view)
+{
+    glm::mat4 rotation = view;
+    rotation[3] = glm::vec4(0.0f, 0.0f, 0.0f, 1.0f);
+    const glm::mat4 toClip = projection * rotation;
+    std::array<glm::vec4, 4> rows;
+    for (int row = 0; row < 4; ++row)
+        rows[row] = glm::vec4(toClip[0][row], toClip[1][row], toClip[2][row], toClip[3][row]);
+    return rows;
+}
 
 // `camera` the camera's position; `forward`, `up` its axes (world, unit length); `level` the still water's height;
 // `projection` the camera's (a perspective without skew); `widen` radians added to each half angle of the view for
@@ -46,11 +60,7 @@ inline MirrorCamera MirrorOf(const glm::vec3 &camera, const glm::vec3 &forward, 
         m.projection[axis][axis] = 1.0f / wide;
         m.margin[axis] = 1.0f - half / wide;
     }
-    glm::mat4 rotation = m.view;
-    rotation[3] = glm::vec4(0.0f, 0.0f, 0.0f, 1.0f);
-    const glm::mat4 toClip = m.projection * rotation;
-    for (int row = 0; row < 4; ++row)
-        m.rows[row] = glm::vec4(toClip[0][row], toClip[1][row], toClip[2][row], toClip[3][row]);
+    m.rows = ClipRows(m.projection, m.view);
     return m;
 }
 

@@ -33,6 +33,7 @@ SAMPLER2D(s_seaLace, 9);  // the foam lace pattern (weather\\sea\\foam_pattern2.
 SAMPLERCUBE(s_seaReflection, 10); // s_cube3's depth along each face's axis (u_seaFx[6].z), packed as s_seaDepth
 SAMPLER2D(s_vtex, 13);    // the wave field's samples (sea_surface.sh): the whitecaps' foam in the main cascade's .w
 SAMPLER2D(s_seaMirror, 3); // the sea's mirror (u_seaFx[11].x): the scene from the camera mirrored in the still water
+SAMPLER2D(s_seaMirrorDepth, 7); // its depth (u_seaFx[11].w), 0..1 by its rows
 // [0] x: the exposure, y: soft edges, z: glint (each 0 or 1), w: far plane of the packed scene distance
 // [1] xyz: towards the sun or moon (world)
 // [2] yz: the sun's or moon's light (red, green; linear, times the exposure and the share of the sun the sky shows),
@@ -43,9 +44,11 @@ SAMPLER2D(s_seaMirror, 3); // the sea's mirror (u_seaFx[11].x): the scene from t
 // [5] w: 1 when the light is the sun (else the moon)
 // [6] x: 1 when s_seaScene holds the scene behind the water (the look then mixes it in linear light), z: 1 when
 // s_seaReflection holds the reflection's depth, w: the far plane of its packing.
-// [7..10] the mirror's rows: a direction d from the mirrored camera lands at clip (dot([7], (d, 1)), .. [10]);
+// [7..10] the mirror's rows: a direction d from the mirrored camera lands at clip (dot([7], (d, 1)), .. [10]), and the
+// point s metres along it at the depth dot([9], (s d, 1)) / dot([10], (s d, 1));
 // [11] x 1: s_seaMirror holds the mirror, yz the share of its half width and height it fades out over (its rows run
-// top down on every backend: the shim draws a target turned over where the origin is at the bottom).
+// top down on every backend: the shim draws a target turned over where the origin is at the bottom), w 1:
+// s_seaMirrorDepth holds its depth.
 uniform vec4 u_seaFx[12];
 // u_psc (src/libs/sea/src/sea.cpp): [0] whitecaps: x the hour's opacity (0: none), y cutoff, z softness, w the
 // pattern's repeats per metre; [1..3] cascade 0..2: xy the slope coordinate of the mesh's origin, z the slope
@@ -194,26 +197,33 @@ float seaWhitecaps(vec2 still, vec4 coordinates, vec3 foamAt, vec2 patternDx, ve
 // The scene reflected towards `dir` from the mirrored camera, as the picture holds it: the mirror where `dir` lands in
 // its frame (it is drawn every frame at a fraction of the scene's size), faded out over its margin into the reflection
 // cube (drawn from the same point by turns, a face 128 texels).
+// Where `dir` from the mirrored camera lands in the mirror: xy its texture coordinate, z the mirror's share there (1
+// inside its frame, easing out over its margin, 0 beyond it or without a mirror).
+vec3 seaMirrorAt(vec3 dir)
+{
+    if (u_seaFx[11].x < 0.5)
+        return vec3_splat(0.0);
+    vec4 d = vec4(dir, 1.0);
+    vec3 clip = vec3(dot(u_seaFx[7], d), dot(u_seaFx[8], d), dot(u_seaFx[10], d));
+    if (clip.z <= 0.0)
+        return vec3_splat(0.0);
+    vec2 ndc = clip.xy / clip.z;
+    vec2 inside = (1.0 - abs(ndc)) / max(u_seaFx[11].yz, vec2_splat(0.001));
+    float weight = clamp(min(inside.x, inside.y), 0.0, 1.0);
+    return vec3(0.5 + 0.5 * ndc.x, 0.5 - 0.5 * ndc.y, weight * weight * (3.0 - 2.0 * weight));
+}
+
 vec3 seaReflected(vec3 dir)
 {
     vec3 cube = textureCube(s_cube3, dir).rgb;
-    if (u_seaFx[11].x < 0.5)
+    vec3 at = seaMirrorAt(dir);
+    if (at.z <= 0.0)
         return cube;
-    vec4 d = vec4(dir, 1.0);
-    vec4 clip = vec4(dot(u_seaFx[7], d), dot(u_seaFx[8], d), dot(u_seaFx[9], d), dot(u_seaFx[10], d));
-    if (clip.w <= 0.0)
-        return cube;
-    vec2 ndc = clip.xy / clip.w;
-    vec2 inside = (1.0 - abs(ndc)) / max(u_seaFx[11].yz, vec2_splat(0.001));
-    float weight = clamp(min(inside.x, inside.y), 0.0, 1.0);
-    if (weight <= 0.0)
-        return cube;
-    vec2 uv = vec2(0.5 + 0.5 * ndc.x, 0.5 - 0.5 * ndc.y);
     // The mirrors are cleared to 0: a texel left so (the sky the whole scene's mirror leaves out) takes the cube. The
     // alpha the game's draws write is theirs (a texture's, a material's), not a coverage: it is not a weight.
-    vec4 mirrored = texture2DLod(s_seaMirror, uv, 0.0);
+    vec4 mirrored = texture2DLod(s_seaMirror, at.xy, 0.0);
     float drawn = step(0.5 / 255.0, max(max(mirrored.r, mirrored.g), max(mirrored.b, mirrored.a)));
-    return mix(cube, mirrored.rgb, weight * weight * (3.0 - 2.0 * weight) * drawn);
+    return mix(cube, mirrored.rgb, at.z * drawn);
 }
 
 // The reflected scene (seaReflected) in linear scene units times the exposure; blurred over a cone of `radius`
@@ -244,30 +254,27 @@ vec4 seaCubeSurface(vec3 dir)
     return vec4(dir * (axis / max(a.x, max(a.y, a.z))), axis);
 }
 
-// How a cube surface relates to the water at `delta` from the capture point (`toward` its direction): x 1 when it
-// stands behind the water point along `toward`, ramping in over one to two of the cube's texels (a surface in front
-// of the water cannot be its reflection); y how far behind it stands over its own distance (0 for a surface touching
-// the water: the waves do not distort it; 1 far away). The sky: (1, 1).
-vec2 seaCubeKeep(vec4 surface, vec3 delta, vec3 toward)
+// A surface the reflection holds (`surface` from the mirrored camera, `texel` metres a texel of its depth there) judged
+// for the still water `reach` metres from the mirrored camera along `toward`: x kept, 1 when it stands behind the water
+// along `toward`, ramping in over one to two texels (a surface in front of the water cannot be its reflection); y how
+// far the waves bend the ray there: how far behind the water it stands over its own distance (0 for a surface touching
+// the water: the waves do not distort it; 1 far away); z kept as an object; w 0 (the sky: (1, 1, 0, 1)).
+vec4 seaSurfaceJudged(vec3 surface, float texel, float reach, vec3 toward)
 {
-    if (surface.w < 0.0)
-        return vec2_splat(1.0);
-    float texel = max(2.0 * surface.w / float(textureSize(s_seaReflection, 0).x), 0.01);
-    float behind = dot(surface.xyz - delta, toward);
+    float behind = dot(surface, toward) - reach;
     float keep = clamp(behind / texel + 2.0, 0.0, 1.0);
-    return vec2(keep * keep * (3.0 - 2.0 * keep),
-                clamp((behind - 2.0 * texel) / max(length(surface.xyz), 0.001), 0.0, 1.0));
+    keep = keep * keep * (3.0 - 2.0 * keep);
+    return vec4(keep, clamp((behind - 2.0 * texel) / max(length(surface), 0.001), 0.0, 1.0), keep, 0.0);
 }
 
-// One texel of the cube's depth judged for the water at `delta` (seaCubeKeep): x kept (the sky 1), y how far the waves
-// bend the ray there (the sky 1), z kept as an object (the sky 0), w 1 for the sky.
-vec4 seaCubeTexel(vec3 dir, vec3 delta, vec3 toward)
+// One texel of the cube's depth judged (seaSurfaceJudged).
+vec4 seaCubeTexel(vec3 dir, float reach, vec3 toward)
 {
     vec4 surface = seaCubeSurface(dir);
     if (surface.w < 0.0)
         return vec4(1.0, 1.0, 0.0, 1.0);
-    vec2 keep = seaCubeKeep(surface, delta, toward);
-    return vec4(keep, keep.x, 0.0);
+    return seaSurfaceJudged(surface.xyz, max(2.0 * surface.w / float(textureSize(s_seaReflection, 0).x), 0.01), reach,
+                            toward);
 }
 
 // The cube's depth towards `dir` judged at the four texel centres around it (seaCubeTexel) and weighted bilinearly, as
@@ -275,7 +282,7 @@ vec4 seaCubeTexel(vec3 dir, vec3 delta, vec3 toward)
 // water or behind it), so each is judged first and the judgements are blended. Taken from the nearest texel alone,
 // each judgement changed in whole texels of the cube (about 0.7 degrees, tens of pixels on a phone): the
 // reflections of hulls, masts and land stood in blocks that jumped as the camera turned.
-vec4 seaCubeJudged(vec3 dir, vec3 delta, vec3 toward)
+vec4 seaCubeJudged(vec3 dir, float reach, vec3 toward)
 {
     vec3 a = abs(dir);
     vec3 major;
@@ -307,24 +314,67 @@ vec4 seaCubeJudged(vec3 dir, vec3 delta, vec3 toward)
     vec2 f = t - i;
     vec2 c0 = (i + 0.5) * (2.0 / size) - 1.0;
     vec2 c1 = c0 + 2.0 / size;
-    vec4 low = mix(seaCubeTexel(major + u * c0.x + v * c0.y, delta, toward),
-                   seaCubeTexel(major + u * c1.x + v * c0.y, delta, toward), f.x);
-    vec4 high = mix(seaCubeTexel(major + u * c0.x + v * c1.y, delta, toward),
-                    seaCubeTexel(major + u * c1.x + v * c1.y, delta, toward), f.x);
+    vec4 low = mix(seaCubeTexel(major + u * c0.x + v * c0.y, reach, toward),
+                   seaCubeTexel(major + u * c1.x + v * c0.y, reach, toward), f.x);
+    vec4 high = mix(seaCubeTexel(major + u * c0.x + v * c1.y, reach, toward),
+                    seaCubeTexel(major + u * c1.x + v * c1.y, reach, toward), f.x);
     return mix(low, high, f.y);
 }
 
-// The reflection with the cube's depth (seaCubeJudged): the waves bend the ray of the still reflection (`stillRay` ->
-// `dir`) only by how far behind the water what it shows stands, a bent ray that meets a surface in front of the water
-// keeps the still one's, the sky comes from whichever ray met it; sky and objects each at the hour's strength.
-vec3 seaLookDepthReflection(vec3 dir, vec3 stillRay, vec3 delta, float blur, out vec4 scene)
+// One texel of the mirror's depth at `uv` (seaSurfaceJudged): what it holds `dir` from the mirrored camera, at the
+// distance its depth gives along `dir` by the mirror's rows; cleared (1): the sky.
+vec4 seaMirrorTexel(vec2 uv, vec3 dir, float reach, vec3 toward)
 {
-    vec3 toward = normalize(delta);
-    vec4 straight = seaCubeJudged(toward, delta, toward);
+    float z = texture2DLod(s_seaMirrorDepth, uv, 0.0).r;
+    if (z >= 1.0)
+        return vec4(1.0, 1.0, 0.0, 1.0);
+    vec4 d = vec4(dir, 0.0);
+    float distance = (u_seaFx[9].w - z * u_seaFx[10].w) / max(z * dot(u_seaFx[10], d) - dot(u_seaFx[9], d), 1.0e-6);
+    float texel = max(2.0 * distance / float(textureSize(s_seaMirrorDepth, 0).y), 0.01);
+    return seaSurfaceJudged(dir * distance, texel, reach, toward);
+}
+
+// The mirror's depth at `uv` (towards `dir`) judged at the four texel centres around it and weighted bilinearly, as the
+// cube's (seaCubeJudged).
+vec4 seaMirrorJudged(vec2 uv, vec3 dir, float reach, vec3 toward)
+{
+    vec2 size = vec2(textureSize(s_seaMirrorDepth, 0));
+    vec2 t = uv * size - 0.5;
+    vec2 i = floor(t);
+    vec2 f = t - i;
+    vec2 c0 = (i + 0.5) / size;
+    vec2 c1 = (i + 1.5) / size;
+    vec4 low = mix(seaMirrorTexel(c0, dir, reach, toward), seaMirrorTexel(vec2(c1.x, c0.y), dir, reach, toward), f.x);
+    vec4 high = mix(seaMirrorTexel(vec2(c0.x, c1.y), dir, reach, toward), seaMirrorTexel(c1, dir, reach, toward), f.x);
+    return mix(low, high, f.y);
+}
+
+// What the reflection holds towards `dir` judged for the still water `reach` metres from the mirrored camera along
+// `toward` (seaSurfaceJudged): by the mirror's own depth where the mirror supplies the colour (seaMirrorAt), by the
+// cube's where the cube does: each decision is taken where its colour is read.
+vec4 seaJudged(vec3 dir, float reach, vec3 toward)
+{
+    vec3 at = u_seaFx[11].w > 0.5 ? seaMirrorAt(dir) : vec3_splat(0.0);
+    vec4 judged = vec4_splat(0.0);
+    if (at.z < 1.0)
+        judged = seaCubeJudged(dir, reach, toward);
+    if (at.z > 0.0)
+        judged = mix(judged, seaMirrorJudged(at.xy, dir, reach, toward), at.z);
+    return judged;
+}
+
+// The reflection with its depth (seaJudged): the waves bend the ray of the still reflection (`stillRay` -> `dir`) only
+// by how far behind the water what it shows stands, a bent ray that meets a surface in front of the water keeps the
+// still one's, the sky comes from whichever ray met it; sky and objects each at the hour's strength. `reach`: how far
+// from the mirrored camera along `stillRay` the still water lies that the camera's ray meets.
+vec3 seaLookDepthReflection(vec3 dir, vec3 stillRay, float reach, float blur, out vec4 scene)
+{
+    vec3 toward = stillRay;
+    vec4 straight = seaJudged(toward, reach, toward);
     vec3 bend = dir - stillRay;
     vec3 ray = normalize(toward + (bend - toward * dot(bend, toward)) * straight.y);
     ray.y = max(ray.y, 0.0);
-    vec4 bent = seaCubeJudged(ray, delta, toward);
+    vec4 bent = seaJudged(ray, reach, toward);
     float bentObject = bent.z;
     float straightObject = straight.z * (1.0 - bent.x);
     vec3 seen = seaLookSky(ray, blur);
@@ -335,17 +385,18 @@ vec3 seaLookDepthReflection(vec3 dir, vec3 stillRay, vec3 delta, float blur, out
     return sky * (1.0 - objects) * max(u_psc[10].z, 0.0) + scene.rgb;
 }
 
-// The reflection along `dir` (`stillRay` the ray a still surface reflects; `delta` the water from the cube's capture
-// point, the camera mirrored in the still water), never below the horizon. Its peak is eased under the hour's limit:
+// The reflection along `dir` (`stillRay` the ray a still surface reflects, `reach` as seaLookDepthReflection's), never
+// below the horizon. Its peak is eased under the hour's limit:
 // above a knee at half the limit it follows knee (2 - knee / peak), which meets the limit as the peak grows. `scene`:
-// the objects' part of it (seaLookDepthReflection; none without the cube's depth, which alone tells them from the sky).
-vec3 seaLookReflection(vec3 dir, vec3 stillRay, vec3 delta, out vec4 scene)
+// the objects' part of it (seaLookDepthReflection; none without the reflection's depth, which alone tells them from the
+// sky).
+vec3 seaLookReflection(vec3 dir, vec3 stillRay, float reach, out vec4 scene)
 {
     float blur = 0.06 * (1.0 - clamp(u_psc[10].x, 0.0, 1.0));
     vec3 light;
     scene = vec4_splat(0.0);
-    if (u_seaFx[6].z > 0.5)
-        light = seaLookDepthReflection(dir, stillRay, delta, blur, scene);
+    if (u_seaFx[6].z > 0.5 || u_seaFx[11].w > 0.5)
+        light = seaLookDepthReflection(dir, stillRay, reach, blur, scene);
     else
         light = seaLookSky(vec3(dir.x, max(dir.y, 0.0), dir.z), blur) * max(u_psc[10].z, 0.0);
     float knee = 0.5 * max(u_psc[11].z, 0.0) * u_seaFx[0].x;
@@ -564,7 +615,7 @@ float seaShoreFoamLight(vec3 n, vec3 position, float height)
 // beyond the near sea a flat sea's reflection takes over. Returns the linear colour times the exposure; `floorDepth`
 // the water's over the sea floor (seaFloorColour); `behind` the weight of the scene behind, `body` the water's own
 // colour, `scene` the reflected objects in it (rgb their light as the colour holds it, a their share of it).
-vec3 seaLook(vec3 n, vec3 e, vec3 delta, float variance, float gap, float range, vec2 floorDepth, float foam,
+vec3 seaLook(vec3 n, vec3 e, float reach, float variance, float gap, float range, vec2 floorDepth, float foam,
              float foamRoughness, float shore, vec3 breaker, out float behind, out vec3 body, out vec4 scene)
 {
     scene = vec4_splat(0.0);
@@ -598,7 +649,7 @@ vec3 seaLook(vec3 n, vec3 e, vec3 delta, float variance, float gap, float range,
         float weight = seaLookReflectionWeight(dot(rn, e), clamp(u_psc[11].x, 0.0, 1.0) * material,
                                                clamp(u_psc[11].y, 0.0, 1.0) * material);
         weight = clamp(weight * intensity * mix(1.0, 0.35, far), 0.0, 1.0);
-        color = mix(color, seaLookReflection(reflect(-e, rn), vec3(-e.x, e.y, -e.z), delta, scene), weight);
+        color = mix(color, seaLookReflection(reflect(-e, rn), vec3(-e.x, e.y, -e.z), reach, scene), weight);
         scene *= weight;
         behind *= 1.0 - weight;
     }
@@ -624,7 +675,7 @@ vec3 seaLook(vec3 n, vec3 e, vec3 delta, float variance, float gap, float range,
             vec3 dir = vec3(-e.x, abs(e.y), -e.z);
             float weight = clamp(seaLookReflectionWeight(abs(e.y), clamp(u_psc[11].x, 0.0, 1.0),
                                                          clamp(u_psc[11].y, 0.0, 1.0)) * calm * intensity, 0.0, 1.0);
-            flatColor = mix(flatColor, seaLookReflection(dir, dir, delta, flatScene), weight);
+            flatColor = mix(flatColor, seaLookReflection(dir, dir, reach, flatScene), weight);
             flatScene *= weight;
             flatBehind *= 1.0 - weight;
         }
@@ -661,6 +712,11 @@ void main()
     vec2 lit = slope / (1.0 + SEA_SLOPE_COMPRESSION * length(slope));
     vec3 n = normalize(vec3(-lit.x, 1.0, -lit.y));
     vec3 e = normalize(v_texcoord1.xyz);
+    // The reflection is judged where its colour is read: along the ray a still surface reflects, from the mirrored
+    // camera (the mirror's and the cube's point) to the still water this pixel's camera ray meets (u_psc[9].z the
+    // camera's height over it; none met: the scene's far plane). Judged towards the drawn, wave-displaced point
+    // instead, the decisions slid over the reflection whenever the camera rose or fell.
+    float reach = min(u_psc[9].z / max(e.y, 1.0e-4), u_seaFx[0].w);
     float gap = -1.0;
     if (u_seaFx[0].y > 0.5 || u_seaFx[3].w > 0.5)
     {
@@ -689,9 +745,7 @@ void main()
         float behind;
         vec3 body;
         vec3 dn = dFdx(n), dm = dFdy(n);
-        // The water from the reflection cube's capture point (the camera mirrored in the still water).
-        vec3 delta = vec3(-v_texcoord1.x, 2.0 * u_psc[9].z - v_texcoord1.y, -v_texcoord1.z);
-        vec3 color = seaLook(n, e, delta, 0.5 * (dot(dn, dn) + dot(dm, dm)), gap, length(v_texcoord1.xz), v_texcoord4.xy,
+        vec3 color = seaLook(n, e, reach, 0.5 * (dot(dn, dn) + dot(dm, dm)), gap, length(v_texcoord1.xz), v_texcoord4.xy,
                              foam, foamRoughness, shore, breaker, behind, body, scene);
         // The ship wake's crest foam outside the calm strips: through the lace pattern where the surf is drawn, the
         // whitecaps' elsewhere, at the hour's opacity, in the hour's fresh foam colour (unlit by the material).
@@ -737,14 +791,13 @@ void main()
         scene *= (1.0 - aerated) * (1.0 - lace);
     }
 
-    // What the still water reflects here: the scene's share by the cube's depth (without it, the scene: the haze is
-    // the land's everywhere).
+    // What the still water reflects here: the scene's share by the reflection's depth (without it, the scene: the haze
+    // is the land's everywhere).
     float land = 1.0;
-    if (u_seaFx[6].z > 0.5)
+    if (u_seaFx[6].z > 0.5 || u_seaFx[11].w > 0.5)
     {
-        vec3 delta = vec3(-v_texcoord1.x, 2.0 * u_psc[9].z - v_texcoord1.y, -v_texcoord1.z);
-        vec3 toward = normalize(delta);
-        land = seaCubeJudged(toward, delta, toward).z;
+        vec3 toward = vec3(-e.x, e.y, -e.z);
+        land = seaJudged(toward, reach, toward).z;
     }
     gl_FragColor = seaFinish(clamp(r0, 0.0, 1.0), land, scene);
     if (u_seaFx[6].x > 0.5)

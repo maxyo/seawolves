@@ -280,8 +280,9 @@ void Host::shutdown()
     sea_height_frame_ = UINT32_MAX;
     sea_wakes_ready_ = false;
     sea_wakes_frame_ = UINT32_MAX;
-    for (bgfx::UniformHandle *uniform : {&u_sea_fx_, &s_sea_depth_, &s_sea_scene_, &s_sea_lace_, &s_sea_reflection_,
-                                         &u_sea_wake_, &s_sea_wake_, &s_sea_ship_, &s_sea_mirror_})
+    for (bgfx::UniformHandle *uniform :
+         {&u_sea_fx_, &s_sea_depth_, &s_sea_scene_, &s_sea_lace_, &s_sea_reflection_, &u_sea_wake_, &s_sea_wake_,
+          &s_sea_ship_, &s_sea_mirror_, &s_sea_mirror_depth_})
         if (bgfx::isValid(*uniform))
         {
             bgfx::destroy(*uniform);
@@ -1143,6 +1144,19 @@ void SeaReflectionFaceDrawn(int face, float near_plane, float far_plane)
 {
     if (shim::Device *device = shim::Device::current)
         effects::Host::instance().capture_sea_reflection_face(*device, face, near_plane, far_plane);
+}
+
+uint16_t CurrentDepthTexture()
+{
+    shim::Device *device = shim::Device::current;
+    if (!device)
+        return UINT16_MAX;
+    device->ensure_view();
+    shim::TexStore *depth = device->view_depth;
+    if (!depth || !bgfx::isValid(depth->handle))
+        return UINT16_MAX;
+    depth->sync();
+    return depth->handle.idx;
 }
 
 void SetEffectsCharacterWater(const EffectsCharacterWater *water)

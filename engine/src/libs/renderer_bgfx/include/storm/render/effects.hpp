@@ -326,8 +326,10 @@ struct EffectsSeaHeight
 struct EffectsSeaMirror
 {
     uint16_t texture = UINT16_MAX; // bgfx texture
-    // Rows of the mirror's projection times its view without translation: a direction d from the mirrored camera lands
-    // at clip (dot(rows[0], (d, 1)), .. rows[3]).
+    // Its depth (bgfx texture, 0..1 by `rows`; UINT16_MAX: none to read): the water judges by it what the mirror shows
+    // (an object or the sky) and how far behind the water an object stands.
+    uint16_t depth = UINT16_MAX;
+    // ClipRows (storm/render/mirror_camera.hpp) of the projection and view the mirror is drawn with.
     std::array<glm::vec4, 4> rows{};
     // The share of its half width and half height beyond the view's own reflected rays: it fades out over it.
     glm::vec2 margin{};
@@ -357,6 +359,9 @@ void SetEffectsSeaFrame(const EffectsSeaFrame &frame);
 // far its projection's planes): the water look's reflection reads that depth (objects or sky, and how far behind the
 // water an object stands).
 void SeaReflectionFaceDrawn(int face, float near_plane, float far_plane);
+// The bgfx texture of the depth the current render target draws into, as the draws so far left it (UINT16_MAX: none):
+// the sea's mirror hands it to the water look.
+uint16_t CurrentDepthTexture();
 
 // The character whose draws follow (set before them, null after): its stable identity, its feet's height and its own
 // (world y, metres) and the water's height where it stands (world y; below its feet when it is on dry land). The
