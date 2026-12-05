@@ -15,6 +15,7 @@
 #include <spdlog/spdlog.h>
 
 #include <algorithm>
+#include <vector>
 
 void SEA::EnvMap_GetSideMatrix(D3DCUBEMAP_FACES Face, glm::mat4 &mView)
 {
@@ -99,21 +100,7 @@ bool SEA::EnvMap_Render()
 
         rs->SetView(mView);
 
-        // Render scene here.
-        {
-            auto &&entities = core.GetEntityIds(SEA_REFLECTION);
-            for (auto ent_id : entities)
-            {
-                core.Send_Message(ent_id, "l", MSG_SEA_REFLECTION_DRAW);
-            }
-        }
-        {
-            auto &&entities = core.GetEntityIds(SEA_REFLECTION2);
-            for (auto ent_id : entities)
-            {
-                core.Send_Message(ent_id, "l", MSG_SEA_REFLECTION_DRAW);
-            }
-        }
+        DrawReflections();
         storm::render::SeaReflectionFaceDrawn(static_cast<int>(i), kNear, kFar);
 
         rs->EndScene();
@@ -127,6 +114,40 @@ bool SEA::EnvMap_Render()
     rs->BeginScene();
 
     return true;
+}
+
+void SEA::DrawReflections()
+{
+    // At sea the land is the island the scene draws (its own models and forts). A game may put a plain model into the
+    // reflection layers that stands for it (a coarse copy made for a blurred cube): the reflections draw the island
+    // itself instead, so the water mirrors the land seen above it. Ashore the layers hold the location's own models.
+    std::vector<entid_t> islands;
+    const auto &seaRealize = core.GetEntityIds(SEA_REALIZE);
+    for (const entid_t island : core.GetEntityIds("ISLAND"))
+        if (std::ranges::find(seaRealize, island) != seaRealize.end())
+            islands.push_back(island);
+    const auto &plainModels = core.GetEntityIds("MODELR");
+    size_t standIns = 0;
+    for (const auto layer : {SEA_REFLECTION, SEA_REFLECTION2})
+        for (const entid_t id : core.GetEntityIds(layer))
+        {
+            if (!islands.empty() && std::ranges::find(plainModels, id) != plainModels.end())
+            {
+                ++standIns;
+                continue;
+            }
+            core.Send_Message(id, "l", MSG_SEA_REFLECTION_DRAW);
+        }
+    for (const entid_t island : islands)
+        core.Send_Message(island, "l", MSG_SEA_REFLECTION_DRAW);
+    if (standIns != reflectionStandIns_)
+    {
+        reflectionStandIns_ = standIns;
+        if (standIns)
+            spdlog::info("sea: the reflections draw the island itself, not the {} model(s) the game's reflection layers "
+                         "hold for it",
+                         standIns);
+    }
 }
 
 void SEA::Mirror_Release()
@@ -211,9 +232,7 @@ std::optional<storm::render::EffectsSeaMirror> SEA::Mirror_Render()
     const float above[4] = {0.0f, 1.0f, 0.0f, -level}; // as the cube's (EnvMap_Render)
     rs->SetClipPlane(0, above);
     rs->SetRenderState(D3DRS_CLIPPLANEENABLE, 1);
-    for (const auto layer : {SEA_REFLECTION, SEA_REFLECTION2})
-        for (auto ent_id : core.GetEntityIds(layer))
-            core.Send_Message(ent_id, "l", MSG_SEA_REFLECTION_DRAW);
+    DrawReflections();
     rs->SetRenderState(D3DRS_CLIPPLANEENABLE, clipping);
     rs->EndScene();
     rs->PopRenderTarget();

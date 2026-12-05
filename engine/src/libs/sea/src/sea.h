@@ -199,6 +199,9 @@ class SEA : public SEA_BASE, private SeaBlockTree
     bool EnvMap_Render();
     // The sea's mirror (README "Reflection"), drawn when the preset asks for it; none: the cube alone.
     std::optional<storm::render::EffectsSeaMirror> Mirror_Render();
+    // The reflection layers into the cube face or mirror being drawn (env_map.cpp).
+    void DrawReflections();
+    size_t reflectionStandIns_ = 0; // the layers' models left out for the island, last logged
     void Mirror_Release();
     int32_t mirror_ = -1;
     storm::render::DepthSurfaceId mirrorDepth_;

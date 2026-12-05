@@ -3238,7 +3238,25 @@ void Renderer::SetNearFarPlane(float fNear, float fFar)
     fNearClipPlane = fNear;
     fFarClipPlane = fFar;
 
-    SetPerspective(Fov, aspectRatio);
+    // Only the depth range changes: the projection keeps its angles, so a pass with its own camera (the sea's mirror and
+    // cube faces, where an island draws in depth slices) stays in that camera's frame.
+    D3DMATRIX mtx;
+    if (CHECKD3DERR(d3d9->GetTransform(D3DTS_PROJECTION, &mtx)))
+        return;
+    const float range = fFar - fNear;
+    if (mtx._34 != 0.0f)
+    {
+        mtx._33 = fFar / range;
+        mtx._43 = -fNear * fFar / range;
+    }
+    else
+    {
+        mtx._33 = 1.0f / range;
+        mtx._43 = -fNear / range;
+    }
+    if (CHECKD3DERR(d3d9->SetTransform(D3DTS_PROJECTION, &mtx)))
+        return;
+    FindPlanes(d3d9);
 }
 
 bool Renderer::SetPerspective(float perspective, float fAspectRatio)

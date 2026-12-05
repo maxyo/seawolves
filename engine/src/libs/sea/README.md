@@ -142,8 +142,8 @@ the same name over the preset's level) chooses what holds the reflection:
 - low, every level: the reflection cube (`EnvMap_Render`), six faces of 128 texels clipped at the still level, drawn
   by need within a budget (`cube_schedule.hpp`);
 - medium and high: and the mirror (`Mirror_Render`): the game's reflection layers (`SEA_REFLECTION`,
-  `SEA_REFLECTION2`: what the scripts put there, the sky, the island's or the location's models marked for it, sails
-  and flags) drawn every frame, clipped at the still level, into a target of a quarter (medium) or half (high) of the
+  `SEA_REFLECTION2`: what the scripts put there, the sky, the location's models marked for it, sails and flags; at
+  sea the island itself with its forts, in place of a plain model a game puts there to stand for it) drawn every frame, clipped at the still level, into a target of a quarter (medium) or half (high) of the
   scene's size;
 - full: and the renderer's mirror of the whole scene (renderer_bgfx README, "Scene mirror"): every fixed-function draw
   of the picture whose lowest point is near the water, characters, hulls, props, plants and the ground, drawn once
