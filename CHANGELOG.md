@@ -11,6 +11,9 @@
 - Море: дымка над водой начинается и густеет так же, как над сушей на том же расстоянии, поэтому вода у подножия
   дальнего острова больше не светлее его берега; открытое море по-прежнему сливается с небом у горизонта. Отражение берега
   в воде больше не затянуто дымкой дважды: свет отражённой суши проходит дымку один раз, на всём своём пути до глаза.
+- Дымка над дальней сушей и морем на рассвете и закате берёт цвет неба у горизонта таким, каким оно нарисовано:
+  острова в сторону солнца больше не светятся сплошной оранжевой массой ярче неба, а в сторону от солнца не темнеют
+  в синеву.
 - Ночью стёкла горящих фонарей на улицах и в порту светятся рисунком горящего фонаря, как задумано в игре, а не
   остаются тёмными; то же у жаровен и фонарей в помещениях.
 - Ночью свет и тени фонарей, свечей и люстр включаются у тех источников, которые сильнее всего видны в кадре: учитываются
@@ -90,6 +93,9 @@
 - Sea: the haze over the water begins and thickens as over land at the same distance, so the water at the foot of a
   far island is no longer lighter than its shore; the open sea still meets the sky at the horizon. The land reflected
   in the water is no longer hazed twice: its light takes the haze once, over its whole path to the eye.
+- At sunrise and sunset the haze over far land and sea takes the horizon's colour as the sky draws it: islands
+  toward the sun no longer glow as a flat orange mass brighter than the sky, and away from the sun they no longer
+  darken toward blue.
 - At night the glass of lit street and port lanterns shows the game's burning-lantern picture instead of staying
   dark; the same for braziers and lamps indoors.
 - At night the lamps, candles and chandeliers that get their light and shadows are the ones that show most in the
