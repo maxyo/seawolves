@@ -87,26 +87,23 @@ void Driver::Run(std::optional<SeaInput> build)
     });
 }
 
-bool Driver::Frame(int cascades, int size, const SeaInput &keys, double dt, bool snap)
+void Driver::Frame(int cascades, int size, const SeaInput &keys, double dt, bool snap)
 {
+    const auto wait = std::chrono::steady_clock::now();
+    const auto waited = [&] {
+        return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - wait).count();
+    };
     if (!fields_[0] || cascades != cascades_ || size != size_ || (snap && keys != keys_) || keys.fft != keys_.fft)
     {
         clock_ += dt;
-        const auto wait = std::chrono::steady_clock::now();
         Layout(cascades, size, keys);
         Run(std::nullopt);
         worker_ms_ = 0.0;
-        wait_ms_ = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - wait).count();
-        late_dt_ = 0.0;
-        return true;
+        wait_ms_ = waited();
+        return;
     }
-    wait_ms_ = 0.0;
-    if (worker_.Busy())
-    {
-        clock_ += dt;
-        late_dt_ += dt;
-        return false;
-    }
+    worker_.Wait();
+    wait_ms_ = waited();
     if (failure_)
         std::rethrow_exception(std::exchange(failure_, nullptr));
     worker_ms_ = job_ms_;
@@ -125,15 +122,13 @@ bool Driver::Frame(int cascades, int size, const SeaInput &keys, double dt, bool
         keys_ = keys;
         build = keys;
     }
-    const double step = dt + std::exchange(late_dt_, 0.0);
     if (ease_ < 1.0)
     {
-        ease_ = std::min(1.0, ease_ + step / kEaseSeconds);
+        ease_ = std::min(1.0, ease_ + dt / kEaseSeconds);
         for (auto &field : fields_)
             field->Ease(static_cast<float>(ease_));
     }
     clock_ += dt;
     Run(std::move(build));
-    return true;
 }
 } // namespace storm::sea::ocean

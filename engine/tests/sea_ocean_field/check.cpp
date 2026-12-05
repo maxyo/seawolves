@@ -9,10 +9,12 @@
 #include <catch2/catch.hpp>
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <stdexcept>
 #include <cstring>
+#include <thread>
 #include <vector>
 
 #include <glm/gtc/packing.hpp>
@@ -289,40 +291,36 @@ TEST_CASE("a sea deleted while its worker makes the next field waits for the wor
     for (int i = 0; i < 8; i++)
     {
         Driver driver;
-        CHECK(driver.Frame(3, 128, keys, 0.02, true)); // made at once, the worker starts on the next field
-        (void)driver.Frame(3, 128, keys, 0.02, false); // the driver goes while the worker may still run
+        driver.Frame(3, 128, keys, 0.02, true);  // made at once, the worker starts on the next field
+        driver.Frame(3, 128, keys, 0.02, false); // the worker starts again; the driver goes while it may still run
     }
 }
 
-TEST_CASE("a frame never waits for the worker: until the next field is made the frame keeps the one it drew")
+TEST_CASE("the field read at a frame depends on the frame times and the weather, never on the worker's timing")
 {
-    const SeaInput keys = Script(7.0f, 1.1f);
-    Driver driver;
-    REQUIRE(driver.Frame(3, 128, keys, 0.02, true));
-    const auto heights = [&] {
-        std::vector<float> h;
-        for (const Displacement &d : driver.Current().Samples(2))
-            h.push_back(d.h);
-        return h;
+    // Two drivers see the same frame times and the same weather change. The first one's game thread comes back at
+    // once, while its worker is still making the next field; the second one's gives the worker time to finish.
+    const SeaInput calm = Script(7.0f, 1.1f), storm = Script(60.0f, 3.0f);
+    const auto run = [&](std::chrono::milliseconds game_work) {
+        Driver driver;
+        std::vector<std::vector<float>> read;
+        driver.Frame(3, 128, calm, 0.02, true);
+        for (int frame = 0; frame < 24; frame++)
+        {
+            std::this_thread::sleep_for(game_work);
+            driver.Frame(3, 128, frame < 6 ? calm : storm, 0.01 + 0.002 * (frame % 5), false);
+            read.emplace_back();
+            for (size_t c = 0; c < driver.Current().Layout().size(); c++)
+                for (const Displacement &d : driver.Current().Samples(c))
+                    read.back().push_back(d.h);
+        }
+        return read;
     };
-    // The first field the worker makes is at the clock of the one made at once; the second is one frame later.
-    int late = 0;
-    for (int fresh = 0; fresh < 2;)
-    {
-        const std::vector<float> drawn = heights();
-        if (driver.Frame(3, 128, keys, 0.02, false))
-        {
-            fresh++;
-            if (fresh == 2)
-                CHECK(heights() != drawn);
-        }
-        else
-        {
-            late++;
-            REQUIRE(heights() == drawn);
-        }
-    }
-    CHECK(late > 0);
+    const std::vector<std::vector<float>> hurried = run(std::chrono::milliseconds(0));
+    const std::vector<std::vector<float>> patient = run(std::chrono::milliseconds(30));
+    for (size_t frame = 0; frame < hurried.size(); frame++)
+        REQUIRE(hurried[frame] == patient[frame]);
+    CHECK(hurried.front() != hurried.back());
 }
 
 TEST_CASE("the FFT settings make the sea: their patches, clocks, heights and leans, and the weather's wind")
@@ -370,7 +368,7 @@ TEST_CASE("the FFT settings make the sea: their patches, clocks, heights and lea
 
     // The driver makes the same field and the settings' layout.
     Driver driver;
-    REQUIRE(driver.Frame(3, 64, input, 0.02, true));
+    driver.Frame(3, 64, input, 0.02, true);
     CHECK(driver.Current().Layout()[1].patch == Approx(200.0f * 0.06f * 2.0f));
     CHECK(driver.Current().MeanLevel() == 0.0f);
 }
@@ -412,15 +410,14 @@ TEST_CASE("whitecaps: foam where the main cascade's surface is squeezed, built u
     SeaInput input = Wind(18.0f);
     input.fft.whitecaps = caps;
     Driver driver;
-    REQUIRE(driver.Frame(3, 64, input, 0.02, true));
+    driver.Frame(3, 64, input, 0.02, true);
     float most = 0.0f;
-    for (int fresh = 0; fresh < 40;)
-        if (driver.Frame(3, 64, input, 0.05, false))
-        {
-            fresh++;
-            for (const Displacement &d : driver.Current().Samples(kFftMainCascade))
-                most = std::max(most, d.foam);
-        }
+    for (int frame = 0; frame < 40; frame++)
+    {
+        driver.Frame(3, 64, input, 0.05, false);
+        for (const Displacement &d : driver.Current().Samples(kFftMainCascade))
+            most = std::max(most, d.foam);
+    }
     CHECK(most > 0.0f);
     const Field &current = driver.Current();
     for (size_t i = 0; i < current.Samples(kFftMainCascade).size(); i++)

@@ -23,13 +23,12 @@ class Driver
         worker_.Wait();
     }
 
-    // Once per sea frame, game thread; never waits for the worker. Advances the sea's clock by `dt` seconds. When the
-    // worker has finished its field, that field becomes the one drawn and read (Current), the weather's `keys` are
-    // taken (a change eases in unless `snap`: then, and at a new layout `cascades` x `size`, the field is made here at
-    // once) and the worker starts on the next field at the clock's time; returns true. While the worker is still
-    // busy the frame keeps the field it drew last and returns false: a late field shows its waves a frame older,
-    // and WaveXZ still reads exactly what is drawn.
-    [[nodiscard]] bool Frame(int cascades, int size, const SeaInput &keys, double dt, bool snap);
+    // Once per sea frame, game thread. Advances the sea's clock by `dt` seconds. The field the worker made at the
+    // clock of the previous Frame becomes the one drawn and read (Current), waiting for the worker when it has not
+    // finished: what is read at a frame depends on the clock and the keys, never on the worker's timing. The weather's
+    // `keys` are taken (a change eases in unless `snap`: then, and at a new layout `cascades` x `size`, the field is
+    // made here at once) and the worker starts on the next field at the clock's time.
+    void Frame(int cascades, int size, const SeaInput &keys, double dt, bool snap);
 
     // The place's shore on both fields (Field::SetShore); waits for the worker. A scene's change, not a frame's.
     void SetShore(std::shared_ptr<const Shore> shore);
@@ -58,7 +57,8 @@ class Driver
     {
         return worker_ms_;
     }
-    // Milliseconds the game thread waited this frame for the worker: only at a new layout or a snapped weather.
+    // Milliseconds the game thread waited this frame for the worker (a field the worker had not finished, a new layout
+    // or a snapped weather).
     double WaitMs() const
     {
         return wait_ms_;
@@ -77,7 +77,6 @@ class Driver
     SeaInput keys_{};
     std::shared_ptr<const Shore> shore_;
     double clock_ = 0.0, ease_ = 1.0;
-    double late_dt_ = 0.0; // the clock's advance over frames the worker was late for (the easing catches it up)
     // Written by the worker's job, read after Wait.
     std::optional<SeaSpectra> built_;
     // The whitecaps' foam on the water (FFT settings' seas), carried from field to field; the worker's.

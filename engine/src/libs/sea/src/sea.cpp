@@ -378,9 +378,8 @@ float SEA::WindDirection() const
     return std::numbers::pi_v<float> / 2.0f - angle->GetAttributeAsFloat();
 }
 
-// The next frame's field, after this frame's draw: the worker's newest one when it has finished, else the field drawn
-// now once more (the frame never waits for the worker; ocean_driver.hpp). The next frame's ships, cameras and draw
-// all read it.
+// The next frame's field, after this frame's draw: the one the worker made at this frame's sea clock (waiting for it
+// when it has not finished; ocean_driver.hpp). The next frame's ships, cameras and draw all read it.
 void SEA::AdvanceField(float dt)
 {
     if (bStop)
@@ -397,8 +396,7 @@ void SEA::AdvanceField(float dt)
         keys_.wind_speed = speed;
     UpdateShore();
     const storm::render::EffectsSea preset = storm::render::CurrentEffectsSea();
-    if (!driver_.Frame(preset.cascades, preset.size, keys_, dt, storm::loading::active || !bStarted))
-        return;
+    driver_.Frame(preset.cascades, preset.size, keys_, dt, storm::loading::active || !bStarted);
     const storm::sea::ocean::Field &field = driver_.Current();
     fMaxSeaHeight = 2.0f * std::max(std::abs(field.Lowest()), std::abs(field.Highest())) + 1.0f;
     uploadPending_ = true;
@@ -800,8 +798,8 @@ void SEA::Realize(uint32_t dwDeltaTime)
     float fDeltaTime = static_cast<float>(dwDeltaTime) * 0.001f;
     if (!driver_.Ready())
         AdvanceField(0.0f);
-    const bool fresh = uploadPending_;
-    storm::render::NoteSeaField(fresh ? driver_.WorkerMs() : 0.0, driver_.WaitMs(), fresh ? UploadField() : 0, fresh);
+    if (uploadPending_)
+        storm::render::NoteSeaField(driver_.WorkerMs(), driver_.WaitMs(), UploadField());
 
     uint64_t dwTotalRDTSC;
     RDTSC_B(dwTotalRDTSC);

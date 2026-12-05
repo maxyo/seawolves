@@ -1350,15 +1350,13 @@ void log_frame_work()
         const auto per_frame = [&](double total) { return counters.frames ? total / counters.frames : 0.0; };
         const double prepare =
             counters.shim_ms - counters.shim_caster_ms - counters.shim_realize_ms - counters.shim_submit_ms;
-        // The sea's field (its worker runs beside the game thread: not part of game_work_ms): the worker's time and the
-        // upload per new field, the wait per sea frame, the share of sea frames that drew the previous field again.
-        const double sea_frames = static_cast<double>(std::max<uint64_t>(counters.sea_field_frames, 1));
-        const double sea_fields =
-            static_cast<double>(std::max<uint64_t>(counters.sea_field_frames - counters.sea_late_frames, 1));
+        // The sea's field (its worker runs beside the game thread: not part of game_work_ms): the worker's time, the
+        // game thread's wait for it and the upload, per new field.
+        const double sea_fields = static_cast<double>(std::max<uint64_t>(counters.sea_fields, 1));
         render::Log(storm::facts::kFrameWork)
             .info("frame work: {:.1f} s, {} frames; {} render_submit_ms={:.2f} shim_ms={:.2f} draws={:.0f} {} "
                   "shim_prepare_ms={:.2f} shim_caster_ms={:.2f} shim_realize_ms={:.2f} shim_submit_ms={:.2f} "
-                  "sea_field_ms={:.2f} sea_wait_ms={:.2f} sea_field_kb={:.0f} sea_late={:.0f}% instanced_draws={:.1f} "
+                  "sea_field_ms={:.2f} sea_wait_ms={:.2f} sea_field_kb={:.0f} instanced_draws={:.1f} "
                   "instanced_tris={:.0f} instances={:.0f} efk_materials={} efk_materials_cached={} "
                   "efk_material_ms={:.1f} "
                   "efk_instances_peak={}",
@@ -1366,9 +1364,8 @@ void log_frame_work()
                   per_frame(counters.shim_ms), per_frame(static_cast<double>(counters.draws)),
                   frame_work::DescribeWorstEvent(window), per_frame(prepare), per_frame(counters.shim_caster_ms),
                   per_frame(counters.shim_realize_ms), per_frame(counters.shim_submit_ms),
-                  counters.sea_field_ms / sea_fields, counters.sea_wait_ms / sea_frames,
+                  counters.sea_field_ms / sea_fields, counters.sea_wait_ms / sea_fields,
                   static_cast<double>(counters.sea_field_bytes) / sea_fields / 1024.0,
-                  100.0 * static_cast<double>(counters.sea_late_frames) / sea_frames,
                   per_frame(static_cast<double>(counters.instanced_draws)),
                   per_frame(static_cast<double>(counters.instanced_triangles)),
                   per_frame(static_cast<double>(counters.instances)), counters.efk_materials_compiled,

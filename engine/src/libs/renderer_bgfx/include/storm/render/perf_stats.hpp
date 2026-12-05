@@ -73,13 +73,11 @@ struct PerfCounters
                           // thread's bgfx::frame() with render_thread=0
     double wait_ms = 0;   // game thread waiting for the render thread: in bgfx::frame() and for the present
                           // of the frame it paces on (shim/frame_overlap.hpp)
-    // The sea's wave field (src/libs/sea): its worker's time on each new field, the game thread's wait for the worker
-    // (only at a new layout), the bytes of the new fields uploaded for the GPU, and the sea frames that drew the
-    // previous field again because the worker had not finished (NoteSeaField).
+    // The sea's wave field (src/libs/sea): its worker's time on each new field, the game thread's wait for the worker,
+    // the bytes of the new fields uploaded for the GPU, and the count of new fields (NoteSeaField).
     double sea_field_ms = 0;
     double sea_wait_ms = 0;
-    uint64_t sea_field_frames = 0;
-    uint64_t sea_late_frames = 0;
+    uint64_t sea_fields = 0;
     uint64_t sea_field_bytes = 0;
     // Effekseer materials made ready (src/effekseer/materials.hpp): compiled, with the workers' time, or read from the
     // cache.
@@ -112,9 +110,9 @@ struct PerfCounters
 
 // Game thread. Totals since start-up.
 const PerfCounters &PerfTotals();
-// Game thread, once per sea frame: the worker's milliseconds on the field drawn, the game thread's wait for it and
-// the bytes uploaded of it.
-void NoteSeaField(double worker_ms, double wait_ms, uint64_t upload_bytes, bool fresh);
+// Game thread, once per new sea field: the worker's milliseconds on it, the game thread's wait for it and the bytes
+// uploaded of it.
+void NoteSeaField(double worker_ms, double wait_ms, uint64_t upload_bytes);
 // Game thread, once per Effekseer material made ready: the worker's milliseconds on its compile (0 when read from the
 // cache).
 void NoteEffectMaterial(double compile_ms, bool from_cache);

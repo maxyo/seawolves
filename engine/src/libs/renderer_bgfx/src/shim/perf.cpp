@@ -116,13 +116,12 @@ const PerfCounters &PerfTotals()
     return shim::totals;
 }
 
-void NoteSeaField(double worker_ms, double wait_ms, uint64_t upload_bytes, bool fresh)
+void NoteSeaField(double worker_ms, double wait_ms, uint64_t upload_bytes)
 {
     shim::totals.sea_field_ms += worker_ms;
     shim::totals.sea_wait_ms += wait_ms;
     shim::totals.sea_field_bytes += upload_bytes;
-    ++shim::totals.sea_field_frames;
-    shim::totals.sea_late_frames += fresh ? 0 : 1;
+    ++shim::totals.sea_fields;
 }
 
 void NoteEffectMaterial(double compile_ms, bool from_cache)
@@ -151,8 +150,7 @@ PerfCounters PerfCounters::Since(const PerfCounters &start) const
     d.efk_material_ms -= start.efk_material_ms;
     d.sea_field_ms -= start.sea_field_ms;
     d.sea_wait_ms -= start.sea_wait_ms;
-    d.sea_field_frames -= start.sea_field_frames;
-    d.sea_late_frames -= start.sea_late_frames;
+    d.sea_fields -= start.sea_fields;
     d.sea_field_bytes -= start.sea_field_bytes;
     d.skipped_draws -= start.skipped_draws;
     d.views -= start.views;
