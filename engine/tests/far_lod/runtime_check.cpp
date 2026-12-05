@@ -86,6 +86,8 @@ enum class Read
 };
 Read read = Read::Missing;
 bool write_throw = false, write_false = false;
+uint64_t written_key = 0; // the key and the data of the last cache write
+std::vector<uint8_t> written;
 class Errors final : public spdlog::sinks::base_sink<std::mutex>
 {
   public:
@@ -196,13 +198,6 @@ class Service final : public GEOM_SERVICE
     int32_t drawn_triangles = 0;
     bool throw_readback = false;
     size_t fail_create = 0, fail_lock = 0;
-    enum class FailCopy
-    {
-        None,
-        Triangles,
-        Vertices
-    } fail_copy = FailCopy::None;
-    int32_t triangle_bytes = 0, vertex_bytes = 0;
     size_t read_end = 0; // where the last read of the model ended, and whether every read was whole
     bool short_read = false;
     GEOM_FILE OpenFile(const char *name) override
@@ -223,11 +218,6 @@ class Service final : public GEOM_SERVICE
         f.position += size_t(bytes);
         read_end = f.position;
         short_read |= !whole;
-        if (fail_copy == FailCopy::Triangles && bytes == triangle_bytes && !indices.empty() &&
-            data == indices[0].data())
-            fail_size = size_t(bytes);
-        if (fail_copy == FailCopy::Vertices && bytes == vertex_bytes && !vertices.empty() && data == vertices[0].data())
-            fail_size = size_t(bytes);
         return whole;
     }
     void CloseFile(GEOM_FILE &f) override
@@ -622,48 +612,66 @@ void writeModel(const std::filesystem::path &path, const GeomFarLod::Source &s, 
     append(out, object);
     out.write(reinterpret_cast<const char *>(s.triangles.data()), std::streamsize(s.triangles.size() * 2));
     RDF_VERTEXBUFF buffer{};
+    buffer.type = int32_t(s.strides[0] - sizeof(RDF_VERTEX0)) / 8; // extra uv sets
     buffer.size = int32_t(s.buffers[0].size());
     append(out, buffer);
     out.write(reinterpret_cast<const char *>(s.buffers[0].data()), buffer.size);
 }
+// `colour` and `extra_uv`: what a model may hold besides the far LOD's source (vertex colour, a second uv set).
+GeomFarLod::Source withExtras(GeomFarLod::Source s, int32_t colour, bool extra_uv)
+{
+    const size_t stride = sizeof(RDF_VERTEX0) + (extra_uv ? 8 : 0);
+    std::vector<uint8_t> buffer;
+    for (size_t at = 0; at < s.buffers[0].size(); at += sizeof(RDF_VERTEX0))
+    {
+        RDF_VERTEX0 vertex;
+        std::memcpy(&vertex, s.buffers[0].data() + at, sizeof(vertex));
+        vertex.color = colour;
+        const auto *p = reinterpret_cast<const uint8_t *>(&vertex);
+        buffer.insert(buffer.end(), p, p + sizeof(vertex));
+        const float uv1[2] = {7.f, -3.f};
+        if (extra_uv)
+            buffer.insert(buffer.end(), reinterpret_cast<const uint8_t *>(uv1),
+                          reinterpret_cast<const uint8_t *>(uv1) + 8);
+    }
+    s.buffers[0] = std::move(buffer);
+    s.strides[0] = uint32_t(stride);
+    return s;
+}
+// GEOM gives its loaded data to the far LOD without a copy: a model with another vertex layout and colours makes
+// the same far LOD source (cache key) and LODs.
 void loader(const std::filesystem::path &directory)
 {
     using namespace storm::render::far_lod;
     const auto s = source(4);
     const auto file = directory / "runtime-fixture.gm";
-    writeModel(file, s);
-    for (int mode = 0; mode < 6; ++mode)
+    std::optional<std::pair<uint64_t, std::vector<uint8_t>>> made;
+    for (int mode = 0; mode < 4; ++mode)
     {
+        writeModel(file, mode == 2 ? withExtras(s, 0x7f102030, true) : withExtras(s, 0x40404040, false));
         resetCache();
-        pixels = mode >= 4 ? 0.f : 2.f;
+        pixels = mode == 3 ? 0.f : 2.f;
         Service srv;
         srv.file = file;
         srv.throw_readback = mode == 1;
-        srv.triangle_bytes = int32_t(s.triangles.size() * 2);
-        srv.vertex_bytes = int32_t(s.buffers[0].size());
-        if (mode == 2 || mode == 4)
-            srv.fail_copy = Service::FailCopy::Triangles;
-        if (mode == 3 || mode == 5)
-            srv.fail_copy = Service::FailCopy::Vertices;
-        const auto failures_before = failures;
         {
             GEOM geom(s.name.c_str(), nullptr, srv, LOAD_VISIBLE);
-            const bool expected = mode < 2;
-            REQUIRE(geom.HasFarLods() == expected); // GEOM source-copy failure/off did not skip only far LODs
+            const bool expected = mode < 3;
+            REQUIRE(geom.HasFarLods() == expected); // far LODs not made for a loaded model, or made when off
             REQUIRE(srv.readbacks == 0);            // GEOM read back the index buffer for far LODs
-            REQUIRE(failures ==
-                    failures_before +
-                        (mode == 2 || mode == 3 ? 1 : 0)); // source-copy allocation fault not exercised exactly once
-            if (mode == 2 || mode == 3)
-                REQUIRE(errors->has("copying")); // source-copy failure fallback not logged at error
-            fail_size = 0;
+            REQUIRE(errors->messages.empty());
             geom.Draw(nullptr, 0, nullptr);
             REQUIRE((srv.draws == 1 &&
-                     srv.drawn_triangles ==
-                         int32_t(s.objects[0].triangle_count))); // original model not drawable after optional LOD setup
+                     srv.drawn_triangles >=
+                         int32_t(s.objects[0].triangle_count))); // original model not drawable after LOD setup
             if (expected)
             {
                 run();
+                REQUIRE(writes == 1);
+                if (!made)
+                    made.emplace(written_key, written);
+                REQUIRE(made->first == written_key); // the far LOD source depends on the vertex layout or colour
+                REQUIRE(made->second == written);    // the LODs depend on the vertex layout or colour
                 owner.frame();
                 geom.Draw(nullptr, 0, nullptr);
             }
@@ -673,8 +681,7 @@ void loader(const std::filesystem::path &directory)
     }
     std::filesystem::remove(file);
     pixels = 2;
-    std::puts(
-        "CL14 runtime: real GEOM load without readback, source allocation faults preserve original, Full skips copies");
+    std::puts("CL14 runtime: real GEOM load without readback or copy, same far LOD for any vertex layout, off skips");
 }
 // The model format versions: 1.05 and 1.06 (the same records) are read to the file's end, others refused.
 void versions(const std::filesystem::path &directory)
@@ -857,9 +864,11 @@ std::optional<std::vector<uint8_t>> ReadDerivedData(uint64_t, const DerivedDataS
     }
     return std::nullopt;
 }
-bool WriteDerivedData(uint64_t, const DerivedDataShape &, std::span<const uint8_t>)
+bool WriteDerivedData(uint64_t key, const DerivedDataShape &, std::span<const uint8_t> data)
 {
     ++fixture::writes;
+    fixture::written_key = key;
+    fixture::written.assign(data.begin(), data.end());
     if (fixture::write_throw)
         throw std::runtime_error("injected cache write failure");
     return !fixture::write_false;

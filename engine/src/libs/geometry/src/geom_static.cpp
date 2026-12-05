@@ -323,20 +323,23 @@ GEOM::GEOM(const char *fname, const char *lightname, GEOM_SERVICE &_srv, int32_t
     {
         try
         {
-            // What the LODs are made from: position and normal (24 bytes), uv0 at 28 (GeomFarLod::kSourceStride).
+            // The LODs take the loaded data, which the model no longer needs: the vertices packed in place to
+            // position and normal (24 bytes) and uv0 at 28 (GeomFarLod::kSourceStride; the colour between is unused).
             GeomFarLod::Source lod_source;
             lod_source.name = fname;
-            lod_source.triangles = triangles;
+            lod_source.triangles = std::move(triangles);
             for (v = 0; v < rhead.nvrtbuffs; v++)
             {
-                const uint8_t *bytes = vertices[v].data();
-                auto &copy = lod_source.buffers.emplace_back(size_t(vbuff[v].nverts) * GeomFarLod::kSourceStride);
-                for (int32_t vr = 0; vr < vbuff[v].nverts; vr++)
+                auto &packed = lod_source.buffers.emplace_back(std::move(vertices[v]));
+                const size_t stride = size_t(vbuff[v].stride);
+                for (size_t vr = 0; vr < size_t(vbuff[v].nverts); vr++)
                 {
-                    std::memcpy(&copy[size_t(vr) * GeomFarLod::kSourceStride], bytes + size_t(vbuff[v].stride) * vr, 24);
-                    std::memcpy(&copy[size_t(vr) * GeomFarLod::kSourceStride + 28],
-                                bytes + size_t(vbuff[v].stride) * vr + 28, 8);
+                    uint8_t *to = packed.data() + vr * GeomFarLod::kSourceStride;
+                    const uint8_t *from = packed.data() + vr * stride;
+                    std::memmove(to, from, 24);
+                    std::memmove(to + 28, from + 28, 8);
                 }
+                packed.resize(size_t(vbuff[v].nverts) * GeomFarLod::kSourceStride);
                 lod_source.strides.push_back(GeomFarLod::kSourceStride);
             }
             lod_source.objects.resize(rhead.nobjects);
