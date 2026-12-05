@@ -126,20 +126,15 @@ bool SEA::EnvMap_Render()
     // The cube is the planar reflection: drawn from the camera mirrored in the still water (the pixel shader looks it
     // up along the ray reflected at the water), so only what stands above the water may be in it. Geometry under the
     // surface (a harbour's floor, the piles and quay walls below the waterline, hulls below their waterline) would lie
-    // between the mirrored camera and the water and hide what the water reflects: clipped at the still level, as the
-    // engine of a game with FFT settings' water look captures its reflection (its surface test simplified to the still
-    // level). A game without them keeps its own sea's cube, which drew everything.
+    // between the mirrored camera and the water and hide what the water reflects (a pier's post under the water shows
+    // as a dark post standing in the open water): clipped at the still level.
     const float level = driver_.Ready() ? driver_.Current().MeanLevel() : 0.0f;
     const glm::vec3 eye(vCamPos.x, 2.0f * level - vCamPos.y, vCamPos.z);
-    const bool clip = fft_ && fft_->water;
     uint32_t clipping = 0;
     rs->GetRenderState(D3DRS_CLIPPLANEENABLE, &clipping);
-    if (clip)
-    {
-        const float above[4] = {0.0f, bUnderSea ? -1.0f : 1.0f, 0.0f, bUnderSea ? level : -level};
-        rs->SetClipPlane(0, above);
-        rs->SetRenderState(D3DRS_CLIPPLANEENABLE, 1);
-    }
+    const float above[4] = {0.0f, bUnderSea ? -1.0f : 1.0f, 0.0f, bUnderSea ? level : -level};
+    rs->SetClipPlane(0, above);
+    rs->SetRenderState(D3DRS_CLIPPLANEENABLE, 1);
 
     uint32_t Colors[6] = {0xd934c8, 0x2FFF1F, 0x0000FF, 0xFF00, 0xb28e11, 0x0};
     for (uint32_t i = 0; i < 6; i++)
