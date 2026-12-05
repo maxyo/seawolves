@@ -2285,14 +2285,9 @@ void Lighting::bind_caustics()
     if (on)
     {
         const render::EffectsCaustics &c = *caustics_;
-        const float values[8] = {c.intensity,
-                                 1.0f / c.world_size,
-                                 static_cast<float>(c.time * c.speed),
-                                 c.depth_fade,
-                                 c.water_level,
-                                 c.cutoff,
-                                 c.softness,
-                                 c.shore_depth};
+        const float values[8] = {c.intensity,  1.0f / c.world_size, static_cast<float>(c.time * c.speed),
+                                 c.depth_fade, c.water_level,       c.cutoff,
+                                 c.softness,   c.shore_depth};
         std::copy(std::begin(values), std::end(values), caustics);
     }
     bgfx::setUniform(u_caustics_, caustics, 2);

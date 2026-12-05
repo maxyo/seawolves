@@ -442,10 +442,10 @@ TEST_CASE("fft sea settings")
     CHECK(under.caustics->shore_depth == 0.2f);
     // The depth over which they grow from the waterline: a game's own, above 0.
     Report shore_depth;
-    const FftSeaSettings deeper = ParseFftSeaSettings("{" + simulation + ", " + appearance +
-                                                          R"(, "fft_caustics_enabled": true, "fft_caustics_shore_depth": 1.5, )" +
-                                                          caustics + "}",
-                                                      shore_depth);
+    const FftSeaSettings deeper =
+        ParseFftSeaSettings("{" + simulation + ", " + appearance +
+                                R"(, "fft_caustics_enabled": true, "fft_caustics_shore_depth": 1.5, )" + caustics + "}",
+                            shore_depth);
     CHECK(shore_depth.ok());
     REQUIRE(deeper.caustics);
     CHECK(deeper.caustics->shore_depth == 1.5f);
