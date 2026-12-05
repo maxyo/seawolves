@@ -118,6 +118,10 @@ struct State
     float fog_base = 0.0f, fog_layer = 0.0f;
     float fog_start = 0.0f, fog_end = 0.0f, fog_max = 1.0f;
     glm::vec3 fog_sky_tint{0.0f}; // the clear sky's mean light (over the sphere), times this, adds to the fog's colour
+    // The fog takes the drawn sky's colour round the horizon instead of fog_color and fog_sky_tint: a game lit by its
+    // places' hours made its hours' fog colours for the painted skies the one sky replaces, so far land fogged in
+    // them would stand out against this sky (a beige night, a blue noon) instead of fading into it.
+    bool fog_from_horizon = false;
 
     // Clouds: how much of the sky the fair-weather clouds and the rain clouds cover, 0..1 (with cloud textures the
     // base layer's own opacity stands for `clouds`); how fast the layers turn about the vertical (degrees per second:

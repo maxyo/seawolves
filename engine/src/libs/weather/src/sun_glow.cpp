@@ -123,6 +123,11 @@ void SUNGLOW::GenerateSunGlow()
             pRS->TextureRelease(iOldTex[n]);
 }
 
+glm::vec2 SUNGLOW::DiscSizes() const
+{
+    return Glow.fDist > 0.0f ? glm::vec2(Glow.fSunSize, Glow.fMoonSize) / Glow.fDist : glm::vec2(0.0f);
+}
+
 void SUNGLOW::Execute(uint32_t Delta_Time)
 {
     if (bHaveGlow)
@@ -345,6 +350,16 @@ uint32_t SUNGLOW::AttributeChanged(ATTRIBUTES *pAttribute)
         if (*pAttribute == "Size")
         {
             Glow.fGlowSize = pAttribute->GetAttributeAsFloat();
+            return 0;
+        }
+        if (*pAttribute == "SunSize")
+        {
+            Glow.fSunSize = pAttribute->GetAttributeAsFloat();
+            return 0;
+        }
+        if (*pAttribute == "MoonSize")
+        {
+            Glow.fMoonSize = pAttribute->GetAttributeAsFloat();
             return 0;
         }
         if (*pAttribute == "RotateSpeed")

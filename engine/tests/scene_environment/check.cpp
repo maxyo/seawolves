@@ -236,6 +236,7 @@ TEST_CASE("a frame's state")
     in.table = &table;
 
     in.hour = 13.0f;
+    in.disc_sizes = {0.5f, 0.5f}; // the sun glow's sprites: not this sky's
     const State noon = Evaluate(in);
     CHECK((noon.light_is_sun && noon.light_dir.y == Approx(1.0f)));
     CHECK(noon.light_color.x == Approx(3.0f)); // the day period, not the hour table
@@ -246,7 +247,7 @@ TEST_CASE("a frame's state")
     // The sky's own: the period's radiances as given, the sun's light on its disc, Caribbean Legend's disc sizes.
     CHECK((noon.sky_day == glm::vec3(1.0f) && noon.sky_night == glm::vec3(0.01f, 0.02f, 0.03f)));
     CHECK((noon.sun_light.x == Approx(3.0f) && noon.moon_light == glm::vec3(0.0f)));
-    CHECK((noon.sun_size == 0.12f && noon.moon_size == 0.104f));
+    CHECK((noon.sun_size == 0.12f && noon.moon_size == 0.104f && !noon.fog_from_horizon));
     // Exposure blends in log2: half way from sunset's 1 to the night's 4 is 2.
     in.hour = 20.0f;
     CHECK(Evaluate(in).exposure == Approx(2.0f));
@@ -594,13 +595,17 @@ TEST_CASE("a time of day that is not enabled: the place's hours light the scene"
     Inputs in{tod};
     in.table = &table;
     in.hour = 12.5f;
+    in.disc_sizes = {0.11f, 0.03f};
     const State noon = Evaluate(in);
     CHECK((noon.light_color == glm::vec3(0.5f) && SurfaceLight(noon) == noon.light_color));
     CHECK(noon.ambient.r == Approx(0.5f * 0.154f));
     CHECK((noon.legacy_materials && noon.exposure == 1.0f && !noon.grade && noon.sky_fill == glm::vec3(0.0f)));
     // The sky is the periods': the sun's own light on its disc and the clouds, on the one arc.
     CHECK((noon.sun_light == glm::vec3(3.0f) && noon.moon_light == glm::vec3(0.0f) && noon.sun_dir.y > 0.5f));
-    CHECK((noon.light_is_sun && noon.sun_size > 0.0f && noon.sky_day == glm::vec3(1.0f)));
+    // The discs of the sizes the scripts give the sun glow's sprites.
+    CHECK((noon.light_is_sun && noon.sun_size == 0.11f && noon.moon_size == 0.03f && noon.sky_day == glm::vec3(1.0f)));
+    // Its hours' fog colours were made for painted skies: outdoors the fog takes the drawn sky's horizon.
+    CHECK(noon.fog_from_horizon);
     CHECK(noon.clouds == Approx(0.5f)); // the hours' cover, between 12 and 13
     in.hour = 0.5f;
     const State night = Evaluate(in);

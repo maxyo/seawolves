@@ -6,6 +6,7 @@
 #include "game_profile.hpp"
 #include "shared/layers.h"
 #include "storm/render/effects.hpp"
+#include "sun_glow.h"
 #include "v_data.h"
 #include "v_sound_service.h"
 
@@ -276,6 +277,9 @@ void WEATHER::UpdateEnvironment()
     in.sea = pipeline_.lighting == Proc::Sea;
     in.wind_speed = fFloats[whf_wind_speed];
     in.wind_dir = {std::sin(fFloats[whf_wind_angle]), std::cos(fFloats[whf_wind_angle])};
+    if (const auto id = core.GetEntityId("sunglow"))
+        if (const auto *glow = static_cast<SUNGLOW *>(core.GetEntityPointer(id)))
+            in.disc_sizes = glow->DiscSizes();
     state_ = storm::environment::Evaluate(in);
     if (!scripts_rows_)
     {
@@ -355,10 +359,11 @@ void WEATHER::ApplyEnvironment()
     fFloats[whf_sun_azimuth_angle] = std::atan2(-state_.light_dir.z, state_.light_dir.x);
 
     // The fog colour through the exposure, its colours stopping at 1 (the material programs fog with it too).
-    const glm::vec3 fog =
-        storm::environment::DisplayLight(storm::environment::DisplayLight(state_.fog_color, state_.exposure) +
-                                             storm::render::SkyMean() * state_.fog_sky_tint,
-                                         1.0f);
+    const glm::vec3 fog = storm::environment::DisplayLight(
+        state_.fog_from_horizon ? storm::render::SkyHorizon()
+                                : storm::environment::DisplayLight(state_.fog_color, state_.exposure) +
+                                      storm::render::SkyMean() * state_.fog_sky_tint,
+        1.0f);
     // A fog that thins with height reaches the device at the eye's density (the renderer's aerial fog lays it out).
     float density = state_.fog_density;
     if (state_.fog_layer > 0.0f)

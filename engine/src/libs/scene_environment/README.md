@@ -47,7 +47,8 @@ evaluated from its data:
   and gain grade the picture after the tone curve (indoors `aces.json`'s camera). The fog is the table's where its hours have fog
   (densities per 100 m), the height fog's for the rest, reaching the sky at its greatest distance; the haze band is
   the atmosphere's. The sky scatters the periods' day and night radiances; the sun's light on its disc is the day
-  periods', the moon's the night's, on discs of that game's sky's sizes.
+  periods', the moon's the night's, on discs of that game's sky's sizes (a game lit by its periods), or of the sizes
+  its scripts give the sun glow's sprites (`SunSize`, `MoonSize` at its `Dist`).
 - **Weather.** The scripts' rows of the day (`WeatherState`, 24 hours and the next day's first) give the clouds, the
   rain's intensity and the flags of each hour. The clouds' cover is a fifth of the hour's cloud density, the scale
   the scripts themselves give a rain's intensity by. The rain clouds cover the sky in the hours that rain and grow or thin

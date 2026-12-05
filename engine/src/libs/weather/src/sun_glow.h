@@ -35,7 +35,9 @@ class SUNGLOW : public Entity
         }
     }
 
-    // The sun or moon sprite; the sun only with `sun` (the fx sky draws its own disc).
+    // The half sizes of the sun's and the moon's sprites the scripts give (their sizes at the glow's distance: the
+    // tangent of the angle from a disc's centre to its edge); 0 for a size or a distance the scripts do not give.
+    glm::vec2 DiscSizes() const;
 
   private:
     enum
@@ -54,7 +56,8 @@ class SUNGLOW : public Entity
     struct sunglow_t
     {
         float fGlowSize;
-        float fDist;
+        float fDist = 0.0f;
+        float fSunSize = 0.0f, fMoonSize = 0.0f; // the discs' half sizes at fDist
         float fDecayTime;
         float fRotateSpeed;
         uint32_t dwColor;

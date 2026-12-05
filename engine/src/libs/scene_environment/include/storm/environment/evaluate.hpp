@@ -149,6 +149,9 @@ struct Inputs
     glm::vec2 wind_dir{0.0f, 1.0f}; // where the wind blows to (x, z)
     bool sky = true;                // outdoors
     bool sea = false;
+    // The half sizes of the sun's and the moon's sprites the game's scripts give its sun glow (State::sun_size,
+    // moon_size); a game lit by its periods draws its sky's own.
+    glm::vec2 disc_sizes{0.0f};
 };
 State Evaluate(const Inputs &in);
 

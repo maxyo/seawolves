@@ -126,6 +126,8 @@ void SetSkyCloudFiles(const std::array<std::filesystem::path, 3> &files);
 // The drawn sky's clear-sky mean over the whole sphere (linear, on the display's scale), for fog that takes the sky's
 // colour (fx::SkyState::mean).
 glm::vec3 SkyMean();
+// The drawn sky round the horizon under its haze (linear, on the display's scale; fx::SkyState::horizon).
+glm::vec3 SkyHorizon();
 // The scene's fill light of this frame's environment with the drawn sky's part in it (linear, scene units).
 glm::vec3 SceneAmbient();
 // The last environment's wind: its direction (x, z), speed and gusts' gain (environment::State).

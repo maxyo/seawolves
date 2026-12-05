@@ -114,6 +114,11 @@ glm::vec3 Host::sky_mean()
     return fx::CompressHdr(sky_state().mean, env_.exposure);
 }
 
+glm::vec3 Host::sky_horizon()
+{
+    return sky_state().horizon;
+}
+
 bool Host::begin_world_pass(WorldPass &pass, const render::EffectsMatrix &view, bool fresh)
 {
     shim::Device *device = shim::Device::current;

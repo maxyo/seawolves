@@ -608,8 +608,8 @@ State Evaluate(const Inputs &in)
             s.sun_light *= rain_dim;
             s.moon_light *= rain_dim;
         }
-        s.sun_size = kSunSize;
-        s.moon_size = kMoonSize;
+        s.sun_size = tod.enabled ? kSunSize : in.disc_sizes.x;
+        s.moon_size = tod.enabled ? kMoonSize : in.disc_sizes.y;
         const scene_data::TexturedClouds *clouds =
             in.atmosphere && in.atmosphere->textured_clouds && in.atmosphere->textured_clouds->enabled
                 ? &*in.atmosphere->textured_clouds
@@ -706,6 +706,7 @@ State Evaluate(const Inputs &in)
         }
     s.fog_density = hour_fog_density + (1.0f - fog_weight) * period_density;
     s.fog_color = fog_weight * hour_fog_color + (1.0f - fog_weight) * period_fog_color;
+    s.fog_from_horizon = !tod.enabled && in.sky;
 
     // The haze band at the horizon.
     if (in.atmosphere && in.atmosphere->horizon_haze && in.atmosphere->horizon_haze->enabled && in.sky)

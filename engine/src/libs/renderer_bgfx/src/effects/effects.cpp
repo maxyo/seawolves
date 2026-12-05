@@ -1541,6 +1541,11 @@ glm::vec3 SkyMean()
     return effects::Host::instance().sky_mean();
 }
 
+glm::vec3 SkyHorizon()
+{
+    return effects::Host::instance().sky_horizon();
+}
+
 glm::vec3 SceneAmbient()
 {
     return effects::Host::instance().scene_ambient();
