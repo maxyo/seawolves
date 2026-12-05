@@ -346,6 +346,30 @@ TEST_CASE("atmosphere")
     CHECK(zero.errors.size() == 1);
 }
 
+TEST_CASE("atmosphere: the sun and moon shafts")
+{
+    const auto json = [](const std::string &length) {
+        return R"({"version": 1, "light_shafts": {"enabled": true, "sun_radius": 0.06, "moon_radius": 0.075,
+            "near_fade": 20, "sun_intensity": {"Morning": 1.0, "Day": 1.2, "Evening": 1.4, "Night": 1.6},
+            "moon_intensity": {"Morning": 0.1, "Day": 0.12, "Evening": 0.14, "Night": 0.16},
+            "length": {"Morning": 1, "Day": 0.9, "Evening": 0.8, "Night": )" +
+               length + R"(}, "falloff": {"Morning": 2, "Day": 2.5, "Evening": 3, "Night": 3.5},
+            "transition_hours": [5, 6, 7, 9, 17, 18, 19, 20]}})";
+    };
+    Report report;
+    const Atmosphere atmosphere = ParseAtmosphere(json("0.7"), report);
+    CHECK(report.ok());
+    REQUIRE(atmosphere.light_shafts);
+    const LightShafts &shafts = *atmosphere.light_shafts;
+    CHECK((shafts.enabled && shafts.sun_radius == 0.06f && shafts.moon_radius == 0.075f && shafts.near_fade == 20.0f));
+    CHECK((shafts.sun_intensity[kDawn] == 1.0f && shafts.sun_intensity[kNight] == 1.6f &&
+           shafts.moon_intensity[kSunset] == 0.14f && shafts.length[kNight] == 0.7f && shafts.falloff[kDay] == 2.5f));
+    CHECK(shafts.transition_hours[7] == 20.0f);
+    Report beyond;
+    ParseAtmosphere(json("1.5"), beyond); // a length past the light
+    CHECK(beyond.errors.size() == 1);
+}
+
 TEST_CASE("fft sea settings")
 {
     // The water's look: all of its keys at the top level and in every period, or a reported error.

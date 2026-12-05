@@ -718,6 +718,7 @@ TEST_CASE("the engine's own environment data")
     CHECK(report.unknown_keys.empty());
     CHECK(!tod.enabled);             // the places' hours light the scene
     CHECK(!CloudFiles(&atmosphere)); // the sky generates its layers
+    CHECK(atmosphere.light_shafts);  // the shafts of a game whose data has none (environment_data.cpp)
     // The periods by the sun of the sky drawn: what per-period data (the sea's look) blends with. At 18:00 the sun
     // still stands some 24 degrees up: day; the sunset where it touches the horizon at 20:00.
     const auto shares = [&](float hour) {

@@ -175,12 +175,14 @@ void CheckSettings()
     CHECK(medium.lamp_per_pixel <= high.lamp_per_pixel && medium.lamp_filtered <= high.lamp_filtered);
     CHECK(original.lamp_moving == 0 && medium.lamp_moving > 0 && medium.lamp_moving <= high.lamp_moving);
     // «Средняя»: the cheap looks (tone curve, the grade of the place and hour, aerial perspective, rim light) under
-    // the restrained Caribbean grade; «Высокая» adds the sun glare and sun shafts. «Низкая» has none of them.
+    // the restrained Caribbean grade, and the sun shafts at a quarter of the scene with fewer taps; «Высокая» adds
+    // the sun glare and draws the shafts at half the scene. «Низкая» has none of them.
     for (const Settings *preset : {&medium, &high})
         CHECK(preset->tonemap && preset->scene_grading && preset->grade == GradePreset::Caribbean &&
-              (preset->lighting_flags & kLightingRim) && (preset->lighting_flags & kLightingAerial));
-    CHECK(!medium.lens_flare && !medium.sun_shafts);
-    CHECK(high.lens_flare && high.sun_shafts);
+              (preset->lighting_flags & kLightingRim) && (preset->lighting_flags & kLightingAerial) &&
+              preset->sun_shafts);
+    CHECK(!medium.lens_flare && high.lens_flare);
+    CHECK(medium.sun_shaft_divisor > high.sun_shaft_divisor && medium.sun_shaft_samples < high.sun_shaft_samples);
     CHECK(!original.tonemap && !original.scene_grading && !original.lens_flare && !original.sun_shafts);
     Settings graded = original;
     graded.grade = GradePreset::Caribbean;
