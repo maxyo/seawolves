@@ -22,6 +22,7 @@
 #include <new>
 #include <optional>
 #include <stdexcept>
+#include <string_view>
 #include <utility>
 
 #include <catch2/catch.hpp>
@@ -189,6 +190,7 @@ class Service final : public GEOM_SERVICE
 {
   public:
     std::filesystem::path file;
+    std::filesystem::path colours; // the light set's vertex colour file (.col), served for any name ending in .col
     std::vector<std::vector<uint8_t>> indices, vertices;
     size_t creates = 0, progress_creates = 0, readbacks = 0, draws = 0, releases = 0;
     int32_t drawn_triangles = 0;
@@ -203,9 +205,13 @@ class Service final : public GEOM_SERVICE
     int32_t triangle_bytes = 0, vertex_bytes = 0;
     size_t read_end = 0; // where the last read of the model ended, and whether every read was whole
     bool short_read = false;
-    GEOM_FILE OpenFile(const char *) override
+    GEOM_FILE OpenFile(const char *name) override
     {
-        std::ifstream in(file, std::ios::binary);
+        const std::string_view requested(name);
+        const bool col = requested.size() > 4 && requested.substr(requested.size() - 4) == ".col";
+        if (col && colours.empty())
+            return {};
+        std::ifstream in(col ? colours : file, std::ios::binary);
         return {std::make_shared<const std::vector<char>>(std::istreambuf_iterator<char>(in),
                                                           std::istreambuf_iterator<char>())};
     }
@@ -1054,6 +1060,84 @@ TEST_CASE("model textures")
     const std::vector<char> bytes{std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>()};
     CHECK(storm::geometry::TextureNames(bytes) == std::vector<std::string>{"Props\\crate.dds", "authored.jpg"});
     std::filesystem::remove(file);
+}
+
+// A lantern's glass (a material with self illumination) baked dark by the light set shows at least its self
+// illumination; the frame beside it keeps its bake, and a model without a light set keeps its own colours.
+TEST_CASE("self-lit materials over the bake")
+{
+    const auto dir = std::filesystem::temp_directory_path();
+    const auto file = dir / "self-lit-fixture.gm";
+    const auto colours = dir / "self-lit-fixture.col";
+    {
+        std::ofstream out(file, std::ios::binary);
+        const std::string names = std::string(1, '\0') + "frame" + '\0' + "glass" + '\0';
+        RDF_HEAD h{};
+        h.version = RDF_VERSION;
+        h.flags = FLAGS_VISIBLE_PRESENT;
+        h.name_size = int32_t(names.size());
+        h.nmaterials = 2;
+        h.nvrtbuffs = 1;
+        h.nobjects = 2;
+        h.ntriangles = 2;
+        h.radius = 1;
+        fixture::append(out, h);
+        out.write(names.data(), std::streamsize(names.size()));
+        for (const float self : {0.f, 1.f})
+        {
+            RDF_MATERIAL material{};
+            material.diffuse = 1.f;
+            material.selfIllum = self;
+            material.texture[0] = material.texture[1] = material.texture[2] = material.texture[3] = -1;
+            fixture::append(out, material);
+        }
+        for (int32_t o = 0; o < 2; ++o)
+        {
+            RDF_OBJECT object{};
+            object.name = o == 0 ? 1 : 7;
+            object.material = o;
+            object.flags = VISIBLE;
+            object.radius = 1;
+            object.ntriangles = 1;
+            object.striangle = o;
+            object.nvertices = 3;
+            object.svertex = 3 * o;
+            fixture::append(out, object);
+        }
+        for (const uint16_t index : {uint16_t(0), uint16_t(1), uint16_t(2), uint16_t(3), uint16_t(4), uint16_t(5)})
+            fixture::append(out, index);
+        RDF_VERTEXBUFF buffer{};
+        buffer.size = int32_t(6 * sizeof(RDF_VERTEX0));
+        fixture::append(out, buffer);
+        for (int v = 0; v < 6; ++v)
+        {
+            RDF_VERTEX0 vertex{};
+            vertex.color = int32_t(0xFF404040u);
+            fixture::append(out, vertex);
+        }
+        std::ofstream col(colours, std::ios::binary);
+        for (int v = 0; v < 6; ++v)
+            fixture::append(col, v < 3 ? 0xFF151010u : 0xFF15A010u);
+    }
+    const auto colourOf = [](const fixture::Service &srv, int v) {
+        return uint32_t(reinterpret_cast<const RDF_VERTEX0 *>(srv.vertices.at(0).data())[v].color);
+    };
+    {
+        fixture::Service srv;
+        srv.file = file;
+        srv.colours = colours;
+        GEOM geom("resource\\models\\lantern.gm", "resource\\models\\lantern_night2.col", srv, LOAD_VISIBLE);
+        CHECK(colourOf(srv, 0) == 0xFF151010u);
+        CHECK(colourOf(srv, 3) == 0xFF80A080u);
+    }
+    {
+        fixture::Service srv;
+        srv.file = file;
+        GEOM geom("resource\\models\\lantern.gm", nullptr, srv, LOAD_VISIBLE);
+        CHECK(colourOf(srv, 3) == 0xFF404040u);
+    }
+    std::filesystem::remove(file);
+    std::filesystem::remove(colours);
 }
 
 // A model's objects <name>_lodN draw one at a time by the size of <name> on screen; the still geometry is level 0.

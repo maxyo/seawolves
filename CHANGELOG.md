@@ -4,6 +4,8 @@
 
 **Русский**
 
+- Ночью стёкла горящих фонарей на улицах и в порту светятся рисунком горящего фонаря, как задумано в игре, а не
+  остаются тёмными; то же у жаровен и фонарей в помещениях.
 - Ночью свет и тени фонарей, свечей и люстр включаются у тех источников, которые сильнее всего видны в кадре: учитываются
   близость, сила света и то, куда смотрит камера. Раньше брались ближайшие, и на «Средней» в тавернах и на улицах часть
   видимых фонарей оставалась без своего света.
@@ -51,6 +53,8 @@
 
 **English**
 
+- At night the glass of lit street and port lanterns shows the game's burning-lantern picture instead of staying
+  dark; the same for braziers and lamps indoors.
 - At night the lamps, candles and chandeliers that get their light and shadows are the ones that show most in the
   picture: nearness, strength of the light and where the camera looks count together. Before, the nearest ones were
   taken, and on «Средняя» some visible lamps in taverns and streets were left without their light.

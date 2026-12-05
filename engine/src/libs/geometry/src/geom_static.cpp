@@ -21,6 +21,7 @@ Import library main file
 #include <cctype>
 #include <cfloat>
 #include <chrono>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -278,6 +279,29 @@ GEOM::GEOM(const char *fname, const char *lightname, GEOM_SERVICE &_srv, int32_t
                 ++itColData;
             }
         }
+        // The game marks the surfaces that give light (lantern glass, braziers, flames) with a self illumination,
+        // but its light sets bake them by the light that falls on them: a lit lantern's glass faces away from its
+        // flame and is baked dark. A baked vertex of such a material is at least its self illumination (1: the
+        // texture as painted, 0x80 on the bake's modulate-twice scale).
+        if (colData.size() == size_t(nvertices))
+            for (int32_t o = 0; o < rhead.nobjects; o++)
+            {
+                const int32_t m = object[o].material;
+                if (object[o].vertex_buff != v || m < 0 || m >= rhead.nmaterials || !(rmat[m].selfIllum > 0.f))
+                    continue;
+                const uint32_t floor = uint32_t(std::lround(std::min(rmat[m].selfIllum, 1.f) * 128.f));
+                for (int32_t vr = object[o].start_vertex;
+                     vr < object[o].start_vertex + object[o].num_vertices && vr < vbuff[v].nverts; vr++)
+                {
+                    auto *prv = reinterpret_cast<RDF_VERTEX0 *>(reinterpret_cast<uint8_t *>(vrt) +
+                                                                size_t(vbuff[v].stride) * vr);
+                    auto colour = uint32_t(prv->color);
+                    for (const int shift : {0, 8, 16})
+                        if (((colour >> shift) & 0xFFu) < floor)
+                            colour = (colour & ~(0xFFu << shift)) | (floor << shift);
+                    prv->color = int32_t(colour);
+                }
+            }
         for (int32_t o = 0; o < rhead.nobjects; o++)
             if (object[o].vertex_buff == v)
                 for (int32_t vr = object[o].start_vertex;
