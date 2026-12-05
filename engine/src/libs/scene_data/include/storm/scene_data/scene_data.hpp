@@ -597,6 +597,13 @@ struct FftIslandWaves
 // characters who wade): the wetness rises at `speed` (1/s) where the water is above the surface, dries over `drying`
 // seconds (the shore's lowered roughness, its film, over `film_drying`), darkens the albedo by exp2(-2 darkening wet)
 // and lowers the roughness towards `roughness`; `edge` (metres) softens the water's line.
+// The whitecaps of a storm (script_storm_whitecaps): as the script waves' significant height grows from
+// `from_height` to `to_height` metres, the whitecaps' threshold and strength rise to these.
+struct FftScriptStormWhitecaps
+{
+    float from_height = 0.0f, to_height = 0.0f, threshold = 0.0f, strength = 0.0f;
+};
+
 struct FftShoreWetness
 {
     float speed = 0.0f, drying = 0.0f, film_drying = 0.0f, darkening = 0.0f, roughness = 0.0f, edge = 0.0f;
@@ -634,6 +641,8 @@ struct FftSeaSettings
     // With script_wave_heights: the chop's (main cascade's) significant height is at least this share of the long
     // waves' (a storm's swell raises breaking chop and its whitecaps); 0: the chop follows the wind and Amp2 alone.
     float script_chop_share = 0.0f;
+    // With script_wave_heights and whitecaps: a storm's whitecaps, all of its keys, or none.
+    std::optional<FftScriptStormWhitecaps> script_storm_whitecaps;
     // The water's body is lit by the weather's sky light (its fill against a clear day's), for a game whose weather
     // darkens the sky without its exposure; false: the look's colours stand as they are.
     bool water_follows_light = false;

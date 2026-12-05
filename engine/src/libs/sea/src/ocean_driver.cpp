@@ -76,7 +76,8 @@ void Driver::Run(std::optional<SeaInput> build, double dt)
     }
     std::vector<std::vector<uint32_t>> &moments = moments_[free];
     const double time = clock_;
-    const std::optional<Whitecaps> caps = next.Layout().size() > kFftMainCascade ? keys_.fft.whitecaps : std::nullopt;
+    const std::optional<Whitecaps> caps =
+        next.Layout().size() > kFftMainCascade ? ScriptWhitecaps(keys_) : std::nullopt;
     const double foam_dt = std::max(time - foam_time_, 0.0);
     foam_time_ = time;
     // The long waves' crests break for the whitecap cover the main cascade's waves, grown full, cannot make. Not where

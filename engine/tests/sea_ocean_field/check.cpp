@@ -450,6 +450,37 @@ TEST_CASE("whitecaps: foam where the main cascade's surface is squeezed, built u
                 current.Samples(kFftMainCascade)[i].foam);
 }
 
+TEST_CASE("a storm of script waves raises the whitecaps to the settings' storm whitecaps")
+{
+    const Whitecaps caps{0.3f, 0.3f, 0.4f, 1.5f, 6.0f, 1.2f, 0.35f};
+    const auto with = [&](SeaInput input, bool storm_keys) {
+        input.fft.whitecaps = caps;
+        if (storm_keys)
+            input.fft.script_storm_whitecaps = StormWhitecaps{10.0f, 30.0f, 0.6f, 0.9f};
+        return input;
+    };
+    // Calm script waves (a significant height of 2.6 m) keep the settings' whitecaps; a storm's (36 m) takes the
+    // storm's threshold and strength.
+    CHECK(*ScriptWhitecaps(with(Script(7.0f, 1.1f), true)) == caps);
+    const Whitecaps storm = *ScriptWhitecaps(with(Script(100.0f, 3.0f), true));
+    CHECK(storm.threshold == Approx(0.6f));
+    CHECK(storm.strength == Approx(0.9f));
+    CHECK(storm.decay == caps.decay);
+    // The driver makes the foam with them: the storm's sea shows more of it on the main cascade.
+    const auto shown = [&](const SeaInput &input) {
+        Driver driver;
+        driver.Frame(3, 64, input, 0.02, true);
+        for (int frame = 0; frame < 30; frame++)
+            driver.Frame(3, 64, input, 0.05, false);
+        size_t count = 0;
+        for (const Displacement &d : driver.Current().Samples(kFftMainCascade))
+            count += d.foam > caps.cutoff ? 1 : 0;
+        return count;
+    };
+    const size_t plain = shown(with(Script(100.0f, 3.0f), false)), raised = shown(with(Script(100.0f, 3.0f), true));
+    CHECK(raised > plain + plain / 2);
+}
+
 TEST_CASE("crest foam rides the wind's long waves, not the scripts' swell")
 {
     const Whitecaps caps{0.26f, 0.3f, 0.42f, 1.74f, 6.75f, 1.16f};

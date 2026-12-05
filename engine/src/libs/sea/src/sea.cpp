@@ -156,7 +156,11 @@ bool SEA::Init()
                                           settings_.main_warp_world_size,
                                           std::nullopt,
                                           settings_.script_wave_heights,
-                                          settings_.script_chop_share};
+                                          settings_.script_chop_share,
+                                          std::nullopt};
+    if (const auto &storm = settings_.script_storm_whitecaps)
+        keys_.fft.script_storm_whitecaps =
+            storm::sea::ocean::StormWhitecaps{storm->from_height, storm->to_height, storm->threshold, storm->strength};
     if (const auto &caps = settings_.whitecaps)
         keys_.fft.whitecaps = storm::sea::ocean::Whitecaps{caps->threshold, caps->softness,   caps->strength, caps->source,
                                                            caps->generation, caps->decay, caps->cutoff};

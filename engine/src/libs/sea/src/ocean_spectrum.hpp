@@ -47,6 +47,13 @@ struct Whitecaps
     float cutoff = 0.0f;
     bool operator==(const Whitecaps &) const = default;
 };
+// A storm's whitecaps: as the script waves' significant height grows from `from_height` to `to_height` metres, the
+// whitecaps' threshold and strength rise to these (ScriptWhitecaps).
+struct StormWhitecaps
+{
+    float from_height = 0.0f, to_height = 0.0f, threshold = 0.0f, strength = 0.0f;
+    bool operator==(const StormWhitecaps &) const = default;
+};
 struct FftSea
 {
     std::array<FftCascade, 3> cascades;
@@ -58,6 +65,8 @@ struct FftSea
     bool script_wave_heights = false;
     // with them, the chop's significant height is at least this share of the long waves'
     float script_chop_share = 0.0f;
+    // with them and whitecaps, a storm's whitecaps
+    std::optional<StormWhitecaps> script_storm_whitecaps;
     bool operator==(const FftSea &) const = default;
 };
 // The cascade the whitecaps are made on (the main one).
@@ -94,6 +103,8 @@ struct ScriptSea
     float Hs() const;
 };
 ScriptSea MapScriptWaves(const ScriptWaves &waves);
+// The sea's whitecaps: the settings', raised by their storm's as the script waves grow (with script wave heights).
+std::optional<Whitecaps> ScriptWhitecaps(const SeaInput &input);
 
 struct SeaSpectra
 {

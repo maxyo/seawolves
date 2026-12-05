@@ -449,6 +449,23 @@ FftSeaSettings ParseFftSeaSettings(std::string_view json, Report &report)
                 reader.Error(path, "must not be negative");
             return true;
         }
+        if (key == "script_storm_whitecaps")
+        {
+            FftScriptStormWhitecaps storm;
+            reader.Require(value, path, {"from_height", "to_height", "threshold", "strength"});
+            reader.Object(value, path, [&](const std::string &name, const Json &field, const std::string &child) {
+                float FftScriptStormWhitecaps::*member = name == "from_height" ? &FftScriptStormWhitecaps::from_height
+                                                         : name == "to_height" ? &FftScriptStormWhitecaps::to_height
+                                                         : name == "threshold" ? &FftScriptStormWhitecaps::threshold
+                                                         : name == "strength"  ? &FftScriptStormWhitecaps::strength
+                                                                               : nullptr;
+                return member ? (reader.Float(field, child, storm.*member), true) : false;
+            });
+            if (storm.to_height <= storm.from_height)
+                reader.Error(path, "to_height must be above from_height");
+            out.script_storm_whitecaps = storm;
+            return true;
+        }
         if (key == "water_follows_light")
             return reader.Bool(value, path, out.water_follows_light), true;
         if (key == "fft_wind_speed")

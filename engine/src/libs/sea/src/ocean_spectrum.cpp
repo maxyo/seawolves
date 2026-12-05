@@ -162,6 +162,20 @@ ScriptSea MapScriptWaves(const ScriptWaves &waves)
     return {kHsPerAmp * cap * waves.amp1, kHsPerAmp * cap * waves.amp2, kMeanPerAmp * total * cap};
 }
 
+std::optional<Whitecaps> ScriptWhitecaps(const SeaInput &input)
+{
+    std::optional<Whitecaps> caps = input.fft.whitecaps;
+    const std::optional<StormWhitecaps> &storm = input.fft.script_storm_whitecaps;
+    if (!caps || !storm || !input.fft.script_wave_heights)
+        return caps;
+    const float t = std::clamp(
+        (MapScriptWaves(input.script).Hs() - storm->from_height) / (storm->to_height - storm->from_height), 0.0f, 1.0f);
+    const float s = t * t * (3.0f - 2.0f * t);
+    caps->threshold += (storm->threshold - caps->threshold) * s;
+    caps->strength += (storm->strength - caps->strength) * s;
+    return caps;
+}
+
 float ScriptSea::Hs() const
 {
     return std::hypot(hs_long, hs_short);
