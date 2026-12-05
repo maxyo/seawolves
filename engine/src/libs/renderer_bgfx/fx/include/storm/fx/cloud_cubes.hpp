@@ -4,6 +4,7 @@
 
 #include <storm_glm.h>
 
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <vector>
@@ -53,6 +54,9 @@ struct GeneratedClouds
 // width over a 75-degree view (the sky adds detail at the cut between them); the thinner upper layer and the rain deck
 // are softer.
 inline constexpr int kBaseCloudSize = 512, kUpperCloudSize = 256, kRainCloudSize = 128;
+// The sizes the cumulus' shape may be worked out at (Settings::cloud_alpha_size): half the face, cheaper to make anew,
+// or the whole face, twice the detail along each axis.
+inline constexpr std::array<int, 2> kCumulusAlphaSizes = {kBaseCloudSize / 2, kBaseCloudSize};
 // The layers' base (metres); the height of the highest cumulus top over it; the rain deck's depth; the upper layer's
 // height (altocumulus of the middle troposphere).
 inline constexpr float kCloudBase = 1500.0f, kCloudDepth = 2200.0f, kRainDepth = 2000.0f, kUpperBase = 5500.0f;
@@ -62,27 +66,41 @@ inline constexpr float kUpperCoverShare = 0.5f;
 // The layers' heights the sky moves them by (fs_fx_sky.sc fxDrift): a layer's drift turns into a direction there.
 inline constexpr std::array<float, 3> kDriftHeight = {kUpperBase, 2000.0f, kCloudBase}; // upper, base, rain
 
-// A generated layer `shift` metres from where it began, drifting `drift` metres a second, drawn up to `share` of its
-// `height` from where it was made: it is made that far ahead of itself along its drift (where it is without a drift or
-// a share), so it strays no farther either side and is made anew half as often as when made where it is ...
-inline glm::vec2 CloudMadeAhead(glm::vec2 shift, glm::vec2 drift, float share, float height)
+// A generated layer drawn up to `share` of its `height` from where it was made is asked for anew every this many metres
+// of its drift (0: never).
+inline float CloudRemakePeriod(float share, float height)
+{
+    return 2.0f * share * height;
+}
+// A layer asked for at `shift` metres from where it began, drifting `drift` metres a second, is made one period ahead
+// along its drift: it fades in over the next period and out over the one after, so it is drawn on either side of where
+// it was made, and weighs most where it is nearest.
+inline glm::vec2 CloudMadeAhead(glm::vec2 shift, glm::vec2 drift, float period)
 {
     const float speed = glm::length(drift);
-    return share <= 0.0f || speed <= 0.0f ? shift : shift + drift * (share * height / speed);
+    return period <= 0.0f || speed <= 0.0f ? shift : shift + drift * (period / speed);
 }
-// ... once where it would be made now lies twice that from where it was (`made`).
-inline bool CloudRemakeDue(glm::vec2 shift, glm::vec2 drift, glm::vec2 made, float share, float height)
+// Asked for anew once it has drifted a period from where it was last asked for (`asked`).
+inline bool CloudRemakeDue(glm::vec2 shift, glm::vec2 asked, float period)
 {
-    return share > 0.0f && glm::length(CloudMadeAhead(shift, drift, share, height) - made) >= 2.0f * share * height;
+    return period > 0.0f && glm::length(shift - asked) >= period;
+}
+// The share a layer's new cubes are drawn with, `shift` metres from where they were taken in (`taken`): it grows with
+// the drift over a whole period, so the old cubes turn into the new ones as slowly as the clouds move, never by a step
+// in time. A new making is taken in only once this is 1 (the cubes before the old ones are no longer drawn).
+inline float CloudFadeIn(glm::vec2 shift, glm::vec2 taken, float period)
+{
+    return period <= 0.0f ? 1.0f : std::min(glm::length(shift - taken) / period, 1.0f);
 }
 
 // The generated layers GenerateClouds makes: upper, base, rain (the order of kDriftHeight).
 using CloudLayerSet = std::array<bool, 3>;
 
 // The `layers` asked for (the rest of the result is empty), the upper and base ones' pattern drawn by `seed` (one sky a
-// seed; the rain deck is the same for every seed), each moved `shift` metres over its plane (upper, base, rain), on
-// `threads` threads besides the caller's.
+// seed; the rain deck is the same for every seed), each moved `shift` metres over its plane (upper, base, rain), the
+// cumulus' shape worked out on a cube of `alpha_size` texels a face (kCumulusAlphaSizes), on `threads` threads besides
+// the caller's.
 GeneratedClouds GenerateClouds(CloudLayerSet layers, uint32_t seed, const std::array<glm::vec2, 3> &shift,
-                               unsigned threads);
+                               int alpha_size, unsigned threads);
 
 } // namespace storm::fx

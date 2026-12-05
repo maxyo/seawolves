@@ -56,8 +56,9 @@ SAMPLERCUBE(s_fxCloudOldRainB, 14);
 // [32] rgb the clear sky's light on a generated layer's cloud (fx::SkyState::cloud_light; 0 for a game's layers), w the
 //      generated base layer's face size
 // [33] xy the generated upper layer's drift since its cubes were made over the height it moves at
-//      (fx::kDriftHeight), zw the base layer's; [34] xy the rain layer's, z the new cubes' share while they fade in
-// [35], [36] xy the same for the cubes they fade in from (all 0 for a game's own layers)
+//      (fx::kDriftHeight), zw the base layer's; [34] xy the rain layer's, z the base layer's new cubes' share while
+//      they fade in, w the upper layer's; [35], [36] xy the same drifts for the cubes they fade in from, [36] z the
+//      rain layer's share (drifts all 0 and shares 1 for a game's own layers)
 uniform vec4 u_fxSky[37];
 
 // ---- the clear air (fx::SkyAtmosphere) ----
@@ -514,7 +515,7 @@ vec3 fxClouds(vec3 behind, vec3 sky, vec3 dir)
     vec4 rain = vec4_splat(0.0);
     vec4 rainLayer = u_fxSky[22];
     // The share of the generated layers' new cubes while they fade in over the old ones (1: the new alone).
-    float fade = u_fxSky[34].z;
+    float fade = u_fxSky[36].z;
     float cover = clamp(u_fxSky[11].w, 0.0, 1.0);
     if (cover > 0.0 && rainLayer.z > 0.0)
     {
@@ -539,6 +540,7 @@ vec3 fxClouds(vec3 behind, vec3 sky, vec3 dir)
     if (shown > 0.0)
     {
         vec4 baseLayer = u_fxSky[21];
+        fade = u_fxSky[34].z;
         vec3 turned = fxTurnLayer(dir, baseLayer.xy);
         vec3 local = fxDrift(turned, u_fxSky[33].zw);
         vec3 old = fxDrift(turned, u_fxSky[35].zw);
@@ -557,6 +559,7 @@ vec3 fxClouds(vec3 behind, vec3 sky, vec3 dir)
         vec4 upperLayer = u_fxSky[20];
         if (under.a < 1.0 && upperLayer.z > 0.0)
         {
+            fade = u_fxSky[34].w;
             turned = fxTurnLayer(dir, upperLayer.xy);
             local = fxDrift(turned, u_fxSky[33].xy);
             old = fxDrift(turned, u_fxSky[35].xy);

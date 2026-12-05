@@ -473,34 +473,61 @@ void CheckSky()
             CHECK(std::isfinite(state.dome[i]) && std::isfinite(state.horizon[i]));
     }
 
-    // A drifting generated layer made ahead of itself strays no farther than its share of its height from where it was
-    // made, and is made anew once every twice that much drift.
+    // A drifting generated layer is asked for every period of drift and made a period ahead; its new cubes fade in by
+    // the drift over a whole period, so the drawn mix never steps, a making is taken in only once the one before has
+    // faded in (the cubes before those are no longer drawn), and a drawn cube strays no farther than a period from
+    // where it was made.
     {
-        const float share = 0.35f, height = kDriftHeight[1];
+        const float period = CloudRemakePeriod(0.35f, kDriftHeight[1]);
         const glm::vec2 drift{12.0f, 9.0f}; // m/s
-        glm::vec2 shift{0.0f}, made = CloudMadeAhead(shift, drift, share, height);
-        float stray = 0.0f;
-        int makings = 0;
+        constexpr int kBakeFrames = 300;    // five seconds of making
+        glm::vec2 shift{0.0f}, asked = shift, taken = shift, made = CloudMadeAhead(shift, drift, period);
+        glm::vec2 old_made = made, next_made{0.0f};
+        int ready_at = -1, makings = 0;
+        bool fading = false;
+        float before = 1.0f, largest_step = 0.0f, stray = 0.0f;
         for (int frame = 0; frame < 60 * 600; ++frame)
         {
             shift += drift / 60.0f;
-            if (CloudRemakeDue(shift, drift, made, share, height))
+            const float fade = fading ? CloudFadeIn(shift, taken, period) : 1.0f;
+            fading = fading && fade < 1.0f;
+            if (ready_at >= 0 && frame >= ready_at && !fading)
             {
-                made = CloudMadeAhead(shift, drift, share, height);
+                old_made = made;
+                made = next_made;
+                taken = shift;
+                fading = true;
+                ready_at = -1;
                 ++makings;
             }
+            else if (ready_at < 0 && CloudRemakeDue(shift, asked, period))
+            {
+                next_made = CloudMadeAhead(shift, drift, period);
+                asked = shift;
+                ready_at = frame + kBakeFrames;
+            }
+            const float now = fading ? CloudFadeIn(shift, taken, period) : 1.0f;
+            // The old cubes' weight 1 - now: across a take-in it goes on from the new cubes' 1 before.
+            largest_step = std::max(largest_step, std::abs((fading ? now : 1.0f) - (frame == 0 ? 1.0f : before)) *
+                                                      (fading && now < 0.01f ? 0.0f : 1.0f));
+            before = now;
             stray = std::max(stray, glm::length(shift - made));
+            if (fading)
+                stray = std::max(stray, glm::length(shift - old_made));
         }
-        CHECK(stray <= share * height + 1.0f);
-        CHECK(std::abs(makings - int(glm::length(drift) * 600.0f / (2.0f * share * height))) <= 1);
-        // Without a drift or a share it is made where it is and never anew.
-        CHECK(CloudMadeAhead(shift, glm::vec2(0.0f), share, height) == shift);
-        CHECK(!CloudRemakeDue(shift, drift, made, 0.0f, height));
+        CHECK(largest_step <= glm::length(drift) / 60.0f / period + 1e-4f);
+        CHECK(stray <= period + glm::length(drift) * kBakeFrames / 60.0f);
+        CHECK(std::abs(makings - int(glm::length(drift) * 600.0f / period)) <= 1);
+        // Without a drift or a period it is made where it is and never anew; without a period nothing fades.
+        CHECK(CloudMadeAhead(shift, glm::vec2(0.0f), period) == shift);
+        CHECK(!CloudRemakeDue(shift, asked + glm::vec2(1.0e5f), 0.0f));
+        CHECK(CloudFadeIn(shift, shift, 0.0f) == 1.0f);
     }
     // The generated layers (cloud_cubes.hpp): the cut leaves the share of the sky above the horizon the cover asks
     // for; the clouds have a lit and a shadowed side and are not of one tone; the rain deck is opaque above the
     // horizon and empty below.
-    const GeneratedClouds clouds = GenerateClouds({true, true, true}, 0, {}, std::thread::hardware_concurrency());
+    const GeneratedClouds clouds =
+        GenerateClouds({true, true, true}, 0, {}, kCumulusAlphaSizes[0], std::thread::hardware_concurrency());
     const auto direction = [](int face, int x, int y, int size) {
         const float u = 2.0f * (float(x) + 0.5f) / float(size) - 1.0f,
                     v = 2.0f * (float(y) + 0.5f) / float(size) - 1.0f;
@@ -533,7 +560,8 @@ void CheckSky()
     }
     // Another seed draws another sky (the alpha of most texels above the horizon differs), the same rain deck.
     {
-        const GeneratedClouds other = GenerateClouds({true, true, true}, 1, {}, std::thread::hardware_concurrency());
+        const GeneratedClouds other =
+            GenerateClouds({true, true, true}, 1, {}, kCumulusAlphaSizes[0], std::thread::hardware_concurrency());
         size_t differ = 0, above = 0;
         const int n = clouds.base.size;
         for (int face = 0; face < 6; ++face)

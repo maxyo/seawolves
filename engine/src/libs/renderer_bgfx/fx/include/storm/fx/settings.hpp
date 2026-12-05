@@ -178,6 +178,8 @@ struct Settings
     // The generated clouds drift with the wind and are made anew (on one background thread, fx::Sky::FollowDrift)
     // once this share of their height from where they were made; 0: they stand still.
     float cloud_remake = 0.0f;
+    // The generated cumulus' shape is worked out on a cube of this many texels a face (fx::kCumulusAlphaSizes).
+    int cloud_alpha_size = 256;
     bool lens_flare = false; // procedural sun glare and flare ghosts (the legacy flare sprites are left out)
     float lens_flare_intensity = 0.5f;
     bool lamp_halos = false;    // the glow round a game's lamp objects (fx::Halos; Caribbean Legend's "fonar")

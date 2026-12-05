@@ -40,9 +40,10 @@ class Sky
     // textured layers, read again only when they differ from the last call's. A file that cannot be read is
     // reported and its layer is drawn as SetCloudLayers draws a missing one.
     void SetCloudFiles(const std::array<std::filesystem::path, 3> &files);
-    // The generated layers are made anew once made this share of their height from where they are drawn
-    // (Settings::cloud_remake; 0: never, they are drawn at their drift as far as it goes).
-    void SetCloudRemake(float share);
+    // The generated layers are made anew as they drift (Settings::cloud_remake: CloudRemakePeriod's share; 0: never,
+    // they are drawn at their drift as far as it goes), the cumulus' shape on a cube of `alpha_size`
+    // (Settings::cloud_alpha_size).
+    void SetCloudQuality(float share, int alpha_size);
 
     // FX_AERIAL variant of the fixed-function emulator: set u_fxAerial (needs the scene's world -> view matrix)
     // for the next draw call.
@@ -60,9 +61,12 @@ class Sky
     void EnsureResources();
     bool Textured() const; // the game's base layer's cubes are there
     void EnsureGenerated();
-    // Makes the generated layers anew where they have drifted far from where they were made, in the background, and
-    // takes them in when ready, cross-faded from the ones before (fs_fx_sky.sc fxClouds).
+    // Asks for the generated layers anew every period of their drift, made in the background, and takes them in when
+    // ready and the cubes before have faded in (fs_fx_sky.sc fxClouds).
     void FollowDrift();
+    float Period(size_t layer) const;
+    // The share layer `layer`'s new cubes are drawn with over its old ones.
+    float Fade(size_t layer) const;
     // Uploads `made`'s `layers` as the generated layers.
     void KeepGenerated(const GeneratedClouds &made, CloudLayerSet layers);
     // Where the generated layer `layer` (upper, base, rain) is made now.
@@ -88,18 +92,20 @@ class Sky
                                                             BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE,
                                                             BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE}};
     CoverCut base_cut_{}, upper_cut_{};
-    // Where the generated layers were made (metres each has drifted: upper, base, rain); the layers being made anew,
-    // their seed and shift; the cubes before them (as generated_cubes_), where those were made; when the making and the
-    // change began.
-    std::array<glm::vec2, 3> made_shift_{};
+    // Per generated layer (upper, base, rain), metres each has drifted: where it was made, last asked for and taken
+    // in, and whether its new cubes are fading in; the layers being made anew, their seed and shift; the cubes before
+    // them (as generated_cubes_), where those were made; when the making began.
+    std::array<glm::vec2, 3> made_shift_{}, asked_shift_{}, taken_shift_{};
+    std::array<bool, 3> fading_{};
     std::future<GeneratedClouds> next_;
     CloudLayerSet next_layers_{};
     float remake_ = 0.0f;
+    int alpha_size_ = kCumulusAlphaSizes[0];
     uint32_t next_seed_ = 0;
     std::array<glm::vec2, 3> next_shift_{}, old_shift_{};
     std::array<bgfx::TextureHandle, 6> old_cubes_ = {{BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE,
                                                       BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE}};
-    std::chrono::steady_clock::time_point next_begun_{}, fade_begun_{};
+    std::chrono::steady_clock::time_point next_begun_{};
     // The cubes before them' layers and cuts (as generated_, base_cut_, upper_cut_).
     CloudLayers old_generated_{};
     CoverCut old_base_cut_{}, old_upper_cut_{};
