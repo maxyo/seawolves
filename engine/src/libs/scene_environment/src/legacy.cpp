@@ -46,6 +46,7 @@ State EvaluateLegacy(const LegacyInputs &in)
 {
     State s;
     s.hour = in.hour;
+    s.periods = PeriodShares(kEngineTransitionHours, in.hour);
     // The weather's light is the sun, or the moon by night; the other body is below the horizon.
     const glm::vec3 light = LegacyDirection(in.light_elevation, in.light_azimuth);
     const glm::vec3 down{0.0f, -1.0f, 0.0f};

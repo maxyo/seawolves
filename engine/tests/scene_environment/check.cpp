@@ -621,6 +621,16 @@ TEST_CASE("the scripts' attribute weather")
     in.moon = false;
     in.light_elevation = 0.25f;
 
+    // The periods by the hour and the engine's transition hours: what per-period data (the sea's look) blends with.
+    in.hour = 12.0f;
+    CHECK(EvaluateLegacy(in).periods == std::array<float, 4>{0.0f, 1.0f, 0.0f, 0.0f});
+    in.hour = 1.0f;
+    CHECK(EvaluateLegacy(in).periods == std::array<float, 4>{0.0f, 0.0f, 0.0f, 1.0f});
+    in.hour = 17.5f;
+    const std::array<float, 4> dusk = EvaluateLegacy(in).periods;
+    CHECK((dusk[1] > 0.0f && dusk[2] > 0.0f && dusk[1] + dusk[2] == Approx(1.0f)));
+    in.hour = 12.0f;
+
     // Clouds: the folders' cover; the rain's drops raise the rain clouds; a storm's folder is overcast.
     in.sky = *LegacySkyFolder("weather\\skies\\16\\");
     in.rain_drops = 2500.0f;

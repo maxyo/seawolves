@@ -37,12 +37,13 @@ A game whose scripts set the sea's height per weather and place (`Sea.Sea2.Amp1`
 Sea Dogs: To Each His Own sets a harbour's cap at 0.5 to 2, near an island 6, boarding 1.2, the open sea 200) keeps
 that height with settings whose `script_wave_heights` is true (the engine's). `MapScriptWaves` keeps what the old
 height frames made of the two amplitudes: a significant height of 0.36 per unit (four times the frames' standard
-deviation of 0.090) of both together (the root of their squares) and a still level raised 0.32 per unit of their sum,
-both scaled down alike when the sum is over the cap. `BuildSea` scales the wind's spectra to that height; where it
-grows, the lean shrinks by the same factor, so a storm's sea folds and whitecaps no more than the settings' sea at
-that wind (the whitecaps follow the wind), and a calmer one keeps the settings' lean. `WaveXZ` reads the same field
-and level, so what floats sits on what is drawn. Of the other Sea2 keys only `LodScale` and `GridStep` (the mesh)
-are read.
+deviation of 0.090) and a still level raised 0.32 per unit of their sum, all scaled down alike when the sum is over the
+cap. The scripts pair the first wave with long wave lengths (a swell) and the second with short ones (the chop), so
+`BuildSea` scales the wind's largest cascade to the first's height and the next to the second's (a single cascade to
+both); the finest keeps the wind's own ripples, and the wind keeps the shape within each. Where a group grows, its lean shrinks by the same
+factor, so it folds no more than the settings' sea at that wind; a calmer one keeps the settings' lean. `WaveXZ`
+reads the same field and level, so what floats sits on what is drawn. Of the other Sea2 keys only `LodScale` and
+`GridStep` (the mesh) are read.
 
 ### Patterns
 
@@ -194,8 +195,8 @@ those pixels.
   them per texel into its own target (`renderer_bgfx/src/effects/ship_wake.hpp`, the preset's size; none on
   «Низкая»), in place of its own hull wakes (`fx::SeaWakes`): the vertex shader raises the water by their height, the
   pixel shader adds their slope to the waves' before the normal and lays their crest and contact foam through the
-  lace pattern at the hour's opacity in its fresh foam colour. `WaveXZ` leaves the raised height out: what
-  floats rides the sea's waves alone. Not drawn yet: the ships' spray (`fft_ship_spray`), the far ships' fade by the
+  lace pattern where a place's surf is drawn (the whitecaps' pattern elsewhere) at the hour's opacity in its fresh
+  foam colour. `WaveXZ` leaves the raised height out: what floats rides the sea's waves alone. Not drawn yet: the ships' spray (`fft_ship_spray`), the far ships' fade by the
   mesh's step (the raised height faded where the mesh is coarser than four texels).
 - The water's look (the settings' "appearance" per period and `fft_deep_opacity` ..
   `fft_horizon_sea_*`), drawn in linear scene units times the scene's exposure
@@ -205,7 +206,8 @@ those pixels.
   limited, over it by a weight from the facing to the grazing limit along the hour's Fresnel power, with the normal's
   tilt scaled by the hour's distortion; the sun's or moon's glare (a normalised Phong lobe of the hour's sharpness,
   widened by the normal's change across the pixel, capped); the whitecaps; past the near sea a flat sea's reflection.
-  The opacity's depth behind the water is captured from «Средняя» up (`fx::Settings::sea_depth`); without it
+  With `water_follows_light` (the engine's settings) the body is lit by the weather's sky light against a clear
+  day's, so a storm's water darkens with its sky. The opacity's depth behind the water is captured from «Средняя» up (`fx::Settings::sea_depth`); without it
   the water is deep. Not drawn: the shallow colour from a baked map of the sea floor, its refraction.
 - Before the vertex shader displaces the sea on a device, the sea checks it there (`storm/render/sea_surface_check`
   of the renderer): a fixed field of the same layout through the same shader code, read back and compared with

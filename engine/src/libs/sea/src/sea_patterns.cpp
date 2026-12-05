@@ -86,11 +86,13 @@ float Value(SeaPattern kind, glm::vec2 uv)
     switch (kind)
     {
     case SeaPattern::Foam: {
+        // Rims of bubbles of two sizes over a fine froth, gathered into broad patches.
         static const Cells large(10, 11), small(24, 12);
-        const float bubbles = std::max(0.9f * large.Border(uv, Warp(uv, 4.0f, 0.5f), 0.2f),
-                                       0.7f * small.Border(uv, Warp(uv, 8.0f, 0.4f), 0.25f));
+        const float rims = std::max(0.9f * large.Border(uv, Warp(uv, 4.0f, 0.5f), 0.3f),
+                                    0.8f * small.Border(uv, Warp(uv, 8.0f, 0.4f), 0.35f));
+        const float froth = glm::smoothstep(-0.2f, 0.6f, Fbm(uv, 16.0f, 3, 2.3f));
         const float patches = glm::smoothstep(-0.35f, 0.45f, Fbm(uv, 4.0f, 4, 5.1f));
-        return bubbles * (0.3f + 0.7f * patches);
+        return std::max(rims, 0.75f * froth) * (0.35f + 0.65f * patches);
     }
     case SeaPattern::Lace: {
         static const Cells coarse(7, 21), fine(16, 22);

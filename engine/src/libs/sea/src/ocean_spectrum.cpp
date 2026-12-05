@@ -159,7 +159,12 @@ ScriptSea MapScriptWaves(const ScriptWaves &waves)
 {
     const float total = waves.amp1 + waves.amp2;
     const float cap = total > waves.max_sea_height && total > 0.0f ? waves.max_sea_height / total : 1.0f;
-    return {kHsPerAmp * cap * std::hypot(waves.amp1, waves.amp2), kMeanPerAmp * total * cap};
+    return {kHsPerAmp * cap * waves.amp1, kHsPerAmp * cap * waves.amp2, kMeanPerAmp * total * cap};
+}
+
+float ScriptSea::Hs() const
+{
+    return std::hypot(hs_long, hs_short);
 }
 
 SeaSpectra BuildSea(const SeaInput &input, const std::vector<Cascade> &layout)
@@ -169,16 +174,28 @@ SeaSpectra BuildSea(const SeaInput &input, const std::vector<Cascade> &layout)
         out.spectra.push_back(FftSpectrum(input.fft, c, layout[c], input.wind_speed, input.wind_direction));
     if (!input.fft.script_wave_heights)
         return out; // the waves stand about the still level, as the wind lets them
-    // The script waves' significant height over the wind's sea of the settings; the lean shrinks as much as the
-    // height grows, so the surface folds no more than the settings' own sea (the whitecaps stay the wind's).
+    // The script waves' heights over the wind's sea of the settings: the long waves' on the largest cascade, the short
+    // ones' on the next (a single cascade carries both); the finest keeps the wind's own ripples. Where a cascade's
+    // height grows, its lean shrinks by as much, so it folds no more than the settings' own sea at that wind; a calmer
+    // one keeps the settings' lean.
     const ScriptSea script = MapScriptWaves(input.script);
-    const double variance = HeightVariance(out.spectra);
-    const double scale = variance > 0.0 ? script.hs / std::sqrt(16.0 * variance) : 0.0;
-    for (CascadeSpectrum &spectrum : out.spectra)
+    const auto scale = [&](size_t from, size_t to, double hs) {
+        const std::vector<CascadeSpectrum> group(out.spectra.begin() + from, out.spectra.begin() + to);
+        const double variance = HeightVariance(group);
+        const double factor = variance > 0.0 ? hs / std::sqrt(16.0 * variance) : 0.0;
+        for (size_t c = from; c < to; c++)
+        {
+            for (std::complex<float> &a : out.spectra[c].amplitude)
+                a *= static_cast<float>(factor);
+            out.spectra[c].choppiness /= static_cast<float>(std::max(factor, 1.0));
+        }
+    };
+    if (out.spectra.size() == 1)
+        scale(0, 1, script.Hs());
+    else
     {
-        for (std::complex<float> &a : spectrum.amplitude)
-            a *= static_cast<float>(scale);
-        spectrum.choppiness /= static_cast<float>(std::max(scale, 1.0));
+        scale(0, 1, script.hs_long);
+        scale(1, 2, script.hs_short);
     }
     out.mean_level = script.mean_level;
     return out;

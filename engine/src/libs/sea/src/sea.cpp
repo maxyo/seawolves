@@ -1022,6 +1022,7 @@ void SEA::Realize(uint32_t dwDeltaTime)
                     {look.shallow_color[0], look.shallow_color[1], look.shallow_color[2], water.color_depth},
                 };
                 memcpy(constants[8], rows, sizeof(rows));
+                constants[5][0] = settings_.water_follows_light ? 1.0f : 0.0f;
             }
             // The reflection cube's capture point (EnvMap_Render: the camera mirrored in the still water) below the
             // still level, for the water look's reflected objects.
@@ -1072,7 +1073,7 @@ void SEA::Realize(uint32_t dwDeltaTime)
                      static_cast<float>(2.0 * std::numbers::pi * (cycles - std::floor(cycles)))},
                     {static_cast<float>(std::fmod(std::floor(cycles), 4096.0)),
                      static_cast<float>(surfRegisters[0][0] + origin.x),
-                     static_cast<float>(surfRegisters[0][1] + origin.y), 0.0f},
+                     static_cast<float>(surfRegisters[0][1] + origin.y), 1.0f},
                 };
                 memcpy(constants[17], rows, sizeof(rows));
             }
@@ -1083,6 +1084,9 @@ void SEA::Realize(uint32_t dwDeltaTime)
             rs->TextureSet(0, foamPattern_);
             // The foam texture: the hulls' wakes.
             rs->TextureSet(1, iFoamTexture);
+            // Stage 2 holds nothing: its unit is the ship wake's (the renderer binds it), which a texture another
+            // draw left there would replace.
+            rs->TextureSet(2, -1);
             rs->TextureSet(3, envMap);
             rs->DrawIndexedPrimitiveNoVShader(D3DPT_TRIANGLELIST, iVSeaBuffer, sizeof(SeaVertex), iISeaBuffer, 0,
                                               iVStart, 0, iTStart, "Sea2");

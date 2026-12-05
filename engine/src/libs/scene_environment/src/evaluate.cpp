@@ -421,6 +421,15 @@ HourTable BuildHourTable(const Hours &base, const WeatherDay *weather, bool sea,
     return table;
 }
 
+std::array<float, scene_data::kPeriods> PeriodShares(const scene_data::TransitionHours &hours, float hour)
+{
+    const PeriodMix m = MixPeriods(hours, Wrap24(hour));
+    std::array<float, scene_data::kPeriods> shares{};
+    shares[size_t(m.from)] += 1.0f - m.t;
+    shares[size_t(m.to)] += m.t;
+    return shares;
+}
+
 State Evaluate(const Inputs &in)
 {
     State s;
@@ -428,12 +437,7 @@ State Evaluate(const Inputs &in)
     const int h0 = std::min(int(h), 23), h1 = (h0 + 1) % 24;
     const float f = h - float(h0);
     s.hour = h;
-    {
-        const PeriodMix m = MixPeriods(in.time_of_day.transition_hours, h);
-        s.periods = {};
-        s.periods[size_t(m.from)] += 1.0f - m.t;
-        s.periods[size_t(m.to)] += m.t;
-    }
+    s.periods = PeriodShares(in.time_of_day.transition_hours, h);
     s.sky = in.sky;
     s.sea = in.sea;
 

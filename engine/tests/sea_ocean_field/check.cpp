@@ -111,43 +111,53 @@ TEST_CASE("a weather change eases from the old sea to the new one")
     CHECK(same(easing, new_sea));
 }
 
-TEST_CASE("script waves set the sea's height and still level; the wind its shape and lean")
+TEST_CASE("script waves set the long and short waves' heights and the still level; the wind their shape and lean")
 {
-    // The significant height and the raised still level of the old height frames' amplitudes, both under the cap.
+    // The significant heights and the raised still level of the old height frames' amplitudes, all under the cap.
     const ScriptSea open = MapScriptWaves({30.0f, 1.0f, 200.0f}), harbour = MapScriptWaves({30.0f, 1.0f, 2.0f});
-    CHECK(open.hs == Approx(0.36f * std::hypot(30.0f, 1.0f)));
+    CHECK(open.hs_long == Approx(0.36f * 30.0f));
+    CHECK(open.hs_short == Approx(0.36f * 1.0f));
+    CHECK(open.Hs() == Approx(0.36f * std::hypot(30.0f, 1.0f)));
     CHECK(open.mean_level == Approx(0.32f * 31.0f));
-    CHECK(harbour.hs / open.hs == Approx(2.0f / 31.0f));
+    CHECK(harbour.Hs() / open.Hs() == Approx(2.0f / 31.0f));
     CHECK(harbour.mean_level / open.mean_level == Approx(2.0f / 31.0f));
-    CHECK(MapScriptWaves({}).hs == 0.0f);
+    CHECK(MapScriptWaves({}).Hs() == 0.0f);
 
-    for (const auto &[count, size] : {std::pair{2, 64}, std::pair{3, 64}, std::pair{3, 128}})
+    // The long waves on the largest cascade, the short ones on the next, the finest the wind's own; one cascade
+    // carries both.
+    for (const auto &[count, size] : {std::pair{1, 64}, std::pair{2, 64}, std::pair{3, 64}, std::pair{3, 128}})
         for (const SeaInput &input : {Script(6.0f, 1.0f), Script(100.0f, 3.0f), Script(30.0f, 1.0f, 2.0f),
                                       Script(30.0f, 1.0f, 200.0f, 5.0f)})
         {
-            const SeaSpectra sea = BuildSea(input, SeaLayout(input, count, size));
+            const auto layout = SeaLayout(input, count, size);
+            const SeaSpectra sea = BuildSea(input, layout);
             const ScriptSea script = MapScriptWaves(input.script);
-            CHECK(HeightVariance(sea.spectra) == Approx(script.hs * script.hs / 16.0).epsilon(1e-4));
+            const auto variance = [&](size_t c) { return HeightVariance({sea.spectra[c]}); };
+            if (count == 1)
+                CHECK(variance(0) == Approx(script.Hs() * script.Hs() / 16.0).epsilon(1e-4));
+            else
+            {
+                CHECK(variance(0) == Approx(script.hs_long * script.hs_long / 16.0).epsilon(1e-4));
+                CHECK(variance(1) == Approx(script.hs_short * script.hs_short / 16.0).epsilon(1e-4));
+            }
+            if (count == 3)
+            {
+                SeaInput wind = input;
+                wind.fft.script_wave_heights = false;
+                CHECK(variance(2) == Approx(HeightVariance({BuildSea(wind, layout).spectra[2]})));
+            }
             CHECK(sea.mean_level == Approx(script.mean_level));
         }
 
-    // The wind shapes the sea: at the same height a calmer wind gives the long waves less of it.
-    const SeaInput light = Script(30.0f, 1.0f, 200.0f, 7.0f), strong = Script(30.0f, 1.0f, 200.0f, 18.0f);
-    const auto layout = SeaLayout(light, 3, 64);
-    const SeaSpectra light_sea = BuildSea(light, layout), strong_sea = BuildSea(strong, layout);
-    CHECK(HeightVariance({light_sea.spectra[0]}) / HeightVariance(light_sea.spectra) <
-          HeightVariance({strong_sea.spectra[0]}) / HeightVariance(strong_sea.spectra));
-
-    // A sea raised over the settings' own keeps their lean per height: it folds no more than the wind's own sea.
-    const SeaInput own = Wind(12.0f), raised = Script(100.0f, 3.0f);
-    const SeaSpectra own_sea = BuildSea(own, layout), raised_sea = BuildSea(raised, layout);
-    const double gain = std::sqrt(HeightVariance(raised_sea.spectra) / HeightVariance(own_sea.spectra));
+    // A group raised over the settings' own keeps their lean per height: it folds no more than the wind's own sea; a
+    // calmer group keeps the settings' lean.
+    const auto layout = SeaLayout(Wind(12.0f), 3, 64);
+    const SeaSpectra own = BuildSea(Wind(12.0f), layout), raised = BuildSea(Script(100.0f, 0.1f), layout);
+    const double gain = std::sqrt(HeightVariance({raised.spectra[0]}) / HeightVariance({own.spectra[0]}));
     REQUIRE(gain > 1.0);
-    for (size_t c = 0; c < layout.size(); c++)
-        CHECK(raised_sea.spectra[c].choppiness * gain == Approx(own_sea.spectra[c].choppiness).epsilon(1e-4));
-    // A calmer one keeps the settings' lean.
-    const SeaSpectra calm_sea = BuildSea(Script(1.0f, 0.5f), layout);
-    CHECK(calm_sea.spectra[1].choppiness == own_sea.spectra[1].choppiness);
+    CHECK(raised.spectra[0].choppiness * gain == Approx(own.spectra[0].choppiness).epsilon(1e-4));
+    CHECK(raised.spectra[1].choppiness == own.spectra[1].choppiness);
+    CHECK(raised.spectra[2].choppiness == own.spectra[2].choppiness);
 
     // The script waves matter only to settings that follow them.
     SeaInput a = Wind(12.0f), b = Wind(12.0f);

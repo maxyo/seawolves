@@ -13,6 +13,9 @@
 - Новая настройка «Отражения в воде» (на телефоне — в настройках графики, на компьютере — в настройках графики игры):
   низкие — размытый куб, как раньше; средние и высокие — спокойная вода чётко, как зеркало, отражает небо, берег,
   причалы и паруса; полные — ещё и всё у воды: людей, корпуса кораблей, ящики, деревья. «Высокая» берёт высокие.
+- «Корсары: Каждому своё»: море рисуется той же реализацией волн и воды, что и в Caribbean Legend; старая вода
+  удалена. Высоту волн по-прежнему задаёт погода игры (штиль остаётся штилем, шторм штормом), вода темнеет вместе с
+  небом в шторм и в сумерках, за кораблём виден след.
 - Caribbean Legend: в помещениях запечённый свет комнаты больше не просачивается сквозь стены: точка берёт свет только
   тех запечённых точек, которые стоят перед ней и видят её, как в самой игре (стены церкви днём чуть темнее и теплее).
 - Caribbean Legend: на парусах видны швы, рифовые полосы и плетение ткани (рельеф паруса из библиотеки текстур игры);
@@ -63,6 +66,9 @@
 - A new setting "Water reflections" (on phones in the graphics settings, on desktop in the game's graphics options):
   low, the blurred cube as before; medium and high, calm water mirrors the sky, shore, piers and sails sharply; full,
   also everything by the water: people, ships' hulls, crates, trees. «Высокая» takes high.
+- Sea Dogs: To Each His Own: the sea is drawn by the same implementation of waves and water as in Caribbean Legend;
+  the old water is removed. The game's weather still sets the waves' height (a calm stays calm, a storm a storm), the
+  water darkens with the sky in a storm and at dusk, and ships leave a wake.
 - Caribbean Legend: indoors the room's baked light no longer leaks through walls: a surface takes the light only of
   the baked probes that stand in front of it and see it, as the game does (church walls by day a little darker and warmer).
 - Caribbean Legend: sails show their seams, reef bands and weave (the sail relief of the game's texture library);

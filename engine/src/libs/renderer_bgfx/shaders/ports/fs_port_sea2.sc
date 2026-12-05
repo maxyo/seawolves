@@ -37,7 +37,8 @@ SAMPLER2D(s_seaMirror, 3); // the sea's mirror (u_seaFx[11].x): the scene from t
 // [1] xyz: towards the sun or moon (world)
 // [2] yz: the sun's or moon's light (red, green; linear, times the exposure and the share of the sun the sky shows),
 // w: 1 / edge depth (metres)
-// [3] w: 1 when s_seaDepth holds the depth behind the water (the look's opacity follows it)
+// [3] x: the weather's sky light against a clear day's (environment::State::fill_intensity), w: 1 when s_seaDepth
+// holds the depth behind the water (the look's opacity follows it)
 // [4] w: the light's blue
 // [5] w: 1 when the light is the sun (else the moon)
 // [6] x: 1 when s_seaScene holds the scene behind the water (the look then mixes it in linear light), z: 1 when
@@ -49,7 +50,8 @@ uniform vec4 u_seaFx[12];
 // u_psc (src/libs/sea/src/sea.cpp): [0] whitecaps: x the hour's opacity (0: none), y cutoff, z softness, w the
 // pattern's repeats per metre; [1..3] cascade 0..2: xy the slope coordinate of the mesh's origin, z the slope
 // coordinates per metre (1 / patch), w < 0: no such cascade; [4] rgb the hour's foam colour (linear), w its
-// roughness; [7] zw the foam pattern's coordinate of the mesh's origin.
+// roughness; [5] x 1: the water's body lit by the weather's sky light (u_seaFx[3].x); [7] zw the foam pattern's
+// coordinate of the mesh's origin.
 // The water look (the hour's appearance): [8] rgb the deep colour, w the water's brightness; [9] y 1: the main
 // cascade sampled twice and warped (v_texcoord2: its two slope coordinates, v_texcoord3: the warp's derivatives;
 // sea_surface.sh seaMainCascade), z the camera's height over the still water (the reflection cube is drawn from its
@@ -65,7 +67,8 @@ uniform vec4 u_seaFx[12];
 // intensity, width, pattern size, speed; [22] the strength's variation: mask size, speed, minimum, maximum; [23] the
 // surf's height, spacing, speed, w the clock (seconds, for the variation); [24] rgb the foam's colour (linear), w the
 // clock's turn of the surf's phase (radians); [25] x the clock's whole turns (mod 4096), yz the surf map's centre
-// (world x, z: the patterns' and noises' place is the world's, as the game hashes them).
+// (world x, z: the patterns' and noises' place is the world's, as the game hashes them), w 1 (0 where no surf is drawn:
+// the ships' crest foam then reads the whitecaps' pattern).
 // [26] x the share of a breaking crest the main cascade's foam shows on, over all of its samples (seaWhitecaps).
 
 #define SEA_TWO_PI 6.28318530718
@@ -480,7 +483,7 @@ vec3 seaLook(vec3 n, vec3 e, vec3 delta, float variance, float gap, float range,
     // share of it shows and the water's brightness does not dim it; otherwise the game's refraction brightness 0.21.
     bool submerged = gap >= 0.0 && e.y > 0.0;
     float sceneWeight = ((submerged ? 1.0 : 0.21) * (1.0 - opacity) + (1.0 - absorbed) * opacity) * (1.0 - opacity);
-    body = colour * (opacity + absorbed * opacity * (1.0 - opacity)) * exposure;
+    body = colour * (opacity + absorbed * opacity * (1.0 - opacity)) * exposure * mix(1.0, u_seaFx[3].x, u_psc[5].x);
 
     // The far water's added roughness, between 1200 and 7000 of the game's simulation units (0.36 m each).
     float far = smoothstep(432.0, 2520.0, range);
@@ -585,13 +588,17 @@ void main()
         vec3 delta = vec3(-v_texcoord1.x, 2.0 * u_psc[9].z - v_texcoord1.y, -v_texcoord1.z);
         vec3 color = seaLook(n, e, delta, 0.5 * (dot(dn, dn) + dot(dm, dm)), gap, length(v_texcoord1.xz), v_texcoord4.xy,
                              foam, foamRoughness, shore, breaker, behind, body);
-        // The ship wake's crest foam outside the calm strips: through the lace pattern at the hour's opacity, in the
-        // hour's fresh foam colour (unlit by the material).
+        // The ship wake's crest foam outside the calm strips: through the lace pattern where the surf is drawn, the
+        // whitecaps' elsewhere, at the hour's opacity, in the hour's fresh foam colour (unlit by the material).
         if (ship.z > 0.0 && u_seaWake[4].w > 0.0)
         {
             vec2 uv = seaShipFoamUv(v_texcoord4.zw);
             vec2 dx = dFdx(v_texcoord4.zw) * u_seaWake[5].z, dy = dFdy(v_texcoord4.zw) * u_seaWake[5].z;
-            float pattern = texture2DGrad(s_seaLace, uv, dx, dy).r;
+            float pattern;
+            if (u_psc[25].w > 0.5)
+                pattern = texture2DGrad(s_seaLace, uv, dx, dy).r;
+            else
+                pattern = texture2DGrad(s_tex0, uv, dx, dy).r;
             float crest = clamp(clamp(ship.z, 0.0, 1.0) * clamp(pattern, 0.0, 1.0) * u_seaWake[4].w, 0.0, 1.0) *
                           v_texcoord0.w;
             color = mix(color, u_seaWake[4].rgb * u_seaFx[0].x, crest);

@@ -24,6 +24,8 @@ struct PeriodMix
 };
 // Before the first transition and after the last it is night; inside a transition the periods blend by smoothstep.
 PeriodMix MixPeriods(const scene_data::TransitionHours &hours, float hour);
+// Each period's share of `hour` (State::periods): the two MixPeriods blends.
+std::array<float, scene_data::kPeriods> PeriodShares(const scene_data::TransitionHours &hours, float hour);
 
 struct Celestial
 {

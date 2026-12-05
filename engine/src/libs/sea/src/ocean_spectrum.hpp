@@ -81,12 +81,15 @@ struct SeaInput
     bool operator==(const SeaInput &other) const;
 };
 
-// A sea of script waves: its significant height (metres) and how far its still level stands above y = 0. The height
-// frames' amplitude had a standard deviation of 0.090 and a mean of 0.320 per unit of Amp (measured over all 64 frames
-// of the old sea's set); the two waves are independent and share the cap.
+// A sea of script waves: the significant heights (metres) of its long waves (the first script wave: the scripts pair
+// it with long wave lengths, a swell) and of its short ones (the second: the chop), and how far its still level stands
+// above y = 0. The height frames' amplitude had a standard deviation of 0.090 and a mean of 0.320 per unit of Amp
+// (measured over all 64 frames of the old sea's set); the two waves are independent and share the cap.
 struct ScriptSea
 {
-    float hs = 0.0f, mean_level = 0.0f;
+    float hs_long = 0.0f, hs_short = 0.0f, mean_level = 0.0f;
+    // the whole sea's significant height
+    float Hs() const;
 };
 ScriptSea MapScriptWaves(const ScriptWaves &waves);
 

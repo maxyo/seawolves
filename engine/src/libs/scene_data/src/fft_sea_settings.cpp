@@ -443,6 +443,8 @@ FftSeaSettings ParseFftSeaSettings(std::string_view json, Report &report)
         }
         if (key == "script_wave_heights")
             return reader.Bool(value, path, out.script_wave_heights), true;
+        if (key == "water_follows_light")
+            return reader.Bool(value, path, out.water_follows_light), true;
         if (key == "fft_wind_speed")
         {
             if (reader.Float(value, path, out.wind_speed) && out.wind_speed <= 0.0f)

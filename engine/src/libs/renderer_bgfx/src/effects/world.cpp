@@ -28,8 +28,8 @@ constexpr uint8_t kSeaReflectionStage = 10; // the reflection cube's depth (fs_p
 // The sea's mirror (fs_port_sea2.sc s_seaMirror): the 2D unit of stage 3, whose texture the sea's draws bind as a cube
 // (unit 11).
 constexpr uint8_t kSeaMirrorStage = 3;
-// The Sea2 unit of a game's FFT ship wake (effects::ShipWake, sea_wakes.sh s_seaShip): the emission's unit, which the
-// sea's draws (stage 2 a cube, at unit 7) leave free.
+// The Sea2 unit of the sea's ship wake (effects::ShipWake, sea_wakes.sh s_seaShip): the emission's unit, which the
+// sea's draws leave free (stage 2 without a texture).
 constexpr uint8_t kShipWakeStage = 2;
 // Metres one repeat of the game's foam texture (pena.tga, a photograph of churned water) covers.
 constexpr double kFoamTile = 10.0;
@@ -310,7 +310,7 @@ void Host::prepare_sea(shim::Device &device)
         exposure, soft_edges ? 1.0f : 0.0f, specular ? 1.0f : 0.0f, far_plane,
         sun[0], sun[1], sun[2], 0.0f,
         0.0f, light.r, light.g, 1.0f / std::max(settings_.sea_edge_depth, 0.01f),
-        0.0f, 0.0f, 0.0f, behind ? 1.0f : 0.0f,
+        has_weather() ? std::max(env_.fill_intensity, 0.0f) : 1.0f, 0.0f, 0.0f, behind ? 1.0f : 0.0f,
         0.0f, 0.0f, 0.0f, light.b,
         0.0f, 0.0f, 0.0f, sun_lit ? 1.0f : 0.0f,
         scene_colour ? 1.0f : 0.0f, 0.0f, reflection ? 1.0f : 0.0f, sea_reflection_far_,

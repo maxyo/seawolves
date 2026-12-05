@@ -42,7 +42,7 @@ struct State
 {
     float hour = 12.0f; // 0..24
     // The hour's share of each period of the day (dawn, day, sunset, night; scene_data::Period), by the game's
-    // transition hours: what a game's per-period data blends with.
+    // transition hours (the engine's for a game without them): what per-period data blends with.
     std::array<float, 4> periods{0.0f, 0.0f, 0.0f, 1.0f};
     bool sky = true;  // open to the sky: a sky is drawn and the sun or moon lights the place (false: an interior)
     bool sea = false; // the open sea (its fog profile)
