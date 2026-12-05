@@ -343,7 +343,8 @@ void WEATHER::StopSounds()
 void WEATHER::ApplyEnvironment()
 {
     state_.cloud_turn = cloud_turn_;
-    state_.cloud_shift = cloud_shift_;
+    for (size_t i = 0; i < cloud_shift_.size(); ++i)
+        state_.cloud_shift[i] = glm::vec2(cloud_shift_[i]);
     storm::environment::ApplyFlash(state_, flash_now_);
     state_.wind_gust = gust_now_;
     storm::render::SetSceneEnvironment(state_);

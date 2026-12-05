@@ -61,7 +61,11 @@ class WEATHER : public WEATHER_BASE
     storm::environment::WindGusts gusts_;
     float gust_now_ = 1.0f; // the gusts' gain this frame
     std::array<float, 3> cloud_turn_{}; // radians the textured cloud layers have turned (upper, base, rain)
-    std::array<glm::vec2, 3> cloud_shift_{}; // metres the generated cloud layers have drifted (upper, base, rain)
+    // Metres the generated cloud layers have drifted (upper, base, rain) since the game started, not since this place:
+    // the sky keeps its layers, and where it made them, from one place to the next (fx::Sky), so the count runs on
+    // across places. Doubles: hours of play add up to hundreds of kilometres, where a float's step is a large share
+    // of one frame's drift.
+    static std::array<glm::dvec2, 3> cloud_shift_;
     entid_t sky_ = invalid_entity; // the sky WEATHER created, the one that draws
     int event_hour_ = -1;
     bool lightning_ = false, tornado_ = false;

@@ -29,6 +29,8 @@ CREATE_CLASS(Astronomy)
 
 CREATE_SCRIPTLIBRIARY(WEATHER_LIBRARY)
 
+std::array<glm::dvec2, 3> WEATHER::cloud_shift_{};
+
 WEATHER::WEATHER()
 {
 }
@@ -122,7 +124,7 @@ void WEATHER::Execute(uint32_t Delta_Time)
         cloud_turn_[i] =
             std::remainder(cloud_turn_[i] + glm::radians(state_.cloud_spin[i]) * seconds, glm::two_pi<float>());
     for (size_t i = 0; i < cloud_shift_.size(); ++i)
-        cloud_shift_[i] += state_.cloud_drift[i] * seconds;
+        cloud_shift_[i] += glm::dvec2(state_.cloud_drift[i]) * static_cast<double>(seconds);
     if (fFloats[whf_time_speed] != 0.f)
     {
         const auto fOldTimer = fFloats[whf_time_counter];
