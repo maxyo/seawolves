@@ -73,10 +73,11 @@ struct FftSea
 inline constexpr size_t kFftMainCascade = 1;
 
 // The weather's Sea2 wave heights (Sea.Sea2.Amp1, Amp2) under its cap (Sea.MaxSeaHeight): the old height frames'
-// amplitudes the scripts set per weather, near land and while boarding.
+// amplitudes the scripts set per weather, near land and while boarding; and the first wave's scale (Sea.Sea2.Scale1:
+// its frames tiled every 128 / Scale1 metres), which sets the long waves' length; 0 when the scripts gave none.
 struct ScriptWaves
 {
-    float amp1 = 0.0f, amp2 = 0.0f, max_sea_height = 0.0f;
+    float amp1 = 0.0f, amp2 = 0.0f, max_sea_height = 0.0f, scale1 = 0.0f;
     bool operator==(const ScriptWaves &) const = default;
 };
 

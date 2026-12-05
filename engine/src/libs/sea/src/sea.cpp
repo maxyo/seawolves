@@ -250,7 +250,7 @@ int32_t SEA::PatternTexture(const char *name, storm::sea::SeaPattern kind)
 
 bool SEA::EditMode_Update()
 {
-    keys_.script = {8.0f, 1.0f, 200.0f};
+    keys_.script = {8.0f, 1.0f, 200.0f, 0.3f};
 
     fGridStep = 0.07f;
     fLodScale = 0.5f;
@@ -401,6 +401,13 @@ void SEA::AdvanceField(float dt)
         keys_.wind_speed = speed;
     UpdateShore();
     const storm::render::EffectsSea preset = storm::render::CurrentEffectsSea();
+    if (keys_.fft.script_wave_heights && keys_.script.amp1 > 0.0f && keys_.script.scale1 <= 0.0f && !scaleMissing_)
+    {
+        spdlog::error("sea: the scripts' first wave (Sea.Sea2.Amp1 {}) has no scale (Sea.Sea2.Scale1): its long waves "
+                      "keep the wind's length",
+                      keys_.script.amp1);
+        scaleMissing_ = true;
+    }
     driver_.Frame(preset.cascades, preset.size, keys_, dt, storm::loading::active || !bStarted);
     const storm::sea::ocean::Field &field = driver_.Current();
     fMaxSeaHeight = 2.0f * std::max(std::abs(field.Lowest()), std::abs(field.Highest())) + 1.0f;
@@ -675,7 +682,7 @@ void SEA::UpdateSurfaceCheck()
         const int n = layout[0].size, cascades = static_cast<int>(layout.size());
         checkField_ = std::make_unique<storm::sea::ocean::Field>(layout);
         const storm::sea::ocean::SeaSpectra rough =
-            storm::sea::ocean::BuildSea({keys_.fft, {6.0f, 1.5f, 200.0f}, 18.0f, 0.7f}, layout);
+            storm::sea::ocean::BuildSea({keys_.fft, {6.0f, 1.5f, 200.0f, 0.15f}, 18.0f, 0.7f}, layout);
         checkField_->SetSpectra(rough.spectra, rough.mean_level);
         const bool sampled = MainSampled();
         if (sampled)
@@ -1306,14 +1313,17 @@ uint32_t SEA::AttributeChanged(ATTRIBUTES *pAttribute)
         Realize(0);
     }
 
-    // Sea.Sea2: the heights of its two waves feed a sea whose settings follow the script waves (ocean_spectrum.hpp
-    // ScriptWaves); the grid's keys shape the mesh. The rest described the old sea's height frames and look.
+    // Sea.Sea2: the heights of its two waves and the first one's scale feed a sea whose settings follow the script
+    // waves (ocean_spectrum.hpp ScriptWaves; the weather scripts set the scale just after the first height, before the
+    // next frame reads them); the grid's keys shape the mesh. The rest described the old sea's height frames and look.
     if (*pParent == "Sea2")
     {
         if (*pAttribute == "Amp1")
             keys_.script.amp1 = pAttribute->GetAttributeAsFloat();
         else if (*pAttribute == "Amp2")
             keys_.script.amp2 = pAttribute->GetAttributeAsFloat();
+        else if (*pAttribute == "Scale1")
+            keys_.script.scale1 = pAttribute->GetAttributeAsFloat();
         else if (*pAttribute == "LodScale")
             fLodScale = pAttribute->GetAttributeAsFloat();
         else if (*pAttribute == "GridStep")

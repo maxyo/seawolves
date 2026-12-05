@@ -1,6 +1,6 @@
 {
   "simulation": {
-    "macro": {"size": 1024, "speed": 0.39, "intensity": 1.0, "spatialScale": 6.5, "choppiness": 1.2},
+    "macro": {"size": 1024, "speed": 0.39, "intensity": 1.0, "spatialScale": 16.0, "choppiness": 1.2},
     "main": {"size": 256, "speed": 0.62, "intensity": 1.2, "spatialScale": 2.0, "choppiness": 1.4},
     "micro": {"size": 64, "speed": 1.0, "intensity": 0.6, "spatialScale": 1.0, "choppiness": 1.6},
     "mainWarpStrength": 8.0,
@@ -8,7 +8,7 @@
   },
   "fft_wind_speed": 18.0,
   "script_wave_heights": true,
-  "script_chop_share": 0.06,
+  "script_chop_share": 0.0,
   "script_storm_whitecaps": {"from_height": 10.0, "to_height": 30.0, "threshold": 0.6, "strength": 0.9},
   "water_follows_light": true,
 

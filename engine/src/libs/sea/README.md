@@ -39,13 +39,16 @@ that height with settings whose `script_wave_heights` is true (the engine's). `M
 height frames made of the two amplitudes: a significant height of 0.36 per unit (four times the frames' standard
 deviation of 0.090) and a still level raised 0.32 per unit of their sum, all scaled down alike when the sum is over the
 cap. The scripts pair the first wave with long wave lengths (a swell) and the second with short ones (the chop), so
-`BuildSea` scales the wind's largest cascade to the first's height (where it grows, its lean shrinks by the same factor,
-so a swell is tall, not folded). The next is the chop: never below the wind's own (a calm, and a harbour under the
+`BuildSea` lays on the largest cascade a swell of the first wave's length (`Sea.Sea2.Scale1`: its frames tiled every
+128 / Scale1 m with about five waves to a tile, a storm's 0.08 giving 320 m) along the wind (JONSWAP, cos-2s spreading
+of 16, deep-water frequencies), in place of the wind's long waves, and scales it to the first's height (where it grows,
+its lean shrinks by the same factor, so a swell is tall, not folded). A first wave without a scale keeps the wind's
+long waves, and the sea reports it once. The next is the chop: never below the wind's own (a calm, and a harbour under the
 cap, keep the relief the old sea drew with its bump maps), raised to the second wave's height or to
 `script_chop_share` of the first's, its lean kept, so a storm's chop folds into whitecaps. A single cascade carries
 both; the finest keeps the wind's own ripples, and the wind keeps the shape within each. `WaveXZ`
 reads the same field and level, so what floats sits on what is drawn. Of the other Sea2 keys only `LodScale` and
-`GridStep` (the mesh) are read.
+`GridStep` (the mesh) and `Scale1` are read.
 
 ### Patterns
 

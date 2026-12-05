@@ -101,6 +101,8 @@ class SEA : public SEA_BASE, private SeaBlockTree
     // (one mipmapped texture per cascade, stages kSlopeStage..), made for `textureCascades_` x `textureSize_`.
     storm::sea::ocean::Driver driver_;
     storm::sea::ocean::SeaInput keys_{};
+    // The scripts' first wave came without its scale (reported once).
+    bool scaleMissing_ = false;
     // The field's main cascade is sampled as the FFT settings' (ocean_driver: the settings give its warp's cell).
     bool MainSampled() const
     {

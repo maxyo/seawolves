@@ -14,6 +14,22 @@ namespace
 // 0.320, measured over all 64 frames of the set; four standard deviations make the significant height.
 constexpr float kHsPerAmp = 4.0f * 0.090f;
 constexpr float kMeanPerAmp = 0.320f;
+// Their energy peaked at 4 to 8 waves per frame of 128 texels, which the first wave tiled every 128 / Scale1 metres:
+// the long waves peak at kFrameTexels / (kWavesPerTile * Scale1) metres (a storm's 0.07 to 0.09: 280 to 370 m).
+constexpr float kFrameTexels = 128.0f;
+constexpr float kWavesPerTile = 5.0f;
+// The long waves are a swell: JONSWAP's mean peak enhancement (Hasselmann et al. 1973) and a swell's narrow cos-2s
+// spreading (Horvath 2015's range of exponents).
+constexpr double kGamma = 3.3;
+constexpr double kSwellSpreading = 16.0;
+
+// JONSWAP in angular frequency without its constant factor (the swell is scaled to its height afterwards).
+double Jonswap(double omega, double peak)
+{
+    const double sigma = omega <= peak ? 0.07 : 0.09;
+    const double r = std::exp(-(omega - peak) * (omega - peak) / (2.0 * sigma * sigma * peak * peak));
+    return std::pow(omega, -5.0) * std::exp(-1.25 * std::pow(peak / omega, 4.0)) * std::pow(kGamma, r);
+}
 
 uint64_t SplitMix(uint64_t x)
 {
@@ -121,6 +137,43 @@ CascadeSpectrum FftSpectrum(const FftSea &sea, size_t c, const Cascade &cascade,
         }
     return spectrum;
 }
+// The script waves' long waves on `cascade` (made on the patch the layout gives it): a swell of the scripts' length
+// travelling with the wind (direction as FftSpectrum's), at deep water's frequencies on the water, of significant
+// height `hs` (the scripts' scale is positive). A peak shorter than the cascade holds (four samples) stands at the
+// shortest wave it holds.
+CascadeSpectrum ScriptSwell(const Cascade &cascade, const ScriptWaves &waves, float direction, double hs)
+{
+    const int n = cascade.size;
+    const double dk = 2.0 * std::numbers::pi / cascade.patch;
+    const double length =
+        std::max(static_cast<double>(kFrameTexels / (kWavesPerTile * waves.scale1)), 4.0 * cascade.patch / n);
+    const double peak = std::sqrt(kGravity * 2.0 * std::numbers::pi / length);
+    CascadeSpectrum spectrum;
+    spectrum.amplitude.assign(static_cast<size_t>(n) * n, {});
+    spectrum.omega.assign(spectrum.amplitude.size(), 0.0f);
+    for (int y = 0; y < n; y++)
+        for (int x = 0; x < n; x++)
+        {
+            const int kx = Signed(x, n), ky = Signed(y, n);
+            if ((kx == 0 && ky == 0) || kx == -n / 2 || ky == -n / 2)
+                continue;
+            const double k = dk * std::hypot(kx, ky);
+            const double omega = std::sqrt(kGravity * k);
+            const double spread =
+                std::pow(std::abs(std::cos(0.5 * (std::atan2(ky, kx) - direction))), 2.0 * kSwellSpreading);
+            // S(omega) d omega / d k / k: the frequency spectrum over the polar wavenumber plane, per sample.
+            const double density = Jonswap(omega, peak) * (kGravity / (2.0 * omega)) / k * spread * dk * dk;
+            const size_t i = static_cast<size_t>(y) * n + x;
+            spectrum.amplitude[i] = std::complex<float>(Draw(0, kx, ky) * std::sqrt(density));
+            spectrum.omega[i] = static_cast<float>(omega);
+        }
+    const double variance = HeightVariance({spectrum});
+    if (variance <= 0.0)
+        throw std::runtime_error("sea: the long waves' cascade holds no swell of " + std::to_string(length) + " m");
+    for (std::complex<float> &a : spectrum.amplitude)
+        a *= static_cast<float>(hs / std::sqrt(16.0 * variance));
+    return spectrum;
+}
 } // namespace
 
 float FftCascadeStrength(size_t cascade, float wind_speed)
@@ -188,12 +241,14 @@ SeaSpectra BuildSea(const SeaInput &input, const std::vector<Cascade> &layout)
         out.spectra.push_back(FftSpectrum(input.fft, c, layout[c], input.wind_speed, input.wind_direction));
     if (!input.fft.script_wave_heights)
         return out; // the waves stand about the still level, as the wind lets them
-    // The script waves' heights over the wind's sea of the settings. The long waves' (a swell) stand on the largest
-    // cascade at the scripts' height; where it grows, the cascade's lean shrinks by as much, so a swell is tall, not
-    // folded. The next cascade is the chop: never below the wind's own (a calm or a harbour under the scripts' cap
-    // keeps the wind's relief, as the old sea kept its bump maps), raised to the short waves' height or to the
-    // settings' share of the long waves' (a storm breaks into whitecaps), its lean kept: its folds make the whitecaps.
-    // The finest keeps the wind's own ripples. A single cascade carries the whole sea's height.
+    // The script waves' heights over the wind's sea of the settings. The long waves stand on the largest cascade: a
+    // swell of the scripts' length along the wind (ScriptSwell; without the scripts' scale the wind's long waves stay,
+    // which SEA reports) in place of the wind's long waves, at their height first; at the scripts' height then, and
+    // where it grows, the cascade's lean shrinks by as much, so a swell is tall, not folded. The next cascade is the
+    // chop: never below the wind's own (a calm or a harbour under the scripts' cap keeps the wind's relief, as the old
+    // sea kept its bump maps), raised to the short waves' height or to the settings' share of the long waves' (a storm
+    // breaks into whitecaps), its lean kept: its folds make the whitecaps. The finest keeps the wind's own ripples. A
+    // single cascade carries the whole sea's height.
     const ScriptSea script = MapScriptWaves(input.script);
     const auto height = [&](size_t c) { return std::sqrt(16.0 * HeightVariance({out.spectra[c]})); };
     const auto scale = [&](size_t c, double factor, bool lean) {
@@ -210,6 +265,12 @@ SeaSpectra BuildSea(const SeaInput &input, const std::vector<Cascade> &layout)
         scale(0, factor(0, script.Hs()), true);
     else
     {
+        if (script.hs_long > 0.0f && input.script.scale1 > 0.0f)
+        {
+            CascadeSpectrum swell = ScriptSwell(layout[0], input.script, input.wind_direction, height(0));
+            swell.choppiness = out.spectra[0].choppiness;
+            out.spectra[0] = std::move(swell);
+        }
         scale(0, factor(0, script.hs_long), true);
         const double chop = std::max(static_cast<double>(script.hs_short),
                                      static_cast<double>(input.fft.script_chop_share) * script.hs_long);

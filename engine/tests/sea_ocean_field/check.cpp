@@ -323,6 +323,53 @@ TEST_CASE("the field read at a frame depends on the frame times and the weather,
     CHECK(hurried.front() != hurried.back());
 }
 
+TEST_CASE("the script waves' long waves are a swell along the wind of the scripts' length, at deep water's pace")
+{
+    // Slope variance along and across the wind, the energy's mean wavelength and the frequencies of the long waves'
+    // cascade.
+    struct Shape
+    {
+        double along = 0.0, across = 0.0, length = 0.0;
+        bool deep = true;
+    };
+    const auto shape = [](float scale1) {
+        const SeaInput input = Script(100.0f, 3.0f, 200.0f, 12.0f, scale1);
+        const std::vector<Cascade> layout = SeaLayout(input, 3, 128);
+        const CascadeSpectrum swell = BuildSea(input, layout).spectra[0];
+        const int n = layout[0].size;
+        const double dk = 2.0 * std::numbers::pi / layout[0].patch;
+        const double wx = std::cos(input.wind_direction), wz = std::sin(input.wind_direction);
+        Shape out;
+        double energy = 0.0;
+        for (int y = 0; y < n; y++)
+            for (int x = 0; x < n; x++)
+            {
+                const size_t i = static_cast<size_t>(y) * n + x;
+                const double e = std::norm(swell.amplitude[i]);
+                if (e == 0.0)
+                    continue;
+                const double kx = dk * (x < n / 2 ? x : x - n), kz = dk * (y < n / 2 ? y : y - n);
+                const double k = std::hypot(kx, kz), along = kx * wx + kz * wz, across = kz * wx - kx * wz;
+                out.along += e * along * along;
+                out.across += e * across * across;
+                out.length += e * 2.0 * std::numbers::pi / k;
+                energy += e;
+                out.deep = out.deep && std::abs(swell.omega[i] - std::sqrt(kGravity * k)) < 1e-3 * swell.omega[i];
+            }
+        out.length /= energy;
+        return out;
+    };
+    // Scale1 0.25 and 0.5: peaks of 102 m and 51 m on the invented settings' patch of 288 m.
+    const Shape longer = shape(0.25f), shorter = shape(0.5f);
+    CHECK(longer.along > 6.0 * longer.across);
+    CHECK(longer.length == Approx(2.0 * shorter.length).epsilon(0.15));
+    CHECK(longer.length == Approx(102.0).epsilon(0.25));
+    CHECK(longer.deep);
+    // Without the scripts' scale the long waves keep the wind's shape: as wide as the wind's sea.
+    const Shape unscaled = shape(0.0f);
+    CHECK(unscaled.along < 4.0 * unscaled.across);
+}
+
 TEST_CASE("the field read at a frame was made at the sea clock of kLatency frames before")
 {
     const SeaInput keys = Script(7.0f, 1.1f);

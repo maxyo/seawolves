@@ -23,10 +23,11 @@ inline SeaInput Wind(float wind)
     return {InventedFftSea(), {}, wind, 0.7f};
 }
 
-// The invented settings' height following the script waves `amp1`, `amp2` under the cap `cap`, at a wind of `wind`.
-inline SeaInput Script(float amp1, float amp2, float cap = 200.0f, float wind = 12.0f)
+// The invented settings' height following the script waves `amp1`, `amp2` under the cap `cap` (the first wave's scale
+// `scale1`), at a wind of `wind`.
+inline SeaInput Script(float amp1, float amp2, float cap = 200.0f, float wind = 12.0f, float scale1 = 0.12f)
 {
-    SeaInput input{InventedFftSea(), {amp1, amp2, cap}, wind, 0.7f};
+    SeaInput input{InventedFftSea(), {amp1, amp2, cap, scale1}, wind, 0.7f};
     input.fft.script_wave_heights = true;
     return input;
 }
