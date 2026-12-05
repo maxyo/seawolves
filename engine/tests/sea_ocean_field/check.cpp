@@ -127,13 +127,11 @@ TEST_CASE("script waves set the long and short waves' heights and the still leve
     CHECK(MapScriptWaves({}).Hs() == 0.0f);
 
     // The long waves on the largest cascade; the next is the chop: the wind's own at least (a calm and a harbour under
-    // the cap keep their relief), raised to the short waves' height or to the settings' share of the long ones'; the
+    // the cap keep their relief), raised to the short waves' height; the
     // finest the wind's own; one cascade carries both.
-    SeaInput shared = Script(100.0f, 3.0f);
-    shared.fft.script_chop_share = 0.1f;
     for (const auto &[count, size] : {std::pair{1, 64}, std::pair{2, 64}, std::pair{3, 64}, std::pair{3, 128}})
         for (const SeaInput &input : {Script(6.0f, 1.0f), Script(100.0f, 3.0f), Script(30.0f, 1.0f, 2.0f),
-                                      Script(30.0f, 1.0f, 200.0f, 5.0f), Script(6.0f, 30.0f, 200.0f, 5.0f), shared})
+                                      Script(30.0f, 1.0f, 200.0f, 5.0f), Script(6.0f, 30.0f, 200.0f, 5.0f)})
         {
             const auto layout = SeaLayout(input, count, size);
             const SeaSpectra sea = BuildSea(input, layout);
@@ -147,8 +145,7 @@ TEST_CASE("script waves set the long and short waves' heights and the still leve
                 SeaInput wind = input;
                 wind.fft.script_wave_heights = false;
                 const double own = HeightVariance({BuildSea(wind, layout).spectra[1]});
-                const double chop = std::max(script.hs_short, input.fft.script_chop_share * script.hs_long);
-                CHECK(variance(1) == Approx(std::max(own, chop * chop / 16.0)).epsilon(1e-4));
+                CHECK(variance(1) == Approx(std::max(own, script.hs_short * script.hs_short / 16.0)).epsilon(1e-4));
                 if (count == 3)
                     CHECK(variance(2) == Approx(HeightVariance({BuildSea(wind, layout).spectra[2]})));
             }
@@ -158,8 +155,7 @@ TEST_CASE("script waves set the long and short waves' heights and the still leve
     // The swell raised over the settings' own keeps their lean per height: it folds no more than the wind's own sea;
     // the chop keeps the settings' lean however high (its folds are the whitecaps), as does the finest cascade.
     const auto layout = SeaLayout(Wind(12.0f), 3, 64);
-    SeaInput storm = Script(100.0f, 0.1f);
-    storm.fft.script_chop_share = 0.5f;
+    const SeaInput storm = Script(100.0f, 30.0f);
     const SeaSpectra own = BuildSea(Wind(12.0f), layout), raised = BuildSea(storm, layout);
     REQUIRE(HeightVariance({raised.spectra[1]}) > 4.0 * HeightVariance({own.spectra[1]}));
     const double gain = std::sqrt(HeightVariance({raised.spectra[0]}) / HeightVariance({own.spectra[0]}));

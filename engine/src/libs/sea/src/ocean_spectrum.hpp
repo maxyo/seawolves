@@ -63,8 +63,6 @@ struct FftSea
     std::optional<Whitecaps> whitecaps;
     // the height follows the weather's script waves (ScriptWaves) instead of the wind alone
     bool script_wave_heights = false;
-    // with them, the chop's significant height is at least this share of the long waves'
-    float script_chop_share = 0.0f;
     // with them and whitecaps, a storm's whitecaps
     std::optional<StormWhitecaps> script_storm_whitecaps;
     bool operator==(const FftSea &) const = default;

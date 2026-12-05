@@ -272,9 +272,7 @@ SeaSpectra BuildSea(const SeaInput &input, const std::vector<Cascade> &layout)
             out.spectra[0] = std::move(swell);
         }
         scale(0, factor(0, script.hs_long), true);
-        const double chop = std::max(static_cast<double>(script.hs_short),
-                                     static_cast<double>(input.fft.script_chop_share) * script.hs_long);
-        scale(kFftMainCascade, std::max(factor(kFftMainCascade, chop), 1.0), false);
+        scale(kFftMainCascade, std::max(factor(kFftMainCascade, script.hs_short), 1.0), false);
     }
     out.mean_level = script.mean_level;
     return out;

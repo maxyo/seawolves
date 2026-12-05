@@ -445,12 +445,6 @@ FftSeaSettings ParseFftSeaSettings(std::string_view json, Report &report)
         }
         if (key == "script_wave_heights")
             return reader.Bool(value, path, out.script_wave_heights), true;
-        if (key == "script_chop_share")
-        {
-            if (reader.Float(value, path, out.script_chop_share) && out.script_chop_share < 0.0f)
-                reader.Error(path, "must not be negative");
-            return true;
-        }
         if (key == "script_storm_whitecaps")
         {
             FftScriptStormWhitecaps storm;

@@ -156,7 +156,6 @@ bool SEA::Init()
                                           settings_.main_warp_world_size,
                                           std::nullopt,
                                           settings_.script_wave_heights,
-                                          settings_.script_chop_share,
                                           std::nullopt};
     if (const auto &storm = settings_.script_storm_whitecaps)
         keys_.fft.script_storm_whitecaps =
