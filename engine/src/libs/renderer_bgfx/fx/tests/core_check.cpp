@@ -121,7 +121,7 @@ void CheckSettings()
     const Settings original = Settings::FromPreset(QualityPreset::Low);
     CHECK(original.PostIsIdentity());
     CHECK(!original.sea_soft_edges && original.sea_specular); // the glint is the sun's or moon's glare on the sea
-    CHECK(original.lighting_flags == kLightingNone);
+    CHECK(original.lighting_flags == kLightingAerial);        // the fog's far haze only: no lighting effect
     const Settings medium = Settings::FromPreset(QualityPreset::Medium);
     const Settings high = Settings::FromPreset(QualityPreset::High);
     CHECK(original.far_lod_pixels >= medium.far_lod_pixels && medium.far_lod_pixels >= high.far_lod_pixels);
@@ -174,9 +174,9 @@ void CheckSettings()
     CHECK(!medium.lamp_soft && high.lamp_soft);
     CHECK(medium.lamp_per_pixel <= high.lamp_per_pixel && medium.lamp_filtered <= high.lamp_filtered);
     CHECK(original.lamp_moving == 0 && medium.lamp_moving > 0 && medium.lamp_moving <= high.lamp_moving);
-    // «Средняя»: the cheap looks (tone curve, the grade of the place and hour, aerial perspective, rim light) under
-    // the restrained Caribbean grade, and the sun shafts at a quarter of the scene with fewer taps; «Высокая» adds
-    // the sun glare and draws the shafts at half the scene. «Низкая» has none of them.
+    // «Средняя»: the cheap looks (tone curve, the grade of the place and hour, rim light) under the restrained
+    // Caribbean grade, and the sun shafts at a quarter of the scene with fewer taps; «Высокая» adds the sun glare and
+    // draws the shafts at half the scene. «Низкая» has none of them; the fog's far haze is on every preset.
     for (const Settings *preset : {&medium, &high})
         CHECK(preset->tonemap && preset->scene_grading && preset->grade == GradePreset::Caribbean &&
               (preset->lighting_flags & kLightingRim) && (preset->lighting_flags & kLightingAerial) &&
@@ -1001,8 +1001,8 @@ void CheckSupport()
         const Settings medium = Settings::FromPreset(QualityPreset::Medium);
         Settings low_relief = Settings::FromPreset(QualityPreset::Low);
         ApplyTextureProcessing(low_relief, {true, true, false});
-        CHECK(low_relief.lighting_flags == (kLightingPerPixel | kLightingNormalMap) && !low_relief.visibility &&
-              low_relief.normal_map_size == medium.normal_map_size &&
+        CHECK(low_relief.lighting_flags == (kLightingPerPixel | kLightingNormalMap | kLightingAerial) &&
+              !low_relief.visibility && low_relief.normal_map_size == medium.normal_map_size &&
               low_relief.normal_map_strength == medium.normal_map_strength &&
               low_relief.parallax == ParallaxQuality::Offset && !low_relief.parallax_shadow &&
               low_relief.relief_cavity && low_relief.character_relief == CharacterRelief::Normals &&

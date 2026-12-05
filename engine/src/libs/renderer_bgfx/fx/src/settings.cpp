@@ -18,6 +18,10 @@ Settings Settings::FromPreset(QualityPreset preset)
     s.sharpen = true;
     s.sharpness = 0.75f;   // 0.5 stops below the reference's maximum
     s.sea_specular = true; // the sun's or moon's glare on the water on every preset
+    // The fog's far haze (its start, cap and colour toward the view) on every preset: outdoors the fog takes the drawn
+    // sky's colour round the horizon on every preset too, and without the haze's start and cap that colour washes the
+    // land out a few hundred metres away. Its vertex half is in every fixed-function program already.
+    s.lighting_flags = kLightingAerial;
     if (preset == QualityPreset::Low)
     {
         s.interior_windows = 2;
@@ -27,10 +31,9 @@ Settings Settings::FromPreset(QualityPreset preset)
     }
 
     // «Средняя» and «Высокая» keep the legacy palette and exposure under a restrained colour grade; the effects add
-    // depth and atmosphere. «Средняя» takes the cheap ones (a tone curve, the grade of the place and hour, aerial
-    // perspective, rim light, the sun shafts at a quarter of the scene), «Высокая» all of them (+ the sun glare, the
-    // shafts at half the scene). A faint bloom on the
-    // brightest highlights, MSAA, sharper textures, per-pixel lighting.
+    // depth and atmosphere. «Средняя» takes the cheap ones (a tone curve, the grade of the place and hour, rim light,
+    // the sun shafts at a quarter of the scene), «Высокая» all of them (+ the sun glare, the shafts at half the
+    // scene). A faint bloom on the brightest highlights, MSAA, sharper textures, per-pixel lighting.
     s.bloom = true;
     s.bloom_threshold = 0.92f;
     s.bloom_intensity = 0.12f;
@@ -68,8 +71,8 @@ Settings Settings::FromPreset(QualityPreset preset)
         s.sea_wakes = true;
         s.sea_ship_wake = 128;
         s.anisotropy = 4;
-        s.lighting_flags = kLightingPerPixel | kLightingHemisphere | kLightingTranslucent | kLightingPoint |
-                           kLightingNormalMap | kLightingRim | kLightingAerial;
+        s.lighting_flags |= kLightingPerPixel | kLightingHemisphere | kLightingTranslucent | kLightingPoint |
+                            kLightingNormalMap | kLightingRim;
         s.point_lights = 4;
         s.flash_lights = 4;
         s.normal_map_size = 256; // the prepared 512 maps from their second mip: a quarter of High's memory
@@ -119,8 +122,8 @@ Settings Settings::FromPreset(QualityPreset preset)
     s.sea_wakes = true;
     s.sea_ship_wake = 256;
     s.sea_reflections = SeaReflections::High;
-    s.lighting_flags = kLightingPerPixel | kLightingHemisphere | kLightingSpecular | kLightingTranslucent |
-                       kLightingPoint | kLightingNormalMap | kLightingRim | kLightingAerial;
+    s.lighting_flags |= kLightingPerPixel | kLightingHemisphere | kLightingSpecular | kLightingTranslucent |
+                        kLightingPoint | kLightingNormalMap | kLightingRim;
     s.point_lights = 8;
     s.flash_lights = 8;
     s.gloss = true;
