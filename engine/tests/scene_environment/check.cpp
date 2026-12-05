@@ -667,4 +667,11 @@ TEST_CASE("the wind's gusts come only while it rains")
     LegacyInputs in;
     in.wind_angle = glm::half_pi<float>();
     CHECK(EvaluateLegacy(in).wind_dir.x == Approx(1.0f));
+    // Without rotation speeds in its data the layers turn by the wind: the base and upper layers opposite ways, the
+    // faster the stronger it blows.
+    in.wind_speed = 10.0f;
+    const State windy = EvaluateLegacy(in);
+    CHECK((windy.cloud_spin[1] < 0.0f && windy.cloud_spin[0] > 0.0f));
+    in.wind_speed = 5.0f;
+    CHECK(EvaluateLegacy(in).cloud_spin[1] == Approx(0.5f * windy.cloud_spin[1]));
 }

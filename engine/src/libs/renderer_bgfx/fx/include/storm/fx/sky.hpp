@@ -30,9 +30,9 @@ class Sky
 
     // The game's sun and moon sprites (bgfx::TextureHandle::idx, 0xffff: none, no disc). The caller keeps them alive.
     void SetDiscs(uint16_t sun, uint16_t moon);
-    // A game's textured cloud layers; without a base layer the clouds are layers made here (GenerateClouds), made on
-    // the first call without one, and so is the rain layer of a game without one. The caller keeps the game's cubes
-    // alive.
+    // A game's textured cloud layers; without a base layer the clouds are layers made here (GenerateClouds) by the
+    // layers' seed, made anew when a call brings another seed, and so is the rain layer of a game without one (once).
+    // The caller keeps the game's cubes alive.
     void SetCloudLayers(const CloudLayers &layers);
     // A game's baked cloud files (cloud_file.hpp; base, upper, rain, an empty path for a layer without one) as its
     // textured layers, read again only when they differ from the last call's. A file that cannot be read is
@@ -69,11 +69,13 @@ class Sky
     bgfx::UniformHandle u_sky_ = BGFX_INVALID_HANDLE;
     bgfx::UniformHandle s_sun_disc_ = BGFX_INVALID_HANDLE, s_moon_disc_ = BGFX_INVALID_HANDLE;
     bgfx::TextureHandle blank_ = BGFX_INVALID_HANDLE; // on a disc's sampler without its sprite
-    // The generated layers (their cubes: base A, B, rain A, B) and the base layer's thresholds by cover.
+    // The generated layers (their cubes: base A, B, upper A, B, rain A, B), the seed the base and upper ones were
+    // made by and their cuts by cover.
     CloudLayers generated_{};
-    std::array<bgfx::TextureHandle, 4> generated_cubes_ = {
-        {BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE}};
-    GeneratedClouds generated_cover_{};
+    std::array<bgfx::TextureHandle, 6> generated_cubes_ = {{BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE,
+                                                            BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE,
+                                                            BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE}};
+    CoverCut base_cut_{}, upper_cut_{};
     // The cloud files' layers, their paths and cubes (base A, B, upper A, B, rain A, B).
     CloudLayers file_layers_{};
     std::array<std::filesystem::path, 3> files_{};

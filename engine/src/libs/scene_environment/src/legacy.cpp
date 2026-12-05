@@ -74,8 +74,7 @@ State EvaluateLegacy(const LegacyInputs &in)
     s.cloud_look = EvaluateCloudLook(EngineCloudPeriods(), kEngineTransitionHours, in.hour);
     // The sky folders' cover is what the painted skies showed: the generated layer shows it whole.
     s.cloud_look.opacity = 1.0f;
-    for (size_t i = 0; i < kEngineCloudSpeeds.size(); ++i)
-        s.cloud_spin[i] = kEngineCloudSpeeds[i] * kCloudSpinPerSpeed;
+    s.cloud_spin = WindCloudSpin(in.wind_speed);
     s.fog_color = in.fog_color * in.fog_color;
     s.fog_density = in.fog ? in.fog_density : 0.0f;
     // The haze band of Caribbean Legend's atmosphere (its shape: 8.65 degrees high, fading over all of it, in the
@@ -93,6 +92,14 @@ State EvaluateLegacy(const LegacyInputs &in)
     s.wind_dir = {std::sin(in.wind_angle), std::cos(in.wind_angle)};
     s.wind_speed = in.wind_speed;
     return s;
+}
+
+std::array<float, 3> WindCloudSpin(float wind_speed)
+{
+    // A positive turn moves the clouds to the right of the wind against it (fs_fx_sky.sc fxTurnLayer turns the
+    // direction the layer is sampled at, from +x towards +z).
+    const float base = -kWindCloudSpin * std::max(wind_speed, 0.0f);
+    return {-0.5f * base, base, 1.5f * base};
 }
 
 float LegacyWetness::Update(float rain, float hour)

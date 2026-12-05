@@ -81,12 +81,15 @@ struct CloudLayer
     // Its means (MeasureCloudMeans); a generated base layer's are where it is opaque, its cover the weather's.
     CloudMeans means;
     bool generated = false;
+    float cover_share = 1.0f; // a generated layer covers this share of the weather's cover
 };
 struct CloudLayers
 {
     CloudLayer base, upper, rain;
     float ambient_strength = 0.0f; // the sky's light on them
     bool from_files = false;       // the game's own cloud layers (not generated)
+    // The pattern of the base and upper layers the sky makes for a game without its own (GenerateClouds' seed).
+    uint32_t seed = 0;
 };
 
 // Caribbean Legend 2.0's cloud terms (CloudFill's square root, dense clouds keeping their own light near the sun and
@@ -104,6 +107,12 @@ inline constexpr float kStarDensity = 0.96f;
 inline constexpr glm::vec3 kCumulusPositive{0.59f, 1.34f, 0.60f}, kCumulusNegative{0.54f, 1.40f, 0.56f};
 inline constexpr glm::vec3 kRainPositive{0.12f, 1.02f, 0.10f}, kRainNegative{0.12f, 1.44f, 0.10f};
 inline constexpr float kGeneratedCloudAmbient = 0.15f;
+// Under the older cloud terms, while the sun is low and by night a cloud passes on at least this share of the sky's
+// light about it times its opacity and ambient response (fs_fx_sky.sc fxCloudShade, CloudShade).
+inline constexpr float kCloudSkyShare = 0.4f;
+// The generated layers' detail below their texels (fs_fx_sky.sc fxCloudDetail): how far it moves a pixel's alpha about
+// its layer's cut, as a share of the cut's edge.
+inline constexpr float kGeneratedCloudDetail = 0.6f;
 
 // The haze band's colour by azimuth: kHazeAzimuths colours round the horizon from +x towards +z (fs_fx_sky.sc).
 inline constexpr int kHazeAzimuths = 8;

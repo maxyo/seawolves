@@ -4,6 +4,7 @@
 
 #include "storm/environment/state.hpp"
 
+#include <array>
 #include <optional>
 #include <string_view>
 
@@ -38,6 +39,14 @@ struct LegacyInputs
     float wind_angle = 0.0f, wind_speed = 0.0f;
 };
 State EvaluateLegacy(const LegacyInputs &in);
+
+// The layers' turn (degrees per second: upper, base, rain) of a game whose data gives no rotation speeds, by its wind
+// (the scripts' units, about metres per second): the base layer turns kWindCloudSpin a second per unit of wind, so
+// that its clouds to the right of the wind (looking downwind) go with it; the upper layer half as fast the other way
+// (another wind aloft); the rain clouds with the base layer, half again as fast. A turn about the vertical moves the
+// clouds along the wind on one side only, whatever way it blows: the wind's direction fixes the senses by that rule.
+inline constexpr float kWindCloudSpin = 0.02f;
+std::array<float, 3> WindCloudSpin(float wind_speed);
 
 // The wetness of a game whose weather has no rows of hours: at least the rain's strength while it rains, drying as
 // WetnessAfter over the game's hours that passed (a skip of hours dries too), so a rain that thins out leaves the

@@ -279,7 +279,15 @@ glm::vec4 CloudShade(const WeatherInput &w, const CloudLayers &layers, glm::vec3
                             edges * std::max(w.cloud_tint.w, 0.0f));
     if (game_terms && w.celestial_cycle)
         light *= CloudTopsTint(w, plus_axes, minus_axes, view);
-    return {light * std::max(w.cloud_look.x, 0.0f), opacity};
+    light *= std::max(w.cloud_look.x, 0.0f);
+    if (!game_terms)
+    {
+        const float twilight =
+            std::max(std::max(evening_share, 1.0f - glm::clamp(w.daylight, 0.0f, 1.0f)), LowLight(sun.y, 0.35f));
+        const float passed = 0.5f * opacity + 0.5f * std::min(ambient, opacity);
+        light = glm::max(light, sky * (passed * kCloudSkyShare * twilight));
+    }
+    return {light, opacity};
 }
 
 glm::vec3 SkyUnderRain(const WeatherInput &w, const CloudLayers &layers, glm::vec3 dir)
@@ -359,7 +367,7 @@ CloudMeans Shown(const CloudLayer &layer, float cover)
         return {};
     CloudMeans m = layer.means;
     if (layer.generated)
-        m.opacity *= cover;
+        m.opacity *= cover * layer.cover_share;
     return m;
 }
 

@@ -84,7 +84,10 @@ the sky entity's folders; `EvaluateLegacy` makes the same state of them:
   blends. The rain's drops add rain clouds (a full rain at 5000 drops); the sun's shadows fade as the rain clouds
   close. The clouds look and are lit by Caribbean Legend's own periods (`EngineCloudPeriods`) at its
   own transition hours, shown whole (the folders' cover is what showed); their fill is the scripts' ambient in its
-  units (a clear noon's is 1).
+  units (a clear noon's is 1). The wind turns the layers (`WindCloudSpin`, `kWindCloudSpin` degrees a second per
+  metre a second of wind): the base layer's clouds on the right of the wind go with it, the upper layer turns half as
+  fast the other way, the rain layer one and a half times as fast as the base. A turn about the eye has no direction
+  of its own, so the wind's angle does not enter.
 - **Wetness.** The scripts give only the rain's drops now, not a day of hours: `LegacyWetness` keeps the wetness at
   least the rain's strength while it rains and dries it as `WetnessAfter` over the game's hours that pass (WEATHER
   keeps one across the places, which the scripts make it anew for).

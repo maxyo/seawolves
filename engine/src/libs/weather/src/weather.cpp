@@ -8,6 +8,9 @@
 #include "sun_glow.h"
 #include "math_inlines.h"
 #include "storm/render/effects.hpp"
+#include "v_data.h"
+
+#include <spdlog/spdlog.h>
 
 #include <algorithm>
 #include <cmath>
@@ -57,6 +60,26 @@ bool WEATHER::Init()
     return true;
 }
 
+namespace
+{
+// The seed of the cloud layers the sky makes for a game without its own (fx::CloudLayers::seed): the game's date
+// (Environment.date), so one day keeps its sky in every place and a loaded save shows the sky it was saved under.
+uint32_t DateSeed()
+{
+    auto *environment = static_cast<VDATA *>(core.GetScriptVariable("Environment"));
+    ATTRIBUTES *root = environment ? environment->GetAClass() : nullptr;
+    ATTRIBUTES *date = root ? root->FindAClass(root, "date") : nullptr;
+    if (!date || !date->GetAttribute("year") || !date->GetAttribute("month") || !date->GetAttribute("day"))
+    {
+        spdlog::error("WEATHER: the scripts' Environment.date has no year, month and day: the generated clouds are "
+                      "the same every day");
+        return 0;
+    }
+    return (date->GetAttributeAsDword("year") * 12u + date->GetAttributeAsDword("month")) * 31u +
+           date->GetAttributeAsDword("day");
+}
+} // namespace
+
 void WEATHER::LoadClouds()
 {
     const storm::scene_data::TexturedClouds *clouds =
@@ -65,7 +88,7 @@ void WEATHER::LoadClouds()
             : nullptr;
     if (!clouds || std::ranges::all_of(clouds->layer_files, [](const auto &files) { return files.empty(); }))
     {
-        storm::render::SetSkyClouds({});
+        storm::render::SetSkyClouds({.seed = DateSeed()});
         return;
     }
     // The atmosphere lists the upper, base and rain layers' files; the sky takes base, upper, rain. Of several files

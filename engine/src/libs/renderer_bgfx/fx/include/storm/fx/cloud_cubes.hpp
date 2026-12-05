@@ -1,5 +1,5 @@
 // Cloud layers for a game that ships no cloud textures, made at load in the textured layers' form (renderer_bgfx/fx
-// README, "Sky"): opacity and the response to light from the six axes, drawn by the same path.
+// README, "Clouds"): opacity and the response to light from the six axes, drawn by the same path.
 #pragma once
 
 #include <array>
@@ -24,29 +24,41 @@ struct CloudCube
 uint8_t EncodeResponse(float response);
 float DecodeResponse(uint8_t channel);
 
-// The cover a threshold on the fair-weather layer's alpha leaves: `threshold[i]` keeps the share i / kCoverSteps of
-// the sky above the horizon (by solid angle) at or above it.
 inline constexpr int kCoverSteps = 16;
-// The opacity rises from 0 to 1 over this much of the alpha about the threshold.
-inline constexpr float kCloudEdgeWidth = 0.08f;
 
-struct GeneratedClouds
+// The cut a generated layer is shown by: `threshold[i]` keeps the share i / kCoverSteps of the sky above the horizon
+// (by solid angle) at or above it; the opacity rises from 0 to 1 over `edge` of the alpha about the threshold.
+struct CoverCut
 {
-    CloudCube base, rain;
     std::array<float, kCoverSteps + 1> threshold{};
-    // The base layer's opacity at alpha `a` is clamp((a - from) * scale, 0, 1) for this cover (0..1).
+    float edge = 1.0f;
+    // The opacity at alpha `a` is clamp((a - from) * scale, 0, 1).
     struct Remap
     {
         float from = 0.0f, scale = 1.0f;
     };
+    // For the cover 0..1.
     Remap ForCover(float cover) const;
 };
 
-inline constexpr int kBaseCloudSize = 256, kRainCloudSize = 128;
-// The layers' base (metres); the height of the highest cumulus top over it; the rain deck's depth.
-inline constexpr float kCloudBase = 1500.0f, kCloudDepth = 2200.0f, kRainDepth = 2000.0f;
+struct GeneratedClouds
+{
+    CloudCube base, upper, rain;
+    CoverCut base_cut, upper_cut;
+};
 
-// The rain layer, and the base layer when `base` (a game's own base layer needs none).
-GeneratedClouds GenerateClouds(bool base);
+// Face sizes: 512 texels over 90 degrees make a texel of the cumulus 0.18 degrees, about 5.6 pixels of a 2400-pixel
+// width over a 75-degree view (the sky adds detail at the cut between them); the thinner upper layer and the rain deck
+// are softer.
+inline constexpr int kBaseCloudSize = 512, kUpperCloudSize = 256, kRainCloudSize = 128;
+// The layers' base (metres); the height of the highest cumulus top over it; the rain deck's depth; the upper layer's
+// height (altocumulus of the middle troposphere).
+inline constexpr float kCloudBase = 1500.0f, kCloudDepth = 2200.0f, kRainDepth = 2000.0f, kUpperBase = 5500.0f;
+// The upper layer covers this share of the weather's cover: a sheet over and between the cumulus, not a second deck.
+inline constexpr float kUpperCoverShare = 0.5f;
+
+// The rain layer, and when `base` the base and upper layers of a game without its own, their pattern drawn by `seed`
+// (one sky a seed; the rain deck is the same for every seed).
+GeneratedClouds GenerateClouds(bool base, uint32_t seed);
 
 } // namespace storm::fx

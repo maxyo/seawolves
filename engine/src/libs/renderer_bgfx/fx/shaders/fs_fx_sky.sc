@@ -29,9 +29,11 @@ SAMPLERCUBE(s_fxCloudRainB, 8);
 // [8] fog: x where it begins, y how far the sky stands (0: no fog over the sky), z the eye's height
 // [9] rgb the fog's colour
 // [10] xy cos and sin of the camera's yaw (the sun's sprite turns with it), z 1: Caribbean Legend 2.0's cloud terms
-//      (sky_model.hpp GameCloudTerms)
+//      (sky_model.hpp GameCloudTerms), w the share of the twilight sky's light the older terms keep on a cloud
+//      (fx::kCloudSkyShare; 0 under the game's terms)
 // [11] xyz the upper, base and rain layers' opacity: where their alpha passes this, w the rain clouds' cover
-// [12] xyz times this (a game's layers 0 and 1: the alpha itself)
+// [12] xyz times this (a game's layers 0 and 1: the alpha itself), w the generated layers' detail
+//      (fx::kGeneratedCloudDetail; 0 for a game's layers)
 // [13] the clouds' look: x their radiance multiplier, y how much of the textured base and upper layers shows, z the
 //      thin edges' light multiplier, w the share of dawn and sunset in the hour
 // [14] transmission: x the sun's strength, y the moon's, z the sun's radius, w the moon's (degrees)
@@ -412,7 +414,13 @@ vec4 fxCloudShade(vec3 plusAxes, vec3 minusAxes, float opacity, float ambient, v
                               edges * max(u_fxSky[18].w, 0.0));
     if (u_fxSky[10].z > 0.0 && u_fxSky[3].w > 0.5)
         light *= fxCloudTopsTint(plusAxes, minusAxes, view, eveningShare);
-    return vec4(light * max(u_fxSky[13].x, 0.0), opacity);
+    light *= max(u_fxSky[13].x, 0.0);
+    // Under the older terms, while the sun is low (as the sky's low-sun glow, fxLowSunGlow) and by night a cloud passes
+    // on at least a share of the sky's light about it, by its opacity and, for half of it, its ambient response:
+    // against an evening sky it takes the sky's colour, darker where it is dense, never a black cut-out.
+    float twilight = max(max(eveningShare, 1.0 - clamp(u_fxSky[0].w, 0.0, 1.0)), fxLowLight(sun.y, 0.35));
+    float passed = 0.5 * opacity + 0.5 * min(ambient, opacity);
+    return vec4(max(light, sky * (passed * u_fxSky[10].w * twilight)), opacity);
 }
 
 // A direction turned about the vertical by a layer's turn (cosine, sine).
@@ -449,19 +457,32 @@ float fxRainReveal(vec3 dir, float cover)
     return smoothstep(threshold - feather, threshold + feather, n);
 }
 
+// The generated layers' detail below their texels (fx::kGeneratedCloudDetail): two octaves of value noise over the
+// layer's direction in cells of about 0.5 and 0.23 degrees (a texel of the 512-texel faces is 0.18), -0.5..0.5.
+float fxCloudDetail(vec3 local)
+{
+    vec3 p = local * 115.0;
+    return fxValueNoise(p) * 0.65 + fxValueNoise(p * 2.13 + vec3(5.2, -3.1, 7.7)) * 0.35 - 0.5;
+}
+
 // A layer of premultiplied light `front` (a its opacity) in front of `behind`.
 vec3 fxInFront(vec4 front, vec3 behind)
 {
     return behind * (1.0 - front.a) + front.rgb;
 }
 
-// One layer along `dir` (its uniform `layer`, the cubes A and B sampled at the turned direction, its alpha's cut
-// `from` and `scale`). The responses carry the alpha: they follow the opacity the cut leaves.
-vec4 fxShadeLayer(vec4 a, vec4 b, vec4 layer, float from, float scale, vec3 dir, vec3 sky)
+// One layer along `dir` (its uniform `layer`, the cubes A and B sampled at the turned direction `local`, its alpha's
+// cut `from` and `scale`, the detail at the cut). The responses carry the alpha: they follow the opacity the cut leaves.
+vec4 fxShadeLayer(vec4 a, vec4 b, vec4 layer, float from, float scale, float detail, vec3 local, vec3 dir, vec3 sky)
 {
     vec3 l = fxTurnLayer(u_fxSky[0].xyz, layer.xy);
     vec3 m = fxTurnLayer(u_fxSky[1].xyz, layer.xy);
-    float opacity = clamp((a.a - from) * scale, 0.0, 1.0);
+    float cut = (a.a - from) * scale;
+    // Within reach of the cut the detail moves the alpha by up to half `detail` of the cut's edge either way: the
+    // edges no longer follow the texels.
+    if (detail > 0.0 && abs(cut - 0.5) < 0.5 + 0.5 * detail)
+        cut += detail * fxCloudDetail(local);
+    float opacity = clamp(cut, 0.0, 1.0);
     float k = layer.z * opacity / max(a.a, 1.0 / 255.0);
     vec3 plus = a.rgb * k;
     vec3 minus = b.rgb * k;
@@ -481,7 +502,7 @@ vec3 fxClouds(vec3 behind, vec3 sky, vec3 dir)
         vec3 local = fxTurnLayer(dir, rainLayer.xy);
         float reveal = u_fxSky[10].z > 0.0 ? cover : fxRainReveal(local, cover);
         rain = fxShadeLayer(textureCubeLod(s_fxCloudRainA, local, 0.0), textureCubeLod(s_fxCloudRainB, local, 0.0),
-                            rainLayer, u_fxSky[11].z, u_fxSky[12].z, dir, sky) * reveal;
+                            rainLayer, u_fxSky[11].z, u_fxSky[12].z, 0.0, local, dir, sky) * reveal;
         if (rain.a >= 1.0)
             return rain.rgb;
     }
@@ -495,14 +516,14 @@ vec3 fxClouds(vec3 behind, vec3 sky, vec3 dir)
         if (baseLayer.z > 0.0)
             under = fxShadeLayer(textureCubeLod(s_fxCloudBaseA, local, 0.0),
                                  textureCubeLod(s_fxCloudBaseB, local, 0.0), baseLayer, u_fxSky[11].y,
-                                 u_fxSky[12].y, dir, sky);
+                                 u_fxSky[12].y, u_fxSky[12].w, local, dir, sky);
         vec4 upperLayer = u_fxSky[20];
         if (under.a < 1.0 && upperLayer.z > 0.0)
         {
             local = fxTurnLayer(dir, upperLayer.xy);
             composed = fxInFront(fxShadeLayer(textureCubeLod(s_fxCloudUpperA, local, 0.0),
                                             textureCubeLod(s_fxCloudUpperB, local, 0.0), upperLayer, u_fxSky[11].x,
-                                            u_fxSky[12].x, dir, sky),
+                                            u_fxSky[12].x, u_fxSky[12].w, local, dir, sky),
                                composed);
         }
         composed = mix(behind, fxInFront(under, composed), shown);

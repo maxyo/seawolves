@@ -152,34 +152,43 @@ CloudLayers Sky::Layers() const
 
 void Sky::EnsureGenerated()
 {
-    // The base layer for a game without its own; the rain layer for one without its own rain layer.
-    const bool base = !Textured() && !bgfx::isValid(generated_cubes_[0]);
-    const bool rain = (!Textured() || !Drawn(clouds_.rain)) && !bgfx::isValid(generated_cubes_[2]);
+    // The base and upper layers for a game without its own, by its seed; the rain layer for one without its own.
+    const bool base = !Textured() && (!bgfx::isValid(generated_cubes_[0]) || generated_.seed != clouds_.seed);
+    const bool rain = (!Textured() || !Drawn(clouds_.rain)) && !bgfx::isValid(generated_cubes_[4]);
     if (!base && !rain)
         return;
     const auto started = std::chrono::steady_clock::now();
-    const GeneratedClouds made = GenerateClouds(base);
+    const GeneratedClouds made = GenerateClouds(base, clouds_.seed);
+    // A layer's cubes at `first` of generated_cubes_.
+    const auto keep = [&](const CloudCube &cube, size_t first, glm::vec3 positive, glm::vec3 negative,
+                          CloudLayer &layer) {
+        Destroy(generated_cubes_[first]);
+        Destroy(generated_cubes_[first + 1]);
+        generated_cubes_[first] = Cube(cube.a, cube.size);
+        generated_cubes_[first + 1] = Cube(cube.b, cube.size);
+        layer = {generated_cubes_[first].idx, generated_cubes_[first + 1].idx, cube.radiance_scale, 0.0f, false};
+        layer.means = GeneratedMeans(positive, negative);
+        layer.generated = true;
+    };
     if (base)
     {
-        generated_cover_.threshold = made.threshold;
-        generated_cubes_[0] = Cube(made.base.a, made.base.size);
-        generated_cubes_[1] = Cube(made.base.b, made.base.size);
-        generated_.base = {generated_cubes_[0].idx, generated_cubes_[1].idx, made.base.radiance_scale, 0.0f, false};
-        generated_.base.means = GeneratedMeans(kCumulusPositive, kCumulusNegative);
-        generated_.base.generated = true;
+        keep(made.base, 0, kCumulusPositive, kCumulusNegative, generated_.base);
+        keep(made.upper, 2, kCumulusPositive, kCumulusNegative, generated_.upper);
+        generated_.upper.cover_share = kUpperCoverShare;
+        base_cut_ = made.base_cut;
+        upper_cut_ = made.upper_cut;
+        generated_.seed = clouds_.seed;
     }
     if (rain)
-    {
-        generated_cubes_[2] = Cube(made.rain.a, made.rain.size);
-        generated_cubes_[3] = Cube(made.rain.b, made.rain.size);
-        generated_.rain = {generated_cubes_[2].idx, generated_cubes_[3].idx, made.rain.radiance_scale, 0.0f, false};
-        generated_.rain.means = GeneratedMeans(kRainPositive, kRainNegative);
-        generated_.rain.generated = true;
-    }
+        keep(made.rain, 4, kRainPositive, kRainNegative, generated_.rain);
     generated_.ambient_strength = kGeneratedCloudAmbient;
-    render::Log().info("fx: sky clouds made in {:.0f} ms ({})",
-                       std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count(),
-                       base ? "base and rain layers" : "the rain layer: the game's clouds have none");
+    state_valid_ = false;
+    const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count();
+    if (base)
+        render::Log().info("fx: sky clouds made in {:.0f} ms (base and upper layers of seed {}{})", ms, clouds_.seed,
+                           rain ? ", rain layer" : "");
+    else
+        render::Log().info("fx: sky clouds made in {:.0f} ms (the rain layer: the game's clouds have none)", ms);
 }
 
 void Sky::EnsureResources()
@@ -207,9 +216,12 @@ void Sky::Draw(bgfx::ViewId view, const std::array<glm::vec3, 3> &corners, bool 
     if (!bgfx::isValid(program_))
         return;
     const CloudLayers clouds = Layers();
-    // A game's layers show as their alpha says; the generated base layer's alpha is cut at its cover's threshold.
-    const GeneratedClouds::Remap base =
-        Textured() ? GeneratedClouds::Remap{} : generated_cover_.ForCover(weather_.clouds);
+    // A game's layers show as their alpha says; the generated base and upper layers' alpha is cut at their cover's
+    // threshold, broken up below their texels by the detail (fs_fx_sky.sc fxCloudDetail).
+    const CoverCut::Remap base = Textured() ? CoverCut::Remap{} : base_cut_.ForCover(weather_.clouds);
+    const CoverCut::Remap upper =
+        Textured() ? CoverCut::Remap{} : upper_cut_.ForCover(weather_.clouds * generated_.upper.cover_share);
+    const float detail = Textured() ? 0.0f : kGeneratedCloudDetail;
     const WeatherInput &w = weather_;
     const bool sun_disc = bgfx::isValid(sun_disc_), moon_disc = bgfx::isValid(moon_disc_);
     // The camera's yaw from the direction through the view's centre (half way between two opposite corners' rays).
@@ -226,9 +238,10 @@ void Sky::Draw(bgfx::ViewId view, const std::array<glm::vec3, 3> &corners, bool 
         {w.fog_density, w.fog_base, w.fog_layer > 0.0f ? 1.0f / w.fog_layer : 0.0f, w.fog_max},
         {w.fog_start, w.fog_end, camera_height_, 0.0f},
         {w.fog_color, 0.0f},
-        {std::cos(yaw), std::sin(yaw), GameCloudTerms(w, clouds) ? 1.0f : 0.0f, 0.0f},
-        {0.0f, base.from, 0.0f, w.rain_clouds},
-        {1.0f, base.scale, 1.0f, 0.0f},
+        {std::cos(yaw), std::sin(yaw), GameCloudTerms(w, clouds) ? 1.0f : 0.0f,
+         GameCloudTerms(w, clouds) ? 0.0f : kCloudSkyShare},
+        {upper.from, base.from, 0.0f, w.rain_clouds},
+        {upper.scale, base.scale, 1.0f, detail},
         w.cloud_look,
         w.cloud_transmission,
         w.cloud_sunset,

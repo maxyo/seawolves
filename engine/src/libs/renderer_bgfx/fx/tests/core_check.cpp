@@ -488,7 +488,7 @@ void CheckSky()
     // The generated layers (cloud_cubes.hpp): the cut leaves the share of the sky above the horizon the cover asks
     // for; the clouds have a lit and a shadowed side and are not of one tone; the rain deck is opaque above the
     // horizon and empty below.
-    const GeneratedClouds clouds = GenerateClouds(true);
+    const GeneratedClouds clouds = GenerateClouds(true, 0);
     const auto direction = [](int face, int x, int y, int size) {
         const float u = 2.0f * (float(x) + 0.5f) / float(size) - 1.0f,
                     v = 2.0f * (float(y) + 0.5f) / float(size) - 1.0f;
@@ -496,11 +496,10 @@ void CheckSky()
                                             glm::vec3(u, -1.0f, -v), glm::vec3(u, -v, 1.0f),  glm::vec3(-u, -v, -1.0f)};
         return d[size_t(face)];
     };
-    const int n = clouds.base.size;
-    for (const float cover : {0.25f, 0.5f, 0.75f})
-    {
-        const GeneratedClouds::Remap cut = clouds.ForCover(cover);
-        double covered = 0.0, total = 0.0;
+    // The share of the sky above the horizon (by solid angle) where `cube`'s alpha passes the middle of `cut`.
+    const auto covered = [&](const CloudCube &cube, CoverCut::Remap cut) {
+        const int n = cube.size;
+        double inside = 0.0, total = 0.0;
         for (int face = 0; face < 6; ++face)
             for (int y = 0; y < n; ++y)
                 for (int x = 0; x < n; ++x)
@@ -509,14 +508,36 @@ void CheckSky()
                     if (d.y <= 0.0f)
                         continue;
                     const double weight = 1.0 / std::pow(double(glm::dot(d, d)), 1.5);
-                    const float alpha = float(clouds.base.a[((size_t(face) * n + y) * n + x) * 4 + 3]) / 255.0f;
-                    covered += (alpha - cut.from) * cut.scale > 0.5f ? weight : 0.0;
+                    const float alpha = float(cube.a[((size_t(face) * n + y) * n + x) * 4 + 3]) / 255.0f;
+                    inside += (alpha - cut.from) * cut.scale > 0.5f ? weight : 0.0;
                     total += weight;
                 }
-        CHECK(std::abs(covered / total - cover) < 0.03);
+        return inside / total;
+    };
+    for (const float cover : {0.25f, 0.5f, 0.75f})
+    {
+        CHECK(std::abs(covered(clouds.base, clouds.base_cut.ForCover(cover)) - cover) < 0.03);
+        CHECK(std::abs(covered(clouds.upper, clouds.upper_cut.ForCover(cover)) - cover) < 0.03);
+    }
+    // Another seed draws another sky (the alpha of most texels above the horizon differs), the same rain deck.
+    {
+        const GeneratedClouds other = GenerateClouds(true, 1);
+        size_t differ = 0, above = 0;
+        const int n = clouds.base.size;
+        for (int face = 0; face < 6; ++face)
+            for (int y = 0; y < n; ++y)
+                for (int x = 0; x < n; ++x)
+                    if (direction(face, x, y, n).y > 0.2f)
+                    {
+                        const size_t at = ((size_t(face) * n + y) * n + x) * 4 + 3;
+                        differ += std::abs(int(clouds.base.a[at]) - int(other.base.a[at])) > 25;
+                        ++above;
+                    }
+        CHECK(double(differ) / double(above) > 0.5);
+        CHECK(other.rain.a == clouds.rain.a);
     }
     // Over the clouds half the cover keeps.
-    const GeneratedClouds::Remap half = clouds.ForCover(0.5f);
+    const CoverCut::Remap half = clouds.base_cut.ForCover(0.5f);
     double sides = 0.0, sum = 0.0, top = 0.0, top2 = 0.0;
     int opaque = 0;
     for (size_t i = 0; i < clouds.base.a.size(); i += 4)
@@ -544,6 +565,28 @@ void CheckSky()
                 deck = deck && (up > 0.0f ? alpha == 255 : alpha == 0);
             }
     CHECK(deck);
+
+    // Under the older terms a dense cloud in the shadow of a low sun keeps a share of the evening sky about it (not a
+    // black cut-out); under a high sun, and under a game's own terms, it does not.
+    {
+        WeatherInput low{};
+        low.sun_dir = {1.0f, 0.0f, 0.0f};
+        low.daylight = 1.0f;
+        const glm::vec3 evening_sky{0.8f, 0.35f, 0.15f}, view{-1.0f, 0.1f, 0.0f};
+        const auto shade = [&](const WeatherInput &w, const CloudLayers &layers) {
+            return glm::vec3(CloudShade(w, layers, glm::vec3(0.0f), glm::vec3(0.0f), 1.0f, 0.0f, view, evening_sky));
+        };
+        const CloudLayers generated{.ambient_strength = kGeneratedCloudAmbient};
+        CHECK(Near(shade(low, generated).r, 0.5f * kCloudSkyShare * evening_sky.r, 1e-4f));
+        WeatherInput noon = low;
+        noon.sun_dir = {0.0f, 1.0f, 0.0f};
+        CHECK(shade(noon, generated).r < 1e-4f);
+        CloudLayers files = generated;
+        files.from_files = true;
+        WeatherInput lit = low;
+        lit.sky_fill = glm::vec3(1.0f);
+        CHECK(shade(lit, files).r < 1e-4f);
+    }
 
     // A game's cloud files under its celestial cycle: by a low sun the part facing up warms on the sun's side and the
     // sheltered part cools; at night under a bright moon in view the part facing up is paler; by day nothing changes.

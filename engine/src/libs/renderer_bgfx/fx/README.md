@@ -147,13 +147,16 @@ its sky's newer terms: the fill weakened by the square root of the luminance of 
 clouds keeping their own light near the sun and the moon, the rain layer fading in evenly, and under its celestial
 cycle the tops' tint (`fxCloudTopsTint`): the part of a cloud facing up (its upward response over both vertical ones)
 warm on the side of a low sun and pale where a bright moon stands in view, the sheltered part cool; generated clouds
-keep the older ones.
+keep the older ones. Under the older terms a cloud low in the light (twilight, night, a sun below 0.35 of its height)
+takes at least `kCloudSkyShare` of the sky behind it, by its opacity and its ambient response, so the sun's colour
+seen through the sky edges it and it never shows as a black cut-out on a bright evening sky.
 
 Three layers of two cubes each draw them: the rain layer, shown by its cover (faded in, or revealed through three
 octaves of value noise for the older terms) and opaque where full (it replaces the sky), the base layer over the upper one, both shown by the hour's opacity. The cubes are sRGB textures (the
 responses sRGB-encoded, the alphas linear).
 Each layer turns about the vertical at its own speed and shows where its alpha passes a cut (`u_fxSky[11..12]`; a
-game's layers show their alpha as it is).
+game's layers show their alpha as it is). Generated layers add two octaves of value noise to the cut near it
+(`fxCloudDetail`, `kGeneratedCloudDetail`): the edges keep a finer grain than the cube's texels.
 
 - A game whose atmosphere lists baked cloud files (`render::SetSkyCloudFiles`, Caribbean Legend 2.0's `.bmsky` in
   `atmosphere.json` `textured_clouds.layers`: the first file of each layer) draws those (`cloud_file.cpp`). A file is
@@ -164,19 +167,25 @@ game's layers show their alpha as it is).
   map of a cube per sun direction of the bake, which is not read. The level of at most 512² is decoded into the two
   RGBA8 cubes of the textured layers (12.6 MB a layer; 48 ms for a 1024² file, 170 ms for a 2048² one on a desktop
   CPU). A rain layer that lists no file is generated (below, the rain deck alone, 25 ms).
-- For a game without them the sky makes a base and a rain layer at load (`GenerateClouds`, `cloud_cubes.cpp`; about
-  1 s on four threads of a desktop CPU; 256² and 128² RGBA8 faces, 3.9 MB, and 1.9 MB of noise while it
-  works). The base layer is Schneider's cumulus ("The Real-time Volumetric Cloudscapes of Horizon Zero Dawn",
-  SIGGRAPH 2015) baked instead of marched per frame: a tileable Perlin-Worley shape (64³ over 6 km), times a large
-  untiled modulation that groups the clouds and keeps the tiles from lining up at the horizon, times a height profile
-  over 1500..3700 m (a sharp rise at the base, a fall towards the top), eroded by one Worley octave (32³ over 1.6 km).
-  The volumes are box-filtered to the texel's footprint. A texel's alpha is the largest density along its view ray
-  (the pixel is cloud at any cover where the cut is below it, so the cut keeps flat bases and rounded tops that rise
-  the denser the shape; low clouds stand up from the horizon, seen from the side); the cut is the alpha the cover's
-  share of the sky passes (`GeneratedClouds::ForCover`). Its responses are Beer's law along the six axes (8 steps of
-  90 m) from where the eye meets the cloud of half the cover, the density above that cut being the extinction, and
-  are scaled so their means are Caribbean Legend's cumulus cube's (rain deck: its rain cube's); sRGB-encoded, the
-  alpha linear. The rain layer is an opaque deck whose base sinks where it is denser.
+- For a game without them the sky makes a base, an upper and a rain layer at load (`GenerateClouds`,
+  `cloud_cubes.cpp`; 0.8 s on all cores of a desktop CPU, 46 MB at its peak; 512², 256² and 128² RGBA8 faces,
+  16.5 MB, and 1.3 MB of noise kept for the next load). The base and upper layers' pattern is drawn by a seed
+  (`CloudLayers::seed`: WEATHER gives the game's date, so each day has its sky and a loaded save the same one; a new
+  seed makes them again at the next load): the turn and shifts of the volumes and the planes. The base layer is
+  Schneider's cumulus ("The Real-time Volumetric Cloudscapes of Horizon Zero Dawn", SIGGRAPH 2015) baked instead of
+  marched per frame: a tileable Perlin-Worley shape (64³ over 6 km), turned and shifted by the seed and moved by a
+  large warp (900 m over 11 km) so its tiles do not repeat, times a large untiled modulation that groups the clouds,
+  times a height profile over 1500..3700 m (a sharp rise at the base, a fall towards the top), eroded by one Worley
+  octave (32³ over 1.6 km). The volumes are box-filtered to the texel's footprint. A texel's alpha is the largest
+  density along its view ray (the pixel is cloud at any cover where the cut is below it, so the cut keeps flat bases
+  and rounded tops that rise the denser the shape; low clouds stand up from the horizon, seen from the side); the cut
+  is the alpha the cover's share of the sky passes (`CoverCut::ForCover`). Its responses are Beer's law along the six
+  axes (8 steps of 90 m) from where the eye meets the cloud of half the cover, the density above that cut being the
+  extinction, worked out on the half-size cube and taken bilinearly. The upper layer is a thin altocumulus sheet at
+  5500 m (cells of 1.4 km in groups of 20 km) covering `kUpperCoverShare` of the weather's cover, lit through its
+  thickness. Responses are scaled so their means are Caribbean Legend's cumulus cube's (rain deck: its rain cube's);
+  sRGB-encoded, the alpha linear. The rain layer is an opaque deck whose base sinks where it is denser, the same for
+  every seed.
 
 A fog with a height layer of its own reaches the draws at the eye's density and the aerial fog lays it out with height
 (`ComputeAerialFogHaze`).

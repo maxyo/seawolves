@@ -55,6 +55,9 @@
 - Caribbean Legend: люстра в церквях Сантьяго и Сан-Хуана светит свечами.
 - Caribbean Legend: тени от солнца плавно ползут вслед за солнцем, а не перескакивают раз в несколько секунд. Новая
   настройка «Тени от солнца каждый кадр» (на всех платформах, выключена) рисует их каждый кадр за счёт видеокарты.
+- «Каждому своё»: облака стали чётче и не повторяются, небо меняется день ото дня и с погодой (тот же день в
+  сохранении — то же небо), над кучевыми облаками идёт второй, высокий слой, и слои с ветром плывут в разные стороны;
+  на закате и ночью облака подсвечены небом и луной, а не чернеют на фоне зари.
 
 **English**
 
@@ -109,6 +112,10 @@
 - Caribbean Legend: the chandelier in the churches of Santiago and San Juan sheds its candles' light.
 - Caribbean Legend: the sun's shadows creep after the sun instead of jumping every few seconds. A new setting, «Sun
   shadows every frame» (every platform, off), draws them in every frame at a GPU cost.
+- To Each His Own: the clouds are sharper and do not repeat, the sky changes from day to day and with the weather
+  (the same day of a save, the same sky), a second, high layer lies over the cumulus, and the layers drift different
+  ways with the wind; at dusk and by night the sky and the moon light the clouds instead of leaving them black against
+  the afterglow.
 
 ## 1.0.0-alpha.2 — 2026-12-01
 
