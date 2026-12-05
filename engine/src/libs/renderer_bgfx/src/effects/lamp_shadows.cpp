@@ -94,6 +94,7 @@ uint32_t pair_check_fs()
 
 void LampShadows::configure(const fx::Settings &settings, fx::LampDepth depth)
 {
+    prepared_ = active_ = false; // as SunShadows::configure: a preparation under the old settings is void
     int slots = std::clamp<int>(settings.lamp_shadows, 0, fx::kMaxShadowLamps);
     const int face = 256;
     // One row of six faces per slot.

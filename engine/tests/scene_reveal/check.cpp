@@ -362,6 +362,22 @@ TEST_CASE("a location has no budget: it is held while it prepares or failed")
     REQUIRE(l.frames_to_reveal() != 0);
 }
 
+TEST_CASE("a failure seen only by a frame's sample is named, and the load prepares again once it clears")
+{
+    Lines log;
+    Loading l("location/MainMenu");
+    REQUIRE(l.frame());
+    SceneSample failed;
+    failed.sun = ShadowState::Failed;
+    l.reveal.sample(l.now, failed, true, l.frame_id);
+    REQUIRE(l.reveal.state() == State::Failed);
+    REQUIRE(l.frame()); // the next frame's hold no longer sees it
+    REQUIRE(log.count(err, "location/MainMenu resource preparation failed") == 1);
+    REQUIRE(log.count(err, "sun shadows failed") == 1);
+    REQUIRE(l.reveal.state() == State::Preparing);
+    REQUIRE(l.frames_to_reveal() != 0);
+}
+
 TEST_CASE("only frames drawn into the target they began with and presented stable count")
 {
     Loading l("location/Pirates_town");

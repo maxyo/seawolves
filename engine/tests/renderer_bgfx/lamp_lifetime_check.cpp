@@ -8,8 +8,10 @@
 #include "storm/fx/cutout.hpp"
 #include "../../src/libs/location/src/light_components.hpp"
 
+#include <array>
 #include <cstdio>
 #include <memory>
+#include <vector>
 
 using namespace storm;
 
@@ -133,6 +135,50 @@ void component_shadows(shim::Device &device)
     lamps.shutdown();
 }
 
+// A preset switch lands at the Present, after the frame's draws prepared the shadows under the old settings: the
+// shadows of the new settings are pending until the next frame, not failed (a failure holds a load's reveal).
+void switch_after_prepare(shim::Device &device)
+{
+    effects::Casters casters;
+    effects::ShadowCasters volumes;
+    fx::Settings off, high;
+    high.shadows = fx::ShadowQuality::Soft;
+    high.lamp_shadows = 2;
+    high.lamp_moving = 0;
+
+    effects::SunShadows sun;
+    sun.configure(off);
+    sun.set_sun({0.3f, 0.8f, 0.2f}, true, 1.0f);
+    const std::array<float, 16> view{1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1};
+    sun.prepare(device, view, {}, casters, volumes);
+    sun.configure(high);
+    expect(sun.initial_state() == 1, "sun shadows switched on after the frame prepared are pending, not failed");
+    sun.end_frame();
+    sun.shutdown();
+
+    effects::LampShadows lamps;
+    const std::array<glm::vec3, 4> floor{{{-2, 0, -2}, {2, 0, -2}, {2, 0, 2}, {-2, 0, 2}}};
+    const std::array<uint32_t, 6> indices{{0, 1, 2, 0, 2, 3}};
+    render::EffectsLocationGeometry geometry;
+    geometry.positions = floor;
+    geometry.indices = indices;
+    lamps.set_geometry(geometry);
+    const std::vector<render::EffectsLampFlame> flames{{{0, 3, 0}, 0}};
+    lamps.set_lamps({fx::Lamp{{0, 3, 0}}}, flames);
+    const fx::LampView eye{.eye = {0.0f, 3.0f, 2.0f}};
+    lamps.configure(high, fx::LampDepth::D24); // a frame of the place under shadows first: its room is uploaded
+    lamps.prepare(device, eye, casters, volumes);
+    lamps.end_frame();
+    volumes.end_frame();
+    lamps.configure(off, fx::LampDepth::D24);
+    lamps.prepare(device, eye, casters, volumes);
+    lamps.configure(high, fx::LampDepth::D24);
+    expect(lamps.initial_state() == 1, "lamp shadows switched on after the frame prepared are pending, not failed");
+    lamps.end_frame();
+    volumes.end_frame();
+    lamps.shutdown();
+}
+
 } // namespace
 
 int main()
@@ -144,6 +190,7 @@ int main()
     auto *device = new shim::Device(nullptr, params);
     aggregate_transport(*device);
     component_shadows(*device);
+    switch_after_prepare(*device);
     {
         effects::LampShadows lamps;
         effects::Casters casters;

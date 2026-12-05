@@ -347,10 +347,6 @@ class SceneReveal
                                products_expired_ ? " (budget reached)" : "", products_last_.describe());
             granted_ = products_done_ = true;
         }
-        if (state_ == State::Failed && render::Once(failed_reported_))
-            render::Log().error("location readiness: {} resource preparation failed; overlay retained, no incomplete "
-                                "reveal: {}",
-                                scene_, detail_);
         if (state_ == State::Preparing && now - progress_at_ >= kSlowMs && render::Once(slow_reported_))
             render::Log().error("location readiness: slow preparation {} elapsed={} ms unchanged={} ms (loading screen "
                                 "kept, Cancel available): {}",
@@ -459,10 +455,18 @@ class SceneReveal
             return;
         if (failed_)
         {
+            // Said where it is seen: a later sample may no longer have it, and its detail names only that sample.
+            if (render::Once(failed_reported_))
+                render::Log().error("location readiness: {} resource preparation failed; overlay retained, no "
+                                    "incomplete reveal: {}",
+                                    scene_, detail_);
             state_ = State::Failed;
             full_frames_ = 0;
+            return;
         }
-        else if (holding_)
+        if (state_ == State::Failed)
+            state_ = State::Preparing; // the failure cleared
+        if (holding_)
             restart_frames();
     }
     // What is pending, for the log lines: a location starts with hundreds of textures in upload, the lines name the

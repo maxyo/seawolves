@@ -31,9 +31,12 @@ namespace storm::effects
 class SunShadows
 {
   public:
+    // A preset switch lands at the Present, after this frame prepared under the old settings: that preparation is
+    // void, and the new settings' shadows are pending until the next frame prepares them (not failed).
     void configure(const fx::Settings &settings)
     {
         settings_ = settings;
+        prepared_ = active_ = false;
     }
     bool enabled() const
     {
