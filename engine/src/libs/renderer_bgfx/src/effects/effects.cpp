@@ -615,9 +615,10 @@ bool Host::light_on_screen(const PostTargets &targets, glm::vec3 &in_view, float
 }
 
 // The shafts of the sun or the moon (fx README «Sun shafts»): the strength, length and falloff of the hour's period
-// (scene_data::LightShafts), faded as the light leaves the screen (fully off 0.1 of the picture past its edge, full
-// 0.02 inside) and as it nears the horizon. A low sun's shafts redden toward (1, 0.52, 0.22); the moon's are cold. None
-// without the hour's shafts or with the light behind the camera.
+// (scene_data::LightShafts) times the light's own luminance in the scene's units (its disc's light times the
+// exposure, the whole source at the picture's white or above), faded as the light leaves the screen (fully off 0.1 of
+// the picture past its edge, full 0.02 inside) and as it nears the horizon. A low sun's shafts redden toward (1, 0.52,
+// 0.22); the moon's are cold. None without the hour's shafts or with the light behind the camera.
 std::optional<fx::PostChain::Frame::Shafts> Host::shafts(const PostTargets &targets) const
 {
     const auto &p = targets.projection;
@@ -638,7 +639,9 @@ std::optional<fx::PostChain::Frame::Shafts> Host::shafts(const PostTargets &targ
         return glm::smoothstep(-0.1f, 0.02f, t) * glm::smoothstep(-0.1f, 0.02f, 1.0f - t);
     };
     const float height = glm::smoothstep(0.0f, 0.03f, d[1]);
-    g.intensity = env_.shaft_intensity * inside(u) * inside(v_top) * height;
+    const glm::vec3 &body = env_.light_is_sun ? env_.sun_light : env_.moon_light;
+    const float strength = std::min(glm::dot(body, fx::kLumaRec709) * env_.exposure, 1.0f);
+    g.intensity = env_.shaft_intensity * strength * inside(u) * inside(v_top) * height;
     if (g.intensity <= 0.0f)
         return std::nullopt;
     if (env_.light_is_sun)

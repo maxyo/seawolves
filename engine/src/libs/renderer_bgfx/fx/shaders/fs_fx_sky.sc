@@ -509,9 +509,11 @@ vec4 fxShadeLayer(vec4 a, vec4 b, vec4 layer, float from, float scale, float det
 }
 
 // The rain layer shown by its cover (opaque, it replaces the sky): faded in evenly with Caribbean Legend 2.0's cloud
-// terms, else revealed through noise; the base layer over the upper one, both shown by the hour's opacity.
-vec3 fxClouds(vec3 behind, vec3 sky, vec3 dir)
+// terms, else revealed through noise; the base layer over the upper one, both shown by the hour's opacity. `passed`:
+// the share of `behind` left in the result, what the clouds let through of the clear sky.
+vec3 fxClouds(vec3 behind, vec3 sky, vec3 dir, out float passed)
 {
+    passed = 1.0;
     vec4 rain = vec4_splat(0.0);
     vec4 rainLayer = u_fxSky[22];
     // The share of the generated layers' new cubes while they fade in over the old ones (1: the new alone).
@@ -533,7 +535,10 @@ vec3 fxClouds(vec3 behind, vec3 sky, vec3 dir)
         rain = fxShadeLayer(a, b, rainLayer, u_fxSky[11].z, u_fxSky[12].z, 0.0, 0.0, local, old, fade, dir, sky) *
                reveal;
         if (rain.a >= 1.0)
+        {
+            passed = 0.0;
             return rain.rgb;
+        }
     }
     vec3 composed = behind;
     float shown = clamp(u_fxSky[13].y, 0.0, 1.0);
@@ -557,6 +562,7 @@ vec3 fxClouds(vec3 behind, vec3 sky, vec3 dir)
                                  old, fade, dir, sky);
         }
         vec4 upperLayer = u_fxSky[20];
+        float upperA = 0.0;
         if (under.a < 1.0 && upperLayer.z > 0.0)
         {
             fade = u_fxSky[34].w;
@@ -569,12 +575,15 @@ vec3 fxClouds(vec3 behind, vec3 sky, vec3 dir)
                 a = mix(textureCubeLod(s_fxCloudOldUpperA, old, 0.0), a, fade);
                 b = mix(textureCubeLod(s_fxCloudOldUpperB, old, 0.0), b, fade);
             }
-            composed = fxInFront(fxShadeLayer(a, b, upperLayer, u_fxSky[11].x, u_fxSky[12].x, u_fxSky[12].w,
-                                            u_fxSky[10].w, local, old, fade, dir, sky),
-                               composed);
+            vec4 upper = fxShadeLayer(a, b, upperLayer, u_fxSky[11].x, u_fxSky[12].x, u_fxSky[12].w, u_fxSky[10].w,
+                                      local, old, fade, dir, sky);
+            upperA = upper.a;
+            composed = fxInFront(upper, composed);
         }
         composed = mix(behind, fxInFront(under, composed), shown);
+        passed = 1.0 - shown + shown * (1.0 - under.a) * (1.0 - upperA);
     }
+    passed *= 1.0 - rain.a;
     return fxInFront(rain, composed);
 }
 // ---- height fog over the sky ----
@@ -640,7 +649,8 @@ void main()
                exp(-0.5 * atmosphere.a) * 0.005 * moonUp * (1.0 - day);
     }
 
-    sky = fxClouds(sky, atmosphere.rgb, dir);
+    float passed;
+    sky = fxClouds(sky, atmosphere.rgb, dir, passed);
 
     // The haze band at the horizon, in the atmosphere's colour a little above it or in its own.
     vec4 haze = u_fxSky[6];
@@ -667,5 +677,7 @@ void main()
         sky = mix(sky, u_fxSky[9].rgb + u_fxSky[31].rgb, min(1.0 - exp(-depth), fog.w));
     }
 
-    gl_FragColor = vec4(fxEncode(fxCompressHdr(max(sky, vec3_splat(0.0)) * u_fxSky[1].w)), 1.0);
+    // Alpha: what the clouds let through here of the clear sky, its disc and its halo (the sun shafts' source,
+    // fs_fx_shaft_mask.sc).
+    gl_FragColor = vec4(fxEncode(fxCompressHdr(max(sky, vec3_splat(0.0)) * u_fxSky[1].w)), clamp(passed, 0.0, 1.0));
 }

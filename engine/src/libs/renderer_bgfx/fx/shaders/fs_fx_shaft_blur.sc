@@ -4,11 +4,11 @@ $input v_uv
 // started at a per-pixel offset (fxNoise) so that the steps do not band; the sum over the weights times the source's
 // intensity, faded in over the first near_fade metres of the scene's depth. Stored as the root of an eighth of the
 // light: the composite squares it back.
-// Only what the occluders make of the source is drawn: the same ray over the source's shape (fxIdealSource, a sky at
-// full light with nothing in front of it) times the share `c` of that the drawn sky gives is the even glow the sky's
-// own halo already holds, and what the ray gathers above it, over 1 - c, are the rays through the gaps between clouds;
-// an evenly lit source and a covered one draw no glow over the sky. Over palms, rigging and land in front of the sky the gathered light shows whole, by
-// the open share of the sky fs_fx_shaft_mask.sc found at the pixel (its g).
+// Only what the occluders make of the source is drawn: the same ray over the source's shape (fxIdealSource, a clear
+// sky with nothing in front of it) times the share `c` of that the clouds let through is an even glow, and what the
+// ray gathers above it, over 1 - c, are the rays through the gaps between clouds; a clear light and a covered one draw
+// no glow over the sky. Over palms, rigging and land in front of the sky the gathered light shows whole, by the open
+// share of the sky fs_fx_shaft_mask.sc found at the pixel (its g).
 #include "fx_common.sh"
 
 SAMPLER2D(s_fxScene, 0);      // fs_fx_shaft_mask.sc: r the source, g the open share of the sky
@@ -27,8 +27,8 @@ float fxIdealSource(vec2 uv)
     return exp(-2.0 * r2) * (1.0 - smoothstep(1.0, 4.0, r2));
 }
 
-// The share of the source's shape the sky gives: the mask over the shape at the light and on two rings of six taps 0.6
-// and 1.2 radii out.
+// The share of the source's shape the clouds let through: the mask over the shape at the light and on two rings of six
+// taps 0.6 and 1.2 radii out.
 float fxShownShare()
 {
     vec2 reach = vec2(u_fxShaftLight.w / u_fxShaftView.x, u_fxShaftLight.w / u_fxShaftView.y);
