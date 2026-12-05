@@ -838,7 +838,7 @@ void Lighting::classify_draw(DrawPrep &p)
         interior_.set_eye(eye);
         if (lamps_.enabled())
             p.lamp_on = lamps_.prepare(const_cast<shim::Device &>(device), CameraLampView(device, eye), casters_,
-                                         shadow_casters_);
+                                       shadow_casters_);
     }
     p.baked = !p.lit_state && p.lamp_on;
 }

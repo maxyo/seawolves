@@ -70,20 +70,20 @@ float LampScore(const Lamp &lamp, float reach, const LampView &view)
     float room = 1.0f;
     if (view.room)
         for (int k = 0; k < 3; ++k)
-            room *= std::clamp((std::min(lamp.position[k] + reach, view.hi[k]) -
-                                std::max(lamp.position[k] - reach, view.lo[k])) /
-                                   (2.0f * reach),
-                               0.0f, 1.0f);
+            room *= std::clamp(
+                (std::min(lamp.position[k] + reach, view.hi[k]) - std::max(lamp.position[k] - reach, view.lo[k])) /
+                    (2.0f * reach),
+                0.0f, 1.0f);
     if (room <= 0.0f)
         return 0.0f;
     // The share of its lit sphere inside the pyramid of the view, as the product of its four sides and the sight.
     const glm::vec3 to = lamp.position - view.eye;
     const float z = glm::dot(to, view.forward), x = glm::dot(to, view.right), y = glm::dot(to, view.up);
     const float side_x = std::sqrt(1.0f + view.tan_x * view.tan_x), side_y = std::sqrt(1.0f + view.tan_y * view.tan_y);
-    const float seen =
-        SlabShare((view.tan_x * z - x) / side_x, reach) * SlabShare((view.tan_x * z + x) / side_x, reach) *
-        SlabShare((view.tan_y * z - y) / side_y, reach) * SlabShare((view.tan_y * z + y) / side_y, reach) *
-        SlabShare(view.sight - z, reach);
+    const float seen = SlabShare((view.tan_x * z - x) / side_x, reach) *
+                       SlabShare((view.tan_x * z + x) / side_x, reach) *
+                       SlabShare((view.tan_y * z - y) / side_y, reach) *
+                       SlabShare((view.tan_y * z + y) / side_y, reach) * SlabShare(view.sight - z, reach);
     // Its light on a plane through it: the strongest channel of its colour (of each member's steady colour for a
     // merged fixture) times the integral of the gamma-space falloff over the disc of its reach.
     float strongest = 0.0f;
