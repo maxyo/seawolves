@@ -174,7 +174,7 @@ struct Settings
     float sharpness = 0.5f; // 0..1 RCAS strength, 1 = the reference's maximum
     bool sun_shafts = false;
     float sun_shafts_intensity = 0.35f;
-    bool dither = false;     // ±0.5/255 ordered noise on the sky and the final image: no banding
+    bool dither = false; // ±0.5/255 ordered noise on the sky and the final image: no banding
     // The generated clouds drift with the wind and are made anew (on one background thread, fx::Sky::FollowDrift)
     // once this share of their height from where they were made; 0: they stand still.
     float cloud_remake = 0.0f;

@@ -415,9 +415,9 @@ void Sky::Draw(bgfx::ViewId view, const std::array<glm::vec3, 3> &corners, bool 
     // there are none).
     for (size_t i = 0; i < old_cubes_.size(); ++i)
         bgfx::setTexture(uint8_t(kFirstOldCube + i), s_old_cubes_[i],
-                         !fading                         ? bgfx::TextureHandle{clouds.base.positive}
+                         !fading                        ? bgfx::TextureHandle{clouds.base.positive}
                          : bgfx::isValid(old_cubes_[i]) ? old_cubes_[i]
-                                                         : generated_cubes_[i],
+                                                        : generated_cubes_[i],
                          kClampLinear);
     SubmitScreenTriangle(view, program_, BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A | BGFX_STATE_DEPTH_TEST_LEQUAL,
                          flip_y, &corners);

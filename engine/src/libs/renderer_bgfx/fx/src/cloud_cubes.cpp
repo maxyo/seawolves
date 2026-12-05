@@ -656,8 +656,8 @@ template <typename Visit> void ViewRay(glm::vec3 v, float step_angle, float angl
 }
 
 // The alpha along `raw` on a cube of `n` texels a face: the largest density along its view ray, the volumes filtered
-// to a texel of `fine` texels a face, so a cut keeps the pixel where any cloud on the ray passes it (low clouds stand up
-// from the horizon, seen from the side).
+// to a texel of `fine` texels a face, so a cut keeps the pixel where any cloud on the ray passes it (low clouds stand
+// up from the horizon, seen from the side).
 float CumulusAlpha(const Cumulus &clouds, glm::vec3 raw, int n, int fine)
 {
     const glm::vec3 v = glm::normalize(raw);
