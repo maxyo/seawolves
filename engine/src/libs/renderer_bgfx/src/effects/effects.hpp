@@ -216,13 +216,18 @@ class Host
     // The sea's height around the camera last drawn (render::EffectsSeaHeight; sea_height.hpp), in this frame or the
     // one before (a location's draws before the sea read the previous frame's); none in other scenes.
     std::optional<render::EffectsSeaHeight> sea_height() const;
-    void set_camera_view(const glm::mat4 &view)
+    void set_camera_view(const glm::mat4 &view, const glm::vec3 &origin)
     {
         camera_view_ = view;
+        camera_origin_ = origin;
     }
     const glm::mat4 &camera_view() const
     {
         return camera_view_;
+    }
+    const glm::vec3 &camera_origin() const
+    {
+        return camera_origin_;
     }
     // The sea's soft edges and depth behind without a cut of the scene: what the scene draws before the sea (the
     // island, the town, the hulls) is drawn again, depth only, into a single-sample target of its own (Device::draw),
@@ -306,6 +311,7 @@ class Host
     // The direct light and the fog colour as the fixed-function pipeline's 0..1 gamma-encoded colours.
     glm::vec3 sun_display_{1.0f}, fog_display_{0.5f};
     glm::mat4 camera_view_{1.0f};     // render::SetEffectsCameraView
+    glm::vec3 camera_origin_{0.0f};   // render::SetEffectsCameraView
     render::EffectsWobble wobble_{};  // set by the renderer every frame (Render.SeaEffect)
     bool weather_this_frame_ = false; // an environment open to the sky since the last presented frame
     float sun_glare_ = 0.0f;          // SetEffectsSunGlare since the last presented frame

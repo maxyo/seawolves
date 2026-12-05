@@ -1418,7 +1418,8 @@ void Device::begin_draw(const LayoutInfo &layout)
         scene_drawn = true;
         scene_proj = s.proj;
         if (!scene_done)
-            effects::Host::instance().temporal().scene_camera(effects::Host::instance().camera_view(), s.proj);
+            effects::Host::instance().temporal().scene_camera(effects::Host::instance().camera_view(), s.proj,
+                                                              effects::Host::instance().camera_origin());
     }
 }
 
@@ -2296,12 +2297,10 @@ bgfx::ProgramHandle Device::velocity_program(const DrawCall &call, const LayoutI
         !(bits & BGFX_STATE_DEPTH_TEST_MASK) ||
         !(call.type == D3DPT_TRIANGLELIST || call.type == D3DPT_TRIANGLESTRIP || call.type == D3DPT_TRIANGLEFAN))
         return BGFX_INVALID_HANDLE;
-    // A still one keeps the camera's motion, which the camera's pass draws.
-    fx::RowMatrix world;
-    for (int i = 0; i < 16; ++i)
-        world[i] = s.world.m[i / 4][i % 4];
+    // A still one has no previous world (render::MotionHistory): it keeps the camera's motion, which the camera's pass
+    // draws.
     const uint32_t fs = velocity_partner(program.vs_id);
-    if (world == *temporal.previous_world() || !temporal.camera_view(s.view) || fs == UINT32_MAX)
+    if (!temporal.camera_view(s.view) || fs == UINT32_MAX)
         return BGFX_INVALID_HANDLE;
     return this->program(program.vs_id, fs);
 }

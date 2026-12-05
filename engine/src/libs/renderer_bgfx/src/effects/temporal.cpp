@@ -49,11 +49,12 @@ std::array<float, 2> Temporal::jitter(const shim::Device &device)
     return jitter_;
 }
 
-void Temporal::scene_camera(const glm::mat4 &camera, const D3DMATRIX &proj)
+void Temporal::scene_camera(const glm::mat4 &camera, const D3DMATRIX &proj, const glm::vec3 &origin)
 {
     for (int i = 0; i < 16; ++i)
         view_[i] = camera[i / 4][i % 4]; // glm's storage is D3D's row order
     proj_ = Row(proj);
+    origin_ = glm::dvec3(origin);
     camera_seen_ = true;
 }
 
@@ -109,11 +110,16 @@ void Temporal::set_copy_motion(const D3DMATRIX &world, const D3DMATRIX &view, co
                                const fx::RowMatrix &fix_jittered, const fx::RowMatrix &fix)
 {
     // The draw's camera of the previous frame is the scene's; without one (the first frame after a cut) the camera
-    // stood still.
+    // stood still. Its previous world is the game's absolute one: in the previous frame's device world it stood
+    // relative to that frame's origin.
     const fx::RowMatrix &before_view = previous_camera_ ? previous_view_ : view_;
     const fx::RowMatrix &before_proj = previous_camera_ ? previous_proj_ : proj_;
-    velocity_.SetMotion(fx::MotionMatrix(Row(world), Row(view), Row(proj), fix_jittered, *previous_world_, before_view,
-                                         before_proj, fix));
+    const glm::dvec3 &before_origin = previous_camera_ ? previous_origin_ : origin_;
+    fx::RowMatrix before_world = *previous_world_;
+    for (int i = 0; i < 3; ++i)
+        before_world[12 + i] -= before_origin[i];
+    velocity_.SetMotion(
+        fx::MotionMatrix(Row(world), Row(view), Row(proj), fix_jittered, before_world, before_view, before_proj, fix));
 }
 
 void Temporal::scene_complete(shim::Device &device)
@@ -128,8 +134,14 @@ void Temporal::scene_complete(shim::Device &device)
     const bool flip = context.flip_y(), homogeneous = context.caps()->homogeneousDepth;
     const fx::RowMatrix fix_jittered = fx::ClipFixup(width_, height_, flip, homogeneous, 0.0, jitter_);
     const fx::RowMatrix fix = fx::ClipFixup(width_, height_, flip, homogeneous, 0.0, {0.0f, 0.0f});
+    // A still point of this frame's device world stood, in the previous frame's, as far off as the origin moved: the
+    // camera's step, which the game keeps out of the view.
+    fx::RowMatrix before_world = kIdentity;
+    if (previous_camera_)
+        for (int i = 0; i < 3; ++i)
+            before_world[12 + i] = origin_[i] - previous_origin_[i];
     const auto motion =
-        fx::MotionMatrix(kIdentity, view_, proj_, fix_jittered, kIdentity, previous_camera_ ? previous_view_ : view_,
+        fx::MotionMatrix(kIdentity, view_, proj_, fix_jittered, before_world, previous_camera_ ? previous_view_ : view_,
                          previous_camera_ ? previous_proj_ : proj_, fix);
     velocity_.SubmitCamera(camera_view_, device.back_depth->store->handle, width_, height_, motion);
 }
@@ -142,6 +154,7 @@ void Temporal::end_frame(bool scene_frame)
     {
         previous_view_ = view_;
         previous_proj_ = proj_;
+        previous_origin_ = origin_;
         previous_scene_time_ = scene_time_;
         ++index_;
     }

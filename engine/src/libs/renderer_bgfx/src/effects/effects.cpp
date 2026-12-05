@@ -1144,9 +1144,9 @@ void SetEffectsLodFade(float progress, bool incoming)
         device->set_lod_fade(progress, incoming);
 }
 
-void SetEffectsCameraView(const glm::mat4 &view)
+void SetEffectsCameraView(const glm::mat4 &view, const glm::vec3 &origin)
 {
-    effects::Host::instance().set_camera_view(view);
+    effects::Host::instance().set_camera_view(view, origin);
 }
 
 void SetEffectsWorldOrigin(const glm::vec3 &origin)

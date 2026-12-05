@@ -7,6 +7,9 @@
 // - a quad moved by a known step whose node hands over its previous world (render::MotionHistory, PreviousWorld)
 //   reads its own displacement there, and a still quad in front of it the camera's motion; a quad drawn for the first
 //   time reads the camera's motion alone.
+// The frames are drawn as the game's Renderer draws them: the device is camera-relative (the view has no translation,
+// every world matrix is shifted by minus the camera's position, render::SetEffectsCameraView hands that position),
+// with the camera away from the origin, while the nodes track their absolute world.
 #include "check_backend.hpp"
 #include "device.hpp"
 #include "effects/effects.hpp"
@@ -33,6 +36,7 @@ namespace
 constexpr uint32_t kWidth = 320, kHeight = 240;
 constexpr bgfx::ViewId kReadView = 250;
 constexpr float kZoom = 1.0f, kFar = 10.0f, kNear = 5.0f, kOccluder = 4.0f;
+constexpr float kLift = 7.0f; // the camera's and the scene's height in the absolute world
 
 void check(HRESULT result, const char *what)
 {
@@ -79,7 +83,7 @@ class Frames
 
     // One frame: the camera `camera_x` to the side; the far quad over everything; with `box`, the near quad at
     // `box_x`, its node's previous world handed over by `history`; with `occluder`, a still quad in front of the box's
-    // right part. With `read`, the picture (BGRA).
+    // right part. With `read`, the picture (BGRA). All at the height kLift, the camera too.
     std::vector<uint8_t> render(float camera_x, bool box, float box_x, render::MotionHistory &history, bool read,
                                 bool occluder = false)
     {
@@ -89,11 +93,12 @@ class Frames
               "Clear");
         D3DMATRIX identity{};
         identity.m[0][0] = identity.m[1][1] = identity.m[2][2] = identity.m[3][3] = 1.0f;
-        D3DMATRIX view = identity;
-        view.m[3][0] = -camera_x;
-        d_.SetTransform(D3DTS_WORLD, &identity);
-        d_.SetTransform(D3DTS_VIEW, &view);
-        render::SetEffectsCameraView(*reinterpret_cast<const glm::mat4 *>(&view)); // as the game's camera does
+        // The still quads stand at (0, kLift, 0): camera-relative, at the camera's height.
+        D3DMATRIX still = identity;
+        still.m[3][0] = -camera_x;
+        d_.SetTransform(D3DTS_WORLD, &still);
+        d_.SetTransform(D3DTS_VIEW, &identity);
+        render::SetEffectsCameraView(glm::mat4(1.0f), glm::vec3(camera_x, kLift, 0.0f));
         D3DMATRIX projection{};
         projection.m[0][0] = kZoom * static_cast<float>(kHeight) / kWidth;
         projection.m[1][1] = kZoom;
@@ -119,14 +124,18 @@ class Frames
         {
             glm::mat4 world(1.0f); // glm's storage is D3D's: the translation in the fourth row
             world[3][0] = box_x;
-            d_.SetTransform(D3DTS_WORLD, reinterpret_cast<const D3DMATRIX *>(&world));
+            world[3][1] = kLift;
+            glm::mat4 device = world;
+            device[3][0] -= camera_x;
+            device[3][1] -= kLift;
+            d_.SetTransform(D3DTS_WORLD, reinterpret_cast<const D3DMATRIX *>(&device));
             const render::PreviousWorld moved(history.Track(world));
             // A slanted edge, so the jitter shows in its pixels.
             const Vertex v[3] = {
                 {-1.0f, -1.5f, kNear, 0xFF40E060}, {1.0f, -1.0f, kNear, 0xFF40E060}, {-0.5f, 1.5f, kNear, 0xFF40E060}};
             check(d_.DrawPrimitiveUP(D3DPT_TRIANGLELIST, 1, v, sizeof(Vertex)), "draw (box)");
             quad(-1.0f, 0.2f, -0.5f, 0.5f, kNear, 0xFF40E060);
-            d_.SetTransform(D3DTS_WORLD, &identity);
+            d_.SetTransform(D3DTS_WORLD, &still);
         }
         if (occluder)
             quad(-1.0f, 3.0f, -0.5f, 0.5f, kOccluder, 0xFF8080F0);

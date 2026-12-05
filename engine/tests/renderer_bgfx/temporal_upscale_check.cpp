@@ -74,7 +74,7 @@ class Frames
             identity.m[0][0] = identity.m[1][1] = identity.m[2][2] = identity.m[3][3] = 1.0f;
             d_.SetTransform(D3DTS_WORLD, &identity);
             d_.SetTransform(D3DTS_VIEW, &identity);
-            render::SetEffectsCameraView(glm::mat4(1.0f));
+            render::SetEffectsCameraView(glm::mat4(1.0f), glm::vec3(0.0f));
             D3DMATRIX projection{};
             projection.m[0][0] = static_cast<float>(kHeight) / kWidth;
             projection.m[1][1] = 1.0f;

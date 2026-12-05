@@ -31,6 +31,9 @@
   тех запечённых точек, которые стоят перед ней и видят её, как в самой игре (стены церкви днём чуть темнее и теплее).
 - Caribbean Legend: на парусах видны швы, рифовые полосы и плетение ткани (рельеф паруса из библиотеки текстур игры);
   лужи крови в бою рисуются текстурой игры, а не заглушкой.
+- Исправлено: с временным сглаживанием (TAA) в главном меню края пальм и других растений дрожали и мерцали; сглаживание
+  там не накапливалось. Заодно движение камеры и движущиеся предметы в городах и на море теперь учитываются в
+  сглаживании верно.
 - Исправлено: установка игры из папки с распакованной игрой прерывалась ошибкой, а восстановление сохранения сразу
   после запуска приложения отвергало исправный файл со словами «Этот файл — не сохранение игры».
 - Caribbean Legend: с мушкетом в руках герой стоит, бьёт, блокирует и уклоняется движениями мушкетёра, а не фехтовальщика.
@@ -102,6 +105,9 @@
   the baked probes that stand in front of it and see it, as the game does (church walls by day a little darker and warmer).
 - Caribbean Legend: sails show their seams, reef bands and weave (the sail relief of the game's texture library);
   blood pools in a fight draw the game's texture instead of a placeholder.
+- Fixed: with temporal anti-aliasing (TAA) the edges of palms and other plants in the main menu shook and flickered;
+  the anti-aliasing did not accumulate there. The camera's movement and moving objects in towns and at sea are now also
+  taken into account correctly.
 - Fixed: installing the game from a folder with the unpacked game failed with an error, and restoring a save right after
   the app started refused a sound file with "This file isn’t a game save."
 - Caribbean Legend: with the musket drawn the hero stands, strikes, blocks and dodges with the musketeer's moves, not the

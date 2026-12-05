@@ -241,9 +241,11 @@ void DeclareMaterialMap(shim::BaseTexture *texture);
 // from the origin). `origin` is that camera position: absolute world = device world + origin. Every effect that meets
 // absolute world data (the location's geometry, lamps, dynamic lights, lightmaps) converts with it.
 void SetEffectsWorldOrigin(const glm::vec3 &origin);
-// Renderer, whenever it sets its camera: the device view of the camera. The effects that place the sun on the screen
-// use it, not the view of the scene's last draw, which may be one in camera space (an identity view).
-void SetEffectsCameraView(const glm::mat4 &view);
+// Renderer, whenever it sets its camera: the device view of the camera (camera-relative, as the device's world:
+// SetEffectsWorldOrigin) and the camera's origin, the absolute position of the device world's origin. The effects that
+// place the sun on the screen use the view, not the scene's last draw's, which may be one in camera space (an identity
+// view, which also moves the device world's origin); the temporal anti-aliasing's motion vectors use both.
+void SetEffectsCameraView(const glm::mat4 &view, const glm::vec3 &origin);
 // GEOM, around the draws of one level of a mesh LOD cross-fade: `progress` 0..1 of the fade, the level coming in or
 // going out; each covers its share of an 8x8 dither (ff_finish.sh). Progress < 0: the draws that follow are whole.
 void SetEffectsLodFade(float progress, bool incoming);

@@ -84,8 +84,9 @@ backend has not: it runs on Vulkan, and a device without them keeps its anti-ali
   Pre-transformed draws, shadow maps, reflections and everything after the scene boundary are not shaken.
 - **Motion vectors** (`Velocity`): an RG16F texture of the scene's size, each pixel's motion to where its surface
   was in the previous frame, in texture coordinates, without the jitter (`fx_motion.sh`). Two views after the scene
-  write it: the camera's pass reprojects every pixel through the scene's depth with the camera of both frames, then
-  copies of the draws whose world matrix moved (`render::PreviousWorld`, handed over by the model nodes and the
+  write it: the camera's pass reprojects every pixel through the scene's depth with the camera of both frames (the
+  game moves the camera's position into every world matrix, so its step is the device world's origin's,
+  `Lighting::world_origin`), then copies of the draws whose world matrix moved (`render::PreviousWorld`, handed over by the model nodes and the
   ships' sails, ropes and shrouds through `render::MotionHistory`) draw their own motion over it. A copy has the
   colour draw's vertex shader and a velocity fragment shader per vertex output set (`fs_ff_velocity*`), and is
   depth-tested equal against the scene's depth, so it lands only where its surface is the nearest. One matrix per

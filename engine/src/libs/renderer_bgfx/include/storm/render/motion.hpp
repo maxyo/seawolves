@@ -14,9 +14,10 @@ namespace storm::render
 // The renderer's frame, counted by the frames it presents: what MotionHistory keeps a matrix with.
 uint32_t MotionFrame();
 
-// While one lives, the draws that follow had the world matrix `world` in the previous frame (the D3DTS_WORLD layout,
-// glm's storage read as D3D's): their motion vectors carry their own motion, not the camera's alone. Null: no previous
-// frame is known (the draws are new); they are drawn with the camera's motion. Nested scopes restore the outer one.
+// While one lives, the draws that follow had the world matrix `world` in the previous frame (the game's absolute world,
+// in the D3DTS_WORLD layout, glm's storage read as D3D's): their motion vectors carry their own motion, not the
+// camera's alone. Null: they did not move, or no previous frame is known (the draws are new); they are drawn with the
+// camera's motion. Nested scopes restore the outer one.
 class PreviousWorld
 {
   public:
@@ -30,7 +31,9 @@ class PreviousWorld
 };
 
 // A world matrix its owner (a model node, a ship's rigging) follows across frames: Track() at each draw gives the
-// matrix of the frame before when the owner was drawn then, else null.
+// matrix of the frame before when the owner was drawn then with another one, else null. Both are the game's absolute
+// world: the device's world matrix is camera-relative (Lighting::world_origin) and changes with every camera step, so
+// a still owner is told by its own matrix, not by the draw's.
 class MotionHistory
 {
   public:
@@ -44,7 +47,7 @@ class MotionHistory
             frame_ = frame;
         }
         current_ = world;
-        return previous_frame_ + 1 == frame ? &previous_ : nullptr;
+        return previous_frame_ + 1 == frame && previous_ != world ? &previous_ : nullptr;
     }
 
   private:

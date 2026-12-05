@@ -39,7 +39,9 @@ class Temporal
     std::array<float, 2> jitter(const shim::Device &device);
     // A perspective draw into the scene with this projection; `camera` is the game's camera view
     // (render::SetEffectsCameraView): draws in camera space have an identity view of their own (Device::begin_draw).
-    void scene_camera(const glm::mat4 &camera, const D3DMATRIX &proj);
+    // `origin`: the camera's (render::SetEffectsCameraView): the device world's origin in the game's absolute world,
+    // the camera's position, which the game moves into every world matrix and leaves out of the view.
+    void scene_camera(const glm::mat4 &camera, const D3DMATRIX &proj, const glm::vec3 &origin);
     // A draw with this view sees the scene's camera: its copy's motion holds (Device::velocity_program).
     bool camera_view(const D3DMATRIX &view) const;
     // The upscaler's inputs of this frame (fx::PostChain::Frame::temporal): none (no velocity) when nothing was
@@ -92,6 +94,7 @@ class Temporal
     bool camera_seen_ = false, previous_camera_ = false;
     std::chrono::steady_clock::time_point scene_time_{}, previous_scene_time_{};
     fx::RowMatrix view_{}, proj_{}, previous_view_{}, previous_proj_{};
+    glm::dvec3 origin_{}, previous_origin_{};
     std::optional<fx::RowMatrix> previous_world_;
     uint16_t camera_view_ = UINT16_MAX, copy_view_ = UINT16_MAX;
 };
