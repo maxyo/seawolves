@@ -1,5 +1,5 @@
 #include "far_lod.hpp"
-#include "fnv_hash.hpp"
+#include "mesh_keys.hpp"
 
 #include <meshoptimizer.h>
 
@@ -106,57 +106,7 @@ Split split(const MeshObject &object, const MeshBuffer &buffer, std::span<const 
     return result;
 }
 
-// The key of a position for the seam lock: its exact bits (seams between clusters and objects share vertices or
-// copies of them with the same coordinates).
-struct PositionKey
-{
-    uint32_t bits[3];
-    bool operator==(const PositionKey &other) const
-    {
-        return std::memcmp(bits, other.bits, sizeof(bits)) == 0;
-    }
-};
-struct PositionHash
-{
-    size_t operator()(const PositionKey &key) const
-    {
-        uint64_t h = storm::hash::kFnvOffset;
-        for (const uint32_t b : key.bits)
-            h = storm::hash::fnvRound(h, b);
-        return h;
-    }
-};
-PositionKey key(const glm::vec3 &p)
-{
-    PositionKey k;
-    std::memcpy(k.bits, &p, sizeof(k.bits));
-    return k;
-}
-
 constexpr uint32_t kShared = UINT32_MAX;
-
-// An edge by its corners' positions, the smaller first.
-struct EdgeKey
-{
-    PositionKey a, b;
-    bool operator==(const EdgeKey &other) const
-    {
-        return a == other.a && b == other.b;
-    }
-};
-struct EdgeHash
-{
-    size_t operator()(const EdgeKey &e) const
-    {
-        return storm::hash::fnvRound(PositionHash()(e.a), PositionHash()(e.b));
-    }
-};
-EdgeKey edgeKey(PositionKey a, PositionKey b)
-{
-    if (std::memcmp(a.bits, b.bits, sizeof(a.bits)) > 0)
-        std::swap(a, b);
-    return {a, b};
-}
 
 // Drops the parts of `level` (sets of triangles connected through shared positions) that are smaller than `error`
 // (half their box's diagonal) and touch no locked vertex: meshopt_SimplifyPrune would also drop parts at a seam,
@@ -223,17 +173,20 @@ void sphere(const MeshObject &object, const MeshBuffer &buffer, std::span<const 
 }
 } // namespace
 
+bool InFolder(std::string_view model, std::string_view folder)
+{
+    if (model.size() <= folder.size() || (model[folder.size()] != '\\' && model[folder.size()] != '/'))
+        return false;
+    for (size_t i = 0; i < folder.size(); ++i)
+        if (std::tolower(static_cast<unsigned char>(model[i])) != folder[i])
+            return false;
+    return true;
+}
+
 bool Wanted(std::string_view model, float radius, bool animated)
 {
-    const auto folder = [&](std::string_view name) {
-        if (model.size() <= name.size() || (model[name.size()] != '\\' && model[name.size()] != '/'))
-            return false;
-        for (size_t i = 0; i < name.size(); ++i)
-            if (std::tolower(static_cast<unsigned char>(model[i])) != name[i])
-                return false;
-        return true;
-    };
-    return !animated && (folder("islands") || folder("ships") || (folder("locations") && radius >= kLocationRadius));
+    return !animated && (InFolder(model, "islands") || InFolder(model, "ships") ||
+                         (InFolder(model, "locations") && radius >= kLocationRadius));
 }
 
 Lods Build(std::span<const MeshObject> objects, std::span<const MeshBuffer> buffers,

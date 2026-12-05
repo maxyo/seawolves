@@ -10,6 +10,15 @@ the cache; nothing of the game is shipped. `far_lod.hpp` has no engine dependenc
 
 Bump `kVersion` whenever `Build` or `Encode` changes their result: every cache entry is made again.
 
+## Open edges of islands
+
+An island's land ends at the waterline and some of its pieces leave narrow slits between them; through both the sky
+shows behind the island as light lines. `open_edges.hpp` closes them when an island's model loads (GEOM, before the
+device buffers, so the reflections and the far LODs take the closed geometry): open edges near the sea get a skirt
+down under the waves' trough, open edges facing each other across a slit are joined. The new vertices copy their
+corner's normal and baked colour and continue its triangle's texture coordinates. One log line per model gives the
+counts and the time.
+
 ## Checks
 
 - `python3 tools/ci/run_host_tests.py --only far_lod`: host checks of the simplifier and the GEOM runtime on

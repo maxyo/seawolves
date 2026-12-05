@@ -8,6 +8,7 @@ Comments:
 Import library main file
 ******************************************************************************/
 #include "geom.h"
+#include "open_edges.hpp"
 #include "geom_texture_names.hpp"
 #include "texture_preset.hpp"
 #include <storm/config.hpp>
@@ -183,34 +184,11 @@ GEOM::GEOM(const char *fname, const char *lightname, GEOM_SERVICE &_srv, int32_t
         mesh_lods_ = storm::geometry::FindMeshLods(object_names);
     }
 
-    // read triangles
-    idx_buff = srv.CreateIndexBuffer(rhead.ntriangles * sizeof(RDF_TRIANGLE));
-    auto *trg = static_cast<RDF_TRIANGLE *>(srv.LockIndexBuffer(idx_buff));
-    // The renderer is out of buffers (or has none): reading the file into no buffer would crash.
-    if (rhead.ntriangles > 0 && trg == nullptr)
-        throw std::runtime_error(fmt::format("cannot create the index buffer of {} ({} triangles)", fname,
-                                             rhead.ntriangles));
-    srv.ReadFile(file, trg, sizeof(RDF_TRIANGLE) * rhead.ntriangles);
-    // Capture while the file's upload buffer is still locked: far LODs must never need a GPU readback.
-    GeomFarLod::Source lod_source;
+    // read triangles; the device buffers are made once the open edges are closed
+    std::vector<uint16_t> triangles(3 * size_t(rhead.ntriangles));
+    srv.ReadFile(file, triangles.data(), triangles.size() * sizeof(uint16_t));
     bool lods = storm::render::far_lod::pixels > 0.f &&
                 GeomFarLod::Wanted(fname, rhead.radius, false) && rhead.ntriangles > 0;
-    if (lods)
-    {
-        try
-        {
-            lod_source.name = fname;
-            const auto *triangles = reinterpret_cast<const uint16_t *>(trg);
-            lod_source.triangles.assign(triangles, triangles + 3 * size_t(rhead.ntriangles));
-        }
-        catch (const std::exception &error)
-        {
-            spdlog::error("far LOD: copying {} failed ({}): it is drawn whole", fname, error.what());
-            lod_source = {};
-            lods = false;
-        }
-    }
-    srv.UnlockIndexBuffer(idx_buff);
 
     auto nvertices = 0;
     // read vertex buffers
@@ -224,18 +202,13 @@ GEOM::GEOM(const char *fname, const char *lightname, GEOM_SERVICE &_srv, int32_t
         vbuff[v].stride = sizeof(RDF_VERTEX0) + (rvb[v].type & 3) * 8 + (rvb[v].type >> 2) * 8;
         vbuff[v].size = rvb[v].size;
         vbuff[v].nverts = vbuff[v].size / vbuff[v].stride;
-        vbuff[v].dev_buff = vbuff[v].nverts > 0 ? srv.CreateVertexBuffer(rvb[v].type, rvb[v].size) : -1;
         nvertices += vbuff[v].nverts;
     }
     srv.free(rvb);
     bool animated = false;
     for (v = 0; v < rhead.nvrtbuffs; v++)
         animated = animated || (vbuff[v].type & 4) != 0;
-    if (animated)
-    {
-        lod_source = {};
-        lods = false;
-    }
+    lods = lods && !animated;
     // The game has no baked lighting of this model for this light set (weather): the model's own vertex colours are
     // drawn, as in the original engine. Reported for models with vertices (locator models have none).
     if (colMissing && nvertices > 0)
@@ -263,12 +236,11 @@ GEOM::GEOM(const char *fname, const char *lightname, GEOM_SERVICE &_srv, int32_t
     // read vertices; each object's lowest and highest vertex y (GuessSway)
     std::vector<glm::vec2> heights(size_t(rhead.nobjects), glm::vec2(FLT_MAX, -FLT_MAX));
     auto itColData = colData.begin();
+    std::vector<std::vector<uint8_t>> vertices(size_t(rhead.nvrtbuffs));
     for (v = 0; v < rhead.nvrtbuffs; v++)
     {
-        auto *vrt = static_cast<RDF_VERTEX0 *>(srv.LockVertexBuffer(vbuff[v].dev_buff));
-        if (vbuff[v].size > 0 && vrt == nullptr)
-            throw std::runtime_error(fmt::format("cannot create vertex buffer {} of {} ({} bytes)", v, fname,
-                                                 vbuff[v].size));
+        vertices[v].resize(size_t(vbuff[v].size));
+        auto *vrt = reinterpret_cast<RDF_VERTEX0 *>(vertices[v].data());
         srv.ReadFile(file, vrt, vbuff[v].size);
         for (int32_t vr = 0; vr < vbuff[v].nverts; vr++)
         {
@@ -312,30 +284,6 @@ GEOM::GEOM(const char *fname, const char *lightname, GEOM_SERVICE &_srv, int32_t
                                         ->pos.y;
                     heights[o] = {std::min(heights[o].x, y), std::max(heights[o].y, y)};
                 }
-        if (lods)
-        {
-            try
-            {
-                // What the LODs are made from: position and normal (24 bytes), uv0 at 28 (GeomFarLod::kSourceStride).
-                const auto *bytes = reinterpret_cast<const uint8_t *>(vrt);
-                auto &copy = lod_source.buffers.emplace_back(size_t(vbuff[v].nverts) * GeomFarLod::kSourceStride);
-                for (int32_t vr = 0; vr < vbuff[v].nverts; vr++)
-                {
-                    std::memcpy(&copy[size_t(vr) * GeomFarLod::kSourceStride], bytes + size_t(vbuff[v].stride) * vr, 24);
-                    std::memcpy(&copy[size_t(vr) * GeomFarLod::kSourceStride + 28],
-                                bytes + size_t(vbuff[v].stride) * vr + 28, 8);
-                }
-                lod_source.strides.push_back(GeomFarLod::kSourceStride);
-            }
-            catch (const std::exception &error)
-            {
-                spdlog::error("far LOD: copying {} failed ({}): it is drawn whole", fname, error.what());
-                lod_source = {};
-                lods = false;
-            }
-        }
-
-        srv.UnlockVertexBuffer(vbuff[v].dev_buff);
     }
 
     // read BSP
@@ -367,10 +315,30 @@ GEOM::GEOM(const char *fname, const char *lightname, GEOM_SERVICE &_srv, int32_t
 
     srv.CloseFile(file);
 
+    if (!animated && storm::geometry::open_edges::Wanted(GeomFarLod::ModelPath(fname)))
+        CloseOpenEdges(fname, triangles, vertices);
+    MakeDeviceBuffers(fname, triangles, vertices);
+
     if (lods)
     {
         try
         {
+            // What the LODs are made from: position and normal (24 bytes), uv0 at 28 (GeomFarLod::kSourceStride).
+            GeomFarLod::Source lod_source;
+            lod_source.name = fname;
+            lod_source.triangles = triangles;
+            for (v = 0; v < rhead.nvrtbuffs; v++)
+            {
+                const uint8_t *bytes = vertices[v].data();
+                auto &copy = lod_source.buffers.emplace_back(size_t(vbuff[v].nverts) * GeomFarLod::kSourceStride);
+                for (int32_t vr = 0; vr < vbuff[v].nverts; vr++)
+                {
+                    std::memcpy(&copy[size_t(vr) * GeomFarLod::kSourceStride], bytes + size_t(vbuff[v].stride) * vr, 24);
+                    std::memcpy(&copy[size_t(vr) * GeomFarLod::kSourceStride + 28],
+                                bytes + size_t(vbuff[v].stride) * vr + 28, 8);
+                }
+                lod_source.strides.push_back(GeomFarLod::kSourceStride);
+            }
             lod_source.objects.resize(rhead.nobjects);
             for (int32_t o = 0; o < rhead.nobjects; o++)
                 lod_source.objects[o] = {static_cast<uint32_t>(object[o].vertex_buff), static_cast<uint32_t>(object[o].start_vertex),
@@ -718,6 +686,82 @@ void GEOM::LoadLayers(const storm::scene_data::ModelMaterial &entry, SURFACE &su
 }
 
 // delete all textures, buffers, memory
+// Islands: their land's open edges at the waterline get skirts under the sea and the slits between their pieces are
+// joined (open_edges.hpp), before the device buffers, the reflections and the far LODs take the geometry.
+void GEOM::CloseOpenEdges(const char *fname, std::vector<uint16_t> &triangles,
+                          std::vector<std::vector<uint8_t>> &vertices)
+{
+    namespace open_edges = storm::geometry::open_edges;
+    const auto start = std::chrono::steady_clock::now();
+    open_edges::Model model;
+    for (int32_t o = 0; o < rhead.nobjects; o++)
+        model.objects.push_back({uint32_t(object[o].vertex_buff), uint32_t(object[o].start_vertex),
+                                 uint32_t(object[o].num_vertices), uint32_t(object[o].striangle),
+                                 uint32_t(object[o].ntriangles)});
+    std::vector<uint32_t> counts;
+    for (int32_t v = 0; v < rhead.nvrtbuffs; v++)
+        counts.push_back(uint32_t(vbuff[v].nverts));
+    if (const auto problem = storm::geometry::far_lod::CheckMeshLayout(model.objects, counts, triangles))
+    {
+        spdlog::error("geometry: the open edges of {} stay open: {}", fname, *problem);
+        return;
+    }
+    for (int32_t v = 0; v < rhead.nvrtbuffs; v++)
+        model.buffers.push_back({std::move(vertices[v]), uint32_t(vbuff[v].stride), 1u + uint32_t(vbuff[v].type & 3)});
+    model.triangles = std::move(triangles);
+    const auto result = open_edges::Close(model);
+    triangles = std::move(model.triangles);
+    for (int32_t v = 0; v < rhead.nvrtbuffs; v++)
+    {
+        vertices[v] = std::move(model.buffers[v].vertices);
+        vbuff[v].size = int32_t(vertices[v].size());
+        vbuff[v].nverts = vbuff[v].size / vbuff[v].stride;
+    }
+    for (int32_t o = 0; o < rhead.nobjects; o++)
+    {
+        object[o].num_vertices = int32_t(model.objects[o].vertex_count);
+        object[o].striangle = int32_t(model.objects[o].first_triangle);
+        object[o].ntriangles = int32_t(model.objects[o].triangle_count);
+    }
+    rhead.ntriangles = int32_t(triangles.size() / 3);
+    const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+    if (result.skirted + result.joined > 0 && firstReport(std::string("open edges ") + fname))
+        spdlog::info("geometry: {}: {} open edges skirted under the sea, {} joined across a slit; +{} vertices, "
+                     "+{} triangles in {:.1f} ms",
+                     fname, result.skirted, result.joined, result.vertices, result.triangles, ms);
+    if (result.refused > 0)
+        spdlog::error("geometry: {}: {} open edges stay open, their objects have no 16-bit index left", fname,
+                      result.refused);
+}
+
+void GEOM::MakeDeviceBuffers(const char *fname, const std::vector<uint16_t> &triangles,
+                             const std::vector<std::vector<uint8_t>> &vertices)
+{
+    idx_buff = srv.CreateIndexBuffer(int32_t(triangles.size() * sizeof(uint16_t)));
+    if (!triangles.empty())
+    {
+        auto *indices = srv.LockIndexBuffer(idx_buff);
+        // The renderer is out of buffers (or has none): writing into no buffer would crash.
+        if (indices == nullptr)
+            throw std::runtime_error(fmt::format("cannot create the index buffer of {} ({} triangles)", fname,
+                                                 triangles.size() / 3));
+        std::memcpy(indices, triangles.data(), triangles.size() * sizeof(uint16_t));
+        srv.UnlockIndexBuffer(idx_buff);
+    }
+    for (int32_t v = 0; v < rhead.nvrtbuffs; v++)
+    {
+        vbuff[v].dev_buff = vbuff[v].nverts > 0 ? srv.CreateVertexBuffer(vbuff[v].type, vbuff[v].size) : -1;
+        if (vbuff[v].nverts == 0)
+            continue;
+        auto *data = srv.LockVertexBuffer(vbuff[v].dev_buff);
+        if (data == nullptr)
+            throw std::runtime_error(fmt::format("cannot create vertex buffer {} of {} ({} bytes)", v, fname,
+                                                 vbuff[v].size));
+        std::memcpy(data, vertices[v].data(), vertices[v].size());
+        srv.UnlockVertexBuffer(vbuff[v].dev_buff);
+    }
+}
+
 GEOM::~GEOM()
 {
     for (int32_t v = 0; v < rhead.nvrtbuffs; v++)

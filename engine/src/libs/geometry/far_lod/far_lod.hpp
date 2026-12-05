@@ -68,6 +68,9 @@ struct Lods
     std::vector<uint16_t> indices; // every level of every cluster
 };
 
+// Whether `model` (a path under RESOURCE/MODELS, '\\' or '/', any case) lies in `folder` (lower case).
+bool InFolder(std::string_view model, std::string_view folder);
+
 // Whether a model gets far LODs: islands and ships, and locations of at least kLocationRadius metres (outdoor
 // places: towns, forts, shores, jungles; interiors are close everywhere); never a model with animated (skinned)
 // vertices. `model`: its path under RESOURCE/MODELS ('\\' or '/', any case).

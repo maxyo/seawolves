@@ -35,7 +35,9 @@ class GeomFarLod : private storm::render::FrameClient
         std::vector<uint16_t> triangles;
     };
 
-    // far_lod::Wanted for the file GEOM opens (resource\\models\\...).
+    // The path under RESOURCE/MODELS of the file GEOM opens (resource\\models\\...).
+    static std::string_view ModelPath(const char *file_name);
+    // far_lod::Wanted for the file GEOM opens.
     static bool Wanted(const char *file_name, float radius, bool animated);
 
     GeomFarLod(Source source, GEOM_SERVICE &srv);

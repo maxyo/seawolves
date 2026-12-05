@@ -104,6 +104,9 @@ class GEOM : public GEOS
     };
     mutable std::vector<std::array<LodFade, storm::render::far_lod::kPasses>> lod_fade_;
     mutable std::vector<float> lod_progress_; // this draw's fade per chain: 0..1, 1 or more = only lod_drawn_ shows
+    void CloseOpenEdges(const char *fname, std::vector<uint16_t> &triangles, std::vector<std::vector<uint8_t>> &vertices);
+    void MakeDeviceBuffers(const char *fname, const std::vector<uint16_t> &triangles,
+                           const std::vector<std::vector<uint8_t>> &vertices);
     void ChooseMeshLods() const;
     void GuessSway(const std::vector<glm::vec2> &heights, const std::vector<bool> &plants);
     void LoadSurfaces(const char *fname);

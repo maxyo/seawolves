@@ -147,13 +147,18 @@ void finish(GeomFarLod::Job &job, int state)
 }
 } // namespace
 
-bool GeomFarLod::Wanted(const char *file_name, float radius, bool animated)
+std::string_view GeomFarLod::ModelPath(const char *file_name)
 {
     std::string_view model(file_name);
     constexpr std::string_view kModels = "resource\\models\\";
     if (model.size() > kModels.size() && storm::iEquals(model.substr(0, kModels.size()), kModels))
         model.remove_prefix(kModels.size());
-    return far_lod::Wanted(model, radius, animated);
+    return model;
+}
+
+bool GeomFarLod::Wanted(const char *file_name, float radius, bool animated)
+{
+    return far_lod::Wanted(ModelPath(file_name), radius, animated);
 }
 
 GeomFarLod::GeomFarLod(Source source, GEOM_SERVICE &srv) : srv_(srv), name_(source.name)
