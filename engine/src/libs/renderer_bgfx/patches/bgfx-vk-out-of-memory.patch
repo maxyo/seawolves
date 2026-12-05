@@ -1,0 +1,67 @@
+Vulkan: running out of memory in a release build. bgfx checks Vulkan results only in debug builds (VK_CHECK), so a
+failed vkAllocateMemory went unnoticed: a texture's image was left without memory and the first upload copied into
+GPU address zero (the copy engine faults, the device is lost), and a failed staging allocation or mapping left a null
+pointer the CPU then copied through (SIGSEGV). A release VK_CHECK now stops on VK_ERROR_OUT_OF_DEVICE_MEMORY and
+VK_ERROR_OUT_OF_HOST_MEMORY with the new Fatal::OutOfMemory and the call that failed; other results are still not
+checked there. The engine logs it as running out of GPU memory, which is not a failure of the driver
+(src/shim/program_cache.cpp).
+
+diff --git a/include/bgfx/bgfx.h b/include/bgfx/bgfx.h
+index d032787..5f0f2db 100644
+--- a/include/bgfx/bgfx.h
++++ b/include/bgfx/bgfx.h
+@@ -45,6 +45,7 @@ namespace bgfx
+ 			UnableToInitialize,
+ 			UnableToCreateTexture,
+ 			DeviceLost,
++			OutOfMemory,
+ 
+ 			Count
+ 		};
+diff --git a/include/bgfx/c99/bgfx.h b/include/bgfx/c99/bgfx.h
+index bb747cc..a0ff8e1 100644
+--- a/include/bgfx/c99/bgfx.h
++++ b/include/bgfx/c99/bgfx.h
+@@ -69,6 +69,7 @@ typedef enum bgfx_fatal
+     BGFX_FATAL_UNABLE_TO_INITIALIZE,          /** ( 2)                                */
+     BGFX_FATAL_UNABLE_TO_CREATE_TEXTURE,      /** ( 3)                                */
+     BGFX_FATAL_DEVICE_LOST,                   /** ( 4)                                */
++    BGFX_FATAL_OUT_OF_MEMORY,                 /** ( 5)                                */
+ 
+     BGFX_FATAL_COUNT
+ 
+diff --git a/scripts/bgfx.idl b/scripts/bgfx.idl
+index 66ec51a..12706f0 100644
+--- a/scripts/bgfx.idl
++++ b/scripts/bgfx.idl
+@@ -543,6 +543,7 @@ enum.Fatal { underscore, comment = "" }
+ 	.UnableToInitialize
+ 	.UnableToCreateTexture
+ 	.DeviceLost
++	.OutOfMemory
+ 	()
+ 
+ --- Renderer backend type enum.
+diff --git a/src/renderer_vk.h b/src/renderer_vk.h
+index 83fadc7..ed9d57e 100644
+--- a/src/renderer_vk.h
++++ b/src/renderer_vk.h
+@@ -290,7 +290,17 @@
+ #	define VK_CHECK(_call)   _VK_CHECK(BX_ASSERT, _call)
+ #	define VK_CHECK_W(_call) _VK_CHECK(BX_WARN, _call)
+ #else
+-#	define VK_CHECK(_call)   _call
++// A release build does not check results, except running out of memory: going on from a failed allocation leaves an
++// image or buffer without memory (the GPU's copy into it faults and the device is lost) or a null mapping the CPU then
++// writes through. Reported as Fatal::OutOfMemory, which is not the driver's failure.
++#	define VK_CHECK(_call)                                                                                    \
++		BX_MACRO_BLOCK_BEGIN                                                                                \
++			const VkResult vkresult = _call;                                                                \
++			if (VK_ERROR_OUT_OF_DEVICE_MEMORY == vkresult || VK_ERROR_OUT_OF_HOST_MEMORY == vkresult)       \
++			{                                                                                               \
++				BGFX_FATAL(false, bgfx::Fatal::OutOfMemory, #_call "; VK error %d: %s", vkresult, getName(vkresult) ); \
++			}                                                                                               \
++		BX_MACRO_BLOCK_END
+ #	define VK_CHECK_W(_call) _call
+ #endif // BGFX_CONFIG_DEBUG
+ 

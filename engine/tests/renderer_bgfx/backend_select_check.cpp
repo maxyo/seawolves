@@ -285,6 +285,18 @@ int main()
                          WTERMSIG(status) == SIGABRT,
                      "one of the engine's own programs the driver refuses is bgfx's fatal error" + on);
     }
+    // Out of GPU memory (a release VK_CHECK, patches/bgfx-vk-out-of-memory.patch): named as such, then the abort.
+    const std::string memory_log = in_child(
+        [] {
+            shim::ProgramCache::instance().fatal("renderer_vk.cpp", 9902, bgfx::Fatal::OutOfMemory,
+                                                 "createImages(_commandBuffer, _external); VK error -2: "
+                                                 "VK_ERROR_OUT_OF_DEVICE_MEMORY");
+        },
+        &status);
+    ok &= expect(memory_log.rfind("E ERROR: bgfx FATAL (renderer_vk.cpp:9902): out of GPU memory: createImages", 0) ==
+                         0 &&
+                     WIFSIGNALED(status) && WTERMSIG(status) == SIGABRT,
+                 "running out of GPU memory is named and aborts: " + memory_log.substr(0, 100));
     const std::string check_log = in_child(
         [] { shim::ProgramCache::instance().fatal("bgfx.cpp", 1, bgfx::Fatal::DebugCheck, "a debug check"); }, &status);
     ok &=

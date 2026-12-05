@@ -424,6 +424,12 @@ void ProgramCache::fatal(const char *file, uint16_t line, bgfx::Fatal::Enum code
     // Here also a refusal of one of the engine's own programs (program_refused): the picture would be broken.
     // At error level (error.log flushes at once, before the abort below), and on Vulkan recorded for this driver:
     // a driver that ended the game once is not started on Vulkan again (Context::vulkan_failed).
+    // Out of memory (patches/bgfx-vk-out-of-memory.patch) ends this run, but the driver did not fail: Vulkan stays.
+    if (code == bgfx::Fatal::OutOfMemory)
+    {
+        render::Log().error("bgfx FATAL ({}:{}): out of GPU memory: {}", file, line, str);
+        std::abort();
+    }
     render::Log().error("bgfx FATAL ({}:{}): {}", file, line, str);
     if (vulkan_)
         Context::instance().vulkan_failed(std::string("bgfx FATAL: ") + str);
