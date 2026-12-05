@@ -2,6 +2,8 @@
 #include "fnv_hash.hpp"
 #include "storm/fx/color_lut.hpp"
 
+#include <glm/gtc/constants.hpp>
+
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -37,25 +39,107 @@ float LampReach(const Lamp &lamp, float level)
     return hi;
 }
 
-std::vector<int> PlainLampOrder(std::span<const Lamp> lamps, std::span<const bool> shadowed,
-                                std::span<const float> reach, glm::vec3 lo, glm::vec3 hi, glm::vec3 eye, float sight)
+LampView LampViewOf(const std::array<float, 16> &view, const std::array<float, 16> &projection, glm::vec3 eye)
 {
-    std::vector<std::pair<float, int>> order;
-    for (size_t i = 0; i < lamps.size(); ++i)
+    LampView v;
+    v.eye = eye;
+    // The camera's axes are the view matrix's first three columns.
+    v.right = glm::normalize(glm::vec3(view[0], view[4], view[8]));
+    v.up = glm::normalize(glm::vec3(view[1], view[5], view[9]));
+    v.forward = glm::normalize(glm::vec3(view[2], view[6], view[10]));
+    v.tan_x = 1.0f / projection[0];
+    v.tan_y = 1.0f / projection[5];
+    return v;
+}
+
+namespace
+{
+// The share of a sphere on the inner side of a plane at signed distance `inside` from its centre (the volume between
+// the parallel slabs, linear: the score only has to grow as more of the light enters).
+float SlabShare(float inside, float radius)
+{
+    return std::clamp((inside + radius) / (2.0f * radius), 0.0f, 1.0f);
+}
+} // namespace
+
+float LampScore(const Lamp &lamp, float reach, const LampView &view)
+{
+    const float distance = glm::distance(lamp.position, view.eye);
+    if (!(reach > 0.0f) || distance - reach >= view.sight)
+        return 0.0f;
+    float room = 1.0f;
+    if (view.room)
+        for (int k = 0; k < 3; ++k)
+            room *= std::clamp((std::min(lamp.position[k] + reach, view.hi[k]) -
+                                std::max(lamp.position[k] - reach, view.lo[k])) /
+                                   (2.0f * reach),
+                               0.0f, 1.0f);
+    if (room <= 0.0f)
+        return 0.0f;
+    // The share of its lit sphere inside the pyramid of the view, as the product of its four sides and the sight.
+    const glm::vec3 to = lamp.position - view.eye;
+    const float z = glm::dot(to, view.forward), x = glm::dot(to, view.right), y = glm::dot(to, view.up);
+    const float side_x = std::sqrt(1.0f + view.tan_x * view.tan_x), side_y = std::sqrt(1.0f + view.tan_y * view.tan_y);
+    const float seen =
+        SlabShare((view.tan_x * z - x) / side_x, reach) * SlabShare((view.tan_x * z + x) / side_x, reach) *
+        SlabShare((view.tan_y * z - y) / side_y, reach) * SlabShare((view.tan_y * z + y) / side_y, reach) *
+        SlabShare(view.sight - z, reach);
+    // Its light on a plane through it: the strongest channel of its colour (of each member's steady colour for a
+    // merged fixture) times the integral of the gamma-space falloff over the disc of its reach.
+    float strongest = 0.0f;
+    if (const auto *g = lamp.aggregate.get())
+        for (uint32_t j = 0; j < g->count; ++j)
+        {
+            const glm::vec3 &c = lamp.aggregate.snapshot->members[g->first + j].steady;
+            strongest += std::max({c[0], c[1], c[2]});
+        }
+    else
+        strongest = std::max({lamp.color[0], lamp.color[1], lamp.color[2]});
+    const LightShape shape = ShapeOf(lamp);
+    constexpr int kRings = 16;
+    float disc = 0.0f;
+    for (int i = 0; i < kRings; ++i)
     {
-        const Lamp &l = lamps[i];
-        const bool merged = l.aggregate.get() && l.aggregate.get()->count > 1;
-        const bool inside =
-            glm::all(glm::greaterThanEqual(l.position, lo)) && glm::all(glm::lessThanEqual(l.position, hi));
-        if (const float d = glm::distance(l.position, eye) - l.range;
-            !shadowed[i] && !merged && inside && d < sight && reach[i] > 0.0f)
-            order.emplace_back(d, static_cast<int>(i));
+        const float r = (static_cast<float>(i) + 0.5f) * reach / kRings;
+        disc += LightFalloffGammaAt(shape, r) * r;
     }
-    std::sort(order.begin(), order.end());
-    std::vector<int> best;
-    for (const auto &[d, i] : order)
-        best.push_back(i);
-    return best;
+    disc *= glm::two_pi<float>() * reach / kRings;
+    const float near = std::max(distance, 0.5f * reach);
+    return strongest * disc / (near * near) * room * (kLampOffView + (1.0f - kLampOffView) * seen);
+}
+
+LampChoice ChooseLamps(std::span<const float> score, std::span<const int> held, int slots)
+{
+    LampChoice choice;
+    std::vector<int> kept;
+    for (const int l : held)
+        (score[static_cast<size_t>(l)] > 0.0f ? kept : choice.drop).push_back(l);
+    std::vector<int> order;
+    for (int l = 0; l < static_cast<int>(score.size()); ++l)
+        if (score[static_cast<size_t>(l)] > 0.0f && std::find(held.begin(), held.end(), l) == held.end())
+            order.push_back(l);
+    std::stable_sort(order.begin(), order.end(),
+                     [&](int a, int b) { return score[static_cast<size_t>(a)] > score[static_cast<size_t>(b)]; });
+    for (const int l : order)
+    {
+        if (static_cast<int>(kept.size() + choice.take.size()) < slots)
+        {
+            choice.take.push_back(l);
+            continue;
+        }
+        if (kept.empty())
+            break;
+        const auto weakest = std::min_element(kept.begin(), kept.end(), [&](int a, int b) {
+            return score[static_cast<size_t>(a)] < score[static_cast<size_t>(b)];
+        });
+        // The order is by score: no later lamp takes a slot either.
+        if (score[static_cast<size_t>(l)] <= kLampTakeOver * score[static_cast<size_t>(*weakest)])
+            break;
+        choice.drop.push_back(*weakest);
+        kept.erase(weakest);
+        choice.take.push_back(l);
+    }
+    return choice;
 }
 
 namespace

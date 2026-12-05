@@ -31,7 +31,7 @@ constexpr uint64_t kMapFlags =
 // The lamps' strength on baked surfaces at Settings::lamp_gain 1: half of the light the lit models take from the
 // same lamp (the chosen look; the game's bakes hold little lamp light of their own).
 constexpr float kBakedGain = 0.5f;
-// Lamps whose light begins farther from the camera than this take no slot.
+// Lamps whose light begins farther from the camera than this take no slot (fx::LampView::sight).
 constexpr float kLampSight = 40.0f;
 // Slots whose static faces are drawn per frame once a location is running (six faces each).
 constexpr int kSlotsPerFrame = 2;
@@ -465,53 +465,27 @@ void LampShadows::free_slot(Slot &slot)
     grid_dirty_ = true;
 }
 
-void LampShadows::choose_slots(const glm::vec3 &eye)
+void LampShadows::choose_slots()
 {
-    const int count = static_cast<int>(lamps_.size());
     const int slots = static_slots();
     if (layout_dirty_)
         for (Slot &slot : slot_)
             free_slot(slot);
-    // The lamps whose light begins nearest to the camera. A lamp keeps its slot until it is two places behind the
-    // last one that fits, so two lamps at the same distance do not trade a slot back and forth.
-    // A lamp whose light shows nowhere (fx::LampReach 0: under Settings::lamp_reach_light even at its flame) takes no
-    // slot: its faces' volume would have no bound (ShadowVolume: sphere radius 0 = everything) and light nothing.
-    // In an interior the lamps of the room one walks in come first: one outside its walls shines in only through its
-    // shadow, and a slot is better spent on a lamp of the room.
-    std::vector<std::tuple<bool, float, int>> ranked;
-    for (int i = 0; i < count; ++i)
-        if (const float d = glm::distance(lamps_[i].position, eye) - lamps_[i].range;
-            d < kLampSight && reach_of(lamps_[i]) > 0.0f)
-            ranked.emplace_back(
-                interior_ && !in_room(lamps_[i]),
-                lamps_[i].aggregate.get() ? -fx::AggregateScore(lamps_[i].aggregate, eye, kLampSight) : d, i);
-    std::sort(ranked.begin(), ranked.end());
-    std::vector<std::pair<float, int>> order;
-    for (const auto &[outside, key, i] : ranked)
-        order.emplace_back(key, i);
-    std::vector<int> rank(static_cast<size_t>(count), count + slots);
-    for (size_t r = 0; r < order.size(); ++r)
-        rank[static_cast<size_t>(order[r].second)] = static_cast<int>(r);
-    std::vector<bool> placed(static_cast<size_t>(count), false);
-    int kept = 0;
+    // A lamp keeps its slot until another weighs kLampTakeOver times more (fx::ChooseLamps). A lamp whose light shows
+    // nowhere (fx::LampReach 0: under Settings::lamp_reach_light even at its flame) scores 0 and takes no slot: its
+    // faces' volume would have no bound (ShadowVolume: sphere radius 0 = everything) and light nothing.
+    std::vector<int> held;
+    for (const Slot &slot : slot_)
+        if (!slot.moving && slot.lamp >= 0 && !slot.leaving)
+            held.push_back(slot.lamp);
+    const fx::LampChoice choice = fx::ChooseLamps(score_, held, slots);
     for (Slot &slot : slot_)
-    {
-        if (slot.moving || slot.lamp < 0)
-            continue;
-        if (!slot.leaving && rank[slot.lamp] < slots + 2)
-        {
-            placed[slot.lamp] = true;
-            ++kept;
-        }
-        else
+        if (!slot.moving && slot.lamp >= 0 &&
+            std::find(choice.drop.begin(), choice.drop.end(), slot.lamp) != choice.drop.end())
             slot.leaving = true; // fades out; the slot is free once it has
-    }
     std::vector<uint32_t> near;
-    for (size_t r = 0; r < order.size() && kept < slots; ++r)
+    for (const int lamp : choice.take)
     {
-        const int lamp = order[r].second;
-        if (placed[lamp])
-            continue;
         const auto free =
             std::find_if(slot_.begin(), slot_.end(), [](const Slot &s) { return !s.moving && s.lamp < 0; });
         if (free == slot_.end())
@@ -538,8 +512,6 @@ void LampShadows::choose_slots(const glm::vec3 &eye)
         for (size_t c = 0; c < cut_.size(); ++c)
             if (FaceBuffer cut = buffer(cut_[c].grid, cut_[c].indices, skip[1 + c]); bgfx::isValid(cut.handle))
                 free->cut.emplace_back(cut_[c].store, cut);
-        placed[lamp] = true;
-        ++kept;
     }
 }
 
@@ -549,47 +521,32 @@ bool LampShadows::in_room(const fx::Lamp &lamp) const
            glm::all(glm::lessThanEqual(lamp.position, room_hi_));
 }
 
-void LampShadows::choose_plain(const glm::vec3 &eye)
+void LampShadows::choose_plain()
 {
     if (layout_dirty_ || !plain_room_)
         for (Slot &slot : plain_)
             free_slot(slot);
     if (!plain_room_)
         return;
-    // The room's lamps that hold no shadow slot, whose light begins nearest to the camera; a merged fixture needs its
-    // members' payload, which only a shadow slot carries (aggregate_refs). A lamp keeps its slot until it is two places
-    // behind the last one that fits.
-    const std::unique_ptr<bool[]> shadowed(new bool[lamps_.size()]()); // (std::vector<bool> has no span)
+    // The room's lamps that hold no shadow slot, by the same score; a merged fixture needs its members' payload, which
+    // only a shadow slot carries (aggregate_refs), and a lamp outside the room would shine through its walls.
+    std::vector<float> score = score_;
     for (const Slot &slot : slot_)
         if (slot.lamp >= 0 && !slot.leaving)
-            shadowed[static_cast<size_t>(slot.lamp)] = true;
-    std::vector<float> reach(lamps_.size());
+            score[static_cast<size_t>(slot.lamp)] = 0.0f;
     for (size_t i = 0; i < lamps_.size(); ++i)
-        reach[i] = reach_of(lamps_[i]);
-    const std::vector<int> order = fx::PlainLampOrder(lamps_, std::span<const bool>(shadowed.get(), lamps_.size()),
-                                                      reach, room_lo_, room_hi_, eye, kLampSight);
-    std::vector<int> rank(lamps_.size(), static_cast<int>(lamps_.size()) + fx::kMaxPlainLamps);
-    for (size_t r = 0; r < order.size(); ++r)
-        rank[static_cast<size_t>(order[r])] = static_cast<int>(r);
-    std::vector<bool> placed(lamps_.size(), false);
-    int kept = 0;
+        if ((lamps_[i].aggregate.get() && lamps_[i].aggregate.get()->count > 1) || !in_room(lamps_[i]))
+            score[i] = 0.0f;
+    std::vector<int> held;
+    for (const Slot &slot : plain_)
+        if (slot.lamp >= 0 && !slot.leaving)
+            held.push_back(slot.lamp);
+    const fx::LampChoice choice = fx::ChooseLamps(score, held, fx::kMaxPlainLamps);
     for (Slot &slot : plain_)
-    {
-        if (slot.lamp < 0)
-            continue;
-        if (!slot.leaving && rank[static_cast<size_t>(slot.lamp)] < fx::kMaxPlainLamps + 2)
-        {
-            placed[static_cast<size_t>(slot.lamp)] = true;
-            ++kept;
-        }
-        else
+        if (slot.lamp >= 0 && std::find(choice.drop.begin(), choice.drop.end(), slot.lamp) != choice.drop.end())
             slot.leaving = true;
-    }
-    for (size_t r = 0; r < order.size() && kept < fx::kMaxPlainLamps; ++r)
+    for (const int lamp : choice.take)
     {
-        const int lamp = order[r];
-        if (placed[static_cast<size_t>(lamp)])
-            continue;
         const auto free = std::find_if(plain_.begin(), plain_.end(), [](const Slot &s) { return s.lamp < 0; });
         if (free == plain_.end())
             break;
@@ -598,16 +555,14 @@ void LampShadows::choose_plain(const glm::vec3 &eye)
         free->reach = reach_of(free->at);
         free->ready = true; // no faces to draw
         grid_dirty_ = true;
-        placed[static_cast<size_t>(lamp)] = true;
-        ++kept;
     }
 }
 
-void LampShadows::choose_moving(const glm::vec3 &eye)
+void LampShadows::choose_moving(const fx::LampView &view)
 {
     if (moving_slots_ == 0)
         return;
-    // The lights that move, nearest to the camera first: carried lanterns and torches, then the ships' lanterns.
+    // The lights that move, by their score (fx::LampScore): carried lanterns and torches, and the ships' lanterns.
     struct Candidate
     {
         fx::Lamp lamp;
@@ -631,10 +586,11 @@ void LampShadows::choose_moving(const glm::vec3 &eye)
     }
     std::vector<std::pair<float, size_t>> order;
     for (size_t i = 0; i < lights.size(); ++i)
-        if (lights[i].lamp.range > 0.0f &&
-            reach_of(lights[i].lamp) > 0.0f && // (a D3D light of no range lights nothing)
-            glm::dot(lights[i].lamp.color, fx::kLumaRec601) > 1e-3f)
-            order.emplace_back(glm::distance(lights[i].lamp.position, eye), i);
+        if (const float score = lights[i].lamp.range > 0.0f // (a D3D light of no range lights nothing)
+                                    ? fx::LampScore(lights[i].lamp, reach_of(lights[i].lamp), view)
+                                    : 0.0f;
+            score > 0.0f)
+            order.emplace_back(-score, i);
     std::sort(order.begin(), order.end());
     if (order.size() > static_cast<size_t>(moving_slots_))
         order.resize(static_cast<size_t>(moving_slots_));
@@ -920,7 +876,7 @@ void LampShadows::upload_room()
                          1.0f / (room_.cell[2] * static_cast<float>(room_.nz)), 0.0f};
 }
 
-bool LampShadows::prepare(shim::Device &device, const glm::vec3 &eye, Casters &casters, ShadowCasters &volumes)
+bool LampShadows::prepare(shim::Device &device, fx::LampView view, Casters &casters, ShadowCasters &volumes)
 {
     if (prepared_)
         return active_;
@@ -941,9 +897,16 @@ bool LampShadows::prepare(shim::Device &device, const glm::vec3 &eye, Casters &c
 
     // A new location (or new lamps): every lamp around the camera is drawn in this frame and shines at once.
     const bool all = layout_dirty_;
-    choose_slots(eye);
-    choose_moving(eye);
-    choose_plain(eye);
+    view.sight = kLampSight;
+    view.room = interior_;
+    view.lo = room_lo_;
+    view.hi = room_hi_;
+    score_.resize(lamps_.size());
+    for (size_t i = 0; i < lamps_.size(); ++i)
+        score_[i] = fx::LampScore(lamps_[i], reach_of(lamps_[i]), view);
+    choose_slots();
+    choose_moving(view);
+    choose_plain();
     layout_dirty_ = false;
     uint32_t moved = 0;
     for (int s = static_slots(); s < slots_; ++s)

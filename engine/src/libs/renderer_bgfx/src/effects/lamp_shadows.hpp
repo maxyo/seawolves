@@ -80,12 +80,13 @@ class LampShadows
     void set_ship_geometry(uint64_t ship, uint64_t signature, const render::EffectsShipGeometry &geometry);
     // The still geometry of the location (render::EffectsLocationGeometry); an empty one: none (the sea).
     void set_geometry(const render::EffectsLocationGeometry &geometry);
-    // The first receiver of a frame: gives the lamps around the camera at `eye` their slots, renders static faces
+    // The first receiver of a frame: gives the lamps that weigh most in the camera's `view` (fx::LampScore; its room
+    // box is set here) their slots, renders static faces
     // that are due, opens the dynamic atlas and publishes the dynamic faces of the ready slots to `volumes`
     // (effects/shadow_casters.hpp): the shim's caster entry draws into them what moves and reaches them (a
     // character, a prop, a ship's sails, another ship; not the still geometry the slot's static faces hold). True
     // when this frame's receivers take lamps or the room light.
-    bool prepare(shim::Device &device, const glm::vec3 &eye, Casters &casters, ShadowCasters &volumes);
+    bool prepare(shim::Device &device, fx::LampView view, Casters &casters, ShadowCasters &volumes);
     // A point light at `position` is one of the place's lamps, or a moving light, that has a slot this frame: the
     // receivers light it per pixel with its shadow, so it leaves the draw's own light sums.
     bool relit(const glm::vec3 &position) const;
@@ -203,9 +204,10 @@ class LampShadows
                                   glm::vec3 lamp, float holder);
     static void free_faces(FaceBuffer &faces);
     float reach_of(const fx::Lamp &lamp) const;
-    void choose_slots(const glm::vec3 &eye);
-    // The room's lamps without a shadow slot that light it all the same (plain_), nearest light first.
-    void choose_plain(const glm::vec3 &eye);
+    // The lamps' slots by their score_ (fx::ChooseLamps).
+    void choose_slots();
+    // The room's lamps without a shadow slot that light it all the same (plain_).
+    void choose_plain();
     // The lamp stands in the room one walks in (room_lo_..room_hi_ of an interior).
     bool in_room(const fx::Lamp &lamp) const;
     void free_slot(Slot &slot);
@@ -216,7 +218,7 @@ class LampShadows
     void set_receiver_uniforms();
     bool dynamic_faces_covered(const shim::Device &device);
     void publish_dynamic_faces(ShadowCasters &volumes);
-    void choose_moving(const glm::vec3 &eye);
+    void choose_moving(const fx::LampView &view);
     // The six still faces of `slot` (its row cleared first) from `triangles` / `cut` index buffers.
     void draw_faces(shim::Device &device, Casters &casters, int slot);
     // The edge maps (README "Lamps") of at most kSlotsPerFrame ready slots that have none. `moved`: bit s = slot s
@@ -291,6 +293,7 @@ class LampShadows
     std::vector<fx::Lamp> lamps_;   // merged, this frame's colours; range = the radius it lights
     std::vector<glm::vec3> placed_; // per merged lamp: where it stood when the slots were laid out
     std::vector<float> holder_;     // per merged lamp: the size of its fixture
+    std::vector<float> score_;      // per merged lamp: its fx::LampScore this frame
     std::vector<Slot> slot_;
     // Slots without faces, u_fxLamps' slots kMaxShadowLamps.. (colour w 1: no shadow is looked up): a lamp without a
     // shadow lights only the room it stands in, so only a place that ships its game's interior light (plain_room_,

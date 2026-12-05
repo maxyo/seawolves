@@ -24,6 +24,15 @@ namespace storm::effects
 
 namespace
 {
+// The camera of the device's view and projection at `eye` (absolute), for the lamps' choice.
+fx::LampView CameraLampView(const shim::Device &device, glm::vec3 eye)
+{
+    std::array<float, 16> view, projection;
+    memcpy(view.data(), &device.s.view.m[0][0], sizeof(view));
+    memcpy(projection.data(), &device.s.proj.m[0][0], sizeof(projection));
+    return fx::LampViewOf(view, projection, eye);
+}
+
 // A surface's light without the sun over its light with it, where no town light ratio says (the game's own
 // lightmaps, baked vertex colours): about half of a sunlit bake is the direct sun (the towns' lightmaps measure
 // shade / sun 0.4-0.6, fx/shadow_model.hpp SunShadowStrength). An assumption, not a measurement of the surface.
@@ -828,7 +837,8 @@ void Lighting::classify_draw(DrawPrep &p)
             eye[j] = origin_[j] - (v.m[3][0] * v.m[j][0] + v.m[3][1] * v.m[j][1] + v.m[3][2] * v.m[j][2]);
         interior_.set_eye(eye);
         if (lamps_.enabled())
-            p.lamp_on = lamps_.prepare(const_cast<shim::Device &>(device), eye, casters_, shadow_casters_);
+            p.lamp_on = lamps_.prepare(const_cast<shim::Device &>(device), CameraLampView(device, eye), casters_,
+                                         shadow_casters_);
     }
     p.baked = !p.lit_state && p.lamp_on;
 }
@@ -2133,7 +2143,7 @@ bool Lighting::shadow_volumes(shim::Device &device)
     for (int j = 0; j < 3; ++j)
         eye[j] = origin_[j] - (v.m[3][0] * v.m[j][0] + v.m[3][1] * v.m[j][1] + v.m[3][2] * v.m[j][2]);
     if (lamps_.enabled())
-        lamps_.prepare(device, eye, casters_, shadow_casters_);
+        lamps_.prepare(device, CameraLampView(device, eye), casters_, shadow_casters_);
     if ((flags_ & fx::kLightingPerPixel) && shadows_.enabled() && !lamps_.interior())
     {
         std::array<float, 16> view;

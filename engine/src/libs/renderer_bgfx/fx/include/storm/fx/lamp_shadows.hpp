@@ -60,11 +60,41 @@ LightShape ShapeOf(const Lamp &lamp);
 // Metres from the lamp beyond which its light (its strongest colour channel times the gamma-space falloff, as the
 // receivers add it) stays under `level`: 0 when it is under it everywhere, at most its range.
 float LampReach(const Lamp &lamp, float level);
-// The lamps that light a room without a shadow (LampShadows' plain slots), best first: those standing in the room
-// lo..hi that hold no shadow slot (`shadowed`), are no merged fixture (its members' payload comes only with a shadow
-// slot), light something (`reach` > 0) and begin within `sight` of the eye; the light that begins nearest first.
-std::vector<int> PlainLampOrder(std::span<const Lamp> lamps, std::span<const bool> shadowed,
-                                std::span<const float> reach, glm::vec3 lo, glm::vec3 hi, glm::vec3 eye, float sight);
+// What the camera shows, for the choice of lamps: where it stands, its axes, the tangents of its half fields of view,
+// how far it looks for lamps (`sight`: from the eye to where a lamp's light begins) and, in an interior, the room's box
+// (nothing beyond its walls is seen).
+struct LampView
+{
+    glm::vec3 eye{0.0f, 0.0f, 0.0f};
+    glm::vec3 forward{0.0f, 0.0f, 1.0f}, right{1.0f, 0.0f, 0.0f}, up{0.0f, 1.0f, 0.0f};
+    float tan_x = 1.0f, tan_y = 1.0f;
+    float sight = 40.0f;
+    bool room = false;
+    glm::vec3 lo{0.0f, 0.0f, 0.0f}, hi{0.0f, 0.0f, 0.0f};
+};
+// The view of a camera at `eye` (absolute world) from its view and projection matrices (row vectors, as a D3D device
+// holds them).
+LampView LampViewOf(const std::array<float, 16> &view, const std::array<float, 16> &projection, glm::vec3 eye);
+// The part of a lamp's weight that does not depend on where the camera looks: a lamp beside or behind the camera still
+// lights what the camera will see after a turn, and the slots do not trade at every turn of the camera.
+inline constexpr float kLampOffView = 0.1f;
+// How much `lamp` changes what the camera shows, nearness and strength in one number: the light it throws on a plane
+// through it (its strongest channel's gamma-space light summed over the disc of radius `reach`) over the square of its
+// distance from the eye, no nearer than half its reach (a lamp around the camera fills the picture whatever its
+// distance), times the share of its lit sphere inside the room's box, times kLampOffView plus the rest times the share
+// inside the view. 0: it lights nothing (`reach` 0), is outside the room or its light begins beyond the sight.
+float LampScore(const Lamp &lamp, float reach, const LampView &view);
+// A lamp takes a slot held by another only when its score is this many times the weakest holder's: two lamps of
+// about the same weight do not trade a slot (each trade draws six still faces again) as the camera moves.
+inline constexpr float kLampTakeOver = 4.0f;
+// The slots' choice for one frame: of the lamps in `held` (holding a slot that is not fading out) those whose score is
+// 0 are dropped; the others keep theirs; free slots of `slots` go to the best of the rest; then, best first, a lamp
+// takes the slot of the weakest holder while its score is kLampTakeOver times that holder's. `take`: best first.
+struct LampChoice
+{
+    std::vector<int> drop, take;
+};
+LampChoice ChooseLamps(std::span<const float> score, std::span<const int> held, int slots);
 
 // A lamp's own fixture: the pieces of the still geometry (triangles joined by shared vertices or vertices at the same
 // place) that hold its flames (a candlestick, a torch, a lantern's frame and glass, a chandelier, a sconce's arm) and

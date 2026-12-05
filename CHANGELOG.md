@@ -4,6 +4,9 @@
 
 **Русский**
 
+- Ночью свет и тени фонарей, свечей и люстр включаются у тех источников, которые сильнее всего видны в кадре: учитываются
+  близость, сила света и то, куда смотрит камера. Раньше брались ближайшие, и на «Средней» в тавернах и на улицах часть
+  видимых фонарей оставалась без своего света.
 - Отражения в воде у причалов: сваи под водой больше не отражаются тёмными столбами посреди открытой воды.
 - На «Высокой» спокойная вода отражает берег, причалы и корабли чётко, как зеркало, а не размытым кубом (новая
   настройка «Чёткие отражения в воде», на компьютере — в настройках графики игры).
@@ -48,6 +51,9 @@
 
 **English**
 
+- At night the lamps, candles and chandeliers that get their light and shadows are the ones that show most in the
+  picture: nearness, strength of the light and where the camera looks count together. Before, the nearest ones were
+  taken, and on «Средняя» some visible lamps in taverns and streets were left without their light.
 - Water reflections by piers: the piles under the water no longer show as dark posts in the open water.
 - On «Высокая» calm water mirrors the shore, piers and ships sharply instead of through a blurred cube (a new setting
   "Sharp water reflections", on desktop in the game's graphics options).

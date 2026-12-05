@@ -385,8 +385,15 @@ The location's lamps (the static lights of `lights.ini` at its locators, with th
 each with its own shadow maps. Candles of one fixture are merged; every lamp lights within its shape's radius
 (`fx/light_falloff.hpp`), and its own fixture (`fx::FindFixtures`) casts no shadow of it. A draw whose material says it casts no
 point lights' shadows (`EffectsSurfaceMaterial::point_shadow` false: Caribbean Legend's `"point_shadow": false`, which
-every lamp fixture of that game carries) is drawn into no lamp face, of any lamp. The lamps nearest to the
-camera, up to `Settings::lamp_shadows`, take a slot:
+every lamp fixture of that game carries) is drawn into no lamp face, of any lamp. The lamps that weigh most in the
+picture, up to `Settings::lamp_shadows`, take a slot. A lamp's weight (`fx::LampScore`) is nearness and strength in
+one number: score = E / max(d, reach / 2)² × room × (0.1 + 0.9 × view), where E is its light on a plane through it
+(its strongest channel's gamma-space light summed over the disc of its reach), d its distance from the eye, room the
+share of its lit sphere inside the room's box (interiors; 1 outdoors) and view the share inside the camera's pyramid;
+a lamp whose light begins farther than 40 m weighs nothing. A merged fixture's E sums its members'. The tenth that
+does not depend on where the camera looks keeps the lamps around the camera through its turns. A lamp takes a held
+slot only when it weighs `fx::kLampTakeOver` (4) times the weakest holder (`fx::ChooseLamps`): each trade draws six
+still faces again. The same weight orders the room's plain lamps and the lights that move. Each slot holds:
 
 - a row of six cube faces in two depth atlases (D24, else D32F) holding the hardware depth of each face's perspective
   projection. The static atlas holds the still geometry around the lamp, drawn once when the lamp takes the slot (a

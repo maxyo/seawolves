@@ -118,7 +118,7 @@ void component_shadows(shim::Device &device)
     expect(lamps.lamps().size() == 2,
            "authoritative separate .4m components are not merged again at legacy .5m radius");
     effects::ShadowCasters volumes;
-    lamps.prepare(device, {0, 3, 2}, casters, volumes);
+    lamps.prepare(device, fx::LampView{.eye = {0.0f, 3.0f, 2.0f}}, casters, volumes);
     expect(lamps.relit({0, 3, 0}) && lamps.relit({.4f, 3, 0}),
            "prepared component positions disable duplicate model point contributions");
     // Query in the interval BEFORE prepare/end_frame reconciles old slots. Shrink/clear must never index stale slots.
@@ -229,7 +229,7 @@ int main()
         surface = {0, 6, slotted};
         lamps.set_ship_geometry(7, 4, {positions, uvs, indices, std::span(&surface, 1)});
         effects::ShadowCasters volumes;
-        lamps.prepare(*device, {0, 3, 0}, casters, volumes);
+        lamps.prepare(*device, fx::LampView{.eye = {0.0f, 3.0f, 0.0f}}, casters, volumes);
         expect(volumes.volumes() == 6 && volumes.volume(0).still == ship.id,
                "ship lantern published its six dynamic faces, apart from the ship's own still geometry");
         lamps.end_frame();

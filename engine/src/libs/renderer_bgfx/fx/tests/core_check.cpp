@@ -2736,22 +2736,64 @@ void CheckLampShadows()
         CHECK(LampReach(dark, kLampNegligible) == 0.0f);
     }
 
-    // The lamps that light a room without a shadow: inside the room, without a shadow slot, lighting something, the
-    // nearest light first; a lamp outside the walls never (it would shine through them).
+    // A lamp's weight in the picture: nearness and strength in one number, more where the camera looks, nothing
+    // beyond the room's walls or the sight.
     {
-        std::vector<Lamp> lamps(4, candle);
-        lamps[0].position = {3.0f, 1.0f, 0.0f};
-        lamps[1].position = {1.0f, 1.0f, 0.0f};
-        lamps[2].position = {20.0f, 1.0f, 0.0f}; // outside
-        lamps[3].position = {0.5f, 1.0f, 0.0f};
-        const bool shadowed[4] = {false, false, false, true};
-        const float reach[4] = {1.0f, 1.0f, 1.0f, 1.0f};
-        const std::vector<int> order = PlainLampOrder(lamps, shadowed, reach, glm::vec3(-5.0f, 0.0f, -5.0f),
-                                                      glm::vec3(5.0f, 4.0f, 5.0f), glm::vec3(0.0f, 1.5f, 0.0f), 30.0f);
-        CHECK((order == std::vector<int>{1, 0}));
-        const float dark[4] = {0.0f, 1.0f, 1.0f, 1.0f};
-        CHECK((PlainLampOrder(lamps, shadowed, dark, glm::vec3(-5.0f, 0.0f, -5.0f), glm::vec3(5.0f, 4.0f, 5.0f),
-                              glm::vec3(0.0f, 1.5f, 0.0f), 30.0f) == std::vector<int>{1}));
+        // A camera at the origin looking along +z with a 90 x 60 degree field, as a D3D device holds it.
+        std::array<float, 16> view{}, projection{};
+        view[0] = view[5] = view[10] = view[15] = 1.0f;
+        projection[0] = 1.0f;
+        projection[5] = 1.0f / std::tan(glm::radians(30.0f));
+        const LampView seen = LampViewOf(view, projection, glm::vec3(0.0f));
+        CHECK(Near(seen.forward[2], 1.0f, 1e-6f) && Near(seen.tan_x, 1.0f, 1e-6f) &&
+              Near(seen.tan_y, std::tan(glm::radians(30.0f)), 1e-5f));
+        const float reach = LampReach(candle, kLampNegligible);
+        const auto at = [&](glm::vec3 p, float strength) {
+            Lamp l = candle;
+            l.position = p;
+            l.color *= strength;
+            return LampScore(l, LampReach(l, kLampNegligible), seen);
+        };
+        const float ahead = at({0.0f, 0.0f, 8.0f}, 1.0f);
+        CHECK(ahead > 0.0f);
+        // Nearer weighs more; stronger weighs more: a lamp four times as strong twice as far ahead weighs more than
+        // the weak near one (the distance rule alone had the near one first).
+        CHECK(at({0.0f, 0.0f, 4.0f}, 1.0f) > ahead);
+        CHECK(at({0.0f, 0.0f, 16.0f}, 4.0f) > at({0.0f, 0.0f, 8.0f}, 1.0f));
+        // Behind the camera, its light far from the view: only the part of the weight that does not depend on it.
+        CHECK(Near(at({0.0f, 0.0f, -4.0f * reach}, 1.0f) / at({0.0f, 0.0f, 4.0f * reach}, 1.0f), kLampOffView, 1e-3f));
+        // Beyond the sight: nothing.
+        CHECK(at({0.0f, 0.0f, seen.sight + reach + 1.0f}, 100.0f) == 0.0f);
+        // In a room the lamps beyond its walls weigh nothing; one at its wall weighs part.
+        LampView room = seen;
+        room.room = true;
+        room.lo = {-5.0f, -5.0f, -5.0f};
+        room.hi = {5.0f, 5.0f, 5.0f};
+        Lamp outside = candle;
+        outside.position = {0.0f, 0.0f, 5.0f + reach + 0.5f};
+        CHECK(LampScore(outside, reach, room) == 0.0f && LampScore(outside, reach, seen) > 0.0f);
+        outside.position = {0.0f, 0.0f, 5.0f};
+        CHECK(LampScore(outside, reach, room) > 0.0f &&
+              LampScore(outside, reach, room) < LampScore(outside, reach, seen));
+        // A lamp that lights nothing weighs nothing.
+        CHECK(LampScore(candle, 0.0f, seen) == 0.0f);
+    }
+
+    // The slots' choice: free slots to the best, a holder keeps its slot until another weighs kLampTakeOver times
+    // more, a holder that weighs nothing leaves.
+    {
+        const std::vector<float> score = {1.0f, 3.0f, 2.0f, 0.0f, 3.5f};
+        LampChoice c = ChooseLamps(score, std::vector<int>{}, 2);
+        CHECK((c.take == std::vector<int>{4, 1}) && c.drop.empty());
+        c = ChooseLamps(score, std::vector<int>{0, 2}, 2); // 4 (3.5) is not four times 0 (1): both stay
+        CHECK(c.take.empty() && c.drop.empty());
+        const std::vector<float> strong = {1.0f, 3.0f, 2.0f, 0.0f, 9.0f};
+        c = ChooseLamps(strong, std::vector<int>{0, 2}, 2); // 9 > 4 x 1: it takes the weakest's slot
+        CHECK((c.take == std::vector<int>{4}) && (c.drop == std::vector<int>{0}));
+        c = ChooseLamps(score, std::vector<int>{3, 2}, 2); // 3 weighs nothing now: it leaves, the best takes its slot
+        CHECK((c.drop == std::vector<int>{3}) && (c.take == std::vector<int>{4}));
+        c = ChooseLamps(score, std::vector<int>{2}, 3); // free slots: the best two of the rest
+        CHECK((c.take == std::vector<int>{4, 1}) && c.drop.empty());
     }
 
     // The still triangles a lamp can shadow with: those that touch its sphere, found through the triangle grid; the
