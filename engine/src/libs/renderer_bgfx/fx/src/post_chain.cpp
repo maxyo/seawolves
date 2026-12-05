@@ -537,7 +537,9 @@ bool PostChain::SubmitShafts(const Settings &settings, const Frame &frame, bgfx:
     EnsureTarget(shafts_, width, height, bgfx::TextureFormat::R8);
     const float light_v = bgfx::getCaps()->originBottomLeft ? 1.0f - g.uv[1] : g.uv[1];
     const float light[4] = {g.light[0], g.light[1], g.light[2], g.radius};
-    const float unproject[4] = {g.inv_proj_x, g.inv_proj_y, 0.0f, 0.0f};
+    // zw: a quarter of a mask texel in the scene's uv, where the mask reads its block of the scene's depth.
+    const float unproject[4] = {g.inv_proj_x, g.inv_proj_y, 0.25f * divisor / frame.scene_width,
+                                0.25f * divisor / frame.scene_height};
     const std::array<glm::vec4, 3> world = {{{g.world[0], 0.0f}, {g.world[1], 0.0f}, {g.world[2], 0.0f}}};
     const float shafts[4] = {g.uv[0], light_v, g.intensity, g.length};
     SetupView(view, "fx shaft source", shaft_mask_.fb, width, height, true);

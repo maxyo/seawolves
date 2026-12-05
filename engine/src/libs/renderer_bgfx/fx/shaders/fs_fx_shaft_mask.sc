@@ -17,7 +17,8 @@ SAMPLERCUBE(s_fxCloudOldUpperA, 5);
 SAMPLERCUBE(s_fxCloudOldBaseA, 6);
 SAMPLERCUBE(s_fxCloudOldRainA, 7);
 uniform vec4 u_fxShaftLight;    // xyz: towards the light, view space; w: the source radius (radians)
-// x: 1 / projection[0][0], y: 1 / projection[1][1]; the scene's rows run top-down on every backend (D3D's order)
+// x: 1 / projection[0][0], y: 1 / projection[1][1]; the scene's rows run top-down on every backend (D3D's order);
+// zw: a quarter of a mask texel in the scene's uv
 uniform vec4 u_fxShaftView;
 uniform vec4 u_fxShaftWorld[3]; // xyz: the view -> world rotation's rows (row 1: up in view space)
 // fx::Sky::BindCloudCover:
@@ -80,7 +81,14 @@ float fxCloudTransmission(vec3 dir)
 
 void main()
 {
-    if (texture2D(s_fxSceneDepth, v_uv).r < 1.0)
+    // The share of the scene's texels under this one that are sky: a rope or a leaf thinner than a mask texel takes
+    // its part of the source, and so does a gap between leaves; one depth tap would keep or drop either whole.
+    vec2 quarter = u_fxShaftView.zw;
+    float sky = 0.25 * (step(1.0, texture2D(s_fxSceneDepth, v_uv + vec2(-quarter.x, -quarter.y)).r) +
+                        step(1.0, texture2D(s_fxSceneDepth, v_uv + vec2(quarter.x, -quarter.y)).r) +
+                        step(1.0, texture2D(s_fxSceneDepth, v_uv + vec2(-quarter.x, quarter.y)).r) +
+                        step(1.0, texture2D(s_fxSceneDepth, v_uv + vec2(quarter.x, quarter.y)).r));
+    if (sky <= 0.0)
     {
         gl_FragColor = vec4_splat(0.0);
         return;
@@ -94,5 +102,6 @@ void main()
         gl_FragColor = vec4_splat(0.0);
         return;
     }
-    gl_FragColor = vec4(exp(-2.0 * r2) * (1.0 - smoothstep(1.0, 4.0, r2)) * fxCloudTransmission(world), 0.0, 0.0, 1.0);
+    float source = exp(-2.0 * r2) * (1.0 - smoothstep(1.0, 4.0, r2));
+    gl_FragColor = vec4(sky * source * fxCloudTransmission(world), 0.0, 0.0, 1.0);
 }
