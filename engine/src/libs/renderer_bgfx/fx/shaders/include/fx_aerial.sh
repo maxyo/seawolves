@@ -30,13 +30,20 @@ vec3 fxAerial(vec3 color, vec3 P)
 // [1] xyz: the same, the term in the cosine of the direction's azimuth to the sun's, w: the haze's start (metres)
 // [2] xyz: the term in that cosine squared
 // [3] xy: the sun's horizontal direction (world x, z), for a shader that knows its directions in the world
+// An interior has no sky (effects::Host leaves Lighting without one): its draws take no aerial fog and their haze is
+// all zero, so the interior programs (FX_FF_INTERIOR) do not declare it, like the other outdoor uniforms.
+#ifdef FX_FF_INTERIOR
+#define FX_HAZE(i) vec4_splat(0.0)
+#else
 uniform vec4 u_fxHaze[4];
+#define FX_HAZE(i) u_fxHaze[i]
+#endif
 
 // The device's fog colour `fogColor` (the horizon's mean) as the horizon shows it in a direction at the cosine
 // `toSun` of its azimuth to the sun's: the bright side of a low sun does not tint the land opposite it.
 vec3 fxHazeColour(vec3 fogColor, float toSun)
 {
-    vec3 ratio = vec3_splat(1.0) + u_fxHaze[0].xyz + toSun * (u_fxHaze[1].xyz + toSun * u_fxHaze[2].xyz);
+    vec3 ratio = vec3_splat(1.0) + FX_HAZE(0).xyz + toSun * (FX_HAZE(1).xyz + toSun * FX_HAZE(2).xyz);
     return min(fogColor * max(ratio, vec3_splat(0.0)), vec3_splat(1.0));
 }
 
@@ -52,8 +59,8 @@ vec3 fxAerialFog(vec3 color, vec3 fogColor, float density, float dist, float ris
 {
     float r = rise * haze.y;
     float layer = abs(r) > 1e-3 ? (1.0 - exp(-r)) / r : 1.0;
-    float reach = max(dist - u_fxHaze[1].w, 0.0);
-    float amount = (1.0 - u_fxHaze[0].w) * (1.0 - exp(-reach * density * (1.0 + haze.x * layer) / (1.0 + haze.x)));
+    float reach = max(dist - FX_HAZE(1).w, 0.0);
+    float amount = (1.0 - FX_HAZE(0).w) * (1.0 - exp(-reach * density * (1.0 + haze.x * layer) / (1.0 + haze.x)));
     float grey = dot(color, vec3(0.2126, 0.7152, 0.0722));
     color = mix(color, vec3_splat(grey), FX_AERIAL_FOG_DESATURATION * amount);
     return mix(color, fogColor, amount);
