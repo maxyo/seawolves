@@ -163,10 +163,9 @@ CloudLayers Sky::Layers() const
     return layers;
 }
 
-void Sky::SetCloudQuality(float share, int alpha_size)
+void Sky::SetCloudRemake(float share)
 {
     remake_ = share;
-    alpha_size_ = alpha_size;
 }
 
 float Sky::Period(size_t layer) const
@@ -197,9 +196,8 @@ void Sky::EnsureGenerated()
     for (size_t i = 0; i < at.size(); ++i)
         at[i] = Ahead(i);
     // It runs while a place loads, behind its loading picture: every core takes part (fx::CpuAdmission's rule there).
-    KeepGenerated(
-        GenerateClouds(layers, clouds_.seed, at, alpha_size_, std::max(std::thread::hardware_concurrency(), 1u) - 1),
-        layers);
+    KeepGenerated(GenerateClouds(layers, clouds_.seed, at, std::max(std::thread::hardware_concurrency(), 1u) - 1),
+                  layers);
     for (size_t i = 0; i < at.size(); ++i)
         if (layers[i])
         {
@@ -325,9 +323,9 @@ void Sky::FollowDrift()
         }
     next_begun_ = std::chrono::steady_clock::now();
     // One thread below the game's, beside it: the clouds drift on while it works.
-    next_ = std::async(std::launch::async, [layers, seed = next_seed_, shift = next_shift_, size = alpha_size_] {
+    next_ = std::async(std::launch::async, [layers, seed = next_seed_, shift = next_shift_] {
         platform::system::LowerThreadPriority();
-        return GenerateClouds(layers, seed, shift, size, 0);
+        return GenerateClouds(layers, seed, shift, 0);
     });
 }
 

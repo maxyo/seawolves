@@ -109,8 +109,6 @@ class Host
     }
     void set_sky_clouds(const fx::CloudLayers &layers)
     {
-        // A sky made while its place loads is made at the preset's quality.
-        sky_.SetCloudQuality(settings_.cloud_remake, settings_.cloud_alpha_size);
         sky_.SetCloudLayers(layers);
     }
     void set_sky_cloud_files(const std::array<std::filesystem::path, 3> &files)

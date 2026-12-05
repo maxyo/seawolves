@@ -246,7 +246,7 @@ float Erosion(glm::vec3 p)
 
 // The shape repeats every kShapePeriod metres, the erosion every kErosionPeriod; their volumes' sides (voxels).
 constexpr float kShapePeriod = 6000.0f, kErosionPeriod = 1600.0f;
-constexpr int kShapeVoxels = 128, kErosionVoxels = 64;
+constexpr int kShapeVoxels = 64, kErosionVoxels = 32;
 // How far the erosion eats into the shape (Schneider 2015: remap(shape, erosion * kErode, 1, 0, 1)).
 constexpr float kErode = 0.3f;
 // The cut's edge (CoverCut::edge): the cumulus' firm, the upper sheet's wide, so its cells fade out at their rims.
@@ -698,17 +698,17 @@ void CumulusLight(const Cumulus &clouds, glm::vec3 raw, int size, float cut, Tex
     const float angle = 2.0f / float(size) / std::sqrt(glm::dot(raw, raw));
     const float seen_cut = std::min(cut, out.alpha - 0.02f);
     constexpr float kExtinction = 1.0f / 40.0f; // per metre at a density one above the cut
-    constexpr int kLightSteps = 6;
-    constexpr float kLightStep = 120.0f; // metres
+    constexpr int kLightSteps = 4;
+    constexpr float kLightStep = 180.0f; // metres
     // The view is taken as fully covered below this transmittance; a faint cloud is lit from at most kSeenPoints
     // points along the ray (each costs 6 * kLightSteps lookups of the density).
     constexpr float kSeenThrough = 0.05f;
-    constexpr int kSeenPoints = 6;
+    constexpr int kSeenPoints = 4;
     Response sum{};
     float weight = 0.0f, through = 1.0f;
     int points = 0;
     ViewRay(v, angle, angle, [&](glm::vec3 p, float footprint, float step) {
-        const float above = clouds.Density(p, footprint) - seen_cut;
+        const float above = clouds.Density(p, footprint, std::max(seen_cut, 0.0f)) - seen_cut;
         if (above <= 0.0f)
             return true;
         const float opacity = 1.0f - std::exp(-kExtinction * above / (1.0f - seen_cut) * step);
@@ -723,7 +723,7 @@ void CumulusLight(const Cumulus &clouds, glm::vec3 raw, int size, float cut, Tex
                 const glm::vec3 q = p + kAxes[k] * (kLightStep * (float(i) - 0.5f));
                 if (q.y < 0.0f || q.y > kCloudDepth)
                     break;
-                depth += std::max(clouds.Density(q, footprint) - cut, 0.0f) / (1.0f - cut) * kLightStep;
+                depth += std::max(clouds.Density(q, footprint, cut) - cut, 0.0f) / (1.0f - cut) * kLightStep;
             }
             // A cumulus' shaded side and base take the sun's light scattered through it, not only what passes
             // straight.
@@ -823,7 +823,7 @@ CloudCube Pack(const Layer &layer, glm::vec3 positive, glm::vec3 negative, Cover
     return cube;
 }
 
-Layer MakeCumulus(ParallelFor &workers, const Pattern &pattern, glm::vec2 shift, int alpha_size)
+Layer MakeCumulus(ParallelFor &workers, const Pattern &pattern, glm::vec2 shift)
 {
     const glm::vec2 at = pattern.field_shift - shift;
     const Cumulus clouds{
@@ -845,11 +845,12 @@ Layer MakeCumulus(ParallelFor &workers, const Pattern &pattern, glm::vec2 shift,
             const float n = Octaves(p + at + glm::vec2(-12100.0f, 3900.0f), kSecondWavelength, 2, Plane::kCell);
             return glm::smoothstep(-kSecondSpan, kSecondSpan, n);
         })};
-    // The alpha is worked out on a cube of `alpha_size` (filtered to the full size's texels) and taken bilinearly to
-    // the full size; the light on the half-size cube.
+    // The alpha, like the light, is worked out on the half-size cube (filtered to the full size's texels) and taken
+    // bilinearly to the full size: the largest density along neighbouring rays changes smoothly (measured against the
+    // full-size march: 0.7 % of the sky changes sides of the cut at half cover, a quarter of the time).
     constexpr int n = kCumulusLightSize, N = kBaseCloudSize;
     const std::vector<float> alpha =
-        ForTexels(alpha_size, workers, [&](glm::vec3 raw) { return CumulusAlpha(clouds, raw, alpha_size, N); });
+        ForTexels(n, workers, [&](glm::vec3 raw) { return CumulusAlpha(clouds, raw, n, N); });
     Layer out{N, n, {}, {}};
     out.texels.resize(size_t(6) * N * N);
     workers.run(size_t(6 * N), [&](size_t row) {
@@ -863,7 +864,7 @@ Layer MakeCumulus(ParallelFor &workers, const Pattern &pattern, glm::vec2 shift,
                 continue;
             float angle;
             TexelSize(raw, N, c.weight, angle);
-            c.alpha = FaceBilinear(i, N, alpha_size, [&](size_t j) { return alpha[j]; });
+            c.alpha = FaceBilinear(i, N, n, [&](size_t j) { return alpha[j]; });
         }
     });
     // The responses are worked out for the clouds of half the sky's cover.
@@ -874,7 +875,7 @@ Layer MakeCumulus(ParallelFor &workers, const Pattern &pattern, glm::vec2 shift,
         for (int x = 0; x < n; ++x)
         {
             Texel c;
-            c.alpha = FaceBilinear(row * n + size_t(x), n, alpha_size, [&](size_t j) { return alpha[j]; });
+            c.alpha = alpha[row * n + size_t(x)];
             CumulusLight(clouds, TexelDirection(face, x, y, n), n, reference, c);
             out.light[row * n + size_t(x)] = c.response;
         }
@@ -915,14 +916,14 @@ CoverCut::Remap CoverCut::ForCover(float cover) const
 }
 
 GeneratedClouds GenerateClouds(CloudLayerSet layers, uint32_t seed, const std::array<glm::vec2, 3> &shift,
-                               int alpha_size, unsigned threads)
+                               unsigned threads)
 {
     ParallelFor workers(threads);
     GeneratedClouds out;
     const Pattern pattern(seed);
     if (layers[1])
     {
-        const Layer cumulus = MakeCumulus(workers, pattern, shift[1], alpha_size);
+        const Layer cumulus = MakeCumulus(workers, pattern, shift[1]);
         out.base_cut = {CoverThresholds(cumulus.texels, kBaseEdge), kBaseEdge};
         out.base = Pack(cumulus, kCumulusPositive, kCumulusNegative, out.base_cut.ForCover(0.5f));
     }

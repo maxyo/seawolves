@@ -41,9 +41,8 @@ class Sky
     // reported and its layer is drawn as SetCloudLayers draws a missing one.
     void SetCloudFiles(const std::array<std::filesystem::path, 3> &files);
     // The generated layers are made anew as they drift (Settings::cloud_remake: CloudRemakePeriod's share; 0: never,
-    // they are drawn at their drift as far as it goes), the cumulus' shape on a cube of `alpha_size`
-    // (Settings::cloud_alpha_size).
-    void SetCloudQuality(float share, int alpha_size);
+    // they are drawn at their drift as far as it goes).
+    void SetCloudRemake(float share);
 
     // FX_AERIAL variant of the fixed-function emulator: set u_fxAerial (needs the scene's world -> view matrix)
     // for the next draw call.
@@ -100,7 +99,6 @@ class Sky
     std::future<GeneratedClouds> next_;
     CloudLayerSet next_layers_{};
     float remake_ = 0.0f;
-    int alpha_size_ = kCumulusAlphaSizes[0];
     uint32_t next_seed_ = 0;
     std::array<glm::vec2, 3> next_shift_{}, old_shift_{};
     std::array<bgfx::TextureHandle, 6> old_cubes_ = {{BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE,

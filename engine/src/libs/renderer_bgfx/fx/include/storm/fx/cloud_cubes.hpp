@@ -54,9 +54,6 @@ struct GeneratedClouds
 // width over a 75-degree view (the sky adds detail at the cut between them); the thinner upper layer and the rain deck
 // are softer.
 inline constexpr int kBaseCloudSize = 512, kUpperCloudSize = 256, kRainCloudSize = 128;
-// The sizes the cumulus' shape may be worked out at (Settings::cloud_alpha_size): half the face, cheaper to make anew,
-// or the whole face, twice the detail along each axis.
-inline constexpr std::array<int, 2> kCumulusAlphaSizes = {kBaseCloudSize / 2, kBaseCloudSize};
 // The layers' base (metres); the height of the highest cumulus top over it; the rain deck's depth; the upper layer's
 // height (altocumulus of the middle troposphere).
 inline constexpr float kCloudBase = 1500.0f, kCloudDepth = 2200.0f, kRainDepth = 2000.0f, kUpperBase = 5500.0f;
@@ -97,10 +94,9 @@ inline float CloudFadeIn(glm::vec2 shift, glm::vec2 taken, float period)
 using CloudLayerSet = std::array<bool, 3>;
 
 // The `layers` asked for (the rest of the result is empty), the upper and base ones' pattern drawn by `seed` (one sky a
-// seed; the rain deck is the same for every seed), each moved `shift` metres over its plane (upper, base, rain), the
-// cumulus' shape worked out on a cube of `alpha_size` texels a face (kCumulusAlphaSizes), on `threads` threads besides
-// the caller's.
+// seed; the rain deck is the same for every seed), each moved `shift` metres over its plane (upper, base, rain), on
+// `threads` threads besides the caller's.
 GeneratedClouds GenerateClouds(CloudLayerSet layers, uint32_t seed, const std::array<glm::vec2, 3> &shift,
-                               int alpha_size, unsigned threads);
+                               unsigned threads);
 
 } // namespace storm::fx
