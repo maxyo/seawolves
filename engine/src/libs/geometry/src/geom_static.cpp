@@ -73,7 +73,8 @@ GEOS *CreateGeometry(const char *fname, const char *lightname, GEOM_SERVICE &srv
 }
 
 // geometry constructor does all init
-GEOM::GEOM(const char *fname, const char *lightname, GEOM_SERVICE &_srv, int32_t flags) : srv(_srv)
+GEOM::GEOM(const char *fname, const char *lightname, GEOM_SERVICE &_srv, int32_t flags)
+    : srv(_srv), labels_only_((flags & LOAD_LABELS_ONLY) != 0)
 {
     std::vector<uint32_t> colData;
     bool colMissing = false;
@@ -187,7 +188,7 @@ GEOM::GEOM(const char *fname, const char *lightname, GEOM_SERVICE &_srv, int32_t
     // read triangles; the device buffers are made once the open edges are closed
     std::vector<uint16_t> triangles(3 * size_t(rhead.ntriangles));
     srv.ReadFile(file, triangles.data(), triangles.size() * sizeof(uint16_t));
-    bool lods = storm::render::far_lod::pixels > 0.f &&
+    bool lods = !labels_only_ && storm::render::far_lod::pixels > 0.f &&
                 GeomFarLod::Wanted(fname, rhead.radius, false) && rhead.ntriangles > 0;
 
     auto nvertices = 0;
@@ -315,9 +316,15 @@ GEOM::GEOM(const char *fname, const char *lightname, GEOM_SERVICE &_srv, int32_t
 
     srv.CloseFile(file);
 
-    if (!animated && storm::geometry::open_edges::Wanted(GeomFarLod::ModelPath(fname)))
-        CloseOpenEdges(fname, triangles, vertices);
-    MakeDeviceBuffers(fname, triangles, vertices);
+    if (labels_only_)
+        for (v = 0; v < rhead.nvrtbuffs; v++)
+            vbuff[v].dev_buff = -1;
+    else
+    {
+        if (!animated && storm::geometry::open_edges::Wanted(GeomFarLod::ModelPath(fname)))
+            CloseOpenEdges(fname, triangles, vertices);
+        MakeDeviceBuffers(fname, triangles, vertices);
+    }
 
     if (lods)
     {
@@ -831,6 +838,12 @@ void GEOM::ChooseMeshLods() const
 
 void GEOM::Draw(const PLANE *pl, int32_t np, MATERIAL_FUNC mtf) const
 {
+    if (labels_only_)
+    {
+        if (firstReport("draw of a labels-only model"))
+            spdlog::error("geometry: a model loaded for its labels only (LOAD_LABELS_ONLY) is not drawn");
+        return;
+    }
     srv.SetIndexBuffer(idx_buff);
     const bool lods = far_lod_ && far_lod_->Ready();
     if (HasMeshLods())

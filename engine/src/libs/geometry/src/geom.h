@@ -66,7 +66,8 @@ class GEOM : public GEOS
     LIGHT *light = nullptr;
     LABEL *label = nullptr;
     OBJECT *object = nullptr;
-    int32_t idx_buff;
+    int32_t idx_buff = -1;
+    bool labels_only_ = false; // LOAD_LABELS_ONLY
     VERTEX_BUFFER *vbuff = nullptr;
 
     int32_t *atriangles = nullptr;

@@ -1185,7 +1185,7 @@ bool Location::AddObjectContainer(const std::string &name, const char *tech, int
         throw std::runtime_error("No service: geometry");
     // The container is read for its locators only.
     const std::string containerPath = model.modelspath + name;
-    GEOS *container = gs->CreateGeometry(containerPath.c_str(), "", 0);
+    GEOS *container = gs->CreateGeometry(containerPath.c_str(), "", LOAD_LABELS_ONLY);
     if (!container)
     {
         spdlog::error("LocationObjects: cannot load container '{}'", containerPath);

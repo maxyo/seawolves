@@ -98,7 +98,7 @@ void LOCATOR::LocateForI(VDATA *pData)
     const auto *pAFilesPath = pA->FindAClass(pA, "filespath.models");
     sprintf_s(sFileLocators, "%s\\%s", (pAFilesPath) ? static_cast<const char*>(pAFilesPath->GetThisAttr()) : "", static_cast<const char*>(pA->GetAttribute("locators")));
     rs->SetLoadTextureEnable(false);
-    g = gs->CreateGeometry(sFileLocators, "", 0);
+    g = gs->CreateGeometry(sFileLocators, "", LOAD_LABELS_ONLY);
     rs->SetLoadTextureEnable(true);
     if (!g)
     {
@@ -313,7 +313,7 @@ uint64_t LOCATOR::ProcessMessage(MESSAGE &message)
         delete geo;
         geo = nullptr;
         rs->SetLoadTextureEnable(false);
-        geo = gs->CreateGeometry(name.c_str(), "", 0);
+        geo = gs->CreateGeometry(name.c_str(), "", LOAD_LABELS_ONLY);
         rs->SetLoadTextureEnable(true);
         break;
     }

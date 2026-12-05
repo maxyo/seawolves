@@ -683,6 +683,29 @@ void loader(const std::filesystem::path &directory)
     pixels = 2;
     std::puts("CL14 runtime: real GEOM load without readback or copy, same far LOD for any vertex layout, off skips");
 }
+// A model loaded for its labels only (LOAD_LABELS_ONLY, an island's locators): no device buffers, no far LOD, no
+// edge repair, and a Draw of it is refused at error.
+void labelsOnly(const std::filesystem::path &directory)
+{
+    const auto s = source(4);
+    const auto file = directory / "runtime-labels.gm";
+    writeModel(file, s);
+    resetCache();
+    Service srv;
+    srv.file = file;
+    {
+        GEOM geom(s.name.c_str(), nullptr, srv, LOAD_LABELS_ONLY);
+        REQUIRE(srv.creates == 0); // device buffers made for a labels-only model
+        REQUIRE(!geom.HasFarLods());
+        REQUIRE(queue.empty()); // a far LOD bake posted for a labels-only model
+        REQUIRE(errors->messages.empty());
+        geom.Draw(nullptr, 0, nullptr);
+        REQUIRE(srv.draws == 0);
+        REQUIRE(errors->has("labels only"));
+    }
+    clean();
+    std::filesystem::remove(file);
+}
 // The model format versions: 1.05 and 1.06 (the same records) are read to the file's end, others refused.
 void versions(const std::filesystem::path &directory)
 {
@@ -894,6 +917,7 @@ TEST_CASE("far_lod.runtime")
     fixture::installFailures();
     fixture::drawBoundary();
     fixture::loader(std::filesystem::temp_directory_path());
+    fixture::labelsOnly(std::filesystem::temp_directory_path());
     fixture::versions(std::filesystem::temp_directory_path());
     fixture::logVolume();
 }

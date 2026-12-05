@@ -453,6 +453,7 @@ enum GEOS_LOADING_FLAGS
     LOAD_VISIBLE = 1,
     LOAD_COLLIDE = 2,
     LOAD_GEOACCESS = 4,
+    LOAD_LABELS_ONLY = 8, // the caller reads the labels only: no device buffers, no repair, no far LODs, no Draw
     LOAD_FORCEDWORD = 0x7FFFFFFF
 };
 
