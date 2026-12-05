@@ -4,6 +4,10 @@
 
 **Русский**
 
+- Отражения в воде больше не скользят и не дёргаются относительно отражённого, когда камера поднимается и опускается
+  вместе с кораблём на волнах, на стоянке и на ходу: что отражение показывает (корабль, берег или небо) и насколько
+  его изгибают волны, решается вдоль того же отражённого луча, по которому берётся его цвет, а при зеркале — по
+  глубине самого зеркала.
 - Caribbean Legend: кольцо скоростей на миникарте в море стало ободом диска, снаружи полос
   готовности пушек: плавный переход цветов игры от медленных курсов к быстрым, с прозрачностью, которую даёт игра
   (её вариант «низкой интенсивности» теперь заметен), а не сплошная яркая полоса под полосами готовности. В новой
@@ -95,6 +99,9 @@
 
 **English**
 
+- Water reflections no longer slide or jerk against what they reflect while the camera rises and falls with a ship on
+  the waves, at anchor or under way: what a reflection shows (a ship, the shore or the sky) and how far the waves bend
+  it are decided along the same reflected ray its colour is read along, and with a mirror by the mirror's own depth.
 - Caribbean Legend: the speed ring on the sea minimap is now the disc's rim, outside the guns' readiness bands: a smooth
   run of the game's colours from slow to fast courses, with the opacity the game gives (its low-intensity scheme now
   shows), instead of a solid bright strip under the readiness bands. In a new game the ring is coloured from the start,
