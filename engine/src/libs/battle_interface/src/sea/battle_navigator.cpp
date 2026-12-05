@@ -411,14 +411,15 @@ void BATTLE_NAVIGATOR::InitSpeedRing()
     m_bSpeedRing = m_idSpeedRingVBuf != -1;
 }
 
-uint32_t BATTLE_NAVIGATOR::SpeedColor(float speed, float light)
+uint32_t BATTLE_NAVIGATOR::SpeedColor(float speed, float light, float soften)
 {
     // alpha as the scripts give it: the game's gradients differ in opacity alone (a low-intensity scheme)
+    constexpr float grey = 175.f;
     const uint32_t base = storm::SpeedColor(speed);
     uint32_t color = base & 0xFF000000u;
     for (int shift = 0; shift < 24; shift += 8)
     {
-        const float v = static_cast<float>((base >> shift) & 0xFF);
+        const float v = static_cast<float>((base >> shift) & 0xFF) * (1.f - soften) + grey * soften;
         const float lit = light >= 0 ? v + (255.f - v) * light : v * (1.f + light);
         color |= static_cast<uint32_t>(std::lround(lit)) << shift;
     }
@@ -426,7 +427,7 @@ uint32_t BATTLE_NAVIGATOR::SpeedColor(float speed, float light)
 }
 
 void BATTLE_NAVIGATOR::SpeedRingVertices(BI_COLORONLY_VERTEX *out, float cx, float cy, float inner, float outer,
-                                         float aspect, float innerLight, float outerLight) const
+                                         float aspect, float innerLight, float outerLight, float soften) const
 {
     const float turn = m_fWindAngle - m_fAngle;
     const auto at = [&](float angle, float radius, uint32_t color) {
@@ -443,8 +444,8 @@ void BATTLE_NAVIGATOR::SpeedRingVertices(BI_COLORONLY_VERTEX *out, float cx, flo
     {
         const float a0 = 2 * PI * i / kSpeedRingBands + turn, a1 = 2 * PI * (i + 1) / kSpeedRingBands + turn;
         const float s0 = speed(i), s1 = speed((i + 1) % kSpeedRingBands);
-        const uint32_t in0 = SpeedColor(s0, innerLight), in1 = SpeedColor(s1, innerLight);
-        const uint32_t out0 = SpeedColor(s0, outerLight), out1 = SpeedColor(s1, outerLight);
+        const uint32_t in0 = SpeedColor(s0, innerLight, soften), in1 = SpeedColor(s1, innerLight, soften);
+        const uint32_t out0 = SpeedColor(s0, outerLight, soften), out1 = SpeedColor(s1, outerLight, soften);
         out[i * 6 + 0] = at(a0, inner, in0);
         out[i * 6 + 1] = at(a0, outer, out0);
         out[i * 6 + 2] = at(a1, outer, out1);

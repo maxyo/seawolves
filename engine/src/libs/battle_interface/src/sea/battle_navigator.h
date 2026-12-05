@@ -108,11 +108,13 @@ class BATTLE_NAVIGATOR
     // The ring's bands round (cx, cy) between the two radii, turned to the wind against the heading, y scaled by
     // `aspect`: six vertices a band, kSpeedRingBands bands. The colour follows the speed between the 5 degree
     // samples, so a stop of the gradient lying between two samples is still drawn. `innerLight` and `outerLight`
-    // shade the two edges (towards white above 0, towards black below). The desktop compass and the touch disc draw it.
+    // shade the two edges (towards white above 0, towards black below); `soften` first mixes the colour that far
+    // towards a mid grey (the stops stay the game's, only their drawing is paler). The desktop compass and the touch
+    // disc draw it.
     static constexpr int kSpeedRingBands = 72 * 4;
     void SpeedRingVertices(BI_COLORONLY_VERTEX *out, float cx, float cy, float inner, float outer, float aspect,
-                           float innerLight = 0, float outerLight = 0) const;
-    static uint32_t SpeedColor(float speed, float light = 0);
+                           float innerLight = 0, float outerLight = 0, float soften = 0) const;
+    static uint32_t SpeedColor(float speed, float light = 0, float soften = 0);
     std::array<float, 72> m_speedByAngle{};
     float m_speedRingWidth{}; // navigatorWidth x speedRingScale
     bool m_bSpeedRing{};

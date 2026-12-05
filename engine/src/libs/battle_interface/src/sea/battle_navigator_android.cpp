@@ -14,6 +14,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cstring>
+#include <tuple>
 #include <vector>
 
 namespace
@@ -21,6 +22,9 @@ namespace
 constexpr int kLandWindow = 512;            // cells per side of the land texture around the ship
 constexpr uint32_t kLandColor = 0xffb9a46c; // the land: warm sand (ARGB)
 constexpr uint32_t kShoreColor = 0x90d8ecea, kCoastColor = 0xf0302312; // the beach line and the coast ink
+// The rim's width in dp, the readiness bands lying inside it: where the game draws a speed ring a dark line, the
+// coloured band and a dark line, otherwise the thin brass rim and a strip of disc.
+constexpr float kRingRim = 4.5f, kBrassRim = 2.5f;
 using storm::android::sea_nav::Point;
 using storm::android::sea_nav::polar;
 namespace nav = storm::android::sea_nav;
@@ -447,7 +451,8 @@ bool BATTLE_NAVIGATOR::DrawAndroid() const
         if (!b.present)
             continue;
         const float half = std::min(b.zone * .5f, pi / 5), begin = b.direction - half, end = b.direction + half;
-        const float band = 120.f * (inner - 3.5f * ink.dp) / radius, thick = 4 * ink.dp;
+        const float rim = (m_bSpeedRing ? kRingRim : kBrassRim) * ink.dp;
+        const float band = 120.f * (radius - rim - 2.f * ink.dp) / radius, thick = 4 * ink.dp;
         mesh.arc(begin, end, band, thick, 0x80202a2e);
         const float ready = begin + (end - begin) * sea_nav::readyFraction(b),
                     broken = end - (end - begin) * std::clamp(b.damage, 0.f, 1.f);
@@ -482,14 +487,25 @@ bool BATTLE_NAVIGATOR::DrawAndroid() const
         mesh.flush(rs);
     }
     // The rim: where the game answers with the speed at each course to the wind, that ring (the gradient of its
-    // compass) in the rim's place, outside the readiness bands; lit along its inner edge and deeper at the outer one
-    // like the game's own ring. Otherwise the thin brass rim of the design.
+    // compass) in the rim's place, outside the readiness bands, drawn like the game's own ring: a lit tube, its colour
+    // paler than the bare stops, deeper at both edges and lightest along the middle, framed by a dark line on either
+    // side, the inner one parting it from the bands. Otherwise the thin brass rim of the design.
     if (m_bSpeedRing)
     {
+        const float edge = .75f * ink.dp, outer = radius - edge, lower = radius - kRingRim * ink.dp + edge;
+        const float middle = (lower + outer) * .5f;
+        constexpr float deep = -.35f, lit = .15f, soften = .45f;
         std::array<BI_COLORONLY_VERTEX, kSpeedRingBands * 6> ring;
-        SpeedRingVertices(ring.data(), cx, cy, inner - 1.5f * ink.dp, radius, 1.f, .3f, -.3f);
-        rs->DrawPrimitiveUP(D3DPT_TRIANGLELIST, BI_COLORONLY_VERTEX_FORMAT, kSpeedRingBands * 2, ring.data(),
-                            sizeof(BI_COLORONLY_VERTEX), "battle_only_color");
+        for (const auto &[from, to, fromLight, toLight] :
+             {std::tuple{lower, middle, deep, lit}, std::tuple{middle, outer, lit, deep}})
+        {
+            SpeedRingVertices(ring.data(), cx, cy, from, to, 1.f, fromLight, toLight, soften);
+            rs->DrawPrimitiveUP(D3DPT_TRIANGLELIST, BI_COLORONLY_VERTEX_FORMAT, kSpeedRingBands * 2, ring.data(),
+                                sizeof(BI_COLORONLY_VERTEX), "battle_only_color");
+        }
+        mesh.arc(0, 2 * pi, 120.f * (radius - edge * .5f) / radius, edge, kCoastColor);
+        mesh.arc(0, 2 * pi, 120.f * (lower - edge * .5f) / radius, edge, kCoastColor);
+        mesh.flush(rs);
     }
     else
     {
