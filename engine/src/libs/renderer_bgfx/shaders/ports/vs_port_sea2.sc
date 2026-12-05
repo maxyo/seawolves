@@ -39,10 +39,11 @@ void main()
     v_position = foamBand;
     v_normal = foamWave;
     // The fog: the scene's height fog as the land takes it (the effects' aerial fog: the distance and the height above
-    // the eye, as the fixed-function vertex lays them out), or the game's own sea fog factor (v_foam.x).
+    // the eye, as the fixed-function vertex lays them out), or the exponent (base 2) of the game's own sea fog factor
+    // (v_foam.x: linear in the depth, so it interpolates exactly; fs_port_sea2.sc seaFogged).
     v_fog = vec4(length(v_texcoord1.xyz), 1.0, clip.w, pos.y - u_vsc[22].y);
     // The whitecaps' foam on the water here and their fade with the distance (1 near .. 0 far).
     float fade = u_vsc[0].z > u_vsc[0].y ? 1.0 - smoothstep(u_vsc[0].y, u_vsc[0].z, length(v_texcoord1.xyz)) : 0.0;
-    v_foam = vec4(exp2(clip.z * u_vsc[0].x), shore.w, foam, fade);
+    v_foam = vec4(clip.z * u_vsc[0].x, shore.w, foam, fade);
     gl_Position = mul(u_ffProj, clip);
 }

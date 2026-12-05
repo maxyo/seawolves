@@ -78,19 +78,27 @@ uniform vec4 u_seaFx[12];
 #define SEA_SLOPE_COMPRESSION 1.33
 // The fixed-function finish (fog, alpha test); the technique has no vertex specular to add. Fog mode 5 (the scene's
 // height fog, ff_finish.sh) reads the distance and height in v_fog and the cosine of the view's azimuth to the sun's;
-// the sea's own fog factor (v_foam.x, mode 4) mixes in the horizon's colour toward the view here, as the land's
-// fog takes it (fx_aerial.sh fxHazeColour).
+// the sea's own fog (mode 4: the exponent of its factor in v_foam.x) takes the land's haze here: it begins at the
+// haze's start, covers at most its maximum opacity (u_fxHaze, as fx_aerial.sh fxAerialFog) and mixes in the horizon's
+// colour toward the view (fxHazeColour), so water and land at the same distance take the same share of it.
 float seaToSun(vec3 toEye)
 {
     return dot(-toEye.xz, u_fxHaze[3].xy) / max(length(toEye.xz), 1e-3);
 }
-vec4 seaFogged(vec4 color, float toSun, float factor)
+// `land`: the share of the scene (not the sky) in what the still water there reflects: the haze's maximum opacity
+// keeps far land's relief, and water that mirrors that land keeps it too; water that mirrors the sky takes the whole
+// haze and meets the sky at the horizon.
+vec4 seaFogged(vec4 color, float toSun, float exponent, float dist, float land)
 {
     if (u_ffFs[1].w > 3.5 && u_ffFs[1].w < 4.5)
-        color.rgb = mix(ffFogColour(fxHazeColour(u_ffFs[1].rgb, toSun)), color.rgb, clamp(factor, 0.0, 1.0));
+    {
+        float reach = max(dist - u_fxHaze[1].w, 0.0) / max(dist, 1e-3);
+        float amount = (1.0 - u_fxHaze[0].w * land) * (1.0 - exp2(min(exponent, 0.0) * reach));
+        color.rgb = mix(color.rgb, ffFogColour(fxHazeColour(u_ffFs[1].rgb, toSun)), amount);
+    }
     return color;
 }
-#define seaFinish(color) ffFinishWith(seaFogged(color, seaToSun(v_texcoord1.xyz), v_foam.x), u_ffFs[1].w > 4.5 ? vec4(v_fog.xy, seaToSun(v_texcoord1.xyz), v_fog.w) : vec4(1.0, v_fog.yzw), v_texcoord0.xy, vec3_splat(0.0))
+#define seaFinish(color, land) ffFinishWith(seaFogged(color, seaToSun(v_texcoord1.xyz), v_foam.x, v_fog.x, land), u_ffFs[1].w > 4.5 ? vec4(v_fog.xy, seaToSun(v_texcoord1.xyz), v_fog.w) : vec4(1.0, v_fog.yzw), v_texcoord0.xy, vec3_splat(0.0))
 
 // The main cascade's mean slope read at its two coordinates (sea_surface.sh seaMainCascade): the second's along the
 // first's axes (rotated and scaled 0.83), both weighted and carried through the warp's derivatives.
@@ -695,7 +703,16 @@ void main()
         r0.a *= (1.0 - aerated) * (1.0 - lace);
     }
 
-    gl_FragColor = seaFinish(clamp(r0, 0.0, 1.0));
+    // What the still water reflects here: the scene's share by the cube's depth (without it, the scene: the haze is
+    // the land's everywhere).
+    float land = 1.0;
+    if (u_seaFx[6].z > 0.5)
+    {
+        vec3 delta = vec3(-v_texcoord1.x, 2.0 * u_psc[9].z - v_texcoord1.y, -v_texcoord1.z);
+        vec3 toward = normalize(delta);
+        land = seaCubeJudged(toward, delta, toward).z;
+    }
+    gl_FragColor = seaFinish(clamp(r0, 0.0, 1.0), land);
     if (u_seaFx[6].x > 0.5)
     {
         // The water mixes the scene behind it in linear light, as the game's colours expect: the blend of the encoded
