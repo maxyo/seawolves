@@ -107,6 +107,7 @@ void Host::draw_sky()
     };
     sky_.Draw(device->effects_view(false), {corner(-1.0f, -1.0f), corner(1.0f, -1.0f), corner(-1.0f, 1.0f)},
               shim::Context::instance().flip_y());
+    sky_drawn_ = true;
 }
 
 glm::vec3 Host::sky_mean()

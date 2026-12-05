@@ -718,7 +718,6 @@ State Evaluate(const Inputs &in)
         s.shaft_length = mixed(shafts.length);
         s.shaft_falloff = mixed(shafts.falloff);
         s.shaft_radius = s.light_is_sun ? shafts.sun_radius : shafts.moon_radius;
-        s.shaft_threshold = shafts.threshold;
         s.shaft_near_fade = shafts.near_fade;
     }
     if (in.atmosphere && in.atmosphere->far_haze && in.atmosphere->far_haze->enabled && in.sky)

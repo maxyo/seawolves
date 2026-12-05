@@ -157,7 +157,7 @@ struct State
 
     // The sun's or moon's shafts (scene_data::LightShafts of the hour's period): off while `shaft_intensity` is 0.
     float shaft_intensity = 0.0f, shaft_length = 1.0f, shaft_falloff = 0.0f;
-    float shaft_radius = 0.0f, shaft_threshold = 0.0f, shaft_near_fade = 0.0f;
+    float shaft_radius = 0.0f, shaft_near_fade = 0.0f;
 };
 
 // Caribbean Legend's wetness: while an hour rains it is the rain's strength; once the rain stopped it dries

@@ -1,20 +1,80 @@
 $input v_uv
 // The source of the sun's or moon's shafts: the sky (the cleared depth) above the horizon within a few source radii of
 // the light, e^(-2 r^2) fading out by r^2 = 4, r the angle to the light over the radius (r^2 = 2 (1 - cos) / radius^2),
-// where the sky is at least `threshold` as bright as at the light (clouds over the source give none). Drawn at a
+// times the light the sky's cloud layers let through along the direction (the cubes' opacity the sky was drawn with
+// this frame, fx::Sky::BindCloudCover): a cloud over the light gives no source, the gaps between clouds do. Drawn at a
 // fraction of the scene's size.
 #include "fx_common.sh"
+#include "fx_cloud_layers.sh"
 
-SAMPLER2D(s_fxScene, 0);
 SAMPLER2D(s_fxSceneDepth, 1);
-uniform vec4 u_fxShaftLight; // xyz: towards the light, view space; w: the source radius (radians)
-uniform vec4 u_fxShaftUp;    // xyz: up, view space; w: 1 when the scene's rows run bottom-up (GL)
-uniform vec4 u_fxShaftView;  // x: 1 / projection[0][0], y: 1 / projection[1][1], z: threshold
-uniform vec4 u_fxShafts;     // xy: the light in uv
+// The cloud layers' cubes as the sky has them (fs_fx_sky.sc, its sampler names; fx::kShaftCloudStage on): the
+// opacity in alpha; the generated layers' cubes before they were made anew, faded out from.
+SAMPLERCUBE(s_fxCloudUpperA, 2);
+SAMPLERCUBE(s_fxCloudBaseA, 3);
+SAMPLERCUBE(s_fxCloudRainA, 4);
+SAMPLERCUBE(s_fxCloudOldUpperA, 5);
+SAMPLERCUBE(s_fxCloudOldBaseA, 6);
+SAMPLERCUBE(s_fxCloudOldRainA, 7);
+uniform vec4 u_fxShaftLight;    // xyz: towards the light, view space; w: the source radius (radians)
+uniform vec4 u_fxShaftView;     // x: 1 / projection[0][0], y: 1 / projection[1][1], z: 1 when the rows run bottom-up (GL)
+uniform vec4 u_fxShaftWorld[3]; // xyz: the view -> world rotation's rows (row 1: up in view space)
+// fx::Sky::BindCloudCover:
+// [0..2] the upper, base and rain layers: xy the cosine and sine of its turn, z where its opacity begins in the
+//        alpha, w its opacity per unit of alpha past that (0: no layer)
+// [3..5] the same layers: xy the drift of their cubes, zw of the cubes they fade in from (fs_fx_sky.sc u_fxSky[33..36])
+// [6] xyz the share of each layer's new cubes, w how much of the base and upper layers shows
+// [7] x the rain clouds' cover, y 1: the rain layer fades in evenly (no noise reveal)
+uniform vec4 u_fxCloudCover[8];
 
-float skyLight(vec2 uv)
+// A layer's opacity from its cubes' alpha, the new cubes' over the old ones' by their share, cut as the sky cuts it.
+float fxLayerOpacity(vec4 layer, float share, float alpha, float oldAlpha)
 {
-    return fxLuma(fxDecode(texture2DLod(s_fxScene, uv, 0.0).rgb));
+    float a = share < 1.0 ? mix(oldAlpha, alpha, share) : alpha;
+    return clamp((a - layer.z) * layer.w, 0.0, 1.0);
+}
+
+// The share of the light along the world direction `dir` the cloud layers let through, as fs_fx_sky.sc fxClouds
+// composes them: the rain layer by its reveal in front of the base over the upper, those two by how much they show.
+float fxCloudTransmission(vec3 dir)
+{
+    vec4 fade = u_fxCloudCover[6];
+    float through = 1.0;
+    float cover = clamp(u_fxCloudCover[7].x, 0.0, 1.0);
+    vec4 rain = u_fxCloudCover[2];
+    if (cover > 0.0 && rain.w > 0.0)
+    {
+        vec3 turned = fxTurnLayer(dir, rain.xy);
+        vec3 local = fxDrift(turned, u_fxCloudCover[5].xy);
+        vec3 old = fxDrift(turned, u_fxCloudCover[5].zw);
+        float reveal = u_fxCloudCover[7].y > 0.0 ? cover : fxRainReveal(local, cover);
+        if (fade.z < 1.0 && u_fxCloudCover[7].y <= 0.0)
+            reveal = mix(fxRainReveal(old, cover), reveal, fade.z);
+        float alpha = textureCubeLod(s_fxCloudRainA, local, 0.0).a;
+        float oldAlpha = fade.z < 1.0 ? textureCubeLod(s_fxCloudOldRainA, old, 0.0).a : alpha;
+        through = 1.0 - fxLayerOpacity(rain, fade.z, alpha, oldAlpha) * reveal;
+    }
+    float shown = clamp(fade.w, 0.0, 1.0);
+    if (shown <= 0.0 || through <= 0.0)
+        return through;
+    float layers = 1.0;
+    for (int i = 0; i < 2; ++i)
+    {
+        vec4 layer = u_fxCloudCover[i];
+        if (layer.w <= 0.0)
+            continue;
+        vec4 drift = u_fxCloudCover[3 + i];
+        float share = i == 0 ? fade.x : fade.y;
+        vec3 turned = fxTurnLayer(dir, layer.xy);
+        vec3 local = fxDrift(turned, drift.xy);
+        vec3 old = fxDrift(turned, drift.zw);
+        float alpha = i == 0 ? textureCubeLod(s_fxCloudUpperA, local, 0.0).a : textureCubeLod(s_fxCloudBaseA, local, 0.0).a;
+        float oldAlpha = alpha;
+        if (share < 1.0)
+            oldAlpha = i == 0 ? textureCubeLod(s_fxCloudOldUpperA, old, 0.0).a : textureCubeLod(s_fxCloudOldBaseA, old, 0.0).a;
+        layers *= 1.0 - fxLayerOpacity(layer, share, alpha, oldAlpha);
+    }
+    return through * (1.0 - shown + shown * layers);
 }
 
 void main()
@@ -24,21 +84,15 @@ void main()
         gl_FragColor = vec4_splat(0.0);
         return;
     }
-    float row = u_fxShaftUp.w > 0.5 ? 1.0 - v_uv.y : v_uv.y;
+    float row = u_fxShaftView.z > 0.5 ? 1.0 - v_uv.y : v_uv.y;
     vec3 direction = normalize(vec3((v_uv.x * 2.0 - 1.0) * u_fxShaftView.x, (1.0 - row * 2.0) * u_fxShaftView.y, 1.0));
     float r2 = max(2.0 * (1.0 - dot(direction, u_fxShaftLight.xyz)), 0.0) / max(u_fxShaftLight.w * u_fxShaftLight.w, 1e-6);
-    if (dot(direction, u_fxShaftUp.xyz) <= 0.0 || r2 >= 4.0)
+    vec3 world = vec3(dot(u_fxShaftWorld[0].xyz, direction), dot(u_fxShaftWorld[1].xyz, direction),
+                      dot(u_fxShaftWorld[2].xyz, direction));
+    if (world.y <= 0.0 || r2 >= 4.0)
     {
         gl_FragColor = vec4_splat(0.0);
         return;
     }
-    // The sky's light at the source: the brightest of five taps half a radius apart, so that one occluder over the
-    // light's own place does not lower it.
-    vec2 reach = vec2(0.25 * u_fxShaftLight.w / u_fxShaftView.x, 0.25 * u_fxShaftLight.w / u_fxShaftView.y);
-    float at_light = max(max(skyLight(u_fxShafts.xy), skyLight(u_fxShafts.xy + vec2(reach.x, 0.0))),
-                         max(max(skyLight(u_fxShafts.xy - vec2(reach.x, 0.0)), skyLight(u_fxShafts.xy + vec2(0.0, reach.y))),
-                             skyLight(u_fxShafts.xy - vec2(0.0, reach.y))));
-    at_light = max(at_light, 1e-4);
-    float clear = smoothstep(u_fxShaftView.z * at_light, at_light, skyLight(v_uv));
-    gl_FragColor = vec4(exp(-2.0 * r2) * (1.0 - smoothstep(1.0, 4.0, r2)) * clear, 0.0, 0.0, 1.0);
+    gl_FragColor = vec4(exp(-2.0 * r2) * (1.0 - smoothstep(1.0, 4.0, r2)) * fxCloudTransmission(world), 0.0, 0.0, 1.0);
 }

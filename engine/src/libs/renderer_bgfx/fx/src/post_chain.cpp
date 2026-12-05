@@ -2,6 +2,7 @@
 
 #include "gpu_util.hpp"
 #include "storm/fx/color_lut.hpp"
+#include "storm/fx/sky.hpp"
 #include "storm/render/log.hpp"
 
 #include <algorithm>
@@ -115,7 +116,7 @@ void PostChain::Shutdown()
     for (bgfx::UniformHandle *uniform :
          {&s_scene_,      &s_bloom_,      &s_lut_,         &u_bloom_,      &u_shafts_,      &u_tone_,
           &u_lut_,        &u_smaa_,       &s_smaa_edges_,  &s_smaa_area_,  &s_smaa_search_, &s_smaa_weights_,
-          &u_fsr_,        &u_fsr_out_,    &s_scene_depth_, &s_shafts_,     &u_shaft_light_, &u_shaft_up_,
+          &u_fsr_,        &u_fsr_out_,    &s_scene_depth_, &s_shafts_,     &u_shaft_light_, &u_shaft_world_,
           &u_shaft_view_, &u_shaft_blur_, &u_shaft_depth_, &u_shaft_color_})
         Destroy(*uniform);
     pending_slice_ = -1;
@@ -145,7 +146,7 @@ void PostChain::EnsureUniforms()
         s_scene_depth_ = bgfx::createUniform("s_fxSceneDepth", bgfx::UniformType::Sampler);
         s_shafts_ = bgfx::createUniform("s_fxShaftTex", bgfx::UniformType::Sampler);
         u_shaft_light_ = bgfx::createUniform("u_fxShaftLight", bgfx::UniformType::Vec4);
-        u_shaft_up_ = bgfx::createUniform("u_fxShaftUp", bgfx::UniformType::Vec4);
+        u_shaft_world_ = bgfx::createUniform("u_fxShaftWorld", bgfx::UniformType::Vec4, 3);
         u_shaft_view_ = bgfx::createUniform("u_fxShaftView", bgfx::UniformType::Vec4);
         u_shaft_blur_ = bgfx::createUniform("u_fxShaftBlur", bgfx::UniformType::Vec4);
         u_shaft_depth_ = bgfx::createUniform("u_fxShaftDepth", bgfx::UniformType::Vec4);
@@ -521,6 +522,14 @@ bool PostChain::SubmitShafts(const Settings &settings, const Frame &frame, bgfx:
     const Frame::Shafts &g = *frame.shafts;
     if (g.intensity <= 0.0f)
         return false;
+    // Without the clouds the sky was drawn with nothing says where the source is covered.
+    if (!g.clouds || !g.clouds->BindCloudCover())
+    {
+        if (render::Once(reported_clouds_))
+            render::Log().warn("fx: the sun shafts need the sky's cloud layers, which this frame did not draw: none "
+                               "drawn");
+        return false;
+    }
     const uint16_t divisor = std::max<uint16_t>(settings.sun_shaft_divisor, 1);
     const uint16_t width = std::max<uint16_t>(frame.scene_width / divisor, 1),
                    height = std::max<uint16_t>(frame.scene_height / divisor, 1);
@@ -528,15 +537,13 @@ bool PostChain::SubmitShafts(const Settings &settings, const Frame &frame, bgfx:
     EnsureTarget(shafts_, width, height, bgfx::TextureFormat::R8);
     const float light_v = bgfx::getCaps()->originBottomLeft ? 1.0f - g.uv[1] : g.uv[1];
     const float light[4] = {g.light[0], g.light[1], g.light[2], g.radius};
-    const float up[4] = {g.up[0], g.up[1], g.up[2], bgfx::getCaps()->originBottomLeft ? 1.0f : 0.0f};
-    const float unproject[4] = {g.inv_proj_x, g.inv_proj_y, g.threshold, 0.0f};
+    const float unproject[4] = {g.inv_proj_x, g.inv_proj_y, bgfx::getCaps()->originBottomLeft ? 1.0f : 0.0f, 0.0f};
+    const std::array<glm::vec4, 3> world = {{{g.world[0], 0.0f}, {g.world[1], 0.0f}, {g.world[2], 0.0f}}};
     const float shafts[4] = {g.uv[0], light_v, g.intensity, g.length};
     SetupView(view, "fx shaft source", shaft_mask_.fb, width, height, true);
     bgfx::setUniform(u_shaft_light_, light);
-    bgfx::setUniform(u_shaft_up_, up);
     bgfx::setUniform(u_shaft_view_, unproject);
-    bgfx::setUniform(u_shafts_, shafts);
-    bgfx::setTexture(0, s_scene_, frame.scene_color, kClampLinear);
+    bgfx::setUniform(u_shaft_world_, world.data(), 3);
     bgfx::setTexture(1, s_scene_depth_, frame.scene_depth, kClampPoint);
     SubmitScreenTriangle(view++, Program(kShaftMask), kWriteColor);
 

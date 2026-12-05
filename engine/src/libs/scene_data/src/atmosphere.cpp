@@ -146,12 +146,10 @@ void ReadFarHaze(Reader &reader, const Json &object, const std::string &path, Fa
 void ReadLightShafts(Reader &reader, const Json &object, const std::string &path, LightShafts &shafts)
 {
     reader.Require(object, path,
-                   {"enabled", "sun_radius", "moon_radius", "threshold", "near_fade", "sun_intensity", "moon_intensity",
-                    "length", "falloff", "transition_hours"});
-    const std::pair<const char *, float *> numbers[] = {{"sun_radius", &shafts.sun_radius},
-                                                        {"moon_radius", &shafts.moon_radius},
-                                                        {"threshold", &shafts.threshold},
-                                                        {"near_fade", &shafts.near_fade}};
+                   {"enabled", "sun_radius", "moon_radius", "near_fade", "sun_intensity", "moon_intensity", "length",
+                    "falloff", "transition_hours"});
+    const std::pair<const char *, float *> numbers[] = {
+        {"sun_radius", &shafts.sun_radius}, {"moon_radius", &shafts.moon_radius}, {"near_fade", &shafts.near_fade}};
     const std::pair<const char *, std::array<float, kPeriods> *> periods[] = {
         {"sun_intensity", &shafts.sun_intensity},
         {"moon_intensity", &shafts.moon_intensity},
@@ -185,8 +183,6 @@ void ReadLightShafts(Reader &reader, const Json &object, const std::string &path
     });
     if (!(shafts.sun_radius > 0.0f && shafts.moon_radius > 0.0f))
         reader.Error(path, "sun_radius and moon_radius must be above 0");
-    if (!(shafts.threshold >= 0.0f && shafts.threshold < 1.0f))
-        reader.Error(path, "threshold must be at least 0 and below 1");
     if (!(shafts.near_fade >= 0.0f))
         reader.Error(path, "near_fade must not be below 0");
     for (size_t i = 0; i < kPeriods; ++i)

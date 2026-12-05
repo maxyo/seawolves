@@ -465,7 +465,7 @@ struct FarHaze
 struct LightShafts
 {
     bool enabled = false;
-    float sun_radius = 0.0f, moon_radius = 0.0f, threshold = 0.0f, near_fade = 0.0f;
+    float sun_radius = 0.0f, moon_radius = 0.0f, near_fade = 0.0f;
     std::array<float, kPeriods> sun_intensity{}, moon_intensity{}, length{}, falloff{};
     TransitionHours transition_hours{};
 };

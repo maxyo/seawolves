@@ -616,8 +616,9 @@ bool Host::light_on_screen(const PostTargets &targets, glm::vec3 &in_view, float
 
 // The shafts of the sun or the moon (fx README «Sun shafts»): the strength, length and falloff of the hour's period
 // (scene_data::LightShafts), faded as the light leaves the screen (fully off 0.1 of the picture past its edge, full
-// 0.02 inside), as it nears the horizon and as rain clouds hide its disc. A low sun's shafts redden toward
-// (1, 0.52, 0.22); the moon's are cold. None without the hour's shafts or with the light behind the camera.
+// 0.02 inside) and as it nears the horizon; the clouds over the source are the sky's this frame (the mask reads their
+// cubes). A low sun's shafts redden toward (1, 0.52, 0.22); the moon's are cold. None without the hour's shafts, with
+// the light behind the camera or without the sky drawn this frame.
 std::optional<fx::PostChain::Frame::Shafts> Host::shafts(const PostTargets &targets) const
 {
     const auto &p = targets.projection;
@@ -630,7 +631,7 @@ std::optional<fx::PostChain::Frame::Shafts> Host::shafts(const PostTargets &targ
     for (int c = 0; c < 3; ++c)
     {
         g.light[c] = light[c];
-        g.up[c] = camera_view_[1][c];
+        g.world[size_t(c)] = glm::vec3(camera_view_[c]);
     }
     const float u = 0.5f + 0.5f * x, v_top = 0.5f - 0.5f * y;
     g.uv = {u, bgfx::getCaps()->originBottomLeft ? 1.0f - v_top : v_top};
@@ -638,7 +639,7 @@ std::optional<fx::PostChain::Frame::Shafts> Host::shafts(const PostTargets &targ
         return glm::smoothstep(-0.1f, 0.02f, t) * glm::smoothstep(-0.1f, 0.02f, 1.0f - t);
     };
     const float height = glm::smoothstep(0.0f, 0.03f, d[1]);
-    g.intensity = env_.shaft_intensity * inside(u) * inside(v_top) * height * env_.DiscShown();
+    g.intensity = env_.shaft_intensity * inside(u) * inside(v_top) * height;
     if (g.intensity <= 0.0f)
         return std::nullopt;
     if (env_.light_is_sun)
@@ -650,7 +651,6 @@ std::optional<fx::PostChain::Frame::Shafts> Host::shafts(const PostTargets &targ
     else
         g.color = glm::vec3(0.65f, 0.75f, 1.0f);
     g.radius = env_.shaft_radius;
-    g.threshold = env_.shaft_threshold;
     g.length = env_.shaft_length;
     g.falloff = env_.shaft_falloff;
     g.near_fade = env_.shaft_near_fade;
@@ -658,6 +658,7 @@ std::optional<fx::PostChain::Frame::Shafts> Host::shafts(const PostTargets &targ
     g.inv_proj_y = 1.0f / p[5];
     g.depth_a = p[14];
     g.depth_b = p[10];
+    g.clouds = sky_drawn_ ? &sky_ : nullptr;
     return g;
 }
 
@@ -700,6 +701,7 @@ uint16_t Host::submit_post(const PostTargets &targets)
     }
     if (weather && settings_.sun_shafts)
         frame.shafts = shafts(targets);
+    sky_drawn_ = false;
     // A game's own ACES camera where its data gives one; else our tone curve and a grade by the place's mood.
     if (env_.grade)
     {

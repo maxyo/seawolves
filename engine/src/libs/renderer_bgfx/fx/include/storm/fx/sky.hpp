@@ -15,6 +15,9 @@
 namespace storm::fx
 {
 
+// The first of the six sampler stages Sky::BindCloudCover binds its cubes on (fs_fx_shaft_mask.sc).
+inline constexpr uint8_t kShaftCloudStage = 2;
+
 class Sky
 {
   public:
@@ -53,6 +56,11 @@ class Sky
     // directions through the view's bottom-left, bottom-right and top-left corners as D3D orients them; `flip_y`: the
     // backend's clip space is upside down to D3D's.
     void Draw(bgfx::ViewId view, const std::array<glm::vec3, 3> &corners, bool flip_y);
+
+    // The cloud layers as the last Draw drew them, for the next draw call (the sun shafts' source,
+    // fs_fx_shaft_mask.sc): u_fxCloudCover and each layer's opacity cube on stages kShaftCloudStage on. False before
+    // the first Draw.
+    bool BindCloudCover() const;
 
     void Shutdown();
 
@@ -119,6 +127,12 @@ class Sky
     std::array<bgfx::UniformHandle, 6> s_cubes_ = {{BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE,
                                                     BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE}};
     bgfx::ProgramHandle program_ = BGFX_INVALID_HANDLE;
+    // What the last Draw drew the clouds with, for BindCloudCover: the uniform and the opacity cubes (upper, base,
+    // rain; the old ones).
+    bool drawn_ = false;
+    bgfx::UniformHandle u_cover_ = BGFX_INVALID_HANDLE;
+    std::array<glm::vec4, 8> cover_{};
+    std::array<bgfx::TextureHandle, 6> cover_cubes_{};
 };
 
 } // namespace storm::fx
