@@ -175,6 +175,9 @@ struct Settings
     bool sun_shafts = false;
     float sun_shafts_intensity = 0.35f;
     bool dither = false;     // ±0.5/255 ordered noise on the sky and the final image: no banding
+    // The generated clouds drift with the wind and are made anew (on one background thread, fx::Sky::FollowDrift)
+    // once this share of their height from where they were made; 0: they stand still.
+    float cloud_remake = 0.0f;
     bool lens_flare = false; // procedural sun glare and flare ghosts (the legacy flare sprites are left out)
     float lens_flare_intensity = 0.5f;
     bool lamp_halos = false;    // the glow round a game's lamp objects (fx::Halos; Caribbean Legend's "fonar")

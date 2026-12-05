@@ -6,6 +6,8 @@
 
 #include "storm/render/log.hpp"
 
+#include "platform/system.hpp"
+
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -20,12 +22,10 @@ namespace
 constexpr uint16_t kSkyUniforms = 29 + kHazeAzimuths; // u_fxSky, fs_fx_sky.sc
 constexpr uint8_t kFirstCube = 3;                     // s_fxCloud*, fs_fx_sky.sc
 constexpr uint8_t kFirstOldCube = 9;                  // s_fxCloudOld*, fs_fx_sky.sc
-// A generated layer is made anew once it has drifted this share of its height (fs_fx_sky.sc fxDrift moves the cubes
-// until then; the larger the drift, the more a cloud's parts above and below that height stray from where they
-// belong), on this many threads beside the caller's (the game plays on), and the new cubes fade in over kDriftFade.
-constexpr float kRemakeDrift = 0.35f;
-constexpr unsigned kRemakeThreads = 2;
-constexpr float kDriftFade = 6.0f; // seconds
+// The new cubes of a layer made anew for its drift fade in over this many seconds.
+constexpr float kDriftFade = 6.0f;
+// A layer's cubes in generated_cubes_ (base, upper, rain) by its index in CloudLayerSet (upper, base, rain).
+constexpr std::array<size_t, 3> kCubesOf = {2, 0, 4};
 
 bool Drawn(const CloudLayer &layer)
 {
@@ -165,6 +165,16 @@ CloudLayers Sky::Layers() const
     return layers;
 }
 
+void Sky::SetCloudRemake(float share)
+{
+    remake_ = share;
+}
+
+glm::vec2 Sky::Ahead(size_t layer) const
+{
+    return CloudMadeAhead(weather_.cloud_shift[layer], weather_.cloud_drift[layer], remake_, kDriftHeight[layer]);
+}
+
 void Sky::EnsureGenerated()
 {
     // The base and upper layers for a game without its own, by its seed; the rain layer for one without its own.
@@ -173,12 +183,16 @@ void Sky::EnsureGenerated()
     if (!base && !rain)
         return;
     const auto started = std::chrono::steady_clock::now();
+    const CloudLayerSet layers = {base, base, rain};
+    std::array<glm::vec2, 3> at{};
+    for (size_t i = 0; i < at.size(); ++i)
+        at[i] = Ahead(i);
     // It runs while a place loads, behind its loading picture: every core takes part (fx::CpuAdmission's rule there).
-    KeepGenerated(
-        GenerateClouds(base, clouds_.seed, weather_.cloud_shift, std::max(std::thread::hardware_concurrency(), 1u) - 1),
-        base, rain);
-    if (base)
-        made_shift_ = weather_.cloud_shift;
+    KeepGenerated(GenerateClouds(layers, clouds_.seed, at, std::max(std::thread::hardware_concurrency(), 1u) - 1),
+                  layers);
+    for (size_t i = 0; i < at.size(); ++i)
+        if (layers[i])
+            made_shift_[i] = at[i];
     // The scene's fill does not light the generated layers: the clear sky does (SkyState::cloud_light).
     generated_.ambient_strength = 0.0f;
     state_valid_ = false;
@@ -190,7 +204,7 @@ void Sky::EnsureGenerated()
         render::Log().info("fx: sky clouds made in {:.0f} ms (the rain layer: the game's clouds have none)", ms);
 }
 
-void Sky::KeepGenerated(const GeneratedClouds &made, bool base, bool rain)
+void Sky::KeepGenerated(const GeneratedClouds &made, CloudLayerSet layers)
 {
     // A layer's cubes at `first` of generated_cubes_.
     const auto keep = [&](const CloudCube &cube, size_t first, glm::vec3 positive, glm::vec3 negative,
@@ -203,17 +217,20 @@ void Sky::KeepGenerated(const GeneratedClouds &made, bool base, bool rain)
         layer.means = GeneratedMeans(positive, negative);
         layer.generated = true;
     };
-    if (base)
+    if (layers[0])
     {
-        keep(made.base, 0, kCumulusPositive, kCumulusNegative, generated_.base);
-        keep(made.upper, 2, kCumulusPositive, kCumulusNegative, generated_.upper);
+        keep(made.upper, kCubesOf[0], kCumulusPositive, kCumulusNegative, generated_.upper);
         generated_.upper.cover_share = kUpperCoverShare;
-        base_cut_ = made.base_cut;
         upper_cut_ = made.upper_cut;
+    }
+    if (layers[1])
+    {
+        keep(made.base, kCubesOf[1], kCumulusPositive, kCumulusNegative, generated_.base);
+        base_cut_ = made.base_cut;
         generated_.seed = clouds_.seed;
     }
-    if (rain)
-        keep(made.rain, 4, kRainPositive, kRainNegative, generated_.rain);
+    if (layers[2])
+        keep(made.rain, kCubesOf[2], kRainPositive, kRainNegative, generated_.rain);
 }
 
 void Sky::FollowDrift()
@@ -229,38 +246,56 @@ void Sky::FollowDrift()
         // Made for a sky the place has since replaced (another seed): dropped.
         if (next_seed_ != generated_.seed)
             return;
-        // The cubes shown so far stay for the cross-fade, with the terms they are drawn with.
+        // The cubes shown so far stay for the cross-fade, with the terms they are drawn with; a layer not made anew
+        // fades from itself (its old cubes none: Draw binds its own).
         old_generated_ = generated_;
         old_base_cut_ = base_cut_;
         old_upper_cut_ = upper_cut_;
-        for (size_t i = 0; i < old_cubes_.size(); ++i)
-        {
-            Destroy(old_cubes_[i]);
-            old_cubes_[i] = generated_cubes_[i];
-            generated_cubes_[i] = BGFX_INVALID_HANDLE;
-        }
         old_shift_ = made_shift_;
-        KeepGenerated(made, true, true);
-        made_shift_ = next_shift_;
+        for (size_t i = 0; i < next_layers_.size(); ++i)
+            for (size_t c = kCubesOf[i]; c < kCubesOf[i] + 2; ++c)
+            {
+                Destroy(old_cubes_[c]);
+                if (next_layers_[i])
+                    std::swap(old_cubes_[c], generated_cubes_[c]);
+            }
+        KeepGenerated(made, next_layers_);
+        for (size_t i = 0; i < next_layers_.size(); ++i)
+            if (next_layers_[i])
+                made_shift_[i] = next_shift_[i];
         fade_begun_ = started;
         state_valid_ = false;
         const auto ms = [](auto from, auto to) { return std::chrono::duration<double, std::milli>(to - from).count(); };
-        render::Log().info("fx: sky clouds moved with the wind, made anew for {:.0f} m of drift in {:.0f} ms on {} "
-                           "threads, taken in {:.1f} ms",
-                           glm::length(next_shift_[1] - old_shift_[1]), ms(next_begun_, started), kRemakeThreads,
-                           ms(started, std::chrono::steady_clock::now()));
+        render::Log().info("fx: sky clouds moved with the wind, made anew ({}{}{}) for {:.0f} m of drift in {:.0f} ms "
+                           "on one thread, taken in {:.1f} ms",
+                           next_layers_[0] ? "upper " : "", next_layers_[1] ? "base " : "",
+                           next_layers_[2] ? "rain" : "", glm::length(next_shift_[1] - old_shift_[1]),
+                           ms(next_begun_, started), ms(started, std::chrono::steady_clock::now()));
         return;
     }
-    float farthest = 0.0f;
-    for (size_t i = 0; i < made_shift_.size(); ++i)
-        farthest = std::max(farthest, glm::length(weather_.cloud_shift[i] - made_shift_[i]) / kDriftHeight[i]);
-    if (farthest < kRemakeDrift)
+    if (remake_ <= 0.0f)
         return;
+    // The rain layer only while it shows (it is made anew as it comes).
+    CloudLayerSet layers{};
+    bool any = false;
+    for (size_t i = 0; i < layers.size(); ++i)
+    {
+        const bool shown = i != 2 || weather_.rain_clouds > 0.0f;
+        layers[i] = shown && CloudRemakeDue(weather_.cloud_shift[i], weather_.cloud_drift[i], made_shift_[i], remake_,
+                                            kDriftHeight[i]);
+        any = any || layers[i];
+    }
+    if (!any)
+        return;
+    next_layers_ = layers;
     next_seed_ = generated_.seed;
-    next_shift_ = weather_.cloud_shift;
+    for (size_t i = 0; i < next_shift_.size(); ++i)
+        next_shift_[i] = Ahead(i);
     next_begun_ = std::chrono::steady_clock::now();
-    next_ = std::async(std::launch::async, [seed = next_seed_, shift = next_shift_] {
-        return GenerateClouds(true, seed, shift, kRemakeThreads);
+    // One thread below the game's, beside it: the clouds drift on while it works.
+    next_ = std::async(std::launch::async, [layers, seed = next_seed_, shift = next_shift_] {
+        platform::system::LowerThreadPriority();
+        return GenerateClouds(layers, seed, shift, 0);
     });
 }
 
@@ -297,7 +332,7 @@ void Sky::Draw(bgfx::ViewId view, const std::array<glm::vec3, 3> &corners, bool 
     // The share of the generated layers' new cubes while they fade in over the ones before them.
     const float fade = std::clamp(
         std::chrono::duration<float>(std::chrono::steady_clock::now() - fade_begun_).count() / kDriftFade, 0.0f, 1.0f);
-    const bool fading = !Textured() && fade < 1.0f && bgfx::isValid(old_cubes_[0]);
+    const bool fading = !Textured() && fade < 1.0f && fade_begun_ != std::chrono::steady_clock::time_point{};
     CloudLayers clouds = Layers();
     // A game's layers show as their alpha says; the generated base and upper layers' alpha is cut at their cover's
     // threshold, broken up below their texels by the detail (fs_fx_sky.sc fxCloudDetail).
@@ -357,7 +392,7 @@ void Sky::Draw(bgfx::ViewId view, const std::array<glm::vec3, 3> &corners, bool 
     // [33..36] the generated layers' drift since their cubes were made, divided by the height they are moved at
     // (upper, base; rain and the cross-fade), and the same for the cubes before them.
     const auto drift = [&](const std::array<glm::vec2, 3> &made, size_t i) {
-        return Textured() ? glm::vec2(0.0f) : (w.cloud_shift[i] - made[i]) / kDriftHeight[i];
+        return Textured() || remake_ <= 0.0f ? glm::vec2(0.0f) : (w.cloud_shift[i] - made[i]) / kDriftHeight[i];
     };
     u[33] = {drift(made_shift_, 0), drift(made_shift_, 1)};
     u[34] = {drift(made_shift_, 2), fading ? fade : 1.0f, 0.0f};
@@ -380,7 +415,10 @@ void Sky::Draw(bgfx::ViewId view, const std::array<glm::vec3, 3> &corners, bool 
     // there are none).
     for (size_t i = 0; i < old_cubes_.size(); ++i)
         bgfx::setTexture(uint8_t(kFirstOldCube + i), s_old_cubes_[i],
-                         fading ? old_cubes_[i] : bgfx::TextureHandle{clouds.base.positive}, kClampLinear);
+                         !fading                         ? bgfx::TextureHandle{clouds.base.positive}
+                         : bgfx::isValid(old_cubes_[i]) ? old_cubes_[i]
+                                                         : generated_cubes_[i],
+                         kClampLinear);
     SubmitScreenTriangle(view, program_, BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A | BGFX_STATE_DEPTH_TEST_LEQUAL,
                          flip_y, &corners);
 }

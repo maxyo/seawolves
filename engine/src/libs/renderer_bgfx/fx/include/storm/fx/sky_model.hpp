@@ -52,8 +52,9 @@ struct WeatherInput
     // The fill that multiplies the clear sky's light (environment::State); 0: the fill is a light of its own.
     glm::vec3 sky_fill{0.0f};
     std::array<float, 3> cloud_turn{}; // the textured layers' turn about the vertical (radians: upper, base, rain)
-    std::array<glm::vec2, 3>
-        cloud_shift{}; // how far the generated layers have drifted (metres, x z: upper, base, rain)
+    // How far the generated layers have drifted and how fast they drift (metres, metres a second; x z: upper, base,
+    // rain).
+    std::array<glm::vec2, 3> cloud_shift{}, cloud_drift{};
 };
 
 // One textured cloud layer (texture_library.json's cloud_preset): two cubes (bgfx::TextureHandle::idx, 0xffff: no

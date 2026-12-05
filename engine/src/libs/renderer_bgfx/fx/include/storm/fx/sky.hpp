@@ -40,6 +40,9 @@ class Sky
     // textured layers, read again only when they differ from the last call's. A file that cannot be read is
     // reported and its layer is drawn as SetCloudLayers draws a missing one.
     void SetCloudFiles(const std::array<std::filesystem::path, 3> &files);
+    // The generated layers are made anew once made this share of their height from where they are drawn
+    // (Settings::cloud_remake; 0: never, they are drawn at their drift as far as it goes).
+    void SetCloudRemake(float share);
 
     // FX_AERIAL variant of the fixed-function emulator: set u_fxAerial (needs the scene's world -> view matrix)
     // for the next draw call.
@@ -60,8 +63,10 @@ class Sky
     // Makes the generated layers anew where they have drifted far from where they were made, in the background, and
     // takes them in when ready, cross-faded from the ones before (fs_fx_sky.sc fxClouds).
     void FollowDrift();
-    // Uploads `made` (its base and upper layers when `base`) as the generated layers.
-    void KeepGenerated(const GeneratedClouds &made, bool base, bool rain);
+    // Uploads `made`'s `layers` as the generated layers.
+    void KeepGenerated(const GeneratedClouds &made, CloudLayerSet layers);
+    // Where the generated layer `layer` (upper, base, rain) is made now.
+    glm::vec2 Ahead(size_t layer) const;
     CloudLayers Layers() const; // the game's layers (the generated rain layer where it has none), or the generated ones
 
     WeatherInput weather_{};  // this frame's
@@ -88,6 +93,8 @@ class Sky
     // change began.
     std::array<glm::vec2, 3> made_shift_{};
     std::future<GeneratedClouds> next_;
+    CloudLayerSet next_layers_{};
+    float remake_ = 0.0f;
     uint32_t next_seed_ = 0;
     std::array<glm::vec2, 3> next_shift_{}, old_shift_{};
     std::array<bgfx::TextureHandle, 6> old_cubes_ = {{BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE,

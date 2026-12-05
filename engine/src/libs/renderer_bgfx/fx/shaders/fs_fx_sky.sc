@@ -477,9 +477,10 @@ vec3 fxInFront(vec4 front, vec3 behind)
 
 // One layer along `dir` (its uniform `layer`, the cubes A and B sampled at the turned direction `local`, its alpha's
 // cut `from` and `scale`, the detail at the cut, its faces' `size` in texels). The responses carry the alpha: they
-// follow the opacity the cut leaves.
-vec4 fxShadeLayer(vec4 a, vec4 b, vec4 layer, float from, float scale, float detail, float size, vec3 local, vec3 dir,
-                  vec3 sky)
+// follow the opacity the cut leaves. While new cubes fade in (`fade` below 1) the detail fades with them from the old
+// cubes' direction `oldLocal`, so it stays on the clouds it broke up.
+vec4 fxShadeLayer(vec4 a, vec4 b, vec4 layer, float from, float scale, float detail, float size, vec3 local,
+                  vec3 oldLocal, float fade, vec3 dir, vec3 sky)
 {
     vec3 l = fxTurnLayer(u_fxSky[0].xyz, layer.xy);
     vec3 m = fxTurnLayer(u_fxSky[1].xyz, layer.xy);
@@ -497,7 +498,7 @@ vec4 fxShadeLayer(vec4 a, vec4 b, vec4 layer, float from, float scale, float det
     // Within reach of the cut the detail moves the alpha by up to half `detail` of the cut's edge either way: the
     // edges no longer follow the texels.
     if (detail > 0.0 && abs(cut - 0.5) < 0.5 + 0.5 * detail)
-        cut += detail * fxCloudDetail(local);
+        cut += detail * (fade < 1.0 ? mix(fxCloudDetail(oldLocal), fxCloudDetail(local), fade) : fxCloudDetail(local));
     float opacity = clamp(cut, 0.0, 1.0);
     float k = layer.z * opacity / max(a.a, 1.0 / 255.0);
     vec3 plus = a.rgb * k;
@@ -519,15 +520,17 @@ vec3 fxClouds(vec3 behind, vec3 sky, vec3 dir)
     {
         vec3 turned = fxTurnLayer(dir, rainLayer.xy);
         vec3 local = fxDrift(turned, u_fxSky[34].xy);
+        vec3 old = fxDrift(turned, u_fxSky[36].xy);
         vec4 a = textureCubeLod(s_fxCloudRainA, local, 0.0), b = textureCubeLod(s_fxCloudRainB, local, 0.0);
+        float reveal = u_fxSky[10].z > 0.0 ? cover : fxRainReveal(local, cover);
         if (fade < 1.0)
         {
-            vec3 old = fxDrift(turned, u_fxSky[36].xy);
             a = mix(textureCubeLod(s_fxCloudOldRainA, old, 0.0), a, fade);
             b = mix(textureCubeLod(s_fxCloudOldRainB, old, 0.0), b, fade);
+            reveal = u_fxSky[10].z > 0.0 ? cover : mix(fxRainReveal(old, cover), reveal, fade);
         }
-        float reveal = u_fxSky[10].z > 0.0 ? cover : fxRainReveal(local, cover);
-        rain = fxShadeLayer(a, b, rainLayer, u_fxSky[11].z, u_fxSky[12].z, 0.0, 0.0, local, dir, sky) * reveal;
+        rain = fxShadeLayer(a, b, rainLayer, u_fxSky[11].z, u_fxSky[12].z, 0.0, 0.0, local, old, fade, dir, sky) *
+               reveal;
         if (rain.a >= 1.0)
             return rain.rgb;
     }
@@ -538,33 +541,33 @@ vec3 fxClouds(vec3 behind, vec3 sky, vec3 dir)
         vec4 baseLayer = u_fxSky[21];
         vec3 turned = fxTurnLayer(dir, baseLayer.xy);
         vec3 local = fxDrift(turned, u_fxSky[33].zw);
+        vec3 old = fxDrift(turned, u_fxSky[35].zw);
         vec4 under = vec4_splat(0.0);
         if (baseLayer.z > 0.0)
         {
             vec4 a = textureCubeLod(s_fxCloudBaseA, local, 0.0), b = textureCubeLod(s_fxCloudBaseB, local, 0.0);
             if (fade < 1.0)
             {
-                vec3 old = fxDrift(turned, u_fxSky[35].zw);
                 a = mix(textureCubeLod(s_fxCloudOldBaseA, old, 0.0), a, fade);
                 b = mix(textureCubeLod(s_fxCloudOldBaseB, old, 0.0), b, fade);
             }
             under = fxShadeLayer(a, b, baseLayer, u_fxSky[11].y, u_fxSky[12].y, u_fxSky[12].w, u_fxSky[32].w, local,
-                                 dir, sky);
+                                 old, fade, dir, sky);
         }
         vec4 upperLayer = u_fxSky[20];
         if (under.a < 1.0 && upperLayer.z > 0.0)
         {
             turned = fxTurnLayer(dir, upperLayer.xy);
             local = fxDrift(turned, u_fxSky[33].xy);
+            old = fxDrift(turned, u_fxSky[35].xy);
             vec4 a = textureCubeLod(s_fxCloudUpperA, local, 0.0), b = textureCubeLod(s_fxCloudUpperB, local, 0.0);
             if (fade < 1.0)
             {
-                vec3 old = fxDrift(turned, u_fxSky[35].xy);
                 a = mix(textureCubeLod(s_fxCloudOldUpperA, old, 0.0), a, fade);
                 b = mix(textureCubeLod(s_fxCloudOldUpperB, old, 0.0), b, fade);
             }
             composed = fxInFront(fxShadeLayer(a, b, upperLayer, u_fxSky[11].x, u_fxSky[12].x, u_fxSky[12].w,
-                                            u_fxSky[10].w, local, dir, sky),
+                                            u_fxSky[10].w, local, old, fade, dir, sky),
                                composed);
         }
         composed = mix(behind, fxInFront(under, composed), shown);

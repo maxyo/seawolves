@@ -473,10 +473,34 @@ void CheckSky()
             CHECK(std::isfinite(state.dome[i]) && std::isfinite(state.horizon[i]));
     }
 
+    // A drifting generated layer made ahead of itself strays no farther than its share of its height from where it was
+    // made, and is made anew once every twice that much drift.
+    {
+        const float share = 0.35f, height = kDriftHeight[1];
+        const glm::vec2 drift{12.0f, 9.0f}; // m/s
+        glm::vec2 shift{0.0f}, made = CloudMadeAhead(shift, drift, share, height);
+        float stray = 0.0f;
+        int makings = 0;
+        for (int frame = 0; frame < 60 * 600; ++frame)
+        {
+            shift += drift / 60.0f;
+            if (CloudRemakeDue(shift, drift, made, share, height))
+            {
+                made = CloudMadeAhead(shift, drift, share, height);
+                ++makings;
+            }
+            stray = std::max(stray, glm::length(shift - made));
+        }
+        CHECK(stray <= share * height + 1.0f);
+        CHECK(std::abs(makings - int(glm::length(drift) * 600.0f / (2.0f * share * height))) <= 1);
+        // Without a drift or a share it is made where it is and never anew.
+        CHECK(CloudMadeAhead(shift, glm::vec2(0.0f), share, height) == shift);
+        CHECK(!CloudRemakeDue(shift, drift, made, 0.0f, height));
+    }
     // The generated layers (cloud_cubes.hpp): the cut leaves the share of the sky above the horizon the cover asks
     // for; the clouds have a lit and a shadowed side and are not of one tone; the rain deck is opaque above the
     // horizon and empty below.
-    const GeneratedClouds clouds = GenerateClouds(true, 0, {}, std::thread::hardware_concurrency());
+    const GeneratedClouds clouds = GenerateClouds({true, true, true}, 0, {}, std::thread::hardware_concurrency());
     const auto direction = [](int face, int x, int y, int size) {
         const float u = 2.0f * (float(x) + 0.5f) / float(size) - 1.0f,
                     v = 2.0f * (float(y) + 0.5f) / float(size) - 1.0f;
@@ -509,7 +533,7 @@ void CheckSky()
     }
     // Another seed draws another sky (the alpha of most texels above the horizon differs), the same rain deck.
     {
-        const GeneratedClouds other = GenerateClouds(true, 1, {}, std::thread::hardware_concurrency());
+        const GeneratedClouds other = GenerateClouds({true, true, true}, 1, {}, std::thread::hardware_concurrency());
         size_t differ = 0, above = 0;
         const int n = clouds.base.size;
         for (int face = 0; face < 6; ++face)

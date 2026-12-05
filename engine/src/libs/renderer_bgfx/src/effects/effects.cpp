@@ -595,6 +595,7 @@ fx::WeatherInput Host::weather_input() const
     input.sky_fill = env_.sky_fill;
     input.cloud_turn = env_.cloud_turn;
     input.cloud_shift = env_.cloud_shift;
+    input.cloud_drift = env_.cloud_drift;
     return input;
 }
 

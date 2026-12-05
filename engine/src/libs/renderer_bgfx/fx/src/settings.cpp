@@ -51,10 +51,14 @@ Settings Settings::FromPreset(QualityPreset preset)
     s.normal_map_strength = 0.75f;
     s.gloss_strength = 0.70f;
     s.light_saturation = 0.90f;
+    // A cloud layer drawn up to 0.35 of its height from where it was made strays from a layer made there on about 4 %
+    // of the sky by the cut at half cover (twice that far: 6.5 %); «Средняя» makes them anew half as often.
+    s.cloud_remake = 0.35f;
     // MSAA (and SMAA where it replaces it) antialiases the internal picture before EASU.
 
     if (preset == QualityPreset::Medium)
     {
+        s.cloud_remake = 0.7f;
         s.render_height = kMediumRenderHeight;
         s.far_lod_pixels = 1.5f;
         s.bloom_downscale = 4;

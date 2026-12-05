@@ -83,6 +83,7 @@ render::EffectsWorld Host::world() const
 
 void Host::update_sky(float camera_height)
 {
+    sky_.SetCloudRemake(settings_.cloud_remake);
     sky_.Update(weather_input(), camera_height);
 }
 

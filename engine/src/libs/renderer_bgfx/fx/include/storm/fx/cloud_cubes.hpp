@@ -62,9 +62,27 @@ inline constexpr float kUpperCoverShare = 0.5f;
 // The layers' heights the sky moves them by (fs_fx_sky.sc fxDrift): a layer's drift turns into a direction there.
 inline constexpr std::array<float, 3> kDriftHeight = {kUpperBase, 2000.0f, kCloudBase}; // upper, base, rain
 
-// The rain layer, and when `base` the base and upper layers of a game without its own, their pattern drawn by `seed`
-// (one sky a seed; the rain deck is the same for every seed), each moved `shift` metres over its plane (upper, base,
-// rain), on `threads` threads besides the caller's.
-GeneratedClouds GenerateClouds(bool base, uint32_t seed, const std::array<glm::vec2, 3> &shift, unsigned threads);
+// A generated layer `shift` metres from where it began, drifting `drift` metres a second, drawn up to `share` of its
+// `height` from where it was made: it is made that far ahead of itself along its drift (where it is without a drift or
+// a share), so it strays no farther either side and is made anew half as often as when made where it is ...
+inline glm::vec2 CloudMadeAhead(glm::vec2 shift, glm::vec2 drift, float share, float height)
+{
+    const float speed = glm::length(drift);
+    return share <= 0.0f || speed <= 0.0f ? shift : shift + drift * (share * height / speed);
+}
+// ... once where it would be made now lies twice that from where it was (`made`).
+inline bool CloudRemakeDue(glm::vec2 shift, glm::vec2 drift, glm::vec2 made, float share, float height)
+{
+    return share > 0.0f && glm::length(CloudMadeAhead(shift, drift, share, height) - made) >= 2.0f * share * height;
+}
+
+// The generated layers GenerateClouds makes: upper, base, rain (the order of kDriftHeight).
+using CloudLayerSet = std::array<bool, 3>;
+
+// The `layers` asked for (the rest of the result is empty), the upper and base ones' pattern drawn by `seed` (one sky a
+// seed; the rain deck is the same for every seed), each moved `shift` metres over its plane (upper, base, rain), on
+// `threads` threads besides the caller's.
+GeneratedClouds GenerateClouds(CloudLayerSet layers, uint32_t seed, const std::array<glm::vec2, 3> &shift,
+                               unsigned threads);
 
 } // namespace storm::fx
