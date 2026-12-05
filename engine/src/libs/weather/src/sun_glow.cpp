@@ -9,10 +9,7 @@
 
 SUNGLOW::SUNGLOW()
 {
-    // DrawReflection (the sea's sun road, MSG_SEA_SUNROAD_DRAW) can run before the first Realize computes the fade:
-    // the main menu's sea draws its sun road while the scripts build the scene. Uninitialised, fFadeout held garbage
-    // (1.7e25 on the title) whose int conversion is undefined: x86 gave alpha 0, arm64 saturates to alpha 255, an
-    // opaque sun reflection that turned the title's sea white on every phone. Fully visible until Realize fades it.
+    // Fully visible until the first Realize computes the fade.
     fFadeout = 1.0f;
     fAlpha = 0.0f;
     fAlphaFlare = 0.0f;
@@ -26,7 +23,6 @@ SUNGLOW::SUNGLOW()
     iSunGlowTex = -1;
     iFlareTex = -1;
     iOverflowTex = -1;
-    iReflTexture = -1;
 
     bMoon = false;
 
@@ -34,7 +30,6 @@ SUNGLOW::SUNGLOW()
     bHaveFlare = false;
     bHaveGlow = false;
     bHaveOverflow = false;
-    bHaveReflection = false;
 
     idRectBuf = -1;
 
@@ -96,9 +91,6 @@ void SUNGLOW::Release()
     if (iOverflowTex >= 0)
         pRS->TextureRelease(iOverflowTex);
     iOverflowTex = -1;
-    if (iReflTexture >= 0)
-        pRS->TextureRelease(iReflTexture);
-    iReflTexture = -1;
 }
 
 void SUNGLOW::GenerateSunGlow()
@@ -109,7 +101,6 @@ void SUNGLOW::GenerateSunGlow()
     iOldTex[nTex++] = iFlareTex;
     iOldTex[nTex++] = iSunGlowTex;
     iOldTex[nTex++] = iOverflowTex;
-    iOldTex[nTex++] = iReflTexture;
     iOldTex[nTex++] = iSunTex;
     iOldTex[nTex++] = iMoonTex;
 
@@ -119,8 +110,6 @@ void SUNGLOW::GenerateSunGlow()
         iSunGlowTex = pRS->TextureCreate(static_cast<const char *>(Glow.sGlowTexture.c_str()));
     if (Overflow.sTexture.size())
         iOverflowTex = pRS->TextureCreate(static_cast<const char *>(Overflow.sTexture.c_str()));
-    if (Reflection.sTexture.size())
-        iReflTexture = pRS->TextureCreate(Reflection.sTexture.c_str());
     // The sun's and the moon's sprites go onto the drawn sky's discs.
     const auto disc = [this](const std::string &name, int32_t &id) -> uint16_t {
         id = name.empty() ? -1 : pRS->TextureCreate(name.c_str());
@@ -465,76 +454,6 @@ uint32_t SUNGLOW::AttributeChanged(ATTRIBUTES *pAttribute)
             return 0;
         }
         return 0;
-    }
-
-    if (*pParent == "Reflection")
-    {
-        bHaveReflection = true;
-        if (*pAttribute == "Texture")
-        {
-            Reflection.sTexture = to_string(pAttribute->GetThisAttr());
-            return 0;
-        }
-        if (*pAttribute == "Size")
-        {
-            Reflection.fSize = pAttribute->GetAttributeAsFloat();
-            return 0;
-        }
-        if (*pAttribute == "Dist")
-        {
-            Reflection.fDist = pAttribute->GetAttributeAsFloat();
-            return 0;
-        }
-        if (*pAttribute == "Color")
-        {
-            Reflection.dwColor = pAttribute->GetAttributeAsDword();
-            return 0;
-        }
-        if (*pAttribute == "Technique")
-        {
-            Reflection.sTechnique = to_string(pAttribute->GetThisAttr());
-            return 0;
-        }
-        return 0;
-    }
-
-    return 0;
-}
-
-void SUNGLOW::DrawReflection() const
-{
-    if (!bHaveReflection)
-        return;
-
-    float fFov;
-    glm::vec3 vSun, vSunPos, vSunDir;
-    glm::vec3 vCamPos, vCamAng;
-
-    pWeather->GetVector(whv_sun_pos, &vSunPos);
-    pRS->GetCamera(vCamPos, vCamAng, fFov);
-    vSunDir = storm::math::normalizeOrZero(vSunPos);
-    vSun = vCamPos + (vSunDir * Reflection.fDist);
-
-    RS_RECT r_spr;
-    r_spr.dwColor = (0xFFFFFF & Reflection.dwColor) | (static_cast<int32_t>(fFadeout * 255.f) << 24);
-    r_spr.dwSubTexture = 0;
-    r_spr.fAngle = 0.0f;
-    r_spr.fSize = Reflection.fSize;
-    r_spr.vPos = vSun;
-
-    pRS->TextureSet(0, iReflTexture);
-    pRS->DrawRects(&r_spr, 1, Reflection.sTechnique.c_str(), 0, 0);
-}
-
-uint64_t SUNGLOW::ProcessMessage(MESSAGE &message)
-{
-    const auto iCode = message.Long();
-
-    switch (iCode)
-    {
-    case MSG_SEA_SUNROAD_DRAW:
-        DrawReflection();
-        break;
     }
 
     return 0;

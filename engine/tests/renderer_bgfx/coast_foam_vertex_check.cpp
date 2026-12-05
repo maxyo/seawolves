@@ -8,6 +8,7 @@
 #include "check_backend.hpp"
 #include "foam_gpu.hpp"
 #include "ocean_field.hpp"
+#include "../sea_ocean_field/test_sea.hpp"
 #include <SDL2/SDL.h>
 #include <array>
 #include <cmath>
@@ -60,8 +61,10 @@ int main()
         }
 
         // A heavy swell without lean, as SEA uploads it: cascade c in rows c * n..
-        sea::ocean::Field wave(sea::ocean::CascadeLayout(3, 64));
-        wave.SetState(sea::ocean::MapSea2({100.0f, 0.08f, 3.0f, 1.0f, 0.0f, 200.0f, 0.3f}));
+        sea::ocean::SeaInput swell = sea::ocean::test::Script(100.0f, 3.0f, 200.0f, 18.0f);
+        for (sea::ocean::FftCascade &cascade : swell.fft.cascades)
+            cascade.choppiness = 0.0f;
+        sea::ocean::Field wave = sea::ocean::test::Make(swell, 3, 64);
         // A moment when a crest or trough lies under the strand: a height the band's rows show well.
         double moment = 0.0;
         float deepest = 0.0f;

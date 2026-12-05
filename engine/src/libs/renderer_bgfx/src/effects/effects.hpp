@@ -211,7 +211,6 @@ class Host
     // And the hulls' wakes (sea_wakes.sh): draws them once per frame (a view of their own) and binds their target.
     void prepare_sea(shim::Device &device);
     void capture_sea_reflection_face(shim::Device &device, int face, float near_plane, float far_plane);
-    void bind_sea_sun_road(shim::Device &device);
     void set_sea_frame(const render::EffectsSeaFrame &frame);
     // The sea's height around the camera last drawn (render::EffectsSeaHeight; sea_height.hpp), in this frame or the
     // one before (a location's draws before the sea read the previous frame's); none in other scenes.
@@ -224,7 +223,7 @@ class Host
     {
         return camera_view_;
     }
-    // The sea's soft edges and turbidity without a cut of the scene: what the scene draws before the sea (the island,
+    // The sea's soft edges and depth behind without a cut of the scene: what the scene draws before the sea (the island,
     // the town, the hulls) is drawn again, depth only, into a single-sample target of its own (Device::draw), whose
     // views run ahead of the scene (ViewSchedule) and which the sea's capture reads. True when the draw being
     // submitted goes there too: submit_sea_backdrop then submits it (`keep`: its bindings stay for a later copy).
@@ -339,16 +338,10 @@ class Host
     bgfx::UniformHandle s_sea_mirror_ = BGFX_INVALID_HANDLE;
     bgfx::TextureHandle sea_no_mirror_ = BGFX_INVALID_HANDLE;
     bgfx::UniformHandle s_sea_depth_ = BGFX_INVALID_HANDLE;
-    // The sea's sun road cube (stage 2, unit 7): a draw without one gets this black cube, so the sampler never
-    // meets a 2D texture another program left on the unit (GL: a type mismatch drops the draw). Black: no sun, no
-    // glint.
-    bgfx::UniformHandle s_sea_sun_road_ = BGFX_INVALID_HANDLE;
-    bgfx::TextureHandle sea_no_sun_road_ = BGFX_INVALID_HANDLE;
-    bool sea_no_sun_road_logged_ = false;
     // The capture of this frame: the target it was taken of and the view the sea continues in after it.
     SeaDepthHeld sea_depth_held_;
-    // The scene's colour behind the sea (fx::SeaDepth::CaptureColour) of this frame, and its sampler; the sea's surf
-    // foam lace's (render::EffectsSeaFrame::shore_lace).
+    // The scene's colour behind the sea (fx::SeaDepth::CaptureColour) of this frame, and its sampler; the sea's foam
+    // lace's (render::EffectsSeaFrame::foam_lace).
     SeaDepthHeld sea_scene_held_;
     bgfx::UniformHandle s_sea_scene_ = BGFX_INVALID_HANDLE;
     bgfx::UniformHandle s_sea_lace_ = BGFX_INVALID_HANDLE;

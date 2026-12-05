@@ -1,0 +1,9 @@
+// Generated from src/libs/sea/data/default_sea.json by the sea's CMakeLists.txt.
+#pragma once
+
+#include <string_view>
+
+namespace storm::sea
+{
+inline constexpr std::string_view kDefaultSeaSettings = R"seawolves_sea(@STORM_DEFAULT_SEA_JSON@)seawolves_sea";
+} // namespace storm::sea

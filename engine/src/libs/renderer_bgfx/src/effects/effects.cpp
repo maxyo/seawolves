@@ -213,14 +213,14 @@ std::string describe(const fx::Settings &s)
     char text[512];
     snprintf(text, sizeof(text),
              "tonemap=%d bloom=%d(1/%u,%u) shafts=%d smaa=%d scene_height=%u sharpen=%d(%.2f) dither=%d flare=%d "
-             "scene_grading=%d grade=%d msaa=%u a2c=%d aniso=%u prepass=%d sea=%ux%u,%d%d%d turbidity=%d wakes=%d "
+             "scene_grading=%d grade=%d msaa=%u a2c=%d aniso=%u prepass=%d sea=%ux%u,%d%d%d depth=%d wakes=%d "
              "ship_wake=%u reflections=%d "
              "shadows=%d%s lighting=0x%x parallax=%d(%.2f, shadow %d, cavity %d) characters=%d(%.2f) wet=%u flashes=%u "
              "materials=%d(maps %d, terrain %d)",
              s.tonemap, s.bloom, s.bloom_downscale, s.bloom_levels, s.sun_shafts, s.smaa, s.render_height, s.sharpen,
              static_cast<double>(s.sharpness), s.dither, s.lens_flare, s.scene_grading, static_cast<int>(s.grade),
              s.msaa, s.alpha_to_coverage, s.anisotropy, s.depth_prepass, s.sea_cascades, s.sea_cascade_size,
-             s.sea_soft_edges, s.sea_scene_colour, s.sea_specular, s.sea_turbidity, s.sea_wakes, s.sea_ship_wake,
+             s.sea_soft_edges, s.sea_scene_colour, s.sea_specular, s.sea_depth, s.sea_wakes, s.sea_ship_wake,
              static_cast<int>(s.sea_reflections), static_cast<int>(s.shadows), s.sun_every_frame ? " every frame" : "",
              s.lighting_flags, static_cast<int>(s.parallax), static_cast<double>(s.parallax_strength),
              s.parallax_shadow, s.relief_cavity, static_cast<int>(s.character_relief),
@@ -281,7 +281,7 @@ void Host::shutdown()
     sea_wakes_ready_ = false;
     sea_wakes_frame_ = UINT32_MAX;
     for (bgfx::UniformHandle *uniform : {&u_sea_fx_, &s_sea_depth_, &s_sea_scene_, &s_sea_lace_, &s_sea_reflection_,
-                                         &s_sea_sun_road_, &u_sea_wake_, &s_sea_wake_, &s_sea_ship_, &s_sea_mirror_})
+                                         &u_sea_wake_, &s_sea_wake_, &s_sea_ship_, &s_sea_mirror_})
         if (bgfx::isValid(*uniform))
         {
             bgfx::destroy(*uniform);
@@ -299,11 +299,6 @@ void Host::shutdown()
         sea_no_reflection_ = BGFX_INVALID_HANDLE;
     }
     sea_reflection_faces_ = 0;
-    if (bgfx::isValid(sea_no_sun_road_))
-    {
-        bgfx::destroy(sea_no_sun_road_);
-        sea_no_sun_road_ = BGFX_INVALID_HANDLE;
-    }
     sea_depth_held_ = {};
     release_sea_backdrop();
     place_.shutdown();
@@ -739,7 +734,7 @@ void Host::advance_switch()
     int budget = per_frame;
     // The post chain's programs also on «Низкая»: the underwater wobble runs on every preset.
     // The sea's backdrop draws with the sun's caster programs (world.cpp).
-    const bool sea_depth = target_.sea_soft_edges || target_.sea_turbidity; // and the scene colour (needs either)
+    const bool sea_depth = target_.sea_soft_edges || target_.sea_depth; // and the scene colour (needs either)
     const bool ready = post_.Prepare(target_, budget) &&
                        (!sea_depth || (sea_depth_.Prepare(budget) &&
                                        lighting_.casters().prepare_programs(*device, Casters::Pass::Sun, budget))) &&

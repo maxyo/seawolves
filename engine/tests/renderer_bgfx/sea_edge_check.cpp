@@ -215,11 +215,13 @@ class Scene
             set(sea_gpu::kSeaWvpRegister + r, projection.m[0][r], projection.m[1][r], projection.m[2][r],
                 projection.m[3][r]);
         d_.SetVertexShaderConstantF(0, &c[0][0], PORT_VSC_SEA);
-        // No slope textures (flat), the water and sky colours, Sea2 reflection, transparency, attenuation, Fresnel.
-        const float p[8][4] = {{0.0f, 0.0f, 0.0f, 0.0f},  {0.0f, 0.0f, 0.0f, -1.0f}, {0.0f, 0.0f, 0.0f, -1.0f},
-                               {0.0f, 0.0f, 0.0f, -1.0f}, {0.0f, 0.0f, 0.0f, 0.0f},  {0.04f, 0.22f, 0.39f, 0.7f},
-                               {1.0f, 1.0f, 1.0f, 0.6f},  {0.2f, 0.02f, 0.0f, 0.0f}};
-        d_.SetPixelShaderConstantF(0, &p[0][0], 8);
+        // No slope textures (flat), no whitecaps; the water look blue and opaque, nothing reflected.
+        float p[17][4] = {};
+        for (int r = 1; r <= 3; ++r)
+            p[r][3] = -1.0f;
+        p[8][0] = 0.04f, p[8][1] = 0.22f, p[8][2] = 0.39f, p[8][3] = 1.0f;
+        p[14][0] = p[14][1] = p[14][2] = p[14][3] = 1.0f;
+        d_.SetPixelShaderConstantF(0, &p[0][0], 17);
         // A calm sea 3 m below the camera, from 1 m ahead to the far plane.
         const float y = gpu_surface ? 0.0f : -3.0f;
         const SeaVertex sea[6] = {{-400, y, 1, 0, 1, 0, 0, 0},   {400, y, 1, 0, 1, 0, 1, 0},

@@ -1,7 +1,7 @@
-// The faces of the sea's environment and sun-road cubes drawn in a frame (SEA::EnvMap_Render, SEA::SunRoad_Render),
-// without the renderer: host-checked by tests/sea_cube_schedule.
+// The faces of the sea's environment cube drawn in a frame (SEA::EnvMap_Render), without the renderer: host-checked by
+// tests/sea_cube_schedule.
 //
-// Both cubes are drawn from the camera mirrored in the sea (its height negated) and the Sea2 pixel shader reads them
+// The cube is drawn from the camera mirrored in the sea (its height negated) and the Sea2 pixel shader reads it
 // in the reflected ray (fs_port_sea2.sc). A face drawn from where the camera is shows the reflections where the view
 // expects them. A face drawn earlier shows each reflected thing displaced by how far the camera has moved relative to
 // it since, over its distance: a camera orbiting a ship 30 m off at 40 m/s is 0.7 m off after one frame (1.3 degrees);

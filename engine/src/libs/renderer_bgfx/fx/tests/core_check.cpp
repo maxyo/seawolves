@@ -120,12 +120,14 @@ void CheckSettings()
 {
     const Settings original = Settings::FromPreset(QualityPreset::Low);
     CHECK(original.PostIsIdentity());
-    CHECK(!original.sea_soft_edges && original.sea_specular); // the glint is the sea's sun road
+    CHECK(!original.sea_soft_edges && original.sea_specular); // the glint is the sun's or moon's glare on the sea
     CHECK(original.lighting_flags == kLightingNone);
     const Settings medium = Settings::FromPreset(QualityPreset::Medium);
     const Settings high = Settings::FromPreset(QualityPreset::High);
     CHECK(original.far_lod_pixels >= medium.far_lod_pixels && medium.far_lod_pixels >= high.far_lod_pixels);
     CHECK(!medium.PostIsIdentity() && !high.PostIsIdentity());
+    // The depth behind the water (the look's opacity) from Medium up, without Medium's soft edges; Low captures none.
+    CHECK(!original.sea_depth && medium.sea_depth && high.sea_depth && !medium.sea_soft_edges);
     // FSR 1 on every preset, by an internal scene height; «Низкая» otherwise the original look.
     CHECK(original.sharpen && medium.sharpen && high.sharpen);
     // Monotonic: a higher preset never renders the scene smaller («Низкая» is the fastest).
@@ -695,13 +697,13 @@ void CheckSupport()
     Support no_depth = all;
     no_depth.scene_depth = false;
     // ... and the render scale: the 3D drawn after the scene needs the scene depth on the display-size picture;
-    // the sea's turbidity reads the optical depth from it too.
+    // the sea's depth behind the water reads it too.
     CHECK(!ValidateSettings(high, no_depth).empty());
     std::vector<std::string> changes;
     Settings constrained = ConstrainSettings(high, no_depth, changes);
     CHECK(!constrained.sea_soft_edges && constrained.sea_cascades == high.sea_cascades &&
           constrained.render_height == 0);
-    CHECK(high.sea_turbidity && !constrained.sea_turbidity);
+    CHECK(high.sea_depth && !constrained.sea_depth);
     CHECK(!changes.empty());
     CHECK(constrained.shadows == high.shadows && constrained.bloom &&
           constrained.lighting_flags == high.lighting_flags);
@@ -936,13 +938,13 @@ void CheckSupport()
     CHECK(ValidateSettings(constrained, no_lut).empty());
 
     // MSAA without depth resolve: the multisampled scene keeps MSAA and gives up the render scale, whose depth copy
-    // reads the scene's depth; the sea reads its own single-sample backdrop and keeps its soft edges and turbidity.
+    // reads the scene's depth; the sea reads its own single-sample backdrop and keeps its soft edges and its depth behind the water.
     Support no_msaa_depth = all;
     no_msaa_depth.msaa_depth = false;
     changes.clear();
     constrained = ConstrainSettings(high, no_msaa_depth, changes);
     CHECK(constrained.msaa == high.msaa && constrained.sea_soft_edges && constrained.render_height == 0 &&
-          constrained.sea_turbidity && !changes.empty());
+          constrained.sea_depth && !changes.empty());
     // Only 2x for the scene target formats (per-format caps): 4x (fx_msaa=4) is lowered to 2x, reported, alpha to
     // coverage stays.
     Support msaa_x2 = all;

@@ -101,11 +101,6 @@ void Field::SetSpectra(std::vector<CascadeSpectrum> spectra, float mean_level)
     mean_level_ = mean_level;
 }
 
-void Field::SetState(const SeaState &state)
-{
-    SetSpectra(BuildSpectrum(state, layout_), state.mean_level);
-}
-
 void Field::EaseTo(std::vector<CascadeSpectrum> target, float mean_level)
 {
     if (target.size() != layout_.size())

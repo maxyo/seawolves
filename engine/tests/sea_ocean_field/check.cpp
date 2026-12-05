@@ -1,8 +1,10 @@
-// The sea's wave spectrum and field (src/libs/sea/src/ocean_*): the physics of a single wave, the spectrum's
-// normalisation and bands, the transform's scale, the height query over choppy waves and determinism.
+// The sea's wave spectrum and field (src/libs/sea/src/ocean_*): the physics of a single wave, the settings' spectrum
+// and the script waves' heights, the transform's scale, the height query over choppy waves and determinism.
 #include "ocean_driver.hpp"
 #include "ocean_field.hpp"
 #include "ocean_foam.hpp"
+#include "sea_patterns.hpp"
+#include "test_sea.hpp"
 
 #include <catch2/catch.hpp>
 
@@ -17,15 +19,12 @@
 #include <numbers>
 
 using namespace storm::sea::ocean;
+using namespace storm::sea::ocean::test;
+using storm::sea::SeaPattern;
 
 namespace
 {
 constexpr float kPi = std::numbers::pi_v<float>;
-
-SeaState Weather(float amp1, float scale1, float amp2, float scale2, float pos_shift, float cap = 200.0f)
-{
-    return MapSea2({amp1, scale1, amp2, scale2, pos_shift, cap, 0.7f});
-}
 
 double FieldVariance(const Field &field)
 {
@@ -51,7 +50,7 @@ TEST_CASE("a single wave travels along k at the deep-water speed and leans towar
     spectrum.omega.assign(n * n, 0.0f);
     spectrum.amplitude[4] = 1.0f; // a(k) = amplitude / 2: the opposite sample adds the conjugate
     spectrum.omega[4] = spectrum.omega[n - 4] = omega;
-    Field field({{n, 64.0f, 0.0f, 100.0f}});
+    Field field({{n, 64.0f}});
     spectrum.choppiness = 0.5f;
     field.SetSpectra({spectrum}, 0.0f);
 
@@ -82,12 +81,10 @@ TEST_CASE("a single wave travels along k at the deep-water speed and leans towar
 
 TEST_CASE("a weather change eases from the old sea to the new one")
 {
-    const SeaState calm = Weather(4.0f, 0.6f, 1.0f, 2.0f, 1.0f), rough = Weather(30.0f, 0.15f, 2.0f, 1.5f, 2.0f);
-    Field easing(CascadeLayout(2, 64)), old_sea(CascadeLayout(2, 64)), new_sea(CascadeLayout(2, 64));
-    easing.SetState(calm);
-    old_sea.SetState(calm);
-    new_sea.SetState(rough);
-    easing.EaseTo(BuildSpectrum(rough, easing.Layout()), rough.mean_level);
+    const SeaInput calm = Script(6.0f, 1.0f), rough = Script(40.0f, 2.0f, 200.0f, 18.0f);
+    const SeaSpectra calm_sea = BuildSea(calm, SeaLayout(calm, 2, 64)), rough_sea = BuildSea(rough, SeaLayout(rough, 2, 64));
+    Field easing = Make(calm, 2, 64), old_sea = Make(calm, 2, 64), new_sea = Make(rough, 2, 64);
+    easing.EaseTo(rough_sea.spectra, rough_sea.mean_level);
     const auto same = [](const Field &a, const Field &b) {
         return std::memcmp(a.Samples(0).data(), b.Samples(0).data(), a.Samples(0).size() * sizeof(Displacement)) == 0;
     };
@@ -100,7 +97,7 @@ TEST_CASE("a weather change eases from the old sea to the new one")
     easing.Ease(0.5f);
     easing.Update(12.0);
     // Choppiness eases too, so the halfway field is not the plain mean of the two; the still level is.
-    CHECK(easing.MeanLevel() == Approx(0.5f * (calm.mean_level + rough.mean_level)));
+    CHECK(easing.MeanLevel() == Approx(0.5f * (calm_sea.mean_level + rough_sea.mean_level)));
     double between = 0.0;
     for (size_t i = 0; i < easing.Samples(0).size(); i++)
     {
@@ -114,52 +111,59 @@ TEST_CASE("a weather change eases from the old sea to the new one")
     CHECK(same(easing, new_sea));
 }
 
-TEST_CASE("each wave system has the game's height and every wave lives in one cascade")
+TEST_CASE("script waves set the sea's height and still level; the wind its shape and lean")
 {
-    const SeaState states[] = {Weather(6.0f, 0.8f, 1.0f, 2.0f, 1.8f), Weather(100.0f, 0.08f, 3.0f, 1.3f, 0.3f),
-                               Weather(30.0f, 0.15f, 1.0f, 2.0f, 1.0f, 2.0f)};
-    for (const auto &[count, size] : {std::pair{2, 64}, std::pair{3, 64}, std::pair{3, 128}})
-    {
-        const std::vector<Cascade> layout = CascadeLayout(count, size);
-        for (size_t c = 0; c + 1 < layout.size(); c++)
-        {
-            CHECK(layout[c].k_high == layout[c + 1].k_low);
-            CHECK(layout[c].patch > layout[c + 1].patch);
-        }
-        for (const SeaState &state : states)
-        {
-            const auto spectra = BuildSpectrum(state, layout);
-            const double target = (state.swell.hs * state.swell.hs + state.wind.hs * state.wind.hs) / 16.0;
-            CHECK(HeightVariance(spectra) == Approx(target).epsilon(1e-4));
-            for (size_t c = 0; c < layout.size(); c++)
-            {
-                const int n = layout[c].size;
-                const double dk = 2.0 * std::numbers::pi / layout[c].patch;
-                for (int y = 0; y < n; y++)
-                    for (int x = 0; x < n; x++)
-                        if (spectra[c].amplitude[static_cast<size_t>(y) * n + x] != std::complex<float>())
-                        {
-                            const double length = dk * std::hypot(x < n / 2 ? x : x - n, y < n / 2 ? y : y - n);
-                            REQUIRE(length >= layout[c].k_low);
-                            REQUIRE(length < layout[c].k_high);
-                        }
-            }
-        }
-    }
-    // The harbour's cap scales the heights and the raised still level alike.
-    const SeaState open = Weather(30.0f, 0.15f, 1.0f, 2.0f, 1.0f),
-                   harbour = Weather(30.0f, 0.15f, 1.0f, 2.0f, 1.0f, 2.0f);
-    CHECK(harbour.swell.hs / open.swell.hs == Approx(2.0f / 31.0f));
+    // The significant height and the raised still level of the old height frames' amplitudes, both under the cap.
+    const ScriptSea open = MapScriptWaves({30.0f, 1.0f, 200.0f}), harbour = MapScriptWaves({30.0f, 1.0f, 2.0f});
+    CHECK(open.hs == Approx(0.36f * std::hypot(30.0f, 1.0f)));
+    CHECK(open.mean_level == Approx(0.32f * 31.0f));
+    CHECK(harbour.hs / open.hs == Approx(2.0f / 31.0f));
     CHECK(harbour.mean_level / open.mean_level == Approx(2.0f / 31.0f));
-    CHECK(Weather(6.0f, 0.1f, 1.0f, 2.0f, 1.0f).swell.peak_wavelength >
-          Weather(6.0f, 0.8f, 1.0f, 2.0f, 1.0f).swell.peak_wavelength);
+    CHECK(MapScriptWaves({}).hs == 0.0f);
+
+    for (const auto &[count, size] : {std::pair{2, 64}, std::pair{3, 64}, std::pair{3, 128}})
+        for (const SeaInput &input : {Script(6.0f, 1.0f), Script(100.0f, 3.0f), Script(30.0f, 1.0f, 2.0f),
+                                      Script(30.0f, 1.0f, 200.0f, 5.0f)})
+        {
+            const SeaSpectra sea = BuildSea(input, SeaLayout(input, count, size));
+            const ScriptSea script = MapScriptWaves(input.script);
+            CHECK(HeightVariance(sea.spectra) == Approx(script.hs * script.hs / 16.0).epsilon(1e-4));
+            CHECK(sea.mean_level == Approx(script.mean_level));
+        }
+
+    // The wind shapes the sea: at the same height a calmer wind gives the long waves less of it.
+    const SeaInput light = Script(30.0f, 1.0f, 200.0f, 7.0f), strong = Script(30.0f, 1.0f, 200.0f, 18.0f);
+    const auto layout = SeaLayout(light, 3, 64);
+    const SeaSpectra light_sea = BuildSea(light, layout), strong_sea = BuildSea(strong, layout);
+    CHECK(HeightVariance({light_sea.spectra[0]}) / HeightVariance(light_sea.spectra) <
+          HeightVariance({strong_sea.spectra[0]}) / HeightVariance(strong_sea.spectra));
+
+    // A sea raised over the settings' own keeps their lean per height: it folds no more than the wind's own sea.
+    const SeaInput own = Wind(12.0f), raised = Script(100.0f, 3.0f);
+    const SeaSpectra own_sea = BuildSea(own, layout), raised_sea = BuildSea(raised, layout);
+    const double gain = std::sqrt(HeightVariance(raised_sea.spectra) / HeightVariance(own_sea.spectra));
+    REQUIRE(gain > 1.0);
+    for (size_t c = 0; c < layout.size(); c++)
+        CHECK(raised_sea.spectra[c].choppiness * gain == Approx(own_sea.spectra[c].choppiness).epsilon(1e-4));
+    // A calmer one keeps the settings' lean.
+    const SeaSpectra calm_sea = BuildSea(Script(1.0f, 0.5f), layout);
+    CHECK(calm_sea.spectra[1].choppiness == own_sea.spectra[1].choppiness);
+
+    // The script waves matter only to settings that follow them.
+    SeaInput a = Wind(12.0f), b = Wind(12.0f);
+    b.script = {30.0f, 1.0f, 200.0f};
+    CHECK(a == b);
+    a.fft.script_wave_heights = b.fft.script_wave_heights = true;
+    CHECK_FALSE(a == b);
+    CHECK_THROWS_AS(SeaLayout(a, 4, 64), std::invalid_argument);
+    CHECK_THROWS_AS(SeaLayout(a, 3, 48), std::invalid_argument);
 }
 
 TEST_CASE("the transformed field carries the spectrum's energy")
 {
-    Field field(CascadeLayout(3, 128));
-    field.SetState(Weather(7.0f, 0.5f, 1.1f, 3.0f, 2.0f));
-    const double expected = HeightVariance(BuildSpectrum(Weather(7.0f, 0.5f, 1.1f, 3.0f, 2.0f), field.Layout()));
+    const SeaInput input = Script(7.0f, 1.1f);
+    Field field = Make(input, 3, 128);
+    const double expected = HeightVariance(BuildSea(input, field.Layout()).spectra);
     double mean = 0.0;
     constexpr int kTimes = 16;
     for (int i = 0; i < kTimes; i++)
@@ -172,10 +176,9 @@ TEST_CASE("the transformed field carries the spectrum's energy")
 
 TEST_CASE("the height over a point is that of the displaced water that lands there")
 {
-    Field field(CascadeLayout(3, 128));
-    const SeaState state = Weather(25.0f, 0.17f, 1.0f, 4.0f, 2.5f);
-    REQUIRE(state.choppiness == Approx(0.8f)); // the most any weather asks
-    field.SetState(state);
+    // The strongest wind's lean (the settings' own sea at full strength).
+    const SeaInput input = Wind(18.0f);
+    Field field = Make(input, 3, 128);
     field.Update(41.0);
     float worst = 0.0f;
     for (int i = 0; i < 200; i++)
@@ -183,17 +186,15 @@ TEST_CASE("the height over a point is that of the displaced water that lands the
         const float x = -3000.0f + 31.7f * i, z = 1200.0f - 17.3f * i;
         const glm::vec3 offset = field.Offset(x, z, 3);
         const float height = field.Height(x + offset.x, z + offset.z, 3);
-        worst = std::max(worst, std::abs(height - (offset.y + state.mean_level)));
+        worst = std::max(worst, std::abs(height - (offset.y + field.MeanLevel())));
     }
     CHECK(worst < 0.002f);
 }
 
 TEST_CASE("equal inputs make the same field")
 {
-    const SeaState state = Weather(17.0f, 0.3f, 1.0f, 2.0f, 1.8f);
-    Field a(CascadeLayout(3, 64)), b(CascadeLayout(3, 64));
-    a.SetState(state);
-    b.SetState(state);
+    const SeaInput input = Script(17.0f, 1.0f);
+    Field a = Make(input, 3, 64), b = Make(input, 3, 64);
     a.Update(1234.5);
     b.Update(1234.5);
     for (size_t c = 0; c < 3; c++)
@@ -201,16 +202,14 @@ TEST_CASE("equal inputs make the same field")
     b.Update(1234.6);
     CHECK(std::memcmp(a.Samples(0).data(), b.Samples(0).data(), a.Samples(0).size() * sizeof(Displacement)) != 0);
 
-    Field calm(CascadeLayout(2, 64));
-    calm.SetState(Weather(0.0f, 0.5f, 0.0f, 2.0f, 1.0f));
+    Field calm = Make(Script(0.0f, 0.0f), 2, 64);
     calm.Update(5.0);
     CHECK(calm.Height(10.0f, 20.0f, 2) == 0.0f);
 }
 
 TEST_CASE("the vertex texture holds exactly the samples the CPU reads")
 {
-    Field field(CascadeLayout(3, 64));
-    field.SetState(Weather(17.0f, 0.3f, 1.0f, 2.0f, 1.8f));
+    Field field = Make(Script(17.0f, 1.0f), 3, 64);
     field.Update(77.7);
     for (size_t c = 0; c < 3; c++)
     {
@@ -269,7 +268,7 @@ TEST_CASE("the transform runs only on buffers aligned for av_tx's vector code")
 
 TEST_CASE("a sea deleted while its worker makes the next field waits for the worker")
 {
-    const SeaInput keys{{7.0f, 0.5f, 1.1f, 3.0f, 2.0f, 200.0f, 0.7f}, std::nullopt, 0.0f};
+    const SeaInput keys = Script(7.0f, 1.1f);
     for (int i = 0; i < 8; i++)
     {
         Driver driver;
@@ -280,7 +279,7 @@ TEST_CASE("a sea deleted while its worker makes the next field waits for the wor
 
 TEST_CASE("a frame never waits for the worker: until the next field is made the frame keeps the one it drew")
 {
-    const SeaInput keys{{7.0f, 0.5f, 1.1f, 3.0f, 2.0f, 200.0f, 0.7f}, std::nullopt, 0.0f};
+    const SeaInput keys = Script(7.0f, 1.1f);
     Driver driver;
     REQUIRE(driver.Frame(3, 128, keys, 0.02, true));
     const auto heights = [&] {
@@ -309,32 +308,22 @@ TEST_CASE("a frame never waits for the worker: until the next field is made the 
     CHECK(late > 0);
 }
 
-// Invented FFT settings: three cascades as a game's INI/FFTSettings.json "simulation" would give them.
-static FftSea InventedFftSea()
+TEST_CASE("the FFT settings make the sea: their patches, clocks, heights and leans, and the weather's wind")
 {
-    return {{{{800.0f, 0.2f, 1.5f, 6.0f, 1.0f}, {200.0f, 0.6f, 1.0f, 2.0f, 1.5f}, {40.0f, 1.0f, 0.8f, 1.0f, 2.0f}}},
-            15.0f,
-            0.0f,
-            0.0f,
-            std::nullopt};
-}
-
-TEST_CASE("a game's FFT settings make the sea: their patches, clocks, heights and leans, and the weather's wind")
-{
-    SeaInput input{{7.0f, 0.5f, 1.1f, 3.0f, 2.0f, 200.0f, 0.7f}, InventedFftSea(), 12.0f};
+    SeaInput input = Wind(12.0f);
     const std::vector<Cascade> layout = SeaLayout(input, 3, 64);
     REQUIRE(layout.size() == 3);
     CHECK(layout[0].patch == Approx(800.0f * 0.06f * 6.0f)); // settings size x simulation scale x stretch
     CHECK(layout[2].patch == Approx(40.0f * 0.06f * 1.0f));
     const SeaSpectra sea = BuildSea(input, layout);
-    CHECK(sea.mean_level == 0.0f); // the Sea2 heights do not enter
+    CHECK(sea.mean_level == 0.0f); // the script waves do not enter
     CHECK(sea.spectra[1].choppiness == 1.5f);
     // A wave keeps its unstretched frequency, sped by the cascade's clock: sample (1, 0) of the main cascade.
     const double k = 2.0 * kPi / (200.0 * 0.06);
     CHECK(sea.spectra[1].omega[1] == Approx(0.6 * std::sqrt(kGravity * k)));
-    // The Sea2 keys change nothing; the wind's strength does, and the main cascade only up to its full strength.
+    // The script waves change nothing; the wind's strength does, and the main cascade only up to its full strength.
     SeaInput other = input;
-    other.sea2.amp1 = 30.0f;
+    other.script = {30.0f, 1.0f, 200.0f};
     CHECK(HeightVariance(BuildSea(other, layout).spectra) == Approx(HeightVariance(sea.spectra)));
     other = input;
     other.wind_speed = 18.0f;
@@ -346,7 +335,7 @@ TEST_CASE("a game's FFT settings make the sea: their patches, clocks, heights an
     CHECK(HeightVariance(sea.spectra) > calm_variance);
     CHECK(FftCascadeStrength(1, 12.5f) == Approx(1.3f)); // main: full from half strength (12.5 m/s)
     other = input;
-    other.fft->cascades[1].intensity *= 2.0f;
+    other.fft.cascades[1].intensity *= 2.0f;
     CHECK(HeightVariance({BuildSea(other, layout).spectra[1]}) == Approx(4.0 * HeightVariance({sea.spectra[1]})));
     CHECK(FftCascadeStrength(0, 7.0f) == Approx(0.33f * 1.3f));
     // Downwind waves stand higher than crosswind ones in the macro cascade (all on the wind's line, none against).
@@ -383,7 +372,7 @@ TEST_CASE("whitecaps: foam where the main cascade's surface is squeezed, built u
     wave.choppiness = 1.5f;
     CascadeSpectrum flat = wave;
     flat.amplitude[4] = 0.0f;
-    Field field({{n, 64.0f, 0.0f, 100.0f}, {n, 64.0f, 0.0f, 100.0f}});
+    Field field({{n, 64.0f}, {n, 64.0f}});
     field.SetSpectra({flat, wave}, 0.0f);
     field.Update(0.0);
     std::vector<float> source;
@@ -403,8 +392,8 @@ TEST_CASE("whitecaps: foam where the main cascade's surface is squeezed, built u
     CHECK(foam[static_cast<size_t>(5) * n + 8] == 0.0f);
 
     // The driver carries the foam into the main cascade's samples and the half floats the shader reads.
-    SeaInput input{{7.0f, 0.5f, 1.1f, 3.0f, 2.0f, 200.0f, 0.7f}, InventedFftSea(), 18.0f};
-    input.fft->whitecaps = caps;
+    SeaInput input = Wind(18.0f);
+    input.fft.whitecaps = caps;
     Driver driver;
     REQUIRE(driver.Frame(3, 64, input, 0.02, true));
     float most = 0.0f;
@@ -431,7 +420,7 @@ TEST_CASE("crest foam: made only at the share of the long waves' samples squeeze
     wave.omega.assign(n * n, 0.0f);
     wave.amplitude[4] = 1.0f;
     wave.choppiness = 1.5f;
-    Field field({{n, 64.0f, 0.0f, 100.0f}});
+    Field field({{n, 64.0f}});
     field.SetSpectra({wave}, 0.0f);
     field.Update(0.0);
     std::vector<float> source;
@@ -447,4 +436,38 @@ TEST_CASE("crest foam: made only at the share of the long waves' samples squeeze
 
     CrestSource(field, 0, 0.0f, source);
     CHECK(std::all_of(source.begin(), source.end(), [](float s) { return s == 0.0f; }));
+}
+
+TEST_CASE("the sea's own patterns repeat without a seam and carry every mip level")
+{
+    for (const SeaPattern kind : {SeaPattern::Foam, SeaPattern::Lace, SeaPattern::Caustics})
+    {
+        constexpr int n = 256;
+        const std::vector<std::vector<uint8_t>> levels = storm::sea::MakeSeaPattern(kind, n);
+        REQUIRE(levels.size() == 9);
+        CHECK(levels.back().size() == 1);
+        const std::vector<uint8_t> &tile = levels[0];
+        const auto at = [&](int x, int y) { return static_cast<int>(tile[static_cast<size_t>(y) * n + x]); };
+        // Across the tile's edge the pattern steps on average no more than between any two neighbouring lines inside
+        // it (a seam steps more than all of them).
+        const auto step = [&](int from, int to, bool rows) {
+            double sum = 0.0;
+            for (int i = 0; i < n; i++)
+                sum += rows ? std::abs(at(i, to) - at(i, from)) : std::abs(at(to, i) - at(from, i));
+            return sum / n;
+        };
+        int lit = 0;
+        for (int i = 0; i < n * n; i++)
+            lit += tile[static_cast<size_t>(i)] > 64;
+        for (const bool rows : {false, true})
+        {
+            double inside = 0.0;
+            for (int j = 0; j + 1 < n; j++)
+                inside = std::max(inside, step(j, j + 1, rows));
+            CHECK(step(n - 1, 0, rows) <= inside);
+        }
+        CHECK(lit > n * n / 20); // a pattern, not a blank
+        CHECK(lit < n * n * 19 / 20);
+    }
+    CHECK_THROWS_AS(storm::sea::MakeSeaPattern(SeaPattern::Foam, 48), std::invalid_argument);
 }

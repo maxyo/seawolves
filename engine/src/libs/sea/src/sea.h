@@ -2,6 +2,7 @@
 #pragma once
 
 #include "sea_base.h"
+#include "sea_patterns.hpp"
 #include <array>
 #include <chrono>
 #include <optional>
@@ -68,8 +69,8 @@ class SEA : public SEA_BASE, private SeaBlockTree
 
     int32_t iVSeaBuffer, iISeaBuffer;
 
-    // Renderer texture ids: the environment / sun road cubes.
-    int32_t envMap = -1, sunRoadMap = -1;
+    // Renderer texture id: the environment cube.
+    int32_t envMap = -1;
     storm::render::DepthSurfaceId zStencil;
 
     void CreateTargets();
@@ -103,7 +104,7 @@ class SEA : public SEA_BASE, private SeaBlockTree
     // The field's main cascade is sampled as the FFT settings' (ocean_driver: the settings give its warp's cell).
     bool MainSampled() const
     {
-        return keys_.fft && keys_.fft->main_warp_cell > 0.0f &&
+        return keys_.fft.main_warp_cell > 0.0f &&
                driver_.Current().Layout().size() > storm::sea::ocean::kFftMainCascade;
     }
     int32_t fieldTexture_ = -1;
@@ -116,13 +117,15 @@ class SEA : public SEA_BASE, private SeaBlockTree
     uint64_t UploadField();
     float WindDirection() const;
     float WindSpeed() const;
-    static std::optional<storm::scene_data::FftSeaSettings> LoadFftSettings();
-    // The game's FFT settings (nullopt: the sea is made from the Sea2 keys) and their foam patterns: the whitecaps' (and
-    // the surf foam's front), the surf foam's lace.
-    std::optional<storm::scene_data::FftSeaSettings> fft_;
+    static storm::scene_data::FftSeaSettings LoadSettings();
+    // The sea's settings (a game's own FFT settings or the engine's default, LoadSettings) and its patterns, the game's
+    // or made at load (PatternTexture): the whitecaps' (and the surf foam's front), the foam lace (the surf's and the
+    // ships' crests), the caustics.
+    storm::scene_data::FftSeaSettings settings_;
     int32_t foamPattern_ = -1;
-    int32_t shoreLace_ = -1;
-    int32_t causticsPattern_ = -1; // the game's Water_Caustics.dds, with FFT caustics
+    int32_t foamLace_ = -1;
+    int32_t causticsPattern_ = -1;
+    int32_t PatternTexture(const char *name, storm::sea::SeaPattern kind);
     // The place's surf foam: the FFT settings' with its surf map's shoreFoam over them (UpdateShore); none without a
     // surf map.
     std::optional<storm::scene_data::FftShoreFoam> shoreFoam_;
@@ -156,10 +159,6 @@ class SEA : public SEA_BASE, private SeaBlockTree
     int32_t checkTexture_ = -1;
     storm::ParallelFor meshWorkers_; // the CPU surface's blocks (BuildCpuMesh)
 
-    glm::vec4 v4SeaColor, v4SkyColor, v4SeaParameters;
-
-    float fFrenel;
-
     bool bStop;
     // The hulls the Execute stage put on the water, handed to the renderer's wakes when the sea draws.
     std::vector<storm::render::EffectsWaveSource> waveSources_;
@@ -184,7 +183,7 @@ class SEA : public SEA_BASE, private SeaBlockTree
     void AddWaveSource(const storm::render::EffectsWaveSource &source) override;
     bool DrawsShoreFoam() const override
     {
-        return fft_ && fft_->shore_foam;
+        return settings_.shore_foam.has_value();
     }
 
     void SetBlock(uint32_t dwBlockIndex);
@@ -195,7 +194,6 @@ class SEA : public SEA_BASE, private SeaBlockTree
     void BuildCpuMesh();
     glm::dvec2 MeshOrigin() const;
 
-    bool SunRoad_Render();
     bool EnvMap_Render();
     // The sea's mirror (README "Reflection"), drawn when the preset asks for it; none: the cube alone.
     std::optional<storm::render::EffectsSeaMirror> Mirror_Render();
@@ -205,7 +203,7 @@ class SEA : public SEA_BASE, private SeaBlockTree
     POINT mirrorSize_{};
     bool mirrorFailed_ = false; // its target could not be made (logged): not tried again
 
-    // Environment and sun-road cube faces drawn this frame (bit per D3DCUBEMAP_FACES; cube_schedule.hpp).
+    // Environment cube faces drawn this frame (bit per D3DCUBEMAP_FACES; cube_schedule.hpp).
     storm::sea::CubeSchedule cubeSchedule_;
     std::vector<storm::sea::CubeSchedule::Object> cubeObjects_;
     uint32_t cubeFaces_ = 0;

@@ -15,8 +15,8 @@ void Driver::Layout(int cascades, int size, const SeaInput &keys)
     {
         field = std::make_unique<Field>(layout);
         field->SetSpectra(sea.spectra, sea.mean_level);
-        if (keys.fft && keys.fft->main_warp_cell > 0.0f && layout.size() > kFftMainCascade)
-            field->SetMainSampling(kFftMainCascade, keys.fft->main_warp_strength, keys.fft->main_warp_cell);
+        if (keys.fft.main_warp_cell > 0.0f && layout.size() > kFftMainCascade)
+            field->SetMainSampling(kFftMainCascade, keys.fft.main_warp_strength, keys.fft.main_warp_cell);
         field->SetShore(shore_);
     }
     transforms_.clear();
@@ -53,7 +53,7 @@ void Driver::Run(std::optional<SeaInput> build)
     std::vector<std::vector<uint64_t>> &moments = moments_[1 - current_];
     const double time = clock_;
     const std::optional<Whitecaps> caps =
-        keys_.fft && next.Layout().size() > kFftMainCascade ? keys_.fft->whitecaps : std::nullopt;
+        next.Layout().size() > kFftMainCascade ? keys_.fft.whitecaps : std::nullopt;
     const double foam_dt = std::max(time - foam_time_, 0.0);
     foam_time_ = time;
     // The long waves' crests break for the whitecap cover the main cascade's waves, grown full, cannot make.

@@ -6,7 +6,7 @@
 //  * horizon haze, height fog, clouds     INI/atmosphere.json                {horizon_haze, height_fog,
 //  textured_clouds}
 //  * when a model's LOD objects draw      INI/mesh_lod_profiles.json         {profiles: {<name>: ...}}
-//  * the game's own FFT sea               INI/FFTSettings.json               {simulation, fft_wind_speed, ...}
+//  * the sea (or the engine's default)  INI/FFTSettings.json               {simulation, fft_wind_speed, ...}
 //  * the sun shadows' penumbra            INI/shadows.json                   {angular_diameter, blocker_distance, ...}
 //  * texture sets (grass, sails, blood)   texture_library.json               {grass_preset, sail_preset, ...}
 //  * a place's surf                       <folder>_surf.json                 {version, profile, strokes}
@@ -625,8 +625,12 @@ struct FftSeaSettings
     // all of its keys (and the ship foam's in every period) with its waves or its foam enabled, or none
     std::optional<FftShipWake> ship_wake;
     std::array<FftSeaAppearance, kPeriods> appearance{}; // by TimeOfDayPeriod index
-    // the water's look (its keys at the top level and in every period), or none of its keys (the sea's own look)
-    std::optional<FftWaterSettings> water;
+    // the water's look (all of its keys at the top level and in every period)
+    FftWaterSettings water;
+    // The sea's height follows the weather's Sea2 wave heights (Sea.Sea2.Amp1, Amp2 under Sea.MaxSeaHeight) and its
+    // still level stands raised as those waves' was, for a game whose scripts tune ships and places to them; false:
+    // the waves stand as the weather's wind lets them, about the still level.
+    bool script_wave_heights = false;
 };
 FftSeaSettings ParseFftSeaSettings(std::string_view json, Report &report);
 // The look of an hour: the periods' appearance weighted by the hour's share of each (by TimeOfDayPeriod index).

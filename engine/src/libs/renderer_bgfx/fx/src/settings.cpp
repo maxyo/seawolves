@@ -17,7 +17,7 @@ Settings Settings::FromPreset(QualityPreset preset)
     // of a factor: a display no taller is not scaled for nothing. «Низкая» stays the original look otherwise.
     s.sharpen = true;
     s.sharpness = 0.75f;   // 0.5 stops below the reference's maximum
-    s.sea_specular = true; // the sun's glint is the sea's sun road (the game's own) on every preset
+    s.sea_specular = true; // the sun's or moon's glare on the water on every preset
     if (preset == QualityPreset::Low)
     {
         s.interior_windows = 2;
@@ -47,7 +47,7 @@ Settings Settings::FromPreset(QualityPreset preset)
     s.grade = GradePreset::Caribbean;
     s.grade_strength = 0.35f;
     // Medium and High: softer mapped relief and highlights, with slightly less colourful added light.
-    s.sea_turbidity = true; // Medium and High use the same optical depth contract.
+    s.sea_depth = true; // Medium and High: the water's opacity by the depth behind it
     s.normal_map_strength = 0.75f;
     s.gloss_strength = 0.70f;
     s.light_saturation = 0.90f;
@@ -334,11 +334,11 @@ constexpr Rule kRules[] = {
     {[](const Settings &s, const Support &c) { return s.render_height > 0 && !c.scene_depth; },
      [](Settings &s) { s.render_height = 0; },
      "render scale needs a sampleable scene depth texture: the scene at native resolution"},
-    // The sea's turbidity and soft edges read the depth of what the scene draws before the sea from a single-sample
+    // The water's opacity and soft edges read the depth of what the scene draws before the sea from a single-sample
     // target of their own (its backdrop, src/effects/world.cpp), never the multisampled scene's.
-    {[](const Settings &s, const Support &c) { return s.sea_turbidity && !c.scene_depth; },
-     [](Settings &s) { s.sea_turbidity = false; },
-     "water turbidity needs a sampleable depth texture: legacy transmission retained"},
+    {[](const Settings &s, const Support &c) { return s.sea_depth && !c.scene_depth; },
+     [](Settings &s) { s.sea_depth = false; },
+     "the water's depth behind needs a sampleable depth texture: the water is drawn as over deep sea"},
     {[](const Settings &s, const Support &) {
          return (s.lighting_flags & kLightingRim) && !(s.lighting_flags & kLightingPerPixel);
      },
@@ -355,9 +355,9 @@ constexpr Rule kRules[] = {
     {[](const Settings &s, const Support &c) { return s.sea_soft_edges && !c.scene_depth; },
      [](Settings &s) { s.sea_soft_edges = false; },
      "soft sea edges need a sampleable scene depth texture: switched off"},
-    {[](const Settings &s, const Support &) { return s.sea_scene_colour && !s.sea_soft_edges && !s.sea_turbidity; },
+    {[](const Settings &s, const Support &) { return s.sea_scene_colour && !s.sea_soft_edges && !s.sea_depth; },
      [](Settings &s) { s.sea_scene_colour = false; },
-     "the scene's colour behind the sea needs the depth behind it (soft edges or turbidity): switched off"},
+     "the scene's colour behind the sea needs the depth behind it (soft edges or sea_depth): switched off"},
     {[](const Settings &s, const Support &) {
          return !(s.lighting_flags & kLightingPerPixel) &&
                 (s.lighting_flags & (kLightingHemisphere | kLightingSpecular | kLightingTranslucent));

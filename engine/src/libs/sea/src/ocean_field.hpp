@@ -60,7 +60,6 @@ class Field
 
     // The spectra (BuildSea on the layout) and the still water's level.
     void SetSpectra(std::vector<CascadeSpectrum> spectra, float mean_level);
-    void SetState(const SeaState &state);
     // A weather change: from the spectra in use towards `target`, `Ease(weight)` between them (0 the old, 1 the new;
     // the draws are the same, only the spectrum's square root changes, so no wave jumps). At 1 the target stays.
     void EaseTo(std::vector<CascadeSpectrum> target, float mean_level);

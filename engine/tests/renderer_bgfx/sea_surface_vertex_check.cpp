@@ -14,6 +14,7 @@
 #include "check_backend.hpp"
 #include "ocean_field.hpp"
 #include "ocean_shore.hpp"
+#include "../sea_ocean_field/test_sea.hpp"
 #include "sea_surface_gpu.hpp"
 #include "storm/render/sea_surface_check.hpp"
 #include <SDL2/SDL.h>
@@ -96,11 +97,10 @@ int main()
         }
 
         // A rough, choppy sea of three cascades, as SEA uploads it: cascade c in rows c * n..
-        sea::ocean::Field wave(sea::ocean::CascadeLayout(3, 64));
-        wave.SetState(sea::ocean::MapSea2({6.0f, 0.5f, 1.5f, 2.0f, 2.0f, 200.0f, 0.7f}));
+        const sea::ocean::SeaInput rough = sea::ocean::test::Script(6.0f, 1.5f, 200.0f, 18.0f);
+        sea::ocean::Field wave = sea::ocean::test::Make(rough, 3, 64);
         wave.Update(17.25);
-        sea::ocean::Field warped(sea::ocean::CascadeLayout(3, 64));
-        warped.SetState(sea::ocean::MapSea2({6.0f, 0.5f, 1.5f, 2.0f, 2.0f, 200.0f, 0.7f}));
+        sea::ocean::Field warped = sea::ocean::test::Make(rough, 3, 64);
         warped.SetMainSampling(1, kWarpStrength, kWarpCell);
         warped.Update(17.25);
         // The shores: a stroke along x 5 m south of the quad, its band 30 m seaward (north) over it, land 200 m south;
@@ -129,8 +129,7 @@ int main()
         std::array<std::unique_ptr<sea::ocean::Field>, 2> shored;
         for (size_t i = 0; i < shores.size(); ++i)
         {
-            shored[i] = std::make_unique<sea::ocean::Field>(sea::ocean::CascadeLayout(3, 64));
-            shored[i]->SetState(sea::ocean::MapSea2({6.0f, 0.5f, 1.5f, 2.0f, 2.0f, 200.0f, 0.7f}));
+            shored[i] = std::make_unique<sea::ocean::Field>(sea::ocean::test::Make(rough, 3, 64));
             shored[i]->SetShore(shores[i]);
             shored[i]->Update(17.25);
         }
@@ -161,8 +160,8 @@ int main()
                 std::memcpy(static_cast<uint8_t *>(fieldRect.pBits) + (c * n + y) * fieldRect.Pitch,
                             wave.SampleHalves(c).data() + static_cast<size_t>(y) * n, n * 8);
         check(field->UnlockRect(0));
-        // The pixel port's cubes (stage 2: the light's colour, stage 3: the reflection): green, unread with the
-        // constants below, which make the whole quad the water's green (opaque, nothing reflected) and the rest black.
+        // The pixel port's reflection cube (stage 3): green, unread with the constants below, which make the whole quad
+        // the water's green (opaque, nothing reflected) and the rest black.
         shim::CubeTexture *green = nullptr;
         check(d->CreateCubeTexture(4, 1, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED, &green, nullptr));
         for (int face = 0; face < 6; ++face)
@@ -255,10 +254,14 @@ int main()
             c[sea_gpu::kSeaWvpRegister + 1] = {0, sy, sz, -cz * sz - centre};
             c[sea_gpu::kSeaWvpRegister + 2] = {0, 0, 0, 0.5f};
             c[sea_gpu::kSeaWvpRegister + 3] = {0, 0, 0, 1};
-            const float p[8][4] = {{0.0f, 0.0f, 0.0f, 0.0f},  {0.0f, 0.0f, 0.0f, -1.0f},  {0.0f, 0.0f, 0.0f, -1.0f},
-                                   {0.0f, 0.0f, 0.0f, -1.0f}, {0.0f, 0.0f, 0.0f, 0.0f},   {0.0f, 1.0f, 0.0f, 0.0f},
-                                   {0.0f, 0.0f, 0.0f, 0.0f},  {1000.0f, 0.0f, 0.0f, 0.0f}};
-            check(d->SetPixelShaderConstantF(0, &p[0][0], 8));
+            // The pixel port's: no slope textures (flat), no whitecaps; the water look green and opaque, its
+            // brightness making up for the water's own roughness (1 - 0.24), nothing reflected.
+            float p[17][4] = {};
+            for (int r = 1; r <= 3; ++r)
+                p[r][3] = -1.0f;
+            p[8][1] = 1.0f, p[8][3] = 1.0f / 0.76f;
+            p[14][0] = p[14][1] = p[14][2] = p[14][3] = 1.0f;
+            check(d->SetPixelShaderConstantF(0, &p[0][0], 17));
             check(d->SetVertexShaderConstantF(0, c[0].data(), static_cast<UINT>(c.size())));
 
             check(d->BeginScene());
@@ -271,7 +274,6 @@ int main()
             d->SetRenderState(D3DRS_ALPHATESTENABLE, FALSE);
             d->SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
             d->SetRenderState(D3DRS_FOGENABLE, FALSE);
-            d->SetTexture(2, green);
             d->SetTexture(3, green);
             d->SetTexture(D3DVERTEXTEXTURESAMPLER0, field);
             d->SetTexture(D3DVERTEXTEXTURESAMPLER1, shoreTextures[test.shore]);

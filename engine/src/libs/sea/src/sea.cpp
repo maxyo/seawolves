@@ -1,5 +1,6 @@
 #include "loading_transaction.hpp"
 #include "sea.h"
+#include "default_sea.hpp"
 #include "ocean_shore.hpp"
 #include "scene_shore.hpp"
 #include "sea_surface_gpu.hpp"
@@ -105,9 +106,9 @@ SEA::~SEA()
     if (foamPattern_ >= 0)
         rs->TextureRelease(foamPattern_);
     foamPattern_ = -1;
-    if (shoreLace_ >= 0)
-        rs->TextureRelease(shoreLace_);
-    shoreLace_ = -1;
+    if (foamLace_ >= 0)
+        rs->TextureRelease(foamLace_);
+    foamLace_ = -1;
     if (causticsPattern_ >= 0)
         rs->TextureRelease(causticsPattern_);
     causticsPattern_ = -1;
@@ -145,32 +146,25 @@ bool SEA::Init()
 {
     rs = static_cast<VRenderer *>(core.GetService("renderer"));
     CreateVertexDeclaration();
-    fft_ = LoadFftSettings();
-    if (fft_)
-    {
-        const auto cascade = [](const storm::scene_data::FftCascadeSettings &c) {
-            return storm::sea::ocean::FftCascade{c.size, c.speed, c.intensity, c.spatial_scale, c.choppiness};
-        };
-        keys_.fft = storm::sea::ocean::FftSea{{cascade(fft_->macro), cascade(fft_->main), cascade(fft_->micro)},
-                                              fft_->wind_speed,
-                                              fft_->main_warp_strength,
-                                              fft_->main_warp_world_size,
-                                              std::nullopt};
-        if (const auto &caps = fft_->whitecaps)
-        {
-            keys_.fft->whitecaps = storm::sea::ocean::Whitecaps{caps->threshold,  caps->softness,   caps->strength,
-                                                                caps->source,     caps->generation, caps->decay,
-                                                                caps->cutoff};
-        }
-        // The game's own foam patterns: the whitecaps and the surf foam's front draw foam_pattern's red channel, the
-        // surf foam's lace foam_pattern2's (a noise where the game has none, as Caribbean Legend draws).
-        if (fft_->whitecaps || fft_->shore_foam)
-            foamPattern_ = rs->TextureCreate("weather\\sea\\foam_pattern.dds");
-        if (fft_->shore_foam)
-            shoreLace_ = rs->TextureCreate("weather\\sea\\foam_pattern2.dds");
-        if (fft_->caustics)
-            causticsPattern_ = rs->TextureCreate("weather\\sea\\Water_Caustics.dds");
-    }
+    settings_ = LoadSettings();
+    const auto cascade = [](const storm::scene_data::FftCascadeSettings &c) {
+        return storm::sea::ocean::FftCascade{c.size, c.speed, c.intensity, c.spatial_scale, c.choppiness};
+    };
+    keys_.fft = storm::sea::ocean::FftSea{{cascade(settings_.macro), cascade(settings_.main), cascade(settings_.micro)},
+                                          settings_.wind_speed,
+                                          settings_.main_warp_strength,
+                                          settings_.main_warp_world_size,
+                                          std::nullopt,
+                                          settings_.script_wave_heights};
+    if (const auto &caps = settings_.whitecaps)
+        keys_.fft.whitecaps = storm::sea::ocean::Whitecaps{caps->threshold, caps->softness,   caps->strength, caps->source,
+                                                           caps->generation, caps->decay, caps->cutoff};
+    // The whitecaps and the surf foam's front draw the foam pattern's red channel; the surf's lace and the ships'
+    // crest foam the lace's; the caustics their pattern's.
+    foamPattern_ = PatternTexture("weather\\sea\\foam_pattern.dds", storm::sea::SeaPattern::Foam);
+    foamLace_ = PatternTexture("weather\\sea\\foam_pattern2.dds", storm::sea::SeaPattern::Lace);
+    if (settings_.caustics)
+        causticsPattern_ = PatternTexture("weather\\sea\\Water_Caustics.dds", storm::sea::SeaPattern::Caustics);
 
     iFoamTexture = rs->TextureCreate("weather\\sea\\pena\\pena.tga");
 
@@ -186,48 +180,72 @@ bool SEA::Init()
     return true;
 }
 
-// A game that ships its own FFT sea's settings (Caribbean Legend 2.0) gets its waves from them; without the file the
-// sea is made from the weather's Sea2 keys (ocean_spectrum.hpp SeaInput).
-std::optional<storm::scene_data::FftSeaSettings> SEA::LoadFftSettings()
+// The sea's settings: a game's own (Resource/INI/FFTSettings.json) or, for a game without them, the engine's
+// (data/default_sea.json), read by the same parser.
+storm::scene_data::FftSeaSettings SEA::LoadSettings()
 {
     constexpr const char *kFile = "resource\\ini\\FFTSettings.json";
-    if (!fio->_FileOrDirectoryExists(kFile))
-        return std::nullopt;
-    char *data = nullptr;
-    uint32_t size = 0;
-    if (!fio->LoadFile(kFile, &data, &size))
-        throw std::runtime_error(fmt::format("sea: {} could not be read", kFile));
-    const std::unique_ptr<char[]> owned(data);
+    std::string text;
+    std::string_view json = storm::sea::kDefaultSeaSettings, source = "the engine's default sea settings";
+    if (fio->_FileOrDirectoryExists(kFile))
+    {
+        char *data = nullptr;
+        uint32_t size = 0;
+        if (!fio->LoadFile(kFile, &data, &size))
+            throw std::runtime_error(fmt::format("sea: {} could not be read", kFile));
+        const std::unique_ptr<char[]> owned(data);
+        text.assign(data, size);
+        json = text;
+        source = kFile;
+    }
     storm::scene_data::Report report;
-    const storm::scene_data::FftSeaSettings settings =
-        storm::scene_data::ParseFftSeaSettings(std::string_view(data, size), report);
+    const storm::scene_data::FftSeaSettings settings = storm::scene_data::ParseFftSeaSettings(json, report);
     if (!report.ok())
-        throw std::runtime_error(fmt::format("sea: {}: {}", kFile, report.errors.front()));
+        throw std::runtime_error(fmt::format("sea: {}: {}", source, report.errors.front()));
     if (!report.unknown_keys.empty())
-        spdlog::info("sea: {}: {} keys not used, the first {}", kFile, report.unknown_keys.size(),
+        spdlog::info("sea: {}: {} keys not used, the first {}", source, report.unknown_keys.size(),
                      report.unknown_keys.front());
-    spdlog::info("sea: the waves come from {} (cascades of {}, {}, {} settings units)", kFile, settings.macro.size,
-                 settings.main.size, settings.micro.size);
+    spdlog::info("sea: the waves come from {} (cascades of {}, {}, {} settings units{})", source, settings.macro.size,
+                 settings.main.size, settings.micro.size,
+                 settings.script_wave_heights ? ", heights of the scripts' Sea2 waves" : "");
     return settings;
+}
+
+// The game's pattern texture `name`, or the pattern made here when the game has none (logged).
+int32_t SEA::PatternTexture(const char *name, storm::sea::SeaPattern kind)
+{
+    if (rs->TextureFilePath(name))
+        return rs->TextureCreate(name);
+    constexpr int kSize = 256;
+    const std::vector<std::vector<uint8_t>> levels = storm::sea::MakeSeaPattern(kind, kSize);
+    const int32_t texture = rs->TextureCreate(kSize, kSize, static_cast<int>(levels.size()), 0, D3DFMT_A8R8G8B8,
+                                              D3DPOOL_MANAGED);
+    if (texture < 0)
+        throw std::runtime_error(fmt::format("sea: cannot create the pattern in place of {}", name));
+    for (size_t level = 0; level < levels.size(); level++)
+    {
+        D3DLOCKED_RECT locked{};
+        if (!rs->TextureLock(texture, static_cast<uint32_t>(level), locked, 0))
+            throw std::runtime_error(fmt::format("sea: cannot fill the pattern in place of {}", name));
+        const int side = kSize >> level;
+        for (int y = 0; y < side; y++)
+        {
+            auto *row = reinterpret_cast<uint32_t *>(static_cast<uint8_t *>(locked.pBits) + static_cast<size_t>(y) * locked.Pitch);
+            for (int x = 0; x < side; x++)
+            {
+                const uint32_t v = levels[level][static_cast<size_t>(y) * side + x];
+                row[x] = 0xff000000u | v << 16 | v << 8 | v;
+            }
+        }
+        rs->TextureUnlock(texture, static_cast<uint32_t>(level));
+    }
+    spdlog::info("sea: the game has no {}: a pattern of {} x {} is made in its place", name, kSize, kSize);
+    return texture;
 }
 
 bool SEA::EditMode_Update()
 {
-    v4SeaColor = glm::vec4(10.0f / 255.0f, 55.0f / 255.0f, 100.0f / 255.0f, 1.0f);
-    v4SkyColor = glm::vec4(1.0f, 1.0f, 1.0f, 1.0f);
-
-    const float fReflection = 0.8f;
-    const float fTransparency = 0.7f;
-    fFrenel = 0.75f; // the member: a local here left it unset until the script sets Sea.Frenel
-    const float fAttenuation = 0.9f;
-    v4SeaParameters = glm::vec4(fAttenuation, fReflection, fTransparency, 0.0f);
-
-    keys_.sea2.amp1 = 8.0f;
-    keys_.sea2.scale1 = 0.5f;
-    keys_.sea2.amp2 = 1.0f;
-    keys_.sea2.scale2 = 2.0f;
-    keys_.sea2.pos_shift = 1.2f;
-    keys_.sea2.max_sea_height = 200.0f;
+    keys_.script = {8.0f, 1.0f, 200.0f};
 
     fGridStep = 0.07f;
     fLodScale = 0.5f;
@@ -246,9 +264,9 @@ void SEA::AddWaveSource(const storm::render::EffectsWaveSource &source)
 // nearest to it first, and the hour's fresh foam.
 void SEA::ShipWake(storm::render::EffectsSeaFrame &frame)
 {
-    if (!fft_ || !fft_->ship_wake)
+    if (!settings_.ship_wake)
         return;
-    const storm::scene_data::FftShipWake &wake = *fft_->ship_wake;
+    const storm::scene_data::FftShipWake &wake = *settings_.ship_wake;
     shipWakeHulls_.clear();
     const storm::sea::ShipWakeHull *player = nullptr;
     size_t playerIndex = SIZE_MAX;
@@ -278,7 +296,7 @@ void SEA::ShipWake(storm::render::EffectsSeaFrame &frame)
                       meeting, kLimit);
     }
     const storm::scene_data::FftSeaAppearance look =
-        storm::scene_data::BlendFftAppearance(fft_->appearance, storm::render::ScenePeriods());
+        storm::scene_data::BlendFftAppearance(settings_.appearance, storm::render::ScenePeriods());
     storm::render::EffectsShipWake out;
     out.centre = square.centre;
     out.size = square.size;
@@ -318,7 +336,7 @@ bool SEA::HeightField(SeaHeightField &field) const
     if (MainSampled() && textureCascades_ > static_cast<int>(storm::sea::ocean::kFftMainCascade))
         sea_gpu::main_sampling_registers(0.0, 0.0, textureSize_,
                                          current.Layout()[storm::sea::ocean::kFftMainCascade].patch,
-                                         keys_.fft->main_warp_strength, keys_.fft->main_warp_cell,
+                                         keys_.fft.main_warp_strength, keys_.fft.main_warp_cell,
                                          field.main_sampling[0], field.main_sampling[1]);
     return true;
 }
@@ -335,7 +353,7 @@ float SEA::WaveXZ(float x, float z, glm::vec3 *pNormal)
     return field.Height(x, z, field.Layout().size(), pNormal);
 }
 
-// The direction the waves travel (storm::sea::ocean::WaveSystem: (cos, sin) in world x, z): downwind. The game's wind
+// The direction the waves travel (storm::sea::ocean::SeaInput::wind_direction: (cos, sin) in world x, z): downwind. The game's wind
 // of angle a blows towards (sin a, cos a): its flags stream and its rain drifts that way (rigging flag.cpp,
 // weather rain.cpp); so the waves' angle is pi / 2 - a.
 // The weather's wind speed (m/s): what lets the FFT settings' waves stand (ocean_spectrum.hpp FftCascadeStrength).
@@ -355,7 +373,7 @@ float SEA::WindDirection() const
     ATTRIBUTES *root = entity ? entity->AttributesPointer : nullptr;
     ATTRIBUTES *angle = root ? root->FindAClass(root, "Wind.Angle") : nullptr;
     if (!angle)
-        return keys_.sea2.wind_direction;
+        return keys_.wind_direction;
     return std::numbers::pi_v<float> / 2.0f - angle->GetAttributeAsFloat();
 }
 
@@ -369,8 +387,8 @@ void SEA::AdvanceField(float dt)
     // A turn of the wind smaller than this keeps the spectrum: each change eases the whole sea over seconds.
     constexpr float kWindTurn = 0.1f;
     const float wind = WindDirection();
-    if (std::abs(std::remainder(wind - keys_.sea2.wind_direction, 2.0f * std::numbers::pi_v<float>)) > kWindTurn)
-        keys_.sea2.wind_direction = wind;
+    if (std::abs(std::remainder(wind - keys_.wind_direction, 2.0f * std::numbers::pi_v<float>)) > kWindTurn)
+        keys_.wind_direction = wind;
     // A change of the wind's speed smaller than this keeps the spectrum (m/s).
     constexpr float kWindStep = 0.5f;
     const float speed = WindSpeed();
@@ -393,22 +411,22 @@ void SEA::UpdateShore()
     shoreRevision_ = scene.revision;
     shore_.reset();
     shoreFoam_.reset();
-    const bool calms = fft_ && (fft_->shore_full_depth > 0.0f || fft_->island_waves);
-    const bool surf = calms && scene.surf, land = calms && scene.land && fft_->island_waves;
-    // The sea floor colours the water of a game's FFT water look (its shallow colour).
-    const bool floor = fft_ && fft_->water && scene.floor;
+    const bool calms = settings_.shore_full_depth > 0.0f || settings_.island_waves;
+    const bool surf = calms && scene.surf, land = calms && scene.land && settings_.island_waves;
+    // The sea floor colours the water (its shallow colour).
+    const bool floor = scene.floor != nullptr;
     if (surf || land || floor)
     {
         const auto start = std::chrono::steady_clock::now();
         shore_ = std::make_shared<const storm::sea::ocean::Shore>(
             surf ? scene.surf.get() : nullptr, land ? scene.land.get() : nullptr, floor ? scene.floor.get() : nullptr,
-            fft_->shore_full_depth, fft_->island_waves);
+            settings_.shore_full_depth, settings_.island_waves);
         spdlog::info("sea: shore built in {:.1f} ms (surf {}, land {}, floor {})",
                      std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count(),
                      shore_->HasSurf(), shore_->HasLand(), shore_->HasFloor());
-        if (fft_->shore_foam && shore_->HasSurf())
+        if (settings_.shore_foam && shore_->HasSurf())
         {
-            shoreFoam_ = *fft_->shore_foam;
+            shoreFoam_ = *settings_.shore_foam;
             for (const std::string &name : storm::scene_data::OverrideShoreFoam(*shoreFoam_, scene.surf->profile.shore_foam))
                 spdlog::error("sea: the surf map's shoreFoam key '{}' is no surf foam setting: left out", name);
             // The surf profile's foam scales the lace's and the front's intensity (that engine's upload of the shore foam).
@@ -652,10 +670,12 @@ void SEA::UpdateSurfaceCheck()
         const std::vector<storm::sea::ocean::Cascade> &layout = driver_.Current().Layout();
         const int n = layout[0].size, cascades = static_cast<int>(layout.size());
         checkField_ = std::make_unique<storm::sea::ocean::Field>(layout);
-        checkField_->SetState(storm::sea::ocean::MapSea2({6.0f, 0.5f, 1.5f, 2.0f, 2.0f, 200.0f, 0.7f}));
+        const storm::sea::ocean::SeaSpectra rough =
+            storm::sea::ocean::BuildSea({keys_.fft, {6.0f, 1.5f, 200.0f}, 18.0f, 0.7f}, layout);
+        checkField_->SetSpectra(rough.spectra, rough.mean_level);
         const bool sampled = MainSampled();
         if (sampled)
-            checkField_->SetMainSampling(storm::sea::ocean::kFftMainCascade, keys_.fft->main_warp_strength, keys_.fft->main_warp_cell);
+            checkField_->SetMainSampling(storm::sea::ocean::kFftMainCascade, keys_.fft.main_warp_strength, keys_.fft.main_warp_cell);
         checkField_->Update(17.25);
         TEXTURE_RELEASE(rs, checkTexture_);
         checkTexture_ = rs->TextureCreate(n, n * cascades, 1, 0, D3DFMT_A16B16G16R16F, D3DPOOL_MANAGED);
@@ -678,7 +698,7 @@ void SEA::UpdateSurfaceCheck()
                 sea_gpu::absent_cascade(registers[c]);
         if (sampled)
             sea_gpu::main_sampling_registers(kOriginX, kOriginZ, n, layout[storm::sea::ocean::kFftMainCascade].patch,
-                                             keys_.fft->main_warp_strength, keys_.fft->main_warp_cell, registers[5],
+                                             keys_.fft.main_warp_strength, keys_.fft.main_warp_cell, registers[5],
                                              registers[6]);
         registers[3][2] = checkField_->MeanLevel();
         registers[4][2] = 1.0e8f; // every point within reach (camera at the origin)
@@ -810,7 +830,7 @@ void SEA::Realize(uint32_t dwDeltaTime)
         bUnderSeaStarted = false;
 
     {
-        // EnvMap_Render / SunRoad_Render draw only these faces this frame (cube_schedule.hpp), first those the view
+        // EnvMap_Render draws only these faces this frame (cube_schedule.hpp), first those the view
         // reads in the reflection (its axes: the inverse view's first three columns, the third the look as below; its
         // half angles: the projection's scales).
         const auto now = std::chrono::steady_clock::now();
@@ -840,7 +860,6 @@ void SEA::Realize(uint32_t dwDeltaTime)
         cubeFaces_ = cubeSchedule_.Due(cube);
     }
     EnvMap_Render();
-    SunRoad_Render();
     const std::optional<storm::render::EffectsSeaMirror> mirror = Mirror_Render();
 
     pFrustumPlanes = rs->GetPlanes();
@@ -878,20 +897,19 @@ void SEA::Realize(uint32_t dwDeltaTime)
         }
         waves.dt = fDeltaTime;
         waves.sources = waveSources_;
-        waves.scene_behind = fft_ && fft_->water;
         // The caustics under a location's water (that engine draws them only there).
-        if (fft_ && fft_->caustics && causticsPattern_ >= 0 && storm::sea::CurrentSceneShore().location)
+        if (settings_.caustics && storm::sea::CurrentSceneShore().location)
         {
-            const storm::scene_data::FftCaustics &c = *fft_->caustics;
+            const storm::scene_data::FftCaustics &c = *settings_.caustics;
             waves.caustics = storm::render::EffectsCaustics{
                 c.intensity, c.world_size, c.speed, c.depth_fade, c.cutoff, c.softness,
                 static_cast<float>(driver_.Current().MeanLevel()), driver_.Current().Time(),
                 storm::render::BgfxTextureOf(rs->GetTextureFromID(causticsPattern_), nullptr, nullptr)};
         }
         // The shore's wetness in a location (its materials marked shore_wetness).
-        if (fft_ && fft_->shore_wetness && storm::sea::CurrentSceneShore().location)
+        if (settings_.shore_wetness && storm::sea::CurrentSceneShore().location)
         {
-            const storm::scene_data::FftShoreWetness &w = *fft_->shore_wetness;
+            const storm::scene_data::FftShoreWetness &w = *settings_.shore_wetness;
             waves.shore_wetness = storm::render::EffectsShoreWetness{static_cast<float>(driver_.Current().MeanLevel()),
                                                                      w.speed,     w.drying,    w.film_drying,
                                                                      w.darkening, w.roughness, w.edge};
@@ -899,14 +917,13 @@ void SEA::Realize(uint32_t dwDeltaTime)
             waves.height = storm::render::EffectsSeaHeight{static_cast<float>(driver_.Current().MeanLevel())};
         }
         // The wading characters' wetness in a location.
-        if (fft_ && fft_->characters_wetness && storm::sea::CurrentSceneShore().location)
+        if (settings_.characters_wetness && storm::sea::CurrentSceneShore().location)
         {
-            const storm::scene_data::FftCharactersWetness &w = *fft_->characters_wetness;
+            const storm::scene_data::FftCharactersWetness &w = *settings_.characters_wetness;
             waves.characters_wetness = storm::render::EffectsCharactersWetness{w.speed, w.drying, w.darkening,
                                                                                w.roughness, w.edge};
         }
-        waves.shore_lace = shoreLace_ >= 0 ? storm::render::BgfxTextureOf(rs->GetTextureFromID(shoreLace_), nullptr, nullptr)
-                                           : UINT16_MAX;
+        waves.foam_lace = storm::render::BgfxTextureOf(rs->GetTextureFromID(foamLace_), nullptr, nullptr);
         ShipWake(waves);
         waves.mirror = mirror;
         storm::render::SetEffectsSeaFrame(waves);
@@ -929,7 +946,7 @@ void SEA::Realize(uint32_t dwDeltaTime)
 
         rs->SetVertexDeclaration(vertexDecl_);
 
-        const storm::scene_data::FftWhitecapSettings *caps = fft_ && fft_->whitecaps ? &*fft_->whitecaps : nullptr;
+        const storm::scene_data::FftWhitecapSettings *caps = settings_.whitecaps ? &*settings_.whitecaps : nullptr;
         const auto fog = glm::vec4(bFogEnable ? -fFogSeaDensity : 0.0f, caps ? caps->fade_start : 0.0f,
                                    caps ? caps->fade_end : 0.0f, 0.0f);
         rs->SetVertexShaderConstantF(kVsFog, (const float *)&fog, 1);
@@ -953,8 +970,8 @@ void SEA::Realize(uint32_t dwDeltaTime)
             surface[4][3] = bGpuSurface ? sea_gpu::kSurfaceGpu : sea_gpu::kSurfaceCpu;
             if (MainSampled() && textureCascades_ > static_cast<int>(storm::sea::ocean::kFftMainCascade))
                 sea_gpu::main_sampling_registers(origin.x, origin.y, textureSize_,
-                                                 field.Layout()[storm::sea::ocean::kFftMainCascade].patch, keys_.fft->main_warp_strength,
-                                                 keys_.fft->main_warp_cell, surface[5], surface[6]);
+                                                 field.Layout()[storm::sea::ocean::kFftMainCascade].patch, keys_.fft.main_warp_strength,
+                                                 keys_.fft.main_warp_cell, surface[5], surface[6]);
             rs->SetVertexShaderConstantF(sea_gpu::kFirstRegister, &surface[0][0], sea_gpu::kRegisters);
             rs->TextureSet(D3DVERTEXTEXTURESAMPLER0, fieldTexture_);
             float shore[sea_gpu::kShoreRegisters][4]{};
@@ -969,15 +986,13 @@ void SEA::Realize(uint32_t dwDeltaTime)
 
         {
             // The pixel shader's constants (fs_port_sea2.sc, u_psc): the whitecaps' drawing, per cascade the slope
-            // coordinate of the mesh's origin wrapped in double like the vertex shader's, the game's water keys and
-            // the water's look of a game's FFT settings.
+            // coordinate of the mesh's origin wrapped in double like the vertex shader's, the water's look.
             float constants[27][4]{};
             double pattern = 0.0; // the foam pattern's repeats per metre
             // The hour's look: the periods' appearance blended by their shares of the hour.
             const storm::scene_data::FftSeaAppearance look =
-                fft_ ? storm::scene_data::BlendFftAppearance(fft_->appearance, storm::render::ScenePeriods())
-                     : storm::scene_data::FftSeaAppearance{};
-            if (caps && foamPattern_ >= 0)
+                storm::scene_data::BlendFftAppearance(settings_.appearance, storm::render::ScenePeriods());
+            if (caps)
             {
                 pattern = 1.0 / std::max(caps->pattern_world_size, 0.001f);
                 constants[0][0] = look.sea_foam_opacity;
@@ -989,12 +1004,11 @@ void SEA::Realize(uint32_t dwDeltaTime)
                 constants[4][3] = look.foam_roughness;
                 constants[26][0] = driver_.CrestShown();
             }
-            if (fft_ && fft_->water) // otherwise the game's Sea2 keys (constants[9][0] = 0)
             {
-                const storm::scene_data::FftWaterSettings &water = *fft_->water;
+                const storm::scene_data::FftWaterSettings &water = settings_.water;
                 const float rows[9][4] = {
                     {look.deep_color[0], look.deep_color[1], look.deep_color[2], look.water_brightness},
-                    {1.0f, 0.0f, 0.0f, std::max(look.reflection_intensity, 0.0f)},
+                    {0.0f, 0.0f, 0.0f, std::max(look.reflection_intensity, 0.0f)},
                     {look.reflection_clarity, look.reflection_distortion, look.reflection_sky_brightness,
                      look.reflection_fresnel_power},
                     {look.reflection_facing_strength, look.reflection_grazing_limit, look.reflection_brightness_limit,
@@ -1032,18 +1046,9 @@ void SEA::Realize(uint32_t dwDeltaTime)
                 rs->TextureSet(sea_gpu::kSlopeStage + c, slopeTextures_[c]);
                 rs->SetSamplerState(sea_gpu::kSlopeStage + c, D3DSAMP_MIPFILTER, D3DTEXF_LINEAR);
             }
-            const glm::vec4 water(glm::vec3(v4SeaColor), v4SeaParameters.y); // Sea2.WaterColor, Reflection
-            const glm::vec4 sky(glm::vec3(v4SkyColor), v4SeaParameters.z);   // Sea2.SkyColor, Transparency
-            // Sea2.Attenuation; Schlick's reflectance at normal incidence of Sea.Frenel, the ratio of the indices of
-            // refraction (0.75: air to water, 0.02).
-            const float f0 = Sqr((1.0f - fFrenel) / (1.0f + fFrenel));
-            const glm::vec4 optics(v4SeaParameters.x, f0,
-                                   static_cast<float>(origin.x * pattern - std::floor(origin.x * pattern)),
-                                   static_cast<float>(origin.y * pattern - std::floor(origin.y * pattern)));
-            memcpy(constants[5], &water, sizeof(water));
-            memcpy(constants[6], &sky, sizeof(sky));
-            memcpy(constants[7], &optics, sizeof(optics));
-            const bool shoreFoam = shoreFoam_ && foamPattern_ >= 0;
+            constants[7][2] = static_cast<float>(origin.x * pattern - std::floor(origin.x * pattern));
+            constants[7][3] = static_cast<float>(origin.y * pattern - std::floor(origin.y * pattern));
+            const bool shoreFoam = shoreFoam_.has_value();
             if (shoreFoam)
             {
                 // The surf foam (fs_port_sea2.sc seaSurfFoam): its settings, the surf's profile, the clock's turns of
@@ -1067,7 +1072,7 @@ void SEA::Realize(uint32_t dwDeltaTime)
                      static_cast<float>(2.0 * std::numbers::pi * (cycles - std::floor(cycles)))},
                     {static_cast<float>(std::fmod(std::floor(cycles), 4096.0)),
                      static_cast<float>(surfRegisters[0][0] + origin.x),
-                     static_cast<float>(surfRegisters[0][1] + origin.y), shoreLace_ >= 0 ? 1.0f : 0.0f},
+                     static_cast<float>(surfRegisters[0][1] + origin.y), 0.0f},
                 };
                 memcpy(constants[17], rows, sizeof(rows));
             }
@@ -1075,19 +1080,16 @@ void SEA::Realize(uint32_t dwDeltaTime)
 
             // The program samples stages 0..6: none holds what another draw left there. Stage 0: the whitecaps' and
             // the surf foam front's pattern.
-            rs->TextureSet(0, constants[0][0] > 0.0f || shoreFoam ? foamPattern_ : -1);
+            rs->TextureSet(0, foamPattern_);
             // The foam texture: the hulls' wakes.
             rs->TextureSet(1, iFoamTexture);
             rs->TextureSet(3, envMap);
-            // The sun road's cube: the colour of the sun or moon as the game draws it there lights the glint.
-            rs->TextureSet(2, sunRoadMap);
             rs->DrawIndexedPrimitiveNoVShader(D3DPT_TRIANGLELIST, iVSeaBuffer, sizeof(SeaVertex), iISeaBuffer, 0,
                                               iVStart, 0, iTStart, "Sea2");
             for (int c = 0; c < textureCascades_; c++)
                 rs->TextureSet(sea_gpu::kSlopeStage + c, -1);
             rs->TextureSet(0, -1);
             rs->TextureSet(1, -1);
-            rs->TextureSet(2, -1);
         }
         rs->TextureSet(D3DVERTEXTEXTURESAMPLER0, -1); // a skinned draw's bone palette goes there
     }
@@ -1296,83 +1298,18 @@ uint32_t SEA::AttributeChanged(ATTRIBUTES *pAttribute)
         Realize(0);
     }
 
-    // Sea.Sea2: the waves' keys feed the wave field's spectrum (ocean_spectrum.hpp MapSea2); what animated the old
-    // height frames (AnimSpeed*, MoveSpeed*, BumpSpeed) and SimpleSea have no meaning for it and are not read.
+    // Sea.Sea2: the heights of its two waves feed a sea whose settings follow the script waves (ocean_spectrum.hpp
+    // ScriptWaves); the grid's keys shape the mesh. The rest described the old sea's height frames and look.
     if (*pParent == "Sea2")
     {
-        if (*pAttribute == "WaterColor")
-        {
-            v4SeaColor = storm::math::colorFromARGB(pAttribute->GetAttributeAsDword());
-            return 0;
-        }
-        if (*pAttribute == "SkyColor")
-        {
-            v4SkyColor = storm::math::colorFromARGB(pAttribute->GetAttributeAsDword());
-            return 0;
-        }
-
         if (*pAttribute == "Amp1")
-        {
-            keys_.sea2.amp1 = pAttribute->GetAttributeAsFloat();
-            return 0;
-        }
-        if (*pAttribute == "Scale1")
-        {
-            keys_.sea2.scale1 = pAttribute->GetAttributeAsFloat();
-            return 0;
-        }
-
-        if (*pAttribute == "Amp2")
-        {
-            keys_.sea2.amp2 = pAttribute->GetAttributeAsFloat();
-            return 0;
-        }
-        if (*pAttribute == "Scale2")
-        {
-            keys_.sea2.scale2 = pAttribute->GetAttributeAsFloat();
-            return 0;
-        }
-
-        if (*pAttribute == "PosShift")
-        {
-            keys_.sea2.pos_shift = pAttribute->GetAttributeAsFloat();
-            return 0;
-        }
-
-        if (*pAttribute == "LodScale")
-        {
+            keys_.script.amp1 = pAttribute->GetAttributeAsFloat();
+        else if (*pAttribute == "Amp2")
+            keys_.script.amp2 = pAttribute->GetAttributeAsFloat();
+        else if (*pAttribute == "LodScale")
             fLodScale = pAttribute->GetAttributeAsFloat();
-            return 0;
-        }
-        if (*pAttribute == "GridStep")
-        {
+        else if (*pAttribute == "GridStep")
             fGridStep = pAttribute->GetAttributeAsFloat();
-            return 0;
-        }
-
-        if (*pAttribute == "Reflection")
-        {
-            v4SeaParameters.y = pAttribute->GetAttributeAsFloat();
-            return 0;
-        }
-        if (*pAttribute == "Transparency")
-        {
-            v4SeaParameters.z = pAttribute->GetAttributeAsFloat();
-            return 0;
-        }
-        if (*pAttribute == "Attenuation")
-        {
-            v4SeaParameters.x = pAttribute->GetAttributeAsFloat();
-            return 0;
-        }
-
-        if (*pAttribute == "Frenel")
-        {
-            fFrenel = pAttribute->GetAttributeAsFloat();
-            return 0;
-        }
-
-
         return 0;
     }
 
@@ -1413,7 +1350,7 @@ uint32_t SEA::AttributeChanged(ATTRIBUTES *pAttribute)
 
     if (*pAttribute == "MaxSeaHeight")
     {
-        keys_.sea2.max_sea_height = AttributesPointer->GetAttributeAsFloat("MaxSeaHeight", 50.0f);
+        keys_.script.max_sea_height = AttributesPointer->GetAttributeAsFloat("MaxSeaHeight", 50.0f);
     }
 
     if (*pAttribute == "MaxDim")        { dwMaxDim = pAttribute->GetAttributeAsDword(); return 0; }
@@ -1430,7 +1367,6 @@ uint32_t SEA::AttributeChanged(ATTRIBUTES *pAttribute)
 void SEA::CreateTargets()
 {
     envMap = rs->CubeTextureCreate(128, 1, D3DUSAGE_RENDERTARGET, D3DFMT_R5G6B5, D3DPOOL_DEFAULT);
-    sunRoadMap = rs->CubeTextureCreate(128, 1, D3DUSAGE_RENDERTARGET, D3DFMT_R5G6B5, D3DPOOL_DEFAULT);
     zStencil = rs->DepthSurfaceCreate(128, 128, D3DFMT_D24S8);
 
 }
@@ -1440,7 +1376,6 @@ void SEA::ReleaseTargets()
     Mirror_Release();
     mirrorFailed_ = false; // a new device: its target is tried again
     TEXTURE_RELEASE(rs, envMap);
-    TEXTURE_RELEASE(rs, sunRoadMap);
     rs->DepthSurfaceRelease(zStencil);
     zStencil = {};
 }

@@ -18,7 +18,6 @@ class SUNGLOW : public Entity
     void Realize(uint32_t Delta_Time);
     void Execute(uint32_t Delta_Time);
     uint32_t AttributeChanged(ATTRIBUTES *pAttribute) override;
-    uint64_t ProcessMessage(MESSAGE &message) override;
 
     void ProcessStage(Stage stage, uint32_t delta) override
     {
@@ -90,18 +89,10 @@ class SUNGLOW : public Entity
         uint32_t dwColor;
     };
 
-    struct reflection_t
-    {
-        std::string sTexture, sTechnique;
-        float fSize;
-        float fDist;
-        uint32_t dwColor;
-    };
 
     overflow_t Overflow;
     sunglow_t Glow;
     sunflares_t Flares;
-    reflection_t Reflection;
     COLLIDE *pCollide;
     WEATHER_BASE *pWeather;
     VRenderer *pRS;
@@ -111,10 +102,10 @@ class SUNGLOW : public Entity
 
     int32_t iNumFlares;
     float fFadeout, fAlpha, fAlphaFlare, fAlphaOverflow, fMaxOverflowAlphaValue;
-    int32_t iSunGlowTex, iFlareTex, iOverflowTex, iReflTexture;
+    int32_t iSunGlowTex, iFlareTex, iOverflowTex;
     int32_t iSunTex = -1, iMoonTex = -1;
     bool bVisible, bVisibleFlare;
-    bool bHaveGlow, bHaveFlare, bHaveOverflow, bHaveReflection;
+    bool bHaveGlow, bHaveFlare, bHaveOverflow;
     bool bMoon;
     float fMinAlphaValue;
 
@@ -122,7 +113,6 @@ class SUNGLOW : public Entity
 
     float LayerTrace(glm::vec3 &vSrc, entity_container_cref its) const;
     void GenerateSunGlow();
-    void DrawReflection() const;
     void Release();
 
     void DrawRect(uint32_t dwColor, const glm::vec3 &pos, float fSize, float fAngle, const char *pcTechnique,

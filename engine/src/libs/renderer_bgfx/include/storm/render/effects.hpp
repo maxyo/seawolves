@@ -337,17 +337,14 @@ struct EffectsSeaFrame
     glm::vec3 focus{};
     float dt = 0.0f; // game seconds since the previous frame (0 while paused)
     std::span<const EffectsWaveSource> sources;
-    // The water look of a game's FFT settings: it mixes the scene behind the water in linear light, from a copy of the
-    // scene's colour made before the sea draws (fx_sea_scene_colour).
-    bool scene_behind = false;
-    // The surf foam's lace pattern of a game's FFT shore foam (bgfx::TextureHandle::idx of its foam_pattern2.dds;
-    // UINT16_MAX: none, the sea draws a noise instead), kept alive by the sea.
-    uint16_t shore_lace = UINT16_MAX;
+    // The foam lace pattern of the surf and the ships' crests (bgfx::TextureHandle::idx of the game's foam_pattern2.dds
+    // or the one the sea made in its place), kept alive by the sea.
+    uint16_t foam_lace = UINT16_MAX;
     std::optional<EffectsCaustics> caustics;                    // none: no caustics this frame
     std::optional<EffectsShoreWetness> shore_wetness;           // none: the shore stays dry this frame
     std::optional<EffectsCharactersWetness> characters_wetness; // none: the characters stay dry this frame
     std::optional<EffectsSeaHeight> height;                     // none: not asked for (not a location)
-    std::optional<EffectsShipWake> ship_wake;                   // none: the game has no FFT ship wake
+    std::optional<EffectsShipWake> ship_wake;                   // none: the sea's settings have no ship wake
     std::optional<EffectsSeaMirror> mirror;                     // none: the reflection cube alone
 };
 void SetEffectsSeaFrame(const EffectsSeaFrame &frame);

@@ -55,7 +55,6 @@
 
 // Sea Reflection Messages
 #define MSG_SEA_REFLECTION_DRAW 50200 // "ls", island name
-#define MSG_SEA_SUNROAD_DRAW 50201    // "ls", island name
 
 // Ship Messages
 #define MSG_SHIP_CREATE 50300

@@ -441,6 +441,8 @@ FftSeaSettings ParseFftSeaSettings(std::string_view json, Report &report)
             });
             return true;
         }
+        if (key == "script_wave_heights")
+            return reader.Bool(value, path, out.script_wave_heights), true;
         if (key == "fft_wind_speed")
         {
             if (reader.Float(value, path, out.wind_speed) && out.wind_speed <= 0.0f)
@@ -527,7 +529,7 @@ FftSeaSettings ParseFftSeaSettings(std::string_view json, Report &report)
         reader.Error("$", "the shore foam needs all of its fft_shore_foam_* keys");
     if (water_keys == std::size(kWaterKeys) && look_keys == kPeriods * kLookKeyCount)
         out.water = water;
-    else if (water_keys + look_keys > 0)
+    else
         reader.Error("$", "the water's look needs all of its keys at the top level and in every period");
     return out;
 }

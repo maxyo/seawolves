@@ -15,14 +15,12 @@ VRenderer *ShipLights::pRS = nullptr;
 COLLIDE *ShipLights::pCollide = nullptr;
 
 ShipLights::ShipLights()
-    : fSunRoadFlareSize(0), dwCoronaSubTexX(0), dwCoronaSubTexY(0)
+    : dwCoronaSubTexX(0), dwCoronaSubTexY(0)
 {
     bLoadLights = false;
-    bReflection = false;
 
     dwMaxD3DLights = 6;
 
-    iFlareSunRoadTex = -1;
     iCoronaTex = -1;
 
     iMinLight = 1000;
@@ -35,8 +33,6 @@ ShipLights::~ShipLights()
 {
     if (iCoronaTex >= 0)
         pRS->TextureRelease(iCoronaTex);
-    if (iFlareSunRoadTex >= 0)
-        pRS->TextureRelease(iFlareSunRoadTex);
 
     aLights.clear();
     aSelectedLights.clear();
@@ -107,7 +103,6 @@ bool ShipLights::LoadLights()
         lightType.fFreqSlow = GetAttributeAsFloat(pAL, "Oscillator2.Freq", 1.0f);
         lightType.fLifeTime = GetAttributeAsFloat(pAL, "LifeTime", 0.5f);
         lightType.fUpTime = GetAttributeAsFloat(pAL, "UpTime", 0.2f);
-        lightType.fSunRoadFlareFadeDistance = GetAttributeAsFloat(pAL, "SunRoadFlareFadeDistance", 100.0f);
         aLightTypes.push_back(lightType);
     }
 
@@ -115,11 +110,8 @@ bool ShipLights::LoadLights()
 
     sCoronaTechnique = (pA->GetAttribute("CoronaTechnique")) ? pA->GetAttribute("CoronaTechnique") : "";
     iCoronaTex = (pA->GetAttribute("CoronaTexture")) ? pRS->TextureCreate(pA->GetAttribute("CoronaTexture")) : -1;
-    iFlareSunRoadTex =
-        (pA->GetAttribute("FlareSunRoadTexture")) ? pRS->TextureCreate(pA->GetAttribute("FlareSunRoadTexture")) : -1;
     dwCoronaSubTexX = pA->GetAttributeAsDword("CoronaTextureX", 1);
     dwCoronaSubTexY = pA->GetAttributeAsDword("CoronaTextureY", 1);
-    fSunRoadFlareSize = pA->GetAttributeAsFloat("SunRoadFlareSize", 4.0);
 
     bLoadLights = true;
     return true;
@@ -713,8 +705,7 @@ void ShipLights::ReportToEffects()
 // draw flares
 void ShipLights::Realize(uint32_t dwDeltaTime)
 {
-    if (!bReflection)
-        PlaceAndReport();
+    PlaceAndReport();
 
     float fFov;
     glm::vec3 vCamPos, vCamAng;
@@ -723,8 +714,6 @@ void ShipLights::Realize(uint32_t dwDeltaTime)
     static std::vector<RS_RECT> aRects;
     aRects.clear();
 
-    const float fReflSize = (bReflection) ? fSunRoadFlareSize : 1.0f;
-
     for (uint32_t i = 0; i < aLights.size(); i++)
     {
         ShipLight &L = aLights[i];
@@ -732,42 +721,22 @@ void ShipLights::Realize(uint32_t dwDeltaTime)
         if (L.bOff || L.bLightOff)
             continue;
 
-        float fDistanceFade = 1.0f;
-
-        if (bReflection)
-        {
-            const float fDistance = sqrtf(storm::math::lengthSquared(L.vCurPos - vCamPos));
-            fDistanceFade = 1.0f - Clamp(fDistance / L.pLT->fSunRoadFlareFadeDistance);
-        }
-
-        if (L.bDynamicLight && bReflection)
-        {
-            RS_RECT r;
-            r.vPos = L.vCurPos;
-            r.fAngle = 0.0f;
-            r.dwSubTexture = 0;
-            r.fSize = 10.0f;
-            r.dwColor = ARGB(255, 255, 255, 255);
-            aRects.push_back(r);
-            continue;
-        }
-
         RS_RECT r;
         r.vPos = L.vCurPos;
-        r.fSize = L.pLT->fCoronaSize * L.fCoronaIntensity * fReflSize;
+        r.fSize = L.pLT->fCoronaSize * L.fCoronaIntensity;
         r.fAngle = 0.0f;
         r.dwSubTexture = 0;
-        Color cColor = L.pLT->cCoronaColor * (L.fCoronaIntensity * fDistanceFade);
+        Color cColor = L.pLT->cCoronaColor * L.fCoronaIntensity;
         cColor.Normalize();
         cColor = cColor * 255.0f * L.fFlareAlpha;
-        cColor.a = Clamp(L.fFlareAlpha * fReflSize);
+        cColor.a = Clamp(L.fFlareAlpha);
         r.dwColor = ARGB(cColor.a, cColor.r, cColor.g, cColor.b);
         aRects.push_back(r);
     }
 
     if (aRects.size())
     {
-        pRS->TextureSet(0, (bReflection) ? iFlareSunRoadTex : iCoronaTex);
+        pRS->TextureSet(0, iCoronaTex);
         pRS->DrawRects(&aRects[0], aRects.size(), sCoronaTechnique.c_str(), dwCoronaSubTexX, dwCoronaSubTexY);
     }
 }
@@ -791,20 +760,6 @@ void ShipLights::ResetLights(VAI_OBJBASE *pObject, bool bLight)
             light.bLightOff = !bLight;
         }
     }
-}
-
-uint64_t ShipLights::ProcessMessage(MESSAGE &message)
-{
-    switch (message.Long())
-    {
-    case MSG_SEA_SUNROAD_DRAW:
-        bReflection = true;
-        Realize(0);
-        bReflection = false;
-        break;
-    }
-
-    return 0;
 }
 
 void ShipLights::SetDead(VAI_OBJBASE *pObject)

@@ -348,19 +348,34 @@ TEST_CASE("atmosphere")
 
 TEST_CASE("fft sea settings")
 {
-    const std::string look = R"("foam_color": [0.5, 0.5, 0.5], "foam_brightness": 0.8, "foam_roughness": 0.4,
+    // The water's look: all of its keys at the top level and in every period, or a reported error.
+    const std::string foam_look = R"("foam_color": [0.5, 0.5, 0.5], "foam_brightness": 0.8, "foam_roughness": 0.4,
                                 "sea_foam_opacity": 0.6)";
-    const std::string appearance = R"("appearance": {"dawn": {)" + look + R"(}, "day": {)" + look +
-                                   R"(}, "sunset": {)" + look + R"(}, "night": {)" + look + "}}";
+    const std::string look = foam_look + R"(, "deep_color": [0, 0.1, 0.2], "shallow_color": [0, 0.4, 0.3],
+        "water_brightness": 0.25, "reflection_intensity": 0.8, "reflection_clarity": 1, "reflection_distortion": 0.7,
+        "reflection_sky_brightness": 0.7, "reflection_fresnel_power": 6, "reflection_facing_strength": 0.03,
+        "reflection_grazing_limit": 0.35, "reflection_brightness_limit": 1, "reflection_object_strength": 3,
+        "sun_glare_intensity": 12,
+        "sun_glare_sharpness": 1500, "sun_glare_brightness_limit": 64, "moon_glare_intensity": 4,
+        "moon_glare_sharpness": 2500, "moon_glare_brightness_limit": 64)";
+    const auto periods = [](const std::string &each) {
+        return R"("appearance": {"dawn": {)" + each + R"(}, "day": {)" + each + R"(}, "sunset": {)" + each +
+               R"(}, "night": {)" + each + "}}";
+    };
+    const std::string appearance = periods(look);
     const std::string caps = R"("fft_sea_foam_enabled": true, "fft_sea_foam_threshold": 0.3,
         "fft_sea_foam_softness": 0.2, "fft_sea_foam_strength": 0.5, "fft_sea_foam_source": 1.5,
         "fft_sea_foam_generation": 5, "fft_sea_foam_decay": 1.5, "fft_foam_pattern_world_size": 3,
         "fft_foam_cutoff": 0.25, "fft_foam_softness": 0.9, "fft_foam_fade_start": 80, "fft_foam_fade_end": 200)";
-    const std::string simulation = R"("fft_wind_speed": 12, "simulation": {
+    const std::string waves = R"("fft_wind_speed": 12, "simulation": {
             "micro": {"size": 10, "speed": 1.5, "intensity": 0.5, "spatialScale": 0.5, "choppiness": 3},
             "main": {"size": 100, "speed": 0.5, "intensity": 1, "spatialScale": 2, "choppiness": 1},
             "macro": {"size": 400, "speed": 0.25, "intensity": 2, "spatialScale": 4, "choppiness": 0.5},
             "mainWarpStrength": 3, "mainWarpWorldSize": 40, "nearCascadeArea": 1})";
+    const std::string water = R"("fft_deep_opacity": 0.95, "fft_shallow_opacity": 0.5, "fft_depth_opacity": 15,
+        "fft_power_opacity": 1, "fft_color_depth": 30, "fft_color_depth_fade": 23, "fft_absorbtion": 1,
+        "fft_shore_fade": 1, "fft_horizon_sea_strength": 1, "fft_horizon_sea_start": 0, "fft_horizon_sea_end": 2000)";
+    const std::string simulation = waves + ", " + water;
     Report report;
     const FftSeaSettings sea = ParseFftSeaSettings("{" + simulation + ", " + appearance + ", " + caps + "}", report);
     CHECK(report.ok());
@@ -376,35 +391,36 @@ TEST_CASE("fft sea settings")
     CHECK(sea.appearance[kSunset].foam_roughness == 0.4f);
     CHECK(sea.appearance[kNight].foam_color[1] == 0.5f);
     CHECK(report.unknown_keys.size() == 1); // nearCascadeArea
-    CHECK_FALSE(sea.water);
-
-    // The water's look: all of its keys at the top level and in every period, or a reported error.
-    const std::string water_look = look + R"(, "deep_color": [0, 0.1, 0.2], "shallow_color": [0, 0.4, 0.3],
-        "water_brightness": 0.25, "reflection_intensity": 0.8, "reflection_clarity": 1, "reflection_distortion": 0.7,
-        "reflection_sky_brightness": 0.7, "reflection_fresnel_power": 6, "reflection_facing_strength": 0.03,
-        "reflection_grazing_limit": 0.35, "reflection_brightness_limit": 1, "reflection_object_strength": 3,
-        "sun_glare_intensity": 12,
-        "sun_glare_sharpness": 1500, "sun_glare_brightness_limit": 64, "moon_glare_intensity": 4,
-        "moon_glare_sharpness": 2500, "moon_glare_brightness_limit": 64)";
-    const std::string water_appearance = R"("appearance": {"dawn": {)" + water_look + R"(}, "day": {)" + water_look +
-                                         R"(}, "sunset": {)" + water_look + R"(}, "night": {)" + water_look + "}}";
-    const std::string water = R"("fft_deep_opacity": 0.95, "fft_shallow_opacity": 0.5, "fft_depth_opacity": 15,
-        "fft_power_opacity": 1, "fft_color_depth": 30, "fft_color_depth_fade": 23, "fft_absorbtion": 1,
-        "fft_shore_fade": 1, "fft_horizon_sea_strength": 1, "fft_horizon_sea_start": 0, "fft_horizon_sea_end": 2000)";
-    Report looked;
-    const FftSeaSettings lit =
-        ParseFftSeaSettings("{" + simulation + ", " + water_appearance + ", " + water + "}", looked);
-    CHECK(looked.ok());
-    REQUIRE(lit.water);
-    CHECK(lit.water->horizon_end == 2000.0f);
-    CHECK(lit.appearance[kDay].deep_color[2] == 0.2f);
-    CHECK(lit.appearance[kDay].shallow_color[1] == 0.4f);
-    CHECK(lit.water->color_depth_fade == 23.0f);
-    CHECK(lit.appearance[kNight].moon_glare_sharpness == 2500.0f);
-    CHECK(lit.appearance[kDay].reflection_object_strength == 3.0f);
-    Report half;
-    ParseFftSeaSettings("{" + simulation + ", " + water_appearance + "}", half);
-    CHECK_FALSE(half.ok());
+    CHECK(sea.water.horizon_end == 2000.0f);
+    CHECK(sea.appearance[kDay].deep_color[2] == 0.2f);
+    CHECK(sea.appearance[kDay].shallow_color[1] == 0.4f);
+    CHECK(sea.water.color_depth_fade == 23.0f);
+    CHECK(sea.appearance[kNight].moon_glare_sharpness == 2500.0f);
+    CHECK(sea.appearance[kDay].reflection_object_strength == 3.0f);
+    CHECK_FALSE(sea.script_wave_heights);
+    Report no_water;
+    ParseFftSeaSettings("{" + waves + ", " + appearance + "}", no_water);
+    CHECK_FALSE(no_water.ok());
+    Report no_look;
+    ParseFftSeaSettings("{" + simulation + ", " + periods(foam_look) + "}", no_look);
+    CHECK_FALSE(no_look.ok());
+    // The engine's own settings (a game without its own takes them): complete, every key known.
+    std::ifstream engine_file(STORM_DEFAULT_SEA);
+    REQUIRE(engine_file);
+    std::stringstream engine_text;
+    engine_text << engine_file.rdbuf();
+    Report engine_report;
+    const FftSeaSettings engine = ParseFftSeaSettings(engine_text.str(), engine_report);
+    CHECK(engine_report.ok());
+    CHECK(engine_report.unknown_keys.empty());
+    CHECK((engine.script_wave_heights && engine.whitecaps && engine.ship_wake && engine.caustics &&
+           engine.characters_wetness));
+    CHECK_FALSE(engine.shore_foam);
+    // The height of the script waves, when the settings ask for it.
+    Report scripted;
+    CHECK(ParseFftSeaSettings("{" + simulation + ", " + appearance + R"(, "script_wave_heights": true})", scripted)
+              .script_wave_heights);
+    CHECK(scripted.ok());
 
     Report off;
     CHECK_FALSE(ParseFftSeaSettings("{" + simulation + ", " + appearance + R"(, "fft_sea_foam_enabled": false})", off)
@@ -468,8 +484,7 @@ TEST_CASE("fft sea settings")
     const std::string ship_look = look + R"(, "ship_foam_fresh_color": [0.76, 0.76, 0.76],
         "ship_foam_old_color": [0.34, 0.34, 0.34], "ship_foam_brightness": 0.54, "ship_foam_fresh_roughness": 0.475,
         "ship_foam_old_roughness": 0, "ship_foam_opacity": 0.68)";
-    const std::string ship_appearance = R"("appearance": {"dawn": {)" + ship_look + R"(}, "day": {)" + ship_look +
-                                        R"(}, "sunset": {)" + ship_look + R"(}, "night": {)" + ship_look + "}}";
+    const std::string ship_appearance = periods(ship_look);
     Report waked;
     const FftSeaSettings ships =
         ParseFftSeaSettings("{" + simulation + ", " + ship_appearance + ", " + wake + "}", waked);

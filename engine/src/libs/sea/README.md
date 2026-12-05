@@ -7,20 +7,16 @@ else afloat read (`SEA_BASE::WaveXZ`), and the underwater view.
 
 The waves are a statistical wave field in the manner of Tessendorf's "Simulating Ocean Water" (2001):
 
-- `ocean_spectrum` turns what a game's weather sets on the sea (`Sea.Sea2.*`, `Sea.MaxSeaHeight`) into two JONSWAP
-  wave systems (Hasselmann et al. 1973; the directional form and cos-2s spreading as in Horvath 2015): a swell from
-  the first Sea2 wave and a wind sea from the second, each with the significant height and peak wavelength the
-  game's own height frames gave that wave. Both travel with the wind. The spectrum is spread over cascades — square
-  patches of 997, 173 and 31 m, each owning one band of wavenumbers — as fixed Gaussian draws times the spectrum's
-  square root, normalised on the samples so each system's height is exact.
-- A game that ships its own FFT sea's settings (`Resource/INI/FFTSettings.json`, Caribbean Legend 2.0) gets that
-  sea instead, with its numbers (`SeaInput`, `FftSpectrum`): three cascades (macro, main, micro), each a Phillips
-  spectrum (Tessendorf 2001) made on its patch in the settings' simulation units (`size` x 0.06), stretched over the
-  water by its `spatialScale` with its frequencies kept and sped by its `speed`, its height factor its `intensity`
-  times a strength the weather's wind speed gives (7 m/s weakest, 18 m/s strongest), its own `choppiness`; the
-  settings' `fft_wind_speed` is the spectrum's wind. Such a sea stands about the still level; the scripts' Sea2
-  heights do not enter (as in that game's own engine). The rest of what the settings describe, and the numbers that
-  game's engine keeps beside them, are listed in `ocean_spectrum.cpp`. One fact selects the source: the file exists.
+- The sea's settings: a game's own (`Resource/INI/FFTSettings.json`) or, for a game without it, the engine's
+  (`data/default_sea.json`, compiled in: `src/default_sea.hpp.in`); one parser reads both
+  (`storm::scene_data::ParseFftSeaSettings`) and the log names which. Every game's sea is made from them the same
+  way. `ocean_spectrum` (`SeaInput`, `FftSpectrum`): three cascades (macro, main, micro), each a Phillips spectrum
+  (Tessendorf 2001) made on its patch in the settings' simulation units (`size` x 0.06), stretched over the water by
+  its `spatialScale` with its frequencies kept and sped by its `speed`, its height factor its `intensity` times a
+  strength the weather's wind speed gives (7 m/s weakest, 18 m/s strongest), its own `choppiness`; the settings'
+  `fft_wind_speed` is the spectrum's wind. The numbers the engine keeps beside the settings are listed in
+  `ocean_spectrum.cpp`. The sea stands about the still level at the wind's height, unless the settings take the
+  height from the scripts (Script waves below).
   Its main cascade is sampled twice, as those settings expect (`Field::SetMainSampling`, `sea_surface_gpu.hpp`): where a
   smooth noise of the settings' `mainWarpStrength` over cells of `mainWarpWorldSize` pushes the water, and again
   rotated 28 degrees, scaled 0.83 and offset, its displacement turned back, the two weighted normalize(0.55, 0.45);
@@ -35,10 +31,30 @@ The waves are a statistical wave field in the manner of Tessendorf's "Simulating
 - Each cascade's slopes (the height's and the displacement's own derivatives, central differences) are made with its
   samples, for the pixel shader.
 
+### Script waves
+
+A game whose scripts set the sea's height per weather and place (`Sea.Sea2.Amp1`, `Amp2` under `Sea.MaxSeaHeight`:
+Sea Dogs: To Each His Own sets a harbour's cap at 0.5 to 2, near an island 6, boarding 1.2, the open sea 200) keeps
+that height with settings whose `script_wave_heights` is true (the engine's). `MapScriptWaves` keeps what the old
+height frames made of the two amplitudes: a significant height of 0.36 per unit (four times the frames' standard
+deviation of 0.090) of both together (the root of their squares) and a still level raised 0.32 per unit of their sum,
+both scaled down alike when the sum is over the cap. `BuildSea` scales the wind's spectra to that height; where it
+grows, the lean shrinks by the same factor, so a storm's sea folds and whitecaps no more than the settings' sea at
+that wind (the whitecaps follow the wind), and a calmer one keeps the settings' lean. `WaveXZ` reads the same field
+and level, so what floats sits on what is drawn. Of the other Sea2 keys only `LodScale` and `GridStep` (the mesh)
+are read.
+
+### Patterns
+
+The foam's patterns are the game's (`weather\sea\foam_pattern.dds` for the whitecaps and the surf's front,
+`foam_pattern2.dds` for the lace, `Water_Caustics.dds` for the caustics) or, where it has none, made at load
+(`sea_patterns.hpp`): 256 x 256 tiles that repeat seamlessly, with every mip level. The foam: the borders of two
+sizes of Worley cells (1996), pushed by periodic Perlin noise, in broad patches; the lace: thin strands of the same
+borders with holes; the caustics: a bright net of cell borders. The log names each one made.
+
 ## Shore (`src/ocean_shore`, `src/scene_shore`)
 
-A game whose FFT settings calm the waves near land (`fft_shore_fft_full_depth`, `fft_island_waves_*`: Caribbean
-Legend 2.0) gets that game's shore:
+The settings calm the waves near land (`fft_shore_fft_full_depth`, `fft_island_waves_*`):
 
 - Its places paint their shorelines: `<folder>_surf.json` in the folder of a location's or a sea island's models
   (`storm::scene_data::SurfMap`): strokes of points with the width of the surf band seaward of each, optionally the
@@ -59,7 +75,7 @@ Legend 2.0) gets that game's shore:
   slopes, the breaking waves' slope, and draws no whitecaps in a calm strip. Not drawn: the band's fade with the
   camera's distance (`drawDistance`).
 - The surf's foam (the settings' `fft_shore_foam_*`, the surf map's `shoreFoam` over them): the pixel shader draws
-  breakers' foam over the band: a lace (the game's `foam_pattern2.dds`, a noise where it has none) born
+  breakers' foam over the band: a lace (`foam_pattern2.dds`, Patterns) born
   behind each breaking wave, drifting shoreward and eroding within its lifetime, and a front on the crest
   (`foam_pattern.dds`), in a band of the profile's depth, lit by the lace's relief. The vertex shader hands it the
   band's depth, coverage and direction, the waves' phase and envelope and the point from the map's centre. With it
@@ -67,8 +83,8 @@ Legend 2.0) gets that game's shore:
 
 ### Sea floor
 
-A game with an FFT water look (`shallow_color` per period, `fft_color_depth`, `fft_color_depth_fade`) colours the
-water by the depth of the sea floor under it, as the game does: a location hands the triangles of its ground to the
+The water look (`shallow_color` per period, `fft_color_depth`, `fft_color_depth_fade`) colours the water by the depth
+of the sea floor under it: a location hands the triangles of its ground to the
 sea when its first frame is drawn (`SetSceneSeaFloor`): the objects its models' material files mark with `"seabed": true`
 (the key the game's floor map reads), not its seabed models as a whole (`<name>_sb`: the game's water over them
 stays navy) nor its other models; a place without such objects stays deep (the game's files mark one object); the
@@ -110,7 +126,7 @@ stands between the mirrored camera and the water to hide what it reflects. The s
 the same name over the preset's level) chooses what holds the reflection:
 
 - low, every level: the reflection cube (`EnvMap_Render`), six faces of 128 texels clipped at the still level, drawn
-  by need within a budget (`cube_schedule.hpp`); the sun road cube beside it (`SunRoad_Render`) for the glint's colour;
+  by need within a budget (`cube_schedule.hpp`);
 - medium and high: and the mirror (`Mirror_Render`): the game's reflection layers (`SEA_REFLECTION`,
   `SEA_REFLECTION2`: what the scripts put there, the sky, the island's or the location's models marked for it, sails
   and flags) drawn every frame, clipped at the still level, into a target of a quarter (medium) or half (high) of the
@@ -147,27 +163,26 @@ those pixels.
 - The slopes for shading (LEAN mapping, Olano and Baker 2010): per cascade one RGBA16F texture of the displaced
   surface's mean slopes along x and z and their mean squares, with every level of 2 x 2 averages made by the worker
   (`PackSlopeMoments`), sampled with trilinear filtering (RGBA16F is filterable in OpenGL ES 3.0 and Vulkan). A
-  level's mean square less its squared mean is the slope variance a pixel hides; the pixel shader
-  (`fs_port_sea2.sc`) adds the cascades' means for the normal and their variances for the roughness of the sun's
-  glint (Bruneton et al. 2010), so detail finer than a pixel shades as roughness instead of flickering.
-- Whitecaps, for a game whose FFT settings have them (`fft_sea_foam_*`, `ocean_foam`), made
+  pixel shader (`fs_port_sea2.sc`) adds the cascades' means for the normal, so detail finer than a pixel averages
+  out instead of flickering.
+- Whitecaps, when the settings have them (`fft_sea_foam_*`, `ocean_foam`), made
   this way: per sample of the main cascade the worker takes the Jacobian determinant of the displaced surface (the main
   cascade with the finer one's displacement at the same points, central differences), makes foam where it falls
   below the settings' threshold, and carries the foam on the water from field to field (built up at the settings'
   generation rate, fading at their decay rate). The foam rides in the fourth channel of the main cascade's samples:
   the pixel shader reads it per pixel at the still point (bilinear, as that game reads its foam texture; where a pixel
-  covers more than a sample, the value the vertex shader read with the displacement takes over) and draws it above the settings' cutoff through the game's own foam pattern (`weather\sea\foam_pattern.dds`, red channel),
+  covers more than a sample, the value the vertex shader read with the displacement takes over) and draws it above the
+  settings' cutoff through the foam pattern (`foam_pattern.dds`, Patterns; red channel),
   faded between the settings' distances, at the hour's opacity and in the hour's foam colour darkened by the foam's
-  roughness (the settings' "appearance" per period, blended by the hour's share of each period). A game without
-  them (Sea Dogs: To Each His Own) draws none.
-- The long waves' breaking crests, for the same games. The main cascade's waves stop growing at a fresh breeze
+  roughness (the settings' "appearance" per period, blended by the hour's share of each period).
+- The long waves' breaking crests, with the whitecaps. The main cascade's waves stop growing at a fresh breeze
   (`FftCascadeFullWind`) while the long ones grow on into a storm, so above that wind the whitecap cover measured at sea (Monahan and
   O'Muircheartaigh 1980, 3.84e-6 U^3.41) that the main cascade cannot make is made on the long waves (`CrestSource`):
   the coarsest cascade's samples whose own surface is squeezed most, that share of them, carried as the whitecaps
   are and held in that cascade's fourth channel. On such a crest the pixel shader shows the main cascade's foam from
   its first trace instead of above the cutoff, through the same pattern and colour; where a pixel covers many main
   samples, on the share of them it shows on (`ShownOnCrests`), so the far crests stay white.
-- The waves and foam of the ships' hulls, for a game whose FFT settings describe them (`fft_ship_wake`,
+- The waves and foam of the ships' hulls, when the settings describe them (`fft_ship_wake`,
   `fft_ship_wave_height`, `fft_ship_foam_*`, the periods' `ship_foam_*`; `ship_wake`), built
   this way: per hull one emitter (`BuildShipWakeEmitter`) of the bow's V, the stern's arms and the keel's wash, each arm's
   shape turning from its slow to its fast one between its speeds in knots and rising from its minimum speed, the
@@ -179,19 +194,19 @@ those pixels.
   them per texel into its own target (`renderer_bgfx/src/effects/ship_wake.hpp`, the preset's size; none on
   «Низкая»), in place of its own hull wakes (`fx::SeaWakes`): the vertex shader raises the water by their height, the
   pixel shader adds their slope to the waves' before the normal and lays their crest and contact foam through the
-  surf's lace pattern at the hour's opacity in its fresh foam colour. `WaveXZ` leaves the raised height out: what
+  lace pattern at the hour's opacity in its fresh foam colour. `WaveXZ` leaves the raised height out: what
   floats rides the sea's waves alone. Not drawn yet: the ships' spray (`fft_ship_spray`), the far ships' fade by the
   mesh's step (the raised height faded where the mesh is coarser than four texels).
-- The water's look of a game whose FFT settings describe it (the "appearance" per period and `fft_deep_opacity` ..
+- The water's look (the settings' "appearance" per period and `fft_deep_opacity` ..
   `fft_horizon_sea_*`), drawn in linear scene units times the scene's exposure
   like the lit materials: the body in the hour's deep colour, its opacity by the water behind (the depth capture),
   times the hour's water brightness and the material brightness (1 - roughness, the whitecaps' and the far water's
   added); the reflected scene (the sea's cube, blurred by the hour's clarity) at the hour's sky brightness, softly
   limited, over it by a weight from the facing to the grazing limit along the hour's Fresnel power, with the normal's
   tilt scaled by the hour's distortion; the sun's or moon's glare (a normalised Phong lobe of the hour's sharpness,
-  widened by the hidden slope variance, capped); the whitecaps; past the near sea a flat sea's reflection. Not drawn:
-  the shallow colour from a baked map of the sea floor, its refraction and caustics. A game without
-  them keeps the Sea2 keys' look (Schlick's Fresnel of `Sea.Frenel`, `Sea2.WaterColor`, GGX glint).
+  widened by the normal's change across the pixel, capped); the whitecaps; past the near sea a flat sea's reflection.
+  The opacity's depth behind the water is captured from «Средняя» up (`fx::Settings::sea_depth`); without it
+  the water is deep. Not drawn: the shallow colour from a baked map of the sea floor, its refraction.
 - Before the vertex shader displaces the sea on a device, the sea checks it there (`storm/render/sea_surface_check`
   of the renderer): a fixed field of the same layout through the same shader code, read back and compared with
   `Field::Point`. Until it passed, and for good when it failed (an error in the log), the CPU displaces the

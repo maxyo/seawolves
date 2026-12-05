@@ -421,8 +421,6 @@ storm_host_check(sea_fire_side INCLUDES ${util_include} OPTIONS -Wall -Werror ${
 foreach(check sea_foam_bow_splash ship_track_sampling)
     storm_host_check(${check} OPTIONS -O1 -g ${asan} -fno-omit-frame-pointer STD 17 CATCH2)
 endforeach()
-storm_host_check(sea_turbidity SOURCES check.cpp ${src}/libs/renderer_bgfx/fx/src/settings.cpp
-    INCLUDES ${glm_headers} ${src}/libs/renderer_bgfx/fx/include OPTIONS -O1 ${asan_strict})
 storm_host_check(sea_wave_focus INCLUDES ${glm_headers} OPTIONS -O1 -g ${asan} -fno-omit-frame-pointer STD 17 CATCH2)
 storm_host_check(sea_mirror_camera INCLUDES ${src}/libs/math/include ${src}/libs/renderer_bgfx/include ${glm_headers}
     OPTIONS ${warnings} ${asan_strict} CATCH2)
@@ -432,7 +430,7 @@ storm_ffmpeg(host)
 storm_host_check(sea_ocean_field
     SOURCES check.cpp ${src}/libs/sea/src/ocean_fft.cpp ${src}/libs/sea/src/ocean_spectrum.cpp
             ${src}/libs/sea/src/ocean_field.cpp ${src}/libs/sea/src/ocean_driver.cpp ${src}/libs/sea/src/ocean_worker.cpp
-            ${src}/libs/sea/src/ocean_foam.cpp ${src}/libs/sea/src/ocean_shore.cpp
+            ${src}/libs/sea/src/ocean_foam.cpp ${src}/libs/sea/src/ocean_shore.cpp ${src}/libs/sea/src/sea_patterns.cpp
     INCLUDES ${glm_headers} ${src}/libs/sea/src ${src}/libs/sea/include ${src}/libs/scene_data/include ${util_include}
     OPTIONS -O1 -g ${asan_strict} -fno-omit-frame-pointer ${warnings}
     LIBS storm_ffmpeg CATCH2)
@@ -545,7 +543,8 @@ storm_host_check(mobile_images SOURCES check.cpp ${src}/libs/xinterface/src/mobi
 
 # The scene data parsers as the engine builds them; "[corpus]" reads the installed game in $STORM_GAME_DIR.
 add_subdirectory(${src}/libs/scene_data scene_data_library)
-storm_host_check(scene_data.parsers OPTIONS ${warnings} LIBS scene_data CATCH2)
+storm_host_check(scene_data.parsers OPTIONS ${warnings} LIBS scene_data CATCH2
+    DEFINES STORM_DEFAULT_SEA="${src}/libs/sea/data/default_sea.json" INPUTS ${src}/libs/sea/data/default_sea.json)
 storm_check_test(scene_data.corpus COMMAND scene_data.parsers "[corpus]" LABELS game TIMEOUT 600)
 # A prefab's texture presets read by scene_data and laid on a surface (geometry/src/texture_preset.hpp).
 storm_host_check(texture_preset OPTIONS ${warnings} LIBS scene_data

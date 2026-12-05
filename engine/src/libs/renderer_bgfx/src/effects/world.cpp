@@ -185,11 +185,11 @@ void Host::prepare_sea(shim::Device &device)
     float near_plane = 0.1f, far_plane = 4000.0f;
     clip_planes(device.s.proj, near_plane, far_plane);
     bool soft_edges = device_ready_ && settings_.sea_soft_edges;
-    bool turbidity = device_ready_ && settings_.sea_turbidity;
+    bool behind = device_ready_ && settings_.sea_depth;
     bool depth_ready = false;
     const uint32_t frame = shim::Context::instance().submitted_frames();
     const bool into_scene = sea_backdrop_target(device);
-    const bool depth = (soft_edges || turbidity) && !sea_depth_covered(device);
+    const bool depth = (soft_edges || behind) && !sea_depth_covered(device);
     if (depth && into_scene)
     {
         // The scene distance behind the sea: the backdrop of this frame (sea_backdrop), captured at the sea's first
@@ -232,10 +232,10 @@ void Host::prepare_sea(shim::Device &device)
         const bool readable = SeaDepthReadable(color, depth, support_.msaa_depth);
         if (!readable)
         {
-            soft_edges = turbidity = false;
+            soft_edges = behind = false;
             if (render::Once(sea_depth_logged_))
                 render::Log().error("effects: the sea is drawn into a target without a readable depth: no soft sea "
-                                    "edges or turbidity there (logged once)");
+                                    "edges or depth behind the water there (logged once)");
         }
         else if (!sea_depth_held_.holds(frame, device.rt, depth))
         {
@@ -249,11 +249,11 @@ void Host::prepare_sea(shim::Device &device)
         depth_ready = readable && sea_depth_held_.holds(frame, device.rt, depth) && bgfx::isValid(sea_depth_.Texture());
     }
     soft_edges &= depth_ready;
-    turbidity &= depth_ready;
+    behind &= depth_ready;
     // The scene's colour behind the water, copied once a frame at the first sea draw into a target: the scene's view
     // ends there (a store and a reload of the target on a tile GPU) and the sea goes on in a new view on it.
     bool scene_colour = false;
-    if (depth_ready && settings_.sea_scene_colour && sea_frame_.scene_behind && device.rt)
+    if (depth_ready && settings_.sea_scene_colour && device.rt)
     {
         device.ensure_view();
         shim::TexStore *color = device.rt->store.get();
@@ -295,35 +295,25 @@ void Host::prepare_sea(shim::Device &device)
         device.note_read(sea_wakes_.Target()); // bound when there are wakes
     const bool specular = device_ready_ && settings_.sea_specular && has_weather();
     const auto &sun = env_.light_dir;
-    const float strength = settings_.sea_specular_strength;
-    // The sea's pixel constant 5: the game's current water colour (Sea2.WaterColor), not a new global tint.
-    const auto &water_color = device.s.ps_const[5];
     // clang-format off
-    // The glint's light: the sun's colour as the scene shows it, as much of it as the sky shows of the sun's disc; the
-    // moon's comes from the game's sun road cube (the moon it draws there).
     const bool sun_lit = has_weather() && env_.light_is_sun;
     const float clear_sky = sun_lit ? env_.DiscShown() : 0.0f;
-    // The light's disc: the half size of the sun's or moon's sprite (tangent of the angle to its edge).
-    // A game's glow without a moon size (Каждому своё) leaves 0: its moon's road is the sun road cube's alone.
-    const float disc = sun_lit ? env_.sun_size : env_.moon_size;
-    // The water look of a game's FFT settings lights in linear scene units: the light times the exposure (as much of
-    // the sun as the sky shows) and the exposure for its limits.
+    // The water lights in linear scene units: the light times the exposure (as much of the sun as the sky shows) and
+    // the exposure for its limits.
     const float exposure = has_weather() ? env_.exposure : 1.0f;
     const glm::vec3 light = has_weather() ? glm::max(env_.light_color, glm::vec3(0.0f)) * exposure *
                                                 (sun_lit ? clear_sky : 1.0f)
                                           : glm::vec3(0.0f);
     // The reflection cube's depth (capture_sea_reflection_face): kept with the cube's faces, which are drawn by turns.
-    const bool reflection = sea_frame_.scene_behind && bgfx::isValid(sea_depth_.Reflection()) && sea_reflection_faces_;
+    const bool reflection = bgfx::isValid(sea_depth_.Reflection()) && sea_reflection_faces_;
     const float sea_fx[28] = {
         exposure, soft_edges ? 1.0f : 0.0f, specular ? 1.0f : 0.0f, far_plane,
-        sun[0], sun[1], sun[2], disc * disc,
-        strength, light.r, light.g,
-        1.0f / std::max(settings_.sea_edge_depth, 0.01f),
-        water_color[0], water_color[1], water_color[2], turbidity ? 1.0f / 12.0f : 0.0f,
-        device.s.view.m[0][2], device.s.view.m[1][2], device.s.view.m[2][2], light.b,
-        sun_display_[0] * clear_sky, sun_display_[1] * clear_sky, sun_display_[2] * clear_sky, sun_lit ? 1.0f : 0.0f,
-        scene_colour ? 1.0f : 0.0f, 0.0f, reflection ? 1.0f : 0.0f,
-        sea_reflection_far_,
+        sun[0], sun[1], sun[2], 0.0f,
+        0.0f, light.r, light.g, 1.0f / std::max(settings_.sea_edge_depth, 0.01f),
+        0.0f, 0.0f, 0.0f, behind ? 1.0f : 0.0f,
+        0.0f, 0.0f, 0.0f, light.b,
+        0.0f, 0.0f, 0.0f, sun_lit ? 1.0f : 0.0f,
+        scene_colour ? 1.0f : 0.0f, 0.0f, reflection ? 1.0f : 0.0f, sea_reflection_far_,
     };
     // clang-format on
     float rows[kSeaFxRows][4]{};
@@ -360,8 +350,8 @@ void Host::prepare_sea(shim::Device &device)
     }
     // The lace is read at grazing views across the surf: the world textures' anisotropic filter keeps its thin strands
     // (the shim gives it to every mip-mapped world texture it binds; this unit is bound here).
-    if (sea_frame_.shore_lace != UINT16_MAX) // the sea's constants say whether its program reads it
-        bgfx::setTexture(kSeaLaceStage, s_sea_lace_, bgfx::TextureHandle{sea_frame_.shore_lace},
+    if (sea_frame_.foam_lace != UINT16_MAX) // set whenever the sea draws
+        bgfx::setTexture(kSeaLaceStage, s_sea_lace_, bgfx::TextureHandle{sea_frame_.foam_lace},
                          device.world_anisotropy ? BGFX_SAMPLER_MIN_ANISOTROPIC | BGFX_SAMPLER_MAG_ANISOTROPIC
                                                  : UINT32_MAX);
     // The sampler is a cube in the program: without the reflection's depth it gets an empty cube (the reflection then
@@ -387,8 +377,7 @@ void Host::prepare_sea(shim::Device &device)
 
 void Host::capture_sea_reflection_face(shim::Device &device, int face, float near_plane, float far_plane)
 {
-    // Only the water look of a game's FFT settings reads it (EffectsSeaFrame::scene_behind, last frame's).
-    if (!device_ready_ || !sea_frame_.scene_behind || face < 0 || face > 5 || !device.rt)
+    if (!device_ready_ || face < 0 || face > 5 || !device.rt)
         return;
     device.ensure_view();
     shim::TexStore *color = device.rt->store.get();
@@ -419,29 +408,6 @@ void Host::capture_sea_reflection_face(shim::Device &device, int face, float nea
     if (captured)
         sea_reflection_faces_ |= 1u << face;
     sea_reflection_far_ = far_plane;
-}
-
-// The sea's sun road cube (fs_port_sea2.sc s_cube2, stage 2 -> unit 7): the game binds its sun road there
-// (sea.cpp); a draw without one gets a black cube (no moon glint) instead of whatever 2D texture another program
-// left on the unit.
-void Host::bind_sea_sun_road(shim::Device &device)
-{
-    const bool specular = device_ready_ && settings_.sea_specular && has_weather();
-    const shim::TexStore *sun_road = shim::store_of(device.s.textures[2]);
-    if (!sun_road || sun_road->kind != shim::TexKind::Cube || !bgfx::isValid(sun_road->handle))
-    {
-        if (!bgfx::isValid(sea_no_sun_road_))
-        {
-            static const uint32_t black[6] = {};
-            s_sea_sun_road_ = bgfx::createUniform("s_cube2", bgfx::UniformType::Sampler);
-            sea_no_sun_road_ = bgfx::createTextureCube(1, false, 1, bgfx::TextureFormat::RGBA8, BGFX_SAMPLER_POINT,
-                                                       bgfx::copy(black, sizeof(black)));
-        }
-        if (specular && render::Once(sea_no_sun_road_logged_))
-            render::Log().info(
-                "effects: the sea is drawn without the game's sun road cube (stage 2): no moon glint on it");
-        bgfx::setTexture(7, s_sea_sun_road_, sea_no_sun_road_);
-    }
 }
 
 void Host::set_sea_frame(const render::EffectsSeaFrame &frame)
@@ -611,7 +577,7 @@ bool Host::sea_backdrop_target(const shim::Device &device) const
 bool Host::sea_backdrop_armed(const shim::Device &device) const
 {
     const auto &context = shim::Context::instance();
-    return device_ready_ && (settings_.sea_soft_edges || settings_.sea_turbidity) && sea_drawn_ &&
+    return device_ready_ && (settings_.sea_soft_edges || settings_.sea_depth) && sea_drawn_ &&
            context.frame_index() <= sea_drawn_frame_ + kSeaBackdropFrames &&
            !(sea_depth_held_.frame == context.submitted_frames() && sea_depth_held_.source == &sea_backdrop_depth_) &&
            sea_backdrop_target(device);

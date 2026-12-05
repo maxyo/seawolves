@@ -1357,10 +1357,7 @@ bool Device::draw(const DrawCall &call, const LayoutInfo &layout, uint32_t eleme
     // Effects: the Sea2 ports' improvements; the soft edges and the waves may capture the scene depth in a view of
     // their own first, so this comes before the draw's view.
     if ((ps_port && s.ps->port->sea_fx) || (vs_port && s.vs->port->sea_fx))
-    {
         effects::Host::instance().prepare_sea(*this);
-        effects::Host::instance().bind_sea_sun_road(*this);
-    }
     // A draw that writes depth without replacing the colour (blended, channels masked) shows what was drawn before it:
     // copies of later draws in its pair of views, laid ahead, would hide some of that. The first draw after it that
     // has a copy starts a new pair; a run of such draws (a fleet's sails, ropes and flags) shares one.

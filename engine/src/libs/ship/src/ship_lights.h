@@ -54,7 +54,6 @@ class ShipLights : public IShipLights
         float fFlicker, fFreq, fFlickerSlow, fFreqSlow;
         float fLifeTime, fUpTime;
         float fCoronaRange, fCoronaSize;
-        float fSunRoadFlareFadeDistance;
     };
 
     struct ShipLight
@@ -95,11 +94,9 @@ class ShipLights : public IShipLights
     int32_t iMinLight, iMaxLight;
     uint32_t dwMaxD3DLights;
     bool bLoadLights;
-    bool bReflection;
     bool bPlacePending = false; // Execute ran: the lanterns are placed and reported before the next draw
-    float fSunRoadFlareSize;
 
-    int32_t iCoronaTex, iFlareSunRoadTex;
+    int32_t iCoronaTex;
     std::string sCoronaTechnique;
     uint32_t dwCoronaSubTexX, dwCoronaSubTexY;
 
@@ -136,7 +133,6 @@ class ShipLights : public IShipLights
     void PlaceLights();
     void ReportToEffects();
     void Realize(uint32_t dwDeltaTime);
-    uint64_t ProcessMessage(MESSAGE &message) override;
 
     void ProcessStage(Stage stage, uint32_t delta) override
     {

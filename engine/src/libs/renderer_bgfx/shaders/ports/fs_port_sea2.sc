@@ -1,58 +1,47 @@
 $input v_texcoord0, v_texcoord1, v_texcoord2, v_texcoord3, v_texcoord4, v_fog, v_foam, v_position, v_normal
 // The sea's pixel program (technique Sea2 of src/techniques/weather/sea.fx, blended source + destination * alpha: the
 // alpha is how much of the scene behind the water shows through). Lit from the wave field's slopes per pixel:
-// - filtered slopes (LEAN mapping, Olano and Baker 2010): each cascade's texture holds the mean slope and mean square
-//   slope per level (src/libs/sea, PackSlopeMoments); the normal follows the mean of what the pixel covers and the
-//   variance it hides widens the sun's highlight (Bruneton, Neyret and Holzschuch 2010), so detail too fine for a
-//   pixel becomes roughness instead of flicker;
-// - Schlick's Fresnel term with the game's Sea.Frenel, averaged over the hidden slopes; reflection of the scene
-//   (seaReflected: the mirror, else the cube s_cube3) along the mean normal, never below the horizon (the cube's lower
-//   face is never drawn above water; a ray reflected downwards meets the sea again, whose colour at the horizon the
-//   side faces hold);
-// - the body of the water in the game's colour (Sea2.WaterColor), its transparency by the view's slant
-//   (Sea2.Attenuation, Transparency) and by the depth behind it (the scene distance capture, s_seaDepth);
-// - the sun's or moon's glint: a GGX microfacet lobe (Walter et al. 2007) whose roughness is the hidden slope
-//   variance and the light's disc, in the sun's colour, or the moon's disc reflected as the game draws it into its
-//   sun road cube (s_cube2): the moon's road peaks at the disc's own colour;
-// - soft edges, the hulls' wakes (sea_wakes.sh); a game's FFT ship wake (sea_wakes.sh seaShipWake): its waves' slope
+// - filtered slopes: each cascade's texture holds the mean slope per level (src/libs/sea, PackSlopeMoments); the
+//   normal follows the mean of what the pixel covers, its slope compressed (SEA_SLOPE_COMPRESSION) so steep facets
+//   tilt less towards the sky and the sun;
+// - the water look of the sea's settings (src/libs/sea README.md, "Water look"; seaLook below): the body in the depth's
+//   colour and opacity, the reflected scene (seaReflected: the mirror, else the cube s_cube3) by the hour's Fresnel
+//   curve, the sun's or moon's glare, in linear scene units like the lit materials, compressed into the picture as they are;
+// - soft edges, the hulls' wakes (sea_wakes.sh); the sea's ship wake (sea_wakes.sh seaShipWake): its waves' slope
 //   and its crest and contact foam;
-// - whitecaps (a game's FFT settings' sea, src/libs/sea ocean_foam): the foam the worker accumulated where the main
-//   cascade's surface is squeezed (v_foam.z), drawn above the settings' cutoff, through its foam pattern's
-//   red channel, faded with the distance (v_foam.w), at the hour's opacity, in the hour's foam colour darkened by
-//   the foam's roughness (its material brightness, 1 - roughness), over the water and what shows through it;
-//   with the foam on the long waves' breaking crests (the coarsest cascade's) drawn alike, but not faded.
-// A game's FFT settings with a water look (u_psc[9].x = 1) replace the body, reflection and glint with the look
-// those settings describe (seaLook below), in linear scene units like its lit materials, compressed into the picture as they are.
+// - whitecaps (src/libs/sea ocean_foam): the foam the worker accumulated where the main cascade's surface is squeezed
+//   (v_foam.z), drawn above the settings' cutoff, through the foam pattern's red channel, faded with the distance
+//   (v_foam.w), at the hour's opacity, in the hour's foam colour darkened by the foam's roughness (its material
+//   brightness, 1 - roughness), over the water and what shows through it; with the foam on the long waves' breaking
+//   crests (the coarsest cascade's) drawn alike, but not faded;
+// - the surf's foam of a place's shore (seaSurfFoam).
 #define FF_SCENE_ENCODED 1 // the water look writes the picture's encoding itself
 #include "port_ps.sh"
 #include "fx_common.sh"
 #include "fx_tonemap.sh"
 #include "sea_wakes.sh"
-#include "sea_optics.sh"
 #include "sea_noise.sh"
-SAMPLER2D(s_tex0, 0);     // the whitecaps' foam pattern (a game's weather\\sea\\foam_pattern.dds)
+SAMPLER2D(s_tex0, 0);     // the whitecaps' foam pattern (weather\\sea\\foam_pattern.dds, or the sea's own)
 SAMPLER2D(s_tex1, 1);     // the game's foam texture (weather\\sea\\pena\\pena.tga): the wakes
 SAMPLER2D(s_tex4, 4);     // cascade 0's slope moments (stage 4; the shim names units by their usual stage kind)
 SAMPLER2D(s_cube0, 5);    // cascade 1's (stage 5)
 SAMPLER2D(s_cube1, 6);    // cascade 2's (stage 6)
-SAMPLERCUBE(s_cube2, 7);  // the game's sun road cube (stage 2): the moon's colour
 SAMPLERCUBE(s_cube3, 11); // the scene reflected (stage 3)
 SAMPLER2D(s_seaDepth, 14);
 SAMPLER2D(s_seaScene, 8); // the scene's colour behind the water (u_seaFx[6].x), as the picture holds it
-SAMPLER2D(s_seaLace, 9);  // the surf foam's lace pattern (u_psc[25].w; a game's weather\\sea\\foam_pattern2.dds)
+SAMPLER2D(s_seaLace, 9);  // the foam lace pattern (weather\\sea\\foam_pattern2.dds, or the sea's own)
 SAMPLERCUBE(s_seaReflection, 10); // s_cube3's depth along each face's axis (u_seaFx[6].z), packed as s_seaDepth
 SAMPLER2D(s_vtex, 13);    // the wave field's samples (sea_surface.sh): the whitecaps' foam in the main cascade's .w
 SAMPLER2D(s_seaMirror, 3); // the sea's mirror (u_seaFx[11].x): the scene from the camera mirrored in the still water
-// [0] y: soft edges, z: glint (each 0 or 1), w: far plane of the packed scene distance
-// [1] xyz: towards the sun or moon (world), w: the square of its disc's half size (tangent of the angle to the edge)
-// [2] x: the sun glint's strength, w: 1 / edge depth (metres)
-// [3] rgb: current game water colour, w: extinction per metre (0 disables turbidity).
-// [4] xyz: actual shim camera forward (row-vector view third column).
-// [5] rgb: the sun's light, w: 1 when the light is the sun (else the moon, in the colour of the sun road cube).
-// [6] x: 1 when s_seaScene holds the scene behind the water (the water look then mixes it in linear light), z: 1 when
+// [0] x: the exposure, y: soft edges, z: glint (each 0 or 1), w: far plane of the packed scene distance
+// [1] xyz: towards the sun or moon (world)
+// [2] yz: the sun's or moon's light (red, green; linear, times the exposure and the share of the sun the sky shows),
+// w: 1 / edge depth (metres)
+// [3] w: 1 when s_seaDepth holds the depth behind the water (the look's opacity follows it)
+// [4] w: the light's blue
+// [5] w: 1 when the light is the sun (else the moon)
+// [6] x: 1 when s_seaScene holds the scene behind the water (the look then mixes it in linear light), z: 1 when
 // s_seaReflection holds the reflection's depth, w: the far plane of its packing.
-// The water look: [0].x the exposure; [2].yz, [4].w the sun's or moon's light (linear, times the exposure and the
-// share of the sun the sky shows).
 // [7..10] the mirror's rows: a direction d from the mirrored camera lands at clip (dot([7], (d, 1)), .. [10]);
 // [11] x 1: s_seaMirror holds the mirror, yz the share of its half width and height it fades out over (its rows run
 // top down on every backend: the shim draws a target turned over where the origin is at the bottom).
@@ -60,80 +49,41 @@ uniform vec4 u_seaFx[12];
 // u_psc (src/libs/sea/src/sea.cpp): [0] whitecaps: x the hour's opacity (0: none), y cutoff, z softness, w the
 // pattern's repeats per metre; [1..3] cascade 0..2: xy the slope coordinate of the mesh's origin, z the slope
 // coordinates per metre (1 / patch), w < 0: no such cascade; [4] rgb the hour's foam colour (linear), w its
-// roughness; [5] rgb Sea2.WaterColor, w Reflection; [6] rgb Sea2.SkyColor, w Transparency; [7] x Sea2.Attenuation,
-// y Fresnel reflectance at normal incidence, zw the foam pattern's coordinate of the mesh's origin.
-// The water look (a game's FFT settings, the hour's appearance): [8] rgb the deep colour, w the water's brightness;
-// [9] x 1: the water look (0: the keys above), y 1: the main cascade sampled twice and warped (v_texcoord2: its
-// two slope coordinates, v_texcoord3: the warp's derivatives; sea_surface.sh seaMainCascade), z the camera's height
-// over the still water (the reflection cube is drawn from its mirror image below), w the reflection's intensity; [10] the reflection's
-// clarity, distortion, sky brightness, Fresnel power; [11] its facing and grazing weights, brightness limit, w the far
-// flat sea's strength; [12] the sun's glare intensity, sharpness, limit, w the far flat sea's end; [13] the moon's, w
-// its start; [14] the opacity deep, shallow, its depth and curve; [15] x the colour's fade towards the deep (metres),
-// z the absorption per metre, w the shore's fade; [16] rgb the shallow colour, w the sea floor's depth of the deep
-// colour.
-// The surf's foam (a game's fft_shore_foam_*, seaSurfFoam): [17] the lace's intensity, cutoff, softness, the noise's
+// roughness; [7] zw the foam pattern's coordinate of the mesh's origin.
+// The water look (the hour's appearance): [8] rgb the deep colour, w the water's brightness; [9] y 1: the main
+// cascade sampled twice and warped (v_texcoord2: its two slope coordinates, v_texcoord3: the warp's derivatives;
+// sea_surface.sh seaMainCascade), z the camera's height over the still water (the reflection cube is drawn from its
+// mirror image below), w the reflection's intensity; [10] the reflection's clarity, distortion, sky brightness,
+// Fresnel power; [11] its facing and grazing weights, brightness limit, w the far flat sea's strength; [12] the sun's
+// glare intensity, sharpness, limit, w the far flat sea's end; [13] the moon's, w its start; [14] the opacity deep,
+// shallow, its depth and curve; [15] x the colour's fade towards the deep (metres), y the reflected objects'
+// brightness, z the absorption per metre, w the shore's fade; [16] rgb the shallow colour, w the sea floor's depth of
+// the deep colour.
+// The surf's foam (the settings' shore foam, seaSurfFoam): [17] the lace's intensity, cutoff, softness, the noise's
 // scale; [18] its pattern size, lifetime, drift, distortion; [19] its band's near and far profile depth and their
 // fades; [20] the phase offset, the front's offset and edge fade, the relief's normal strength; [21] the front's
 // intensity, width, pattern size, speed; [22] the strength's variation: mask size, speed, minimum, maximum; [23] the
 // surf's height, spacing, speed, w the clock (seconds, for the variation); [24] rgb the foam's colour (linear), w the
 // clock's turn of the surf's phase (radians); [25] x the clock's whole turns (mod 4096), yz the surf map's centre
-// (world x, z: the patterns' and noises' place is the world's, as the game hashes them), w 1: s_seaLace holds the lace
-// (else the procedural noise).
+// (world x, z: the patterns' and noises' place is the world's, as the game hashes them).
 // [26] x the share of a breaking crest the main cascade's foam shows on, over all of its samples (seaWhitecaps).
 
-// Slope variance (per axis) of the ripples finer than the last cascade's samples, which no texture holds: keeps the
-// glint of a calm sea from shrinking to a mirror's point.
-#define SEA_RIPPLE_VARIANCE 0.0008
-#define SEA_PI 3.14159265
 #define SEA_TWO_PI 6.28318530718
-// The moon's light in lobes of the calmest sea (above): 1 dims its road to a faint trace on a calm night's sea, 8 gives
-// the road of the game's own sea (the sheet's night scene) without the broad saturated band of an unbounded lobe.
-#define SEA_MOON_LOBES 8.0
 // The water's own roughness, into which the foam's blends (the material brightness of the whitecaps' colour).
 #define SEA_WATER_ROUGHNESS 0.24
-// The water look's slope compression: the summed slope s lights as s / (1 + 1.33 |s|).
+// The slope compression: the summed slope s lights as s / (1 + 1.33 |s|).
 #define SEA_SLOPE_COMPRESSION 1.33
 // The fixed-function finish (fog, alpha test); the technique has no vertex specular to add. Fog mode 5 (the scene's
 // height fog, ff_finish.sh) reads the distance and height in v_fog; any other the sea's own fog factor (v_foam.x).
 #define seaFinish(color) ffFinishWith(color, u_ffFs[1].w > 4.5 ? v_fog : vec4(v_foam.x, v_fog.yzw), v_texcoord0.xy, vec3_splat(0.0))
 
-// Adds one cascade's moments: x, y the mean slope; z, w the variance of the slope along x and z.
-void seaAddMoments(vec4 moments, inout vec4 sum)
-{
-    sum += vec4(moments.xy, max(moments.zw - moments.xy * moments.xy, 0.0));
-}
-
-// The main cascade's moments read at its two coordinates (sea_surface.sh seaMainCascade): the second's mean slope
-// along the first's axes (rotated and scaled 0.83), both weighted and carried through the warp's derivatives; the
-// variances weighted squared (the second's scaled 0.83 squared).
-void seaAddMainMoments(vec4 first, vec4 second, vec4 warp, inout vec4 sum)
+// The main cascade's mean slope read at its two coordinates (sea_surface.sh seaMainCascade): the second's along the
+// first's axes (rotated and scaled 0.83), both weighted and carried through the warp's derivatives.
+vec2 seaMainSlope(vec2 first, vec2 second, vec4 warp)
 {
     vec2 m2 = vec2(0.73284836 * second.x + 0.38966059 * second.y, -0.38966059 * second.x + 0.73284836 * second.y);
-    vec2 m = 0.77395730 * first.xy + 0.63323779 * m2;
-    vec2 v1 = max(first.zw - first.xy * first.xy, 0.0);
-    vec2 v2 = max(second.zw - second.xy * second.xy, 0.0) * 0.6889;
-    sum.xy += vec2(m.x * (1.0 + warp.x) + m.y * warp.y, m.x * warp.z + m.y * (1.0 + warp.w));
-    sum.zw += 0.59900990 * v1 + 0.40099010 * v2;
-}
-
-float seaSchlick(float f0, float cosine)
-{
-    float m = 1.0 - clamp(cosine, 0.0, 1.0);
-    float m2 = m * m;
-    return f0 + (1.0 - f0) * m2 * m2 * m;
-}
-
-// The mean of Schlick's (1 - cos)^5 over a pixel's slopes of deviation `sigma` along the view (Bruneton, Neyret and
-// Holzschuch 2010, their fit).
-float seaMeanFresnel(float cosine, float sigma)
-{
-    return pow(1.0 - clamp(cosine, 0.0, 1.0), 5.0 * exp(-2.69 * sigma)) / (1.0 + 22.7 * pow(sigma, 1.5));
-}
-
-// Smith's masking of the GGX distribution (alpha2 its roughness squared) for one direction.
-float seaSmithG1(float cosine, float alpha2)
-{
-    return 2.0 * cosine / (cosine + sqrt(alpha2 + (1.0 - alpha2) * cosine * cosine));
+    vec2 m = 0.77395730 * first + 0.63323779 * m2;
+    return vec2(m.x * (1.0 + warp.x) + m.y * warp.y, m.x * warp.z + m.y * (1.0 + warp.w));
 }
 
 // The whitecaps' foam the worker accumulated at the still point, per pixel as the game reads it: the main cascade's
@@ -375,14 +325,11 @@ float seaSurfDensity(float intensity, float pattern)
     return 1.0 - exp2(-4.3 * intensity * pattern);
 }
 
-// The lace pattern at `uv` (footprint `dx`, `dy` per pixel): s_seaLace's red, or without one a product of two value
-// noises. The footprint is the place's own: the pattern's place jumps with each wave, whose implicit derivatives would
+// The lace pattern at `uv` (footprint `dx`, `dy` per pixel): s_seaLace's red. The footprint is the place's own: the pattern's place jumps with each wave, whose implicit derivatives would
 // pick a mip that averages the lace's thin strands into grey.
 float seaSurfLacePattern(vec2 uv, vec2 dx, vec2 dy)
 {
-    if (u_psc[25].w > 0.5)
-        return texture2DGrad(s_seaLace, uv, dx, dy).r;
-    return seaValueNoise(uv * 6.5) * seaValueNoise2(uv * 14.0).y;
+    return texture2DGrad(s_seaLace, uv, dx, dy).r;
 }
 
 // A finer copy of the lace turned by 41 degrees and 2.3 times smaller, which breaks the pattern's repeats.
@@ -581,111 +528,34 @@ vec3 seaLook(vec3 n, vec3 e, vec3 delta, float variance, float gap, float range,
     return color;
 }
 
-// The game's own sea keys (Sea2): Schlick's Fresnel of Sea.Frenel over the reflected scene, the body in its water
-// colour and transparency, the GGX glint, the turbidity; `water` the body's colour.
-vec4 seaClassic(vec3 n, vec3 e, float nv, vec4 slope, float gap, float cover, float roughness, out vec3 water)
-{
-    float f0 = u_psc[7].y;
-    // The hidden slopes tilt part of a pixel's water towards the eye: its mean Fresnel term at a grazing view is far
-    // below the mean normal's (Bruneton et al. 2010's fit), so rough far water reads as water, not as a mirror of the
-    // horizon. The variance that counts is the slopes' along the view.
-    vec2 across = e.xz / max(length(e.xz), 0.001);
-    float sigmaV = sqrt(slope.z * across.x * across.x + slope.w * across.y * across.y);
-    float fresnel = f0 + (1.0 - f0) * seaMeanFresnel(nv, sigmaV);
-    vec3 r = reflect(-e, n);
-    r.y = max(r.y, 0.0);
-    vec3 sky = seaReflected(r);
-    // The slant's transparency: the game's 2^(-Attenuation / |view y|).
-    float clear = exp2(-u_psc[7].x / max(abs(e.y), 0.01));
-    water = u_psc[5].rgb * (1.0 - fresnel) * (1.0 - clear);
-    vec4 r0 = vec4(fresnel * u_psc[5].w * u_psc[6].rgb * sky + water, (1.0 - fresnel) * clear * u_psc[6].w);
-
-    if (u_seaFx[0].z > 0.5)
-    {
-        vec3 l = u_seaFx[1].xyz;
-        float nl = dot(n, l);
-        if (nl > 0.0)
-        {
-            vec3 h = normalize(l + e);
-            float nh = max(dot(n, h), 0.0);
-            float hv = max(dot(e, h), 0.01);
-            // The light's disc widens the lobe: a direction to its edge turns the half vector by half its angle, and
-            // the reflected solid angle is 4 (h.v) times the half vector's.
-            float disc2 = u_seaFx[1].w;
-            float alpha2 = slope.z + slope.w + disc2 / (4.0 * hv);
-            float d = nh * nh * (alpha2 - 1.0) + 1.0;
-            float ggx = alpha2 / (SEA_PI * d * d);
-            float g = seaSmithG1(nl, alpha2) * seaSmithG1(nv, alpha2);
-            if (u_seaFx[5].w > 0.5)
-            {
-                // The sun: its light over the lobe, far brighter than the screen where the facets mirror its disc.
-                r0.rgb += ggx * g * seaSchlick(f0, hv) / (4.0 * nv) * u_seaFx[2].x * u_seaFx[5].rgb;
-            }
-            else
-            {
-                // The moon: its disc as the game draws it (the sun road cube at l), reflected. The screen clamps the
-                // disc far below its real brightness, so its light is taken as SEA_MOON_LOBES lobes of the calmest
-                // sea: where the facets mirror it the road shows the disc's own colour (never brighter), and where the
-                // slopes vary more the same light spreads wider and dimmer (the lobe keeps its integral).
-                float calm2 = 2.0 * SEA_RIPPLE_VARIANCE + disc2 / (4.0 * hv);
-                float road = ggx * g * SEA_PI * calm2 * SEA_MOON_LOBES;
-                r0.rgb += min(road, 1.0) * textureCube(s_cube2, l).rgb;
-            }
-        }
-    }
-    if (u_seaFx[3].w > 0.0 && gap >= 0.0)
-    {
-        // View-z distance to ray distance; neither surface normal nor wave strength changes.
-        float transmission = seaOpticalTransmission(gap, seaViewRayCos(e, u_seaFx[4].xyz), u_seaFx[3].w);
-        // Only the transmitted fraction becomes water-colour scattering; reflection stays as calculated.
-        float scattered = r0.a * (1.0 - transmission);
-        r0.rgb += clamp(u_seaFx[3].rgb, 0.0, 1.0) * scattered;
-        r0.a *= transmission;
-    }
-    if (cover > 0.0)
-    {
-        // The colour is linear; the water here is on the display's scale.
-        vec3 whitecap = pow(max(u_psc[4].rgb * (1.0 - clamp(roughness, 0.04, 1.0)), vec3_splat(0.0)),
-                            vec3_splat(1.0 / 2.2));
-        r0.rgb = mix(r0.rgb, whitecap, cover);
-        r0.a *= 1.0 - cover;
-    }
-    return r0;
-}
-
 void main()
 {
     vec2 still = v_texcoord0.xy;
-    vec4 slope = vec4(0.0, 0.0, SEA_RIPPLE_VARIANCE, SEA_RIPPLE_VARIANCE);
+    vec2 slope = vec2_splat(0.0);
     if (u_psc[1].w > 0.0)
-        seaAddMoments(texture2D(s_tex4, still * u_psc[1].z + u_psc[1].xy), slope);
+        slope += texture2D(s_tex4, still * u_psc[1].z + u_psc[1].xy).xy;
     if (u_psc[2].w > 0.0 && u_psc[9].y > 0.5)
-        seaAddMainMoments(texture2D(s_cube0, v_texcoord2.xy), texture2D(s_cube0, v_texcoord2.zw), v_texcoord3, slope);
+        slope += seaMainSlope(texture2D(s_cube0, v_texcoord2.xy).xy, texture2D(s_cube0, v_texcoord2.zw).xy, v_texcoord3);
     else if (u_psc[2].w > 0.0)
-        seaAddMoments(texture2D(s_cube0, still * u_psc[2].z + u_psc[2].xy), slope);
+        slope += texture2D(s_cube0, still * u_psc[2].z + u_psc[2].xy).xy;
     if (u_psc[3].w > 0.0)
-        seaAddMoments(texture2D(s_cube1, still * u_psc[3].z + u_psc[3].xy), slope);
+        slope += texture2D(s_cube1, still * u_psc[3].z + u_psc[3].xy).xy;
     // The shore (sea_surface.sh seaSurfDisplace): the FFT slopes' share over the surf band and in the calm strips
     // (v_texcoord0.z), the breaking waves' own slope (v_texcoord1.w, v_foam.y).
-    slope.xy = slope.xy * v_texcoord0.z + vec2(v_texcoord1.w, v_foam.y);
-    slope.zw = mix(vec2_splat(SEA_RIPPLE_VARIANCE), slope.zw, v_texcoord0.z * v_texcoord0.z);
+    slope = slope * v_texcoord0.z + vec2(v_texcoord1.w, v_foam.y);
     vec2 wake = seaWake(v_texcoord4.zw); // x foam, y calm
     // The wake's churned water damps the waves' slopes.
-    slope *= vec4(vec2_splat(1.0 - 0.6 * wake.y), vec2_splat(1.0 - 0.8 * wake.y));
-    // A game's FFT ship wake: its waves' slope joins the sea's before the normal is made.
+    slope *= 1.0 - 0.6 * wake.y;
+    // The ship wake: its waves' slope joins the sea's before the normal is made.
     vec4 ship = seaShipWake(v_texcoord4.zw);
-    slope.xy += ship.xy;
+    slope += ship.xy;
 
-    // The water look's normal: the summed slope compressed (SEA_SLOPE_COMPRESSION) before it lights, reflects and
-    // glints, so steep facets tilt less towards the sky and the sun.
-    vec2 lit = slope.xy;
-    if (u_psc[9].x > 0.5)
-        lit *= 1.0 / (1.0 + SEA_SLOPE_COMPRESSION * length(lit));
+    // The normal: the summed slope compressed (SEA_SLOPE_COMPRESSION) before it lights, reflects and glints.
+    vec2 lit = slope / (1.0 + SEA_SLOPE_COMPRESSION * length(slope));
     vec3 n = normalize(vec3(-lit.x, 1.0, -lit.y));
     vec3 e = normalize(v_texcoord1.xyz);
-    float nv = max(dot(n, e), 0.001);
     float gap = -1.0;
-    if (u_seaFx[0].y > 0.5 || u_seaFx[3].w > 0.0)
+    if (u_seaFx[0].y > 0.5 || u_seaFx[3].w > 0.5)
     {
         vec3 packed = texture2D(s_seaDepth, gl_FragCoord.xy * u_viewTexel.xy).rgb;
         float behind = dot(packed, vec3(1.0, 1.0 / 255.0, 1.0 / 65025.0)) * u_seaFx[0].w;
@@ -697,7 +567,6 @@ void main()
                               dFdy(still) * u_psc[0].w, foamRoughness) * v_texcoord0.w;
     vec4 r0;
     vec3 water;
-    if (u_psc[9].x > 0.5)
     {
         // The surf's foam outside the calm strips (v_texcoord0.w), lit by its relief; its cover roughens the water as
         // the whitecaps' does.
@@ -716,17 +585,13 @@ void main()
         vec3 delta = vec3(-v_texcoord1.x, 2.0 * u_psc[9].z - v_texcoord1.y, -v_texcoord1.z);
         vec3 color = seaLook(n, e, delta, 0.5 * (dot(dn, dn) + dot(dm, dm)), gap, length(v_texcoord1.xz), v_texcoord4.xy,
                              foam, foamRoughness, shore, breaker, behind, body);
-        // The ship wake's crest foam outside the calm strips: through the surf's lace pattern (the whitecaps' where
-        // the game has none) at the hour's opacity, in the hour's fresh foam colour (unlit by the material).
+        // The ship wake's crest foam outside the calm strips: through the lace pattern at the hour's opacity, in the
+        // hour's fresh foam colour (unlit by the material).
         if (ship.z > 0.0 && u_seaWake[4].w > 0.0)
         {
             vec2 uv = seaShipFoamUv(v_texcoord4.zw);
             vec2 dx = dFdx(v_texcoord4.zw) * u_seaWake[5].z, dy = dFdy(v_texcoord4.zw) * u_seaWake[5].z;
-            float pattern;
-            if (u_psc[25].w > 0.5)
-                pattern = texture2DGrad(s_seaLace, uv, dx, dy).r;
-            else
-                pattern = texture2DGrad(s_tex0, uv, dx, dy).r;
+            float pattern = texture2DGrad(s_seaLace, uv, dx, dy).r;
             float crest = clamp(clamp(ship.z, 0.0, 1.0) * clamp(pattern, 0.0, 1.0) * u_seaWake[4].w, 0.0, 1.0) *
                           v_texcoord0.w;
             color = mix(color, u_seaWake[4].rgb * u_seaFx[0].x, crest);
@@ -734,10 +599,6 @@ void main()
         }
         r0 = vec4(fxEncode(fxCompressHdr(color)), behind);
         water = fxEncode(fxCompressHdr(body * max(u_psc[8].w, 0.0)));
-    }
-    else
-    {
-        r0 = seaClassic(n, e, nv, slope, gap, foam, foamRoughness, water);
     }
     if (wake.x > 0.0)
     {
@@ -763,10 +624,10 @@ void main()
     }
 
     gl_FragColor = seaFinish(clamp(r0, 0.0, 1.0));
-    if (u_psc[9].x > 0.5 && u_seaFx[6].x > 0.5)
+    if (u_seaFx[6].x > 0.5)
     {
-        // The water look mixes the scene behind it in linear light, as the game's colours expect: the blend of
-        // the encoded picture (destination * alpha) brightens the water's own colour wherever it is not black.
+        // The water mixes the scene behind it in linear light, as the game's colours expect: the blend of the encoded
+        // picture (destination * alpha) brightens the water's own colour wherever it is not black.
         vec3 scene = fxExpandLdr(fxDecode(texture2D(s_seaScene, gl_FragCoord.xy * u_viewTexel.xy).rgb));
         vec3 mixed = fxExpandLdr(fxDecode(gl_FragColor.rgb)) + gl_FragColor.a * scene;
         if (u_seaFx[0].y > 0.5)

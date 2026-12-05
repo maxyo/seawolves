@@ -1,4 +1,4 @@
-// The sea's directional wave spectrum and its cascades. README.md.
+// The sea's wave spectrum and its cascades. README.md.
 #pragma once
 
 #include <array>
@@ -11,47 +11,12 @@ namespace storm::sea::ocean
 {
 inline constexpr float kGravity = 9.81f;
 
-// A JONSWAP wave system: significant wave height (metres), peak wavelength (metres), the direction its waves travel
-// (radians: (cos, sin) in world x, z) and the cos-2s spreading exponent s (larger: narrower).
-struct WaveSystem
-{
-    float hs = 0.0f;
-    float peak_wavelength = 0.0f;
-    float direction = 0.0f;
-    float spreading = 0.0f;
-};
-
-struct SeaState
-{
-    WaveSystem swell, wind;
-    float choppiness = 0.0f; // horizontal displacement factor, 0..0.8
-    float mean_level = 0.0f; // metres the still water stands above y = 0
-};
-
-// What a game's weather sets on the sea (Sea.Sea2.*, Sea.MaxSeaHeight) and the wind's travel direction in the
-// convention of WaveSystem::direction.
-struct Sea2Keys
-{
-    float amp1 = 0.0f, scale1 = 0.0f, amp2 = 0.0f, scale2 = 0.0f;
-    float pos_shift = 0.0f;
-    float max_sea_height = 0.0f;
-    float wind_direction = 0.0f;
-    bool operator==(const Sea2Keys &) const = default;
-};
-
-// The two Sea2 waves as a swell and a wind sea of the heights and lengths the game's frames gave them.
-SeaState MapSea2(const Sea2Keys &keys);
-
-// A square patch of size x size samples over `patch` metres, owning the wavenumbers k_low <= |k| < k_high.
+// A square patch of size x size samples over `patch` metres.
 struct Cascade
 {
     int size = 0;
     float patch = 0.0f;
-    float k_low = 0.0f, k_high = 0.0f;
 };
-
-// `count` cascades of `size` samples, largest patch first, their bands adjoining.
-std::vector<Cascade> CascadeLayout(int count, int size);
 
 // A cascade's spectrum at time 0: per sample (y * size + x, frequency index as InverseFft2d), the complex amplitude
 // a(k) of the wave travelling along k and its angular frequency; and the cascade's horizontal displacement factor.
@@ -62,14 +27,10 @@ struct CascadeSpectrum
     float choppiness = 0.0f;
 };
 
-// Fixed Gaussian draws times the square root of the spectrum, normalised per system on the cascades' own samples so
-// that the field's time-mean height variance is exactly (hs_swell^2 + hs_wind^2) / 16.
-std::vector<CascadeSpectrum> BuildSpectrum(const SeaState &state, const std::vector<Cascade> &layout);
-
 // The time-mean height variance (square metres) of the field these spectra make.
 double HeightVariance(const std::vector<CascadeSpectrum> &spectra);
 
-// A game's own FFT sea (Caribbean Legend 2.0's INI/FFTSettings.json "simulation"): per cascade, largest first
+// The FFT sea's settings ("simulation" of a game's INI/FFTSettings.json or the engine's default): per cascade, largest first
 // (macro, main, micro), the patch it is made on in the game's simulation units, its clock's speed, height factor,
 // stretch over the water and horizontal displacement factor; the wind the spectrum is made for (m/s).
 struct FftCascade
@@ -93,20 +54,41 @@ struct FftSea
     // the main cascade's warp (sea_surface_gpu.hpp main_warp): metres of push over cells of `main_warp_cell` metres
     float main_warp_strength = 0.0f, main_warp_cell = 0.0f;
     std::optional<Whitecaps> whitecaps;
+    // the height follows the weather's script waves (ScriptWaves) instead of the wind alone
+    bool script_wave_heights = false;
     bool operator==(const FftSea &) const = default;
 };
-// The cascade of an FFT settings' sea its whitecaps are made on (the main one).
+// The cascade the whitecaps are made on (the main one).
 inline constexpr size_t kFftMainCascade = 1;
 
-// What the sea is made from: the weather's Sea2 keys, or, for a game that ships FFT settings, those settings with
-// the weather's wind (speed in m/s, direction as WaveSystem::direction).
+// The weather's Sea2 wave heights (Sea.Sea2.Amp1, Amp2) under its cap (Sea.MaxSeaHeight): the old height frames'
+// amplitudes the scripts set per weather, near land and while boarding.
+struct ScriptWaves
+{
+    float amp1 = 0.0f, amp2 = 0.0f, max_sea_height = 0.0f;
+    bool operator==(const ScriptWaves &) const = default;
+};
+
+// What the sea is made from: the settings' sea (a game's INI/FFTSettings.json or the engine's default), the weather's
+// wind (speed in m/s; direction in radians, the waves travelling along (cos, sin) in world x, z) and, for settings
+// whose height follows them, the script waves.
 struct SeaInput
 {
-    Sea2Keys sea2;
-    std::optional<FftSea> fft;
+    FftSea fft;
+    ScriptWaves script;
     float wind_speed = 0.0f;
+    float wind_direction = 0.0f;
     bool operator==(const SeaInput &other) const;
 };
+
+// A sea of script waves: its significant height (metres) and how far its still level stands above y = 0. The height
+// frames' amplitude had a standard deviation of 0.090 and a mean of 0.320 per unit of Amp (measured over all 64 frames
+// of the old sea's set); the two waves are independent and share the cap.
+struct ScriptSea
+{
+    float hs = 0.0f, mean_level = 0.0f;
+};
+ScriptSea MapScriptWaves(const ScriptWaves &waves);
 
 struct SeaSpectra
 {
