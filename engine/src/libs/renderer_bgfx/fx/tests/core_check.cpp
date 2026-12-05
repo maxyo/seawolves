@@ -333,6 +333,24 @@ void CheckSky()
     const SkyState sky = ComputeSky(day, CloudLayers{.ambient_strength = kGeneratedCloudAmbient});
     CHECK(sky.night == 0.0f && glm::all(glm::lessThan(sky.horizon, glm::vec3(1.0f))));
     CHECK(sky.dome.b / sky.dome.r > sky.horizon.b / sky.horizon.r);
+    // The fog's haze round the horizon at a rising sun: its terms scale the device's fog colour (gamma 2, the
+    // horizon's root) into the drawn horizon's colour round it (fx_aerial.sh fxHazeColour), within the quadratic fit's
+    // reach of the peak toward the sun.
+    WeatherInput dawn;
+    dawn.sun_dir = unit({-0.94f, 0.002f, -0.34f});
+    dawn.fog_from_horizon = true;
+    const SkyState rising = ComputeSky(dawn, CloudLayers{.ambient_strength = kGeneratedCloudAmbient});
+    const glm::vec2 to_sun = glm::normalize(glm::vec2(dawn.sun_dir.x, dawn.sun_dir.z));
+    for (const float c : {-1.0f, -0.5f, 0.0f, 0.5f, 0.9f})
+    {
+        const glm::vec2 bearing = c * to_sun + std::sqrt(1.0f - c * c) * glm::vec2(-to_sun.y, to_sun.x);
+        const glm::vec3 level{bearing.x, 0.0f, bearing.y};
+        const glm::vec3 drawn = glm::sqrt(CompressHdr(ClearSkyRadiance(dawn, level), dawn.exposure));
+        const glm::vec3 ratio = glm::vec3(1.0f) + glm::vec3(rising.haze_terms[0]) +
+                                c * (glm::vec3(rising.haze_terms[1]) + c * glm::vec3(rising.haze_terms[2]));
+        const glm::vec3 haze = glm::sqrt(rising.horizon) * ratio;
+        CHECK(glm::all(glm::lessThanEqual(glm::abs(haze - drawn), 0.07f * drawn + 0.002f)));
+    }
     // The light the sky gives a face looking up: the cosine-weighted mean of the atmosphere above the horizon (a fine
     // sum of ClearSkyRadiance here).
     glm::vec3 up{0.0f};

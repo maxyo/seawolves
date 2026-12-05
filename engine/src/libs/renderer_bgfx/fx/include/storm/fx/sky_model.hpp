@@ -132,9 +132,10 @@ struct SkyState
     float fog_layer = 0.0f; // WeatherInput::fog_layer
     float night = 0.0f;     // 0 day .. 1 night
     // The fixed-function fog's haze (fx_aerial.sh u_fxHaze): [0] xyz the horizon's colour toward a direction over its
-    // mean less 1, w 1 - the fog's maximum opacity; [1] xyz the term in the cosine of the direction's azimuth to the
-    // sun's, w the fog's start; [2] xyz the term in that cosine squared; [3] xy the sun's horizontal direction (x, z).
-    // The colour terms are 0 unless the fog takes the horizon's colour (WeatherInput::fog_from_horizon).
+    // mean (both gamma 2, as the device's fog colour) less 1, w 1 - the fog's maximum opacity; [1] xyz the term in the
+    // cosine of the direction's azimuth to the sun's, w the fog's start; [2] xyz the term in that cosine squared; [3]
+    // xy the sun's horizontal direction (x, z). The colour terms are 0 unless the fog takes the horizon's colour
+    // (WeatherInput::fog_from_horizon).
     std::array<glm::vec4, 4> haze_terms{};
     // The haze band's colour (linear) at each azimuth, under the rain clouds' cover.
     std::array<glm::vec3, kHazeAzimuths> haze{};

@@ -25,8 +25,8 @@ vec3 fxAerial(vec3 color, vec3 P)
 
 // The haze of a game whose fog takes the drawn sky's colour round the horizon (fx::SkyState::haze_terms, set by
 // Lighting for every fogged draw; all zero: the device's fog colour as it is, no start, no cap):
-// [0] xyz: the horizon's colour toward a direction over its mean, less 1 (the constant term), w: 1 - the haze's
-//     maximum opacity
+// [0] xyz: the horizon's colour toward a direction over its mean, both gamma 2 like the device's fog colour, less 1
+//     (the constant term), w: 1 - the haze's maximum opacity
 // [1] xyz: the same, the term in the cosine of the direction's azimuth to the sun's, w: the haze's start (metres)
 // [2] xyz: the term in that cosine squared
 // [3] xy: the sun's horizontal direction (world x, z), for a shader that knows its directions in the world

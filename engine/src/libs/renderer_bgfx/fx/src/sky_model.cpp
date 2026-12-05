@@ -476,7 +476,9 @@ SkyState ComputeSky(const WeatherInput &weather, const CloudLayers &layers)
     }
     const float haze = SkyHazeAmount(weather, 0.0f);
     glm::vec3 sum{0.0f};
-    // The horizon by the cosine c of each azimuth to the sun's, fitted as h0 + h1 c + h2 c^2 (least squares).
+    // The horizon by the cosine c of each azimuth to the sun's, fitted as h0 + h1 c + h2 c^2 (least squares), in the
+    // gamma 2 of the device's fog colour (the horizon's root) that fx_aerial.sh fxHazeColour scales: a ratio of light
+    // on an encoded colour squares the horizon's saturation.
     const glm::vec2 sun_level{weather.sun_dir.x, weather.sun_dir.z};
     const float sun_reach = glm::length(sun_level);
     const glm::vec2 to_sun = sun_reach > 1e-4f ? sun_level / sun_reach : glm::vec2(0.0f);
@@ -495,7 +497,7 @@ SkyState ComputeSky(const WeatherInput &weather, const CloudLayers &layers)
         const float c = glm::dot(glm::vec2(dir.x, dir.z), to_sun);
         const glm::vec3 basis{1.0f, c, c * c};
         normal += glm::outerProduct(basis, basis);
-        const glm::vec3 shown = CompressHdr(here, weather.exposure);
+        const glm::vec3 shown = glm::sqrt(CompressHdr(here, weather.exposure));
         for (int k = 0; k < 3; ++k)
             moments[size_t(k)] += basis[k] * shown;
     }
@@ -506,7 +508,7 @@ SkyState ComputeSky(const WeatherInput &weather, const CloudLayers &layers)
     if (weather.fog_from_horizon && sun_reach > 1e-4f)
     {
         const glm::mat3 inverse = glm::inverse(normal);
-        const glm::vec3 mean = glm::max(sky.horizon, glm::vec3(1e-4f));
+        const glm::vec3 mean = glm::sqrt(glm::max(sky.horizon, glm::vec3(1e-4f)));
         for (int k = 0; k < 3; ++k)
         {
             glm::vec3 term{0.0f};
