@@ -181,9 +181,7 @@ SeaSpectra BuildSea(const SeaInput &input, const std::vector<Cascade> &layout)
     // settings' share of the long waves' (a storm breaks into whitecaps), its lean kept: its folds make the whitecaps.
     // The finest keeps the wind's own ripples. A single cascade carries the whole sea's height.
     const ScriptSea script = MapScriptWaves(input.script);
-    const auto height = [&](size_t c) {
-        return std::sqrt(16.0 * HeightVariance({out.spectra[c]}));
-    };
+    const auto height = [&](size_t c) { return std::sqrt(16.0 * HeightVariance({out.spectra[c]})); };
     const auto scale = [&](size_t c, double factor, bool lean) {
         for (std::complex<float> &a : out.spectra[c].amplitude)
             a *= static_cast<float>(factor);

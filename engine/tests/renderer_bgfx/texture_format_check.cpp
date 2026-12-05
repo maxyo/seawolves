@@ -215,14 +215,14 @@ bool compare_float(const char *name, const FloatFormat &f, const shim::Texture2D
                    const std::vector<float> &values, const std::vector<uint8_t> &bgra)
 {
     const auto made = shim::store_of(const_cast<shim::Texture2D *>(texture))->gpu_format;
-    const auto named = static_cast<bgfx::TextureFormat::Enum>(texture::d3d_format(static_cast<uint32_t>(f.format)).format);
+    const auto named =
+        static_cast<bgfx::TextureFormat::Enum>(texture::d3d_format(static_cast<uint32_t>(f.format)).format);
     uint32_t worst = 0;
     for (uint32_t i = 0; i < kSize * kSize; ++i)
     {
         const uint8_t got[4] = {bgra[i * 4 + 2], bgra[i * 4 + 1], bgra[i * 4 + 0], bgra[i * 4 + 3]};
         for (int c = 0; c < f.channels; ++c)
-            worst = std::max<uint32_t>(
-                worst, std::abs(int(got[c]) - int(std::lround(values[i * 4 + c] * 255.0f))));
+            worst = std::max<uint32_t>(worst, std::abs(int(got[c]) - int(std::lround(values[i * 4 + c] * 255.0f))));
     }
     const bool ok = made == named && worst <= 1;
     std::printf("%s %s: GPU format %s the table's, worst channel difference %u/255\n", ok ? "PASS" : "FAIL", name,

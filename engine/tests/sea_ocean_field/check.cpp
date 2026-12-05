@@ -82,7 +82,8 @@ TEST_CASE("a single wave travels along k at the deep-water speed and leans towar
 TEST_CASE("a weather change eases from the old sea to the new one")
 {
     const SeaInput calm = Script(6.0f, 1.0f), rough = Script(40.0f, 2.0f, 200.0f, 18.0f);
-    const SeaSpectra calm_sea = BuildSea(calm, SeaLayout(calm, 2, 64)), rough_sea = BuildSea(rough, SeaLayout(rough, 2, 64));
+    const SeaSpectra calm_sea = BuildSea(calm, SeaLayout(calm, 2, 64)),
+                     rough_sea = BuildSea(rough, SeaLayout(rough, 2, 64));
     Field easing = Make(calm, 2, 64), old_sea = Make(calm, 2, 64), new_sea = Make(rough, 2, 64);
     easing.EaseTo(rough_sea.spectra, rough_sea.mean_level);
     const auto same = [](const Field &a, const Field &b) {

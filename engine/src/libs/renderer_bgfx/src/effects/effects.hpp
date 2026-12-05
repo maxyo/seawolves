@@ -223,9 +223,9 @@ class Host
     {
         return camera_view_;
     }
-    // The sea's soft edges and depth behind without a cut of the scene: what the scene draws before the sea (the island,
-    // the town, the hulls) is drawn again, depth only, into a single-sample target of its own (Device::draw), whose
-    // views run ahead of the scene (ViewSchedule) and which the sea's capture reads. True when the draw being
+    // The sea's soft edges and depth behind without a cut of the scene: what the scene draws before the sea (the
+    // island, the town, the hulls) is drawn again, depth only, into a single-sample target of its own (Device::draw),
+    // whose views run ahead of the scene (ViewSchedule) and which the sea's capture reads. True when the draw being
     // submitted goes there too: submit_sea_backdrop then submits it (`keep`: its bindings stay for a later copy).
     // Drawn in frames that follow one with a sea in the scene (kSeaBackdropFrames): the first frame of a sea has hard
     // edges.

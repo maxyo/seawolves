@@ -413,8 +413,8 @@ TEST_CASE("fft sea settings")
     const FftSeaSettings engine = ParseFftSeaSettings(engine_text.str(), engine_report);
     CHECK(engine_report.ok());
     CHECK(engine_report.unknown_keys.empty());
-    CHECK((engine.script_wave_heights && engine.water_follows_light && engine.whitecaps && engine.ship_wake && engine.caustics &&
-           engine.characters_wetness));
+    CHECK((engine.script_wave_heights && engine.water_follows_light && engine.whitecaps && engine.ship_wake &&
+           engine.caustics && engine.characters_wetness));
     CHECK_FALSE(engine.shore_foam);
     // The height of the script waves, when the settings ask for it.
     Report scripted;

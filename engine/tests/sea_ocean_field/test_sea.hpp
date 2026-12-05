@@ -11,7 +11,8 @@ namespace storm::sea::ocean::test
 inline FftSea InventedFftSea()
 {
     FftSea sea;
-    sea.cascades = {{{800.0f, 0.2f, 1.5f, 6.0f, 1.0f}, {200.0f, 0.6f, 1.0f, 2.0f, 1.5f}, {40.0f, 1.0f, 0.8f, 1.0f, 2.0f}}};
+    sea.cascades = {
+        {{800.0f, 0.2f, 1.5f, 6.0f, 1.0f}, {200.0f, 0.6f, 1.0f, 2.0f, 1.5f}, {40.0f, 1.0f, 0.8f, 1.0f, 2.0f}}};
     sea.wind_speed = 15.0f;
     return sea;
 }

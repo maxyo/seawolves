@@ -30,8 +30,8 @@ struct CascadeSpectrum
 // The time-mean height variance (square metres) of the field these spectra make.
 double HeightVariance(const std::vector<CascadeSpectrum> &spectra);
 
-// The FFT sea's settings ("simulation" of a game's INI/FFTSettings.json or the engine's default): per cascade, largest first
-// (macro, main, micro), the patch it is made on in the game's simulation units, its clock's speed, height factor,
+// The FFT sea's settings ("simulation" of a game's INI/FFTSettings.json or the engine's default): per cascade, largest
+// first (macro, main, micro), the patch it is made on in the game's simulation units, its clock's speed, height factor,
 // stretch over the water and horizontal displacement factor; the wind the spectrum is made for (m/s).
 struct FftCascade
 {

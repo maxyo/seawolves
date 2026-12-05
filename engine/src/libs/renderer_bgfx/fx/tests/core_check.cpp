@@ -938,7 +938,8 @@ void CheckSupport()
     CHECK(ValidateSettings(constrained, no_lut).empty());
 
     // MSAA without depth resolve: the multisampled scene keeps MSAA and gives up the render scale, whose depth copy
-    // reads the scene's depth; the sea reads its own single-sample backdrop and keeps its soft edges and its depth behind the water.
+    // reads the scene's depth; the sea reads its own single-sample backdrop and keeps its soft edges and its depth
+    // behind the water.
     Support no_msaa_depth = all;
     no_msaa_depth.msaa_depth = false;
     changes.clear();
