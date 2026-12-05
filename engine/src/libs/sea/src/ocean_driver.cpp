@@ -55,9 +55,13 @@ void Driver::Run(std::optional<SeaInput> build)
     const std::optional<Whitecaps> caps = next.Layout().size() > kFftMainCascade ? keys_.fft.whitecaps : std::nullopt;
     const double foam_dt = std::max(time - foam_time_, 0.0);
     foam_time_ = time;
-    // The long waves' crests break for the whitecap cover the main cascade's waves, grown full, cannot make.
+    // The long waves' crests break for the whitecap cover the main cascade's waves, grown full, cannot make. Not where
+    // the long cascade carries the scripts' long wave (script_wave_heights): that is a swell, smooth at any height, and
+    // a share of its samples would cap whole swells in foam.
     const float cover =
-        std::max(WhitecapCover(keys_.wind_speed) - WhitecapCover(FftCascadeFullWind(kFftMainCascade)), 0.0f);
+        keys_.fft.script_wave_heights
+            ? 0.0f
+            : std::max(WhitecapCover(keys_.wind_speed) - WhitecapCover(FftCascadeFullWind(kFftMainCascade)), 0.0f);
     worker_.Start([this, &next, &moments, time, caps, foam_dt, cover, build = std::move(build)] {
         const auto start = std::chrono::steady_clock::now();
         try

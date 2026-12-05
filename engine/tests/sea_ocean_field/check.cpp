@@ -425,6 +425,28 @@ TEST_CASE("whitecaps: foam where the main cascade's surface is squeezed, built u
                 current.Samples(kFftMainCascade)[i].foam);
 }
 
+TEST_CASE("crest foam rides the wind's long waves, not the scripts' swell")
+{
+    const Whitecaps caps{0.26f, 0.3f, 0.42f, 1.74f, 6.75f, 1.16f};
+    const auto crest_foam = [&](SeaInput input) {
+        input.fft.whitecaps = caps;
+        Driver driver;
+        driver.Frame(3, 64, input, 0.02, true);
+        float most = 0.0f;
+        for (int frame = 0; frame < 20; frame++)
+        {
+            driver.Frame(3, 64, input, 0.05, false);
+            for (const Displacement &d : driver.Current().Samples(kFftMainCascade - 1))
+                most = std::max(most, d.foam);
+        }
+        return most;
+    };
+    // A storm's wind: the long waves of the settings break at their crests.
+    CHECK(crest_foam(Wind(25.0f)) > 0.0f);
+    // The same wind over the scripts' storm swell: the long cascade is a swell and stays clear.
+    CHECK(crest_foam(Script(60.0f, 3.0f, 200.0f, 25.0f)) == 0.0f);
+}
+
 TEST_CASE("crest foam: made only at the share of the long waves' samples squeezed most")
 {
     // One steep wave along x (16 m over 64 m): every column of samples has its own Jacobian, lowest at the crest.
