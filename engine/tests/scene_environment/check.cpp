@@ -231,7 +231,7 @@ TEST_CASE("a frame's state")
 {
     scene_data::TimeOfDay tod = Day();
     tod.sun_height = 90.0f;
-    HourTable table{Flat(0.5f), {}};
+    HourTable table{Flat(0.5f), {}, Flat(0.5f)};
     Inputs in{tod};
     in.table = &table;
 
@@ -392,7 +392,7 @@ TEST_CASE("fog of the hour and of the height")
     }
     land.periods[size_t(scene_data::kDay)].sky_color = true;
     atmosphere.land = land;
-    HourTable table{Flat(1.0f), {}};
+    HourTable table{Flat(1.0f), {}, Flat(1.0f)};
     table.hours[12].fog = scene_data::Fog{{1.0f, 0.0f, 0.0f}, 3.0f};
     Inputs in{tod};
     in.table = &table;
@@ -708,21 +708,28 @@ TEST_CASE("the wind's gusts come only while it rains")
     for (int i = 0; i < 400; ++i)
         last = gusts.Advance(0.1f, false);
     CHECK(last == 1.0f);
-    // Where the sky generates its layers the wind turns them: the base and upper layers opposite ways, the rain layer
-    // with the base, the faster the stronger it blows; a game's cloud files turn by its rotation speeds.
+    // Where the sky generates its layers the wind drifts them: the base and rain layers along it, the upper one veered
+    // and faster, the faster the stronger it blows; nothing turns. A game's cloud files turn by its rotation speeds.
     const scene_data::TimeOfDay tod = Day();
     Inputs in{tod};
     in.wind_speed = 10.0f;
+    in.wind_dir = {1.0f, 0.0f};
     const State windy = Evaluate(in);
-    CHECK((windy.cloud_spin[1] < 0.0f && windy.cloud_spin[0] > 0.0f && windy.cloud_spin[2] < windy.cloud_spin[1]));
+    CHECK(windy.cloud_drift[1].x == Approx(kCloudWindShare * 10.0f));
+    CHECK(windy.cloud_drift[1].y == Approx(0.0f));
+    CHECK(windy.cloud_drift[2].x == Approx(windy.cloud_drift[1].x));
+    CHECK(glm::length(windy.cloud_drift[0]) == Approx(kUpperWindShare * glm::length(windy.cloud_drift[1])));
+    CHECK(windy.cloud_drift[0].y > 0.1f * windy.cloud_drift[0].x); // another heading aloft
+    CHECK(windy.cloud_spin[1] == 0.0f);
     in.wind_speed = 5.0f;
-    CHECK(Evaluate(in).cloud_spin[1] == Approx(0.5f * windy.cloud_spin[1]));
+    CHECK(Evaluate(in).cloud_drift[1].x == Approx(0.5f * windy.cloud_drift[1].x));
     scene_data::Atmosphere atmosphere;
     atmosphere.textured_clouds.emplace();
     atmosphere.textured_clouds->enabled = true;
     atmosphere.textured_clouds->rotation_speeds = {0.1f, 0.3f, 1.0f};
     in.atmosphere = &atmosphere;
-    CHECK(Evaluate(in).cloud_spin[1] < 0.0f); // no files: still the wind's
+    CHECK(Evaluate(in).cloud_drift[1].x > 0.0f); // no files: still the wind's
     atmosphere.textured_clouds->layer_files[1] = {"cumulus.bmsky"};
     CHECK(Evaluate(in).cloud_spin[1] == Approx(0.3f * kCloudSpinPerSpeed));
+    CHECK(Evaluate(in).cloud_drift[1].x == 0.0f);
 }

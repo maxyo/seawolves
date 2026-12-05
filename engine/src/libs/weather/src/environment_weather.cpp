@@ -275,6 +275,7 @@ void WEATHER::UpdateEnvironment()
     in.sky = pipeline_.wind != Proc::Inside && pipeline_.rain_render != Proc::Inside;
     in.sea = pipeline_.lighting == Proc::Sea;
     in.wind_speed = fFloats[whf_wind_speed];
+    in.wind_dir = {std::sin(fFloats[whf_wind_angle]), std::cos(fFloats[whf_wind_angle])};
     state_ = storm::environment::Evaluate(in);
     if (!scripts_rows_)
     {
@@ -342,6 +343,7 @@ void WEATHER::StopSounds()
 void WEATHER::ApplyEnvironment()
 {
     state_.cloud_turn = cloud_turn_;
+    state_.cloud_shift = cloud_shift_;
     storm::environment::ApplyFlash(state_, flash_now_);
     state_.wind_gust = gust_now_;
     storm::render::SetSceneEnvironment(state_);

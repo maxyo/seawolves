@@ -110,6 +110,12 @@ glm::vec3 Arc(float hour, float rise, float set, float elevation, float azimuth)
     return {d.x * ca + d.z * sa, d.y, -d.x * sa + d.z * ca};
 }
 
+// Rec. 709 luminance of a linear colour.
+float Luma(glm::vec3 c)
+{
+    return glm::dot(c, glm::vec3(0.2126f, 0.7152f, 0.0722f));
+}
+
 LightingHour MixHour(const LightingHour &a, const LightingHour &b, float t)
 {
     LightingHour h = a;
@@ -250,12 +256,15 @@ const scene_data::TexturedClouds *CloudFiles(const scene_data::Atmosphere *atmos
     return &clouds;
 }
 
-std::array<float, 3> WindCloudSpin(float wind_speed)
+std::array<glm::vec2, 3> WindCloudDrift(glm::vec2 dir, float speed)
 {
-    // A positive turn moves the clouds to the right of the wind against it (fs_fx_sky.sc fxTurnLayer turns the
-    // direction the layer is sampled at, from +x towards +z).
-    const float base = -kWindCloudSpin * std::max(wind_speed, 0.0f);
-    return {-0.5f * base, base, 1.5f * base};
+    const float length = glm::length(dir);
+    if (length <= 0.0f || speed <= 0.0f)
+        return {};
+    const glm::vec2 low = dir / length * (kCloudWindShare * speed);
+    const float veer = glm::radians(kUpperVeer), c = std::cos(veer), s = std::sin(veer);
+    const glm::vec2 upper = glm::vec2(c * low.x - s * low.y, s * low.x + c * low.y) * kUpperWindShare;
+    return {upper, low, low};
 }
 
 float RainWetness::Update(float rain, float hour)
@@ -448,6 +457,7 @@ HourTable BuildHourTable(const Hours &base, const WeatherDay *weather, bool sea,
 {
     HourTable table;
     table.hours = base;
+    table.clear = base;
     if (!weather || !rain_allowed)
         return table;
     for (size_t h = 0; h < 24; ++h)
@@ -491,7 +501,10 @@ State Evaluate(const Inputs &in)
     float hour_fill_intensity = 0.0f;
     float hour_exposure = 1.0f, rain_weight = in.rain_now ? in.rain_now->rain : 0.0f, shadow = 1.0f;
     std::optional<float> hour_cover; // the generated layers' cover the place's hours give
-    float fog_weight = 0.0f;         // the share of the fog the hour table gives
+    // How much the rain and storm laid over the place's hours dim its sun (1: not at all); a game lit by its places'
+    // hours dims its sky by as much (below).
+    float rain_dim = 1.0f;
+    float fog_weight = 0.0f; // the share of the fog the hour table gives
     glm::vec3 hour_fog_color{0.0f};
     float hour_fog_density = 0.0f;
     if (in.table)
@@ -513,6 +526,9 @@ State Evaluate(const Inputs &in)
         const LightingHour m = MixHour(a, b, f);
         hour_cover = m.cloud_cover;
         hour_sun = Vec(m.sun_color) * m.sun_intensity;
+        const LightingHour clear = MixHour(in.table->clear[size_t(h0)], in.table->clear[size_t(h1)], f);
+        if (const float clear_luma = Luma(Vec(clear.sun_color) * clear.sun_intensity); clear_luma > 0.0f)
+            rain_dim = std::clamp(Luma(hour_sun) / clear_luma, 0.0f, 1.0f);
         hour_fill = Vec(m.ambient_color);
         hour_fill_intensity = m.ambient_intensity;
         hour_exposure = Mix(a.exposure, b.exposure, f);
@@ -561,6 +577,15 @@ State Evaluate(const Inputs &in)
         const TimeOfDayPeriod &night = tod.periods[scene_data::kNight];
         s.sun_light = glm::mix(hour_sun, Vec(day.light_color) * day.light_intensity, w) * c.sun_weight;
         s.moon_light = glm::mix(hour_sun, Vec(night.light_color) * night.light_intensity, w) * (1.0f - c.sun_weight);
+        // A game lit by its places' hours has one clear sky for every weather: under a rain or a storm the sky, its
+        // clouds and the light on them dim as much as the rain's or the storm's hour dims the place's sun.
+        if (!tod.enabled)
+        {
+            s.sky_day *= rain_dim;
+            s.sky_night *= rain_dim;
+            s.sun_light *= rain_dim;
+            s.moon_light *= rain_dim;
+        }
         s.sun_size = kSunSize;
         s.moon_size = kMoonSize;
         const scene_data::TexturedClouds *clouds =
@@ -572,7 +597,7 @@ State Evaluate(const Inputs &in)
             for (size_t i = 0; i < clouds->rotation_speeds.size(); ++i)
                 s.cloud_spin[i] = clouds->rotation_speeds[i] * kCloudSpinPerSpeed;
         else
-            s.cloud_spin = WindCloudSpin(in.wind_speed);
+            s.cloud_drift = WindCloudDrift(in.wind_dir, in.wind_speed);
     }
     if (tod.enabled && in.sky)
     {

@@ -48,13 +48,12 @@ const std::array<scene_data::CloudPeriod, scene_data::kPeriods> &EngineCloudPeri
 inline constexpr float kCloudSpinPerSpeed = 0.06f * 1000.0f / 350.0f;
 // The atmosphere's textured clouds when they name cloud files; nullptr when the sky generates its layers.
 const scene_data::TexturedClouds *CloudFiles(const scene_data::Atmosphere *atmosphere);
-// The layers' turn (degrees per second: upper, base, rain) where the sky generates them, by the wind (the scripts'
-// units, about metres per second): the base layer turns kWindCloudSpin a second per unit of wind, so that its clouds
-// to the right of the wind (looking downwind) go with it; the upper layer half as fast the other way (another wind
-// aloft); the rain clouds with the base layer, half again as fast. A turn about the vertical moves the clouds along
-// the wind on one side only, whatever way it blows: the wind's direction fixes the senses by that rule.
-inline constexpr float kWindCloudSpin = 0.02f;
-std::array<float, 3> WindCloudSpin(float wind_speed);
+// How the layers the sky generates drift over the sea (metres a second on the plane, x and z: upper, base, rain) in
+// the wind `dir` (where it blows to) of `speed` (the scripts' units, about metres per second): the base and rain
+// clouds with the wind, kCloudWindShare of its speed (the wind at the clouds' height is stronger than at the sea's);
+// the upper layer in the wind aloft, veered kUpperVeer degrees from it and kUpperWindShare times as fast.
+inline constexpr float kCloudWindShare = 1.3f, kUpperWindShare = 2.0f, kUpperVeer = 40.0f;
+std::array<glm::vec2, 3> WindCloudDrift(glm::vec2 dir, float speed);
 // The clouds' look at `hour`: the periods blended by the transition hours.
 CloudLook EvaluateCloudLook(const std::array<scene_data::CloudPeriod, scene_data::kPeriods> &periods,
                             const scene_data::TransitionHours &hours, float hour);
@@ -95,6 +94,7 @@ struct HourTable
 {
     Hours hours;
     std::array<bool, 24> rain{}; // the hour's light comes from a rain preset
+    Hours clear;                 // the place's own hours, before any rain preset is laid over them
 };
 // `rain_preset` finds a rain preset by name (nullptr: none of that name, the caller reports it). At sea "<name>_sea"
 // is asked for first and "<name>" where the game has no sea variant (Caribbean Legend ships one for every rain type
@@ -139,8 +139,9 @@ struct Inputs
     const WeatherDay *weather = nullptr;
     const RainNow *rain_now = nullptr; // where `weather` is null
     float hour = 12.0f;
-    float wind_speed = 0.0f; // turns generated cloud layers (WindCloudSpin)
-    bool sky = true;         // outdoors
+    float wind_speed = 0.0f;        // drifts the generated cloud layers (WindCloudDrift)
+    glm::vec2 wind_dir{0.0f, 1.0f}; // where the wind blows to (x, z)
+    bool sky = true;                // outdoors
     bool sea = false;
 };
 State Evaluate(const Inputs &in);

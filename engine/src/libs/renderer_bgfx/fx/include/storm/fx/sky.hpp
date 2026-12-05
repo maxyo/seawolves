@@ -8,7 +8,9 @@
 #include <bgfx/bgfx.h>
 
 #include <array>
+#include <chrono>
 #include <filesystem>
+#include <future>
 
 namespace storm::fx
 {
@@ -55,6 +57,11 @@ class Sky
     void EnsureResources();
     bool Textured() const; // the game's base layer's cubes are there
     void EnsureGenerated();
+    // Makes the generated layers anew where they have drifted far from where they were made, in the background, and
+    // takes them in when ready, cross-faded from the ones before (fs_fx_sky.sc fxClouds).
+    void FollowDrift();
+    // Uploads `made` (its base and upper layers when `base`) as the generated layers.
+    void KeepGenerated(const GeneratedClouds &made, bool base, bool rain);
     CloudLayers Layers() const; // the game's layers (the generated rain layer where it has none), or the generated ones
 
     WeatherInput weather_{};  // this frame's
@@ -76,6 +83,19 @@ class Sky
                                                             BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE,
                                                             BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE}};
     CoverCut base_cut_{}, upper_cut_{};
+    // Where the generated layers were made (metres each has drifted: upper, base, rain); the layers being made anew,
+    // their seed and shift; the cubes before them (as generated_cubes_), where those were made and when the change
+    // began.
+    std::array<glm::vec2, 3> made_shift_{};
+    std::future<GeneratedClouds> next_;
+    uint32_t next_seed_ = 0;
+    std::array<glm::vec2, 3> next_shift_{}, old_shift_{};
+    std::array<bgfx::TextureHandle, 6> old_cubes_ = {{BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE,
+                                                      BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE}};
+    std::chrono::steady_clock::time_point fade_begun_{};
+    // The old cubes' samplers (as s_cubes_).
+    std::array<bgfx::UniformHandle, 6> s_old_cubes_ = {{BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE,
+                                                        BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE}};
     // The cloud files' layers, their paths and cubes (base A, B, upper A, B, rain A, B).
     CloudLayers file_layers_{};
     std::array<std::filesystem::path, 3> files_{};

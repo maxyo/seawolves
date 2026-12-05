@@ -125,6 +125,9 @@ struct State
         return 1.0f - std::clamp(rain_clouds, 0.0f, 1.0f);
     }
     std::array<float, 3> cloud_spin{}, cloud_turn{};
+    // How fast the generated layers drift over the plane (metres a second, x and z: upper, base, rain) and how far they
+    // have (metres, WEATHER adds it up). A game's own cloud files turn instead.
+    std::array<glm::vec2, 3> cloud_drift{}, cloud_shift{};
     CloudLook cloud_look;
 
     float overcast = 0.0f; // 0 clear .. 1 storm

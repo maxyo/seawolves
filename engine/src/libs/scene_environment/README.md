@@ -86,10 +86,12 @@ They are evaluated as above, with these differences, each following from the dat
   the wetness from it.
 - **Place.** Without the scripts' WeatherPipeline the place is the sea where no location is loaded, and a weather the
   scripts lock gives the hour it stands for or the preset of its name (WEATHER's `Lock.Hour`, `Lock.Look`).
-- **Generated clouds.** Where the atmosphere names no cloud files the sky generates its layers and the wind turns them
-  (`WindCloudSpin`, `kWindCloudSpin` degrees a second per metre a second of wind): the base layer's clouds on the right
-  of the wind go with it, the upper layer turns half as fast the other way, the rain layer one and a half times as
-  fast as the base. A turn about the eye has no direction of its own, so the wind's angle does not enter.
+- **Generated clouds.** Where the atmosphere names no cloud files the sky generates its layers and the wind drifts
+  them over the sea (`WindCloudDrift`, metres a second on the plane; WEATHER adds up how far, `State::cloud_shift`):
+  the base and rain clouds go with the wind, 1.3 times its speed at the sea; the upper layer in the wind aloft, veered
+  40 degrees and twice as fast. A game's own cloud files turn about the vertical at their own speeds.
+- **Rain and storm on a game lit by its places' hours.** Its sky, the clouds' light and the sun's and moon's light on
+  them dim as much as the rain's or storm's hour dims the place's sun (`HourTable::clear` keeps the hours before).
 
 `tests/scene_environment` checks the evaluation on data written there and, with `$STORM_GAME_DIR`, every preset of
 an installed game for every quarter hour.

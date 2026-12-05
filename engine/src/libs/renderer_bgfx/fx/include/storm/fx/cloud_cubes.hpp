@@ -2,6 +2,8 @@
 // README, "Clouds"): opacity and the response to light from the six axes, drawn by the same path.
 #pragma once
 
+#include <storm_glm.h>
+
 #include <array>
 #include <cstdint>
 #include <vector>
@@ -57,8 +59,12 @@ inline constexpr float kCloudBase = 1500.0f, kCloudDepth = 2200.0f, kRainDepth =
 // The upper layer covers this share of the weather's cover: a sheet over and between the cumulus, not a second deck.
 inline constexpr float kUpperCoverShare = 0.5f;
 
+// The layers' heights the sky moves them by (fs_fx_sky.sc fxDrift): a layer's drift turns into a direction there.
+inline constexpr std::array<float, 3> kDriftHeight = {kUpperBase, 2000.0f, kCloudBase}; // upper, base, rain
+
 // The rain layer, and when `base` the base and upper layers of a game without its own, their pattern drawn by `seed`
-// (one sky a seed; the rain deck is the same for every seed).
-GeneratedClouds GenerateClouds(bool base, uint32_t seed);
+// (one sky a seed; the rain deck is the same for every seed), each moved `shift` metres over its plane (upper, base,
+// rain), on `threads` threads besides the caller's.
+GeneratedClouds GenerateClouds(bool base, uint32_t seed, const std::array<glm::vec2, 3> &shift, unsigned threads);
 
 } // namespace storm::fx

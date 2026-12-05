@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <thread>
 
 namespace storm::fx
 {
@@ -16,8 +17,15 @@ using namespace detail;
 
 namespace
 {
-constexpr uint16_t kSkyUniforms = 25 + kHazeAzimuths; // u_fxSky, fs_fx_sky.sc
+constexpr uint16_t kSkyUniforms = 29 + kHazeAzimuths; // u_fxSky, fs_fx_sky.sc
 constexpr uint8_t kFirstCube = 3;                     // s_fxCloud*, fs_fx_sky.sc
+constexpr uint8_t kFirstOldCube = 9;                  // s_fxCloudOld*, fs_fx_sky.sc
+// A generated layer is made anew once it has drifted this share of its height (fs_fx_sky.sc fxDrift moves the cubes
+// until then; the larger the drift, the more a cloud's parts above and below that height stray from where they
+// belong), on this many threads beside the caller's (the game plays on), and the new cubes fade in over kDriftFade.
+constexpr float kRemakeDrift = 0.35f;
+constexpr unsigned kRemakeThreads = 2;
+constexpr float kDriftFade = 6.0f; // seconds
 
 bool Drawn(const CloudLayer &layer)
 {
@@ -59,6 +67,13 @@ void Sky::Shutdown()
     Destroy(s_moon_disc_);
     Destroy(blank_);
     for (bgfx::UniformHandle &cube : s_cubes_)
+        Destroy(cube);
+    if (next_.valid())
+        next_.wait();
+    next_ = {};
+    for (bgfx::UniformHandle &cube : s_old_cubes_)
+        Destroy(cube);
+    for (bgfx::TextureHandle &cube : old_cubes_)
         Destroy(cube);
     for (bgfx::TextureHandle &cube : generated_cubes_)
         Destroy(cube);
@@ -158,7 +173,25 @@ void Sky::EnsureGenerated()
     if (!base && !rain)
         return;
     const auto started = std::chrono::steady_clock::now();
-    const GeneratedClouds made = GenerateClouds(base, clouds_.seed);
+    // It runs while a place loads, behind its loading picture: every core takes part (fx::CpuAdmission's rule there).
+    KeepGenerated(
+        GenerateClouds(base, clouds_.seed, weather_.cloud_shift, std::max(std::thread::hardware_concurrency(), 1u) - 1),
+        base, rain);
+    if (base)
+        made_shift_ = weather_.cloud_shift;
+    // The scene's fill does not light the generated layers: the clear sky does (SkyState::cloud_light).
+    generated_.ambient_strength = 0.0f;
+    state_valid_ = false;
+    const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count();
+    if (base)
+        render::Log().info("fx: sky clouds made in {:.0f} ms (base and upper layers of seed {}{})", ms, clouds_.seed,
+                           rain ? ", rain layer" : "");
+    else
+        render::Log().info("fx: sky clouds made in {:.0f} ms (the rain layer: the game's clouds have none)", ms);
+}
+
+void Sky::KeepGenerated(const GeneratedClouds &made, bool base, bool rain)
+{
     // A layer's cubes at `first` of generated_cubes_.
     const auto keep = [&](const CloudCube &cube, size_t first, glm::vec3 positive, glm::vec3 negative,
                           CloudLayer &layer) {
@@ -181,15 +214,47 @@ void Sky::EnsureGenerated()
     }
     if (rain)
         keep(made.rain, 4, kRainPositive, kRainNegative, generated_.rain);
-    // The scene's fill does not light the generated layers: the clear sky does (SkyState::cloud_light).
-    generated_.ambient_strength = 0.0f;
-    state_valid_ = false;
-    const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - started).count();
-    if (base)
-        render::Log().info("fx: sky clouds made in {:.0f} ms (base and upper layers of seed {}{})", ms, clouds_.seed,
-                           rain ? ", rain layer" : "");
-    else
-        render::Log().info("fx: sky clouds made in {:.0f} ms (the rain layer: the game's clouds have none)", ms);
+}
+
+void Sky::FollowDrift()
+{
+    if (Textured() || !bgfx::isValid(generated_cubes_[0]))
+        return;
+    if (next_.valid())
+    {
+        if (next_.wait_for(std::chrono::seconds(0)) != std::future_status::ready)
+            return;
+        const auto started = std::chrono::steady_clock::now();
+        GeneratedClouds made = next_.get();
+        // Made for a sky the place has since replaced (another seed): dropped.
+        if (next_seed_ != generated_.seed)
+            return;
+        // The cubes shown so far stay for the cross-fade.
+        for (size_t i = 0; i < old_cubes_.size(); ++i)
+        {
+            Destroy(old_cubes_[i]);
+            old_cubes_[i] = generated_cubes_[i];
+            generated_cubes_[i] = BGFX_INVALID_HANDLE;
+        }
+        old_shift_ = made_shift_;
+        KeepGenerated(made, true, true);
+        made_shift_ = next_shift_;
+        fade_begun_ = started;
+        state_valid_ = false;
+        render::Log().info("fx: sky clouds moved with the wind, made anew for {:.0f} m of drift",
+                           glm::length(next_shift_[1] - old_shift_[1]));
+        return;
+    }
+    float farthest = 0.0f;
+    for (size_t i = 0; i < made_shift_.size(); ++i)
+        farthest = std::max(farthest, glm::length(weather_.cloud_shift[i] - made_shift_[i]) / kDriftHeight[i]);
+    if (farthest < kRemakeDrift)
+        return;
+    next_seed_ = generated_.seed;
+    next_shift_ = weather_.cloud_shift;
+    next_ = std::async(std::launch::async, [seed = next_seed_, shift = next_shift_] {
+        return GenerateClouds(true, seed, shift, kRemakeThreads);
+    });
 }
 
 void Sky::EnsureResources()
@@ -206,6 +271,11 @@ void Sky::EnsureResources()
                                                            "s_fxCloudUpperB", "s_fxCloudRainA", "s_fxCloudRainB"};
     for (size_t i = 0; i < kCubes.size(); ++i)
         s_cubes_[i] = bgfx::createUniform(kCubes[i], bgfx::UniformType::Sampler);
+    static constexpr std::array<const char *, 6> kOldCubes = {"s_fxCloudOldBaseA",  "s_fxCloudOldBaseB",
+                                                              "s_fxCloudOldUpperA", "s_fxCloudOldUpperB",
+                                                              "s_fxCloudOldRainA",  "s_fxCloudOldRainB"};
+    for (size_t i = 0; i < kOldCubes.size(); ++i)
+        s_old_cubes_[i] = bgfx::createUniform(kOldCubes[i], bgfx::UniformType::Sampler);
     const uint32_t black = 0;
     blank_ = bgfx::createTexture2D(1, 1, false, 1, bgfx::TextureFormat::RGBA8, 0, bgfx::copy(&black, sizeof black));
 }
@@ -214,6 +284,7 @@ void Sky::Draw(bgfx::ViewId view, const std::array<glm::vec3, 3> &corners, bool 
 {
     EnsureResources();
     EnsureGenerated();
+    FollowDrift();
     if (!bgfx::isValid(program_))
         return;
     const CloudLayers clouds = Layers();
@@ -258,6 +329,18 @@ void Sky::Draw(bgfx::ViewId view, const std::array<glm::vec3, 3> &corners, bool 
         u[size_t(23 + i)] = {state_.haze[size_t(i)], 0.0f};
     u[size_t(23 + kHazeAzimuths)] = {state_.mean * w.fog_sky_tint, 0.0f};
     u[size_t(24 + kHazeAzimuths)] = {state_.cloud_light, Textured() ? 0.0f : float(kBaseCloudSize)};
+    // [33..36] the generated layers' drift since their cubes were made, divided by the height they are moved at
+    // (upper, base; rain and the cross-fade), and the same for the cubes before them.
+    const float fade = std::clamp(
+        std::chrono::duration<float>(std::chrono::steady_clock::now() - fade_begun_).count() / kDriftFade, 0.0f, 1.0f);
+    const bool fading = !Textured() && fade < 1.0f && bgfx::isValid(old_cubes_[0]);
+    const auto drift = [&](const std::array<glm::vec2, 3> &made, size_t i) {
+        return Textured() ? glm::vec2(0.0f) : (w.cloud_shift[i] - made[i]) / kDriftHeight[i];
+    };
+    u[33] = {drift(made_shift_, 0), drift(made_shift_, 1)};
+    u[34] = {drift(made_shift_, 2), fading ? fade : 1.0f, 0.0f};
+    u[35] = {drift(old_shift_, 0), drift(old_shift_, 1)};
+    u[36] = {drift(old_shift_, 2), 0.0f, 0.0f};
     bgfx::setUniform(u_sky_, u.data(), kSkyUniforms);
     // Without a sprite its disc is off (size 0); the sampler still needs a texture.
     bgfx::setTexture(1, s_sun_disc_, sun_disc ? sun_disc_ : blank_, kClampLinear);
@@ -271,6 +354,11 @@ void Sky::Draw(bgfx::ViewId view, const std::array<glm::vec3, 3> &corners, bool 
         bgfx::setTexture(uint8_t(kFirstCube + 2 * i), s_cubes_[2 * i], {l.positive}, kClampLinear);
         bgfx::setTexture(uint8_t(kFirstCube + 2 * i + 1), s_cubes_[2 * i + 1], {l.negative}, kClampLinear);
     }
+    // The cubes the generated layers fade in from (cloud_cubes order base, upper, rain as above; the new ones while
+    // there are none).
+    for (size_t i = 0; i < old_cubes_.size(); ++i)
+        bgfx::setTexture(uint8_t(kFirstOldCube + i), s_old_cubes_[i],
+                         fading ? old_cubes_[i] : bgfx::TextureHandle{clouds.base.positive}, kClampLinear);
     SubmitScreenTriangle(view, program_, BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A | BGFX_STATE_DEPTH_TEST_LEQUAL,
                          flip_y, &corners);
 }

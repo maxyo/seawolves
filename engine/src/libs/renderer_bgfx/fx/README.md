@@ -153,7 +153,10 @@ darker than that light allows.
 Three layers of two cubes each draw them: the rain layer, shown by its cover (faded in, or revealed through three
 octaves of value noise for the older terms) and opaque where full (it replaces the sky), the base layer over the upper one, both shown by the hour's opacity. The cubes are sRGB textures (the
 responses sRGB-encoded, the alphas linear).
-Each layer turns about the vertical at its own speed and shows where its alpha passes a cut (`u_fxSky[11..12]`; a
+A game's layer turns about the vertical at its own speed; a generated layer drifts over its plane (`fxDrift`: the
+direction moved by the drift over the layer's height, `kDriftHeight`), and once it has drifted 0.35 of that height
+`Sky::FollowDrift` makes its cubes anew at the drift on two background threads and fades them in over 6 s over the
+old ones (six more cube samplers, read only while fading). Each layer shows where its alpha passes a cut (`u_fxSky[11..12]`; a
 game's layers show their alpha as it is). Generated layers add two octaves of value noise to the cut near it
 (`fxCloudDetail`, `kGeneratedCloudDetail`): the edges keep a finer grain than the cube's texels.
 
@@ -182,7 +185,7 @@ game's layers show their alpha as it is). Generated layers add two octaves of va
   axes (8 steps of 90 m) from where the eye meets the cloud of half the cover, the density above that cut being the
   extinction, worked out on the half-size cube and taken bilinearly. The upper layer is a thin altocumulus sheet at
   5500 m (cells of 1.4 km in groups of 20 km) covering `kUpperCoverShare` of the weather's cover, lit through its
-  thickness. Responses are scaled so their means are Caribbean Legend's cumulus cube's (rain deck: its rain cube's);
+  thickness; its cells are rounded (a cellular field broken by noise, a 250 m warp), not warped noise. Responses are scaled so their means are Caribbean Legend's cumulus cube's (rain deck: its rain cube's);
   sRGB-encoded, the alpha linear. The rain layer is an opaque deck whose base sinks where it is denser, the same for
   every seed.
 

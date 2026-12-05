@@ -476,7 +476,7 @@ void CheckSky()
     // The generated layers (cloud_cubes.hpp): the cut leaves the share of the sky above the horizon the cover asks
     // for; the clouds have a lit and a shadowed side and are not of one tone; the rain deck is opaque above the
     // horizon and empty below.
-    const GeneratedClouds clouds = GenerateClouds(true, 0);
+    const GeneratedClouds clouds = GenerateClouds(true, 0, {}, std::thread::hardware_concurrency());
     const auto direction = [](int face, int x, int y, int size) {
         const float u = 2.0f * (float(x) + 0.5f) / float(size) - 1.0f,
                     v = 2.0f * (float(y) + 0.5f) / float(size) - 1.0f;
@@ -509,7 +509,7 @@ void CheckSky()
     }
     // Another seed draws another sky (the alpha of most texels above the horizon differs), the same rain deck.
     {
-        const GeneratedClouds other = GenerateClouds(true, 1);
+        const GeneratedClouds other = GenerateClouds(true, 1, {}, std::thread::hardware_concurrency());
         size_t differ = 0, above = 0;
         const int n = clouds.base.size;
         for (int face = 0; face < 6; ++face)

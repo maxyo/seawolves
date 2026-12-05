@@ -331,6 +331,7 @@ struct Cumulus
 {
     const Volume &shape, &erosion;
     Pattern pattern;
+    glm::vec2 shift; // how far the layer has drifted (metres)
     // Groups of clouds and clear stretches tens of kilometres across: a factor on the shape; the warp's two
     // components; the share of the second lookup of the shape (0..1).
     Plane masses, warp_x, warp_z, second;
@@ -348,8 +349,9 @@ struct Cumulus
         const float g = Gradient(p.y / kCloudDepth);
         if (g <= 0.0f)
             return 0.0f;
+        // The large-scale fields are tabulated about the eye, already moved by the drift.
         const glm::vec2 plane{p.x, p.z};
-        const glm::vec2 warped = plane + kWarp * glm::vec2(warp_x.at(plane), warp_z.at(plane));
+        const glm::vec2 warped = plane - shift + kWarp * glm::vec2(warp_x.at(plane), warp_z.at(plane));
         const glm::vec2 q = pattern.turn * warped;
         const glm::vec2 s = q + pattern.shape_shift, e = q + pattern.erosion_shift;
         const float share = second.at(plane);
@@ -519,23 +521,56 @@ Texel MarchDeck(const Field &field, glm::vec3 raw, int size)
     return out;
 }
 
-// ---- the upper layer: altocumulus, a sheet of rounded cells in rows kUpperBase up ----
+// ---- the upper layer: altocumulus, a sheet of rounded cells kUpperBase up ----
 
 // The sheet's thickness where its field is full (metres).
 constexpr float kUpperDepth = 400.0f;
+// The cells' size, their groups' size, the warp of their outlines and its wavelength (metres).
+constexpr float kUpperCell = 1100.0f, kUpperGroups = 16000.0f, kUpperWarp = 250.0f, kUpperWarpWavelength = 3000.0f;
+// Cells' mean value over a plane (measured: 0.570 over 2 * 10^5 random points).
+constexpr float kCellsMean = 0.57f;
 
-// The sheet's field at `p` on its plane (0 clear .. 1 thickest), filtered to `footprint` metres: cells about a
-// kilometre across in groups tens of kilometres across. A warp of kUpperWarp metres over kUpperWarpWavelength bends
-// the cells' lattice, so they neither line up in rows nor share one size.
-constexpr float kUpperWarp = 1600.0f, kUpperWarpWavelength = 8000.0f;
+// A cellular field over the plane in cells of `cell` metres: 1 at a cell's feature point falling to 0 a cell away
+// (Worley 1996, not tiled), its mean where the footprint spans a quarter of a cell or more.
+float Cells(glm::vec2 p, float cell, float footprint)
+{
+    const float fade = glm::smoothstep(0.125f, 0.25f, footprint / cell);
+    if (fade >= 1.0f)
+        return kCellsMean;
+    const glm::vec2 q = p / cell;
+    const glm::ivec2 at = glm::ivec2(glm::floor(q));
+    float nearest = 2.0f;
+    for (int z = -1; z <= 1; ++z)
+        for (int x = -1; x <= 1; ++x)
+        {
+            const glm::ivec2 c = at + glm::ivec2(x, z);
+            uint32_t h = uint32_t(c.x) * 73856093u ^ uint32_t(c.y) * 19349663u;
+            h = (h ^ (h >> 13)) * 0x5bd1e995u;
+            h ^= h >> 15;
+            const glm::vec2 jitter{float(h & 0xffffu) / 65536.0f, float(h >> 16) / 65536.0f};
+            nearest = std::min(nearest, glm::length(glm::vec2(c) + jitter - q));
+        }
+    return glm::mix(std::max(1.0f - nearest, 0.0f), kCellsMean, fade);
+}
+
+// The sheet's field at `p` on its plane (0 clear .. 1 thickest), filtered to `footprint` metres: fields of rounded
+// altocumulus cells about kUpperCell across, each its own size and shape (the cells' jitter, broken by noise at a
+// third of their size), in groups and clear stretches kUpperGroups across, with a faint veil of thin high cloud over
+// part of the groups. A small warp (kUpperWarp over kUpperWarpWavelength) only bends the cells' outlines: a strong one
+// draws them out into curved streaks.
 float UpperDensity(const Pattern &pattern, glm::vec2 p, float footprint)
 {
     const glm::vec2 q = pattern.turn * p + pattern.field_shift;
-    const float groups = 0.5f + 0.5f * Octaves(q + glm::vec2(31000.0f, -17000.0f), 20000.0f, 2, footprint);
+    const float groups = 0.5f + 0.5f * Octaves(q + glm::vec2(31000.0f, -17000.0f), kUpperGroups, 3, footprint);
     const glm::vec2 warp{Octaves(q + glm::vec2(7100.0f, -2300.0f), kUpperWarpWavelength, 2, footprint),
                          Octaves(q + glm::vec2(-4100.0f, 9900.0f), kUpperWarpWavelength, 2, footprint)};
-    const float cells = 0.5f + 0.5f * Octaves(q + kUpperWarp * warp, 1400.0f, 4, footprint);
-    return cells * glm::smoothstep(0.3f, 0.7f, groups);
+    const glm::vec2 w = q + kUpperWarp * warp;
+    const float breakup = 0.5f + 0.5f * Octaves(w + glm::vec2(-23000.0f, 5100.0f), kUpperCell / 3.0f, 2, footprint);
+    const float cells = glm::smoothstep(0.3f, 0.75f, 0.75f * Cells(w, kUpperCell, footprint) + 0.25f * breakup);
+    const float veil =
+        0.3f *
+        glm::smoothstep(0.55f, 0.85f, 0.5f + 0.5f * Octaves(q + glm::vec2(15000.0f, 8000.0f), 6000.0f, 3, footprint));
+    return std::max(cells * glm::smoothstep(0.35f, 0.6f, groups), veil * glm::smoothstep(0.2f, 0.5f, groups));
 }
 
 // The eye meets the sheet at its base: the light from below comes straight through, from above through its
@@ -568,7 +603,7 @@ Texel MarchUpper(const Field &field, glm::vec3 raw, int size)
     return out;
 }
 
-Layer MakeUpper(ParallelFor &workers, const Pattern &pattern)
+Layer MakeUpper(ParallelFor &workers, const Pattern &pattern, glm::vec2 shift)
 {
     const int size = kUpperCloudSize;
     Field field;
@@ -583,7 +618,7 @@ Layer MakeUpper(ParallelFor &workers, const Pattern &pattern)
             const glm::vec3 up = glm::normalize(glm::vec3(v.x, std::max(v.y, 0.01f), v.z));
             const float angle = 2.0f / float(size) / std::sqrt(glm::dot(raw, raw));
             field.v[row * size_t(size) + size_t(x)] =
-                UpperDensity(pattern, OnLayer(up, kUpperBase), kUpperBase * angle / (up.y * up.y));
+                UpperDensity(pattern, OnLayer(up, kUpperBase) - shift, kUpperBase * angle / (up.y * up.y));
         }
     });
     return Whole(ForTexels(size, workers, [&](glm::vec3 raw) { return MarchUpper(field, raw, size); }), size);
@@ -763,13 +798,14 @@ CloudCube Pack(const Layer &layer, glm::vec3 positive, glm::vec3 negative, Cover
     return cube;
 }
 
-Layer MakeCumulus(ParallelFor &workers, const Pattern &pattern)
+Layer MakeCumulus(ParallelFor &workers, const Pattern &pattern, glm::vec2 shift)
 {
-    const glm::vec2 at = pattern.field_shift;
+    const glm::vec2 at = pattern.field_shift - shift;
     const Cumulus clouds{
         ShapeVolume(workers),
         ErosionVolume(workers),
         pattern,
+        shift,
         Plane::Make(workers,
                     [&](glm::vec2 p) {
                         return glm::mix(0.55f, 1.15f, 0.5f + 0.5f * Octaves(p + at, 24000.0f, 2, Plane::kCell));
@@ -808,7 +844,7 @@ Layer MakeCumulus(ParallelFor &workers, const Pattern &pattern)
     return out;
 }
 
-Layer MakeDeck(ParallelFor &workers)
+Layer MakeDeck(ParallelFor &workers, glm::vec2 shift)
 {
     const int size = kRainCloudSize;
     Field field;
@@ -824,7 +860,7 @@ Layer MakeDeck(ParallelFor &workers)
             const glm::vec3 up = glm::normalize(glm::vec3(v.x, std::max(v.y, 0.01f), v.z));
             const float angle = 2.0f / float(size) / std::sqrt(glm::dot(raw, raw));
             const float footprint = kCloudBase * angle / (up.y * up.y);
-            field.v[row * size_t(size) + size_t(x)] = RainDensity(OnLayer(up, kCloudBase), footprint);
+            field.v[row * size_t(size) + size_t(x)] = RainDensity(OnLayer(up, kCloudBase) - shift, footprint);
         }
     });
     return Whole(ForTexels(size, workers, [&](glm::vec3 raw) { return MarchDeck(field, raw, size); }), size);
@@ -840,24 +876,23 @@ CoverCut::Remap CoverCut::ForCover(float cover) const
     return {t - 0.5f * edge, 1.0f / edge};
 }
 
-GeneratedClouds GenerateClouds(bool base, uint32_t seed)
+GeneratedClouds GenerateClouds(bool base, uint32_t seed, const std::array<glm::vec2, 3> &shift, unsigned threads)
 {
-    // It runs while a place loads, behind its loading picture: every core takes part (fx::CpuAdmission's rule there).
-    ParallelFor workers(std::max(std::thread::hardware_concurrency(), 1u) - 1);
+    ParallelFor workers(threads);
     GeneratedClouds out;
     if (base)
     {
         const Pattern pattern(seed);
         {
-            const Layer cumulus = MakeCumulus(workers, pattern);
+            const Layer cumulus = MakeCumulus(workers, pattern, shift[1]);
             out.base_cut = {CoverThresholds(cumulus.texels, kBaseEdge), kBaseEdge};
             out.base = Pack(cumulus, kCumulusPositive, kCumulusNegative, out.base_cut.ForCover(0.5f));
         }
-        const Layer upper = MakeUpper(workers, pattern);
+        const Layer upper = MakeUpper(workers, pattern, shift[0]);
         out.upper_cut = {CoverThresholds(upper.texels, kUpperEdge), kUpperEdge};
         out.upper = Pack(upper, kCumulusPositive, kCumulusNegative, out.upper_cut.ForCover(0.5f));
     }
-    out.rain = Pack(MakeDeck(workers), kRainPositive, kRainNegative, {0.0f, 1.0f});
+    out.rain = Pack(MakeDeck(workers, shift[2]), kRainPositive, kRainNegative, {0.0f, 1.0f});
     return out;
 }
 

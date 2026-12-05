@@ -17,6 +17,13 @@ SAMPLERCUBE(s_fxCloudUpperA, 5);
 SAMPLERCUBE(s_fxCloudUpperB, 6);
 SAMPLERCUBE(s_fxCloudRainA, 7);
 SAMPLERCUBE(s_fxCloudRainB, 8);
+// The generated layers' cubes before they were made anew for their drift (fx::Sky::FollowDrift), faded out from.
+SAMPLERCUBE(s_fxCloudOldBaseA, 9);
+SAMPLERCUBE(s_fxCloudOldBaseB, 10);
+SAMPLERCUBE(s_fxCloudOldUpperA, 11);
+SAMPLERCUBE(s_fxCloudOldUpperB, 12);
+SAMPLERCUBE(s_fxCloudOldRainA, 13);
+SAMPLERCUBE(s_fxCloudOldRainB, 14);
 
 // [0] xyz towards the sun, w the sky's daylight (1 day .. 0 night)
 // [1] xyz towards the moon, w the scene's exposure
@@ -48,7 +55,10 @@ SAMPLERCUBE(s_fxCloudRainB, 8);
 // [31] rgb the sky's mean light times the fog's tint of it, added to its colour (fx::SkyState::mean)
 // [32] rgb the clear sky's light on a generated layer's cloud (fx::SkyState::cloud_light; 0 for a game's layers), w the
 //      generated base layer's face size
-uniform vec4 u_fxSky[33];
+// [33] xy the generated upper layer's drift since its cubes were made over the height it moves at
+//      (fx::kDriftHeight), zw the base layer's; [34] xy the rain layer's, z the new cubes' share while they fade in
+// [35], [36] xy the same for the cubes they fade in from (all 0 for a game's own layers)
+uniform vec4 u_fxSky[37];
 
 // ---- the clear air (fx::SkyAtmosphere) ----
 // Single scattering in a planet's air (Nishita et al., "Display of the Earth taking into account atmospheric
@@ -413,6 +423,16 @@ vec3 fxTurnLayer(vec3 d, vec2 turn)
     return vec3(turn.x * d.x - turn.y * d.z, d.y, turn.y * d.x + turn.x * d.z);
 }
 
+// A layer's direction `d` (turned) moved by its drift `shift` over its plane (the drift over the layer's height): the
+// point the layer's plane meets along `d` moved back by the drift; nearer the horizon the same drift is a smaller turn.
+vec3 fxDrift(vec3 d, vec2 shift)
+{
+    // A game's own layers do not drift: their direction as it is.
+    if (shift.x == 0.0 && shift.y == 0.0)
+        return d;
+    return normalize(d - vec3(shift.x, 0.0, shift.y) * max(d.y, 0.0));
+}
+
 // The rain clouds' reveal: three octaves of value noise over the direction, past a threshold that falls as their
 // cover grows.
 float fxValueNoise(vec3 p)
@@ -492,13 +512,22 @@ vec3 fxClouds(vec3 behind, vec3 sky, vec3 dir)
 {
     vec4 rain = vec4_splat(0.0);
     vec4 rainLayer = u_fxSky[22];
+    // The share of the generated layers' new cubes while they fade in over the old ones (1: the new alone).
+    float fade = u_fxSky[34].z;
     float cover = clamp(u_fxSky[11].w, 0.0, 1.0);
     if (cover > 0.0 && rainLayer.z > 0.0)
     {
-        vec3 local = fxTurnLayer(dir, rainLayer.xy);
+        vec3 turned = fxTurnLayer(dir, rainLayer.xy);
+        vec3 local = fxDrift(turned, u_fxSky[34].xy);
+        vec4 a = textureCubeLod(s_fxCloudRainA, local, 0.0), b = textureCubeLod(s_fxCloudRainB, local, 0.0);
+        if (fade < 1.0)
+        {
+            vec3 old = fxDrift(turned, u_fxSky[36].xy);
+            a = mix(textureCubeLod(s_fxCloudOldRainA, old, 0.0), a, fade);
+            b = mix(textureCubeLod(s_fxCloudOldRainB, old, 0.0), b, fade);
+        }
         float reveal = u_fxSky[10].z > 0.0 ? cover : fxRainReveal(local, cover);
-        rain = fxShadeLayer(textureCubeLod(s_fxCloudRainA, local, 0.0), textureCubeLod(s_fxCloudRainB, local, 0.0),
-                            rainLayer, u_fxSky[11].z, u_fxSky[12].z, 0.0, 0.0, local, dir, sky) * reveal;
+        rain = fxShadeLayer(a, b, rainLayer, u_fxSky[11].z, u_fxSky[12].z, 0.0, 0.0, local, dir, sky) * reveal;
         if (rain.a >= 1.0)
             return rain.rgb;
     }
@@ -507,19 +536,35 @@ vec3 fxClouds(vec3 behind, vec3 sky, vec3 dir)
     if (shown > 0.0)
     {
         vec4 baseLayer = u_fxSky[21];
-        vec3 local = fxTurnLayer(dir, baseLayer.xy);
+        vec3 turned = fxTurnLayer(dir, baseLayer.xy);
+        vec3 local = fxDrift(turned, u_fxSky[33].zw);
         vec4 under = vec4_splat(0.0);
         if (baseLayer.z > 0.0)
-            under = fxShadeLayer(textureCubeLod(s_fxCloudBaseA, local, 0.0),
-                                 textureCubeLod(s_fxCloudBaseB, local, 0.0), baseLayer, u_fxSky[11].y,
-                                 u_fxSky[12].y, u_fxSky[12].w, u_fxSky[32].w, local, dir, sky);
+        {
+            vec4 a = textureCubeLod(s_fxCloudBaseA, local, 0.0), b = textureCubeLod(s_fxCloudBaseB, local, 0.0);
+            if (fade < 1.0)
+            {
+                vec3 old = fxDrift(turned, u_fxSky[35].zw);
+                a = mix(textureCubeLod(s_fxCloudOldBaseA, old, 0.0), a, fade);
+                b = mix(textureCubeLod(s_fxCloudOldBaseB, old, 0.0), b, fade);
+            }
+            under = fxShadeLayer(a, b, baseLayer, u_fxSky[11].y, u_fxSky[12].y, u_fxSky[12].w, u_fxSky[32].w, local,
+                                 dir, sky);
+        }
         vec4 upperLayer = u_fxSky[20];
         if (under.a < 1.0 && upperLayer.z > 0.0)
         {
-            local = fxTurnLayer(dir, upperLayer.xy);
-            composed = fxInFront(fxShadeLayer(textureCubeLod(s_fxCloudUpperA, local, 0.0),
-                                            textureCubeLod(s_fxCloudUpperB, local, 0.0), upperLayer, u_fxSky[11].x,
-                                            u_fxSky[12].x, u_fxSky[12].w, u_fxSky[10].w, local, dir, sky),
+            turned = fxTurnLayer(dir, upperLayer.xy);
+            local = fxDrift(turned, u_fxSky[33].xy);
+            vec4 a = textureCubeLod(s_fxCloudUpperA, local, 0.0), b = textureCubeLod(s_fxCloudUpperB, local, 0.0);
+            if (fade < 1.0)
+            {
+                vec3 old = fxDrift(turned, u_fxSky[35].xy);
+                a = mix(textureCubeLod(s_fxCloudOldUpperA, old, 0.0), a, fade);
+                b = mix(textureCubeLod(s_fxCloudOldUpperB, old, 0.0), b, fade);
+            }
+            composed = fxInFront(fxShadeLayer(a, b, upperLayer, u_fxSky[11].x, u_fxSky[12].x, u_fxSky[12].w,
+                                            u_fxSky[10].w, local, dir, sky),
                                composed);
         }
         composed = mix(behind, fxInFront(under, composed), shown);

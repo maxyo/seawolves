@@ -17,6 +17,9 @@
   удалена. Высоту волн по-прежнему задаёт погода игры (штиль остаётся штилем, шторм штормом, с барашками и пеной), рябь
   ветра видна и в штиль, и в гавани, у причалов вода отражает берег, вода темнеет вместе с небом в шторм, а в
   сумерках отражает небо, за кораблём виден след.
+- «Каждому своё»: облака плывут по ветру, верхний слой — своим курсом и быстрее; верхний слой — разорванные округлые
+  облачка вместо длинных изогнутых полос; в шторм и дождь небо и облака темнеют вместе с погодой; дорожка на воде
+  только от солнца или луны над горизонтом, лунная слабее солнечной.
 - Caribbean Legend: в помещениях запечённый свет комнаты больше не просачивается сквозь стены: точка берёт свет только
   тех запечённых точек, которые стоят перед ней и видят её, как в самой игре (стены церкви днём чуть темнее и теплее).
 - Caribbean Legend: на парусах видны швы, рифовые полосы и плетение ткани (рельеф паруса из библиотеки текстур игры);
@@ -77,6 +80,9 @@
   the old water is removed. The game's weather still sets the waves' height (a calm stays calm, a storm a storm, with
   whitecaps and foam), the wind's ripples show in a calm and in harbours, water by the piers reflects the shore, the
   water darkens with the sky in a storm and reflects the sky at dusk, and ships leave a wake.
+- To Each His Own: clouds drift with the wind, the upper layer on its own heading and faster; the upper layer is broken
+  rounded cloudlets instead of long curved streaks; in storms and rain the sky and clouds darken with the weather; the
+  road on the water comes only from a sun or moon above the horizon, the moon's weaker than the sun's.
 - Caribbean Legend: indoors the room's baked light no longer leaks through walls: a surface takes the light only of
   the baked probes that stand in front of it and see it, as the game does (church walls by day a little darker and warmer).
 - Caribbean Legend: sails show their seams, reef bands and weave (the sail relief of the game's texture library);
