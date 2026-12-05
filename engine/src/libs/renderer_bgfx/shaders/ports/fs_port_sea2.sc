@@ -98,7 +98,28 @@ vec4 seaFogged(vec4 color, float toSun, float exponent, float dist, float land)
     }
     return color;
 }
-#define seaFinish(color, land) ffFinishWith(seaFogged(color, seaToSun(v_texcoord1.xyz), v_foam.x, v_fog.x, land), u_ffFs[1].w > 4.5 ? vec4(v_fog.xy, seaToSun(v_texcoord1.xyz), v_fog.w) : vec4(1.0, v_fog.yzw), v_texcoord0.xy, vec3_splat(0.0))
+// The water's fog over its own light `color` (encoded): the sea's own (mode 4: the exponent of its factor) or the
+// scene's height fog (mode 5). `fog`: v_fog with the cosine of the view's azimuth to the sun's in z.
+vec3 seaFog(vec3 color, float land, vec4 fog, float exponent)
+{
+    if (u_ffFs[1].w > 4.5)
+        return ffFogged(color, fog);
+    return seaFogged(vec4(color, 1.0), fog.z, exponent, fog.x, land).rgb;
+}
+// The picture of the water: its own light `water` (encoded) under the fog, and the reflected scene (`scene`: rgb its
+// light, linear times the exposure, a its share of the water's colour) added after it. The reflection's passes drew
+// the scene with its fog from the camera mirrored in the still water, along the whole path of its light (the scene,
+// the water, the eye): it is hazed once, and the fog's own light over the water is that of the rest of its colour.
+// Then the fixed-function finish without a fog (mode 5 at no distance, the factor 1 of mode 4; the other modes as
+// the game set them). `raw`: v_fog.
+vec4 seaFinishAt(vec4 water, float land, vec4 scene, vec4 fog, float exponent, vec4 raw, vec2 uv0, vec2 fragCoord)
+{
+    vec3 fogged = seaFog(water.rgb, land, fog, exponent) - scene.a * seaFog(vec3_splat(0.0), land, fog, exponent);
+    vec3 color = fxEncode(fxCompressHdr(fxExpandLdr(fxDecode(max(fogged, vec3_splat(0.0)))) + scene.rgb));
+    return ffFinishAt(vec4(color, water.a), vec4(u_ffFs[1].w > 4.5 ? 0.0 : 1.0, raw.yzw), uv0, vec3_splat(0.0),
+                      fragCoord);
+}
+#define seaFinish(water, land, scene) seaFinishAt(water, land, scene, vec4(v_fog.xy, seaToSun(v_texcoord1.xyz), v_fog.w), v_foam.x, v_fog, v_texcoord0.xy, gl_FragCoord.xy)
 
 // The main cascade's mean slope read at its two coordinates (sea_surface.sh seaMainCascade): the second's along the
 // first's axes (rotated and scaled 0.83), both weighted and carried through the warp's derivatives.
@@ -296,7 +317,7 @@ vec4 seaCubeJudged(vec3 dir, vec3 delta, vec3 toward)
 // The reflection with the cube's depth (seaCubeJudged): the waves bend the ray of the still reflection (`stillRay` ->
 // `dir`) only by how far behind the water what it shows stands, a bent ray that meets a surface in front of the water
 // keeps the still one's, the sky comes from whichever ray met it; sky and objects each at the hour's strength.
-vec3 seaLookDepthReflection(vec3 dir, vec3 stillRay, vec3 delta, float blur)
+vec3 seaLookDepthReflection(vec3 dir, vec3 stillRay, vec3 delta, float blur, out vec4 scene)
 {
     vec3 toward = normalize(delta);
     vec4 straight = seaCubeJudged(toward, delta, toward);
@@ -309,19 +330,22 @@ vec3 seaLookDepthReflection(vec3 dir, vec3 stillRay, vec3 delta, float blur)
     vec3 seen = seaLookSky(ray, blur);
     vec3 still = seaLookSky(toward, 0.0);
     vec3 sky = mix(seen, still, (1.0 - bent.w) * straight.w);
-    return sky * (1.0 - clamp(bentObject + straightObject, 0.0, 1.0)) * max(u_psc[10].z, 0.0) +
-           (seen * bentObject + still * straightObject) * max(u_psc[15].y, 0.0);
+    float objects = clamp(bentObject + straightObject, 0.0, 1.0);
+    scene = vec4((seen * bentObject + still * straightObject) * max(u_psc[15].y, 0.0), objects);
+    return sky * (1.0 - objects) * max(u_psc[10].z, 0.0) + scene.rgb;
 }
 
 // The reflection along `dir` (`stillRay` the ray a still surface reflects; `delta` the water from the cube's capture
 // point, the camera mirrored in the still water), never below the horizon. Its peak is eased under the hour's limit:
-// above a knee at half the limit it follows knee (2 - knee / peak), which meets the limit as the peak grows.
-vec3 seaLookReflection(vec3 dir, vec3 stillRay, vec3 delta)
+// above a knee at half the limit it follows knee (2 - knee / peak), which meets the limit as the peak grows. `scene`:
+// the objects' part of it (seaLookDepthReflection; none without the cube's depth, which alone tells them from the sky).
+vec3 seaLookReflection(vec3 dir, vec3 stillRay, vec3 delta, out vec4 scene)
 {
     float blur = 0.06 * (1.0 - clamp(u_psc[10].x, 0.0, 1.0));
     vec3 light;
+    scene = vec4_splat(0.0);
     if (u_seaFx[6].z > 0.5)
-        light = seaLookDepthReflection(dir, stillRay, delta, blur);
+        light = seaLookDepthReflection(dir, stillRay, delta, blur, scene);
     else
         light = seaLookSky(vec3(dir.x, max(dir.y, 0.0), dir.z), blur) * max(u_psc[10].z, 0.0);
     float knee = 0.5 * max(u_psc[11].z, 0.0) * u_seaFx[0].x;
@@ -330,6 +354,7 @@ vec3 seaLookReflection(vec3 dir, vec3 stillRay, vec3 delta)
     {
         float t = knee / peak;
         light *= t * (2.0 - t);
+        scene.rgb *= t * (2.0 - t);
     }
     return light;
 }
@@ -538,10 +563,11 @@ float seaShoreFoamLight(vec3 n, vec3 position, float height)
 // not the sub-pixel slopes' variance, which spread the sun into white patches over a fresh breeze), the whitecaps;
 // beyond the near sea a flat sea's reflection takes over. Returns the linear colour times the exposure; `floorDepth`
 // the water's over the sea floor (seaFloorColour); `behind` the weight of the scene behind, `body` the water's own
-// colour.
+// colour, `scene` the reflected objects in it (rgb their light as the colour holds it, a their share of it).
 vec3 seaLook(vec3 n, vec3 e, vec3 delta, float variance, float gap, float range, vec2 floorDepth, float foam,
-             float foamRoughness, float shore, vec3 breaker, out float behind, out vec3 body)
+             float foamRoughness, float shore, vec3 breaker, out float behind, out vec3 body, out vec4 scene)
 {
+    scene = vec4_splat(0.0);
     float exposure = u_seaFx[0].x;
     // The water behind the surface (view depth); none captured: deep. The body's colour goes from the shallow colour
     // to the deep one by the sea floor's depth (a map of the place's seabed models, not the scene's depth, which also
@@ -572,7 +598,8 @@ vec3 seaLook(vec3 n, vec3 e, vec3 delta, float variance, float gap, float range,
         float weight = seaLookReflectionWeight(dot(rn, e), clamp(u_psc[11].x, 0.0, 1.0) * material,
                                                clamp(u_psc[11].y, 0.0, 1.0) * material);
         weight = clamp(weight * intensity * mix(1.0, 0.35, far), 0.0, 1.0);
-        color = mix(color, seaLookReflection(reflect(-e, rn), vec3(-e.x, e.y, -e.z), delta), weight);
+        color = mix(color, seaLookReflection(reflect(-e, rn), vec3(-e.x, e.y, -e.z), delta, scene), weight);
+        scene *= weight;
         behind *= 1.0 - weight;
     }
     if (u_seaFx[0].z > 0.5)
@@ -583,6 +610,7 @@ vec3 seaLook(vec3 n, vec3 e, vec3 delta, float variance, float gap, float range,
     // The surf's foam over both (its colour unlit by the material: the breakers').
     color = mix(color, breaker * exposure, shore);
     behind *= 1.0 - shore;
+    scene *= (1.0 - foam) * (1.0 - shore);
 
     float horizon = clamp(u_psc[11].w, 0.0, 1.0) * smoothstep(u_psc[13].w, max(u_psc[12].w, u_psc[13].w + 1.0), range);
     if (horizon > 0.0)
@@ -590,16 +618,19 @@ vec3 seaLook(vec3 n, vec3 e, vec3 delta, float variance, float gap, float range,
         float calm = 1.0 - clamp(SEA_WATER_ROUGHNESS, 0.04, 1.0);
         vec3 flatColor = body * calm * max(u_psc[8].w, 0.0);
         float flatBehind = submerged ? sceneWeight : sceneWeight * calm * max(u_psc[8].w, 0.0);
+        vec4 flatScene = vec4_splat(0.0);
         if (intensity > 0.0)
         {
             vec3 dir = vec3(-e.x, abs(e.y), -e.z);
             float weight = clamp(seaLookReflectionWeight(abs(e.y), clamp(u_psc[11].x, 0.0, 1.0),
                                                          clamp(u_psc[11].y, 0.0, 1.0)) * calm * intensity, 0.0, 1.0);
-            flatColor = mix(flatColor, seaLookReflection(dir, dir, delta), weight);
+            flatColor = mix(flatColor, seaLookReflection(dir, dir, delta, flatScene), weight);
+            flatScene *= weight;
             flatBehind *= 1.0 - weight;
         }
         color = mix(color, flatColor, horizon);
         behind = mix(behind, flatBehind, horizon);
+        scene = mix(scene, flatScene, horizon);
     }
     return color;
 }
@@ -643,6 +674,7 @@ void main()
                               dFdy(still) * u_psc[0].w, foamRoughness) * v_texcoord0.w;
     vec4 r0;
     vec3 water;
+    vec4 scene; // the reflected objects (seaLook), kept out of r0 until the fog is laid (seaFinish)
     {
         // The surf's foam outside the calm strips (v_texcoord0.w), lit by its relief; its cover roughens the water as
         // the whitecaps' does.
@@ -660,7 +692,7 @@ void main()
         // The water from the reflection cube's capture point (the camera mirrored in the still water).
         vec3 delta = vec3(-v_texcoord1.x, 2.0 * u_psc[9].z - v_texcoord1.y, -v_texcoord1.z);
         vec3 color = seaLook(n, e, delta, 0.5 * (dot(dn, dn) + dot(dm, dm)), gap, length(v_texcoord1.xz), v_texcoord4.xy,
-                             foam, foamRoughness, shore, breaker, behind, body);
+                             foam, foamRoughness, shore, breaker, behind, body, scene);
         // The ship wake's crest foam outside the calm strips: through the lace pattern where the surf is drawn, the
         // whitecaps' elsewhere, at the hour's opacity, in the hour's fresh foam colour (unlit by the material).
         if (ship.z > 0.0 && u_seaWake[4].w > 0.0)
@@ -676,8 +708,9 @@ void main()
                           v_texcoord0.w;
             color = mix(color, u_seaWake[4].rgb * u_seaFx[0].x, crest);
             behind *= 1.0 - crest;
+            scene *= 1.0 - crest;
         }
-        r0 = vec4(fxEncode(fxCompressHdr(color)), behind);
+        r0 = vec4(fxEncode(fxCompressHdr(max(color - scene.rgb, vec3_splat(0.0)))), behind);
         water = fxEncode(fxCompressHdr(body * max(u_psc[8].w, 0.0)));
     }
     if (wake.x > 0.0)
@@ -701,6 +734,7 @@ void main()
         r0.rgb = mix(r0.rgb, min(mix(water * 1.6 + 0.25 * white, white, 0.25), white), aerated);
         r0.rgb = mix(r0.rgb, white * (0.8 + 0.2 * streak), lace);
         r0.a *= (1.0 - aerated) * (1.0 - lace);
+        scene *= (1.0 - aerated) * (1.0 - lace);
     }
 
     // What the still water reflects here: the scene's share by the cube's depth (without it, the scene: the haze is
@@ -712,7 +746,7 @@ void main()
         vec3 toward = normalize(delta);
         land = seaCubeJudged(toward, delta, toward).z;
     }
-    gl_FragColor = seaFinish(clamp(r0, 0.0, 1.0), land);
+    gl_FragColor = seaFinish(clamp(r0, 0.0, 1.0), land, scene);
     if (u_seaFx[6].x > 0.5)
     {
         // The water mixes the scene behind it in linear light, as the game's colours expect: the blend of the encoded
