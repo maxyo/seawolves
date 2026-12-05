@@ -166,8 +166,8 @@ void TexStore::create_gpu()
         gpu_compressed = true;
     }
     else if (raw_float(format) && !render_target)
-        // uploaded as they are (same channel order)
-        gpu_format = format == D3DFMT_A32B32G32R32F ? bgfx::TextureFormat::RGBA32F : bgfx::TextureFormat::RGBA16F;
+        // uploaded as they are (same channel order), in the format texture/core d3d_format names for them
+        gpu_format = static_cast<bgfx::TextureFormat::Enum>(texture::d3d_format(static_cast<uint32_t>(format)).format);
     else
     {
         gpu_format = bgfx::TextureFormat::RGBA8;

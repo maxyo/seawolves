@@ -4,11 +4,14 @@
 // converts with bimg) into an A8R8G8B8 and an R5G6B5 surface. The picture must be the texels as texture::decode_rgba8
 // reads them: the D3D bytes uploaded natively (or converted by bgfx where the GPU lacks the format), the X formats with
 // alpha 1. Then the texture is locked and rewritten (the shim's update path) and must show the new texels.
+// The float formats (the bone palettes, the sea's field and slopes) are made on the GPU in the format the table names
+// and their texels, values in 0..1, must read back as they are in the channels the format has.
 // --bc4-r8: only BC4, with texture_compression=etc2, where the shim decodes it to R8 as on GPUs without BC4.
 #include "device.hpp"
 #include "texture/core/formats.hpp"
 
 #include "check_backend.hpp"
+#include "half_float.hpp"
 #include "storm/render/texture_cache.hpp"
 
 #include <SDL2/SDL.h>
@@ -16,7 +19,9 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <cmath>
 #include <cstring>
+#include <span>
 #include <vector>
 
 using namespace storm;
@@ -167,6 +172,63 @@ bool compare(const char *name, D3DFORMAT format, uint32_t seed, const std::vecto
                 worst565 ? "differs" : "equal");
     return ok;
 }
+// The float formats: level 0 holds channel values k/255 (a different k per texel, channel and seed), the other levels
+// zeros. Returns the values the readback must show per texel in RGBA (only the format's channels are compared).
+struct FloatFormat
+{
+    D3DFORMAT format;
+    const char *name;
+    int channels;
+    bool full; // 32-bit floats, else 16-bit
+};
+
+std::vector<float> fill_float(shim::Texture2D *texture, const FloatFormat &f, uint32_t seed)
+{
+    std::vector<float> values(kSize * kSize * 4, 0.0f);
+    for (uint32_t level = 0; level < kLevels; ++level)
+    {
+        const uint32_t size = kSize >> level;
+        std::vector<uint8_t> bytes(texture::d3d_level_bytes(static_cast<uint32_t>(f.format), size, size), 0);
+        if (level == 0)
+            for (uint32_t i = 0; i < size * size; ++i)
+                for (int c = 0; c < f.channels; ++c)
+                {
+                    const float v = static_cast<float>((i * 29 + c * 71 + seed * 113) % 256) / 255.0f;
+                    values[i * 4 + c] = v;
+                    if (f.full)
+                        std::memcpy(&bytes[(i * f.channels + c) * 4], &v, 4);
+                    else
+                    {
+                        const uint16_t h = HalfFromFloat(v);
+                        std::memcpy(&bytes[(i * f.channels + c) * 2], &h, 2);
+                    }
+                }
+        D3DLOCKED_RECT locked;
+        check(texture->LockRect(level, &locked, nullptr, 0), "LockRect(float texture)");
+        std::memcpy(locked.pBits, bytes.data(), bytes.size());
+        texture->UnlockRect(level);
+    }
+    return values;
+}
+
+bool compare_float(const char *name, const FloatFormat &f, const shim::Texture2D *texture,
+                   const std::vector<float> &values, const std::vector<uint8_t> &bgra)
+{
+    const auto made = shim::store_of(const_cast<shim::Texture2D *>(texture))->gpu_format;
+    const auto named = static_cast<bgfx::TextureFormat::Enum>(texture::d3d_format(static_cast<uint32_t>(f.format)).format);
+    uint32_t worst = 0;
+    for (uint32_t i = 0; i < kSize * kSize; ++i)
+    {
+        const uint8_t got[4] = {bgra[i * 4 + 2], bgra[i * 4 + 1], bgra[i * 4 + 0], bgra[i * 4 + 3]};
+        for (int c = 0; c < f.channels; ++c)
+            worst = std::max<uint32_t>(
+                worst, std::abs(int(got[c]) - int(std::lround(values[i * 4 + c] * 255.0f))));
+    }
+    const bool ok = made == named && worst <= 1;
+    std::printf("%s %s: GPU format %s the table's, worst channel difference %u/255\n", ok ? "PASS" : "FAIL", name,
+                made == named ? "is" : "is NOT", worst);
+    return ok;
+}
 } // namespace
 
 int main(int argc, char **argv)
@@ -226,6 +288,25 @@ int main(int argc, char **argv)
                     harness.draw(texture, bgra, rgb565);
                     std::snprintf(name, sizeof(name), "%s updated", f.name);
                     ok &= compare(name, f.format, 2, bgra, rgb565);
+                }
+                texture->Release();
+            }
+            const FloatFormat floats[] = {{D3DFMT_G16R16F, "G16R16F", 2, false},
+                                          {D3DFMT_A16B16G16R16F, "A16B16G16R16F", 4, false},
+                                          {D3DFMT_A32B32G32R32F, "A32B32G32R32F", 4, true}};
+            for (const FloatFormat &f : bc4_r8 ? std::span<const FloatFormat>() : std::span<const FloatFormat>(floats))
+            {
+                shim::Texture2D *texture = nullptr;
+                check(device->CreateTexture(kSize, kSize, kLevels, 0, f.format, D3DPOOL_MANAGED, &texture, nullptr),
+                      "CreateTexture(float)");
+                for (uint32_t seed = 1; seed <= 2; ++seed) // made, then updated
+                {
+                    const std::vector<float> values = fill_float(texture, f, seed);
+                    std::vector<uint8_t> bgra, rgb565;
+                    harness.draw(texture, bgra, rgb565);
+                    char name[64];
+                    std::snprintf(name, sizeof(name), "%s %s", f.name, seed == 1 ? "created" : "updated");
+                    ok &= compare_float(name, f, texture, values, bgra);
                 }
                 texture->Release();
             }
