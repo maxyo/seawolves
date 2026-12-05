@@ -209,6 +209,7 @@ private:
     bool Root_flag;
     bool Initialized; // initialized flag (false at startup or after Reset())
     bool bEngineIniProcessed;
+    std::string engineIniName_; // the game's engine settings file, found on first use
     std::shared_ptr<storm::OSWindow> window_; // application handle
     char gstring[MAX_PATH]{}; // general purpose string
     bool State_loading;

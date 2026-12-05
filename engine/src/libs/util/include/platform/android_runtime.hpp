@@ -229,7 +229,7 @@ inline void prepareGameDirectory()
 {
     const auto paths = storagePaths();
 
-    if (!std::filesystem::is_regular_file(paths.game / "engine.ini"))
+    if (!storage::engineSettingsFile(paths.game))
         throw std::runtime_error("Place your legally obtained game files, including engine.ini, in " +
                                  paths.game.string());
     std::filesystem::current_path(paths.game);

@@ -697,7 +697,8 @@ DATA *callNativeExt(uint32_t index, NativeCall &call, DATA *&result)
     case FUNC_X_RUN_SCRIPT_TESTS:
         // A developer facility of Caribbean Legend, off unless engine.ini [script] RunTests says so, as in
         // its release: the game ships no tests.
-        if (const auto ini = fio->OpenIniFile(fs::ENGINE_INI_FILE_NAME); ini && ini->GetInt("script", "RunTests", 0))
+        if (const auto ini = fio->OpenIniFile(core_internal.EngineIniFileName());
+            ini && ini->GetInt("script", "RunTests", 0))
             spdlog::warn("RunScriptTests: the game's script tests (engine.ini [script] RunTests) are not run here");
         return nullptr;
     case FUNC_X_REINIT_SPEED_COLORS: {

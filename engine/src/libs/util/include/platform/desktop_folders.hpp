@@ -167,11 +167,14 @@ inline storage::Folders gameFolders(const BaseFolders &base, const fs::path &gam
 {
     if (!game.is_absolute())
         throw std::invalid_argument("The game folder must be absolute: " + game.string());
+    const auto settingsFile = storage::engineSettingsFile(game);
+    if (!settingsFile)
+        throw std::runtime_error(game.string() + " is not a game folder: it has no engine.ini or start.ini");
     const auto key = gameKey(game).key;
     storage::Folders folders{game,
                              base.data / kFolderName / key / "saves",
                              base.config / kFolderName / key,
-                             {"options", "engine.ini"},
+                             {"options", *settingsFile},
                              base.cache / kFolderName / buildIdentity(game),
                              {},
                              {}};

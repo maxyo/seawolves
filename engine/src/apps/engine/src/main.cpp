@@ -505,8 +505,6 @@ storm::storage::Folders DesktopFolders(const CommandLine &command, bool remember
                                  "remembered in " +
                                  settings.string());
     game = std::filesystem::canonical(game);
-    if (!std::filesystem::is_regular_file(storm::storage::child(game, fs::ENGINE_INI_FILE_NAME)))
-        throw std::runtime_error(game.string() + " is not a game folder: it has no engine.ini");
     auto folders = storm::desktop::gameFolders(base, game);
     // The layers the engine's build installed beside it; one without its manifest throws: the installation is
     // incomplete.
@@ -650,7 +648,7 @@ struct EngineIni
 EngineIni ReadEngineIni()
 {
     EngineIni settings;
-    auto ini = fio->OpenIniFile(fs::ENGINE_INI_FILE_NAME);
+    auto ini = fio->OpenIniFile(core.EngineIniFileName());
     if (!ini)
         return settings;
     settings.stall_seconds = ini->GetFloat(nullptr, "stall_watchdog_seconds", 5.0f);

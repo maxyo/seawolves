@@ -5,6 +5,7 @@
 #include "../istring.hpp"
 
 #include <algorithm>
+#include <array>
 #include <filesystem>
 #include <memory>
 #include <optional>
@@ -116,6 +117,19 @@ inline fs::path child(const fs::path &parent, const fs::path &name)
         throw fs::filesystem_error("Symlink in save path", result,
                                    std::make_error_code(std::errc::too_many_symbolic_link_levels));
     return result;
+}
+
+// The names of a game's engine settings file, in the order they are looked for: later engines of the series call it
+// start.ini.
+inline constexpr std::array<std::string_view, 2> kEngineSettingsFiles{"engine.ini", "start.ini"};
+
+// The lower-case name of the engine settings file in the root of `game`; none: `game` is not a game folder.
+inline std::optional<std::string> engineSettingsFile(const fs::path &game)
+{
+    for (const auto name : kEngineSettingsFiles)
+        if (fs::is_regular_file(child(game, fs::path(name))))
+            return std::string(name);
+    return std::nullopt;
 }
 
 inline fs::path contained(const fs::path &root, const fs::path &suffix)

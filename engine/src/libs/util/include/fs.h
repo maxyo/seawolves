@@ -61,5 +61,13 @@ inline path GetSaveDataPath()
     return storm::storage::folders().saves;
 }
 
-constexpr char ENGINE_INI_FILE_NAME[] = "engine.ini";
+// The running game's engine settings file (storm::storage::engineSettingsFile).
+inline std::string EngineSettingsFileName()
+{
+    const auto &game = storm::storage::folders().game;
+    auto name = storm::storage::engineSettingsFile(game);
+    if (!name)
+        throw std::runtime_error(game.string() + " has no engine settings file (engine.ini or start.ini)");
+    return *name;
+}
 } // namespace fs

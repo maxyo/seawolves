@@ -167,6 +167,19 @@ TEST_CASE("desktop_folders.game")
     game(cached);
     REQUIRE(failure([&] { gameFolders(folders, cached); }).find("overlap") != std::string::npos);
     REQUIRE(failure([&] { gameFolders(folders, "games/one"); }).find("absolute") != std::string::npos);
+
+    // A later engine of the series names its settings file start.ini; engine.ini wins when both are there.
+    game(root / "games/later");
+    fs::rename(root / "games/later/engine.ini", root / "games/later/START.INI");
+    REQUIRE(gameFolders(folders, root / "games/later").settingsFiles ==
+            std::vector<std::string>{"options", "start.ini"});
+    put(root / "games/later/engine.ini", "");
+    REQUIRE(gameFolders(folders, root / "games/later").settingsFiles ==
+            std::vector<std::string>{"options", "engine.ini"});
+    fs::remove(root / "games/later/engine.ini");
+    fs::remove(root / "games/later/START.INI");
+    REQUIRE(failure([&] { gameFolders(folders, root / "games/later"); }).find("not a game folder") !=
+            std::string::npos);
 }
 
 TEST_CASE("desktop_folders.settings")

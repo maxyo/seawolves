@@ -387,9 +387,9 @@ void CoreImpl::ProcessEngineIniFile()
 
     bEngineIniProcessed = true;
 
-    auto engine_ini = fio->OpenIniFile(fs::ENGINE_INI_FILE_NAME);
+    auto engine_ini = fio->OpenIniFile(EngineIniFileName());
     if (!engine_ini)
-        throw std::runtime_error("no 'engine.ini' file");
+        throw std::runtime_error(std::string("cannot open ") + EngineIniFileName());
 
     auto res = engine_ini->ReadString(nullptr, "program_directory", String, sizeof(String), "");
     if (res)
@@ -1260,7 +1260,9 @@ uint32_t CoreImpl::SetScriptFunction(IFUNCINFO *pFuncInfo)
 
 const char *CoreImpl::EngineIniFileName()
 {
-    return fs::ENGINE_INI_FILE_NAME;
+    if (engineIniName_.empty())
+        engineIniName_ = fs::EngineSettingsFileName();
+    return engineIniName_.c_str();
 }
 
 int CoreImpl::ScriptCallDepth(const char *func_name)
