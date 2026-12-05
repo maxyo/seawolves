@@ -15,7 +15,6 @@
 
 namespace storm::fx
 {
-class Sky;
 
 class PostChain
 {
@@ -69,12 +68,12 @@ class PostChain
         };
         std::optional<GameBloom> game_bloom;
         // The shafts of the sun or moon (Settings::sun_shafts, with the scene's depth and CaptureSky this frame): the
-        // light in view space (D3D's, +z ahead), the view -> world rotation, the scene's projection terms, the hour's
-        // settings and the sky whose cloud layers this frame was drawn with (README «Sun shafts»).
+        // light in view space (D3D's, +z ahead), the world's up, the scene's projection terms and the hour's
+        // settings (README «Sun shafts»).
         struct Shafts
         {
             std::array<float, 3> light{};
-            std::array<glm::vec3, 3> world{};           // the view -> world rotation's rows
+            std::array<float, 3> up{};                  // the world's up in view space (above it the sky)
             std::array<float, 2> uv{0.5f, 0.5f};        // the light on screen, as sun_uv
             float inv_proj_x = 1.0f, inv_proj_y = 1.0f; // 1 / projection[0][0], 1 / projection[1][1]
             float depth_a = 0.0f, depth_b = 0.0f;       // view depth = depth_a / (depth - depth_b)
@@ -82,7 +81,6 @@ class PostChain
             float intensity = 0.0f;                     // times the screen window and the light's height
             float length = 1.0f, falloff = 2.0f, near_fade = 20.0f;
             glm::vec3 color{1.0f};
-            const Sky *clouds = nullptr; // Sky::BindCloudCover: the clouds over the source; none, no shafts
         };
         std::optional<Shafts> shafts;
         // A cut (location loaded, interior entered, the camera jumped): the scene grade is applied in this
@@ -197,9 +195,9 @@ class PostChain
     uint32_t shaft_sky_submit_ = UINT32_MAX;          // submits_ when CaptureSky last wrote shaft_sky_: this Submit's
     bgfx::TextureHandle black_ = BGFX_INVALID_HANDLE; // the shafts of a frame without them
     bool shafts_drawn_ = false;                       // this frame's composite adds shafts_
-    bool reported_depth_ = false, reported_clouds_ = false, reported_sky_ = false;
+    bool reported_depth_ = false, reported_sky_ = false;
     bgfx::UniformHandle s_shafts_ = BGFX_INVALID_HANDLE, s_shaft_sky_ = BGFX_INVALID_HANDLE,
-                        u_shaft_light_ = BGFX_INVALID_HANDLE, u_shaft_world_ = BGFX_INVALID_HANDLE,
+                        u_shaft_light_ = BGFX_INVALID_HANDLE, u_shaft_up_ = BGFX_INVALID_HANDLE,
                         u_shaft_view_ = BGFX_INVALID_HANDLE, u_shaft_blur_ = BGFX_INVALID_HANDLE,
                         u_shaft_depth_ = BGFX_INVALID_HANDLE, u_shaft_color_ = BGFX_INVALID_HANDLE;
     bgfx::TextureHandle lut_ = BGFX_INVALID_HANDLE;

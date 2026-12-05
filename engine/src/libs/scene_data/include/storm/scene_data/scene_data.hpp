@@ -460,8 +460,7 @@ struct FarHaze
 // The shafts of the sun or the moon over the sky behind occluders (atmosphere.json light_shafts, a section of the
 // engine's own data, used by every game whose data does not give one): per period the sun's and the moon's strength,
 // how far toward the light the sky is smeared (a share of the way) and how fast the smear fades (falloff); the
-// source's angular radius (radians), the share of the sky's brightness at the light below which sky gives no source
-// (clouds), and the view depth over which the shafts fade in (metres).
+// source's angular radius (radians) and the view depth over which the shafts fade in (metres).
 struct LightShafts
 {
     bool enabled = false;

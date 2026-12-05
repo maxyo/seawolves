@@ -331,7 +331,6 @@ class Host
     Lighting lighting_;
     Temporal temporal_;
     fx::Sky sky_;
-    bool sky_drawn_ = false; // since the last post chain: its shafts read the clouds the sky was drawn with
     fx::SeaDepth sea_depth_;
     PlaceBake place_;
     const AoVolumes::Bound *ao_bound_ = nullptr;

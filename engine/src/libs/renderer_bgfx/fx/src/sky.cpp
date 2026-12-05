@@ -61,8 +61,6 @@ void Sky::Shutdown()
 {
     Destroy(u_aerial_);
     Destroy(u_sky_);
-    Destroy(u_cover_);
-    drawn_ = false;
     Destroy(s_sun_disc_);
     Destroy(s_moon_disc_);
     Destroy(blank_);
@@ -338,7 +336,6 @@ void Sky::EnsureResources()
     resources_ = true;
     u_aerial_ = bgfx::createUniform("u_fxAerial", bgfx::UniformType::Vec4, 3);
     u_sky_ = bgfx::createUniform("u_fxSky", bgfx::UniformType::Vec4, kSkyUniforms);
-    u_cover_ = bgfx::createUniform("u_fxCloudCover", bgfx::UniformType::Vec4, uint16_t(cover_.size()));
     s_sun_disc_ = bgfx::createUniform("s_fxSunDisc", bgfx::UniformType::Sampler);
     s_moon_disc_ = bgfx::createUniform("s_fxMoonDisc", bgfx::UniformType::Sampler);
     program_ = LoadProgram("vs_fx_sky", "fs_fx_sky");
@@ -458,47 +455,6 @@ void Sky::Draw(bgfx::ViewId view, const std::array<glm::vec3, 3> &corners, bool 
                          kClampLinear);
     SubmitScreenTriangle(view, program_, BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A | BGFX_STATE_DEPTH_TEST_LEQUAL,
                          flip_y, &corners);
-
-    // The same layers' opacity for the shafts (fs_fx_shaft_mask.sc u_fxCloudCover): a layer without cubes cut to
-    // nothing, the rain layer only under its cover, as fxClouds draws them.
-    const auto cut = [](const glm::vec4 &layer, float from, float scale) {
-        return glm::vec4(layer.x, layer.y, from, layer.z > 0.0f ? scale : 0.0f);
-    };
-    cover_ = {{cut(u[20], upper.from, upper.scale),
-               cut(u[21], base.from, base.scale),
-               cut(u[22], u[11].z, w.rain_clouds > 0.0f ? u[12].z : 0.0f),
-               {u[33].x, u[33].y, u[35].x, u[35].y},
-               {u[33].z, u[33].w, u[35].z, u[35].w},
-               {u[34].x, u[34].y, u[36].x, u[36].y},
-               {fade[0], fade[1], fade[2], w.cloud_look.y},
-               {w.rain_clouds, u[10].z, 0.0f, 0.0f}}};
-    // Each cube as bound to the sky's samplers above: s_cubes_ base A, upper A, rain A at 0, 2, 4.
-    const auto bound = [&](size_t i) {
-        const bool drawn = layers[i]->positive != bgfx::kInvalidHandle && layers[i]->negative != bgfx::kInvalidHandle;
-        return bgfx::TextureHandle{drawn ? layers[i]->positive : clouds.base.positive};
-    };
-    const auto bound_old = [&](size_t cube) {
-        return fade[kLayerOfCube[cube]] < 1.0f && bgfx::isValid(old_cubes_[cube])
-                   ? old_cubes_[cube]
-                   : bgfx::TextureHandle{clouds.base.positive};
-    };
-    cover_cubes_ = {bound(1), bound(0), bound(2), bound_old(2), bound_old(0), bound_old(4)};
-    drawn_ = true;
-}
-
-bool Sky::BindCloudCover() const
-{
-    if (!drawn_)
-        return false;
-    bgfx::setUniform(u_cover_, cover_.data(), uint16_t(cover_.size()));
-    // The upper, base and rain layers' A cubes (s_cubes_ 2, 0, 4), then the old ones' (s_old_cubes_ the same).
-    constexpr std::array<size_t, 3> kA = {2, 0, 4};
-    for (size_t i = 0; i < 3; ++i)
-    {
-        bgfx::setTexture(uint8_t(kShaftCloudStage + i), s_cubes_[kA[i]], cover_cubes_[i], kClampLinear);
-        bgfx::setTexture(uint8_t(kShaftCloudStage + 3 + i), s_old_cubes_[kA[i]], cover_cubes_[3 + i], kClampLinear);
-    }
-    return true;
 }
 
 void Sky::BindAerial(const std::array<float, 16> &view)
