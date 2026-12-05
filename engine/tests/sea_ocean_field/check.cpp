@@ -123,11 +123,14 @@ TEST_CASE("script waves set the long and short waves' heights and the still leve
     CHECK(harbour.mean_level / open.mean_level == Approx(2.0f / 31.0f));
     CHECK(MapScriptWaves({}).Hs() == 0.0f);
 
-    // The long waves on the largest cascade, the short ones on the next, the finest the wind's own; one cascade
-    // carries both.
+    // The long waves on the largest cascade; the next is the chop: the wind's own at least (a calm and a harbour under
+    // the cap keep their relief), raised to the short waves' height or to the settings' share of the long ones'; the
+    // finest the wind's own; one cascade carries both.
+    SeaInput shared = Script(100.0f, 3.0f);
+    shared.fft.script_chop_share = 0.1f;
     for (const auto &[count, size] : {std::pair{1, 64}, std::pair{2, 64}, std::pair{3, 64}, std::pair{3, 128}})
         for (const SeaInput &input : {Script(6.0f, 1.0f), Script(100.0f, 3.0f), Script(30.0f, 1.0f, 2.0f),
-                                      Script(30.0f, 1.0f, 200.0f, 5.0f)})
+                                      Script(30.0f, 1.0f, 200.0f, 5.0f), Script(6.0f, 30.0f, 200.0f, 5.0f), shared})
         {
             const auto layout = SeaLayout(input, count, size);
             const SeaSpectra sea = BuildSea(input, layout);
@@ -138,21 +141,24 @@ TEST_CASE("script waves set the long and short waves' heights and the still leve
             else
             {
                 CHECK(variance(0) == Approx(script.hs_long * script.hs_long / 16.0).epsilon(1e-4));
-                CHECK(variance(1) == Approx(script.hs_short * script.hs_short / 16.0).epsilon(1e-4));
-            }
-            if (count == 3)
-            {
                 SeaInput wind = input;
                 wind.fft.script_wave_heights = false;
-                CHECK(variance(2) == Approx(HeightVariance({BuildSea(wind, layout).spectra[2]})));
+                const double own = HeightVariance({BuildSea(wind, layout).spectra[1]});
+                const double chop = std::max(script.hs_short, input.fft.script_chop_share * script.hs_long);
+                CHECK(variance(1) == Approx(std::max(own, chop * chop / 16.0)).epsilon(1e-4));
+                if (count == 3)
+                    CHECK(variance(2) == Approx(HeightVariance({BuildSea(wind, layout).spectra[2]})));
             }
             CHECK(sea.mean_level == Approx(script.mean_level));
         }
 
-    // A group raised over the settings' own keeps their lean per height: it folds no more than the wind's own sea; a
-    // calmer group keeps the settings' lean.
+    // The swell raised over the settings' own keeps their lean per height: it folds no more than the wind's own sea;
+    // the chop keeps the settings' lean however high (its folds are the whitecaps), as does the finest cascade.
     const auto layout = SeaLayout(Wind(12.0f), 3, 64);
-    const SeaSpectra own = BuildSea(Wind(12.0f), layout), raised = BuildSea(Script(100.0f, 0.1f), layout);
+    SeaInput storm = Script(100.0f, 0.1f);
+    storm.fft.script_chop_share = 0.5f;
+    const SeaSpectra own = BuildSea(Wind(12.0f), layout), raised = BuildSea(storm, layout);
+    REQUIRE(HeightVariance({raised.spectra[1]}) > 4.0 * HeightVariance({own.spectra[1]}));
     const double gain = std::sqrt(HeightVariance({raised.spectra[0]}) / HeightVariance({own.spectra[0]}));
     REQUIRE(gain > 1.0);
     CHECK(raised.spectra[0].choppiness * gain == Approx(own.spectra[0].choppiness).epsilon(1e-4));
@@ -212,9 +218,10 @@ TEST_CASE("equal inputs make the same field")
     b.Update(1234.6);
     CHECK(std::memcmp(a.Samples(0).data(), b.Samples(0).data(), a.Samples(0).size() * sizeof(Displacement)) != 0);
 
-    Field calm = Make(Script(0.0f, 0.0f), 2, 64);
+    // No script waves: a single cascade (it carries the whole sea's height) stands still.
+    Field calm = Make(Script(0.0f, 0.0f), 1, 64);
     calm.Update(5.0);
-    CHECK(calm.Height(10.0f, 20.0f, 2) == 0.0f);
+    CHECK(calm.Height(10.0f, 20.0f, 1) == 0.0f);
 }
 
 TEST_CASE("the vertex texture holds exactly the samples the CPU reads")
@@ -234,7 +241,7 @@ TEST_CASE("the vertex texture holds exactly the samples the CPU reads")
     }
 }
 
-TEST_CASE("a slope level holds the mean slope and mean square slope of the samples it covers")
+TEST_CASE("a slope level holds the mean slope of the samples it covers")
 {
     // 4 x 4 samples: along x the slope alternates +1 / -1 column by column; along z it is 0.5 everywhere, with the
     // choppy displacement squeezing x by half in the first row (twice as steep) and past a fold in the second
@@ -244,27 +251,26 @@ TEST_CASE("a slope level holds the mean slope and mean square slope of the sampl
     for (int y = 0; y < n; y++)
         for (int x = 0; x < n; x++)
             slopes[y * n + x] = {(x % 2) ? -1.0f : 1.0f, 0.5f, y == 0 ? -0.5f : y == 1 ? -2.0f : 0.0f, 0.0f};
-    std::vector<uint64_t> moments;
+    std::vector<uint32_t> moments;
     PackSlopeMoments(slopes, n, moments);
     REQUIRE(SlopeLevels(n) == 3);
     REQUIRE(moments.size() == SlopeLevelOffset(n, 3));
     REQUIRE(moments.size() == 16 + 4 + 1);
     const auto texel = [&](int level, int x, int y) {
-        return glm::unpackHalf4x16(moments[SlopeLevelOffset(n, level) + y * (n >> level) + x]);
+        return glm::unpackHalf2x16(moments[SlopeLevelOffset(n, level) + y * (n >> level) + x]);
     };
     CHECK(texel(0, 0, 0).x == Approx(2.0f));
     CHECK(texel(0, 1, 1).x == Approx(-4.0f));
-    CHECK(texel(0, 1, 1).z == Approx(16.0f));
     CHECK(texel(0, 2, 3).y == Approx(0.5f));
-    CHECK(texel(0, 2, 3).w == Approx(0.25f));
-    // Level 1, texel (0, 0): rows 0 and 1, columns 0 and 1: slopes 2, -2, 4, -4.
-    CHECK(texel(1, 0, 0).x == Approx(0.0f).margin(1e-3));
-    CHECK(texel(1, 0, 0).z == Approx((4.0f + 4.0f + 16.0f + 16.0f) / 4.0f));
-    // The single top texel: the mean slope 0 along x, 0.5 along z; along z no variance hides.
-    const glm::vec4 top = texel(2, 0, 0);
+    // Level 1, texel (1, 0): rows 0 and 1, columns 2 and 3: slopes 2, -2, 4, -4 along x; 0.5 along z.
+    CHECK(texel(1, 1, 0).x == Approx(0.0f).margin(1e-3));
+    CHECK(texel(1, 1, 0).y == Approx(0.5f));
+    // Level 1, texel (0, 1): rows 2 and 3 (no squeeze): 1, -1, 1, -1.
+    CHECK(texel(1, 0, 1).x == Approx(0.0f).margin(1e-3));
+    // The single top texel: the mean slope 0 along x, 0.5 along z.
+    const glm::vec2 top = texel(2, 0, 0);
     CHECK(top.x == Approx(0.0f).margin(1e-3));
-    CHECK(top.z == Approx((4 * 4.0f + 4 * 16.0f + 8 * 1.0f) / 16.0f));
-    CHECK(top.w - top.y * top.y == Approx(0.0f).margin(1e-3));
+    CHECK(top.y == Approx(0.5f));
 }
 
 TEST_CASE("the transform runs only on buffers aligned for av_tx's vector code")

@@ -48,7 +48,7 @@ FormatInfo format_info(D3DFORMAT format)
 // The float formats, made and filled as the game's texels are, without the image paths of the 8-bit ones.
 bool raw_float(D3DFORMAT format)
 {
-    return format == D3DFMT_A32B32G32R32F || format == D3DFMT_A16B16G16R16F;
+    return format == D3DFMT_A32B32G32R32F || format == D3DFMT_A16B16G16R16F || format == D3DFMT_G16R16F;
 }
 
 uint32_t level_pitch(D3DFORMAT format, uint32_t width)

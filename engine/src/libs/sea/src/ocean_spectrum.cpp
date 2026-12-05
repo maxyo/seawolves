@@ -174,28 +174,34 @@ SeaSpectra BuildSea(const SeaInput &input, const std::vector<Cascade> &layout)
         out.spectra.push_back(FftSpectrum(input.fft, c, layout[c], input.wind_speed, input.wind_direction));
     if (!input.fft.script_wave_heights)
         return out; // the waves stand about the still level, as the wind lets them
-    // The script waves' heights over the wind's sea of the settings: the long waves' on the largest cascade, the short
-    // ones' on the next (a single cascade carries both); the finest keeps the wind's own ripples. Where a cascade's
-    // height grows, its lean shrinks by as much, so it folds no more than the settings' own sea at that wind; a calmer
-    // one keeps the settings' lean.
+    // The script waves' heights over the wind's sea of the settings. The long waves' (a swell) stand on the largest
+    // cascade at the scripts' height; where it grows, the cascade's lean shrinks by as much, so a swell is tall, not
+    // folded. The next cascade is the chop: never below the wind's own (a calm or a harbour under the scripts' cap
+    // keeps the wind's relief, as the old sea kept its bump maps), raised to the short waves' height or to the
+    // settings' share of the long waves' (a storm breaks into whitecaps), its lean kept: its folds make the whitecaps.
+    // The finest keeps the wind's own ripples. A single cascade carries the whole sea's height.
     const ScriptSea script = MapScriptWaves(input.script);
-    const auto scale = [&](size_t from, size_t to, double hs) {
-        const std::vector<CascadeSpectrum> group(out.spectra.begin() + from, out.spectra.begin() + to);
-        const double variance = HeightVariance(group);
-        const double factor = variance > 0.0 ? hs / std::sqrt(16.0 * variance) : 0.0;
-        for (size_t c = from; c < to; c++)
-        {
-            for (std::complex<float> &a : out.spectra[c].amplitude)
-                a *= static_cast<float>(factor);
+    const auto height = [&](size_t c) {
+        return std::sqrt(16.0 * HeightVariance({out.spectra[c]}));
+    };
+    const auto scale = [&](size_t c, double factor, bool lean) {
+        for (std::complex<float> &a : out.spectra[c].amplitude)
+            a *= static_cast<float>(factor);
+        if (lean)
             out.spectra[c].choppiness /= static_cast<float>(std::max(factor, 1.0));
-        }
+    };
+    const auto factor = [&](size_t c, double hs) {
+        const double own = height(c);
+        return own > 0.0 ? hs / own : 0.0;
     };
     if (out.spectra.size() == 1)
-        scale(0, 1, script.Hs());
+        scale(0, factor(0, script.Hs()), true);
     else
     {
-        scale(0, 1, script.hs_long);
-        scale(1, 2, script.hs_short);
+        scale(0, factor(0, script.hs_long), true);
+        const double chop = std::max(static_cast<double>(script.hs_short),
+                                     static_cast<double>(input.fft.script_chop_share) * script.hs_long);
+        scale(kFftMainCascade, std::max(factor(kFftMainCascade, chop), 1.0), false);
     }
     out.mean_level = script.mean_level;
     return out;

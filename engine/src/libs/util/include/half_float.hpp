@@ -42,6 +42,12 @@ inline float FloatFromHalf(uint16_t half)
     return std::bit_cast<float>(bits | (static_cast<uint32_t>(half & 0x8000u) << 16));
 }
 
+// Two values as one texel of an RG16F texture (x in the low bits).
+inline uint32_t PackHalves(float x, float y)
+{
+    return static_cast<uint32_t>(HalfFromFloat(x)) | static_cast<uint32_t>(HalfFromFloat(y)) << 16;
+}
+
 // Four values as one texel of an RGBA16F texture (x in the low bits).
 inline uint64_t PackHalves(float x, float y, float z, float w)
 {

@@ -39,9 +39,11 @@ that height with settings whose `script_wave_heights` is true (the engine's). `M
 height frames made of the two amplitudes: a significant height of 0.36 per unit (four times the frames' standard
 deviation of 0.090) and a still level raised 0.32 per unit of their sum, all scaled down alike when the sum is over the
 cap. The scripts pair the first wave with long wave lengths (a swell) and the second with short ones (the chop), so
-`BuildSea` scales the wind's largest cascade to the first's height and the next to the second's (a single cascade to
-both); the finest keeps the wind's own ripples, and the wind keeps the shape within each. Where a group grows, its lean shrinks by the same
-factor, so it folds no more than the settings' sea at that wind; a calmer one keeps the settings' lean. `WaveXZ`
+`BuildSea` scales the wind's largest cascade to the first's height (where it grows, its lean shrinks by the same factor,
+so a swell is tall, not folded). The next is the chop: never below the wind's own (a calm, and a harbour under the
+cap, keep the relief the old sea drew with its bump maps), raised to the second wave's height or to
+`script_chop_share` of the first's, its lean kept, so a storm's chop folds into whitecaps. A single cascade carries
+both; the finest keeps the wind's own ripples, and the wind keeps the shape within each. `WaveXZ`
 reads the same field and level, so what floats sits on what is drawn. Of the other Sea2 keys only `LodScale` and
 `GridStep` (the mesh) are read.
 
@@ -161,9 +163,9 @@ those pixels.
   rounds its samples to half floats, so `WaveXZ` reads exactly what is drawn (1.6 cm steps at 16-32 m, the storms'
   crests). RGBA16F is sampled by any shader stage in OpenGL ES 3.0 and Vulkan; a device where the vertex stage
   cannot fails the self-check below and the CPU displaces the sea.
-- The slopes for shading (LEAN mapping, Olano and Baker 2010): per cascade one RGBA16F texture of the displaced
-  surface's mean slopes along x and z and their mean squares, with every level of 2 x 2 averages made by the worker
-  (`PackSlopeMoments`), sampled with trilinear filtering (RGBA16F is filterable in OpenGL ES 3.0 and Vulkan). A
+- The slopes for shading: per cascade one RG16F texture of the displaced surface's mean slopes along x and z, with
+  every level of 2 x 2 averages made by the worker (`PackSlopeMoments`), sampled with trilinear filtering (RG16F is
+  filterable in OpenGL ES 3.0 and Vulkan). A
   pixel shader (`fs_port_sea2.sc`) adds the cascades' means for the normal, so detail finer than a pixel averages
   out instead of flickering.
 - Whitecaps, when the settings have them (`fft_sea_foam_*`, `ocean_foam`), made

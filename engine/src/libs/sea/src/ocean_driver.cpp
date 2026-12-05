@@ -50,7 +50,7 @@ void Driver::SetShore(std::shared_ptr<const Shore> shore)
 void Driver::Run(std::optional<SeaInput> build)
 {
     Field &next = *fields_[1 - current_];
-    std::vector<std::vector<uint64_t>> &moments = moments_[1 - current_];
+    std::vector<std::vector<uint32_t>> &moments = moments_[1 - current_];
     const double time = clock_;
     const std::optional<Whitecaps> caps =
         next.Layout().size() > kFftMainCascade ? keys_.fft.whitecaps : std::nullopt;

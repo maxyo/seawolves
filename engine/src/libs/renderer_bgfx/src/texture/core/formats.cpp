@@ -103,7 +103,9 @@ D3dFormat d3d_format(uint32_t d3d)
         return {bimg::TextureFormat::BGRA4, false};
     case 32: // A8B8G8R8: R first (the video frames)
         return {bimg::TextureFormat::RGBA8, false};
-    case 113: // A16B16G16R16F (the sea's slopes)
+    case 112: // G16R16F (the sea's mean slopes)
+        return {bimg::TextureFormat::RG16F, false};
+    case 113: // A16B16G16R16F (the sea's wave field samples)
         return {bimg::TextureFormat::RGBA16F, false};
     case 116: // A32B32G32R32F (the bone palettes, the sea's wave field)
         return {bimg::TextureFormat::RGBA32F, false};

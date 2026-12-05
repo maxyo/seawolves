@@ -40,28 +40,28 @@ size_t SlopeLevelOffset(int size, int level)
     return offset;
 }
 
-void PackSlopeMoments(const std::vector<Slope> &slopes, int size, std::vector<uint64_t> &out)
+void PackSlopeMoments(const std::vector<Slope> &slopes, int size, std::vector<uint32_t> &out)
 {
     const int levels = SlopeLevels(size);
-    std::vector<glm::vec4> level(slopes.size()), next;
+    std::vector<glm::vec2> level(slopes.size()), next;
     for (size_t i = 0; i < slopes.size(); i++)
     {
         const Slope &s = slopes[i];
         const float x = s.hx / std::max(1.0f + s.dxx, kMinStretch);
         const float z = s.hz / std::max(1.0f + s.dzz, kMinStretch);
-        level[i] = {x, z, x * x, z * z};
+        level[i] = {x, z};
     }
     out.resize(SlopeLevelOffset(size, levels));
     for (int l = 0; l < levels; l++)
     {
         const int n = size >> l;
-        uint64_t *packed = out.data() + SlopeLevelOffset(size, l);
+        uint32_t *packed = out.data() + SlopeLevelOffset(size, l);
         for (size_t i = 0; i < level.size(); i++)
-            packed[i] = storm::PackHalves(level[i].x, level[i].y, level[i].z, level[i].w);
+            packed[i] = storm::PackHalves(level[i].x, level[i].y);
         if (n == 1)
             break;
         const int half = n / 2;
-        next.assign(static_cast<size_t>(half) * half, glm::vec4(0.0f));
+        next.assign(static_cast<size_t>(half) * half, glm::vec2(0.0f));
         for (int y = 0; y < half; y++)
             for (int x = 0; x < half; x++)
             {

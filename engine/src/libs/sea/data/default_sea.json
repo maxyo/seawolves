@@ -1,13 +1,14 @@
 {
   "simulation": {
     "macro": {"size": 1024, "speed": 0.39, "intensity": 1.0, "spatialScale": 6.5, "choppiness": 1.2},
-    "main": {"size": 256, "speed": 0.62, "intensity": 1.0, "spatialScale": 2.6, "choppiness": 1.4},
+    "main": {"size": 256, "speed": 0.62, "intensity": 1.2, "spatialScale": 2.0, "choppiness": 1.4},
     "micro": {"size": 64, "speed": 1.0, "intensity": 0.6, "spatialScale": 1.0, "choppiness": 1.6},
     "mainWarpStrength": 8.0,
     "mainWarpWorldSize": 60.0
   },
   "fft_wind_speed": 18.0,
   "script_wave_heights": true,
+  "script_chop_share": 0.06,
   "water_follows_light": true,
 
   "fft_sea_foam_enabled": true,
@@ -102,7 +103,7 @@
 
   "appearance": {
     "dawn": {
-      "deep_color": [0.026, 0.07, 0.1], "shallow_color": [0.0, 0.45, 0.4], "water_brightness": 1.0,
+      "deep_color": [0.026, 0.07, 0.1], "shallow_color": [0.0, 0.45, 0.4], "water_brightness": 0.3,
       "reflection_intensity": 1.0, "reflection_clarity": 1.0, "reflection_distortion": 0.6,
       "reflection_sky_brightness": 1.0, "reflection_object_strength": 1.0, "reflection_fresnel_power": 5.0,
       "reflection_facing_strength": 0.02, "reflection_grazing_limit": 0.6, "reflection_brightness_limit": 1.0,
@@ -115,7 +116,7 @@
       "ship_foam_opacity": 0.7
     },
     "day": {
-      "deep_color": [0.012, 0.1, 0.15], "shallow_color": [0.0, 0.45, 0.4], "water_brightness": 1.2,
+      "deep_color": [0.012, 0.1, 0.15], "shallow_color": [0.0, 0.45, 0.4], "water_brightness": 0.3,
       "reflection_intensity": 1.0, "reflection_clarity": 1.0, "reflection_distortion": 0.6,
       "reflection_sky_brightness": 1.0, "reflection_object_strength": 1.0, "reflection_fresnel_power": 5.0,
       "reflection_facing_strength": 0.02, "reflection_grazing_limit": 0.6, "reflection_brightness_limit": 1.0,
@@ -128,10 +129,10 @@
       "ship_foam_opacity": 0.7
     },
     "sunset": {
-      "deep_color": [0.06, 0.11, 0.155], "shallow_color": [0.0, 0.3, 0.25], "water_brightness": 0.6,
+      "deep_color": [0.06, 0.11, 0.155], "shallow_color": [0.0, 0.3, 0.25], "water_brightness": 0.15,
       "reflection_intensity": 1.1, "reflection_clarity": 1.0, "reflection_distortion": 0.65,
-      "reflection_sky_brightness": 0.6, "reflection_object_strength": 1.0, "reflection_fresnel_power": 5.0,
-      "reflection_facing_strength": 0.02, "reflection_grazing_limit": 0.5, "reflection_brightness_limit": 1.0,
+      "reflection_sky_brightness": 1.0, "reflection_object_strength": 1.0, "reflection_fresnel_power": 5.0,
+      "reflection_facing_strength": 0.02, "reflection_grazing_limit": 0.8, "reflection_brightness_limit": 1.0,
       "sun_glare_intensity": 5.0, "sun_glare_sharpness": 1500.0, "sun_glare_brightness_limit": 48.0,
       "moon_glare_intensity": 4.0, "moon_glare_sharpness": 1500.0, "moon_glare_brightness_limit": 32.0,
       "foam_color": [1.0, 0.95, 0.9], "foam_brightness": 0.9, "foam_roughness": 0.3, "sea_foam_opacity": 0.6,
@@ -141,7 +142,7 @@
       "ship_foam_opacity": 0.45
     },
     "night": {
-      "deep_color": [0.007, 0.013, 0.021], "shallow_color": [0.0, 0.03, 0.03], "water_brightness": 0.45,
+      "deep_color": [0.007, 0.013, 0.021], "shallow_color": [0.0, 0.03, 0.03], "water_brightness": 0.12,
       "reflection_intensity": 1.3, "reflection_clarity": 1.5, "reflection_distortion": 0.7,
       "reflection_sky_brightness": 1.1, "reflection_object_strength": 1.0, "reflection_fresnel_power": 4.0,
       "reflection_facing_strength": 0.03, "reflection_grazing_limit": 0.3, "reflection_brightness_limit": 1.0,

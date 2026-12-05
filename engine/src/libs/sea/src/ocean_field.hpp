@@ -29,13 +29,12 @@ struct Slope
     float hx = 0.0f, hz = 0.0f, dxx = 0.0f, dzz = 0.0f;
 };
 
-// The pixel stage's slope texture of a cascade (LEAN mapping, Olano and Baker 2010): per texel the displaced surface's
-// slopes along x and z and their squares, as four half floats, followed by every level of 2 x 2 averages down to one
-// texel. A level so holds the mean slope and the mean square slope of the samples it covers; their difference is the
-// slope variance it hides, which the shading turns into roughness (Bruneton et al. 2010).
+// The pixel stage's slope texture of a cascade: per texel the displaced surface's slopes along x and z, as two half
+// floats (RG16F), followed by every level of 2 x 2 averages down to one texel. A level so holds the mean slope of the
+// samples it covers, which the shading takes for the normal.
 int SlopeLevels(int size);
 size_t SlopeLevelOffset(int size, int level); // in texels, into PackSlopeMoments' output
-void PackSlopeMoments(const std::vector<Slope> &slopes, int size, std::vector<uint64_t> &out);
+void PackSlopeMoments(const std::vector<Slope> &slopes, int size, std::vector<uint32_t> &out);
 
 // The surface at a point of the still water: its displacement and that displacement's derivatives per metre along
 // x and z, of the bilinear interpolation between samples (what the vertex shader computes from the same samples).

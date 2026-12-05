@@ -631,6 +631,9 @@ struct FftSeaSettings
     // still level stands raised as those waves' was, for a game whose scripts tune ships and places to them; false:
     // the waves stand as the weather's wind lets them, about the still level.
     bool script_wave_heights = false;
+    // With script_wave_heights: the chop's (main cascade's) significant height is at least this share of the long
+    // waves' (a storm's swell raises breaking chop and its whitecaps); 0: the chop follows the wind and Amp2 alone.
+    float script_chop_share = 0.0f;
     // The water's body is lit by the weather's sky light (its fill against a clear day's), for a game whose weather
     // darkens the sky without its exposure; false: the look's colours stand as they are.
     bool water_follows_light = false;

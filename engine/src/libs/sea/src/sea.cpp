@@ -155,7 +155,8 @@ bool SEA::Init()
                                           settings_.main_warp_strength,
                                           settings_.main_warp_world_size,
                                           std::nullopt,
-                                          settings_.script_wave_heights};
+                                          settings_.script_wave_heights,
+                                          settings_.script_chop_share};
     if (const auto &caps = settings_.whitecaps)
         keys_.fft.whitecaps = storm::sea::ocean::Whitecaps{caps->threshold, caps->softness,   caps->strength, caps->source,
                                                            caps->generation, caps->decay, caps->cutoff};
@@ -452,7 +453,7 @@ void SEA::UpdateShore()
 }
 
 // The field drawn this frame to its textures, as the worker packed them in half floats: the samples (the vertex
-// shader's) and each cascade's slope moments with their levels (the pixel shader's, filtered). Returns the bytes.
+// shader's) and each cascade's mean slopes with their levels (the pixel shader's, filtered). Returns the bytes.
 uint64_t SEA::UploadField()
 {
     uploadPending_ = false;
@@ -470,7 +471,7 @@ uint64_t SEA::UploadField()
             throw std::runtime_error("SEA: cannot create the wave field's texture");
         for (int c = 0; c < cascades; c++)
         {
-            slopeTextures_[c] = rs->TextureCreate(n, n, levels, 0, D3DFMT_A16B16G16R16F, D3DPOOL_MANAGED);
+            slopeTextures_[c] = rs->TextureCreate(n, n, levels, 0, D3DFMT_G16R16F, D3DPOOL_MANAGED);
             if (slopeTextures_[c] < 0)
                 throw std::runtime_error("SEA: cannot create the wave field's slope textures");
         }
@@ -489,19 +490,19 @@ uint64_t SEA::UploadField()
     uint64_t bytes = static_cast<uint64_t>(n) * n * cascades * sizeof(uint64_t);
     for (int c = 0; c < cascades; c++)
     {
-        const std::vector<uint64_t> &moments = driver_.SlopeMoments(c);
+        const std::vector<uint32_t> &moments = driver_.SlopeMoments(c);
         for (int level = 0; level < levels; level++)
         {
             const int side = n >> level;
             if (!rs->TextureLock(slopeTextures_[c], level, locked, D3DLOCK_DISCARD))
                 throw std::runtime_error("SEA: cannot fill the wave field's slopes");
-            const uint64_t *texels = moments.data() + storm::sea::ocean::SlopeLevelOffset(n, level);
+            const uint32_t *texels = moments.data() + storm::sea::ocean::SlopeLevelOffset(n, level);
             for (int y = 0; y < side; y++)
                 memcpy(static_cast<uint8_t *>(locked.pBits) + static_cast<size_t>(y) * locked.Pitch,
-                       texels + static_cast<size_t>(y) * side, static_cast<size_t>(side) * sizeof(uint64_t));
+                       texels + static_cast<size_t>(y) * side, static_cast<size_t>(side) * sizeof(uint32_t));
             rs->TextureUnlock(slopeTextures_[c], level);
         }
-        bytes += moments.size() * sizeof(uint64_t);
+        bytes += moments.size() * sizeof(uint32_t);
     }
     return bytes;
 }

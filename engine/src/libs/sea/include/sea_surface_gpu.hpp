@@ -15,7 +15,7 @@
 namespace sea_gpu
 {
 inline constexpr int32_t kMaxCascades = 3;
-// The pixel stages of the cascades' slope moments (one 2D texture each, mipmapped: ocean_field.hpp PackSlopeMoments).
+// The pixel stages of the cascades' mean slopes (one 2D RG16F texture each, mipmapped: ocean_field.hpp PackSlopeMoments).
 inline constexpr uint32_t kSlopeStage = 4;
 
 // Vertex constant registers of the surface (c4..c10: free in every sea vertex port).

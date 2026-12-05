@@ -40,7 +40,7 @@ class Driver
         return *fields_[current_];
     }
     // The current field's slope texture of `cascade` with all its levels (PackSlopeMoments), made by the worker.
-    const std::vector<uint64_t> &SlopeMoments(size_t cascade) const
+    const std::vector<uint32_t> &SlopeMoments(size_t cascade) const
     {
         return moments_[current_][cascade];
     }
@@ -70,7 +70,7 @@ class Driver
 
     Worker worker_;
     std::unique_ptr<Field> fields_[2];
-    std::vector<std::vector<uint64_t>> moments_[2];         // per field, per cascade
+    std::vector<std::vector<uint32_t>> moments_[2];         // per field, per cascade
     std::vector<std::unique_ptr<InverseFft2d>> transforms_; // per cascade: one per helper thread
     int current_ = 0;
     int cascades_ = 0, size_ = 0;
