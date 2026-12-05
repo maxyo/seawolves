@@ -16,6 +16,7 @@
 #include "shared/battle_interface/msg_control.h"
 #include "ship_base.h"
 #include "ships_list.h"
+#include "speed_colors.hpp"
 
 #define NAVBACKGROUND_SIZESCALE 1.3f
 
@@ -402,60 +403,26 @@ void BATTLE_NAVIGATOR::InitSpeedRing()
         if (i > 0 && i < half)
             m_speedByAngle[m_speedByAngle.size() - i] = m_speedByAngle[i];
     }
-    m_speedColors.clear();
-    m_speedColorsKnown = false;
+    if (storm::SpeedColor(0.f) == 0xFFFFFFFF && storm::SpeedColor(1.f) == 0xFFFFFFFF)
+        core.Trace("Navigator: the scripts have given no speed colours (ReInitSpeedColors); the speed ring is drawn white");
     m_idSpeedRingVBuf = rs->CreateVertexBuffer(BI_COLORONLY_VERTEX_FORMAT,
                                                kSpeedRingBands * 6 * static_cast<int32_t>(sizeof(BI_COLORONLY_VERTEX)),
                                                D3DUSAGE_WRITEONLY);
     m_bSpeedRing = m_idSpeedRingVBuf != -1;
 }
 
-uint32_t BATTLE_NAVIGATOR::SpeedColor(float speed, float light) const
+uint32_t BATTLE_NAVIGATOR::SpeedColor(float speed, float light)
 {
-    if (m_speedColors.size() < 2)
-        return 0xFFFFFFFF;
-    speed = std::clamp(speed, 0.f, 1.f);
-    size_t i = 1;
-    while (i + 1 < m_speedColors.size() && m_speedColors[i].first < speed)
-        i++;
-    const auto &[s0, c0] = m_speedColors[i - 1];
-    const auto &[s1, c1] = m_speedColors[i];
-    const float t = s1 > s0 ? std::clamp((speed - s0) / (s1 - s0), 0.f, 1.f) : 1.f;
-    // every channel, alpha too: the game's gradients differ in opacity alone (a low-intensity scheme)
-    uint32_t color = 0;
-    for (int shift = 0; shift < 32; shift += 8)
+    // alpha as the scripts give it: the game's gradients differ in opacity alone (a low-intensity scheme)
+    const uint32_t base = storm::SpeedColor(speed);
+    uint32_t color = base & 0xFF000000u;
+    for (int shift = 0; shift < 24; shift += 8)
     {
-        const float a = static_cast<float>((c0 >> shift) & 0xFF), b = static_cast<float>((c1 >> shift) & 0xFF);
-        float v = a + (b - a) * t;
-        if (shift < 24)
-            v = light >= 0 ? v + (255.f - v) * light : v * (1.f + light);
-        color |= static_cast<uint32_t>(std::lround(v)) << shift;
+        const float v = static_cast<float>((base >> shift) & 0xFF);
+        const float lit = light >= 0 ? v + (255.f - v) * light : v * (1.f + light);
+        color |= static_cast<uint32_t>(std::lround(lit)) << shift;
     }
     return color;
-}
-
-void BATTLE_NAVIGATOR::ReadSpeedColors()
-{
-    // the main character's ship is in the list once the sea runs, not yet when the navigator is made
-    auto *const psd = g_ShipList.GetMainCharacterShip();
-    if (psd == nullptr)
-        return;
-    // pchar.speed_colors: on the character, the parent of the ship's attributes the list keeps
-    ATTRIBUTES *character = psd->pAttr != nullptr ? psd->pAttr->GetParent() : nullptr;
-    std::vector<std::pair<float, uint32_t>> stops;
-    if (ATTRIBUTES *colors = character != nullptr ? character->GetAttributeClass("speed_colors") : nullptr)
-        for (uint32_t i = 0; i < colors->GetAttributesNum(); i++)
-        {
-            ATTRIBUTES *stop = colors->GetAttributeClass(i);
-            stops.emplace_back(stop->GetAttributeAsFloat("speed", 0.f), stop->GetAttributeAsDword("color", 0));
-        }
-    if (stops == m_speedColors && m_speedColorsKnown)
-        return;
-    if (stops.size() < 2)
-        core.Trace("Navigator: pchar.speed_colors has %d stops; the speed ring is drawn white",
-                   static_cast<int>(stops.size()));
-    m_speedColors = std::move(stops);
-    m_speedColorsKnown = true;
 }
 
 void BATTLE_NAVIGATOR::SpeedRingVertices(BI_COLORONLY_VERTEX *out, float cx, float cy, float inner, float outer,
@@ -491,7 +458,6 @@ void BATTLE_NAVIGATOR::UpdateSpeedRing()
 {
     if (!m_bSpeedRing)
         return;
-    ReadSpeedColors();
     auto *pv = static_cast<BI_COLORONLY_VERTEX *>(rs->LockVertexBuffer(m_idSpeedRingVBuf));
     if (pv == nullptr)
         return;

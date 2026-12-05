@@ -100,11 +100,11 @@ class BATTLE_NAVIGATOR
     void UpdateMiniMap();
     void UpdateFireRangeBuffer() const;
     // The ring of the speeds the ship makes at each course to the wind, when the scripts answer
-    // Event_GetShipSpeedByAngle: 72 steps of 5 degrees around the compass, coloured by pchar.speed_colors (read
-    // every frame: the scripts set it on loading a game and from the options, whenever that happens).
+    // Event_GetShipSpeedByAngle: 72 steps of 5 degrees around the compass, coloured by the gradient the scripts last
+    // gave ReInitSpeedColors (storm::SpeedColor; at the main menu, on loading a game and from the options, so a new
+    // game has it too).
     void InitSpeedRing();
     void UpdateSpeedRing();
-    void ReadSpeedColors();
     // The ring's bands round (cx, cy) between the two radii, turned to the wind against the heading, y scaled by
     // `aspect`: six vertices a band, kSpeedRingBands bands. The colour follows the speed between the 5 degree
     // samples, so a stop of the gradient lying between two samples is still drawn. `innerLight` and `outerLight`
@@ -112,11 +112,9 @@ class BATTLE_NAVIGATOR
     static constexpr int kSpeedRingBands = 72 * 4;
     void SpeedRingVertices(BI_COLORONLY_VERTEX *out, float cx, float cy, float inner, float outer, float aspect,
                            float innerLight = 0, float outerLight = 0) const;
-    uint32_t SpeedColor(float speed, float light = 0) const;
+    static uint32_t SpeedColor(float speed, float light = 0);
     std::array<float, 72> m_speedByAngle{};
-    std::vector<std::pair<float, uint32_t>> m_speedColors; // the gradient's stops: speed, colour
     float m_speedRingWidth{}; // navigatorWidth x speedRingScale
-    bool m_speedColorsKnown{}; // read once at least (the trace of a missing gradient comes once per change)
     bool m_bSpeedRing{};
     int32_t m_idSpeedRingVBuf{-1};
     void FillOneSideFireRange(BI_NOTEXTURE_VERTEX *pv, ATTRIBUTES *pShip, ATTRIBUTES *pChar, const char *pstr) const;
