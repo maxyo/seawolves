@@ -165,6 +165,10 @@ frame and something was drawn there (its alpha), fading into the cube over its m
 the ray out of the view, where the mirror holds nothing (the whole scene's mirror leaves the sky to the cube) and
 everywhere without a mirror. Through rough water the bent rays leave the mirror's frame more often and the cube takes
 those pixels.
+Where the cube's depth is captured, the shader judges by it whether a ray meets an object or the sky, whether that
+object stands behind the water and how far the waves may bend the ray to it (`seaLookDepthReflection`); each judgement
+is made at the four texel centres around the ray and blended bilinearly (`seaCubeJudged`), so it changes smoothly
+across the cube's texels rather than in steps of them.
 
 ## On the GPU
 

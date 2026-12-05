@@ -218,24 +218,77 @@ vec2 seaCubeKeep(vec4 surface, vec3 delta, vec3 toward)
                 clamp((behind - 2.0 * texel) / max(length(surface.xyz), 0.001), 0.0, 1.0));
 }
 
-// The reflection with the cube's depth: the waves bend the ray of the still reflection (`stillRay` -> `dir`) only by
-// how far behind the water what it shows stands, a bent ray that meets a surface in front of the water keeps the
-// still one's, the sky comes from whichever ray met it; sky and objects each at the hour's strength.
+// One texel of the cube's depth judged for the water at `delta` (seaCubeKeep): x kept (the sky 1), y how far the waves
+// bend the ray there (the sky 1), z kept as an object (the sky 0), w 1 for the sky.
+vec4 seaCubeTexel(vec3 dir, vec3 delta, vec3 toward)
+{
+    vec4 surface = seaCubeSurface(dir);
+    if (surface.w < 0.0)
+        return vec4(1.0, 1.0, 0.0, 1.0);
+    vec2 keep = seaCubeKeep(surface, delta, toward);
+    return vec4(keep, keep.x, 0.0);
+}
+
+// The cube's depth towards `dir` judged at the four texel centres around it (seaCubeTexel) and weighted bilinearly, as
+// a filtered read weighs them: the depth's texels hold no values that may be blended (sky or object, in front of the
+// water or behind it), so each is judged first and the judgements are blended. Taken from the nearest texel alone,
+// each judgement changed in whole texels of the cube (about 0.7 degrees, tens of pixels on a phone): the
+// reflections of hulls, masts and land stood in blocks that jumped as the camera turned.
+vec4 seaCubeJudged(vec3 dir, vec3 delta, vec3 toward)
+{
+    vec3 a = abs(dir);
+    vec3 major;
+    vec3 u;
+    vec3 v;
+    if (a.x >= a.y && a.x >= a.z)
+    {
+        major = vec3(sign(dir.x), 0.0, 0.0);
+        u = vec3(0.0, 1.0, 0.0);
+        v = vec3(0.0, 0.0, 1.0);
+    }
+    else if (a.y >= a.z)
+    {
+        major = vec3(0.0, sign(dir.y), 0.0);
+        u = vec3(1.0, 0.0, 0.0);
+        v = vec3(0.0, 0.0, 1.0);
+    }
+    else
+    {
+        major = vec3(0.0, 0.0, sign(dir.z));
+        u = vec3(1.0, 0.0, 0.0);
+        v = vec3(0.0, 1.0, 0.0);
+    }
+    // The texel grid of the face along its two other axes (any turn or flip of a face maps texel centres to texel
+    // centres); the centres just past an edge lie on the neighbouring face.
+    float size = float(textureSize(s_seaReflection, 0).x);
+    vec2 t = (vec2(dot(dir, u), dot(dir, v)) / max(a.x, max(a.y, a.z)) * 0.5 + 0.5) * size - 0.5;
+    vec2 i = floor(t);
+    vec2 f = t - i;
+    vec2 c0 = (i + 0.5) * (2.0 / size) - 1.0;
+    vec2 c1 = c0 + 2.0 / size;
+    vec4 low = mix(seaCubeTexel(major + u * c0.x + v * c0.y, delta, toward),
+                   seaCubeTexel(major + u * c1.x + v * c0.y, delta, toward), f.x);
+    vec4 high = mix(seaCubeTexel(major + u * c0.x + v * c1.y, delta, toward),
+                    seaCubeTexel(major + u * c1.x + v * c1.y, delta, toward), f.x);
+    return mix(low, high, f.y);
+}
+
+// The reflection with the cube's depth (seaCubeJudged): the waves bend the ray of the still reflection (`stillRay` ->
+// `dir`) only by how far behind the water what it shows stands, a bent ray that meets a surface in front of the water
+// keeps the still one's, the sky comes from whichever ray met it; sky and objects each at the hour's strength.
 vec3 seaLookDepthReflection(vec3 dir, vec3 stillRay, vec3 delta, float blur)
 {
     vec3 toward = normalize(delta);
-    vec4 straight = seaCubeSurface(toward);
-    vec2 straightKeep = seaCubeKeep(straight, delta, toward);
+    vec4 straight = seaCubeJudged(toward, delta, toward);
     vec3 bend = dir - stillRay;
-    vec3 ray = normalize(toward + (bend - toward * dot(bend, toward)) * straightKeep.y);
+    vec3 ray = normalize(toward + (bend - toward * dot(bend, toward)) * straight.y);
     ray.y = max(ray.y, 0.0);
-    vec4 bent = seaCubeSurface(ray);
-    float bentKeep = seaCubeKeep(bent, delta, toward).x;
-    float bentObject = bent.w >= 0.0 ? bentKeep : 0.0;
-    float straightObject = (straight.w >= 0.0 ? straightKeep.x : 0.0) * (1.0 - bentKeep);
+    vec4 bent = seaCubeJudged(ray, delta, toward);
+    float bentObject = bent.z;
+    float straightObject = straight.z * (1.0 - bent.x);
     vec3 seen = seaLookSky(ray, blur);
     vec3 still = seaLookSky(toward, 0.0);
-    vec3 sky = bent.w >= 0.0 && straight.w < 0.0 ? still : seen;
+    vec3 sky = mix(seen, still, (1.0 - bent.w) * straight.w);
     return sky * (1.0 - clamp(bentObject + straightObject, 0.0, 1.0)) * max(u_psc[10].z, 0.0) +
            (seen * bentObject + still * straightObject) * max(u_psc[15].y, 0.0);
 }

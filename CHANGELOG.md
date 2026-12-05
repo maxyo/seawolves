@@ -10,6 +10,9 @@
   близость, сила света и то, куда смотрит камера. Раньше брались ближайшие, и на «Средней» в тавернах и на улицах часть
   видимых фонарей оставалась без своего света.
 - Отражения в воде у причалов: сваи под водой больше не отражаются тёмными столбами посреди открытой воды.
+- Отражения в воде: у острова отражается тот же берег с городом и фортом, что виден над водой, а не упрощённая
+  модель другой формы; отражения кораблей, мачт и берега больше не складываются из квадратов, прыгающих при
+  повороте камеры.
 - Новая настройка «Отражения в воде» (на телефоне — в настройках графики, на компьютере — в настройках графики игры):
   низкие — размытый куб, как раньше; средние и высокие — спокойная вода чётко, как зеркало, отражает небо, берег,
   причалы и паруса; полные — ещё и всё у воды: людей, корпуса кораблей, ящики, деревья. «Высокая» берёт высокие.
@@ -75,6 +78,9 @@
   picture: nearness, strength of the light and where the camera looks count together. Before, the nearest ones were
   taken, and on «Средняя» some visible lamps in taverns and streets were left without their light.
 - Water reflections by piers: the piles under the water no longer show as dark posts in the open water.
+- Water reflections: an island reflects the same shore, town and fort seen above the water, not a simplified model of
+  another shape; the reflections of ships, masts and shores no longer break into squares that jump as the camera
+  turns.
 - A new setting "Water reflections" (on phones in the graphics settings, on desktop in the game's graphics options):
   low, the blurred cube as before; medium and high, calm water mirrors the sky, shore, piers and sails sharply; full,
   also everything by the water: people, ships' hulls, crates, trees. «Высокая» takes high.
