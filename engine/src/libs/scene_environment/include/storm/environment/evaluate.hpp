@@ -24,8 +24,14 @@ struct PeriodMix
 };
 // Before the first transition and after the last it is night; inside a transition the periods blend by smoothstep.
 PeriodMix MixPeriods(const scene_data::TransitionHours &hours, float hour);
-// Each period's share of `hour` (State::periods): the two MixPeriods blends.
-std::array<float, scene_data::kPeriods> PeriodShares(const scene_data::TransitionHours &hours, float hour);
+// Each period's share in a mix (State::periods).
+std::array<float, scene_data::kPeriods> PeriodShares(const PeriodMix &mix);
+// The periods by the sun on its arc, for a game lit by its hours: day while the sun stands kDayAbove degrees or more
+// above the horizon; towards the sunset (in the morning: from the dawn) as it sinks to the horizon, where the sunset
+// stands alone; night from kNightBelow degrees under it (civil twilight's end). `elevation` is the sine of the sun's
+// height (Celestial::sun_dir.y); `morning` whether the sun is on the rising half of its day.
+inline constexpr float kDayAbove = 12.0f, kNightBelow = -6.0f;
+PeriodMix SunPeriods(float elevation, bool morning);
 
 struct Celestial
 {
@@ -54,9 +60,9 @@ const scene_data::TexturedClouds *CloudFiles(const scene_data::Atmosphere *atmos
 // the upper layer in the wind aloft, veered kUpperVeer degrees from it and kUpperWindShare times as fast.
 inline constexpr float kCloudWindShare = 1.3f, kUpperWindShare = 2.0f, kUpperVeer = 40.0f;
 std::array<glm::vec2, 3> WindCloudDrift(glm::vec2 dir, float speed);
-// The clouds' look at `hour`: the periods blended by the transition hours.
+// The clouds' look in a mix of the periods.
 CloudLook EvaluateCloudLook(const std::array<scene_data::CloudPeriod, scene_data::kPeriods> &periods,
-                            const scene_data::TransitionHours &hours, float hour);
+                            const PeriodMix &mix);
 
 // A preset's 24 hours with the absent ones filled in between the present neighbours on the 24-hour circle; nullopt
 // when no hour is present.

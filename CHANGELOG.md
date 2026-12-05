@@ -20,7 +20,8 @@
 - «Каждому своё»: облака плывут по ветру, верхний слой — своим курсом и быстрее; верхний слой — разорванные округлые
   облачка вместо длинных изогнутых полос; в шторм и дождь небо и облака темнеют вместе с погодой; дорожка на воде
   только от солнца или луны над горизонтом, лунная слабее солнечной; солнечная дорожка ярче и длиннее, как
-  в Caribbean Legend.
+  в Caribbean Legend; небо, облака и море переходят к закату, когда солнце садится, а не по часам (в 18:00 море
+  ещё синее, с длинной дорожкой); ночью под луной на воде видна слабая серебряная дорожка.
 - Caribbean Legend: в помещениях запечённый свет комнаты больше не просачивается сквозь стены: точка берёт свет только
   тех запечённых точек, которые стоят перед ней и видят её, как в самой игре (стены церкви днём чуть темнее и теплее).
 - Caribbean Legend: на парусах видны швы, рифовые полосы и плетение ткани (рельеф паруса из библиотеки текстур игры);
@@ -84,7 +85,8 @@
 - To Each His Own: clouds drift with the wind, the upper layer on its own heading and faster; the upper layer is broken
   rounded cloudlets instead of long curved streaks; in storms and rain the sky and clouds darken with the weather; the
   road on the water comes only from a sun or moon above the horizon, the moon's weaker than the sun's; the sun's road
-  is brighter and longer, as in Caribbean Legend.
+  is brighter and longer, as in Caribbean Legend; the sky, clouds and sea turn to the sunset as the sun sets, not by
+  the clock (at 18:00 the sea is still blue, with a long road); at night a faint silver road lies under the moon.
 - Caribbean Legend: indoors the room's baked light no longer leaks through walls: a surface takes the light only of
   the baked probes that stand in front of it and see it, as the game does (church walls by day a little darker and warmer).
 - Caribbean Legend: sails show their seams, reef bands and weave (the sail relief of the game's texture library);

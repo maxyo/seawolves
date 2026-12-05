@@ -17,7 +17,7 @@ evaluated from its data:
   radiance, the fill, the ground bounce, the exposure and the camera's grade. Eight transition hours pair them
   (night to dawn, dawn to day, day to sunset, sunset to night); inside a pair they blend by smoothstep, every value
   linearly but the exposure, which blends in log2. `atmosphere.json`'s haze colours and height fog periods blend the
-  same way by their own transition hours.
+  same way by their own transition hours. A game lit by its hours (below) passes its periods by the sun instead.
 - **Sun and moon.** The sun rises at 6 and sets at 20 on an arc whose plane leans by the place's noon elevation and
   turns by its azimuth (`time_of_day.json`'s `sun_height`, `sun_azimuth`; a place's lighting preset gives its own,
   which the game's engine takes only on the world map); below the horizon it goes on round the
@@ -78,8 +78,13 @@ They are evaluated as above, with these differences, each following from the dat
   sun's colour and intensity as the direct light, the fill times `kPresetFillIrradiance` as the ambient, the hour's
   exposure, no camera grade), and the game's fixed-function materials apply (`legacy_materials`). The periods still
   give the sky's radiances and the sun's and the moon's own light on their discs and the clouds; the sun and the moon
-  run on the same arc. The sea's glare (`State::water_light`) takes that sun and moon, seen at the periods' camera
-  exposure over the hour's: the look of the water is made in the periods' units, the hours' colours are darker.
+  run on the same arc. The periods pass by that sun's height, not by the transition hours (`SunPeriods`): day from
+  `kDayAbove` degrees up, the dawn or the sunset alone as it stands on the horizon, night from `kNightBelow` degrees
+  under it; the sky, the clouds, the haze, the fog, the sea's look and the glare all take this one mix, so a sun still
+  high at 18:00 keeps the day's look. The sea's glare (`State::water_light`) takes that sun and moon, seen at the
+  periods' camera exposure over the hour's: the look of the water is made in the periods' units, the hours' colours
+  are darker. Its moon is the night period's moon in colour at `kWaterMoonLight`, the light the glare's faint road was
+  made for; the scene and the clouds keep the night period's dimmer moon.
 - **No weather rows.** The place's hours give the generated clouds' cover (`cloud_cover`, the engine's presets' own
   key). The scripts' rain (WEATHER reads the rain entity's drops) is a `RainNow`: its strength (a full rain at 5000
   drops) lays the `rain` preset over the hour, the storm's share (from 6000 to 25000 drops) the `storm` preset over

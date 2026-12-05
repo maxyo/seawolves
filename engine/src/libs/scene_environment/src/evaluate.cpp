@@ -19,6 +19,10 @@ constexpr float kPresetFillIrradiance = 0.154f;
 // A game lit by its hours: its material pass's x10 on the sun's and moon's light over its diffuse term's pi
 // (State::surface_scale).
 constexpr float kSurfaceScale = 10.0f / glm::pi<float>();
+// The moon's light (the periods' units, before the exposure) that the sea's glare was made for: a faint silver road
+// under the moon. A game lit by its hours gives its night period a moon dim enough for its clouds and its scene; its
+// sea's glare takes the moon at this light in that moon's colour (State::water_light).
+constexpr float kWaterMoonLight = 0.1f;
 // The half sizes of the sun's and the moon's sprites in Caribbean Legend's sky with its hours (its sky shader's own).
 constexpr float kSunSize = 0.12f, kMoonSize = 0.104f;
 
@@ -91,9 +95,8 @@ TimeOfDayPeriod Blend(const TimeOfDayPeriod &a, const TimeOfDayPeriod &b, float 
     return p;
 }
 
-TimeOfDayPeriod PeriodAt(const scene_data::TimeOfDay &tod, float hour)
+TimeOfDayPeriod PeriodAt(const scene_data::TimeOfDay &tod, const PeriodMix &m)
 {
-    const PeriodMix m = MixPeriods(tod.transition_hours, hour);
     return Blend(tod.periods[size_t(m.from)], tod.periods[size_t(m.to)], m.t);
 }
 
@@ -221,6 +224,15 @@ PeriodMix MixPeriods(const scene_data::TransitionHours &hours, float hour)
     return {scene_data::kNight, scene_data::kNight, 0.0f};
 }
 
+PeriodMix SunPeriods(float elevation, bool morning)
+{
+    const float degrees = glm::degrees(std::asin(std::clamp(elevation, -1.0f, 1.0f)));
+    const int twilight = morning ? scene_data::kDawn : scene_data::kSunset;
+    if (degrees >= 0.0f)
+        return {twilight, scene_data::kDay, Smooth01(degrees / kDayAbove)};
+    return {scene_data::kNight, twilight, Smooth01(1.0f - degrees / kNightBelow)};
+}
+
 Celestial EvaluateCelestial(const scene_data::CelestialTimes &times, float hour, float noon_elevation_deg,
                             float azimuth_deg)
 {
@@ -319,9 +331,8 @@ const std::array<scene_data::CloudPeriod, scene_data::kPeriods> &EngineCloudPeri
 }
 
 CloudLook EvaluateCloudLook(const std::array<scene_data::CloudPeriod, scene_data::kPeriods> &periods,
-                            const scene_data::TransitionHours &hours, float hour)
+                            const PeriodMix &m)
 {
-    const PeriodMix m = MixPeriods(hours, hour);
     const scene_data::CloudPeriod p = BlendClouds(periods[size_t(m.from)], periods[size_t(m.to)], m.t);
     const auto twilight = [](int period) { return period == scene_data::kDawn || period == scene_data::kSunset; };
     CloudLook look;
@@ -476,9 +487,8 @@ HourTable BuildHourTable(const Hours &base, const WeatherDay *weather, bool sea,
     return table;
 }
 
-std::array<float, scene_data::kPeriods> PeriodShares(const scene_data::TransitionHours &hours, float hour)
+std::array<float, scene_data::kPeriods> PeriodShares(const PeriodMix &m)
 {
-    const PeriodMix m = MixPeriods(hours, Wrap24(hour));
     std::array<float, scene_data::kPeriods> shares{};
     shares[size_t(m.from)] += 1.0f - m.t;
     shares[size_t(m.to)] += m.t;
@@ -492,7 +502,6 @@ State Evaluate(const Inputs &in)
     const int h0 = std::min(int(h), 23), h1 = (h0 + 1) % 24;
     const float f = h - float(h0);
     s.hour = h;
-    s.periods = PeriodShares(in.time_of_day.transition_hours, h);
     s.sky = in.sky;
     s.sea = in.sea;
 
@@ -551,9 +560,17 @@ State Evaluate(const Inputs &in)
         }
     }
 
-    // The sun and moon, the periods of the day.
+    // The sun and moon, the periods of the day. A game lit by its periods passes them at their transition hours; in
+    // a game lit by its hours they follow the sun of the sky it draws, so that the sky, the clouds, the sea and the
+    // light take the sunset's look as that sun sets, not at a clock hour (SunPeriods). Every blend by the periods
+    // below takes this one mix.
     const scene_data::TimeOfDay &tod = in.time_of_day;
     const Celestial c = EvaluateCelestial(tod.celestial, h, tod.sun_height, tod.sun_azimuth);
+    const bool by_sun = !tod.enabled;
+    const PeriodMix mix = by_sun ? SunPeriods(c.sun_dir.y, Wrap24(h - 0.5f * (kSunriseHour + kSunsetHour)) >= 12.0f)
+                                 : MixPeriods(tod.transition_hours, h);
+    const auto mix_of = [&](const scene_data::TransitionHours &hours) { return by_sun ? mix : MixPeriods(hours, h); };
+    s.periods = PeriodShares(mix);
     s.sun_dir = c.sun_dir;
     s.moon_dir = c.moon_dir;
     s.twilight = c.twilight;
@@ -570,10 +587,15 @@ State Evaluate(const Inputs &in)
         // of dawn and the start of the night, never the night's; the moon's is the night's. Where the periods light the
         // scene the rain's light replaces theirs while it rains, which then also lights the clouds and tints the discs.
         const float w = tod.enabled ? std::clamp(1.0f - rain_weight, 0.0f, 1.0f) : 1.0f;
-        const TimeOfDayPeriod p = PeriodAt(tod, h);
+        const TimeOfDayPeriod p = PeriodAt(tod, mix);
         s.sky_day = Vec(p.sky_day_radiance);
         s.sky_night = Vec(p.sky_night_radiance);
-        const TimeOfDayPeriod day = PeriodAt(tod, std::clamp(h, tod.transition_hours[1], tod.transition_hours[6]));
+        // The sun's colour: the mix without the night (by the sun: its dawn or sunset alone once it is down).
+        const PeriodMix sun_mix =
+            !by_sun ? MixPeriods(tod.transition_hours, std::clamp(h, tod.transition_hours[1], tod.transition_hours[6]))
+            : mix.from == scene_data::kNight ? PeriodMix{mix.to, mix.to, 0.0f}
+                                             : mix;
+        const TimeOfDayPeriod day = PeriodAt(tod, sun_mix);
         const TimeOfDayPeriod &night = tod.periods[scene_data::kNight];
         s.sun_light = glm::mix(hour_sun, Vec(day.light_color) * day.light_intensity, w) * c.sun_weight;
         s.moon_light = glm::mix(hour_sun, Vec(night.light_color) * night.light_intensity, w) * (1.0f - c.sun_weight);
@@ -592,7 +614,7 @@ State Evaluate(const Inputs &in)
             in.atmosphere && in.atmosphere->textured_clouds && in.atmosphere->textured_clouds->enabled
                 ? &*in.atmosphere->textured_clouds
                 : nullptr;
-        s.cloud_look = EvaluateCloudLook(clouds ? clouds->periods : EngineCloudPeriods(), tod.transition_hours, h);
+        s.cloud_look = EvaluateCloudLook(clouds ? clouds->periods : EngineCloudPeriods(), mix);
         if (CloudFiles(in.atmosphere))
             for (size_t i = 0; i < clouds->rotation_speeds.size(); ++i)
                 s.cloud_spin[i] = clouds->rotation_speeds[i] * kCloudSpinPerSpeed;
@@ -603,7 +625,7 @@ State Evaluate(const Inputs &in)
     {
         // The weather keeps the direct light and the fill while it rains. The fill multiplies the drawn sky's light.
         const float w = std::clamp(1.0f - rain_weight, 0.0f, 1.0f);
-        const TimeOfDayPeriod p = PeriodAt(tod, h);
+        const TimeOfDayPeriod p = PeriodAt(tod, mix);
         s.fill_color = glm::mix(hour_fill, Vec(p.sky_fill_color), w);
         s.fill_intensity = Mix(hour_fill_intensity, p.sky_fill_intensity, w);
         s.sky_fill = s.fill_color * s.fill_intensity;
@@ -619,7 +641,7 @@ State Evaluate(const Inputs &in)
         {
             // Indoors that game lights by the clear sky of the hour as outdoors (its sky cube is made indoors too),
             // times the place's own hour fill; its interior volumes then recolour it (the renderer).
-            const TimeOfDayPeriod p = PeriodAt(tod, h);
+            const TimeOfDayPeriod p = PeriodAt(tod, mix);
             s.sky_fill = hour_fill * hour_fill_intensity;
             s.sky_tint = Vec(p.diffuse_sky_tint);
             s.ground_fill = Vec(p.ground_color) * p.ground_intensity;
@@ -634,7 +656,7 @@ State Evaluate(const Inputs &in)
         // Inside, the period's interior camera where the game's hours give one (time_of_day.json), else the game's
         // own camera; the place's hour exposure on top.
         const std::optional<TimeOfDayPeriod> period =
-            tod.enabled ? std::optional<TimeOfDayPeriod>(PeriodAt(tod, h)) : std::nullopt;
+            tod.enabled ? std::optional<TimeOfDayPeriod>(PeriodAt(tod, mix)) : std::nullopt;
         const scene_data::ToneMapping *camera =
             period && !period->interior_camera.type.empty() ? &period->interior_camera : in.camera;
         s.exposure = hour_exposure * (camera ? camera->base_exposure * std::exp2(camera->exposure_ev) : 1.0f);
@@ -642,17 +664,19 @@ State Evaluate(const Inputs &in)
             s.grade = Grade(*camera);
     }
     // The sea's glare (State::water_light): a game lit by its places' hours takes the sun and moon of the periods'
-    // sky its water mirrors, at the periods' exposure.
+    // sky its water mirrors, at the periods' exposure, the moon at the light the glare was made for.
     s.water_light = s.light_color;
     if (!tod.enabled && in.sky)
     {
-        const TimeOfDayPeriod p = PeriodAt(tod, h);
-        s.water_light = (s.sun_light + s.moon_light) * (p.base_exposure * std::exp2(p.camera.exposure_ev) / s.exposure);
+        const TimeOfDayPeriod p = PeriodAt(tod, mix);
+        const float moon = tod.periods[scene_data::kNight].light_intensity;
+        const glm::vec3 moon_light = moon > 0.0f ? s.moon_light * (kWaterMoonLight / moon) : glm::vec3(0.0f);
+        s.water_light = (s.sun_light + moon_light) * (p.base_exposure * std::exp2(p.camera.exposure_ev) / s.exposure);
     }
     // Without the place's hours the period's bloom and emission.
     if (tod.enabled && !in.table)
     {
-        const TimeOfDayPeriod p = PeriodAt(tod, h);
+        const TimeOfDayPeriod p = PeriodAt(tod, mix);
         s.bloom_intensity = p.bloom_intensity;
         s.bloom_threshold = p.bloom_threshold;
         s.bloom_soft = p.bloom_soft_threshold;
@@ -665,7 +689,7 @@ State Evaluate(const Inputs &in)
     if (in.atmosphere && in.atmosphere->height_fog)
         if (const auto &profile = in.sea ? in.atmosphere->sea : in.atmosphere->land; profile && profile->enabled)
         {
-            const PeriodMix m = MixPeriods(profile->transition_hours, h);
+            const PeriodMix m = mix_of(profile->transition_hours);
             const scene_data::HeightFogPeriod &a = profile->periods[size_t(m.from)],
                                               &b = profile->periods[size_t(m.to)];
             period_density = Mix(1.0f / a.attenuation_distance, 1.0f / b.attenuation_distance, m.t);
@@ -687,7 +711,7 @@ State Evaluate(const Inputs &in)
     if (in.atmosphere && in.atmosphere->horizon_haze && in.atmosphere->horizon_haze->enabled && in.sky)
     {
         const scene_data::HorizonHaze &haze = *in.atmosphere->horizon_haze;
-        const PeriodMix m = MixPeriods(haze.transition_hours, h);
+        const PeriodMix m = mix_of(haze.transition_hours);
         const scene_data::HazeColor &a = haze.colors[size_t(m.from)], &b = haze.colors[size_t(m.to)];
         s.haze_from_sky = haze.sky_color;
         s.haze_color = haze.sky_color ? glm::mix(Vec(a.tint) * a.brightness, Vec(b.tint) * b.brightness, m.t)

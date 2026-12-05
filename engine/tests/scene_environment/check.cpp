@@ -343,14 +343,14 @@ TEST_CASE("the clouds' look of the hour")
     constexpr scene_data::TransitionHours kHours{5.0f, 6.0f, 7.0f, 9.0f, 17.0f, 18.0f, 19.0f, 20.0f};
     // Caribbean Legend's own periods by its own transition hours (5, 6, 7, 9, 17, 18, 19, 20).
     const auto &periods = EngineCloudPeriods();
-    const CloudLook noon = EvaluateCloudLook(periods, kHours, 12.0f);
+    const CloudLook noon = EvaluateCloudLook(periods, MixPeriods(kHours, 12.0f));
     CHECK((noon.intensity == Approx(2.09f) && noon.opacity == Approx(0.28f) && noon.twilight == 0.0f));
-    const CloudLook dusk = EvaluateCloudLook(periods, kHours, 18.5f);
+    const CloudLook dusk = EvaluateCloudLook(periods, MixPeriods(kHours, 18.5f));
     CHECK((dusk.opacity == Approx(0.95f) && dusk.twilight == 1.0f));
     // Half way from the sunset to the night (smoothstep of 0.5): the twilight's share halves, the opacity rises to 1.
-    const CloudLook late = EvaluateCloudLook(periods, kHours, 19.5f);
+    const CloudLook late = EvaluateCloudLook(periods, MixPeriods(kHours, 19.5f));
     CHECK((late.twilight == Approx(0.5f) && late.opacity == Approx(0.975f) && late.ambient_intensity == Approx(0.54f)));
-    const CloudLook night = EvaluateCloudLook(periods, kHours, 2.0f);
+    const CloudLook night = EvaluateCloudLook(periods, MixPeriods(kHours, 2.0f));
     CHECK((night.intensity == Approx(0.35f) && night.twilight == 0.0f));
     // A game's periods come from its data, the layers' speeds in degrees per second.
     scene_data::TimeOfDay tod = Day();
@@ -617,8 +617,11 @@ TEST_CASE("a time of day that is not enabled: the place's hours light the scene"
     const State glare = Evaluate(in);
     CHECK((glare.water_light == glare.sun_light * 4.0f && glare.light_color == glm::vec3(0.5f)));
     in.hour = 0.5f;
+    // The moon at the light the glare was made for (0.1), five times the night's 0.02 here.
+    tod.periods[scene_data::kNight].light_intensity = 0.02f;
     const State moon = Evaluate(in);
-    CHECK((moon.water_light == moon.moon_light * 4.0f && moon.water_light.b > 0.0f));
+    CHECK((moon.water_light.b == Approx(moon.moon_light.b * 20.0f) && moon.water_light.b > 0.0f));
+    tod.periods[scene_data::kNight].light_intensity = 0.1f;
     in.sky = false;
     CHECK(Evaluate(in).water_light == Evaluate(in).light_color);
     in.sky = true;
@@ -648,6 +651,49 @@ TEST_CASE("a time of day that is not enabled: the place's hours light the scene"
     CHECK((Evaluate(in).light_color.r == Approx(0.5f) && Evaluate(in).rain == 1.0f));
 }
 
+TEST_CASE("a game lit by its hours: the periods follow its sun")
+{
+    using scene_data::kDawn, scene_data::kDay, scene_data::kNight, scene_data::kSunset;
+    // The sun's elevation: day from kDayAbove degrees, the twilight alone on the horizon, night from kNightBelow.
+    const auto sine = [](float degrees) { return std::sin(glm::radians(degrees)); };
+    const PeriodMix high = SunPeriods(sine(30.0f), false), low = SunPeriods(sine(6.0f), false);
+    CHECK((high.to == kDay && high.t == 1.0f));
+    CHECK((low.from == kSunset && low.to == kDay && low.t == Approx(0.5f)));
+    CHECK(SunPeriods(0.0f, false).t == 0.0f);
+    CHECK(SunPeriods(0.0f, true).from == kDawn);
+    const PeriodMix under = SunPeriods(sine(-3.0f), false), down = SunPeriods(sine(-20.0f), true);
+    CHECK((under.from == kNight && under.to == kSunset && under.t == Approx(0.5f)));
+    CHECK((down.from == kNight && down.t == 0.0f));
+
+    // In Evaluate: the sky's sun stands 24 degrees up at 18:00 on an arc of 72 degrees at noon. The clock's transition
+    // hours would put that hour into the sunset; the sky, the clouds and the sea's periods are the day's.
+    scene_data::TimeOfDay tod = Day();
+    tod.enabled = false;
+    tod.sun_height = 72.0f;
+    HourTable table;
+    table.hours = Flat(0.5f);
+    Inputs in{tod};
+    in.table = &table;
+    in.sky = true;
+    in.hour = 18.0f;
+    const State evening = Evaluate(in);
+    CHECK(std::asin(evening.sun_dir.y) > glm::radians(20.0f));
+    CHECK(evening.periods == std::array<float, 4>{0.0f, 1.0f, 0.0f, 0.0f});
+    CHECK((evening.sun_light == glm::vec3(3.0f) && evening.cloud_look.twilight == 0.0f));
+    CHECK(evening.water_light == evening.sun_light * 2.0f); // the day's exposure 2, the hour's 1
+    in.hour = 20.0f;                                        // on the horizon
+    CHECK(Evaluate(in).periods[kSunset] == Approx(1.0f));
+    in.hour = 6.0f;
+    CHECK(Evaluate(in).periods[kDawn] == Approx(1.0f));
+    in.hour = 21.0f;
+    const State night = Evaluate(in);
+    CHECK((night.periods[kNight] == 1.0f && night.cloud_look.intensity == Approx(0.35f)));
+    // A game lit by its periods keeps the clock: 18:00 is its sunset.
+    tod.enabled = true;
+    in.hour = 18.0f;
+    CHECK(Evaluate(in).periods[kSunset] == Approx(1.0f));
+}
+
 TEST_CASE("the engine's own environment data")
 {
     namespace fs = std::filesystem;
@@ -667,10 +713,19 @@ TEST_CASE("the engine's own environment data")
     CHECK(report.unknown_keys.empty());
     CHECK(!tod.enabled);             // the places' hours light the scene
     CHECK(!CloudFiles(&atmosphere)); // the sky generates its layers
-    // The periods by the hour and the data's transition hours: what per-period data (the sea's look) blends with.
-    CHECK(PeriodShares(tod.transition_hours, 12.0f) == std::array<float, 4>{0.0f, 1.0f, 0.0f, 0.0f});
-    CHECK(PeriodShares(tod.transition_hours, 1.0f) == std::array<float, 4>{0.0f, 0.0f, 0.0f, 1.0f});
-    const std::array<float, 4> dusk = PeriodShares(tod.transition_hours, 17.5f);
+    // The periods by the sun of the sky drawn: what per-period data (the sea's look) blends with. At 18:00 the sun
+    // still stands some 24 degrees up: day; the sunset where it touches the horizon at 20:00.
+    const auto shares = [&](float hour) {
+        Inputs in{tod};
+        in.sky = true;
+        in.hour = hour;
+        return Evaluate(in).periods;
+    };
+    CHECK(shares(12.0f) == std::array<float, 4>{0.0f, 1.0f, 0.0f, 0.0f});
+    CHECK(shares(1.0f) == std::array<float, 4>{0.0f, 0.0f, 0.0f, 1.0f});
+    CHECK(shares(18.0f) == std::array<float, 4>{0.0f, 1.0f, 0.0f, 0.0f});
+    CHECK(shares(20.0f)[scene_data::kSunset] == Approx(1.0f));
+    const std::array<float, 4> dusk = shares(19.5f);
     CHECK((dusk[1] > 0.0f && dusk[2] > 0.0f && dusk[1] + dusk[2] == Approx(1.0f)));
     std::map<std::string, Hours> places, rain;
     for (const char *folder : {"lighting", "weather"})
