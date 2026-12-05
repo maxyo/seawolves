@@ -26,6 +26,7 @@ struct OpenEdge
     Corner a, b;           // in the order of their triangle
     uint32_t triangle = 0; // in the model's numbering
     glm::vec3 pa{}, pb{};
+    glm::vec3 facing{}; // the triangle's normal, not normalised
 };
 
 // A new strip under an open edge: its corners moved to `ta`, `tb`.
@@ -62,16 +63,23 @@ std::vector<OpenEdge> openEdges(Model &model)
         const auto &object = model.objects[o];
         Buffer &buffer = model.buffers[object.vertex_buffer];
         for (uint32_t t = object.first_triangle; t < object.first_triangle + object.triangle_count; ++t)
+        {
+            const glm::vec3 &p0 = position(buffer, object.first_vertex + model.triangles[3 * t]),
+                            &p1 = position(buffer, object.first_vertex + model.triangles[3 * t + 1]),
+                            &p2 = position(buffer, object.first_vertex + model.triangles[3 * t + 2]);
+            const glm::vec3 facing = glm::cross(p1 - p0, p2 - p0);
             for (uint32_t k = 0; k < 3; ++k)
             {
                 OpenEdge edge{{o, model.triangles[3 * t + k]}, {o, model.triangles[3 * t + (k + 1) % 3]}, t};
                 edge.pa = position(buffer, object.first_vertex + edge.a.vertex);
                 edge.pb = position(buffer, object.first_vertex + edge.b.vertex);
+                edge.facing = facing;
                 if (edge.pa == edge.pb)
                     continue;
                 if (++uses[edgeKey(key(edge.pa), key(edge.pb))] == 1)
                     candidates.push_back(edge);
             }
+        }
     }
     std::erase_if(candidates, [&](const OpenEdge &e) { return uses[edgeKey(key(e.pa), key(e.pb))] != 1; });
     return candidates;
@@ -88,7 +96,8 @@ glm::vec3 opposite(Model &model, const OpenEdge &edge)
     return edge.pa;
 }
 
-// Open edges facing each other across a slit narrower than kSeamGap: each pair once.
+// Open edges facing each other across a slit narrower than kSeamGap: each pair once. Edges of triangles that turn
+// their backs to each other (a sheet drawn from both sides) leave no slit.
 std::vector<Flap> joins(const std::vector<OpenEdge> &edges)
 {
     std::unordered_map<uint64_t, std::vector<uint32_t>> grid;
@@ -113,7 +122,7 @@ std::vector<Flap> joins(const std::vector<OpenEdge> &edges)
         {
             const OpenEdge &f = edges[j];
             if (j == i || f.pa == e.pa || f.pa == e.pb || f.pb == e.pa || f.pb == e.pb ||
-                glm::dot(e.pb - e.pa, f.pb - f.pa) >= 0.f)
+                glm::dot(e.pb - e.pa, f.pb - f.pa) >= 0.f || glm::dot(e.facing, f.facing) <= 0.f)
                 continue;
             const float gap = std::max(glm::distance(e.pa, closestOnSegment(e.pa, f.pa, f.pb)),
                                        glm::distance(e.pb, closestOnSegment(e.pb, f.pa, f.pb)));

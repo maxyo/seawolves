@@ -1,6 +1,6 @@
 // The island edge repair (src/libs/geometry/far_lod/open_edges.hpp) on small made-up meshes: a skirt under the foot
-// of a slope at the sea, a join across a narrow slit and none across a wide one, nothing for a lone flat triangle,
-// and an edge refused when its object has no 16-bit index left.
+// of a slope at the sea, a join across a narrow slit and none across a wide one, nothing for a lone flat triangle or a
+// sheet drawn from both sides, and an edge refused when its object has no 16-bit index left.
 #include "open_edges.hpp"
 
 #include <cstring>
@@ -130,6 +130,27 @@ TEST_CASE("open_edges")
         CHECK(r.skirted == 0);
         CHECK(r.joined == 0);
         CHECK(b.model.triangles.size() == 3);
+    }
+    SECTION("a small sheet drawn from both sides (a marker: a triangle over its flipped copy 1 cm lower) is left as "
+            "it is")
+    {
+        Builder b;
+        storm::geometry::far_lod::MeshObject object;
+        b.vertex(10.f, 0, 20.f, 0, 0);
+        b.vertex(10.f, 0, 19.99f, 1, 0);
+        b.vertex(9.99f, 0, 20.01f, 0, 1);
+        b.vertex(10.f, -.01f, 19.99f, 1, 0);
+        b.vertex(10.f, -.01f, 20.f, 0, 0);
+        b.vertex(9.99f, -.01f, 20.01f, 0, 1);
+        for (const uint16_t i : {0, 1, 2, 3, 4, 5})
+            b.model.triangles.push_back(i);
+        object.vertex_count = 6;
+        object.triangle_count = 2;
+        b.model.objects.push_back(object);
+        const auto r = oe::Close(b.model);
+        CHECK(r.skirted == 0);
+        CHECK(r.joined == 0);
+        CHECK(b.model.triangles.size() == 6);
     }
     SECTION("an object with no 16-bit index left keeps its edge open and says so")
     {
