@@ -9,6 +9,7 @@
 #include "natives_texts.h"
 #include "speed_colors.hpp"
 #include "fs.h"
+#include "json_attributes.hpp"
 #include "v_file_service.h"
 #include "string_compare.hpp"
 #include "watermark.hpp"
@@ -21,6 +22,7 @@
 #include <vector>
 
 #include <fmt/format.h>
+#include <nlohmann/json.hpp>
 #include <spdlog/spdlog.h>
 
 namespace storm::natives
@@ -157,6 +159,56 @@ DATA *pushString(NativeCall &call, DATA *&result, const std::string &value)
     DATA *v = call.stack.Push();
     v->Set(value);
     return result = v;
+}
+
+// --- JSON ----------------------------------------------------------------------------------
+
+// from_json(&target, text): a JSON array into the elements of an array variable (its size becomes the array's), a
+// JSON object into the attributes of an object or attribute reference (arrays inside as their JSON text).
+void fromJson(NativeCall &call, const Args &args)
+{
+    DATA *target = args.value(0);
+    const std::string text = args.text(1);
+    const auto json = nlohmann::json::parse(text, nullptr, false);
+    if (target == nullptr || json.is_discarded())
+    {
+        call.compiler.SetError("from_json: %s", target == nullptr ? "no target" : "the text is not JSON");
+        return;
+    }
+    if (!target->IsArray())
+    {
+        ATTRIBUTES *attributes =
+            target->GetType() == VAR_OBJECT || target->GetType() == VAR_AREFERENCE ? target->GetAClass() : nullptr;
+        if (attributes == nullptr || !json.is_object())
+            call.compiler.SetError("from_json: a JSON object goes into an object, an array into an array variable");
+        else
+            JsonToAttributes(json, *attributes, JsonArrays::Text);
+        return;
+    }
+    if (!json.is_array() || json.empty())
+    {
+        call.compiler.SetError("from_json: an array variable takes a non-empty JSON array");
+        return;
+    }
+    call.compiler.ResizeArray(*target, static_cast<uint32_t>(json.size()));
+    for (uint32_t i = 0; i < json.size(); ++i)
+    {
+        const nlohmann::json &item = json[i];
+        DATA *element = target->GetArrayElement(i);
+        const S_TOKEN_TYPE type = element->GetType();
+        if (type == VAR_STRING && !item.is_structured())
+            element->Set(item.is_string() ? item.get<std::string>() : item.dump());
+        else if (type == VAR_INTEGER && (item.is_number_integer() || item.is_boolean()))
+            element->Set(item.is_boolean() ? static_cast<int32_t>(item.get<bool>()) : item.get<int32_t>());
+        else if (type == VAR_FLOAT && item.is_number())
+            element->Set(item.get<float>());
+        else
+        {
+            call.compiler.SetError("from_json: cannot convert '%s': the array's elements are of another type",
+                                   item.dump().c_str());
+            return;
+        }
+    }
 }
 
 // --- sorting -------------------------------------------------------------------------------
@@ -695,6 +747,32 @@ DATA *callNativeExt(uint32_t index, NativeCall &call, DATA *&result)
         DATA *v = call.stack.Push();
         v->SetFref(call.functions.FindFunc(name) != INVALID_FUNC_CODE ? name : std::string());
         return result = v;
+    }
+    case FUNC_X_LOAD_JSON_FILE: {
+        // LoadJsonFile(path): a reference to the object read from the file, a null reference when it cannot be read
+        DATA *document = nullptr;
+        {
+            Args args(call);
+            DATA *path = args.value(0);
+            if (path == nullptr || path->GetType() != VAR_STRING)
+                call.compiler.SetError("LoadJsonFile expects a file path string");
+            else
+                document = call.compiler.JsonDocument(args.text(0));
+        }
+        DATA *v = call.stack.Push();
+        v->SetType(VAR_REFERENCE);
+        if (document != nullptr)
+            v->SetReference(document);
+        return result = v;
+    }
+    case FUNC_X_GET_ENGINE_TIME_SCALE: {
+        Args args(call);
+        return pushFloat(call, result, core_internal.GetTimeScale());
+    }
+    case FUNC_X_FROM_JSON: {
+        Args args(call);
+        fromJson(call, args);
+        return nullptr;
     }
     case FUNC_X_DLGO:
         return callTextNative(TextNative::Dlgo, call, result);

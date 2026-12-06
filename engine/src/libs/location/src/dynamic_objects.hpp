@@ -28,9 +28,6 @@ namespace storm::location
 std::string DynamicObjectId(std::string_view location, std::string_view container, std::string_view group,
                             std::string_view locator);
 
-// JSON into attributes: objects and arrays (children "0", "1", ...) become children, values text; null has no value.
-void JsonToAttributes(const nlohmann::json &json, ATTRIBUTES &attributes);
-
 // DynamicObject_ConfigureComponentsNative: the lifetime mode of the base type (PERMANENT 0, DAYS 1, VISIT 2,
 // UNTIL_LOAD 4; any other keeps it), the interaction actions of the seat and item behaviours, and the missing
 // defaults of each component. A behaviour definition (a prefab) keeps its definition fields; an instance loses them

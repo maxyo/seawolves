@@ -19,6 +19,7 @@
 #include "core_impl.h"
 #include "debug-trap.h"
 #include "game_profile.hpp"
+#include "json_attributes.hpp"
 #include "fs.h"
 #include "logging.hpp"
 #include "script_numbers.hpp"
@@ -36,6 +37,7 @@
 #include <SDL_timer.h>
 #include <unordered_map>
 #include <fmt/ranges.h>
+#include <nlohmann/json.hpp>
 
 #define SKIP_COMMENT_TRACING
 #define TRACE_OFF
@@ -149,6 +151,29 @@ COMPILER::COMPILER()
     logStack_->set_pattern("%v");
 }
 
+DATA *COMPILER::JsonDocument(const std::string &path)
+{
+    if (const auto found = jsonDocuments_.find(path); found != jsonDocuments_.end())
+        return found->second.get();
+    std::unique_ptr<DATA> &document = jsonDocuments_[path];
+    const auto text = fio->ReadVirtualFile(path.c_str());
+    if (!text)
+    {
+        logError_->warn("LoadJsonFile: cannot open '{}'", path);
+        return nullptr;
+    }
+    const auto json = nlohmann::json::parse(*text, nullptr, false);
+    if (json.is_discarded())
+    {
+        logError_->error("LoadJsonFile: invalid JSON in '{}'", path);
+        return nullptr;
+    }
+    document = std::make_unique<DATA>(VAR_OBJECT);
+    document->SetVCompiler(this);
+    storm::JsonToAttributes(json, *document->GetAClass(), storm::JsonArrays::Text);
+    return document.get();
+}
+
 COMPILER::~COMPILER()
 {
     Release();
@@ -187,6 +212,7 @@ void COMPILER::Release()
     LibriaryFuncs.clear();
     pendingNatives_.clear();
     newArrays_.clear();
+    jsonDocuments_.clear();
 
     delete[] pDebExpBuffer;
     pDebExpBuffer = nullptr;

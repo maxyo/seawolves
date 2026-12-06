@@ -1,7 +1,9 @@
 #pragma once
 
+#include <memory>
 #include <optional>
 #include <set>
+#include <string>
 #include <string_view>
 #include <tuple>
 
@@ -190,6 +192,9 @@ class COMPILER : public VIRTUAL_COMPILER, public storm::script::Program
     // `@a = n` and SetArraySize: the array and, for a global, its declared size in the variable table.
     void ResizeArray(DATA &array, uint32_t elements);
     void AppendToArray(DATA &array, DATA *source);
+    // LoadJsonFile: the object read from a JSON file of the game (arrays as their JSON text), read once per path and
+    // kept until the program unloads (scripts keep references to it); nullptr when it is missing or not JSON.
+    DATA *JsonDocument(const std::string &path);
     // Value of an integer #define of a loaded script segment; nullopt when there is none.
     std::optional<int32_t> FindIntegerDefine(const char *name);
     // The running statement's file and line (DebugSourceFileName, DebugSourceLine); false outside a script frame.
@@ -411,6 +416,7 @@ class COMPILER : public VIRTUAL_COMPILER, public storm::script::Program
     bool IsTextVariable(S_TOKEN_TYPE var_type, uint32_t var_code);
     bool CompileNewArray(SEGMENT_DESC &Segment);
     std::deque<DATA> newArrays_; // arrays made by "new type[n]" (scripts keep references to them)
+    std::unordered_map<std::string, std::unique_ptr<DATA>> jsonDocuments_; // JsonDocument, by path; null: unreadable
     bool CompileChainTail(SEGMENT_DESC &Segment);
     bool IsAttributeCall();
     bool IsArefVariable(S_TOKEN_TYPE var_type, uint32_t var_code);

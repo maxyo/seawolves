@@ -1,5 +1,7 @@
 #include "dynamic_objects.hpp"
 
+#include "json_attributes.hpp"
+
 #include "message.h"
 #include "v_data.h"
 
@@ -404,36 +406,6 @@ std::string DynamicObjectId(std::string_view location, std::string_view containe
     bytes[6] = static_cast<uint8_t>((bytes[6] & 0x0f) | 0x80);
     bytes[8] = static_cast<uint8_t>((bytes[8] & 0x3f) | 0x80);
     return Hex(bytes);
-}
-
-void JsonToAttributes(const json &value, ATTRIBUTES &attributes)
-{
-    switch (value.type())
-    {
-    case json::value_t::object:
-        for (const auto &[key, child] : value.items())
-            JsonToAttributes(child, attributes.CreateAttribute(key));
-        break;
-    case json::value_t::array:
-        for (size_t i = 0; i < value.size(); ++i)
-            JsonToAttributes(value[i], attributes.CreateAttribute(std::to_string(i)));
-        break;
-    case json::value_t::string:
-        attributes.SetValue(value.get_ref<const std::string &>());
-        break;
-    case json::value_t::boolean:
-        attributes.SetValue(std::string_view(value.get<bool>() ? "1" : "0"));
-        break;
-    case json::value_t::number_integer:
-    case json::value_t::number_unsigned:
-        attributes.SetValue(std::to_string(value.get<int64_t>()));
-        break;
-    case json::value_t::number_float:
-        attributes.SetValue(fmt::format("{}", value.get<double>()));
-        break;
-    default:
-        break;
-    }
 }
 
 void ConfigureDynamicObjectComponents(ATTRIBUTES &instance, int32_t baseType, bool definition)
