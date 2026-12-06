@@ -102,7 +102,6 @@ fx::ProbeParams PlaceBake::params_for(bool interior, bool room, const glm::vec3 
     params.max_cells = kOutdoorCells;
     // Every place carries the occlusion lobes on its grid (fx/ao_volume.hpp): a room's grid is finer because a room is
     // small, not because the rule differs.
-    params.turned = false;
     params.ao_radius = kAoRadius;
     if (interior)
     {
@@ -112,6 +111,7 @@ fx::ProbeParams PlaceBake::params_for(bool interior, bool room, const glm::vec3 
             params.hi = {room_hi[0], room_hi[1], room_hi[2]};
             params.cell = kRoomCell;
             params.max_cells = kRoomCells;
+            params.turned = false;
             params.walk = walk_;
         }
         return params;

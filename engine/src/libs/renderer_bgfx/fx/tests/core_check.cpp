@@ -3656,6 +3656,18 @@ void CheckPlaceProbes()
         tall.lo = {-1.0f, -1.0f, -1.0f};
         tall.hi = {1.0f, 9.0f, 1.0f};
         CHECK(BakePlaceProbes(Occluders(sp, sidx), sp, sidx, tall).ao.size[1] <= kProbeMaxSide / 2);
+        // The visibility (the rain, the sun's reach, the sky light) is the same whether or not the lobes are baked,
+        // on a turned outdoor grid too: the lobes' rays do not stand in for the sky's.
+        for (const bool turned : {false, true})
+        {
+            ProbeParams with = street, without = street;
+            with.turned = without.turned = turned;
+            without.ao_radius = 0.0f;
+            const PlaceProbes a = BakePlaceProbes(Occluders(sp, sidx), sp, sidx, with),
+                              b = BakePlaceProbes(Occluders(sp, sidx), sp, sidx, without);
+            CHECK(!a.ao.Empty());
+            CHECK(a.visibility.sky_open == b.visibility.sky_open);
+        }
     }
 
     // Under a grating (its bars and holes 25 cm, cut by its texture's alpha) against under a solid plate of the same

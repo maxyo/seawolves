@@ -17,9 +17,9 @@ namespace storm::fx
 {
 
 // Bump on any change of the probes that changes their output, or of the file's layout.
-inline constexpr uint32_t kPlaceBakeVersion = 4;
-inline constexpr int kProbeRays = 32; // over the sphere (with the occlusion)
-inline constexpr int kSkyRays = 24;   // over the upper hemisphere, cosine-weighted (without it)
+inline constexpr uint32_t kPlaceBakeVersion = 5;
+inline constexpr int kProbeRays = 32; // over the sphere: the occlusion lobes
+inline constexpr int kSkyRays = 24;   // over the upper hemisphere, cosine-weighted: the visibility
 // The largest side of the grid: a 3D texture of GL_MAX_3D_TEXTURE_SIZE, which every GLES 3.0 device has.
 inline constexpr int kProbeMaxSide = 256;
 // With the occlusion lobes the GPU stacks them over the visibility along y (src/effects/visibility.hpp): that side
@@ -35,8 +35,8 @@ struct ProbeParams
     float cell = 0.5f; // metres; grown while the box needs more than max_cells or a side over kProbeMaxSide
     uint32_t max_cells = 1u << 19;
     float reach = 60.0f; // metres: no ray runs farther (nor beyond the bounds of the geometry)
-    // The cells' rays turned against each other: noise in place of bands between coarse cells (outdoors). Not with
-    // the occlusion lobes, whose fine cells must agree with their neighbours.
+    // The cells' sky rays turned against each other: noise in place of bands between coarse cells (outdoors). The
+    // occlusion lobes' rays are never turned: their cells must agree with their neighbours.
     bool turned = true;
     float near_sky = 0.0f;  // metres; > 0: PlaceProbes::near_sky
     float ao_radius = 0.0f; // metres; > 0: PlaceProbes::ao (occluders farther than this, above and beside farther than

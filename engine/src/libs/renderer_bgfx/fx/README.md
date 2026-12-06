@@ -223,9 +223,10 @@ group's second texel.
 
 One set of rays per place gives everything its still geometry contributes that does not depend on the hour. From the
 centre of every cell of one grid, rays run to the nearest thing the place draws (`fx::Occluders`, its textures' holes
-cut): `kProbeRays` over the sphere where occlusion is asked for (every place with the AO volume on), `kSkyRays` over
-the sky otherwise. From them: the visibility volume, the near sky the game's town lightmaps were painted with
-(`TexelSky`), and the ambient-occlusion lobes. The lobes count an occluder within `ao_radius` (1.5 m) of the cell,
+cut): `kSkyRays` over the sky, cosine-weighted, for the visibility volume and the near sky the game's town lightmaps
+were painted with (`TexelSky`); where occlusion is asked for (every place with the AO volume on) also `kProbeRays`
+over the sphere, no longer than the occlusion's radius, for the ambient-occlusion lobes. The visibility is the same
+with or without the lobes: the rain, the sun's reach and the sky light read it. The lobes count an occluder within `ao_radius` (1.5 m) of the cell,
 above and beside within `kAoRadiusCells` cells if that is more: a town's 1.4 m cells still see the arch over the
 street and the wall across an alley, while the ground below counts as a room's floor does, so a figure on open
 ground reads open. One rule for every place; a room's grid is finer because a room is small. The shader takes the

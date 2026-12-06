@@ -211,46 +211,44 @@ PlaceProbes BakePlaceProbes(const Occluders &occluders, std::span<const glm::vec
             const float turn = params.turned ? ProbeTurn(c) : 0.0f;
             float up = 0.0f, sky = 0.0f, sky_near = 0.0f;
             float high = 0.0f, high_open = 0.0f;
-            float occlusion[kAoLobes] = {}, lobe_total[kAoLobes] = {};
-            for (int r = 0; r < (ao ? kProbeRays : kSkyRays); ++r)
+            // The sky: its own rays, spread by their cosine to +y (each counts the same), to the place's bounds. They
+            // are the same whether or not the lobes are baked: the rain, the sun's reach and the sky light read them.
+            for (int r = 0; r < kSkyRays; ++r)
             {
-                // With the occlusion: the whole sphere, its upper rays to the place's bounds for the sky (each by its
-                // cosine to +y), its lower ones no further than ao_below. Without: the sky's rays alone,
-                // spread by that cosine, each counting the same.
-                const glm::vec3 d = ao ? SphereDirection(r, turn) : SkyDirection(r, turn);
-                const bool upwards = d[1] > 0.0f;
-                const std::optional<Occluders::Hit> hit = occluders.Closest(o, d, upwards ? reach : ao_below);
+                const glm::vec3 d = SkyDirection(r, turn);
+                const std::optional<Occluders::Hit> hit = occluders.Closest(o, d, reach);
                 ++traced;
-                const float share = ao ? d[1] : 1.0f;
-                if (upwards)
-                {
-                    up += share;
-                    sky += hit ? 0.0f : share;
-                    sky_near += hit && hit->t < params.near_sky ? 0.0f : share;
-                }
+                up += 1.0f;
+                sky += hit ? 0.0f : 1.0f;
+                sky_near += hit && hit->t < params.near_sky ? 0.0f : 1.0f;
                 if (d[1] > kOpenElevation)
                 {
                     // Open: the directions the sun can stand in (a strip of low sky seen under the edge of a roof
                     // opens a place little: by the same shares).
-                    high += share;
-                    high_open += hit ? 0.0f : share;
+                    high += 1.0f;
+                    high_open += hit ? 0.0f : 1.0f;
                 }
-                if (ao)
+            }
+            // The occlusion lobes: the whole sphere, never turned (fine cells must agree with their neighbours), each
+            // ray no further than the occlusion's radius on its side. Each lobe weighs the directions by their cosine
+            // to its axis (the receiver's hemisphere). An occluder at distance t counts 1 - (t / radius)²: table tops
+            // and barrels a little away still count nearly fully and only the far end of the radius fades. Whichever
+            // side of it the ray meets: the places' models are not wound one way. (A cell behind a wall is dark
+            // towards the room for it; the receivers read one cell off their surface, where no such cell is mixed in.)
+            float occlusion[kAoLobes] = {}, lobe_total[kAoLobes] = {};
+            for (int r = 0; ao && r < kProbeRays; ++r)
+            {
+                const glm::vec3 d = SphereDirection(r, 0.0f);
+                const float radius = d[1] > 0.0f ? ao_radius : ao_below;
+                const std::optional<Occluders::Hit> hit = occluders.Closest(o, d, radius);
+                ++traced;
+                const float t = hit && hit->t < radius ? hit->t / radius : 1.0f;
+                for (int k = 0; k < kAoLobes; ++k)
                 {
-                    // Each lobe weighs the directions by their cosine to its axis (the receiver's hemisphere). An
-                    // occluder at distance t counts 1 - (t / radius)²: table tops and barrels a little away still
-                    // count nearly fully and only the far end of the radius fades. Whichever side of it the ray
-                    // meets: the places' models are not wound one way. (A cell behind a wall is dark towards the
-                    // room for it; the receivers read one cell off their surface, where no such cell is mixed in.)
-                    const float radius = upwards ? ao_radius : ao_below;
-                    const float t = hit && hit->t < radius ? hit->t / radius : 1.0f;
-                    for (int k = 0; k < kAoLobes; ++k)
-                    {
-                        const float w = std::max(glm::dot(d, AoLobeAxes()[k]), 0.0f);
-                        lobe_total[k] += w;
-                        if (t < 1.0f)
-                            occlusion[k] += (1.0f - t * t) * w;
-                    }
+                    const float w = std::max(glm::dot(d, AoLobeAxes()[k]), 0.0f);
+                    lobe_total[k] += w;
+                    if (t < 1.0f)
+                        occlusion[k] += (1.0f - t * t) * w;
                 }
             }
             v.sky_open[c * 2] = Byte(sky / up);
