@@ -5,9 +5,9 @@
 // render::SetEffectsLocationGeometry hands over the still models as they are drawn, render::SetEffectsLightmaps a
 // town's lightmapped ground (the cells then cover it and the air above it instead of the whole island). At the end of
 // that frame the place's key is hashed and its file read on the bakes' load thread; what the file lacks is baked on
-// the bake thread (fx::PostBake) and written. The volumes are uploaded when they arrive (effects/visibility.hpp,
-// effects/ao_volume.hpp) and the town light gets the place (PlaceReady). Nothing is baked or kept while nothing reads
-// it (Низкая: no per-pixel lighting).
+// the bake thread (fx::PostBake) and written. The volumes are uploaded when they arrive (effects/visibility.hpp:
+// one texture, the lobes stacked over the visibility) and the town light gets the place (PlaceReady). Nothing is baked
+// or kept while nothing reads it (Низкая: no per-pixel lighting).
 //
 // The probes are a quality product: the place opens without them and takes them when they arrive (the scene's
 // reveal never waits for them); a failure is logged once per place and the place then counts as under open sky.

@@ -1,4 +1,4 @@
-// The interior AO volume end to end (src/effects/ao_volume.hpp, ff_volumes.sh ffAoVolume) on OpenGL ES in an SDL
+// The place's AO volume end to end (src/effects/visibility.hpp, ff_volumes.sh ffAoVolume) on OpenGL ES in an SDL
 // window (an X display, like skinning_check): a 6 x 6 m floor with baked vertex colours (lighting off, as the
 // location models draw) under a 1.2 m table top at 0.8 m, seen from above. The table top is part of the reported
 // geometry, not drawn, so the floor under it stays in view.

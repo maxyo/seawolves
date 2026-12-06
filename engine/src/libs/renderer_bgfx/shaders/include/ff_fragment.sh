@@ -15,7 +15,7 @@
 //                   as their ambient (ffRoomLight, u_fxLampGrid[2].w).
 //   FX_FF_CAUSTICS  the caustics under a place's water (ff_caustics.sh) on the lit draws' sun and ambient, and on the
 //                   sun's part of the baked colours.
-//   FX_FF_AO        the interior's ambient occlusion volume (ffAoVolume, off per draw by u_fxAoParams.x = 0): darkens
+//   FX_FF_AO        the place's ambient occlusion volume (ffAoVolume, off per draw by u_fxAoParams.x = 0): darkens
 //                   the ambient of lit draws and the baked colours.
 //   FX_FF_TOWN_WALL FX_FF_BAKED: a town's walls relit by our sun and sky (u_fxTownWall[0].w = 0: off for the draw).
 //   FX_FF_WET       wet surfaces: in the rain, outdoor surfaces where the sky's rain reaches them (the visibility
@@ -214,7 +214,7 @@ void main()
         aoLobeSum = max(dot(aoLobes, vec4_splat(1.0)), 1e-4);
         aoHere = ffAoVolume(P, Ng, aoLobes, aoLobeSum);
     }
-    float aoVolume = mix(aoHere, 1.0, skySeen.x);
+    float aoVolume = aoHere;
 #else
     float aoVolume = 1.0;
 #endif
@@ -355,7 +355,7 @@ void main()
 #ifdef FX_FF_AO
     if (u_fxAoParams.x > 0.0)
     {
-        // The interior's occlusion on a baked surface: only what the bake lacks. The volume's occlusion here relative to
+        // The place's occlusion on a baked surface: only what the bake lacks. The volume's occlusion here relative to
         // the open room before the surface, the brighter of half a metre and a metre and a half out (above a table or
         // a shelf): an open wall sees what the room before it sees and takes nothing (the bake's level holds the
         // room's enclosure); a corner, the floor under a table take their own. Over the darkening the bake already
@@ -380,7 +380,7 @@ void main()
                 ratio = aoRel / max(held, aoRel);
             }
         }
-        aoVolume = mix(ratio, 1.0, skySeen.x);
+        aoVolume = ratio;
     }
 #endif
     // The baked colour holds the sky and the sun together: three quarters of the cavity.

@@ -1,5 +1,5 @@
 // Caustics on what lies under a place's water (a game's fft_caustics_* pattern; FX_FF_CAUSTICS: the
-// lit, baked and pbr families without the AO volume, whose unit 12 this takes: src/effects/lighting.cpp bind_unit12).
+// outdoor lit, baked and pbr families; unit 12 is theirs alone: src/effects/lighting.cpp bind_unit12).
 // u_fxCaustics: [0] x strength, y 1 / the pattern's size (metres), z the clock times the speed, w the depth (metres) at
 // which they are half as strong; [1] x the water's still level (world y), y the pattern's cutoff, z its softness (0: a
 // step), w the depth (metres) below the still level over which they grow from none at the waterline (0: off, no

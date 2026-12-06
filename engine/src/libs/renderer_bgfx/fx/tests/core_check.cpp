@@ -3618,6 +3618,46 @@ void CheckPlaceProbes()
         CHECK(PlaceKey({cp, cidx, {}, {}}, walked) != PlaceKey({cp, cidx, {}, {}}, interior)); // the walk points count
     }
 
+    // A street on a town's coarse grid (1.43 m cells): an arch 4 m over the street on its piers and a house wall. The
+    // reach grows to kAoRadiusCells cells towards what stands above and beside, so the arch shades the street under it;
+    // below, the ground counts only within ao_radius, as in a room, so a figure standing on open ground reads open.
+    {
+        std::vector<glm::vec3> sp;
+        std::vector<uint32_t> sidx;
+        AddSolid(sp, sidx, {-30.0f, -0.5f, -30.0f}, {30.0f, 0.0f, 30.0f});
+        AddSolid(sp, sidx, {2.0f, 0.0f, -12.0f}, {3.0f, 8.0f, 12.0f});
+        AddSolid(sp, sidx, {-12.0f, 0.0f, 6.0f}, {-8.0f, 4.0f, 9.0f}); // its piers, the passage 4 m wide
+        AddSolid(sp, sidx, {-4.0f, 0.0f, 6.0f}, {0.0f, 4.0f, 9.0f});
+        AddSolid(sp, sidx, {-12.0f, 4.0f, 6.0f}, {0.0f, 6.0f, 9.0f});
+        ProbeParams street;
+        street.cell = 1.43f;
+        street.max_cells = 1u << 20;
+        street.turned = false;
+        street.ao_radius = 1.5f;
+        street.lo = {-16.0f, -1.0f, -14.0f};
+        street.hi = {8.0f, 10.0f, 14.0f};
+        const AoVolume town = BakePlaceProbes(Occluders(sp, sidx), sp, sidx, street).ao;
+        const glm::vec3 side{0.0f, 0.0f, 1.0f};
+        const auto seen = [&](glm::vec3 at, glm::vec3 n) {
+            return town.Sample(at + n * town.cell, n) / kAoOpenSurface;
+        };
+        const float open_figure = seen({-6.0f, 1.5f, -6.0f}, side), open_ground = seen({-6.0f, 0.0f, -6.0f}, up),
+                    under_arch = seen({-6.0f, 0.9f, 7.5f}, side),
+                    by_wall = seen({1.0f, 1.5f, -6.0f}, {1.0f, 0.0f, 0.0f});
+        std::printf("probes, a town street: a figure in the open %.2f, the open ground %.2f, under the arch %.2f, "
+                    "facing the wall 1 m off %.2f\n",
+                    open_figure, open_ground, under_arch, by_wall);
+        CHECK(open_figure > 0.95f && open_ground > 0.95f);
+        CHECK(under_arch < 0.85f && by_wall < 0.7f);
+        // The lobes are stacked over the visibility along y on the GPU: that side takes at most half the largest.
+        ProbeParams tall = street;
+        tall.cell = 0.05f;
+        tall.max_cells = 1u << 24;
+        tall.lo = {-1.0f, -1.0f, -1.0f};
+        tall.hi = {1.0f, 9.0f, 1.0f};
+        CHECK(BakePlaceProbes(Occluders(sp, sidx), sp, sidx, tall).ao.size[1] <= kProbeMaxSide / 2);
+    }
+
     // Under a grating (its bars and holes 25 cm, cut by its texture's alpha) against under a solid plate of the same
     // size, 0.6 m above a floor: the floor under the grating sees clearly more than under the plate, and less than an
     // open floor. The rays pass the holes themselves: no pieces, no cell size between them and the grating.

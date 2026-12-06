@@ -227,7 +227,7 @@ struct FfDraw
     // atlases, the location's geometry) is absolute.
     std::array<float, 16> world_view{};
     glm::vec3 origin{};      // absolute = device world + origin
-    bool ao = false;         // samples the interior's AO volume (submit() binds it for `view`)
+    bool ao = false;         // samples the place's AO volume (submit() binds it for `view`)
     bool lamps = false;      // lit by the place's lamps with their shadows (submit() binds them for `view`)
     bool room_light = false; // its ambient is the room light of the interior
     bool town_wall = false;  // a town's wall relit by our sun and sky (u_fxTownWall)
@@ -482,7 +482,7 @@ class Lighting
     {
         return wet_;
     }
-    // The interior's AO volume for this frame's draws into the game picture (null: none). Once per frame. A volume
+    // The place's AO volume for this frame's draws into the game picture (null: none). Once per frame. A volume
     // arriving where there was none fades in over kVolumeFade (one made after the reveal does not pop in).
     void set_ao_volume(const Visibility::Bound *volume);
     // This frame's share of the AO volume while it fades in (1 once it is whole, 0 without one).

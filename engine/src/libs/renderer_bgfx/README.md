@@ -270,7 +270,7 @@ once each.
   | 7 | rma map | the base's rma map |
   | 8 | outdoor surface data (`s_fxSurfaceData`); a room's light in the interior families | same |
   | 9, 10, 11 | the lamps' grid and shadow faces (LAMPS) | same |
-  | 12 | caustics, or the AO volume in the interior families | same |
+  | 12 | caustics (the AO volume rides on unit 5 with the visibility) | same |
   | 13 | the bone palette (skinned) | the model's own stage 1 |
   | 14 | normal map | the base's normal map |
   | 15 | the sun's shadow map | same |
@@ -365,10 +365,9 @@ once each.
   level, times the sun's and the
   ambient's light again (`ff_caustics.sh`). Block CAUSTICS of every outdoor lit and pbr family (a
   town's harbour is lit by its lamps: `lit_lamps`, `pbr_lamps`, `pbr_layer_lamps`; a lit draw, a character's legs or
-  an object without a material, takes it on its per-pixel sun and ambient). Unit 12 is shared: the AO volume's in the
-  interior families (`lit_interior`, `pbr_interior`, `pbr_layer_interior`), the caustics' pattern (a 2D sampler) in
-  the others; `Lighting::bind_unit12` alone decides what a draw gets
-  there (a 1x1 placeholder when off; a place with an AO volume gets no caustics, logged).
+  an object without a material, takes it on its per-pixel sun and ambient). Unit 12 is the
+  caustics' pattern alone (a 2D sampler; `Lighting::bind_unit12`, a 1x1 placeholder when off): the AO volume of every
+  place rides on the visibility's texture at unit 5, so a pier keeps both.
 - The sea's height around the camera in a location (`render::EffectsSeaHeight`, asked for by the sea where its game
   wets the shore; `effects/sea_height.hpp`): at the sea's first draw of a frame, each point of a 129 x 129 grid fixed
   over a 64 m square on whole texels of the world finds, by four steps back along its error, the still point the

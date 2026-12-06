@@ -22,8 +22,9 @@ namespace storm::fx
 // variants never run a port and bind their own textures to those units after the shim, so every combination fits
 // in the 16 units of GLES 3.0.
 inline constexpr uint8_t kShadowMapStage = 15; // 13 is the renderer's bone palette (vertex shader)
-// The location's visibility volume (fx/visibility.hpp) and the occlusion lobes on its grid (fx/ao_volume.hpp): the unit of the stage 0 cube map, which no lit or baked
-// variant has (a cube-mapped fixed-function draw keeps vertex lighting: Lighting::prepare).
+// The location's visibility volume (fx/visibility.hpp) and the occlusion lobes on its grid (fx/ao_volume.hpp): the unit
+// of the stage 0 cube map, which no lit or baked variant has (a cube-mapped fixed-function draw keeps vertex lighting:
+// Lighting::prepare).
 inline constexpr uint8_t kVisibilityStage = 5;
 inline constexpr uint8_t kCausticsStage = 12;    // the caustics' pattern under a place's water (2D)
 inline constexpr uint8_t kLampDynamicStage = 10; // lamp shadow atlases (characters / location)

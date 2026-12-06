@@ -1,8 +1,8 @@
-// The ambient-occlusion volume of an interior: ambient visibility per cell of the place's probes (fx/place_probes.hpp:
-// the same rays as the sky's visibility, an occluder within the radius counted by its distance), cached with them and
-// sampled once per pixel by the lit and baked fixed-function variants. It darkens what the baked vertex colours of the
-// interiors cannot show: under tables and benches, behind barrels, in corners, under galleries and stairs (the
-// colours are smooth and the floors are a few large quads).
+// The ambient-occlusion volume of a place (every place, on its probes' grid): ambient visibility per cell of the
+// place's probes (fx/place_probes.hpp: the same rays as the sky's visibility, an occluder within the radius counted by
+// its distance), cached with them and sampled once per pixel by the lit and baked fixed-function variants. It darkens
+// what the baked vertex colours of the interiors cannot show: under tables and benches, behind barrels, in corners,
+// under galleries and stairs (the colours are smooth and the floors are a few large quads).
 //
 // A cell stores its obscurance-weighted visibility in four lobes (255 = nothing within the radius); a point on an open
 // floor sees about half of the sphere. The receivers read it one cell off their surface, so the cells behind a wall

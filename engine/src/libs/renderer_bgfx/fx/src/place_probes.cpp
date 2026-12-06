@@ -195,6 +195,9 @@ PlaceProbes BakePlaceProbes(const Occluders &occluders, std::span<const glm::vec
     }
     const float reach = std::min(params.reach, diagonal + cell);
     const float ao_radius = ao ? std::max(params.ao_radius, kAoRadiusCells * cell) : 0.0f;
+    // Below, the ground or floor is met at ao_radius in every place: an open figure or wall foot reads as in a room
+    // whatever the cell (with the wider reach the ground within 4 m darkened every figure on open ground).
+    const float ao_below = ao ? params.ao_radius : 0.0f;
     std::vector<uint8_t> closed(count, 0);
     std::atomic<uint64_t> rays{0}, cpu_us{0};
     ParallelRanges(count, params.threads, [&](size_t first, size_t last) {
@@ -212,11 +215,11 @@ PlaceProbes BakePlaceProbes(const Occluders &occluders, std::span<const glm::vec
             for (int r = 0; r < (ao ? kProbeRays : kSkyRays); ++r)
             {
                 // With the occlusion: the whole sphere, its upper rays to the place's bounds for the sky (each by its
-                // cosine to +y), its lower ones no further than the occlusion's radius. Without: the sky's rays alone,
+                // cosine to +y), its lower ones no further than ao_below. Without: the sky's rays alone,
                 // spread by that cosine, each counting the same.
                 const glm::vec3 d = ao ? SphereDirection(r, turn) : SkyDirection(r, turn);
                 const bool upwards = d[1] > 0.0f;
-                const std::optional<Occluders::Hit> hit = occluders.Closest(o, d, upwards ? reach : ao_radius);
+                const std::optional<Occluders::Hit> hit = occluders.Closest(o, d, upwards ? reach : ao_below);
                 ++traced;
                 const float share = ao ? d[1] : 1.0f;
                 if (upwards)
@@ -239,7 +242,8 @@ PlaceProbes BakePlaceProbes(const Occluders &occluders, std::span<const glm::vec
                     // count nearly fully and only the far end of the radius fades. Whichever side of it the ray
                     // meets: the places' models are not wound one way. (A cell behind a wall is dark towards the
                     // room for it; the receivers read one cell off their surface, where no such cell is mixed in.)
-                    const float t = hit && hit->t < ao_radius ? hit->t / ao_radius : 1.0f;
+                    const float radius = upwards ? ao_radius : ao_below;
+                    const float t = hit && hit->t < radius ? hit->t / radius : 1.0f;
                     for (int k = 0; k < kAoLobes; ++k)
                     {
                         const float w = std::max(glm::dot(d, AoLobeAxes()[k]), 0.0f);

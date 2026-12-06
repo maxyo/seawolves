@@ -146,7 +146,7 @@ class Host
         return lighting_;
     }
     // The location's bakes (effects/place_bake.hpp): its probes' visibility volume, which every lit and baked draw
-    // binds, and an interior's AO volume.
+    // binds, and the AO lobes on the same grid.
     PlaceBake &place()
     {
         return place_;

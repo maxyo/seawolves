@@ -88,7 +88,7 @@
 +	case "sun_shadows_every_frame": return GfxText("Тени от солнца каждый кадр", "Sun shadows every frame"); break;
 +	case "lamp_shadows": return GfxText("Тени от ламп", "Lamp shadows"); break;
 +	case "lamps_per_pixel": return GfxText("Ламп на точку", "Lamps per pixel"); break;
-+	case "ambient_occlusion": return GfxText("Затенение в помещениях", "Interior occlusion"); break;
++	case "ambient_occlusion": return GfxText("Затенение окружения", "Ambient occlusion"); break;
 +	case "point_lights": return GfxText("Источники света", "Point lights"); break;
 +	case "flash_lights": return GfxText("Вспышки выстрелов", "Shot flashes"); break;
 +	case "specular": return GfxText("Блики", "Highlights"); break;

@@ -358,7 +358,7 @@ void main()
     if (u_fxAoParams.x > 0.0)
     {
         vec4 aoLobes = ffAoLobes(Nw);
-        aoVolume = mix(ffAoVolume(P, Ng, aoLobes, max(dot(aoLobes, vec4_splat(1.0)), 1e-4)), 1.0, skySeen.x);
+        aoVolume = ffAoVolume(P, Ng, aoLobes, max(dot(aoLobes, vec4_splat(1.0)), 1e-4));
     }
 #endif
     vec3 L = u_fxLight[0].xyz;

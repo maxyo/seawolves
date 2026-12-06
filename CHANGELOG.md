@@ -4,6 +4,9 @@
 
 **Русский**
 
+- Затенение окружения (настройка «Затенение окружения», прежде «Затенение в помещениях») теперь есть в каждом
+  месте, а не только в помещениях: под арками и навесами, в проходах под домами, в узких переулках, под пирсами и
+  кронами деревьев. Пирс при этом сохраняет блики света на дне. Открытая земля и фигуры на ней не темнеют.
 - Отражения в воде больше не скользят и не дёргаются относительно отражённого, когда камера поднимается и опускается
   вместе с кораблём на волнах, на стоянке и на ходу: что отражение показывает (корабль, берег или небо) и насколько
   его изгибают волны, решается вдоль того же отражённого луча, по которому берётся его цвет, а при зеркале — по
@@ -105,6 +108,9 @@
 
 **English**
 
+- Ambient occlusion (the setting «Ambient occlusion», formerly «Interior occlusion») now works in every place, not
+  only indoors: under arches and roofs, in passages under houses, in narrow alleys, under piers and tree crowns. A pier
+  keeps the caustics on the sea floor. Open ground and the figures on it are not darkened.
 - Water reflections no longer slide or jerk against what they reflect while the camera rises and falls with a ship on
   the waves, at anchor or under way: what a reflection shows (a ship, the shore or the sky) and how far the waves bend
   it are decided along the same reflected ray its colour is read along, and with a mirror by the mirror's own depth.
