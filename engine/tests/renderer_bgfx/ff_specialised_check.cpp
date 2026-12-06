@@ -233,7 +233,8 @@ class Harness
     }
 
     // A baked floor of `stages` under a table, from above, with a lamp: settles the effects `options` at «Высокая»
-    // until the AO volume is in (an interior) or the lamp lights the floor (outdoors), then reads the picture back.
+    // until the place's AO volume is in (every place has one) and, outdoors, the lamp lights the floor, then reads the
+    // picture back.
     void draw_room(const std::vector<shim::FfStageCodes> &stages, const std::vector<render::EffectsOption> &options,
                    Draw &out, bool interior = true)
     {
@@ -271,9 +272,8 @@ class Harness
         {
             effects::Host &host = effects::Host::instance();
             after += !render::CurrentEffects().pending && !host.lighting().lamp_shadows().fading() &&
-                     host.place().state() == effects::PlaceBake::State::Ready &&
-                     (interior ? host.ao_volume() && host.lighting().ao_weight() >= 1.0f
-                               : host.lighting().last_frame().lamp_lit > 0);
+                     host.place().state() == effects::PlaceBake::State::Ready && host.ao_volume() &&
+                     host.lighting().ao_weight() >= 1.0f && (interior || host.lighting().last_frame().lamp_lit > 0);
             if (!interior)
                 render::SetSceneEnvironment(CheckEnvironment());
             host_check::SetLamps(std::span(&lamp, 1));
