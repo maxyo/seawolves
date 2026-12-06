@@ -22,6 +22,8 @@
   поверх неба рядом с солнцем, больше не затеняют его и не бросают собственных лучей.
 - Лучи солнца больше не вспыхивают и не гаснут рывком, когда ствол, лист или канат проходит по солнцу: их сила
   меняется плавно вместе с тем, какая доля солнца закрыта в этом кадре.
+- Отражения в воде больше не дёргаются: отражение дальнего острова не рассыпается в каждом кадре заново на
+  мелкие точки острова и неба и не обводится чёрными точками по краю; вид отражений в неподвижном кадре прежний.
 - «Каждому своё»: луна на небе снова размера, который задают скрипты игры, а не втрое больше; дальние острова
   растворяются в дымке у горизонта цвета нарисованного неба, а не стоят плоским синим силуэтом днём и бежевым ночью.
 - Острова: край суши у воды продолжается под волны, а узкие щели между кусками берега закрыты, так что у подножия
@@ -125,6 +127,8 @@
   beside the sun no longer darken it or throw rays of their own.
 - The sun's rays no longer flare up or die in a jump when a trunk, a leaf or a rope passes over the sun: their strength
   follows smoothly how much of the sun is covered in the same frame.
+- Reflections in the water no longer jerk: a far island's reflection no longer scatters anew every frame into single
+  pixels of land and sky or gets a rim of black dots; reflections look the same in a still frame.
 - To Each His Own: the moon is again the size the game's scripts give it, not three times larger; far islands fade
   into the haze at the horizon in the drawn sky's colour instead of standing as a flat blue silhouette by day and a
   beige one at night.
