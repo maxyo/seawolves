@@ -964,12 +964,6 @@ void Lighting::classify_surface(DrawPrep &p)
     const shim::LayoutInfo &layout = p.layout;
     const shim::TexStore *target = p.target;
     const shim::TexStore *picture = p.picture;
-    // The interior's AO volume darkens what is drawn into the game picture: baked location geometry (which then takes
-    // the baked variant) and lit models (characters, props). Reflections and other targets keep their look.
-    const bool takes = lighting_ && layout.has_normal && target && target == picture;
-    frame_.ao_wanted += takes;
-    p.ao = ao_volume_ && takes;
-    p.baked |= !p.lit_state && p.ao;
     // Under a location lightmap (relit by the town light's ratio, TownLight::ratio): no cascade (finish_lit).
     for (int stage = 0; stage < 4 && !p.lightmapped; ++stage)
         if (device.s.tss[stage][D3DTSS_COLOROP] != D3DTOP_DISABLE)
@@ -978,6 +972,12 @@ void Lighting::classify_surface(DrawPrep &p)
                 p.lightmapped = true;
                 p.lightmap = store;
             }
+    // A lightmap holds the occlusion its game painted: such a surface does not take the volume on top of it.
+    const bool takes = lighting_ && layout.has_normal && target && target == picture;
+    frame_.ao_wanted += takes && !p.lightmapped;
+    frame_.ao_own += takes && p.lightmapped;
+    p.ao = ao_volume_ && takes && !p.lightmapped;
+    p.baked |= !p.lit_state && p.ao;
     // A town's walls and props without a lightmap, drawn with the game's baked colours into the game picture: our
     // sun and sky relight them as the town light relights the lightmapped ground (town_light.hpp TownWallTone).
     p.town_wall = p.per_pixel && lighting_ && layout.has_normal && !p.lit_state && !p.lightmapped && target &&
@@ -2103,7 +2103,9 @@ void Lighting::submit(const FfDraw &draw)
         shadows_.bind(draw.view, draw.sun_receiver);
     else if (draw.shadow_variant)
         shadows_.bind_unshadowed();
-    bind_unit12(draw, blocks);
+    if (blocks.ao)
+        bind_ao_volume(draw);
+    bind_unit12(blocks);
     bind_visibility(draw);
     if (blocks.town_wall)
         bind_town_wall(draw);
@@ -2199,7 +2201,7 @@ float volume_weight(std::chrono::steady_clock::time_point &since, const void *wa
 }
 } // namespace
 
-void Lighting::set_ao_volume(const AoVolumes::Bound *volume)
+void Lighting::set_ao_volume(const Visibility::Bound *volume)
 {
     ao_weight_ = volume_weight(ao_since_, ao_volume_, volume);
     ao_volume_ = volume;
@@ -2254,11 +2256,9 @@ void Lighting::bind_surface_data()
                      BGFX_SAMPLER_UVW_CLAMP);
 }
 
-void Lighting::bind_unit12(const FfDraw &draw, const FfBlocks &blocks)
+void Lighting::bind_unit12(const FfBlocks &blocks)
 {
-    if (blocks.ao)
-        bind_ao_volume(draw);
-    else if (blocks.caustics)
+    if (blocks.caustics)
         bind_caustics();
 }
 
@@ -2279,16 +2279,7 @@ void Lighting::bind_caustics()
         caustics_off_ =
             bgfx::createTexture2D(1, 1, false, 1, bgfx::TextureFormat::R8, BGFX_SAMPLER_POINT, bgfx::copy(&off, 1));
     }
-    // The AO volume of an interior owns the unit where both are asked for.
-    bool on = caustics_set();
-    if (on && ao_volume_)
-    {
-        if (render::Once(caustics_ao_logged_))
-            render::Log().warn(
-                "effects: a place with an AO volume and a sea's caustics: the AO volume takes their unit, "
-                "no caustics");
-        on = false;
-    }
+    const bool on = caustics_set();
     float caustics[8]{};
     if (on)
     {
@@ -2299,39 +2290,24 @@ void Lighting::bind_caustics()
         std::copy(std::begin(values), std::end(values), caustics);
     }
     bgfx::setUniform(u_caustics_, caustics, 2);
-    bgfx::setTexture(fx::kAoVolumeStage, s_caustics_, on ? bgfx::TextureHandle{caustics_->pattern} : caustics_off_);
+    bgfx::setTexture(fx::kCausticsStage, s_caustics_, on ? bgfx::TextureHandle{caustics_->pattern} : caustics_off_);
 }
 
 void Lighting::bind_ao_volume(const FfDraw &draw)
 {
     if (!bgfx::isValid(u_ao_params_))
-    {
-        s_ao_volume_ = bgfx::createUniform("s_fxAoVolume", bgfx::UniformType::Sampler);
-        u_ao_matrix_ = bgfx::createUniform("u_fxAoVolume", bgfx::UniformType::Mat4);
         u_ao_params_ = bgfx::createUniform("u_fxAoParams", bgfx::UniformType::Vec4);
-    }
-    // Every lit / baked program reads u_fxAoParams: x = 0 turns the volume off for draws without it. Its 3D sampler
-    // still needs a 3D texture on its unit (GL refuses a draw whose sampler types share a unit: an unbound sampler
-    // stays on unit 0, the 2D stage 0), so those draws get a 1x1x1 open volume.
+    // x = 0 turns the volume off for a draw without it; its lobes ride on the visibility's texture (bind_visibility).
     if (!draw.ao || !ao_volume_)
     {
-        if (!bgfx::isValid(ao_open_))
-        {
-            const uint8_t open[4] = {255, 255, 255, 255};
-            ao_open_ = bgfx::createTexture3D(1, 1, 1, false, bgfx::TextureFormat::RGBA8, BGFX_SAMPLER_POINT,
-                                             bgfx::copy(open, 4));
-        }
         const float off[4] = {0.0f, 1.0f, 0.0f, 0.0f};
         bgfx::setUniform(u_ao_params_, off);
-        bgfx::setTexture(fx::kAoVolumeStage, s_ao_volume_, ao_open_);
         return;
     }
     const fx::AoVolumeLevel &level = fx::kAoVolumeLevel[std::min<uint8_t>(settings_.ao_volume, fx::kAoVolumeLevels)];
-    const float params[4] = {level.strength * settings_.ao_gain * ao_weight_, level.contrast, ao_volume_->cell,
+    const float params[4] = {level.strength * settings_.ao_gain * ao_weight_, level.contrast, ao_volume_->ao_cell,
                              1.0f / fx::kAoOpenSurface};
-    bgfx::setUniform(u_ao_matrix_, ao_transform_.of(draw.world_view, ao_volume_->world_to_uvw).data());
     bgfx::setUniform(u_ao_params_, params);
-    bgfx::setTexture(fx::kAoVolumeStage, s_ao_volume_, ao_volume_->texture);
 }
 
 void Lighting::bind_visibility(const FfDraw &draw)
@@ -2343,7 +2319,9 @@ void Lighting::bind_visibility(const FfDraw &draw)
         u_visibility_params_ = bgfx::createUniform("u_fxVisibilityParams", bgfx::UniformType::Vec4);
     }
     // Like the AO volume: the 3D sampler needs a 3D texture on its unit whether or not this draw has a volume.
-    if (!visibility_)
+    // The texture also carries the AO volume's lobes: bound for them where the visibility is off (fx_visibility=0).
+    const Visibility::Bound *probes = visibility_ ? visibility_ : ao_volume_;
+    if (!probes)
     {
         if (!bgfx::isValid(visibility_open_))
         {
@@ -2358,10 +2336,10 @@ void Lighting::bind_visibility(const FfDraw &draw)
     }
     // x 1 = a volume, y the receivers' offset along their normal in metres, z its share while it fades in
     // (kVolumeFade).
-    const float params[4] = {1.0f, visibility_->offset, visibility_weight_, 0.0f};
-    bgfx::setUniform(u_visibility_matrix_, visibility_transform_.of(draw.world_view, visibility_->world_to_uvw).data());
+    const float params[4] = {visibility_ ? 1.0f : 0.0f, probes->offset, visibility_weight_, probes->texel_y};
+    bgfx::setUniform(u_visibility_matrix_, visibility_transform_.of(draw.world_view, probes->world_to_uvw).data());
     bgfx::setUniform(u_visibility_params_, params);
-    bgfx::setTexture(fx::kVisibilityStage, s_visibility_, visibility_->texture);
+    bgfx::setTexture(fx::kVisibilityStage, s_visibility_, probes->texture);
 }
 
 void Lighting::bind_town_wall(const FfDraw &draw)
@@ -2534,15 +2512,12 @@ void Lighting::shutdown()
     interior_.shutdown();
     casters_.shutdown();
     halos_.Shutdown();
-    if (bgfx::isValid(ao_open_))
-        bgfx::destroy(ao_open_);
     if (bgfx::isValid(caustics_off_))
         bgfx::destroy(caustics_off_);
     caustics_off_ = BGFX_INVALID_HANDLE;
     if (bgfx::isValid(visibility_open_))
         bgfx::destroy(visibility_open_);
     visibility_open_ = BGFX_INVALID_HANDLE;
-    ao_open_ = BGFX_INVALID_HANDLE;
     if (bgfx::isValid(empty_layers_))
         bgfx::destroy(empty_layers_);
     empty_layers_ = BGFX_INVALID_HANDLE;
@@ -2557,10 +2532,8 @@ void Lighting::shutdown()
                                    &u_skin_tone_,
                                    &u_aerial_axes_,
                                    &u_haze_,
-                                   &s_ao_volume_,
                                    &s_caustics_,
                                    &u_caustics_,
-                                   &u_ao_matrix_,
                                    &u_ao_params_,
                                    &s_visibility_,
                                    &u_visibility_matrix_,

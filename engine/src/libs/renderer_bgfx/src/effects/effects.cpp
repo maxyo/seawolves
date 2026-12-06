@@ -136,9 +136,9 @@ const Option kOptions[] = {
      [](fx::Settings &s, int v) { s.sway_guess = v != 0; }},
     {"fx_wet_force", "0..100 %: this wetness outdoors whatever the weather (review); -1 = the weather's",
      [](fx::Settings &s, int v) { s.wet_force = static_cast<float>(std::clamp(v, 0, 100)) / 100.0f; }},
-    {"fx_ao_volume", "interiors: 0 off, 1 as the game's data, 2 moderate, 3 strong",
+    {"fx_ao_volume", "every place: 0 off, 1 as the game's data, 2 moderate, 3 strong",
      [](fx::Settings &s, int v) { s.ao_volume = static_cast<uint8_t>(std::clamp(v, 0, 3)); }},
-    {"fx_ao_gain", "50..200 %: how much the interiors' occlusion volume takes against its level (125 by default)",
+    {"fx_ao_gain", "50..200 %: how much the places' occlusion volume takes against its level (125 by default)",
      [](fx::Settings &s, int v) { s.ao_gain = static_cast<float>(std::clamp(v, 50, 200)) / 100.0f; }},
     {"fx_shadows", "0 off, 1 low, 2 soft",
      [](fx::Settings &s, int v) { s.shadows = static_cast<fx::ShadowQuality>(std::clamp(v, 0, 2)); }},
@@ -892,7 +892,7 @@ void Host::end_weather_frame()
 void Host::update_place()
 {
     // The place's bakes, for the next frame's draws: its probes are read by the lit draws (Низкая has none, so it
-    // bakes none; fx_visibility=0 switches them off for comparisons), an interior's occlusion lobes by
+    // bakes none; fx_visibility=0 switches them off for comparisons), the occlusion lobes by
     // fx_ao_volume, a town's sky and rays by the town light.
     TownLight &town = lighting_.town_light();
     const Lighting::Counts seen = lighting_.last_frame();
@@ -915,7 +915,8 @@ void Host::update_place()
         lighting_.relight_town(*device);
     const Visibility::Bound *volume = products_.visibility ? place_.visibility() : nullptr;
     lighting_.set_visibility(volume);
-    ao_bound_ = products_.ao_volume && ao_wanted_ ? place_.ao_volume() : nullptr;
+    const Visibility::Bound *probes = place_.visibility();
+    ao_bound_ = products_.ao_volume && ao_wanted_ && probes && probes->ao_cell > 0.0f ? probes : nullptr;
     lighting_.set_ao_volume(ao_bound_);
     // Wet surfaces stay dry where the volume shows no open sky: without it (still baking, or failed) the rain
     // reaches under the roofs too. Said once until a volume is there.

@@ -155,8 +155,9 @@ class Host
     {
         ao_wanted_ = ao_said_ = false;
     }
-    // The interior's AO volume for the draws of this frame (null outdoors, before it is ready, or when off).
-    const AoVolumes::Bound *ao_volume() const
+    // The place's probes with their occlusion lobes for the draws of this frame (null before they are ready, or when
+    // off).
+    const Visibility::Bound *ao_volume() const
     {
         return ao_bound_;
     }
@@ -336,7 +337,7 @@ class Host
     fx::Sky sky_;
     fx::SeaDepth sea_depth_;
     PlaceBake place_;
-    const AoVolumes::Bound *ao_bound_ = nullptr;
+    const Visibility::Bound *ao_bound_ = nullptr;
     // Whether a draw of this place was seen that takes the AO volume (one without an occlusion of its own); the volume
     // is baked only then. Per place: SetEffectsLocationGeometry starts it afresh.
     bool ao_wanted_ = false, ao_said_ = false;

@@ -23,7 +23,7 @@ constexpr uint32_t kOutdoorCells = 1u << 19;
 // A room: the occlusion's cells (under a table, behind a barrel).
 constexpr float kRoomCell = 0.2f;
 constexpr uint32_t kRoomCells = 1u << 20;
-constexpr float kAoRadius = 1.5f;    // metres: occluders farther than this do not count
+constexpr float kAoRadius = 1.5f;    // metres, at least (fx::kAoRadiusCells): occluders farther do not count
 constexpr float kNearSky = 10.0f;    // metres: the sky of the game's lightmaps
 constexpr float kFocusMargin = 8.0f; // metres around a town's ground (its walls stand on its edge)
 constexpr float kFocusAir = 25.0f;   // metres above its highest ground: roofs, towers, palms
@@ -100,6 +100,10 @@ fx::ProbeParams PlaceBake::params_for(bool interior, bool room, const glm::vec3 
     fx::ProbeParams params;
     params.cell = kOutdoorCell;
     params.max_cells = kOutdoorCells;
+    // Every place carries the occlusion lobes on its grid (fx/ao_volume.hpp): a room's grid is finer because a room is
+    // small, not because the rule differs.
+    params.turned = false;
+    params.ao_radius = kAoRadius;
     if (interior)
     {
         if (room)
@@ -108,8 +112,6 @@ fx::ProbeParams PlaceBake::params_for(bool interior, bool room, const glm::vec3 
             params.hi = {room_hi[0], room_hi[1], room_hi[2]};
             params.cell = kRoomCell;
             params.max_cells = kRoomCells;
-            params.turned = false;
-            params.ao_radius = kAoRadius;
             params.walk = walk_;
         }
         return params;
@@ -189,7 +191,6 @@ void PlaceBake::rebuild()
     rays_.reset();
     ready_.reset();
     visibility_.reset();
-    ao_.reset();
     state_ = place_ && wanted_ ? State::Building : State::None;
 }
 
@@ -273,7 +274,7 @@ void PlaceBake::take(Job &job)
 {
     const std::string &name = place_->name;
     const fx::VisibilityVolume &v = job.probes.visibility;
-    if (!visibility_.set(v, std::max(v.cell, kMinOffset)))
+    if (!visibility_.set(job.probes, std::max(v.cell, kMinOffset)))
     {
         render::Log().error("effects: place {}: the {}x{}x{} RG8 3D texture of its visibility cannot be created: "
                             "everything here counts as under open sky",
@@ -282,10 +283,6 @@ void PlaceBake::take(Job &job)
         return;
     }
     const bool lobes = !job.probes.ao.Empty();
-    if (lobes && !ao_.set(job.probes.ao))
-        render::Log().error("effects: place {}: the {}x{}x{} RGBA8 3D texture of its occlusion cannot be created: no "
-                            "ambient occlusion here",
-                            name, v.size[0], v.size[1], v.size[2]);
     render::Log().info("effects: place {}: probes of {}x{}x{} cells of {:.2f} m from y {:.1f} to {:.1f} over {} drawn "
                        "triangles{}{}, {}",
                        name, v.size[0], v.size[1], v.size[2], v.cell, v.origin[1], v.origin[1] + v.cell * v.size[1],
@@ -347,7 +344,6 @@ void PlaceBake::shutdown()
     rays_.reset();
     ready_.reset();
     visibility_.reset();
-    ao_.reset();
     state_ = place_ && wanted_ ? State::Building : State::None;
 }
 

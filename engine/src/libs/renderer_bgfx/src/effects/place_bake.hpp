@@ -13,7 +13,6 @@
 // reveal never waits for them); a failure is logged once per place and the place then counts as under open sky.
 #pragma once
 
-#include "effects/ao_volume.hpp"
 #include "effects/place.hpp"
 #include "effects/visibility.hpp"
 
@@ -53,10 +52,6 @@ class PlaceBake
     {
         return state_ == State::Ready ? visibility_.bound() : nullptr;
     }
-    const AoVolumes::Bound *ao_volume() const
-    {
-        return state_ == State::Ready ? ao_.bound() : nullptr;
-    }
     // The place once its probes are there (null before, and for a place that failed).
     const std::shared_ptr<const PlaceReady> &ready() const
     {
@@ -90,7 +85,6 @@ class PlaceBake
     bool wanted_ = false;
     std::shared_ptr<const PlaceReady> ready_;
     Visibility visibility_;
-    AoVolumes ao_;
 };
 
 } // namespace storm::effects

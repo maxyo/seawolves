@@ -172,7 +172,7 @@ PlaceProbes BakePlaceProbes(const Occluders &occluders, std::span<const glm::vec
         {
             size[k] = static_cast<int>(std::ceil((hi[k] - lo[k]) / cell)) + 2;
             cells *= static_cast<size_t>(size[k]);
-            fits = fits && size[k] <= kProbeMaxSide;
+            fits = fits && size[k] <= (params.ao_radius > 0.0f && k == 1 ? kProbeMaxSide / 2 : kProbeMaxSide);
         }
         if (fits && cells <= params.max_cells)
             break;
@@ -194,6 +194,7 @@ PlaceProbes BakePlaceProbes(const Occluders &occluders, std::span<const glm::vec
         probes.ao.visibility.assign(count * kAoLobes, 255);
     }
     const float reach = std::min(params.reach, diagonal + cell);
+    const float ao_radius = ao ? std::max(params.ao_radius, kAoRadiusCells * cell) : 0.0f;
     std::vector<uint8_t> closed(count, 0);
     std::atomic<uint64_t> rays{0}, cpu_us{0};
     ParallelRanges(count, params.threads, [&](size_t first, size_t last) {
@@ -215,7 +216,7 @@ PlaceProbes BakePlaceProbes(const Occluders &occluders, std::span<const glm::vec
                 // spread by that cosine, each counting the same.
                 const glm::vec3 d = ao ? SphereDirection(r, turn) : SkyDirection(r, turn);
                 const bool upwards = d[1] > 0.0f;
-                const std::optional<Occluders::Hit> hit = occluders.Closest(o, d, upwards ? reach : params.ao_radius);
+                const std::optional<Occluders::Hit> hit = occluders.Closest(o, d, upwards ? reach : ao_radius);
                 ++traced;
                 const float share = ao ? d[1] : 1.0f;
                 if (upwards)
@@ -238,7 +239,7 @@ PlaceProbes BakePlaceProbes(const Occluders &occluders, std::span<const glm::vec
                     // count nearly fully and only the far end of the radius fades. Whichever side of it the ray
                     // meets: the places' models are not wound one way. (A cell behind a wall is dark towards the
                     // room for it; the receivers read one cell off their surface, where no such cell is mixed in.)
-                    const float t = hit && hit->t < params.ao_radius ? hit->t / params.ao_radius : 1.0f;
+                    const float t = hit && hit->t < ao_radius ? hit->t / ao_radius : 1.0f;
                     for (int k = 0; k < kAoLobes; ++k)
                     {
                         const float w = std::max(glm::dot(d, AoLobeAxes()[k]), 0.0f);

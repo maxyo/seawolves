@@ -17,11 +17,15 @@ namespace storm::fx
 {
 
 // Bump on any change of the probes that changes their output, or of the file's layout.
-inline constexpr uint32_t kPlaceBakeVersion = 2;
+inline constexpr uint32_t kPlaceBakeVersion = 3;
 inline constexpr int kProbeRays = 32; // over the sphere (with the occlusion)
 inline constexpr int kSkyRays = 24;   // over the upper hemisphere, cosine-weighted (without it)
 // The largest side of the grid: a 3D texture of GL_MAX_3D_TEXTURE_SIZE, which every GLES 3.0 device has.
 inline constexpr int kProbeMaxSide = 256;
+// With the occlusion lobes the GPU stacks them over the visibility along y (src/effects/visibility.hpp): that side
+// takes at most half of it. Their radius is at least this many cells, so a coarse outdoor grid (a town's 1.4 m) still
+// sees the arch above the cell over the street and the wall across an alley.
+inline constexpr float kAoRadiusCells = 3.0f;
 
 struct ProbeParams
 {
@@ -34,7 +38,7 @@ struct ProbeParams
     // the occlusion lobes, whose fine cells must agree with their neighbours.
     bool turned = true;
     float near_sky = 0.0f;  // metres; > 0: PlaceProbes::near_sky
-    float ao_radius = 0.0f; // metres; > 0: PlaceProbes::ao (occluders farther than this do not count)
+    float ao_radius = 0.0f; // metres; > 0: PlaceProbes::ao (occluders farther than this, or kAoRadiusCells cells, do not count)
     // Points on the floor where one walks (the location's walk patch): the occlusion is raised so that this floor
     // reads as an open one (kAoWalkLift); empty: as measured.
     std::vector<glm::vec3> walk;

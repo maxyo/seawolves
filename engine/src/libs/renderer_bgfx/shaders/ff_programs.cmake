@@ -8,41 +8,41 @@ set(ff_blocks LAMPS AO TOWN_WALL WET LAYER CAUSTICS INTERIOR TERRAIN)
 
 # name | entry (lit: fs_ff_lit.sc, baked: fs_ff_baked.sc, pbr: fs_ff_pbr.sc) | blocks. A draw takes the narrowest
 # family of its entry that holds every block it reads (src/effects/lighting.cpp ChooseProgram).
-#   lit          lit draws without lamps or the AO volume
+#   lit          lit draws without lamps
 #   lit_lamps    lit draws lit by the place's lamps outdoors
-#   lit_interior lit draws in an interior (its lamps, the room light and the AO volume)
-#   baked        baked colours without lamps or the AO volume (a town's walls relit by our sun)
-#   baked_lamps  baked colours relit by the lamps or in the AO volume
-#   pbr          a game's own materials (renderer_bgfx/README.md, "Materials") without lamps or the AO volume
+#   lit_interior lit draws in an interior (its lamps and the room light)
+#   baked        baked colours without lamps (a town's walls relit by our sun)
+#   baked_lamps  baked colours relit by the lamps
+#   pbr          a game's own materials (renderer_bgfx/README.md, "Materials") without lamps
 #   pbr_lamps    a game's own materials lit by the lamps outdoors
-#   pbr_interior a game's own materials in an interior: its lamps, the AO volume and the game's interior light
+#   pbr_interior a game's own materials in an interior: its lamps and the game's interior light
 #                (INTERIOR: the response of its lighting volumes and the light baked into them, ff_interior.sh)
-#   pbr_layer    a game's own layered materials (a mask and three layers over the base), without lamps or the AO volume
+#   pbr_layer    a game's own layered materials (a mask and three layers over the base), without lamps
 #   pbr_layer_lamps  the layered materials lit by the lamps outdoors
 #   pbr_layer_interior  the layered materials in an interior
 #   pbr_terrain  a game's own plain material that blends into the ground under it (TERRAIN: the ground's clip at unit
 #                13, effects/terrain_clip.hpp), outdoors on «Высокая»; pbr_terrain_lamps the same lit by the lamps
-# An interior place draws its lit draws and materials through the interior families whatever the options (an AO
-# volume that is off leaves its placeholder at unit 12). The caustics under a place's water (CAUSTICS) ride with the
-# outdoor lit and pbr families and the baked one without the lamps: they take the AO volume's unit (all 16 are in use
-# with the lamps).
+# An interior place draws its lit draws and materials through the interior families whatever the options. Every
+# family holds the AO volume (AO: the occlusion lobes of the place's probes, read from the visibility's texture at unit
+# 5, so it takes no unit of its own). The caustics under a place's water (CAUSTICS, unit 12) ride with the outdoor lit
+# and pbr families and the baked one without the lamps.
 # Each family adds 12 programs to the «Высокая» switch (6 axis variants and their opaque twins; an interior family 6,
 # without the sun shadow, ff_family_axis_shadow_*), so the small blocks
-# (AO, town wall, rain) ride with a family instead of having their own.
+# (town wall, rain) ride with a family instead of having their own.
 set(ff_families
-    "lit|lit|WET,CAUSTICS"
-    "lit_lamps|lit|LAMPS,WET,CAUSTICS"
+    "lit|lit|AO,WET,CAUSTICS"
+    "lit_lamps|lit|LAMPS,AO,WET,CAUSTICS"
     "lit_interior|lit|LAMPS,AO,INTERIOR,WET"
-    "baked|baked|TOWN_WALL,WET,CAUSTICS"
+    "baked|baked|AO,TOWN_WALL,WET,CAUSTICS"
     "baked_lamps|baked|LAMPS,AO,TOWN_WALL,WET"
-    "pbr|pbr|WET,CAUSTICS"
-    "pbr_lamps|pbr|LAMPS,WET,CAUSTICS"
+    "pbr|pbr|AO,WET,CAUSTICS"
+    "pbr_lamps|pbr|LAMPS,AO,WET,CAUSTICS"
     "pbr_interior|pbr|LAMPS,AO,INTERIOR,WET"
-    "pbr_layer|pbr|LAYER,WET,CAUSTICS"
-    "pbr_layer_lamps|pbr|LAMPS,LAYER,WET,CAUSTICS"
+    "pbr_layer|pbr|AO,LAYER,WET,CAUSTICS"
+    "pbr_layer_lamps|pbr|LAMPS,AO,LAYER,WET,CAUSTICS"
     "pbr_layer_interior|pbr|LAMPS,AO,INTERIOR,LAYER,WET"
-    "pbr_terrain|pbr|TERRAIN,WET,CAUSTICS"
-    "pbr_terrain_lamps|pbr|LAMPS,TERRAIN,WET,CAUSTICS")
+    "pbr_terrain|pbr|AO,TERRAIN,WET,CAUSTICS"
+    "pbr_terrain_lamps|pbr|LAMPS,AO,TERRAIN,WET,CAUSTICS")
 
 # Every family in every combination of the axes, each value "letters|defines". A program is named
 # fs_ff_<family>[_<specular letters><relief letters><shadow letters>]. Linear light and the soft sun filter are

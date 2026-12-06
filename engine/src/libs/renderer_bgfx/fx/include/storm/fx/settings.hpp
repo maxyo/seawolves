@@ -22,10 +22,10 @@ namespace storm::fx
 // variants never run a port and bind their own textures to those units after the shim, so every combination fits
 // in the 16 units of GLES 3.0.
 inline constexpr uint8_t kShadowMapStage = 15; // 13 is the renderer's bone palette (vertex shader)
-// The location's visibility volume (fx/visibility.hpp): the unit of the stage 0 cube map, which no lit or baked
+// The location's visibility volume (fx/visibility.hpp) and the occlusion lobes on its grid (fx/ao_volume.hpp): the unit of the stage 0 cube map, which no lit or baked
 // variant has (a cube-mapped fixed-function draw keeps vertex lighting: Lighting::prepare).
 inline constexpr uint8_t kVisibilityStage = 5;
-inline constexpr uint8_t kAoVolumeStage = 12;    // the interior's AO volume (RGBA8 3D, four lobes)
+inline constexpr uint8_t kCausticsStage = 12;    // the caustics' pattern under a place's water (2D)
 inline constexpr uint8_t kLampDynamicStage = 10; // lamp shadow atlases (characters / location)
 inline constexpr uint8_t kLampStaticStage = 11;
 // The baked colours around every point of an interior (RGBA8 3D); in the interior families a game's interior light's
@@ -54,7 +54,7 @@ inline constexpr uint8_t kAggregateStage = 6;
 // Every unit above, with the emulator's own stages 0..4 (and the renderer's bone palette at 13, shim/device.hpp),
 // is claimed once: src/effects/lighting.cpp checks at compile time that no two claims meet (FfUnitsDistinct).
 inline constexpr uint8_t kFxStages[] = {kVisibilityStage, kAggregateStage,   kMaterialStage,   kRoomLightStage,
-                                        kLampGridStage,   kLampDynamicStage, kLampStaticStage, kAoVolumeStage,
+                                        kLampGridStage,   kLampDynamicStage, kLampStaticStage, kCausticsStage,
                                         kNormalMapStage,  kShadowMapStage};
 
 enum class QualityPreset : uint8_t
@@ -122,9 +122,9 @@ enum class ShadowQuality : uint8_t
     Soft, // 2048² map; four taps on either layer (the moving casters' the same 3x3 tent)
 };
 
-// The occlusion of the interior AO volume against its level's own (Settings::ao_gain).
+// The occlusion of the AO volume against its level's own (Settings::ao_gain).
 inline constexpr float kAoGain = 1.25f;
-// Strengths of the interior AO volume (Settings::ao_volume). The shader darkens by mix(1, pow(ao, contrast), strength),
+// Strengths of the AO volume (Settings::ao_volume). The shader darkens by mix(1, pow(ao, contrast), strength),
 // ao the baked visibility relative to an open floor or wall.
 inline constexpr uint8_t kAoVolumeLevels = 3;
 struct AoVolumeLevel
@@ -246,7 +246,7 @@ struct Settings
     bool town_light = false; // towns relit for the live sun (needs kLightingPerPixel; src/effects/town_light.hpp)
     bool town_walls = false; // with town_light: walls and props without a lightmap relit the same way
     bool visibility = true;  // the location's visibility volume (visibility.hpp) for the lit draws
-    uint8_t ao_volume = 0;   // interiors' ambient-occlusion volume: 0 off, else an AoVolumeLevel
+    uint8_t ao_volume = 0;   // the places' ambient-occlusion volume: 0 off, else an AoVolumeLevel
     float ao_gain = kAoGain; // what the AO volume takes, times this
     // Lamps that relight a location with their shadows (lamp_shadows.hpp): how many around the camera, 0, 8 or 16.
     // Interiors also light their lit models with the room's baked light.
@@ -300,7 +300,7 @@ struct BackgroundProducts
 {
     bool far_lods = false;     // the simplified far models (far_lod_pixels)
     bool visibility = false;   // the location's visibility volume (lit draws: per-pixel or point lighting)
-    bool ao_volume = false;    // an interior's AO volume
+    bool ao_volume = false;    // the place's AO volume
     bool town_light = false;   // the town light (place bake, sun relight ratio maps)
     bool town_walls = false;   // the town walls' calibration (with town_light)
     bool lamp_shadows = false; // the lamps' shadow faces of the still geometry

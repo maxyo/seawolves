@@ -5,7 +5,6 @@
 
 #include "effects/skin_reference.hpp"
 #include "effects/view_to_volume.hpp"
-#include "effects/ao_volume.hpp"
 #include "effects/visibility.hpp"
 #include "effects/casters.hpp"
 #include "effects/shadow_casters.hpp"
@@ -485,7 +484,7 @@ class Lighting
     }
     // The interior's AO volume for this frame's draws into the game picture (null: none). Once per frame. A volume
     // arriving where there was none fades in over kVolumeFade (one made after the reveal does not pop in).
-    void set_ao_volume(const AoVolumes::Bound *volume);
+    void set_ao_volume(const Visibility::Bound *volume);
     // This frame's share of the AO volume while it fades in (1 once it is whole, 0 without one).
     float ao_weight() const
     {
@@ -725,11 +724,10 @@ class Lighting
     bgfx::UniformHandle u_haze_ = BGFX_INVALID_HANDLE;
     fx::Lighting fx_;
     bgfx::UniformHandle u_ff_ = BGFX_INVALID_HANDLE;
-    // AO volume (ff_fragment.sh ffAoVolume): sampler stage kAoVolumeStage, view -> volume uvw, parameters
+    // The AO volume's parameters (ff_volumes.sh ffAoVolume; its lobes come with the visibility's texture)
     void bind_ao_volume(const FfDraw &draw);
-    // Unit 12 (fx::kAoVolumeStage) is the AO volume's in the families with it and the caustics' pattern in the pbr
-    // families without it (ff_programs.cmake): the one place that decides what it holds for a draw.
-    void bind_unit12(const FfDraw &draw, const FfBlocks &blocks);
+    // Unit 12 (fx::kCausticsStage): the caustics' pattern in the families with them (ff_programs.cmake).
+    void bind_unit12(const FfBlocks &blocks);
     // Unit 8 (fx::kRoomLightStage): an interior family's light probes, else the lamps' room light in the lit and baked
     // families with the lamps; in the outdoor material families the outdoor surface data (the shore's wetness history,
     // fs_ff_pbr.sc s_fxSurfaceData).
@@ -759,17 +757,13 @@ class Lighting
     };
     std::unordered_map<uint64_t, CharacterWet> character_wet_;
     bgfx::UniformHandle u_character_wet_ = BGFX_INVALID_HANDLE;
-    bool caustics_ao_logged_ = false;
     bgfx::UniformHandle s_caustics_ = BGFX_INVALID_HANDLE;
     bgfx::UniformHandle u_caustics_ = BGFX_INVALID_HANDLE;
     bgfx::TextureHandle caustics_off_ = BGFX_INVALID_HANDLE; // 1x1 R8 for draws without them (the unit's 2D sampler)
-    const AoVolumes::Bound *ao_volume_ = nullptr;
+    const Visibility::Bound *ao_volume_ = nullptr;
     float ao_weight_ = 0.0f, visibility_weight_ = 0.0f; // 0..1 while a volume fades in (kVolumeFade)
     std::chrono::steady_clock::time_point ao_since_{}, visibility_since_{};
-    bgfx::UniformHandle s_ao_volume_ = BGFX_INVALID_HANDLE;
-    bgfx::UniformHandle u_ao_matrix_ = BGFX_INVALID_HANDLE;
     bgfx::UniformHandle u_ao_params_ = BGFX_INVALID_HANDLE;
-    bgfx::TextureHandle ao_open_ = BGFX_INVALID_HANDLE; // 1x1x1 RGBA8 = 255 for draws without the volume
     // Visibility volume (ff_fragment.sh ffVisibility): sampler stage kVisibilityStage, view -> volume uvw, x on
     void bind_visibility(const FfDraw &draw);
     // The town walls' relight (ff_fragment.sh, u_fxTownWall[0].w = 0: off for this draw).
@@ -780,7 +774,7 @@ class Lighting
     bgfx::UniformHandle u_visibility_matrix_ = BGFX_INVALID_HANDLE;
     bgfx::UniformHandle u_visibility_params_ = BGFX_INVALID_HANDLE;
     bgfx::TextureHandle visibility_open_ = BGFX_INVALID_HANDLE; // 1x1x1: sky 1, open 1
-    ViewToVolume visibility_transform_, ao_transform_;
+    ViewToVolume visibility_transform_;
     bgfx::UniformHandle u_coverage_ = BGFX_INVALID_HANDLE;
     Counts frame_{}, last_frame_{};
     struct PendingHalo
