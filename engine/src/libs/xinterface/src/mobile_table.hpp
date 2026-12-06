@@ -77,7 +77,7 @@ void MobileTableCollect(const Table &t, std::string_view screen, std::vector<Mob
         {
             const std::string key = "td" + std::to_string(col + 1);
             auto *cell = header->GetAttributeClass(key.c_str());
-            const char *text = cell ? cell->GetAttribute("str") : nullptr;
+            const char *text = cell ? static_cast<const char *>(cell->GetAttribute("str")) : nullptr;
             columnHeaders.emplace_back(text ? text : "");
             if (!cell)
                 continue;

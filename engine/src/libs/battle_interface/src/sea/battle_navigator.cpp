@@ -1094,8 +1094,7 @@ void BATTLE_NAVIGATOR::SetMainCharacterData()
     m_fShipSpeed = static_cast<SHIP_BASE *>(psd->pShip)->State.vSpeed.z;
     m_fShipSpeed *= m_fShipSpeedScale; // speed reduction is more necessary here
 #ifdef STORM_TOUCH_UI
-    const auto *scaleText = m_pOwnerEI && m_pOwnerEI->AttributesPointer ?
-        m_pOwnerEI->AttributesPointer->GetAttribute("ShipSpeedScaler") : nullptr;
+    const auto *scaleText = m_pOwnerEI && m_pOwnerEI->AttributesPointer ? static_cast<const char *>(m_pOwnerEI->AttributesPointer->GetAttribute("ShipSpeedScaler")) : nullptr;
     const auto scale = scaleText ? storm::android::shipNumberValue(scaleText) : std::nullopt;
     if(m_speedShipId!=psd->pShip->GetId()) {
         ++m_navigatorGeneration;m_androidDrawn=false;m_androidLayoutId=0;

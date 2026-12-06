@@ -229,7 +229,7 @@ void BIManCommandList::ReadAndroidLand(storm::android::LandCommandsFrame &frame)
         auto *root = m_pARoot ? m_pARoot->GetAttributeClass("Commands") : nullptr;
         if (root) for (size_t i = 0; i < root->GetAttributesNum(); ++i) {
             auto *entry = root->GetAttributeClass(i);
-            const char *event = entry ? entry->GetAttribute("event") : nullptr;
+            const char *event = entry ? static_cast<const char *>(entry->GetAttribute("event")) : nullptr;
             if (event && m_sCurrentCommandName == event)
                 if (const char *note = entry->GetAttribute("note")) frame.pendingLabel = note;
         }

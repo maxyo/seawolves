@@ -147,8 +147,8 @@ void WEATHER::ReadWeatherState()
 void WEATHER::ReadLock()
 {
     ATTRIBUTES *lock = AttributesPointer ? AttributesPointer->FindAClass(AttributesPointer, "Lock") : nullptr;
-    const char *hour = lock ? lock->GetAttribute("Hour") : nullptr;
-    const char *look = lock ? lock->GetAttribute("Look") : nullptr;
+    const char *hour = lock ? static_cast<const char *>(lock->GetAttribute("Hour")) : nullptr;
+    const char *look = lock ? static_cast<const char *>(lock->GetAttribute("Look")) : nullptr;
     lock_hour_ = hour && *hour ? std::optional(lock->GetAttributeAsFloat("Hour")) : std::nullopt;
     lock_look_ = look ? look : "";
     storm_ = AttributesPointer && AttributesPointer->GetAttributeAsDword("Storm", 0) != 0;

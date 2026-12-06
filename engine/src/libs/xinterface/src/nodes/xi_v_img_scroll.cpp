@@ -1680,7 +1680,7 @@ bool CXI_VIMAGESCROLL::MobileOfficerRows(storm::mobile::OfficerListIdentity &sta
     if (!m_nodeName || std::string(m_nodeName) != "CHARACTERS_SCROLL" || !m_bUse) return false;
     auto *profile = static_cast<VDATA *>(core.GetScriptVariable("PlayerProfile"));
     auto *attrs = core.Entity_GetAttributeClass(g_idInterface, m_nodeName);
-    const char *name = profile && profile->GetAClass() ? profile->GetAClass()->GetAttribute("name") : nullptr;
+    const char *name = profile && profile->GetAClass() ? static_cast<const char *>(profile->GetAClass()->GetAttribute("name")) : nullptr;
     if (!name || !*name || !attrs) return false;
     const auto count = attrs->GetAttributeAsDword("ListSize", 0);
     if (count == 0 || count > 1000 || count > static_cast<uint32_t>(m_nListSize)) return false;
@@ -1690,7 +1690,7 @@ bool CXI_VIMAGESCROLL::MobileOfficerRows(storm::mobile::OfficerListIdentity &sta
     for (uint32_t i = 0; i < count; ++i)
     {
         auto *entry = attrs->GetAttributeClass(("pic" + std::to_string(i + 1)).c_str());
-        const char *character = entry ? entry->GetAttribute("character") : nullptr;
+        const char *character = entry ? static_cast<const char *>(entry->GetAttribute("character")) : nullptr;
         if (!character) return false;
         std::string label;
         for (int field = 1; field <= 5; ++field)

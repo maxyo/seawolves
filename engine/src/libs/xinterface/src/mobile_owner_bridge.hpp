@@ -10,7 +10,8 @@ namespace storm::mobile
 inline const char *OwnerProfile()
 {
     auto *profile = static_cast<VDATA *>(core.GetScriptVariable("PlayerProfile"));
-    return profile && profile->GetAClass() ? profile->GetAClass()->GetAttribute("name") : nullptr;
+    return profile && profile->GetAClass() ? static_cast<const char *>(profile->GetAClass()->GetAttribute("name"))
+                                           : nullptr;
 }
 inline std::string OwnerLabel(uint32_t index, bool ship)
 {
@@ -23,7 +24,7 @@ inline std::string OwnerLabel(uint32_t index, bool ship)
     if (ship)
     {
         auto *vessel = person->GetAttributeClass("ship");
-        const char *name = vessel ? vessel->GetAttribute("name") : nullptr;
+        const char *name = vessel ? static_cast<const char *>(vessel->GetAttribute("name")) : nullptr;
         if (name && *name)
             return name;
     }

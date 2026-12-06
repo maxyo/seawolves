@@ -101,7 +101,7 @@ inline bool HireCrewBoundOwner(ATTRIBUTES *selector, ATTRIBUTES *character)
     if (!selected || !count || *selected >= *count || !actual)
         return false;
     auto *row = selector->GetAttributeClass("pic" + std::to_string(uint64_t(*selected) + 1));
-    const auto owner = InventoryNumber(row ? row->GetAttribute("companionIndex") : nullptr);
+    const auto owner = InventoryNumber(row ? static_cast<const char *>(row->GetAttribute("companionIndex")) : nullptr);
     return owner && *owner == *actual;
 }
 

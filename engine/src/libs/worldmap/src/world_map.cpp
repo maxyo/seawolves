@@ -1363,7 +1363,7 @@ std::string storm::android::worldMapContext(uint64_t owner)
     const auto *a=wdmObjects->wm->AttributesPointer;
     if(enemy && (!enemy->GetAttributeName() || !*enemy->GetAttributeName()))return {};
     return part(wdmObjects->curIsland)+part(enemy?enemy->GetAttributeName():nullptr)+
-        part(a?a->GetAttribute("stormId"):nullptr)+part(a?a->GetAttribute("stormWhithTornado"):nullptr)+
+        part(a? static_cast<const char *>(a->GetAttribute("stormId")) : nullptr)+part(a? static_cast<const char *>(a->GetAttribute("stormWhithTornado")) : nullptr)+
         ":"+std::to_string(wdmObjects->playarInStorm)+":"+
         std::to_string(a?a->GetAttributeAsDword("encounter_type",-1):uint32_t(-1));
 }

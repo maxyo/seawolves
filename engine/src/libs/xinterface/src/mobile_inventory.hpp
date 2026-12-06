@@ -25,7 +25,7 @@ inline std::optional<uint32_t> InventoryNumber(const char *text)
 inline std::string MobileTableRowId(std::string_view node, ATTRIBUTES *row, ATTRIBUTES *characters)
 {
     auto *data = row ? row->GetAttributeClass("UserData") : nullptr;
-    const char *id = data ? data->GetAttribute("ID") : nullptr;
+    const char *id = data ? static_cast<const char *>(data->GetAttribute("ID")) : nullptr;
     if (id)
         return id;
     if (node != "TABLE_ITEMS" || !row || !characters)
@@ -35,7 +35,8 @@ inline std::string MobileTableRowId(std::string_view node, ATTRIBUTES *row, ATTR
     if (!item || !role || *role == UINT32_MAX)
         return {};
     auto *entry = characters->GetAttributeClass("pic" + std::to_string(uint64_t(*role) + 1));
-    const auto character = InventoryNumber(entry ? entry->GetAttribute("character") : nullptr);
+    const auto character =
+        InventoryNumber(entry ? static_cast<const char *>(entry->GetAttribute("character")) : nullptr);
     if (!character)
         return {};
     return "inventory:" + std::to_string(*item) + ":character:" + std::to_string(*character) +
@@ -93,7 +94,7 @@ inline std::string InterfaceTableRowId(std::string_view screen, std::string_view
 {
     if (screen == "shipyard" && node == "TABLE_SHIPYARD")
     {
-        const char *id = row ? row->GetAttribute("sShipId") : nullptr;
+        const char *id = row ? static_cast<const char *>(row->GetAttribute("sShipId")) : nullptr;
         if (!id || !*id || std::string_view(id).size() > 128)
             return {};
         for (const unsigned char c : std::string_view(id))
@@ -104,7 +105,7 @@ inline std::string InterfaceTableRowId(std::string_view screen, std::string_view
     if (CityTable(screen, node))
     {
         auto *data = row ? row->GetAttributeClass("UserData") : nullptr;
-        const char *city = data ? data->GetAttribute("CityID") : nullptr;
+        const char *city = data ? static_cast<const char *>(data->GetAttribute("CityID")) : nullptr;
         if (!city || !*city)
             return {};
         const std::string id(city);
@@ -118,24 +119,26 @@ inline std::string InterfaceTableRowId(std::string_view screen, std::string_view
     if (ShipHoldTable(screen, node))
     {
         auto *ships = interfaceRoot ? interfaceRoot->GetAttributeClass("SHIPS_SCROLL") : nullptr;
-        const auto good = InventoryNumber(row ? row->GetAttribute("index") : nullptr);
-        const auto current = InventoryNumber(ships ? ships->GetAttribute("current") : nullptr);
+        const auto good = InventoryNumber(row ? static_cast<const char *>(row->GetAttribute("index")) : nullptr);
+        const auto current =
+            InventoryNumber(ships ? static_cast<const char *>(ships->GetAttribute("current")) : nullptr);
         if (!good || !current || *current == UINT32_MAX)
             return {};
         auto *entry = ships->GetAttributeClass("pic" + std::to_string(uint64_t(*current) + 1));
-        const auto owner = InventoryNumber(entry ? entry->GetAttribute("character") : nullptr);
+        const auto owner =
+            InventoryNumber(entry ? static_cast<const char *>(entry->GetAttribute("character")) : nullptr);
         if (!owner)
             return {};
         return "ship:good:" + std::to_string(*good) + ":owner:" + std::to_string(*owner);
     }
     if (TransferTable(screen, node))
     {
-        const auto good = InventoryNumber(row ? row->GetAttribute("index") : nullptr);
+        const auto good = InventoryNumber(row ? static_cast<const char *>(row->GetAttribute("index")) : nullptr);
         return good ? "transfer:good:" + std::to_string(*good) : std::string();
     }
     if (MapsTable(screen, node))
     {
-        const auto item = InventoryNumber(row ? row->GetAttribute("index") : nullptr);
+        const auto item = InventoryNumber(row ? static_cast<const char *>(row->GetAttribute("index")) : nullptr);
         return item ? "mapview:item:" + std::to_string(*item) : std::string();
     }
     if (!CommerceTable(screen, node))
@@ -146,12 +149,13 @@ inline std::string InterfaceTableRowId(std::string_view screen, std::string_view
     const bool personal = screen == "itemstrade" || screen == "itemsbox";
     const auto item = InventoryNumber(row->GetAttribute("index"));
     auto *selector = interfaceRoot->GetAttributeClass(personal ? "CHARACTERS_SCROLL" : "SHIPS_SCROLL");
-    const auto role = InventoryNumber(selector ? selector->GetAttribute("current") : nullptr);
+    const auto role =
+        InventoryNumber(selector ? static_cast<const char *>(selector->GetAttribute("current")) : nullptr);
     if (!item || !role || *role == UINT32_MAX)
         return {};
     auto *entry = selector->GetAttributeClass("pic" + std::to_string(uint64_t(*role) + 1));
-    const auto owner =
-        InventoryNumber(entry ? entry->GetAttribute(personal ? "character" : "companionIndex") : nullptr);
+    const auto owner = InventoryNumber(
+        entry ? static_cast<const char *>(entry->GetAttribute(personal ? "character" : "companionIndex")) : nullptr);
     if (!owner)
         return {};
     return "commerce:" + std::string(screen) + ":item:" + std::to_string(*item) + ":owner:" + std::to_string(*owner) +
@@ -174,7 +178,8 @@ inline bool CommerceQuantityGuard(std::string_view screen, std::string_view node
     for (const char *list : {"TABLE_LIST", "TABLE_LIST2"})
     {
         auto *table = interfaceRoot->GetAttributeClass(list);
-        const auto selected = InventoryNumber(table ? table->GetAttribute("select") : nullptr);
+        const auto selected =
+            InventoryNumber(table ? static_cast<const char *>(table->GetAttribute("select")) : nullptr);
         if (!selected || !*selected)
             continue;
         const auto id = InterfaceTableRowId(screen, list, table->GetAttributeClass("tr" + std::to_string(*selected)),
@@ -186,7 +191,7 @@ inline bool CommerceQuantityGuard(std::string_view screen, std::string_view node
 
 inline std::string InventorySelectedRowId(ATTRIBUTES *table, ATTRIBUTES *characters)
 {
-    const auto selected = InventoryNumber(table ? table->GetAttribute("select") : nullptr);
+    const auto selected = InventoryNumber(table ? static_cast<const char *>(table->GetAttribute("select")) : nullptr);
     if (!selected || !*selected)
         return {};
     return MobileTableRowId("TABLE_ITEMS", table->GetAttributeClass("tr" + std::to_string(*selected)), characters);

@@ -21,8 +21,8 @@ namespace
 bool PublishGameOver(ATTRIBUTES *attributes)
 {
     auto *states = static_cast<VDATA *>(core.GetScriptVariable("InterfaceStates"));
-    const char *wanted = states && states->GetAClass() ? states->GetAClass()->GetAttribute("GameOverPicture") : nullptr;
-    const char *shown = attributes ? attributes->GetAttribute("picfilename") : nullptr;
+    const char *wanted = states && states->GetAClass() ? static_cast<const char *>(states->GetAClass()->GetAttribute("GameOverPicture")) : nullptr;
+    const char *shown = attributes ? static_cast<const char *>(attributes->GetAttribute("picfilename")) : nullptr;
     if (!wanted || !*wanted || !shown || !storm::iEquals(std::string_view(wanted), std::string_view(shown)))
         return false;
     const auto kind = storm::mobile::GameOverKind(shown);

@@ -90,7 +90,7 @@ void BATTLE_NAVIGATOR::UpdateAndroidBorts()
         auto *state = BIUtils::GetAttributesFromPath(main->pAttr, "Cannons", "Borts", names[i], 0);
         auto *spec = BIUtils::GetAttributesFromPath(ship, "Cannons", "Borts", names[i], 0);
         auto read = [](ATTRIBUTES *a, const char *key) {
-            const char *s = a ? a->GetAttribute(key) : nullptr;
+            const char *s = a ? static_cast<const char *>(a->GetAttribute(key)) : nullptr;
             auto value = s ? storm::android::shipNumberValue(s) : std::nullopt;
             return value ? float(*value) : std::numeric_limits<float>::quiet_NaN();
         };

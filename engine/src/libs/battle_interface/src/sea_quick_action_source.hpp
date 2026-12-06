@@ -30,7 +30,7 @@ inline std::string text(const char *name)
 }
 inline std::string attribute(ATTRIBUTES *attributes, const char *name)
 {
-    const char *value = attributes ? attributes->GetAttribute(name) : nullptr;
+    const char *value = attributes ? static_cast<const char *>(attributes->GetAttribute(name)) : nullptr;
     return value ? value : "";
 }
 inline std::string pointer(const void *address)

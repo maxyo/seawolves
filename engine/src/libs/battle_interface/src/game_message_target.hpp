@@ -26,7 +26,7 @@ inline std::string gameMessageTarget()
     calls.attribute = [&](const char *function, unsigned index, const char *name) -> std::optional<std::string> {
         auto *data = scripts.ScriptCallArgument(function, index);
         ATTRIBUTES *object = data ? data->GetAClass() : nullptr;
-        const char *value = object ? object->GetAttribute(name) : nullptr;
+        const char *value = object ? static_cast<const char *>(object->GetAttribute(name)) : nullptr;
         return value ? std::optional<std::string>(value) : std::nullopt;
     };
     return gameMessageTarget(calls);

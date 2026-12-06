@@ -84,14 +84,14 @@ std::optional<storm::mobile::SaveListSnapshot> storm::mobile::ReadSaveList()
         !number("g_nSaveQuantity", count) || !number("g_nCurrentSaveIndex", selected) ||
         count < 0 || count > 10000) return {};
     // Whether the window writes a record: its own title, which the game sets before it lists them.
-    const char *title = XINTERFACE::pThis ? XINTERFACE::pThis->AttributesPointer->GetAttribute("title") : nullptr;
+    const char *title = XINTERFACE::pThis ? static_cast<const char *>(XINTERFACE::pThis->AttributesPointer->GetAttribute("title")) : nullptr;
     if (!title) return {};
     const bool saving = std::string_view(title) == "titleSave";
     storm::mobile::SaveListSnapshot result{storm::android::mobileScreenRevision, name, {}, selected, saving, {}};
     for (int i = 0; i < count; ++i)
     {
         auto *entry = container->GetAClass()->GetAttributeClass(("s" + std::to_string(i)).c_str());
-        const char *file = entry ? entry->GetAttribute("savename") : nullptr;
+        const char *file = entry ? static_cast<const char *>(entry->GetAttribute("savename")) : nullptr;
         if (!file || !*file) return {};
         result.files.emplace_back(file);
     }
@@ -169,7 +169,7 @@ void XINTERFACE::MobileKeepSaveProfile()
     {
         opening = storm::android::mobileScreenRevision;
         auto *player = static_cast<VDATA *>(core.GetScriptVariable("PlayerProfile"));
-        const char *name = player && player->GetAClass() ? player->GetAClass()->GetAttribute("name") : nullptr;
+        const char *name = player && player->GetAClass() ? static_cast<const char *>(player->GetAClass()->GetAttribute("name")) : nullptr;
         profile = name ? name : "";
         listed = !profile.empty() && SaveProfileIndex(profile) >= 0;
         const auto records = storm::mobile::SaveRecordsOfAllProfiles();
@@ -754,7 +754,7 @@ void XINTERFACE::MobileModelFrame()
             if (gold == widgets.end() || gold->label.empty())
             {
                 auto *strings = core.Entity_GetAttributeClass(g_idInterface, "strings");
-                const char *money = strings ? strings->GetAttribute("Money_1") : nullptr;
+                const char *money = strings ? static_cast<const char *>(strings->GetAttribute("Money_1")) : nullptr;
                 if (money && *money)
                 {
                     if (gold == widgets.end())

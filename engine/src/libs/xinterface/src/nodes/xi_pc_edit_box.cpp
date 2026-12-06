@@ -452,7 +452,7 @@ bool CXI_PCEDITBOX::IsExcludeChar(utf8::u8_char chr) const
 void CXI_PCEDITBOX::MobileCollect(std::vector<MobileWidget> &widgets) const
 {
     const auto *attributes = core.Entity_GetAttributeClass(g_idInterface, m_nodeName);
-    const char *value = attributes ? attributes->GetAttribute("str") : nullptr;
+    const char *value = attributes ? static_cast<const char *>(attributes->GetAttribute("str")) : nullptr;
     if (!m_bDisguiseString) widgets.push_back({m_nodeName, "edit", "", value ? value : "", -1,
                                              m_rect.top * 8192 + m_rect.left});
 }

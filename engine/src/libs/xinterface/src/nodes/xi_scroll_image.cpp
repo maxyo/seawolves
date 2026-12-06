@@ -1567,7 +1567,7 @@ std::vector<std::string> CXI_SCROLLIMAGE::MobileEmblemFiles() const
     for (int i = 1; i <= count; ++i)
     {
         auto *pic = list->GetAttributeClass(("pic" + std::to_string(i)).c_str());
-        const char *file = pic ? pic->GetAttribute("FileName") : nullptr;
+        const char *file = pic ? static_cast<const char *>(pic->GetAttribute("FileName")) : nullptr;
         if (!file || !*file) break;
         files.emplace_back(file);
     }
@@ -1598,11 +1598,11 @@ void CXI_SCROLLIMAGE::MobileCollect(std::vector<MobileWidget> &widgets) const
 storm::mobile::ImageRef CXI_SCROLLIMAGE::MobileRowImage(ATTRIBUTES *list, int index) const
 {
     auto *entry = list ? list->GetAttributeClass(("pic" + std::to_string(index + 1)).c_str()) : nullptr;
-    const char *tex = entry ? entry->GetAttribute("tex1") : nullptr;
-    const char *picture = entry ? entry->GetAttribute("img1") : nullptr;
+    const char *tex = entry ? static_cast<const char *>(entry->GetAttribute("tex1")) : nullptr;
+    const char *picture = entry ? static_cast<const char *>(entry->GetAttribute("img1")) : nullptr;
     auto *groups = list ? list->GetAttributeClass("ImagesGroup") : nullptr;
     const auto slot = storm::mobile::InventoryNumber(tex);
-    const char *group = slot && groups && *slot < groups->GetAttributesNum() ? groups->GetAttribute(*slot) : nullptr;
+    const char *group = slot && groups && *slot < groups->GetAttributesNum() ? static_cast<const char *>(groups->GetAttribute(*slot)) : nullptr;
     if (!group || !picture) return {};
     return storm::mobile::AtlasReference(pPictureService, group, picture);
 }
