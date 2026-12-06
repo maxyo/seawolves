@@ -20,3 +20,15 @@ int test_choice_over_lines()
 		!= "4" ? "no" : "yes";
 	return answer == "yes";
 }
+
+int test_variable_ends_line()
+{
+	int width = 3;
+	int height = 0;
+	int either = width
+		|| height;
+	if (height
+		|| width != 3)
+		return false;
+	return either == 1;
+}

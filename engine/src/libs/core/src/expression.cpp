@@ -739,7 +739,7 @@ bool COMPILER::CompileExpression_L7(SEGMENT_DESC &Segment)
             // we going to place into stack variable value or attribute string - alloc stack data
             CompileToken(Segment, STACK_ALLOC);
 
-            sttResult = Token.Get();
+            sttResult = CompileAuxiliaryTokens(Segment); // the expression may go on in the next line
             if (sttResult == SQUARE_OPEN_BRACKET && (IsSlice() || IsTextVariable(sttVariableField, dwVarCode)))
                 return CompileSlice(Segment, sttVariableField, dwVarCode); // text[a .. b], text[i]
             if (sttResult == SQUARE_OPEN_BRACKET && IsArefVariable(sttVariableField, dwVarCode))
