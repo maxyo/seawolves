@@ -24,11 +24,14 @@ struct LandFacts
     // The most an NPC's attack or defence activity counts: To Each His Own's scripts give its best fighters up to
     // 1.1 and rely on it; Caribbean Legend takes at most 1 of the same answer.
     float npcActivityMax;
+    // Teleporting to a locator of the "sit" group (an actor without "questSeat") holds the seat: the character goes
+    // exactly onto the locator, others pass through it, until another teleport to a locator or ReleaseSitLocator.
+    bool holdsSeats;
 };
 
 inline constexpr std::array<LandFacts, 2> kLandFacts = {{
-    {LandEventLayout::Legacy, 1000.0f},
-    {LandEventLayout::CaribbeanLegend, 1.0f},
+    {LandEventLayout::Legacy, 1000.0f, false},
+    {LandEventLayout::CaribbeanLegend, 1.0f, true},
 }};
 static_assert(kLandFacts.size() == kGameProfiles.size());
 

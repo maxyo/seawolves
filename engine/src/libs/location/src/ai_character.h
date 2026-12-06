@@ -23,6 +23,8 @@ class AICharacter : public Character
         // Go to the point
         aicmd_escape,
         // Move away from the point
+        aicmd_direct,
+        // Walk straight to the point (GoToDirect)
         aicmd_max
     };
 
@@ -79,6 +81,8 @@ class AICharacter : public Character
                       float areaRadius = 0.0f);
     // Move away from the point
     bool CmdEscape(float x, float y, float z, float rad);
+    bool GoToDirect(uint32_t token, const glm::vec3 &to, float radius) override;
+    DirectStep DirectStepState(uint32_t token) const override;
     // Set the character we don't collide with
     void SetExCharacter(AICharacter *chr);
 
@@ -132,6 +136,14 @@ class AICharacter : public Character
     bool bMusketer;
     bool bMusketerNoMove;
     storm::location::Route route;
+    struct
+    {
+        uint32_t token = 0; // the interaction session that asked it (0: never asked)
+        DirectStep state = DirectStep::none;
+        glm::vec3 to{};
+        float radius = 0.0f;
+    } direct_;
+    void UpdateDirectStep();
     bool routePending = false; // the route is still being searched: stand
     // The goal itself has no room: the route leads to one of these spots near it, as close as the stop distance.
     bool toActionSpot = false;

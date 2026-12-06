@@ -1308,8 +1308,19 @@ bool Character::Teleport(const char *group, const char *locator, bool force)
     if (vx < 0)
         vz = -vz;
 
-    // see if we can put the character in this locator
     const glm::vec3 pos = storm::math::pos(mtx);
+    if (storm::location::landFacts().holdsSeats && storm::iEquals(group, "sit") &&
+        !(AttributesPointer && AttributesPointer->FindAClass(AttributesPointer, "questSeat")))
+    {
+        if (heldSeat.empty())
+            ignoreCollisionBeforeSeat = ignoreCollision;
+        heldSeat = locator;
+        ignoreCollision = true;
+        return Teleport(pos.x, pos.y, pos.z, static_cast<float>(vz));
+    }
+    ReleaseSeat();
+
+    // see if we can put the character in this locator
     float bearingY;
     if (!force && currentNode >= 0 && location->GetPtcData().FindNode(pos, bearingY) < 0)
     {
@@ -1386,6 +1397,14 @@ void Character::DelSavePosition(bool isTeleport)
         }
         AttributesPointer->DeleteAttributeClassX(at);
     }
+}
+
+void Character::ReleaseSeat()
+{
+    if (heldSeat.empty())
+        return;
+    heldSeat.clear();
+    ignoreCollision = ignoreCollisionBeforeSeat;
 }
 
 // Character commands
@@ -3753,7 +3772,13 @@ std::optional<uint64_t> Character::zExMessageCaribbeanLegend(const std::string &
     }
     if (storm::iEquals(msg, "IgnoreCollision"))
     {
-        ignoreCollision = message.Long() != 0;
+        // A held seat keeps the others passing through (its release brings back the value before the seat).
+        ignoreCollision = message.Long() != 0 || !heldSeat.empty();
+        return 1;
+    }
+    if (storm::iEquals(msg, "ReleaseSitLocator"))
+    {
+        ReleaseSeat();
         return 1;
     }
     if (storm::iEquals(msg, "MarkDialogCharacter"))

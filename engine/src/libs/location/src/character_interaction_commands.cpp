@@ -120,6 +120,18 @@ std::optional<uint64_t> Character::zExMessageInteraction(const std::string &msg,
         return interaction_.TransitionLocked() ? 1 : 0;
     if (iEquals(msg, "EndInteractionSession"))
         return interaction_.End(static_cast<uint32_t>(message.Long())) ? 1 : 0;
+    if (iEquals(msg, "GoToDirect"))
+    {
+        const auto token = static_cast<uint32_t>(message.Long());
+        glm::vec3 to;
+        to.x = message.Float();
+        to.y = message.Float();
+        to.z = message.Float();
+        const float radius = message.Float();
+        return hasModel && GoToDirect(token, to, radius) ? 1 : 0;
+    }
+    if (iEquals(msg, "GoToDirectState"))
+        return static_cast<uint64_t>(DirectStepState(static_cast<uint32_t>(message.Long())));
     if (iEquals(msg, "LockHeight"))
     {
         const float height = message.Float();

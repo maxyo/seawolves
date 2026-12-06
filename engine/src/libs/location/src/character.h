@@ -249,6 +249,8 @@ class Character : public Entity
     // Move model to locator
     // force: place there even off the walk patch
     bool Teleport(const char *group, const char *locator, bool force = true);
+    // Gives up the held seat (if any): IgnoreCollision comes back to what it was before
+    void ReleaseSeat();
 
     // Set loading positions
     void SetSavePosition();
@@ -428,6 +430,28 @@ class Character : public Entity
     }
     // Under one of Caribbean Legend's interaction sessions (a seat's script holds the character).
     [[nodiscard]] bool IsInInteractionSession() const;
+    // GoToDirect: a straight walk to `to`, ending within `radius`, for the interaction session `token` (characters
+    // the engine drives; others refuse). GoToDirectState: the walk of `token` (DirectStep).
+    enum class DirectStep : uint32_t
+    {
+        none = 0,
+        running = 1,
+        arrived = 2,
+        failed = 3,       // the session ended or another command took the character
+        otherSession = 4, // the walk is another session's
+    };
+    virtual bool GoToDirect(uint32_t token, const glm::vec3 &to, float radius)
+    {
+        return false;
+    }
+    virtual DirectStep DirectStepState(uint32_t token) const
+    {
+        return DirectStep::none;
+    }
+    [[nodiscard]] bool IsInteractionSession(uint32_t token) const
+    {
+        return interaction_.IsSession(token);
+    }
 
   protected:
     // Find a character for dialogue
@@ -592,6 +616,8 @@ class Character : public Entity
     bool overload = false;          // SetOverload: no running
     bool unpushable = false;        // MakeUnpushable: others do not push it
     bool ignoreCollision = false;   // IgnoreCollision: characters pass through it
+    std::string heldSeat;           // the "sit" locator it holds (LandFacts::holdsSeats); empty: none
+    bool ignoreCollisionBeforeSeat = false; // IgnoreCollision as it was before the seat was taken
     float mass = 1.0f;              // SetMass: its share of a push is the other's mass over both
     bool forcedStopMove = false;    // ForcedStopMove: stops at the next update
     bool forceBlend = false;        // forceBlend: the next change of actions blends

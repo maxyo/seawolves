@@ -86,6 +86,10 @@ class InteractionState
     // Ends the session; false unless `token` is the active session's.
     bool End(uint32_t token);
     [[nodiscard]] bool SessionActive() const;
+    [[nodiscard]] bool IsSession(uint32_t token) const
+    {
+        return token != 0 && token == session_;
+    }
 
     // Holds the character at `height` until unlocked: a new lock's token (never 0); 0 for a height not finite.
     uint32_t LockHeight(float height);

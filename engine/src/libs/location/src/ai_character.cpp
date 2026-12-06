@@ -4,6 +4,8 @@
 
 #include "ai_character.h"
 
+#include <cmath>
+
 #include "core.h"
 
 #include "location.h"
@@ -47,6 +49,8 @@ void AICharacter::Move(float dltTime)
         break;
     case aicmd_escape:
         CmdProcessEscape(dltTime);
+        break;
+    case aicmd_direct:
         break;
     }
     Character::Move(dltTime);
@@ -119,6 +123,9 @@ void AICharacter::Update(float dltTime)
     case aicmd_escape:
         CmdUpdateEscape(dltTime);
         break;
+    case aicmd_direct:
+        UpdateDirectStep();
+        break;
     }
     Character::Update(dltTime);
     if (isCollision)
@@ -163,6 +170,49 @@ bool AICharacter::CmdStay()
     command.exch = nullptr;
     StopMove();
     return true;
+}
+
+bool AICharacter::GoToDirect(uint32_t token, const glm::vec3 &to, float radius)
+{
+    if (!IsInteractionSession(token) || !std::isfinite(to.x) || !std::isfinite(to.y) || !std::isfinite(to.z) ||
+        !std::isfinite(radius) || radius < 0.0f)
+        return false;
+    direct_ = {token, DirectStep::running, to, radius};
+    command.cmd = aicmd_direct;
+    command.exch = nullptr;
+    return true;
+}
+
+Character::DirectStep AICharacter::DirectStepState(uint32_t token) const
+{
+    if (token == 0 || direct_.token == 0)
+        return DirectStep::none;
+    if (token != direct_.token)
+        return DirectStep::otherSession;
+    // Another command took the character before the walk ended.
+    if (direct_.state == DirectStep::running && command.cmd != aicmd_direct)
+        return DirectStep::failed;
+    return direct_.state;
+}
+
+void AICharacter::UpdateDirectStep()
+{
+    if (!IsInteractionSession(direct_.token))
+    {
+        direct_.state = DirectStep::failed;
+        CmdStay();
+        return;
+    }
+    const float dx = direct_.to.x - curPos.x;
+    const float dz = direct_.to.z - curPos.z;
+    if (dx * dx + dz * dz <= direct_.radius * direct_.radius)
+    {
+        direct_.state = DirectStep::arrived;
+        CmdStay();
+        return;
+    }
+    StartMove();
+    Turn(dx, dz);
 }
 
 // Go to the point
@@ -704,6 +754,8 @@ const char *AICharacter::GetCommandName(AICommand cmd)
         return "gotopoint";
     case aicmd_escape:
         return "escape";
+    case aicmd_direct:
+        return "direct";
     }
     return "unknow";
 }
