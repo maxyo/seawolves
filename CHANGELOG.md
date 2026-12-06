@@ -15,6 +15,8 @@
   полоса приглушённых цветов, светлая посередине и темнее к краям, в тёмной окантовке, отделённая от полос готовности.
 - Лучи солнца на «Высокой» и «Средней» во всех играх, одинаково сильные: свет пробивается полосами сквозь просветы в
   листьях пальм, в такелаже и между облаками. Прежнее размытое свечение ярких предметов в сторону солнца убрано.
+- Лучи солнца исходят только от мира: значки и полоски над персонажами и другие элементы интерфейса, нарисованные
+  поверх неба рядом с солнцем, больше не затеняют его и не бросают собственных лучей.
 - «Каждому своё»: луна на небе снова размера, который задают скрипты игры, а не втрое больше; дальние острова
   растворяются в дымке у горизонта цвета нарисованного неба, а не стоят плоским синим силуэтом днём и бежевым ночью.
 - Острова: край суши у воды продолжается под волны, а узкие щели между кусками берега закрыты, так что у подножия
@@ -111,6 +113,8 @@
   the middle and deeper at the edges, framed by dark lines and set apart from the readiness bands.
 - Rays of the sun on High and Medium in every game, equally strong: the light breaks through in streaks between palm
   leaves, through the rigging and between clouds. The old smear of bright things toward the sun is gone.
+- The sun's rays come from the world only: the marks and bars over characters and other interface drawn over the sky
+  beside the sun no longer darken it or throw rays of their own.
 - To Each His Own: the moon is again the size the game's scripts give it, not three times larger; far islands fade
   into the haze at the horizon in the drawn sky's colour instead of standing as a flat blue silhouette by day and a
   beige one at night.
