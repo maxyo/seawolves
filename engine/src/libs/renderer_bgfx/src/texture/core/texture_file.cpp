@@ -135,6 +135,18 @@ TextureTree::TextureTree(const std::vector<std::string> &files)
 
 TextureTree::Found TextureTree::Find(std::string_view name) const
 {
+    return Choose(name, std::nullopt);
+}
+
+TextureTree::Found TextureTree::FindNear(std::string_view name) const
+{
+    std::string near = Lower(TextureFilePath(name));
+    near.resize(std::min(near.size(), near.find_last_of("\\/")));
+    return Choose(name, near);
+}
+
+TextureTree::Found TextureTree::Choose(std::string_view name, const std::optional<std::string> &near) const
+{
     Found found;
     const auto entry = by_base_.find(BaseName(name));
     if (entry == by_base_.end())
@@ -144,6 +156,23 @@ TextureTree::Found TextureTree::Find(std::string_view name) const
         std::string folder = file.substr(0, file.find_last_of("\\/"));
         if (std::ranges::find(found.folders, folder) == found.folders.end())
             found.folders.push_back(std::move(folder));
+    }
+    if (near && found.folders.size() > 1)
+    {
+        constexpr std::string_view kRoot = "resource\\textures";
+        for (std::string above = *near; above.size() > kRoot.size() && above.starts_with(kRoot);
+             above.resize(above.find_last_of('\\')))
+        {
+            std::vector<std::string> below;
+            for (const std::string &folder : found.folders)
+                if (folder == above || (folder.starts_with(above) && folder[above.size()] == '\\'))
+                    below.push_back(folder);
+            if (below.empty())
+                continue;
+            if (below.size() == 1)
+                found.folders = std::move(below);
+            break;
+        }
     }
     if (found.folders.size() != 1)
         return found;

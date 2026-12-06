@@ -52,8 +52,15 @@ class TextureTree
     // The file of `name` in the one folder that holds a file of its base name (without its folders and extensions),
     // chosen there as ResolveTextureFile chooses; none when no folder or several do.
     Found Find(std::string_view name) const;
+    // The same for a name in a folder (a texture path the scripts set, "ships\x\common\hull1\y.dds") when several
+    // folders hold it: the one nearest to its own folder, found from there up to resource\textures, the first folder
+    // above that holds the name below it in one place only ("ships\x\shared": Caribbean Legend keeps what a ship's
+    // paints share beside them); none when the nearest such folder holds it in several.
+    Found FindNear(std::string_view name) const;
 
   private:
+    Found Choose(std::string_view name, const std::optional<std::string> &near) const;
+
     std::unordered_map<std::string, std::vector<std::string>> by_base_; // lower-case base name -> lower-case files
 };
 

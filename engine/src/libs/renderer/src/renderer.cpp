@@ -2003,6 +2003,8 @@ int32_t Renderer::TextureCreate(const char *fname)
         bTrace = i < 0;
         if (i < 0)
             FindTextureInTree(_fname);
+        else if (!TextureFile(_fname))
+            FindTextureNearPath(_fname, fname);
 
         const uint32_t hf = MakeHashValue(_fname.c_str());
 
@@ -2081,12 +2083,22 @@ std::optional<std::string> Renderer::TextureFile(const std::string &name)
     return textureFiles_.emplace(name, std::move(*file)).first->second;
 }
 
-void Renderer::FindTextureInTree(const std::string &name)
+void Renderer::FindTextureNearPath(const std::string &name, const char *fname)
 {
-    // A location's lightmaps are its own light set's (lighting\<set>\...): never another folder's.
-    if (textureFiles_.contains(name) ||
-        storm::iEquals(std::string_view(name).substr(0, 9), std::string_view("lighting\\")) || TextureFile(name))
+    // Only where the name alone finds no file of its own (as before: that file stands); kept by the path's name, so
+    // each path keeps its own (two ships' paints share files of one name, each its ship's).
+    const std::optional<std::string> bare = TextureVariantName(fname, -1);
+    if (!bare || TextureFile(*bare) || storm::iEquals(std::string_view(name).substr(0, 9), std::string_view("lighting\\")))
         return;
+    const storm::texture::TextureTree::Found found = Tree().FindNear(name);
+    if (!found.file)
+        return;
+    spdlog::info("texture {}: the game ships it as {}, the nearest folder holding it", name, *found.file);
+    textureFiles_.emplace(name, *found.file);
+}
+
+const storm::texture::TextureTree &Renderer::Tree()
+{
     if (!textureTree_)
     {
         constexpr const char *kRoot = "resource\\textures";
@@ -2100,7 +2112,16 @@ void Renderer::FindTextureInTree(const std::string &name)
         }
         textureTree_.emplace(files);
     }
-    storm::texture::TextureTree::Found found = textureTree_->Find(name);
+    return *textureTree_;
+}
+
+void Renderer::FindTextureInTree(const std::string &name)
+{
+    // A location's lightmaps are its own light set's (lighting\<set>\...): never another folder's.
+    if (textureFiles_.contains(name) ||
+        storm::iEquals(std::string_view(name).substr(0, 9), std::string_view("lighting\\")) || TextureFile(name))
+        return;
+    storm::texture::TextureTree::Found found = Tree().Find(name);
     if (found.file)
     {
         spdlog::info("texture {}: the game ships it as {}", name, *found.file);
@@ -2133,8 +2154,10 @@ std::vector<std::string> Renderer::TextureFileCandidates(const char *fname)
             continue;
         if (FindLoadedTexture(*name, MakeHashValue(name->c_str())) >= 0)
             break; // TextureCreate stops at this variant: it has it
-        if (i < 0)
+        if (i < 0 && files.empty()) // the name alone, searched by its file name when no path's variant has it
             FindTextureInTree(*name);
+        else if (i >= 0 && !TextureFile(*name))
+            FindTextureNearPath(*name, fname);
         if (const std::optional<std::string> file = TextureFile(*name))
             files.push_back(fio->ConvertPathResource(file->c_str()));
     }

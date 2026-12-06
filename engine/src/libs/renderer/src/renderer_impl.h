@@ -632,6 +632,10 @@ private:
     // textures that holds that name (texture::TextureTree), kept as its TextureFile (logged); several folders:
     // reported once, none taken.
     void FindTextureInTree(const std::string &name);
+    // `name` (a texture path's variant of `fname`) from the folder nearest to it that holds its base name
+    // (storm::texture::TextureTree::FindNear), when `fname` alone names no file
+    void FindTextureNearPath(const std::string &name, const char *fname);
+    const storm::texture::TextureTree &Tree(); // built on first use
     std::optional<storm::texture::TextureTree> textureTree_; // made at the first name not found where it is named
     std::set<std::string> textureTreeReported_;
     // The slot of a loaded texture of that name (TextureVariantName), or -1.

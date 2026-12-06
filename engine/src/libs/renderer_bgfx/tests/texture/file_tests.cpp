@@ -263,6 +263,19 @@ void test_names()
     // Two folders hold it: none is chosen, both are named.
     const TextureTree::Found both = tree.Find("bump_city.tga");
     CHECK((!both.file && both.folders.size() == 2));
+    // A name in a texture path's folder held by several: the nearest folder above the path that holds it in one
+    // place below it (a ship's shared paint files); none when the nearest holds it in several.
+    const TextureTree ships({"resource\\textures\\ships\\pinnace1\\shared\\bortVN1.dds",
+                             "resource\\textures\\ships\\pinnace1\\common\\hull1\\bort1.dds",
+                             "resource\\textures\\ships\\pinnace1\\common\\hull2\\bort1.dds",
+                             "resource\\textures\\ships\\shnyava1\\shared\\bortVN1.dds",
+                             "resource\\textures\\ships\\galeon1\\common\\hull1\\bortVN1.dds"});
+    const auto near = [&](const char *name) { return ships.FindNear(name).file.value_or("none"); };
+    CHECK(near("SHIPS\\PINNACE1\\COMMON\\HULL1\\BORTVN1.DDS") == "resource\\textures\\ships\\pinnace1\\shared\\BORTVN1.DDS");
+    CHECK(near("ships\\shnyava1\\common\\hull3\\bortvn1.dds") == "resource\\textures\\ships\\shnyava1\\shared\\bortvn1.dds");
+    CHECK(near("ships\\pinnace1\\bort1.dds") == "none"); // its two paints' own
+    CHECK(near("ships\\frigate1\\common\\hull1\\bortvn1.dds") == "none"); // three ships' below ships
+    CHECK(!ships.Find("bortvn1.dds").file);
 }
 
 int corpus()
