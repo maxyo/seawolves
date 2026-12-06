@@ -318,7 +318,9 @@ class Screen final : public FrameClient
         ImGui::TableNextRow();
         ImGui::TableSetColumnIndex(0);
         ImGui::AlignTextToFramePadding();
+        ImGui::BeginDisabled(!GraphicsOptionOffered(option));
         ImGui::TextUnformatted(text.label[l]);
+        ImGui::EndDisabled();
         if (option.takes == OptionTakes::NextStart)
         {
             ImGui::SameLine();
