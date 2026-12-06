@@ -8,7 +8,8 @@ $input v_uv
 // draw comes after the sky, so whatever stands in front of it, with or without depth, opaque or blended, changed the
 // pixel. Near a light the sky is the brightest thing on the screen and what covers it darkens it; a glow sprite drawn
 // over it only brightens it and keeps it open. Drawn at a fraction of the scene's size: r the source, g the open share
-// of the texel (fs_fx_shaft_blur.sc).
+// of the texel, b the shape alone (the source with nothing in front of it and no cloud over it);
+// fs_fx_shaft_columns.sc sums r and b over the source for the share of it that is shown.
 #include "fx_common.sh"
 
 SAMPLER2D(s_fxScene, 0);    // the world, gamma encoded
@@ -37,11 +38,11 @@ void main()
                         fxOpenSky(v_uv + vec2(-quarter.x, quarter.y)) + fxOpenSky(v_uv + vec2(quarter.x, quarter.y)));
     vec3 direction = normalize(vec3((v_uv.x * 2.0 - 1.0) * u_fxShaftView.x, (1.0 - v_uv.y * 2.0) * u_fxShaftView.y, 1.0));
     float r2 = max(2.0 * (1.0 - dot(direction, u_fxShaftLight.xyz)), 0.0) / max(u_fxShaftLight.w * u_fxShaftLight.w, 1e-6);
-    if (sky <= 0.0 || dot(u_fxShaftUp.xyz, direction) <= 0.0 || r2 >= 4.0)
+    float shape = r2 < 4.0 ? exp(-2.0 * r2) * (1.0 - smoothstep(1.0, 4.0, r2)) : 0.0;
+    if (sky <= 0.0 || dot(u_fxShaftUp.xyz, direction) <= 0.0 || shape <= 0.0)
     {
-        gl_FragColor = vec4(0.0, sky, 0.0, 1.0);
+        gl_FragColor = vec4(0.0, sky, shape, 1.0);
         return;
     }
-    float shape = exp(-2.0 * r2) * (1.0 - smoothstep(1.0, 4.0, r2));
-    gl_FragColor = vec4(sky * shape * texture2D(s_fxShaftSky, v_uv).a, sky, 0.0, 1.0);
+    gl_FragColor = vec4(sky * shape * texture2D(s_fxShaftSky, v_uv).a, sky, shape, 1.0);
 }

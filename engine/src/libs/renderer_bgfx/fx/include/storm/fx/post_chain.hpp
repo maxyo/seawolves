@@ -20,7 +20,7 @@ class PostChain
 {
   public:
     // Views consumed at most by one Submit(): a contiguous range the caller reserves.
-    static constexpr uint16_t kMaxViews = 24 + TemporalUpscale::kMaxViews;
+    static constexpr uint16_t kMaxViews = 26 + TemporalUpscale::kMaxViews;
 
     // The sun shafts' sky: the scene target (`scene`, gamma encoded) copied in `view` right after the sky is drawn into
     // it, before any other world draw, at the shafts' size. The next Submit's shafts take a pixel as open sky by how
@@ -173,7 +173,7 @@ class PostChain
     // destroyed with the last chain that uses them.
     struct Programs
     {
-        static constexpr int kCount = 23;
+        static constexpr int kCount = 25;
         std::array<bgfx::ProgramHandle, kCount> handles{};
         Programs()
         {
@@ -196,8 +196,11 @@ class PostChain
     bgfx::TextureHandle smaa_search_ = BGFX_INVALID_HANDLE;
     Target wobbled_{}; // the wobbled scene when more passes follow
     // The shafts (Settings::sun_shaft_divisor): the sky as drawn (CaptureSky), the source with the open share of each
-    // texel (RG8), the smeared light (R8).
+    // texel and the source's shape, the smeared light (R8).
     Target shaft_sky_{}, shaft_mask_{}, shafts_{};
+    // The shown share of the source: the grid's column sums (kShaftShareColumns x 1), then the share (1 x 1).
+    static constexpr uint16_t kShaftShareColumns = 128;
+    Target shaft_columns_{}, shaft_share_{};
     Target shaft_world_{};                            // CaptureWorld, the scene's size
     uint32_t shaft_world_submit_ = UINT32_MAX;        // submits_ when CaptureWorld last wrote shaft_world_
     uint32_t shaft_sky_submit_ = UINT32_MAX;          // submits_ when CaptureSky last wrote shaft_sky_: this Submit's
@@ -207,7 +210,9 @@ class PostChain
     bgfx::UniformHandle s_shafts_ = BGFX_INVALID_HANDLE, s_shaft_sky_ = BGFX_INVALID_HANDLE,
                         u_shaft_light_ = BGFX_INVALID_HANDLE, u_shaft_up_ = BGFX_INVALID_HANDLE,
                         u_shaft_view_ = BGFX_INVALID_HANDLE, u_shaft_blur_ = BGFX_INVALID_HANDLE,
-                        u_shaft_depth_ = BGFX_INVALID_HANDLE, u_shaft_color_ = BGFX_INVALID_HANDLE;
+                        u_shaft_depth_ = BGFX_INVALID_HANDLE, u_shaft_color_ = BGFX_INVALID_HANDLE,
+                        u_shaft_share_ = BGFX_INVALID_HANDLE, s_shaft_share_ = BGFX_INVALID_HANDLE;
+    bool reported_share_taps_ = false;
     bgfx::TextureHandle lut_ = BGFX_INVALID_HANDLE;
     ColorGrade lut_grade_{}; // the player's grade in lut_
     SceneLook lut_scene_{};

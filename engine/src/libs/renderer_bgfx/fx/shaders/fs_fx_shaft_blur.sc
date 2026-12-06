@@ -4,17 +4,21 @@ $input v_uv
 // started at a per-pixel offset (fxNoise) so that the steps do not band; the sum over the weights times the source's
 // intensity, faded in over the first near_fade metres of the scene's depth. Stored as the root of an eighth of the
 // light: the composite squares it back.
-// Only what the occluders make of the source is drawn: the same ray over the source's shape (fxIdealSource, a clear
-// sky with nothing in front of it) times the share `c` of that the clouds let through is an even glow, and what the
-// ray gathers above it, over 1 - c, are the rays through the gaps between clouds; a clear light and a covered one draw
-// no glow over the sky. Over palms, rigging and land in front of the sky the gathered light shows whole, by the open
-// share of the sky fs_fx_shaft_mask.sc found at the pixel (its g).
+// Only what the occluders make of the source is drawn over the sky: the same ray over the source's shape
+// (fxIdealSource, a clear sky with nothing in front of it) times the share `c` of the source that is shown is an even
+// glow, and what the ray gathers above it are the rays through the gaps. `c` is the mask's sum over the source's box
+// in this frame (fs_fx_shaft_columns.sc, fs_fx_shaft_share.sc), so it follows a leaf or a trunk crossing the source
+// texel by texel; the rays grow with the covered share 1 - c, from four times it, and ease into their full strength
+// once kFullRaysCover of the source is covered. A clear light and a covered one draw no glow over the sky. Over palms,
+// rigging and land in front of the sky the gathered light shows whole, by the open share of the sky
+// fs_fx_shaft_mask.sc found at the pixel (its g).
 #include "fx_common.sh"
 
 SAMPLER2D(s_fxScene, 0);      // fs_fx_shaft_mask.sc: r the source, g the open share of the sky
 SAMPLER2D(s_fxSceneDepth, 1); // for the fade near the camera
+SAMPLER2D(s_fxShaftShare, 2); // fs_fx_shaft_share.sc: the shown share of the source (fxPack16 in rg)
 uniform vec4 u_fxShafts;     // xy: the light in uv, z: intensity, w: length
-uniform vec4 u_fxShaftBlur;  // x: falloff, y: samples (16..96), z: near fade (m), w: unused
+uniform vec4 u_fxShaftBlur;  // x: falloff, y: samples (16..96), z: near fade (m)
 uniform vec4 u_fxShaftDepth; // view depth = x / (depth - y)
 uniform vec4 u_fxShaftLight; // xyz: towards the light, view space; w: the source radius (radians)
 uniform vec4 u_fxShaftView;  // x: 1 / projection[0][0], y: 1 / projection[1][1] (fs_fx_shaft_mask.sc)
@@ -27,23 +31,9 @@ float fxIdealSource(vec2 uv)
     return exp(-2.0 * r2) * (1.0 - smoothstep(1.0, 4.0, r2));
 }
 
-// The share of the source's shape the clouds let through: the mask over the shape at the light and on two rings of six
-// taps 0.6 and 1.2 radii out.
-float fxShownShare()
-{
-    vec2 reach = vec2(u_fxShaftLight.w / u_fxShaftView.x, u_fxShaftLight.w / u_fxShaftView.y);
-    float shown = texture2DLod(s_fxScene, u_fxShafts.xy, 0.0).r;
-    float ideal = fxIdealSource(u_fxShafts.xy);
-    for (int i = 0; i < 12; ++i)
-    {
-        float angle = float(i) * 1.0471976 + (i < 6 ? 0.0 : 0.5235988);
-        vec2 uv = u_fxShafts.xy + vec2(cos(angle), sin(angle)) * reach * (i < 6 ? 0.6 : 1.2);
-        if (all(greaterThan(uv, vec2_splat(0.0))) && all(lessThan(uv, vec2_splat(1.0))))
-            shown += texture2DLod(s_fxScene, uv, 0.0).r;
-        ideal += fxIdealSource(uv);
-    }
-    return clamp(shown / max(ideal, 1e-4), 0.0, 1.0);
-}
+// The covered share of the source at which the rays over the sky reach their full strength: below it they grow
+// smoothly from zero, so a thin thing at the edge of the source draws faint rays, not the whole fan at once.
+#define kFullRaysCover 0.5
 
 void main()
 {
@@ -73,8 +63,12 @@ void main()
     // Over the sky the even glow is taken out (the rays between the clouds stay); over what stands in front of the
     // sky all the gathered light shows: its silhouette's rays.
     float open = texture2D(s_fxScene, v_uv).g;
-    float shown = fxShownShare();
-    float rays = mix(gathered, max(gathered - shown * clear, 0.0) / max(1.0 - shown, 0.1), open);
+    float shown = fxUnpack16(texelFetch(s_fxShaftShare, ivec2(0, 0), 0).rg);
+    // The gain over the sky as a function of the covered share: k (2 - k), k = cover / kFullRaysCover up to 1, so it
+    // starts at four times the share, eases into full strength and has no kink there.
+    float cover = 1.0 - shown;
+    float ramp = min(cover / kFullRaysCover, 1.0);
+    float rays = mix(gathered, max(gathered - shown * clear, 0.0) * (2.0 - ramp) / max(cover, kFullRaysCover), open);
     float light = u_fxShafts.z * rays / max(total, 1e-4);
     float depth = texture2D(s_fxSceneDepth, v_uv).r;
     if (u_fxShaftBlur.z > 0.0 && depth < 1.0)

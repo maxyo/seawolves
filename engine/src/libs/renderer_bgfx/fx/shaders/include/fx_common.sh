@@ -35,4 +35,17 @@ float fxNoise(vec2 pixel)
 {
     return fract(52.9829189 * fract(dot(pixel, vec2(0.06711056, 0.00583715))));
 }
+
+// A value in 0..1 in two channels of an 8-bit target, to 1/65535, and back.
+vec2 fxPack16(float value)
+{
+    float q = floor(clamp(value, 0.0, 1.0) * 65535.0 + 0.5);
+    float high = floor(q / 256.0);
+    return vec2(high, q - high * 256.0) / 255.0;
+}
+
+float fxUnpack16(vec2 packed)
+{
+    return dot(floor(packed * 255.0 + 0.5), vec2(256.0, 1.0)) / 65535.0;
+}
 #endif

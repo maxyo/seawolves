@@ -64,16 +64,26 @@ enum ProgramIndex
     kShaftMask,          // the sun shafts (Frame::shafts): the source on the sky
     kShaftBlur,          // ... smeared towards the light
     kCopyDepth,          // the temporal upscaler's picture onto the target with the scene's depth, without sharpening
+    kShaftColumns,       // the sun shafts' shown share: the columns of the grid over the source
+    kShaftShare,         // ... summed
 };
 
 constexpr const char *kFragmentNames[] = {
-    "fs_fx_copy",        "fs_fx_bloom_prefilter", "fs_fx_bloom_down",   "fs_fx_bloom_up",    "fs_fx_composite",
-    "fs_fx_composite_b", "fs_fx_composite_t",     "fs_fx_composite_bt", "fs_fx_composite_a", "fs_fx_composite_ab",
-    "fs_fx_smaa_edges",  "fs_fx_smaa_weights",    "fs_fx_smaa_blend",   "fs_fx_easu",        "fs_fx_rcas",
-    "fs_fx_wobble",      "fs_fx_sprite",          "fs_fx_easu_depth",   "fs_fx_rcas_depth",  "fs_fx_bloom_prefilter_g",
-    "fs_fx_shaft_mask",  "fs_fx_shaft_blur",      "fs_fx_copy_depth",
+    "fs_fx_copy",        "fs_fx_bloom_prefilter",
+    "fs_fx_bloom_down",  "fs_fx_bloom_up",
+    "fs_fx_composite",   "fs_fx_composite_b",
+    "fs_fx_composite_t", "fs_fx_composite_bt",
+    "fs_fx_composite_a", "fs_fx_composite_ab",
+    "fs_fx_smaa_edges",  "fs_fx_smaa_weights",
+    "fs_fx_smaa_blend",  "fs_fx_easu",
+    "fs_fx_rcas",        "fs_fx_wobble",
+    "fs_fx_sprite",      "fs_fx_easu_depth",
+    "fs_fx_rcas_depth",  "fs_fx_bloom_prefilter_g",
+    "fs_fx_shaft_mask",  "fs_fx_shaft_blur",
+    "fs_fx_copy_depth",  "fs_fx_shaft_columns",
+    "fs_fx_shaft_share",
 };
-static_assert(std::size(kFragmentNames) == kCopyDepth + 1);
+static_assert(std::size(kFragmentNames) == kShaftShare + 1);
 
 constexpr uint64_t kWriteColor = BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A;
 // The scene's depth into the target's: every pixel, whatever was there (Frame::scene_depth).
@@ -109,15 +119,18 @@ void PostChain::Shutdown()
     Destroy(wobbled_.fb);
     Destroy(shaft_mask_.fb);
     Destroy(shafts_.fb);
+    Destroy(shaft_columns_.fb);
+    Destroy(shaft_share_.fb);
     Destroy(black_);
     Destroy(lut_);
     Destroy(u_dither_);
     Destroy(u_wobble_);
     for (bgfx::UniformHandle *uniform :
-         {&s_scene_,      &s_bloom_,      &s_lut_,         &u_bloom_,       &u_shafts_,      &u_tone_,
-          &u_lut_,        &u_smaa_,       &s_smaa_edges_,  &s_smaa_area_,   &s_smaa_search_, &s_smaa_weights_,
-          &u_fsr_,        &u_fsr_out_,    &s_scene_depth_, &s_shafts_,      &u_shaft_light_, &u_shaft_up_,
-          &u_shaft_view_, &u_shaft_blur_, &u_shaft_depth_, &u_shaft_color_, &s_shaft_sky_})
+         {&s_scene_,       &s_bloom_,        &s_lut_,       &u_bloom_,       &u_shafts_,
+          &u_tone_,        &u_lut_,          &u_smaa_,      &s_smaa_edges_,  &s_smaa_area_,
+          &s_smaa_search_, &s_smaa_weights_, &u_fsr_,       &u_fsr_out_,     &s_scene_depth_,
+          &s_shafts_,      &u_shaft_light_,  &u_shaft_up_,  &u_shaft_view_,  &u_shaft_blur_,
+          &u_shaft_depth_, &u_shaft_color_,  &s_shaft_sky_, &u_shaft_share_, &s_shaft_share_})
         Destroy(*uniform);
     pending_slice_ = -1;
 }
@@ -152,6 +165,8 @@ void PostChain::EnsureUniforms()
         u_shaft_blur_ = bgfx::createUniform("u_fxShaftBlur", bgfx::UniformType::Vec4);
         u_shaft_depth_ = bgfx::createUniform("u_fxShaftDepth", bgfx::UniformType::Vec4);
         u_shaft_color_ = bgfx::createUniform("u_fxShaftColor", bgfx::UniformType::Vec4);
+        u_shaft_share_ = bgfx::createUniform("u_fxShaftShare", bgfx::UniformType::Vec4);
+        s_shaft_share_ = bgfx::createUniform("s_fxShaftShare", bgfx::UniformType::Sampler);
     }
 }
 
@@ -185,7 +200,7 @@ bool PostChain::Prepare(const Settings &settings, int &budget)
     // The programs Submit() picks for these settings (a frame with the scene depth and the sun on screen).
     // A set over the program enum, not a list: it holds every program at most once, so no preset can overflow it.
     // std::bitset::set checks the index, so a new program past kCount fails loudly instead of writing the stack.
-    static_assert(Programs::kCount == kCopyDepth + 1, "Programs::kCount must cover the program enum");
+    static_assert(Programs::kCount == kShaftShare + 1, "Programs::kCount must cover the program enum");
     std::bitset<Programs::kCount> needed;
     needed.set(kWobble); // underwater, on every preset
     needed.set(kCopy);   // a frame at the display size without post effects (or a scale that is 1 there)
@@ -209,6 +224,8 @@ bool PostChain::Prepare(const Settings &settings, int &budget)
         if (settings.sun_shafts)
         {
             needed.set(kShaftMask);
+            needed.set(kShaftColumns);
+            needed.set(kShaftShare);
             needed.set(kShaftBlur);
         }
         if (NeedsComposite(settings))
@@ -266,7 +283,7 @@ uint64_t PostChain::ReleaseTargets(uint32_t idle_submits)
     for (Target &target : bloom_)
         release(target);
     for (Target *target : {&graded_, &smaa_edges_, &smaa_weights_, &antialiased_, &upscaled_, &wobbled_, &shaft_sky_,
-                           &shaft_mask_, &shafts_, &shaft_world_})
+                           &shaft_mask_, &shafts_, &shaft_world_, &shaft_columns_, &shaft_share_})
         release(*target);
     return released;
 }
@@ -534,7 +551,9 @@ bool PostChain::SubmitShafts(const Settings &settings, const Frame &frame, bgfx:
     const uint16_t divisor = std::max<uint16_t>(settings.sun_shaft_divisor, 1);
     const uint16_t width = std::max<uint16_t>(frame.scene_width / divisor, 1),
                    height = std::max<uint16_t>(frame.scene_height / divisor, 1);
-    EnsureTarget(shaft_mask_, width, height, bgfx::TextureFormat::RG8);
+    EnsureTarget(shaft_mask_, width, height, bgfx::TextureFormat::RGBA8);
+    EnsureTarget(shaft_columns_, kShaftShareColumns, 1, bgfx::TextureFormat::RGBA8);
+    EnsureTarget(shaft_share_, 1, 1, bgfx::TextureFormat::RGBA8);
     EnsureTarget(shafts_, width, height, bgfx::TextureFormat::R8);
     const float light_v = bgfx::getCaps()->originBottomLeft ? 1.0f - g.uv[1] : g.uv[1];
     const float light[4] = {g.light[0], g.light[1], g.light[2], g.radius};
@@ -552,7 +571,33 @@ bool PostChain::SubmitShafts(const Settings &settings, const Frame &frame, bgfx:
     bgfx::setTexture(1, s_shaft_sky_, bgfx::getTexture(shaft_sky_.fb), kClampLinear);
     SubmitScreenTriangle(view++, Program(kShaftMask), kWriteColor);
 
-    const float blur[4] = {g.falloff, static_cast<float>(settings.sun_shaft_samples), g.near_fade, 0.0f};
+    // The shown share of the source in this frame, from the mask as just drawn: a square grid over the source's box
+    // (two radii each way from the light) of bilinear taps on texel corners two texels apart, so that every texel of
+    // the box counts once; its columns summed (fs_fx_shaft_columns), then the columns (fs_fx_shaft_share). A source
+    // wider than the grid's kShaftShareColumns taps spreads them: thinner things than their step may then be missed.
+    const float half_x = g.radius / g.inv_proj_x * width, half_y = g.radius / g.inv_proj_y * height;
+    const float half = std::max(half_x, half_y);
+    const float first_x = std::floor(g.uv[0] * width - half), first_y = std::floor(light_v * height - half);
+    const int wanted = static_cast<int>(std::ceil(half)) + 2;
+    const int taps = std::clamp(wanted, 2, static_cast<int>(kShaftShareColumns));
+    const float step = taps == wanted ? 2.0f : (2.0f * half + 2.0f) / static_cast<float>(taps - 1);
+    if (taps < wanted && render::Once(reported_share_taps_))
+        render::Log().info("fx: the sun shafts' source spans {:.0f} of the mask's texels: its shown share is read with "
+                           "{} taps a side, {:.1f} texels apart",
+                           2.0f * half, taps, step);
+    const float grid[4] = {first_x / width, first_y / height, step / width, step / height};
+    const float blur[4] = {g.falloff, static_cast<float>(settings.sun_shaft_samples), g.near_fade,
+                           static_cast<float>(taps)};
+    SetupView(view, "fx shaft columns", shaft_columns_.fb, kShaftShareColumns, 1, true);
+    bgfx::setUniform(u_shaft_share_, grid);
+    bgfx::setUniform(u_shaft_blur_, blur);
+    bgfx::setTexture(0, s_scene_, bgfx::getTexture(shaft_mask_.fb), kClampLinear);
+    SubmitScreenTriangle(view++, Program(kShaftColumns), kWriteColor);
+    SetupView(view, "fx shaft share", shaft_share_.fb, 1, 1, true);
+    bgfx::setUniform(u_shaft_blur_, blur);
+    bgfx::setTexture(0, s_scene_, bgfx::getTexture(shaft_columns_.fb), kClampPoint);
+    SubmitScreenTriangle(view++, Program(kShaftShare), kWriteColor);
+
     const float depth[4] = {g.depth_a, g.depth_b, 0.0f, 0.0f};
     SetupView(view, "fx shafts", shafts_.fb, width, height, true);
     bgfx::setUniform(u_shafts_, shafts);
@@ -562,6 +607,7 @@ bool PostChain::SubmitShafts(const Settings &settings, const Frame &frame, bgfx:
     bgfx::setUniform(u_shaft_view_, unproject);
     bgfx::setTexture(0, s_scene_, bgfx::getTexture(shaft_mask_.fb), kClampLinear);
     bgfx::setTexture(1, s_scene_depth_, frame.scene_depth, kClampPoint);
+    bgfx::setTexture(2, s_shaft_share_, bgfx::getTexture(shaft_share_.fb), kClampPoint);
     SubmitScreenTriangle(view++, Program(kShaftBlur), kWriteColor);
     return true;
 }

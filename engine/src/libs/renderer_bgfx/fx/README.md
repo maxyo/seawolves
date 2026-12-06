@@ -350,8 +350,14 @@ One technique for every game: the rays of the sun or the moon through the gaps i
 - **The rays** (`fs_fx_shaft_blur`): the source smeared towards the light's place over `length` of the way in
   `sun_shaft_samples` taps weighted e^(-falloff t), normalised, times the intensity, and faded in over the first
   `near_fade` metres of the scene's depth. Over the sky only what the occluders make of the source is kept: the even
-  glow the clouds' share of an unobstructed source would gather is taken out, so a clear or a fully covered light
-  draws no veil. Over palms, rigging and land the gathered light shows by the open share at the pixel.
+  glow the shown share of the source would gather is taken out, so a clear or a fully covered light draws no veil.
+  The shown share is the source as shown over its shape alone (the mask's r and b), summed over the source's box in
+  the same frame (`fs_fx_shaft_columns`, then `fs_fx_shaft_share` into one texel): bilinear taps on the mask's texel
+  corners two texels apart count every texel once, so it changes texel by texel as a leaf, a rope or a trunk crosses
+  the source; the rays over the sky grow with
+  the covered share c as k (2 - k), k = 2c up to 1: from four times the share, easing into their full strength once
+  half of the source is covered, with no step and no kink. Over palms, rigging and land
+  the gathered light shows by the open share at the pixel.
 - **The composite** adds it times the light's colour (a low sun reddens toward (1, 0.52, 0.22), the moon is cold) to
   the scene before its highlights are expanded, in both tone chains alike. The strength fades as the light leaves the screen and nears the horizon (effects.cpp
   `Host::shafts`); none with the light behind the camera.
