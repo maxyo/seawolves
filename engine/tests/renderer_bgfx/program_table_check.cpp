@@ -73,10 +73,10 @@ TEST_CASE("every draw's program is the narrowest embedded one, and every program
                 const effects::FfFamilyRow &family = effects::kFfFamilyRows[size_t(choice.program.family)];
                 CHECK(family.pbr);
                 CHECK(holds(family.blocks, needs));
-                // The caustics under a place's water reach every material outdoors, outside the AO volume, whose unit
-                // they take (a harbour's ground is lit by the town's lamps). An interior place draws through the
-                // interior families whatever its options: the AO volume's unit is there with the game's interior light.
-                CHECK(family.blocks.caustics == !(needs.ao || needs.interior));
+                // The caustics under a place's water reach every material outdoors, with or without the AO volume
+                // (a harbour's ground is lit by the town's lamps). An interior place draws through the
+                // interior families whatever its options (the game's interior light); the caustics everywhere else.
+                CHECK(family.blocks.caustics == !needs.interior);
                 // An interior has no sun shadow map: its families have no sun shadow variant.
                 if (needs.interior)
                     CHECK((family.blocks.interior && family.blocks.ao && !family.sun_shadow));
@@ -134,9 +134,10 @@ TEST_CASE("every draw's program is the narrowest embedded one, and every program
                                         CHECK(holds(family.blocks, needs));
                                         CHECK_FALSE(family.room);
                                         // A lit draw (characters, objects without a material) under a place's water
-                                        // takes the caustics outside the AO volume, as a material does.
+                                        // takes the caustics outside an interior, with or without the AO volume
+                                        // (it rides on unit 5), as a material does.
                                         if (lit)
-                                            CHECK(family.blocks.caustics == !(needs.ao || needs.interior));
+                                            CHECK(family.blocks.caustics == !needs.interior);
                                         if (needs.interior)
                                             CHECK((family.blocks.interior && family.blocks.ao && !family.sun_shadow));
                                         for (const effects::FfFamilyRow &other : effects::kFfFamilyRows)
