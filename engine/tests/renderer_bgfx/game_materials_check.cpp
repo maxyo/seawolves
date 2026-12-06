@@ -168,7 +168,7 @@ Model ReadModel(const fs::path &path)
     {
         Model::Buffer &b = model.buffers.emplace_back();
         b.type = buffer.type;
-        b.stride = uint32_t(sizeof(RDF_VERTEX0) + (buffer.type & 3) * 8 + (buffer.type >> 2) * 8);
+        b.stride = uint32_t(RdfVertexStride(model.head.version, buffer.type));
         REQUIRE(at + size_t(buffer.size) <= bytes.size());
         b.bytes.assign(bytes.begin() + long(at), bytes.begin() + long(at + buffer.size));
         at += buffer.size;
@@ -501,8 +501,16 @@ class Harness
         Vertex v{};
         if (buffer.type & 4)
         {
-            const auto *a = reinterpret_cast<const RDF_AVERTEX0 *>(at);
-            v = {{a->pos.x, a->pos.y, a->pos.z}, {a->norm.x, a->norm.y, a->norm.z}, {a->tu0, a->tv0}, {a->tu0, a->tv0}};
+            const auto unpack = [&v](const auto *a) {
+                v = {{a->pos.x, a->pos.y, a->pos.z},
+                     {a->norm.x, a->norm.y, a->norm.z},
+                     {a->tu0, a->tv0},
+                     {a->tu0, a->tv0}};
+            };
+            if (buffer.stride == sizeof(RDF_AVERTEX4))
+                unpack(reinterpret_cast<const RDF_AVERTEX4 *>(at));
+            else
+                unpack(reinterpret_cast<const RDF_AVERTEX0 *>(at));
             return v;
         }
         const auto *r = reinterpret_cast<const RDF_VERTEX1 *>(at);

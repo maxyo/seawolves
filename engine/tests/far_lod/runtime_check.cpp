@@ -740,6 +740,70 @@ void versions(const std::filesystem::path &directory)
     }
     std::filesystem::remove(file);
 }
+// A 1.06 model's animated vertices carry four bones: they load as two-bone vertices of the two strongest bones, the
+// weights scaled to sum to 1, and the file is read to its end.
+void fourBones(const std::filesystem::path &directory)
+{
+    const auto file = directory / "four-bones-fixture.gm";
+    std::vector<RDF_AVERTEX4> wide(3);
+    const auto set = [&wide](size_t i, float w0, float w1, float w2, uint32_t bones) {
+        wide[i].pos = glm::vec3(float(i), 1.0f, 2.0f);
+        wide[i].weight[0] = w0;
+        wide[i].weight[1] = w1;
+        wide[i].weight[2] = w2;
+        wide[i].bones = bones;
+        wide[i].norm = glm::vec3(0.0f, 1.0f, 0.0f);
+        wide[i].color = 0x40404040;
+        wide[i].tu0 = 0.25f * float(i);
+        wide[i].tv0 = 0.5f;
+    };
+    set(0, 0.6f, 0.3f, 0.1f, 5u | 7u << 8 | 9u << 16 | 11u << 24); // the fourth bone has nothing
+    set(1, 0.1f, 0.2f, 0.3f, 1u | 2u << 8 | 3u << 16 | 4u << 24);  // the fourth bone is the strongest
+    set(2, 1.0f, 0.0f, 0.0f, 8u);                                  // one bone
+    {
+        std::ofstream out(file, std::ios::binary);
+        RDF_HEAD h{};
+        h.version = RDF_VERSION_1_06;
+        h.name_size = 1;
+        h.nmaterials = h.nobjects = h.nvrtbuffs = h.ntriangles = 1;
+        h.radius = 10;
+        append(out, h);
+        out.put('\0');
+        append(out, RDF_MATERIAL{});
+        RDF_OBJECT object{};
+        object.flags = VISIBLE | VERTEX_WEIGHT;
+        object.radius = 10;
+        object.ntriangles = 1;
+        object.nvertices = 3;
+        append(out, object);
+        const uint16_t triangle[3] = {0, 1, 2};
+        out.write(reinterpret_cast<const char *>(triangle), sizeof(triangle));
+        RDF_VERTEXBUFF buffer{};
+        buffer.type = 4;
+        buffer.size = int32_t(wide.size() * sizeof(RDF_AVERTEX4));
+        append(out, buffer);
+        out.write(reinterpret_cast<const char *>(wide.data()), buffer.size);
+    }
+    resetCache();
+    Service srv;
+    srv.file = file;
+    {
+        GEOM geom("four-bones", nullptr, srv, LOAD_VISIBLE);
+        REQUIRE((srv.read_end == std::filesystem::file_size(file) && !srv.short_read));
+        REQUIRE(srv.vertices.size() == 1);
+        REQUIRE(srv.vertices[0].size() == 3 * sizeof(RDF_AVERTEX0));
+        const auto *v = reinterpret_cast<const RDF_AVERTEX0 *>(srv.vertices[0].data());
+        REQUIRE((v[0].boneid == (5u | 7u << 8) && std::abs(v[0].weight - 0.6f / 0.9f) < 1e-5f));
+        REQUIRE((v[1].boneid == (4u | 3u << 8) && std::abs(v[1].weight - 0.4f / 0.7f) < 1e-5f));
+        REQUIRE((v[2].boneid == (8u | 8u << 8) && v[2].weight == 1.0f));
+        for (int i = 0; i < 3; ++i)
+            REQUIRE((v[i].pos == wide[i].pos && v[i].norm == wide[i].norm && v[i].color == wide[i].color &&
+                     v[i].tu0 == wide[i].tu0 && v[i].tv0 == wide[i].tv0));
+    }
+    queue.clear();
+    clean();
+    std::filesystem::remove(file);
+}
 // A place's models: one line once the last of them is installed; a model's own line only with detailed diagnostics.
 void logVolume()
 {
@@ -919,6 +983,7 @@ TEST_CASE("far_lod.runtime")
     fixture::loader(std::filesystem::temp_directory_path());
     fixture::labelsOnly(std::filesystem::temp_directory_path());
     fixture::versions(std::filesystem::temp_directory_path());
+    fixture::fourBones(std::filesystem::temp_directory_path());
     fixture::logVolume();
 }
 

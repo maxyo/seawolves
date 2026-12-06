@@ -4,7 +4,20 @@
 
 **Русский**
 
+- Caribbean Legend: новая сборка игры из Steam (2.0-beta) запускается: меню, новая игра, город, море, сохранение и
+  загрузка.
+- Caribbean Legend: корабли новой сборки снова в своих текстурах, а не в заглушках.
+- Caribbean Legend: города новой сборки больше не чёрные. Модели героя и других персонажей нового формата (кости с
+  четырьмя влияниями на вершину) читаются правильно; прежде их вершины растягивались на весь экран. Это же
+  исправляет часть костюмов героя и в прежней сборке игры.
+
 **English**
+
+- Caribbean Legend: the game's new Steam build (2.0-beta) starts: menu, new game, a town, the sea, saving and loading.
+- Caribbean Legend: the new build's ships wear their own textures again instead of stand-ins.
+- Caribbean Legend: towns of the new build are no longer black. Models of the hero and other characters in the new
+  format (up to four bones a vertex) are read correctly; their vertices were stretched across the screen before. This
+  also fixes some of the hero's outfits in the previous build.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

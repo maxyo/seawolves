@@ -271,9 +271,11 @@ void test_names()
                              "resource\\textures\\ships\\shnyava1\\shared\\bortVN1.dds",
                              "resource\\textures\\ships\\galeon1\\common\\hull1\\bortVN1.dds"});
     const auto near = [&](const char *name) { return ships.FindNear(name).file.value_or("none"); };
-    CHECK(near("SHIPS\\PINNACE1\\COMMON\\HULL1\\BORTVN1.DDS") == "resource\\textures\\ships\\pinnace1\\shared\\BORTVN1.DDS");
-    CHECK(near("ships\\shnyava1\\common\\hull3\\bortvn1.dds") == "resource\\textures\\ships\\shnyava1\\shared\\bortvn1.dds");
-    CHECK(near("ships\\pinnace1\\bort1.dds") == "none"); // its two paints' own
+    CHECK(near("SHIPS\\PINNACE1\\COMMON\\HULL1\\BORTVN1.DDS") ==
+          "resource\\textures\\ships\\pinnace1\\shared\\BORTVN1.DDS");
+    CHECK(near("ships\\shnyava1\\common\\hull3\\bortvn1.dds") ==
+          "resource\\textures\\ships\\shnyava1\\shared\\bortvn1.dds");
+    CHECK(near("ships\\pinnace1\\bort1.dds") == "none");                  // its two paints' own
     CHECK(near("ships\\frigate1\\common\\hull1\\bortvn1.dds") == "none"); // three ships' below ships
     CHECK(!ships.Find("bortvn1.dds").file);
 }

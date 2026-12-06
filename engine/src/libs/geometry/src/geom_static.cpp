@@ -197,14 +197,24 @@ GEOM::GEOM(const char *fname, const char *lightname, GEOM_SERVICE &_srv, int32_t
     srv.ReadFile(file, rvb, rhead.nvrtbuffs * sizeof(RDF_VERTEXBUFF));
     vbuff = static_cast<VERTEX_BUFFER *>(srv.malloc(rhead.nvrtbuffs * sizeof(VERTEX_BUFFER)));
     int32_t v;
+    // The bytes of each buffer in the file: a 1.06 file's four-bone vertices become two-bone ones in memory.
+    std::vector<int32_t> file_strides(size_t(rhead.nvrtbuffs));
     for (v = 0; v < rhead.nvrtbuffs; v++)
     {
         vbuff[v].type = rvb[v].type;
         vbuff[v].stride = sizeof(RDF_VERTEX0) + (rvb[v].type & 3) * 8 + (rvb[v].type >> 2) * 8;
-        vbuff[v].size = rvb[v].size;
-        vbuff[v].nverts = vbuff[v].size / vbuff[v].stride;
+        file_strides[v] = RdfVertexStride(rhead.version, rvb[v].type);
+        vbuff[v].nverts = rvb[v].size / file_strides[v];
+        vbuff[v].size = vbuff[v].nverts * vbuff[v].stride;
+        if (rvb[v].size % file_strides[v] != 0)
+            throw std::runtime_error(fmt::format("{}: vertex buffer {} of {} bytes is not a whole number of {}-byte "
+                                                 "vertices",
+                                                 fname, v, rvb[v].size, file_strides[v]));
         nvertices += vbuff[v].nverts;
     }
+    std::vector<int32_t> file_sizes(size_t(rhead.nvrtbuffs));
+    for (v = 0; v < rhead.nvrtbuffs; v++)
+        file_sizes[v] = rvb[v].size;
     srv.free(rvb);
     bool animated = false;
     for (v = 0; v < rhead.nvrtbuffs; v++)
@@ -238,11 +248,29 @@ GEOM::GEOM(const char *fname, const char *lightname, GEOM_SERVICE &_srv, int32_t
     std::vector<glm::vec2> heights(size_t(rhead.nobjects), glm::vec2(FLT_MAX, -FLT_MAX));
     auto itColData = colData.begin();
     std::vector<std::vector<uint8_t>> vertices(size_t(rhead.nvrtbuffs));
+    size_t more_bones = 0; // four-bone vertices whose third and fourth bones carry weight
+    float most_dropped = 0.0f;
     for (v = 0; v < rhead.nvrtbuffs; v++)
     {
         vertices[v].resize(size_t(vbuff[v].size));
         auto *vrt = reinterpret_cast<RDF_VERTEX0 *>(vertices[v].data());
-        srv.ReadFile(file, vrt, vbuff[v].size);
+        if (file_strides[v] == vbuff[v].stride)
+            srv.ReadFile(file, vrt, vbuff[v].size);
+        else
+        {
+            std::vector<RDF_AVERTEX4> wide(size_t(vbuff[v].nverts));
+            srv.ReadFile(file, wide.data(), file_sizes[v]);
+            auto *narrow = reinterpret_cast<RDF_AVERTEX0 *>(vertices[v].data());
+            for (size_t vr = 0; vr < wide.size(); ++vr)
+            {
+                const float dropped = RdfTwoStrongestBones(wide[vr], narrow[vr]);
+                if (dropped > 1e-3f)
+                {
+                    ++more_bones;
+                    most_dropped = std::max(most_dropped, dropped);
+                }
+            }
+        }
         for (int32_t vr = 0; vr < vbuff[v].nverts; vr++)
         {
             auto *prv = (RDF_VERTEX0 *)((uint8_t *)(vrt) + vbuff[v].stride * vr);
@@ -286,6 +314,11 @@ GEOM::GEOM(const char *fname, const char *lightname, GEOM_SERVICE &_srv, int32_t
                     heights[o] = {std::min(heights[o].x, y), std::max(heights[o].y, y)};
                 }
     }
+    // The skinning draws two bones a vertex: the weight of the others moves to the two strongest.
+    if (more_bones > 0 && firstReport(fname))
+        spdlog::info("geometry: {}: {} of {} vertices are skinned to more than two bones; the two strongest are drawn "
+                     "(at most {:.0f} % of a vertex's weight moved to them)",
+                     fname, more_bones, nvertices, most_dropped * 100.0f);
 
     // read BSP
     if (rhead.flags & FLAGS_BSP_PRESENT)
