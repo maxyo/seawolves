@@ -629,8 +629,8 @@ void Device::end_world()
 {
     if (std::exchange(world_done, true) || scene_done)
         return;
-    effects::Host::instance().capture_world(*this);
-    view_dirty = true; // the interface goes into a view after the copy
+    if (effects::Host::instance().capture_world(*this))
+        view_dirty = true; // the interface goes into a view after the copy
 }
 
 void Device::scene_complete()

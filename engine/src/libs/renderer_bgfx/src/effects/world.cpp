@@ -123,11 +123,11 @@ void Host::draw_sky()
     }
 }
 
-void Host::capture_world(shim::Device &device)
+bool Host::capture_world(shim::Device &device)
 {
     if (!settings_.sun_shafts || !device.rt || !device.view_color ||
         device.lane_of(*device.view_color) != shim::ViewSchedule::Lane::Scene)
-        return;
+        return false;
     shim::TexStore *color = device.rt->store.get();
     color->sync();
     const bgfx::ViewId copy = device.effects_target_view("fx shaft world", {}, {color->handle.idx});
@@ -135,6 +135,7 @@ void Host::capture_world(shim::Device &device)
         settings_, copy, color->handle, static_cast<uint16_t>(color->width), static_cast<uint16_t>(color->height));
     if (bgfx::isValid(world))
         device.schedule.write(copy, world.idx);
+    return true;
 }
 
 glm::vec3 Host::sky_mean()
