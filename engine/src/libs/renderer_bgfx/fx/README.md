@@ -355,8 +355,8 @@ One technique for every game: the rays of the sun or the moon through the gaps i
   the same frame (`fs_fx_shaft_columns`, then `fs_fx_shaft_share` into one texel): bilinear taps on the mask's texel
   corners two texels apart count every texel once, so it changes texel by texel as a leaf, a rope or a trunk crosses
   the source; the rays over the sky grow with
-  the covered share c as k (2 - k), k = 2c up to 1: from four times the share, easing into their full strength once
-  half of the source is covered, with no step and no kink. Over palms, rigging and land
+  the covered share c as k (2 - k) of their full strength (the excess over c), k = 10 c up to 1: from nothing at a
+  clear light, full once a tenth of the source is covered, with no step and no kink. Over palms, rigging and land
   the gathered light shows by the open share at the pixel.
 - **The composite** adds it times the light's colour (a low sun reddens toward (1, 0.52, 0.22), the moon is cold) to
   the scene before its highlights are expanded, in both tone chains alike. The strength fades as the light leaves the screen and nears the horizon (effects.cpp

@@ -8,8 +8,8 @@ $input v_uv
 // (fxIdealSource, a clear sky with nothing in front of it) times the share `c` of the source that is shown is an even
 // glow, and what the ray gathers above it are the rays through the gaps. `c` is the mask's sum over the source's box
 // in this frame (fs_fx_shaft_columns.sc, fs_fx_shaft_share.sc), so it follows a leaf or a trunk crossing the source
-// texel by texel; the rays grow with the covered share 1 - c, from four times it, and ease into their full strength
-// once kFullRaysCover of the source is covered. A clear light and a covered one draw no glow over the sky. Over palms,
+// texel by texel; the rays grow from nothing with the covered share 1 - c and reach their full strength once
+// kFullRaysCover of the source is covered. A clear light and a covered one draw no glow over the sky. Over palms,
 // rigging and land in front of the sky the gathered light shows whole, by the open share of the sky
 // fs_fx_shaft_mask.sc found at the pixel (its g).
 #include "fx_common.sh"
@@ -33,7 +33,7 @@ float fxIdealSource(vec2 uv)
 
 // The covered share of the source at which the rays over the sky reach their full strength: below it they grow
 // smoothly from zero, so a thin thing at the edge of the source draws faint rays, not the whole fan at once.
-#define kFullRaysCover 0.5
+#define kFullRaysCover 0.1
 
 void main()
 {
@@ -64,8 +64,8 @@ void main()
     // sky all the gathered light shows: its silhouette's rays.
     float open = texture2D(s_fxScene, v_uv).g;
     float shown = fxUnpack16(texelFetch(s_fxShaftShare, ivec2(0, 0), 0).rg);
-    // The gain over the sky as a function of the covered share: k (2 - k), k = cover / kFullRaysCover up to 1, so it
-    // starts at four times the share, eases into full strength and has no kink there.
+    // The rays over the sky are k (2 - k) of their full strength (the excess over the covered share), k = cover /
+    // kFullRaysCover up to 1: from nothing at a clear light, with no step and no kink where they reach it.
     float cover = 1.0 - shown;
     float ramp = min(cover / kFullRaysCover, 1.0);
     float rays = mix(gathered, max(gathered - shown * clear, 0.0) * (2.0 - ramp) / max(cover, kFullRaysCover), open);
