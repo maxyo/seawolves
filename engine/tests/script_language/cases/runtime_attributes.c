@@ -30,3 +30,11 @@ int test_native_arguments()
 	encounters.angle = 0.5;
 	return ScriptCheckHalf(3) == 1.5 && ScriptCheckHalf(float(encounters.angle)) == 0.25 && ScriptCheckAddOne(41) == 42;
 }
+
+int test_in_intrinsic_operand()
+{
+	encounters.Seen.Cove = 1;
+	return "Cove" in touchattr(encounters.Seen) && "Reef" !in touchattr(encounters.Seen) &&
+	       "Cove" in parentattr(&encounters.Seen.Cove) && @touchattr(encounters.Fresh) == 0 &&
+	       CheckAttribute(&encounters, "Fresh");
+}

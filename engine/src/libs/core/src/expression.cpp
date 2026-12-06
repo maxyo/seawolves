@@ -1048,8 +1048,9 @@ bool COMPILER::CompileAttributeDefault(SEGMENT_DESC &Segment)
     return true;
 }
 
-// the operand of in and @: a variable, optionally indexed, and an optional attribute chain. Leaves a
-// reference to the variable (no chain) or an attribute reference (null when an attribute is missing).
+// the operand of in and @: a variable, optionally indexed, and an optional attribute chain, or touchattr(...) /
+// parentattr(...). Leaves a reference to the variable (no chain) or an attribute reference (null when an attribute
+// is missing).
 bool COMPILER::CompileAttributeRoot(SEGMENT_DESC &Segment)
 {
     uint32_t var_code;
@@ -1060,6 +1061,8 @@ bool COMPILER::CompileAttributeRoot(SEGMENT_DESC &Segment)
         SetError("variable expected");
         return false;
     }
+    if (storm::iEquals(Token.GetData(), "touchattr") || storm::iEquals(Token.GetData(), "parentattr"))
+        return CompileAttributeIntrinsic(Segment);
     const S_TOKEN_TYPE var_type = DetectUnknown(var_code);
     if (!(var_type == VARIABLE || var_type == LOCAL_VARIABLE))
     {
