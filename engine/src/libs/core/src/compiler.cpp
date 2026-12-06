@@ -5018,6 +5018,9 @@ bool COMPILER::BC_CallFunction(uint32_t func_code, uint32_t &ip, DATA *&pVResult
             if (type != declared && scalar(type) && scalar(declared) && !argument->IsArray())
                 argument->Convert(declared);
         }
+        if (call_fi.imported_drops_arguments)
+            for (uint32_t n = 0; n < arguments; n++)
+                SStack.Pop();
         pVResult = nullptr;
         const uint32_t nResult = call_imported_func(&SStack);
         if (nResult == IFUNCRESULT_OK)
@@ -8060,7 +8063,7 @@ uint32_t COMPILER::SetScriptFunction(IFUNCINFO *pFuncInfo)
     if (nFuncHandle != INVALID_FUNC_CODE)
     {
         FuncTab.GetFuncX(fi, nFuncHandle);
-        if (fi.arguments != pFuncInfo->nArguments)
+        if (!pFuncInfo->bDeclaredArguments && fi.arguments != pFuncInfo->nArguments)
         {
             SetError("arguments num mismatch in function '%s'", pFuncInfo->pFuncName);
             return INVALID_FUNCHANDLE;
@@ -8080,7 +8083,9 @@ uint32_t COMPILER::SetScriptFunction(IFUNCINFO *pFuncInfo)
 
     fi.name = pFuncInfo->pFuncName;
     fi.imported_func = pFuncInfo->pFuncAddress;
-    fi.arguments = pFuncInfo->nArguments;
+    fi.imported_drops_arguments = pFuncInfo->bDeclaredArguments;
+    if (!pFuncInfo->bDeclaredArguments)
+        fi.arguments = pFuncInfo->nArguments;
     fi.segment_id = IMPORTED_SEGMENT_ID;
     fi.offset = INVALID_FUNC_OFFSET;
     fi.stack_offset = 0xffffffff;

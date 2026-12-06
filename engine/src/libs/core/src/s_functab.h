@@ -67,6 +67,8 @@ struct FuncInfo
     // imported func info
     SIMPORTFUNC imported_func;
     uint32_t extern_arguments;
+    // the native takes the declared arguments and reads none of them: the call drops them (IFUNCINFO::bDeclaredArguments)
+    bool imported_drops_arguments{};
 
     // values of the last default_args.size() arguments, filled in when a call passes fewer
     std::vector<DefaultArgument> default_args;

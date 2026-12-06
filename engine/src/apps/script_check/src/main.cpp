@@ -92,6 +92,13 @@ uint32_t ScriptCheckEngineExpand(VS_STACK *stack)
     return IFUNCRESULT_OK;
 }
 
+// ScriptCheckDeclaredArguments(...): takes whatever its declaration says (IFUNCINFO::bDeclaredArguments) and answers 7
+uint32_t ScriptCheckDeclaredArguments(VS_STACK *stack)
+{
+    static_cast<VDATA *>(stack->Push())->Set(int32_t{7});
+    return IFUNCRESULT_OK;
+}
+
 uint32_t ScriptCheckUnused(VS_STACK *stack)
 {
     static_cast<VDATA *>(stack->Push())->Set(int32_t{0});
@@ -132,6 +139,10 @@ class script_check_test_library : public SCRIPT_LIBRIARY
         info.pFuncName = "ScriptCheckUnused";
         info.pFuncAddress = ScriptCheckUnused;
         info.nArguments = 0;
+        core.SetScriptFunction(&info);
+        info.pFuncName = "ScriptCheckDeclaredArguments";
+        info.pFuncAddress = ScriptCheckDeclaredArguments;
+        info.bDeclaredArguments = true;
         core.SetScriptFunction(&info);
         return true;
     }

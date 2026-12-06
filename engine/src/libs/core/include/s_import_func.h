@@ -31,4 +31,7 @@ struct IFUNCINFO
     SIMPORTFUNC pFuncAddress;
     const char *pDeclFileName;
     uint32_t nDeclLine;
+    // The native reads none of its arguments: it takes the count its script declaration has (builds of a game
+    // declare it with different parameters) and the call drops them before the native runs; nArguments is unused.
+    bool bDeclaredArguments{};
 };
