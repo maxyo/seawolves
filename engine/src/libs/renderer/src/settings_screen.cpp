@@ -403,7 +403,8 @@ class Screen final : public FrameClient
         ImGui::AlignTextToFramePadding();
         ImGui::TextDisabled("%s", words.keys[l]);
         const float button = ImGui::CalcTextSize(words.done[l]).x + size * 3.0f;
-        ImGui::SameLine(ImGui::GetContentRegionMax().x - button);
+        ImGui::SameLine();
+        ImGui::SetCursorPosX(ImGui::GetCursorPosX() + std::max(0.0f, ImGui::GetContentRegionAvail().x - button));
         if (ImGui::Button(words.done[l], {button, 0.0f}))
             wanted_ = false;
         ImGui::End();

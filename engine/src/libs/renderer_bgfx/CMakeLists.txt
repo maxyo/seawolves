@@ -210,6 +210,8 @@ if(NOT ANDROID)
     configure_file("${CMAKE_CURRENT_LIST_DIR}/cmake/imconfig.h" "${storm_imgui_dir}/imconfig.h" COPYONLY)
     add_library(storm_dear_imgui STATIC "${storm_imgui_dir}/imgui.cpp" "${storm_imgui_dir}/imgui_draw.cpp"
                                         "${storm_imgui_dir}/imgui_tables.cpp" "${storm_imgui_dir}/imgui_widgets.cpp")
+    # The pin's imstb_*.h forward to bgfx's 3rdparty/stb.
+    target_include_directories(storm_dear_imgui SYSTEM PRIVATE "${STORM_BGFX_SOURCE_DIR}/3rdparty")
     target_include_directories(storm_dear_imgui SYSTEM PUBLIC "${storm_imgui_dir}"
                                INTERFACE "${STORM_BGFX_SOURCE_DIR}/examples/common/imgui")
     set_target_properties(storm_dear_imgui PROPERTIES POSITION_INDEPENDENT_CODE ON)
