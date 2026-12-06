@@ -629,6 +629,134 @@
     "send CONFIRM_EXIT_YES press ",
     "send CONFIRM_EXIT_NO press "
    ]
+  },
+  {
+   "name": "after a game ended the game hides its new-game button and shows its restart note: the other commands stay",
+   "capability": "menu_title",
+   "folder": "title",
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 1,
+    "screenRevision": 2,
+    "screen": "mainmenu",
+    "widgets": [
+     {
+      "node": "RESUME_GAME",
+      "type": "button",
+      "label": "Кнопка Один",
+      "index": -1
+     },
+     {
+      "node": "NEW_GAME_INFO",
+      "type": "text",
+      "label": "Строка Семь",
+      "index": -1
+     },
+     {
+      "node": "LOAD_GAME",
+      "type": "button",
+      "label": "Кнопка Три",
+      "index": -1
+     },
+     {
+      "node": "OPTIONS",
+      "type": "button",
+      "label": "Кнопка Четыре",
+      "index": -1
+     },
+     {
+      "node": "CREDITS",
+      "type": "button",
+      "label": "Кнопка Пять",
+      "index": -1
+     },
+     {
+      "node": "QUIT",
+      "type": "button",
+      "label": "Кнопка Шесть",
+      "index": -1
+     }
+    ]
+   },
+   "events": [
+    [
+     "continue",
+     "click",
+     ""
+    ],
+    [
+     "load",
+     "click",
+     ""
+    ],
+    [
+     "options",
+     "click",
+     ""
+    ],
+    [
+     "credits",
+     "click",
+     ""
+    ],
+    [
+     "exit",
+     "click",
+     ""
+    ],
+    [
+     "about",
+     "click",
+     ""
+    ]
+   ],
+   "props": {
+    "about": {
+     "id": "about",
+     "label": "<menu.about>"
+    },
+    "buttons": [
+     {
+      "busy": false,
+      "id": "load",
+      "label": "<menu.load>"
+     },
+     {
+      "busy": false,
+      "id": "options",
+      "label": "<menu.settings>"
+     },
+     {
+      "busy": false,
+      "id": "credits",
+      "label": "<menu.credits>"
+     }
+    ],
+    "exit": {
+     "busy": false,
+     "id": "exit",
+     "label": "<menu.exit>"
+    },
+    "primary": {
+     "busy": false,
+     "disabled": false,
+     "id": "continue",
+     "label": "<menu.continue>",
+     "reason": "",
+     "sub": ""
+    }
+   },
+   "modals": [],
+   "calls": [
+    "send RESUME_GAME press ",
+    "pass saves from=title",
+    "send LOAD_GAME press ",
+    "send OPTIONS press ",
+    "send CREDITS press ",
+    "send QUIT press ",
+    "host app-about"
+   ]
   }
  ]
 }

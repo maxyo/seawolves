@@ -856,7 +856,7 @@
         {
           "capability": "menu_title", "interface": "mainmenu",
           "nodes": [
-            ["NEW_GAME", "button", true], ["RESUME_GAME", "button"], ["LOAD_GAME", "button"], ["OPTIONS", "button"],
+            ["NEW_GAME", "button"], ["RESUME_GAME", "button", true], ["LOAD_GAME", "button"], ["OPTIONS", "button"],
             ["CREDITS", "button"], ["QUIT", "button"], ["CONFIRM_EXIT_TEXT", "text"], ["CONFIRM_EXIT_YES", "button"],
             ["CONFIRM_EXIT_NO", "button"]
           ]
