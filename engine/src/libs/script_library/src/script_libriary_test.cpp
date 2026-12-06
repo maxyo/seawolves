@@ -1,4 +1,5 @@
 #include "script_libriary_test.h"
+#include "ship_portraits.hpp"
 #include "vano_files.h"
 #include "core.h"
 #include "s_import_func.h"
@@ -49,5 +50,6 @@ bool SCRIPT_LIBRIARY_TEST::Init()
     info.nArguments = 0;
     info.pFuncAddress = NoSave;
     core.SetScriptFunction(&info);
+    RegisterShipPortraits();
     return true;
 };

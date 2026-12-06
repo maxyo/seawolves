@@ -2203,6 +2203,31 @@ int SAIL::GetSailStateForCharacter(int chrIdx) const
     return 0;
 }
 
+float SAIL::GetSailRollPosForCharacter(int chrIdx) const
+{
+    const int gn = FindGroupForCharacter(chrIdx);
+    if (gn < 0 || gn >= groupQuantity)
+        return 0.0f;
+    float set[2]{};
+    int count[2]{};
+    for (int j = 0; j < gdata[gn].sailQuantity; j++)
+    {
+        const SAILONE *sail = slist[gdata[gn].sailIdx[j]];
+        const int kind = sail->rollType == ROLLTYPE_FAST ? 1 : 0;
+        set[kind] += sail->sroll ? std::clamp(sail->sroll->delta, 0.0f, 1.0f) : (sail->bRolling ? 0.0f : 1.0f);
+        ++count[kind];
+    }
+    float position = 0.0f;
+    int kinds = 0;
+    for (int kind = 0; kind < 2; ++kind)
+        if (count[kind] > 0)
+        {
+            position += set[kind] / static_cast<float>(count[kind]);
+            ++kinds;
+        }
+    return kinds > 0 ? position / static_cast<float>(kinds) : 0.0f;
+}
+
 uint32_t SAIL::ScriptProcessing(const char *name, MESSAGE &message)
 {
     if (name == nullptr)

@@ -1,5 +1,6 @@
 #include "location_script_lib.h"
 
+#include <string>
 #include <thread>
 
 #include "character.h"
@@ -450,6 +451,30 @@ uint32_t FadeCharacter(VS_STACK *stack, float alpha)
     static_cast<VDATA *>(stack->Push())->Set(int32_t{model != nullptr});
     return IFUNCRESULT_OK;
 }
+// Caribbean Legend's character skins (outfit catalogues, the outfit preview of the skins screen): not in this engine.
+// No skin owner and no catalogue: the scripts list no skins and the characters keep their own look.
+void SkinsNotProvided(const char *native)
+{
+    storm::location::ReportNotImplemented(native, "character skins: the characters keep their own look");
+}
+
+uint32_t NoSkinText(VS_STACK *stack, int arguments, const char *native)
+{
+    for (int i = 0; i < arguments; ++i)
+        stack->Pop();
+    SkinsNotProvided(native);
+    static_cast<VDATA *>(stack->Push())->Set(std::string());
+    return IFUNCRESULT_OK;
+}
+
+uint32_t NoPreview(VS_STACK *stack, int arguments, const char *native)
+{
+    for (int i = 0; i < arguments; ++i)
+        stack->Pop();
+    SkinsNotProvided(native);
+    static_cast<VDATA *>(stack->Push())->Set(int32_t{0});
+    return IFUNCRESULT_OK;
+}
 } // namespace
 
 bool ScriptCharacterVisualLibrary::Init()
@@ -462,6 +487,32 @@ bool ScriptCharacterVisualLibrary::Init()
     core.SetScriptFunction(&info);
     info.pFuncName = "CharacterVisual_FadeIn";
     info.pFuncAddress = [](VS_STACK *stack) { return FadeCharacter(stack, 1.0f); };
+    core.SetScriptFunction(&info);
+
+    info.pReturnValueName = "string";
+    info.nArguments = 2;
+    info.pFuncName = "CharacterVisual_SkinOwner";
+    info.pFuncAddress = [](VS_STACK *stack) { return NoSkinText(stack, 2, "CharacterVisual_SkinOwner"); };
+    core.SetScriptFunction(&info);
+    info.pFuncName = "CharacterVisual_CostumeSkinItem";
+    info.pFuncAddress = [](VS_STACK *stack) { return NoSkinText(stack, 2, "CharacterVisual_CostumeSkinItem"); };
+    core.SetScriptFunction(&info);
+    info.nArguments = 3;
+    info.pFuncName = "CharacterVisual_SkinCatalogueDirectory";
+    info.pFuncAddress = [](VS_STACK *stack) { return NoSkinText(stack, 3, "CharacterVisual_SkinCatalogueDirectory"); };
+    core.SetScriptFunction(&info);
+    info.nArguments = 6;
+    info.pFuncName = "CharacterVisual_SkinName";
+    info.pFuncAddress = [](VS_STACK *stack) { return NoSkinText(stack, 6, "CharacterVisual_SkinName"); };
+    core.SetScriptFunction(&info);
+    info.pReturnValueName = "int";
+    info.nArguments = 14;
+    info.pFuncName = "CharacterVisual_InitOutfitPreview";
+    info.pFuncAddress = [](VS_STACK *stack) { return NoPreview(stack, 14, "CharacterVisual_InitOutfitPreview"); };
+    core.SetScriptFunction(&info);
+    info.nArguments = 6;
+    info.pFuncName = "CharacterVisual_SetOutfitPreviewSkin";
+    info.pFuncAddress = [](VS_STACK *stack) { return NoPreview(stack, 6, "CharacterVisual_SetOutfitPreviewSkin"); };
     core.SetScriptFunction(&info);
     return true;
 }

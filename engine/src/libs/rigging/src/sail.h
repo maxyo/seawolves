@@ -138,6 +138,9 @@ class SAIL : public SAIL_BASE
     }
 
     int GetSailStateForCharacter(int chrIdx) const;
+    // How far the sails are set, 0 (all furled) .. 1 (all set): the mean of the set share of the sails that furl
+    // first (ROLLTYPE_FAST) and of the others, so the battle setting at rest is 0.5; moving sails count by their roll.
+    float GetSailRollPosForCharacter(int chrIdx) const;
 
     SAILGROUP sg;
 

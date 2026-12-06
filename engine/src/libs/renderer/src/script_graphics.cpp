@@ -5,6 +5,7 @@
 #include "core.h"
 #include "renderer_impl.h"
 #include "selection.hpp"
+#include "shim/device.hpp"
 #include "s_import_func.h"
 #include "storm/render/perf_stats.hpp"
 #include "v_file_service.h"
@@ -488,6 +489,73 @@ uint32_t GetSaturation(VS_STACK *stack)
     return Return(stack, static_cast<float>(Running("colour_saturation")) / 100.0f);
 }
 
+// Caribbean Legend's cloud resolution and simplified lighting: this renderer has one of each; the choice is kept so
+// that the options screen shows it, and said once when it differs.
+int32_t cloudResolution = 100, simplifiedLighting = 0;
+
+uint32_t SetCloudResolution(VS_STACK *stack)
+{
+    cloudResolution = IntArg(stack);
+    if (cloudResolution != 100)
+        NotAvailable("Graphics_SetCloudResolution", "the clouds are drawn at one resolution");
+    return IFUNCRESULT_OK;
+}
+
+uint32_t GetCloudResolution(VS_STACK *stack)
+{
+    return Return(stack, cloudResolution);
+}
+
+uint32_t SetSimplifiedLighting(VS_STACK *stack)
+{
+    IntArg(stack); // whether to save it: the engine's settings keep its own lighting choice
+    simplifiedLighting = IntArg(stack);
+    if (simplifiedLighting != 0)
+        NotAvailable("Graphics_SetSimplifiedLighting", "one lighting model only");
+    return IFUNCRESULT_OK;
+}
+
+uint32_t GetSimplifiedLighting(VS_STACK *stack)
+{
+    return Return(stack, simplifiedLighting);
+}
+
+// The game's first-start setup (brightness, a preset for the GPU) is the engine's own settings here: the setup counts
+// as done, so the main menu does not open it.
+uint32_t IsInitialSetupComplete(VS_STACK *stack)
+{
+    static bool said = false;
+    if (!std::exchange(said, true))
+        spdlog::info(
+            "Graphics_IsInitialSetupComplete: the engine's own graphics settings stand for the first-start setup");
+    return Return(stack, int32_t{1});
+}
+
+uint32_t CompleteInitialSetup(VS_STACK *)
+{
+    return IFUNCRESULT_OK;
+}
+
+uint32_t GetFPS(VS_STACK *stack)
+{
+    return Return(stack, static_cast<int32_t>(core.EngineFps()));
+}
+
+// The GPU the renderer runs on, as the one video card (key "0", also the active one).
+uint32_t GetHardwareInfo(VS_STACK *stack)
+{
+    auto *reference = (VDATA *)static_cast<VDATA *>(stack->Pop())->GetReference();
+    ATTRIBUTES *target = reference ? reference->GetAClass() : nullptr;
+    if (!target)
+    {
+        spdlog::error("Graphics_GetHardwareInfo: the argument is not a reference to an object");
+        return IFUNCRESULT_FAILED;
+    }
+    target->SetAttribute("active_videocard", "0");
+    target->CreateAttribute("videocards").SetAttribute("0", shim::Context::instance().device_info().renderer);
+    return IFUNCRESULT_OK;
+}
+
 struct Native
 {
     const char *name;
@@ -545,6 +613,14 @@ constexpr Native kNatives[] = {
     {"Graphics_GetTemperature", 0, "float", GetTemperature},
     {"Graphics_SetSaturation", 1, nullptr, SetSaturation},
     {"Graphics_GetSaturation", 0, "float", GetSaturation},
+    {"Graphics_SetCloudResolution", 1, nullptr, SetCloudResolution},
+    {"Graphics_GetCloudResolution", 0, "int", GetCloudResolution},
+    {"Graphics_SetSimplifiedLighting", 2, nullptr, SetSimplifiedLighting},
+    {"Graphics_GetSimplifiedLighting", 0, "int", GetSimplifiedLighting},
+    {"Graphics_IsInitialSetupComplete", 0, "int", IsInitialSetupComplete},
+    {"Graphics_CompleteInitialSetup", 0, nullptr, CompleteInitialSetup},
+    {"Graphics_GetFPS", 0, "int", GetFPS},
+    {"Graphics_GetHardwareInfo", 1, nullptr, GetHardwareInfo},
 };
 } // namespace
 

@@ -30,6 +30,16 @@ uint32_t _ShipSailState(VS_STACK *pS)
     return IFUNCRESULT_OK;
 }
 
+uint32_t _ShipSailRollPos(VS_STACK *pS)
+{
+    const auto nChrIdx = static_cast<VDATA *>(pS->Pop())->GetInt();
+    float position = 0.0f;
+    if (const auto eid = core.GetEntityId("SAIL"))
+        position = static_cast<SAIL *>(core.GetEntityPointer(eid))->GetSailRollPosForCharacter(nChrIdx);
+    static_cast<VDATA *>(pS->Push())->Set(position);
+    return IFUNCRESULT_OK;
+}
+
 uint32_t _GetAssembledString(VS_STACK *pS)
 {
     auto *pAttrPnt = (VDATA *)pS->Pop();
@@ -298,6 +308,12 @@ bool SCRIPT_RIGGING_FILES::Init()
     sIFuncInfo.pFuncName = "ShipSailState";
     sIFuncInfo.pReturnValueName = "float";
     sIFuncInfo.pFuncAddress = _ShipSailState;
+    core.SetScriptFunction(&sIFuncInfo);
+
+    sIFuncInfo.nArguments = 1;
+    sIFuncInfo.pFuncName = "ShipSailRollPos";
+    sIFuncInfo.pReturnValueName = "float";
+    sIFuncInfo.pFuncAddress = _ShipSailRollPos;
     core.SetScriptFunction(&sIFuncInfo);
 
     return true;
