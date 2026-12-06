@@ -92,6 +92,7 @@ storm_host_check(clip_planes INCLUDES ${src}/libs/renderer/src ${src}/libs/math/
     OPTIONS ${warnings} ${asan_strict} CATCH2)
 storm_host_check(projection INCLUDES ${src}/libs/renderer/src OPTIONS ${warnings} ${asan_strict} CATCH2)
 storm_host_check(script_graphics SOURCES check.cpp ${src}/libs/renderer/src/graphics_options.cpp
+    ${src}/libs/renderer/src/settings_texts.cpp
     INCLUDES ${src}/libs/renderer/src ${src}/libs/renderer_bgfx/include
     ${src}/libs/renderer_bgfx/fx/include ${src}/libs/window/include ${glm_headers} ${fmt_headers}
     ${src}/libs/scene_environment/include DEFINES FMT_HEADER_ONLY STORM_ENGINE_README="${STORM_ROOT}/README.md"

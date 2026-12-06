@@ -1,7 +1,9 @@
 #include "script_graphics.hpp"
+#include "settings_texts.hpp"
 
 #include <catch2/catch.hpp>
 
+#include <algorithm>
 #include <fstream>
 #include <iterator>
 #include <map>
@@ -156,4 +158,42 @@ TEST_CASE("script_graphics.display_sizes")
     const std::vector<storm::DisplayMode> modes{{1920, 1080, 60}, {1280, 720, 144}, {1920, 1080, 144},
                                                 {640, 480, 60},   {1024, 768, 30},  {1600, 900, 0}};
     REQUIRE(ScriptDisplaySizes(modes) == std::vector<std::pair<int, int>>{{1280, 720}, {1600, 900}, {1920, 1080}});
+}
+
+TEST_CASE("script_graphics.settings_texts")
+{
+    // The desktop's settings screen words every option of the table and every value it offers, in each language.
+    namespace texts = settings_texts;
+    const auto worded = [](const texts::Words &words) {
+        return std::ranges::all_of(words, [](const char *word) { return word && *word; });
+    };
+    for (const GraphicsOption &option : GraphicsOptions())
+    {
+        INFO(option.name);
+        const texts::OptionText *text = texts::Find(option.name);
+        REQUIRE(text);
+        REQUIRE(text->group);
+        CHECK(worded(*text->group));
+        CHECK(worded(text->label));
+        if (option.kind == OptionKind::Choice || !text->values.empty())
+            for (const int value : option.choices)
+            {
+                INFO(value);
+                const auto shown = std::ranges::find(text->values, value, &texts::ValueText::value);
+                REQUIRE(shown != text->values.end());
+                CHECK(worded(shown->words));
+            }
+    }
+    for (const texts::OptionText &text : texts::Options())
+    {
+        INFO(text.option);
+        CHECK(FindGraphicsOption(text.option));
+    }
+    const texts::ScreenWords &screen = texts::Screen();
+    for (const texts::Words *words : {&screen.title, &screen.restart, &screen.unsupported, &screen.old_games,
+                                      &screen.done, &screen.keys, &screen.off, &screen.on})
+        CHECK(worded(*words));
+    CHECK(texts::FromGameLanguage("russian") == texts::Russian);
+    CHECK(texts::FromGameLanguage("English") == texts::English);
+    CHECK(texts::FromGameLanguage("klingon") == texts::kLanguages);
 }
