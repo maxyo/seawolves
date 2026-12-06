@@ -79,6 +79,9 @@ int CurrentEffectsPreset();
 // Whether the settings to draw (the last request as the device can do it) are what `options` ask: applying them over
 // those settings changes nothing.
 bool EffectsHonour(const std::vector<EffectsOption> &options);
+// Whether the device can draw what `options` ask over the current request (its support, fx::ConstrainSettings, and its
+// anisotropy limit): false when it would draw something else. True before the device exists.
+bool EffectsAllow(const std::vector<EffectsOption> &options);
 // The facts of the running game the effects need (core's game profile), before the first ConfigureEffects.
 struct EffectsGame
 {

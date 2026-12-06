@@ -52,23 +52,24 @@ std::string GraphicsOptionsMarkdown();
 
 // ---- the values of the running game's options (graphics_option_values.cpp) ----
 
-// What the renderer adds: the options applied, and whether a value of an option can run (the device or another
-// option may keep it from running). Without a renderer (script checks) nothing is applied and every value runs.
+// What the renderer adds: the options applied, the value of an option that runs (the device or another option
+// may keep a value from running) and whether the device can draw a value at all. Without a renderer (script checks)
+// nothing is applied, the kept value is what runs and every value is allowed.
 struct GraphicsOptionsRenderer
 {
     std::function<void(const GraphicsOption &)> changed;
-    std::function<bool(const GraphicsOption &, int value)> runs;
+    std::function<int(const GraphicsOption &, int kept)> running;
+    std::function<bool(const GraphicsOption &, int value)> allowed;
 };
 void SetGraphicsOptionsRenderer(GraphicsOptionsRenderer renderer);
 // Whether this game has the option (GraphicsOption::generated_maps).
 bool GraphicsOptionOffered(const GraphicsOption &option);
 // The kept value: engine.ini of the game's settings folder on desktop, read once; else the desktop default.
 int KeptGraphicsOption(const GraphicsOption &option);
-// Whether `value` can run here (GraphicsOptionsRenderer::runs).
-bool GraphicsOptionRuns(const GraphicsOption &option, int value);
-// The value that runs: the kept one where it can, else the first of the option's values that can (logged once when
-// none can).
+// The value that runs (GraphicsOptionsRenderer::running).
 int RunningGraphicsOption(const GraphicsOption &option);
+// Whether this device can draw `value` of the option (GraphicsOptionsRenderer::allowed).
+bool GraphicsOptionAllowed(const GraphicsOption &option, int value);
 // Keeps an allowed value (desktop: written to engine.ini) and tells the renderer. False, logged: not allowed.
 bool SetGraphicsOption(const GraphicsOption &option, int value);
 } // namespace storm::render

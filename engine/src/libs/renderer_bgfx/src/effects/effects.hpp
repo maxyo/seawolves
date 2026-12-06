@@ -63,6 +63,7 @@ class Host
         return game_;
     }
     bool honours(const std::vector<render::EffectsOption> &options) const;
+    bool allows(const std::vector<render::EffectsOption> &options) const;
     const render::EffectsReport &report() const
     {
         return report_;

@@ -325,12 +325,12 @@ class Screen final : public FrameClient
                                  ImGuiSliderFlags_AlwaysClamp) &&
                 value != kept)
                 SetGraphicsOption(option, value);
-            unsupported = !GraphicsOptionRuns(option, kept);
+            unsupported = !GraphicsOptionAllowed(option, kept);
         }
         else if (option.kind == OptionKind::Toggle && text.values.empty())
         {
             bool on = kept != 0;
-            const bool can_on = GraphicsOptionRuns(option, 1);
+            const bool can_on = GraphicsOptionAllowed(option, 1);
             ImGui::BeginDisabled(!can_on && !on);
             if (ImGui::Checkbox(words_of(on), &on))
                 SetGraphicsOption(option, on ? 1 : 0);
@@ -341,7 +341,7 @@ class Screen final : public FrameClient
         {
             for (const int value : option.choices)
             {
-                const bool runs = GraphicsOptionRuns(option, value);
+                const bool runs = GraphicsOptionAllowed(option, value);
                 const std::string item = runs ? words_of(value)
                                               : std::string(words_of(value)) + " (" + words.unsupported[l] + ")";
                 if (ImGui::Selectable(item.c_str(), value == kept, runs ? 0 : ImGuiSelectableFlags_Disabled))
@@ -350,7 +350,7 @@ class Screen final : public FrameClient
             ImGui::EndCombo();
         }
         if (option.kind == OptionKind::Choice)
-            unsupported = std::ranges::any_of(option.choices, [&](int v) { return !GraphicsOptionRuns(option, v); });
+            unsupported = !GraphicsOptionAllowed(option, kept);
         ImGui::EndDisabled();
         if (!offered || unsupported)
             ImGui::TextColored(Colour(0xe8d3a4, 0.85f), "%s", !offered ? words.old_games[l] : words.unsupported[l]);

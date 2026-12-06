@@ -13,7 +13,6 @@
 
 #include <map>
 #include <optional>
-#include <set>
 #include <string>
 
 namespace storm::render
@@ -172,31 +171,15 @@ int KeptGraphicsOption(const GraphicsOption &option)
     return found == kept.end() ? option.desktop : found->second;
 }
 
-bool GraphicsOptionRuns(const GraphicsOption &option, int value)
+bool GraphicsOptionAllowed(const GraphicsOption &option, int value)
 {
-    return !renderer.runs || renderer.runs(option, value);
+    return !renderer.allowed || renderer.allowed(option, value);
 }
 
 int RunningGraphicsOption(const GraphicsOption &option)
 {
     const int kept = KeptGraphicsOption(option);
-    if (GraphicsOptionRuns(option, kept))
-        return kept;
-    if (option.kind == OptionKind::Number)
-    {
-        for (int value = option.min; value <= option.max; ++value)
-            if (GraphicsOptionRuns(option, value))
-                return value;
-    }
-    else
-        for (const int value : option.choices)
-            if (GraphicsOptionRuns(option, value))
-                return value;
-    static std::set<std::string> said;
-    if (said.insert(option.name).second)
-        spdlog::error("graphics options: {} draws none of its values (a developer fx_* key?); {} is shown", option.name,
-                      kept);
-    return kept;
+    return renderer.running ? renderer.running(option, kept) : kept;
 }
 
 bool SetGraphicsOption(const GraphicsOption &option, int value)

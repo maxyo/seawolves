@@ -350,6 +350,24 @@ void Host::set_game(const render::EffectsGame &game)
     apply();
 }
 
+bool Host::allows(const std::vector<render::EffectsOption> &options) const
+{
+    if (!device_ready_)
+        return true;
+    const auto ask = [&](fx::Settings &settings) {
+        for (const auto &option : options)
+            if (const Option *known = find_option(option.name))
+                known->apply(settings, option.value);
+    };
+    fx::Settings asked = requested_;
+    ask(asked);
+    std::vector<std::string> unused;
+    const fx::Settings drawn = fx::ConstrainSettings(asked, target_support_, unused);
+    fx::Settings again = drawn;
+    ask(again);
+    return again == drawn && fx::RendererStateFor(drawn).max_anisotropy <= device_max_anisotropy_;
+}
+
 void Host::apply()
 {
     report_ = {};
@@ -1086,6 +1104,11 @@ const std::vector<EffectsOptionInfo> &EffectsOptionNames()
 bool EffectsHonour(const std::vector<EffectsOption> &options)
 {
     return effects::Host::instance().honours(options);
+}
+
+bool EffectsAllow(const std::vector<EffectsOption> &options)
+{
+    return effects::Host::instance().allows(options);
 }
 
 EffectsReport ConfigureEffects(int preset, const std::vector<EffectsOption> &options)

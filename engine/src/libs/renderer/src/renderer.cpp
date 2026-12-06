@@ -686,10 +686,36 @@ void ConnectGraphicsOptions()
                  else
                      ApplyEffects(effectsPreset, effectsAutoHeight, effectsOptions);
              },
-         .runs = [](const GraphicsOption &option, int value) {
+         .running = [](const GraphicsOption &option, int kept) {
              if (option.takes != storm::render::OptionTakes::Live)
+                 return kept;
+             if (std::string_view(option.name) == "vsync")
+                 return int{storm::render::VSync()};
+             const auto runs = [&](int value) {
+                 return storm::render::EffectsHonour(storm::render::GraphicsOptionEffects(option, value, desktopHeight));
+             };
+             if (runs(kept))
+                 return kept;
+             if (option.kind == storm::render::OptionKind::Number)
+             {
+                 for (int value = option.min; value <= option.max; ++value)
+                     if (runs(value))
+                         return value;
+             }
+             else
+                 for (const int value : option.choices)
+                     if (runs(value))
+                         return value;
+             static std::set<std::string> said;
+             if (said.insert(option.name).second)
+                 spdlog::error("graphics options: {} draws none of its values (a developer fx_* key?); {} is shown",
+                               option.name, kept);
+             return kept;
+         },
+         .allowed = [](const GraphicsOption &option, int value) {
+             if (option.takes != storm::render::OptionTakes::Live || std::string_view(option.name) == "vsync")
                  return true;
-             return storm::render::EffectsHonour(storm::render::GraphicsOptionEffects(option, value, desktopHeight));
+             return storm::render::EffectsAllow(storm::render::GraphicsOptionEffects(option, value, desktopHeight));
          }});
 }
 #endif

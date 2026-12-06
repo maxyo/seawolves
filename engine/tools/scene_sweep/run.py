@@ -1320,10 +1320,11 @@ def main():
         sys.exit('--program-cache, --script-cache: one engine at a time uses the cache (--jobs 1)')
     shutil.rmtree(inside(arguments.out, arguments.out / 'work'), ignore_errors=True)
     (arguments.out / 'work').mkdir()
-    # One copy of the engine and its layers per sweep, installed as a player has it: the build directory can be
+    # One copy of the engine, its layers and its fonts per sweep, installed as a player has it: the build directory can be
     # rebuilt incrementally while the sweep runs.
     engine = shutil.copy(arguments.engine, arguments.out / 'work' / 'engine')
     shutil.copytree(layers, arguments.out / 'work' / 'layers')
+    shutil.copytree(arguments.engine.parent / 'fonts', arguments.out / 'work' / 'fonts')
 
     done = collections.Counter()
     lock = threading.Lock()
