@@ -109,12 +109,21 @@ int TouchLegTrade_Selected()
 }
 
 // k of the row the amount window is open on, -1 none: the game opens it on the selected row and keeps it selected.
-int TouchLegTrade_Open(aref model)
+// A window whose binding sets data.panel shows its amount window from its start and fills it for whatever row gets
+// selected (Caribbean Legend's store and cannons select their first row in a later frame): with no row selected yet no
+// deal is open there; elsewhere a window on no row is a state the game never has.
+int TouchLegTrade_Open(aref ui)
 {
+	aref model = TouchLegLib_Model(ui);
 	if (!TouchLegLib_Window(model)) return -1;
 	int k = TouchLegTrade_Selected();
-	if (k < 0) UiError("trade: the amount window is open on no row of the game's lists");
-	return k;
+	if (k >= 0) return k;
+	if (CheckAttribute(ui, "data.panel"))
+	{
+		if (sti(ui.data.panel)) return -1;
+	}
+	UiError("trade: the amount window is open on no row of the game's lists");
+	return -1;
 }
 
 // A row's trade type: its store's TradeType of the row's good (store.c's refStore, a global of the open interface),
@@ -537,7 +546,7 @@ void TouchAdpTrade_State(aref ui, aref out)
 	makearef(types, data.types);
 	out.types = GetAttributesNum(types) > 0;
 	TouchLegTrade_Rows(data, model, out);
-	int open = TouchLegTrade_Open(model);
+	int open = TouchLegTrade_Open(ui);
 	if (open >= 0) TouchLegTrade_Deal(data, model, open, out);
 	// a side switch closes an open deal with the game's cancel first
 	aref sides;
@@ -612,7 +621,7 @@ bool TouchLegTrade_Activate(aref ui, int k)
 string TouchLegTrade_Cancel(aref ui)
 {
 	aref model = TouchLegLib_Model(ui);
-	int open = TouchLegTrade_Open(model);
+	int open = TouchLegTrade_Open(ui);
 	if (open < 0 || !CheckAttribute(model, "QTY_CANCEL_BUTTON")) return "";
 	TouchLegLib_Cancel(TouchLegTrade_Key(ui, open));
 	return TouchLegTrade_Name(ui, open);
@@ -639,7 +648,7 @@ void TouchAdpTrade_Close(aref ui)
 void TouchAdpTrade_Commit(aref ui, int amount, bool stay)
 {
 	aref model = TouchLegLib_Model(ui);
-	int open = TouchLegTrade_Open(model);
+	int open = TouchLegTrade_Open(ui);
 	if (open < 0) UiError("trade: a deal is confirmed with no amount window open");
 	aref row = TouchLegTrade_Row(ui, open);
 	string key = row.id;
@@ -651,7 +660,7 @@ void TouchAdpTrade_Commit(aref ui, int amount, bool stay)
 void TouchAdpTrade_Offer(aref ui, int amount)
 {
 	aref model = TouchLegLib_Model(ui);
-	int open = TouchLegTrade_Open(model);
+	int open = TouchLegTrade_Open(ui);
 	if (open < 0) UiError("trade: an amount is offered with no amount window open");
 	aref row = TouchLegTrade_Row(ui, open);
 	TouchLegLib_Offer(model, amount, row.id);
@@ -660,7 +669,7 @@ void TouchAdpTrade_Offer(aref ui, int amount)
 void TouchAdpTrade_Take(aref ui, int row)
 {
 	aref model = TouchLegLib_Model(ui);
-	if (TouchLegTrade_Open(model) == row)
+	if (TouchLegTrade_Open(ui) == row)
 	{
 		TouchLegLib_Confirm(model, TouchLegTrade_Theirs(ui, row), TouchLegTrade_Key(ui, row));
 		return;

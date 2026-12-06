@@ -1,0 +1,840 @@
+{
+ "$comment": "Caribbean Legend's store window (own models written for the test, not recorded): its amount window stands shown from the window's start without a cancel and fills for the row selected; the game selects its first row in a later frame.",
+ "fixture": "game-cl",
+ "cases": [
+  {
+   "name": "the amount window shown before the game selects a row: the list, no deal open",
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 1,
+    "screenRevision": 1,
+    "screen": "store",
+    "widgets": [
+     {
+      "node": "STORECAPTION",
+      "type": "text",
+      "label": "Магазин",
+      "index": -1
+     },
+     {
+      "node": "TABLE_LIST",
+      "type": "choice",
+      "label": "40\t1\t6\tЯдра\t4\t20\t900",
+      "value": "0",
+      "index": 0,
+      "rowId": "commerce:store:item:0:owner:1:role:0",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "text": "40"
+       },
+       {
+        "text": "1"
+       },
+       {
+        "text": "6"
+       },
+       {
+        "text": "Ядра",
+        "images": [
+         {
+          "handle": 1,
+          "imageRevision": 1,
+          "width": 32,
+          "height": 32,
+          "source": {
+           "kind": "atlas",
+           "group": "GOODS",
+           "image": "Balls"
+          }
+         }
+        ]
+       },
+       {
+        "text": "4"
+       },
+       {
+        "text": "20"
+       },
+       {
+        "text": "900"
+       }
+      ],
+      "columnHeaders": [
+       "В трюме",
+       "Вес",
+       "Покупка",
+       "Товар",
+       "Продажа",
+       "Пачка",
+       "В магазине"
+      ]
+     },
+     {
+      "node": "TABLE_LIST",
+      "type": "choice",
+      "label": "0\t1\t9\tБомбы\t7\t20\t300",
+      "value": "0",
+      "index": 1,
+      "rowId": "commerce:store:item:1:owner:1:role:0",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "text": "0"
+       },
+       {
+        "text": "1"
+       },
+       {
+        "text": "9"
+       },
+       {
+        "text": "Бомбы",
+        "images": [
+         {
+          "handle": 2,
+          "imageRevision": 2,
+          "width": 32,
+          "height": 32,
+          "source": {
+           "kind": "atlas",
+           "group": "GOODS",
+           "image": "Bombs"
+          }
+         }
+        ]
+       },
+       {
+        "text": "7"
+       },
+       {
+        "text": "20"
+       },
+       {
+        "text": "300"
+       }
+      ],
+      "columnHeaders": [
+       "В трюме",
+       "Вес",
+       "Покупка",
+       "Товар",
+       "Продажа",
+       "Пачка",
+       "В магазине"
+      ]
+     },
+     {
+      "node": "TABLE_LIST",
+      "type": "choice",
+      "label": "10\t1\t5\tКартечь\t3\t20\t500",
+      "value": "0",
+      "index": 2,
+      "rowId": "commerce:store:item:2:owner:1:role:0",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "text": "10"
+       },
+       {
+        "text": "1"
+       },
+       {
+        "text": "5"
+       },
+       {
+        "text": "Картечь",
+        "images": [
+         {
+          "handle": 3,
+          "imageRevision": 3,
+          "width": 32,
+          "height": 32,
+          "source": {
+           "kind": "atlas",
+           "group": "GOODS",
+           "image": "Grapes"
+          }
+         }
+        ]
+       },
+       {
+        "text": "3"
+       },
+       {
+        "text": "20"
+       },
+       {
+        "text": "500"
+       }
+      ],
+      "columnHeaders": [
+       "В трюме",
+       "Вес",
+       "Покупка",
+       "Товар",
+       "Продажа",
+       "Пачка",
+       "В магазине"
+      ]
+     },
+     {
+      "node": "SHIPS_SCROLL",
+      "type": "choice",
+      "label": "Шлюп",
+      "value": "1",
+      "index": 0,
+      "rowId": "1:0",
+      "actions": [
+       "select"
+      ]
+     },
+     {
+      "node": "OUR_GOLD",
+      "type": "text",
+      "label": "1 000",
+      "index": -1
+     },
+     {
+      "node": "STORE_CAPACITY",
+      "type": "text",
+      "label": "50 / 200",
+      "index": -1
+     },
+     {
+      "node": "QTY_INFO_SHIP_QTY",
+      "type": "text",
+      "label": "",
+      "index": -1
+     },
+     {
+      "node": "QTY_INFO_STORE_QTY",
+      "type": "text",
+      "label": "",
+      "index": -1
+     },
+     {
+      "node": "QTY_EDIT",
+      "type": "edit",
+      "value": "0",
+      "index": -1
+     },
+     {
+      "node": "QTY_ADD_BUTTON",
+      "type": "button",
+      "label": ">",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "QTY_REMOVE_BUTTON",
+      "type": "button",
+      "label": "<",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     }
+    ]
+   },
+   "props": {
+    "actions": [],
+    "deal": null,
+    "dealing": false,
+    "info": false,
+    "infoLabel": "<common.description>",
+    "list": {
+     "cols": [
+      {
+       "icon": "capacity",
+       "iconTone": "brass",
+       "label": "<trade.in_hold>",
+       "sort": "",
+       "sortable": true
+      },
+      {
+       "icon": "store",
+       "iconTone": "brass",
+       "label": "<trade.in_store>",
+       "sort": "",
+       "sortable": true
+      },
+      {
+       "icon": "price-buy",
+       "iconTone": "green",
+       "label": "<trade.buy>",
+       "sort": "",
+       "sortable": true
+      },
+      {
+       "icon": "price-sell",
+       "iconTone": "danger",
+       "label": "<trade.sell>",
+       "sort": "",
+       "sortable": true
+      }
+     ],
+     "filters": [
+      {
+       "label": "<common.all>",
+       "selected": true
+      },
+      {
+       "label": "<trade.in_hold>",
+       "selected": false
+      },
+      {
+       "label": "<trade.profitable>",
+       "selected": false
+      }
+     ],
+     "label": "Товар",
+     "quick": "",
+     "rows": [
+      {
+       "cells": [
+        "40",
+        "900",
+        {
+         "bold": true,
+         "text": "6"
+        },
+        {
+         "bold": true,
+         "text": "4"
+        }
+       ],
+       "disabled": false,
+       "id": "commerce:store:item:0:owner:1:role:0",
+       "image": {
+        "kind": "item",
+        "texture": "atlas:GOODS/Balls"
+       },
+       "meta": "",
+       "metaTone": "",
+       "name": "Ядра",
+       "quick": false,
+       "reason": "",
+       "selected": false,
+       "sub": ""
+      },
+      {
+       "cells": [
+        "0",
+        "300",
+        {
+         "bold": true,
+         "text": "9"
+        },
+        {
+         "bold": true,
+         "text": "7"
+        }
+       ],
+       "disabled": false,
+       "id": "commerce:store:item:1:owner:1:role:0",
+       "image": {
+        "kind": "item",
+        "texture": "atlas:GOODS/Bombs"
+       },
+       "meta": "",
+       "metaTone": "",
+       "name": "Бомбы",
+       "quick": false,
+       "reason": "",
+       "selected": false,
+       "sub": ""
+      },
+      {
+       "cells": [
+        "10",
+        "500",
+        {
+         "bold": true,
+         "text": "5"
+        },
+        {
+         "bold": true,
+         "text": "3"
+        }
+       ],
+       "disabled": false,
+       "id": "commerce:store:item:2:owner:1:role:0",
+       "image": {
+        "kind": "item",
+        "texture": "atlas:GOODS/Grapes"
+       },
+       "meta": "",
+       "metaTone": "",
+       "name": "Картечь",
+       "quick": false,
+       "reason": "",
+       "selected": false,
+       "sub": ""
+      }
+     ]
+    },
+    "primary": null,
+    "stats": [
+     {
+      "icon": "money",
+      "tone": "gold",
+      "value": "1 000"
+     }
+    ],
+    "subject": null,
+    "title": "<trade.store>"
+   },
+   "events": [],
+   "calls": []
+  },
+  {
+   "name": "the first row selected: its deal is open in the amount window",
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 1,
+    "screenRevision": 1,
+    "screen": "store",
+    "widgets": [
+     {
+      "node": "STORECAPTION",
+      "type": "text",
+      "label": "Магазин",
+      "index": -1
+     },
+     {
+      "node": "TABLE_LIST",
+      "type": "choice",
+      "label": "40\t1\t6\tЯдра\t4\t20\t900",
+      "value": "1",
+      "index": 0,
+      "rowId": "commerce:store:item:0:owner:1:role:0",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "text": "40"
+       },
+       {
+        "text": "1"
+       },
+       {
+        "text": "6"
+       },
+       {
+        "text": "Ядра",
+        "images": [
+         {
+          "handle": 1,
+          "imageRevision": 1,
+          "width": 32,
+          "height": 32,
+          "source": {
+           "kind": "atlas",
+           "group": "GOODS",
+           "image": "Balls"
+          }
+         }
+        ]
+       },
+       {
+        "text": "4"
+       },
+       {
+        "text": "20"
+       },
+       {
+        "text": "900"
+       }
+      ],
+      "columnHeaders": [
+       "В трюме",
+       "Вес",
+       "Покупка",
+       "Товар",
+       "Продажа",
+       "Пачка",
+       "В магазине"
+      ]
+     },
+     {
+      "node": "TABLE_LIST",
+      "type": "choice",
+      "label": "0\t1\t9\tБомбы\t7\t20\t300",
+      "value": "0",
+      "index": 1,
+      "rowId": "commerce:store:item:1:owner:1:role:0",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "text": "0"
+       },
+       {
+        "text": "1"
+       },
+       {
+        "text": "9"
+       },
+       {
+        "text": "Бомбы",
+        "images": [
+         {
+          "handle": 2,
+          "imageRevision": 2,
+          "width": 32,
+          "height": 32,
+          "source": {
+           "kind": "atlas",
+           "group": "GOODS",
+           "image": "Bombs"
+          }
+         }
+        ]
+       },
+       {
+        "text": "7"
+       },
+       {
+        "text": "20"
+       },
+       {
+        "text": "300"
+       }
+      ],
+      "columnHeaders": [
+       "В трюме",
+       "Вес",
+       "Покупка",
+       "Товар",
+       "Продажа",
+       "Пачка",
+       "В магазине"
+      ]
+     },
+     {
+      "node": "TABLE_LIST",
+      "type": "choice",
+      "label": "10\t1\t5\tКартечь\t3\t20\t500",
+      "value": "0",
+      "index": 2,
+      "rowId": "commerce:store:item:2:owner:1:role:0",
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "text": "10"
+       },
+       {
+        "text": "1"
+       },
+       {
+        "text": "5"
+       },
+       {
+        "text": "Картечь",
+        "images": [
+         {
+          "handle": 3,
+          "imageRevision": 3,
+          "width": 32,
+          "height": 32,
+          "source": {
+           "kind": "atlas",
+           "group": "GOODS",
+           "image": "Grapes"
+          }
+         }
+        ]
+       },
+       {
+        "text": "3"
+       },
+       {
+        "text": "20"
+       },
+       {
+        "text": "500"
+       }
+      ],
+      "columnHeaders": [
+       "В трюме",
+       "Вес",
+       "Покупка",
+       "Товар",
+       "Продажа",
+       "Пачка",
+       "В магазине"
+      ]
+     },
+     {
+      "node": "SHIPS_SCROLL",
+      "type": "choice",
+      "label": "Шлюп",
+      "value": "1",
+      "index": 0,
+      "rowId": "1:0",
+      "actions": [
+       "select"
+      ]
+     },
+     {
+      "node": "OUR_GOLD",
+      "type": "text",
+      "label": "1 000",
+      "index": -1
+     },
+     {
+      "node": "STORE_CAPACITY",
+      "type": "text",
+      "label": "50 / 200",
+      "index": -1
+     },
+     {
+      "node": "QTY_INFO_SHIP_QTY",
+      "type": "text",
+      "label": "40",
+      "index": -1
+     },
+     {
+      "node": "QTY_INFO_STORE_QTY",
+      "type": "text",
+      "label": "900",
+      "index": -1
+     },
+     {
+      "node": "QTY_EDIT",
+      "type": "edit",
+      "value": "0",
+      "index": -1
+     },
+     {
+      "node": "QTY_ADD_BUTTON",
+      "type": "button",
+      "label": ">",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "QTY_REMOVE_BUTTON",
+      "type": "button",
+      "label": "<",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     }
+    ]
+   },
+   "props": {
+    "actions": [],
+    "deal": {
+     "all": true,
+     "allLabel": "<common.all>",
+     "disabled": false,
+     "label": "<trade.in_hold>",
+     "lessLabel": "<trade.sell>",
+     "max": 940,
+     "min": 0,
+     "moreLabel": "<trade.buy>",
+     "moreReason": "",
+     "origin": 40,
+     "reason": "",
+     "stack": true,
+     "summary": "-",
+     "surface": "wood",
+     "value": 40,
+     "zones": true
+    },
+    "dealing": true,
+    "info": false,
+    "infoLabel": "<common.description>",
+    "list": {
+     "cols": [
+      {
+       "icon": "capacity",
+       "iconTone": "brass",
+       "label": "<trade.in_hold>",
+       "sort": "",
+       "sortable": true
+      },
+      {
+       "icon": "store",
+       "iconTone": "brass",
+       "label": "<trade.in_store>",
+       "sort": "",
+       "sortable": true
+      },
+      {
+       "icon": "price-buy",
+       "iconTone": "green",
+       "label": "<trade.buy>",
+       "sort": "",
+       "sortable": true
+      },
+      {
+       "icon": "price-sell",
+       "iconTone": "danger",
+       "label": "<trade.sell>",
+       "sort": "",
+       "sortable": true
+      }
+     ],
+     "filters": [
+      {
+       "label": "<common.all>",
+       "selected": true
+      },
+      {
+       "label": "<trade.in_hold>",
+       "selected": false
+      },
+      {
+       "label": "<trade.profitable>",
+       "selected": false
+      }
+     ],
+     "label": "Товар",
+     "quick": "",
+     "rows": [
+      {
+       "cells": [
+        "40",
+        "900",
+        {
+         "bold": true,
+         "text": "6"
+        },
+        {
+         "bold": true,
+         "text": "4"
+        }
+       ],
+       "disabled": false,
+       "facts": [
+        {
+         "icon": "price-buy",
+         "iconTone": "green",
+         "tone": "gold",
+         "v": "6"
+        },
+        {
+         "icon": "price-sell",
+         "iconTone": "danger",
+         "tone": "gold",
+         "v": "4"
+        },
+        {
+         "icon": "weight",
+         "v": "1 <transfer.cwt>"
+        }
+       ],
+       "id": "commerce:store:item:0:owner:1:role:0",
+       "image": {
+        "kind": "item",
+        "texture": "atlas:GOODS/Balls"
+       },
+       "meta": "",
+       "metaTone": "",
+       "name": "Ядра",
+       "quick": false,
+       "reason": "",
+       "selected": true,
+       "sub": "",
+       "text": ""
+      },
+      {
+       "cells": [
+        "0",
+        "300",
+        {
+         "bold": true,
+         "text": "9"
+        },
+        {
+         "bold": true,
+         "text": "7"
+        }
+       ],
+       "disabled": false,
+       "id": "commerce:store:item:1:owner:1:role:0",
+       "image": {
+        "kind": "item",
+        "texture": "atlas:GOODS/Bombs"
+       },
+       "meta": "",
+       "metaTone": "",
+       "name": "Бомбы",
+       "quick": false,
+       "reason": "",
+       "selected": false,
+       "sub": ""
+      },
+      {
+       "cells": [
+        "10",
+        "500",
+        {
+         "bold": true,
+         "text": "5"
+        },
+        {
+         "bold": true,
+         "text": "3"
+        }
+       ],
+       "disabled": false,
+       "id": "commerce:store:item:2:owner:1:role:0",
+       "image": {
+        "kind": "item",
+        "texture": "atlas:GOODS/Grapes"
+       },
+       "meta": "",
+       "metaTone": "",
+       "name": "Картечь",
+       "quick": false,
+       "reason": "",
+       "selected": false,
+       "sub": ""
+      }
+     ]
+    },
+    "primary": null,
+    "stats": [
+     {
+      "icon": "money",
+      "tone": "gold",
+      "value": "1 000"
+     }
+    ],
+    "subject": null,
+    "title": "<trade.store>"
+   },
+   "events": [],
+   "calls": [
+    "deal commerce:store:item:0:owner:1:role:0 0..940 answer 40"
+   ]
+  }
+ ]
+}

@@ -1,7 +1,7 @@
 // A later game of the family as the touch interface's scripts meet it: its windows are its own buttons (the title's
 // commands are nodes of its window). Only what the common readers (lineages/legacy/lib.c) and the set's adapters
 // require of the game, added with them.
-object Interfaces[18];
+object Interfaces[19];
 object GameInterface;
 object Characters[4];
 object PlayerProfile;
@@ -32,8 +32,10 @@ void Main()
 	Interfaces[15].IniFile = "RESOURCE\INI\INTERFACES\story_frame.ini";
 	Interfaces[16].IniFile = "RESOURCE\INI\INTERFACES\items_exchange.ini";
 	Interfaces[17].IniFile = "RESOURCE\INI\INTERFACES\character_skins.ini";
+	Interfaces[18].IniFile = "RESOURCE\INI\INTERFACES\store.ini";
 	TestItems();
 	TestShip();
+	TestStoreWindow();
 }
 
 // The goods: the item trade weighs pieces as Items[] write them (no goods); the ship's supplies are five goods.
@@ -274,4 +276,22 @@ void TestShip()
 	GameInterface.StatusLine.BAR_CREW.Value = 100;
 	GameInterface.StatusLine.BAR_SP.Max = 100;
 	GameInterface.StatusLine.BAR_SP.Value = 90;
+}
+
+// The store's rows are goods 0-2 (GameInterface.TABLE_LIST.tr<n>.index), all of a plain trade type (store.c's refStore,
+// a global of that interface in the game).
+object TestStore;
+ref refStore;
+
+void TestStoreWindow()
+{
+	string row;
+	for (int n = 1; n <= 3; n++)
+	{
+		row = "tr" + n;
+		GameInterface.TABLE_LIST.(row).index = n - 1;
+		row = Goods[n - 1].name;
+		TestStore.Goods.(row).TradeType = 0;
+	}
+	makeref(refStore, TestStore);
 }

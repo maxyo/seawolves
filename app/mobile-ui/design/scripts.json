@@ -1169,7 +1169,7 @@
           ],
           "data": {
             "own": 0, "other": 6, "name": 3, "buy": 2, "sell": 4, "pack": -1, "packWeight": -1, "items": false,
-            "goods": true, "pieces": false, "owners": "SHIPS_SCROLL",
+            "goods": true, "pieces": false, "owners": "SHIPS_SCROLL", "panel": true,
             "types": {
               "t3": {"word": "trade.export", "tone": "ok", "profit": true},
               "t4": {"word": "trade.import", "tone": "gold", "profit": true},
@@ -1186,7 +1186,7 @@
           ],
           "data": {
             "own": 0, "other": 4, "name": 2, "buy": 3, "sell": 1, "pack": -1, "packWeight": 8, "items": false,
-            "goods": true, "pieces": false, "types": false, "owners": "SHIPS_SCROLL",
+            "goods": true, "pieces": false, "types": false, "owners": "SHIPS_SCROLL", "panel": true,
             "details": {"d1": 5, "d2": 6, "d3": 7}
           }
         }
