@@ -10,6 +10,8 @@
 - Caribbean Legend: города новой сборки больше не чёрные. Модели героя и других персонажей нового формата (кости с
   четырьмя влияниями на вершину) читаются правильно; прежде их вершины растягивались на весь экран. Это же
   исправляет часть костюмов героя и в прежней сборке игры.
+- Caribbean Legend: в новой сборке у фонарей ночью снова вьются мотыльки, а персонажи садятся на скамьи и встают с
+  них, не сбиваясь с места.
 
 **English**
 
@@ -18,6 +20,8 @@
 - Caribbean Legend: towns of the new build are no longer black. Models of the hero and other characters in the new
   format (up to four bones a vertex) are read correctly; their vertices were stretched across the screen before. This
   also fixes some of the hero's outfits in the previous build.
+- Caribbean Legend: in the new build moths circle the lamps at night again, and characters sit down on benches and
+  stand up without being pushed off their seats.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 
