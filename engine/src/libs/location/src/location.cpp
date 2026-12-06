@@ -949,6 +949,9 @@ uint64_t Location::ProcessMessage(MESSAGE &message)
         v0 = message.Float();
         u1 = message.Float();
         lights->AddLight(i, glm::vec3(u0, v0, u1));
+        // The scripts that once asked AddFlys at every light of this type ask EnableLampFlys instead.
+        if (lampFlys_ && storm::iEquals(name, "lamp"))
+            core.Send_Message(core.GetEntityId("LocationEffects"), "sfffs", "AddScheduledFly", u0, v0, u1, name.c_str());
         return true;
     }
     case MSG_LOCATION_EX_MSG: {
@@ -1564,6 +1567,12 @@ bool Location::MessageEx(const char *name, MESSAGE &message)
     {
         const auto effects = core.GetEntityId("LocationEffects");
         core.Send_Message(effects, "s", "DelFlys");
+        lampFlys_ = false;
+        return true;
+    }
+    else if (storm::iEquals(name, "EnableLampFlys"))
+    {
+        lampFlys_ = true;
         return true;
     }
     else if (storm::iEquals(name, "GetPatchMiddlePos"))

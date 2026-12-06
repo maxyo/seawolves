@@ -5,6 +5,7 @@
 #include "location_effects.h"
 #include "core.h"
 #include "renderer.h"
+#include "storm/environment/point_lights.hpp"
 #include "string_compare.hpp"
 
 #define LFX_SPLASHES_NUM (sizeof(chrSplash) / sizeof(ChrSplash))
@@ -142,6 +143,13 @@ uint64_t LocationEffects::ProcessMessage(MESSAGE &message)
         pos.y = message.Float();
         pos.z = message.Float();
         AddLampFlys(pos);
+    }
+    else if (storm::iEquals(buf, "AddScheduledFly"))
+    {
+        pos.x = message.Float();
+        pos.y = message.Float();
+        pos.z = message.Float();
+        AddLampFlys(pos, message.String());
     }
     else if (storm::iEquals(buf, "DelFlys"))
     {
@@ -299,7 +307,7 @@ void LocationEffects::ProcessedChrSplash(float dltTime)
 
 // Flies near laterns
 
-void LocationEffects::AddLampFlys(glm::vec3 &pos)
+void LocationEffects::AddLampFlys(const glm::vec3 &pos, std::string group)
 {
     // occupy the array
     if (numFlys >= maxFlys)
@@ -313,6 +321,7 @@ void LocationEffects::AddLampFlys(glm::vec3 &pos)
     flys[numFlys].radius = 0.6f;
     flys[numFlys].start = numFly;
     flys[numFlys].num = 1 + (rand() & 7);
+    flys[numFlys].group = std::move(group);
     numFly += flys[numFlys].num;
     fly.resize(numFly);
     // Every fly
@@ -363,8 +372,14 @@ void LocationEffects::ProcessedFlys(float dltTime)
         k = 3.0f * (1.0f - k);
         if (k > 1.0f)
             k = 1.0f;
-        // Updating flies
         ParticleFly *fl = &fly[flys[i].start];
+        if (!flys[i].group.empty() && !storm::environment::PointLightGroupLit(flys[i].group))
+        {
+            for (int32_t j = 0; j < flys[i].num; j++)
+                fl[j].alpha = 0.0f;
+            continue;
+        }
+        // Updating flies
         for (int32_t j = 0; j < flys[i].num; j++)
         {
             ParticleFly &f = fl[j];

@@ -225,6 +225,7 @@ class Location : public Entity
     bool geometryReported_ = false;
     bool interior_ = false; // ReportGeometry: one walks under a roof
     bool lightmapsReported_ = false;
+    bool lampFlys_ = false; // EnableLampFlys: each scripts' light of the lamp type gets a swarm (until DelFlys)
 
     VRenderer *rs;
 

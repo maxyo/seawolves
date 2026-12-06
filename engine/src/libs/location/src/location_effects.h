@@ -5,6 +5,8 @@
 #pragma once
 
 #include "entity.h"
+
+#include <string>
 #include "storm_glm.h"
 #include "vma.hpp"
 
@@ -67,6 +69,7 @@ class LocationEffects : public Entity
         float radius;
         int32_t start;
         int32_t num;
+        std::string group; // a light type: the swarm shows while the place's schedule has it lit; empty: always
     };
 
     struct ParticleSG : public Particle
@@ -116,7 +119,7 @@ class LocationEffects : public Entity
 
     // Flies near laterns
 
-    void AddLampFlys(glm::vec3 &pos);
+    void AddLampFlys(const glm::vec3 &pos, std::string group = {});
     void ProcessedFlys(float dltTime);
 
     std::vector<LampFlys> flys;
