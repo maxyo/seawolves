@@ -536,6 +536,29 @@ TEST_CASE("fft sea settings")
     Report wake_partial;
     ParseFftSeaSettings("{" + simulation + ", " + appearance + ", " + wake + "}", wake_partial); // no ship foam looks
     CHECK_FALSE(wake_partial.ok());
+    // The ship foam as patches (the object fft_ship_foam in place of the crest foam's keys): the wake without crest
+    // or contact foam, the patches flagged as not drawn; both models in one file are an error.
+    const std::string crest_keys = R"("fft_ship_foam_enabled": false,)";
+    std::string patch_wake = wake;
+    patch_wake.erase(patch_wake.find(crest_keys), crest_keys.size());
+    const size_t crest_from = patch_wake.find(R"("fft_ship_foam_strength")");
+    patch_wake.erase(crest_from, patch_wake.find(R"("fft_object_foam_texture_scale")") - crest_from);
+    patch_wake += R"(, "fft_ship_foam": {"enabled": true, "strength": 2, "lifetime": 36.8})";
+    Report patched;
+    const FftSeaSettings patches =
+        ParseFftSeaSettings("{" + simulation + ", " + ship_appearance + ", " + patch_wake + "}", patched);
+    CHECK(patched.ok());
+    CHECK(patched.unknown_keys == waked.unknown_keys); // the patches' own keys are not reported
+    REQUIRE(patches.ship_wake);
+    CHECK(patches.ship_foam_patches);
+    CHECK((patches.ship_wake->wave_height == 1.76f && patches.ship_wake->foam_strength == 0.0f &&
+           patches.ship_wake->contact_strength == 0.0f));
+    CHECK_FALSE(ships.ship_foam_patches);
+    Report both_models;
+    ParseFftSeaSettings("{" + simulation + ", " + ship_appearance + ", " + wake +
+                            R"(, "fft_ship_foam": {"enabled": true}})",
+                        both_models);
+    CHECK_FALSE(both_models.ok());
     Report broken;
     ParseFftSeaSettings(R"({"fft_wind_speed": 12, "simulation": {"micro": {"size": 0}}})", broken);
     CHECK_FALSE(broken.ok());
@@ -882,4 +905,17 @@ TEST_CASE("model materials: terrain blending and its ground")
         wrong);
     CHECK(wrong.errors.size() == 2);
     CHECK(bad.models.at("A").terrain_blending->height == 0.01f);
+}
+
+TEST_CASE("surf map: the profile's foam share, left out by maps made for shore foam without lace")
+{
+    const std::string strokes = R"("strokes": [{"flip": false, "strength": 1, "points": [[0, 0, 4], [10, 0, 4]]}]})";
+    const std::string profile = R"({"version": 1, "profile": {"height": 0.25, "spacing": 12, "speed": 2,
+        "steepness": 2.9, "variation": 0.46)";
+    Report with_foam;
+    CHECK(ParseSurfMap(profile + R"(, "foam": 0.4}, )" + strokes, with_foam).profile.foam == 0.4f);
+    CHECK(with_foam.ok());
+    Report without_foam;
+    CHECK(ParseSurfMap(profile + "}, " + strokes, without_foam).profile.foam == 1.0f);
+    CHECK(without_foam.ok());
 }

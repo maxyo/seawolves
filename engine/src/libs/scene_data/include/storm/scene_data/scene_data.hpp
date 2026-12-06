@@ -661,6 +661,9 @@ struct FftSeaSettings
     std::optional<FftWhitecapSettings> whitecaps; // all of its keys, or none (fft_sea_foam_enabled false: none)
     // all of its keys (and the ship foam's in every period) with its waves or its foam enabled, or none
     std::optional<FftShipWake> ship_wake;
+    // the file describes the ships' foam as patches laid on the water behind them (the object fft_ship_foam, enabled):
+    // a model this engine does not draw; ship_wake then has no crest or contact foam
+    bool ship_foam_patches = false;
     std::array<FftSeaAppearance, kPeriods> appearance{}; // by TimeOfDayPeriod index
     // the water's look (all of its keys at the top level and in every period)
     FftWaterSettings water;
@@ -686,7 +689,10 @@ FftSeaAppearance BlendFftAppearance(const std::array<FftSeaAppearance, kPeriods>
 // there (a unit vector; version 2 and later). The profile shapes the breaking waves that run up the band.
 struct SurfProfile
 {
-    float height = 0.0f, spacing = 0.0f, speed = 0.0f, steepness = 0.0f, variation = 0.0f, foam = 0.0f;
+    float height = 0.0f, spacing = 0.0f, speed = 0.0f, steepness = 0.0f, variation = 0.0f;
+    // the share of the sea settings' shore foam this surf has; the maps made for shore foam without lace (the settings'
+    // intensity 0, Caribbean Legend's later builds) leave it out: the settings' own
+    float foam = 1.0f;
     float sea_blend_percent = 22.0f; // how much of the band's seaward part fades back into the open sea
     float draw_distance = 600.0f;
     std::map<std::string, float> shore_foam; // "shoreFoam": fft_shore_foam_* by key

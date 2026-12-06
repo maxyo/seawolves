@@ -209,6 +209,15 @@ storm::scene_data::FftSeaSettings SEA::LoadSettings()
     if (!report.unknown_keys.empty())
         spdlog::info("sea: {}: {} keys not used, the first {}", source, report.unknown_keys.size(),
                      report.unknown_keys.front());
+    if (settings.ship_foam_patches)
+    {
+        static bool said = false; // once per run: the sea reads its settings for every sea scene
+        if (!said)
+            spdlog::warn("sea: {}: the ships' foam is described as patches (fft_ship_foam), which this engine does "
+                         "not draw: the ships make waves without foam",
+                         source);
+        said = true;
+    }
     spdlog::info("sea: the waves come from {} (cascades of {}, {}, {} settings units{})", source, settings.macro.size,
                  settings.main.size, settings.micro.size,
                  settings.script_wave_heights ? ", heights of the scripts' Sea2 waves" : "");

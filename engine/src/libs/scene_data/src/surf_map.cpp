@@ -15,7 +15,7 @@ constexpr float kMinGap = 0.001f;
 
 void ReadProfile(Reader &reader, const Json &object, const std::string &path, SurfProfile &out)
 {
-    reader.Require(object, path, {"height", "spacing", "speed", "steepness", "variation", "foam"});
+    reader.Require(object, path, {"height", "spacing", "speed", "steepness", "variation"});
     reader.Object(object, path, [&](const std::string &key, const Json &value, const std::string &child) {
         float *field = key == "height"            ? &out.height
                        : key == "spacing"         ? &out.spacing
