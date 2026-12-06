@@ -20,6 +20,7 @@
 #include "vs_ocornut_imgui.bin.h"
 
 #include <algorithm>
+#include <cstring>
 #include <fstream>
 #include <iterator>
 #include <string>
@@ -120,6 +121,12 @@ class Screen final : public FrameClient
     {
         if (!open_ || !frame.surface.valid || !Ready())
             return;
+        if (SDL_Window *window = SDL_GetKeyboardFocus())
+        {
+            int w = 0, h = 0;
+            SDL_GetWindowSize(window, &w, &h);
+            scale_ = w > 0 ? float(frame.surface.width_px) / float(w) : 1.0f; // mouse points to surface pixels
+        }
         ImGuiIO &io = ImGui::GetIO();
         io.DisplaySize = {float(frame.surface.width_px), float(frame.surface.height_px)};
         io.DeltaTime = frame.delta_seconds > 0.0 ? float(frame.delta_seconds) : 1.0f / 60.0f;
@@ -212,13 +219,6 @@ class Screen final : public FrameClient
         SDL_SetRelativeMouseMode(SDL_FALSE);
         SDL_ShowCursor(SDL_ENABLE);
         language_ = Language();
-        if (SDL_Window *window = SDL_GetMouseFocus())
-        {
-            int w = 0, pixels = 0, h = 0;
-            SDL_GetWindowSize(window, &w, &h);
-            SDL_GetWindowSizeInPixels(window, &pixels, &h);
-            scale_ = w > 0 ? float(pixels) / float(w) : 1.0f;
-        }
         spdlog::info("settings screen: opened (game time stopped)");
     }
 
