@@ -32,8 +32,8 @@ namespace
 {
 namespace texts = settings_texts;
 
-const bgfx::EmbeddedShader kShaders[] = {BGFX_EMBEDDED_SHADER(vs_ocornut_imgui),
-                                         BGFX_EMBEDDED_SHADER(fs_ocornut_imgui), BGFX_EMBEDDED_SHADER_END()};
+const bgfx::EmbeddedShader kShaders[] = {BGFX_EMBEDDED_SHADER(vs_ocornut_imgui), BGFX_EMBEDDED_SHADER(fs_ocornut_imgui),
+                                         BGFX_EMBEDDED_SHADER_END()};
 
 ImVec4 Colour(uint32_t rgb, float alpha = 1.0f)
 {
@@ -81,21 +81,36 @@ ImGuiKey KeyOf(SDL_Keycode key)
 {
     switch (key)
     {
-    case SDLK_UP: return ImGuiKey_UpArrow;
-    case SDLK_DOWN: return ImGuiKey_DownArrow;
-    case SDLK_LEFT: return ImGuiKey_LeftArrow;
-    case SDLK_RIGHT: return ImGuiKey_RightArrow;
-    case SDLK_TAB: return ImGuiKey_Tab;
-    case SDLK_RETURN: return ImGuiKey_Enter;
-    case SDLK_KP_ENTER: return ImGuiKey_KeypadEnter;
-    case SDLK_SPACE: return ImGuiKey_Space;
-    case SDLK_PAGEUP: return ImGuiKey_PageUp;
-    case SDLK_PAGEDOWN: return ImGuiKey_PageDown;
-    case SDLK_HOME: return ImGuiKey_Home;
-    case SDLK_END: return ImGuiKey_End;
-    case SDLK_LSHIFT: return ImGuiKey_LeftShift;
-    case SDLK_RSHIFT: return ImGuiKey_RightShift;
-    default: return ImGuiKey_None;
+    case SDLK_UP:
+        return ImGuiKey_UpArrow;
+    case SDLK_DOWN:
+        return ImGuiKey_DownArrow;
+    case SDLK_LEFT:
+        return ImGuiKey_LeftArrow;
+    case SDLK_RIGHT:
+        return ImGuiKey_RightArrow;
+    case SDLK_TAB:
+        return ImGuiKey_Tab;
+    case SDLK_RETURN:
+        return ImGuiKey_Enter;
+    case SDLK_KP_ENTER:
+        return ImGuiKey_KeypadEnter;
+    case SDLK_SPACE:
+        return ImGuiKey_Space;
+    case SDLK_PAGEUP:
+        return ImGuiKey_PageUp;
+    case SDLK_PAGEDOWN:
+        return ImGuiKey_PageDown;
+    case SDLK_HOME:
+        return ImGuiKey_Home;
+    case SDLK_END:
+        return ImGuiKey_End;
+    case SDLK_LSHIFT:
+        return ImGuiKey_LeftShift;
+    case SDLK_RSHIFT:
+        return ImGuiKey_RightShift;
+    default:
+        return ImGuiKey_None;
     }
 }
 
@@ -190,20 +205,27 @@ class Screen final : public FrameClient
         ImGuiIO &io = ImGui::GetIO();
         switch (event.type)
         {
-        case SDL_MOUSEMOTION: io.AddMousePosEvent(float(event.motion.x) * scale_, float(event.motion.y) * scale_); break;
+        case SDL_MOUSEMOTION:
+            io.AddMousePosEvent(float(event.motion.x) * scale_, float(event.motion.y) * scale_);
+            break;
         case SDL_MOUSEBUTTONDOWN:
         case SDL_MOUSEBUTTONUP:
             if (event.button.button >= 1 && event.button.button <= 3)
-                io.AddMouseButtonEvent(event.button.button == 1 ? 0 : event.button.button == 3 ? 1 : 2,
+                io.AddMouseButtonEvent(event.button.button == 1   ? 0
+                                       : event.button.button == 3 ? 1
+                                                                  : 2,
                                        event.type == SDL_MOUSEBUTTONDOWN);
             break;
-        case SDL_MOUSEWHEEL: io.AddMouseWheelEvent(float(event.wheel.x), float(event.wheel.y)); break;
+        case SDL_MOUSEWHEEL:
+            io.AddMouseWheelEvent(float(event.wheel.x), float(event.wheel.y));
+            break;
         case SDL_KEYDOWN:
         case SDL_KEYUP:
             if (const ImGuiKey key = KeyOf(event.key.keysym.sym); key != ImGuiKey_None)
                 io.AddKeyEvent(key, event.type == SDL_KEYDOWN);
             break;
-        default: break;
+        default:
+            break;
         }
         return true;
     }
@@ -321,8 +343,7 @@ class Screen final : public FrameClient
         {
             int value = kept;
             const std::string format = std::string("%d") + (*text.unit == '%' ? "%%" : text.unit);
-            if (ImGui::SliderInt("##v", &value, option.min, option.max, format.c_str(),
-                                 ImGuiSliderFlags_AlwaysClamp) &&
+            if (ImGui::SliderInt("##v", &value, option.min, option.max, format.c_str(), ImGuiSliderFlags_AlwaysClamp) &&
                 value != kept)
                 SetGraphicsOption(option, value);
             unsupported = !GraphicsOptionAllowed(option, kept);
@@ -342,8 +363,8 @@ class Screen final : public FrameClient
             for (const int value : option.choices)
             {
                 const bool runs = GraphicsOptionAllowed(option, value);
-                const std::string item = runs ? words_of(value)
-                                              : std::string(words_of(value)) + " (" + words.unsupported[l] + ")";
+                const std::string item =
+                    runs ? words_of(value) : std::string(words_of(value)) + " (" + words.unsupported[l] + ")";
                 if (ImGui::Selectable(item.c_str(), value == kept, runs ? 0 : ImGuiSelectableFlags_Disabled))
                     SetGraphicsOption(option, value);
             }
@@ -460,10 +481,10 @@ class Screen final : public FrameClient
         bgfx::setViewTransform(view, nullptr, ortho);
         bgfx::setViewRect(view, 0, 0, uint16_t(width), uint16_t(height));
         const float passthrough[4] = {0.0f, 1.0f, 0.0f, 0.0f}; // the shader's output as drawn (no sRGB decode)
-        constexpr uint64_t kState = BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A |
-                                    BGFX_STATE_BLEND_FUNC_SEPARATE(BGFX_STATE_BLEND_SRC_ALPHA,
-                                                                   BGFX_STATE_BLEND_INV_SRC_ALPHA, BGFX_STATE_BLEND_ONE,
-                                                                   BGFX_STATE_BLEND_INV_SRC_ALPHA);
+        constexpr uint64_t kState =
+            BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A |
+            BGFX_STATE_BLEND_FUNC_SEPARATE(BGFX_STATE_BLEND_SRC_ALPHA, BGFX_STATE_BLEND_INV_SRC_ALPHA,
+                                           BGFX_STATE_BLEND_ONE, BGFX_STATE_BLEND_INV_SRC_ALPHA);
         for (const ImDrawList *list : data->CmdLists)
         {
             const uint32_t vertices = uint32_t(list->VtxBuffer.size()), indices = uint32_t(list->IdxBuffer.size());

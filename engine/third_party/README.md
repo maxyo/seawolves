@@ -80,6 +80,8 @@ Beyond the APK's libraries they ship:
 | Name | Pin | Licence | Where | Licence text in the package |
 | --- | --- | --- | --- | --- |
 | mimalloc | 2.1.7, pin `mimalloc` | MIT | fetched: `cmake/host.cmake`; `lib/libmimalloc.so.2` | `mimalloc-LICENSE` |
+| Dear ImGui, inside bgfx (`3rdparty/dear-imgui`) | as bgfx (1.93.1 WIP) | MIT | static in the engine: the settings screen (`src/libs/renderer/src/settings_screen.cpp`) | `dear-imgui-LICENSE.txt` |
+| Noto Serif (Regular) | as the interface pack (`app/mobile-ui/design/fonts`) | OFL-1.1 | `fonts/NotoSerif-Regular.ttf`: the settings screen's font | `fonts/OFL-NotoSerif.txt` |
 
 ## In the Windows package
 
@@ -90,6 +92,8 @@ and FFmpeg's `configure.txt` under `licenses/`. Beyond the APK's libraries it sh
 | Name | Pin | Licence | Where | Licence text in the package |
 | --- | --- | --- | --- | --- |
 | mimalloc | 2.1.7, pin `mimalloc` | MIT | fetched: `cmake/mimalloc.cmake`; `mimalloc.dll` | `mimalloc-LICENSE` |
+| Dear ImGui, inside bgfx (`3rdparty/dear-imgui`) | as bgfx (1.93.1 WIP) | MIT | static in the engine: the settings screen (`src/libs/renderer/src/settings_screen.cpp`) | `dear-imgui-LICENSE.txt` |
+| Noto Serif (Regular) | as the interface pack (`app/mobile-ui/design/fonts`) | OFL-1.1 | `fonts/NotoSerif-Regular.ttf`: the settings screen's font | `fonts/OFL-NotoSerif.txt` |
 | SDL | 2.0.18, pin `sdl` | Zlib | fetched: `cmake/windows.cmake`; `SDL2.dll` | `SDL-LICENSE.txt` |
 | zlib | 1.3.2, pin `zlib` | Zlib | fetched: `cmake/windows.cmake`; static in `engine.exe` | `zlib-LICENSE` |
 | mingw-w64 runtime (CRT startup, winpthreads) | the build host's mingw-w64 13 | ZPL-2.1, MIT and others (the notice lists them) | the toolchain's packages; static in `engine.exe` and the DLLs | `mingw-w64-runtime-copyright.txt` (Debian's `mingw-w64-common` copyright) |

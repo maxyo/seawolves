@@ -30,8 +30,8 @@ struct ValueText
 
 struct OptionText
 {
-    const char *option;  // GraphicsOption::name
-    const Words *group;  // the heading it is listed under
+    const char *option; // GraphicsOption::name
+    const Words *group; // the heading it is listed under
     Words label;
     std::span<const ValueText> values; // a toggle's and a choice's values; empty: the toggles' off/on or a number
     const char *unit;                  // after a number ("%"), or ""

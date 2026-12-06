@@ -95,7 +95,11 @@ Played on Galaxy S24, Xiaomi 15 Ultra and Pixel 10 Pro. The table is for To Each
 - **Texture processing** (Settings → Sound & graphics): Normal maps, Parallax and Texture upscaling ×2, off by
   default. The phone makes them from your game files.
 - **Desktop graphics** are not presets but an option per renderer feature, full quality by default, kept per game in
-  its `engine.ini` of the player's settings folder. The list: [engine/README.md](engine/README.md#graphics-options).
+  its `engine.ini` of the player's settings folder. F8 opens the settings screen over the game in every game (the title
+  menu, land, sea, the game's own screens): each option with its values in the game's language, those taken at the
+  next start marked, those this computer cannot draw greyed with the reason; a change is drawn at once and kept in that
+  `engine.ini`. Mouse and keyboard (arrows, Enter, Space); F8 or Escape closes it, the game's time stands still
+  while it is open. The list: [engine/README.md](engine/README.md#graphics-options).
 
 <details>
 <summary>Verifying the download</summary>
