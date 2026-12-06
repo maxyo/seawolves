@@ -14,3 +14,9 @@ target_link_libraries(renderer PRIVATE storm_texture_core)
 # The engine's technique layer's file list (platform/storage.hpp).
 include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/nlohmann_json.cmake")
 target_link_libraries(renderer PRIVATE nlohmann_json::nlohmann_json)
+# The desktop's settings screen (src/settings_screen.cpp) draws with Dear ImGui (renderer_bgfx/CMakeLists.txt) and
+# reads the game's language from the string service's interface.
+if(NOT ANDROID)
+    target_link_libraries(renderer PRIVATE storm_dear_imgui)
+    target_include_directories(renderer PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../xinterface/src")
+endif()

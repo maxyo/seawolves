@@ -503,6 +503,8 @@ bool SDLInput::MouseKeyState(const MouseKey &key) const
     static_cast<void>(key);
     return false;
 #else
+    if (platform::keyboardTaken)
+        return false; // the engine's settings screen has the keyboard and the mouse
     uint32_t btn = SDL_GetMouseState(nullptr, nullptr);
     if (key == MouseKey::Left)
         return btn & SDL_BUTTON_LMASK ? true : false;

@@ -7,6 +7,7 @@
 #include "progress_view.hpp"
 #include "projection.hpp"
 #include "graphics_options.hpp"
+#include "settings_screen.hpp"
 #include "script_graphics.hpp"
 #include <platform/android_ui.hpp>
 #include <platform/android_runtime.hpp>
@@ -685,31 +686,10 @@ void ConnectGraphicsOptions()
                  else
                      ApplyEffects(effectsPreset, effectsAutoHeight, effectsOptions);
              },
-         .running = [](const GraphicsOption &option, int kept) {
+         .runs = [](const GraphicsOption &option, int value) {
              if (option.takes != storm::render::OptionTakes::Live)
-                 return kept;
-             if (std::string_view(option.name) == "vsync")
-                 return int{storm::render::VSync()};
-             const auto runs = [&](int value) {
-                 return storm::render::EffectsHonour(storm::render::GraphicsOptionEffects(option, value, desktopHeight));
-             };
-             if (runs(kept))
-                 return kept;
-             if (option.kind == storm::render::OptionKind::Number)
-             {
-                 for (int value = option.min; value <= option.max; ++value)
-                     if (runs(value))
-                         return value;
-             }
-             else
-                 for (const int value : option.choices)
-                     if (runs(value))
-                         return value;
-             static std::set<std::string> said;
-             if (said.insert(option.name).second)
-                 spdlog::error("graphics options: {} draws none of its values (a developer fx_* key?); {} is shown",
-                               option.name, kept);
-             return kept;
+                 return true;
+             return storm::render::EffectsHonour(storm::render::GraphicsOptionEffects(option, value, desktopHeight));
          }});
 }
 #endif
@@ -3891,6 +3871,9 @@ void SyncSceneDetail()
 
 void Renderer::RunStart()
 {
+#ifndef __ANDROID__
+    storm::render::settings_screen::Frame();
+#endif
     SyncSceneDetail();
     cameraShake_.Advance(static_cast<float>(core.GetDeltaTime()) * 0.001f);
     cameraShakeScale_ = 1.0f;

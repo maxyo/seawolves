@@ -197,6 +197,25 @@ endif()
 set_source_files_properties(src/shim/backend_select.cpp PROPERTIES
     INCLUDE_DIRECTORIES "${STORM_BGFX_SOURCE_DIR}/3rdparty/khronos")
 target_link_libraries(storm_bgfx PRIVATE ${CMAKE_DL_LIBS})
+# Dear ImGui as the bgfx pin carries it (3rdparty/dear-imgui), for the desktop's settings screen
+# (renderer/src/settings_screen.cpp). Its sources are copied beside a configuration of our own: the pin's imconfig.h
+# pulls in bgfx's example widgets. Not on Android: the touch interface is the phone's.
+if(NOT ANDROID)
+    set(storm_imgui_source "${STORM_BGFX_SOURCE_DIR}/3rdparty/dear-imgui")
+    set(storm_imgui_dir "${CMAKE_CURRENT_BINARY_DIR}/dear-imgui")
+    foreach(file imgui.h imgui_internal.h imstb_rectpack.h imstb_textedit.h imstb_truetype.h imgui.cpp imgui_draw.cpp
+                 imgui_tables.cpp imgui_widgets.cpp)
+        configure_file("${storm_imgui_source}/${file}" "${storm_imgui_dir}/${file}" COPYONLY)
+    endforeach()
+    configure_file("${CMAKE_CURRENT_LIST_DIR}/cmake/imconfig.h" "${storm_imgui_dir}/imconfig.h" COPYONLY)
+    add_library(storm_dear_imgui STATIC "${storm_imgui_dir}/imgui.cpp" "${storm_imgui_dir}/imgui_draw.cpp"
+                                        "${storm_imgui_dir}/imgui_tables.cpp" "${storm_imgui_dir}/imgui_widgets.cpp")
+    target_include_directories(storm_dear_imgui SYSTEM PUBLIC "${storm_imgui_dir}"
+                               INTERFACE "${STORM_BGFX_SOURCE_DIR}/examples/common/imgui")
+    set_target_properties(storm_dear_imgui PROPERTIES POSITION_INDEPENDENT_CODE ON)
+    configure_file("${storm_imgui_source}/LICENSE.txt" "${CMAKE_BINARY_DIR}/engine-licenses/dear-imgui-LICENSE.txt"
+                   COPYONLY)
+endif()
 set_target_properties(storm_bgfx PROPERTIES POSITION_INDEPENDENT_CODE ON)
 target_compile_options(storm_bgfx PRIVATE -fsigned-char)
 target_compile_definitions(storm_bgfx PRIVATE NOMINMAX STORM_RENDER_OPENGLES=${storm_render_opengles})

@@ -193,7 +193,7 @@ def main():
     for soname, path in libraries.items():
         executables[f'{name}/lib/{soname}'] = path
     files = {f'{name}/LICENSE': ROOT / 'LICENSE', f'{name}/NOTICE': ROOT / 'NOTICE'}
-    for directory in ('layers', 'relief_models'):
+    for directory in ('layers', 'relief_models', 'fonts'):
         if not any((build_dir / directory).iterdir()):
             sys.exit(f'{build_dir / directory} is empty')
         add_tree(files, build_dir / directory, f'{name}/{directory}')

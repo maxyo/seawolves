@@ -107,7 +107,7 @@ def main():
     files = {f'{name}/engine.exe': engine, f'{name}/LICENSE': ROOT / 'LICENSE', f'{name}/NOTICE': ROOT / 'NOTICE'}
     for dll, path in dlls.items():
         files[f'{name}/{dll}'] = path
-    for directory in ('layers', 'relief_models'):
+    for directory in ('layers', 'relief_models', 'fonts'):
         if not any((build_dir / directory).iterdir()):
             sys.exit(f'{build_dir / directory} is empty')
         add_tree(files, build_dir / directory, f'{name}/{directory}')
