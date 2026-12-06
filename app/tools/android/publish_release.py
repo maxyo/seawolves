@@ -41,7 +41,7 @@ from release_signing import SigningError, check_signature  # noqa: E402
 APK = 'seawolves-arm64-release.apk'
 # The desktop packages a release carries: platform -> archive suffix (engine/tools/desktop/linux_package.py,
 # windows_package.py).
-DESKTOP = {'linux-x86_64': '.tar.gz', 'windows-x86_64': '.zip'}
+DESKTOP = {'linux-x86_64': '.tar.gz', 'linux-arm64': '.tar.gz', 'windows-x86_64': '.zip'}
 REPOSITORY = 'maxyo/seawolves'
 
 

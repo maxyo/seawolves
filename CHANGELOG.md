@@ -96,6 +96,8 @@
 - «Каждому своё»: небо, солнце и луна живут той же системой, что и в Caribbean Legend: солнце и луна идут по
   небу плавно, а не перескакивают раз в час, свет, туман и облака меняются от часа к часу без скачков, дождь и шторм
   затеняют их постепенно; комнаты и пещеры освещены как раньше.
+- Сборка для Linux на ARM64 (`seawolves-<версия>-linux-arm64.tar.gz`): тот же архив, что и для x86-64, с теми же
+  требованиями к системе (glibc 2.34 и новее).
 
 **English**
 
@@ -193,6 +195,8 @@
 - To Each His Own: the sky, the sun and the moon run on the same system as in Caribbean Legend: the sun and the
   moon cross the sky smoothly instead of jumping once an hour, the light, fog and clouds change from hour to hour
   without a jump, and rain and storms darken them gradually; rooms and caves are lit as before.
+- A Linux build for ARM64 (`seawolves-<version>-linux-arm64.tar.gz`): the same archive as for x86-64, with the same
+  system requirements (glibc 2.34 or newer).
 
 ## 1.0.0-alpha.2 — 2026-12-01
 

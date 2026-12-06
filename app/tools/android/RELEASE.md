@@ -46,7 +46,7 @@ APK in place and a released APK never updates it: Android refuses an update sign
    with the tag's versionName and versionCode, signs it with the release key in the same signing job as a release,
    runs every publication check, and uploads `android-release-draft` (the versioned APK, the desktop packages,
    SHA256SUMS and the release notes it would publish) next to `android-release-unsigned`, `android-release-apk`,
-   `linux-release-package` and `android-native-debug-symbols`.
+   `linux-x86_64-release-package`, `linux-arm64-release-package` and `android-native-debug-symbols`.
 3. **Tag and push** the same commit:
 
    ```sh
@@ -64,13 +64,14 @@ APK in place and a released APK never updates it: Android refuses an update sign
    (checksum, build manifest, packaged build-info), signs it with the pinned SDK's `apksigner`, and checks that its
    only signer is the release key and that it is still aligned. Its artifact `android-release-apk` is the signed
    `seawolves-arm64-release.apk` with its checksum and the manifest.
-5. **Desktop packages** (the `linux` job of the same run, beside the APK's build; no secret).
-   `engine/tools/desktop/linux_package.py` builds the Release desktop engine in an AlmaLinux 9 container and packs
-   `seawolves-<version>-linux-x86_64.tar.gz` (the engine, its layers and relief models, FFmpeg and mimalloc, a run
+5. **Desktop packages** (the `linux` job of the same run, beside the APK's build; no secret; once per architecture of
+   its table, x86_64 and arm64, each on a runner of that architecture). `engine/tools/desktop/linux_package.py`
+   builds the Release desktop engine in an AlmaLinux 9 container and packs `seawolves-<version>-linux-x86_64.tar.gz`
+   or `seawolves-<version>-linux-arm64.tar.gz` (the engine, its layers and relief models, FFmpeg and mimalloc, a run
    script, the licences, build-info.json). It refuses a binary or bundled library that needs more than glibc 2.34,
    GLIBCXX 3.4.29 or CXXABI 1.3.13 (Ubuntu 22.04, Debian 12, Fedora 35, SteamOS 3 and newer) and any other library
-   than the system ones it names. The Windows package plugs in as a job of its own (the comment in `release.yml`
-   says what it leaves).
+   than the system ones it names. The Windows package plugs in as a job of its own (the comment in `release.yml` says
+   what it leaves).
 6. **Publish** (the `publish` job of the same run; it is the only job that can write to the repository and it
    builds nothing). `app/tools/android/publish_release.py` checks the APK again (checksum, build manifest:
    the tag's commit, clean sources, release build, the tag's versionName/versionCode; packaged build-info) and

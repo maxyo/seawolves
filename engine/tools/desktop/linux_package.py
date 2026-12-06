@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
-"""Build the Release desktop engine and package it for players: seawolves-<VERSION>-linux-x86_64.tar.gz.
+"""Build the Release desktop engine and package it for players: seawolves-<VERSION>-linux-<arch>.tar.gz.
 
     linux_package.py --build-dir DIR --out DIR --max-glibc 2.34 --max-glibcxx 3.4.29 --max-cxxabi 1.3.13
                      [--jobs N] [--no-build]
 
 A binary runs only on systems whose glibc and libstdc++ are at least as new as the newest symbol versions it was
-linked against, so the release builds in a container of an old distribution (release.yml, job "linux") and this
-script refuses a package that needs more than the stated versions. Libraries built with the engine (FFmpeg,
-mimalloc) are packaged in lib/; every other dependency must be one of SYSTEM, which a desktop with an X11 or
-XWayland session has and which must come from the system (the GL libraries belong to the driver, glibc and
-libstdc++ to the distribution). Any other dependency stops the packaging: it would fail on a player's machine.
+linked against, so the release builds in a container of an old distribution (release.yml, job "linux", once per
+architecture on a runner of that architecture) and this script refuses a package that needs more than the stated
+versions. The package's architecture is the built engine's (ARCHES). Libraries built with the engine (FFmpeg,
+mimalloc) are packaged in lib/; every other dependency must be one of SYSTEM or the architecture's dynamic loader,
+which a desktop with an X11 or XWayland session has and which must come from the system (the GL libraries belong to
+the driver, glibc and libstdc++ to the distribution). Any other dependency stops the packaging: it would fail on a
+player's machine.
 
 The archive: engine, the run script `seawolves`, lib/, layers/ and relief_models/ as the build makes them, the
 licences (the repository's LICENSE and NOTICE, engine/third_party/licenses, the build's engine-licenses and
@@ -34,13 +36,17 @@ sys.path.insert(0, str(ENGINE / 'tools'))
 from build_stamp import binary_stamp, checkout_stamp  # noqa: E402
 from pins import sha256  # noqa: E402
 
-PLATFORM = 'linux-x86_64'
+# The ELF machine of the built engine (readelf -h) -> the package's platform, the dynamic loader it names and the
+# architecture README.txt states.
+ARCHES = {'Advanced Micro Devices X86-64': ('linux-x86_64', 'ld-linux-x86-64.so.2', 'x86-64'),
+          'AArch64': ('linux-arm64', 'ld-linux-aarch64.so.1', 'arm64')}
 # Built by this build (cmake/ffmpeg.cmake, cmake/host.cmake): packaged.
 BUNDLED = ('libavformat.so.', 'libavcodec.so.', 'libswscale.so.', 'libswresample.so.', 'libavutil.so.',
            'libmimalloc.so.')
-# The system's: glibc, the compiler runtime, the GL dispatch libraries of the driver, X11, SDL2 and zlib.
+# The system's besides the dynamic loader (ARCHES): glibc, the compiler runtime, the GL dispatch libraries of the
+# driver, X11, SDL2 and zlib.
 SYSTEM = {'libc.so.6', 'libm.so.6', 'libmvec.so.1', 'libdl.so.2', 'libpthread.so.0', 'librt.so.1',
-          'ld-linux-x86-64.so.2', 'libstdc++.so.6', 'libgcc_s.so.1', 'libz.so.1', 'libSDL2-2.0.so.0',
+          'libstdc++.so.6', 'libgcc_s.so.1', 'libz.so.1', 'libSDL2-2.0.so.0',
           'libX11.so.6', 'libXext.so.6', 'libSM.so.6', 'libICE.so.6',
           'libOpenGL.so.0', 'libGLX.so.0', 'libGL.so.1', 'libEGL.so.1', 'libGLESv2.so.2'}
 FAMILIES = ('GLIBC', 'GLIBCXX', 'CXXABI')
@@ -63,6 +69,16 @@ def build(build_dir, jobs):
         f'-DPython3_EXECUTABLE={sys.executable}', env=dict(os.environ, CMAKE_BUILD_PARALLEL_LEVEL=str(jobs)))
     # relief_models is not a dependency of the desktop engine (it reads them only when engine.ini names them).
     run('cmake', '--build', build_dir, '--parallel', jobs, '--target', 'engine', 'storm_relief_model_files')
+
+
+def architecture(path):
+    """(platform, dynamic loader, README name) of an ELF file's machine."""
+    text = subprocess.run(['readelf', '-h', '-W', str(path)], capture_output=True, text=True, check=True,
+                          env=C_LOCALE).stdout
+    machine = re.search(r'^\s*Machine:\s*(.+?)\s*$', text, re.M).group(1)
+    if machine not in ARCHES:
+        raise SystemExit(f'{path}: machine {machine}, not one the desktop package is made for ({", ".join(ARCHES)})')
+    return ARCHES[machine]
 
 
 def needed(path):
@@ -96,8 +112,8 @@ def resolved(binary):
     return found
 
 
-def collect_libraries(engine):
-    """The bundled libraries of the engine as {soname: path}; refuses a dependency that is neither ours nor SYSTEM."""
+def collect_libraries(engine, system):
+    """The bundled libraries of the engine as {soname: path}; refuses a dependency that is neither ours nor system."""
     found = resolved(engine)
     bundled, queue, seen = {}, [engine], set()
     while queue:
@@ -111,7 +127,7 @@ def collect_libraries(engine):
                     raise SystemExit(f'{soname} (needed by {elf.name}) was not found by the loader')
                 bundled[soname] = found[soname]
                 queue.append(found[soname])
-            elif soname not in SYSTEM:
+            elif soname not in system:
                 raise SystemExit(f'{elf.name} needs {soname}, which is neither built here nor a system library every '
                                  'desktop has: bundle it (BUNDLED) or stop depending on it')
     return bundled
@@ -164,13 +180,14 @@ def main():
     stamp = binary_stamp(engine)
     if stamp != checkout_stamp(ROOT):
         sys.exit(f'{engine} was built from {stamp}, the checkout is at {checkout_stamp(ROOT)}: rebuild it')
-    libraries = collect_libraries(engine)
+    platform, loader, arch_name = architecture(engine)
+    libraries = collect_libraries(engine, SYSTEM | {loader})
     newest = check_requirements([engine, *libraries.values()], limits)
     ffmpeg = {path.parent.parent for soname, path in libraries.items() if soname.startswith('libavcodec.so.')}
     if len(ffmpeg) != 1 or not (next(iter(ffmpeg)) / 'configure.txt').is_file():
         sys.exit(f'no FFmpeg build with its configure.txt behind {libraries}')
 
-    name = f'seawolves-{version}-{PLATFORM}'
+    name = f'seawolves-{version}-{platform}'
     here = Path(__file__).resolve().parent / 'linux'
     executables = {f'{name}/engine': engine, f'{name}/seawolves': here / 'seawolves'}
     for soname, path in libraries.items():
@@ -183,9 +200,10 @@ def main():
     add_tree(files, ENGINE / 'third_party/licenses', f'{name}/licenses')
     add_tree(files, build_dir / 'engine-licenses', f'{name}/licenses')
     files[f'{name}/licenses/FFmpeg-configure.txt'] = next(iter(ffmpeg)) / 'configure.txt'
-    readme = (here / 'README.txt').read_text().replace('{version}', version).replace('{glibc}', limits['GLIBC'])
+    readme = (here / 'README.txt').read_text().replace('{version}', version).replace('{glibc}', limits['GLIBC']) \
+        .replace('{arch}', arch_name)
     commit, dirty = stamp.removesuffix('+dirty'), stamp.endswith('+dirty')
-    info = {'version': version, 'commit': commit, 'dirty': dirty, 'platform': PLATFORM,
+    info = {'version': version, 'commit': commit, 'dirty': dirty, 'platform': platform,
             'requires': {family.lower(): newest[family] for family in FAMILIES if family in newest}}
     generated = {f'{name}/README.txt': readme.encode(),
                  f'{name}/build-info.json': (json.dumps(info, indent=2) + '\n').encode()}

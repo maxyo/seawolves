@@ -182,15 +182,25 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  # The Linux package (engine/tools/desktop/linux_package.py), from the checked-out commit like the APK; the
-  # publish job checks it against the tag. A binary needs the glibc and libstdc++ of the system it was linked on or
-  # newer, so it is built in a container of an old distribution, AlmaLinux 9: glibc 2.34 and GCC 11's libstdc++
-  # (GLIBCXX 3.4.29, CXXABI 1.3.13), which Ubuntu 22.04, Debian 12, Fedora 35, SteamOS 3 and every newer system have.
-  # Its gcc-toolset-14 compiles the engine's C++20 and links what GCC 11's libstdc++ lacks into the binary itself;
-  # the packager refuses a binary or bundled library that needs a newer version than those.
+  # The Linux packages (engine/tools/desktop/linux_package.py), one per architecture of the table below, each built
+  # natively on a runner of its architecture from the checked-out commit like the APK; the publish job checks them
+  # against the tag. A binary needs the glibc and libstdc++ of the system it was linked on or newer, so it is built in
+  # a container of an old distribution, AlmaLinux 9: glibc 2.34 and GCC 11's libstdc++ (GLIBCXX 3.4.29,
+  # CXXABI 1.3.13), which Ubuntu 22.04, Debian 12, Fedora 35, SteamOS 3 and every newer system have. Its
+  # gcc-toolset-14 compiles the engine's C++20 and links what GCC 11's libstdc++ lacks into the binary itself; the
+  # packager refuses a binary or bundled library that needs a newer version than those. The image digest is the
+  # multi-architecture index: each runner pulls the AlmaLinux 9 image of its own architecture from it.
   linux:
-    name: Linux package
-    runs-on: ubuntu-24.04
+    name: Linux package (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 150
     container:
       image: almalinux:9@sha256:02df05719ef287ebd0df0a1eedb9172a00bd70703aed7b25660e426b8e0d6047
@@ -226,7 +236,7 @@ jobs:
       - name: Hand the Linux package to the publish job
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: linux-release-package
+          name: linux-${{ matrix.arch }}-release-package
           path: ${{ runner.temp }}/linux-package/
           if-no-files-found: error
           retention-days: 14
@@ -297,11 +307,12 @@ jobs:
         with:
           name: android-release-apk
           path: app/build/release-artifact
-      - name: Download the Linux package of this run
+      # Every Linux package of the run, each in a directory of its own (app/build/desktop/<artifact name>).
+      - name: Download the Linux packages of this run
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: linux-release-package
-          path: app/build/desktop/linux
+          pattern: linux-*-release-package
+          path: app/build/desktop
       - name: Check and publish the release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -314,10 +325,14 @@ jobs:
           # build tools only (apksigner), no command-line tools (Lint runs where the Java is compiled).
           bash app/tools/android/prepare_sdk.sh "$RUNNER_TEMP/sdk"
           apksigner="$RUNNER_TEMP/sdk/tools/buildtools-36/android-16/apksigner"
+          desktop=()
+          for package in app/build/desktop/*/; do
+            desktop+=(--desktop "$package")
+          done
           # DRY_RUN is empty or one option: unquoted on purpose.
           # shellcheck disable=SC2086
           python3 app/tools/android/publish_release.py --tag "$STORM_RELEASE_TAG" --artifact app/build/release-artifact \
-            --desktop app/build/desktop/linux \
+            "${desktop[@]}" \
             --commit "$GITHUB_SHA" --apksigner "$apksigner" --out app/build/release --repository "$GITHUB_REPOSITORY" $DRY_RUN
           cat app/build/release/RELEASE-NOTES.md >> "$GITHUB_STEP_SUMMARY"
       - name: Retain the staged release of a rehearsal

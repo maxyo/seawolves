@@ -308,10 +308,11 @@ with tempfile.TemporaryDirectory(prefix='release-check-') as temp:
     assert 'downloaded back' in result.stdout and digest in result.stdout
 
     # Desktop packages beside the APK.
-    linux, windows = {}, {'platform': 'windows-x86_64'}
-    result, creates, digest = publish(dry_run=True, released=False, desktops=(linux, windows))
+    linux, linux_arm64, windows = {}, {'platform': 'linux-arm64'}, {'platform': 'windows-x86_64'}
+    result, creates, digest = publish(dry_run=True, released=False, desktops=(linux, linux_arm64, windows))
     assert result.returncode == 0 and not creates, result.stdout + result.stderr
-    names = {'seawolves-1.0.0-beta-linux-x86_64.tar.gz', 'seawolves-1.0.0-beta-windows-x86_64.zip'}
+    names = {'seawolves-1.0.0-beta-linux-x86_64.tar.gz', 'seawolves-1.0.0-beta-linux-arm64.tar.gz',
+             'seawolves-1.0.0-beta-windows-x86_64.zip'}
     assert sorted(p.name for p in staged.iterdir()) == sorted({'RELEASE-NOTES.md', 'SHA256SUMS',
                                                               'seawolves-1.0.0-beta-arm64.apk', *names})
     sums = dict(reversed(line.split('  ')) for line in (staged / 'SHA256SUMS').read_text().splitlines())
@@ -328,6 +329,7 @@ with tempfile.TemporaryDirectory(prefix='release-check-') as temp:
         ('build-info of another version', dict(info={'version': '1.0.0-beta.1'})),
         ('build-info of a dirty tree', dict(info={'dirty': True})),
         ('build-info of another platform', dict(platform='windows-x86_64', info={'platform': 'linux-x86_64'})),
+        ('an arm64 name on an x86-64 build', dict(platform='linux-arm64', info={'platform': 'linux-x86_64'})),
         ('no build-info', dict(info={'missing': True})),
         ('an extra file', dict(extra='notes.txt')),
     ]
@@ -336,7 +338,7 @@ with tempfile.TemporaryDirectory(prefix='release-check-') as temp:
         assert result.returncode and not creates, f'{label}: accepted ({result.stdout}{result.stderr})'
     result, creates, _ = publish(desktops=(linux, linux))
     assert result.returncode and 'twice' in result.stderr and not creates, result.stdout + result.stderr
-    result, creates, digest = publish(desktops=(linux, windows))
+    result, creates, digest = publish(desktops=(linux, linux_arm64, windows))
     assert result.returncode == 0, result.stdout + result.stderr
     assert len(creates) == 1 and names <= {Path(arg).name for arg in creates[0]}, creates
     calls = [json.loads(line) for line in (temp / 'state/calls').read_text().splitlines()]

@@ -72,8 +72,8 @@ The 16 KiB page alignment is required of every library in the APK.
 with `--arch=x86_64 --disable-x86asm` instead of the arm64 CPU flags (no nasm on the development
 hosts, so the x86 SIMD paths are off).
 
-`host` adds `--disable-x86asm` (no nasm on the development hosts; the host build only serves
-tests and the desktop development build).
+`host` adds `--disable-x86asm` (no nasm on the development hosts; the host build serves tests, the
+desktop development build and the Linux packages; on an arm64 host the option changes nothing).
 
 `windows-x86_64` (the Windows desktop engine, cross-compiled with mingw-w64: `x86_64-w64-mingw32-gcc` on `PATH`)
 adds:

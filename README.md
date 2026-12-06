@@ -43,12 +43,12 @@ Caribbean Legend only version 2.0 is supported; saves made by its own engine do 
 
 ### On a computer
 
-From [Releases](https://github.com/maxyo/seawolves/releases) download the archive for Linux x86-64
-(`seawolves-<version>-linux-x86_64.tar.gz`, needs glibc 2.34 or newer) or Windows x86-64
-(`seawolves-<version>-windows-x86_64.zip`, Windows 10 or 11 and a driver with Vulkan 1.1), unpack it and start it with
-the game's folder: `./seawolves --game <game folder>` on Linux, `engine.exe --game <game folder>` on Windows. The
-game folder is only read; details are in `README.txt` inside the archive. **The Windows build has not been tested on
-real Windows**, only under Wine.
+From [Releases](https://github.com/maxyo/seawolves/releases) download the archive for Linux x86-64 or ARM64
+(`seawolves-<version>-linux-x86_64.tar.gz` or `seawolves-<version>-linux-arm64.tar.gz`, needs glibc 2.34 or newer) or
+Windows x86-64 (`seawolves-<version>-windows-x86_64.zip`, Windows 10 or 11 and a driver with Vulkan 1.1), unpack it and
+start it with the game's folder: `./seawolves --game <game folder>` on Linux, `engine.exe --game <game folder>` on
+Windows. The game folder is only read; details are in `README.txt` inside the archive. **The Windows build has not been
+tested on real Windows**, only under Wine, and the Linux ARM64 build has not been tested on ARM64 hardware yet.
 
 ## Requirements
 

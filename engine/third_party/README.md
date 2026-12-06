@@ -72,9 +72,10 @@ reserved.
 
 ## In the Linux package
 
-The release's `seawolves-<version>-linux-x86_64.tar.gz` (`tools/desktop/linux_package.py`) carries the desktop engine,
-which is built of the same code as `libengine.so`, with every text of [licenses/](licenses), the build's
-`engine-licenses` and FFmpeg's `configure.txt` under `licenses/`. Beyond the APK's libraries it ships:
+The release's `seawolves-<version>-linux-x86_64.tar.gz` and `seawolves-<version>-linux-arm64.tar.gz`
+(`tools/desktop/linux_package.py`) carry the desktop engine, which is built of the same code as `libengine.so`, with
+every text of [licenses/](licenses), the build's `engine-licenses` and FFmpeg's `configure.txt` under `licenses/`.
+Beyond the APK's libraries they ship:
 
 | Name | Pin | Licence | Where | Licence text in the package |
 | --- | --- | --- | --- | --- |
