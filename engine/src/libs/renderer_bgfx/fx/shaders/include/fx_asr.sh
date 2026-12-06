@@ -158,8 +158,11 @@ FfxUInt32x2 SPD_RenderSize()
 #endif
 
 // The 2x2 texels a gather at `uv` reads, as textureGather orders them: x (-, +), y (+, +), z (+, -), w (-, -) around
-// the corner nearest `uv`, clamped to the texture as a clamped sampler would.
-#define FX_ASR_GATHER_BASE(uv, size) FfxInt32x2(floor((uv) * FfxFloat32x2(size) - 0.5))
+// the corner nearest `uv`, clamped to the texture as a clamped sampler would. The position is snapped to 1/256 of a
+// texel first, as a sampler's fixed-point coordinates are: the passes gather at texel corners they compute in uv (a
+// display pixel's centre falls on one at 1.5x and 2x), where the float error of uv * size alone would pick the row
+// or column before the one their direct fetches around the same point read.
+#define FX_ASR_GATHER_BASE(uv, size) FfxInt32x2(floor(round(((uv) * FfxFloat32x2(size) - 0.5) * 256.0) / 256.0))
 #define FX_ASR_TEXEL(tex, p, size) texelFetch(tex, clamp(p, FfxInt32x2(0, 0), (size) - FfxInt32x2(1, 1)), 0)
 
 // Image atomics where bgfx has no wrapper of its own.
