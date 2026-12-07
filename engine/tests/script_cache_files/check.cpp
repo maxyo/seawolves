@@ -44,7 +44,10 @@ TEST_CASE("script_cache_files")
     REQUIRE(!resetFolder(work / "file" / "Cache", 1).empty());
 
     // Entries: round trip, ordinary miss, and every kind of damage.
-    const auto entry = cache / "PROGRAM\\interface\\save_load.b"; // segment names keep backslashes on Android
+    // A segment named with Windows separators is stored in folders, not as one file with backslashes in its name.
+    const auto entry = entryPath(cache, "PROGRAM\\interface\\save_load.c");
+    REQUIRE(entry == cache / "PROGRAM" / "interface" / "save_load.b");
+    REQUIRE(entryPath(cache, "seadogs.c") == cache / "seadogs.b");
     std::vector<char> payload;
     REQUIRE(readEntry(entry, payload) == Entry::Missing);
     const std::string body = std::string("bytecode\0with\0zeros", 19);

@@ -3,7 +3,8 @@
 // On-disk layout of the compiled script cache (COMPILER, `[script] cache_mode`).
 //
 //   <cache folder>/state        8-byte key of everything the bytecode depends on
-//   <cache folder>/<segment>.b  header (magic, payload size, payload FNV-1a) + payload
+//   <cache folder>/<segment>.b  header (magic, payload size, payload FNV-1a) + payload; the folders of
+//                               the segment's name (written with backslashes) are folders on every system
 //
 // The compiler compares the stored key with the current one before using any
 // entry; on a mismatch, a missing or a damaged state file it empties the
@@ -85,6 +86,15 @@ inline std::string resetFolder(const std::filesystem::path &folder, uint64_t key
         return "cannot write '" + (folder / kStateFile).string() + "': " + systemReason();
     }
     return {};
+}
+
+// The entry of a segment as the scripts name it ("interface\\save_load.c").
+inline std::filesystem::path entryPath(const std::filesystem::path &folder, std::string segment)
+{
+    std::ranges::replace(segment, '\\', '/');
+    auto path = folder / segment;
+    path.replace_extension(".b");
+    return path;
 }
 
 // Writes beside the target and renames, so a reader never sees a partial entry.

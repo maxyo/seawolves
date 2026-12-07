@@ -8424,9 +8424,7 @@ void COMPILER::LoadByteCodeFromCache(storm::script_cache::BufferReader &reader, 
 
 std::filesystem::path COMPILER::GetSegmentCachePath(const SEGMENT_DESC &segment) const
 {
-    auto path = CacheFolder() / segment.name;
-    path.replace_extension(".b");
-    return path;
+    return storm::script_cache::entryPath(CacheFolder(), segment.name);
 }
 
 void COMPILER::SaveVariablesToCache(storm::script_cache::BufferWriter &writer)
