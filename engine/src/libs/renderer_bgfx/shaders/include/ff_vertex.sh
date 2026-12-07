@@ -4,8 +4,8 @@
 // to the fragment shader is decided on the CPU (their diffuse and specular colours arrive as zero here).
 // FF_UNLIT (vs_ff_unlit.sc, draws without D3DRS_LIGHTING) leaves the lights and the material out of the
 // program, so bgfx's GL backend does not re-upload them (53 vec4) with every uniform change of an unlit draw.
-// FF_SKIN (vs_ff*_skin.sc) skins GEOS::AVERTEX0 vertices (one blend weight, two bone indices) with the bone
-// palette in s_vtex exactly like the former CPU kernel (src/libs/model/src/skinning.hpp), before world*view; with
+// FF_SKIN (vs_ff*_skin.sc) skins GEOS::AVERTEX0 vertices (up to four bones) with the bone
+// palette in s_vtex like the CPU kernel (src/libs/model/src/skinning.hpp), before world*view; with
 // FX_FF_LIT v_normal.w carries the vertex's skin weight (0 for draws that are not skinned). The lit programs that are
 // not skinned bend plants and tents in the wind (ff_sway.sh). FF_IMPOSTOR (vs_ff_lit_impostor.sc) draws an instanced
 // impostor's quad, FF_FOLIAGE_MESH (vs_ff_lit_foliage.sc) an instanced mesh (ff_instances.sh); both pass their dither
@@ -88,16 +88,18 @@ vec4 stageCoord(int i, vec4 t0, vec4 t1, vec4 t2, vec4 t3, vec3 P, vec3 N)
 void main()
 {
 #ifdef FF_SKIN
-    vec4 r0 = blendedRow(i_data0.xy, 0, a_indices.x, a_indices.y, a_weight.x);
-    vec4 r1 = blendedRow(i_data0.xy, 1, a_indices.x, a_indices.y, a_weight.x);
-    vec4 r2 = blendedRow(i_data0.xy, 2, a_indices.x, a_indices.y, a_weight.x);
+    vec4 r0 = blendedRow(i_data0.xy, 0, a_indices, a_weight);
+    vec4 r1 = blendedRow(i_data0.xy, 1, a_indices, a_weight);
+    vec4 r2 = blendedRow(i_data0.xy, 2, a_indices, a_weight);
     vec3 modelPos = skinPoint(r0, r1, r2, a_position.xyz);
     vec3 modelNormal = skinPoint(r0, r1, r2, a_normal);
-    // How much of the vertex the bones whose skin shows move (head, neck, hands: model gpu_skinning.hpp writes it
-    // into the third bone index byte); the characters' relief fades out by it (ff_fragment.sh).
-    float skinWeight = float(a_indices.z) / 255.0;
-    // And how much the torso and arm bones move it (skin or clothes: the atlas's colour decides, ff_fragment.sh).
-    float torsoWeight = float(a_indices.w) / 255.0;
+    // How much of the vertex the bones whose skin shows move (head, neck, hands) and how much the torso and arm bones
+    // move it (skin or clothes: the atlas's colour decides), 0..255 each, as skin + 256 * torso in the weights' fourth
+    // component (model gpu_skinning.hpp, storm/render/skinned_vertex.hpp SkinShares); the characters' relief fades out
+    // by them (ff_fragment.sh).
+    float torsoShare = floor(a_weight.w / 256.0);
+    float skinWeight = (a_weight.w - 256.0 * torsoShare) / 255.0;
+    float torsoWeight = torsoShare / 255.0;
 #else
     float skinWeight = 0.0;
     float torsoWeight = 0.0;

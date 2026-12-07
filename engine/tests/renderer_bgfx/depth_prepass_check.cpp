@@ -375,7 +375,8 @@ class Frames
     void skinned_quad(float x0, float x1, float y0, float y1, float z)
     {
         const auto vertex = [&](float x, float y) {
-            return skinning::Source{{x, y, z}, 1.0f, 0, {0, 0, -1}, static_cast<int32_t>(0xFFE0A0E0), 0, 0};
+            return skinning::Source{
+                {x, y, z}, {1.0f, 0.0f, 0.0f}, 0.0f, 0, {0, 0, -1}, static_cast<int32_t>(0xFFE0A0E0), 0, 0};
         };
         const skinning::Source v[6] = {vertex(x0, y0), vertex(x1, y0), vertex(x0, y1),
                                        vertex(x0, y1), vertex(x1, y0), vertex(x1, y1)};

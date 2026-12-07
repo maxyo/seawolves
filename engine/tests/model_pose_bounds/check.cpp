@@ -30,7 +30,8 @@ std::vector<storm::skinning::Source> Figure()
             s.pos[0] = 0.25f * std::cos(a);
             s.pos[1] = y;
             s.pos[2] = 0.15f * std::sin(a);
-            s.weight = ring == 9 ? 0.5f : 1.0f;
+            s.weight[0] = ring == 9 ? 0.5f : 1.0f;
+            s.weight[1] = 1.0f - s.weight[0];
             s.boneid = ring < 9 ? 0u : ring == 9 ? (0u | 1u << 8) : 1u;
             v.push_back(s);
         }
@@ -51,7 +52,7 @@ storm::model::PoseSphere Bounds(const std::vector<storm::skinning::Source> &src,
 {
     storm::model::BoneBoxes boxes(bones.size());
     for (const auto &s : src)
-        boxes.Add(glm::vec3(s.pos[0], s.pos[1], s.pos[2]), s.boneid);
+        boxes.Add(glm::vec3(s.pos[0], s.pos[1], s.pos[2]), s.boneid, s.weight);
     return boxes.Posed(bones.data());
 }
 

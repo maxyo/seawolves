@@ -333,7 +333,7 @@ class Harness
                 {
                     vertices[i].pos[0] = corners[i][0];
                     vertices[i].pos[2] = corners[i][1];
-                    vertices[i].weight = 1.0f;
+                    vertices[i].weight[0] = 1.0f;
                     vertices[i].nrm[1] = 1.0f;
                     vertices[i].color = -1;
                 }

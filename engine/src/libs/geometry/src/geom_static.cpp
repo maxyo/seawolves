@@ -64,6 +64,42 @@ std::vector<uint32_t> getColData(GEOM_SERVICE &srv, const std::string_view &file
 
     return result;
 }
+
+// The bones and weights of a file's animated vertex as GEOS::AVERTEX0 holds them: a 1.05 vertex's two bones are the
+// first two (the second's weight is 1 - the first's, as the skinning blended them), the others weigh 0 and repeat the
+// first bone; a 1.06 vertex's four bones are kept as they are.
+void AnimatedBones(const RDF_AVERTEX0 &in, GEOS::AVERTEX0 &out)
+{
+    out.weight[0] = in.weight;
+    out.weight[1] = 1.0f - in.weight;
+    out.weight[2] = 0.0f;
+    const uint32_t first = in.boneid & 0xFFu;
+    out.boneid = first | (in.boneid & 0xFF00u) | first << 16 | first << 24;
+}
+
+void AnimatedBones(const RDF_AVERTEX4 &in, GEOS::AVERTEX0 &out)
+{
+    std::copy(std::begin(in.weight), std::end(in.weight), std::begin(out.weight));
+    out.boneid = in.bones;
+}
+
+template <typename FileVertex> void ReadAnimatedVertices(GEOM_SERVICE &srv, GEOM_FILE &file, int32_t count, uint8_t *to)
+{
+    std::vector<FileVertex> file_vertices(static_cast<size_t>(count));
+    srv.ReadFile(file, file_vertices.data(), int32_t(file_vertices.size() * sizeof(FileVertex)));
+    auto *out = reinterpret_cast<GEOS::AVERTEX0 *>(to);
+    for (size_t i = 0; i < file_vertices.size(); ++i)
+    {
+        const FileVertex &in = file_vertices[i];
+        out[i] = {};
+        out[i].pos = {in.pos.x, in.pos.y, in.pos.z};
+        AnimatedBones(in, out[i]);
+        out[i].nrm = {in.norm.x, in.norm.y, in.norm.z};
+        out[i].color = in.color;
+        out[i].tu0 = in.tu0;
+        out[i].tv0 = in.tv0;
+    }
+}
 } // namespace
 
 // create geometry func
@@ -197,12 +233,14 @@ GEOM::GEOM(const char *fname, const char *lightname, GEOM_SERVICE &_srv, int32_t
     srv.ReadFile(file, rvb, rhead.nvrtbuffs * sizeof(RDF_VERTEXBUFF));
     vbuff = static_cast<VERTEX_BUFFER *>(srv.malloc(rhead.nvrtbuffs * sizeof(VERTEX_BUFFER)));
     int32_t v;
-    // The bytes of each buffer in the file: a 1.06 file's four-bone vertices become two-bone ones in memory.
+    // The bytes of each buffer in the file: animated vertices (1.05 two-bone, 1.06 four-bone) take another size in
+    // memory (GEOS::AVERTEX0).
     std::vector<int32_t> file_strides(size_t(rhead.nvrtbuffs));
     for (v = 0; v < rhead.nvrtbuffs; v++)
     {
         vbuff[v].type = rvb[v].type;
-        vbuff[v].stride = sizeof(RDF_VERTEX0) + (rvb[v].type & 3) * 8 + (rvb[v].type >> 2) * 8;
+        vbuff[v].stride = rvb[v].type & 4 ? int32_t(sizeof(GEOS::AVERTEX0))
+                                          : int32_t(sizeof(RDF_VERTEX0)) + (rvb[v].type & 3) * 8;
         file_strides[v] = RdfVertexStride(rhead.version, rvb[v].type);
         vbuff[v].nverts = rvb[v].size / file_strides[v];
         vbuff[v].size = vbuff[v].nverts * vbuff[v].stride;
@@ -212,9 +250,6 @@ GEOM::GEOM(const char *fname, const char *lightname, GEOM_SERVICE &_srv, int32_t
                                                  fname, v, rvb[v].size, file_strides[v]));
         nvertices += vbuff[v].nverts;
     }
-    std::vector<int32_t> file_sizes(size_t(rhead.nvrtbuffs));
-    for (v = 0; v < rhead.nvrtbuffs; v++)
-        file_sizes[v] = rvb[v].size;
     srv.free(rvb);
     bool animated = false;
     for (v = 0; v < rhead.nvrtbuffs; v++)
@@ -248,38 +283,25 @@ GEOM::GEOM(const char *fname, const char *lightname, GEOM_SERVICE &_srv, int32_t
     std::vector<glm::vec2> heights(size_t(rhead.nobjects), glm::vec2(FLT_MAX, -FLT_MAX));
     auto itColData = colData.begin();
     std::vector<std::vector<uint8_t>> vertices(size_t(rhead.nvrtbuffs));
-    size_t more_bones = 0; // four-bone vertices whose third and fourth bones carry weight
-    float most_dropped = 0.0f;
     for (v = 0; v < rhead.nvrtbuffs; v++)
     {
         vertices[v].resize(size_t(vbuff[v].size));
         auto *vrt = reinterpret_cast<RDF_VERTEX0 *>(vertices[v].data());
-        if (file_strides[v] == vbuff[v].stride)
+        if (!(vbuff[v].type & 4))
             srv.ReadFile(file, vrt, vbuff[v].size);
+        else if (file_strides[v] == int32_t(sizeof(RDF_AVERTEX4)))
+            ReadAnimatedVertices<RDF_AVERTEX4>(srv, file, vbuff[v].nverts, vertices[v].data());
         else
-        {
-            std::vector<RDF_AVERTEX4> wide(size_t(vbuff[v].nverts));
-            srv.ReadFile(file, wide.data(), file_sizes[v]);
-            auto *narrow = reinterpret_cast<RDF_AVERTEX0 *>(vertices[v].data());
-            for (size_t vr = 0; vr < wide.size(); ++vr)
+            ReadAnimatedVertices<RDF_AVERTEX0>(srv, file, vbuff[v].nverts, vertices[v].data());
+        // A vertex's colour: animated vertices keep it further on.
+        const size_t colour_at = vbuff[v].type & 4 ? offsetof(GEOS::AVERTEX0, color) : offsetof(RDF_VERTEX0, color);
+        const auto colour_of = [&](int32_t vr) { return vertices[v].data() + size_t(vbuff[v].stride) * vr + colour_at; };
+        if (colData.size() == nvertices)
+            for (int32_t vr = 0; vr < vbuff[v].nverts; vr++)
             {
-                const float dropped = RdfTwoStrongestBones(wide[vr], narrow[vr]);
-                if (dropped > 1e-3f)
-                {
-                    ++more_bones;
-                    most_dropped = std::max(most_dropped, dropped);
-                }
-            }
-        }
-        for (int32_t vr = 0; vr < vbuff[v].nverts; vr++)
-        {
-            auto *prv = (RDF_VERTEX0 *)((uint8_t *)(vrt) + vbuff[v].stride * vr);
-            if (colData.size() == nvertices)
-            {
-                prv->color = *itColData;
+                std::memcpy(colour_of(vr), &*itColData, sizeof(uint32_t));
                 ++itColData;
             }
-        }
         // The game marks the surfaces that give light (lantern glass, braziers, flames) with a self illumination,
         // but its light sets bake them by the light that falls on them: a lit lantern's glass faces away from its
         // flame and is baked dark. A baked vertex of such a material is at least its self illumination (1: the
@@ -294,13 +316,12 @@ GEOM::GEOM(const char *fname, const char *lightname, GEOM_SERVICE &_srv, int32_t
                 for (int32_t vr = object[o].start_vertex;
                      vr < object[o].start_vertex + object[o].num_vertices && vr < vbuff[v].nverts; vr++)
                 {
-                    auto *prv = reinterpret_cast<RDF_VERTEX0 *>(reinterpret_cast<uint8_t *>(vrt) +
-                                                                size_t(vbuff[v].stride) * vr);
-                    auto colour = uint32_t(prv->color);
+                    uint32_t colour;
+                    std::memcpy(&colour, colour_of(vr), sizeof(colour));
                     for (const int shift : {0, 8, 16})
                         if (((colour >> shift) & 0xFFu) < floor)
                             colour = (colour & ~(0xFFu << shift)) | (floor << shift);
-                    prv->color = int32_t(colour);
+                    std::memcpy(colour_of(vr), &colour, sizeof(colour));
                 }
             }
         for (int32_t o = 0; o < rhead.nobjects; o++)
@@ -314,12 +335,6 @@ GEOM::GEOM(const char *fname, const char *lightname, GEOM_SERVICE &_srv, int32_t
                     heights[o] = {std::min(heights[o].x, y), std::max(heights[o].y, y)};
                 }
     }
-    // The skinning draws two bones a vertex: the weight of the others moves to the two strongest.
-    if (more_bones > 0 && firstReport(fname))
-        spdlog::info("geometry: {}: {} of {} vertices are skinned to more than two bones; the two strongest are drawn "
-                     "(at most {:.0f} % of a vertex's weight moved to them)",
-                     fname, more_bones, nvertices, most_dropped * 100.0f);
-
     // read BSP
     if (rhead.flags & FLAGS_BSP_PRESENT)
     {

@@ -1,8 +1,9 @@
 #pragma once
-// GPU skinning of GEOS::AVERTEX0 sources (one blend weight, two bone indices).
+// GPU skinning of GEOS::AVERTEX0 sources (up to four bones: three blend weights, four bone indices).
 //
 // Each source becomes a static vertex buffer in the AVERTEX0 layout
-// (D3DFVF_XYZB2 | D3DFVF_LASTBETA_UBYTE4 | normal | diffuse | uv), uploaded once per source
+// (D3DFVF_XYZB5 | D3DFVF_LASTBETA_UBYTE4 | normal | diffuse | uv: the fourth float is the vertex's skin and torso
+// shares, storm/render/skinned_vertex.hpp), uploaded once per source
 // lifetime; the pose is a float bone palette bound to D3DVERTEXTEXTURESAMPLER0. The renderer's
 // skinned fixed-function vertex shader (renderer_bgfx/shaders/include/ff_vertex.sh, FF_SKIN)
 // blends the bones exactly like the CPU kernel in src/libs/model/src/skinning.hpp, which stays for
@@ -48,27 +49,33 @@ class GpuSkinning
     std::unordered_map<const void *, std::shared_ptr<Source>> sources_;
 
   public:
-    // AVERTEX0 copies in the layout above: the skin weight and the torso weight of each vertex, 0..255, from its two
-    // bones and its blend weight (as the shader blends the bones). Missing/invalid bone classifications suppress
+    // AVERTEX0 copies in the layout above: the skin weight and the torso weight of each vertex, 0..255, from its four
+    // bones and their blend weights (as the shader blends the bones). Missing/invalid bone classifications suppress
     // character relief through full skin weight; an unsupported skeleton must never make bare skin fail open.
     static void writeSkinWeights(uint8_t *vertices, uint32_t count, const std::vector<uint8_t> &skin)
     {
         for (uint32_t i = 0; i < count; ++i)
         {
             uint8_t *vertex = vertices + size_t(i) * kSkinnedSourceStride;
-            float weight;
-            std::memcpy(&weight, vertex + kSkinnedWeightOffset, sizeof(weight));
+            float weight[4];
+            std::memcpy(weight, vertex + kSkinnedWeightOffset, 3 * sizeof(float));
+            weight[3] = 1.0f - weight[0] - weight[1] - weight[2];
             const uint8_t *bones = vertex + kSkinnedBonesOffset;
             const auto flag = [&skin](uint8_t bone, uint8_t kind) {
                 if (bone >= skin.size())
                     return kind == 1 ? 1.0f : 0.0f; // unknown anatomy: conservative skin, never unmasked clothing
                 return skin[bone] == kind ? 1.0f : 0.0f;
             };
-            const float w = std::clamp(weight, 0.0f, 1.0f);
-            const float value = flag(bones[0], 1) * w + flag(bones[1], 1) * (1.0f - w);
-            const float torso = flag(bones[0], 2) * w + flag(bones[1], 2) * (1.0f - w);
-            vertex[kSkinnedBonesOffset + kSkinWeightByte] = static_cast<uint8_t>(value * 255.0f + 0.5f);
-            vertex[kSkinnedBonesOffset + kTorsoWeightByte] = static_cast<uint8_t>(torso * 255.0f + 0.5f);
+            float value = 0.0f, torso = 0.0f;
+            for (int b = 0; b < 4; ++b)
+            {
+                const float w = std::clamp(weight[b], 0.0f, 1.0f);
+                value += flag(bones[b], 1) * w;
+                torso += flag(bones[b], 2) * w;
+            }
+            const float shares = render::SkinShares(static_cast<uint8_t>(std::min(value, 1.0f) * 255.0f + 0.5f),
+                                                    static_cast<uint8_t>(std::min(torso, 1.0f) * 255.0f + 0.5f));
+            std::memcpy(vertex + kSkinnedSkinOffset, &shares, sizeof(shares));
         }
     }
 
@@ -106,9 +113,9 @@ class GpuSkinning
     }
 
     // The static vertex buffer of a source, created and filled on first use. `skin`: per bone 1 where its skin shows
-    // (Animation::GetSkinBones, empty: none); each vertex's blend of it goes into the third byte of its bone indices
-    // (kSkinWeightByte) and its torso weight into the fourth (kTorsoWeightByte), which the CPU kernel never reads: the
-    // characters' relief fades out by them (ff_fragment.sh; on the torso where the colour is the character's skin).
+    // (Animation::GetSkinBones, empty: none); each vertex's blend of it and its torso weight go into its skin shares
+    // (kSkinnedSkinOffset), which the CPU kernel never reads: the characters' relief fades out by them (ff_fragment.sh;
+    // on the torso where the colour is the character's skin).
     int32_t vertexBuffer(const void *source, const std::shared_ptr<render::VertexSourceLifetime> &lifetime,
                          uint32_t count, const std::vector<uint8_t> &skin)
     {

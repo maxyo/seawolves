@@ -21,12 +21,20 @@ bool expect(bool ok, const char *what)
 int main()
 {
     uint8_t v[kSkinnedSourceStride]{};
-    const float weight = 0.5f;
-    std::memcpy(v + kSkinnedWeightOffset, &weight, sizeof(weight));
+    const auto weigh = [&v](float w0, float w1, float w2) {
+        const float weight[3] = {w0, w1, w2};
+        std::memcpy(v + kSkinnedWeightOffset, weight, sizeof(weight));
+    };
+    weigh(0.5f, 0.5f, 0.0f);
     v[kSkinnedBonesOffset] = 0;
     v[kSkinnedBonesOffset + 1] = 1;
-    const auto skin = [&] { return v[kSkinnedBonesOffset + kSkinWeightByte]; };
-    const auto torso = [&] { return v[kSkinnedBonesOffset + kTorsoWeightByte]; };
+    const auto shares = [&] {
+        float value;
+        std::memcpy(&value, v + kSkinnedSkinOffset, sizeof(value));
+        return value;
+    };
+    const auto skin = [&] { return SkinShareOf(shares()); };
+    const auto torso = [&] { return uint8_t(shares() / 256.0f); };
     storm::model::GpuSkinning::writeSkinWeights(v, 1, {});
     bool ok = expect(skin() == 255 && torso() == 0, "a skeleton without classes: all skin");
     storm::model::GpuSkinning::writeSkinWeights(v, 1, {1, 2, 0});
@@ -37,5 +45,10 @@ int main()
     v[kSkinnedBonesOffset] = v[kSkinnedBonesOffset + 1] = 255;
     storm::model::GpuSkinning::writeSkinWeights(v, 1, {1, 2, 0});
     ok &= expect(skin() == 255, "a bone past the classes: skin");
+    weigh(0.25f, 0.25f, 0.25f);
+    for (uint8_t b = 0; b < 4; ++b)
+        v[kSkinnedBonesOffset + b] = b;
+    storm::model::GpuSkinning::writeSkinWeights(v, 1, {1, 2, 0, 1});
+    ok &= expect(skin() == 128 && torso() == 64, "four bones: the third and the fourth count");
     return ok ? 0 : 1;
 }

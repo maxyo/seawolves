@@ -740,30 +740,16 @@ void versions(const std::filesystem::path &directory)
     }
     std::filesystem::remove(file);
 }
-// A 1.06 model's animated vertices carry four bones: they load as two-bone vertices of the two strongest bones, the
-// weights scaled to sum to 1, and the file is read to its end.
-void fourBones(const std::filesystem::path &directory)
+// A model of one animated triangle of `version` with the file's vertices `bytes`: the vertices the geometry holds
+// (GEOS::AVERTEX0); the file must be read to its end.
+std::vector<GEOS::AVERTEX0> animatedVertices(const std::filesystem::path &directory, int32_t version,
+                                             const std::vector<char> &bytes)
 {
-    const auto file = directory / "four-bones-fixture.gm";
-    std::vector<RDF_AVERTEX4> wide(3);
-    const auto set = [&wide](size_t i, float w0, float w1, float w2, uint32_t bones) {
-        wide[i].pos = glm::vec3(float(i), 1.0f, 2.0f);
-        wide[i].weight[0] = w0;
-        wide[i].weight[1] = w1;
-        wide[i].weight[2] = w2;
-        wide[i].bones = bones;
-        wide[i].norm = glm::vec3(0.0f, 1.0f, 0.0f);
-        wide[i].color = 0x40404040;
-        wide[i].tu0 = 0.25f * float(i);
-        wide[i].tv0 = 0.5f;
-    };
-    set(0, 0.6f, 0.3f, 0.1f, 5u | 7u << 8 | 9u << 16 | 11u << 24); // the fourth bone has nothing
-    set(1, 0.1f, 0.2f, 0.3f, 1u | 2u << 8 | 3u << 16 | 4u << 24);  // the fourth bone is the strongest
-    set(2, 1.0f, 0.0f, 0.0f, 8u);                                  // one bone
+    const auto file = directory / "animated-fixture.gm";
     {
         std::ofstream out(file, std::ios::binary);
         RDF_HEAD h{};
-        h.version = RDF_VERSION_1_06;
+        h.version = version;
         h.name_size = 1;
         h.nmaterials = h.nobjects = h.nvrtbuffs = h.ntriangles = 1;
         h.radius = 10;
@@ -780,29 +766,88 @@ void fourBones(const std::filesystem::path &directory)
         out.write(reinterpret_cast<const char *>(triangle), sizeof(triangle));
         RDF_VERTEXBUFF buffer{};
         buffer.type = 4;
-        buffer.size = int32_t(wide.size() * sizeof(RDF_AVERTEX4));
+        buffer.size = int32_t(bytes.size());
         append(out, buffer);
-        out.write(reinterpret_cast<const char *>(wide.data()), buffer.size);
+        out.write(bytes.data(), buffer.size);
     }
     resetCache();
     Service srv;
     srv.file = file;
+    std::vector<GEOS::AVERTEX0> vertices(3);
     {
-        GEOM geom("four-bones", nullptr, srv, LOAD_VISIBLE);
+        GEOM geom("animated", nullptr, srv, LOAD_VISIBLE);
         REQUIRE((srv.read_end == std::filesystem::file_size(file) && !srv.short_read));
         REQUIRE(srv.vertices.size() == 1);
-        REQUIRE(srv.vertices[0].size() == 3 * sizeof(RDF_AVERTEX0));
-        const auto *v = reinterpret_cast<const RDF_AVERTEX0 *>(srv.vertices[0].data());
-        REQUIRE((v[0].boneid == (5u | 7u << 8) && std::abs(v[0].weight - 0.6f / 0.9f) < 1e-5f));
-        REQUIRE((v[1].boneid == (4u | 3u << 8) && std::abs(v[1].weight - 0.4f / 0.7f) < 1e-5f));
-        REQUIRE((v[2].boneid == (8u | 8u << 8) && v[2].weight == 1.0f));
-        for (int i = 0; i < 3; ++i)
-            REQUIRE((v[i].pos == wide[i].pos && v[i].norm == wide[i].norm && v[i].color == wide[i].color &&
-                     v[i].tu0 == wide[i].tu0 && v[i].tv0 == wide[i].tv0));
+        REQUIRE(srv.vertices[0].size() == 3 * sizeof(GEOS::AVERTEX0));
+        std::memcpy(vertices.data(), srv.vertices[0].data(), srv.vertices[0].size());
     }
     queue.clear();
     clean();
     std::filesystem::remove(file);
+    return vertices;
+}
+
+template <typename FileVertex> std::vector<char> bytesOf(const std::vector<FileVertex> &vertices)
+{
+    const auto *at = reinterpret_cast<const char *>(vertices.data());
+    return {at, at + vertices.size() * sizeof(FileVertex)};
+}
+
+template <typename FileVertex>
+void requireSameAttributes(const std::vector<GEOS::AVERTEX0> &v, const std::vector<FileVertex> &file)
+{
+    for (size_t i = 0; i < file.size(); ++i)
+        REQUIRE((v[i].pos.x == file[i].pos.x && v[i].pos.y == file[i].pos.y && v[i].pos.z == file[i].pos.z &&
+                 v[i].nrm.x == file[i].norm.x && v[i].nrm.y == file[i].norm.y && v[i].nrm.z == file[i].norm.z &&
+                 v[i].color == file[i].color && v[i].tu0 == file[i].tu0 && v[i].tv0 == file[i].tv0 &&
+                 v[i].skin == 0.0f));
+}
+
+// A 1.06 model's animated vertices keep their four bones and three weights; a 1.05 model's two bones are the first
+// two, the second weighing 1 - the first, the others weigh 0 and repeat the first bone.
+void fourBones(const std::filesystem::path &directory)
+{
+    std::vector<RDF_AVERTEX4> wide(3);
+    const auto set = [&wide](size_t i, float w0, float w1, float w2, uint32_t bones) {
+        wide[i].pos = glm::vec3(float(i), 1.0f, 2.0f);
+        wide[i].weight[0] = w0;
+        wide[i].weight[1] = w1;
+        wide[i].weight[2] = w2;
+        wide[i].bones = bones;
+        wide[i].norm = glm::vec3(0.0f, 1.0f, 0.0f);
+        wide[i].color = 0x40404040;
+        wide[i].tu0 = 0.25f * float(i);
+        wide[i].tv0 = 0.5f;
+    };
+    set(0, 0.6f, 0.3f, 0.1f, 5u | 7u << 8 | 9u << 16 | 11u << 24); // the fourth bone has nothing
+    set(1, 0.1f, 0.2f, 0.3f, 1u | 2u << 8 | 3u << 16 | 4u << 24);  // the fourth bone is the strongest
+    set(2, 1.0f, 0.0f, 0.0f, 8u);                                  // one bone
+    const auto v = animatedVertices(directory, RDF_VERSION_1_06, bytesOf(wide));
+    for (size_t i = 0; i < wide.size(); ++i)
+        REQUIRE((v[i].boneid == wide[i].bones && v[i].weight[0] == wide[i].weight[0] &&
+                 v[i].weight[1] == wide[i].weight[1] && v[i].weight[2] == wide[i].weight[2]));
+    requireSameAttributes(v, wide);
+
+    std::vector<RDF_AVERTEX0> narrow(3);
+    for (size_t i = 0; i < narrow.size(); ++i)
+    {
+        narrow[i].pos = glm::vec3(float(i), 3.0f, 4.0f);
+        narrow[i].weight = 0.3f * float(i);
+        narrow[i].boneid = uint32_t(2 + i) | uint32_t(6 + i) << 8 | 0xAB0000u; // the upper bytes mean nothing
+        narrow[i].norm = glm::vec3(1.0f, 0.0f, 0.0f);
+        narrow[i].color = int32_t(0x10203040 + i);
+        narrow[i].tu0 = 0.125f * float(i);
+        narrow[i].tv0 = 0.75f;
+    }
+    const auto n = animatedVertices(directory, RDF_VERSION, bytesOf(narrow));
+    for (size_t i = 0; i < narrow.size(); ++i)
+    {
+        const uint32_t first = narrow[i].boneid & 0xFFu;
+        REQUIRE((n[i].boneid == (first | (narrow[i].boneid & 0xFF00u) | first << 16 | first << 24) &&
+                 n[i].weight[0] == narrow[i].weight && n[i].weight[1] == 1.0f - narrow[i].weight &&
+                 n[i].weight[2] == 0.0f));
+    }
+    requireSameAttributes(n, narrow);
 }
 // A place's models: one line once the last of them is installed; a model's own line only with detailed diagnostics.
 void logVolume()

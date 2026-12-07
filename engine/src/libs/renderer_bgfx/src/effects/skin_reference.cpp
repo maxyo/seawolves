@@ -28,9 +28,9 @@ std::array<float, 8> SkinReference::tone(const DrawVertices &vertices, uint32_t 
     {
         const bool first_read = !read_;
         read_ = true;
-        // The texels under the vertices the head, neck and hand bones carry (the skin weight in the third byte of the
-        // bone indices) that face forward in the bind pose (+z: the face, not the hair, a hat or the back of the
-        // head), 3 x 3 texels each.
+        // The texels under the vertices the head, neck and hand bones carry (the skin share of the vertex's skin
+        // shares) that face forward in the bind pose (+z: the face, not the hair, a hat or the back of the head), 3 x 3
+        // texels each.
         const fx::TexturePixels &pixels = *pixels_;
         std::vector<uint8_t> samples;
         // A material can first be drawn by a torso-only range. Retry later ranges until a real reference arrives;
@@ -42,7 +42,9 @@ std::array<float, 8> SkinReference::tone(const DrawVertices &vertices, uint32_t 
             {
                 const uint32_t i = (cursor_ + j) % vertices.count;
                 const uint8_t *v = vertices.data + static_cast<size_t>(i) * vertices.stride;
-                if (v[render::kSkinnedBonesOffset + render::kSkinWeightByte] < 230)
+                float shares;
+                std::memcpy(&shares, v + render::kSkinnedSkinOffset, sizeof(shares));
+                if (render::SkinShareOf(shares) < 230)
                     continue;
                 glm::vec3 n;
                 float uv[2];

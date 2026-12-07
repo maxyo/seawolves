@@ -11,6 +11,8 @@
 
 #include <glm/glm.hpp>
 
+#include "skinning.hpp"
+
 namespace storm::model
 {
 struct PoseSphere
@@ -31,22 +33,27 @@ inline PoseSphere Enclosing(const PoseSphere &a, const PoseSphere &b)
     return {a.center + (b.center - a.center) * ((r - a.radius) / d), r};
 }
 
-// The bind-pose box of the vertices each bone moves, from all the mesh's vertex buffers. A vertex counts for both its
-// bones (low and next byte of GEOS::AVERTEX0::boneid): a blended vertex lies between its two bones' transforms of it.
+// The bind-pose box of the vertices each bone moves, from all the mesh's vertex buffers. A vertex counts for each of
+// its bones (one byte each in GEOS::AVERTEX0::boneid; the third and fourth only when they weigh): a blended vertex
+// lies between its bones' transforms of it.
 class BoneBoxes
 {
   public:
     explicit BoneBoxes(size_t bones) : lo_(bones, glm::vec3(INFINITY)), hi_(bones, glm::vec3(-INFINITY))
     {
     }
-    void Add(const glm::vec3 &p, uint32_t boneid)
+    void Add(const glm::vec3 &p, uint32_t boneid, const float (&weight)[3])
     {
-        for (const uint32_t bone : {boneid & 0xffu, (boneid >> 8) & 0xffu})
+        const bool more = weight[2] != 0.0f || skinning::fourthWeight(weight) != 0.0f;
+        for (int b = 0; b < (more ? 4 : 2); ++b)
+        {
+            const uint32_t bone = (boneid >> (8 * b)) & 0xffu;
             if (bone < lo_.size())
             {
                 lo_[bone] = glm::min(lo_[bone], p);
                 hi_[bone] = glm::max(hi_[bone], p);
             }
+        }
     }
     bool Empty() const
     {

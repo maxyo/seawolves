@@ -1,8 +1,8 @@
 // GPU skinning parity: the skinned fixed-function vertex shader (ff_vertex.sh, FF_SKIN) against
 // the CPU kernel it replaced (src/libs/model/src/skinning.hpp).
 //
-// Renders the same two-bone-weighted mesh twice through the shim on OpenGL ES in a small SDL window
-// (the host engine's own path; needs an X display, xvfb-run in CI): once skinned on the CPU into
+// Renders the same bone-weighted mesh (half of it on two bones, half on four) twice through the shim on OpenGL ES in a
+// small SDL window (the host engine's own path; needs an X display, xvfb-run in CI): once skinned on the CPU into
 // GEOS::VERTEX0 vertices, once as
 // GEOS::AVERTEX0 vertices with the bone palette (skinning_palette.hpp) in D3DVERTEXTEXTURESAMPLER0.
 // Unlit, lit (one directional light, normalised normals) and lit with the effects' per-pixel lighting
@@ -73,9 +73,21 @@ Mesh make_mesh()
                 v.pos[0] = -0.6f + 1.2f * fx;
                 v.pos[1] = -0.6f + 1.2f * fy;
                 v.pos[2] = 0.5f;
-                v.weight = fx;
                 const uint32_t b0 = (x + y) % 3, b1 = (x + 2 * y + 1) % 3;
-                v.boneid = b0 | (b1 << 8);
+                if (y < n / 2)
+                {
+                    v.weight[0] = fx;
+                    v.weight[1] = 1.0f - fx;
+                    v.boneid = b0 | (b1 << 8) | (b0 << 16) | (b0 << 24);
+                }
+                else
+                {
+                    // Four bones: the fourth has what the three weights leave.
+                    v.weight[0] = 0.6f * fx;
+                    v.weight[1] = 0.6f * (1.0f - fx);
+                    v.weight[2] = 0.25f * fy;
+                    v.boneid = b0 | (b1 << 8) | (((x + 1u) % 3) << 16) | (((y + 2u) % 3) << 24);
+                }
                 v.nrm[0] = 0.3f * (fx - 0.5f);
                 v.nrm[1] = 0.2f;
                 v.nrm[2] = -1.0f;

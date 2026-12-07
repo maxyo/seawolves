@@ -59,10 +59,10 @@ const LayoutInfo *Device::fvf_layout(DWORD fvf, uint32_t stride)
     else
     {
         layout.add(bgfx::Attrib::Position, 3, bgfx::AttribType::Float);
-        if (position == D3DFVF_XYZB2 && (fvf & D3DFVF_LASTBETA_UBYTE4))
+        if (position == D3DFVF_XYZB5 && (fvf & D3DFVF_LASTBETA_UBYTE4))
         {
-            // GPU skinning: one blend weight, bone indices in the last beta (GEOS::AVERTEX0).
-            layout.add(bgfx::Attrib::Weight, 1, bgfx::AttribType::Float);
+            // GPU skinning: three blend weights and the skin shares, bone indices in the last beta (GEOS::AVERTEX0).
+            layout.add(bgfx::Attrib::Weight, 4, bgfx::AttribType::Float);
             layout.add(bgfx::Attrib::Indices, 4, bgfx::AttribType::Uint8);
             info.skinned = true;
         }
@@ -70,7 +70,7 @@ const LayoutInfo *Device::fvf_layout(DWORD fvf, uint32_t stride)
         {
             const uint32_t weights = (position - D3DFVF_XYZB1) / 2 + 1;
             layout.skip(static_cast<uint8_t>(weights * 4));
-            trap("FVF with blend weights other than XYZB2 | LASTBETA_UBYTE4");
+            trap("FVF with blend weights other than XYZB5 | LASTBETA_UBYTE4");
         }
     }
     if (fvf & D3DFVF_NORMAL)

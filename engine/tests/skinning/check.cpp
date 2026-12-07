@@ -52,9 +52,20 @@ static void fill(Source *src, size_t count, Bone *bones, size_t boneCount, unsig
             src[i].pos[k] = value(big);
             src[i].nrm[k] = value(unit);
         }
-        src[i].weight = extremes && rng() % 7 == 0 ? (rng() % 2 ? 0.0f : 1.0f) : weight(rng);
-        // Upper 16 bits are unused by the engine and must be ignored.
-        src[i].boneid = (rng() % boneCount) | ((rng() % boneCount) << 8) | (rng() & 0xffff0000u);
+        src[i].weight[0] = extremes && rng() % 7 == 0 ? (rng() % 2 ? 0.0f : 1.0f) : weight(rng);
+        // Two bones (as every vertex of a 1.05 file) or four.
+        if (rng() % 2)
+        {
+            src[i].weight[1] = 1.0f - src[i].weight[0];
+            src[i].weight[2] = 0.0f;
+        }
+        else
+        {
+            src[i].weight[1] = (1.0f - src[i].weight[0]) * weight(rng);
+            src[i].weight[2] = extremes && rng() % 7 == 0 ? value(unit) : weight(rng) * 0.5f;
+        }
+        src[i].boneid = static_cast<uint32_t>(rng() % boneCount) | static_cast<uint32_t>(rng() % boneCount) << 8 |
+                        static_cast<uint32_t>(rng() % boneCount) << 16 | static_cast<uint32_t>(rng() % boneCount) << 24;
         src[i].color = static_cast<int32_t>(rng());
         src[i].tu0 = unit(rng);
         src[i].tv0 = unit(rng);
@@ -108,7 +119,7 @@ TEST_CASE("skinning")
         bones[0].matrix[i] = bones[1].matrix[i] = 1.0f;
     bones[1].matrix[12] = 8.0f;
     bones[1].matrix[13] = 4.0f;
-    Source in{{1.0f, 2.0f, 3.0f}, 0.25f, 0x0100u, {0.0f, 1.0f, 0.0f}, 0x11223344, 0.5f, 0.75f};
+    Source in{{1.0f, 2.0f, 3.0f}, {0.25f, 0.75f, 0.0f}, 0.0f, 0x0100u, {0.0f, 1.0f, 0.0f}, 0x11223344, 0.5f, 0.75f};
     Target out{};
     skin(&in, &out, bones, sizeof(Bone), 1);
     // M = I with translation (6, 3, 0); x row negated: x' = -(1 + 6), y' = 2 + 3, z' = 3.
@@ -118,6 +129,63 @@ TEST_CASE("skinning")
         fail("hand-checked normal (translation is applied to normals, as before)", 0);
     if (out.color != 0x11223344 || out.tu != 0.5f || out.tv != 0.75f)
         fail("attributes", 0);
+
+    // Four bones: weights 0.25, 0.25, 0.25 and the rest (0.25); bones 0, 1 identity, bone 2 moves by (8, 0, 0), bone
+    // 3 by (0, 4, 0): M = I with translation (2, 1, 0).
+    Bone four[4] = {};
+    for (auto &b : four)
+        for (int i = 0; i < 16; i += 5)
+            b.matrix[i] = 1.0f;
+    four[2].matrix[12] = 8.0f;
+    four[3].matrix[13] = 4.0f;
+    Source in4{{1.0f, 2.0f, 3.0f}, {0.25f, 0.25f, 0.25f}, 0.0f, 0x03020100u, {0.0f, 1.0f, 0.0f}, 0, 0.0f, 0.0f};
+    skin(&in4, &out, four, sizeof(Bone), 1);
+    if (out.pos[0] != -3.0f || out.pos[1] != 3.0f || out.pos[2] != 3.0f)
+        fail("hand-checked four-bone position", 0);
+
+    // A two-bone vertex is blended as by a two-bone kernel, bit for bit: the third and fourth bones (here with
+    // matrices of NaN) take no part.
+    {
+        Bone two[4] = {};
+        std::mt19937 rng(7);
+        std::uniform_real_distribution<float> any(-100.0f, 100.0f);
+        for (int b = 0; b < 2; ++b)
+            for (float &m : two[b].matrix)
+                m = any(rng);
+        for (int b = 2; b < 4; ++b)
+            for (float &m : two[b].matrix)
+                m = std::numeric_limits<float>::quiet_NaN();
+        for (int k = 0; k < 1000; ++k)
+        {
+            const float w = std::uniform_real_distribution<float>(0.0f, 1.0f)(rng);
+            Source v{{any(rng), any(rng), any(rng)},
+                     {w, 1.0f - w, 0.0f},
+                     0.0f,
+                     0x03020100u,
+                     {any(rng), any(rng), any(rng)},
+                     0,
+                     0.0f,
+                     0.0f};
+            Target got{};
+            skin(&v, &got, two, sizeof(Bone), 1);
+            float m[16];
+            for (int i = 0; i < 16; ++i)
+            {
+                const float a = two[0].matrix[i] * w;
+                const float b = two[1].matrix[i] * (1.0f - w);
+                m[i] = a + b;
+            }
+            for (int i = 0; i < 16; i += 4)
+                m[i] = -m[i];
+            for (int row = 0; row < 3; ++row)
+            {
+                const float px = m[row] * v.pos[0], py = m[4 + row] * v.pos[1], pz = m[8 + row] * v.pos[2];
+                const float pxy = px + py, pzw = pz + m[12 + row];
+                if (!same(got.pos[row], pxy + pzw))
+                    fail("two-bone blend", size_t(k));
+            }
+        }
+    }
 
     for (size_t count : {size_t(1), size_t(2), size_t(3), size_t(7), size_t(64), size_t(1000), size_t(20000)})
         for (unsigned seed = 1; seed <= 5; ++seed)

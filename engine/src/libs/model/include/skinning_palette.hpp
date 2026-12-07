@@ -13,12 +13,11 @@ namespace storm::model
 {
 
 inline constexpr uint32_t kSkinnedSourceFvf =
-    D3DFVF_XYZB2 | D3DFVF_LASTBETA_UBYTE4 | D3DFVF_NORMAL | D3DFVF_DIFFUSE | D3DFVF_TEX1;
+    D3DFVF_XYZB5 | D3DFVF_LASTBETA_UBYTE4 | D3DFVF_NORMAL | D3DFVF_DIFFUSE | D3DFVF_TEX1;
 using render::kSkinnedBonesOffset;
+using render::kSkinnedSkinOffset;
 using render::kSkinnedSourceStride; // sizeof(GEOS::AVERTEX0); the layout: storm/render/skinned_vertex.hpp
 using render::kSkinnedWeightOffset;
-using render::kSkinWeightByte;
-using render::kTorsoWeightByte;
 inline constexpr uint32_t kPaletteTexelsPerBone = 3;
 
 // Writes one bone (16 floats) into a palette row (3 RGBA32F texels).

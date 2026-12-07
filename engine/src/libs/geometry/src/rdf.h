@@ -268,33 +268,6 @@ inline int32_t RdfVertexStride(int32_t version, int32_t type)
     return int32_t(sizeof(RDF_VERTEX0)) + (type & 3) * 8;
 }
 
-// A four-bone vertex as the engine's two-bone one: the two strongest bones, their weights scaled to sum to 1.
-// Returns the weight of the bones left out.
-inline float RdfTwoStrongestBones(const RDF_AVERTEX4 &in, RDF_AVERTEX0 &out)
-{
-    const float weight[4] = {in.weight[0], in.weight[1], in.weight[2],
-                             1.0f - in.weight[0] - in.weight[1] - in.weight[2]};
-    int first = 0;
-    for (int i = 1; i < 4; ++i)
-        if (weight[i] > weight[first])
-            first = i;
-    int second = first == 0 ? 1 : 0;
-    for (int i = 0; i < 4; ++i)
-        if (i != first && weight[i] > weight[second])
-            second = i;
-    const float kept = weight[first] + std::max(weight[second], 0.0f);
-    const uint32_t bone_first = (in.bones >> (8 * first)) & 0xFFu;
-    const uint32_t bone_second = weight[second] > 0.0f ? (in.bones >> (8 * second)) & 0xFFu : bone_first;
-    out.pos = in.pos;
-    out.weight = kept > 0.0f ? weight[first] / kept : 1.0f;
-    out.boneid = bone_first | (bone_second << 8);
-    out.norm = in.norm;
-    out.color = in.color;
-    out.tu0 = in.tu0;
-    out.tv0 = in.tv0;
-    return std::max(1.0f - kept, 0.0f);
-}
-
 // bsp
 struct RDF_BSPHEAD
 {

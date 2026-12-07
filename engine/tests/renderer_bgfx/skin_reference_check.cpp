@@ -31,7 +31,8 @@ std::shared_ptr<const fx::TexturePixels> pixels(uint8_t r = 180, uint8_t g = 120
 
 void set_face(std::vector<uint8_t> &v, uint32_t i, bool face)
 {
-    v[i * render::kSkinnedSourceStride + render::kSkinnedBonesOffset + render::kSkinWeightByte] = face ? 255 : 0;
+    const float shares = render::SkinShares(face ? 255 : 0, 0);
+    std::memcpy(&v[i * render::kSkinnedSourceStride + render::kSkinnedSkinOffset], &shares, sizeof(shares));
 }
 
 // `n` forward-facing vertices at the atlas's centre, of the face (head bones) or the torso.

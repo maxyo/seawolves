@@ -390,7 +390,7 @@ struct LayoutInfo
     uint16_t extent[kMaxStreams] = {}; // bytes the attributes span, before padding to the stream stride
     uint8_t stream_count = 0;
     bool rhw = false, has_normal = false, has_color0 = false, has_color1 = false;
-    bool skinned = false; // XYZB2 | LASTBETA_UBYTE4: one blend weight + bone indices (GPU skinning)
+    bool skinned = false; // XYZB5 | LASTBETA_UBYTE4: blend weights + bone indices (GPU skinning)
     uint8_t texcoord_size[8] = {};
     uint8_t texcoord_count = 0;
 };

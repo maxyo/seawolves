@@ -1,9 +1,10 @@
 #pragma once
 
-// CPU skinning kernel for two-bone blended vertices.
+// CPU skinning kernel for blended vertices of up to four bones.
 //
-// For every vertex:
-// for position and normal alike (the legacy code transforms normals with the
+// For every vertex the bones' matrices are blended by their weights (the fourth weight is 1 minus the other three; a
+// vertex whose third and fourth weights are 0 blends the first two only: the operations of a two-bone blend), x is
+// negated, and the blend transforms position and normal alike (the legacy code transforms normals with the
 // translation included; that is preserved).
 //
 // skinScalar() is the reference. skinSimd() runs the same operations, in the
@@ -31,7 +32,8 @@ namespace storm::skinning
 struct Source
 {
     float pos[3];
-    float weight;
+    float weight[3];
+    float skin;
     uint32_t boneid;
     float nrm[3];
     int32_t color;
@@ -46,7 +48,7 @@ struct Target
     float tu, tv;
 };
 
-static_assert(sizeof(Source) == 44 && offsetof(Source, nrm) == 20 && offsetof(Source, color) == 32);
+static_assert(sizeof(Source) == 56 && offsetof(Source, nrm) == 32 && offsetof(Source, color) == 44);
 static_assert(sizeof(Target) == 36 && offsetof(Target, nrm) == 12 && offsetof(Target, color) == 24);
 
 // `bones` points at the first 4x4 float matrix; consecutive matrices are
@@ -65,6 +67,13 @@ inline const float *boneMatrix(const void *bones, size_t boneStride, uint32_t in
 #pragma fp_contract(off)
 #endif
 
+// The fourth bone's weight: what the other three leave (exactly 0 for a two-bone vertex, whose second weight is 1
+// minus the first).
+inline float fourthWeight(const float (&weight)[3])
+{
+    return ((1.0f - weight[0]) - weight[1]) - weight[2];
+}
+
 inline void skinScalar(const Source *src, Target *dst, const void *bones, size_t boneStride, size_t count)
 {
     for (size_t v = 0; v < count; ++v)
@@ -72,15 +81,26 @@ inline void skinScalar(const Source *src, Target *dst, const void *bones, size_t
         const Source &in = src[v];
         const float *m1 = boneMatrix(bones, boneStride, in.boneid & 0xff);
         const float *m2 = boneMatrix(bones, boneStride, (in.boneid >> 8) & 0xff);
-        const float w = in.weight;
-        const float wNeg = 1.0f - w;
+        const float w0 = in.weight[0], w1 = in.weight[1], w2 = in.weight[2];
+        const float w3 = fourthWeight(in.weight);
 
         float m[16];
         for (int i = 0; i < 16; ++i)
         {
-            const float a = m1[i] * w;
-            const float b = m2[i] * wNeg;
+            const float a = m1[i] * w0;
+            const float b = m2[i] * w1;
             m[i] = a + b;
+        }
+        if (w2 != 0.0f || w3 != 0.0f)
+        {
+            const float *m3 = boneMatrix(bones, boneStride, (in.boneid >> 16) & 0xff);
+            const float *m4 = boneMatrix(bones, boneStride, in.boneid >> 24);
+            for (int i = 0; i < 16; ++i)
+            {
+                const float c = m3[i] * w2;
+                const float d = m4[i] * w3;
+                m[i] = m[i] + (c + d);
+            }
         }
         m[0] = -m[0];
         m[4] = -m[4];
@@ -182,14 +202,29 @@ inline void skinSimd(const Source *src, Target *dst, const void *bones, size_t b
         const Source &in = src[v];
         const float *m1 = boneMatrix(bones, boneStride, in.boneid & 0xff);
         const float *m2 = boneMatrix(bones, boneStride, (in.boneid >> 8) & 0xff);
-        const F4 w = splat(in.weight);
-        const F4 wNeg = splat(1.0f - in.weight);
+        const F4 w0 = splat(in.weight[0]);
+        const F4 w1 = splat(in.weight[1]);
+        const float w2 = in.weight[2], w3 = fourthWeight(in.weight);
 
         // Each register holds one matrix column: lanes 0..2 feed x, y, z.
-        const F4 c0 = negateFirst(add(mul(load(m1), w), mul(load(m2), wNeg)));
-        const F4 c1 = negateFirst(add(mul(load(m1 + 4), w), mul(load(m2 + 4), wNeg)));
-        const F4 c2 = negateFirst(add(mul(load(m1 + 8), w), mul(load(m2 + 8), wNeg)));
-        const F4 c3 = negateFirst(add(mul(load(m1 + 12), w), mul(load(m2 + 12), wNeg)));
+        F4 c0 = add(mul(load(m1), w0), mul(load(m2), w1));
+        F4 c1 = add(mul(load(m1 + 4), w0), mul(load(m2 + 4), w1));
+        F4 c2 = add(mul(load(m1 + 8), w0), mul(load(m2 + 8), w1));
+        F4 c3 = add(mul(load(m1 + 12), w0), mul(load(m2 + 12), w1));
+        if (w2 != 0.0f || w3 != 0.0f)
+        {
+            const float *m3 = boneMatrix(bones, boneStride, (in.boneid >> 16) & 0xff);
+            const float *m4 = boneMatrix(bones, boneStride, in.boneid >> 24);
+            const F4 v2 = splat(w2), v3 = splat(w3);
+            c0 = add(c0, add(mul(load(m3), v2), mul(load(m4), v3)));
+            c1 = add(c1, add(mul(load(m3 + 4), v2), mul(load(m4 + 4), v3)));
+            c2 = add(c2, add(mul(load(m3 + 8), v2), mul(load(m4 + 8), v3)));
+            c3 = add(c3, add(mul(load(m3 + 12), v2), mul(load(m4 + 12), v3)));
+        }
+        c0 = negateFirst(c0);
+        c1 = negateFirst(c1);
+        c2 = negateFirst(c2);
+        c3 = negateFirst(c3);
 
         const F4 pos =
             add(add(mul(c0, splat(in.pos[0])), mul(c1, splat(in.pos[1]))), add(mul(c2, splat(in.pos[2])), c3));

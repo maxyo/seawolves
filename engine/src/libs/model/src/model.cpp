@@ -63,6 +63,7 @@ storm::render::VertexBufferId MODELR::VBTransform(void *context, const void *vb,
     if(gpuSkinning) {
         static_assert(sizeof(GEOS::AVERTEX0)==storm::model::kSkinnedSourceStride);
         static_assert(offsetof(GEOS::AVERTEX0,weight)==storm::model::kSkinnedWeightOffset);
+        static_assert(offsetof(GEOS::AVERTEX0,skin)==storm::model::kSkinnedSkinOffset);
         static_assert(offsetof(GEOS::AVERTEX0,boneid)==storm::model::kSkinnedBonesOffset);
         static_assert(offsetof(GEOS::AVERTEX0,nrm)==storm::render::kSkinnedNormalOffset);
         static_assert(offsetof(GEOS::AVERTEX0,tu0)==storm::render::kSkinnedUvOffset);
@@ -80,6 +81,7 @@ storm::render::VertexBufferId MODELR::VBTransform(void *context, const void *vb,
     // NEON on arm64 (SSE2 on x86-64, scalar elsewhere); see skinning.hpp.
     static_assert(sizeof(GEOS::AVERTEX0) == sizeof(storm::skinning::Source) &&
                   offsetof(GEOS::AVERTEX0, weight) == offsetof(storm::skinning::Source, weight) &&
+                  offsetof(GEOS::AVERTEX0, skin) == offsetof(storm::skinning::Source, skin) &&
                   offsetof(GEOS::AVERTEX0, boneid) == offsetof(storm::skinning::Source, boneid) &&
                   offsetof(GEOS::AVERTEX0, nrm) == offsetof(storm::skinning::Source, nrm) &&
                   offsetof(GEOS::AVERTEX0, color) == offsetof(storm::skinning::Source, color) &&
@@ -116,7 +118,7 @@ void MODELR::UpdatePoseBounds()
             poseStatic_ = poseStatic_ || gavb.buff == nullptr;
             const auto *v = static_cast<const GEOS::AVERTEX0 *>(gavb.buff);
             for (int32_t i = 0; i < gavb.nvertices; ++i)
-                boxes.Add(glm::vec3(v[i].pos.x, v[i].pos.y, v[i].pos.z), static_cast<uint32_t>(v[i].boneid));
+                boxes.Add(glm::vec3(v[i].pos.x, v[i].pos.y, v[i].pos.z), v[i].boneid, v[i].weight);
         }
         boneBoxes_ = std::move(boxes);
         fileCenter_ = glm::vec3(gi.boxcenter.x, gi.boxcenter.y, gi.boxcenter.z);
@@ -528,16 +530,17 @@ float MODELR::Trace(const glm::vec3 &src, const glm::vec3 &dst)
             // transform vertices and trace
             for (int32_t v = 0; v < gavb.nvertices; v++)
             {
-                cold[v] = *(glm::vec3 *)(&gsrc->pos);
-                glm::mat4 &m1 = bones[gsrc->boneid & 0xff];
-                glm::mat4 &m2 = bones[(gsrc->boneid >> 8) & 0xff];
-
-                glm::vec3 pos(*(glm::vec3 *)(&gsrc->pos));
-                glm::vec3 v1 = storm::math::transformPoint(m1, pos);
-                glm::vec3 v2 = storm::math::transformPoint(m2, pos);
-                cold[v].x = -(gsrc->weight * v1.x + (1.0f - gsrc->weight) * v2.x);
-                cold[v].y = gsrc->weight * v1.y + (1.0f - gsrc->weight) * v2.y;
-                cold[v].z = gsrc->weight * v1.z + (1.0f - gsrc->weight) * v2.z;
+                const glm::vec3 pos(*(glm::vec3 *)(&gsrc->pos));
+                const float w[4] = {
+                    gsrc->weight[0], gsrc->weight[1], gsrc->weight[2],
+                    storm::skinning::fourthWeight(gsrc->weight)};
+                const auto moved = [&](int b) {
+                    return w[b] * storm::math::transformPoint(bones[(gsrc->boneid >> (8 * b)) & 0xff], pos);
+                };
+                glm::vec3 blended = moved(0) + moved(1);
+                if (w[2] != 0.0f || w[3] != 0.0f)
+                    blended += moved(2) + moved(3);
+                cold[v] = {-blended.x, blended.y, blended.z};
                 gsrc++;
             }
 

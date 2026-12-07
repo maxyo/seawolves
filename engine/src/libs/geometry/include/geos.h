@@ -75,11 +75,14 @@ class GEOS
         float tu3, tv3;
     };
 
-    // animated vertex
+    // Animated vertex: up to four bones, one byte each in boneid (lowest first); weight holds the first three bones'
+    // weights, the fourth bone has the rest (1 - their sum). A vertex of fewer bones has 0 for the others. skin is 0
+    // here: the GPU skinning copy keeps its skin and torso shares there (storm/render/skinned_vertex.hpp).
     struct AVERTEX0
     {
         VERTEX pos;
-        float weight;
+        float weight[3];
+        float skin;
         uint32_t boneid;
         VERTEX nrm;
         int32_t color;

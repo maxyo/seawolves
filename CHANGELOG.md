@@ -8,8 +8,8 @@
   загрузка.
 - Caribbean Legend: корабли новой сборки снова в своих текстурах, а не в заглушках.
 - Caribbean Legend: города новой сборки больше не чёрные. Модели героя и других персонажей нового формата (кости с
-  четырьмя влияниями на вершину) читаются правильно; прежде их вершины растягивались на весь экран. Это же
-  исправляет часть костюмов героя и в прежней сборке игры.
+  четырьмя влияниями на вершину) читаются правильно и гнутся в суставах всеми четырьмя костями; прежде их вершины
+  растягивались на весь экран. Это же исправляет часть костюмов героя и в прежней сборке игры.
 - Caribbean Legend: в новой сборке у фонарей ночью снова вьются мотыльки, а персонажи садятся на скамьи и встают с
   них, не сбиваясь с места.
 
@@ -18,8 +18,8 @@
 - Caribbean Legend: the game's new Steam build (2.0-beta) starts: menu, new game, a town, the sea, saving and loading.
 - Caribbean Legend: the new build's ships wear their own textures again instead of stand-ins.
 - Caribbean Legend: towns of the new build are no longer black. Models of the hero and other characters in the new
-  format (up to four bones a vertex) are read correctly; their vertices were stretched across the screen before. This
-  also fixes some of the hero's outfits in the previous build.
+  format (up to four bones a vertex) are read correctly and bend at the joints with all four bones; their vertices
+  were stretched across the screen before. This also fixes some of the hero's outfits in the previous build.
 - Caribbean Legend: in the new build moths circle the lamps at night again, and characters sit down on benches and
   stand up without being pushed off their seats.
 
