@@ -8,6 +8,7 @@
 #include <numbers>
 #include <optional>
 #include <tuple>
+#include <utility>
 
 namespace storm::sea::ocean
 {
@@ -365,9 +366,11 @@ glm::vec2 SurfTrainPhases(glm::dvec2 point)
 }
 
 Shore::Shore(const scene_data::SurfMap *surf, const SceneLand *land, const std::vector<glm::vec3> *floor,
-             float full_depth, std::optional<scene_data::FftIslandWaves> island)
+             float full_depth, std::optional<scene_data::FftIslandWaves> island, const std::vector<glm::vec3> *ground)
     : full_depth_(full_depth)
 {
+    if (ground && ground->size() >= 3)
+        RasterGround(*ground);
     constexpr int n = kGrid;
     std::vector<Segment> segments;
     if (surf)
@@ -482,25 +485,29 @@ Shore::Shore(const scene_data::SurfMap *surf, const SceneLand *land, const std::
         RasterFloor(*floor, with_land ? 3 : 2);
 }
 
-// The sea floor seen from above: a square over the triangles' extent (widened by 256/255), each texel the height of
-// the highest triangle over its centre and a coverage of 1 there (0 where none is).
-void Shore::RasterFloor(const std::vector<glm::vec3> &floor, int block)
+namespace
 {
-    constexpr int n = kGrid;
+// The extent of `triangles` in x, z.
+std::pair<glm::vec2, glm::vec2> Extent(const std::vector<glm::vec3> &triangles)
+{
     glm::vec2 lo(std::numeric_limits<float>::max()), hi(std::numeric_limits<float>::lowest());
-    for (const glm::vec3 &p : floor)
+    for (const glm::vec3 &p : triangles)
     {
         lo = glm::min(lo, glm::vec2(p.x, p.z));
         hi = glm::max(hi, glm::vec2(p.x, p.z));
     }
-    const float side = std::max({hi.x - lo.x, hi.y - lo.y, 1.0f}) * (256.0f / 255.0f);
-    floor_texel_ = side / n;
-    floor_origin_ = glm::dvec2(0.5f * (lo + hi)) - glm::dvec2(0.5 * side);
-    float *texels = &texels_[static_cast<size_t>(block) * n * n * 4];
-    for (size_t t = 0; t + 2 < floor.size(); t += 3)
+    return {lo, hi};
+}
+
+// Each texel centre of an n x n grid at `origin` with `texel` metres a side that a triangle of `triangles` covers, with
+// the triangle's height there: take(x, y, height).
+template <typename Take>
+void RasterTriangles(const std::vector<glm::vec3> &triangles, glm::dvec2 origin, float texel, int n, Take take)
+{
+    for (size_t t = 0; t + 2 < triangles.size(); t += 3)
     {
         const auto at = [&](size_t i) {
-            return glm::vec2((glm::dvec2(floor[t + i].x, floor[t + i].z) - floor_origin_) / double(floor_texel_));
+            return glm::vec2((glm::dvec2(triangles[t + i].x, triangles[t + i].z) - origin) / double(texel));
         };
         const glm::vec2 a = at(0), b = at(1), c = at(2);
         const float area = (c.y - a.y) * (b.x - a.x) - (b.y - a.y) * (c.x - a.x);
@@ -517,15 +524,44 @@ void Shore::RasterFloor(const std::vector<glm::vec3> &floor, int block)
                 const float wc = 1.0f - wa - wb;
                 if (std::min({wa, wb, wc}) < -1e-5f)
                     continue;
-                const float height = wa * floor[t].y + wb * floor[t + 1].y + wc * floor[t + 2].y;
-                float *texel = &texels[(static_cast<size_t>(y) * n + x) * 4];
-                if (texel[1] == 0.0f || height > texel[0])
-                {
-                    texel[0] = height;
-                    texel[1] = 1.0f;
-                }
+                take(x, y, wa * triangles[t].y + wb * triangles[t + 1].y + wc * triangles[t + 2].y);
             }
     }
+}
+} // namespace
+
+// The sea floor seen from above: a square over the triangles' extent (widened by 256/255), each texel the height of
+// the highest triangle over its centre and a coverage of 1 there (0 where none is).
+void Shore::RasterFloor(const std::vector<glm::vec3> &floor, int block)
+{
+    constexpr int n = kGrid;
+    const auto [lo, hi] = Extent(floor);
+    const float side = std::max({hi.x - lo.x, hi.y - lo.y, 1.0f}) * (256.0f / 255.0f);
+    floor_texel_ = side / n;
+    floor_origin_ = glm::dvec2(0.5f * (lo + hi)) - glm::dvec2(0.5 * side);
+    float *texels = &texels_[static_cast<size_t>(block) * n * n * 4];
+    RasterTriangles(floor, floor_origin_, floor_texel_, n, [&](int x, int y, float height) {
+        float *texel = &texels[(static_cast<size_t>(y) * n + x) * 4];
+        if (texel[1] == 0.0f || height > texel[0])
+        {
+            texel[0] = height;
+            texel[1] = 1.0f;
+        }
+    });
+}
+
+void Shore::RasterGround(const std::vector<glm::vec3> &ground)
+{
+    constexpr int n = kGrid;
+    const auto [lo, hi] = Extent(ground);
+    const float extent = std::max(hi.x - lo.x, hi.y - lo.y);
+    ground_.side = std::max(extent + 2.0f, extent * 1.025f);
+    ground_.origin = glm::dvec2(0.5f * (lo + hi)) - glm::dvec2(0.5 * ground_.side);
+    ground_.heights.assign(static_cast<size_t>(n) * n, GroundGrid::kNoGround);
+    RasterTriangles(ground, ground_.origin, ground_.side / n, n, [&](int x, int y, float height) {
+        float &texel = ground_.heights[static_cast<size_t>(y) * n + x];
+        texel = std::max(texel, height);
+    });
 }
 
 // Texel (tx, tz) of a block (0 bands, 1 calm strips, 2 land) bilinear between the four nearest, edges clamped: as

@@ -34,8 +34,9 @@ class Shore
     // texel is inside of; the calm strips behind strokes that suppress waves), `land` as its distance to land for the
     // macro cascade's calm near the island, `floor` (triangles, three corners each) as the height of the highest
     // surface over each texel seen from above. Any may be absent.
+    // `ground` (triangles, three corners each) as the ground the swash runs up (Ground); may be absent too.
     Shore(const scene_data::SurfMap *surf, const SceneLand *land, const std::vector<glm::vec3> *floor, float full_depth,
-          std::optional<scene_data::FftIslandWaves> island);
+          std::optional<scene_data::FftIslandWaves> island, const std::vector<glm::vec3> *ground = nullptr);
 
     bool HasSurf() const
     {
@@ -48,6 +49,25 @@ class Shore
     bool HasFloor() const
     {
         return floor_texel_ > 0.0f;
+    }
+
+    // The shore's ground seen from above, as Caribbean Legend's swash takes it: kGrid x kGrid heights (rows along z)
+    // over a square centred on the triangles' extent, its side the extent plus 2 m or 2.5 %, whichever is more, each
+    // texel the height of the highest triangle over its centre or kNoGround where none is.
+    struct GroundGrid
+    {
+        static constexpr float kNoGround = -65504.0f; // the lowest half float
+        glm::dvec2 origin{0.0};                       // the square's smallest corner (world x, z)
+        float side = 0.0f;                            // metres
+        std::vector<float> heights;                   // kGrid x kGrid
+    };
+    bool HasGround() const
+    {
+        return ground_.side > 0.0f;
+    }
+    const GroundGrid &Ground() const
+    {
+        return ground_;
     }
 
     // The macro cascade's share near the island: near_strength within the inner distance, 1 beyond the outer.
@@ -81,6 +101,7 @@ class Shore
     glm::vec4 Texel(int block, float tx, float tz) const;
     glm::vec4 Grid(int block, glm::vec2 offset, float size) const;
     void RasterFloor(const std::vector<glm::vec3> &floor, int block);
+    void RasterGround(const std::vector<glm::vec3> &ground);
 
     std::vector<float> texels_;
     // surf: centre and side (metres; 0 none) of the bands' grid, the profile, whether a stroke suppresses waves
@@ -97,6 +118,7 @@ class Shore
     // floor: the grid's corner and texel side (metres; 0 none)
     glm::dvec2 floor_origin_{0.0};
     float floor_texel_ = 0.0f;
+    GroundGrid ground_;
 };
 
 // The phases of the breakers' two variation trains at `point` (wrapped): the trains are fixed to the world, the shader

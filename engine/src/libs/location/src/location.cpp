@@ -268,43 +268,49 @@ float Location::RoofedShare()
 
 // The triangles of the objects the place's material files mark as its sea floor ("seabed": true), for the colour of
 // the water over them (sea_scene_shore.h), as the game's engine maps its floor. Not its seabed models as a whole (named
-// <name>_sb): the game's own water over them stays deep.
-void Location::ReportSeaFloor()
+// <name>_sb): the game's own water over them stays deep. And of those they mark as wetted by the sea
+// ("shore_wetness": true), the ground its swash runs up, as that engine takes its shore's ground.
+void Location::ReportShoreObjects()
 {
-    std::vector<glm::vec3> triangles, local;
-    std::vector<uint32_t> indices;
-    for (int32_t i = 0; i < model.Models(); ++i)
-    {
-        MODEL *m = model[i];
-        const char *name = model.GetModelName(i);
-        if (!m || !name)
-            continue;
-        for (int32_t n = 0;; ++n)
+    const auto marked = [this](GEOS::MarkedObjects which, const char *use) {
+        std::vector<glm::vec3> triangles, local;
+        std::vector<uint32_t> indices;
+        for (int32_t i = 0; i < model.Models(); ++i)
         {
-            NODE *node = m->GetNode(n);
-            if (!node)
-                break;
-            if (!node->geo)
+            MODEL *m = model[i];
+            const char *name = model.GetModelName(i);
+            if (!m || !name)
                 continue;
-            local.clear();
-            indices.clear();
-            if (!node->geo->AppendSeabedTriangles(local, indices))
+            for (int32_t n = 0;; ++n)
             {
-                spdlog::error("location: the buffers of model {} cannot be read: the water over its sea floor keeps the "
-                              "deep colour", name);
-                continue;
+                NODE *node = m->GetNode(n);
+                if (!node)
+                    break;
+                if (!node->geo)
+                    continue;
+                local.clear();
+                indices.clear();
+                if (!node->geo->AppendMarkedTriangles(which, local, indices))
+                {
+                    spdlog::error("location: the buffers of model {} cannot be read: {}", name, use);
+                    continue;
+                }
+                for (const uint32_t index : indices)
+                    triangles.push_back(storm::math::transformPoint(node->glob_mtx, local[index]));
             }
-            for (const uint32_t index : indices)
-                triangles.push_back(storm::math::transformPoint(node->glob_mtx, local[index]));
         }
-    }
-    storm::sea::SetSceneSeaFloor(std::move(triangles));
+        return triangles;
+    };
+    storm::sea::SetSceneSeaFloor(
+        marked(GEOS::MarkedObjects::Seabed, "the water over its sea floor keeps the deep colour"));
+    storm::sea::SetSceneShoreGround(
+        marked(GEOS::MarkedObjects::ShoreWetness, "the swash does not run up its ground"));
 }
 
 void Location::ReportGeometry()
 {
     geometryReported_ = true;
-    ReportSeaFloor();
+    ReportShoreObjects();
     const char *id = AttributesPointer ? static_cast<const char *>(AttributesPointer->GetAttribute("id")) : nullptr;
     const char *weather = AttributesPointer ? static_cast<const char *>(AttributesPointer->GetAttribute("lockWeather")) : nullptr;
     // What casts the lamps' shadows and occludes the ambient light: the still models one can collide with (walls,

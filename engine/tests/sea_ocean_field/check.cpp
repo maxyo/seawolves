@@ -3,6 +3,7 @@
 #include "ocean_driver.hpp"
 #include "ocean_field.hpp"
 #include "ocean_foam.hpp"
+#include "ocean_shore.hpp"
 #include "sea_patterns.hpp"
 #include "test_sea.hpp"
 
@@ -669,4 +670,29 @@ TEST_CASE("under a land place's cap the chop loses its long waves and the ripple
     SeaInput wind = open;
     wind.fft.script_wave_heights = false;
     CHECK(HeightVariance({free.spectra[1]}) == Approx(HeightVariance({BuildSea(wind, layout).spectra[1]})));
+}
+
+TEST_CASE("the shore's ground holds the highest triangle over each texel, none where no triangle is")
+{
+    // A 3 m roof over the middle quarter of a ramp 0..1 m along x over [0, 40] x [0, 40], the roof listed first.
+    const std::vector<glm::vec3> ground = {
+        {15.0f, 3.0f, 15.0f}, {25.0f, 3.0f, 15.0f}, {25.0f, 3.0f, 25.0f}, {15.0f, 3.0f, 15.0f},
+        {25.0f, 3.0f, 25.0f}, {15.0f, 3.0f, 25.0f}, {0.0f, 0.0f, 0.0f},   {40.0f, 1.0f, 0.0f},
+        {40.0f, 1.0f, 40.0f}, {0.0f, 0.0f, 0.0f},   {40.0f, 1.0f, 40.0f}, {0.0f, 0.0f, 40.0f},
+    };
+    const Shore shore(nullptr, nullptr, nullptr, 0.0f, std::nullopt, &ground);
+    REQUIRE(shore.HasGround());
+    const auto &grid = shore.Ground();
+    constexpr int n = Shore::kGrid;
+    CHECK(grid.side == Approx(42.0f)); // the extent plus 2 m (more than 2.5 % of 40 m)
+    CHECK(grid.origin.x == Approx(-1.0));
+    const auto at = [&](double x, double z) {
+        const int tx = int((x - grid.origin.x) / grid.side * n), tz = int((z - grid.origin.y) / grid.side * n);
+        return grid.heights[size_t(tz) * n + size_t(tx)];
+    };
+    CHECK(at(-0.95, 5.0) == Shore::GroundGrid::kNoGround); // outside the triangles
+    CHECK(at(10.0, 5.0) == Approx(0.25f).margin(0.01f));
+    CHECK(at(20.0, 20.0) == Approx(3.0f)); // the roof over the ramp
+    const Shore without(nullptr, nullptr, nullptr, 0.0f, std::nullopt);
+    CHECK_FALSE(without.HasGround());
 }

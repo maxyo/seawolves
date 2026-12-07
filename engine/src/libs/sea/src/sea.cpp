@@ -469,15 +469,18 @@ void SEA::UpdateShore()
     const bool surf = calms && scene.surf, land = calms && scene.land && settings_.island_waves;
     // The sea floor colours the water (its shallow colour).
     const bool floor = scene.floor != nullptr;
-    if (surf || land || floor)
+    // The swash runs up the shore's ground.
+    const bool ground = settings_.shore_swash && scene.ground;
+    if (surf || land || floor || ground)
     {
         const auto start = std::chrono::steady_clock::now();
         shore_ = std::make_shared<const storm::sea::ocean::Shore>(
             surf ? scene.surf.get() : nullptr, land ? scene.land.get() : nullptr, floor ? scene.floor.get() : nullptr,
-            settings_.shore_full_depth, settings_.island_waves);
-        spdlog::info("sea: shore built in {:.1f} ms (surf {}, land {}, floor {})",
+            settings_.shore_full_depth, settings_.island_waves, ground ? scene.ground.get() : nullptr);
+        spdlog::info("sea: shore built in {:.1f} ms (surf {}, land {}, floor {}, ground {})",
                      std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count(),
-                     shore_->HasSurf(), shore_->HasLand(), shore_->HasFloor());
+                     shore_->HasSurf(), shore_->HasLand(), shore_->HasFloor(),
+                     shore_->HasGround() ? fmt::format("{:.0f} m", shore_->Ground().side) : std::string("none"));
         if (settings_.shore_foam && shore_->HasSurf())
         {
             shoreFoam_ = *settings_.shore_foam;

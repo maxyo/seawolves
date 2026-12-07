@@ -215,6 +215,24 @@ constexpr WetnessKey<FftCharactersWetness> kCharactersWetnessKeys[] = {
     {"characters_wetness_edge", &FftCharactersWetness::edge},
 };
 
+constexpr WetnessKey<FftShoreSwash> kShoreSwashKeys[] = {
+    {"fft_swash_opacity", &FftShoreSwash::opacity},
+    {"fft_swash_lifetime", &FftShoreSwash::lifetime},
+    {"swash_draw_distance", &FftShoreSwash::draw_distance},
+    {"parcel_size", &FftShoreSwash::parcel_size},
+    {"parcel_push", &FftShoreSwash::parcel_push},
+    {"parcel_return", &FftShoreSwash::parcel_return},
+    {"parcel_lifetime", &FftShoreSwash::parcel_lifetime},
+    {"parcel_density", &FftShoreSwash::parcel_density},
+    {"parcel_opacity", &FftShoreSwash::parcel_opacity},
+    {"parcel_normal_smoothing", &FftShoreSwash::parcel_normal_smoothing},
+    {"parcel_roughness", &FftShoreSwash::parcel_roughness},
+    {"water_foam_amount", &FftShoreSwash::water_foam_amount},
+    {"water_foam_scale", &FftShoreSwash::water_foam_scale},
+    {"water_foam_normal", &FftShoreSwash::water_foam_normal},
+    {"contact_width", &FftShoreSwash::contact_width},
+};
+
 struct IslandKey
 {
     const char *name;
@@ -433,7 +451,8 @@ FftSeaSettings ParseFftSeaSettings(std::string_view json, Report &report)
     bool shore_wet_on = false, characters_wet_on = false;
     FftShoreWetness shore_wet;
     FftCharactersWetness characters_wet;
-    size_t shore_wet_keys = 0, characters_wet_keys = 0;
+    size_t shore_wet_keys = 0, characters_wet_keys = 0, swash_keys = 0;
+    FftShoreSwash swash;
     bool ship_waves_on = false, ship_foam_on = false;
     // the ship foam as patches (the object fft_ship_foam, in place of the crest foam's top-level keys)
     bool ship_patches = false, ship_patches_on = false;
@@ -469,6 +488,11 @@ FftSeaSettings ParseFftSeaSettings(std::string_view json, Report &report)
             return reader.Bool(value, path, shore_wet_on), true;
         if (key == "characters_wetness_enabled")
             return reader.Bool(value, path, characters_wet_on), true;
+        if (key == "fft_swash_ground_enabled")
+            return ++swash_keys, reader.Bool(value, path, swash.ground), true;
+        for (const auto &k : kShoreSwashKeys)
+            if (key == k.name)
+                return swash_keys += reader.Float(value, path, swash.*k.field), true;
         for (const auto &k : kShoreWetnessKeys)
             if (key == k.name)
                 return shore_wet_keys += reader.Float(value, path, shore_wet.*k.field), true;
@@ -641,6 +665,16 @@ FftSeaSettings ParseFftSeaSettings(std::string_view json, Report &report)
             reader.Error(
                 "$", "fft_shore_wetness_enabled without all of its keys, or a speed, drying time or edge not above 0");
     }
+    // The swash runs over the shore's wetness (the same water and ground), its foam lives and its pattern repeats
+    // over spans above 0.
+    if (swash_keys == std::size(kShoreSwashKeys) + 1 && out.shore_wetness && swash.lifetime > 0.0f &&
+        swash.draw_distance > 0.0f && swash.water_foam_scale > 0.0f && swash.parcel_size > 0.0f &&
+        swash.parcel_lifetime > 0.0f)
+        out.shore_swash = swash;
+    else if (swash_keys > 0)
+        reader.Error("$", "the swash's keys (fft_swash_*, swash_draw_distance, parcel_*, water_foam_*, contact_width) "
+                          "not all present, without the shore's wetness, or a lifetime, draw distance, foam scale, "
+                          "parcel size or parcel lifetime not above 0");
     if (characters_wet_on)
     {
         if (characters_wet_keys == std::size(kCharactersWetnessKeys) && characters_wet.speed > 0.0f &&

@@ -73,6 +73,15 @@ void SetSceneSeaFloor(std::vector<glm::vec3> triangles)
     ++shore.revision;
 }
 
+void SetSceneShoreGround(std::vector<glm::vec3> triangles)
+{
+    SceneShore &shore = Shore();
+    if (triangles.empty() && !shore.ground)
+        return;
+    shore.ground = triangles.empty() ? nullptr : std::make_shared<const std::vector<glm::vec3>>(std::move(triangles));
+    ++shore.revision;
+}
+
 void SetSceneLocation()
 {
     Shore().location = true;
@@ -82,11 +91,12 @@ void ClearSceneShore()
 {
     SceneShore &shore = Shore();
     shore.location = false;
-    if (!shore.surf && !shore.land && !shore.floor)
+    if (!shore.surf && !shore.land && !shore.floor && !shore.ground)
         return;
     shore.surf.reset();
     shore.land.reset();
     shore.floor.reset();
+    shore.ground.reset();
     ++shore.revision;
 }
 } // namespace storm::sea

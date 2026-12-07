@@ -502,6 +502,26 @@ TEST_CASE("fft sea settings")
     Report wet_partial;
     ParseFftSeaSettings("{" + simulation + ", " + appearance + R"(, "fft_shore_wetness_enabled": true})", wet_partial);
     CHECK_FALSE(wet_partial.ok());
+    // The swash: all of its keys with the shore's wetness, or an error (one missing, or without the wetness).
+    const std::string swash = R"("fft_swash_ground_enabled": true, "fft_swash_opacity": 1, "fft_swash_lifetime": 2.4,
+        "swash_draw_distance": 70, "parcel_size": 1.8, "parcel_push": 2, "parcel_return": 2, "parcel_lifetime": 0.51,
+        "parcel_density": 0.76, "parcel_opacity": 0.97, "parcel_normal_smoothing": 0.94, "parcel_roughness": 0.52,
+        "water_foam_amount": 0.85, "water_foam_scale": 0.49, "water_foam_normal": 0.39, "contact_width": 1.34)";
+    Report swash_report;
+    const FftSeaSettings swashed =
+        ParseFftSeaSettings("{" + simulation + ", " + appearance + ", " + wetness + ", " + swash + "}", swash_report);
+    CHECK(swash_report.ok());
+    REQUIRE(swashed.shore_swash);
+    CHECK((swashed.shore_swash->ground && swashed.shore_swash->draw_distance == 70.0f &&
+           swashed.shore_swash->parcel_density == 0.76f && swashed.shore_swash->contact_width == 1.34f));
+    CHECK_FALSE(wet.shore_swash);
+    Report swash_partial;
+    ParseFftSeaSettings("{" + simulation + ", " + appearance + ", " + wetness + R"(, "contact_width": 1.34})",
+                        swash_partial);
+    CHECK_FALSE(swash_partial.ok());
+    Report swash_dry;
+    ParseFftSeaSettings("{" + simulation + ", " + appearance + ", " + swash + "}", swash_dry);
+    CHECK_FALSE(swash_dry.ok());
     // The ships' wake: fft_ship_wake's arms and keys, the top-level ship foam keys and every period's ship foam, with
     // its waves or its foam enabled; the foam disabled zeroes its strength.
     const std::string shape = R"({"height": 0.5, "width": 2, "length": 11, "angle": 44, "decay": 2, "hullFollow": 0,

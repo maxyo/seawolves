@@ -668,6 +668,19 @@ struct FftCharactersWetness
 {
     float speed = 0.0f, drying = 0.0f, darkening = 0.0f, roughness = 0.0f, edge = 0.0f;
 };
+// The water running up a beach and back (swash), simulated over the ground of the shore-wetted objects within
+// `draw_distance` metres of the camera: its foam sheet on the water (water_foam_*: amount, pattern scale in metres,
+// relief) with a rim `contact_width` at the waterline, `opacity` and `lifetime` seconds of its foam; on the ground
+// (with `ground`) foam parcels launched where the water rises over it (parcel_*: size in cells, push up and return,
+// lifetime share of a wave period, density, opacity, normal smoothing, roughness).
+struct FftShoreSwash
+{
+    bool ground = false;
+    float opacity = 0.0f, lifetime = 0.0f, draw_distance = 0.0f;
+    float parcel_size = 0.0f, parcel_push = 0.0f, parcel_return = 0.0f, parcel_lifetime = 0.0f, parcel_density = 0.0f,
+          parcel_opacity = 0.0f, parcel_normal_smoothing = 0.0f, parcel_roughness = 0.0f;
+    float water_foam_amount = 0.0f, water_foam_scale = 0.0f, water_foam_normal = 0.0f, contact_width = 0.0f;
+};
 
 // INI/FFTSettings.json: the keys the sea models; every other key is reported as unknown.
 struct FftSeaSettings
@@ -680,6 +693,7 @@ struct FftSeaSettings
     std::optional<FftCaustics> caustics;          // all of its keys with fft_caustics_enabled true, or none
     std::optional<FftShoreWetness> shore_wetness; // all of its keys with its enabled key true, or none
     std::optional<FftCharactersWetness> characters_wetness; // the same
+    std::optional<FftShoreSwash> shore_swash;               // all of its keys, with shore_wetness, or none
     FftCascadeSettings macro, main, micro;
     float main_warp_strength = 0.0f;              // metres the main cascade's sampling is pushed around
     float main_warp_world_size = 0.0f;            // metres of one cell of that push's noise
