@@ -11,7 +11,7 @@
 namespace storm::effects
 {
 
-bool ShipWake::Create(uint16_t size, uint16_t detail)
+bool ShipWake::Create(uint16_t size, uint16_t detail, std::array<uint16_t, 2> chart)
 {
     shim::Context &context = shim::Context::instance();
     const bgfx::Caps *caps = context.caps();
@@ -22,10 +22,18 @@ bool ShipWake::Create(uint16_t size, uint16_t detail)
                             "their foam wakes");
         return false;
     }
-    // The square on the left, centred in height (its rows the same from the top as from the bottom, so the backends
-    // that count rows from either end place it alike), the detail square right of it, the target's full height.
-    width_ = static_cast<uint16_t>(size + detail);
-    height_ = std::max(size, detail);
+    // The square on the left, the detail square right of it, the swash's chart right of that, each centred in height
+    // (its rows the same from the top as from the bottom, so the backends that count rows from either end place it
+    // alike: the heights differ by whole even rows).
+    width_ = static_cast<uint16_t>(size + detail + chart[0]);
+    height_ = std::max({size, detail, chart[1]});
+    if ((height_ - size) % 2 != 0 || (height_ - detail) % 2 != 0 || (height_ - chart[1]) % 2 != 0)
+    {
+        render::Log().error("effects: the ship wake's target cannot centre squares of {}, {} and a chart of {} rows",
+                            size, detail, chart[1]);
+        unsupported_ = true;
+        return false;
+    }
     surface_ = bgfx::createTexture2D(width_, height_, false, 1, bgfx::TextureFormat::RGBA16F,
                                      BGFX_TEXTURE_RT | BGFX_SAMPLER_UVW_CLAMP);
     target_ = bgfx::createFrameBuffer(1, &surface_, false);
@@ -40,6 +48,8 @@ bool ShipWake::Create(uint16_t size, uint16_t detail)
         u_foam_ = bgfx::createUniform("u_shipFoam", bgfx::UniformType::Vec4, 2);
         s_atlas_ = bgfx::createUniform("s_foamAtlas", bgfx::UniformType::Sampler);
         s_breakup_ = bgfx::createUniform("s_foamBreakup", bgfx::UniformType::Sampler);
+        u_copy_ = bgfx::createUniform("u_swashCopy", bgfx::UniformType::Vec4, 1);
+        s_copy_ = bgfx::createUniform("s_swashCopy", bgfx::UniformType::Sampler);
         foam_layout_.begin()
             .add(bgfx::Attrib::Position, 2, bgfx::AttribType::Float)
             .add(bgfx::Attrib::TexCoord0, 4, bgfx::AttribType::Float)
@@ -49,27 +59,38 @@ bool ShipWake::Create(uint16_t size, uint16_t detail)
     }
     size_ = size;
     detail_size_ = detail;
+    chart_ = chart;
     return bgfx::isValid(target_);
 }
 
-bool ShipWake::Render(shim::Device &device, const render::EffectsShipWake &wake, uint16_t size, uint32_t frame)
+bool ShipWake::Render(shim::Device &device, const render::EffectsShipWake *wake_or_none,
+                      std::array<uint16_t, 2> chart, uint16_t size, uint32_t frame)
 {
     if (frame_ == frame)
         return true;
     if (unsupported_)
         return false;
+    if (!wake_or_none)
+        size = 0;
     // The patches' detail square: four times the texels (their shapes' filaments are centimetres wide), at most 1024,
     // the target's spare rows split evenly above and below the square.
-    const bool detailed = wake.foam && wake.foam->detail_side > 0.0f;
+    const bool detailed = wake_or_none && wake_or_none->foam && wake_or_none->foam->detail_side > 0.0f;
     uint16_t detail = detailed ? static_cast<uint16_t>(std::min(4 * static_cast<int>(size), 1024)) : 0;
     if (detail > size && (detail - size) % 2 != 0)
         --detail;
-    if (size != size_ || detail != detail_size_)
+    if (size != size_ || detail != detail_size_ || chart != chart_ || !bgfx::isValid(target_))
     {
         Release();
-        if (!Create(size, detail))
+        if (!Create(size, detail, chart))
             return false;
     }
+    detail_side_ = 0.0f;
+    if (!wake_or_none)
+    {
+        frame_ = frame;
+        return true;
+    }
+    const render::EffectsShipWake &wake = *wake_or_none;
     const bgfx::ProgramHandle program =
         device.program(shim::shader_id_by_name("vs_ship_wake"), shim::shader_id_by_name("fs_ship_wake"));
     if (!bgfx::isValid(program))
@@ -106,7 +127,6 @@ bool ShipWake::Render(shim::Device &device, const render::EffectsShipWake &wake,
     bgfx::setVertexBuffer(0, triangle_);
     bgfx::setState(BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A);
     bgfx::submit(view, program);
-    detail_side_ = 0.0f;
     if (wake.foam)
     {
         const render::EffectsShipFoam &foam = *wake.foam;
@@ -122,11 +142,13 @@ bool ShipWake::Render(shim::Device &device, const render::EffectsShipWake &wake,
                               std::round(foam.detail_centre.y / cell) * cell};
             detail_side_ = foam.detail_side;
             bgfx::setViewFrameBuffer(detail_view, target_);
-            bgfx::setViewRect(detail_view, size, 0, detail, detail);
+            const uint16_t detail_row = static_cast<uint16_t>((height_ - detail) / 2);
+            bgfx::setViewRect(detail_view, size, detail_row, detail, detail);
             bgfx::setViewClear(detail_view, BGFX_CLEAR_COLOR, 0);
             bgfx::touch(detail_view);
             if (!foam.patches.empty())
-                DrawFoam(device, detail_view, foam, detail_centre_, detail_side_, detail, {size, 0}, wake.centre, true);
+                DrawFoam(device, detail_view, foam, detail_centre_, detail_side_, detail, {size, detail_row},
+                         wake.centre, true);
         }
     }
     device.invalidate_uniforms(); // the state was set here: the sea's draw sends its own again
@@ -206,7 +228,39 @@ glm::vec4 ShipWake::Rect() const
 glm::vec4 ShipWake::DetailRect() const
 {
     const float w = static_cast<float>(width_), h = static_cast<float>(height_);
-    return {detail_size_ / w, detail_size_ / h, size_ / w, 0.0f};
+    return {detail_size_ / w, detail_size_ / h, size_ / w, static_cast<float>((height_ - detail_size_) / 2) / h};
+}
+
+glm::vec4 ShipWake::ChartRect() const
+{
+    const float w = static_cast<float>(width_), h = static_cast<float>(height_);
+    return {chart_[0] / w, chart_[1] / h, static_cast<float>(size_ + detail_size_) / w,
+            static_cast<float>((height_ - chart_[1]) / 2) / h};
+}
+
+bool ShipWake::CopyChart(shim::Device &device, bgfx::TextureHandle chart)
+{
+    if (!bgfx::isValid(target_) || chart_[0] == 0)
+        return false;
+    const bgfx::ProgramHandle program =
+        device.program(shim::shader_id_by_name("vs_shore_wetness"), shim::shader_id_by_name("fs_swash_copy"));
+    if (!bgfx::isValid(program))
+        return false;
+    const uint16_t view = device.side_view("fx sea wakes swash chart", surface_.idx);
+    if (view == UINT16_MAX)
+        return false;
+    device.schedule.read(view, chart.idx);
+    const uint16_t x = static_cast<uint16_t>(size_ + detail_size_), row = static_cast<uint16_t>((height_ - chart_[1]) / 2);
+    bgfx::setViewFrameBuffer(view, target_);
+    bgfx::setViewRect(view, x, row, chart_[0], chart_[1]);
+    const glm::vec4 corner{static_cast<float>(x), static_cast<float>(row), 0.0f, 0.0f};
+    bgfx::setUniform(u_copy_, &corner);
+    bgfx::setTexture(0, s_copy_, chart, BGFX_SAMPLER_POINT | BGFX_SAMPLER_UVW_CLAMP);
+    bgfx::setVertexBuffer(0, triangle_);
+    bgfx::setState(BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A);
+    bgfx::submit(view, program);
+    device.invalidate_uniforms();
+    return true;
 }
 
 void ShipWake::Release()
@@ -218,6 +272,7 @@ void ShipWake::Release()
     target_ = BGFX_INVALID_HANDLE;
     surface_ = BGFX_INVALID_HANDLE;
     size_ = detail_size_ = width_ = height_ = 0;
+    chart_ = {};
     detail_side_ = 0.0f;
     frame_ = UINT32_MAX;
 }
@@ -227,7 +282,7 @@ void ShipWake::Shutdown()
     Release();
     if (bgfx::isValid(triangle_))
         bgfx::destroy(triangle_);
-    for (bgfx::UniformHandle *u : {&u_wake_, &u_foam_, &s_atlas_, &s_breakup_})
+    for (bgfx::UniformHandle *u : {&u_wake_, &u_foam_, &s_atlas_, &s_breakup_, &u_copy_, &s_copy_})
     {
         if (bgfx::isValid(*u))
             bgfx::destroy(*u);

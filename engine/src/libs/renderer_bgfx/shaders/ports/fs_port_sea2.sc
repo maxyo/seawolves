@@ -14,7 +14,8 @@ $input v_texcoord0, v_texcoord1, v_texcoord2, v_texcoord3, v_texcoord4, v_fog, v
 //   (v_foam.w), at the hour's opacity, in the hour's foam colour darkened by the foam's roughness (its material
 //   brightness, 1 - roughness), over the water and what shows through it; with the foam on the long waves' breaking
 //   crests (the coarsest cascade's) drawn alike, but not faded;
-// - the surf's foam of a place's shore (seaSurfFoam).
+// - the surf's foam of a place's shore (seaSurfFoam);
+// - a game's swash (sea_wakes.sh seaSwash): the foam the water carries up the shore's ground and back near the eye.
 #define FF_SCENE_ENCODED 1 // the water look writes the picture's encoding itself
 #include "port_ps.sh"
 #include "fx_common.sh"
@@ -632,11 +633,10 @@ float seaSurfFoam(vec2 at, vec2 atDx, vec2 atDy, vec4 band, vec2 wave, out float
 
 // The surf foam's light: its relief (the height's screen derivatives on the surface) lit against the flat water's,
 // both 0.4 + 0.6 of the light's cosine.
-float seaShoreFoamLight(vec3 n, vec3 position, float height)
+// The normal `n` bent by a relief whose height changes by `gradient` across the pixel (its screen derivatives) times
+// `strength`, over the surface whose position changes by `dx`, `dy` across it (the surface gradient's bump mapping).
+vec3 seaReliefNormal(vec3 n, vec3 dx, vec3 dy, vec2 gradient, float strength)
 {
-    float strength = u_psc[20].w;
-    vec3 dx = dFdx(position), dy = dFdy(position);
-    vec2 gradient = vec2(dFdx(height), dFdy(height));
     vec3 tx = cross(dy, n), ty = cross(n, dx);
     float det = dot(dx, tx);
     vec3 relief = n;
@@ -647,6 +647,12 @@ float seaShoreFoamLight(vec3 n, vec3 position, float height)
         if (m > 1.0e-12)
             relief = normalize(p / m);
     }
+    return relief;
+}
+
+float seaShoreFoamLight(vec3 n, vec3 position, float height)
+{
+    vec3 relief = seaReliefNormal(n, dFdx(position), dFdy(position), vec2(dFdx(height), dFdy(height)), u_psc[20].w);
     vec3 l = u_seaFx[1].xyz;
     return (0.4 + 0.6 * max(dot(relief, l), 0.0)) / (0.4 + 0.6 * max(dot(n, l), 0.0));
 }
@@ -831,6 +837,25 @@ void main()
             color = mix(color, shipColor, crest);
             behind *= 1.0 - crest;
             scene *= 1.0 - crest;
+        }
+        // A game's swash: the foam sheet the water carries up the shore's ground and back, and its rim at the
+        // waterline, over everything else on the water. Its pigment is lit as the patches' is, by the sky above and
+        // the sun on its relief (the sheet's coverage as a height), its normal mostly turned up.
+        vec3 at = vec3(v_texcoord4.z, v_fog.w, v_texcoord4.w);
+        vec3 atDx = dFdx(at), atDy = dFdy(at);
+        float swash = seaSwash(v_texcoord4.zw, v_fog.w + u_psc[9].z, v_fog.x,
+                               max(length(atDx.xz), length(atDy.xz)), v_position.zw, u_psc[24].w);
+        vec2 swashGradient = vec2(dFdx(swash), dFdy(swash)) * 0.045 * u_seaSwash[3].w;
+        if (swash > 0.0)
+        {
+            vec3 relief = seaReliefNormal(normalize(mix(n, vec3(0.0, 1.0, 0.0), 0.82)), atDx, atDy, swashGradient, 1.0);
+            vec3 l = u_seaFx[1].xyz;
+            vec3 sun = u_seaWake[2].rgb * (max(dot(relief, l), 0.0) / max(l.y, 1.0e-3));
+            vec3 swashColor = u_seaSwash[3].rgb * (textureCube(s_cube3, vec3(0.0, 1.0, 0.0)).rgb + 3.1831 * sun);
+            float cover = clamp(swash, 0.0, 1.0);
+            color = mix(color, swashColor, cover);
+            behind *= 1.0 - cover;
+            scene *= 1.0 - cover;
         }
         r0 = vec4(fxEncode(fxCompressHdr(max(color - scene.rgb, vec3_splat(0.0)))), behind);
         water = fxEncode(fxCompressHdr(body * max(u_psc[8].w, 0.0)));

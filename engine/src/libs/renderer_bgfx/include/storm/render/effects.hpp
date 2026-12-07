@@ -349,6 +349,11 @@ struct EffectsSwash
     float opacity = 0.0f;  // fft_swash_opacity
     float lifetime = 0.0f; // fft_swash_lifetime (seconds): the foam's decay
     float reach = 0.0f;    // swash_draw_distance (metres from the camera)
+    // The foam sheet on the water: water_foam_amount, water_foam_scale (metres of its pattern), water_foam_normal (its
+    // relief's strength), contact_width (the rim at the waterline); its pigment (the hour's shore foam colour times
+    // its brightness, lit by the sky and the sun).
+    float foam_amount = 0.0f, foam_scale = 1.0f, foam_normal = 0.0f, contact_width = 0.0f;
+    glm::vec3 pigment{};
     std::shared_ptr<const std::vector<float>> ground;
     int grid = 0;
     double origin_x = 0.0, origin_z = 0.0;

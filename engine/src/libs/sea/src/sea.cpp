@@ -980,11 +980,19 @@ void SEA::Realize(uint32_t dwDeltaTime)
             static_assert(storm::sea::ocean::Shore::GroundGrid::kNoGround == storm::render::EffectsSwash::kNoGround);
             const storm::scene_data::FftShoreSwash &w = *settings_.shore_swash;
             const storm::sea::ocean::Shore::GroundGrid &g = shore_->Ground();
+            const storm::scene_data::FftSeaAppearance look =
+                storm::scene_data::BlendFftAppearance(settings_.appearance, storm::render::ScenePeriods());
             waves.swash = storm::render::EffectsSwash{
                 static_cast<float>(driver_.Current().MeanLevel()),
                 w.opacity,
                 w.lifetime,
                 w.draw_distance,
+                w.water_foam_amount,
+                w.water_foam_scale,
+                w.water_foam_normal,
+                w.contact_width,
+                glm::vec3{look.shore_foam_color[0], look.shore_foam_color[1], look.shore_foam_color[2]} *
+                    look.shore_foam_brightness,
                 std::shared_ptr<const std::vector<float>>(shore_, &g.heights),
                 storm::sea::ocean::Shore::kGrid,
                 g.origin.x,

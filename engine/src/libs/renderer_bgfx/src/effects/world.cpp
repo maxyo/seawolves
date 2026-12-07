@@ -309,9 +309,16 @@ void Host::prepare_sea(shim::Device &device)
         sea_drawn_frame_ = shim::Context::instance().frame_index();
         sea_drawn_ = true;
     }
-    ship_wake_ready_ = device_ready_ && settings_.sea_ship_wake > 0 && sea_frame_.ship_wake &&
-                       sea_frame_set_ == frame &&
-                       ship_wake_.Render(device, *sea_frame_.ship_wake, settings_.sea_ship_wake, frame);
+    // The ship wake's target holds the swash's chart too (the sea has no unit to spare): made for either.
+    const bool wake = device_ready_ && settings_.sea_ship_wake > 0 && sea_frame_.ship_wake && sea_frame_set_ == frame;
+    const bool chart = device_ready_ && sea_frame_.swash && sea_frame_set_ == frame;
+    const bool wake_target =
+        (wake || chart) &&
+        ship_wake_.Render(device, wake ? &*sea_frame_.ship_wake : nullptr,
+                          chart ? std::array<uint16_t, 2>{SwashChart::kSize, 3 * SwashChart::kSize}
+                                : std::array<uint16_t, 2>{},
+                          wake ? settings_.sea_ship_wake : 0, frame);
+    ship_wake_ready_ = wake && wake_target;
     advance_sea_wakes(device);
     if (device_ready_ && sea_frame_.height && sea_frame_set_ == frame &&
         sea_height_.Render(device, sea_frame_, frame, *sea_frame_.height))
@@ -323,9 +330,13 @@ void Host::prepare_sea(shim::Device &device)
                 shore_wetness_.Update(device, sea_height_drawn_, *sea_frame_.shore_wetness, sea_frame_.dt, frame),
                 frame);
     }
-    swash_ = device_ready_ && sea_frame_.swash && sea_frame_set_ == frame
-                 ? swash_chart_.Update(device, sea_frame_, *sea_frame_.swash, frame)
-                 : std::nullopt;
+    if (swash_frame_ != frame)
+    {
+        swash_frame_ = frame;
+        swash_ = chart && wake_target ? swash_chart_.Update(device, sea_frame_, *sea_frame_.swash, frame) : std::nullopt;
+        if (swash_ && !ship_wake_.CopyChart(device, swash_->texture))
+            swash_.reset();
+    }
     // After the passes above: each of their draws ends with bgfx dropping the textures bound so far, and the sea's
     // program would read whatever another draw left on the wakes' units (its alpha as the ship wake's height).
     set_sea_wakes_uniforms(device);
@@ -540,6 +551,7 @@ void Host::set_sea_wakes_uniforms(shim::Device &device)
         u_sea_wake_ = bgfx::createUniform("u_seaWake", bgfx::UniformType::Vec4, 11);
         s_sea_wake_ = bgfx::createUniform("s_seaWake", bgfx::UniformType::Sampler);
         s_sea_ship_ = bgfx::createUniform("s_seaShip", bgfx::UniformType::Sampler);
+        u_sea_swash_ = bgfx::createUniform("u_seaSwash", bgfx::UniformType::Vec4, 5);
     }
     const bool frame = sea_frame_set_ == shim::Context::instance().submitted_frames();
     const auto &origin = sea_frame_.vertex_origin;
@@ -571,9 +583,10 @@ void Host::set_sea_wakes_uniforms(shim::Device &device)
         wake[6] = static_cast<float>(1.0 / kFoamTile);
     }
     const bool ship = frame && ship_wake_ready_;
+    const bool swash = frame && swash_.has_value();
     // The sun's colour by the sine of its height and the share of its disc the sky shows; none from the moon or under
-    // the horizon (both kinds of foam are lit by it).
-    if ((wakes || ship) && has_weather() && env_.light_is_sun)
+    // the horizon (every kind of foam is lit by it).
+    if ((wakes || ship || swash) && has_weather() && env_.light_is_sun)
     {
         const float lit = std::max(env_.light_dir[1], 0.0f) * env_.DiscShown();
         for (int i = 0; i < 3; ++i)
@@ -612,9 +625,37 @@ void Host::set_sea_wakes_uniforms(shim::Device &device)
         }
     }
     bgfx::setUniform(u_sea_wake_, wake.data(), 11);
+    // The swash's chart in the ship wake's target (sea_wakes.sh seaSwash): [0] xy its uv at the sea's vertex origin,
+    // z 1 / metres it covers (0: none this frame), w the share of a step the frame's seconds make (the chart steps
+    // once a frame; the sea leans from its last foam to its new by it); [1] its rectangle in the target (xy size, zw
+    // corner, uv); [2] x the swash's opacity, y the sheet's foam amount, z 1 / metres of its pattern, w the rim's
+    // width; [3] rgb the pigment, w the sheet's relief strength; [4] x the reach (metres from the eye), yz the sea's
+    // vertex origin (world x, z: the sheet's pattern stays put).
+    std::array<float, 20> sheet{};
+    if (swash)
+    {
+        const render::EffectsSwash &s = *sea_frame_.swash;
+        sheet[0] = static_cast<float>((static_cast<double>(origin[0]) - swash_->origin_x) / swash_->side);
+        sheet[1] = static_cast<float>((static_cast<double>(origin[2]) - swash_->origin_z) / swash_->side);
+        sheet[2] = 1.0f / swash_->side;
+        sheet[3] = std::clamp(sea_frame_.dt * 20.0f, 0.0f, 1.0f);
+        const glm::vec4 rect = ship_wake_.ChartRect();
+        std::copy(&rect[0], &rect[0] + 4, sheet.begin() + 4);
+        sheet[8] = s.opacity;
+        sheet[9] = s.foam_amount;
+        sheet[10] = 1.0f / s.foam_scale;
+        sheet[11] = s.contact_width;
+        for (int i = 0; i < 3; ++i)
+            sheet[12 + i] = std::max(s.pigment[i], 0.0f);
+        sheet[15] = s.foam_normal;
+        sheet[16] = s.reach;
+        sheet[17] = origin[0];
+        sheet[18] = origin[2];
+    }
+    bgfx::setUniform(u_sea_swash_, sheet.data(), 5);
     if (wakes)
         bgfx::setTexture(kWakeStage, s_sea_wake_, sea_wakes_.Target(), BGFX_SAMPLER_UVW_CLAMP);
-    if (ship)
+    if (ship || swash)
     {
         bgfx::setTexture(kShipWakeStage, s_sea_ship_, ship_wake_.Texture(), BGFX_SAMPLER_UVW_CLAMP);
         device.note_read(ship_wake_.Texture());

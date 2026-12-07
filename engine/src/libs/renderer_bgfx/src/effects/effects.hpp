@@ -405,7 +405,8 @@ class Host
     uint32_t sea_height_frame_ = UINT32_MAX;
     ShoreWetness shore_wetness_; // the history over the sea height's square, for the shore materials
     SwashChart swash_chart_;
-    std::optional<SwashChart::Chart> swash_; // the chart this frame's sea reads (none: no swash)
+    std::optional<SwashChart::Chart> swash_; // the chart this frame's sea reads in ship_wake_'s target (none: no swash)
+    uint32_t swash_frame_ = UINT32_MAX;      // the frame swash_ is of
     double sea_wake_time_ = 0.0;             // game seconds the wakes age by
     bool sea_wakes_ready_ = false;           // this frame's wake target holds wakes
     render::EffectsSeaFrame sea_frame_{};
@@ -416,6 +417,7 @@ class Host
     bgfx::UniformHandle u_sea_wake_ = BGFX_INVALID_HANDLE;
     bgfx::UniformHandle s_sea_wake_ = BGFX_INVALID_HANDLE;
     bgfx::UniformHandle s_sea_ship_ = BGFX_INVALID_HANDLE;
+    bgfx::UniformHandle u_sea_swash_ = BGFX_INVALID_HANDLE;
     // The fx view transform last set on a shim view this frame: another camera in the same view needs a new view.
     bgfx::ViewId transform_view_ = UINT16_MAX;
     std::array<float, 32> transform_{};

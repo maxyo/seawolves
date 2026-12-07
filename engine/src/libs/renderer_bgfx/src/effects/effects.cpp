@@ -276,6 +276,7 @@ void Host::shutdown()
     sea_height_.Shutdown();
     swash_chart_.Shutdown();
     swash_.reset();
+    swash_frame_ = UINT32_MAX;
     shore_wetness_.Shutdown();
     ship_wake_.Shutdown();
     ship_wake_ready_ = false;
@@ -284,7 +285,7 @@ void Host::shutdown()
     sea_wakes_frame_ = UINT32_MAX;
     for (bgfx::UniformHandle *uniform :
          {&u_sea_fx_, &s_sea_depth_, &s_sea_scene_, &s_sea_lace_, &s_sea_reflection_, &u_sea_wake_, &s_sea_wake_,
-          &s_sea_ship_, &s_sea_mirror_, &s_sea_mirror_depth_})
+          &s_sea_ship_, &u_sea_swash_, &s_sea_mirror_, &s_sea_mirror_depth_})
         if (bgfx::isValid(*uniform))
         {
             bgfx::destroy(*uniform);
