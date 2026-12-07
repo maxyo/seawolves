@@ -818,6 +818,26 @@ TEST_CASE("a layer whose file is missing draws the base")
     CHECK(Dominant(h.RenderLayered(Layered(set, h.Texture(0xFFFF0000, true))), &Mean::r));
 }
 
+TEST_CASE("an array asked for by one draw is made, and no longer pending, though no draw asks for it again")
+{
+    Harness &h = harness();
+    h.to_sun = {0.5f, 0.3f, -1.0f};
+    h.Settle(2);
+    const auto set = Layers({SolidLayer("once_red", kRed), SolidLayer("once_green", kGreen), {}});
+    const render::EffectsSurfaceMaterial layered = Layered(set, h.Texture(0xFFFF0000, true));
+    h.Render(&layered);
+    // The scene goes on without the material (its model went out of view): the reveal must not wait for it.
+    const render::EffectsSurfaceMaterial plain{};
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(20);
+    while (effects::LayerArraysPending() && std::chrono::steady_clock::now() < deadline)
+    {
+        SDL_Delay(2);
+        h.Render(&plain);
+    }
+    REQUIRE(effects::LayerArraysPending() == 0);
+    CHECK(Dominant(h.Render(&layered), &Mean::r));
+}
+
 TEST_CASE("a puddle lies over its ground where its bed passes the wetness's threshold")
 {
     Harness &h = harness();

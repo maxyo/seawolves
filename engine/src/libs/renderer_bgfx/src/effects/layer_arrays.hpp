@@ -38,7 +38,7 @@ class EffectsLayerSet
     uint32_t max_side_;
     std::array<std::shared_ptr<Build>, 3> builds_;
     std::array<Array, 3> arrays_;
-    std::array<bool, 3> pending_{}; // counted in LayerArraysPending
+    std::array<bool, 3> collected_{}; // the made array was taken into arrays_
 };
 
 } // namespace storm::render
@@ -54,7 +54,8 @@ struct LayerArrayResult
     std::array<bool, 3> present{};
     bool cached = false;
 };
-// Arrays asked for and not yet drawable (the scene reveal's product): game thread.
+// Arrays asked for and not yet drawable: being made on a worker (the scene reveal's product). A made array is drawn
+// by the next draw that asks for it.
 uint32_t LayerArraysPending();
 LayerArrayResult MakeLayerArray(const std::array<std::string, 3> &files, render::EffectsLayerKind kind,
                                 uint32_t max_side, texture::GpuFormat format);

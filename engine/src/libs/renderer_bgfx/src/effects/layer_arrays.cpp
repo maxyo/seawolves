@@ -19,7 +19,9 @@ namespace storm::effects
 {
 namespace
 {
-uint32_t g_pending = 0; // game thread
+// Arrays being made on a worker (asked for, not yet drawable): the worker or the service dropping its task takes them
+// off, whether or not a draw ever asks for the array again.
+std::atomic<uint32_t> g_building{0};
 
 constexpr uint32_t kLayerArrayVersion = 1; // bump when the arrays' texels change
 constexpr char kMagic[8] = {'S', 'T', 'L', 'A', 'Y', 'E', 'R', 'A'};
@@ -113,7 +115,7 @@ std::optional<LayerFile> ReadLayer(const std::string &path)
 
 uint32_t LayerArraysPending()
 {
-    return g_pending;
+    return g_building.load(std::memory_order_acquire);
 }
 
 LayerArrayResult MakeLayerArray(const std::array<std::string, 3> &files, render::EffectsLayerKind kind,
@@ -178,6 +180,7 @@ namespace storm::render
 struct EffectsLayerSet::Build
 {
     std::atomic<bool> done{false};
+    std::atomic<bool> dropped{false}; // the service stopped before making it: asked again by the next draw
     effects::LayerArrayResult result;
 };
 
@@ -188,8 +191,6 @@ EffectsLayerSet::EffectsLayerSet(const EffectsLayerFiles &files, uint32_t skippe
 
 EffectsLayerSet::~EffectsLayerSet()
 {
-    for (const bool pending : pending_)
-        effects::g_pending -= pending ? 1 : 0;
     for (const Array &array : arrays_)
         if (bgfx::isValid(array.handle))
             bgfx::destroy(array.handle);
@@ -202,6 +203,8 @@ EffectsLayerSet::Array EffectsLayerSet::array(EffectsLayerKind kind)
     if (bgfx::isValid(array.handle))
         return array;
     std::shared_ptr<Build> &build = builds_[k];
+    if (build && build->dropped.load(std::memory_order_acquire))
+        build.reset();
     if (!build)
     {
         static bool unsupported_logged = false;
@@ -215,18 +218,25 @@ EffectsLayerSet::Array EffectsLayerSet::array(EffectsLayerKind kind)
             return array;
         }
         build = std::make_shared<Build>();
-        pending_[k] = true;
-        ++effects::g_pending;
-        texture::Service::instance().post([build, files = files_[k], kind, side = max_side_, format = *format] {
-            build->result = effects::MakeLayerArray(files, kind, side, format);
-            build->done.store(true, std::memory_order_release);
-        });
+        collected_[k] = false;
+        effects::g_building.fetch_add(1, std::memory_order_acq_rel);
+        texture::Service::instance().post(
+            [build, files = files_[k], kind, side = max_side_, format = *format] {
+                build->result = effects::MakeLayerArray(files, kind, side, format);
+                build->done.store(true, std::memory_order_release);
+                effects::g_building.fetch_sub(1, std::memory_order_acq_rel);
+            },
+            [build, file = files_[k][0]] {
+                Log().warn("layers: the texture service stopped before the array of {} was made: asked again",
+                           file.empty() ? "-" : file);
+                build->dropped.store(true, std::memory_order_release);
+                effects::g_building.fetch_sub(1, std::memory_order_acq_rel);
+            });
         return array;
     }
-    if (!pending_[k] || !build->done.load(std::memory_order_acquire))
+    if (collected_[k] || !build->done.load(std::memory_order_acquire))
         return array; // made (an array without any layer file has no texture), or still being made
-    pending_[k] = false;
-    --effects::g_pending;
+    collected_[k] = true;
     effects::LayerArrayResult &made = build->result;
     if (made.shape.layers)
     {

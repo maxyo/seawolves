@@ -875,12 +875,15 @@ TEST_CASE("every layered material of the game: its arrays are made and its layer
         Dump(layered_picture, tag + "_day_layers");
         // The game's mask may leave an object's visible part to the base (a sea-floor strip): each layer is also
         // drawn alone, by a mask of that channel only, and two of them must differ (their textures do).
+        // An object without a mask file draws its base and asks for no arrays: they are settled by a forced mask.
         std::vector<std::vector<uint8_t>> forced;
         for (const uint32_t channel : {0xFFFF0000u, 0xFF00FF00u, 0xFF0000FFu})
         {
             std::vector<render::EffectsSurfaceMaterial> only = layers;
             for (render::EffectsSurfaceMaterial &surface : only)
                 surface.layer_mask = h.UniformMap(channel);
+            if (forced.empty())
+                h.Settle(model, textures, only, day);
             forced.push_back(h.Draw(model, textures, &only, day));
         }
         const size_t projected = Harness::ProjectedPixels(model);
