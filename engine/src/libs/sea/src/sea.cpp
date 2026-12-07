@@ -356,7 +356,10 @@ void SEA::ShipWake(storm::render::EffectsSeaFrame &frame)
                 {camera.x, camera.z},
                 patches->detail_world_size,
                 patches->detail_near_distance,
-                patches->detail_far_distance};
+                patches->detail_far_distance,
+                glm::vec3{look.ship_foam_old_color[0], look.ship_foam_old_color[1], look.ship_foam_old_color[2]} *
+                    look.ship_foam_brightness,
+                std::max(patches->subsurface, 0.0f)};
     }
     frame.ship_wake = out;
 }

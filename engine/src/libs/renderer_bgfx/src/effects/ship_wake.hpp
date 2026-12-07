@@ -68,10 +68,10 @@ class ShipWake
     bool Create(uint16_t size, uint16_t detail);
     // The foam patches (places in metres from `origin`, absolute world x, z) into the foam (B) of the target `view`
     // draws into: a square of `side` metres around `centre` (absolute), `size` texels a side, its corner in the target
-    // at `corner` (gl_FragCoord, texels).
+    // at `corner` (gl_FragCoord, texels); into the `detail` square also their freshness (G) and bubbles (R).
     void DrawFoam(shim::Device &device, uint16_t view, const render::EffectsShipFoam &foam,
                   std::array<double, 2> centre, float side, uint16_t size, std::array<uint16_t, 2> corner,
-                  glm::dvec2 origin);
+                  glm::dvec2 origin, bool detail);
     void Release();
 
     uint16_t size_ = 0, detail_size_ = 0, width_ = 0, height_ = 0;

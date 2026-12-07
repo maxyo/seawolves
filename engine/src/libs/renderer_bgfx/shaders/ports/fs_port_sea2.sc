@@ -753,9 +753,12 @@ void main()
     // The ship wake: its waves' slope joins the sea's before the normal is made.
     vec4 ship = seaShipWake(v_texcoord4.zw);
     slope += ship.xy;
-    // Near the eye the ships' foam patches come from their detail square (the coarse texels blur them to a haze).
-    vec2 detail = seaShipFoamDetail(v_texcoord4.zw, v_fog.x);
-    ship.z = mix(ship.z, detail.x, detail.y);
+    // Near the eye the ships' foam patches come from their detail square (the coarse texels blur them to a haze),
+    // with how young their foam is and the bubbles under them; the coarse square's foam counts as fresh.
+    vec4 detail = seaShipFoamDetail(v_texcoord4.zw, v_fog.x);
+    ship.z = mix(ship.z, detail.z, detail.w);
+    float shipFresh = mix(1.0, detail.z > 1.0e-3 ? clamp(detail.y / detail.z, 0.0, 1.0) : 1.0, detail.w);
+    float shipBubbles = detail.x * detail.w;
 
     // The normal: the summed slope compressed (SEA_SLOPE_COMPRESSION) before it lights, reflects and glints.
     vec2 lit = slope / (1.0 + SEA_SLOPE_COMPRESSION * length(slope));
@@ -798,7 +801,20 @@ void main()
                              foam, foamRoughness, shore, breaker, behind, body, scene);
         // The ship wake's crest foam outside the calm strips: through the lace pattern where the surf is drawn, the
         // whitecaps' elsewhere (the ships' foam patches through their own), at the hour's opacity, in the hour's
-        // fresh foam colour (unlit by the material).
+        // fresh foam colour (unlit by the material). The patches' foam is a pigment instead: from the hour's old
+        // colour to its fresh one as it is younger, lit by the sky above and the sun on the level sea (10 / pi of it,
+        // a lit matte surface); the bubbles under it tint the water behind, less seen at a grazing look.
+        vec3 shipColor = u_seaWake[4].rgb * u_seaFx[0].x;
+        if (u_seaWake[5].w > 0.5)
+        {
+            vec3 above = textureCube(s_cube3, vec3(0.0, 1.0, 0.0)).rgb;
+            shipColor = mix(u_seaWake[10].rgb, u_seaWake[4].rgb, shipFresh) * (above + 3.1831 * u_seaWake[2].rgb);
+            float bubbles = clamp(shipBubbles * u_seaWake[4].w * u_seaWake[10].w, 0.0, 1.0) *
+                            mix(0.46, 1.0, clamp(dot(n, e), 0.0, 1.0)) * 0.72 * v_texcoord0.w;
+            color = mix(color, shipColor * vec3(0.26, 0.49, 0.58), bubbles);
+            behind *= 1.0 - bubbles;
+            scene *= 1.0 - bubbles;
+        }
         if (ship.z > 0.0 && u_seaWake[4].w > 0.0)
         {
             vec2 uv = seaShipFoamUv(v_texcoord4.zw);
@@ -812,7 +828,7 @@ void main()
                 pattern = texture2DGrad(s_tex0, uv, dx, dy).r;
             float crest = clamp(clamp(ship.z, 0.0, 1.0) * clamp(pattern, 0.0, 1.0) * u_seaWake[4].w, 0.0, 1.0) *
                           v_texcoord0.w;
-            color = mix(color, u_seaWake[4].rgb * u_seaFx[0].x, crest);
+            color = mix(color, shipColor, crest);
             behind *= 1.0 - crest;
             scene *= 1.0 - crest;
         }

@@ -352,6 +352,7 @@ constexpr ShipFoamPatchKey kShipFoamPatchKeys[] = {
     {"flowDrag", &FftShipFoamPatches::flow_drag},
     {"bowSpread", &FftShipFoamPatches::bow_spread},
     {"stretch", &FftShipFoamPatches::stretch},
+    {"subsurface", &FftShipFoamPatches::subsurface},
     {"nearDistance", &FftShipFoamPatches::near_distance},
     {"farDistance", &FftShipFoamPatches::far_distance},
     {"detailWorldSize", &FftShipFoamPatches::detail_world_size},

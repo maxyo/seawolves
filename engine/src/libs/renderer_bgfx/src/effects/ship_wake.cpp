@@ -111,7 +111,7 @@ bool ShipWake::Render(shim::Device &device, const render::EffectsShipWake &wake,
     {
         const render::EffectsShipFoam &foam = *wake.foam;
         if (!foam.patches.empty())
-            DrawFoam(device, view, foam, centre_, side_, size, {0, row}, wake.centre);
+            DrawFoam(device, view, foam, centre_, side_, size, {0, row}, wake.centre, false);
         // The detail square, cleared every frame (the sea reads it whether patches lie in it or not).
         const uint16_t detail_view =
             detail > 0 ? device.side_view("fx sea wakes ship foam detail", surface_.idx) : UINT16_MAX;
@@ -126,7 +126,7 @@ bool ShipWake::Render(shim::Device &device, const render::EffectsShipWake &wake,
             bgfx::setViewClear(detail_view, BGFX_CLEAR_COLOR, 0);
             bgfx::touch(detail_view);
             if (!foam.patches.empty())
-                DrawFoam(device, detail_view, foam, detail_centre_, detail_side_, detail, {size, 0}, wake.centre);
+                DrawFoam(device, detail_view, foam, detail_centre_, detail_side_, detail, {size, 0}, wake.centre, true);
         }
     }
     device.invalidate_uniforms(); // the state was set here: the sea's draw sends its own again
@@ -136,7 +136,7 @@ bool ShipWake::Render(shim::Device &device, const render::EffectsShipWake &wake,
 
 void ShipWake::DrawFoam(shim::Device &device, uint16_t view, const render::EffectsShipFoam &foam,
                         std::array<double, 2> centre, float side, uint16_t size, std::array<uint16_t, 2> corner,
-                        glm::dvec2 origin)
+                        glm::dvec2 origin, bool detail)
 {
     const bgfx::ProgramHandle program =
         device.program(shim::shader_id_by_name("vs_ship_foam"), shim::shader_id_by_name("fs_ship_foam"));
@@ -191,7 +191,9 @@ void ShipWake::DrawFoam(shim::Device &device, uint16_t view, const render::Effec
     bgfx::setTexture(1, s_breakup_, bgfx::TextureHandle{foam.breakup});
     bgfx::setVertexBuffer(0, &vertices);
     bgfx::setIndexBuffer(&indices);
-    bgfx::setState(BGFX_STATE_WRITE_B | BGFX_STATE_BLEND_FUNC(BGFX_STATE_BLEND_ONE, BGFX_STATE_BLEND_INV_SRC_COLOR));
+    // the wake's square holds its waves' rise and height in R, G, A: the patches add to its foam only
+    bgfx::setState((detail ? BGFX_STATE_WRITE_RGB : BGFX_STATE_WRITE_B) |
+                   BGFX_STATE_BLEND_FUNC(BGFX_STATE_BLEND_ONE, BGFX_STATE_BLEND_INV_SRC_COLOR));
     bgfx::submit(view, program);
 }
 

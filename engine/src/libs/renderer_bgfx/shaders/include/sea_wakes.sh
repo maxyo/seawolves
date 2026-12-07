@@ -22,7 +22,8 @@ SAMPLER2D(s_seaShip, 2);
 // [7] xy the patches' detail square's uv at the sea's vertex origin, z 1 / metres it covers (0: none this frame)
 // [8] the detail square's rectangle in the target: xy its size, zw its corner (target uv)
 // [9] x, y the eye distances over which the sea goes from the detail square to the ship wake's foam
-uniform vec4 u_seaWake[10];
+// [10] rgb: the hour's old foam of the patches (linear), w: how strongly the bubbles under them tint the water
+uniform vec4 u_seaWake[11];
 
 // The wakes at `pos` (the sea's vertex position: world minus its vertex origin): x the foam of the churned water
 // behind and beside the hulls, y how much that water calms the sea's own small waves (0..1); zero where the target
@@ -61,19 +62,20 @@ vec4 seaShipWake(vec2 pos)
     return texture2DLod(s_seaShip, seaShipRect(uv, u_seaWake[6]), 0.0);
 }
 
-// The ships' foam patches at `pos` from the detail square, `distance` metres from the eye: x the foam, y how much it
-// stands for the ship wake's own (0 outside the square or beyond the eye distances; faded towards both).
-vec2 seaShipFoamDetail(vec2 pos, float distance)
+// The ships' foam patches at `pos` from the detail square, `distance` metres from the eye (fs_ship_foam.sc): x the
+// bubbles under them, y their foam times its freshness, z their foam; w how much it stands for the ship wake's own
+// (0 outside the square or beyond the eye distances; faded towards both).
+vec4 seaShipFoamDetail(vec2 pos, float distance)
 {
     if (u_seaWake[7].z <= 0.0)
-        return vec2_splat(0.0);
+        return vec4_splat(0.0);
     vec2 uv = pos * u_seaWake[7].z + u_seaWake[7].xy;
     vec2 off = abs(uv - 0.5);
     float weight = (1.0 - smoothstep(0.4, 0.49, max(off.x, off.y))) *
                    (1.0 - smoothstep(u_seaWake[9].x, u_seaWake[9].y, distance));
     if (weight <= 0.0)
-        return vec2_splat(0.0);
-    return vec2(texture2DLod(s_seaShip, seaShipRect(uv, u_seaWake[8]), 0.0).b, weight);
+        return vec4_splat(0.0);
+    return vec4(texture2DLod(s_seaShip, seaShipRect(uv, u_seaWake[8]), 0.0).rgb, weight);
 }
 
 // The ship foam pattern's uv at `pos`: in world metres.

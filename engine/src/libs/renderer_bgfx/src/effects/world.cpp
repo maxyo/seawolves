@@ -534,7 +534,7 @@ void Host::set_sea_wakes_uniforms(shim::Device &device)
 {
     if (!bgfx::isValid(u_sea_wake_))
     {
-        u_sea_wake_ = bgfx::createUniform("u_seaWake", bgfx::UniformType::Vec4, 10);
+        u_sea_wake_ = bgfx::createUniform("u_seaWake", bgfx::UniformType::Vec4, 11);
         s_sea_wake_ = bgfx::createUniform("s_seaWake", bgfx::UniformType::Sampler);
         s_sea_ship_ = bgfx::createUniform("s_seaShip", bgfx::UniformType::Sampler);
     }
@@ -547,13 +547,14 @@ void Host::set_sea_wakes_uniforms(shim::Device &device)
     };
     // The wakes (fx::SeaWakes): [0] xy target uv at the sea's vertex origin, z 1 / metres it covers, w 1 = on;
     // [1] xy the foam texture's uv at the sea's vertex origin, z its repeats per metre; [2] rgb the sun's light on
-    // the level sea, for the foam. A game's FFT ship wake (effects::ShipWake, sea_wakes.sh seaShipWake): [3] xy its
+    // the level sea, for the foams. A game's FFT ship wake (effects::ShipWake, sea_wakes.sh seaShipWake): [3] xy its
     // target's uv at the sea's vertex origin, z 1 / metres it covers (0: none this frame); [4] rgb the hour's fresh
     // foam (linear), w its opacity; [5] xy the foam pattern's uv at the sea's vertex origin, z its repeats per metre,
     // w 1 when the foam is the ships' patches; [6] the wake's rectangle in its target (xy size, zw corner, uv); [7] xy
     // the patches' detail square's uv at the sea's vertex origin, z 1 / metres it covers (0: none); [8] its rectangle;
-    // [9] xy the eye distances over which the sea goes from it to the wake's foam.
-    std::array<float, 40> wake{};
+    // [9] xy the eye distances over which the sea goes from it to the wake's foam; [10] rgb the hour's old foam of
+    // the patches (linear), w how strongly their bubbles tint the water.
+    std::array<float, 44> wake{};
     const bool wakes = device_ready_ && frame && settings_.sea_wakes && sea_wakes_ready_;
     if (wakes)
     {
@@ -565,16 +566,16 @@ void Host::set_sea_wakes_uniforms(shim::Device &device)
         wake[4] = tile_uv(origin[0], kFoamTile);
         wake[5] = tile_uv(origin[2], kFoamTile);
         wake[6] = static_cast<float>(1.0 / kFoamTile);
-        // The sun's colour by the sine of its height and the share of its disc the sky shows; none from the moon or
-        // under the horizon.
-        if (has_weather() && env_.light_is_sun)
-        {
-            const float lit = std::max(env_.light_dir[1], 0.0f) * env_.DiscShown();
-            for (int i = 0; i < 3; ++i)
-                wake[8 + i] = sun_display_[i] * lit;
-        }
     }
     const bool ship = frame && ship_wake_ready_;
+    // The sun's colour by the sine of its height and the share of its disc the sky shows; none from the moon or under
+    // the horizon (both kinds of foam are lit by it).
+    if ((wakes || ship) && has_weather() && env_.light_is_sun)
+    {
+        const float lit = std::max(env_.light_dir[1], 0.0f) * env_.DiscShown();
+        for (int i = 0; i < 3; ++i)
+            wake[8 + i] = sun_display_[i] * lit;
+    }
     if (ship)
     {
         const render::EffectsShipWake &w = *sea_frame_.ship_wake;
@@ -602,9 +603,12 @@ void Host::set_sea_wakes_uniforms(shim::Device &device)
             std::copy(&detail_rect[0], &detail_rect[0] + 4, wake.begin() + 32);
             wake[36] = w.foam->detail_near;
             wake[37] = w.foam->detail_far;
+            for (int i = 0; i < 3; ++i)
+                wake[40 + i] = w.foam->old_color[i];
+            wake[43] = w.foam->subsurface;
         }
     }
-    bgfx::setUniform(u_sea_wake_, wake.data(), 10);
+    bgfx::setUniform(u_sea_wake_, wake.data(), 11);
     if (wakes)
         bgfx::setTexture(kWakeStage, s_sea_wake_, sea_wakes_.Target(), BGFX_SAMPLER_UVW_CLAMP);
     if (ship)

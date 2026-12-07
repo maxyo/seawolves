@@ -52,6 +52,10 @@ struct EffectsShipFoam
     // metres and the camera distances over which the sea goes from it to the coarse square
     glm::dvec2 detail_centre{};
     float detail_side = 0.0f, detail_near = 0.0f, detail_far = 0.0f;
+    // the hour's old foam colour (linear, times its brightness: the patches go to EffectsShipWake::fresh_color as
+    // they are younger) and how strongly the bubbles under them tint the water
+    glm::vec3 old_color{};
+    float subsurface = 0.0f;
 };
 
 // A game's ship wake this frame (scene_data FftShipWake): the hulls' emitters around a square of the sea's choosing
