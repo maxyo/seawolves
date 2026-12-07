@@ -466,6 +466,11 @@ void Host::set_sea_frame(const render::EffectsSeaFrame &frame)
     {
         ship_wake_emitters_.assign(frame.ship_wake->emitters.begin(), frame.ship_wake->emitters.end());
         sea_frame_.ship_wake->emitters = ship_wake_emitters_;
+        if (frame.ship_wake->foam)
+        {
+            ship_foam_patches_.assign(frame.ship_wake->foam->patches.begin(), frame.ship_wake->foam->patches.end());
+            sea_frame_.ship_wake->foam->patches = ship_foam_patches_;
+        }
     }
     sea_frame_set_ = shim::Context::instance().submitted_frames();
     lighting_.set_caustics(frame.caustics, sea_frame_set_);
@@ -544,7 +549,8 @@ void Host::set_sea_wakes_uniforms(shim::Device &device)
     // [1] xy the foam texture's uv at the sea's vertex origin, z its repeats per metre; [2] rgb the sun's light on
     // the level sea, for the foam. A game's FFT ship wake (effects::ShipWake, sea_wakes.sh seaShipWake): [3] xy its
     // target's uv at the sea's vertex origin, z 1 / metres it covers (0: none this frame); [4] rgb the hour's fresh
-    // foam (linear), w its opacity; [5] xy the foam pattern's uv at the sea's vertex origin, z its repeats per metre.
+    // foam (linear), w its opacity; [5] xy the foam pattern's uv at the sea's vertex origin, z its repeats per metre,
+    // w 1 when the foam is the ships' patches.
     std::array<float, 24> wake{};
     const bool wakes = device_ready_ && frame && settings_.sea_wakes && sea_wakes_ready_;
     if (wakes)
@@ -581,6 +587,7 @@ void Host::set_sea_wakes_uniforms(shim::Device &device)
         wake[20] = tile_uv(origin[0], w.pattern_size);
         wake[21] = tile_uv(origin[2], w.pattern_size);
         wake[22] = 1.0f / w.pattern_size;
+        wake[23] = w.foam ? 1.0f : 0.0f;
     }
     bgfx::setUniform(u_sea_wake_, wake.data(), 6);
     if (wakes)

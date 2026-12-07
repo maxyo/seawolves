@@ -6,7 +6,8 @@
 // draws the same in two compute passes (the heights, then their slopes); here the heights are evaluated five times in
 // the one pass, which measured cheaper than a second pass and target. Texels a side by the preset (fx::Settings::
 // sea_ship_wake); a device that cannot render into RGBA16F has none (logged once) and keeps the hulls' foam wakes
-// (fx::SeaWakes).
+// (fx::SeaWakes). A game whose ships lay foam as patches (render::EffectsShipFoam) has them drawn into the foam after
+// that pass.
 
 #include "storm/render/effects.hpp"
 
@@ -51,6 +52,10 @@ class ShipWake
 
   private:
     bool Create(uint16_t size);
+    // The foam patches (places in metres from `origin`, absolute world x, z) into the foam (B) of the target `view`
+    // draws into: a square of `side` metres around `centre` (absolute), `size` texels a side.
+    void DrawFoam(shim::Device &device, uint16_t view, const render::EffectsShipFoam &foam,
+                  std::array<double, 2> centre, float side, uint16_t size, glm::dvec2 origin);
     void Release();
 
     uint16_t size_ = 0;
@@ -58,6 +63,11 @@ class ShipWake
     bgfx::FrameBufferHandle target_ = BGFX_INVALID_HANDLE;
     bgfx::VertexBufferHandle triangle_ = BGFX_INVALID_HANDLE;
     bgfx::UniformHandle u_wake_ = BGFX_INVALID_HANDLE;
+    // the foam patches' pass (DrawFoam)
+    bgfx::UniformHandle u_foam_ = BGFX_INVALID_HANDLE;
+    bgfx::UniformHandle s_atlas_ = BGFX_INVALID_HANDLE;
+    bgfx::UniformHandle s_breakup_ = BGFX_INVALID_HANDLE;
+    bgfx::VertexLayout foam_layout_;
     std::array<double, 2> centre_{};
     float side_ = 0.0f;
     uint32_t frame_ = UINT32_MAX;

@@ -794,13 +794,16 @@ void main()
         vec3 color = seaLook(n, e, reach, 0.5 * (dot(dn, dn) + dot(dm, dm)), gap, length(v_texcoord1.xz), v_texcoord4.xy,
                              foam, foamRoughness, shore, breaker, behind, body, scene);
         // The ship wake's crest foam outside the calm strips: through the lace pattern where the surf is drawn, the
-        // whitecaps' elsewhere, at the hour's opacity, in the hour's fresh foam colour (unlit by the material).
+        // whitecaps' elsewhere (the ships' foam patches through their own), at the hour's opacity, in the hour's
+        // fresh foam colour (unlit by the material).
         if (ship.z > 0.0 && u_seaWake[4].w > 0.0)
         {
             vec2 uv = seaShipFoamUv(v_texcoord4.zw);
             vec2 dx = dFdx(v_texcoord4.zw) * u_seaWake[5].z, dy = dFdy(v_texcoord4.zw) * u_seaWake[5].z;
             float pattern;
-            if (u_psc[25].w > 0.5)
+            if (u_seaWake[5].w > 0.5)
+                pattern = 1.0;
+            else if (u_psc[25].w > 0.5)
                 pattern = texture2DGrad(s_seaLace, uv, dx, dy).r;
             else
                 pattern = texture2DGrad(s_tex0, uv, dx, dy).r;

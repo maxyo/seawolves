@@ -537,22 +537,51 @@ TEST_CASE("fft sea settings")
     ParseFftSeaSettings("{" + simulation + ", " + appearance + ", " + wake + "}", wake_partial); // no ship foam looks
     CHECK_FALSE(wake_partial.ok());
     // The ship foam as patches (the object fft_ship_foam in place of the crest foam's keys): the wake without crest
-    // or contact foam, the patches flagged as not drawn; both models in one file are an error.
+    // or contact foam and the patches' settings; its keys the patches do not use are reported; a key missing or a
+    // range out of order is an error; both models in one file are an error.
     const std::string crest_keys = R"("fft_ship_foam_enabled": false,)";
     std::string patch_wake = wake;
     patch_wake.erase(patch_wake.find(crest_keys), crest_keys.size());
     const size_t crest_from = patch_wake.find(R"("fft_ship_foam_strength")");
     patch_wake.erase(crest_from, patch_wake.find(R"("fft_object_foam_texture_scale")") - crest_from);
-    patch_wake += R"(, "fft_ship_foam": {"enabled": true, "strength": 2, "lifetime": 36.8})";
+    const std::string patch_keys =
+        R"("enabled": true, "debug": false, "strength": 2, "bowStrength": 1, "bowWidth": 3.7, "bowTrailPosition": 0.11,
+        "minimumSpeed": 0.8, "fullSpeed": 18, "slowLength": 13, "fastLength": 60, "lifetime": 36.8,
+        "sternStrength": 0.2, "sternWidth": 1, "sternOffset": -7.9, "spread": 0.535, "decay": 0.5,
+        "coreStrength": 1.05, "edgeStrength": 1.2, "eddySize": 13, "breakup": 1, "textureScale": 8, "animationSpeed": 2,
+        "animationDuration": 6, "emissionRate": 1.65, "drift": 0.5, "advection": 0, "flowDrag": 1.25,
+        "bowSpread": 0.015, "stretch": 1.05, "maximumPatches": 256, "nearDistance": 150, "farDistance": 600,
+        "maximumShips": 8)";
+    const auto patched_file = [&](const std::string &keys) {
+        return "{" + simulation + ", " + ship_appearance + ", " + patch_wake + R"(, "fft_ship_foam": {)" + keys + "}}";
+    };
     Report patched;
-    const FftSeaSettings patches =
-        ParseFftSeaSettings("{" + simulation + ", " + ship_appearance + ", " + patch_wake + "}", patched);
+    const FftSeaSettings patches = ParseFftSeaSettings(patched_file(patch_keys), patched);
     CHECK(patched.ok());
-    CHECK(patched.unknown_keys == waked.unknown_keys); // the patches' own keys are not reported
+    CHECK(patched.unknown_keys.size() == waked.unknown_keys.size() + 2); // "debug", "textureScale"
     REQUIRE(patches.ship_wake);
-    CHECK(patches.ship_foam_patches);
+    REQUIRE(patches.ship_foam_patches);
+    CHECK((patches.ship_foam_patches->maximum_patches == 256 && patches.ship_foam_patches->maximum_ships == 8 &&
+           patches.ship_foam_patches->stern_offset == -7.9f && patches.ship_foam_patches->far_distance == 600.0f));
     CHECK((patches.ship_wake->wave_height == 1.76f && patches.ship_wake->foam_strength == 0.0f &&
            patches.ship_wake->contact_strength == 0.0f));
+    Report patch_missing;
+    std::string without_drag = patch_keys;
+    without_drag.erase(without_drag.find(R"("flowDrag": 1.25,)"), std::string_view(R"("flowDrag": 1.25,)").size());
+    ParseFftSeaSettings(patched_file(without_drag), patch_missing);
+    CHECK_FALSE(patch_missing.ok());
+    Report patch_range;
+    std::string far_inside = patch_keys;
+    far_inside.replace(far_inside.find(R"("farDistance": 600)"), std::string_view(R"("farDistance": 600)").size(),
+                       R"("farDistance": 100)");
+    ParseFftSeaSettings(patched_file(far_inside), patch_range);
+    CHECK_FALSE(patch_range.ok());
+    Report patches_off;
+    std::string switched_off = patch_keys;
+    switched_off.replace(switched_off.find(R"("enabled": true)"), std::string_view(R"("enabled": true)").size(),
+                         R"("enabled": false)");
+    CHECK_FALSE(ParseFftSeaSettings(patched_file(switched_off), patches_off).ship_foam_patches);
+    CHECK(patches_off.ok());
     CHECK_FALSE(ships.ship_foam_patches);
     Report both_models;
     ParseFftSeaSettings("{" + simulation + ", " + ship_appearance + ", " + wake +

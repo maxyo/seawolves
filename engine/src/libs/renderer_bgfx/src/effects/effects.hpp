@@ -399,6 +399,7 @@ class Host
     SceneMirror scene_mirror_;
     bool ship_wake_ready_ = false; // this frame's ship wake target is drawn
     std::vector<render::EffectsShipWakeEmitter> ship_wake_emitters_;
+    std::vector<render::EffectsShipFoamPatch> ship_foam_patches_;
     render::EffectsSeaHeight sea_height_drawn_{}; // the last one drawn, in frame sea_height_frame_
     uint32_t sea_height_frame_ = UINT32_MAX;
     ShoreWetness shore_wetness_;   // the history over the sea height's square, for the shore materials

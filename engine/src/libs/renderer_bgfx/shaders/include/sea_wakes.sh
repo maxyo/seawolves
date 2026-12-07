@@ -15,7 +15,8 @@ SAMPLER2D(s_seaShip, 2);
 // [2] rgb: the sun's light on the level sea (its colour times the sine of its height; 0 while clouds hide it)
 // [3] xy: the ship wake's uv at the sea's vertex origin, z: 1 / metres it covers (0: none this frame)
 // [4] rgb: the hour's fresh ship foam (linear), w: its opacity
-// [5] xy: the ship foam pattern's uv at the sea's vertex origin, z: its repeats per metre
+// [5] xy: the ship foam pattern's uv at the sea's vertex origin, z: its repeats per metre, w: 1 = the foam is the
+//     ships' patches (render::EffectsShipFoam), drawn with their own pattern
 uniform vec4 u_seaWake[6];
 
 // The wakes at `pos` (the sea's vertex position: world minus its vertex origin): x the foam of the churned water

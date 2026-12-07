@@ -112,6 +112,13 @@ SEA::~SEA()
     if (causticsPattern_ >= 0)
         rs->TextureRelease(causticsPattern_);
     causticsPattern_ = -1;
+    for (int32_t *texture : {&shipFoamAtlas_, &shipFoamBreakup_})
+    {
+        if (*texture >= 0)
+            rs->TextureRelease(*texture);
+        *texture = -1;
+    }
+    shipFoam_.Clear();
 
     delete[] pIndices;
     pIndices = nullptr;
@@ -169,6 +176,16 @@ bool SEA::Init()
     foamLace_ = PatternTexture("weather\\sea\\foam_pattern2.dds", storm::sea::SeaPattern::Lace);
     if (settings_.caustics)
         causticsPattern_ = PatternTexture("weather\\sea\\Water_Caustics.dds", storm::sea::SeaPattern::Caustics);
+    if (settings_.ship_foam_patches)
+    {
+        // the patches' shapes and the noise that breaks them up: the game's own (no stand-in: without them the
+        // patches are not drawn, said once here)
+        for (auto [texture, name] : {std::pair{&shipFoamAtlas_, "weather\\sea\\ship_foam_outer_eddies_8x8.dds"},
+                                     std::pair{&shipFoamBreakup_, "weather\\sea\\ship_foam_breakup_tile.dds"}})
+            if (!rs->TextureFilePath(name) || (*texture = rs->TextureCreate(name)) < 0)
+                spdlog::error("sea: the ships' foam patches need the game's {}, which cannot be loaded: no patches",
+                              name);
+    }
 
     iFoamTexture = rs->TextureCreate("weather\\sea\\pena\\pena.tga");
 
@@ -209,15 +226,6 @@ storm::scene_data::FftSeaSettings SEA::LoadSettings()
     if (!report.unknown_keys.empty())
         spdlog::info("sea: {}: {} keys not used, the first {}", source, report.unknown_keys.size(),
                      report.unknown_keys.front());
-    if (settings.ship_foam_patches)
-    {
-        static bool said = false; // once per run: the sea reads its settings for every sea scene
-        if (!said)
-            spdlog::warn("sea: {}: the ships' foam is described as patches (fft_ship_foam), which this engine does "
-                         "not draw: the ships make waves without foam",
-                         source);
-        said = true;
-    }
     spdlog::info("sea: the waves come from {} (cascades of {}, {}, {} settings units{})", source, settings.macro.size,
                  settings.main.size, settings.micro.size,
                  settings.script_wave_heights ? ", heights of the scripts' Sea2 waves" : "");
@@ -326,6 +334,25 @@ void SEA::ShipWake(storm::render::EffectsSeaFrame &frame)
     out.pattern_size = std::max(wake.object_foam_texture_scale, 0.001f);
     out.contact_radius = std::max(wake.foam_radius, 0.001f);
     out.emitters = shipWakeEmitters_;
+    if (const auto &patches = settings_.ship_foam_patches)
+    {
+        shipFoamHulls_.clear();
+        for (size_t i = 0; i < shipWakeHulls_.size(); ++i)
+        {
+            const storm::sea::ShipWakeHull &h = shipWakeHulls_[i];
+            shipFoamHulls_.push_back({waveSources_[i].identity, h.middle, h.forward, h.length, h.beam, h.speed,
+                                      h.half_beam, waveSources_[i].player});
+        }
+        const glm::dvec3 camera{frame.camera};
+        shipFoam_.Update(*patches, shipFoamHulls_, camera, frame.dt);
+        shipFoam_.Patches(*patches, square.centre, camera, shipFoamDrawn_);
+        if (shipFoamAtlas_ >= 0 && shipFoamBreakup_ >= 0)
+            out.foam = storm::render::EffectsShipFoam{
+                shipFoamDrawn_,
+                storm::render::BgfxTextureOf(rs->GetTextureFromID(shipFoamAtlas_), nullptr, nullptr),
+                storm::render::BgfxTextureOf(rs->GetTextureFromID(shipFoamBreakup_), nullptr, nullptr),
+                patches->breakup, patches->strength};
+    }
     frame.ship_wake = out;
 }
 

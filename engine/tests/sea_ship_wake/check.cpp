@@ -1,9 +1,12 @@
 // The sea's ship wake emitters (src/libs/sea/src/ship_wake.cpp): the speeds in knots, the arms' shapes at the ends of
-// their speed range, the bounds the GPU pass culls by, the square around the player and the nearest-first limit.
+// their speed range, the bounds the GPU pass culls by, the square around the player and the nearest-first limit; the
+// ships' foam patches (ship_foam_patches.cpp): laid by distance, none too slow, dying at their lifetime, the budget.
+#include "ship_foam_patches.hpp"
 #include "ship_wake.hpp"
 
 #include <catch2/catch.hpp>
 
+#include <algorithm>
 #include <cmath>
 #include <numbers>
 
@@ -105,4 +108,144 @@ TEST_CASE("ship wake square and the nearest hulls")
     REQUIRE(out.size() == 16);
     for (size_t i = 1; i < out.size(); ++i)
         CHECK(glm::length(glm::vec2(out[i].pose)) >= glm::length(glm::vec2(out[i - 1].pose)));
+}
+
+namespace
+{
+scene_data::FftShipFoamPatches FoamPatches()
+{
+    scene_data::FftShipFoamPatches s;
+    s.strength = 2.0f;
+    s.bow_strength = 1.0f;
+    s.bow_width = 3.7f;
+    s.bow_trail_position = 0.11f;
+    s.minimum_speed = 0.8f;
+    s.full_speed = 18.0f;
+    s.slow_length = 13.0f;
+    s.fast_length = 60.0f;
+    s.lifetime = 36.8f;
+    s.stern_strength = 0.2f;
+    s.stern_width = 1.0f;
+    s.stern_offset = -7.9f;
+    s.spread = 0.535f;
+    s.decay = 0.5f;
+    s.core_strength = 1.05f;
+    s.edge_strength = 1.2f;
+    s.eddy_size = 13.0f;
+    s.breakup = 1.0f;
+    s.animation_speed = 2.0f;
+    s.animation_duration = 6.0f;
+    s.emission_rate = 1.65f;
+    s.drift = 0.5f;
+    s.flow_drag = 1.25f;
+    s.bow_spread = 0.015f;
+    s.stretch = 1.05f;
+    s.near_distance = 150.0f;
+    s.far_distance = 600.0f;
+    s.maximum_patches = 256;
+    s.maximum_ships = 8;
+    return s;
+}
+
+// A hull of 40 x 10 m sailing along +z at `speed` m/s for `seconds`, 60 frames a second.
+sea::ShipFoamHull FoamHull(uint64_t id, double x, double z, float speed)
+{
+    sea::ShipFoamHull h;
+    h.identity = id;
+    h.middle = {x, z};
+    h.length = 40.0f;
+    h.beam = 10.0f;
+    h.speed = speed;
+    h.half_beam.fill(4.0f);
+    return h;
+}
+
+void Sail(sea::ShipFoamPatches &patches, const scene_data::FftShipFoamPatches &s, std::vector<sea::ShipFoamHull> hulls,
+          float seconds)
+{
+    constexpr float dt = 1.0f / 60.0f;
+    for (int frame = 0; frame < static_cast<int>(seconds / dt); ++frame)
+    {
+        patches.Update(s, hulls, {0.0, 30.0, hulls.front().middle.y}, dt);
+        for (sea::ShipFoamHull &h : hulls)
+            h.middle.y += h.speed * dt;
+    }
+}
+} // namespace
+
+TEST_CASE("ship foam patches are laid by the distance a hull travels, none below the minimum speed")
+{
+    const scene_data::FftShipFoamPatches s = FoamPatches();
+    sea::ShipFoamPatches still;
+    Sail(still, s, {FoamHull(1, 0.0, 0.0, 0.3f)}, 4.0f); // 0.58 knots, under the minimum
+    CHECK(still.Count() == 0);
+    CHECK(still.Ships() == 1);
+
+    // 6 m/s for 5 s = 30 m: the three sources lay a patch every 2.2 m or so each (0.28 / 1.65 x 13 m), at least
+    // three a source; within the budget.
+    sea::ShipFoamPatches sailing;
+    Sail(sailing, s, {FoamHull(1, 0.0, 0.0, 6.0f)}, 5.0f);
+    CHECK(sailing.Count() >= 3 * 9);
+    CHECK(sailing.Count() <= sea::ShipFoamPatches::kMaxPerShip);
+    std::vector<render::EffectsShipFoamPatch> drawn;
+    sailing.Patches(s, {0.0, 0.0}, {0.0, 30.0, 30.0}, drawn);
+    REQUIRE(!drawn.empty());
+    for (const auto &p : drawn)
+    {
+        CHECK(p.place.y <= 47.0f); // behind the bow's station (16.5 m ahead of the middle, now at z = 30)
+        CHECK_THAT(p.place.z * p.place.z + p.place.w * p.place.w, WithinAbs(1.0, 1e-4));
+        CHECK((p.shape.x > 0.0f && p.shape.y > 0.0f && p.shape.z > 0.0f && p.shape.w >= 0.0f && p.shape.w < 1.0f));
+    }
+    // the same hull the same way: the same patches (seeded by the hull, not by chance)
+    sea::ShipFoamPatches again;
+    Sail(again, s, {FoamHull(1, 0.0, 0.0, 6.0f)}, 5.0f);
+    std::vector<render::EffectsShipFoamPatch> drawn_again;
+    again.Patches(s, {0.0, 0.0}, {0.0, 30.0, 30.0}, drawn_again);
+    REQUIRE(drawn_again.size() == drawn.size());
+    CHECK(drawn_again.front().place == drawn.front().place);
+}
+
+TEST_CASE("ship foam patches die at their lifetime and a moved hull starts its trail again")
+{
+    scene_data::FftShipFoamPatches s = FoamPatches();
+    s.lifetime = 2.0f;
+    sea::ShipFoamPatches patches;
+    std::vector<sea::ShipFoamHull> hull{FoamHull(1, 0.0, 0.0, 6.0f)};
+    Sail(patches, s, hull, 1.0f);
+    REQUIRE(patches.Count() > 0);
+    hull.front().middle.y = 6.0;
+    hull.front().speed = 0.0f; // stops: lays no more
+    for (int frame = 0; frame < 2 * 60 + 2; ++frame)
+        patches.Update(s, hull, {0.0, 30.0, 0.0}, 1.0f / 60.0f);
+    CHECK(patches.Count() == 0);
+
+    Sail(patches, s, {FoamHull(1, 0.0, 6.0, 6.0f)}, 1.0f);
+    REQUIRE(patches.Count() > 0);
+    hull.front().middle.y = 500.0; // a jump: the old trail is dropped
+    patches.Update(s, hull, {0.0, 30.0, 500.0}, 1.0f / 60.0f);
+    CHECK(patches.Count() == 0);
+}
+
+TEST_CASE("ship foam patches: the nearest ships share the budget, the farthest have none")
+{
+    scene_data::FftShipFoamPatches s = FoamPatches();
+    s.maximum_ships = 2;
+    s.maximum_patches = 30;
+    sea::ShipFoamPatches patches;
+    std::vector<sea::ShipFoamHull> hulls{FoamHull(1, 0.0, 0.0, 9.0f), FoamHull(2, 50.0, 0.0, 9.0f),
+                                         FoamHull(3, 100.0, 0.0, 9.0f), FoamHull(4, 2000.0, 0.0, 9.0f)};
+    hulls[2].player = true; // the player's first, whatever the distance
+    Sail(patches, s, hulls, 10.0f);
+    CHECK(patches.Ships() == 2);
+    CHECK(patches.Count() <= 30);
+    CHECK(patches.Count() >= 28); // 15 each, kept full while sailing
+    std::vector<render::EffectsShipFoamPatch> drawn;
+    patches.Patches(s, {0.0, 0.0}, {50.0, 30.0, 90.0}, drawn);
+    const auto at = [&](float from, float to) {
+        return std::count_if(drawn.begin(), drawn.end(),
+                             [&](const auto &p) { return p.place.x > from && p.place.x < to; });
+    };
+    CHECK(at(80.0f, 120.0f) > 0); // the player's
+    CHECK(at(-20.0f, 20.0f) > 0); // the nearest other
+    CHECK(at(30.0f, 70.0f) == 0);
 }

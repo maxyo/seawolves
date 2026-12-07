@@ -575,6 +575,28 @@ struct FftShipWake
     float object_foam_texture_scale = 0.0f;
 };
 
+// The ships' foam as patches laid on the water (the object fft_ship_foam): each hull within `far_distance` metres of
+// the camera (the nearest `maximum_ships`, sharing `maximum_patches`) lays patches from three sources, its two bow
+// sides (`bow_trail_position` of the half length behind the stem) and its stern (`stern_offset` metres behind the
+// middle), one every so many metres it travels (`eddy_size` over `emission_rate`). A patch's width and density come
+// from the hull's speed between `minimum_speed` and `full_speed` (knots), the bow's `bow_width`, `bow_strength`,
+// the stern's `stern_width`, `stern_strength`, its core and edge strengths; it drifts back (`drift`), is carried
+// along (`advection`) against a drag of `flow_drag`, spreads (`spread`, `bow_spread`), stretches (`stretch`, over
+// `animation_duration` at `animation_speed`), fades by `decay` and dies at `lifetime` seconds (the stern's sooner,
+// when its trail between `slow_length` and `fast_length` metres is left behind); drawn faded out from
+// `near_distance` to `far_distance`, each patch's shape eaten away by `breakup`; `strength` thickens every patch (the
+// power its clearness is raised to).
+struct FftShipFoamPatches
+{
+    float strength = 0.0f, bow_strength = 0.0f, bow_width = 0.0f, bow_trail_position = 0.0f;
+    float minimum_speed = 0.0f, full_speed = 0.0f, slow_length = 0.0f, fast_length = 0.0f, lifetime = 0.0f;
+    float stern_strength = 0.0f, stern_width = 0.0f, stern_offset = 0.0f, spread = 0.0f, decay = 0.0f;
+    float core_strength = 0.0f, edge_strength = 0.0f, eddy_size = 0.0f, breakup = 0.0f;
+    float animation_speed = 0.0f, animation_duration = 0.0f, emission_rate = 0.0f, drift = 0.0f, advection = 0.0f;
+    float flow_drag = 0.0f, bow_spread = 0.0f, stretch = 0.0f, near_distance = 0.0f, far_distance = 0.0f;
+    int maximum_patches = 0, maximum_ships = 0;
+};
+
 // The water's body (fft_deep_opacity .. fft_shore_fade): its opacity from `shallow_opacity` to `deep_opacity` over
 // `depth_opacity` metres of water behind the surface (curve `power_opacity`), its colour from the period's shallow
 // colour to its deep one where the sea floor lies `color_depth` metres down (over the last `color_depth_fade`), the
@@ -661,9 +683,9 @@ struct FftSeaSettings
     std::optional<FftWhitecapSettings> whitecaps; // all of its keys, or none (fft_sea_foam_enabled false: none)
     // all of its keys (and the ship foam's in every period) with its waves or its foam enabled, or none
     std::optional<FftShipWake> ship_wake;
-    // the file describes the ships' foam as patches laid on the water behind them (the object fft_ship_foam, enabled):
-    // a model this engine does not draw; ship_wake then has no crest or contact foam
-    bool ship_foam_patches = false;
+    // the ships' foam as patches laid on the water behind them (the object fft_ship_foam, enabled, with all of the keys
+    // FftShipFoamPatches reads), or none; with it ship_wake has no crest or contact foam
+    std::optional<FftShipFoamPatches> ship_foam_patches;
     std::array<FftSeaAppearance, kPeriods> appearance{}; // by TimeOfDayPeriod index
     // the water's look (all of its keys at the top level and in every period)
     FftWaterSettings water;

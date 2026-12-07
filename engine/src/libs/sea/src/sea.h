@@ -13,6 +13,7 @@
 #include "parallel_for.hpp"
 #include "sea_surface_gpu.hpp"
 #include "sea_tree.hpp"
+#include "ship_foam_patches.hpp"
 #include "ship_wake.hpp"
 #include "storm/render/effects.hpp"
 #include "storm/scene_data/scene_data.hpp"
@@ -127,6 +128,9 @@ class SEA : public SEA_BASE, private SeaBlockTree
     int32_t foamPattern_ = -1;
     int32_t foamLace_ = -1;
     int32_t causticsPattern_ = -1;
+    // The ships' foam patches' atlas and breakup noise (the game's, with its fft_ship_foam; -1: none)
+    int32_t shipFoamAtlas_ = -1;
+    int32_t shipFoamBreakup_ = -1;
     int32_t PatternTexture(const char *name, storm::sea::SeaPattern kind);
     // The place's surf foam: the FFT settings' with its surf map's shoreFoam over them (UpdateShore); none without a
     // surf map.
@@ -168,6 +172,10 @@ class SEA : public SEA_BASE, private SeaBlockTree
     // A game's FFT ship wake (ship_wake.hpp): this frame's hulls and the emitters handed to the renderer.
     std::vector<storm::sea::ShipWakeHull> shipWakeHulls_;
     std::vector<storm::render::EffectsShipWakeEmitter> shipWakeEmitters_;
+    // The ships' foam patches (ship_foam_patches.hpp), this frame's hulls for them and the patches drawn.
+    storm::sea::ShipFoamPatches shipFoam_;
+    std::vector<storm::sea::ShipFoamHull> shipFoamHulls_;
+    std::vector<storm::render::EffectsShipFoamPatch> shipFoamDrawn_;
     bool shipWakeOverflowLogged_ = false;
     void ShipWake(storm::render::EffectsSeaFrame &frame);
 

@@ -12,6 +12,8 @@
   растягивались на весь экран. Это же исправляет часть костюмов героя и в прежней сборке игры.
 - Caribbean Legend: в новой сборке у фонарей ночью снова вьются мотыльки, а персонажи садятся на скамьи и встают с
   них, не сбиваясь с места.
+- Caribbean Legend: в новой сборке за кораблями снова остаётся пена — пятнами у носа и за кормой, которые расходятся,
+  растягиваются и тают на воде, как в самой игре (кроме «Низкой» графики).
 - ПК: экран настроек по F8 во всех играх («Каждому своё», Caribbean Legend и другие) — в главном меню, на суше, в
   море и поверх экранов игры. На нём каждая графическая настройка движка на языке игры; изменение видно сразу и
   сохраняется в `engine.ini` этой игры. Настройки, которые применяются после перезапуска, так и подписаны;
@@ -27,6 +29,8 @@
   were stretched across the screen before. This also fixes some of the hero's outfits in the previous build.
 - Caribbean Legend: in the new build moths circle the lamps at night again, and characters sit down on benches and
   stand up without being pushed off their seats.
+- Caribbean Legend: in the new build ships leave foam again: patches at the bow and behind the stern that spread,
+  stretch and melt away on the water as in the game itself (not on Low graphics).
 - PC: a settings screen on F8 in every game (Sea Dogs: To Each His Own, Caribbean Legend and others): on the title
   menu, on land, at sea and over the game's own screens. It lists every graphics option of the engine in the game's
   language; a change is drawn at once and kept in that game's `engine.ini`. Options taken at the next start say so;

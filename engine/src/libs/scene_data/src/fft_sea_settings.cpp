@@ -318,6 +318,72 @@ size_t ReadWakeArm(Reader &reader, const Json &object, const std::string &path, 
 }
 constexpr size_t kWakeArmKeyCount = 1 + std::size(kWakeArmKeys) + 2 * std::size(kWakeShapeKeys);
 
+// fft_ship_foam's keys, by name (FftShipFoamPatches); the others (its debug view, contact, detail and relief keys)
+// are reported as not used.
+struct ShipFoamPatchKey
+{
+    const char *name;
+    float FftShipFoamPatches::*field;
+};
+constexpr ShipFoamPatchKey kShipFoamPatchKeys[] = {
+    {"strength", &FftShipFoamPatches::strength},
+    {"bowStrength", &FftShipFoamPatches::bow_strength},
+    {"bowWidth", &FftShipFoamPatches::bow_width},
+    {"bowTrailPosition", &FftShipFoamPatches::bow_trail_position},
+    {"minimumSpeed", &FftShipFoamPatches::minimum_speed},
+    {"fullSpeed", &FftShipFoamPatches::full_speed},
+    {"slowLength", &FftShipFoamPatches::slow_length},
+    {"fastLength", &FftShipFoamPatches::fast_length},
+    {"lifetime", &FftShipFoamPatches::lifetime},
+    {"sternStrength", &FftShipFoamPatches::stern_strength},
+    {"sternWidth", &FftShipFoamPatches::stern_width},
+    {"sternOffset", &FftShipFoamPatches::stern_offset},
+    {"spread", &FftShipFoamPatches::spread},
+    {"decay", &FftShipFoamPatches::decay},
+    {"coreStrength", &FftShipFoamPatches::core_strength},
+    {"edgeStrength", &FftShipFoamPatches::edge_strength},
+    {"eddySize", &FftShipFoamPatches::eddy_size},
+    {"breakup", &FftShipFoamPatches::breakup},
+    {"animationSpeed", &FftShipFoamPatches::animation_speed},
+    {"animationDuration", &FftShipFoamPatches::animation_duration},
+    {"emissionRate", &FftShipFoamPatches::emission_rate},
+    {"drift", &FftShipFoamPatches::drift},
+    {"advection", &FftShipFoamPatches::advection},
+    {"flowDrag", &FftShipFoamPatches::flow_drag},
+    {"bowSpread", &FftShipFoamPatches::bow_spread},
+    {"stretch", &FftShipFoamPatches::stretch},
+    {"nearDistance", &FftShipFoamPatches::near_distance},
+    {"farDistance", &FftShipFoamPatches::far_distance},
+};
+struct ShipFoamPatchCount
+{
+    const char *name;
+    int FftShipFoamPatches::*field;
+};
+constexpr ShipFoamPatchCount kShipFoamPatchCounts[] = {
+    {"maximumPatches", &FftShipFoamPatches::maximum_patches},
+    {"maximumShips", &FftShipFoamPatches::maximum_ships},
+};
+
+// Returns how many of fft_ship_foam's keys it holds (its switch `enabled` apart, into `enabled`).
+size_t ReadShipFoamPatches(Reader &reader, const Json &object, const std::string &path, FftShipFoamPatches &out,
+                           bool &enabled)
+{
+    size_t keys = 0;
+    reader.Object(object, path, [&](const std::string &key, const Json &value, const std::string &child) {
+        if (key == "enabled")
+            return reader.Bool(value, child, enabled), true;
+        for (const ShipFoamPatchKey &k : kShipFoamPatchKeys)
+            if (key == k.name)
+                return keys += reader.Float(value, child, out.*k.field), true;
+        for (const ShipFoamPatchCount &k : kShipFoamPatchCounts)
+            if (key == k.name)
+                return keys += reader.Int(value, child, out.*k.field), true;
+        return false;
+    });
+    return keys;
+}
+
 // Returns how many of fft_ship_wake's keys it holds (its arms' counted by ReadWakeArm).
 size_t ReadShipWake(Reader &reader, const Json &object, const std::string &path, FftShipWake &out)
 {
@@ -367,6 +433,8 @@ FftSeaSettings ParseFftSeaSettings(std::string_view json, Report &report)
     bool ship_waves_on = false, ship_foam_on = false;
     // the ship foam as patches (the object fft_ship_foam, in place of the crest foam's top-level keys)
     bool ship_patches = false, ship_patches_on = false;
+    FftShipFoamPatches patches;
+    size_t patch_keys = 0;
     FftShipWake ship_wake;
     size_t ship_wake_keys = 0, ship_crest_keys = 0, ship_top_keys = 0, ship_look_keys = 0;
     reader.Object(root, "$", [&](const std::string &key, const Json &value, const std::string &path) {
@@ -379,16 +447,8 @@ FftSeaSettings ParseFftSeaSettings(std::string_view json, Report &report)
         if (key == "fft_ship_wake")
             return ship_wake_keys += ReadShipWake(reader, value, path, ship_wake), true;
         if (key == "fft_ship_foam")
-        {
-            // only its switch: the patches themselves are not drawn here (FftSeaSettings::ship_foam_patches)
-            ship_patches = true;
-            reader.Object(value, path, [&](const std::string &name, const Json &field, const std::string &child) {
-                if (name == "enabled")
-                    reader.Bool(field, child, ship_patches_on);
-                return true;
-            });
-            return true;
-        }
+            return ship_patches = true, patch_keys = ReadShipFoamPatches(reader, value, path, patches, ship_patches_on),
+                   true;
         for (const ShipWakeKey &k : kShipCrestFoamKeys)
             if (key == k.name)
                 return ship_crest_keys += reader.Float(value, path, ship_wake.*k.field), true;
@@ -529,7 +589,20 @@ FftSeaSettings ParseFftSeaSettings(std::string_view json, Report &report)
                 ship_wake.contact_strength = 0.0f;
             }
             out.ship_wake = ship_wake;
-            out.ship_foam_patches = ship_patches_on;
+            if (ship_patches_on)
+            {
+                if (patch_keys != std::size(kShipFoamPatchKeys) + std::size(kShipFoamPatchCounts))
+                    reader.Error("$.fft_ship_foam", "enabled without all of the patches' keys");
+                else if (!(patches.near_distance < patches.far_distance && patches.minimum_speed < patches.full_speed &&
+                           patches.maximum_patches > 0 && patches.maximum_ships > 0 && patches.lifetime > 0.0f &&
+                           patches.eddy_size > 0.0f && patches.emission_rate > 0.0f &&
+                           patches.animation_duration > 0.0f))
+                    reader.Error("$.fft_ship_foam", "the near distance not below the far one, the minimum speed not "
+                                                    "below the full one, no patches or ships, or a lifetime, eddy "
+                                                    "size, emission rate or animation duration not above 0");
+                else
+                    out.ship_foam_patches = patches;
+            }
         }
         else
             reader.Error("$", "fft_ship_waves_enabled, fft_ship_foam_enabled or fft_ship_foam's enabled without all "

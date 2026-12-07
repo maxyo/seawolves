@@ -6,6 +6,8 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
+#include <optional>
 #include <span>
 
 namespace storm::render
@@ -30,6 +32,24 @@ struct EffectsShipWakeEmitter
     // The waterline's half beam at eight stations, at (k + 0.5) / 8 of its length from the stern.
     std::array<glm::vec4, 2> waterline{};
 };
+// One foam patch a hull laid on the water (the sea's storm::sea::ShipFoamPatches), as the wake's pass draws it into
+// the foam: a rectangle of one cell of the patch atlas, places in metres from EffectsShipWake::centre.
+struct EffectsShipFoamPatch
+{
+    glm::vec4 place{}; // xy its centre, zw its unit axis (the atlas cell's u)
+    glm::vec4 shape{}; // x half extent along the axis, y across it, z density (faded), w seed 0..1 (the atlas cell)
+    glm::vec4 state{}; // x its age over its lifetime (0..1), y its age in seconds, z 1: laid by the stern, 0: a bow
+};
+// The ships' foam patches this frame (scene_data FftShipFoamPatches): the patches, the atlas of their shapes (8 x 8
+// cells, its green channel) and the noise that eats them away (bgfx::TextureHandle::idx of the game's textures, kept
+// alive by the sea), how much it eats (`breakup_amount`) and the power a patch's clearness is raised to (`strength`).
+struct EffectsShipFoam
+{
+    std::span<const EffectsShipFoamPatch> patches;
+    uint16_t atlas = UINT16_MAX, breakup = UINT16_MAX;
+    float breakup_amount = 0.0f, strength = 0.0f;
+};
+
 // A game's ship wake this frame (scene_data FftShipWake): the hulls' emitters around a square of the sea's choosing
 // (centred on the player's hull, at least the settings' smallest size), the waves' height scale and the crest foam's
 // numbers, the hour's fresh foam colour (linear, times its brightness), its opacity and pattern size. The renderer
@@ -49,6 +69,8 @@ struct EffectsShipWake
     float pattern_size = 0.0f;   // metres of one repeat of the foam pattern
     float contact_radius = 0.0f; // metres from the waterline the hull's contact foam reaches
     std::span<const EffectsShipWakeEmitter> emitters;
+    // the foam as patches in place of the crest foam (foam_strength 0): drawn into the same foam
+    std::optional<EffectsShipFoam> foam;
 };
 
 } // namespace storm::render
