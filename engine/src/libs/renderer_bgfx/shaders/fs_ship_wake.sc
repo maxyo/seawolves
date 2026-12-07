@@ -12,10 +12,11 @@ $input v_texcoord0
 // [0] xy the target's centre from the emitters' origin (metres), z metres a side, w the emitters; [1] x the waves'
 // height scale, y texels a side, z the foam's strength, w the crest's height for full foam; [2] the bow's foam
 // strength, width, extra decay, the keel's foam strength; [3] the stern's foam strength, width, extra decay, w the
-// contact foam's radius; then per emitter its thirteen vectors (render::EffectsShipWakeEmitter).
-uniform vec4 u_shipWake[4 + 13 * SHIP_WAKE_EMITTERS];
+// contact foam's radius; [4] xy the square's corner in the target (gl_FragCoord, texels); then per emitter its
+// thirteen vectors (render::EffectsShipWakeEmitter).
+uniform vec4 u_shipWake[5 + 13 * SHIP_WAKE_EMITTERS];
 
-#define WAKE(i, k) u_shipWake[4 + 13 * (i) + (k)]
+#define WAKE(i, k) u_shipWake[5 + 13 * (i) + (k)]
 
 // Across a ridge: (1 - q^2)^3 inside its width, 0 beyond.
 float wakeRidge(float distance, float width)
@@ -162,7 +163,7 @@ void main()
 {
     float size = u_shipWake[1].y;
     float texel = u_shipWake[0].z / size;
-    vec2 p = u_shipWake[0].xy + (gl_FragCoord.xy / size - 0.5) * u_shipWake[0].z;
+    vec2 p = u_shipWake[0].xy + ((gl_FragCoord.xy - u_shipWake[4].xy) / size - 0.5) * u_shipWake[0].z;
     int count = int(u_shipWake[0].w + 0.5);
     float scale = u_shipWake[1].x;
     // The height here and at the neighbouring texels (each faded by its own border), for the slope by central

@@ -753,6 +753,9 @@ void main()
     // The ship wake: its waves' slope joins the sea's before the normal is made.
     vec4 ship = seaShipWake(v_texcoord4.zw);
     slope += ship.xy;
+    // Near the eye the ships' foam patches come from their detail square (the coarse texels blur them to a haze).
+    vec2 detail = seaShipFoamDetail(v_texcoord4.zw, v_fog.x);
+    ship.z = mix(ship.z, detail.x, detail.y);
 
     // The normal: the summed slope compressed (SEA_SLOPE_COMPRESSION) before it lights, reflects and glints.
     vec2 lit = slope / (1.0 + SEA_SLOPE_COMPRESSION * length(slope));

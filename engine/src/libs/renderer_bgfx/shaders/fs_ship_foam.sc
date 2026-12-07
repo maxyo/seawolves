@@ -7,7 +7,8 @@ $input v_texcoord0, v_texcoord1, v_texcoord2
 // clearness 1 - density is raised to the settings' strength, then the target's fade towards its border (as
 // fs_ship_wake.sc) applies.
 // u_shipFoam: [0] xy the square's centre from the wake's centre (metres), z its side (metres), w texels a side;
-// [1] x the strength (the power), y the breakup (how much the noise eats).
+// [1] x the strength (the power), y the breakup (how much the noise eats), zw the square's corner in the target
+// (gl_FragCoord, texels).
 #include "storm_common.sh"
 
 SAMPLER2D(s_foamAtlas, 0);
@@ -16,7 +17,7 @@ uniform vec4 u_shipFoam[2];
 
 void main()
 {
-    vec2 p = u_shipFoam[0].xy + (gl_FragCoord.xy / u_shipFoam[0].w - 0.5) * u_shipFoam[0].z;
+    vec2 p = u_shipFoam[0].xy + ((gl_FragCoord.xy - u_shipFoam[1].zw) / u_shipFoam[0].w - 0.5) * u_shipFoam[0].z;
     vec2 axis = v_texcoord0.zw;
     vec2 d = p - v_texcoord0.xy;
     vec2 local = vec2(dot(d, axis), dot(d, vec2(-axis.y, axis.x))) / max(v_texcoord1.xy, vec2_splat(0.001)); // -1..1

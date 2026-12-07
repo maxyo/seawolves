@@ -351,7 +351,12 @@ void SEA::ShipWake(storm::render::EffectsSeaFrame &frame)
                 shipFoamDrawn_,
                 storm::render::BgfxTextureOf(rs->GetTextureFromID(shipFoamAtlas_), nullptr, nullptr),
                 storm::render::BgfxTextureOf(rs->GetTextureFromID(shipFoamBreakup_), nullptr, nullptr),
-                patches->breakup, patches->strength};
+                patches->breakup,
+                patches->strength,
+                {camera.x, camera.z},
+                patches->detail_world_size,
+                patches->detail_near_distance,
+                patches->detail_far_distance};
     }
     frame.ship_wake = out;
 }

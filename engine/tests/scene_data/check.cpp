@@ -551,7 +551,7 @@ TEST_CASE("fft sea settings")
         "coreStrength": 1.05, "edgeStrength": 1.2, "eddySize": 13, "breakup": 1, "textureScale": 8, "animationSpeed": 2,
         "animationDuration": 6, "emissionRate": 1.65, "drift": 0.5, "advection": 0, "flowDrag": 1.25,
         "bowSpread": 0.015, "stretch": 1.05, "maximumPatches": 256, "nearDistance": 150, "farDistance": 600,
-        "maximumShips": 8)";
+        "maximumShips": 8, "detailWorldSize": 128, "detailNearDistance": 100, "detailFarDistance": 303)";
     const auto patched_file = [&](const std::string &keys) {
         return "{" + simulation + ", " + ship_appearance + ", " + patch_wake + R"(, "fft_ship_foam": {)" + keys + "}}";
     };
@@ -562,7 +562,9 @@ TEST_CASE("fft sea settings")
     REQUIRE(patches.ship_wake);
     REQUIRE(patches.ship_foam_patches);
     CHECK((patches.ship_foam_patches->maximum_patches == 256 && patches.ship_foam_patches->maximum_ships == 8 &&
-           patches.ship_foam_patches->stern_offset == -7.9f && patches.ship_foam_patches->far_distance == 600.0f));
+           patches.ship_foam_patches->stern_offset == -7.9f && patches.ship_foam_patches->far_distance == 600.0f &&
+           patches.ship_foam_patches->detail_world_size == 128.0f &&
+           patches.ship_foam_patches->detail_far_distance == 303.0f));
     CHECK((patches.ship_wake->wave_height == 1.76f && patches.ship_wake->foam_strength == 0.0f &&
            patches.ship_wake->contact_strength == 0.0f));
     Report patch_missing;
@@ -576,6 +578,12 @@ TEST_CASE("fft sea settings")
                        R"("farDistance": 100)");
     ParseFftSeaSettings(patched_file(far_inside), patch_range);
     CHECK_FALSE(patch_range.ok());
+    Report detail_range;
+    std::string detail_inside = patch_keys;
+    detail_inside.replace(detail_inside.find(R"("detailFarDistance": 303)"),
+                          std::string_view(R"("detailFarDistance": 303)").size(), R"("detailFarDistance": 50)");
+    ParseFftSeaSettings(patched_file(detail_inside), detail_range);
+    CHECK_FALSE(detail_range.ok());
     Report patches_off;
     std::string switched_off = patch_keys;
     switched_off.replace(switched_off.find(R"("enabled": true)"), std::string_view(R"("enabled": true)").size(),

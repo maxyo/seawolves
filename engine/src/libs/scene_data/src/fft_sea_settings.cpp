@@ -318,8 +318,8 @@ size_t ReadWakeArm(Reader &reader, const Json &object, const std::string &path, 
 }
 constexpr size_t kWakeArmKeyCount = 1 + std::size(kWakeArmKeys) + 2 * std::size(kWakeShapeKeys);
 
-// fft_ship_foam's keys, by name (FftShipFoamPatches); the others (its debug view, contact, detail and relief keys)
-// are reported as not used.
+// fft_ship_foam's keys, by name (FftShipFoamPatches); the others (its debug view, contact, detail pattern and relief
+// keys) are reported as not used.
 struct ShipFoamPatchKey
 {
     const char *name;
@@ -354,6 +354,9 @@ constexpr ShipFoamPatchKey kShipFoamPatchKeys[] = {
     {"stretch", &FftShipFoamPatches::stretch},
     {"nearDistance", &FftShipFoamPatches::near_distance},
     {"farDistance", &FftShipFoamPatches::far_distance},
+    {"detailWorldSize", &FftShipFoamPatches::detail_world_size},
+    {"detailNearDistance", &FftShipFoamPatches::detail_near_distance},
+    {"detailFarDistance", &FftShipFoamPatches::detail_far_distance},
 };
 struct ShipFoamPatchCount
 {
@@ -596,10 +599,12 @@ FftSeaSettings ParseFftSeaSettings(std::string_view json, Report &report)
                 else if (!(patches.near_distance < patches.far_distance && patches.minimum_speed < patches.full_speed &&
                            patches.maximum_patches > 0 && patches.maximum_ships > 0 && patches.lifetime > 0.0f &&
                            patches.eddy_size > 0.0f && patches.emission_rate > 0.0f &&
-                           patches.animation_duration > 0.0f))
+                           patches.animation_duration > 0.0f && patches.detail_world_size > 0.0f &&
+                           patches.detail_near_distance < patches.detail_far_distance))
                     reader.Error("$.fft_ship_foam", "the near distance not below the far one, the minimum speed not "
                                                     "below the full one, no patches or ships, or a lifetime, eddy "
-                                                    "size, emission rate or animation duration not above 0");
+                                                    "size, emission rate, animation duration or detail square not "
+                                                    "above 0, or the detail's near distance not below its far one");
                 else
                     out.ship_foam_patches = patches;
             }

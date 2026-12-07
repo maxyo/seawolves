@@ -585,7 +585,9 @@ struct FftShipWake
 // `animation_duration` at `animation_speed`), fades by `decay` and dies at `lifetime` seconds (the stern's sooner,
 // when its trail between `slow_length` and `fast_length` metres is left behind); drawn faded out from
 // `near_distance` to `far_distance`, each patch's shape eaten away by `breakup`; `strength` thickens every patch (the
-// power its clearness is raised to).
+// power its clearness is raised to). They are drawn again at fine texels in a square of `detail_world_size` metres
+// around the camera, which the sea reads up to `detail_near_distance` metres from the camera and fades out by
+// `detail_far_distance`.
 struct FftShipFoamPatches
 {
     float strength = 0.0f, bow_strength = 0.0f, bow_width = 0.0f, bow_trail_position = 0.0f;
@@ -594,6 +596,7 @@ struct FftShipFoamPatches
     float core_strength = 0.0f, edge_strength = 0.0f, eddy_size = 0.0f, breakup = 0.0f;
     float animation_speed = 0.0f, animation_duration = 0.0f, emission_rate = 0.0f, drift = 0.0f, advection = 0.0f;
     float flow_drag = 0.0f, bow_spread = 0.0f, stretch = 0.0f, near_distance = 0.0f, far_distance = 0.0f;
+    float detail_world_size = 0.0f, detail_near_distance = 0.0f, detail_far_distance = 0.0f;
     int maximum_patches = 0, maximum_ships = 0;
 };
 

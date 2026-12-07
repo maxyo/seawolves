@@ -7,7 +7,8 @@
 // the one pass, which measured cheaper than a second pass and target. Texels a side by the preset (fx::Settings::
 // sea_ship_wake); a device that cannot render into RGBA16F has none (logged once) and keeps the hulls' foam wakes
 // (fx::SeaWakes). A game whose ships lay foam as patches (render::EffectsShipFoam) has them drawn into the foam after
-// that pass.
+// that pass, and again into a detail square around the camera at four times the texels, which lies beside the wake's
+// square in the same target (the sea has no sampler unit to spare for a second one).
 
 #include "storm/render/effects.hpp"
 
@@ -48,17 +49,32 @@ class ShipWake
     {
         return side_;
     }
+    // Where in the target the square lies and where the patches' detail square does: x, y the size, z, w the corner
+    // (target uv); the detail square's absolute world x, z of its centre and its side in metres (0: none this frame).
+    glm::vec4 Rect() const;
+    glm::vec4 DetailRect() const;
+    std::array<double, 2> DetailCentre() const
+    {
+        return detail_centre_;
+    }
+    float DetailSide() const
+    {
+        return detail_side_;
+    }
     void Shutdown();
 
   private:
-    bool Create(uint16_t size);
+    // A target of the wake's square of `size` texels and the patches' detail square of `detail` (0: none).
+    bool Create(uint16_t size, uint16_t detail);
     // The foam patches (places in metres from `origin`, absolute world x, z) into the foam (B) of the target `view`
-    // draws into: a square of `side` metres around `centre` (absolute), `size` texels a side.
+    // draws into: a square of `side` metres around `centre` (absolute), `size` texels a side, its corner in the target
+    // at `corner` (gl_FragCoord, texels).
     void DrawFoam(shim::Device &device, uint16_t view, const render::EffectsShipFoam &foam,
-                  std::array<double, 2> centre, float side, uint16_t size, glm::dvec2 origin);
+                  std::array<double, 2> centre, float side, uint16_t size, std::array<uint16_t, 2> corner,
+                  glm::dvec2 origin);
     void Release();
 
-    uint16_t size_ = 0;
+    uint16_t size_ = 0, detail_size_ = 0, width_ = 0, height_ = 0;
     bgfx::TextureHandle surface_ = BGFX_INVALID_HANDLE;
     bgfx::FrameBufferHandle target_ = BGFX_INVALID_HANDLE;
     bgfx::VertexBufferHandle triangle_ = BGFX_INVALID_HANDLE;
@@ -70,6 +86,8 @@ class ShipWake
     bgfx::VertexLayout foam_layout_;
     std::array<double, 2> centre_{};
     float side_ = 0.0f;
+    std::array<double, 2> detail_centre_{};
+    float detail_side_ = 0.0f;
     uint32_t frame_ = UINT32_MAX;
     bool unsupported_ = false;
 };

@@ -48,6 +48,10 @@ struct EffectsShipFoam
     std::span<const EffectsShipFoamPatch> patches;
     uint16_t atlas = UINT16_MAX, breakup = UINT16_MAX;
     float breakup_amount = 0.0f, strength = 0.0f;
+    // the detail square the patches are drawn in again at fine texels: its centre (absolute world x, z), its side in
+    // metres and the camera distances over which the sea goes from it to the coarse square
+    glm::dvec2 detail_centre{};
+    float detail_side = 0.0f, detail_near = 0.0f, detail_far = 0.0f;
 };
 
 // A game's ship wake this frame (scene_data FftShipWake): the hulls' emitters around a square of the sea's choosing
@@ -56,7 +60,7 @@ struct EffectsShipFoam
 // draws it into its target around `centre` (the preset's size; none on «Низкая») and the sea reads it.
 struct EffectsShipWake
 {
-    // The emitters the wake's pass holds: 16 x 13 vectors and its own 4 fit the 224 fragment uniform vectors OpenGL ES
+    // The emitters the wake's pass holds: 16 x 13 vectors and its own 5 fit the 224 fragment uniform vectors OpenGL ES
     // 3.0 guarantees.
     static constexpr size_t kMaxEmitters = 16;
     glm::dvec2 centre{}; // absolute world x, z

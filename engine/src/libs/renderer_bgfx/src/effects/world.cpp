@@ -534,7 +534,7 @@ void Host::set_sea_wakes_uniforms(shim::Device &device)
 {
     if (!bgfx::isValid(u_sea_wake_))
     {
-        u_sea_wake_ = bgfx::createUniform("u_seaWake", bgfx::UniformType::Vec4, 6);
+        u_sea_wake_ = bgfx::createUniform("u_seaWake", bgfx::UniformType::Vec4, 10);
         s_sea_wake_ = bgfx::createUniform("s_seaWake", bgfx::UniformType::Sampler);
         s_sea_ship_ = bgfx::createUniform("s_seaShip", bgfx::UniformType::Sampler);
     }
@@ -550,8 +550,10 @@ void Host::set_sea_wakes_uniforms(shim::Device &device)
     // the level sea, for the foam. A game's FFT ship wake (effects::ShipWake, sea_wakes.sh seaShipWake): [3] xy its
     // target's uv at the sea's vertex origin, z 1 / metres it covers (0: none this frame); [4] rgb the hour's fresh
     // foam (linear), w its opacity; [5] xy the foam pattern's uv at the sea's vertex origin, z its repeats per metre,
-    // w 1 when the foam is the ships' patches.
-    std::array<float, 24> wake{};
+    // w 1 when the foam is the ships' patches; [6] the wake's rectangle in its target (xy size, zw corner, uv); [7] xy
+    // the patches' detail square's uv at the sea's vertex origin, z 1 / metres it covers (0: none); [8] its rectangle;
+    // [9] xy the eye distances over which the sea goes from it to the wake's foam.
+    std::array<float, 40> wake{};
     const bool wakes = device_ready_ && frame && settings_.sea_wakes && sea_wakes_ready_;
     if (wakes)
     {
@@ -588,8 +590,21 @@ void Host::set_sea_wakes_uniforms(shim::Device &device)
         wake[21] = tile_uv(origin[2], w.pattern_size);
         wake[22] = 1.0f / w.pattern_size;
         wake[23] = w.foam ? 1.0f : 0.0f;
+        const glm::vec4 rect = ship_wake_.Rect();
+        std::copy(&rect[0], &rect[0] + 4, wake.begin() + 24);
+        if (const double detail = ship_wake_.DetailSide(); detail > 0.0 && w.foam)
+        {
+            const auto at = ship_wake_.DetailCentre();
+            wake[28] = static_cast<float>((static_cast<double>(origin[0]) - at[0]) / detail + 0.5);
+            wake[29] = static_cast<float>((static_cast<double>(origin[2]) - at[1]) / detail + 0.5);
+            wake[30] = static_cast<float>(1.0 / detail);
+            const glm::vec4 detail_rect = ship_wake_.DetailRect();
+            std::copy(&detail_rect[0], &detail_rect[0] + 4, wake.begin() + 32);
+            wake[36] = w.foam->detail_near;
+            wake[37] = w.foam->detail_far;
+        }
     }
-    bgfx::setUniform(u_sea_wake_, wake.data(), 6);
+    bgfx::setUniform(u_sea_wake_, wake.data(), 10);
     if (wakes)
         bgfx::setTexture(kWakeStage, s_sea_wake_, sea_wakes_.Target(), BGFX_SAMPLER_UVW_CLAMP);
     if (ship)
