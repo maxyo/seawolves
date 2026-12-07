@@ -973,6 +973,25 @@ void SEA::Realize(uint32_t dwDeltaTime)
             // The surface's height around the camera, for the history of where the water reached.
             waves.height = storm::render::EffectsSeaHeight{static_cast<float>(driver_.Current().MeanLevel())};
         }
+        // The water running up the shore's ground and back, near the camera in a location.
+        if (settings_.shore_swash && settings_.shore_swash->draw_distance > 0.0f && shore_ && shore_->HasGround() &&
+            storm::sea::CurrentSceneShore().location)
+        {
+            static_assert(storm::sea::ocean::Shore::GroundGrid::kNoGround == storm::render::EffectsSwash::kNoGround);
+            const storm::scene_data::FftShoreSwash &w = *settings_.shore_swash;
+            const storm::sea::ocean::Shore::GroundGrid &g = shore_->Ground();
+            waves.swash = storm::render::EffectsSwash{
+                static_cast<float>(driver_.Current().MeanLevel()),
+                w.opacity,
+                w.lifetime,
+                w.draw_distance,
+                std::shared_ptr<const std::vector<float>>(shore_, &g.heights),
+                storm::sea::ocean::Shore::kGrid,
+                g.origin.x,
+                g.origin.y,
+                g.side,
+                shoreRevision_};
+        }
         // The wading characters' wetness in a location.
         if (settings_.characters_wetness && storm::sea::CurrentSceneShore().location)
         {

@@ -16,6 +16,7 @@
 #include "storm/fx/sea_wakes.hpp"
 #include "effects/sea_height.hpp"
 #include "effects/shore_wetness.hpp"
+#include "effects/swash_chart.hpp"
 #include "effects/scene_mirror.hpp"
 #include "effects/ship_wake.hpp"
 #include "effects/temporal.hpp"
@@ -402,9 +403,11 @@ class Host
     std::vector<render::EffectsShipFoamPatch> ship_foam_patches_;
     render::EffectsSeaHeight sea_height_drawn_{}; // the last one drawn, in frame sea_height_frame_
     uint32_t sea_height_frame_ = UINT32_MAX;
-    ShoreWetness shore_wetness_;   // the history over the sea height's square, for the shore materials
-    double sea_wake_time_ = 0.0;   // game seconds the wakes age by
-    bool sea_wakes_ready_ = false; // this frame's wake target holds wakes
+    ShoreWetness shore_wetness_; // the history over the sea height's square, for the shore materials
+    SwashChart swash_chart_;
+    std::optional<SwashChart::Chart> swash_; // the chart this frame's sea reads (none: no swash)
+    double sea_wake_time_ = 0.0;             // game seconds the wakes age by
+    bool sea_wakes_ready_ = false;           // this frame's wake target holds wakes
     render::EffectsSeaFrame sea_frame_{};
     std::vector<render::EffectsWaveSource> sea_sources_;
     std::vector<fx::WaveSource> sea_hulls_;

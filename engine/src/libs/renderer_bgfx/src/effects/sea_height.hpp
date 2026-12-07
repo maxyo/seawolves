@@ -5,6 +5,9 @@
 // shore's breaking waves) over a square of the sea's choosing, seen from above once a frame into a kSize² R16F target:
 // each texel the surface's height above the still level, or far below it where the place's shore field does not
 // cover the texel (no water reaches there). A device that cannot render into R16F has none (logged once).
+// The swash's (swash_chart.hpp) is drawn over a square of its own side with the surf as well: two RGBA16F targets, the
+// first (height, the shore field's coverage, the shoreward direction x, z), the second (the breakers' phase without
+// the clock's whole turns, their lull) as the sea port's seaBreakerInputs gives them (sea_surface.sh).
 
 #include "storm/render/effects.hpp"
 
@@ -29,7 +32,10 @@ class SeaHeight
     // runs the sea's whole vertex surface code up to four times (vs_sea_height.sc).
     static constexpr uint16_t kGrid = 129;
 
-    SeaHeight() = default;
+    // `surf`: also the surf (the swash's).
+    explicit SeaHeight(bool surf = false) : surf_(surf)
+    {
+    }
     SeaHeight(const SeaHeight &) = delete;
     SeaHeight &operator=(const SeaHeight &) = delete;
 
@@ -39,11 +45,23 @@ class SeaHeight
     bool Render(shim::Device &device, const render::EffectsSeaFrame &sea, uint32_t frame,
                 render::EffectsSeaHeight &height);
     void Shutdown();
+    // The side of the square the next Render draws (metres; kSide until set).
+    void set_side(float side)
+    {
+        side_ = side;
+    }
+    // The surf target of the last Render (invalid without `surf`).
+    bgfx::TextureHandle Surf() const
+    {
+        return surf_texture_;
+    }
 
   private:
     bool Create();
 
-    bgfx::TextureHandle texture_ = BGFX_INVALID_HANDLE;
+    bool surf_ = false;
+    float side_ = kSide;
+    bgfx::TextureHandle texture_ = BGFX_INVALID_HANDLE, surf_texture_ = BGFX_INVALID_HANDLE;
     float origin_x_ = 0.0f, origin_z_ = 0.0f; // the square drawn in frame_
     bgfx::FrameBufferHandle frame_buffer_ = BGFX_INVALID_HANDLE;
     bgfx::VertexBufferHandle vertices_ = BGFX_INVALID_HANDLE;

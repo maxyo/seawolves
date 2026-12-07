@@ -338,6 +338,24 @@ struct EffectsSeaMirror
     glm::vec2 margin{};
 };
 
+// The water running up a beach and back (a game's fft_swash_* settings, scene_data FftShoreSwash): what the
+// renderer's swash chart (effects/swash_chart.hpp) takes from the sea. The ground is the shore's (sea::ocean::Shore::
+// Ground): `grid` x `grid` heights (world y, rows along z; kNoGround where there is none) over the square from
+// (origin_x, origin_z) to `side` metres beyond; `revision` changes when the sea built it anew.
+struct EffectsSwash
+{
+    static constexpr float kNoGround = -65504.0f;
+    float level = 0.0f;    // the still water's height (world y)
+    float opacity = 0.0f;  // fft_swash_opacity
+    float lifetime = 0.0f; // fft_swash_lifetime (seconds): the foam's decay
+    float reach = 0.0f;    // swash_draw_distance (metres from the camera)
+    std::shared_ptr<const std::vector<float>> ground;
+    int grid = 0;
+    double origin_x = 0.0, origin_z = 0.0;
+    float side = 0.0f;
+    uint64_t revision = 0;
+};
+
 struct EffectsSeaFrame
 {
     glm::vec3 vertex_origin{}; // absolute world of the sea vertices' origin (the sea's camera offset)
@@ -355,6 +373,7 @@ struct EffectsSeaFrame
     std::optional<EffectsCharactersWetness> characters_wetness; // none: the characters stay dry this frame
     std::optional<EffectsSeaHeight> height;                     // none: not asked for (not a location)
     std::optional<EffectsShipWake> ship_wake;                   // none: the sea's settings have no ship wake
+    std::optional<EffectsSwash> swash;                          // none: no swash this frame
     std::optional<EffectsSeaMirror> mirror;                     // none: the reflection cube alone
 };
 void SetEffectsSeaFrame(const EffectsSeaFrame &frame);

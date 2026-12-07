@@ -15,16 +15,34 @@ bool SeaHeight::Create()
     shim::Context &context = shim::Context::instance();
     const bgfx::Caps *caps = context.caps();
     constexpr uint16_t kFramebuffer = BGFX_CAPS_FORMAT_TEXTURE_FRAMEBUFFER;
-    if (!caps || !(caps->formats[bgfx::TextureFormat::R16F] & kFramebuffer))
+    if (surf_)
     {
-        unsupported_ = true;
-        render::Log().error("effects: the device renders into no R16F target: no sea height for the shore's wetness, "
-                            "which keeps its resting state");
-        return false;
+        if (!caps || !(caps->formats[bgfx::TextureFormat::RGBA16F] & kFramebuffer) || caps->limits.maxFBAttachments < 2)
+        {
+            unsupported_ = true;
+            render::Log().error("effects: the device renders into no two RGBA16F targets: no sea height for the "
+                                "swash, the shore has none");
+            return false;
+        }
+        constexpr uint64_t kFlags = BGFX_TEXTURE_RT | BGFX_SAMPLER_UVW_CLAMP;
+        texture_ = bgfx::createTexture2D(kSize, kSize, false, 1, bgfx::TextureFormat::RGBA16F, kFlags);
+        surf_texture_ = bgfx::createTexture2D(kSize, kSize, false, 1, bgfx::TextureFormat::RGBA16F, kFlags);
+        const bgfx::TextureHandle targets[2] = {texture_, surf_texture_};
+        frame_buffer_ = bgfx::createFrameBuffer(2, targets, false);
     }
-    texture_ = bgfx::createTexture2D(kSize, kSize, false, 1, bgfx::TextureFormat::R16F,
-                                     BGFX_TEXTURE_RT | BGFX_SAMPLER_UVW_CLAMP);
-    frame_buffer_ = bgfx::createFrameBuffer(1, &texture_, false);
+    else
+    {
+        if (!caps || !(caps->formats[bgfx::TextureFormat::R16F] & kFramebuffer))
+        {
+            unsupported_ = true;
+            render::Log().error("effects: the device renders into no R16F target: no sea height for the shore's "
+                                "wetness, which keeps its resting state");
+            return false;
+        }
+        texture_ = bgfx::createTexture2D(kSize, kSize, false, 1, bgfx::TextureFormat::R16F,
+                                         BGFX_TEXTURE_RT | BGFX_SAMPLER_UVW_CLAMP);
+        frame_buffer_ = bgfx::createFrameBuffer(1, &texture_, false);
+    }
 
     // The grid: kGrid² points over the square, in units of the half side about the centre.
     bgfx::VertexLayout layout;
@@ -59,7 +77,7 @@ bool SeaHeight::Render(shim::Device &device, const render::EffectsSeaFrame &sea,
     const auto fill = [&] {
         height.origin_x = origin_x_;
         height.origin_z = origin_z_;
-        height.side = kSide;
+        height.side = side_;
         height.texture = texture_.idx;
         return true;
     };
@@ -81,11 +99,12 @@ bool SeaHeight::Render(shim::Device &device, const render::EffectsSeaFrame &sea,
     if (!field || !shore || !bgfx::isValid(field->handle) || !bgfx::isValid(shore->handle))
         return false;
     const bgfx::ProgramHandle program =
-        device.program(shim::shader_id_by_name("vs_sea_height"), shim::shader_id_by_name("fs_sea_height"));
+        surf_ ? device.program(shim::shader_id_by_name("vs_swash_water"), shim::shader_id_by_name("fs_swash_water"))
+              : device.program(shim::shader_id_by_name("vs_sea_height"), shim::shader_id_by_name("fs_sea_height"));
     if (!bgfx::isValid(program))
         return false;
     // A view of its own beside the game's (ViewSchedule: Target lane, ahead of the scene): the scene's pass is not cut.
-    const uint16_t view = device.side_view("fx sea height", texture_.idx);
+    const uint16_t view = device.side_view(surf_ ? "fx swash water" : "fx sea height", texture_.idx);
     if (view == UINT16_MAX)
         return false;
     shim::Context &context = shim::Context::instance();
@@ -94,11 +113,11 @@ bool SeaHeight::Render(shim::Device &device, const render::EffectsSeaFrame &sea,
     // The still level where no water reaches (land inside the square): 0.
     bgfx::setViewClear(view, BGFX_CLEAR_COLOR, 0, 1.0f, 0);
     // On whole texels of the world, so a still surface stays on the same texels as the camera moves.
-    constexpr float kTexel = kSide / kSize;
-    origin_x_ = std::floor((sea.camera.x - 0.5f * kSide) / kTexel) * kTexel;
-    origin_z_ = std::floor((sea.camera.z - 0.5f * kSide) / kTexel) * kTexel;
-    const float square_uniform[4] = {origin_x_ + 0.5f * kSide - sea.vertex_origin.x,
-                                     origin_z_ + 0.5f * kSide - sea.vertex_origin.z, 0.5f * kSide,
+    const float side = side_, texel = side / kSize;
+    origin_x_ = std::floor((sea.camera.x - 0.5f * side) / texel) * texel;
+    origin_z_ = std::floor((sea.camera.z - 0.5f * side) / texel) * texel;
+    const float square_uniform[4] = {origin_x_ + 0.5f * side - sea.vertex_origin.x,
+                                     origin_z_ + 0.5f * side - sea.vertex_origin.z, 0.5f * side,
                                      context.caps()->originBottomLeft ? 1.0f : -1.0f};
     bgfx::setUniform(u_square_, square_uniform);
     bgfx::setUniform(device.uniforms[shim::Device::U_VSC].handle, &device.s.vs_const[0][0],
@@ -110,7 +129,7 @@ bool SeaHeight::Render(shim::Device &device, const render::EffectsSeaFrame &sea,
     bgfx::setTexture(static_cast<uint8_t>(shim::kShoreTextureUnit), context.shore_sampler(), shore->handle, kPoint);
     bgfx::setVertexBuffer(0, vertices_);
     bgfx::setIndexBuffer(indices_);
-    bgfx::setState(BGFX_STATE_WRITE_R);
+    bgfx::setState(surf_ ? BGFX_STATE_WRITE_RGB | BGFX_STATE_WRITE_A : BGFX_STATE_WRITE_R);
     bgfx::submit(view, program);
     device.invalidate_uniforms(); // u_vsc was sent here: the sea's draw sends its own again
     frame_ = frame;
@@ -121,11 +140,12 @@ void SeaHeight::Shutdown()
 {
     if (bgfx::isValid(frame_buffer_))
         bgfx::destroy(frame_buffer_);
-    if (bgfx::isValid(texture_))
-    {
-        bgfx::destroy(texture_);
-        texture_ = BGFX_INVALID_HANDLE;
-    }
+    for (bgfx::TextureHandle *texture : {&texture_, &surf_texture_})
+        if (bgfx::isValid(*texture))
+        {
+            bgfx::destroy(*texture);
+            *texture = BGFX_INVALID_HANDLE;
+        }
     if (bgfx::isValid(vertices_))
         bgfx::destroy(vertices_);
     if (bgfx::isValid(indices_))

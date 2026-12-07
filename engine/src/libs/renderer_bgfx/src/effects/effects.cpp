@@ -274,6 +274,8 @@ void Host::shutdown()
     temporal_.shutdown();
     sea_wakes_.Shutdown();
     sea_height_.Shutdown();
+    swash_chart_.Shutdown();
+    swash_.reset();
     shore_wetness_.Shutdown();
     ship_wake_.Shutdown();
     ship_wake_ready_ = false;

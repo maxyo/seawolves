@@ -323,6 +323,9 @@ void Host::prepare_sea(shim::Device &device)
                 shore_wetness_.Update(device, sea_height_drawn_, *sea_frame_.shore_wetness, sea_frame_.dt, frame),
                 frame);
     }
+    swash_ = device_ready_ && sea_frame_.swash && sea_frame_set_ == frame
+                 ? swash_chart_.Update(device, sea_frame_, *sea_frame_.swash, frame)
+                 : std::nullopt;
     // After the passes above: each of their draws ends with bgfx dropping the textures bound so far, and the sea's
     // program would read whatever another draw left on the wakes' units (its alpha as the ship wake's height).
     set_sea_wakes_uniforms(device);

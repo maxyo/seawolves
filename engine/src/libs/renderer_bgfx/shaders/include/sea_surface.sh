@@ -417,6 +417,32 @@ void seaSurface(vec2 local, out vec4 pos, out vec3 normal, out float foam, out v
     pos = vec4(xz.x, u_vsc[7].z + offset.y, xz.y, 1.0);
 }
 
+#ifdef SEA_SHORE
+// The sea's surface that stands over the point `target` (the sea's drawn coordinates: world minus its vertex offset),
+// as Caribbean Legend's shore finds it: the still point the choppy displacement carries onto `target`, by four steps
+// back along its error (the grid displaced forward folds where the breakers push their crests over the slower water
+// behind). Its height above the still level (u_vsc[7].z).
+float seaStandingHeight(vec2 target)
+{
+    vec2 source = target;
+    vec4 pos, coordinates, warp;
+    vec3 normal;
+    float foam;
+    vec4 shore;
+    for (int i = 0; i < 4; ++i)
+    {
+        shore = vec4(1.0, 1.0, 0.0, 0.0);
+        seaSurface(source - u_vsc[7].xy, pos, normal, foam, coordinates, warp, shore);
+        vec2 error = pos.xz - target;
+        if (dot(error, error) < 0.0001)
+            break;
+        if (i < 3)
+            source -= error * 0.75;
+    }
+    return pos.y - u_vsc[7].z;
+}
+#endif
+
 // The port's vertex registers v0 (position) and v1 (normal) from its stage inputs (which only main() can name,
 // storm_common.sh): displaced here from the flat grid, or as the CPU wrote them (c8.w = 0: the CPU surface carries
 // no foam, so its sea has no whitecaps until the self-check passed); `still` the point of the still water.
