@@ -370,6 +370,17 @@
       "reason": "The game's start-up asserts that a character index is valid for characters its init files never create (three indices). Caribbean Legend evaluates assert in release builds too: it raises the same runtime error and the game goes on."
     },
     {
+      "game": "caribbean_legend",
+      "scene": "menu:main",
+      "file": "Program/characters/characters_init.c and Program/globals.c",
+      "script": "globals.c",
+      "line": 218,
+      "messages": [
+        "assertion failed"
+      ],
+      "reason": "The game's start-up asserts that a character index is valid for characters its init files never create (three indices). Caribbean Legend evaluates assert in release builds too: it raises the same runtime error and the game goes on."
+    },
+    {
       "game": "legacy",
       "scene": "*",
       "file": "PROGRAM/Loc_ai/types/LAi_merchant.c",
@@ -1722,6 +1733,24 @@
       "file": "Resource/Models/Locations/Inside/DungeonVault4 (locators, interior lighting) and Resource/Lighting/BaseCave.json",
       "error": "black frame",
       "reason": "The vault's only lights are its heaters (range 3.9 m in lights.ini); the entrance reload1 where the hero comes in stands 12.9 m from the nearest. Its baked interior light is the same dim grid in every period (median 0.006) and the BaseCave preset's ambient at hour 0 (0.05, exposure 1) multiplies the night sky's light: dark at the entrance at night by the game's data."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "*",
+      "file": "Program/ships/ships.c (Ship_SimulateSailsSpeed)",
+      "script": "ships.c",
+      "line": 357,
+      "messages": [
+        "'-' is not defined for string and int; the value is left"
+      ],
+      "reason": "A misplaced parenthesis subtracts a number from a sail's name instead of from its length. The name is left as it is, so the holes of that sail do not count in this estimate of the ship's speed."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "menu:main",
+      "file": "Program/interface/mainmenu.c (the menu's place)",
+      "error": "Can't loaded patch data file Coast_patch.ptc for npc",
+      "reason": "The scripts name a walking patch the game does not ship. Nobody walks in the menu."
     }
   ]
 }
