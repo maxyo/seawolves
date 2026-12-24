@@ -145,6 +145,13 @@
   заполненность и аренда, слева все города с флагами.
 - Caribbean Legend, журнал: вернулись следующий шаг задания, отслеживание и цены товаров по городам; другое задание
   открывается одним касанием и больше не закрывает журнал.
+- Магазин, торговля предметами, сундук, контрабанда, пушки, склад и добыча в колонии выглядят одинаково: справа всегда
+  выбранный товар с картинкой, цена продажи и покупки крупно, сколько его у вас и у продавца, описание, количество и
+  главная кнопка внизу. При входе сразу выбран первый товар.
+- Над столбцами цен и количества вместо значков — слова; зелёным отмечена цена, которая здесь выгодна.
+- Обмен грузом между кораблями и трюм на экране корабля — в том же виде; выбранная строка всегда видна целиком, в том
+  числе после смены отбора.
+- По краям ползунка сделки написано, что делает каждая кнопка: «Продать всё» и «Купить всё» вместо двух «Все».
 
 **English**
 
@@ -291,6 +298,13 @@
   has its load and rent, with all the towns and their flags at the left.
 - Caribbean Legend, journal: the next step of a task, following it and the prices of goods by town are back; another task
   opens with one tap and no longer closes the journal.
+- The store, the trade of items, the chest, the smugglers, the cannons, the storage and a colony's loot look the same: the
+  chosen good with its picture always stands at the right, with the selling and buying price large, how much you and the
+  seller have, the description, the amount, and the main button at the bottom. A good is chosen as soon as you come in.
+- Words instead of icons stand over the columns of prices and amounts; a price that pays here is green.
+- The exchange of cargo between ships and the hold on the ship screen have the same look; the chosen row is always whole
+  in sight, also after another filter.
+- The keys at the ends of a deal's slider say what each does: "Sell all" and "Buy all" instead of two "All".
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

@@ -101,7 +101,7 @@ c-trade-list .tl-stock { display: flex; flex-direction: row; align-items: baseli
 c-trade-list .tl-place { flex: 1 1 0; min-width: 0; white-space: nowrap; }
 c-trade-list .tl-amount { flex: 0 0 auto; font-size: @{type.body}dp; color: @{color.text}; }
 /* without a description its room is the figures' */
-c-trade-list .tl-chosen.large > .tl-sides { flex: 1 0 auto; align-items: center; }
+c-trade-list .tl-chosen.large > .tl-sides { flex: 1 0 auto; max-height: 72dp; align-items: center; }
 c-trade-list .tl-chosen.large .tl-price { line-height: 30dp; }
 c-trade-list .tl-chosen.large .tl-figure { font-size: @{spec.font.figure}dp; }
 /* the description takes the room that is left, in whole lines (ui-clamp fill); a tap on it or on the head reads it whole */
