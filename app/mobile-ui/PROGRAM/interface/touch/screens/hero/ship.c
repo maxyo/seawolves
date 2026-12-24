@@ -3,15 +3,15 @@
 // game window. «Обзор»: the ship's picture with her name and captain, the gauges of her state over the guns and the
 // exchange, her papers (the game's other figures); the guns' window is a sheet (a calibre from the hold fitted on every
 // side, or the guns of a side one arrow press per gun); «Команда»: the crew and its quality, food and upkeep, the
-// morale over its raise and the shares; «Трюм»: the goods, the open one with the game's overboard window as its amount
-// in the dock under the deadweight. The game's questions are dialogs with its own words.
+// morale over its raise and the shares; «Трюм»: the goods, the chosen one in the dock over the deadweight, with the
+// game's overboard window as its amount once open. The game's questions are dialogs with its own words.
 
 #event_handler("UiBuild", "TouchShip_Build");
 #event_handler("UiTap", "TouchShip_Tap");
 
 // The adapter's state of the last build (.game), the tab, the squadron's list open, the good whose window is open as
 // it was when the window opened (.held: the game takes the amount out of the hold while it is set, so its row may
-// leave the list), the good to open once the game closed another's window (.reopen).
+// leave the list), the good to open once the game closed another's window (.reopen), the good last shown (.good).
 object TouchShip;
 object TouchShip_View;
 object TouchShip_Header; // the section tapped while the game opens it (TouchLib_Section)
@@ -258,29 +258,71 @@ string TouchShip_Pack(aref game, aref good)
 	return game.heads.pack + " " + good.pack + " · " + game.heads.packWeight + " " + good.packWeight;
 }
 
-// The row of the open good: what stays in the hold as its amount.
-void TouchShip_Open(aref game, aref rows)
+// The row of the open good, as it was when its window opened.
+void TouchShip_Open(aref rows)
 {
-	aref held;
-	makearef(held, TouchShip.held);
-	int total = sti(game.drop.total);
-	int dropping = sti(game.drop.dropping);
 	aref row = TouchLib_Add(rows, "r");
 	row.id = "open";
-	row.name = held.label;
-	row.sub = held.pack;
+	row.name = TouchShip.held.label;
 	row.image = "";
-	TouchLib_Copy(row, "image", held, "image");
-	row.cells.c0 = total;
-	row.cells.c1 = held.weight;
+	TouchLib_Copy(row, "image", &TouchShip, "held.image");
+	row.cells.c0 = TouchShip.held.count;
+	row.cells.c1 = TouchShip.held.weight;
 	row.selected = true;
+}
+
+// The chosen good in the dock: what it is, what of it is in the hold.
+void TouchShip_Chosen(aref view, string id, aref good, string pack)
+{
+	aref chosen;
+	makearef(chosen, view.chosen);
+	object plain = {id = id, name = good.label, image = "", text = "", described = false, sides = ""};
+	CopyAttributes(chosen, &plain);
+	TouchLib_Copy(chosen, "image", good, "image");
+	aref facts;
+	makearef(facts, chosen.facts);
+	if (id != "open")
+	{
+		TouchLib_Fact(facts, "weight", good.weight + " " + UiText("transfer.cwt"), "");
+		if (pack != "") TouchLib_Fact(facts, "", pack, "");
+		return;
+	}
+	// while an amount is set: what a pack frees and the hold's load
+	if (pack != "") TouchLib_Fact(facts, "weight", pack, "");
+	if (CheckAttribute(view, "load.text"))
+	{
+		string load = view.load.before + view.load.text + view.load.rest;
+		string tone = "";
+		if (sti(view.load.low)) tone = "danger";
+		TouchLib_Fact(facts, "capacity", load, tone);
+	}
+	if (GetAttributesNum(facts) == 0) chosen.facts = "";
+}
+
+// The open good's amount: what stays in the hold.
+void TouchShip_Amount(aref game, aref view)
+{
+	int total = sti(game.drop.total);
+	int dropping = sti(game.drop.dropping);
 	string summary = "";
 	if (dropping > 0) summary = "−" + dropping;
 	object q = {value = total - dropping, min = 0, max = total, label = UiText("ship.in_hold"), summary = summary,
 	            all = false, disabled = !sti(game.drop.can)};
 	aref to;
-	makearef(to, row.q);
+	makearef(to, view.deal);
 	CopyAttributes(to, &q);
+}
+
+// The good shown while no window is open: the last one the player had, else the first.
+int TouchShip_Good(aref game)
+{
+	if (CheckAttribute(&TouchShip, "good"))
+	{
+		int k = TouchLib_Find(game, "goods", "key", TouchShip.good);
+		if (k >= 0) return k;
+	}
+	if (TouchLib_Count(game, "goods") == 0) return -1;
+	return 0;
 }
 
 void TouchShip_Cargo(aref game, aref view)
@@ -297,11 +339,13 @@ void TouchShip_Cargo(aref game, aref view)
 			good = TouchLib_Item(game, "goods", k);
 			if (good.label == game.drop.label)
 			{
-				object held = {label = good.label, index = k, pack = TouchShip_Pack(game, good), weight = good.weight};
+				object held = {label = good.label, index = k, pack = TouchShip_Pack(game, good), count = good.count,
+				               weight = good.weight};
 				aref to;
 				makearef(to, TouchShip.held);
 				CopyAttributes(to, &held);
 				TouchLib_Copy(&TouchShip, "held.image", good, "image");
+				TouchShip.good = good.key;
 				aref capacity = TouchShip_Figure(game, "capacity");
 				if (CheckAttribute(capacity, "now")) TouchShip.held.capacity = capacity.now;
 			}
@@ -309,50 +353,62 @@ void TouchShip_Cargo(aref game, aref view)
 		if (!CheckAttribute(&TouchShip, "held")) UiError("ship: the overboard window is open on " + game.drop.label + ", which the hold does not list");
 	}
 	view.list.label = UiText("ship.goods");
-	view.list.cols.c0.label = game.heads.count;
-	view.list.cols.c0.icon = "capacity";
-	view.list.cols.c0.w = 88;
+	view.list.cols.c0.label = game.heads.count; // a window may write no heads
+	if (game.heads.count == "") view.list.cols.c0.label = UiText("ship.in_hold");
+	view.list.cols.c0.icon = "";
 	view.list.cols.c1.label = game.heads.weight;
-	view.list.cols.c1.icon = "weight";
-	view.list.cols.c1.w = 80;
+	if (game.heads.weight == "") view.list.cols.c1.label = UiText("items.weight");
+	view.list.cols.c1.icon = "";
 	aref rows;
 	makearef(rows, view.list.rows);
+	int shown = -1;
+	if (!open) shown = TouchShip_Good(game);
 	bool listed = false;
 	for (k = 0; k < TouchLib_Count(game, "goods"); k++)
 	{
 		good = TouchLib_Item(game, "goods", k);
 		if (open && !listed && k == sti(TouchShip.held.index) && good.label != TouchShip.held.label)
 		{
-			TouchShip_Open(game, rows);
+			TouchShip_Open(rows);
 			listed = true;
 		}
 		if (open && good.label == TouchShip.held.label)
 		{
-			TouchShip_Open(game, rows);
+			TouchShip_Open(rows);
 			listed = true;
 			continue;
 		}
 		aref row = TouchLib_Add(rows, "r");
 		row.id = good.key;
 		row.name = good.label;
-		row.sub = TouchShip_Pack(game, good);
 		row.image = "";
 		TouchLib_Copy(row, "image", good, "image");
 		row.cells.c0 = good.count;
 		row.cells.c1 = good.weight;
-		row.disabled = !open && !sti(good.can);
-		row.reason = "";
+		row.selected = k == shown;
 	}
-	if (open && !listed) TouchShip_Open(game, rows);
+	if (open && !listed) TouchShip_Open(rows);
 	if (view.empty == "" && TouchLib_Count(game, "goods") == 0 && !open) view.empty = UiText("ship.no_cargo");
 	TouchLib_Copy(view, "facts", game, "facts");
 	UiOn("goods", "row");
 	TouchShip_Load(game, view);
-	if (!open) return;
-	UiOn("goods", "change");
-	UiOn("goods", "commit");
 	aref actions, from2;
 	makearef(actions, view.cargoActions);
+	if (!open)
+	{
+		if (shown < 0) return;
+		good = TouchLib_Item(game, "goods", shown);
+		TouchShip_Chosen(view, good.key, good, TouchShip_Pack(game, good));
+		object offer = {can = good.can, reason = ""};
+		aref choose = TouchLib_Button(actions, "goods-open", UiText("ship.overboard"), "secondary", &offer);
+		choose.hold = false;
+		return;
+	}
+	makearef(good, TouchShip.held);
+	TouchShip_Chosen(view, "open", good, good.pack);
+	TouchShip_Amount(game, view);
+	UiOn("goods", "change");
+	UiOn("goods", "commit");
 	if (CheckAttribute(game, "drop.mine"))
 	{
 		makearef(from2, game.drop.mine);
@@ -386,8 +442,6 @@ void TouchShip_Load(aref game, aref view)
 	if (!CheckAttribute(game, "drop") || sti(game.drop.dropping) <= 0 || !CheckAttribute(&TouchShip, "held.capacity")) return;
 	int before = sti(TouchShip.held.capacity);
 	to.before = before + " › ";
-	to.value = TouchShip_Percent(before, most);
-	to.after = TouchShip_Percent(now, most);
 }
 
 // The game's question: its caption and text; the shares as their lines ("label: value"), in the groups the game
@@ -726,11 +780,21 @@ void TouchShip_Tap()
 			UiHold();
 			return;
 		}
-		for (int g = 0; g < TouchLib_Count(game, "goods"); g++)
-		{
-			aref good = TouchLib_Item(game, "goods", g);
-			if (good.key == key && sti(good.can)) { TouchAdpShip_Good(ui, g); UiHold(); }
-		}
+		int g = TouchLib_Find(game, "goods", "key", key);
+		if (g < 0) return; // the good tapped is no longer in the hold
+		aref good = TouchLib_Item(game, "goods", g);
+		TouchShip.good = key;
+		if (!sti(good.can)) { UiRebuild(); return; }
+		TouchAdpShip_Good(ui, g);
+		UiHold();
+		return;
+	}
+	if (id == "goods-open")
+	{
+		int shown = TouchShip_Good(game);
+		if (shown < 0) return;
+		TouchAdpShip_Good(ui, shown);
+		UiHold();
 		return;
 	}
 	if (id == "goods")

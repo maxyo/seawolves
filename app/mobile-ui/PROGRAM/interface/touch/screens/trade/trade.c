@@ -61,6 +61,7 @@ void TouchTrade_Build()
 void TouchTrade_Opening(aref ui, aref game)
 {
 	int k = TouchLib_Selected(game, "rows");
+	if (k >= 0 && CheckAttribute(game, "deal")) TouchTrade.opened = game.rows.("r" + k).key;
 	if (k >= 0 && !CheckAttribute(game, "deal") && !sti(game.waits) && UiAnswer() != "waiting")
 	{
 		aref row = TouchLib_Item(game, "rows", k);
@@ -177,8 +178,8 @@ void TouchTrade_List(aref game, aref look, aref captions, aref deal, aref view)
 	TouchLib_Column(list, captions.otherHead, "", "", sorting);
 	if (money)
 	{
-		TouchLib_Column(list, UiText("trade.head_sell"), "", "danger", sorting);
-		TouchLib_Column(list, UiText("trade.head_buy"), "", "ok", sorting);
+		TouchLib_Column(list, UiText("trade.head_sell"), "", "", sorting);
+		TouchLib_Column(list, UiText("trade.head_buy"), "", "", sorting);
 	}
 	list.empty = UiText("trade.empty");
 	list.quick = "";
@@ -211,7 +212,7 @@ bool TouchTrade_Shown(aref game, aref row)
 	if (filter != 2) return true;
 	if (!sti(game.money)) return sti(row.other) > 0;
 	if (!CheckAttribute(row, "type")) return false;
-	return sti(row.type.profit);
+	return row.type.profit != "";
 }
 
 void TouchTrade_Row(aref game, aref look, aref row, aref at)
@@ -232,8 +233,10 @@ void TouchTrade_Row(aref game, aref look, aref row, aref at)
 	if (sti(game.money))
 	{
 		at.cells.c2.text = row.sellText;
+		at.cells.c2.tone = TouchTrade_PriceTone(row, "sell");
 		at.cells.c2.bold = true;
 		at.cells.c3.text = row.buyText;
+		at.cells.c3.tone = TouchTrade_PriceTone(row, "buy");
 		at.cells.c3.bold = true;
 	}
 	at.selected = sti(row.selected);
@@ -250,9 +253,9 @@ void TouchTrade_Chosen(aref game, aref look, aref captions, aref deal, aref row)
 	at.id = row.key;
 	at.name = row.name;
 	TouchLib_Copy(at, "image", row, "image");
-	at.about = row.about;
 	at.text = "";
-	if (CheckAttribute(game, "deal")) at.text = game.deal.text;
+	at.described = !CheckAttribute(game, "deal");
+	if (!sti(at.described)) at.text = game.deal.text;
 	aref facts;
 	makearef(facts, at.facts);
 	if (CheckAttribute(row, "type")) TouchLib_Fact(facts, "", row.type.word, row.type.tone);
@@ -260,22 +263,31 @@ void TouchTrade_Chosen(aref game, aref look, aref captions, aref deal, aref row)
 	// goods sold by the piece have their figures for a pack
 	if (sti(row.pack) > 1 && (row.weight != "" || sti(game.money)))
 		TouchLib_Fact(facts, "", UiFill(UiText("trade.per_units"), row.pack), "");
+	if (row.about != "") TouchLib_Fact(facts, "", row.about, "");
 	if (GetAttributesNum(facts) == 0) at.facts = "";
 	int change = 0;
 	if (CheckAttribute(deal, "change")) change = sti(deal.change);
 	aref ours, theirs;
 	makearef(ours, at.sides.s0);
 	makearef(theirs, at.sides.s1);
-	ours.place = captions.own;
-	ours.amount = TouchLib_Thousands(sti(row.own));
 	ours.off = change > 0;
-	theirs.place = captions.other;
-	theirs.amount = TouchLib_Thousands(sti(row.other));
 	theirs.off = change < 0;
-	if (sti(game.money))
+	if (!sti(game.money))
 	{
-		TouchTrade_Price(row, "sell", "danger", ours);
-		TouchTrade_Price(row, "buy", "ok", theirs);
+		// without prices what each side holds is the main figure
+		ours.word = captions.own;
+		ours.price = TouchLib_Thousands(sti(row.own));
+		theirs.word = captions.other;
+		theirs.price = TouchLib_Thousands(sti(row.other));
+	}
+	else
+	{
+		ours.place = captions.own;
+		ours.amount = TouchLib_Thousands(sti(row.own));
+		theirs.place = captions.other;
+		theirs.amount = TouchLib_Thousands(sti(row.other));
+		TouchTrade_Price(row, "sell", ours);
+		TouchTrade_Price(row, "buy", theirs);
 	}
 	aref quantity;
 	makearef(quantity, TouchTrade_View.deal);
@@ -283,15 +295,22 @@ void TouchTrade_Chosen(aref game, aref look, aref captions, aref deal, aref row)
 	UiOn("goods", "info");
 }
 
+// The colour of a price: the one that pays here by the game's trade type of the good.
+string TouchTrade_PriceTone(aref row, string price)
+{
+	if (CheckAttribute(row, "type") && row.type.profit == price) return "ok";
+	return "";
+}
+
 // A side's price: a dash where the game does not trade the row this way.
-void TouchTrade_Price(aref row, string price, string tone, aref side)
+void TouchTrade_Price(aref row, string price, aref side)
 {
 	side.word = UiText("trade." + price);
 	side.price = "—";
 	side.tone = "dim";
 	if (!CheckAttribute(row, price)) return;
 	side.price = TouchLib_Thousands(sti(row.(price)));
-	side.tone = tone;
+	side.tone = TouchTrade_PriceTone(row, price);
 }
 
 // The game's own category tabs replace our filters.

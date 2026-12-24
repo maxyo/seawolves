@@ -147,7 +147,9 @@ static void WriteRowDocuments(const fs::path &pack)
         "least=\"11\" title=\"Mannschaft\"/><c-fit id=\"cut\" style=\"top: 300dp;\" hold=\"1\" "
         "title=\"Mannschaft\"/><c-pz id=\"pz\" style=\"display: block; position: absolute; left: 400dp; top: 200dp; "
         "width: 400dp; height: 200dp;\"/><c-confirm id=\"confirm\" style=\"display: block; position: absolute; left: "
-        "600dp; top: 0; width: 100dp; height: 48dp;\"/></body></rml>");
+        "600dp; top: 0; width: 100dp; height: 48dp;\"/><div id=\"fill-box\" style=\"position: absolute; left: 700dp; "
+        "top: 60dp; width: 90dp; height: 50dp; line-height: 20dp;\"><ui-clamp id=\"fill\" lines=\"fill\" style=\"display: "
+        "block; height: 100%;\" text=\"a text of far more words than the lines its low box has room for\"/></div></body></rml>");
     Write(pack / "roomy.rml",
           "<rml><head><style>body { font-family: LatoLatin; font-size: 16px; line-height: 20px; width: 100%; height: "
           "100%; } c-roomy { display: block; position: absolute; left: 0; top: 0; width: 100px; height: 60px; "
@@ -612,6 +614,24 @@ struct PressRun
         Expect(double_name && double_name->GetScrollWidth() <= double_name->GetClientWidth() + 0.5f &&
                    double_name->GetScrollHeight() <= double_name->GetParentNode()->GetClientHeight() + 0.5f,
                "the break inside the word is drawn: the name stays in its box");
+        // lines="fill": the whole lines the box has room for, more once it grows, none where not one fits.
+        Rml::Element *box = nullptr;
+        for (int i = 0; i < context->GetNumDocuments() && !box; ++i)
+            box = context->GetDocument(i)->GetElementById("fill-box");
+        Expect(box, "the filled box is there");
+        if (!box)
+            return;
+        const auto shown = [&](const char *height) {
+            box->SetProperty("height", height);
+            Frames(0.1);
+            Rml::Element *text = box->GetElementById("fill");
+            Expect(text->GetScrollHeight() <= text->GetClientHeight() + 0.5f, std::string("a filling text stays in ") + height);
+            return text->GetInnerRML().size();
+        };
+        const size_t two = shown("50dp"), three = shown("65dp"), none = shown("12dp");
+        Expect(none == 0 && two > 12 && three > two + 5,
+               "a filling text has the whole lines of its box: " + std::to_string(two) + " " + std::to_string(three) + " " +
+                   std::to_string(none));
     }
 
     void IconHeaders()

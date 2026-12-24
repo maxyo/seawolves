@@ -574,8 +574,9 @@ struct StoreRun
         router.SetInterface(Load(models, "store.json"));
         ExpectEqual(router.Using(), "store", "store is a ported screen");
         ExpectEqual(surface.tag, "s-trade", "store screen mounted");
-        Expect(surface.props["list"]["rows"].size() == 8 && surface.props["primary"].is_null(),
-               "goods listed, no deal yet");
+        Expect(surface.props["list"]["rows"].size() == 8 && surface.props["chosen"]["id"] == surface.props["list"]["rows"][0]["id"] &&
+                   surface.props["primary"]["disabled"] == true,
+               "goods listed, the selected one in the dock with its button at rest");
         ExpectEqual(surface.props["extras"]["note"], "Членам купеческой гильдии — скидка 5 % до 1 декабря",
                     "unknown text → parchment note");
         Expect(surface.props["extras"]["rows"].size() == 1 &&
@@ -697,7 +698,7 @@ struct StoreRun
                 widget.label = widget.node == "QTY_Result" ? "" : "200";
         router.SetInterface(fresh);
         Expect(Quantity()["value"] == 200 && Quantity()["origin"] == 200 && Quantity()["min"] == 0 &&
-                   Quantity()["max"] == 2040 && surface.props["primary"].is_null(),
+                   Quantity()["max"] == 2040 && surface.props["primary"]["disabled"] == true,
                "a deal opens where the game's window is, between all we hold and all they have: " + Quantity().dump());
         Expect(Quantity()["zones"] == true && Quantity()["lessLabel"] == "<trade.sell>" &&
                    Quantity()["moreLabel"] == "<trade.buy>",
@@ -1088,7 +1089,7 @@ struct CommerceRun
 
         // Storage: a free transfer is confirmed like a money deal (AmountDraft): «Взять / Отдать N», «Отмена».
         router.SetInterface(Load(models, "storage-deal.json"));
-        Expect(surface.props["primary"].is_null() && surface.props["list"]["cols"].size() == 2,
+        Expect(surface.props["primary"]["disabled"] == true && surface.props["list"]["cols"].size() == 2,
                "storage: two amount columns, nothing to confirm at the pivot");
         ExpectEqual(surface.props["list"]["rows"][0]["image"]["texture"], "atlas:GOODS/Sugar",
                     "rows carry the game's picture reference");
@@ -1101,8 +1102,9 @@ struct CommerceRun
             OfferFlow("storage: take", router, surface, Load(models, "storage-deal.json"), 60, 90, 90,
                       "<trade.take> 30", edit, ok);
             router.SetInterface(Load(models, "real-storage.json")); // the game closed its window after the transfer
-            Expect(surface.commands.empty() && surface.props["primary"]["label"] != "<trade.take> 30",
-                   "the moved row is not opened again by itself");
+            Expect(surface.commands.size() == 1 && surface.commands[0].find("activate@") != std::string::npos &&
+                       surface.props["primary"]["label"] != "<trade.take> 30",
+                   "after a move the row the game selects is opened again: " + Json(surface.commands).dump());
             router.SetInterface(Load(models, "storage-deal.json"));
             OfferFlow("storage: give", router, surface, Load(models, "storage-deal.json"), 60, 10, 10,
                       "<trade.give> 50", edit, ok);
@@ -1225,11 +1227,13 @@ struct CommerceRun
             Expect(tap_surface.props == before && tap.Answering(),
                    "chest: the selection without its window is held back and its window awaited");
             Expect(tap.OnEvent({"goods", "info", ""}) && tap_surface.errors.empty(),
-                   "chest: what the held view shows of a deal takes no input, and says nothing");
+                   "chest: what the held view shows of a deal takes no input, and says nothing: " +
+                       Json(tap_surface.errors).dump());
             tap.SetInterface(chosen("itemsbox-deal.json", 1, 3));
             Expect(tap_surface.props["list"]["rows"][1]["selected"] == true && !tap_surface.props["deal"].is_null() &&
                        !tap.Answering(),
-                   "chest: the window arrives: the row selected and its deal in one frame");
+                   "chest: the window arrives: the row selected and its deal in one frame: " +
+                       Json(tap_surface.errors).dump());
             // A tab the game does not take now is not pressed.
             InterfaceModel locked = chosen("itemsbox.json", 0, 4);
             for (Widget &widget : locked.widgets)
@@ -1280,8 +1284,8 @@ struct CommerceRun
                        Json(chest_surface.commands).dump());
             AnswerAll(box, chest_surface, true);
             box.SetInterface(chest(2, empty, true));
-            Expect(chest_surface.toasts.empty() && chest_surface.props["primary"].is_null(),
-                   "all of it taken: no toast, an empty chest offers no take all");
+            Expect(chest_surface.toasts.empty() && chest_surface.props["primary"]["disabled"] == true,
+                   "all of it taken: no toast, nothing left to take");
             box.SetInterface(chest(3, {}, true));
             box.OnEvent({"primary", "click", ""});
             box.Tick();
@@ -1310,10 +1314,7 @@ struct CommerceRun
                "single items: steps 1 and 10, up to both sides");
         {
             // The chest's table has each side's total weight: the dock's weight is one piece's (2.3 for 23 bullets).
-            Json facts;
-            for (const Json &row : surface.props["list"]["rows"])
-                if (row["selected"] == true)
-                    facts = row["facts"];
+            const Json &facts = surface.props["chosen"]["facts"];
             Expect(facts.size() == 1 && facts[0]["icon"] == "weight" && facts[0]["v"] == "0,1",
                    "itemsbox: the weight of one piece by its icon: " + facts.dump());
         }
@@ -1339,10 +1340,7 @@ struct CommerceRun
             Router box(gold_surface);
             Scripted(box);
             box.SetInterface(gold);
-            Json facts = Json::array();
-            for (const Json &row : gold_surface.props["list"]["rows"])
-                if (row["selected"] == true)
-                    facts = row["facts"];
+            const Json &facts = gold_surface.props["chosen"]["facts"];
             Expect(facts.empty() && gold_surface.errors.empty(),
                    "itemsbox: a weightless row has no weight and is no error: " + facts.dump() + " " +
                        Json(gold_surface.errors).dump());
@@ -1373,10 +1371,7 @@ struct CommerceRun
             Router box(fine_surface);
             Scripted(box);
             box.SetInterface(fine);
-            Json facts = Json::array();
-            for (const Json &row : fine_surface.props["list"]["rows"])
-                if (row["selected"] == true)
-                    facts = row["facts"];
+            const Json &facts = fine_surface.props["chosen"]["facts"];
             Expect(facts.size() == 1 && facts[0]["v"] == "0,45",
                    "itemsbox: a piece's weight is the game's item's: " + facts.dump());
         }
@@ -1396,25 +1391,32 @@ struct CommerceRun
         router.SetInterface(Load(models, "store-deal.json"));
         ExpectEqual(surface.props["list"]["rows"][5]["meta"], "<trade.export>",
                     "the store's trade type is named from the string table");
-        ExpectEqual(surface.props["list"]["rows"][5]["sub"], "<trade.export>",
-                    "the dock's second line is the trade type; the pack is a fact");
+        Expect(surface.props["list"]["rows"][5]["cells"][3]["tone"] == "ok" &&
+                   surface.props["list"]["rows"][5]["cells"][2]["tone"] == "" &&
+                   surface.props["list"]["rows"][0]["cells"][3]["tone"] == "",
+               "the price that pays by the trade type is the only coloured one: " +
+                   surface.props["list"]["rows"][5]["cells"].dump());
         {
-            // «в трюме» / «в магазине», icons beside the prices, the weight with its icon and no word,
-            // and the game's «пачка 20 шт.» (it sells by the piece) said as what the figures are for.
-            const Json &open = surface.props["list"]["rows"][0];
-            const Json facts = open["facts"];
-            Expect(facts.size() == 4 && facts[0]["icon"] == "price-buy" && facts[0]["v"] == "5" &&
-                       facts[1]["icon"] == "price-sell" && facts[1]["v"] == "3" && facts[2]["icon"] == "weight" &&
-                       facts[2]["v"] == "1 <transfer.cwt>" && !facts[2].contains("k") &&
-                       facts[3]["v"] == "<trade.per_units>",
-                   "store: the open row's facts: both prices, the weight by its icon, per pack: " + facts.dump());
-            Expect(open["text"] == "Чугунные ядра для корабельных орудий." && open["sub"] == "",
+            // The dock: our price and hold on the left, theirs on the right, the weight with its icon and no word, and
+            // the game's «пачка 20 шт.» (it sells by the piece) said as what the figures are for.
+            const Json &open = surface.props["chosen"];
+            const Json &facts = open["facts"];
+            Expect(facts.size() == 2 && facts[0]["icon"] == "weight" && facts[0]["v"] == "1 <transfer.cwt>" &&
+                       facts[1]["v"] == "<trade.per_units>",
+                   "store: the chosen row's facts: the weight by its icon, per pack: " + facts.dump());
+            const Json &sides = open["sides"];
+            Expect(sides.size() == 2 && sides[0]["word"] == "<trade.sell>" && sides[0]["price"] == "3" &&
+                       sides[0]["place"] == "<trade.in_hold>" && sides[0]["amount"] == "200" &&
+                       sides[1]["word"] == "<trade.buy>" && sides[1]["price"] == "5" &&
+                       sides[1]["place"] == "<trade.in_store>" && sides[1]["amount"] == "1 840",
+                   "store: selling from the hold on the left, buying from the store on the right: " + sides.dump());
+            Expect(open["text"] == "Чугунные ядра для корабельных орудий.",
                    "store: the game's «Вес 1 ц, пачка 20 шт.» line leaves the text: " + open.dump());
             const Json &cols = surface.props["list"]["cols"];
-            Expect(cols[0]["label"] == "<trade.in_hold>" && cols[0]["icon"] == "capacity" &&
-                       cols[1]["label"] == "<trade.in_store>" && cols[1]["icon"] == "store" &&
-                       cols[2]["icon"] == "price-buy" && cols[3]["icon"] == "price-sell",
-                   "store: «В трюме», «В магазине» and the price columns with their icons: " + cols.dump());
+            Expect(cols[0]["label"] == "<trade.head_hold>" && cols[1]["label"] == "<trade.head_store>" &&
+                       cols[2]["label"] == "<trade.head_sell>" && cols[3]["label"] == "<trade.head_buy>" &&
+                       std::all_of(cols.begin(), cols.end(), [](const Json &col) { return col["icon"] == ""; }),
+                   "store: the columns are named by words: " + cols.dump());
             Expect(surface.props["list"]["filters"][1]["label"] == "<trade.in_hold>", "the hold chip is «В трюме»");
             Expect(surface.props["stats"][0]["icon"] == "capacity" && !surface.props["stats"][0].contains("label"),
                    "the hold figure is its icon: " + surface.props["stats"].dump());
@@ -1437,9 +1439,7 @@ struct CommerceRun
             // Buy and sell are columns of their own; a caption's tap orders the rows by it (largest, smallest, the
             // game's order).
             const Json &cols = surface.props["list"]["cols"];
-            Expect(cols.size() == 4 && cols[2]["label"] == "<trade.buy>" && cols[3]["label"] == "<trade.sell>" &&
-                       cols[2]["icon"] == "price-buy" && cols[3]["icon"] == "price-sell" && cols[2]["sortable"] == true,
-                   "store: hold, store, icon-only buy and sell columns");
+            Expect(cols.size() == 4 && cols[2]["sortable"] == true, "store: hold, store, sell and buy columns");
             const std::string first = surface.props["list"]["rows"][0]["id"];
             router.OnEvent({"goods", "sort", "2"});
             const Json sorted = surface.props["list"]["rows"];
@@ -1448,7 +1448,7 @@ struct CommerceRun
                 descending = descending && std::atoi(sorted[i - 1]["cells"][2]["text"].get<std::string>().c_str()) >=
                                                std::atoi(sorted[i]["cells"][2]["text"].get<std::string>().c_str());
             Expect(descending && surface.props["list"]["cols"][2]["sort"] == "desc",
-                   "sort by the buy price, largest first");
+                   "sort by the selling price, largest first");
             router.OnEvent({"goods", "sort", "2"});
             Expect(surface.props["list"]["cols"][2]["sort"] == "asc", "second tap: smallest first");
             router.OnEvent({"goods", "sort", "2"});
@@ -1487,8 +1487,8 @@ struct CommerceRun
         // cannons.c: pieces of one; the window holds 6 bought («Деньги 1740, вес 36 ц»).
         const InterfaceModel model = Load(models, "cannons-deal.json");
         router.SetInterface(model);
-        ExpectEqual(surface.props["list"]["rows"][1]["sub"], "Дист. 450 · Урон x1.5 · Время 11",
-                    "cannons: range, damage, reload in the row's second line");
+        ExpectEqual(surface.props["chosen"]["facts"][1]["v"], "Дист. 450 · Урон x1.5 · Время 11",
+                    "cannons: range, damage, reload beside the weight");
         Expect(surface.props["deal"]["value"] == 6 && surface.props["deal"]["steps"] == Json::array({1, 10}),
                "cannons: the window's amount, steps of 1 and 10: " + surface.props["deal"].dump());
         OfferFlow("cannons", router, surface, model, 0, 4, 3, "<trade.buy> 3",

@@ -13,6 +13,7 @@ s-transfer .tr-side-morale { flex: 1 1 0; text-align: right; font-size: @{type.b
 s-transfer .tr-note { flex: 0 0 auto; padding: 6dp @{space.lg}dp 0 @{space.lg}dp; }
 s-transfer .tr-grow { flex: 1 1 0; min-height: 0; }
 /* the ship actions side by side, their captions in two lines: the dock keeps the open amount, them and the take-all button on one phone screen */
+s-transfer .tr-actions c-button { padding: 0 @{space.xs}dp; }
 s-transfer .tr-actions { flex: 0 0 auto; display: flex; flex-direction: row; gap: @{space.sm}dp; }
 s-transfer c-trade-list c-button { flex-shrink: 0; }
 /* the ships tab: the figures of both ships row by row beside the same dock as the cargo's */

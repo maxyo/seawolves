@@ -232,6 +232,9 @@ static void ShortWords()
            "short words: a one-letter Russian word holds on to the next word");
     Expect(storm::ui::BindWords("слово в") == "слово в" && storm::ui::BindWords("ив яд") == "ив яд",
            "short words: a word at the end or inside a longer word stays");
+    Expect(storm::ui::BindShortWords("скидка 5 % до 1 декабря, 1 500 ц за 20 шт.") ==
+               "скидка 5\xC2\xA0% до 1 декабря, 1\xC2\xA0""500\xC2\xA0ц за 20\xC2\xA0шт.",
+           "short words: a number holds its percent sign, its groups of digits and its unit, not a longer word");
 }
 
 static void NumbersWithUnits()

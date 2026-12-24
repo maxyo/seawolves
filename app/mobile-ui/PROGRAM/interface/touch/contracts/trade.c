@@ -10,7 +10,7 @@
 //     them), can (a deal can be opened), reason (why not), selected, pack (the pieces a price and weight are for),
 //     weight (one pack's or piece's, as written; "" none), buy, sell (a pack's prices; absent: not traded so),
 //     buyText, sellText (as written), about (what the game's further columns say of it, "" nothing),
-//     type.{word, tone, profit} (absent: plain goods)}
+//     type.{word, tone, profit ("buy", "sell": the price that pays here, "" neither)} (absent: plain goods)}
 //   deal (absent: none open).{row (k), edit (an amount can be set), confirm (it can be confirmed), reason, title, text,
 //     amount (what the game's window holds now, as it clamped what was offered: > 0 taken, < 0 given), total (the
 //     money it writes for it, 0 none), weight (as written, "" none), note (what else it says of it, "" nothing)}

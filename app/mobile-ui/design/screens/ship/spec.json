@@ -1,6 +1,6 @@
 {
   "tag": "s-ship",
-  "doc": "Hero section «Корабль» (interface ship), filled by the script interface/touch/screens/hero/ship.c through the shapes of its json props: three tabs over the one game window. «Обзор»: the ship's picture with her name, type and captain, the gauges of her state (hull, sails, crew, hold) over the guns and the exchange, her papers (the game's other figures, the traits a tap reads); «Команда»: the crew, its quality, food and upkeep, the morale over its raise and the shares; «Трюм»: the goods, the open one with the game's overboard window as its amount in the dock under the deadweight. The guns' window is a sheet, the game's questions are dialogs.",
+  "doc": "Hero section «Корабль» (interface ship), filled by the script interface/touch/screens/hero/ship.c through the shapes of its json props: three tabs over the one game window. «Обзор»: the ship's picture with her name, type and captain, the gauges of her state (hull, sails, crew, hold) over the guns and the exchange, her papers (the game's other figures, the traits a tap reads); «Команда»: the crew, its quality, food and upkeep, the morale over its raise and the shares; «Трюм»: the goods, the chosen one in the dock over the deadweight, with the game's overboard window as its amount once open. The guns' window is a sheet, the game's questions are dialogs.",
   "props": {
     "title": {"type": "text", "default": ""},
     "headerSections": {"type": "text", "default": ""},
@@ -22,7 +22,9 @@
     "crewActions": {"type": "json", "default": [],
                    "shape": [{"id": "text", "label": "text", "variant": "text", "disabled": "bool", "reason": "text", "busy": "bool"}]},
     "list": {"type": "json", "default": {}, "shape": {"label": "text", "cols": {"$of": "c-trade-list.cols"}, "rows": {"$of": "c-trade-list.rows"}}},
-    "load": {"type": "json", "default": null, "shape": {"$null": {"label": "text", "before": "text", "text": "text", "rest": "text", "value": "int", "after": "int", "low": "bool"}}},
+    "load": {"type": "json", "default": null, "shape": {"$null": {"label": "text", "before": "text", "text": "text", "rest": "text", "value": "int", "low": "bool"}}},
+    "chosen": {"type": "json", "default": null, "shape": {"$of": "c-trade-list.chosen"}},
+    "deal": {"type": "json", "default": null, "shape": {"$of": "c-trade-list.deal"}},
     "cargoActions": {"type": "json", "default": [],
                     "shape": [{"id": "text", "label": "text", "variant": "text", "hold": "bool", "disabled": "bool", "reason": "text", "busy": "bool"}]},
     "dialog": {"type": "json", "default": null, "shape": {"$null": {"kind": "text", "title": "text", "text": "text", "groups": [{"items": {"$of": "c-kv.items"}}], "actions": {"$of": "c-dialog.actions"}}}},

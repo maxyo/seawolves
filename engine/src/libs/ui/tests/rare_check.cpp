@@ -456,10 +456,8 @@ static void ColonyLoot(const std::string &models)
     ExpectEqual(surface.props["title"], "Город: Грабёж", "the game's caption is the title");
     Expect(surface.props["primary"]["label"] == "<trade.take_best>" &&
                surface.props["primary"]["sub"] == "39 <transfer.cwt>" &&
-               surface.props["primary"]["disabled"] == false && surface.props["place"]["title"] == "Город" &&
-               surface.props["place"]["facts"][0]["v"] == "39 <transfer.cwt>",
-           "town loot: one button that fills the 39 cwt of room: " + surface.props["primary"].dump() +
-               surface.props["place"].dump());
+               surface.props["primary"]["disabled"] == false,
+           "town loot: one button that fills the 39 cwt of room: " + surface.props["primary"].dump());
     surface.commands.clear();
     router.OnEvent({"primary", "click", ""});
     // The plan in ONE action: all 150 of the sailcloth (15 cwt), then of the coffee what the game fits in the 24 cwt

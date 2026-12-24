@@ -3,7 +3,7 @@
   "nodeSets": {
     "goods-head": [
       ["TABLE_LIST", "choice|table", true], ["EXIT_BTN", "button"], ["STORECAPTION1", "text"],
-      ["TITLE", "heading|text"], ["CAPACITY", "text"]
+      ["TITLE", "heading|text"], ["INFO_TEXT", "text"], ["CAPACITY", "text"]
     ],
     "goods-box": [
       ["TABBTN_*", "image|button"], ["TABSTR_*", "text"], ["GETALL_BUTTON", "button"], ["ANDROID_TAKE_ALL", "button"],
@@ -209,10 +209,10 @@
             "own": 0, "other": 5, "name": 3, "buy": 2, "sell": 4, "pack": 6, "packWeight": 7, "items": false,
             "goods": true, "pieces": false, "owners": "SHIPS_SCROLL",
             "types": {
-              "t3": {"word": "trade.export", "tone": "ok", "profit": true},
-              "t4": {"word": "trade.import", "tone": "gold", "profit": true},
-              "t8": {"word": "trade.demand", "tone": "gold", "profit": true},
-              "t7": {"word": "trade.contraband_goods", "tone": "danger", "profit": false}
+              "t3": {"word": "trade.export", "tone": "ok", "profit": "buy"},
+              "t4": {"word": "trade.import", "tone": "gold", "profit": "sell"},
+              "t8": {"word": "trade.demand", "tone": "gold", "profit": "sell"},
+              "t7": {"word": "trade.contraband_goods", "tone": "danger", "profit": ""}
             }
           }
         },
@@ -1231,10 +1231,10 @@
             "own": 0, "other": 6, "name": 3, "buy": 2, "sell": 4, "pack": -1, "packWeight": -1, "items": false,
             "goods": true, "pieces": false, "owners": "SHIPS_SCROLL", "panel": true,
             "types": {
-              "t3": {"word": "trade.export", "tone": "ok", "profit": true},
-              "t4": {"word": "trade.import", "tone": "gold", "profit": true},
-              "t8": {"word": "trade.demand", "tone": "gold", "profit": true},
-              "t7": {"word": "trade.contraband_goods", "tone": "danger", "profit": false}
+              "t3": {"word": "trade.export", "tone": "ok", "profit": "buy"},
+              "t4": {"word": "trade.import", "tone": "gold", "profit": "sell"},
+              "t8": {"word": "trade.demand", "tone": "gold", "profit": "sell"},
+              "t7": {"word": "trade.contraband_goods", "tone": "danger", "profit": ""}
             }
           }
         },
