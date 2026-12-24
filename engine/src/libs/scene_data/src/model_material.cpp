@@ -334,14 +334,24 @@ std::optional<ModelMaterial> LodMaterial(const ModelMaterial *base, const ModelM
     return material;
 }
 
-std::vector<std::string> UndrawnMaterialKeys(const ModelMaterial &material)
+bool RunningWaterStrip(float code)
+{
+    // The numbers of ff_river.sh: kinds 1 to 3 at -(4100 + kind), or packed with a speed within 10 below -8192; the
+    // fraction, up to 3/8, is the impact.
+    const float number = std::floor(-code + 0.5f);
+    if (number >= 4101.0f && number <= 4103.0f)
+        return true;
+    return number >= 8193.0f && number <= 8192.0f + 4.0f * 20000.0f + 3.0f && std::fmod(number, 4.0f) > 0.0f;
+}
+
+std::vector<std::string> UndrawnMaterialKeys(const ModelMaterial &material, bool strip)
 {
     std::vector<std::string> keys;
-    for (const auto &[present, key] : {std::pair{material.reflection, "reflection"},
-                                       {material.point_light, "PointLight"},
-                                       {!material.animation.empty() && material.animation != "plant" &&
-                                            material.animation != "tent" && material.animation != "river",
-                                        "animation"}})
+    for (const auto &[present, key] :
+         {std::pair{material.reflection, "reflection"},
+          {material.point_light, "PointLight"},
+          {!material.animation.empty() && material.animation != "plant" && material.animation != "tent" && !strip,
+           "animation"}})
         if (present)
             keys.emplace_back(key);
     return keys;

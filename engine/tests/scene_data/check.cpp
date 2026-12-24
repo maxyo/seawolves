@@ -145,6 +145,15 @@ TEST_CASE("mesh LOD profiles")
     CHECK((none.ok() && none.unknown_keys.empty() && sidecar.lod_profile.empty()));
 }
 
+TEST_CASE("a strip of running water is known by its vertices")
+{
+    using namespace storm::scene_data;
+    for (const float code : {-4101.0f, -4102.375f, -4103.0f, -50194.0f, -8193.0f})
+        CHECK(RunningWaterStrip(code));
+    for (const float code : {-2.126f, 0.3f, 3.5f, -4100.0f, -4104.0f, -8192.0f, -90000.0f})
+        CHECK_FALSE(RunningWaterStrip(code));
+}
+
 TEST_CASE("model material textures and the keys the renderer does not draw")
 {
     CHECK(MaterialTextureName("Resource\\Textures\\Props\\Box_RMA.dds") == "Props\\Box_RMA.dds");
@@ -157,15 +166,16 @@ TEST_CASE("model material textures and the keys the renderer does not draw")
     ModelMaterial material;
     material.rma_texture = "Resource\\Textures\\a_RMA.dds";
     material.alpha = true;
-    CHECK(UndrawnMaterialKeys(material).empty());
+    CHECK(UndrawnMaterialKeys(material, false).empty());
     material.animation = "plant"; // drawn: the wind bends it
-    CHECK(UndrawnMaterialKeys(material).empty());
-    material.animation = "river"; // drawn: running water
-    CHECK(UndrawnMaterialKeys(material).empty());
+    CHECK(UndrawnMaterialKeys(material, false).empty());
+    material.animation = "river"; // drawn on a strip that carries its flow, not on a textured fall
+    CHECK(UndrawnMaterialKeys(material, true).empty());
+    CHECK(UndrawnMaterialKeys(material, false) == std::vector<std::string>{"animation"});
     material.animation = "flag";
     material.layer_material = true;
     material.reflection = true;
-    const std::vector<std::string> undrawn = UndrawnMaterialKeys(material);
+    const std::vector<std::string> undrawn = UndrawnMaterialKeys(material, false);
     CHECK(undrawn.size() == 2);
     CHECK(contains(undrawn, "animation"));
     CHECK(contains(undrawn, "reflection"));

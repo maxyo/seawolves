@@ -298,7 +298,8 @@ once each.
   pond), its speed and optionally its own colour, the vertex colour the foam, the ripples and the opacity. Ripples and a
   fall's strands are value noise carried downstream (it repeats every 64 cells, so the clock wraps without a jump) and
   fade where they are finer than a pixel. The light is the materials' own. Not drawn: the bottom bent by the water, its
-  caustics and the foam where the banks touch it (they need the scene's depth behind the surface).
+  caustics and the foam where the banks touch it (they need the scene's depth behind the surface). The same key on a
+  model whose vertices carry no flow (a textured fall, a fountain) changes nothing: it keeps its textures.
 - An atlas albedo (`albedo_texture` with `uv_region`: a canopy's cloth, a painting): the geometry binds that texture as
   stage 0 and `EffectsSurfaceMaterial::albedo_uv` (u_fxPbr[5]) maps the first texture coordinates into its region for
   the albedo only; the normal, rma and emission maps keep the model's coordinates, as in Caribbean Legend.

@@ -146,8 +146,13 @@ std::optional<std::string> MaterialTextureName(std::string_view path);
 // separate_lod_material, else its base object's without the lamp (fonar, PointLight; point_shadow as an object
 // that names none); nullopt: the default material (no entry of its own that says so, and none for the base).
 std::optional<ModelMaterial> LodMaterial(const ModelMaterial *base, const ModelMaterial *own);
+// Whether a vertex whose second texture coordinate starts with `code` is of a strip of running water: a river, a fall
+// or a pond that carries its flow (renderer_bgfx README, "Rivers"). A game also names "animation": "river" on textured
+// falls and fountains, whose vertices hold plain coordinates.
+bool RunningWaterStrip(float code);
 // The keys of a material that the renderer's material programs do not draw (renderer_bgfx README, "Materials").
-std::vector<std::string> UndrawnMaterialKeys(const ModelMaterial &material);
+// strip: its object is a strip of running water.
+std::vector<std::string> UndrawnMaterialKeys(const ModelMaterial &material, bool strip);
 
 // ---- mesh LOD profiles ------------------------------------------------------------------------
 

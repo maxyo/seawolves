@@ -582,6 +582,18 @@ void GEOM::LoadSurfaces(const char *fname, const RDF_MATERIAL *materials)
             surface_textures_.push_back(entry->second);
         return entry->second;
     };
+    const auto running_water = [&](const auto &strip) {
+        const VERTEX_BUFFER &buffer = vbuff[strip.vertex_buff];
+        if ((buffer.type & 7) != 1 || strip.num_vertices <= 0) // one more set of coordinates, not skinned
+            return false;
+        const auto *data = static_cast<const uint8_t *>(srv.ReadVertexBuffer(buffer.dev_buff));
+        if (!data)
+            throw std::runtime_error(fmt::format("materials: {}: the vertices cannot be read", fname));
+        const auto *first = reinterpret_cast<const RDF_VERTEX1 *>(data + size_t(buffer.stride) * strip.start_vertex);
+        const bool flows = scene::RunningWaterStrip(first->tu1);
+        srv.UnlockVertexBuffer(buffer.dev_buff);
+        return flows;
+    };
     surface_.resize(rhead.nobjects);
     std::string placeholders; // the objects whose placeholder another texture is drawn in place of
     // Caribbean Legend's location geometry: a model whose path lies under a "locations" folder.
@@ -622,7 +634,8 @@ void GEOM::LoadSurfaces(const char *fname, const RDF_MATERIAL *materials)
             seabed_.resize(rhead.nobjects);
             seabed_[o] = true;
         }
-        for (const std::string &key : scene::UndrawnMaterialKeys(entry))
+        const bool strip = entry.animation == "river" && running_water(object[o]);
+        for (const std::string &key : scene::UndrawnMaterialKeys(entry, strip))
             undrawn(key);
         surface.normal = texture(entry.normal_texture, true);
         surface.rma = texture(entry.rma_texture, true);
@@ -663,7 +676,7 @@ void GEOM::LoadSurfaces(const char *fname, const RDF_MATERIAL *materials)
                                                                       ? storm::render::EffectsSway::Kind::Plant
                                                                       : storm::render::EffectsSway::Kind::Tent};
         }
-        if (entry.animation == "river")
+        if (strip)
         {
             surface.river = surface.blended = surface.two_sided = true;
             surface.terrain_source = false; // what stands in it does not blend into it
