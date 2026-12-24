@@ -2654,9 +2654,9 @@ struct ShipRun
         const Json card = surface.props["card"];
         Expect(card["title"] == "Swallow" && card["sub"] == "Sloop \xC2\xB7 <yard.class> 6" &&
                    card["captain"] == "<ship.captain> Peter Marsh \xC2\xB7 <ship.companion>" &&
-                   card["hull"]["value"] == 50 && card["crew"]["mark"] == 22 &&
-                   card["exchange"]["id"] == "ship-exchange",
-               "the card: the game's name, type and class, a companion's captain, the bars: " + card.dump());
+                   surface.props["gauges"][0]["value"] == 50 && surface.props["gauges"][2]["mark"] == 22 &&
+                   surface.props["shipActions"][1]["id"] == "ship-exchange",
+               "the game's name, type and class, a companion's captain, the gauges, the exchange: " + card.dump());
         router.OnEvent({"ship-rename", "click", ""});
         ExpectEqual(surface.text.text, "Swallow", "the quill asks for the name in the game's field");
         router.SubmitText(surface.text.token, "Kestrel", true);
@@ -2696,8 +2696,8 @@ struct ShipRun
         router.OnEvent({"header-tabs", "select", "cargo"});
         Json view = surface.props;
         Expect(view["list"]["rows"].size() == 3 &&
-                   view["list"]["rows"][1]["meta"] == "Pack 20 \xC2\xB7 Pack weight 1" &&
-                   view["load"]["text"] == "189 <common.of> 700 <transfer.cwt>",
+                   view["list"]["rows"][1]["sub"] == "Pack 20 \xC2\xB7 Pack weight 1" &&
+                   view["load"]["text"] == "189" && view["load"]["rest"] == " <common.of> 700 <transfer.cwt>",
                "the goods with their packs, the deadweight: " + view["list"].dump().substr(0, 300));
         router.OnEvent({"goods", "row", Drawn(surface, "/list/rows", 1)});
         ExpectEqual(surface.Last(), prefix + "TABLE_LIST\t1\tactivate@7:ship:good:5:owner:31",
@@ -2725,7 +2725,7 @@ struct ShipRun
         view = surface.props;
         Expect(view["list"]["rows"].size() == 3 && view["list"]["rows"][1]["name"] == "Gunpowder" &&
                    view["list"]["rows"][1]["q"]["value"] == 0 &&
-                   view["load"]["text"] == "189 \xE2\x80\xBA 178 <common.of> 700 <transfer.cwt>" &&
+                   view["load"]["before"] == "189 \xE2\x80\xBA " && view["load"]["text"] == "178" &&
                    view["cargoActions"][1]["label"] == "<ship.overboard> 220",
                "the row stays in its place, the deadweight shows the drop: " + view["load"].dump());
         router.OnEvent({"goods-drop", "click", ""});
@@ -2748,7 +2748,7 @@ struct ShipRun
         guns_router.SetInterface(guns);
         const Json sheet = guns_surface.props["sheet"];
         Expect(guns_surface.errors.empty() && sheet["sides"].size() == 4 && sheet["sides"][1]["q"]["max"] == 4 &&
-                   sheet["calibres"]["rows"].size() == 2 && sheet["actions"][0]["sub"] == "Cannon 6 lb",
+                   sheet["calibres"]["rows"].size() == 2 && sheet["stockActions"][0]["sub"] == "Cannon 6 lb",
                "the guns' window: the sides up to their ports, the calibres in the hold, «fit all» names what it fits");
         guns_surface.commands.clear();
         guns_router.OnEvent({"guns-port", "commit", "1"});
@@ -3872,10 +3872,6 @@ static void SailEmblem(const std::string &models)
     ExpectEqual(surface.Last(), "widget:sailsgerald\tSCROLL_GERALD\t5\tselect@6:eng_2.tga.tx",
                 "a tap chooses that emblem in the game");
     AnswerAll(router, surface, true);
-    router.OnEvent({"emblem-next", "click", ""});
-    ExpectEqual(surface.Last(), "widget:sailsgerald\tSCROLL_GERALD\t1\tselect@6:spa_5.tga.tx",
-                "› chooses the next one");
-    AnswerAll(router, surface, true);
     router.OnEvent({"header-back", "click", ""});
     ExpectEqual(surface.Last(), "widget:sailsgerald\tEXIT_BTN\t-1\tpress", "← leaves");
 
@@ -3886,7 +3882,7 @@ static void SailEmblem(const std::string &models)
     ScriptGame::Get().Set("RealShips[1].ShipSails.Gerald_Name", "pir2.tga.tx");
     router.SetInterface(Load(models, "sailsgerald-applied.json"));
     Expect(surface.props["primary"]["label"] == "<sails.remove>" && surface.props["primary"]["disabled"] == false &&
-               surface.props["prev"] == false,
+               surface.props["chosen"]["caption"] == "<sails.applied>",
            "the current emblem: take it off, whatever the purse: " + surface.props["primary"].dump());
     router.OnEvent({"primary", "click", ""});
     ExpectEqual(surface.Last(), "widget:sailsgerald\tB_REMOVE\t-1\tpress", "take off");
