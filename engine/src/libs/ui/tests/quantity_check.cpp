@@ -56,7 +56,8 @@ size_t Check(Host &host, const std::string &model, int width, float &narrowest)
             Expect(box.left >= end - kRounding && box.right <= place.right + kRounding,
                    where + ": step '" + step->GetInnerRML() + "' " + Text(box) + " leaves its place " + Text(place) +
                        " or lies on the step before it (ends at " + std::to_string(end) + ")");
-            Expect(box.bottom - box.top >= 48.0f - kRounding, where + ": a step is 48 dp tall: " + Text(box));
+            Expect(box.bottom - box.top >= 48.0f - kRounding && box.right - box.left >= 48.0f - kRounding,
+                   where + ": a step is a finger's target, 48 dp both ways: " + Text(box));
             end = box.right;
         }
         // The control itself inside every box that clips it.
@@ -88,7 +89,7 @@ int main(int argc, char **argv)
             recorded[entry.path().stem().string()] = std::move(model);
     std::set<std::string> screens;
     float narrowest = 1e9f;
-    for (const int width : {800, 853, 915})
+    for (const int width : {780, 800, 853, 915})
         for (auto at = recorded.begin(); at != recorded.end();)
         {
             const auto &[name, model] = *at;

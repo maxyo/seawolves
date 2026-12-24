@@ -74,7 +74,7 @@ c-trade-list.dense .tl-cell.bold { font-size: @{spec.font.cell}dp; }
 
 /* dock */
 c-trade-list .tl-dock { flex: 0 0 auto; box-sizing: border-box; height: 100%; overflow: hidden; width: 36%; min-width: @{spec.dockMin}dp; max-width: @{spec.dockMax}dp; display: flex; flex-direction: column; gap: @{space.sm}dp;
-    padding: @{space.panelPadV}dp @{space.panelPadH}dp; border-left: 1dp @{color.brassLine/.4}; }
+    padding: @{space.panelPadV}dp 12dp; border-left: 1dp @{color.brassLine/.4}; }
 c-trade-list .tl-deal { flex: 0 0 auto; display: flex; flex-direction: column; gap: 6dp; }
 c-trade-list .tl-deal.idle { opacity: 0.7; }
 c-trade-list .tl-text { font-size: @{type.small}dp; line-height: 1.3; color: @{color.textSecond}; }

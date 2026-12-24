@@ -34,7 +34,7 @@
     "toggleWidth": 52,
     "toggleHeight": 30,
     "thumb": 28,
-    "stepButton": @{size.touchMin},
+    "stepButton": @{size.touch},
     "sliderStep": 5,
     "box": 24
   }

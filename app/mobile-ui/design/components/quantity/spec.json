@@ -40,7 +40,7 @@
     "pressRoot": false,
     "height": @{size.quantityStep},
     "step": @{size.quantityStep},
-    "stepDense": @{size.quantityStep},
+    "all": 56,
     "knob": 20,
     "knobActive": 24,
     "stackBelow": 400,

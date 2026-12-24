@@ -94,6 +94,8 @@
   выбранная строка светится, заголовки колонок и разделов видно сразу, пергамент без полос, текст контрастнее.
 - Шесть разделов (персонаж, корабль, журнал, торговля, нации, предметы) стоят в шапке сразу за лентой «назад», на одном
   месте на всех экранах, а название экрана больше не мельчает; вкладки под ними занимают меньше высоты.
+- Количество выбирается крупнее: кнопки «−−− −− − + ++ +++» и «Все» во всех сделках не меньше 48 точек, у каждой своя
+  пластина; ползунки толще, включённый переключатель виден по золоту, а не только по положению.
 
 **English**
 
@@ -187,6 +189,8 @@
   selected row, column and section heads seen at once, parchment without stripes, text with more contrast.
 - The six sections (character, ship, journal, trade, nations, items) stand in the header right after the back ribbon,
   at one place on every screen, and a screen's title no longer shrinks; the tabs under them take less height.
+- Amounts are easier to pick: the steps «−−− −− − + ++ +++» and «All» are at least 48 points in every deal, each on
+  its own plate; sliders are thicker, and a switch that is on shows it by its gold, not only by its position.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

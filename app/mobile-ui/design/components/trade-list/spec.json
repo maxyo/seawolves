@@ -24,7 +24,7 @@
     "quickHit": @{size.touchMin},
     "head": @{size.touch},
     "chip": 45,
-    "dockMin": 300,
+    "dockMin": 320,
     "dockNarrow": 264,
     "narrowBelow": 700,
     "compactBelow": 820,
@@ -34,7 +34,7 @@
     "icon": @{size.iconGlyph},
     "font": {"name": @{type.name}, "meta": @{type.caption}, "cell": @{type.body}, "cellBold": @{type.name}, "head": @{type.caption}},
     "gap": 14,
-    "colMin": 56,
+    "colMin": 50,
     "padLeft": 14,
     "padRight": 16
   }
