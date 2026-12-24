@@ -727,7 +727,8 @@ struct Device final : Object
     // order; `fresh` opens a new one. Marked as drawn into; the shim re-sends its sticky uniforms afterwards.
     uint16_t effects_view(bool fresh);
     // u_fxSceneOut (fx_scene_out.sh) for a draw into the current target: x the scene's exposure while the target is the
-    // scene of a game lit by its hours, else 0.
+    // scene of a game lit by its hours, else 0; y 1 until the scene is complete where the game's camera then takes it
+    // (the scene and the reflections drawn for it hold its light in the camera's range).
     std::array<float, 4> scene_out() const;
     // Graphics effects: a view for a pass into a target of the effects' own (the pass sets the frame buffer), in
     // submission order, scheduled by what it writes and reads (bgfx texture ids, ViewSchedule): it runs ahead of the

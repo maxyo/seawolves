@@ -36,7 +36,7 @@ bool NeedsComposite(const Settings &s)
 // The frame's ACES camera is drawn (and with it the game's bloom).
 bool DrawsAces(const Settings &s, const PostChain::Frame &frame)
 {
-    return s.scene_grading && s.tonemap && frame.aces;
+    return PostChain::DrawsCamera(s) && frame.aces;
 }
 const PostChain::Frame::GameBloom *GameBloomOf(const Settings &s, const PostChain::Frame &frame)
 {
@@ -193,6 +193,11 @@ bgfx::ProgramHandle PostChain::Program(int index)
 bgfx::ProgramHandle PostChain::CopyProgram()
 {
     return Program(kCopy);
+}
+
+bool PostChain::DrawsCamera(const Settings &settings)
+{
+    return settings.scene_grading && settings.tonemap && SupportsLut3d();
 }
 
 bool PostChain::Prepare(const Settings &settings, int &budget)

@@ -39,15 +39,18 @@ bool ffLodFadeKilled(vec2 fragCoord)
 uniform vec4 u_fxCoverage;
 #endif
 
-// A device fog colour as it mixes in here. The device's is light times the exposure (the encoded programs fog in
-// light); a display colour is the root of its light without the exposure, which fxSceneOut gives back.
+// A device fog colour as it mixes in here. The encoded programs take it as a colour in the tone curve's range; the
+// others as light times the exposure: a display colour is the root of its light without the exposure, which fxSceneOut
+// gives back.
 vec3 ffFogColour(vec3 device)
 {
 #ifndef FF_SCENE_ENCODED
     if (u_fxSceneOut.x > 0.0)
         return sqrt(max(device, vec3(0.0, 0.0, 0.0)) / u_fxSceneOut.x);
-#endif
     return device;
+#else
+    return fxSceneFromTone(device);
+#endif
 }
 
 // The draw's fog over `color` (fog: v_fog, as ffFinishAt takes it). Of black it is the light the fog adds.

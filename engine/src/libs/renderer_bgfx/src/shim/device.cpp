@@ -769,9 +769,11 @@ uint16_t Device::effects_view(bool fresh)
 
 std::array<float, 4> Device::scene_out() const
 {
-    const environment::State &env = effects::Host::instance().environment();
+    const effects::Host &host = effects::Host::instance();
+    const environment::State &env = host.environment();
     const bool scene = view_color && lane_of(*view_color) == ViewSchedule::Lane::Scene;
-    return {scene && !env.legacy_materials ? env.exposure : 0.0f, 0.0f, 0.0f, 0.0f};
+    return {scene && !env.legacy_materials ? env.exposure : 0.0f, !scene_done && host.draws_camera() ? 1.0f : 0.0f,
+            0.0f, 0.0f};
 }
 
 uint16_t Device::effects_target_view(const char *name, std::initializer_list<uint16_t> writes,

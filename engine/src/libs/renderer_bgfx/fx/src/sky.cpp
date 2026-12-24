@@ -61,6 +61,7 @@ void Sky::Shutdown()
 {
     Destroy(u_aerial_);
     Destroy(u_sky_);
+    Destroy(u_scene_out_);
     Destroy(s_sun_disc_);
     Destroy(s_moon_disc_);
     Destroy(blank_);
@@ -336,6 +337,7 @@ void Sky::EnsureResources()
     resources_ = true;
     u_aerial_ = bgfx::createUniform("u_fxAerial", bgfx::UniformType::Vec4, 3);
     u_sky_ = bgfx::createUniform("u_fxSky", bgfx::UniformType::Vec4, kSkyUniforms);
+    u_scene_out_ = bgfx::createUniform("u_fxSceneOut", bgfx::UniformType::Vec4);
     s_sun_disc_ = bgfx::createUniform("s_fxSunDisc", bgfx::UniformType::Sampler);
     s_moon_disc_ = bgfx::createUniform("s_fxMoonDisc", bgfx::UniformType::Sampler);
     program_ = LoadProgram("vs_fx_sky", "fs_fx_sky");
@@ -352,7 +354,8 @@ void Sky::EnsureResources()
     blank_ = bgfx::createTexture2D(1, 1, false, 1, bgfx::TextureFormat::RGBA8, 0, bgfx::copy(&black, sizeof black));
 }
 
-void Sky::Draw(bgfx::ViewId view, const std::array<glm::vec3, 3> &corners, bool flip_y)
+void Sky::Draw(bgfx::ViewId view, const std::array<glm::vec3, 3> &corners, bool flip_y,
+               const std::array<float, 4> &scene_out)
 {
     EnsureResources();
     EnsureGenerated();
@@ -433,6 +436,7 @@ void Sky::Draw(bgfx::ViewId view, const std::array<glm::vec3, 3> &corners, bool 
     u[36] = {drift(old_shift_, 2), fade[2], 0.0f};
     std::ranges::copy(w.sky_look, u.begin() + 37);
     bgfx::setUniform(u_sky_, u.data(), kSkyUniforms);
+    bgfx::setUniform(u_scene_out_, scene_out.data());
     // Without a sprite its disc is off (size 0); the sampler still needs a texture.
     bgfx::setTexture(1, s_sun_disc_, sun_disc ? sun_disc_ : blank_, kClampLinear);
     bgfx::setTexture(2, s_moon_disc_, moon_disc ? moon_disc_ : blank_, kClampLinear);

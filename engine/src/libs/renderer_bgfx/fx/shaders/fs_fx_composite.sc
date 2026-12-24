@@ -20,8 +20,10 @@ void main()
     float shaft = texture2D(s_fxShaftTex, v_uv).r;
     vec3 shaft_light = u_fxShaftColor.rgb * (shaft * shaft * 8.0);
 #ifdef FX_ACES
-    vec3 lin = fxDecode(c) + shaft_light;
-    vec3 light = fxExpandLdr(lin);
+    vec3 light = fxExpandCamera(fxDecode(c));
+    // The shafts' light is made for the tone curve's range: what it adds there.
+    vec3 toned = fxCompressHdr(light);
+    light += fxExpandLdr(toned + shaft_light) - fxExpandLdr(toned);
 #ifdef FX_BLOOM
     light = light * (1.0 - u_fxTone.y) + fxBloomDecode(texture2D(s_fxBloomTex, v_uv).rgb) * u_fxTone.z;
 #endif

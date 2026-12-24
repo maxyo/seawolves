@@ -1,10 +1,12 @@
 // A draw that is not a material (an unlit fixed-function quad of a known colour) into the scene picture of a game lit
 // by its hours is written as that colour's light times the exposure in the encoding the material programs write
 // (fx_scene_out.sh): what the composite expands it to is the light the game's camera takes. Into another target, or
-// in a game whose picture holds its display colours, the colour is written as it is. Real GPU readback.
+// in a game whose picture holds its display colours, the colour is written as it is. Where a game's camera takes the
+// scene, what the display gets is the camera's own output for that light, also past white. Real GPU readback.
 #include "device.hpp"
 #include "check_backend.hpp"
 #include "storm/environment/state.hpp"
+#include "storm/fx/color_lut.hpp"
 #include "storm/fx/sky_model.hpp"
 #include "storm/render/effects.hpp"
 
@@ -37,10 +39,10 @@ int channel(uint32_t argb, int shift)
     return static_cast<int>((argb >> shift) & 0xFF);
 }
 
-bool same(uint32_t a, uint32_t b)
+bool same(uint32_t a, uint32_t b, int near)
 {
     for (int shift = 0; shift < 24; shift += 8)
-        if (std::abs(channel(a, shift) - channel(b, shift)) > 1)
+        if (std::abs(channel(a, shift) - channel(b, shift)) > near)
             return false;
     return true;
 }
@@ -140,8 +142,44 @@ int main()
             }
             return shown;
         };
-        const auto expect = [&](const char *what, uint32_t shown, uint32_t expected) {
-            const bool pass = same(shown, expected);
+        // `light` (times the exposure) in the scene under a game's camera, through the post chain: what the display
+        // gets.
+        const auto shown_by_camera = [&](const environment::State &environment, uint32_t color) {
+            uint32_t shown = 0;
+            // The settings switch at a Present: some frames under the new ones.
+            for (int settled = 0; settled < 4; settled = render::CurrentEffects().pending ? 0 : settled + 1)
+            {
+                render::SetSceneEnvironment(environment);
+                check(d.BeginScene(), "BeginScene");
+                check(d.Clear(0, nullptr, D3DCLEAR_TARGET, 0x00000000, 1.0f, 0), "Clear");
+                D3DMATRIX projection{}; // a perspective one: such a draw makes the frame a 3D scene
+                projection.m[0][0] = projection.m[1][1] = projection.m[2][2] = projection.m[2][3] = 1.0f;
+                projection.m[3][2] = -0.1f;
+                d.SetTransform(D3DTS_PROJECTION, &projection);
+                d.SetRenderState(D3DRS_FOGENABLE, FALSE);
+                const float quad[][4] = {{-1, -1, 1, 0}, {-1, 1, 1, 0}, {1, 1, 1, 0},
+                                         {-1, -1, 1, 0}, {1, 1, 1, 0},  {1, -1, 1, 0}};
+                float vertices[6][4];
+                std::memcpy(vertices, quad, sizeof(quad));
+                for (auto &v : vertices)
+                    std::memcpy(&v[3], &color, 4);
+                check(d.DrawPrimitiveUP(D3DPT_TRIANGLELIST, 2, vertices, sizeof(vertices[0])), "Draw");
+                d.scene_complete();
+                check(d.EndScene(), "EndScene");
+                shim::Surface *picture = nullptr;
+                check(d.GetRenderTarget(0, &picture), "GetRenderTarget(picture)");
+                check(d.GetRenderTargetData(picture, readback), "GetRenderTargetData");
+                picture->Release();
+                D3DLOCKED_RECT locked;
+                check(readback->LockRect(&locked, nullptr, D3DLOCK_READONLY), "LockRect(readback)");
+                std::memcpy(&shown, static_cast<uint8_t *>(locked.pBits) + kSize / 2 * locked.Pitch + kSize / 2 * 4, 4);
+                readback->UnlockRect();
+                check(d.Present(), "Present");
+            }
+            return shown;
+        };
+        const auto expect = [&](const char *what, uint32_t shown, uint32_t expected, int near = 1) {
+            const bool pass = same(shown, expected, near);
             std::printf("%s: %s: %06x, expected %06x\n", pass ? "ok" : "FAIL", what, shown & 0xFFFFFF,
                         expected & 0xFFFFFF);
             ok &= pass;
@@ -161,6 +199,23 @@ int main()
         hours.exposure = 1.5f;
         expect("a fogged pixel of a game lit by its hours", draw(back, hours, kFog), encoded_light(kFog));
         expect("a fogged pixel of the scripts' weather", draw(back, environment::State{}, kFog), kFog);
+
+        // A warm light past the display's white (pale sand in the sun) reaches a game's camera with its hue: clipped by
+        // the channel in the 8-bit scene, its red and green came out equal.
+        for (const std::string &error :
+             render::ConfigureEffects(2, {{"fx_bloom", 0}, {"fx_smaa", 0}, {"fx_dither", 0}, {"fx_grade", 0}}).errors)
+            std::printf("configure: %s\n", error.c_str());
+        hours.exposure = 4.0f;
+        hours.grade = environment::CameraGrade{.by_luminance = true};
+        constexpr uint32_t kSand = 0xFFF8D9AB;
+        glm::vec3 light;
+        for (int i = 0; i < 3; ++i)
+            light[i] = 4.0f * float(channel(kSand, 16 - 8 * i) * channel(kSand, 16 - 8 * i)) / (255.0f * 255.0f);
+        const glm::vec3 display = fx::AcesCameraTransform(light, fx::AcesCamera{.by_luminance = true});
+        uint32_t meant = 0xFF000000u;
+        for (int i = 0; i < 3; ++i)
+            meant |= uint32_t(255.0f * (1.055f * std::pow(display[i], 1.0f / 2.4f) - 0.055f) + 0.5f) << (16 - 8 * i);
+        expect("sunlit sand under a game's camera", shown_by_camera(hours, kSand), meant, 4);
 
         target->Release();
         readback->Release();

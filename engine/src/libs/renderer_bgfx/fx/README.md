@@ -135,7 +135,7 @@ plane behind what the scene has drawn, in the scene before its geometry and in t
   computed on the CPU for eight azimuths and blended between them, and the **height fog** between the eye and the
   sky's distance in it.
 - The sum times the exposure is compressed into the 8-bit picture as the material programs' light is
-  (`fxCompressHdr`); the post chain's tone curve follows. Its alpha is the share of the sky behind the clouds left in
+  (`fxSceneCompress`); the post chain's tone curve follows. Its alpha is the share of the sky behind the clouds left in
   the picture (the sun shafts' source, below). The sky state keeps, under the rain clouds' cover, the horizon's colour
   on the display's scale (the aerial fog, fog that takes the sky's colour), the clear atmosphere's cosine-weighted
   mean above the horizon (the fill on the clouds), and the same with the cloud layers composed over it, each by its
