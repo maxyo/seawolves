@@ -704,7 +704,7 @@
       "kind": "portrait",
       "texture": "atlas:FACE128_201/face"
      },
-     "name": "xxxxx xx xxx",
+     "name": "",
      "nation": "<menu.nation_france>"
     },
     "rows": [
@@ -1671,7 +1671,7 @@
       "kind": "portrait",
       "texture": "atlas:FACE128_201/face"
      },
-     "name": "xxxxx xx xxx",
+     "name": "",
      "nation": "<menu.nation_france>"
     },
     "modal": {

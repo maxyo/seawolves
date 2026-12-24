@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// New game: the game's options on the left (its ‹ › choices, one-of-several choices, its switches), the hero, his
-// choices and the starts on the right; the game's own windows over it as a dialog with its buttons. The game's
+// New game: the hero on the left with his choices and attributes, on the right the game's options (its ‹ › choices,
+// one-of-several choices, its switches) over the starts; the game's own windows over it as a dialog with its buttons. The game's
 // question whether to keep the existing profile folder is answered for the player: the port has no profiles.
 
 #event_handler("UiBuild", "TouchNewGame_Build");
@@ -118,12 +118,15 @@ void TouchNewGame_View(aref game)
 		at.reason = toggle.reason;
 		UiOn(toggle.key, "change");
 	}
+	// Where the hero is one of the choices, his ‹ › row names him.
 	TouchNewGame.hero.name = game.hero.name;
+	if (CheckAttribute(&TouchNewGame, "setup.text") && TouchNewGame.setup.text == game.hero.name) TouchNewGame.hero.name = "";
 	TouchNewGame.hero.nation = "";
 	if (game.hero.nation != "")
 		TouchNewGame.hero.nation = UiText("menu.nation_" + TouchLib_Cut(game.hero.nation, 7, strlen(game.hero.nation)));
 	TouchLib_Copy(&TouchNewGame, "hero.image", game, "hero.portrait");
 	TouchNewGame.hero.bio = game.hero.bio != "";
+	if (CheckAttribute(game, "hero.skills")) TouchLib_Copy(&TouchNewGame, "hero.skills", game, "hero.skills");
 	UiOn("bio", "");
 	TouchNewGame_Starts(game);
 	UiOn("header-back", "");

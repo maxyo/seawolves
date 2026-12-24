@@ -5,7 +5,7 @@
     "title": {"type": "text", "default": ""},
     "rows": {"type": "json", "default": [], "shape": [{"$of": "s-control.row"}]},
     "toggles": {"type": "json", "default": [], "shape": [{"$of": "s-control.row"}]},
-    "hero": {"type": "json", "default": {}, "shape": {"name": "text", "nation": "text", "image": {"$of": "c-object-header.image"}, "bio": "bool"}},
+    "hero": {"type": "json", "default": {}, "shape": {"name": "text", "nation": "text", "image": {"$of": "c-object-header.image"}, "bio": "bool", "skills": [{"k": "text", "v": "text"}]}},
     "setup": {"type": "json", "default": null, "shape": {"$of": "s-control.row"}},
     "traits": {"type": "json", "default": [], "shape": [{"$of": "s-control.row"}]},
     "start": {"type": "json", "default": null, "shape": {"$null": {"label": "text", "disabled": "bool", "reason": "text", "busy": "bool"}}},

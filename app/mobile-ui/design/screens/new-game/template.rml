@@ -1,18 +1,19 @@
 <c-screen id="header" key="header" title="{{title}}" actions="{{ json(extras.actions) }}">
-<div class="ng-main"><c-panel gap="0">
+<div class="ng-hero"><c-panel gap="0"><div class="ng-scroll">
+<div class="ng-who"><t-if test="opt(hero.image)"><c-row-image image="{{ json(hero.image) }}" icon="hero" size="96" icon-size="48" label="{{hero.name}}"/></t-if><div class="ng-name"><t-if test="hero.name"><ui-clamp class="ng-title" lines="2" min-size="@{type.min}" text="{{hero.name}}"/></t-if><t-if test="hero.nation"><div class="ng-nation">{{hero.nation}}</div></t-if></div><t-if test="hero.bio"><c-icon-button id="bio" icon="info" label="{{ tr('menu.biography') }}"/></t-if></div>
+<t-if test="setup"><s-control row="{{ json(setup) }}"/></t-if>
+<t-if test="opt(hero.skills)"><div class="ng-skills"><t-for each="opt(hero.skills)" as="k"><div class="ng-skill"><div class="ng-k">{{k.k}}</div><div class="ng-v">{{k.v}}</div></div></t-for></div></t-if>
+<t-if test="setup && setup.note"><div class="ng-desc">{{setup.note}}</div></t-if>
+<t-for each="traits" as="r"><s-control row="{{ json(r) }}"/><t-if test="r.note"><div class="ng-desc">{{r.note}}</div></t-if></t-for>
+</div></c-panel></div>
+<div class="ng-main"><c-panel gap="8">
 <div class="ng-scroll">
 <t-for each="rows" as="r"><s-control row="{{ json(r) }}"/></t-for>
 <div class="ng-grid"><t-for each="toggles" as="r"><div class="ng-cell"><s-control row="{{ json(r) }}"/></div></t-for></div>
 <t-if test="extras.note"><s-note id="extras-note" text="{{extras.note}}"/></t-if>
 </div>
-</c-panel></div>
-<div class="ng-side"><c-panel gap="10">
-<div class="ng-info"><c-object-header title="{{hero.name}}" sub="{{hero.nation}}" image="{{ json(opt(hero.image)) }}" size="56" title-size="20" sub-size="13"><t-if test="hero.bio"><c-icon-button id="bio" icon="info" label="{{ tr('menu.biography') }}"/></t-if></c-object-header>
-<t-if test="setup"><s-control row="{{ json(setup) }}"/></t-if>
-<t-if test="setup && setup.note"><div class="ng-desc">{{setup.note}}</div></t-if>
-<t-for each="traits" as="r"><s-control row="{{ json(r) }}"/><t-if test="r.note"><div class="ng-desc">{{r.note}}</div></t-if></t-for></div>
-<t-for each="starts" as="s"><c-button id="{{s.id}}" variant="secondary" size="lg" label="{{s.label}}" disabled="{{ s.disabled ? 1 : 0 }}" reason="{{s.reason}}" busy="{{ s.busy ? 1 : 0 }}"/></t-for>
-<t-if test="start"><c-button id="start" variant="primary" size="lg" icon="play" label="{{start.label}}" disabled="{{ start.disabled ? 1 : 0 }}" reason="{{start.reason}}" busy="{{ start.busy ? 1 : 0 }}"/></t-if>
+<div class="ng-starts"><t-for each="starts" as="s"><c-button id="{{s.id}}" variant="secondary" size="lg" label="{{s.label}}" disabled="{{ s.disabled ? 1 : 0 }}" reason="{{s.reason}}" busy="{{ s.busy ? 1 : 0 }}"/></t-for>
+<t-if test="start"><c-button id="start" variant="primary" size="lg" label="{{start.label}}" disabled="{{ start.disabled ? 1 : 0 }}" reason="{{start.reason}}" busy="{{ start.busy ? 1 : 0 }}"/></t-if></div>
 </c-panel></div>
 <t-if test="modal"><c-dialog id="modal" key="modal" title="{{modal.title}}" text="{{modal.text}}" actions="{{ json(modal.actions) }}" width="470"/></t-if>
 <s-extras id="extras" extras="{{ json(extras) }}"/>

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The new game of this lineage (selectcharacter): COMPLEX_TYPE and SETUP_FRAME_CAPTION between their ‹ › buttons,
-// the CHECK_ARCADESAIL pair, the CHECK_* switches, the hero's HERO_NAME, FACEPICT, NATIONS_PICTURE and INFO_TEXT,
+// the CHECK_ARCADESAIL pair, the CHECK_* switches, the hero's HERO_NAME, FACEPICT, NATIONS_PICTURE and INFO_TEXT, his
+// attributes in TABLE_SMALLSKILL (a row of letters over a row of figures, by the chosen occupation),
 // OK_BUTTON (the one start) / CANCEL_BUTTON, and the game's windows CONFIRM_WINDOW_* / NOTE_WINDOW_*. The engine adds
 // ANDROID_TUTORIAL_SKIP and ANDROID_HERO_TYPE (the occupation's key). Implements
 // contracts/new_game.c.
@@ -93,6 +94,23 @@ void TouchAdpNewGame_State(aref ui, aref out)
 	out.hero.name = TouchLib_Trim(TouchLegLib_Label(model, "HERO_NAME"));
 	out.hero.bio = TouchLegLib_Label(model, "INFO_TEXT");
 	out.hero.bioTitle = TouchLib_Trim(TouchLegLib_Label(model, "INFO_FRAME_CAPTION"));
+	if (CheckAttribute(model, "TABLE_SMALLSKILL.rows.r1"))
+	{
+		aref letters;
+		aref figures;
+		aref skills;
+		makearef(skills, out.hero.skills);
+		makearef(letters, model.TABLE_SMALLSKILL.rows.r0.cells);
+		makearef(figures, model.TABLE_SMALLSKILL.rows.r1.cells);
+		for (int s = 0; s < GetAttributesNum(letters); s++)
+		{
+			aref letter = GetAttributeN(letters, s);
+			string column = GetAttributeName(letter);
+			object skill = {k = letter.text, v = figures.(column).text};
+			at = TouchLib_Add(skills, "s");
+			CopyAttributes(at, &skill);
+		}
+	}
 	object start = {key = "start", label = "", can = UiOffers("OK_BUTTON", "press"), reason = model.OK_BUTTON.reason};
 	makearef(at, out.starts.s0);
 	CopyAttributes(at, &start);

@@ -8,7 +8,8 @@
 //       choice of the hero's, shown beside him), occupation (absent: not the occupation; else the game's key of it)
 //     kind "choice": one of several: selected (k), can, options.o<k>.label (a sea battle type, a page of the window)
 //   toggles.t<k> {key, label, on, can, reason}: the game's switches in its order
-//   hero {name, nation (our flag icon of the hero's nation, "" none), bio, bioTitle, portrait (absent: none)}
+//   hero {name, nation (our flag icon of the hero's nation, "" none), bio, bioTitle, portrait (absent: none),
+//     skills.s<k> {k, v} (absent: none): his attributes as the game letters them, by the chosen occupation}
 //   starts.s<k> {key, label ("": the screen's own word), can, reason}: the ways to start, the first the main one
 //   profile: the game asks whether to keep the existing profile folder (1); the port has no profiles
 //   window (absent: none) {text, buttons.b<k>.{label, can}, name (absent: none) {label, value}}: another window of

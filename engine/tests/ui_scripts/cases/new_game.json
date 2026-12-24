@@ -268,7 +268,21 @@
       "texture": "atlas:FACE128_1/face"
      },
      "name": "Герой Альфа",
-     "nation": "<menu.nation_france>"
+     "nation": "<menu.nation_france>",
+     "skills": [
+      {
+       "k": "P",
+       "v": "5"
+      },
+      {
+       "k": "I",
+       "v": "6"
+      },
+      {
+       "k": "R",
+       "v": "7"
+      }
+     ]
     },
     "rows": [
      {
@@ -691,7 +705,21 @@
       "texture": "atlas:FACE128_1/face"
      },
      "name": "Герой Альфа",
-     "nation": "<menu.nation_france>"
+     "nation": "<menu.nation_france>",
+     "skills": [
+      {
+       "k": "P",
+       "v": "5"
+      },
+      {
+       "k": "I",
+       "v": "6"
+      },
+      {
+       "k": "R",
+       "v": "7"
+      }
+     ]
     },
     "modal": {
      "actions": [
@@ -1086,7 +1114,21 @@
       "texture": "atlas:FACE128_1/face"
      },
      "name": "Герой Альфа",
-     "nation": "<menu.nation_france>"
+     "nation": "<menu.nation_france>",
+     "skills": [
+      {
+       "k": "P",
+       "v": "5"
+      },
+      {
+       "k": "I",
+       "v": "6"
+      },
+      {
+       "k": "R",
+       "v": "7"
+      }
+     ]
     },
     "rows": [
      {
