@@ -616,6 +616,19 @@ fx::WeatherInput Host::weather_input() const
     input.fill_color = env_.fill_color;
     input.fill_intensity = env_.fill_intensity;
     input.sky_fill = env_.sky_fill;
+    if (env_.sky_look)
+    {
+        const environment::SkyLook &l = *env_.sky_look;
+        const auto sine = [](float degrees) { return std::sin(glm::radians(degrees)); };
+        const auto cosine = [](float degrees) { return std::cos(glm::radians(degrees)); };
+        input.sky_look = {{{l.tint, l.exposure_ev},
+                           {l.saturation, l.contrast, l.gradient, 1.0f},
+                           {l.zenith, l.gradient_power},
+                           {l.horizon, sine(l.gradient_height)},
+                           {l.sunset, l.sunset_strength},
+                           {l.opposite, l.opposite_strength},
+                           {sine(l.sunset_height), cosine(l.sunset_width), l.glow, 1.0f - cosine(l.glow_radius)}}};
+    }
     input.cloud_turn = env_.cloud_turn;
     input.cloud_shift = env_.cloud_shift;
     input.cloud_drift = env_.cloud_drift;

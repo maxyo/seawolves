@@ -59,7 +59,12 @@ SAMPLERCUBE(s_fxCloudOldRainB, 14);
 //      (fx::kDriftHeight), zw the base layer's; [34] xy the rain layer's, z the base layer's new cubes' share while
 //      they fade in, w the upper layer's; [35], [36] xy the same drifts for the cubes they fade in from, [36] z the
 //      rain layer's share (drifts all 0 and shares 1 for a game's own layers)
-uniform vec4 u_fxSky[37];
+// [37..43] the clear sky's grade (environment::SkyLook, fxSkyLook): [37] rgb the tint, w the exposure (stops);
+//      [38] x saturation, y contrast, z the gradient's strength, w 1 = the grade is on; [39] rgb the zenith's colour,
+//      w the gradient's power; [40] rgb the horizon's, w the sine of the gradient's height; [41] rgb the sunset's,
+//      w its strength; [42] rgb the far side's, w its strength; [43] x the sine of the sunset band's height, y the
+//      cosine of its width, z the glow about a low sun, w 1 - the cosine of the glow's radius
+uniform vec4 u_fxSky[44];
 
 // ---- the clear air (fx::SkyAtmosphere) ----
 // Single scattering in a planet's air (Nishita et al., "Display of the Earth taking into account atmospheric
@@ -192,6 +197,50 @@ vec4 fxSkyAtmosphere(vec3 dir)
     vec4 bySunSky = day > 0.0 ? fxAtmosphere(dir, u_fxSky[0].xyz, true) : vec4_splat(0.0);
     vec4 byMoon = day < 1.0 ? fxAtmosphere(dir, u_fxSky[1].xyz, false) : vec4_splat(0.0);
     return mix(byMoon, bySunSky, day);
+}
+
+// ---- the clear sky's grade ----
+// `colour` in the hue of `towards`, at its own luminance.
+vec3 fxRecolour(vec3 colour, vec3 towards)
+{
+    return towards * (fxLuma(colour) / max(fxLuma(towards), 0.0001));
+}
+
+// The clear sky `sky` along `dir` as the game's authors graded it (u_fxSky[37..43]).
+vec3 fxSkyLook(vec3 sky, vec3 dir)
+{
+    if (u_fxSky[38].w < 0.5)
+        return sky;
+    vec3 sun = u_fxSky[0].xyz;
+    vec4 shape = u_fxSky[43];
+    vec3 colour = max(sky, vec3_splat(0.0)) * u_fxSky[37].rgb;
+    float rise = pow(clamp(max(dir.y, 0.0) / max(u_fxSky[40].w, 0.001), 0.0, 1.0), u_fxSky[39].w);
+    colour = mix(colour, fxRecolour(colour, mix(u_fxSky[40].rgb, u_fxSky[39].rgb, rise)), u_fxSky[38].z);
+
+    float low = (1.0 - smoothstep(0.025, 0.42, sun.y)) * smoothstep(-0.21, -0.025, sun.y);
+    float band = low * (1.0 - smoothstep(0.0, max(shape.x, 0.001), abs(dir.y)));
+    float bearing = fxBearingCos(dir, sun);
+    colour = mix(colour, fxRecolour(colour, u_fxSky[41].rgb), u_fxSky[41].w * band * smoothstep(shape.y, 1.0, bearing));
+    colour = mix(colour, fxRecolour(colour, u_fxSky[42].rgb), u_fxSky[42].w * band * smoothstep(shape.y, 1.0, -bearing));
+
+    colour = max(mix(vec3_splat(fxLuma(colour)), colour, u_fxSky[38].x), vec3_splat(0.0));
+    float light = fxLuma(colour);
+    if (light > 0.0001)
+        colour *= pow(light / 0.18, u_fxSky[38].y) * 0.18 / light;
+    colour = min(colour * exp2(u_fxSky[37].w), vec3_splat(60000.0));
+
+    // About a low sun the sky brightens: a core within the radius and a faint feather to three times that angle, both
+    // by the chord (1 - cosine): (1 - cos 3a) / (1 - cos a) = (1 + 2 cos a)^2.
+    if (shape.z > 0.0 && dir.y > 0.0)
+    {
+        float away = (1.0 - clamp(dot(dir, sun), -1.0, 1.0)) / max(shape.w, 0.0001);
+        float wide = 3.0 - 2.0 * shape.w;
+        float core = 1.0 - smoothstep(0.0, 1.0, away);
+        float feather = 1.0 - smoothstep(0.0, 1.0, away / (wide * wide));
+        float shown = smoothstep(-0.07, 0.025, sun.y) * (1.0 - smoothstep(0.22, 0.45, sun.y));
+        colour *= 1.0 + shape.z * shown * mix(core * core, feather * feather, 0.25);
+    }
+    return colour;
 }
 
 // ---- stars ----
@@ -606,7 +655,7 @@ void main()
     vec3 dy = dFdy(dir);
     float day = u_fxSky[0].w;
     vec4 atmosphere = fxSkyAtmosphere(dir);
-    vec3 sky = atmosphere.rgb;
+    vec3 sky = fxSkyLook(atmosphere.rgb, dir);
 
     if (dir.y > 0.0)
     {

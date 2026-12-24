@@ -279,6 +279,55 @@ void ReadClouds(Reader &reader, const Json &object, const std::string &path, Tex
         return true;
     });
 }
+
+void ReadSkyAppearance(Reader &reader, const Json &object, const std::string &path, SkyAppearance &look)
+{
+    reader.Require(object, path, {"enabled", "periods"});
+    reader.Object(object, path, [&](const std::string &key, const Json &value, const std::string &child) {
+        if (key == "version")
+        {
+            int version = 0;
+            if (reader.Int(value, child, version) && version != 1)
+                reader.Error(child, "only version 1 is known");
+        }
+        else if (key == "enabled")
+            reader.Bool(value, child, look.enabled);
+        else if (key == "periods")
+            ReadPeriods(reader, value, child, {"dawn", "day", "sunset", "night"}, look.periods,
+                        [&](const Json &v, const std::string &p, SkyAppearancePeriod &period) {
+                            const std::pair<const char *, Rgb *> colors[] = {{"tint", &period.tint},
+                                                                             {"zenith_color", &period.zenith_color},
+                                                                             {"horizon_color", &period.horizon_color},
+                                                                             {"sunset_color", &period.sunset_color},
+                                                                             {"opposite_color", &period.opposite_color}};
+                            const std::pair<const char *, float *> numbers[] = {
+                                {"saturation", &period.saturation},
+                                {"contrast", &period.contrast},
+                                {"exposure_ev", &period.exposure_ev},
+                                {"gradient_strength", &period.gradient_strength},
+                                {"gradient_height_deg", &period.gradient_height_deg},
+                                {"gradient_power", &period.gradient_power},
+                                {"sunset_strength", &period.sunset_strength},
+                                {"sunset_height_deg", &period.sunset_height_deg},
+                                {"sunset_width_deg", &period.sunset_width_deg},
+                                {"opposite_strength", &period.opposite_strength},
+                                {"solar_glow_strength", &period.solar_glow_strength},
+                                {"solar_glow_radius_deg", &period.solar_glow_radius_deg}};
+                            reader.Object(v, p, [&](const std::string &k, const Json &x, const std::string &q) {
+                                for (const auto &[name, color] : colors)
+                                    if (k == name)
+                                        return reader.Color(x, q, *color), true;
+                                for (const auto &[name, number] : numbers)
+                                    if (k == name)
+                                        return reader.Float(x, q, *number), true;
+                                return false;
+                            });
+                        });
+        else
+            return false;
+        return true;
+    });
+}
 } // namespace
 
 Atmosphere ParseAtmosphere(std::string_view json, Report &report)
@@ -297,6 +346,8 @@ Atmosphere ParseAtmosphere(std::string_view json, Report &report)
             ReadFarHaze(reader, value, path, out.far_haze.emplace());
         else if (key == "light_shafts")
             ReadLightShafts(reader, value, path, out.light_shafts.emplace());
+        else if (key == "sky_appearance")
+            ReadSkyAppearance(reader, value, path, out.sky_appearance.emplace());
         else if (key == "textured_clouds")
             ReadClouds(reader, value, path, out.textured_clouds.emplace());
         else if (key == "height_fog")

@@ -475,9 +475,27 @@ struct LightShafts
     TransitionHours transition_hours{};
 };
 
+// How the clear sky is graded where it is drawn, per period (environment::SkyLook).
+struct SkyAppearancePeriod
+{
+    Rgb tint{1.0f, 1.0f, 1.0f}, zenith_color{1.0f, 1.0f, 1.0f}, horizon_color{1.0f, 1.0f, 1.0f};
+    Rgb sunset_color{1.0f, 1.0f, 1.0f}, opposite_color{1.0f, 1.0f, 1.0f};
+    float saturation = 1.0f, contrast = 1.0f, exposure_ev = 0.0f;
+    float gradient_strength = 0.0f, gradient_height_deg = 0.0f, gradient_power = 0.0f;
+    float sunset_strength = 0.0f, sunset_height_deg = 0.0f, sunset_width_deg = 0.0f, opposite_strength = 0.0f;
+    float solar_glow_strength = 0.0f, solar_glow_radius_deg = 0.0f;
+};
+
+struct SkyAppearance
+{
+    bool enabled = false;
+    std::array<SkyAppearancePeriod, kPeriods> periods{}; // blended by the time of day's transition hours
+};
+
 struct Atmosphere
 {
     int version = 0;
+    std::optional<SkyAppearance> sky_appearance;
     std::optional<HorizonHaze> horizon_haze;
     bool height_fog = false;                   // height_fog.enabled
     std::optional<HeightFogProfile> land, sea; // height_fog.profiles.Land / Sea

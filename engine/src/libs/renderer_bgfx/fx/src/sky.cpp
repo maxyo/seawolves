@@ -19,7 +19,7 @@ using namespace detail;
 
 namespace
 {
-constexpr uint16_t kSkyUniforms = 29 + kHazeAzimuths; // u_fxSky, fs_fx_sky.sc
+constexpr uint16_t kSkyUniforms = 36 + kHazeAzimuths; // u_fxSky, fs_fx_sky.sc
 constexpr uint8_t kFirstCube = 3;                     // s_fxCloud*, fs_fx_sky.sc
 constexpr uint8_t kFirstOldCube = 9;                  // s_fxCloudOld*, fs_fx_sky.sc
 // A layer's cubes in generated_cubes_ (base, upper, rain) by its index in CloudLayerSet (upper, base, rain).
@@ -431,6 +431,7 @@ void Sky::Draw(bgfx::ViewId view, const std::array<glm::vec3, 3> &corners, bool 
     u[34] = {drift(made_shift_, 2), fade[1], fade[0]};
     u[35] = {drift(old_shift_, 0), drift(old_shift_, 1)};
     u[36] = {drift(old_shift_, 2), fade[2], 0.0f};
+    std::ranges::copy(w.sky_look, u.begin() + 37);
     bgfx::setUniform(u_sky_, u.data(), kSkyUniforms);
     // Without a sprite its disc is off (size 0); the sampler still needs a texture.
     bgfx::setTexture(1, s_sun_disc_, sun_disc ? sun_disc_ : blank_, kClampLinear);

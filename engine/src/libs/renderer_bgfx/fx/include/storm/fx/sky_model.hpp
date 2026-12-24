@@ -14,7 +14,7 @@ namespace storm::fx
 {
 
 // The scene environment's sky (storm/environment/state.hpp), linear, in the scene's light units. Every field but the
-// layers' turn is an input of ComputeSky: SkyStill compares it.
+// layers' turn and the drawn sky's grade is an input of ComputeSky: SkyStill compares it.
 struct WeatherInput
 {
     glm::vec3 sun_dir{0.0f, 1.0f, 0.0f}; // towards the sun, y up, also below the horizon
@@ -53,6 +53,9 @@ struct WeatherInput
     // The fill that multiplies the clear sky's light (environment::State); 0: the fill is a light of its own.
     glm::vec3 sky_fill{0.0f};
     std::array<float, 3> cloud_turn{}; // the textured layers' turn about the vertical (radians: upper, base, rain)
+    // The clear sky's grade where it is drawn (environment::SkyLook), as fs_fx_sky.sc's u_fxSky[37..43] take it; [1].w
+    // 0: none. Not an input of ComputeSky either.
+    std::array<glm::vec4, 7> sky_look{};
     // How far the generated layers have drifted and how fast they drift (metres, metres a second; x z: upper, base,
     // rain).
     std::array<glm::vec2, 3> cloud_shift{}, cloud_drift{};

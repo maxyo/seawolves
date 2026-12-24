@@ -66,6 +66,11 @@ evaluated from its data:
   the sky's radiances and the fill, to half by day and forty times by night (`ApplyFlash`). The scripts decide when
   lightning strikes: Caribbean Legend's send the rain its flash message, «Каждому своё»'s add a bolt to the lightning
   entity, whose time is the flash's.
+- **The drawn sky's grade.** `atmosphere.json`'s `sky_appearance` periods (`SkyLook`) blend field by field by the time of
+  day's transition hours: a tint, saturation, contrast and exposure of the clear sky, a gradient of colours up from the
+  horizon, colours at the horizon about a low sun and away from it, and a glow about it (the dawn's and the sunset's
+  only). It is what the eye sees under the discs and the clouds; the fill, the clouds' light, the reflections, the haze
+  and the fog keep the ungraded sky.
 - **Clouds.** `atmosphere.json`'s `textured_clouds` periods blend by the time of day's transition hours into the
   hour's cloud look (`CloudLook`: brightness, the textured layers' opacity, the sun's, the sky's, the twilight's and
   the moon's light on them, the light through them near the sun or the moon); the share of dawn and sunset in the

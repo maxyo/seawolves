@@ -347,6 +347,17 @@ TEST_CASE("atmosphere")
            atmosphere.horizon_haze->colors[kNight].brightness == 0.9f));
     CHECK((atmosphere.land->periods[kNight].attenuation_distance == 30 &&
            atmosphere.land->periods[kSunset].maximum_height == 96));
+    CHECK(!atmosphere.sky_appearance);
+    Report graded;
+    const Atmosphere sky = ParseAtmosphere(R"({"version": 1, "sky_appearance": {"version": 1, "enabled": true,
+        "periods": {"dawn": {"solar_glow_strength": 16, "solar_glow_radius_deg": 3}, "day": {"exposure_ev": -0.39,
+        "tint": [0.7, 0.9, 1], "contrast": 1.2}, "sunset": {}, "night": {"saturation": 0.7, "haze": 1}}}})",
+                                           graded);
+    CHECK((graded.ok() && contains(graded.unknown_keys, "$.sky_appearance.periods.night.haze")));
+    REQUIRE((sky.sky_appearance && sky.sky_appearance->enabled));
+    const auto &looks = sky.sky_appearance->periods;
+    CHECK((looks[kDay].exposure_ev == -0.39f && looks[kDay].tint[0] == 0.7f && looks[kDay].saturation == 1.0f));
+    CHECK((looks[kDawn].solar_glow_radius_deg == 3.0f && looks[kNight].saturation == 0.7f));
     Report zero;
     ParseAtmosphere(json(0), zero); // a density of 1 / 0
     CHECK(zero.errors.size() == 1);

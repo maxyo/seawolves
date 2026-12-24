@@ -123,6 +123,8 @@ plane behind what the scene has drawn, in the scene before its geometry and in t
   sun's light path eases onto the horizon, its glare in the haze dims and reddens as it sets, and the low sky is
   graded into a clear twilight (`fxEveningSky`): the reddened light low on the sun's side, the molecules' blue
   overhead, a rose band of the two low on the far side, and an afterglow in the upper air to 12 degrees after sunset.
+- **The authors' grade** of that air (`fxSkyLook`, `environment::SkyLook`), where a game's atmosphere data has one; the
+  sky state and everything that takes it keep the ungraded air.
 - **Stars** on cells of 1/2500 of a direction, 4 % of them lit, brightness to the 60th power, four samples per
   pixel, their mean where a pixel spans many cells; they fade in as the daylight goes.
 - **Discs.** The game's sun and moon sprites (`render::SetSkyDiscs`, from the sun glow's `SunTexture` and

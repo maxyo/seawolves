@@ -361,6 +361,42 @@ CloudLook EvaluateCloudLook(const std::array<scene_data::CloudPeriod, scene_data
     return look;
 }
 
+namespace
+{
+SkyLook EvaluateSkyLook(const scene_data::SkyAppearance &look, const PeriodMix &m)
+{
+    const scene_data::SkyAppearancePeriod &a = look.periods[size_t(m.from)], &b = look.periods[size_t(m.to)];
+    const auto color = [&](Rgb scene_data::SkyAppearancePeriod::*field) { return Vec(Mix(a.*field, b.*field, m.t)); };
+    const auto number = [&](float scene_data::SkyAppearancePeriod::*field) { return Mix(a.*field, b.*field, m.t); };
+    using Period = scene_data::SkyAppearancePeriod;
+    SkyLook s;
+    s.tint = color(&Period::tint);
+    s.saturation = number(&Period::saturation);
+    s.contrast = number(&Period::contrast);
+    s.exposure_ev = number(&Period::exposure_ev);
+    s.zenith = color(&Period::zenith_color);
+    s.horizon = color(&Period::horizon_color);
+    s.gradient = number(&Period::gradient_strength);
+    s.gradient_height = number(&Period::gradient_height_deg);
+    s.gradient_power = number(&Period::gradient_power);
+    s.sunset = color(&Period::sunset_color);
+    s.opposite = color(&Period::opposite_color);
+    s.sunset_strength = number(&Period::sunset_strength);
+    s.opposite_strength = number(&Period::opposite_strength);
+    s.sunset_height = number(&Period::sunset_height_deg);
+    s.sunset_width = number(&Period::sunset_width_deg);
+    // The glow is a low sun's: the dawn's and the sunset's alone, its radius theirs by their glow's strength.
+    const auto glow = [](const Period &p, int period) {
+        return period == scene_data::kDawn || period == scene_data::kSunset ? p.solar_glow_strength : 0.0f;
+    };
+    const float from = glow(a, m.from) * (1.0f - m.t), to = glow(b, m.to) * m.t;
+    s.glow = from + to;
+    if (s.glow > 0.0f)
+        s.glow_radius = (from * a.solar_glow_radius_deg + to * b.solar_glow_radius_deg) / s.glow;
+    return s;
+}
+} // namespace
+
 std::optional<CameraGrade> Grade(const scene_data::ToneMapping &camera, const ShadingModel &shading)
 {
     if (camera.type != "aces")
@@ -619,6 +655,8 @@ State Evaluate(const Inputs &in)
                 ? &*in.atmosphere->textured_clouds
                 : nullptr;
         s.cloud_look = EvaluateCloudLook(clouds ? clouds->periods : EngineCloudPeriods(), mix);
+        if (in.atmosphere && in.atmosphere->sky_appearance && in.atmosphere->sky_appearance->enabled)
+            s.sky_look = EvaluateSkyLook(*in.atmosphere->sky_appearance, mix);
         if (CloudFiles(in.atmosphere))
             for (size_t i = 0; i < clouds->rotation_speeds.size(); ++i)
                 s.cloud_spin[i] = clouds->rotation_speeds[i] * kCloudSpinPerSpeed;

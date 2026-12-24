@@ -406,6 +406,34 @@ TEST_CASE("the clouds' look of the hour")
     CHECK(s.cloud_spin[2] == Approx(0.06f * 1000.0f / 350.0f));
 }
 
+TEST_CASE("the drawn sky's grade of the hour")
+{
+    scene_data::TimeOfDay tod = Day();
+    scene_data::Atmosphere atmosphere;
+    Inputs in{tod};
+    in.atmosphere = &atmosphere;
+    in.hour = 13.0f;
+    CHECK(!Evaluate(in).sky_look); // a game without one
+    scene_data::SkyAppearance &look = atmosphere.sky_appearance.emplace();
+    look.periods[scene_data::kDay].exposure_ev = -0.4f;
+    look.periods[scene_data::kDay].solar_glow_strength = 9.0f;
+    look.periods[scene_data::kSunset].saturation = 2.0f;
+    look.periods[scene_data::kSunset].solar_glow_strength = 16.0f;
+    look.periods[scene_data::kSunset].solar_glow_radius_deg = 3.0f;
+    CHECK(!Evaluate(in).sky_look); // or with it off
+    look.enabled = true;
+    const State noon = Evaluate(in);
+    REQUIRE(noon.sky_look);
+    CHECK((noon.sky_look->exposure_ev == Approx(-0.4f) && noon.sky_look->glow == 0.0f)); // the glow: a low sun's only
+    // Half way from the sunset to the night the glow is half as strong and as wide as the sunset's.
+    in.hour = 0.5f * (tod.transition_hours[6] + tod.transition_hours[7]);
+    const State late = Evaluate(in);
+    CHECK((late.sky_look->saturation == Approx(1.5f) && late.sky_look->glow == Approx(8.0f) &&
+           late.sky_look->glow_radius == Approx(3.0f)));
+    in.sky = false;
+    CHECK(!Evaluate(in).sky_look);
+}
+
 TEST_CASE("fog of the hour and of the height")
 {
     const scene_data::TimeOfDay tod = Day();

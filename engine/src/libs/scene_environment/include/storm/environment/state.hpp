@@ -37,6 +37,21 @@ struct CameraGrade
     glm::vec3 color_filter{1.0f}, lift{0.0f}, gamma{1.0f}, gain{1.0f};
 };
 
+// The clear sky's grade where it is drawn, under its discs and clouds: what a game's authors made of the air's own
+// colours. The light the sky gives, its reflections, the haze and the fog keep the ungraded sky. Angles in degrees.
+struct SkyLook
+{
+    glm::vec3 tint{1.0f};
+    float saturation = 1.0f, contrast = 1.0f, exposure_ev = 0.0f; // the contrast about 0.18
+    // A gradient from the horizon's colour to the zenith's, reached at its height, recolours the sky by its strength.
+    glm::vec3 zenith{1.0f}, horizon{1.0f};
+    float gradient = 0.0f, gradient_height = 0.0f, gradient_power = 0.0f;
+    // Under a low sun a band at the horizon takes one colour on the sun's side and another on the far side.
+    glm::vec3 sunset{1.0f}, opposite{1.0f};
+    float sunset_strength = 0.0f, opposite_strength = 0.0f, sunset_height = 0.0f, sunset_width = 0.0f;
+    float glow = 0.0f, glow_radius = 0.0f; // the sky brightens about a low sun
+};
+
 // Colours are linear. A light's colour carries its intensity in scene units; `exposure` brings the scene to the
 // display.
 struct State
@@ -112,6 +127,8 @@ struct State
     // for a game whose data has none.
     glm::vec3 sky_day{2.0f};
     glm::vec3 sky_night{0.01f, 0.02f, 0.025f};
+
+    std::optional<SkyLook> sky_look; // none: the sky is drawn as it is
 
     // The haze band where sky meets sea.
     glm::vec3 haze_color{0.0f};
