@@ -16,8 +16,20 @@ constexpr size_t kMaxCacheTasks = 256;
 constexpr uint64_t kCacheReadyBudget = 256ull << 20;
 constexpr uint64_t kCacheReadMaximum = kCacheReadyBudget;
 constexpr size_t kMaxQueuedBytes = 96u << 20;
+// A transcode holds its texture decoded (4 bytes a texel): the workers of a loading place together stay under this,
+// six textures of 2048x2048. Two always run, whatever their size, as they do in the played game.
+constexpr uint64_t kMaxRunningBytes = 128ull << 20;
+constexpr unsigned kAlwaysRunning = 2;
 constexpr auto kReportInterval = std::chrono::seconds(10);
 constexpr uint32_t kEvictEveryWrites = 64;
+
+uint64_t decoded_bytes(const Layout &layout)
+{
+    uint64_t texels = 0;
+    for (uint32_t level = 0; level < layout.levels; ++level)
+        texels += uint64_t(layout.level_width(level)) * layout.level_height(level);
+    return texels * layout.faces * 4;
+}
 
 } // namespace
 
@@ -39,12 +51,13 @@ void Service::configure(const Config &config)
     config_ = config;
     stopping_ = false;
     evict_requested_ = true;
+    cache_limit_ = UINT64_MAX;
     empty_logged_ = false;
 }
 
 void Service::shutdown()
 {
-    std::deque<Task> dropped;
+    std::deque<Task> dropped, dropped_urgent;
     {
         std::lock_guard lock(mutex_);
         stopping_ = true;
@@ -54,15 +67,17 @@ void Service::shutdown()
             job->state = Job::Failed;
         queue_.clear();
         dropped.swap(tasks_);
+        dropped_urgent.swap(urgent_tasks_);
         for (auto &task : cache_tasks_)
             task.cache->cancelled = true;
         cache_tasks_.clear();
         queued_bytes_ = 0;
     }
     wake_.notify_all();
-    for (Task &task : dropped)
-        if (task.dropped)
-            task.dropped();
+    for (std::deque<Task> *tasks : {&dropped_urgent, &dropped})
+        for (Task &task : *tasks)
+            if (task.dropped)
+                task.dropped();
     for (std::thread &thread : workers_)
         thread.join();
     workers_.clear();
@@ -120,7 +135,7 @@ std::shared_ptr<Job> Service::submit(const Layout &layout, uint64_t key, GpuForm
     return job;
 }
 
-void Service::post(std::function<void()> task, std::function<void()> dropped)
+void Service::post(std::function<void()> task, std::function<void()> dropped, Order order)
 {
     {
         std::unique_lock lock(mutex_);
@@ -131,7 +146,8 @@ void Service::post(std::function<void()> task, std::function<void()> dropped)
                 dropped();
             return;
         }
-        tasks_.push_back({std::move(task), {}, std::move(dropped)});
+        (order == Order::BeforeTranscodes ? urgent_tasks_ : tasks_)
+            .push_back({std::move(task), {}, std::move(dropped)});
         if (workers_.empty())
             start_workers();
     }
@@ -271,7 +287,7 @@ void Service::run(Job &job)
         if (const uint64_t written = write_cache_file(config_.directory, job.key, out, job.format, blob))
         {
             cache_bytes_ += written;
-            if (++writes_ % kEvictEveryWrites == 0 || cache_bytes_ > config_.max_bytes)
+            if (++writes_ % kEvictEveryWrites == 0 || cache_bytes_ > cache_limit_)
                 evict_requested_ = true;
         }
     std::vector<uint8_t>().swap(job.input);
@@ -304,11 +320,22 @@ unsigned Service::worker_count()
     return std::clamp(std::max(1u, std::thread::hardware_concurrency()) / 4, 1u, 2u);
 }
 
+uint64_t Service::automatic_limit(uint64_t available, uint64_t used)
+{
+    return std::clamp<uint64_t>((available + used) / 10, 3ull << 30, 16ull << 30);
+}
+
 void Service::start_workers()
 {
-    const unsigned count = worker_count();
+    const unsigned count = config_.max_workers ? config_.max_workers : worker_count();
     for (unsigned i = 0; i < count; ++i)
         workers_.emplace_back(&Service::worker, this, i);
+}
+
+bool Service::transcode_fits() const
+{
+    return running_transcodes_ < kAlwaysRunning ||
+           running_bytes_ + decoded_bytes(queue_.front()->layout) <= kMaxRunningBytes;
 }
 
 void Service::worker(unsigned index)
@@ -322,9 +349,25 @@ void Service::worker(unsigned index)
         {
             evict_requested_ = false;
             const auto directory = config_.directory;
-            const uint64_t max_bytes = config_.max_bytes;
+            uint64_t max_bytes = config_.max_bytes;
             lock.unlock();
             uint64_t total = scan_cache(directory);
+            if (!max_bytes)
+            {
+                std::error_code error;
+                std::filesystem::path disk = directory; // made by the first file written into it
+                while (!std::filesystem::exists(disk, error) && disk.has_relative_path())
+                    disk = disk.parent_path();
+                const auto space = std::filesystem::space(disk.empty() ? std::filesystem::path(".") : disk, error);
+                if (error)
+                    render::Log().warn("texture cache: the free space of {} is unknown ({}): kept at its smallest size",
+                                       directory.string(), error.message());
+                max_bytes = automatic_limit(error ? 0 : space.available, total);
+            }
+            if (cache_limit_ == UINT64_MAX)
+                render::Log().info("texture cache: {:.1f} MiB on disk, at most {:.1f} MiB", total / 1048576.0,
+                                   max_bytes / 1048576.0);
+            cache_limit_ = max_bytes;
             // The Android app cache is emptied by the system at any time (low storage, «Очистить кэш»): whatever is
             // missing is made again on use; said once each time it is found empty.
             if (total == 0 && !empty_logged_)
@@ -338,18 +381,25 @@ void Service::worker(unsigned index)
             lock.lock();
             continue;
         }
-        if (queue_.empty() && !tasks_.empty())
+        const bool admitted = busy_workers_ < (config_.share ? config_.share() : worker_count());
+        std::deque<Task> *const tasks = !urgent_tasks_.empty()              ? &urgent_tasks_
+                                        : queue_.empty() && !tasks_.empty() ? &tasks_
+                                                                            : nullptr;
+        if (admitted && tasks)
         {
-            auto task = std::move(tasks_.front());
-            tasks_.pop_front();
+            auto task = std::move(tasks->front());
+            tasks->pop_front();
             ++running_;
+            ++busy_workers_;
             lock.unlock();
             task.work();
             lock.lock();
+            --busy_workers_;
             --running_;
+            wake_.notify_all(); // a worker kept back by the share
             continue;
         }
-        if (queue_.empty())
+        if (!admitted || queue_.empty() || !transcode_fits())
         {
             wake_.wait_for(lock, std::chrono::seconds(1));
             if (index == 0 && std::chrono::steady_clock::now() - last_report >= kReportInterval)
@@ -364,7 +414,11 @@ void Service::worker(unsigned index)
         std::shared_ptr<Job> job = std::move(queue_.front());
         queue_.pop_front();
         queued_bytes_ -= job->input.size();
+        const uint64_t bytes = decoded_bytes(job->layout);
+        running_bytes_ += bytes;
+        ++running_transcodes_;
         ++running_;
+        ++busy_workers_;
         lock.unlock();
 
         run(*job);
@@ -375,8 +429,12 @@ void Service::worker(unsigned index)
             report("progress");
         }
         lock.lock();
+        --busy_workers_;
         --running_;
+        --running_transcodes_;
+        running_bytes_ -= bytes;
         finished(job);
+        wake_.notify_all(); // a worker kept back by the share or by the decoded bytes
     }
 }
 

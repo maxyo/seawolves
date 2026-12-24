@@ -42,6 +42,11 @@ class Shore
     {
         return surf_size_ > 0.0f;
     }
+    // The breakers' height (metres); 0 without a surf map.
+    float SurfHeight() const
+    {
+        return HasSurf() ? profile_.height : 0.0f;
+    }
     bool HasLand() const
     {
         return land_texel_ > 0.0f;

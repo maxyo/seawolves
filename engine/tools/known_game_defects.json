@@ -1028,6 +1028,20 @@
     },
     {
       "game": "caribbean_legend",
+      "texture": "location/wooden_beams_2_nom.dds.001",
+      "named_by": "Resource/Models/object/Torch_04.json and FireplaceKamin_05.json",
+      "reason": "Caribbean Legend: the material file names it with an exporter's numbered suffix; the file (location/wooden_beams_2_nom.dds) has none. The game's texture lookup knows only the .tx and .tga endings: not found there either.",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
+      "texture": "location/wooden_beams_2_rma.dds.001",
+      "named_by": "Resource/Models/object/Torch_04.json and FireplaceKamin_05.json",
+      "reason": "Caribbean Legend: the material file names it with an exporter's numbered suffix; the file (location/wooden_beams_2_rma.dds) has none. The game's texture lookup knows only the .tx and .tga endings: not found there either.",
+      "scene": "*"
+    },
+    {
+      "game": "caribbean_legend",
       "texture": "props/bucket_limewash_originaluv.dds",
       "named_by": "Resource/Models/object/Bucket_01_lime.gm",
       "reason": "Caribbean Legend ships no texture of this name in any folder of Textures (searched by name, every extension).",
@@ -1637,10 +1651,10 @@
     },
     {
       "game": "caribbean_legend",
-      "scene": "loc:Cumana_town",
-      "file": "Resource/Models/Locations/Town_Cumana/Town/Cumana_object.gm",
-      "error": "of 'locations\\town_cumana\\town\\cumana_object' has the id",
-      "reason": "Cumana's object container repeats locator names inside a group (Oak_02, Palm_01, Palm_03: l1, l2, ... twice), so two placements get the same id; the game's own engine also logs a duplicate locator name in a group and skips it."
+      "scene": "*",
+      "file": "Resource/Models/Locations/Outside/smugglerLairTown/SmugglerLairTown_locators.gm (sound locators) and Program/sound.c",
+      "error": "Audio load/play failed 'Resource/Sounds/torc'",
+      "reason": "Program/sound.c plays, for each locator of a location's sound group, the alias named by the locator's name without its last two characters (strcut(name, 0, len-3), which the script itself relies on for torch01 -> torch). Fort Orange's town model names two of its torch locators torch1 and torch2, one digit instead of two, beside torch01 and torch02, so the alias asked for is \"torc\", which exists in neither sound_alias.ini nor Resource/Sounds."
     },
     {
       "game": "caribbean_legend",
@@ -1747,10 +1761,36 @@
     },
     {
       "game": "caribbean_legend",
-      "scene": "menu:main",
+      "scene": [
+        "menu:main",
+        "*:OldWorld_*"
+      ],
       "file": "Program/interface/mainmenu.c (the menu's place)",
       "error": "Can't loaded patch data file Coast_patch.ptc for npc",
-      "reason": "The scripts name a walking patch the game does not ship. Nobody walks in the menu."
+      "reason": "The scripts name a walking patch the game does not ship (Program/interface/mainmenu.c sends it for the menu's place). Nobody walks in the menu. A load of an OldWorld location fails (its models are not shipped), the game goes back to its main menu and the menu sends it; OldWorld_Port itself names Town_Port_pd and Town_Port_pn."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "loc:*",
+      "file": "Program/locations/ship_placer.c and Program/scripts/utils.c (EmptyAllFantomCharacter)",
+      "script": "scripts\\ShipsUtilites.c",
+      "line": 92,
+      "messages": [
+        "invalid index",
+        "&["
+      ],
+      "reason": "GetRealShip answers a ship number the game has no ship for (the trace line says 1000, SHIP_NOTUSED) with a deliberate out-of-range index \"to catch it\". PlaceEnvShips (ship_placer.c) keeps the numbers of the phantom captains it made for a harbour's ships and takes them again on the next visit without looking at their ship. Those captains never log into a location, so nothing gives them hit points, and the cleanup that runs at every reload (EmptyAllFantomCharacter, utils.c) frees a character without hit points as dead; freeing resets its ship to SHIP_NOTUSED. The sweep shows it at the scene after a second visit to a harbour town."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "loc:*",
+      "file": "Program/locations/ship_placer.c and Program/scripts/utils.c (EmptyAllFantomCharacter)",
+      "script": "Locations\\ship_placer.c",
+      "line": 82,
+      "messages": [
+        "function 'GetRealShip' stack error"
+      ],
+      "reason": "The same defect: the call that took the freed captain's ship number (see ShipsUtilites.c(92))."
     },
     {
       "game": "caribbean_legend",
@@ -1769,6 +1809,20 @@
       "placeholder": "location/jungle12_uv1.dds",
       "drawn_as": "location/rock_cliff11.dds",
       "reason": "The model names the lettered test board as the colour of its ground and its stones, and its vertex colours are the numbers of a painting that is not shipped: their alpha is zero, so the ground would not show at all. The material file's own normal and rma maps are Rock_Cliff11's, the texture the game's earlier builds draw here."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "loc:LosTeques_town",
+      "file": "Resource/Models/Locations/Mine/minentown_locators.gm",
+      "error": "the location has no locator reload::gate",
+      "reason": "The mining town is the only town whose model lacks the locator gate: its way in from the jungle leads to gate_back (Program/locations/init/Cumana.c), and the game's reload puts who comes in at that name without its ending. The engine refuses the unknown place, as the original engine does."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "loc:LosTeques_town",
+      "file": "Resource/Models/Locations/Mine/minentown_locators.gm",
+      "error": "error teleportation by location: LosTeques_town  on locator: reload::gate",
+      "reason": "The same defect, as the game's own login script reports it."
     }
   ]
 }

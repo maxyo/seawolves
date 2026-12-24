@@ -247,7 +247,8 @@ const EffectsLayerSet::Array &EffectsLayerSet::array(EffectsLayerKind kind)
                            file.empty() ? "-" : file);
                 build->dropped.store(true, std::memory_order_release);
                 effects::g_building.fetch_sub(1, std::memory_order_acq_rel);
-            });
+            },
+            texture::Service::Order::BeforeTranscodes); // the reveal waits for it
         return array;
     }
     if (collected_[k] || !build->done.load(std::memory_order_acquire))

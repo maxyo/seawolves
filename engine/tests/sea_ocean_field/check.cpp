@@ -4,6 +4,7 @@
 #include "ocean_field.hpp"
 #include "ocean_foam.hpp"
 #include "ocean_shore.hpp"
+#include "scene_shore.hpp"
 #include "sea_patterns.hpp"
 #include "test_sea.hpp"
 
@@ -430,6 +431,19 @@ TEST_CASE("the wind's long swell stays out of a location: its water holds its le
     CHECK(script == script_harbour);
     CHECK(HeightVariance(BuildSea(script_harbour, SeaLayout(script, 3, 64)).spectra) ==
           HeightVariance(BuildSea(script, SeaLayout(script, 3, 64)).spectra));
+}
+
+TEST_CASE("a location is sheltered from the open sea's long waves unless it stands in the open sea")
+{
+    storm::sea::SceneShore place;
+    CHECK_FALSE(place.Sheltered());
+    place.location = true;
+    SeaInput sea = Wind(17.0f);
+    sea.in_location = place.Sheltered();
+    CHECK_FALSE(sea.LongWaves());
+    place.open_sea = true;
+    sea.in_location = place.Sheltered();
+    CHECK(sea.LongWaves());
 }
 
 TEST_CASE("the FFT settings make the sea: their patches, clocks, heights and leans, and the weather's wind")

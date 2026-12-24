@@ -36,8 +36,9 @@ The waves are a statistical wave field in the manner of Tessendorf's "Simulating
 The largest cascade is the open sea's swell: at a storm's wind it stands several metres high, and no harbour or beach
 is meant to be under it. The games whose settings make the sea by the wind alone expect it out at sea only: in a
 location (`SetSceneLocation`: towns, beaches, decks) that cascade is still, with the crest foam made on it, and the
-main and the finest one stand as the wind lets them. Settings whose height follows the scripts (below) keep their long
-waves there: the scripts' cap holds them.
+main and the finest one stand as the wind lets them. A location that stands in the open sea (a main menu's ship) says so
+by its attribute `oceanFollowCamera` and keeps all three. Settings whose height follows the scripts (below) keep their
+long waves there: the scripts' cap holds them.
 
 ### Script waves
 

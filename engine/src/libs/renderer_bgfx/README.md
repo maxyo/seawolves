@@ -53,7 +53,8 @@ evidence it logs (`kDeniedDrivers` in `src/shim/backend_select.cpp`): every Imag
 Developer keys in engine.ini: `render_backend_self_test = fail` (tests the fallback),
 `missing_texture_look = neutral | loud` (stand-in for a failed texture; loud is the default on the host and in
 debuggable builds), `vulkan_async_pipelines = 0` (create every Vulkan pipeline on the render thread),
-`texture_compression`, `texture_cache_mb`.
+`texture_compression`, `texture_cache_mb` (the size of the cache on disk; without it 3 GiB on Android, elsewhere a
+tenth of the disk's free space, from 3 to 16 GiB).
 
 Every depth + stencil target (the scene's depth, the sea's backdrop, the effects' self-test, the interface layers) has
 the format of `render::DepthStencilFormat()` (`include/storm/render/depth_stencil.hpp`): D24S8, or D32FS8 on a Vulkan

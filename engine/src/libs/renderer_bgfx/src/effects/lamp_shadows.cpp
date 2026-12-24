@@ -882,7 +882,7 @@ bool LampShadows::prepare(shim::Device &device, fx::LampView view, Casters &cast
     if (prepared_)
         return active_;
     prepared_ = true;
-    active_ = false;
+    active_ = nothing_lit_ = false;
     ensure_targets();
     if (!enabled())
         return false;
@@ -891,7 +891,10 @@ bool LampShadows::prepare(shim::Device &device, fx::LampView view, Casters &cast
     // Nothing to light with: no lamps of the place, no light that moves, no room light. (At sea there is no still
     // geometry of a location: the ships' lanterns have their ships'.)
     if ((lamps_.empty() || positions_.empty()) && moving_.empty() && ship_lights_.empty() && !room_ready_)
+    {
+        nothing_lit_ = true;
         return false;
+    }
     const auto now = std::chrono::steady_clock::now();
     const float seconds = std::clamp(std::chrono::duration<float>(now - last_prepare_).count(), 0.0f, 0.1f);
     last_prepare_ = now;

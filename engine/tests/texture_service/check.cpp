@@ -175,6 +175,86 @@ TEST_CASE("texture_service")
     wait([] { return events.size() == 1; });
     finish(service);
 
+    // What a place is not shown without goes before the queued transcodes, other work after them.
+    reset();
+    service.configure({});
+    occupy(service);
+    service.post([] { event(300); });
+    CHECK(bool(transcode(service, 200)));
+    service.post([] { event(100); }, {}, Service::Order::BeforeTranscodes);
+    {
+        std::lock_guard lock(mutex);
+        permits = 1; // one worker goes on, the order of the three is its own
+    }
+    changed.notify_all();
+    step("one worker takes the urgent task, the transcode and the ordinary task");
+    wait([] { return events.size() == 3; });
+    CHECK(events == std::vector<int>{100, 200, 300});
+    finish(service);
+
+    // The share is asked again before each piece of work: a loading place runs as many as it allows, the played game
+    // fewer, and a raised share needs no new workers.
+    reset();
+    {
+        std::atomic<unsigned> share{1}, running{0};
+        std::atomic<bool> leave{false};
+        Config config;
+        config.share = [&] { return share.load(); };
+        config.max_workers = 6;
+        service.configure(config);
+        for (int i = 0; i < 6; ++i)
+            service.post([&] {
+                ++running;
+                changed.notify_all();
+                while (!leave)
+                    std::this_thread::yield();
+            });
+        step("a share of one runs one task");
+        while (running != 1)
+            std::this_thread::yield();
+        CHECK(service.workers_.size() == 6);
+        {
+            std::lock_guard lock(service.mutex_);
+            CHECK(service.busy_workers_ == 1);
+        }
+        share = 6;
+        step("a raised share runs them all");
+        while (running != 6)
+            std::this_thread::yield();
+        leave = true;
+        service.shutdown();
+    }
+
+    // Large textures are decoded a few at a time, whatever the share.
+    reset();
+    {
+        Config config;
+        config.share = [] { return 8u; };
+        config.max_workers = 8;
+        service.configure(config);
+        std::lock_guard lock(service.mutex_);
+        auto large = std::make_shared<Job>();
+        large->layout = {DxtFormat::Bc1, 4096, 4096, 1, 1};
+        service.queue_.push_back(large);
+        CHECK(service.transcode_fits());
+        service.running_transcodes_ = 2;
+        service.running_bytes_ = 2 * (64ull << 20);
+        CHECK_FALSE(service.transcode_fits());
+        large->layout = {DxtFormat::Bc1, 1024, 1024, 1, 1};
+        service.running_bytes_ = 64ull << 20;
+        CHECK(service.transcode_fits());
+        service.queue_.clear();
+        service.running_transcodes_ = 0;
+        service.running_bytes_ = 0;
+    }
+    service.shutdown();
+
+    // The disk cache's own size: a tenth of the disk's room, within its bounds, and it does not shrink as it fills.
+    CHECK(Service::automatic_limit(0, 0) == 3ull << 30);
+    CHECK(Service::automatic_limit(100ull << 30, 0) == 10ull << 30);
+    CHECK(Service::automatic_limit(90ull << 30, 10ull << 30) == 10ull << 30);
+    CHECK(Service::automatic_limit(4000ull << 30, 0) == 16ull << 30);
+
     // A texture needed now (TexStore::settle) completes while every worker is held by the scene's transcodes: a
     // queued job runs on the caller, one a worker runs is waited for until that worker finishes it.
     reset();

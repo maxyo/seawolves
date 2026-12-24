@@ -1,5 +1,6 @@
 #pragma once
 #include "miniaudio.h"
+#include "ffmpeg_decoder.hpp"
 #include <stdexcept>
 #include <algorithm>
 namespace storm_audio
@@ -27,6 +28,9 @@ class Backend
     bool hasContext = false;
     bool offline;
     bool suspended = false;
+    // The engine's own resource manager, plus the FFmpeg decoding backend (the engine's default has none).
+    ma_decoding_backend_vtable *customDecoders[1] = {ffmpegDecodingBackend()};
+    ma_resource_manager resources{};
 
   public:
     ma_engine engine{};
@@ -48,7 +52,20 @@ class Backend
             hasContext = true;
             config.pContext = &context; // Explicit list excludes null fallback.
         }
-        auto result = ma_engine_init(&config, &engine);
+        auto manager = ma_resource_manager_config_init();
+        manager.decodedFormat = ma_format_f32;
+        manager.decodedChannels = 0; // the file's own, for spatialization
+        manager.decodedSampleRate = config.sampleRate;
+        manager.ppCustomDecodingBackendVTables = customDecoders;
+        manager.customDecodingBackendCount = 1;
+        auto result = ma_resource_manager_init(&manager, &resources);
+        if (result == MA_SUCCESS)
+        {
+            config.pResourceManager = &resources;
+            result = ma_engine_init(&config, &engine);
+            if (result != MA_SUCCESS)
+                ma_resource_manager_uninit(&resources);
+        }
         if (result != MA_SUCCESS)
         {
             if (hasContext)
@@ -59,6 +76,7 @@ class Backend
     ~Backend()
     {
         ma_engine_uninit(&engine);
+        ma_resource_manager_uninit(&resources);
         if (hasContext)
             ma_context_uninit(&context);
     }

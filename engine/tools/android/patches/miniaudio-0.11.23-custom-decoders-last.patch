@@ -1,0 +1,52 @@
+miniaudio tries the custom decoding backends (ma_decoder_config.ppCustomBackendVTables, the resource manager's
+ppCustomDecodingBackendVTables) before its built-in decoders. This port's custom backend (android/audio/ffmpeg_decoder.cpp)
+opens what the built-in decoders cannot, so it goes last: a file the built-in decoders open is opened as without it, with
+the same reads and the same result. Only the init paths of stream-based backends (onInit) are reordered, the ones
+ma_decoder_init, ma_decoder_init_vfs, ma_decoder_init_file and the resource manager reach; a backend with onInitFile or
+onInitMemory keeps the upstream order. With an explicit encodingFormat nothing changes.
+
+--- a/miniaudio.h
++++ b/miniaudio.h
+@@ -66204,10 +66204,10 @@
+         /* Getting here means we couldn't load a specific decoding backend based on the encoding format. */
+ 
+         /*
+-        We use trial and error to open a decoder. We prioritize custom decoders so that if they
+-        implement the same encoding format they take priority over the built-in decoders.
++        We use trial and error to open a decoder. Custom decoders are tried after the built-in
++        ones (see the end of this block); with an explicit encoding format they are the only ones.
+         */
+-        if (result != MA_SUCCESS) {
++        if (pConfig->encodingFormat != ma_encoding_format_unknown) {
+             result = ma_decoder_init_custom__internal(pConfig, pDecoder);
+             if (result != MA_SUCCESS) {
+                 onSeek(pDecoder, 0, ma_seek_origin_start);
+@@ -66254,6 +66254,14 @@
+             }
+         }
+     #endif
++
++        /* Custom decoders last: a file the built-in decoders open is opened as without them, at the same cost. */
++        if (result != MA_SUCCESS) {
++            result = ma_decoder_init_custom__internal(pConfig, pDecoder);
++            if (result != MA_SUCCESS) {
++                onSeek(pDecoder, 0, ma_seek_origin_start);
++            }
++        }
+     }
+ 
+     if (result != MA_SUCCESS) {
+@@ -66780,10 +66788,10 @@
+         /* Getting here means we weren't able to initialize a decoder of a specific encoding format. */
+ 
+         /*
+-        We use trial and error to open a decoder. We prioritize custom decoders so that if they
+-        implement the same encoding format they take priority over the built-in decoders.
++        We use trial and error to open a decoder. Custom decoders are tried after the built-in
++        ones (in ma_decoder_init__internal); with an explicit encoding format they are the only ones.
+         */
+-        if (result != MA_SUCCESS) {
++        if (config.encodingFormat != ma_encoding_format_unknown) {
+             result = ma_decoder_init_custom__internal(&config, pDecoder);
+             if (result != MA_SUCCESS) {
+                 ma_decoder__on_seek_vfs(pDecoder, 0, ma_seek_origin_start);

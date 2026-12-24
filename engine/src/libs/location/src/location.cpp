@@ -56,7 +56,6 @@ float fCausticSpeed = 0.0f;
 Location::Location()
 {
     storm::sea::ClearSceneShore(); // a new place: its own surf map, from its models
-    storm::sea::SetSceneLocation();
     using std::chrono::duration_cast;
     using std::chrono::milliseconds;
     using std::chrono::system_clock;
@@ -583,6 +582,8 @@ bool Location::Init()
     if (!id)
         core.Trace("Location::Init: the location has no id: its pipelines are recorded as location/?");
     storm::render::BeginScenePipelines(("location/" + std::string(id ? id : "?")).c_str(), GetId());
+    // A place out at sea (a main menu's ship) asks for the open sea's waves by the attribute.
+    storm::sea::SetSceneLocation(AttributesPointer && AttributesPointer->GetAttributeAsDword("oceanFollowCamera", 0) != 0);
     return true;
 }
 
@@ -1220,8 +1221,14 @@ bool Location::AddObjectContainer(const std::string &name, const char *tech, int
     auto *gs = static_cast<VGEOMETRY *>(core.GetService("geometry"));
     if (!gs)
         throw std::runtime_error("No service: geometry");
-    // The container is read for its locators only.
     const std::string containerPath = model.modelspath + name;
+    if (objectContainers.contains(storm::AsciiLower(containerPath)))
+    {
+        // A place that names its container and whose folder is searched for containers too sends it twice.
+        spdlog::info("LocationObjects: container '{}' already stands: not placed again", name);
+        return true;
+    }
+    // The container is read for its locators only.
     GEOS *container = gs->CreateGeometry(containerPath.c_str(), "", LOAD_LABELS_ONLY);
     if (!container)
     {

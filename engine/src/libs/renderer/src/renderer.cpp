@@ -1375,7 +1375,14 @@ bool Renderer::Init()
             textureCache.mode = *mode;
         else
             spdlog::error("engine.ini texture_compression = '{}' is not auto, bc, etc2 or rgba; using auto", str);
-        textureCache.max_bytes = static_cast<uint64_t>(std::max(ini->GetInt(nullptr, "texture_cache_mb", 3072), 64)) << 20;
+        // A phone's app cache stays small; a computer's follows its disk (0, TextureCacheConfig::max_bytes).
+#ifdef __ANDROID__
+        constexpr long textureCacheMb = 3072;
+#else
+        constexpr long textureCacheMb = 0;
+#endif
+        if (const long mb = ini->GetInt(nullptr, "texture_cache_mb", textureCacheMb); mb > 0)
+            textureCache.max_bytes = static_cast<uint64_t>(std::max(mb, 64l)) << 20;
         textureCache.cache_directory = fs::GetCachePath() / "TextureCache";
         storm::render::ConfigureTextureCache(textureCache);
 

@@ -31,6 +31,7 @@
   та, что задала игра.
 - Caribbean Legend: в сильный ветер море больше не поднимается в гаванях и не накрывает причал: длинная зыбь
   остаётся в открытом море.
+- Caribbean Legend: в главном меню у моря снова длинные волны открытого моря.
 - Caribbean Legend: в новой сборке вода у берегов и в гаванях снова бирюзовая, а не чёрно-синяя; бледная сетка пены,
   которой у игры нет, на ней больше не лежит.
 - Caribbean Legend: тюрьмы, подземелья, склепы, пещеры и арсеналы фортов снимает камера помещений, а не уличная, как в
@@ -87,6 +88,12 @@
 - Caribbean Legend: «Детализация моря» и «Отражения» действуют: на низкой волны проще, а кромка воды у берегов
   резкая, на высокой видны самые мелкие волны; без отражений в воде остаётся только небо. По умолчанию картинка прежняя.
 - Caribbean Legend: строка «Сглаживание» показывает выбранное TAA, а не «Выкл.». Рисует его по-прежнему MSAA 4x.
+- Caribbean Legend: в городах слышен уличный шум — гул рынка и толпы, которого раньше не было вовсе: игра хранит его в
+  формате WMA, и приложение теперь читает такие файлы.
+- Города и острова загружаются быстрее: под загрузочной картинкой текстуры готовят все ядра процессора, а не два, и то,
+  без чего место нельзя показать, делается первым. На компьютере готовые текстуры теперь хранятся в кэше до 16 ГБ
+  (десятая часть свободного места на диске, но не меньше 3 ГБ), и уже посещённые города не готовятся заново.
+- Caribbean Legend: предметы на улицах Куманы больше не стоят дважды на одном месте.
 
 **English**
 
@@ -116,6 +123,7 @@
   as bright as the game sets it.
 - Caribbean Legend: in a strong wind the sea no longer rises in harbours and covers the pier: the long swell stays
   out on the open sea.
+- Caribbean Legend: the main menu's sea has the long waves of the open sea again.
 - Caribbean Legend: in the new build the water along shores and in harbours is turquoise again instead of black-blue,
   without the pale net of foam that the game does not have.
 - Caribbean Legend: jails, dungeons, crypts, caves and the forts' powder rooms are shown by the game's indoor camera
@@ -173,6 +181,12 @@
   water at the shores, high detail the finest waves; without reflections only the sky is left in the water. The default
   picture is as before.
 - Caribbean Legend: the anti-aliasing option shows the chosen TAA instead of "Off". MSAA 4x still draws it.
+- Caribbean Legend: towns have their street noise, the hum of the market and the crowd that was missing altogether: the
+  game keeps it in WMA, and the app now reads such files.
+- Towns and islands load faster: under the loading picture textures are prepared on every processor core instead of two,
+  and what a place cannot be shown without is made first. On a computer the prepared textures are kept in a cache of up
+  to 16 GB (a tenth of the free disk space, at least 3 GB), so towns already visited are not prepared again.
+- Caribbean Legend: the props in the streets of Cumana no longer stand twice in the same place.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

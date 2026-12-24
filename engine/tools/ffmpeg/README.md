@@ -1,6 +1,7 @@
-# FFmpeg for in-game video
+# FFmpeg for in-game video and sounds
 
-`build.py` builds the minimal FFmpeg used by `src/libs/video` from the pinned source
+`build.py` builds the minimal FFmpeg used by `src/libs/video` and by the audio library's decoding backend
+(`android/audio/ffmpeg_decoder.cpp`: sounds miniaudio cannot open) from the pinned source
 (pin `ffmpeg` in `pins.json`, fetched by `cmake/ffmpeg.cmake`). CMake runs it at
 configure time (`cmake/ffmpeg.cmake`); `tests/video/run.py` runs it for the host check.
 
@@ -41,7 +42,7 @@ Each component is there because a game video needs it (ffprobe over the game fil
 
 | component | game files |
 | --- | --- |
-| demuxer `asf`, decoder `wmav2` | TEHO `RESOURCE/VIDEOS/*.wmv` except `Pirate.wmv` and `court.wmv` |
+| demuxer `asf`, decoder `wmav2` | TEHO `RESOURCE/VIDEOS/*.wmv` except `Pirate.wmv` and `court.wmv`; Caribbean Legend's `Resource/Sounds/Outside/Market.wma` (WMA2 in ASF, the sound backend) |
 | decoder `wmv3` (pulls in `vc1`) | TEHO AkellaLogo, Blackmark, Title, Credits_ru, intro_Sharle, Door, England, France, Holland, Spain, Jessika, Reef, Outro_home, Outro_stay, Pirate, court (640x480 / 640x384, VC-1 Main) |
 | decoder `wmv2` | TEHO Artefact, BlackPearl, Idol, Temple (640x384), Ending, Siege, VDDrepair (720x480) |
 | decoder `wmapro` | TEHO Jessika (ASF), court (AVI, WMA Pro 48 kHz without its codec header: repaired by the player, `src/libs/video/README.md`) |

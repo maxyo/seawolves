@@ -2,14 +2,17 @@
 # (engine/pins.json): fmt (compiled into the engine), the headers of spdlog, fast_float and Catch2, miniaudio with the
 # stb_vorbis it bundles (patched: tools/android/patches) for the audio library, and FFmpeg (cmake/ffmpeg.cmake). The
 # licence texts the APK ships of them are written to <build>/engine-licenses (the application's build_apk.py).
-get_filename_component(storm_miniaudio_patch "${CMAKE_CURRENT_LIST_DIR}/../tools/android/patches/miniaudio-0.11.23-error-cleanup.patch"
-    ABSOLUTE)
-set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${storm_miniaudio_patch}")
+set(storm_miniaudio_patches "")
+foreach(name error-cleanup custom-decoders-last)
+    get_filename_component(patch "${CMAKE_CURRENT_LIST_DIR}/../tools/android/patches/miniaudio-0.11.23-${name}.patch" ABSOLUTE)
+    list(APPEND storm_miniaudio_patches "${patch}")
+endforeach()
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${storm_miniaudio_patches})
 storm_fetch_pin(storm_fmt fmt STORM_POPULATE_ONLY)
 storm_fetch_pin(storm_spdlog spdlog STORM_POPULATE_ONLY)
 storm_fetch_pin(storm_fast_float fast_float STORM_POPULATE_ONLY)
 storm_fetch_pin(storm_catch2 catch2 STORM_POPULATE_ONLY)
-storm_fetch_pin(storm_miniaudio miniaudio STORM_POPULATE_ONLY STORM_PATCHES . "${storm_miniaudio_patch}")
+storm_fetch_pin(storm_miniaudio miniaudio STORM_POPULATE_ONLY STORM_PATCHES . ${storm_miniaudio_patches})
 FetchContent_MakeAvailable(storm_fmt storm_spdlog storm_fast_float storm_catch2 storm_miniaudio)
 
 set(FMT_INSTALL OFF CACHE BOOL "" FORCE)
@@ -35,12 +38,15 @@ endif()
 add_library(catch2 INTERFACE)
 target_include_directories(catch2 INTERFACE "${storm_catch2_SOURCE_DIR}/single_include")
 add_library(storm_open_audio STATIC "${CMAKE_SOURCE_DIR}/android/audio/implementation.cpp"
-    "${CMAKE_SOURCE_DIR}/android/audio/service_backend.cpp")
+    "${CMAKE_SOURCE_DIR}/android/audio/service_backend.cpp" "${CMAKE_SOURCE_DIR}/android/audio/ffmpeg_decoder.cpp")
 target_include_directories(storm_open_audio PUBLIC "${CMAKE_SOURCE_DIR}/android/audio" "${storm_miniaudio_SOURCE_DIR}"
     "${storm_miniaudio_SOURCE_DIR}/extras")
 if(NOT WIN32)
     target_link_libraries(storm_open_audio PUBLIC dl m)
 endif()
+# The decoder for what miniaudio's own decoders do not open links the engine's FFmpeg. storm_ffmpeg() (cmake/ffmpeg.cmake)
+# defines the target in each platform file after this one; the name is resolved when the project is generated.
+target_link_libraries(storm_open_audio PUBLIC storm_ffmpeg)
 
 set(storm_licenses "${CMAKE_BINARY_DIR}/engine-licenses")
 file(MAKE_DIRECTORY "${storm_licenses}")
@@ -63,4 +69,17 @@ foreach(file miniaudio.h extras/stb_vorbis.c)
     get_filename_component(name "${file}" NAME_WE)
     file(WRITE "${storm_licenses}/${name}.txt" "${notice}")
 endforeach()
-configure_file("${storm_miniaudio_patch}" "${storm_licenses}/miniaudio-storm-patch.txt" COPYONLY)
+# The patches ship as one text; the file is rewritten only when it changes (a later step copies it).
+set(storm_miniaudio_patch_text "")
+foreach(patch ${storm_miniaudio_patches})
+    file(READ "${patch}" text)
+    string(APPEND storm_miniaudio_patch_text "${text}")
+endforeach()
+set(storm_miniaudio_patch_file "${storm_licenses}/miniaudio-storm-patch.txt")
+set(storm_miniaudio_patch_old "")
+if(EXISTS "${storm_miniaudio_patch_file}")
+    file(READ "${storm_miniaudio_patch_file}" storm_miniaudio_patch_old)
+endif()
+if(NOT storm_miniaudio_patch_old STREQUAL storm_miniaudio_patch_text)
+    file(WRITE "${storm_miniaudio_patch_file}" "${storm_miniaudio_patch_text}")
+endif()
