@@ -103,6 +103,14 @@ TEST_CASE("script_graphics.colour")
     REQUIRE(Options(With([&](ScriptGraphics &g) { g.saturation = 2.0f; }))["colour_saturation"] > 100);
 }
 
+TEST_CASE("script_graphics.glow")
+{
+    // The glow slider: its default leaves the bloom as it is, its ends are none and more.
+    REQUIRE(BloomStrengthOfGlow(50) == 100);
+    REQUIRE(BloomStrengthOfGlow(0) == 0);
+    REQUIRE(BloomStrengthOfGlow(250) == 500);
+}
+
 TEST_CASE("script_graphics.anisotropy")
 {
     // The game's levels 0 (off), 4, 8, 16.

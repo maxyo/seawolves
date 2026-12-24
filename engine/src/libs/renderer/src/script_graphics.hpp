@@ -85,6 +85,13 @@ inline std::vector<ScriptOptionValue> ScriptGraphicsOptions(const ScriptGraphics
     return options;
 }
 
+// The D3D9 glow's intensity (SetGlowParams) as fx_bloom_strength, % of the preset's bloom: 50, the legacy games'
+// default, is the bloom as it is.
+inline int BloomStrengthOfGlow(int intensity)
+{
+    return std::max(intensity, 0) * 2;
+}
+
 // Registers the natives (the renderer's script library).
 void RegisterScriptGraphics();
 

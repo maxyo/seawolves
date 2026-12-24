@@ -164,7 +164,8 @@ struct Settings
     float bloom_threshold = 0.85f; // linear value of the brightest channel above which a pixel glows
     float bloom_knee = 0.12f;      // glow fades in from threshold * (1 - knee) and is full at white
     float bloom_intensity = 0.35f;
-    bool smaa = false; // SMAA 1x (post anti-aliasing), where MSAA is unavailable (ConstrainSettings)
+    float bloom_strength = 1.0f; // the player's own share of bloom_intensity: a game's options
+    bool smaa = false;           // SMAA 1x (post anti-aliasing), where MSAA is unavailable (ConstrainSettings)
     // The 3D scene's internal height on displays taller than this (FSR 1 EASU up to the display, interfaces at the
     // display size); 0 = native everywhere. RenderScale() gives the factor for a display.
     uint16_t render_height = 0;

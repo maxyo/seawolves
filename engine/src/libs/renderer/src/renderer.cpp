@@ -90,6 +90,8 @@ void InvokeEntitiesRestoreRender()
     core.ForEachEntity([](entptr_t entity_ptr) { entity_ptr->ProcessStage(Entity::Stage::restore_render); });
 }
 
+void SetBloomStrength(int percent);
+
 } // namespace
 
 Renderer *Renderer::pRS = nullptr;
@@ -196,11 +198,15 @@ uint32_t RPrint(VS_STACK *pS)
     return IFUNCRESULT_OK;
 }
 
-// The game's scripts call SetGlowParams for the D3D9 glow: accepted and ignored, the glow is the fx bloom.
+// SetGlowParams(blur brush size, intensity, blur passes) of the D3D9 glow: the fx bloom takes its intensity;
+// the scripts give the other two as constants.
 uint32_t SetGlowParams(VS_STACK *pS)
 {
-    for (int i = 0; i < 3; ++i)
-        pS->Pop();
+    pS->Pop();
+    int32_t intensity = 0;
+    static_cast<VDATA *>(pS->Pop())->Get(intensity);
+    pS->Pop();
+    SetBloomStrength(storm::render::BloomStrengthOfGlow(intensity));
 
     auto *pVR = (VDATA *)pS->Push();
     pVR->Set(0);
@@ -489,6 +495,8 @@ std::vector<storm::render::EffectsOption> effectsOptions;
 // The scene's internal height of the rung below «Низкая» that the automatic preset measured (auto_preset.hpp; the
 // app reports it as fx_auto_render_height only while that automatic choice stands); 0: the preset's own.
 uint16_t effectsAutoHeight = 0;
+// The game's own glow setting (SetGlowParams), % of the preset's bloom. The game keeps it and sends it at each start.
+int bloomStrength = 100;
 
 #ifdef __ANDROID__
 // «Качество текстур» (fx::TextureQuality: 0 Низкое, 1 Среднее, 2 Высокое): engine.ini texture_quality and the player's
@@ -550,6 +558,7 @@ std::vector<storm::render::EffectsOption> DesktopEffectsOptions()
 void ApplyEffects(int preset, uint16_t auto_height, const std::vector<storm::render::EffectsOption> &options)
 {
     std::vector<storm::render::EffectsOption> applied = DesktopEffectsOptions();
+    applied.push_back({"fx_bloom_strength", bloomStrength});
     for (const auto &option : options)
     {
         std::erase_if(applied, [&](const auto &script) { return script.name == option.name; });
@@ -561,6 +570,15 @@ void ApplyEffects(int preset, uint16_t auto_height, const std::vector<storm::ren
     const auto report = storm::render::ConfigureEffects(preset, applied);
     for (const auto &error : report.errors)
         spdlog::error("graphics effects: {}", error);
+}
+
+void SetBloomStrength(int percent)
+{
+    if (percent == bloomStrength)
+        return;
+    bloomStrength = percent;
+    spdlog::info("graphics effects: the game's glow setting: bloom at {}% of its strength", percent);
+    ApplyEffects(effectsPreset, effectsAutoHeight, effectsOptions);
 }
 
 // engine.ini's values of the effect options: the fallbacks when the app's preferences are read

@@ -70,6 +70,8 @@ void set_flag(fx::Settings &s, uint32_t flag, int value)
 const Option kOptions[] = {
     {"fx_tonemap", "0 off, 1 on", [](fx::Settings &s, int v) { s.tonemap = on(v); }},
     {"fx_bloom", "0 off, 1 on", [](fx::Settings &s, int v) { s.bloom = on(v); }},
+    {"fx_bloom_strength", "0..500 % of the bloom's strength (a game's options)",
+     [](fx::Settings &s, int v) { s.bloom_strength = static_cast<float>(std::clamp(v, 0, 500)) / 100.0f; }},
     {"fx_sun_shafts", "0 off, 1 on (with the bloom)", [](fx::Settings &s, int v) { s.sun_shafts = on(v); }},
     {"fx_lens_flare", "0 off, 1 the sun's glare", [](fx::Settings &s, int v) { s.lens_flare = on(v); }},
     {"fx_lamp_halos", "0 off, 1 the glow round a game's lamps", [](fx::Settings &s, int v) { s.lamp_halos = on(v); }},

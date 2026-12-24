@@ -77,6 +77,8 @@
   с буквами, которая осталась в данных самой игры.
 - Android, Caribbean Legend: в настройках больше нет строки «Частота пиратов на карте»: эта игра такой настройки не
   спрашивает.
+- «Каждому своё»: ползунок «Свечение» в настройках игры снова действует: от полного отсутствия свечения до впятеро более
+  сильного. В положении по умолчанию картинка прежняя; если ползунок был сдвинут раньше, теперь это станет видно.
 
 **English**
 
@@ -152,6 +154,8 @@
 - Caribbean Legend: at cave entrances in the new build the ground and the cliff wear their own textures again instead of
   a coloured checkerboard with letters left in the game's own data.
 - Android, Caribbean Legend: the settings no longer show "Pirates on the world map": this game does not ask for it.
+- To Each His Own: the glow slider in the game's options works again, from no glow at all to five times as much. At its
+  default the picture is as before; a slider moved earlier now shows its effect.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

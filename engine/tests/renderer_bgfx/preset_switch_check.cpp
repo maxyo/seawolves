@@ -97,6 +97,8 @@ class Frames
         back_->Release();
     }
 
+    float light = 1.0f; // times the scene's light
+
     // One game frame: the 3D scene, the scene boundary, the interface; the game picture read back, then presented.
     // Every interface marks the end of the scene (as each game interface calls Renderer::MakePostProcess).
     // `late`: after the interfaces, a far unlit green quad over the whole picture and a near blue one in the middle,
@@ -130,7 +132,7 @@ class Frames
         d_.SetTexture(0, nullptr);
         D3DLIGHT9 light{};
         light.Type = D3DLIGHT_DIRECTIONAL;
-        light.Diffuse = {0.9f, 0.85f, 0.8f, 1};
+        light.Diffuse = {0.9f * this->light, 0.85f * this->light, 0.8f * this->light, 1};
         light.Direction = {0.2f, -0.3f, 1.0f};
         d_.SetLight(0, &light);
         d_.LightEnable(0, TRUE);
@@ -373,6 +375,29 @@ int main()
                 render::ConfigureEffects(2, {});
                 frames_until_active(frames, last, kept);
                 ok &= expect(!s.smaa && s.bloom, "«Высокая» without SMAA again");
+            }
+
+            // The bloom's strength (a game's glow setting): 100 % is the picture as it is, 0 none, 500 more. In a scene
+            // bright enough to glow, without the dither, whose pattern changes every frame.
+            {
+                frames.light = 2.0f;
+                render::ConfigureEffects(2, {{"fx_dither", 0}});
+                frames_until_active(frames, last, kept);
+                const auto glowing = [&](int percent) {
+                    render::ConfigureEffects(2, {{"fx_dither", 0}, {"fx_bloom_strength", percent}});
+                    frames_until_active(frames, last, kept);
+                    return frames.render();
+                };
+                const Picture preset = frames.render();
+                const Picture same = glowing(100), none = glowing(0), strong = glowing(500);
+                std::printf("     bloom strength: scene mean %.2f, at 100 %% %.2f, at 0 %.2f, at 500 %% %.2f\n",
+                            scene_mean(preset), scene_mean(same), scene_mean(none), scene_mean(strong));
+                ok &= expect(max_difference(preset, same) == 0, "bloom strength 100 %: the same picture");
+                ok &= expect(scene_mean(none) < scene_mean(same) && scene_mean(same) < scene_mean(strong),
+                             "bloom strength: 0 darker, 500 % brighter");
+                frames.light = 1.0f;
+                render::ConfigureEffects(2, {});
+                frames_until_active(frames, last, kept);
             }
 
             // PowerVR profile: no MSAA, so no readable multisampled depth (ambient occlusion, the sea's soft edges).

@@ -505,7 +505,9 @@ void PostChain::SubmitComposite(const Settings &settings, const Frame &frame, bg
                            game   ? kGameBloomShare
                            : aces ? 0.0f
                                   : std::clamp(settings.tonemap_strength, 0.0f, 1.0f),
-                           game ? kGameBloomShare * game->intensity : settings.bloom_intensity, settings.exposure};
+                           game ? kGameBloomShare * game->intensity
+                                : settings.bloom_intensity * settings.bloom_strength,
+                           settings.exposure};
     const float lut[4] = {static_cast<float>(kDefaultLutSize - 1) / kDefaultLutSize, 0.5f / kDefaultLutSize,
                           kAcesLutLog2Min, 1.0f / (kAcesLutLog2Max - kAcesLutLog2Min)};
     bgfx::setUniform(u_tone_, tone);
