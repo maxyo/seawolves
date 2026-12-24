@@ -1239,7 +1239,8 @@ TEST_CASE("model textures")
 }
 
 // An object whose colour is a placeholder draws the texture the game's list names; every other object, and one whose
-// replacement the game lacks, draws what the model names.
+// replacement the game lacks, draws what the model names. The object's vertex colours, the numbers of a painting that
+// is not there (none of its alpha here), do not hide it.
 TEST_CASE("a placeholder left on a model")
 {
     const auto file = std::filesystem::temp_directory_path() / "placeholder-fixture.gm";
@@ -1253,6 +1254,9 @@ TEST_CASE("a placeholder left on a model")
         const GEOM geom("resource\\models\\object\\crate.gm", nullptr, srv, LOAD_VISIBLE);
         CHECK(srv.maps == (placeholder == "Other_lod1 crate.tga" ? std::vector<std::string>{"drawn\\as.dds"}
                                                                  : std::vector<std::string>{}));
+        RDF_VERTEX0 vertex;
+        std::memcpy(&vertex, srv.vertices.at(0).data(), sizeof(vertex));
+        CHECK(vertex.color == (placeholder == "Other_lod1 crate.tga" ? 0xFFFFFFFFu : 0u));
         geom.Draw(nullptr, 0, nullptr);
         return srv.surface_colours;
     };

@@ -222,6 +222,14 @@ GEOM::GEOM(const char *fname, const char *lightname, GEOM_SERVICE &_srv, int32_t
     }
 
     StartPainting(fname);
+    drawn_as_.assign(size_t(rhead.nobjects), nullptr);
+    if (srv.ModelMaterials())
+        for (int32_t o = 0; o < rhead.nobjects; o++)
+            if (const RDF_MATERIAL &named = rmat[object[o].material]; named.texture_type[0] == TEXTURE_BASE &&
+                                                                      named.texture[0] >= 0 &&
+                                                                      named.texture[0] < rhead.ntextures)
+                drawn_as_[size_t(o)] =
+                    srv.PlaceholderDrawnAs(fname, object[o].name, &globname[tname[named.texture[0]]]);
 
     // read triangles; the device buffers are made once the open edges are closed
     std::vector<uint16_t> triangles(3 * size_t(rhead.ntriangles));
@@ -504,7 +512,7 @@ GEOM::GEOM(const char *fname, const char *lightname, GEOM_SERVICE &_srv, int32_t
             object[o].material = finest;
         }
     }
-    LoadSurfaces(fname, rmat);
+    LoadSurfaces(fname);
     srv.free(rmat);
     for (size_t o = 0; o < painted_.size(); ++o)
     {
@@ -546,7 +554,7 @@ void GEOM::GuessSway(const std::vector<glm::vec2> &heights, const std::vector<bo
 // A game whose models draw with their own materials: every object takes its entry of the material file beside the
 // model, the default one where the file names none (or there is no file). Keys the material programs do not draw are
 // named once a session.
-void GEOM::LoadSurfaces(const char *fname, const RDF_MATERIAL *materials)
+void GEOM::LoadSurfaces(const char *fname)
 {
     if (!srv.ModelMaterials())
         return;
@@ -607,15 +615,12 @@ void GEOM::LoadSurfaces(const char *fname, const RDF_MATERIAL *materials)
         surface.terrain_source = location_geometry; // the default material's
         const MATERIAL &m = material[object[o].material];
         surface.occlusion_uv1 = m.texture_type[1] != TEXTURE_NONE && m.texture[1] >= 0;
-        const RDF_MATERIAL &named = materials[object[o].material];
-        if (named.texture_type[0] == TEXTURE_BASE && named.texture[0] >= 0 && named.texture[0] < rhead.ntextures)
-            if (const char *drawn_as =
-                    srv.PlaceholderDrawnAs(fname, object[o].name, &globname[tname[named.texture[0]]]))
-            {
-                surface.albedo = texture(drawn_as, false); // one the game lacks is an error, and the placeholder stays
-                if (surface.albedo >= 0)
-                    placeholders += (placeholders.empty() ? "" : ", ") + fmt::format("{} {}", object[o].name, drawn_as);
-            }
+        if (const char *drawn_as = drawn_as_[size_t(o)])
+        {
+            surface.albedo = texture(drawn_as, false); // one the game lacks is an error, and the placeholder stays
+            if (surface.albedo >= 0)
+                placeholders += (placeholders.empty() ? "" : ", ") + fmt::format("{} {}", object[o].name, drawn_as);
+        }
         const auto find = [&](int32_t of) -> const scene::ModelMaterial * {
             const auto found = file.models.find(object[of].name);
             return found == file.models.end() ? nullptr : &found->second;

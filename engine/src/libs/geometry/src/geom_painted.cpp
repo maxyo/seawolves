@@ -198,8 +198,8 @@ void GEOM::PaintObjects(const char *fname, int32_t v, const std::vector<uint16_t
 
 void GEOM::WhitenPainted(int32_t v, std::vector<uint8_t> &vertices) const
 {
-    for (size_t o = 0; o < painted_.size(); ++o)
-        if (!painted_[o].parts.empty() && object[o].vertex_buff == v)
+    for (size_t o = 0; o < size_t(rhead.nobjects); ++o)
+        if (((!painted_.empty() && !painted_[o].parts.empty()) || drawn_as_[o]) && object[o].vertex_buff == v)
             for (int32_t i = 0; i < object[o].num_vertices; i++)
                 std::memset(vertices.data() + size_t(vbuff[v].stride) * size_t(object[o].start_vertex + i) +
                                 offsetof(RDF_VERTEX0, color),

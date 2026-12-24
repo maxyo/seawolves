@@ -131,11 +131,14 @@ class GEOM : public GEOS
     void StartPainting(const char *fname);
     void PaintObjects(const char *fname, int32_t v, const std::vector<uint16_t> &triangles,
                       const std::vector<uint8_t> &vertices);
+    // What each object draws in place of a placeholder the game's data left as its colour; null: nothing. Its vertex
+    // colours are the numbers of a painting the game does not ship, so it is whitened as a painted one is.
+    std::vector<const char *> drawn_as_;
     void WhitenPainted(int32_t v, std::vector<uint8_t> &vertices) const;
     void DrawPainted(const PaintedObject &painted) const;
     void ReleasePainted();
     void GuessSway(const std::vector<glm::vec2> &heights, const std::vector<bool> &plants);
-    void LoadSurfaces(const char *fname, const RDF_MATERIAL *materials);
+    void LoadSurfaces(const char *fname);
     void LoadLayers(const storm::scene_data::ModelMaterial &entry, SURFACE &surface,
                     const std::function<ID(const std::string &, bool)> &texture, const char *fname);
 
