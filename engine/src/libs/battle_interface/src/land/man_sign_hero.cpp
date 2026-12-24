@@ -248,6 +248,10 @@ void BIManSign::HeroLayout::Draw(const BIManSign &sign)
     const ManDescr &hero = sign.m_Man[0];
     const FPOINT heroPos = hero.pntPos;
 
+    // First, so that the portrait's frame lies over the panel's end.
+    if (hero.air >= 0.f)
+        DrawAirGauge(heroPos, hero.air);
+
     for (int32_t n = 0; n < men; ++n)
     {
         const ManDescr &man = sign.m_Man[n];
@@ -331,9 +335,6 @@ void BIManSign::HeroLayout::Draw(const BIManSign &sign)
             value(healthValue_, live->curHp, live->maxHp);
         }
     }
-
-    if (hero.air >= 0.f)
-        DrawAirGauge(heroPos, hero.air);
 
     for (int32_t n = 1; n < men; ++n)
     {
