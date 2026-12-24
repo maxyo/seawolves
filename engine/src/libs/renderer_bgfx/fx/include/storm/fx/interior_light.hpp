@@ -94,10 +94,19 @@ inline constexpr int kInteriorWindows = 8;
 
 // A place's windows from its locators of the group good_rays (name, position): ray_<number>_<1..4> are the corners
 // of window <number>, as Caribbean Legend marks them; `reversed`: the numbers of the windows whose corners run the
-// other way round. `problems`: every locator that is not a corner and every window that has a corner twice or not
-// at all or is not a flat convex quad: left out, as by the bake, which counts the rest (Grid::sight).
-std::vector<InteriorLight::Window> InteriorWindows(std::span<const std::pair<std::string, glm::vec3>> locators,
-                                                   std::span<const int> reversed, std::vector<std::string> &problems);
+// other way round.
+struct InteriorWindowSet
+{
+    std::vector<InteriorLight::Window> windows;
+    // Why a window is none: it has a corner twice or not at all or is not a flat convex quad.
+    std::vector<std::string> left_out;
+    std::vector<std::string> strays; // the locators that are no window's corner
+};
+InteriorWindowSet InteriorWindows(std::span<const std::pair<std::string, glm::vec3>> locators,
+                                  std::span<const int> reversed);
+// Whether the game's own bake lit the place by just as many windows (`baked`: the windows each of its grids counts, 0
+// for one without): what is left out here was then no window to the game either, and its data is as it means it.
+bool WindowsAsBaked(size_t windows, std::span<const int> baked);
 
 // The share of the hemisphere above a surface at `p` with the normal `n` that the window takes up, cosine-weighted
 // (0..1), as that game lights by its windows: none behind the window or beyond its corners' distance from its middle

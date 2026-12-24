@@ -2848,7 +2848,6 @@ void CheckInteriorLight()
 
     // Windows from the good_rays locators: four corners a window, a reversed one lights the other side; what is not
     // a corner, and a window that is not a flat convex quad of four, are said and left out.
-    std::vector<std::string> problems;
     const std::vector<std::pair<std::string, glm::vec3>> rays{{"ray_02_1", {-1, -1, 0}},
                                                               {"ray_02_2", {1, -1, 0}},
                                                               {"ray_02_3", {1, 1, 0}},
@@ -2876,8 +2875,14 @@ void CheckInteriorLight()
                                                               {"ray_5_4", {-1, 1, 0}},
                                                               {"ray_5_4", {-1, 1, 0}}};
     const int reversed[] = {7};
-    light.windows = InteriorWindows(rays, reversed, problems);
-    CHECK(problems.size() == 6);
+    const InteriorWindowSet found = InteriorWindows(rays, reversed);
+    light.windows = found.windows;
+    CHECK(found.strays.size() + found.left_out.size() == 6);
+    // The game's bake that counts the windows left (its grids without windows say nothing) left out the same ones.
+    const int agree[] = {2, 0, 2}, differ[] = {2, 3}, silent[] = {0};
+    CHECK(WindowsAsBaked(light.windows.size(), agree));
+    CHECK(!WindowsAsBaked(light.windows.size(), differ));
+    CHECK(!WindowsAsBaked(light.windows.size(), silent));
     CHECK(light.windows.size() == 2);
     if (light.windows.size() != 2)
         return;

@@ -160,10 +160,19 @@ std::optional<storm::fx::InteriorLight> LoadInteriorLight(std::string_view model
     storm::fx::InteriorLight out;
     if (lighting.windows.enabled)
     {
-        std::vector<std::string> problems;
-        out.windows = storm::fx::InteriorWindows(rays, lighting.reversed_windows, problems);
-        for (const std::string &problem : problems)
-            spdlog::error("location: {}: {}", base, problem);
+        storm::fx::InteriorWindowSet found = storm::fx::InteriorWindows(rays, lighting.reversed_windows);
+        out.windows = std::move(found.windows);
+        for (const std::string &stray : found.strays)
+            spdlog::error("location: {}: {}", base, stray);
+        std::vector<int> baked_windows;
+        for (const sd::IrradianceGrid &grid : grids.grids)
+            baked_windows.push_back(grid.windows);
+        const bool as_baked = storm::fx::WindowsAsBaked(out.windows.size(), baked_windows);
+        for (const std::string &window : found.left_out)
+            if (as_baked)
+                spdlog::info("location: {}: {}: no light from it, as in the game's bake", base, window);
+            else
+                spdlog::error("location: {}: {}", base, window);
         out.window_day = {lighting.windows.day_intensity, lighting.windows.day_reach};
         out.window_night = {lighting.windows.night_intensity, lighting.windows.night_reach};
     }

@@ -323,8 +323,8 @@ bool FlatConvex(const std::array<glm::vec3, 4> &corners)
 }
 } // namespace
 
-std::vector<InteriorLight::Window> InteriorWindows(std::span<const std::pair<std::string, glm::vec3>> locators,
-                                                   std::span<const int> reversed, std::vector<std::string> &problems)
+InteriorWindowSet InteriorWindows(std::span<const std::pair<std::string, glm::vec3>> locators,
+                                  std::span<const int> reversed)
 {
     struct Found
     {
@@ -333,6 +333,7 @@ std::vector<InteriorLight::Window> InteriorWindows(std::span<const std::pair<std
         bool twice = false; // a corner is given twice
     };
     std::map<int, Found> found;
+    InteriorWindowSet out;
     for (const auto &[name, position] : locators)
     {
         // ray_<number>_<corner>
@@ -346,7 +347,7 @@ std::vector<InteriorLight::Window> InteriorWindows(std::span<const std::pair<std
         }
         if (corner < 0 || corner > 3 || number <= 0)
         {
-            problems.push_back("good_rays locator " + name + " is not a corner of a window");
+            out.strays.push_back("good_rays locator " + name + " is not a corner of a window");
             continue;
         }
         Found &f = found[number];
@@ -354,7 +355,6 @@ std::vector<InteriorLight::Window> InteriorWindows(std::span<const std::pair<std
         f.window.corners[size_t(corner)] = position;
         f.corners |= 1u << corner;
     }
-    std::vector<InteriorLight::Window> out;
     for (auto &[number, f] : found)
     {
         const char *fault = f.twice                         ? " has a corner twice"
@@ -363,14 +363,21 @@ std::vector<InteriorLight::Window> InteriorWindows(std::span<const std::pair<std
                                                             : nullptr;
         if (fault)
         {
-            problems.push_back("good_rays window " + std::to_string(number) + fault);
+            out.left_out.push_back("good_rays window " + std::to_string(number) + fault);
             continue;
         }
         if (std::ranges::find(reversed, number) != reversed.end())
             std::swap(f.window.corners[1], f.window.corners[3]);
-        out.push_back(f.window);
+        out.windows.push_back(f.window);
     }
     return out;
+}
+
+bool WindowsAsBaked(size_t windows, std::span<const int> baked)
+{
+    const auto counts = [](int count) { return count > 0; };
+    return std::ranges::any_of(baked, counts) &&
+           std::ranges::all_of(baked, [&](int count) { return !counts(count) || size_t(count) == windows; });
 }
 
 float WindowFormFactor(const InteriorLight::Window &window, float reach, glm::vec3 p, glm::vec3 n)
