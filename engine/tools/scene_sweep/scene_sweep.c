@@ -655,7 +655,7 @@ void SceneSweep_Finish()
 		SceneSweep_PreparePlayer();
 		break;
 	case "loc":
-		if(ssHome == "")
+		if(ssHome == "" && ssId != "Deck_Near_Ship")	// the next deck is copied over that one
 		{
 			ssHome = pchar.location;
 			ssHomeGroup = ssGroup;
@@ -701,6 +701,7 @@ void SceneSweep_Resume(string scene)
 	ssScene = scene;
 	ssKind = strcut(scene, 0, split - 1);
 	ssId = strcut(scene, split + 1, strlen(scene) - 1);
+	if(SceneSweep_IsBoatDeck()) ssId = "Deck_Near_Ship";
 	ssStep = 0;
 	if(ssKind == "saveload")
 	{
@@ -791,6 +792,8 @@ bool SceneSweep_InLocation(string id)
 bool SceneSweep_NeedsLand()
 {
 	if(ssKind == "scenario") return false;
+	// One deck after another: the place their copies share is left before it is filled again.
+	if(SceneSweep_IsBoatDeck() && SceneSweep_InLocation("Deck_Near_Ship")) return true;
 	// A land scene from the sea: the game's quest reload names its placeholder location as the one the hero comes
 	// from, and entry scripts read that one (a fort asks whether he comes out of its prison); a player comes from land.
 	if(ssKind == "loc" || ssKind == "night" || ssKind == "combat" || ssKind == "surface" || ssKind == "wade" || ssKind == "saveload")
@@ -1119,6 +1122,31 @@ void SceneSweep_SaveAndLoad()
 	PostEvent("evntLoad", 1, "s", saveName);
 }
 
+// The decks a boat brings the hero to ("Deck_Near_Ship_Medium" and the others) are patterns: the game copies the one of
+// the visited ship into the location "Deck_Near_Ship" and loads that (MakeCloneShipDeck), and its weather knows the
+// open deck by that name only. Under its own name a pattern counts as a room and has no sky.
+bool SceneSweep_IsBoatDeck()
+{
+	return findSubStr(ssId, "Deck_Near_Ship_", 0) == 0;
+}
+
+// Copies the scene's deck as the game does; the location to load.
+int SceneSweep_CopyBoatDeck(int n)
+{
+	int copy = FindLocation("Deck_Near_Ship");
+	if(copy < 0)
+	{
+		SceneSweep_Fail("the game has no location Deck_Near_Ship to copy the deck into");
+		return -1;
+	}
+	DeleteAttribute(&Locations[copy], "");
+	CopyAttributes(&Locations[copy], &Locations[n]);
+	Locations[copy].id = "Deck_Near_Ship";
+	Locations[copy].index = copy;
+	ssId = "Deck_Near_Ship";
+	return copy;
+}
+
 void SceneSweep_StartLocation(int hour)
 {
 	int n = FindLocation(ssId);
@@ -1126,6 +1154,11 @@ void SceneSweep_StartLocation(int hour)
 	{
 		SceneSweep_Fail("no such location");
 		return;
+	}
+	if(SceneSweep_IsBoatDeck())
+	{
+		n = SceneSweep_CopyBoatDeck(n);
+		if(n < 0) return;
 	}
 	// Enter where the game itself puts the hero: boarding locations at their boarding.Loc.Hero locator in the "rld"
 	// group (Cabin_LoadLocation, the teleport menu), the fighting decks at the fighters' first place (LAi_LoadLocation:
