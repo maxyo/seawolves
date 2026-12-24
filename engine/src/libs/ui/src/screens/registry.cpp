@@ -9,6 +9,7 @@ namespace storm::ui::screens
 std::unique_ptr<StateConsumer> CreateDialogueConsumer();
 std::unique_ptr<StateConsumer> CreateAppSettingsConsumer();
 std::unique_ptr<StateConsumer> CreateRenderCapsConsumer();
+std::unique_ptr<StateConsumer> CreateGameSettingsConsumer();
 std::unique_ptr<StateConsumer> CreateGameOverConsumer();
 std::unique_ptr<StateConsumer> CreateLoadFailureConsumer();
 std::unique_ptr<StateConsumer> CreateSaveFailureConsumer();
@@ -48,6 +49,7 @@ std::vector<std::unique_ptr<StateConsumer>> CreateStateConsumers()
     consumers.push_back(CreateDialogueConsumer());
     consumers.push_back(CreateAppSettingsConsumer());
     consumers.push_back(CreateRenderCapsConsumer());
+    consumers.push_back(CreateGameSettingsConsumer());
     consumers.push_back(CreateGameOverConsumer());
     consumers.push_back(CreateLoadFailureConsumer());
     consumers.push_back(CreateSaveFailureConsumer());

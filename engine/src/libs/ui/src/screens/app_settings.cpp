@@ -1,5 +1,6 @@
 // The application's settings for the settings screen (app_settings.h), and the consumers of the host's settings
-// ("appSettings") and of the renderer's device caps ("renderCaps"), which rebuild an open screen.
+// ("appSettings"), of the renderer's device caps ("renderCaps") and of the settings the game's scripts ask for
+// ("gameSettings"), which rebuild an open screen.
 #include "app_settings.h"
 
 #include "../format.h"
@@ -30,6 +31,19 @@ class RenderCapsConsumer final : public StateConsumer
     }
 };
 
+class GameSettingsConsumer final : public StateConsumer
+{
+  public:
+    const char *Channel() const override
+    {
+        return storm::game::kGameSettingsChannel;
+    }
+    void OnState(const Json &, Router &router) override
+    {
+        router.RebuildActive();
+    }
+};
+
 class AppSettingsConsumer final : public StateConsumer
 {
   public:
@@ -56,6 +70,13 @@ Json Caps(const Bindings &bindings)
     return caps.is_object() ? caps : Json::object();
 }
 
+// Whether the running game's scripts ask for the app setting `key`: no row for one that nothing reads.
+bool GameAsksFor(const Bindings &bindings, const char *key)
+{
+    const Json &asked = bindings.State(storm::game::kGameSettingsChannel);
+    return asked.is_object() && asked.value(key, false);
+}
+
 // The settings only: what the host reports beside them (the device's options, the cache, the automatic preset) does
 // not go back.
 Json Choices(Json settings)
@@ -78,7 +99,8 @@ class Table
     Json Build()
     {
         Json groups = Json::array();
-        groups.push_back(Group("map", "", MapOptions()));
+        if (GameAsksFor(bindings_, app::setting::pirate_frequency))
+            groups.push_back(Group("map", "", MapOptions()));
         groups.push_back(Group("screen", "", ScreenOptions()));
         groups.push_back(Group("graphics", "", GraphicsOptions()));
         if (Caps(bindings_).value("texture_processing", true))
@@ -455,6 +477,11 @@ void KeepAppSettings(Bindings &bindings)
 std::unique_ptr<StateConsumer> CreateAppSettingsConsumer()
 {
     return std::make_unique<AppSettingsConsumer>();
+}
+
+std::unique_ptr<StateConsumer> CreateGameSettingsConsumer()
+{
+    return std::make_unique<GameSettingsConsumer>();
 }
 
 std::unique_ptr<StateConsumer> CreateRenderCapsConsumer()

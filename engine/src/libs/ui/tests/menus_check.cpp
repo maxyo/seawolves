@@ -333,6 +333,16 @@ struct SettingsRun
         Expect(columns.size() == 2 && columns[0]["title"] == "<settings.sea_and_map>" &&
                    columns[1]["title"] == "<settings.markers>",
                "game page: sea and map, marks");
+        // The row is of a game whose scripts ask for the setting: they say so when they load their library.
+        const auto offered = [this] {
+            const Json rows = surface.props["sections"][0]["columns"][0]["rows"];
+            return std::any_of(rows.begin(), rows.end(),
+                               [](const Json &row) { return row["id"] == "app-pirate_frequency"; });
+        };
+        Expect(!offered(), "a game that does not ask for the pirate frequency: no row");
+        router.SetState("gameSettings", Json{{"pirate_frequency", true}});
+        Expect(offered(), "a game that asks for the pirate frequency: its row");
+        columns = surface.props["sections"][0]["columns"];
         const Json pirates = columns[0]["rows"][0];
         Expect(pirates["id"] == "app-pirate_frequency" && pirates["label"] == "<settings.pirate_frequency>" &&
                    pirates["selected"] == 0 && pirates["restart"] == false && pirates["disabled"] == false &&

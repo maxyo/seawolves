@@ -8,12 +8,17 @@
 // Where it comes from: engine.ini `pirate_frequency`, and on Android the app's settings (GraphicsSettings
 // "pirate_frequency", the same steps and default), which win. A missing or invalid value is logged and the default
 // used.
+// The settings screen offers the choice only for a game whose scripts load that library: Init() says so on the UI
+// channel kGameSettingsChannel.
 namespace storm::game
 {
 // The steps the settings screen offers: «Редко», «Реже», «Как в игре».
 inline constexpr int kPirateFrequencies[] = {20, 50, 100};
 // Default: five times fewer random pirates than the game has.
 inline constexpr int kPirateFrequencyDefault = 20;
+
+// {"pirate_frequency": true}: the app settings the running game's scripts ask for.
+inline constexpr char kGameSettingsChannel[] = "gameSettings";
 
 inline bool validPirateFrequency(int percent)
 {

@@ -454,35 +454,6 @@
     "appOptions": {
      "groups": [
       {
-       "id": "map",
-       "title": "",
-       "tab": "",
-       "options": [
-        {
-         "key": "pirate_frequency",
-         "kind": "segment",
-         "label": "Пираты на карте",
-         "options": [
-          "Редко",
-          "Иногда",
-          "Часто"
-         ],
-         "values": [
-          20,
-          50,
-          100
-         ],
-         "selected": 0,
-         "on": false,
-         "stack": true,
-         "restart": false,
-         "disabled": false,
-         "reason": "",
-         "hint": ""
-        }
-       ]
-      },
-      {
        "id": "screen",
        "title": "",
        "tab": "",
@@ -717,24 +688,6 @@
       "columns": [
        {
         "rows": [
-         {
-          "disabled": false,
-          "hint": "",
-          "id": "app-pirate_frequency",
-          "key": "pirate_frequency",
-          "kind": "segment",
-          "label": "Пираты на карте",
-          "on": false,
-          "options": [
-           "Редко",
-           "Иногда",
-           "Часто"
-          ],
-          "reason": "",
-          "restart": false,
-          "selected": 0,
-          "stack": true
-         },
          {
           "busy": false,
           "disabled": false,
@@ -1179,35 +1132,6 @@
     "appOptions": {
      "groups": [
       {
-       "id": "map",
-       "title": "",
-       "tab": "",
-       "options": [
-        {
-         "key": "pirate_frequency",
-         "kind": "segment",
-         "label": "Пираты на карте",
-         "options": [
-          "Редко",
-          "Иногда",
-          "Часто"
-         ],
-         "values": [
-          20,
-          50,
-          100
-         ],
-         "selected": 0,
-         "on": false,
-         "stack": true,
-         "restart": false,
-         "disabled": false,
-         "reason": "",
-         "hint": ""
-        }
-       ]
-      },
-      {
        "id": "screen",
        "title": "",
        "tab": "",
@@ -1442,24 +1366,6 @@
       "columns": [
        {
         "rows": [
-         {
-          "disabled": false,
-          "hint": "",
-          "id": "app-pirate_frequency",
-          "key": "pirate_frequency",
-          "kind": "segment",
-          "label": "Пираты на карте",
-          "on": false,
-          "options": [
-           "Редко",
-           "Иногда",
-           "Часто"
-          ],
-          "reason": "",
-          "restart": false,
-          "selected": 0,
-          "stack": true
-         },
          {
           "disabled": false,
           "id": "NAVAL_COMBAT",
@@ -2008,35 +1914,6 @@
     "appOptions": {
      "groups": [
       {
-       "id": "map",
-       "title": "",
-       "tab": "",
-       "options": [
-        {
-         "key": "pirate_frequency",
-         "kind": "segment",
-         "label": "Пираты на карте",
-         "options": [
-          "Редко",
-          "Иногда",
-          "Часто"
-         ],
-         "values": [
-          20,
-          50,
-          100
-         ],
-         "selected": 0,
-         "on": false,
-         "stack": true,
-         "restart": false,
-         "disabled": false,
-         "reason": "",
-         "hint": ""
-        }
-       ]
-      },
-      {
        "id": "screen",
        "title": "",
        "tab": "",
@@ -2271,24 +2148,6 @@
       "columns": [
        {
         "rows": [
-         {
-          "disabled": false,
-          "hint": "",
-          "id": "app-pirate_frequency",
-          "key": "pirate_frequency",
-          "kind": "segment",
-          "label": "Пираты на карте",
-          "on": false,
-          "options": [
-           "Редко",
-           "Иногда",
-           "Часто"
-          ],
-          "reason": "",
-          "restart": false,
-          "selected": 0,
-          "stack": true
-         },
          {
           "busy": false,
           "disabled": false,
@@ -2923,35 +2782,6 @@
     "appOptions": {
      "groups": [
       {
-       "id": "map",
-       "title": "",
-       "tab": "",
-       "options": [
-        {
-         "key": "pirate_frequency",
-         "kind": "segment",
-         "label": "Пираты на карте",
-         "options": [
-          "Редко",
-          "Иногда",
-          "Часто"
-         ],
-         "values": [
-          20,
-          50,
-          100
-         ],
-         "selected": 0,
-         "on": false,
-         "stack": true,
-         "restart": false,
-         "disabled": false,
-         "reason": "",
-         "hint": ""
-        }
-       ]
-      },
-      {
        "id": "screen",
        "title": "",
        "tab": "",
@@ -3185,26 +3015,7 @@
      {
       "columns": [
        {
-        "rows": [
-         {
-          "disabled": false,
-          "hint": "",
-          "id": "app-pirate_frequency",
-          "key": "pirate_frequency",
-          "kind": "segment",
-          "label": "Пираты на карте",
-          "on": false,
-          "options": [
-           "Редко",
-           "Иногда",
-           "Часто"
-          ],
-          "reason": "",
-          "restart": false,
-          "selected": 0,
-          "stack": true
-         }
-        ],
+        "rows": [],
         "title": "<settings.sea_and_map>"
        },
        {

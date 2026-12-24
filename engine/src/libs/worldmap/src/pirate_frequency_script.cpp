@@ -11,6 +11,7 @@
 #include <platform/android_ui.hpp>
 #include <platform/pirate_frequency.hpp>
 
+#include <fmt/format.h>
 #include <spdlog/spdlog.h>
 
 #include <optional>
@@ -88,5 +89,10 @@ bool PirateFrequencyScriptLib::Init()
     info.nArguments = 0;
     info.pFuncAddress = PirateEncounterPercent;
     core.SetScriptFunction(&info);
+#ifdef __ANDROID__
+    // The scripts load this library to ask for the setting: the settings screen offers it for such a game only.
+    storm::android::ui::state(storm::game::kGameSettingsChannel,
+                              fmt::format(R"({{"{}":true}})", storm::app::setting::pirate_frequency));
+#endif
     return true;
 }

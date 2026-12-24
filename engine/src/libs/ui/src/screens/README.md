@@ -28,7 +28,7 @@ engine ◀──────Action {screen, opening, node, index, verb, value}�
 | `registry.cpp` | the C++ screens by id (the `app:` screens) and the state consumers |
 | `script_screen.*`, `script_props.*` | a script screen on the router; its view to props, the game's pictures as the pack draws them |
 | `deal.*` | the amount draft behind the `UiDeal` native |
-| `app_settings.*` | the application's settings: the options' table (`UiState("appOptions")`), the draft, the consumers of `appSettings` and `renderCaps` |
+| `app_settings.*` | the application's settings: the options' table (`UiState("appOptions")`), the draft, the consumers of `appSettings`, `renderCaps` and `gameSettings` |
 | `menu_states.cpp` | the menus' state consumers: the death picture as the `game_over` model, the title's intent note, the load and save failure alerts |
 | `dialogue.cpp` | the dialogue's fixture JSON (`Host::SetDialogue` takes the typed state) |
 | `launcher.cpp` | the application's own screens and the "launcher" channel |
