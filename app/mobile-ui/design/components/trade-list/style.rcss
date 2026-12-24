@@ -25,9 +25,9 @@ c-trade-list .tl-hcol.pressed { color: @{color.textSelected}; }
 c-trade-list .tl-hq { flex: 0 0 auto; width: @{spec.quickHit}dp; }
 /* The row quick action sits outside tl-line, without a column gap. */
 c-trade-list .tl-head > .tl-hq { margin-left: -@{spec.gap}dp; }
-/* filter chips: the whole height of the head line is theirs */
-c-trade-list .tl-chips { flex: 1 1 0; min-width: 0; display: flex; flex-direction: row; margin: 0 0 0 -10dp; overflow: hidden; }
-c-trade-list .tl-chip { font-family: "@{font.carved}"; font-weight: normal; flex: 0 1 auto; min-width: 0; box-sizing: border-box; height: @{spec.chip}dp; padding: 0 @{space.lg}dp; font-size: @{type.small}dp; line-height: @{spec.chip}dp; color: @{color.textSecond}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-bottom: 3dp @{color.brass/0}; }
+/* filter chips: the whole height of the head line is theirs; those that find no room are reached by a push, none is cut short */
+c-trade-list .tl-chips { flex: 1 1 0; min-width: 0; display: flex; flex-direction: row; margin: 0 0 0 -10dp; overflow-x: auto; overflow-y: hidden; }
+c-trade-list .tl-chip { font-family: "@{font.carved}"; font-weight: normal; flex: 0 0 auto; box-sizing: border-box; height: @{spec.chip}dp; padding: 0 @{space.lg}dp; font-size: @{type.small}dp; line-height: @{spec.chip}dp; color: @{color.textSecond}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-bottom: 3dp @{color.brass/0}; }
 c-trade-list .tl-chip.sel { color: @{color.textSelected}; decorator: linear-gradient(@{color.brassGlow/.08}, @{color.brassGlow/.38}); border-bottom-color: @{color.brassLit}; }
 c-trade-list .tl-chip.pressed { background-color: @{color.brassGlow/.3}; }
 c-trade-list .tl-chip.off { color: @{color.glyphDisabled}; }
@@ -150,8 +150,8 @@ c-trade-list .tl-chosen ~ .tl-slot { flex: 0 0 auto; }
     c-trade-list .tl-dock { min-width: @{spec.dockNarrow}dp; width: @{spec.dockNarrow}dp; padding-left: @{space.md}dp; padding-right: @{space.md}dp; }
     c-trade-list.prices .tl-hcol[data-col="1"], c-trade-list.prices .tl-cell[data-col="1"] { display: none; }
     c-trade-list.dense .tl-head, c-trade-list.dense .tl-line { gap: 6dp; padding-left: 6dp; padding-right: 6dp; }
-    c-trade-list .tl-chips { overflow-x: auto; margin-left: -6dp; }
-    c-trade-list .tl-chip { flex-shrink: 0; padding: 0 4dp; font-size: @{type.caption}dp; }
+    c-trade-list .tl-chips { margin-left: -6dp; }
+    c-trade-list .tl-chip { padding: 0 4dp; font-size: @{type.caption}dp; }
     c-trade-list .tl-side { padding-right: 6dp; }
     c-trade-list .tl-side + .tl-side { padding-left: 6dp; }
     c-trade-list .tl-stock { gap: 3dp; }

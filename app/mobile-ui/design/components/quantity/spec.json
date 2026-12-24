@@ -44,7 +44,7 @@
     "railHeight": @{size.touch},
     "stackHeight": 100,
     "all": 56,
-    "allWay": 78,
+    "allWay": 74,
     "allWayNarrow": 64,
     "knob": 20,
     "knobActive": 24,

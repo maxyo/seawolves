@@ -1,0 +1,20 @@
+{
+"schemaVersion":2,
+"language":"russian",
+"revision":1,
+"screenRevision":7,
+"screen":"itemsbox",
+"widgets":[
+{"node":"STORECAPTION1","type":"text","label":"Сундук","index":-1},
+{"node":"TABLE_LIST","type":"table","index":-1},
+{"node":"TABBTN_1","type":"image","value":"1","index":-1,"actions":["press"]},
+{"node":"TABSTR_1","type":"text","label":"Все","index":-1},
+{"node":"TABBTN_2","type":"image","value":"0","index":-1,"actions":["press"]},
+{"node":"TABSTR_2","type":"text","label":"Оружие","index":-1},
+{"node":"TABBTN_3","type":"image","value":"0","index":-1,"actions":["press"]},
+{"node":"TABSTR_3","type":"text","label":"Зелья","index":-1},
+{"node":"TABBTN_4","type":"image","value":"0","index":-1,"actions":["press"]},
+{"node":"TABSTR_4","type":"text","label":"Разное","index":-1},
+{"node":"CAPACITY","type":"text","label":"Вес:\n34 / 120","index":-1}
+]
+}

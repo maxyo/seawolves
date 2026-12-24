@@ -26,8 +26,8 @@ s-transfer .tr-cmp-k { flex: 1 1 0; min-width: 0; color: @{color.textSecond}; wh
 s-transfer .tr-cmp-v { flex: 0 0 auto; width: 30%; text-align: right; font-weight: bold; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: @{color.text}; }
 s-transfer .tr-cmp-v.tone-ok { color: @{color.ok}; }
 s-transfer .tr-cmp-v.tone-danger { color: @{color.danger}; }
-s-transfer .tr-cmp-name { font-size: @{type.small}dp; overflow: hidden; text-overflow: ellipsis; }
-s-transfer .tr-cmp-sub { font-size: @{type.caption}dp; font-weight: normal; color: @{color.textMuted}; overflow: hidden; text-overflow: ellipsis; }
+s-transfer .tr-cmp-name { display: block; width: 100%; white-space: normal; font-size: @{type.small}dp; }
+s-transfer .tr-cmp-sub { font-size: @{type.caption}dp; font-weight: normal; display: block; width: 100%; white-space: normal; color: @{color.textMuted}; }
 s-transfer .tr-dock { flex: 0 0 auto; box-sizing: border-box; width: 36%; min-width: 300dp; max-width: 360dp; display: flex; flex-direction: column; gap: @{space.sm}dp; padding: @{space.panelPadV}dp @{space.panelPadH}dp; border-left: 1dp @{color.brassLine/.3}; }
 s-transfer .tr-dock c-button { flex-shrink: 0; }
 s-transfer .tr-prize { flex: 0 0 auto; display: flex; flex-direction: column; gap: 6dp; }
@@ -40,7 +40,9 @@ s-transfer c-trade-list .tl-slot, s-transfer .tr-dock { overflow-y: auto; }
 @media (max-height: 340dp) { s-transfer c-trade-list .tl-dock { padding-top: @{space.xs}dp; padding-bottom: @{space.xs}dp; } }
 /* narrow: a ship's name over its column takes two lines, the goods keep their names */
 @media (max-width: 700dp) { s-transfer c-trade-list .tl-hrow > div { max-width: 60dp; } }
+@media (max-width: 700dp) { s-transfer .tr-cmp-row { padding: 0 @{space.md}dp; gap: 6dp; } s-transfer .tr-cmp-v { width: 26%; } }
 @media (max-width: 700dp) { s-transfer .tr-dock { min-width: 264dp; width: 264dp; padding-left: @{space.md}dp; padding-right: @{space.md}dp; } }
+@media (max-width: 620dp) { s-transfer .tr-cmp-scroll .tr-cmp-row { font-size: @{type.small}dp; } s-transfer .tr-dock { min-width: 240dp; width: 240dp; } }
 /* the surrendered captain's face beside the question */
 s-transfer .tr-fate { display: flex; flex-direction: row; align-items: center; gap: @{space.lg}dp; width: 100%; }
 s-transfer .tr-fate-face { flex: 0 0 auto; position: relative; width: 56dp; height: 56dp; }
