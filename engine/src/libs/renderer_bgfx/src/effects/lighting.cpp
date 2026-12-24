@@ -853,14 +853,14 @@ void Lighting::classify_draw(DrawPrep &p)
     // baked location geometry (which then takes the baked variant) and lit models. The first receiver of a frame
     // gives the lamps around its camera their slots.
     p.picture = device.back_color ? device.back_color->store.get() : nullptr;
-    if (lighting_ && layout.has_normal && target && target == p.picture)
+    if (layout.has_normal && target && target == p.picture)
     {
         const D3DMATRIX &v = device.s.view;
         glm::vec3 eye{}; // absolute, like the lamps
         for (int j = 0; j < 3; ++j)
             eye[j] = origin_[j] - (v.m[3][0] * v.m[j][0] + v.m[3][1] * v.m[j][1] + v.m[3][2] * v.m[j][2]);
-        interior_.set_eye(eye);
-        if (lamps_.enabled())
+        interior_.set_eye(eye); // a game's materials take the room's light on every preset
+        if (lighting_ && lamps_.enabled())
             p.lamp_on = lamps_.prepare(const_cast<shim::Device &>(device), CameraLampView(device, eye), casters_,
                                        shadow_casters_);
     }
@@ -1561,7 +1561,8 @@ void Lighting::prepare_material(DrawPrep &p)
     if (environment_set_)
     {
         lights.input.sun_dir = environment_.light_dir;
-        lights.input.sun_diffuse = glm::sqrt(glm::max(environment::SurfaceLight(environment_), glm::vec3(0.0f)));
+        lights.input.sun_diffuse =
+            glm::sqrt(glm::max(environment::SurfaceLight(environment_) * room_sun_, glm::vec3(0.0f)));
         lights.input.ambient = glm::sqrt(glm::max(environment_.ambient + environment_.sky_light, glm::vec3(0.0f)));
     }
     else if (render::Once(environment_reported_))
@@ -2267,9 +2268,10 @@ void Lighting::set_ao_volume(const Visibility::Bound *volume)
     ao_volume_ = volume;
 }
 
-void Lighting::set_visibility(const Visibility::Bound *volume)
+void Lighting::set_visibility(const Visibility::Bound *volume, bool room_awaited)
 {
     visibility_weight_ = volume_weight(visibility_since_, visibility_, volume);
+    room_sun_ = room_awaited ? visibility_weight_ : 1.0f;
     visibility_ = volume;
 }
 

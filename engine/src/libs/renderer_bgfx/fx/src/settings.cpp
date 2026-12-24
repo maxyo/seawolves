@@ -199,6 +199,7 @@ BackgroundProducts BackgroundProductsFor(const Settings &s)
     p.far_lods = s.far_lod_pixels > 0.0f;
     // The visibility volume is read by the lit draws only (and through them by the town walls).
     p.visibility = s.visibility && lit;
+    p.room_visibility = s.visibility && (lit || s.material_programs);
     p.ao_volume = s.ao_volume > 0;
     p.town_light = s.town_light;
     p.town_walls = s.town_light && s.town_walls;
@@ -218,6 +219,7 @@ std::string BackgroundProducts::Describe() const
     std::string text;
     for (const auto &[on, name] : {std::pair{far_lods, "far LODs"},
                                    {visibility, "visibility volume"},
+                                   {room_visibility && !visibility, "visibility volume of rooms"},
                                    {ao_volume, "AO volume"},
                                    {town_light, "town light"},
                                    {town_walls, "town walls"},

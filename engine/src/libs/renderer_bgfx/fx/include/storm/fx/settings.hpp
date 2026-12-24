@@ -298,11 +298,14 @@ struct Settings
 // The products the renderer makes in the background (worker threads, the GPU between frames) for these settings:
 // the one place that says which bake or texture generation runs. Each runs only while the settings read what it makes;
 // switching a product off cancels its queued and running work (the renderer's gates, effects/), switching it on
-// starts it for what is loaded. «Низкая» needs the far LODs only.
+// starts it for what is loaded. «Низкая» needs the far LODs and, for a game's own materials, the rooms' volume only.
 struct BackgroundProducts
 {
-    bool far_lods = false;     // the simplified far models (far_lod_pixels)
-    bool visibility = false;   // the location's visibility volume (lit draws: per-pixel or point lighting)
+    bool far_lods = false;   // the simplified far models (far_lod_pixels)
+    bool visibility = false; // the location's visibility volume (lit draws: per-pixel or point lighting)
+    // An interior's: the same volume, which a game's own materials read on every preset: indoors it alone keeps the
+    // sun out.
+    bool room_visibility = false;
     bool ao_volume = false;    // the place's AO volume
     bool town_light = false;   // the town light (place bake, sun relight ratio maps)
     bool town_walls = false;   // the town walls' calibration (with town_light)

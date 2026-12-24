@@ -310,7 +310,7 @@ void Host::shutdown()
     place_.shutdown();
     ao_bound_ = nullptr;
     lighting_.set_ao_volume(nullptr);
-    lighting_.set_visibility(nullptr);
+    lighting_.set_visibility(nullptr, false);
     fx::ShutdownBakes(); // the bakes above were let go of: cancelled, the bake thread joined (at once, also while hot)
     device_ready_ = false;
 }
@@ -514,7 +514,8 @@ void Host::activate(const fx::Settings &settings, const fx::Support &support)
     lighting_.configure(settings_, renderer_state_, support.lamp_depth);
     temporal_.configure(renderer_state_.temporal);
     upscales().configure(settings_.upscale, settings_.upscale_budget_mb);
-    // One line per change of what runs in the background: «Низкая» makes the far LODs only, no bake and no texture.
+    // One line per change of what runs in the background: «Низкая» makes the far LODs and the rooms' volumes, no
+    // texture.
     const fx::BackgroundProducts products = fx::BackgroundProductsFor(settings_);
     if (!products_logged_ || !(products == products_))
         render::Log().info("effects: background products for preset {} ({}): {}", preset_,
@@ -927,9 +928,9 @@ void Host::end_weather_frame()
 
 void Host::update_place()
 {
-    // The place's bakes, for the next frame's draws: its probes are read by the lit draws (Низкая has none, so it
-    // bakes none; fx_visibility=0 switches them off for comparisons), the occlusion lobes by
-    // fx_ao_volume, a town's sky and rays by the town light.
+    // The place's bakes, for the next frame's draws: its probes are read by the lit draws (Низкая has none but a
+    // game's own materials, which read an interior's; fx_visibility=0 switches them off for comparisons), the occlusion
+    // lobes by fx_ao_volume, a town's sky and rays by the town light.
     TownLight &town = lighting_.town_light();
     const Lighting::Counts seen = lighting_.last_frame();
     const bool was_wanted = ao_wanted_;
@@ -940,7 +941,9 @@ void Host::update_place()
         render::Log().info("effects: place AO volume {}: {} draws would take it, {} bring an occlusion of their own",
                            ao_wanted_ ? "baked" : "not baked", seen.ao_wanted, seen.ao_own);
     }
-    place_.update(products_.visibility || (products_.ao_volume && ao_wanted_), town.needs_rays());
+    const bool room = lighting_.lamp_shadows().interior();
+    const bool reads_visibility = products_.visibility || (products_.room_visibility && room);
+    place_.update(reads_visibility || (products_.ao_volume && ao_wanted_), town.needs_rays());
     town.set_place(place_.ready());
     // Our lightmaps for the hour's sun, for the next frame's draws (the pre-game views of the next frame). The
     // sun is the last weather's: a frame without weather (an interface over the place, a dialogue) is no night,
@@ -949,8 +952,8 @@ void Host::update_place()
     town.update(env_.light_dir, env_.light_is_sun);
     if (shim::Device *device = shim::Device::current; device && device_ready_)
         lighting_.relight_town(*device);
-    const Visibility::Bound *volume = products_.visibility ? place_.visibility() : nullptr;
-    lighting_.set_visibility(volume);
+    const Visibility::Bound *volume = reads_visibility ? place_.visibility() : nullptr;
+    lighting_.set_visibility(volume, room && reads_visibility && place_.state() != PlaceBake::State::Failed);
     const Visibility::Bound *probes = place_.visibility();
     ao_bound_ = products_.ao_volume && ao_wanted_ && probes && probes->ao_cell > 0.0f ? probes : nullptr;
     lighting_.set_ao_volume(ao_bound_);

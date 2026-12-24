@@ -1692,6 +1692,92 @@ TEST_CASE("an interior's window lights the wall by its share of the hemisphere, 
     CHECK(outside.luma() < 3.0f);
 }
 
+// A closed room a hundred metres from the world's origin, the quad on its back wall, by day: the sun shines on the wall
+// from the camera's side and does not get in, whatever the preset, and the camera's exposure is the room's.
+TEST_CASE("a closed room is as bright on every preset, and no sun gets into it")
+{
+    Harness &h = harness();
+    const glm::vec3 at{100.0f, 0.0f, 0.0f};
+    fx::InteriorLight light;
+    fx::InteriorLight::Volume &volume = light.volumes.emplace_back();
+    volume.box.center = at + glm::vec3(0.0f, 0.0f, 2.0f);
+    volume.box.size = {8.0f, 8.0f, 8.0f};
+    for (fx::InteriorLight::Settings &settings : volume.periods)
+    {
+        settings.diffuse = 1.0f;
+        settings.exposure_ev = 1.0f;
+    }
+    std::vector<glm::vec3> positions;
+    for (int corner = 0; corner < 8; ++corner)
+        positions.push_back(at +
+                            glm::vec3(corner & 1 ? 3.0f : -3.0f, corner & 2 ? 3.0f : -3.0f, corner & 4 ? 5.1f : -1.0f));
+    const std::vector<uint32_t> indices{0, 1, 3, 0, 3, 2, 4, 5, 7, 4, 7, 6, 0, 1, 5, 0, 5, 4,
+                                        2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 3, 7, 1, 7, 5};
+    const std::vector<uint32_t> colors(8, 0xFF808080);
+    const std::vector<std::array<float, 2>> uvs(8, {0.0f, 0.0f});
+    const std::array<glm::vec3, 1> walk{at + glm::vec3(0.0f, -2.9f, 2.0f)};
+    render::EffectsLocationGeometry room;
+    room.name = "closed room";
+    room.positions = positions;
+    room.colors = colors;
+    room.uvs = uvs;
+    room.indices = indices;
+    room.interior = true;
+    room.room_lo = at + glm::vec3(-3.5f, -3.5f, -1.5f);
+    room.room_hi = at + glm::vec3(3.5f, 3.5f, 5.5f);
+    room.walk = walk;
+    room.interior_light = &light;
+    const float sun = h.sun;
+    const render::EffectsSurfaceMaterial plain{};
+    const auto settled = [&] {
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(20);
+        const auto &place = effects::Host::instance().place();
+        do
+        {
+            h.Render(&plain);
+            SDL_Delay(2);
+        } while (place.state() == effects::PlaceBake::State::Building && std::chrono::steady_clock::now() < deadline);
+        SDL_Delay(400); // the volume fades in
+        h.Render(&plain);
+        return h.Render(&plain);
+    };
+    std::array<Mean, 3> dark;
+    for (const int preset : {0, 1, 2}) // the later ones over the same place
+    {
+        h.Settle(preset);
+        render::SetEffectsWorldOrigin(at); // the camera steps into the room under this preset
+        render::SetEffectsLocationGeometry(room);
+        h.Render(&plain);                    // the frame that brings the place
+        const Mean first = h.Render(&plain); // before its volume is whole
+        const Mean lit = settled();
+        h.sun = 0.0f;
+        const Mean unlit = dark[size_t(preset)] = settled();
+        h.sun = sun;
+        INFO("preset " << preset << ": with the sun " << lit.luma() << ", at first " << first.luma() << ", without "
+                       << unlit.luma());
+        CHECK(unlit.luma() > 20.0f);
+        CHECK(lit.luma() == Approx(unlit.luma()).margin(1.0f));
+        if (preset == 0)
+            CHECK(first.luma() < unlit.luma() + 2.0f);
+        render::SetEffectsWorldOrigin({0.0f, 0.0f, 0.0f});
+    }
+    render::SetEffectsWorldOrigin(at);
+    for (fx::InteriorLight::Settings &settings : volume.periods)
+        settings.exposure_ev = 0.0f;
+    render::SetEffectsLocationGeometry(room);
+    h.sun = 0.0f;
+    const Mean plain_exposure = settled();
+    h.sun = sun;
+    render::SetEffectsLocationGeometry({});
+    render::SetEffectsWorldOrigin({0.0f, 0.0f, 0.0f});
+    // Without the volume's EV the light would be half: 1 / sqrt(2) of this in the picture.
+    INFO("without the room's exposure " << plain_exposure.luma());
+    CHECK(dark[2].luma() > 1.2f * plain_exposure.luma());
+    INFO("low " << dark[0].luma() << " medium " << dark[1].luma() << " high " << dark[2].luma());
+    CHECK(dark[0].luma() == Approx(dark[2].luma()).margin(3.0f));
+    CHECK(dark[1].luma() == Approx(dark[2].luma()).margin(3.0f));
+}
+
 TEST_CASE("every lighting volume of an interior recolours its part, and the probes lie over their own box")
 {
     Harness &h = harness();

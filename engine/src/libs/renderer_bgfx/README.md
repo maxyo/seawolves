@@ -245,7 +245,8 @@ once each.
 - Programs: the families `pbr`, `pbr_lamps`, `pbr_interior` (and those named below) of `shaders/ff_programs.cmake`, on every preset (their own
   entry, never chosen for another draw). They take the lit programs' light: the sun with its shadow, the point lights
   per pixel (at least four on «Низкая», where no vertex sum keeps the others), the place's lamps with theirs, the
-  hemisphere (flat on «Низкая») and the AO and visibility volumes. Lambert diffuse and Cook-Torrance highlights (GGX,
+  hemisphere (flat on «Низкая») and the AO and visibility volumes (indoors the visibility volume on every preset: there
+  it alone keeps the sun out, and until it is there a room has no sun). Lambert diffuse and Cook-Torrance highlights (GGX,
   Smith-Schlick, Schlick's Fresnel at N.V; Karis 2013) fading out towards roughness 1 as the materials were authored;
   the ambient's reflection is the hemisphere along the reflected ray through Karis's analytic split-sum fit (2014). With
   `Settings::material_maps` («Средняя», «Высокая») the normal map leans the normal (`fxPerturbNormal`, a frame from the

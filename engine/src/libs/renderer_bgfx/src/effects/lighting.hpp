@@ -495,8 +495,9 @@ class Lighting
         return ao_weight_;
     }
     // The location's visibility volume for this frame's lit and baked draws (null: none yet, or no location). Once
-    // per frame; fades in like the AO volume.
-    void set_visibility(const Visibility::Bound *volume);
+    // per frame; fades in like the AO volume. `room_awaited`: the place is a room whose volume is being made or fades
+    // in: until it is whole a material takes only that share of the sun, which is most often not in the room at all.
+    void set_visibility(const Visibility::Bound *volume, bool room_awaited);
     NormalMaps &normal_maps()
     {
         return normal_maps_;
@@ -769,6 +770,7 @@ class Lighting
     bgfx::TextureHandle caustics_off_ = BGFX_INVALID_HANDLE; // 1x1 R8 for draws without them (the unit's 2D sampler)
     const Visibility::Bound *ao_volume_ = nullptr;
     float ao_weight_ = 0.0f, visibility_weight_ = 0.0f; // 0..1 while a volume fades in (kVolumeFade)
+    float room_sun_ = 1.0f;                             // the share of the sun the materials take (set_visibility)
     std::chrono::steady_clock::time_point ao_since_{}, visibility_since_{};
     bgfx::UniformHandle u_ao_params_ = BGFX_INVALID_HANDLE;
     // Visibility volume (ff_fragment.sh ffVisibility): sampler stage kVisibilityStage, view -> volume uvw, x on

@@ -27,6 +27,8 @@
   — солнце туда не попадает.
 - Caribbean Legend: сияние вокруг факела, свечи, фонаря и камина — по величине того, что у них светится: факелы больше
   не заливают склепы сплошным жёлтым.
+- Caribbean Legend: на «Низкой» графике комнаты больше не выбелены: солнце не светит сквозь стены, а яркость комнаты —
+  та, что задала игра.
 - Caribbean Legend: в сильный ветер море больше не поднимается в гаванях и не накрывает причал: длинная зыбь
   остаётся в открытом море.
 - Caribbean Legend: в новой сборке вода у берегов и в гаванях снова бирюзовая, а не чёрно-синяя; бледная сетка пены,
@@ -90,6 +92,8 @@
   joint of floor and walls any more: no sun gets in there.
 - Caribbean Legend: the glow round a torch, a candle, a lantern or a fireplace follows the size of what shines in it:
   torches no longer flood crypts with solid yellow.
+- Caribbean Legend: on Low graphics rooms are no longer bleached: the sun does not shine through the walls, and a room is
+  as bright as the game sets it.
 - Caribbean Legend: in a strong wind the sea no longer rises in harbours and covers the pier: the long swell stays
   out on the open sea.
 - Caribbean Legend: in the new build the water along shores and in harbours is turquoise again instead of black-blue,

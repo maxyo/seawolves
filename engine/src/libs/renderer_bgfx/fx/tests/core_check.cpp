@@ -930,6 +930,11 @@ void CheckSupport()
         BackgroundProducts far_only;
         far_only.far_lods = true;
         CHECK(low == far_only);
+        // A game's own materials are lit per pixel there too: indoors the volume keeps the sun out.
+        Settings low_materials = Settings::FromPreset(QualityPreset::Low);
+        low_materials.material_programs = true;
+        CHECK(BackgroundProductsFor(low_materials).room_visibility);
+        CHECK(BackgroundProductsFor(low_materials).Describe() == "far LODs, visibility volume of rooms");
         const BackgroundProducts top = BackgroundProductsFor(high);
         CHECK(top.far_lods && top.visibility && top.ao_volume && top.town_light && top.town_walls && top.lamp_shadows &&
               top.sun_shadows && top.relief && top.gloss && !top.upscale);
