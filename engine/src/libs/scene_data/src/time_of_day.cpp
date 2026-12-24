@@ -1,4 +1,5 @@
-// Resource/INI/time_of_day.json: the light, sky and camera of the four periods of a day and the sun's and moon's times.
+// Resource/INI/time_of_day.json: the light, sky and camera of the four periods of a day and the sun's and moon's times;
+// main_menu_lighting.json: the main menu's hour and sun.
 #include "json_reader.hpp"
 
 namespace storm::scene_data
@@ -126,6 +127,31 @@ TimeOfDay ParseTimeOfDay(std::string_view json, Report &report)
     Json root;
     if (reader.Parse(json, root))
         detail::ReadTimeOfDay(reader, root, "$", out);
+    return out;
+}
+
+MenuLighting ParseMenuLighting(std::string_view json, Report &report)
+{
+    Reader reader(report);
+    MenuLighting out;
+    Json root;
+    if (!reader.Parse(json, root))
+        return out;
+    reader.Require(root, "$", {"hour", "sun_height", "sun_azimuth"});
+    reader.Object(root, "$", [&](const std::string &key, const Json &value, const std::string &path) {
+        if (key == "hour")
+        {
+            if (reader.Float(value, path, out.hour) && !(out.hour >= 0.0f && out.hour <= 24.0f))
+                reader.Error(path, "must be in 0..24");
+        }
+        else if (key == "sun_height")
+            reader.Float(value, path, out.sun_height);
+        else if (key == "sun_azimuth")
+            reader.Float(value, path, out.sun_azimuth);
+        else
+            return false;
+        return true;
+    });
     return out;
 }
 

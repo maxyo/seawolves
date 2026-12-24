@@ -266,14 +266,15 @@ void WEATHER::UpdateEnvironment()
         BuildTable();
     const float clock = fFloats[whf_time_counter];
     // The open sea has an atmosphere of its own where the game's data gives one, not a shore or a deck that is a
-    // location, nor the main menu's sea.
+    // location; the main menu by the game (EnvironmentData::menu_open_sea).
     const bool menu = static_cast<bool>(core.GetEntityId("InterfaceBackScene"));
-    const bool open_sea = data_->open_sea && !menu && core.GetEntityId("sea") && !core.GetEntityId("location");
+    const bool open_sea =
+        data_->open_sea && (menu ? data_->menu_open_sea : core.GetEntityId("sea") && !core.GetEntityId("location"));
     const auto &atmosphere = open_sea ? data_->open_sea : data_->atmosphere;
     storm::environment::Inputs in{open_sea && data_->open_sea->time_of_day ? *data_->open_sea->time_of_day
                                                                            : data_->time_of_day};
     in.atmosphere = atmosphere ? &*atmosphere : nullptr;
-    if (open_sea)
+    if (open_sea && !menu)
         in.sun_arc = storm::environment::kOpenSeaSun;
     in.camera = data_->camera ? &*data_->camera : nullptr;
     in.shading = data_->shading;
@@ -282,6 +283,11 @@ void WEATHER::UpdateEnvironment()
     const storm::environment::RainNow rain = scripts_rows_ ? storm::environment::RainNow{} : RainFallingNow();
     in.rain_now = scripts_rows_ ? nullptr : &rain;
     in.hour = pipeline_.lum_pos == Proc::FixHour ? pipeline_.fixed_hour : clock;
+    if (menu && data_->menu)
+    {
+        in.hour = data_->menu->hour;
+        in.sun_arc = {data_->menu->sun_height, data_->menu->sun_azimuth};
+    }
     in.sky = pipeline_.wind != Proc::Inside && pipeline_.rain_render != Proc::Inside;
     in.sea = pipeline_.lighting == Proc::Sea;
     in.wind_speed = fFloats[whf_wind_speed];

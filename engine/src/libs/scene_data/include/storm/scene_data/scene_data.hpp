@@ -389,6 +389,15 @@ struct TimeOfDay
 // Every key is required; transition hours that do not increase are an error.
 TimeOfDay ParseTimeOfDay(std::string_view json, Report &report);
 
+// Resource/INI/main_menu_lighting.json: the hour the main menu stands at and its sun's arc (TimeOfDay::sun_height,
+// sun_azimuth). Every key is required.
+struct MenuLighting
+{
+    float hour = 0.0f;
+    float sun_height = 0.0f, sun_azimuth = 0.0f;
+};
+MenuLighting ParseMenuLighting(std::string_view json, Report &report);
+
 struct HazeColor
 {
     Rgb tint{}, radiance{};

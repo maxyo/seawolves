@@ -25,8 +25,10 @@ evaluated from its data:
   over to the moon within the hand-off hours of 6 and 20; the sky's daylight within the twilight hours of them. The
   moon casts the shadows before the morning shadow hour and from the evening one; around both the shadows fade.
 - **The open sea.** Where the game gives the open sea an atmosphere of its own (`atmosphere_sea.json`), WEATHER takes it
-  while the sea is there without a location or the main menu: its fog, haze, sky and clouds and, with its `time_of_day`,
+  while the sea is there without a location: its fog, haze, sky and clouds and, with its `time_of_day`,
   its light and camera. The sun then passes the zenith (`kOpenSeaSun`); the moon keeps the data's arc.
+- **The main menu.** `main_menu_lighting.json` gives the hour the menu stands at and its sun's arc; its sea is lit as
+  the open sea in a game whose camera grades the luminance, by the land's data in the others.
 - **Hour table.** A place's lighting preset gives 24 hours of sun, fill, shadow, fog, exposure, bloom and emission;
   absent hours are filled between the present ones on the 24-hour circle (not the exposure, the image-based light
   or the world map's sea colours). The scripts' weather of the day names a rain preset per hour; at sea its `_sea`

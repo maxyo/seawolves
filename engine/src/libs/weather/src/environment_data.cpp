@@ -178,6 +178,7 @@ std::unique_ptr<EnvironmentData> Load(const Files &files)
 {
     constexpr const char *kCamera = "resource\\ini\\aces.json";
     constexpr const char *kOpenSea = "resource\\ini\\atmosphere_sea.json";
+    constexpr const char *kMenu = "resource\\ini\\main_menu_lighting.json";
     constexpr const char *kShadows = "resource\\ini\\shadows.json";
     const auto started = std::chrono::steady_clock::now();
     auto data = std::make_unique<EnvironmentData>();
@@ -190,7 +191,11 @@ std::unique_ptr<EnvironmentData> Load(const Files &files)
         Read(files, kAtmosphere, scene_data::ParseAtmosphere, "no horizon haze, height fog or cloud look");
     if (files.exists(kOpenSea))
         data->open_sea = Read(files, kOpenSea, scene_data::ParseAtmosphere, "the open sea is lit as the land");
+    if (files.exists(kMenu))
+        data->menu = Read(files, kMenu, scene_data::ParseMenuLighting, "the main menu keeps the scripts' hour");
     data->shading = FindShading(files);
+    // The engine with that camera also takes its menu for the open sea; the ones before it for land.
+    data->menu_open_sea = data->shading.camera_by_luminance;
     // The camera grades where the time of day does not; a time of day that is not enabled has none.
     if (files.exists(kCamera))
         data->camera =

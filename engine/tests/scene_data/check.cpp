@@ -305,6 +305,16 @@ TEST_CASE("time of day")
     CHECK(contains(nested_wrong.errors, "$.time_of_day.presets: missing"));
 }
 
+TEST_CASE("the main menu's light")
+{
+    Report report;
+    const MenuLighting menu = ParseMenuLighting(R"({"hour": 14.5, "sun_azimuth": 315, "sun_height": 42})", report);
+    CHECK((report.ok() && menu.hour == 14.5f && menu.sun_azimuth == 315.0f && menu.sun_height == 42.0f));
+    Report wrong;
+    ParseMenuLighting(R"({"hour": 25, "sun_azimuth": 315})", wrong);
+    CHECK(wrong.errors.size() == 2);
+}
+
 TEST_CASE("atmosphere")
 {
     const auto fog = [](float attenuation, float top) {
