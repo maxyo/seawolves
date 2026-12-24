@@ -31,9 +31,11 @@ Json PictureOf(const ImageRef *image)
 
 // {texture, uv} for <ui-game-image> (c-map-view, backdrops): a texture file of the game with
 // the rectangle shown ("interfaces/maps/kayman", "0,0,1,1") or an atlas picture ("atlas:GROUP/
-// Picture", ""); null for any other picture.
+// Picture", "") or a game portrait in its largest size; null for any other picture.
 Json TextureOf(const ImageRef *image)
 {
+    if (image && image->kind == "portrait" && !image->image.empty())
+        return Json{{"texture", storm::LargePortraitPicture(image->image)}, {"uv", ""}};
     if (image && image->kind == "texture" && !image->image.empty())
     {
         char uv[96];

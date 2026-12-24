@@ -11,6 +11,8 @@
 // the game root (picture_atlas.h). It resolves to a texture and a rectangle; `cell` is
 // then ignored. uv="left,top,right,bottom" (0…1) shows that rectangle of a texture file
 // instead of a cell (pictures the engine names by file: maps, interlude pictures).
+// texture="portrait:7" is the game's portrait of face 7 in the largest size its files have: the lists name the
+// 128-pixel one (FACE128_7), the larger ones lie beside it in folders named by their size.
 // fit="contain|cover" keeps the picture's proportions (see OnRender).
 #include "elements.h"
 #include "picture_atlas.h"
@@ -23,6 +25,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <memory>
@@ -35,6 +38,8 @@ namespace storm::ui
 
 namespace
 {
+
+constexpr std::string_view kAtlas = "atlas:"; // a picture of the game's lists: atlas:<group>/<picture>
 
 enum class State
 {
@@ -106,6 +111,24 @@ class Store
         if (!Instance())
             throw std::logic_error("a game picture is drawn with no UI host running");
         return *Instance();
+    }
+
+    // Resolves "portrait:<face>": the largest file beside the listed portrait. False with a reason when the lists have
+    // no such face.
+    bool Portrait(const std::string &face, AtlasPicture &out, std::string &reason)
+    {
+        if (!Atlas(storm::PortraitPicture(face).substr(kAtlas.size()), out, reason))
+            return false;
+        static constexpr std::string_view kListed = "/128/";
+        const size_t size = out.texture.find(kListed);
+        if (size == std::string::npos)
+            return true; // a game that keeps its portraits in one size
+        std::string large = out.texture;
+        large.replace(size, kListed.size(), "/256/");
+        std::filesystem::path file;
+        if (ResolvePath(root_, "RESOURCE/Textures/" + large + ".tga.tx", file))
+            out.texture = large;
+        return true;
     }
 
     // Resolves "GROUP/Picture" through the game's picture lists. False with a reason when
@@ -287,10 +310,12 @@ class GameImageElement final : public ShadowedElement
     {
         Rml::Element::OnUpdate();
         std::string texture = GetAttribute<Rml::String>("texture", "");
-        const bool by_atlas = texture.rfind("atlas:", 0) == 0;
+        const bool portrait = texture.starts_with(storm::kLargePortrait);
+        const bool by_atlas = portrait || texture.starts_with(kAtlas);
         if (!entry_ && by_atlas && atlas_reason_.empty() && Store::Get().HasRoot())
         {
-            if (Store::Get().Atlas(texture.substr(6), atlas_, atlas_reason_))
+            if (portrait ? Store::Get().Portrait(texture.substr(std::strlen(storm::kLargePortrait)), atlas_, atlas_reason_)
+                         : Store::Get().Atlas(texture.substr(kAtlas.size()), atlas_, atlas_reason_))
                 entry_ = Store::Get().Request(atlas_.texture);
         }
         else if (!entry_ && !by_atlas && !texture.empty())

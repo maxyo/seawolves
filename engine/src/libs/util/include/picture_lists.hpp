@@ -31,4 +31,10 @@ inline std::string PortraitPicture(std::string_view face)
 {
     return "atlas:FACE128_" + std::string(face) + "/face";
 }
+// The same face as a picture to look at: the largest portrait file the game has of it, "portrait:<face>".
+inline constexpr char kLargePortrait[] = "portrait:";
+inline std::string LargePortraitPicture(std::string_view face)
+{
+    return kLargePortrait + std::string(face);
+}
 } // namespace storm
