@@ -29,6 +29,7 @@
     "subjectArrow": @{size.touch},
     "subjectArrowNarrow": @{size.touchMin},
     "subjectWidth": 320,
+    "subjectPair": 184,
     "subjectGrow": 1000,
     "whoTwoLines": 31,
     "titleTwoLines": 46,

@@ -68,7 +68,8 @@ c-trade-list.dense .tl-h0 { width: @{spec.pictureDense}dp; }
 c-trade-list.dense .tl-line { min-height: @{spec.rowDense}dp; gap: 10dp; padding: 0 10dp; }
 c-trade-list.dense .tl-pic { width: @{spec.pictureDense}dp; height: @{spec.pictureDense}dp; }
 c-trade-list.dense .tl-who { flex-direction: row; align-items: baseline; gap: 6dp; }
-c-trade-list.dense .tl-name { flex: 0 1 auto; min-width: 0; font-size: @{spec.font.cell}dp; }
+/* a long name («Пушки 12 фунтовые») takes a second line rather than losing its end: cut names look alike */
+c-trade-list.dense .tl-name { flex: 0 1 auto; min-width: 0; font-size: @{spec.font.cell}dp; line-height: 1.12; max-height: 2.24em; white-space: normal; }
 c-trade-list.dense .tl-meta { flex: 0 1000 auto; min-width: 0; }
 c-trade-list.dense .tl-cell.bold { font-size: @{spec.font.cell}dp; }
 

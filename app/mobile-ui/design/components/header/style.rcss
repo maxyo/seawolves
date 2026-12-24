@@ -53,6 +53,8 @@ c-header > .tabs > .tab > .badge { margin-left: 6dp; min-width: 18dp; height: 18
    and steps down to the smallest type size, and is cut only for an absurd length. A tap on the name opens the list;
    the chevron goes on a narrow row, and a lone subject (both arrows off) has no arrows. */
 c-header > .subject { display: flex; flex-direction: row; align-self: stretch; flex: @{spec.subjectGrow} 1 0; max-width: @{spec.subjectWidth}dp; min-width: 0; border-left: 1dp @{color.brassLine/.35}; border-right: 1dp @{color.brassLine/.35}; background-color: @{color.lapisInset/.278}; font-effect: shadow(0dp 1dp @{color.black/.8}); }
+/* between its arrows a name has room for eight letters or so before the title takes any */
+c-header > .subject.pair { min-width: @{spec.subjectPair}dp; }
 c-header > .subject > .arrow { display: flex; flex: 0 0 auto; align-items: center; justify-content: center; width: @{spec.subjectArrow}dp; }
 c-header > .subject > .arrow.off { opacity: 0.35; }
 c-header > .subject > .who { display: flex; flex-direction: row; flex: 1 1 0; min-width: 0; align-items: center; gap: 8dp; box-sizing: border-box; padding: 0 6dp 0 8dp; border-left: 1dp @{color.brassLine/.25}; border-right: 1dp @{color.brassLine/.25}; }
@@ -81,9 +83,14 @@ c-header > .stat > .stat-row > .stat-value { white-space: nowrap; color: @{color
 c-header > .stat > .stat-row > .stat-value.tone-gold { color: @{color.brass}; }
 c-header > .stat > .stat-row > .stat-value.tone-danger { color: @{color.danger}; }
 c-header > .stat > .stat-row > .stat-value.tone-ok { color: @{color.ok}; }
-c-header > .stat > .stat-row > .stat-preview { display: flex; flex-direction: row; align-items: center; gap: 5dp; white-space: nowrap; font-weight: bold; color: @{color.textSelected}; }
+c-header > .stat > .stat-row > .stat-preview { display: flex; flex-direction: row; align-items: center; gap: 5dp; white-space: nowrap; color: @{color.textSelected}; }
 c-header > .stat > .stat-row > .stat-preview.pv-ok { color: @{color.ok}; }
 c-header > .stat > .stat-row > .stat-preview.pv-danger { color: @{color.danger}; }
+/* nothing chosen yet, what will be is what is: one figure with its icon at the right; «now →» keeps its place unseen, so
+   the header does not move with the first step of the amount */
+c-header > .stat > .stat-row.still > .stat-icon, c-header > .stat > .stat-row.still > .stat-value, c-header > .stat > .stat-row.still .stat-arrow { visibility: hidden; }
+c-header > .stat > .stat-row.still > .stat-preview { color: @{color.text}; }
+c-header > .stat > .stat-row.still .stat-near { margin-left: -8dp; }
 /* the body font has no arrow glyph: the "back" icon turned round */
 c-header > .stat > .stat-row > .stat-preview > .stat-arrow { transform: rotate(180deg); }
 c-header > .stat > .stat-row > .stat-preview > .stat-arrow ui-icon { color: @{color.textSelected}; }

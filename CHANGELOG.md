@@ -98,6 +98,8 @@
   пластина; ползунки толще, включённый переключатель виден по золоту, а не только по положению.
 - Листы приказов, действий и переходов больше не просвечивают: портреты и надписи под ними не мешают читать. Кнопки и
   значки поверх игры заметнее на ярком небе и воде.
+- В списках сделок длинное название («Пушки 12 фунтовые») переносится, а не обрезается; имя корабля в шапке больше не
+  сжимается до пяти букв, а «сейчас → станет» появляется, только когда количество выбрано.
 
 **English**
 
@@ -195,6 +197,8 @@
   its own plate; sliders are thicker, and a switch that is on shows it by its gold, not only by its position.
 - The sheets of orders, actions and places no longer let the portraits and texts under them show through. Buttons and
   icons over the game are easier to see against a bright sky and water.
+- In deal lists a long name wraps instead of being cut; a ship's name in the header is no longer squeezed to five
+  letters, and «now → then» appears only once an amount is chosen.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 
