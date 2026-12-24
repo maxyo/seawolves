@@ -1,5 +1,5 @@
 /* C-HudPlate: a HUD group over the scene, bare by default — no background, no
-   frame; text stands on the scene with a dark shadow. `plate` restores the flat translucent
+   frame; text stands on the scene with a dark shadow. `plate` is a flat, almost opaque
    plate with a 3 dp tone edge (expanded info panels only). Size and place it from the document. */
 c-hud-plate { display: block; box-sizing: border-box; pointer-events: none; }
 /* a plate only shows: a touch on it belongs to what lies under it (the move zone, the game),
@@ -15,7 +15,7 @@ c-hud-plate.tone-gold > .box { color: @{color.brass}; }
 c-hud-plate.align-right > .box { align-items: flex-end; text-align: right; }
 c-hud-plate.align-center > .box { align-items: center; text-align: center; }
 
-c-hud-plate.plate > .box { color: @{color.text}; background-color: @{color.hudPlate/.55}; font-effect: shadow(0dp 1dp @{color.black/.8}); }
+c-hud-plate.plate > .box { color: @{color.text}; background-color: @{color.hudPlate/.8}; border: 1dp @{color.brassLine/.4}; font-effect: shadow(0dp 1dp @{color.black/.8}); }
 c-hud-plate.plate.tone-danger > .box { shadow: @{color.dangerFill} 3dp 0 0 0 inset; }
 c-hud-plate.plate.tone-gold > .box { shadow: @{color.brass} 3dp 0 0 0 inset; }
 

@@ -44,7 +44,7 @@ Json SpyglassProps(const Spyglass &s, Hud &hud)
     if (!s.target)
         return Json{{"empty", true}};
     const bool fort = s.kind == "fort";
-    Json props{{"empty", false}, {"fort", fort}, {"icon", fort ? "fort" : "ship"}, {"name", s.name}};
+    Json props{{"empty", false}, {"name", s.name}};
     std::string sub;
     if (s.nation >= 0)
     {
@@ -97,10 +97,7 @@ Json SpyglassProps(const Spyglass &s, Hud &hud)
     }
     else
     {
-        props["captain"] = Json{{"name", s.captain},
-                                {"role", hud.Text(fort ? "spy.commandant" : "spy.captain")},
-                                {"portrait", s.portrait},
-                                {"skills", skills}};
+        props["captain"] = Json{{"name", s.captain}, {"portrait", s.portrait}, {"skills", skills}};
         props["unknown"] = "";
     }
     return props;

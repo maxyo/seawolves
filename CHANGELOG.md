@@ -168,6 +168,8 @@
 - Управление в море: круги только у пушек, парусов и главного действия рядом, остальное — знаки с обводкой; приказы,
   корабль и меню стоят в том же порядке, что действия, персонаж и меню на суше. В приказах у каждого корабля видны
   корпус, команда и паруса.
+- Подзорная труба: сведения о цели стоят в углу, прямо на виде, и больше не закрывают его тёмной карточкой.
+- Карта мира: корабль и меню в одном ряду, как в море; смена камеры внизу, рядом с ускорением времени.
 
 **English**
 
@@ -338,6 +340,8 @@
 - Controls at sea: discs only for the guns, the sails and the main action at hand, the rest are signs with an outline;
   orders, ship and menu stand in the order of actions, person and menu on land. In the orders every ship shows its hull,
   crew and sails.
+- Spyglass: what is known of the target stands in the corner, on the view itself, and no longer covers it with a dark card.
+- World map: ship and menu in one row, as at sea; the camera at the bottom, beside the time steps.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

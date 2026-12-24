@@ -98,7 +98,7 @@ static void CheckProps()
     fort.kind = "fort";
     fort.name = "F";
     const Json f = SpyglassProps(fort, hud);
-    Expect(f["fort"] == true && f["icon"] == "fort" && f["captain"].is_null() && f["unknown"] == "<spy.no_commandant>",
+    Expect(f["sub"] == "<spy.fort>" && f["captain"].is_null() && f["unknown"] == "<spy.no_commandant>",
            "fort without a commandant: one line");
     Expect(SpyglassProps(Spyglass(), hud)["empty"] == true, "no target: nothing drawn");
 }
@@ -142,7 +142,7 @@ static void CheckOverlay()
     bench.Feed("spyglass", State("spyglass-fort"));
     hud.Tick();
     Expect(hud.Visible() && mount.shown.layout == "probe" && mount.shown.elements.contains("button") &&
-               mount.shown.overlay == "s-hud-spyglass" && mount.shown.overlay_props["fort"] == true,
+               mount.shown.overlay == "s-hud-spyglass" && mount.shown.overlay_props["name"] == "Форт Сан-Хуан",
            "over a scene: its elements and the card");
     bench.Feed("spyglass", State("spyglass-down"));
     hud.Tick();

@@ -1,17 +1,15 @@
 {
   "tag": "s-hud-spyglass",
-  "doc": "HUD part: the spyglass target card, laid by the HUD over any scene while the telescope is raised; takes no touches. Top left of the safe area, right of the spyglass button (left 84 dp; the sea HUD hides the fleet column under it): token, name, nation flag + nation · type, class; hull and sails bars; cannons, speed, distance, charge, crew; the captain (portrait, role, skills) or one line when the telescope cannot make him out. `empty` = the telescope shows no target: nothing is drawn. Fields the telescope cannot show are left out by the engine.",
+  "doc": "HUD part: what the raised telescope tells of its target, laid by the HUD over any scene; takes no touches. Bare HUD text in the top left corner over a soft shade that joins the lens's dark rim (the sea HUD hides the fleet column under it), above the spyglass button; on a lower screen beside it. Name, nation flag + nation · type, class; hull and sails bars; cannons, speed, distance, charge, crew; the captain (portrait, skills) or one line when the telescope cannot make him out. `empty` = the telescope shows no target: nothing is drawn. Fields the telescope cannot show are left out by the engine.",
   "props": {
     "empty": {"type": "bool", "default": true},
-    "fort": {"type": "bool", "default": false, "class": false},
-    "icon": {"type": "text", "default": "ship"},
     "name": {"type": "text", "default": ""},
     "nation": {"type": "text", "default": ""},
     "sub": {"type": "text", "default": ""},
     "bars": {"type": "json", "default": [], "shape": [{"icon": "text", "label": "text", "value": "int", "tone": "text"}]},
     "facts": {"type": "json", "default": [], "shape": [{"k": "text", "v": "text"}]},
-    "captain": {"type": "json", "default": null, "shape": {"$null": {"portrait": "text", "name": "text", "role": "text", "skills": [{"icon": "text", "label": "text", "value": "text"}]}}},
+    "captain": {"type": "json", "default": null, "shape": {"$null": {"portrait": "text", "name": "text", "skills": [{"icon": "text", "label": "text", "value": "text"}]}}},
     "unknown": {"type": "text", "default": ""}
   },
-  "constants": {"width": 300, "left": 84, "top": 10, "token": 56, "portrait": 40, "flag": 20}
+  "constants": {"width": 244, "left": 14, "leftLow": 84, "top": 8, "portrait": 40, "flag": 18, "bar": 6, "shade": {"width": 380, "height": 300}}
 }
