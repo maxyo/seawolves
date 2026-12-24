@@ -1179,6 +1179,8 @@ void SceneSweep_StartLocation(int hour)
 			{
 				doors = true;
 				locator = first.name;
+				// "reload1_back" is the threshold he leaves by; who comes in stands at "reload1", further in.
+				if(findSubStr(locator, "_back", 0) != -1) locator = strcut(locator, 0, strlen(locator) - 6);
 			}
 		}
 	}
