@@ -68,9 +68,9 @@ if(NOT ANDROID)
         DEPENDS ${techniques} ${patch_sets} "${packager}" "${STORM_SCRIPT_PATCHES}/../tools/android/mobile_ui_assets.py"
         COMMENT "Installing the engine's layers in ${layers}"
         VERBATIM)
-    # The settings screen's font (renderer/src/settings_screen.cpp): the interface pack's Noto Serif and its licence.
+    # The settings screen's font (renderer/src/settings_screen.cpp): the interface pack's text face and its licence.
     set(STORM_PACK_FONTS "${STORM_SCRIPT_PATCHES}/../mobile-ui/design/fonts")
-    foreach(file NotoSerif-Regular.ttf OFL-NotoSerif.txt)
+    foreach(file SeawolvesText-Regular.ttf OFL-Alegreya.txt)
         configure_file("${STORM_PACK_FONTS}/${file}" "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/fonts/${file}" COPYONLY)
     endforeach()
     add_custom_target(storm_engine_layers DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/layers.stamp")

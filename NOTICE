@@ -90,17 +90,23 @@ FONTS, ICONS, TEXTURES AND IMAGES OUTSIDE engine/
 --------------------------------------------------
 Third-party:
 
-  app/mobile-ui/design/fonts/NotoSerif-Regular.ttf, NotoSerif-Bold.ttf,
-  NotoSerif-Italic.ttf
-      Noto Serif, Copyright 2022 The Noto Project Authors
-      (https://github.com/notofonts/latin-greek-cyrillic), SIL OFL 1.1;
-      notice: app/mobile-ui/design/fonts/OFL-NotoSerif.txt
+  app/mobile-ui/design/fonts/SeawolvesText-Regular.ttf, SeawolvesText-Bold.ttf,
+  SeawolvesText-Italic.ttf
+      "Seawolves Text", a modified version of Alegreya, Copyright 2011
+      The Alegreya Project Authors (https://github.com/huertatipografica/Alegreya),
+      SIL OFL 1.1; notice: app/mobile-ui/design/fonts/OFL-Alegreya.txt
+  app/mobile-ui/design/fonts/SeawolvesCarved-Regular.ttf
+      "Seawolves Carved", a modified version of Bona Nova SC, Copyright 2020
+      The Bona Nova Project Authors (https://github.com/kosmynkab/Bona-Nova),
+      SIL OFL 1.1; notice: app/mobile-ui/design/fonts/OFL-BonaNova.txt
   app/mobile-ui/design/fonts/GreatVibes-Regular.ttf
       Great Vibes, Copyright 2015 The Great Vibes Pro Project Authors
       (https://github.com/googlefonts/great-vibes), SIL OFL 1.1;
       notice: app/mobile-ui/design/fonts/OFL-GreatVibes.txt
 
-  The fonts are shipped as separate, unmodified font files.
+  The fonts are shipped as separate font files. Great Vibes is unmodified; the
+  Seawolves faces are made from their sources by app/mobile-ui/design/bake_fonts.py
+  (weight, size, character set, figures, small capitals, kerning table).
 
 Made for this project (GPL-3.0-or-later, like the application; none of it is
 taken from, traced from or derived from game assets):

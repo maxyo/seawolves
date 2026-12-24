@@ -92,8 +92,10 @@
   выбранная строка светится, заголовки колонок и разделов видно сразу, пергамент без полос, текст контрастнее.
 - Шесть разделов (персонаж, корабль, журнал, торговля, нации, предметы) стоят в шапке сразу за лентой «назад», на одном
   месте на всех экранах, а название экрана больше не мельчает; вкладки под ними занимают меньше высоты.
-- Кнопки нарисованы заново: литые пластины с вырезанными углами и тонкой кромкой, при нажатии пластина уходит вниз.
-  Латунная на экране одна, главное действие; остальные из тёмного лака, опасные из красного сургуча.
+- Новые шрифты, каждый на своём месте: заголовки, вкладки и слова кнопок вырезаны капителью, как в самой игре; тексты
+  набраны живым книжным шрифтом, который легче читать; имена кораблей и собеседников написаны пером.
+- Кнопки нарисованы заново. Пластина с вырезанными углами только под одним главным действием экрана: латунь, а у опасного
+  красный сургуч; при нажатии она уходит вниз. Остальные кнопки — латунное слово без фона, которое светится под пальцем.
 - Количество выбирается по-новому, везде одинаково: вместо ряда мелких кнопок «−−− −− − + ++ +++» — одна длинная
   пластина с «−» и «+» по краям и крупным числом посередине. Нажатие меняет на единицу (или на пачку), удержание считает
   всё быстрее и останавливается точно на пределе; нажмите на само число, чтобы набрать его на клавиатуре.
@@ -226,8 +228,10 @@
   selected row, column and section heads seen at once, parchment without stripes, text with more contrast.
 - The six sections (character, ship, journal, trade, nations, items) stand in the header right after the back ribbon,
   at one place on every screen, and a screen's title no longer shrinks; the tabs under them take less height.
-- The buttons are drawn anew: cast plates with cut corners and a fine rim that go down when pressed. Only one on a
-  screen is brass, the main action; the rest are dark lacquer, the dangerous ones red sealing wax.
+- New typefaces, each in its place: titles, tabs and the words of buttons are carved in small capitals, as in the game
+  itself; texts are set in a lively book face that is easier to read; names of ships and speakers are written by pen.
+- The buttons are drawn anew. Only the one main action of a screen has a plate with cut corners, brass, or red sealing
+  wax where it is dangerous; it goes down when pressed. Every other button is a brass word that glows under the finger.
 - Amounts are picked in a new way, the same everywhere: instead of a row of small buttons «−−− −− − + ++ +++» there is
   one long plate with − and + at its ends and the number large between them. A tap changes it by one (or by a pack),
   holding counts faster and faster and stops exactly at the limit; tap the number itself to type it.

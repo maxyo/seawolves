@@ -1257,7 +1257,7 @@ NoticeName ParseNotice(std::string file)
     static const std::tuple<const char *, const char *, const char *> kNames[] = {
         {"storm", "Storm Engine", ""},
         {"GreatVibes", "Great Vibes", ""},
-        {"NotoSerif", "Noto Serif", ""},
+        {"BonaNova", "Bona Nova", ""},
         {"nlohmann-json", "nlohmann/json", ""},
         {"threejs", "three.js", ""},
         {"FidelityFX-FSR", "AMD FidelityFX FSR", ""},

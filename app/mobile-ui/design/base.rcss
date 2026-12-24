@@ -22,6 +22,9 @@ i, em { font-style: italic; }
 .screen-bar { flex: 0 0 auto; display: flex; flex-direction: row; align-items: center; gap: @{space.lg}dp; padding: @{space.sm}dp @{space.lg}dp; border-top: 1dp @{color.brassLine/.22}; }
 /* its buttons keep their label whole; the bar's flexible part (a gauge, a toggle, the grow) gives way */
 .screen-bar c-button { flex-shrink: 0; }
+/* The three hands of the interface. The body face: whatever is read, and every figure. Carved small capitals: what the
+   screen itself says (titles, heads, buttons, tabs). The pen: the name of a ship or of the person who speaks, 24 dp or more. */
+.carved { font-family: "@{font.carved}"; font-weight: normal; }
 .script { font-family: "@{font.script}"; font-weight: normal; }
 
 /* The fitting of an amount: one long lacquered plate, − | what is counted | +. A key is a third of it: a tap target of

@@ -271,7 +271,7 @@ class Screen final : public FrameClient
         if (!context_)
         {
             char *base = SDL_GetBasePath();
-            const std::string path = std::string(base ? base : "") + "fonts/NotoSerif-Regular.ttf";
+            const std::string path = std::string(base ? base : "") + "fonts/SeawolvesText-Regular.ttf";
             SDL_free(base);
             font_data_ = ReadFile(path);
             if (font_data_.empty())

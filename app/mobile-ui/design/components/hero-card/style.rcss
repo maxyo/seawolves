@@ -16,7 +16,7 @@ c-hero-card > .hc-pic > .hc-face { position: absolute; left: -6dp; top: -6dp; ri
 c-hero-card > .hc-pic.pressed > .hc-face { opacity: 0.8; }
 c-hero-card > .hc-pic > .hc-names { position: absolute; left: 0; right: 0; bottom: 0; padding: 28dp 8dp 6dp 8dp; text-align: center; line-height: 1.2;
     decorator: linear-gradient(@{color.glass/0}, @{color.glass/.72} 28dp, @{color.glass/.92}); }
-c-hero-card > .hc-pic > .hc-names > .hc-title { font-size: @{type.name}dp; font-weight: bold; }
+c-hero-card > .hc-pic > .hc-names > .hc-title { font-size: @{type.name}dp; font-family: "@{font.carved}"; font-weight: normal; }
 c-hero-card > .hc-pic > .hc-names > .hc-sub,
 c-hero-card > .hc-pic > .hc-names > .hc-roles { font-size: @{type.caption}dp; color: @{color.textSecond}; }
 c-hero-card > .hc-body { flex: 0 0 auto; display: flex; flex-direction: column; gap: @{space.xs}dp; padding: @{space.sm}dp; }

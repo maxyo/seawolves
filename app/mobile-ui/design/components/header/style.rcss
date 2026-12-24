@@ -1,4 +1,4 @@
-/* C-Header: the one screen header. Great Vibes lives only here, in the screen title.
+/* C-Header: the one screen header. Its title is carved.
    Parts report: section <key>, tab <index>, subject-prev, subject-list, subject-next; the nested icon buttons report `click` under the
    ids <key>-back, <key>-close, <key>-action-<i>.
    Every rule is a child chain so that nothing leaks into the nested components. */
@@ -16,19 +16,18 @@ c-header {
 c-header.has-back { padding: 0 12dp 0 2dp; } /* the ribbon's edge at the content's 12 dp (c-screen padSide) */
 c-header.close { padding: 0 2dp 0 16dp; }
 
-/* the title gives way to the subject and the figures: it steps down (script to scriptMin) before it is cut */
+/* the title gives way to the subject and the figures: it steps down (to titleMin) before it is cut */
 c-header > .titles { display: flex; flex-direction: row; align-items: baseline; gap: 10dp; min-width: 0; flex: 0 1 auto; font-effect: shadow(0dp 1dp @{color.black/.8}); }
 c-header > .titles.grow { flex: @{spec.subjectGrow} 1 0; } /* shares the free room with a subject as an equal */
 /* The six sections stand right after the ribbon, at the same x on all six screens whatever the title, the subject's
    name and the figures; the title follows them at one size, and the free room is its own where there is no subject. */
 c-header.sectioned > .titles { flex: 0 1 auto; padding: 0 8dp 0 4dp; overflow: hidden; }
-c-header.sectioned > .titles > .title.script { font-size: @{spec.font.scriptLong}dp; }
 c-header > .titles > .title { max-height: @{spec.titleTwoLines}dp; }
-c-header > .titles > .title { flex: 0 1 auto; min-width: 0; font-size: @{spec.font.plain}dp; font-weight: normal; line-height: 1.1; }
+c-header > .titles > .title { flex: 0 1 auto; min-width: 0; font-family: "@{font.carved}"; font-weight: normal; font-size: @{spec.font.title}dp; line-height: 1.1; }
 /* a growing title box (no tabs, no sections: a map reading over the items screen) gives its title all its room, so a
    title stepped down in a narrower slot fits itself to the new width instead of keeping the width of what it showed */
 c-header > .titles.grow > .title { flex: 1 1 0; }
-c-header > .titles > .title.script { font-family: "@{font.script}"; font-size: @{spec.font.script}dp; line-height: 1.15; }
+c-header.sectioned > .titles > .title { font-size: @{spec.font.titleLong}dp; }
 c-header > .titles > .subtitle { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: @{spec.font.subtitle}dp; color: @{color.textSecond}; }
 c-header > .spacer { flex: 1 1 0; min-width: 0; }
 c-header > .slot { flex: 0 0 auto; display: flex; flex-direction: row; align-items: center; gap: 12dp; }
@@ -41,11 +40,11 @@ c-header > .sections > .section.pressed { opacity: 1; background-color: @{color.
 
 /* tabs */
 c-header > .tabs { display: flex; flex-direction: row; align-self: stretch; flex: 0 0 auto; margin-left: 4dp; }
-c-header > .tabs > .tab { display: flex; flex-direction: row; align-items: center; box-sizing: border-box; padding: 0 14dp; border-bottom: 3dp transparent; font-size: @{spec.font.tab}dp; white-space: nowrap; color: @{color.textSecond}; font-effect: shadow(0dp 1dp @{color.black}); }
+c-header > .tabs > .tab { display: flex; flex-direction: row; align-items: center; box-sizing: border-box; padding: 0 14dp; border-bottom: 3dp transparent; font-family: "@{font.carved}"; font-weight: normal; font-size: @{spec.font.tab}dp; white-space: nowrap; color: @{color.textSecond}; font-effect: shadow(0dp 1dp @{color.black}); }
 c-header > .tabs > .tab.selected { border-bottom: 3dp @{color.brassLit}; color: @{color.textSelected}; decorator: linear-gradient(@{color.brass/.06}, @{color.brass/.36}); }
 c-header > .tabs > .tab.pressed { background-color: @{color.brass/.14}; }
 c-header > .tabs > .tab.disabled { opacity: 0.5; background-color: transparent; }
-c-header > .tabs > .tab > .badge { margin-left: 6dp; min-width: 18dp; height: 18dp; padding: 0 5dp; box-sizing: border-box; border-radius: 9dp; background-color: @{color.wax}; color: @{color.onWax}; font-size: @{spec.font.label}dp; line-height: 18dp; text-align: center; font-effect: none; }
+c-header > .tabs > .tab > .badge { font-family: "@{font.body}"; margin-left: 6dp; min-width: 18dp; height: 18dp; padding: 0 5dp; box-sizing: border-box; border-radius: 9dp; background-color: @{color.wax}; color: @{color.onWax}; font-size: @{spec.font.label}dp; line-height: 18dp; text-align: center; font-effect: none; }
 
 /* whose screen this is: a block whose width does not depend on the name, so that ‹ and › stay where they are while
    the player steps through the people. It takes the row's free room before the spacer does (a growth factor that

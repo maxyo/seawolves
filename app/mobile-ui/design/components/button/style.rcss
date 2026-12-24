@@ -1,12 +1,13 @@
-/* C-Button. One family of plates (textures/plates.png): primary is aged brass, the one on a screen; secondary dark lacquer
-   with a brass rim, danger sealing wax. quiet and ghost have no plate, a fine rule stands under the word. A plate is one
-   picture with its rim, its thickness and its shadow; pressed it goes down by its thickness, and the words with it (a transform: a press lays nothing out). */
+/* C-Button. A plate (textures/plates.png) only under the one main action of a screen: aged brass, or sealing wax where it is
+   the dangerous one. Every other button is its word in carved capitals, brass on wood, ink on parchment, with a finger's
+   target round it. A plate is one picture with its rim, its thickness and its shadow; pressed it goes down by its
+   thickness, and the words with it (a transform: a press lays nothing out). */
 
 c-button {
     position: relative; display: flex; flex-direction: row; align-items: center; justify-content: center;
     box-sizing: border-box; height: @{spec.height.md}dp; padding: 0 16dp; gap: 8dp;
     min-width: @{spec.minWidth}dp; padding-bottom: @{spec.foot}dp;
-    font-size: @{spec.font.md}dp; line-height: 1.2; decorator: ninepatch(lacquer, lacquer-in); color: @{color.text};
+    font-size: @{spec.font.md}dp; line-height: 1.2; color: @{color.brass}; font-effect: shadow(0dp 1dp @{color.black/.8});
 }
 c-button.size-sm { height: @{spec.height.sm}dp; font-size: @{spec.font.sm}dp; }
 c-button.size-lg { height: @{spec.height.lg}dp; font-size: @{spec.font.lg}dp; }
@@ -15,7 +16,7 @@ c-button.size-tile { height: @{spec.height.tile}dp; font-size: @{spec.font.tile}
    is hit); the inline sm keeps its 44 dp face and reaches 48 dp with this invisible band (template). */
 c-button .hit { position: absolute; left: 0; right: 0; }
 c-button .text { display: flex; flex-direction: column; align-items: center; flex: 0 1 auto; min-width: 0; overflow: hidden; }
-c-button .label { white-space: nowrap; }
+c-button .label { white-space: nowrap; font-family: "@{font.carved}"; font-weight: normal; }
 /* a tile is a choice in a narrow grid: a long name wraps to two lines and steps down to the smallest type size; only a longer one ends in an ellipsis */
 c-button.size-tile .text { align-items: stretch; }
 c-button.size-tile .label { white-space: normal; text-align: center; line-height: 1.15; }
@@ -31,42 +32,39 @@ c-button .hold-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; 
 c-button.variant-danger .hold-fill { background-color: @{color.onWax/.35}; }
 
 /* looks */
-c-button.size-sm { min-width: 0; padding: 0 14dp 3dp 14dp; decorator: ninepatch(small, small-in); }
-c-button.variant-primary { decorator: ninepatch(main, main-in); color: @{color.inkDeep}; font-weight: bold; }
+c-button.size-sm { min-width: 0; padding: 0 12dp 3dp 12dp; }
+c-button.variant-primary { decorator: ninepatch(main, main-in); color: @{color.inkDeep}; font-effect: none; }
 c-button.variant-primary .sub { color: @{color.inkDeep}; }
 c-button.variant-primary .spinner { ring-fill: @{color.inkDeep}; ring-fill-end: @{color.inkDeep}; ring-track: @{color.inkDeep/.3}; }
-c-button.variant-danger { decorator: ninepatch(seal, seal-in); color: @{color.onWax}; font-weight: bold; }
+c-button.variant-danger { decorator: ninepatch(seal, seal-in); color: @{color.onWax}; font-effect: none; }
 c-button.variant-danger .sub { color: @{color.onWaxSub}; }
 c-button.variant-danger .spinner { ring-fill: @{color.onWax}; ring-fill-end: @{color.onWax}; ring-track: @{color.onWax/.3}; }
-c-button.variant-quiet, c-button.variant-ghost { min-width: 0; decorator: image(rule scale-none center bottom); color: @{color.text}; font-effect: shadow(0dp 1dp @{color.black/.8}); }
+c-button.variant-quiet, c-button.variant-ghost { min-width: 0; color: @{color.text}; }
 c-button.variant-ghost { color: @{color.brass}; }
 c-button.size-tile { min-width: 0; padding: 0 10dp @{spec.foot}dp 10dp; }
 
 /* parchment: the plates are the same, words without one are ink */
-c-button.surface-parchment.variant-quiet, c-button.surface-parchment.variant-ghost { decorator: image(rule-ink scale-none center bottom); color: @{color.ink}; font-effect: none; }
+c-button.surface-parchment.variant-secondary { color: @{color.inkLink}; font-effect: none; }
+c-button.surface-parchment.variant-quiet, c-button.surface-parchment.variant-ghost { color: @{color.ink}; font-effect: none; }
 c-button.surface-parchment.variant-ghost { color: @{color.inkLink}; }
 c-button.surface-parchment.variant-quiet .sub, c-button.surface-parchment.variant-ghost .sub { color: @{color.inkMuted}; }
 
 /* pressed (also while the hold ring runs) */
 c-button.pressed .text, c-button.pressed c-icon { transform: translateY(2dp); }
-c-button.pressed { decorator: ninepatch(lacquer-down, lacquer-down-in); color: @{color.textSelected}; }
-c-button.size-sm.pressed { decorator: ninepatch(small-down, small-down-in); }
-c-button.variant-primary.pressed { decorator: ninepatch(main-down, main-down-in); color: @{color.textSelected}; }
+c-button.pressed { decorator: linear-gradient(90deg, @{color.brass/0}, @{color.brass/.24} 50%, @{color.brass/0}); color: @{color.textSelected}; }
+c-button.variant-primary.pressed, c-button.surface-parchment.variant-primary.pressed { decorator: ninepatch(main-down, main-down-in); color: @{color.textSelected}; }
 c-button.variant-primary.pressed .sub { color: @{color.textSelected}; }
-c-button.variant-danger.pressed { decorator: ninepatch(seal-down, seal-down-in); color: @{color.onWax}; }
-c-button.variant-quiet.pressed, c-button.variant-ghost.pressed { decorator: image(rule scale-none center bottom), linear-gradient(90deg, @{color.brass/0}, @{color.brass/.2} 50%, @{color.brass/0}); }
-c-button.surface-parchment.variant-quiet.pressed, c-button.surface-parchment.variant-ghost.pressed { decorator: image(rule-ink scale-none center bottom), linear-gradient(90deg, @{color.inkMuted/0}, @{color.inkMuted/.2} 50%, @{color.inkMuted/0}); color: @{color.inkLinkPressed}; }
+c-button.variant-danger.pressed, c-button.surface-parchment.variant-danger.pressed { decorator: ninepatch(seal-down, seal-down-in); color: @{color.onWax}; }
+c-button.surface-parchment.pressed { decorator: linear-gradient(90deg, @{color.inkMuted/0}, @{color.inkMuted/.24} 50%, @{color.inkMuted/0}); color: @{color.inkLinkPressed}; }
 
 /* hold completed: the fill stands whole for a moment */
 c-button.done { color: @{color.onWax}; }
 
-/* disabled: the same plate gone dull; the reason is a toast on tap */
-c-button.disabled { decorator: ninepatch(lacquer-dull, lacquer-dull-in); color: @{color.textMuted}; font-weight: normal; font-effect: none; }
-c-button.disabled.size-sm { decorator: ninepatch(small-dull, small-dull-in); }
+/* disabled: the word dim, a plate gone dull; the reason is a toast on tap */
+c-button.disabled { decorator: none; color: @{color.textMuted}; font-effect: none; }
 c-button.disabled.variant-primary, c-button.disabled.variant-danger { decorator: ninepatch(main-dull, main-dull-in); color: @{color.textMuted}; }
 c-button.disabled .sub, c-button.disabled.variant-primary .sub { color: @{color.textMuted}; }
 c-button.disabled .sub.reason { color: @{color.textReason}; }
-c-button.disabled.variant-quiet, c-button.disabled.variant-ghost { decorator: image(rule-dull scale-none center bottom); }
-c-button.surface-parchment.disabled.variant-quiet, c-button.surface-parchment.disabled.variant-ghost { color: @{color.inkDisabledQuiet}; }
+c-button.surface-parchment.disabled { color: @{color.inkDisabledQuiet}; }
 
 c-button.shake { animation: 0.36s cubic-in-out 2 ui-refused; }

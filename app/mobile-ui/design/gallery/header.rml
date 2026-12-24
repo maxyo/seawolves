@@ -14,7 +14,7 @@
 <div class="g-note">субъект + вкладки (бейдж, счётчик, недоступная) + stat</div>
 <div class="h-cell"><c-header id="h-skills" key="h-skills" title="Умения" subject='{"label":"Шарль де Мор","sub":"1 из 4","prev":false,"next":false,"list":false}' tabs='[{"label":"Личные","selected":true,"badge":3},{"label":"Корабельные","selected":false},{"label":"Особые","disabled":true,"reason":"Откроются на 5 ранге","selected":false}]' stats='[{"label":"Очки","value":"3","tone":"gold"}]'/></div>
 <div class="g-note">лист поверх HUD: крестик вместо «назад», заголовок без скрипта, stat со значком</div>
-<div class="h-cell"><c-header id="h-orders" key="h-orders" title="Приказы" close="1" script="0" stats='[{"icon":"crew","value":"64 / 120"}]'/></div>
+<div class="h-cell"><c-header id="h-orders" key="h-orders" title="Приказы" close="1" stats='[{"icon":"crew","value":"64 / 120"}]'/></div>
 <div class="g-note">подзаголовок (showSubtitle) + действия + тона stats ok / danger, предпросмотр ok</div>
 <div class="h-cell"><c-header id="h-store" key="h-store" title="Верфь" subtitle="Сен-Пьер, Мартиника" show-subtitle="1" stats='[{"label":"Корпус","value":"62 %","tone":"danger","preview":"100 %","previewTone":"ok"},{"label":"Команда","value":"120","tone":"ok"}]' actions='[{"icon":"info","label":"Справка"},{"icon":"settings","label":"Настройки"}]'/></div>
 <div class="g-note">назад недоступен · без кнопки назад · дочерний элемент справа</div>

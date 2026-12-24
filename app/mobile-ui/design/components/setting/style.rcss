@@ -15,11 +15,9 @@ c-setting .set-grow { flex: 1 1 0; }
 c-setting .set-head { width: 100%; display: flex; flex-direction: row; align-items: center; gap: 6dp; font-size: @{spec.labelFont}dp; }
 c-setting .set-display { flex: 0 0 auto; margin-left: 6dp; white-space: nowrap; color: @{color.textSelected}; }
 c-setting .set-ctl { width: 100%; margin-top: 6dp; display: flex; flex-direction: row; align-items: center; gap: 8dp; }
-c-setting .set-step { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 48dp; height: 48dp; margin: -10dp 0; padding-bottom: 3dp; decorator: ninepatch(small, small-in); }
+c-setting .set-step { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 48dp; height: 48dp; margin: -10dp 0; }
 c-setting .set-step ui-icon { color: @{color.brass}; pointer-events: none; }
-c-setting .set-step.pressed ui-icon { transform: translateY(1dp); }
-c-setting .set-step.pressed { decorator: ninepatch(small-down, small-down-in); }
-c-setting .set-step.dim { decorator: ninepatch(small-dull, small-dull-in); }
+c-setting .set-step.pressed { decorator: radial-gradient(circle closest-side at center, @{color.brass/.3}, @{color.brass/0} 96%); }
 c-setting .set-step.dim ui-icon { color: @{color.brass/.3}; }
 c-setting .set-slide { position: relative; flex: 1 1 0; height: @{spec.thumb}dp; }
 c-setting .set-hit { position: absolute; left: 0; right: 0; top: -32dp; bottom: -8dp; }
@@ -66,12 +64,11 @@ c-setting .set-cell.selected { decorator: linear-gradient(@{color.brassGlow/.12}
 c-setting .set-cell.pressed { background-color: @{color.brassGlow/.3}; color: @{color.text}; }
 /* one option unavailable (its own reason on a tap): dimmed like a disabled row */
 
-/* control "button": the row's own action (its label names what, `display` the verb), a quiet brass-lined button */
+/* control "button": the row's own action (its label names what, `display` the verb), a word like c-button */
 c-setting .set-button { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; box-sizing: border-box;
-    min-width: 112dp; height: 48dp; padding: 0 16dp 3dp 16dp; decorator: ninepatch(small, small-in);
-    color: @{color.text}; font-size: @{spec.labelFont}dp; }
-c-setting .set-button.pressed .set-button-label { transform: translateY(1dp); }
-c-setting .set-button.pressed { decorator: ninepatch(small-down, small-down-in); }
+    min-width: 112dp; height: 48dp; padding: 0 16dp;
+    color: @{color.brass}; font-family: "@{font.carved}"; font-weight: normal; font-size: @{spec.labelFont}dp; }
+c-setting .set-button.pressed { color: @{color.textSelected}; decorator: linear-gradient(90deg, @{color.brass/0}, @{color.brass/.24} 50%, @{color.brass/0}); }
 /* press and hold to confirm (for destructive actions) */
 c-setting .set-button { position: relative; }
 /* hold to confirm, as c-button: a fill sweeps across the button; released early it shakes (no caption) */

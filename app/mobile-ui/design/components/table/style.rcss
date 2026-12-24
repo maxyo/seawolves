@@ -90,7 +90,7 @@ c-table.surface-parchment .tb-fade { decorator: linear-gradient(@{color.paperBot
 c-table.surface-parchment .tb-more-label { color: @{color.ink}; background-color: @{color.paperBottom/.95}; }
 c-table.surface-parchment .tb-primary { border-top-color: @{color.inkMuted/.5}; background-color: @{color.inkMuted/.08}; }
 
-/* arrows: Noto Serif has no U+2192 / U+2193, so the arrow is drawn (shaft + head) */
+/* the arrow is drawn (shaft + head): one shape for both directions */
 c-table .tb-arr { display: inline-block; position: relative; width: 13dp; height: 9dp; margin: 0 5dp 0 5dp; }
 c-table .tb-arr.down { transform: rotate(90deg); margin: 0 0 0 5dp; }
 c-table .tb-arr .tb-sh { display: block; position: absolute; left: 0; top: 3.75dp; width: 12dp; height: 1.5dp; background-color: @{color.text}; }

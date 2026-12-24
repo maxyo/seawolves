@@ -7,7 +7,6 @@
     "back": {"type": "bool", "default": true, "class": false},
     "close": {"type": "bool", "default": false},
     "backDisabled": {"type": "bool", "default": false, "class": false},
-    "script": {"type": "bool", "default": true, "class": false},
     "sections": {"type": "enum", "options": ["", "hero", "ship", "journal", "tradebook", "nations", "items"], "default": "", "class": false},
     "offered": {"type": "text", "default": "", "class": false},
     "subject": {"type": "json", "default": null, "shape": {"$null": {"label": "text", "list": "bool", "next": "bool", "open": "bool", "prev": "bool", "rows": [{"icon": "text", "id": "text", "image": "picture", "label": "text", "meta": "text", "selected": "bool"}], "sub": "text", "tabs": [{"id": "text", "label": "text", "selected": "bool", "disabled": "bool"}], "title": "text"}}},
@@ -37,7 +36,7 @@
     "titleTwoLines": 46,
     "narrowBelow": 820,
     "titleAbove": 700,
-    "font": {"script": @{type.script}, "scriptLong": @{type.scriptLong}, "scriptMin": 20, "plain": @{type.title}, "tab": @{type.body}, "subtitle": @{type.body}, "label": @{type.caption}, "stat": @{type.body}, "statBig": @{type.name}},
+    "font": {"title": @{type.header}, "titleLong": @{type.headerLong}, "titleMin": 15, "tab": @{type.body}, "subtitle": @{type.body}, "label": @{type.caption}, "stat": @{type.body}, "statBig": @{type.name}},
     "sections": [
       {"key": "hero", "icon": "hero", "labelKey": "header.hero"},
       {"key": "ship", "icon": "ship", "labelKey": "header.ship"},

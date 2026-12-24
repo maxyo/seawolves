@@ -1292,7 +1292,7 @@ def build_pack(tokens, components, icon_pack, strings, only=None):
     if not only:
         files.update(hud_pages)
         documents += sorted(hud_pages)
-    fonts = tokens["font"]["bodyFiles"] + tokens["font"]["scriptFiles"]
+    fonts = tokens["font"]["bodyFiles"] + tokens["font"]["carvedFiles"] + tokens["font"]["scriptFiles"]
     # The fonts the screens and the HUD draw, made ahead by the runtime (engine src/libs/ui/src/prewarm.h,
     # Host::Prewarm): written and checked by the engine's storm_ui_pack_check --prewarm over the recorded models.
     prewarm = None

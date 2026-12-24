@@ -57,15 +57,14 @@ c-quantity .mark-label.end { left: -79dp; text-align: right; }
 /* the rail of a narrow screen has no room for two labels: the notches stay */
 @media (max-width: @{spec.marksAbove}dp) { c-quantity .mark-label { display: none; } }
 
-/* «Все»: a small plate of the same family in the line of the slider, a finger's target of its whole height */
-c-quantity .all { position: relative; flex: 0 0 auto; box-sizing: border-box; width: @{spec.all}dp; height: @{spec.railHeight}dp; font-size: @{type.body}dp; text-align: center; white-space: nowrap; color: @{color.text}; }
+/* the ends of the slider are words, a finger's target of its whole height */
+c-quantity .all { position: relative; flex: 0 0 auto; box-sizing: border-box; width: @{spec.all}dp; height: @{spec.railHeight}dp; font-size: @{type.body}dp; text-align: center; white-space: nowrap; font-family: "@{font.carved}"; font-weight: normal; color: @{color.brass}; }
 c-quantity .all.less { margin-left: 8dp; }
 c-quantity.stack .all.less { margin-left: 0; }
-c-quantity .plate { position: absolute; left: 0; right: 0; top: 5dp; bottom: 5dp; line-height: 34dp; decorator: ninepatch(small, small-in); pointer-events: none; }
+c-quantity .plate { position: absolute; left: 0; right: 0; top: 5dp; bottom: 5dp; line-height: 34dp; pointer-events: none; }
 c-quantity .all.pressed { color: @{color.textSelected}; }
-c-quantity .all.pressed .plate { line-height: 36dp; decorator: ninepatch(small-down, small-down-in); }
+c-quantity .all.pressed .plate { decorator: linear-gradient(90deg, @{color.brass/0}, @{color.brass/.24} 50%, @{color.brass/0}); }
 c-quantity .all.dim { color: @{color.textMuted}; }
-c-quantity .all.dim .plate { decorator: ninepatch(small-dull, small-dull-in); }
 
 /* stack: the plate over «Все» slider «Все» */
 c-quantity.stack .wrap { height: @{spec.stackHeight}dp; }

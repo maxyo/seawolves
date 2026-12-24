@@ -5,29 +5,20 @@
   "oak.jpg": {"shade": [["oakShade", 0.349], ["oakShade", 0.502]], "box": [915, 412]},
   "lapis.jpg": {"shade": [["lapisShadeTop", 0.251], ["lapisShadeLow", 0.549]], "box": [915, 46]},
   "plates.png": {
-    "shape": {"corner": 7, "cornerSmall": 4.5, "rim": 1.5, "rimLacquer": 1.2, "rimSmall": 1.1, "cut": 0.5, "line": 4.4, "dome": 0.1, "foot": 2.2, "body": 0.6, "grain": 0.9, "wear": 0.7, "sink": 0.28},
+    "shape": {"corner": 7, "rim": 1.5, "rimLacquer": 1.2, "cut": 0.5, "line": 4.4, "dome": 0.1, "foot": 2.2, "body": 0.6, "grain": 0.9, "wear": 0.7, "sink": 0.28},
     "colours": {
       "brass": ["castDeep", "castLow", "castMid", "castTop", "castRim"],
       "lacquer": ["lacquerLow", "lacquerLow", "lacquerMid", "lacquerTop", "lacquerGlow"],
       "seal": ["sealDeep", "sealLow", "sealMid", "sealTop", "sealRim"],
-      "dull": ["dullDeep", "dullLow", "dullMid", "dullTop", "dullRim"],
-      "rule": ["castTop", "inkMuted", "dullTop"]
+      "dull": ["dullDeep", "dullLow", "dullMid", "dullTop", "dullRim"]
     },
     "plates": {
-      "main": {"kind": "large", "size": [160, 56], "metal": "brass", "body": "brass"},
-      "main-down": {"kind": "large", "size": [160, 56], "metal": "brass", "body": "brass", "down": true},
-      "lacquer": {"kind": "large", "size": [160, 56], "metal": "brass", "body": "lacquer"},
-      "lacquer-down": {"kind": "large", "size": [160, 56], "metal": "brass", "body": "lacquer", "down": true},
-      "seal": {"kind": "large", "size": [160, 56], "metal": "seal", "body": "seal"},
-      "seal-down": {"kind": "large", "size": [160, 56], "metal": "seal", "body": "seal", "down": true},
-      "main-dull": {"kind": "large", "size": [160, 56], "metal": "dull", "body": "dull", "level": -0.1},
-      "lacquer-dull": {"kind": "large", "size": [160, 56], "metal": "dull", "body": "lacquer", "level": -0.1},
-      "small": {"kind": "small", "size": [64, 40], "metal": "brass", "body": "lacquer"},
-      "small-down": {"kind": "small", "size": [64, 40], "metal": "brass", "body": "lacquer", "down": true},
-      "small-dull": {"kind": "small", "size": [64, 40], "metal": "dull", "body": "lacquer", "level": -0.1},
-      "rule": {"kind": "rule", "size": [76, 7], "ink": 0},
-      "rule-ink": {"kind": "rule", "size": [76, 7], "ink": 1},
-      "rule-dull": {"kind": "rule", "size": [76, 7], "ink": 2}
+      "main": {"size": [160, 56], "metal": "brass", "body": "brass"},
+      "main-down": {"size": [160, 56], "metal": "brass", "body": "brass", "down": true},
+      "lacquer": {"size": [160, 56], "metal": "brass", "body": "lacquer"},
+      "seal": {"size": [160, 56], "metal": "seal", "body": "seal"},
+      "seal-down": {"size": [160, 56], "metal": "seal", "body": "seal", "down": true},
+      "main-dull": {"size": [160, 56], "metal": "dull", "body": "dull", "level": -0.1}
     }
   }
 }

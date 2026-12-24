@@ -7,7 +7,7 @@ c-object-header > .oh > .oh-text { flex: 1 1 0; min-width: 0; display: flex; fle
 c-object-header.place-name > .oh > .oh-text { flex: 0 0 auto; }
 c-object-header.place-below > .oh > .oh-text { gap: 4dp; }
 c-object-header > .oh > .oh-text > .oh-name { display: flex; flex-direction: row; align-items: center; }
-c-object-header > .oh > .oh-text .oh-title { font-weight: bold; }
+c-object-header > .oh > .oh-text .oh-title { font-family: "@{font.carved}"; font-weight: normal; }
 c-object-header > .oh > .oh-text > .oh-name > .oh-title { flex: 0 0 auto; white-space: nowrap; }
 c-object-header > .oh > .oh-text > .oh-name > .oh-slot { flex: 0 0 auto; display: flex; flex-direction: row; align-items: center; }
 c-object-header > .oh > .oh-text > .oh-sub { color: @{color.textSecond}; }

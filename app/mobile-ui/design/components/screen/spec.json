@@ -9,7 +9,6 @@
     "layout": {"type": "enum", "options": ["row", "column", "free"], "default": "row"},
     "header": {"type": "bool", "default": true, "class": false},
     "backDisabled": {"type": "bool", "default": false, "class": false},
-    "script": {"type": "bool", "default": true, "class": false},
     "sections": {"type": "enum", "options": ["", "hero", "ship", "journal", "tradebook", "nations", "items"], "default": "", "class": false},
     "offered": {"type": "text", "default": "", "class": false},
     "subject": {"type": "json", "default": null, "shape": {"$of": "c-header.subject"}},

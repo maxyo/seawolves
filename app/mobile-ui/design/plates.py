@@ -15,9 +15,8 @@ SCALE = 4  # px a dp
 WIDTH = 1312  # px of the atlas
 GAP = 4  # px between two pictures: filtering never reaches the next one
 SHADOW = {"side": 1.0, "top": 0.6, "under": 2.4}  # dp of a picture around the plate
-EDGE = 14  # dp of a large plate's picture that do not stretch: left, right and top; the foot is `EDGE + FOOT`
-EDGE_SMALL = 9
-FOOT, FOOT_SMALL = 4, 2
+EDGE = 14  # dp of a plate's picture that do not stretch: left, right and top; the foot is `EDGE + FOOT`
+FOOT = 4
 
 
 def layout(spec):
@@ -28,10 +27,7 @@ def layout(spec):
         width, height = (round(side * SCALE) for side in plate["size"])
         if x + width > WIDTH:
             x, y, row = 0, y + row, 0
-        inner = None
-        if plate["kind"] != "rule":
-            edge, foot = (EDGE_SMALL, FOOT_SMALL) if plate["kind"] == "small" else (EDGE, FOOT)
-            inner = (x + edge * SCALE, y + edge * SCALE, width - 2 * edge * SCALE, height - (2 * edge + foot) * SCALE)
+        inner = (x + EDGE * SCALE, y + EDGE * SCALE, width - 2 * EDGE * SCALE, height - (2 * EDGE + FOOT) * SCALE)
         places[name] = (x, y, width, height, inner)
         x += width + GAP
         row = max(row, height + GAP)
@@ -39,13 +35,12 @@ def layout(spec):
 
 
 def sprite_sheet(spec):
-    """The RCSS sprite sheet: `ninepatch(<name>, <name>-in)`; a rule is an `image(<name>)`."""
+    """The RCSS sprite sheet: `ninepatch(<name>, <name>-in)`."""
     lines = ["@spritesheet plates {", "    src: textures/plates.png;", f"    resolution: {SCALE}x;"]
     box = lambda name, x, y, width, height: f"    {name}: {x}px {y}px {width}px {height}px;"
     for name, (x, y, width, height, inner) in layout(spec)[0].items():
         lines.append(box(name, x, y, width, height))
-        if inner:
-            lines.append(box(f"{name}-in", *inner))
+        lines.append(box(f"{name}-in", *inner))
     return "\n".join(lines + ["}"])
 
 
@@ -89,11 +84,11 @@ def over(top, cover, under, alpha):
 def draw_plate(job):
     """One plate's RGBA bytes."""
     name, plate, shape, metal, body = job
-    small, wooden, down = plate["kind"] == "small", plate["body"] == "lacquer", plate.get("down", False)
-    dome, grain, cut, line = shape["dome"], shape["grain"], shape["cut"], None if small else shape["line"]
-    corner = shape["cornerSmall" if small else "corner"]
-    rim = shape["rimSmall" if small else "rimLacquer" if wooden else "rim"]
-    foot = shape["foot"] * (0.7 if small else 1)
+    wooden, down = plate["body"] == "lacquer", plate.get("down", False)
+    dome, grain, cut, line = shape["dome"], shape["grain"], shape["cut"], shape["line"]
+    corner = shape["corner"]
+    rim = shape["rimLacquer" if wooden else "rim"]
+    foot = shape["foot"]
     level = plate.get("level", 0) - (0 if not down else 0.12 if wooden else shape["sink"])
     middle = 0.5 if wooden or plate["body"] != "brass" else shape["body"]
     black = (0, 0, 0)
@@ -143,7 +138,7 @@ def draw_plate(job):
                     tone += shape["wear"] * (0.045 * streak[at] + 0.04 * fine[at] + 0.07 * blot[at])
                     tone -= near * (0.16 + 0.20 * lit if down else grain * (0.09 + 0.10 * lit))
                 drawn = ramp(body, tone)
-                if line and abs(d - line) < 1.1:  # engraved, its far edge catching the light
+                if abs(d - line) < 1.1:  # engraved, its far edge catching the light
                     off = d - line
                     engraved = max(0, 1 - abs(off) / 0.5)
                     if wooden:
@@ -156,21 +151,6 @@ def draw_plate(job):
     return size, bytes(out)
 
 
-def draw_rule(plate, colour):
-    """A tapering line with a lozenge in its middle: what stands under the word of a button without a plate."""
-    width, height = plate["size"]
-    size = (round(width * SCALE), round(height * SCALE))
-    out = bytearray()
-    for at in range(size[0] * size[1]):
-        row, column = divmod(at, size[0])
-        x, y = abs((column + 0.5) / SCALE - width / 2), abs((row + 0.5) / SCALE - height / 2)
-        along = min(1.0, x / (width / 2))
-        line = smooth(-0.15, 0.15, 0.7 * (1 - along) ** 0.7 - y) * (x > 4.5) * (1 - smooth(0.7, 1, along))
-        lozenge = smooth(-0.18, 0.18, (2.5 - x * 0.85 - y) * 0.75)
-        out += bytes((*colour, round(255 * max(line, lozenge))))
-    return size, bytes(out)
-
-
 def bake(spec, colours, target):
     from multiprocessing import get_context
     from PIL import Image
@@ -178,10 +158,9 @@ def bake(spec, colours, target):
     metals = {name: [build.rgb(colours[token]) for token in tokens] for name, tokens in spec["colours"].items()}
     plates = spec["plates"]
     jobs = [(name, plate, spec["shape"], metals[plate["metal"]], metals[plate["body"]])
-            for name, plate in plates.items() if plate["kind"] != "rule"]
+            for name, plate in plates.items()]
     with get_context("fork").Pool() as pool:
         drawn = dict(zip((job[0] for job in jobs), pool.map(draw_plate, jobs, 1)))
-    drawn |= {name: draw_rule(plate, metals["rule"][plate["ink"]]) for name, plate in plates.items() if plate["kind"] == "rule"}
     places, height = layout(spec)
     atlas = Image.new("RGBA", (WIDTH, height))
     for name, (x, y, *_) in places.items():

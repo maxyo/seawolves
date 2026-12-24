@@ -1,16 +1,10 @@
-/* C-IconButton: an icon is the whole button. Always a 48×48 hit area; by default on a small plate of the buttons' family,
-   bare where it belongs to the word beside it. */
+/* C-IconButton: an icon is the whole button. Always a 48×48 hit area; bare: no plate under a lone sign. */
 c-icon-button { position: relative; display: flex; flex: 0 0 auto; flex-direction: row; align-items: center; justify-content: center;
     box-sizing: border-box; width: @{spec.hit}dp; height: @{spec.hit}dp; border-radius: 24dp; }
 c-icon-button.disabled { opacity: @{material.disabledOpacity}; }
 c-icon-button .face { display: flex; flex-direction: row; align-items: center; justify-content: center; }
 c-icon-button .glyph { display: flex; flex-direction: row; align-items: center; justify-content: center; }
 
-c-icon-button.look-plate .face { width: 44dp; height: 42dp; box-sizing: border-box; padding-bottom: 3dp; decorator: ninepatch(small, small-in); }
-c-icon-button.look-plate.pressed .glyph { transform: translateY(1dp); }
-c-icon-button.look-plate.pressed .face { decorator: ninepatch(small-down, small-down-in); }
-c-icon-button.look-plate.disabled { opacity: 1; }
-c-icon-button.look-plate.disabled .face { decorator: ninepatch(small-dull, small-dull-in); }
 
 /* bare: pressed = soft round glow, darker, a little smaller */
 c-icon-button.look-bare.pressed { decorator: radial-gradient(circle closest-side at center, @{color.brass/.3}, @{color.brass/0} 96%); }

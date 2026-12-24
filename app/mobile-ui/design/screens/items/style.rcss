@@ -20,7 +20,7 @@ s-items .it-head { display: flex; flex-direction: row; align-items: center; gap:
 s-items .it-pic { position: relative; flex: 0 0 auto; width: 96dp; height: 96dp; shadow: @{color.brassDeep} 0 0 0 1dp, @{color.paperLight/.55} 0 0 16dp 6dp, @{color.black/.6} 0 4dp 9dp 1dp; }
 s-items .it-pic.image-missing { background-color: @{color.dangerFill/.4}; }
 s-items .it-names { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 3dp; }
-s-items .it-title { font-size: @{type.title}dp; line-height: 1.15; font-weight: bold; color: @{color.ink}; }
+s-items .it-title { font-size: @{type.title}dp; line-height: 1.15; color: @{color.ink}; font-family: "@{font.carved}"; font-weight: normal; }
 s-items .it-sub { font-size: @{type.caption}dp; line-height: 1.25; color: @{color.inkMuted}; }
 s-items .it-state { display: flex; flex-direction: row; align-items: center; gap: 5dp; font-size: @{type.caption}dp; line-height: 1.25; color: @{color.inkMuted}; }
 s-items .it-state.on { color: @{color.leaf}; font-weight: bold; }
