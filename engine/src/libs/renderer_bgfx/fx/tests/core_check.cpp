@@ -2844,15 +2844,37 @@ void CheckInteriorLight()
     }
 
     // Windows from the good_rays locators: four corners a window, a reversed one lights the other side; what is not
-    // a corner and a window short of one are said and left out.
+    // a corner, and a window that is not a flat convex quad of four, are said and left out.
     std::vector<std::string> problems;
-    const std::vector<std::pair<std::string, glm::vec3>> rays{
-        {"ray_02_1", {-1, -1, 0}}, {"ray_02_2", {1, -1, 0}}, {"ray_02_3", {1, 1, 0}}, {"ray_02_4", {-1, 1, 0}},
-        {"ray_7_1", {4, -1, 0}},   {"ray_7_2", {6, -1, 0}},  {"ray_7_3", {6, 1, 0}},  {"ray_7_4", {4, 1, 0}},
-        {"ray_9_1", {0, 0, 0}},    {"ray_9_2", {0, 0, 0}},   {"lamp_1", {0, 0, 0}},   {"ray_x_1", {0, 0, 0}}};
+    const std::vector<std::pair<std::string, glm::vec3>> rays{{"ray_02_1", {-1, -1, 0}},
+                                                              {"ray_02_2", {1, -1, 0}},
+                                                              {"ray_02_3", {1, 1, 0}},
+                                                              {"ray_02_4", {-1, 1, 0}},
+                                                              {"ray_7_1", {4, -1, 0}},
+                                                              {"ray_7_2", {6, -1, 0}},
+                                                              {"ray_7_3", {6, 1, 0}},
+                                                              {"ray_7_4", {4, 1, 0}},
+                                                              {"ray_9_1", {0, 0, 0}},
+                                                              {"ray_9_2", {0, 0, 0}},
+                                                              {"lamp_1", {0, 0, 0}},
+                                                              {"ray_x_1", {0, 0, 0}},
+                                                              // bent, dented and with a corner twice
+                                                              {"ray_3_1", {-1, -1, 0}},
+                                                              {"ray_3_2", {1, -1, 0}},
+                                                              {"ray_3_3", {1, 1, 0}},
+                                                              {"ray_3_4", {-1, 1, 0.1f}},
+                                                              {"ray_4_1", {-1, -1, 0}},
+                                                              {"ray_4_2", {1, -1, 0}},
+                                                              {"ray_4_3", {-0.5f, -0.5f, 0}},
+                                                              {"ray_4_4", {-1, 1, 0}},
+                                                              {"ray_5_1", {-1, -1, 0}},
+                                                              {"ray_5_2", {1, -1, 0}},
+                                                              {"ray_5_3", {1, 1, 0}},
+                                                              {"ray_5_4", {-1, 1, 0}},
+                                                              {"ray_5_4", {-1, 1, 0}}};
     const int reversed[] = {7};
     light.windows = InteriorWindows(rays, reversed, problems);
-    CHECK(problems.size() == 3);
+    CHECK(problems.size() == 6);
     CHECK(light.windows.size() == 2);
     if (light.windows.size() != 2)
         return;

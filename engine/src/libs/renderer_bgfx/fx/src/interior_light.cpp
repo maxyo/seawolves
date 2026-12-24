@@ -298,6 +298,29 @@ float Bound(const InteriorLight::Window &w, float reach)
         radius = std::max(radius, glm::distance(c, middle));
     return radius + reach;
 }
+
+// Whether four corners are a window: a flat quad whose every corner turns the same way.
+bool FlatConvex(const std::array<glm::vec3, 4> &corners)
+{
+    float longest = 0.0f;
+    for (size_t k = 0; k < 4; ++k)
+        longest = std::max(longest, glm::distance(corners[k], corners[(k + 1) % 4]));
+    const glm::vec3 across = glm::cross(corners[1] - corners[0], corners[2] - corners[0]);
+    const float smallest = 1e-5f * longest * longest; // the least area of a corner's turn
+    // Negated, so that a corner that is no number fails too.
+    if (!(longest >= 0.001f && glm::length(across) >= smallest))
+        return false;
+    const glm::vec3 normal = glm::normalize(across);
+    if (!(std::abs(glm::dot(corners[3] - corners[0], normal)) <= std::max(0.001f, 0.001f * longest)))
+        return false;
+    for (size_t k = 0; k < 4; ++k)
+    {
+        const glm::vec3 a = corners[(k + 1) % 4] - corners[k], b = corners[(k + 2) % 4] - corners[(k + 1) % 4];
+        if (!(glm::dot(glm::cross(a, b), normal) > smallest))
+            return false;
+    }
+    return true;
+}
 } // namespace
 
 std::vector<InteriorLight::Window> InteriorWindows(std::span<const std::pair<std::string, glm::vec3>> locators,
@@ -307,6 +330,7 @@ std::vector<InteriorLight::Window> InteriorWindows(std::span<const std::pair<std
     {
         InteriorLight::Window window{};
         unsigned corners = 0;
+        bool twice = false; // a corner is given twice
     };
     std::map<int, Found> found;
     for (const auto &[name, position] : locators)
@@ -320,21 +344,26 @@ std::vector<InteriorLight::Window> InteriorWindows(std::span<const std::pair<std
             if (parsed.ec == std::errc{} && parsed.ptr == end)
                 corner = name.back() - '1';
         }
-        if (corner < 0 || corner > 3 || (found[number].corners & (1u << corner)))
+        if (corner < 0 || corner > 3 || number <= 0)
         {
-            problems.push_back("good_rays locator " + name + " is not one corner of a window");
+            problems.push_back("good_rays locator " + name + " is not a corner of a window");
             continue;
         }
-        found[number].window.corners[size_t(corner)] = position;
-        found[number].corners |= 1u << corner;
+        Found &f = found[number];
+        f.twice = f.twice || (f.corners & (1u << corner)) != 0;
+        f.window.corners[size_t(corner)] = position;
+        f.corners |= 1u << corner;
     }
     std::vector<InteriorLight::Window> out;
     for (auto &[number, f] : found)
     {
-        if (f.corners != 15u)
+        const char *fault = f.twice                         ? " has a corner twice"
+                            : f.corners != 15u              ? " needs corners 1, 2, 3 and 4"
+                            : !FlatConvex(f.window.corners) ? " is not a flat convex quad"
+                                                            : nullptr;
+        if (fault)
         {
-            if (f.corners)
-                problems.push_back("good_rays window " + std::to_string(number) + " needs corners 1, 2, 3 and 4");
+            problems.push_back("good_rays window " + std::to_string(number) + fault);
             continue;
         }
         if (std::ranges::find(reversed, number) != reversed.end())

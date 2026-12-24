@@ -94,8 +94,8 @@ inline constexpr int kInteriorWindows = 8;
 
 // A place's windows from its locators of the group good_rays (name, position): ray_<number>_<1..4> are the corners
 // of window <number>, as Caribbean Legend marks them; `reversed`: the numbers of the windows whose corners run the
-// other way round. `problems`: every locator that is not a corner and every window without its four corners (left
-// out).
+// other way round. `problems`: every locator that is not a corner and every window that has a corner twice or not
+// at all or is not a flat convex quad: left out, as by the bake, which counts the rest (Grid::sight).
 std::vector<InteriorLight::Window> InteriorWindows(std::span<const std::pair<std::string, glm::vec3>> locators,
                                                    std::span<const int> reversed, std::vector<std::string> &problems);
 
