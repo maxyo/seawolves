@@ -84,7 +84,7 @@ taps sent, for the application's check that they end in the game's scripts and i
 ### storm_ui_shot
 
 Renders off-screen through the bgfx backend (GLES 3.0 on headless Mesa llvmpipe, simulated clock).
-Options: `--views N` (UI view range), `--game-root` (decodes game pictures itself), `--language` (the game's language), `--display` (interface scale, HUD button opacity, left-handed), `--safe L,T,R,B`
+Options: `--views N` (UI view range), `--game-root` (decodes game pictures itself), `--display` (interface scale, HUD button opacity, left-handed), `--safe L,T,R,B`
 (safe-area insets in dp, `safe.left` … `safe.bottom` in templates), `--interface <model.json>`, `--state <channel>=<file.json>`, `--size`, `--density`.
 Component actions are printed as `action <id> <verb> <value>`.
 

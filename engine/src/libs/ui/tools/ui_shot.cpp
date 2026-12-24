@@ -3,7 +3,7 @@
 //   storm_ui_shot --pack DIR --doc gallery/buttons.rml --size 915x412 --density 2 --out shot.png
 //                 [--game-root DIR] [--safe L,T,R,B] [--script "down 1 120 80; wait 0.5; shot held.png; up 1 120 80"]
 //                 [--views N] [--fixture DIR (the fixture game the scripts attach over: tests/ui_scripts/game-cl)]
-//                 [--language german] [--display <interface scale>,<HUD button opacity>,<left-handed 0|1>]
+//                 [--display <interface scale>,<HUD button opacity>,<left-handed 0|1>]
 //   script commands: down|move|up <pointer> <x> <y>, wait <s>, shot <png>, toast <text>,
 //   message <target|-> <text> (a game log line, Host::GameMessage), timed (print what
 //                    each later command costs up to its finished frame),
@@ -625,7 +625,7 @@ class BgfxCapture final : public Capture
 // Command line options (see the top of the file).
 struct Options
 {
-    std::string pack, theme, doc, out = "shot.png", game_root, script, interface, language;
+    std::string pack, theme, doc, out = "shot.png", game_root, script, interface;
     int views = storm::render::kUiViewCount;
     std::vector<std::string> states;
     int width_dp = 915, height_dp = 412;
@@ -653,8 +653,6 @@ int ParseOptions(int argc, char **argv, Options &options)
             options.game_root = value;
         else if (key == "--fixture")
             storm::ui::ScriptGame::UseGame(value);
-        else if (key == "--language")
-            options.language = value;
         else if (key == "--display" && std::sscanf(value.c_str(), "%f,%f,%d", &options.ui_scale, &options.hud_opacity,
                                                    &options.left_handed) == 3)
             continue;
@@ -684,7 +682,7 @@ int ParseOptions(int argc, char **argv, Options &options)
         std::fprintf(stderr,
                      "usage: storm_ui_shot --pack DIR (--doc FILE | --interface JSON | --state CHANNEL=JSON …) [--size "
                      "WxH] [--density D] [--out PNG] [--game-root DIR] [--safe L,T,R,B] [--script S] [--views N] "
-                     "[--fixture DIR] [--theme NAME]\n");
+                     "[--fixture DIR] [--theme NAME] [--display SCALE,OPACITY,LEFT]\n");
         return 2;
     }
     return 0;
@@ -1203,8 +1201,6 @@ int main(int argc, char **argv)
     host->SetScriptScreens(storm::ui::ScriptGame::Get().Screens(), &storm::ui::ScriptGame::Get().Port());
     host->SetSafeArea(options.safe[0], options.safe[1], options.safe[2], options.safe[3]);
     host->SetDisplayOptions(options.ui_scale, options.hud_opacity, options.left_handed != 0);
-    if (!options.language.empty())
-        host->SetLanguage(options.language);
     storm::ui::InterfaceModel first;
     if (!options.doc.empty() ? !host->LoadDocument(options.doc)
                              : !options.interface.empty() && !ReadModel(options.interface, first))
