@@ -92,6 +92,8 @@
   без чего место нельзя показать, делается первым. На компьютере готовые текстуры теперь хранятся в кэше до 16 ГБ
   (десятая часть свободного места на диске, но не меньше 3 ГБ), и уже посещённые города не готовятся заново.
 - Caribbean Legend: предметы на улицах Куманы больше не стоят дважды на одном месте.
+- Caribbean Legend: на экране новой игры у «Репутации» снова своя картинка. Начальное значение глобальной переменной
+  скрипта, заданное именем константы, больше не теряется.
 
 **English**
 
@@ -183,6 +185,8 @@
   and what a place cannot be shown without is made first. On a computer the prepared textures are kept in a cache of up
   to 16 GB (a tenth of the free disk space, at least 3 GB), so towns already visited are not prepared again.
 - Caribbean Legend: the props in the streets of Cumana no longer stand twice in the same place.
+- Caribbean Legend: "Reputation" on the new-game screen has its picture again. A script global whose initial value is
+  a named constant no longer loses it.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 
