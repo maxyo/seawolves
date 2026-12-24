@@ -82,15 +82,16 @@ void SetSceneShoreGround(std::vector<glm::vec3> triangles)
     ++shore.revision;
 }
 
-void SetSceneLocation()
+void SetSceneLocation(bool open_sea)
 {
     Shore().location = true;
+    Shore().open_sea = open_sea;
 }
 
 void ClearSceneShore()
 {
     SceneShore &shore = Shore();
-    shore.location = false;
+    shore.location = shore.open_sea = false;
     if (!shore.surf && !shore.land && !shore.floor && !shore.ground)
         return;
     shore.surf.reset();

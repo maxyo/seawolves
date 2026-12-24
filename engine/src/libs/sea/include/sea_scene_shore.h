@@ -30,8 +30,9 @@ void SetSceneSeaFloor(std::vector<glm::vec3> triangles);
 // wetted by the sea, the ground the swash of a game's FFT settings runs up (sea::ocean::Shore::Ground).
 void SetSceneShoreGround(std::vector<glm::vec3> triangles);
 // The place is a location: its sea draws the caustics of a game's FFT settings under its water, as that engine does
-// only there, and the long waves of a sea made by the wind alone do not reach it (README.md "A location's sea").
-void SetSceneLocation();
+// only there, and the long waves of a sea made by the wind alone do not reach it (README.md "A location's sea") unless
+// it stands in the open sea.
+void SetSceneLocation(bool open_sea);
 // The place is gone: its surf map, land and sea floor with it.
 void ClearSceneShore();
 } // namespace storm::sea

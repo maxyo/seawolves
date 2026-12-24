@@ -17,6 +17,13 @@ struct SceneShore
     std::shared_ptr<const std::vector<glm::vec3>> ground; // SetSceneShoreGround's triangles
     uint64_t revision = 0;
     bool location = false; // SetSceneLocation
+    bool open_sea = false; // its `open_sea`
+
+    // The open sea's long waves do not reach the place.
+    bool Sheltered() const
+    {
+        return location && !open_sea;
+    }
 };
 const SceneShore &CurrentSceneShore();
 } // namespace storm::sea

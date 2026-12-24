@@ -444,7 +444,7 @@ void SEA::AdvanceField(float dt)
     const float speed = WindSpeed();
     if (std::abs(speed - keys_.wind_speed) >= kWindStep)
         keys_.wind_speed = speed;
-    keys_.in_location = storm::sea::CurrentSceneShore().location;
+    keys_.in_location = storm::sea::CurrentSceneShore().Sheltered();
     UpdateShore();
     const storm::render::EffectsSea preset = storm::render::CurrentEffectsSea();
     if (keys_.fft.script_wave_heights && keys_.script.amp1 > 0.0f && keys_.script.scale1 <= 0.0f && !scaleMissing_)
