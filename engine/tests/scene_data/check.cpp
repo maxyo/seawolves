@@ -8,6 +8,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <map>
@@ -829,6 +830,100 @@ TEST_CASE("interior lighting volumes: keys and the engine's defaults")
     CHECK_FALSE(flat.ok());
 }
 
+namespace
+{
+std::string PaintFile(const std::string &surface, const std::string &slot0 = "",
+                      const std::string &head = R"("Version": 2)")
+{
+    std::string slots = slot0.empty()
+                            ? R"({"Albedo": "a_ah.dds", "Normal": "a_nra.dds", "Rma": "", "Height": "", "Tiling": 3,
+                                 "Projection": "Triplanar", "WorldTileMeters": 2, "PomDepthMm": 30})"
+                            : slot0;
+    slots += R"(, {"Albedo": "b_ah.dds", "Normal": "b_nra.dds", "Tiling": 5})";
+    for (int i = 2; i < 16; ++i)
+        slots += R"(, {"Albedo": "", "Normal": "", "Tiling": 1})";
+    const std::string digest(64, 'A');
+    return "{" + head + R"(, "HeightStrength": 0.5, "Slots": [)" + slots + R"(], "Surfaces": {"Place.gm/3/Ground": {
+        "Signature": ")" +
+           digest + R"(", "WeightHash": ")" + digest + R"(", "Palettes": [)" + surface + "]}}}";
+}
+constexpr const char *kPalettes = R"({"EndExclusive": 7, "Slots": [1]}, {"EndExclusive": 9, "Slots": [0, 1]})";
+} // namespace
+
+TEST_CASE("a painted ground: slots, projections and palettes")
+{
+    Report report;
+    const std::optional<TerrainPaint> paint = ParseTerrainPaint(PaintFile(kPalettes), report);
+    REQUIRE(report.ok());
+    CHECK(report.unknown_keys.empty());
+    REQUIRE(paint);
+    CHECK(paint->height_strength == 0.5f);
+    CHECK(paint->slots[0].projection == PaintSlot::Projection::Triplanar);
+    CHECK(paint->slots[0].scale == 0.5f); // repeats per metre, not the model's tiling
+    CHECK(paint->slots[1].projection == PaintSlot::Projection::ModelUv);
+    CHECK(paint->slots[1].scale == 5.0f);
+    CHECK(paint->slots[2].albedo.empty());
+    const auto surface = paint->surfaces.find("place.gm/3/ground");
+    REQUIRE(surface != paint->surfaces.end());
+    REQUIRE(surface->second.palettes.size() == 2);
+    CHECK(surface->second.palettes[1].end == 9);
+    CHECK(surface->second.palettes[1].count == 2);
+    CHECK(surface->second.palettes[1].slots[1] == 1);
+}
+
+TEST_CASE("a malformed painted ground is refused")
+{
+    const auto surfaces = [](const std::string &text) {
+        Report report;
+        const std::optional<TerrainPaint> paint = ParseTerrainPaint(text, report);
+        CHECK_FALSE(report.ok());
+        return paint ? int(paint->surfaces.size()) : -1;
+    };
+    CHECK(surfaces("{") == -1);
+    CHECK(surfaces(PaintFile(kPalettes, "", R"("Version": 3)")) == -1);
+    CHECK(surfaces(PaintFile(kPalettes, R"({"Albedo": "a.dds", "Normal": "", "Tiling": 1})")) == -1);
+    CHECK(surfaces(PaintFile(kPalettes, R"({"Albedo": "a.dds", "Normal": "n.dds", "Tiling": 0})")) == -1);
+    CHECK(surfaces(PaintFile(kPalettes,
+                             R"({"Albedo": "a.dds", "Normal": "n.dds", "Tiling": 1, "Projection": "Cube"})")) == -1);
+    // A bad surface is left out, the file stays.
+    for (const char *palettes :
+         {"", R"({"EndExclusive": 7, "Slots": []})", R"({"EndExclusive": 7, "Slots": [0, 1, 2, 3, 4]})",
+          R"({"EndExclusive": 7, "Slots": [16]})", R"({"EndExclusive": 7, "Slots": [1, 1]})",
+          R"({"EndExclusive": 7, "Slots": [1]}, {"EndExclusive": 7, "Slots": [0]})",
+          R"({"EndExclusive": -1, "Slots": [0]})"})
+        CHECK(surfaces(PaintFile(palettes)) == 0);
+}
+
+TEST_CASE("roads through their nodes")
+{
+    const auto file = [](const std::string &paths) {
+        return R"({"Version": 1, "Nodes": [{"Id": 1, "X": 1, "Y": 2, "Z": 3}, {"Id": 5, "X": 4, "Y": 5, "Z": 6}], "Paths": [)" +
+               paths + "]}";
+    };
+    const std::string good = R"({"Id": 1, "Nodes": [5, 1], "Width": 1.5, "TileLength": 4, "Material": "r_ah.dds",
+        "Normal": "r_nra.dds", "Rma": null, "EdgeMask": "m.dds", "EdgeWidth": 0.6, "PomDepthMm": 35})";
+    Report report;
+    const std::vector<RoadPath> roads = ParseSplineRoads(file(good), report);
+    REQUIRE(report.ok());
+    CHECK(report.unknown_keys.empty());
+    REQUIRE(roads.size() == 1);
+    REQUIRE(roads[0].nodes.size() == 2);
+    CHECK(roads[0].nodes[0] == std::array<float, 3>{4, 5, 6});
+    CHECK(roads[0].edge_width == 0.6f);
+    CHECK(roads[0].edge_mask == "m.dds");
+    // A bad path is left out, the good one stays.
+    for (const auto &[from, to] :
+         {std::pair{"[5, 1]", "[5]"}, std::pair{"[5, 1]", "[5, 2]"}, std::pair{"1.5", "0"},
+          std::pair{"\"TileLength\": 4", "\"TileLength\": 0"}, std::pair{"\"r_nra.dds\"", "\"\""}})
+    {
+        std::string bad = good;
+        bad.replace(bad.find(from), std::strlen(from), to);
+        Report refused;
+        CHECK(ParseSplineRoads(file(good + "," + bad), refused).size() == 1);
+        CHECK_FALSE(refused.ok());
+    }
+}
+
 TEST_CASE("scene data of an installed game", "[.corpus]")
 {
     namespace fs = std::filesystem;
@@ -880,6 +975,17 @@ TEST_CASE("scene data of an installed game", "[.corpus]")
             Report report;
             const InteriorLighting lighting = ParseInteriorLighting(read(entry.path()), report);
             record("interior lighting", entry.path(), report, int(lighting.volumes.size()));
+        }
+        else if (name == "terrain-paint.json")
+        {
+            Report report;
+            const std::optional<TerrainPaint> paint = ParseTerrainPaint(read(entry.path()), report);
+            record("painted ground", entry.path(), report, paint ? int(paint->surfaces.size()) : 0);
+        }
+        else if (name == "spline-roads.json")
+        {
+            Report report;
+            record("roads", entry.path(), report, int(ParseSplineRoads(read(entry.path()), report).size()));
         }
         else if (name.ends_with("_surf.json"))
         {

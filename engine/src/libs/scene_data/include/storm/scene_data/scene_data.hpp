@@ -10,6 +10,8 @@
 //  * the sun shadows' penumbra            INI/shadows.json                   {angular_diameter, blocker_distance, ...}
 //  * texture sets (grass, sails, blood)   texture_library.json               {grass_preset, sail_preset, ...}
 //  * a place's surf                       <folder>_surf.json                 {version, profile, strokes}
+//  * a place's painted ground             terrain-paint.json              {Version, HeightStrength, Slots, Surfaces}
+//  * the roads on that ground             spline-roads.json               {Version, Nodes, Paths}
 //  * an interior's lighting volumes        <folder>_interior_lighting.json    {version, volumes}
 //  * an interior's baked light (binary)   <folder>_interior_lighting.irradiance  (ParseInteriorIrradiance)
 // Every parser returns its result with a Report: `errors` are malformed JSON or values of the wrong type (the entry
@@ -878,5 +880,59 @@ struct InteriorIrradiance
 // 3, a box that is not finite with a positive size, 1..8192 probes, a value that is not finite, a short or a long file;
 // and more than 64 windows, or a window word that is not three bytes.
 InteriorIrradiance ParseInteriorIrradiance(std::string_view bytes, Report &report);
+
+// ---- painted ground ----------------------------------------------------------------------------
+
+// Ground painted in 16 slots over a model's own mesh (Caribbean Legend 2.0.3): each vertex mixes up to four of them.
+struct PaintSlot
+{
+    enum class Projection : uint8_t
+    {
+        ModelUv,   // the model's first texture coordinates
+        WorldXz,   // the world's x, z
+        Triplanar, // the three world planes, shared by the normal
+    };
+    std::string albedo; // colour, the height in its alpha; empty: an unused slot
+    std::string normal; // the normal's x, y; the roughness and the occlusion in blue and alpha
+    Projection projection = Projection::ModelUv;
+    float scale = 1.0f; // times the coordinates: repeats per unit of uv, or per metre
+};
+inline constexpr size_t kPaintSlots = 16;
+
+// The vertices of a surface up to `end` (from the palette before) hold the weights of these slots in the bytes of
+// their colour, in this order.
+struct PaintPalette
+{
+    uint32_t end = 0;
+    uint8_t count = 0;
+    std::array<uint8_t, 4> slots{};
+};
+struct PaintSurface
+{
+    std::string signature;   // upper-case SHA-256 of the mesh the painting was made on
+    std::string weight_hash; // and of its weights by slot
+    std::vector<PaintPalette> palettes;
+};
+struct TerrainPaint
+{
+    float height_strength = 0.0f; // 0..1: how far a slot's height decides against its weight
+    std::array<PaintSlot, kPaintSlots> slots;
+    std::map<std::string, PaintSurface> surfaces; // by "<model>.gm/<object index>/<object name>", lower case
+};
+// nullopt where the file as a whole cannot be used; a malformed surface is an error and left out.
+std::optional<TerrainPaint> ParseTerrainPaint(std::string_view json, Report &report);
+
+// A road along a curve through its nodes, laid into the painted ground.
+struct RoadPath
+{
+    std::string id;
+    std::vector<std::array<float, 3>> nodes;
+    float width = 0.0f;                    // metres
+    float tile_length = 0.0f;              // metres along the road per repeat of its textures
+    float edge_width = 0.0f;               // metres from its edge over which it fades in
+    std::string albedo, normal, edge_mask; // as PaintSlot's; the mask (R) may be absent
+};
+// The roads in their order (an earlier one lies on top). A malformed path is an error and left out.
+std::vector<RoadPath> ParseSplineRoads(std::string_view json, Report &report);
 
 } // namespace storm::scene_data
