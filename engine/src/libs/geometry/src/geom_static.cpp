@@ -483,9 +483,10 @@ GEOM::GEOM(const char *fname, const char *lightname, GEOM_SERVICE &_srv, int32_t
                 material[m].texture[tl] = -1;
         }
     }
-    // A coarser level of a LOD chain whose own base texture the game does not ship draws with its finest level's
-    // material: the same surface. Caribbean Legend's Jrock_01..04 levels 1-4 name the albedo the rock was authored
-    // with ("tixecdmfa_4K_Albedo.jpg"), their level 0 the shipped Location\\Jrock_04.dds.
+    // A coarser level of a LOD chain whose own base texture the game does not ship, or is the modelling tool's test
+    // pattern ("checker.tga", ShipLantern_06 levels 1-3), draws with its finest level's material: the same surface.
+    // Caribbean Legend's Jrock_01..04 levels 1-4 name the albedo the rock was authored with
+    // ("tixecdmfa_4K_Albedo.jpg"), their level 0 the shipped Location\\Jrock_04.dds.
     for (int32_t o = 0; o < rhead.nobjects; o++)
     {
         const int32_t chain = mesh_lods_.chain[o];
@@ -494,9 +495,11 @@ GEOM::GEOM(const char *fname, const char *lightname, GEOM_SERVICE &_srv, int32_t
         const RDF_MATERIAL &own = rmat[object[o].material];
         const int32_t finest = object[mesh_lods_.measured[size_t(chain)]].material;
         if (own.texture_type[0] == TEXTURE_BASE && own.texture[0] >= 0 && own.texture[0] < rhead.ntextures &&
-            stand_in[own.texture[0]] && finest != object[o].material)
+            (stand_in[own.texture[0]] ||
+             storm::geometry::TextureBaseName(&globname[tname[own.texture[0]]]) == "checker") &&
+            finest != object[o].material)
         {
-            spdlog::warn("textures: {} level {} of {} draws with level 0's material: its texture {} is missing",
+            spdlog::warn("textures: {} level {} of {} draws with level 0's material: its texture {} is a stand-in",
                          object[o].name, mesh_lods_.level[o], fname, &globname[tname[own.texture[0]]]);
             object[o].material = finest;
         }
