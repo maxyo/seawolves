@@ -3,6 +3,9 @@
   "cases": [
     {"name": "settings", "states": ["appSettings=models/app-settings.json"], "interface": "models/settings.json"},
     {"name": "store", "interface": "models/store.json", "answer": "models/store-deal.json"},
+    {"name": "itemsbox", "interface": "models/itemsbox.json", "answer": "models/itemsbox-deal.json"},
+    {"name": "real-storage", "interface": "models/real-storage.json", "answer": "models/storage-deal.json"},
+    {"name": "real-colonycapture", "interface": "models/real-colonycapture.json", "answer": "models/colonycapture-deal.json"},
     {"name": "saves-unreadable", "interface": "models/saves-unreadable.json", "shows": {".sv-reason": "Запись повреждена"}},
     {"name": "hero-card-captain-914", "interface": "models/hero.json",
      "seen": ["#card .hc-sub", "#card .hc-roles", "#card .hc-lines .hc-line"]},

@@ -36,6 +36,13 @@ c-icon-button.look-ribbon .stitch { position: absolute; top: 5dp; height: 49dp; 
 c-icon-button.look-ribbon .stitch.left { left: 4dp; }
 c-icon-button.look-ribbon .stitch.right { right: 4dp; }
 c-icon-button.look-ribbon .glyph ui-icon { icon-shadow: @{color.black/.65} 0dp 1dp 0dp; }
+/* a ribbon that cannot be pulled is the same cloth in the shade, never see-through: the header's edge would show in it */
+c-icon-button.look-ribbon.disabled { opacity: 1; }
+c-icon-button.look-ribbon.disabled .face { decorator: linear-gradient(180deg, @{color.black/.55}, @{color.black/.55}),
+        linear-gradient(90deg, @{color.black/.5} 0%, @{color.black/0} 20%, @{color.satinSheen/.239} 40%, @{color.satinSheen/.059} 52%, @{color.black/0} 62%, @{color.black/.42} 100%),
+        linear-gradient(180deg, @{color.ribbonFold} 0dp, @{color.ribbonFoldEdge} 2dp, @{color.ribbonRedDeep} 3dp, @{color.ribbonRed} 14dp, @{color.ribbonRedMid} 35dp, @{color.ribbonRedLow} 46dp); }
+c-icon-button.look-ribbon.disabled .tail { border-left-color: @{color.ribbonFoldEdge}; border-right-color: @{color.ribbonFoldEdge}; }
+c-icon-button.look-ribbon.disabled .stitch { opacity: 0.35; }
 c-icon-button.look-ribbon.pressed .face { transform: translateY(1dp) scale(0.96); }
 c-icon-button.look-ribbon.ribbon-color-blue .face { decorator: linear-gradient(90deg, @{color.black/.5} 0%, @{color.black/0} 20%, @{color.satinSheen/.239} 40%, @{color.satinSheen/.059} 52%, @{color.black/0} 62%, @{color.black/.42} 100%),
         linear-gradient(180deg, @{color.ribbonFold} 0dp, @{color.ribbonFoldEdge} 2dp, @{color.ribbonBlueDeep} 3dp, @{color.ribbonBlue} 14dp, @{color.ribbonBlueMid} 35dp, @{color.ribbonBlueLow} 46dp); }
