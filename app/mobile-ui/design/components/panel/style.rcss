@@ -31,7 +31,7 @@ c-panel.tone-parchment {
     color: @{color.ink}; background-color: transparent;
     /* listed top layer first, like CSS backgrounds */
     decorator: image(textures/paper-grain.png repeat), linear-gradient(@{color.paperTop}, @{color.paperBottom});
-    shadow: @{color.paperEdge/.42} 0 0 26dp 0 inset, @{color.black/.6} 0 3dp 8dp 1dp;
+    shadow: @{color.paperEdge/.26} 0 0 26dp 0 inset, @{color.black/.6} 0 3dp 8dp 1dp;
 }
 c-panel.tone-parchment > .title { color: @{color.inkMuted}; }
 c-panel.tone-parchment > .fade { decorator: linear-gradient(@{color.paperBottom/0}, @{color.paperBottom/.95}); }
