@@ -107,6 +107,7 @@
   игры (в паузе — имя героя, место и дата), справа внизу одна латунная «Продолжить» и под ней то, что нужно чаще
   всего, остальное — строкой слов внизу; сцена игры видна. Пока нет ни одной записи, главная кнопка — «Новая игра».
 - После гибели «Продолжить» сразу загружает последнюю запись, а картина гибели больше не спрятана под чёрным.
+- В вопросе о выходе из боя «Остаться» — простое слово, а сургучная кнопка одна — на том, чего не вернуть: бросить своих.
 - Caribbean Legend: энциклопедия открывается прямо из главного меню и меню паузы; если новую игру нельзя начать без
   перезапуска, игра говорит об этом по нажатию.
 - Ползунки толще, у ползунков настроек есть «−» и «+»; включённый переключатель виден по латуни, а не только по
@@ -307,6 +308,8 @@
   what is needed most under it, the rest is a line of words along the bottom; the game's scene stays in view. While there
   is no record yet, the main button is "New game".
 - After a death "Continue" loads the newest record at once, and the picture of the death is no longer hidden under black.
+- In the question of leaving a battle staying is a plain word, and the one wax button is on what cannot be undone:
+  abandoning your own.
 - Caribbean Legend: the encyclopedia opens right from the main menu and the pause menu; when a new game cannot be started
   without a restart, the game says so on a tap.
 - Sliders are thicker, and those of the settings have − and +; a switch that is on shows it by its brass, not
