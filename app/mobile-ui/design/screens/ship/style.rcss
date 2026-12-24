@@ -87,7 +87,7 @@ s-ship .sh-guns { flex: 1 1 0; min-height: 0; display: flex; flex-direction: row
 s-ship .sh-calibres { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: @{space.md}dp; }
 s-ship .sh-stock { flex: 1 1 0; min-height: 0; width: 100%; }
 s-ship .sh-sidecol { flex: 1.15 1 0; min-width: 0; display: flex; flex-direction: column; gap: @{space.md}dp; }
-s-ship .sh-sides { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; justify-content: space-around; }
+s-ship .sh-sides { flex: 1 1 0; min-height: 0; overflow-y: auto; box-sizing: border-box; padding-right: @{space.sm}dp; display: flex; flex-direction: column; justify-content: space-around; }
 s-ship .sh-gunside { flex: 0 0 auto; display: flex; flex-direction: row; align-items: center; gap: @{space.sm}dp; min-height: 50dp; }
 s-ship .sh-gunside-name { flex: 0 0 auto; width: 84dp; font-size: @{type.body}dp; line-height: 1.2; color: @{color.text}; }
 s-ship .sh-gunside-q { flex: 1 1 0; min-width: 0; }
@@ -101,6 +101,7 @@ s-ship .sh-gunside c-button { flex: 0 0 auto; }
     s-ship .sh-state { flex-grow: 1.2; }
     s-ship .sh-paper c-row-image { display: none; }
     s-ship .sh-side { width: 228dp; }
+    s-ship .sh-gunside-name { width: 72dp; }
 }
 /* a low screen (a large interface on a phone): a gauge is its icon, its number and its bar in one line, the captain gives his
    line to the picture, the crew's column scrolls as one */

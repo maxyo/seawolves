@@ -5,7 +5,7 @@
 c-quantity { display: block; width: 100%; color: @{color.text}; }
 c-quantity.disabled { opacity: 0.6; }
 c-quantity .wrap { position: relative; display: flex; flex-direction: row; align-items: center; box-sizing: border-box; width: 100%; height: @{spec.height}dp; }
-c-quantity .mid { position: relative; flex: 1 1 0; min-width: 96dp; height: @{spec.height}dp; }
+c-quantity .mid { position: relative; flex: 1 1 0; min-width: 84dp; height: @{spec.height}dp; }
 c-quantity .drag { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
 c-quantity .rail { position: absolute; left: @{spec.railInset}dp; right: @{spec.railInset}dp; top: 28dp; height: 24dp; }
 
@@ -18,6 +18,7 @@ c-quantity .face.pressed { background-color: @{color.brass/.24}; }
 c-quantity .cap { flex: 0 1 auto; min-width: 0; font-size: @{type.small}dp; line-height: 28dp; color: @{color.textSecond}; }
 c-quantity .num { flex: 0 0 auto; font-weight: bold; font-size: @{spec.numberFont}dp; line-height: 28dp; text-align: center; color: @{color.text}; }
 c-quantity .unit { flex: 0 0 auto; font-size: @{type.small}dp; line-height: 28dp; color: @{color.textSecond}; }
+/* the limit is whole or not there: cut, it would say nothing */
 c-quantity .sum { font-size: @{type.caption}dp; line-height: 28dp; white-space: nowrap; text-align: right; color: @{color.textSecond}; }
 c-quantity .num.pos { color: @{color.ok}; }
 c-quantity .num.neg { color: @{color.danger}; }

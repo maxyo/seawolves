@@ -983,7 +983,7 @@ void HostImpl::Tooltip(Rml::Element *anchor, const std::string &text, bool below
     const float width =
         std::min(static_cast<float>(config_.width) - 2.0f * gap, std::max(size.x, 280.0f * config_.density));
     const float left = std::clamp(origin.x, gap, static_cast<float>(config_.width) - gap - width);
-    tip->SetInnerRML(Rml::StringUtilities::EncodeRml(BindShortWords(text)));
+    tip->SetInnerRML(Rml::StringUtilities::EncodeRml(BindWords(text)));
     tip->SetProperty(Rml::PropertyId::Left, Rml::Property(left, Rml::Unit::PX));
     tip->SetProperty(Rml::PropertyId::Width, Rml::Property(width, Rml::Unit::PX));
     if (below)

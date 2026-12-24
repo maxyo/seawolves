@@ -91,35 +91,82 @@ std::string ToText(const Json &value)
     return value.dump();
 }
 
-std::string BindShortWords(std::string_view text)
+namespace
 {
-    // The one-letter words as UTF-8 (all two bytes: 0xD0 or 0xD1 and one more).
-    static constexpr const char *kWords[] = {"\xD0\xB2", "\xD0\xBA", "\xD1\x81", "\xD1\x83", "\xD0\xBE", "\xD0\xB8",
-                                             "\xD0\xB0", "\xD1\x8F", "\xD0\x92", "\xD0\x9A", "\xD0\xA1", "\xD0\xA3",
-                                             "\xD0\x9E", "\xD0\x98", "\xD0\x90", "\xD0\xAF"};
-    const auto word_start = [&text](size_t at) {
-        if (at == 0)
-            return true;
-        const char before = text[at - 1];
-        if (before == ' ' || before == '\n' || before == '(' || before == '"')
-            return true;
-        // «, or a no-break space bound before this word (\xC2\xAB, \xC2\xA0).
-        return at >= 2 && text[at - 2] == '\xC2' && (before == '\xAB' || before == '\xA0');
-    };
+constexpr std::string_view kNoBreakSpace = "\xC2\xA0";
+
+bool Digit(char c)
+{
+    return c >= '0' && c <= '9';
+}
+
+// The bytes of `text` from `at` up to the next space or line end.
+std::string_view WordAt(std::string_view text, size_t at)
+{
+    return text.substr(at, std::min(text.find_first_of(" \n", at), text.size()) - at);
+}
+
+// A one-letter Russian word (two bytes in UTF-8).
+bool ShortWord(std::string_view word)
+{
+    static constexpr std::string_view kWords = "вксуоиаяВКСУОИАЯ";
+    const size_t found = word.size() == 2 ? kWords.find(word) : std::string_view::npos;
+    return found != std::string_view::npos && found % 2 == 0;
+}
+
+// Such a word ends at `space`.
+bool ShortWordBefore(std::string_view text, size_t space)
+{
+    if (space < 2 || !ShortWord(text.substr(space - 2, 2)))
+        return false;
+    const size_t at = space - 2;
+    if (at == 0)
+        return true;
+    const char before = text[at - 1];
+    if (before == ' ' || before == '\n' || before == '(' || before == '"')
+        return true;
+    // «, or a no-break space the text has before this word (\xC2\xAB, \xC2\xA0).
+    return at >= 2 && text[at - 2] == '\xC2' && (before == '\xAB' || before == '\xA0');
+}
+
+// What follows a number and is read with it: %, a unit («ц», «шт.», "Ztr."), the next three digits of an amount.
+bool OfNumber(std::string_view word)
+{
+    while (!word.empty() && std::string_view(",;:!?)").find(word.back()) != std::string_view::npos)
+        word.remove_suffix(1);
+    if (word.empty() || ShortWord(word))
+        return false;
+    if (word[0] == '%')
+        return true;
+    if (std::all_of(word.begin(), word.end(), Digit))
+        return word.size() == 3;
+    const bool dotted = word.back() == '.';
+    if (dotted)
+        word.remove_suffix(1);
+    size_t letters = 0;
+    for (const char c : word)
+    {
+        if (!(c & '\x80') && !std::isalpha(static_cast<unsigned char>(c)))
+            return false;
+        letters += (c & '\xC0') != '\x80';
+    }
+    return letters == 1 || (dotted && letters > 1 && letters <= 4);
+}
+} // namespace
+
+std::string BindWords(std::string_view text)
+{
     std::string out;
     size_t copied = 0;
-    for (size_t at = 0; at + 2 < text.size(); ++at)
+    for (size_t space = text.find(' '); space != std::string_view::npos; space = text.find(' ', space + 1))
     {
-        if ((text[at] != '\xD0' && text[at] != '\xD1') || text[at + 2] != ' ' || !word_start(at))
+        if (space == 0 || space + 1 == text.size() || text[space + 1] == ' ')
             continue;
-        for (const char *word : kWords)
-            if (text[at] == word[0] && text[at + 1] == word[1])
-            {
-                out.append(text, copied, at + 2 - copied);
-                out += "\xC2\xA0";
-                copied = at + 3;
-                break;
-            }
+        if (!ShortWordBefore(text, space) && !(Digit(text[space - 1]) && OfNumber(WordAt(text, space + 1))))
+            continue;
+        out.append(text, copied, space - copied);
+        out += kNoBreakSpace;
+        copied = space + 1;
     }
     if (copied == 0)
         return std::string(text);
@@ -1192,7 +1239,7 @@ std::string TemplateText::Evaluate(const Scope &scope, bool shown) const
     for (size_t i = 0; i < holes.size(); ++i)
     {
         const std::string value = ToText(holes[i].Evaluate(scope));
-        out += shown ? BindShortWords(value) : value;
+        out += shown ? BindWords(value) : value;
         out += literals[i + 1];
     }
     return out;

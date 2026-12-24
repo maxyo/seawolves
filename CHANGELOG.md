@@ -95,6 +95,8 @@
 - Количество выбирается по-новому, везде одинаково: вместо ряда мелких кнопок «−−− −− − + ++ +++» — две большие латунные,
   «−» и «+». Нажатие меняет на единицу (или на пачку), удержание считает всё быстрее и останавливается точно на пределе.
   Само количество стоит крупно между ними; нажмите на него, чтобы набрать число на клавиатуре.
+- Число больше не отрывается от своего знака на конце строки («5 %», «120 ц», «12 500»), а при самом крупном
+  интерфейсе шапка экрана и кнопки количества помещаются целиком.
 - Ползунки толще, у ползунков настроек такие же «−» и «+»; включённый переключатель виден по золоту, а не только по
   положению.
 - Листы приказов, действий и переходов больше не просвечивают: портреты и надписи под ними не мешают читать. Кнопки и
@@ -225,6 +227,8 @@
 - Amounts are picked in a new way, the same everywhere: instead of a row of small buttons «−−− −− − + ++ +++» there are
   two large brass ones, − and +. A tap changes it by one (or by a pack), holding counts faster and faster and stops
   exactly at the limit. The amount itself stands large between them; tap it to type a number.
+- A number no longer parts from its sign at the end of a line ("5 %", "120 cwt."), and with the largest interface the
+  screen header and the amount buttons fit whole.
 - Sliders are thicker, and those of the settings have the same − and +; a switch that is on shows it by its gold, not
   only by its position.
 - The sheets of orders, actions and places no longer let the portraits and texts under them show through. Buttons and

@@ -1024,7 +1024,7 @@ std::vector<std::string> Holds(Session &session, const Observed &observed, const
     Rml::Element *tip = Drawn("tooltip");
     if (!tip || !tip->IsClassSet("open"))
         lines.push_back("holds " + selector + ": no tooltip after a one-second press");
-    else if (const std::string shown = DrawnText(tip); shown != BindShortWords(text))
+    else if (const std::string shown = DrawnText(tip); shown != BindWords(text))
         lines.push_back("holds " + selector + ": the tooltip shows \"" + shown + "\"");
     else if (const std::string unseen = Unseen(tip); !unseen.empty())
         lines.push_back("holds " + selector + ": the tooltip is " + unseen);

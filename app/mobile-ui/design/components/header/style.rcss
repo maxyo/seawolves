@@ -72,6 +72,13 @@ c-header > .subject > .pressed { background-color: @{color.brass/.14}; }
     c-header { gap: 6dp; }
     c-header > .subject > .who { padding: 0 4dp; }
 }
+/* the lit section says where one is: beside a subject on a very narrow row the title would be a lone «…» */
+@media (max-width: @{spec.titleAbove}dp) {
+    c-header.untitled > .titles { display: none; }
+    c-header.untitled > .subject.pair { min-width: @{spec.subjectPairNarrow}dp; }
+    c-header.untitled > .sections > .section { width: @{spec.subjectArrowNarrow}dp; }
+    c-header.untitled > .stat.big { font-size: @{spec.font.stat}dp; }
+}
 c-header > .subject > .arrow.off.pressed { background-color: transparent; }
 
 /* stats: at most two */

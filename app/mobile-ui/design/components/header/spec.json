@@ -18,7 +18,8 @@
   },
   "classes": {
     "has-back": "!close && back",
-    "sectioned": "sections != ''"
+    "sectioned": "sections != ''",
+    "untitled": "sections != '' && subject"
   },
   "behaviors": ["press"],
   "constants": {
@@ -30,10 +31,12 @@
     "subjectArrowNarrow": @{size.touchMin},
     "subjectWidth": 320,
     "subjectPair": 184,
+    "subjectPairNarrow": 160,
     "subjectGrow": 1000,
     "whoTwoLines": 31,
     "titleTwoLines": 46,
     "narrowBelow": 820,
+    "titleAbove": 700,
     "font": {"script": @{type.script}, "scriptLong": @{type.scriptLong}, "scriptMin": 20, "plain": @{type.title}, "tab": @{type.body}, "subtitle": @{type.body}, "label": @{type.caption}, "stat": @{type.body}, "statBig": @{type.name}},
     "sections": [
       {"key": "hero", "icon": "hero", "labelKey": "header.hero"},

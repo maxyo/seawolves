@@ -228,10 +228,26 @@ static void Expressions(const Json &scope)
 static void ShortWords()
 {
     const std::string bound = "Я\xC2\xA0в\xC2\xA0порту и\xC2\xA0с\xC2\xA0ним «к\xC2\xA0нам» (а\xC2\xA0он) вы";
-    Expect(storm::ui::BindShortWords("Я в порту и с ним «к нам» (а он) вы") == bound,
+    Expect(storm::ui::BindWords("Я в порту и с ним «к нам» (а он) вы") == bound,
            "short words: a one-letter Russian word holds on to the next word");
-    Expect(storm::ui::BindShortWords("слово в") == "слово в" && storm::ui::BindShortWords("ив яд") == "ив яд",
+    Expect(storm::ui::BindWords("слово в") == "слово в" && storm::ui::BindWords("ив яд") == "ив яд",
            "short words: a word at the end or inside a longer word stays");
+}
+
+static void NumbersWithUnits()
+{
+    // A number and what it is read with stay on one line: the percent sign, a unit, the thousands of an amount.
+    for (const auto &[text, bound] : std::vector<std::pair<std::string, std::string>>{
+             {"скидка 5 %, торг", "скидка 5\xC2\xA0%, торг"},
+             {"груз 120 ц, 8 шт. пороха", "груз 120\xC2\xA0ц, 8\xC2\xA0шт. пороха"},
+             {"zu 40 Ztr. je", "zu 40\xC2\xA0Ztr. je"},
+             {"цена 12 500 песо", "цена 12\xC2\xA0"
+                                  "500 песо"},
+             {"до 1665 года", "до 1665 года"},
+             {"палуба 3 из 4", "палуба 3 из 4"},
+             {"от 5 и до 6", "от 5 и\xC2\xA0до 6"},
+             {"18 фунтов", "18 фунтов"}})
+        Expect(storm::ui::BindWords(text) == bound, "numbers with units: " + text);
 }
 
 static void LazyCalls(const Json &scope)
@@ -340,6 +356,7 @@ int main(int argc, char **argv)
     const Json scope = Scope();
     Expressions(scope);
     ShortWords();
+    NumbersWithUnits();
     LazyCalls(scope);
     Helpers(scope);
     Specs(scope);

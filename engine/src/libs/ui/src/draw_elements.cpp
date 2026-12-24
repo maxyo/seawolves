@@ -696,7 +696,8 @@ std::vector<Rml::ObserverPtr<Rml::Element>> laid_out_fits;
 // the width or the font. A stepped-down size is the element's own inline font-size (so the
 // line boxes shrink with it); the style sheet's size, noted while no step-down applies, stays
 // the base of the next fit, and a new text starts from the style sheet again. natural="n"
-// sizes the element by its text on n lines at the base size (see Natural).
+// sizes the element by its text on n lines at the base size (see Natural). whole="1": a text that says nothing once
+// cut («из 200» as «и…») is shown whole or not at all.
 class ClampElement final : public ShadowedElement, public FitsText
 {
   public:
@@ -741,7 +742,7 @@ class ClampElement final : public ShadowedElement, public FitsText
             if (width_ > 0.0f)
                 refit_ = true;
             else
-                Show(BindShortWords(GetAttribute<Rml::String>("text", "")), 0);
+                Show(BindWords(GetAttribute<Rml::String>("text", "")), 0);
         }
     }
 
@@ -761,7 +762,7 @@ class ClampElement final : public ShadowedElement, public FitsText
             return;
         refit_ = false;
         int size = 0;
-        const std::string whole = BindShortWords(GetAttribute<Rml::String>("text", ""));
+        const std::string whole = BindWords(GetAttribute<Rml::String>("text", ""));
         if (const int lines = GetAttribute<int>("natural", 0); lines > 0)
             Natural(whole, lines);
         const std::string text = Fit(whole, width_, size);
@@ -976,6 +977,8 @@ class ClampElement final : public ShadowedElement, public FitsText
         // (or at a word too wide for its own line).
         size = least < base ? least : 0;
         cut_ = true;
+        if (GetAttribute<int>("whole", 0) != 0)
+            return {};
         breaks_.clear();
         std::string done, line;
         int line_count = 1;
@@ -1080,7 +1083,7 @@ class PagesElement final : public ShadowedElement, public FitsText
         Rml::Element::OnAttributeChange(changed);
         if (changed.count("text"))
         {
-            const std::string text = BindShortWords(GetAttribute<Rml::String>("text", ""));
+            const std::string text = BindWords(GetAttribute<Rml::String>("text", ""));
             if (text != text_)
             {
                 text_ = text;

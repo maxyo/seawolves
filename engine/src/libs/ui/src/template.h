@@ -124,7 +124,7 @@ struct TemplateText
     std::vector<std::string> literals; // holes.size() + 1 pieces
     std::vector<Expression> holes;
     Reads reads;
-    // `shown`: text content, whose values bind short words (BindShortWords); attribute values do not.
+    // `shown`: text content, whose values bind short words (BindWords); attribute values do not.
     std::string Evaluate(const Scope &scope, bool shown) const;
 };
 
@@ -202,9 +202,9 @@ unsigned TemplateStringsRevision();
 Json EvaluateExpression(std::string_view expression, const Json &scope);
 bool Truthy(const Json &value);
 std::string ToText(const Json &value);
-// Text as it is shown: a one-letter Russian word (в, к, с, у, о, и, а, я) is bound to the next
-// word by a no-break space, so a line never ends on it. Applied to the text the templates
-// show (not to attribute values) and to the text of ui-clamp, ui-pages and the tooltip.
-std::string BindShortWords(std::string_view text);
+// Text as it is shown: a no-break space binds a one-letter Russian word (в, к, с, у, о, и, а, я) to the next word, and
+// a number to what it is read with (5 %, 120 ц, 8 шт., 12 500), so a line never ends between them. Applied to the text
+// the templates show (not to attribute values) and to the text of ui-clamp, ui-pages and the tooltip.
+std::string BindWords(std::string_view text);
 
 } // namespace storm::ui
