@@ -21,7 +21,7 @@
   {"family":"seawolves carved","min":22.095,"size":24.0,"weight":400},
   {"family":"seawolves carved","min":24.0,"size":24.0,"weight":400},
   {"effect":"shadow(0dp 1dp rgba(0,0,0,204))","family":"seawolves carved","size":24.0,"weight":400},
-  {"effect":"shadow(0dp 2dp #000000)","family":"seawolves carved","size":30.0,"weight":400},
+  {"effect":"shadow(0dp 2dp #000000)","family":"seawolves carved","size":32.0,"weight":400},
   {"family":"seawolves text","size":11.0,"weight":400},
   {"family":"seawolves text","size":13.0,"weight":400},
   {"family":"seawolves text","min":13.0,"size":13.0,"weight":400},
