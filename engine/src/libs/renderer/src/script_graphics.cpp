@@ -165,21 +165,21 @@ uint32_t GetZero(VS_STACK *stack)
 
 uint32_t SetSeaReflections(VS_STACK *stack)
 {
-    if (IntArg(stack) == 0)
-        NotAvailable("Graphics_SetSeaReflections", "the sea always reflects");
+    const bool on = IntArg(stack) != 0;
+    if (!on)
+        NotAvailable("Graphics_SetSeaReflections", "off leaves the sky's reflection; the shore, ships and clouds go");
+    SetOption("sea_reflections",
+              ScriptSeaReflectionsOf(on, KeptGraphicsOption(*FindGraphicsOption("sea_reflections"))));
     return IFUNCRESULT_OK;
 }
 
-uint32_t GetOne(VS_STACK *stack)
+uint32_t GetSeaReflections(VS_STACK *stack)
 {
-    return Return(stack, int32_t{1});
+    return Return(stack, int32_t{Running("sea_reflections") != 0});
 }
 
-// The game's quality 1 of its FFT ocean (textures x1, geometry x2, refraction), which our sea stands for. Its sea
-// detail (grid, distance) is the scripts' own Sea attributes.
-constexpr float kSeaTextures = 1.0f;
-constexpr int32_t kSeaGeometry = 2;
-
+// The quality that runs, with the numbers the options screen sets it by. The game's sea detail (grid, distance) is the
+// scripts' own Sea attributes.
 uint32_t GetSeaDetail(VS_STACK *stack)
 {
     auto *reference = (VDATA *)static_cast<VDATA *>(stack->Pop())->GetReference();
@@ -189,23 +189,28 @@ uint32_t GetSeaDetail(VS_STACK *stack)
         spdlog::error("Graphics_GetSeaDetail: the argument is not a reference to an object");
         return IFUNCRESULT_FAILED;
     }
-    target->SetAttributeUseDword("SeaQuality", 1);
-    target->SetAttributeUseFloat("SeaTextureMultiplier", kSeaTextures);
-    target->SetAttributeUseDword("SeaGeometryMultiplier", kSeaGeometry);
-    target->SetAttributeUseDword("SeaRefraction", 1);
+    const int quality = ScriptSeaQualityShown(Running("sea_detail"));
+    const ScriptSeaQuality &numbers = kScriptSeaQualities[quality];
+    target->SetAttributeUseDword("SeaQuality", quality);
+    target->SetAttributeUseFloat("SeaTextureMultiplier", numbers.textures);
+    target->SetAttributeUseDword("SeaGeometryMultiplier", numbers.geometry);
+    target->SetAttributeUseDword("SeaRefraction", numbers.refraction);
     return IFUNCRESULT_OK;
 }
 
-// Another quality is refused (0): the options screen then shows the one GetSeaDetail answers.
+// Numbers of none of the game's qualities are refused (0): the options screen then shows the one GetSeaDetail answers.
 uint32_t SetSeaDetail(VS_STACK *stack)
 {
     const bool refraction = IntArg(stack) != 0;
     const int32_t geometry = IntArg(stack);
     const float textures = FloatArg(stack);
-    const bool ours = refraction && geometry == kSeaGeometry && textures == kSeaTextures;
-    if (!ours)
-        NotAvailable("Graphics_SetSeaDetail", "one sea quality only (textures x1, geometry x2, refraction)");
-    return Return(stack, int32_t{ours});
+    const std::optional<int> quality = ScriptSeaQualityOf(textures, geometry, refraction);
+    if (quality)
+        SetOption("sea_detail", kScriptSeaQualities[*quality].sea_detail);
+    else
+        spdlog::error("Graphics_SetSeaDetail: textures x{}, geometry x{}, refraction {} are no sea quality of the game",
+                      textures, geometry, refraction);
+    return Return(stack, int32_t{quality.has_value()});
 }
 
 // The game's TAA and DLAA, asked by Graphics_SetTAA and Graphics_SetDLSS (ScriptAntiAliasingOf draws them).
@@ -572,7 +577,7 @@ constexpr Native kNatives[] = {
     {"Graphics_SetAOMode", 1, nullptr, SetAOMode},
     {"Graphics_GetAOMode", 0, "int", GetZero},
     {"Graphics_SetSeaReflections", 1, nullptr, SetSeaReflections},
-    {"Graphics_GetSeaReflections", 0, "int", GetOne},
+    {"Graphics_GetSeaReflections", 0, "int", GetSeaReflections},
     {"Graphics_GetSeaDetail", 1, nullptr, GetSeaDetail},
     {"Graphics_SetSeaDetail", 3, "int", SetSeaDetail},
     {"Graphics_SetTAA", 1, nullptr, SetTAA},

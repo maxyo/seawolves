@@ -185,7 +185,7 @@ prints the current one.
 | `colour_temperature` | 0..200: 100 the grade's warmth, 0 the coolest, 200 the warmest | 100 | at once |
 | `colour_saturation` | 0..200 % of the grade's saturation | 100 | at once |
 | `sharpen` | 0 off, 1 FSR 1 sharpening after the upscale (render scale below 100) | 1 | at once |
-| `sea_detail` | 0 the sea without the sun's glint, 1 the sun's glint, 2 also soft shores | 2 | at once |
+| `sea_detail` | 0 coarse waves without the sun's glint, 1 with the glint, 2 also soft shores and full waves, 3 also the finest waves (costs the CPU more) | 2 | at once |
 | `sea_wakes` | 0 off, 1 foam astern and at the bow | 1 | at once |
 | `sea_reflections` | 0 low: the reflection cube alone, 1 medium: and a mirror of the sky, shore and sails at a quarter of the scene's size, 2 high: the same at half its size, 3 full: the whole scene near the water mirrored at half its size | 2 | at once |
 | `far_lod` | 0 every model whole, 1..4 pixels a far model's simplified level may differ by | 1 | at once |

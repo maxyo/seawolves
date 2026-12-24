@@ -72,6 +72,31 @@ TEST_CASE("script_graphics.shadows")
     REQUIRE(occlusion(2) > occlusion(1));
 }
 
+TEST_CASE("script_graphics.sea")
+{
+    // The numbers the game's options screen sends for its qualities 0, 1, 2.
+    const auto detail = [](float textures, int geometry, bool refraction) {
+        const auto quality = ScriptSeaQualityOf(textures, geometry, refraction);
+        REQUIRE(quality);
+        const int value = kScriptSeaQualities[*quality].sea_detail;
+        REQUIRE(GraphicsOptionAllows(*FindGraphicsOption("sea_detail"), value));
+        REQUIRE(ScriptSeaQualityShown(value) == *quality);
+        return value;
+    };
+    REQUIRE(detail(1.0f, 2, true) == FindGraphicsOption("sea_detail")->desktop); // the game's default
+    REQUIRE(Effects("sea_detail", detail(0.5f, 1, false)) != Effects("sea_detail", detail(1.0f, 2, true)));
+    REQUIRE(Effects("sea_detail", detail(1.0f, 4, true)) != Effects("sea_detail", detail(1.0f, 2, true)));
+    const auto waves = [&](int value) { return Effects("sea_detail", value).at("fx_sea_cascade_size"); };
+    REQUIRE(waves(detail(1.0f, 4, true)) > waves(detail(0.5f, 1, false)));
+    REQUIRE(!ScriptSeaQualityOf(2.0f, 2, true));
+    // The desktop's default leaves the size of the wave field to the preset.
+    REQUIRE(!Effects("sea_detail", FindGraphicsOption("sea_detail")->desktop).contains("fx_sea_cascade_size"));
+    // Reflections: off is the least, on keeps the player's level.
+    REQUIRE(ScriptSeaReflectionsOf(false, 3) == 0);
+    REQUIRE(ScriptSeaReflectionsOf(true, 3) == 3);
+    REQUIRE(ScriptSeaReflectionsOf(true, 0) == FindGraphicsOption("sea_reflections")->desktop);
+}
+
 TEST_CASE("script_graphics.anti_aliasing")
 {
     const auto aa = [](int fxaa, int ssaa, bool temporal = false) {

@@ -146,11 +146,14 @@ constexpr GraphicsOption kOptions[] = {
     {"sharpen", OptionKind::Toggle, 0, 1, kToggle, 1, OptionTakes::Live, false,
      "0 off, 1 FSR 1 sharpening after the upscale (render scale below 100)",
      [](int v, uint32_t, Out &out) { One(out, "fx_sharpen", v); }},
-    {"sea_detail", OptionKind::Choice, 0, 2, kThree, 2, OptionTakes::Live, false,
-     "0 the sea without the sun's glint, 1 the sun's glint, 2 also soft shores",
+    {"sea_detail", OptionKind::Choice, 0, 3, kFour, 2, OptionTakes::Live, false,
+     "0 coarse waves without the sun's glint, 1 with the glint, 2 also soft shores and full waves, 3 also the finest "
+     "waves (costs the CPU more)",
      [](int v, uint32_t, Out &out) {
          One(out, "fx_sea_specular", v >= 1);
          One(out, "fx_sea_soft_edges", v >= 2);
+         if (v != 2) // the preset's own waves
+             One(out, "fx_sea_cascade_size", v > 2 ? 256 : 64);
      }},
     {"sea_wakes", OptionKind::Toggle, 0, 1, kToggle, 1, OptionTakes::Live, false, "0 off, 1 foam astern and at the bow",
      [](int v, uint32_t, Out &out) { One(out, "fx_sea_wakes", v); }},

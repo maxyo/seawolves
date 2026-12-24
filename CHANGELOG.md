@@ -81,6 +81,8 @@
   сильного. В положении по умолчанию картинка прежняя; если ползунок был сдвинут раньше, теперь это станет видно.
 - Caribbean Legend: «Динамические тени» слушаются каждой ступени: тени дают 4, 8 или 16 ближайших ламп. У SSAO
   «Высок.» теперь сильнее, чем «Средн.». По умолчанию картинка прежняя.
+- Caribbean Legend: «Детализация моря» и «Отражения» действуют: на низкой волны проще, а кромка воды у берегов
+  резкая, на высокой видны самые мелкие волны; без отражений в воде остаётся только небо. По умолчанию картинка прежняя.
 
 **English**
 
@@ -160,6 +162,9 @@
   default the picture is as before; a slider moved earlier now shows its effect.
 - Caribbean Legend: every step of the dynamic shadows option counts: the 4, 8 or 16 nearest lamps cast shadows. High
   SSAO is now stronger than medium. The default picture is as before.
+- Caribbean Legend: the sea detail and reflections options work: low detail draws simpler waves and a hard edge of the
+  water at the shores, high detail the finest waves; without reflections only the sky is left in the water. The default
+  picture is as before.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

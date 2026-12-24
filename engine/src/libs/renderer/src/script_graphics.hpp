@@ -75,6 +75,42 @@ inline int ScriptLampShadowsStep(int lamps)
         std::min<std::ptrdiff_t>(step - std::begin(kScriptLampShadows), std::size(kScriptLampShadows) - 1));
 }
 
+// The game's three qualities of its FFT ocean: the numbers its options screen sets each by, and the sea_detail option
+// it is drawn as. The middle one, its default, is the desktop's.
+struct ScriptSeaQuality
+{
+    float textures;
+    int geometry;
+    bool refraction;
+    int sea_detail;
+};
+inline constexpr ScriptSeaQuality kScriptSeaQualities[] = {{0.5f, 1, false, 1}, {1.0f, 2, true, 2}, {1.0f, 4, true, 3}};
+
+// The quality with these numbers; none: not one of the game's.
+inline std::optional<int> ScriptSeaQualityOf(float textures, int geometry, bool refraction)
+{
+    for (int i = 0; i < static_cast<int>(std::size(kScriptSeaQualities)); ++i)
+        if (const auto &q = kScriptSeaQualities[i];
+            q.textures == textures && q.geometry == geometry && q.refraction == refraction)
+            return i;
+    return std::nullopt;
+}
+
+// The quality the running sea_detail is shown as.
+inline int ScriptSeaQualityShown(int sea_detail)
+{
+    return std::clamp(sea_detail - 1, 0, static_cast<int>(std::size(kScriptSeaQualities)) - 1);
+}
+
+// The game's sea reflections, on or off, as the sea_reflections option: off leaves the sky's reflection cube, which the
+// water's colour is made with; on keeps the level the player chose.
+inline int ScriptSeaReflectionsOf(bool on, int kept)
+{
+    if (!on)
+        return 0;
+    return kept > 0 ? kept : DesktopDefault("sea_reflections");
+}
+
 // The game's shadow levels 1..3 on our two sun shadow qualities; its occlusion: medium, its default, is the desktop's,
 // high the strong one. Anti-aliasing: ScriptAntiAliasingOf; anisotropy: the nearest level not below.
 inline std::vector<ScriptOptionValue> ScriptGraphicsOptions(const ScriptGraphics &g)

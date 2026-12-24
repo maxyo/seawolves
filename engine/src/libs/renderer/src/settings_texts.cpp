@@ -77,6 +77,9 @@ constexpr ValueText kSeaDetail[] = {
     {2,
      {"Блики и мягкие берега", "Glint and soft shores", "Glanz und weiche Ufer", "Reflets et rivages doux",
       "Destellos y orillas suaves", "Riflessi e rive morbide"}},
+    {3,
+     {"И мелкие волны", "And finer waves", "Und feinere Wellen", "Et vagues plus fines", "Y olas más finas",
+      "E onde più fini"}},
 };
 constexpr ValueText kReflections[] = {
     {0, kLow},
