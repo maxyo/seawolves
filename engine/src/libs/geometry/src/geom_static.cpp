@@ -812,10 +812,18 @@ void GEOM::LoadLayers(const storm::scene_data::ModelMaterial &entry, SURFACE &su
                       const std::function<ID(const std::string &, bool)> &texture, const char *fname)
 {
     namespace scene = storm::scene_data;
-    surface.layer_mask = texture(entry.mask_texture, true);
+    if (entry.mask_texture.empty())
+    {
+        spdlog::error("materials: a layered material of {} names no mask: drawn as its base", fname);
+        return;
+    }
+    surface.layer_mask = texture(entry.mask_texture, true); // a missing file is reported there
+    surface.layer_tiling[0] = entry.base_tiling;
+    surface.normal_strength = entry.normal_strength;
     if (surface.layer_mask < 0)
     {
-        spdlog::error("materials: a layered material of {} has no mask: drawn as its base", fname);
+        // Every weight is zero, as in Caribbean Legend: the base alone, still with its tiling and its normals' strength.
+        surface.layers = srv.CreateLayerSet({}, fname);
         return;
     }
     std::array<std::array<std::string, 3>, 3> names;
@@ -834,8 +842,6 @@ void GEOM::LoadLayers(const storm::scene_data::ModelMaterial &entry, SURFACE &su
             }
         surface.layer_tiling[layer + 1] = files.tiling;
     }
-    surface.layer_tiling[0] = entry.base_tiling;
-    surface.normal_strength = entry.normal_strength;
     surface.layers = srv.CreateLayerSet(names, fname);
 }
 

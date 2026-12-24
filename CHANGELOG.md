@@ -68,6 +68,8 @@
 - Caribbean Legend: с моря видны построенные на островах торговые дома.
 - Caribbean Legend: в сборке 2.0.3 с моря снова видны города островов — дома, церкви, склады и причалы, с любого
   расстояния, в волнах отражаются и они.
+- Caribbean Legend: с моря у гавани Тринидада галька, для которой игра не поставляет карту слоёв, — того же масштаба и
+  рельефа, что в самой игре.
 - Caribbean Legend: шляпу героя можно показать и скрыть, а картинка линзы меняется вместе с подзорной трубой.
 - Caribbean Legend: в новой сборке земля джунглей, гротов и берегов нарисована так, как её раскрасила игра: трава,
   глина, камни и песок плавно переходят друг в друга, а тропы лежат на земле с мягкими краями. Прежде вместо неё была
@@ -171,6 +173,8 @@
 - Caribbean Legend: trading houses built on the islands are seen from the sea.
 - Caribbean Legend: in build 2.0.3 the islands' towns are seen from the sea again: houses, churches, stores and piers,
   at any distance, and reflected in the waves.
+- Caribbean Legend: from the sea, the gravel at Trinidad's harbour, whose layer map the game does not ship, has the
+  scale and the relief it has in the game itself.
 - Caribbean Legend: the hero's hat can be shown and hidden, and the lens picture changes with the spyglass taken.
 - Caribbean Legend: in the new build the ground of jungles, grottoes and shores is drawn as the game paints it: grass,
   clay, stones and sand blend into each other, and paths lie on the ground with soft edges. A coloured checkerboard with

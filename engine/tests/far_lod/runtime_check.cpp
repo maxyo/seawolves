@@ -278,11 +278,12 @@ class Service final : public GEOM_SERVICE
         return lod_profile ? &*lod_profile : nullptr;
     }
     std::vector<std::string> maps; // every name CreateMaterialTexture was asked for
+    std::string missing_map;       // the one of them the game does not ship
     GEOS::ID material_texture = -1;
     GEOS::ID CreateMaterialTexture(const char *name, bool, const char *) override
     {
         maps.emplace_back(name);
-        return material_texture;
+        return name == missing_map ? -1 : material_texture;
     }
     bool MakeText(const storm::scene_data::TextLocator &, const std::string &, const char *, GEOS::ID &,
                   GEOS::ID &) override
@@ -305,9 +306,11 @@ class Service final : public GEOM_SERVICE
     {
         return std::nullopt;
     }
-    std::shared_ptr<storm::render::EffectsLayerSet> CreateLayerSet(const std::array<std::array<std::string, 3>, 3> &,
-                                                                   const char *) override
+    std::vector<std::array<std::array<std::string, 3>, 3>> layer_sets; // the files of each set asked for
+    std::shared_ptr<storm::render::EffectsLayerSet> CreateLayerSet(
+        const std::array<std::array<std::string, 3>, 3> &files, const char *) override
     {
+        layer_sets.push_back(files);
         return nullptr;
     }
     const storm::geometry::Painting *PaintingOf(const char *) override
@@ -319,8 +322,11 @@ class Service final : public GEOM_SERVICE
         return false;
     }
     std::vector<GEOS::ID> surface_colours; // the colour texture of each surface set in place of its material's
+    std::vector<float> surface_tilings;    // the base tiling of each surface set
     void SetSurface(const GEOS::SURFACE *surface) override
     {
+        if (surface)
+            surface_tilings.push_back(surface->layer_tiling[0]);
         if (surface && surface->albedo >= 0)
             surface_colours.push_back(surface->albedo);
     }
@@ -1301,6 +1307,31 @@ TEST_CASE("a placeholder left on a model")
     CHECK(colours("Other_lod1 crate.tga", -1).empty());
     CHECK(colours("Other_lod1 put_right.dds", 7).empty());
     CHECK(colours("", 7).empty());
+    std::filesystem::remove(file);
+}
+
+// A layered material whose mask the game does not ship has no weight for its layers: its base alone, tiled as named.
+TEST_CASE("a layered material without its mask")
+{
+    const auto file = std::filesystem::temp_directory_path() / "mask-fixture.gm";
+    writeChainModel(file);
+    const auto load = [&](const std::string &missing) {
+        fixture::Service srv;
+        srv.file = file;
+        srv.model_materials = true;
+        srv.material_texture = 7;
+        srv.missing_map = missing;
+        srv.material_file = R"({"models": {"Other_lod1": {"layer_material": 1,
+            "mask_texture": "Resource\\Textures\\ground_mask.dds", "base_tiling": 0.25,
+            "r_albedo_texture": "Resource\\Textures\\stones.dds"}}})";
+        const GEOM geom("resource\\models\\object\\crate.gm", nullptr, srv, LOAD_VISIBLE);
+        geom.Draw(nullptr, 0, nullptr);
+        REQUIRE(srv.layer_sets.size() == 1);
+        CHECK(std::ranges::count(srv.surface_tilings, 0.25f) == 1);
+        return srv.layer_sets[0][0][0];
+    };
+    CHECK(load("") == "stones.dds");
+    CHECK(load("ground_mask.dds").empty());
     std::filesystem::remove(file);
 }
 
