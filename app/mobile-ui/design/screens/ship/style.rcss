@@ -9,9 +9,9 @@ s-ship .sh-cols { flex: 1 1 0; min-height: 0; display: flex; flex-direction: row
 s-ship .sh-grow { flex: 1 1 0; min-height: 0; }
 /* a number: now bold, what it is of beside it */
 s-ship .sh-now { font-weight: bold; }
-/* a pair of buttons shares its row; long words get the padding's room */
+/* a pair of buttons shares its row, the longer word taking the more of it */
 s-ship .sh-pair { flex: 0 0 auto; display: flex; flex-direction: row; gap: @{space.sm}dp; }
-s-ship .sh-pair c-button { flex: 1 1 0; min-width: 0; padding: 0 2dp; }
+s-ship .sh-pair c-button { flex: 1 1 auto; min-width: 0; padding: 0 2dp; }
 
 /* on a tablet the two pages keep a page's height */
 s-ship .sh-cols { max-height: 460dp; }
