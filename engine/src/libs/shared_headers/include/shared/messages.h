@@ -23,6 +23,7 @@
 #define MSG_MODEL_LOAD_GEO_DEFERRED 20513
 
 #define MSG_MODEL_SUBSTITUTE_GEOMETRY_NODE 20600 // "ss", geometry, new model name
+#define MSG_MODEL_GET_LOCATORS 20602 // "la": the names of the model's locators, as group.name
 #define MSG_MODEL_PLAY_ACTION 20601 // "lls", player, action name
 
 // blade messages

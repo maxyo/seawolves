@@ -36,6 +36,7 @@
 - Caribbean Legend: в новой сборке музыка начинается с того места, которое задала игра.
 - Caribbean Legend: под водой у портрета героя виден запас воздуха.
 - Caribbean Legend: с моря видны построенные на островах торговые дома.
+- Caribbean Legend: шляпу героя можно показать и скрыть, а картинка линзы меняется вместе с подзорной трубой.
 
 **English**
 
@@ -70,6 +71,7 @@
 - Caribbean Legend: in the new build music starts from the place in the track the game chooses.
 - Caribbean Legend: under water the hero's portrait shows how much air is left.
 - Caribbean Legend: trading houses built on the islands are seen from the sea.
+- Caribbean Legend: the hero's hat can be shown and hidden, and the lens picture changes with the spyglass taken.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

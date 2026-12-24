@@ -386,6 +386,22 @@ uint64_t MODELR::ProcessMessage(MESSAGE &message)
         break;
     }
 
+    case MSG_MODEL_GET_LOCATORS: {
+        ATTRIBUTES *names = message.AttributePointer();
+        if (!names || !root || !root->geo)
+            return 0;
+        GEOS::INFO info;
+        root->geo->GetInfo(info);
+        for (int32_t i = 0; i < info.nlabels; i++)
+        {
+            GEOS::LABEL label;
+            root->geo->GetLabel(i, label);
+            if (label.group_name && *label.group_name && label.name && *label.name)
+                names->CreateSubAClass(names, (std::string(label.group_name) + '.' + label.name).c_str());
+        }
+        break;
+    }
+
     case MSG_MODEL_PLAY_ACTION: {
         if (!ani)
         {

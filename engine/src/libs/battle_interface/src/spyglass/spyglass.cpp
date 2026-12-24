@@ -297,6 +297,9 @@ uint64_t ISPYGLASS::ProcessMessage(MESSAGE &message)
 #endif
     }
     break;
+    case MSG_ISG_SET_LENSTEX: // "s": another spyglass was taken
+        m_Lens.ChangeIcon(m_pImgRender, message.String().c_str(), m_Lens.rUV);
+        break;
     case MSG_ISG_SET_CHARICON: // "sffff"
     {
         FRECT frUV;

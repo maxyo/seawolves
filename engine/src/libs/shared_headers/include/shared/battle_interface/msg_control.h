@@ -80,6 +80,7 @@
 #define MSG_ISG_UPDATE 46202       // "sslllfll" (ship name, ship type, hull, sail, crew, speed, cannons, charge)
 #define MSG_ISG_SET_SHIPICON 46203 // "sffff" ( texture name, uv_rect{left,top,right,bottom} )
 #define MSG_ISG_SET_CHARICON 46204 // "sffff" ( texture name, uv_rect{left,top,right,bottom} )
+#define MSG_ISG_SET_LENSTEX 46205  // "s" (texture name)
 
 // spyglass interface commands
 #define MSG_SP_CHANGESHIP 46301 // "l" (new character - ship owner)
