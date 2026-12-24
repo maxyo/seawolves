@@ -24,10 +24,15 @@ class EffectsLayerSet;
 struct EffectsSway;
 struct EffectsHalo;
 struct EffectsTerrainBlending;
+struct EffectsPaintedGround;
 }
 namespace storm::scene_data
 {
 struct MeshLodProfile;
+}
+namespace storm::geometry
+{
+struct Painting;
 }
 
 class GEOS
@@ -176,6 +181,7 @@ class GEOS
         std::array<float, 4> layer_tiling{1.0f, 1.0f, 1.0f, 1.0f};
         float normal_strength = 1.0f;
         ID puddle_mask = -1, puddle_normal = -1; // a puddle (both set) or none
+        std::shared_ptr<const storm::render::EffectsPaintedGround> painted; // a painted ground (null: none)
         std::shared_ptr<const storm::render::EffectsHalo> halo; // a lamp's glow (null: none)
     };
 
@@ -426,6 +432,11 @@ class GEOM_SERVICE
     // its layer drawn from the base. Null without a renderer.
     virtual std::shared_ptr<storm::render::EffectsLayerSet> CreateLayerSet(
         const std::array<std::array<std::string, 3>, 3> &names, const char *requester) = 0;
+    // The painting of the folder of the model `model` (null: none), until another folder's is asked for.
+    virtual const storm::geometry::Painting *PaintingOf(const char *model) = 0;
+    // Finds the files of the ground's colour and normal layers, named as a material file names its textures, and makes
+    // its maps; false when the game lacks one (named in the log).
+    virtual bool CreatePaintedMaps(storm::render::EffectsPaintedGround &ground, const char *requester) = 0;
     // The draws that follow take this material (null: none).
     virtual void SetSurface(const GEOS::SURFACE *surface) = 0;
     // The draws that follow bend in the wind so (null: they stand still).
@@ -435,6 +446,7 @@ class GEOM_SERVICE
     virtual void SetLodFade(float progress, bool incoming) = 0;
 
     virtual GEOS::ID CreateVertexBuffer(int32_t type, int32_t size) = 0;
+    virtual GEOS::ID CreatePaintedVertexBuffer(int32_t size) = 0; // of storm::render::PaintedVertex
     virtual void *LockVertexBuffer(GEOS::ID vb) = 0;
     // Read-only access to a static buffer's contents (no upload follows); Unlock*Buffer ends it.
     virtual const void *ReadVertexBuffer(GEOS::ID vb) = 0;

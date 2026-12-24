@@ -277,6 +277,14 @@ class Service final : public GEOM_SERVICE
     {
         return nullptr;
     }
+    const storm::geometry::Painting *PaintingOf(const char *) override
+    {
+        return nullptr;
+    }
+    bool CreatePaintedMaps(storm::render::EffectsPaintedGround &, const char *) override
+    {
+        return false;
+    }
     void SetSurface(const GEOS::SURFACE *) override
     {
     }
@@ -290,6 +298,10 @@ class Service final : public GEOM_SERVICE
     {
         vertices.emplace_back(size_t(size));
         return int32_t(vertices.size() - 1);
+    }
+    GEOS::ID CreatePaintedVertexBuffer(int32_t size) override
+    {
+        return CreateVertexBuffer(0, size);
     }
     void *LockVertexBuffer(GEOS::ID id) override
     {

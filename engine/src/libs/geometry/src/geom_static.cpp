@@ -221,6 +221,8 @@ GEOM::GEOM(const char *fname, const char *lightname, GEOM_SERVICE &_srv, int32_t
         mesh_lods_ = storm::geometry::FindMeshLods(object_names);
     }
 
+    StartPainting(fname);
+
     // read triangles; the device buffers are made once the open edges are closed
     std::vector<uint16_t> triangles(3 * size_t(rhead.ntriangles));
     srv.ReadFile(file, triangles.data(), triangles.size() * sizeof(uint16_t));
@@ -293,6 +295,7 @@ GEOM::GEOM(const char *fname, const char *lightname, GEOM_SERVICE &_srv, int32_t
             ReadAnimatedVertices<RDF_AVERTEX4>(srv, file, vbuff[v].nverts, vertices[v].data());
         else
             ReadAnimatedVertices<RDF_AVERTEX0>(srv, file, vbuff[v].nverts, vertices[v].data());
+        PaintObjects(fname, v, triangles, vertices[v]);
         // A vertex's colour: animated vertices keep it further on.
         const size_t colour_at = vbuff[v].type & 4 ? offsetof(GEOS::AVERTEX0, color) : offsetof(RDF_VERTEX0, color);
         const auto colour_of = [&](int32_t vr) { return vertices[v].data() + size_t(vbuff[v].stride) * vr + colour_at; };
@@ -324,6 +327,7 @@ GEOM::GEOM(const char *fname, const char *lightname, GEOM_SERVICE &_srv, int32_t
                     std::memcpy(colour_of(vr), &colour, sizeof(colour));
                 }
             }
+        WhitenPainted(v, vertices[v]);
         for (int32_t o = 0; o < rhead.nobjects; o++)
             if (object[o].vertex_buff == v)
                 for (int32_t vr = object[o].start_vertex;
@@ -499,6 +503,13 @@ GEOM::GEOM(const char *fname, const char *lightname, GEOM_SERVICE &_srv, int32_t
     }
     srv.free(rmat);
     LoadSurfaces(fname);
+    for (size_t o = 0; o < painted_.size(); ++o)
+    {
+        painted_[o].surface = nullptr; // the painting's
+        if (!painted_[o].parts.empty())
+            surface_[o].painted = painted_[o].ground;
+    }
+    painting_ = nullptr;
     if (!srv.ModelMaterials())
         GuessSway(heights, plants);
     if (HasMeshLods())
@@ -825,6 +836,7 @@ GEOM::~GEOM()
     for (int32_t v = 0; v < rhead.nvrtbuffs; v++)
         srv.ReleaseVertexBuffer(vbuff[v].dev_buff);
     srv.free(vbuff);
+    ReleasePainted();
 
     srv.ReleaseIndexBuffer(idx_buff);
 
@@ -943,6 +955,11 @@ void GEOM::Draw(const PLANE *pl, int32_t np, MATERIAL_FUNC mtf) const
             srv.SetSway(sway_[size_t(o)] ? &*sway_[size_t(o)] : nullptr);
         if (mtf != nullptr)
             mtf(material[object[o].material]);
+        if (!painted_.empty() && !painted_[size_t(o)].parts.empty())
+        {
+            DrawPainted(painted_[size_t(o)]);
+            continue;
+        }
         if (lods && far_lod_->Draw(o, object[o], vb->stride))
         {
             srv.SetIndexBuffer(idx_buff);

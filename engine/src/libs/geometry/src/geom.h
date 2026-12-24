@@ -18,6 +18,7 @@ Import library class
 #include <storm/render/sway.hpp>
 #include <storm/scene_data/scene_data.hpp>
 
+#include <array>
 #include <functional>
 #include <map>
 #include <memory>
@@ -110,6 +111,28 @@ class GEOM : public GEOS
     void MakeDeviceBuffers(const char *fname, const std::vector<uint16_t> &triangles,
                            const std::vector<std::vector<uint8_t>> &vertices);
     void ChooseMeshLods() const;
+    // The objects the place's painting covers (geom_painted.cpp; empty: none), and the painting while they are made.
+    struct PaintedPart
+    {
+        ID vertex_buffer = -1, index_buffer = -1;
+        int32_t vertices = 0, triangles = 0;
+    };
+    struct PaintedObject
+    {
+        const storm::scene_data::PaintSurface *surface = nullptr;
+        std::shared_ptr<const storm::render::EffectsPaintedGround> ground;
+        std::vector<PaintedPart> parts; // empty: drawn as the model has it
+    };
+    std::vector<PaintedObject> painted_;
+    const storm::geometry::Painting *painting_ = nullptr;
+    std::array<uint8_t, storm::scene_data::kPaintSlots> paint_layers_{};
+    std::vector<uint8_t> road_materials_;
+    void StartPainting(const char *fname);
+    void PaintObjects(const char *fname, int32_t v, const std::vector<uint16_t> &triangles,
+                      const std::vector<uint8_t> &vertices);
+    void WhitenPainted(int32_t v, std::vector<uint8_t> &vertices) const;
+    void DrawPainted(const PaintedObject &painted) const;
+    void ReleasePainted();
     void GuessSway(const std::vector<glm::vec2> &heights, const std::vector<bool> &plants);
     void LoadSurfaces(const char *fname);
     void LoadLayers(const storm::scene_data::ModelMaterial &entry, SURFACE &surface,

@@ -530,6 +530,76 @@ std::shared_ptr<storm::render::EffectsLayerSet> GEOM_SERVICE_R::CreateLayerSet(
     return storm::render::MakeEffectsLayerSet(files, uint32_t(std::max(RenderService->TextureLevelsSkipped(), 0)));
 }
 
+const storm::geometry::Painting *GEOM_SERVICE_R::PaintingOf(const char *model)
+{
+    namespace scene = storm::scene_data;
+    const std::string_view path(model);
+    const size_t end = path.find_last_of("\\/");
+    const std::string folder(path.substr(0, end == std::string_view::npos ? 0 : end + 1));
+    if (folder == painting_folder_)
+        return painting_ ? &*painting_ : nullptr;
+    painting_folder_ = folder;
+    painting_.reset();
+    const auto read = [&](const char *name) {
+        std::ifstream stream(std::filesystem::u8path(fio->ConvertPathResource((folder + name).c_str())),
+                             std::ios::binary);
+        return stream.is_open() ? std::string(std::istreambuf_iterator<char>(stream), {}) : std::string();
+    };
+    const auto tell = [&](const char *name, const scene::Report &report) {
+        for (const std::string &error : report.errors)
+            spdlog::error("painted ground: {}{}: {}", folder, name, error);
+        for (const std::string &key : report.unknown_keys)
+            spdlog::warn("painted ground: {}{}: {} is not read", folder, name, key);
+    };
+    constexpr const char *kPaint = "terrain-paint.json", *kRoads = "spline-roads.json";
+    const std::string paint = read(kPaint);
+    if (paint.empty())
+        return nullptr; // the game draws roads into painted ground only
+    scene::Report report;
+    std::optional<scene::TerrainPaint> parsed = scene::ParseTerrainPaint(paint, report);
+    tell(kPaint, report);
+    if (!parsed)
+        return nullptr;
+    painting_.emplace().paint = std::move(*parsed);
+    if (const std::string roads = read(kRoads); !roads.empty())
+    {
+        scene::Report road_report;
+        painting_->roads = scene::ParseSplineRoads(roads, road_report);
+        tell(kRoads, road_report);
+    }
+    return &*painting_;
+}
+
+bool GEOM_SERVICE_R::CreatePaintedMaps(storm::render::EffectsPaintedGround &ground, const char *requester)
+{
+    if (!RenderService)
+        return false;
+    bool found = true;
+    const auto resolve = [&](std::string &path) {
+        if (path.empty())
+            return;
+        const std::optional<std::string> name = storm::scene_data::MaterialTextureName(path);
+        std::optional<std::string> file = name ? RenderService->TextureFilePath(name->c_str()) : std::nullopt;
+        if (file)
+            path = std::move(*file);
+        else
+        {
+            spdlog::error("painted ground: {} of {} is missing: drawn with its model's own material", path, requester);
+            found = false;
+        }
+    };
+    for (auto *files : {&ground.colour, &ground.normal})
+        for (storm::render::EffectsLayerFile &layer : *files)
+        {
+            resolve(layer.file);
+            resolve(layer.alpha);
+        }
+    if (found)
+        ground.maps = storm::render::MakeEffectsPaintedMaps(
+            ground, uint32_t(std::max(RenderService->TextureLevelsSkipped(), 0)));
+    return found;
+}
+
 void GEOM_SERVICE_R::SetSurface(const GEOS::SURFACE *surface)
 {
     // A two-sided surface draws without culling, a reversed one with the other faces culled; the cull mode before it
@@ -585,6 +655,7 @@ void GEOM_SERVICE_R::SetSurface(const GEOS::SURFACE *surface)
                 .layer_mask = texture(surface->layer_mask),
                 .layer_tiling = surface->layer_tiling,
                 .normal_strength = surface->normal_strength,
+                .painted = surface->painted.get(),
                 .puddle_mask = texture(surface->puddle_mask),
                 .puddle_normal = texture(surface->puddle_normal),
                 .halo = surface->halo.get()};
@@ -635,6 +706,15 @@ GEOS::ID GEOM_SERVICE_R::CreateVertexBuffer(int32_t type, int32_t size)
 
     vrtSize += size;
     return RenderService->CreateVertexBuffer(FVF, size, D3DUSAGE_WRITEONLY);
+}
+
+GEOS::ID GEOM_SERVICE_R::CreatePaintedVertexBuffer(int32_t size)
+{
+    // A layout of the fixed vertex pipeline: the weights and the slots' numbers in its two colours, four coordinates.
+    return RenderService ? RenderService->CreateVertexBuffer(D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_DIFFUSE |
+                                                                 D3DFVF_SPECULAR | D3DFVF_TEX4 | D3DFVF_TEXTUREFORMAT2,
+                                                             size, D3DUSAGE_WRITEONLY)
+                         : INVALID_BUFFER_ID;
 }
 
 void *GEOM_SERVICE_R::LockVertexBuffer(GEOS::ID vb)

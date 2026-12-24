@@ -3,6 +3,7 @@
 #include "renderer.h"
 #include "storm/render/effects.hpp"
 #include "vma.hpp"
+#include "painting.hpp"
 #include <geometry.h>
 
 #include <storm/scene_data/scene_data.hpp>
@@ -79,6 +80,9 @@ class GEOM_SERVICE_R final : public GEOM_SERVICE
     // The game's mesh LOD profiles, read at the first model with LOD chains; the names reported missing.
     std::optional<storm::scene_data::MeshLodProfiles> lod_profiles_;
     std::set<std::string> lod_missing_;
+    // The folder PaintingOf was asked for last and its painting: a place's models are loaded one after another.
+    std::string painting_folder_;
+    std::optional<storm::geometry::Painting> painting_;
 
   public:
     void SetRenderService(VRenderer *render_service);
@@ -99,6 +103,8 @@ class GEOM_SERVICE_R final : public GEOM_SERVICE
     GEOS::ID CreateMaterialTexture(const char *name, bool map, const char *requester) override;
     std::shared_ptr<storm::render::EffectsLayerSet> CreateLayerSet(const std::array<std::array<std::string, 3>, 3> &names,
                                                                    const char *requester) override;
+    const storm::geometry::Painting *PaintingOf(const char *model) override;
+    bool CreatePaintedMaps(storm::render::EffectsPaintedGround &ground, const char *requester) override;
     void SetSurface(const GEOS::SURFACE *surface) override;
     void SetSway(const storm::render::EffectsSway *sway) override
     {
@@ -111,6 +117,7 @@ class GEOM_SERVICE_R final : public GEOM_SERVICE
     void ReleaseTexture(GEOS::ID tex);
 
     GEOS::ID CreateVertexBuffer(int32_t type, int32_t size);
+    GEOS::ID CreatePaintedVertexBuffer(int32_t size) override;
     void *LockVertexBuffer(GEOS::ID vb);
     const void *ReadVertexBuffer(GEOS::ID vb) override;
     const void *ReadIndexBuffer(GEOS::ID ib) override;
