@@ -541,6 +541,8 @@
         "icon": "nation-france",
         "iconSize": 30,
         "iconTone": "color",
+        "lines": 1,
+        "sub": "",
         "text": "xxx-xxxx"
        }
       ],
@@ -567,6 +569,8 @@
        "v": "xxxxxxxx"
       }
      ],
+     "nation": "nation-france",
+     "page": "about",
      "sub": "xxxxxxx xxxx: 23 xxxxxxxx 1654",
      "title": "xxx-xxxx"
     },
@@ -580,37 +584,41 @@
     "headerSection": "tradebook",
     "headerSections": " tradebook ship journal nations ",
     "page": {
+     "counter": "",
      "facts": [],
-     "lines": [],
      "lists": [],
+     "none": "",
      "notice": "",
+     "partFacts": [],
      "parts": [],
      "steps": [],
-     "text": "xxxxxxx xxxxxxxxxxx xxxxx xxxxxxxxx x xxxx xx xxxxxxxxx xxxxxxxx xxxxxx xxxxxxx. xxxxxxx xxxxxxx xx xxxxxx, xxxxxx xxxxxxxxxx xxxxxxxxx x xxxxxxxx, x xx xxxxxxxxxxxx xxxxxxxx xx xxxxxxx xxxxxxxx x xxxxxxxxxxx xxxxxxxxxxx xxxxxx.\n\nxxx-xxxx xxxxxxx .\n\nx xxxxxxxx .\n\nx xxxx xxxxxxx x xxx xxxxxxxxx xxxxxxxx: xxx xxxxx xxxxx, xx xx xxxxxx xxxxxxxx, xx xxxxxxxxx xx xxxx xx xxxxxxxxx."
+     "sub": "",
+     "text": "xxxxxxx xxxxxxxxxxx xxxxx xxxxxxxxx x xxxx xx xxxxxxxxx xxxxxxxx xxxxxx xxxxxxx. xxxxxxx xxxxxxx xx xxxxxx, xxxxxx xxxxxxxxxx xxxxxxxxx x xxxxxxxx, x xx xxxxxxxxxxxx xxxxxxxx xx xxxxxxx xxxxxxxx x xxxxxxxxxxx xxxxxxxxxxx xxxxxx.\n\nxxx-xxxx xxxxxxx .\n\nx xxxxxxxx .\n\nx xxxx xxxxxxx x xxx xxxxxxxxx xxxxxxxx: xxx xxxxx xxxxx, xx xx xxxxxx xxxxxxxx, xx xxxxxxxxx xx xxxx xx xxxxxxxxx.",
+     "title": ""
     },
     "pages": [
      {
       "disabled": false,
       "id": "0",
-      "label": "xxxxxxxx",
+      "label": "<colonies.about>",
       "selected": true
      },
      {
       "disabled": false,
       "id": "1",
-      "label": "xxxxxxxxxxx",
+      "label": "<colonies.business>",
       "selected": false
      },
      {
       "disabled": false,
       "id": "2",
-      "label": "xxxxxxx x xx",
+      "label": "<colonies.ships>",
       "selected": false
      },
      {
       "disabled": false,
       "id": "3",
-      "label": "xxxxxxxxxx xxxxx",
+      "label": "<colonies.bank>",
       "selected": false
      }
     ],
@@ -624,7 +632,7 @@
      "0:1"
     ],
     [
-     "pages",
+     "colony-tabs",
      "select",
      "1"
     ],
@@ -646,6 +654,2790 @@
     "hold",
     "send I_SHIP_2 press ",
     "hold",
+    "back "
+   ]
+  },
+  {
+   "name": "the enterprise: its workshops, a step of the shift, what the hero has in each colony under its name",
+   "capability": "colonies",
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 1,
+    "screenRevision": 5,
+    "screen": "tradebook",
+    "widgets": [
+     {
+      "node": "I_SHIP_2",
+      "type": "button",
+      "label": "xxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "I_QUESTBOOK_2",
+      "type": "button",
+      "label": "xxxxxx",
+      "index": -1
+     },
+     {
+      "node": "I_NATIONS_2",
+      "type": "button",
+      "label": "xxxxx",
+      "index": -1
+     },
+     {
+      "node": "STR_TITLE",
+      "type": "text",
+      "label": "  xxxxxx xxxxxxxx  ",
+      "index": 0
+     },
+     {
+      "node": "COLONIES_COUNTER",
+      "type": "text",
+      "label": "xxxxxxx xxxxxxx: 3/28",
+      "index": -1
+     },
+     {
+      "node": "COLONY_NAME",
+      "type": "text",
+      "label": "xxx-xxxx",
+      "index": -1
+     },
+     {
+      "node": "COLONY_FOUND_AT_TEXT",
+      "type": "text",
+      "label": "xxxxxxx xxxx: 23 xxxxxxxx 1654",
+      "index": -1
+     },
+     {
+      "node": "TABBTN_1",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 34,
+        "imageRevision": 34,
+        "source": {
+         "group": "TABS4",
+         "image": "TabDeSelected",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABBTN_1_STR",
+      "type": "text",
+      "label": "xxxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "TABBTN_2",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 35,
+        "imageRevision": 35,
+        "source": {
+         "group": "TABS4",
+         "image": "TabSelected",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABBTN_2_STR",
+      "type": "text",
+      "label": "xxxxxxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "TABBTN_3",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 35,
+        "imageRevision": 35,
+        "source": {
+         "group": "TABS4",
+         "image": "TabDeSelected",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABBTN_3_STR",
+      "type": "text",
+      "label": "xxxxxxx x xx",
+      "index": -1
+     },
+     {
+      "node": "TABBTN_4",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 35,
+        "imageRevision": 35,
+        "source": {
+         "group": "TABS4",
+         "image": "TabDeSelected",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABBTN_4_STR",
+      "type": "text",
+      "label": "xxxxxxxxxx xxxxx",
+      "index": -1
+     },
+     {
+      "node": "TABLE_COLONIES",
+      "type": "choice",
+      "label": "xxx-xxxx\txxxxxxxx",
+      "value": "1",
+      "index": 0,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": "xxx-xxxx"
+       },
+       {
+        "text": "xxxxxxxx"
+       }
+      ],
+      "context": {
+       "column": "1"
+      }
+     },
+     {
+      "node": "TABLE_COLONIES_PROXY",
+      "type": "choice",
+      "label": "\t\t\t\t\t\t\t",
+      "value": "0",
+      "index": 0,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": ""
+       },
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 32,
+          "imageRevision": 32,
+          "source": {
+           "group": "message_icons",
+           "image": "France",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 32,
+          "imageRevision": 32,
+          "source": {
+           "group": "EQUIP_ICONS",
+           "image": "triumph",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 32,
+          "imageRevision": 32,
+          "source": {
+           "group": "message_icons",
+           "image": "Pirate",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       }
+      ]
+     },
+     {
+      "node": "TABLE_COLONIES_PROXY",
+      "type": "choice",
+      "label": "\t\t\t\t\t\t\t",
+      "value": "0",
+      "index": 1,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 32,
+          "imageRevision": 32,
+          "source": {
+           "group": "COLONY_STATES",
+           "image": "loyalty_3",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 32,
+          "imageRevision": 32,
+          "source": {
+           "group": "COLONY_STATES",
+           "image": "hasDeposit",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 32,
+          "imageRevision": 32,
+          "source": {
+           "group": "COLONY_STATES",
+           "image": "hasShip",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 32,
+          "imageRevision": 32,
+          "source": {
+           "group": "COLONY_STATES",
+           "image": "business_1",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       }
+      ]
+     },
+     {
+      "node": "TABLE_COLONIES",
+      "type": "choice",
+      "label": "xxxxx-xxxxxxx\t",
+      "value": "0",
+      "index": 1,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": "xxxxx-xxxxxxx"
+       },
+       {
+        "text": ""
+       }
+      ],
+      "context": {
+       "column": "1"
+      }
+     },
+     {
+      "node": "TABLE_COLONIES_PROXY",
+      "type": "choice",
+      "label": "\t\t\t\t\t\t\t",
+      "value": "0",
+      "index": 2,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": ""
+       },
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 32,
+          "imageRevision": 32,
+          "source": {
+           "group": "message_icons",
+           "image": "Spain",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 32,
+          "imageRevision": 32,
+          "source": {
+           "group": "EQUIP_ICONS",
+           "image": "triumph",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       }
+      ]
+     },
+     {
+      "node": "TABLE_COLONIES_PROXY",
+      "type": "choice",
+      "label": "\t\t\t\t\t\t\t",
+      "value": "0",
+      "index": 3,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 32,
+          "imageRevision": 32,
+          "source": {
+           "group": "COLONY_STATES",
+           "image": "hasShip",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       }
+      ]
+     },
+     {
+      "node": "COLONY_STATUS_TABLE",
+      "type": "choice",
+      "label": "\t\t\t",
+      "value": "0",
+      "index": 0,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 32,
+          "imageRevision": 32,
+          "source": {
+           "group": "COLONY_STATES",
+           "image": "loyalty_3",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 32,
+          "imageRevision": 32,
+          "source": {
+           "group": "COLONY_STATES",
+           "image": "hasDeposit",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 32,
+          "imageRevision": 32,
+          "source": {
+           "group": "COLONY_STATES",
+           "image": "hasShip",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 32,
+          "imageRevision": 32,
+          "source": {
+           "group": "COLONY_STATES",
+           "image": "business_1",
+           "kind": "atlas"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "node": "COLONY_TABLE",
+      "type": "choice",
+      "label": "xxxxxxxxxx\txxx xxxxx xx xxxxx",
+      "value": "0",
+      "index": 1,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": "xxxxxxxxxx"
+       },
+       {
+        "text": "xxx xxxxx xx xxxxx"
+       }
+      ]
+     },
+     {
+      "node": "COLONY_TABLE",
+      "type": "choice",
+      "label": "xxxxxxxxx xxxxx\txxxxx xxxxxxx",
+      "value": "0",
+      "index": 2,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": "xxxxxxxxx xxxxx"
+       },
+       {
+        "text": "xxxxx xxxxxxx"
+       }
+      ]
+     },
+     {
+      "node": "COLONY_TABLE",
+      "type": "choice",
+      "label": "xxxxxxxxxxx\txxxxxxxxx",
+      "value": "0",
+      "index": 3,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": "xxxxxxxxxxx"
+       },
+       {
+        "text": "xxxxxxxxx"
+       }
+      ]
+     },
+     {
+      "node": "COLONY_TABLE",
+      "type": "choice",
+      "label": "xxxxxx\txxxxxxxxxxxx",
+      "value": "0",
+      "index": 4,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": "xxxxxx"
+       },
+       {
+        "text": "xxxxxxxxxxxx"
+       }
+      ]
+     },
+     {
+      "node": "BUSINESS_COUNTER",
+      "type": "text",
+      "label": "xxxxxxxxxxx: 1 / 3",
+      "index": -1
+     },
+     {
+      "node": "BUSINESS_NAME_TEXT",
+      "type": "text",
+      "label": "xxxxxxxxxxx xxxxxxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "BUSINESS_FOUND_AT_TEXT",
+      "type": "text",
+      "label": "xxxxxxxx xxxx: 23 xxxxxxxx 1654",
+      "index": -1
+     },
+     {
+      "node": "BUSINESS_TABLE",
+      "type": "choice",
+      "label": "xxxxxx\t124 500 xxxx",
+      "value": "0",
+      "index": 0,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": "xxxxxx"
+       },
+       {
+        "text": "124 500 xxxx",
+        "images": [
+         {
+          "handle": 9,
+          "imageRevision": 9,
+          "source": {
+           "group": "EFFECTS_ARROWS",
+           "image": "up",
+           "kind": "atlas"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "node": "BUSINESS_TABLE",
+      "type": "choice",
+      "label": "xxxxxx\txxxxxxxx",
+      "value": "0",
+      "index": 1,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": "xxxxxx"
+       },
+       {
+        "text": "xxxxxxxx"
+       }
+      ]
+     },
+     {
+      "node": "BUSINESS_TABLE",
+      "type": "choice",
+      "label": "xxxxxxxxxx\txxxxxxxxxx",
+      "value": "0",
+      "index": 2,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": "xxxxxxxxxx"
+       },
+       {
+        "text": "xxxxxxxxxx"
+       }
+      ]
+     },
+     {
+      "node": "BUSINESS_TABLE",
+      "type": "choice",
+      "label": "xxxxxxxxx xxxxxxx\t18 200 xxxx",
+      "value": "0",
+      "index": 3,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": "xxxxxxxxx xxxxxxx"
+       },
+       {
+        "text": "18 200 xxxx"
+       }
+      ]
+     },
+     {
+      "node": "BUSINESS_WORKSHOPS_TITLE",
+      "type": "text",
+      "label": "xxxx",
+      "index": -1
+     },
+     {
+      "node": "BUSINESS_WORKSHOP_TAB_1",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 34,
+        "imageRevision": 34,
+        "source": {
+         "group": "TABS4",
+         "image": "TabSelected",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "BUSINESS_WORKSHOP_TAB_1_STR",
+      "type": "text",
+      "label": "xxxxx",
+      "index": -1
+     },
+     {
+      "node": "BUSINESS_WORKSHOP_TAB_2",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 34,
+        "imageRevision": 34,
+        "source": {
+         "group": "TABS4",
+         "image": "TabDeSelected",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "BUSINESS_WORKSHOP_TAB_2_STR",
+      "type": "text",
+      "label": "xxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "BUSINESS_WORKSHOP_TABLE",
+      "type": "choice",
+      "label": "xxxxx\txxxxxx",
+      "value": "0",
+      "index": 0,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": "xxxxx"
+       },
+       {
+        "text": "xxxxxx"
+       }
+      ]
+     },
+     {
+      "node": "BUSINESS_WORKSHOP_TABLE",
+      "type": "choice",
+      "label": "xxxxxxxx\t42 xx. x xxxx",
+      "value": "0",
+      "index": 1,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": "xxxxxxxx"
+       },
+       {
+        "text": "42 xx. x xxxx"
+       }
+      ]
+     },
+     {
+      "node": "BUSINESS_WORKSHOP_TABLE",
+      "type": "choice",
+      "label": "xxxxxxxxx x xxxx\t1 260 xxxx",
+      "value": "0",
+      "index": 2,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": "xxxxxxxxx x xxxx"
+       },
+       {
+        "text": "1 260 xxxx"
+       }
+      ]
+     },
+     {
+      "node": "BUSINESS_SHIFT_TITLE",
+      "type": "text",
+      "label": "xxxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "BUSINESS_SHIFT_TEXT",
+      "type": "text",
+      "label": "xxxxxxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "BUSINESS_SHIFT_LEFT",
+      "type": "button",
+      "label": "",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "BUSINESS_SHIFT_RIGHT",
+      "type": "button",
+      "label": "",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "BUSINESS_SOURCE_TITLE",
+      "type": "text",
+      "label": "xxxxx xxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "BUSINESS_SOURCE_TEXT",
+      "type": "text",
+      "label": "xxxxxx xxxxx",
+      "index": -1
+     },
+     {
+      "node": "BUSINESS_SOURCE_LEFT",
+      "type": "button",
+      "label": "",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "BUSINESS_SOURCE_RIGHT",
+      "type": "button",
+      "label": "",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     }
+    ]
+   },
+   "props": {
+    "colonies": [
+     {
+      "cells": [
+       {
+        "icon": "nation-france",
+        "iconSize": 30,
+        "iconTone": "color",
+        "lines": 1,
+        "sub": "<colonies.business> · <colonies.bank> · <colonies.ships>",
+        "text": "xxx-xxxx"
+       }
+      ],
+      "id": "0:1",
+      "selected": true
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-pirates",
+        "iconSize": 30,
+        "iconTone": "color",
+        "lines": 1,
+        "sub": "",
+        "text": "xxxxxxxx"
+       }
+      ],
+      "id": "0:2",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-spain",
+        "iconSize": 30,
+        "iconTone": "color",
+        "lines": 1,
+        "sub": "<colonies.ships>",
+        "text": "xxxxx-xxxxxxx"
+       }
+      ],
+      "id": "1:1",
+      "selected": false
+     }
+    ],
+    "colony": {
+     "facts": [],
+     "nation": "nation-france",
+     "page": "business",
+     "sub": "xxxxxxx xxxx: 23 xxxxxxxx 1654",
+     "title": "xxx-xxxx"
+    },
+    "colonyColumns": [
+     {
+      "w": "1"
+     }
+    ],
+    "counter": "xxxxxxx xxxxxxx: 3/28",
+    "empty": "",
+    "headerSection": "tradebook",
+    "headerSections": " tradebook ship journal nations ",
+    "page": {
+     "counter": "xxxxxxxxxxx: 1 / 3",
+     "facts": [
+      {
+       "k": "xxxxxx",
+       "v": "124 500 xxxx"
+      },
+      {
+       "k": "xxxxxx",
+       "v": "xxxxxxxx"
+      },
+      {
+       "k": "xxxxxxxxxx",
+       "v": "xxxxxxxxxx"
+      },
+      {
+       "k": "xxxxxxxxx xxxxxxx",
+       "v": "18 200 xxxx"
+      }
+     ],
+     "lists": [],
+     "none": "",
+     "notice": "",
+     "partFacts": [
+      {
+       "k": "xxxxx",
+       "v": "xxxxxx"
+      },
+      {
+       "k": "xxxxxxxx",
+       "v": "42 xx. x xxxx"
+      },
+      {
+       "k": "xxxxxxxxx x xxxx",
+       "v": "1 260 xxxx"
+      }
+     ],
+     "parts": [
+      {
+       "disabled": false,
+       "id": "0",
+       "label": "xxxxx",
+       "selected": true
+      },
+      {
+       "disabled": false,
+       "id": "1",
+       "label": "xxxxxxx",
+       "selected": false
+      }
+     ],
+     "steps": [
+      {
+       "id": "step-shift",
+       "label": "xxxxxxxx",
+       "left": true,
+       "right": true,
+       "text": "xxxxxxxxxxx"
+      },
+      {
+       "id": "step-source",
+       "label": "xxxxx xxxxxxx",
+       "left": true,
+       "right": true,
+       "text": "xxxxxx xxxxx"
+      }
+     ],
+     "sub": "xxxxxxxx xxxx: 23 xxxxxxxx 1654",
+     "text": "",
+     "title": "xxxxxxxxxxx xxxxxxxxxxx"
+    },
+    "pages": [
+     {
+      "disabled": false,
+      "id": "0",
+      "label": "<colonies.about>",
+      "selected": false
+     },
+     {
+      "disabled": false,
+      "id": "1",
+      "label": "<colonies.business>",
+      "selected": true
+     },
+     {
+      "disabled": false,
+      "id": "2",
+      "label": "<colonies.ships>",
+      "selected": false
+     },
+     {
+      "disabled": false,
+      "id": "3",
+      "label": "<colonies.bank>",
+      "selected": false
+     }
+    ],
+    "title": "xxxxxx xxxxxxxx"
+   },
+   "modals": [],
+   "events": [
+    [
+     "parts",
+     "select",
+     "1"
+    ],
+    [
+     "step-shift-right",
+     "click",
+     ""
+    ],
+    [
+     "step-source-left",
+     "click",
+     ""
+    ]
+   ],
+   "calls": [
+    "send BUSINESS_WORKSHOP_TAB_2 press ",
+    "hold",
+    "send BUSINESS_SHIFT_RIGHT press ",
+    "hold",
+    "send BUSINESS_SOURCE_LEFT press ",
+    "hold"
+   ]
+  },
+  {
+   "name": "the ships left in the port, without the column that numbers them",
+   "capability": "colonies",
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 1,
+    "screenRevision": 5,
+    "screen": "tradebook",
+    "widgets": [
+     {
+      "node": "I_SHIP_2",
+      "type": "button",
+      "label": "xxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "I_QUESTBOOK_2",
+      "type": "button",
+      "label": "xxxxxx",
+      "index": -1
+     },
+     {
+      "node": "I_NATIONS_2",
+      "type": "button",
+      "label": "xxxxx",
+      "index": -1
+     },
+     {
+      "node": "STR_TITLE",
+      "type": "text",
+      "label": "  xxxxxx xxxxxxxx  ",
+      "index": 0
+     },
+     {
+      "node": "COLONIES_COUNTER",
+      "type": "text",
+      "label": "xxxxxxx xxxxxxx: 3/28",
+      "index": -1
+     },
+     {
+      "node": "COLONY_NAME",
+      "type": "text",
+      "label": "xxx-xxxx",
+      "index": -1
+     },
+     {
+      "node": "COLONY_FOUND_AT_TEXT",
+      "type": "text",
+      "label": "xxxxxxx xxxx: 23 xxxxxxxx 1654",
+      "index": -1
+     },
+     {
+      "node": "TABBTN_1",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 34,
+        "imageRevision": 34,
+        "source": {
+         "group": "TABS4",
+         "image": "TabDeSelected",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABBTN_1_STR",
+      "type": "text",
+      "label": "xxxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "TABBTN_2",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 35,
+        "imageRevision": 35,
+        "source": {
+         "group": "TABS4",
+         "image": "TabDeSelected",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABBTN_2_STR",
+      "type": "text",
+      "label": "xxxxxxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "TABBTN_3",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 35,
+        "imageRevision": 35,
+        "source": {
+         "group": "TABS4",
+         "image": "TabSelected",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABBTN_3_STR",
+      "type": "text",
+      "label": "xxxxxxx x xx",
+      "index": -1
+     },
+     {
+      "node": "TABBTN_4",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 35,
+        "imageRevision": 35,
+        "source": {
+         "group": "TABS4",
+         "image": "TabDeSelected",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABBTN_4_STR",
+      "type": "text",
+      "label": "xxxxxxxxxx xxxxx",
+      "index": -1
+     },
+     {
+      "node": "TABLE_COLONIES",
+      "type": "choice",
+      "label": "xxx-xxxx\txxxxxxxx",
+      "value": "1",
+      "index": 0,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": "xxx-xxxx"
+       },
+       {
+        "text": "xxxxxxxx"
+       }
+      ],
+      "context": {
+       "column": "1"
+      }
+     },
+     {
+      "node": "TABLE_COLONIES_PROXY",
+      "type": "choice",
+      "label": "\t\t\t\t\t\t\t",
+      "value": "0",
+      "index": 0,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": ""
+       },
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 32,
+          "imageRevision": 32,
+          "source": {
+           "group": "message_icons",
+           "image": "France",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 32,
+          "imageRevision": 32,
+          "source": {
+           "group": "EQUIP_ICONS",
+           "image": "triumph",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 32,
+          "imageRevision": 32,
+          "source": {
+           "group": "message_icons",
+           "image": "Pirate",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       }
+      ]
+     },
+     {
+      "node": "TABLE_COLONIES_PROXY",
+      "type": "choice",
+      "label": "\t\t\t\t\t\t\t",
+      "value": "0",
+      "index": 1,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 32,
+          "imageRevision": 32,
+          "source": {
+           "group": "COLONY_STATES",
+           "image": "loyalty_3",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 32,
+          "imageRevision": 32,
+          "source": {
+           "group": "COLONY_STATES",
+           "image": "hasDeposit",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 32,
+          "imageRevision": 32,
+          "source": {
+           "group": "COLONY_STATES",
+           "image": "hasShip",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 32,
+          "imageRevision": 32,
+          "source": {
+           "group": "COLONY_STATES",
+           "image": "business_1",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       }
+      ]
+     },
+     {
+      "node": "TABLE_COLONIES",
+      "type": "choice",
+      "label": "xxxxx-xxxxxxx\t",
+      "value": "0",
+      "index": 1,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": "xxxxx-xxxxxxx"
+       },
+       {
+        "text": ""
+       }
+      ],
+      "context": {
+       "column": "1"
+      }
+     },
+     {
+      "node": "TABLE_COLONIES_PROXY",
+      "type": "choice",
+      "label": "\t\t\t\t\t\t\t",
+      "value": "0",
+      "index": 2,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": ""
+       },
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 32,
+          "imageRevision": 32,
+          "source": {
+           "group": "message_icons",
+           "image": "Spain",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 32,
+          "imageRevision": 32,
+          "source": {
+           "group": "EQUIP_ICONS",
+           "image": "triumph",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       }
+      ]
+     },
+     {
+      "node": "TABLE_COLONIES_PROXY",
+      "type": "choice",
+      "label": "\t\t\t\t\t\t\t",
+      "value": "0",
+      "index": 3,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 32,
+          "imageRevision": 32,
+          "source": {
+           "group": "COLONY_STATES",
+           "image": "hasShip",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       }
+      ]
+     },
+     {
+      "node": "COLONY_STATUS_TABLE",
+      "type": "choice",
+      "label": "\t\t\t",
+      "value": "0",
+      "index": 0,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 32,
+          "imageRevision": 32,
+          "source": {
+           "group": "COLONY_STATES",
+           "image": "loyalty_3",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 32,
+          "imageRevision": 32,
+          "source": {
+           "group": "COLONY_STATES",
+           "image": "hasDeposit",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 32,
+          "imageRevision": 32,
+          "source": {
+           "group": "COLONY_STATES",
+           "image": "hasShip",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 32,
+          "imageRevision": 32,
+          "source": {
+           "group": "COLONY_STATES",
+           "image": "business_1",
+           "kind": "atlas"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "node": "COLONY_TABLE",
+      "type": "choice",
+      "label": "xxxxxxxxxx\txxx xxxxx xx xxxxx",
+      "value": "0",
+      "index": 1,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": "xxxxxxxxxx"
+       },
+       {
+        "text": "xxx xxxxx xx xxxxx"
+       }
+      ]
+     },
+     {
+      "node": "COLONY_TABLE",
+      "type": "choice",
+      "label": "xxxxxxxxx xxxxx\txxxxx xxxxxxx",
+      "value": "0",
+      "index": 2,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": "xxxxxxxxx xxxxx"
+       },
+       {
+        "text": "xxxxx xxxxxxx"
+       }
+      ]
+     },
+     {
+      "node": "COLONY_TABLE",
+      "type": "choice",
+      "label": "xxxxxxxxxxx\txxxxxxxxx",
+      "value": "0",
+      "index": 3,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": "xxxxxxxxxxx"
+       },
+       {
+        "text": "xxxxxxxxx"
+       }
+      ]
+     },
+     {
+      "node": "COLONY_TABLE",
+      "type": "choice",
+      "label": "xxxxxx\txxxxxxxxxxxx",
+      "value": "0",
+      "index": 4,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": "xxxxxx"
+       },
+       {
+        "text": "xxxxxxxxxxxx"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_SHIP_PLACE",
+      "type": "choice",
+      "label": "1\txxxxxx 'xxxxxxxxx'\t3\t14.05.1655\t12 000",
+      "value": "0",
+      "index": 0,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": "1"
+       },
+       {
+        "text": "xxxxxx 'xxxxxxxxx'"
+       },
+       {
+        "text": "3"
+       },
+       {
+        "text": "14.05.1655"
+       },
+       {
+        "text": "12 000"
+       }
+      ],
+      "columnHeaders": [
+       "x",
+       "xxxxxxx",
+       "xxxx",
+       "xxxx xxxxxxx",
+       "xxxxxxxxxx"
+      ]
+     },
+     {
+      "node": "TABLE_SHIP_PLACE",
+      "type": "choice",
+      "label": "2\txxxxx 'xxxxxx xxxxxxxxx'\t5\t02.06.1655\t3 400",
+      "value": "0",
+      "index": 1,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": "2"
+       },
+       {
+        "text": "xxxxx 'xxxxxx xxxxxxxxx'"
+       },
+       {
+        "text": "5"
+       },
+       {
+        "text": "02.06.1655"
+       },
+       {
+        "text": "3 400"
+       }
+      ],
+      "columnHeaders": [
+       "x",
+       "xxxxxxx",
+       "xxxx",
+       "xxxx xxxxxxx",
+       "xxxxxxxxxx"
+      ]
+     }
+    ]
+   },
+   "props": {
+    "colonies": [
+     {
+      "cells": [
+       {
+        "icon": "nation-france",
+        "iconSize": 30,
+        "iconTone": "color",
+        "lines": 1,
+        "sub": "<colonies.business> · <colonies.bank> · <colonies.ships>",
+        "text": "xxx-xxxx"
+       }
+      ],
+      "id": "0:1",
+      "selected": true
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-pirates",
+        "iconSize": 30,
+        "iconTone": "color",
+        "lines": 1,
+        "sub": "",
+        "text": "xxxxxxxx"
+       }
+      ],
+      "id": "0:2",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-spain",
+        "iconSize": 30,
+        "iconTone": "color",
+        "lines": 1,
+        "sub": "<colonies.ships>",
+        "text": "xxxxx-xxxxxxx"
+       }
+      ],
+      "id": "1:1",
+      "selected": false
+     }
+    ],
+    "colony": {
+     "facts": [],
+     "nation": "nation-france",
+     "page": "ships",
+     "sub": "xxxxxxx xxxx: 23 xxxxxxxx 1654",
+     "title": "xxx-xxxx"
+    },
+    "colonyColumns": [
+     {
+      "w": "1"
+     }
+    ],
+    "counter": "xxxxxxx xxxxxxx: 3/28",
+    "empty": "",
+    "headerSection": "tradebook",
+    "headerSections": " tradebook ship journal nations ",
+    "page": {
+     "counter": "",
+     "facts": [],
+     "lists": [
+      {
+       "columns": [
+        {
+         "label": "xxxxxxx",
+         "w": "9"
+        },
+        {
+         "label": "xxxx",
+         "w": "4"
+        },
+        {
+         "label": "xxxx xxxxxxx",
+         "w": "7"
+        },
+        {
+         "label": "xxxxxxxxxx",
+         "w": "7"
+        }
+       ],
+       "rows": [
+        {
+         "cells": [
+          {
+           "lines": 2,
+           "text": "xxxxxx 'xxxxxxxxx'"
+          },
+          "3",
+          "14.05.1655",
+          "12 000"
+         ],
+         "id": ""
+        },
+        {
+         "cells": [
+          {
+           "lines": 2,
+           "text": "xxxxx 'xxxxxx xxxxxxxxx'"
+          },
+          "5",
+          "02.06.1655",
+          "3 400"
+         ],
+         "id": ""
+        }
+       ],
+       "title": ""
+      }
+     ],
+     "none": "",
+     "notice": "",
+     "partFacts": [],
+     "parts": [],
+     "steps": [],
+     "sub": "",
+     "text": "",
+     "title": ""
+    },
+    "pages": [
+     {
+      "disabled": false,
+      "id": "0",
+      "label": "<colonies.about>",
+      "selected": false
+     },
+     {
+      "disabled": false,
+      "id": "1",
+      "label": "<colonies.business>",
+      "selected": false
+     },
+     {
+      "disabled": false,
+      "id": "2",
+      "label": "<colonies.ships>",
+      "selected": true
+     },
+     {
+      "disabled": false,
+      "id": "3",
+      "label": "<colonies.bank>",
+      "selected": false
+     }
+    ],
+    "title": "xxxxxx xxxxxxxx"
+   },
+   "modals": [],
+   "events": [
+    [
+     "colonies",
+     "row",
+     "0:2"
+    ]
+   ],
+   "calls": [
+    "send TABLE_COLONIES#0 cell 2",
+    "hold"
+   ]
+  },
+  {
+   "name": "the bank: the deposits; no loans, no list of them",
+   "capability": "colonies",
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 1,
+    "screenRevision": 5,
+    "screen": "tradebook",
+    "widgets": [
+     {
+      "node": "I_SHIP_2",
+      "type": "button",
+      "label": "xxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "I_QUESTBOOK_2",
+      "type": "button",
+      "label": "xxxxxx",
+      "index": -1
+     },
+     {
+      "node": "I_NATIONS_2",
+      "type": "button",
+      "label": "xxxxx",
+      "index": -1
+     },
+     {
+      "node": "STR_TITLE",
+      "type": "text",
+      "label": "  xxxxxx xxxxxxxx  ",
+      "index": 0
+     },
+     {
+      "node": "COLONIES_COUNTER",
+      "type": "text",
+      "label": "xxxxxxx xxxxxxx: 3/28",
+      "index": -1
+     },
+     {
+      "node": "COLONY_NAME",
+      "type": "text",
+      "label": "xxx-xxxx",
+      "index": -1
+     },
+     {
+      "node": "COLONY_FOUND_AT_TEXT",
+      "type": "text",
+      "label": "xxxxxxx xxxx: 23 xxxxxxxx 1654",
+      "index": -1
+     },
+     {
+      "node": "TABBTN_1",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 34,
+        "imageRevision": 34,
+        "source": {
+         "group": "TABS4",
+         "image": "TabDeSelected",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABBTN_1_STR",
+      "type": "text",
+      "label": "xxxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "TABBTN_2",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 35,
+        "imageRevision": 35,
+        "source": {
+         "group": "TABS4",
+         "image": "TabDeSelected",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABBTN_2_STR",
+      "type": "text",
+      "label": "xxxxxxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "TABBTN_3",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 35,
+        "imageRevision": 35,
+        "source": {
+         "group": "TABS4",
+         "image": "TabDeSelected",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABBTN_3_STR",
+      "type": "text",
+      "label": "xxxxxxx x xx",
+      "index": -1
+     },
+     {
+      "node": "TABBTN_4",
+      "type": "image",
+      "index": -1,
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 35,
+        "imageRevision": 35,
+        "source": {
+         "group": "TABS4",
+         "image": "TabSelected",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "TABBTN_4_STR",
+      "type": "text",
+      "label": "xxxxxxxxxx xxxxx",
+      "index": -1
+     },
+     {
+      "node": "TABLE_COLONIES",
+      "type": "choice",
+      "label": "xxx-xxxx\txxxxxxxx",
+      "value": "1",
+      "index": 0,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": "xxx-xxxx"
+       },
+       {
+        "text": "xxxxxxxx"
+       }
+      ],
+      "context": {
+       "column": "1"
+      }
+     },
+     {
+      "node": "TABLE_COLONIES_PROXY",
+      "type": "choice",
+      "label": "\t\t\t\t\t\t\t",
+      "value": "0",
+      "index": 0,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": ""
+       },
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 32,
+          "imageRevision": 32,
+          "source": {
+           "group": "message_icons",
+           "image": "France",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 32,
+          "imageRevision": 32,
+          "source": {
+           "group": "EQUIP_ICONS",
+           "image": "triumph",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 32,
+          "imageRevision": 32,
+          "source": {
+           "group": "message_icons",
+           "image": "Pirate",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       }
+      ]
+     },
+     {
+      "node": "TABLE_COLONIES_PROXY",
+      "type": "choice",
+      "label": "\t\t\t\t\t\t\t",
+      "value": "0",
+      "index": 1,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 32,
+          "imageRevision": 32,
+          "source": {
+           "group": "COLONY_STATES",
+           "image": "loyalty_3",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 32,
+          "imageRevision": 32,
+          "source": {
+           "group": "COLONY_STATES",
+           "image": "hasDeposit",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 32,
+          "imageRevision": 32,
+          "source": {
+           "group": "COLONY_STATES",
+           "image": "hasShip",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 32,
+          "imageRevision": 32,
+          "source": {
+           "group": "COLONY_STATES",
+           "image": "business_1",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       }
+      ]
+     },
+     {
+      "node": "TABLE_COLONIES",
+      "type": "choice",
+      "label": "xxxxx-xxxxxxx\t",
+      "value": "0",
+      "index": 1,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": "xxxxx-xxxxxxx"
+       },
+       {
+        "text": ""
+       }
+      ],
+      "context": {
+       "column": "1"
+      }
+     },
+     {
+      "node": "TABLE_COLONIES_PROXY",
+      "type": "choice",
+      "label": "\t\t\t\t\t\t\t",
+      "value": "0",
+      "index": 2,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": ""
+       },
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 32,
+          "imageRevision": 32,
+          "source": {
+           "group": "message_icons",
+           "image": "Spain",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 32,
+          "imageRevision": 32,
+          "source": {
+           "group": "EQUIP_ICONS",
+           "image": "triumph",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       }
+      ]
+     },
+     {
+      "node": "TABLE_COLONIES_PROXY",
+      "type": "choice",
+      "label": "\t\t\t\t\t\t\t",
+      "value": "0",
+      "index": 3,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 32,
+          "imageRevision": 32,
+          "source": {
+           "group": "COLONY_STATES",
+           "image": "hasShip",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       },
+       {
+        "text": ""
+       }
+      ]
+     },
+     {
+      "node": "COLONY_STATUS_TABLE",
+      "type": "choice",
+      "label": "\t\t\t",
+      "value": "0",
+      "index": 0,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 32,
+          "imageRevision": 32,
+          "source": {
+           "group": "COLONY_STATES",
+           "image": "loyalty_3",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 32,
+          "imageRevision": 32,
+          "source": {
+           "group": "COLONY_STATES",
+           "image": "hasDeposit",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 32,
+          "imageRevision": 32,
+          "source": {
+           "group": "COLONY_STATES",
+           "image": "hasShip",
+           "kind": "atlas"
+          }
+         }
+        ]
+       },
+       {
+        "text": "",
+        "images": [
+         {
+          "handle": 32,
+          "imageRevision": 32,
+          "source": {
+           "group": "COLONY_STATES",
+           "image": "business_1",
+           "kind": "atlas"
+          }
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "node": "COLONY_TABLE",
+      "type": "choice",
+      "label": "xxxxxxxxxx\txxx xxxxx xx xxxxx",
+      "value": "0",
+      "index": 1,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": "xxxxxxxxxx"
+       },
+       {
+        "text": "xxx xxxxx xx xxxxx"
+       }
+      ]
+     },
+     {
+      "node": "COLONY_TABLE",
+      "type": "choice",
+      "label": "xxxxxxxxx xxxxx\txxxxx xxxxxxx",
+      "value": "0",
+      "index": 2,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": "xxxxxxxxx xxxxx"
+       },
+       {
+        "text": "xxxxx xxxxxxx"
+       }
+      ]
+     },
+     {
+      "node": "COLONY_TABLE",
+      "type": "choice",
+      "label": "xxxxxxxxxxx\txxxxxxxxx",
+      "value": "0",
+      "index": 3,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": "xxxxxxxxxxx"
+       },
+       {
+        "text": "xxxxxxxxx"
+       }
+      ]
+     },
+     {
+      "node": "COLONY_TABLE",
+      "type": "choice",
+      "label": "xxxxxx\txxxxxxxxxxxx",
+      "value": "0",
+      "index": 4,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": "xxxxxx"
+       },
+       {
+        "text": "xxxxxxxxxxxx"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_DEBIT",
+      "type": "choice",
+      "label": "250 000\t14.05.1655\t3.5\txxxx",
+      "value": "0",
+      "index": 0,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": "250 000"
+       },
+       {
+        "text": "14.05.1655"
+       },
+       {
+        "text": "3.5"
+       },
+       {
+        "text": "xxxx"
+       }
+      ],
+      "columnHeaders": [
+       "xxxxx",
+       "xxxx",
+       "%",
+       "xxx xxxxxx"
+      ]
+     },
+     {
+      "node": "TABLE_DEBIT",
+      "type": "choice",
+      "label": "1 200\t02.06.1655\t2.0\txxxxxxx",
+      "value": "0",
+      "index": 1,
+      "actions": [
+       "select",
+       "cell"
+      ],
+      "cells": [
+       {
+        "text": "1 200"
+       },
+       {
+        "text": "02.06.1655"
+       },
+       {
+        "text": "2.0"
+       },
+       {
+        "text": "xxxxxxx"
+       }
+      ],
+      "columnHeaders": [
+       "xxxxx",
+       "xxxx",
+       "%",
+       "xxx xxxxxx"
+      ]
+     },
+     {
+      "node": "TABLE_CREDIT",
+      "type": "table",
+      "index": -1,
+      "value": "0",
+      "enabled": false,
+      "columnHeaders": [
+       "xxxxx",
+       "xxxx",
+       "xxxx (xxx.)",
+       "%"
+      ]
+     }
+    ]
+   },
+   "props": {
+    "colonies": [
+     {
+      "cells": [
+       {
+        "icon": "nation-france",
+        "iconSize": 30,
+        "iconTone": "color",
+        "lines": 1,
+        "sub": "<colonies.business> · <colonies.bank> · <colonies.ships>",
+        "text": "xxx-xxxx"
+       }
+      ],
+      "id": "0:1",
+      "selected": true
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-pirates",
+        "iconSize": 30,
+        "iconTone": "color",
+        "lines": 1,
+        "sub": "",
+        "text": "xxxxxxxx"
+       }
+      ],
+      "id": "0:2",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-spain",
+        "iconSize": 30,
+        "iconTone": "color",
+        "lines": 1,
+        "sub": "<colonies.ships>",
+        "text": "xxxxx-xxxxxxx"
+       }
+      ],
+      "id": "1:1",
+      "selected": false
+     }
+    ],
+    "colony": {
+     "facts": [],
+     "nation": "nation-france",
+     "page": "bank",
+     "sub": "xxxxxxx xxxx: 23 xxxxxxxx 1654",
+     "title": "xxx-xxxx"
+    },
+    "colonyColumns": [
+     {
+      "w": "1"
+     }
+    ],
+    "counter": "xxxxxxx xxxxxxx: 3/28",
+    "empty": "",
+    "headerSection": "tradebook",
+    "headerSections": " tradebook ship journal nations ",
+    "page": {
+     "counter": "",
+     "facts": [],
+     "lists": [
+      {
+       "columns": [
+        {
+         "label": "xxxxx",
+         "w": "7"
+        },
+        {
+         "label": "xxxx",
+         "w": "7"
+        },
+        {
+         "label": "%",
+         "w": "7"
+        },
+        {
+         "label": "xxx xxxxxx",
+         "w": "7"
+        }
+       ],
+       "rows": [
+        {
+         "cells": [
+          "250 000",
+          "14.05.1655",
+          "3.5",
+          "xxxx"
+         ],
+         "id": ""
+        },
+        {
+         "cells": [
+          "1 200",
+          "02.06.1655",
+          "2.0",
+          "xxxxxxx"
+         ],
+         "id": ""
+        }
+       ],
+       "title": "<colonies.deposits>"
+      }
+     ],
+     "none": "",
+     "notice": "",
+     "partFacts": [],
+     "parts": [],
+     "steps": [],
+     "sub": "",
+     "text": "",
+     "title": ""
+    },
+    "pages": [
+     {
+      "disabled": false,
+      "id": "0",
+      "label": "<colonies.about>",
+      "selected": false
+     },
+     {
+      "disabled": false,
+      "id": "1",
+      "label": "<colonies.business>",
+      "selected": false
+     },
+     {
+      "disabled": false,
+      "id": "2",
+      "label": "<colonies.ships>",
+      "selected": false
+     },
+     {
+      "disabled": false,
+      "id": "3",
+      "label": "<colonies.bank>",
+      "selected": true
+     }
+    ],
+    "title": "xxxxxx xxxxxxxx"
+   },
+   "modals": [],
+   "events": [],
+   "calls": []
+  },
+  {
+   "name": "no colony known: the words of the game alone",
+   "capability": "colonies",
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 1,
+    "screenRevision": 5,
+    "screen": "tradebook",
+    "widgets": [
+     {
+      "node": "I_SHIP_2",
+      "type": "button",
+      "label": "xxxxxxx",
+      "index": -1
+     },
+     {
+      "node": "I_QUESTBOOK_2",
+      "type": "button",
+      "label": "xxxxxx",
+      "index": -1
+     },
+     {
+      "node": "I_NATIONS_2",
+      "type": "button",
+      "label": "xxxxx",
+      "index": -1
+     },
+     {
+      "node": "STR_TITLE",
+      "type": "text",
+      "label": "  xxxxxx xxxxxxxx  ",
+      "index": 0
+     },
+     {
+      "node": "INTERFACE_NULL_STATE_TEXT",
+      "type": "text",
+      "label": "xx xxxx xx xxxxxxxx xx xxxxx xxxxxxx",
+      "index": -1
+     }
+    ]
+   },
+   "props": {
+    "empty": "xx xxxx xx xxxxxxxx xx xxxxx xxxxxxx",
+    "headerSection": "tradebook",
+    "headerSections": " tradebook ship journal nations ",
+    "title": "xxxxxx xxxxxxxx"
+   },
+   "modals": [],
+   "events": [
+    [
+     "header-back",
+     "click",
+     ""
+    ]
+   ],
+   "calls": [
     "back "
    ]
   }

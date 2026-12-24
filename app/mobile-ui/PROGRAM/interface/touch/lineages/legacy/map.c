@@ -270,11 +270,20 @@ void TouchLegMap_Colony(aref model, aref data, aref out)
 	TouchLegLib_Lines(model, "COLONY_INFO_TEXT", &names, "l");
 	TouchLegLib_Lines(model, "COLONY_INFO_TEXT2", &values, "l");
 	if (GetAttributesNum(&values) == 0) TouchLegLib_Lines(model, "COLONY_INFO", &values, "l");
-	aref facts;
+	aref facts, notes, sections;
 	makearef(facts, colony.facts);
+	makearef(notes, colony.notes);
+	TouchLegLib_Lines(model, "COLONY_INFO_SIEGE", notes, "n");
 	for (k = 0; k < GetAttributesNum(&names); k++)
 	{
 		aref name = GetAttributeN(&names, k);
+		// MapBest writes a siege as a last name that has no value.
+		if (GetAttributesNum(&values) > 0 && k >= GetAttributesNum(&values))
+		{
+			at = TouchLib_Add(notes, "s");
+			at.text = name.text;
+			continue;
+		}
 		aref fact = TouchLib_Add(facts, "f");
 		fact.k = name.text;
 		fact.v = "";
@@ -285,9 +294,6 @@ void TouchLegMap_Colony(aref model, aref data, aref out)
 		}
 	}
 	colony.factsTitle = TouchLegLib_Label(model, "COLONY_INFO_LABEL");
-	aref notes, sections;
-	makearef(notes, colony.notes);
-	TouchLegLib_Lines(model, "COLONY_INFO_SIEGE", notes, "n");
 	makearef(sections, colony.sections);
 	if (CheckAttribute(data, "pictures"))
 	{

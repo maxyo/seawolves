@@ -178,6 +178,10 @@
   — на листе поверх правого края, карта при этом не сдвигается.
 - Карты: список колоний по названиям: нажмите на нужную — карта её покажет.
 - На отличной карте снова видно, на сколько дней хватит продовольствия и рома.
+- Карты: осада колонии видна на каждой странице её листа.
+- Caribbean Legend: журнал торговли: описание, предприятие, корабли и банк колонии — на отдельных страницах во всю
+  высоту; под названием в списке написано, что у вас там есть.
+- Caribbean Legend: журнал торговли открывается в своём виде и тогда, когда вы ещё не посетили ни одной колонии.
 
 **English**
 
@@ -358,6 +362,10 @@
   sheet over the right side, the map stays where it was.
 - Maps: the colonies on the map by name: tap one in the list and the map shows it.
 - The detailed map again says for how many days food and rum will last.
+- Maps: a siege of the colony is told on every page of its sheet.
+- Caribbean Legend: the trade journal: a colony's description, business, ships and bank have pages of full height; the list
+  says under a colony's name what you have there.
+- Caribbean Legend: the trade journal keeps its look also before you have visited any colony.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

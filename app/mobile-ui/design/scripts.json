@@ -1389,7 +1389,7 @@
         {
           "capability": "colonies", "interface": "tradebook",
           "nodes": [
-            ["TABLE_COLONIES", "choice|table", true], ["TABLE_COLONIES_PROXY", "choice|table"], ["STR_TITLE", "text"],
+            ["STR_TITLE", "text", true], ["TABLE_COLONIES", "choice|table"], ["TABLE_COLONIES_PROXY", "choice|table"],
             ["EB", "button"], "@hero-sections", ["I_*", "button"], ["INTERFACE_NULL_STATE_TEXT", "text"],
             ["COLONIES_COUNTER", "text"], ["COLONY_NAME", "text"], ["COLONY_FOUND_AT_TEXT", "text"],
             ["COLONY_TABLE", "choice|table"], ["COLONY_STATUS_TABLE", "choice|table"], ["TABBTN_*", "image|button|text"],

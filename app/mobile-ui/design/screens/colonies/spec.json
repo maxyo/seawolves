@@ -9,9 +9,9 @@
     "counter": {"type": "text", "default": ""},
     "colonies": {"type": "json", "default": [], "shape": {"$of": "c-table.rows"}},
     "colonyColumns": {"type": "json", "default": [], "shape": {"$of": "c-table.columns"}},
-    "colony": {"type": "json", "default": null, "shape": {"$null": {"title": "text", "sub": "text", "facts": {"$of": "c-kv.items"}}}},
+    "colony": {"type": "json", "default": null, "shape": {"$null": {"title": "text", "nation": "text", "sub": "text", "page": "text", "facts": {"$of": "c-kv.items"}}}},
     "pages": {"type": "json", "default": [], "shape": {"$of": "c-tabs.items"}},
-    "page": {"type": "json", "default": null, "shape": {"$null": {"notice": "text", "text": "text", "lines": [{"text": "text"}], "facts": {"$of": "c-kv.items"}, "parts": {"$of": "c-tabs.items"}, "steps": [{"$of": "s-control.row"}], "lists": [{"columns": {"$of": "c-table.columns"}, "rows": {"$of": "c-table.rows"}}]}}},
+    "page": {"type": "json", "default": null, "shape": {"$null": {"notice": "text", "text": "text", "title": "text", "sub": "text", "counter": "text", "facts": {"$of": "c-kv.items"}, "parts": {"$of": "c-tabs.items"}, "partFacts": {"$of": "c-kv.items"}, "steps": [{"id": "text", "label": "text", "text": "text", "left": "bool", "right": "bool"}], "lists": [{"title": "text", "columns": {"$of": "c-table.columns"}, "rows": {"$of": "c-table.rows"}}], "none": "text"}}},
     "extras": {"type": "json", "default": {}, "shape": {"$of": "s-extras.extras"}}
   }
 }

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The colonies book, a hero section: the colonies the hero knows on the left (flag and name), the one shown on the
-// right with its facts and its pages (what the game writes of it, the enterprise with its steppers, the ships left in
-// its port, the bank accounts).
+// right with its pages: its facts and what the game writes of it, the enterprise with its steppers, the ships left in its
+// port, the bank accounts. What the hero has in a colony stands under its name in the list, in the pages' words.
 
 #event_handler("UiBuild", "TouchColonies_Build");
 #event_handler("UiTap", "TouchColonies_Tap");
@@ -21,18 +21,30 @@ void TouchColonies_Facts(aref facts, aref items)
 	}
 }
 
-// Tabs {selected, can, options.o<k>.{label}} as c-tabs items, ids "<k>".
-void TouchColonies_Tabs(aref tabs, aref items)
+aref TouchColonies_Tab(aref items, int k, string label, bool selected, bool can)
 {
-	for (int k = 0; k < TouchLib_Count(tabs, "options"); k++)
-	{
-		aref option = TouchLib_Item(tabs, "options", k);
-		aref item = TouchLib_Add(items, "t");
-		item.id = "" + k;
-		item.label = option.label;
-		item.selected = k == sti(tabs.selected);
-		item.disabled = !sti(tabs.can);
-	}
+	aref item = TouchLib_Add(items, "t");
+	item.id = "" + k;
+	item.label = label;
+	item.selected = selected;
+	item.disabled = !can;
+	return item;
+}
+
+// What the hero has in a colony, in the words of the pages that show it.
+string TouchColonies_Has(aref colony)
+{
+	string has = "";
+	if (sti(colony.business)) has = UiText("colonies.business");
+	if (sti(colony.bank)) has = TouchColonies_Join(has, UiText("colonies.bank"));
+	if (sti(colony.ships)) has = TouchColonies_Join(has, UiText("colonies.ships"));
+	return has;
+}
+
+string TouchColonies_Join(string words, string more)
+{
+	if (words == "") return more;
+	return words + " · " + more;
 }
 
 void TouchColonies_List(aref game, aref view)
@@ -46,6 +58,8 @@ void TouchColonies_List(aref game, aref view)
 		aref row = TouchLib_Add(rows, "r");
 		row.id = colony.key;
 		row.cells.c0.text = colony.label;
+		row.cells.c0.lines = 1;
+		row.cells.c0.sub = TouchColonies_Has(colony);
 		if (colony.flag != "")
 		{
 			row.cells.c0.icon = colony.flag;
@@ -53,6 +67,7 @@ void TouchColonies_List(aref game, aref view)
 			row.cells.c0.iconSize = 30;
 		}
 		row.selected = sti(colony.shown);
+		if (sti(colony.shown)) view.colony.nation = colony.flag;
 	}
 }
 
@@ -64,26 +79,29 @@ void TouchColonies_Page(aref game, aref view)
 	makearef(at, view.page);
 	at.notice = page.notice;
 	at.text = page.text;
-	aref items, lines;
-	makearef(items, at.lines);
-	makearef(lines, page.lines);
-	CopyAttributes(items, lines);
+	at.title = page.title;
+	at.sub = page.sub;
+	at.counter = page.counter;
+	aref items, facts;
 	makearef(items, at.facts);
-	aref facts;
 	makearef(facts, page.facts);
 	TouchColonies_Facts(facts, items);
-	aref parts;
-	makearef(parts, page.parts);
-	makearef(items, at.parts);
-	TouchColonies_Tabs(parts, items);
-	if (TouchLib_Count(page, "parts.options") > 1) UiOn("parts", "select");
+	makearef(items, at.partFacts);
+	makearef(facts, page.partFacts);
+	TouchColonies_Facts(facts, items);
 	int k, n, c, r;
+	makearef(items, at.parts);
+	for (k = 0; k < TouchLib_Count(page, "parts.options"); k++)
+	{
+		aref part = TouchLib_Item(page, "parts.options", k);
+		TouchColonies_Tab(items, k, part.label, k == sti(page.parts.selected), sti(part.can));
+	}
+	if (TouchLib_Count(page, "parts.options") > 1) UiOn("parts", "select");
 	makearef(items, at.steps);
 	for (k = 0; k < TouchLib_Count(page, "steps"); k++)
 	{
 		aref step = TouchLib_Item(page, "steps", k);
 		aref row = TouchLib_Add(items, "s");
-		row.kind = "stepper";
 		row.id = "step-" + step.key;
 		row.label = step.label;
 		row.text = step.value;
@@ -93,10 +111,14 @@ void TouchColonies_Page(aref game, aref view)
 		UiOn(row.id + "-right", "");
 	}
 	makearef(items, at.lists);
+	at.none = "";
 	for (n = 0; n < TouchLib_Count(page, "lists"); n++)
 	{
 		aref list = TouchLib_Item(page, "lists", n);
+		if (TouchLib_Count(list, "rows") == 0) { at.none = list.kind; continue; }
 		aref table = TouchLib_Add(items, "t");
+		table.title = "";
+		if (list.kind != "ships") table.title = UiText("colonies." + list.kind);
 		aref columnsAt, rowsAt;
 		makearef(columnsAt, table.columns);
 		makearef(rowsAt, table.rows);
@@ -105,16 +127,27 @@ void TouchColonies_Page(aref game, aref view)
 		{
 			aref column = TouchLib_Item(list, "columns", c);
 			columnsAt.("c" + c).label = column.label;
-			columnsAt.("c" + c).w = "1";
+			columnsAt.("c" + c).w = "7";
+			if (list.kind != "ships") continue;
+			// a ship's kind and name take the room her rank leaves
+			if (c == 0) columnsAt.("c" + c).w = "9";
+			if (c == 1) columnsAt.("c" + c).w = "4";
 		}
 		for (r = 0; r < TouchLib_Count(list, "rows"); r++)
 		{
 			aref line = TouchLib_Item(list, "rows", r);
 			aref cells = TouchLib_Add(rowsAt, "r");
 			cells.id = line.key;
-			for (c = 0; c < columns; c++) cells.cells.("c" + c) = line.cells.("c" + c);
+			for (c = 0; c < columns; c++)
+			{
+				string cell = "c" + c;
+				if (c > 0 || list.kind != "ships") { cells.cells.(cell) = line.cells.(cell); continue; }
+				cells.cells.(cell).text = line.cells.(cell);
+				cells.cells.(cell).lines = 2;
+			}
 		}
 	}
+	if (GetAttributesNum(items) > 0) at.none = "";
 }
 
 void TouchColonies_Build()
@@ -147,14 +180,19 @@ void TouchColonies_Build()
 		view.colony.title = game.colony.label;
 		view.colony.sub = game.colony.sub;
 		aref facts, items;
+		makearef(items, view.pages);
+		view.colony.page = "";
+		for (int k = 0; k < TouchLib_Count(game, "pages.options"); k++)
+		{
+			aref page = TouchLib_Item(game, "pages.options", k);
+			bool shown = k == sti(game.pages.selected);
+			if (shown) view.colony.page = page.kind;
+			TouchColonies_Tab(items, k, UiText("colonies." + page.kind), shown, sti(game.pages.can));
+		}
+		if (TouchLib_Count(game, "pages.options") > 1) UiOn("colony-tabs", "select");
 		makearef(facts, game.colony.facts);
 		makearef(items, view.colony.facts);
-		TouchColonies_Facts(facts, items);
-		aref pages;
-		makearef(pages, game.pages);
-		makearef(items, view.pages);
-		TouchColonies_Tabs(pages, items);
-		if (TouchLib_Count(game, "pages.options") > 1) UiOn("pages", "select");
+		if (view.colony.page == "about") TouchColonies_Facts(facts, items);
 		TouchColonies_Page(game, view);
 	}
 	UiShow(&TouchColonies_View);
@@ -175,7 +213,7 @@ void TouchColonies_Tap()
 	if (id == "header-back") { TouchAdpColonies_Leave(ui); return; }
 	aref game;
 	makearef(game, TouchColonies.game);
-	if (id == "pages")
+	if (id == "colony-tabs")
 	{
 		TouchAdpColonies_Page(ui, TouchLib_TapIndex(value, TouchLib_Count(game, "pages.options"), "page"));
 		UiHold();

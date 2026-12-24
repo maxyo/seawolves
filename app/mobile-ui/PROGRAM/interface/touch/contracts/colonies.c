@@ -6,13 +6,15 @@
 // State(ui, out), once a build:
 //   title ("" none); sections.<id> (the hero sections the window opens from here, as in contracts/journal.c)
 //   empty: the game's words when it knows no colony ("" it knows some); counter: its line of the colonies known
-//   colonies.c<k>.{key, label, flag (our flag icon, "" none), shown; row, column: where the adapter finds it}
+//   colonies.c<k>.{key, label, flag (our flag icon, "" none), shown; business, ships, bank (the hero has an enterprise,
+//     ships left in the port, a deposit or a loan there); row, column: where the adapter finds it}
 //   colony.{label, sub (when the hero found it, "" none), facts.f<k>.{label, value}}
-//   pages.{selected (k, -1 none), can (a page can be chosen), options.o<k>.{label}}
-//   page.{notice (the game's words for a page with nothing on it, "" else), text ("" none),
-//     facts.f<k>.{label, value}, parts.{selected, can, options.o<k>.{label}} (the page's own tabs, none: no options),
+//   pages.{selected (k, -1 none), can (a page can be chosen), options.o<k>.{label, kind (about, business, ships, bank)}}
+//   page.{notice (the game's words for a page with nothing on it, "" else), text ("" none), title, sub, counter (the
+//     enterprise's name, when it was founded, how many the hero has; "" none), facts.f<k>.{label, value},
+//     parts.{selected, options.o<k>.{label, can}} (its workshops, none: no options), partFacts (the chosen one's),
 //     steps.s<k>.{key, label, value, left, right (each can)},
-//     lists.l<k>.{columns.c<n>.label, rows.r<k>.{key, cells.c<n>}}}
+//     lists.l<k>.{kind (ships, deposits, loans), columns.c<n>.label, rows.r<k>.{key, cells.c<n>}}}
 extern void TouchAdpColonies_State(aref ui, aref out);
 extern void TouchAdpColonies_Choose(aref ui, int colony);              // colonies c<k>: shown
 extern void TouchAdpColonies_Page(aref ui, int page);                  // pages o<k>: shown

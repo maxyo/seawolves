@@ -1,9 +1,10 @@
 {
   "tag": "c-colony-sheet",
-  "doc": "What is known of a colony, beside or over a map: its flag and name with the cross, a line under them (how far it is), tabs, and the children on parchment. Reports <key>-close click, <key>-tabs select.",
+  "doc": "What is known of a colony, beside or over a map: its flag and name with the cross (`closes` 0: none), a line under the name (how far it is), tabs, and the children on parchment. Reports <key>-close click, <key>-tabs select.",
   "props": {
     "title": {"type": "text", "default": ""},
     "nation": {"type": "text", "default": ""},
+    "closes": {"type": "bool", "default": true, "class": false},
     "sub": {"type": "text", "default": ""},
     "tabs": {"type": "json", "default": [], "shape": {"$of": "c-tabs.items"}},
     "key": {"type": "text", "default": "colony"}
