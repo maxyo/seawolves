@@ -75,7 +75,8 @@
 //     w: 1 = linear light (fxLinear)
 // [6] rgb: the sky's light on a face turned sideways, w: 1 = the sky by the face's direction (fxAmbient): [3] straight
 //     up, [6] sideways, nothing from below, and [4] the ground's bounce by its own cosine
-// [7] rgb: with [6].w what a surface mirrors of the sky's light over what its diffuse takes (fxReflectedAmbient)
+// [7] rgb: with [6].w what a surface mirrors of the sky's light over what its diffuse takes (fxReflectedAmbient),
+//     w: with [6].w 1 = a material's own occlusion leaves its direct light alone (environment::State::occlusion_ambient_only)
 uniform vec4 u_fxLight[8];
 
 bool fxLinear()

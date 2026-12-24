@@ -583,6 +583,7 @@ State Evaluate(const Inputs &in)
     if (tod.enabled)
         s.surface_scale = kSurfaceScale;
     s.fill_diffuse_sky_only = in.shading.fill_diffuse_sky_only;
+    s.occlusion_ambient_only = in.shading.occlusion_ambient_only;
     if (in.sky)
     {
         // The sky: the periods' radiances, the discs and the clouds. The sun's colour is the periods' between the end

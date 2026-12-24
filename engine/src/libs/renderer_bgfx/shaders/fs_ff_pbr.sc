@@ -366,9 +366,13 @@ void main()
     if (sunReach > 0.0 && dot(N, L) > 0.0)
         sunShadow = fxSunShadow(P, Ng) * sunReach;
     vec3 sun = fxLightColor(u_fxLight[1].rgb);
-    // The material's own occlusion shades its direct light too, down to a tenth (Caribbean Legend's
-    // MaterialDirectOcclusion); the AO volume, a place's, only the ambient.
+    // The material's own occlusion shades its direct light too, down to a tenth, or a tree's leaves only in a game
+    // whose occlusion is the ambient's (u_fxLight[7].w); the AO volume, a place's, only the ambient.
     float directShade = mix(0.1, 1.0, clamp(occlusion, 0.0, 1.0));
+#ifndef FX_FF_LAYER
+    if (!foliage)
+#endif
+        directShade = mix(directShade, 1.0, u_fxLight[7].w);
     vec3 direct = (sun * (max(dot(N, L), 0.0) * sunShadow) + pointDiffuse + lamps.rgb + lampMoved) * directShade;
 #ifndef FX_FF_LAYER
     vec3 through = vec3_splat(0.0);

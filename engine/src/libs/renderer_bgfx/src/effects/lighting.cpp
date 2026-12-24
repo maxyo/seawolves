@@ -130,6 +130,7 @@ void SetDirectionalFill(std::array<std::array<float, 4>, 8> &u, const environmen
         u[7][i] = e.sky_reflection[i];
     }
     u[6][3] = 1.0f;
+    u[7][3] = e.occlusion_ambient_only ? 1.0f : 0.0f;
 }
 
 glm::vec3 LinearForm(const glm::vec3 &c)

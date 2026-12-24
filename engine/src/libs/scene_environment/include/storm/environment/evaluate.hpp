@@ -138,6 +138,7 @@ struct ShadingModel
 {
     bool camera_by_luminance = false;   // CameraGrade::by_luminance
     bool fill_diffuse_sky_only = false; // State::fill_diffuse_sky_only
+    bool occlusion_ambient_only = false; // State::occlusion_ambient_only
 };
 
 // A game camera's ACES grade; none for a tone mapping the renderer does not know (scene_data reports its type).

@@ -96,6 +96,9 @@ struct State
     // ground_fill whatever the fill is, and a surface mirrors the sky as it is drawn (false: the fill and the tint go
     // into both).
     bool fill_diffuse_sky_only = false;
+    // A material's own occlusion shades the ambient alone; false: its direct light too, down to a tenth (a tree's
+    // leaves always so).
+    bool occlusion_ambient_only = false;
     // What a surface mirrors of the sky light above over what its diffuse takes (ResolveSkyFill): 1, or 1 over the
     // fill and the tint.
     glm::vec3 sky_reflection{1.0f};

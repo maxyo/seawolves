@@ -292,7 +292,8 @@ TEST_CASE("a frame's state")
     CHECK((apart.ground.x == Approx(0.1f) && apart.ground.y == Approx(0.1f)));
     CHECK((apart.sky_reflection.x == Approx(0.5f) && apart.sky_reflection.y == Approx(0.5f)));
     in.shading.fill_diffuse_sky_only = true;
-    CHECK(Evaluate(in).fill_diffuse_sky_only);
+    in.shading.occlusion_ambient_only = true;
+    CHECK((Evaluate(in).fill_diffuse_sky_only && Evaluate(in).occlusion_ambient_only));
     in.shading = {};
 
     // The period's camera: its exposure_ev on top of the base exposure, its grade kept for the post chain.
