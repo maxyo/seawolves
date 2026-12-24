@@ -18,7 +18,7 @@ class NODER : public NODE
     std::string sys_modelName_base;
     std::string sys_modelName_full;
     std::string sys_LightPath;
-    std::string sys_TexPath;
+    ModelTextures textures_;
     std::string sys_lmPath;
     bool isReleased;
 
@@ -86,16 +86,16 @@ class NODER : public NODE
     // replace only this node model without touching anything else
     void SubstituteGeometry(const std::string &new_model) override;
 
-    const std::string &TexturePath() const override
+    const ModelTextures &Textures() const override
     {
-        return sys_TexPath;
+        return textures_;
     }
     void SetDecor(const storm::scene_data::HullDecor &decor) override;
     const std::string &ModelName() const override
     {
         return sys_modelName_base;
     }
-    bool Repaint(const std::string &texturePath, const storm::scene_data::HullDecor &decor) override;
+    bool Repaint(ModelTextures textures, const storm::scene_data::HullDecor &decor) override;
 
     void ReleaseGeometry();
     void RestoreGeometry();

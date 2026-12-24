@@ -1,6 +1,6 @@
 # The scene data parsers (include/storm/scene_data/scene_data.hpp), over nlohmann/json.
 include("${CMAKE_CURRENT_LIST_DIR}/../../../cmake/nlohmann_json.cmake")
-add_library(scene_data STATIC src/json_reader.cpp src/model_material.cpp src/model_text.cpp src/lighting_preset.cpp src/tone_mapping.cpp
+add_library(scene_data STATIC src/json_reader.cpp src/model_material.cpp src/model_text.cpp src/skin_scheme.cpp src/lighting_preset.cpp src/tone_mapping.cpp
     src/time_of_day.cpp src/atmosphere.cpp src/mesh_lod_profiles.cpp src/grass_cover.cpp src/sun_shadows.cpp src/texture_library.cpp
     src/fft_sea_settings.cpp src/surf_map.cpp src/interior_lighting.cpp
     src/terrain_paint.cpp src/spline_roads.cpp)

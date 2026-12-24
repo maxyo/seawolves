@@ -1,5 +1,6 @@
 #include "ship_paint.hpp"
 
+#include "file_name.hpp"
 #include "model.h"
 #include "ship_fittings.hpp"
 #include "v_file_service.h"
@@ -20,8 +21,7 @@ std::optional<std::string> HullPaintFolder(std::string_view ship, std::string_vi
     std::string folder = "ships\\";
     for (const std::string_view part : {ship, paint.substr(0, slash), paint.substr(slash + 1)})
     {
-        // One folder's name each: the paint comes from a save.
-        if (part.empty() || part.find_first_of("/\\:") != std::string_view::npos || part.front() == '.')
+        if (!IsFileName(part)) // the paint comes from a save
             return std::nullopt;
         folder.append(part) += '\\';
     }
@@ -52,7 +52,7 @@ std::map<std::string, scene_data::HullDecor> ReadHullDecor(const std::string &pa
 
 bool PaintHull(MODEL &model, const std::string &paintFolder)
 {
-    const std::string current = model.GetNode(0)->TexturePath();
+    const std::string current = model.GetNode(0)->Textures().folder;
     if (current == paintFolder)
         return true;
     if (!fio->_FileOrDirectoryExists(("resource\\textures\\" + paintFolder).c_str()))
@@ -70,11 +70,10 @@ bool PaintHull(MODEL &model, const std::string &paintFolder)
             const auto found = decor.find(prop);
             if (found == decor.end() && !before.contains(prop))
                 continue; // neither paint touches it
-            painted &=
-                node->Repaint(node->TexturePath(), found != decor.end() ? found->second : scene_data::HullDecor{});
+            painted &= node->Repaint(node->Textures(), found != decor.end() ? found->second : scene_data::HullDecor{});
         }
-        else if (node->TexturePath() == current)
-            painted &= node->Repaint(paintFolder, {});
+        else if (node->Textures().folder == current)
+            painted &= node->Repaint({paintFolder, {}}, {});
     }
     return painted;
 }

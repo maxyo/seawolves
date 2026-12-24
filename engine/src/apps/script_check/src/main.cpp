@@ -92,13 +92,6 @@ uint32_t ScriptCheckEngineExpand(VS_STACK *stack)
     return IFUNCRESULT_OK;
 }
 
-// ScriptCheckDeclaredArguments(...): takes whatever its declaration says (IFUNCINFO::bDeclaredArguments) and answers 7
-uint32_t ScriptCheckDeclaredArguments(VS_STACK *stack)
-{
-    static_cast<VDATA *>(stack->Push())->Set(int32_t{7});
-    return IFUNCRESULT_OK;
-}
-
 // ScriptCheckTwice(value): the value twice; declared with another number of arguments it answers -1
 // (IFUNCINFO::pOtherDeclaration)
 uint32_t ScriptCheckTwice(VS_STACK *stack)
@@ -156,13 +149,8 @@ class script_check_test_library : public SCRIPT_LIBRIARY
         info.pFuncAddress = ScriptCheckUnused;
         info.nArguments = 0;
         core.SetScriptFunction(&info);
-        info.pFuncName = "ScriptCheckDeclaredArguments";
-        info.pFuncAddress = ScriptCheckDeclaredArguments;
-        info.bDeclaredArguments = true;
-        core.SetScriptFunction(&info);
         info.pFuncName = "ScriptCheckTwice";
         info.pFuncAddress = ScriptCheckTwice;
-        info.bDeclaredArguments = false;
         info.nArguments = 1;
         info.pOtherDeclaration = ScriptCheckTwiceOther;
         core.SetScriptFunction(&info);

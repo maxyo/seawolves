@@ -8069,7 +8069,7 @@ uint32_t COMPILER::SetScriptFunction(IFUNCINFO *pFuncInfo)
     }
 
     SIMPORTFUNC function = pFuncInfo->pFuncAddress;
-    bool dropsArguments = pFuncInfo->bDeclaredArguments;
+    bool dropsArguments = false;
     const uint32_t nFuncHandle = FuncTab.FindFunc(pFuncInfo->pFuncName);
     if (nFuncHandle != INVALID_FUNC_CODE)
     {

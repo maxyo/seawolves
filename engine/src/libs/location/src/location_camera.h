@@ -85,6 +85,17 @@ class LocationCamera : public Entity
     void UpdateMovementHeading();
     void FrameDialogue();
 #endif
+    // The character the outfit screen shows (outfit_view.cpp); false: there is no such entity.
+    bool SetOutfitModel(entid_t shown);
+    void ViewOutfit();
+    struct OutfitView
+    {
+        entid_t model{};
+        std::optional<std::pair<glm::vec3, glm::vec3>> shot; // the script's: from, to
+        bool close = false;
+        float swing = 0.0f;
+    } outfit_;
+
     // Prepare data
     bool Set();
     // Execute the camera following the character

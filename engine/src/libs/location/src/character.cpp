@@ -1462,6 +1462,14 @@ void Character::Turn(float _ay)
     }
 }
 
+void Character::Face(float angle)
+{
+    Turn(angle);
+    ay = nay;
+    if (MODEL *const model = Model())
+        model->mtx = storm::math::eulerMatrix(0.0f, ay, 0.0f, curPos.x, curPos.y, curPos.z);
+}
+
 // Set running mode
 void Character::SetRunMode(bool _isRun)
 {
@@ -3262,7 +3270,7 @@ bool Character::zLoadModel(MESSAGE &message)
     // Path to textures
     auto *gs = static_cast<VGEOMETRY *>(core.GetService("geometry"));
     if (gs)
-        gs->SetTexturePath("characters\\");
+        gs->SetTextures(WornTextures(name));
     // Path to the model
     strcpy_s(mpath, "characters\\");
     strcat_s(mpath, name.c_str());
@@ -3536,6 +3544,22 @@ uint64_t Character::zExMessage(MESSAGE &message)
         }
         core.Send_Message(blade, "lilss", 1001, mdl, i, modelName.c_str(), locatorName.c_str());
         return 1;
+    }
+    if (storm::iEquals(msg, "RefreshSkin"))
+    {
+        // Without a skin named: the one kept for what the character wears now.
+        std::optional<std::string> skin;
+        if (message.GetFormat().size() > 2)
+            skin = message.String();
+        return RefreshSkin(skin);
+    }
+    if (storm::iEquals(msg, "RefreshHatSkin"))
+    {
+        const std::string model = message.String(), skin = message.String();
+        if (skin.empty())
+            return true;
+        storm::location::ReportNotImplemented("RefreshHatSkin", "a hat keeps its own look");
+        return false;
     }
     if (storm::iEquals(msg, "UntieItem"))
     {

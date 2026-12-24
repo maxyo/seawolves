@@ -49,8 +49,8 @@ class GEOMETRY final : public VGEOMETRY
     void SetVBConvertFunc(VERTEX_TRANSFORM _transform_func, void *context = nullptr);
     ANIMATION_VB GetAnimationVBDesc(int32_t avb);
 
-    const char *GetTexturePath();
-    void SetTexturePath(const char *);
+    const ModelTextures &GetTextures() const override;
+    void SetTextures(ModelTextures textures) override;
 
     void SetCausticMode(bool bSet = false);
 

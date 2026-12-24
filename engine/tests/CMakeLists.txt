@@ -561,6 +561,10 @@ storm_check_test(scene_data.corpus COMMAND scene_data.parsers "[corpus]" LABELS 
 # The picture of a model's text: its lines, letters, relief, and a hull's paint on a board.
 storm_host_check(text_surface SOURCES check.cpp ${src}/libs/geometry/src/text_surface.cpp OPTIONS ${warnings} ${asan}
     INCLUDES ${src}/libs/geometry/src ${src}/libs/renderer/include LIBS scene_data CATCH2)
+# Whose skins a character wears, their names and the textures they replace.
+storm_host_check(character_skins SOURCES check.cpp ${src}/libs/location/src/character_skins.cpp
+    OPTIONS ${warnings} ${asan} INCLUDES ${src}/libs/location/src ${src}/libs/geometry/include ${util_include}
+    ${fmt_headers} DEFINES FMT_HEADER_ONLY SPDLOG_FMT_EXTERNAL LIBS scene_data CATCH2)
 # A prefab's texture presets read by scene_data and laid on a surface (geometry/src/texture_preset.hpp).
 storm_host_check(texture_preset OPTIONS ${warnings} LIBS scene_data
     INCLUDES ${src}/libs/geometry/src ${src}/libs/geometry/include ${src}/libs/math/include ${glm_headers} CATCH2)

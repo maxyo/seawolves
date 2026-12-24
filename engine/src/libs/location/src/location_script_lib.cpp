@@ -4,6 +4,7 @@
 #include <thread>
 
 #include "character.h"
+#include "character_skins.hpp"
 #include "dynamic_objects.hpp"
 #include "entity.h"
 #include "fader.h"
@@ -455,37 +456,116 @@ uint32_t FadeCharacter(VS_STACK *stack, float alpha)
     static_cast<VDATA *>(stack->Push())->Set(int32_t{model != nullptr});
     return IFUNCRESULT_OK;
 }
-// Caribbean Legend's character skins (outfit catalogues, the outfit preview of the skins screen): not in this engine.
-// No skin owner and no catalogue: the scripts list no skins and the characters keep their own look.
-void SkinsNotProvided(const char *native)
+// The first build of the game with outfits has no skins to choose from and declares these natives with other parameters
+// (IFUNCINFO::pOtherDeclaration: the call has dropped the arguments).
+uint32_t NoSkinName(VS_STACK *stack)
 {
-    storm::location::ReportNotImplemented(native, "character skins: the characters keep their own look");
-}
-
-// The call has dropped the arguments (IFUNCINFO::bDeclaredArguments): the builds of the game declare these natives
-// with different parameters.
-uint32_t NoSkinText(VS_STACK *stack, const char *native)
-{
-    SkinsNotProvided(native);
     static_cast<VDATA *>(stack->Push())->Set(std::string());
     return IFUNCRESULT_OK;
 }
 
-uint32_t NoPreview(VS_STACK *stack, const char *native)
+uint32_t NoPreview(VS_STACK *stack)
 {
-    SkinsNotProvided(native);
     static_cast<VDATA *>(stack->Push())->Set(int32_t{0});
     return IFUNCRESULT_OK;
 }
 
+std::string PopText(VS_STACK *stack)
+{
+    const char *value = nullptr;
+    static_cast<VDATA *>(stack->Pop())->Get(value);
+    return value ? value : "";
+}
+
+bool PopFlag(VS_STACK *stack)
+{
+    int32_t value = 0;
+    static_cast<VDATA *>(stack->Pop())->Get(value);
+    return value != 0;
+}
+
+uint32_t PushText(VS_STACK *stack, const std::string &text)
+{
+    static_cast<VDATA *>(stack->Push())->Set(text);
+    return IFUNCRESULT_OK;
+}
+
+// CharacterVisual_SkinOwner(id, heroModels)
+uint32_t SkinOwner(VS_STACK *stack)
+{
+    const std::string models = PopText(stack), id = PopText(stack);
+    return PushText(stack, storm::location::GameSkins().Owner(id, models));
+}
+
+// CharacterVisual_CostumeSkinItem(owner, item worn over the clothes)
+uint32_t CostumeSkinItem(VS_STACK *stack)
+{
+    const std::string item = PopText(stack), owner = PopText(stack);
+    return PushText(stack, storm::location::GameSkins().CostumeItem(owner, item));
+}
+
+// CharacterVisual_SkinCatalogueDirectory(of an item, owner or item, costume item)
+uint32_t SkinCatalogueDirectory(VS_STACK *stack)
+{
+    const std::string costume = PopText(stack), owner = PopText(stack);
+    const bool ofItem = PopFlag(stack);
+    return PushText(stack, storm::location::GameSkins().Catalogue(ofItem, owner, costume));
+}
+
+// CharacterVisual_SkinName(of an item, owner or item, costume item, skin, model, language)
+uint32_t SkinName(VS_STACK *stack)
+{
+    const std::string language = PopText(stack), model = PopText(stack), skin = PopText(stack);
+    const std::string costume = PopText(stack), owner = PopText(stack);
+    const bool ofItem = PopFlag(stack);
+    const auto &skins = storm::location::GameSkins();
+    return PushText(stack, skins.Name(skins.Catalogue(ofItem, owner, costume), skin, model, language));
+}
+
+// The textures of a character's model in a skin ("": its own ones); nullopt: it has no such skin.
+std::optional<ModelTextures> SkinnedTextures(const std::string &owner, const std::string &costume,
+                                             const std::string &model, const std::string &skin)
+{
+    ModelTextures textures{"characters\\", {}};
+    if (skin.empty())
+        return textures;
+    const auto &skins = storm::location::GameSkins();
+    auto replaced = skins.Textures(skins.Catalogue(false, owner, costume), skin, model);
+    if (!replaced)
+        return std::nullopt;
+    textures.replaced = std::move(*replaced);
+    return textures;
+}
+
+// CharacterVisual_SetOutfitPreviewSkin(preview, of an item, owner or item, costume item, model, skin); the screen is
+// told by the event SkinsPreviewUpdated(of an item, success).
+uint32_t SetOutfitPreviewSkin(VS_STACK *stack)
+{
+    const std::string skin = PopText(stack), model = PopText(stack), costume = PopText(stack), owner = PopText(stack);
+    const bool ofItem = PopFlag(stack);
+    auto *preview = (VDATA *)static_cast<VDATA *>(stack->Pop())->GetVarPointer();
+    bool shown = ofItem && skin.empty();
+    if (ofItem && !shown)
+        storm::location::ReportNotImplemented("CharacterVisual_SetOutfitPreviewSkin of a hat",
+                                              "a hat keeps its own look");
+    if (auto *body = !ofItem && preview ? dynamic_cast<MODEL *>(core.GetEntityPointer(preview->GetEntityID())) : nullptr)
+        if (auto textures = SkinnedTextures(owner, costume, model, skin))
+            shown = body->GetNode(0)->Repaint(std::move(*textures), {});
+    if (shown)
+        core.PostEvent("SkinsPreviewUpdated", 0, "ll", int32_t{ofItem}, 1);
+    static_cast<VDATA *>(stack->Push())->Set(int32_t{shown});
+    return IFUNCRESULT_OK;
+}
+
 // The body of an outfit preview: the character's model and animation, placed in the world and drawn like a character.
-bool ShowPreviewBody(entid_t body, const std::string &model, const std::string &animation, const glm::mat4 &place)
+bool ShowPreviewBody(entid_t body, const std::string &model, const std::string &animation, ModelTextures textures,
+                     const glm::mat4 &place)
 {
     auto *entity = dynamic_cast<MODEL *>(core.GetEntityPointer(body));
     if (!entity)
         return false;
     auto *geometry = static_cast<VGEOMETRY *>(core.GetService("geometry"));
-    geometry->SetTexturePath("characters\\");
+    geometry->SetTextures(std::move(textures));
     const bool loaded = core.Send_Message(body, "ls", MSG_MODEL_LOAD_GEO, ("characters\\" + model).c_str()) != 0;
     geometry->SetTexturePath("");
     if (!loaded || !core.Send_Message(body, "ls", MSG_MODEL_LOAD_ANI, animation.c_str()))
@@ -495,13 +575,16 @@ bool ShowPreviewBody(entid_t body, const std::string &model, const std::string &
         return false;
     }
     entity->mtx = place;
+    ActionPlayer &player = entity->GetAnimation()->Player(0);
+    if (player.SetAction("idle_1") || player.SetAction("idle"))
+        player.Play();
     core.AddToLayer(REALIZE, body, 20);
     core.AddToLayer(SUN_TRACE, body, 10);
     return true;
 }
 
 // CharacterVisual_InitOutfitPreview(body, attachments, characterId, costumeItem, model, animation, hatItem, hat, skin,
-// hatSkin, x, y, z, angle). A preview with a hat or a skin needs the character skins, which are not provided.
+// hatSkin, x, y, z, angle)
 uint32_t InitOutfitPreview(VS_STACK *stack)
 {
     const auto number = [stack] {
@@ -509,32 +592,27 @@ uint32_t InitOutfitPreview(VS_STACK *stack)
         static_cast<VDATA *>(stack->Pop())->Get(value);
         return value;
     };
-    const auto text = [stack] {
-        const char *value = nullptr;
-        static_cast<VDATA *>(stack->Pop())->Get(value);
-        return std::string(value ? value : "");
-    };
     const float angle = number();
     const float z = number();
     const float y = number();
     const float x = number();
-    const std::string hatSkin = text();
-    const std::string skin = text();
-    const std::string hat = text();
-    text(); // hat item
-    const std::string animation = text();
-    const std::string model = text();
-    text();       // costume item
-    text();       // character id
-    stack->Pop(); // attachments
+    const std::string hatSkin = PopText(stack), skin = PopText(stack), hat = PopText(stack);
+    PopText(stack); // the hat's item
+    const std::string animation = PopText(stack), model = PopText(stack), costume = PopText(stack);
+    const std::string owner = PopText(stack);
+    auto *attachments = (VDATA *)static_cast<VDATA *>(stack->Pop())->GetVarPointer();
     auto *body = (VDATA *)static_cast<VDATA *>(stack->Pop())->GetVarPointer();
 
-    bool shown = false;
-    if (!hat.empty() || !skin.empty() || !hatSkin.empty())
-        SkinsNotProvided("CharacterVisual_InitOutfitPreview with a hat or a skin");
-    else if (body)
-        shown = ShowPreviewBody(body->GetEntityID(), model, animation,
-                                storm::math::eulerMatrix(0.0f, angle, 0.0f, x, y, z));
+    if (!hatSkin.empty())
+        storm::location::ReportNotImplemented("CharacterVisual_InitOutfitPreview with a hat's skin",
+                                              "a hat keeps its own look");
+    auto textures = SkinnedTextures(owner, costume, model, skin);
+    const bool shown = body && textures &&
+                       ShowPreviewBody(body->GetEntityID(), model, animation, std::move(*textures),
+                                       storm::math::eulerMatrix(0.0f, angle, 0.0f, x, y, z));
+    // As a character's hat is put on (BLADE::AddTieItem).
+    if (shown && !hat.empty() && attachments)
+        core.Send_Message(attachments->GetEntityID(), "lilss", 1001, body->GetEntityID(), 0, hat.c_str(), "hat");
     static_cast<VDATA *>(stack->Push())->Set(int32_t{shown});
     return IFUNCRESULT_OK;
 }
@@ -552,30 +630,30 @@ bool ScriptCharacterVisualLibrary::Init()
     info.pFuncAddress = [](VS_STACK *stack) { return FadeCharacter(stack, 1.0f); };
     core.SetScriptFunction(&info);
 
-    info.bDeclaredArguments = true;
     info.pReturnValueName = "string";
     info.pFuncName = "CharacterVisual_SkinOwner";
-    info.pFuncAddress = [](VS_STACK *stack) { return NoSkinText(stack, "CharacterVisual_SkinOwner"); };
+    info.pFuncAddress = SkinOwner;
     core.SetScriptFunction(&info);
     info.pFuncName = "CharacterVisual_CostumeSkinItem";
-    info.pFuncAddress = [](VS_STACK *stack) { return NoSkinText(stack, "CharacterVisual_CostumeSkinItem"); };
+    info.pFuncAddress = CostumeSkinItem;
     core.SetScriptFunction(&info);
+    info.nArguments = 3;
     info.pFuncName = "CharacterVisual_SkinCatalogueDirectory";
-    info.pFuncAddress = [](VS_STACK *stack) { return NoSkinText(stack, "CharacterVisual_SkinCatalogueDirectory"); };
+    info.pFuncAddress = SkinCatalogueDirectory;
     core.SetScriptFunction(&info);
+    info.nArguments = 6;
     info.pFuncName = "CharacterVisual_SkinName";
-    info.pFuncAddress = [](VS_STACK *stack) { return NoSkinText(stack, "CharacterVisual_SkinName"); };
+    info.pFuncAddress = SkinName;
+    info.pOtherDeclaration = NoSkinName;
     core.SetScriptFunction(&info);
     info.pReturnValueName = "int";
     info.pFuncName = "CharacterVisual_SetOutfitPreviewSkin";
-    info.pFuncAddress = [](VS_STACK *stack) { return NoPreview(stack, "CharacterVisual_SetOutfitPreviewSkin"); };
+    info.pFuncAddress = SetOutfitPreviewSkin;
+    info.pOtherDeclaration = NoPreview;
     core.SetScriptFunction(&info);
-
-    info.bDeclaredArguments = false;
     info.nArguments = 14;
     info.pFuncName = "CharacterVisual_InitOutfitPreview";
     info.pFuncAddress = InitOutfitPreview;
-    info.pOtherDeclaration = [](VS_STACK *stack) { return NoPreview(stack, "CharacterVisual_InitOutfitPreview"); };
     core.SetScriptFunction(&info);
     return true;
 }

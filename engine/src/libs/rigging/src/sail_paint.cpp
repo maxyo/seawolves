@@ -2,6 +2,7 @@
 #include "sail.h"
 
 #include "core.h"
+#include "file_name.hpp"
 #include "math_inlines.h"
 #include "string_compare.hpp"
 
@@ -35,13 +36,14 @@ std::string Text(const ATTRIBUTES &attributes, const char *name)
 // cannot be drawn.
 int32_t CreateEmblemTexture(VRenderer &renderer, const std::string &id)
 {
-    if (id.find("..") != std::string::npos || id.find(':') != std::string::npos)
+    const size_t slash = id.find('/');
+    const std::string folder = id.substr(0, slash), name = slash == std::string::npos ? "" : id.substr(slash + 1);
+    if (!storm::IsFileName(folder) || !storm::IsFileName(name))
     {
         spdlog::error("sail emblem: '{}' is not a name in the folder of emblems", id);
         return -1;
     }
-    std::string file = "resource\\skins\\ships\\emblems\\" + id + ".dds";
-    std::replace(file.begin(), file.end(), '/', '\\');
+    const std::string file = "resource\\skins\\ships\\emblems\\" + folder + '\\' + name + ".dds";
     const int32_t texture = renderer.TextureCreate(file.c_str());
     if (texture < 0)
         spdlog::error("sail emblem: {} cannot be loaded", file);

@@ -185,6 +185,17 @@ struct HullDecor
 // Keyed by the part's model ("ship_plate_04").
 std::map<std::string, HullDecor> ParseHullDecor(std::string_view json, Report &report);
 
+// A skin of a character's clothes or of an item it wears (scheme.json in the skin's folder).
+struct SkinScheme
+{
+    std::map<std::string, std::string> names; // by the language, "english"
+    // By the model it fits: files of the skin's folder, by the texture of the model each stands for.
+    std::map<std::string, std::map<std::string, std::string>> models;
+};
+std::optional<SkinScheme> ParseSkinScheme(std::string_view json, Report &report);
+// "costume_items" of a character's outfits.json: the items worn over its clothes that have skins of their own.
+std::vector<std::string> ParseCostumeItems(std::string_view json, Report &report);
+
 // A texture path of a material file ("Resource\\Textures\\Props\\Box_RMA.dds", or "Props\\Box_RMA.dds" written relative
 // to resource\textures) as the renderer names textures ("Props\\Box_RMA.dds"); nullopt for another resource folder.
 std::optional<std::string> MaterialTextureName(std::string_view path);

@@ -18,6 +18,7 @@
 
 #include "geometry_r.h"
 #include "geom_deferred.h"
+#include "texture_base_name.hpp"
 #include "string_compare.hpp"
 
 CREATE_SERVICE(GEOMETRY)
@@ -25,7 +26,7 @@ CREATE_SERVICE(GEOMETRY)
 char technique[256] = "";
 char RenderServiceName[] = "renderer";
 GEOM_SERVICE_R GSR;
-char texturePath[256];
+ModelTextures modelTextures;
 
 const int32_t SHIFT_VALUE = 999999999;
 #define AVB_MAX 1024
@@ -33,17 +34,17 @@ VGEOMETRY::ANIMATION_VB avb[AVB_MAX]; //!!! temporary
 
 GEOMETRY::GEOMETRY()
 {
-    strcpy_s(texturePath, "");
+    modelTextures = {};
 }
 
-const char *GEOMETRY::GetTexturePath()
+const ModelTextures &GEOMETRY::GetTextures() const
 {
-    return &texturePath[0];
+    return modelTextures;
 }
 
-void GEOMETRY::SetTexturePath(const char *path)
+void GEOMETRY::SetTextures(ModelTextures textures)
 {
-    strcpy_s(texturePath, path);
+    modelTextures = std::move(textures);
 }
 
 // Block 1
@@ -190,7 +191,7 @@ GEOS *GEOMETRY::CreateGeometryDeferred(const char *file_name, const char *light_
     if (!fio->_FileOrDirectoryExists(ModelFile(file_name).c_str()))
         return CreateGeometry(file_name, light_file_name, flags, lmPath);
     auto *geometry = new DeferredGeometry(*this, file_name, light_file_name ? light_file_name : "", flags,
-                                          lmPath ? lmPath : "", texturePath);
+                                          lmPath ? lmPath : "", modelTextures);
     deferred_.push_back(geometry);
     return geometry;
 }
@@ -321,7 +322,11 @@ std::string GEOM_SERVICE_R::TextureFile(const char *fname) const
 {
     if (storm::iEquals(fname, "shadow.tga"))
         return lightPath[0] == '\0' ? std::string() : std::string("lighting\\") + lightPath + "\\" + fname;
-    return std::string(texturePath) + fname;
+    if (!modelTextures.replaced.empty())
+        if (const auto found = modelTextures.replaced.find(storm::geometry::TextureBaseName(fname));
+            found != modelTextures.replaced.end())
+            return found->second;
+    return modelTextures.folder + fname;
 }
 
 GEOS::ID GEOM_SERVICE_R::CreateTexture(const char *fname, const char *requester)

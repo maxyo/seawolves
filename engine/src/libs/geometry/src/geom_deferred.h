@@ -11,6 +11,7 @@
 
 #include "background_read.hpp"
 #include "geos.h"
+#include "model_textures.hpp"
 
 #include <memory>
 #include <string>
@@ -23,7 +24,7 @@ class DeferredGeometry final : public GEOS
 {
   public:
     DeferredGeometry(GEOMETRY &service, std::string file, std::string light, int32_t flags, std::string lmPath,
-                     std::string texturePath);
+                     ModelTextures textures);
     ~DeferredGeometry() override;
 
     // Moves the reads on (step 1 to 2); true when the files are all read and the model can be built.
@@ -101,7 +102,8 @@ class DeferredGeometry final : public GEOS
     void ReadTextures();
 
     GEOMETRY &service_;
-    const std::string file_, light_, lmPath_, texturePath_;
+    const std::string file_, light_, lmPath_;
+    const ModelTextures model_textures_;
     const int32_t flags_;
     State state_ = State::ReadingModel;
     bool asked_ = true;

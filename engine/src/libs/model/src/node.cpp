@@ -198,7 +198,7 @@ bool NODER::Init(const char *lightPath, const char *pname, const char *oname, co
     if (lmPath)
         sys_lmPath = lmPath;
 
-    sys_TexPath = gs->GetTexturePath();
+    textures_ = gs->GetTextures();
 
     geo = deferLoad_ && par == nullptr
               ? gs->CreateGeometryDeferred(sys_modelName_full.c_str(), sys_LightPath.c_str(), 0, lmPath)
@@ -319,11 +319,11 @@ void NODER::ReleaseGeometry()
 
 GEOS *NODER::LoadAgain() const
 {
-    const std::string texturePath = gs->GetTexturePath();
-    gs->SetTexturePath(sys_TexPath.c_str());
+    ModelTextures set = gs->GetTextures();
+    gs->SetTextures(textures_);
     GEOS *const loaded =
         gs->CreateGeometry(sys_modelName_full.c_str(), sys_LightPath.c_str(), 0, sys_lmPath.c_str());
-    gs->SetTexturePath(texturePath.c_str());
+    gs->SetTextures(std::move(set));
     if (loaded)
     {
         if (decor_)
@@ -603,11 +603,11 @@ void NODER::SetMaxViewDist(float fDist)
 NODE *NODER::AddChild(const char *model, const char *childName, const glm::mat4 &transform)
 {
     // Its textures are its own, not in this model's folders.
-    const std::string texturePath = gs->GetTexturePath();
-    gs->SetTexturePath("");
+    ModelTextures set = gs->GetTextures();
+    gs->SetTextures({});
     auto child = std::make_unique<NODER>();
     const bool loaded = child->Init(sys_LightPath.c_str(), model, "", transform, glob_mtx, this, sys_lmPath.c_str());
-    gs->SetTexturePath(texturePath.c_str());
+    gs->SetTextures(std::move(set));
     if (!loaded)
         return nullptr;
     strcpy_s(child->name, childName);
@@ -622,10 +622,10 @@ void NODER::SetDecor(const storm::scene_data::HullDecor &decor)
         geo->SetDecor(decor);
 }
 
-bool NODER::Repaint(const std::string &texturePath, const storm::scene_data::HullDecor &decor)
+bool NODER::Repaint(ModelTextures textures, const storm::scene_data::HullDecor &decor)
 {
     LoadNow();
-    const std::string oldPath = std::exchange(sys_TexPath, texturePath);
+    ModelTextures old = std::exchange(textures_, std::move(textures));
     const auto oldDecor = std::exchange(decor_, decor);
     if (isReleased)
         return true; // restored with them
@@ -634,8 +634,8 @@ bool NODER::Repaint(const std::string &texturePath, const storm::scene_data::Hul
     if (!painted)
     {
         spdlog::error("model {}: its geometry could not be loaded with the textures of '{}'", sys_modelName_full,
-                      texturePath);
-        sys_TexPath = oldPath;
+                      textures_.folder);
+        textures_ = std::move(old);
         decor_ = oldDecor;
         return false;
     }

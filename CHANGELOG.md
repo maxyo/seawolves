@@ -53,6 +53,8 @@
   корпуса. На вывеске собственного дела игрока — его название.
 - Caribbean Legend: в новой сборке работает раскраска корабля: корпус, ткань и цвет парусов меняются на глазах, эмблему
   можно поставить на любую сторону любого паруса; корабли держав несут на парусах свои гербы.
+- Caribbean Legend: экран одежды новой сборки показывает героя и спутников в выбираемом облике, поворачивает и
+  приближает их; выбранный облик надет в игре и хранится в сохранении.
 - Caribbean Legend: в новой сборке корабли снова кренятся от ветра, волн и на поворотах так, как настроено в игре.
 - Caribbean Legend: матросы на палубе заняты делом: один дозорный стоит в «вороньем гнезде», другие работают у снастей;
   на корабле игрока в бою канониры сидят у своих пушек, укрываются перед выстрелом и перезаряжают, а на свободные
@@ -146,6 +148,8 @@
   colours of the hull's painting. The sign of the player's own business bears its name.
 - Caribbean Legend: painting the ship works in the new build: the hull, the cloth and the colour of the sails change
   before your eyes, and an emblem can be put on either side of any sail; the nations' ships bear their arms on the sails.
+- Caribbean Legend: the clothes screen of the new build shows the hero and his companions in the skin being chosen, turns
+  them and brings them closer; the chosen skin is worn and kept in the save.
 - Caribbean Legend: in the new build ships heel to the wind, the waves and in turns as the game sets it.
 - Caribbean Legend: the men on deck have work: a lookout stands in the crow's nest and others handle the rigging; on
   the player's ship in battle the gunners sit by their guns, take cover before the shot and load again, and men come up
