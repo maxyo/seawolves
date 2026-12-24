@@ -42,6 +42,7 @@ s-ship .sh-gauge.low .sh-now, s-ship .sh-gauge-num.low .sh-now { color: @{color.
 s-ship .sh-papers { flex: 1.12 1 0; min-width: 0; }
 s-ship .sh-lines { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; padding: @{space.xs}dp 0; }
 s-ship .sh-paper { flex: 1 0 auto; max-height: 48dp; min-height: 38dp; margin: 0 @{space.lg}dp; display: flex; flex-direction: row; align-items: center; gap: @{space.sm}dp; border-bottom: 1dp @{color.inkMuted/.22}; font-size: @{type.body}dp; line-height: 1.15; }
+s-ship .sh-paper:last-child { border-bottom-width: 0; }
 s-ship .sh-paper-label { flex: 1 1 0; min-width: 0; }
 s-ship .sh-paper-num { flex: 0 0 auto; text-align: right; white-space: nowrap; }
 s-ship .sh-paper-num .sh-rest { font-size: @{type.caption}dp; color: @{color.inkMuted}; }
@@ -68,6 +69,7 @@ s-ship .sh-morale { flex: 0 0 auto; display: flex; flex-direction: column; gap: 
 s-ship .sh-morale-label { font-size: @{type.body}dp; color: @{color.textSecond}; }
 s-ship .sh-morale-word { width: 100%; font-size: @{type.title}dp; font-weight: bold; line-height: 1.2; color: @{color.brass}; }
 s-ship .sh-acts { flex: 0 0 auto; display: flex; flex-direction: column; gap: @{space.sm}dp; }
+s-ship .sh-acts c-button { padding: 0 @{space.xs}dp; }
 
 /* hold: in the dock */
 s-ship .sh-load { flex: 0 0 auto; display: flex; flex-direction: column; gap: 3dp; }
@@ -95,18 +97,21 @@ s-ship .sh-gunside c-button { flex: 0 0 auto; }
 @media (max-width: 700dp) {
     s-ship .sh-portrait { flex-grow: 0.75; }
     s-ship .sh-paper c-row-image { display: none; }
-    s-ship .sh-side { width: 212dp; }
+    s-ship .sh-side { width: 228dp; }
 }
 /* a low screen (a large interface on a phone): a gauge is its icon, its number and its bar in one line; the crew's column
    scrolls as one */
 @media (max-height: 340dp) {
     s-ship .sh-gauge-main { flex-direction: row; align-items: center; gap: @{space.sm}dp; }
     s-ship .sh-gauge-main .sh-gauge-label { display: none; }
-    s-ship .sh-gauge-line { flex: 0 0 68%; min-width: 0; }
+    s-ship .sh-gauge-main .sh-gauge-line { flex: 0 0 78%; min-width: 0; }
     s-ship .sh-gauge-bar { flex: 1 1 0; min-width: 0; }
     s-ship .sh-paper { min-height: 34dp; }
     s-ship .sh-crewcol { overflow-y: auto; }
     s-ship .sh-crewcol .sh-scroll { flex: 0 0 auto; }
-    s-ship .sh-side { gap: @{space.xs}dp; padding: @{space.sm}dp @{space.panelPadH}dp; overflow-y: auto; }
+    s-ship .sh-side > .inner { gap: @{space.xs}dp; padding: @{space.sm}dp @{space.panelPadH}dp; overflow-y: auto; }
     s-ship .sh-side .sh-grow, s-ship .sh-morale-label { display: none; }
+    s-ship c-trade-list .tl-deal { flex: 1 1 0; min-height: 0; overflow-y: auto; }
+    s-ship c-trade-list .tl-deal + .tl-slot { flex: 0 0 auto; }
+    s-ship c-trade-list .tl-deal + .tl-slot > c-bar, s-ship c-trade-list .tl-deal + .tl-slot > .sh-grow { display: none; }
 }
