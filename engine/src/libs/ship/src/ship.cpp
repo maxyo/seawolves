@@ -68,7 +68,7 @@ const storm::ship::ShipPhysicsSettings *GameShipPhysics()
 }
 
 constexpr double kDegree = 0.017453292519943295;
-constexpr float kWaveTiltLimit = 0.45f; // radians, the most the water plane tilts the hull
+constexpr float kWavePitchLimit = 0.45f; // radians, the most the water plane pitches the hull
 } // namespace
 
 VRenderer *SHIP::pRS = nullptr;
@@ -342,8 +342,8 @@ glm::vec3 SHIP::RideWaves(float fDeltaTime)
             ShipPoints[ix][iz].fY = heights[ix][iz];
         }
     const WaterPlane plane = FitWaterPlane(heights, State.vBoxSize.x, State.vBoxSize.z);
-    const double pitch = std::clamp(-std::atan(plane.slope_z), -double{kWaveTiltLimit}, double{kWaveTiltLimit});
-    const double roll = std::clamp(std::atan(plane.slope_x), -double{kWaveTiltLimit}, double{kWaveTiltLimit});
+    const double pitch = std::clamp(-std::atan(plane.slope_z), -double{kWavePitchLimit}, double{kWavePitchLimit});
+    const double roll = WaveRoll(plane.slope_x, *physics_);
     if (!waves_tracked_)
     {
         ResetTracked(heave_, fRockingY > 0.0f && plane.valid ? plane.height : State.vPos.y);
@@ -386,6 +386,7 @@ void SHIP::HeelInWind(float fDeltaTime)
     }
     SailWindLoad load;
     load.pressure = physics_->sail_pressure;
+    load.air_density = physics_->air_density;
     double factor = 0.0;
     if (physics_->wind_heel)
     {
@@ -401,7 +402,7 @@ void SHIP::HeelInWind(float fDeltaTime)
         load.forward = glm::dvec3(std::sin(ay) * std::cos(ax), -std::sin(ax), std::cos(ay) * std::cos(ax));
         const double draft =
             std::clamp(double{State.fShipImmersion + SP.fWaterLine}, 0.1, std::max(double{State.vBoxSize.x}, 0.1));
-        load.centre = glm::dvec3(State.vPos.x + fXOffset, State.vPos.y - draft * 0.5, State.vPos.z + fZOffset);
+        load.centre = glm::dvec3(State.vPos.x + fXOffset, State.vPos.y - draft * physics_->pivot_depth, State.vPos.z + fZOffset);
         const glm::dvec2 across(load.apparent_wind.x, load.apparent_wind.z), along(load.forward.x, load.forward.z);
         if (glm::length(across) >= 1e-6 && glm::length(along) >= 1e-6)
         {
@@ -411,8 +412,8 @@ void SHIP::HeelInWind(float fDeltaTime)
         }
         core.Send_Message(sail_id, "lip", MSG_SAIL_WIND_LOAD, GetId(), &load);
     }
-    StepHeel(heel_, load.moment, fDeltaTime, body, physics_->maximum_heel * kDegree, factor);
-    const double lean = std::clamp(State.vRotate.y, -0.25f, 0.25f);
+    StepHeel(heel_, load.moment, fDeltaTime, body, *physics_, factor);
+    const double lean = TurnRoll(State.vRotate.y, *physics_);
     const double roll_limit = physics_->maximum_roll * kDegree;
     State.vAng.z = static_cast<float>(std::clamp(lean + heel_.angle + roll_.value, -roll_limit, roll_limit));
 

@@ -8,17 +8,17 @@ namespace storm::animals
 namespace
 {
 constexpr float kTurn = 2.0f * std::numbers::pi_v<float>;
-constexpr float kFlightSpeed = 1.0f;   // [rad/s]
-constexpr float kReturnSpeed = 2.0f;   // the middle butterfly flies the other way round, faster by this
-constexpr float kRadius = 0.25f;       // [m] of the inner circle, each next one is wider and higher
+constexpr float kFlightSpeed = 1.0f; // [rad/s]
+constexpr float kReturnSpeed = 2.0f; // the middle butterfly flies the other way round, faster by this
+constexpr float kRadius = 0.25f;     // [m] of the inner circle, each next one is wider and higher
 constexpr float kRadiusStep = 0.09f;
-constexpr float kHeight = 0.175f;      // [m] above the flower
+constexpr float kHeight = 0.175f; // [m] above the flower
 constexpr float kHeightStep = 0.07f;
-constexpr float kSway = 0.09f;         // [m] up and down, twice a round
-constexpr float kFlapSpeed = 25.0f;    // [rad/s]
+constexpr float kSway = 0.09f;                          // [m] up and down, twice a round
+constexpr float kFlapSpeed = 25.0f;                     // [rad/s]
 constexpr float kFlapMiddle = 0.7f, kFlapSwing = 0.85f; // [rad]
-constexpr uint32_t kStarts = 31;       // plants begin their round at different points
-constexpr uint32_t kKindStep = 5;      // so that the butterflies of one plant differ
+constexpr uint32_t kStarts = 31;                        // plants begin their round at different points
+constexpr uint32_t kKindStep = 5;                       // so that the butterflies of one plant differ
 } // namespace
 
 std::optional<uint64_t> PlantButterflies::Receive(MESSAGE &message)

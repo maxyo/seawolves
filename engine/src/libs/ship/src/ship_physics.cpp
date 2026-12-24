@@ -10,6 +10,8 @@ namespace storm::ship
 {
 namespace
 {
+constexpr double kDegree = 0.017453292519943295;
+
 struct Range
 {
     const char *name;
@@ -26,13 +28,22 @@ constexpr Range kRanges[] = {
     {"inertia", &ShipPhysicsSettings::inertia, 0.5f, 4.0f},
     {"damping", &ShipPhysicsSettings::damping, 0.1f, 2.0f},
     {"maximum_heel", &ShipPhysicsSettings::maximum_heel, 1.0f, 45.0f},
-    {"maximum_roll", &ShipPhysicsSettings::maximum_roll, 40.0f, 75.0f},
+    {"maximum_roll", &ShipPhysicsSettings::maximum_roll, 0.0f, 75.0f},
     {"wind_dead_angle", &ShipPhysicsSettings::wind_dead_angle, 0.0f, 60.0f},
     {"wind_full_angle", &ShipPhysicsSettings::wind_full_angle, 1.0f, 90.0f},
     {"heave_response", &ShipPhysicsSettings::heave_response, 1.0f, 15.0f},
     {"angular_response", &ShipPhysicsSettings::angular_response, 1.0f, 15.0f},
     {"heave_acceleration", &ShipPhysicsSettings::heave_acceleration, 2.0f, 50.0f},
     {"angular_acceleration", &ShipPhysicsSettings::angular_acceleration, 0.1f, 5.0f},
+    {"air_density", &ShipPhysicsSettings::air_density, 0.5f, 2.0f},
+    {"gyration_radius", &ShipPhysicsSettings::gyration_radius, 0.2f, 0.6f},
+    {"quadratic_damping", &ShipPhysicsSettings::quadratic_damping, 0.0f, 3.0f},
+    {"moment_smoothing", &ShipPhysicsSettings::moment_smoothing, 0.0f, 3.0f},
+    {"pivot_depth", &ShipPhysicsSettings::pivot_depth, 0.0f, 1.0f},
+    {"wave_roll_scale", &ShipPhysicsSettings::wave_roll_scale, 0.0f, 3.0f},
+    {"maximum_wave_roll", &ShipPhysicsSettings::maximum_wave_roll, 0.0f, 60.0f},
+    {"turn_roll_scale", &ShipPhysicsSettings::turn_roll_scale, 0.0f, 3.0f},
+    {"maximum_turn_roll", &ShipPhysicsSettings::maximum_turn_roll, 0.0f, 45.0f},
 };
 
 int StepsFor(double dt)
@@ -179,28 +190,39 @@ HeelBody HeelBodyFor(float weight_cwt, float beam, const ShipPhysicsSettings &se
     HeelBody body;
     body.mass = std::max((weight_cwt - 99.0) * 50.800101600203206, 1000.0) * settings.mass_scale;
     body.metacentric_height = std::max(settings.stability * b, 0.1);
-    body.inertia = settings.inertia * body.mass * 0.1444 * b * b;
+    body.inertia = settings.inertia * body.mass * settings.gyration_radius * settings.gyration_radius * b * b;
     body.stiffness = body.mass * 9.81 * body.metacentric_height;
     body.damping = std::sqrt(body.stiffness * body.inertia) * 2.0 * settings.damping;
     return body;
 }
 
-void StepHeel(HeelState &state, double moment, double dt, const HeelBody &body, double max_heel, double factor)
+double WaveRoll(double slope, const ShipPhysicsSettings &settings)
 {
-    if (!std::isfinite(moment) || !std::isfinite(dt) || !std::isfinite(max_heel) || dt <= 0.0 || body.inertia <= 0.0 ||
-        body.stiffness <= 0.0)
+    const double limit = settings.maximum_wave_roll * kDegree;
+    return std::clamp(std::atan(slope) * settings.wave_roll_scale, -limit, limit);
+}
+
+double TurnRoll(double turn_speed, const ShipPhysicsSettings &settings)
+{
+    const double limit = settings.maximum_turn_roll * kDegree;
+    return std::clamp(turn_speed * settings.turn_roll_scale, -limit, limit);
+}
+
+void StepHeel(HeelState &state, double moment, double dt, const HeelBody &body, const ShipPhysicsSettings &settings,
+              double factor)
+{
+    if (!std::isfinite(moment) || !std::isfinite(dt) || dt <= 0.0 || body.inertia <= 0.0 || body.stiffness <= 0.0)
         return;
-    constexpr double kDegree = 0.017453292519943295;
-    max_heel = std::clamp(max_heel, kDegree, 60.0 * kDegree);
+    const double max_heel = std::clamp(settings.maximum_heel * kDegree, kDegree, 60.0 * kDegree);
     const double limit = std::sin(max_heel) * body.stiffness;
     const double applied = std::clamp(moment, -limit, limit) * std::clamp(factor, 0.0, 1.0);
     dt = std::min(dt, 10.0);
     const int steps = StepsFor(dt);
     const double h = dt / steps;
-    const double follow = -std::expm1(-4.0 * h); // the moment reaches the hull at 4 per second
+    const double follow = settings.moment_smoothing > 0.0f ? -std::expm1(-h / settings.moment_smoothing) : 1.0;
     const auto accel = [&](double angle, double velocity) {
         return (state.moment - std::sin(angle) * body.stiffness - velocity * body.damping) / body.inertia -
-               std::abs(velocity) * velocity * 0.4;
+               std::abs(velocity) * velocity * settings.quadratic_damping;
     };
     for (int i = 0; i < steps; ++i)
     {

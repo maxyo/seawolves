@@ -27,6 +27,7 @@
   клавиатура; закрывается по F8 или Escape, время игры на это время стоит.
 - Caribbean Legend: игра больше не вылетает в местах, где растут травы (джунгли и другие); у цветков снова вьются
   бабочки, пока растение не сорвано.
+- Caribbean Legend: в новой сборке корабли снова кренятся от ветра, волн и на поворотах так, как настроено в игре.
 
 **English**
 
@@ -52,6 +53,7 @@
   keyboard; F8 or Escape closes it, and the game's time stands still meanwhile.
 - Caribbean Legend: the game no longer crashes where herbs grow (the jungle and other places); butterflies circle their
   flowers again until the plant is picked.
+- Caribbean Legend: in the new build ships heel to the wind, the waves and in turns as the game sets it.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

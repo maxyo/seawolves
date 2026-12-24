@@ -589,7 +589,7 @@ void SAIL::LoadCanvasRelief()
 namespace
 {
 // The wind on one triangle of cloth: the dynamic pressure of the wind's part along the cloth's normal on its area
-// (air 1.225 kg/m^3), and the moment of that force about the hull's forward axis.
+// and the moment of that force about the hull's forward axis.
 void AddClothWindLoad(SailWindLoad &load, const glm::dvec3 &a, const glm::dvec3 &b, const glm::dvec3 &c,
                       double share)
 {
@@ -601,7 +601,8 @@ void AddClothWindLoad(SailWindLoad &load, const glm::dvec3 &a, const glm::dvec3 
     const glm::dvec3 unit = normal / twice_area;
     const double area = twice_area * std::clamp(share, 0.0, 1.0) * 0.5;
     const glm::dvec3 arm = (a + b + c) / 3.0 - load.centre;
-    const glm::dvec3 force = unit * (glm::dot(unit, load.apparent_wind) * wind * area * load.pressure * 0.6125);
+    const double dynamic = glm::dot(unit, load.apparent_wind) * wind * load.air_density * 0.5;
+    const glm::dvec3 force = unit * (dynamic * area * load.pressure);
     const double moment = glm::dot(glm::cross(arm, force), load.forward);
     if (!std::isfinite(moment))
         return;
