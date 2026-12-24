@@ -1,2 +1,2 @@
-<div class="qs-plate"><ui-ring class="spinner" shape="circle" value="28" thickness="2"/><div class="qs-texts"><div class="qs-title">{{title}}</div><t-if test="text"><div class="qs-text">{{text}}</div></t-if></div></div>
+<div class="qs-line" style="top: {{ 8 + safe.top }}dp;"><ui-ring class="spinner" shape="circle" value="28" thickness="2"/><div class="qs-title">{{title}}</div></div>
 <s-extras id="extras" extras="{{ json(extras) }}"/>

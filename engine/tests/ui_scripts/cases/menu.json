@@ -62,45 +62,77 @@
     ]
    ],
    "props": {
-    "about": {
-     "id": "about",
-     "label": "<menu.about>"
+    "front": {
+     "main": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "continue",
+       "label": "<menu.continue>",
+       "reason": "",
+       "variant": "",
+       "icon": "play",
+       "sub": "Герой Альфа · Порт Альфа"
+      }
+     ],
+     "pairs": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "load",
+       "label": "<menu.load>",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "new",
+       "label": "<menu.new_game>",
+       "reason": "",
+       "variant": ""
+      }
+     ],
+     "rare": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "options",
+       "label": "<menu.settings>",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "credits",
+       "label": "<menu.credits>",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "about",
+       "label": "<menu.about>",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "exit",
+       "label": "<menu.exit>",
+       "reason": "",
+       "variant": ""
+      }
+     ]
     },
-    "buttons": [
-     {
-      "busy": false,
-      "id": "new",
-      "label": "<menu.new_game>"
-     },
-     {
-      "busy": false,
-      "id": "load",
-      "label": "<menu.load>"
-     },
-     {
-      "busy": false,
-      "id": "options",
-      "label": "<menu.settings>"
-     },
-     {
-      "busy": false,
-      "id": "credits",
-      "label": "<menu.credits>"
-     }
-    ],
-    "exit": {
-     "busy": false,
-     "id": "exit",
-     "label": "<menu.exit>"
+    "logo": {
+     "texture": "interfaces/sl_logo",
+     "uv": "0.215,0,0.785,0.797"
     },
-    "primary": {
-     "busy": false,
-     "disabled": false,
-     "id": "continue",
-     "label": "<menu.continue>",
-     "reason": "",
-     "sub": "Герой Альфа · Порт Альфа"
-    }
+    "logoAspect": 2.86
    },
    "modals": [],
    "calls": [
@@ -115,7 +147,7 @@
    ]
   },
   {
-   "name": "the title without a record: continue is off and says why",
+   "name": "the title without a record: a new game is the first way, load says why it is off",
    "capability": "menu_title",
    "folder": "title",
    "model": {
@@ -128,45 +160,67 @@
    },
    "events": [],
    "props": {
-    "about": {
-     "id": "about",
-     "label": "<menu.about>"
+    "front": {
+     "main": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "new",
+       "label": "<menu.new_game>",
+       "reason": "",
+       "variant": ""
+      }
+     ],
+     "pairs": [
+      {
+       "busy": false,
+       "disabled": true,
+       "id": "load",
+       "label": "<menu.load>",
+       "reason": "<menu.no_saves>",
+       "variant": ""
+      }
+     ],
+     "rare": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "options",
+       "label": "<menu.settings>",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "credits",
+       "label": "<menu.credits>",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "about",
+       "label": "<menu.about>",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "exit",
+       "label": "<menu.exit>",
+       "reason": "",
+       "variant": ""
+      }
+     ]
     },
-    "buttons": [
-     {
-      "busy": false,
-      "id": "new",
-      "label": "<menu.new_game>"
-     },
-     {
-      "busy": false,
-      "id": "load",
-      "label": "<menu.load>"
-     },
-     {
-      "busy": false,
-      "id": "options",
-      "label": "<menu.settings>"
-     },
-     {
-      "busy": false,
-      "id": "credits",
-      "label": "<menu.credits>"
-     }
-    ],
-    "exit": {
-     "busy": false,
-     "id": "exit",
-     "label": "<menu.exit>"
+    "logo": {
+     "texture": "interfaces/sl_logo",
+     "uv": "0.215,0,0.785,0.797"
     },
-    "primary": {
-     "busy": false,
-     "disabled": true,
-     "id": "continue",
-     "label": "<menu.continue>",
-     "reason": "<menu.no_saves>",
-     "sub": ""
-    }
+    "logoAspect": 2.86
    },
    "modals": [],
    "calls": []
@@ -194,48 +248,84 @@
      }
     ]
    },
-   "notes": {"title": {"intent": "Load"}},
+   "notes": {
+    "title": {
+     "intent": "Load"
+    }
+   },
    "events": [],
    "props": {
-    "about": {
-     "id": "about",
-     "label": "<menu.about>"
+    "front": {
+     "main": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "continue",
+       "label": "<menu.continue>",
+       "reason": "",
+       "variant": "",
+       "icon": "play",
+       "sub": "Герой Альфа · Порт Альфа"
+      }
+     ],
+     "pairs": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "load",
+       "label": "<menu.load>",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "new",
+       "label": "<menu.new_game>",
+       "reason": "",
+       "variant": ""
+      }
+     ],
+     "rare": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "options",
+       "label": "<menu.settings>",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "credits",
+       "label": "<menu.credits>",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "about",
+       "label": "<menu.about>",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "exit",
+       "label": "<menu.exit>",
+       "reason": "",
+       "variant": ""
+      }
+     ]
     },
-    "buttons": [
-     {
-      "busy": false,
-      "id": "new",
-      "label": "<menu.new_game>"
-     },
-     {
-      "busy": false,
-      "id": "load",
-      "label": "<menu.load>"
-     },
-     {
-      "busy": false,
-      "id": "options",
-      "label": "<menu.settings>"
-     },
-     {
-      "busy": false,
-      "id": "credits",
-      "label": "<menu.credits>"
-     }
-    ],
-    "exit": {
-     "busy": false,
-     "id": "exit",
-     "label": "<menu.exit>"
+    "logo": {
+     "texture": "interfaces/sl_logo",
+     "uv": "0.215,0,0.785,0.797"
     },
-    "primary": {
-     "busy": false,
-     "disabled": false,
-     "id": "continue",
-     "label": "<menu.continue>",
-     "reason": "",
-     "sub": "Герой Альфа · Порт Альфа"
-    }
+    "logoAspect": 2.86
    },
    "modals": [],
    "calls": [
@@ -255,48 +345,74 @@
     "screen": "mainmenu",
     "widgets": []
    },
-   "notes": {"title": {"intent": "Continue"}},
+   "notes": {
+    "title": {
+     "intent": "Continue"
+    }
+   },
    "events": [],
    "props": {
-    "about": {
-     "id": "about",
-     "label": "<menu.about>"
+    "front": {
+     "main": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "new",
+       "label": "<menu.new_game>",
+       "reason": "",
+       "variant": ""
+      }
+     ],
+     "pairs": [
+      {
+       "busy": false,
+       "disabled": true,
+       "id": "load",
+       "label": "<menu.load>",
+       "reason": "<menu.no_saves>",
+       "variant": ""
+      }
+     ],
+     "rare": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "options",
+       "label": "<menu.settings>",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "credits",
+       "label": "<menu.credits>",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "about",
+       "label": "<menu.about>",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "exit",
+       "label": "<menu.exit>",
+       "reason": "",
+       "variant": ""
+      }
+     ]
     },
-    "buttons": [
-     {
-      "busy": false,
-      "id": "new",
-      "label": "<menu.new_game>"
-     },
-     {
-      "busy": false,
-      "id": "load",
-      "label": "<menu.load>"
-     },
-     {
-      "busy": false,
-      "id": "options",
-      "label": "<menu.settings>"
-     },
-     {
-      "busy": false,
-      "id": "credits",
-      "label": "<menu.credits>"
-     }
-    ],
-    "exit": {
-     "busy": false,
-     "id": "exit",
-     "label": "<menu.exit>"
+    "logo": {
+     "texture": "interfaces/sl_logo",
+     "uv": "0.215,0,0.785,0.797"
     },
-    "primary": {
-     "busy": false,
-     "disabled": true,
-     "id": "continue",
-     "label": "<menu.continue>",
-     "reason": "<menu.no_saves>",
-     "sub": ""
-    }
+    "logoAspect": 2.86
    },
    "modals": [],
    "calls": [
@@ -305,7 +421,10 @@
   },
   {
    "name": "the pause menu: the game in progress, the game's buttons, the quick save and load (the quick record of another profile is not ours)",
-   "game": {"PlayerProfile.name": "Герой", "PlayerProfile.QuickSaveIndex": 2},
+   "game": {
+    "PlayerProfile.name": "Герой",
+    "PlayerProfile.QuickSaveIndex": 2
+   },
    "capability": "menu_game",
    "folder": "game-menu",
    "model": {
@@ -320,7 +439,9 @@
       "type": "text",
       "label": "Герой QuickSave 2",
       "index": 0,
-      "context": {"profile": "Другой"}
+      "context": {
+       "profile": "Другой"
+      }
      },
      {
       "node": "LOGO",
@@ -427,68 +548,76 @@
     ]
    ],
    "props": {
-    "buttons": [
-     {
-      "busy": false,
-      "disabled": false,
-      "id": "save",
-      "label": "Сохранить",
-      "reason": "",
-      "variant": "secondary"
-     },
-     {
-      "busy": false,
-      "disabled": false,
-      "id": "load",
-      "label": "Загрузить",
-      "reason": "",
-      "variant": "secondary"
-     },
-     {
-      "busy": false,
-      "disabled": false,
-      "hold": false,
-      "id": "quick-save",
-      "label": "<menu.quick_save>",
-      "reason": "",
-      "variant": "secondary"
-     },
-     {
-      "busy": false,
-      "disabled": true,
-      "hold": true,
-      "id": "quick-load",
-      "label": "<menu.quick_load>",
-      "reason": "<menu.no_quick_save>",
-      "variant": "secondary"
-     },
-     {
-      "busy": false,
-      "disabled": false,
-      "id": "options",
-      "label": "Настройки",
-      "reason": "",
-      "variant": "secondary"
-     },
-     {
-      "busy": false,
-      "disabled": false,
-      "id": "exit",
-      "label": "<menu.exit>",
-      "reason": "",
-      "variant": "secondary"
-     }
-    ],
     "confirm": null,
-    "line": "Герой Альфа · Порт Альфа · 1 <common.month_10> 1654",
-    "resume": {
-     "busy": false,
-     "disabled": false,
-     "id": "resume",
-     "label": "Продолжить",
-     "reason": "",
-     "variant": "primary"
-    }
+    "line": "Порт Альфа · 1 <common.month_10> 1654",
+    "front": {
+     "main": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "resume",
+       "label": "Продолжить",
+       "reason": "",
+       "variant": "",
+       "icon": "play"
+      }
+     ],
+     "pairs": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "save",
+       "label": "Сохранить",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "load",
+       "label": "Загрузить",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "hold": false,
+       "id": "quick-save",
+       "label": "<menu.quick_save>",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": true,
+       "hold": true,
+       "id": "quick-load",
+       "label": "<menu.quick_load>",
+       "reason": "<menu.no_quick_save>",
+       "variant": ""
+      }
+     ],
+     "rare": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "options",
+       "label": "Настройки",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "exit",
+       "label": "<menu.exit>",
+       "reason": "",
+       "variant": ""
+      }
+     ]
+    },
+    "hero": "Герой Альфа"
    },
    "modals": [],
    "calls": [
@@ -503,7 +632,10 @@
   },
   {
    "name": "the pause menu with a quick save's record: the quick load resumes and presses the game's key",
-   "game": {"PlayerProfile.name": "Герой", "PlayerProfile.QuickSaveIndex": 2},
+   "game": {
+    "PlayerProfile.name": "Герой",
+    "PlayerProfile.QuickSaveIndex": 2
+   },
    "capability": "menu_game",
    "folder": "game-menu",
    "model": {
@@ -583,14 +715,18 @@
       "type": "text",
       "label": "Герой QuickSave 2",
       "index": 0,
-      "context": {"profile": "Другой"}
+      "context": {
+       "profile": "Другой"
+      }
      },
      {
       "node": "ANDROID_RECORDS",
       "type": "text",
       "label": "Герой QuickSave 2",
       "index": 1,
-      "context": {"profile": "Герой"}
+      "context": {
+       "profile": "Герой"
+      }
      }
     ]
    },
@@ -602,68 +738,76 @@
     ]
    ],
    "props": {
-    "buttons": [
-     {
-      "busy": false,
-      "disabled": false,
-      "id": "save",
-      "label": "Сохранить",
-      "reason": "",
-      "variant": "secondary"
-     },
-     {
-      "busy": false,
-      "disabled": false,
-      "id": "load",
-      "label": "Загрузить",
-      "reason": "",
-      "variant": "secondary"
-     },
-     {
-      "busy": false,
-      "disabled": false,
-      "hold": false,
-      "id": "quick-save",
-      "label": "<menu.quick_save>",
-      "reason": "",
-      "variant": "secondary"
-     },
-     {
-      "busy": false,
-      "disabled": false,
-      "hold": true,
-      "id": "quick-load",
-      "label": "<menu.quick_load>",
-      "reason": "",
-      "variant": "secondary"
-     },
-     {
-      "busy": false,
-      "disabled": false,
-      "id": "options",
-      "label": "Настройки",
-      "reason": "",
-      "variant": "secondary"
-     },
-     {
-      "busy": false,
-      "disabled": false,
-      "id": "exit",
-      "label": "<menu.exit>",
-      "reason": "",
-      "variant": "secondary"
-     }
-    ],
     "confirm": null,
-    "line": "Герой Альфа · Порт Альфа · 1 <common.month_10> 1654",
-    "resume": {
-     "busy": false,
-     "disabled": false,
-     "id": "resume",
-     "label": "Продолжить",
-     "reason": "",
-     "variant": "primary"
-    }
+    "line": "Порт Альфа · 1 <common.month_10> 1654",
+    "front": {
+     "main": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "resume",
+       "label": "Продолжить",
+       "reason": "",
+       "variant": "",
+       "icon": "play"
+      }
+     ],
+     "pairs": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "save",
+       "label": "Сохранить",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "load",
+       "label": "Загрузить",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "hold": false,
+       "id": "quick-save",
+       "label": "<menu.quick_save>",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "hold": true,
+       "id": "quick-load",
+       "label": "<menu.quick_load>",
+       "reason": "",
+       "variant": ""
+      }
+     ],
+     "rare": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "options",
+       "label": "Настройки",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "exit",
+       "label": "<menu.exit>",
+       "reason": "",
+       "variant": ""
+      }
+     ]
+    },
+    "hero": "Герой Альфа"
    },
    "modals": [],
    "calls": [
@@ -752,10 +896,24 @@
       "type": "button",
       "label": "Главное меню",
       "index": -1
+     },
+     {
+      "node": "MB_ENCYCLOPEDIA",
+      "type": "button",
+      "label": "Энциклопедия",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
      }
     ]
    },
    "events": [
+    [
+     "encyclopedia",
+     "click",
+     ""
+    ],
     [
      "exit",
      "click",
@@ -763,71 +921,88 @@
     ]
    ],
    "props": {
-    "buttons": [
-     {
-      "busy": false,
-      "disabled": false,
-      "id": "save",
-      "label": "Сохранить",
-      "reason": "",
-      "variant": "secondary"
-     },
-     {
-      "busy": false,
-      "disabled": false,
-      "id": "load",
-      "label": "Загрузить",
-      "reason": "",
-      "variant": "secondary"
-     },
-     {
-      "busy": false,
-      "disabled": false,
-      "hold": false,
-      "id": "quick-save",
-      "label": "<menu.quick_save>",
-      "reason": "",
-      "variant": "secondary"
-     },
-     {
-      "busy": false,
-      "disabled": true,
-      "hold": true,
-      "id": "quick-load",
-      "label": "<menu.quick_load>",
-      "reason": "<menu.no_quick_save>",
-      "variant": "secondary"
-     },
-     {
-      "busy": false,
-      "disabled": false,
-      "id": "options",
-      "label": "Настройки",
-      "reason": "",
-      "variant": "secondary"
-     },
-     {
-      "busy": false,
-      "disabled": false,
-      "id": "exit",
-      "label": "Главное меню",
-      "reason": "",
-      "variant": "secondary"
-     }
-    ],
     "confirm": null,
-    "line": "Герой Альфа · Порт Альфа · 1 <common.month_10> 1654",
-    "resume": {
-     "busy": false,
-     "disabled": false,
-     "id": "resume",
-     "label": "Продолжить",
-     "reason": "",
-     "variant": "primary"
-    }
+    "line": "Порт Альфа · 1 <common.month_10> 1654",
+    "front": {
+     "main": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "resume",
+       "label": "Продолжить",
+       "reason": "",
+       "variant": "",
+       "icon": "play"
+      }
+     ],
+     "pairs": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "save",
+       "label": "Сохранить",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "load",
+       "label": "Загрузить",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "hold": false,
+       "id": "quick-save",
+       "label": "<menu.quick_save>",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": true,
+       "hold": true,
+       "id": "quick-load",
+       "label": "<menu.quick_load>",
+       "reason": "<menu.no_quick_save>",
+       "variant": ""
+      }
+     ],
+     "rare": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "options",
+       "label": "Настройки",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "encyclopedia",
+       "label": "Энциклопедия",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "exit",
+       "label": "Главное меню",
+       "reason": "",
+       "variant": ""
+      }
+     ]
+    },
+    "hero": "Герой Альфа"
    },
    "modals": [],
    "calls": [
+    "send MB_ENCYCLOPEDIA press ",
     "send MB_EXITMENU press "
    ]
   },
@@ -916,70 +1091,89 @@
      }
     ]
    },
-   "events": [["save", "click", ""], ["quick-save", "click", ""]],
-   "props": {
-    "buttons": [
-     {
-      "busy": false,
-      "disabled": true,
-      "id": "save",
-      "label": "Сохранить",
-      "reason": "<menu.save_not_allowed>",
-      "variant": "secondary"
-     },
-     {
-      "busy": false,
-      "disabled": false,
-      "id": "load",
-      "label": "Загрузить",
-      "reason": "",
-      "variant": "secondary"
-     },
-     {
-      "busy": false,
-      "disabled": true,
-      "hold": false,
-      "id": "quick-save",
-      "label": "<menu.quick_save>",
-      "reason": "<menu.save_not_allowed>",
-      "variant": "secondary"
-     },
-     {
-      "busy": false,
-      "disabled": true,
-      "hold": true,
-      "id": "quick-load",
-      "label": "<menu.quick_load>",
-      "reason": "<menu.no_quick_save>",
-      "variant": "secondary"
-     },
-     {
-      "busy": false,
-      "disabled": false,
-      "id": "options",
-      "label": "Настройки",
-      "reason": "",
-      "variant": "secondary"
-     },
-     {
-      "busy": false,
-      "disabled": false,
-      "id": "exit",
-      "label": "Главное меню",
-      "reason": "",
-      "variant": "secondary"
-     }
+   "events": [
+    [
+     "save",
+     "click",
+     ""
     ],
+    [
+     "quick-save",
+     "click",
+     ""
+    ]
+   ],
+   "props": {
     "confirm": null,
-    "line": "Герой Альфа · Порт Альфа · 1 <common.month_10> 1654",
-    "resume": {
-     "busy": false,
-     "disabled": false,
-     "id": "resume",
-     "label": "Продолжить",
-     "reason": "",
-     "variant": "primary"
-    }
+    "line": "Порт Альфа · 1 <common.month_10> 1654",
+    "front": {
+     "main": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "resume",
+       "label": "Продолжить",
+       "reason": "",
+       "variant": "",
+       "icon": "play"
+      }
+     ],
+     "pairs": [
+      {
+       "busy": false,
+       "disabled": true,
+       "id": "save",
+       "label": "Сохранить",
+       "reason": "<menu.save_not_allowed>",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "load",
+       "label": "Загрузить",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": true,
+       "hold": false,
+       "id": "quick-save",
+       "label": "<menu.quick_save>",
+       "reason": "<menu.save_not_allowed>",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": true,
+       "hold": true,
+       "id": "quick-load",
+       "label": "<menu.quick_load>",
+       "reason": "<menu.no_quick_save>",
+       "variant": ""
+      }
+     ],
+     "rare": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "options",
+       "label": "Настройки",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "exit",
+       "label": "Главное меню",
+       "reason": "",
+       "variant": ""
+      }
+     ]
+    },
+    "hero": "Герой Альфа"
    },
    "modals": [],
    "calls": []
@@ -1081,58 +1275,6 @@
     ]
    ],
    "props": {
-    "buttons": [
-     {
-      "busy": false,
-      "disabled": false,
-      "id": "save",
-      "label": "Сохранить",
-      "reason": "",
-      "variant": "secondary"
-     },
-     {
-      "busy": false,
-      "disabled": false,
-      "id": "load",
-      "label": "Загрузить",
-      "reason": "",
-      "variant": "secondary"
-     },
-     {
-      "busy": false,
-      "disabled": false,
-      "hold": false,
-      "id": "quick-save",
-      "label": "<menu.quick_save>",
-      "reason": "",
-      "variant": "secondary"
-     },
-     {
-      "busy": false,
-      "disabled": true,
-      "hold": true,
-      "id": "quick-load",
-      "label": "<menu.quick_load>",
-      "reason": "<menu.no_quick_save>",
-      "variant": "secondary"
-     },
-     {
-      "busy": false,
-      "disabled": false,
-      "id": "options",
-      "label": "Настройки",
-      "reason": "",
-      "variant": "secondary"
-     },
-     {
-      "busy": false,
-      "disabled": false,
-      "id": "exit",
-      "label": "<menu.exit>",
-      "reason": "",
-      "variant": "secondary"
-     }
-    ],
     "confirm": {
      "no": "<common.cancel>",
      "preset": "danger",
@@ -1141,14 +1283,74 @@
      "yes": "<menu.exit>"
     },
     "line": "",
-    "resume": {
-     "busy": false,
-     "disabled": false,
-     "id": "resume",
-     "label": "Продолжить",
-     "reason": "",
-     "variant": "primary"
-    }
+    "front": {
+     "main": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "resume",
+       "label": "Продолжить",
+       "reason": "",
+       "variant": "",
+       "icon": "play"
+      }
+     ],
+     "pairs": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "save",
+       "label": "Сохранить",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "load",
+       "label": "Загрузить",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "hold": false,
+       "id": "quick-save",
+       "label": "<menu.quick_save>",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": true,
+       "hold": true,
+       "id": "quick-load",
+       "label": "<menu.quick_load>",
+       "reason": "<menu.no_quick_save>",
+       "variant": ""
+      }
+     ],
+     "rare": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "options",
+       "label": "Настройки",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "exit",
+       "label": "<menu.exit>",
+       "reason": "",
+       "variant": ""
+      }
+     ]
+    },
+    "hero": ""
    },
    "modals": [
     "confirm confirm-cancel"
@@ -1160,7 +1362,7 @@
    ]
   },
   {
-   "name": "the quick save's plate: the game's caption and line",
+   "name": "the quick save's sign: the game's caption",
    "capability": "menu_quick_save",
    "folder": "quick-save",
    "model": {
@@ -1206,7 +1408,6 @@
     ]
    ],
    "props": {
-    "text": "Идёт сохранение...",
     "title": "Быстрое сохранение"
    },
    "modals": [],
@@ -1240,6 +1441,11 @@
    },
    "events": [
     [
+     "go-on",
+     "click",
+     ""
+    ],
+    [
      "go-load",
      "click",
      ""
@@ -1251,27 +1457,53 @@
     ]
    ],
    "props": {
-    "actions": [
-     {
-      "busy": false,
-      "id": "go-load",
-      "label": "<menu.load>"
-     },
-     {
-      "busy": false,
-      "id": "go-options",
-      "label": "<menu.settings>"
-     },
-     {
-      "busy": false,
-      "id": "go-title",
-      "label": "<menu.main_menu>"
-     }
-    ],
-    "title": "<menu.game_over_sea>"
+    "title": "<menu.game_over_sea>",
+    "front": {
+     "main": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "go-on",
+       "label": "<menu.continue>",
+       "reason": "",
+       "variant": "",
+       "icon": "play"
+      }
+     ],
+     "pairs": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "go-load",
+       "label": "<menu.load>",
+       "reason": "",
+       "variant": ""
+      }
+     ],
+     "rare": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "go-options",
+       "label": "<menu.settings>",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "go-title",
+       "label": "<menu.main_menu>",
+       "reason": "",
+       "variant": ""
+      }
+     ]
+    }
    },
    "modals": [],
    "calls": [
+    "pass title intent=Continue",
+    "send END press ",
     "pass title intent=Load",
     "send END press ",
     "pass title intent=",

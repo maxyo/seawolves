@@ -1,5 +1,5 @@
 {
- "$comment": "The death screen of a game whose death is a window of its own (fixture game-cl: node ids only; every text a placeholder): its words are the title, its buttons the ways on, each pressing the game's own button; before the game shows them there are none.",
+ "$comment": "The menus of a game whose title and death are windows of its own (fixture game-cl: node ids only; every text a placeholder). The death: its words are the title, its buttons the ways on, each pressing the game's own button; before the game shows them there are none.",
  "fixture": "game-cl",
  "cases": [
   {
@@ -15,7 +15,7 @@
      {
       "node": "DEATH_TEXT",
       "type": "text",
-      "label": "\u0422\u0435\u043a\u0441\u0442 \u041e\u0434\u0438\u043d",
+      "label": "Текст Один",
       "index": -1
      },
      {
@@ -36,7 +36,7 @@
      {
       "node": "MB_LOAD",
       "type": "button",
-      "label": "\u041a\u043d\u043e\u043f\u043a\u0430 \u041e\u0434\u0438\u043d",
+      "label": "Кнопка Один",
       "index": -1,
       "actions": [
        "press"
@@ -45,7 +45,7 @@
      {
       "node": "MB_MENU",
       "type": "button",
-      "label": "\u041a\u043d\u043e\u043f\u043a\u0430 \u0414\u0432\u0430",
+      "label": "Кнопка Два",
       "index": -1,
       "actions": [
        "press"
@@ -66,22 +66,33 @@
     ]
    ],
    "props": {
-    "actions": [
-     {
-      "busy": false,
-      "id": "way-load",
-      "label": "\u041a\u043d\u043e\u043f\u043a\u0430 \u041e\u0434\u0438\u043d"
-     },
-     {
-      "busy": false,
-      "id": "way-title",
-      "label": "\u041a\u043d\u043e\u043f\u043a\u0430 \u0414\u0432\u0430"
-     }
-    ],
-    "title": "\u0422\u0435\u043a\u0441\u0442 \u041e\u0434\u0438\u043d",
+    "title": "Текст Один",
     "picture": {
      "texture": "loading/picture-one",
      "uv": "0,0,1,1"
+    },
+    "front": {
+     "main": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "way-load",
+       "label": "Кнопка Один",
+       "reason": "",
+       "variant": ""
+      }
+     ],
+     "pairs": [],
+     "rare": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "way-title",
+       "label": "Кнопка Два",
+       "reason": "",
+       "variant": ""
+      }
+     ]
     }
    },
    "modals": [],
@@ -103,7 +114,7 @@
      {
       "node": "DEATH_TEXT",
       "type": "text",
-      "label": "\u0422\u0435\u043a\u0441\u0442 \u041e\u0434\u0438\u043d",
+      "label": "Текст Один",
       "index": -1
      },
      {
@@ -125,12 +136,12 @@
    },
    "events": [],
    "props": {
-    "actions": [],
-    "title": "\u0422\u0435\u043a\u0441\u0442 \u041e\u0434\u0438\u043d",
+    "title": "Текст Один",
     "picture": {
      "texture": "loading/picture-one",
      "uv": "0,0,1,1"
-    }
+    },
+    "front": {}
    },
    "modals": [],
    "calls": []
@@ -148,7 +159,7 @@
      {
       "node": "DEATH_TEXT",
       "type": "text",
-      "label": "\u0422\u0435\u043a\u0441\u0442 \u041e\u0434\u0438\u043d",
+      "label": "Текст Один",
       "index": -1
      },
      {
@@ -169,7 +180,7 @@
      {
       "node": "MB_LOAD",
       "type": "button",
-      "label": "\u041a\u043d\u043e\u043f\u043a\u0430 \u041e\u0434\u0438\u043d",
+      "label": "Кнопка Один",
       "index": -1,
       "actions": [
        "press"
@@ -179,7 +190,7 @@
      {
       "node": "MB_MENU",
       "type": "button",
-      "label": "\u041a\u043d\u043e\u043f\u043a\u0430 \u0414\u0432\u0430",
+      "label": "Кнопка Два",
       "index": -1,
       "actions": [
        "press"
@@ -195,23 +206,588 @@
     ]
    ],
    "props": {
-    "actions": [
-     {
-      "busy": false,
-      "id": "way-title",
-      "label": "\u041a\u043d\u043e\u043f\u043a\u0430 \u0414\u0432\u0430"
-     }
-    ],
-    "title": "\u0422\u0435\u043a\u0441\u0442 \u041e\u0434\u0438\u043d",
+    "title": "Текст Один",
     "picture": {
      "texture": "loading/picture-one",
      "uv": "0,0,1,1"
+    },
+    "front": {
+     "main": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "way-title",
+       "label": "Кнопка Два",
+       "reason": "",
+       "variant": ""
+      }
+     ],
+     "pairs": [],
+     "rare": []
     }
    },
    "modals": [],
    "calls": [
     "send MB_MENU press "
    ]
+  },
+  {
+   "name": "the title of the game's own buttons under its logo: its captions, each presses its button",
+   "capability": "menu_title",
+   "folder": "title",
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 1,
+    "screen": "mainmenu",
+    "widgets": [
+     {
+      "node": "LOGO",
+      "type": "image",
+      "index": -1,
+      "images": [
+       {
+        "handle": 1,
+        "imageRevision": 1,
+        "source": {
+         "group": "logo",
+         "image": "one",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "LOAD_GAME",
+      "type": "button",
+      "label": "Кнопка Загрузить",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "OPTIONS",
+      "type": "button",
+      "label": "Кнопка Настройки",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "ENCYCLOPEDIA",
+      "type": "button",
+      "label": "Кнопка Энциклопедия",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "CREDITS",
+      "type": "button",
+      "label": "Кнопка Авторы",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "QUIT",
+      "type": "button",
+      "label": "Кнопка Выход",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "RESUME_GAME",
+      "type": "button",
+      "label": "Кнопка Продолжить",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "NEW_GAME",
+      "type": "button",
+      "label": "Кнопка Новая",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     }
+    ]
+   },
+   "events": [
+    [
+     "continue",
+     "click",
+     ""
+    ],
+    [
+     "new",
+     "click",
+     ""
+    ],
+    [
+     "options",
+     "click",
+     ""
+    ],
+    [
+     "encyclopedia",
+     "click",
+     ""
+    ],
+    [
+     "credits",
+     "click",
+     ""
+    ],
+    [
+     "exit",
+     "click",
+     ""
+    ]
+   ],
+   "props": {
+    "logo": {
+     "texture": "atlas:logo/one",
+     "uv": ""
+    },
+    "logoAspect": 2,
+    "front": {
+     "main": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "continue",
+       "label": "Кнопка Продолжить",
+       "reason": "",
+       "variant": "",
+       "icon": "play",
+       "sub": ""
+      }
+     ],
+     "pairs": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "load",
+       "label": "Кнопка Загрузить",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "new",
+       "label": "Кнопка Новая",
+       "reason": "",
+       "variant": ""
+      }
+     ],
+     "rare": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "options",
+       "label": "Кнопка Настройки",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "encyclopedia",
+       "label": "Кнопка Энциклопедия",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "credits",
+       "label": "Кнопка Авторы",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "about",
+       "label": "<menu.about>",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "exit",
+       "label": "Кнопка Выход",
+       "reason": "",
+       "variant": ""
+      }
+     ]
+    }
+   },
+   "modals": [],
+   "calls": [
+    "send RESUME_GAME press ",
+    "send NEW_GAME press ",
+    "send OPTIONS press ",
+    "send ENCYCLOPEDIA press ",
+    "send CREDITS press ",
+    "send QUIT press "
+   ]
+  },
+  {
+   "name": "nothing to continue: a new game is the first way",
+   "capability": "menu_title",
+   "folder": "title",
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 1,
+    "screen": "mainmenu",
+    "widgets": [
+     {
+      "node": "LOGO",
+      "type": "image",
+      "index": -1,
+      "images": [
+       {
+        "handle": 1,
+        "imageRevision": 1,
+        "source": {
+         "group": "logo",
+         "image": "one",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "LOAD_GAME",
+      "type": "button",
+      "label": "Кнопка Загрузить",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "OPTIONS",
+      "type": "button",
+      "label": "Кнопка Настройки",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "ENCYCLOPEDIA",
+      "type": "button",
+      "label": "Кнопка Энциклопедия",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "CREDITS",
+      "type": "button",
+      "label": "Кнопка Авторы",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "QUIT",
+      "type": "button",
+      "label": "Кнопка Выход",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "RESUME_GAME",
+      "type": "button",
+      "label": "Кнопка Продолжить",
+      "index": -1,
+      "actions": [],
+      "enabled": false
+     },
+     {
+      "node": "NEW_GAME",
+      "type": "button",
+      "label": "Кнопка Новая",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     }
+    ]
+   },
+   "events": [],
+   "props": {
+    "logo": {
+     "texture": "atlas:logo/one",
+     "uv": ""
+    },
+    "logoAspect": 2,
+    "front": {
+     "main": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "new",
+       "label": "Кнопка Новая",
+       "reason": "",
+       "variant": ""
+      }
+     ],
+     "pairs": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "load",
+       "label": "Кнопка Загрузить",
+       "reason": "",
+       "variant": ""
+      }
+     ],
+     "rare": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "options",
+       "label": "Кнопка Настройки",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "encyclopedia",
+       "label": "Кнопка Энциклопедия",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "credits",
+       "label": "Кнопка Авторы",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "about",
+       "label": "<menu.about>",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "exit",
+       "label": "Кнопка Выход",
+       "reason": "",
+       "variant": ""
+      }
+     ]
+    }
+   },
+   "modals": [],
+   "calls": []
+  },
+  {
+   "name": "after a game was left: no new game, the game's words say why",
+   "capability": "menu_title",
+   "folder": "title",
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 1,
+    "screen": "mainmenu",
+    "widgets": [
+     {
+      "node": "LOGO",
+      "type": "image",
+      "index": -1,
+      "images": [
+       {
+        "handle": 1,
+        "imageRevision": 1,
+        "source": {
+         "group": "logo",
+         "image": "one",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "LOAD_GAME",
+      "type": "button",
+      "label": "Кнопка Загрузить",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "OPTIONS",
+      "type": "button",
+      "label": "Кнопка Настройки",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "ENCYCLOPEDIA",
+      "type": "button",
+      "label": "Кнопка Энциклопедия",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "CREDITS",
+      "type": "button",
+      "label": "Кнопка Авторы",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "QUIT",
+      "type": "button",
+      "label": "Кнопка Выход",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "RESUME_GAME",
+      "type": "button",
+      "label": "Кнопка Продолжить",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "NEW_GAME_INFO",
+      "type": "text",
+      "label": "Текст Отказа",
+      "index": -1
+     }
+    ]
+   },
+   "events": [
+    [
+     "new",
+     "click",
+     ""
+    ]
+   ],
+   "props": {
+    "logo": {
+     "texture": "atlas:logo/one",
+     "uv": ""
+    },
+    "logoAspect": 2,
+    "front": {
+     "main": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "continue",
+       "label": "Кнопка Продолжить",
+       "reason": "",
+       "variant": "",
+       "icon": "play",
+       "sub": ""
+      }
+     ],
+     "pairs": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "load",
+       "label": "Кнопка Загрузить",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": true,
+       "id": "new",
+       "label": "<menu.new_game>",
+       "reason": "Текст Отказа",
+       "variant": ""
+      }
+     ],
+     "rare": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "options",
+       "label": "Кнопка Настройки",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "encyclopedia",
+       "label": "Кнопка Энциклопедия",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "credits",
+       "label": "Кнопка Авторы",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "about",
+       "label": "<menu.about>",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "exit",
+       "label": "Кнопка Выход",
+       "reason": "",
+       "variant": ""
+      }
+     ]
+    }
+   },
+   "modals": [],
+   "calls": []
   }
  ]
 }

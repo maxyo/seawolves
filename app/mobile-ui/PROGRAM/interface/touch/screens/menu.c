@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The menus: the pause menu over the paused game, the plate of a quick save being written and the death screen. The
+// The menus: the pause menu over the paused game, the sign of a quick save being written and the death screen. The
 // look's mode ("pause", "saving", "over") says which. The quick save and load are the engine's (UiCommand); what the
 // death screen chose the title opens once (a note, UiPass: screens/title.c).
 
@@ -8,45 +8,38 @@
 
 object TouchMenu;
 
-aref TouchMenu_Button(aref list, string id, string label)
-{
-	aref at = TouchLib_Add(list, "b");
-	at.id = id;
-	at.label = label;
-	at.busy = UiPending(id);
-	UiOn(id, "");
-	return at;
-}
-
-// «Шарль де Мор · Сен-Пьер, улицы · 1 окт. 1654»
+// «Сен-Пьер улицы · 1 окт. 1654»
 string TouchMenu_Line(aref game)
 {
-	string line = game.game;
-	if (sti(game.month) >= 1 && sti(game.month) <= 12)
-		line += " · " + game.day + " " + UiText("common.month_" + game.month) + " " + game.year;
-	return line;
+	if (sti(game.month) < 1 || sti(game.month) > 12) return game.place;
+	string date = game.day + " " + UiText("common.month_" + game.month) + " " + game.year;
+	if (game.place == "") return date;
+	return game.place + " · " + date;
 }
 
-void TouchMenu_Tile(aref list, aref game, string id)
+void TouchMenu_Button(aref list, aref game, string id)
 {
 	if (!CheckAttribute(game, "buttons." + id)) return;
 	aref button;
 	makearef(button, game.buttons.(id));
-	aref at = TouchMenu_Button(list, id, button.label);
-	at.variant = "secondary";
-	at.disabled = !sti(button.can);
-	at.reason = button.reason;
+	TouchLib_Button(list, id, button.label, "", button);
+}
+
+// A way on of the end of a game: always open.
+void TouchMenu_Way(aref list, string id, string label)
+{
+	object open = {can = true, reason = ""};
+	TouchLib_Button(list, id, label, "", &open);
 }
 
 // Quick save and quick load, the game's own keys pressed by the engine once the menu has resumed: offered while the
 // menu can resume, the save where the game lets the player save, the load while its record exists.
 void TouchMenu_Quick(aref list, aref game, string id, bool can, string reason)
 {
-	aref at = TouchMenu_Button(list, id, UiText("menu." + TouchLib_Cut(id, 0, 5) + "_" + TouchLib_Cut(id, 6, strlen(id))));
-	at.variant = "secondary";
-	at.disabled = !can;
-	at.reason = "";
-	if (!can && sti(game.resume.can)) at.reason = reason;
+	object offer = {can = can, reason = ""};
+	if (!can && sti(game.resume.can)) offer.reason = reason;
+	aref at = TouchLib_Button(list, id, UiText("menu." + TouchLib_Cut(id, 0, 5) + "_" + TouchLib_Cut(id, 6, strlen(id))), "",
+	                          &offer);
 	at.hold = id == "quick-load";
 }
 
@@ -55,15 +48,16 @@ void TouchMenu_Pause(aref ui)
 	object game;
 	TouchAdpMenu_Pause(ui, &game);
 	TouchMenu.line = TouchMenu_Line(&game);
-	object resume = {id = "resume", label = game.resume.label, variant = "primary", disabled = !sti(game.resume.can),
-	                 reason = game.resume.reason, busy = UiPending("resume")};
-	aref at;
-	makearef(at, TouchMenu.resume);
-	CopyAttributes(at, &resume);
-	UiOn("resume", "");
+	TouchMenu.hero = game.hero;
+	TouchMenu.front = "";
+	aref at, main, pairs, rare;
+	makearef(main, TouchMenu.front.main);
+	makearef(pairs, TouchMenu.front.pairs);
+	makearef(rare, TouchMenu.front.rare);
+	makearef(at, game.resume);
+	at = TouchLib_Button(main, "resume", game.resume.label, "", at);
+	at.icon = "play";
 	bool resumes = sti(game.resume.can);
-	aref buttons;
-	makearef(buttons, TouchMenu.buttons);
 	bool saves = false;
 	string saveReason = "";
 	if (CheckAttribute(&game, "buttons.save"))
@@ -74,23 +68,20 @@ void TouchMenu_Pause(aref ui)
 		if (!saves && game.buttons.save.reason == "") game.buttons.save.reason = UiText("menu.save_not_allowed");
 		saveReason = game.buttons.save.reason;
 	}
-	TouchMenu_Tile(buttons, &game, "save");
-	TouchMenu_Tile(buttons, &game, "load");
-	TouchMenu_Quick(buttons, &game, "quick-save", resumes && saves, saveReason);
-	TouchMenu_Quick(buttons, &game, "quick-load", resumes && sti(game.quickLoad), UiText("menu.no_quick_save"));
-	TouchMenu_Tile(buttons, &game, "options");
-	TouchMenu_Tile(buttons, &game, "exit");
-	// The game's label of its program exit («Выход») would promise leaving the game.
-	if (CheckAttribute(&game, "buttons.exit") && !sti(game.home))
-	{
-		aref last = GetAttributeN(buttons, GetAttributesNum(buttons) - 1);
-		last.label = UiText("menu.exit");
-	}
+	TouchMenu_Button(pairs, &game, "save");
+	TouchMenu_Button(pairs, &game, "load");
+	TouchMenu_Quick(pairs, &game, "quick-save", resumes && saves, saveReason);
+	TouchMenu_Quick(pairs, &game, "quick-load", resumes && sti(game.quickLoad), UiText("menu.no_quick_save"));
+	TouchMenu_Button(rare, &game, "options");
+	TouchMenu_Button(rare, &game, "encyclopedia");
 	// Optional in game variants; shown only while the game offers it.
 	if (CheckAttribute(&game, "buttons.updates"))
 	{
-		if (sti(game.buttons.updates.can)) TouchMenu_Tile(buttons, &game, "updates");
+		if (sti(game.buttons.updates.can)) TouchMenu_Button(rare, &game, "updates");
 	}
+	// The game's label of its program exit («Выход») would promise leaving the game.
+	if (CheckAttribute(&game, "buttons.exit") && !sti(game.home)) game.buttons.exit.label = UiText("menu.exit");
+	TouchMenu_Button(rare, &game, "exit");
 	if (!CheckAttribute(&game, "confirm"))
 	{
 		TouchMenu.confirm = "";
@@ -115,8 +106,8 @@ void TouchMenu_Saving(aref ui)
 	object game;
 	TouchAdpMenu_Saving(ui, &game);
 	TouchMenu.title = game.title;
-	if (game.title == "") TouchMenu.title = UiText("menu.quick_save");
-	TouchMenu.text = game.text;
+	if (game.title == "") TouchMenu.title = game.text;
+	if (TouchMenu.title == "") TouchMenu.title = UiText("menu.quick_save");
 	UiOn("header-back", ""); // the game closes it once the record is written
 }
 
@@ -124,8 +115,11 @@ void TouchMenu_Over(aref ui)
 {
 	object game;
 	TouchAdpMenu_Over(ui, &game);
-	aref actions;
-	makearef(actions, TouchMenu.actions);
+	TouchMenu.front = "";
+	aref main, pairs, rare;
+	makearef(main, TouchMenu.front.main);
+	makearef(pairs, TouchMenu.front.pairs);
+	makearef(rare, TouchMenu.front.rare);
 	if (game.kind == "")
 	{
 		// The game's death window: its words and the ways on it offers.
@@ -138,14 +132,19 @@ void TouchMenu_Over(aref ui)
 		for (int k = 0; k < GetAttributesNum(ways); k++)
 		{
 			aref way = GetAttributeN(ways, k);
-			TouchMenu_Button(actions, "way-" + GetAttributeName(way), way.label);
+			// The first is the way on; the others leave.
+			if (k == 0) TouchMenu_Way(main, "way-" + GetAttributeName(way), way.label);
+			else TouchMenu_Way(rare, "way-" + GetAttributeName(way), way.label);
 		}
 		return;
 	}
 	TouchMenu.title = UiText("menu.game_over_" + game.kind);
-	TouchMenu_Button(actions, "go-load", UiText("menu.load"));
-	TouchMenu_Button(actions, "go-options", UiText("menu.settings"));
-	TouchMenu_Button(actions, "go-title", UiText("menu.main_menu"));
+	TouchMenu_Way(main, "go-on", UiText("menu.continue"));
+	aref on = GetAttributeN(main, 0);
+	on.icon = "play";
+	TouchMenu_Way(pairs, "go-load", UiText("menu.load"));
+	TouchMenu_Way(rare, "go-options", UiText("menu.settings"));
+	TouchMenu_Way(rare, "go-title", UiText("menu.main_menu"));
 	UiOn("header-back", ""); // the game leaves this screen by itself
 }
 
@@ -203,6 +202,7 @@ void TouchMenu_Tap()
 	{
 		// The choice ends the death picture at once; the title screen opens it.
 		string intent = "";
+		if (id == "go-on") intent = "Continue";
 		if (id == "go-load") intent = "Load";
 		if (id == "go-options") intent = "Options";
 		object asked = {intent = intent};

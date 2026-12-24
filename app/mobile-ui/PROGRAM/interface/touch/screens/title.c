@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The title: «Продолжить» and the game's main menu commands as a column over the game's menu scene, the game's exit
-// question when it asks one. What the death screen chose or the host asked (a note, UiTake) is done once the title is
+// The title: the game's logo and its main menu commands over the game's menu scene, the game's exit question when it asks
+// one. The main plate is the first way to play that works now: the newest record, else a new game. What the death screen chose or the host asked (a note, UiTake) is done once the title is
 // up.
 
 #event_handler("UiBuild", "TouchTitle_Build");
@@ -19,16 +19,45 @@ void TouchTitle_Command(aref ui, string id)
 	TouchAdpTitle_Command(ui, id);
 }
 
-void TouchTitle_Button(aref game, string id, string label)
+// A command as a button of `list` under the game's caption, else ours (string `text`); absent: none.
+void TouchTitle_Button(aref game, aref list, string id, string text)
 {
 	if (!CheckAttribute(game, "commands." + id)) return;
-	aref buttons;
-	makearef(buttons, TouchTitle.buttons);
-	aref at = TouchLib_Add(buttons, "b");
-	at.id = id;
-	at.label = label;
-	at.busy = UiPending(id);
-	UiOn(id, "");
+	aref command;
+	makearef(command, game.commands.(id));
+	string label = command.label;
+	if (label == "") label = UiText(text);
+	TouchLib_Button(list, id, label, "", command);
+}
+
+// The ways to play: one on the main plate, the others beside each other under it.
+void TouchTitle_Play(aref game, aref front)
+{
+	aref main, pairs;
+	makearef(main, front.main);
+	makearef(pairs, front.pairs);
+	// Nothing to continue: a dead plate would stand first.
+	bool goes = CheckAttribute(game, "commands.continue") && sti(game.commands.("continue").can);
+	if (goes)
+	{
+		TouchTitle_Button(game, main, "continue", "menu.continue");
+		aref go = GetAttributeN(main, 0);
+		go.icon = "play";
+		go.sub = game.last;
+	}
+	else
+	{
+		if (sti(game.noRecord) && CheckAttribute(game, "commands.load"))
+		{
+			game.commands.load.can = false;
+			game.commands.load.reason = UiText("menu.no_saves");
+		}
+	}
+	TouchTitle_Button(game, pairs, "load", "menu.load");
+	if (goes || !CheckAttribute(game, "commands.new") || !sti(game.commands.new.can))
+		TouchTitle_Button(game, pairs, "new", "menu.new_game");
+	else
+		TouchTitle_Button(game, main, "new", "menu.new_game");
 }
 
 // An intent of the death screen or the host: its command's name.
@@ -48,7 +77,7 @@ void TouchTitle_Asked(aref ui, aref game)
 	if (!UiTake("title", &asked)) return;
 	if (asked.intent == "") return;
 	string id = TouchTitle_Intent(asked.intent);
-	if (id == "continue" && sti(game.noRecord)) { UiToast(UiText("menu.no_saves")); return; }
+	if ((id == "continue" || id == "load") && sti(game.noRecord)) { UiToast(UiText("menu.no_saves")); return; }
 	if (!CheckAttribute(game, "commands." + id)) UiError("title: the game's main menu has no command " + id);
 	if (sti(game.commands.(id).can)) TouchTitle_Command(ui, id);
 }
@@ -60,31 +89,22 @@ void TouchTitle_Build()
 	DeleteAttribute(&TouchTitle, "");
 	object game;
 	TouchAdpTitle_State(ui, &game);
-	aref at;
-	if (CheckAttribute(&game, "commands.continue"))
+	aref at, rare;
+	if (CheckAttribute(&game, "logo"))
 	{
-		object go = {id = "continue", label = UiText("menu.continue"), sub = game.last,
-		             disabled = !sti(game.commands.("continue").can), reason = "", busy = UiPending("continue")};
-		if (sti(game.noRecord)) go.reason = UiText("menu.no_saves");
-		makearef(at, TouchTitle.primary);
-		CopyAttributes(at, &go);
-		UiOn("continue", "");
+		TouchLib_Copy(&TouchTitle, "logo", &game, "logo.picture");
+		TouchTitle.logoAspect = game.logo.aspect;
 	}
-	TouchTitle_Button(&game, "new", UiText("menu.new_game"));
-	TouchTitle_Button(&game, "load", UiText("menu.load"));
-	TouchTitle_Button(&game, "options", UiText("menu.settings"));
-	TouchTitle_Button(&game, "credits", UiText("menu.credits"));
-	if (CheckAttribute(&game, "commands.exit"))
-	{
-		object leave = {id = "exit", label = UiText("menu.exit"), busy = UiPending("exit")};
-		makearef(at, TouchTitle.exit);
-		CopyAttributes(at, &leave);
-		UiOn("exit", "");
-	}
-	object about = {id = "about", label = UiText("menu.about")};
-	makearef(at, TouchTitle.about);
-	CopyAttributes(at, &about);
-	UiOn("about", "");
+	TouchTitle.front = "";
+	makearef(at, TouchTitle.front);
+	TouchTitle_Play(&game, at);
+	makearef(rare, TouchTitle.front.rare);
+	TouchTitle_Button(&game, rare, "options", "menu.settings");
+	TouchTitle_Button(&game, rare, "encyclopedia", "");
+	TouchTitle_Button(&game, rare, "credits", "menu.credits");
+	object about = {can = true, reason = ""};
+	TouchLib_Button(rare, "about", UiText("menu.about"), "", &about);
+	TouchTitle_Button(&game, rare, "exit", "menu.exit");
 	if (CheckAttribute(&game, "confirm"))
 	{
 		object confirm = {preset = "danger", title = game.confirm.question, text = "", yes = UiText("menu.exit"),

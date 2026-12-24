@@ -1,0 +1,7 @@
+<div class="fr-above"></div><div class="fr-below"></div>
+<div class="fr-head" style="left: {{ 24 + safe.left }}dp; right: {{ 24 + safe.right }}dp; top: {{ 14 + safe.top }}dp;" slot="1"></div>
+<div class="fr-foot" style="left: {{ 12 + safe.left }}dp; right: {{ 16 + safe.right }}dp; bottom: {{ 12 + safe.bottom }}dp;">
+<div class="fr-rare"><t-for each="front.rare" as="b" key="b.id"><t-if test="more && b_last"><c-button id="extras-more" variant="quiet" label="{{ tr('common.other') }}"/></t-if><c-button id="{{b.id}}" variant="quiet" label="{{b.label}}" disabled="{{ b.disabled ? 1 : 0 }}" reason="{{b.reason}}" busy="{{ b.busy ? 1 : 0 }}"/></t-for></div>
+<div class="fr-play"><t-for each="front.main" as="b" key="b.id"><div class="fr-main"><c-button id="{{b.id}}" variant="primary" size="lg" icon="{{opt(b.icon)}}" label="{{b.label}}" sub="{{opt(b.sub)}}" disabled="{{ b.disabled ? 1 : 0 }}" reason="{{b.reason}}" busy="{{ b.busy ? 1 : 0 }}"/></div></t-for>
+<t-if test="len(front.pairs) > 0"><div class="fr-pairs"><t-for each="front.pairs" as="b" key="b.id"><div class="fr-cell"><c-button id="{{b.id}}" variant="quiet" label="{{b.label}}" disabled="{{ b.disabled ? 1 : 0 }}" reason="{{b.reason}}" busy="{{ b.busy ? 1 : 0 }}" hold="{{ opt(b.hold) ? 1 : 0 }}" style="width: 100%"/></div></t-for></div></t-if></div>
+</div>

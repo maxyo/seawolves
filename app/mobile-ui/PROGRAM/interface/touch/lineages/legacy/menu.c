@@ -39,7 +39,10 @@ bool TouchLegMenu_Listed(aref model, string key)
 void TouchAdpMenu_Pause(aref ui, aref out)
 {
 	aref model = TouchLegLib_Model(ui);
-	out.game = TouchLegLib_Label(model, "ANDROID_GAME");
+	out.hero = "";
+	out.place = "";
+	if (CheckAttribute(model, "ANDROID_GAME.context.hero")) out.hero = model.ANDROID_GAME.context.hero;
+	if (CheckAttribute(model, "ANDROID_GAME.context.location")) out.place = model.ANDROID_GAME.context.location;
 	out.year = 0;
 	out.month = 0;
 	out.day = 0;
@@ -65,6 +68,7 @@ void TouchAdpMenu_Pause(aref ui, aref out)
 	TouchLegMenu_Button(model, "MB_SAVE", buttons, "save");
 	TouchLegMenu_Button(model, "MB_LOAD", buttons, "load");
 	TouchLegMenu_Button(model, "MB_OPTIONS", buttons, "options");
+	TouchLegMenu_Button(model, "MB_ENCYCLOPEDIA", buttons, "encyclopedia");
 	string way = TouchLegMenu_Exit(model);
 	if (way != "") TouchLegMenu_Button(model, way, buttons, "exit");
 	TouchLegMenu_Button(model, "MB_UPDATES", buttons, "updates");

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The menus' adapter (provides "adapter:menu"): the pause menu over a game in progress, the plate of a
+// The menus' adapter (provides "adapter:menu"): the pause menu over a game in progress, the sign of a
 // quick save being written and the death screen. `ui` is the screen's object its events hand over.
 //
 // Pause(ui, out), once a build:
-//   game (the game in progress as the engine names it, "" unknown); year, month, day (its date, 0 unknown)
+//   hero, place (the game in progress as the engine names it, "" unknown); year, month, day (its date, 0 unknown)
 //   resume {label, can, reason}: the game's «continue»; can: the game resumes on the menu's cancel
-//   buttons.<id> {label, can, reason} for id save, load, options, exit, updates (absent: the game has none)
+//   buttons.<id> {label, can, reason} for id save, load, options, encyclopedia, exit, updates (absent: the game has none)
 //   home: the exit is the game's own way to its main menu (1), or its way out of the program (0), after which the
 //     application starts again at the main menu
 //   quickLoad: the record of a quick save exists (a quick save is offered where buttons.save can)

@@ -1,0 +1,12 @@
+{
+  "tag": "s-front",
+  "doc": "Screen part shared by the title, the pause menu and the end of a game, over the game's picture: who or what at the top left (its content), the ways to go on playing at the bottom right (one main plate, the others in pairs under it), the rare commands as words along the bottom left. Too narrow for both side by side, the words go under the plates.",
+  "props": {
+    "front": {"type": "json", "default": {}, "shape": {
+      "main": [{"id": "text", "label": "text", "variant": "text", "sub": "text", "icon": "text", "disabled": "bool", "reason": "text", "busy": "bool"}],
+      "pairs": [{"id": "text", "label": "text", "variant": "text", "disabled": "bool", "reason": "text", "busy": "bool", "hold": "bool"}],
+      "rare": [{"id": "text", "label": "text", "variant": "text", "disabled": "bool", "reason": "text", "busy": "bool"}]}},
+    "more": {"type": "bool", "default": false, "doc": "the screen has an Other sheet: its word stands before the last of the rare commands (the way out)"},
+    "wide": {"type": "bool", "default": false, "doc": "pairs of long names"}
+  }
+}

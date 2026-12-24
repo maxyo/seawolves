@@ -103,6 +103,12 @@
   всё быстрее и останавливается точно на пределе; нажмите на само число, чтобы набрать его на клавиатуре.
 - Число больше не отрывается от своего знака на конце строки («5 %», «120 ц», «12 500»), а при самом крупном
   интерфейсе шапка экрана и кнопки количества помещаются целиком.
+- Главное меню и меню паузы — больше не столбик одинаковых кнопок поверх затемнённой картинки. Слева вверху логотип
+  игры (в паузе — имя героя, место и дата), справа внизу одна латунная «Продолжить» и под ней то, что нужно чаще
+  всего, остальное — строкой слов внизу; сцена игры видна. Пока нет ни одной записи, главная кнопка — «Новая игра».
+- После гибели «Продолжить» сразу загружает последнюю запись, а картина гибели больше не спрятана под чёрным.
+- Caribbean Legend: энциклопедия открывается прямо из главного меню и меню паузы; если новую игру нельзя начать без
+  перезапуска, игра говорит об этом по нажатию.
 - Ползунки толще, у ползунков настроек есть «−» и «+»; включённый переключатель виден по латуни, а не только по
   положению.
 - Листы приказов, действий и переходов больше не просвечивают: портреты и надписи под ними не мешают читать. Кнопки и
@@ -296,6 +302,13 @@
   holding counts faster and faster and stops exactly at the limit; tap the number itself to type it.
 - A number no longer parts from its sign at the end of a line ("5 %", "120 cwt."), and with the largest interface the
   screen header and the amount buttons fit whole.
+- The main menu and the pause menu are no longer a column of equal buttons over a darkened picture. At the top left stands
+  the game's logo (in the pause, the hero's name, the place and the date), at the bottom right one brass "Continue" with
+  what is needed most under it, the rest is a line of words along the bottom; the game's scene stays in view. While there
+  is no record yet, the main button is "New game".
+- After a death "Continue" loads the newest record at once, and the picture of the death is no longer hidden under black.
+- Caribbean Legend: the encyclopedia opens right from the main menu and the pause menu; when a new game cannot be started
+  without a restart, the game says so on a tap.
 - Sliders are thicker, and those of the settings have − and +; a switch that is on shows it by its brass, not
   only by its position.
 - The sheets of orders, actions and places no longer let the portraits and texts under them show through. Buttons and

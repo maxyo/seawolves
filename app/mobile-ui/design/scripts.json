@@ -66,6 +66,7 @@
     {"file": "interface/touch/contracts/ship.c"},
     {"file": "interface/touch/contracts/menu.c"},
     {"file": "interface/touch/contracts/title.c"},
+    {"file": "interface/touch/contracts/title_logo.c"},
     {"file": "interface/touch/contracts/ship_change.c"},
     {"file": "interface/touch/contracts/character.c"},
     {"file": "interface/touch/contracts/character_window.c"},
@@ -887,8 +888,14 @@
       ]
     },
     {
+      "file": "interface/touch/lineages/legacy/title_logo.c",
+      "set": "legacy",
+      "provides": ["adapter:title_logo"]
+    },
+    {
       "file": "interface/touch/lineages/legacy/title.c",
       "provides": ["adapter:title"],
+      "optional": ["adapter:title_logo"],
       "binds": [{"capability": "menu_title", "interface": "mainmenu", "nodes": [["ANDROID_CONTINUE", "text"]]}]
     },
     {"file": "interface/touch/lineages/cl/lib.c", "set": "caribbean_legend"},
@@ -925,9 +932,10 @@
         {
           "capability": "menu_title", "interface": "mainmenu",
           "nodes": [
-            ["NEW_GAME", "button"], ["RESUME_GAME", "button", true], ["LOAD_GAME", "button"], ["OPTIONS", "button"],
-            ["CREDITS", "button"], ["QUIT", "button"], ["CONFIRM_EXIT_TEXT", "text"], ["CONFIRM_EXIT_YES", "button"],
-            ["CONFIRM_EXIT_NO", "button"]
+            ["NEW_GAME", "button"], ["NEW_GAME_INFO", "text"], ["RESUME_GAME", "button", true], ["LOAD_GAME", "button"],
+            ["OPTIONS", "button"], ["ENCYCLOPEDIA", "button"], ["CREDITS", "button"], ["QUIT", "button"],
+            ["CONFIRM_EXIT_TEXT", "text"], ["CONFIRM_EXIT_YES", "button"], ["CONFIRM_EXIT_NO", "button"],
+            ["LOGO", "image"], ["A_ENCYCLOPEDIA", "image"]
           ]
         }
       ]
@@ -940,9 +948,9 @@
           "capability": "menu_game", "interface": "game_menu",
           "nodes": [
             ["MB_RESUME", "button", true], ["ANDROID_GAME", "text"], ["ANDROID_RECORDS", "text"], ["MB_SAVE", "button"],
-            ["MB_LOAD", "button"], ["MB_OPTIONS", "button"], ["MB_EXITMENU", "button"], ["MB_EXITGAME", "button"],
-            ["MB_QUIT", "button"], ["MB_UPDATES", "button"], ["CONFIRM_EXIT_TEXT", "text"], ["CONFIRM_EXIT_YES", "button"],
-            ["CONFIRM_EXIT_NO", "button"], ["CONFIRM_WINDOW_STRINGS", "text"], ["CONFIRM_WINDOW_MB_YES", "button"],
+            ["MB_LOAD", "button"], ["MB_OPTIONS", "button"], ["MB_ENCYCLOPEDIA", "button"], ["A_ENCYCLOPEDIA", "image"],
+            ["MB_EXITMENU", "button"], ["MB_EXITGAME", "button"], ["MB_QUIT", "button"], ["MB_UPDATES", "button"],
+            ["CONFIRM_EXIT_TEXT", "text"], ["CONFIRM_EXIT_YES", "button"], ["CONFIRM_EXIT_NO", "button"], ["CONFIRM_WINDOW_STRINGS", "text"], ["CONFIRM_WINDOW_MB_YES", "button"],
             ["CONFIRM_WINDOW_MB_NO", "button"], ["CONFIRM_TEXT", "text"], ["CONFIRM_YES", "button"],
             ["CONFIRM_NO", "button"], ["CONFIRM_*", "image|text"], ["LOGO", "image"], ["VERSION_TEXT", "text"],
             ["DLC_TEXT", "text"], ["COPYRIGHTS_TEXT", "text"]

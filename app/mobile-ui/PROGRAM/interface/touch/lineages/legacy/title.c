@@ -8,13 +8,21 @@ void TouchAdpTitle_State(aref ui, aref out)
 	out.last = TouchLegLib_Label(TouchLegLib_Model(ui), "ANDROID_CONTINUE");
 	out.noRecord = out.last == "";
 	object ids;
+	aref at;
 	TouchLib_Words("continue new load options credits exit", &ids);
 	for (int k = 0; k < GetAttributesNum(&ids); k++)
 	{
 		aref id = GetAttributeN(&ids, k);
-		out.commands.(id.text).can = true;
+		object command = {can = true, label = "", reason = ""};
+		makearef(at, out.commands.(id.text));
+		CopyAttributes(at, &command);
 	}
 	out.commands.("continue").can = !sti(out.noRecord);
+	if (sti(ui.data.optional.title_logo))
+	{
+		makearef(at, out.logo);
+		TouchAdpTitleLogo_Logo(at);
+	}
 }
 
 void TouchAdpTitle_Command(aref ui, string id)

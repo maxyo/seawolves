@@ -1,0 +1,16 @@
+/* s-front: the front page over the game's picture: one plate, the rest are words. At a wrap the words go under the plate
+   (wrap-reverse: the start of the cross axis is the bottom). The picture stays open in the middle; two shades, from above under the
+   head and from below under the commands, end where nothing is written. */
+s-front { display: block; position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+s-front .fr-above { position: absolute; left: 0; top: 0; right: 0; height: 160dp; decorator: linear-gradient(180deg, @{color.scrim/.7}, @{color.scrim/0}); }
+s-front .fr-below { position: absolute; left: 0; right: 0; bottom: 0; height: 300dp; decorator: linear-gradient(180deg, @{color.scrim/0}, @{color.scrim/.5} 40%, @{color.scrim/.85}); }
+s-front .fr-head { position: absolute; }
+s-front .fr-foot { position: absolute; display: flex; flex-direction: row; flex-wrap: wrap-reverse; justify-content: space-between; align-items: flex-start; gap: @{space.sm}dp @{space.lg}dp; }
+s-front .fr-rare { flex: 0 1 auto; display: flex; flex-direction: row; flex-wrap: wrap; }
+s-front .fr-play { flex: 0 0 auto; width: 304dp; margin-left: auto; display: flex; flex-direction: column; gap: @{space.sm}dp; }
+s-front.wide .fr-play { width: 424dp; }
+s-front .fr-pairs { display: flex; flex-direction: row; flex-wrap: wrap; gap: @{space.sm}dp; }
+s-front .fr-cell { flex: 1 0 40%; }
+/* a long name of a hero and a place ends in an ellipsis instead of leaving the plate */
+s-front .fr-main > c-button > .text { align-items: stretch; text-align: center; }
+s-front .fr-main > c-button > .text > .sub { overflow: hidden; text-overflow: ellipsis; }

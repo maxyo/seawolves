@@ -1,0 +1,19 @@
+{
+ "schemaVersion": 2,
+ "language": "german",
+ "revision": 1,
+ "screenRevision": 2,
+ "screen": "mainmenu",
+ "widgets": [
+  {
+   "node": "ANDROID_CONTINUE",
+   "type": "text",
+   "label": "Held mit einem langen Namen · Ort mit einem langen Namen, Hafen",
+   "index": -1,
+   "context": {
+    "hero": "Held mit einem langen Namen",
+    "location": "Ort mit einem langen Namen, Hafen"
+   }
+  }
+ ]
+}

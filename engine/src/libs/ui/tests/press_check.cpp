@@ -86,8 +86,11 @@ static void AddRowComponents(Json &components)
     // The pause menu's screen component, reduced to its «Продолжить» (id "resume") as a row.
     components["components"].push_back(Json::parse(R"({
         "tag": "s-game-menu",
-        "props": {"line": {"type": "text", "default": ""}, "resume": {"type": "json", "default": null, "shape": {"$null": {"id": "text", "label": "text", "variant": "text", "disabled": "bool", "reason": "text", "busy": "bool"}}},
-                  "buttons": {"type": "json", "default": [], "shape": [{"id": "text", "label": "text", "variant": "text", "disabled": "bool", "reason": "text", "busy": "bool", "hold": "bool"}]},
+        "props": {"hero": {"type": "text", "default": ""}, "line": {"type": "text", "default": ""},
+                  "front": {"type": "json", "default": {}, "shape": {
+                      "main": [{"id": "text", "label": "text", "variant": "text", "icon": "text", "disabled": "bool", "reason": "text", "busy": "bool"}],
+                      "pairs": [{"id": "text", "label": "text", "variant": "text", "disabled": "bool", "reason": "text", "busy": "bool", "hold": "bool"}],
+                      "rare": [{"id": "text", "label": "text", "variant": "text", "disabled": "bool", "reason": "text", "busy": "bool"}]}},
                   "confirm": {"type": "json", "default": null, "shape": {"$null": {"preset": "text", "title": "text", "text": "text", "yes": "text", "no": "text"}}}, "extras": {"type": "json", "default": [], "shape": {}}},
         "template": "<div style=\"font-family: LatoLatin;\"><c-row id=\"resume\" style=\"display: block; position: absolute; left: 0; top: 0; width: 200dp; height: 48dp;\" title=\"Resume\"/></div>"})"));
     // Icon-only table headers: tap sorts, long press explains without sorting.

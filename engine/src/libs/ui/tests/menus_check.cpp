@@ -20,23 +20,25 @@ static void GameMenu(const std::string &models)
     Router router(surface);
     Scripted(router);
     router.SetInterface(Load(models, "game-menu.json"));
-    ExpectEqual(surface.props["line"], "Anne Bonny · Сен-Пьер улицы · 1 <common.month_10> 1654",
-                "the game in progress above the actions");
+    ExpectEqual(surface.props["hero"], "Anne Bonny", "whose game it is");
+    ExpectEqual(surface.props["line"], "Сен-Пьер улицы · 1 <common.month_10> 1654", "where and when");
     ExpectEqual(router.Using(), "game_menu", "pause menu is a ported screen");
     ExpectEqual(surface.tag, "s-game-menu", "pause menu mounted");
     Expect(surface.errors.empty() && surface.props["extras"]["rows"].empty(), "every node of the pause menu is known");
-    ExpectEqual(surface.props["resume"]["label"], "Продолжить Игру", "resume is the game's button");
-    Expect(surface.props["buttons"].size() == 6 && surface.props["buttons"][2]["id"] == "quick-save" &&
-               surface.props["buttons"][3]["id"] == "quick-load" && surface.props["buttons"][5]["id"] == "exit",
-           "grid: save, load, quick save, quick load, settings, exit (no disabled updates)");
-    ExpectEqual(surface.props["buttons"][5]["label"], "<menu.exit>",
+    ExpectEqual(surface.props["front"]["main"][0]["label"], "Продолжить Игру", "resume is the game's button");
+    const auto pairs = [&surface]() -> const Json & { return surface.props["front"]["pairs"]; };
+    const auto rare = [&surface]() -> const Json & { return surface.props["front"]["rare"]; };
+    Expect(pairs().size() == 4 && pairs()[2]["id"] == "quick-save" && pairs()[3]["id"] == "quick-load" &&
+               rare().size() == 2 && rare()[1]["id"] == "exit",
+           "save, load, quick save, quick load; apart from them settings, exit (no disabled updates)");
+    ExpectEqual(rare()[1]["label"], "<menu.exit>",
                 "the exit tile reads «Выйти», not the game's program exit");
-    Expect(surface.props["buttons"][2]["disabled"] == false &&
-               surface.props["buttons"][2]["label"] == "<menu.quick_save>",
+    Expect(pairs()[2]["disabled"] == false &&
+               pairs()[2]["label"] == "<menu.quick_save>",
            "quick save offered where the game lets the player save");
-    Expect(surface.props["buttons"][3]["disabled"] == true &&
-               surface.props["buttons"][3]["reason"] == "<menu.no_quick_save>" &&
-               surface.props["buttons"][3]["hold"] == true,
+    Expect(pairs()[3]["disabled"] == true &&
+               pairs()[3]["reason"] == "<menu.no_quick_save>" &&
+               pairs()[3]["hold"] == true,
            "quick load without its record: disabled with the reason, held when offered");
     router.OnEvent({"quick-save", "click", ""});
     Expect(surface.commands.size() >= 2 && surface.commands[surface.commands.size() - 2] == "back" &&
@@ -59,7 +61,7 @@ static void GameMenu(const std::string &models)
         InterfaceModel quick = Load(models, "real-game-menu.json");
         quick.opening = 95;
         router.SetInterface(quick);
-        Expect(surface.props["buttons"][3]["disabled"] == false && surface.props["buttons"][3]["hold"] == true,
+        Expect(pairs()[3]["disabled"] == false && pairs()[3]["hold"] == true,
                "quick load offered while its record exists");
         router.OnEvent({"quick-load", "click", ""});
         Expect(surface.commands[surface.commands.size() - 2] == "back" && surface.Last() == "quick:load",
@@ -95,8 +97,7 @@ static void GameMenu(const std::string &models)
             break;
         }
     router.SetInterface(own_exit);
-    Expect(surface.errors.empty() && surface.props["buttons"].size() == 6 &&
-               surface.props["buttons"][5]["label"] == "Главное меню",
+    Expect(surface.errors.empty() && rare().size() == 2 && rare()[1]["label"] == "Главное меню",
            "own exit to the main menu: the exit tile is the game's exit to the main menu");
     router.OnEvent({"exit", "click", ""});
     ExpectEqual(surface.Last(), "widget:game_menu\tMB_EXITMENU\t-1\tpress",
@@ -109,7 +110,7 @@ static void GameMenu(const std::string &models)
         if (widget.node == "MB_RESUME")
             widget.enabled = false;
     router.SetInterface(boarding);
-    Expect(surface.props["resume"]["disabled"] == false,
+    Expect(surface.props["front"]["main"][0]["disabled"] == false,
            "boarding: «Продолжить» stays available while the cancel resumes");
     router.OnEvent({"resume", "click", ""});
     ExpectEqual(surface.Last(), "back", "boarding: «Продолжить» takes the cancel route");
@@ -119,7 +120,7 @@ static void GameMenu(const std::string &models)
     boarding.opening = 98;
     const size_t sent = surface.commands.size();
     router.SetInterface(boarding);
-    Expect(surface.props["resume"]["disabled"] == true,
+    Expect(surface.props["front"]["main"][0]["disabled"] == true,
            "no resume (Buttons.Resume.enable 0): «Продолжить» unavailable");
     router.OnEvent({"resume", "click", ""});
     Expect(surface.commands.size() == sent && surface.errors.empty(), "an unavailable «Продолжить» sends nothing");
@@ -134,12 +135,12 @@ static void GameMenu(const std::string &models)
     router.SetInterface(no_save);
     {
         Json save;
-        for (const Json &button : surface.props["buttons"])
+        for (const Json &button : pairs())
             if (button["id"] == "save")
                 save = button;
-        Expect(surface.props["buttons"].size() == 6 && save["disabled"] == true &&
-                   save["reason"] == "Сейчас нельзя сохраниться" && surface.props["buttons"][2]["disabled"] == true &&
-                   surface.props["buttons"][2]["reason"] == "Сейчас нельзя сохраниться",
+        Expect(pairs().size() == 4 && save["disabled"] == true &&
+                   save["reason"] == "Сейчас нельзя сохраниться" && pairs()[2]["disabled"] == true &&
+                   pairs()[2]["reason"] == "Сейчас нельзя сохраниться",
                "no-save zone: «Сохранить» and the quick save disabled with the game's reason");
     }
 
@@ -712,17 +713,20 @@ static void Title(const std::string &models)
     ExpectEqual(router.Using(), "mainmenu", "title is a ported screen");
     ExpectEqual(surface.tag, "s-title", "title mounted");
     Expect(surface.errors.empty(), "no errors");
-    Expect(surface.props["primary"]["label"] == "<menu.continue>" && surface.props["buttons"].size() == 4,
-           "«Продолжить» and four buttons");
-    ExpectEqual(surface.props["primary"]["sub"], "Герой Альфа · Порт Альфа", "«Продолжить» names the newest record");
-    Expect(surface.props["primary"]["disabled"] == false, "«Продолжить» with a record");
+    const auto front = [&surface](const char *part) -> const Json & { return surface.props["front"][part]; };
+    Expect(front("main")[0]["label"] == "<menu.continue>" && front("pairs").size() == 2 && front("rare").size() == 4,
+           "«Продолжить», load and new game, four rare commands");
+    Expect(surface.props["logo"]["texture"] == "interfaces/sl_logo", "the game's logo");
+    ExpectEqual(front("main")[0]["sub"], "Герой Альфа · Порт Альфа", "«Продолжить» names the newest record");
+    Expect(front("main")[0]["disabled"] == false, "«Продолжить» with a record");
     {
         InterfaceModel none = Load(models, "title.json");
         Without(none, "ANDROID_CONTINUE");
         none.revision = 7;
         router.SetInterface(none);
-        Expect(surface.props["primary"]["disabled"] == true && surface.props["primary"]["reason"] == "<menu.no_saves>",
-               "no record: «Продолжить» disabled, the reason on a tap");
+        Expect(front("main")[0]["id"] == "new" && front("pairs").size() == 1 && front("pairs")[0]["disabled"] == true &&
+                   front("pairs")[0]["reason"] == "<menu.no_saves>",
+               "no record: a new game first, load disabled with the reason on a tap");
         router.SetInterface(Load(models, "title.json"));
     }
     const char *const commands[][2] = {
@@ -936,10 +940,10 @@ static void GameOver(const std::string &models)
            "game over: the defeat's title over the death picture");
     router.Back();
     Expect(surface.commands.empty() && router.Using() == "game_over", "back does nothing: the game ends it");
-    const Json actions = surface.props["actions"];
-    Expect(actions.size() == 3 && actions[0]["id"] == "go-load" && actions[1]["id"] == "go-options" &&
-               actions[2]["id"] == "go-title",
-           "the death screen offers load, settings and the title screen");
+    const Json front = surface.props["front"];
+    Expect(front["main"][0]["id"] == "go-on" && front["pairs"][0]["id"] == "go-load" &&
+               front["rare"][0]["id"] == "go-options" && front["rare"][1]["id"] == "go-title",
+           "the death screen goes on from the newest record, offers load, settings and the title screen");
     router.OnEvent({"go-load", "click", ""});
     ExpectEqual(surface.Last(), "game_over:END", "a choice ends the death picture at once");
     router.SetState("gameOver", nullptr);
@@ -949,6 +953,13 @@ static void GameOver(const std::string &models)
            "then the title screen opens the chosen load once");
     router.SetInterface(Load(models, "title.json"));
     Expect(surface.commands.size() == 1, "only once");
+    router.SetState("gameOver", Json{{"kind", "land"}, {"language", "russian"}});
+    router.OnEvent({"go-on", "click", ""});
+    router.SetState("gameOver", nullptr);
+    surface.commands.clear();
+    router.SetInterface(Load(models, "title.json"));
+    Expect(surface.commands.size() == 1 && surface.commands[0] == "main:Continue",
+           "«Продолжить» after a death loads the newest record without a list");
     router.SetState("gameOver", Json{{"kind", "land"}, {"language", "russian"}});
     router.OnEvent({"go-title", "click", ""});
     surface.commands.clear();
@@ -964,7 +975,7 @@ static void GameOver(const std::string &models)
     Expect(!router.Active() && surface.errors.size() == 1, "an unknown kind is an error");
 }
 
-// The quick save's plate (quick_save.c): the game's caption and line, nothing to press.
+// The quick save's sign (quick_save.c): the game's caption, nothing to press.
 static void QuickSave(const std::string &models)
 {
     FakeSurface surface;
@@ -974,8 +985,7 @@ static void QuickSave(const std::string &models)
     Expect(router.Using() == "quick_save" && surface.tag == "s-quick-save" && surface.errors.empty() &&
                surface.props["extras"]["rows"].empty(),
            "the quick save is a ported screen; every node is known");
-    Expect(surface.props["title"] == "Быстрое сохранение" && surface.props["text"] == "Идёт сохранение...",
-           "the game's caption and line");
+    Expect(surface.props["title"] == "Быстрое сохранение", "the game's caption");
     router.Back();
     Expect(surface.commands.empty() && router.Using() == "quick_save",
            "back does nothing: the game closes it when the record is written");
@@ -983,7 +993,7 @@ static void QuickSave(const std::string &models)
     Without(untitled, "INFO_WINDOW_CAPTION");
     untitled.opening += 1;
     router.SetInterface(untitled);
-    Expect(surface.props["title"] == "<menu.quick_save>", "without the game's caption: our title");
+    Expect(surface.props["title"] == "Идёт сохранение...", "without the game's caption: its line");
 }
 
 // The engine's load watchdog (core load_watch.hpp): the player is told which record did not load.

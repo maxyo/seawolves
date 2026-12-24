@@ -1,9 +1,5 @@
-/* s-quick-save: a small plate at the top centre over the running game while a quick save is
-   written: a brass spinner, the game's caption and line. Not modal-looking: no shade, nothing to press. */
+/* s-quick-save: a line at the top centre over the running game while a quick save is written, as a toast's: a brass ring
+   and the game's caption. Nothing to press. */
 s-quick-save { display: block; position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; }
-s-quick-save .qs-plate { position: absolute; left: 50%; top: @{space.lg}dp; transform: translateX(-50%); display: flex; flex-direction: row; align-items: center; gap: @{space.md}dp;
-    box-sizing: border-box; min-height: @{size.touchMin}dp; padding: 8dp 18dp; border-radius: 22dp; border: 1dp @{color.brassLine/.55};
-    background-color: @{color.toastPill/.878}; shadow: @{color.black/.5} 0 4dp 12dp 0; }
-s-quick-save .qs-texts { display: flex; flex-direction: column; line-height: 1.25; }
-s-quick-save .qs-title { font-size: @{type.body}dp; font-weight: bold; color: @{color.text}; white-space: nowrap; }
-s-quick-save .qs-text { font-size: @{type.caption}dp; color: @{color.textSecond}; white-space: nowrap; }
+s-quick-save .qs-line { position: absolute; left: 0; right: 0; display: flex; flex-direction: row; align-items: center; justify-content: center; gap: @{space.sm}dp; }
+s-quick-save .qs-title { font-size: @{type.body}dp; line-height: 1.35; color: @{color.text}; font-effect: outline(1dp @{color.black}), glow(3dp @{color.black/.8}), shadow(0dp 1dp @{color.black}); }
