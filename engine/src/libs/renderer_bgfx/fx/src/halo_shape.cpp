@@ -85,6 +85,29 @@ std::vector<HaloEmitter> MeasureHaloEmitters(std::span<const HaloTriangle> trian
     return emitters;
 }
 
+std::vector<glm::vec3> HaloPoints(std::span<const glm::vec3> lights, float apart)
+{
+    std::vector<glm::vec3> left(lights.begin(), lights.end()), points;
+    while (!left.empty())
+    {
+        std::vector<glm::vec3> piece{left.back()};
+        left.pop_back();
+        for (size_t i = 0; i < piece.size(); ++i)
+        {
+            const glm::vec3 from = piece[i];
+            const auto near = std::partition(left.begin(), left.end(),
+                                             [&](const glm::vec3 &at) { return glm::distance(at, from) >= apart; });
+            piece.insert(piece.end(), near, left.end());
+            left.erase(near, left.end());
+        }
+        glm::vec3 sum{0.0f};
+        for (const glm::vec3 &at : piece)
+            sum += at;
+        points.push_back(sum / float(piece.size()));
+    }
+    return points;
+}
+
 float HaloReach(const HaloShape &shape)
 {
     return 3.5f * std::sqrt(0.5f / shape.wide_rate); // deviations: that lobe is 1/457 of its middle

@@ -119,6 +119,9 @@ inline bool TerrainSource(const ModelMaterial &material, bool location_geometry)
     return !material.terrain_blending && material.terrain_source.value_or(location_geometry);
 }
 
+// Whether a model's locators of this group are lights (Caribbean Legend lights a prop's locators by these groups).
+bool IsLightGroup(std::string_view group);
+
 // An object's look in one of a prefab's "texture_presets" (the variant a placement names): the maps it puts in place of
 // its material's; an absent one keeps the material's.
 struct PresetMaterial

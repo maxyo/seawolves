@@ -27,7 +27,7 @@
 //     included.
 //   * a plate whose material casts no lamp shadows (render::EffectsSurfaceMaterial::point_shadow false: a lamp's own
 //     fixture in Caribbean Legend) is drawn into no face and leaves the floor lit; one whose material casts does not;
-//   * a light's glow (render::DrawEffectsHalos, its centre absolute world) is drawn at its light for a camera far from
+//   * a light's glow (render::DrawEffectsHalos, its points absolute world) is drawn at its light for a camera far from
 //     the world's origin, as the renderer hands it over: the device's world is relative to the camera.
 #include "device.hpp"
 #include "check_backend.hpp"
@@ -796,7 +796,7 @@ int main()
             render::ConfigureEffects(2, {{"fx_ao_volume", 0}, {"fx_lamp_shadows", 0}, {"fx_lamp_halos", 1}});
             const glm::vec3 camera{40.0f, 5.0f, -25.0f};
             // Bright, so that the least light at its edge would show.
-            const render::EffectsHalo glow{.centre = {41.0f, 0.0f, -26.0f},
+            const render::EffectsHalo glow{.points = {{41.0f, 0.0f, -26.0f}},
                                            .size = 0.4f,
                                            .body = 0.04f,
                                            .color = {40.0f, 40.0f, 40.0f},

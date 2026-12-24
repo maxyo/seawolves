@@ -1213,6 +1213,9 @@ TEST_CASE("model materials: terrain blending and its ground")
     CHECK((TerrainSource(m.at("Ground"), true) && !TerrainSource(m.at("Ground"), false)));
     CHECK((!TerrainSource(m.at("Deck"), true) && !TerrainSource(m.at("Rock"), true)));
     CHECK((!m.at("Crate").terrain_blending && TerrainSource(m.at("Crate"), false)));
+    // A model's lights by its locators' groups: a candle, not its flame effect or a place to stand.
+    CHECK((IsLightGroup("candles") && IsLightGroup("Chandeliers") && !IsLightGroup("candles_p") &&
+           !IsLightGroup("goto")));
 
     Report wrong;
     const ModelSidecar bad = ParseModelSidecar(

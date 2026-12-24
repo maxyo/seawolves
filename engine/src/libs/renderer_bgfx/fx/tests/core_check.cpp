@@ -2979,6 +2979,11 @@ void CheckHaloShape()
         CHECK(Near(whole, 1.07f * 0.01f / 4.0f, 1e-6f));
     }
     CHECK(glow(MakeHaloShape(0.74f, HaloEmitter{{}, 0.02f, 0.0012f}), 0.3f) > 1.99f * glow(torch, 0.3f));
+    // A candelabrum's three candles, each near its neighbour, glow as one, in their middle; two ends of a stand apart.
+    const std::array<glm::vec3, 3> candles{{{0.0f, 0.4f, 0.0f}, {0.2f, 0.4f, 0.0f}, {-0.2f, 0.4f, 0.0f}}};
+    const std::vector<glm::vec3> one = HaloPoints(candles, 0.25f), apart = HaloPoints(candles, 0.1f);
+    CHECK((one.size() == 1 && glm::distance(one[0], glm::vec3(0.0f, 0.4f, 0.0f)) < 1e-6f));
+    CHECK((apart.size() == 3 && HaloPoints({}, 0.25f).empty()));
 }
 
 void CheckLampShadows()

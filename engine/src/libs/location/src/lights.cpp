@@ -413,7 +413,7 @@ void Lights::DrawHalos(const glm::vec3 &camera)
             continue;
         // The glow follows the flame: the light's own intensity, 1 + its flicker (that engine's per-light factor).
         const float shown = h.intensity * std::max(1.0f + ls.flicker.i, 0.0f);
-        halos.push_back({.centre = {centre.x, centre.y, centre.z},
+        halos.push_back({.points = {centre},
                          .size = h.size,
                          .body = std::clamp(0.1f * h.size, 0.01f, 0.15f), // the flame, by that engine's rule
                          .color = {h.color.r * shown, h.color.g * shown, h.color.b * shown},

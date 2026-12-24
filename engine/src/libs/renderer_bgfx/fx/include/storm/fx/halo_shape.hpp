@@ -33,6 +33,10 @@ struct HaloTriangle
 std::vector<HaloEmitter> MeasureHaloEmitters(std::span<const HaloTriangle> triangles, const TexturePixels &emission,
                                              float strength, float apart);
 
+// Where a lamp glows that has no shining surface of its own: at its model's lights (its flames), those nearer to each
+// other than `apart` as one, in their middle.
+std::vector<glm::vec3> HaloPoints(std::span<const glm::vec3> lights, float apart);
+
 // A glow at the distance d from its centre, in shares of its light: core e^(-core_rate d^2) + wide e^(-wide_rate d^2).
 struct HaloShape
 {

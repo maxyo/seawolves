@@ -782,7 +782,7 @@ void Lighting::note_halo(const DrawPrep &p)
     const float scale = std::cbrt(std::fabs(glm::determinant(
         glm::mat3(w.m[0][0], w.m[0][1], w.m[0][2], w.m[1][0], w.m[1][1], w.m[1][2], w.m[2][0], w.m[2][1], w.m[2][2]))));
     const std::array<float, 16> projection = BackendProjection(p.device, p.device.s.proj);
-    const auto add = [&](const std::array<float, 3> &at, float body, float strength, const fx::HaloShape &shape) {
+    const auto add = [&](const glm::vec3 &at, float body, float strength, const fx::HaloShape &shape) {
         float world[3], eye[3];
         for (int c = 0; c < 3; ++c)
             world[c] = at[0] * w.m[0][c] + at[1] * w.m[1][c] + at[2] * w.m[2][c] + w.m[3][c];
@@ -800,16 +800,16 @@ void Lighting::note_halo(const DrawPrep &p)
     const float size = h.size * scale;
     if (!h.emitters)
     {
-        add(h.centre, h.body * scale, 1.0f, fx::MakeHaloShape(size, std::nullopt));
+        for (const glm::vec3 &at : h.points)
+            add(at, h.body * scale, 1.0f, fx::MakeHaloShape(size, std::nullopt));
         return;
     }
     for (fx::HaloEmitter e : *h.emitters)
     {
-        const std::array<float, 3> at{e.middle.x, e.middle.y, e.middle.z};
         e.area *= scale * scale;
         e.variance *= scale * scale;
         // A glow of the lamp's shining surface follows that surface's brightness of the hour.
-        add(at, 2.0f * std::sqrt(e.variance), environment_.emission, fx::MakeHaloShape(size, e));
+        add(e.middle, 2.0f * std::sqrt(e.variance), environment_.emission, fx::MakeHaloShape(size, e));
     }
 }
 
@@ -831,19 +831,20 @@ void Lighting::add_halos(const shim::Device &device, std::span<const render::Eff
     v = AbsoluteView(v, origin_);
     const std::array<float, 16> projection = BackendProjection(device, device.s.proj);
     for (const render::EffectsHalo &h : halos)
-    {
-        std::array<float, 3> eye;
-        for (int c = 0; c < 3; ++c)
-            eye[c] = h.centre[0] * v[c] + h.centre[1] * v[4 + c] + h.centre[2] * v[8 + c] + v[12 + c];
-        const float shown = HaloFade(eye.data(), h.max_distance);
-        if (shown > 0.0f)
-            frame_halos_.push_back({h.centre,
-                                    eye,
-                                    h.body,
-                                    fx::MakeHaloShape(h.size, std::nullopt),
-                                    {h.color[0] * shown, h.color[1] * shown, h.color[2] * shown},
-                                    projection});
-    }
+        for (const glm::vec3 &at : h.points)
+        {
+            std::array<float, 3> eye;
+            for (int c = 0; c < 3; ++c)
+                eye[c] = at.x * v[c] + at.y * v[4 + c] + at.z * v[8 + c] + v[12 + c];
+            const float shown = HaloFade(eye.data(), h.max_distance);
+            if (shown > 0.0f)
+                frame_halos_.push_back({{at.x, at.y, at.z},
+                                        eye,
+                                        h.body,
+                                        fx::MakeHaloShape(h.size, std::nullopt),
+                                        {h.color[0] * shown, h.color[1] * shown, h.color[2] * shown},
+                                        projection});
+        }
 }
 
 void Lighting::ask_halos(shim::Device &device)

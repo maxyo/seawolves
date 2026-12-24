@@ -1,5 +1,6 @@
 #include "prop_lights.hpp"
 
+#include "storm/scene_data/scene_data.hpp"
 #include "string_compare.hpp"
 
 #include <algorithm>
@@ -11,12 +12,6 @@ namespace storm::location
 {
 namespace
 {
-// The locator groups Caribbean Legend lights a prop's locators by.
-constexpr std::array<std::string_view, 20> kLightGroups{
-    "light",          "candles",       "candles_medium", "chandeliers", "heaters",   "fireglows",    "torchlightes",
-    "torchlightes_o", "fonar",         "lamp",           "handledlamp", "fonarwall", "ship_lantern", "blueteleport",
-    "redteleport",    "greenteleport", "magsteleport",   "incas_light", "incas_sky", "outside"};
-
 struct Flame
 {
     std::string_view group, effect;
@@ -26,11 +21,6 @@ struct Flame
 constexpr std::array<Flame, 3> kFlames{{{"candles_p", "locator_candles_p", 0.04f},
                                         {"torchlightes_p", "locator_torch_p", -0.07f},
                                         {"torchlightes_o_p", "locator_torch_o_p", -0.07f}}};
-
-bool IsLightGroup(std::string_view group)
-{
-    return std::ranges::any_of(kLightGroups, [&](std::string_view g) { return storm::iEquals(g, group); });
-}
 } // namespace
 
 PropLighting PropLightingOf(std::span<const ContainerLocator> locators, const glm::mat4 &transform,
@@ -48,7 +38,7 @@ PropLighting PropLightingOf(std::span<const ContainerLocator> locators, const gl
     for (const ContainerLocator &locator : locators)
     {
         const glm::vec3 at(transform * locator.transform[3]);
-        if (IsLightGroup(locator.group))
+        if (scene_data::IsLightGroup(locator.group))
         {
             std::string type = type_of(locator.group);
             if (type.empty())

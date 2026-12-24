@@ -609,6 +609,13 @@ void GEOM::LoadSurfaces(const char *fname)
     std::transform(path.begin(), path.end(), path.begin(),
                    [](char c) { return c == '/' ? '\\' : static_cast<char>(std::tolower(static_cast<unsigned char>(c))); });
     const bool location_geometry = path.find("\\locations\\") != std::string::npos;
+    std::vector<glm::vec3> lights; // the model's own, for the glow of a lamp without an emission map
+    for (int32_t l = 0; l < rhead.nlabels; ++l)
+    {
+        if (scene::IsLightGroup(label[l].group_name))
+            lights.emplace_back(label[l].m[3][0], label[l].m[3][1], label[l].m[3][2]);
+    }
+    std::optional<int32_t> lights_part;
     for (int32_t o = 0; o < rhead.nobjects; o++)
     {
         SURFACE &surface = surface_[o];
@@ -687,7 +694,8 @@ void GEOM::LoadSurfaces(const char *fname)
             surface.river = surface.blended = surface.two_sided = true;
             surface.terrain_source = false; // what stands in it does not blend into it
         }
-        // A lamp with an emission map glows by what of it shines (none of it: not at all), one without as a point.
+        // A lamp with an emission map glows by what of it shines (none of it: not at all), one without at its model's lights,
+        // or as a point of its own where the game placed it by an offset or the model names no light.
         std::optional<std::vector<storm::fx::HaloEmitter>> emitters;
         if (entry.fonar && !entry.emission_texture.empty() && !labels_only_)
         {
@@ -702,8 +710,17 @@ void GEOM::LoadSurfaces(const char *fname)
         {
             const scene::Fonar &f = *entry.fonar;
             const auto &c = object[o].center;
+            std::vector<glm::vec3> points{{c.x + f.offset[0], c.y + f.offset[1], c.z + f.offset[2]}};
+            if (!emitters && !lights.empty() && f.offset == std::array<float, 3>{})
+            {
+                // The parts of one lamp share its lights: the first of them has their glow, at every level of detail.
+                const int32_t part = level_of_detail ? mesh_lods_.measured[size_t(chain)] : o;
+                points = part == lights_part.value_or(part) ? storm::fx::HaloPoints(lights, f.halo_size)
+                                                            : std::vector<glm::vec3>{};
+                lights_part = lights_part.value_or(part);
+            }
             surface.halo = std::make_shared<const storm::render::EffectsHalo>(storm::render::EffectsHalo{
-                .centre = {c.x + f.offset[0], c.y + f.offset[1], c.z + f.offset[2]},
+                .points = std::move(points),
                 .size = f.halo_size,
                 .body = std::min(object[o].radius, f.halo_size),
                 .color = {f.halo_color[0] * f.halo_intensity, f.halo_color[1] * f.halo_intensity,
