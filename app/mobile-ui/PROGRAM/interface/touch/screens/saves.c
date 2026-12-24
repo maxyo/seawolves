@@ -43,10 +43,9 @@ string TouchSaves_Name(aref record)
 string TouchSaves_Date(string date)
 {
 	if (strlen(date) < 10) return "";
-	int month = UiAmount(TouchLib_Cut(date, 5, 7), "a record's month");
-	if (month < 1 || month > 12) return "";
-	return UiAmount(TouchLib_Cut(date, 8, 10), "a record's day") + " " + UiText("common.month_" + month) + " " +
-	       UiAmount(TouchLib_Cut(date, 0, 4), "a record's year");
+	return TouchLib_Day(UiAmount(TouchLib_Cut(date, 8, 10), "a record's day"),
+	                    UiAmount(TouchLib_Cut(date, 5, 7), "a record's month"),
+	                    UiAmount(TouchLib_Cut(date, 0, 4), "a record's year"));
 }
 
 // "сегодня, 22:14", "вчера, 23:05", "7 нояб., 20:12", "18 окт. 2025"

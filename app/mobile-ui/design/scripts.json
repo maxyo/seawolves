@@ -444,7 +444,14 @@
             ["TABLE_CITY", "choice|table", true], ["TABLE_GOODS", "choice|table"], ["EXIT_BTN", "button"],
             ["TITLE", "heading|text"], "@hero-sections", ["I_*", "button"]
           ],
-          "data": {"types": {"ico_3": "export", "ico_4": "import", "ico_7": "contraband", "ico_8": "demand"}}
+          "data": {
+            "types": {
+              "ico_3": {"word": "trade.export", "tone": "ok", "profit": "buy"},
+              "ico_4": {"word": "trade.import", "tone": "gold", "profit": "sell"},
+              "ico_8": {"word": "trade.demand", "tone": "gold", "profit": "sell"},
+              "ico_7": {"word": "trade.contraband_goods", "tone": "danger", "profit": ""}
+            }
+          }
         }
       ]
     },

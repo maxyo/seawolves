@@ -88,7 +88,6 @@
   "dialogue.too_long": "The answer does not fit. Try a shorter one.",
   "dialogue.invalid": "Enter your answer on one line.",
   "dialogue.unavailable": "Could not submit the answer. Try again.",
-  "table.contract": "contract",
   "table.more": "more",
   "ship.rename": "Rename",
   "ship.hull": "Hull",

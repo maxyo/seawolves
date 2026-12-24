@@ -330,19 +330,21 @@ static void TradeBook(const std::string &models)
     Expect(surface.errors.empty() && surface.props["extras"]["rows"].empty(), "every node of the trade book is known");
     const Json &towns = surface.props["towns"];
     Expect(towns.size() == 3 && towns[1]["selected"] == true && towns[0]["cells"][0]["icon"] == "nation-spain" &&
-               towns[0]["cells"][0]["sub"] == "Куба" && towns[0]["cells"][1]["text"] == "14.09.1654",
-           "towns: flag, town, island, date");
-    Expect(towns[2]["cells"][1]["text"] == "<tradebook.no_data>" && towns[2]["cells"][0]["icon"] == "nation-pirates",
+               towns[0]["cells"][0]["sub"] == "14 <common.month_9> 1654 · Куба",
+           "towns: flag, town, date, island");
+    Expect(towns[2]["cells"][0]["sub"] == "<tradebook.no_data> · Эспаньола" && towns[2]["cells"][0]["icon"] == "nation-pirates",
            "unknown prices say so");
     const Json &columns = surface.props["columns"];
-    Expect(columns.size() == 4 && columns[0]["label"] == "Порт-Ройал" && columns[1]["label"] == "Продажа" &&
-               columns[3]["label"] == "Запас",
-           "price list headed by the chosen town and the game's column names");
+    Expect(columns.size() == 4 && columns[0]["label"] == "Порт-Ройал" && columns[1]["label"] == "<trade.head_store>" &&
+               columns[2]["label"] == "<trade.head_sell>" && columns[3]["label"] == "<trade.head_buy>",
+           "price list headed by the chosen town and the shop's column names");
     const Json &prices = surface.props["prices"];
-    Expect(prices.size() == 3 && prices[1]["cells"][0]["tag"] == "export" &&
-               prices[2]["cells"][0]["tag"] == "contraband" && !prices[0]["cells"][0].contains("tag") &&
-               prices[0]["cells"][0]["image"]["texture"] == "atlas:GOODS/Food" && prices[0]["cells"][3] == "1835",
-           "goods: picture, trade type tag, sell, buy, stock");
+    Expect(prices.size() == 3 && prices[1]["cells"][0]["subTone"] == "ok" &&
+               prices[2]["cells"][0]["subTone"] == "danger" && !prices[0]["cells"][0].contains("subTone") &&
+               prices[0]["cells"][0]["image"]["texture"] == "atlas:GOODS/Food" && prices[0]["cells"][1] == "1835" &&
+               prices[1]["cells"][2]["text"] == "10" && prices[1]["cells"][3]["text"] == "7" &&
+               prices[1]["cells"][3]["tone"] == "ok" && prices[1]["cells"][2]["tone"] == "",
+           "goods: picture, trade type, stock, what the hero is paid and pays, the price that pays marked");
     Expect(surface.props["headerSection"] == "tradebook", "hero sections in the header");
     router.OnEvent({"towns", "row", Drawn(surface, "/towns", 0)});
     ExpectEqual(surface.Last(), "widget:tradebook\tTABLE_CITY\t0\tselect@8:city:0", "a town row selects it");
@@ -368,9 +370,8 @@ static void TradeBookAsSent(const std::string &models)
     const Json &town = surface.props["towns"][0];
     Expect(town["selected"] == true && surface.props["columns"][0]["label"] == "Городок",
            "before a choice the first town is the one shown and named over the prices");
-    Expect(town["cells"][1]["text"] == "01.10.1654" && town["cells"][1]["sub"] == "13:00",
-           "the date in the column, the hour under it");
-    Expect(surface.props["prices"].size() == 2 && surface.props["prices"][1]["cells"][3] == "374",
+    Expect(town["cells"][0]["sub"] == "1 <common.month_10> 1654 · Островок", "the date without the hour");
+    Expect(surface.props["prices"].size() == 2 && surface.props["prices"][1]["cells"][1] == "374",
            "the shown town's prices");
     router.OnEvent({"header-back", "click", ""});
     ExpectEqual(surface.Last(), "back", "without an exit button ← is the global back");

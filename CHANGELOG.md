@@ -182,6 +182,8 @@
 - Caribbean Legend: журнал торговли: описание, предприятие, корабли и банк колонии — на отдельных страницах во всю
   высоту; под названием в списке написано, что у вас там есть.
 - Caribbean Legend: журнал торговли открывается в своём виде и тогда, когда вы ещё не посетили ни одной колонии.
+- Торговая книга говорит словами магазина: «Продать» — сколько заплатят вам, «Купить» — сколько заплатите вы; выгодная
+  цена выделена, под товаром написано, экспорт это или импорт и за сколько штук цена. Названия больше не обрезаются.
 
 **English**
 
@@ -366,6 +368,8 @@
 - Caribbean Legend: the trade journal: a colony's description, business, ships and bank have pages of full height; the list
   says under a colony's name what you have there.
 - Caribbean Legend: the trade journal keeps its look also before you have visited any colony.
+- The trade book speaks the shop's words: "Sell" is what you are paid, "Buy" what you pay; the price that pays is marked,
+  and under a good stand its kind here and how many pieces the price is for. Names are no longer cut.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

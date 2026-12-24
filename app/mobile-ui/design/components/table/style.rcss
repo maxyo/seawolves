@@ -35,10 +35,10 @@ c-table .tb-t.bold { font-weight: bold; }
 c-table .tb-t.tb-clamp { white-space: normal; text-overflow: clip; }
 c-table .tb-sub { font-size: @{spec.font.sub}dp; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: @{color.textMuted}; }
 c-table .tb-sub.reason { font-style: italic; color: @{color.textReason}; }
-c-table .tb-t.tone-gold { color: @{color.brass}; }
+c-table .tb-t.tone-gold, c-table .tb-sub.tone-gold { color: @{color.brass}; }
 c-table .tb-t.tone-dim, c-table .tb-t.tone-muted { color: @{color.textMuted}; }
-c-table .tb-t.tone-danger { color: @{color.danger}; }
-c-table .tb-t.tone-ok { color: @{color.ok}; }
+c-table .tb-t.tone-danger, c-table .tb-sub.tone-danger { color: @{color.danger}; }
+c-table .tb-t.tone-ok, c-table .tb-sub.tone-ok { color: @{color.ok}; }
 c-table .tb-t.tone-hi { color: @{color.textSelected}; }
 
 c-table .tb-arrows { display: flex; flex-direction: row; align-items: center; flex: 0 0 auto; gap: 4dp; }
@@ -49,10 +49,6 @@ c-table .tb-aval { min-width: 40dp; text-align: center; overflow: visible; }
 
 c-table .tb-tag { flex: 0 0 auto; box-sizing: border-box; padding: 1dp 6dp; font-size: @{spec.font.tag}dp; line-height: 1.3; white-space: nowrap;
     color: @{color.brass}; border: 1dp @{color.brassLine/.5}; background-color: @{color.black/.25}; }
-c-table .tb-tag.tag-export { color: @{color.ok}; border-color: @{color.okDeep/.6}; }
-c-table .tb-tag.tag-import { color: @{color.tagImport}; border-color: @{color.skyDeep/.6}; }
-c-table .tb-tag.tag-contraband { color: @{color.danger}; border-color: @{color.dangerFill/.7}; }
-c-table .tb-tag.tag-contract, c-table .tb-tag.tag-demand { color: @{color.brass}; border-color: @{color.brass/.6}; }
 
 /* scroll affordances */
 c-table .tb-fade { position: absolute; left: 0; right: 0; bottom: 0; height: @{spec.fade.plain}dp; display: flex; flex-direction: row; align-items: flex-end; justify-content: center; box-sizing: border-box;
@@ -75,17 +71,13 @@ c-table.surface-parchment .tb-row.sel { decorator: linear-gradient(90deg, @{colo
 c-table.surface-parchment .tb-t { color: @{color.ink}; }
 c-table.surface-parchment .tb-sub { color: @{color.inkMuted}; }
 c-table.surface-parchment .tb-sub.reason { color: @{color.inkMuted}; }
-c-table.surface-parchment .tb-t.tone-gold { color: @{color.inkLink}; }
+c-table.surface-parchment .tb-t.tone-gold, c-table.surface-parchment .tb-sub.tone-gold { color: @{color.inkLink}; }
 c-table.surface-parchment .tb-t.tone-dim, c-table.surface-parchment .tb-t.tone-muted { color: @{color.inkMuted}; }
-c-table.surface-parchment .tb-t.tone-danger { color: @{color.wax}; }
-c-table.surface-parchment .tb-t.tone-ok { color: @{color.leaf}; }
+c-table.surface-parchment .tb-t.tone-danger, c-table.surface-parchment .tb-sub.tone-danger { color: @{color.wax}; }
+c-table.surface-parchment .tb-t.tone-ok, c-table.surface-parchment .tb-sub.tone-ok { color: @{color.leaf}; }
 c-table.surface-parchment .tb-t.tone-hi { color: @{color.ink}; }
 c-table.surface-parchment .tb-arrow.pressed { background-color: @{color.inkMuted/.2}; }
 c-table.surface-parchment .tb-tag { color: @{color.ink}; border-color: @{color.inkMuted/.55}; background-color: @{color.paperLight/.45}; border-radius: 2dp; }
-c-table.surface-parchment .tb-tag.tag-export { color: @{color.leaf}; border-color: @{color.leaf/.65}; }
-c-table.surface-parchment .tb-tag.tag-import { color: @{color.tagImportInk}; border-color: @{color.tagImportInk/.6}; }
-c-table.surface-parchment .tb-tag.tag-contraband { color: @{color.wax}; border-color: @{color.wax/.65}; }
-c-table.surface-parchment .tb-tag.tag-contract, c-table.surface-parchment .tb-tag.tag-demand { color: @{color.inkMuted}; border-color: @{color.inkMuted/.6}; }
 c-table.surface-parchment .tb-fade { decorator: linear-gradient(@{color.paperBottom/0}, @{color.paperBottom}); }
 c-table.surface-parchment .tb-more-label { color: @{color.ink}; background-color: @{color.paperBottom/.95}; }
 c-table.surface-parchment .tb-primary { border-top-color: @{color.inkMuted/.5}; background-color: @{color.inkMuted/.08}; }

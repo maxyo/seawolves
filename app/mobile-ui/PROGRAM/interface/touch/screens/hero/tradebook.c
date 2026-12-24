@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The trade book, a hero section: the places whose prices the hero has seen on the left (flag, town, island, the
-// date of the prices) and the price list of the one shown on the right (goods with its trade type, sell, buy, stock).
+// The trade book, a hero section: the places whose prices the hero has seen on the left (flag, town, the date of
+// the prices, island) and the price list of the one shown on the right (goods with its trade type, what
+// the hero pays and is paid, the store's stock) in the shop's words and colours. A book without a place is one sheet.
 
 #event_handler("UiBuild", "TouchTradebook_Build");
 #event_handler("UiTap", "TouchTradebook_Tap");
@@ -12,8 +13,6 @@ object TouchTradebook_Header; // the section tapped while the game opens it (Tou
 void TouchTradebook_Places(aref game, aref view)
 {
 	view.townColumns.c0.w = "1";
-	view.townColumns.c1.w = "112px";
-	view.townColumns.c1.align = "right";
 	aref towns;
 	makearef(towns, view.towns);
 	for (int k = 0; k < TouchLib_Count(game, "places"); k++)
@@ -22,31 +21,35 @@ void TouchTradebook_Places(aref game, aref view)
 		aref row = TouchLib_Add(towns, "r");
 		row.id = place.key;
 		row.cells.c0.text = place.label;
-		row.cells.c0.sub = place.sub;
+		row.cells.c0.sub = UiText("tradebook.no_data");
+		if (CheckAttribute(place, "day"))
+			row.cells.c0.sub = TouchLib_Day(sti(place.day.number), sti(place.day.month), sti(place.day.year));
+		if (place.sub != "") row.cells.c0.sub = row.cells.c0.sub + " · " + place.sub;
 		if (place.flag != "")
 		{
 			row.cells.c0.icon = place.flag;
 			row.cells.c0.iconTone = "color";
 			row.cells.c0.iconSize = 30;
 		}
-		row.cells.c1.text = place.date;
-		row.cells.c1.tone = "";
-		if (place.date == "")
-		{
-			row.cells.c1.text = UiText("tradebook.no_data");
-			row.cells.c1.tone = "dim";
-		}
-		if (place.hour != "") row.cells.c1.sub = place.hour;
 		row.selected = place.shown;
 		row.disabled = !sti(place.can);
 	}
 }
 
-void TouchTradebook_Column(aref view, string slot, string label)
+void TouchTradebook_Column(aref view, string slot, string word)
 {
-	view.columns.(slot).label = label;
-	view.columns.(slot).w = "72px";
+	view.columns.(slot).label = UiText("trade." + word);
+	view.columns.(slot).w = "62px";
 	view.columns.(slot).align = "right";
+}
+
+// A price of the shown place, in the shop's colour where the goods' trade type pays.
+void TouchTradebook_Price(aref row, string slot, aref goods, string price)
+{
+	row.cells.(slot).text = goods.(price);
+	row.cells.(slot).bold = true;
+	row.cells.(slot).tone = "";
+	if (CheckAttribute(goods, "type") && goods.type.profit == price) row.cells.(slot).tone = "ok";
 }
 
 void TouchTradebook_Prices(aref game, aref view)
@@ -59,9 +62,9 @@ void TouchTradebook_Prices(aref game, aref view)
 	}
 	view.columns.c0.label = shown;
 	view.columns.c0.w = "1";
-	TouchTradebook_Column(view, "c1", game.columns.sell);
-	TouchTradebook_Column(view, "c2", game.columns.buy);
-	TouchTradebook_Column(view, "c3", game.columns.stock);
+	TouchTradebook_Column(view, "c1", "head_store");
+	TouchTradebook_Column(view, "c2", "head_sell");
+	TouchTradebook_Column(view, "c3", "head_buy");
 	aref prices;
 	makearef(prices, view.prices);
 	for (int n = 0; n < TouchLib_Count(game, "goods"); n++)
@@ -70,10 +73,22 @@ void TouchTradebook_Prices(aref game, aref view)
 		aref row = TouchLib_Add(prices, "r");
 		row.cells.c0.text = goods.label;
 		TouchLib_Copy(row, "cells.c0.image", goods, "image");
-		if (goods.tag != "") row.cells.c0.tag = goods.tag;
-		row.cells.c1 = goods.sell;
-		row.cells.c2 = goods.buy;
-		row.cells.c3 = goods.stock;
+		// The kind of the goods here, and what the prices are for when it is not a piece.
+		string kind = "";
+		if (CheckAttribute(goods, "type"))
+		{
+			kind = goods.type.word;
+			row.cells.c0.subTone = goods.type.tone;
+		}
+		if (sti(goods.pack) > 1)
+		{
+			if (kind != "") kind += " · ";
+			kind += UiFill(UiText("trade.per_units"), goods.pack);
+		}
+		if (kind != "") row.cells.c0.sub = kind;
+		row.cells.c1 = goods.stock;
+		TouchTradebook_Price(row, "c2", goods, "sell");
+		TouchTradebook_Price(row, "c3", goods, "buy");
 	}
 }
 

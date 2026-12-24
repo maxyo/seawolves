@@ -434,18 +434,18 @@
      },
      {
       "align": "right",
-      "label": "Продажа",
-      "w": "72px"
+      "label": "<trade.head_store>",
+      "w": "62px"
      },
      {
       "align": "right",
-      "label": "Покупка",
-      "w": "72px"
+      "label": "<trade.head_sell>",
+      "w": "62px"
      },
      {
       "align": "right",
-      "label": "Запас",
-      "w": "72px"
+      "label": "<trade.head_buy>",
+      "w": "62px"
      }
     ],
     "headerSections": " tradebook hero ship journal nations items ",
@@ -458,11 +458,20 @@
          "kind": "item",
          "texture": "atlas:GOODS/Food"
         },
-        "text": "Провиант"
+        "text": "Провиант",
+        "sub": "<trade.per_units>"
        },
-       "6",
-       "9",
-       "1835"
+       "1835",
+       {
+        "bold": true,
+        "text": "9",
+        "tone": ""
+       },
+       {
+        "bold": true,
+        "text": "6",
+        "tone": ""
+       }
       ]
      },
      {
@@ -472,12 +481,21 @@
          "kind": "item",
          "texture": "atlas:GOODS/Rum"
         },
-        "tag": "export",
-        "text": "Ром"
+        "text": "Ром",
+        "subTone": "ok",
+        "sub": "<trade.export> · <trade.per_units>"
        },
-       "7",
-       "10",
-       "940"
+       "940",
+       {
+        "bold": true,
+        "text": "10",
+        "tone": ""
+       },
+       {
+        "bold": true,
+        "text": "7",
+        "tone": "ok"
+       }
       ]
      },
      {
@@ -487,12 +505,21 @@
          "kind": "item",
          "texture": "atlas:GOODS/Tobacco"
         },
-        "tag": "contraband",
-        "text": "Табак"
+        "text": "Табак",
+        "subTone": "danger",
+        "sub": "<trade.contraband_goods> · <trade.per_units>"
        },
-       "110",
-       "160",
-       "45"
+       "45",
+       {
+        "bold": true,
+        "text": "160",
+        "tone": ""
+       },
+       {
+        "bold": true,
+        "text": "110",
+        "tone": ""
+       }
       ]
      }
     ],
@@ -500,10 +527,6 @@
     "townColumns": [
      {
       "w": "1"
-     },
-     {
-      "align": "right",
-      "w": "112px"
      }
     ],
     "towns": [
@@ -513,12 +536,8 @@
         "icon": "nation-spain",
         "iconSize": 30,
         "iconTone": "color",
-        "sub": "Куба",
+        "sub": "14 <common.month_9> 1654 · Куба",
         "text": "Гавана"
-       },
-       {
-        "text": "14.09.1654",
-        "tone": ""
        }
       ],
       "disabled": false,
@@ -531,12 +550,8 @@
         "icon": "nation-england",
         "iconSize": 30,
         "iconTone": "color",
-        "sub": "Ямайка",
+        "sub": "2 <common.month_10> 1654 · Ямайка",
         "text": "Порт-Ройал"
-       },
-       {
-        "text": "02.10.1654",
-        "tone": ""
        }
       ],
       "disabled": false,
@@ -549,12 +564,8 @@
         "icon": "nation-pirates",
         "iconSize": 30,
         "iconTone": "color",
-        "sub": "Эспаньола",
+        "sub": "<tradebook.no_data> · Эспаньола",
         "text": "Ла Вега"
-       },
-       {
-        "text": "<tradebook.no_data>",
-        "tone": "dim"
        }
       ],
       "disabled": false,
@@ -935,18 +946,18 @@
      },
      {
       "align": "right",
-      "label": "Продаём",
-      "w": "72px"
+      "label": "<trade.head_store>",
+      "w": "62px"
      },
      {
       "align": "right",
-      "label": "Покупаем",
-      "w": "72px"
+      "label": "<trade.head_sell>",
+      "w": "62px"
      },
      {
       "align": "right",
-      "label": "Есть",
-      "w": "72px"
+      "label": "<trade.head_buy>",
+      "w": "62px"
      }
     ],
     "headerSections": " tradebook hero ship journal nations items ",
@@ -959,11 +970,20 @@
          "kind": "item",
          "texture": "atlas:GOODS/Balls"
         },
-        "text": "Ядро"
+        "text": "Ядро",
+        "sub": "<trade.per_units>"
        },
-       "48",
-       "24",
-       "277"
+       "277",
+       {
+        "bold": true,
+        "text": "24",
+        "tone": ""
+       },
+       {
+        "bold": true,
+        "text": "48",
+        "tone": ""
+       }
       ]
      },
      {
@@ -973,11 +993,20 @@
          "kind": "item",
          "texture": "atlas:GOODS/Food"
         },
-        "text": "Еда"
+        "text": "Еда",
+        "sub": "<trade.per_units>"
        },
-       "19",
-       "10",
-       "374"
+       "374",
+       {
+        "bold": true,
+        "text": "10",
+        "tone": ""
+       },
+       {
+        "bold": true,
+        "text": "19",
+        "tone": ""
+       }
       ]
      }
     ],
@@ -985,10 +1014,6 @@
     "townColumns": [
      {
       "w": "1"
-     },
-     {
-      "align": "right",
-      "w": "112px"
      }
     ],
     "towns": [
@@ -998,13 +1023,8 @@
         "icon": "nation-france",
         "iconSize": 30,
         "iconTone": "color",
-        "sub": "Островок",
+        "sub": "1 <common.month_10> 1654 · Островок",
         "text": "Городок"
-       },
-       {
-        "sub": "13:00",
-        "text": "01.10.1654",
-        "tone": ""
        }
       ],
       "disabled": false,
@@ -1232,18 +1252,18 @@
      },
      {
       "align": "right",
-      "label": "Продаём",
-      "w": "72px"
+      "label": "<trade.head_store>",
+      "w": "62px"
      },
      {
       "align": "right",
-      "label": "Покупаем",
-      "w": "72px"
+      "label": "<trade.head_sell>",
+      "w": "62px"
      },
      {
       "align": "right",
-      "label": "Есть",
-      "w": "72px"
+      "label": "<trade.head_buy>",
+      "w": "62px"
      }
     ],
     "headerSections": " tradebook hero ship journal nations items ",
@@ -1253,10 +1273,6 @@
     "townColumns": [
      {
       "w": "1"
-     },
-     {
-      "align": "right",
-      "w": "112px"
      }
     ],
     "towns": []

@@ -134,6 +134,13 @@ string TouchLib_FillTwo(string text, string first, string second)
 	return UiFill(text, first);
 }
 
+// "2 окт. 1654"; "" for a month that is none.
+string TouchLib_Day(int day, int month, int year)
+{
+	if (month < 1 || month > 12) return "";
+	return "" + day + " " + UiText("common.month_" + month) + " " + year;
+}
+
 // "3 кубика": a count with the word of `stem` (stem_one, stem_few, stem_many) in the form the language takes for it;
 // the language's rule is its text plural.form ("slavic": 1, 2-4, the rest, the teens many; else 1 and the rest).
 string TouchLib_Counted(int n, string stem)

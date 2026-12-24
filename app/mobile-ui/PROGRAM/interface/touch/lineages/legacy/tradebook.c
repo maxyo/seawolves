@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The trade book from the interface tradebook. Implements contracts/tradebook.c. TABLE_CITY: the nation's picture,
-// the town, the island, "hour date" of its prices (no digits: none); TABLE_GOODS: the goods with its picture, the
-// trade type's picture, sell, buy, stock.
-// data: types.<picture> (a trade type picture of the game) = its tag.
+// the town, the island, "hour dd.mm.yyyy" of its prices (no digits: none); TABLE_GOODS: the goods with its picture, the
+// trade type's picture, the store's selling price (the hero pays it), its buying price (the hero is paid it), stock,
+// the pieces of a pack.
+// data: types.<picture> (a trade type picture of the game).{word (a string key), tone, profit}.
 
 void TouchAdpTradebook_State(aref ui, aref out)
 {
@@ -34,30 +35,20 @@ void TouchAdpTradebook_State(aref ui, aref out)
 		object when;
 		DeleteAttribute(&when, "");
 		TouchLib_Words(TouchLegLib_Cell(row, 3), &when);
-		place.date = "";
-		place.hour = "";
 		int words = GetAttributesNum(&when);
 		if (words > 0)
 		{
 			aref last = GetAttributeN(&when, words - 1);
-			if (TouchLib_FindDigit(last.text, 0, true) >= 0) place.date = last.text;
-		}
-		if (words > 1 && place.date != "")
-		{
-			aref first = GetAttributeN(&when, 0);
-			place.hour = first.text;
+			string date = last.text;
+			if (TouchLib_FindDigit(date, 0, true) >= 0)
+			{
+				place.day.number = UiAmount(TouchLib_Cut(date, 0, 2), "the day of a town's prices");
+				place.day.month = UiAmount(TouchLib_Cut(date, 3, 5), "the month of a town's prices");
+				place.day.year = UiAmount(TouchLib_Cut(date, 6, 10), "the year of a town's prices");
+			}
 		}
 		place.shown = k == shown;
 		place.can = sti(row.enabled);
-	}
-	out.columns.sell = "";
-	out.columns.buy = "";
-	out.columns.stock = "";
-	if (CheckAttribute(model, "TABLE_GOODS.headers.c4"))
-	{
-		out.columns.sell = model.TABLE_GOODS.headers.c2;
-		out.columns.buy = model.TABLE_GOODS.headers.c3;
-		out.columns.stock = model.TABLE_GOODS.headers.c4;
 	}
 	aref goods;
 	makearef(goods, out.goods);
@@ -67,15 +58,22 @@ void TouchAdpTradebook_State(aref ui, aref out)
 		aref at = TouchLib_Add(goods, "g");
 		at.label = TouchLegLib_Cell(row, 0);
 		TouchLib_Copy(at, "image", row, "cells.c0.images.i0");
-		at.tag = "";
 		if (CheckAttribute(row, "cells.c1.images.i0"))
 		{
 			string type = row.cells.c1.images.i0.image;
-			if (CheckAttribute(ui, "data.types." + type)) at.tag = ui.data.types.(type);
+			if (CheckAttribute(ui, "data.types." + type))
+			{
+				aref known;
+				makearef(known, ui.data.types.(type));
+				at.type.word = UiText(known.word);
+				at.type.tone = known.tone;
+				at.type.profit = known.profit;
+			}
 		}
-		at.sell = TouchLegLib_Cell(row, 2);
-		at.buy = TouchLegLib_Cell(row, 3);
+		at.buy = TouchLegLib_Cell(row, 2);
+		at.sell = TouchLegLib_Cell(row, 3);
 		at.stock = TouchLegLib_Cell(row, 4);
+		at.pack = UiAmount(TouchLegLib_Cell(row, 5), "the pieces of a pack");
 	}
 }
 
