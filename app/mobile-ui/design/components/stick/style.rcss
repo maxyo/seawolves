@@ -1,4 +1,4 @@
-/* C-Stick: touch-only control. At rest a hint at 30 % opacity (restOpacity), fully visible
+/* C-Stick: touch-only control. At rest a hint at 40 % opacity (restOpacity), fully visible
    under the finger. The behaviour writes value / valueY (−100…100) and active.
    floating: the component's box is the zone that takes the thumb; the stick rests at
    restLeft / restBottom of the zone (from its right edge when mirrored: «Под левую руку») and appears under the finger (atX / atY) while held.

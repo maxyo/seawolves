@@ -37,6 +37,7 @@ c-notice.toast, c-notice.log, c-notice.hint, c-notice.tip { pointer-events: none
 c-notice .ntc-pill { display: flex; flex: 0 1 auto; min-width: 0; flex-direction: row; align-items: center; gap: 8dp; box-sizing: border-box;
     min-height: @{spec.toastHeight}dp; padding: 4dp 8dp; font-size: @{spec.font.toast}dp; line-height: 1.35; color: @{color.text};
     font-effect: outline(1dp @{color.black}), glow(3dp @{color.black/.8}), shadow(0dp 1dp @{color.black}); }
+c-notice .ntc-pill ui-icon { icon-shadow: @{color.black} 0dp 1dp 1dp; }
 c-notice .ntc-pill .ntc-text { flex: 0 1 auto; max-height: 2.7em; }
 /* a toast line takes a finger (its timer stops while held, behaviour toast); one that leads to a
    screen ends in a small ›, and a tap opens it (no caption, HUD rules) */

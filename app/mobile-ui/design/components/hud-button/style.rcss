@@ -1,15 +1,17 @@
 /* C-HudButton: round translucent glass over the scene.
-   Glass alpha: normal .6 → .66, primary / combat / active .72 → .78, pressed or holding .92 → .98
+   Glass alpha: normal .68 → .76, primary / combat / active .72 → .78, pressed or holding .92 → .98
    (material.hudGlass*Alpha). The glass colours and the fill tones other than brass / green have
    no token yet: literals below. */
 c-hud-button { position: relative; display: inline-flex; flex-direction: column; align-items: center; gap: 3dp; flex: 0 0 auto; }
 c-hud-button .disc {
     position: relative; display: flex; flex-direction: row; align-items: center; justify-content: center; flex: 0 0 auto;
     box-sizing: border-box; border-radius: @{radius.pill}dp; border: 1.5dp @{color.brassEdge};
-    decorator: radial-gradient(circle farthest-corner at 38% 30%, @{color.hudGlassTop/.6}, @{color.hudGlassLow/.659});
+    decorator: radial-gradient(circle farthest-corner at 38% 30%, @{color.hudGlassTop/.68}, @{color.hudGlassLow/.76});
     shadow: @{color.black/.5} 0 2dp 6dp 0;
 }
 c-hud-button c-icon { position: relative; z-index: 1; }
+/* the glyph keeps its edge over glass that a bright sky shines through; baked into the glyph raster, no layer */
+c-hud-button c-icon ui-icon { icon-shadow: @{color.black/.75} 0dp 1dp 2dp; }
 c-hud-button .slot { position: absolute; left: 0; top: 0; right: 0; bottom: 0; z-index: 2; }
 c-hud-button .ring { left: -6dp; top: -6dp; right: -6dp; bottom: -6dp; pointer-events: none; }
 
@@ -71,7 +73,7 @@ c-hud-button.spent { pointer-events: none; }
 
 /* indicator (40 dp) and land state icon (26 dp): flat translucent disc, not a button */
 c-hud-button.flat { pointer-events: none; }
-c-hud-button.flat .disc { border: 1dp @{color.brassEdge/.6}; decorator: none; background-color: @{color.hudPlate/.32}; shadow: @{color.black/.45} 0 1dp 3dp 0; transform: none; filter: none; }
-c-hud-button.state .disc { border-color: @{color.brassEdge/.7}; background-color: @{color.hudPlate/.4}; }
+c-hud-button.flat .disc { border: 1dp @{color.brassEdge/.6}; decorator: none; background-color: @{color.hudPlate/.5}; shadow: @{color.black/.45} 0 1dp 3dp 0; transform: none; filter: none; }
+c-hud-button.state .disc { border-color: @{color.brassEdge/.7}; background-color: @{color.hudPlate/.62}; }
 c-hud-button.state .level { height: 1dp; }
 c-hud-button.state .badge { left: auto; right: -5dp; bottom: -6dp; font-size: 13dp; line-height: 13dp; }

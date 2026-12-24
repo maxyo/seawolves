@@ -4,6 +4,8 @@
    silhouettes, wind streamer) into the disc under the UI, so the disc is only the tap area. */
 c-minimap { position: relative; display: block; box-sizing: border-box; width: @{spec.width}dp; height: @{spec.height}dp; color: @{color.text}; line-height: 1.3;
     font-effect: outline(1dp @{color.black}), glow(3dp @{color.black/.8}), shadow(0dp 1dp @{color.black}); }
+/* an icon in the line has the outline its words have */
+c-minimap ui-icon { icon-shadow: @{color.black} 0dp 1dp 1dp; }
 c-minimap > .mm-line { position: absolute; left: 0; right: 0; height: 18dp; overflow: hidden; font-size: @{spec.font}dp; line-height: 18dp; text-align: center; white-space: nowrap; }
 c-minimap > .mm-line.top { top: 4dp; }
 c-minimap > .mm-line.bottom { top: @{spec.line2Top}dp; color: @{color.textSecond}; }

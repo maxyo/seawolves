@@ -21,12 +21,6 @@ c-panel.edge { border-radius: 2dp; overflow: visible; shadow: @{color.black/.55}
 
 c-panel.tone-glass { decorator: none; background-color: @{color.glass/.86}; }
 c-panel.tone-glass > .fade { decorator: linear-gradient(@{color.glass/0}, @{color.glass/.95}); }
-/* veil: wood the game shows through, for every modal over gameplay (HUD sheets and panels); one
-   opacity for all of them. At .8 over a white sky behind the HUD scrim the body texts keep
-   ≥ 5.7:1 (text 6.6, textSecond 5.75). */
-c-panel.tone-veil { decorator: none; background-color: @{color.wood/.8}; }
-c-panel.tone-veil > .fade { decorator: linear-gradient(@{color.wood/0}, @{color.wood/.8}); }
-
 c-panel.tone-parchment {
     color: @{color.ink}; background-color: transparent;
     /* listed top layer first, like CSS backgrounds */
