@@ -70,6 +70,7 @@
 #define MSG_SHIP_FLAG_REFRESH 50312 // boal 20.08.06
 #define MSG_SHIP_SET_CUSTOM_FLAG 50313 // "li", flag entity - Specify a custom flag entity to use for this ship
 #define MSG_SHIP_SAFE_DELETE 50315
+#define MSG_SHIP_GET_MODEL 50328 // returns the hull's model entity
 #define MSG_SHIP_GET_SAIL_STATE 50325
 #define MSG_SHIP_CURVES 50400
 #define MSG_SHIP_LIGHTSRESET 50402 // ugeen 25.12.19

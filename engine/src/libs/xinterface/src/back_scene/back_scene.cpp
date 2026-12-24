@@ -11,6 +11,32 @@
 #include "v_file_service.h"
 #include "storm/render/pipelines.hpp"
 
+namespace
+{
+// The place, on the hull, of a locator of the ship's group for this scene.
+std::optional<glm::mat4> FindShipLocator(MODEL *ship, const char *name)
+{
+    NODE *hull = ship ? ship->GetNode(0) : nullptr;
+    if (!hull || !hull->geo)
+        return std::nullopt;
+    GEOS::INFO info;
+    hull->geo->GetInfo(info);
+    for (int32_t i = 0; i < info.nlabels; i++)
+    {
+        GEOS::LABEL label;
+        hull->geo->GetLabel(i, label);
+        if (label.name && label.group_name && storm::iEquals(label.group_name, "mainmenu") &&
+            storm::iEquals(label.name, name))
+        {
+            glm::mat4 place;
+            memcpy(&place, &label.m, sizeof(place));
+            return place;
+        }
+    }
+    return std::nullopt;
+}
+} // namespace
+
 InterfaceBackScene::LightParam::~LightParam()
 {
     bUse = false;
@@ -155,6 +181,7 @@ InterfaceBackScene::InterfaceBackScene()
 InterfaceBackScene::~InterfaceBackScene()
 {
     RestoreLight();
+    core.EraseEntity(m_ship.hero);
     core.EraseEntity(m_eiModel);
     core.EraseEntity(m_eiLocators);
     m_pLocators = nullptr;
@@ -256,11 +283,49 @@ void InterfaceBackScene::Execute(uint32_t Delta_Time)
             m_vCamAng.y += fRotateSpeed;
     }
 
+    if (m_ship.model)
+        FollowShip();
     m_pRS->SetCamera(m_vCamPos, m_vCamAng, m_fCamPerspective);
 
     if (nOldMenuIndex != m_nSelectMenuIndex)
         core.Event(ISOUND_EVENT, "l", 2); // choosing a new node
+}
 
+MODEL *InterfaceBackScene::ShipModel() const
+{
+    return static_cast<MODEL *>(core.GetEntityPointer(m_ship.model));
+}
+
+bool InterfaceBackScene::PutHeroOnShip(entid_t hero)
+{
+    auto *model = dynamic_cast<MODEL *>(core.GetEntityPointer(hero));
+    const auto place = FindShipLocator(ShipModel(), "mainmenu_hero");
+    if (!model || !place || m_ship.hero)
+        return false;
+    m_ship.hero = hero;
+    m_ship.heroPlace = *place;
+    FollowShip();
+    return true;
+}
+
+void InterfaceBackScene::FollowShip()
+{
+    const MODEL *ship = ShipModel();
+    if (!ship)
+    {
+        // the scripts took the ship away: nobody stands in the air
+        core.EraseEntity(m_ship.hero);
+        m_ship = {};
+        return;
+    }
+    const glm::mat4 camera = ship->mtx * storm::math::eulerMatrix(m_ship.cameraAng, m_ship.cameraPos);
+    m_vCamPos = storm::math::pos(camera);
+    m_vCamAng = storm::math::eulerAngles(camera);
+    if (auto *hero = static_cast<MODEL *>(core.GetEntityPointer(m_ship.hero)))
+        hero->mtx = ship->mtx * m_ship.heroPlace;
+    for (const auto *model : m_apAniModel)
+        if (model->shipPlace && model->pModel)
+            model->pModel->mtx = ship->mtx * *model->shipPlace;
 }
 
 void InterfaceBackScene::Realize(uint32_t Delta_Time, Stage models)
@@ -393,6 +458,18 @@ uint64_t InterfaceBackScene::ProcessMessage(MESSAGE &message)
         InitStaticModel(AttributesPointer ? AttributesPointer->GetAttributeClass(param.c_str()) : nullptr);
     }
     break;
+
+    case 11: // the scene is on this ship: the camera's place on it (x, y, z) and its pitch and heading
+        m_ship.model = core.Send_Message(message.EntityID(), "l", MSG_SHIP_GET_MODEL);
+        m_ship.cameraPos.x = message.Float();
+        m_ship.cameraPos.y = message.Float();
+        m_ship.cameraPos.z = message.Float();
+        m_ship.cameraAng.x = message.Float();
+        m_ship.cameraAng.y = message.Float();
+        break;
+
+    case 12: // the hero's model stands on the ship; 1 when there is a place for him
+        return PutHeroOnShip(message.EntityID());
     }
     return 0;
 }
@@ -872,9 +949,22 @@ void InterfaceBackScene::InitAniModel(ATTRIBUTES *pAParam)
     glm::mat4 mtx;
     if (!FindLocator(pAParam->GetAttribute("locator"), &mtx, nullptr, nullptr))
         mtx = glm::mat4(1.0f);
+    std::optional<glm::mat4> shipPlace;
+    if (const char *locator = pAParam->GetAttribute("shipLocator"))
+    {
+        MODEL *ship = ShipModel();
+        shipPlace = FindShipLocator(ship, locator);
+        if (!shipPlace)
+        {
+            core.Trace("The menu scene's ship has no locator '%s' for the model '%s'", locator, pcMdlName);
+            return;
+        }
+        mtx = ship->mtx * *shipPlace;
+    }
 
     auto *pObj = new AniModelDescr;
     Assert(pObj);
+    pObj->shipPlace = shipPlace;
 
     auto *pAniService = static_cast<ANIMATION *>(core.GetService("AnimationServiceImp"));
     auto *pGeo = static_cast<VGEOMETRY *>(core.GetService("Geometry"));

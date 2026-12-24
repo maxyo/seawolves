@@ -32,6 +32,7 @@
   на корабле игрока в бою канониры сидят у своих пушек, укрываются перед выстрелом и перезаряжают, а на свободные
   места поднимаются люди из трюма (в сборке 2.0-beta). Одежда матросов — та, что задаёт игра. При взгляде в
   подзорную трубу матрос, стоящий на месте камеры, не заслоняет вид.
+- Caribbean Legend: в главном меню новой сборки герой стоит на палубе своего корабля, идущего под парусами.
 - Caribbean Legend: в новой сборке музыка начинается с того места, которое задала игра.
 
 **English**
@@ -63,6 +64,7 @@
   the player's ship in battle the gunners sit by their guns, take cover before the shot and load again, and men come up
   from below to the guns left empty (in the 2.0-beta build). They wear the clothes the game chooses. A man standing
   where the spyglass camera is no longer blocks the view.
+- Caribbean Legend: in the new build's title menu the hero stands on the deck of his ship under sail.
 - Caribbean Legend: in the new build music starts from the place in the track the game chooses.
 
 ## 1.0.0-alpha.3 — 2026-12-06

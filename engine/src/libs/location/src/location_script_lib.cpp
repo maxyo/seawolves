@@ -7,9 +7,13 @@
 #include "dynamic_objects.hpp"
 #include "entity.h"
 #include "fader.h"
+#include "geometry.h"
 #include "land_protocol.hpp"
+#include "model.h"
 #include "reload_progress.hpp"
 #include "core.h"
+#include "math_inlines.h"
+#include "shared/messages.h"
 #include "string_compare.hpp"
 #include "s_import_func.h"
 #include "v_s_stack.h"
@@ -473,6 +477,67 @@ uint32_t NoPreview(VS_STACK *stack, const char *native)
     static_cast<VDATA *>(stack->Push())->Set(int32_t{0});
     return IFUNCRESULT_OK;
 }
+
+// The body of an outfit preview: the character's model and animation, placed in the world and drawn like a character.
+bool ShowPreviewBody(entid_t body, const std::string &model, const std::string &animation, const glm::mat4 &place)
+{
+    auto *entity = dynamic_cast<MODEL *>(core.GetEntityPointer(body));
+    if (!entity)
+        return false;
+    auto *geometry = static_cast<VGEOMETRY *>(core.GetService("geometry"));
+    geometry->SetTexturePath("characters\\");
+    const bool loaded = core.Send_Message(body, "ls", MSG_MODEL_LOAD_GEO, ("characters\\" + model).c_str()) != 0;
+    geometry->SetTexturePath("");
+    if (!loaded || !core.Send_Message(body, "ls", MSG_MODEL_LOAD_ANI, animation.c_str()))
+    {
+        core.Trace("Outfit preview: the model '%s' or its animation '%s' is not loaded", model.c_str(),
+                   animation.c_str());
+        return false;
+    }
+    entity->mtx = place;
+    core.AddToLayer(REALIZE, body, 20);
+    core.AddToLayer(SUN_TRACE, body, 10);
+    return true;
+}
+
+// CharacterVisual_InitOutfitPreview(body, attachments, characterId, costumeItem, model, animation, hatItem, hat, skin,
+// hatSkin, x, y, z, angle). A preview with a hat or a skin needs the character skins, which are not provided.
+uint32_t InitOutfitPreview(VS_STACK *stack)
+{
+    const auto number = [stack] {
+        float value = 0.0f;
+        static_cast<VDATA *>(stack->Pop())->Get(value);
+        return value;
+    };
+    const auto text = [stack] {
+        const char *value = nullptr;
+        static_cast<VDATA *>(stack->Pop())->Get(value);
+        return std::string(value ? value : "");
+    };
+    const float angle = number();
+    const float z = number();
+    const float y = number();
+    const float x = number();
+    const std::string hatSkin = text();
+    const std::string skin = text();
+    const std::string hat = text();
+    text(); // hat item
+    const std::string animation = text();
+    const std::string model = text();
+    text();       // costume item
+    text();       // character id
+    stack->Pop(); // attachments
+    auto *body = (VDATA *)static_cast<VDATA *>(stack->Pop())->GetVarPointer();
+
+    bool shown = false;
+    if (!hat.empty() || !skin.empty() || !hatSkin.empty())
+        SkinsNotProvided("CharacterVisual_InitOutfitPreview with a hat or a skin");
+    else if (body)
+        shown = ShowPreviewBody(body->GetEntityID(), model, animation,
+                                storm::math::eulerMatrix(0.0f, angle, 0.0f, x, y, z));
+    static_cast<VDATA *>(stack->Push())->Set(int32_t{shown});
+    return IFUNCRESULT_OK;
+}
 } // namespace
 
 bool ScriptCharacterVisualLibrary::Init()
@@ -502,11 +567,15 @@ bool ScriptCharacterVisualLibrary::Init()
     info.pFuncAddress = [](VS_STACK *stack) { return NoSkinText(stack, "CharacterVisual_SkinName"); };
     core.SetScriptFunction(&info);
     info.pReturnValueName = "int";
-    info.pFuncName = "CharacterVisual_InitOutfitPreview";
-    info.pFuncAddress = [](VS_STACK *stack) { return NoPreview(stack, "CharacterVisual_InitOutfitPreview"); };
-    core.SetScriptFunction(&info);
     info.pFuncName = "CharacterVisual_SetOutfitPreviewSkin";
     info.pFuncAddress = [](VS_STACK *stack) { return NoPreview(stack, "CharacterVisual_SetOutfitPreviewSkin"); };
+    core.SetScriptFunction(&info);
+
+    info.bDeclaredArguments = false;
+    info.nArguments = 14;
+    info.pFuncName = "CharacterVisual_InitOutfitPreview";
+    info.pFuncAddress = InitOutfitPreview;
+    info.pOtherDeclaration = [](VS_STACK *stack) { return NoPreview(stack, "CharacterVisual_InitOutfitPreview"); };
     core.SetScriptFunction(&info);
     return true;
 }

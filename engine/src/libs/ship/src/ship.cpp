@@ -1413,9 +1413,12 @@ uint64_t SHIP::ProcessMessage(MESSAGE &message)
     }
     case MSG_SHIP_CREATE:
         SetACharacter(message.AttributePointer());
-        Mount(message.AttributePointer());
+        if (!Mount(message.AttributePointer()))
+            return 0;
         LoadPositionFromAttributes();
-        break;
+        return 1;
+    case MSG_SHIP_GET_MODEL:
+        return GetModelEID();
     case MSG_SHIP_SET_SAIL_STATE:
         SetSailState(message.Float());
         break;
@@ -1623,6 +1626,9 @@ void SHIP::LoadPositionFromAttributes()
     State.vPos.x = pAPos->GetAttributeAsFloat("x");
     State.vPos.z = pAPos->GetAttributeAsFloat("z");
     State.vAng.y = pAAng->GetAttributeAsFloat("y");
+    // scripts that place a new ship on the water give no height and read it before the ship's first frame
+    if (!pAPos->GetAttribute("y"))
+        pAPos->SetAttributeUseFloat("y", State.vPos.y);
     fXOffset = fZOffset = 0.f;
     RecalculateWorldOffset();
 }

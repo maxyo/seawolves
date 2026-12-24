@@ -6,6 +6,8 @@
 #include "storm_glm.h"
 #include "renderer.h"
 
+#include <optional>
+
 class MODEL;
 class NODE;
 
@@ -72,6 +74,8 @@ class InterfaceBackScene : public Entity
             Execute(delta);
             break;
         case Stage::loading_prepare:
+            if (m_ship.model)
+                FollowShip();
             m_pRS->SetCamera(m_vCamPos, m_vCamAng, m_fCamPerspective);
             break;
         case Stage::loading_realize:
@@ -123,6 +127,22 @@ class InterfaceBackScene : public Entity
     std::vector<MenuDescr *> m_aMenuDescr;
     int32_t m_nSelectMenuIndex;
 
+    // A scene on a sailing ship: the camera, the hero and the animated models that name a locator of the ship move
+    // with its hull.
+    struct ShipPlace
+    {
+        entid_t model{};
+        glm::vec3 cameraPos{};
+        glm::vec3 cameraAng{};
+        entid_t hero{};
+        glm::mat4 heroPlace{1.0f};
+    };
+    ShipPlace m_ship;
+
+    MODEL *ShipModel() const;
+    bool PutHeroOnShip(entid_t hero);
+    void FollowShip();
+
     void LoadModel(const char *pcModelName);
     void SetCameraPosition(const char *pcLocatorName);
     void SetShipPosition(const char *pcLocName, ATTRIBUTES *pAChar) const;
@@ -155,6 +175,8 @@ class InterfaceBackScene : public Entity
 
         bool bUseTFactor;
         uint32_t dwTFactor;
+
+        std::optional<glm::mat4> shipPlace; // where it stands on the ship
 
         AniModelDescr()
             : ei(0), dwTFactor(0)

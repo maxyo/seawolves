@@ -8068,11 +8068,18 @@ uint32_t COMPILER::SetScriptFunction(IFUNCINFO *pFuncInfo)
         return INVALID_FUNCHANDLE;
     }
 
+    SIMPORTFUNC function = pFuncInfo->pFuncAddress;
+    bool dropsArguments = pFuncInfo->bDeclaredArguments;
     const uint32_t nFuncHandle = FuncTab.FindFunc(pFuncInfo->pFuncName);
     if (nFuncHandle != INVALID_FUNC_CODE)
     {
         FuncTab.GetFuncX(fi, nFuncHandle);
-        if (!pFuncInfo->bDeclaredArguments && fi.arguments != pFuncInfo->nArguments)
+        if (pFuncInfo->pOtherDeclaration && fi.arguments != pFuncInfo->nArguments)
+        {
+            function = pFuncInfo->pOtherDeclaration;
+            dropsArguments = true;
+        }
+        if (!dropsArguments && fi.arguments != pFuncInfo->nArguments)
         {
             SetError("arguments num mismatch in function '%s'", pFuncInfo->pFuncName);
             return INVALID_FUNCHANDLE;
@@ -8091,9 +8098,9 @@ uint32_t COMPILER::SetScriptFunction(IFUNCINFO *pFuncInfo)
     }
 
     fi.name = pFuncInfo->pFuncName;
-    fi.imported_func = pFuncInfo->pFuncAddress;
-    fi.imported_drops_arguments = pFuncInfo->bDeclaredArguments;
-    if (!pFuncInfo->bDeclaredArguments)
+    fi.imported_func = function;
+    fi.imported_drops_arguments = dropsArguments;
+    if (!dropsArguments)
         fi.arguments = pFuncInfo->nArguments;
     fi.segment_id = IMPORTED_SEGMENT_ID;
     fi.offset = INVALID_FUNC_OFFSET;
