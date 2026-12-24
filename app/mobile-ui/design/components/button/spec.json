@@ -26,6 +26,8 @@
     "touch": @{size.touch},
     "font": {"sm": @{type.body}, "md": @{type.body}, "lg": @{type.name}, "tile": @{type.body}},
     "holdMode": "confirm",
-    "tileLines": 2
+    "tileLines": 2,
+    "minWidth": 104,
+    "foot": 4
   }
 }

@@ -7,7 +7,7 @@ c-map-view .mv-port { position: absolute; left: 0; top: 0; right: 0; bottom: 0; 
 c-map-view .mv-plane { position: absolute; left: 0; top: 0; width: 0; height: 0; }
 c-map-view .mv-marker { position: absolute; pointer-events: none; }
 c-map-view .mv-zoom { position: absolute; right: @{space.md}dp; bottom: @{space.md}dp; width: @{size.touch}dp;
-    display: flex; flex-direction: column; align-items: center; border-radius: 2dp;
-    background-color: @{color.scrim/.55}; }
+    display: flex; flex-direction: column; align-items: center; padding-bottom: 3dp;
+    decorator: ninepatch(lacquer, lacquer-in); }
 c-map-view .mv-zbtn { width: @{size.touch}dp; height: @{size.touch}dp; display: flex; align-items: center; justify-content: center; }
 c-map-view .mv-rule { width: 60%; height: 1dp; background-color: @{color.brassLine/.55}; }

@@ -10,6 +10,7 @@
   "behaviors": ["press"],
   "constants": {
     "layoutBoundary": false,
-    "pressRoot": false
+    "pressRoot": false,
+    "minWidth": 168
   }
 }

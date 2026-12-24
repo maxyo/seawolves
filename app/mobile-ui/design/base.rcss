@@ -24,23 +24,15 @@ i, em { font-style: italic; }
 .screen-bar c-button { flex-shrink: 0; }
 .script { font-family: "@{font.script}"; font-weight: normal; }
 
-/* The cast brass key: the − and + of an amount (C-Quantity) and of a value the game counts (C-Stepper). A finger's target
-   with the coin drawn 2 dp smaller: a turned rim in its own shadow, a domed boss lit from the upper left, the sign cut
-   into it. Pressed it sinks and loses its light; dim is an empty seat. */
-.brass-key { position: relative; flex: 0 0 auto; width: @{size.brassKey}dp; height: @{size.brassKey}dp; }
-.brass-key .rim { position: absolute; left: 2dp; top: 2dp; right: 2dp; bottom: 2dp; box-sizing: border-box; border-radius: 24dp; border: 1dp @{color.inkAged};
-    decorator: linear-gradient(150deg, @{color.brassRim}, @{color.brassMid} 40%, @{color.brassDeep}); shadow: @{color.black/.55} 0 2dp 4dp 0; pointer-events: none; }
-.brass-key .boss { position: absolute; left: 6dp; top: 6dp; right: 6dp; bottom: 6dp; box-sizing: border-box; border-radius: 20dp; border: 1dp @{color.brassDeep/.8};
-    decorator: radial-gradient(circle farthest-corner at 36% 26%, @{color.brassTop}, @{color.brassMid} 55%, @{color.brassLow}); pointer-events: none; }
-.brass-key ui-icon { position: absolute; left: 14dp; top: 14dp; color: @{color.onBrass}; icon-shadow: @{color.brassRim/.75} 0dp 1dp 0dp; pointer-events: none; }
-.brass-key.pressed .rim { decorator: linear-gradient(150deg, @{color.brassDeep}, @{color.brassLow}); shadow: none; }
-.brass-key.pressed .boss { transform: translateY(1dp); decorator: linear-gradient(@{color.brassDeep}, @{color.brassFoot}); }
-.brass-key.pressed ui-icon { transform: translateY(1dp); icon-shadow-color: transparent; color: @{color.inkDeep}; }
-.brass-key.dim .rim { border-color: @{color.brass/.2}; decorator: none; background-color: @{color.black/.24}; shadow: none; }
-.brass-key.dim .boss { display: none; }
-.brass-key.dim ui-icon { color: @{color.brass/.34}; icon-shadow-color: transparent; }
-.surface-parchment .brass-key.dim .rim { border-color: @{color.inkMuted/.3}; background-color: @{color.paperShade/.12}; }
-.surface-parchment .brass-key.dim ui-icon { color: @{color.inkMuted/.4}; }
+/* The fitting of an amount: one long lacquered plate, − | what is counted | +. A key is a third of it: a tap target of
+   its own, the divider its inner edge. */
+.fitting { position: relative; display: flex; flex-direction: row; align-items: stretch; box-sizing: border-box; height: @{size.brassKey}dp; decorator: ninepatch(lacquer, lacquer-in); }
+.fitting > .key { position: relative; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: @{size.brassKey}dp; padding-bottom: 3dp; }
+.fitting > .key ui-icon { color: @{color.brass}; pointer-events: none; }
+.fitting > .key.pressed { decorator: radial-gradient(circle closest-side at center, @{color.brass/.34}, @{color.brass/0} 96%); }
+.fitting > .key.pressed ui-icon { color: @{color.textSelected}; transform: translateY(1dp); }
+.fitting > .key.dim ui-icon { color: @{color.brass/.3}; }
+.fitting > .held { flex: 1 1 0; min-width: 0; margin: 2dp 0 5dp 0; display: flex; align-items: center; justify-content: center; box-sizing: border-box; border: 0 @{color.brassLine/.4}; border-left-width: 1dp; border-right-width: 1dp; background-color: @{color.black/.28}; }
 
 /* Scrollbars: a thin brass line. */
 scrollbarvertical { width: 3dp; margin-right: 1dp; }
@@ -64,6 +56,9 @@ ui-icon.tone-blue { color: @{color.sky}; }
 ui-icon.tone-gold { color: @{color.gold}; }
 
 ui-ring { display: block; position: absolute; ring-fill: @{color.ringStart}; ring-fill-end: @{color.ringEnd}; ring-track: @{color.ringEnd/.22}; }
+/* The busy mark: a part of a ring going round; its size and tones where it stands are set there. */
+@keyframes ui-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+ui-ring.spinner { position: relative; flex: 0 0 auto; width: 18dp; height: 18dp; ring-fill: @{color.brass}; ring-fill-end: @{color.brass}; ring-track: @{color.brass/.25}; animation: 0.8s linear infinite ui-spin; }
 ui-paper { display: block; position: absolute; left: 0; top: 0; right: 0; bottom: 0;
     paper-top: @{color.paperTop}; paper-bottom: @{color.paperBottom}; paper-edge: @{color.paperEdge/.36};
     paper-line: @{color.paperLine/.5}; paper-shadow: @{color.black/.55}; paper-fibre: @{color.paperShade/.16}; }

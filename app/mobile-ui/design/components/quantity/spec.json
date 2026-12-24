@@ -41,7 +41,6 @@
     "height": @{size.brassKey},
     "railHeight": @{size.touch},
     "stackHeight": 100,
-    "keyGap": 56,
     "all": 56,
     "knob": 20,
     "knobActive": 24,
@@ -49,8 +48,9 @@
     "stackBelow": 400,
     "numberFont": @{type.title},
     "numberFontStack": @{type.speaker},
-    "digit": 12,
-    "digitStack": 17,
-    "captionSlot": 64
+    "fitting": 196,
+    "fittingMax": 260,
+    "slider": 96,
+    "marksAbove": 700
   }
 }

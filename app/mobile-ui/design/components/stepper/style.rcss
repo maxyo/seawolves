@@ -1,4 +1,4 @@
-/* C-Stepper: a value the game counts itself, between a brass − and + (reports `dec` and `inc`; held, again at the pace the
-   game answers). What stands between them is the screen's own content. */
-c-stepper { display: flex; flex-direction: row; align-items: center; gap: @{space.sm}dp; }
-c-stepper .st-value { flex: 1 1 auto; min-width: 0; text-align: center; }
+/* C-Stepper: a value the game counts itself, on one plate between − and + (reports `dec` and `inc`; held, again at the
+   pace the game answers). What stands between them is the screen's own content. */
+c-stepper { display: block; flex-shrink: 0; min-width: @{spec.minWidth}dp; }
+c-stepper .st-value { text-align: center; }

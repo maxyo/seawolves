@@ -1,38 +1,30 @@
-/* C-Quantity: THE amount control. A brass − and + at the ends, between them the amount with its word in a sunken window
-   (a tap on it: the keypad) over the slider. A tap is one unit, a held key counts on, faster and faster. «Все» stands
-   outside the keys; a deal's slider is one for both directions, what we hold in it the origin. In a dock (stack) two
-   lines: − amount +, then «Все» slider «Все». */
+/* C-Quantity: THE amount control: one long plate, − | the amount | + (a tap on the amount: the keypad), then the slider,
+   with «Все» at its ends. A tap is one unit, a held key counts on, faster and faster. A deal's slider is one for both
+   directions, what we hold in it the origin. In a dock (stack) the plate takes the whole first line. A row too narrow for
+   the slider goes without it: the wrap clips the line it falls to. */
 c-quantity { display: block; width: 100%; color: @{color.text}; }
 c-quantity.disabled { opacity: 0.6; }
-c-quantity .wrap { position: relative; display: flex; flex-direction: row; align-items: center; box-sizing: border-box; width: 100%; height: @{spec.height}dp; }
-c-quantity .mid { position: relative; flex: 1 1 0; min-width: 84dp; height: @{spec.height}dp; }
-c-quantity .drag { position: absolute; left: 0; right: 0; top: 0; bottom: 0; }
-c-quantity .rail { position: absolute; left: @{spec.railInset}dp; right: @{spec.railInset}dp; top: 28dp; height: 24dp; }
+c-quantity .wrap { position: relative; display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; box-sizing: border-box; width: 100%; height: @{spec.height}dp; overflow: hidden; }
+c-quantity .fitting { flex: 1 1 @{spec.fitting}dp; max-width: @{spec.fittingMax}dp; }
+c-quantity .drag { position: relative; margin-left: 4dp; flex: 1.4 1 @{spec.slider}dp; height: @{spec.height}dp; }
+c-quantity .rail { position: absolute; left: @{spec.railInset}dp; right: @{spec.railInset}dp; top: 14dp; height: 24dp; }
 
-/* the amount: a window sunk into the wood, the number the largest thing in it */
-c-quantity .line { position: relative; z-index: 1; display: flex; flex-direction: row; align-items: center; padding: 0 @{spec.railInset}dp; height: 28dp; pointer-events: none; }
-c-quantity .beside { flex: 1 1 0; min-width: 0; }
-c-quantity .face { flex: 0 1 auto; min-width: 0; box-sizing: border-box; display: flex; flex-direction: row; align-items: baseline; justify-content: center; gap: 0 6dp; height: 28dp; padding: 0 10dp;
-    white-space: nowrap; border-radius: 4dp; background-color: @{color.black/.32}; pointer-events: auto; }
-c-quantity .face.pressed { background-color: @{color.brass/.24}; }
-c-quantity .cap { flex: 0 1 auto; min-width: 0; font-size: @{type.small}dp; line-height: 28dp; color: @{color.textSecond}; }
-c-quantity .num { flex: 0 0 auto; font-weight: bold; font-size: @{spec.numberFont}dp; line-height: 28dp; text-align: center; color: @{color.text}; }
-c-quantity .unit { flex: 0 0 auto; font-size: @{type.small}dp; line-height: 28dp; color: @{color.textSecond}; }
-/* the limit is whole or not there: cut, it would say nothing */
-c-quantity .sum { font-size: @{type.caption}dp; line-height: 28dp; white-space: nowrap; text-align: right; color: @{color.textSecond}; }
+/* the amount: the word over it, the number the largest thing on the plate, its unit or limit small beside it */
+c-quantity .face { flex-direction: column; white-space: nowrap; }
+c-quantity .face.pressed { background-color: @{color.brass/.2}; }
+c-quantity .cap { width: 100%; text-align: center; overflow: hidden; text-overflow: ellipsis; font-size: @{type.caption}dp; line-height: 14dp; color: @{color.textSecond}; }
+/* what has no room beside the number falls to a second line, which is clipped */
+c-quantity .count { width: 100%; height: 22dp; overflow: hidden; display: flex; flex-direction: row; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 5dp; }
+c-quantity .num { flex: 0 0 auto; font-weight: bold; font-size: @{spec.numberFont}dp; line-height: 22dp; text-align: center; color: @{color.text}; }
+c-quantity .unit, c-quantity .sum { flex: 0 0 auto; font-size: @{type.caption}dp; line-height: 14dp; color: @{color.textSecond}; }
 c-quantity .num.pos { color: @{color.ok}; }
 c-quantity .num.neg { color: @{color.danger}; }
-/* the unit follows its number */
-c-quantity .num.before { text-align: right; }
-/* a deal's words («В трюме», «Купить», «Продать») share one place, so the number does not shift between them */
-c-quantity.zoned .cap { min-width: @{spec.captionSlot}dp; text-align: right; }
-c-quantity .cap.op { font-weight: bold; }
-c-quantity .face.less .cap, c-quantity .face.less .num { color: @{color.danger}; }
-c-quantity .face.more .cap, c-quantity .face.more .num { color: @{color.ok}; }
+c-quantity .face.less .cap { color: @{color.danger}; }
+c-quantity .face.more .cap { color: @{color.ok}; }
 
 /* the slider */
 c-quantity .track { position: absolute; left: 0; right: 0; top: 8dp; height: 6dp; border-radius: 3dp; background-color: @{color.black/.45}; }
-c-quantity .fill { position: absolute; top: 8dp; height: 6dp; border-radius: 3dp; decorator: linear-gradient(90deg, @{color.sliderFill}, @{color.ringEnd}); }
+c-quantity .fill { position: absolute; top: 8dp; height: 6dp; border-radius: 3dp; background-color: @{color.brassLow}; }
 c-quantity.signed .fill { decorator: none; background-color: @{color.danger}; }
 c-quantity.signed .fill.pos { background-color: @{color.ok}; }
 c-quantity .zero { position: absolute; top: 4dp; height: 14dp; width: 2dp; margin-left: -1dp; background-color: @{color.textSecond}; }
@@ -42,11 +34,10 @@ c-quantity .bound { position: absolute; top: 5dp; height: 12dp; width: 2dp; marg
 c-quantity .bound.limit { background-color: @{color.gold}; }
 c-quantity .beyond { position: absolute; top: 8dp; height: 6dp; border-radius: 0 3dp 3dp 0; background-color: @{color.danger/.5}; }
 c-quantity .at { position: absolute; top: 1dp; width: 0; height: 0; }
-c-quantity .knob { position: absolute; left: -10dp; top: 0; width: @{spec.knob}dp; height: @{spec.knob}dp; border-radius: 10dp; box-sizing: border-box;
-    border: 1.5dp @{color.brass}; decorator: radial-gradient(circle farthest-corner at 40% 35%, @{color.brassTop/.98}, @{color.brassLow/.98});
-    shadow: @{color.black/.5} 0 1dp 3dp 0; }
+c-quantity .knob { position: absolute; left: -10dp; top: 0; width: @{spec.knob}dp; height: @{spec.knob}dp; border-radius: 10dp;
+    background-color: @{color.woodHead}; shadow: @{color.black/.5} 0 1dp 3dp 0, @{color.brassLine} 0 0 0 2dp inset; }
 c-quantity.active .knob { left: -12dp; top: -2dp; width: @{spec.knobActive}dp; height: @{spec.knobActive}dp; border-radius: 12dp;
-    shadow: @{color.black/.5} 0 1dp 3dp 0, @{color.brass/.26} 0 0 0 6dp; }
+    shadow: @{color.black/.5} 0 1dp 3dp 0, @{color.brass/.26} 0 0 0 6dp, @{color.brassLine} 0 0 0 2dp inset; }
 /* a deal: left of the origin what we give or sell (danger), right of it what we take or buy (ok) */
 c-quantity .zone { position: absolute; top: 8dp; height: 6dp; }
 c-quantity .zone.less { border-radius: 3dp 0 0 3dp; background-color: @{color.danger/.35}; }
@@ -63,47 +54,34 @@ c-quantity .mark-label { position: absolute; left: -40dp; top: 4dp; width: 80dp;
 /* a mark near an end of the scale: its label runs inwards, off the keys */
 c-quantity .mark-label.first { left: -1dp; text-align: left; }
 c-quantity .mark-label.end { left: -79dp; text-align: right; }
+/* the rail of a narrow screen has no room for two labels: the notches stay */
+@media (max-width: @{spec.marksAbove}dp) { c-quantity .mark-label { display: none; } }
 
-/* «Все»: a low plate in the line of the slider, a finger's target of the control's whole height */
-c-quantity .all { position: relative; flex: 0 0 auto; box-sizing: border-box; width: @{spec.all}dp; height: @{spec.height}dp; font-size: @{type.body}dp; text-align: center; white-space: nowrap; color: @{color.brass}; }
-c-quantity .plate { position: absolute; left: 2dp; right: 2dp; top: 9dp; bottom: 9dp; box-sizing: border-box; line-height: 32dp; border: 1dp @{color.brass/.5}; border-radius: 4dp;
-    decorator: linear-gradient(@{color.black/.14}, @{color.black/.36}); pointer-events: none; }
-c-quantity.zoned .all.less { color: @{color.danger}; }
-c-quantity.zoned .all.more { color: @{color.ok}; }
-c-quantity .all.pressed, c-quantity.zoned .all.pressed { color: @{color.textSelected}; }
-c-quantity .all.pressed .plate { border-color: @{color.brassLit}; decorator: linear-gradient(@{color.brass/.16}, @{color.brass/.34}); }
-c-quantity .all.dim, c-quantity.zoned .all.dim { color: @{color.brass/.32}; }
-c-quantity .all.dim .plate { border-color: @{color.brass/.16}; decorator: none; }
+/* «Все»: a small plate of the same family in the line of the slider, a finger's target of its whole height */
+c-quantity .all { position: relative; flex: 0 0 auto; box-sizing: border-box; width: @{spec.all}dp; height: @{spec.railHeight}dp; font-size: @{type.body}dp; text-align: center; white-space: nowrap; color: @{color.text}; }
+c-quantity .all.less { margin-left: 8dp; }
+c-quantity.stack .all.less { margin-left: 0; }
+c-quantity .plate { position: absolute; left: 0; right: 0; top: 5dp; bottom: 5dp; line-height: 34dp; decorator: ninepatch(small, small-in); pointer-events: none; }
+c-quantity .all.pressed { color: @{color.textSelected}; }
+c-quantity .all.pressed .plate { line-height: 36dp; decorator: ninepatch(small-down, small-down-in); }
+c-quantity .all.dim { color: @{color.textMuted}; }
+c-quantity .all.dim .plate { decorator: ninepatch(small-dull, small-dull-in); }
 
-/* stack: − [the amount under its word] +, then «Все» slider «Все» */
-c-quantity.stack .wrap { display: block; height: @{spec.stackHeight}dp; }
-c-quantity.stack .mid { position: static; }
-c-quantity.stack .brass-key { position: absolute; top: 0; }
-c-quantity.stack .brass-key.less { left: 0; }
-c-quantity.stack .brass-key.more { right: 0; }
-c-quantity.stack .line { position: absolute; left: @{spec.keyGap}dp; right: @{spec.keyGap}dp; top: 0; height: @{spec.height}dp; padding: 0; }
-c-quantity.stack .beside { position: absolute; right: 8dp; bottom: 2dp; max-width: 35%; }
-c-quantity.stack .face { flex: 1 1 0; flex-wrap: wrap; align-content: center; height: @{spec.height}dp; padding: 0 6dp; }
-c-quantity.stack .cap { flex: 0 0 100%; min-width: 0; font-size: @{type.caption}dp; line-height: 16dp; text-align: center; overflow: hidden; text-overflow: ellipsis; }
-c-quantity.stack .num { font-size: @{spec.numberFontStack}dp; line-height: 32dp; }
-c-quantity.stack .unit { line-height: 32dp; }
-c-quantity.stack .drag { top: @{spec.height}dp; }
-c-quantity.stack .rail { top: 13dp; }
-c-quantity.stack .all { position: absolute; bottom: 0; height: @{spec.railHeight}dp; }
-c-quantity.stack .plate { top: 7dp; bottom: 7dp; }
-c-quantity.stack .all.less { left: 0; }
-c-quantity.stack .all.more { right: 0; }
-c-quantity.stack.ends .drag { right: @{spec.all}dp; }
-c-quantity.stack.ends-less .drag { left: @{spec.all}dp; }
+/* stack: the plate over «Все» slider «Все» */
+c-quantity.stack .wrap { height: @{spec.stackHeight}dp; }
+c-quantity.stack .fitting { flex: 0 0 100%; max-width: 100%; }
+c-quantity.stack .face { padding-bottom: 3dp; }
+c-quantity.stack .count { height: 25dp; }
+c-quantity.stack .num { font-size: @{spec.numberFontStack}dp; line-height: 25dp; }
+/* where no «Все» stands at an end, the rail runs to the plate's side */
+c-quantity.stack .wrap { overflow: visible; }
+c-quantity.stack .drag { height: @{spec.railHeight}dp; margin-left: -@{spec.railInset}dp; margin-right: -@{spec.railInset}dp; }
+c-quantity.stack.ends .drag { margin-right: 4dp; }
+c-quantity.stack.ends-less .drag { margin-left: 4dp; }
+c-quantity.stack .rail { top: 12dp; }
 
-/* parchment: ink */
+/* parchment: the plates are the same, the slider is ink */
 c-quantity.surface-parchment { color: @{color.ink}; }
-c-quantity.surface-parchment .face { background-color: @{color.paperShade/.18}; }
-c-quantity.surface-parchment .face.pressed { background-color: @{color.paperShade/.36}; }
-c-quantity.surface-parchment .cap, c-quantity.surface-parchment .unit, c-quantity.surface-parchment .sum { color: @{color.inkMuted}; }
-c-quantity.surface-parchment .num { color: @{color.ink}; }
-c-quantity.surface-parchment .num.pos, c-quantity.surface-parchment .face.more .cap, c-quantity.surface-parchment .face.more .num { color: @{color.leaf}; }
-c-quantity.surface-parchment .num.neg, c-quantity.surface-parchment .face.less .cap, c-quantity.surface-parchment .face.less .num { color: @{color.wax}; }
 c-quantity.surface-parchment .track { background-color: @{color.sepiaTrack/.2}; }
 c-quantity.surface-parchment .fill { decorator: linear-gradient(90deg, @{color.sliderPaperTop}, @{color.sliderPaperLow}); }
 c-quantity.surface-parchment.signed .fill { decorator: none; background-color: @{color.wax}; }
@@ -111,21 +89,12 @@ c-quantity.surface-parchment.signed .fill.pos { background-color: @{color.leaf};
 c-quantity.surface-parchment .zero, c-quantity.surface-parchment .bound { background-color: @{color.inkMuted}; }
 c-quantity.surface-parchment .bound.limit { background-color: @{color.wax}; }
 c-quantity.surface-parchment .beyond { background-color: @{color.wax/.45}; }
-c-quantity.surface-parchment .knob { border-color: @{color.paperGlyph}; decorator: radial-gradient(circle farthest-corner at 40% 35%, @{color.knobPaperTop}, @{color.knobPaperLow}); }
-c-quantity.surface-parchment.active .knob { shadow: @{color.black/.5} 0 1dp 3dp 0, @{color.paperShade/.22} 0 0 0 6dp; }
+c-quantity.surface-parchment .knob { shadow: @{color.black/.3} 0 1dp 3dp 0, @{color.paperGlyph} 0 0 0 2dp inset; }
+c-quantity.surface-parchment.active .knob { shadow: @{color.black/.3} 0 1dp 3dp 0, @{color.paperShade/.22} 0 0 0 6dp, @{color.paperGlyph} 0 0 0 2dp inset; }
 c-quantity.surface-parchment .zone.less { background-color: @{color.wax/.3}; }
 c-quantity.surface-parchment .zone.more { background-color: @{color.leaf/.3}; }
 c-quantity.surface-parchment .fill.zoned.less { background-color: @{color.wax}; }
 c-quantity.surface-parchment .fill.zoned.more { background-color: @{color.leaf}; }
-c-quantity.surface-parchment .all { color: @{color.inkMuted}; }
-c-quantity.surface-parchment .plate { border-color: @{color.inkMuted/.5}; decorator: linear-gradient(@{color.paperShade/.08}, @{color.paperShade/.24}); }
-c-quantity.surface-parchment .all.pressed { color: @{color.ink}; }
-c-quantity.surface-parchment .all.pressed .plate { border-color: @{color.ink}; decorator: linear-gradient(@{color.paperShade/.3}, @{color.paperShade/.44}); }
-c-quantity.surface-parchment .all.dim { color: @{color.inkMuted/.35}; }
-c-quantity.surface-parchment .all.dim .plate { border-color: @{color.inkMuted/.2}; decorator: none; }
 
-/* glass (HUD): the window and the words keep a dark ground of their own */
-c-quantity.surface-glass .face { background-color: @{color.glass/.6}; }
-c-quantity.surface-glass .sum { font-effect: glow(1dp 2dp 0dp 1dp @{color.black/.85}); }
-c-quantity.surface-glass .plate { border-color: @{color.iconDuo/.45}; background-color: @{color.glass/.5}; }
+/* glass (HUD) */
 c-quantity.surface-glass .track { background-color: @{color.glassTrack/.549}; shadow: @{color.black/.35} 0 0 0 1dp; }

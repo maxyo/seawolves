@@ -92,12 +92,14 @@
   выбранная строка светится, заголовки колонок и разделов видно сразу, пергамент без полос, текст контрастнее.
 - Шесть разделов (персонаж, корабль, журнал, торговля, нации, предметы) стоят в шапке сразу за лентой «назад», на одном
   месте на всех экранах, а название экрана больше не мельчает; вкладки под ними занимают меньше высоты.
-- Количество выбирается по-новому, везде одинаково: вместо ряда мелких кнопок «−−− −− − + ++ +++» — две большие латунные,
-  «−» и «+». Нажатие меняет на единицу (или на пачку), удержание считает всё быстрее и останавливается точно на пределе.
-  Само количество стоит крупно между ними; нажмите на него, чтобы набрать число на клавиатуре.
+- Кнопки нарисованы заново: литые пластины с вырезанными углами и тонкой кромкой, при нажатии пластина уходит вниз.
+  Латунная на экране одна, главное действие; остальные из тёмного лака, опасные из красного сургуча.
+- Количество выбирается по-новому, везде одинаково: вместо ряда мелких кнопок «−−− −− − + ++ +++» — одна длинная
+  пластина с «−» и «+» по краям и крупным числом посередине. Нажатие меняет на единицу (или на пачку), удержание считает
+  всё быстрее и останавливается точно на пределе; нажмите на само число, чтобы набрать его на клавиатуре.
 - Число больше не отрывается от своего знака на конце строки («5 %», «120 ц», «12 500»), а при самом крупном
   интерфейсе шапка экрана и кнопки количества помещаются целиком.
-- Ползунки толще, у ползунков настроек такие же «−» и «+»; включённый переключатель виден по золоту, а не только по
+- Ползунки толще, у ползунков настроек есть «−» и «+»; включённый переключатель виден по латуни, а не только по
   положению.
 - Листы приказов, действий и переходов больше не просвечивают: портреты и надписи под ними не мешают читать. Кнопки и
   значки поверх игры заметнее на ярком небе и воде.
@@ -112,7 +114,7 @@
 - Окно пушек: калибры из трюма и все четыре борта видны сразу, без прокрутки; доли команды — в две колонки.
 - Гербы для парусов показаны сеткой, выбранный — крупно на парусе; отмечен тот, что уже нанесён.
 - Экран персонажа переработан: слева большой портрет с именем, рангом и должностями, справа сразу все характеристики и
-  навыки с накопленным опытом, без прокрутки. Свободные очки стоят крупно внизу, рядом с большими «−» и «+»: коснитесь
+  навыки с накопленным опытом, без прокрутки. Свободные очки стоят крупно внизу, рядом с «−» и «+»: коснитесь
   навыка и вкладывайте. Касание названия навыка внизу открывает, из чего складывается его значение.
 - Экран предметов переработан: вещи лежат сеткой картинок самой игры — на виду около двадцати вместо пяти названий, — с
   количеством и отметкой на надетом; рядом надетое, по картинке на место, и нажатие на место показывает всё, что туда
@@ -224,12 +226,14 @@
   selected row, column and section heads seen at once, parchment without stripes, text with more contrast.
 - The six sections (character, ship, journal, trade, nations, items) stand in the header right after the back ribbon,
   at one place on every screen, and a screen's title no longer shrinks; the tabs under them take less height.
-- Amounts are picked in a new way, the same everywhere: instead of a row of small buttons «−−− −− − + ++ +++» there are
-  two large brass ones, − and +. A tap changes it by one (or by a pack), holding counts faster and faster and stops
-  exactly at the limit. The amount itself stands large between them; tap it to type a number.
+- The buttons are drawn anew: cast plates with cut corners and a fine rim that go down when pressed. Only one on a
+  screen is brass, the main action; the rest are dark lacquer, the dangerous ones red sealing wax.
+- Amounts are picked in a new way, the same everywhere: instead of a row of small buttons «−−− −− − + ++ +++» there is
+  one long plate with − and + at its ends and the number large between them. A tap changes it by one (or by a pack),
+  holding counts faster and faster and stops exactly at the limit; tap the number itself to type it.
 - A number no longer parts from its sign at the end of a line ("5 %", "120 cwt."), and with the largest interface the
   screen header and the amount buttons fit whole.
-- Sliders are thicker, and those of the settings have the same − and +; a switch that is on shows it by its gold, not
+- Sliders are thicker, and those of the settings have − and +; a switch that is on shows it by its brass, not
   only by its position.
 - The sheets of orders, actions and places no longer let the portraits and texts under them show through. Buttons and
   icons over the game are easier to see against a bright sky and water.
@@ -245,8 +249,8 @@
   stand in two columns.
 - The emblems for the sails are a grid, the chosen one is shown large on a sail, and the one already applied is marked.
 - The character screen is redone: a large portrait with the name, rank and posts at the left, every attribute and skill
-  with its experience at once at the right, nothing to scroll. The free points stand large at the bottom beside a big
-  − and +: tap a skill and spend. A tap on the skill's name there opens what its value is made of.
+  with its experience at once at the right, nothing to scroll. The free points stand large at the bottom beside −
+  and +: tap a skill and spend. A tap on the skill's name there opens what its value is made of.
 - The items screen is redone: what is carried is a grid of the game's own pictures, about twenty in sight instead of five
   names, with the count and a mark on what is worn; what is worn stands beside it, a picture a slot, and a tap on a
   slot shows all that fits it.

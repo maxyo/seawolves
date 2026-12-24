@@ -46,14 +46,14 @@ size_t Check(Host &host, const std::string &model, int width, float &narrowest)
         const std::string where = model + " at " + std::to_string(width) + " dp, " + control->GetId();
         const Box place = BoxOf(control, Rml::BoxArea::Content);
         Rml::ElementList targets;
-        control->QuerySelectorAll(targets, ".brass-key, .all");
+        control->QuerySelectorAll(targets, ".key, .all");
         Expect(targets.size() >= 2, where + ": the control has its − and +");
         std::vector<Box> boxes;
         for (Rml::Element *target : targets)
         {
             const Box box = BoxOf(target, Rml::BoxArea::Border);
             const std::string what = where + ": '" + target->GetClassNames() + "' " + Text(box);
-            const float least = target->IsClassSet("brass-key") ? 52.0f : 48.0f;
+            const float least = target->IsClassSet("key") ? 52.0f : 48.0f;
             narrowest = std::min(narrowest, box.right - box.left);
             Expect(box.left >= place.left - kRounding && box.right <= place.right + kRounding &&
                        box.top >= place.top - kRounding && box.bottom <= place.bottom + kRounding,

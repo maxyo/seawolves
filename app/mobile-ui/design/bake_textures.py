@@ -7,6 +7,7 @@ C-Screen and C-Header drew a linear-gradient over their cover image on every fra
 full-screen blended pass for the GPU. The shade never changes, so it is part of the picture.
 A spec with `grain` has no source: it is a tile made here, light and dark streaks (wood) or a mottle with fibres
 (paper) over nothing, laid with `image(… repeat)` over a surface's own colours (C-Panel, C-Dialog, C-Card).
+plates.png is drawn by plates.py: the buttons.
 Writes textures/<name> and textures/baked.json (the digest build.py checks without Pillow).
 """
 import json
@@ -16,6 +17,7 @@ from array import array
 from pathlib import Path
 
 import build
+import plates
 
 SOURCES = build.HERE / "textures-src"
 TARGET = build.HERE / "textures"
@@ -78,7 +80,10 @@ def main():
     TARGET.mkdir(exist_ok=True)
     digests = {}
     for name, spec in specs.items():
-        (bake_grain if "grain" in spec else bake)(name, spec, tokens["color"])
+        if "plates" in spec:
+            plates.bake(spec, tokens["color"], TARGET / name)
+        else:
+            (bake_grain if "grain" in spec else bake)(name, spec, tokens["color"])
         digests[name] = build.bake_digest(name, spec, tokens)
         print(f"baked textures/{name}")
     (TARGET / "baked.json").write_text(json.dumps(digests, indent=1, sort_keys=True) + "\n", encoding="utf-8")

@@ -26,6 +26,9 @@ import shutil
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import plates
+
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 PROGRAM = HERE.parent / "PROGRAM"  # the interface scripts the engine attaches to the game's program
@@ -108,9 +111,15 @@ def load_bake_specs():
 
 
 def bake_digest(name, spec, tokens):
-    """What a baked texture is made of: its source picture (a made grain has none), its spec and the colours it uses."""
-    digest = hashlib.sha256(b"" if "grain" in spec else (HERE / "textures-src" / name).read_bytes())
-    colours = {token: tokens["color"][token] for token, _ in spec["shade"]}
+    """What a baked texture is made of: its source picture (one made here: the script that draws it, or nothing for a
+    grain), its spec and the colours it uses."""
+    if "plates" in spec:
+        digest = hashlib.sha256((HERE / "plates.py").read_bytes())
+        used = [token for metal in spec["colours"].values() for token in metal]
+    else:
+        digest = hashlib.sha256(b"" if "grain" in spec else (HERE / "textures-src" / name).read_bytes())
+        used = [token for token, _ in spec["shade"]]
+    colours = {token: tokens["color"][token] for token in used}
     digest.update(json.dumps([spec, colours], sort_keys=True).encode())
     return digest.hexdigest()
 
@@ -1259,7 +1268,8 @@ def build_pack(tokens, components, icon_pack, strings, only=None):
     files = {}
     for language, table in strings.items():
         files[f"strings/{language}.json"] = json.dumps(table, ensure_ascii=False, indent=1, sort_keys=True)
-    styles = [substitute((HERE / "base.rcss").read_text(encoding="utf-8"), tokens, "rcss", "base.rcss")]
+    styles = [plates.sprite_sheet(load_bake_specs()["plates.png"]),
+              substitute((HERE / "base.rcss").read_text(encoding="utf-8"), tokens, "rcss", "base.rcss")]
     entries = []
     for spec in components:
         if spec["_style"]:

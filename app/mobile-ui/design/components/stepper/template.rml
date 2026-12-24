@@ -1,3 +1,3 @@
-<div class="brass-key less{{ lessDisabled ? ' dim' : '' }}" data-action="dec" data-repeat="" data-disabled?="{{lessDisabled}}" data-reason="{{lessReason}}"><div class="rim"></div><div class="boss"></div><ui-icon name="minus" size="24"/></div>
-<div class="st-value" slot="1"></div>
-<div class="brass-key more{{ moreDisabled ? ' dim' : '' }}" data-action="inc" data-repeat="" data-disabled?="{{moreDisabled}}" data-reason="{{moreReason}}"><div class="rim"></div><div class="boss"></div><ui-icon name="plus" size="24"/></div>
+<div class="fitting"><div class="key less{{ lessDisabled ? ' dim' : '' }}" data-action="dec" data-repeat="" data-disabled?="{{lessDisabled}}" data-reason="{{lessReason}}"><ui-icon name="minus" size="24"/></div>
+<div class="held st-value" slot="1"></div>
+<div class="key more{{ moreDisabled ? ' dim' : '' }}" data-action="inc" data-repeat="" data-disabled?="{{moreDisabled}}" data-reason="{{moreReason}}"><ui-icon name="plus" size="24"/></div></div>

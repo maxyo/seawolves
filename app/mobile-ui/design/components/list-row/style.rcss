@@ -1,6 +1,5 @@
 /* C-ListRow: items, quests, saves, orders, downloads. The whole row is the button;
    the inline action and the menu are their own 48 dp parts. */
-@keyframes c-list-row-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
 
 c-list-row {
     position: relative; display: flex; flex-direction: row; align-items: center; box-sizing: border-box;
@@ -40,7 +39,7 @@ c-list-row .lr-slot { display: block; flex: 0 0 auto; }
 c-list-row .lr-act { flex: 0 0 auto; display: flex; align-items: center; justify-content: center; width: @{spec.hit}dp; height: @{spec.hit}dp; margin: -6dp -6dp -6dp 0; }
 c-list-row .lr-act.menu { margin: -6dp -8dp -6dp 0; }
 c-list-row .lr-act.pressed { background-color: @{color.brassGlow/.3}; }
-c-list-row .lr-spinner { box-sizing: border-box; width: 22dp; height: 22dp; border-radius: 11dp; border: 2dp @{color.brass/.25}; border-top-color: @{color.brass}; animation: 0.8s linear infinite c-list-row-spin; }
+c-list-row .spinner { width: 22dp; height: 22dp; }
 
 /* states: pressed > selected > disabled */
 c-list-row.disabled { background-color: @{color.black/.26}; }
@@ -71,7 +70,7 @@ c-list-row.surface-parchment .lr-meta.tone-danger, c-list-row.surface-parchment 
 c-list-row.surface-parchment .lr-meta.tone-ok, c-list-row.surface-parchment .lr-value.tone-ok { color: @{color.leaf}; }
 c-list-row.surface-parchment .lr-index { border-color: @{color.inkMuted}; color: @{color.ink}; }
 c-list-row.surface-parchment .lr-act.pressed { background-color: @{color.inkMuted/.2}; }
-c-list-row.surface-parchment .lr-spinner { border-color: @{color.ink/.25}; border-top-color: @{color.ink}; }
+c-list-row.surface-parchment .spinner { ring-fill: @{color.ink}; ring-fill-end: @{color.ink}; ring-track: @{color.ink/.25}; }
 c-list-row.surface-parchment.disabled { background-color: @{color.inkMuted/.06}; }
 c-list-row.surface-parchment.disabled .lr-title, c-list-row.surface-parchment.disabled .lr-value { color: @{color.inkMuted}; }
 c-list-row.surface-parchment.selected { decorator: linear-gradient(90deg, @{color.paperEdge/.18}, @{color.paperEdge/.04}); shadow: @{color.wax} 3dp 0 0 0 inset; border-bottom-color: @{color.inkMuted/.28}; }
