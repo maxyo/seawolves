@@ -258,6 +258,29 @@ TEST_CASE("a material of the model's file and a placement's preset keep objects 
     CHECK(placed.at(objects[1].name).albedo_texture == "red.tga");
 }
 
+TEST_CASE("how loose a texture lies at its loosest is told with the model")
+{
+    // The triangle's sides are a metre long: `u` of the texture along one, the whole of it along the other.
+    const auto wall = [](std::string name, std::string texture, float u) {
+        Drawn drawn = Triangle(std::move(name), std::move(texture));
+        drawn.vertices[1].tv0 = 1.0f;
+        drawn.vertices[2].tu0 = u;
+        return drawn;
+    };
+    Files files;
+    ModelSidecar materials;
+    materials.models["wall"].rma_texture = "Resource\\Textures\\Town\\Stone_RMA.dds";
+    materials.models["ground"].layer_material = true;
+    files.Add("house", File({wall("wall", "brick.tga", 1.0f), wall("ground", "sand.tga", 1.0f)}), materials);
+    files.Add("shed", File({wall("side", "brick.tga", 0.25f), wall("roof", "tile.tga", 1.0f)}));
+    const auto made =
+        files.Compose({{"house", At(0, 0, 0), ""}, {"shed", glm::scale(At(9, 0, 0), glm::vec3(2.0f)), ""}});
+    CHECK(made.uv_density.at("brick") == Approx(0.25f)); // the shed's, twice as large
+    CHECK(made.uv_density.at("tile") == Approx(0.5f));
+    CHECK(made.uv_density.at("stone_rma") == Approx(1.0f));
+    CHECK(made.uv_density.at("sand") == 0.0f); // a layered ground's tiling is its own
+}
+
 TEST_CASE("lamps stay apart and their glow stays where it was")
 {
     Files files;

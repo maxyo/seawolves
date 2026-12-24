@@ -576,7 +576,7 @@ storm_host_check(texture_preset OPTIONS ${warnings} LIBS scene_data
 storm_host_check(composed_model SOURCES check.cpp ${src}/libs/geometry/src/composed_model.cpp
     INCLUDES ${src}/libs/geometry/src ${src}/libs/geometry/include ${src}/libs/math/include ${src}/libs/util/include
         ${glm_headers} ${fmt_headers}
-    DEFINES FMT_HEADER_ONLY OPTIONS ${warnings} -Wno-multichar ${asan_strict} LIBS scene_data CATCH2)
+    DEFINES FMT_HEADER_ONLY OPTIONS ${warnings} -Wno-multichar ${asan_strict} LIBS scene_data storm_foliage CATCH2)
 # The scene environment's evaluation as the engine builds it, and the engine's own environment data; "[corpus]"
 # evaluates the presets of the installed game in $STORM_GAME_DIR.
 add_subdirectory(${src}/libs/scene_environment scene_environment_library)

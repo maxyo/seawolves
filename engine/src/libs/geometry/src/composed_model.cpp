@@ -1,13 +1,16 @@
 #include "composed_model.hpp"
 
 #include "geom_texture_names.hpp"
+#include "lods.hpp"
 #include "mesh_lods.hpp"
 #include "rdf.h"
+#include "texture_base_name.hpp"
 
 #include <fmt/format.h>
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstring>
 #include <limits>
 #include <map>
@@ -56,7 +59,8 @@ struct Model
     std::vector<std::string> textures; // per slot, as GEOM would load it
     std::vector<RDF_MATERIAL> materials;
     std::vector<RDF_OBJECT> objects;
-    std::vector<int32_t> drawn; // the objects a composed model takes
+    std::vector<int32_t> drawn;                  // the objects a composed model takes
+    std::vector<std::array<float, 2>> densities; // theirs (UvDensities)
     std::vector<RDF_TRIANGLE> triangles;
     std::vector<Buffer> buffers;
     scene_data::ModelSidecar look;
@@ -92,6 +96,35 @@ void CheckObject(const Model &model, const RDF_OBJECT &object)
         for (const unsigned short corner : model.triangles[size_t(object.striangle + t)].vindex)
             if (corner >= object.nvertices)
                 throw std::runtime_error("a triangle outside its object's vertices");
+}
+
+// How dense the object's first and second texture coordinates lie on it (0: none).
+std::array<float, 2> UvDensities(const Model &model, const RDF_OBJECT &object)
+{
+    const Buffer &buffer = model.buffers[size_t(object.vertex_buff)];
+    const uint8_t *vertices = buffer.vertices.data() + size_t(object.svertex) * buffer.stride;
+    const auto density = [&](size_t uv_offset) {
+        if (uv_offset + sizeof(glm::vec2) > buffer.stride)
+            return 0.0f;
+        std::vector<foliage::UvTriangle> triangles;
+        for (int32_t t = 0; t < object.ntriangles; ++t)
+        {
+            std::array<glm::vec3, 3> corners;
+            std::array<glm::vec2, 3> uv;
+            for (size_t c = 0; c < 3; ++c)
+            {
+                const uint8_t *vertex =
+                    vertices + size_t(model.triangles[size_t(object.striangle + t)].vindex[c]) * buffer.stride;
+                std::memcpy(&corners[c], vertex + offsetof(RDF_VERTEX0, pos), sizeof(glm::vec3));
+                std::memcpy(&uv[c], vertex + uv_offset, sizeof(glm::vec2));
+            }
+            // One that lies on a single point of the texture shows any level of it alike.
+            if (const auto triangle = foliage::MakeUvTriangle(corners, uv); triangle.density > 1e-4f)
+                triangles.push_back(triangle);
+        }
+        return foliage::UvDensity(std::move(triangles));
+    };
+    return {density(offsetof(RDF_VERTEX0, tu0)), density(offsetof(RDF_VERTEX1, tu1))};
 }
 
 Model ReadModel(PartFile file)
@@ -143,6 +176,7 @@ Model ReadModel(PartFile file)
         if (model.buffers[size_t(object.vertex_buff)].type & 4)
             throw std::runtime_error("an animated object: it moves by itself");
         model.drawn.push_back(int32_t(o));
+        model.densities.push_back(UvDensities(model, object));
     }
     return model;
 }
@@ -180,6 +214,41 @@ Look LookOf(const Model &model, const RDF_OBJECT &object, const std::string &pre
         if (const auto own = variant->second.find(name); own != variant->second.end())
             look.preset = own->second;
     return look;
+}
+
+// Notes how dense the look's textures lie on an object of `density` (UvDensities). The materials that lay their maps
+// in ways of their own (layers, puddles, the world map) leave theirs unknown.
+void NoteDensities(std::map<std::string, float> &known, const Look &look, std::array<float, 2> density)
+{
+    if (look.material &&
+        (look.material->layer_material || look.material->puddle_material || look.material->wdm_material))
+        density = {0.0f, 0.0f};
+    const auto note = [&](const std::string &texture, float value) {
+        if (texture.empty())
+            return;
+        const auto [entry, fresh] = known.try_emplace(TextureBaseName(texture), value);
+        if (!fresh)
+            entry->second = std::min(entry->second, value);
+    };
+    const auto albedo = [&](const std::string &texture, const std::optional<std::array<float, 4>> &region) {
+        note(texture, density[0] * (region ? std::min(std::abs((*region)[0]), std::abs((*region)[1])) : 1.0f));
+    };
+    for (size_t stage = 0; stage < look.textures.size(); ++stage)
+        note(look.textures[stage], density[stage == 0 ? 0 : 1]);
+    if (look.material)
+    {
+        albedo(look.material->albedo_texture, look.material->albedo_uv);
+        for (const std::string *map :
+             {&look.material->normal_texture, &look.material->rma_texture, &look.material->emission_texture})
+            note(*map, density[0]);
+    }
+    if (look.preset)
+    {
+        albedo(look.preset->albedo_texture.value_or(""), look.preset->albedo_uv);
+        note(look.preset->normal_texture.value_or(""), density[0]);
+        note(look.preset->rma_texture.value_or(""), density[0]);
+        note(look.preset->ao_texture.value_or(std::nullopt).value_or(""), density[1]);
+    }
 }
 
 struct Box
@@ -384,10 +453,15 @@ ComposedModel Compose(std::span<const ModelPart> parts, const ReadPart &read)
                 }
             }
         }
+        // The placement's largest scale: how much looser the textures lie than on the part's own model.
+        const glm::mat3 turn(part.place);
+        const float scale = std::max({glm::length(turn[0]), glm::length(turn[1]), glm::length(turn[2])});
         for (size_t d = 0; d < model.drawn.size(); ++d)
         {
             const RDF_OBJECT &object = model.objects[size_t(model.drawn[d])];
             const size_t look = looks_of->second[d];
+            NoteDensities(composed.uv_density, looks[look],
+                          {model.densities[d][0] / scale, model.densities[d][1] / scale});
             const size_t stride = size_t(RdfVertexStride(RDF_VERSION, looks[look].vertices));
             const bool lamp = looks[look].material && looks[look].material->fonar;
             if (lamp || open[look] == SIZE_MAX ||

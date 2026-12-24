@@ -50,8 +50,10 @@ class VGEOMETRY : public SERVICE
                                          const char *lmPath = nullptr) = 0;
     virtual void DeleteGeometry(GEOS *) = 0;
     // Models that stand still against each other as one (composed_model.hpp): the returned name loads it like any model
-    // (CreateGeometry, a MODELR) until ForgetComposed(name). What cannot be placed is logged when it loads.
-    virtual std::string ComposeModel(const std::string &name, std::vector<storm::geometry::ModelPart> parts) = 0;
+    // (CreateGeometry, a MODELR) until ForgetComposed(name). What cannot be placed is logged when it loads. `nearest`:
+    // how near it comes to the camera, metres; its textures come without the mip levels finer than the screen there.
+    virtual std::string ComposeModel(const std::string &name, std::vector<storm::geometry::ModelPart> parts,
+                                     float nearest) = 0;
     virtual void ForgetComposed(const std::string &name) = 0;
     virtual ANIMATION *LoadAnimation(const char *anim) = 0;
     virtual void SetTechnique(const char *name) = 0;

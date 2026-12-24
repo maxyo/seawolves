@@ -46,7 +46,8 @@ class GEOMETRY final : public VGEOMETRY
     }
     void Forget(DeferredGeometry *geometry);
     void DeleteGeometry(GEOS *);
-    std::string ComposeModel(const std::string &name, std::vector<storm::geometry::ModelPart> parts) override;
+    std::string ComposeModel(const std::string &name, std::vector<storm::geometry::ModelPart> parts,
+                             float nearest) override;
     void ForgetComposed(const std::string &name) override;
     ANIMATION *LoadAnimation(const char *anim);
     void SetTechnique(const char *name);
@@ -87,8 +88,16 @@ class GEOM_SERVICE_R final : public GEOM_SERVICE
     // The game's mesh LOD profiles, read at the first model with LOD chains; the names reported missing.
     std::optional<storm::scene_data::MeshLodProfiles> lod_profiles_;
     std::set<std::string> lod_missing_;
-    GEOM_FILE Compose(const std::string &file, const std::vector<storm::geometry::ModelPart> &parts);
-    std::map<std::string, std::vector<storm::geometry::ModelPart>> composed_;
+    struct ComposedParts
+    {
+        std::vector<storm::geometry::ModelPart> parts;
+        float nearest; // metres
+        std::map<std::string, float> uv_density; // ComposedModel's, once it is loaded
+    };
+    GEOM_FILE Compose(const std::string &file, ComposedParts &composed);
+    // The texture `file` for the model `requester`: whole, or as sharp as a composed model shows it.
+    int32_t LoadTexture(const char *file, const char *requester);
+    std::map<std::string, ComposedParts> composed_;
     // The materials of the composed model opened last, until it asks for them.
     std::pair<std::string, storm::scene_data::ModelSidecar> composed_materials_;
     // The folder PaintingOf was asked for last and its painting: a place's models are loaded one after another.
@@ -117,7 +126,7 @@ class GEOM_SERVICE_R final : public GEOM_SERVICE
     bool ModelMaterials() const override;
     storm::scene_data::ModelSidecar ReadMaterials(const char *model, storm::scene_data::Report &report) override;
     // The composed models by their files' names (VGEOMETRY::ComposeModel).
-    void SetComposed(const std::string &file, std::vector<storm::geometry::ModelPart> parts);
+    void SetComposed(const std::string &file, std::vector<storm::geometry::ModelPart> parts, float nearest);
     void ForgetComposed(const std::string &file);
     bool Composed(const std::string &file) const;
     const storm::scene_data::MeshLodProfile *MeshLodProfile(const std::string &name) override;

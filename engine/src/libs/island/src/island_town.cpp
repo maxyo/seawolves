@@ -17,6 +17,9 @@ namespace
 {
 constexpr const char *kGroup = "island_town";
 constexpr const char *kContainer = "island_town_object";
+// The nearest a town comes to the eye, metres: a ship keeps some 100 m off its quays, and the glasses bring them nearer
+// (one of 4 from 200 m, one of 7 from 350 m). The textures of San Juan's town take 0.13 GB so, whole 1.7 GB.
+constexpr float kNearest = 50.0f;
 
 // Where the island's model wants its town: its one locator of the group, on the root node.
 std::optional<glm::mat4> TownPlace(const NODE &root, const std::string &folder)
@@ -93,7 +96,7 @@ void Town::Load(MODEL &island, const std::string &folder)
     for (const auto &instance : expansion.instances)
         parts.push_back({"object\\" + instance.model, *place * instance.transform,
                          location::PlacementPreset(state, container, instance.locator).value_or("")});
-    name_ = geometry->ComposeModel(container, std::move(parts));
+    name_ = geometry->ComposeModel(container, std::move(parts), kNearest);
     model_ = core.CreateEntity("MODELR");
     if (!core.Send_Message(model_, "ls", MSG_MODEL_LOAD_GEO, name_.c_str()))
     {

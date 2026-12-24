@@ -12,6 +12,7 @@
 #include <storm/scene_data/scene_data.hpp>
 
 #include <functional>
+#include <map>
 #include <memory>
 #include <span>
 #include <string>
@@ -35,6 +36,9 @@ struct ComposedModel
     std::vector<char> bytes;
     // Where a placement's look differs from its model's, the object's is the one of the preset kComposedPreset.
     scene_data::ModelSidecar materials;
+    // How dense each texture lies where it lies loosest, its coordinates' units per metre, by its base name
+    // (TextureBaseName); 0: not known. One that is not here is not known either.
+    std::map<std::string, float> uv_density;
     size_t placed = 0;                 // the parts put in
     size_t objects = 0, written = 0;   // the objects of theirs, and those they became
     std::vector<std::string> problems; // one line per model or part left out

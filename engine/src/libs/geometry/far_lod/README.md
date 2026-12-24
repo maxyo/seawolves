@@ -25,7 +25,9 @@ counts and the time.
 A town on an island is hundreds of small models that stand still. `VGEOMETRY::ComposeModel`
 (`src/libs/geometry/src/composed_model.hpp`) puts them together into one model when it loads: the objects that draw
 alike become one object, so the town is a few hundred draws at most, and the model gets far LODs as an island does. The
-composed file exists in memory only, under the folder `composed`; its levels are cached like any other model's.
+composed file exists in memory only, under the folder `composed`; its levels are cached like any other model's. Its
+textures come without the mip levels finer than the screen at the nearest it is seen (`ComposedModel::uv_density`,
+`VRenderer::TextureCreateFar`).
 
 ## Checks
 
