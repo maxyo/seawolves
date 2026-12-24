@@ -176,6 +176,14 @@ uint32_t next(VS_STACK *stack)
     return IFUNCRESULT_OK;
 }
 
+// What the script reports of the captured moment, right before the capture: the measured window goes on.
+bool statedAtCapture(std::string_view line)
+{
+    constexpr std::array<std::string_view, 5> kinds{"wind ", "compass ", "dialogue", "mapship ",
+                                                    "posted at the capture"};
+    return std::ranges::any_of(kinds, [line](std::string_view kind) { return line.starts_with(kind); });
+}
+
 uint32_t event(VS_STACK *stack)
 {
     auto *text = static_cast<VDATA *>(stack->Pop());
@@ -191,6 +199,8 @@ uint32_t event(VS_STACK *stack)
     // The script state at the points every run of a session passes: tools/vm_verify --state compares engines by them.
     if (line.rfind("loaded ", 0) == 0 || line.rfind("end ", 0) == 0)
         core_internal.Compiler->WriteStateDump(line.c_str());
+    if (statedAtCapture(line))
+        return IFUNCRESULT_OK;
     startWindow();
     windowIncompleteMark = incompleteFrameHook ? incompleteFrameHook() : 0;
     if (rendererWindow)
