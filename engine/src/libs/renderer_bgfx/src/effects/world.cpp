@@ -311,7 +311,7 @@ void Host::prepare_sea(shim::Device &device)
     }
     // The ship wake's target holds the swash's chart too (the sea has no unit to spare): made for either.
     const bool wake = device_ready_ && settings_.sea_ship_wake > 0 && sea_frame_.ship_wake && sea_frame_set_ == frame;
-    const bool chart = device_ready_ && sea_frame_.swash && sea_frame_set_ == frame;
+    const bool chart = device_ready_ && settings_.sea_swash && sea_frame_.swash && sea_frame_set_ == frame;
     const bool wake_target =
         (wake || chart) && ship_wake_.Render(device, wake ? &*sea_frame_.ship_wake : nullptr,
                                              chart ? std::array<uint16_t, 2>{SwashChart::kSize, 3 * SwashChart::kSize}

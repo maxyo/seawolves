@@ -104,6 +104,8 @@ const Option kOptions[] = {
     {"fx_sea_wakes", "0 off, 1 on: the wakes of hulls", [](fx::Settings &s, int v) { s.sea_wakes = on(v); }},
     {"fx_sea_ship_wake", "0 off, 64..512: texels along a side of a game's FFT ship wake",
      [](fx::Settings &s, int v) { s.sea_ship_wake = static_cast<uint16_t>(std::clamp(v, 0, 512)); }},
+    {"fx_sea_swash", "0 off, 1 on: a game's swash along the shore",
+     [](fx::Settings &s, int v) { s.sea_swash = on(v); }},
     {"fx_sea_reflections",
      "0 the reflection cube, 1 and the reflection layers' mirror at 1/4 of the scene, 2 the same at 1/2, 3 the whole "
      "scene near the water mirrored at 1/2",
@@ -214,18 +216,18 @@ std::string describe(const fx::Settings &s)
     snprintf(text, sizeof(text),
              "tonemap=%d bloom=%d(1/%u,%u) shafts=%d smaa=%d scene_height=%u sharpen=%d(%.2f) dither=%d flare=%d "
              "scene_grading=%d grade=%d msaa=%u a2c=%d aniso=%u prepass=%d sea=%ux%u,%d%d%d depth=%d wakes=%d "
-             "ship_wake=%u reflections=%d "
+             "ship_wake=%u swash=%d reflections=%d "
              "shadows=%d%s lighting=0x%x parallax=%d(%.2f, shadow %d, cavity %d) characters=%d(%.2f) wet=%u flashes=%u "
              "materials=%d(maps %d, terrain %d)",
              s.tonemap, s.bloom, s.bloom_downscale, s.bloom_levels, s.sun_shafts, s.smaa, s.render_height, s.sharpen,
              static_cast<double>(s.sharpness), s.dither, s.lens_flare, s.scene_grading, static_cast<int>(s.grade),
              s.msaa, s.alpha_to_coverage, s.anisotropy, s.depth_prepass, s.sea_cascades, s.sea_cascade_size,
              s.sea_soft_edges, s.sea_scene_colour, s.sea_specular, s.sea_depth, s.sea_wakes, s.sea_ship_wake,
-             static_cast<int>(s.sea_reflections), static_cast<int>(s.shadows), s.sun_every_frame ? " every frame" : "",
-             s.lighting_flags, static_cast<int>(s.parallax), static_cast<double>(s.parallax_strength),
-             s.parallax_shadow, s.relief_cavity, static_cast<int>(s.character_relief),
-             static_cast<double>(s.character_relief_strength), s.wet_surfaces, s.flash_lights, s.material_programs,
-             s.material_maps, s.terrain_blending);
+             s.sea_swash, static_cast<int>(s.sea_reflections), static_cast<int>(s.shadows),
+             s.sun_every_frame ? " every frame" : "", s.lighting_flags, static_cast<int>(s.parallax),
+             static_cast<double>(s.parallax_strength), s.parallax_shadow, s.relief_cavity,
+             static_cast<int>(s.character_relief), static_cast<double>(s.character_relief_strength), s.wet_surfaces,
+             s.flash_lights, s.material_programs, s.material_maps, s.terrain_blending);
     return text;
 }
 } // namespace

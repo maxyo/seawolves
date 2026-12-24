@@ -132,7 +132,7 @@ bool ShipWake::Render(shim::Device &device, const render::EffectsShipWake *wake_
         const render::EffectsShipFoam &foam = *wake.foam;
         if (!foam.patches.empty())
             DrawFoam(device, view, foam, centre_, side_, size, {0, row}, wake.centre, false);
-        // The detail square, cleared every frame (the sea reads it whether patches lie in it or not).
+        // The detail square, cleared before its patches; without any the sea reads none (DetailSide).
         const uint16_t detail_view = detail > 0 && !foam.patches.empty()
                                          ? device.side_view("fx sea wakes ship foam detail", surface_.idx)
                                          : UINT16_MAX;
@@ -147,9 +147,8 @@ bool ShipWake::Render(shim::Device &device, const render::EffectsShipWake *wake_
             bgfx::setViewRect(detail_view, size, detail_row, detail, detail);
             bgfx::setViewClear(detail_view, BGFX_CLEAR_COLOR, 0);
             bgfx::touch(detail_view);
-            if (!foam.patches.empty())
-                DrawFoam(device, detail_view, foam, detail_centre_, detail_side_, detail, {size, detail_row},
-                         wake.centre, true);
+            DrawFoam(device, detail_view, foam, detail_centre_, detail_side_, detail, {size, detail_row}, wake.centre,
+                     true);
         }
     }
     device.invalidate_uniforms(); // the state was set here: the sea's draw sends its own again

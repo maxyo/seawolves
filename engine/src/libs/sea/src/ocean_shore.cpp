@@ -562,6 +562,34 @@ void Shore::RasterGround(const std::vector<glm::vec3> &ground)
         float &texel = ground_.heights[static_cast<size_t>(y) * n + x];
         texel = std::max(texel, height);
     });
+    constexpr int blocks = n / kGroundBlock;
+    ground_blocks_.assign(static_cast<size_t>(blocks) * blocks,
+                          {std::numeric_limits<float>::max(), std::numeric_limits<float>::lowest()});
+    for (int y = 0; y < n; y++)
+        for (int x = 0; x < n; x++)
+            if (const float height = ground_.heights[static_cast<size_t>(y) * n + x]; height != GroundGrid::kNoGround)
+            {
+                glm::vec2 &block = ground_blocks_[static_cast<size_t>(y / kGroundBlock) * blocks + x / kGroundBlock];
+                block = {std::min(block.x, height), std::max(block.y, height)};
+            }
+}
+
+bool Shore::GroundWithin(glm::dvec2 at, float reach, float low, float high) const
+{
+    if (!HasGround())
+        return false;
+    constexpr int blocks = kGrid / kGroundBlock;
+    const double side = ground_.side / blocks;
+    for (int y = 0; y < blocks; y++)
+        for (int x = 0; x < blocks; x++)
+        {
+            const glm::vec2 block = ground_blocks_[static_cast<size_t>(y) * blocks + x];
+            const glm::dvec2 corner = ground_.origin + glm::dvec2(x, y) * side;
+            const glm::dvec2 nearest = glm::clamp(at, corner, corner + side);
+            if (block.x <= high && block.y >= low && glm::distance(at, nearest) <= reach)
+                return true;
+        }
+    return false;
 }
 
 // Texel (tx, tz) of a block (0 bands, 1 calm strips, 2 land) bilinear between the four nearest, edges clamped: as

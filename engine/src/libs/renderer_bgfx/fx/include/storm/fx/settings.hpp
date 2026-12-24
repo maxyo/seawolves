@@ -212,6 +212,8 @@ struct Settings
     bool sea_wakes = false;
     // A game's FFT ship wake (effects/ship_wake.hpp): texels along a side of its target, 0 none.
     uint16_t sea_ship_wake = 0;
+    // A game's swash (effects/swash_chart.hpp): the foam the water carries up a shore's ground and back.
+    bool sea_swash = false;
     SeaReflections sea_reflections = SeaReflections::Cube;
     uint32_t lighting_flags = kLightingNone;
     uint8_t point_lights = 4; // per draw with kLightingPoint: 4 or 8

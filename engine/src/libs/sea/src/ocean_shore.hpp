@@ -69,6 +69,9 @@ class Shore
     {
         return ground_;
     }
+    // Whether the ground may hold a height between `low` and `high` within `reach` metres of `at` (world x, z), by the
+    // least and greatest height of its blocks of kGroundBlock texels: never missed, sometimes a false yes.
+    bool GroundWithin(glm::dvec2 at, float reach, float low, float high) const;
 
     // The macro cascade's share near the island: near_strength within the inner distance, 1 beyond the outer.
     float IslandWeight(float x, float z) const;
@@ -101,6 +104,7 @@ class Shore
     glm::vec4 Texel(int block, float tx, float tz) const;
     glm::vec4 Grid(int block, glm::vec2 offset, float size) const;
     void RasterFloor(const std::vector<glm::vec3> &floor, int block);
+    static constexpr int kGroundBlock = 16;
     void RasterGround(const std::vector<glm::vec3> &ground);
 
     std::vector<float> texels_;
@@ -119,6 +123,7 @@ class Shore
     glm::dvec2 floor_origin_{0.0};
     float floor_texel_ = 0.0f;
     GroundGrid ground_;
+    std::vector<glm::vec2> ground_blocks_; // each block's least and greatest height; least > greatest: no ground
 };
 
 // The phases of the breakers' two variation trains at `point` (wrapped): the trains are fixed to the world, the shader

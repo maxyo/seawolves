@@ -128,6 +128,8 @@ void CheckSettings()
     CHECK(!medium.PostIsIdentity() && !high.PostIsIdentity());
     // The depth behind the water (the look's opacity) from Medium up, without Medium's soft edges; Low captures none.
     CHECK(!original.sea_depth && medium.sea_depth && high.sea_depth && !medium.sea_soft_edges);
+    // The shore's swash (its passes and target) from Medium up, like the ships' foam.
+    CHECK(!original.sea_swash && medium.sea_swash && high.sea_swash);
     // FSR 1 on every preset, by an internal scene height; «Низкая» otherwise the original look.
     CHECK(original.sharpen && medium.sharpen && high.sharpen);
     // Monotonic: a higher preset never renders the scene smaller («Низкая» is the fastest).

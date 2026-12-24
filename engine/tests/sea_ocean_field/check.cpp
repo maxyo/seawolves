@@ -724,6 +724,13 @@ TEST_CASE("the shore's ground holds the highest triangle over each texel, none w
     CHECK(at(-0.95, 5.0) == Shore::GroundGrid::kNoGround); // outside the triangles
     CHECK(at(10.0, 5.0) == Approx(0.25f).margin(0.01f));
     CHECK(at(20.0, 20.0) == Approx(3.0f)); // the roof over the ramp
+    // Where the water may meet it: the ramp's low side near (0, 5), not its high side nor the roof 30 m on.
+    CHECK(shore.GroundWithin({2.0, 5.0}, 5.0f, -0.5f, 0.05f));
+    CHECK_FALSE(shore.GroundWithin({35.0, 5.0}, 5.0f, -0.5f, 0.05f));
+    CHECK(shore.GroundWithin({35.0, 5.0}, 40.0f, -0.5f, 0.05f));       // within a longer reach
+    CHECK_FALSE(shore.GroundWithin({20.0, 20.0}, 100.0f, 3.5f, 9.0f)); // over the whole of it
+    CHECK_FALSE(shore.GroundWithin({500.0, 5.0}, 40.0f, -9.0f, 9.0f)); // far from it
     const Shore without(nullptr, nullptr, nullptr, 0.0f, std::nullopt);
     CHECK_FALSE(without.HasGround());
+    CHECK_FALSE(without.GroundWithin({2.0, 5.0}, 100.0f, -9.0f, 9.0f));
 }

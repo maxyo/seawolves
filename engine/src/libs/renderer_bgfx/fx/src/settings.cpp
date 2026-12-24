@@ -70,6 +70,7 @@ Settings Settings::FromPreset(QualityPreset preset)
         s.sea_cascades = 3;
         s.sea_wakes = true;
         s.sea_ship_wake = 128;
+        s.sea_swash = true;
         s.anisotropy = 4;
         s.lighting_flags |= kLightingPerPixel | kLightingHemisphere | kLightingTranslucent | kLightingPoint |
                             kLightingNormalMap | kLightingRim;
@@ -121,6 +122,7 @@ Settings Settings::FromPreset(QualityPreset preset)
     s.sea_scene_colour = true;
     s.sea_wakes = true;
     s.sea_ship_wake = 256;
+    s.sea_swash = true;
     s.sea_reflections = SeaReflections::High;
     s.lighting_flags |= kLightingPerPixel | kLightingHemisphere | kLightingSpecular | kLightingTranslucent |
                         kLightingPoint | kLightingNormalMap | kLightingRim;

@@ -29,6 +29,8 @@
   которой у игры нет, на ней больше не лежит.
 - Caribbean Legend: тюрьмы, подземелья, склепы, пещеры и арсеналы фортов снимает камера помещений, а не уличная, как в
   самой игре: днём они не темнее, чем должны быть, а ночью без серой пелены. Во всех сборках игры.
+- Caribbean Legend: набегающая на берег пена считается только у самого берега, а пена за кораблями — только когда
+  корабли рядом; на «Низкой» графике прибойной пены на берегу нет.
 - Острова с моря: листья пальм и доски домов больше не стянуты между собой лишними полосками.
 - ПК: экран настроек по F8 во всех играх («Каждому своё», Caribbean Legend и другие) — в главном меню, на суше, в
   море и поверх экранов игры. На нём каждая графическая настройка движка на языке игры; изменение видно сразу и
@@ -81,6 +83,8 @@
 - Caribbean Legend: jails, dungeons, crypts, caves and the forts' powder rooms are shown by the game's indoor camera
   instead of the outdoor one, as in the game itself: no longer too dark by day or under a grey veil at night. In every
   build of the game.
+- Caribbean Legend: the foam that runs up the shore is worked out only near a shore, and the ships' foam only with ships
+  near; on Low graphics the shore has no such foam.
 - Islands from the sea: palm leaves and the boards of houses are no longer tied together by stray strips.
 - PC: a settings screen on F8 in every game (Sea Dogs: To Each His Own, Caribbean Legend and others): on the title
   menu, on land, at sea and over the game's own screens. It lists every graphics option of the engine in the game's

@@ -361,7 +361,9 @@ void SEA::ShipWake(storm::render::EffectsSeaFrame &frame)
                     look.ship_foam_brightness,
                 std::max(patches->subsurface, 0.0f)};
     }
-    frame.ship_wake = out;
+    // No ship near and no foam left behind: nothing to draw.
+    if (!out.emitters.empty() || (out.foam && !out.foam->patches.empty()))
+        frame.ship_wake = out;
 }
 
 
@@ -972,9 +974,17 @@ void SEA::Realize(uint32_t dwDeltaTime)
             // The surface's height around the camera, for the history of where the water reached.
             waves.height = storm::render::EffectsSeaHeight{static_cast<float>(driver_.Current().MeanLevel())};
         }
-        // The water running up the shore's ground and back, near the camera in a location.
-        if (settings_.shore_swash && settings_.shore_swash->draw_distance > 0.0f && shore_ && shore_->HasGround() &&
-            storm::sea::CurrentSceneShore().location)
+        // The water running up the shore's ground and back, near the camera in a location: only where the water, at its
+        // highest and lowest, meets the ground within the reach. The breakers run up to twice their height, and the
+        // chart (fs_swash_chart.sc) takes the ground from kSwashAbove over the water to kSwashBelow under it (metres).
+        constexpr float kSwashAbove = 1.0f, kSwashBelow = 0.72f;
+        const float surf =
+            shore_ && shore_->HasSurf() ? 2.0f * storm::sea::CurrentSceneShore().surf->profile.height : 0.0f;
+        if (settings_.shore_swash && settings_.shore_swash->draw_distance > 0.0f && shore_ &&
+            storm::sea::CurrentSceneShore().location &&
+            shore_->GroundWithin({vCamPos.x, vCamPos.z}, settings_.shore_swash->draw_distance,
+                                 driver_.Current().Lowest() - surf - kSwashBelow,
+                                 driver_.Current().Highest() + surf + kSwashAbove))
         {
             static_assert(storm::sea::ocean::Shore::GroundGrid::kNoGround == storm::render::EffectsSwash::kNoGround);
             const storm::scene_data::FftShoreSwash &w = *settings_.shore_swash;
