@@ -100,6 +100,14 @@
   значки поверх игры заметнее на ярком небе и воде.
 - В списках сделок длинное название («Пушки 12 фунтовые») переносится, а не обрезается; имя корабля в шапке больше не
   сжимается до пяти букв, а «сейчас → станет» появляется, только когда количество выбрано.
+- Экран корабля переработан: большая картина корабля с именем и капитаном, рядом шкалы корпуса, парусов, команды и
+  трюма — нехватка команды и перегруз видны по цвету, — под ними «Пушки» и «Обмен», которые больше не обрезаются;
+  ходовые качества, провиант и содержание собраны на листе справа.
+- Кнопка на картине корабля открывает описание этого типа судна из игры.
+- Вкладка «Команда»: численность с отметкой минимума, выучка, провиант и содержание, а мораль стоит прямо над
+  кнопками; во вкладке «Трюм» видна загрузка.
+- Окно пушек: калибры из трюма и все четыре борта видны сразу, без прокрутки; доли команды — в две колонки.
+- Гербы для парусов показаны сеткой, выбранный — крупно на парусе; отмечен тот, что уже нанесён.
 
 **English**
 
@@ -199,6 +207,15 @@
   icons over the game are easier to see against a bright sky and water.
 - In deal lists a long name wraps instead of being cut; a ship's name in the header is no longer squeezed to five
   letters, and «now → then» appears only once an amount is chosen.
+- The ship screen is redone: a large picture of the ship with her name and captain, beside it gauges of the hull, sails,
+  crew and hold, coloured when the crew is short or the ship overloaded, and under them «Cannons» and «Exchange», which
+  are no longer cut; her sailing qualities, food and upkeep stand together on the sheet at the right.
+- A button on the ship's picture opens the game's description of that type of ship.
+- The Crew tab: the number with the mark of the minimum, the skills, food and upkeep, and the morale right over its
+  buttons; the Hold tab shows the load.
+- The cannons window shows the calibres in the hold and all four sides at once, without scrolling; the crew's shares
+  stand in two columns.
+- The emblems for the sails are a grid, the chosen one is shown large on a sail, and the one already applied is marked.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

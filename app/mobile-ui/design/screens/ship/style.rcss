@@ -24,9 +24,9 @@ s-ship .sh-about { position: absolute; right: 0; top: 0; }
 s-ship .sh-about c-icon, s-ship .sh-nameline c-icon { icon-shadow: @{color.black} 0 1dp 2dp; }
 s-ship .sh-plate { position: absolute; left: 0; right: 0; bottom: 0; padding: 36dp @{space.panelPadH}dp @{space.md}dp @{space.panelPadH}dp;
     decorator: linear-gradient(@{color.glass/0}, @{color.glass/.72} 36dp, @{color.glass/.92}); }
-s-ship .sh-nameline { display: flex; flex-direction: row; align-items: center; margin-right: -@{space.panelPadH}dp; }
-s-ship .sh-name { flex: 0 1 auto; min-width: 0; font-size: @{type.title}dp; font-weight: bold; line-height: 1.15; color: @{color.text}; }
-s-ship .sh-nameline c-icon-button { flex: 0 0 auto; margin: -@{space.sm}dp 0; }
+s-ship .sh-nameline { display: flex; flex-direction: row; align-items: center; margin: -@{space.sm}dp -@{space.panelPadH}dp -@{space.sm}dp 0; min-height: 40dp; }
+s-ship .sh-name { flex: 1 1 0; min-width: 0; font-size: @{type.title}dp; font-weight: bold; line-height: 1.15; color: @{color.text}; }
+s-ship .sh-nameline c-icon-button { flex: 0 0 auto; }
 s-ship .sh-type { font-size: @{type.body}dp; line-height: 1.25; color: @{color.text}; }
 s-ship .sh-captain { font-size: @{type.caption}dp; line-height: 1.25; color: @{color.textSecond}; }
 s-ship .sh-state { flex: 1.1 1 0; min-width: 0; }
@@ -96,14 +96,17 @@ s-ship .sh-gunside c-button { flex: 0 0 auto; }
 /* a narrow screen: the words need the room of the picture and of the papers' icons */
 @media (max-width: 700dp) {
     s-ship .sh-portrait { flex-grow: 0.75; }
+    s-ship .sh-plate { padding-left: @{space.md}dp; padding-right: @{space.md}dp; }
+    s-ship .sh-nameline { margin-right: -@{space.md}dp; }
+    s-ship .sh-state { flex-grow: 1.2; }
     s-ship .sh-paper c-row-image { display: none; }
     s-ship .sh-side { width: 228dp; }
 }
-/* a low screen (a large interface on a phone): a gauge is its icon, its number and its bar in one line; the crew's column
-   scrolls as one */
+/* a low screen (a large interface on a phone): a gauge is its icon, its number and its bar in one line, the captain gives his
+   line to the picture, the crew's column scrolls as one */
 @media (max-height: 340dp) {
     s-ship .sh-gauge-main { flex-direction: row; align-items: center; gap: @{space.sm}dp; }
-    s-ship .sh-gauge-main .sh-gauge-label { display: none; }
+    s-ship .sh-gauge-main .sh-gauge-label, s-ship .sh-captain { display: none; }
     s-ship .sh-gauge-main .sh-gauge-line { flex: 0 0 78%; min-width: 0; }
     s-ship .sh-gauge-bar { flex: 1 1 0; min-width: 0; }
     s-ship .sh-paper { min-height: 34dp; }
