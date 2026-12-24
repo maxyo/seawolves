@@ -43,9 +43,12 @@
 //   panzoom data-panzoom on the viewport (clips), data-plane on the picture plane inside it;
 //           props base [w, h] and view [x0, y0, x1, y1] (the part shown first) in the units the
 //           game measures the picture in. One finger pans, two pinch; a tap reports
-//           `point x,y` in those units; parts marked data-zoom="in|out" zoom one step around
+//           `point x,y` in those units, or `marker id` of the nearest of `markers` [{id, x, y, target}]
+//           with `target` within a finger's reach. `home`: the marker the picture opens on, filling the
+//           viewport; `focus`: the marker chosen, kept in sight; `cover`: dp at the right a sheet lies over.
+//           Parts marked data-zoom="in|out|home" (`pressed`, `dim` without a further step) zoom one step around
 //           the centre. The view is the component's own: nothing goes to the engine for it.
-//           A change of the prop `room` (the layout around the view) refits it to the new size.
+//           A viewport whose size changes keeps its zoom and centre; a picture shown whole stays whole.
 //
 //   toast   data-toast="key" on each toast line (C-Notice toast / log): a finger on a line
 //           reports `hold <key>` (its timer stops) and lifting it `release <key>`; a line
@@ -1109,9 +1112,11 @@ class SwipeBehavior final : public Behavior
 class PanZoomBehavior final : public Behavior
 {
   public:
-    bool Exclusive(const Pointer &) const override
+    // On the picture and its zoom keys; the screen's own keys beside them (the component's children) take their taps.
+    bool Exclusive(const Pointer &pointer) const override
     {
-        return true;
+        return ClosestWith(pointer.target, nullptr, "data-panzoom") ||
+               ClosestWith(pointer.target, nullptr, "data-zoom");
     }
 
     bool Down(ComponentElement &self, const Pointer &pointer) override
@@ -1128,12 +1133,15 @@ class PanZoomBehavior final : public Behavior
             Rml::Element *zoom = ClosestWith(pointer.target, &self, "data-zoom");
             zoom_ = zoom ? Attr(zoom, "data-zoom") : std::string();
             zoom_box_ = zoom ? BorderBox(zoom) : Rml::Rectanglef();
+            if (zoom)
+                zoom->SetClass("pressed", true);
         }
         fingers_.push_back({pointer.id, pointer.position});
         if (fingers_.size() == 2)
         {
             moved_ = true; // a pinch is never a tap
             zoom_.clear();
+            ReleaseZoom(self);
             pinch_distance_ = std::max(1.0f, (fingers_[0].at - fingers_[1].at).Magnitude());
             pinch_scale_ = scale_;
             pinch_anchor_ = (Middle() - BorderBox(port).TopLeft() - offset_) / scale_; // base point under the fingers
@@ -1172,6 +1180,7 @@ class PanZoomBehavior final : public Behavior
     {
         if (!Find(pointer.id))
             return;
+        ReleaseZoom(self);
         const bool panned = fingers_.size() == 1 && moved_ && zoom_.empty();
         fingers_.erase(
             std::remove_if(fingers_.begin(), fingers_.end(), [&](const Finger &f) { return f.id == pointer.id; }),
@@ -1192,16 +1201,34 @@ class PanZoomBehavior final : public Behavior
             if (at.x >= zoom_box_.Left() - slop && at.x <= zoom_box_.Right() + slop && at.y >= zoom_box_.Top() - slop &&
                 at.y <= zoom_box_.Bottom() + slop)
             {
-                const Rml::Vector2f centre = BorderBox(port).Size() * 0.5f;
-                const Rml::Vector2f anchor = (centre - offset_) / scale_;
-                scale_ = std::clamp(scale_ * (zoom_ == "out" ? 1.0f / kStep : kStep), min_scale_, max_scale_);
+                const Marker *home = zoom_ == "home" ? FindMarker(home_) : nullptr;
+                const Rml::Vector2f centre = Free() * 0.5f;
+                const Rml::Vector2f anchor = home ? home->at : (centre - offset_) / scale_;
+                scale_ = home ? std::max(scale_, FillScale())
+                              : std::clamp(scale_ * (zoom_ == "out" ? 1.0f / kStep : kStep), min_scale_, max_scale_);
                 offset_ = centre - anchor * scale_;
                 Apply(self);
             }
             zoom_.clear();
             return;
         }
-        const Rml::Vector2f at = (pointer.position - BorderBox(port).TopLeft() - offset_) / scale_;
+        const Rml::Vector2f finger = pointer.position - BorderBox(port).TopLeft();
+        // A marker is smaller than a finger: the nearest one that answers a tap, within reach of it, is the one meant.
+        const Marker *nearest = nullptr;
+        float reach = kReach * self.Host().Density();
+        for (const Marker &marker : markers_)
+            if (const float distance = (offset_ + marker.at * scale_ - finger).Magnitude();
+                marker.target && distance <= reach)
+            {
+                reach = distance;
+                nearest = &marker;
+            }
+        if (nearest)
+        {
+            self.Emit("marker", std::string(nearest->id)); // a copy: the answer may rebuild the markers
+            return;
+        }
+        const Rml::Vector2f at = (finger - offset_) / scale_;
         if (at.x < 0.0f || at.y < 0.0f || at.x > base_.x || at.y > base_.y)
             return;
         char value[48];
@@ -1240,8 +1267,24 @@ class PanZoomBehavior final : public Behavior
             key_ = key;
             ready_ = false;
         }
+        cover_ = static_cast<float>(Number(self.Prop("cover"), 0.0)) * self.Host().Density();
+        home_ = ToText(self.Prop("home"));
+        markers_.clear();
+        for (const Json &marker : self.Prop("markers"))
+            markers_.push_back({ToText(marker.value("id", Json())),
+                                {static_cast<float>(Number(marker.value("x", Json()))),
+                                 static_cast<float>(Number(marker.value("y", Json())))},
+                                Truthy(marker.value("target", Json()))});
+        const std::string focus = ToText(self.Prop("focus"));
+        const bool chosen = focus != focus_ && !focus.empty();
+        focus_ = focus;
         if (ready_)
+        {
+            if (chosen)
+                ShowFocus(self);
             Apply(self);
+            DimKeys(self);
+        }
         settle_ = 3;
         self.RequestTicks(*this, true); // fitted (again) once the viewport has its size
     }
@@ -1249,10 +1292,56 @@ class PanZoomBehavior final : public Behavior
     void Regions(ComponentElement &self, std::vector<Rml::Element *> &out) const override
     {
         AllWith(&self, "data-panzoom", out);
+        AllWith(&self, "data-zoom", out);
     }
 
   private:
     static constexpr float kStep = 1.6f;
+    static constexpr float kReach = 24.0f; // dp from a marker's centre: a touch target's half
+    static constexpr float kClear = 40.0f; // dp kept between the chosen marker and the edges of the free part
+
+    struct Marker
+    {
+        std::string id;
+        Rml::Vector2f at;
+        bool target;
+    };
+
+    const Marker *FindMarker(const std::string &id) const
+    {
+        for (const Marker &marker : markers_)
+            if (!id.empty() && marker.id == id)
+                return &marker;
+        return nullptr;
+    }
+    // The part of the viewport nothing lies over (`cover`: a sheet at its right side).
+    Rml::Vector2f Free() const
+    {
+        return {std::max(port_size_.x - cover_, 1.0f), port_size_.y};
+    }
+    float FillScale() const
+    {
+        return std::clamp(std::max(port_size_.x / base_.x, port_size_.y / base_.y), min_scale_, max_scale_);
+    }
+    // The chosen marker comes to the middle of the free part, unless it already stands clear in it.
+    void ShowFocus(ComponentElement &self)
+    {
+        const Marker *marker = FindMarker(focus_);
+        if (!marker)
+            return;
+        const Rml::Vector2f at = offset_ + marker->at * scale_, free = Free();
+        const float clear = kClear * self.Host().Density();
+        if (at.x < clear || at.y < clear || at.x > free.x - clear || at.y > free.y - clear)
+            offset_ = free * 0.5f - marker->at * scale_;
+        fling_[0].Stop(), fling_[1].Stop();
+    }
+    void ReleaseZoom(ComponentElement &self)
+    {
+        std::vector<Rml::Element *> parts;
+        AllWith(&self, "data-zoom", parts);
+        for (Rml::Element *part : parts)
+            part->SetClass("pressed", false);
+    }
 
     // A pan released in motion coasts on (the lists' fling, touch_motion.h).
     void Throw(ComponentElement &self, const Pointer &pointer)
@@ -1290,8 +1379,8 @@ class PanZoomBehavior final : public Behavior
         return (fingers_[0].at + fingers_[1].at) * 0.5f;
     }
 
-    // Fits the game's view into the viewport the first time it has a size (and again when
-    // that size changes): the whole picture is the least zoom, eight times that the most.
+    // The first time the viewport has a size: the game's view fitted into it or, with a `home` marker, the picture
+    // over all of it with that marker in the middle. The whole picture is the least zoom, eight times that the most.
     bool Ready(ComponentElement &self, Rml::Element *port)
     {
         const Rml::Vector2f size = BorderBox(port).Size();
@@ -1309,24 +1398,26 @@ class PanZoomBehavior final : public Behavior
             lo = {static_cast<float>(Number(view[0])), static_cast<float>(Number(view[1]))};
             hi = {static_cast<float>(Number(view[2], base_.x)), static_cast<float>(Number(view[3], base_.y))};
         }
-        if (ready_) // the viewport changed size: keep the centre and the zoom relative to the fit
-        {
-            const Rml::Vector2f centre = (port_size_ * 0.5f - offset_) / scale_;
-            lo = centre - port_size_ * 0.5f / scale_;
-            hi = centre + port_size_ * 0.5f / scale_;
-        }
+        // Another size keeps the point in the middle and the zoom, and a picture shown whole stays whole.
+        const bool resized = ready_, whole = scale_ <= min_scale_;
+        const Rml::Vector2f centre = resized ? (Free() * 0.5f - offset_) / scale_ : (lo + hi) * 0.5f;
+        port_size_ = size;
         min_scale_ = std::min(size.x / base_.x, size.y / base_.y);
         max_scale_ = min_scale_ * 8.0f;
+        const Marker *home = FindMarker(home_);
         const Rml::Vector2f span = {std::max(hi.x - lo.x, 1.0f), std::max(hi.y - lo.y, 1.0f)};
-        scale_ = std::clamp(std::min(size.x / span.x, size.y / span.y), min_scale_, max_scale_);
-        offset_ = size * 0.5f - (lo + hi) * 0.5f * scale_;
-        port_size_ = size;
+        if (resized)
+            scale_ = whole ? min_scale_ : std::clamp(scale_, min_scale_, max_scale_);
+        else
+            scale_ = home ? FillScale() : std::clamp(std::min(size.x / span.x, size.y / span.y), min_scale_, max_scale_);
+        offset_ = Free() * 0.5f - (!resized && home ? home->at : centre) * scale_;
+        ShowFocus(self);
         ready_ = true;
         Apply(self);
         return true;
     }
 
-    // Keeps the picture over the viewport (centred while it is smaller) and lays the plane out.
+    // Keeps the picture over the free part of the viewport (centred while it is smaller) and lays the plane out.
     void Apply(ComponentElement &self)
     {
         const Rml::Vector2f plane = base_ * scale_;
@@ -1334,7 +1425,8 @@ class PanZoomBehavior final : public Behavior
             return plane_size <= port_size ? (port_size - plane_size) * 0.5f
                                            : std::clamp(offset, port_size - plane_size, 0.0f);
         };
-        offset_ = {fit(offset_.x, plane.x, port_size_.x), fit(offset_.y, plane.y, port_size_.y)};
+        const Rml::Vector2f free = Free();
+        offset_ = {fit(offset_.x, plane.x, free.x), fit(offset_.y, plane.y, free.y)};
         Rml::Element *element = FindWith(&self, "data-plane");
         if (!element)
             return;
@@ -1347,6 +1439,19 @@ class PanZoomBehavior final : public Behavior
         {
             element->SetProperty(Rml::PropertyId::Width, Rml::Property(plane.x, Rml::Unit::PX));
             element->SetProperty(Rml::PropertyId::Height, Rml::Property(plane.y, Rml::Unit::PX));
+            DimKeys(self);
+        }
+    }
+
+    // A zoom key with no further step is dim.
+    void DimKeys(ComponentElement &self)
+    {
+        std::vector<Rml::Element *> keys;
+        AllWith(&self, "data-zoom", keys);
+        for (Rml::Element *key : keys)
+        {
+            const std::string verb = Attr(key, "data-zoom");
+            key->SetClass("dim", (verb == "in" && scale_ >= max_scale_) || (verb == "out" && scale_ <= min_scale_));
         }
     }
 
@@ -1359,6 +1464,9 @@ class PanZoomBehavior final : public Behavior
     bool ready_ = false;
     int settle_ = 0;
     std::string key_;
+    std::vector<Marker> markers_;
+    std::string home_, focus_; // ids of markers: where the picture opens, the one chosen
+    float cover_ = 0.0f;       // px at the right that a sheet lies over
     Rml::Vector2f base_ = {1.0f, 1.0f};
     Rml::Vector2f port_size_;
     Rml::Vector2f offset_;

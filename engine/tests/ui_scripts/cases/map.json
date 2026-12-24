@@ -4,6 +4,7 @@
   {
    "calls": [
     "send TABLE_MAPS#3 select mapview:item:62",
+    "rebuild",
     "send MAP point 1024.0,900.5",
     "back EXIT_BTN"
    ],
@@ -175,6 +176,8 @@
       2048.0,
       2048.0
      ],
+     "focus": "",
+     "home": "",
      "markers": [],
      "texture": "interfaces/maps/martinica",
      "uv": "0,0,1,1",
@@ -253,6 +256,7 @@
   },
   {
    "calls": [
+    "rebuild",
     "send MAP point 1530,1548",
     "back "
    ],
@@ -533,10 +537,13 @@
       2048.0,
       2048.0
      ],
+     "focus": "",
+     "home": "PShip",
      "markers": [
       {
        "h": 16.0,
        "id": "FortFrance",
+       "target": true,
        "texture": "atlas:NATIONS/France",
        "uv": "",
        "w": 16.0,
@@ -546,6 +553,7 @@
       {
        "h": 16.0,
        "id": "LeFransua",
+       "target": true,
        "texture": "atlas:NATIONS/Pirate",
        "uv": "",
        "w": 16.0,
@@ -555,6 +563,7 @@
       {
        "h": 16.0,
        "id": "BasTer",
+       "target": true,
        "texture": "atlas:NATIONS/France",
        "uv": "",
        "w": 16.0,
@@ -564,6 +573,7 @@
       {
        "h": 16.0,
        "id": "SentJons",
+       "target": true,
        "texture": "atlas:NATIONS/England",
        "uv": "",
        "w": 16.0,
@@ -573,6 +583,7 @@
       {
        "h": 16.0,
        "id": "Bridgetown",
+       "target": true,
        "texture": "atlas:NATIONS/England",
        "uv": "",
        "w": 16.0,
@@ -582,6 +593,7 @@
       {
        "h": 16.0,
        "id": "SanJuan",
+       "target": true,
        "texture": "atlas:NATIONS/Spain",
        "uv": "",
        "w": 16.0,
@@ -591,6 +603,7 @@
       {
        "h": 16.0,
        "id": "Charles",
+       "target": true,
        "texture": "atlas:NATIONS/England",
        "uv": "",
        "w": 16.0,
@@ -600,6 +613,7 @@
       {
        "h": 20.0,
        "id": "PShip",
+       "target": false,
        "texture": "atlas:ICONS/ship class icon",
        "uv": "",
        "w": 20.0,
@@ -623,6 +637,1510 @@
     ],
     "maps": [],
     "mapsTitle": "",
+    "placeColumns": [
+     {
+      "w": "1"
+     }
+    ],
+    "places": [
+     {
+      "cells": [
+       {
+        "icon": "nation-france",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyBasTer"
+       }
+      ],
+      "id": "BasTer",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-england",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyBridgetown"
+       }
+      ],
+      "id": "Bridgetown",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-england",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyCharles"
+       }
+      ],
+      "id": "Charles",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-france",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyFortFrance"
+       }
+      ],
+      "id": "FortFrance",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-pirates",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyLeFransua"
+       }
+      ],
+      "id": "LeFransua",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-spain",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonySanJuan"
+       }
+      ],
+      "id": "SanJuan",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-england",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonySentJons"
+       }
+      ],
+      "id": "SentJons",
+      "selected": false
+     }
+    ],
+    "placesOpen": false,
+    "stats": [
+     {
+      "icon": "food",
+      "value": "34"
+     },
+     {
+      "icon": "rum",
+      "value": "12"
+     }
+    ],
+    "title": "Карта"
+   }
+  },
+  {
+   "calls": [
+    "rebuild",
+    "rebuild",
+    "send MAP point 1520,1308"
+   ],
+   "capability": "map_best",
+   "events": [
+    [
+     "places-key",
+     "click",
+     ""
+    ],
+    [
+     "build"
+    ],
+    [
+     "places",
+     "row",
+     "BasTer"
+    ]
+   ],
+   "modals": [],
+   "model": {
+    "language": "russian",
+    "revision": 5,
+    "schemaVersion": 2,
+    "screen": "mapbest",
+    "screenRevision": 7,
+    "widgets": [
+     {
+      "index": -1,
+      "label": "Карта",
+      "node": "TITLE",
+      "order": 1,
+      "type": "heading"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "handle": 1,
+        "imageRevision": 1,
+        "source": {
+         "image": "interfaces/maps/map_good",
+         "kind": "texture"
+        },
+        "tintArgb": 4286611584
+       }
+      ],
+      "index": -1,
+      "node": "MAIN_BACK",
+      "order": 2,
+      "type": "image"
+     },
+     {
+      "actions": [
+       "point",
+       "release"
+      ],
+      "context": {
+       "base": "2048,2048",
+       "view": "0,0,2048,2048"
+      },
+      "index": -1,
+      "node": "MAP",
+      "order": 3,
+      "type": "map"
+     },
+     {
+      "context": {
+       "height": "16",
+       "width": "16",
+       "x": "1530",
+       "y": "1548"
+      },
+      "enabled": false,
+      "images": [
+       {
+        "handle": 2,
+        "imageRevision": 2,
+        "source": {
+         "group": "NATIONS",
+         "image": "France",
+         "kind": "atlas"
+        },
+        "tintArgb": 4286611584
+       }
+      ],
+      "index": 0,
+      "node": "MAP",
+      "order": 3,
+      "rowId": "FortFrance",
+      "type": "map_marker"
+     },
+     {
+      "context": {
+       "height": "16",
+       "width": "16",
+       "x": "1600",
+       "y": "1508"
+      },
+      "enabled": false,
+      "images": [
+       {
+        "handle": 2,
+        "imageRevision": 2,
+        "source": {
+         "group": "NATIONS",
+         "image": "Pirate",
+         "kind": "atlas"
+        },
+        "tintArgb": 4286611584
+       }
+      ],
+      "index": 1,
+      "node": "MAP",
+      "order": 3,
+      "rowId": "LeFransua",
+      "type": "map_marker"
+     },
+     {
+      "context": {
+       "height": "16",
+       "width": "16",
+       "x": "1520",
+       "y": "1308"
+      },
+      "enabled": false,
+      "images": [
+       {
+        "handle": 2,
+        "imageRevision": 2,
+        "source": {
+         "group": "NATIONS",
+         "image": "France",
+         "kind": "atlas"
+        },
+        "tintArgb": 4286611584
+       }
+      ],
+      "index": 2,
+      "node": "MAP",
+      "order": 3,
+      "rowId": "BasTer",
+      "type": "map_marker"
+     },
+     {
+      "context": {
+       "height": "16",
+       "width": "16",
+       "x": "1570",
+       "y": "1188"
+      },
+      "enabled": false,
+      "images": [
+       {
+        "handle": 2,
+        "imageRevision": 2,
+        "source": {
+         "group": "NATIONS",
+         "image": "England",
+         "kind": "atlas"
+        },
+        "tintArgb": 4286611584
+       }
+      ],
+      "index": 3,
+      "node": "MAP",
+      "order": 3,
+      "rowId": "SentJons",
+      "type": "map_marker"
+     },
+     {
+      "context": {
+       "height": "16",
+       "width": "16",
+       "x": "1700",
+       "y": "1658"
+      },
+      "enabled": false,
+      "images": [
+       {
+        "handle": 2,
+        "imageRevision": 2,
+        "source": {
+         "group": "NATIONS",
+         "image": "England",
+         "kind": "atlas"
+        },
+        "tintArgb": 4286611584
+       }
+      ],
+      "index": 4,
+      "node": "MAP",
+      "order": 3,
+      "rowId": "Bridgetown",
+      "type": "map_marker"
+     },
+     {
+      "context": {
+       "height": "16",
+       "width": "16",
+       "x": "1140",
+       "y": "908"
+      },
+      "enabled": false,
+      "images": [
+       {
+        "handle": 2,
+        "imageRevision": 2,
+        "source": {
+         "group": "NATIONS",
+         "image": "Spain",
+         "kind": "atlas"
+        },
+        "tintArgb": 4286611584
+       }
+      ],
+      "index": 5,
+      "node": "MAP",
+      "order": 3,
+      "rowId": "SanJuan",
+      "type": "map_marker"
+     },
+     {
+      "context": {
+       "height": "16",
+       "width": "16",
+       "x": "1470",
+       "y": "1158"
+      },
+      "enabled": false,
+      "images": [
+       {
+        "handle": 2,
+        "imageRevision": 2,
+        "source": {
+         "group": "NATIONS",
+         "image": "England",
+         "kind": "atlas"
+        },
+        "tintArgb": 4286611584
+       }
+      ],
+      "index": 6,
+      "node": "MAP",
+      "order": 3,
+      "rowId": "Charles",
+      "type": "map_marker"
+     },
+     {
+      "context": {
+       "height": "20",
+       "width": "20",
+       "x": "1380",
+       "y": "1450"
+      },
+      "enabled": false,
+      "images": [
+       {
+        "handle": 2,
+        "imageRevision": 2,
+        "source": {
+         "group": "ICONS",
+         "image": "ship class icon",
+         "kind": "atlas"
+        },
+        "tintArgb": 4286611584
+       }
+      ],
+      "index": 7,
+      "node": "MAP",
+      "order": 3,
+      "rowId": "PShip",
+      "type": "map_marker"
+     }
+    ]
+   },
+   "name": "a colony found by its name in the list: marked on the map, the game asked for it",
+   "props": {
+    "map": {
+     "base": [
+      2048.0,
+      2048.0
+     ],
+     "focus": "",
+     "home": "PShip",
+     "markers": [
+      {
+       "h": 16.0,
+       "id": "FortFrance",
+       "target": true,
+       "texture": "atlas:NATIONS/France",
+       "uv": "",
+       "w": 16.0,
+       "x": 1530.0,
+       "y": 1548.0
+      },
+      {
+       "h": 16.0,
+       "id": "LeFransua",
+       "target": true,
+       "texture": "atlas:NATIONS/Pirate",
+       "uv": "",
+       "w": 16.0,
+       "x": 1600.0,
+       "y": 1508.0
+      },
+      {
+       "h": 16.0,
+       "id": "BasTer",
+       "target": true,
+       "texture": "atlas:NATIONS/France",
+       "uv": "",
+       "w": 16.0,
+       "x": 1520.0,
+       "y": 1308.0
+      },
+      {
+       "h": 16.0,
+       "id": "SentJons",
+       "target": true,
+       "texture": "atlas:NATIONS/England",
+       "uv": "",
+       "w": 16.0,
+       "x": 1570.0,
+       "y": 1188.0
+      },
+      {
+       "h": 16.0,
+       "id": "Bridgetown",
+       "target": true,
+       "texture": "atlas:NATIONS/England",
+       "uv": "",
+       "w": 16.0,
+       "x": 1700.0,
+       "y": 1658.0
+      },
+      {
+       "h": 16.0,
+       "id": "SanJuan",
+       "target": true,
+       "texture": "atlas:NATIONS/Spain",
+       "uv": "",
+       "w": 16.0,
+       "x": 1140.0,
+       "y": 908.0
+      },
+      {
+       "h": 16.0,
+       "id": "Charles",
+       "target": true,
+       "texture": "atlas:NATIONS/England",
+       "uv": "",
+       "w": 16.0,
+       "x": 1470.0,
+       "y": 1158.0
+      },
+      {
+       "h": 20.0,
+       "id": "PShip",
+       "target": false,
+       "texture": "atlas:ICONS/ship class icon",
+       "uv": "",
+       "w": 20.0,
+       "x": 1380.0,
+       "y": 1450.0
+      }
+     ],
+     "texture": "interfaces/maps/map_good",
+     "uv": "0,0,1,1",
+     "view": [
+      0.0,
+      0.0,
+      2048.0,
+      2048.0
+     ]
+    },
+    "mapColumns": [
+     {
+      "w": "1"
+     }
+    ],
+    "maps": [],
+    "mapsTitle": "",
+    "placeColumns": [
+     {
+      "w": "1"
+     }
+    ],
+    "places": [
+     {
+      "cells": [
+       {
+        "icon": "nation-france",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyBasTer"
+       }
+      ],
+      "id": "BasTer",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-england",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyBridgetown"
+       }
+      ],
+      "id": "Bridgetown",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-england",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyCharles"
+       }
+      ],
+      "id": "Charles",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-france",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyFortFrance"
+       }
+      ],
+      "id": "FortFrance",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-pirates",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyLeFransua"
+       }
+      ],
+      "id": "LeFransua",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-spain",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonySanJuan"
+       }
+      ],
+      "id": "SanJuan",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-england",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonySentJons"
+       }
+      ],
+      "id": "SentJons",
+      "selected": false
+     }
+    ],
+    "placesOpen": false,
+    "stats": [
+     {
+      "icon": "food",
+      "value": "34"
+     },
+     {
+      "icon": "rum",
+      "value": "12"
+     }
+    ],
+    "title": "Карта"
+   },
+   "after": {
+    "map": {
+     "base": [
+      2048.0,
+      2048.0
+     ],
+     "focus": "BasTer",
+     "home": "PShip",
+     "markers": [
+      {
+       "h": 16.0,
+       "id": "FortFrance",
+       "target": true,
+       "texture": "atlas:NATIONS/France",
+       "uv": "",
+       "w": 16.0,
+       "x": 1530.0,
+       "y": 1548.0
+      },
+      {
+       "h": 16.0,
+       "id": "LeFransua",
+       "target": true,
+       "texture": "atlas:NATIONS/Pirate",
+       "uv": "",
+       "w": 16.0,
+       "x": 1600.0,
+       "y": 1508.0
+      },
+      {
+       "h": 16.0,
+       "id": "BasTer",
+       "target": true,
+       "texture": "atlas:NATIONS/France",
+       "uv": "",
+       "w": 16.0,
+       "x": 1520.0,
+       "y": 1308.0
+      },
+      {
+       "h": 16.0,
+       "id": "SentJons",
+       "target": true,
+       "texture": "atlas:NATIONS/England",
+       "uv": "",
+       "w": 16.0,
+       "x": 1570.0,
+       "y": 1188.0
+      },
+      {
+       "h": 16.0,
+       "id": "Bridgetown",
+       "target": true,
+       "texture": "atlas:NATIONS/England",
+       "uv": "",
+       "w": 16.0,
+       "x": 1700.0,
+       "y": 1658.0
+      },
+      {
+       "h": 16.0,
+       "id": "SanJuan",
+       "target": true,
+       "texture": "atlas:NATIONS/Spain",
+       "uv": "",
+       "w": 16.0,
+       "x": 1140.0,
+       "y": 908.0
+      },
+      {
+       "h": 16.0,
+       "id": "Charles",
+       "target": true,
+       "texture": "atlas:NATIONS/England",
+       "uv": "",
+       "w": 16.0,
+       "x": 1470.0,
+       "y": 1158.0
+      },
+      {
+       "h": 20.0,
+       "id": "PShip",
+       "target": false,
+       "texture": "atlas:ICONS/ship class icon",
+       "uv": "",
+       "w": 20.0,
+       "x": 1380.0,
+       "y": 1450.0
+      }
+     ],
+     "texture": "interfaces/maps/map_good",
+     "uv": "0,0,1,1",
+     "view": [
+      0.0,
+      0.0,
+      2048.0,
+      2048.0
+     ]
+    },
+    "mapColumns": [
+     {
+      "w": "1"
+     }
+    ],
+    "maps": [],
+    "mapsTitle": "",
+    "placeColumns": [
+     {
+      "w": "1"
+     }
+    ],
+    "places": [
+     {
+      "cells": [
+       {
+        "icon": "nation-france",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyBasTer"
+       }
+      ],
+      "id": "BasTer",
+      "selected": true
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-england",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyBridgetown"
+       }
+      ],
+      "id": "Bridgetown",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-england",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyCharles"
+       }
+      ],
+      "id": "Charles",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-france",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyFortFrance"
+       }
+      ],
+      "id": "FortFrance",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-pirates",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyLeFransua"
+       }
+      ],
+      "id": "LeFransua",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-spain",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonySanJuan"
+       }
+      ],
+      "id": "SanJuan",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-england",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonySentJons"
+       }
+      ],
+      "id": "SentJons",
+      "selected": false
+     }
+    ],
+    "placesOpen": true,
+    "stats": [
+     {
+      "icon": "food",
+      "value": "34"
+     },
+     {
+      "icon": "rum",
+      "value": "12"
+     }
+    ],
+    "title": "Карта"
+   }
+  },
+  {
+   "calls": [
+    "rebuild",
+    "send MAP point 1140,908",
+    "rebuild"
+   ],
+   "capability": "map_best",
+   "events": [
+    [
+     "map",
+     "marker",
+     "SanJuan"
+    ],
+    [
+     "places-key",
+     "click",
+     ""
+    ],
+    [
+     "build"
+    ]
+   ],
+   "modals": [],
+   "model": {
+    "language": "russian",
+    "revision": 5,
+    "schemaVersion": 2,
+    "screen": "mapbest",
+    "screenRevision": 7,
+    "widgets": [
+     {
+      "index": -1,
+      "label": "Карта",
+      "node": "TITLE",
+      "order": 1,
+      "type": "heading"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "handle": 1,
+        "imageRevision": 1,
+        "source": {
+         "image": "interfaces/maps/map_good",
+         "kind": "texture"
+        },
+        "tintArgb": 4286611584
+       }
+      ],
+      "index": -1,
+      "node": "MAIN_BACK",
+      "order": 2,
+      "type": "image"
+     },
+     {
+      "actions": [
+       "point",
+       "release"
+      ],
+      "context": {
+       "base": "2048,2048",
+       "view": "0,0,2048,2048"
+      },
+      "index": -1,
+      "node": "MAP",
+      "order": 3,
+      "type": "map"
+     },
+     {
+      "context": {
+       "height": "16",
+       "width": "16",
+       "x": "1530",
+       "y": "1548"
+      },
+      "enabled": false,
+      "images": [
+       {
+        "handle": 2,
+        "imageRevision": 2,
+        "source": {
+         "group": "NATIONS",
+         "image": "France",
+         "kind": "atlas"
+        },
+        "tintArgb": 4286611584
+       }
+      ],
+      "index": 0,
+      "node": "MAP",
+      "order": 3,
+      "rowId": "FortFrance",
+      "type": "map_marker"
+     },
+     {
+      "context": {
+       "height": "16",
+       "width": "16",
+       "x": "1600",
+       "y": "1508"
+      },
+      "enabled": false,
+      "images": [
+       {
+        "handle": 2,
+        "imageRevision": 2,
+        "source": {
+         "group": "NATIONS",
+         "image": "Pirate",
+         "kind": "atlas"
+        },
+        "tintArgb": 4286611584
+       }
+      ],
+      "index": 1,
+      "node": "MAP",
+      "order": 3,
+      "rowId": "LeFransua",
+      "type": "map_marker"
+     },
+     {
+      "context": {
+       "height": "16",
+       "width": "16",
+       "x": "1520",
+       "y": "1308"
+      },
+      "enabled": false,
+      "images": [
+       {
+        "handle": 2,
+        "imageRevision": 2,
+        "source": {
+         "group": "NATIONS",
+         "image": "France",
+         "kind": "atlas"
+        },
+        "tintArgb": 4286611584
+       }
+      ],
+      "index": 2,
+      "node": "MAP",
+      "order": 3,
+      "rowId": "BasTer",
+      "type": "map_marker"
+     },
+     {
+      "context": {
+       "height": "16",
+       "width": "16",
+       "x": "1570",
+       "y": "1188"
+      },
+      "enabled": false,
+      "images": [
+       {
+        "handle": 2,
+        "imageRevision": 2,
+        "source": {
+         "group": "NATIONS",
+         "image": "England",
+         "kind": "atlas"
+        },
+        "tintArgb": 4286611584
+       }
+      ],
+      "index": 3,
+      "node": "MAP",
+      "order": 3,
+      "rowId": "SentJons",
+      "type": "map_marker"
+     },
+     {
+      "context": {
+       "height": "16",
+       "width": "16",
+       "x": "1700",
+       "y": "1658"
+      },
+      "enabled": false,
+      "images": [
+       {
+        "handle": 2,
+        "imageRevision": 2,
+        "source": {
+         "group": "NATIONS",
+         "image": "England",
+         "kind": "atlas"
+        },
+        "tintArgb": 4286611584
+       }
+      ],
+      "index": 4,
+      "node": "MAP",
+      "order": 3,
+      "rowId": "Bridgetown",
+      "type": "map_marker"
+     },
+     {
+      "context": {
+       "height": "16",
+       "width": "16",
+       "x": "1140",
+       "y": "908"
+      },
+      "enabled": false,
+      "images": [
+       {
+        "handle": 2,
+        "imageRevision": 2,
+        "source": {
+         "group": "NATIONS",
+         "image": "Spain",
+         "kind": "atlas"
+        },
+        "tintArgb": 4286611584
+       }
+      ],
+      "index": 5,
+      "node": "MAP",
+      "order": 3,
+      "rowId": "SanJuan",
+      "type": "map_marker"
+     },
+     {
+      "context": {
+       "height": "16",
+       "width": "16",
+       "x": "1470",
+       "y": "1158"
+      },
+      "enabled": false,
+      "images": [
+       {
+        "handle": 2,
+        "imageRevision": 2,
+        "source": {
+         "group": "NATIONS",
+         "image": "England",
+         "kind": "atlas"
+        },
+        "tintArgb": 4286611584
+       }
+      ],
+      "index": 6,
+      "node": "MAP",
+      "order": 3,
+      "rowId": "Charles",
+      "type": "map_marker"
+     },
+     {
+      "context": {
+       "height": "20",
+       "width": "20",
+       "x": "1380",
+       "y": "1450"
+      },
+      "enabled": false,
+      "images": [
+       {
+        "handle": 2,
+        "imageRevision": 2,
+        "source": {
+         "group": "ICONS",
+         "image": "ship class icon",
+         "kind": "atlas"
+        },
+        "tintArgb": 4286611584
+       }
+      ],
+      "index": 7,
+      "node": "MAP",
+      "order": 3,
+      "rowId": "PShip",
+      "type": "map_marker"
+     }
+    ]
+   },
+   "name": "a colony's flag tapped on the map: marked, the game asked for its place, the list opened on it",
+   "props": {
+    "map": {
+     "base": [
+      2048.0,
+      2048.0
+     ],
+     "focus": "",
+     "home": "PShip",
+     "markers": [
+      {
+       "h": 16.0,
+       "id": "FortFrance",
+       "target": true,
+       "texture": "atlas:NATIONS/France",
+       "uv": "",
+       "w": 16.0,
+       "x": 1530.0,
+       "y": 1548.0
+      },
+      {
+       "h": 16.0,
+       "id": "LeFransua",
+       "target": true,
+       "texture": "atlas:NATIONS/Pirate",
+       "uv": "",
+       "w": 16.0,
+       "x": 1600.0,
+       "y": 1508.0
+      },
+      {
+       "h": 16.0,
+       "id": "BasTer",
+       "target": true,
+       "texture": "atlas:NATIONS/France",
+       "uv": "",
+       "w": 16.0,
+       "x": 1520.0,
+       "y": 1308.0
+      },
+      {
+       "h": 16.0,
+       "id": "SentJons",
+       "target": true,
+       "texture": "atlas:NATIONS/England",
+       "uv": "",
+       "w": 16.0,
+       "x": 1570.0,
+       "y": 1188.0
+      },
+      {
+       "h": 16.0,
+       "id": "Bridgetown",
+       "target": true,
+       "texture": "atlas:NATIONS/England",
+       "uv": "",
+       "w": 16.0,
+       "x": 1700.0,
+       "y": 1658.0
+      },
+      {
+       "h": 16.0,
+       "id": "SanJuan",
+       "target": true,
+       "texture": "atlas:NATIONS/Spain",
+       "uv": "",
+       "w": 16.0,
+       "x": 1140.0,
+       "y": 908.0
+      },
+      {
+       "h": 16.0,
+       "id": "Charles",
+       "target": true,
+       "texture": "atlas:NATIONS/England",
+       "uv": "",
+       "w": 16.0,
+       "x": 1470.0,
+       "y": 1158.0
+      },
+      {
+       "h": 20.0,
+       "id": "PShip",
+       "target": false,
+       "texture": "atlas:ICONS/ship class icon",
+       "uv": "",
+       "w": 20.0,
+       "x": 1380.0,
+       "y": 1450.0
+      }
+     ],
+     "texture": "interfaces/maps/map_good",
+     "uv": "0,0,1,1",
+     "view": [
+      0.0,
+      0.0,
+      2048.0,
+      2048.0
+     ]
+    },
+    "mapColumns": [
+     {
+      "w": "1"
+     }
+    ],
+    "maps": [],
+    "mapsTitle": "",
+    "placeColumns": [
+     {
+      "w": "1"
+     }
+    ],
+    "places": [
+     {
+      "cells": [
+       {
+        "icon": "nation-france",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyBasTer"
+       }
+      ],
+      "id": "BasTer",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-england",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyBridgetown"
+       }
+      ],
+      "id": "Bridgetown",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-england",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyCharles"
+       }
+      ],
+      "id": "Charles",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-france",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyFortFrance"
+       }
+      ],
+      "id": "FortFrance",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-pirates",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyLeFransua"
+       }
+      ],
+      "id": "LeFransua",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-spain",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonySanJuan"
+       }
+      ],
+      "id": "SanJuan",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-england",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonySentJons"
+       }
+      ],
+      "id": "SentJons",
+      "selected": false
+     }
+    ],
+    "placesOpen": false,
+    "stats": [
+     {
+      "icon": "food",
+      "value": "34"
+     },
+     {
+      "icon": "rum",
+      "value": "12"
+     }
+    ],
+    "title": "Карта"
+   },
+   "after": {
+    "map": {
+     "base": [
+      2048.0,
+      2048.0
+     ],
+     "focus": "SanJuan",
+     "home": "PShip",
+     "markers": [
+      {
+       "h": 16.0,
+       "id": "FortFrance",
+       "target": true,
+       "texture": "atlas:NATIONS/France",
+       "uv": "",
+       "w": 16.0,
+       "x": 1530.0,
+       "y": 1548.0
+      },
+      {
+       "h": 16.0,
+       "id": "LeFransua",
+       "target": true,
+       "texture": "atlas:NATIONS/Pirate",
+       "uv": "",
+       "w": 16.0,
+       "x": 1600.0,
+       "y": 1508.0
+      },
+      {
+       "h": 16.0,
+       "id": "BasTer",
+       "target": true,
+       "texture": "atlas:NATIONS/France",
+       "uv": "",
+       "w": 16.0,
+       "x": 1520.0,
+       "y": 1308.0
+      },
+      {
+       "h": 16.0,
+       "id": "SentJons",
+       "target": true,
+       "texture": "atlas:NATIONS/England",
+       "uv": "",
+       "w": 16.0,
+       "x": 1570.0,
+       "y": 1188.0
+      },
+      {
+       "h": 16.0,
+       "id": "Bridgetown",
+       "target": true,
+       "texture": "atlas:NATIONS/England",
+       "uv": "",
+       "w": 16.0,
+       "x": 1700.0,
+       "y": 1658.0
+      },
+      {
+       "h": 16.0,
+       "id": "SanJuan",
+       "target": true,
+       "texture": "atlas:NATIONS/Spain",
+       "uv": "",
+       "w": 16.0,
+       "x": 1140.0,
+       "y": 908.0
+      },
+      {
+       "h": 16.0,
+       "id": "Charles",
+       "target": true,
+       "texture": "atlas:NATIONS/England",
+       "uv": "",
+       "w": 16.0,
+       "x": 1470.0,
+       "y": 1158.0
+      },
+      {
+       "h": 20.0,
+       "id": "PShip",
+       "target": false,
+       "texture": "atlas:ICONS/ship class icon",
+       "uv": "",
+       "w": 20.0,
+       "x": 1380.0,
+       "y": 1450.0
+      }
+     ],
+     "texture": "interfaces/maps/map_good",
+     "uv": "0,0,1,1",
+     "view": [
+      0.0,
+      0.0,
+      2048.0,
+      2048.0
+     ]
+    },
+    "mapColumns": [
+     {
+      "w": "1"
+     }
+    ],
+    "maps": [],
+    "mapsTitle": "",
+    "placeColumns": [
+     {
+      "w": "1"
+     }
+    ],
+    "places": [
+     {
+      "cells": [
+       {
+        "icon": "nation-france",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyBasTer"
+       }
+      ],
+      "id": "BasTer",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-england",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyBridgetown"
+       }
+      ],
+      "id": "Bridgetown",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-england",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyCharles"
+       }
+      ],
+      "id": "Charles",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-france",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyFortFrance"
+       }
+      ],
+      "id": "FortFrance",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-pirates",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyLeFransua"
+       }
+      ],
+      "id": "LeFransua",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-spain",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonySanJuan"
+       }
+      ],
+      "id": "SanJuan",
+      "selected": true
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-england",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonySentJons"
+       }
+      ],
+      "id": "SentJons",
+      "selected": false
+     }
+    ],
+    "placesOpen": true,
+    "stats": [
+     {
+      "icon": "food",
+      "value": "34"
+     },
+     {
+      "icon": "rum",
+      "value": "12"
+     }
+    ],
     "title": "Карта"
    }
   },
@@ -1203,10 +2721,13 @@
       2048.0,
       2048.0
      ],
+     "focus": "",
+     "home": "PShip",
      "markers": [
       {
        "h": 16.0,
        "id": "FortFrance",
+       "target": true,
        "texture": "atlas:NATIONS/France",
        "uv": "",
        "w": 16.0,
@@ -1216,6 +2737,7 @@
       {
        "h": 16.0,
        "id": "LeFransua",
+       "target": true,
        "texture": "atlas:NATIONS/Pirate",
        "uv": "",
        "w": 16.0,
@@ -1225,6 +2747,7 @@
       {
        "h": 16.0,
        "id": "BasTer",
+       "target": true,
        "texture": "atlas:NATIONS/France",
        "uv": "",
        "w": 16.0,
@@ -1234,6 +2757,7 @@
       {
        "h": 16.0,
        "id": "SentJons",
+       "target": true,
        "texture": "atlas:NATIONS/England",
        "uv": "",
        "w": 16.0,
@@ -1243,6 +2767,7 @@
       {
        "h": 16.0,
        "id": "Bridgetown",
+       "target": true,
        "texture": "atlas:NATIONS/England",
        "uv": "",
        "w": 16.0,
@@ -1252,6 +2777,7 @@
       {
        "h": 16.0,
        "id": "SanJuan",
+       "target": true,
        "texture": "atlas:NATIONS/Spain",
        "uv": "",
        "w": 16.0,
@@ -1261,6 +2787,7 @@
       {
        "h": 16.0,
        "id": "Charles",
+       "target": true,
        "texture": "atlas:NATIONS/England",
        "uv": "",
        "w": 16.0,
@@ -1270,6 +2797,7 @@
       {
        "h": 20.0,
        "id": "PShip",
+       "target": false,
        "texture": "atlas:ICONS/ship class icon",
        "uv": "",
        "w": 20.0,
@@ -1293,6 +2821,108 @@
     ],
     "maps": [],
     "mapsTitle": "",
+    "placeColumns": [
+     {
+      "w": "1"
+     }
+    ],
+    "places": [
+     {
+      "cells": [
+       {
+        "icon": "nation-france",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyBasTer"
+       }
+      ],
+      "id": "BasTer",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-england",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyBridgetown"
+       }
+      ],
+      "id": "Bridgetown",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-england",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyCharles"
+       }
+      ],
+      "id": "Charles",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-france",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyFortFrance"
+       }
+      ],
+      "id": "FortFrance",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-pirates",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyLeFransua"
+       }
+      ],
+      "id": "LeFransua",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-spain",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonySanJuan"
+       }
+      ],
+      "id": "SanJuan",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-england",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonySentJons"
+       }
+      ],
+      "id": "SentJons",
+      "selected": false
+     }
+    ],
+    "placesOpen": false,
+    "stats": [
+     {
+      "icon": "food",
+      "value": "34"
+     },
+     {
+      "icon": "rum",
+      "value": "12"
+     }
+    ],
     "title": "Карта"
    }
   },
@@ -1998,10 +3628,13 @@
       2048.0,
       2048.0
      ],
+     "focus": "",
+     "home": "PShip",
      "markers": [
       {
        "h": 12.0,
        "id": "FortFrance",
+       "target": true,
        "texture": "atlas:MAIN_ICONS/France",
        "uv": "",
        "w": 12.0,
@@ -2011,6 +3644,7 @@
       {
        "h": 12.0,
        "id": "LeFransua",
+       "target": true,
        "texture": "atlas:MAIN_ICONS/Pirate",
        "uv": "",
        "w": 12.0,
@@ -2020,6 +3654,7 @@
       {
        "h": 12.0,
        "id": "Bridgetown",
+       "target": true,
        "texture": "atlas:MAIN_ICONS/England",
        "uv": "",
        "w": 12.0,
@@ -2029,6 +3664,7 @@
       {
        "h": 12.0,
        "id": "SanJuan",
+       "target": true,
        "texture": "atlas:MAIN_ICONS/Spain",
        "uv": "",
        "w": 12.0,
@@ -2038,6 +3674,7 @@
       {
        "h": 12.0,
        "id": "Villemstad",
+       "target": true,
        "texture": "atlas:MAIN_ICONS/Holland",
        "uv": "",
        "w": 12.0,
@@ -2047,6 +3684,7 @@
       {
        "h": 32.0,
        "id": "PShip",
+       "target": false,
        "texture": "atlas:FRENDLY/frendly",
        "uv": "",
        "w": 32.0,
@@ -2070,6 +3708,74 @@
     ],
     "maps": [],
     "mapsTitle": "",
+    "placeColumns": [
+     {
+      "w": "1"
+     }
+    ],
+    "places": [
+     {
+      "cells": [
+       {
+        "icon": "nation-england",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyBridgetown"
+       }
+      ],
+      "id": "Bridgetown",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-france",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyFortFrance"
+       }
+      ],
+      "id": "FortFrance",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-pirates",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyLeFransua"
+       }
+      ],
+      "id": "LeFransua",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-spain",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonySanJuan"
+       }
+      ],
+      "id": "SanJuan",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-holland",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyVillemstad"
+       }
+      ],
+      "id": "Villemstad",
+      "selected": false
+     }
+    ],
+    "placesOpen": false,
     "title": "  Карта "
    }
   },
@@ -2800,10 +4506,13 @@
       2048.0,
       2048.0
      ],
+     "focus": "",
+     "home": "PShip",
      "markers": [
       {
        "h": 12.0,
        "id": "FortFrance",
+       "target": true,
        "texture": "atlas:MAIN_ICONS/France",
        "uv": "",
        "w": 12.0,
@@ -2813,6 +4522,7 @@
       {
        "h": 12.0,
        "id": "LeFransua",
+       "target": true,
        "texture": "atlas:MAIN_ICONS/Pirate",
        "uv": "",
        "w": 12.0,
@@ -2822,6 +4532,7 @@
       {
        "h": 12.0,
        "id": "Bridgetown",
+       "target": true,
        "texture": "atlas:MAIN_ICONS/England",
        "uv": "",
        "w": 12.0,
@@ -2831,6 +4542,7 @@
       {
        "h": 12.0,
        "id": "SanJuan",
+       "target": true,
        "texture": "atlas:MAIN_ICONS/Spain",
        "uv": "",
        "w": 12.0,
@@ -2840,6 +4552,7 @@
       {
        "h": 12.0,
        "id": "Villemstad",
+       "target": true,
        "texture": "atlas:MAIN_ICONS/Holland",
        "uv": "",
        "w": 12.0,
@@ -2849,6 +4562,7 @@
       {
        "h": 32.0,
        "id": "PShip",
+       "target": false,
        "texture": "atlas:FRENDLY/frendly",
        "uv": "",
        "w": 32.0,
@@ -2872,11 +4586,80 @@
     ],
     "maps": [],
     "mapsTitle": "",
+    "placeColumns": [
+     {
+      "w": "1"
+     }
+    ],
+    "places": [
+     {
+      "cells": [
+       {
+        "icon": "nation-england",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyBridgetown"
+       }
+      ],
+      "id": "Bridgetown",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-france",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyFortFrance"
+       }
+      ],
+      "id": "FortFrance",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-pirates",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyLeFransua"
+       }
+      ],
+      "id": "LeFransua",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-spain",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonySanJuan"
+       }
+      ],
+      "id": "SanJuan",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-holland",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyVillemstad"
+       }
+      ],
+      "id": "Villemstad",
+      "selected": false
+     }
+    ],
+    "placesOpen": false,
     "title": "  Карта "
    }
   },
   {
    "calls": [
+    "rebuild",
     "send MAP release ",
     "hold",
     "await"
@@ -3452,10 +5235,13 @@
       2048.0,
       2048.0
      ],
+     "focus": "",
+     "home": "PShip",
      "markers": [
       {
        "h": 16.0,
        "id": "FortFrance",
+       "target": true,
        "texture": "atlas:NATIONS/France",
        "uv": "",
        "w": 16.0,
@@ -3465,6 +5251,7 @@
       {
        "h": 16.0,
        "id": "LeFransua",
+       "target": true,
        "texture": "atlas:NATIONS/Pirate",
        "uv": "",
        "w": 16.0,
@@ -3474,6 +5261,7 @@
       {
        "h": 16.0,
        "id": "BasTer",
+       "target": true,
        "texture": "atlas:NATIONS/France",
        "uv": "",
        "w": 16.0,
@@ -3483,6 +5271,7 @@
       {
        "h": 16.0,
        "id": "SentJons",
+       "target": true,
        "texture": "atlas:NATIONS/England",
        "uv": "",
        "w": 16.0,
@@ -3492,6 +5281,7 @@
       {
        "h": 16.0,
        "id": "Bridgetown",
+       "target": true,
        "texture": "atlas:NATIONS/England",
        "uv": "",
        "w": 16.0,
@@ -3501,6 +5291,7 @@
       {
        "h": 16.0,
        "id": "SanJuan",
+       "target": true,
        "texture": "atlas:NATIONS/Spain",
        "uv": "",
        "w": 16.0,
@@ -3510,6 +5301,7 @@
       {
        "h": 16.0,
        "id": "Charles",
+       "target": true,
        "texture": "atlas:NATIONS/England",
        "uv": "",
        "w": 16.0,
@@ -3519,6 +5311,7 @@
       {
        "h": 20.0,
        "id": "PShip",
+       "target": false,
        "texture": "atlas:ICONS/ship class icon",
        "uv": "",
        "w": 20.0,
@@ -3542,6 +5335,108 @@
     ],
     "maps": [],
     "mapsTitle": "",
+    "placeColumns": [
+     {
+      "w": "1"
+     }
+    ],
+    "places": [
+     {
+      "cells": [
+       {
+        "icon": "nation-france",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyBasTer"
+       }
+      ],
+      "id": "BasTer",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-england",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyBridgetown"
+       }
+      ],
+      "id": "Bridgetown",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-england",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyCharles"
+       }
+      ],
+      "id": "Charles",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-france",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyFortFrance"
+       }
+      ],
+      "id": "FortFrance",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-pirates",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonyLeFransua"
+       }
+      ],
+      "id": "LeFransua",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-spain",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonySanJuan"
+       }
+      ],
+      "id": "SanJuan",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "icon": "nation-england",
+        "iconSize": 28,
+        "iconTone": "color",
+        "text": "ColonySentJons"
+       }
+      ],
+      "id": "SentJons",
+      "selected": false
+     }
+    ],
+    "placesOpen": false,
+    "stats": [
+     {
+      "icon": "food",
+      "value": "34"
+     },
+     {
+      "icon": "rum",
+      "value": "12"
+     }
+    ],
     "title": "Карта"
    }
   }

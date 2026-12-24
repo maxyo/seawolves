@@ -145,8 +145,9 @@ static void Maps(const std::string &models)
     Expect(surface.errors.empty() && surface.props["extras"]["rows"].empty(), "every node of the atlas is known");
     const Json &map = surface.props["map"];
     Expect(map["texture"] == "interfaces/maps/martinica" && map["base"] == Json::array({2048, 2048}) &&
-               map["view"] == Json::array({0, 0, 2048, 2048}) && map["markers"].empty(),
-           "the atlas map: the game's texture, its base size and view");
+               map["view"] == Json::array({0, 0, 2048, 2048}) && map["markers"].empty() &&
+               surface.props["places"].empty(),
+           "the atlas map: the game's texture, its base size and view; no colony on it, no list of them");
     Expect(surface.props["maps"].size() == 5 && surface.props["maps"][1]["selected"] == true &&
                surface.props["maps"][1]["cells"][0]["text"] == "Карта Мартиники" && surface.props["info"].is_null(),
            "the atlas lists the hero's maps, the shown one selected");
@@ -172,7 +173,22 @@ static void Maps(const std::string &models)
     Expect(router.Using() == "mapbest" && markers.size() == 8 && markers[0]["texture"] == "atlas:NATIONS/France" &&
                markers[0]["x"] == 1530 && markers[0]["w"] == 16 && markers[7]["id"] == "PShip",
            "the excellent map carries the game's markers in base units");
+    Expect(markers[0]["target"] == true && markers[7]["target"] == false && surface.props["map"]["home"] == "PShip",
+           "a colony answers a tap, the hero's ship is where the map opens");
+    const Json &places = surface.props["places"];
+    Expect(places.size() == 7 && places[0]["id"] == "BasTer" && places[0]["cells"][0]["icon"] == "nation-france" &&
+               places[1]["id"] == "Bridgetown" && places[6]["id"] == "SentJons",
+           "the colonies on the map by name: " + places.dump());
     Expect(!router.WantsBack(), "no colony open: back is the game's");
+    router.OnEvent({"places-key", "click", ""});
+    Expect(surface.props["placesOpen"] == true && router.WantsBack(), "the list opens and takes the back key");
+    router.OnEvent({"places", "row", "SanJuan"});
+    ExpectEqual(surface.Last(), "widget:mapbest\tMAP\t-1\tpoint@7:1140,908", "a name in the list points at its colony");
+    Expect(surface.props["map"]["focus"] == "SanJuan", "and marks it on the map");
+    router.OnEvent({"map", "marker", "Charles"});
+    ExpectEqual(surface.Last(), "widget:mapbest\tMAP\t-1\tpoint@7:1470,1158", "so does a tap at its marker");
+    router.Back();
+    Expect(surface.props["placesOpen"] == false && !router.WantsBack(), "back closes the list");
 
     router.SetInterface(Load(models, "map-best-colony.json"));
     const Json &info = surface.props["info"];

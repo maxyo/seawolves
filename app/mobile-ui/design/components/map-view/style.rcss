@@ -1,13 +1,20 @@
-/* C-MapView: a game picture in a clipping viewport. The panzoom behaviour sizes the plane in
-   px (width, height: a zoom) and moves it by a transform (a pan lays nothing out); markers sit
-   on it in % of the picture and keep their dp size at every zoom. The zoom plate sits at the right bottom. */
-c-map-view { display: block; position: relative; flex: 1 1 0; min-width: 0; min-height: 0; }
-c-map-view .mv-port { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden; clip: always;
-    border: 1dp @{color.brassLine/.55}; decorator: linear-gradient(160deg, @{color.slotPaperTop}, @{color.slotPaperLow}); }
-c-map-view .mv-plane { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+/* C-MapView: a game picture in a clipping viewport, a sheet of paper on a dark table, and a rail of keys at its left
+   (the children first: the screen's own keys), so that nothing stands on the picture. The panzoom behaviour sizes the
+   plane in px (width, height: a zoom) and moves it by a transform (a pan lays nothing out); markers sit on it in % of
+   the picture and keep their dp size at every zoom. */
+c-map-view { display: flex; flex-direction: row; position: relative; flex: 1 1 0; min-width: 0; min-height: 0; shadow: @{color.brassLine/.34} 0 0 0 1dp, @{color.black/.6} 0 3dp 8dp 1dp; }
+c-map-view .mv-port { position: relative; flex: 1 1 0; min-width: 0; height: 100%; overflow: hidden; clip: always; background-color: @{color.woodHead};
+    decorator: radial-gradient(ellipse farthest-corner at center, @{color.woodTop/.75}, @{color.woodTop/0} 78%); }
+c-map-view .mv-plane { position: absolute; left: 0; top: 0; width: 0; height: 0; shadow: @{color.black/.7} 0 3dp 14dp 2dp; }
 c-map-view .mv-marker { position: absolute; pointer-events: none; }
-c-map-view .mv-zoom { position: absolute; right: @{space.md}dp; bottom: @{space.md}dp; width: @{size.touch}dp;
-    display: flex; flex-direction: column; align-items: center; padding-bottom: 3dp;
-    decorator: ninepatch(lacquer, lacquer-in); }
-c-map-view .mv-zbtn { width: @{size.touch}dp; height: @{size.touch}dp; display: flex; align-items: center; justify-content: center; }
-c-map-view .mv-rule { width: 60%; height: 1dp; background-color: @{color.brassLine/.55}; }
+/* where the hero is: a light under his ship; the place chosen: a ring round it */
+c-map-view .mv-ring { position: absolute; }
+c-map-view .mv-marker.home > .mv-ring { decorator: radial-gradient(circle closest-side at center, @{color.paperLight}, @{color.paperLight/.75} 55%, @{color.paperLight/0} 100%); }
+c-map-view .mv-marker.focus > .mv-ring { box-sizing: border-box; border: 3dp @{color.wax}; border-radius: 40dp; shadow: @{color.paperLight/.9} 0 0 0 2dp, @{color.black/.5} 0 2dp 5dp 1dp; }
+c-map-view .mv-rail { flex: 0 0 auto; width: @{size.touch}dp; height: 100%; display: flex; flex-direction: column; box-sizing: border-box; border-right: 1dp @{color.brassLine/.34};
+    decorator: image(textures/wood-grain.png repeat), linear-gradient(@{color.woodTop} 0dp, @{color.wood} 64dp); }
+c-map-view .mv-tools { flex: 1 1 0; min-height: 0; }
+c-map-view .mv-key { flex: 0 0 auto; width: @{size.touch}dp; height: @{size.touch}dp; display: flex; align-items: center; justify-content: center; }
+c-map-view .mv-key.pressed { decorator: radial-gradient(circle closest-side at center, @{color.brass/.3}, @{color.brass/0} 96%); }
+c-map-view .mv-key.pressed ui-icon { color: @{color.textSelected}; }
+c-map-view .mv-key.dim { opacity: @{material.disabledOpacity}; }

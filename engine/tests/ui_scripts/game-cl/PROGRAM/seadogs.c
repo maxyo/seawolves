@@ -116,6 +116,18 @@ string GetFullName(ref chr)
 	return chr.name;
 }
 
+// The colonies the map's adapter names its markers by; the recorded map of this game marks none.
+object Colonies[2];
+
+int FindColony(string id)
+{
+	for (int i = 0; i < 2; i++)
+	{
+		if (Colonies[i].id == id) return i;
+	}
+	return -1;
+}
+
 string XI_ConvertString(string key)
 {
 	return key;

@@ -79,7 +79,9 @@ static void AddRowComponents(Json &components)
         "template": "<div data-toast=\"toast\" style=\"height: 30dp;\">{{text}}</div>"})"));
     components["components"].push_back(Json::parse(R"({
         "tag": "c-pz", "behaviors": ["panzoom"],
-        "props": {"base": {"type": "json", "default": [1000, 500], "shape": ["number"]}, "view": {"type": "json", "default": [], "shape": ["number"]}},
+        "props": {"base": {"type": "json", "default": [1000, 500], "shape": ["number"]}, "view": {"type": "json", "default": [], "shape": ["number"]},
+                  "markers": {"type": "json", "default": [], "shape": [{"id": "text", "x": "number", "y": "number", "target": "bool"}]},
+                  "home": {"type": "text", "default": ""}, "focus": {"type": "text", "default": ""}, "cover": {"type": "int", "default": 0}},
         "template": "<div data-panzoom=\"1\" style=\"position: absolute; left: 0; top: 0; right: 0; bottom: 0;\"><div data-plane=\"1\" style=\"position: absolute;\"></div><div data-zoom=\"in\" style=\"position: absolute; right: 0; top: 0; width: 40dp; height: 40dp;\"></div></div>"})"));
     // The pause menu's screen component, reduced to its «Продолжить» (id "resume") as a row.
     components["components"].push_back(Json::parse(R"({
@@ -725,6 +727,38 @@ struct PressRun
                    "it came to rest at the right edge of the picture (" +
                        (clicks.empty() ? std::string("-") : clicks[0]) + ")");
         }
+    }
+
+    void MapMarkers()
+    {
+        // A square picture in the 400 x 200 viewport: whole at 0.2 px per unit, over all of it at 0.4.
+        const auto props = [&](const char *focus, int cover) {
+            Expect(storm::ui::tools::SetProps(
+                       *host, "pz",
+                       std::string(R"({"base": [1000, 1000], "home": "ship", "focus": ")") + focus + R"(", "cover": )" +
+                           std::to_string(cover) +
+                           R"(, "markers": [{"id": "ship", "x": 500, "y": 500, "target": false},
+                                            {"id": "near", "x": 560, "y": 500, "target": true},
+                                            {"id": "far", "x": 900, "y": 900, "target": true}]})"),
+                   "the map's markers are set");
+            Frames(0.1);
+        };
+        const auto taps = [&](float x, float y, const std::string &answer, const char *what) {
+            Tap(x, y);
+            Expect(clicks.size() == 1 && clicks[0] == answer,
+                   std::string(what) + " (" + (clicks.empty() ? std::string("-") : clicks[0]) + ")");
+        };
+        props("", 0);
+        taps(590, 300, "pz point 475.0,500.0", "the picture opens over the whole view, the home marker in its middle");
+        taps(605, 300, "pz marker near", "a tap within a finger's reach of a marker is the marker's");
+        taps(600, 326, "pz point 500.0,565.0", "a marker without target takes no tap, one out of reach neither");
+        // A sheet over the right half: the marker chosen under it comes to the middle of the free half.
+        props("near", 200);
+        taps(500, 300, "pz marker near", "a sheet opens: the chosen marker stands in the free part");
+        props("far", 200);
+        taps(560, 360, "pz marker far", "the chosen marker at the picture's corner comes as far as the picture goes");
+        props("far", 0);
+        taps(760, 360, "pz marker far", "without the sheet the picture covers the view again");
     }
 
     void Video()
@@ -1702,6 +1736,7 @@ int main(int argc, char **argv)
     run.IconHeaders();
     run.TooltipAnchor();
     run.PanCoast();
+    run.MapMarkers();
     run.Video();
     run.Toasts();
     run.Logged();

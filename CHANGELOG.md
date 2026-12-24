@@ -174,6 +174,10 @@
   корпус, команда и паруса.
 - Подзорная труба: сведения о цели стоят в углу, прямо на виде, и больше не закрывают его тёмной карточкой.
 - Карта мира: корабль и меню в одном ряду, как в море; смена камеры внизу, рядом с ускорением времени.
+- Карты: картинка занимает весь экран и открывается на вашем корабле; выбранная колония обведена, а что о ней известно
+  — на листе поверх правого края, карта при этом не сдвигается.
+- Карты: список колоний по названиям: нажмите на нужную — карта её покажет.
+- На отличной карте снова видно, на сколько дней хватит продовольствия и рома.
 
 **English**
 
@@ -350,6 +354,10 @@
   crew and sails.
 - Spyglass: what is known of the target stands in the corner, on the view itself, and no longer covers it with a dark card.
 - World map: ship and menu in one row, as at sea; the camera at the bottom, beside the time steps.
+- Maps: the picture fills the screen and opens on your ship; the chosen colony is ringed and what is known of it lies in a
+  sheet over the right side, the map stays where it was.
+- Maps: the colonies on the map by name: tap one in the list and the map shows it.
+- The detailed map again says for how many days food and rum will last.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

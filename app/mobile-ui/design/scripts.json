@@ -78,6 +78,7 @@
     {"file": "interface/touch/contracts/records.c"},
     {"file": "interface/touch/contracts/screens.c"},
     {"file": "interface/touch/contracts/goods_sections.c"},
+    {"file": "interface/touch/contracts/map_supplies.c"},
     {"file": "interface/touch/contracts/settings.c"},
     {"file": "interface/touch/contracts/hud.c"},
     {"file": "interface/touch/contracts/map_facts.c"},
@@ -390,15 +391,22 @@
       "provides": ["adapter:goods_sections"]
     },
     {
+      "file": "interface/touch/lineages/legacy/map_supplies.c",
+      "set": "legacy",
+      "requires": ["fn:GetMainCharacter/0", "fn:CalculateShipFood/1", "fn:CalculateShipRum/1"],
+      "provides": ["adapter:map_supplies"]
+    },
+    {
       "file": "interface/touch/lineages/legacy/map.c",
+      "requires": ["fn:FindColony/1", "fn:XI_ConvertString/1", "var:Colonies", "var:GameInterface"],
       "provides": ["adapter:map"],
-      "optional": ["adapter:goods_sections"],
+      "optional": ["adapter:goods_sections", "adapter:map_supplies"],
       "binds": [
         {"capability": "map_atlas", "interface": "mapview", "nodes": ["@map"], "data": {"exit": "EXIT_BTN", "backdrop": ""}},
         {
           "capability": "map_best", "interface": "mapbest", "nodes": ["@map"],
           "data": {
-            "exit": "EXIT_BTN", "backdrop": "MAIN_BACK",
+            "exit": "EXIT_BTN", "backdrop": "MAIN_BACK", "supplies": "1",
             "pictures": {
               "node": "GOODS_PICTURES",
               "sections": {

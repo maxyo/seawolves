@@ -1,6 +1,6 @@
 {
   "tag": "s-map",
-  "doc": "The game's maps (interfaces `mapview`, `mapbest`, `papermap`): the map in c-map-view, the atlas's maps on the left, the tapped colony in a c-colony-sheet on the right. Filled by the script interface/touch/screens/map.c through the shapes of its json props.",
+  "doc": "The game's maps (interfaces `mapview`, `mapbest`, `papermap`): the map in c-map-view, the atlas's maps on the left; over the map's right side the list of the colonies on it (`places`, opened by its key) or the colony shown in a c-colony-sheet. Filled by the script interface/touch/screens/map.c through the shapes of its json props.",
   "props": {
     "title": {
       "type": "text",
@@ -14,17 +14,9 @@
         "$texture": {
           "base": "numbers",
           "view": "numbers",
-          "markers": [
-            {
-              "$texture": {
-                "id": "text",
-                "x": "number",
-                "y": "number",
-                "w": "number",
-                "h": "number"
-              }
-            }
-          ]
+          "home": "text",
+          "focus": "text",
+          "markers": {"$of": "c-map-view.markers"}
         }
       }
     },
@@ -34,7 +26,15 @@
       "default": ""
     },
     "mapColumns": {"type": "json", "default": [], "shape": {"$of": "c-table.columns"}},
+    "stats": {"type": "json", "default": [], "shape": {"$of": "c-header.stats"}},
+    "places": {"type": "json", "default": [], "shape": {"$of": "c-table.rows"}},
+    "placeColumns": {"type": "json", "default": [], "shape": {"$of": "c-table.columns"}},
+    "placesOpen": {"type": "bool", "default": false, "class": false},
     "info": {"type": "json", "default": null, "shape": {"$null": {"title": "text", "nation": "text", "sub": "text", "factsTitle": "text", "facts": {"$of": "c-kv.items"}, "notes": [{"text": "text"}], "sections": [{"title": "text", "page": "text", "goods": [{"$texture": {"label": "text", "value": "text"}}], "lines": [{"text": "text"}]}], "page": "text", "tabs": {"$of": "c-colony-sheet.tabs"}}}},
     "extras": {"type": "json", "default": {}, "shape": {"$of": "s-extras.extras"}}
+  },
+  "constants": {
+    "side": 288,
+    "cover": 296
   }
 }

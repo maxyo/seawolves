@@ -6,7 +6,8 @@
 // pictures of `node`: sections.s<k>.{drawn (the game's name of the list, as goods_sections gives it), caption, page,
 // prices (the node of the profits beside its goods)}; without that script fix, the lists by the pictures' places:
 // colonyFrom (x of the colony's goods), bands.b<k>.{caption, from, to} (their y bands), returnFrom (x of the trade
-// assistant's second column), prices.{p0, p1} (the nodes of the two columns' profits). Implements contracts/map.c.
+// assistant's second column), prices.{p0, p1} (the nodes of the two columns' profits); supplies (present: the game
+// writes the days of food and rum over this map). Implements contracts/map.c.
 
 object TouchLegMap; // .point: the point waiting for the game to let its colony go
 
@@ -329,6 +330,7 @@ void TouchAdpMap_State(aref ui, aref out)
 	if (!CheckAttribute(model, "MAP.context.base")) UiError("map: MAP has no base size");
 	map.base = model.MAP.context.base;
 	map.view = model.MAP.context.view;
+	out.ship = "";
 	aref markers;
 	makearef(markers, out.markers);
 	int k;
@@ -342,6 +344,13 @@ void TouchAdpMap_State(aref ui, aref out)
 			                h = row.context.height};
 			CopyAttributes(marker, &place);
 			TouchLib_Copy(marker, "image", row, "images.i0");
+			if (row.id == "PShip") out.ship = row.id;
+			int colony = FindColony(row.id);
+			if (colony >= 0)
+			{
+				marker.label = XI_ConvertString("Colony" + Colonies[colony].id);
+				marker.flag = TouchLegLib_Flag(row.images.i0.image);
+			}
 		}
 	}
 	out.mapsTitle = TouchLegLib_Label(model, "STR_1");
@@ -358,6 +367,12 @@ void TouchAdpMap_State(aref ui, aref out)
 		                selected = listed.value == "1", can = sti(listed.enabled)};
 		aref at = TouchLib_Add(maps, "m");
 		CopyAttributes(at, &entry);
+	}
+	if (CheckAttribute(data, "supplies") && sti(data.optional.map_supplies))
+	{
+		aref supplies;
+		makearef(supplies, out.supplies);
+		TouchAdpMapSupplies_Read(supplies);
 	}
 	TouchLegMap_Colony(model, data, out);
 	TouchLegMap_Follow();

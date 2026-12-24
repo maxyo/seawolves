@@ -120,14 +120,41 @@ more";
 // What the crew adapter reads of the game: the characters whose ships the hire's scroll shows, the colony whose
 // tavern it is, and the crews the window keeps from before the amount set (NullCharacter.TavernBak).
 object Characters[32];
-object Colonies[2];
+object Colonies[30];
 object NullCharacter;
 object TestLocation;
 ref loadedLocation;
 
+// The colonies the recorded maps mark (ui/tests/models/real-mapbest.json); named by their keys (XI_ConvertString).
+void TestColonies()
+{
+	string ids = "Bridgetown SanJuan PortRoyal FortOrange Santiago PuertoPrincipe Havana Villemstad Marigo PortSpein";
+	ids = ids + " Charles SentJons BasTer FortFrance LeFransua LaVega SantoDomingo Pirates PortPax Panama PortoBello";
+	ids = ids + " Cartahena Maracaibo Caracas Cumana SantaCatalina Beliz IslaMona";
+	int from = 0, colony = 2;
+	for (int at = 0; at <= strlen(ids); at++)
+	{
+		if (at < strlen(ids) && strcut(ids, at, at) != " ") continue;
+		Colonies[colony].id = strcut(ids, from, at - 1);
+		colony++;
+		from = at + 1;
+	}
+}
+
+// The days of supplies the excellent map writes (scripts/food.c).
+int CalculateShipFood(ref chr)
+{
+	return 34;
+}
+
+int CalculateShipRum(ref chr)
+{
+	return 12;
+}
+
 int FindColony(string id)
 {
-	for (int i = 0; i < 2; i++)
+	for (int i = 0; i < 30; i++)
 	{
 		if (Colonies[i].id == id) return i;
 	}
@@ -581,6 +608,7 @@ void Main()
 	// the crew hire of the recorded models (ui/tests/models/hirecrew*.json): the hero's ship of 40 men, a tavern of 25
 	Colonies[0].id = "Elsewhere";
 	Colonies[1].id = "Tortuga";
+	TestColonies();
 	makeref(loadedLocation, TestLocation);
 	loadedLocation.fastreload = "Tortuga";
 	TestCrew(&Characters[1], 40, 71, 34, 18, 62);

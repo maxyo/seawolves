@@ -7,7 +7,10 @@
 // State(ui, out), once a build:
 //   title ("" none); empty ("" a map is shown; else the game's words why its window has none: an atlas without maps,
 //     and nothing else below is given); map.{image, base, view ("x,y" and "x0,y0,x1,y1" in the map's own units)}
-//   markers.m<k>.{image, id, x, y, w, h} (centre and size in the map's units)
+//   markers.m<k>.{image, id, x, y, w, h} (centre and size in the map's units); of a colony also label (the game's
+//     name of it) and flag (our flag icon, "" none)
+//   ship ("" none: the id of the marker that is the hero's ship)
+//   supplies (absent: the game writes none over this map).{food, rum} (days of each)
 //   maps.m<k>.{key (the game's map), label, selected, can} (absent: one map); mapsTitle
 //   colony (absent: none pointed at).{title, nation (our flag icon), sub, factsTitle, facts.f<k>.{k, v},
 //     notes.n<k>.{text}, sections.s<k>.{title, page ("trade", "assistant"), goods.g<k>.{image, label, value (absent:
