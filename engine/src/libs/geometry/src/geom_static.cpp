@@ -640,6 +640,7 @@ void GEOM::LoadSurfaces(const char *fname, const RDF_MATERIAL *materials)
         surface.normal = texture(entry.normal_texture, true);
         surface.rma = texture(entry.rma_texture, true);
         surface.emission = texture(entry.emission_texture, false);
+        srv.DeclareEmissionMap(surface.emission);
         if (!entry.albedo_texture.empty())
             surface.albedo = texture(entry.albedo_texture, false);
         surface.albedo_uv = entry.albedo_uv.value_or(surface.albedo_uv);
@@ -681,7 +682,16 @@ void GEOM::LoadSurfaces(const char *fname, const RDF_MATERIAL *materials)
             surface.river = surface.blended = surface.two_sided = true;
             surface.terrain_source = false; // what stands in it does not blend into it
         }
-        if (entry.fonar)
+        // A lamp with an emission map glows by what of it shines (none of it: not at all), one without as a point.
+        std::optional<storm::fx::HaloEmitter> emitter;
+        if (entry.fonar && !entry.emission_texture.empty() && !labels_only_)
+        {
+            emitter = srv.MeasureHaloEmitter(surface.emission, HaloTriangles(o), surface.emission_strength);
+            if (!emitter)
+                spdlog::error("materials: {} {}: its emission map cannot be read: drawn without its glow", fname,
+                              object[o].name);
+        }
+        if (entry.fonar && (entry.emission_texture.empty() || emitter))
         {
             const scene::Fonar &f = *entry.fonar;
             const auto &c = object[o].center;
@@ -691,7 +701,8 @@ void GEOM::LoadSurfaces(const char *fname, const RDF_MATERIAL *materials)
                 .color = {f.halo_color[0] * f.halo_intensity, f.halo_color[1] * f.halo_intensity,
                           f.halo_color[2] * f.halo_intensity},
                 .max_distance = f.max_distance,
-                .group = light_group_});
+                .group = light_group_,
+                .emitter = emitter});
         }
         if (entry.layer_material)
             LoadLayers(entry, surface, texture, fname);
@@ -711,6 +722,35 @@ void GEOM::LoadSurfaces(const char *fname, const RDF_MATERIAL *materials)
     if (!placeholders.empty() && repaired.insert(path).second)
         spdlog::warn("materials: known game data defect: {} was left with a placeholder for its colour: drawn as {}",
                      fname, placeholders);
+}
+
+std::vector<storm::fx::HaloTriangle> GEOM::HaloTriangles(int32_t o) const
+{
+    const OBJECT &lamp = object[o];
+    const VERTEX_BUFFER &buffer = vbuff[lamp.vertex_buff];
+    const auto *triangles = static_cast<const RDF_TRIANGLE *>(srv.ReadIndexBuffer(idx_buff));
+    const auto *vertices = static_cast<const uint8_t *>(srv.ReadVertexBuffer(buffer.dev_buff));
+    std::vector<storm::fx::HaloTriangle> out;
+    if (!triangles || !vertices)
+    {
+        spdlog::error("geometry: the triangles of {} {} cannot be read", material_file_, lamp.name);
+        srv.UnlockIndexBuffer(idx_buff);
+        srv.UnlockVertexBuffer(buffer.dev_buff);
+        return out;
+    }
+    const size_t uv_at = buffer.type & 4 ? offsetof(GEOS::AVERTEX0, tu0) : offsetof(RDF_VERTEX0, tu0);
+    out.resize(size_t(lamp.ntriangles));
+    for (int32_t t = 0; t < lamp.ntriangles; ++t)
+        for (size_t c = 0; c < 3; ++c)
+        {
+            const uint8_t *vertex = vertices + size_t(buffer.stride) * (size_t(lamp.start_vertex) +
+                                                                       triangles[lamp.striangle + t].vindex[c]);
+            std::memcpy(&out[size_t(t)].corners[c], vertex, sizeof(glm::vec3));
+            std::memcpy(&out[size_t(t)].uv[c], vertex + uv_at, sizeof(glm::vec2));
+        }
+    srv.UnlockIndexBuffer(idx_buff);
+    srv.UnlockVertexBuffer(buffer.dev_buff);
+    return out;
 }
 
 // A preset puts its maps in place of an object's (ApplyTexturePreset); a level of detail takes its base object's unless

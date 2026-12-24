@@ -129,6 +129,9 @@ struct TexStore
     bool opaque = false;
     // Effects: a character atlas's skin colour, read at its skinned draws (effects/lighting.cpp).
     effects::SkinReference skin;
+    // Effects: the colours of an emission map at a small size, kept for the lamps whose glow is measured on it after
+    // its CPU copy is gone (render::DeclareEmissionMap); null for others.
+    std::shared_ptr<const fx::TexturePixels> emission;
     // Effects: the normal map derived from this height texture (src/effects/normal_maps.hpp), null for others.
     std::shared_ptr<effects::NormalMapEntry> normal_map;
     // Effects: the game file's normalized path (fx::NormalizeTexturePath), for the parallax census; empty for textures

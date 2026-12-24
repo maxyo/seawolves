@@ -1177,6 +1177,23 @@ void DeclareMaterialMap(storm::shim::BaseTexture *texture)
     store->material_map = true;
 }
 
+void DeclareEmissionMap(storm::shim::BaseTexture *texture)
+{
+    // Fine enough for the flames of an atlas of torches: a level of 256 finds their light within a sixteenth.
+    constexpr uint32_t kLevel = 256;
+    if (shim::TexStore *store = shim::store_of(texture); store && !store->emission)
+        store->emission = effects::texture_level(*store, kLevel);
+}
+
+std::optional<fx::HaloEmitter> MeasureHaloEmitter(storm::shim::BaseTexture *texture,
+                                                  std::span<const fx::HaloTriangle> triangles, float strength)
+{
+    const shim::TexStore *store = shim::store_of(texture);
+    if (!store || !store->emission)
+        return std::nullopt;
+    return fx::MeasureHaloEmitter(triangles, *store->emission, strength);
+}
+
 void SetEffectsSeaFrame(const EffectsSeaFrame &frame)
 {
     effects::Host::instance().set_sea_frame(frame);

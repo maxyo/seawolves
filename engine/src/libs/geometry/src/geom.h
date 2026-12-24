@@ -84,6 +84,7 @@ class GEOM : public GEOS
     bool Marked(MarkedObjects which, int32_t object) const;
     bool AppendObjects(std::vector<glm::vec3> &positions, std::vector<uint32_t> &indices, SurfaceData *surface,
                        std::optional<MarkedObjects> only) const;
+    std::vector<storm::fx::HaloTriangle> HaloTriangles(int32_t object) const; // of a lamp, for its glow
     std::vector<ID> surface_textures_;
     // Per object how it bends in the wind (empty: no object does): a game's marks, or for a game without them a
     // plant told by its material's textures (`plants`, VegetationTexture), bent by height over `heights` (each

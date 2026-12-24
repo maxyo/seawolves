@@ -333,12 +333,23 @@ metres starts a trail anew; after frames without the sea, trails of hulls that a
 ### Lamp halos (`halos.hpp`)
 
 A game's lamp objects with a glow in their material file (Caribbean Legend's `fonar`: size in world units, intensity,
-colour, distance it is seen to, offset from the object's centre) get the soft corona Caribbean Legend draws for a lamp
-without an emission mask: a core e^(-3 r^2) and a faint lobe 0.16 e^(-r^2 / 2), r in coronas' radii. The quad is
-drawn right after the lamp's object, into its view, with the depth test: the scene before the lamp's point hides the
-corona per pixel. Caribbean Legend instead dims the whole corona by the share of the lamp's area it sees (a depth read we
-do not have on every preset), and shapes it by the blurred emission mask where the object has one; the game's lens
-flares (`flare_*`) are not drawn. On «Средняя» and «Высокая» (`fx_lamp_halos`).
+colour, distance it is seen to, offset from the object's centre) get the soft corona of that game, of one of two shapes
+(`halo_shape.hpp`), each a core and a wide lobe:
+
+- a lamp without an emission map, and a light with a glow of its own: a point's, e^(-3 r^2) + 0.16 e^(-r^2 / 2), r in
+  the glow's sizes;
+- a lamp with one: what of its surface shines, blurred by a Gaussian of 0.35 sizes (0.85 of it) and one of a size
+  (0.22). A blur keeps the light it spreads, so such a glow grows with the shining surface: a torch's small flame
+  glows little at an intensity that would light a whole crypt as a point's. The surface is measured once, when the
+  model is loaded (`MeasureHaloEmitter`: its triangles on a small level of the map, decoded as the materials draw it),
+  and stands for its blurred picture as a Gaussian of its light and spread, seen from an average direction (a quarter
+  of the area); that game blurs the picture itself every frame, which costs passes, and leaves the glow out over the
+  lamp's own shining texels. Its brightness follows the emission's of the hour.
+
+The quad is drawn right after the lamp's object, into its view, with the depth test: the scene before the lamp's point
+hides the corona per pixel. Caribbean Legend instead dims the whole corona by the share of the lamp it sees (a depth read
+we do not have on every preset); the game's lens flares (`flare_*`) are not drawn. On «Средняя» and «Высокая»
+(`fx_lamp_halos`).
 
 ### Sun shafts (`post_chain.hpp` `Frame::Shafts`)
 

@@ -3,6 +3,8 @@
 #include "gpu_util.hpp"
 #include "storm/render/log.hpp"
 
+#include <cmath>
+
 namespace storm::fx
 {
 using namespace detail;
@@ -12,7 +14,7 @@ namespace
 struct HaloVertex
 {
     float x, y, z; // clip space
-    float u, v, w; // offset in coronas' radii from the centre, clip w
+    float u, v, w; // offset in the wide lobe's deviations from the centre, clip w
 };
 
 const bgfx::VertexLayout &Layout()
@@ -43,16 +45,19 @@ bool Halos::Prepare(int &budget)
         return false;
     program_ = LoadProgram("vs_fx_halo", "fs_fx_halo");
     u_halo_ = bgfx::createUniform("u_halo", bgfx::UniformType::Vec4);
+    u_halo_shape_ = bgfx::createUniform("u_haloShape", bgfx::UniformType::Vec4);
     u_scene_out_ = bgfx::createUniform("u_fxSceneOut", bgfx::UniformType::Vec4);
     --budget;
     return bgfx::isValid(program_);
 }
 
-bool Halos::Draw(bgfx::ViewId view, const std::array<float, 3> &centre, float size, const std::array<float, 3> &color,
-                 const std::array<float, 16> &projection, const std::array<float, 4> &scene_out)
+bool Halos::Draw(bgfx::ViewId view, const std::array<float, 3> &centre, const HaloShape &shape,
+                 const std::array<float, 3> &color, const std::array<float, 16> &projection,
+                 const std::array<float, 4> &scene_out)
 {
+    const float deviation = std::sqrt(0.5f / shape.wide_rate), r = deviation * kExtent;
     // View space looks along +z (D3D's left-handed view); a corona reaching the near plane is left out.
-    if (!bgfx::isValid(program_) || centre[2] - size * kExtent < 0.1f)
+    if (!bgfx::isValid(program_) || centre[2] - r < 0.1f)
         return false;
     if (bgfx::getAvailTransientVertexBuffer(4, Layout()) < 4)
     {
@@ -64,7 +69,6 @@ bool Halos::Draw(bgfx::ViewId view, const std::array<float, 3> &centre, float si
     bgfx::TransientVertexBuffer buffer;
     bgfx::allocTransientVertexBuffer(&buffer, 4, Layout());
     auto *v = reinterpret_cast<HaloVertex *>(buffer.data);
-    const float r = size * kExtent;
     const float corners[4][2] = {{-1.0f, -1.0f}, {1.0f, -1.0f}, {-1.0f, 1.0f}, {1.0f, 1.0f}};
     const auto &p = projection;
     for (int i = 0; i < 4; ++i)
@@ -76,7 +80,9 @@ bool Halos::Draw(bgfx::ViewId view, const std::array<float, 3> &centre, float si
         v[i] = {clip[0], clip[1], clip[2], corners[i][0] * kExtent, corners[i][1] * kExtent, clip[3]};
     }
     const float halo[4] = {color[0], color[1], color[2], 0.0f};
+    const float lobes[4] = {shape.core, shape.core_rate * deviation * deviation, shape.wide, 0.0f};
     bgfx::setUniform(u_halo_, halo);
+    bgfx::setUniform(u_halo_shape_, lobes);
     bgfx::setUniform(u_scene_out_, scene_out.data());
     bgfx::setVertexBuffer(0, &buffer);
     bgfx::setState(BGFX_STATE_WRITE_RGB | BGFX_STATE_DEPTH_TEST_LEQUAL | BGFX_STATE_PT_TRISTRIP |
@@ -89,7 +95,7 @@ void Halos::Shutdown()
 {
     if (bgfx::isValid(program_))
         bgfx::destroy(program_);
-    for (bgfx::UniformHandle *u : {&u_halo_, &u_scene_out_})
+    for (bgfx::UniformHandle *u : {&u_halo_, &u_halo_shape_, &u_scene_out_})
     {
         if (bgfx::isValid(*u))
             bgfx::destroy(*u);

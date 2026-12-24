@@ -514,6 +514,20 @@ GEOS::ID GEOM_SERVICE_R::CreateMaterialTexture(const char *name, bool map, const
     return texture;
 }
 
+void GEOM_SERVICE_R::DeclareEmissionMap(GEOS::ID texture)
+{
+    if (RenderService && texture >= 0)
+        storm::render::DeclareEmissionMap(RenderService->GetTextureFromID(texture));
+}
+
+std::optional<storm::fx::HaloEmitter> GEOM_SERVICE_R::MeasureHaloEmitter(
+    GEOS::ID texture, std::span<const storm::fx::HaloTriangle> triangles, float strength)
+{
+    if (!RenderService || texture < 0)
+        return std::nullopt;
+    return storm::render::MeasureHaloEmitter(RenderService->GetTextureFromID(texture), triangles, strength);
+}
+
 std::shared_ptr<storm::render::EffectsLayerSet> GEOM_SERVICE_R::CreateLayerSet(
     const std::array<std::array<std::string, 3>, 3> &names, const char *requester)
 {

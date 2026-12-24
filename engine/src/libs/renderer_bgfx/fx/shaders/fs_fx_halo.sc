@@ -1,17 +1,17 @@
 $input v_misc
-// A lamp's soft corona (a lamp without an emission mask): two Gaussians, a bright core e^(-3 r^2) and a faint wide
-// lobe 0.16 e^(-r^2 / 2), r in coronas' radii (the corona of the hour-lit games' lamps). u_halo.rgb: its light,
-// linear at the scene's exposure. The picture holds the square root of linear light (fx_scene_out.sh): over the dark
-// around a lamp adding the root is adding the light.
+// A lamp's soft corona: two Gaussians (fx::HaloShape), a core x e^(-y r^2) and a wide lobe z e^(-r^2 / 2) of
+// u_haloShape, r in the wide lobe's deviations. u_halo.rgb: its light, linear at the scene's exposure. The picture
+// holds the square root of linear light (fx_scene_out.sh): over the dark around a lamp adding the root is adding the
+// light.
 #include "fx_common.sh"
 #include "fx_scene_out.sh"
 
 uniform vec4 u_halo;
+uniform vec4 u_haloShape;
 
 void main()
 {
-    float wide = exp(-0.5 * dot(v_misc.xy, v_misc.xy));
-    // e^(-3 r^2) is the wide lobe to the sixth power.
-    float core = wide * wide * wide;
-    gl_FragColor = vec4(fxSceneLight(u_halo.rgb * (core * core + 0.16 * wide)), 0.0);
+    float r2 = dot(v_misc.xy, v_misc.xy);
+    float glow = u_haloShape.x * exp(-u_haloShape.y * r2) + u_haloShape.z * exp(-0.5 * r2);
+    gl_FragColor = vec4(fxSceneLight(u_halo.rgb * glow), 0.0);
 }

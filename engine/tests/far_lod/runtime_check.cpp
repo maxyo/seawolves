@@ -2,6 +2,7 @@
 // PostBake keeps the production lambda: tests explicitly advance Load/Bake or drop the queue.
 #include "geom.h"
 #include "geom_texture_names.hpp"
+#include <storm/render/effects_halo.hpp>
 #include <storm/render/frame_owner.hpp>
 #include <storm/render/far_lod.hpp>
 #include <storm/render/shadow_casters.hpp>
@@ -280,6 +281,14 @@ class Service final : public GEOM_SERVICE
     {
         maps.emplace_back(name);
         return material_texture;
+    }
+    void DeclareEmissionMap(GEOS::ID) override
+    {
+    }
+    std::optional<storm::fx::HaloEmitter> MeasureHaloEmitter(GEOS::ID, std::span<const storm::fx::HaloTriangle>,
+                                                             float) override
+    {
+        return std::nullopt;
     }
     std::shared_ptr<storm::render::EffectsLayerSet> CreateLayerSet(const std::array<std::array<std::string, 3>, 3> &,
                                                                    const char *) override

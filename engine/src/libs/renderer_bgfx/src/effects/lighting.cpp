@@ -784,11 +784,13 @@ void Lighting::note_halo(const DrawPrep &p)
         world[c] = h.centre[0] * w.m[0][c] + h.centre[1] * w.m[1][c] + h.centre[2] * w.m[2][c] + w.m[3][c];
     for (int c = 0; c < 3; ++c)
         eye[c] = world[0] * v.m[0][c] + world[1] * v.m[1][c] + world[2] * v.m[2][c] + v.m[3][c];
-    const float shown = environment_.exposure * HaloFade(eye, h.max_distance);
-    if (shown <= 0.0f)
+    // A glow of the lamp's shining surface follows that surface's brightness of the hour.
+    const float shown =
+        environment_.exposure * HaloFade(eye, h.max_distance) * (h.emitter ? environment_.emission : 1.0f);
+    if (shown <= 0.0f || (h.emitter && h.emitter->area <= 0.0f))
         return;
     halo_pending_ = PendingHalo{{eye[0], eye[1], eye[2]},
-                                h.size,
+                                fx::MakeHaloShape(h.size, h.emitter),
                                 {h.color[0] * shown, h.color[1] * shown, h.color[2] * shown},
                                 BackendProjection(p.device, p.device.s.proj)};
 }
@@ -813,8 +815,8 @@ void Lighting::draw_halos(shim::Device &device, std::span<const render::EffectsH
             eye[c] = h.centre[0] * v[c] + h.centre[1] * v[4 + c] + h.centre[2] * v[8 + c] + v[12 + c];
         const float shown = environment_.exposure * HaloFade(eye.data(), h.max_distance);
         if (shown > 0.0f)
-            halos_.Draw(view, eye, h.size, {h.color[0] * shown, h.color[1] * shown, h.color[2] * shown}, projection,
-                        scene_out);
+            halos_.Draw(view, eye, fx::MakeHaloShape(h.size, h.emitter),
+                        {h.color[0] * shown, h.color[1] * shown, h.color[2] * shown}, projection, scene_out);
     }
 }
 
@@ -823,7 +825,7 @@ void Lighting::submit_halo(uint16_t view, const std::array<float, 4> &scene_out)
     if (!halo_pending_)
         return;
     const PendingHalo &h = *halo_pending_;
-    halos_.Draw(view, h.centre, h.size, h.color, h.projection, scene_out);
+    halos_.Draw(view, h.centre, h.shape, h.color, h.projection, scene_out);
     halo_pending_.reset();
 }
 

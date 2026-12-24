@@ -25,6 +25,8 @@
   ночью.
 - Комнаты без проёмов наружу: днём на верхних кромках балок и панелей и в стыке пола со стенами больше нет белых полос
   — солнце туда не попадает.
+- Caribbean Legend: сияние вокруг факела, свечи, фонаря и камина — по величине того, что у них светится: факелы больше
+  не заливают склепы сплошным жёлтым.
 - Caribbean Legend: в сильный ветер море больше не поднимается в гаванях и не накрывает причал: длинная зыбь
   остаётся в открытом море.
 - Caribbean Legend: в новой сборке вода у берегов и в гаванях снова бирюзовая, а не чёрно-синяя; бледная сетка пены,
@@ -86,6 +88,8 @@
   black at night before.
 - Rooms with no opening to the outside: by day no white strips lie along the top edges of beams and panelling and the
   joint of floor and walls any more: no sun gets in there.
+- Caribbean Legend: the glow round a torch, a candle, a lantern or a fireplace follows the size of what shines in it:
+  torches no longer flood crypts with solid yellow.
 - Caribbean Legend: in a strong wind the sea no longer rises in harbours and covers the pier: the long swell stays
   out on the open sea.
 - Caribbean Legend: in the new build the water along shores and in harbours is turquoise again instead of black-blue,

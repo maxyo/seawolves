@@ -787,7 +787,7 @@ class Lighting
     struct PendingHalo
     {
         std::array<float, 3> centre; // view space
-        float size;
+        fx::HaloShape shape;
         std::array<float, 3> color; // at the exposure
         std::array<float, 16> projection;
     };

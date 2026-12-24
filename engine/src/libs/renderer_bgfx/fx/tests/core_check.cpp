@@ -9,6 +9,7 @@
 #include "storm/fx/cutout.hpp"
 #include "storm/fx/capabilities.hpp"
 #include "storm/fx/lamp_shadows.hpp"
+#include "storm/fx/halo_shape.hpp"
 #include "storm/fx/interior_light.hpp"
 #include "storm/fx/sun_fit.hpp"
 #include "storm/fx/town_light.hpp"
@@ -2909,6 +2910,42 @@ void CheckInteriorLight()
     CHECK(PackInteriorWindows(light, {0, 0, 0}, 1.0f, {1, 1, 1}, 8).size() == 1); // no light: no windows
 }
 
+// A lamp's glow by its emission map: a torch whose flame is a small place of its atlas glows by that place.
+void CheckHaloShape()
+{
+    // A 1 x 1 m square, half a metre of it up from the bottom white on the map, the rest black.
+    TexturePixels map;
+    map.width = map.height = 8;
+    map.srgb.assign(8 * 8 * 3, 0);
+    std::fill_n(map.srgb.begin(), 8 * 4 * 3, uint8_t(255));
+    const HaloTriangle square[] = {{{glm::vec3{0, 0, 0}, {1, 0, 0}, {1, 1, 0}}, {glm::vec2{0, 0}, {1, 0}, {1, 1}}},
+                                   {{glm::vec3{0, 0, 0}, {1, 1, 0}, {0, 1, 0}}, {glm::vec2{0, 0}, {1, 1}, {0, 1}}}};
+    const HaloEmitter lit = MeasureHaloEmitter(square, map, 2.0f);
+    CHECK(Near(lit.area, 1.0f, 0.02f)); // half a square metre at twice the light
+    CHECK(Near(lit.variance, (1.0f / 12.0f + 0.25f / 12.0f) / 3.0f, 2e-3f));
+    std::ranges::fill(map.srgb, uint8_t(0));
+    CHECK(MeasureHaloEmitter(square, map, 2.0f).area == 0.0f);
+    const auto glow = [](const HaloShape &h, float d) {
+        return h.core * std::exp(-h.core_rate * d * d) + h.wide * std::exp(-h.wide_rate * d * d);
+    };
+    // Without a map: round a point, whatever the lamp's surface.
+    const HaloShape point = MakeHaloShape(0.74f, std::nullopt);
+    CHECK(Near(glow(point, 0.0f), 1.16f, 1e-6f));
+    CHECK(Near(glow(point, 0.74f), std::exp(-3.0f) + 0.16f * std::exp(-0.5f), 1e-6f));
+    // A flame of 0.01 m2 in a glow of 0.74 m: hardly any light beside it. The glow holds the light the camera sees of
+    // the surface (a quarter of its area) times 0.85 + 0.22, however wide it is.
+    const HaloShape torch = MakeHaloShape(0.74f, HaloEmitter{0.01f, 0.0012f});
+    CHECK(glow(torch, 0.0f) < 0.01f);
+    CHECK(glow(torch, 0.0f) > 0.002f);
+    for (const float size : {0.16f, 0.74f})
+    {
+        const HaloShape h = MakeHaloShape(size, HaloEmitter{0.01f, 0.0012f});
+        const float whole = glm::pi<float>() * (h.core / h.core_rate + h.wide / h.wide_rate);
+        CHECK(Near(whole, 1.07f * 0.01f / 4.0f, 1e-6f));
+    }
+    CHECK(glow(MakeHaloShape(0.74f, HaloEmitter{0.02f, 0.0012f}), 0.3f) > 1.99f * glow(torch, 0.3f));
+}
+
 void CheckLampShadows()
 {
     const LightShape candle_shape = ShapeOfGameLight(15.0f, 0.5f, 0.0f, 1.5f, LightFalloff{});
@@ -4350,6 +4387,7 @@ int main()
     CheckFixtures();
     CheckLampShadows();
     CheckInteriorLight();
+    CheckHaloShape();
     CheckCutout();
     CheckSunFit();
     CheckTownLight();
