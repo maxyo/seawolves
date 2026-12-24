@@ -603,6 +603,12 @@
       "selected": false
      }
     ],
+    "stats": [
+     {
+      "label": "23 xxxxxxxx 1654",
+      "value": "12:00"
+     }
+    ],
     "title": "xxxxxx"
    }
   },
@@ -692,6 +698,12 @@
       "id": "stats",
       "label": "<journal.stats>",
       "selected": false
+     }
+    ],
+    "stats": [
+     {
+      "label": "23 xxxxxxxx 1654",
+      "value": "12:00"
      }
     ],
     "title": "xxxxxx"
@@ -1366,6 +1378,12 @@
       "id": "stats",
       "label": "<journal.stats>",
       "selected": false
+     }
+    ],
+    "stats": [
+     {
+      "label": "23 xxxxxxxx 1654",
+      "value": "12:00"
      }
     ],
     "title": "xxxxxx"
@@ -2199,6 +2217,12 @@
       "id": "stats",
       "label": "<journal.stats>",
       "selected": false
+     }
+    ],
+    "stats": [
+     {
+      "label": "23 xxxxxxxx 1654",
+      "value": "12:00"
      }
     ],
     "subtabs": [

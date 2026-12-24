@@ -183,11 +183,12 @@ string TouchLegJournal_Figure(string text)
 	return out;
 }
 
-// A date of the game's records ("1 October 1654 11:14"): out.day (without its time) and out.order, the later the
+// A date of the game's records ("1 October 1654 11:14"): out.day, out.time and out.order, the later the
 // greater. A record in the words of another language (the game was played in it) keeps its day and has no order.
 void TouchLegJournal_Date(string date, aref out)
 {
 	out.day = "";
+	out.time = "";
 	out.order = 0;
 	date = TouchLib_Trim(date);
 	if (!TouchLegJournal_DateLine(date)) return;
@@ -200,6 +201,7 @@ void TouchLegJournal_Date(string date, aref out)
 		end = end + 1;
 	}
 	out.day = TouchLib_Cut(date, 0, end);
+	out.time = TouchLib_Trim(TouchLib_Cut(date, end, strlen(date)));
 	int word = TouchLib_FindDigit(date, 0, false);
 	string month = TouchLib_Trim(TouchLib_Cut(date, word, end - 4));
 	for (int n = 1; n <= 12; n++)
@@ -387,14 +389,15 @@ void TouchLegJournal_Book(aref ui, aref model, aref book, aref out)
 		int slash = findSubStr(load, "/", 0);
 		// The game writes one number for a store filled to its room.
 		int percent = 100;
+		place.load.text = TouchLegJournal_Figure(load);
 		if (slash >= 0)
 		{
+			place.load.text = TouchLegJournal_Figure(TouchLib_Cut(load, 0, slash)) + " / " + TouchLegJournal_Figure(TouchLib_Cut(load, slash + 1, strlen(load)));
 			float room = TouchLegJournal_Weight(TouchLib_Cut(load, slash + 1, strlen(load)), "the warehouse's room");
 			percent = 0;
 			if (room > 0) percent = makeint(TouchLegJournal_Weight(TouchLib_Cut(load, 0, slash), "the warehouse's load") * 100.0 / room);
 		}
 		place.load.label = TouchLegJournal_Head(model, node, sti(book.load));
-		place.load.text = load;
 		place.load.percent = percent;
 	}
 	aref facts, columns;
@@ -501,6 +504,14 @@ void TouchAdpJournal_State(aref ui, aref out)
 	bool walks = TouchLegJournal_Step(ui, model, active);
 	out.moving = walks || answer == "waiting";
 	out.title = TouchLib_Trim(TouchLegLib_Title(model));
+	string today = TouchLib_Trim(TouchLegLib_Label(model, "CURRENT_DATE_CAPTION"));
+	if (today != "")
+	{
+		aref now;
+		makearef(now, out.now);
+		TouchLegJournal_Date(today, now);
+		if (now.day == "") now.day = today;
+	}
 	TouchLegLib_Sections(model, out);
 	out.part = "";
 	aref pages, page, at, shown;

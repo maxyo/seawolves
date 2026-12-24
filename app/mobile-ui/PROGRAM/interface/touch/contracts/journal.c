@@ -4,7 +4,7 @@
 // what lies in the one chosen, or tables. `ui` is the screen's object its events hand over.
 //
 // State(ui, out), once a build:
-//   title; sections.<id> (the hero sections the window opens from here: hero, ship, journal, tradebook, nations,
+//   title; now (absent: the page does not tell it).{day, time ("" none)}: the game's date; sections.<id> (the hero sections the window opens from here: hero, ship, journal, tradebook, nations,
 //     items; none: no header sections); part: the part of the page shown
 //   moving: a page or an entry asked for is still on its way: what is shown is about to change
 //   pages.p<k>.{id, part ("quests", "done", "docs", "assets", "stats"), label, selected, fresh (entries not yet read)}

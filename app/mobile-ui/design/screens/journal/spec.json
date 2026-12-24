@@ -5,6 +5,7 @@
     "title": {"type": "text", "default": ""},
     "headerSections": {"type": "text", "default": ""},
     "headerSection": {"type": "text", "default": ""},
+    "stats": {"type": "json", "default": [], "shape": {"$of": "c-screen.stats"}},
     "section": {"type": "text", "default": "quests"},
     "sections": {"type": "json", "default": [], "shape": [{"id": "text", "icon": "text", "label": "text", "selected": "bool", "fresh": "text"}]},
     "subtabs": {"type": "json", "default": [], "shape": {"$of": "c-tabs.items"}},
@@ -18,6 +19,7 @@
   },
   "constants": {
     "narrowBelow": 720,
+    "titleless": 630,
     "short": 290,
     "tall": 520,
     "column": 76

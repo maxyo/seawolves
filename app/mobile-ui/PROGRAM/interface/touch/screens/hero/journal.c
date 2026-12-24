@@ -255,6 +255,15 @@ void TouchJournal_Build()
 	makearef(view, TouchJournal_View);
 	view.title = game.title;
 	view.section = game.part;
+	if (CheckAttribute(game, "now"))
+	{
+		view.stats.now.value = game.now.day;
+		if (game.now.time != "")
+		{
+			view.stats.now.label = game.now.day;
+			view.stats.now.value = game.now.time;
+		}
+	}
 	aref sections;
 	makearef(sections, game.sections);
 	TouchLib_SectionHead(view, &TouchJournal_Header, "journal", sections);

@@ -2829,9 +2829,10 @@ static void Journal(const std::string &)
     router.SetInterface(model);
     ExpectEqual(router.Using(), "questbook", "the journal draws on the journal screen");
     Json view = surface.props;
-    Expect(view["section"] == "quests" && view["list"].size() == 2 && view["subtabs"].size() == 2 &&
-               view["entry"].is_null() && view["sections"][0]["count"] == "2",
-           "quests: active and completed, the titles, nothing open");
+    Expect(view["section"] == "quests" && view["list"].size() == 2 && view["list"][0]["selected"] == true &&
+               view["entry"]["title"] == "Burden" && view["entry"]["last"].is_null(),
+           "quests: the titles, the first entry on its way");
+    ExpectEqual(surface.Last(), "widget:questbook\tQUEST_TITLE\t0\topen@8:burden", "the first entry opens by itself");
     Expect(view["extras"]["rows"].empty(), "every widget is known: no extras");
 
     router.OnEvent({"entries", "row", Drawn(surface, "/list", 1)});
@@ -2847,9 +2848,10 @@ static void Journal(const std::string &)
     router.SetInterface(text);
     view = surface.props;
     Expect(view["list"].size() == 2 && view["list"][1]["selected"] == true && view["entry"]["title"] == "Debts" &&
-               view["entry"]["entries"].size() == 2 &&
-               view["entry"]["entries"][0]["text"] == "Arrived.\nMet the brother.",
-           "the titles stay while the text is open; the text split into dated entries");
+               view["entry"]["last"]["date"] == "1 May 1654 10:02" &&
+               view["entry"]["last"]["text"] == "Arrived.\nMet the brother." && view["entry"]["story"].size() == 1 &&
+               view["entry"]["story"][0]["text"] == "Left.",
+           "the titles stay while the text is open; the text split into its newest record and the story before it");
     const size_t sent = surface.commands.size();
     router.OnEvent({"entries", "row", Drawn(surface, "/list", 0)});
     ExpectEqual(surface.Last(), "back", "another entry: back to the titles first");

@@ -20,6 +20,8 @@ s-journal .jo-goal-line { display: flex; flex-direction: row; gap: @{space.sm}dp
 s-journal .jo-goal-text { flex: 1 1 0; min-width: 0; font-size: @{type.name}dp; line-height: 1.3; font-weight: bold; white-space: pre-line; color: @{color.ink}; }
 s-journal .jo-date { margin-top: 10dp; font-size: @{type.small}dp; line-height: 1.3; font-weight: bold; color: @{color.inkMuted}; }
 s-journal .jo-text { margin-top: 2dp; font-size: @{type.body}dp; line-height: 1.45; color: @{color.ink}; white-space: pre-wrap; }
+/* a document: no date stands between its title and its text */
+s-journal .jo-title + .jo-text { margin-top: 8dp; }
 s-journal .jo-story { margin-top: 14dp; }
 s-journal .jo-side { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; gap: @{space.sm}dp; }
 s-journal .jo-tabs { flex: 0 0 auto; overflow-x: auto; overflow-y: hidden; }
@@ -39,7 +41,11 @@ s-journal .jo-fact-k { font-size: @{type.caption}dp; line-height: 1.25; white-sp
 s-journal c-table.surface-parchment { background-color: transparent; }
 s-journal c-table.surface-parchment .tb-head, s-journal c-table.surface-parchment .tb-row { padding-left: 6dp; padding-right: 6dp; }
 s-journal .jo-tbl .tb-head, s-journal .jo-tbl .tb-row { gap: 6dp; }
+s-journal .jo-tbl .tb-row { padding-top: 4dp; padding-bottom: 4dp; }
 s-journal .jo-goods { flex: 1 1 0; }
+/* the bar's 4 dp always kept, so that the numbers stand under their heads */
+s-journal .jo-goods .tb-body { overflow-y: scroll; }
+s-journal c-table.jo-goods.surface-parchment .tb-head { padding-right: 10dp; }
 s-journal .jo-lines { display: flex; flex-direction: row; flex-wrap: wrap; column-gap: 28dp; margin-bottom: 10dp; }
 s-journal .jo-line { font-size: @{type.body}dp; line-height: 1.4; font-weight: bold; color: @{color.ink}; }
 s-journal .jo-tables { display: flex; flex-direction: row; flex-wrap: wrap; align-items: flex-start; column-gap: 20dp; row-gap: 14dp; }
@@ -54,16 +60,28 @@ s-journal .jo-tbl.pictures .tb-row:first-child .tb-t { font-size: @{type.caption
     s-journal .jo-place-head { gap: 10dp; }
     s-journal .jo-fact.load { width: 104dp; }
     s-journal .jo-fact-v { font-size: @{type.small}dp; }
+    /* the pages' words stand in one row */
+    s-journal .jo-tabs c-tabs.look-segment.stretch .tabs-tab { padding: 0 6dp; font-size: @{type.small}dp; }
     s-journal .jo-places { width: 29%; }
     s-journal .jo-places .tb-row { padding: 0 6dp; }
     s-journal .jo-places .tb-cell, s-journal .jo-goods .tb-head, s-journal .jo-goods .tb-row { gap: 6dp; }
     /* the goods' names before their pictures */
     s-journal .jo-goods .tb-lead { display: none; }
 }
+/* no room for the title beside the six sections and the date: the lit section names the page */
+@media (max-width: @{spec.titleless}dp) {
+    s-journal c-header > .titles { display: none; }
+}
 /* a phone whose text is set large: the five parts still stand whole */
 @media (max-height: @{spec.short}dp) {
     s-journal c-list-row.jo-part { min-height: 42dp; padding: 1dp 2dp; gap: 0; }
     s-journal c-list-row.jo-part .lr-lead { margin: -3dp 0; }
+    /* a place scrolls whole: its head must not take the room of its goods */
+    s-journal .jo-places { width: 31%; }
+    s-journal .jo-place > .inner { overflow-y: auto; }
+    s-journal .jo-goods { flex: 0 0 auto; height: auto; }
+    s-journal .jo-goods .tb-wrap, s-journal .jo-goods .tb-body { flex: 0 0 auto; overflow: visible; }
+    s-journal c-table.jo-goods.surface-parchment .tb-head { padding-right: 6dp; }
 }
 @media (min-height: @{spec.tall}dp) {
     s-journal .jo-text { font-size: @{type.name}dp; }

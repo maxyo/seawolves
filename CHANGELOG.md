@@ -137,6 +137,12 @@
   первой.
 - Ответ, который вы вводите сами (ставка, имя корабля), — поле для письма.
 - Caribbean Legend: рядом с именем собеседника видно, кто он; у реплик нет номеров клавиш.
+- Судовой журнал переработан: он сразу открыт на задании, где что-то произошло последним, сверху — свежая запись, под ней
+  вся история с начала. В списке у каждого задания дата последней записи и отметка «новое», в шапке — дата и время в игре.
+- Журнал: склады, корабли на приколе, кредиты и вклады, статистика видны целиком, без обрезанных колонок; у склада —
+  заполненность и аренда, слева все города с флагами.
+- Caribbean Legend, журнал: вернулись следующий шаг задания, отслеживание и цены товаров по городам; другое задание
+  открывается одним касанием и больше не закрывает журнал.
 
 **English**
 
@@ -274,6 +280,13 @@
   the first one.
 - An answer you type yourself (a bet, a ship's name) is a line to write on.
 - Caribbean Legend: who the speaker is stands beside the name; the replies have no key numbers.
+- The journal is redone: it opens at once on the task where something happened last, the newest record on top and the
+  whole story from its start below. Each task in the list has the date of its last record and a "new" mark; the header
+  shows the game's date and time.
+- Journal: warehouses, moored ships, loans and deposits and the statistics show whole, with no cut columns; a warehouse
+  has its load and rent, with all the towns and their flags at the left.
+- Caribbean Legend, journal: the next step of a task, following it and the prices of goods by town are back; another task
+  opens with one tap and no longer closes the journal.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

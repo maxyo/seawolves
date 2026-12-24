@@ -473,6 +473,11 @@
       "selected": false
      }
     ],
+    "stats": [
+     {
+      "value": "14 сентября 1654"
+     }
+    ],
     "title": "Судовой журнал"
    }
   },
@@ -844,6 +849,11 @@
       "id": "stats",
       "label": "<journal.stats>",
       "selected": false
+     }
+    ],
+    "stats": [
+     {
+      "value": "14 сентября 1654"
      }
     ],
     "title": "Судовой журнал"
@@ -2281,6 +2291,11 @@
       "selected": true
      }
     ],
+    "stats": [
+     {
+      "value": "14 сентября 1654"
+     }
+    ],
     "tables": [
      {
       "columns": [
@@ -3240,6 +3255,11 @@
       "selected": false
      }
     ],
+    "stats": [
+     {
+      "value": "14 сентября 1654"
+     }
+    ],
     "subtabs": [
      {
       "id": "TABBTN_STOREBOOK",
@@ -3980,7 +4000,7 @@
       "load": {
        "label": "Загруженность",
        "percent": 4,
-       "text": "1200 / 30000"
+       "text": "1 200 / 30 000"
       },
       "sub": "Куба"
      }
@@ -4021,6 +4041,11 @@
       "id": "stats",
       "label": "<journal.stats>",
       "selected": false
+     }
+    ],
+    "stats": [
+     {
+      "value": "14 сентября 1654"
      }
     ],
     "subtabs": [
@@ -4557,6 +4582,11 @@
       "selected": false
      }
     ],
+    "stats": [
+     {
+      "value": "14 сентября 1654"
+     }
+    ],
     "subtabs": [
      {
       "id": "TABBTN_STOREBOOK",
@@ -4580,12 +4610,12 @@
        {
         "align": "left",
         "label": "Корабль",
-        "w": "30"
+        "w": "34"
        },
        {
         "align": "left",
         "label": "Город",
-        "w": "29"
+        "w": "27"
        },
        {
         "align": "right",
@@ -5028,6 +5058,11 @@
       "selected": false
      }
     ],
+    "stats": [
+     {
+      "value": "14 сентября 1654"
+     }
+    ],
     "title": "Судовой журнал"
    }
   },
@@ -5372,6 +5407,11 @@
       "id": "stats",
       "label": "<journal.stats>",
       "selected": false
+     }
+    ],
+    "stats": [
+     {
+      "value": "14 сентября 1654"
      }
     ],
     "title": "Судовой журнал"
@@ -5813,6 +5853,11 @@
       "id": "stats",
       "label": "<journal.stats>",
       "selected": false
+     }
+    ],
+    "stats": [
+     {
+      "value": "14 сентября 1654"
      }
     ],
     "title": "Судовой журнал"
