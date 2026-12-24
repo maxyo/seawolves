@@ -13,6 +13,7 @@
 #include <thread>
 
 #include "core.h"
+#include "environment_view.hpp"
 #include "math_inlines.h"
 #include "sea_script_protocol.hpp"
 #include "shared/sea_ai/script_defines.h"
@@ -853,6 +854,7 @@ void SEA::Realize(uint32_t dwDeltaTime)
 
     if (bStop)
         return;
+    const storm::render::EnvironmentView view(*rs);
 
     float fDeltaTime = static_cast<float>(dwDeltaTime) * 0.001f;
     if (!driver_.Ready())

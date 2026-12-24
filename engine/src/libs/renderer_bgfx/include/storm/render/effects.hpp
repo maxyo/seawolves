@@ -288,6 +288,14 @@ void SetEffectsWorldOrigin(const glm::vec3 &origin);
 // place the sun on the screen use the view, not the scene's last draw's, which may be one in camera space (an identity
 // view, which also moves the device world's origin); the temporal anti-aliasing's motion vectors use both.
 void SetEffectsCameraView(const glm::mat4 &view, const glm::vec3 &origin);
+// Where the place stands in the world of its surroundings (the sea, the sky, the land behind), from the scene's world
+// to theirs, rotation and translation: a location on a rocking deck moves on the sea while its own world stands still.
+// None: one world. What draws the surroundings takes their view (renderer/include/environment_view.hpp), and the sun on
+// the screen is the sky's.
+void SetEnvironmentFrame(const std::optional<glm::mat4> &frame);
+bool EnvironmentMoves();
+// The surroundings' view of a view of the scene's world.
+glm::mat4 EnvironmentViewOf(const glm::mat4 &view);
 // GEOM, around the draws of one level of a mesh LOD cross-fade: `progress` 0..1 of the fade, the level coming in or
 // going out; each covers its share of an 8x8 dither (ff_finish.sh). Progress < 0: the draws that follow are whole.
 void SetEffectsLodFade(float progress, bool incoming);

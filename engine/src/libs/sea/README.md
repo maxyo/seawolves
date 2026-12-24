@@ -40,6 +40,18 @@ main and the finest one stand as the wind lets them. A location that stands in t
 by its attribute `oceanFollowCamera` and keeps all three. Settings whose height follows the scripts (below) keep their
 long waves there: the scripts' cap holds them.
 
+### A rocking deck
+
+A location with the attribute `deckRocking.enabled` (read as it loads) rides the sea it stands on
+(`location/src/deck_rocking.hpp`): each frame a plane is laid by least squares through the water's height at nine points
+(5 m across and 15 m along from the location's origin), and critically damped springs of 1.5 1/s take the deck to its
+height (within 0.6 m), pitch (3 degrees) and roll (5 degrees). The location's own world never moves: its models,
+characters, collisions, camera and light stay as they are, and the surroundings are drawn with the view of the moving
+deck instead (`render::SetEnvironmentFrame`, `render::EnvironmentView`): the sea with its reflections, the sky, the
+sun's sprites, lightning and the island behind. What reads the sea's height on the deck (`WaveXZ`) gets it in the sea's
+world, up to the ride away. The reflections show the deck unturned, and the temporal anti-aliasing knows only the
+camera's own motion.
+
 ### Script waves
 
 A game whose scripts set the sea's height per weather and place (`Sea.Sea2.Amp1`, `Amp2` under `Sea.MaxSeaHeight`:

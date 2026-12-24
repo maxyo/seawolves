@@ -14,6 +14,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "deck_rocking.hpp"
 #include "locator_array.h"
 #include "model_array.h"
 
@@ -293,6 +294,8 @@ class Location : public Entity
     int32_t enemyBarsTexture;
     bool bDrawBars;
     storm::location::OverheadHud overheadHud;
+    std::optional<storm::location::DeckRocking> rocking_; // the attribute deckRocking.enabled
+    void RockDeck(float seconds);
 
     bool bSwimming;
 };

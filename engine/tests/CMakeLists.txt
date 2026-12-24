@@ -255,6 +255,8 @@ storm_host_check(loading_upload INCLUDES ${src}/libs/renderer_bgfx/src ${src}/li
     OPTIONS ${warnings} ${asan_strict} CATCH2)
 storm_host_check(load_watch INCLUDES ${src}/libs/core/include ${src}/libs/xinterface/src
     OPTIONS -g ${asan_strict} CATCH2)
+storm_host_check(deck_rocking SOURCES check.cpp ${src}/libs/location/src/deck_rocking.cpp
+    INCLUDES ${glm_headers} ${src}/libs/math/include ${src}/libs/location/src OPTIONS ${warnings} ${asan_strict} CATCH2)
 storm_host_check(location_light_choice INCLUDES ${glm_headers} ${src}/libs/location/src
     ${src}/libs/renderer_bgfx/fx/include
     OPTIONS -O1 -g ${warnings} ${asan} -fno-omit-frame-pointer CATCH2)

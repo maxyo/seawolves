@@ -1,5 +1,6 @@
 #pragma once
 
+#include "environment_view.hpp"
 #include "ai_flow_graph.h"
 #include "island_base.h"
 #include "collide.h"
@@ -107,11 +108,11 @@ class ISLAND : public ISLAND_BASE
         switch (stage)
         {
         case Stage::loading_realize:
-            Realize(0);
+        case Stage::realize: {
+            const storm::render::EnvironmentView view(*pRS);
+            Realize(stage == Stage::realize ? delta : 0);
             break;
-        case Stage::realize:
-            Realize(delta);
-            break;
+        }
         }
     }
 

@@ -27,6 +27,7 @@
 
 #include <chrono>
 #include <map>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -231,6 +232,20 @@ class Host
     {
         return camera_view_;
     }
+    void set_environment_frame(const std::optional<glm::mat4> &frame)
+    {
+        to_scene_.reset();
+        if (frame)
+            to_scene_ = glm::inverse(*frame);
+    }
+    bool environment_moves() const
+    {
+        return to_scene_.has_value();
+    }
+    glm::mat4 environment_view(const glm::mat4 &view) const
+    {
+        return to_scene_ ? view * *to_scene_ : view;
+    }
     const glm::vec3 &camera_origin() const
     {
         return camera_origin_;
@@ -316,11 +331,12 @@ class Host
     environment::State env_{};
     // The direct light and the fog colour as the fixed-function pipeline's 0..1 gamma-encoded colours.
     glm::vec3 sun_display_{1.0f}, fog_display_{0.5f};
-    glm::mat4 camera_view_{1.0f};     // render::SetEffectsCameraView
-    glm::vec3 camera_origin_{0.0f};   // render::SetEffectsCameraView
-    render::EffectsWobble wobble_{};  // set by the renderer every frame (Render.SeaEffect)
-    bool weather_this_frame_ = false; // an environment open to the sky since the last presented frame
-    float sun_glare_ = 0.0f;          // SetEffectsSunGlare since the last presented frame
+    glm::mat4 camera_view_{1.0f};       // render::SetEffectsCameraView
+    glm::vec3 camera_origin_{0.0f};     // render::SetEffectsCameraView
+    std::optional<glm::mat4> to_scene_; // the inverse of render::SetEnvironmentFrame's
+    render::EffectsWobble wobble_{};    // set by the renderer every frame (Render.SeaEffect)
+    bool weather_this_frame_ = false;   // an environment open to the sky since the last presented frame
+    float sun_glare_ = 0.0f;            // SetEffectsSunGlare since the last presented frame
     float sun_ghosts_ = 0.0f;
     bool weather_last_frame_ = false;
     // The weather's wetness outdoors (Settings::wet_surfaces) to the draws.

@@ -32,6 +32,8 @@
 - Caribbean Legend: в сильный ветер море больше не поднимается в гаванях и не накрывает причал: длинная зыбь
   остаётся в открытом море.
 - Caribbean Legend: в главном меню у моря снова длинные волны открытого моря.
+- Caribbean Legend: в новой сборке палубы и каюты качаются на волнах, как в самой игре: море, небо и берег за бортом
+  наклоняются и поднимаются, а не стоят неподвижно.
 - Caribbean Legend: в новой сборке вода у берегов и в гаванях снова бирюзовая, а не чёрно-синяя; бледная сетка пены,
   которой у игры нет, на ней больше не лежит.
 - Caribbean Legend: тюрьмы, подземелья, склепы, пещеры и арсеналы фортов снимает камера помещений, а не уличная, как в
@@ -120,6 +122,8 @@
 - Caribbean Legend: in a strong wind the sea no longer rises in harbours and covers the pier: the long swell stays
   out on the open sea.
 - Caribbean Legend: the main menu's sea has the long waves of the open sea again.
+- Caribbean Legend: in the new build decks and cabins rock on the waves as in the game itself: the sea, the sky and the
+  shore overboard tilt and rise instead of standing still.
 - Caribbean Legend: in the new build the water along shores and in harbours is turquoise again instead of black-blue,
   without the pale net of foam that the game does not have.
 - Caribbean Legend: jails, dungeons, crypts, caves and the forts' powder rooms are shown by the game's indoor camera
