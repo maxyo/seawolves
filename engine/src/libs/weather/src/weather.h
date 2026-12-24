@@ -39,6 +39,7 @@ class WEATHER : public WEATHER_BASE
         };
         Proc lum_pos = Proc::Default, wind = Proc::Default, rain_render = Proc::Default, lighting = Proc::Default;
         float fixed_hour = 0.0f;
+        bool inside = false; // the place is indoors by the scripts' own word (bWhrInside), whatever its wind and rain
     };
     const storm::weather::EnvironmentData *data_ = nullptr; // GameEnvironment()
     std::string location_;    // Weather.Location

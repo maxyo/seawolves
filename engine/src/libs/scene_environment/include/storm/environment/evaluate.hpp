@@ -165,7 +165,8 @@ struct Inputs
     float hour = 12.0f;
     float wind_speed = 0.0f;        // drifts the generated cloud layers (WindCloudDrift)
     glm::vec2 wind_dir{0.0f, 1.0f}; // where the wind blows to (x, z)
-    bool sky = true;                // outdoors
+    bool sky = true;                // the sky lights the place
+    bool inside = false;            // the period's interior camera shows the place (tod.enabled), else its outdoor one
     bool ambient_light = true;      // State::ambient_light
     bool sea = false;
     // The half sizes of the sun's and the moon's sprites the game's scripts give its sun glow (State::sun_size,

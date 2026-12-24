@@ -111,6 +111,12 @@ bool WEATHER::ReadPipeline()
     pipeline_.rain_render = proc("WHR_SEC_RAIN_RENDER");
     pipeline_.lighting = proc("WHR_SEC_LIGHTING");
     pipeline_.fixed_hour = static_cast<float>(stage("WHR_SEC_PARAM").value_or(0));
+    // The scripts set it with the pipeline. A jail or a cave has no wind and no rain (Noop) but is indoors.
+    int32_t inside_place = 0;
+    auto *flag = static_cast<VDATA *>(core.GetScriptVariable("bWhrInside"));
+    if (!flag || !flag->Get(inside_place))
+        ReportOnce("the scripts have no bWhrInside: every place takes the outdoor camera");
+    pipeline_.inside = inside_place != 0;
     return true;
 }
 
@@ -289,6 +295,7 @@ void WEATHER::UpdateEnvironment()
         in.sun_arc = {data_->menu->sun_height, data_->menu->sun_azimuth};
     }
     in.sky = pipeline_.wind != Proc::Inside && pipeline_.rain_render != Proc::Inside;
+    in.inside = pipeline_.inside;
     in.sea = pipeline_.lighting == Proc::Sea;
     in.wind_speed = fFloats[whf_wind_speed];
     in.wind_dir = {std::sin(fFloats[whf_wind_angle]), std::cos(fFloats[whf_wind_angle])};

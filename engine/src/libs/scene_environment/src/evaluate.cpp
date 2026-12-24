@@ -674,8 +674,6 @@ State Evaluate(const Inputs &in)
         s.sky_fill = s.fill_color * s.fill_intensity;
         s.sky_tint = Vec(p.diffuse_sky_tint);
         s.ground_fill = Vec(p.ground_color) * p.ground_intensity;
-        s.exposure = p.base_exposure * std::exp2(p.camera.exposure_ev);
-        s.grade = Grade(p.camera, in.shading);
         s.light_color = s.sun_light + s.moon_light;
         s.shadow_strength = Mix(shadow, p.shadow_strength, w) * c.shadow_fade;
     }
@@ -697,6 +695,15 @@ State Evaluate(const Inputs &in)
         s.fill_color = hour_fill;
         s.fill_intensity = hour_fill_intensity;
         s.light_color = hour_sun;
+    }
+    if (tod.enabled && !in.inside)
+    {
+        const TimeOfDayPeriod p = PeriodAt(tod, mix);
+        s.exposure = p.base_exposure * std::exp2(p.camera.exposure_ev);
+        s.grade = Grade(p.camera, in.shading);
+    }
+    else
+    {
         // Inside, the period's interior camera where the game's hours give one (time_of_day.json), else the game's
         // own camera; the place's hour exposure on top.
         const std::optional<TimeOfDayPeriod> period =

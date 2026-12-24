@@ -362,6 +362,7 @@ TEST_CASE("a frame's state")
 
     // Indoors only the hour table lights: its fill multiplies the clear sky of the hour, as outdoors.
     in.sky = false;
+    in.inside = true;
     table.hours[13].exposure = 3.0f;
     in.hour = 13.0f;
     const State inside = Evaluate(in);
@@ -383,6 +384,8 @@ TEST_CASE("a frame's state")
     scene_data::TimeOfDay inner = tod;
     for (auto &p : inner.periods)
     {
+        p.camera.type = "aces";
+        p.camera.saturation = 0.8f;
         p.interior_camera.type = "aces";
         p.interior_camera.base_exposure = 2.0f;
         p.interior_camera.saturation = 1.2f;
@@ -390,8 +393,17 @@ TEST_CASE("a frame's state")
     Inputs room{inner, in.atmosphere, &aces, in.table};
     room.hour = in.hour;
     room.sky = false;
+    room.inside = true;
     const State tavern = Evaluate(room);
     CHECK((tavern.exposure == Approx(6.0f) && tavern.grade && tavern.grade->saturation == Approx(1.2f)));
+    // A jail: indoors for the camera, though the sky lights it. The same place outdoors keeps the period's own camera.
+    room.sky = true;
+    const State jail = Evaluate(room);
+    CHECK((jail.exposure == Approx(6.0f) && jail.grade && jail.grade->saturation == Approx(1.2f)));
+    room.inside = false;
+    const State yard = Evaluate(room);
+    CHECK((yard.light_color == jail.light_color && yard.exposure != Approx(6.0f)));
+    CHECK((yard.grade && yard.grade->saturation == Approx(0.8f)));
     in.camera = nullptr;
 }
 

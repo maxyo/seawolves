@@ -52,7 +52,9 @@ evaluated from its data:
   sky above reaches upward faces, the ground's bounce downward ones; one ambient for faces of every direction (the fixed-function device's, a lit model's flat
   ambient) is a sideways face's, half of each (`SideAmbient`). The exposure is the periods' base
   exposure times two to their camera's `exposure_ev`; the camera's contrast, saturation, white balance, lift, gamma
-  and gain grade the picture after the tone curve (indoors `aces.json`'s camera). The fog is the table's where its hours have fog
+  and gain grade the picture after the tone curve. A place the scripts call indoors (`Inputs::inside`) takes the
+  period's `interior_camera` times the place's hour exposure instead, or `aces.json`'s camera where the hours give
+  none, also where the sky lights it (a jail, a cave). The fog is the table's where its hours have fog
   (densities per 100 m), the height fog's for the rest, reaching the sky at its greatest distance; the haze band is
   the atmosphere's. The sky scatters the periods' day and night radiances; the sun's light on its disc is the day
   periods', the moon's the night's, on discs of that game's sky's sizes (a game lit by its periods), or of the sizes
