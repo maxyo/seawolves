@@ -582,6 +582,7 @@ storm_host_check(weather_sounds SOURCES check.cpp ${src}/libs/weather/src/weathe
 
 # Checks with a CMake file of their own.
 add_subdirectory(far_lod)
+add_subdirectory(painted_ground)
 add_subdirectory(foliage)
 add_subdirectory(glm_math)
 add_subdirectory(portability)

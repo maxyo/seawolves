@@ -884,6 +884,7 @@ InteriorIrradiance ParseInteriorIrradiance(std::string_view bytes, Report &repor
 // ---- painted ground ----------------------------------------------------------------------------
 
 // Ground painted in 16 slots over a model's own mesh (Caribbean Legend 2.0.3): each vertex mixes up to four of them.
+// Its world, in the projections and in the roads' nodes, has the models' x mirrored.
 struct PaintSlot
 {
     enum class Projection : uint8_t
