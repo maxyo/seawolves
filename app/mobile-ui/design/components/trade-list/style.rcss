@@ -12,6 +12,7 @@ c-trade-list .tl-head { flex: 0 0 auto; display: flex; flex-direction: row; alig
     padding: 0 @{spec.padRight}dp 0 @{spec.padLeft}dp; font-size: @{spec.font.head}dp; line-height: 1.2; color: @{color.textSecond}; background-color: @{color.woodHead}; border-bottom: 1dp @{color.brassLine/.4}; }
 c-trade-list .tl-h0 { flex: 0 0 auto; width: @{spec.picture}dp; }
 c-trade-list .tl-hname { display: flex; align-items: center; flex: 1 1 0; min-width: @{spec.colMin}dp; white-space: nowrap; overflow: hidden; }
+c-trade-list .tl-caption { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* Numeric columns: each is as wide as its widest caption or cell (behaviour `columns`
    sets the common min-width), right-aligned, never narrower than colMin. */
 c-trade-list .tl-hcol { flex: 0 0 auto; box-sizing: border-box; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; min-width: @{spec.colMin}dp; text-align: right; white-space: nowrap; }
@@ -137,8 +138,8 @@ c-trade-list .tl-chosen ~ .tl-slot { flex: 0 0 auto; }
     c-trade-list .tl-chosen > .tl-sides, c-trade-list .tl-chosen.large > .tl-sides { flex: 0 0 auto; }
     c-trade-list .tl-side { flex: 0 0 auto; padding-right: @{space.sm}dp; }
     c-trade-list .tl-side + .tl-side { padding-left: @{space.sm}dp; }
-    c-trade-list .tl-chosen .tl-price { flex-direction: column; align-items: flex-end; gap: 0; line-height: 17dp; }
-    c-trade-list .tl-word { flex: 0 0 auto; max-width: 68dp; font-size: @{type.caption}dp; }
+    c-trade-list .tl-chosen .tl-price, c-trade-list .tl-chosen.large .tl-price { flex-direction: column; align-items: flex-end; gap: 0; line-height: 17dp; }
+    c-trade-list .tl-word { flex: 0 0 auto; max-width: 78dp; font-size: @{type.caption}dp; }
     c-trade-list .tl-figure, c-trade-list .tl-chosen.large .tl-figure { font-size: @{type.name}dp; }
     c-trade-list .tl-deal { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
 }
@@ -149,11 +150,12 @@ c-trade-list .tl-chosen ~ .tl-slot { flex: 0 0 auto; }
     c-trade-list .tl-dock { min-width: @{spec.dockNarrow}dp; width: @{spec.dockNarrow}dp; padding-left: @{space.md}dp; padding-right: @{space.md}dp; }
     c-trade-list.prices .tl-hcol[data-col="1"], c-trade-list.prices .tl-cell[data-col="1"] { display: none; }
     c-trade-list.dense .tl-head, c-trade-list.dense .tl-line { gap: 6dp; padding-left: 6dp; padding-right: 6dp; }
-    c-trade-list .tl-chips { overflow-x: auto; }
-    c-trade-list .tl-chip { flex-shrink: 0; padding: 0 4dp; }
+    c-trade-list .tl-chips { overflow-x: auto; margin-left: -6dp; }
+    c-trade-list .tl-chip { flex-shrink: 0; padding: 0 4dp; font-size: @{type.caption}dp; }
     c-trade-list .tl-side { padding-right: 6dp; }
     c-trade-list .tl-side + .tl-side { padding-left: 6dp; }
     c-trade-list .tl-stock { gap: 3dp; }
+    c-trade-list .tl-amount { font-size: @{type.caption}dp; }
     c-trade-list .tl-chosen.large .tl-figure { font-size: @{type.title}dp; }
     c-trade-list.dense .tl-head > .tl-hq { margin-left: -6dp; }
 }

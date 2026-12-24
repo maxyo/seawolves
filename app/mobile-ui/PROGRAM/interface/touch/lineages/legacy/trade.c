@@ -299,7 +299,7 @@ string TouchLegTrade_About(aref data, aref headers, aref row)
 		string cell = TouchLegLib_Cell(row, column);
 		if (cell == "") continue;
 		if (about != "") about += " · ";
-		about += UiOneLine(headers.("c" + column)) + " " + cell;
+		about += UiOneLine(headers.("c" + column)) + " " + cell; // no-break: a figure stays with its caption
 	}
 	return about;
 }

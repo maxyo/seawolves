@@ -234,7 +234,8 @@ Behaviours and the marks they read (engine `src/libs/ui/src/behaviors.cpp`):
 | `fit` | none: the component gets the class `roomy` when its content is cut in the layout its style gives without it (its style for `.roomy` gives more room); measured again after each render and each change of its height | nothing |
 
 Elements drawn by code: `<ui-icon name size>` (use `c-icon`), `<ui-ring value shape="rect|circle" thickness>`,
-`<ui-paper seed>` (aged parchment sheet), `<ui-clamp lines min-size text>` (text in 1–3 lines; with
+`<ui-paper seed>` (aged parchment sheet), `<ui-clamp lines min-size text>` (text in 1–3 lines, or with
+`lines="fill"` in as many whole lines as its box holds; with
 `min-size="@{type.min}"` it steps down to that size before it is cut with an ellipsis: every short
 label — tile names, stat labels, the header's subject, bar labels — uses it, so it fits at phone
 width in every language; a word may break after a hyphen inside it; plain `text-overflow: ellipsis` only for long

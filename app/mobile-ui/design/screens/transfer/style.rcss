@@ -35,9 +35,11 @@ s-transfer .tr-prize { flex: 0 0 auto; display: flex; flex-direction: column; ga
 s-transfer c-trade-list .tl-slot, s-transfer .tr-dock { overflow-y: auto; }
 /* a short screen (360 dp): the open amount in two lines, the ship actions and the take-all button without scrolling */
 @media (max-height: 380dp) {
-    s-transfer c-trade-list .tl-dock { padding-top: @{space.xs}dp; padding-bottom: @{space.xs}dp; }
     s-transfer c-trade-list .tl-slot { gap: @{space.xs}dp; }
 }
+@media (max-height: 340dp) { s-transfer c-trade-list .tl-dock { padding-top: @{space.xs}dp; padding-bottom: @{space.xs}dp; } }
+/* narrow: a ship's name over its column takes two lines, the goods keep their names */
+@media (max-width: 700dp) { s-transfer c-trade-list .tl-hrow > div { max-width: 60dp; } }
 @media (max-width: 700dp) { s-transfer .tr-dock { min-width: 264dp; width: 264dp; padding-left: @{space.md}dp; padding-right: @{space.md}dp; } }
 /* the surrendered captain's face beside the question */
 s-transfer .tr-fate { display: flex; flex-direction: row; align-items: center; gap: @{space.lg}dp; width: 100%; }

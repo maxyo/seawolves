@@ -1498,7 +1498,7 @@ struct CommerceRun
         // cannons.c: pieces of one; the window holds 6 bought («Деньги 1740, вес 36 ц»).
         const InterfaceModel model = Load(models, "cannons-deal.json");
         router.SetInterface(model);
-        ExpectEqual(surface.props["chosen"]["facts"][0]["v"], "6 <transfer.cwt> · Дист. 450 · Урон x1.5 · Время 11",
+        ExpectEqual(surface.props["chosen"]["facts"][0]["v"], "6 <transfer.cwt> · Дист.\u00A0450 · Урон\u00A0x1.5 · Время\u00A011",
                     "cannons: range, damage, reload beside the weight");
         Expect(surface.props["deal"]["value"] == 6 && surface.props["deal"]["steps"] == Json::array({1, 10}),
                "cannons: the window's amount, steps of 1 and 10: " + surface.props["deal"].dump());
