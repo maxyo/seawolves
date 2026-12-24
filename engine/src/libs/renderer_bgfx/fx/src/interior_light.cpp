@@ -39,35 +39,186 @@ float InteriorCoverage(const InteriorLight::Volume &volume, glm::vec3 p)
     return t * t * (3.0f - 2.0f * t);
 }
 
-float InteriorExposureEv(const InteriorLight &light, glm::vec3 eye)
+InteriorLight::Settings InteriorSettings(const InteriorLight::Volume &volume, const std::array<float, 4> &shares)
+{
+    if (volume.static_lighting)
+        return volume.periods[1];
+    InteriorLight::Settings out{0.0f, 0.0f, glm::vec3(0.0f), 0.0f, 0.0f, 0.0f, 0.0f, glm::vec3(0.0f)};
+    for (size_t p = 0; p < shares.size(); ++p)
+    {
+        const InteriorLight::Settings &s = volume.periods[p];
+        out.diffuse += shares[p] * s.diffuse;
+        out.tint_mix += shares[p] * s.tint_mix;
+        out.tint += shares[p] * s.tint;
+        out.exposure_ev += shares[p] * s.exposure_ev;
+        out.strength += shares[p] * s.strength;
+        out.saturation += shares[p] * s.saturation;
+        out.directionality += shares[p] * s.directionality;
+        out.window_tint += shares[p] * s.window_tint;
+    }
+    return out;
+}
+
+float InteriorExposureEv(const InteriorLight &light, const std::array<float, 4> &shares, glm::vec3 eye)
 {
     float sum = 0.0f, weights = 0.0f, coverage = 0.0f;
     for (const InteriorLight::Volume &volume : light.volumes)
     {
         const float w = InteriorCoverage(volume, eye);
-        sum += w * volume.exposure_ev;
+        sum += w * InteriorSettings(volume, shares).exposure_ev;
         weights += w;
         coverage = std::max(coverage, w);
     }
     return weights > 0.0f ? sum / weights * coverage : 0.0f;
 }
 
-std::vector<float> BuildInteriorLight(const InteriorLight &light, const std::array<float, 4> &shares)
+namespace
 {
-    const size_t count = size_t(light.dims[0]) * light.dims[1] * light.dims[2];
+size_t Count(const std::array<int, 3> &dims)
+{
+    return size_t(dims[0]) * size_t(dims[1]) * size_t(dims[2]);
+}
+
+// The bin of the octahedral square the direction falls in (ffOctahedral of ff_interior.sh).
+size_t DepthBin(const glm::vec3 &d)
+{
+    glm::vec2 uv = glm::vec2(d) / std::max(std::abs(d.x) + std::abs(d.y) + std::abs(d.z), 1e-8f);
+    if (d.z < 0.0f)
+        uv = {(1.0f - std::abs(uv.y)) * (uv.x < 0.0f ? -1.0f : 1.0f),
+              (1.0f - std::abs(uv.x)) * (uv.y < 0.0f ? -1.0f : 1.0f)};
+    const glm::ivec2 bin = glm::clamp(glm::ivec2((uv * 0.5f + 0.5f) * 4.0f), 0, 3);
+    return size_t(bin.x + 4 * bin.y);
+}
+
+// The probes of `bake` around the probe (x, y, z) of the lattice `dims` over the same box, and their weights: trilinear
+// among the valid ones, those a wall hides from it at a twentieth (all of them hidden: their plain mean).
+struct Around
+{
+    std::array<size_t, 8> probe{};
+    std::array<float, 8> weight{};
+    float total = 0.0f;
+};
+Around ProbesAround(const InteriorBox &box, const InteriorBake &bake, const std::array<int, 3> &dims,
+                    const glm::ivec3 &cell)
+{
+    const glm::vec3 from(float(bake.dims[0]), float(bake.dims[1]), float(bake.dims[2]));
+    const glm::vec3 unit = (glm::vec3(cell) + 0.5f) / glm::vec3(float(dims[0]), float(dims[1]), float(dims[2]));
+    const glm::vec3 at = glm::clamp(unit * from - 0.5f, glm::vec3(0.0f), from - 1.0f);
+    const glm::vec3 base = glm::floor(at), f = at - base;
+    Around out;
+    for (int corner = 0; corner < 8; ++corner)
+    {
+        const glm::vec3 side(float(corner & 1), float((corner >> 1) & 1), float(corner >> 2));
+        const glm::vec3 part = glm::mix(1.0f - f, f, side);
+        const glm::vec3 c = glm::min(base + side, from - 1.0f);
+        const size_t i = size_t(c.x) + size_t(bake.dims[0]) * (size_t(c.y) + size_t(bake.dims[1]) * size_t(c.z));
+        const InteriorLight::Probe &probe = bake.probes[i];
+        float w = probe.valid ? part.x * part.y * part.z : 0.0f;
+        const glm::vec3 inside = (unit - (c + 0.5f) / from) * box.size;
+        const glm::vec3 way = inside.x * box.axes[0] + inside.y * box.axes[1] + inside.z * box.axes[2];
+        if (glm::length(way) > probe.depth[DepthBin(way)] + 0.05f)
+            w *= 0.05f;
+        out.probe[size_t(corner)] = i;
+        out.weight[size_t(corner)] = w;
+        out.total += w;
+    }
+    return out;
+}
+} // namespace
+
+InteriorLight::Grid InteriorGrid(const InteriorBox &box, std::array<InteriorBake, 4> bakes, int windows,
+                                 std::vector<uint8_t> sight, int sight_period)
+{
+    InteriorLight::Grid out;
+    out.box = box;
+    const InteriorBake *densest = nullptr;
+    for (const InteriorBake &bake : bakes)
+        if (!bake.probes.empty() && (!densest || Count(bake.dims) > Count(densest->dims)))
+            densest = &bake;
+    if (!densest)
+        return out;
+    out.dims = densest->dims;
+    const auto each_cell = [&](const auto &visit) {
+        size_t i = 0;
+        for (int z = 0; z < out.dims[2]; ++z)
+            for (int y = 0; y < out.dims[1]; ++y)
+                for (int x = 0; x < out.dims[0]; ++x)
+                    visit(i++, glm::ivec3(x, y, z));
+    };
+    if (windows > 0)
+    {
+        const InteriorBake &from = bakes[size_t(sight_period)];
+        out.windows = windows;
+        if (from.dims == out.dims)
+            out.sight = std::move(sight);
+        else
+        {
+            out.sight.assign(out.count() * size_t(windows), 255);
+            each_cell([&](size_t i, const glm::ivec3 &cell) {
+                const Around near = ProbesAround(box, from, out.dims, cell);
+                for (size_t w = 0; w < size_t(windows) && near.total > 0.0f; ++w)
+                {
+                    float seen = 0.0f;
+                    for (size_t k = 0; k < 8; ++k)
+                        seen += near.weight[k] * float(sight[near.probe[k] * size_t(windows) + w]);
+                    out.sight[i * size_t(windows) + w] = uint8_t(std::lround(seen / near.total));
+                }
+            });
+        }
+    }
+    for (size_t p = 0; p < bakes.size(); ++p)
+    {
+        if (bakes[p].probes.empty() || bakes[p].dims == out.dims)
+            continue;
+        std::vector<InteriorLight::Probe> &probes = out.periods[p];
+        probes = densest->probes;
+        each_cell([&](size_t i, const glm::ivec3 &cell) {
+            const Around near = ProbesAround(box, bakes[p], out.dims, cell);
+            InteriorLight::Probe &probe = probes[i];
+            probe.dc = glm::vec3(0.0f);
+            probe.l1 = {};
+            probe.valid = probe.valid && near.total > 0.0f;
+            for (size_t k = 0; k < 8 && probe.valid; ++k)
+            {
+                const InteriorLight::Probe &source = bakes[p].probes[near.probe[k]];
+                const float w = near.weight[k] / near.total;
+                probe.dc += w * source.dc;
+                for (size_t b = 0; b < 3; ++b)
+                    probe.l1[b] += w * source.l1[b];
+            }
+        });
+    }
+    // The bakes on the lattice as they are, last: the others read the densest above.
+    for (size_t p = 0; p < bakes.size(); ++p)
+        if (!bakes[p].probes.empty() && bakes[p].dims == out.dims)
+            out.periods[p] = std::move(bakes[p].probes);
+    return out;
+}
+
+int InteriorSlabs(const InteriorLight::Grid &grid)
+{
+    return kInteriorSlabs + (grid.windows + 3) / 4;
+}
+
+std::vector<float> BuildInteriorLight(const InteriorLight::Volume &volume, const std::array<float, 4> &hour)
+{
+    const InteriorLight::Grid &grid = volume.grid;
+    const std::array<float, 4> shares = volume.static_lighting ? std::array<float, 4>{0.0f, 1.0f, 0.0f, 0.0f} : hour;
+    const size_t count = grid.count();
     int depths = -1; // the baked period with the largest share
     for (int p = 0; p < 4; ++p)
-        if (shares[size_t(p)] > 0.0f && light.periods[size_t(p)].size() == count &&
+        if (shares[size_t(p)] > 0.0f && grid.periods[size_t(p)].size() == count &&
             (depths < 0 || shares[size_t(p)] > shares[size_t(depths)]))
             depths = p;
     if (count == 0 || depths < 0)
         return {};
+    const InteriorLight::Settings settings = InteriorSettings(volume, hour);
     const glm::vec3 luma{0.2126f, 0.7152f, 0.0722f};
     // Saturation about the luminance is linear in the light, so it applies to the dc and the band alike.
     const auto saturate = [&](const glm::vec3 &c) {
-        return glm::mix(glm::vec3(glm::dot(c, luma)), c, light.saturation) * light.strength;
+        return glm::mix(glm::vec3(glm::dot(c, luma)), c, settings.saturation) * settings.strength;
     };
-    std::vector<float> out(count * kInteriorSlabs * 4, 0.0f);
+    std::vector<float> out(count * size_t(InteriorSlabs(grid)) * 4, 0.0f);
     const auto put = [&](size_t slab, size_t i, const glm::vec4 &v) {
         for (int c = 0; c < 4; ++c)
             out[(slab * count + i) * 4 + c] = v[c];
@@ -79,9 +230,9 @@ std::vector<float> BuildInteriorLight(const InteriorLight &light, const std::arr
         float valid = 0.0f;
         for (size_t p = 0; p < 4; ++p)
         {
-            if (shares[p] <= 0.0f || light.periods[p].size() != count || !light.periods[p][i].valid)
+            if (shares[p] <= 0.0f || grid.periods[p].size() != count || !grid.periods[p][i].valid)
                 continue;
-            const InteriorLight::Probe &probe = light.periods[p][i];
+            const InteriorLight::Probe &probe = grid.periods[p][i];
             dc += shares[p] * probe.dc;
             for (int b = 0; b < 3; ++b)
                 l1[b] += shares[p] * probe.l1[b];
@@ -90,10 +241,43 @@ std::vector<float> BuildInteriorLight(const InteriorLight &light, const std::arr
         const float mean = valid > 0.0f ? 1.0f / valid : 0.0f;
         put(0, i, glm::vec4(saturate(dc * mean), valid));
         for (size_t b = 0; b < 3; ++b)
-            put(1 + b, i, glm::vec4(saturate(l1[b] * mean) * light.directionality, 0.0f));
-        const std::array<float, 16> &d = light.periods[size_t(depths)][i].depth;
+            put(1 + b, i, glm::vec4(saturate(l1[b] * mean) * settings.directionality, 0.0f));
+        const std::array<float, 16> &d = grid.periods[size_t(depths)][i].depth;
         for (size_t row = 0; row < 4; ++row)
             put(4 + row, i, glm::vec4(d[4 * row], d[4 * row + 1], d[4 * row + 2], d[4 * row + 3]));
+        for (size_t w = 0; w < size_t(grid.windows); ++w)
+            out[((size_t(kInteriorSlabs) + w / 4) * count + i) * 4 + w % 4] =
+                valid * (1.0f - float(grid.sight[i * size_t(grid.windows) + w]) / 255.0f);
+    }
+    return out;
+}
+
+InteriorTexels BuildInteriorTexels(const InteriorLight &light, const std::array<float, 4> &shares)
+{
+    InteriorTexels out;
+    std::vector<std::vector<float>> parts;
+    for (const InteriorLight::Volume &volume : light.volumes)
+    {
+        parts.push_back(BuildInteriorLight(volume, shares));
+        out.first.push_back(parts.back().empty() ? -1 : out.size[2]);
+        if (parts.back().empty())
+            continue;
+        out.size = {std::max(out.size[0], volume.grid.dims[0]), std::max(out.size[1], volume.grid.dims[1]),
+                    out.size[2] + InteriorSlabs(volume.grid) * volume.grid.dims[2]};
+    }
+    out.rgba.assign(Count(out.size) * 4, 0.0f);
+    for (size_t v = 0; v < parts.size(); ++v)
+    {
+        if (parts[v].empty())
+            continue;
+        const std::array<int, 3> &dims = light.volumes[v].grid.dims;
+        const size_t row = size_t(dims[0]) * 4, rows = parts[v].size() / row;
+        for (size_t r = 0; r < rows; ++r)
+        {
+            const size_t z = size_t(out.first[v]) + r / size_t(dims[1]), y = r % size_t(dims[1]);
+            std::copy_n(parts[v].begin() + std::ptrdiff_t(r * row), row,
+                        out.rgba.begin() + std::ptrdiff_t((z * size_t(out.size[1]) + y) * size_t(out.size[0]) * 4));
+        }
     }
     return out;
 }
@@ -210,13 +394,16 @@ std::vector<std::array<float, 4>> PackInteriorWindows(const InteriorLight &light
             {std::max(glm::distance(eye, Middle(light.windows[i])) - Bound(light.windows[i], reach), 0.0f), i});
     std::ranges::stable_sort(order);
     order.resize(std::min(order.size(), size_t(most)));
-    const glm::vec3 colour = glm::max(sky, 0.0f) / std::max({sky.r, sky.g, sky.b, 1e-4f}) * intensity;
-    std::vector<std::array<float, 4>> rows{{colour.r, colour.g, colour.b, float(order.size())}};
+    const glm::vec3 colour = glm::max(sky, 0.0f) / std::max({sky.r, sky.g, sky.b, 1e-4f});
+    std::vector<std::array<float, 4>> rows{{colour.r, colour.g, colour.b, intensity}};
     for (const auto &[distance, i] : order)
     {
         const InteriorLight::Window &w = light.windows[i];
         for (size_t c = 0; c < 4; ++c)
-            rows.push_back({w.corners[c].x, w.corners[c].y, w.corners[c].z, c == 0 ? Bound(w, reach) : 0.0f});
+            rows.push_back({w.corners[c].x, w.corners[c].y, w.corners[c].z,
+                            c == 0   ? Bound(w, reach)
+                            : c == 1 ? float(i)
+                                     : 0.0f});
     }
     return rows;
 }

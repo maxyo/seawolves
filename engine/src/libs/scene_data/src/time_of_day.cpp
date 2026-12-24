@@ -105,11 +105,10 @@ void detail::ReadTimeOfDay(Reader &reader, const Json &object, const std::string
         }
         else if (key == "presets")
         {
-            static constexpr const char *kNames[kPeriods] = {"dawn", "day", "sunset", "night"};
-            reader.Require(value, path, {kNames[0], kNames[1], kNames[2], kNames[3]});
+            reader.Require(value, path, {kPeriodNames[0], kPeriodNames[1], kPeriodNames[2], kPeriodNames[3]});
             reader.Object(value, path, [&](const std::string &k, const Json &v, const std::string &p) {
                 for (int i = 0; i < kPeriods; ++i)
-                    if (k == kNames[i])
+                    if (k == kPeriodNames[size_t(i)])
                         return ReadPeriod(reader, v, p, out.periods[size_t(i)]), true;
                 return false;
             });

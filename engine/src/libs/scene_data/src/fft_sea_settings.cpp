@@ -148,7 +148,6 @@ constexpr WhitecapKey kWhitecapKeys[] = {
     {"fft_foam_fade_start", &FftWhitecapSettings::fade_start},
     {"fft_foam_fade_end", &FftWhitecapSettings::fade_end},
 };
-constexpr const char *kPeriodNames[kPeriods] = {"dawn", "day", "sunset", "night"};
 
 // The shore foam's keys at the top level of the file (and in a surf map's shoreFoam), by name.
 struct ShoreFoamKey

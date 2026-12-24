@@ -2738,27 +2738,38 @@ void CheckInteriorLight()
     CHECK(InteriorCoverage(volume, {1.75f, 0.0f, 0.0f}) == 0.5f);
     CHECK(InteriorCoverage(volume, {2.1f, 0.0f, 0.0f}) == 0.0f);
     // The camera's exposure in two overlapping volumes: their EVs mixed by their fades, times the strongest fade.
-    volume.exposure_ev = 1.0f;
+    const std::array<float, 4> noon{0.0f, 1.0f, 0.0f, 0.0f};
+    volume.periods[1].exposure_ev = 1.0f;
     InteriorLight::Volume second = volume;
     second.box.center = {1.0f, 0.0f, 0.0f};
-    second.exposure_ev = 0.0f;
+    second.periods[1].exposure_ev = 0.0f;
     light.volumes.push_back(second);
-    CHECK(Near(InteriorExposureEv(light, {0.0f, 0.0f, 0.0f}), 0.5f, 1e-6f));         // both full: the mean
-    CHECK(Near(InteriorExposureEv(light, {1.75f, 0.0f, 0.0f}), 1.0f / 3.0f, 1e-6f)); // fades 0.5 and 1: 0.5 / 1.5
-    CHECK(InteriorExposureEv(light, {3.5f, 0.0f, 0.0f}) == 0.0f);
-    light.dims = {2, 1, 1};
-    light.strength = 2.0f;
-    light.directionality = 0.5f;
+    CHECK(Near(InteriorExposureEv(light, noon, {0.0f, 0.0f, 0.0f}), 0.5f, 1e-6f));         // both full: the mean
+    CHECK(Near(InteriorExposureEv(light, noon, {1.75f, 0.0f, 0.0f}), 1.0f / 3.0f, 1e-6f)); // fades 0.5 and 1: 0.5 / 1.5
+    CHECK(InteriorExposureEv(light, noon, {3.5f, 0.0f, 0.0f}) == 0.0f);
+    // The settings of the hour: the periods' mixed by their shares, the day's under static lighting.
+    second.periods[3].exposure_ev = 2.0f;
+    CHECK(Near(InteriorSettings(second, {0.0f, 0.25f, 0.0f, 0.75f}).exposure_ev, 1.5f, 1e-6f));
+    second.static_lighting = true;
+    CHECK(InteriorSettings(second, {0.0f, 0.0f, 0.0f, 1.0f}).exposure_ev == 0.0f);
+    InteriorLight::Volume room;
+    InteriorLight::Grid &grid = room.grid;
+    grid.dims = {2, 1, 1};
+    for (InteriorLight::Settings &settings : room.periods)
+    {
+        settings.strength = 2.0f;
+        settings.directionality = 0.5f;
+    }
     InteriorLight::Probe lit{{0.1f, 0.2f, 0.3f}, {glm::vec3(0.0f), glm::vec3(0.4f), glm::vec3(0.0f)}, true};
     InteriorLight::Probe wall{{9.0f, 9.0f, 9.0f}, {}, false};
     InteriorLight::Probe night = lit;
     for (size_t k = 0; k < 16; ++k)
         night.depth[k] = 10.0f + float(k);
-    light.periods[1] = {lit, wall};
-    light.periods[3] = {night, night};
-    CHECK(BuildInteriorLight(light, {1.0f, 0.0f, 0.0f, 0.0f}).empty()); // dawn is not baked
+    grid.periods[1] = {lit, wall};
+    grid.periods[3] = {night, night};
+    CHECK(BuildInteriorLight(room, {1.0f, 0.0f, 0.0f, 0.0f}).empty()); // dawn is not baked
     const size_t texels = 2 * kInteriorSlabs * 4;
-    const std::vector<float> mix = BuildInteriorLight(light, {0.0f, 0.4f, 0.0f, 0.6f});
+    const std::vector<float> mix = BuildInteriorLight(room, {0.0f, 0.4f, 0.0f, 0.6f});
     CHECK(mix.size() == texels);
     if (mix.size() != texels)
         return;
@@ -2770,7 +2781,67 @@ void CheckInteriorLight()
     // The depths of the larger share's period, a row of four bins a slab: probe 0's bins 0..3 and 12..15.
     CHECK((mix[(4 * 2 + 0) * 4] == 10.0f && mix[(4 * 2 + 0) * 4 + 3] == 13.0f));
     CHECK((mix[(7 * 2 + 0) * 4] == 22.0f && mix[(7 * 2 + 0) * 4 + 3] == 25.0f));
-    CHECK(BuildInteriorLight(light, {0.0f, 0.6f, 0.0f, 0.4f})[(4 * 2 + 0) * 4] == 0.0f); // the day's
+    CHECK(BuildInteriorLight(room, {0.0f, 0.6f, 0.0f, 0.4f})[(4 * 2 + 0) * 4] == 0.0f); // the day's
+    // The windows' sight: a slab for every four after the eight, what is hidden times the validity.
+    grid.windows = 5;
+    grid.sight = {255, 0, 51, 255, 0, 255, 255, 255, 255, 0};
+    const std::vector<float> seen = BuildInteriorLight(room, {0.0f, 0.4f, 0.0f, 0.6f});
+    CHECK(seen.size() == 2 * 10 * 4);
+    if (seen.size() != 2 * 10 * 4)
+        return;
+    CHECK(seen[(8 * 2 + 0) * 4 + 0] == 0.0f && Near(seen[(8 * 2 + 0) * 4 + 1], 1.0f, 1e-6f) &&
+          Near(seen[(8 * 2 + 0) * 4 + 2], 0.8f, 1e-6f));
+    CHECK(Near(seen[(9 * 2 + 0) * 4], 1.0f, 1e-6f) && Near(seen[(9 * 2 + 1) * 4], 0.6f, 1e-6f));
+    // Static lighting: the day's light at night, the day's validity.
+    room.static_lighting = true;
+    CHECK(Near(BuildInteriorLight(room, {0.0f, 0.0f, 0.0f, 1.0f})[7], 0.0f, 1e-6f));
+    room.static_lighting = false;
+    // Two volumes' probes in one texture, one above the other, each at its own corner of the layers.
+    InteriorLight two;
+    two.volumes = {room, room};
+    two.volumes[1].grid = {};
+    two.volumes[1].grid.dims = {1, 2, 1};
+    two.volumes[1].grid.periods[1] = {wall, lit};
+    const InteriorTexels stack = BuildInteriorTexels(two, noon);
+    CHECK((stack.size == std::array<int, 3>{2, 2, 18} && stack.first == std::vector<int>{0, 10}));
+    if (stack.rgba.size() != 2 * 2 * 18 * 4)
+        return;
+    CHECK(Near(stack.rgba[0], 0.2f, 1e-6f));                // the first's probe 0
+    CHECK(Near(stack.rgba[(10 * 4 + 2) * 4], 0.2f, 1e-6f)); // the second's probe (0, 1)
+    CHECK(stack.rgba[(10 * 4 + 1) * 4 + 3] == 0.0f);        // beside it nothing
+    CHECK((BuildInteriorTexels(two, {1.0f, 0.0f, 0.0f, 0.0f}).size == std::array<int, 3>{0, 0, 0}));
+
+    // Periods baked in different densities: all on the densest's lattice, its probes as they are; between two probes
+    // of the coarse one their mean, but for one behind a wall, and for one that is not valid.
+    {
+        InteriorBox box;
+        box.size = {4.0f, 1.0f, 1.0f};
+        const auto probe = [](float light_of, bool valid, float open) {
+            InteriorLight::Probe p{glm::vec3(light_of), {}, valid};
+            p.depth.fill(open);
+            return p;
+        };
+        const auto grid_of = [&](InteriorLight::Probe left, InteriorLight::Probe right) {
+            std::array<InteriorBake, 4> bakes;
+            bakes[1] = {{2, 1, 1}, {left, right}}; // at x -1 and 1
+            bakes[0] = {{4, 1, 1},
+                        {probe(5, true, 9), probe(6, true, 9), probe(7, false, 9), probe(8, true, 9)}}; // -1.5 .. 1.5
+            return InteriorGrid(box, bakes, 1, {0, 200}, 1);
+        };
+        const InteriorLight::Grid open = grid_of(probe(1, true, 9), probe(3, true, 9));
+        CHECK((open.dims == std::array<int, 3>{4, 1, 1} && open.periods[1].size() == 4 && open.periods[2].empty()));
+        if (open.periods[1].size() != 4 || open.sight.size() != 4)
+            return;
+        CHECK(open.periods[0][1].dc.x == 6.0f);
+        CHECK(Near(open.periods[1][0].dc.x, 1.0f, 1e-6f) && Near(open.periods[1][1].dc.x, 1.5f, 1e-6f) &&
+              Near(open.periods[1][3].dc.x, 3.0f, 1e-6f));
+        CHECK(!open.periods[1][2].valid && open.periods[1][1].valid);
+        CHECK(open.sight[0] == 0 && open.sight[1] == 50 && open.sight[3] == 200);
+        // The right probe's surroundings are 0.5 m deep: the wall between them hides it.
+        CHECK(Near(grid_of(probe(1, true, 9), probe(3, true, 0.5f)).periods[1][1].dc.x, 1.0f + 2.0f * 0.0125f / 0.7625f,
+                   1e-5f));
+        CHECK(Near(grid_of(probe(1, true, 9), probe(3, false, 9)).periods[1][1].dc.x, 1.0f, 1e-6f));
+    }
 
     // Windows from the good_rays locators: four corners a window, a reversed one lights the other side; what is not
     // a corner and a window short of one are said and left out.
@@ -2805,10 +2876,11 @@ void CheckInteriorLight()
     CHECK(rows.size() == 5);
     if (rows.size() != 5)
         return;
-    CHECK(Near(rows[0][0], 5.0f, 1e-5f) && Near(rows[0][2], 20.0f, 1e-5f) && rows[0][3] == 1.0f);
+    CHECK(Near(rows[0][0], 0.25f, 1e-6f) && Near(rows[0][2], 1.0f, 1e-6f) && rows[0][3] == 20.0f);
+    CHECK(rows[2][3] == 1.0f); // the second window of the list
     CHECK(rows[1][0] == 4.0f); // the window beside the eye, not the first of the list
     CHECK(Near(rows[1][3], std::sqrt(2.0f) + 2.0f, 1e-5f));
-    CHECK(Near(PackInteriorWindows(light, {0, 0, 0}, 0.0f, {1, 1, 1}, 8)[0][0], 2.0f, 1e-6f)); // by night
+    CHECK(Near(PackInteriorWindows(light, {0, 0, 0}, 0.0f, {1, 1, 1}, 8)[0][3], 2.0f, 1e-6f)); // by night
     light.window_day = light.window_night = {};
     CHECK(PackInteriorWindows(light, {0, 0, 0}, 1.0f, {1, 1, 1}, 8).size() == 1); // no light: no windows
 }

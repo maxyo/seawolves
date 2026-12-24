@@ -666,10 +666,11 @@ template <typename T> void put(std::string &out, T value)
     out.append(reinterpret_cast<const char *>(&value), sizeof(value));
 }
 
-// An irradiance file of one grid: `dims` probes over a box, the probe i's dc red i / 10, every other probe valid.
-std::string irradiance_file(std::array<uint32_t, 3> dims, uint32_t period = 1)
+// An irradiance file of one grid: `dims` probes over a box, the probe i's dc red i / 10, every other probe valid. With
+// `windows` (0: none in the grid) HSEGI002: probe i sees window w by 10 i + w.
+std::string irradiance_file(std::array<uint32_t, 3> dims, uint32_t period = 1, std::optional<uint32_t> windows = {})
 {
-    std::string out = "HSEGI001";
+    std::string out = windows ? "HSEGI002" : "HSEGI001";
     put<uint32_t>(out, 1);
     const std::string id = "room_01";
     put<uint32_t>(out, uint32_t(id.size()));
@@ -683,6 +684,20 @@ std::string irradiance_file(std::array<uint32_t, 3> dims, uint32_t period = 1)
     for (uint32_t i = 0; i < dims[0] * dims[1] * dims[2]; ++i)
         for (int f = 0; f < 32; ++f)
             put(out, f == 0 ? float(i) / 10.0f : f == 3 ? float(i % 2 == 0) : f == 4 ? 0.5f : f == 16 ? 2.5f : 0.0f);
+    if (!windows)
+        return out;
+    put(out, *windows);
+    if (*windows > 0)
+        put<uint64_t>(out, 0x5678);
+    for (uint32_t i = 0; i < dims[0] * dims[1] * dims[2]; ++i)
+        for (uint32_t word = 0; word < (*windows + 11) / 12 * 4; ++word)
+        {
+            uint32_t bytes = 0;
+            for (uint32_t b = 0; b < 3; ++b)
+                if (const uint32_t w = 3 * word + b; w < *windows)
+                    bytes |= (10 * i + w) << (8 * b);
+            put(out, float(bytes));
+        }
     return out;
 }
 } // namespace
@@ -715,10 +730,68 @@ TEST_CASE("interior irradiance: the game engine's layout and limits")
     const std::string good = irradiance_file({3, 2, 2});
     CHECK(refused(good.substr(0, good.size() - 4))); // short
     CHECK(refused(good + "x"));                      // long
-    CHECK(refused("HSEGI002" + good.substr(8)));     // magic
+    CHECK(refused("HSEGI003" + good.substr(8)));     // magic
+    CHECK(refused("HSEGI002" + good.substr(8)));     // no windows' count
     CHECK(refused(irradiance_file({3, 2, 2}, 4)));   // period
     CHECK(refused(irradiance_file({0, 2, 2})));      // no probe
     CHECK(refused(irradiance_file({128, 8, 9})));    // over 8192 probes
+}
+
+TEST_CASE("interior irradiance: the windows each probe sees")
+{
+    Report report;
+    const InteriorIrradiance baked = ParseInteriorIrradiance(irradiance_file({3, 2, 1}, 0, 14), report);
+    REQUIRE(report.ok());
+    const IrradianceGrid &grid = baked.grids.at(0);
+    CHECK(grid.probes.size() == 6);
+    CHECK(grid.windows == 14);
+    CHECK(grid.window_key == 0x5678);
+    REQUIRE(grid.window_sight.size() == 6 * 14);
+    CHECK(grid.window_sight[0] == 0);
+    CHECK(grid.window_sight[4 * 14 + 5] == 45);
+    CHECK(grid.window_sight[5 * 14 + 13] == 63); // the second row of four words
+
+    Report none;
+    const InteriorIrradiance without = ParseInteriorIrradiance(irradiance_file({3, 2, 1}, 0, 0), none);
+    REQUIRE(none.ok());
+    CHECK(without.grids.at(0).windows == 0);
+
+    const auto refused = [](const std::string &bytes) {
+        Report r;
+        return ParseInteriorIrradiance(bytes, r).grids.empty() && !r.ok();
+    };
+    const std::string good = irradiance_file({3, 2, 1}, 0, 14);
+    CHECK(refused(good.substr(0, good.size() - 4)));
+    CHECK(refused(good + "x"));
+    CHECK(refused(irradiance_file({1, 1, 1}, 0, 65)));
+    std::string half = good;
+    const float broken = 1.5f;
+    half.replace(half.size() - 4, 4, reinterpret_cast<const char *>(&broken), 4);
+    CHECK(refused(half));
+}
+
+TEST_CASE("interior lighting volumes: a period follows the day in what it leaves out")
+{
+    Report report;
+    const InteriorLighting lighting = ParseInteriorLighting(
+        R"({"version": 1, "volumes": [{"id": "a", "position": [1, 2, 3], "rotation": [0, 0, 0], "size": [4, 5, 6],
+            "static_lighting": true, "gi_by_period": {
+              "dawn": {"diffuse": 0.5, "window_bake_tint": [1, 0.5, 0.25]},
+              "day": {"diffuse": 0, "gi_strength": 4, "exposure_ev": 0.1},
+              "night": {"gi_saturation": 0.6}}}]})",
+        report);
+    REQUIRE(report.ok());
+    CHECK(report.unknown_keys.empty());
+    const InteriorLightingVolume &volume = lighting.volumes.at(0);
+    CHECK(volume.static_lighting);
+    CHECK(volume.periods[kDawn].diffuse == 0.5f);
+    CHECK(volume.periods[kDawn].gi_strength == 4.0f); // the day's, though the file gives the day after it
+    CHECK(volume.periods[kDawn].window_tint[2] == 0.25f);
+    CHECK(volume.periods[kDay].window_tint[2] == 1.0f);
+    CHECK(volume.periods[kSunset].exposure_ev == 0.1f);
+    CHECK(volume.periods[kNight].diffuse == 0.0f);
+    CHECK(volume.periods[kNight].gi_saturation == 0.6f);
+    CHECK(volume.periods[kDay].gi_saturation == 1.0f);
 }
 
 TEST_CASE("interior lighting volumes: keys and the engine's defaults")
@@ -731,13 +804,13 @@ TEST_CASE("interior lighting volumes: keys and the engine's defaults")
         report);
     REQUIRE(report.ok());
     REQUIRE(lighting.volumes.size() == 2);
-    CHECK(lighting.volumes[0].gi_strength == 4.0f);
-    CHECK(lighting.volumes[0].tint[2] == 0.25f);
-    CHECK(lighting.volumes[1].gi_strength == 1.0f);
-    CHECK(lighting.volumes[1].diffuse == 0.25f);
-    CHECK(lighting.volumes[1].tint_mix == 0.0f);
-    CHECK(lighting.volumes[1].exposure_ev == 0.75f);
-    CHECK(lighting.volumes[1].exterior_ev == 0.0f);
+    CHECK(lighting.volumes[0].periods[kDay].gi_strength == 4.0f);
+    CHECK(lighting.volumes[0].periods[kDay].tint[2] == 0.25f);
+    CHECK(lighting.volumes[1].periods[kDay].gi_strength == 1.0f);
+    CHECK(lighting.volumes[1].periods[kDay].diffuse == 0.25f);
+    CHECK(lighting.volumes[1].periods[kDay].tint_mix == 0.0f);
+    CHECK(lighting.volumes[1].periods[kDay].exposure_ev == 0.75f);
+    CHECK(lighting.volumes[1].periods[kDay].exterior_ev == 0.0f);
     CHECK_FALSE(lighting.windows.enabled); // no window_lighting block: no window light
     Report with_windows;
     const InteriorLighting windows = ParseInteriorLighting(

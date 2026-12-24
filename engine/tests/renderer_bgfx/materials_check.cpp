@@ -1275,9 +1275,8 @@ struct WindowRoom
         volume.box.center = {0.0f, 0.0f, 5.0f};
         volume.box.size = {12.0f, 12.0f, 12.0f};
         volume.blend_distance = 0.5f;
-        volume.diffuse = 0.0f;
-        volume.exposure_ev = 0.0f;
-        light.dims = {1, 1, 1};
+        for (fx::InteriorLight::Settings &settings : volume.periods)
+            settings.diffuse = settings.exposure_ev = 0.0f;
         fx::InteriorLight::Window w;
         w.corners = {glm::vec3(-2.0f, 2.5f, 3.5f), glm::vec3(-1.0f, 2.5f, 3.5f), glm::vec3(-1.0f, 2.5f, 4.5f),
                      glm::vec3(-2.0f, 2.5f, 4.5f)};
@@ -1348,6 +1347,22 @@ TEST_CASE("an interior's window lights the wall by its share of the hemisphere, 
     const Mean near = render_room(room, left), far = render_room(room, right);
     const WindowRoom away(false, 6.0f);
     const Mean outside = render_room(away, left);
+    // The same window behind a wall, as the room's probes see it: open to the left block, hidden from the right one.
+    WindowRoom walled(true, 6.0f);
+    fx::InteriorLight::Grid &probes = walled.light.volumes[0].grid;
+    probes.box = walled.light.volumes[0].box;
+    probes.box.size.x = 4.0f;
+    probes.dims = {4, 1, 1};
+    for (auto &period : probes.periods)
+        period.assign(4, fx::InteriorLight::Probe{{}, {}, true});
+    probes.windows = 1;
+    probes.sight = {255, 255, 0, 0};
+    const Mean open = render_room(walled, left), hidden = render_room(walled, right);
+    // A volume that tints the windows' light red.
+    WindowRoom tinted(true, 6.0f);
+    for (fx::InteriorLight::Settings &settings : tinted.light.volumes[0].periods)
+        settings.window_tint = {1.0f, 0.0f, 0.0f};
+    const Mean red = render_room(tinted, left);
     h.columns = {kSize / 4, 3 * kSize / 4};
     render::SetEffectsLocationGeometry({});
     h.sun = sun;
@@ -1374,6 +1389,12 @@ TEST_CASE("an interior's window lights the wall by its share of the hemisphere, 
     CHECK(near.b == Approx(blue).epsilon(0.1));
     // Its colour is the sky's at its brightest channel 1 (b 4x r in light: 2x in the picture).
     CHECK(near.b / std::max(near.r, 1.0f) == Approx(2.0f).epsilon(0.15));
+    INFO("open " << open.luma() << " hidden " << hidden.luma() << " tinted " << red.r << "/" << red.b);
+    CHECK(open.luma() > 0.85f * near.luma());
+    CHECK(hidden.luma() < 0.4f * far.luma());
+    // The tint is the light's hue: its brightest channel stays at the window's intensity.
+    CHECK(red.r == Approx(near.b).epsilon(0.1));
+    CHECK(red.b < 3.0f);
     // Facing away, it lights the other side, not the wall.
     CHECK(outside.luma() < 3.0f);
 }
@@ -1403,18 +1424,20 @@ TEST_CASE("every lighting volume of an interior recolours its part, and the prob
         v.box.center = {x, 0.0f, 5.0f};
         v.box.size = {2.0f, 12.0f, 12.0f};
         v.blend_distance = 0.01f;
-        v.diffuse = 1.0f;
-        v.tint_mix = 1.0f;
-        v.tint = tint;
-        v.exposure_ev = 0.0f;
+        for (fx::InteriorLight::Settings &settings : v.periods)
+        {
+            settings.diffuse = settings.tint_mix = 1.0f;
+            settings.tint = tint;
+            settings.exposure_ev = 0.0f;
+        }
     };
     add(-1.0f, {1.0f, 0.05f, 0.05f});
     add(1.0f, {0.05f, 0.05f, 1.0f});
-    room.light.baked = 1;
-    room.light.grid.center = {1.0f, 0.5f, 5.0f};
-    room.light.grid.size = {2.0f, 12.0f, 12.0f};
-    room.light.dims = {1, 1, 1};
-    for (auto &period : room.light.periods)
+    fx::InteriorLight::Grid &grid = room.light.volumes[1].grid;
+    grid.box.center = {1.0f, 0.5f, 5.0f};
+    grid.box.size = {2.0f, 12.0f, 12.0f};
+    grid.dims = {1, 1, 1};
+    for (auto &period : grid.periods)
         period = {seen({0.0f, 8.0f, 0.0f})};
     const render::EffectsSurfaceMaterial plain{};
     const auto render_room = [&](std::array<uint32_t, 2> columns) {
@@ -1427,15 +1450,17 @@ TEST_CASE("every lighting volume of an interior recolours its part, and the prob
     const Mean left = render_room({kSize / 8, 3 * kSize / 8}), right = render_room({5 * kSize / 8, 7 * kSize / 8});
     // Two probes along x over the box x 1..3, the one at x 1.5 dark, the one at 2.5 green: laid over the volume's box
     // (x 0..2) instead, the green one would stand over the block x 0.5..1.5.
-    room.light.grid.center = {2.0f, 0.0f, 5.0f};
-    room.light.dims = {2, 1, 1};
-    for (auto &period : room.light.periods)
+    grid.box.center = {2.0f, 0.0f, 5.0f};
+    grid.dims = {2, 1, 1};
+    for (auto &period : grid.periods)
         period = {seen({0.0f, 0.0f, 0.0f}), seen({0.0f, 8.0f, 0.0f})};
     const Mean shifted = render_room({5 * kSize / 8, 7 * kSize / 8});
-    h.columns = {kSize / 4, 3 * kSize / 4};
-    render::SetEffectsLocationGeometry({});
-    h.ambient = ambient;
-    h.sun = sun;
+    const auto restore = [&] {
+        h.columns = {kSize / 4, 3 * kSize / 4};
+        render::SetEffectsLocationGeometry({});
+        h.ambient = ambient;
+        h.sun = sun;
+    };
     INFO("left " << left.r << "/" << left.g << "/" << left.b << ", right " << right.r << "/" << right.g << "/"
                  << right.b);
     CHECK(left.r > 2.0f * left.b);
@@ -1444,6 +1469,21 @@ TEST_CASE("every lighting volume of an interior recolours its part, and the prob
     CHECK(right.g > 1.5f * right.b); // its probes, though their box is not the volume's
     INFO("shifted " << shifted.r << "/" << shifted.g << "/" << shifted.b);
     CHECK(shifted.g < 0.5f * right.g); // over their own box the green probe lies beyond the block
+    // Probes of their own in the left volume too, red: each volume lights its half by its own.
+    fx::InteriorLight::Grid &other = room.light.volumes[0].grid;
+    other.box = room.light.volumes[0].box;
+    other.dims = {1, 3, 1};
+    for (auto &period : other.periods)
+        period = {seen({8.0f, 0.0f, 0.0f}), seen({8.0f, 0.0f, 0.0f}), seen({8.0f, 0.0f, 0.0f})};
+    grid.box = room.light.volumes[1].box;
+    grid.dims = {1, 1, 1};
+    for (auto &period : grid.periods)
+        period = {seen({0.0f, 8.0f, 0.0f})};
+    const Mean red = render_room({kSize / 8, 3 * kSize / 8}), green = render_room({5 * kSize / 8, 7 * kSize / 8});
+    restore();
+    INFO("red " << red.r << "/" << red.g << ", green " << green.r << "/" << green.g);
+    CHECK(red.r > 2.0f * red.g);
+    CHECK(green.g > 1.5f * green.r);
 }
 
 TEST_CASE("an interior's probes light a surface only from in front of it and where they see it")
@@ -1456,15 +1496,15 @@ TEST_CASE("an interior's probes light a surface only from in front of it and whe
     room.light.volumes[0].box.center = {0.0f, 0.0f, 5.0f};
     room.light.volumes[0].box.size = {6.0f, 4.0f, 4.0f};
     room.light.volumes[0].blend_distance = 0.1f;
-    room.light.baked = 0;
-    room.light.grid = room.light.volumes[0].box;
-    room.light.dims = {2, 1, 2};
+    fx::InteriorLight::Grid &grid = room.light.volumes[0].grid;
+    grid.box = room.light.volumes[0].box;
+    grid.dims = {2, 1, 2};
     fx::InteriorLight::Probe blind{{1.0f, 1.0f, 1.0f}, {}, true}, dim{{0.2f, 0.2f, 0.2f}, {}, true},
         behind{{1.0f, 1.0f, 1.0f}, {}, true};
     blind.depth.fill(0.05f);
     dim.depth.fill(100.0f);
     behind.depth.fill(100.0f);
-    for (auto &period : room.light.periods)
+    for (auto &period : grid.periods)
         period = {blind, dim, behind, behind};
     Harness &h = harness();
     h.Settle(2);

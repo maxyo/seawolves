@@ -158,7 +158,21 @@ std::optional<storm::fx::InteriorLight> LoadInteriorLight(std::string_view model
         return std::nullopt;
     }
     storm::fx::InteriorLight out;
-    std::vector<std::string_view> ids;
+    if (lighting.windows.enabled)
+    {
+        std::vector<std::string> problems;
+        out.windows = storm::fx::InteriorWindows(rays, lighting.reversed_windows, problems);
+        for (const std::string &problem : problems)
+            spdlog::error("location: {}: {}", base, problem);
+        out.window_day = {lighting.windows.day_intensity, lighting.windows.day_reach};
+        out.window_night = {lighting.windows.night_intensity, lighting.windows.night_reach};
+    }
+    const auto box = [](const auto &position, const auto &size, const auto &rotation) {
+        return storm::fx::InteriorBox{{position[0], position[1], position[2]},
+                                      {size[0], size[1], size[2]},
+                                      storm::fx::InteriorBoxAxes({rotation[0], rotation[1], rotation[2]})};
+    };
+    std::string probes;
     for (const sd::InteriorLightingVolume &volume : lighting.volumes)
     {
         if (!volume.enabled)
@@ -170,68 +184,64 @@ std::optional<storm::fx::InteriorLight> LoadInteriorLight(std::string_view model
             continue;
         }
         storm::fx::InteriorLight::Volume &v = out.volumes.emplace_back();
-        v.box.center = {volume.position[0], volume.position[1], volume.position[2]};
-        v.box.size = {volume.size[0], volume.size[1], volume.size[2]};
-        v.box.axes = storm::fx::InteriorBoxAxes({volume.rotation[0], volume.rotation[1], volume.rotation[2]});
+        v.box = box(volume.position, volume.size, volume.rotation);
         v.blend_distance = volume.blend_distance;
-        v.diffuse = volume.diffuse;
-        v.tint_mix = volume.tint_mix;
-        v.tint = {volume.tint[0], volume.tint[1], volume.tint[2]};
-        v.exposure_ev = volume.exposure_ev;
-        ids.push_back(volume.id);
+        v.static_lighting = volume.static_lighting;
+        for (size_t p = 0; p < v.periods.size(); ++p)
+        {
+            const sd::InteriorPeriodLighting &from = volume.periods[p];
+            v.periods[p] = {from.diffuse,      from.tint_mix,          {from.tint[0], from.tint[1], from.tint[2]},
+                            from.exposure_ev,  from.gi_strength,       from.gi_saturation,
+                            from.gi_directionality,
+                            {from.window_tint[0], from.window_tint[1], from.window_tint[2]}};
+        }
+        // The probes lie where the bake put them: over the grids' own box, which the volume may have left since.
+        const sd::IrradianceGrid *first = nullptr, *sight = nullptr;
+        std::array<storm::fx::InteriorBake, sd::kPeriods> bakes;
+        for (const sd::IrradianceGrid &grid : grids.grids)
+        {
+            if (grid.volume != volume.id || (volume.static_lighting && grid.period != sd::kDay))
+                continue;
+            first = first ? first : &grid;
+            if (grid.position != first->position || grid.size != first->size || grid.rotation != first->rotation)
+            {
+                spdlog::error("location: {}: the {} probes of {} lie over another box than its {} ones: left out", base,
+                              sd::kPeriodNames[size_t(grid.period)], volume.id,
+                              sd::kPeriodNames[size_t(first->period)]);
+                continue;
+            }
+            if (grid.windows > 0 && !out.windows.empty())
+            {
+                if (size_t(grid.windows) == out.windows.size())
+                    sight = &grid;
+                else
+                    spdlog::error("location: {}: the probes of {} were baked for {} windows, the place has {}: its "
+                                  "windows light through its walls",
+                                  base, volume.id, grid.windows, out.windows.size());
+            }
+            storm::fx::InteriorBake &bake = bakes[size_t(grid.period)];
+            bake.dims = grid.dims;
+            for (const sd::IrradianceProbe &p : grid.probes)
+                bake.probes.push_back({{p.dc[0], p.dc[1], p.dc[2]},
+                                       {glm::vec3{p.l1[0][0], p.l1[0][1], p.l1[0][2]},
+                                        glm::vec3{p.l1[1][0], p.l1[1][1], p.l1[1][2]},
+                                        glm::vec3{p.l1[2][0], p.l1[2][1], p.l1[2][2]}},
+                                       p.valid,
+                                       p.depth});
+        }
+        if (!first)
+            continue;
+        v.grid = storm::fx::InteriorGrid(box(first->position, first->size, first->rotation), std::move(bakes),
+                                         sight ? sight->windows : 0,
+                                         sight ? sight->window_sight : std::vector<uint8_t>{},
+                                         sight ? sight->period : sd::kDay);
+        probes += fmt::format(", {} x {} x {} probes{}", v.grid.dims[0], v.grid.dims[1], v.grid.dims[2],
+                              v.grid.windows ? " that see the windows" : "");
     }
     if (out.volumes.empty())
         return std::nullopt;
-    // The probes lie where the bake put them: over the grid's own box, which the volume may have left since.
-    for (const sd::IrradianceGrid &grid : grids.grids)
-    {
-        const auto volume = std::ranges::find(ids, grid.volume);
-        if (volume == ids.end())
-            continue;
-        const int index = static_cast<int>(volume - ids.begin());
-        if (out.baked < 0)
-        {
-            out.baked = index;
-            out.grid.center = {grid.position[0], grid.position[1], grid.position[2]};
-            out.grid.size = {grid.size[0], grid.size[1], grid.size[2]};
-            out.grid.axes = storm::fx::InteriorBoxAxes({grid.rotation[0], grid.rotation[1], grid.rotation[2]});
-            out.dims = grid.dims;
-            const sd::InteriorLightingVolume &settings =
-                *std::ranges::find(lighting.volumes, grid.volume, &sd::InteriorLightingVolume::id);
-            out.strength = settings.gi_strength;
-            out.saturation = settings.gi_saturation;
-            out.directionality = settings.gi_directionality;
-        }
-        const glm::vec3 center{grid.position[0], grid.position[1], grid.position[2]};
-        const glm::vec3 size{grid.size[0], grid.size[1], grid.size[2]};
-        if (index != out.baked || grid.dims != out.dims || glm::distance(center, out.grid.center) > 0.01f ||
-            glm::distance(size, out.grid.size) > 0.01f)
-        {
-            spdlog::error("location: {}: the baked grid of {} (period {}) is not the place's one baked grid: left out",
-                          base, grid.volume, grid.period);
-            continue;
-        }
-        auto &probes = out.periods[size_t(grid.period)];
-        probes.clear();
-        for (const sd::IrradianceProbe &p : grid.probes)
-            probes.push_back({{p.dc[0], p.dc[1], p.dc[2]},
-                              {glm::vec3{p.l1[0][0], p.l1[0][1], p.l1[0][2]},
-                               glm::vec3{p.l1[1][0], p.l1[1][1], p.l1[1][2]},
-                               glm::vec3{p.l1[2][0], p.l1[2][1], p.l1[2][2]}},
-                              p.valid,
-                              p.depth});
-    }
-    if (lighting.windows.enabled)
-    {
-        std::vector<std::string> problems;
-        out.windows = storm::fx::InteriorWindows(rays, lighting.reversed_windows, problems);
-        for (const std::string &problem : problems)
-            spdlog::error("location: {}: {}", base, problem);
-        out.window_day = {lighting.windows.day_intensity, lighting.windows.day_reach};
-        out.window_night = {lighting.windows.night_intensity, lighting.windows.night_reach};
-    }
-    spdlog::info("location: interior light of {} ({} volumes, {} x {} x {} probes, {} windows)", base,
-                 out.volumes.size(), out.dims[0], out.dims[1], out.dims[2], out.windows.size());
+    spdlog::info("location: interior light of {} ({} volumes{}, {} windows)", base, out.volumes.size(), probes,
+                 out.windows.size());
     return out;
 }
 } // namespace

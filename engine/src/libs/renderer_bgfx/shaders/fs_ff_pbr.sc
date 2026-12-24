@@ -393,19 +393,16 @@ void main()
 #ifdef FX_FF_INTERIOR
     vec3 interiorN = normalize(mul(u_fxLampView, vec4(N, 0.0)).xyz);
     vec3 interiorR = normalize(mul(u_fxLampView, vec4(reflect(-V, N), 0.0)).xyz);
+    vec4 interiorVolumes;
     vec4 interiorResponse;
     float interiorCover;
-    float interiorBaked;
-    ffInteriorVolumes(Pw, interiorResponse, interiorCover, interiorBaked);
-    vec3 bakedN = vec3_splat(0.0);
-    vec3 bakedR = vec3_splat(0.0);
-    if (interiorBaked > 0.0)
-    {
-        ffInteriorBaked(Pw, Nw, interiorN, interiorR, bakedN, bakedR);
-        bakedN *= interiorBaked;
-        bakedR *= interiorBaked;
-    }
-    ambient = ffInteriorAmbient(ambient, interiorResponse, interiorCover, bakedN) + ffInteriorWindows(Pw, interiorN);
+    vec3 windowTint;
+    ffInteriorVolumes(Pw, interiorVolumes, interiorResponse, interiorCover, windowTint);
+    vec3 bakedN;
+    vec3 bakedR;
+    ffInteriorProbes(Pw, Nw, interiorN, interiorR, interiorVolumes, bakedN, bakedR);
+    ambient = ffInteriorAmbient(ambient, interiorResponse, interiorCover, bakedN) +
+              ffInteriorWindows(Pw, interiorN, interiorVolumes, windowTint);
 #endif
     ambient *= ambientShade;
     vec3 color = base * (1.0 - metal) * (direct + ambient);

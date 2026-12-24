@@ -51,12 +51,14 @@ class InteriorLight
     int most_windows_ = fx::kInteriorWindows;
     bool dirty_ = false, reported_ = false;
     bgfx::TextureHandle map_ = BGFX_INVALID_HANDLE;
+    std::array<int, 3> map_size_{};
     bgfx::UniformHandle s_room_ = BGFX_INVALID_HANDLE, u_interior_ = BGFX_INVALID_HANDLE;
-    // u_fxInterior (ff_interior.sh): five rows of the probes and the windows' light, then five rows a volume and
-    // four a window. 42 rows: what the interior families leave of GLES 3.0's 224 vec4 (uniform_budget); one volume
-    // and eight windows fit, each further volume takes a window's place.
-    static constexpr size_t kVolumes = 5;
-    static constexpr size_t kRows = 42;
+    // u_fxInterior (ff_interior.sh): three rows of the frame, then six rows a volume, four a grid of probes and four a
+    // window. 48 rows: what the interior families leave of GLES 3.0's 224 vec4 (uniform_budget); one volume with its
+    // probes and eight windows fit, each further volume or grid takes windows' places.
+    static constexpr size_t kVolumes = 3;
+    static constexpr size_t kRows = 48;
+    size_t windows_from_ = kVolumes; // the first row after the volumes and grids
     std::array<std::array<float, 4>, kRows> uniforms_{};
 };
 

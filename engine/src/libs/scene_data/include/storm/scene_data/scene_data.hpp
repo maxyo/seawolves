@@ -11,7 +11,7 @@
 //  * texture sets (grass, sails, blood)   texture_library.json               {grass_preset, sail_preset, ...}
 //  * a place's surf                       <folder>_surf.json                 {version, profile, strokes}
 //  * an interior's lighting volumes        <folder>_interior_lighting.json    {version, volumes}
-//  * an interior's baked light (binary)   <folder>_interior_lighting.irradiance  (HSEGI001, ParseInteriorIrradiance)
+//  * an interior's baked light (binary)   <folder>_interior_lighting.irradiance  (ParseInteriorIrradiance)
 // Every parser returns its result with a Report: `errors` are malformed JSON or values of the wrong type (the entry
 // is skipped), `unknown_keys` the keys it does not model (JSON-path style), so nothing in a file is dropped unsaid.
 #pragma once
@@ -344,6 +344,8 @@ enum Period : int
     kNight,
     kPeriods
 };
+// Their names in the files.
+inline constexpr std::array<std::string_view, kPeriods> kPeriodNames{"dawn", "day", "sunset", "night"};
 
 // Hours 0..24, increasing: [0, 1] night -> dawn, [2, 3] dawn -> day, [4, 5] day -> sunset, [6, 7] sunset -> night.
 using TransitionHours = std::array<float, 8>;
@@ -796,24 +798,35 @@ SurfMap ParseSurfMap(std::string_view json, Report &report);
 
 // ---- interior lighting -------------------------------------------------------------------------
 
-// A lighting volume of an interior (<folder>_interior_lighting.json beside its models): an oriented box (rotation in
-// degrees about x, y, z as Caribbean Legend turns its boxes) in which the ambient is tinted and the baked light of the
-// matching irradiance grid is added. Defaults are that engine's for a volume whose file leaves the key out: its new
-// volume's values, except tint_mix and exterior_ev, which its reader takes as 0 when absent.
-struct InteriorLightingVolume
+// How a lighting volume lights its inside in one period of the day. Defaults are Caribbean Legend's for a volume whose
+// file leaves the key out: its new volume's values, except tint_mix and exterior_ev, which its reader takes as 0 when
+// absent.
+struct InteriorPeriodLighting
 {
-    std::string id, name;
-    bool enabled = true;
-    std::array<float, 3> position{}, rotation{}, size{8.0f, 5.0f, 8.0f};
-    float blend_distance = 0.5f; // metres over which the volume fades in from its faces
-    float diffuse = 0.25f;       // the ambient inside: its luminance times the tint (tint_mix) and itself (the rest)
+    float diffuse = 0.25f; // the ambient inside: its luminance times the tint (tint_mix) and itself (the rest)
     Rgb tint{1.0f, 0.84f, 0.68f};
     float tint_mix = 0.0f;
     float exposure_ev = 0.75f; // added to the camera's exposure (EV) while the camera is inside, by its fade there
     float exterior_ev = 0.0f;  // the outside seen from inside brightened by this many EV
-    float gi_spacing = 2.0f, gi_strength = 1.0f, gi_smoothing = 0.0f, gi_saturation = 1.0f, gi_directionality = 1.0f;
-    float gi_celestial = 1.0f, gi_windows = 1.0f, gi_points = 1.0f; // the bake's weights (already in the grids)
+    float gi_strength = 1.0f, gi_smoothing = 0.0f, gi_saturation = 1.0f, gi_directionality = 1.0f;
+    Rgb window_tint{1.0f, 1.0f, 1.0f}; // "window_bake_tint": times the sky's colour in the windows' light
+    // What the bake took (already in the grids).
+    float gi_spacing = 2.0f, gi_celestial = 1.0f, gi_windows = 1.0f, gi_points = 1.0f;
+    float gi_dark_fill_threshold = 0.0f, gi_dark_fill_strength = 0.0f;
     int gi_rays = 128;
+};
+// A lighting volume of an interior (<folder>_interior_lighting.json beside its models): an oriented box (rotation in
+// degrees about x, y, z as Caribbean Legend turns its boxes) in which the ambient is tinted and the baked light of the
+// matching irradiance grid is added. Its settings stand in the volume itself, the same for the whole day, or per
+// period in "gi_by_period", where a period follows the day in every key it leaves out.
+struct InteriorLightingVolume
+{
+    std::string id, name;
+    bool enabled = true;
+    bool static_lighting = false; // only the day is baked, and lights every period
+    std::array<float, 3> position{}, rotation{}, size{8.0f, 5.0f, 8.0f};
+    float blend_distance = 0.5f; // metres over which the volume fades in from its faces
+    std::array<InteriorPeriodLighting, kPeriods> periods{};
 };
 // The daylight through the place's windows (its locators of the group good_rays): by day and by night an intensity
 // and the metres it reaches from a window. Defaults are that engine's; a file without the block has none.
@@ -831,10 +844,10 @@ struct InteriorLighting
 };
 InteriorLighting ParseInteriorLighting(std::string_view json, Report &report);
 
-// The baked light of an interior (<folder>_interior_lighting.irradiance, magic HSEGI001): per volume and period of the
-// day (TimeOfDayPeriod order) a grid of probes over the volume's box, each the irradiance as spherical harmonics up to
-// the first band (e(n) = dc + n.x * l1[0] + n.y * l1[1] + n.z * l1[2], linear RGB) and the distance to the nearest
-// surface in 16 octahedral bins. A probe inside a wall is not valid.
+// The baked light of an interior (<folder>_interior_lighting.irradiance, magic HSEGI001 or HSEGI002): per volume and
+// period of the day (TimeOfDayPeriod order) a grid of probes over the volume's box, each the irradiance as spherical
+// harmonics up to the first band (e(n) = dc + n.x * l1[0] + n.y * l1[1] + n.z * l1[2], linear RGB) and the distance to
+// the nearest surface in 16 octahedral bins. A probe inside a wall is not valid.
 struct IrradianceProbe
 {
     Rgb dc{};
@@ -850,13 +863,20 @@ struct IrradianceGrid
     std::array<float, 3> position{}, rotation{}, size{};
     uint64_t key = 0; // the baking engine's hash of the volume's settings (not checked: it guards that editor's cache)
     std::vector<IrradianceProbe> probes; // x fastest, then y, then z
+    // HSEGI002: how much of each window of the place a probe sees, 0 none .. 255 all: `windows` bytes a probe, the
+    // windows in the order of their numbers. Baked in one period's grid of a volume (the geometry is every period's);
+    // 0 windows: this grid has none.
+    int windows = 0;
+    uint64_t window_key = 0; // the baking engine's hash of the windows (not checked, as `key`)
+    std::vector<uint8_t> window_sight;
 };
 struct InteriorIrradiance
 {
     std::vector<IrradianceGrid> grids;
 };
 // Errors as the game's engine refuses a file: the magic, at most 128 grids, a volume id of 1..64 bytes, a period over
-// 3, a box that is not finite with a positive size, 1..8192 probes, a value that is not finite, a short or a long file.
+// 3, a box that is not finite with a positive size, 1..8192 probes, a value that is not finite, a short or a long file;
+// and more than 64 windows, or a window word that is not three bytes.
 InteriorIrradiance ParseInteriorIrradiance(std::string_view bytes, Report &report);
 
 } // namespace storm::scene_data
