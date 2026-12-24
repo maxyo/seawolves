@@ -1,14 +1,25 @@
-/* s-table-game: the felt takes the width, the buttons stand in a 200 dp column on the right. Rows are placed by the felt's edges, never by a fixed screen size. */
+/* s-table-game: the felt is the whole screen, the hands lie one over the other in its middle: his at the top, ours at the bottom,
+   the deck or the cup at the bottom left, the words of the deal at the bottom right under the thumb. */
 s-table-game { display: block; width: 100%; height: 100%; }
-s-table-game .tg-main { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: row; gap: @{space.md}dp; }
-s-table-game .tg-table { flex: 1 1 0; min-width: 0; height: 100%; }
-s-table-game .tg-side { flex: 0 0 200dp; display: flex; flex-direction: column; gap: @{space.md}dp; }
-s-table-game .tg-grow { flex: 1 1 0; }
-s-table-game .tg-top { position: absolute; right: 48dp; top: 12dp; }
-s-table-game.kind-cards .tg-top { right: auto; left: 58%; }
-s-table-game.kind-cards .tg-bottom { left: 30%; }
-s-table-game .tg-pack { position: absolute; left: 20dp; top: 36%; }
-s-table-game.kind-cards .tg-pack { top: 42%; }
-s-table-game .tg-bottom { position: absolute; left: 22%; bottom: 14dp; }
-/* the opponent's line yields room to the top row on narrow felts */
-s-table-game c-game-table > .gt-felt > .gt-chip { max-width: 42%; }
+s-table-game .tg-table { flex: 1 1 0; min-width: 0; height: 100%; max-height: 460dp; }
+s-table-game .tg-top { position: absolute; left: 36%; right: 20dp; top: 16dp; display: flex; justify-content: center; }
+s-table-game .tg-pack { position: absolute; left: 24dp; bottom: 20dp; }
+s-table-game .tg-bottom { position: absolute; left: 120dp; right: 212dp; bottom: 18dp; display: flex; justify-content: center; }
+s-table-game .tg-side { position: absolute; right: 18dp; bottom: 18dp; width: 184dp; display: flex; flex-direction: column; gap: @{space.sm}dp; }
+/* his words keep to their side of the felt */
+s-table-game c-game-table > .gt-felt > .gt-chip { max-width: 34%; }
+/* a narrow screen: the cup gives its room to the dice, the button throws them too */
+@media (max-width: 700dp) {
+    s-table-game.kind-dice .tg-pack { display: none; }
+    s-table-game.kind-dice .tg-bottom { left: 14dp; }
+    s-table-game .tg-bottom { right: 196dp; }
+    s-table-game .tg-side { width: 172dp; }
+}
+/* a low screen (a large interface on a phone): both hands a little smaller */
+@media (max-height: 320dp) {
+    s-table-game .tg-top { transform-origin: 50% 0%; transform: scale(0.76); top: 10dp; left: 42%; }
+    s-table-game c-game-table > .gt-felt > .gt-chip { max-width: 40%; }
+    s-table-game .tg-pack { transform-origin: 0% 100%; transform: scale(0.76); }
+    s-table-game .tg-bottom { transform-origin: 50% 100%; transform: scale(0.76); bottom: 12dp; }
+    s-table-game .tg-side { bottom: 12dp; gap: 0; }
+}
