@@ -2,7 +2,7 @@
 // bytes without building it, which a model loaded in the background (geom_deferred.cpp) reads ahead.
 #pragma once
 
-#include "../../util/include/istring.hpp"
+#include "../include/texture_base_name.hpp"
 #include "rdf.h"
 
 #include <array>
@@ -13,14 +13,6 @@
 
 namespace storm::geometry
 {
-// The base name of a texture name: after its last folder, without its extensions ("Props\\Box.tga.tx" -> "box").
-inline std::string TextureBaseName(std::string_view name)
-{
-    if (const size_t slash = name.find_last_of("\\/"); slash != std::string_view::npos)
-        name.remove_prefix(slash + 1);
-    return AsciiLower(std::string(name.substr(0, name.find('.'))));
-}
-
 // Which texture slot of a model each slot loads (-1: none). A slot no material uses loads nothing: models keep names
 // nothing draws (empty ones, citiz_50.gm slots 3 and 5; an exporter's leftovers, Fonar_Street2_01.gm
 // "Fonar_Street2.dds" beside "Props\\Fonar_Street2.dds"). A name without a folder loads the model's slot of the same

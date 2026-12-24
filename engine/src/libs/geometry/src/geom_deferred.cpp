@@ -6,11 +6,12 @@
 
 #include <cstring>
 #include <set>
+#include <utility>
 
 #include <spdlog/spdlog.h>
 
 extern GEOM_SERVICE_R GSR;
-extern char texturePath[256];
+extern ModelTextures modelTextures;
 
 namespace
 {
@@ -21,9 +22,9 @@ std::shared_ptr<storm::io::BackgroundRead> ReadFile(const std::string &file)
 } // namespace
 
 DeferredGeometry::DeferredGeometry(GEOMETRY &service, std::string file, std::string light, int32_t flags,
-                                   std::string lmPath, std::string texturePath)
+                                   std::string lmPath, ModelTextures textures)
     : service_(service), file_(std::move(file)), light_(std::move(light)), lmPath_(std::move(lmPath)),
-      texturePath_(std::move(texturePath)), flags_(flags)
+      model_textures_(std::move(textures)), flags_(flags)
 {
     model_ = ReadFile(ModelFile(file_.c_str()));
     if (const std::string colours = ModelColoursFile(file_.c_str(), light_.c_str()); !colours.empty())
@@ -54,10 +55,9 @@ void DeferredGeometry::ReadTextures()
     state_ = State::ReadingTextures;
     if (!model_->bytes())
         return; // the build reports the missing model
-    char savedTexturePath[sizeof(texturePath)], savedLightPath[sizeof(lightPath)];
-    std::memcpy(savedTexturePath, texturePath, sizeof(texturePath));
+    char savedLightPath[sizeof(lightPath)];
+    ModelTextures savedTextures = std::exchange(modelTextures, model_textures_);
     std::memcpy(savedLightPath, lightPath, sizeof(lightPath));
-    strcpy_s(texturePath, texturePath_.c_str());
     SetModelLightPath(file_.c_str(), lmPath_.c_str());
     std::set<std::string> asked;
     for (const std::string &name : storm::geometry::TextureNames(*model_->bytes()))
@@ -69,7 +69,7 @@ void DeferredGeometry::ReadTextures()
             !candidates.empty())
             textures_.push_back(storm::io::ReadInBackground(std::move(candidates)));
     }
-    std::memcpy(texturePath, savedTexturePath, sizeof(texturePath));
+    modelTextures = std::move(savedTextures);
     std::memcpy(lightPath, savedLightPath, sizeof(lightPath));
 }
 
@@ -82,10 +82,10 @@ void DeferredGeometry::Build()
             prefetched.add(*colours_);
         for (const auto &texture : textures_)
             prefetched.add(*texture);
-        const std::string saved = service_.GetTexturePath();
-        service_.SetTexturePath(texturePath_.c_str());
+        ModelTextures saved = service_.GetTextures();
+        service_.SetTextures(model_textures_);
         built_.reset(service_.CreateGeometry(file_.c_str(), light_.c_str(), flags_, lmPath_.c_str()));
-        service_.SetTexturePath(saved.c_str());
+        service_.SetTextures(std::move(saved));
     }
     model_.reset();
     colours_.reset();
@@ -214,6 +214,32 @@ void DeferredGeometry::SetTexturePreset(const std::string &id)
         built_->SetTexturePreset(id);
     else
         preset_ = id;
+}
+bool DeferredGeometry::SetText(const std::string &locator, const std::string &text)
+{
+    LoadNow();
+    return built_ && built_->SetText(locator, text);
+}
+bool DeferredGeometry::SetTextFrom(const std::string &source, const std::string &value)
+{
+    LoadNow();
+    return built_ && built_->SetTextFrom(source, value);
+}
+std::vector<GEOS::TEXT> DeferredGeometry::GetTexts() const
+{
+    return built_ ? built_->GetTexts() : std::vector<TEXT>{};
+}
+void DeferredGeometry::SetTexts(const std::vector<TEXT> &texts)
+{
+    LoadNow();
+    if (built_)
+        built_->SetTexts(texts);
+}
+void DeferredGeometry::SetDecor(const storm::scene_data::HullDecor &decor)
+{
+    LoadNow();
+    if (built_)
+        built_->SetDecor(decor);
 }
 float DeferredGeometry::Trace(VERTEX &src, VERTEX &dst)
 {

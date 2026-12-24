@@ -27,6 +27,10 @@ class SHIP_CAMERA : public COMMON_CAMERA
     glm::vec3 vCenter, vAng = {};
     float fModelAy;
 
+    // MSG_SHIP_CAMERA_SET_PAINT_VIEW
+    float fFrameX = 0.0f;
+    bool bRealTime = false;
+
     // camera ellipsoid parameters
     float a = 1e-10f;
     float b = 1e-10f;

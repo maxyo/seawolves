@@ -4,10 +4,15 @@
 #pragma once
 
 #include "storm_glm.h"
+
+#include <array>
+#include <string>
+
 #include "renderer.h"
 #include <storm/render/motion.hpp>
 #include "sail_base.h"
 #include "sail_grid.hpp"
+#include "sail_picture.hpp"
 
 extern float g_fSailHoleDepend;
 extern float GetSailSpeed(int holeQ, int holeMax, float maxSpeed, float fSailHoleDepend = g_fSailHoleDepend);
@@ -150,6 +155,9 @@ class SAILONE : public SAILONE_BASE
     float TSailTrace(glm::vec3 &src, glm::vec3 &dst, bool bCannonTrace);
     float CheckSailSquar(int i, glm::vec3 &va, glm::vec3 &vb, glm::vec3 &vc, glm::vec3 &vsrc, glm::vec3 &vdst, bool bCannonTrace);
     void SetAllHole(uint32_t holeData) override;
+    bool IsNamed(const std::string &node, int32_t group) const;
+    bool SetEmblem(storm::rigging::SailFace face, const ATTRIBUTES *emblem);
+    void DrawOutline() const;
     // number of vertices vertically and horizontally
     uint32_t m_dwRow, m_dwCol;
     float sailWidth, sailHeight;
@@ -230,4 +238,11 @@ class SAILONE : public SAILONE_BASE
 
     float m_fHorzGeraldScale;
     float m_fVertGeraldScale;
+
+    struct EMBLEM
+    {
+        int32_t texture = -1;
+        storm::rigging::PictureCoordinates coordinates;
+    };
+    std::array<EMBLEM, 2> emblems_; // by SailFace
 };

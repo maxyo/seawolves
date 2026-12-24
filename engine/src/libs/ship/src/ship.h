@@ -19,6 +19,8 @@
 #include "hull_waterline.h"
 
 #include <memory>
+#include <optional>
+#include <string>
 
 #define DELTA_TIME(x) ((x)*0.001f)
 #define DELTA_TIME_ROTATE(x) ((x)*1.0f / 10.0f)
@@ -78,6 +80,9 @@ class SHIP : public SHIP_BASE
 
     // entid_t section
     entid_t model_id, sphere[36];
+    std::optional<std::string> shownName_; // what the model's boards were given last
+    void ShowName();
+    int32_t ShipType(); // the character's "ship.type", as the scripts number the real ships; -1: none
     entid_t sail_id, rope_id, flag_id, cannon_id, vant_id, vantl_id, vantz_id, touch_id, sea_id, blots_id;
 
     static VRenderer *pRS;

@@ -717,6 +717,17 @@ uint64_t CXI_TABLE::MessageProc(int32_t msgcode, MESSAGE &message)
         break;
     case 3: // the selected column, from 1 as OnTableClick gives it
         return static_cast<uint32_t>(m_nSelectColIndex + 1);
+    case 5: // select a cell: its line and column, from 0, brought into view
+    {
+        const int32_t line = message.Long(), column = message.Long();
+        if (line < 0 || line >= m_nLineQuantity)
+            break;
+        if (m_bDoColsSelect && column >= 0 && column < static_cast<int32_t>(m_anColsWidth.size()))
+            m_nSelectColIndex = column;
+        SetTopIndexForSelect(line);
+        SelectLine(line);
+        break;
+    }
     default:
         spdlog::error("TABLE {}: no message {}", m_nodeName, msgcode);
         break;

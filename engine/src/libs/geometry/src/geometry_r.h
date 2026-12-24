@@ -5,6 +5,7 @@
 #include "storm/render/effects_halo.hpp"
 #include "vma.hpp"
 #include "painting.hpp"
+#include "text_surface.hpp"
 #include <geometry.h>
 
 #include <storm/scene_data/scene_data.hpp>
@@ -48,8 +49,8 @@ class GEOMETRY final : public VGEOMETRY
     void SetVBConvertFunc(VERTEX_TRANSFORM _transform_func, void *context = nullptr);
     ANIMATION_VB GetAnimationVBDesc(int32_t avb);
 
-    const char *GetTexturePath();
-    void SetTexturePath(const char *);
+    const ModelTextures &GetTextures() const override;
+    void SetTextures(ModelTextures textures) override;
 
     void SetCausticMode(bool bSet = false);
 
@@ -76,6 +77,7 @@ class GEOM_SERVICE_R final : public GEOM_SERVICE
         TwoSided,
         Reversed,
     };
+    bool blended_ = false; // the surface drawing now
     CullOverride cull_override_ = CullOverride::None; // of the surface drawing now
     std::optional<uint32_t> cull_before_override_;      // the cull mode before it
     // The game's mesh LOD profiles, read at the first model with LOD chains; the names reported missing.
@@ -84,6 +86,12 @@ class GEOM_SERVICE_R final : public GEOM_SERVICE
     // The folder PaintingOf was asked for last and its painting: a place's models are loaded one after another.
     std::string painting_folder_;
     std::optional<storm::geometry::Painting> painting_;
+
+    bool text_made_ = false; // MakeText made one this frame
+    // The letters of the font the last text was drawn in (a font's texture is megabytes to read, and a game's ship
+    // names share one).
+    std::string font_sheet_name_;
+    storm::geometry::Coverage font_sheet_;
 
   public:
     void SetRenderService(VRenderer *render_service);
@@ -103,6 +111,15 @@ class GEOM_SERVICE_R final : public GEOM_SERVICE
     const storm::scene_data::MeshLodProfile *MeshLodProfile(const std::string &name) override;
     GEOS::ID CreateMaterialTexture(const char *name, bool map, const char *requester) override;
     const char *PlaceholderDrawnAs(const char *model, const char *object, const char *texture) const override;
+    bool MakeText(const storm::scene_data::TextLocator &locator, const std::string &text, const char *requester,
+                  GEOS::ID &colour, GEOS::ID &normal) override;
+    GEOS::ID CreatePaintedDecor(const std::string &atlas, const std::array<uint8_t, 3> &color,
+                                const char *requester) override;
+    glm::vec3 EyeInModel() const override;
+    void NewFrame()
+    {
+        text_made_ = false;
+    }
     void DeclareEmissionMap(GEOS::ID texture) override;
     std::optional<storm::fx::HaloEmitter> MeasureHaloEmitter(GEOS::ID texture,
                                                              std::span<const storm::fx::HaloTriangle> triangles,

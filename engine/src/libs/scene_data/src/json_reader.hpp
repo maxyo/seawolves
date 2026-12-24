@@ -48,6 +48,9 @@ class Reader
     Report &report_;
 };
 
+// "text_locators" of a material file.
+void ReadTextLocators(Reader &reader, const Json &value, const std::string &path,
+                      std::map<std::string, TextLocator> &out);
 // The fields of a tone mapping object (aces.json, a time-of-day period's camera).
 void ReadToneMapping(Reader &reader, const Json &object, const std::string &path, ToneMapping &out);
 // The fields of a time of day (time_of_day.json, an atmosphere profile's own).

@@ -518,6 +518,8 @@ void SAIL::Realize(uint32_t Delta_Time)
             for (idx = 0; idx < gdata[j].sailQuantity; idx++)
             {
                 i = gdata[j].sailIdx[idx];
+                if (!Shown(*slist[i]))
+                    continue;
                 RenderService->SetTransform(D3DTS_WORLD, storm::math::d3dMatrix(*slist[i]->pMatWorld));
                 const storm::render::PreviousWorld moved(slist[i]->motion.Track(*slist[i]->pMatWorld));
                 RenderService->TextureSet(0, slist[i]->surfaceTex);
@@ -527,10 +529,6 @@ void SAIL::Realize(uint32_t Delta_Time)
                 }
                 else
                     RenderService->TextureSet(1, m_nEmptyGerbTex);
-                // Draw hole texture sail
-                uint32_t dwOld;
-                RenderService->GetSamplerState(2, D3DSAMP_ADDRESSU, &dwOld);
-                RenderService->SetSamplerState(2, D3DSAMP_ADDRESSU, D3DTADDRESS_MIRROR);
                 auto *pt = static_cast<uint16_t *>(RenderService->LockIndexBuffer(sg.indxBuf, D3DLOCK_DISCARD));
                 if (pt)
                     slist[i]->FillIndex(pt);
@@ -541,18 +539,7 @@ void SAIL::Realize(uint32_t Delta_Time)
                         ->SetLightAndFog(true);
                     static_cast<SHIP_BASE *>(core.GetEntityPointer(gdata[j].shipEI))->SetLights();
                 }
-                if (slist[i]->ss.nholeIndx != 0)
-                {
-                    RenderService->DrawBuffer(sg.vertBuf, sizeof(SAILVERTEX), sg.indxBuf, slist[i]->ss.sVert,
-                                              slist[i]->ss.nVert, slist[i]->ss.sholeIndx, slist[i]->ss.nholeIndx);
-                }
-                // Draw normal texture sail
-                RenderService->SetSamplerState(2, D3DSAMP_ADDRESSU, dwOld);
-                if (slist[i]->ss.nnormIndx != 0)
-                {
-                    RenderService->DrawBuffer(sg.vertBuf, sizeof(SAILVERTEX), sg.indxBuf, slist[i]->ss.sVert,
-                                              slist[i]->ss.nVert, slist[i]->ss.sIndx, slist[i]->ss.nnormIndx);
-                }
+                DrawSail(*slist[i]);
                 if (gdata[j].bYesShip)
                 {
                     static_cast<SHIP_BASE *>(core.GetEntityPointer(gdata[j].shipEI))->UnSetLights();
@@ -567,7 +554,53 @@ void SAIL::Realize(uint32_t Delta_Time)
         }
         if (canvasRelief_ >= 0)
             storm::render::SetEffectsGameRelief(nullptr);
+        if (hovered_)
+            if (const SAILONE *const sail = FindNamed(*hovered_))
+                sail->DrawOutline();
     }
+}
+
+// The canvas's holed and whole parts; a sail with emblems of its own one side at a time, each with its picture.
+void SAIL::DrawSail(SAILONE &sail) const
+{
+    const auto draw = [&] {
+        const SAILSTATE &ss = sail.ss;
+        uint32_t address;
+        RenderService->GetSamplerState(2, D3DSAMP_ADDRESSU, &address);
+        RenderService->SetSamplerState(2, D3DSAMP_ADDRESSU, D3DTADDRESS_MIRROR);
+        if (ss.nholeIndx != 0)
+            RenderService->DrawBuffer(sg.vertBuf, sizeof(SAILVERTEX), sg.indxBuf, ss.sVert, ss.nVert, ss.sholeIndx,
+                                      ss.nholeIndx);
+        RenderService->SetSamplerState(2, D3DSAMP_ADDRESSU, address);
+        if (ss.nnormIndx != 0)
+            RenderService->DrawBuffer(sg.vertBuf, sizeof(SAILVERTEX), sg.indxBuf, ss.sVert, ss.nVert, ss.sIndx,
+                                      ss.nnormIndx);
+    };
+    using storm::rigging::SailFace;
+    if (std::all_of(sail.emblems_.begin(), sail.emblems_.end(), [](const auto &emblem) { return emblem.texture < 0; }))
+        return draw();
+    uint32_t cull, coordinates;
+    RenderService->GetRenderState(D3DRS_CULLMODE, &cull);
+    RenderService->GetTextureStageState(1, D3DTSS_TEXCOORDINDEX, &coordinates);
+    RenderService->SetTextureStageState(1, D3DTSS_TEXCOORDINDEX, 0);
+    RenderService->SetTextureStageState(1, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_COUNT2);
+    for (const SailFace face : {SailFace::Front, SailFace::Back})
+    {
+        const auto &emblem = sail.emblems_[static_cast<size_t>(face)];
+        RenderService->TextureSet(1, emblem.texture >= 0 ? emblem.texture : m_nEmptyGerbTex);
+        glm::mat4 picture(1.0f); // two coordinates: the third row is the shift
+        picture[0][0] = emblem.coordinates.scale.x;
+        picture[1][1] = emblem.coordinates.scale.y;
+        picture[2] = glm::vec4(emblem.coordinates.offset, 1.0f, 0.0f);
+        RenderService->SetTransform(D3DTS_TEXTURE1, storm::math::d3dMatrix(picture));
+        RenderService->SetRenderState(D3DRS_CULLMODE, storm::rigging::ClockwiseShows(face, sail.normalSide)
+                                                          ? D3DCULL_CCW
+                                                          : D3DCULL_CW);
+        draw();
+    }
+    RenderService->SetTextureStageState(1, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
+    RenderService->SetTextureStageState(1, D3DTSS_TEXCOORDINDEX, coordinates);
+    RenderService->SetRenderState(D3DRS_CULLMODE, cull);
 }
 
 // The sail preset's normal map lights every sail (all sail pictures share one layout: seams, reef band, bolt-rope);
@@ -911,6 +944,13 @@ uint64_t SAIL::ProcessMessage(MESSAGE &message)
         }
     }
     break;
+
+    case MSG_SAIL_PAINT: // "lia"
+    {
+        const entid_t ship = message.EntityID();
+        ATTRIBUTES *const request = message.AttributePointer();
+        return request && Paint(ship, *request);
+    }
 
     case MSG_SAIL_GET_PARAMS: // "lip"
     {
@@ -2061,6 +2101,7 @@ void SAIL::SetSailTextures(int32_t grNum, VDATA *pvd) const
     const char *pcGeraldName = pA->GetAttribute("geraldTex");
     //
     gdata[grNum].dwSailsColor = pA->GetAttributeAsDword("sailscolor", 0xFFFFFFFF);
+    const ATTRIBUTES *const emblems = pA->GetAttributeClass("emblems");
 
     for (int i = 0; i < gdata[grNum].sailQuantity; i++)
     {
@@ -2091,6 +2132,7 @@ void SAIL::SetSailTextures(int32_t grNum, VDATA *pvd) const
                     so->m_fVertGeraldScale = 0.5f;
             }
         }
+        SetSailEmblems(*so, emblems);
         if (so->surfaceTex == -1)
             so->surfaceTex = RenderService->TextureCreate(pcNormalName);
     }

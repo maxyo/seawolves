@@ -1194,7 +1194,7 @@ DATA *COMPILER::BC_CallIntFunction(uint32_t func_code, DATA *&pVResult, uint32_t
             break;
         }
         pV2->Get(TempLong1);
-        if (TempLong1 <= 0)
+        if (TempLong1 < 0)
         {
             SetError(INVALID_FA);
             break;

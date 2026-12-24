@@ -560,6 +560,13 @@ add_subdirectory(${src}/libs/scene_data scene_data_library)
 storm_host_check(scene_data.parsers OPTIONS ${warnings} LIBS scene_data CATCH2
     DEFINES STORM_DEFAULT_SEA="${src}/libs/sea/data/default_sea.json" INPUTS ${src}/libs/sea/data/default_sea.json)
 storm_check_test(scene_data.corpus COMMAND scene_data.parsers "[corpus]" LABELS game TIMEOUT 600)
+# The picture of a model's text: its lines, letters, relief, and a hull's paint on a board.
+storm_host_check(text_surface SOURCES check.cpp ${src}/libs/geometry/src/text_surface.cpp OPTIONS ${warnings} ${asan}
+    INCLUDES ${src}/libs/geometry/src ${src}/libs/renderer/include LIBS scene_data CATCH2)
+# Whose skins a character wears, their names and the textures they replace.
+storm_host_check(character_skins SOURCES check.cpp ${src}/libs/location/src/character_skins.cpp
+    OPTIONS ${warnings} ${asan} INCLUDES ${src}/libs/location/src ${src}/libs/geometry/include ${util_include}
+    ${fmt_headers} DEFINES FMT_HEADER_ONLY SPDLOG_FMT_EXTERNAL LIBS scene_data CATCH2)
 # A prefab's texture presets read by scene_data and laid on a surface (geometry/src/texture_preset.hpp).
 storm_host_check(texture_preset OPTIONS ${warnings} LIBS scene_data
     INCLUDES ${src}/libs/geometry/src ${src}/libs/geometry/include ${src}/libs/math/include ${glm_headers} CATCH2)
@@ -621,6 +628,8 @@ storm_host_check(ball_splash_lifecycle SOURCES check.cpp ${src}/libs/ball_splash
     OPTIONS -O1 -g ${asan_strict} -fno-omit-frame-pointer CATCH2)
 storm_host_check(sail_normals.fill SOURCES check.cpp ${src}/libs/rigging/src/sail_grid.cpp
     INCLUDES ${src}/libs/rigging/src ${glm_headers} OPTIONS -O1 ${warnings} ${asan_strict} CATCH2)
+storm_host_check(sail_normals.picture SOURCES picture_check.cpp INCLUDES ${src}/libs/rigging/src ${glm_headers}
+    OPTIONS -O1 ${warnings} ${asan_strict} CATCH2)
 storm_host_check(sail_normals.grid SOURCES grid_check.cpp INCLUDES ${glm_headers}
     OPTIONS -O1 ${warnings} ${asan_strict} CATCH2)
 # The sea's wave tree, compiled once for the two checks that read it (the sea library itself needs the renderer).

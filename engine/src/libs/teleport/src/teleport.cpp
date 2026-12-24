@@ -1,10 +1,13 @@
 #include "teleport.h"
 
 #include "core.h"
+#include "istring.hpp"
 
 #include "pcs_controls.h"
 #include "string_compare.hpp"
 #include "v_file_service.h"
+
+#include <algorithm>
 
 CREATE_CLASS(TMPTELEPORT)
 
@@ -293,7 +296,15 @@ bool FINDFILESINTODIRECTORY::Init()
         }
         auto file_idx = 0;
         auto *pA = AttributesPointer->CreateSubAClass(AttributesPointer, "filelist");
-        const auto vFilenames = fio->_GetPathsOrFilenamesByMask(dirName, curMask, false);
+        // Files alone, unless the script asks for folders ("onlydirs") or for both ("onlyfiles" = 0).
+        const auto flag = [this](const char *name, bool unset) {
+            return AttributesPointer->GetAttributeAsDword(name, unset) != 0;
+        };
+        const bool onlyDirs = flag("onlydirs", false);
+        auto vFilenames = fio->_GetPathsOrFilenamesByMask(dirName, curMask, flag("getpaths", false), onlyDirs,
+                                                                flag("onlyfiles", !onlyDirs), flag("recursive", false));
+        // By name, as the disks the game was made on list a folder: scripts pick from the list by its index.
+        std::ranges::sort(vFilenames, {}, [](const std::string &name) { return storm::AsciiLower(name); });
         for (std::string filename : vFilenames)
         {
             char sname[32];

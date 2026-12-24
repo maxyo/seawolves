@@ -297,6 +297,8 @@ class Character : public Entity
     void Turn(float dx, float dz);
     // Guide the character using the angle
     void Turn(float _ay);
+    // Faces that way at once, also while the game's time stands.
+    void Face(float angle);
     // Find out direction
     float GetAY() const;
 #ifdef STORM_TOUCH_UI
@@ -467,6 +469,10 @@ class Character : public Entity
 
   private:
     bool zLoadModel(MESSAGE &message);
+    // Of a model of this character: with the skin it keeps for what it wears.
+    ModelTextures WornTextures(const std::string &model) const;
+    // Puts a skin ("": none) on the character standing there, or the one it keeps, and keeps it.
+    bool RefreshSkin(const std::optional<std::string> &skin);
     bool zTeleport(MESSAGE &message, bool isAy);
     bool zTeleportL(MESSAGE &message);
     bool zAddDetector(MESSAGE &message);

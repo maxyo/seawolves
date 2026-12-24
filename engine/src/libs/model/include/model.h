@@ -1,10 +1,12 @@
 #pragma once
 
 #include <memory>
+#include <string>
 #include <vector>
 
 #include "storm_glm.h"
 #include "geos.h"
+#include "model_textures.hpp"
 #include "object.h"
 
 class Animation;
@@ -57,6 +59,19 @@ class NODE
     virtual NODE *AddChild(const char *model, const char *name, const glm::mat4 &transform) = 0;
 
     virtual void SubstituteGeometry(const std::string& new_model) = 0;
+
+    // What its geometry was loaded with (VGEOMETRY::SetTextures).
+    virtual const ModelTextures &Textures() const = 0;
+    // The renderer's texture path 0 it was loaded under: a ship's paint, which the script sets before it is loaded.
+    virtual const std::string &TexturePath() const = 0;
+    // GEOS::SetDecor, kept for a geometry released and restored.
+    virtual void SetDecor(const storm::scene_data::HullDecor &decor) = 0;
+    // The model it was made of, under resource\models.
+    virtual const std::string &ModelName() const = 0;
+    // Loads this node's own geometry again with other textures, under a texture path and with a decor; its texts stay.
+    // False: it cannot be loaded, the node stays as it was.
+    virtual bool Repaint(ModelTextures textures, std::string texturePath,
+                         const storm::scene_data::HullDecor &decor) = 0;
 };
 
 class VRenderer;
