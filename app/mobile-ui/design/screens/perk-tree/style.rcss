@@ -2,8 +2,12 @@
    (perk_tree::Layout, 496 dp) centred in the pane; vertical scrolling only. Each icon sits in an invisible
    touch box of one slot (62 x 56 dp); the state is a ring, a glow and a mark on the icon, never a card.
    Curved links are one <ui-links> drawing under the icons. */
-s-perk-tree { display: block; box-sizing: border-box; width: 100%; height: 100%; min-height: 0; }
+s-perk-tree { position: relative; display: block; box-sizing: border-box; width: 100%; height: 100%; min-height: 0; }
 s-perk-tree .pt-scroll { width: 100%; height: 100%; overflow-y: auto; overflow-x: hidden; }
+/* more rows under the edge */
+s-perk-tree .pt-more { display: none; position: absolute; right: 6dp; bottom: 6dp; width: 28dp; height: 28dp; border-radius: 14dp; box-sizing: border-box; align-items: center; justify-content: center;
+    background-color: @{color.inkAged}; border: 1dp @{color.paperLight/.8}; pointer-events: none; }
+s-perk-tree .pt-scroll.scroll-below ~ .pt-more { display: flex; }
 s-perk-tree .pt-canvas { position: relative; margin: 0 auto; }
 s-perk-tree .pt-links { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none;
     links-color: @{color.paperShade/.3}; links-met-color: @{color.paperShade/.6}; links-focus-color: @{color.coinGoldLow}; }

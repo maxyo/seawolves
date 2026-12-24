@@ -14,7 +14,8 @@
 //   its prerequisites (or dependents) as its row allows; a tier wider than the canvas wraps;
 // - links are smooth curves (drawn by <ui-links>) from under the source icon to above the target
 //   icon, each arriving at its own point; a link that would cross a row of icons runs down a free
-//   lane between them, in its own offset. Lines of two sources never share a segment.
+//   lane between them, in its own offset. Lines of two sources never share a segment;
+// - a tree narrower than the canvas is spread over it: its columns move apart, at most to `spread` of a slot.
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -68,6 +69,7 @@ struct Layout
     static constexpr int box = 56, icon = 44, icon_top = 6;          // touch box height, icon in it
     static constexpr int pitch = 84, block_gap = 22, margin = 8;
     static constexpr int arrive_step = 7, lane_step = 5;
+    static constexpr double spread = 1.4;
     std::map<std::string, Place> nodes;
     std::vector<Edge> edges;
     std::vector<Link> links;
@@ -402,6 +404,34 @@ inline void Links(const Graph &graph, const std::vector<std::string> &ids, const
     }
 }
 
+// The tree across the canvas: the centres of its columns and its lanes move apart by one factor from the middle of what
+// it takes, that middle to the canvas's. Boxes and the arrivals' steps keep their size, so nothing comes closer.
+inline void Spread(Layout &layout)
+{
+    int low = Layout::width, high = 0;
+    for (const auto &[id, place] : layout.nodes)
+        low = std::min(low, place.left), high = std::max(high, place.left + Layout::slot);
+    if (high - low <= Layout::slot)
+        return;
+    const double room = double(Layout::width - Layout::slot) / (high - low - Layout::slot);
+    const double factor = std::min(room, Layout::spread);
+    const auto across = [&](int x) {
+        const double at = Layout::width / 2.0 + (x - (low + high) / 2.0) * factor;
+        return std::clamp(static_cast<int>(std::lround(at)), Layout::lane_step, Layout::width - Layout::lane_step);
+    };
+    constexpr int middle = Layout::slot / 2;
+    for (Link &link : layout.links)
+    {
+        const int target = layout.nodes.at(layout.edges[link.edge].to).left + middle;
+        const int step = link.points.back().x - target;
+        for (Point &point : link.points)
+            point.x = across(point.x);
+        link.points.back().x = across(target) + step;
+    }
+    for (auto &[id, place] : layout.nodes)
+        place.left = across(place.left + middle) - middle;
+}
+
 inline Layout Build(const std::vector<std::string> &ids, const std::vector<Edge> &edges)
 {
     Layout layout;
@@ -418,6 +448,7 @@ inline Layout Build(const std::vector<std::string> &ids, const std::vector<Edge>
     for (size_t v = 0; v < n; ++v)
         layout.nodes[ids[v]] = {placement.half[v] * Layout::slot / 2 + placement.shift[v], placement.top[v]};
     Links(graph, ids, edges, placement, layout);
+    Spread(layout);
     layout.valid = true;
     return layout;
 }

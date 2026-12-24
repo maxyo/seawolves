@@ -137,6 +137,11 @@ static void Topology()
     std::map<int, int> per_row;
     for (const auto &[id, place] : ship.nodes)
         ++per_row[place.top];
+    int left = tree::Layout::width, right = 0;
+    for (const auto &[id, place] : self.nodes)
+        left = std::min(left, place.left), right = std::max(right, place.left + tree::Layout::slot);
+    Expect(right - left > tree::Layout::width * 4 / 5 && std::abs(left + right - tree::Layout::width) <= 2,
+           "a tree of few columns is spread over the canvas, in its middle");
     int widest = 0;
     for (const auto &[row, count] : per_row)
         widest = std::max(widest, count);
