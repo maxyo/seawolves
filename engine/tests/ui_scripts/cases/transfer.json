@@ -63,10 +63,11 @@
    },
    "props": {
     "actions": [{"busy": false, "disabled": false, "id": "action-0", "label": "Снять капитана", "reason": "", "variant": "secondary"}, {"busy": false, "disabled": false, "id": "action-1", "label": "Обменять корабль", "reason": "", "variant": "secondary"}],
+    "chosen": null,
     "crew": null,
     "deal": null,
     "dealing": false,
-    "list": {"cols": [{"icon": "capacity", "iconTone": "brass", "label": "Корабль 1", "sort": "", "sortable": true}, {"icon": "ship", "iconTone": "brass", "label": "Корабль 2", "sort": "", "sortable": true}], "label": "Товары", "quick": "hand", "rows": [{"cells": ["100", "495"], "disabled": false, "id": "transfer:good:0", "image": {"kind": "item", "texture": "atlas:GOODS/Balls"}, "name": "Ядра", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "254"], "disabled": false, "id": "transfer:good:1", "image": {"kind": "item", "texture": "atlas:GOODS/Grapes"}, "name": "Картечь", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "227"], "disabled": false, "id": "transfer:good:2", "image": {"kind": "item", "texture": "atlas:GOODS/Knippels"}, "name": "Книппели", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "293"], "disabled": false, "id": "transfer:good:3", "image": {"kind": "item", "texture": "atlas:GOODS/Bombs"}, "name": "Бомбы", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "324"], "disabled": false, "id": "transfer:good:4", "image": {"kind": "item", "texture": "atlas:GOODS/Food"}, "name": "Провиант", "quick": true, "reason": "", "selected": false}, {"cells": ["4", "11"], "disabled": false, "id": "transfer:good:5", "image": {"kind": "item", "texture": "atlas:GOODS/Sailcloth"}, "name": "Парусина", "quick": true, "reason": "", "selected": false}, {"cells": ["40", "46"], "disabled": false, "id": "transfer:good:6", "image": {"kind": "item", "texture": "atlas:GOODS/Planks"}, "name": "Доски", "quick": true, "reason": "", "selected": false}, {"cells": ["220", "1215"], "disabled": false, "id": "transfer:good:22", "image": {"kind": "item", "texture": "atlas:GOODS/Powder"}, "name": "Порох", "quick": true, "reason": "", "selected": false}, {"cells": ["50", "171"], "disabled": false, "id": "transfer:good:23", "image": {"kind": "item", "texture": "atlas:GOODS/Weapon"}, "name": "Оружие", "quick": true, "reason": "", "selected": false}, {"cells": ["30", "104"], "disabled": false, "id": "transfer:good:24", "image": {"kind": "item", "texture": "atlas:GOODS/Medicament"}, "name": "Лекарства", "quick": true, "reason": "", "selected": false}, {"cells": ["10", "8"], "disabled": false, "id": "transfer:good:26", "image": {"kind": "item", "texture": "atlas:GOODS/Rum"}, "name": "Ром", "quick": true, "reason": "", "selected": false}]},
+    "list": {"cols": [{"icon": "", "iconTone": "", "label": "Корабль 1", "sort": "", "sortable": true}, {"icon": "", "iconTone": "", "label": "Корабль 2", "sort": "", "sortable": true}], "label": "<transfer.cargo>", "quick": "hand", "rows": [{"cells": ["100", "495"], "disabled": false, "id": "transfer:good:0", "image": {"kind": "item", "texture": "atlas:GOODS/Balls"}, "name": "Ядра", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "254"], "disabled": false, "id": "transfer:good:1", "image": {"kind": "item", "texture": "atlas:GOODS/Grapes"}, "name": "Картечь", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "227"], "disabled": false, "id": "transfer:good:2", "image": {"kind": "item", "texture": "atlas:GOODS/Knippels"}, "name": "Книппели", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "293"], "disabled": false, "id": "transfer:good:3", "image": {"kind": "item", "texture": "atlas:GOODS/Bombs"}, "name": "Бомбы", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "324"], "disabled": false, "id": "transfer:good:4", "image": {"kind": "item", "texture": "atlas:GOODS/Food"}, "name": "Провиант", "quick": true, "reason": "", "selected": false}, {"cells": ["4", "11"], "disabled": false, "id": "transfer:good:5", "image": {"kind": "item", "texture": "atlas:GOODS/Sailcloth"}, "name": "Парусина", "quick": true, "reason": "", "selected": false}, {"cells": ["40", "46"], "disabled": false, "id": "transfer:good:6", "image": {"kind": "item", "texture": "atlas:GOODS/Planks"}, "name": "Доски", "quick": true, "reason": "", "selected": false}, {"cells": ["220", "1215"], "disabled": false, "id": "transfer:good:22", "image": {"kind": "item", "texture": "atlas:GOODS/Powder"}, "name": "Порох", "quick": true, "reason": "", "selected": false}, {"cells": ["50", "171"], "disabled": false, "id": "transfer:good:23", "image": {"kind": "item", "texture": "atlas:GOODS/Weapon"}, "name": "Оружие", "quick": true, "reason": "", "selected": false}, {"cells": ["30", "104"], "disabled": false, "id": "transfer:good:24", "image": {"kind": "item", "texture": "atlas:GOODS/Medicament"}, "name": "Лекарства", "quick": true, "reason": "", "selected": false}, {"cells": ["10", "8"], "disabled": false, "id": "transfer:good:26", "image": {"kind": "item", "texture": "atlas:GOODS/Rum"}, "name": "Ром", "quick": true, "reason": "", "selected": false}]},
     "modal": null,
     "primary": {"busy": false, "disabled": false, "label": "<transfer.take_all>", "reason": "", "sub": ""},
     "prize": {"facts": [{"k": "Корпус", "tone": "", "v": "100 %"}, {"k": "Паруса", "tone": "", "v": "100 %"}, {"k": "Команда", "tone": "", "v": "165 / 132"}], "image": null, "sub": "Бриг · <yard.class> 4", "title": "Корабль 2"},
@@ -193,10 +194,11 @@
    },
    "props": {
     "actions": [{"busy": false, "disabled": false, "id": "action-0", "label": "Снять капитана", "reason": "", "variant": "secondary"}, {"busy": false, "disabled": false, "id": "action-1", "label": "Обменять корабль", "reason": "", "variant": "secondary"}],
+    "chosen": {"described": false, "facts": [{"icon": "weight", "v": "2 <transfer.cwt>"}, {"v": "<trade.per_units> 20"}], "id": "transfer:good:0", "image": {"kind": "item", "texture": "atlas:GOODS/Balls"}, "name": "Ядра", "sides": [{"off": false, "price": "100", "word": "Корабль 1"}, {"off": false, "price": "495", "word": "Корабль 2"}], "text": ""},
     "crew": null,
     "deal": {"disabled": false, "label": "Корабль 1", "lessLabel": "<trade.give>", "max": 595, "min": 0, "moreLabel": "<trade.take>", "origin": 100, "steps": [20, 200, 2000], "summary": "-", "value": 100, "zones": true},
     "dealing": true,
-    "list": {"cols": [{"icon": "capacity", "iconTone": "brass", "label": "Корабль 1", "sort": "", "sortable": true}, {"icon": "ship", "iconTone": "brass", "label": "Корабль 2", "sort": "", "sortable": true}], "label": "Товары", "quick": "hand", "rows": [{"cells": ["100", "495"], "disabled": false, "facts": [{"icon": "weight", "v": "2 <transfer.cwt>"}, {"tone": "dim", "v": "<trade.per_units> 20"}], "id": "transfer:good:0", "image": {"kind": "item", "texture": "atlas:GOODS/Balls"}, "name": "Ядра", "quick": true, "reason": "", "selected": true}, {"cells": ["100", "254"], "disabled": false, "id": "transfer:good:1", "image": {"kind": "item", "texture": "atlas:GOODS/Grapes"}, "name": "Картечь", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "227"], "disabled": false, "id": "transfer:good:2", "image": {"kind": "item", "texture": "atlas:GOODS/Knippels"}, "name": "Книппели", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "293"], "disabled": false, "id": "transfer:good:3", "image": {"kind": "item", "texture": "atlas:GOODS/Bombs"}, "name": "Бомбы", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "324"], "disabled": false, "id": "transfer:good:4", "image": {"kind": "item", "texture": "atlas:GOODS/Food"}, "name": "Провиант", "quick": true, "reason": "", "selected": false}, {"cells": ["4", "11"], "disabled": false, "id": "transfer:good:5", "image": {"kind": "item", "texture": "atlas:GOODS/Sailcloth"}, "name": "Парусина", "quick": true, "reason": "", "selected": false}, {"cells": ["40", "46"], "disabled": false, "id": "transfer:good:6", "image": {"kind": "item", "texture": "atlas:GOODS/Planks"}, "name": "Доски", "quick": true, "reason": "", "selected": false}, {"cells": ["220", "1215"], "disabled": false, "id": "transfer:good:22", "image": {"kind": "item", "texture": "atlas:GOODS/Powder"}, "name": "Порох", "quick": true, "reason": "", "selected": false}, {"cells": ["50", "171"], "disabled": false, "id": "transfer:good:23", "image": {"kind": "item", "texture": "atlas:GOODS/Weapon"}, "name": "Оружие", "quick": true, "reason": "", "selected": false}, {"cells": ["30", "104"], "disabled": false, "id": "transfer:good:24", "image": {"kind": "item", "texture": "atlas:GOODS/Medicament"}, "name": "Лекарства", "quick": true, "reason": "", "selected": false}, {"cells": ["10", "8"], "disabled": false, "id": "transfer:good:26", "image": {"kind": "item", "texture": "atlas:GOODS/Rum"}, "name": "Ром", "quick": true, "reason": "", "selected": false}]},
+    "list": {"cols": [{"icon": "", "iconTone": "", "label": "Корабль 1", "sort": "", "sortable": true}, {"icon": "", "iconTone": "", "label": "Корабль 2", "sort": "", "sortable": true}], "label": "<transfer.cargo>", "quick": "hand", "rows": [{"cells": ["100", "495"], "disabled": false, "id": "transfer:good:0", "image": {"kind": "item", "texture": "atlas:GOODS/Balls"}, "name": "Ядра", "quick": true, "reason": "", "selected": true}, {"cells": ["100", "254"], "disabled": false, "id": "transfer:good:1", "image": {"kind": "item", "texture": "atlas:GOODS/Grapes"}, "name": "Картечь", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "227"], "disabled": false, "id": "transfer:good:2", "image": {"kind": "item", "texture": "atlas:GOODS/Knippels"}, "name": "Книппели", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "293"], "disabled": false, "id": "transfer:good:3", "image": {"kind": "item", "texture": "atlas:GOODS/Bombs"}, "name": "Бомбы", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "324"], "disabled": false, "id": "transfer:good:4", "image": {"kind": "item", "texture": "atlas:GOODS/Food"}, "name": "Провиант", "quick": true, "reason": "", "selected": false}, {"cells": ["4", "11"], "disabled": false, "id": "transfer:good:5", "image": {"kind": "item", "texture": "atlas:GOODS/Sailcloth"}, "name": "Парусина", "quick": true, "reason": "", "selected": false}, {"cells": ["40", "46"], "disabled": false, "id": "transfer:good:6", "image": {"kind": "item", "texture": "atlas:GOODS/Planks"}, "name": "Доски", "quick": true, "reason": "", "selected": false}, {"cells": ["220", "1215"], "disabled": false, "id": "transfer:good:22", "image": {"kind": "item", "texture": "atlas:GOODS/Powder"}, "name": "Порох", "quick": true, "reason": "", "selected": false}, {"cells": ["50", "171"], "disabled": false, "id": "transfer:good:23", "image": {"kind": "item", "texture": "atlas:GOODS/Weapon"}, "name": "Оружие", "quick": true, "reason": "", "selected": false}, {"cells": ["30", "104"], "disabled": false, "id": "transfer:good:24", "image": {"kind": "item", "texture": "atlas:GOODS/Medicament"}, "name": "Лекарства", "quick": true, "reason": "", "selected": false}, {"cells": ["10", "8"], "disabled": false, "id": "transfer:good:26", "image": {"kind": "item", "texture": "atlas:GOODS/Rum"}, "name": "Ром", "quick": true, "reason": "", "selected": false}]},
     "modal": null,
     "primary": {"busy": false, "disabled": false, "label": "<transfer.take_all>", "reason": "", "sub": ""},
     "prize": {"facts": [{"k": "Корпус", "tone": "", "v": "100 %"}, {"k": "Паруса", "tone": "", "v": "100 %"}, {"k": "Команда", "tone": "", "v": "165 / 132"}], "image": null, "sub": "Бриг · <yard.class> 4", "title": "Корабль 2"},
@@ -348,10 +350,11 @@
    },
    "props": {
     "actions": [{"busy": false, "disabled": false, "id": "action-0", "label": "Снять капитана", "reason": "", "variant": "secondary"}, {"busy": false, "disabled": false, "id": "action-1", "label": "Обменять корабль", "reason": "", "variant": "secondary"}],
+    "chosen": {"described": false, "facts": [{"icon": "weight", "v": "2 <transfer.cwt>"}, {"v": "<trade.per_units> 20"}], "id": "transfer:good:0", "image": {"kind": "item", "texture": "atlas:GOODS/Balls"}, "name": "Ядра", "sides": [{"off": false, "price": "100", "word": "Корабль 1"}, {"off": false, "price": "495", "word": "Корабль 2"}], "text": ""},
     "crew": null,
     "deal": {"disabled": false, "label": "Корабль 1", "lessLabel": "<trade.give>", "max": 100, "min": 0, "moreLabel": "<trade.take>", "origin": 100, "steps": [20, 200, 2000], "summary": "-", "value": 100, "zones": true},
     "dealing": true,
-    "list": {"cols": [{"icon": "capacity", "iconTone": "brass", "label": "Корабль 1", "sort": "", "sortable": true}, {"icon": "ship", "iconTone": "brass", "label": "Корабль 2", "sort": "", "sortable": true}], "label": "Товары", "quick": "hand", "rows": [{"cells": ["100", "495"], "disabled": false, "facts": [{"icon": "weight", "v": "2 <transfer.cwt>"}, {"tone": "dim", "v": "<trade.per_units> 20"}], "id": "transfer:good:0", "image": {"kind": "item", "texture": "atlas:GOODS/Balls"}, "name": "Ядра", "quick": false, "reason": "", "selected": true}, {"cells": ["100", "254"], "disabled": false, "id": "transfer:good:1", "image": {"kind": "item", "texture": "atlas:GOODS/Grapes"}, "name": "Картечь", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "227"], "disabled": false, "id": "transfer:good:2", "image": {"kind": "item", "texture": "atlas:GOODS/Knippels"}, "name": "Книппели", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "293"], "disabled": false, "id": "transfer:good:3", "image": {"kind": "item", "texture": "atlas:GOODS/Bombs"}, "name": "Бомбы", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "324"], "disabled": false, "id": "transfer:good:4", "image": {"kind": "item", "texture": "atlas:GOODS/Food"}, "name": "Провиант", "quick": true, "reason": "", "selected": false}, {"cells": ["4", "11"], "disabled": false, "id": "transfer:good:5", "image": {"kind": "item", "texture": "atlas:GOODS/Sailcloth"}, "name": "Парусина", "quick": true, "reason": "", "selected": false}, {"cells": ["40", "46"], "disabled": false, "id": "transfer:good:6", "image": {"kind": "item", "texture": "atlas:GOODS/Planks"}, "name": "Доски", "quick": true, "reason": "", "selected": false}, {"cells": ["220", "1215"], "disabled": false, "id": "transfer:good:22", "image": {"kind": "item", "texture": "atlas:GOODS/Powder"}, "name": "Порох", "quick": true, "reason": "", "selected": false}, {"cells": ["50", "171"], "disabled": false, "id": "transfer:good:23", "image": {"kind": "item", "texture": "atlas:GOODS/Weapon"}, "name": "Оружие", "quick": true, "reason": "", "selected": false}, {"cells": ["30", "104"], "disabled": false, "id": "transfer:good:24", "image": {"kind": "item", "texture": "atlas:GOODS/Medicament"}, "name": "Лекарства", "quick": true, "reason": "", "selected": false}, {"cells": ["10", "8"], "disabled": false, "id": "transfer:good:26", "image": {"kind": "item", "texture": "atlas:GOODS/Rum"}, "name": "Ром", "quick": true, "reason": "", "selected": false}]},
+    "list": {"cols": [{"icon": "", "iconTone": "", "label": "Корабль 1", "sort": "", "sortable": true}, {"icon": "", "iconTone": "", "label": "Корабль 2", "sort": "", "sortable": true}], "label": "<transfer.cargo>", "quick": "hand", "rows": [{"cells": ["100", "495"], "disabled": false, "id": "transfer:good:0", "image": {"kind": "item", "texture": "atlas:GOODS/Balls"}, "name": "Ядра", "quick": false, "reason": "", "selected": true}, {"cells": ["100", "254"], "disabled": false, "id": "transfer:good:1", "image": {"kind": "item", "texture": "atlas:GOODS/Grapes"}, "name": "Картечь", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "227"], "disabled": false, "id": "transfer:good:2", "image": {"kind": "item", "texture": "atlas:GOODS/Knippels"}, "name": "Книппели", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "293"], "disabled": false, "id": "transfer:good:3", "image": {"kind": "item", "texture": "atlas:GOODS/Bombs"}, "name": "Бомбы", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "324"], "disabled": false, "id": "transfer:good:4", "image": {"kind": "item", "texture": "atlas:GOODS/Food"}, "name": "Провиант", "quick": true, "reason": "", "selected": false}, {"cells": ["4", "11"], "disabled": false, "id": "transfer:good:5", "image": {"kind": "item", "texture": "atlas:GOODS/Sailcloth"}, "name": "Парусина", "quick": true, "reason": "", "selected": false}, {"cells": ["40", "46"], "disabled": false, "id": "transfer:good:6", "image": {"kind": "item", "texture": "atlas:GOODS/Planks"}, "name": "Доски", "quick": true, "reason": "", "selected": false}, {"cells": ["220", "1215"], "disabled": false, "id": "transfer:good:22", "image": {"kind": "item", "texture": "atlas:GOODS/Powder"}, "name": "Порох", "quick": true, "reason": "", "selected": false}, {"cells": ["50", "171"], "disabled": false, "id": "transfer:good:23", "image": {"kind": "item", "texture": "atlas:GOODS/Weapon"}, "name": "Оружие", "quick": true, "reason": "", "selected": false}, {"cells": ["30", "104"], "disabled": false, "id": "transfer:good:24", "image": {"kind": "item", "texture": "atlas:GOODS/Medicament"}, "name": "Лекарства", "quick": true, "reason": "", "selected": false}, {"cells": ["10", "8"], "disabled": false, "id": "transfer:good:26", "image": {"kind": "item", "texture": "atlas:GOODS/Rum"}, "name": "Ром", "quick": true, "reason": "", "selected": false}]},
     "modal": null,
     "primary": {"busy": false, "disabled": false, "label": "<transfer.take_all>", "reason": "", "sub": ""},
     "prize": {"facts": [{"k": "Корпус", "tone": "", "v": "100 %"}, {"k": "Паруса", "tone": "", "v": "100 %"}, {"k": "Команда", "tone": "", "v": "165 / 132"}], "image": null, "sub": "Бриг · <yard.class> 4", "title": "Корабль 2"},
@@ -447,10 +450,11 @@
    },
    "props": {
     "actions": [{"busy": false, "disabled": false, "id": "action-0", "label": "Снять капитана", "reason": "", "variant": "secondary"}, {"busy": false, "disabled": false, "id": "action-1", "label": "Обменять корабль", "reason": "", "variant": "secondary"}],
+    "chosen": {"described": false, "facts": [{"icon": "weight", "v": "2 <transfer.cwt>"}, {"v": "<trade.per_units> 20"}], "id": "transfer:good:0", "image": {"kind": "item", "texture": "atlas:GOODS/Balls"}, "name": "Ядра", "sides": [{"off": false, "price": "100", "word": "Корабль 1"}, {"off": false, "price": "495", "word": "Корабль 2"}], "text": ""},
     "crew": null,
     "deal": {"disabled": true, "label": "Корабль 1", "lessLabel": "<trade.give>", "max": 100, "min": 100, "moreLabel": "<trade.take>", "origin": 100, "steps": [20, 200, 2000], "summary": "-", "value": 100, "zones": true},
     "dealing": true,
-    "list": {"cols": [{"icon": "capacity", "iconTone": "brass", "label": "Корабль 1", "sort": "", "sortable": true}, {"icon": "ship", "iconTone": "brass", "label": "Корабль 2", "sort": "", "sortable": true}], "label": "Товары", "quick": "hand", "rows": [{"cells": ["100", "495"], "disabled": false, "facts": [{"icon": "weight", "v": "2 <transfer.cwt>"}, {"tone": "dim", "v": "<trade.per_units> 20"}], "id": "transfer:good:0", "image": {"kind": "item", "texture": "atlas:GOODS/Balls"}, "name": "Ядра", "quick": false, "reason": "", "selected": true}, {"cells": ["100", "254"], "disabled": false, "id": "transfer:good:1", "image": {"kind": "item", "texture": "atlas:GOODS/Grapes"}, "name": "Картечь", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "227"], "disabled": false, "id": "transfer:good:2", "image": {"kind": "item", "texture": "atlas:GOODS/Knippels"}, "name": "Книппели", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "293"], "disabled": false, "id": "transfer:good:3", "image": {"kind": "item", "texture": "atlas:GOODS/Bombs"}, "name": "Бомбы", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "324"], "disabled": false, "id": "transfer:good:4", "image": {"kind": "item", "texture": "atlas:GOODS/Food"}, "name": "Провиант", "quick": true, "reason": "", "selected": false}, {"cells": ["4", "11"], "disabled": false, "id": "transfer:good:5", "image": {"kind": "item", "texture": "atlas:GOODS/Sailcloth"}, "name": "Парусина", "quick": true, "reason": "", "selected": false}, {"cells": ["40", "46"], "disabled": false, "id": "transfer:good:6", "image": {"kind": "item", "texture": "atlas:GOODS/Planks"}, "name": "Доски", "quick": true, "reason": "", "selected": false}, {"cells": ["220", "1215"], "disabled": false, "id": "transfer:good:22", "image": {"kind": "item", "texture": "atlas:GOODS/Powder"}, "name": "Порох", "quick": true, "reason": "", "selected": false}, {"cells": ["50", "171"], "disabled": false, "id": "transfer:good:23", "image": {"kind": "item", "texture": "atlas:GOODS/Weapon"}, "name": "Оружие", "quick": true, "reason": "", "selected": false}, {"cells": ["30", "104"], "disabled": false, "id": "transfer:good:24", "image": {"kind": "item", "texture": "atlas:GOODS/Medicament"}, "name": "Лекарства", "quick": true, "reason": "", "selected": false}, {"cells": ["10", "8"], "disabled": false, "id": "transfer:good:26", "image": {"kind": "item", "texture": "atlas:GOODS/Rum"}, "name": "Ром", "quick": true, "reason": "", "selected": false}]},
+    "list": {"cols": [{"icon": "", "iconTone": "", "label": "Корабль 1", "sort": "", "sortable": true}, {"icon": "", "iconTone": "", "label": "Корабль 2", "sort": "", "sortable": true}], "label": "<transfer.cargo>", "quick": "hand", "rows": [{"cells": ["100", "495"], "disabled": false, "id": "transfer:good:0", "image": {"kind": "item", "texture": "atlas:GOODS/Balls"}, "name": "Ядра", "quick": false, "reason": "", "selected": true}, {"cells": ["100", "254"], "disabled": false, "id": "transfer:good:1", "image": {"kind": "item", "texture": "atlas:GOODS/Grapes"}, "name": "Картечь", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "227"], "disabled": false, "id": "transfer:good:2", "image": {"kind": "item", "texture": "atlas:GOODS/Knippels"}, "name": "Книппели", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "293"], "disabled": false, "id": "transfer:good:3", "image": {"kind": "item", "texture": "atlas:GOODS/Bombs"}, "name": "Бомбы", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "324"], "disabled": false, "id": "transfer:good:4", "image": {"kind": "item", "texture": "atlas:GOODS/Food"}, "name": "Провиант", "quick": true, "reason": "", "selected": false}, {"cells": ["4", "11"], "disabled": false, "id": "transfer:good:5", "image": {"kind": "item", "texture": "atlas:GOODS/Sailcloth"}, "name": "Парусина", "quick": true, "reason": "", "selected": false}, {"cells": ["40", "46"], "disabled": false, "id": "transfer:good:6", "image": {"kind": "item", "texture": "atlas:GOODS/Planks"}, "name": "Доски", "quick": true, "reason": "", "selected": false}, {"cells": ["220", "1215"], "disabled": false, "id": "transfer:good:22", "image": {"kind": "item", "texture": "atlas:GOODS/Powder"}, "name": "Порох", "quick": true, "reason": "", "selected": false}, {"cells": ["50", "171"], "disabled": false, "id": "transfer:good:23", "image": {"kind": "item", "texture": "atlas:GOODS/Weapon"}, "name": "Оружие", "quick": true, "reason": "", "selected": false}, {"cells": ["30", "104"], "disabled": false, "id": "transfer:good:24", "image": {"kind": "item", "texture": "atlas:GOODS/Medicament"}, "name": "Лекарства", "quick": true, "reason": "", "selected": false}, {"cells": ["10", "8"], "disabled": false, "id": "transfer:good:26", "image": {"kind": "item", "texture": "atlas:GOODS/Rum"}, "name": "Ром", "quick": true, "reason": "", "selected": false}]},
     "modal": null,
     "primary": {"busy": false, "disabled": false, "label": "<transfer.take_all>", "reason": "", "sub": ""},
     "prize": {"facts": [{"k": "Корпус", "tone": "", "v": "100 %"}, {"k": "Паруса", "tone": "", "v": "100 %"}, {"k": "Команда", "tone": "", "v": "165 / 132"}], "image": null, "sub": "Бриг · <yard.class> 4", "title": "Корабль 2"},
@@ -563,10 +567,11 @@
    },
    "props": {
     "actions": [{"busy": false, "disabled": false, "id": "action-0", "label": "Снять капитана", "reason": "", "variant": "secondary"}, {"busy": false, "disabled": false, "id": "action-1", "label": "Обменять корабль", "reason": "", "variant": "secondary"}],
+    "chosen": {"described": false, "facts": [{"icon": "weight", "v": "2 <transfer.cwt>"}, {"v": "<trade.per_units> 20"}], "id": "", "image": {"kind": "item", "texture": "atlas:GOODS/Balls"}, "name": "Ядра", "sides": [{"off": false, "price": "705", "word": "Scenario"}, {"off": true, "price": "0", "word": "Faucon"}], "text": ""},
     "crew": null,
     "deal": {"disabled": false, "label": "Scenario", "lessLabel": "<trade.give>", "max": 705, "min": 0, "moreLabel": "<trade.take>", "origin": 705, "steps": [20, 200, 2000], "summary": "-", "value": 0, "zones": true},
     "dealing": true,
-    "list": {"cols": [{"icon": "capacity", "iconTone": "brass", "label": "Scenario", "sort": "", "sortable": true}, {"icon": "ship", "iconTone": "brass", "label": "Faucon", "sort": "", "sortable": true}], "label": "Товары", "quick": "hand", "rows": [{"cells": ["705", "0"], "disabled": false, "facts": [{"icon": "weight", "v": "2 <transfer.cwt>"}, {"tone": "dim", "v": "<trade.per_units> 20"}], "id": "", "image": {"kind": "item", "texture": "atlas:GOODS/Balls"}, "name": "Ядра", "quick": false, "reason": "", "selected": true}, {"cells": ["181", "153"], "disabled": false, "id": "", "image": {"kind": "item", "texture": "atlas:GOODS/Grapes"}, "name": "Картечь", "quick": true, "reason": "", "selected": false}, {"cells": ["65", "96"], "disabled": false, "id": "", "image": {"kind": "item", "texture": "atlas:GOODS/Knippels"}, "name": "Книппели", "quick": true, "reason": "", "selected": false}, {"cells": ["34", "184"], "disabled": false, "id": "", "image": {"kind": "item", "texture": "atlas:GOODS/Bombs"}, "name": "Бомбы", "quick": true, "reason": "", "selected": false}, {"cells": ["300", "69"], "disabled": false, "id": "", "image": {"kind": "item", "texture": "atlas:GOODS/Food"}, "name": "Провиант", "quick": true, "reason": "", "selected": false}, {"cells": ["200", "0"], "disabled": false, "id": "", "image": {"kind": "item", "texture": "atlas:GOODS/Sugar"}, "name": "Сахар", "quick": false, "reason": "", "selected": false}, {"cells": ["495", "468"], "disabled": false, "id": "", "image": {"kind": "item", "texture": "atlas:GOODS/Powder"}, "name": "Порох", "quick": true, "reason": "", "selected": false}, {"cells": ["162", "46"], "disabled": false, "id": "", "image": {"kind": "item", "texture": "atlas:GOODS/Weapon"}, "name": "Оружие", "quick": true, "reason": "", "selected": false}, {"cells": ["107", "161"], "disabled": false, "id": "", "image": {"kind": "item", "texture": "atlas:GOODS/Medicament"}, "name": "Лекарства", "quick": true, "reason": "", "selected": false}]},
+    "list": {"cols": [{"icon": "", "iconTone": "", "label": "Scenario", "sort": "", "sortable": true}, {"icon": "", "iconTone": "", "label": "Faucon", "sort": "", "sortable": true}], "label": "<transfer.cargo>", "quick": "hand", "rows": [{"cells": ["705", "0"], "disabled": false, "id": "", "image": {"kind": "item", "texture": "atlas:GOODS/Balls"}, "name": "Ядра", "quick": false, "reason": "", "selected": true}, {"cells": ["181", "153"], "disabled": false, "id": "", "image": {"kind": "item", "texture": "atlas:GOODS/Grapes"}, "name": "Картечь", "quick": true, "reason": "", "selected": false}, {"cells": ["65", "96"], "disabled": false, "id": "", "image": {"kind": "item", "texture": "atlas:GOODS/Knippels"}, "name": "Книппели", "quick": true, "reason": "", "selected": false}, {"cells": ["34", "184"], "disabled": false, "id": "", "image": {"kind": "item", "texture": "atlas:GOODS/Bombs"}, "name": "Бомбы", "quick": true, "reason": "", "selected": false}, {"cells": ["300", "69"], "disabled": false, "id": "", "image": {"kind": "item", "texture": "atlas:GOODS/Food"}, "name": "Провиант", "quick": true, "reason": "", "selected": false}, {"cells": ["200", "0"], "disabled": false, "id": "", "image": {"kind": "item", "texture": "atlas:GOODS/Sugar"}, "name": "Сахар", "quick": false, "reason": "", "selected": false}, {"cells": ["495", "468"], "disabled": false, "id": "", "image": {"kind": "item", "texture": "atlas:GOODS/Powder"}, "name": "Порох", "quick": true, "reason": "", "selected": false}, {"cells": ["162", "46"], "disabled": false, "id": "", "image": {"kind": "item", "texture": "atlas:GOODS/Weapon"}, "name": "Оружие", "quick": true, "reason": "", "selected": false}, {"cells": ["107", "161"], "disabled": false, "id": "", "image": {"kind": "item", "texture": "atlas:GOODS/Medicament"}, "name": "Лекарства", "quick": true, "reason": "", "selected": false}]},
     "modal": null,
     "primary": {"busy": false, "disabled": false, "label": "<trade.give> 705", "reason": "", "sub": ""},
     "prize": {"facts": [{"k": "<transfer.captain>", "v": "Клод Дюран"}, {"k": "Корпус", "tone": "", "v": "100 %"}, {"k": "Паруса", "tone": "", "v": "100 %"}, {"k": "Команда", "tone": "", "v": "126 / 101"}], "image": {"kind": "item", "texture": "interfaces/ships/brig"}, "sub": "Бриг · <yard.class> 4", "title": "Faucon"},
@@ -588,287 +593,19 @@
     "rebuild"
    ],
    "after": {
-    "actions": [
-     {
-      "busy": false,
-      "disabled": false,
-      "id": "action-0",
-      "label": "Снять капитана",
-      "reason": "",
-      "variant": "secondary"
-     },
-     {
-      "busy": false,
-      "disabled": false,
-      "id": "action-1",
-      "label": "Обменять корабль",
-      "reason": "",
-      "variant": "secondary"
-     }
-    ],
+    "actions": [{"busy": false, "disabled": false, "id": "action-0", "label": "Снять капитана", "reason": "", "variant": "secondary"}, {"busy": false, "disabled": false, "id": "action-1", "label": "Обменять корабль", "reason": "", "variant": "secondary"}],
+    "chosen": {"described": false, "facts": [{"icon": "weight", "v": "2 <transfer.cwt>"}, {"v": "<trade.per_units> 20"}], "id": "", "image": {"kind": "item", "texture": "atlas:GOODS/Balls"}, "name": "Ядра", "sides": [{"off": false, "price": "705", "word": "Scenario"}, {"off": true, "price": "0", "word": "Faucon"}], "text": ""},
     "crew": null,
-    "deal": {
-     "disabled": false,
-     "label": "Scenario",
-     "lessLabel": "<trade.give>",
-     "max": 705,
-     "min": 0,
-     "moreLabel": "<trade.take>",
-     "origin": 705,
-     "steps": [
-      20,
-      200,
-      2000
-     ],
-     "summary": "-",
-     "value": 0,
-     "zones": true
-    },
+    "deal": {"disabled": false, "label": "Scenario", "lessLabel": "<trade.give>", "max": 705, "min": 0, "moreLabel": "<trade.take>", "origin": 705, "steps": [20, 200, 2000], "summary": "-", "value": 0, "zones": true},
     "dealing": true,
-    "list": {
-     "cols": [
-      {
-       "icon": "capacity",
-       "iconTone": "brass",
-       "label": "Scenario",
-       "sort": "",
-       "sortable": true
-      },
-      {
-       "icon": "ship",
-       "iconTone": "brass",
-       "label": "Faucon",
-       "sort": "desc",
-       "sortable": true
-      }
-     ],
-     "label": "Товары",
-     "quick": "hand",
-     "rows": [
-      {
-       "cells": [
-        "495",
-        "468"
-       ],
-       "disabled": false,
-       "id": "",
-       "image": {
-        "kind": "item",
-        "texture": "atlas:GOODS/Powder"
-       },
-       "name": "Порох",
-       "quick": true,
-       "reason": "",
-       "selected": false
-      },
-      {
-       "cells": [
-        "34",
-        "184"
-       ],
-       "disabled": false,
-       "id": "",
-       "image": {
-        "kind": "item",
-        "texture": "atlas:GOODS/Bombs"
-       },
-       "name": "Бомбы",
-       "quick": true,
-       "reason": "",
-       "selected": false
-      },
-      {
-       "cells": [
-        "107",
-        "161"
-       ],
-       "disabled": false,
-       "id": "",
-       "image": {
-        "kind": "item",
-        "texture": "atlas:GOODS/Medicament"
-       },
-       "name": "Лекарства",
-       "quick": true,
-       "reason": "",
-       "selected": false
-      },
-      {
-       "cells": [
-        "181",
-        "153"
-       ],
-       "disabled": false,
-       "id": "",
-       "image": {
-        "kind": "item",
-        "texture": "atlas:GOODS/Grapes"
-       },
-       "name": "Картечь",
-       "quick": true,
-       "reason": "",
-       "selected": false
-      },
-      {
-       "cells": [
-        "65",
-        "96"
-       ],
-       "disabled": false,
-       "id": "",
-       "image": {
-        "kind": "item",
-        "texture": "atlas:GOODS/Knippels"
-       },
-       "name": "Книппели",
-       "quick": true,
-       "reason": "",
-       "selected": false
-      },
-      {
-       "cells": [
-        "300",
-        "69"
-       ],
-       "disabled": false,
-       "id": "",
-       "image": {
-        "kind": "item",
-        "texture": "atlas:GOODS/Food"
-       },
-       "name": "Провиант",
-       "quick": true,
-       "reason": "",
-       "selected": false
-      },
-      {
-       "cells": [
-        "162",
-        "46"
-       ],
-       "disabled": false,
-       "id": "",
-       "image": {
-        "kind": "item",
-        "texture": "atlas:GOODS/Weapon"
-       },
-       "name": "Оружие",
-       "quick": true,
-       "reason": "",
-       "selected": false
-      },
-      {
-       "cells": [
-        "705",
-        "0"
-       ],
-       "disabled": false,
-       "facts": [
-        {
-         "icon": "weight",
-         "v": "2 <transfer.cwt>"
-        },
-        {
-         "tone": "dim",
-         "v": "<trade.per_units> 20"
-        }
-       ],
-       "id": "",
-       "image": {
-        "kind": "item",
-        "texture": "atlas:GOODS/Balls"
-       },
-       "name": "Ядра",
-       "quick": false,
-       "reason": "",
-       "selected": true
-      },
-      {
-       "cells": [
-        "200",
-        "0"
-       ],
-       "disabled": false,
-       "id": "",
-       "image": {
-        "kind": "item",
-        "texture": "atlas:GOODS/Sugar"
-       },
-       "name": "Сахар",
-       "quick": false,
-       "reason": "",
-       "selected": false
-      }
-     ]
-    },
+    "list": {"cols": [{"icon": "", "iconTone": "", "label": "Scenario", "sort": "", "sortable": true}, {"icon": "", "iconTone": "", "label": "Faucon", "sort": "desc", "sortable": true}], "label": "<transfer.cargo>", "quick": "hand", "rows": [{"cells": ["495", "468"], "disabled": false, "id": "", "image": {"kind": "item", "texture": "atlas:GOODS/Powder"}, "name": "Порох", "quick": true, "reason": "", "selected": false}, {"cells": ["34", "184"], "disabled": false, "id": "", "image": {"kind": "item", "texture": "atlas:GOODS/Bombs"}, "name": "Бомбы", "quick": true, "reason": "", "selected": false}, {"cells": ["107", "161"], "disabled": false, "id": "", "image": {"kind": "item", "texture": "atlas:GOODS/Medicament"}, "name": "Лекарства", "quick": true, "reason": "", "selected": false}, {"cells": ["181", "153"], "disabled": false, "id": "", "image": {"kind": "item", "texture": "atlas:GOODS/Grapes"}, "name": "Картечь", "quick": true, "reason": "", "selected": false}, {"cells": ["65", "96"], "disabled": false, "id": "", "image": {"kind": "item", "texture": "atlas:GOODS/Knippels"}, "name": "Книппели", "quick": true, "reason": "", "selected": false}, {"cells": ["300", "69"], "disabled": false, "id": "", "image": {"kind": "item", "texture": "atlas:GOODS/Food"}, "name": "Провиант", "quick": true, "reason": "", "selected": false}, {"cells": ["162", "46"], "disabled": false, "id": "", "image": {"kind": "item", "texture": "atlas:GOODS/Weapon"}, "name": "Оружие", "quick": true, "reason": "", "selected": false}, {"cells": ["705", "0"], "disabled": false, "id": "", "image": {"kind": "item", "texture": "atlas:GOODS/Balls"}, "name": "Ядра", "quick": false, "reason": "", "selected": true}, {"cells": ["200", "0"], "disabled": false, "id": "", "image": {"kind": "item", "texture": "atlas:GOODS/Sugar"}, "name": "Сахар", "quick": false, "reason": "", "selected": false}]},
     "modal": null,
-    "primary": {
-     "busy": false,
-     "disabled": false,
-     "label": "<trade.give> 705",
-     "reason": "",
-     "sub": ""
-    },
-    "prize": {
-     "facts": [
-      {
-       "k": "<transfer.captain>",
-       "v": "Клод Дюран"
-      },
-      {
-       "k": "Корпус",
-       "tone": "",
-       "v": "100 %"
-      },
-      {
-       "k": "Паруса",
-       "tone": "",
-       "v": "100 %"
-      },
-      {
-       "k": "Команда",
-       "tone": "",
-       "v": "126 / 101"
-      }
-     ],
-     "image": {
-      "kind": "item",
-      "texture": "interfaces/ships/brig"
-     },
-     "sub": "Бриг · <yard.class> 4",
-     "title": "Faucon"
-    },
+    "primary": {"busy": false, "disabled": false, "label": "<trade.give> 705", "reason": "", "sub": ""},
+    "prize": {"facts": [{"k": "<transfer.captain>", "v": "Клод Дюран"}, {"k": "Корпус", "tone": "", "v": "100 %"}, {"k": "Паруса", "tone": "", "v": "100 %"}, {"k": "Команда", "tone": "", "v": "126 / 101"}], "image": {"kind": "item", "texture": "interfaces/ships/brig"}, "sub": "Бриг · <yard.class> 4", "title": "Faucon"},
     "sheet": null,
     "ships": null,
-    "stats": [
-     {
-      "label": "Scenario",
-      "value": "2149 <transfer.free>"
-     },
-     {
-      "label": "Faucon",
-      "value": "1293 <transfer.free>"
-     }
-    ],
-    "tabs": [
-     {
-      "id": "cargo",
-      "label": "<transfer.cargo>",
-      "selected": true
-     },
-     {
-      "disabled": false,
-      "id": "crew",
-      "label": "<transfer.crew>",
-      "reason": "",
-      "selected": false
-     },
-     {
-      "id": "ships",
-      "label": "<transfer.ships>",
-      "selected": false
-     }
-    ],
+    "stats": [{"label": "Scenario", "value": "2149 <transfer.free>"}, {"label": "Faucon", "value": "1293 <transfer.free>"}],
+    "tabs": [{"id": "cargo", "label": "<transfer.cargo>", "selected": true}, {"disabled": false, "id": "crew", "label": "<transfer.crew>", "reason": "", "selected": false}, {"id": "ships", "label": "<transfer.ships>", "selected": false}],
     "title": "Обмен с кораблём"
    }
   },
@@ -964,10 +701,11 @@
    },
    "props": {
     "actions": [{"busy": false, "disabled": false, "id": "action-0", "label": "Снять капитана", "reason": "", "variant": "secondary"}, {"busy": false, "disabled": true, "id": "action-1", "label": "Обменять корабль", "reason": "", "variant": "secondary"}],
+    "chosen": null,
     "crew": null,
     "deal": null,
     "dealing": false,
-    "list": {"cols": [{"icon": "capacity", "iconTone": "brass", "label": "Корабль 1", "sort": "", "sortable": true}, {"icon": "ship", "iconTone": "brass", "label": "Корабль 2", "sort": "", "sortable": true}], "label": "Товары", "quick": "hand", "rows": [{"cells": ["100", "495"], "disabled": false, "id": "transfer:good:0", "image": {"kind": "item", "texture": "atlas:GOODS/Balls"}, "name": "Ядра", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "254"], "disabled": false, "id": "transfer:good:1", "image": {"kind": "item", "texture": "atlas:GOODS/Grapes"}, "name": "Картечь", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "227"], "disabled": false, "id": "transfer:good:2", "image": {"kind": "item", "texture": "atlas:GOODS/Knippels"}, "name": "Книппели", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "293"], "disabled": false, "id": "transfer:good:3", "image": {"kind": "item", "texture": "atlas:GOODS/Bombs"}, "name": "Бомбы", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "324"], "disabled": false, "id": "transfer:good:4", "image": {"kind": "item", "texture": "atlas:GOODS/Food"}, "name": "Провиант", "quick": true, "reason": "", "selected": false}, {"cells": ["4", "11"], "disabled": false, "id": "transfer:good:5", "image": {"kind": "item", "texture": "atlas:GOODS/Sailcloth"}, "name": "Парусина", "quick": true, "reason": "", "selected": false}, {"cells": ["40", "46"], "disabled": false, "id": "transfer:good:6", "image": {"kind": "item", "texture": "atlas:GOODS/Planks"}, "name": "Доски", "quick": true, "reason": "", "selected": false}, {"cells": ["220", "1215"], "disabled": false, "id": "transfer:good:22", "image": {"kind": "item", "texture": "atlas:GOODS/Powder"}, "name": "Порох", "quick": true, "reason": "", "selected": false}, {"cells": ["50", "171"], "disabled": false, "id": "transfer:good:23", "image": {"kind": "item", "texture": "atlas:GOODS/Weapon"}, "name": "Оружие", "quick": true, "reason": "", "selected": false}, {"cells": ["30", "104"], "disabled": false, "id": "transfer:good:24", "image": {"kind": "item", "texture": "atlas:GOODS/Medicament"}, "name": "Лекарства", "quick": true, "reason": "", "selected": false}, {"cells": ["10", "8"], "disabled": false, "id": "transfer:good:26", "image": {"kind": "item", "texture": "atlas:GOODS/Rum"}, "name": "Ром", "quick": true, "reason": "", "selected": false}]},
+    "list": {"cols": [{"icon": "", "iconTone": "", "label": "Корабль 1", "sort": "", "sortable": true}, {"icon": "", "iconTone": "", "label": "Корабль 2", "sort": "", "sortable": true}], "label": "<transfer.cargo>", "quick": "hand", "rows": [{"cells": ["100", "495"], "disabled": false, "id": "transfer:good:0", "image": {"kind": "item", "texture": "atlas:GOODS/Balls"}, "name": "Ядра", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "254"], "disabled": false, "id": "transfer:good:1", "image": {"kind": "item", "texture": "atlas:GOODS/Grapes"}, "name": "Картечь", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "227"], "disabled": false, "id": "transfer:good:2", "image": {"kind": "item", "texture": "atlas:GOODS/Knippels"}, "name": "Книппели", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "293"], "disabled": false, "id": "transfer:good:3", "image": {"kind": "item", "texture": "atlas:GOODS/Bombs"}, "name": "Бомбы", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "324"], "disabled": false, "id": "transfer:good:4", "image": {"kind": "item", "texture": "atlas:GOODS/Food"}, "name": "Провиант", "quick": true, "reason": "", "selected": false}, {"cells": ["4", "11"], "disabled": false, "id": "transfer:good:5", "image": {"kind": "item", "texture": "atlas:GOODS/Sailcloth"}, "name": "Парусина", "quick": true, "reason": "", "selected": false}, {"cells": ["40", "46"], "disabled": false, "id": "transfer:good:6", "image": {"kind": "item", "texture": "atlas:GOODS/Planks"}, "name": "Доски", "quick": true, "reason": "", "selected": false}, {"cells": ["220", "1215"], "disabled": false, "id": "transfer:good:22", "image": {"kind": "item", "texture": "atlas:GOODS/Powder"}, "name": "Порох", "quick": true, "reason": "", "selected": false}, {"cells": ["50", "171"], "disabled": false, "id": "transfer:good:23", "image": {"kind": "item", "texture": "atlas:GOODS/Weapon"}, "name": "Оружие", "quick": true, "reason": "", "selected": false}, {"cells": ["30", "104"], "disabled": false, "id": "transfer:good:24", "image": {"kind": "item", "texture": "atlas:GOODS/Medicament"}, "name": "Лекарства", "quick": true, "reason": "", "selected": false}, {"cells": ["10", "8"], "disabled": false, "id": "transfer:good:26", "image": {"kind": "item", "texture": "atlas:GOODS/Rum"}, "name": "Ром", "quick": true, "reason": "", "selected": false}]},
     "modal": {"actions": [{"busy": false, "disabled": false, "hold": false, "id": "answer-0", "label": "<transfer.nobody>", "reason": "", "variant": "quiet"}, {"busy": false, "disabled": true, "hold": false, "id": "answer-1", "label": "<transfer.take> 0", "reason": "", "sub": "<transfer.crew> 40 › 40", "variant": "primary"}], "q": {"all": true, "disabled": false, "max": 8, "min": 0, "steps": [1, 10], "unit": "<transfer.men>", "value": 0}, "step": "1/2", "text": "", "title": "Желающих перейти к нам в команду"},
     "primary": {"busy": false, "disabled": false, "label": "<transfer.take_all>", "reason": "", "sub": ""},
     "prize": {"facts": [{"k": "<transfer.captain>", "v": "Клод Дюран"}, {"k": "Корпус", "tone": "", "v": "100 %"}, {"k": "Паруса", "tone": "", "v": "100 %"}, {"k": "Команда", "tone": "", "v": "165 / 132"}], "image": null, "sub": "Бриг · <yard.class> 4", "title": "Корабль 2"},
@@ -1077,10 +815,11 @@
    },
    "props": {
     "actions": [{"busy": false, "disabled": false, "id": "action-0", "label": "Снять капитана", "reason": "", "variant": "secondary"}, {"busy": false, "disabled": false, "id": "action-1", "label": "Обменять корабль", "reason": "", "variant": "secondary"}],
+    "chosen": null,
     "crew": null,
     "deal": null,
     "dealing": false,
-    "list": {"cols": [{"icon": "capacity", "iconTone": "brass", "label": "Корабль 1", "sort": "", "sortable": true}, {"icon": "ship", "iconTone": "brass", "label": "Корабль 2", "sort": "", "sortable": true}], "label": "Товары", "quick": "hand", "rows": [{"cells": ["100", "495"], "disabled": false, "id": "transfer:good:0", "image": {"kind": "item", "texture": "atlas:GOODS/Balls"}, "name": "Ядра", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "254"], "disabled": false, "id": "transfer:good:1", "image": {"kind": "item", "texture": "atlas:GOODS/Grapes"}, "name": "Картечь", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "227"], "disabled": false, "id": "transfer:good:2", "image": {"kind": "item", "texture": "atlas:GOODS/Knippels"}, "name": "Книппели", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "293"], "disabled": false, "id": "transfer:good:3", "image": {"kind": "item", "texture": "atlas:GOODS/Bombs"}, "name": "Бомбы", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "324"], "disabled": false, "id": "transfer:good:4", "image": {"kind": "item", "texture": "atlas:GOODS/Food"}, "name": "Провиант", "quick": true, "reason": "", "selected": false}, {"cells": ["4", "11"], "disabled": false, "id": "transfer:good:5", "image": {"kind": "item", "texture": "atlas:GOODS/Sailcloth"}, "name": "Парусина", "quick": true, "reason": "", "selected": false}, {"cells": ["40", "46"], "disabled": false, "id": "transfer:good:6", "image": {"kind": "item", "texture": "atlas:GOODS/Planks"}, "name": "Доски", "quick": true, "reason": "", "selected": false}, {"cells": ["220", "1215"], "disabled": false, "id": "transfer:good:22", "image": {"kind": "item", "texture": "atlas:GOODS/Powder"}, "name": "Порох", "quick": true, "reason": "", "selected": false}, {"cells": ["50", "171"], "disabled": false, "id": "transfer:good:23", "image": {"kind": "item", "texture": "atlas:GOODS/Weapon"}, "name": "Оружие", "quick": true, "reason": "", "selected": false}, {"cells": ["30", "104"], "disabled": false, "id": "transfer:good:24", "image": {"kind": "item", "texture": "atlas:GOODS/Medicament"}, "name": "Лекарства", "quick": true, "reason": "", "selected": false}, {"cells": ["10", "8"], "disabled": false, "id": "transfer:good:26", "image": {"kind": "item", "texture": "atlas:GOODS/Rum"}, "name": "Ром", "quick": true, "reason": "", "selected": false}]},
+    "list": {"cols": [{"icon": "", "iconTone": "", "label": "Корабль 1", "sort": "", "sortable": true}, {"icon": "", "iconTone": "", "label": "Корабль 2", "sort": "", "sortable": true}], "label": "<transfer.cargo>", "quick": "hand", "rows": [{"cells": ["100", "495"], "disabled": false, "id": "transfer:good:0", "image": {"kind": "item", "texture": "atlas:GOODS/Balls"}, "name": "Ядра", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "254"], "disabled": false, "id": "transfer:good:1", "image": {"kind": "item", "texture": "atlas:GOODS/Grapes"}, "name": "Картечь", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "227"], "disabled": false, "id": "transfer:good:2", "image": {"kind": "item", "texture": "atlas:GOODS/Knippels"}, "name": "Книппели", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "293"], "disabled": false, "id": "transfer:good:3", "image": {"kind": "item", "texture": "atlas:GOODS/Bombs"}, "name": "Бомбы", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "324"], "disabled": false, "id": "transfer:good:4", "image": {"kind": "item", "texture": "atlas:GOODS/Food"}, "name": "Провиант", "quick": true, "reason": "", "selected": false}, {"cells": ["4", "11"], "disabled": false, "id": "transfer:good:5", "image": {"kind": "item", "texture": "atlas:GOODS/Sailcloth"}, "name": "Парусина", "quick": true, "reason": "", "selected": false}, {"cells": ["40", "46"], "disabled": false, "id": "transfer:good:6", "image": {"kind": "item", "texture": "atlas:GOODS/Planks"}, "name": "Доски", "quick": true, "reason": "", "selected": false}, {"cells": ["220", "1215"], "disabled": false, "id": "transfer:good:22", "image": {"kind": "item", "texture": "atlas:GOODS/Powder"}, "name": "Порох", "quick": true, "reason": "", "selected": false}, {"cells": ["50", "171"], "disabled": false, "id": "transfer:good:23", "image": {"kind": "item", "texture": "atlas:GOODS/Weapon"}, "name": "Оружие", "quick": true, "reason": "", "selected": false}, {"cells": ["30", "104"], "disabled": false, "id": "transfer:good:24", "image": {"kind": "item", "texture": "atlas:GOODS/Medicament"}, "name": "Лекарства", "quick": true, "reason": "", "selected": false}, {"cells": ["10", "8"], "disabled": false, "id": "transfer:good:26", "image": {"kind": "item", "texture": "atlas:GOODS/Rum"}, "name": "Ром", "quick": true, "reason": "", "selected": false}]},
     "modal": {"actions": [{"busy": false, "disabled": false, "hold": true, "id": "answer-0", "label": "За борт", "reason": "", "variant": "danger"}, {"busy": false, "disabled": false, "hold": false, "id": "answer-1", "label": "В трюм рабами", "reason": "", "variant": "secondary"}, {"busy": false, "disabled": false, "hold": false, "id": "answer-2", "label": "На шлюпках", "reason": "", "variant": "primary"}], "text": "", "title": "Участь 52 сдавшихся матросов"},
     "primary": {"busy": false, "disabled": false, "label": "<transfer.take_all>", "reason": "", "sub": ""},
     "prize": {"facts": [{"k": "Корпус", "tone": "", "v": "100 %"}, {"k": "Паруса", "tone": "", "v": "100 %"}, {"k": "Команда", "tone": "", "v": "165 / 132"}], "image": null, "sub": "Бриг · <yard.class> 4", "title": "Корабль 2"},
@@ -1179,10 +918,11 @@
    },
    "props": {
     "actions": [{"busy": false, "disabled": false, "id": "action-0", "label": "Снять капитана", "reason": "", "variant": "secondary"}, {"busy": false, "disabled": false, "id": "action-1", "label": "Обменять корабль", "reason": "", "variant": "secondary"}],
+    "chosen": null,
     "crew": null,
     "deal": null,
     "dealing": false,
-    "list": {"cols": [{"icon": "capacity", "iconTone": "brass", "label": "Корабль 1", "sort": "", "sortable": true}, {"icon": "ship", "iconTone": "brass", "label": "Корабль 2", "sort": "", "sortable": true}], "label": "Товары", "quick": "hand", "rows": [{"cells": ["100", "495"], "disabled": false, "id": "transfer:good:0", "image": {"kind": "item", "texture": "atlas:GOODS/Balls"}, "name": "Ядра", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "254"], "disabled": false, "id": "transfer:good:1", "image": {"kind": "item", "texture": "atlas:GOODS/Grapes"}, "name": "Картечь", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "227"], "disabled": false, "id": "transfer:good:2", "image": {"kind": "item", "texture": "atlas:GOODS/Knippels"}, "name": "Книппели", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "293"], "disabled": false, "id": "transfer:good:3", "image": {"kind": "item", "texture": "atlas:GOODS/Bombs"}, "name": "Бомбы", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "324"], "disabled": false, "id": "transfer:good:4", "image": {"kind": "item", "texture": "atlas:GOODS/Food"}, "name": "Провиант", "quick": true, "reason": "", "selected": false}, {"cells": ["4", "11"], "disabled": false, "id": "transfer:good:5", "image": {"kind": "item", "texture": "atlas:GOODS/Sailcloth"}, "name": "Парусина", "quick": true, "reason": "", "selected": false}, {"cells": ["40", "46"], "disabled": false, "id": "transfer:good:6", "image": {"kind": "item", "texture": "atlas:GOODS/Planks"}, "name": "Доски", "quick": true, "reason": "", "selected": false}, {"cells": ["220", "1215"], "disabled": false, "id": "transfer:good:22", "image": {"kind": "item", "texture": "atlas:GOODS/Powder"}, "name": "Порох", "quick": true, "reason": "", "selected": false}, {"cells": ["50", "171"], "disabled": false, "id": "transfer:good:23", "image": {"kind": "item", "texture": "atlas:GOODS/Weapon"}, "name": "Оружие", "quick": true, "reason": "", "selected": false}, {"cells": ["30", "104"], "disabled": false, "id": "transfer:good:24", "image": {"kind": "item", "texture": "atlas:GOODS/Medicament"}, "name": "Лекарства", "quick": true, "reason": "", "selected": false}, {"cells": ["10", "8"], "disabled": false, "id": "transfer:good:26", "image": {"kind": "item", "texture": "atlas:GOODS/Rum"}, "name": "Ром", "quick": true, "reason": "", "selected": false}]},
+    "list": {"cols": [{"icon": "", "iconTone": "", "label": "Корабль 1", "sort": "", "sortable": true}, {"icon": "", "iconTone": "", "label": "Корабль 2", "sort": "", "sortable": true}], "label": "<transfer.cargo>", "quick": "hand", "rows": [{"cells": ["100", "495"], "disabled": false, "id": "transfer:good:0", "image": {"kind": "item", "texture": "atlas:GOODS/Balls"}, "name": "Ядра", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "254"], "disabled": false, "id": "transfer:good:1", "image": {"kind": "item", "texture": "atlas:GOODS/Grapes"}, "name": "Картечь", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "227"], "disabled": false, "id": "transfer:good:2", "image": {"kind": "item", "texture": "atlas:GOODS/Knippels"}, "name": "Книппели", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "293"], "disabled": false, "id": "transfer:good:3", "image": {"kind": "item", "texture": "atlas:GOODS/Bombs"}, "name": "Бомбы", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "324"], "disabled": false, "id": "transfer:good:4", "image": {"kind": "item", "texture": "atlas:GOODS/Food"}, "name": "Провиант", "quick": true, "reason": "", "selected": false}, {"cells": ["4", "11"], "disabled": false, "id": "transfer:good:5", "image": {"kind": "item", "texture": "atlas:GOODS/Sailcloth"}, "name": "Парусина", "quick": true, "reason": "", "selected": false}, {"cells": ["40", "46"], "disabled": false, "id": "transfer:good:6", "image": {"kind": "item", "texture": "atlas:GOODS/Planks"}, "name": "Доски", "quick": true, "reason": "", "selected": false}, {"cells": ["220", "1215"], "disabled": false, "id": "transfer:good:22", "image": {"kind": "item", "texture": "atlas:GOODS/Powder"}, "name": "Порох", "quick": true, "reason": "", "selected": false}, {"cells": ["50", "171"], "disabled": false, "id": "transfer:good:23", "image": {"kind": "item", "texture": "atlas:GOODS/Weapon"}, "name": "Оружие", "quick": true, "reason": "", "selected": false}, {"cells": ["30", "104"], "disabled": false, "id": "transfer:good:24", "image": {"kind": "item", "texture": "atlas:GOODS/Medicament"}, "name": "Лекарства", "quick": true, "reason": "", "selected": false}, {"cells": ["10", "8"], "disabled": false, "id": "transfer:good:26", "image": {"kind": "item", "texture": "atlas:GOODS/Rum"}, "name": "Ром", "quick": true, "reason": "", "selected": false}]},
     "modal": {"actions": [{"busy": false, "disabled": false, "hold": true, "id": "answer-0", "label": "Выкинуть за борт", "reason": "", "variant": "danger"}, {"busy": false, "disabled": false, "hold": false, "id": "answer-1", "label": "Взять пленником", "reason": "", "variant": "primary"}, {"busy": false, "disabled": false, "hold": false, "id": "answer-2", "label": "Отмена", "reason": "", "variant": "quiet"}], "image": {"kind": "portrait", "texture": "atlas:FACE128_100/face"}, "text": "Выберите участь сдавшегося капитана.", "title": "Решение по пленным"},
     "primary": {"busy": false, "disabled": false, "label": "<transfer.take_all>", "reason": "", "sub": ""},
     "prize": {"facts": [{"k": "Корпус", "tone": "", "v": "100 %"}, {"k": "Паруса", "tone": "", "v": "100 %"}, {"k": "Команда", "tone": "", "v": "165 / 132"}], "image": null, "sub": "Бриг · <yard.class> 4", "title": "Корабль 2"},
@@ -1281,10 +1021,11 @@
    },
    "props": {
     "actions": [{"busy": false, "disabled": false, "id": "action-0", "label": "Снять капитана", "reason": "", "variant": "secondary"}, {"busy": false, "disabled": false, "id": "action-1", "label": "Обменять корабль", "reason": "", "variant": "secondary"}],
+    "chosen": null,
     "crew": null,
     "deal": null,
     "dealing": false,
-    "list": {"cols": [{"icon": "capacity", "iconTone": "brass", "label": "Корабль 1", "sort": "", "sortable": true}, {"icon": "ship", "iconTone": "brass", "label": "Корабль 2", "sort": "", "sortable": true}], "label": "Товары", "quick": "hand", "rows": [{"cells": ["100", "495"], "disabled": false, "id": "transfer:good:0", "image": {"kind": "item", "texture": "atlas:GOODS/Balls"}, "name": "Ядра", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "254"], "disabled": false, "id": "transfer:good:1", "image": {"kind": "item", "texture": "atlas:GOODS/Grapes"}, "name": "Картечь", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "227"], "disabled": false, "id": "transfer:good:2", "image": {"kind": "item", "texture": "atlas:GOODS/Knippels"}, "name": "Книппели", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "293"], "disabled": false, "id": "transfer:good:3", "image": {"kind": "item", "texture": "atlas:GOODS/Bombs"}, "name": "Бомбы", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "324"], "disabled": false, "id": "transfer:good:4", "image": {"kind": "item", "texture": "atlas:GOODS/Food"}, "name": "Провиант", "quick": true, "reason": "", "selected": false}, {"cells": ["4", "11"], "disabled": false, "id": "transfer:good:5", "image": {"kind": "item", "texture": "atlas:GOODS/Sailcloth"}, "name": "Парусина", "quick": true, "reason": "", "selected": false}, {"cells": ["40", "46"], "disabled": false, "id": "transfer:good:6", "image": {"kind": "item", "texture": "atlas:GOODS/Planks"}, "name": "Доски", "quick": true, "reason": "", "selected": false}, {"cells": ["220", "1215"], "disabled": false, "id": "transfer:good:22", "image": {"kind": "item", "texture": "atlas:GOODS/Powder"}, "name": "Порох", "quick": true, "reason": "", "selected": false}, {"cells": ["50", "171"], "disabled": false, "id": "transfer:good:23", "image": {"kind": "item", "texture": "atlas:GOODS/Weapon"}, "name": "Оружие", "quick": true, "reason": "", "selected": false}, {"cells": ["30", "104"], "disabled": false, "id": "transfer:good:24", "image": {"kind": "item", "texture": "atlas:GOODS/Medicament"}, "name": "Лекарства", "quick": true, "reason": "", "selected": false}, {"cells": ["10", "8"], "disabled": false, "id": "transfer:good:26", "image": {"kind": "item", "texture": "atlas:GOODS/Rum"}, "name": "Ром", "quick": true, "reason": "", "selected": false}]},
+    "list": {"cols": [{"icon": "", "iconTone": "", "label": "Корабль 1", "sort": "", "sortable": true}, {"icon": "", "iconTone": "", "label": "Корабль 2", "sort": "", "sortable": true}], "label": "<transfer.cargo>", "quick": "hand", "rows": [{"cells": ["100", "495"], "disabled": false, "id": "transfer:good:0", "image": {"kind": "item", "texture": "atlas:GOODS/Balls"}, "name": "Ядра", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "254"], "disabled": false, "id": "transfer:good:1", "image": {"kind": "item", "texture": "atlas:GOODS/Grapes"}, "name": "Картечь", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "227"], "disabled": false, "id": "transfer:good:2", "image": {"kind": "item", "texture": "atlas:GOODS/Knippels"}, "name": "Книппели", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "293"], "disabled": false, "id": "transfer:good:3", "image": {"kind": "item", "texture": "atlas:GOODS/Bombs"}, "name": "Бомбы", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "324"], "disabled": false, "id": "transfer:good:4", "image": {"kind": "item", "texture": "atlas:GOODS/Food"}, "name": "Провиант", "quick": true, "reason": "", "selected": false}, {"cells": ["4", "11"], "disabled": false, "id": "transfer:good:5", "image": {"kind": "item", "texture": "atlas:GOODS/Sailcloth"}, "name": "Парусина", "quick": true, "reason": "", "selected": false}, {"cells": ["40", "46"], "disabled": false, "id": "transfer:good:6", "image": {"kind": "item", "texture": "atlas:GOODS/Planks"}, "name": "Доски", "quick": true, "reason": "", "selected": false}, {"cells": ["220", "1215"], "disabled": false, "id": "transfer:good:22", "image": {"kind": "item", "texture": "atlas:GOODS/Powder"}, "name": "Порох", "quick": true, "reason": "", "selected": false}, {"cells": ["50", "171"], "disabled": false, "id": "transfer:good:23", "image": {"kind": "item", "texture": "atlas:GOODS/Weapon"}, "name": "Оружие", "quick": true, "reason": "", "selected": false}, {"cells": ["30", "104"], "disabled": false, "id": "transfer:good:24", "image": {"kind": "item", "texture": "atlas:GOODS/Medicament"}, "name": "Лекарства", "quick": true, "reason": "", "selected": false}, {"cells": ["10", "8"], "disabled": false, "id": "transfer:good:26", "image": {"kind": "item", "texture": "atlas:GOODS/Rum"}, "name": "Ром", "quick": true, "reason": "", "selected": false}]},
     "modal": {"actions": [{"busy": false, "disabled": false, "hold": true, "id": "answer-0", "label": "<transfer.sink>", "reason": "", "variant": "danger"}, {"busy": false, "disabled": false, "hold": false, "id": "answer-1", "label": "<transfer.stay>", "reason": "", "variant": "primary"}], "text": "На судне нет командира. Пустить его ко дну?", "title": "«Корабль 2»: <transfer.fate>"},
     "primary": {"busy": false, "disabled": false, "label": "<transfer.take_all>", "reason": "", "sub": ""},
     "prize": {"facts": [{"k": "Корпус", "tone": "", "v": "100 %"}, {"k": "Паруса", "tone": "", "v": "100 %"}, {"k": "Команда", "tone": "", "v": "165 / 132"}], "image": null, "sub": "Бриг · <yard.class> 4", "title": "Корабль 2"},
@@ -1396,10 +1137,11 @@
    },
    "props": {
     "actions": [{"busy": false, "disabled": false, "id": "action-0", "label": "Снять капитана", "reason": "", "variant": "secondary"}, {"busy": false, "disabled": false, "id": "action-1", "label": "Обменять корабль", "reason": "", "variant": "secondary"}],
+    "chosen": null,
     "crew": {"cols": [{"icon": "hero", "label": "Корабль 1"}, {"icon": "exchange", "label": "Корабль 2"}], "label": "<transfer.crew>", "rows": [{"cells": [{"sub": "<transfer.min_mark> 9", "text": "96"}, {"sub": "<transfer.min_mark> 21", "text": "58"}], "id": "0", "image": {"icon": "crew", "kind": "icon"}, "name": "<transfer.sailors>", "q": {"disabled": false, "label": "Корабль 1", "lessLabel": "<trade.give>", "marks": [{"at": 9, "label": "Корабль 1 <transfer.min_mark> 9"}, {"at": 133, "label": "Корабль 2 <transfer.min_mark> 21"}], "max": 154, "min": 0, "moreLabel": "<trade.take>", "origin": 96, "steps": [1, 10], "summary": "-", "unit": "<transfer.men>", "value": 96, "zones": true}, "selected": true}], "sides": [{"facts": [{"k": "Матросы", "v": "Опытные"}, {"k": "Канониры", "v": "Средние"}, {"k": "Солдаты", "v": "Новички"}], "morale": "Мораль команды: Хорошая", "name": "Корабль 1"}, {"facts": [{"k": "Матросы", "v": "Средние"}, {"k": "Канониры", "v": "Новички"}, {"k": "Солдаты", "v": "Новички"}], "morale": "Мораль команды: Низкая", "name": "Корабль 2"}]},
     "deal": null,
     "dealing": false,
-    "list": {"cols": [{"icon": "capacity", "iconTone": "brass", "label": "Корабль 1", "sort": "", "sortable": true}, {"icon": "ship", "iconTone": "brass", "label": "Корабль 2", "sort": "", "sortable": true}], "label": "Товары", "quick": "hand", "rows": [{"cells": ["100", "495"], "disabled": false, "id": "transfer:good:0", "image": {"kind": "item", "texture": "atlas:GOODS/Balls"}, "name": "Ядра", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "254"], "disabled": false, "id": "transfer:good:1", "image": {"kind": "item", "texture": "atlas:GOODS/Grapes"}, "name": "Картечь", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "227"], "disabled": false, "id": "transfer:good:2", "image": {"kind": "item", "texture": "atlas:GOODS/Knippels"}, "name": "Книппели", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "293"], "disabled": false, "id": "transfer:good:3", "image": {"kind": "item", "texture": "atlas:GOODS/Bombs"}, "name": "Бомбы", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "324"], "disabled": false, "id": "transfer:good:4", "image": {"kind": "item", "texture": "atlas:GOODS/Food"}, "name": "Провиант", "quick": true, "reason": "", "selected": false}, {"cells": ["4", "11"], "disabled": false, "id": "transfer:good:5", "image": {"kind": "item", "texture": "atlas:GOODS/Sailcloth"}, "name": "Парусина", "quick": true, "reason": "", "selected": false}, {"cells": ["40", "46"], "disabled": false, "id": "transfer:good:6", "image": {"kind": "item", "texture": "atlas:GOODS/Planks"}, "name": "Доски", "quick": true, "reason": "", "selected": false}, {"cells": ["220", "1215"], "disabled": false, "id": "transfer:good:22", "image": {"kind": "item", "texture": "atlas:GOODS/Powder"}, "name": "Порох", "quick": true, "reason": "", "selected": false}, {"cells": ["50", "171"], "disabled": false, "id": "transfer:good:23", "image": {"kind": "item", "texture": "atlas:GOODS/Weapon"}, "name": "Оружие", "quick": true, "reason": "", "selected": false}, {"cells": ["30", "104"], "disabled": false, "id": "transfer:good:24", "image": {"kind": "item", "texture": "atlas:GOODS/Medicament"}, "name": "Лекарства", "quick": true, "reason": "", "selected": false}, {"cells": ["10", "8"], "disabled": false, "id": "transfer:good:26", "image": {"kind": "item", "texture": "atlas:GOODS/Rum"}, "name": "Ром", "quick": true, "reason": "", "selected": false}]},
+    "list": {"cols": [{"icon": "", "iconTone": "", "label": "Корабль 1", "sort": "", "sortable": true}, {"icon": "", "iconTone": "", "label": "Корабль 2", "sort": "", "sortable": true}], "label": "<transfer.cargo>", "quick": "hand", "rows": [{"cells": ["100", "495"], "disabled": false, "id": "transfer:good:0", "image": {"kind": "item", "texture": "atlas:GOODS/Balls"}, "name": "Ядра", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "254"], "disabled": false, "id": "transfer:good:1", "image": {"kind": "item", "texture": "atlas:GOODS/Grapes"}, "name": "Картечь", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "227"], "disabled": false, "id": "transfer:good:2", "image": {"kind": "item", "texture": "atlas:GOODS/Knippels"}, "name": "Книппели", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "293"], "disabled": false, "id": "transfer:good:3", "image": {"kind": "item", "texture": "atlas:GOODS/Bombs"}, "name": "Бомбы", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "324"], "disabled": false, "id": "transfer:good:4", "image": {"kind": "item", "texture": "atlas:GOODS/Food"}, "name": "Провиант", "quick": true, "reason": "", "selected": false}, {"cells": ["4", "11"], "disabled": false, "id": "transfer:good:5", "image": {"kind": "item", "texture": "atlas:GOODS/Sailcloth"}, "name": "Парусина", "quick": true, "reason": "", "selected": false}, {"cells": ["40", "46"], "disabled": false, "id": "transfer:good:6", "image": {"kind": "item", "texture": "atlas:GOODS/Planks"}, "name": "Доски", "quick": true, "reason": "", "selected": false}, {"cells": ["220", "1215"], "disabled": false, "id": "transfer:good:22", "image": {"kind": "item", "texture": "atlas:GOODS/Powder"}, "name": "Порох", "quick": true, "reason": "", "selected": false}, {"cells": ["50", "171"], "disabled": false, "id": "transfer:good:23", "image": {"kind": "item", "texture": "atlas:GOODS/Weapon"}, "name": "Оружие", "quick": true, "reason": "", "selected": false}, {"cells": ["30", "104"], "disabled": false, "id": "transfer:good:24", "image": {"kind": "item", "texture": "atlas:GOODS/Medicament"}, "name": "Лекарства", "quick": true, "reason": "", "selected": false}, {"cells": ["10", "8"], "disabled": false, "id": "transfer:good:26", "image": {"kind": "item", "texture": "atlas:GOODS/Rum"}, "name": "Ром", "quick": true, "reason": "", "selected": false}]},
     "modal": null,
     "primary": null,
     "prize": {"facts": [{"k": "<transfer.captain>", "v": "Клод Дюран"}, {"k": "Корпус", "tone": "", "v": "100 %"}, {"k": "Паруса", "tone": "", "v": "100 %"}, {"k": "Команда", "tone": "", "v": "165 / 132"}], "image": null, "sub": "Бриг · <yard.class> 4", "title": "Корабль 2"},
@@ -1586,10 +1328,11 @@
    },
    "props": {
     "actions": [{"busy": false, "disabled": true, "id": "action-0", "label": "Назначить капитана", "reason": "", "variant": "secondary"}, {"busy": false, "disabled": true, "id": "action-1", "label": "Обменять корабль", "reason": "", "variant": "secondary"}],
+    "chosen": null,
     "crew": null,
     "deal": null,
     "dealing": false,
-    "list": {"cols": [{"icon": "capacity", "iconTone": "brass", "label": "Аделина", "sort": "", "sortable": true}, {"icon": "ship", "iconTone": "brass", "label": "Almirante", "sort": "", "sortable": true}], "label": "Товары", "quick": "hand", "rows": [{"cells": ["88", "205"], "disabled": true, "id": "transfer:good:0", "image": {"kind": "item", "texture": "atlas:GOODS/Balls"}, "name": "Ядра", "quick": false, "reason": "", "selected": false}, {"cells": ["100", "140"], "disabled": true, "id": "transfer:good:1", "image": {"kind": "item", "texture": "atlas:GOODS/Grapes"}, "name": "Картечь", "quick": false, "reason": "", "selected": false}, {"cells": ["100", "151"], "disabled": true, "id": "transfer:good:2", "image": {"kind": "item", "texture": "atlas:GOODS/Knippels"}, "name": "Книппели", "quick": false, "reason": "", "selected": false}, {"cells": ["100", "113"], "disabled": true, "id": "transfer:good:3", "image": {"kind": "item", "texture": "atlas:GOODS/Bombs"}, "name": "Бомбы", "quick": false, "reason": "", "selected": false}, {"cells": ["100", "146"], "disabled": true, "id": "transfer:good:4", "image": {"kind": "item", "texture": "atlas:GOODS/Food"}, "name": "Провиант", "quick": false, "reason": "", "selected": false}, {"cells": ["0", "9"], "disabled": true, "id": "transfer:good:5", "image": {"kind": "item", "texture": "atlas:GOODS/Sailcloth"}, "name": "Парусина", "quick": false, "reason": "", "selected": false}, {"cells": ["0", "20"], "disabled": true, "id": "transfer:good:6", "image": {"kind": "item", "texture": "atlas:GOODS/Planks"}, "name": "Доски", "quick": false, "reason": "", "selected": false}, {"cells": ["208", "704"], "disabled": true, "id": "transfer:good:22", "image": {"kind": "item", "texture": "atlas:GOODS/Powder"}, "name": "Порох", "quick": false, "reason": "", "selected": false}, {"cells": ["50", "39"], "disabled": true, "id": "transfer:good:23", "image": {"kind": "item", "texture": "atlas:GOODS/Weapon"}, "name": "Оружие", "quick": false, "reason": "", "selected": false}, {"cells": ["30", "47"], "disabled": true, "id": "transfer:good:24", "image": {"kind": "item", "texture": "atlas:GOODS/Medicament"}, "name": "Лекарства", "quick": false, "reason": "", "selected": false}, {"cells": ["10", "7"], "disabled": true, "id": "transfer:good:26", "image": {"kind": "item", "texture": "atlas:GOODS/Rum"}, "name": "Ром", "quick": false, "reason": "", "selected": false}]},
+    "list": {"cols": [{"icon": "", "iconTone": "", "label": "Аделина", "sort": "", "sortable": true}, {"icon": "", "iconTone": "", "label": "Almirante", "sort": "", "sortable": true}], "label": "<transfer.cargo>", "quick": "hand", "rows": [{"cells": ["88", "205"], "disabled": true, "id": "transfer:good:0", "image": {"kind": "item", "texture": "atlas:GOODS/Balls"}, "name": "Ядра", "quick": false, "reason": "", "selected": false}, {"cells": ["100", "140"], "disabled": true, "id": "transfer:good:1", "image": {"kind": "item", "texture": "atlas:GOODS/Grapes"}, "name": "Картечь", "quick": false, "reason": "", "selected": false}, {"cells": ["100", "151"], "disabled": true, "id": "transfer:good:2", "image": {"kind": "item", "texture": "atlas:GOODS/Knippels"}, "name": "Книппели", "quick": false, "reason": "", "selected": false}, {"cells": ["100", "113"], "disabled": true, "id": "transfer:good:3", "image": {"kind": "item", "texture": "atlas:GOODS/Bombs"}, "name": "Бомбы", "quick": false, "reason": "", "selected": false}, {"cells": ["100", "146"], "disabled": true, "id": "transfer:good:4", "image": {"kind": "item", "texture": "atlas:GOODS/Food"}, "name": "Провиант", "quick": false, "reason": "", "selected": false}, {"cells": ["0", "9"], "disabled": true, "id": "transfer:good:5", "image": {"kind": "item", "texture": "atlas:GOODS/Sailcloth"}, "name": "Парусина", "quick": false, "reason": "", "selected": false}, {"cells": ["0", "20"], "disabled": true, "id": "transfer:good:6", "image": {"kind": "item", "texture": "atlas:GOODS/Planks"}, "name": "Доски", "quick": false, "reason": "", "selected": false}, {"cells": ["208", "704"], "disabled": true, "id": "transfer:good:22", "image": {"kind": "item", "texture": "atlas:GOODS/Powder"}, "name": "Порох", "quick": false, "reason": "", "selected": false}, {"cells": ["50", "39"], "disabled": true, "id": "transfer:good:23", "image": {"kind": "item", "texture": "atlas:GOODS/Weapon"}, "name": "Оружие", "quick": false, "reason": "", "selected": false}, {"cells": ["30", "47"], "disabled": true, "id": "transfer:good:24", "image": {"kind": "item", "texture": "atlas:GOODS/Medicament"}, "name": "Лекарства", "quick": false, "reason": "", "selected": false}, {"cells": ["10", "7"], "disabled": true, "id": "transfer:good:26", "image": {"kind": "item", "texture": "atlas:GOODS/Rum"}, "name": "Ром", "quick": false, "reason": "", "selected": false}]},
     "modal": null,
     "primary": {"busy": false, "disabled": true, "label": "<transfer.take_all>", "reason": "", "sub": ""},
     "prize": {"facts": [{"k": "Корпус", "tone": "", "v": "94 %"}, {"k": "Паруса", "tone": "", "v": "100 %"}, {"k": "Команда", "tone": "danger", "v": "0 / 45"}], "image": {"kind": "item", "texture": "interfaces/ships/lugger"}, "sub": "Люггер · <yard.class> 5", "title": "Almirante"},
@@ -1640,6 +1383,6 @@
     "hold"
    ]
   },
-  {"name": "the crew sent where the game stops short of it (the other ship full): its answer says how many moved, once", "like": 9, "capability": "transfer", "game": {"sMessageMode": "CREW_WINDOW", "bTransferMode": 1, "xi_refCharacter.chr_ai.hp": 100}, "props": {"actions": [{"busy": false, "disabled": false, "id": "action-0", "label": "Снять капитана", "reason": "", "variant": "secondary"}, {"busy": false, "disabled": false, "id": "action-1", "label": "Обменять корабль", "reason": "", "variant": "secondary"}], "crew": {"cols": [{"icon": "hero", "label": "Корабль 1"}, {"icon": "exchange", "label": "Корабль 2"}], "label": "<transfer.crew>", "rows": [{"cells": [{"sub": "<transfer.min_mark> 9", "text": "96"}, {"sub": "<transfer.min_mark> 21", "text": "58"}], "id": "0", "image": {"icon": "crew", "kind": "icon"}, "name": "<transfer.sailors>", "q": {"disabled": false, "label": "Корабль 1", "lessLabel": "<trade.give>", "marks": [{"at": 9, "label": "Корабль 1 <transfer.min_mark> 9"}, {"at": 133, "label": "Корабль 2 <transfer.min_mark> 21"}], "max": 154, "min": 0, "moreLabel": "<trade.take>", "origin": 96, "steps": [1, 10], "summary": "-", "unit": "<transfer.men>", "value": 96, "zones": true}, "selected": true}], "sides": [{"facts": [{"k": "Матросы", "v": "Опытные"}, {"k": "Канониры", "v": "Средние"}, {"k": "Солдаты", "v": "Новички"}], "morale": "Мораль команды: Хорошая", "name": "Корабль 1"}, {"facts": [{"k": "Матросы", "v": "Средние"}, {"k": "Канониры", "v": "Новички"}, {"k": "Солдаты", "v": "Новички"}], "morale": "Мораль команды: Низкая", "name": "Корабль 2"}]}, "deal": null, "dealing": false, "list": {"cols": [{"icon": "capacity", "iconTone": "brass", "label": "Корабль 1", "sort": "", "sortable": true}, {"icon": "ship", "iconTone": "brass", "label": "Корабль 2", "sort": "", "sortable": true}], "label": "Товары", "quick": "hand", "rows": [{"cells": ["100", "495"], "disabled": false, "id": "transfer:good:0", "image": {"kind": "item", "texture": "atlas:GOODS/Balls"}, "name": "Ядра", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "254"], "disabled": false, "id": "transfer:good:1", "image": {"kind": "item", "texture": "atlas:GOODS/Grapes"}, "name": "Картечь", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "227"], "disabled": false, "id": "transfer:good:2", "image": {"kind": "item", "texture": "atlas:GOODS/Knippels"}, "name": "Книппели", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "293"], "disabled": false, "id": "transfer:good:3", "image": {"kind": "item", "texture": "atlas:GOODS/Bombs"}, "name": "Бомбы", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "324"], "disabled": false, "id": "transfer:good:4", "image": {"kind": "item", "texture": "atlas:GOODS/Food"}, "name": "Провиант", "quick": true, "reason": "", "selected": false}, {"cells": ["4", "11"], "disabled": false, "id": "transfer:good:5", "image": {"kind": "item", "texture": "atlas:GOODS/Sailcloth"}, "name": "Парусина", "quick": true, "reason": "", "selected": false}, {"cells": ["40", "46"], "disabled": false, "id": "transfer:good:6", "image": {"kind": "item", "texture": "atlas:GOODS/Planks"}, "name": "Доски", "quick": true, "reason": "", "selected": false}, {"cells": ["220", "1215"], "disabled": false, "id": "transfer:good:22", "image": {"kind": "item", "texture": "atlas:GOODS/Powder"}, "name": "Порох", "quick": true, "reason": "", "selected": false}, {"cells": ["50", "171"], "disabled": false, "id": "transfer:good:23", "image": {"kind": "item", "texture": "atlas:GOODS/Weapon"}, "name": "Оружие", "quick": true, "reason": "", "selected": false}, {"cells": ["30", "104"], "disabled": false, "id": "transfer:good:24", "image": {"kind": "item", "texture": "atlas:GOODS/Medicament"}, "name": "Лекарства", "quick": true, "reason": "", "selected": false}, {"cells": ["10", "8"], "disabled": false, "id": "transfer:good:26", "image": {"kind": "item", "texture": "atlas:GOODS/Rum"}, "name": "Ром", "quick": true, "reason": "", "selected": false}]}, "modal": null, "primary": null, "prize": {"facts": [{"k": "<transfer.captain>", "v": "Клод Дюран"}, {"k": "Корпус", "tone": "", "v": "100 %"}, {"k": "Паруса", "tone": "", "v": "100 %"}, {"k": "Команда", "tone": "", "v": "165 / 132"}], "image": null, "sub": "Бриг · <yard.class> 4", "title": "Корабль 2"}, "sheet": null, "ships": null, "stats": [{"label": "Корабль 1", "value": "383 <transfer.free>"}, {"label": "Корабль 2", "value": "704 <transfer.free>"}], "tabs": [{"id": "cargo", "label": "<transfer.cargo>", "selected": false}, {"disabled": false, "id": "crew", "label": "<transfer.crew>", "reason": "", "selected": true}, {"id": "ships", "label": "<transfer.ships>", "selected": false}], "title": "Грабёж"}, "modals": [], "events": [["crew", "commit", "90"], ["build"], ["primary", "click", ""], ["answer", "applied"], ["answer", "applied"]], "calls": ["rebuild", "send CREW_RIGHT press ", "send CREW_RIGHT press ", "send CREW_RIGHT press ", "send CREW_RIGHT press ", "send CREW_RIGHT press ", "send CREW_RIGHT press ", "hold", "toast <transfer.stopped> 0"]}
+  {"name": "the crew sent where the game stops short of it (the other ship full): its answer says how many moved, once", "like": 9, "capability": "transfer", "game": {"sMessageMode": "CREW_WINDOW", "bTransferMode": 1, "xi_refCharacter.chr_ai.hp": 100}, "props": {"actions": [{"busy": false, "disabled": false, "id": "action-0", "label": "Снять капитана", "reason": "", "variant": "secondary"}, {"busy": false, "disabled": false, "id": "action-1", "label": "Обменять корабль", "reason": "", "variant": "secondary"}], "chosen": null, "crew": {"cols": [{"icon": "hero", "label": "Корабль 1"}, {"icon": "exchange", "label": "Корабль 2"}], "label": "<transfer.crew>", "rows": [{"cells": [{"sub": "<transfer.min_mark> 9", "text": "96"}, {"sub": "<transfer.min_mark> 21", "text": "58"}], "id": "0", "image": {"icon": "crew", "kind": "icon"}, "name": "<transfer.sailors>", "q": {"disabled": false, "label": "Корабль 1", "lessLabel": "<trade.give>", "marks": [{"at": 9, "label": "Корабль 1 <transfer.min_mark> 9"}, {"at": 133, "label": "Корабль 2 <transfer.min_mark> 21"}], "max": 154, "min": 0, "moreLabel": "<trade.take>", "origin": 96, "steps": [1, 10], "summary": "-", "unit": "<transfer.men>", "value": 96, "zones": true}, "selected": true}], "sides": [{"facts": [{"k": "Матросы", "v": "Опытные"}, {"k": "Канониры", "v": "Средние"}, {"k": "Солдаты", "v": "Новички"}], "morale": "Мораль команды: Хорошая", "name": "Корабль 1"}, {"facts": [{"k": "Матросы", "v": "Средние"}, {"k": "Канониры", "v": "Новички"}, {"k": "Солдаты", "v": "Новички"}], "morale": "Мораль команды: Низкая", "name": "Корабль 2"}]}, "deal": null, "dealing": false, "list": {"cols": [{"icon": "", "iconTone": "", "label": "Корабль 1", "sort": "", "sortable": true}, {"icon": "", "iconTone": "", "label": "Корабль 2", "sort": "", "sortable": true}], "label": "<transfer.cargo>", "quick": "hand", "rows": [{"cells": ["100", "495"], "disabled": false, "id": "transfer:good:0", "image": {"kind": "item", "texture": "atlas:GOODS/Balls"}, "name": "Ядра", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "254"], "disabled": false, "id": "transfer:good:1", "image": {"kind": "item", "texture": "atlas:GOODS/Grapes"}, "name": "Картечь", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "227"], "disabled": false, "id": "transfer:good:2", "image": {"kind": "item", "texture": "atlas:GOODS/Knippels"}, "name": "Книппели", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "293"], "disabled": false, "id": "transfer:good:3", "image": {"kind": "item", "texture": "atlas:GOODS/Bombs"}, "name": "Бомбы", "quick": true, "reason": "", "selected": false}, {"cells": ["100", "324"], "disabled": false, "id": "transfer:good:4", "image": {"kind": "item", "texture": "atlas:GOODS/Food"}, "name": "Провиант", "quick": true, "reason": "", "selected": false}, {"cells": ["4", "11"], "disabled": false, "id": "transfer:good:5", "image": {"kind": "item", "texture": "atlas:GOODS/Sailcloth"}, "name": "Парусина", "quick": true, "reason": "", "selected": false}, {"cells": ["40", "46"], "disabled": false, "id": "transfer:good:6", "image": {"kind": "item", "texture": "atlas:GOODS/Planks"}, "name": "Доски", "quick": true, "reason": "", "selected": false}, {"cells": ["220", "1215"], "disabled": false, "id": "transfer:good:22", "image": {"kind": "item", "texture": "atlas:GOODS/Powder"}, "name": "Порох", "quick": true, "reason": "", "selected": false}, {"cells": ["50", "171"], "disabled": false, "id": "transfer:good:23", "image": {"kind": "item", "texture": "atlas:GOODS/Weapon"}, "name": "Оружие", "quick": true, "reason": "", "selected": false}, {"cells": ["30", "104"], "disabled": false, "id": "transfer:good:24", "image": {"kind": "item", "texture": "atlas:GOODS/Medicament"}, "name": "Лекарства", "quick": true, "reason": "", "selected": false}, {"cells": ["10", "8"], "disabled": false, "id": "transfer:good:26", "image": {"kind": "item", "texture": "atlas:GOODS/Rum"}, "name": "Ром", "quick": true, "reason": "", "selected": false}]}, "modal": null, "primary": null, "prize": {"facts": [{"k": "<transfer.captain>", "v": "Клод Дюран"}, {"k": "Корпус", "tone": "", "v": "100 %"}, {"k": "Паруса", "tone": "", "v": "100 %"}, {"k": "Команда", "tone": "", "v": "165 / 132"}], "image": null, "sub": "Бриг · <yard.class> 4", "title": "Корабль 2"}, "sheet": null, "ships": null, "stats": [{"label": "Корабль 1", "value": "383 <transfer.free>"}, {"label": "Корабль 2", "value": "704 <transfer.free>"}], "tabs": [{"id": "cargo", "label": "<transfer.cargo>", "selected": false}, {"disabled": false, "id": "crew", "label": "<transfer.crew>", "reason": "", "selected": true}, {"id": "ships", "label": "<transfer.ships>", "selected": false}], "title": "Грабёж"}, "modals": [], "events": [["crew", "commit", "90"], ["build"], ["primary", "click", ""], ["answer", "applied"], ["answer", "applied"]], "calls": ["rebuild", "send CREW_RIGHT press ", "send CREW_RIGHT press ", "send CREW_RIGHT press ", "send CREW_RIGHT press ", "send CREW_RIGHT press ", "send CREW_RIGHT press ", "hold", "toast <transfer.stopped> 0"]}
  ]
 }

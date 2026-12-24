@@ -547,59 +547,110 @@
       "index": -1
      },
      {
-      "node": "B_GUILD",
+      "node": "B_UNKNOWN",
       "type": "button",
-      "label": "Гильдейский счёт",
+      "label": "Неизвестная кнопка",
       "index": -1,
       "actions": [
        "press"
       ]
      },
      {
-      "node": "GUILD_NOTE",
+      "node": "UNKNOWN_NOTE",
       "type": "text",
-      "label": "Членам купеческой гильдии — скидка 5 % до 1 декабря",
+      "label": "Неизвестный экрану текст игры, показан как есть",
       "index": -1
      }
     ]
    },
    "props": {
     "actions": [],
-    "deal": null,
-    "dealing": false,
-    "info": true,
-    "infoLabel": "<common.description>",
+    "chosen": {
+     "described": true,
+     "facts": [
+      {
+       "icon": "weight",
+       "v": "1 <transfer.cwt>"
+      },
+      {
+       "v": "<trade.per_units> 20"
+      }
+     ],
+     "id": "commerce:store:item:0:owner:1:role:0",
+     "image": {
+      "kind": "item",
+      "texture": "atlas:GOODS/Balls"
+     },
+     "name": "Ядра",
+     "sides": [
+      {
+       "amount": "200",
+       "off": false,
+       "place": "<trade.in_hold>",
+       "price": "3",
+       "tone": "",
+       "word": "<trade.sell>"
+      },
+      {
+       "amount": "1 840",
+       "off": false,
+       "place": "<trade.in_store>",
+       "price": "5",
+       "tone": "",
+       "word": "<trade.buy>"
+      }
+     ],
+     "text": ""
+    },
+    "deal": {
+     "all": true,
+     "allLabel": "<common.all>",
+     "disabled": false,
+     "label": "<trade.in_hold>",
+     "lessLabel": "<trade.sell>",
+     "max": 2040,
+     "min": 0,
+     "moreLabel": "<trade.buy>",
+     "moreReason": "",
+     "origin": 200,
+     "reason": "",
+     "summary": "-",
+     "surface": "wood",
+     "value": 200,
+     "zones": true
+    },
     "list": {
      "cols": [
       {
-       "icon": "capacity",
-       "iconTone": "brass",
-       "label": "<trade.in_hold>",
+       "icon": "",
+       "iconTone": "",
+       "label": "<trade.head_hold>",
        "sort": "",
        "sortable": true
       },
       {
-       "icon": "store",
-       "iconTone": "brass",
-       "label": "<trade.in_store>",
+       "icon": "",
+       "iconTone": "",
+       "label": "<trade.head_store>",
        "sort": "",
        "sortable": true
       },
       {
-       "icon": "price-buy",
-       "iconTone": "green",
-       "label": "<trade.buy>",
+       "icon": "",
+       "iconTone": "",
+       "label": "<trade.head_sell>",
        "sort": "",
        "sortable": true
       },
       {
-       "icon": "price-sell",
-       "iconTone": "danger",
-       "label": "<trade.sell>",
+       "icon": "",
+       "iconTone": "",
+       "label": "<trade.head_buy>",
        "sort": "",
        "sortable": true
       }
      ],
+     "empty": "<trade.empty>",
      "filters": [
       {
        "label": "<common.all>",
@@ -614,7 +665,6 @@
        "selected": false
       }
      ],
-     "label": "Товар",
      "quick": "",
      "rows": [
       {
@@ -623,36 +673,16 @@
         "1840",
         {
          "bold": true,
-         "text": "5"
+         "text": "3",
+         "tone": ""
         },
         {
          "bold": true,
-         "text": "3"
+         "text": "5",
+         "tone": ""
         }
        ],
        "disabled": false,
-       "facts": [
-        {
-         "icon": "price-buy",
-         "iconTone": "green",
-         "tone": "gold",
-         "v": "5"
-        },
-        {
-         "icon": "price-sell",
-         "iconTone": "danger",
-         "tone": "gold",
-         "v": "3"
-        },
-        {
-         "icon": "weight",
-         "v": "1 <transfer.cwt>"
-        },
-        {
-         "tone": "dim",
-         "v": "<trade.per_units> 20"
-        }
-       ],
        "id": "commerce:store:item:0:owner:1:role:0",
        "image": {
         "kind": "item",
@@ -663,8 +693,7 @@
        "name": "Ядра",
        "quick": false,
        "reason": "",
-       "selected": true,
-       "sub": ""
+       "selected": true
       },
       {
        "cells": [
@@ -672,11 +701,13 @@
         "1260",
         {
          "bold": true,
-         "text": "6"
+         "text": "4",
+         "tone": ""
         },
         {
          "bold": true,
-         "text": "4"
+         "text": "6",
+         "tone": ""
         }
        ],
        "disabled": false,
@@ -690,8 +721,7 @@
        "name": "Картечь",
        "quick": false,
        "reason": "",
-       "selected": false,
-       "sub": ""
+       "selected": false
       },
       {
        "cells": [
@@ -699,11 +729,13 @@
         "940",
         {
          "bold": true,
-         "text": "8"
+         "text": "5",
+         "tone": ""
         },
         {
          "bold": true,
-         "text": "5"
+         "text": "8",
+         "tone": ""
         }
        ],
        "disabled": false,
@@ -717,8 +749,7 @@
        "name": "Книппели",
        "quick": false,
        "reason": "",
-       "selected": false,
-       "sub": ""
+       "selected": false
       },
       {
        "cells": [
@@ -726,11 +757,13 @@
         "520",
         {
          "bold": true,
-         "text": "14"
+         "text": "9",
+         "tone": ""
         },
         {
          "bold": true,
-         "text": "9"
+         "text": "14",
+         "tone": ""
         }
        ],
        "disabled": false,
@@ -744,8 +777,7 @@
        "name": "Бомбы",
        "quick": false,
        "reason": "",
-       "selected": false,
-       "sub": ""
+       "selected": false
       },
       {
        "cells": [
@@ -753,11 +785,13 @@
         "380",
         {
          "bold": true,
-         "text": "31"
+         "text": "22",
+         "tone": "ok"
         },
         {
          "bold": true,
-         "text": "22"
+         "text": "31",
+         "tone": ""
         }
        ],
        "disabled": false,
@@ -771,8 +805,7 @@
        "name": "Парусина",
        "quick": false,
        "reason": "",
-       "selected": false,
-       "sub": "<trade.import>"
+       "selected": false
       },
       {
        "cells": [
@@ -780,11 +813,13 @@
         "700",
         {
          "bold": true,
-         "text": "12"
+         "text": "8",
+         "tone": ""
         },
         {
          "bold": true,
-         "text": "8"
+         "text": "12",
+         "tone": "ok"
         }
        ],
        "disabled": false,
@@ -798,8 +833,7 @@
        "name": "Доски",
        "quick": false,
        "reason": "",
-       "selected": false,
-       "sub": "<trade.export>"
+       "selected": false
       },
       {
        "cells": [
@@ -807,11 +841,13 @@
         "300",
         {
          "bold": true,
-         "text": "40"
+         "text": "28",
+         "tone": ""
         },
         {
          "bold": true,
-         "text": "28"
+         "text": "40",
+         "tone": ""
         }
        ],
        "disabled": false,
@@ -825,8 +861,7 @@
        "name": "Ром",
        "quick": false,
        "reason": "",
-       "selected": false,
-       "sub": ""
+       "selected": false
       },
       {
        "cells": [
@@ -834,11 +869,13 @@
         "2100",
         {
          "bold": true,
-         "text": "3"
+         "text": "2",
+         "tone": ""
         },
         {
          "bold": true,
-         "text": "2"
+         "text": "3",
+         "tone": ""
         }
        ],
        "disabled": false,
@@ -852,12 +889,17 @@
        "name": "Провиант",
        "quick": false,
        "reason": "",
-       "selected": false,
-       "sub": ""
+       "selected": false
       }
      ]
     },
-    "primary": null,
+    "primary": {
+     "busy": false,
+     "disabled": true,
+     "label": "<trade.buy>",
+     "reason": "",
+     "sub": ""
+    },
     "stats": [
      {
       "icon": "capacity",
@@ -1444,18 +1486,18 @@
       "index": -1
      },
      {
-      "node": "B_GUILD",
+      "node": "B_UNKNOWN",
       "type": "button",
-      "label": "Гильдейский счёт",
+      "label": "Неизвестная кнопка",
       "index": -1,
       "actions": [
        "press"
       ]
      },
      {
-      "node": "GUILD_NOTE",
+      "node": "UNKNOWN_NOTE",
       "type": "text",
-      "label": "Членам купеческой гильдии — скидка 5 % до 1 декабря",
+      "label": "Неизвестный экрану текст игры, показан как есть",
       "index": -1
      },
      {
@@ -1540,6 +1582,43 @@
    },
    "props": {
     "actions": [],
+    "chosen": {
+     "described": false,
+     "facts": [
+      {
+       "icon": "weight",
+       "v": "1 <transfer.cwt>"
+      },
+      {
+       "v": "<trade.per_units> 20"
+      }
+     ],
+     "id": "commerce:store:item:0:owner:1:role:0",
+     "image": {
+      "kind": "item",
+      "texture": "atlas:GOODS/Balls"
+     },
+     "name": "Ядра",
+     "sides": [
+      {
+       "amount": "200",
+       "off": true,
+       "place": "<trade.in_hold>",
+       "price": "3",
+       "tone": "",
+       "word": "<trade.sell>"
+      },
+      {
+       "amount": "1 840",
+       "off": false,
+       "place": "<trade.in_store>",
+       "price": "5",
+       "tone": "",
+       "word": "<trade.buy>"
+      }
+     ],
+     "text": "Чугунные ядра для корабельных орудий."
+    },
     "deal": {
      "all": true,
      "allLabel": "<common.all>",
@@ -1557,40 +1636,38 @@
      "value": 300,
      "zones": true
     },
-    "dealing": true,
-    "info": false,
-    "infoLabel": "<common.description>",
     "list": {
      "cols": [
       {
-       "icon": "capacity",
-       "iconTone": "brass",
-       "label": "<trade.in_hold>",
+       "icon": "",
+       "iconTone": "",
+       "label": "<trade.head_hold>",
        "sort": "",
        "sortable": true
       },
       {
-       "icon": "store",
-       "iconTone": "brass",
-       "label": "<trade.in_store>",
+       "icon": "",
+       "iconTone": "",
+       "label": "<trade.head_store>",
        "sort": "",
        "sortable": true
       },
       {
-       "icon": "price-buy",
-       "iconTone": "green",
-       "label": "<trade.buy>",
+       "icon": "",
+       "iconTone": "",
+       "label": "<trade.head_sell>",
        "sort": "",
        "sortable": true
       },
       {
-       "icon": "price-sell",
-       "iconTone": "danger",
-       "label": "<trade.sell>",
+       "icon": "",
+       "iconTone": "",
+       "label": "<trade.head_buy>",
        "sort": "",
        "sortable": true
       }
      ],
+     "empty": "<trade.empty>",
      "filters": [
       {
        "label": "<common.all>",
@@ -1605,7 +1682,6 @@
        "selected": false
       }
      ],
-     "label": "Товар",
      "quick": "",
      "rows": [
       {
@@ -1614,36 +1690,16 @@
         "1840",
         {
          "bold": true,
-         "text": "5"
+         "text": "3",
+         "tone": ""
         },
         {
          "bold": true,
-         "text": "3"
+         "text": "5",
+         "tone": ""
         }
        ],
        "disabled": false,
-       "facts": [
-        {
-         "icon": "price-buy",
-         "iconTone": "green",
-         "tone": "gold",
-         "v": "5"
-        },
-        {
-         "icon": "price-sell",
-         "iconTone": "danger",
-         "tone": "gold",
-         "v": "3"
-        },
-        {
-         "icon": "weight",
-         "v": "1 <transfer.cwt>"
-        },
-        {
-         "tone": "dim",
-         "v": "<trade.per_units> 20"
-        }
-       ],
        "id": "commerce:store:item:0:owner:1:role:0",
        "image": {
         "kind": "item",
@@ -1654,9 +1710,7 @@
        "name": "Ядра",
        "quick": false,
        "reason": "",
-       "selected": true,
-       "sub": "",
-       "text": "Чугунные ядра для корабельных орудий."
+       "selected": true
       },
       {
        "cells": [
@@ -1664,11 +1718,13 @@
         "1260",
         {
          "bold": true,
-         "text": "6"
+         "text": "4",
+         "tone": ""
         },
         {
          "bold": true,
-         "text": "4"
+         "text": "6",
+         "tone": ""
         }
        ],
        "disabled": false,
@@ -1682,8 +1738,7 @@
        "name": "Картечь",
        "quick": false,
        "reason": "",
-       "selected": false,
-       "sub": ""
+       "selected": false
       },
       {
        "cells": [
@@ -1691,11 +1746,13 @@
         "940",
         {
          "bold": true,
-         "text": "8"
+         "text": "5",
+         "tone": ""
         },
         {
          "bold": true,
-         "text": "5"
+         "text": "8",
+         "tone": ""
         }
        ],
        "disabled": false,
@@ -1709,8 +1766,7 @@
        "name": "Книппели",
        "quick": false,
        "reason": "",
-       "selected": false,
-       "sub": ""
+       "selected": false
       },
       {
        "cells": [
@@ -1718,11 +1774,13 @@
         "520",
         {
          "bold": true,
-         "text": "14"
+         "text": "9",
+         "tone": ""
         },
         {
          "bold": true,
-         "text": "9"
+         "text": "14",
+         "tone": ""
         }
        ],
        "disabled": false,
@@ -1736,8 +1794,7 @@
        "name": "Бомбы",
        "quick": false,
        "reason": "",
-       "selected": false,
-       "sub": ""
+       "selected": false
       },
       {
        "cells": [
@@ -1745,11 +1802,13 @@
         "380",
         {
          "bold": true,
-         "text": "31"
+         "text": "22",
+         "tone": "ok"
         },
         {
          "bold": true,
-         "text": "22"
+         "text": "31",
+         "tone": ""
         }
        ],
        "disabled": false,
@@ -1763,8 +1822,7 @@
        "name": "Парусина",
        "quick": false,
        "reason": "",
-       "selected": false,
-       "sub": "<trade.import>"
+       "selected": false
       },
       {
        "cells": [
@@ -1772,11 +1830,13 @@
         "700",
         {
          "bold": true,
-         "text": "12"
+         "text": "8",
+         "tone": ""
         },
         {
          "bold": true,
-         "text": "8"
+         "text": "12",
+         "tone": "ok"
         }
        ],
        "disabled": false,
@@ -1790,8 +1850,7 @@
        "name": "Доски",
        "quick": false,
        "reason": "",
-       "selected": false,
-       "sub": "<trade.export>"
+       "selected": false
       },
       {
        "cells": [
@@ -1799,11 +1858,13 @@
         "300",
         {
          "bold": true,
-         "text": "40"
+         "text": "28",
+         "tone": ""
         },
         {
          "bold": true,
-         "text": "28"
+         "text": "40",
+         "tone": ""
         }
        ],
        "disabled": false,
@@ -1817,8 +1878,7 @@
        "name": "Ром",
        "quick": false,
        "reason": "",
-       "selected": false,
-       "sub": ""
+       "selected": false
       },
       {
        "cells": [
@@ -1826,11 +1886,13 @@
         "2100",
         {
          "bold": true,
-         "text": "3"
+         "text": "2",
+         "tone": ""
         },
         {
          "bold": true,
-         "text": "2"
+         "text": "3",
+         "tone": ""
         }
        ],
        "disabled": false,
@@ -1844,12 +1906,17 @@
        "name": "Провиант",
        "quick": false,
        "reason": "",
-       "selected": false,
-       "sub": ""
+       "selected": false
       }
      ]
     },
-    "primary": null,
+    "primary": {
+     "busy": false,
+     "disabled": true,
+     "label": "<trade.buy>",
+     "reason": "",
+     "sub": ""
+    },
     "stats": [
      {
       "icon": "capacity",

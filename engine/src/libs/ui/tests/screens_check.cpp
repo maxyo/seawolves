@@ -577,12 +577,12 @@ struct StoreRun
         Expect(surface.props["list"]["rows"].size() == 8 && surface.props["chosen"]["id"] == surface.props["list"]["rows"][0]["id"] &&
                    surface.props["primary"]["disabled"] == true,
                "goods listed, the selected one in the dock with its button at rest");
-        ExpectEqual(surface.props["extras"]["note"], "Членам купеческой гильдии — скидка 5 % до 1 декабря",
+        ExpectEqual(surface.props["extras"]["note"], "Неизвестный экрану текст игры, показан как есть",
                     "unknown text → parchment note");
         Expect(surface.props["extras"]["rows"].size() == 1 &&
-                   surface.props["extras"]["rows"][0]["title"] == "Гильдейский счёт",
+                   surface.props["extras"]["rows"][0]["title"] == "Неизвестная кнопка",
                "unknown button → «Прочее» row");
-        Expect(surface.logs.size() == 1 && surface.logs[0].find("B_GUILD, GUILD_NOTE") != std::string::npos,
+        Expect(surface.logs.size() == 1 && surface.logs[0].find("B_UNKNOWN, UNKNOWN_NOTE") != std::string::npos,
                "extras logged once");
         ExpectEqual(surface.Last(), "widget:store\tTABLE_LIST\t0\tactivate@7:commerce:store:item:0:owner:1:role:0",
                     "a shop opens the deal of the row the game selected");

@@ -420,7 +420,7 @@ void TouchTrade_Primary(aref game, aref deal, aref view)
 		UiOn("primary", "");
 		return;
 	}
-	if (CheckAttribute(game, "takeAll"))
+	if (CheckAttribute(game, "takeAll") && TouchLib_Count(game, "rows") > 0)
 	{
 		object all = {label = game.takeAll.label, sub = "", disabled = !sti(game.takeAll.can),
 		              reason = game.takeAll.reason, busy = UiPending("primary")};

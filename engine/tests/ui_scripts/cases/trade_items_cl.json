@@ -742,6 +742,40 @@
    },
    "props": {
     "actions": [],
+    "chosen": {
+     "described": false,
+     "facts": [
+      {
+       "icon": "weight",
+       "v": "0.3"
+      }
+     ],
+     "id": "commerce:itemstrade:item:2:owner:1:role:0",
+     "image": {
+      "kind": "item",
+      "texture": "atlas:ITEMS_37/itm8"
+     },
+     "name": "xxxxxx",
+     "sides": [
+      {
+       "amount": "1",
+       "off": false,
+       "place": "<trade.yours>",
+       "price": "337",
+       "tone": "",
+       "word": "<trade.sell>"
+      },
+      {
+       "amount": "2",
+       "off": false,
+       "place": "<trade.theirs>",
+       "price": "674",
+       "tone": "",
+       "word": "<trade.buy>"
+      }
+     ],
+     "text": "xxxxxxxxx xxxxxx - xxxxxxxxxxx xxxxxxxx x xxxxxxx. xxxxxxxx xx xxxx, xxxxx xxxxxxxx xxxx xxxx x xxxxxx xxxxx xxxxx. xxxxxxxxxx xxxxx x xxxxxxx, xxxxxx x xxxxxxxxxxx. xxxxx xxxxxxxx x xxxxxxxxx xxxxx xxxxxxxx xx xxxxxx «x»."
+    },
     "deal": {
      "all": true,
      "allLabel": "<common.all>",
@@ -763,40 +797,38 @@
      "value": 1,
      "zones": true
     },
-    "dealing": true,
-    "info": false,
-    "infoLabel": "<common.description>",
     "list": {
      "cols": [
       {
-       "icon": "hero",
-       "iconTone": "brass",
+       "icon": "",
+       "iconTone": "",
        "label": "<trade.yours>",
        "sort": "",
        "sortable": true
       },
       {
-       "icon": "store",
-       "iconTone": "brass",
+       "icon": "",
+       "iconTone": "",
        "label": "<trade.theirs>",
        "sort": "",
        "sortable": true
       },
       {
-       "icon": "price-buy",
-       "iconTone": "green",
-       "label": "<trade.buy>",
+       "icon": "",
+       "iconTone": "",
+       "label": "<trade.head_sell>",
        "sort": "",
        "sortable": true
       },
       {
-       "icon": "price-sell",
-       "iconTone": "danger",
-       "label": "<trade.sell>",
+       "icon": "",
+       "iconTone": "",
+       "label": "<trade.head_buy>",
        "sort": "",
        "sortable": true
       }
      ],
+     "empty": "<trade.empty>",
      "filters": [
       {
        "disabled": false,
@@ -829,7 +861,6 @@
        "selected": false
       }
      ],
-     "label": "xxxxxxxx",
      "quick": "",
      "rows": [
       {
@@ -838,32 +869,16 @@
         "2",
         {
          "bold": true,
-         "text": "674"
+         "text": "337",
+         "tone": ""
         },
         {
          "bold": true,
-         "text": "337"
+         "text": "674",
+         "tone": ""
         }
        ],
        "disabled": false,
-       "facts": [
-        {
-         "icon": "price-buy",
-         "iconTone": "green",
-         "tone": "gold",
-         "v": "674"
-        },
-        {
-         "icon": "price-sell",
-         "iconTone": "danger",
-         "tone": "gold",
-         "v": "337"
-        },
-        {
-         "icon": "weight",
-         "v": "0.3"
-        }
-       ],
        "id": "commerce:itemstrade:item:2:owner:1:role:0",
        "image": {
         "kind": "item",
@@ -874,9 +889,7 @@
        "name": "xxxxxx",
        "quick": false,
        "reason": "",
-       "selected": true,
-       "sub": "",
-       "text": "xxxxxxxxx xxxxxx - xxxxxxxxxxx xxxxxxxx x xxxxxxx. xxxxxxxx xx xxxx, xxxxx xxxxxxxx xxxx xxxx x xxxxxx xxxxx xxxxx. xxxxxxxxxx xxxxx x xxxxxxx, xxxxxx x xxxxxxxxxxx. xxxxx xxxxxxxx x xxxxxxxxx xxxxx xxxxxxxx xx xxxxxx «x»."
+       "selected": true
       },
       {
        "cells": [
@@ -884,11 +897,13 @@
         "",
         {
          "bold": true,
-         "text": ""
+         "text": "472",
+         "tone": ""
         },
         {
          "bold": true,
-         "text": "472"
+         "text": "",
+         "tone": ""
         }
        ],
        "disabled": false,
@@ -902,8 +917,7 @@
        "name": "xxxxx",
        "quick": false,
        "reason": "",
-       "selected": false,
-       "sub": ""
+       "selected": false
       },
       {
        "cells": [
@@ -911,11 +925,13 @@
         "",
         {
          "bold": true,
-         "text": ""
+         "text": "371",
+         "tone": ""
         },
         {
          "bold": true,
-         "text": "371"
+         "text": "",
+         "tone": ""
         }
        ],
        "disabled": false,
@@ -929,8 +945,7 @@
        "name": "xxxxx",
        "quick": false,
        "reason": "",
-       "selected": false,
-       "sub": ""
+       "selected": false
       },
       {
        "cells": [
@@ -938,11 +953,13 @@
         "",
         {
          "bold": true,
-         "text": ""
+         "text": "168",
+         "tone": ""
         },
         {
          "bold": true,
-         "text": "168"
+         "text": "",
+         "tone": ""
         }
        ],
        "disabled": false,
@@ -956,8 +973,7 @@
        "name": "xxxxxxxxxx xxxx",
        "quick": false,
        "reason": "",
-       "selected": false,
-       "sub": ""
+       "selected": false
       },
       {
        "cells": [
@@ -965,11 +981,13 @@
         "",
         {
          "bold": true,
-         "text": ""
+         "text": "189",
+         "tone": ""
         },
         {
          "bold": true,
-         "text": "189"
+         "text": "",
+         "tone": ""
         }
        ],
        "disabled": false,
@@ -983,8 +1001,7 @@
        "name": "xxxxx x xxxxxxxxxxx",
        "quick": false,
        "reason": "",
-       "selected": false,
-       "sub": ""
+       "selected": false
       },
       {
        "cells": [
@@ -992,11 +1009,13 @@
         "",
         {
          "bold": true,
-         "text": ""
+         "text": "54",
+         "tone": ""
         },
         {
          "bold": true,
-         "text": "54"
+         "text": "",
+         "tone": ""
         }
        ],
        "disabled": false,
@@ -1010,8 +1029,7 @@
        "name": "xxxxxxx xxxxxxx",
        "quick": false,
        "reason": "",
-       "selected": false,
-       "sub": ""
+       "selected": false
       },
       {
        "cells": [
@@ -1019,11 +1037,13 @@
         "3",
         {
          "bold": true,
-         "text": "1 670"
+         "text": "",
+         "tone": ""
         },
         {
          "bold": true,
-         "text": ""
+         "text": "1 670",
+         "tone": ""
         }
        ],
        "disabled": false,
@@ -1037,12 +1057,17 @@
        "name": "xxxxxx",
        "quick": false,
        "reason": "",
-       "selected": false,
-       "sub": ""
+       "selected": false
       }
      ]
     },
-    "primary": null,
+    "primary": {
+     "busy": false,
+     "disabled": true,
+     "label": "<trade.buy>",
+     "reason": "",
+     "sub": ""
+    },
     "stats": [
      {
       "icon": "money",

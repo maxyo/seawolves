@@ -714,6 +714,34 @@
    "folder": "trade",
    "props": {
     "actions": [],
+    "chosen": {
+     "described": false,
+     "facts": [
+      {
+       "icon": "weight",
+       "v": "2.3"
+      }
+     ],
+     "id": "",
+     "image": {
+      "kind": "item",
+      "texture": "atlas:ITEMS_25/itm13"
+     },
+     "name": "xxxx",
+     "sides": [
+      {
+       "off": false,
+       "price": "500",
+       "word": "<trade.yours>"
+      },
+      {
+       "off": false,
+       "price": "0",
+       "word": "<trade.theirs>"
+      }
+     ],
+     "text": ""
+    },
     "deal": {
      "all": true,
      "allLabel": "<common.all>",
@@ -735,26 +763,24 @@
      "value": 500,
      "zones": true
     },
-    "dealing": true,
-    "info": false,
-    "infoLabel": "<common.description>",
     "list": {
      "cols": [
       {
-       "icon": "hero",
-       "iconTone": "brass",
+       "icon": "",
+       "iconTone": "",
        "label": "<trade.yours>",
        "sort": "",
        "sortable": true
       },
       {
-       "icon": "chest",
-       "iconTone": "brass",
+       "icon": "",
+       "iconTone": "",
        "label": "<trade.theirs>",
        "sort": "",
        "sortable": true
       }
      ],
+     "empty": "<trade.empty>",
      "filters": [
       {
        "disabled": false,
@@ -787,7 +813,6 @@
        "selected": false
       }
      ],
-     "label": "xxxxxxxx",
      "quick": "hand",
      "rows": [
       {
@@ -796,12 +821,6 @@
         ""
        ],
        "disabled": false,
-       "facts": [
-        {
-         "icon": "weight",
-         "v": "2.3"
-        }
-       ],
        "id": "",
        "image": {
         "kind": "item",
@@ -812,9 +831,7 @@
        "name": "xxxx",
        "quick": false,
        "reason": "",
-       "selected": true,
-       "sub": "",
-       "text": ""
+       "selected": true
       },
       {
        "cells": [
@@ -832,8 +849,7 @@
        "name": "xxxxxx",
        "quick": false,
        "reason": "",
-       "selected": false,
-       "sub": ""
+       "selected": false
       },
       {
        "cells": [
@@ -851,8 +867,7 @@
        "name": "xxxxx",
        "quick": false,
        "reason": "",
-       "selected": false,
-       "sub": ""
+       "selected": false
       },
       {
        "cells": [
@@ -870,8 +885,7 @@
        "name": "xxxxx",
        "quick": false,
        "reason": "",
-       "selected": false,
-       "sub": ""
+       "selected": false
       },
       {
        "cells": [
@@ -889,8 +903,7 @@
        "name": "xxxxxxxxxx xxxx",
        "quick": false,
        "reason": "",
-       "selected": false,
-       "sub": ""
+       "selected": false
       },
       {
        "cells": [
@@ -908,8 +921,7 @@
        "name": "xxxxx x xxxxxxxxxxx",
        "quick": false,
        "reason": "",
-       "selected": false,
-       "sub": ""
+       "selected": false
       },
       {
        "cells": [
@@ -927,12 +939,17 @@
        "name": "xxxxxxx xxxxxxx",
        "quick": false,
        "reason": "",
-       "selected": false,
-       "sub": ""
+       "selected": false
       }
      ]
     },
-    "primary": null,
+    "primary": {
+     "busy": false,
+     "disabled": false,
+     "label": "xxxxx xxx!",
+     "reason": "",
+     "sub": ""
+    },
     "stats": [],
     "subject": null,
     "title": "<trade.exchange>"

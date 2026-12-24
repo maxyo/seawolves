@@ -318,27 +318,72 @@
    },
    "props": {
     "actions": [],
-    "deal": null,
-    "dealing": false,
-    "info": false,
-    "infoLabel": "<common.description>",
+    "chosen": {
+     "described": true,
+     "facts": [
+      {
+       "icon": "weight",
+       "v": "1 <transfer.cwt>"
+      },
+      {
+       "v": "<trade.per_units> 10"
+      }
+     ],
+     "id": "commerce:colonycapture:item:14:owner:1:role:0",
+     "image": {
+      "kind": "item",
+      "texture": "atlas:GOODS/Sugar"
+     },
+     "name": "Сахар",
+     "sides": [
+      {
+       "off": false,
+       "price": "60",
+       "word": "<trade.in_hold>"
+      },
+      {
+       "off": false,
+       "price": "60",
+       "word": "<trade.in_store>"
+      }
+     ],
+     "text": ""
+    },
+    "deal": {
+     "all": true,
+     "allLabel": "<common.all>",
+     "disabled": false,
+     "label": "<trade.in_hold>",
+     "lessLabel": "<trade.give>",
+     "max": 120,
+     "min": 0,
+     "moreLabel": "<trade.take>",
+     "moreReason": "",
+     "origin": 60,
+     "reason": "",
+     "summary": "-",
+     "surface": "wood",
+     "value": 60,
+     "zones": true
+    },
     "list": {
      "cols": [
       {
-       "icon": "capacity",
-       "iconTone": "brass",
-       "label": "<trade.in_hold>",
+       "icon": "",
+       "iconTone": "",
+       "label": "<trade.head_hold>",
        "sort": "",
        "sortable": true
       },
       {
-       "icon": "store",
-       "iconTone": "brass",
-       "label": "<trade.in_store>",
+       "icon": "",
+       "iconTone": "",
+       "label": "<trade.head_store>",
        "sort": "",
        "sortable": true
       }
      ],
+     "empty": "<trade.empty>",
      "filters": [
       {
        "label": "<common.all>",
@@ -353,7 +398,6 @@
        "selected": false
       }
      ],
-     "label": "Товар",
      "quick": "hand",
      "rows": [
       {
@@ -362,16 +406,6 @@
         "60"
        ],
        "disabled": false,
-       "facts": [
-        {
-         "icon": "weight",
-         "v": "1 <transfer.cwt>"
-        },
-        {
-         "tone": "dim",
-         "v": "<trade.per_units> 10"
-        }
-       ],
        "id": "commerce:colonycapture:item:14:owner:1:role:0",
        "image": {
         "kind": "item",
@@ -382,8 +416,7 @@
        "name": "Сахар",
        "quick": true,
        "reason": "",
-       "selected": true,
-       "sub": ""
+       "selected": true
       },
       {
        "cells": [
@@ -401,8 +434,7 @@
        "name": "Доски",
        "quick": true,
        "reason": "",
-       "selected": false,
-       "sub": ""
+       "selected": false
       },
       {
        "cells": [
@@ -420,8 +452,7 @@
        "name": "Парусина",
        "quick": true,
        "reason": "",
-       "selected": false,
-       "sub": ""
+       "selected": false
       },
       {
        "cells": [
@@ -439,19 +470,9 @@
        "name": "Кофе",
        "quick": true,
        "reason": "",
-       "selected": false,
-       "sub": ""
+       "selected": false
       }
      ]
-    },
-    "place": {
-     "facts": [
-      {
-       "k": "<trade.free_room>",
-       "v": "39 <transfer.cwt>"
-      }
-     ],
-     "title": "Город"
     },
     "primary": {
      "busy": false,
@@ -493,6 +514,8 @@
     ]
    ],
    "calls": [
+    "send TABLE_LIST#0 activate commerce:colonycapture:item:14:owner:1:role:0",
+    "hold",
     "send ANDROID_LOOT take 3=150,4=240",
     "hold",
     "send TABLE_LIST#1 activate commerce:colonycapture:item:6:owner:1:role:0",
@@ -876,6 +899,37 @@
    },
    "props": {
     "actions": [],
+    "chosen": {
+     "described": false,
+     "facts": [
+      {
+       "icon": "weight",
+       "v": "1 <transfer.cwt>"
+      },
+      {
+       "v": "<trade.per_units> 10"
+      }
+     ],
+     "id": "commerce:colonycapture:item:14:owner:1:role:0",
+     "image": {
+      "kind": "item",
+      "texture": "atlas:GOODS/Sugar"
+     },
+     "name": "Сахар",
+     "sides": [
+      {
+       "off": true,
+       "price": "60",
+       "word": "<trade.in_hold>"
+      },
+      {
+       "off": false,
+       "price": "60",
+       "word": "<trade.in_store>"
+      }
+     ],
+     "text": "Тростниковый сахар."
+    },
     "deal": {
      "all": true,
      "allLabel": "<common.all>",
@@ -893,26 +947,24 @@
      "value": 110,
      "zones": true
     },
-    "dealing": true,
-    "info": false,
-    "infoLabel": "<common.description>",
     "list": {
      "cols": [
       {
-       "icon": "capacity",
-       "iconTone": "brass",
-       "label": "<trade.in_hold>",
+       "icon": "",
+       "iconTone": "",
+       "label": "<trade.head_hold>",
        "sort": "",
        "sortable": true
       },
       {
-       "icon": "store",
-       "iconTone": "brass",
-       "label": "<trade.in_store>",
+       "icon": "",
+       "iconTone": "",
+       "label": "<trade.head_store>",
        "sort": "",
        "sortable": true
       }
      ],
+     "empty": "<trade.empty>",
      "filters": [
       {
        "label": "<common.all>",
@@ -927,7 +979,6 @@
        "selected": false
       }
      ],
-     "label": "Товар",
      "quick": "hand",
      "rows": [
       {
@@ -936,16 +987,6 @@
         "60"
        ],
        "disabled": false,
-       "facts": [
-        {
-         "icon": "weight",
-         "v": "1 <transfer.cwt>"
-        },
-        {
-         "tone": "dim",
-         "v": "<trade.per_units> 10"
-        }
-       ],
        "id": "commerce:colonycapture:item:14:owner:1:role:0",
        "image": {
         "kind": "item",
@@ -956,9 +997,7 @@
        "name": "Сахар",
        "quick": true,
        "reason": "",
-       "selected": true,
-       "sub": "",
-       "text": "Тростниковый сахар."
+       "selected": true
       },
       {
        "cells": [
@@ -976,8 +1015,7 @@
        "name": "Доски",
        "quick": true,
        "reason": "",
-       "selected": false,
-       "sub": ""
+       "selected": false
       },
       {
        "cells": [
@@ -995,8 +1033,7 @@
        "name": "Парусина",
        "quick": true,
        "reason": "",
-       "selected": false,
-       "sub": ""
+       "selected": false
       },
       {
        "cells": [
@@ -1014,21 +1051,17 @@
        "name": "Кофе",
        "quick": true,
        "reason": "",
-       "selected": false,
-       "sub": ""
+       "selected": false
       }
      ]
     },
-    "place": {
-     "facts": [
-      {
-       "k": "<trade.free_room>",
-       "v": "39 <transfer.cwt>"
-      }
-     ],
-     "title": "Город"
+    "primary": {
+     "busy": false,
+     "disabled": false,
+     "label": "<trade.take_best>",
+     "reason": "",
+     "sub": "39 <transfer.cwt>"
     },
-    "primary": null,
     "stats": [
      {
       "icon": "capacity",

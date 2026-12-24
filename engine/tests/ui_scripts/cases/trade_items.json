@@ -282,41 +282,93 @@
    },
    "props": {
     "actions": [],
-    "deal": null,
-    "dealing": false,
-    "info": false,
-    "infoLabel": "<common.description>",
+    "chosen": {
+     "described": true,
+     "facts": [
+      {
+       "icon": "weight",
+       "v": "0.5"
+      }
+     ],
+     "id": "commerce:itemstrade:item:1:owner:1:role:0",
+     "image": {
+      "kind": "item",
+      "texture": "atlas:ITEMS_9/itm1"
+     },
+     "name": "Лечебное зелье",
+     "sides": [
+      {
+       "amount": "3",
+       "off": false,
+       "place": "<trade.yours>",
+       "price": "75",
+       "tone": "",
+       "word": "<trade.sell>"
+      },
+      {
+       "amount": "12",
+       "off": false,
+       "place": "<trade.theirs>",
+       "price": "150",
+       "tone": "",
+       "word": "<trade.buy>"
+      }
+     ],
+     "text": ""
+    },
+    "deal": {
+     "all": true,
+     "allLabel": "<common.all>",
+     "disabled": false,
+     "label": "<trade.yours>",
+     "lessLabel": "<trade.sell>",
+     "max": 15,
+     "min": 0,
+     "moreLabel": "<trade.buy>",
+     "moreReason": "",
+     "origin": 3,
+     "reason": "",
+     "steps": [
+      1,
+      10
+     ],
+     "summary": "-",
+     "surface": "wood",
+     "value": 3,
+     "zones": true
+    },
     "list": {
      "cols": [
       {
-       "icon": "hero",
-       "iconTone": "brass",
+       "icon": "",
+       "iconTone": "",
        "label": "<trade.yours>",
        "sort": "",
        "sortable": true
       },
       {
-       "icon": "store",
-       "iconTone": "brass",
-       "label": "Предметов торговца",
+       "icon": "",
+       "iconTone": "",
+       "label": "<trade.theirs>",
        "sort": "",
        "sortable": true
       },
       {
-       "icon": "price-buy",
-       "iconTone": "green",
-       "label": "<trade.buy>",
+       "icon": "",
+       "iconTone": "",
+       "label": "<trade.head_sell>",
        "sort": "",
        "sortable": true
       },
       {
-       "icon": "price-sell",
-       "iconTone": "danger",
-       "label": "<trade.sell>",
+       "icon": "",
+       "iconTone": "",
+       "label": "<trade.head_buy>",
        "sort": "",
        "sortable": true
       }
      ],
+     "empty": "<trade.empty>",
      "filters": [
       {
        "label": "<common.all>",
@@ -327,7 +379,6 @@
        "selected": false
       }
      ],
-     "label": "Наименование предметов",
      "quick": "",
      "rows": [
       {
@@ -336,32 +387,16 @@
         "12",
         {
          "bold": true,
-         "text": "150"
+         "text": "75",
+         "tone": ""
         },
         {
          "bold": true,
-         "text": "75"
+         "text": "150",
+         "tone": ""
         }
        ],
        "disabled": false,
-       "facts": [
-        {
-         "icon": "price-buy",
-         "iconTone": "green",
-         "tone": "gold",
-         "v": "150"
-        },
-        {
-         "icon": "price-sell",
-         "iconTone": "danger",
-         "tone": "gold",
-         "v": "75"
-        },
-        {
-         "icon": "weight",
-         "v": "0.5"
-        }
-       ],
        "id": "commerce:itemstrade:item:1:owner:1:role:0",
        "image": {
         "kind": "item",
@@ -372,8 +407,7 @@
        "name": "Лечебное зелье",
        "quick": false,
        "reason": "",
-       "selected": true,
-       "sub": ""
+       "selected": true
       },
       {
        "cells": [
@@ -381,11 +415,13 @@
         "4",
         {
          "bold": true,
-         "text": "320"
+         "text": "160",
+         "tone": ""
         },
         {
          "bold": true,
-         "text": "160"
+         "text": "320",
+         "tone": ""
         }
        ],
        "disabled": false,
@@ -399,8 +435,7 @@
        "name": "Эликсир",
        "quick": false,
        "reason": "",
-       "selected": false,
-       "sub": ""
+       "selected": false
       },
       {
        "cells": [
@@ -408,11 +443,13 @@
         "60",
         {
          "bold": true,
-         "text": "16"
+         "text": "8",
+         "tone": ""
         },
         {
          "bold": true,
-         "text": "8"
+         "text": "16",
+         "tone": ""
         }
        ],
        "disabled": false,
@@ -426,8 +463,7 @@
        "name": "Свинцовые пули",
        "quick": false,
        "reason": "",
-       "selected": false,
-       "sub": ""
+       "selected": false
       },
       {
        "cells": [
@@ -435,11 +471,13 @@
         "1",
         {
          "bold": true,
-         "text": "1200"
+         "text": "600",
+         "tone": ""
         },
         {
          "bold": true,
-         "text": "600"
+         "text": "1200",
+         "tone": ""
         }
        ],
        "disabled": false,
@@ -453,12 +491,17 @@
        "name": "Строевой пистоль",
        "quick": false,
        "reason": "",
-       "selected": false,
-       "sub": ""
+       "selected": false
       }
      ]
     },
-    "primary": null,
+    "primary": {
+     "busy": false,
+     "disabled": true,
+     "label": "<trade.buy>",
+     "reason": "",
+     "sub": ""
+    },
     "stats": [
      {
       "icon": "weight",
@@ -840,6 +883,40 @@
    },
    "props": {
     "actions": [],
+    "chosen": {
+     "described": false,
+     "facts": [
+      {
+       "icon": "weight",
+       "v": "0.5"
+      }
+     ],
+     "id": "commerce:itemstrade:item:1:owner:1:role:0",
+     "image": {
+      "kind": "item",
+      "texture": "atlas:ITEMS_9/itm1"
+     },
+     "name": "Лечебное зелье",
+     "sides": [
+      {
+       "amount": "3",
+       "off": true,
+       "place": "<trade.yours>",
+       "price": "75",
+       "tone": "",
+       "word": "<trade.sell>"
+      },
+      {
+       "amount": "12",
+       "off": false,
+       "place": "<trade.theirs>",
+       "price": "150",
+       "tone": "",
+       "word": "<trade.buy>"
+      }
+     ],
+     "text": "Восстанавливает здоровье."
+    },
     "deal": {
      "all": true,
      "allLabel": "<common.all>",
@@ -861,40 +938,38 @@
      "value": 8,
      "zones": true
     },
-    "dealing": true,
-    "info": false,
-    "infoLabel": "<common.description>",
     "list": {
      "cols": [
       {
-       "icon": "hero",
-       "iconTone": "brass",
+       "icon": "",
+       "iconTone": "",
        "label": "<trade.yours>",
        "sort": "",
        "sortable": true
       },
       {
-       "icon": "store",
-       "iconTone": "brass",
-       "label": "Предметов торговца",
+       "icon": "",
+       "iconTone": "",
+       "label": "<trade.theirs>",
        "sort": "",
        "sortable": true
       },
       {
-       "icon": "price-buy",
-       "iconTone": "green",
-       "label": "<trade.buy>",
+       "icon": "",
+       "iconTone": "",
+       "label": "<trade.head_sell>",
        "sort": "",
        "sortable": true
       },
       {
-       "icon": "price-sell",
-       "iconTone": "danger",
-       "label": "<trade.sell>",
+       "icon": "",
+       "iconTone": "",
+       "label": "<trade.head_buy>",
        "sort": "",
        "sortable": true
       }
      ],
+     "empty": "<trade.empty>",
      "filters": [
       {
        "label": "<common.all>",
@@ -905,7 +980,6 @@
        "selected": false
       }
      ],
-     "label": "Наименование предметов",
      "quick": "",
      "rows": [
       {
@@ -914,32 +988,16 @@
         "12",
         {
          "bold": true,
-         "text": "150"
+         "text": "75",
+         "tone": ""
         },
         {
          "bold": true,
-         "text": "75"
+         "text": "150",
+         "tone": ""
         }
        ],
        "disabled": false,
-       "facts": [
-        {
-         "icon": "price-buy",
-         "iconTone": "green",
-         "tone": "gold",
-         "v": "150"
-        },
-        {
-         "icon": "price-sell",
-         "iconTone": "danger",
-         "tone": "gold",
-         "v": "75"
-        },
-        {
-         "icon": "weight",
-         "v": "0.5"
-        }
-       ],
        "id": "commerce:itemstrade:item:1:owner:1:role:0",
        "image": {
         "kind": "item",
@@ -950,9 +1008,7 @@
        "name": "Лечебное зелье",
        "quick": false,
        "reason": "",
-       "selected": true,
-       "sub": "",
-       "text": "Восстанавливает здоровье."
+       "selected": true
       },
       {
        "cells": [
@@ -960,11 +1016,13 @@
         "4",
         {
          "bold": true,
-         "text": "320"
+         "text": "160",
+         "tone": ""
         },
         {
          "bold": true,
-         "text": "160"
+         "text": "320",
+         "tone": ""
         }
        ],
        "disabled": false,
@@ -978,8 +1036,7 @@
        "name": "Эликсир",
        "quick": false,
        "reason": "",
-       "selected": false,
-       "sub": ""
+       "selected": false
       },
       {
        "cells": [
@@ -987,11 +1044,13 @@
         "60",
         {
          "bold": true,
-         "text": "16"
+         "text": "8",
+         "tone": ""
         },
         {
          "bold": true,
-         "text": "8"
+         "text": "16",
+         "tone": ""
         }
        ],
        "disabled": false,
@@ -1005,8 +1064,7 @@
        "name": "Свинцовые пули",
        "quick": false,
        "reason": "",
-       "selected": false,
-       "sub": ""
+       "selected": false
       },
       {
        "cells": [
@@ -1014,11 +1072,13 @@
         "1",
         {
          "bold": true,
-         "text": "1200"
+         "text": "600",
+         "tone": ""
         },
         {
          "bold": true,
-         "text": "600"
+         "text": "1200",
+         "tone": ""
         }
        ],
        "disabled": false,
@@ -1032,12 +1092,17 @@
        "name": "Строевой пистоль",
        "quick": false,
        "reason": "",
-       "selected": false,
-       "sub": ""
+       "selected": false
       }
      ]
     },
-    "primary": null,
+    "primary": {
+     "busy": false,
+     "disabled": true,
+     "label": "<trade.buy>",
+     "reason": "",
+     "sub": ""
+    },
     "stats": [
      {
       "icon": "weight",

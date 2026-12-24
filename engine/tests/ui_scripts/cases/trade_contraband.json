@@ -237,41 +237,92 @@
    },
    "props": {
     "actions": [],
-    "deal": null,
-    "dealing": false,
-    "info": false,
-    "infoLabel": "<common.description>",
+    "chosen": {
+     "described": true,
+     "facts": [
+      {
+       "icon": "weight",
+       "v": "1 <transfer.cwt>"
+      },
+      {
+       "v": "<trade.per_units> 10"
+      }
+     ],
+     "id": "commerce:contraband:item:13:owner:1:role:0",
+     "image": {
+      "kind": "item",
+      "texture": "atlas:GOODS/Tobacco"
+     },
+     "name": "Табак",
+     "sides": [
+      {
+       "amount": "50",
+       "off": false,
+       "place": "<trade.in_hold>",
+       "price": "46",
+       "tone": "",
+       "word": "<trade.sell>"
+      },
+      {
+       "amount": "0",
+       "off": false,
+       "place": "<trade.theirs>",
+       "price": "—",
+       "tone": "dim",
+       "word": "<trade.buy>"
+      }
+     ],
+     "text": ""
+    },
+    "deal": {
+     "all": true,
+     "allLabel": "<common.all>",
+     "disabled": false,
+     "label": "<trade.in_hold>",
+     "lessLabel": "<trade.sell>",
+     "max": 50,
+     "min": 0,
+     "moreLabel": "<trade.buy>",
+     "moreReason": "",
+     "origin": 50,
+     "reason": "",
+     "summary": "-",
+     "surface": "wood",
+     "value": 50,
+     "zones": true
+    },
     "list": {
      "cols": [
       {
-       "icon": "capacity",
-       "iconTone": "brass",
-       "label": "<trade.in_hold>",
+       "icon": "",
+       "iconTone": "",
+       "label": "<trade.head_hold>",
        "sort": "",
        "sortable": true
       },
       {
-       "icon": "store",
-       "iconTone": "brass",
-       "label": "У контрабандистов",
+       "icon": "",
+       "iconTone": "",
+       "label": "<trade.theirs>",
        "sort": "",
        "sortable": true
       },
       {
-       "icon": "price-buy",
-       "iconTone": "green",
-       "label": "<trade.buy>",
+       "icon": "",
+       "iconTone": "",
+       "label": "<trade.head_sell>",
        "sort": "",
        "sortable": true
       },
       {
-       "icon": "price-sell",
-       "iconTone": "danger",
-       "label": "<trade.sell>",
+       "icon": "",
+       "iconTone": "",
+       "label": "<trade.head_buy>",
        "sort": "",
        "sortable": true
       }
      ],
+     "empty": "<trade.empty>",
      "filters": [
       {
        "label": "<common.all>",
@@ -282,7 +333,6 @@
        "selected": false
       }
      ],
-     "label": "Товар",
      "quick": "",
      "rows": [
       {
@@ -291,36 +341,16 @@
         "0",
         {
          "bold": true,
-         "text": "-"
+         "text": "46",
+         "tone": ""
         },
         {
          "bold": true,
-         "text": "46"
+         "text": "-",
+         "tone": ""
         }
        ],
        "disabled": false,
-       "facts": [
-        {
-         "icon": "price-buy",
-         "iconTone": "green",
-         "tone": "dim",
-         "v": "—"
-        },
-        {
-         "icon": "price-sell",
-         "iconTone": "danger",
-         "tone": "gold",
-         "v": "46"
-        },
-        {
-         "icon": "weight",
-         "v": "1 <transfer.cwt>"
-        },
-        {
-         "tone": "dim",
-         "v": "<trade.per_units> 10"
-        }
-       ],
        "id": "commerce:contraband:item:13:owner:1:role:0",
        "image": {
         "kind": "item",
@@ -331,8 +361,7 @@
        "name": "Табак",
        "quick": false,
        "reason": "",
-       "selected": true,
-       "sub": ""
+       "selected": true
       },
       {
        "cells": [
@@ -340,11 +369,13 @@
         "120",
         {
          "bold": true,
-         "text": "27"
+         "text": "18",
+         "tone": ""
         },
         {
          "bold": true,
-         "text": "18"
+         "text": "27",
+         "tone": ""
         }
        ],
        "disabled": false,
@@ -358,8 +389,7 @@
        "name": "Кофе",
        "quick": false,
        "reason": "",
-       "selected": false,
-       "sub": ""
+       "selected": false
       },
       {
        "cells": [
@@ -367,11 +397,13 @@
         "40",
         {
          "bold": true,
-         "text": "190"
+         "text": "140",
+         "tone": ""
         },
         {
          "bold": true,
-         "text": "140"
+         "text": "190",
+         "tone": ""
         }
        ],
        "disabled": false,
@@ -385,12 +417,17 @@
        "name": "Чёрное дерево",
        "quick": false,
        "reason": "",
-       "selected": false,
-       "sub": ""
+       "selected": false
       }
      ]
     },
-    "primary": null,
+    "primary": {
+     "busy": false,
+     "disabled": true,
+     "label": "<trade.sell>",
+     "reason": "",
+     "sub": ""
+    },
     "stats": [
      {
       "icon": "capacity",
@@ -727,6 +764,43 @@
    },
    "props": {
     "actions": [],
+    "chosen": {
+     "described": false,
+     "facts": [
+      {
+       "icon": "weight",
+       "v": "1 <transfer.cwt>"
+      },
+      {
+       "v": "<trade.per_units> 10"
+      }
+     ],
+     "id": "commerce:contraband:item:13:owner:1:role:0",
+     "image": {
+      "kind": "item",
+      "texture": "atlas:GOODS/Tobacco"
+     },
+     "name": "Табак",
+     "sides": [
+      {
+       "amount": "50",
+       "off": false,
+       "place": "<trade.in_hold>",
+       "price": "46",
+       "tone": "",
+       "word": "<trade.sell>"
+      },
+      {
+       "amount": "0",
+       "off": true,
+       "place": "<trade.theirs>",
+       "price": "—",
+       "tone": "dim",
+       "word": "<trade.buy>"
+      }
+     ],
+     "text": "Контрабандный табак."
+    },
     "deal": {
      "all": true,
      "allLabel": "<common.all>",
@@ -744,40 +818,38 @@
      "value": 0,
      "zones": true
     },
-    "dealing": true,
-    "info": false,
-    "infoLabel": "<common.description>",
     "list": {
      "cols": [
       {
-       "icon": "capacity",
-       "iconTone": "brass",
-       "label": "<trade.in_hold>",
+       "icon": "",
+       "iconTone": "",
+       "label": "<trade.head_hold>",
        "sort": "",
        "sortable": true
       },
       {
-       "icon": "store",
-       "iconTone": "brass",
-       "label": "У контрабандистов",
+       "icon": "",
+       "iconTone": "",
+       "label": "<trade.theirs>",
        "sort": "",
        "sortable": true
       },
       {
-       "icon": "price-buy",
-       "iconTone": "green",
-       "label": "<trade.buy>",
+       "icon": "",
+       "iconTone": "",
+       "label": "<trade.head_sell>",
        "sort": "",
        "sortable": true
       },
       {
-       "icon": "price-sell",
-       "iconTone": "danger",
-       "label": "<trade.sell>",
+       "icon": "",
+       "iconTone": "",
+       "label": "<trade.head_buy>",
        "sort": "",
        "sortable": true
       }
      ],
+     "empty": "<trade.empty>",
      "filters": [
       {
        "label": "<common.all>",
@@ -788,7 +860,6 @@
        "selected": false
       }
      ],
-     "label": "Товар",
      "quick": "",
      "rows": [
       {
@@ -797,36 +868,16 @@
         "0",
         {
          "bold": true,
-         "text": "-"
+         "text": "46",
+         "tone": ""
         },
         {
          "bold": true,
-         "text": "46"
+         "text": "-",
+         "tone": ""
         }
        ],
        "disabled": false,
-       "facts": [
-        {
-         "icon": "price-buy",
-         "iconTone": "green",
-         "tone": "dim",
-         "v": "—"
-        },
-        {
-         "icon": "price-sell",
-         "iconTone": "danger",
-         "tone": "gold",
-         "v": "46"
-        },
-        {
-         "icon": "weight",
-         "v": "1 <transfer.cwt>"
-        },
-        {
-         "tone": "dim",
-         "v": "<trade.per_units> 10"
-        }
-       ],
        "id": "commerce:contraband:item:13:owner:1:role:0",
        "image": {
         "kind": "item",
@@ -837,9 +888,7 @@
        "name": "Табак",
        "quick": false,
        "reason": "",
-       "selected": true,
-       "sub": "",
-       "text": "Контрабандный табак."
+       "selected": true
       },
       {
        "cells": [
@@ -847,11 +896,13 @@
         "120",
         {
          "bold": true,
-         "text": "27"
+         "text": "18",
+         "tone": ""
         },
         {
          "bold": true,
-         "text": "18"
+         "text": "27",
+         "tone": ""
         }
        ],
        "disabled": false,
@@ -865,8 +916,7 @@
        "name": "Кофе",
        "quick": false,
        "reason": "",
-       "selected": false,
-       "sub": ""
+       "selected": false
       },
       {
        "cells": [
@@ -874,11 +924,13 @@
         "40",
         {
          "bold": true,
-         "text": "190"
+         "text": "140",
+         "tone": ""
         },
         {
          "bold": true,
-         "text": "140"
+         "text": "190",
+         "tone": ""
         }
        ],
        "disabled": false,
@@ -892,12 +944,17 @@
        "name": "Чёрное дерево",
        "quick": false,
        "reason": "",
-       "selected": false,
-       "sub": ""
+       "selected": false
       }
      ]
     },
-    "primary": null,
+    "primary": {
+     "busy": false,
+     "disabled": true,
+     "label": "<trade.sell>",
+     "reason": "",
+     "sub": ""
+    },
     "stats": [
      {
       "icon": "capacity",

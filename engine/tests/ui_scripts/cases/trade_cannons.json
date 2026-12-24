@@ -261,41 +261,93 @@
    },
    "props": {
     "actions": [],
-    "deal": null,
-    "dealing": false,
-    "info": false,
-    "infoLabel": "<common.description>",
+    "chosen": {
+     "described": true,
+     "facts": [
+      {
+       "icon": "weight",
+       "v": "6 <transfer.cwt> · Дист. 450 · Урон x1.5 · Время 11"
+      }
+     ],
+     "id": "commerce:cannons:item:36:owner:1:role:0",
+     "image": {
+      "kind": "item",
+      "texture": "atlas:GOODS/Cannon_6"
+     },
+     "name": "Пушки 6 фунтов",
+     "sides": [
+      {
+       "amount": "0",
+       "off": false,
+       "place": "<trade.in_hold>",
+       "price": "210",
+       "tone": "",
+       "word": "<trade.sell>"
+      },
+      {
+       "amount": "18",
+       "off": false,
+       "place": "<trade.in_store>",
+       "price": "290",
+       "tone": "",
+       "word": "<trade.buy>"
+      }
+     ],
+     "text": ""
+    },
+    "deal": {
+     "all": true,
+     "allLabel": "<common.all>",
+     "disabled": false,
+     "label": "<trade.in_hold>",
+     "lessLabel": "<trade.sell>",
+     "max": 18,
+     "min": 0,
+     "moreLabel": "<trade.buy>",
+     "moreReason": "",
+     "origin": 0,
+     "reason": "",
+     "steps": [
+      1,
+      10
+     ],
+     "summary": "-",
+     "surface": "wood",
+     "value": 0,
+     "zones": true
+    },
     "list": {
      "cols": [
       {
-       "icon": "capacity",
-       "iconTone": "brass",
-       "label": "<trade.in_hold>",
+       "icon": "",
+       "iconTone": "",
+       "label": "<trade.head_hold>",
        "sort": "",
        "sortable": true
       },
       {
-       "icon": "store",
-       "iconTone": "brass",
-       "label": "<trade.in_store>",
+       "icon": "",
+       "iconTone": "",
+       "label": "<trade.head_store>",
        "sort": "",
        "sortable": true
       },
       {
-       "icon": "price-buy",
-       "iconTone": "green",
-       "label": "<trade.buy>",
+       "icon": "",
+       "iconTone": "",
+       "label": "<trade.head_sell>",
        "sort": "",
        "sortable": true
       },
       {
-       "icon": "price-sell",
-       "iconTone": "danger",
-       "label": "<trade.sell>",
+       "icon": "",
+       "iconTone": "",
+       "label": "<trade.head_buy>",
        "sort": "",
        "sortable": true
       }
      ],
+     "empty": "<trade.empty>",
      "filters": [
       {
        "label": "<common.all>",
@@ -306,7 +358,6 @@
        "selected": false
       }
      ],
-     "label": "Орудие",
      "quick": "",
      "rows": [
       {
@@ -315,11 +366,13 @@
         "0",
         {
          "bold": true,
-         "text": "120"
+         "text": "80",
+         "tone": ""
         },
         {
          "bold": true,
-         "text": "80"
+         "text": "120",
+         "tone": ""
         }
        ],
        "disabled": false,
@@ -333,8 +386,7 @@
        "name": "Пушки 3 фунта",
        "quick": false,
        "reason": "",
-       "selected": false,
-       "sub": "Дист. 350 · Урон x1.0 · Время 9"
+       "selected": false
       },
       {
        "cells": [
@@ -342,32 +394,16 @@
         "18",
         {
          "bold": true,
-         "text": "290"
+         "text": "210",
+         "tone": ""
         },
         {
          "bold": true,
-         "text": "210"
+         "text": "290",
+         "tone": ""
         }
        ],
        "disabled": false,
-       "facts": [
-        {
-         "icon": "price-buy",
-         "iconTone": "green",
-         "tone": "gold",
-         "v": "290"
-        },
-        {
-         "icon": "price-sell",
-         "iconTone": "danger",
-         "tone": "gold",
-         "v": "210"
-        },
-        {
-         "icon": "weight",
-         "v": "6 <transfer.cwt>"
-        }
-       ],
        "id": "commerce:cannons:item:36:owner:1:role:0",
        "image": {
         "kind": "item",
@@ -378,8 +414,7 @@
        "name": "Пушки 6 фунтов",
        "quick": false,
        "reason": "",
-       "selected": true,
-       "sub": "Дист. 450 · Урон x1.5 · Время 11"
+       "selected": true
       },
       {
        "cells": [
@@ -387,11 +422,13 @@
         "8",
         {
          "bold": true,
-         "text": "780"
+         "text": "560",
+         "tone": ""
         },
         {
          "bold": true,
-         "text": "560"
+         "text": "780",
+         "tone": ""
         }
        ],
        "disabled": false,
@@ -405,12 +442,17 @@
        "name": "Пушки 12 фунтов",
        "quick": false,
        "reason": "",
-       "selected": false,
-       "sub": "Дист. 550 · Урон x2.0 · Время 14"
+       "selected": false
       }
      ]
     },
-    "primary": null,
+    "primary": {
+     "busy": false,
+     "disabled": true,
+     "label": "<trade.buy>",
+     "reason": "",
+     "sub": ""
+    },
     "stats": [
      {
       "icon": "capacity",
@@ -771,6 +813,40 @@
    },
    "props": {
     "actions": [],
+    "chosen": {
+     "described": false,
+     "facts": [
+      {
+       "icon": "weight",
+       "v": "6 <transfer.cwt> · Дист. 450 · Урон x1.5 · Время 11"
+      }
+     ],
+     "id": "commerce:cannons:item:36:owner:1:role:0",
+     "image": {
+      "kind": "item",
+      "texture": "atlas:GOODS/Cannon_6"
+     },
+     "name": "Пушки 6 фунтов",
+     "sides": [
+      {
+       "amount": "0",
+       "off": true,
+       "place": "<trade.in_hold>",
+       "price": "210",
+       "tone": "",
+       "word": "<trade.sell>"
+      },
+      {
+       "amount": "18",
+       "off": false,
+       "place": "<trade.in_store>",
+       "price": "290",
+       "tone": "",
+       "word": "<trade.buy>"
+      }
+     ],
+     "text": "Шестифунтовые пушки."
+    },
     "deal": {
      "all": true,
      "allLabel": "<common.all>",
@@ -792,40 +868,38 @@
      "value": 6,
      "zones": true
     },
-    "dealing": true,
-    "info": false,
-    "infoLabel": "<common.description>",
     "list": {
      "cols": [
       {
-       "icon": "capacity",
-       "iconTone": "brass",
-       "label": "<trade.in_hold>",
+       "icon": "",
+       "iconTone": "",
+       "label": "<trade.head_hold>",
        "sort": "",
        "sortable": true
       },
       {
-       "icon": "store",
-       "iconTone": "brass",
-       "label": "<trade.in_store>",
+       "icon": "",
+       "iconTone": "",
+       "label": "<trade.head_store>",
        "sort": "",
        "sortable": true
       },
       {
-       "icon": "price-buy",
-       "iconTone": "green",
-       "label": "<trade.buy>",
+       "icon": "",
+       "iconTone": "",
+       "label": "<trade.head_sell>",
        "sort": "",
        "sortable": true
       },
       {
-       "icon": "price-sell",
-       "iconTone": "danger",
-       "label": "<trade.sell>",
+       "icon": "",
+       "iconTone": "",
+       "label": "<trade.head_buy>",
        "sort": "",
        "sortable": true
       }
      ],
+     "empty": "<trade.empty>",
      "filters": [
       {
        "label": "<common.all>",
@@ -836,7 +910,6 @@
        "selected": false
       }
      ],
-     "label": "Орудие",
      "quick": "",
      "rows": [
       {
@@ -845,11 +918,13 @@
         "0",
         {
          "bold": true,
-         "text": "120"
+         "text": "80",
+         "tone": ""
         },
         {
          "bold": true,
-         "text": "80"
+         "text": "120",
+         "tone": ""
         }
        ],
        "disabled": false,
@@ -863,8 +938,7 @@
        "name": "Пушки 3 фунта",
        "quick": false,
        "reason": "",
-       "selected": false,
-       "sub": "Дист. 350 · Урон x1.0 · Время 9"
+       "selected": false
       },
       {
        "cells": [
@@ -872,32 +946,16 @@
         "18",
         {
          "bold": true,
-         "text": "290"
+         "text": "210",
+         "tone": ""
         },
         {
          "bold": true,
-         "text": "210"
+         "text": "290",
+         "tone": ""
         }
        ],
        "disabled": false,
-       "facts": [
-        {
-         "icon": "price-buy",
-         "iconTone": "green",
-         "tone": "gold",
-         "v": "290"
-        },
-        {
-         "icon": "price-sell",
-         "iconTone": "danger",
-         "tone": "gold",
-         "v": "210"
-        },
-        {
-         "icon": "weight",
-         "v": "6 <transfer.cwt>"
-        }
-       ],
        "id": "commerce:cannons:item:36:owner:1:role:0",
        "image": {
         "kind": "item",
@@ -908,9 +966,7 @@
        "name": "Пушки 6 фунтов",
        "quick": false,
        "reason": "",
-       "selected": true,
-       "sub": "Дист. 450 · Урон x1.5 · Время 11",
-       "text": "Шестифунтовые пушки."
+       "selected": true
       },
       {
        "cells": [
@@ -918,11 +974,13 @@
         "8",
         {
          "bold": true,
-         "text": "780"
+         "text": "560",
+         "tone": ""
         },
         {
          "bold": true,
-         "text": "560"
+         "text": "780",
+         "tone": ""
         }
        ],
        "disabled": false,
@@ -936,12 +994,17 @@
        "name": "Пушки 12 фунтов",
        "quick": false,
        "reason": "",
-       "selected": false,
-       "sub": "Дист. 550 · Урон x2.0 · Время 14"
+       "selected": false
       }
      ]
     },
-    "primary": null,
+    "primary": {
+     "busy": false,
+     "disabled": true,
+     "label": "<trade.buy>",
+     "reason": "",
+     "sub": ""
+    },
     "stats": [
      {
       "icon": "capacity",

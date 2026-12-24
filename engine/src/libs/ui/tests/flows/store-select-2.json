@@ -19,6 +19,6 @@
 {"node":"CAPACITY","type":"text","label":"Трюм:\n189 / 199","index":-1},
 {"node":"OUR_GOLD","type":"text","label":"Наши деньги 1 500 песо","index":-1},
 {"node":"INFO_TEXT","type":"text","label":"Товары колонии.","index":-1},
-{"node":"B_GUILD","type":"button","label":"Гильдейский счёт","index":-1,"actions":["press"]},
-{"node":"GUILD_NOTE","type":"text","label":"Членам купеческой гильдии — скидка 5 % до 1 декабря","index":-1}
+{"node":"B_UNKNOWN","type":"button","label":"Неизвестная кнопка","index":-1,"actions":["press"]},
+{"node":"UNKNOWN_NOTE","type":"text","label":"Неизвестный экрану текст игры, показан как есть","index":-1}
 ]}

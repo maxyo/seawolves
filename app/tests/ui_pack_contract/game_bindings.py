@@ -28,7 +28,7 @@ root = Path(__file__).resolve().parents[2]
 
 # Nodes the engine's fixtures add on purpose that no game interface has, each with why; nothing else is excused.
 FIXTURE_NODES = {
-    ('store', 'B_GUILD'): "the store model's stand-in for a mod's extra button: it fills the «Прочее» sheet",
+    ('store', 'B_UNKNOWN'): "the store model's stand-in for a mod's extra button: it fills the «Прочее» sheet",
 }
 
 
