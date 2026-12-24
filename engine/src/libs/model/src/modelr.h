@@ -10,6 +10,8 @@
 #include "skinning_stream_cache.hpp"
 #include <storm/render/motion.hpp>
 #include "skinned_bounds.hpp"
+#include <storm/scene_data/scene_data.hpp>
+#include <optional>
 
 class NODER : public NODE
 {
@@ -32,9 +34,12 @@ class NODER : public NODE
     float distance_blend;
 
     storm::render::MotionHistory motion_; // the world matrix of the frame before, for the motion vectors
+    std::vector<GEOS::TEXT> texts_;                            // of a released geometry, for the restored one
+    std::optional<storm::scene_data::HullDecor> decor_; // SetDecor's
     bool deferLoad_ = false; // InitDeferred
     bool deferred_ = false;  // the geometry is pending: no size or child nodes taken from it yet
     bool AttachGeometry(const char *lightPath, const char *pname, const char *lmPath);
+    GEOS *LoadAgain() const; // its geometry with its paths, decor and texts; null: it cannot be loaded
     void FinishDeferred();
 
   public:
@@ -80,6 +85,17 @@ class NODER : public NODE
 
     // replace only this node model without touching anything else
     void SubstituteGeometry(const std::string &new_model) override;
+
+    const std::string &TexturePath() const override
+    {
+        return sys_TexPath;
+    }
+    void SetDecor(const storm::scene_data::HullDecor &decor) override;
+    const std::string &ModelName() const override
+    {
+        return sys_modelName_base;
+    }
+    bool Repaint(const std::string &texturePath, const storm::scene_data::HullDecor &decor) override;
 
     void ReleaseGeometry();
     void RestoreGeometry();

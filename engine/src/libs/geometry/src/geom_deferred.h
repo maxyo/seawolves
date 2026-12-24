@@ -64,6 +64,12 @@ class DeferredGeometry final : public GEOS
     bool HasFarLods() const override;
     bool HasMeshLods() const override;
     void SetTexturePreset(const std::string &id) override;
+    // The texts and the paint need the model: asked of a pending one, it is loaded now.
+    bool SetText(const std::string &locator, const std::string &text) override;
+    bool SetTextFrom(const std::string &source, const std::string &value) override;
+    std::vector<TEXT> GetTexts() const override;
+    void SetTexts(const std::vector<TEXT> &texts) override;
+    void SetDecor(const storm::scene_data::HullDecor &decor) override;
     float Trace(VERTEX &src, VERTEX &dst) override;
     bool Clip(const PLANE *planes, int32_t nplanes, const VERTEX &center, float radius,
               ADD_POLYGON_FUNC addpoly) override;

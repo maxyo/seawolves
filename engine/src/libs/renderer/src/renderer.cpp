@@ -4,6 +4,7 @@
 #include "loading_transaction.hpp"
 #include "storm/render/pipelines.hpp"
 #include "renderer_impl.h"
+#include "texture/core/mips.hpp"
 #include "progress_view.hpp"
 #include "projection.hpp"
 #include "graphics_options.hpp"
@@ -2238,6 +2239,63 @@ int32_t Renderer::TextureCreate(UINT width, UINT height, UINT levels, uint32_t u
     return AddCodeTexture(texture, width * height * 4, false);
 }
 
+std::optional<storm::render::TextureImage> Renderer::ReadTextureImage(const char *fname)
+{
+    const std::optional<std::string> file = TextureFilePath(fname);
+    if (!file)
+    {
+        spdlog::error("texture {}: the game has no such file", fname);
+        return std::nullopt;
+    }
+    std::ifstream stream(std::filesystem::u8path(*file), std::ios::binary);
+    const std::vector<uint8_t> bytes{std::istreambuf_iterator<char>(stream), {}};
+    storm::render::TextureImage image;
+    if (const auto problem = storm::texture::DecodeDdsImage(bytes, image.width, image.height, image.rgba))
+    {
+        spdlog::error("texture {}: {}", *file, problem->reason);
+        return std::nullopt;
+    }
+    return image;
+}
+
+int32_t Renderer::TextureCreate(const storm::render::TextureImage &image, bool map)
+{
+    const uint32_t levels = storm::texture::full_mip_levels(image.width, image.height);
+    const int32_t id = TextureCreate(image.width, image.height, levels, 0, D3DFMT_A8R8G8B8, D3DPOOL_MANAGED);
+    if (id < 0)
+        return -1; // logged by TextureCreate
+    const auto chain =
+        storm::texture::build_mip_chain(image.rgba.data(), image.width, image.height, levels, false,
+                                        map ? storm::texture::TexelSpace::Data : storm::texture::TexelSpace::Colour);
+    for (uint32_t level = 0; level < levels; ++level)
+    {
+        const std::vector<uint8_t> &rgba = level == 0 ? image.rgba : chain[level - 1];
+        const uint32_t width = std::max(image.width >> level, 1u), height = std::max(image.height >> level, 1u);
+        D3DLOCKED_RECT locked{};
+        if (!TextureLock(id, level, locked, 0))
+        {
+            TextureRelease(id);
+            return -1;
+        }
+        for (uint32_t y = 0; y < height; ++y)
+        {
+            const uint8_t *from = rgba.data() + size_t(y) * width * 4;
+            uint8_t *to = static_cast<uint8_t *>(locked.pBits) + size_t(y) * locked.Pitch;
+            for (uint32_t x = 0; x < width; ++x, from += 4, to += 4)
+            {
+                to[0] = from[2];
+                to[1] = from[1];
+                to[2] = from[0];
+                to[3] = from[3];
+            }
+        }
+        TextureUnlock(id, level);
+    }
+    if (map)
+        storm::render::DeclareMaterialMap(GetTextureFromID(id));
+    return id;
+}
+
 int32_t Renderer::TextureMissing()
 {
     if (missingTexture_ < 0)
@@ -4088,6 +4146,21 @@ int32_t Renderer::CharHeight(int32_t fontID)
         return 0;
 
     return FontList[fontID].font->GetHeight();
+}
+
+storm::render::LaidOutText Renderer::LayOutText(int32_t fontID, std::string_view text)
+{
+    if (fontID < 0 || fontID >= nFontQuantity || FontList[fontID].ref == 0)
+        return {};
+    return FontList[fontID].font->LayOut(text);
+}
+
+const std::string &Renderer::FontTextureName(int32_t fontID)
+{
+    static const std::string none;
+    if (fontID < 0 || fontID >= nFontQuantity || FontList[fontID].ref == 0)
+        return none;
+    return FontList[fontID].font->GetTextureName();
 }
 
 int32_t Renderer::ExtPrint(int32_t nFontNum, uint32_t foreColor, uint32_t backColor, int wAlign, bool bShadow, float fScale,

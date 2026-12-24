@@ -36,6 +36,8 @@ struct HaloTriangle;
 namespace storm::scene_data
 {
 struct MeshLodProfile;
+struct TextLocator;
+struct HullDecor;
 }
 namespace storm::geometry
 {
@@ -296,6 +298,22 @@ class GEOS
     // the one a placement names), once, over the default look.
     virtual void SetTexturePreset(const std::string &id) = 0;
 
+    // Texts written on the model at the locators its material file describes (scene_data::TextLocator). SetText writes
+    // the text of a locator; SetTextFrom gives the value of a source ("Ship.Name") to the locators that show it and
+    // that no SetText wrote. An empty text shows nothing. False: no locator took it.
+    struct TEXT
+    {
+        std::string locator, text;
+        bool is_explicit = false;
+    };
+    virtual bool SetText(const std::string &locator, const std::string &text) = 0;
+    virtual bool SetTextFrom(const std::string &source, const std::string &value) = 0;
+    // All of them, to carry over to the same model loaded again.
+    virtual std::vector<TEXT> GetTexts() const = 0;
+    virtual void SetTexts(const std::vector<TEXT> &texts) = 0;
+    // The paint of the hull this model hangs on.
+    virtual void SetDecor(const storm::scene_data::HullDecor &decor) = 0;
+
     // collision, ray shooting
     struct TRACE_INFO
     {
@@ -438,6 +456,15 @@ class GEOM_SERVICE
     // The texture an object draws instead of its colour texture `texture` (as the model names it) when that is a
     // placeholder the game's data left on it (storm/render/pipelines.hpp GamePlaceholderDrawnAs); null: none.
     virtual const char *PlaceholderDrawnAs(const char *model, const char *object, const char *texture) const = 0;
+    // The colour and normal textures of a text (-1, logged: it cannot be drawn); false: one text was made this frame
+    // already, ask again in the next.
+    virtual bool MakeText(const storm::scene_data::TextLocator &locator, const std::string &text, const char *requester,
+                          GEOS::ID &colour, GEOS::ID &normal) = 0;
+    // The colour texture `atlas` (as a material file names it) in a paint, r, g, b; -1 (logged) when it cannot be made.
+    virtual GEOS::ID CreatePaintedDecor(const std::string &atlas, const std::array<uint8_t, 3> &color,
+                                        const char *requester) = 0;
+    // The eye of the view being drawn, in the space of the model being drawn.
+    virtual glm::vec3 EyeInModel() const = 0;
     // An emission map just made: a lamp's shining surface is measured on it (MeasureHaloEmitter: null when its colours
     // cannot be read).
     virtual void DeclareEmissionMap(GEOS::ID texture) = 0;

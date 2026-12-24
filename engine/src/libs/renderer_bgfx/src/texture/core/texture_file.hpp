@@ -87,4 +87,7 @@ struct TextureFileProblem
 // Each takes the whole file; on success `out` is filled.
 std::optional<TextureFileProblem> ParseDdsTexture(std::vector<uint8_t> bytes, TextureFile &out);
 std::optional<TextureFileProblem> ParseTxxTexture(std::vector<uint8_t> bytes, TextureFile &out);
+// The largest level of a DDS file of one picture, in any format bimg decodes, as RGBA8 texels (R first).
+std::optional<TextureFileProblem> DecodeDdsImage(std::span<const uint8_t> bytes, uint32_t &width, uint32_t &height,
+                                                 std::vector<uint8_t> &rgba);
 } // namespace storm::texture

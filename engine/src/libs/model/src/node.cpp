@@ -309,6 +309,7 @@ void NODER::ReleaseGeometry()
 {
     if (isReleased)
         return;
+    texts_ = geo->GetTexts();
     delete geo;
     geo = nullptr;
     isReleased = true;
@@ -316,19 +317,28 @@ void NODER::ReleaseGeometry()
         static_cast<NODER *>(child.get())->ReleaseGeometry();
 }
 
+GEOS *NODER::LoadAgain() const
+{
+    const std::string texturePath = gs->GetTexturePath();
+    gs->SetTexturePath(sys_TexPath.c_str());
+    GEOS *const loaded =
+        gs->CreateGeometry(sys_modelName_full.c_str(), sys_LightPath.c_str(), 0, sys_lmPath.c_str());
+    gs->SetTexturePath(texturePath.c_str());
+    if (loaded)
+    {
+        if (decor_)
+            loaded->SetDecor(*decor_);
+        loaded->SetTexts(texts_);
+    }
+    return loaded;
+}
+
 void NODER::RestoreGeometry()
 {
     if (!isReleased)
         return;
 
-    const auto *const tPath = gs->GetTexturePath();
-    const auto len = strlen(tPath) + 1;
-    auto *const ttPath = new char[len];
-    memcpy(ttPath, tPath, len);
-    gs->SetTexturePath(sys_TexPath.c_str());
-    geo = gs->CreateGeometry(sys_modelName_full.c_str(), sys_LightPath.c_str(), 0, sys_lmPath.c_str());
-    gs->SetTexturePath(ttPath);
-    delete[] ttPath;
+    geo = LoadAgain();
     if (!geo)
         throw std::runtime_error(fmt::format("Cannot restore geometry {}", sys_modelName_full));
 
@@ -603,6 +613,34 @@ NODE *NODER::AddChild(const char *model, const char *childName, const glm::mat4 
     strcpy_s(child->name, childName);
     next.push_back(std::move(child));
     return next.back().get();
+}
+
+void NODER::SetDecor(const storm::scene_data::HullDecor &decor)
+{
+    decor_ = decor;
+    if (geo)
+        geo->SetDecor(decor);
+}
+
+bool NODER::Repaint(const std::string &texturePath, const storm::scene_data::HullDecor &decor)
+{
+    LoadNow();
+    const std::string oldPath = std::exchange(sys_TexPath, texturePath);
+    const auto oldDecor = std::exchange(decor_, decor);
+    if (isReleased)
+        return true; // restored with them
+    texts_ = geo->GetTexts();
+    GEOS *const painted = LoadAgain();
+    if (!painted)
+    {
+        spdlog::error("model {}: its geometry could not be loaded with the textures of '{}'", sys_modelName_full,
+                      texturePath);
+        sys_TexPath = oldPath;
+        decor_ = oldDecor;
+        return false;
+    }
+    delete std::exchange(geo, painted);
+    return true;
 }
 
 void NODER::SubstituteGeometry(const std::string &new_model)

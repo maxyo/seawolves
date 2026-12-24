@@ -282,6 +282,19 @@ class Service final : public GEOM_SERVICE
         maps.emplace_back(name);
         return material_texture;
     }
+    bool MakeText(const storm::scene_data::TextLocator &, const std::string &, const char *, GEOS::ID &,
+                  GEOS::ID &) override
+    {
+        return false;
+    }
+    GEOS::ID CreatePaintedDecor(const std::string &, const std::array<uint8_t, 3> &, const char *) override
+    {
+        return -1;
+    }
+    glm::vec3 EyeInModel() const override
+    {
+        return {};
+    }
     void DeclareEmissionMap(GEOS::ID) override
     {
     }

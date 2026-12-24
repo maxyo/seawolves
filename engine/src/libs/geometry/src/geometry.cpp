@@ -11,6 +11,7 @@
 #include <filesystem>
 #include <fstream>
 #include <set>
+#include <utility>
 
 #include <fmt/format.h>
 #include <spdlog/spdlog.h>
@@ -205,6 +206,7 @@ void GEOMETRY::Forget(DeferredGeometry *geometry)
 // is spread over a few frames.
 void GEOMETRY::RunStart()
 {
+    GSR.NewFrame();
     constexpr auto kBuildBudget = std::chrono::microseconds(2000);
     if (deferred_.empty())
         return;
@@ -514,6 +516,65 @@ GEOS::ID GEOM_SERVICE_R::CreateMaterialTexture(const char *name, bool map, const
     return texture;
 }
 
+bool GEOM_SERVICE_R::MakeText(const storm::scene_data::TextLocator &locator, const std::string &text,
+                              const char *requester, GEOS::ID &colour, GEOS::ID &normal)
+{
+    namespace geometry = storm::geometry;
+    if (!RenderService || std::exchange(text_made_, true))
+        return false;
+    colour = normal = INVALID_TEXTURE_ID;
+    const int32_t font = RenderService->LoadFont(locator.font.c_str());
+    if (font < 0)
+    {
+        spdlog::error("model texts: {} asks for the font {}, which the game has not", requester, locator.font);
+        return true;
+    }
+    if (const std::string sheet = RenderService->FontTextureName(font); sheet != font_sheet_name_)
+    {
+        font_sheet_name_ = sheet;
+        font_sheet_ = {};
+        if (const auto image = RenderService->ReadTextureImage(sheet.c_str())) // else logged
+        {
+            font_sheet_ = {image->width, image->height, std::vector<float>(image->rgba.size() / 4)};
+            for (size_t i = 0; i < font_sheet_.values.size(); ++i)
+                font_sheet_.values[i] = float(image->rgba[i * 4 + 3]) / 255.0f;
+        }
+    }
+    const auto glyphs = geometry::SetText(
+        text, locator, [&](std::string_view line) { return RenderService->LayOutText(font, line); });
+    RenderService->UnloadFont(font);
+    if (font_sheet_.values.empty())
+        return true;
+    const geometry::Coverage coverage = geometry::DrawGlyphs(glyphs, font_sheet_, uint32_t(locator.texture_width),
+                                                             uint32_t(locator.texture_height));
+    colour = RenderService->TextureCreate(geometry::TextColour(coverage, locator.color), false);
+    if (locator.relief != storm::scene_data::TextLocator::Relief::Flat)
+        normal = RenderService->TextureCreate(geometry::TextNormals(coverage, locator), true);
+    return true;
+}
+
+GEOS::ID GEOM_SERVICE_R::CreatePaintedDecor(const std::string &atlas, const std::array<uint8_t, 3> &color,
+                                            const char *requester)
+{
+    const std::optional<std::string> name = storm::scene_data::MaterialTextureName(atlas);
+    auto image = name && RenderService ? RenderService->ReadTextureImage(name->c_str()) : std::nullopt;
+    if (!image)
+    {
+        spdlog::error("model paint: {} of {} cannot be read: drawn unpainted", atlas, requester);
+        return INVALID_TEXTURE_ID;
+    }
+    storm::geometry::PaintDecor(*image, color);
+    return RenderService->TextureCreate(*image, false);
+}
+
+glm::vec3 GEOM_SERVICE_R::EyeInModel() const
+{
+    glm::mat4 world, view;
+    RenderService->GetTransform(D3DTS_WORLD, storm::math::d3dMatrix(world));
+    RenderService->GetTransform(D3DTS_VIEW, storm::math::d3dMatrix(view));
+    return glm::vec3(glm::inverse(view * world)[3]);
+}
+
 void GEOM_SERVICE_R::DeclareEmissionMap(GEOS::ID texture)
 {
     if (RenderService && texture >= 0)
@@ -643,6 +704,12 @@ void GEOM_SERVICE_R::SetSurface(const GEOS::SURFACE *surface)
                                                                                               : cull);
         }
         cull_override_ = override;
+    }
+    // What draws after a blended surface writes depth again.
+    if (std::exchange(blended_, surface && surface->blended) && !blended_)
+    {
+        RenderService->SetRenderState(D3DRS_ALPHABLENDENABLE, FALSE);
+        RenderService->SetRenderState(D3DRS_ZWRITEENABLE, TRUE);
     }
     if (!surface)
     {

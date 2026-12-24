@@ -215,6 +215,32 @@ void DeferredGeometry::SetTexturePreset(const std::string &id)
     else
         preset_ = id;
 }
+bool DeferredGeometry::SetText(const std::string &locator, const std::string &text)
+{
+    LoadNow();
+    return built_ && built_->SetText(locator, text);
+}
+bool DeferredGeometry::SetTextFrom(const std::string &source, const std::string &value)
+{
+    LoadNow();
+    return built_ && built_->SetTextFrom(source, value);
+}
+std::vector<GEOS::TEXT> DeferredGeometry::GetTexts() const
+{
+    return built_ ? built_->GetTexts() : std::vector<TEXT>{};
+}
+void DeferredGeometry::SetTexts(const std::vector<TEXT> &texts)
+{
+    LoadNow();
+    if (built_)
+        built_->SetTexts(texts);
+}
+void DeferredGeometry::SetDecor(const storm::scene_data::HullDecor &decor)
+{
+    LoadNow();
+    if (built_)
+        built_->SetDecor(decor);
+}
 float DeferredGeometry::Trace(VERTEX &src, VERTEX &dst)
 {
     return built_ ? built_->Trace(src, dst) : 2.0f;

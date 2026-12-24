@@ -3,12 +3,15 @@
 #include "istring.hpp"
 #include "model.h"
 #include "object_library.hpp"
+#include "ship_paint.hpp"
 #include "v_file_service.h"
 
 #include <fmt/format.h>
 #include <nlohmann/json.hpp>
 #include <spdlog/spdlog.h>
+#include <storm/scene_data/scene_data.hpp>
 
+#include <map>
 #include <memory>
 #include <optional>
 #include <string>
@@ -21,6 +24,7 @@ namespace
 
 constexpr std::string_view kFitting = "fitting";
 constexpr std::string_view kFittingHiddenInAim = "fitting:aim";
+constexpr std::string_view kPropFolder = "object\\"; // of resource\models
 
 std::optional<std::string> ReadText(const std::string &file)
 {
@@ -55,7 +59,8 @@ bool HiddenInAim(const std::string &prop)
     return hide->get<bool>();
 }
 
-void AttachContainer(NODE &node, const location::ObjectLibrary &library, const char *ship)
+void AttachContainer(NODE &node, const location::ObjectLibrary &library,
+                     const std::map<std::string, scene_data::HullDecor> &decor, const char *ship)
 {
     GEOS::INFO info;
     node.geo->GetInfo(info);
@@ -80,12 +85,15 @@ void AttachContainer(NODE &node, const location::ObjectLibrary &library, const c
     for (const auto &instance : expansion.instances)
     {
         const auto name = HiddenInAim(instance.model) ? kFittingHiddenInAim : kFitting;
-        NODE *prop = node.AddChild(("object\\" + instance.model).c_str(), name.data(), instance.transform);
+        NODE *prop =
+            node.AddChild((std::string(kPropFolder) + instance.model).c_str(), name.data(), instance.transform);
         if (!prop)
         {
             spdlog::error("ship fittings: '{}' of {}: cannot load model '{}'", node.GetName(), ship, instance.model);
             continue;
         }
+        if (const auto painted = decor.find(instance.model); painted != decor.end())
+            prop->SetDecor(painted->second);
         // Seen, not hit: the ship's own model is what balls and people meet.
         prop->flags &= ~(NODE::CLIP_ENABLE | NODE::CLIP_ENABLE_TREE | NODE::TRACE_ENABLE | NODE::TRACE_ENABLE_TREE);
     }
@@ -118,8 +126,16 @@ void AttachFittings(MODEL &model)
     const auto library = location::ParseObjectLibrary(*text);
     for (const auto &error : library.errors)
         spdlog::error("ship fittings: {}: {}", file, error);
+    const auto decor = ReadHullDecor(model.GetNode(0)->TexturePath());
     for (NODE *container : containers)
-        AttachContainer(*container, library, ship);
+        AttachContainer(*container, library, decor, ship);
+}
+
+std::string FittingModel(NODE &node)
+{
+    const std::string_view name = node.GetName();
+    return name == kFitting || name == kFittingHiddenInAim ? node.ModelName().substr(kPropFolder.size())
+                                                           : std::string();
 }
 
 void HideFittingsInAim(MODEL &model, bool hide)

@@ -288,6 +288,16 @@ ModelSidecar ParseModelSidecar(std::string_view json, Report &report)
             reader.String(value, path, sidecar.light_group);
             return true;
         }
+        if (key == "text_locators")
+        {
+            detail::ReadTextLocators(reader, value, path, sidecar.text_locators);
+            return true;
+        }
+        if (key == "decor_paint_atlas")
+        {
+            reader.String(value, path, sidecar.decor_paint_atlas);
+            return true;
+        }
         if (key == "texture_presets")
         {
             ReadTexturePresets(reader, value, path, sidecar.texture_presets);

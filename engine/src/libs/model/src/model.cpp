@@ -386,6 +386,21 @@ uint64_t MODELR::ProcessMessage(MESSAGE &message)
         break;
     }
 
+    case MSG_MODEL_SET_RICH_TEXT:
+    case MSG_MODEL_AUTO_RICH_TEXT: {
+        const std::string what = message.String();
+        const std::string text = message.String();
+        if (!root)
+            return 0;
+        root->LoadNow(); // a model still being read has no locators to answer by
+        bool taken = false;
+        for (int32_t i = 0; NODE *node = GetNode(i); i++)
+            if (node->geo)
+                taken |= code == MSG_MODEL_SET_RICH_TEXT ? node->geo->SetText(what, text)
+                                                         : node->geo->SetTextFrom(what, text);
+        return taken;
+    }
+
     case MSG_MODEL_GET_LOCATORS: {
         ATTRIBUTES *names = message.AttributePointer();
         if (!names || !root || !root->geo)

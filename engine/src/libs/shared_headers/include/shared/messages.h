@@ -23,6 +23,10 @@
 #define MSG_MODEL_LOAD_GEO_DEFERRED 20513
 
 #define MSG_MODEL_SUBSTITUTE_GEOMETRY_NODE 20600 // "ss", geometry, new model name
+// "lss": a locator's name, its text (GEOS::SetText); 0 when the model has no such text
+#define MSG_MODEL_SET_RICH_TEXT 20603
+// "lss": a source's name ("Ship.Name"), its value (GEOS::SetTextFrom); 0 when no text shows it
+#define MSG_MODEL_AUTO_RICH_TEXT 20604
 #define MSG_MODEL_GET_LOCATORS 20602 // "la": the names of the model's locators, as group.name
 #define MSG_MODEL_PLAY_ACTION 20601 // "lls", player, action name
 
@@ -72,6 +76,9 @@
 #define MSG_SHIP_FLAG_REFRESH 50312 // boal 20.08.06
 #define MSG_SHIP_SET_CUSTOM_FLAG 50313 // "li", flag entity - Specify a custom flag entity to use for this ship
 #define MSG_SHIP_SAFE_DELETE 50315
+// "lsl": the hull's paint, "common/Hull2" (a folder of the ship's textures); not zero: tell when it is on by the
+// event ShipHullPreviewUpdated(ship type, paint, success). 0: the ship has no such paint
+#define MSG_SHIP_PREVIEW_HULL 50316
 #define MSG_SHIP_GET_MODEL 50328 // returns the hull's model entity
 #define MSG_SHIP_GET_SAIL_STATE 50325
 #define MSG_SHIP_CURVES 50400

@@ -218,127 +218,85 @@ void OffsetFRect(FLOAT_RECT &fr, float dx, float dy)
     fr.y2 += dy;
 }
 
-int32_t FONT::GetStringWidth(const std::string_view &text, std::optional<float> scale_override) const
+template <typename Place> float FONT::ForEachGlyph(std::string_view text, float scale, Place &&place) const
 {
-    if (text.empty())
-        return 0;
-    float xoffset = 0;
-    const int32_t s_num = text.size();
-
-    const float scale = scale_override.value_or(scale_);
-
-    for (int32_t i = 0; i < s_num; i += utf8::u8_inc(text.data() + i))
+    float pen = 0;
+    for (size_t i = 0; i < text.size(); i += utf8::u8_inc(text.data() + i))
     {
-        uint32_t Codepoint = utf8::Utf8ToCodepoint(text.data() + i);
-
-        if (Codepoint >= charDescriptors_.size()) { // also catches -1 (invalid sequence) converted to unsigned
-            core.Trace("Invalid codepoint: %d", Codepoint);
-            if constexpr(storm::kIsDebug) {
-                throw std::runtime_error(fmt::format("Invalid codepoint: {}", Codepoint));
-            }
+        const uint32_t codepoint = utf8::Utf8ToCodepoint(text.data() + i);
+        if (codepoint >= charDescriptors_.size()) // also catches -1 (invalid sequence) converted to unsigned
+        {
+            core.Trace("Invalid codepoint: %d", codepoint);
+            if constexpr (storm::kIsDebug)
+                throw std::runtime_error(fmt::format("Invalid codepoint: {}", codepoint));
             continue;
         }
-
-        const FONT_SYMBOL &symbol = charDescriptors_[Codepoint];
-        xoffset += (symbol.Pos.x2 - symbol.Pos.x1 - symbol.KernLeft - symbol.KernRight + symbolInterval_) * scale;
-        if (Codepoint == ' ')
-        {
-            xoffset += spacebarWidth_ * scale;
-        }
+        const FONT_SYMBOL &symbol = charDescriptors_[codepoint];
+        // kerning: the glyph starts left of the pen and the pen moves on by its width less both kernings
+        place(codepoint, symbol, pen - symbol.KernLeft * scale);
+        pen += (symbol.Pos.x2 - symbol.Pos.x1 - symbol.KernLeft - symbol.KernRight + symbolInterval_) * scale;
+        if (codepoint == ' ')
+            pen += spacebarWidth_ * scale;
     }
+    return pen;
+}
 
-    return static_cast<int32_t>(xoffset);
+int32_t FONT::GetStringWidth(const std::string_view &text, std::optional<float> scale_override) const
+{
+    return static_cast<int32_t>(
+        ForEachGlyph(text, scale_override.value_or(scale_), [](uint32_t, const FONT_SYMBOL &, float) {}));
+}
+
+storm::render::LaidOutText FONT::LayOut(std::string_view text) const
+{
+    storm::render::LaidOutText line;
+    line.height = static_cast<float>(height_);
+    line.width = ForEachGlyph(text, 1.0f, [&](uint32_t codepoint, const FONT_SYMBOL &symbol, float x) {
+        if (codepoint != ' ' && symbol.Pos.x2 > symbol.Pos.x1)
+            line.glyphs.push_back({symbol.Pos.x1 + x, symbol.Pos.y1, symbol.Pos.x2 + x, symbol.Pos.y2, symbol.Tuv.x1,
+                                   symbol.Tuv.y1, symbol.Tuv.x2, symbol.Tuv.y2});
+    });
+    return line;
 }
 
 int32_t FONT::UpdateVertexBuffer(int32_t x, int32_t y, char *data_PTR, int utf8length, float scale, uint32_t color)
 {
-    int32_t s_num;
-    int32_t n;
-    float xoffset;
     FONT_CHAR_VERTEX *pVertex;
-
-    s_num = strlen(data_PTR);
-
     vertexBuffer_->Lock(0, sizeof(FONT_CHAR_VERTEX) * utf8length * SYM_VERTEXS, (void **)&pVertex, 0);
-
-    xoffset = 0;
-
-    // Never write past the glyphs locked above (callers clamp utf8length to the buffer).
-    for (int i = 0, curLetter = 0; i < s_num && curLetter < utf8length; i += utf8::u8_inc(data_PTR + i), curLetter++)
-    {
-
-        int Codepoint = utf8::Utf8ToCodepoint(data_PTR + i);
-
-        if (Codepoint < 0 || Codepoint >= static_cast<int>(charDescriptors_.size())) {
-            core.Trace("Invalid codepoint: %d", Codepoint);
-            if constexpr(storm::kIsDebug) {
-                throw std::runtime_error(fmt::format("Invalid codepoint: {}", Codepoint));
-            }
-            continue;
-        }
-
-        n = curLetter * 6;
-        const FONT_SYMBOL &symbol = charDescriptors_[Codepoint];
-        FLOAT_RECT pos = symbol.Pos;
-        if (scale != 1.f)
+    int glyph = 0;
+    const float width = ForEachGlyph(data_PTR, scale, [&](uint32_t codepoint, const FONT_SYMBOL &symbol, float pen) {
+        // Never write past the glyphs locked above (callers clamp utf8length to the buffer).
+        if (glyph >= utf8length)
+            return;
+        FLOAT_RECT pos{};
+        if (codepoint != ' ')
         {
-            pos.x1 *= scale;
-            pos.x2 *= scale;
-            pos.y1 *= scale;
-            pos.y2 *= scale;
+            pos = {symbol.Pos.x1 * scale, symbol.Pos.y1 * scale, symbol.Pos.x2 * scale, symbol.Pos.y2 * scale};
+            OffsetFRect(pos, static_cast<float>(x) + pen, static_cast<float>(y));
         }
-        // kerning: the glyph starts left of the pen and the pen moves on by its width less both kernings
-        OffsetFRect(pos, static_cast<float>(x) + xoffset - symbol.KernLeft * scale, static_cast<float>(y));
-        xoffset += (symbol.Pos.x2 - symbol.Pos.x1 - symbol.KernLeft - symbol.KernRight + symbolInterval_) * scale;
-
-        if (Codepoint == ' ')
-        {
-            pos.x1 = pos.x2 = pos.y1 = pos.y2 = 0;
-            xoffset += spacebarWidth_ * scale;
-        }
-
-        pVertex[n + 0].pos.x = pos.x1;
-        pVertex[n + 1].pos.x = pos.x1;
-        pVertex[n + 2].pos.x = pos.x2;
-
-        pVertex[n + 3].pos.x = pos.x1;
-        pVertex[n + 4].pos.x = pos.x2;
-        pVertex[n + 5].pos.x = pos.x2;
-
-        pVertex[n + 0].pos.y = pos.y1;
-        pVertex[n + 1].pos.y = pos.y2;
-        pVertex[n + 2].pos.y = pos.y1;
-
-        pVertex[n + 3].pos.y = pos.y2;
-        pVertex[n + 4].pos.y = pos.y2;
-        pVertex[n + 5].pos.y = pos.y1;
-
-        FLOAT_RECT tuv = charDescriptors_[Codepoint].Tuv;
-
-        pVertex[n + 0].tu = tuv.x1;
-        pVertex[n + 1].tu = tuv.x1;
-        pVertex[n + 2].tu = tuv.x2;
-
-        pVertex[n + 3].tu = tuv.x1;
-        pVertex[n + 4].tu = tuv.x2;
-        pVertex[n + 5].tu = tuv.x2;
-
-        pVertex[n + 0].tv = tuv.y1;
-        pVertex[n + 1].tv = tuv.y2;
-        pVertex[n + 2].tv = tuv.y1;
-
-        pVertex[n + 3].tv = tuv.y2;
-        pVertex[n + 4].tv = tuv.y2;
-        pVertex[n + 5].tv = tuv.y1;
-
-        pVertex[n + 0].color = pVertex[n + 1].color = pVertex[n + 2].color = pVertex[n + 3].color =
-            pVertex[n + 4].color = pVertex[n + 5].color = color;
-
-        pVertex[n + 0].rhw = pVertex[n + 1].rhw = pVertex[n + 2].rhw = pVertex[n + 3].rhw = pVertex[n + 4].rhw =
-            pVertex[n + 5].rhw = scale;
-    }
+        const FLOAT_RECT &tuv = symbol.Tuv;
+        const auto corner = [&](int vertex, float px, float py, float u, float v) {
+            FONT_CHAR_VERTEX &out = pVertex[glyph * SYM_VERTEXS + vertex];
+            out.pos.x = px;
+            out.pos.y = py;
+            out.tu = u;
+            out.tv = v;
+            out.color = color;
+            out.rhw = scale;
+        };
+        corner(0, pos.x1, pos.y1, tuv.x1, tuv.y1);
+        corner(1, pos.x1, pos.y2, tuv.x1, tuv.y2);
+        corner(2, pos.x2, pos.y1, tuv.x2, tuv.y1);
+        corner(3, pos.x1, pos.y2, tuv.x1, tuv.y2);
+        corner(4, pos.x2, pos.y2, tuv.x2, tuv.y2);
+        corner(5, pos.x2, pos.y1, tuv.x2, tuv.y1);
+        ++glyph;
+    });
+    // A character the font cannot hold leaves its place at the end of the draw empty.
+    for (size_t vertex = size_t(glyph) * SYM_VERTEXS; vertex < size_t(utf8length) * SYM_VERTEXS; ++vertex)
+        pVertex[vertex].pos.x = pVertex[vertex].pos.y = 0.0f;
     vertexBuffer_->Unlock();
-    return static_cast<int32_t>(xoffset);
+    return static_cast<int32_t>(width);
 }
 
 int32_t FONT::Print(int32_t x, int32_t y, char *data_PTR, const FONT_PRINT_OVERRIDES &overrides)

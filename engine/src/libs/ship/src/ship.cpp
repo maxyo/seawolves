@@ -24,6 +24,7 @@
 #include "shared/sound.h"
 #include "ship_fittings.hpp"
 #include "ship_lights.h"
+#include "ship_paint.hpp"
 #include "sea_script_protocol.hpp"
 #include "ship_script_protocol.hpp"
 #include "string_compare.hpp"
@@ -698,8 +699,28 @@ void SHIP::SetDead()
     }
 }
 
+int32_t SHIP::ShipType()
+{
+    ATTRIBUTES *const character = GetACharacter();
+    const ATTRIBUTES *const type = character->FindAClass(character, "ship.type");
+    return type ? static_cast<int32_t>(type->GetAttributeAsDword()) : -1;
+}
+
+// The ship's name on the boards of its model that show it: at its creation and whenever the scripts change it.
+void SHIP::ShowName()
+{
+    static const std::string none;
+    const ATTRIBUTES *const attribute = GetACharacter()->FindAClass(GetACharacter(), "ship.name");
+    const std::string &name = attribute ? attribute->GetValue() : none;
+    if (shownName_ && *shownName_ == name)
+        return;
+    shownName_ = name;
+    core.Send_Message(GetModelEID(), "lss", MSG_MODEL_AUTO_RICH_TEXT, "Ship.Name", shownName_->c_str());
+}
+
 void SHIP::Execute(uint32_t DeltaTime)
 {
+    ShowName();
     auto *pAPerks = GetACharacter()->FindAClass(GetACharacter(), "TmpPerks");
 
     auto *pARocking = GetAShip()->GetAttributeClass("Rocking");
@@ -1522,6 +1543,19 @@ uint64_t SHIP::ProcessMessage(MESSAGE &message)
         if (flag_id)
             core.Send_Message(flag_id, "lili", MSG_FLAG_INIT, GetModelEID(), GetNation(GetACharacter()), GetId());
         break;
+    case MSG_SHIP_PREVIEW_HULL: {
+        const std::string paint = message.String();
+        const bool notify = message.Long() != 0;
+        const auto folder = storm::ship::HullPaintFolder(cShipIniName, paint);
+        if (!folder)
+            spdlog::error("ship paint: '{}' is not a paint of {}", paint, cShipIniName);
+        if (!folder || !GetModel() || !storm::ship::PaintHull(*GetModel(), *folder))
+            return 0;
+        // Posted: the screen has yet to note that it asked.
+        if (notify)
+            core.PostEvent("ShipHullPreviewUpdated", 0, "lsl", ShipType(), paint.c_str(), 1);
+        return 1;
+    }
     case MSG_SHIP_SET_CUSTOM_FLAG: {
         const entid_t flag_entity = message.EntityID();
         if (flag_entity != invalid_entity)
@@ -1842,6 +1876,7 @@ bool SHIP::Mount(ATTRIBUTES *_pAShip)
 
     // After the masts: a mast the ship has lost took its containers with it.
     storm::ship::AttachFittings(*pModel);
+    ShowName();
 
     // create model upper ship if needed
     entid_t model_uppership_id;

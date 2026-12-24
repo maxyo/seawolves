@@ -195,6 +195,8 @@ class Renderer : public VRenderer
         return nTextureDegradation;
     }
     int32_t TextureCreate(UINT width, UINT height, UINT levels, uint32_t usage, D3DFORMAT format, D3DPOOL pool) override;
+    std::optional<storm::render::TextureImage> ReadTextureImage(const char *fname) override;
+    int32_t TextureCreate(const storm::render::TextureImage &image, bool map) override;
     int32_t TextureMissing() override;
     int32_t CubeTextureCreate(UINT edgeLength, UINT levels, uint32_t usage, D3DFORMAT format, D3DPOOL pool) override;
     int32_t VolumeTextureCreate(UINT width, UINT height, UINT depth, UINT levels, uint32_t usage, D3DFORMAT format,
@@ -225,6 +227,8 @@ class Renderer : public VRenderer
     int32_t StringWidth(const std::string_view &string, int32_t nFontNum = 0, float fScale = 1.f, int32_t scrWidth = 0) override;
     int32_t CharWidth(utf8::u8_char, int32_t nFontNum = 0, float fScale = 1.f, int32_t scrWidth = 0) override;
     int32_t CharHeight(int32_t fontID) override;
+    storm::render::LaidOutText LayOutText(int32_t fontID, std::string_view text) override;
+    const std::string &FontTextureName(int32_t fontID) override;
     int32_t LoadFont(const char *fontName) override;   // returns the number \ font id, or -1 on error
     bool UnloadFont(const char *fontName) override; // returns true if the font is still in use
     bool UnloadFont(int32_t fontID) override;          // returns true if the font is still in use
