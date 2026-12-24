@@ -1536,9 +1536,11 @@ void Lighting::prepare_material(DrawPrep &p)
     p.lit = true;
     p.per_pixel = true;
     p.specular = true;
+    // Nothing for a painted ground without all its maps: from here on it is the model's own material.
+    const std::optional<PaintedMaps> painted = surface.painted ? MapsOf(*surface.painted) : std::nullopt;
     // A surface with an occlusion of its own (its rma map's, the stage-1 map's, the vertex's, a tree's) does not take
     // the baked volume on top of it.
-    const bool own_occlusion = surface.painted || surface.rma || surface.vertex_occlusion ||
+    const bool own_occlusion = painted || surface.rma || surface.vertex_occlusion ||
                                (surface.occlusion_uv1 && p.device.s.textures[1]) ||
                                (surface.foliage && surface.subsurface);
     const bool takes = p.target && p.target == p.picture;
@@ -1582,7 +1584,7 @@ void Lighting::prepare_material(DrawPrep &p)
     u[5] = {1.0f, 0.0f, 0.0f, 1.0f};
     draw.ff = {};
     prepare_river(p, surface);
-    const bool normal = settings_.material_maps && (surface.normal || surface.painted) && !draw.river;
+    const bool normal = settings_.material_maps && (surface.normal || painted) && !draw.river;
     draw.pbr = true;
     const bool puddle = surface.puddle_mask && surface.puddle_normal && !surface.layers;
     const bool foliage = surface.foliage && surface.subsurface;
@@ -1659,10 +1661,10 @@ void Lighting::prepare_material(DrawPrep &p)
     if (surface.painted)
     {
         draw.vs_id = vs_lit_painted_; // its vertices need it whatever draws them
-        if (const std::optional<PaintedMaps> maps = MapsOf(*surface.painted))
+        if (painted)
         {
             draw.painted = true;
-            draw.painted_maps = *maps;
+            draw.painted_maps = *painted;
             draw.pbr_maps = {};
         }
     }
