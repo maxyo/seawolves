@@ -1137,10 +1137,11 @@ TEST_CASE("a row tapped before the list changes acts on the row tapped")
     const auto captain = TapAfterRowGone("shipyard", "shipyard", "shipyard", "PASSENGERSLIST", 0, false,
                                          "/sheet/candidates", 2, "{}", "click", 5);
     CHECK(captain == std::vector<std::string>{"send PASSENGERSLIST#2 select ", "hold"});
-    // The journal's quests: the first one gone from the page, the one tapped is still the one opened.
+    // The journal's quests: the first one gone from the page, the one tapped (the second as the screen orders them) is
+    // still the one opened.
     const auto quest =
         TapAfterRowGone("journal", "journal", "journal", "QUEST_TITLE", 0, true, "/list", 1, "entries", "row");
-    CHECK(quest == std::vector<std::string>{"send QUEST_TITLE#0 open q_debt", "hold"});
+    CHECK(quest == std::vector<std::string>{"send QUEST_TITLE#1 open q_cargo", "hold"});
     // The maps carried: the first one gone, the one tapped is still the one shown.
     const auto map = TapAfterRowGone("map", "map", "map_atlas", "TABLE_MAPS", 1, false, "/maps", 2, "maps", "row");
     CHECK(map == std::vector<std::string>{"send TABLE_MAPS#3 select mapview:item:62"});

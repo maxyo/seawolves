@@ -1,23 +1,70 @@
-/* s-journal: the sections rail, the entries list and the open entry on parchment; assets and
-   statistics: the game's tables side by side on one parchment sheet. */
+/* s-journal: a narrow rail of the parts; the entries and the open one on parchment, which scrolls as one page; the
+   places and the sheet of tables beside the rail, their pages above them. */
 s-journal { display: block; width: 100%; height: 100%; }
 s-journal .jo-cols { display: flex; flex-direction: row; gap: @{space.md}dp; width: 100%; height: 100%; }
-s-journal .jo-rail { flex: 0 0 auto; width: 20%; min-width: 150dp; max-width: 220dp; height: 100%; }
-s-journal .jo-list { flex: 1 1 0; min-width: 0; max-width: 360dp; height: 100%; }
-s-journal .jo-tabs { flex: 0 0 auto; border-bottom: 1dp @{color.brassLine/.35}; }
-s-journal .jo-table { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
-s-journal .jo-table c-table { width: 100%; height: 100%; }
-s-journal .jo-entry { flex: 1.4 1 0; min-width: 0; height: 100%; }
-s-journal .jo-entry-title { flex: 0 0 auto; font-size: @{type.title}dp; font-weight: bold; color: @{color.ink}; padding-bottom: @{space.sm}dp; border-bottom: 1dp @{color.ink/.2}; }
-s-journal .jo-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: @{space.md}dp; }
-s-journal .jo-item { display: flex; flex-direction: column; gap: 2dp; }
-s-journal .jo-date { font-size: @{type.caption}dp; font-style: italic; color: @{color.ink/.7}; }
-s-journal .jo-text { font-size: @{type.body}dp; line-height: 1.45; color: @{color.ink}; white-space: pre-wrap; }
-s-journal .jo-dateline { font-size: @{type.caption}dp; color: @{color.ink/.7}; }
-/* no entry open: what the reading pane is for, as an empty list says it (c-table .tb-empty on parchment) */
-s-journal .jo-empty { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10dp; padding: 16dp;
-    text-align: center; font-size: @{type.body}dp; color: @{color.inkMuted}; }
-s-journal .jo-sheet { flex: 1 1 0; min-width: 0; height: 100%; }
-s-journal .jo-tables { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: row; flex-wrap: wrap; align-content: flex-start; gap: @{space.lg}dp; }
-s-journal .jo-tbl { flex: 1 1 0; min-width: 260dp; }
-s-journal .jo-none { font-size: @{type.body}dp; color: @{color.ink/.7}; padding: @{space.md}dp; }
+s-journal .jo-rail { flex: 0 0 auto; width: 96dp; height: 100%; }
+s-journal .jo-rail > .inner { overflow-y: auto; }
+/* the parts share the rail's height; what a low screen does not hold scrolls */
+s-journal c-list-row.jo-part { flex: 1 0 auto; height: auto; min-height: @{size.touch}dp; max-height: 84dp; padding: 3dp 2dp; gap: 2dp; background-color: transparent; }
+s-journal c-list-row.jo-part .lr-title { font-size: @{type.caption}dp; }
+s-journal .jo-fresh { position: absolute; right: 14dp; top: 4dp; box-sizing: border-box; min-width: 18dp; height: 18dp; padding: 0 4dp; border-radius: 9dp;
+    background-color: @{color.wax}; color: @{color.onWax}; font-size: @{type.caption}dp; line-height: 18dp; text-align: center; }
+s-journal .jo-list { flex: 0 0 auto; width: 34%; max-width: 380dp; height: 100%; }
+s-journal .jo-list .tb-row { padding: 5dp 12dp; }
+s-journal .jo-entry, s-journal .jo-none, s-journal .jo-sheet, s-journal .jo-place { flex: 1 1 0; min-width: 0; min-height: 0; height: 100%; }
+s-journal .jo-page { flex: 1 1 0; min-height: 0; overflow-y: auto; padding: @{space.panelPadV}dp @{space.panelPadH}dp 20dp @{space.panelPadH}dp; }
+s-journal .jo-title { font-size: @{type.title}dp; line-height: 1.2; font-weight: bold; color: @{color.ink}; }
+s-journal .jo-goal { display: flex; flex-direction: column; align-items: flex-start; gap: @{space.sm}dp; margin-top: 8dp; }
+s-journal .jo-goal.said { padding: 8dp 10dp; background-color: @{color.paperLight/.35}; border-left: 3dp @{color.wax}; }
+s-journal .jo-goal-line { display: flex; flex-direction: row; gap: @{space.sm}dp; width: 100%; }
+s-journal .jo-goal-text { flex: 1 1 0; min-width: 0; font-size: @{type.name}dp; line-height: 1.3; font-weight: bold; white-space: pre-line; color: @{color.ink}; }
+s-journal .jo-date { margin-top: 10dp; font-size: @{type.small}dp; line-height: 1.3; font-weight: bold; color: @{color.inkMuted}; }
+s-journal .jo-text { margin-top: 2dp; font-size: @{type.body}dp; line-height: 1.45; color: @{color.ink}; white-space: pre-wrap; }
+s-journal .jo-story { margin-top: 14dp; }
+s-journal .jo-side { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; gap: @{space.sm}dp; }
+s-journal .jo-tabs { flex: 0 0 auto; overflow-x: auto; overflow-y: hidden; }
+s-journal .jo-tabs c-tabs.look-segment.stretch .tabs-tab { flex: 1 0 auto; padding: 0 10dp; }
+s-journal .jo-book { flex: 1 1 0; min-height: 0; display: flex; flex-direction: row; gap: @{space.md}dp; }
+s-journal .jo-places { flex: 0 0 auto; width: 31%; max-width: 320dp; height: 100%; }
+s-journal .jo-places .tb-row { padding: 0 10dp; }
+s-journal .jo-place > .inner { padding: 8dp 12dp; }
+s-journal .jo-place-head { flex: 0 0 auto; display: flex; flex-direction: row; align-items: center; gap: 16dp; }
+s-journal .jo-place-names { flex: 1 1 0; min-width: 0; }
+s-journal .jo-place-names .jo-date { margin-top: 0; }
+s-journal .jo-fact { flex: 0 0 auto; text-align: right; }
+s-journal .jo-fact.load { width: 126dp; }
+s-journal .jo-fact-v { font-size: @{type.body}dp; line-height: 1.25; font-weight: bold; white-space: nowrap; color: @{color.ink}; }
+s-journal .jo-fact-k { font-size: @{type.caption}dp; line-height: 1.25; white-space: nowrap; color: @{color.inkMuted}; }
+/* the game's tables as leaves of a ledger: plain ink on the page, as tall as their rows */
+s-journal c-table.surface-parchment { background-color: transparent; }
+s-journal c-table.surface-parchment .tb-head, s-journal c-table.surface-parchment .tb-row { padding-left: 6dp; padding-right: 6dp; }
+s-journal .jo-tbl .tb-head, s-journal .jo-tbl .tb-row { gap: 6dp; }
+s-journal .jo-goods { flex: 1 1 0; }
+s-journal .jo-lines { display: flex; flex-direction: row; flex-wrap: wrap; column-gap: 28dp; margin-bottom: 10dp; }
+s-journal .jo-line { font-size: @{type.body}dp; line-height: 1.4; font-weight: bold; color: @{color.ink}; }
+s-journal .jo-tables { display: flex; flex-direction: row; flex-wrap: wrap; align-items: flex-start; column-gap: 20dp; row-gap: 14dp; }
+s-journal .jo-tbl { flex: 1 1 100%; min-width: 0; }
+s-journal .jo-tbl c-table { height: auto; }
+s-journal .jo-tbl c-table .tb-wrap, s-journal .jo-tbl c-table .tb-body { flex: 0 0 auto; overflow: visible; }
+s-journal .jo-tbl.pictures .tb-row:first-child { background-color: @{color.paperEdge/.1}; border-bottom-color: @{color.inkMuted/.5}; }
+s-journal .jo-tbl.pictures .tb-row:first-child .tb-t { font-size: @{type.caption}dp; color: @{color.inkMuted}; }
+@media (max-width: @{spec.narrowBelow}dp) {
+    s-journal .jo-cols { gap: @{space.sm}dp; }
+    s-journal .jo-rail { width: 92dp; }
+    s-journal .jo-place-head { gap: 10dp; }
+    s-journal .jo-fact.load { width: 104dp; }
+    s-journal .jo-fact-v { font-size: @{type.small}dp; }
+    s-journal .jo-places { width: 29%; }
+    s-journal .jo-places .tb-row { padding: 0 6dp; }
+    s-journal .jo-places .tb-cell, s-journal .jo-goods .tb-head, s-journal .jo-goods .tb-row { gap: 6dp; }
+    /* the goods' names before their pictures */
+    s-journal .jo-goods .tb-lead { display: none; }
+}
+/* a phone whose text is set large: the five parts still stand whole */
+@media (max-height: @{spec.short}dp) {
+    s-journal c-list-row.jo-part { min-height: 42dp; padding: 1dp 2dp; gap: 0; }
+    s-journal c-list-row.jo-part .lr-lead { margin: -3dp 0; }
+}
+@media (min-height: @{spec.tall}dp) {
+    s-journal .jo-text { font-size: @{type.name}dp; }
+}

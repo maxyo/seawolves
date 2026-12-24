@@ -1,9 +1,12 @@
 {
- "$comment": "The journal's script on the recorded models of questbook (engine/src/libs/ui/tests/models, the titles offering their open): an entry opened, a page, a part and a hero section; the back of an open text; the statistics' own tabs; the asset tables; the journal opened on a quest record's quest.",
+ "$comment": "The journal's script on the recorded models of questbook (engine/src/libs/ui/tests/models, the titles offering their open; the entries' records in the fixture's QuestInfo): the entry touched last opens by itself, another one, a page, a part and a hero section; the back of an open text; the statistics; the pages of tables and of warehouses; the journal opened on a quest record's quest.",
  "cases": [
   {
    "calls": [
     "send QUEST_TITLE#1 open q_debt",
+    "hold",
+    "await",
+    "send QUEST_TITLE#2 open q_cargo",
     "hold",
     "send TABBTN_QUESTARJ press ",
     "hold",
@@ -15,14 +18,18 @@
    "capability": "journal",
    "events": [
     [
-     "entries",
-     "row",
-     "q_debt"
+     "answer",
+     "applied"
     ],
     [
-     "journal-tabs",
-     "select",
-     "TABBTN_QUESTARJ"
+     "entries",
+     "row",
+     "q_cargo"
+    ],
+    [
+     "section-done",
+     "click",
+     ""
     ],
     [
      "section-stats",
@@ -370,33 +377,35 @@
    },
    "name": "questbook",
    "props": {
-    "date": "14 сентября 1654",
     "empty": "<journal.no_quests>",
-    "entry": null,
-    "headerSections": " journal hero ship tradebook nations items ",
+    "entry": {
+     "goal": "",
+     "key": "q_debt",
+     "last": null,
+     "story": [],
+     "title": "Старый долг",
+     "track": null
+    },
     "headerSection": "journal",
+    "headerSections": " journal hero ship tradebook nations items ",
     "list": [
      {
       "cells": [
        {
-        "text": "Брат в беде"
-       }
-      ],
-      "id": "q_brother",
-      "selected": false
-     },
-     {
-      "cells": [
-       {
+        "lines": 3,
+        "sub": "12 target_month_8 1654",
+        "tag": "<journal.new>",
         "text": "Старый долг"
        }
       ],
       "id": "q_debt",
-      "selected": false
+      "selected": true
      },
      {
       "cells": [
        {
+        "lines": 3,
+        "sub": "3 target_month_6 1654",
         "text": "Доставка груза в Порт-Ройал"
        }
       ],
@@ -406,6 +415,19 @@
      {
       "cells": [
        {
+        "lines": 3,
+        "sub": "5 target_month_5 1654",
+        "text": "Брат в беде"
+       }
+      ],
+      "id": "q_brother",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "lines": 3,
+        "sub": "",
         "text": "Части карты сокровищ"
        }
       ],
@@ -416,36 +438,38 @@
     "section": "quests",
     "sections": [
      {
-      "count": "4",
+      "fresh": "1",
+      "icon": "quest",
       "id": "quests",
       "label": "<journal.quests>",
       "selected": true
      },
      {
+      "fresh": "1",
+      "icon": "archive",
+      "id": "done",
+      "label": "<journal.done>",
+      "selected": false
+     },
+     {
+      "fresh": "",
+      "icon": "scroll",
       "id": "docs",
       "label": "<journal.docs>",
       "selected": false
      },
      {
+      "fresh": "",
+      "icon": "chest",
       "id": "assets",
       "label": "<journal.assets>",
       "selected": false
      },
      {
+      "fresh": "",
+      "icon": "title",
       "id": "stats",
       "label": "<journal.stats>",
-      "selected": false
-     }
-    ],
-    "subtabs": [
-     {
-      "id": "TABBTN_QUEST",
-      "label": "<journal.active>",
-      "selected": true
-     },
-     {
-      "id": "TABBTN_QUESTARJ",
-      "label": "<journal.completed>",
       "selected": false
      }
     ],
@@ -764,56 +788,61 @@
    },
    "name": "questbook-text",
    "props": {
-    "date": "14 сентября 1654",
     "empty": "<journal.no_quests>",
     "entry": {
-     "entries": [
-      {
-       "date": "1 мая 1654 10:02",
-       "text": "Прибыл в Сен-Пьер. Брат, по слухам, в тюрьме.\nНужно поговорить с комендантом."
-      },
+     "goal": "",
+     "key": "",
+     "last": {
+      "date": "1 мая 1654 10:02",
+      "text": "Прибыл в Сен-Пьер. Брат, по слухам, в тюрьме.\nНужно поговорить с комендантом."
+     },
+     "story": [
       {
        "date": "3 мая 1654 18:40",
        "text": "Комендант готов отпустить брата за выкуп.\nБез даты: заметка на полях о долге перед ростовщиком."
       }
      ],
-     "title": ""
+     "title": "",
+     "track": null
     },
-    "headerSections": " journal hero ship tradebook nations items ",
     "headerSection": "journal",
+    "headerSections": " journal hero ship tradebook nations items ",
     "list": [],
     "section": "quests",
     "sections": [
      {
+      "fresh": "1",
+      "icon": "quest",
       "id": "quests",
       "label": "<journal.quests>",
       "selected": true
      },
      {
+      "fresh": "1",
+      "icon": "archive",
+      "id": "done",
+      "label": "<journal.done>",
+      "selected": false
+     },
+     {
+      "fresh": "",
+      "icon": "scroll",
       "id": "docs",
       "label": "<journal.docs>",
       "selected": false
      },
      {
+      "fresh": "",
+      "icon": "chest",
       "id": "assets",
       "label": "<journal.assets>",
       "selected": false
      },
      {
+      "fresh": "",
+      "icon": "title",
       "id": "stats",
       "label": "<journal.stats>",
-      "selected": false
-     }
-    ],
-    "subtabs": [
-     {
-      "id": "TABBTN_QUEST",
-      "label": "<journal.active>",
-      "selected": true
-     },
-     {
-      "id": "TABBTN_QUESTARJ",
-      "label": "<journal.completed>",
       "selected": false
      }
     ],
@@ -821,17 +850,9 @@
    }
   },
   {
-   "calls": [
-    "rebuild"
-   ],
+   "calls": [],
    "capability": "journal",
-   "events": [
-    [
-     "journal-tabs",
-     "select",
-     "nations"
-    ]
-   ],
+   "events": [],
    "modals": [],
    "model": {
     "language": "russian",
@@ -2218,48 +2239,46 @@
    },
    "name": "questbook-statistic",
    "props": {
-    "date": "14 сентября 1654",
-    "headerSections": " journal hero ship tradebook nations items ",
+    "empty": "<journal.nothing>",
+    "facts": [],
     "headerSection": "journal",
-    "noTables": "<journal.nothing>",
+    "headerSections": " journal hero ship tradebook nations items ",
     "section": "stats",
     "sections": [
      {
+      "fresh": "1",
+      "icon": "quest",
       "id": "quests",
       "label": "<journal.quests>",
       "selected": false
      },
      {
+      "fresh": "1",
+      "icon": "archive",
+      "id": "done",
+      "label": "<journal.done>",
+      "selected": false
+     },
+     {
+      "fresh": "",
+      "icon": "scroll",
       "id": "docs",
       "label": "<journal.docs>",
       "selected": false
      },
      {
+      "fresh": "",
+      "icon": "chest",
       "id": "assets",
       "label": "<journal.assets>",
       "selected": false
      },
      {
+      "fresh": "",
+      "icon": "title",
       "id": "stats",
       "label": "<journal.stats>",
       "selected": true
-     }
-    ],
-    "subtabs": [
-     {
-      "id": "battles",
-      "label": "<journal.battles>",
-      "selected": true
-     },
-     {
-      "id": "by_nation",
-      "label": "<journal.by_nation>",
-      "selected": false
-     },
-     {
-      "id": "other",
-      "label": "<journal.other>",
-      "selected": false
      }
     ],
     "tables": [
@@ -2268,31 +2287,34 @@
        {
         "align": "left",
         "label": "Корабли",
-        "w": "2"
+        "w": "13"
        },
        {
         "align": "right",
         "label": "Потоплено орудиями",
-        "w": "1"
+        "w": "17"
        },
        {
         "align": "right",
         "label": "Потоплено абордажем",
-        "w": "1"
+        "w": "17"
        },
        {
         "align": "right",
         "label": "Захвачено абордажем",
-        "w": "1"
+        "w": "17"
        }
       ],
-      "height": 320,
-      "id": "table-TABLE_SHIPCLASS",
-      "interactive": false,
+      "count": 4,
+      "head": true,
+      "id": "TABLE_SHIPCLASS-0",
+      "narrow": true,
+      "pictures": false,
       "rows": [
        {
         "cells": [
          {
+          "lines": 2,
           "text": "Класс 1"
          },
          {
@@ -2305,12 +2327,12 @@
           "text": "0"
          }
         ],
-        "id": "",
-        "selected": false
+        "id": "0"
        },
        {
         "cells": [
          {
+          "lines": 2,
           "text": "Класс 2"
          },
          {
@@ -2323,12 +2345,12 @@
           "text": "1"
          }
         ],
-        "id": "",
-        "selected": false
+        "id": "1"
        },
        {
         "cells": [
          {
+          "lines": 2,
           "text": "Класс 3"
          },
          {
@@ -2341,12 +2363,12 @@
           "text": "0"
          }
         ],
-        "id": "",
-        "selected": false
+        "id": "2"
        },
        {
         "cells": [
          {
+          "lines": 2,
           "text": "Класс 4"
          },
          {
@@ -2359,12 +2381,12 @@
           "text": "1"
          }
         ],
-        "id": "",
-        "selected": false
+        "id": "3"
        },
        {
         "cells": [
          {
+          "lines": 2,
           "text": "Класс 5"
          },
          {
@@ -2377,12 +2399,12 @@
           "text": "0"
          }
         ],
-        "id": "",
-        "selected": false
+        "id": "4"
        },
        {
         "cells": [
          {
+          "lines": 2,
           "text": "Класс 6"
          },
          {
@@ -2395,8 +2417,7 @@
           "text": "1"
          }
         ],
-        "id": "",
-        "selected": false
+        "id": "5"
        }
       ]
      },
@@ -2405,26 +2426,29 @@
        {
         "align": "left",
         "label": "Убито",
-        "w": "2"
+        "w": "17"
        },
        {
         "align": "right",
         "label": "Клинками",
-        "w": "1"
+        "w": "16"
        },
        {
         "align": "right",
         "label": "Пистолями",
-        "w": "1"
+        "w": "16"
        }
       ],
-      "height": 276,
-      "id": "table-TABLE_HUMAN",
-      "interactive": false,
+      "count": 3,
+      "head": true,
+      "id": "TABLE_HUMAN-0",
+      "narrow": true,
+      "pictures": false,
       "rows": [
        {
         "cells": [
          {
+          "lines": 2,
           "text": "Солдаты"
          },
          {
@@ -2434,12 +2458,12 @@
           "text": "0"
          }
         ],
-        "id": "",
-        "selected": false
+        "id": "0"
        },
        {
         "cells": [
          {
+          "lines": 2,
           "text": "Горожане"
          },
          {
@@ -2449,12 +2473,12 @@
           "text": "1"
          }
         ],
-        "id": "",
-        "selected": false
+        "id": "1"
        },
        {
         "cells": [
          {
+          "lines": 2,
           "text": "Нечисть"
          },
          {
@@ -2464,12 +2488,12 @@
           "text": "2"
          }
         ],
-        "id": "",
-        "selected": false
+        "id": "2"
        },
        {
         "cells": [
          {
+          "lines": 2,
           "text": "Остальные"
          },
          {
@@ -2479,12 +2503,12 @@
           "text": "3"
          }
         ],
-        "id": "",
-        "selected": false
+        "id": "3"
        },
        {
         "cells": [
          {
+          "lines": 2,
           "text": "Итого"
          },
          {
@@ -2494,8 +2518,293 @@
           "text": "4"
          }
         ],
-        "id": "",
-        "selected": false
+        "id": "4"
+       }
+      ]
+     },
+     {
+      "columns": [
+       {
+        "align": "left",
+        "label": "События",
+        "w": "30"
+       },
+       {
+        "align": "center",
+        "label": "",
+        "w": "9"
+       },
+       {
+        "align": "center",
+        "label": "",
+        "w": "9"
+       },
+       {
+        "align": "center",
+        "label": "",
+        "w": "9"
+       },
+       {
+        "align": "center",
+        "label": "",
+        "w": "9"
+       },
+       {
+        "align": "center",
+        "label": "",
+        "w": "9"
+       },
+       {
+        "align": "right",
+        "label": "Итого",
+        "w": "11"
+       }
+      ],
+      "count": 7,
+      "head": false,
+      "id": "TABLE_NATION-0",
+      "narrow": false,
+      "pictures": true,
+      "rows": [
+       {
+        "cells": [
+         {
+          "text": "События"
+         },
+         {
+          "iconOnly": true,
+          "image": {
+           "kind": "item",
+           "texture": "atlas:NATIONS/England"
+          },
+          "text": ""
+         },
+         {
+          "iconOnly": true,
+          "image": {
+           "kind": "item",
+           "texture": "atlas:NATIONS/France"
+          },
+          "text": ""
+         },
+         {
+          "iconOnly": true,
+          "image": {
+           "kind": "item",
+           "texture": "atlas:NATIONS/Spain"
+          },
+          "text": ""
+         },
+         {
+          "iconOnly": true,
+          "image": {
+           "kind": "item",
+           "texture": "atlas:NATIONS/Holland"
+          },
+          "text": ""
+         },
+         {
+          "iconOnly": true,
+          "image": {
+           "kind": "item",
+           "texture": "atlas:NATIONS/Pirate"
+          },
+          "text": ""
+         },
+         {
+          "text": "Итого"
+         }
+        ],
+        "id": "head"
+       },
+       {
+        "cells": [
+         {
+          "lines": 2,
+          "text": "Фортов разгромлено"
+         },
+         {
+          "text": "0"
+         },
+         {
+          "text": "1"
+         },
+         {
+          "text": "2"
+         },
+         {
+          "text": "0"
+         },
+         {
+          "text": "1"
+         },
+         {
+          "text": "5"
+         }
+        ],
+        "id": "0"
+       },
+       {
+        "cells": [
+         {
+          "lines": 2,
+          "text": "Городов захвачено"
+         },
+         {
+          "text": "1"
+         },
+         {
+          "text": "2"
+         },
+         {
+          "text": "0"
+         },
+         {
+          "text": "1"
+         },
+         {
+          "text": "2"
+         },
+         {
+          "text": "6"
+         }
+        ],
+        "id": "1"
+       },
+       {
+        "cells": [
+         {
+          "lines": 2,
+          "text": "Кораблей захвачено"
+         },
+         {
+          "text": "2"
+         },
+         {
+          "text": "0"
+         },
+         {
+          "text": "1"
+         },
+         {
+          "text": "2"
+         },
+         {
+          "text": "0"
+         },
+         {
+          "text": "7"
+         }
+        ],
+        "id": "2"
+       },
+       {
+        "cells": [
+         {
+          "lines": 2,
+          "text": "Кораблей потоплено"
+         },
+         {
+          "text": "0"
+         },
+         {
+          "text": "1"
+         },
+         {
+          "text": "2"
+         },
+         {
+          "text": "0"
+         },
+         {
+          "text": "1"
+         },
+         {
+          "text": "8"
+         }
+        ],
+        "id": "3"
+       }
+      ]
+     },
+     {
+      "columns": [
+       {
+        "align": "left",
+        "label": "События",
+        "w": "20"
+       },
+       {
+        "align": "right",
+        "label": "Значение",
+        "w": "10"
+       }
+      ],
+      "count": 2,
+      "head": true,
+      "id": "TABLE_OTHER-0",
+      "narrow": true,
+      "pictures": false,
+      "rows": [
+       {
+        "cells": [
+         {
+          "lines": 2,
+          "text": "Кораблей продано"
+         },
+         {
+          "text": "2"
+         }
+        ],
+        "id": "0"
+       },
+       {
+        "cells": [
+         {
+          "lines": 2,
+          "text": "Кораблей куплено"
+         },
+         {
+          "text": "3"
+         }
+        ],
+        "id": "1"
+       },
+       {
+        "cells": [
+         {
+          "lines": 2,
+          "text": "Save / Load"
+         },
+         {
+          "text": "14 / 9"
+         }
+        ],
+        "id": "2"
+       },
+       {
+        "cells": [
+         {
+          "lines": 2,
+          "text": "Расходы"
+         },
+         {
+          "text": "48 200"
+         }
+        ],
+        "id": "3"
+       },
+       {
+        "cells": [
+         {
+          "lines": 2,
+          "text": "Выплаты команде"
+         },
+         {
+          "text": "12 000"
+         }
+        ],
+        "id": "4"
        }
       ]
      }
@@ -2889,28 +3198,43 @@
    },
    "name": "questbook-cashbook",
    "props": {
-    "date": "14 сентября 1654",
-    "headerSections": " journal hero ship tradebook nations items ",
+    "empty": "<journal.nothing>",
+    "facts": [],
     "headerSection": "journal",
-    "noTables": "<journal.nothing>",
+    "headerSections": " journal hero ship tradebook nations items ",
     "section": "assets",
     "sections": [
      {
+      "fresh": "1",
+      "icon": "quest",
       "id": "quests",
       "label": "<journal.quests>",
       "selected": false
      },
      {
+      "fresh": "1",
+      "icon": "archive",
+      "id": "done",
+      "label": "<journal.done>",
+      "selected": false
+     },
+     {
+      "fresh": "",
+      "icon": "scroll",
       "id": "docs",
       "label": "<journal.docs>",
       "selected": false
      },
      {
+      "fresh": "",
+      "icon": "chest",
       "id": "assets",
       "label": "<journal.assets>",
       "selected": true
      },
      {
+      "fresh": "",
+      "icon": "title",
       "id": "stats",
       "label": "<journal.stats>",
       "selected": false
@@ -2918,9 +3242,9 @@
     ],
     "subtabs": [
      {
-      "id": "TABBTN_CASHBOOK",
-      "label": "Финансы",
-      "selected": true
+      "id": "TABBTN_STOREBOOK",
+      "label": "Склады",
+      "selected": false
      },
      {
       "id": "TABBTN_SHIP_PLACE",
@@ -2928,9 +3252,9 @@
       "selected": false
      },
      {
-      "id": "TABBTN_STOREBOOK",
-      "label": "Склады",
-      "selected": false
+      "id": "TABBTN_CASHBOOK",
+      "label": "Финансы",
+      "selected": true
      }
     ],
     "tables": [
@@ -2939,36 +3263,39 @@
        {
         "align": "left",
         "label": "Вклад в городе",
-        "w": "2"
+        "w": "28"
        },
        {
         "align": "right",
         "label": "Сумма",
-        "w": "1"
+        "w": "18"
        },
        {
         "align": "right",
         "label": "Дата",
-        "w": "1"
-       },
-       {
-        "align": "right",
-        "label": "%",
-        "w": "1"
+        "w": "18"
        },
        {
         "align": "right",
         "label": "Тип вклада",
-        "w": "1"
+        "w": "16"
+       },
+       {
+        "align": "right",
+        "label": "%",
+        "w": "14"
        }
       ],
-      "height": 100,
-      "id": "table-TABLE_DEBIT",
-      "interactive": false,
+      "count": 5,
+      "head": true,
+      "id": "TABLE_DEBIT-0",
+      "narrow": false,
+      "pictures": false,
       "rows": [
        {
         "cells": [
          {
+          "lines": 2,
           "text": "Гавана"
          },
          {
@@ -2978,14 +3305,13 @@
           "text": "02.08.1654"
          },
          {
-          "text": "3"
+          "text": "Срочный"
          },
          {
-          "text": "Срочный"
+          "text": "3"
          }
         ],
-        "id": "",
-        "selected": false
+        "id": "0"
        }
       ]
      }
@@ -2996,14 +3322,21 @@
   {
    "calls": [
     "send TABLE_CITY#1 select tradebook:city:PortRoyal",
+    "hold",
+    "send TABBTN_CASHBOOK press ",
     "hold"
    ],
    "capability": "journal",
    "events": [
     [
-     "table-TABLE_CITY",
+     "places",
      "row",
      "tradebook:city:PortRoyal"
+    ],
+    [
+     "journal-tabs",
+     "select",
+     "TABBTN_CASHBOOK"
     ]
    ],
    "modals": [],
@@ -3599,28 +3932,92 @@
    },
    "name": "questbook-storebook",
    "props": {
-    "date": "14 сентября 1654",
-    "headerSections": " journal hero ship tradebook nations items ",
+    "empty": "<journal.nothing>",
     "headerSection": "journal",
-    "noTables": "<journal.nothing>",
+    "headerSections": " journal hero ship tradebook nations items ",
+    "places": {
+     "key": "tradebook:city:Havana",
+     "rows": [
+      {
+       "cells": [
+        {
+         "image": {
+          "kind": "item",
+          "texture": "atlas:NATIONS/Spain"
+         },
+         "lines": 2,
+         "sub": "Куба",
+         "text": "Гавана"
+        }
+       ],
+       "id": "tradebook:city:Havana",
+       "selected": true
+      },
+      {
+       "cells": [
+        {
+         "image": {
+          "kind": "item",
+          "texture": "atlas:NATIONS/England"
+         },
+         "lines": 2,
+         "sub": "Ямайка",
+         "text": "Порт-Ройал"
+        }
+       ],
+       "id": "tradebook:city:PortRoyal",
+       "selected": false
+      }
+     ],
+     "shown": {
+      "facts": [
+       {
+        "label": "Аренда",
+        "value": "1 500"
+       }
+      ],
+      "label": "Гавана",
+      "load": {
+       "label": "Загруженность",
+       "percent": 4,
+       "text": "1200 / 30000"
+      },
+      "sub": "Куба"
+     }
+    },
     "section": "assets",
     "sections": [
      {
+      "fresh": "1",
+      "icon": "quest",
       "id": "quests",
       "label": "<journal.quests>",
       "selected": false
      },
      {
+      "fresh": "1",
+      "icon": "archive",
+      "id": "done",
+      "label": "<journal.done>",
+      "selected": false
+     },
+     {
+      "fresh": "",
+      "icon": "scroll",
       "id": "docs",
       "label": "<journal.docs>",
       "selected": false
      },
      {
+      "fresh": "",
+      "icon": "chest",
       "id": "assets",
       "label": "<journal.assets>",
       "selected": true
      },
      {
+      "fresh": "",
+      "icon": "title",
       "id": "stats",
       "label": "<journal.stats>",
       "selected": false
@@ -3628,9 +4025,9 @@
     ],
     "subtabs": [
      {
-      "id": "TABBTN_CASHBOOK",
-      "label": "Финансы",
-      "selected": false
+      "id": "TABBTN_STOREBOOK",
+      "label": "Склады",
+      "selected": true
      },
      {
       "id": "TABBTN_SHIP_PLACE",
@@ -3638,9 +4035,9 @@
       "selected": false
      },
      {
-      "id": "TABBTN_STOREBOOK",
-      "label": "Склады",
-      "selected": true
+      "id": "TABBTN_CASHBOOK",
+      "label": "Финансы",
+      "selected": false
      }
     ],
     "tables": [
@@ -3648,112 +4045,30 @@
       "columns": [
        {
         "align": "left",
-        "label": "Нация",
-        "w": "2"
-       },
-       {
-        "align": "right",
-        "label": "Город",
-        "w": "1"
-       },
-       {
-        "align": "right",
-        "label": "Местоположение",
-        "w": "1"
-       },
-       {
-        "align": "right",
-        "label": "Загруженность",
-        "w": "1"
-       },
-       {
-        "align": "right",
-        "label": "Аренда",
-        "w": "1"
-       }
-      ],
-      "height": 144,
-      "id": "table-TABLE_CITY",
-      "interactive": true,
-      "rows": [
-       {
-        "cells": [
-         {
-          "image": {
-           "kind": "item",
-           "texture": "atlas:NATIONS/Spain"
-          },
-          "text": ""
-         },
-         {
-          "text": "Гавана"
-         },
-         {
-          "text": "Куба"
-         },
-         {
-          "text": "1200 / 30000"
-         },
-         {
-          "text": "1500"
-         }
-        ],
-        "id": "tradebook:city:Havana",
-        "selected": true
-       },
-       {
-        "cells": [
-         {
-          "image": {
-           "kind": "item",
-           "texture": "atlas:NATIONS/England"
-          },
-          "text": ""
-         },
-         {
-          "text": "Порт-Ройал"
-         },
-         {
-          "text": "Ямайка"
-         },
-         {
-          "text": "0 / 30000"
-         },
-         {
-          "text": "0"
-         }
-        ],
-        "id": "tradebook:city:PortRoyal",
-        "selected": false
-       }
-      ]
-     },
-     {
-      "columns": [
-       {
-        "align": "left",
         "label": "Товар",
-        "w": "2"
+        "w": "40"
        },
        {
         "align": "right",
         "label": "На складе",
-        "w": "1"
+        "w": "20"
        },
        {
         "align": "right",
         "label": "Пачка",
-        "w": "1"
+        "w": "18"
        },
        {
         "align": "right",
         "label": "Вес",
-        "w": "1"
+        "w": "17"
        }
       ],
-      "height": 188,
-      "id": "table-TABLE_GOODS",
-      "interactive": false,
+      "count": 4,
+      "head": true,
+      "id": "TABLE_GOODS-0",
+      "narrow": true,
+      "pictures": false,
       "rows": [
        {
         "cells": [
@@ -3762,6 +4077,7 @@
            "kind": "item",
            "texture": "atlas:GOODS/Food"
           },
+          "lines": 2,
           "text": "Провиант"
          },
          {
@@ -3774,8 +4090,7 @@
           "text": "80"
          }
         ],
-        "id": "Food",
-        "selected": false
+        "id": "0"
        },
        {
         "cells": [
@@ -3784,6 +4099,7 @@
            "kind": "item",
            "texture": "atlas:GOODS/Rum"
           },
+          "lines": 2,
           "text": "Ром"
          },
          {
@@ -3796,8 +4112,7 @@
           "text": "15"
          }
         ],
-        "id": "Rum",
-        "selected": false
+        "id": "1"
        },
        {
         "cells": [
@@ -3806,6 +4121,7 @@
            "kind": "item",
            "texture": "atlas:GOODS/Balls"
           },
+          "lines": 2,
           "text": "Ядра"
          },
          {
@@ -3818,8 +4134,7 @@
           "text": "100"
          }
         ],
-        "id": "Balls",
-        "selected": false
+        "id": "2"
        }
       ]
      }
@@ -4200,28 +4515,43 @@
    },
    "name": "questbook-shipplace",
    "props": {
-    "date": "14 сентября 1654",
-    "headerSections": " journal hero ship tradebook nations items ",
+    "empty": "<journal.nothing>",
+    "facts": [],
     "headerSection": "journal",
-    "noTables": "<journal.nothing>",
+    "headerSections": " journal hero ship tradebook nations items ",
     "section": "assets",
     "sections": [
      {
+      "fresh": "1",
+      "icon": "quest",
       "id": "quests",
       "label": "<journal.quests>",
       "selected": false
      },
      {
+      "fresh": "1",
+      "icon": "archive",
+      "id": "done",
+      "label": "<journal.done>",
+      "selected": false
+     },
+     {
+      "fresh": "",
+      "icon": "scroll",
       "id": "docs",
       "label": "<journal.docs>",
       "selected": false
      },
      {
+      "fresh": "",
+      "icon": "chest",
       "id": "assets",
       "label": "<journal.assets>",
       "selected": true
      },
      {
+      "fresh": "",
+      "icon": "title",
       "id": "stats",
       "label": "<journal.stats>",
       "selected": false
@@ -4229,8 +4559,8 @@
     ],
     "subtabs": [
      {
-      "id": "TABBTN_CASHBOOK",
-      "label": "Финансы",
+      "id": "TABBTN_STOREBOOK",
+      "label": "Склады",
       "selected": false
      },
      {
@@ -4239,8 +4569,8 @@
       "selected": true
      },
      {
-      "id": "TABBTN_STOREBOOK",
-      "label": "Склады",
+      "id": "TABBTN_CASHBOOK",
+      "label": "Финансы",
       "selected": false
      }
     ],
@@ -4249,64 +4579,46 @@
       "columns": [
        {
         "align": "left",
-        "label": "N",
-        "w": "2"
-       },
-       {
-        "align": "right",
         "label": "Корабль",
-        "w": "1"
+        "w": "30"
        },
        {
-        "align": "right",
-        "label": "Капитан",
-        "w": "1"
-       },
-       {
-        "align": "right",
+        "align": "left",
         "label": "Город",
-        "w": "1"
-       },
-       {
-        "align": "right",
-        "label": "Местоположение",
-        "w": "1"
+        "w": "29"
        },
        {
         "align": "right",
         "label": "Дата стоянки",
-        "w": "1"
+        "w": "19"
        },
        {
         "align": "right",
         "label": "Цена в месяц",
-        "w": "1"
+        "w": "14"
        }
       ],
-      "height": 100,
-      "id": "table-TABLE_SHIP_PLACE",
-      "interactive": false,
+      "count": 4,
+      "head": true,
+      "id": "TABLE_SHIP_PLACE-0",
+      "narrow": true,
+      "pictures": false,
       "rows": [
        {
         "cells": [
          {
-          "text": "1"
-         },
-         {
+          "lines": 2,
+          "sub": "Жак Тест",
           "text": "Шлюп 'Ласточка'"
-         },
-         {
-          "text": "Жак Тест"
          },
          {
           "image": {
            "kind": "item",
            "texture": "atlas:NATIONS/Spain"
           },
+          "lines": 2,
+          "sub": "Куба",
           "text": "Гавана"
-         },
-         {
-          "text": "Куба"
          },
          {
           "text": "01.09.1654"
@@ -4315,8 +4627,7 @@
           "text": "700"
          }
         ],
-        "id": "",
-        "selected": false
+        "id": "0"
        }
       ]
      }
@@ -4325,7 +4636,10 @@
    }
   },
   {
-   "calls": [],
+   "calls": [
+    "send QUEST_TITLE#0 open q_first",
+    "hold"
+   ],
    "capability": "journal",
    "events": [],
    "modals": [],
@@ -4641,24 +4955,34 @@
    },
    "name": "questbook-completed",
    "props": {
-    "date": "14 сентября 1654",
-    "empty": "<journal.no_quests>",
-    "entry": null,
-    "headerSections": " journal hero ship tradebook nations items ",
+    "empty": "<journal.no_done>",
+    "entry": {
+     "goal": "",
+     "key": "q_first",
+     "last": null,
+     "story": [],
+     "title": "Первое плавание",
+     "track": null
+    },
     "headerSection": "journal",
+    "headerSections": " journal hero ship tradebook nations items ",
     "list": [
      {
       "cells": [
        {
+        "lines": 3,
+        "sub": "",
         "text": "Первое плавание"
        }
       ],
       "id": "q_first",
-      "selected": false
+      "selected": true
      },
      {
       "cells": [
        {
+        "lines": 3,
+        "sub": "",
         "text": "Драка в таверне"
        }
       ],
@@ -4666,39 +4990,42 @@
       "selected": false
      }
     ],
-    "section": "quests",
+    "section": "done",
     "sections": [
      {
+      "fresh": "1",
+      "icon": "quest",
       "id": "quests",
       "label": "<journal.quests>",
+      "selected": false
+     },
+     {
+      "fresh": "1",
+      "icon": "archive",
+      "id": "done",
+      "label": "<journal.done>",
       "selected": true
      },
      {
+      "fresh": "",
+      "icon": "scroll",
       "id": "docs",
       "label": "<journal.docs>",
       "selected": false
      },
      {
+      "fresh": "",
+      "icon": "chest",
       "id": "assets",
       "label": "<journal.assets>",
       "selected": false
      },
      {
+      "fresh": "",
+      "icon": "title",
       "id": "stats",
       "label": "<journal.stats>",
       "selected": false
-     }
-    ],
-    "subtabs": [
-     {
-      "id": "TABBTN_QUEST",
-      "label": "<journal.active>",
-      "selected": false
-     },
-     {
-      "id": "TABBTN_QUESTARJ",
-      "label": "<journal.completed>",
-      "selected": true
      }
     ],
     "title": "Судовой журнал"
@@ -5005,45 +5332,45 @@
    },
    "name": "questbook-empty",
    "props": {
-    "date": "14 сентября 1654",
     "empty": "<journal.no_quests>",
-    "entry": null,
-    "headerSections": " journal hero ship tradebook nations items ",
     "headerSection": "journal",
+    "headerSections": " journal hero ship tradebook nations items ",
     "list": [],
     "section": "quests",
     "sections": [
      {
-      "count": "0",
+      "fresh": "1",
+      "icon": "quest",
       "id": "quests",
       "label": "<journal.quests>",
       "selected": true
      },
      {
+      "fresh": "1",
+      "icon": "archive",
+      "id": "done",
+      "label": "<journal.done>",
+      "selected": false
+     },
+     {
+      "fresh": "",
+      "icon": "scroll",
       "id": "docs",
       "label": "<journal.docs>",
       "selected": false
      },
      {
+      "fresh": "",
+      "icon": "chest",
       "id": "assets",
       "label": "<journal.assets>",
       "selected": false
      },
      {
+      "fresh": "",
+      "icon": "title",
       "id": "stats",
       "label": "<journal.stats>",
-      "selected": false
-     }
-    ],
-    "subtabs": [
-     {
-      "id": "TABBTN_QUEST",
-      "label": "<journal.active>",
-      "selected": true
-     },
-     {
-      "id": "TABBTN_QUESTARJ",
-      "label": "<journal.completed>",
       "selected": false
      }
     ],
@@ -5391,25 +5718,25 @@
     ]
    },
    "name": "questbook (a quest record tapped)",
+   "notes": {
+    "journal": {
+     "character": -1,
+     "position": -1,
+     "quest": "Q_MAP",
+     "tab": ""
+    }
+   },
    "props": {
-    "date": "14 сентября 1654",
     "empty": "<journal.no_quests>",
-    "entry": null,
-    "headerSections": " journal hero ship tradebook nations items ",
     "headerSection": "journal",
+    "headerSections": " journal hero ship tradebook nations items ",
     "list": [
      {
       "cells": [
        {
-        "text": "Брат в беде"
-       }
-      ],
-      "id": "q_brother",
-      "selected": false
-     },
-     {
-      "cells": [
-       {
+        "lines": 3,
+        "sub": "12 target_month_8 1654",
+        "tag": "<journal.new>",
         "text": "Старый долг"
        }
       ],
@@ -5419,6 +5746,8 @@
      {
       "cells": [
        {
+        "lines": 3,
+        "sub": "3 target_month_6 1654",
         "text": "Доставка груза в Порт-Ройал"
        }
       ],
@@ -5428,6 +5757,19 @@
      {
       "cells": [
        {
+        "lines": 3,
+        "sub": "5 target_month_5 1654",
+        "text": "Брат в беде"
+       }
+      ],
+      "id": "q_brother",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "lines": 3,
+        "sub": "",
         "text": "Части карты сокровищ"
        }
       ],
@@ -5438,48 +5780,42 @@
     "section": "quests",
     "sections": [
      {
-      "count": "4",
+      "fresh": "1",
+      "icon": "quest",
       "id": "quests",
       "label": "<journal.quests>",
       "selected": true
      },
      {
+      "fresh": "1",
+      "icon": "archive",
+      "id": "done",
+      "label": "<journal.done>",
+      "selected": false
+     },
+     {
+      "fresh": "",
+      "icon": "scroll",
       "id": "docs",
       "label": "<journal.docs>",
       "selected": false
      },
      {
+      "fresh": "",
+      "icon": "chest",
       "id": "assets",
       "label": "<journal.assets>",
       "selected": false
      },
      {
+      "fresh": "",
+      "icon": "title",
       "id": "stats",
       "label": "<journal.stats>",
       "selected": false
      }
     ],
-    "subtabs": [
-     {
-      "id": "TABBTN_QUEST",
-      "label": "<journal.active>",
-      "selected": true
-     },
-     {
-      "id": "TABBTN_QUESTARJ",
-      "label": "<journal.completed>",
-      "selected": false
-     }
-    ],
     "title": "Судовой журнал"
-   },
-   "notes": {
-    "journal": {
-     "character": -1,
-     "position": -1,
-     "tab": "",
-     "quest": "Q_MAP"
-    }
    }
   }
  ]

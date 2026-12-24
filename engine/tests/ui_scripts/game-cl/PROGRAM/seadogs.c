@@ -33,9 +33,54 @@ void Main()
 	Interfaces[16].IniFile = "RESOURCE\INI\INTERFACES\items_exchange.ini";
 	Interfaces[17].IniFile = "RESOURCE\INI\INTERFACES\character_skins.ini";
 	Interfaces[18].IniFile = "RESOURCE\INI\INTERFACES\store.ini";
+	TestJournal(&Characters[1], "MonthGen_");
+	TestGoal.tracked = "q_cargo";
 	TestItems();
 	TestShip();
 	TestStoreWindow();
+}
+
+// What the journal's adapter calls of the game: a record of QuestInfo.<quest>.Text, "@<its quest>@<date>@<text id>", in
+// its parts.
+void GetDateAndText(string record, ref date, ref text, ref quest)
+{
+	int first = findSubStr(record, "@", 1);
+	int second = findSubStr(record, "@", first + 1);
+	quest = "";
+	date = "";
+	if (first > 1) quest = strcut(record, 1, first - 1);
+	if (second > first + 1) date = strcut(record, first + 1, second - 1);
+	text = strcut(record, second + 1, strlen(record) - 1);
+}
+
+// The entry the player follows (quests.c), and the message its interface reads a text of the quest files with: this
+// program has no interface, so an entry's goal comes back empty.
+#define MSG_INTERFACE_GET_QUEST_TEXT 60000
+object TestGoal;
+
+bool IsQuestTracked(string quest)
+{
+	if (!CheckAttribute(&TestGoal, "tracked")) return false;
+	return TestGoal.tracked == quest;
+}
+
+// The journal's entries of the recorded models, their records dated in the words XI_ConvertString gives here; the later
+// ones not yet read, one completed and one document of other pages.
+void TestJournal(ref hero, string word)
+{
+	hero.QuestInfo.q_brother.Complete = "0";
+	hero.QuestInfo.q_brother.Text.l1 = "@@2 " + word + "4 1654 09:10@1";
+	hero.QuestInfo.q_brother.Text.l2 = "@@5 " + word + "5 1654 10:02@2";
+	hero.QuestInfo.q_debt.Complete = "0";
+	hero.QuestInfo.q_debt.color = "1";
+	hero.QuestInfo.q_debt.Text.l1 = "@q_brother@12 " + word + "8 1654 23:41@1";
+	hero.QuestInfo.q_cargo.Complete = "0";
+	hero.QuestInfo.q_cargo.Text.l1 = "@@3 " + word + "6 1654 07:00@1";
+	hero.QuestInfo.q_old.Complete = "1";
+	hero.QuestInfo.q_old.color = "1";
+	hero.QuestInfo.q_letter.Complete = "0";
+	hero.QuestInfo.q_letter.InfoType = "1";
+	hero.QuestInfo.q_letter.Text.l1 = "@@  @1";
 }
 
 // The goods: the item trade weighs pieces as Items[] write them (no goods); the ship's supplies are five goods.

@@ -110,7 +110,7 @@ not send are string keys (`UiText`) of `../../../design/strings/<lang>.json`, ev
 
 Each capability has its object `ui` = `UiScreens.<capability>`: `capability`, `screen` (the screen file's stem), `look`,
 `data`, `model` (the admitted widgets of its last build: `<NODE>.{node (the name as the game writes it), type, label,
-value, min, max, step, reason, offers.<verb>, context, headers, images (a node without rows), rows.r<index>.{index, id,
+value, min, max, step, reason, offers.<verb>, context, headers, headerImages (heads that are pictures), images (a node without rows), rows.r<index>.{index, id,
 label, value, enabled, reason, offers, listed (the engine lists the row's verbs: they act on its id), exclusive (an
 option of a radio group), images, cells.c<n>.{text, color, images}}}`; an image is `i<n>.{kind, group, image, uv}`, copied whole into a view's
 `picture` or `texture`). The

@@ -464,8 +464,41 @@ int GetBortCannonsQtyMax(ref chr, string side)
 	return sti(chr.TestPorts.(side));
 }
 
+// What the journal's adapter calls of the game: a record of QuestInfo.<quest>.Text, "@<its quest>@<date>@<text id>", in
+// its parts.
+void GetDateAndText(string record, ref date, ref text, ref quest)
+{
+	int first = findSubStr(record, "@", 1);
+	int second = findSubStr(record, "@", first + 1);
+	quest = "";
+	date = "";
+	if (first > 1) quest = strcut(record, 1, first - 1);
+	if (second > first + 1) date = strcut(record, first + 1, second - 1);
+	text = strcut(record, second + 1, strlen(record) - 1);
+}
+
+// The journal's entries of the recorded models, their records dated in the words XI_ConvertString gives here; the later
+// ones not yet read, one completed and one document of other pages.
+void TestJournal(ref hero, string word)
+{
+	hero.QuestInfo.q_brother.Complete = "0";
+	hero.QuestInfo.q_brother.Text.l1 = "@@2 " + word + "4 1654 09:10@1";
+	hero.QuestInfo.q_brother.Text.l2 = "@@5 " + word + "5 1654 10:02@2";
+	hero.QuestInfo.q_debt.Complete = "0";
+	hero.QuestInfo.q_debt.color = "1";
+	hero.QuestInfo.q_debt.Text.l1 = "@q_brother@12 " + word + "8 1654 23:41@1";
+	hero.QuestInfo.q_cargo.Complete = "0";
+	hero.QuestInfo.q_cargo.Text.l1 = "@@3 " + word + "6 1654 07:00@1";
+	hero.QuestInfo.q_old.Complete = "1";
+	hero.QuestInfo.q_old.color = "1";
+	hero.QuestInfo.q_letter.Complete = "0";
+	hero.QuestInfo.q_letter.InfoType = "1";
+	hero.QuestInfo.q_letter.Text.l1 = "@@  @1";
+}
+
 void Main()
 {
+	TestJournal(&TestHero, "target_month_");
 	PlayerProfile.name = "Player";
 	Interfaces[0].IniFile = "RESOURCE\INI\INTERFACES\TavernWait.ini";
 	Interfaces[1].IniFile = "RESOURCE\INI\INTERFACES\store.ini";

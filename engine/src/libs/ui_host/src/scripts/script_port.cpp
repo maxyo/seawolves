@@ -703,7 +703,7 @@ void FillRow(ATTRIBUTES &rows, const storm::ui::Widget &widget)
 }
 
 // A node's widgets as <model>.<node>.{node (its name as the game writes it), type, label, value, min, max, step,
-// reason, offers.<verb>, context.<key>, headers.c<column>, images (a node's own), rows}: its first widget stands for
+// reason, offers.<verb>, context.<key>, headers.c<column>, headerImages.c<column> (a head that is a picture), images (a node's own), rows}: its first widget stands for
 // it, its widgets with an index are its rows (FillRow).
 void FillNode(ATTRIBUTES &node, const std::vector<const storm::ui::Widget *> &widgets)
 {
@@ -724,6 +724,10 @@ void FillNode(ATTRIBUTES &node, const std::vector<const storm::ui::Widget *> &wi
         Child(node, "context").SetAttribute(key, value);
     for (size_t column = 0; column < widget.column_headers.size(); column++)
         Child(node, "headers").SetAttribute("c" + std::to_string(column), widget.column_headers[column]);
+    if (widget.header_cells)
+        for (const storm::ui::Cell &cell : *widget.header_cells)
+            if (!cell.images.empty())
+                FillImage(Child(node, "headerImages").CreateAttribute("c" + std::to_string(cell.column)), cell.images[0]);
     if (widget.index < 0)
         for (size_t i = 0; i < widget.images.size(); i++)
             FillImage(Child(node, "images").CreateAttribute("i" + std::to_string(i)), widget.images[i]);

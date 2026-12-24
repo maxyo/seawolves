@@ -57,6 +57,7 @@
     {"file": "interface/touch/contracts/tradebook.c"},
     {"file": "interface/touch/contracts/colonies.c"},
     {"file": "interface/touch/contracts/journal.c"},
+    {"file": "interface/touch/contracts/journal_facts.c"},
     {"file": "interface/touch/contracts/items.c"},
     {"file": "interface/touch/contracts/ship_figures.c"},
     {"file": "interface/touch/contracts/shipyard.c"},
@@ -440,38 +441,83 @@
       ]
     },
     {
+      "file": "interface/touch/lineages/legacy/journal_facts.c", "provides": ["adapter:journal_facts"],
+      "requires": ["fn:XI_ConvertString/1"]
+    },
+    {
       "file": "interface/touch/lineages/legacy/journal.c",
       "provides": ["adapter:journal"],
+      "requires": ["fn:GetMainCharacter/0", "fn:GetDateAndText/4"],
       "binds": [
         {
           "capability": "journal", "interface": "questbook",
           "nodes": [
             ["TABBTN_QUEST", "image", true], ["TABBTN_*", "image"], ["TABSTR_*", "text"], ["TITLE", "heading"], ["STR_TITLE", "text"],
-            ["QUEST_TITLE", "choice|text"], ["QUEST_TEXT", "text"], ["CURRENT_DATE_CAPTION", "text"],
-            ["TABLE_*", "choice|table"], ["MAIN_BACK", "image"], ["EXIT_BTN", "button"], "@hero-sections",
+            ["QUEST_TITLE", "choice|text"], ["QUEST_TEXT", "text"], ["QUEST_TRACK", "text"], ["CURRENT_DATE_CAPTION", "text"],
+            ["TABLE_*", "choice|table"], ["TRADEBOOK_TABLE_CITY", "choice|table"], ["TRADEBOOK_TABLE_GOODS", "choice|table"],
+            ["DIFFICULTY", "text"], ["HEROTYPE", "text"], ["MAIN_BACK", "image"], ["EXIT_BTN", "button"], "@hero-sections",
             ["I_*", "button"]
           ],
           "data": {
             "pages": {
-              "p0": {"node": "TABBTN_QUEST", "part": "quests", "label": "journal.active", "entries": true},
-              "p1": {"node": "TABBTN_QUESTARJ", "part": "quests", "label": "journal.completed", "entries": true},
-              "p2": {"node": "TABBTN_INFO", "part": "docs", "label": "", "entries": true},
-              "p3": {"node": "TABBTN_CASHBOOK", "part": "assets", "label": "", "entries": false},
-              "p4": {"node": "TABBTN_SHIP_PLACE", "part": "assets", "label": "", "entries": false},
-              "p5": {"node": "TABBTN_STOREBOOK", "part": "assets", "label": "", "entries": false},
-              "p6": {"node": "TABBTN_STATISTIC", "part": "stats", "label": "", "entries": false}
+              "p0": {"node": "TABBTN_QUEST", "part": "quests", "entries": true},
+              "p1": {"node": "TABBTN_QUESTARJ", "part": "done", "entries": true},
+              "p2": {"node": "TABBTN_INFO", "part": "docs", "entries": true},
+              "p3": {"node": "TABBTN_STOREBOOK", "part": "assets", "entries": false},
+              "p4": {"node": "TABBTN_SHIP_PLACE", "part": "assets", "entries": false},
+              "p5": {"node": "TABBTN_CASHBOOK", "part": "assets", "entries": false},
+              "p6": {"node": "TABBTN_TRADEBOOK", "part": "assets", "entries": false},
+              "p7": {"node": "TABBTN_STATISTIC", "part": "stats", "entries": false}
+            },
+            "books": {
+              "b0": {"places": "TABLE_CITY", "goods": "TABLE_GOODS", "load": 3, "facts": {"f0": 4}},
+              "b1": {"places": "TRADEBOOK_TABLE_CITY", "goods": "TRADEBOOK_TABLE_GOODS", "facts": {"f0": 3}}
             },
             "tables": {
-              "t0": {"node": "TABLE_CREDIT", "group": "", "choose": false},
-              "t1": {"node": "TABLE_DEBIT", "group": "", "choose": false},
-              "t2": {"node": "TABLE_SHIP_PLACE", "group": "", "choose": false},
-              "t3": {"node": "TABLE_CITY", "group": "", "choose": true},
-              "t4": {"node": "TABLE_GOODS", "group": "", "choose": false},
-              "t5": {"node": "TABLE_SHIPCLASS", "group": "battles", "choose": false},
-              "t6": {"node": "TABLE_HUMAN", "group": "battles", "choose": false},
-              "t7": {"node": "TABLE_NATION", "group": "by_nation", "choose": false},
-              "t8": {"node": "TABLE_OTHER", "group": "other", "choose": false},
-              "t9": {"node": "TABLE_MONEY", "group": "other", "choose": false}
+              "t0": {"node": "TABLE_CREDIT", "join": ""},
+              "t1": {"node": "TABLE_DEBIT", "join": ""},
+              "t2": {"node": "TABLE_SHIP_PLACE", "join": ""},
+              "t3": {"node": "TABLE_SHIPCLASS", "join": ""},
+              "t4": {"node": "TABLE_HUMAN", "join": ""},
+              "t5": {"node": "TABLE_NATION", "join": ""},
+              "t6": {"node": "TABLE_OTHER", "join": ""},
+              "t7": {"node": "TABLE_MONEY", "join": "TABLE_OTHER"}
+            },
+            "facts": {"f0": "DIFFICULTY", "f1": "HEROTYPE"},
+            "signs": {"ico_3": "export", "ico_4": "import", "ico_7": "contraband_goods", "ico_8": "demand"},
+            "shapes": {
+              "TABLE_SHIP_PLACE": {
+                "c0": {"text": 1, "sub": 2, "share": 30}, "c1": {"text": 3, "sub": 4, "share": 29},
+                "c2": {"text": 5, "share": 19}, "c3": {"text": 6, "share": 14}
+              },
+              "TABLE_GOODS": {
+                "c0": {"text": 0, "share": 40}, "c1": {"text": 1, "share": 20}, "c2": {"text": 2, "share": 18},
+                "c3": {"text": 3, "share": 17}
+              },
+              "TRADEBOOK_TABLE_GOODS": {
+                "c0": {"text": 0, "sign": 1, "share": 40}, "c1": {"text": 2, "share": 20}, "c2": {"text": 3, "share": 20},
+                "c3": {"text": 5, "share": 20}
+              },
+              "TABLE_CREDIT": {
+                "c0": {"text": 0, "share": 28}, "c1": {"text": 1, "share": 18}, "c2": {"text": 2, "share": 18},
+                "c3": {"text": 3, "share": 16}, "c4": {"text": 4, "share": 14}
+              },
+              "TABLE_DEBIT": {
+                "c0": {"text": 0, "share": 28}, "c1": {"text": 1, "share": 18}, "c2": {"text": 2, "share": 18},
+                "c3": {"text": 4, "share": 16}, "c4": {"text": 3, "share": 14}
+              },
+              "TABLE_SHIPCLASS": {
+                "c0": {"text": 0, "share": 13}, "c1": {"text": 1, "share": 17}, "c2": {"text": 2, "share": 17},
+                "c3": {"text": 3, "share": 17}
+              },
+              "TABLE_HUMAN": {
+                "c0": {"text": 0, "share": 17}, "c1": {"text": 1, "share": 16}, "c2": {"text": 2, "share": 16}
+              },
+              "TABLE_NATION": {
+                "c0": {"text": 0, "share": 30}, "c1": {"text": 1, "share": 9}, "c2": {"text": 2, "share": 9},
+                "c3": {"text": 3, "share": 9}, "c4": {"text": 4, "share": 9}, "c5": {"text": 5, "share": 9},
+                "c6": {"text": 6, "share": 11}
+              }
             }
           }
         }
@@ -835,6 +881,13 @@
       "file": "interface/touch/lineages/cl/screens.c", "set": "caribbean_legend",
       "replaces": "interface/touch/lineages/legacy/screens.c", "provides": ["adapter:screens"],
       "requires": ["fn:LaunchInventory/0", "fn:LaunchShipState/0", "fn:LaunchQuestBook/0"]
+    },
+    {
+      "file": "interface/touch/lineages/cl/journal_facts.c", "set": "caribbean_legend",
+      "replaces": "interface/touch/lineages/legacy/journal_facts.c", "provides": ["adapter:journal_facts"],
+      "requires": [
+        "fn:XI_ConvertString/1", "fn:GetMainCharacter/0", "fn:IsQuestTracked/1", "var:GameInterface"
+      ]
     },
     {
       "file": "interface/touch/lineages/cl/nations_standing.c", "set": "caribbean_legend",

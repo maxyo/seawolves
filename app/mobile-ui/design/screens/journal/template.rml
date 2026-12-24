@@ -1,21 +1,32 @@
 <c-screen id="header" key="header" title="{{title}}" sections="{{headerSection}}" offered="{{headerSections}}" actions="{{ json(extras.actions) }}">
 <div class="jo-cols">
-<c-panel class="jo-rail" pad="0" gap="0"><t-for each="sections" as="s"><c-list-row id="section-{{s.id}}" title="{{s.label}}" value="{{opt(s.count)}}" selected="{{ s.selected ? 1 : 0 }}" dense="1"/></t-for></c-panel>
-<t-if test="section == 'quests' || section == 'docs'">
-<c-panel class="jo-list" pad="0" gap="0">
+<c-panel class="jo-rail" pad="0" gap="0"><t-for each="sections" as="s"><c-list-row id="section-{{s.id}}" class="jo-part" layout="tile" icon="{{s.icon}}" title="{{s.label}}" selected="{{ s.selected ? 1 : 0 }}"><t-if test="s.fresh"><div class="jo-fresh">{{s.fresh}}</div></t-if></c-list-row></t-for></c-panel>
+<t-if test="in(section, 'quests', 'done', 'docs')">
+<t-if test="len(list) == 0"><c-panel class="jo-none" tone="inset" pad="0"><c-empty icon="{{ section == 'docs' ? 'scroll' : 'journal' }}" text="{{empty}}"/></c-panel><t-else/>
+<c-panel class="jo-list" tone="inset" pad="0" gap="0"><c-table id="entries" columns='[{"label": "", "w": "1fr", "align": "left"}]' rows="{{ json(list) }}" row-height="56"/></c-panel>
+<c-panel class="jo-entry" tone="parchment" pad="0"><t-if test="entry"><t-for each="[entry]" as="e" key="e.key"><div class="jo-page">
+<div class="jo-title">{{e.title}}</div>
+<t-if test="e.goal || e.track"><div class="jo-goal{{ e.goal ? ' said' : '' }}"><t-if test="e.goal"><div class="jo-goal-line"><c-icon icon="compass" size="24" tone="wax"/><div class="jo-goal-text">{{e.goal}}</div></div></t-if><t-if test="e.track"><c-button id="journal-track" size="sm" variant="secondary" surface="parchment" icon="{{ e.track.on ? 'check' : 'eye' }}" label="{{e.track.label}}"/></t-if></div></t-if>
+<t-if test="e.last"><t-if test="e.last.date"><div class="jo-date">{{e.last.date}}</div></t-if><div class="jo-text">{{e.last.text}}</div></t-if>
+<t-if test="len(e.story) > 0"><div class="jo-story"><c-label text="{{ tr('journal.story') }}" surface="parchment"/></div><t-for each="e.story" as="r"><t-if test="r.date"><div class="jo-date">{{r.date}}</div></t-if><div class="jo-text">{{r.text}}</div></t-for></t-if>
+</div></t-for></t-if></c-panel></t-if>
+<t-else/><div class="jo-side">
 <t-if test="len(subtabs) > 1"><div class="jo-tabs"><c-tabs id="journal-tabs" look="segment" stretch="1" items="{{ json(subtabs) }}"/></div></t-if>
-<div class="jo-table"><c-table id="entries" columns='[{"label": "", "w": "1fr"}]' rows="{{ json(list) }}" row-height="52" empty="{{empty}}" empty-icon="journal"/></div>
-</c-panel>
-<c-panel class="jo-entry" tone="parchment" gap="8"><t-if test="entry">
-<div class="jo-entry-title">{{entry.title}}</div>
-<div class="jo-scroll"><t-for each="entry.entries" as="e"><div class="jo-item"><t-if test="e.date"><div class="jo-date">{{e.date}}</div></t-if><div class="jo-text">{{e.text}}</div></div></t-for></div>
-<t-else/><t-if test="date"><div class="jo-dateline">{{date}}</div></t-if><t-if test="len(list) > 0"><div class="jo-empty"><c-icon icon="journal" size="36" tone="ink"/><div>{{ tr('journal.pick') }}</div></div></t-if></t-if></c-panel>
-<t-else/>
-<c-panel class="jo-sheet" tone="parchment" gap="8">
-<t-if test="len(subtabs) > 1"><c-tabs id="journal-tabs" look="bar" surface="parchment" items="{{ json(subtabs) }}"/></t-if>
-<div class="jo-tables"><t-if test="len(tables) == 0"><div class="jo-none">{{noTables}}</div></t-if><t-for each="tables" as="t"><div class="jo-tbl"><c-table id="{{t.id}}" head="1" interactive="{{ opt(t.interactive) == false ? 0 : 1 }}" columns="{{ json(t.columns) }}" rows="{{ json(t.rows) }}" surface="parchment" fade="0" style="width: 100%; height: {{t.height}}dp;"/></div></t-for></div>
-</c-panel>
-</t-if>
+<t-if test="places ? !has(places, 'shown') : len(tables) == 0"><c-panel class="jo-none" tone="inset" pad="0"><c-empty icon="chest" text="{{empty}}"/></c-panel><t-else/>
+<t-if test="places"><div class="jo-book">
+<t-if test="len(places.rows) > 0"><c-panel class="jo-places" tone="inset" pad="0" gap="0"><c-table id="places" columns='[{"label": "", "w": "1fr", "align": "left"}]' rows="{{ json(places.rows) }}" row-height="52"/></c-panel></t-if>
+<c-panel class="jo-place" tone="parchment" gap="6">
+<div class="jo-place-head"><div class="jo-place-names"><ui-clamp class="jo-title" lines="1" min-size="@{type.min}" text="{{places.shown.label}}"/><t-if test="places.shown.sub"><div class="jo-date">{{places.shown.sub}}</div></t-if></div>
+<t-if test="opt(places.shown.load)"><div class="jo-fact load"><div class="jo-fact-v">{{places.shown.load.text}}</div><c-bar value="{{places.shown.load.percent}}" kind="brass" surface="parchment"/><div class="jo-fact-k">{{places.shown.load.label}}</div></div></t-if>
+<t-for each="places.shown.facts" as="f"><t-if test="f.value"><div class="jo-fact"><div class="jo-fact-v">{{f.value}}</div><div class="jo-fact-k">{{f.label}}</div></div></t-if></t-for></div>
+<t-for each="tables" as="t" key="places.key"><c-table class="jo-goods" head="1" interactive="0" surface="parchment" fade="0" zero-dash="0" columns="{{ json(t.columns) }}" rows="{{ json(t.rows) }}"/></t-for>
+<t-if test="len(tables) == 0"><c-empty icon="chest" text="{{ tr('journal.bare') }}" surface="parchment"/></t-if>
+</c-panel></div>
+<t-else/><c-panel class="jo-sheet" tone="parchment" pad="0"><t-for each="[section + (len(tables) ? tables[0].id : '')]" as="page" key="page"><div class="jo-page">
+<t-if test="len(facts) > 0"><div class="jo-lines"><t-for each="facts" as="f"><div class="jo-line">{{f.text}}</div></t-for></div></t-if>
+<div class="jo-tables"><t-for each="tables" as="t"><div class="jo-tbl{{ t.pictures ? ' pictures' : '' }}" style="{{ t.narrow ? 'flex: ' + t.count + ' 1 ' + t.count * spec.column + 'dp;' : '' }}"><c-table head="{{ t.head ? 1 : 0 }}" interactive="0" surface="parchment" fade="0" columns="{{ json(t.columns) }}" rows="{{ json(t.rows) }}"/></div></t-for></div>
+</div></t-for></c-panel></t-if></t-if>
+</div></t-if>
 </div>
 <t-if test="extras.note"><s-note id="extras-note" text="{{extras.note}}"/></t-if>
 <s-extras id="extras" extras="{{ json(extras) }}"/>

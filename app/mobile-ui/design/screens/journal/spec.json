@@ -1,62 +1,25 @@
 {
   "tag": "s-journal",
-  "doc": "Hero section «Судовой журнал» (interface questbook), filled by the script interface/touch/screens/hero/journal.c through the shapes of its json props: sections rail, entries with the open text on parchment, the game's tables.",
+  "doc": "Hero section «Судовой журнал» (interface questbook), filled by the script interface/touch/screens/hero/journal.c through the shapes of its json props: the rail of its parts, the entries with the open one on parchment (`entry`: what is next, the newest record, the story from its start), the places with what lies in the one chosen (`places`, its goods the one table), the sheet of the game's tables.",
   "props": {
-    "title": {
-      "type": "text",
-      "default": ""
-    },
+    "title": {"type": "text", "default": ""},
     "headerSections": {"type": "text", "default": ""},
-    "headerSection": {
-      "type": "text",
-      "default": ""
-    },
-    "date": {
-      "type": "text",
-      "default": ""
-    },
-    "section": {
-      "type": "text",
-      "default": "quests"
-    },
-    "sections": {
-      "type": "json",
-      "default": [],
-      "shape": [
-        {
-          "id": "text",
-          "label": "text",
-          "selected": "bool",
-          "count": "text"
-        }
-      ]
-    },
+    "headerSection": {"type": "text", "default": ""},
+    "section": {"type": "text", "default": "quests"},
+    "sections": {"type": "json", "default": [], "shape": [{"id": "text", "icon": "text", "label": "text", "selected": "bool", "fresh": "text"}]},
     "subtabs": {"type": "json", "default": [], "shape": {"$of": "c-tabs.items"}},
     "list": {"type": "json", "default": [], "shape": {"$of": "c-table.rows"}},
-    "empty": {
-      "type": "text",
-      "default": ""
-    },
-    "entry": {
-      "type": "json",
-      "default": null,
-      "shape": {
-        "$null": {
-          "title": "text",
-          "entries": [
-            {
-              "date": "text",
-              "text": "text"
-            }
-          ]
-        }
-      }
-    },
-    "tables": {"type": "json", "default": [], "shape": [{"id": "text", "interactive": "bool", "height": "int", "columns": {"$of": "c-table.columns"}, "rows": {"$of": "c-table.rows"}}]},
-    "noTables": {
-      "type": "text",
-      "default": ""
-    },
+    "empty": {"type": "text", "default": ""},
+    "entry": {"type": "json", "default": null, "shape": {"$null": {"key": "text", "title": "text", "goal": "text", "track": {"$null": {"on": "bool", "label": "text"}}, "last": {"$null": {"date": "text", "text": "text"}}, "story": [{"date": "text", "text": "text"}]}}},
+    "places": {"type": "json", "default": null, "shape": {"$null": {"key": "text", "rows": {"$of": "c-table.rows"}, "shown": {"label": "text", "sub": "text", "load": {"$null": {"label": "text", "text": "text", "percent": "int"}}, "facts": [{"label": "text", "value": "text"}]}}}},
+    "facts": {"type": "json", "default": [], "shape": [{"text": "text"}]},
+    "tables": {"type": "json", "default": [], "shape": [{"id": "text", "head": "bool", "pictures": "bool", "narrow": "bool", "count": "int", "columns": {"$of": "c-table.columns"}, "rows": {"$of": "c-table.rows"}}]},
     "extras": {"type": "json", "default": {}, "shape": {"$of": "s-extras.extras"}}
+  },
+  "constants": {
+    "narrowBelow": 720,
+    "short": 290,
+    "tall": 520,
+    "column": 76
   }
 }

@@ -1,21 +1,42 @@
 {
  "$comment": "The journal of a game whose page tabs are pictures (the page shown drawn with its selected picture) captioned by a second caption node, and whose section buttons are a shared part's (fixture game-cl; model recorded on its window, every text a placeholder).",
- "fixture": "game-cl",
  "cases": [
   {
-   "name": "the completed quests' page shown by its picture, the pages captioned by their second captions; another page, the documents and a section asked of the window",
+   "calls": [
+    "send TABBTN_QUEST press ",
+    "hold",
+    "send TABBTN_INFO press ",
+    "hold",
+    "send I_SHIP_2 press ",
+    "hold"
+   ],
    "capability": "journal",
+   "events": [
+    [
+     "section-quests",
+     "click",
+     ""
+    ],
+    [
+     "section-docs",
+     "click",
+     ""
+    ],
+    [
+     "header",
+     "section",
+     "ship"
+    ]
+   ],
+   "modals": [],
    "model": {
-    "schemaVersion": 2,
     "language": "russian",
     "revision": 1,
-    "screenRevision": 6,
+    "schemaVersion": 2,
     "screen": "questbook",
+    "screenRevision": 6,
     "widgets": [
      {
-      "node": "16x9_BACKGROUND",
-      "type": "image",
-      "index": -1,
       "enabled": false,
       "images": [
        {
@@ -32,12 +53,12 @@
          ]
         }
        }
-      ]
+      ],
+      "index": -1,
+      "node": "16x9_BACKGROUND",
+      "type": "image"
      },
      {
-      "node": "MAIN_BACK",
-      "type": "image",
-      "index": -1,
       "enabled": false,
       "images": [
        {
@@ -54,18 +75,18 @@
          ]
         }
        }
-      ]
-     },
-     {
-      "node": "I_SHIP_2",
-      "type": "button",
-      "label": "xxxxxxx",
-      "index": -1
-     },
-     {
-      "node": "TAB_GLOW",
-      "type": "image",
+      ],
       "index": -1,
+      "node": "MAIN_BACK",
+      "type": "image"
+     },
+     {
+      "index": -1,
+      "label": "xxxxxxx",
+      "node": "I_SHIP_2",
+      "type": "button"
+     },
+     {
       "enabled": false,
       "images": [
        {
@@ -77,24 +98,24 @@
          "kind": "atlas"
         }
        }
-      ]
-     },
-     {
-      "node": "I_QUESTBOOK_2",
-      "type": "button",
-      "label": "xxxxxx",
-      "index": -1
-     },
-     {
-      "node": "I_NATIONS_2",
-      "type": "button",
-      "label": "xxxxx",
-      "index": -1
-     },
-     {
-      "node": "A_QUESTBOOK",
-      "type": "image",
+      ],
       "index": -1,
+      "node": "TAB_GLOW",
+      "type": "image"
+     },
+     {
+      "index": -1,
+      "label": "xxxxxx",
+      "node": "I_QUESTBOOK_2",
+      "type": "button"
+     },
+     {
+      "index": -1,
+      "label": "xxxxx",
+      "node": "I_NATIONS_2",
+      "type": "button"
+     },
+     {
       "enabled": false,
       "images": [
        {
@@ -106,22 +127,22 @@
          "kind": "atlas"
         }
        }
-      ]
+      ],
+      "index": -1,
+      "node": "A_QUESTBOOK",
+      "type": "image"
      },
      {
-      "node": "MONEY",
-      "type": "text",
-      "label": "200  000 xxxx",
-      "value": "1",
-      "index": 0,
       "actions": [
        "press"
-      ]
+      ],
+      "index": 0,
+      "label": "200  000 xxxx",
+      "node": "MONEY",
+      "type": "text",
+      "value": "1"
      },
      {
-      "node": "SEASON_ICON_BG",
-      "type": "image",
-      "index": -1,
       "enabled": false,
       "images": [
        {
@@ -133,12 +154,12 @@
          "kind": "atlas"
         }
        }
-      ]
+      ],
+      "index": -1,
+      "node": "SEASON_ICON_BG",
+      "type": "image"
      },
      {
-      "node": "SEASON_ICON",
-      "type": "image",
-      "index": -1,
       "enabled": false,
       "images": [
        {
@@ -150,65 +171,65 @@
          "kind": "atlas"
         }
        }
-      ]
+      ],
+      "index": -1,
+      "node": "SEASON_ICON",
+      "type": "image"
      },
      {
-      "node": "STR_BUTTONS",
-      "type": "text",
-      "label": "xxxxxxxxxx",
-      "index": 0
-     },
-     {
-      "node": "STR_BUTTONS",
-      "type": "text",
-      "label": "xxxxxxx",
-      "index": 1
-     },
-     {
-      "node": "STR_TITLE",
-      "type": "text",
-      "label": "xxxxxx",
-      "index": 0
-     },
-     {
-      "node": "STR_BUTTONS",
-      "type": "text",
-      "label": "xxxxxxx",
-      "index": 2
-     },
-     {
-      "node": "STR_BUTTONS",
-      "type": "text",
-      "label": "xxxxxx",
-      "index": 3
-     },
-     {
-      "node": "STR_BUTTONS",
-      "type": "text",
-      "label": "xxxxx",
-      "index": 4
-     },
-     {
-      "node": "CURRENT_DATE_CAPTION",
-      "type": "text",
-      "label": "23 xxxxxxxx 1654 12:00",
-      "value": "1",
       "index": 0,
+      "label": "xxxxxxxxxx",
+      "node": "STR_BUTTONS",
+      "type": "text"
+     },
+     {
+      "index": 1,
+      "label": "xxxxxxx",
+      "node": "STR_BUTTONS",
+      "type": "text"
+     },
+     {
+      "index": 0,
+      "label": "xxxxxx",
+      "node": "STR_TITLE",
+      "type": "text"
+     },
+     {
+      "index": 2,
+      "label": "xxxxxxx",
+      "node": "STR_BUTTONS",
+      "type": "text"
+     },
+     {
+      "index": 3,
+      "label": "xxxxxx",
+      "node": "STR_BUTTONS",
+      "type": "text"
+     },
+     {
+      "index": 4,
+      "label": "xxxxx",
+      "node": "STR_BUTTONS",
+      "type": "text"
+     },
+     {
       "actions": [
        "press"
-      ]
+      ],
+      "index": 0,
+      "label": "23 xxxxxxxx 1654 12:00",
+      "node": "CURRENT_DATE_CAPTION",
+      "type": "text",
+      "value": "1"
      },
      {
+      "index": 0,
+      "label": "0 xxxxxxxx",
       "node": "Dublon",
       "type": "text",
-      "label": "0 xxxxxxxx",
-      "value": "1",
-      "index": 0
+      "value": "1"
      },
      {
-      "node": "TAB_MARK",
-      "type": "image",
-      "index": -1,
       "enabled": false,
       "images": [
        {
@@ -220,12 +241,12 @@
          "kind": "atlas"
         }
        }
-      ]
+      ],
+      "index": -1,
+      "node": "TAB_MARK",
+      "type": "image"
      },
      {
-      "node": "TOP_LINE",
-      "type": "image",
-      "index": -1,
       "enabled": false,
       "images": [
        {
@@ -237,12 +258,12 @@
          "kind": "atlas"
         }
        }
-      ]
+      ],
+      "index": -1,
+      "node": "TOP_LINE",
+      "type": "image"
      },
      {
-      "node": "A_QUEST",
-      "type": "image",
-      "index": -1,
       "enabled": false,
       "images": [
        {
@@ -254,12 +275,12 @@
          "kind": "atlas"
         }
        }
-      ]
+      ],
+      "index": -1,
+      "node": "A_QUEST",
+      "type": "image"
      },
      {
-      "node": "QUESTBOOK",
-      "type": "image",
-      "index": -1,
       "enabled": false,
       "images": [
        {
@@ -271,12 +292,12 @@
          "kind": "atlas"
         }
        }
-      ]
+      ],
+      "index": -1,
+      "node": "QUESTBOOK",
+      "type": "image"
      },
      {
-      "node": "BOOKMARK",
-      "type": "image",
-      "index": -1,
       "enabled": false,
       "images": [
        {
@@ -288,12 +309,31 @@
          "kind": "atlas"
         }
        }
-      ]
+      ],
+      "index": -1,
+      "node": "BOOKMARK",
+      "type": "image"
      },
      {
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 67,
+        "imageRevision": 67,
+        "source": {
+         "group": "QUESTBOOK",
+         "image": "TabDeSelected",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
       "node": "TABBTN_STATISTIC",
-      "type": "image",
-      "index": -1,
+      "type": "image"
+     },
+     {
       "actions": [
        "press"
       ],
@@ -307,31 +347,12 @@
          "kind": "atlas"
         }
        }
-      ]
-     },
-     {
+      ],
+      "index": -1,
       "node": "TABBTN_QUEST",
-      "type": "image",
-      "index": -1,
-      "actions": [
-       "press"
-      ],
-      "images": [
-       {
-        "handle": 67,
-        "imageRevision": 67,
-        "source": {
-         "group": "QUESTBOOK",
-         "image": "TabDeSelected",
-         "kind": "atlas"
-        }
-       }
-      ]
+      "type": "image"
      },
      {
-      "node": "TABBTN_QUESTARJ",
-      "type": "image",
-      "index": -1,
       "actions": [
        "press"
       ],
@@ -345,12 +366,31 @@
          "kind": "atlas"
         }
        }
-      ]
+      ],
+      "index": -1,
+      "node": "TABBTN_QUESTARJ",
+      "type": "image"
      },
      {
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 67,
+        "imageRevision": 67,
+        "source": {
+         "group": "QUESTBOOK",
+         "image": "TabDeSelected",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
       "node": "TABBTN_INFO",
-      "type": "image",
-      "index": -1,
+      "type": "image"
+     },
+     {
       "actions": [
        "press"
       ],
@@ -364,12 +404,12 @@
          "kind": "atlas"
         }
        }
-      ]
-     },
-     {
+      ],
+      "index": -1,
       "node": "TABBTN_CASHBOOK",
-      "type": "image",
-      "index": -1,
+      "type": "image"
+     },
+     {
       "actions": [
        "press"
       ],
@@ -383,12 +423,12 @@
          "kind": "atlas"
         }
        }
-      ]
-     },
-     {
+      ],
+      "index": -1,
       "node": "TABBTN_SHIP_PLACE",
-      "type": "image",
-      "index": -1,
+      "type": "image"
+     },
+     {
       "actions": [
        "press"
       ],
@@ -402,12 +442,12 @@
          "kind": "atlas"
         }
        }
-      ]
-     },
-     {
+      ],
+      "index": -1,
       "node": "TABBTN_STOREBOOK",
-      "type": "image",
-      "index": -1,
+      "type": "image"
+     },
+     {
       "actions": [
        "press"
       ],
@@ -421,87 +461,68 @@
          "kind": "atlas"
         }
        }
-      ]
-     },
-     {
+      ],
+      "index": -1,
       "node": "TABBTN_TRADEBOOK",
-      "type": "image",
-      "index": -1,
-      "actions": [
-       "press"
-      ],
-      "images": [
-       {
-        "handle": 67,
-        "imageRevision": 67,
-        "source": {
-         "group": "QUESTBOOK",
-         "image": "TabDeSelected",
-         "kind": "atlas"
-        }
-       }
-      ]
+      "type": "image"
      },
      {
+      "index": 0,
+      "label": "xxxxxxx",
       "node": "TABSTR_QUESTN",
       "type": "text",
-      "label": "xxxxxxx",
-      "value": "1",
-      "index": 0
+      "value": "1"
      },
      {
+      "index": 0,
+      "label": "xxxxx",
       "node": "TABSTR_QUESTARJN",
       "type": "text",
-      "label": "xxxxx",
-      "value": "1",
-      "index": 0
+      "value": "1"
      },
      {
+      "index": 0,
+      "label": "xxxxxxxxx",
       "node": "TABSTR_INFON",
       "type": "text",
-      "label": "xxxxxxxxx",
-      "value": "1",
-      "index": 0
+      "value": "1"
      },
      {
+      "index": 0,
+      "label": "xxxxxxxx xxxxx",
       "node": "TABSTR_CASHBOOKN",
       "type": "text",
-      "label": "xxxxxxxx xxxxx",
-      "value": "1",
-      "index": 0
+      "value": "1"
      },
      {
+      "index": 0,
+      "label": "xxxxxxx x xx",
       "node": "TABSTR_SHIP_PLACEN",
       "type": "text",
-      "label": "xxxxxxx x xx",
-      "value": "1",
-      "index": 0
+      "value": "1"
      },
      {
+      "index": 0,
+      "label": "xxxxx",
       "node": "TABSTR_STOREBOOKN",
       "type": "text",
-      "label": "xxxxx",
-      "value": "1",
-      "index": 0
+      "value": "1"
      },
      {
+      "index": 0,
+      "label": "xxxxxxxx",
       "node": "TABSTR_TRADEBOOKN",
       "type": "text",
-      "label": "xxxxxxxx",
-      "value": "1",
-      "index": 0
+      "value": "1"
      },
      {
+      "index": 0,
+      "label": "xxxxxxxxxx",
       "node": "TABSTR_STATISTICN",
       "type": "text",
-      "label": "xxxxxxxxxx",
-      "value": "1",
-      "index": 0
+      "value": "1"
      },
      {
-      "node": "HELP",
-      "type": "image",
-      "index": -1,
       "enabled": false,
       "images": [
        {
@@ -513,53 +534,1668 @@
          "kind": "atlas"
         }
        }
-      ]
-     },
-     {
-      "node": "QUEST_TITLE",
-      "type": "text",
+      ],
       "index": -1,
-      "enabled": false
+      "node": "HELP",
+      "type": "image"
      },
      {
+      "enabled": false,
+      "index": -1,
+      "node": "QUEST_TITLE",
+      "type": "text"
+     },
+     {
+      "index": -1,
+      "label": "xxxxx",
       "node": "BUTTON_MAP_ATLAS",
-      "type": "button",
-      "label": "xxxxx",
-      "index": -1
+      "type": "button"
      },
      {
-      "node": "KEY_STRS",
-      "type": "text",
+      "index": 0,
       "label": "xxxxx",
-      "index": 0
+      "node": "KEY_STRS",
+      "type": "text"
      }
     ]
    },
+   "name": "the completed quests' page shown by its picture, the pages captioned by their second captions; another page, the documents and a section asked of the window",
    "props": {
-    "date": "23 xxxxxxxx 1654 12:00",
-    "empty": "<journal.no_quests>",
-    "entry": null,
-    "headerSections": " journal ship nations ",
+    "empty": "<journal.no_done>",
     "headerSection": "journal",
+    "headerSections": " journal ship nations ",
     "list": [],
-    "section": "quests",
+    "section": "done",
     "sections": [
      {
+      "fresh": "1",
+      "icon": "quest",
       "id": "quests",
       "label": "<journal.quests>",
+      "selected": false
+     },
+     {
+      "fresh": "1",
+      "icon": "archive",
+      "id": "done",
+      "label": "<journal.done>",
       "selected": true
      },
      {
+      "fresh": "",
+      "icon": "scroll",
       "id": "docs",
       "label": "<journal.docs>",
       "selected": false
      },
      {
+      "fresh": "",
+      "icon": "chest",
       "id": "assets",
       "label": "<journal.assets>",
       "selected": false
      },
      {
+      "fresh": "",
+      "icon": "title",
+      "id": "stats",
+      "label": "<journal.stats>",
+      "selected": false
+     }
+    ],
+    "title": "xxxxxx"
+   }
+  },
+  {
+   "after": {
+    "empty": "<journal.no_quests>",
+    "entry": {
+     "goal": "",
+     "key": "q_debt",
+     "last": {
+      "date": "3 MonthGen_6 1654 07:00",
+      "text": "xxxx xx."
+     },
+     "story": [
+      {
+       "date": "2 MonthGen_6 1654 08:00",
+       "text": "xxxxx."
+      }
+     ],
+     "title": "xxxxx xxxx",
+     "track": {
+      "label": "xxxxx xxxxxxx",
+      "on": false
+     }
+    },
+    "headerSection": "journal",
+    "headerSections": " journal ship nations ",
+    "list": [
+     {
+      "cells": [
+       {
+        "icon": "eye",
+        "lines": 3,
+        "sub": "3 MonthGen_6 1654",
+        "text": "xxxxxx xx xxxx"
+       }
+      ],
+      "id": "q_cargo",
+      "selected": false
+     },
+     {
+      "cells": [
+       {
+        "lines": 3,
+        "sub": "12 MonthGen_8 1654",
+        "tag": "<journal.new>",
+        "text": "xxxxx xxxx"
+       }
+      ],
+      "id": "q_debt",
+      "selected": true
+     }
+    ],
+    "section": "quests",
+    "sections": [
+     {
+      "fresh": "1",
+      "icon": "quest",
+      "id": "quests",
+      "label": "<journal.quests>",
+      "selected": true
+     },
+     {
+      "fresh": "1",
+      "icon": "archive",
+      "id": "done",
+      "label": "<journal.done>",
+      "selected": false
+     },
+     {
+      "fresh": "",
+      "icon": "scroll",
+      "id": "docs",
+      "label": "<journal.docs>",
+      "selected": false
+     },
+     {
+      "fresh": "",
+      "icon": "chest",
+      "id": "assets",
+      "label": "<journal.assets>",
+      "selected": false
+     },
+     {
+      "fresh": "",
+      "icon": "title",
+      "id": "stats",
+      "label": "<journal.stats>",
+      "selected": false
+     }
+    ],
+    "title": "xxxxxx"
+   },
+   "calls": [
+    "send QUEST_TITLE#1 open q_cargo",
+    "hold",
+    "send QUEST_TRACK press ",
+    "hold",
+    "send QUEST_TITLE#0 open q_debt",
+    "hold",
+    "back ",
+    "hold"
+   ],
+   "capability": "journal",
+   "events": [
+    [
+     "answer",
+     "applied"
+    ],
+    [
+     "journal-track",
+     "click",
+     ""
+    ],
+    [
+     "entries",
+     "row",
+     "q_debt"
+    ],
+    [
+     "header-back",
+     "click",
+     ""
+    ]
+   ],
+   "modals": [],
+   "model": {
+    "language": "russian",
+    "revision": 1,
+    "schemaVersion": 2,
+    "screen": "questbook",
+    "screenRevision": 6,
+    "widgets": [
+     {
+      "enabled": false,
+      "images": [
+       {
+        "handle": 61,
+        "imageRevision": 61,
+        "source": {
+         "image": "interfaces/le/backgrounds/bgr_black",
+         "kind": "texture",
+         "uv": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+         ]
+        }
+       }
+      ],
+      "index": -1,
+      "node": "16x9_BACKGROUND",
+      "type": "image"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "handle": 62,
+        "imageRevision": 62,
+        "source": {
+         "image": "interfaces/le/backgrounds/bgr_quests",
+         "kind": "texture",
+         "uv": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+         ]
+        }
+       }
+      ],
+      "index": -1,
+      "node": "MAIN_BACK",
+      "type": "image"
+     },
+     {
+      "index": -1,
+      "label": "xxxxxxx",
+      "node": "I_SHIP_2",
+      "type": "button"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "handle": 64,
+        "imageRevision": 64,
+        "source": {
+         "group": "tabs2",
+         "image": "TabSelected",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "node": "TAB_GLOW",
+      "type": "image"
+     },
+     {
+      "index": -1,
+      "label": "xxxxxx",
+      "node": "I_QUESTBOOK_2",
+      "type": "button"
+     },
+     {
+      "index": -1,
+      "label": "xxxxx",
+      "node": "I_NATIONS_2",
+      "type": "button"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "handle": 68,
+        "imageRevision": 68,
+        "source": {
+         "group": "alert",
+         "image": "alert",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "node": "A_QUESTBOOK",
+      "type": "image"
+     },
+     {
+      "actions": [
+       "press"
+      ],
+      "index": 0,
+      "label": "200  000 xxxx",
+      "node": "MONEY",
+      "type": "text",
+      "value": "1"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "handle": 71,
+        "imageRevision": 71,
+        "source": {
+         "group": "SEASONS_ICONS",
+         "image": "back",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "node": "SEASON_ICON_BG",
+      "type": "image"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "handle": 72,
+        "imageRevision": 72,
+        "source": {
+         "group": "SEASONS_ICONS",
+         "image": "shadows",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "node": "SEASON_ICON",
+      "type": "image"
+     },
+     {
+      "index": 0,
+      "label": "xxxxxxxxxx",
+      "node": "STR_BUTTONS",
+      "type": "text"
+     },
+     {
+      "index": 1,
+      "label": "xxxxxxx",
+      "node": "STR_BUTTONS",
+      "type": "text"
+     },
+     {
+      "index": 0,
+      "label": "xxxxxx",
+      "node": "STR_TITLE",
+      "type": "text"
+     },
+     {
+      "index": 2,
+      "label": "xxxxxxx",
+      "node": "STR_BUTTONS",
+      "type": "text"
+     },
+     {
+      "index": 3,
+      "label": "xxxxxx",
+      "node": "STR_BUTTONS",
+      "type": "text"
+     },
+     {
+      "index": 4,
+      "label": "xxxxx",
+      "node": "STR_BUTTONS",
+      "type": "text"
+     },
+     {
+      "actions": [
+       "press"
+      ],
+      "index": 0,
+      "label": "23 xxxxxxxx 1654 12:00",
+      "node": "CURRENT_DATE_CAPTION",
+      "type": "text",
+      "value": "1"
+     },
+     {
+      "index": 0,
+      "label": "0 xxxxxxxx",
+      "node": "Dublon",
+      "type": "text",
+      "value": "1"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "handle": 63,
+        "imageRevision": 63,
+        "source": {
+         "group": "tabs2",
+         "image": "TabSelectedMark",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "node": "TAB_MARK",
+      "type": "image"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "handle": 73,
+        "imageRevision": 73,
+        "source": {
+         "group": "le_icons",
+         "image": "border_hs",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "node": "TOP_LINE",
+      "type": "image"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "handle": 68,
+        "imageRevision": 68,
+        "source": {
+         "group": "alert",
+         "image": "alert",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "node": "A_QUEST",
+      "type": "image"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "handle": 65,
+        "imageRevision": 65,
+        "source": {
+         "group": "questbook",
+         "image": "book",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "node": "QUESTBOOK",
+      "type": "image"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "handle": 70,
+        "imageRevision": 70,
+        "source": {
+         "group": "questbook",
+         "image": "bookmark",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "node": "BOOKMARK",
+      "type": "image"
+     },
+     {
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 67,
+        "imageRevision": 67,
+        "source": {
+         "group": "QUESTBOOK",
+         "image": "TabDeSelected",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "node": "TABBTN_STATISTIC",
+      "type": "image"
+     },
+     {
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 67,
+        "imageRevision": 67,
+        "source": {
+         "group": "QUESTBOOK",
+         "image": "TabSelected9",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "node": "TABBTN_QUEST",
+      "type": "image"
+     },
+     {
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 74,
+        "imageRevision": 74,
+        "source": {
+         "group": "QUESTBOOK",
+         "image": "TabDeSelected",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "node": "TABBTN_QUESTARJ",
+      "type": "image"
+     },
+     {
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 67,
+        "imageRevision": 67,
+        "source": {
+         "group": "QUESTBOOK",
+         "image": "TabDeSelected",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "node": "TABBTN_INFO",
+      "type": "image"
+     },
+     {
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 67,
+        "imageRevision": 67,
+        "source": {
+         "group": "QUESTBOOK",
+         "image": "TabDeSelected",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "node": "TABBTN_CASHBOOK",
+      "type": "image"
+     },
+     {
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 67,
+        "imageRevision": 67,
+        "source": {
+         "group": "QUESTBOOK",
+         "image": "TabDeSelected",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "node": "TABBTN_SHIP_PLACE",
+      "type": "image"
+     },
+     {
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 67,
+        "imageRevision": 67,
+        "source": {
+         "group": "QUESTBOOK",
+         "image": "TabDeSelected",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "node": "TABBTN_STOREBOOK",
+      "type": "image"
+     },
+     {
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 67,
+        "imageRevision": 67,
+        "source": {
+         "group": "QUESTBOOK",
+         "image": "TabDeSelected",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "node": "TABBTN_TRADEBOOK",
+      "type": "image"
+     },
+     {
+      "index": 0,
+      "label": "xxxxxxx",
+      "node": "TABSTR_QUESTN",
+      "type": "text",
+      "value": "1"
+     },
+     {
+      "index": 0,
+      "label": "xxxxx",
+      "node": "TABSTR_QUESTARJN",
+      "type": "text",
+      "value": "1"
+     },
+     {
+      "index": 0,
+      "label": "xxxxxxxxx",
+      "node": "TABSTR_INFON",
+      "type": "text",
+      "value": "1"
+     },
+     {
+      "index": 0,
+      "label": "xxxxxxxx xxxxx",
+      "node": "TABSTR_CASHBOOKN",
+      "type": "text",
+      "value": "1"
+     },
+     {
+      "index": 0,
+      "label": "xxxxxxx x xx",
+      "node": "TABSTR_SHIP_PLACEN",
+      "type": "text",
+      "value": "1"
+     },
+     {
+      "index": 0,
+      "label": "xxxxx",
+      "node": "TABSTR_STOREBOOKN",
+      "type": "text",
+      "value": "1"
+     },
+     {
+      "index": 0,
+      "label": "xxxxxxxx",
+      "node": "TABSTR_TRADEBOOKN",
+      "type": "text",
+      "value": "1"
+     },
+     {
+      "index": 0,
+      "label": "xxxxxxxxxx",
+      "node": "TABSTR_STATISTICN",
+      "type": "text",
+      "value": "1"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "handle": 69,
+        "imageRevision": 69,
+        "source": {
+         "group": "HELP_ICONS",
+         "image": "HelpDark",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "node": "HELP",
+      "type": "image"
+     },
+     {
+      "index": -1,
+      "label": "xxxxx",
+      "node": "BUTTON_MAP_ATLAS",
+      "type": "button"
+     },
+     {
+      "index": 0,
+      "label": "xxxxx",
+      "node": "KEY_STRS",
+      "type": "text"
+     },
+     {
+      "actions": [
+       "open"
+      ],
+      "index": 0,
+      "label": "xxxxx xxxx",
+      "node": "QUEST_TITLE",
+      "rowId": "q_debt",
+      "type": "choice",
+      "value": "0"
+     },
+     {
+      "actions": [
+       "open"
+      ],
+      "index": 1,
+      "label": "xxxxxx xx xxxx",
+      "node": "QUEST_TITLE",
+      "rowId": "q_cargo",
+      "type": "choice",
+      "value": "0"
+     },
+     {
+      "enabled": false,
+      "index": -1,
+      "label": "3 MonthGen_6 1654 07:00\n xxxx xx.\n\n2 MonthGen_6 1654 08:00\n xxxxx.",
+      "node": "QUEST_TEXT",
+      "type": "text"
+     },
+     {
+      "actions": [
+       "press"
+      ],
+      "index": -1,
+      "label": "xxxxx xxxxxxx",
+      "node": "QUEST_TRACK",
+      "type": "text"
+     }
+    ]
+   },
+   "name": "two titles and a text at once",
+   "props": {
+    "empty": "<journal.no_quests>",
+    "entry": {
+     "goal": "",
+     "key": "q_cargo",
+     "last": null,
+     "story": [],
+     "title": "xxxxxx xx xxxx",
+     "track": null
+    },
+    "headerSection": "journal",
+    "headerSections": " journal ship nations ",
+    "list": [
+     {
+      "cells": [
+       {
+        "icon": "eye",
+        "lines": 3,
+        "sub": "3 MonthGen_6 1654",
+        "text": "xxxxxx xx xxxx"
+       }
+      ],
+      "id": "q_cargo",
+      "selected": true
+     },
+     {
+      "cells": [
+       {
+        "lines": 3,
+        "sub": "12 MonthGen_8 1654",
+        "tag": "<journal.new>",
+        "text": "xxxxx xxxx"
+       }
+      ],
+      "id": "q_debt",
+      "selected": false
+     }
+    ],
+    "section": "quests",
+    "sections": [
+     {
+      "fresh": "1",
+      "icon": "quest",
+      "id": "quests",
+      "label": "<journal.quests>",
+      "selected": true
+     },
+     {
+      "fresh": "1",
+      "icon": "archive",
+      "id": "done",
+      "label": "<journal.done>",
+      "selected": false
+     },
+     {
+      "fresh": "",
+      "icon": "scroll",
+      "id": "docs",
+      "label": "<journal.docs>",
+      "selected": false
+     },
+     {
+      "fresh": "",
+      "icon": "chest",
+      "id": "assets",
+      "label": "<journal.assets>",
+      "selected": false
+     },
+     {
+      "fresh": "",
+      "icon": "title",
+      "id": "stats",
+      "label": "<journal.stats>",
+      "selected": false
+     }
+    ],
+    "title": "xxxxxx"
+   }
+  },
+  {
+   "calls": [
+    "send TRADEBOOK_TABLE_CITY#0 select town:0",
+    "hold"
+   ],
+   "capability": "journal",
+   "events": [
+    [
+     "places",
+     "row",
+     "town:0"
+    ]
+   ],
+   "modals": [],
+   "model": {
+    "language": "russian",
+    "revision": 1,
+    "schemaVersion": 2,
+    "screen": "questbook",
+    "screenRevision": 6,
+    "widgets": [
+     {
+      "enabled": false,
+      "images": [
+       {
+        "handle": 61,
+        "imageRevision": 61,
+        "source": {
+         "image": "interfaces/le/backgrounds/bgr_black",
+         "kind": "texture",
+         "uv": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+         ]
+        }
+       }
+      ],
+      "index": -1,
+      "node": "16x9_BACKGROUND",
+      "type": "image"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "handle": 62,
+        "imageRevision": 62,
+        "source": {
+         "image": "interfaces/le/backgrounds/bgr_quests",
+         "kind": "texture",
+         "uv": [
+          0.0,
+          0.0,
+          1.0,
+          1.0
+         ]
+        }
+       }
+      ],
+      "index": -1,
+      "node": "MAIN_BACK",
+      "type": "image"
+     },
+     {
+      "index": -1,
+      "label": "xxxxxxx",
+      "node": "I_SHIP_2",
+      "type": "button"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "handle": 64,
+        "imageRevision": 64,
+        "source": {
+         "group": "tabs2",
+         "image": "TabSelected",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "node": "TAB_GLOW",
+      "type": "image"
+     },
+     {
+      "index": -1,
+      "label": "xxxxxx",
+      "node": "I_QUESTBOOK_2",
+      "type": "button"
+     },
+     {
+      "index": -1,
+      "label": "xxxxx",
+      "node": "I_NATIONS_2",
+      "type": "button"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "handle": 68,
+        "imageRevision": 68,
+        "source": {
+         "group": "alert",
+         "image": "alert",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "node": "A_QUESTBOOK",
+      "type": "image"
+     },
+     {
+      "actions": [
+       "press"
+      ],
+      "index": 0,
+      "label": "200  000 xxxx",
+      "node": "MONEY",
+      "type": "text",
+      "value": "1"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "handle": 71,
+        "imageRevision": 71,
+        "source": {
+         "group": "SEASONS_ICONS",
+         "image": "back",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "node": "SEASON_ICON_BG",
+      "type": "image"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "handle": 72,
+        "imageRevision": 72,
+        "source": {
+         "group": "SEASONS_ICONS",
+         "image": "shadows",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "node": "SEASON_ICON",
+      "type": "image"
+     },
+     {
+      "index": 0,
+      "label": "xxxxxxxxxx",
+      "node": "STR_BUTTONS",
+      "type": "text"
+     },
+     {
+      "index": 1,
+      "label": "xxxxxxx",
+      "node": "STR_BUTTONS",
+      "type": "text"
+     },
+     {
+      "index": 0,
+      "label": "xxxxxx",
+      "node": "STR_TITLE",
+      "type": "text"
+     },
+     {
+      "index": 2,
+      "label": "xxxxxxx",
+      "node": "STR_BUTTONS",
+      "type": "text"
+     },
+     {
+      "index": 3,
+      "label": "xxxxxx",
+      "node": "STR_BUTTONS",
+      "type": "text"
+     },
+     {
+      "index": 4,
+      "label": "xxxxx",
+      "node": "STR_BUTTONS",
+      "type": "text"
+     },
+     {
+      "actions": [
+       "press"
+      ],
+      "index": 0,
+      "label": "23 xxxxxxxx 1654 12:00",
+      "node": "CURRENT_DATE_CAPTION",
+      "type": "text",
+      "value": "1"
+     },
+     {
+      "index": 0,
+      "label": "0 xxxxxxxx",
+      "node": "Dublon",
+      "type": "text",
+      "value": "1"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "handle": 63,
+        "imageRevision": 63,
+        "source": {
+         "group": "tabs2",
+         "image": "TabSelectedMark",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "node": "TAB_MARK",
+      "type": "image"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "handle": 73,
+        "imageRevision": 73,
+        "source": {
+         "group": "le_icons",
+         "image": "border_hs",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "node": "TOP_LINE",
+      "type": "image"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "handle": 68,
+        "imageRevision": 68,
+        "source": {
+         "group": "alert",
+         "image": "alert",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "node": "A_QUEST",
+      "type": "image"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "handle": 65,
+        "imageRevision": 65,
+        "source": {
+         "group": "questbook",
+         "image": "book",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "node": "QUESTBOOK",
+      "type": "image"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "handle": 70,
+        "imageRevision": 70,
+        "source": {
+         "group": "questbook",
+         "image": "bookmark",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "node": "BOOKMARK",
+      "type": "image"
+     },
+     {
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 67,
+        "imageRevision": 67,
+        "source": {
+         "group": "QUESTBOOK",
+         "image": "TabDeSelected",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "node": "TABBTN_STATISTIC",
+      "type": "image"
+     },
+     {
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 67,
+        "imageRevision": 67,
+        "source": {
+         "group": "QUESTBOOK",
+         "image": "TabDeSelected",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "node": "TABBTN_QUEST",
+      "type": "image"
+     },
+     {
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 74,
+        "imageRevision": 74,
+        "source": {
+         "group": "QUESTBOOK",
+         "image": "TabDeSelected",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "node": "TABBTN_QUESTARJ",
+      "type": "image"
+     },
+     {
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 67,
+        "imageRevision": 67,
+        "source": {
+         "group": "QUESTBOOK",
+         "image": "TabDeSelected",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "node": "TABBTN_INFO",
+      "type": "image"
+     },
+     {
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 67,
+        "imageRevision": 67,
+        "source": {
+         "group": "QUESTBOOK",
+         "image": "TabDeSelected",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "node": "TABBTN_CASHBOOK",
+      "type": "image"
+     },
+     {
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 67,
+        "imageRevision": 67,
+        "source": {
+         "group": "QUESTBOOK",
+         "image": "TabDeSelected",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "node": "TABBTN_SHIP_PLACE",
+      "type": "image"
+     },
+     {
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 67,
+        "imageRevision": 67,
+        "source": {
+         "group": "QUESTBOOK",
+         "image": "TabDeSelected",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "node": "TABBTN_STOREBOOK",
+      "type": "image"
+     },
+     {
+      "actions": [
+       "press"
+      ],
+      "images": [
+       {
+        "handle": 67,
+        "imageRevision": 67,
+        "source": {
+         "group": "QUESTBOOK",
+         "image": "TabSelected9",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "node": "TABBTN_TRADEBOOK",
+      "type": "image"
+     },
+     {
+      "index": 0,
+      "label": "xxxxxxx",
+      "node": "TABSTR_QUESTN",
+      "type": "text",
+      "value": "1"
+     },
+     {
+      "index": 0,
+      "label": "xxxxx",
+      "node": "TABSTR_QUESTARJN",
+      "type": "text",
+      "value": "1"
+     },
+     {
+      "index": 0,
+      "label": "xxxxxxxxx",
+      "node": "TABSTR_INFON",
+      "type": "text",
+      "value": "1"
+     },
+     {
+      "index": 0,
+      "label": "xxxxxxxx xxxxx",
+      "node": "TABSTR_CASHBOOKN",
+      "type": "text",
+      "value": "1"
+     },
+     {
+      "index": 0,
+      "label": "xxxxxxx x xx",
+      "node": "TABSTR_SHIP_PLACEN",
+      "type": "text",
+      "value": "1"
+     },
+     {
+      "index": 0,
+      "label": "xxxxx",
+      "node": "TABSTR_STOREBOOKN",
+      "type": "text",
+      "value": "1"
+     },
+     {
+      "index": 0,
+      "label": "xxxxxxxx",
+      "node": "TABSTR_TRADEBOOKN",
+      "type": "text",
+      "value": "1"
+     },
+     {
+      "index": 0,
+      "label": "xxxxxxxxxx",
+      "node": "TABSTR_STATISTICN",
+      "type": "text",
+      "value": "1"
+     },
+     {
+      "enabled": false,
+      "images": [
+       {
+        "handle": 69,
+        "imageRevision": 69,
+        "source": {
+         "group": "HELP_ICONS",
+         "image": "HelpDark",
+         "kind": "atlas"
+        }
+       }
+      ],
+      "index": -1,
+      "node": "HELP",
+      "type": "image"
+     },
+     {
+      "index": -1,
+      "label": "xxxxx",
+      "node": "BUTTON_MAP_ATLAS",
+      "type": "button"
+     },
+     {
+      "index": 0,
+      "label": "xxxxx",
+      "node": "KEY_STRS",
+      "type": "text"
+     },
+     {
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "images": [
+         {
+          "handle": 301,
+          "imageRevision": 1,
+          "source": {
+           "group": "NATIONSQ",
+           "image": "Spain",
+           "kind": "atlas"
+          }
+         }
+        ],
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": "xxxxx"
+       },
+       {
+        "column": 2,
+        "text": "xxxx"
+       },
+       {
+        "column": 3,
+        "text": "01.05.1654"
+       }
+      ],
+      "columnHeaders": [
+       "xx",
+       "xxxx",
+       "xxxxx",
+       "xxxx"
+      ],
+      "index": 0,
+      "label": "",
+      "node": "TRADEBOOK_TABLE_CITY",
+      "rowId": "town:0",
+      "type": "choice",
+      "value": "0"
+     },
+     {
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "images": [
+         {
+          "handle": 301,
+          "imageRevision": 1,
+          "source": {
+           "group": "NATIONSQ",
+           "image": "Spain",
+           "kind": "atlas"
+          }
+         }
+        ],
+        "text": ""
+       },
+       {
+        "column": 1,
+        "text": "xxxxxx"
+       },
+       {
+        "column": 2,
+        "text": "xxxx"
+       },
+       {
+        "column": 3,
+        "text": "01.05.1654"
+       }
+      ],
+      "columnHeaders": [
+       "xx",
+       "xxxx",
+       "xxxxx",
+       "xxxx"
+      ],
+      "index": 1,
+      "label": "",
+      "node": "TRADEBOOK_TABLE_CITY",
+      "rowId": "town:1",
+      "type": "choice",
+      "value": "1"
+     },
+     {
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "xxxx"
+       },
+       {
+        "column": 1,
+        "images": [
+         {
+          "handle": 302,
+          "imageRevision": 1,
+          "source": {
+           "group": "TRADE_TYPE",
+           "image": "ico_3",
+           "kind": "atlas"
+          }
+         }
+        ],
+        "text": ""
+       },
+       {
+        "column": 2,
+        "text": "1200"
+       },
+       {
+        "column": 3,
+        "text": "130"
+       },
+       {
+        "column": 4,
+        "text": "80"
+       },
+       {
+        "column": 5,
+        "text": "12400"
+       }
+      ],
+      "columnHeaders": [
+       "",
+       "xx",
+       "xxxx x",
+       "xxxx y",
+       "xxx",
+       "x xxx"
+      ],
+      "index": 0,
+      "label": "",
+      "node": "TRADEBOOK_TABLE_GOODS",
+      "rowId": "good:0",
+      "type": "choice",
+      "value": "0"
+     },
+     {
+      "actions": [
+       "select"
+      ],
+      "cells": [
+       {
+        "column": 0,
+        "text": "xxxx"
+       },
+       {
+        "column": 1,
+        "images": [
+         {
+          "handle": 302,
+          "imageRevision": 1,
+          "source": {
+           "group": "TRADE_TYPE",
+           "image": "ico_1",
+           "kind": "atlas"
+          }
+         }
+        ],
+        "text": ""
+       },
+       {
+        "column": 2,
+        "text": "???"
+       },
+       {
+        "column": 3,
+        "text": "???"
+       },
+       {
+        "column": 4,
+        "text": "????"
+       },
+       {
+        "column": 5,
+        "text": "????"
+       }
+      ],
+      "columnHeaders": [
+       "",
+       "xx",
+       "xxxx x",
+       "xxxx y",
+       "xxx",
+       "x xxx"
+      ],
+      "index": 1,
+      "label": "",
+      "node": "TRADEBOOK_TABLE_GOODS",
+      "rowId": "good:1",
+      "type": "choice",
+      "value": "0"
+     }
+    ]
+   },
+   "name": "the prices of a town",
+   "props": {
+    "empty": "<journal.nothing>",
+    "headerSection": "journal",
+    "headerSections": " journal ship nations ",
+    "places": {
+     "key": "town:1",
+     "rows": [
+      {
+       "cells": [
+        {
+         "image": {
+          "kind": "item",
+          "texture": "atlas:NATIONSQ/Spain"
+         },
+         "lines": 2,
+         "sub": "xxxx",
+         "text": "xxxxx"
+        }
+       ],
+       "id": "town:0",
+       "selected": false
+      },
+      {
+       "cells": [
+        {
+         "image": {
+          "kind": "item",
+          "texture": "atlas:NATIONSQ/Spain"
+         },
+         "lines": 2,
+         "sub": "xxxx",
+         "text": "xxxxxx"
+        }
+       ],
+       "id": "town:1",
+       "selected": true
+      }
+     ],
+     "shown": {
+      "facts": [
+       {
+        "label": "xxxx",
+        "value": "01.05.1654"
+       }
+      ],
+      "label": "xxxxxx",
+      "sub": "xxxx"
+     }
+    },
+    "section": "assets",
+    "sections": [
+     {
+      "fresh": "1",
+      "icon": "quest",
+      "id": "quests",
+      "label": "<journal.quests>",
+      "selected": false
+     },
+     {
+      "fresh": "1",
+      "icon": "archive",
+      "id": "done",
+      "label": "<journal.done>",
+      "selected": false
+     },
+     {
+      "fresh": "",
+      "icon": "scroll",
+      "id": "docs",
+      "label": "<journal.docs>",
+      "selected": false
+     },
+     {
+      "fresh": "",
+      "icon": "chest",
+      "id": "assets",
+      "label": "<journal.assets>",
+      "selected": true
+     },
+     {
+      "fresh": "",
+      "icon": "title",
       "id": "stats",
       "label": "<journal.stats>",
       "selected": false
@@ -567,44 +2203,99 @@
     ],
     "subtabs": [
      {
-      "id": "TABBTN_QUEST",
-      "label": "<journal.active>",
+      "id": "TABBTN_STOREBOOK",
+      "label": "xxxxx",
       "selected": false
      },
      {
-      "id": "TABBTN_QUESTARJ",
-      "label": "<journal.completed>",
+      "id": "TABBTN_SHIP_PLACE",
+      "label": "xxxxxxx x xx",
+      "selected": false
+     },
+     {
+      "id": "TABBTN_CASHBOOK",
+      "label": "xxxxxxxx xxxxx",
+      "selected": false
+     },
+     {
+      "id": "TABBTN_TRADEBOOK",
+      "label": "xxxxxxxx",
       "selected": true
      }
     ],
+    "tables": [
+     {
+      "columns": [
+       {
+        "align": "left",
+        "label": "",
+        "w": "40"
+       },
+       {
+        "align": "right",
+        "label": "xxxx x",
+        "w": "20"
+       },
+       {
+        "align": "right",
+        "label": "xxxx y",
+        "w": "20"
+       },
+       {
+        "align": "right",
+        "label": "x xxx",
+        "w": "20"
+       }
+      ],
+      "count": 4,
+      "head": true,
+      "id": "TRADEBOOK_TABLE_GOODS-0",
+      "narrow": true,
+      "pictures": false,
+      "rows": [
+       {
+        "cells": [
+         {
+          "lines": 2,
+          "sub": "<trade.export>",
+          "text": "xxxx"
+         },
+         {
+          "text": "1 200"
+         },
+         {
+          "text": "130"
+         },
+         {
+          "text": "12 400"
+         }
+        ],
+        "id": "0"
+       },
+       {
+        "cells": [
+         {
+          "lines": 2,
+          "text": "xxxx"
+         },
+         {
+          "text": "???"
+         },
+         {
+          "text": "???"
+         },
+         {
+          "text": "????"
+         }
+        ],
+        "id": "1"
+       }
+      ]
+     }
+    ],
     "title": "xxxxxx"
-   },
-   "modals": [],
-   "events": [
-    [
-     "journal-tabs",
-     "select",
-     "TABBTN_QUEST"
-    ],
-    [
-     "section-docs",
-     "click",
-     ""
-    ],
-    [
-     "header",
-     "section",
-     "ship"
-    ]
-   ],
-   "calls": [
-    "send TABBTN_QUEST press ",
-    "hold",
-    "send TABBTN_INFO press ",
-    "hold",
-    "send I_SHIP_2 press ",
-    "hold"
-   ]
+   }
   }
- ]
+ ],
+ "fixture": "game-cl"
 }
