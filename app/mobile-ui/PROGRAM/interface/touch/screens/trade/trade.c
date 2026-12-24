@@ -139,8 +139,9 @@ void TouchTrade_Quantity(aref game, aref look, aref row, aref deal, string label
 {
 	bool open = CheckAttribute(deal, "value");
 	object quantity = {value = row.own, min = 0, max = sti(row.own) + sti(row.other), zones = true, origin = row.own,
-	                   lessLabel = UiText("trade.give"), moreLabel = UiText("trade.take"), label = label,
-	                   allLabel = UiText("common.all"), summary = "-", moreReason = "", reason = row.reason,
+	                   lessLabel = UiText("trade.give"), moreLabel = UiText("trade.take"), lessAll = UiText("trade.give_all"),
+	                   moreAll = UiText("trade.take_all"), label = label,
+	                   summary = "-", moreReason = "", reason = row.reason,
 	                   disabled = !sti(row.can), all = true, surface = "wood"};
 	if (!open)
 	{
@@ -159,6 +160,8 @@ void TouchTrade_Quantity(aref game, aref look, aref row, aref deal, string label
 	{
 		quantity.lessLabel = UiText("trade.sell");
 		quantity.moreLabel = UiText("trade.buy");
+		quantity.lessAll = UiText("trade.sell_all");
+		quantity.moreAll = UiText("trade.buy_all");
 	}
 	CopyAttributes(out, &quantity);
 	if (!sti(look.small)) return;
@@ -392,7 +395,8 @@ void TouchTrade_Purse(aref figure, aref stats)
 }
 
 // The bar's buttons: the place's own, and the deal named in our words with its price and weight; with no amount set the
-// place's plan of the most valuable or its take-all, and where there is none the deal's button at rest.
+// place's plan of the most valuable or its take-all, and where there is none the deal's button at rest, for the way the
+// row can go; a row that can go neither way has no button.
 void TouchTrade_Primary(aref game, aref deal, aref view)
 {
 	view.primary = "";
@@ -420,14 +424,16 @@ void TouchTrade_Primary(aref game, aref deal, aref view)
 		UiOn("primary", "");
 		return;
 	}
-	if (CheckAttribute(game, "takeAll") && TouchLib_Count(game, "rows") > 0)
+	bool takeAll = CheckAttribute(game, "takeAll");
+	if (takeAll) takeAll = game.takeAll.label != "" || TouchTrade_AnyThere(game);
+	if (takeAll)
 	{
-		object all = {label = game.takeAll.label, sub = "", disabled = !sti(game.takeAll.can),
+		// in our words, also over the game's «Взять всё»: the slider's end takes all of one row, this all the rows
+		object all = {label = UiText("trade.take_items"), sub = "", disabled = !sti(game.takeAll.can),
 		              reason = game.takeAll.reason, busy = UiPending("primary")};
-		if (all.label == "")
+		if (game.takeAll.label == "")
 		{
-			all.label = UiText("trade.take_all");
-			all.disabled = !TouchTrade_AnyThere(game);
+			all.disabled = false;
 			all.busy = false;
 			all.reason = "";
 		}
@@ -438,12 +444,19 @@ void TouchTrade_Primary(aref game, aref deal, aref view)
 	int k = TouchLib_Selected(game, "rows");
 	if (k < 0) return;
 	aref row = TouchLib_Item(game, "rows", k);
-	object rest = {label = UiText("trade.take"), sub = "", disabled = true, reason = row.reason, busy = false};
-	if (sti(game.money))
+	if (!sti(row.can)) return;
+	bool money = sti(game.money);
+	bool more = sti(row.other) > 0 && (!money || CheckAttribute(row, "buy"));
+	bool less = sti(row.own) > 0 && (!money || CheckAttribute(row, "sell"));
+	if (!more && !less) return;
+	string way = "trade.give";
+	if (money) way = "trade.sell";
+	if (more)
 	{
-		rest.label = UiText("trade.buy");
-		if (!CheckAttribute(row, "buy") || sti(row.other) == 0) rest.label = UiText("trade.sell");
+		way = "trade.take";
+		if (money) way = "trade.buy";
 	}
+	object rest = {label = UiText(way), sub = "", disabled = true, reason = "", busy = false};
 	CopyAttributes(primary, &rest);
 }
 

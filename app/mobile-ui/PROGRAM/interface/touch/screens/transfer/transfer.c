@@ -55,11 +55,17 @@ void TouchTransfer_Build()
 	if (figures) TouchTransfer_Prize(game, view);
 	view.crew = "";
 	if (crew) TouchTransfer_Crew(game, view);
+	// the place's buttons are about the ships and their captains: with the ships tab they stand there, beside what they
+	// are decided by, and leave the cargo and the crew their one main button
 	view.actions = "";
-	aref buttons;
-	makearef(buttons, game.buttons);
-	TouchLib_Actions(view, buttons);
-	TouchTransfer_Primary(game, view, crew);
+	if (ships || !figures)
+	{
+		aref buttons;
+		makearef(buttons, game.buttons);
+		TouchLib_Actions(view, buttons);
+	}
+	view.primary = "";
+	if (!ships) TouchTransfer_Primary(game, view, crew);
 	view.modal = "";
 	view.sheet = "";
 	if (CheckAttribute(game, "question")) TouchTransfer_Question(game, view);
@@ -178,7 +184,8 @@ void TouchTransfer_Deal(aref game, aref row, aref view)
 	int own = sti(row.own);
 	int pack = sti(row.pack);
 	object deal = {value = own, min = own, max = own, zones = true, origin = own, lessLabel = UiText("trade.give"),
-	               moreLabel = UiText("trade.take"), label = game.ours.name, summary = "-", disabled = false};
+	               moreLabel = UiText("trade.take"), lessAll = UiText("trade.give_all"),
+	               moreAll = UiText("trade.take_all"), label = game.ours.name, summary = "-", disabled = false};
 	if (sti(game.cargo.move.give)) deal.min = 0;
 	if (sti(game.cargo.move.take)) deal.max = own + sti(row.other);
 	deal.disabled = deal.min == deal.max;
@@ -309,9 +316,9 @@ void TouchTransfer_Crew(aref game, aref view)
 	int minTheirs = sti(game.crew.minTheirs);
 	crew.label = UiText("transfer.crew");
 	crew.cols.c0.label = game.ours.name;
-	crew.cols.c0.icon = "hero";
+	crew.cols.c0.icon = "";
 	crew.cols.c1.label = game.theirs.name;
-	crew.cols.c1.icon = "exchange";
+	crew.cols.c1.icon = "";
 	aref row;
 	makearef(row, crew.rows.r0);
 	row.id = "0";
@@ -323,7 +330,7 @@ void TouchTransfer_Crew(aref game, aref view)
 	row.selected = true;
 	object q = {value = TouchTransfer_Drafted("crew", ours), min = 0, max = ours + theirs, zones = true, origin = ours,
 	            lessLabel = UiText("trade.give"), moreLabel = UiText("trade.take"), label = game.ours.name,
-	            unit = UiText("transfer.men"), summary = "-",
+	            unit = UiText("transfer.men"), lessAll = UiText("transfer.give_men"), moreAll = UiText("transfer.take_men"), summary = "-",
 	            disabled = !sti(game.crew.take) && !sti(game.crew.give)};
 	q.steps.s0 = 1;
 	q.steps.s1 = 10;
@@ -405,11 +412,19 @@ int TouchTransfer_Pending(aref game, bool crew)
 	return now;
 }
 
-// The bar: «Взять / Отдать N» of the amount set, else «Перегрузить всё» of the cargo while the other hold has
-// something.
+// «Взять» or «Отдать» with no amount set yet.
+void TouchTransfer_Rest(aref view, string way)
+{
+	object rest = {label = UiText(way), sub = "", disabled = true, reason = "", busy = false};
+	aref at;
+	makearef(at, view.primary);
+	CopyAttributes(at, &rest);
+}
+
+// The bar: «Взять / Отдать N» of the amount set, else «Забрать весь груз» while the other hold has something, else the
+// button at rest for the way the men or the chosen row can go.
 void TouchTransfer_Primary(aref game, aref view, bool crew)
 {
-	view.primary = "";
 	int now = TouchTransfer_Pending(game, crew);
 	if (now >= 0)
 	{
@@ -424,14 +439,30 @@ void TouchTransfer_Primary(aref game, aref view, bool crew)
 		UiOn("primary", "");
 		return;
 	}
-	if (crew || !CheckAttribute(game, "takeAll")) return;
+	if (crew)
+	{
+		if (sti(game.crew.take)) TouchTransfer_Rest(view, "trade.take");
+		else
+		{
+			if (sti(game.crew.give)) TouchTransfer_Rest(view, "trade.give");
+		}
+		return;
+	}
+	if (!CheckAttribute(game, "takeAll")) return;
 	bool there = false;
 	for (int k = 0; k < TouchLib_Count(game, "cargo.rows"); k++)
 	{
 		aref row = TouchLib_Item(game, "cargo.rows", k);
 		if (sti(row.other) > 0) there = true;
 	}
-	object all = {label = UiText("transfer.take_all"), sub = "", disabled = !sti(game.takeAll.can) || !there,
+	if (!there)
+	{
+		bool gives = CheckAttribute(view, "deal.min");
+		if (gives) gives = sti(view.deal.min) < sti(view.deal.origin);
+		if (gives) TouchTransfer_Rest(view, "trade.give");
+		return;
+	}
+	object all = {label = UiText("transfer.take_all"), sub = "", disabled = !sti(game.takeAll.can),
 	              reason = game.takeAll.reason, busy = UiPending("primary")};
 	aref at;
 	makearef(at, view.primary);

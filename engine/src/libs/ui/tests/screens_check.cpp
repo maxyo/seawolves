@@ -577,7 +577,7 @@ struct StoreRun
         Expect(surface.props["list"]["rows"].size() == 8 && surface.props["chosen"]["id"] == surface.props["list"]["rows"][0]["id"] &&
                    surface.props["primary"]["disabled"] == true,
                "goods listed, the selected one in the dock with its button at rest");
-        ExpectEqual(surface.props["extras"]["note"], "Неизвестный экрану текст игры, показан как есть",
+        ExpectEqual(surface.props["extras"]["note"], "Провианта на корабле на 26 дней",
                     "unknown text → parchment note");
         Expect(surface.props["extras"]["rows"].size() == 1 &&
                    surface.props["extras"]["rows"][0]["title"] == "Неизвестная кнопка",
@@ -1087,6 +1087,23 @@ struct CommerceRun
                    surface.props["stats"][1]["value"] == "40 / 50000 x.",
                "storage: hold and storage load in the header");
 
+        // The button at rest names the way the row can go; a row that can go neither way has none.
+        const auto rest = [&](const std::string &own, const std::string &there) {
+            InterfaceModel model = Load(models, "real-storage.json");
+            for (Widget &widget : model.widgets)
+                if (widget.node == "TABLE_LIST" && widget.value == "1")
+                    for (Cell &cell : widget.cells)
+                        if (cell.column == 0 || cell.column == 3)
+                            cell.text = cell.column == 0 ? own : there;
+            router.SetInterface(model);
+            const Json &primary = surface.props["primary"];
+            return primary.is_object() ? primary["label"].get<std::string>() : std::string();
+        };
+        ExpectEqual(rest("20", "20"), "<trade.take>", "storage: at rest the button takes what is there");
+        ExpectEqual(rest("20", "0"), "<trade.give>", "storage: nothing there: at rest the button gives");
+        ExpectEqual(rest("0", "0"), "", "storage: nothing on either side: no button");
+        AnswerAll(router, surface, true);
+
         // Storage: a free transfer is confirmed like a money deal (AmountDraft): «Взять / Отдать N», «Отмена».
         router.SetInterface(Load(models, "storage-deal.json"));
         Expect(surface.props["primary"]["disabled"] == true && surface.props["list"]["cols"].size() == 2,
@@ -1121,7 +1138,7 @@ struct CommerceRun
                    surface.props["list"]["cols"][1]["label"] == "<trade.theirs>",
                "itemsbox: the game names both amount columns alike, so the string table names them");
         ExpectEqual(surface.language, "russian", "the router passes the model's language on");
-        ExpectEqual(surface.props["primary"]["label"], "Взять всё", "itemsbox: take all is the primary");
+        ExpectEqual(surface.props["primary"]["label"], "<trade.take_items>", "itemsbox: take all is the primary");
         Expect(surface.props["actions"].size() == 1 && surface.props["actions"][0]["label"] == "Убрать тело",
                "itemsbox: remove body beside it");
         router.OnEvent({"goods", "filter", Drawn(surface, "/list/filters", 2)});
@@ -1273,7 +1290,7 @@ struct CommerceRun
             Router box(chest_surface);
             Scripted(box);
             box.SetInterface(chest(1, {}, true));
-            ExpectEqual(chest_surface.props["primary"]["label"], "<trade.take_all>",
+            ExpectEqual(chest_surface.props["primary"]["label"], "<trade.take_items>",
                         "a chest: our take all is the primary");
             chest_surface.commands.clear();
             box.OnEvent({"primary", "click", ""});
@@ -1291,8 +1308,9 @@ struct CommerceRun
             };
             box.SetInterface(chest(2, empty, true));
             settle();
-            Expect(chest_surface.toasts.empty() && chest_surface.props["primary"]["disabled"] == true,
-                   "all of it taken: no toast, nothing left to take: " + Json(chest_surface.toasts).dump() +
+            Expect(chest_surface.toasts.empty() && chest_surface.props["primary"]["disabled"] == true &&
+                       chest_surface.props["primary"]["label"] == "<trade.give>",
+                   "all of it taken: no toast, nothing left to take, the button is for giving: " + Json(chest_surface.toasts).dump() +
                        chest_surface.props["primary"].dump());
             box.SetInterface(chest(3, {}, true));
             settle();
@@ -1794,6 +1812,19 @@ struct TransferRun
         quick.SetInterface(row);
         Expect(quick_surface.commands == std::vector<std::string>(25, prefix + "B_LEFT\t-1\tpress"),
                "quick take: then all of theirs by the game's arrow: " + Json(quick_surface.commands).dump());
+        InterfaceModel bare = Load(models, "transfer-loot-row.json");
+        for (Widget &widget : bare.widgets)
+            if (widget.node == "TABLE_LIST")
+                for (Cell &cell : widget.cells)
+                    if (cell.column == 3)
+                        cell.text = "0";
+        FakeSurface bare_surface;
+        Router bare_router(bare_surface);
+        Scripted(bare_router);
+        bare_router.SetInterface(bare);
+        Expect(bare_surface.props["primary"]["label"] == "<trade.give>" &&
+                   bare_surface.props["primary"]["disabled"] == true,
+               "the other hold empty: at rest the button gives: " + bare_surface.props["primary"].dump());
     }
 
     void Arrows()

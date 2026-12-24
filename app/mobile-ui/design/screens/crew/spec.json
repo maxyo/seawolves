@@ -5,7 +5,7 @@
     "title": {"type": "text", "default": ""},
     "subject": {"type": "json", "default": null, "shape": {"$of": "c-screen.subject"}},
     "stats": {"type": "json", "default": [], "shape": {"$of": "c-screen.stats"}},
-    "list": {"type": "json", "default": {}, "shape": {"label": "text", "cols": {"$of": "c-trade-list.cols"}, "rows": [{"id": "text", "name": "text", "image": {"kind": "text", "icon": "text"}, "meta": "text", "cells": [{"$either": ["text", {"text": "text", "bold": "bool"}]}], "selected": "bool", "q": {"value": "int", "min": "int", "max": "int", "zones": "bool", "origin": "int", "lessLabel": "text", "moreLabel": "text", "label": "text", "allLabel": "text", "summary": "text", "steps": ["int"], "disabled": "bool"}}]}},
+    "list": {"type": "json", "default": {}, "shape": {"label": "text", "cols": {"$of": "c-trade-list.cols"}, "rows": [{"id": "text", "name": "text", "image": {"kind": "text", "icon": "text"}, "meta": "text", "cells": [{"$either": ["text", {"text": "text", "bold": "bool"}]}], "selected": "bool", "q": {"value": "int", "min": "int", "max": "int", "zones": "bool", "origin": "int", "lessLabel": "text", "lessAll": "text", "moreAll": "text", "moreLabel": "text", "label": "text", "summary": "text", "steps": ["int"], "disabled": "bool"}}]}},
     "shipLabel": {"type": "text", "default": ""},
     "tavernLabel": {"type": "text", "default": ""},
     "ship": {"type": "json", "default": {"groups": []},

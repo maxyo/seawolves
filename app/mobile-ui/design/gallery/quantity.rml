@@ -19,7 +19,7 @@
 </div>
 <div class="g-note">marks: пороги на шкале (минимум команды каждого корабля)</div>
 <div class="g-row g-wood">
-  <div style="width: 640dp"><c-quantity id="q-marks" props='{"value":96,"min":0,"max":154,"zones":true,"origin":96,"lessLabel":"Отдать","moreLabel":"Взять","label":"Корабль 1","unit":"чел.","summary":"-","steps":[1,10],"marks":[{"at":9,"label":"мин. 9"},{"at":133,"label":"мин. 21"}]}'/></div>
+  <div style="width: 640dp"><c-quantity id="q-marks" props='{"value":96,"min":0,"max":154,"zones":true,"origin":96,"lessLabel":"Отдать","moreLabel":"Взять","lessAll":"Отдать всех","moreAll":"Взять всех","label":"Корабль 1","unit":"чел.","summary":"-","steps":[1,10],"marks":[{"at":9,"label":"мин. 9"},{"at":133,"label":"мин. 21"}]}'/></div>
 </div>
 <div class="g-row g-wood">
   <div style="width: 440dp"><c-quantity id="q-max" value="600" max="600" unit="ц" all="1"/></div>
@@ -36,7 +36,7 @@
 <div class="g-row g-wood">
   <div style="width: 262dp"><c-quantity id="q-stack" stack="1" value="20" max="100" unit="шт." all="1" summary="−2 ц"/></div>
   <div style="width: 262dp"><c-quantity stack="1" value="35" max="100" unit="шт." label="Продать"/></div>
-  <div style="width: 270dp"><c-quantity stack="1" props='{"value":160,"min":0,"max":4200,"zones":true,"origin":120,"lessLabel":"Продать","moreLabel":"Купить","label":"В трюме","unit":"шт.","summary":"-","all":true}'/></div>
+  <div style="width: 270dp"><c-quantity stack="1" props='{"value":160,"min":0,"max":4200,"zones":true,"origin":120,"lessLabel":"Продать","moreLabel":"Купить","lessAll":"Продать всё","moreAll":"Купить всё","label":"В трюме","unit":"шт.","summary":"-","all":true}'/></div>
   <c-quantity id="q-width" width="300" value="5" max="40" unit="чел." all="1"/>
 </div>
 <div class="g-title">C-Stepper</div>

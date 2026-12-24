@@ -10,11 +10,13 @@
     "origin": {"type": "int", "default": 0},
     "lessLabel": {"type": "text", "default": ""},
     "moreLabel": {"type": "text", "default": ""},
+    "lessAll": {"type": "text", "default": "", "doc": "with zones and all: what the left end does with the whole of it («Продать всё»), and the right end"},
+    "moreAll": {"type": "text", "default": ""},
     "summary": {"type": "text", "default": ""},
     "width": {"type": "int", "default": 0},
     "surface": {"type": "enum", "options": ["wood", "parchment", "glass"], "default": "wood"},
     "all": {"type": "bool", "default": false, "class": false},
-    "allLabel": {"type": "text", "default": "", "defaultKey": "common.all"},
+    "allLabel": {"type": "text", "default": "", "defaultKey": "common.all", "doc": "the word of the key at the slider's end; with zones the keys say lessAll and moreAll"},
     "steps": {"type": "json", "default": [1, 10, 100], "doc": "what a tap on − or + changes (one piece, or a pack), then what each step of a held key grows to", "shape": ["int"]},
     "stack": {"type": "bool", "default": false, "class": false},
     "pressed": {"type": "enum", "options": ["", "-", "+"], "default": "", "class": false},
@@ -42,6 +44,8 @@
     "railHeight": @{size.touch},
     "stackHeight": 100,
     "all": 56,
+    "allWay": 78,
+    "allWayNarrow": 64,
     "knob": 20,
     "knobActive": 24,
     "railInset": 12,
@@ -51,6 +55,7 @@
     "fitting": 196,
     "fittingMax": 260,
     "slider": 96,
+    "sliderStack": 72,
     "marksAbove": 700
   }
 }

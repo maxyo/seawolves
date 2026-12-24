@@ -24,7 +24,7 @@
     filters='[{"label":"Все","selected":true},{"label":"Мои","selected":false},{"label":"Здесь","selected":false},{"label":"Недоступно","disabled":true,"selected":false}]'
     empty="Пусто"
     chosen='{"id":"0","name":"Лечебное зелье","image":{"kind":"item","texture":"INTERFACES/items19","cell":1,"icon":"potion"},"facts":[{"icon":"weight","v":"0,2"}],"sides":[{"word":"Продать","price":"75","tone":"danger","place":"У вас","amount":"3","off":false},{"word":"Купить","price":"150","tone":"ok","place":"Здесь","amount":"2","off":false}],"about":"","text":"Восстанавливает 40 единиц жизни."}'
-    deal='{"value":3,"min":0,"max":5,"zones":true,"origin":3,"lessLabel":"Продать","moreLabel":"Купить","label":"У вас","steps":[1,10],"summary":"-","all":true}'
+    deal='{"value":3,"min":0,"max":5,"zones":true,"origin":3,"lessLabel":"Продать","moreLabel":"Купить","lessAll":"Продать всё","moreAll":"Купить всё","label":"У вас","steps":[1,10],"summary":"-","all":true}'
     cols='[{"label":"У вас","icon":"capacity","sortable":true},{"label":"Здесь","icon":"store","sortable":true,"sort":"desc"}]'
     rows='[{"name":"Лечебное зелье","image":{"kind":"item","texture":"INTERFACES/items19","cell":1,"icon":"potion"},"meta":"снадобье","cells":["3","2"],"quick":true,"selected":true},{"name":"Ядра","image":{"kind":"token","icon":"ammo","enamel":"parchment"},"meta":"экспорт","metaTone":"ok","cells":["200","1840"],"quick":true},{"name":"Бомбы","image":{"kind":"token","icon":"bomb","enamel":"parchment"},"cells":["14","0"],"quick":false}]'/></div>
 </div>

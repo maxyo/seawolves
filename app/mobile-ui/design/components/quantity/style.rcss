@@ -1,5 +1,5 @@
 /* C-Quantity: THE amount control: one long plate, − | the amount | + (a tap on the amount: the keypad), then the slider,
-   with «Все» at its ends. A tap is one unit, a held key counts on, faster and faster. A deal's slider is one for both
+   with «Все» at its ends (a deal: «Продать всё», «Купить всё»). A tap is one unit, a held key counts on, faster and faster. A deal's slider is one for both
    directions, what we hold in it the origin. In a dock (stack) the plate takes the whole first line. A row too narrow for
    the slider goes without it: the wrap clips the line it falls to. */
 c-quantity { display: block; width: 100%; color: @{color.text}; }
@@ -55,13 +55,22 @@ c-quantity .mark-label { position: absolute; left: -40dp; top: 4dp; width: 80dp;
 c-quantity .mark-label.first { left: -1dp; text-align: left; }
 c-quantity .mark-label.end { left: -79dp; text-align: right; }
 /* the rail of a narrow screen has no room for two labels: the notches stay */
-@media (max-width: @{spec.marksAbove}dp) { c-quantity .mark-label { display: none; } }
+@media (max-width: @{spec.marksAbove}dp) { c-quantity .mark-label { display: none; } c-quantity.zoned .all { width: @{spec.allWayNarrow}dp; } }
 
 /* the ends of the slider are words, a finger's target of its whole height */
 c-quantity .all { position: relative; flex: 0 0 auto; box-sizing: border-box; width: @{spec.all}dp; height: @{spec.railHeight}dp; font-size: @{type.body}dp; text-align: center; white-space: nowrap; font-family: "@{font.carved}"; font-weight: normal; color: @{color.brass}; }
 c-quantity .all.less { margin-left: 8dp; }
 c-quantity.stack .all.less { margin-left: 0; }
 c-quantity .plate { position: absolute; left: 0; right: 0; top: 5dp; bottom: 5dp; line-height: 34dp; pointer-events: none; }
+/* a deal's ends are words, each saying what it does («Продать всё», «Купить всё») in the colour of its way,
+   on the outer edges of the plate over them */
+c-quantity.zoned .all { width: @{spec.allWay}dp; }
+c-quantity .way { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; line-height: 15dp; font-size: @{type.caption}dp; white-space: normal; pointer-events: none; }
+c-quantity .way > ui-clamp { display: block; width: 100%; }
+c-quantity .all.less .way { text-align: left; color: @{color.danger}; }
+c-quantity .all.more .way { text-align: right; color: @{color.ok}; }
+c-quantity .all.dim .way { color: @{color.textMuted}; }
+c-quantity .all.pressed .way { color: @{color.textSelected}; decorator: linear-gradient(90deg, @{color.brass/0}, @{color.brass/.24} 50%, @{color.brass/0}); }
 c-quantity .all.pressed { color: @{color.textSelected}; }
 c-quantity .all.pressed .plate { decorator: linear-gradient(90deg, @{color.brass/0}, @{color.brass/.24} 50%, @{color.brass/0}); }
 c-quantity .all.dim { color: @{color.textMuted}; }
@@ -72,9 +81,9 @@ c-quantity.stack .fitting { flex: 0 0 100%; max-width: 100%; }
 c-quantity.stack .face { padding-bottom: 3dp; }
 c-quantity.stack .count { height: 25dp; }
 c-quantity.stack .num { font-size: @{spec.numberFontStack}dp; line-height: 25dp; }
-/* where no «Все» stands at an end, the rail runs to the plate's side */
+/* where no «Все» stands at an end, the knob runs to the plate's side */
 c-quantity.stack .wrap { overflow: visible; }
-c-quantity.stack .drag { height: @{spec.railHeight}dp; margin-left: -@{spec.railInset}dp; margin-right: -@{spec.railInset}dp; }
+c-quantity.stack .drag { flex-basis: @{spec.sliderStack}dp; height: @{spec.railHeight}dp; margin-left: -2dp; margin-right: -2dp; }
 c-quantity.stack.ends .drag { margin-right: 4dp; }
 c-quantity.stack.ends-less .drag { margin-left: 4dp; }
 c-quantity.stack .rail { top: 12dp; }

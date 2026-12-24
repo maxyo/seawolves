@@ -277,12 +277,13 @@
        "meta": "Люггер, класс 6, команда: мин. 9, макс. 75",
        "name": "<crew.sailors>",
        "q": {
-        "allLabel": "<common.all>",
         "disabled": false,
         "label": "<crew.on_ship>",
+        "lessAll": "<crew.fire_all>",
         "lessLabel": "<crew.fire>",
         "max": 65,
         "min": 0,
+        "moreAll": "<crew.hire_all>",
         "moreLabel": "<crew.hire>",
         "origin": 40,
         "steps": [
@@ -675,12 +676,13 @@
        "meta": "Люггер, класс 6, команда: мин. 9, макс. 75",
        "name": "<crew.sailors>",
        "q": {
-        "allLabel": "<common.all>",
         "disabled": false,
         "label": "<crew.on_ship>",
+        "lessAll": "<crew.fire_all>",
         "lessLabel": "<crew.fire>",
         "max": 65,
         "min": 0,
+        "moreAll": "<crew.hire_all>",
         "moreLabel": "<crew.hire>",
         "origin": 40,
         "steps": [
@@ -1056,12 +1058,13 @@
        "meta": "Люггер, класс 6, команда: мин. 9, макс. 75",
        "name": "<crew.sailors>",
        "q": {
-        "allLabel": "<common.all>",
         "disabled": false,
         "label": "<crew.on_ship>",
+        "lessAll": "<crew.fire_all>",
         "lessLabel": "<crew.fire>",
         "max": 65,
         "min": 0,
+        "moreAll": "<crew.hire_all>",
         "moreLabel": "<crew.hire>",
         "origin": 40,
         "steps": [

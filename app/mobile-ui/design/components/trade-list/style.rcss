@@ -27,7 +27,7 @@ c-trade-list .tl-hq { flex: 0 0 auto; width: @{spec.quickHit}dp; }
 c-trade-list .tl-head > .tl-hq { margin-left: -@{spec.gap}dp; }
 /* filter chips: the whole height of the head line is theirs */
 c-trade-list .tl-chips { flex: 1 1 0; min-width: 0; display: flex; flex-direction: row; margin: 0 0 0 -10dp; overflow: hidden; }
-c-trade-list .tl-chip { flex: 0 1 auto; min-width: 0; box-sizing: border-box; height: @{spec.chip}dp; padding: 0 @{space.lg}dp; font-size: @{type.small}dp; line-height: @{spec.chip}dp; color: @{color.textSecond}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-bottom: 3dp @{color.brass/0}; }
+c-trade-list .tl-chip { font-family: "@{font.carved}"; font-weight: normal; flex: 0 1 auto; min-width: 0; box-sizing: border-box; height: @{spec.chip}dp; padding: 0 @{space.lg}dp; font-size: @{type.small}dp; line-height: @{spec.chip}dp; color: @{color.textSecond}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-bottom: 3dp @{color.brass/0}; }
 c-trade-list .tl-chip.sel { color: @{color.textSelected}; decorator: linear-gradient(@{color.brassGlow/.08}, @{color.brassGlow/.38}); border-bottom-color: @{color.brassLit}; }
 c-trade-list .tl-chip.pressed { background-color: @{color.brassGlow/.3}; }
 c-trade-list .tl-chip.off { color: @{color.glyphDisabled}; }
@@ -81,7 +81,7 @@ c-trade-list .tl-chosen > div { flex: 0 0 auto; }
 c-trade-list .tl-object { display: flex; flex-direction: row; align-items: center; gap: @{space.md}dp; min-height: 48dp; }
 c-trade-list .tl-object-text { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
 /* one line of the title size, or two smaller ones in the same height: the figures under it stand still from row to row */
-c-trade-list .tl-title { font-size: @{type.title}dp; font-weight: bold; line-height: 1.15; max-height: 35dp; color: @{color.text}; }
+c-trade-list .tl-title { font-size: @{type.title}dp; font-family: "@{font.carved}"; font-weight: normal; line-height: 1.15; max-height: 35dp; color: @{color.text}; }
 c-trade-list .tl-facts { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: @{space.sm}dp; font-size: @{type.caption}dp; line-height: 18dp; color: @{color.textSecond}; }
 c-trade-list .tl-fact { flex: 0 0 auto; max-width: 100%; display: flex; flex-direction: row; align-items: center; gap: 3dp; }
 c-trade-list .tl-fact.tone-gold { color: @{color.brass}; }

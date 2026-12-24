@@ -744,12 +744,13 @@
     },
     "deal": {
      "all": true,
-     "allLabel": "<common.all>",
      "disabled": false,
      "label": "<trade.yours>",
+     "lessAll": "<trade.give_all>",
      "lessLabel": "<trade.give>",
      "max": 500,
      "min": 0,
+     "moreAll": "<trade.take_all>",
      "moreLabel": "<trade.take>",
      "moreReason": "",
      "origin": 500,
@@ -946,7 +947,7 @@
     "primary": {
      "busy": false,
      "disabled": false,
-     "label": "xxxxx xxx!",
+     "label": "<trade.take_items>",
      "reason": "",
      "sub": ""
     },

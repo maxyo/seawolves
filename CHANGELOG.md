@@ -152,6 +152,9 @@
 - Обмен грузом между кораблями и трюм на экране корабля — в том же виде; выбранная строка всегда видна целиком, в том
   числе после смены отбора.
 - По краям ползунка сделки написано, что делает каждая кнопка: «Продать всё» и «Купить всё» вместо двух «Все».
+- Главная кнопка в покое называет то, что с товаром можно сделать; там, где сделать нельзя ничего, её нет.
+- Обмен с кораблём: «Снять капитана» и «Обменять корабль» стоят на вкладке «Корабли», рядом со сравнением кораблей, и не
+  теснят груз.
 
 **English**
 
@@ -305,6 +308,9 @@
 - The exchange of cargo between ships and the hold on the ship screen have the same look; the chosen row is always whole
   in sight, also after another filter.
 - The keys at the ends of a deal's slider say what each does: "Sell all" and "Buy all" instead of two "All".
+- The main button at rest names what can be done with the good; where nothing can be done, there is none.
+- The exchange with a ship: the buttons for the captain and for swapping ships stand on the ships tab, beside the
+  comparison, and leave the cargo its room.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

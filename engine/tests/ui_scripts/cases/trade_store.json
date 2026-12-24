@@ -558,7 +558,7 @@
      {
       "node": "UNKNOWN_NOTE",
       "type": "text",
-      "label": "Неизвестный экрану текст игры, показан как есть",
+      "label": "Провианта на корабле на 26 дней",
       "index": -1
      }
     ]
@@ -604,12 +604,13 @@
     },
     "deal": {
      "all": true,
-     "allLabel": "<common.all>",
      "disabled": false,
      "label": "<trade.in_hold>",
+     "lessAll": "<trade.sell_all>",
      "lessLabel": "<trade.sell>",
      "max": 2040,
      "min": 0,
+     "moreAll": "<trade.buy_all>",
      "moreLabel": "<trade.buy>",
      "moreReason": "",
      "origin": 200,
@@ -1497,7 +1498,7 @@
      {
       "node": "UNKNOWN_NOTE",
       "type": "text",
-      "label": "Неизвестный экрану текст игры, показан как есть",
+      "label": "Провианта на корабле на 26 дней",
       "index": -1
      },
      {
@@ -1621,12 +1622,13 @@
     },
     "deal": {
      "all": true,
-     "allLabel": "<common.all>",
      "disabled": false,
      "label": "<trade.in_hold>",
+     "lessAll": "<trade.sell_all>",
      "lessLabel": "<trade.sell>",
      "max": 2040,
      "min": 0,
+     "moreAll": "<trade.buy_all>",
      "moreLabel": "<trade.buy>",
      "moreReason": "",
      "origin": 200,

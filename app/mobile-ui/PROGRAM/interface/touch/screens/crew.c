@@ -89,7 +89,7 @@ void TouchCrew_List(aref game, aref deal, aref view)
 	row.cells.c2.bold = true;
 	object q = {value = deal.value, min = 0, max = deal.high, zones = true, origin = game.base,
 	            lessLabel = UiText("crew.fire"), moreLabel = UiText("crew.hire"), label = UiText("crew.on_ship"),
-	            allLabel = UiText("common.all"), summary = "-", disabled = !sti(game.edit)};
+	            lessAll = UiText("crew.fire_all"), moreAll = UiText("crew.hire_all"), summary = "-", disabled = !sti(game.edit)};
 	q.steps.s0 = 1;
 	q.steps.s1 = 10;
 	aref at;
