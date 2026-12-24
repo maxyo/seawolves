@@ -20,11 +20,8 @@ class BIManSign::HeroLayout
     HeroLayout &operator=(const HeroLayout &) = delete;
 
     void Draw(const BIManSign &sign);
-    // The command list's top line below the hero: lower while his bars show.
-    int32_t CommandListOffset(bool barsHidden) const
-    {
-        return barsHidden ? commandOffsetHidden_ : commandOffsetShown_;
-    }
+    // The command list's top line below the hero: lower while his bars show, and lower still under the air gauge.
+    int32_t CommandListOffset(bool barsHidden, bool airGauge) const;
 
   private:
     struct Sprite
@@ -55,6 +52,9 @@ class BIManSign::HeroLayout
     // A rectangle of `size` centred on `centre`, its top part and its right part cut off (their uv too).
     static Quad Cut(const FPOINT &centre, const FPOINT &size, const FRECT &uv, uint32_t color, float cutTop,
                     float cutRight);
+    // The air left under water, below the energy bar (ManDescr::air).
+    void DrawAirGauge(const FPOINT &heroPos, float air);
+    void AddQuad(const Quad &quad);
     void Flush(int32_t texture, const char *technique);
 
     VRenderer *rs_;
@@ -68,5 +68,6 @@ class BIManSign::HeroLayout
     int32_t alarmTextureId_ = -1;
     uint32_t alarmHigh_ = 0, alarmLow_ = 0;
     int32_t commandOffsetShown_ = 0, commandOffsetHidden_ = 0;
+    int32_t airGaugeTexture_ = -1; // loaded when the hero first dives
     std::vector<BI_COLOR_VERTEX> vertices_;
 };

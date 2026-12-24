@@ -171,6 +171,7 @@ class BIManSign
         float fRankRate;  // the part of the rank's experience gained, as the scripts scale it for the ring
         int32_t nRank;
         bool bHideStates; // the hero's bars are hidden (full health and energy out of a fight)
+        float air = -1.f; // the hero's air under water, 0..1; below 0: no gauge
     } m_Man[MAX_MAN_QUANTITY];
     std::array<entid_t, MAX_MAN_QUANTITY> m_characters;
     // The hero's own sign (bars with values, rank, experience ring) for scripts that describe one; null otherwise.

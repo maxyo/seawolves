@@ -25,6 +25,12 @@ constexpr const char *kTextureOnly = "battle_colorRectangle";
 // Texture times twice the vertex colour.
 constexpr const char *kTinted = "battle_tex_col_Rectangle";
 
+// The air gauge: the panel is the texture's left half, the bar's grain its right half. A game whose scripts report
+// "air" has this texture; they do not name it.
+constexpr const char *kAirGaugeTexture = "interfaces\\le\\battle_interface\\AirGauge.tga";
+constexpr float kAirGaugeDrop = 0.11f; // below the energy bar, in its widths
+constexpr float kLowAir = 0.2f;
+
 FRECT Row(const FRECT &uv, float rowHeight, int row)
 {
     const float dv = static_cast<float>(row - 1) * rowHeight;
@@ -116,6 +122,7 @@ BIManSign::HeroLayout::~HeroLayout()
     for (Sprite *s : {&heroBack_, &stateBack_, &bars_, &heroRankRing_, &heroCharge_, &heroStun_})
         TEXTURE_RELEASE(rs_, s->texture);
     TEXTURE_RELEASE(rs_, alarmTextureId_);
+    TEXTURE_RELEASE(rs_, airGaugeTexture_);
     for (Text *t : {&rank_, &energyValue_, &healthValue_})
         FONT_RELEASE(rs_, t->font);
 }
@@ -158,6 +165,18 @@ BIManSign::HeroLayout::Quad BIManSign::HeroLayout::Cut(const FPOINT &centre, con
             color};
 }
 
+void BIManSign::HeroLayout::AddQuad(const Quad &q)
+{
+    if (q.width <= 0.f || q.height <= 0.f)
+        return;
+    const float r = q.left + q.width, b = q.top + q.height;
+    const BI_COLOR_VERTEX lt{{q.left, q.top, 1.f}, 0.5f, q.color, q.uv.left, q.uv.top};
+    const BI_COLOR_VERTEX lb{{q.left, b, 1.f}, 0.5f, q.color, q.uv.left, q.uv.bottom};
+    const BI_COLOR_VERTEX rt{{r, q.top, 1.f}, 0.5f, q.color, q.uv.right, q.uv.top};
+    const BI_COLOR_VERTEX rb{{r, b, 1.f}, 0.5f, q.color, q.uv.right, q.uv.bottom};
+    vertices_.insert(vertices_.end(), {lt, lb, rt, rt, lb, rb});
+}
+
 void BIManSign::HeroLayout::Flush(int32_t texture, const char *technique)
 {
     if (!vertices_.empty() && texture >= 0)
@@ -169,6 +188,47 @@ void BIManSign::HeroLayout::Flush(int32_t texture, const char *technique)
     vertices_.clear();
 }
 
+int32_t BIManSign::HeroLayout::CommandListOffset(bool barsHidden, bool airGauge) const
+{
+    const int32_t offset = barsHidden ? commandOffsetHidden_ : commandOffsetShown_;
+    return airGauge ? offset + static_cast<int32_t>(energyBar_.size.x * kAirGaugeDrop) : offset;
+}
+
+void BIManSign::HeroLayout::DrawAirGauge(const FPOINT &heroPos, float air)
+{
+    if (airGaugeTexture_ < 0)
+        airGaugeTexture_ = rs_->TextureCreate(kAirGaugeTexture);
+    const float width = energyBar_.size.x;
+    const FPOINT energyAt = Add(heroPos, energyBar_.offset);
+    const FPOINT centre{energyAt.x, energyAt.y + width * kAirGaugeDrop};
+    air = std::clamp(air, 0.f, 1.f);
+
+    const float panelWidth = width * 1.44f, panelHeight = panelWidth / 8.f;
+    AddQuad({centre.x - width * 0.91f,
+             centre.y - panelHeight * 0.5f,
+             panelWidth,
+             panelHeight,
+             {0.f, 0.f, 0.5f, 1.f},
+             0xFF808080});
+    const float fillHeight = width * 0.08f;
+    AddQuad({centre.x - width * 0.5f,
+             centre.y - fillHeight * 0.5f,
+             width * air,
+             fillHeight,
+             {0.5f, 0.25f, 0.5f + air * 0.5f, 0.75f},
+             air > kLowAir ? 0xFF187078 : 0xFF804116});
+    Flush(airGaugeTexture_, kTinted);
+
+    // Two ticks part it in three, as the other bars.
+    const FRECT tick = Row(bars_.uv, barRowHeight_, kRowSerif);
+    const float tickWidth = tick.right - tick.left;
+    const FRECT serifUV{tick.left + tickWidth * kSerifU0, tick.top, tick.left + tickWidth * kSerifU1, tick.bottom};
+    for (int i = 1; i <= 2; ++i)
+        AddQuad({centre.x - width * 0.525f + static_cast<float>(i) * width / 3.f, centre.y - fillHeight * 0.5f,
+                 width * 0.05f, fillHeight, serifUV, 0xFF808080});
+    Flush(bars_.texture, kTinted);
+}
+
 void BIManSign::HeroLayout::Draw(const BIManSign &sign)
 {
     const int32_t men = sign.m_nManQuantity;
@@ -177,16 +237,7 @@ void BIManSign::HeroLayout::Draw(const BIManSign &sign)
     if (ATTRIBUTES *manSign = sign.m_pARoot ? sign.m_pARoot->GetAttributeClass("ManSign") : nullptr)
         FollowAlarm(manSign);
 
-    const auto add = [this](const Quad &q) {
-        if (q.width <= 0.f || q.height <= 0.f)
-            return;
-        const float r = q.left + q.width, b = q.top + q.height;
-        const BI_COLOR_VERTEX lt{{q.left, q.top, 1.f}, 0.5f, q.color, q.uv.left, q.uv.top};
-        const BI_COLOR_VERTEX lb{{q.left, b, 1.f}, 0.5f, q.color, q.uv.left, q.uv.bottom};
-        const BI_COLOR_VERTEX rt{{r, q.top, 1.f}, 0.5f, q.color, q.uv.right, q.uv.top};
-        const BI_COLOR_VERTEX rb{{r, b, 1.f}, 0.5f, q.color, q.uv.right, q.uv.bottom};
-        vertices_.insert(vertices_.end(), {lt, lb, rt, rt, lb, rb});
-    };
+    const auto add = [this](const Quad &q) { AddQuad(q); };
     const auto whole = [&](const FPOINT &centre, const FPOINT &size, const FRECT &uv, uint32_t color) {
         add(Cut(centre, size, uv, color, 0.f, 0.f));
     };
@@ -280,6 +331,9 @@ void BIManSign::HeroLayout::Draw(const BIManSign &sign)
             value(healthValue_, live->curHp, live->maxHp);
         }
     }
+
+    if (hero.air >= 0.f)
+        DrawAirGauge(heroPos, hero.air);
 
     for (int32_t n = 1; n < men; ++n)
     {

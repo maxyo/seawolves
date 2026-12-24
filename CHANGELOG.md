@@ -34,6 +34,7 @@
   подзорную трубу матрос, стоящий на месте камеры, не заслоняет вид.
 - Caribbean Legend: в главном меню новой сборки герой стоит на палубе своего корабля, идущего под парусами.
 - Caribbean Legend: в новой сборке музыка начинается с того места, которое задала игра.
+- Caribbean Legend: под водой у портрета героя виден запас воздуха.
 
 **English**
 
@@ -66,6 +67,7 @@
   where the spyglass camera is no longer blocks the view.
 - Caribbean Legend: in the new build's title menu the hero stands on the deck of his ship under sail.
 - Caribbean Legend: in the new build music starts from the place in the track the game chooses.
+- Caribbean Legend: under water the hero's portrait shows how much air is left.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

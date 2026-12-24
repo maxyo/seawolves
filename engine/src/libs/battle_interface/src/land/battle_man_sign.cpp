@@ -509,6 +509,7 @@ int32_t BIManSign::CalculateManQuantity()
         m_Man[n].fRankRate = 0.f;
         m_Man[n].nRank = 0;
         m_Man[n].bHideStates = false;
+        m_Man[n].air = -1.f;
     }
 
     auto *pAttr = m_pARoot ? m_pARoot->GetAttributeClass("data") : nullptr;
@@ -762,7 +763,7 @@ int32_t BIManSign::GetCurrentCommandTopLine() const
     if (n < 0 || n >= m_nManQuantity)
         n = 0;
     const int32_t offset =
-        m_pHero && n == 0 ? m_pHero->CommandListOffset(m_Man[0].bHideStates) : m_nCommandListVerticalOffset;
+        m_pHero && n == 0 ? m_pHero->CommandListOffset(m_Man[0].bHideStates, m_Man[0].air >= 0.f) : m_nCommandListVerticalOffset;
     return static_cast<int32_t>(m_Man[n].pntPos.y) + offset;
 }
 
@@ -889,6 +890,11 @@ void BIManSign::CheckDataChange()
             {
                 const bool hidden = m_Man[0].bHideStates;
                 if (BoolACompare(pA, "HideStates", m_Man[0].bHideStates) && hidden != m_Man[0].bHideStates)
+                    UpdateCommandList();
+                const float air = pA->GetAttributeAsFloat("air", -1.f);
+                const bool gaugeChanged = (air >= 0.f) != (m_Man[0].air >= 0.f);
+                m_Man[0].air = air;
+                if (gaugeChanged)
                     UpdateCommandList();
             }
         }
