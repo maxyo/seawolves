@@ -151,12 +151,31 @@ COMPILER::COMPILER()
     logStack_->set_pattern("%v");
 }
 
+namespace
+{
+// A file as the game sees it: the engine's layers first, then the game's folder.
+std::optional<std::string> ReadGameFile(const char *path)
+{
+    if (auto text = fio->ReadVirtualFile(path))
+        return text;
+    auto file = fio->_CreateFile(path, std::ios::binary | std::ios::in);
+    if (!file.is_open())
+        return std::nullopt;
+    std::string text(fio->_GetFileSize(path), '\0');
+    const bool read = fio->_ReadFile(file, text.data(), text.size());
+    fio->_CloseFile(file);
+    if (!read)
+        return std::nullopt;
+    return text;
+}
+} // namespace
+
 DATA *COMPILER::JsonDocument(const std::string &path)
 {
     if (const auto found = jsonDocuments_.find(path); found != jsonDocuments_.end())
         return found->second.get();
     std::unique_ptr<DATA> &document = jsonDocuments_[path];
-    const auto text = fio->ReadVirtualFile(path.c_str());
+    const auto text = ReadGameFile(path.c_str());
     if (!text)
     {
         logError_->warn("LoadJsonFile: cannot open '{}'", path);
@@ -247,30 +266,11 @@ std::string COMPILER::SourcePath(const char *file_name) const
 
 bool COMPILER::AppendFile(std::string &program, const char *file_name)
 {
-    const std::string path = SourcePath(file_name);
-    const char *buffer = path.c_str();
+    const auto text = ReadGameFile(SourcePath(file_name).c_str());
+    if (!text)
+        return false;
     const size_t offset = program.size();
-    if (const auto text = fio->ReadVirtualFile(buffer))
-    {
-        program += *text;
-    }
-    else
-    {
-        auto fileS = fio->_CreateFile(buffer, std::ios::binary | std::ios::in);
-        if (!fileS.is_open())
-        {
-            return false;
-        }
-        const auto fsize = fio->_GetFileSize(buffer);
-        program.resize(offset + fsize);
-        const bool read = fio->_ReadFile(fileS, program.data() + offset, fsize);
-        fio->_CloseFile(fileS);
-        if (!read)
-        {
-            program.resize(offset);
-            return false;
-        }
-    }
+    program += *text;
     if (program.compare(offset, 3, "\xEF\xBB\xBF") == 0)
         program.replace(offset, 3, 3, ' '); // a UTF-8 byte order mark
     program += "\r\n";
