@@ -91,3 +91,18 @@ int test_size_of_text()
 	string empty = "";
 	return @word == 6 && @empty == 0;
 }
+
+// A size whose #define the program reads only after the function (a file included later).
+int test_size_defined_later()
+{
+	int values[DEFINED_LATER];
+	string names[DEFINED_LATER] = {"a", "b"};
+	for (int i = 0; i < DEFINED_LATER; i++)
+	{
+		values[i] = i + 1;
+	}
+	return GetArraySize(&values) == 4 && Sum(&values, DEFINED_LATER) == 10 && GetArraySize(&names) == 4 &&
+		names[1] == "b";
+}
+
+#define DEFINED_LATER 4

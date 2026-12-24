@@ -2217,6 +2217,13 @@ uint32_t COMPILER::ScanLocalArraySize()
     return size;
 }
 
+uint32_t COMPILER::ScannedArraySize(uint32_t slot) const
+{
+    // the elements pass 1 gave a local of the function being compiled
+    const FuncInfo *function = FuncTab.GetFuncInfo(CurrentFuncCode);
+    return function ? function->local_vars[slot].elements : kRuntimeArraySize;
+}
+
 uint32_t COMPILER::ConstantArraySize()
 {
     // the current token as an array size: a number or a numeric #define; 0 otherwise
@@ -3045,7 +3052,8 @@ bool COMPILER::CompileLocalDeclarator(SEGMENT_DESC &Segment, uint32_t depth, boo
         next = Token.Get();
         if (next == SQUARE_CLOSE_BRACKET)
             array = true; // sized by its initializer (pass 1)
-        else if (ConstantArraySize() != 0 && Token.Get() == SQUARE_CLOSE_BRACKET)
+        else if (const auto constant = ConstantArraySize();
+                 constant != 0 && constant == ScannedArraySize(slot) && Token.Get() == SQUARE_CLOSE_BRACKET)
         {
             array = true;
             char *const after_close = Token.GetProgramControl();
@@ -3061,7 +3069,8 @@ bool COMPILER::CompileLocalDeclarator(SEGMENT_DESC &Segment, uint32_t depth, boo
         }
         else
         {
-            // sized at run time
+            // sized at run time; so is an array whose #define stands in a file included after the function: pass 1 did
+            // not know its number
             Token.SetProgramControl(after_open);
             if (!CompileExpression(Segment))
                 return false;

@@ -261,6 +261,7 @@ class COMPILER : public VIRTUAL_COMPILER, public storm::script::Program
     static std::string LabelKey(const std::string &func_name, const char *label);
     static constexpr uint32_t kRuntimeArraySize = 0; // elements of an array sized at run time
     uint32_t ScanLocalArraySize();
+    uint32_t ScannedArraySize(uint32_t slot) const;
     uint32_t ConstantArraySize();
     uint32_t SkipInitializer(bool &resumed);
     // pass 2: block scoped locals
