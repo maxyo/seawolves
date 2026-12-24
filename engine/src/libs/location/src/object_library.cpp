@@ -57,6 +57,14 @@ ObjectLibrary ParseObjectLibrary(std::string_view json)
     return library;
 }
 
+ContainerLocator PlacedLocator(std::string_view group, std::string_view name, const glm::mat4 &transform)
+{
+    constexpr size_t kUuidLength = 36;
+    if (AsciiLower(std::string(group)) == "decor" && name.size() > kUuidLength + 1 && name[kUuidLength] == '@')
+        return {std::string(name.substr(kUuidLength + 1)), std::string(name.substr(0, kUuidLength)), transform};
+    return {std::string(group), std::string(name), transform};
+}
+
 ContainerExpansion ExpandContainer(std::span<const ContainerLocator> locators, const ObjectLibrary &library)
 {
     ContainerExpansion result;

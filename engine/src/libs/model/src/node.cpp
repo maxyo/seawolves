@@ -590,6 +590,21 @@ void NODER::SetMaxViewDist(float fDist)
         static_cast<NODER *>(child.get())->SetMaxViewDist(fDist);
 }
 
+NODE *NODER::AddChild(const char *model, const char *childName, const glm::mat4 &transform)
+{
+    // Its textures are its own, not in this model's folders.
+    const std::string texturePath = gs->GetTexturePath();
+    gs->SetTexturePath("");
+    auto child = std::make_unique<NODER>();
+    const bool loaded = child->Init(sys_LightPath.c_str(), model, "", transform, glob_mtx, this, sys_lmPath.c_str());
+    gs->SetTexturePath(texturePath.c_str());
+    if (!loaded)
+        return nullptr;
+    strcpy_s(child->name, childName);
+    next.push_back(std::move(child));
+    return next.back().get();
+}
+
 void NODER::SubstituteGeometry(const std::string &new_model)
 {
     sys_modelName_full = fmt::format("{}_{}", sys_modelName_base, new_model);

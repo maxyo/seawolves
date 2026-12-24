@@ -246,6 +246,7 @@ class SHIP : public SHIP_BASE
     void SetFixedSpeed(bool bSetFixed, float fFixedSpeed) override;
 
     std::optional<CannonAimHeight> GetCannonAimHeight(std::string_view ballType) override;
+    void SetAimingView(bool aiming) override;
 
     // inherit functions COLLISION_OBJECT
     float Trace(const glm::vec3 &src, const glm::vec3 &dst) override;

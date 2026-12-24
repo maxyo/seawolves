@@ -55,6 +55,8 @@
 - Caribbean Legend: растительность новой сборки рисуется вся: подлесок, лианы, плющ на стенах, комнатные растения,
   наклонённые и отражённые кусты, дальние деревья за границами места. Листва и её тени выглядят так, как задают новые
   настройки игры.
+- Caribbean Legend: на палубах кораблей снова стоят шлюпки, фонари и другое снаряжение, на корме — доска для имени.
+  Когда игрок смотрит вдоль пушек, шлюпки не заслоняют вид.
 
 **English**
 
@@ -109,6 +111,8 @@
 - Caribbean Legend: all of the new build's vegetation is drawn: undergrowth, creepers, ivy on walls, potted plants,
   tilted and mirrored bushes, the far trees beyond a place's edge. Leaves and their shade look as the game's new
   settings ask.
+- Caribbean Legend: boats, lanterns and other fittings stand on the ships' decks again, and a name board on the stern.
+  The boats do not block the player's view along the guns.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

@@ -1,4 +1,4 @@
-// Object containers (location/src/object_library.hpp): the object library's file and the expansion of a container's
+// Object containers (location/include/object_library.hpp): the object library's file and the expansion of a container's
 // locators into props. "[corpus]" reads the library of the installed game in $STORM_GAME_DIR.
 #include "object_library.hpp"
 #include "prop_lights.hpp"
@@ -9,6 +9,7 @@
 
 #include <catch2/catch.hpp>
 
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -43,6 +44,23 @@ TEST_CASE("the object library maps groups to models, any case")
     CHECK(expansion.instances[1].model == "Lamp_02");
     CHECK(expansion.instances[1].transform[3][1] == 2.0f);
     CHECK(expansion.problems.empty());
+}
+
+TEST_CASE("a decor locator names its placement and its prop, any other its prop by the group")
+{
+    const auto library = ParseObjectLibrary(R"({"plate_01": "plate_01"})");
+    const std::string uuid = "0f0e0d0c-1111-2222-3333-444455556666";
+    const auto decor = PlacedLocator("Decor", uuid + "@plate_01", At(0, 0, 3));
+    CHECK(decor.group == "plate_01");
+    CHECK(decor.name == uuid);
+    CHECK(decor.transform[3][2] == 3.0f);
+    CHECK(ExpandContainer(std::array{decor}, library).instances.size() == 1);
+
+    CHECK(PlacedLocator("lamp", uuid + "@plate_01", At(0, 0, 0)).group == "lamp");
+    // Without the prop's name it stays what it is, for the expansion to report.
+    const auto nameless = PlacedLocator("decor", uuid + "@", At(0, 0, 0));
+    CHECK(nameless.group == "decor");
+    CHECK(ExpandContainer(std::array{nameless}, library).problems.size() == 1);
 }
 
 TEST_CASE("entries the library cannot use are reported and left out, the rest is kept")

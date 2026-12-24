@@ -22,6 +22,7 @@
 #include "shared/sail_wind_load.hpp"
 #include "shared/sea_ai/script_defines.h"
 #include "shared/sound.h"
+#include "ship_fittings.hpp"
 #include "ship_lights.h"
 #include "sea_script_protocol.hpp"
 #include "ship_script_protocol.hpp"
@@ -1835,6 +1836,9 @@ bool SHIP::Mount(ATTRIBUTES *_pAShip)
 
     BuildHulls();
 
+    // After the masts: a mast the ship has lost took its containers with it.
+    storm::ship::AttachFittings(*pModel);
+
     // create model upper ship if needed
     entid_t model_uppership_id;
     ATTRIBUTES *pAUpperShipModel = GetACharacter()->FindAClass(GetACharacter(), "ship.upper_model");
@@ -1878,6 +1882,12 @@ bool SHIP::Mount(ATTRIBUTES *_pAShip)
 
     bMounted = true;
     return true;
+}
+
+void SHIP::SetAimingView(bool aiming)
+{
+    if (MODEL *model = GetModel())
+        storm::ship::HideFittingsInAim(*model, aiming);
 }
 
 void SHIP::CalcRealBoxsize()

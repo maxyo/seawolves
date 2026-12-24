@@ -46,6 +46,10 @@ class FakeShip final : public SHIP_BASE
     }
 
     // Not modelled.
+    void SetAimingView(bool) override
+    {
+        unmodelled("SetAimingView");
+    }
     void ProcessStage(Stage, uint32_t) override
     {
         unmodelled("ProcessStage");

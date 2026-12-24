@@ -52,6 +52,10 @@ class NODE
 
     virtual float Trace(const glm::vec3 &src, const glm::vec3 &dst) = 0;
 
+    // Hangs another model on this node, `name` its node's name: it moves, breaks off and is drawn with the node.
+    // nullptr: the model could not be loaded.
+    virtual NODE *AddChild(const char *model, const char *name, const glm::mat4 &transform) = 0;
+
     virtual void SubstituteGeometry(const std::string& new_model) = 0;
 };
 

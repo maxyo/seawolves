@@ -41,6 +41,10 @@ struct ObjectInstance
     glm::mat4 transform;
 };
 
+// What a container's locator places. Most name the prop by their group and the placement by their name; one of the
+// "decor" group names both, "<placement's UUID>@<prop>".
+ContainerLocator PlacedLocator(std::string_view group, std::string_view name, const glm::mat4 &transform);
+
 struct ContainerExpansion
 {
     std::vector<ObjectInstance> instances;

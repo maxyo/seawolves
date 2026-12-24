@@ -88,6 +88,9 @@ class SHIP_BASE : public VAI_OBJBASE
     virtual void UnSetLights() = 0;
     void Fire(const glm::vec3 &vPos) override = 0;
 
+    // The player looks over the ship's guns: what stands in that view on the deck is not drawn.
+    virtual void SetAimingView(bool aiming) = 0;
+
     virtual void SetFixedSpeed(bool bSetFixed, float fFixedSpeed) = 0;
 
     // Where enemy cannons aim a ball of this type at the ship: a height above the ship's position and the spread of

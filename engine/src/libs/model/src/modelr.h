@@ -76,6 +76,8 @@ class NODER : public NODE
     void SetTechnique(const char *name) override;
     const char *GetTechnique() override;
     
+    NODE *AddChild(const char *model, const char *name, const glm::mat4 &transform) override;
+
     // replace only this node model without touching anything else
     void SubstituteGeometry(const std::string &new_model) override;
 

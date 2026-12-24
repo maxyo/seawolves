@@ -217,6 +217,8 @@ void AIShipCameraController::SetAIShip(AIShip *pShip)
 {
     if (pShip != pOurAIShip)
     {
+        if (aim_)
+            LeaveAimingCamera();
         aim_.reset();
         lock_.Clear();
     }
@@ -228,12 +230,17 @@ void AIShipCameraController::EnterAimingCamera()
     if (!aim_)
         aim_ = std::make_unique<AICannonAim>(GetAIShip(), pACrosshair);
     aim_->Enter();
+    if (SHIP_BASE *ship = GetAIShip()->GetShipBasePointer())
+        ship->SetAimingView(true);
 }
 
 void AIShipCameraController::LeaveAimingCamera()
 {
-    if (aim_)
-        aim_->Leave();
+    if (!aim_)
+        return;
+    aim_->Leave();
+    if (SHIP_BASE *ship = GetAIShip()->GetShipBasePointer())
+        ship->SetAimingView(false);
 }
 
 void AIShipCameraController::RealizeOverWater()
