@@ -25,8 +25,8 @@ c-dialog > .outer > .box {
     position: relative; display: flex; flex-direction: column; box-sizing: border-box; gap: 12dp; padding: 16dp 18dp;
     max-height: 84vh; /* with the padding about 90 % of the screen: a long text scrolls, the title and the actions stay
                          on the screen (a percentage on the auto-height wrapper does not constrain RmlUi's text layout) */
-    background-color: @{color.wood};
-    shadow: @{color.black/.5} 0 0 0 1dp inset, @{color.black/.6} 0 8dp 24dp 0;
+    decorator: image(textures/wood-grain.png repeat), linear-gradient(@{color.woodTop} 0dp, @{color.wood} 64dp);
+    shadow: @{color.brassEdge/.55} 0 0 0 1dp, @{color.black/.7} 0 8dp 28dp 2dp;
 }
 c-dialog > .outer > .box > .step, c-dialog > .outer > .box > .head, c-dialog > .outer > .box > .consequence,
 c-dialog > .outer > .box > .actions { flex: 0 0 auto; }
@@ -50,11 +50,8 @@ c-dialog > .outer > .edge-line { position: absolute; left: 0; top: 0; right: 0; 
 /* parchment: story and in-world notes */
 c-dialog.tone-parchment > .outer > .box {
     color: @{color.ink}; background-color: transparent;
-    decorator: radial-gradient(ellipse farthest-corner at 18% 8%, @{color.paperLight/.45}, @{color.paperLight/0} 55%),
-        radial-gradient(ellipse farthest-corner at 88% 96%, @{color.paperShade/.22}, @{color.paperShade/0} 60%),
-        repeating-linear-gradient(0deg, @{color.inkMuted/.035} 0dp, @{color.inkMuted/.035} 1dp, @{color.black/0} 1dp, @{color.black/0} 3dp),
-        linear-gradient(@{color.paperTop}, @{color.paperBottom});
-    shadow: @{color.paperShade/.32} 0 0 22dp 0 inset, @{color.black/.6} 0 8dp 24dp 0;
+    decorator: image(textures/paper-grain.png repeat), linear-gradient(@{color.paperTop}, @{color.paperBottom});
+    shadow: @{color.paperEdge/.42} 0 0 26dp 0 inset, @{color.black/.7} 0 8dp 28dp 2dp;
 }
 c-dialog.tone-parchment > .outer > .box > .step,
 c-dialog.tone-parchment > .outer > .box > .head > .titles > .subtitle,

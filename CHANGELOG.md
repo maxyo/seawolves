@@ -90,6 +90,10 @@
   без чего место нельзя показать, делается первым. На компьютере готовые текстуры теперь хранятся в кэше до 16 ГБ
   (десятая часть свободного места на диске, но не меньше 3 ГБ), и уже посещённые города не готовятся заново.
 - Caribbean Legend: предметы на улицах Куманы больше не стоят дважды на одном месте.
+- Экраны игры переработаны: панели из тёмного полированного дерева с латунной кромкой, списки темнее и спокойнее,
+  выбранная строка светится, заголовки колонок и разделов видно сразу, пергамент без полос, текст контрастнее.
+- Шесть разделов (персонаж, корабль, журнал, торговля, нации, предметы) стоят в шапке сразу за лентой «назад», на одном
+  месте на всех экранах, а название экрана больше не мельчает; вкладки под ними занимают меньше высоты.
 
 **English**
 
@@ -179,6 +183,10 @@
   and what a place cannot be shown without is made first. On a computer the prepared textures are kept in a cache of up
   to 16 GB (a tenth of the free disk space, at least 3 GB), so towns already visited are not prepared again.
 - Caribbean Legend: the props in the streets of Cumana no longer stand twice in the same place.
+- The game's screens are reworked: panels of polished dark wood with a brass edge, darker and calmer lists, a lit
+  selected row, column and section heads seen at once, parchment without stripes, text with more contrast.
+- The six sections (character, ship, journal, trade, nations, items) stand in the header right after the back ribbon,
+  at one place on every screen, and a screen's title no longer shrinks; the tabs under them take less height.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

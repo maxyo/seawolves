@@ -45,10 +45,10 @@ c-list-row .lr-spinner { box-sizing: border-box; width: 22dp; height: 22dp; bord
 /* states: pressed > selected > disabled */
 c-list-row.disabled { background-color: @{color.black/.26}; }
 c-list-row.disabled .lr-title, c-list-row.disabled .lr-value { color: @{color.textMuted}; }
-c-list-row.selected { border-bottom-color: transparent; background-color: @{color.brassGlow/.16}; shadow: @{color.brass} 3dp 0 0 0 inset; }
+c-list-row.selected { border-bottom-color: transparent; decorator: linear-gradient(90deg, @{color.brassGlow/.34}, @{color.brassGlow/.1}); shadow: @{color.brassLit} 3dp 0 0 0 inset; }
 c-list-row.selected .lr-title { color: @{color.textSelected}; }
 c-list-row.selected.disabled .lr-title { color: @{color.textMuted}; }
-c-list-row.pressed { border-bottom-color: transparent; background-color: @{color.brassGlow/.3}; shadow: @{color.black/.35} 0 2dp 4dp 0 inset; }
+c-list-row.pressed { border-bottom-color: transparent; decorator: none; background-color: @{color.brassGlow/.3}; shadow: @{color.black/.35} 0 2dp 4dp 0 inset; }
 
 /* tile: 2-column grid tile, icon above the caption */
 c-list-row.layout-tile { flex-direction: column; justify-content: center; gap: 4dp; min-height: @{spec.height.tile}dp; height: 100%; padding: 6dp 8dp;
@@ -57,10 +57,10 @@ c-list-row.layout-tile .lr-text { flex: 0 0 auto; width: 100%; }
 c-list-row.layout-tile .lr-title { max-width: 100%; }
 c-list-row.layout-tile .lr-meta { max-width: 100%; white-space: normal; line-height: 1.25; max-height: 33dp; }
 c-list-row.layout-tile.disabled { border-bottom-width: 1dp; background-color: @{color.black/.26}; }
-c-list-row.layout-tile.selected { background-color: @{color.brassGlow/.16}; }
+c-list-row.layout-tile.selected { shadow: @{color.brassLit} 0 -3dp 0 0 inset; }
 c-list-row.layout-tile.pressed { background-color: @{color.brassGlow/.3}; }
 
-/* parchment: ink text; selected = ink underline, not a fill */
+/* parchment: ink text; selected as on wood, in sepia with a wax edge */
 c-list-row.surface-parchment { color: @{color.ink}; border-bottom-color: @{color.inkMuted/.28}; }
 c-list-row.surface-parchment .lr-title, c-list-row.surface-parchment .lr-value { color: @{color.ink}; }
 c-list-row.surface-parchment .lr-meta, c-list-row.surface-parchment .lr-pct { color: @{color.inkMuted}; }
@@ -74,11 +74,11 @@ c-list-row.surface-parchment .lr-act.pressed { background-color: @{color.inkMute
 c-list-row.surface-parchment .lr-spinner { border-color: @{color.ink/.25}; border-top-color: @{color.ink}; }
 c-list-row.surface-parchment.disabled { background-color: @{color.inkMuted/.06}; }
 c-list-row.surface-parchment.disabled .lr-title, c-list-row.surface-parchment.disabled .lr-value { color: @{color.inkMuted}; }
-c-list-row.surface-parchment.selected { background-color: transparent; shadow: none; border-bottom-color: @{color.inkMuted/.28}; }
-c-list-row.surface-parchment.selected .lr-title { color: @{color.ink}; font-weight: bold; text-decoration: underline; }
+c-list-row.surface-parchment.selected { decorator: linear-gradient(90deg, @{color.paperEdge/.18}, @{color.paperEdge/.04}); shadow: @{color.wax} 3dp 0 0 0 inset; border-bottom-color: @{color.inkMuted/.28}; }
+c-list-row.surface-parchment.selected .lr-title { color: @{color.ink}; font-weight: bold; }
 c-list-row.surface-parchment.selected.disabled .lr-title { color: @{color.inkMuted}; }
 c-list-row.surface-parchment.pressed { border-bottom-color: transparent; background-color: @{color.inkMuted/.2}; shadow: none; }
 c-list-row.surface-parchment.layout-tile { background-color: @{color.inkMuted/.1}; }
 c-list-row.surface-parchment.layout-tile.disabled { background-color: @{color.inkMuted/.06}; }
-c-list-row.surface-parchment.layout-tile.selected { background-color: transparent; border-bottom-width: 1dp; shadow: @{color.inkRule} 0 -3dp 0 0 inset; }
+c-list-row.surface-parchment.layout-tile.selected { decorator: none; background-color: transparent; border-bottom-width: 1dp; shadow: @{color.inkRule} 0 -3dp 0 0 inset; }
 c-list-row.surface-parchment.layout-tile.pressed { background-color: @{color.inkMuted/.2}; shadow: none; }

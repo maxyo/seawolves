@@ -120,7 +120,8 @@ taken from, traced from or derived from game assets):
       the oak and lapis interface materials. Both pictures were generated with
       an image model (OpenAI gpt-image through ChatGPT, October 2026) from a
       text description, then reduced in size; app/mobile-ui/design/bake_textures.py
-      bakes the shading into them.
+      bakes the shading into them. The wood and paper grain beside them
+      (wood-grain.png, paper-grain.png) is noise made by that script.
   app/mobile-ui/design/images/dustoff.png
       the Dustoff studio wordmark shown on the About screen. Its letters were
       set in Righteous by Astigmatic (https://github.com/google/fonts, SIL OFL

@@ -13,7 +13,7 @@ c-card.surface-parchment.tone-plain { background-color: transparent; }
 /* a small document lying on wood */
 c-card.tone-parchment {
     color: @{color.ink}; background-color: transparent;
-    decorator: radial-gradient(ellipse farthest-corner at 20% 10%, @{color.paperLight/.4}, @{color.paperLight/0} 60%), linear-gradient(@{color.paperTop}, @{color.paperBottom});
+    decorator: image(textures/paper-grain.png repeat), linear-gradient(@{color.paperTop}, @{color.paperBottom});
     shadow: @{color.paperShade/.28} 0 0 14dp 0 inset;
 }
 

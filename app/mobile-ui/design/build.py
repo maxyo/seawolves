@@ -108,8 +108,8 @@ def load_bake_specs():
 
 
 def bake_digest(name, spec, tokens):
-    """What a baked texture is made of: its source picture, its spec and the colours it uses."""
-    digest = hashlib.sha256((HERE / "textures-src" / name).read_bytes())
+    """What a baked texture is made of: its source picture (a made grain has none), its spec and the colours it uses."""
+    digest = hashlib.sha256(b"" if "grain" in spec else (HERE / "textures-src" / name).read_bytes())
     colours = {token: tokens["color"][token] for token, _ in spec["shade"]}
     digest.update(json.dumps([spec, colours], sort_keys=True).encode())
     return digest.hexdigest()
@@ -1294,7 +1294,7 @@ def build_pack(tokens, components, icon_pack, strings, only=None):
             raise DesignError("prewarm.json: expected {layoutWidth, fonts: [font uses]}")
         files["prewarm.json"] = text
         prewarm = "prewarm.json"
-    pictures = [folder for folder, shipped in (("textures", not only or {"screen", "header"} & only), ("images", not only))
+    pictures = [folder for folder, shipped in (("textures", not only or {"screen", "header", "panel", "card", "dialog"} & only), ("images", not only))
                 if shipped]  # as main() copies them
     files["pack.json"] = json.dumps({
         "fonts": [f"fonts/{name}" for name in fonts],
@@ -1382,7 +1382,7 @@ def main():
     (args.pack / "fonts").mkdir(parents=True, exist_ok=True)
     for name in fonts:
         shutil.copyfile(HERE / "fonts" / name, args.pack / "fonts" / name)
-    if not only or {"screen", "header"} & only:
+    if not only or {"screen", "header", "panel", "card", "dialog"} & only:
         shutil.copytree(HERE / "textures", args.pack / "textures", ignore=shutil.ignore_patterns("baked.json"))
     if not only:
         shutil.copytree(HERE / "images", args.pack / "images")

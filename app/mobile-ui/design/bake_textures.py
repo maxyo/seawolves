@@ -5,10 +5,14 @@
 
 C-Screen and C-Header drew a linear-gradient over their cover image on every frame: one more
 full-screen blended pass for the GPU. The shade never changes, so it is part of the picture.
+A spec with `grain` has no source: it is a tile made here, light and dark streaks (wood) or a mottle with fibres
+(paper) over nothing, laid with `image(… repeat)` over a surface's own colours (C-Panel, C-Dialog, C-Card).
 Writes textures/<name> and textures/baked.json (the digest build.py checks without Pillow).
 """
 import json
+import random
 import sys
+from array import array
 from pathlib import Path
 
 import build
@@ -39,13 +43,42 @@ def bake(name, spec, colours):
     image.save(TARGET / name, quality=93)
 
 
+def noise(rng, size, cells):
+    """Smooth noise of cells[0] x cells[1] random knots over a tile of `size`, -1..1, its edges meeting."""
+    from PIL import Image
+
+    knots = Image.new("F", cells)
+    knots.putdata([rng.uniform(-1, 1) for _ in range(cells[0] * cells[1])])
+    around = Image.new("F", (cells[0] * 3, cells[1] * 3))
+    for x in range(3):
+        for y in range(3):
+            around.paste(knots, (x * cells[0], y * cells[1]))
+    around = around.resize((size[0] * 3, size[1] * 3), Image.BICUBIC)
+    return array("f", around.crop((size[0], size[1], size[0] * 2, size[1] * 2)).tobytes())
+
+
+def bake_grain(name, spec, colours):
+    from PIL import Image
+
+    size, rng = tuple(spec["size"]), random.Random(name)
+    layers = [(noise(rng, size, (size[0] // cell_w, size[1] // cell_h)), weight) for cell_w, cell_h, weight in spec["grain"]]
+    values = [sum(layer[at] * weight for layer, weight in layers) for at in range(size[0] * size[1])]
+    mean = sum(values) / len(values)
+    top = max(abs(value - mean) for value in values)
+    (light, light_alpha), (dark, dark_alpha) = [(build.rgb(colours[token]), alpha) for token, alpha in spec["shade"]]
+    picture = Image.new("RGBA", size)
+    picture.putdata([(*light, round(255 * light_alpha * (value - mean) / top)) if value > mean else
+                     (*dark, round(255 * dark_alpha * (mean - value) / top)) for value in values])
+    picture.save(TARGET / name, optimize=True)
+
+
 def main():
     tokens = build.load_tokens()
     specs = build.load_bake_specs()
     TARGET.mkdir(exist_ok=True)
     digests = {}
     for name, spec in specs.items():
-        bake(name, spec, tokens["color"])
+        (bake_grain if "grain" in spec else bake)(name, spec, tokens["color"])
         digests[name] = build.bake_digest(name, spec, tokens)
         print(f"baked textures/{name}")
     (TARGET / "baked.json").write_text(json.dumps(digests, indent=1, sort_keys=True) + "\n", encoding="utf-8")

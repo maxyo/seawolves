@@ -1,0 +1,8 @@
+/* C-Empty: a place with nothing in it (a list without rows, a sheet before a choice): what belongs there as a faint
+   large glyph, a short line, and the way on as children (a button). Fills the box it stands in. */
+c-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; box-sizing: border-box; gap: @{space.sm}dp;
+    width: 100%; height: 100%; min-height: 104dp; padding: @{space.lg}dp; text-align: center; font-size: @{spec.font}dp; line-height: 1.3; color: @{color.textSecond}; }
+c-empty > .em-icon { opacity: 0.42; }
+c-empty > .em-text { max-width: 320dp; }
+c-empty > .em-slot { display: flex; flex-direction: row; justify-content: center; gap: @{space.sm}dp; margin-top: @{space.xs}dp; }
+c-empty.surface-parchment { color: @{color.inkMuted}; }

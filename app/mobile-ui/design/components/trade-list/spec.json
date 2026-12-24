@@ -22,6 +22,8 @@
     "rowDense": @{size.row},
     "pictureDense": 32,
     "quickHit": @{size.touchMin},
+    "head": @{size.touch},
+    "chip": 45,
     "dockMin": 300,
     "dockNarrow": 264,
     "narrowBelow": 700,

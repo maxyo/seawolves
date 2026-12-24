@@ -7,7 +7,7 @@
     "surface": {"type": "enum", "options": ["wood", "parchment"], "default": "wood"}
   },
   "constants": {
-    "minHeight": 24,
+    "minHeight": 28,
     "font": @{type.body},
     "fontAside": @{type.caption}
   }

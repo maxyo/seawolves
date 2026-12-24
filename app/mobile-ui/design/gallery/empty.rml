@@ -1,0 +1,11 @@
+<rml>
+<head><title>C-Empty</title><link type="text/rcss" href="../kit.rcss"/></head>
+<body class="gallery"><div class="g-page">
+<div class="g-title">C-Empty: nothing here yet</div>
+<div class="g-row">
+<div class="g-cell g-wood" style="width: 320dp; height: 200dp;"><c-empty icon="journal" text="Заданий нет"/></div>
+<div class="g-cell g-paper" style="width: 320dp; height: 200dp;"><c-empty icon="chest" text="Предмет не выбран" surface="parchment"/></div>
+<div class="g-cell g-wood" style="width: 320dp; height: 200dp;"><c-empty icon="save" text="Записей нет"><c-button label="Новая запись" variant="secondary"/></c-empty></div>
+</div>
+</div></body>
+</rml>

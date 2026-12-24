@@ -1,0 +1,12 @@
+{
+  "tag": "c-empty",
+  "props": {
+    "icon": {"type": "text", "default": "chest"},
+    "text": {"type": "text", "default": ""},
+    "surface": {"type": "enum", "options": ["wood", "parchment"], "default": "wood"}
+  },
+  "constants": {
+    "icon": 56,
+    "font": @{type.name}
+  }
+}

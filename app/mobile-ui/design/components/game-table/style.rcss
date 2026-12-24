@@ -2,7 +2,8 @@
    the bank at (bankX, bankY); the children are the play area, absolutely positioned over
    the felt. The host gives width and height. */
 c-game-table { display: block; position: relative; box-sizing: border-box; width: 100%; height: 100%; color: @{color.text};
-    background-color: @{color.wood}; shadow: @{color.black/.45} 0 0 0 1dp inset; }
+    decorator: image(textures/wood-grain.png repeat), linear-gradient(@{color.woodTop} 0dp, @{color.wood} 64dp);
+    shadow: @{color.brassLine/.34} 0 0 0 1dp, @{color.black/.6} 0 3dp 8dp 1dp; }
 c-game-table > .gt-felt { position: absolute; left: 0; top: 0; right: 0; bottom: 0; overflow: hidden;
     decorator: radial-gradient(ellipse farthest-corner at 50% 48%, @{color.feltTop}, @{color.felt} 65%, @{color.feltLow}); }
 /* the dark wooden edge with a thin brass line inside, over the felt and under the play area */

@@ -81,8 +81,10 @@ body.gallery { background-color: @{color.canvas}; overflow: auto; }
 /* Scroll edges: while content is hidden below a scrolling element's bottom edge, the runtime
    pins a div.scroll-fade there (elements.h ScrollEdgesChanged): the cut edge fades out over
    about one line, so a line half past the edge is never shown cut in half; with nothing
-   hidden the edge is clean. The fade runs into the wood of the panels; parchment its own. */
+   hidden the edge is clean. The fade runs into the wood of the panels; a list on wood (C-Table,
+   C-TradeList, C-Panel inset) and parchment have their own. */
 .scroll-fade { position: absolute; left: 0; right: 0; height: 26dp; pointer-events: none; z-index: 3;
     decorator: linear-gradient(@{color.wood/0}, @{color.wood}); display: none; }
 .scroll-below > .scroll-fade { display: block; }
+c-table .scroll-fade, c-trade-list .tl-main .scroll-fade, c-panel.tone-inset .scroll-fade { decorator: linear-gradient(@{color.woodInset/0}, @{color.woodInset}); }
 .surface-parchment .scroll-fade, .tone-parchment .scroll-fade { decorator: linear-gradient(@{color.paperBottom/0}, @{color.paperBottom}); }

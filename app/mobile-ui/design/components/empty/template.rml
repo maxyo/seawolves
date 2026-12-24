@@ -1,0 +1,3 @@
+<div class="em-icon"><c-icon icon="{{icon}}" size="{{spec.icon}}" tone="{{ surface == 'parchment' ? 'ink' : 'brass' }}"/></div>
+<t-if test="text"><div class="em-text">{{text}}</div></t-if>
+<t-if test="children"><div class="em-slot" slot="1"></div></t-if>
