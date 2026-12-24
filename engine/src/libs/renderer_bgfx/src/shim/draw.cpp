@@ -1824,8 +1824,8 @@ bool Device::bind_textures(const DrawCall &call, const LayoutInfo &layout, uint3
         uint32_t *flags[7] = {&fx_draw.normal_map_flags,  &fx_draw.material_flags,    &fx_draw.emission_flags,
                               &fx_draw.layer_mask_flags,  &fx_draw.puddle_mask_flags, &fx_draw.puddle_normal_flags,
                               &fx_draw.layer_stage1_flags};
-        if (TexStore *base = store_of(s.textures[0]); fx_draw.layer && base)
-            fx_draw.layer_flags = sampler_flags(0, *base); // the layers tile as the base
+        if (TexStore *base = store_of(s.textures[0]); (fx_draw.layer || fx_draw.painted) && base)
+            fx_draw.layer_flags = sampler_flags(0, *base); // the layers and slots tile as the base
         for (size_t i = 0; i < fx_draw.pbr_maps.size(); ++i)
         {
             TexStore *store = store_of(fx_draw.pbr_maps[i]);
@@ -2197,6 +2197,7 @@ std::span<const std::pair<uint32_t, uint32_t>> depth_only_pairs()
         {shader_id_by_name("vs_ff"), shader_id_by_name("fs_ff_depth")},
         {shader_id_by_name("vs_ff_unlit"), shader_id_by_name("fs_ff_depth")},
         {shader_id_by_name("vs_ff_lit"), shader_id_by_name("fs_ff_depth_lit")},
+        {shader_id_by_name("vs_ff_lit_painted"), shader_id_by_name("fs_ff_depth_lit")},
         {shader_id_by_name("vs_ff_dyn"), shader_id_by_name("fs_ff_depth_dyn")},
         {shader_id_by_name("vs_ff_unlit_dyn"), shader_id_by_name("fs_ff_depth_dyn")}};
     return depth_fs;

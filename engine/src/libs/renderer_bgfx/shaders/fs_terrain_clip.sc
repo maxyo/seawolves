@@ -1,12 +1,11 @@
 $input v_texcoord0, v_normal, v_position
-// The ground's clip (src/effects/terrain_clip.hpp): what a ground draw shows from above, as light and numbers. Target 0:
-// its colour as drawn (layers blended as light, times its own stage 1; written in the targets' gamma 2) and roughness;
-// target 1: its normal's x, z and its height above the clip's base in 16 bits (B high, A low byte; 0: no ground);
-// target 2: its occlusion. The ground's normal maps are not kept: a texel of the clip is coarser than their detail.
+// The ground's clip (src/effects/terrain_clip.hpp): what a ground draw shows from above, as light and numbers
+// (ff_clip_write.sh): its layers blended as light, times its own stage 1.
 #include "storm_common.sh"
 #include "fx_common.sh"
 #include "ff_layers.sh"
 #include "ff_stage1.sh"
+#include "ff_clip_write.sh"
 
 SAMPLER2D(s_tex0, 0);                  // the base's colour (stage 0)
 SAMPLER2D(s_clipMask, 1);              // a layered ground's mask (second texture coordinates)
@@ -53,10 +52,5 @@ void main()
     float occlusion = u_fxClip[3].z > 0.5 ? rma.b : 1.0;
     if (u_fxClip[5].y > 0.5)
         occlusion *= v_texcoord0.z;
-    vec3 n = normalize(dot(v_normal.xyz, v_normal.xyz) > 1e-8 ? v_normal.xyz : vec3(0.0, 1.0, 0.0));
-    float height = floor(clamp(v_position.y * u_fxClip[3].w, 0.0, 1.0) * 65534.0 + 0.5) + 1.0;
-    float high = floor(height / 256.0);
-    gl_FragData[0] = vec4(fxEncode(colour), rma.r);
-    gl_FragData[1] = vec4(n.xz * 0.5 + 0.5, high / 255.0, (height - high * 256.0) / 255.0);
-    gl_FragData[2] = vec4(clamp(occlusion, 0.0, 1.0), 0.0, 0.0, 0.0);
+    ffClipWrite(colour, rma.r, occlusion, v_normal.xyz, v_position.y * u_fxClip[3].w);
 }

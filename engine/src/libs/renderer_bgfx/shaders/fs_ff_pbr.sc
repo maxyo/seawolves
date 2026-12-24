@@ -3,6 +3,7 @@ $input v_color0, v_color1, v_texcoord0, v_texcoord1, v_texcoord2, v_texcoord3, v
 // shadow, the point lights, the place's lamps with theirs and the ambient of the lit programs, in linear light, the sum
 // times the scene's exposure compressed into the picture as the post chain expands it again (fxCompressHdr). Compiled
 // only as the pbr families' variants (shaders/ff_programs.cmake), which define FX_FF_PBR and FX_LIGHT_SPECULAR.
+// FX_FF_PAINT (a painted ground): its slots and roads (ff_painted.sh).
 // FX_FF_LAYER (a layered material): the base and three layers blended by the mask, each its own albedo, rma and normal.
 #define FX_FF_COVERAGE 1
 #define FX_FF_PIXEL_LIGHTING 1
@@ -29,6 +30,12 @@ $input v_color0, v_color1, v_texcoord0, v_texcoord1, v_texcoord2, v_texcoord3, v
 #include "ff_stage1.sh"
 #ifdef FX_FF_LAYER
 #include "ff_layers.sh"
+#endif
+#ifdef FX_FF_PAINT
+#include "ff_painted.sh"
+#endif
+#if !defined(FX_FF_LAYER) && !defined(FX_FF_PAINT)
+#define FF_PLAIN 1 // one set of maps: an emission, a tree or a puddle
 #endif
 #ifdef FX_FF_TERRAIN
 #include "ff_terrain.sh"
@@ -78,10 +85,12 @@ SAMPLER2D(s_fxLayerStage1, 13); // the model's own stage 1 (unit 1 holds the mas
 uniform vec4 u_fxLayer[4];
 #else
 SAMPLER2D(s_tex1, 1);       // the baked light on the second texture coordinates (stage 1), with u_fxPbr[0].w
+#ifdef FF_PLAIN
 SAMPLER2D(s_fxEmission, 2); // the emission (fx::kEmissionStage), with u_fxPbr[1].y
 #ifdef FX_FF_WET
 SAMPLER2D(s_fxPuddleMask, 3);   // a puddle's bed (R, first texture coordinates; fx::kPuddleMaskStage), u_fxPbr[1].z
 SAMPLER2D(s_fxPuddleNormal, 4); // its water's normal map (second texture coordinates; fx::kPuddleNormalStage)
+#endif
 #endif
 #endif
 // [0] x roughness, y metal (the material's, without a map), z 1 = the rma map is bound (s_fxMaterial: R roughness,
@@ -106,7 +115,7 @@ uniform vec4 u_fxPbr[9];
 // [8] x its feet's height (world y), y 1 / its height, z the darkening, w the wet roughness
 uniform vec4 u_fxCharWet[9];
 
-#ifndef FX_FF_LAYER
+#ifdef FF_PLAIN
 // Caribbean Legend's foliage colour adjustment: saturation about the luminance, contrast about 0.18, brightness.
 vec3 ffFoliageAlbedo(vec3 color)
 {
@@ -142,6 +151,18 @@ void main()
                                     vec4(fxSrgbDecode(texture2DArray(s_fxLayerAlbedo, uvG).rgb), 0.0),
                                     vec4(fxSrgbDecode(texture2DArray(s_fxLayerAlbedo, uvB).rgb), 0.0)).rgb,
                        v_color0.a);
+#elif defined(FX_FF_PAINT)
+    vec3 paintedP = mul(u_fxLampView, vec4(P, 1.0)).xyz;
+    FfPaintedPoint paintedAt =
+        ffPaintedPoint(v_texcoord0.xy, paintedP, normalize(mul(u_fxLampView, vec4(Ng, 0.0)).xyz));
+    paintedAt.N = Ng;
+#ifdef FX_LIGHT_NORMALMAP
+    fxReliefFrame(Ng, P, vec2(1.0, 0.0), vec2(0.0, 1.0), paintedAt.gx, paintedAt.gy);
+#endif
+    FfPainted painted =
+        ffPainted(paintedAt, v_texcoord2.xyz, v_texcoord3, v_texcoord4, dFdx(v_texcoord4), dFdy(v_texcoord4),
+                  vec2(v_texcoord2.w * 0.5, v_matDiffuse.x), v_matDiffuse.yz);
+    vec4 albedo = vec4(painted.colour, 1.0);
 #else
     vec2 frameUv = v_texcoord0.xy;
     vec2 uv = frameUv;
@@ -169,7 +190,7 @@ void main()
         if (code < 1.5 ? noise >= code : noise < code - 2.0)
             albedo.a = 0.0;
     }
-#ifdef FX_FF_LAYER
+#ifndef FF_PLAIN
     vec3 base = albedo.rgb; // already light
 #else
     vec3 base = fxSrgbDecode(albedo.rgb);
@@ -187,11 +208,14 @@ void main()
 #ifdef FX_FF_LAYER
     if (u_fxPbr[0].w > 0.5)
         base *= fxSrgbDecode(texture2D(s_fxLayerStage1, v_texcoord1.xy).rgb) * FF_STAGE1_FACTOR;
+#elif defined(FX_FF_PAINT)
+    if (u_fxPbr[0].w > 0.5)
+        base *= fxSrgbDecode(texture2D(s_tex1, v_texcoord1.xy).rgb) * FF_STAGE1_FACTOR;
 #else
     if (u_fxPbr[0].w > 0.5)
         base *= fxSrgbDecode(stage1.rgb) * FF_STAGE1_FACTOR;
 #endif
-#ifndef FX_FF_LAYER
+#ifdef FF_PLAIN
     bool foliage = u_fxPbr[4].w > 0.5;
     vec4 subsurface = vec4(0.0, 0.0, 0.0, 1.0);
     if (foliage)
@@ -202,6 +226,12 @@ void main()
     }
 #endif
 
+#ifdef FX_FF_PAINT
+    vec3 N = painted.N;
+    float roughness = painted.roughness;
+    float metal = 0.0;
+    float occlusion = painted.occlusion;
+#else
     vec3 N = Ng;
 #ifdef FX_LIGHT_NORMALMAP
     vec3 gu;
@@ -216,14 +246,14 @@ void main()
 #endif
     if (u_fxPbr[1].w < 0.0)
         relief.y = 1.0 - relief.y;
-#ifndef FX_FF_LAYER
+#ifdef FF_PLAIN
     if (foliage)
         relief = 0.5 + (relief - 0.5) * u_fxPbr[4].y;
 #endif
     N = fxPerturbNormal(Ng, gu, gv, relief);
 #endif
     float roughness = u_fxPbr[0].x;
-#if defined(FX_LIGHT_NORMALMAP) && !defined(FX_FF_LAYER)
+#if defined(FX_LIGHT_NORMALMAP) && defined(FF_PLAIN)
     if (foliage)
         roughness = clamp((1.0 - texture2D(s_fxNormalMap, uv).a) * u_fxPbr[4].x, 0.08, 1.0);
 #endif
@@ -244,6 +274,7 @@ void main()
     }
     if (u_fxPbr[2].y > 0.5)
         occlusion *= v_texcoord1.x;
+#endif
 #ifdef FX_FF_TERRAIN
     // The ground's roughness and occlusion, no metal (their blend of the rma maps); its normal maps are not in the
     // clip: the object's own relief fades towards its surface.
@@ -252,7 +283,7 @@ void main()
     occlusion = mix(occlusion, groundOcclusion, groundShare);
     N = normalize(mix(N, Ng, groundShare));
 #endif
-#ifndef FX_FF_LAYER
+#ifdef FF_PLAIN
     // A tree's own occlusion: the subsurface map's alpha (times the mesh's) to the look's power.
     if (foliage)
         occlusion = pow(max(subsurface.a * occlusion, 0.001), u_fxPbr[3].w);
@@ -314,7 +345,7 @@ void main()
     float wetHere = ffWetAt(Nw.y, skySeen.y);
     // Caribbean Legend's weather roughness where the rain reaches: (2 - wetness) / 2, halved when soaked.
     roughness *= 1.0 - 0.5 * wetHere;
-#ifndef FX_FF_LAYER
+#ifdef FF_PLAIN
     if (u_fxPbr[1].z > 0.5)
     {
         // A game's puddle mesh over its ground (ff_puddle.sh), transparent when dry: its mask (through the game's
@@ -369,12 +400,12 @@ void main()
     // The material's own occlusion shades its direct light too, down to a tenth, or a tree's leaves only in a game
     // whose occlusion is the ambient's (u_fxLight[7].w); the AO volume, a place's, only the ambient.
     float directShade = mix(0.1, 1.0, clamp(occlusion, 0.0, 1.0));
-#ifndef FX_FF_LAYER
+#ifdef FF_PLAIN
     if (!foliage)
 #endif
         directShade = mix(directShade, 1.0, u_fxLight[7].w);
     vec3 direct = (sun * (max(dot(N, L), 0.0) * sunShadow) + pointDiffuse + lamps.rgb + lampMoved) * directShade;
-#ifndef FX_FF_LAYER
+#ifdef FF_PLAIN
     vec3 through = vec3_splat(0.0);
     if (foliage)
     {
@@ -406,7 +437,7 @@ void main()
 #endif
     ambient *= ambientShade;
     vec3 color = base * (1.0 - metal) * (direct + ambient);
-#ifndef FX_FF_LAYER
+#ifdef FF_PLAIN
     color += through;
 #endif
 #ifdef FX_FF_CAUSTICS
@@ -429,7 +460,7 @@ void main()
     reflected = ffInteriorAmbient(reflected, interiorResponse, interiorCover, bakedR);
 #endif
     color += fxEnvSpecular(F0, roughness, nv) * reflected * (ambientShade * spec.y);
-#ifndef FX_FF_LAYER
+#ifdef FF_PLAIN
     if (u_fxPbr[1].y > 0.0)
     {
         vec3 emission = texture2D(s_fxEmission, uv).rgb;

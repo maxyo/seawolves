@@ -4,7 +4,7 @@
 
 # The product blocks of include/ff_fragment.sh. A family's programs compile FX_FF_<block> for each block it names and
 # nothing else, so the lamps' code is only in the programs of the draws the lamps light.
-set(ff_blocks LAMPS AO TOWN_WALL WET LAYER CAUSTICS INTERIOR TERRAIN)
+set(ff_blocks LAMPS AO TOWN_WALL WET LAYER CAUSTICS INTERIOR TERRAIN PAINT)
 
 # name | entry (lit: fs_ff_lit.sc, baked: fs_ff_baked.sc, pbr: fs_ff_pbr.sc) | blocks. A draw takes the narrowest
 # family of its entry that holds every block it reads (src/effects/lighting.cpp ChooseProgram).
@@ -22,10 +22,13 @@ set(ff_blocks LAMPS AO TOWN_WALL WET LAYER CAUSTICS INTERIOR TERRAIN)
 #   pbr_layer_interior  the layered materials in an interior
 #   pbr_terrain  a game's own plain material that blends into the ground under it (TERRAIN: the ground's clip at unit
 #                13, effects/terrain_clip.hpp), outdoors on «Высокая»; pbr_terrain_lamps the same lit by the lamps
+#   pbr_paint    a painted ground (PAINT: its slots and roads, ff_painted.sh, drawn with vs_ff_lit_painted; its maps
+#                hold its occlusion, so no AO volume); pbr_paint_lamps lit by the lamps outdoors, pbr_paint_interior in
+#                an interior
 # An interior place draws its lit draws and materials through the interior families whatever the options. Every
-# family holds the AO volume (AO: the occlusion lobes of the place's probes, read from the visibility's texture at unit
-# 5, so it takes no unit of its own). The caustics under a place's water (CAUSTICS, unit 12) ride with the outdoor lit
-# and pbr families and the baked one without the lamps.
+# other family holds the AO volume (AO: the occlusion lobes of the place's probes, read from the visibility's texture
+# at unit 5, so it takes no unit of its own). The caustics under a place's water (CAUSTICS, unit 12) ride with the
+# outdoor lit and pbr families and the baked one without the lamps.
 # Each family adds 12 programs to the «Высокая» switch (6 axis variants and their opaque twins; an interior family 6,
 # without the sun shadow, ff_family_axis_shadow_*), so the small blocks
 # (town wall, rain) ride with a family instead of having their own.
@@ -42,7 +45,10 @@ set(ff_families
     "pbr_layer_lamps|pbr|LAMPS,AO,LAYER,WET,CAUSTICS"
     "pbr_layer_interior|pbr|LAMPS,AO,INTERIOR,LAYER,WET"
     "pbr_terrain|pbr|AO,TERRAIN,WET,CAUSTICS"
-    "pbr_terrain_lamps|pbr|LAMPS,AO,TERRAIN,WET,CAUSTICS")
+    "pbr_terrain_lamps|pbr|LAMPS,AO,TERRAIN,WET,CAUSTICS"
+    "pbr_paint|pbr|PAINT,WET,CAUSTICS"
+    "pbr_paint_lamps|pbr|LAMPS,PAINT,WET,CAUSTICS"
+    "pbr_paint_interior|pbr|LAMPS,INTERIOR,PAINT")
 
 # Every family in every combination of the axes, each value "letters|defines". A program is named
 # fs_ff_<family>[_<specular letters><relief letters><shadow letters>]. Linear light and the soft sun filter are
@@ -61,6 +67,7 @@ set(ff_axis_relief_pbr "|" "n|FX_LIGHT_NORMALMAP")
 set(ff_family_axis_shadow_lit_interior "|")
 set(ff_family_axis_shadow_pbr_interior "|")
 set(ff_family_axis_shadow_pbr_layer_interior "|")
+set(ff_family_axis_shadow_pbr_paint_interior "|")
 
 # The plain entries (shaders/<name>.sc) whose opaque twins are compiled; the families' programs all have one.
 set(ff_plain_twins fs_ff fs_ff_dyn fs_ff_cube0 fs_ff_cube1 fs_ff_cube2)

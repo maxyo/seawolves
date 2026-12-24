@@ -838,6 +838,48 @@ void test_layer_array()
                       0);
         }
 }
+// With an alpha: a layer keeps its own, or takes the red of another file of another size.
+void test_layer_array_alpha()
+{
+    constexpr uint8_t ground[4] = {90, 120, 40, 70}, mask[4] = {200, 10, 10, 255};
+    const std::vector<uint8_t> g = solid_chain(DxtFormat::Bc3, 32, 32, 6, ground, ground);
+    const std::vector<uint8_t> m = solid_chain(DxtFormat::Bc1, 64, 16, 1, mask, mask);
+    Layout lg, lm;
+    lg.format = DxtFormat::Bc3, lg.width = lg.height = 32, lg.levels = 6;
+    lm.format = DxtFormat::Bc1, lm.width = 64, lm.height = 16, lm.levels = 1;
+    const LayerSource edge{lm, m};
+    const std::array<std::optional<LayerSource>, 2> layers{LayerSource{lg, g}, LayerSource{lg, g, &edge}};
+    const ArrayShape shape = layer_array_shape(layers, 1024);
+    for (const GpuFormat format : {GpuFormat::Bc3, GpuFormat::Etc2Rgba8})
+    {
+        const std::vector<uint8_t> array = build_layer_array(layers, shape, format, TexelSpace::Colour);
+        for (uint32_t level = 0; level < shape.levels; ++level)
+            for (const auto &[layer, alpha] : {std::pair{0u, 70}, std::pair{1u, 200}})
+            {
+                const std::vector<uint8_t> rgba = array_level(array, shape, format, layer, level);
+                CHECK(near(rgba, ground, 12));
+                CHECK(std::abs(int(rgba[3]) - alpha) <= 6);
+            }
+    }
+    // The alpha is a number of its own: the texels of a low one count in the colour's average like the others.
+    std::vector<uint8_t> halves = solid_chain(DxtFormat::Bc3, 8, 8, 1, ground, ground);
+    constexpr uint8_t low[4] = {10, 20, 200, 0}, high[4] = {250, 220, 40, 255};
+    for (size_t block = 0; block < 4; ++block)
+    {
+        const uint8_t (&c)[4] = block % 2 ? high : low;
+        const std::vector<uint8_t> one = solid_chain(DxtFormat::Bc3, 4, 4, 1, c, c);
+        std::copy(one.begin(), one.end(), halves.begin() + 16 * block);
+    }
+    Layout lh;
+    lh.format = DxtFormat::Bc3, lh.width = lh.height = 8, lh.levels = 1;
+    const std::array<std::optional<LayerSource>, 1> mixed{LayerSource{lh, halves}};
+    const ArrayShape small = layer_array_shape(mixed, 1024);
+    const std::vector<uint8_t> array = build_layer_array(mixed, small, GpuFormat::Bc3, TexelSpace::Colour);
+    const std::vector<uint8_t> top = array_level(array, small, GpuFormat::Bc3, 0, small.levels - 1);
+    constexpr uint8_t mean[4] = {184, 162, 149, 128}; // of the two in linear light
+    CHECK(near(top, mean, 10));
+    CHECK(std::abs(int(top[3]) - 128) <= 6);
+}
 } // namespace
 
 int main()
@@ -856,6 +898,7 @@ int main()
     test_cube();
     test_mips();
     test_layer_array();
+    test_layer_array_alpha();
     test_cache_files(directory / "files");
     test_service(directory / "service");
     fs::remove_all(directory);

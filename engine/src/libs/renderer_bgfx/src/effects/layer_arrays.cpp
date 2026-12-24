@@ -28,9 +28,15 @@ constexpr char kMagic[8] = {'S', 'T', 'L', 'A', 'Y', 'E', 'R', 'A'};
 
 const char *KindName(render::EffectsLayerKind kind)
 {
-    return kind == render::EffectsLayerKind::Albedo ? "albedo"
-           : kind == render::EffectsLayerKind::Rma  ? "rma"
-                                                    : "normal";
+    constexpr std::array<const char *, render::kEffectsLayerKinds> names{"albedo", "rma", "normal", "painted colour",
+                                                                         "painted normal"};
+    return names[size_t(kind)];
+}
+
+// The painted ground's layers hold numbers in their alpha.
+bool HasAlpha(render::EffectsLayerKind kind)
+{
+    return kind == render::EffectsLayerKind::PaintedColour || kind == render::EffectsLayerKind::PaintedNormal;
 }
 
 // A file that cannot be a layer, once per path.
@@ -118,27 +124,34 @@ uint32_t LayerArraysPending()
     return g_building.load(std::memory_order_acquire);
 }
 
-LayerArrayResult MakeLayerArray(const std::array<std::string, 3> &files, render::EffectsLayerKind kind,
+LayerArrayResult MakeLayerArray(const std::vector<render::EffectsLayerFile> &files, render::EffectsLayerKind kind,
                                 uint32_t max_side, texture::GpuFormat format)
 {
     const auto started = std::chrono::steady_clock::now();
-    std::array<std::optional<LayerFile>, 3> read;
-    std::array<std::optional<texture::LayerSource>, 3> sources;
-    const texture::TexelSpace texels =
-        kind == render::EffectsLayerKind::Albedo ? texture::TexelSpace::Colour : texture::TexelSpace::Data;
+    std::vector<std::optional<LayerFile>> read(files.size()), alphas(files.size());
+    std::vector<std::optional<texture::LayerSource>> sources(files.size());
+    const bool colour = kind == render::EffectsLayerKind::Albedo || kind == render::EffectsLayerKind::PaintedColour;
+    const texture::TexelSpace texels = colour ? texture::TexelSpace::Colour : texture::TexelSpace::Data;
     const uint32_t shape_key[4] = {kLayerArrayVersion, uint32_t(kind), max_side, uint32_t(format)};
     uint64_t key = texture::hash64(shape_key, sizeof(shape_key), texture::kEncoderVersion);
     LayerArrayResult result;
     for (size_t i = 0; i < files.size(); ++i)
     {
-        if (!files[i].empty())
-            read[i] = ReadLayer(files[i]);
+        if (!files[i].file.empty())
+            read[i] = ReadLayer(files[i].file);
         if (read[i])
             sources[i] = read[i]->source;
-        result.present[i] = sources[i].has_value();
+        result.present.push_back(sources[i].has_value());
         key = result.present[i] ? texture::hash64(read[i]->bytes.data(), read[i]->bytes.size(), key)
                                 : texture::hash64("absent", 6, key);
+        if (read[i] && !files[i].alpha.empty() && (alphas[i] = ReadLayer(files[i].alpha)))
+        {
+            sources[i]->alpha = &alphas[i]->source;
+            key = texture::hash64(alphas[i]->bytes.data(), alphas[i]->bytes.size(), key);
+        }
     }
+    if (sources.size() == 1)
+        sources.push_back(sources.front()); // a texture of one layer is no array to the shaders' samplers
     result.shape = texture::layer_array_shape(sources, max_side);
     if (!result.shape.layers)
         return result;
@@ -163,12 +176,14 @@ LayerArrayResult MakeLayerArray(const std::array<std::string, 3> &files, render:
         if (!directory.empty() &&
             texture::write_derived_file(directory, key, shape, result.texels.data(), result.texels.size()) == 0)
             render::Log().warn("layers: the {} array of {} could not be written to the cache", KindName(kind),
-                               files[0]);
+                               files[0].file);
     }
+    std::string named;
+    for (const render::EffectsLayerFile &file : files)
+        named += (named.empty() ? "" : " | ") + (file.file.empty() ? "-" : file.file);
     render::Log().info(
-        "layers: {} array {}x{}x3 ({} MB) of {} | {} | {} {} in {} ms", KindName(kind), result.shape.width,
-        result.shape.height, (bytes + (1 << 19)) >> 20, files[0].empty() ? "-" : files[0],
-        files[1].empty() ? "-" : files[1], files[2].empty() ? "-" : files[2], result.cached ? "read" : "made",
+        "layers: {} array {}x{}x{} ({} MB) of {} {} in {} ms", KindName(kind), result.shape.width, result.shape.height,
+        result.shape.layers, (bytes + (1 << 19)) >> 20, named, result.cached ? "read" : "made",
         std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - started).count());
     return result;
 }
@@ -184,8 +199,8 @@ struct EffectsLayerSet::Build
     effects::LayerArrayResult result;
 };
 
-EffectsLayerSet::EffectsLayerSet(const EffectsLayerFiles &files, uint32_t skipped_levels)
-    : files_(files), max_side_(std::max(kMaxSide >> std::min(skipped_levels, 4u), 1u))
+EffectsLayerSet::EffectsLayerSet(Files files, uint32_t skipped_levels)
+    : files_(std::move(files)), skipped_levels_(std::min(skipped_levels, 4u))
 {
 }
 
@@ -196,7 +211,7 @@ EffectsLayerSet::~EffectsLayerSet()
             bgfx::destroy(array.handle);
 }
 
-EffectsLayerSet::Array EffectsLayerSet::array(EffectsLayerKind kind)
+const EffectsLayerSet::Array &EffectsLayerSet::array(EffectsLayerKind kind)
 {
     const size_t k = size_t(kind);
     Array &array = arrays_[k];
@@ -208,11 +223,11 @@ EffectsLayerSet::Array EffectsLayerSet::array(EffectsLayerKind kind)
     if (!build)
     {
         static bool unsupported_logged = false;
-        const std::optional<texture::GpuFormat> format = shim::compressed_2d_format(false);
-        if (!format || shim::Context::instance().caps()->limits.maxTextureLayers < 3)
+        const std::optional<texture::GpuFormat> format = shim::compressed_2d_format(effects::HasAlpha(kind));
+        if (!format || shim::Context::instance().caps()->limits.maxTextureLayers < files_[k].size())
         {
             if (Once(unsupported_logged))
-                Log().error("layers: this GPU has no {}: the layered materials draw their base only",
+                Log().error("layers: this GPU has no {}: the layered and painted materials draw their base only",
                             format ? "texture arrays" : "BC or ETC2 textures");
             build = std::make_shared<Build>(); // never done
             return array;
@@ -221,12 +236,13 @@ EffectsLayerSet::Array EffectsLayerSet::array(EffectsLayerKind kind)
         collected_[k] = false;
         effects::g_building.fetch_add(1, std::memory_order_acq_rel);
         texture::Service::instance().post(
-            [build, files = files_[k], kind, side = max_side_, format = *format] {
+            [build, files = files_[k], kind,
+             side = (effects::HasAlpha(kind) ? kMaxPaintedSide : kMaxSide) >> skipped_levels_, format = *format] {
                 build->result = effects::MakeLayerArray(files, kind, side, format);
                 build->done.store(true, std::memory_order_release);
                 effects::g_building.fetch_sub(1, std::memory_order_acq_rel);
             },
-            [build, file = files_[k][0]] {
+            [build, file = files_[k][0].file] {
                 Log().warn("layers: the texture service stopped before the array of {} was made: asked again",
                            file.empty() ? "-" : file);
                 build->dropped.store(true, std::memory_order_release);
@@ -240,32 +256,56 @@ EffectsLayerSet::Array EffectsLayerSet::array(EffectsLayerKind kind)
     effects::LayerArrayResult &made = build->result;
     if (made.shape.layers)
     {
-        const bgfx::TextureFormat::Enum format = *shim::compressed_2d_format(false) == texture::GpuFormat::Bc1
-                                                     ? bgfx::TextureFormat::BC1
-                                                     : bgfx::TextureFormat::ETC2;
+        const auto gpu_format = [](texture::GpuFormat f) {
+            return f == texture::GpuFormat::Bc1        ? bgfx::TextureFormat::BC1
+                   : f == texture::GpuFormat::Bc3      ? bgfx::TextureFormat::BC3
+                   : f == texture::GpuFormat::Etc2Rgb8 ? bgfx::TextureFormat::ETC2
+                                                       : bgfx::TextureFormat::ETC2A;
+        };
+        const bgfx::TextureFormat::Enum format = gpu_format(*shim::compressed_2d_format(effects::HasAlpha(kind)));
         array.handle = bgfx::createTexture2D(uint16_t(made.shape.width), uint16_t(made.shape.height), true,
                                              uint16_t(made.shape.layers), format, BGFX_TEXTURE_NONE,
                                              bgfx::copy(made.texels.data(), uint32_t(made.texels.size())));
         if (!bgfx::isValid(array.handle))
             Log().error("layers: the {}x{} {} array could not be made: drawn from the base", made.shape.width,
-                        made.shape.height, files_[k][0]);
+                        made.shape.height, files_[k][0].file);
         else
-            array.present = made.present;
+            array.present = std::move(made.present);
     }
     build->result = {};
     return array;
 }
 
-std::shared_ptr<EffectsLayerSet> MakeEffectsLayerSet(const EffectsLayerFiles &files, uint32_t skipped_levels)
+namespace
 {
-    // Models with the same layers share their arrays (a town's terrain pieces).
-    static std::map<std::pair<EffectsLayerFiles, uint32_t>, std::weak_ptr<EffectsLayerSet>> made;
+// Models with the same layers share their arrays (a town's terrain pieces).
+std::shared_ptr<EffectsLayerSet> SharedSet(const EffectsLayerSet::Files &files, uint32_t skipped_levels)
+{
+    static std::map<std::pair<EffectsLayerSet::Files, uint32_t>, std::weak_ptr<EffectsLayerSet>> made;
     std::erase_if(made, [](const auto &entry) { return entry.second.expired(); });
     std::weak_ptr<EffectsLayerSet> &entry = made[{files, skipped_levels}];
     std::shared_ptr<EffectsLayerSet> set = entry.lock();
     if (!set)
         entry = set = std::make_shared<EffectsLayerSet>(files, skipped_levels);
     return set;
+}
+} // namespace
+
+std::shared_ptr<EffectsLayerSet> MakeEffectsLayerSet(const EffectsLayerFiles &files, uint32_t skipped_levels)
+{
+    EffectsLayerSet::Files by_kind;
+    for (size_t kind = 0; kind < files.size(); ++kind)
+        for (const std::string &file : files[kind])
+            by_kind[kind].push_back({file, {}});
+    return SharedSet(by_kind, skipped_levels);
+}
+
+std::shared_ptr<EffectsLayerSet> MakeEffectsPaintedMaps(const EffectsPaintedGround &ground, uint32_t skipped_levels)
+{
+    EffectsLayerSet::Files by_kind;
+    by_kind[size_t(EffectsLayerKind::PaintedColour)] = ground.colour;
+    by_kind[size_t(EffectsLayerKind::PaintedNormal)] = ground.normal;
+    return SharedSet(by_kind, skipped_levels);
 }
 
 } // namespace storm::render

@@ -501,7 +501,7 @@ int main()
                 ++partners;
                 linked &= bgfx::isValid(device->program(id, fs));
             }
-        ok &= expect(partners == 5 && linked,
+        ok &= expect(partners == 6 && linked,
                      std::to_string(partners) + " vertex shaders link with their depth-only partner");
         configure(false);
         frames.render(kSails, false);

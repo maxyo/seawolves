@@ -274,11 +274,12 @@ FfChoice ChooseProgram(const DrawFacts &facts)
     const auto contains = [](const FfBlocks &has, const FfBlocks &needs) {
         return (has.lamps || !needs.lamps) && (has.ao || !needs.ao) && (has.town_wall || !needs.town_wall) &&
                (has.wet || !needs.wet) && (has.layer || !needs.layer) && (has.interior || !needs.interior) &&
-               (has.terrain || !needs.terrain);
+               (has.terrain || !needs.terrain) &&
+               has.paint == needs.paint; // a painted ground's vertices and maps are its own
     };
     const auto holds = [&](const FfBlocks &has) { return contains(has, facts.needs); };
     const auto width = [](const FfBlocks &b) {
-        return b.lamps + b.ao + b.town_wall + b.wet + b.layer + b.interior + b.terrain;
+        return b.lamps + b.ao + b.town_wall + b.wet + b.layer + b.interior + b.terrain + b.paint;
     };
     std::optional<size_t> narrowest, widest;
     for (size_t f = 0; f < kFfFamilyRows.size(); ++f)
@@ -408,6 +409,7 @@ void Lighting::find_shaders()
         vs_ff_ = shim::shader_id_by_name("vs_ff");
         vs_lit_ = shim::shader_id_by_name("vs_ff_lit");
         vs_lit_skin_ = shim::shader_id_by_name("vs_ff_lit_skin");
+        vs_lit_painted_ = shim::shader_id_by_name("vs_ff_lit_painted");
         fs_coverage_ = shim::shader_id_by_name("fs_ff_coverage");
         for (const FfProgramRow &row : kFfProgramRows)
         {
@@ -552,15 +554,23 @@ bool Lighting::prepare_programs(shim::Device &device, const fx::Settings &settin
                 continue;
             const uint8_t shadow = FamilyShadow(f, v.shadow != 0);
             for (int n = 0; n <= (settings.material_maps ? 1 : 0); ++n)
-                for (const uint32_t vs : {vs_lit_, vs_lit_skin_})
-                    if ((vs == vs_lit_ || !blocks.terrain) && !device.prepare_program(vs, fs_[f][1][n][shadow], budget))
+                if (blocks.paint)
+                {
+                    if (!device.prepare_program(vs_lit_painted_, fs_[f][1][n][shadow], budget))
                         return false;
+                }
+                else
+                    for (const uint32_t vs : {vs_lit_, vs_lit_skin_})
+                        if ((vs == vs_lit_ || !blocks.terrain) &&
+                            !device.prepare_program(vs, fs_[f][1][n][shadow], budget))
+                            return false;
         }
     // The ground's clip that the objects blending into it read (effects/terrain_clip.hpp).
-    if (settings.material_programs && settings.terrain_blending &&
-        !device.prepare_program(shim::shader_id_by_name("vs_terrain_clip"), shim::shader_id_by_name("fs_terrain_clip"),
-                                budget))
-        return false;
+    if (settings.material_programs && settings.terrain_blending)
+        for (const auto &[vs, fs] : {std::pair("vs_terrain_clip", "fs_terrain_clip"),
+                                     std::pair("vs_terrain_clip_painted", "fs_terrain_clip_painted")})
+            if (!device.prepare_program(shim::shader_id_by_name(vs), shim::shader_id_by_name(fs), budget))
+                return false;
     if (per_pixel && settings.lamp_shadows &&
         !(casters_.prepare_programs(device, Casters::Pass::Lamp, budget) &&
           LampShadows::prepare_programs(device, settings, budget)))
@@ -1500,7 +1510,8 @@ void Lighting::finish_lit(DrawPrep &p, const DrawLights &lights, int relief, int
                                  .wet = p.wet,
                                  .layer = draw.layer,
                                  .interior = lamps_.interior(),
-                                 .terrain = draw.terrain},
+                                 .terrain = draw.terrain,
+                                 .paint = draw.painted},
                        .specular = specular,
                        .relief = static_cast<uint8_t>(relief),
                        .shadow = draw.shadow_variant});
@@ -1521,7 +1532,7 @@ void Lighting::prepare_material(DrawPrep &p)
     p.specular = true;
     // A surface with an occlusion of its own (its rma map's, the stage-1 map's, the vertex's, a tree's) does not take
     // the baked volume on top of it.
-    const bool own_occlusion = surface.rma || surface.vertex_occlusion ||
+    const bool own_occlusion = surface.painted || surface.rma || surface.vertex_occlusion ||
                                (surface.occlusion_uv1 && p.device.s.textures[1]) ||
                                (surface.foliage && surface.subsurface);
     const bool takes = p.target && p.target == p.picture;
@@ -1564,7 +1575,7 @@ void Lighting::prepare_material(DrawPrep &p)
     u[2][3] = u[3][3] = 0.0f;
     u[5] = {1.0f, 0.0f, 0.0f, 1.0f};
     draw.ff = {};
-    const bool normal = settings_.material_maps && surface.normal;
+    const bool normal = settings_.material_maps && (surface.normal || surface.painted);
     draw.pbr = true;
     const bool puddle = surface.puddle_mask && surface.puddle_normal && !surface.layers;
     const bool foliage = surface.foliage && surface.subsurface;
@@ -1624,8 +1635,18 @@ void Lighting::prepare_material(DrawPrep &p)
     else
         std::fill(draw.pbr_uniform.begin() + 24, draw.pbr_uniform.end(), 0.0f);
     prepare_character_wet(draw, surface);
-    draw.layer = false;
-    if (surface.layers && surface.layer_mask)
+    draw.layer = draw.painted = false;
+    if (surface.painted)
+    {
+        draw.vs_id = vs_lit_painted_; // its vertices need it whatever draws them
+        if (const std::optional<PaintedMaps> maps = MapsOf(*surface.painted))
+        {
+            draw.painted = true;
+            draw.painted_maps = *maps;
+            draw.pbr_maps = {};
+        }
+    }
+    else if (surface.layers && surface.layer_mask)
     {
         if (mask_coordinates(p))
             prepare_layers(p, normal);
@@ -1646,8 +1667,8 @@ void Lighting::prepare_terrain(DrawPrep &p, const render::EffectsSurfaceMaterial
 {
     FfDraw &draw = p.draw;
     draw.terrain = false;
-    if (!surface.terrain_blending || !settings_.terrain_blending || draw.layer || p.layout.skinned || !p.target ||
-        p.target != p.picture || lamps_.interior())
+    if (!surface.terrain_blending || !settings_.terrain_blending || draw.layer || draw.painted || p.layout.skinned ||
+        !p.target || p.target != p.picture || lamps_.interior())
         return;
     auto &device = const_cast<shim::Device &>(p.device);
     terrain_clip_.want();
@@ -1749,7 +1770,7 @@ void Lighting::prepare_layers(DrawPrep &p, bool normal)
         if ((kind == render::EffectsLayerKind::Rma && !surface.rma) ||
             (kind == render::EffectsLayerKind::Normal && !normal))
             continue;
-        const render::EffectsLayerSet::Array array = surface.layers->array(kind);
+        const render::EffectsLayerSet::Array &array = surface.layers->array(kind);
         draw.layer_arrays[k] = array.handle;
         for (size_t layer = 0; layer < 3; ++layer)
             u[4 * (k + 1) + layer] = bgfx::isValid(array.handle) && array.present[layer] ? 1.0f : 0.0f;
@@ -2087,6 +2108,8 @@ void Lighting::submit(const FfDraw &draw)
         }
         if (draw.layer)
             bind_layers(draw);
+        else if (draw.painted)
+            painted_binding_.bind(draw.painted_maps, draw.layer_flags);
         else if (bgfx::isValid(draw.emission))
             bgfx::setTexture(fx::kEmissionStage, s_emission_, draw.emission, draw.emission_flags);
         if (bgfx::isValid(draw.puddle_mask) && bgfx::isValid(draw.puddle_normal))
@@ -2521,6 +2544,7 @@ void Lighting::shutdown()
     if (bgfx::isValid(visibility_open_))
         bgfx::destroy(visibility_open_);
     visibility_open_ = BGFX_INVALID_HANDLE;
+    painted_binding_.shutdown();
     if (bgfx::isValid(empty_layers_))
         bgfx::destroy(empty_layers_);
     empty_layers_ = BGFX_INVALID_HANDLE;

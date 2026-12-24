@@ -1,4 +1,5 @@
-// The texture arrays of a layered material (render::EffectsLayerSet; renderer_bgfx README, "Materials").
+// The texture arrays of a layered material and of a painted ground (render::EffectsLayerSet; renderer_bgfx README,
+// "Materials").
 #pragma once
 
 #include "storm/render/effects.hpp"
@@ -8,6 +9,7 @@
 
 #include <atomic>
 #include <memory>
+#include <vector>
 
 namespace storm::render
 {
@@ -17,8 +19,13 @@ class EffectsLayerSet
   public:
     // The largest side of an array (CL's layers are 1024-4096; its 4096 maps are rma and normal maps of rock).
     static constexpr uint32_t kMaxSide = 2048;
+    // Of a painted ground's: up to 16 slots and the roads, with alpha. At 2048 a jungle's two arrays would take 190 MB,
+    // at 1024 up to 45; its tiles are 2 to 4 m wide.
+    static constexpr uint32_t kMaxPaintedSide = 1024;
 
-    EffectsLayerSet(const EffectsLayerFiles &files, uint32_t skipped_levels);
+    // By kind the files of its layers; a kind without files is never asked for.
+    using Files = std::array<std::vector<EffectsLayerFile>, kEffectsLayerKinds>;
+    EffectsLayerSet(Files files, uint32_t skipped_levels);
     ~EffectsLayerSet();
     EffectsLayerSet(const EffectsLayerSet &) = delete;
     EffectsLayerSet &operator=(const EffectsLayerSet &) = delete;
@@ -26,19 +33,19 @@ class EffectsLayerSet
     struct Array
     {
         bgfx::TextureHandle handle = BGFX_INVALID_HANDLE; // invalid until it is made
-        std::array<bool, 3> present{};                    // the layers it holds
+        std::vector<bool> present;                        // the layers it holds, one for each file
     };
     // The array of `kind` for a draw (game thread): asked for the first time, it is read from the disk cache or made
     // from the files on a texture worker, and drawn from the draw after it is there.
-    Array array(EffectsLayerKind kind);
+    const Array &array(EffectsLayerKind kind);
 
   private:
     struct Build;
-    EffectsLayerFiles files_;
-    uint32_t max_side_;
-    std::array<std::shared_ptr<Build>, 3> builds_;
-    std::array<Array, 3> arrays_;
-    std::array<bool, 3> collected_{}; // the made array was taken into arrays_
+    Files files_;
+    uint32_t skipped_levels_;
+    std::array<std::shared_ptr<Build>, kEffectsLayerKinds> builds_;
+    std::array<Array, kEffectsLayerKinds> arrays_;
+    std::array<bool, kEffectsLayerKinds> collected_{}; // the made array was taken into arrays_
 };
 
 } // namespace storm::render
@@ -51,12 +58,12 @@ struct LayerArrayResult
 {
     texture::ArrayShape shape;
     std::vector<uint8_t> texels;
-    std::array<bool, 3> present{};
+    std::vector<bool> present;
     bool cached = false;
 };
 // Arrays asked for and not yet drawable: being made on a worker (the scene reveal's product). A made array is drawn
 // by the next draw that asks for it.
 uint32_t LayerArraysPending();
-LayerArrayResult MakeLayerArray(const std::array<std::string, 3> &files, render::EffectsLayerKind kind,
+LayerArrayResult MakeLayerArray(const std::vector<render::EffectsLayerFile> &files, render::EffectsLayerKind kind,
                                 uint32_t max_side, texture::GpuFormat format);
 } // namespace storm::effects

@@ -7,12 +7,14 @@
 // normal's x, z and its height in 16 bits (0: no ground), layer 2 its occlusion. It is baked as a shadow volume
 // (effects/shadow_casters.hpp) that takes the ground draws only (EffectsSurfaceMaterial::terrain_source; the blending
 // objects are never ground), still geometry or not: the shim's caster entry offers every draw near the camera, seen by
-// it or not, and those are drawn into it from above with fs_terrain_clip. Baked again only while an object that blends
+// it or not, and those are drawn into it from above with fs_terrain_clip
+// (a painted ground fs_terrain_clip_painted). Baked again only while an object that blends
 // was drawn a frame ago and the camera has left the middle of the clip (a quarter of its side, or of its height range),
 // in that frame's view of its own ahead of the scene. A device that cannot render into three RGBA8 array layers has no
 // clip (said once): the objects keep their own feet.
 #pragma once
 
+#include "effects/painted_ground.hpp"
 #include "effects/shadow_casters.hpp"
 
 #include <bgfx/bgfx.h>
@@ -86,6 +88,9 @@ class TerrainClip
     bgfx::UniformHandle s_tex0_ = BGFX_INVALID_HANDLE, s_mask_ = BGFX_INVALID_HANDLE,
                         s_layer_albedo_ = BGFX_INVALID_HANDLE, s_layer_material_ = BGFX_INVALID_HANDLE,
                         s_material_ = BGFX_INVALID_HANDLE, s_stage1_ = BGFX_INVALID_HANDLE;
+    bgfx::ProgramHandle draw_painted(shim::Device &device, const ShadowCaster &caster);
+    bgfx::UniformHandle u_painted_ = BGFX_INVALID_HANDLE;
+    PaintedBinding painted_;
     bgfx::TextureHandle empty_layers_ = BGFX_INVALID_HANDLE;
     Bound bound_{};
     bool baked_ = false;

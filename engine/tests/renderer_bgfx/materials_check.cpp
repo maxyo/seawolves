@@ -22,7 +22,10 @@
 //   down to a tenth; the albedo is decoded with the sRGB curve; the shore's wetness history (effects::ShoreWetness)
 //   wets each height the water reaches and dries at the game's times; a tree's look
 //   (render::EffectsFoliageLook) darkens the ambient by its subsurface map's alpha to the look's power and scales the
-//   albedo by its brightness.
+//   albedo by its brightness;
+//   a painted ground (render::EffectsPaintedGround) blends its slots by the vertices' weights, the higher slot over the
+//   lower, each in its projection; a road covers it but for its edge and its mask's holes; a map that cannot be read
+//   leaves the model's own material; the objects blending into it take its colour.
 #include "device.hpp"
 #include "check_backend.hpp"
 #include "effects/effects.hpp"
@@ -32,6 +35,7 @@
 #include "half_float.hpp"
 #include "storm/render/effects.hpp"
 #include "storm/render/instances.hpp"
+#include "storm/render/painted_vertex.hpp"
 #include "storm/render/shadow_casters.hpp"
 
 #include <storm_glm.h>
@@ -71,6 +75,8 @@ struct Vertex
     float uv0[2];
     float uv1[2];
 };
+
+constexpr DWORD kPaintedFvf = D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_DIFFUSE | D3DFVF_SPECULAR | D3DFVF_TEX4;
 
 struct Mean
 {
@@ -189,7 +195,9 @@ class Harness
     uint32_t color = 0xFFFFFFFF; // the vertices'
     const render::EffectsSway *sway = nullptr;
     const render::EffectsInstances *instances = nullptr;
-    float wind = 0.0f;      // the environment's wind speed, blowing along the picture's x
+    float wind = 0.0f; // the environment's wind speed, blowing along the picture's x
+    // The quad's corners as a painted ground's vertices, from the corner's 0..1 over it (none: a plain quad).
+    std::function<void(glm::vec2, render::PaintedVertex &)> paint;
     float uv0_shift = 0.0f; // added to the first texture coordinates' u (the second ones run 0..1 over the quad)
     std::array<uint32_t, 2> columns{kSize / 4, 3 * kSize / 4}; // of the picture the mean takes
     std::array<uint32_t, 2> rows{kSize / 4, 3 * kSize / 4};
@@ -286,7 +294,23 @@ class Harness
         render::SetEffectsSurfaceMaterial(material);
         render::SetEffectsSway(sway);
         render::SetEffectsInstances(instances);
-        check(device_->DrawPrimitiveUP(D3DPT_TRIANGLELIST, 2, quad.data(), sizeof(Vertex)), "draw");
+        if (paint)
+        {
+            std::vector<render::PaintedVertex> painted;
+            for (size_t i = 0; i < quad.size(); ++i)
+            {
+                render::PaintedVertex &v = painted.emplace_back();
+                v.position = std::to_array(quad[i].pos);
+                v.normal = std::to_array(quad[i].nrm);
+                v.uv0 = std::to_array(quad[i].uv0);
+                v.uv1 = std::to_array(quad[i].uv1);
+                paint({corners[i][0], corners[i][1]}, v);
+            }
+            device_->SetFVF(kPaintedFvf);
+            check(device_->DrawPrimitiveUP(D3DPT_TRIANGLELIST, 2, painted.data(), sizeof(painted[0])), "draw");
+        }
+        else
+            check(device_->DrawPrimitiveUP(D3DPT_TRIANGLELIST, 2, quad.data(), sizeof(Vertex)), "draw");
         render::SetEffectsInstances(nullptr);
         render::SetEffectsSurfaceMaterial(nullptr);
         render::SetEffectsSway(nullptr);
@@ -334,8 +358,10 @@ uint32_t Leaning(float x)
     return 0xFF000000u | r << 16 | 128u << 8 | 255u;
 }
 
-// An 8 x 8 DXT1 file of solid 4 x 4 blocks (colour of block x, y as A8R8G8B8) in the check's own folder.
-std::string LayerFile(const std::string &name, const std::function<uint32_t(uint32_t, uint32_t)> &block)
+// An 8 x 8 DXT1 file of solid 4 x 4 blocks (colour of block x, y as A8R8G8B8) in the check's own folder; `alpha`: a
+// DXT5 one with the colour's alpha.
+std::string LayerFile(const std::string &name, const std::function<uint32_t(uint32_t, uint32_t)> &block,
+                      bool alpha = false)
 {
     static const std::filesystem::path folder = [] {
         const std::filesystem::path path = std::filesystem::temp_directory_path() / "storm_materials_check_layers";
@@ -349,11 +375,11 @@ std::string LayerFile(const std::string &name, const std::function<uint32_t(uint
     header[1] = 124;
     header[2] = 0x1 | 0x2 | 0x4 | 0x1000 | 0x80000;
     header[3] = header[4] = 8;
-    header[5] = 32;
+    header[5] = alpha ? 64 : 32;
     header[7] = 1;
     header[19] = 32;
     header[20] = 0x4;
-    std::memcpy(&header[21], "DXT1", 4);
+    std::memcpy(&header[21], alpha ? "DXT5" : "DXT1", 4);
     header[27] = 0x1000;
     std::ofstream out(path, std::ios::binary);
     out.write(reinterpret_cast<const char *>(header), sizeof(header));
@@ -364,6 +390,11 @@ std::string LayerFile(const std::string &name, const std::function<uint32_t(uint
             const uint16_t rgb565 = uint16_t(((c >> 19) & 31) << 11 | ((c >> 10) & 63) << 5 | ((c >> 3) & 31));
             const uint16_t ends[2] = {rgb565, rgb565};
             const uint32_t indices = 0;
+            if (alpha)
+            {
+                const uint8_t alphas[8] = {uint8_t(c >> 24), uint8_t(c >> 24)};
+                out.write(reinterpret_cast<const char *>(alphas), 8);
+            }
             out.write(reinterpret_cast<const char *>(ends), 4);
             out.write(reinterpret_cast<const char *>(&indices), 4);
         }
@@ -816,6 +847,204 @@ TEST_CASE("a layer whose file is missing draws the base")
     INFO("base " << base.luma() << ", missing layer " << green.luma());
     CHECK(std::fabs(green.luma() - base.luma()) < 2.0f);
     CHECK(Dominant(h.RenderLayered(Layered(set, h.Texture(0xFFFF0000, true))), &Mean::r));
+}
+
+namespace
+{
+// A painting of the colour files `slots`, flat, rough and open, by projection as EffectsPaintedGround, and a road's.
+struct Painted
+{
+    render::EffectsPaintedGround ground;
+    render::EffectsSurfaceMaterial material;
+
+    Painted(std::vector<std::string> slots, uint8_t first_world, uint8_t first_triplanar, const std::string &road = {},
+            const std::string &mask = {})
+    {
+        const std::string flat = LayerFile("painted_flat", [](uint32_t, uint32_t) { return 0xFF8080FFu; }, true);
+        for (const std::string &slot : slots)
+        {
+            ground.colour.push_back({slot, {}});
+            ground.normal.push_back({flat, {}});
+        }
+        ground.first_world = first_world;
+        ground.first_triplanar = first_triplanar;
+        ground.first_road = uint8_t(slots.size());
+        ground.scale.fill(1.0f);
+        if (!road.empty())
+        {
+            ground.colour.push_back({road, mask});
+            ground.normal.push_back({flat, {}});
+        }
+        ground.maps = render::MakeEffectsPaintedMaps(ground, 0);
+        material.painted = &ground;
+    }
+};
+
+std::string Slot(const std::string &name, uint32_t argb)
+{
+    return LayerFile("slot_" + name, [argb](uint32_t, uint32_t) { return argb; }, true);
+}
+constexpr uint32_t kMiddle = 0x80FFFFFF; // the height of a slot's colour
+} // namespace
+
+TEST_CASE("a painted ground draws each slot by its weight, on every preset")
+{
+    Harness &h = harness();
+    h.to_sun = {0.5f, 0.3f, -1.0f};
+    Painted painted({Slot("red", kRed & kMiddle), Slot("green", kGreen & kMiddle), Slot("blue", kBlue & kMiddle)}, 3,
+                    3);
+    std::array<uint8_t, 3> weights{};
+    h.paint = [&](glm::vec2, render::PaintedVertex &v) {
+        v.weights = weights;
+        v.slots = {0x10, 0x22}; // red, green, blue, blue
+    };
+    for (const int preset : {2, 1, 0})
+    {
+        INFO("preset " << preset);
+        h.Settle(preset);
+        weights = {255, 0, 0};
+        const Mean red = h.RenderLayered(painted.material);
+        CHECK(Dominant(red, &Mean::r));
+        weights = {0, 255, 0};
+        const Mean green = h.Render(&painted.material);
+        CHECK(Dominant(green, &Mean::g));
+        weights = {0, 0, 255};
+        CHECK(Dominant(h.Render(&painted.material), &Mean::b));
+        weights = {0, 0, 0}; // the fourth has the rest
+        CHECK(Dominant(h.Render(&painted.material), &Mean::b));
+        weights = {128, 127, 0};
+        const Mean both = h.Render(&painted.material);
+        // The picture holds the square root of the light.
+        CHECK(std::fabs(both.r - std::sqrt((red.r * red.r + green.r * green.r) / 2.0f)) < 0.06f * both.r + 2.0f);
+        CHECK(std::fabs(both.g - std::sqrt((red.g * red.g + green.g * green.g) / 2.0f)) < 0.06f * both.g + 2.0f);
+    }
+    h.paint = nullptr;
+}
+
+TEST_CASE("a painted ground's higher slot shows over the lower one by the height's strength")
+{
+    Harness &h = harness();
+    h.Settle(2);
+    Painted painted({Slot("high_red", kRed), Slot("low_green", kGreen & 0x00FFFFFF)}, 2, 2);
+    h.paint = [](glm::vec2, render::PaintedVertex &v) {
+        v.weights = {128, 127, 0};
+        v.slots = {0x10, 0x00};
+    };
+    const Mean even = h.RenderLayered(painted.material);
+    painted.ground.height_strength = 1.0f;
+    const Mean high = h.Render(&painted.material);
+    h.paint = nullptr;
+    INFO("even " << even.r << " " << even.g << ", by height " << high.r << " " << high.g);
+    CHECK(std::fabs(even.r - even.g) < 15.0f);
+    CHECK(Dominant(high, &Mean::r));
+}
+
+TEST_CASE("a painted ground's slots lie on the model's coordinates and on the world's planes, its x mirrored")
+{
+    Harness &h = harness();
+    h.Settle(2);
+    // Black on the texture's left half, white on its right.
+    const std::string stripes =
+        LayerFile("painted_stripes", [](uint32_t x, uint32_t) { return x ? 0x80FFFFFF : 0x80000000; }, true);
+    Painted painted({stripes, stripes}, 1, 1);
+    painted.ground.scale = {1.0f, 0.25f};
+    uint8_t layer = 0;
+    h.paint = [&](glm::vec2, render::PaintedVertex &v) {
+        v.weights = {255, 0, 0};
+        v.slots = {uint8_t(layer * 0x11), uint8_t(layer * 0x11)};
+    };
+    const auto halves = [&] {
+        h.columns = {4, 28};
+        const Mean left = h.RenderLayered(painted.material);
+        h.columns = {36, 60};
+        const Mean right = h.Render(&painted.material);
+        h.columns = {kSize / 4, 3 * kSize / 4};
+        return std::pair{left.luma(), right.luma()};
+    };
+    const auto [uv_left, uv_right] = halves();
+    layer = 1; // the plane the quad lies in, 4 m to the repeat: its middle, x 0, is the texture's edge
+    const auto [world_left, world_right] = halves();
+    h.paint = nullptr;
+    INFO("model " << uv_left << " | " << uv_right << ", world " << world_left << " | " << world_right);
+    CHECK(uv_right > uv_left + 80.0f);
+    CHECK(world_left > world_right + 80.0f);
+}
+
+TEST_CASE("a road covers the painted ground, fading over its edge and where its mask is black")
+{
+    Harness &h = harness();
+    h.Settle(2);
+    const std::string green = Slot("green", kGreen & kMiddle), red = Slot("red", kRed & kMiddle);
+    Painted whole({green}, 1, 1, red, SolidLayer("mask_white", 0xFFFFFFFF));
+    Painted holed({green}, 1, 1, red, SolidLayer("mask_black", 0xFF000000));
+    uint8_t roads = 1;
+    h.paint = [&](glm::vec2 at, render::PaintedVertex &v) {
+        v.weights = {255, 0, 0};
+        v.roads = roads;
+        v.fade = v.under_fade = 102; // a fifth of the width
+        v.road = v.under = {at.x, at.y};
+    };
+    const auto across = [&](Painted &painted) {
+        h.columns = {1, 3};
+        const Mean edge = h.RenderLayered(painted.material);
+        h.columns = {kSize / 4, 3 * kSize / 4};
+        return std::pair{edge, h.Render(&painted.material)};
+    };
+    for (const uint8_t which : {uint8_t(1), uint8_t(16)}) // the upper road, the lower one
+    {
+        INFO("roads " << int(which));
+        roads = which;
+        const auto [edge, middle] = across(whole);
+        CHECK(Dominant(middle, &Mean::r));
+        CHECK(Dominant(edge, &Mean::g));
+    }
+    CHECK(Dominant(across(holed).second, &Mean::g));
+    roads = 0;
+    CHECK(Dominant(across(whole).second, &Mean::g));
+    h.paint = nullptr;
+}
+
+TEST_CASE("a painted ground's normal map leans the light, on «Средняя» and «Высокая» only")
+{
+    Harness &h = harness();
+    h.to_sun = {0.8f, 0.0f, -0.6f};
+    Painted painted({Slot("grey", 0x80B4B4B4)}, 1, 1);
+    Painted leaning = painted;
+    leaning.ground.normal[0].file =
+        LayerFile("painted_leaning", [](uint32_t, uint32_t) { return Leaning(0.6f); }, true);
+    leaning.ground.maps = render::MakeEffectsPaintedMaps(leaning.ground, 0);
+    leaning.material.painted = &leaning.ground;
+    h.paint = [](glm::vec2, render::PaintedVertex &v) { v.weights = {255, 0, 0}; };
+    for (const int preset : {2, 1, 0})
+    {
+        h.Settle(preset);
+        const Mean flat = h.RenderLayered(painted.material);
+        const Mean lit = h.RenderLayered(leaning.material);
+        INFO("preset " << preset << ": flat " << flat.luma() << ", leaning " << lit.luma());
+        if (preset > 0)
+            CHECK(lit.luma() > flat.luma() + 8.0f);
+        else
+            CHECK(std::fabs(lit.luma() - flat.luma()) < 1.0f);
+    }
+    h.Settle(2);
+    h.paint = nullptr;
+    h.to_sun = {0.5f, 0.3f, -1.0f};
+}
+
+TEST_CASE("a painted ground with a map that cannot be read draws the model's own material")
+{
+    Harness &h = harness();
+    h.Settle(2);
+    const render::EffectsSurfaceMaterial plain{};
+    const Mean own = h.Render(&plain);
+    const std::string missing = (std::filesystem::temp_directory_path() / "storm_materials_check_none.dds").string();
+    Painted painted({Slot("red", kRed & kMiddle), missing}, 2, 2);
+    h.paint = [](glm::vec2, render::PaintedVertex &v) { v.weights = {255, 0, 0}; };
+    const Mean drawn = h.RenderLayered(painted.material);
+    h.paint = nullptr;
+    INFO("own " << own.luma() << ", drawn " << drawn.r << " " << drawn.g << " " << drawn.b);
+    CHECK(std::fabs(drawn.luma() - own.luma()) < 2.0f);
+    CHECK_FALSE(Dominant(drawn, &Mean::r));
 }
 
 TEST_CASE("an array asked for by one draw is made, and no longer pending, though no draw asks for it again")
@@ -1547,6 +1776,9 @@ TEST_CASE("an object that blends into the ground takes the ground's colour at it
     shim::Texture2D *green = h.Texture(0xFF20C020);
     shim::Texture2D *shade = h.Texture(0xFF5A5A5A);
     render::EffectsSurfaceMaterial ground{.occlusion_uv1 = true, .terrain_source = true};
+    Painted painted({Slot("red", kRed & kMiddle)}, 0, 1, Slot("blue", kBlue & kMiddle),
+                    SolidLayer("mask_white", 0xFFFFFFFF));
+    painted.material.terrain_source = true;
     // Their numbers without the noise at full strength, and the ground's colour as it is (no luminance of the object
     // kept).
     render::EffectsSurfaceMaterial object{.terrain_blending = render::EffectsTerrainBlending{
@@ -1565,11 +1797,32 @@ TEST_CASE("an object that blends into the ground takes the ground's colour at it
         device.SetTexture(1, shade);
         render::SetEffectsSurfaceMaterial(&ground);
         check(device.DrawPrimitiveUP(D3DPT_TRIANGLELIST, 2, plane.data(), sizeof(Vertex)), "ground");
-        render::SetEffectsSurfaceMaterial(nullptr);
         device.SetTexture(1, nullptr);
+        // On its right, x from 1.2, a painted ground: a red slot, from x 1.6 on under a blue road.
+        std::vector<render::PaintedVertex> right;
+        for (const auto &[from, to, roads] : {std::tuple{1.2f, 1.6f, 0}, std::tuple{1.6f, 4.0f, 1}})
+            for (const auto &c : corners)
+            {
+                render::PaintedVertex &v = right.emplace_back();
+                v.position = {from + (to - from) * c[0], -0.999f, 1.0f + 8.0f * c[1]};
+                v.normal = {0.0f, 1.0f, 0.0f};
+                v.weights = {255, 0, 0};
+                v.roads = uint8_t(roads);
+                v.road = {c[0], c[1]};
+            }
+        device.SetFVF(kPaintedFvf);
+        render::SetEffectsSurfaceMaterial(&painted.material);
+        check(device.DrawPrimitiveUP(D3DPT_TRIANGLELIST, 4, right.data(), sizeof(right[0])), "painted ground");
+        render::SetEffectsSurfaceMaterial(nullptr);
     };
     for (int frame = 0; frame < 3; ++frame) // asked for, baked, read
-        h.Render(&object);
+        h.RenderLayered(object);
+    h.rows = {46, 48};
+    h.columns = {53, 56};
+    const Mean on_slot = h.Render(&object);
+    h.columns = {59, 63};
+    const Mean on_road = h.Render(&object);
+    h.columns = {kSize / 4, 3 * kSize / 4};
     h.rows = {46, 48}; // y -1..-0.9: the foot, within 0.1 m of the ground
     const Mean foot = h.Render(&object);
     h.rows = {16, 32}; // y 0..1: 1 m and more above it, beyond the 0.45 m edge
@@ -1594,6 +1847,10 @@ TEST_CASE("an object that blends into the ground takes the ground's colour at it
     INFO("foot " << foot.r << " " << foot.g << " " << foot.b << ", above " << above.r << " " << above.g << " "
                  << above.b << ", the object alone at its foot " << own.r << " " << own.g << " " << own.b
                  << ", the ground as drawn there " << drawn.r << " " << drawn.g << " " << drawn.b);
+    INFO("on the painted slot " << on_slot.r << " " << on_slot.g << " " << on_slot.b << ", on its road " << on_road.r
+                                << " " << on_road.g << " " << on_road.b);
+    CHECK(Dominant(on_slot, &Mean::r));
+    CHECK(Dominant(on_road, &Mean::b));
     // At the foot: mostly the ground's green (0.9..1 of it: the edge); above: the object's grey.
     CHECK(foot.g > foot.r + 40.0f);
     // And no brighter than the ground beside it: its colour as drawn, stage 1 and all (the object's own 0..0.1 of

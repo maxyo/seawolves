@@ -59,6 +59,25 @@ std::vector<uint8_t> Resample(const std::vector<uint8_t> &rgba, uint32_t w, uint
     }
     return out;
 }
+// The chain of an image whose alpha is a number of its own (a height, an occlusion), not how much of the texel there
+// is: neither weighs in the other's average.
+std::vector<std::vector<uint8_t>> NumberedChain(const std::vector<uint8_t> &rgba, const ArrayShape &shape,
+                                                TexelSpace texels)
+{
+    std::vector<uint8_t> colour = rgba, alpha(rgba.size(), 255);
+    for (size_t i = 0; i < rgba.size(); i += 4)
+    {
+        colour[i + 3] = 255;
+        alpha[i] = rgba[i + 3];
+    }
+    auto chain = build_mip_chain(colour.data(), shape.width, shape.height, shape.levels, false, texels);
+    const auto numbers =
+        build_mip_chain(alpha.data(), shape.width, shape.height, shape.levels, false, TexelSpace::Data);
+    for (size_t l = 0; l < chain.size(); ++l)
+        for (size_t i = 0; i < chain[l].size(); i += 4)
+            chain[l][i + 3] = numbers[l][i];
+    return chain;
+}
 } // namespace
 
 ArrayShape layer_array_shape(std::span<const std::optional<LayerSource>> layers, uint32_t max_side)
@@ -90,8 +109,8 @@ size_t layer_array_bytes(const ArrayShape &shape, GpuFormat format)
 std::vector<uint8_t> build_layer_array(std::span<const std::optional<LayerSource>> layers, const ArrayShape &shape,
                                        GpuFormat format, TexelSpace texels)
 {
-    if (format != GpuFormat::Bc1 && format != GpuFormat::Etc2Rgb8)
-        render::Fatal("layer arrays are BC1 or ETC2 RGB8, asked for format {}", int(format));
+    if (format == GpuFormat::Bc2)
+        render::Fatal("layer arrays are BC1, BC3 or ETC2, asked for format {}", int(format));
     std::vector<uint8_t> out(layer_array_bytes(shape, format));
     uint8_t *at = out.data();
     for (const std::optional<LayerSource> &layer : layers)
@@ -101,24 +120,39 @@ std::vector<uint8_t> build_layer_array(std::span<const std::optional<LayerSource
             at += layer_array_bytes({shape.width, shape.height, shape.levels, 1}, format);
             continue;
         }
-        uint32_t level = 0;
-        while (level < layer->layout.levels &&
-               (layer->layout.level_width(level) > shape.width || layer->layout.level_height(level) > shape.height))
-            ++level;
-        const bool own = level < layer->layout.levels && layer->layout.level_width(level) == shape.width &&
-                         layer->layout.level_height(level) == shape.height;
-        std::vector<uint8_t> top;
-        if (own)
-            top = Decode(*layer, level);
-        else
-            top = Resample(Decode(*layer, 0), layer->layout.width, layer->layout.height, shape.width, shape.height);
+        // The file's texels at the array's size; its own level of that size when it has one (`own`).
+        const auto at_size = [&](const LayerSource &file, std::optional<uint32_t> &own) {
+            uint32_t level = 0;
+            while (level < file.layout.levels &&
+                   (file.layout.level_width(level) > shape.width || file.layout.level_height(level) > shape.height))
+                ++level;
+            if (level < file.layout.levels && file.layout.level_width(level) == shape.width &&
+                file.layout.level_height(level) == shape.height)
+                own = level;
+            return own ? Decode(file, *own)
+                       : Resample(Decode(file, 0), file.layout.width, file.layout.height, shape.width, shape.height);
+        };
+        std::optional<uint32_t> own;
+        std::vector<uint8_t> top = at_size(*layer, own);
+        if (layer->alpha)
+        {
+            std::optional<uint32_t> ignored;
+            const std::vector<uint8_t> alpha = at_size(*layer->alpha, ignored);
+            for (size_t i = 0; i < top.size(); i += 4)
+                top[i + 3] = alpha[i];
+        }
+        const bool as_is = own && !layer->alpha &&
+                           ((format == GpuFormat::Bc1 && layer->layout.format == DxtFormat::Bc1) ||
+                            (format == GpuFormat::Bc3 && layer->layout.format == DxtFormat::Bc3));
         const std::vector<std::vector<uint8_t>> chain =
-            build_mip_chain(top.data(), shape.width, shape.height, shape.levels, false, texels);
+            gpu_block_bytes(format) == 16
+                ? NumberedChain(top, shape, texels)
+                : build_mip_chain(top.data(), shape.width, shape.height, shape.levels, false, texels);
         for (uint32_t l = 0; l < shape.levels; ++l)
         {
             const uint32_t w = std::max(1u, shape.width >> l), h = std::max(1u, shape.height >> l);
-            if (l == 0 && own && format == GpuFormat::Bc1 && layer->layout.format == DxtFormat::Bc1)
-                std::memcpy(at, LevelBytes(*layer, level).data(), gpu_level_size(format, w, h));
+            if (l == 0 && as_is)
+                std::memcpy(at, LevelBytes(*layer, *own).data(), gpu_level_size(format, w, h));
             else
                 encode_gpu_level(format, l == 0 ? top.data() : chain[l - 1].data(), w, h, at);
             at += gpu_level_size(format, w, h);

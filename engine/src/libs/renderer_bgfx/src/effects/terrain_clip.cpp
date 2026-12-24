@@ -36,6 +36,7 @@ bool TerrainClip::create()
     attachments[kLayers].init(depth_, bgfx::Access::Write, 0, 1, 0, BGFX_ATTACHMENT_NONE); // a depth makes no mips
     frame_buffer_ = bgfx::createFrameBuffer(kLayers + 1, attachments, false);
     u_clip_ = bgfx::createUniform("u_fxClip", bgfx::UniformType::Vec4, 6);
+    u_painted_ = bgfx::createUniform("u_fxClipPainted", bgfx::UniformType::Vec4);
     u_to_volume_ = bgfx::createUniform("u_fxClipToVolume", bgfx::UniformType::Mat4);
     s_tex0_ = bgfx::createUniform("s_tex0", bgfx::UniformType::Sampler);
     s_mask_ = bgfx::createUniform("s_clipMask", bgfx::UniformType::Sampler);
@@ -119,6 +120,8 @@ void TerrainClip::prepare(shim::Device &device, ShadowCasters &volumes, const gl
 bgfx::ProgramHandle TerrainClip::draw_ground(shim::Device &device, const ShadowCaster &caster)
 {
     const render::EffectsSurfaceMaterial &surface = *caster.surface;
+    if (surface.painted)
+        return draw_painted(device, caster);
     // Caribbean Legend takes a ground's triangles only with their colour texture.
     shim::TexStore *colour = shim::store_of(device.s.textures[0]);
     if (caster.skinned || !caster.normals || caster.texcoords < 1 || !colour || colour->kind != shim::TexKind::Tex2D)
@@ -169,8 +172,8 @@ bgfx::ProgramHandle TerrainClip::draw_ground(shim::Device &device, const ShadowC
         u[7] = 1.0f;
         bgfx::setTexture(1, s_mask_, mask->handle, device.sampler_flags(0, *mask));
         const uint32_t tiling = device.sampler_flags(0, *colour); // the layers tile as the base
-        const render::EffectsLayerSet::Array albedo = surface.layers->array(render::EffectsLayerKind::Albedo);
-        const render::EffectsLayerSet::Array material = surface.layers->array(render::EffectsLayerKind::Rma);
+        const render::EffectsLayerSet::Array &albedo = surface.layers->array(render::EffectsLayerKind::Albedo);
+        const render::EffectsLayerSet::Array &material = surface.layers->array(render::EffectsLayerKind::Rma);
         for (size_t layer = 0; layer < 3; ++layer)
         {
             u[4 + layer] = bgfx::isValid(albedo.handle) && albedo.present[layer] ? 1.0f : 0.0f;
@@ -186,8 +189,40 @@ bgfx::ProgramHandle TerrainClip::draw_ground(shim::Device &device, const ShadowC
     return device.program(shim::shader_id_by_name("vs_terrain_clip"), shim::shader_id_by_name("fs_terrain_clip"));
 }
 
+bgfx::ProgramHandle TerrainClip::draw_painted(shim::Device &device, const ShadowCaster &caster)
+{
+    const render::EffectsSurfaceMaterial &surface = *caster.surface;
+    shim::TexStore *base = shim::store_of(device.s.textures[0]);
+    if (!base || !caster.normals)
+        return BGFX_INVALID_HANDLE;
+    const std::optional<PaintedMaps> maps = MapsOf(*surface.painted);
+    if (!maps)
+        return BGFX_INVALID_HANDLE;
+    shim::TexStore *stage1 = surface.occlusion_uv1 ? shim::store_of(device.s.textures[1]) : nullptr;
+    if (stage1)
+        stage1->sync();
+    if (!maps->ready() || (stage1 && !bgfx::isValid(stage1->handle)))
+    {
+        baked_ = false; // baked again when they are there
+        return BGFX_INVALID_HANDLE;
+    }
+    painted_.bind(*maps, device.sampler_flags(0, *base)); // as the material programs sample them
+    if (stage1)
+        bgfx::setTexture(5, s_stage1_, stage1->handle, device.sampler_flags(1, *stage1));
+    else
+        bgfx::setTexture(5, s_stage1_, shim::Context::instance().missing_texture());
+    const float origin[4] = {bound_.origin_x + 0.5f * kSide, bound_.base, bound_.origin_z + 0.5f * kSide,
+                             (stage1 ? 1.0f : -1.0f) / kRange};
+    bgfx::setUniform(u_painted_, origin);
+    bgfx::setUniform(u_to_volume_, to_volume_.data());
+    ++baked_draws_;
+    return device.program(shim::shader_id_by_name("vs_terrain_clip_painted"),
+                          shim::shader_id_by_name("fs_terrain_clip_painted"));
+}
+
 void TerrainClip::shutdown()
 {
+    painted_.shutdown();
     if (bgfx::isValid(frame_buffer_))
         bgfx::destroy(frame_buffer_);
     for (bgfx::TextureHandle *texture : {&texture_, &depth_, &empty_layers_})
@@ -196,8 +231,8 @@ void TerrainClip::shutdown()
             bgfx::destroy(*texture);
             *texture = BGFX_INVALID_HANDLE;
         }
-    for (bgfx::UniformHandle *u :
-         {&u_clip_, &u_to_volume_, &s_tex0_, &s_mask_, &s_layer_albedo_, &s_layer_material_, &s_material_, &s_stage1_})
+    for (bgfx::UniformHandle *u : {&u_clip_, &u_painted_, &u_to_volume_, &s_tex0_, &s_mask_, &s_layer_albedo_,
+                                   &s_layer_material_, &s_material_, &s_stage1_})
         if (bgfx::isValid(*u))
         {
             bgfx::destroy(*u);

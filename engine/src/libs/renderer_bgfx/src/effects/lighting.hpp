@@ -256,6 +256,9 @@ struct FfDraw
     uint32_t layer_flags = 0;
     std::array<bgfx::TextureHandle, 3> layer_arrays{{BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE}};
     std::array<float, 16> layer_uniform{};
+    // A painted ground (the pbr_paint families, drawn with vs_ff_lit_painted): its maps, sampled as stage 0.
+    bool painted = false;
+    PaintedMaps painted_maps;
     // A puddle (u_fxPbr[1].z = 1): its mask and normal map (made with the maps) on fx::kPuddleMaskStage and
     // fx::kPuddleNormalStage.
     bgfx::TextureHandle puddle_mask = BGFX_INVALID_HANDLE, puddle_normal = BGFX_INVALID_HANDLE;
@@ -662,6 +665,7 @@ class Lighting
     void prepare_layers(DrawPrep &p, bool normal);
     void prepare_character_wet(FfDraw &draw, const render::EffectsSurfaceMaterial &surface);
     void bind_layers(const FfDraw &draw);
+    PaintedBinding painted_binding_;
     bgfx::UniformHandle u_layer_ = BGFX_INVALID_HANDLE;
     std::array<bgfx::UniformHandle, 5> s_layer_{{BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE,
                                                  BGFX_INVALID_HANDLE, BGFX_INVALID_HANDLE}}; // mask, albedo, rma,
@@ -699,7 +703,7 @@ class Lighting
     bgfx::UniformHandle u_wet_ = BGFX_INVALID_HANDLE;
     void find_shaders();
 
-    uint32_t vs_ff_ = 0, vs_lit_ = 0, vs_lit_skin_ = 0, fs_coverage_ = 0;
+    uint32_t vs_ff_ = 0, vs_lit_ = 0, vs_lit_skin_ = 0, vs_lit_painted_ = 0, fs_coverage_ = 0;
     // Shader ids of kFfProgramRows by FfProgram: [family][specular][relief][sun shadow]
     uint32_t fs_[kFfFamilyRows.size()][kFfSpecularVariants][kFfReliefVariants][kFfShadowVariants] = {};
     std::array<uint32_t, kFfSpecialisedRows.size()> fs_specialised_{};

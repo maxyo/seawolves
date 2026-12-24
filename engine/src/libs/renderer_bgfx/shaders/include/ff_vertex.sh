@@ -9,7 +9,8 @@
 // FX_FF_LIT v_normal.w carries the vertex's skin weight (0 for draws that are not skinned). The lit programs that are
 // not skinned bend plants and tents in the wind (ff_sway.sh). FF_IMPOSTOR (vs_ff_lit_impostor.sc) draws an instanced
 // impostor's quad, FF_FOLIAGE_MESH (vs_ff_lit_foliage.sc) an instanced mesh (ff_instances.sh); both pass their dither
-// code in v_color1.a (fs_ff_pbr.sc).
+// code in v_color1.a (fs_ff_pbr.sc). FF_PAINTED (vs_ff_lit_painted.sc): a painted ground's vertices
+// (ff_painted_vertex.sh), lit per pixel only.
 #include "storm_common.sh"
 
 // World * view comes through bgfx's per-draw transform (u_model[0], bgfx::setTransform): changing it
@@ -27,7 +28,7 @@ uniform vec4 u_ffClipPlane;   // view-space plane, all zero when disabled
 // The effects' aerial fog (mode 5): [0] world up in view space (v_fog.w: the height above the eye), [1] the sun's
 // horizontal direction in view space (v_fog.z: the cosine of the azimuth to it, fx_aerial.sh fxHazeColour)
 uniform vec4 u_fxAerialAxes[2];
-#ifndef FF_UNLIT
+#if !defined(FF_UNLIT) && !defined(FF_PAINTED)
 uniform vec4 u_ffMaterial[4]; // diffuse, ambient, specular, emissive
 uniform vec4 u_ffAmbient;
 uniform vec4 u_ffLightPos[8];      // view space xyz, w: type (1 point, 2 spot, 3 directional)
@@ -55,6 +56,8 @@ uniform mat4 u_ffTexMtx[5];
 #ifdef FF_FOLIAGE_MESH
 #include "ff_sway.sh"
 #endif
+#elif defined(FF_PAINTED)
+#include "ff_painted_vertex.sh"
 #elif defined(FX_FF_LIT) && !defined(FF_SKIN)
 #include "ff_sway.sh"
 #endif
@@ -106,8 +109,14 @@ void main()
     vec3 modelPos = a_position.xyz;
     vec3 modelNormal = a_normal;
 #endif
+#ifdef FF_PAINTED
+    // Its colours are the painting's numbers.
+    vec4 diffuse = vec4_splat(1.0);
+    vec4 specular = vec4_splat(0.0);
+#else
     vec4 diffuse = u_ffVs[0].z > 0.5 ? D3DCOLOR_TO_RGBA(a_color0) : vec4_splat(1.0);
     vec4 specular = u_ffVs[0].w > 0.5 ? D3DCOLOR_TO_RGBA(a_color1) : vec4_splat(0.0);
+#endif
     vec3 P = vec3_splat(0.0);
     vec3 N = vec3(0.0, 0.0, 1.0);
 #ifdef FF_INSTANCED
@@ -142,7 +151,7 @@ void main()
         vec4 viewPos;
         modelPos = ffFoliageSway(modelPos, modelNormal, a_texcoord2, i_data0, i_data1);
         ffFoliageMesh(modelPos, modelNormal, i_data0, i_data1, viewPos, instanceNormal, instanceFade);
-#elif defined(FX_FF_LIT) && !defined(FF_SKIN)
+#elif defined(FX_FF_LIT) && !defined(FF_SKIN) && !defined(FF_PAINTED)
         float swayNormal;
         vec3 swayView = ffSway(modelPos, modelNormal, D3DCOLOR_TO_RGBA(a_color0), a_texcoord1.xy,
                                length(mul(u_model[0], vec4(1.0, 0.0, 0.0, 0.0)).xyz), swayNormal);
@@ -186,7 +195,7 @@ void main()
         v_matDiffuse = vec4_splat(0.0);
         v_matAmbient = vec4_splat(0.0);
 #endif
-#ifndef FF_UNLIT
+#if !defined(FF_UNLIT) && !defined(FF_PAINTED)
         if (u_ffVs[0].y > 0.5)
         {
             vec4 matDiffuse = u_ffVs[2].x < 0.5 ? u_ffMaterial[0] : (u_ffVs[2].x < 1.5 ? diffuse : specular);
@@ -244,9 +253,16 @@ void main()
     v_color1 = specular;
     v_texcoord0 = stageCoord(0, texcoord0, a_texcoord1, a_texcoord2, a_texcoord3, P, N);
     v_texcoord1 = stageCoord(1, texcoord0, a_texcoord1, a_texcoord2, a_texcoord3, P, N);
+#ifdef FF_PAINTED
+    v_texcoord2 = a_color0;
+    v_texcoord3 = ffPaintedLayers(a_color1.xy);
+    v_texcoord4 = vec4(a_texcoord2.xy, a_texcoord3.xy);
+    v_matDiffuse = ffPaintedRoads(a_color1.zw);
+#else
     v_texcoord2 = stageCoord(2, texcoord0, a_texcoord1, a_texcoord2, a_texcoord3, P, N);
     v_texcoord3 = stageCoord(3, texcoord0, a_texcoord1, a_texcoord2, a_texcoord3, P, N);
     v_texcoord4 = stageCoord(4, texcoord0, a_texcoord1, a_texcoord2, a_texcoord3, P, N);
+#endif
     // D3D9 point sizes: constant pixels, or viewport height * camera-space size / sqrt(A+B*d+C*d*d).
     // The input and limits already include the store/display scale, so viewport height here is the game's.
     float pointSize = u_ffVs[3].w;

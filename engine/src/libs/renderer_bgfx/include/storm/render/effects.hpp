@@ -172,11 +172,35 @@ enum class EffectsLayerKind : uint8_t
     Albedo,
     Rma,
     Normal,
+    PaintedColour, // a painted ground's slots and roads: colour, and in alpha the height, a road's edge mask
+    PaintedNormal, // the normal's x, y, the roughness and the occlusion
+};
+inline constexpr size_t kEffectsLayerKinds = 5;
+// One layer's file; `alpha`: another file whose red is its alpha (empty: its own).
+struct EffectsLayerFile
+{
+    std::string file, alpha;
+    auto operator<=>(const EffectsLayerFile &) const = default;
 };
 using EffectsLayerFiles = std::array<std::array<std::string, 3>, 3>; // [kind][layer]
 class EffectsLayerSet;
 // `skipped_levels`: the top mip levels the renderer skips of every texture (the texture quality).
 std::shared_ptr<EffectsLayerSet> MakeEffectsLayerSet(const EffectsLayerFiles &files, uint32_t skipped_levels);
+
+// A ground painted in slots (scene_data::TerrainPaint), its vertices render::PaintedVertex: the layers they name, first
+// the slots drawn on the model's own coordinates, then those on the world's x, z, then those on the three world planes
+// (the world with x mirrored, as it was painted), then the roads' materials.
+struct EffectsPaintedGround
+{
+    static constexpr size_t kSlots = 16;
+    std::vector<EffectsLayerFile> colour, normal; // of every layer
+    uint8_t first_world = 0, first_triplanar = 0, first_road = 0;
+    std::array<float, kSlots> scale{};     // of the slots' coordinates: repeats per unit of uv, per metre
+    float height_strength = 0.0f;          // 0..1
+    std::shared_ptr<EffectsLayerSet> maps; // MakeEffectsPaintedMaps
+};
+// The set of its `colour` and `normal`, shared by the grounds of the same files.
+std::shared_ptr<EffectsLayerSet> MakeEffectsPaintedMaps(const EffectsPaintedGround &ground, uint32_t skipped_levels);
 
 // A tree's material look (src/libs/foliage Settings::Look, the land's or the island's).
 struct EffectsFoliageLook
@@ -219,6 +243,7 @@ struct EffectsSurfaceMaterial
     shim::BaseTexture *layer_mask = nullptr;
     std::array<float, 4> layer_tiling{1.0f, 1.0f, 1.0f, 1.0f}; // base, r, g, b: times the first texture coordinates
     float normal_strength = 1.0f;
+    const EffectsPaintedGround *painted = nullptr; // a painted ground (null: none); its maps are all of the material
     // A puddle (both or neither): where its mask (R, on the first texture coordinates) passes the rain's threshold the
     // ground is under water whose normal map this is (renderer_bgfx README, "Materials").
     shim::BaseTexture *puddle_mask = nullptr, *puddle_normal = nullptr;

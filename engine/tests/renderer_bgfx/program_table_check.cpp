@@ -27,7 +27,7 @@ bool holds(const FfBlocks &has, const FfBlocks &needs)
 {
     return (has.lamps || !needs.lamps) && (has.ao || !needs.ao) && (has.town_wall || !needs.town_wall) &&
            (has.wet || !needs.wet) && (has.layer || !needs.layer) && (has.interior || !needs.interior) &&
-           (has.terrain || !needs.terrain);
+           (has.terrain || !needs.terrain) && has.paint == needs.paint;
 }
 
 const effects::FfProgramRow *row_of(const effects::FfProgram &program)
@@ -51,9 +51,9 @@ TEST_CASE("every draw's program is the narrowest embedded one, and every program
 {
     std::set<std::string> chosen;
     // A game's own material, layered or not, blending into the ground or not (outdoors, plain materials only:
-    // Lighting::prepare_terrain): the pbr entry's narrowest family, with the highlights, the normal map or none, the
+    // Lighting::prepare_terrain), or a painted ground (its maps hold its occlusion: never the AO volume): the pbr entry's narrowest family, with the highlights, the normal map or none, the
     // sun shadow or none.
-    for (int bits = 0; bits < 32; ++bits)
+    for (int bits = 0; bits < 64; ++bits)
         for (uint8_t relief = 0; relief <= 1; ++relief)
             for (const bool shadow : {false, true})
             {
@@ -61,8 +61,11 @@ TEST_CASE("every draw's program is the narrowest embedded one, and every program
                                      .ao = (bits & 2) != 0,
                                      .layer = (bits & 4) != 0,
                                      .interior = (bits & 8) != 0,
-                                     .terrain = (bits & 16) != 0};
+                                     .terrain = (bits & 16) != 0,
+                                     .paint = (bits & 32) != 0};
                 if (needs.terrain && (needs.ao || needs.layer || needs.interior))
+                    continue;
+                if (needs.paint && (needs.ao || needs.layer || needs.terrain))
                     continue;
                 const effects::FfChoice choice = effects::ChooseProgram(
                     {.lit = true, .pbr = true, .needs = needs, .specular = true, .relief = relief, .shadow = shadow});
@@ -79,7 +82,7 @@ TEST_CASE("every draw's program is the narrowest embedded one, and every program
                 CHECK(family.blocks.caustics == !needs.interior);
                 // An interior has no sun shadow map: its families have no sun shadow variant.
                 if (needs.interior)
-                    CHECK((family.blocks.interior && family.blocks.ao && !family.sun_shadow));
+                    CHECK((family.blocks.interior && family.blocks.ao == !needs.paint && !family.sun_shadow));
                 CHECK(choice.program.shadow == (shadow && family.sun_shadow ? 1 : 0));
                 for (const effects::FfFamilyRow &other : effects::kFfFamilyRows)
                     if (other.pbr && holds(other.blocks, needs))
