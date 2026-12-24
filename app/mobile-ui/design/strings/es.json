@@ -508,7 +508,7 @@
   "launcher.delete_question": "¿Eliminar el juego?",
   "launcher.delete_keeps": "Las partidas guardadas se conservan.",
   "launcher.folder": "Carpeta del juego",
-  "launcher.archive": "Archivo comprimido o instalador",
+  "launcher.archive": "Comprimido o instalador",
   "launcher.archive_meta": "ZIP, 7z, RAR o setup.exe con .bin",
   "launcher.help": "¿Cómo copio el juego al teléfono?",
   "launcher.help_text": "Copia la carpeta del juego instalado del ordenador al teléfono y elígela. También vale una carpeta superior: buscaremos el juego dentro.\n\nO elige un archivo comprimido (ZIP, 7z, RAR, también en partes) o el instalador: setup.exe junto con todos los setup-*.bin. Para elegir varios, mantén pulsado el primero. Los archivos dentro de otros no son problema. El instalador nunca se ejecuta: solo sacamos sus archivos.\n\nEl juego se copia en la app, así que necesitas espacio para todo. La app no necesita acceso a todos los archivos del teléfono.",

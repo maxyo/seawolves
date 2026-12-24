@@ -9,6 +9,10 @@ s-launcher .ln-below { position: absolute; left: 0; right: 0; bottom: 0; height:
 s-launcher.noted .ln-above { height: 100%; decorator: linear-gradient(180deg, @{color.scrim/.78}, @{color.scrim/.66} 45%, @{color.scrim/0}); }
 
 s-launcher .ln-head { position: absolute; bottom: 72dp; right: 344dp; display: flex; flex-direction: column; gap: @{space.sm}dp; }
+/* beside the plate alone there is room; the words under the plate (a narrow phone) raise it */
+s-launcher.view-ready .ln-head { right: 24dp; max-width: 520dp; }
+@media (max-width: 630dp) { s-launcher.view-ready .ln-head { bottom: 132dp; } }
+s-launcher .ln-head .scroll-fade, s-launcher .ln-card .scroll-fade { decorator: none; }
 s-launcher .ln-name { flex: 0 0 auto; font-family: "@{font.carved}"; font-size: 34dp; line-height: 1.2; font-effect: shadow(0dp 2dp @{color.black/.8}); }
 s-launcher .ln-notices { flex: 0 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: @{space.sm}dp; }
 s-launcher .ln-notices > * { flex-shrink: 0; }
@@ -46,5 +50,8 @@ s-launcher .ln-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; display: f
 s-launcher .ln-scroll > * { flex-shrink: 0; }
 s-launcher .ln-title { font-size: @{type.title}dp; line-height: 1.2; }
 s-launcher .ln-meta { white-space: pre-line; line-height: 1.35; color: @{color.textSecond}; }
+/* the ways to replace the game run to the panel's edges, no gaps between the rows */
+s-launcher .ln-scroll.rows { gap: 0; }
 s-launcher .ln-label { padding: @{space.panelPadV}dp @{space.panelPadH}dp 4dp @{space.panelPadH}dp; }
 s-launcher .ln-dock { flex: 0 0 auto; margin-top: auto; display: flex; flex-direction: row; }
+s-launcher c-panel > .inner > .ln-scroll > .ln-dock { padding-top: 4dp; }

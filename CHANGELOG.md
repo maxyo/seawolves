@@ -201,6 +201,13 @@
   говорит.
 - Алхимия открывается на том, что можно изготовить; такие рецепты стоят первыми, с числом партий. У каждого компонента
   видно, сколько нужно и сколько есть, недостающее — сверху и красным.
+- Первый экран приложения — больше не доски с кнопкой, а своя картина: парусник на закате. Одна латунная кнопка всегда
+  говорит, что делать: «Играть» — и какая игра запустится — или, пока игры нет, «Папка с игрой»; остальное — слова внизу.
+- При установке игры крупно видны процент и полоса во всю ширину экрана.
+- «Удалить» на экране файлов игры теперь спрашивает, называет игру и её размер и говорит, что сохранения останутся.
+- Если игре не хватило памяти видеокарты, качество текстур можно снизить прямо из этого сообщения, не запуская игру.
+- Если найдено несколько копий игры, рядом со списком видно, что известно о выбранной, а чего не хватает остальным —
+  в самом списке.
 
 **English**
 
@@ -406,6 +413,15 @@
   aboard will do. "Whole ship" orders everything at once; when the hull is too weak to carry the masts, the screen says so.
 - Alchemy opens on what can be made; those recipes stand first, with how many batches. Every component shows how much is
   needed and how much you have, what is missing on top and in red.
+- The first screen of the app is no longer planks with a button but a picture of its own: a ship under sail at dusk. One
+  brass button always says what to do: "Play", with the game it starts, or "Game folder" while there is no game; the
+  rest is words along the bottom.
+- While the game is being installed, its percentage is large and the bar is as wide as the screen.
+- "Delete" on the game files screen now asks first, names the game and its size, and says that your saves stay.
+- When the game ran out of graphics memory, the texture quality can be lowered right from that message, without starting
+  the game.
+- When several copies of the game are found, what is known of the chosen one stands beside the list, and what the others
+  lack is said in the list itself.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

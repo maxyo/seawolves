@@ -548,9 +548,7 @@ public final class GameLauncherActivity extends UiScreenActivity {
 
     private int textureQuality() {
         return GraphicsSettings.get(
-                this,
-                AppNames.SETTING_TEXTURE_QUALITY,
-                GraphicsSettings.TEXTURE_QUALITY_DEFAULT);
+                this, AppNames.SETTING_TEXTURE_QUALITY, GraphicsSettings.TEXTURE_QUALITY_DEFAULT);
     }
 
     /** The notice of an exhausted GPU memory: one level less of the game's texture quality, from the next start on. */
@@ -562,8 +560,7 @@ public final class GameLauncherActivity extends UiScreenActivity {
         }
         try {
             GraphicsSettings.apply(
-                    this,
-                    new JSONObject().put(AppNames.SETTING_TEXTURE_QUALITY, level).toString());
+                    this, new JSONObject().put(AppNames.SETTING_TEXTURE_QUALITY, level).toString());
         } catch (JSONException error) {
             Log.e("StormLauncher", "The texture quality could not be lowered to " + level, error);
             return;

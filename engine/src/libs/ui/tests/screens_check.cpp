@@ -3301,6 +3301,7 @@ struct LauncherRun
             Expect(rows[1]["cells"][1]["icon"].get<std::string>() == "warning" &&
                        !rows[1]["disabled"].get<bool>(),
                    "a copy no set identifies is marked and can still be chosen");
+            router.OnEvent({"roots", "row", "0"});
             ExpectEqual(surface.props["choose"]["chosen"]["untested"].get<std::string>(), "",
                         "the tested copy, chosen, says nothing about the others");
             router.OnEvent({"roots", "row", "1"});

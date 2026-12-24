@@ -129,6 +129,9 @@ taken from, traced from or derived from game assets):
       bakes the shading into them. The wood and paper grain beside them
       (wood-grain.png, paper-grain.png) is noise made by that script, and so
       are the materials of a game's own theme in app/mobile-ui/design/themes/.
+  app/mobile-ui/design/textures/front.jpg
+      the picture of the application's front page: the ship of the launcher icon
+      at sea, drawn by app/mobile-ui/design/seascape.py
   app/mobile-ui/design/images/dustoff.png
       the Dustoff studio wordmark shown on the About screen. Its letters were
       set in Righteous by Astigmatic (https://github.com/google/fonts, SIL OFL

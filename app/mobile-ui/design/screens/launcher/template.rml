@@ -17,11 +17,11 @@
 <div class="ln-card{{ installed.untested ? ' noted' : '' }}"><div class="ln-shade"></div><div class="ln-scroll"><div class="ln-title">{{installed.title}}</div><t-if test="installed.meta"><div class="ln-meta">{{installed.meta}}</div></t-if><t-if test="installed.untested"><c-notice tone="warn" text="{{installed.untested}}"/></t-if>
 <t-if test="len(notices) > 0"><div class="ln-notices"><t-for each="notices" as="n"><t-if test="opt(n.dismiss)"><c-notice tone="{{n.tone}}" text="{{n.text}}"><c-icon-button id="{{n.dismiss}}" icon="close" label="{{ tr('common.close') }}" look="bare"/></c-notice><t-else/><c-notice tone="{{n.tone}}" lead="{{opt(n.lead)}}" text="{{n.text}}"/></t-if></t-for></div></t-if></div>
 <div class="ln-dock"><c-button id="delete-game" label="{{installed.delete}}" variant="ghost"/></div></div>
-<c-panel pad="0" gap="0"><div class="ln-label"><c-label text="{{setup.prompt}}"/></div>
+<c-panel pad="0" gap="0"><div class="ln-scroll rows"><div class="ln-label"><c-label text="{{setup.prompt}}"/></div>
 <c-list-row id="folder" icon="load" title="{{setup.folder}}" chevron="1"/>
 <c-list-row id="archive" icon="archive" title="{{setup.archive}}" meta="{{setup.archiveMeta}}" chevron="1"/>
 <c-list-row id="library" icon="jolly-roger" title="{{setup.library}}" chevron="1"/>
-<div class="ln-dock"><c-button id="help" label="{{setup.help}}" variant="ghost"/></div></c-panel>
+<div class="ln-dock"><c-button id="help" label="{{setup.help}}" variant="ghost"/></div></div></c-panel>
 </div>
 <t-if test="extras.note"><s-note id="extras-note" text="{{extras.note}}"/></t-if>
 <t-else/>
