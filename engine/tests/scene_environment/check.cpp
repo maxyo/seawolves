@@ -311,6 +311,19 @@ TEST_CASE("a frame's state")
     camera.shading.camera_by_luminance = true; // a game whose camera works on the luminance
     CHECK(Evaluate(camera).grade->by_luminance);
 
+    // The shadows are as strong as the period's, not as the place's hours say, until an hour rains.
+    scene_data::TimeOfDay soft = tod;
+    soft.periods[scene_data::kDay].shadow_strength = 0.94f;
+    HourTable shaded = table;
+    for (auto &hour : shaded.hours)
+        hour.shadow_ao = 0.3f;
+    Inputs shadows{soft};
+    shadows.table = &shaded;
+    shadows.hour = 13.0f;
+    CHECK(Evaluate(shadows).shadow_strength == Approx(0.94f));
+    shaded.rain[13] = shaded.rain[14] = true;
+    CHECK(Evaluate(shadows).shadow_strength == Approx(0.3f));
+
     // While an hour rains its preset keeps the light.
     table.rain[13] = table.rain[14] = true;
     in.hour = 13.0f;

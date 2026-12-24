@@ -352,6 +352,7 @@ struct TimeOfDayPeriod
 {
     Rgb light_color{};
     float light_intensity = 0.0f;
+    float shadow_strength = 1.0f; // of the direct light's shadows: 0 none .. 1 full
     Rgb sky_day_radiance{}, sky_night_radiance{};
     Rgb sky_fill_color{};
     float sky_fill_intensity = 0.0f;

@@ -60,6 +60,7 @@ TimeOfDayPeriod Blend(const TimeOfDayPeriod &a, const TimeOfDayPeriod &b, float 
     TimeOfDayPeriod p = a;
     p.light_color = Mix(a.light_color, b.light_color, t);
     p.light_intensity = Mix(a.light_intensity, b.light_intensity, t);
+    p.shadow_strength = Mix(a.shadow_strength, b.shadow_strength, t);
     p.sky_day_radiance = Mix(a.sky_day_radiance, b.sky_day_radiance, t);
     p.sky_night_radiance = Mix(a.sky_night_radiance, b.sky_night_radiance, t);
     p.sky_fill_color = Mix(a.sky_fill_color, b.sky_fill_color, t);
@@ -637,6 +638,7 @@ State Evaluate(const Inputs &in)
         s.exposure = p.base_exposure * std::exp2(p.camera.exposure_ev);
         s.grade = Grade(p.camera, in.shading);
         s.light_color = s.sun_light + s.moon_light;
+        s.shadow_strength = Mix(shadow, p.shadow_strength, w) * c.shadow_fade;
     }
     else
     {

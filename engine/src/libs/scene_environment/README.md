@@ -32,8 +32,8 @@ evaluated from its data:
   each lit by its hour's image (`hdr_texture`) times its ambient, through the game's own camera (`aces.json`); the map
   evaluates it (worldmap `EvaluateMapLight`).
 - **A frame.** Outdoors the periods give the direct light (the sun's colour from the periods between the end of
-  dawn and the start of the night, the moon's from the night) and the fill; while an hour rains its table keeps
-  them, and the sun's and the moon's light on the clouds and the discs is the rain's too. Indoors the table alone
+  dawn and the start of the night, the moon's from the night), the strength of its shadows and the fill; while an
+  hour rains its table keeps them, and the sun's and the moon's light on the clouds and the discs is the rain's too. Indoors the table alone
   lights. Surfaces take the direct light times 10 / pi (`SurfaceLight`: that game's material pass multiplies its sun
   and moon by 10 and divides its diffuse term by pi), the sea takes it as it is. Outdoors the fill multiplies the light of the sky as it is drawn (the cosine-weighted mean of the clear sky
   above the horizon, without its clouds, `ResolveSkyFill` in the renderer: that engine filters its irradiance cube

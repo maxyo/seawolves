@@ -277,8 +277,11 @@ TEST_CASE("time of day")
     CHECK((day.sun_height == 63.0f && day.sun_azimuth == 54.0f)); // the game's engine's own without the keys
     std::string arc = TimeOfDayJson("[5, 7, 8, 10, 17, 18, 19, 20]", 1);
     arc.insert(1, R"("sun_height": 35, "sun_azimuth": 270, )");
+    CHECK(day.periods[kNight].shadow_strength == 1.0f); // full without the key
+    arc.insert(arc.find("\"night\": {") + 10, R"("shadow_strength": 0.86, )");
     const TimeOfDay turned = ParseTimeOfDay(arc, report);
     CHECK((report.ok() && turned.sun_height == 35.0f && turned.sun_azimuth == 270.0f));
+    CHECK((turned.periods[kNight].shadow_strength == 0.86f && turned.periods[kDay].shadow_strength == 1.0f));
 
     Report backwards;
     ParseTimeOfDay(TimeOfDayJson("[5, 7, 8, 10, 17, 18, 21, 20]", 1), backwards);

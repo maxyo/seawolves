@@ -22,6 +22,7 @@ void ReadPeriod(Reader &reader, const Json &object, const std::string &path, Tim
                                                          {"diffuse_sky_tint", &period.diffuse_sky_tint},
                                                          {"ground_color", &period.ground_color}};
         const std::pair<const char *, float *> numbers[] = {{"light_intensity", &period.light_intensity},
+                                                            {"shadow_strength", &period.shadow_strength},
                                                             {"sky_fill_intensity", &period.sky_fill_intensity},
                                                             {"ground_intensity", &period.ground_intensity}};
         for (const auto &[name, color] : colors)
