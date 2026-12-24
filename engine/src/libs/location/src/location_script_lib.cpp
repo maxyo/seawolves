@@ -550,7 +550,7 @@ uint32_t SetOutfitPreviewSkin(VS_STACK *stack)
                                               "a hat keeps its own look");
     if (auto *body = !ofItem && preview ? dynamic_cast<MODEL *>(core.GetEntityPointer(preview->GetEntityID())) : nullptr)
         if (auto textures = SkinnedTextures(owner, costume, model, skin))
-            shown = body->GetNode(0)->Repaint(std::move(*textures), {});
+            shown = body->GetNode(0)->Repaint(std::move(*textures), body->GetNode(0)->TexturePath(), {});
     if (shown)
         core.PostEvent("SkinsPreviewUpdated", 0, "ll", int32_t{ofItem}, 1);
     static_cast<VDATA *>(stack->Push())->Set(int32_t{shown});

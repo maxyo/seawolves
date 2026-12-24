@@ -145,9 +145,7 @@ uint32_t ScriptSetTexturePath(VS_STACK *pS)
         return IFUNCRESULT_OK;
     }
 
-    Renderer::pRS->TextureCreate((const char *)-1);
-    Renderer::pRS->TextureCreate((const char *)iNumber);
-    Renderer::pRS->TextureCreate(static_cast<const char *>(pStr));
+    Renderer::pRS->SetTexturePath(static_cast<int32_t>(iNumber), pStr ? pStr : "");
 
     pVR->Set(1);
 
@@ -182,7 +180,7 @@ uint32_t ScriptGetTexturePath(VS_STACK *pS)
         core.GetService("renderer");
     if (!valid)
         spdlog::error("GetTexturePath: no texture path {} (0..3)", level);
-    static_cast<VDATA *>(pS->Push())->Set(valid ? Renderer::pRS->TexturePath(level) : "");
+    static_cast<VDATA *>(pS->Push())->Set(valid ? Renderer::pRS->TexturePath(level).c_str() : "");
     return IFUNCRESULT_OK;
 }
 
@@ -440,7 +438,6 @@ Renderer::Renderer()
     dwBackColor = 0x0;
 
     bTrace = true;
-    iSetupPath = 0;
 
     bDropVideoConveyor = false;
     pDropConveyorVBuffer = nullptr;
@@ -1993,30 +1990,6 @@ static int totSize = 0;
 
 int32_t Renderer::TextureCreate(const char *fname)
 {
-    // start add texture path
-    if ((uintptr_t)fname == -1)
-    {
-        iSetupPath = 1;
-        return -1;
-    }
-
-    // continue add texture path process
-    if (iSetupPath)
-    {
-        if (iSetupPath == 1)
-        {
-            dwSetupNumber = (uintptr_t)(fname);
-            iSetupPath = 2;
-            return -1;
-        }
-
-        TexPaths[dwSetupNumber].str[0] = 0;
-        if (fname && fname[0])
-            strcpy_s(TexPaths[dwSetupNumber].str, fname);
-        iSetupPath = 0;
-        return -1;
-    }
-
     if (fname == nullptr)
     {
         core.Trace("Can't create texture with null name");
@@ -2077,7 +2050,7 @@ std::optional<std::string> Renderer::TextureVariantName(const char *fname, int32
     char _fname[256];
     if (variant >= 0)
     {
-        if (TexPaths[variant].str[0] == 0)
+        if (texturePaths_[variant].empty())
             return std::nullopt;
         const uint32_t dwLen = strlen(fname);
 
@@ -2089,7 +2062,7 @@ std::optional<std::string> Renderer::TextureVariantName(const char *fname, int32
         _fname[0] = 0;
         strncpy_s(_fname, fname, j + 1);
         _fname[j + 1] = 0;
-        strcat_s(_fname, TexPaths[variant].str);
+        strcat_s(_fname, texturePaths_[variant].c_str());
         strcat_s(_fname, &fname[j + 1]);
     }
     else
@@ -2177,7 +2150,7 @@ int32_t Renderer::FindLoadedTexture(const std::string &name, uint32_t hash) cons
 std::vector<std::string> Renderer::TextureFileCandidates(const char *fname)
 {
     std::vector<std::string> files;
-    if (fname == nullptr || iSetupPath || !bLoadTextureEnabled)
+    if (fname == nullptr || !bLoadTextureEnabled)
         return files;
     for (int32_t i = 3; i >= -1; i--)
     {

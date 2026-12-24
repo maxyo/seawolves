@@ -50,7 +50,7 @@
   бабочки, пока растение не сорвано.
 - Caribbean Legend: паруса новой сборки — из той ткани, что задала игра: их текстуры больше не теряются.
 - Caribbean Legend: на кормовых досках кораблей новой сборки написано имя корабля; доска и буквы — в цветах раскраски
-  корпуса. На вывеске собственного дела игрока — его название.
+  корпуса.
 - Caribbean Legend: в новой сборке работает раскраска корабля: корпус, ткань и цвет парусов меняются на глазах, эмблему
   можно поставить на любую сторону любого паруса; корабли держав несут на парусах свои гербы.
 - Caribbean Legend: экран одежды новой сборки показывает героя и спутников в выбираемом облике, поворачивает и
@@ -145,7 +145,7 @@
   flowers again until the plant is picked.
 - Caribbean Legend: the sails of the new build are of the cloth the game chose: their textures no longer go missing.
 - Caribbean Legend: in the new build the stern boards of ships bear the ship's name, the board and its letters in the
-  colours of the hull's painting. The sign of the player's own business bears its name.
+  colours of the hull's painting.
 - Caribbean Legend: painting the ship works in the new build: the hull, the cloth and the colour of the sails change
   before your eyes, and an emblem can be put on either side of any sail; the nations' ships bear their arms on the sails.
 - Caribbean Legend: the clothes screen of the new build shows the hero and his companions in the skin being chosen, turns

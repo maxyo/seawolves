@@ -1,6 +1,7 @@
 #include "ship_paint.hpp"
 
 #include "file_name.hpp"
+#include "string_compare.hpp"
 #include "model.h"
 #include "ship_fittings.hpp"
 #include "v_file_service.h"
@@ -52,8 +53,8 @@ std::map<std::string, scene_data::HullDecor> ReadHullDecor(const std::string &pa
 
 bool PaintHull(MODEL &model, const std::string &paintFolder)
 {
-    const std::string current = model.GetNode(0)->Textures().folder;
-    if (current == paintFolder)
+    const std::string current = model.GetNode(0)->TexturePath();
+    if (iEquals(current, paintFolder))
         return true;
     if (!fio->_FileOrDirectoryExists(("resource\\textures\\" + paintFolder).c_str()))
     {
@@ -70,10 +71,11 @@ bool PaintHull(MODEL &model, const std::string &paintFolder)
             const auto found = decor.find(prop);
             if (found == decor.end() && !before.contains(prop))
                 continue; // neither paint touches it
-            painted &= node->Repaint(node->Textures(), found != decor.end() ? found->second : scene_data::HullDecor{});
+            painted &= node->Repaint(node->Textures(), node->TexturePath(),
+                                     found != decor.end() ? found->second : scene_data::HullDecor{});
         }
-        else if (node->Textures().folder == current)
-            painted &= node->Repaint({paintFolder, {}}, {});
+        else if (node->TexturePath() == current)
+            painted &= node->Repaint(node->Textures(), paintFolder, {});
     }
     return painted;
 }

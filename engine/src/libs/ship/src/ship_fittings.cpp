@@ -126,7 +126,7 @@ void AttachFittings(MODEL &model)
     const auto library = location::ParseObjectLibrary(*text);
     for (const auto &error : library.errors)
         spdlog::error("ship fittings: {}: {}", file, error);
-    const auto decor = ReadHullDecor(model.GetNode(0)->Textures().folder);
+    const auto decor = ReadHullDecor(model.GetNode(0)->TexturePath());
     for (NODE *container : containers)
         AttachContainer(*container, library, decor, ship);
 }

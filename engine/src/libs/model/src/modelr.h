@@ -19,6 +19,7 @@ class NODER : public NODE
     std::string sys_modelName_full;
     std::string sys_LightPath;
     ModelTextures textures_;
+    std::string texturePath_;
     std::string sys_lmPath;
     bool isReleased;
 
@@ -90,12 +91,16 @@ class NODER : public NODE
     {
         return textures_;
     }
+    const std::string &TexturePath() const override
+    {
+        return texturePath_;
+    }
     void SetDecor(const storm::scene_data::HullDecor &decor) override;
     const std::string &ModelName() const override
     {
         return sys_modelName_base;
     }
-    bool Repaint(ModelTextures textures, const storm::scene_data::HullDecor &decor) override;
+    bool Repaint(ModelTextures textures, std::string texturePath, const storm::scene_data::HullDecor &decor) override;
 
     void ReleaseGeometry();
     void RestoreGeometry();

@@ -60,15 +60,18 @@ class NODE
 
     virtual void SubstituteGeometry(const std::string& new_model) = 0;
 
-    // What its geometry was loaded with (VGEOMETRY::SetTextures): of a ship, its paint's folder.
+    // What its geometry was loaded with (VGEOMETRY::SetTextures).
     virtual const ModelTextures &Textures() const = 0;
+    // The renderer's texture path 0 it was loaded under: a ship's paint, which the script sets before it is loaded.
+    virtual const std::string &TexturePath() const = 0;
     // GEOS::SetDecor, kept for a geometry released and restored.
     virtual void SetDecor(const storm::scene_data::HullDecor &decor) = 0;
     // The model it was made of, under resource\models.
     virtual const std::string &ModelName() const = 0;
-    // Loads this node's own geometry again with other textures and another decor; its texts stay.
+    // Loads this node's own geometry again with other textures, under a texture path and with a decor; its texts stay.
     // False: it cannot be loaded, the node stays as it was.
-    virtual bool Repaint(ModelTextures textures, const storm::scene_data::HullDecor &decor) = 0;
+    virtual bool Repaint(ModelTextures textures, std::string texturePath,
+                         const storm::scene_data::HullDecor &decor) = 0;
 };
 
 class VRenderer;

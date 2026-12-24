@@ -199,6 +199,7 @@ bool NODER::Init(const char *lightPath, const char *pname, const char *oname, co
         sys_lmPath = lmPath;
 
     textures_ = gs->GetTextures();
+    texturePath_ = rs->TexturePath(0);
 
     geo = deferLoad_ && par == nullptr
               ? gs->CreateGeometryDeferred(sys_modelName_full.c_str(), sys_LightPath.c_str(), 0, lmPath)
@@ -320,10 +321,13 @@ void NODER::ReleaseGeometry()
 GEOS *NODER::LoadAgain() const
 {
     ModelTextures set = gs->GetTextures();
+    const std::string path = rs->TexturePath(0);
     gs->SetTextures(textures_);
+    rs->SetTexturePath(0, texturePath_);
     GEOS *const loaded =
         gs->CreateGeometry(sys_modelName_full.c_str(), sys_LightPath.c_str(), 0, sys_lmPath.c_str());
     gs->SetTextures(std::move(set));
+    rs->SetTexturePath(0, path);
     if (loaded)
     {
         if (decor_)
@@ -622,10 +626,11 @@ void NODER::SetDecor(const storm::scene_data::HullDecor &decor)
         geo->SetDecor(decor);
 }
 
-bool NODER::Repaint(ModelTextures textures, const storm::scene_data::HullDecor &decor)
+bool NODER::Repaint(ModelTextures textures, std::string texturePath, const storm::scene_data::HullDecor &decor)
 {
     LoadNow();
     ModelTextures old = std::exchange(textures_, std::move(textures));
+    std::string oldPath = std::exchange(texturePath_, std::move(texturePath));
     const auto oldDecor = std::exchange(decor_, decor);
     if (isReleased)
         return true; // restored with them
@@ -633,9 +638,10 @@ bool NODER::Repaint(ModelTextures textures, const storm::scene_data::HullDecor &
     GEOS *const painted = LoadAgain();
     if (!painted)
     {
-        spdlog::error("model {}: its geometry could not be loaded with the textures of '{}'", sys_modelName_full,
-                      textures_.folder);
+        spdlog::error("model {}: its geometry could not be loaded with the textures of '{}{}'", sys_modelName_full,
+                      textures_.folder, texturePath_);
         textures_ = std::move(old);
+        texturePath_ = std::move(oldPath);
         decor_ = oldDecor;
         return false;
     }

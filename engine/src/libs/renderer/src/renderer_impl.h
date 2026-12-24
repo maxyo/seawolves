@@ -19,6 +19,7 @@
 #include "storm/render/perf_stats.hpp"
 #include "script_libriary.h"
 
+#include <array>
 #include <fstream>
 #include <memory>
 #include <optional>
@@ -35,11 +36,6 @@ struct D3DERRORS
 {
     HRESULT err;
     char *descrition;
-};
-
-struct texpaths_t
-{
-    char str[MAX_PATH];
 };
 
 struct STEXTURE
@@ -438,10 +434,13 @@ class Renderer : public VRenderer
     {
         cameraShake_.Start(request, seed);
     }
-    // The texture path of `level` (0..3) as SetTexturePath set it, empty when it was not.
-    const char *TexturePath(int32_t level) const
+    void SetTexturePath(int32_t level, const std::string &folder) override
     {
-        return TexPaths[level].str;
+        texturePaths_.at(level) = folder;
+    }
+    const std::string &TexturePath(int32_t level) const override
+    {
+        return texturePaths_.at(level);
     }
     void DrawSphere(const glm::vec3 &vPos, float fRadius, uint32_t dwColor) override;
     void DrawEllipsoid(const glm::vec3 &vPos, float a, float b, float c, float ay, uint32_t dwColor) override;
@@ -603,9 +602,7 @@ private:
     bool bLoadTextureEnabled;
 
     bool bTrace;
-    int32_t iSetupPath;
-    uint64_t dwSetupNumber;
-    texpaths_t TexPaths[4]{};
+    std::array<std::string, 4> texturePaths_;
     storm::render::CameraShake cameraShake_;
     float cameraShakeScale_ = 1.0f; // the scripts' factor of this frame (CamShakeScaler)
     // The camera of SetCamera moved and turned by the shake of this frame (none when no shake runs).
@@ -625,7 +622,7 @@ private:
                          storm::texture::TextureContainer container);
     // The statistics of a loaded texture and its last steps.
     void TextureLoaded(int32_t texid, uint32_t width, uint32_t height);
-    // TextureCreate's name of `fname` under texture path variant `variant` (TexPaths[variant] put before the file
+    // TextureCreate's name of `fname` under texture path variant `variant` (texturePaths_[variant] put before the file
     // name; -1: as given), upper case; none when that variant is not set.
     std::optional<std::string> TextureVariantName(const char *fname, int32_t variant) const;
     // The game file of a texture name (texture::ResolveTextureFile over the resource index), kept once found: the

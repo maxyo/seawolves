@@ -81,7 +81,7 @@ bool Character::RefreshSkin(const std::optional<std::string> &skin)
             return false; // asked for by the player: the screen says that it does not fit
     }
     NODE &node = *model->GetNode(0);
-    if (node.Textures().replaced != textures.replaced && !node.Repaint(std::move(textures), {}))
+    if (node.Textures().replaced != textures.replaced && !node.Repaint(std::move(textures), node.TexturePath(), {}))
         return false;
     if (skin)
     {

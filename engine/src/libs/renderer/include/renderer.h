@@ -233,6 +233,10 @@ class VRenderer : public SERVICE, public storm::render::TextureColorReader
 
     // Renderer: Textures Section
     virtual int32_t TextureCreate(const char *fname) = 0;
+    // The texture path of `level` (0..3): a folder TextureCreate looks in below a name's own one, the highest level
+    // first, before it takes the name as it is; "" is none.
+    virtual void SetTexturePath(int32_t level, const std::string &folder) = 0;
+    virtual const std::string &TexturePath(int32_t level) const = 0;
     // The files TextureCreate(fname) would try in order (resolved paths, one per texture path variant), up to the
     // variant it already has: what a background read (storm::io::ReadInBackground) may read ahead for it. Empty when
     // it has the texture under its first variant or loads no textures now.
