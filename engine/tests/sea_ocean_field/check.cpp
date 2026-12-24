@@ -401,6 +401,37 @@ TEST_CASE("the field read at a frame was made at the sea clock of kLatency frame
     }
 }
 
+TEST_CASE("the wind's long swell stays out of a location: its water holds its level in a storm's wind")
+{
+    SeaInput open = Wind(17.0f), harbour = open;
+    harbour.in_location = true;
+    CHECK_FALSE(open == harbour);
+    // Four minutes: the swell groups of the open sea pass every half minute.
+    const auto highest = [](const SeaInput &keys) {
+        Driver driver;
+        float high = 0.0f;
+        driver.Frame(3, 64, keys, 0.5, true);
+        for (int frame = 0; frame < 480; frame++)
+        {
+            driver.Frame(3, 64, keys, 0.5, false);
+            high = std::max({high, driver.Current().Highest(), -driver.Current().Lowest()});
+        }
+        return high;
+    };
+    // What the shorter waves alone may add up to (their significant heights, twice over).
+    const SeaSpectra sea = BuildSea(harbour, SeaLayout(harbour, 3, 64));
+    const double shorter = 2.0 * std::sqrt(16.0 * HeightVariance({sea.spectra[1], sea.spectra[2]}));
+    CHECK(highest(harbour) < shorter);
+    CHECK(highest(open) > shorter);
+
+    // A sea of script waves keeps them under the scripts' cap, in a location too.
+    SeaInput script = Script(30.0f, 1.0f, 2.0f), script_harbour = script;
+    script_harbour.in_location = true;
+    CHECK(script == script_harbour);
+    CHECK(HeightVariance(BuildSea(script_harbour, SeaLayout(script, 3, 64)).spectra) ==
+          HeightVariance(BuildSea(script, SeaLayout(script, 3, 64)).spectra));
+}
+
 TEST_CASE("the FFT settings make the sea: their patches, clocks, heights and leans, and the weather's wind")
 {
     SeaInput input = Wind(12.0f);

@@ -219,11 +219,16 @@ float FftCascadeFullWind(size_t cascade)
     return kFftCalmWind + kFftEngine[cascade].strength.to_wind * (kFftFullWind - kFftCalmWind);
 }
 
+bool SeaInput::LongWaves() const
+{
+    return !in_location || fft.script_wave_heights;
+}
+
 bool SeaInput::operator==(const SeaInput &other) const
 {
     // Settings whose height does not follow the script waves ignore them.
     return fft == other.fft && wind_speed == other.wind_speed && wind_direction == other.wind_direction &&
-           (!fft.script_wave_heights || script == other.script);
+           LongWaves() == other.LongWaves() && (!fft.script_wave_heights || script == other.script);
 }
 
 std::vector<Cascade> SeaLayout(const SeaInput &input, int count, int size)
@@ -271,6 +276,8 @@ SeaSpectra BuildSea(const SeaInput &input, const std::vector<Cascade> &layout)
     SeaSpectra out;
     for (size_t c = 0; c < layout.size(); c++)
         out.spectra.push_back(FftSpectrum(input.fft, c, layout[c], input.wind_speed, input.wind_direction));
+    if (!input.LongWaves())
+        std::ranges::fill(out.spectra[0].amplitude, std::complex<float>{});
     if (!input.fft.script_wave_heights)
         return out; // the waves stand about the still level, as the wind lets them
     // The script waves' heights over the wind's sea of the settings. The long waves stand on the largest cascade: a

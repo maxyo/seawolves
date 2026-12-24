@@ -31,6 +31,14 @@ The waves are a statistical wave field in the manner of Tessendorf's "Simulating
 - Each cascade's slopes (the height's and the displacement's own derivatives, central differences) are made with its
   samples, for the pixel shader.
 
+### A location's sea
+
+The largest cascade is the open sea's swell: at a storm's wind it stands several metres high, and no harbour or beach
+is meant to be under it. The games whose settings make the sea by the wind alone expect it out at sea only: in a
+location (`SetSceneLocation`: towns, beaches, decks) that cascade is still, with the crest foam made on it, and the
+main and the finest one stand as the wind lets them. Settings whose height follows the scripts (below) keep their long
+waves there: the scripts' cap holds them.
+
 ### Script waves
 
 A game whose scripts set the sea's height per weather and place (`Sea.Sea2.Amp1`, `Amp2` under `Sea.MaxSeaHeight`:

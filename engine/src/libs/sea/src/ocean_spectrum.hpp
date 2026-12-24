@@ -80,14 +80,18 @@ struct ScriptWaves
 };
 
 // What the sea is made from: the settings' sea (a game's INI/FFTSettings.json or the engine's default), the weather's
-// wind (speed in m/s; direction in radians, the waves travelling along (cos, sin) in world x, z) and, for settings
-// whose height follows them, the script waves.
+// wind (speed in m/s; direction in radians, the waves travelling along (cos, sin) in world x, z), for settings whose
+// height follows them the script waves, and whether the place is a location, whose water the long waves do not reach
+// (README.md "A location's sea").
 struct SeaInput
 {
     FftSea fft;
     ScriptWaves script;
     float wind_speed = 0.0f;
     float wind_direction = 0.0f;
+    bool in_location = false;
+    // The long waves of the largest cascade stand: not in a location, unless the scripts' cap holds its height.
+    bool LongWaves() const;
     bool operator==(const SeaInput &other) const;
 };
 

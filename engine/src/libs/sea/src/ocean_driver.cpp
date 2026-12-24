@@ -82,9 +82,9 @@ void Driver::Run(std::optional<SeaInput> build, double dt)
     foam_time_ = time;
     // The long waves' crests break for the whitecap cover the main cascade's waves, grown full, cannot make. Not where
     // the long cascade carries the scripts' long wave (script_wave_heights): that is a swell, smooth at any height, and
-    // a share of its samples would cap whole swells in foam.
+    // a share of its samples would cap whole swells in foam. Nor in a location, where no long wave stands.
     const float cover =
-        keys_.fft.script_wave_heights
+        keys_.fft.script_wave_heights || !keys_.LongWaves()
             ? 0.0f
             : std::max(WhitecapCover(keys_.wind_speed) - WhitecapCover(FftCascadeFullWind(kFftMainCascade)), 0.0f);
     const uint64_t job =
