@@ -2,6 +2,10 @@
 
 #include <algorithm>
 #include <cmath>
+#include <utility>
+
+#include <glm/glm.hpp>
+#include <glm/gtc/type_ptr.hpp>
 
 namespace storm::foliage
 {
@@ -59,6 +63,40 @@ void ConvertMesh(const Mesh &mesh, std::vector<DrawVertex> &vertices, std::vecto
         indices[t + 1] = static_cast<uint16_t>(mesh.indices[t + 2]);
         indices[t + 2] = static_cast<uint16_t>(mesh.indices[t + 1]);
     }
+}
+
+float UvDensity(const Mesh &mesh)
+{
+    std::vector<std::pair<float, float>> triangles; // density, area
+    float whole = 0;
+    for (size_t t = 0; t + 2 < mesh.indices.size(); t += 3)
+    {
+        const MeshVertex &a = mesh.vertices[mesh.indices[t]], &b = mesh.vertices[mesh.indices[t + 1]],
+                         &c = mesh.vertices[mesh.indices[t + 2]];
+        const glm::vec3 p = glm::make_vec3(a.position);
+        const float area = glm::length(glm::cross(glm::make_vec3(b.position) - p, glm::make_vec3(c.position) - p));
+        const float uv_area =
+            std::abs((b.uv[0] - a.uv[0]) * (c.uv[1] - a.uv[1]) - (b.uv[1] - a.uv[1]) * (c.uv[0] - a.uv[0]));
+        if (area <= 0.f)
+            continue;
+        triangles.emplace_back(std::sqrt(uv_area / area), area);
+        whole += area;
+    }
+    std::ranges::sort(triangles);
+    float passed = 0;
+    for (const auto &[density, area] : triangles)
+        if ((passed += area) >= 0.1f * whole)
+            return density;
+    return 0.f;
+}
+
+uint32_t UnseenLevels(uint32_t width, uint32_t height, float uv_density, float pixels)
+{
+    uint32_t unseen = 0;
+    for (float texels = std::sqrt(static_cast<float>(width) * static_cast<float>(height)) * uv_density;
+         pixels > 0.f && texels >= 2.f * pixels; texels /= 2.f)
+        ++unseen;
+    return unseen;
 }
 
 } // namespace storm::foliage

@@ -51,6 +51,9 @@ constexpr std::array<PresetBands, 3> kPresets{{
 }};
 // An asset without billboards ends where it takes this share of the screen's height (7 of 720 lines).
 constexpr float kLeastScreenHeight = 0.01f;
+// Textures come without the top mip levels nobody sees (UnseenLevels): a metre a metre away takes this much of a screen
+// of 1080 lines with the locations' camera (its vertical scale 2.375); in Jungle2 of the 2.0.3 files 438 MB become 310.
+constexpr float kPixelsPerMetre = 1283.f;
 // The cross-fades between levels and at the far end, a share of their distance.
 constexpr float kFadeShare = 0.1f;
 // The impostor's quad: corners in a_position.xy (render/instances.hpp).
@@ -106,6 +109,7 @@ struct MaterialDraw
 {
     int32_t color = -1, normal = -1, subsurface = -1; // renderer textures, made when a level using them is first drawn
     bool tried = false;
+    float uv_density = INFINITY; // the loosest of the meshes read (UvDensity)
 };
 
 struct AssetDraw
@@ -122,6 +126,7 @@ struct AssetDraw
     std::shared_ptr<render::InstanceBuffer> buffer, mesh_buffer;
     std::vector<glm::vec4> records; // of the trees drawn now
     uint32_t count = 0;
+    float largest = 1;                         // the largest scale of its instances
     std::vector<std::vector<MeshDraw>> levels; // per Asset::levels: its meshes once read
     std::vector<MaterialDraw> materials;
     std::vector<uint32_t> near_trees;                  // place instances in the cells its meshes reach
@@ -239,7 +244,10 @@ namespace
 {
 
 // One of the archive's textures through the renderer's texture service; -1 when it cannot be read (logged).
-int32_t LoadTexture(VRenderer &renderer, const AssetDraw &asset, const std::string &entry, bool material_map)
+// `uv_density`, `nearest`: how dense the texture lies on what is drawn and how near that comes to the camera, metres;
+// 0: any distance.
+int32_t LoadTexture(VRenderer &renderer, const AssetDraw &asset, const std::string &entry, bool material_map,
+                    float uv_density, float nearest)
 {
     std::string error;
     std::optional<std::vector<uint8_t>> bytes = asset.archive->read(entry, error);
@@ -248,16 +256,26 @@ int32_t LoadTexture(VRenderer &renderer, const AssetDraw &asset, const std::stri
         spdlog::error("foliage: {}: {}: {}", asset.game_path, entry, error);
         return -1;
     }
-    // The archive's textures are named by their content: one texture for every asset that has it.
-    const int32_t texture = renderer.TextureCreateFromFile(("foliage\\" + entry).c_str(), std::move(*bytes));
+    uint32_t unseen = 0;
+    if (nearest > 0.f && std::isfinite(uv_density) && bytes->size() >= 20)
+    {
+        uint32_t size[2]; // a DDS header's height and width
+        std::memcpy(size, bytes->data() + 12, sizeof(size));
+        unseen = UnseenLevels(size[1], size[0], uv_density / asset.largest, kPixelsPerMetre / nearest);
+    }
+    // The archive's textures are named by their content: one texture for every asset that has it as sharp.
+    const std::string name = "foliage\\" + (unseen > 0 ? std::to_string(unseen) + "\\" : std::string()) + entry;
+    const int32_t texture = renderer.TextureCreateFromFile(name.c_str(), std::move(*bytes), unseen);
     if (texture >= 0 && material_map)
         render::DeclareMaterialMap(renderer.GetTextureFromID(texture));
     return texture;
 }
 
-std::optional<AssetDraw> LoadAsset(VRenderer &renderer, const std::string &resource)
+// `largest`: the largest scale of its instances; `nearest`: the nearest its impostors are drawn, metres.
+std::optional<AssetDraw> LoadAsset(VRenderer &renderer, const std::string &resource, float largest, float nearest)
 {
     AssetDraw draw;
+    draw.largest = largest;
     draw.game_path = AssetGamePath(resource);
     std::string error;
     draw.archive = zip::Archive::Open(ResourcePath(draw.game_path), error);
@@ -278,9 +296,13 @@ std::optional<AssetDraw> LoadAsset(VRenderer &renderer, const std::string &resou
     if (draw.impostor)
     {
         const Material &material = draw.asset.materials[draw.impostor->material];
-        draw.color = LoadTexture(renderer, draw, material.color, false);
-        draw.normal = LoadTexture(renderer, draw, material.normal_gloss, true);
-        draw.subsurface = LoadTexture(renderer, draw, material.subsurface_ao, false);
+        float density = INFINITY;
+        for (const Mesh &mesh : draw.asset.meshes)
+            if (mesh.lod == coarsest)
+                density = std::min(density, UvDensity(mesh));
+        draw.color = LoadTexture(renderer, draw, material.color, false, density, nearest);
+        draw.normal = LoadTexture(renderer, draw, material.normal_gloss, true, density, nearest);
+        draw.subsurface = LoadTexture(renderer, draw, material.subsurface_ao, false, density, nearest);
         if (draw.color < 0 || draw.normal < 0 || draw.subsurface < 0)
         {
             renderer.TextureRelease(draw.color);
@@ -330,6 +352,8 @@ bool LoadLevel(VRenderer &renderer, AssetDraw &asset, size_t level)
     {
         if (mesh.lod != lod)
             continue;
+        asset.materials[mesh.material].uv_density =
+            std::min(asset.materials[mesh.material].uv_density, UvDensity(mesh));
         ConvertMesh(mesh, vertices, indices);
         MeshDraw draw{.material = mesh.material,
                       .vertex_count = static_cast<uint32_t>(vertices.size()),
@@ -360,6 +384,21 @@ bool LoadLevel(VRenderer &renderer, AssetDraw &asset, size_t level)
         }
     }
     return true;
+}
+
+// A mesh material's textures, made when first asked for. Its meshes stand a metre from the camera at the nearest.
+const MaterialDraw &MaterialTextures(VRenderer &renderer, AssetDraw &asset, uint32_t index)
+{
+    const Material &material = asset.asset.materials[index];
+    MaterialDraw &textures = asset.materials[index];
+    if (!textures.tried)
+    {
+        textures.tried = true;
+        textures.color = LoadTexture(renderer, asset, material.color, false, textures.uv_density, 1.f);
+        textures.normal = LoadTexture(renderer, asset, material.normal_gloss, true, textures.uv_density, 1.f);
+        textures.subsurface = LoadTexture(renderer, asset, material.subsurface_ao, false, textures.uv_density, 1.f);
+    }
+    return textures;
 }
 
 } // namespace
@@ -444,14 +483,7 @@ void PlaceDrawer::State::cast_shadows(bool on)
             if (mesh.lod != lod)
                 continue;
             const Material &material = asset->asset.materials[mesh.material];
-            MaterialDraw &textures = asset->materials[mesh.material];
-            if (!textures.tried)
-            {
-                textures.tried = true;
-                textures.color = LoadTexture(*renderer, *asset, material.color, false);
-                textures.normal = LoadTexture(*renderer, *asset, material.normal_gloss, true);
-                textures.subsurface = LoadTexture(*renderer, *asset, material.subsurface_ao, false);
-            }
+            const MaterialDraw &textures = MaterialTextures(*renderer, *asset, mesh.material);
             const auto first_index = static_cast<uint32_t>(indices.size());
             for (const Instance &instance : place.instances)
             {
@@ -596,10 +628,18 @@ std::unique_ptr<PlaceDrawer> PlaceDrawer::Load(VRenderer &renderer, std::string_
     state->renderer = &renderer;
     state->scene = scene;
     state->cells = BuildCells(state->place, scene == Scene::Land ? kLandCell : kIslandCell);
+    std::vector<float> largest(state->place.assets.size(), 0.f);
+    for (const Instance &instance : state->place.instances)
+        for (int axis = 0; axis < 3; ++axis)
+            largest[instance.asset] =
+                std::max(largest[instance.asset], glm::length(glm::vec3(instance.transform[axis])));
+    // The nearest an impostor stands on land on any preset; islands are drawn as impostors from anywhere on some.
+    const float nearest =
+        scene == Scene::Land ? std::ranges::min(kPresets, {}, &PresetBands::land_meshes).land_meshes : 0.f;
     size_t drawn_assets = 0;
-    for (const std::string &resource : state->place.assets)
+    for (size_t a = 0; a < state->place.assets.size(); ++a)
     {
-        state->assets.push_back(LoadAsset(renderer, resource));
+        state->assets.push_back(LoadAsset(renderer, state->place.assets[a], largest[a], nearest));
         drawn_assets += state->assets.back().has_value();
     }
     glm::vec3 low(INFINITY), high(-INFINITY);
@@ -733,14 +773,7 @@ void PlaceDrawer::Draw(const glm::vec3 &offset)
             for (const MeshDraw &mesh : asset->levels[bands.first + i])
             {
                 const Material &m = asset->asset.materials[mesh.material];
-                MaterialDraw &textures = asset->materials[mesh.material];
-                if (!textures.tried)
-                {
-                    textures.tried = true;
-                    textures.color = LoadTexture(rs, *asset, m.color, false);
-                    textures.normal = LoadTexture(rs, *asset, m.normal_gloss, true);
-                    textures.subsurface = LoadTexture(rs, *asset, m.subsurface_ao, false);
-                }
+                const MaterialDraw &textures = MaterialTextures(rs, *asset, mesh.material);
                 if (textures.color < 0)
                     continue;
                 rs.SetRenderState(D3DRS_ALPHAREF, static_cast<uint32_t>(m.alpha_cutoff * 255.f + 0.5f));

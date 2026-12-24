@@ -40,4 +40,11 @@ struct DrawVertex
 static_assert(sizeof(DrawVertex) == 56);
 void ConvertMesh(const Mesh &mesh, std::vector<DrawVertex> &vertices, std::vector<uint16_t> &indices);
 
+// How dense a mesh's texture coordinates lie on it: their units per metre, a tenth of its surface lies looser. 0 for a
+// mesh without an area.
+float UvDensity(const Mesh &mesh);
+// The top mip levels of a texture of width × height that nobody sees at `uv_density` where a metre never takes more
+// than `pixels` of the screen: the first level kept is the coarsest that still has a texel for each of them.
+uint32_t UnseenLevels(uint32_t width, uint32_t height, float uv_density, float pixels);
+
 } // namespace storm::foliage

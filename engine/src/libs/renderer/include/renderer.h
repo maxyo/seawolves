@@ -241,8 +241,9 @@ class VRenderer : public SERVICE, public storm::render::TextureColorReader
     virtual std::optional<std::string> TextureFilePath(const char *fname) = 0;
     virtual int32_t TextureLevelsSkipped() const = 0;
     // A texture from a DDS file's bytes that come from elsewhere than a game file (an archive): `name` is its key
-    // (TextureCreate of the same name again shares it). -1 (logged) when it cannot be made.
-    virtual int32_t TextureCreateFromFile(const char *name, std::vector<uint8_t> bytes) = 0;
+    // (TextureCreate of the same name again shares it). `skip_levels`: its top mip levels left out, or the texture
+    // quality's where those are more. -1 (logged) when it cannot be made.
+    virtual int32_t TextureCreateFromFile(const char *name, std::vector<uint8_t> bytes, uint32_t skip_levels = 0) = 0;
     // Textures made by code share the id table with file textures; TextureRelease frees them.
     // Returns -1 (logged) when the device rejects the texture.
     virtual int32_t TextureCreate(UINT width, UINT height, UINT levels, uint32_t usage, D3DFORMAT format, D3DPOOL pool) = 0;

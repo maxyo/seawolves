@@ -2880,7 +2880,7 @@ bool Renderer::TextureLoadFile(int32_t t, const char *fn, TextureFileReader &fil
     return TextureFromFile(t, fn, std::move(bytes), container);
 }
 
-int32_t Renderer::TextureCreateFromFile(const char *name, std::vector<uint8_t> bytes)
+int32_t Renderer::TextureCreateFromFile(const char *name, std::vector<uint8_t> bytes, uint32_t skip_levels)
 {
     const uint32_t hash = MakeHashValue(name);
     if (const int32_t t = FindLoadedTexture(name, hash); t >= 0)
@@ -2911,7 +2911,7 @@ int32_t Renderer::TextureCreateFromFile(const char *name, std::vector<uint8_t> b
     Textures[t].loaded = false;
     Textures[t].dwSize = 0;
     Textures[t].ref++;
-    if (TextureFromFile(t, name, std::move(bytes), container))
+    if (TextureFromFile(t, name, std::move(bytes), container, skip_levels))
     {
         storm::render::RequireSceneTexture(Textures[t].d3dtex);
         return t;
@@ -2921,7 +2921,7 @@ int32_t Renderer::TextureCreateFromFile(const char *name, std::vector<uint8_t> b
 }
 
 bool Renderer::TextureFromFile(int32_t t, const char *fn, std::vector<uint8_t> bytes,
-                               storm::texture::TextureContainer container)
+                               storm::texture::TextureContainer container, uint32_t skip_levels)
 {
     using storm::texture::TextureFile;
     const auto fail = [&](std::string_view reason) {
@@ -2939,7 +2939,7 @@ bool Renderer::TextureFromFile(int32_t t, const char *fn, std::vector<uint8_t> b
     const auto format = static_cast<D3DFORMAT>(storm::texture::dxt_d3d_format(file.layout.format));
     // Skipping mips, with the .tx textures' limit
     uint32_t first = 0;
-    for (int32_t nTD = nTextureDegradation; nTD > 0; nTD--)
+    for (uint32_t skips = std::max(static_cast<uint32_t>(nTextureDegradation), skip_levels); skips > 0; skips--)
     {
         if (file.layout.levels - first <= 1 || file.layout.level_width(first) <= 32 ||
             file.layout.level_height(first) <= 32)

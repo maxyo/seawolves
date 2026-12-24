@@ -708,6 +708,29 @@ TEST_CASE("across a level's edge every pixel is drawn by exactly one of the two 
     CHECK_FALSE(InBand(15.f, 20.f, 20.f, share));  // an empty band draws nothing
 }
 
+TEST_CASE("a texture's levels finer than the screen are left out")
+{
+    // Two triangles of one square metre each: one takes the whole texture's half, the other a quarter of its sides.
+    Mesh mesh;
+    const auto vertex = [](float x, float y, float u, float v) {
+        return MeshVertex{{x, y, 0}, {0, 0, 1}, {u, v}, 1, 0};
+    };
+    mesh.vertices = {vertex(0, 0, 0, 0), vertex(1, 0, 1, 0), vertex(0, 1, 0, 1)};
+    mesh.indices = {0, 1, 2};
+    CHECK(UvDensity(mesh) == Approx(1.f));
+    mesh.vertices.insert(mesh.vertices.end(), {vertex(0, 0, 0, 0), vertex(1, 0, 0.25f, 0), vertex(0, 1, 0, 0.25f)});
+    mesh.indices.insert(mesh.indices.end(), {3, 4, 5});
+    CHECK(UvDensity(mesh) == Approx(0.25f)); // the looser half counts
+    CHECK(UvDensity(Mesh{}) == 0.f);
+
+    CHECK(UnseenLevels(2048, 2048, 1.f, 1025.f) == 0); // the next level would be short of a texel a pixel
+    CHECK(UnseenLevels(2048, 2048, 1.f, 1024.f) == 1);
+    CHECK(UnseenLevels(2048, 2048, 0.25f, 256.f) == 1);
+    CHECK(UnseenLevels(1024, 1024, 1.f, 32.f) == 5);
+    CHECK(UnseenLevels(2048, 2048, 0.f, 32.f) == 0);
+    CHECK(UnseenLevels(2048, 2048, 1.f, 0.f) == 0); // any distance: every level
+}
+
 TEST_CASE("a mesh is mirrored into the engine's frame with its winding kept facing out")
 {
     Mesh mesh;
