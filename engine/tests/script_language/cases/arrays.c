@@ -105,4 +105,16 @@ int test_size_defined_later()
 		names[1] == "b";
 }
 
+// An array emptied by its size and filled again.
+int test_size_zero()
+{
+	string names[2];
+	names[0] = "a";
+	SetArraySize(&names, 0);
+	if (GetArraySize(&names) != 0) return 0;
+	SetArraySize(&names, 1);
+	names[0] = "b";
+	return GetArraySize(&names) == 1 && names[0] == "b";
+}
+
 #define DEFINED_LATER 4
