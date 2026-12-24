@@ -75,10 +75,10 @@ struct Variant
     bool has_pos = false;                    // pos=<x>/<z>[/<y>]: the hero stands on the location's ground there,
     float pos_x = 0.0f, pos_z = 0.0f;        // on the floor nearest the height y (-1000: the lowest)
     float pos_y = -1000.0f;
-    float above = -1.0f;              // above=<m>: a sea scene's camera this high over the water (-1: the game's)
-    float away = 0.0f;                // away=<m>: ... and this far from the hero's ship, back from where it looks
-    int after = -1;                   // after=<ms>: the capture this long after the variant draws (-1: --settle)
-    int tick = 0;                     // tick=<ms>: a frozen location's time runs this long before the variant settles
+    float above = -1.0f; // above=<m>: a sea scene's camera this high over the water (-1: the game's)
+    float away = 0.0f;   // away=<m>: ... and this far from the hero's ship, back from where it looks (negative: ahead)
+    int after = -1;      // after=<ms>: the capture this long after the variant draws (-1: --settle)
+    int tick = 0;        // tick=<ms>: a frozen location's time runs this long before the variant settles
     std::vector<std::string> presses; // press=<control>: the game's controls pressed as the variant applies
     std::string weather;              // weather=clear|cloudy|rain: the day's weather the script sets ("": the game's)
 };
@@ -715,7 +715,7 @@ Variant parseVariant(const std::string &text)
             variant.has_pos = true;
         }
         else if (has("away="))
-            variant.away = variantNumber(text, item, 5, 0.0f, 3000.0f, "a distance 0..3000 m (e.g. away=60)");
+            variant.away = variantNumber(text, item, 5, -3000.0f, 3000.0f, "a distance -3000..3000 m (e.g. away=60)");
         else if (has("after="))
             variant.after =
                 static_cast<int>(variantNumber(text, item, 6, 0.0f, 600000.0f, "milliseconds (e.g. after=500)"));
@@ -750,7 +750,7 @@ Variant parseVariant(const std::string &text)
         refuseVariant(text, "at= and pos= both place the hero: give one");
     if (variant.back >= 0.0f && variant.look_up < -90.0f)
         refuseVariant(text, "back= moves the eye camera of look_up=: give both");
-    if (variant.away > 0.0f && variant.above < 0.0f)
+    if (variant.away != 0.0f && variant.above < 0.0f)
         refuseVariant(text, "away= places the sea camera of above=: give both");
     return variant;
 }
