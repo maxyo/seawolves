@@ -130,6 +130,7 @@ uint64_t SOUND::ProcessMessage(MESSAGE &message)
         maxD = -1.0f;
         loopPauseTime = 0;
         volume = 1.f;
+        int32_t startMs = -1;
         // try to read as many parameters   as we can
         if (message.GetCurrentFormatType())
             vt = message.Long(); // volume_type
@@ -150,6 +151,8 @@ uint64_t SOUND::ProcessMessage(MESSAGE &message)
                     loopPauseTime = message.Long();
                 if (message.GetCurrentFormatType())
                     volume = message.Float();
+                if (message.GetCurrentFormatType())
+                    startMs = message.Long();
             }
         }
         else
@@ -168,7 +171,8 @@ uint64_t SOUND::ProcessMessage(MESSAGE &message)
 
         outValue = static_cast<uint32_t>(soundService->SoundPlay(
             tempString.c_str(), static_cast<eSoundType>(temp), static_cast<eVolumeType>(vt), (temp2 != 0), (temp3 != 0),
-            (temp4 != 0), tempLong, &vector, minD, maxD, loopPauseTime, volume));
+            (temp4 != 0), tempLong, &vector, minD, maxD, loopPauseTime, volume, 128,
+            startMs));
 
         break;
     }

@@ -169,7 +169,7 @@ void SoundService::RunEnd()
 }
 TSD_ID SoundService::SoundPlay(const char *name, eSoundType type, eVolumeType category, bool simpleCache, bool looped,
                                bool cached, int32_t time, const glm::vec3 *pos, float minDistance, float maxDistance,
-                               int32_t loopPause, float volume, int32_t priority)
+                               int32_t loopPause, float volume, int32_t priority, int32_t startMs)
 {
     // The game's scripts pass "" for "no sound" (e.g. CreateLocationParticles(..., "")).
     if (!audio || !name || !*name)
@@ -202,6 +202,7 @@ TSD_ID SoundService::SoundPlay(const char *name, eSoundType type, eVolumeType ca
     p.pitch = fPitch;
     p.priority = priority;
     p.fade = std::max(0, time) * .001f;
+    p.start = static_cast<float>(startMs) * .001f;
     // Legacy defaults were zero/zero (undefined attenuation). Use explicit
     // finite defaults; retain alias/caller distances when supplied.
     p.minDistance = minDistance > 0 ? minDistance : 1.f;

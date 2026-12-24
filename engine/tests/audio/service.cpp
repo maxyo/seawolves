@@ -88,6 +88,20 @@ try
     require(music3 == 1, "music slot reuse");
     render(m, 9600);
     require(m.logicalCount() == 1, "rapid switch cleanup");
+    {
+        Mixer music(true, 2);
+        Play stream;
+        stream.stream = stream.loop = true;
+        stream.start = .05f;
+        const auto from = music.play(dir + "/tone.mp3", stream);
+        const double rate = music.find(from)->resource->rate;
+        require(std::abs(music.find(from)->cursor - .05 * rate) < 2, "music starts where it is asked to");
+        render(music, 4800);
+        const double stopped = music.find(from)->cursor;
+        music.stop(from);
+        stream.start = -1;
+        require(music.find(music.play(dir + "/tone.mp3", stream))->cursor == stopped, "music resumes where it stopped");
+    }
     m.stop(0);
     p = {};
     p.loop = true;

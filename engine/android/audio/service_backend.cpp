@@ -366,7 +366,8 @@ uint32_t Mixer::play(const std::string &path, const Play &input)
     {
         v->id = index + 1;
         v->parameters.priority = 0;
-        v->cursor = musicPosition[path];
+        v->cursor = input.start < 0 ? musicPosition[path]
+                                    : std::fmod(double(input.start) * resource->rate, double(resource->frames));
     }
     else
     {

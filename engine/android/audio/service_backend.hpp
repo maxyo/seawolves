@@ -30,6 +30,7 @@ struct Play
     int category = 1, priority = 128;
     float volume = 1, pitch = 1, fade = 0, minDistance = 1, maxDistance = 10000;
     Vec3 position;
+    float start = -1; // seconds into a stream; below 0: where that stream stopped last time
 };
 // Memory and latency policy for decoded samples.
 struct Limits

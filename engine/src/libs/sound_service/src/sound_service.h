@@ -126,7 +126,8 @@ class SoundService : public VSoundService
     TSD_ID SoundPlay(const char *_name, eSoundType _type, eVolumeType _volumeType, bool _simpleCache = false,
                      bool _looped = false, bool _cached = false, int32_t _time = 0,
                      const glm::vec3 *_startPosition = nullptr, float _minDistance = -1.0f, float _maxDistance = -1.0f,
-                     int32_t _loopPauseTime = 0, float _volume = 1.0f, int32_t _prior = 128) override;
+                     int32_t _loopPauseTime = 0, float _volume = 1.0f, int32_t _prior = 128,
+                     int32_t _startMs = -1) override;
 
     TSD_ID SoundDuplicate(TSD_ID _sourceID) override;
     void SoundSet3DParam(TSD_ID _id, eSoundMessage _message, const void *_op) override;

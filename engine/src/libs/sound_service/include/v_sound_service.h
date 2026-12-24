@@ -96,7 +96,8 @@ class VSoundService : public SERVICE
                              int32_t _time = 0,         // fade in, if _time > 0
                              const glm::vec3 *_startPosition = nullptr, float _minDistance = -1.0f,
                              float _maxDistance = -1.0f, int32_t _loopPauseTime = 0, float _volume = 1.0f,
-                             int32_t _prior = 128) = 0;
+                             int32_t _prior = 128,
+                             int32_t _startMs = -1) = 0; // music: where it starts; -1: where it stopped last time
 
     virtual TSD_ID SoundDuplicate(TSD_ID _sourceID) = 0;
     virtual void SoundSet3DParam(TSD_ID _id, eSoundMessage _message, const void *_op) = 0;
