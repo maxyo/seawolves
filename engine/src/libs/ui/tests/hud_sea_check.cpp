@@ -795,16 +795,26 @@ static void CheckOrders()
     Expect(mount.visible && mount.shown.layout == "sea-battle" && mount.shown.sheet == "s-hud-orders" &&
                mount.shown.modal,
            "the orders panel is a modal sheet over the sea");
-    Expect(mount.Has("fleet") && !mount.shown.elements["fleet"]["ships"][0].contains("tap") && !mount.Has("helm") &&
+    Expect(!mount.Has("fleet") && !mount.Has("helm") &&
                !mount.Has("fire") && mount.Has("minimap") && mount.shown.elements["minimap"]["readout"] == false,
-           "under the panel the squadron (not tappable) and the radar stay");
+           "under the panel only the radar stays: the squadron is the panel's list");
+    {
+        // … with no words round it, whatever the engine captions
+        Json captioned = State("ship-orders");
+        captioned["captionsVisible"] = true;
+        bench.Set("ship", captioned);
+        Expect(mount.Has("minimap") && mount.shown.elements["minimap"]["readout"] == false &&
+                   !mount.shown.elements["minimap"].contains("place"),
+               "under the panel the radar has no readouts: " + mount.shown.elements["minimap"].dump());
+        bench.Feed("ship", "ship-orders");
+    }
     Expect(props["title"] == "hud.orders.title" && props["back"] == false && props["crumb"] == "" &&
                props["recipients"].size() == 4 && props["tiles"].size() == 5 && props["rows"].size() == 1,
            "first stage: ships, order tiles, ability rows: " + props.dump());
-    Expect(props["recipients"][0]["selected"] == true && props["recipients"][0]["meta"] == "hud.orders.flagship" &&
-               props["recipients"][0]["value"] == "82%" && props["recipients"][1]["image"]["icon"] == "ship-brig" &&
-               !props["recipients"][0].contains("bars"),
-           "the flagship is chosen");
+    Expect(props["recipients"][0]["selected"] == true && props["recipients"][0]["main"] == true &&
+               props["recipients"][1]["main"] == false && props["recipients"][1]["image"]["icon"] == "ship-brig" &&
+               props["recipients"][0]["bars"]["hull"] == 82 && props["recipients"][3]["bars"]["hull"] == 41,
+           "the flagship is chosen and marked; every ship with its bars: " + props["recipients"].dump());
     Expect(props["tiles"][0]["image"]["icon"] == "sail-to" && props["tiles"][1]["image"]["icon"] == "map" &&
                props["tiles"][3]["image"]["icon"] == "cabin" && props["rows"][0]["disabled"] == true &&
                props["rows"][0]["cooldown"] == 60,
@@ -845,7 +855,7 @@ static void CheckOrders()
         bench.Set("seaOrders", State("sea-orders-root-selected"));
     }
 
-    // another ship; its bars under its row
+    // another ship
     bench.Frame(2.0);
     bench.Press("recipient-r502_7");
     Expect(mount.Last() == "orders:16\tselectRecipient\tr502_7", "a tap on a ship: " + mount.Last());

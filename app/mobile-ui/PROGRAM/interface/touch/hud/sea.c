@@ -89,7 +89,7 @@ void TouchHudSea_Fleet(aref view, aref ship, aref orders)
 {
 	int n = TouchLib_Count(ship, "fleet");
 	if (n == 0) return;
-	bool tap = sti(orders.known) && sti(orders.available) && !sti(orders.active);
+	bool tap = sti(orders.known) && sti(orders.available);
 	DeleteAttribute(&TouchHudSea, "ships");
 	aref ships, vessel, cell, bars, bar;
 	makearef(ships, view.elements.fleet.ships);
@@ -305,14 +305,13 @@ void TouchHudSea_Action(aref view, aref quick)
 	if (!sti(quick.map)) return;
 	view.elements.map.icon = "map";
 	view.elements.map.label = quick.mapLabel;
-	view.elements.map.variant = "primary";
 	TouchHudSea.quick.map = "Map";
 	UiOn("map", "click");
 }
 
-// The engine's orders as a sheet: the ships on the left (another one is chosen at the first stage only, as in the
-// engine's menu), the commands and options as tiles, abilities and targets as rows. A tap on a row acts at once; the
-// runtime selects and activates it as the engine wants.
+// The engine's orders as a sheet: the ships on the left with their hull, crew and sails (another one is
+// chosen at the first stage only, as in the engine's menu), the commands and options as tiles, abilities and targets as
+// rows. A tap on a row acts at once; the runtime selects and activates it as the engine wants.
 void TouchHudSea_Sheet(aref view, aref orders, aref ship)
 {
 	bool root = orders.stage == "commands";
@@ -333,23 +332,19 @@ void TouchHudSea_Sheet(aref view, aref orders, aref ship)
 	{
 		entry = TouchLib_Item(orders, "recipients", i);
 		string id = "recipient-" + entry.id;
-		bool selected = entry.id == orders.recipient;
 		row = TouchLib_Add(list, "r");
 		row.id = id;
 		row.title = entry.name;
-		row.meta = "";
-		if (sti(entry.main)) row.meta = UiText("hud.orders.flagship");
+		row.main = entry.main;
 		row.image.icon = "ship";
 		row.image.enamel = "teal";
-		row.value = "";
-		row.selected = selected;
+		row.selected = entry.id == orders.recipient;
 		int k = TouchLib_Find(ship, "fleet", "character", entry.character);
 		if (k >= 0)
 		{
 			aref vessel = TouchLib_Item(ship, "fleet", k);
 			row.image.icon = TouchHudSea_ShipIcon(vessel.type);
-			if (sti(vessel.hull) >= 0) row.value = vessel.hull + "%";
-			if (selected && !sti(entry.main) && sti(vessel.hull) >= 0 && sti(vessel.crew) >= 0 && sti(vessel.sails) >= 0)
+			if (sti(vessel.hull) >= 0 && sti(vessel.crew) >= 0 && sti(vessel.sails) >= 0)
 			{
 				row.bars.hull = vessel.hull;
 				row.bars.crew = vessel.crew;
@@ -436,21 +431,28 @@ void TouchHudSea_Build()
 	bool current = sti(ship.current);
 	bool menu = sti(orders.known) && sti(orders.active);
 	view.holds = menu;
-	if (current) TouchHudSea_Fleet(view, ship, orders);
 	if (menu)
 	{
+		// The squadron is the sheet's own list then.
 		// One the engine marked as not drawable stays the engine's (the runtime says so).
 		if (sti(orders.complete))
 		{
 			if (current) TouchHudSea_Minimap(view, ship);
+			if (CheckAttribute(view, "elements.minimap"))
+			{
+				// Under the sheet the radar alone: no words round it.
+				view.elements.minimap.readout = false;
+				DeleteAttribute(view, "elements.minimap.place");
+			}
 			TouchHudSea_Sheet(view, orders, ship);
 		}
 		UiShow(view);
 		return;
 	}
+	if (current) TouchHudSea_Fleet(view, ship, orders);
 	view.log = true;
 	view.band.after = "fleet";
-	view.band.row = "ship pause orders";
+	view.band.row = "orders ship pause";
 	view.band.under = "minimap";
 	// At sea the person button is the ship's: it opens the ship screen.
 	view.elements.ship = "";

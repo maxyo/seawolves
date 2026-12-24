@@ -165,6 +165,9 @@
   остальные кнопки — знаки с тёмной обводкой, видные и на белом небе, и ночью. Имя собеседника и место за дверью стоят над
   самой кнопкой, а не внизу посреди экрана.
 - Переходы по городу: все места видны сразу, в три колонки. В списке зелий — сколько осталось и что каждое делает.
+- Управление в море: круги только у пушек, парусов и главного действия рядом, остальное — знаки с обводкой; приказы,
+  корабль и меню стоят в том же порядке, что действия, персонаж и меню на суше. В приказах у каждого корабля видны
+  корпус, команда и паруса.
 
 **English**
 
@@ -332,6 +335,9 @@
   behind a door stand over the button itself, not at the bottom of the middle of the screen.
 - Moving about a town: all the places at once, in three columns. The list of potions says how many are left and what each
   does.
+- Controls at sea: discs only for the guns, the sails and the main action at hand, the rest are signs with an outline;
+  orders, ship and menu stand in the order of actions, person and menu on land. In the orders every ship shows its hull,
+  crew and sails.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

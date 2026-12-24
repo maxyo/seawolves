@@ -362,12 +362,11 @@
       {
        "id": "text",
        "title": "text",
-       "meta": "text",
+       "main": "bool",
        "image": {
         "icon": "text",
         "enamel": "text"
        },
-       "value": "text",
        "selected": "bool",
        "bars": {
         "hull": "int",
