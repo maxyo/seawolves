@@ -112,11 +112,48 @@ TEST_CASE("rich_text.layout")
     const auto big = LayoutRichText(Parse("[scale=2]x[/scale]"), 100.0f, measure, 12.0f, true);
     CHECK(big[0].height == 22.0f); // larger glyphs: line space plus the difference
     CHECK(LayoutRichText(Parse("[scale=2]x[/scale]"), 100.0f, measure, 12.0f, false)[0].height == 12.0f);
+    const auto small = LayoutRichText(Parse("[scale=0.5]x[/scale]"), 100.0f, measure, 12.0f, true);
+    CHECK(small[0].height == 12.0f);
+    CHECK_FALSE(small[0].grown);
+    // a voffset is room above what it lifts
+    CHECK(LayoutRichText(Parse("[voffset=4]x[/voffset]"), 100.0f, measure, 12.0f, true)[0].height == 16.0f);
+    CHECK(LayoutRichText(Parse("[scale=0.5][voffset=4]x[/voffset][/scale]"), 100.0f, measure, 12.0f, true)[0].height ==
+          16.0f);
+    CHECK(LayoutRichText(Parse("[icon:group=G,pic=P,width=5,height=20,voffset=3]"), 100.0f, measure, 12.0f, true)[0]
+              .height == 23.0f);
     // an icon behind the text takes no room
     const auto back =
         LayoutRichText(Parse("ab[icon:group=G,pic=P,width=5,height=50,layer=back]"), 100.0f, measure, 12.0f, true);
     CHECK(back[0].height == 12.0f);
     CHECK(back[0].width == 2.0f);
+}
+
+TEST_CASE("rich_text.anchor")
+{
+    RichLine line;
+    line.height = 24.0f;
+    RichStyle key;
+    key.voffset = 8;
+    // a key's glyphs, higher than the words beside them, are lifted; they do not hang below the line
+    CHECK(RichTextTop(line, RichStyle{}, 18.0f, false, 100.0f) == 106.0f);
+    CHECK(RichTextTop(line, key, 21.0f, false, 100.0f) == 95.0f);
+    CHECK(RichTextTop(line, RichStyle{}, 18.0f, true, 100.0f) == 100.0f);
+    CHECK(RichTextTop(line, key, 10.0f, true, 100.0f) == 108.0f);
+    line.grown = true;
+    CHECK(RichTextTop(line, RichStyle{}, 18.0f, true, 100.0f) == 106.0f);
+}
+
+TEST_CASE("rich_text.scroll")
+{
+    std::vector<RichLine> lines(10);
+    for (auto &line : lines)
+        line.height = 20.0f;
+    CHECK(RichFirstLine(lines, 200.0f, 1.0f) == 0); // it fits
+    CHECK(RichFirstLine(lines, 90.0f, 0.0f) == 0);  // a text that does not fit starts at its first line
+    CHECK(RichFirstLine(lines, 90.0f, 1.0f) == 6);
+    CHECK(RichFirstLine(lines, 90.0f, 0.5f) == 3);
+    CHECK(RichFirstLine(lines, 5.0f, 1.0f) == 9);
+    CHECK(RichFirstLine({}, 5.0f, 1.0f) == 0);
 }
 
 TEST_CASE("rich_text.plain")

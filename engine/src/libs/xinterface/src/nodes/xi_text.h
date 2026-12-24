@@ -70,8 +70,8 @@ class CXI_TEXT : public CINODE
     int32_t lineSpace_ = 0;
     bool adaptive_ = false;
     int32_t align_ = PR_ALIGN_LEFT;
-    int32_t valign_ = 0; // 0 top, 1 center, 2 bottom
-    bool anchorBottom_ = true;
+    int32_t valign_ = 0;     // 0 top, 1 center, 2 bottom
+    bool anchorTop_ = false; // the glyphs in their line (RichTextTop)
     std::string scroller_;
     float scroll_ = 0.0f; // 0..1 of the part that does not fit
     bool frozen_ = false; // commands frozen (message 10)

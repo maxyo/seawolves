@@ -142,7 +142,8 @@ void BIRichText::Draw(VRenderer &rs, BIFonts &fonts) const
             const float glyphs = rs.CharHeight(font) * scale;
             const uint32_t color = WithOpacity(run->style.color_set ? run->style.color : color_ | 0xFF000000, alpha);
             rs.ExtPrint(font, color, 0, PR_ALIGN_LEFT, false, scale, 0, 0, static_cast<int32_t>(left + piece.x),
-                        static_cast<int32_t>(y + line.height - glyphs + run->style.voffset), "%s", piece.text.c_str());
+                        static_cast<int32_t>(storm::xi::RichTextTop(line, run->style, glyphs, false, y)), "%s",
+                        piece.text.c_str());
         }
         y += line.height;
     }

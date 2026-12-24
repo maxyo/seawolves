@@ -94,6 +94,8 @@
 - Caribbean Legend: предметы на улицах Куманы больше не стоят дважды на одном месте.
 - Caribbean Legend: на экране новой игры у «Репутации» снова своя картинка. Начальное значение глобальной переменной
   скрипта, заданное именем константы, больше не теряется.
+- Caribbean Legend: значки клавиш и крупные вставки в текстах окон стоят на своей строке, а не свисают под неё; длинный
+  текст открывается с начала и прокручивается целыми строками.
 
 **English**
 
@@ -187,6 +189,8 @@
 - Caribbean Legend: the props in the streets of Cumana no longer stand twice in the same place.
 - Caribbean Legend: "Reputation" on the new-game screen has its picture again. A script global whose initial value is
   a named constant no longer loses it.
+- Caribbean Legend: key signs and larger pieces inside a window's text stand on their line instead of hanging below it; a
+  long text opens at its beginning and scrolls by whole lines.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 
