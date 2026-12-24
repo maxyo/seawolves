@@ -73,8 +73,6 @@
 - Магазин, склад и обмен между кораблями: кнопки шага количества больше не выходят за край панели — все шесть, от «−−−»
   до «+++», видны и нажимаются на обычном телефоне. При обмене между кораблями у количества появились «Все» с обеих
   сторон.
-- Caribbean Legend: у входов в пещеры в новой сборке земля и скала снова в своих текстурах, а не в разноцветной клетке
-  с буквами, которая осталась в данных самой игры.
 - Android, Caribbean Legend: в настройках больше нет строки «Частота пиратов на карте»: эта игра такой настройки не
   спрашивает.
 - «Каждому своё»: ползунок «Свечение» в настройках игры снова действует: от полного отсутствия свечения до впятеро более
@@ -156,8 +154,6 @@
 - Shop, storehouse and exchange between ships: the steps of the amount no longer run past the panel's edge; all six, from
   «−−−» to «+++», are seen and can be tapped on an ordinary phone. The exchange between ships has «All» on both sides of
   the amount.
-- Caribbean Legend: at cave entrances in the new build the ground and the cliff wear their own textures again instead of
-  a coloured checkerboard with letters left in the game's own data.
 - Android, Caribbean Legend: the settings no longer show "Pirates on the world map": this game does not ask for it.
 - To Each His Own: the glow slider in the game's options works again, from no glow at all to five times as much. At its
   default the picture is as before; a slider moved earlier now shows its effect.
