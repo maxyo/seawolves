@@ -103,7 +103,7 @@ TEST_CASE("script_graphics.anti_aliasing")
         return Options(With([&](ScriptGraphics &g) {
                    g.fxaa = fxaa;
                    g.ssaa = ssaa;
-                   g.temporal = temporal;
+                   g.taa = temporal;
                }))
             .at("anti_aliasing");
     };
@@ -114,6 +114,11 @@ TEST_CASE("script_graphics.anti_aliasing")
     REQUIRE((smaa(aa(0, 1)) == 0 && msaa(aa(0, 1)) > 1 && msaa(aa(0, 3)) > msaa(aa(0, 1))));
     // The game's default TAA (and DLAA) is never "none": the most samples.
     REQUIRE(msaa(aa(0, 0, true)) == 4);
+    // The options screen shows the TAA the player chose while its stand-in draws, and off when nothing does.
+    const ScriptGraphics taa = With([](ScriptGraphics &g) { g.taa = true; });
+    REQUIRE(ScriptTaaShown(taa, Options(taa).at("anti_aliasing")));
+    REQUIRE(!ScriptTaaShown(taa, 0));
+    REQUIRE(!ScriptTaaShown({}, 3));
     // The temporal one stands alone: no MSAA or SMAA under it, and no other value asks for it.
     for (const int value : FindGraphicsOption("anti_aliasing")->choices)
         REQUIRE(Effects("anti_aliasing", value).at("fx_temporal") == (value == 4 ? 1 : 0));

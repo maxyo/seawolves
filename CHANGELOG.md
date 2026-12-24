@@ -83,6 +83,7 @@
   «Высок.» теперь сильнее, чем «Средн.». По умолчанию картинка прежняя.
 - Caribbean Legend: «Детализация моря» и «Отражения» действуют: на низкой волны проще, а кромка воды у берегов
   резкая, на высокой видны самые мелкие волны; без отражений в воде остаётся только небо. По умолчанию картинка прежняя.
+- Caribbean Legend: строка «Сглаживание» показывает выбранное TAA, а не «Выкл.». Рисует его по-прежнему MSAA 4x.
 
 **English**
 
@@ -165,6 +166,7 @@
 - Caribbean Legend: the sea detail and reflections options work: low detail draws simpler waves and a hard edge of the
   water at the shores, high detail the finest waves; without reflections only the sky is left in the water. The default
   picture is as before.
+- Caribbean Legend: the anti-aliasing option shows the chosen TAA instead of "Off". MSAA 4x still draws it.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

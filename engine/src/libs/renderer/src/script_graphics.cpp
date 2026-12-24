@@ -213,41 +213,27 @@ uint32_t SetSeaDetail(VS_STACK *stack)
     return Return(stack, int32_t{quality.has_value()});
 }
 
-// The game's TAA and DLAA, asked by Graphics_SetTAA and Graphics_SetDLSS (ScriptAntiAliasingOf draws them).
-bool taaAsked = false, dlssAsked = false;
-
-// Its TAA or DLAA is drawn as its supersampling «High» (MSAA 4x, ScriptAntiAliasingOf), and the options it keeps
-// (InterfaceStates) say so: none of its getters claims a TAA or DLSS that does not run, so its options screen falls
-// back to the supersampling it keeps and shows that.
 uint32_t ApplyAntiAliasing(VS_STACK *stack)
 {
-    graphics.temporal = taaAsked || dlssAsked;
-    if (graphics.temporal)
-    {
-        static bool said = false;
-        if (!std::exchange(said, true))
-            spdlog::info("graphics options: the game's TAA or DLAA is drawn as MSAA 4x with alpha to coverage, shown "
-                         "as its supersampling High");
-        auto *states = static_cast<VDATA *>(core.GetScriptVariable("InterfaceStates"));
-        if (ATTRIBUTES *options = states ? states->GetAClass() : nullptr)
-        {
-            options->SetAttribute("SSAA", "1");
-            options->SetAttribute("FXAA", "-1");
-        }
-        else
-            spdlog::error("graphics options: no InterfaceStates to show the anti-aliasing in");
-    }
+    static bool said = false;
+    if ((graphics.taa || graphics.dlss) && !std::exchange(said, true))
+        spdlog::info("graphics options: the game's TAA or DLAA is drawn as MSAA 4x with alpha to coverage");
     return Apply(stack);
 }
 
 // As the game's own engine: TAA on turns its FXAA and supersampling off, any call turns DLSS off.
 uint32_t SetTAA(VS_STACK *stack)
 {
-    taaAsked = IntArg(stack) != 0;
-    dlssAsked = false;
-    if (taaAsked)
+    graphics.taa = IntArg(stack) != 0;
+    graphics.dlss = false;
+    if (graphics.taa)
         graphics.fxaa = graphics.ssaa = 0;
     return ApplyAntiAliasing(stack);
+}
+
+uint32_t GetTAA(VS_STACK *stack)
+{
+    return Return(stack, int32_t{ScriptTaaShown(graphics, Running("anti_aliasing"))});
 }
 
 float taaSharpness = 0.5f;
@@ -255,7 +241,7 @@ float taaSharpness = 0.5f;
 uint32_t SetTAASharpness(VS_STACK *stack)
 {
     taaSharpness = std::clamp(FloatArg(stack), 0.0f, 1.0f);
-    NotAvailable("Graphics_SetTAASharpness", "no temporal anti-aliasing; the value is only shown");
+    NotAvailable("Graphics_SetTAASharpness", "MSAA stands in for the temporal anti-aliasing; the value is only shown");
     return IFUNCRESULT_OK;
 }
 
@@ -267,8 +253,8 @@ uint32_t GetTAASharpness(VS_STACK *stack)
 // Its DLSS modes (0 DLAA, 1..4 upscaling) are all anti-aliasing at heart: drawn as its TAA is.
 uint32_t SetDLSS(VS_STACK *stack)
 {
-    dlssAsked = IntArg(stack) >= 0;
-    if (dlssAsked)
+    graphics.dlss = IntArg(stack) >= 0;
+    if (graphics.dlss)
     {
         NotAvailable("Graphics_SetDLSS", "no DLSS (NVIDIA only): drawn as MSAA 4x");
         graphics.fxaa = graphics.ssaa = 0;
@@ -336,7 +322,7 @@ uint32_t SetFXAA(VS_STACK *stack)
     if (*graphics.fxaa > 0)
     {
         graphics.ssaa = 0;
-        taaAsked = dlssAsked = false;
+        graphics.taa = graphics.dlss = false;
     }
     return ApplyAntiAliasing(stack);
 }
@@ -347,7 +333,7 @@ uint32_t SetSSAA(VS_STACK *stack)
     if (*graphics.ssaa > 0)
     {
         graphics.fxaa = 0;
-        taaAsked = dlssAsked = false;
+        graphics.taa = graphics.dlss = false;
         NotAvailable("Graphics_SetSSAA", "supersampling is drawn as MSAA");
     }
     return ApplyAntiAliasing(stack);
@@ -581,7 +567,7 @@ constexpr Native kNatives[] = {
     {"Graphics_GetSeaDetail", 1, nullptr, GetSeaDetail},
     {"Graphics_SetSeaDetail", 3, "int", SetSeaDetail},
     {"Graphics_SetTAA", 1, nullptr, SetTAA},
-    {"Graphics_GetTAA", 0, "int", GetZero},
+    {"Graphics_GetTAA", 0, "int", GetTAA},
     {"Graphics_SetTAASharpness", 1, nullptr, SetTAASharpness},
     {"Graphics_GetTAASharpness", 0, "float", GetTAASharpness},
     {"Graphics_IsDLAASupported", 0, "int", GetZero},

@@ -26,7 +26,8 @@ struct ScriptGraphics
     std::optional<int> ambient_occlusion; // Graphics_SetSSAO: 0 off, 1 medium, 2 high
     std::optional<int> fxaa;              // Graphics_SetFXAA: 0 off, else its quality + 1
     std::optional<int> ssaa;              // Graphics_SetSSAA: 0 off, else its scale + 1
-    bool temporal = false;                // Graphics_SetTAA, Graphics_SetDLSS: its TAA (its default) or DLAA asked
+    bool taa = false;                     // Graphics_SetTAA: its TAA (its default) asked
+    bool dlss = false;                    // Graphics_SetDLSS: its DLAA or DLSS asked
     std::optional<int> anisotropy;        // Graphics_(Preview)AnisotropicFiltering: 0 off, else the level
     std::optional<float> temperature;     // Graphics_SetTemperature: -1 cool .. 1 warm
     std::optional<float> saturation;      // Graphics_SetSaturation: 0 grey .. 1 as it is .. 2
@@ -38,13 +39,20 @@ struct ScriptGraphics
 // supersampling is MSAA, 2x for its Normal and 4x above. Off is off.
 inline int ScriptAntiAliasingOf(const ScriptGraphics &g)
 {
-    if (g.temporal)
+    if (g.taa || g.dlss)
         return 3;
     if (g.fxaa.value_or(0) > 0)
         return 1;
     if (const int ssaa = g.ssaa.value_or(0); ssaa > 0)
         return ssaa == 1 ? 2 : 3;
     return 0;
+}
+
+// Whether the scripts' TAA is answered as on: the mode the player chose, whatever draws it. Answered as off, the
+// options screen would show no anti-aliasing while MSAA draws.
+inline bool ScriptTaaShown(const ScriptGraphics &g, int anti_aliasing)
+{
+    return g.taa && anti_aliasing != 0;
 }
 
 struct ScriptOptionValue
@@ -124,7 +132,7 @@ inline std::vector<ScriptOptionValue> ScriptGraphicsOptions(const ScriptGraphics
         options.push_back({"ambient_occlusion", *g.ambient_occlusion <= 0   ? 0
                                                 : *g.ambient_occlusion == 1 ? DesktopDefault("ambient_occlusion")
                                                                             : 3});
-    if (g.fxaa || g.ssaa || g.temporal)
+    if (g.fxaa || g.ssaa || g.taa || g.dlss)
         options.push_back({"anti_aliasing", ScriptAntiAliasingOf(g)});
     if (g.anisotropy)
     {
