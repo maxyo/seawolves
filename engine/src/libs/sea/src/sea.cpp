@@ -482,14 +482,12 @@ void SEA::UpdateShore()
                      std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count(),
                      shore_->HasSurf(), shore_->HasLand(), shore_->HasFloor(),
                      shore_->HasGround() ? fmt::format("{:.0f} m", shore_->Ground().side) : std::string("none"));
-        if (settings_.shore_foam && shore_->HasSurf())
+        if (shore_->HasSurf())
         {
-            shoreFoam_ = *settings_.shore_foam;
-            for (const std::string &name : storm::scene_data::OverrideShoreFoam(*shoreFoam_, scene.surf->profile.shore_foam))
+            std::vector<std::string> unknown;
+            shoreFoam_ = storm::scene_data::PlaceShoreFoam(settings_, scene.surf->profile, unknown);
+            for (const std::string &name : unknown)
                 spdlog::error("sea: the surf map's shoreFoam key '{}' is no surf foam setting: left out", name);
-            // The surf profile's foam scales the lace's and the front's intensity (that engine's upload of the shore foam).
-            shoreFoam_->intensity *= scene.surf->profile.foam;
-            shoreFoam_->front_intensity *= scene.surf->profile.foam;
         }
     }
     driver_.SetShore(shore_);
@@ -1108,6 +1106,16 @@ void SEA::Realize(uint32_t dwDeltaTime)
                 };
                 memcpy(constants[8], rows, sizeof(rows));
                 constants[5][0] = settings_.water_follows_light ? 1.0f : 0.0f;
+                constants[5][1] = water.shallow_zone ? 1.0f : 0.0f;
+                constants[5][2] = vWorldOffset.x;
+                constants[5][3] = vWorldOffset.z;
+                // The shallow colour's zone: a location's, and only with a depth the colour follows.
+                if (storm::sea::CurrentSceneShore().location && water.color_depth > 0.0f &&
+                    water.color_depth_fade > 0.0f)
+                {
+                    constants[26][1] = std::max(water.shallow_radius - water.shallow_fade, 0.0f);
+                    constants[26][2] = water.shallow_radius;
+                }
             }
             // The reflection cube's capture point (EnvMap_Render: the camera mirrored in the still water) below the
             // still level, for the water look's reflected objects.

@@ -438,7 +438,7 @@ FftSeaSettings ParseFftSeaSettings(std::string_view json, Report &report)
     FftWhitecapSettings caps;
     size_t cap_keys = 0;
     FftWaterSettings water;
-    size_t water_keys = 0, look_keys = 0;
+    size_t water_keys = 0, zone_keys = 0, look_keys = 0;
     FftShoreFoam shore_foam;
     size_t shore_foam_keys = 0;
     bool caustics_on = false;
@@ -516,6 +516,13 @@ FftSeaSettings ParseFftSeaSettings(std::string_view json, Report &report)
                 island_keys += reader.Float(value, path, island.*k.field);
                 return true;
             }
+        if (key == "fft_shallow_color_radius" || key == "fft_shallow_color_fade")
+        {
+            float &field = key == "fft_shallow_color_radius" ? water.shallow_radius : water.shallow_fade;
+            if (reader.Float(value, path, field) && field < 0.0f)
+                reader.Error(path, "must not be negative");
+            return ++zone_keys, true;
+        }
         if (key == "fft_shore_fft_full_depth")
         {
             if (reader.Float(value, path, out.shore_full_depth) && out.shore_full_depth <= 0.0f)
@@ -687,6 +694,9 @@ FftSeaSettings ParseFftSeaSettings(std::string_view json, Report &report)
         out.shore_foam = shore_foam;
     else if (shore_foam_keys > 0)
         reader.Error("$", "the shore foam needs all of its fft_shore_foam_* keys");
+    water.shallow_zone = zone_keys == 2;
+    if (zone_keys == 1)
+        reader.Error("$", "fft_shallow_color_radius and fft_shallow_color_fade need each other");
     if (water_keys == std::size(kWaterKeys) && look_keys == kPeriods * kLookKeyCount)
         out.water = water;
     else
@@ -722,10 +732,13 @@ FftSeaAppearance BlendFftAppearance(const std::array<FftSeaAppearance, kPeriods>
     }
     return out;
 }
-std::vector<std::string> OverrideShoreFoam(FftShoreFoam &foam, const std::map<std::string, float> &values)
+std::optional<FftShoreFoam> PlaceShoreFoam(const FftSeaSettings &settings, const SurfProfile &profile,
+                                           std::vector<std::string> &unknown)
 {
-    std::vector<std::string> unknown;
-    for (const auto &[name, value] : values)
+    if (!settings.shore_foam || settings.shore_swash)
+        return settings.shore_foam;
+    FftShoreFoam foam = *settings.shore_foam;
+    for (const auto &[name, value] : profile.shore_foam)
     {
         const auto k = std::find_if(std::begin(kShoreFoamKeys), std::end(kShoreFoamKeys),
                                     [&](const ShoreFoamKey &key) { return name == key.name; });
@@ -734,6 +747,8 @@ std::vector<std::string> OverrideShoreFoam(FftShoreFoam &foam, const std::map<st
         else
             foam.*k->field = value;
     }
-    return unknown;
+    foam.intensity *= profile.foam;
+    foam.front_intensity *= profile.foam;
+    return foam;
 }
 } // namespace storm::scene_data

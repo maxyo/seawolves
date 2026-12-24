@@ -63,8 +63,8 @@ bool ShipWake::Create(uint16_t size, uint16_t detail, std::array<uint16_t, 2> ch
     return bgfx::isValid(target_);
 }
 
-bool ShipWake::Render(shim::Device &device, const render::EffectsShipWake *wake_or_none,
-                      std::array<uint16_t, 2> chart, uint16_t size, uint32_t frame)
+bool ShipWake::Render(shim::Device &device, const render::EffectsShipWake *wake_or_none, std::array<uint16_t, 2> chart,
+                      uint16_t size, uint32_t frame)
 {
     if (frame_ == frame)
         return true;
@@ -133,8 +133,9 @@ bool ShipWake::Render(shim::Device &device, const render::EffectsShipWake *wake_
         if (!foam.patches.empty())
             DrawFoam(device, view, foam, centre_, side_, size, {0, row}, wake.centre, false);
         // The detail square, cleared every frame (the sea reads it whether patches lie in it or not).
-        const uint16_t detail_view =
-            detail > 0 ? device.side_view("fx sea wakes ship foam detail", surface_.idx) : UINT16_MAX;
+        const uint16_t detail_view = detail > 0 && !foam.patches.empty()
+                                         ? device.side_view("fx sea wakes ship foam detail", surface_.idx)
+                                         : UINT16_MAX;
         if (detail_view != UINT16_MAX)
         {
             const double cell = static_cast<double>(foam.detail_side) / detail;
@@ -250,7 +251,8 @@ bool ShipWake::CopyChart(shim::Device &device, bgfx::TextureHandle chart)
     if (view == UINT16_MAX)
         return false;
     device.schedule.read(view, chart.idx);
-    const uint16_t x = static_cast<uint16_t>(size_ + detail_size_), row = static_cast<uint16_t>((height_ - chart_[1]) / 2);
+    const uint16_t x = static_cast<uint16_t>(size_ + detail_size_),
+                   row = static_cast<uint16_t>((height_ - chart_[1]) / 2);
     bgfx::setViewFrameBuffer(view, target_);
     bgfx::setViewRect(view, x, row, chart_[0], chart_[1]);
     const glm::vec4 corner{static_cast<float>(x), static_cast<float>(row), 0.0f, 0.0f};

@@ -646,16 +646,22 @@ struct FftShipFoamPatches
 // `depth_opacity` metres of water behind the surface (curve `power_opacity`), its colour from the period's shallow
 // colour to its deep one where the sea floor lies `color_depth` metres down (over the last `color_depth_fade`), the
 // light absorbed per metre and the shore's fade-in; and the far sea drawn flat (fft_horizon_sea_*: `horizon_strength`
-// of it reached between `horizon_start` and `horizon_end` metres).
+// of it reached between `horizon_start` and `horizon_end` metres). A revision of the look colours a location's water by
+// the place as well (fft_shallow_color_radius with fft_shallow_color_fade, both or neither): the shallow colour within
+// `shallow_radius` metres of the location's origin, whatever its floor, blending over the last `shallow_fade` of them.
+// That revision also lights the water's body by the sun and eases the reflection later (`shallow_zone`: the keys are
+// there; src/libs/sea README.md "Water look").
 struct FftWaterSettings
 {
     float deep_opacity = 0.0f, shallow_opacity = 0.0f, depth_opacity = 0.0f, power_opacity = 0.0f;
     float absorption = 0.0f, shore_fade = 0.0f;
     float color_depth = 0.0f, color_depth_fade = 0.0f;
     float horizon_strength = 0.0f, horizon_start = 0.0f, horizon_end = 0.0f;
+    bool shallow_zone = false;
+    float shallow_radius = 0.0f, shallow_fade = 0.0f;
 };
 
-// The foam of a place's surf (fft_shore_foam_*; a surf map's shoreFoam overrides them by key): lace born behind each
+// The foam of a place's surf (fft_shore_foam_*; PlaceShoreFoam): lace born behind each
 // breaking wave (its intensity, cutoff, softness, pattern size, lifetime, drift and distortion, a noise's scale), in
 // a band of the surf's profile depth (near and far depth, their fades), the waves' crest front (intensity, width,
 // edge fade, offset, pattern size, speed), the wave phase's offset, a slow variation of its strength (mask size,
@@ -669,10 +675,6 @@ struct FftShoreFoam
     float front_intensity = 0.0f, front_width = 0.0f, front_size = 0.0f, front_speed = 0.0f;
     float mask_size = 0.0f, mask_speed = 0.0f, mask_minimum = 0.0f, mask_maximum = 0.0f;
 };
-// `foam` with a surf map's shoreFoam values (by their fft_shore_foam_* names) in place of its own; the names it does
-// not know are returned.
-std::vector<std::string> OverrideShoreFoam(FftShoreFoam &foam, const std::map<std::string, float> &values);
-
 // Caustics on what lies under the water of a place (fft_caustics_*, with fft_caustics_enabled): their strength, the
 // pattern's size in metres and its speed, the depth at which they are half as strong, the pattern's cutoff and
 // softness, and the depth below the still level over which they grow from none at the waterline (the optional
@@ -778,6 +780,12 @@ struct SurfProfile
     float draw_distance = 600.0f;
     std::map<std::string, float> shore_foam; // "shoreFoam": fft_shore_foam_* by key
 };
+// The foam of the surf of a place with this profile, none where the settings have none. Settings without a swash: a
+// surf map's shoreFoam values in place of the settings' own, both intensities times the map's `foam`. Settings with a
+// swash (shore_swash) give their shore's foam to it: their own values hold alone, and what the maps still carry from
+// before it is not read. The shoreFoam names that are no key of it are added to `unknown`.
+std::optional<FftShoreFoam> PlaceShoreFoam(const FftSeaSettings &settings, const SurfProfile &profile,
+                                           std::vector<std::string> &unknown);
 struct SurfPoint
 {
     float x = 0.0f, z = 0.0f, width = 0.0f;

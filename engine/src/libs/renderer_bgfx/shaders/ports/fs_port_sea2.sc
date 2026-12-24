@@ -39,7 +39,8 @@ SAMPLER2D(s_seaMirrorDepth, 7); // its depth (u_seaFx[11].w), 0..1 by its rows
 // [1] xyz: towards the sun or moon (world)
 // [2] yz: the sun's or moon's light (red, green; linear, times the exposure and the share of the sun the sky shows),
 // w: 1 / edge depth (metres)
-// [3] x: the weather's sky light against a clear day's (environment::State::fill_intensity), w: 1 when s_seaDepth
+// [3] x: the weather's sky light against a clear day's (environment::State::fill_intensity), y: the sun's light on the
+// level water (its strength times its height's sine, 0 by night), w: 1 when s_seaDepth
 // holds the depth behind the water (the look's opacity follows it)
 // [4] w: the light's blue
 // [5] w: 1 when the light is the sun (else the moon)
@@ -54,7 +55,8 @@ uniform vec4 u_seaFx[12];
 // u_psc (src/libs/sea/src/sea.cpp): [0] whitecaps: x the hour's opacity (0: none), y cutoff, z softness, w the
 // pattern's repeats per metre; [1..3] cascade 0..2: xy the slope coordinate of the mesh's origin, z the slope
 // coordinates per metre (1 / patch), w < 0: no such cascade; [4] rgb the hour's foam colour (linear), w its
-// roughness; [5] x 1: the water's body lit by the weather's sky light (u_seaFx[3].x); [7] zw the foam pattern's
+// roughness; [5] x 1: the water's body lit by the weather's sky light (u_seaFx[3].x), y 1: the look's revision with a
+// shallow zone (seaBodyGain, seaLookReflection), zw the world place of v_texcoord4.zw's origin; [7] zw the foam pattern's
 // coordinate of the mesh's origin.
 // The water look (the hour's appearance): [8] rgb the deep colour, w the water's brightness; [9] y 1: the main
 // cascade sampled twice and warped (v_texcoord2: its two slope coordinates, v_texcoord3: the warp's derivatives;
@@ -73,7 +75,8 @@ uniform vec4 u_seaFx[12];
 // clock's turn of the surf's phase (radians); [25] x the clock's whole turns (mod 4096), yz the surf map's centre
 // (world x, z: the patterns' and noises' place is the world's, as the game hashes them), w 1 (0 where no surf is drawn:
 // the ships' crest foam then reads the whitecaps' pattern).
-// [26] x the share of a breaking crest the main cascade's foam shows on, over all of its samples (seaWhitecaps).
+// [26] x the share of a breaking crest the main cascade's foam shows on, over all of its samples (seaWhitecaps), yz the
+// shallow colour's zone about the world's origin: its inner and outer radius (z 0: none; seaFloorColour).
 
 #define SEA_TWO_PI 6.28318530718
 // The water's own roughness, into which the foam's blends (the material brightness of the whitecaps' colour).
@@ -431,7 +434,9 @@ vec3 seaLookDepthReflection(vec3 dir, vec3 stillRay, float reach, float blur, fl
 
 // The reflection along `dir` (`stillRay` the ray a still surface reflects, `reach` as seaLookDepthReflection's), never
 // below the horizon. Its peak is eased under the hour's limit:
-// above a knee at half the limit it follows knee (2 - knee / peak), which meets the limit as the peak grows. `scene`:
+// above a knee at half the limit it follows knee (2 - knee / peak), which meets the limit as the peak grows; the
+// look's revision with a shallow zone (u_psc[5].y) keeps it whole to three quarters of the limit and eases the rest
+// over the quarter left, x h / (x + h) for the excess x and that headroom h. `scene`:
 // the objects' part of it (seaLookDepthReflection; none without the reflection's depth, which alone tells them from the
 // sky).
 vec3 seaLookReflection(vec3 dir, vec3 stillRay, float reach, float spread, out vec4 scene)
@@ -443,13 +448,17 @@ vec3 seaLookReflection(vec3 dir, vec3 stillRay, float reach, float spread, out v
         light = seaLookDepthReflection(dir, stillRay, reach, blur, spread, scene);
     else
         light = seaLookSky(vec3(dir.x, max(dir.y, 0.0), dir.z), blur) * max(u_psc[10].z, 0.0);
-    float knee = 0.5 * max(u_psc[11].z, 0.0) * u_seaFx[0].x;
+    float limit = max(u_psc[11].z, 0.0) * u_seaFx[0].x;
+    float knee = (u_psc[5].y > 0.5 ? 0.75 : 0.5) * limit;
     float peak = max(light.r, max(light.g, light.b));
     if (peak > knee)
     {
         float t = knee / peak;
-        light *= t * (2.0 - t);
-        scene.rgb *= t * (2.0 - t);
+        float excess = peak - knee;
+        float headroom = limit - knee;
+        float eased = u_psc[5].y > 0.5 ? (knee + excess * headroom / max(excess + headroom, 1.0e-5)) / peak : t * (2.0 - t);
+        light *= eased;
+        scene.rgb *= eased;
     }
     return light;
 }
@@ -488,16 +497,28 @@ vec3 seaLookGlare(vec3 n, vec3 e, float variance)
 
 // The share of the deep colour over the sea floor (`floorDepth`, v_texcoord4.xy: the water's depth there and the floor
 // map's coverage, sea_surface.sh seaFloorDepth): a smooth curve from the shallow colour to the deep one over the
-// last `fade` metres down to the deep colour's depth; 1 (deep) where no floor is mapped.
-float seaFloorColour(vec2 floorDepth)
+// last `fade` metres down to the deep colour's depth; 1 (deep) where no floor is mapped. A location's shallow zone
+// (u_psc[26].yz) is shallow about the world's origin whatever lies under it: the shallower of the two holds. `at` the
+// place in the world.
+float seaFloorColour(vec2 floorDepth, vec2 at)
 {
     float deep = u_psc[16].w;
     float fade = u_psc[15].x;
+    float zone = 1.0;
+    if (u_psc[26].z > 0.0)
+        zone = u_psc[26].y < u_psc[26].z ? smoothstep(u_psc[26].y, u_psc[26].z, length(at)) : step(u_psc[26].z, length(at));
     if (floorDepth.y <= 0.0 || deep <= 0.0 || fade <= 0.0)
-        return 1.0;
+        return zone;
     float end = max(deep, 0.001);
     float t = clamp((floorDepth.x - end) / min(max(fade, 0.001), end) + 1.0, 0.0, 1.0);
-    return mix(1.0, t * t * (3.0 - 2.0 * t), floorDepth.y);
+    return min(zone, mix(1.0, t * t * (3.0 - 2.0 * t), floorDepth.y));
+}
+
+// How bright the water's body shows: the hour's brightness times the material's (`material`, 1 - roughness); in the
+// look's revision with a shallow zone times calm water's share and the sun's light on it instead.
+float seaBodyGain(float material)
+{
+    return max(u_psc[8].w, 0.0) * (u_psc[5].y > 0.5 ? 0.76 + 0.44 * clamp(u_seaFx[3].y, 0.0, 1.5) : material);
 }
 
 // The surf's foam: what one breaking wave leaves on the water (seaSurfFoam below and its parts).
@@ -662,9 +683,9 @@ float seaShoreFoamLight(vec3 n, vec3 position, float height)
 // the glare (widened by `variance`: the normal's change across the pixel, which keeps the highlight's size steady,
 // not the sub-pixel slopes' variance, which spread the sun into white patches over a fresh breeze), the whitecaps;
 // beyond the near sea a flat sea's reflection takes over. Returns the linear colour times the exposure; `floorDepth`
-// the water's over the sea floor (seaFloorColour); `behind` the weight of the scene behind, `body` the water's own
+// the water's over the sea floor and `at` the place in the world (seaFloorColour); `behind` the weight of the scene behind, `body` the water's own
 // colour, `scene` the reflected objects in it (rgb their light as the colour holds it, a their share of it).
-vec3 seaLook(vec3 n, vec3 e, float reach, float variance, float gap, float range, vec2 floorDepth, float foam,
+vec3 seaLook(vec3 n, vec3 e, float reach, float variance, float gap, float range, vec2 floorDepth, vec2 at, float foam,
              float foamRoughness, float shore, vec3 breaker, out float behind, out vec3 body, out vec4 scene)
 {
     scene = vec4_splat(0.0);
@@ -672,7 +693,7 @@ vec3 seaLook(vec3 n, vec3 e, float reach, float variance, float gap, float range
     // The water behind the surface (view depth); none captured: deep. The body's colour goes from the shallow colour
     // to the deep one by the sea floor's depth (a map of the place's seabed models, not the scene's depth, which also
     // holds hulls and fish).
-    vec3 colour = mix(u_psc[16].rgb, u_psc[8].rgb, seaFloorColour(floorDepth));
+    vec3 colour = mix(u_psc[16].rgb, u_psc[8].rgb, seaFloorColour(floorDepth, at));
     float thickness = gap >= 0.0 ? gap : 1.0e4;
     float opacityDepth = pow(clamp(thickness / max(u_psc[14].z, 0.001), 0.0, 1.0), max(u_psc[14].w, 0.001));
     float opacity = clamp(mix(u_psc[14].y, u_psc[14].x, opacityDepth) * smoothstep(0.0, max(u_psc[15].w, 0.001),
@@ -687,7 +708,7 @@ vec3 seaLook(vec3 n, vec3 e, float reach, float variance, float gap, float range
     // The far water's added roughness, between 1200 and 7000 of the game's simulation units (0.36 m each).
     float far = smoothstep(432.0, 2520.0, range);
     float material = 1.0 - clamp(foamRoughness + 0.22 * far, 0.04, 1.0);
-    float brightness = material * max(u_psc[8].w, 0.0);
+    float brightness = seaBodyGain(material);
     vec3 color = body * brightness;
     behind = submerged ? sceneWeight : sceneWeight * brightness;
     float intensity = u_psc[9].w;
@@ -719,8 +740,8 @@ vec3 seaLook(vec3 n, vec3 e, float reach, float variance, float gap, float range
     if (horizon > 0.0)
     {
         float calm = 1.0 - clamp(SEA_WATER_ROUGHNESS, 0.04, 1.0);
-        vec3 flatColor = body * calm * max(u_psc[8].w, 0.0);
-        float flatBehind = submerged ? sceneWeight : sceneWeight * calm * max(u_psc[8].w, 0.0);
+        vec3 flatColor = body * seaBodyGain(calm);
+        float flatBehind = submerged ? sceneWeight : sceneWeight * seaBodyGain(calm);
         vec4 flatScene = vec4_splat(0.0);
         if (intensity > 0.0)
         {
@@ -804,7 +825,7 @@ void main()
         vec3 body;
         vec3 dn = dFdx(n), dm = dFdy(n);
         vec3 color = seaLook(n, e, reach, 0.5 * (dot(dn, dn) + dot(dm, dm)), gap, length(v_texcoord1.xz), v_texcoord4.xy,
-                             foam, foamRoughness, shore, breaker, behind, body, scene);
+                             v_texcoord4.zw + u_psc[5].zw, foam, foamRoughness, shore, breaker, behind, body, scene);
         // The ship wake's crest foam outside the calm strips: through the lace pattern where the surf is drawn, the
         // whitecaps' elsewhere (the ships' foam patches through their own), at the hour's opacity, in the hour's
         // fresh foam colour (unlit by the material). The patches' foam is a pigment instead: from the hour's old
@@ -858,7 +879,7 @@ void main()
             scene *= 1.0 - cover;
         }
         r0 = vec4(fxEncode(fxCompressHdr(max(color - scene.rgb, vec3_splat(0.0)))), behind);
-        water = fxEncode(fxCompressHdr(body * max(u_psc[8].w, 0.0)));
+        water = fxEncode(fxCompressHdr(body * seaBodyGain(1.0)));
     }
     if (wake.x > 0.0)
     {

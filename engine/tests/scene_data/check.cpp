@@ -462,12 +462,40 @@ TEST_CASE("fft sea settings")
     CHECK(sea.appearance[kNight].moon_glare_sharpness == 2500.0f);
     CHECK(sea.appearance[kDay].reflection_object_strength == 3.0f);
     CHECK_FALSE(sea.script_wave_heights);
+    CHECK_FALSE(sea.water.shallow_zone);
+    // The shallow colour's zone about a location's origin: both of its keys, neither below 0.
+    const auto zoned = [&](const std::string &keys) {
+        Report zone;
+        const FftWaterSettings w =
+            ParseFftSeaSettings("{" + simulation + ", " + appearance + ", " + keys + "}", zone).water;
+        CHECK(zone.unknown_keys.size() == 1); // nearCascadeArea
+        return std::pair{zone.ok(), w};
+    };
+    const auto [zone_ok, zone] = zoned(R"("fft_shallow_color_radius": 500, "fft_shallow_color_fade": 300)");
+    CHECK((zone_ok && zone.shallow_zone && zone.shallow_radius == 500.0f && zone.shallow_fade == 300.0f));
+    CHECK_FALSE(zoned(R"("fft_shallow_color_radius": 500)").first);
+    CHECK_FALSE(zoned(R"("fft_shallow_color_radius": 500, "fft_shallow_color_fade": -1)").first);
     Report no_water;
     ParseFftSeaSettings("{" + waves + ", " + appearance + "}", no_water);
     CHECK_FALSE(no_water.ok());
     Report no_look;
     ParseFftSeaSettings("{" + simulation + ", " + periods(foam_look) + "}", no_look);
     CHECK_FALSE(no_look.ok());
+    // A surf map's own foam holds over the settings', but not in settings whose shore's foam is the swash's.
+    FftSeaSettings surf;
+    SurfProfile map;
+    map.foam = 0.5f;
+    map.shore_foam = {{"fft_shore_foam_intensity", 3.0f}, {"fft_shore_foam_glitter", 1.0f}};
+    std::vector<std::string> unknown;
+    CHECK_FALSE(PlaceShoreFoam(surf, map, unknown));
+    surf.shore_foam.emplace().front_intensity = 2.0f;
+    const std::optional<FftShoreFoam> laced = PlaceShoreFoam(surf, map, unknown);
+    CHECK((laced && laced->intensity == 1.5f && laced->front_intensity == 1.0f));
+    CHECK(unknown == std::vector<std::string>{"fft_shore_foam_glitter"});
+    surf.shore_foam->front_intensity = 0.0f;
+    surf.shore_swash.emplace();
+    const std::optional<FftShoreFoam> replaced = PlaceShoreFoam(surf, map, unknown);
+    CHECK((replaced && replaced->intensity == 0.0f && replaced->front_intensity == 0.0f));
     // The engine's own settings (a game without its own takes them): complete, every key known.
     std::ifstream engine_file(STORM_DEFAULT_SEA);
     REQUIRE(engine_file);

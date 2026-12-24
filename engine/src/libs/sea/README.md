@@ -94,7 +94,8 @@ The settings calm the waves near land (`fft_shore_fft_full_depth`, `fft_island_w
   edges), and crests pushed into it from the sea are held back. The pixel shader takes the same share of the FFT
   slopes, the breaking waves' slope, and draws no whitecaps in a calm strip. Not drawn: the band's fade with the
   camera's distance (`drawDistance`).
-- The surf's foam (the settings' `fft_shore_foam_*`, the surf map's `shoreFoam` over them): the pixel shader draws
+- The surf's foam (the settings' `fft_shore_foam_*`, the surf map's `shoreFoam` over them, but not in settings
+  with a swash, which gives the shore its foam instead): the pixel shader draws
   breakers' foam over the band: a lace (`foam_pattern2.dds`, Patterns) born
   behind each breaking wave, drifting shoreward and eroding within its lifetime, and a front on the crest
   (`foam_pattern.dds`), in a band of the profile's depth, lit by the lace's relief. The vertex shader hands it the
@@ -231,6 +232,11 @@ across the cube's texels rather than in steps of them.
   limited, over it by a weight from the facing to the grazing limit along the hour's Fresnel power, with the normal's
   tilt scaled by the hour's distortion; the sun's or moon's glare (a normalised Phong lobe of the hour's sharpness,
   widened by the normal's change across the pixel, capped); the whitecaps; past the near sea a flat sea's reflection.
+  A later revision of the look, told by its keys `fft_shallow_color_radius` and `fft_shallow_color_fade`, also colours
+  a location's water by the place: the shallow colour about the world's origin out to the radius (blending over the
+  fade before it) whatever the floor there, the floor's own depth only making more of it shallow. It lights the body
+  by calm water's share and the sun's light on the level water in place of the material brightness, and keeps the
+  reflection whole up to three quarters of its limit.
   With `water_follows_light` (the engine's settings) the body is lit by the weather's sky light against a clear
   day's, so a storm's water darkens with its sky. The opacity's depth behind the water is captured from «Средняя» up (`fx::Settings::sea_depth`); without it
   the water is deep. Not drawn: the shallow colour from a baked map of the sea floor, its refraction.

@@ -313,11 +313,10 @@ void Host::prepare_sea(shim::Device &device)
     const bool wake = device_ready_ && settings_.sea_ship_wake > 0 && sea_frame_.ship_wake && sea_frame_set_ == frame;
     const bool chart = device_ready_ && sea_frame_.swash && sea_frame_set_ == frame;
     const bool wake_target =
-        (wake || chart) &&
-        ship_wake_.Render(device, wake ? &*sea_frame_.ship_wake : nullptr,
-                          chart ? std::array<uint16_t, 2>{SwashChart::kSize, 3 * SwashChart::kSize}
-                                : std::array<uint16_t, 2>{},
-                          wake ? settings_.sea_ship_wake : 0, frame);
+        (wake || chart) && ship_wake_.Render(device, wake ? &*sea_frame_.ship_wake : nullptr,
+                                             chart ? std::array<uint16_t, 2>{SwashChart::kSize, 3 * SwashChart::kSize}
+                                                   : std::array<uint16_t, 2>{},
+                                             wake ? settings_.sea_ship_wake : 0, frame);
     ship_wake_ready_ = wake && wake_target;
     advance_sea_wakes(device);
     if (device_ready_ && sea_frame_.height && sea_frame_set_ == frame &&
@@ -333,7 +332,8 @@ void Host::prepare_sea(shim::Device &device)
     if (swash_frame_ != frame)
     {
         swash_frame_ = frame;
-        swash_ = chart && wake_target ? swash_chart_.Update(device, sea_frame_, *sea_frame_.swash, frame) : std::nullopt;
+        swash_ =
+            chart && wake_target ? swash_chart_.Update(device, sea_frame_, *sea_frame_.swash, frame) : std::nullopt;
         if (swash_ && !ship_wake_.CopyChart(device, swash_->texture))
             swash_.reset();
     }
@@ -355,11 +355,15 @@ void Host::prepare_sea(shim::Device &device)
                                           : glm::vec3(0.0f);
     // The reflection cube's depth (capture_sea_reflection_face): kept with the cube's faces, which are drawn by turns.
     const bool reflection = bgfx::isValid(sea_depth_.Reflection()) && sea_reflection_faces_;
+    // The sun's own light on the level water (its weather's strength, the rain's dimming in it), 0 by night.
+    const float sun_on_water =
+        has_weather() ? std::max(env_.sun_dir.y, 0.0f) * std::max({env_.sun_light.r, env_.sun_light.g, env_.sun_light.b, 0.0f})
+                      : 0.0f;
     const float sea_fx[28] = {
         exposure, soft_edges ? 1.0f : 0.0f, specular ? 1.0f : 0.0f, far_plane,
         sun[0], sun[1], sun[2], 0.0f,
         0.0f, light.r, light.g, 1.0f / std::max(settings_.sea_edge_depth, 0.01f),
-        has_weather() ? std::max(env_.fill_intensity, 0.0f) : 1.0f, 0.0f, 0.0f, behind ? 1.0f : 0.0f,
+        has_weather() ? std::max(env_.fill_intensity, 0.0f) : 1.0f, sun_on_water, 0.0f, behind ? 1.0f : 0.0f,
         0.0f, 0.0f, 0.0f, light.b,
         0.0f, 0.0f, 0.0f, sun_lit ? 1.0f : 0.0f,
         scene_colour ? 1.0f : 0.0f, 0.0f, reflection ? 1.0f : 0.0f, sea_reflection_far_,

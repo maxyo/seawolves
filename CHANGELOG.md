@@ -25,6 +25,8 @@
   ночью.
 - Caribbean Legend: в сильный ветер море больше не поднимается в гаванях и не накрывает причал: длинная зыбь
   остаётся в открытом море.
+- Caribbean Legend: в новой сборке вода у берегов и в гаванях снова бирюзовая, а не чёрно-синяя; бледная сетка пены,
+  которой у игры нет, на ней больше не лежит.
 - ПК: экран настроек по F8 во всех играх («Каждому своё», Caribbean Legend и другие) — в главном меню, на суше, в
   море и поверх экранов игры. На нём каждая графическая настройка движка на языке игры; изменение видно сразу и
   сохраняется в `engine.ini` этой игры. Настройки, которые применяются после перезапуска, так и подписаны;
@@ -65,6 +67,8 @@
   black at night before.
 - Caribbean Legend: in a strong wind the sea no longer rises in harbours and covers the pier: the long swell stays
   out on the open sea.
+- Caribbean Legend: in the new build the water along shores and in harbours is turquoise again instead of black-blue,
+  without the pale net of foam that the game does not have.
 - PC: a settings screen on F8 in every game (Sea Dogs: To Each His Own, Caribbean Legend and others): on the title
   menu, on land, at sea and over the game's own screens. It lists every graphics option of the engine in the game's
   language; a change is drawn at once and kept in that game's `engine.ini`. Options taken at the next start say so;
