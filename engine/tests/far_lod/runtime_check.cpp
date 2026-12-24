@@ -640,7 +640,7 @@ void writeModel(const std::filesystem::path &path, const GeomFarLod::Source &s, 
     RDF_OBJECT object{};
     object.flags = VISIBLE;
     object.radius = 100;
-    object.ntriangles = h.ntriangles;
+    object.ntriangles = int32_t(s.objects[0].triangle_count);
     object.nvertices = int32_t(s.objects[0].vertex_count);
     append(out, object);
     out.write(reinterpret_cast<const char *>(s.triangles.data()), std::streamsize(s.triangles.size() * 2));
@@ -736,6 +736,27 @@ void labelsOnly(const std::filesystem::path &directory)
         REQUIRE(srv.draws == 0);
         REQUIRE(errors->has("labels only"));
     }
+    clean();
+    std::filesystem::remove(file);
+}
+// A file whose triangles belong to no object (every object counts none) draws nothing: no far LOD is asked for.
+void undrawnTriangles(const std::filesystem::path &directory)
+{
+    auto s = source(4);
+    for (auto &object : s.objects)
+        object.triangle_count = 0;
+    const auto file = directory / "runtime-undrawn.gm";
+    writeModel(file, s);
+    resetCache();
+    Service srv;
+    srv.file = file;
+    {
+        GEOM geom(s.name.c_str(), nullptr, srv, LOAD_VISIBLE);
+        REQUIRE(!geom.HasFarLods());
+        REQUIRE(queue.empty()); // a far LOD bake posted for a model that draws nothing
+        REQUIRE(errors->messages.empty());
+    }
+    queue.clear();
     clean();
     std::filesystem::remove(file);
 }
@@ -1060,6 +1081,7 @@ TEST_CASE("far_lod.runtime")
     fixture::drawBoundary();
     fixture::loader(std::filesystem::temp_directory_path());
     fixture::labelsOnly(std::filesystem::temp_directory_path());
+    fixture::undrawnTriangles(std::filesystem::temp_directory_path());
     fixture::versions(std::filesystem::temp_directory_path());
     fixture::fourBones(std::filesystem::temp_directory_path());
     fixture::logVolume();

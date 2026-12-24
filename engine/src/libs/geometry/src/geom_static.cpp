@@ -234,8 +234,11 @@ GEOM::GEOM(const char *fname, const char *lightname, GEOM_SERVICE &_srv, int32_t
     // read triangles; the device buffers are made once the open edges are closed
     std::vector<uint16_t> triangles(3 * size_t(rhead.ntriangles));
     srv.ReadFile(file, triangles.data(), triangles.size() * sizeof(uint16_t));
+    // By the objects, not by the header's count: a file may hold triangles that none of its objects draws.
+    const bool draws = std::any_of(&object[0], &object[0] + rhead.nobjects,
+                                   [](const OBJECT &drawn) { return drawn.ntriangles > 0; });
     bool lods = !labels_only_ && storm::render::far_lod::pixels > 0.f &&
-                GeomFarLod::Wanted(fname, rhead.radius, false) && rhead.ntriangles > 0;
+                GeomFarLod::Wanted(fname, rhead.radius, false) && draws;
 
     auto nvertices = 0;
     // read vertex buffers
