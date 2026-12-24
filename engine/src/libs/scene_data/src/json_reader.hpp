@@ -50,5 +50,7 @@ class Reader
 
 // The fields of a tone mapping object (aces.json, a time-of-day period's camera).
 void ReadToneMapping(Reader &reader, const Json &object, const std::string &path, ToneMapping &out);
+// The fields of a time of day (time_of_day.json, an atmosphere profile's own).
+void ReadTimeOfDay(Reader &reader, const Json &object, const std::string &path, TimeOfDay &out);
 
 } // namespace storm::scene_data::detail

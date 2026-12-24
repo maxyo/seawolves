@@ -114,33 +114,55 @@ TEST_CASE("periods of the day")
     CHECK((at(30).to == scene_data::kDawn && at(30).t == Approx(0.5f)));
 }
 
+// The sun and the moon on one arc.
+Celestial CelestialAt(const scene_data::CelestialTimes &times, float hour, SkyArc arc)
+{
+    return EvaluateCelestial(times, hour, arc, arc);
+}
+
 TEST_CASE("sun and moon")
 {
     const scene_data::CelestialTimes times{2.0f, 0.5f, 0.5f, 6.25f, 20.0f, 1.0f, 1.0f};
-    const Celestial noon = EvaluateCelestial(times, 13.0f, 90.0f, 0.0f);
+    const Celestial noon = CelestialAt(times, 13.0f, {90.0f, 0.0f});
     CHECK(noon.sun_dir.y == Approx(1.0f));
     CHECK((noon.sun_weight == Approx(1.0f) && noon.twilight == Approx(1.0f) && !noon.moon_shadows));
     CHECK(noon.moon_dir.y < 0.0f);
-    const Celestial tilted = EvaluateCelestial(times, 13.0f, 30.0f, 0.0f);
+    const Celestial tilted = CelestialAt(times, 13.0f, {30.0f, 0.0f});
     CHECK(tilted.sun_dir.y == Approx(0.5f));
-    CHECK(EvaluateCelestial(times, 6.0f, 90.0f, 0.0f).sun_dir.y == Approx(0.0f).margin(1e-6));
-    CHECK(EvaluateCelestial(times, 9.5f, 90.0f, 0.0f).sun_dir.y == Approx(std::sin(glm::pi<float>() * 0.25f)));
-    const Celestial night = EvaluateCelestial(times, 2.0f, 90.0f, 0.0f);
+    CHECK(CelestialAt(times, 6.0f, {90.0f, 0.0f}).sun_dir.y == Approx(0.0f).margin(1e-6));
+    CHECK(CelestialAt(times, 9.5f, {90.0f, 0.0f}).sun_dir.y == Approx(std::sin(glm::pi<float>() * 0.25f)));
+    const Celestial night = CelestialAt(times, 2.0f, {90.0f, 0.0f});
     CHECK((night.sun_dir.y < 0.0f && night.moon_dir.y > 0.0f && night.moon_shadows));
     CHECK((night.sun_weight == 0.0f && night.twilight == 0.0f));
-    CHECK(EvaluateCelestial(times, 22.0f, 90.0f, 0.0f).moon_shadows); // from the evening shadow hour
-    CHECK(!EvaluateCelestial(times, 19.0f, 90.0f, 0.0f).moon_shadows);
+    CHECK(CelestialAt(times, 22.0f, {90.0f, 0.0f}).moon_shadows); // from the evening shadow hour
+    CHECK(!CelestialAt(times, 19.0f, {90.0f, 0.0f}).moon_shadows);
     // The sun hands over to the moon within handoff hours of sunset; the sky darkens within twilight hours of it.
-    CHECK(EvaluateCelestial(times, 19.75f, 90.0f, 0.0f).sun_weight == Approx(0.5f));
-    CHECK(EvaluateCelestial(times, 20.0f, 90.0f, 0.0f).twilight == Approx(0.5f));
-    CHECK(EvaluateCelestial(times, 19.4f, 90.0f, 0.0f).twilight == Approx(1.0f));
+    CHECK(CelestialAt(times, 19.75f, {90.0f, 0.0f}).sun_weight == Approx(0.5f));
+    CHECK(CelestialAt(times, 20.0f, {90.0f, 0.0f}).twilight == Approx(0.5f));
+    CHECK(CelestialAt(times, 19.4f, {90.0f, 0.0f}).twilight == Approx(1.0f));
     // The shadows fade out at the hour they pass to the moon and back over the fade's minutes.
-    CHECK(EvaluateCelestial(times, 20.0f, 90.0f, 0.0f).shadow_fade == Approx(0.0f));
-    CHECK(EvaluateCelestial(times, 20.5f, 90.0f, 0.0f).shadow_fade == Approx(1.0f));
+    CHECK(CelestialAt(times, 20.0f, {90.0f, 0.0f}).shadow_fade == Approx(0.0f));
+    CHECK(CelestialAt(times, 20.5f, {90.0f, 0.0f}).shadow_fade == Approx(1.0f));
     // The azimuth turns the arc about the vertical.
-    const Celestial turned = EvaluateCelestial(times, 9.5f, 90.0f, 90.0f);
-    const Celestial plain = EvaluateCelestial(times, 9.5f, 90.0f, 0.0f);
+    const Celestial turned = CelestialAt(times, 9.5f, {90.0f, 90.0f});
+    const Celestial plain = CelestialAt(times, 9.5f, {90.0f, 0.0f});
     CHECK((turned.sun_dir.y == Approx(plain.sun_dir.y) && std::fabs(turned.sun_dir.z) == Approx(plain.sun_dir.x)));
+}
+
+TEST_CASE("a sun with an arc of its own")
+{
+    scene_data::TimeOfDay tod = Day();
+    tod.sun_height = 30.0f;
+    Inputs in{tod};
+    in.hour = 13.0f;
+    CHECK(Evaluate(in).sun_dir.y == Approx(0.5f));
+    in.sun_arc = kOpenSeaSun;
+    CHECK(Evaluate(in).sun_dir.y == Approx(1.0f));
+    CHECK(Evaluate(in).light_dir.y == Approx(1.0f));
+    in.hour = 1.0f; // the moon keeps the time of day's
+    const State own = Evaluate(in);
+    in.sun_arc.reset();
+    CHECK((own.moon_dir == Evaluate(in).moon_dir && own.moon_dir.y < 0.6f));
 }
 
 TEST_CASE("absent hours of a preset")

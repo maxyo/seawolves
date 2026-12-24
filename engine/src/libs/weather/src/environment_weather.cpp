@@ -265,8 +265,16 @@ void WEATHER::UpdateEnvironment()
     if (table_stale_ || (pipeline_.lighting != Proc::Sea && PlaceId() != built_place_))
         BuildTable();
     const float clock = fFloats[whf_time_counter];
-    storm::environment::Inputs in{data_->time_of_day};
-    in.atmosphere = data_->atmosphere ? &*data_->atmosphere : nullptr;
+    // The open sea has an atmosphere of its own where the game's data gives one, not a shore or a deck that is a
+    // location, nor the main menu's sea.
+    const bool menu = static_cast<bool>(core.GetEntityId("InterfaceBackScene"));
+    const bool open_sea = data_->open_sea && !menu && core.GetEntityId("sea") && !core.GetEntityId("location");
+    const auto &atmosphere = open_sea ? data_->open_sea : data_->atmosphere;
+    storm::environment::Inputs in{open_sea && data_->open_sea->time_of_day ? *data_->open_sea->time_of_day
+                                                                           : data_->time_of_day};
+    in.atmosphere = atmosphere ? &*atmosphere : nullptr;
+    if (open_sea)
+        in.sun_arc = storm::environment::kOpenSeaSun;
     in.camera = data_->camera ? &*data_->camera : nullptr;
     in.shading = data_->shading;
     in.table = table_ ? &*table_ : nullptr;

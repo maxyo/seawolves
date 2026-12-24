@@ -292,6 +292,17 @@ TEST_CASE("time of day")
     Report missing;
     ParseTimeOfDay(R"({"version": 1, "enabled": true, "transition_hours": [1, 2, 3, 4, 5, 6, 7, 8]})", missing);
     CHECK((missing.errors.size() == 2 && contains(missing.errors, "$.presets: missing")));
+
+    // An atmosphere with a time of day of its own.
+    Report nested;
+    const Atmosphere sea = ParseAtmosphere(
+        R"({"version": 1, "time_of_day": )" + TimeOfDayJson("[5, 7, 8, 10, 17, 18, 19, 20]", 1) + "}", nested);
+    CHECK((nested.ok() && nested.unknown_keys.empty()));
+    REQUIRE(sea.time_of_day);
+    CHECK((sea.time_of_day->enabled && sea.time_of_day->periods[kDawn].light_color[1] == 0.7f));
+    Report nested_wrong;
+    ParseAtmosphere(R"({"time_of_day": {"version": 1}})", nested_wrong);
+    CHECK(contains(nested_wrong.errors, "$.time_of_day.presets: missing"));
 }
 
 TEST_CASE("atmosphere")

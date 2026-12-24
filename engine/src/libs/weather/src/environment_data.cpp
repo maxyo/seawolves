@@ -134,6 +134,22 @@ void LoadPresets(const Files &files, EnvironmentData &data, const std::string &f
 constexpr const char *kTimeOfDay = "resource\\ini\\time_of_day.json";
 constexpr const char *kAtmosphere = "resource\\ini\\atmosphere.json";
 
+// The file `name` by `parse`; none, and an error that says `without`, when it cannot be read or used.
+template <typename T>
+std::optional<T> Read(const Files &files, const char *name, T (*parse)(std::string_view, scene_data::Report &),
+                      const char *without)
+{
+    const std::optional<std::string> text = files.read(name);
+    if (!text)
+    {
+        spdlog::error("environment: {} cannot be read: {}", name, without);
+        return std::nullopt;
+    }
+    scene_data::Report report;
+    T data = parse(*text, report);
+    return Reported(name, report) ? std::optional<T>(std::move(data)) : std::nullopt;
+}
+
 // The formulas the game's own engine reads its environment data with, by its camera's shader source
 // (CameraGradesLuminance). A game that ships none grades in ACEScc.
 environment::ShadingModel FindShading(const Files &files)
@@ -152,7 +168,8 @@ environment::ShadingModel FindShading(const Files &files)
     // The engine that got that camera got its fill, ground and occlusion terms together with it: its data is made for
     // all of them.
     shading.fill_diffuse_sky_only = shading.occlusion_ambient_only = shading.camera_by_luminance;
-    spdlog::info("environment: the game's camera grades {}", shading.camera_by_luminance ? "the luminance" : "in ACEScc");
+    spdlog::info("environment: the game's camera grades {}",
+                 shading.camera_by_luminance ? "the luminance" : "in ACEScc");
     return shading;
 }
 
@@ -160,6 +177,7 @@ environment::ShadingModel FindShading(const Files &files)
 std::unique_ptr<EnvironmentData> Load(const Files &files)
 {
     constexpr const char *kCamera = "resource\\ini\\aces.json";
+    constexpr const char *kOpenSea = "resource\\ini\\atmosphere_sea.json";
     constexpr const char *kShadows = "resource\\ini\\shadows.json";
     const auto started = std::chrono::steady_clock::now();
     auto data = std::make_unique<EnvironmentData>();
@@ -168,38 +186,18 @@ std::unique_ptr<EnvironmentData> Load(const Files &files)
     data->time_of_day = scene_data::ParseTimeOfDay(tod.value_or(""), report);
     if (!tod || !Reported(kTimeOfDay, report))
         return nullptr;
-    if (const std::optional<std::string> text = files.read(kAtmosphere))
-    {
-        scene_data::Report atmosphere_report;
-        scene_data::Atmosphere atmosphere = scene_data::ParseAtmosphere(*text, atmosphere_report);
-        if (Reported(kAtmosphere, atmosphere_report))
-            data->atmosphere = std::move(atmosphere);
-    }
-    else
-        spdlog::error("environment: {} cannot be read: no horizon haze, height fog or cloud look", kAtmosphere);
+    data->atmosphere =
+        Read(files, kAtmosphere, scene_data::ParseAtmosphere, "no horizon haze, height fog or cloud look");
+    if (files.exists(kOpenSea))
+        data->open_sea = Read(files, kOpenSea, scene_data::ParseAtmosphere, "the open sea is lit as the land");
     data->shading = FindShading(files);
     // The camera grades where the time of day does not; a time of day that is not enabled has none.
     if (files.exists(kCamera))
-    {
-        const std::optional<std::string> text = files.read(kCamera);
-        scene_data::Report camera_report;
-        scene_data::ToneMapping camera = scene_data::ParseToneMapping(text.value_or(""), camera_report);
-        if (!text)
-            spdlog::error("environment: {} cannot be read: no camera grade where the time of day does not grade",
-                          kCamera);
-        else if (Reported(kCamera, camera_report))
-            data->camera = camera;
-    }
+        data->camera =
+            Read(files, kCamera, scene_data::ParseToneMapping, "no camera grade where the time of day does not grade");
     if (files.exists(kShadows))
-    {
-        const std::optional<std::string> text = files.read(kShadows);
-        scene_data::Report shadows_report;
-        scene_data::SunShadows shadows = scene_data::ParseSunShadows(text.value_or(""), shadows_report);
-        if (!text)
-            spdlog::error("environment: {} cannot be read: the sun shadows keep the preset's edges", kShadows);
-        else if (Reported(kShadows, shadows_report))
-            data->sun_shadows = shadows;
-    }
+        data->sun_shadows =
+            Read(files, kShadows, scene_data::ParseSunShadows, "the sun shadows keep the preset's edges");
     LoadPresets(files, *data, "resource\\lighting");
     LoadPresets(files, *data, "resource\\lighting\\worldmap"); // the world map's (the location WorldMap)
     LoadPresets(files, *data, "resource\\weather");
@@ -212,18 +210,21 @@ std::unique_ptr<EnvironmentData> Load(const Files &files)
 // The sun shafts are the engine's look: a game whose atmosphere data gives none takes the engine's own.
 void TakeEngineShafts(EnvironmentData &data)
 {
-    if (data.atmosphere && data.atmosphere->light_shafts)
-        return;
-    const std::optional<std::string> text = EngineFiles().read(kAtmosphere);
-    scene_data::Report report;
-    scene_data::Atmosphere own = scene_data::ParseAtmosphere(text.value_or(""), report);
-    // The engine's own files are checked by tests/scene_environment: unusable, the build is broken.
-    if (!text || !Reported(kAtmosphere, report) || !own.light_shafts)
-        throw std::runtime_error("the engine's own atmosphere data has no usable light_shafts");
-    if (!data.atmosphere)
-        data.atmosphere.emplace();
-    data.atmosphere->light_shafts = own.light_shafts;
-    spdlog::info("environment: the game's atmosphere gives no light_shafts: the engine's own");
+    if (!data.atmosphere || !data.atmosphere->light_shafts)
+    {
+        const std::optional<std::string> text = EngineFiles().read(kAtmosphere);
+        scene_data::Report report;
+        scene_data::Atmosphere own = scene_data::ParseAtmosphere(text.value_or(""), report);
+        // The engine's own files are checked by tests/scene_environment: unusable, the build is broken.
+        if (!text || !Reported(kAtmosphere, report) || !own.light_shafts)
+            throw std::runtime_error("the engine's own atmosphere data has no usable light_shafts");
+        if (!data.atmosphere)
+            data.atmosphere.emplace();
+        data.atmosphere->light_shafts = own.light_shafts;
+        spdlog::info("environment: the game's atmosphere gives no light_shafts: the engine's own");
+    }
+    if (data.open_sea && !data.open_sea->light_shafts)
+        data.open_sea->light_shafts = data.atmosphere->light_shafts;
 }
 
 std::unique_ptr<EnvironmentData> Load()

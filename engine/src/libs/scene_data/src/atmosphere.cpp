@@ -295,11 +295,12 @@ void ReadSkyAppearance(Reader &reader, const Json &object, const std::string &pa
         else if (key == "periods")
             ReadPeriods(reader, value, child, {"dawn", "day", "sunset", "night"}, look.periods,
                         [&](const Json &v, const std::string &p, SkyAppearancePeriod &period) {
-                            const std::pair<const char *, Rgb *> colors[] = {{"tint", &period.tint},
-                                                                             {"zenith_color", &period.zenith_color},
-                                                                             {"horizon_color", &period.horizon_color},
-                                                                             {"sunset_color", &period.sunset_color},
-                                                                             {"opposite_color", &period.opposite_color}};
+                            const std::pair<const char *, Rgb *> colors[] = {
+                                {"tint", &period.tint},
+                                {"zenith_color", &period.zenith_color},
+                                {"horizon_color", &period.horizon_color},
+                                {"sunset_color", &period.sunset_color},
+                                {"opposite_color", &period.opposite_color}};
                             const std::pair<const char *, float *> numbers[] = {
                                 {"saturation", &period.saturation},
                                 {"contrast", &period.contrast},
@@ -340,6 +341,8 @@ Atmosphere ParseAtmosphere(std::string_view json, Report &report)
     reader.Object(root, "$", [&](const std::string &key, const Json &value, const std::string &path) {
         if (key == "version")
             reader.Int(value, path, out.version);
+        else if (key == "time_of_day")
+            detail::ReadTimeOfDay(reader, value, path, out.time_of_day.emplace());
         else if (key == "horizon_haze")
             ReadHaze(reader, value, path, out.horizon_haze.emplace());
         else if (key == "far_haze")

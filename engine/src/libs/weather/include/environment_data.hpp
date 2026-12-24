@@ -29,6 +29,7 @@ struct EnvironmentData
 {
     scene_data::TimeOfDay time_of_day;
     std::optional<scene_data::Atmosphere> atmosphere;
+    std::optional<scene_data::Atmosphere> open_sea;    // atmosphere_sea.json: the open sea's own, with its time of day
     std::optional<scene_data::ToneMapping> camera;     // aces.json: the camera where the time of day does not grade
     std::optional<scene_data::SunShadows> sun_shadows; // shadows.json; none: the game has no file
     environment::ShadingModel shading;                 // the formulas the game's own engine reads this data with

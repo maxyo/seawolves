@@ -62,15 +62,10 @@ void ReadPeriod(Reader &reader, const Json &object, const std::string &path, Tim
 }
 } // namespace
 
-TimeOfDay ParseTimeOfDay(std::string_view json, Report &report)
+void detail::ReadTimeOfDay(Reader &reader, const Json &object, const std::string &at, TimeOfDay &out)
 {
-    Reader reader(report);
-    TimeOfDay out;
-    Json root;
-    if (!reader.Parse(json, root))
-        return out;
-    reader.Require(root, "$", {"version", "enabled", "transition_hours", "celestial", "presets"});
-    reader.Object(root, "$", [&](const std::string &key, const Json &value, const std::string &path) {
+    reader.Require(object, at, {"version", "enabled", "transition_hours", "celestial", "presets"});
+    reader.Object(object, at, [&](const std::string &key, const Json &value, const std::string &path) {
         if (key == "version")
             reader.Int(value, path, out.version);
         else if (key == "enabled")
@@ -122,6 +117,15 @@ TimeOfDay ParseTimeOfDay(std::string_view json, Report &report)
             return false;
         return true;
     });
+}
+
+TimeOfDay ParseTimeOfDay(std::string_view json, Report &report)
+{
+    Reader reader(report);
+    TimeOfDay out;
+    Json root;
+    if (reader.Parse(json, root))
+        detail::ReadTimeOfDay(reader, root, "$", out);
     return out;
 }
 

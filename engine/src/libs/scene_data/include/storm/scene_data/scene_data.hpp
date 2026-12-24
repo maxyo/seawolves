@@ -495,6 +495,7 @@ struct SkyAppearance
 struct Atmosphere
 {
     int version = 0;
+    std::optional<TimeOfDay> time_of_day; // the light of the places this atmosphere is for, instead of the game's
     std::optional<SkyAppearance> sky_appearance;
     std::optional<HorizonHaze> horizon_haze;
     bool height_fog = false;                   // height_fog.enabled

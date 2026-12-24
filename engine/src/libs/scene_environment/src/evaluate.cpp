@@ -234,17 +234,16 @@ PeriodMix SunPeriods(float elevation, bool morning)
     return {scene_data::kNight, twilight, Smooth01(1.0f - degrees / kNightBelow)};
 }
 
-Celestial EvaluateCelestial(const scene_data::CelestialTimes &times, float hour, float noon_elevation_deg,
-                            float azimuth_deg)
+Celestial EvaluateCelestial(const scene_data::CelestialTimes &times, float hour, SkyArc sun, SkyArc moon)
 {
     const float h = Wrap24(hour);
-    const float elevation =
-        glm::radians(std::isnan(noon_elevation_deg) ? 60.0f : std::clamp(noon_elevation_deg, 1.0f, 179.0f));
-    const float azimuth = glm::radians(std::isnan(azimuth_deg) ? 0.0f : azimuth_deg);
+    const auto on_arc = [h](float rise, float set, const SkyArc &arc) {
+        return Arc(h, rise, set, glm::radians(std::isnan(arc.height) ? 60.0f : std::clamp(arc.height, 1.0f, 179.0f)),
+                   glm::radians(std::isnan(arc.azimuth) ? 0.0f : arc.azimuth));
+    };
     Celestial c;
-    c.sun_dir = Arc(h, kSunriseHour, kSunsetHour, elevation, azimuth);
-    c.moon_dir =
-        Arc(h, kSunsetHour - times.moon_overlap_hours, kSunriseHour + times.moon_overlap_hours, elevation, azimuth);
+    c.sun_dir = on_arc(kSunriseHour, kSunsetHour, sun);
+    c.moon_dir = on_arc(kSunsetHour - times.moon_overlap_hours, kSunriseHour + times.moon_overlap_hours, moon);
     const float handoff = times.handoff_hours, dusk = times.twilight_hours;
     c.sun_weight = Smooth01((h - kSunriseHour) / handoff) * (1.0f - Smooth01((h - (kSunsetHour - handoff)) / handoff));
     c.twilight = Smooth01((h - (kSunriseHour - dusk)) / (2.0f * dusk)) *
@@ -603,7 +602,8 @@ State Evaluate(const Inputs &in)
     // light take the sunset's look as that sun sets, not at a clock hour (SunPeriods). Every blend by the periods
     // below takes this one mix.
     const scene_data::TimeOfDay &tod = in.time_of_day;
-    const Celestial c = EvaluateCelestial(tod.celestial, h, tod.sun_height, tod.sun_azimuth);
+    const SkyArc arc{tod.sun_height, tod.sun_azimuth};
+    const Celestial c = EvaluateCelestial(tod.celestial, h, in.sun_arc.value_or(arc), arc);
     const bool by_sun = !tod.enabled;
     const PeriodMix mix = by_sun ? SunPeriods(c.sun_dir.y, Wrap24(h - 0.5f * (kSunriseHour + kSunsetHour)) >= 12.0f)
                                  : MixPeriods(tod.transition_hours, h);

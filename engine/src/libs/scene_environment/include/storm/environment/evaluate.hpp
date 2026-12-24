@@ -43,9 +43,15 @@ struct Celestial
 };
 // The hours the sun rises and sets on its arc (Caribbean Legend's), for every game lit by its hours.
 inline constexpr float kSunriseHour = 6.0f, kSunsetHour = 20.0f;
-// The sun's day is kSunriseHour..kSunsetHour; its noon elevation and the azimuth of its arc's plane in degrees.
-Celestial EvaluateCelestial(const scene_data::CelestialTimes &times, float hour, float noon_elevation_deg,
-                            float azimuth_deg);
+// A body's way over the sky in degrees: its elevation at its noon and the azimuth of its arc's plane.
+struct SkyArc
+{
+    float height = 0.0f, azimuth = 0.0f;
+};
+// Over the open sea Caribbean Legend's sun passes the zenith whatever its data's sun_height is.
+inline constexpr SkyArc kOpenSeaSun{90.0f, 0.0f};
+// The sun's day is kSunriseHour..kSunsetHour.
+Celestial EvaluateCelestial(const scene_data::CelestialTimes &times, float hour, SkyArc sun, SkyArc moon);
 
 // Caribbean Legend's own cloud periods, for a game whose atmosphere gives none.
 const std::array<scene_data::CloudPeriod, scene_data::kPeriods> &EngineCloudPeriods();
@@ -136,8 +142,8 @@ class RainWetness
 // game than in another (WEATHER finds it by the game's files, environment_data).
 struct ShadingModel
 {
-    bool camera_by_luminance = false;   // CameraGrade::by_luminance
-    bool fill_diffuse_sky_only = false; // State::fill_diffuse_sky_only
+    bool camera_by_luminance = false;    // CameraGrade::by_luminance
+    bool fill_diffuse_sky_only = false;  // State::fill_diffuse_sky_only
     bool occlusion_ambient_only = false; // State::occlusion_ambient_only
 };
 
@@ -154,6 +160,7 @@ struct Inputs
     const HourTable *table = nullptr;
     const WeatherDay *weather = nullptr;
     const RainNow *rain_now = nullptr; // where `weather` is null
+    std::optional<SkyArc> sun_arc{};   // the sun's own arc; none: the time of day's, which is the moon's always
     ShadingModel shading{};
     float hour = 12.0f;
     float wind_speed = 0.0f;        // drifts the generated cloud layers (WindCloudDrift)
