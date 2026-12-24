@@ -172,7 +172,7 @@ TEST_CASE("model material textures and the keys the renderer does not draw")
 TEST_CASE("lighting presets")
 {
     const char *json = R"({
-      "schemaVersion": 2, "presetName": "Test", "weatherType": "rain", "sourcePresetName": "Base", "grass_preset": "grass1", "locationId": ["A_town", "B_port"],
+      "schemaVersion": 2, "presetName": "Test", "weatherType": "rain", "sourcePresetName": "Base", "grass_preset": "grass1", "locationId": ["A_town", "B_port"], "ambient_light": false,
       "sun_azimuth": 120, "sun_height": 35.5,
       "good_rays": {"enabled": true, "density": 0.5, "intensity": 1, "length": 2, "quality": 3},
       "hours": {
@@ -194,6 +194,7 @@ TEST_CASE("lighting presets")
     CHECK(contains(report.unknown_keys, "$.hours.13.rain"));
     CHECK((preset.schema_version == 2 && preset.preset_name == "Test" && preset.location_ids.size() == 2));
     CHECK((preset.weather_type == "rain" && preset.source_preset_name == "Base"));
+    CHECK_FALSE(preset.ambient_light);
     CHECK((preset.god_rays && preset.god_rays->quality == 3));
     CHECK((preset.sun_azimuth == 120.0f && preset.sun_height == 35.5f));
     CHECK((preset.hours[0] && preset.hours[13] && !preset.hours[1]));

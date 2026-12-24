@@ -1026,6 +1026,10 @@ void Lighting::set_environment(const environment::State &state)
     // A window's colour is the game's irradiance cube looking out times the place's fill: the sky above the horizon
     // only (the cube holds no ground), whose colour the dome's mean stands for.
     interior_.set_window_sky(state.twilight, state.sky_light);
+    // A room without ambient light: none for its materials, whose light the probes and the windows hold. The device's
+    // ambient (SceneAmbient) stays for the draws without a game material, which take neither.
+    if (!state.ambient_light)
+        environment_.ambient = environment_.sky_light = environment_.sky_side = environment_.ground = glm::vec3(0.0f);
     sway_time_ = static_cast<float>(std::fmod(
         std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count(), kSwaySeconds));
 }

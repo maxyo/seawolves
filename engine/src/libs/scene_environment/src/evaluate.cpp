@@ -540,6 +540,7 @@ State Evaluate(const Inputs &in)
     const float f = h - float(h0);
     s.hour = h;
     s.sky = in.sky;
+    s.ambient_light = in.ambient_light;
     s.sea = in.sea;
 
     // The hour table: what the place's presets give between this hour and the next.

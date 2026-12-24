@@ -96,6 +96,10 @@ struct State
     bool light_shadows = true;
     float shadow_strength = 1.0f; // 0 none .. 1 full
 
+    // Whether the fill below lights the place. False: a room lit by its probes, windows and lamps alone; the fill then
+    // only gives its windows their colour, and stands in for the probes on draws without a game material (renderer:
+    // Lighting::set_environment).
+    bool ambient_light = true;
     glm::vec3 ambient{0.0f};   // the fill light from every side
     glm::vec3 sky_light{0.0f}; // light from the drawn sky onto upward faces, on top of the ambient (0: none)
     glm::vec3 ground{0.0f};    // light from the ground onto downward faces, on top of the ambient (0: none)

@@ -302,6 +302,9 @@ struct LightingPreset
     // The sun's azimuth and noon height in degrees, as time_of_day.json gives them: Caribbean Legend lays its
     // sun by these instead of the time of day's under a preset of four hours (its world map's, one per season).
     std::optional<float> sun_azimuth, sun_height;
+    // Whether the sky's light and its reflection fill the place (Caribbean Legend's rooms take theirs from their probes
+    // and windows alone).
+    bool ambient_light = true;
     // The hours each point light group (a light type: "torchlight", "candle") is lit in, by its lower-case name.
     std::map<std::string, std::vector<LitHours>, std::less<>> point_light_hours;
 };

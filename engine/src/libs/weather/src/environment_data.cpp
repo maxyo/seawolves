@@ -122,6 +122,7 @@ void LoadPresets(const Files &files, EnvironmentData &data, const std::string &f
         place.point_light_hours = preset.point_light_hours;
         place.sun_azimuth = preset.sun_azimuth;
         place.sun_height = preset.sun_height;
+        place.ambient_light = preset.ambient_light;
         std::vector<const scene_data::LightingHour *> given;
         for (const auto &hour : preset.hours)
             if (hour)

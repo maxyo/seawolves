@@ -23,6 +23,7 @@ struct PlacePreset
     // light of the four seasons, not of hours (scene_data::LightingPreset::sun_azimuth).
     std::optional<std::array<scene_data::LightingHour, 4>> seasons;
     std::optional<float> sun_azimuth, sun_height;
+    bool ambient_light = true; // scene_data::LightingPreset::ambient_light
 };
 
 struct EnvironmentData

@@ -295,6 +295,7 @@ void WEATHER::UpdateEnvironment()
     if (const auto id = core.GetEntityId("sunglow"))
         if (const auto *glow = static_cast<SUNGLOW *>(core.GetEntityPointer(id)))
             in.disc_sizes = glow->DiscSizes();
+    in.ambient_light = !place_ || place_->ambient_light;
     state_ = storm::environment::Evaluate(in);
     if (!scripts_rows_)
     {
