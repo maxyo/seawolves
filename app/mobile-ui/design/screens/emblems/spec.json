@@ -1,11 +1,10 @@
 {
   "tag": "s-emblems",
-  "doc": "Screen part of the sail emblem screen: the ribbon of emblems painted on sailcloth (game textures at run time), the chosen one framed, the one on the sails captioned. A tap reports `emblem` with the emblem's id (its index for one without).",
+  "doc": "Screen part of the sail emblem screen: the emblems on small sailcloths (game textures at run time) in as many columns as fit, the chosen one lit and scrolled into view (reveal), the one on the sails with a check. A tap reports `emblem` with the emblem's id.",
   "props": {
     "items": {"type": "json", "default": [], "shape": [{"applied": "bool", "disabled": "bool", "id": "text", "label": "text", "selected": "bool", "texture": "text"}]},
-    "size": {"type": "int", "default": 124},
-    "appliedLabel": {"type": "text", "default": ""}
+    "size": {"type": "int", "default": 72}
   },
-  "behaviors": ["press"],
+  "behaviors": ["press", "reveal"],
   "constants": {"pressRoot": false}
 }

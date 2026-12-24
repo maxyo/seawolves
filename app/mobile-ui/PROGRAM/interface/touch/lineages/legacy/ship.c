@@ -282,6 +282,15 @@ void TouchAdpShip_Ship(aref ui, int ship)
 	TouchLegLib_Choose(TouchLegLib_Model(ui), "SHIPS_SCROLL", ship);
 }
 
+// What the window's hint of SHIP_BIG_PICTURE writes (ShowInfoWindow).
+void TouchAdpShip_About(aref ui, aref out)
+{
+	ref chr = TouchLegShip_Captain();
+	ref real = GetRealShip(sti(chr.Ship.Type));
+	out.title = XI_ConvertString(real.BaseName);
+	out.text = TouchLegLib_StockText(GetConvertStr(real.BaseName, "ShipsDescribe.txt"));
+}
+
 void TouchAdpShip_Rename(aref ui, string title)
 {
 	UiEditText("EDIT_BOX", title);

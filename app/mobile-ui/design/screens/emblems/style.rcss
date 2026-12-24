@@ -1,9 +1,9 @@
-/* s-emblems: a horizontal ribbon of sailcloth swatches; it scrolls by swipe, a fade marks more on the right. */
-s-emblems { display: block; position: relative; width: 100%; }
-s-emblems .se-scroll { overflow-x: auto; overflow-y: hidden; white-space: nowrap; }
-s-emblems scrollbarhorizontal, s-emblems scrollbarhorizontal sliderbar { height: 0dp; min-width: 0dp; background-color: transparent; }
-s-emblems .se-ribbon { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: flex-start; gap: 16dp; padding: 6dp 2dp; }
-s-emblems .se-card { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 6dp; padding: 8dp; border: 2dp transparent; }
-s-emblems .se-card.sel { border-color: @{color.brass}; background-color: @{color.brassGlow/.12}; }
-s-emblems .se-cap { height: 22dp; font-size: @{type.caption}dp; color: @{color.brass}; }
-s-emblems .se-fade { position: absolute; top: 0; bottom: 0; right: 0; width: 40dp; decorator: linear-gradient(90deg, @{color.wood/0}, @{color.wood/.95}); }
+/* s-emblems: a grid of sailcloths; the chosen one is lit as the chosen row of a list (a brass line under it). */
+s-emblems { display: flex; flex-direction: row; flex-wrap: wrap; align-content: flex-start; justify-content: flex-start; box-sizing: border-box; width: 100%; padding: @{space.xs}dp; }
+s-emblems .se-card { position: relative; flex: 1 1 84dp; max-width: 112dp; box-sizing: border-box; display: flex; justify-content: center; padding: 7dp 0; border-bottom: 3dp @{color.brass/0}; }
+s-emblems .se-card.sel { decorator: linear-gradient(@{color.brassGlow/.08}, @{color.brassGlow/.42}); border-bottom-color: @{color.brassLit}; }
+s-emblems .se-card.pressed { background-color: @{color.brassGlow/.3}; }
+/* the last row keeps the width of the others */
+s-emblems .se-fill { flex: 1 1 84dp; max-width: 112dp; height: 0; }
+/* on the sails now */
+s-emblems .se-applied { position: absolute; right: 3dp; top: 3dp; width: 26dp; height: 26dp; display: flex; align-items: center; justify-content: center; border-radius: 13dp; background-color: @{color.woodHead}; border: 1dp @{color.brassLine/.6}; box-sizing: border-box; }

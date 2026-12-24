@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The ship, a hero section (pack screen s-ship): the squadron's ships in the header, three tabs of ours over the one
-// game window. «Обзор»: the ship's card and the game's figures, the guns row opening the guns' window as a sheet
-// (a calibre from the hold fitted on every side, or the guns of a side one arrow press per gun); «Команда»: the crew,
-// its quality and morale, food and upkeep, the shares and the morale's raise; «Трюм»: the goods, the open one with the
-// game's overboard window as its amount. The game's questions are dialogs with its own words.
+// game window. «Обзор»: the ship's picture with her name and captain, the gauges of her state over the guns and the
+// exchange, her papers (the game's other figures); the guns' window is a sheet (a calibre from the hold fitted on every
+// side, or the guns of a side one arrow press per gun); «Команда»: the crew and its quality, food and upkeep, the
+// morale over its raise and the shares; «Трюм»: the goods, the open one with the game's overboard window as its amount
+// in the dock under the deadweight. The game's questions are dialogs with its own words.
 
 #event_handler("UiBuild", "TouchShip_Build");
 #event_handler("UiTap", "TouchShip_Tap");
@@ -37,33 +38,31 @@ aref TouchShip_Figure(aref game, string key)
 	return none;
 }
 
-aref TouchShip_Row(aref rows, string icon, string label, string value, string sub)
+// A line of the ship's papers: the value, and what follows it in the common weight («13» « из 15 уз»).
+aref TouchShip_Paper(aref papers, string icon, string label, string value, string rest)
 {
-	aref row = TouchLib_Add(rows, "r");
-	row.cells.c0.text = label;
-	row.cells.c0.icon = icon;
-	row.cells.c0.lines = 2;
-	if (sub != "") row.cells.c0.sub = sub;
-	row.cells.c1.text = value;
-	row.cells.c1.bold = true;
-	return row;
+	aref paper = TouchLib_Add(papers, "p");
+	object line = {icon = icon, image = "", label = label, value = value, rest = rest};
+	CopyAttributes(paper, &line);
+	return paper;
+}
+
+// A gauge of the ship's state: how much of its most is there.
+void TouchShip_Gauge(aref view, string icon, string label, string kind, int now, int most, string unit)
+{
+	aref gauges;
+	makearef(gauges, view.gauges);
+	aref gauge = TouchLib_Add(gauges, "g");
+	object line = {icon = icon, label = label, kind = kind, text = now, rest = unit, value = TouchShip_Percent(now, most),
+	               low = false};
+	if (most >= 0) line.rest = " " + UiText("common.of") + " " + most + unit;
+	CopyAttributes(gauge, &line);
 }
 
 void TouchShip_Card(aref game, aref view)
 {
 	aref card;
 	makearef(card, view.card);
-	// An empty picture is none; the adapter gives one only when the game draws the ship.
-	card.image = "";
-	if (!CheckAttribute(game, "ship"))
-	{
-		card.title = "";
-		card.sub = "";
-		card.captain = "";
-		card.rename = false;
-		view.empty = UiText("ship.no_ship");
-		return;
-	}
 	aref ship;
 	makearef(ship, game.ship);
 	card.title = ship.name;
@@ -72,111 +71,140 @@ void TouchShip_Card(aref game, aref view)
 	card.captain = UiText("ship.captain") + " " + ship.captain;
 	if (sti(ship.companion)) card.captain = card.captain + " · " + UiText("ship.companion");
 	card.rename = ship.rename;
+	card.about = ship.about;
+	// An empty picture is none; the adapter gives one only when the game draws the ship.
+	card.image = "";
 	TouchLib_Copy(card, "image", ship, "image");
-	string part;
-	for (int p = 0; p < 2; p++)
-	{
-		part = "hull";
-		if (p == 1) part = "sails";
-		aref figure = TouchShip_Figure(game, part);
-		if (CheckAttribute(figure, "now"))
-		{
-			int percent = TouchShip_Percent(sti(figure.now), sti(figure.most));
-			card.(part).value = percent;
-			card.(part).text = percent + "%";
-		}
-	}
-	if (sti(game.crew.full) >= 0)
-	{
-		card.crew.value = TouchShip_Percent(sti(game.crew.count), sti(game.crew.full));
-		card.crew.text = game.crew.count;
-		if (sti(game.crew.least) >= 0) card.crew.mark = TouchShip_Percent(sti(game.crew.least), sti(game.crew.full));
-	}
-	if (sti(ship.exchange))
-	{
-		card.exchange.id = "ship-exchange";
-		card.exchange.label = UiText("ship.exchange");
-		card.exchange.busy = UiPending("ship-exchange");
-		UiOn("ship-exchange", "");
-	}
 	UiOn("ship-rename", "");
+	if (sti(ship.about)) UiOn("ship-about", "");
 }
 
-void TouchShip_Overview(aref game, aref view)
+void TouchShip_Gauges(aref game, aref view)
 {
-	view.empty = "";
-	TouchShip_Card(game, view);
-	if (!CheckAttribute(game, "ship")) return;
-	aref left, right;
-	makearef(left, view.left);
-	makearef(right, view.right);
-	string of = " " + UiText("common.of") + " ";
-	object icons = {speed = "speed", turn = "maneuver", upwind = "upwind", capacity = "capacity"};
-	for (int k = 0; k < TouchLib_Count(game, "figures"); k++)
+	aref hull = TouchShip_Figure(game, "hull");
+	if (CheckAttribute(hull, "now"))
+		TouchShip_Gauge(view, "hull", UiText("ship.hull"), "health", sti(hull.now), sti(hull.most), "");
+	aref sails = TouchShip_Figure(game, "sails");
+	if (CheckAttribute(sails, "now"))
+		TouchShip_Gauge(view, "sail-full", UiText("ship.sails"), "sails", sti(sails.now), sti(sails.most), "");
+	int count = sti(game.crew.count);
+	int least = sti(game.crew.least);
+	int full = sti(game.crew.full);
+	if (full >= 0)
+	{
+		TouchShip_Gauge(view, "crew", UiText("ship.crew"), "crew", count, full, "");
+		if (least >= 0)
+		{
+			aref crew = TouchLib_Item(view, "gauges", TouchLib_Count(view, "gauges") - 1);
+			crew.mark = TouchShip_Percent(least, full);
+			crew.low = count < least;
+		}
+	}
+	aref capacity = TouchShip_Figure(game, "capacity");
+	if (!CheckAttribute(capacity, "now")) return;
+	TouchShip_Gauge(view, "capacity", UiText("ship.tab_cargo"), "brass", sti(capacity.now), sti(capacity.most),
+	                " " + UiText("transfer.cwt"));
+	aref load = TouchLib_Item(view, "gauges", TouchLib_Count(view, "gauges") - 1);
+	load.low = sti(capacity.now) > sti(capacity.most);
+}
+
+void TouchShip_ShipActions(aref game, aref view)
+{
+	aref actions;
+	makearef(actions, view.shipActions);
+	if (CheckAttribute(game, "guns.text"))
+	{
+		// "6 lb / 12": the calibre and the count of the fitted guns
+		string fitted = game.guns.text;
+		int slash = findSubStr(fitted, "/", 0);
+		if (slash >= 0)
+			fitted = TouchLib_Trim(TouchLib_Cut(fitted, slash + 1, strlen(fitted))) + " × " + TouchLib_Trim(TouchLib_Cut(fitted, 0, slash));
+		object guns = {id = "ship-guns", label = game.guns.label, sub = fitted, disabled = !sti(game.guns.can), busy = false};
+		aref gunsAt = TouchLib_Add(actions, "a");
+		CopyAttributes(gunsAt, &guns);
+		UiOn("ship-guns", "");
+	}
+	if (sti(game.ship.exchange))
+	{
+		object exchange = {id = "ship-exchange", label = UiText("ship.exchange"), sub = "", disabled = false,
+		                   busy = UiPending("ship-exchange")};
+		aref exchangeAt = TouchLib_Add(actions, "a");
+		CopyAttributes(exchangeAt, &exchange);
+		UiOn("ship-exchange", "");
+	}
+}
+
+void TouchShip_Papers(aref game, aref view)
+{
+	aref papers, paper;
+	makearef(papers, view.papers);
+	object icons = {speed = "speed", turn = "maneuver", upwind = "upwind"};
+	int k;
+	for (k = 0; k < TouchLib_Count(game, "figures"); k++)
 	{
 		aref figure = TouchLib_Item(game, "figures", k);
 		string key = figure.key;
 		if (!CheckAttribute(&icons, key)) continue;
-		string value = figure.now;
-		if (key == "speed") value += " " + UiText("common.knots_short");
-		if (key == "upwind") value += "°";
-		else if (sti(figure.most) >= 0) value += of + figure.most;
-		if (key == "capacity") value += " " + UiText("transfer.cwt");
-		TouchShip_Row(left, icons.(key), figure.label, value, "");
+		string rest = "";
+		string now = figure.now;
+		if (key == "upwind") now += "°";
+		else if (sti(figure.most) >= 0) rest = " " + UiText("common.of") + " " + figure.most;
+		if (key == "speed") rest += " " + UiText("common.knots_short");
+		TouchShip_Paper(papers, icons.(key), figure.label, now, rest);
 	}
-	// The lines the window writes in words fill both columns, the first half on the left.
-	int lines = TouchLib_Count(game, "written");
-	for (int w = 0; w < lines; w++)
+	// The lines the window writes in words of its own.
+	for (k = 0; k < TouchLib_Count(game, "written"); k++)
 	{
-		aref line = TouchLib_Item(game, "written", w);
-		aref column = left;
-		if (w * 2 >= lines) column = right;
-		aref lineRow = TouchShip_Row(column, line.icon, line.label, line.value, "");
-		TouchLib_Copy(lineRow, "cells.c0.image", line, "image");
-	}
-	if (sti(game.crew.least) >= 0)
-		TouchShip_Row(left, "crew", UiText("ship.min_crew"),
-		              game.crew.least + " · " + UiText("ship.full_crew") + " " + game.crew.full, "");
-	if (CheckAttribute(game, "guns.text"))
-	{
-		// "6 lb / 12": the calibre and the count of the fitted guns
-		string guns = game.guns.text;
-		int slash = findSubStr(guns, "/", 0);
-		if (slash >= 0)
-			guns = TouchLib_Trim(TouchLib_Cut(guns, slash + 1, strlen(guns))) + " × " + TouchLib_Trim(TouchLib_Cut(guns, 0, slash));
-		if (sti(game.guns.can)) guns += "  ›";
-		aref gunsRow = TouchShip_Row(right, "cannon", game.guns.label, guns, UiText("ship.by_sides"));
-		gunsRow.id = "guns";
+		aref line = TouchLib_Item(game, "written", k);
+		paper = TouchShip_Paper(papers, line.icon, line.label, line.value, "");
+		TouchLib_Copy(paper, "image", line, "image");
 	}
 	if (CheckAttribute(game, "guns.caliber"))
-		TouchShip_Row(right, "caliber", UiText("ship.caliber"), UiText("ship.up_to") + " " + game.guns.caliber, "");
-	for (int f = 0; f < TouchLib_Count(game, "facts"); f++)
 	{
-		aref fact = TouchLib_Item(game, "facts", f);
-		if (fact.icon == "money") TouchShip_Row(right, "money", UiText("ship.upkeep"), fact.title, UiText("hero.per_month"));
+		string ports = "";
+		if (game.guns.most != "") ports = " × " + game.guns.most;
+		TouchShip_Paper(papers, "caliber", UiText("ship.caliber"), UiText("ship.up_to") + " " + game.guns.caliber, ports);
 	}
-	// The ship's traits: a row each, its description read on a tap.
-	for (int t = 0; t < TouchLib_Count(game, "traits"); t++)
+	for (k = 0; k < TouchLib_Count(game, "facts"); k++)
 	{
-		aref trait = TouchLib_Item(game, "traits", t);
-		aref traitRow = TouchShip_Row(right, "", trait.title, trait.name + "  ›", "");
-		TouchLib_Copy(traitRow, "cells.c0.image", trait, "image");
-		traitRow.id = "trait-" + t;
+		aref fact = TouchLib_Item(game, "facts", k);
+		if (fact.icon == "money") TouchShip_Paper(papers, "money", UiText("ship.upkeep") + " " + UiText("hero.per_month"), fact.title, "");
+		else TouchShip_Paper(papers, fact.icon, fact.title, "", "");
 	}
 	// The supplies as the window writes them, a picture, the good's name and its stock each.
-	for (int u = 0; u < TouchLib_Count(game, "supplies"); u++)
+	for (k = 0; k < TouchLib_Count(game, "supplies"); k++)
 	{
-		aref supply = TouchLib_Item(game, "supplies", u);
-		aref supplyRow = TouchShip_Row(left, "", supply.name, supply.value, "");
-		TouchLib_Copy(supplyRow, "cells.c0.image", supply, "image");
+		aref supply = TouchLib_Item(game, "supplies", k);
+		paper = TouchShip_Paper(papers, "", supply.name, supply.value, "");
+		TouchLib_Copy(paper, "image", supply, "image");
 	}
-	// The right column is a list that can be tapped (the guns' row opens their window); its other rows do nothing.
-	if (GetAttributesNum(right) > 0) UiOn("stats-right", "row");
+	// The ship's traits: a row each, its description read on a tap.
+	aref traits;
+	makearef(traits, view.traits);
+	for (k = 0; k < TouchLib_Count(game, "traits"); k++)
+	{
+		aref trait = TouchLib_Item(game, "traits", k);
+		aref at = TouchLib_Add(traits, "t");
+		at.id = "trait-" + k;
+		at.title = trait.name;
+		at.meta = trait.title;
+		at.image = "";
+		TouchLib_Copy(at, "image", trait, "image");
+		UiOn(at.id, "");
+	}
+}
+
+void TouchShip_Overview(aref game, aref view)
+{
+	if (!CheckAttribute(game, "ship")) return;
+	TouchShip_Card(game, view);
+	TouchShip_Gauges(game, view);
+	TouchShip_ShipActions(game, view);
+	TouchShip_Papers(game, view);
 }
 
 void TouchShip_Crew(aref game, aref view)
 {
-	view.empty = "";
 	if (CheckAttribute(game, "ship"))
 	{
 		aref crew;
@@ -185,7 +213,7 @@ void TouchShip_Crew(aref game, aref view)
 		crew.count = game.crew.count;
 		crew.limits = "";
 		crew.value = 0;
-		crew.mark = 0;
+		crew.low = false;
 		if (full >= 0)
 		{
 			crew.limits = UiText("common.of") + " " + full;
@@ -195,6 +223,7 @@ void TouchShip_Crew(aref game, aref view)
 			{
 				crew.limits = crew.limits + " · " + UiText("ship.min_short") + " " + game.crew.least;
 				crew.mark = TouchShip_Percent(sti(game.crew.least), full);
+				crew.low = sti(game.crew.count) < sti(game.crew.least);
 			}
 		}
 		TouchLib_Copy(crew, "groups", game, "quality.groups");
@@ -202,7 +231,6 @@ void TouchShip_Crew(aref game, aref view)
 		crew.morale = game.quality.morale;
 		crew.moraleWord = game.quality.moraleWord;
 	}
-	else view.empty = UiText("ship.no_ship");
 	TouchLib_Copy(view, "facts", game, "facts");
 	aref actions, from2;
 	makearef(actions, view.crewActions);
@@ -219,7 +247,7 @@ void TouchShip_Crew(aref game, aref view)
 	if (CheckAttribute(game, "training"))
 	{
 		makearef(from2, game.training);
-		TouchLib_Button(actions, "crew-training", UiText("ship.train_crew"), "primary", from2);
+		TouchLib_Button(actions, "crew-training", UiText("ship.train_crew"), "secondary", from2);
 	}
 }
 
@@ -240,7 +268,7 @@ void TouchShip_Open(aref game, aref rows)
 	aref row = TouchLib_Add(rows, "r");
 	row.id = "open";
 	row.name = held.label;
-	row.meta = held.meta;
+	row.sub = held.pack;
 	row.image = "";
 	TouchLib_Copy(row, "image", held, "image");
 	row.cells.c0 = total;
@@ -269,7 +297,7 @@ void TouchShip_Cargo(aref game, aref view)
 			good = TouchLib_Item(game, "goods", k);
 			if (good.label == game.drop.label)
 			{
-				object held = {label = good.label, index = k, meta = TouchShip_Pack(game, good), weight = good.weight};
+				object held = {label = good.label, index = k, pack = TouchShip_Pack(game, good), weight = good.weight};
 				aref to;
 				makearef(to, TouchShip.held);
 				CopyAttributes(to, &held);
@@ -307,7 +335,7 @@ void TouchShip_Cargo(aref game, aref view)
 		aref row = TouchLib_Add(rows, "r");
 		row.id = good.key;
 		row.name = good.label;
-		row.meta = TouchShip_Pack(game, good);
+		row.sub = TouchShip_Pack(game, good);
 		row.image = "";
 		TouchLib_Copy(row, "image", good, "image");
 		row.cells.c0 = good.count;
@@ -316,8 +344,8 @@ void TouchShip_Cargo(aref game, aref view)
 		row.reason = "";
 	}
 	if (open && !listed) TouchShip_Open(game, rows);
-	view.empty = "";
-	if (TouchLib_Count(game, "goods") == 0 && !open) view.empty = UiText("ship.no_cargo");
+	if (view.empty == "" && TouchLib_Count(game, "goods") == 0 && !open) view.empty = UiText("ship.no_cargo");
+	TouchLib_Copy(view, "facts", game, "facts");
 	UiOn("goods", "row");
 	TouchShip_Load(game, view);
 	if (!open) return;
@@ -345,21 +373,21 @@ void TouchShip_Cargo(aref game, aref view)
 // The deadweight, with what the hold had when the open good's window opened.
 void TouchShip_Load(aref game, aref view)
 {
-	view.load.text = ""; // no bar: a captain without a ship has no capacity
 	aref capacity = TouchShip_Figure(game, "capacity");
 	if (!CheckAttribute(capacity, "now")) return;
 	int now = sti(capacity.now);
 	int most = sti(capacity.most);
-	view.load.value = TouchShip_Percent(now, most);
-	string text = now + " " + UiText("common.of") + " " + most + " " + UiText("transfer.cwt");
-	if (CheckAttribute(game, "drop") && sti(game.drop.dropping) > 0 && CheckAttribute(&TouchShip, "held.capacity"))
-	{
-		int before = sti(TouchShip.held.capacity);
-		view.load.value = TouchShip_Percent(before, most);
-		view.load.after = TouchShip_Percent(now, most);
-		text = before + " › " + text;
-	}
-	if (most > 0) view.load.text = text;
+	if (most <= 0) return;
+	object load = {label = capacity.label, before = "", text = now, value = TouchShip_Percent(now, most), low = now > most,
+	               rest = " " + UiText("common.of") + " " + most + " " + UiText("transfer.cwt")};
+	aref to;
+	makearef(to, view.load);
+	CopyAttributes(to, &load);
+	if (!CheckAttribute(game, "drop") || sti(game.drop.dropping) <= 0 || !CheckAttribute(&TouchShip, "held.capacity")) return;
+	int before = sti(TouchShip.held.capacity);
+	to.before = before + " › ";
+	to.value = TouchShip_Percent(before, most);
+	to.after = TouchShip_Percent(now, most);
 }
 
 // The game's question: its caption and text; the shares as their lines ("label: value"), in the groups the game
@@ -485,8 +513,9 @@ void TouchShip_Sheet(aref game, aref view)
 		at.set.disabled = !sti(side.set.can);
 		UiOn(at.set.id, "");
 	}
+	// What acts on the calibres stands under them, the way out under the sides.
 	aref actions, from2;
-	makearef(actions, sheet.actions);
+	makearef(actions, sheet.stockActions);
 	if (CheckAttribute(cannons, "fit"))
 	{
 		makearef(from2, cannons.fit);
@@ -496,11 +525,13 @@ void TouchShip_Sheet(aref game, aref view)
 	if (CheckAttribute(cannons, "remove"))
 	{
 		makearef(from2, cannons.remove);
-		TouchLib_Button(actions, "cannons-remove", from2.label, "secondary", from2);
+		aref remove = TouchLib_Button(actions, "cannons-remove", from2.label, "secondary", from2);
+		remove.sub = "";
 	}
 	if (CheckAttribute(cannons, "ok"))
 	{
 		makearef(from2, cannons.ok);
+		makearef(actions, sheet.actions);
 		TouchLib_Button(actions, "cannons-ok", from2.label, "primary", from2);
 	}
 	UiOn("sheet-close", "");
@@ -614,6 +645,8 @@ void TouchShip_Build()
 	view.tab = tab;
 	UiOn("header-tabs", "select");
 	TouchShip_Subject(game, view, TouchShip_Shown(game), sti(TouchShip.open));
+	view.empty = "";
+	if (!CheckAttribute(game, "ship")) view.empty = UiText("ship.no_ship");
 	if (tab == "overview") TouchShip_Overview(game, view);
 	if (tab == "crew") TouchShip_Crew(game, view);
 	if (tab == "cargo") TouchShip_Cargo(game, view);
@@ -667,17 +700,17 @@ void TouchShip_Tap()
 	}
 	if (id == "header" || TouchLib_StartsWith(id, "header-subject")) return;
 	if (id == "ship-rename") { TouchAdpShip_Rename(ui, UiText("ship.rename")); return; }
-	if (id == "stats-right")
+	if (id == "ship-about")
 	{
-		if (TouchLib_StartsWith(value, "trait-"))
-		{
-			aref read = TouchLib_Item(game, "traits", sti(TouchLib_Cut(value, 6, strlen(value))));
-			UiRead(read.title, read.text);
-			return;
-		}
-		if (value != "guns" || !sti(game.guns.can)) return;
-		TouchAdpShip_Guns(ui);
-		UiHold();
+		object about;
+		TouchAdpShip_About(ui, &about);
+		UiRead(about.title, about.text);
+		return;
+	}
+	if (TouchLib_StartsWith(id, "trait-"))
+	{
+		aref read = TouchLib_Item(game, "traits", UiAmount(TouchLib_Cut(id, 6, strlen(id)), "a trait"));
+		UiRead(read.title, read.text);
 		return;
 	}
 	if (id == "goods" && verb == "row")
@@ -745,7 +778,8 @@ void TouchShip_Tap()
 		UiHold();
 		return;
 	}
-	if (id == "ship-exchange") TouchAdpShip_Exchange(ui);
+	if (id == "ship-guns") TouchAdpShip_Guns(ui);
+	else if (id == "ship-exchange") TouchAdpShip_Exchange(ui);
 	else if (id == "crew-shares") TouchAdpShip_Shares(ui);
 	else if (id == "crew-morale") TouchAdpShip_Morale(ui);
 	else if (id == "crew-training") TouchAdpShip_Training(ui);

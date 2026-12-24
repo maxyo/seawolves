@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The sail emblem: a ribbon of emblems with ‹ ›, a tap chooses one in the game, and one primary does the work the game
-// offers for it, painting it or taking the one on the sails off (pack screen s-sail-emblem).
+// The sail emblem: a grid of emblems, a tap chooses one in the game, shown large beside it, and one primary does the work
+// the game offers for it, painting it or taking the one on the sails off (pack screen s-sail-emblem).
 
 #event_handler("UiBuild", "TouchSails_Build");
 #event_handler("UiTap", "TouchSails_Tap");
@@ -33,17 +33,22 @@ void TouchSails_Build()
 		CopyAttributes(at, &item);
 	}
 	if (GetAttributesNum(emblems) == 0) view.emblems = "";
-	view.appliedLabel = UiText("sails.applied");
-	view.prev = current > 0;
-	view.next = current + 1 < TouchLib_Count(game, "emblems");
+	view.chosen = "";
+	if (current >= 0)
+	{
+		aref shown = TouchLib_Item(game, "emblems", current);
+		object chosen = {texture = shown.texture, label = shown.label, caption = ""};
+		if (sti(shown.applied)) chosen.caption = UiText("sails.applied");
+		aref to;
+		makearef(to, view.chosen);
+		CopyAttributes(to, &chosen);
+	}
 	aref stats;
 	makearef(stats, view.stats);
 	aref purse = TouchLib_Stat(stats, "", TouchLib_Thousands(sti(game.purse)), "money");
 	purse.tone = "gold";
 	TouchSails_Primary(game, view);
 	UiOn("emblems", "emblem");
-	UiOn("emblem-prev", "");
-	UiOn("emblem-next", "");
 	UiOn("header-back", "");
 	UiShow(view);
 }
@@ -86,9 +91,6 @@ void TouchSails_Tap()
 	makearef(game, TouchSails.game);
 	if (id == "header-back") { TouchAdpSails_Leave(ui); return; }
 	if (id == "primary") { TouchAdpSails_Work(ui); UiHold(); return; }
-	int current = TouchSails_Current(game);
-	if (id == "emblem-prev") { TouchSails_Choose(ui, game, current - 1); return; }
-	if (id == "emblem-next") { TouchSails_Choose(ui, game, current + 1); return; }
 	if (id != "emblems") UiError("sail emblem: no tap of " + id);
 	// An emblem gone since the frame the player tapped is -1: the tap ends.
 	TouchSails_Choose(ui, game, TouchLib_Find(game, "emblems", "key", value));

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The ship's own lines of Caribbean Legend's window, which it binds (implements contracts/ship_figures.c): its window writes the ship's figures
 // as words and numbers of their own (TABLE_OTHER: the game's picture, caption and value) beside the gauges it fills
-// for the hull, the crew and the sails, the crew's experience and morale as words in TABLE_CREW with the figures it wrote them from in its
+// for the hull, the crew and the sails and the hold's load, the crew's experience and morale as words in TABLE_CREW with the figures it wrote them from in its
 // userdata, and the upkeep and the ship's power as captions. Its guns' count row opens its guns' window
 // (CANNONS_BUTTON); its crew's morale and training are buttons whose costs the game asks in its own popup; the ship's
 // traits are pictures the window's own tooltip function describes; the supplies a table of pictures and counts.
@@ -11,7 +11,7 @@ void TouchAdpShipFigures_Read(aref ui, aref model, ref chr, aref out)
 	ref hero = GetMainCharacter();
 	object ship = {name = TouchLib_Trim(model.EDIT_BOX.value), type = TouchLib_Trim(TouchLegLib_Label(model, "SHIP_BASE_NAME")),
 	               rank = TouchLib_Trim(TouchLegLib_Label(model, "SHIP_RANK")), captain = GetFullName(chr),
-	               companion = chr.id != hero.id, rename = false, exchange = false};
+	               companion = chr.id != hero.id, about = false, rename = false, exchange = false};
 	ship.rename = GetShipRemovable(chr) && UiOffers("EDIT_BOX", "edit");
 	aref at;
 	makearef(at, out.ship);
@@ -41,6 +41,17 @@ void TouchAdpShipFigures_Read(aref ui, aref model, ref chr, aref out)
 			continue;
 		}
 		if (gauges && row.id == "Crew") continue;
+		// "load / most": the hold's gauge.
+		int slash = findSubStr(value, "/", 0);
+		if (row.id == "Capacity" && slash > 0)
+		{
+			aref hold = TouchLib_Add(figures, "f");
+			hold.key = "capacity";
+			hold.label = label;
+			hold.now = UiAmount(TouchLib_Cut(value, 0, slash), "the load");
+			hold.most = UiAmount(TouchLib_Cut(value, slash + 1, strlen(value)), "the deadweight");
+			continue;
+		}
 		if (row.id == "CannonType" && CheckAttribute(model, "CANNONS_BUTTON"))
 		{
 			out.guns.label = label;

@@ -76,6 +76,19 @@ string XI_ConvertString(string key)
 	return key;
 }
 
+// The common ship adapter's words of a ship's type (About; this window describes no ship).
+object RealShips[1];
+
+ref GetRealShip(int type)
+{
+	return &RealShips[type];
+}
+
+string GetConvertStr(string key, string file)
+{
+	return key + " (" + file + ")";
+}
+
 string GetLoyalityName(int loyalty)
 {
 	return "Good";

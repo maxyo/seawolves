@@ -1,6 +1,11 @@
-/* s-sail-emblem: the emblem ribbon between bare arrows fills the panel; the bar holds the one primary. */
+/* s-sail-emblem: the grid of emblems | the chosen one on a sail, what is done with it under the thumb. */
 s-sail-emblem { display: block; width: 100%; height: 100%; }
-s-sail-emblem .ss-main { flex: 1 1 0; min-width: 0; height: 100%; }
-s-sail-emblem .ss-strip { flex: 1 1 0; min-height: 0; display: flex; flex-direction: row; align-items: center; gap: 6dp; padding: 0 6dp; }
-s-sail-emblem .ss-ribbon { flex: 1 1 0; min-width: 0; }
-s-sail-emblem .ss-note { flex: 0 0 auto; padding: 6dp @{space.lg}dp 0 @{space.lg}dp; }
+s-sail-emblem .ss-cols { display: flex; flex-direction: row; gap: @{space.md}dp; width: 100%; height: 100%; }
+s-sail-emblem .ss-list { flex: 1 1 0; min-width: 0; }
+s-sail-emblem .ss-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; }
+s-sail-emblem .ss-side { flex: 0 0 auto; width: 240dp; }
+s-sail-emblem .ss-sail { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: @{space.sm}dp; }
+s-sail-emblem .ss-caption { display: flex; flex-direction: row; align-items: center; gap: @{space.xs}dp; font-size: @{type.body}dp; line-height: 1.2; color: @{color.textSecond}; }
+/* the sail is as large as the side allows */
+@media (max-height: 340dp) { s-sail-emblem .ss-sail c-game-image { transform: scale(0.64); margin: -30dp 0; } }
+@media (min-height: 600dp) { s-sail-emblem .ss-sail c-game-image { transform: scale(1.28); margin: 24dp 0; } }

@@ -1,13 +1,11 @@
 {
   "tag": "s-sail-emblem",
-  "doc": "Sail emblem at the shipyard (sailsgerald), filled by the script interface/touch/screens/sails.c through the shapes of its json props: the ribbon of emblems with ‹ ›, one contextual primary (paint the chosen emblem, or take the current one off).",
+  "doc": "Sail emblem at the shipyard (sailsgerald), filled by the script interface/touch/screens/sails.c through the shapes of its json props: the grid of emblems, beside it the chosen one on a sail over the one contextual primary (paint it, or take the current one off).",
   "props": {
     "title": {"type": "text", "default": ""},
     "stats": {"type": "json", "default": [], "shape": {"$of": "c-screen.stats"}},
     "emblems": {"type": "json", "default": [], "shape": {"$of": "s-emblems.items"}},
-    "appliedLabel": {"type": "text", "default": ""},
-    "prev": {"type": "bool", "default": false, "class": false},
-    "next": {"type": "bool", "default": false, "class": false},
+    "chosen": {"type": "json", "default": null, "shape": {"$null": {"texture": "text", "label": "text", "caption": "text"}}},
     "primary": {"type": "json", "default": null,
                "shape": {"$null": {"label": "text", "sub": "text", "disabled": "bool", "reason": "text", "busy": "bool"}}},
     "extras": {"type": "json", "default": {}, "shape": {"$of": "s-extras.extras"}}

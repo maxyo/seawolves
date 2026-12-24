@@ -18,7 +18,7 @@ void TouchLegShipFigures_Ship(aref ui, aref model, ref chr, aref out)
 	object ship = {name = "", type = XI_ConvertString(real.BaseName),
 	               rank = TouchLib_Trim(TouchLegLib_Label(model, "SHIP_RANK")),
 	               captain = TouchLib_Trim(TouchLegLib_Label(model, "HERO_NAME")), companion = chr.id != hero.id,
-	               rename = false, exchange = false};
+	               about = true, rename = false, exchange = false};
 	if (CheckAttribute(model, "EDIT_BOX"))
 	{
 		ship.name = TouchLib_Trim(model.EDIT_BOX.value);
@@ -69,7 +69,9 @@ void TouchLegShipFigures_Ship(aref ui, aref model, ref chr, aref out)
 		if (id == "sCannons")
 		{
 			int slash = findSubStr(text, "/", 0);
-			if (slash < 0) slash = strlen(text);
+			out.guns.most = "";
+			if (slash >= 0) out.guns.most = TouchLib_Trim(TouchLib_Cut(text, slash + 1, strlen(text)));
+			else slash = strlen(text);
 			out.guns.caliber = TouchLib_Trim(TouchLib_Cut(text, 0, slash));
 		}
 	}

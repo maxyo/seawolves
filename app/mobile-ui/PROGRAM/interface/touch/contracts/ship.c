@@ -9,13 +9,13 @@
 //   title; sections.<id> (the hero sections the window opens from here, as in contracts/journal.c)
 //   ships.s<k>.{key, label, selected, can}: the squadron's ships, the one shown selected
 //   ship (absent: its captain has none).{name, type, rank (its class, "" none), captain, companion (not the hero's
-//     own ship), image (absent: none), rename (the game takes a new name), exchange (the game offers the exchange
+//     own ship), image (absent: none), about (the game describes the ship: About), rename (the game takes a new name), exchange (the game offers the exchange
 //     with the hero's ship)}
 //   figures.f<k>.{key ("hull", "sails", "speed", "turn", "upwind", "capacity"), label, now, most (-1: none written)}
 //   written.r<k>.{image (the game's picture, "" none), icon (ours, "" none), label, value}: the ship's lines as the window writes them in
 //     words of its own, where it does not write them as figures
 //   crew.{count, least, full (-1: not written)}; quality.{groups.g<k>.{label, value, word}, morale, moraleWord} (TouchLegLib_Crew)
-//   guns.{label, text (calibre and count as the game writes them), caliber (the biggest the ship takes), can (opens
+//   guns.{label, text (calibre and count as the game writes them), caliber (the biggest the ship takes), most (how many it takes, "" not written), can (opens
 //     the guns' window)}
 //   facts.f<k>.{icon ("food", "money"), title, meta}: the game's lines on food and upkeep
 //   morale, training, shares (absent: not offered).{label, can, reason}: the game's buttons (training: the crew's)
@@ -35,6 +35,7 @@
 //     none).{label, can, reason}}
 extern void TouchAdpShip_State(aref ui, aref out);
 extern void TouchAdpShip_Ship(aref ui, int ship);              // ships s<k>
+extern void TouchAdpShip_About(aref ui, aref out);              // out.{title, text}: the game's words of the ship
 extern void TouchAdpShip_Rename(aref ui, string title);        // in a tap: the player names the ship in the game's field
 extern void TouchAdpShip_Exchange(aref ui);
 extern void TouchAdpShip_Guns(aref ui);                        // the guns' window opened
