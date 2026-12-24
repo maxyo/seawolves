@@ -449,8 +449,8 @@ const storm::scene_data::TextureLibrary &GEOMETRY::TextureLibrary()
 {
     using storm::scene_data::TextureKind;
     constexpr const char *kFile = "resource\\texture_library.json";
-    // The kinds something draws: Grass, SAIL (its normal map), Blood (its albedo).
-    constexpr std::array kDrawn = {TextureKind::Grass, TextureKind::Sail, TextureKind::Blood};
+    // The kinds something draws: Grass, SAIL (its normal map), ROPE, Blood (its albedo).
+    constexpr std::array kDrawn = {TextureKind::Grass, TextureKind::Sail, TextureKind::Rope, TextureKind::Blood};
     if (texture_library_)
         return *texture_library_;
     texture_library_.emplace();

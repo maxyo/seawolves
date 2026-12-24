@@ -236,7 +236,8 @@ struct TextureLibrary
     }
 };
 TextureLibrary ParseTextureLibrary(std::string_view json, Report &report);
-// The preset of `kind` that sails and blood take: its `default`, the only one Caribbean Legend 2.0 has; null: none.
+// The preset of `kind` that sails, ropes and blood take: its `default`, the only one Caribbean Legend 2.0 has; null:
+// none.
 const TexturePreset *DefaultPreset(const TextureLibrary &library, TextureKind kind);
 
 // ---- lighting preset --------------------------------------------------------------------------

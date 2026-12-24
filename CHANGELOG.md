@@ -59,6 +59,8 @@
 - Caribbean Legend: в новой сборке музыка начинается с того места, которое задала игра.
 - Caribbean Legend: под водой у портрета героя виден запас воздуха.
 - Caribbean Legend: с моря видны построенные на островах торговые дома.
+- Caribbean Legend: снасти и ванты кораблей освещены солнцем и небом, как и весь корабль, и сделаны из каната, который
+  задала игра; прежде они были плоскими и жёлто-зелёными.
 - Акулы в открытом море плавают: прежде вдали от островов все они неподвижно висели в одной точке, целиком над водой.
 - Caribbean Legend: шляпу героя можно показать и скрыть, а картинка линзы меняется вместе с подзорной трубой.
 - Caribbean Legend: в новой сборке земля джунглей, гротов и берегов нарисована так, как её раскрасила игра: трава,
@@ -96,6 +98,8 @@
   were stretched across the screen before. This also fixes some of the hero's outfits in the previous build.
 - Caribbean Legend: in the new build moths circle the lamps at night again, and characters sit down on benches and
   stand up without being pushed off their seats.
+- Caribbean Legend: the ships' ropes and shrouds are lit by the sun and the sky like the rest of the ship, and are made
+  of the rope the game sets; they were flat and yellow-green before.
 - Sharks in the open sea swim: away from the islands all of them hung motionless in one spot before, their whole bodies
   above the water.
 - Caribbean Legend: in the new build ships leave foam again: patches at the bow and behind the stern that spread,

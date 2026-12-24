@@ -618,6 +618,8 @@ storm_host_check(sail_normals.fill SOURCES check.cpp ${src}/libs/rigging/src/sai
     INCLUDES ${src}/libs/rigging/src ${glm_headers} OPTIONS -O1 ${warnings} ${asan_strict} CATCH2)
 storm_host_check(sail_normals.grid SOURCES grid_check.cpp INCLUDES ${glm_headers}
     OPTIONS -O1 ${warnings} ${asan_strict} CATCH2)
+storm_host_check(rigging_vertices SOURCES check.cpp INCLUDES ${src}/libs/rigging/src ${src}/libs/math/include
+    ${src}/libs/renderer_bgfx/include ${glm_headers} OPTIONS -O1 ${warnings} ${asan_strict} CATCH2)
 # The sea's wave tree, compiled once for the two checks that read it (the sea library itself needs the renderer).
 add_library(sea_tree_objects OBJECT "${src}/libs/sea/src/sea_tree.cpp")
 target_include_directories(sea_tree_objects PRIVATE ${src}/libs/sea/src ${glm_headers} ${fmt_headers})

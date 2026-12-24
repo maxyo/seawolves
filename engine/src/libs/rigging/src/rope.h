@@ -5,16 +5,9 @@
 #include "geos.h"
 #include "storm_glm.h"
 #include "sail_base.h"
+#include "rigging_material.hpp"
 
 class NODE;
-
-#define ROPEVERTEX_FORMAT (D3DFVF_XYZ | D3DFVF_TEX1 | D3DFVF_TEXTUREFORMAT2)
-
-struct ROPEVERTEX
-{
-    glm::vec3 pos;
-    float tu, tv;
-};
 
 #define ROPE_EDGE 5 // number of edges in the rope section
 
@@ -45,6 +38,7 @@ class ROPE : public ROPE_BASE
 
     char *TextureName;
     int32_t texl;
+    storm::rigging::Material material_; // the rope preset's maps where the game lights its rigging
 
     VRenderer *RenderService;
 
@@ -84,7 +78,7 @@ class ROPE : public ROPE_BASE
     void DoDeleteUntie(entid_t mdl_id, NODE *rnod, int gNum) override;
 
   private:
-    ROPEVERTEX *vertBuf;
+    storm::rigging::Vertices vertBuf;
 
     // ropes list
     struct ROPEDATA
@@ -137,7 +131,7 @@ class ROPE : public ROPE_BASE
 
     void SetVertexes();
     void SetVertexes(ROPEDATA *pr, float dtime) const;
-    void SetTextureGrid(ROPEDATA *pr) const;
+    void SetFixedAttributes(ROPEDATA *pr) const; // the texture grid and the normals
     void SetIndex() const;
     void DoSTORM_DELETE();
     void AddLabel(GEOS::LABEL &lbl, NODE *nod, bool bDontSage);
