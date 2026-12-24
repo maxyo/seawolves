@@ -10,7 +10,8 @@ CasterMaterial caster_material(const shim::Device &device, const shim::LayoutInf
 {
     CasterMaterial material;
     const DWORD *rs = device.s.rs;
-    if (rs[D3DRS_ALPHABLENDENABLE] && !rs[D3DRS_ZWRITEENABLE])
+    // Not seen: blended without depth, or depth without colour (a sheet that only keeps the sea out).
+    if ((rs[D3DRS_ALPHABLENDENABLE] && !rs[D3DRS_ZWRITEENABLE]) || rs[D3DRS_COLORWRITEENABLE] == 0)
     {
         material.casts = false;
         return material;

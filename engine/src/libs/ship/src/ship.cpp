@@ -1686,6 +1686,10 @@ bool SHIP::Mount(ATTRIBUTES *_pAShip)
 
     model_id = core.CreateEntity("MODELR");
     core.Send_Message(GetModelEID(), "ls", MSG_MODEL_LOAD_GEO, temp_str);
+    // A sheet across the open hull that keeps the sea out of it: it takes depth and is not seen.
+    for (int32_t i = 0; NODE *node = GetModel() ? GetModel()->GetNode(i) : nullptr; i++)
+        if (storm::iEquals(node->GetName(), "watermask"))
+            node->SetTechnique("WaterMask");
     core.AddToLayer(HULL_TRACE, GetModelEID(), 10);
     core.AddToLayer(SUN_TRACE, GetModelEID(), 10);
     core.AddToLayer(MAST_SHIP_TRACE, GetId(), 10);

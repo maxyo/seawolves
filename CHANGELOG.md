@@ -67,6 +67,7 @@
   Когда игрок смотрит вдоль пушек, шлюпки не заслоняют вид.
 - Caribbean Legend: у входов в пещеры в новой сборке земля и скала снова в своих текстурах, а не в разноцветной клетке
   с буквами, которая осталась в данных самой игры.
+- Caribbean Legend: палубу кораблей больше не закрывает белый лист.
 
 **English**
 
@@ -133,6 +134,7 @@
   The boats do not block the player's view along the guns.
 - Caribbean Legend: at cave entrances in the new build the ground and the cliff wear their own textures again instead of
   a coloured checkerboard with letters left in the game's own data.
+- Caribbean Legend: a white sheet no longer covers the ships' decks.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 
