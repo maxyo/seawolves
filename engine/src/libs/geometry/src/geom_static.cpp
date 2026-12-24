@@ -812,11 +812,11 @@ void GEOM::LoadLayers(const storm::scene_data::ModelMaterial &entry, SURFACE &su
                       const std::function<ID(const std::string &, bool)> &texture, const char *fname)
 {
     namespace scene = storm::scene_data;
-    if (entry.mask_texture.empty())
-    {
-        spdlog::error("materials: a layered material of {} names no mask: drawn as its base", fname);
-        return;
-    }
+    // One of neither mask nor layers is its base by intent (the sand of Trinidad's beaches).
+    if (entry.mask_texture.empty() && std::ranges::any_of(entry.layers, [](const scene::LayerTextures &layer) {
+            return !layer.albedo.empty() || !layer.normal.empty() || !layer.rma.empty();
+        }))
+        spdlog::error("materials: a layered material of {} names layers but no mask: drawn as its base", fname);
     surface.layer_mask = texture(entry.mask_texture, true); // a missing file is reported there
     surface.layer_tiling[0] = entry.base_tiling;
     surface.normal_strength = entry.normal_strength;

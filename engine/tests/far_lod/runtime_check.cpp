@@ -1310,28 +1310,31 @@ TEST_CASE("a placeholder left on a model")
     std::filesystem::remove(file);
 }
 
-// A layered material whose mask the game does not ship has no weight for its layers: its base alone, tiled as named.
+// A layered material whose mask the game does not ship, or that names none, has no weight for its layers: its base
+// alone, tiled as named.
 TEST_CASE("a layered material without its mask")
 {
     const auto file = std::filesystem::temp_directory_path() / "mask-fixture.gm";
     writeChainModel(file);
-    const auto load = [&](const std::string &missing) {
+    const std::string layers = R"("mask_texture": "Resource\\Textures\\ground_mask.dds",
+        "r_albedo_texture": "Resource\\Textures\\stones.dds",)";
+    const auto load = [&](const std::string &missing, const std::string &named) {
         fixture::Service srv;
         srv.file = file;
         srv.model_materials = true;
         srv.material_texture = 7;
         srv.missing_map = missing;
-        srv.material_file = R"({"models": {"Other_lod1": {"layer_material": 1,
-            "mask_texture": "Resource\\Textures\\ground_mask.dds", "base_tiling": 0.25,
-            "r_albedo_texture": "Resource\\Textures\\stones.dds"}}})";
+        srv.material_file =
+            R"({"models": {"Other_lod1": {"layer_material": 1, )" + named + R"( "base_tiling": 0.25}}})";
         const GEOM geom("resource\\models\\object\\crate.gm", nullptr, srv, LOAD_VISIBLE);
         geom.Draw(nullptr, 0, nullptr);
         REQUIRE(srv.layer_sets.size() == 1);
         CHECK(std::ranges::count(srv.surface_tilings, 0.25f) == 1);
         return srv.layer_sets[0][0][0];
     };
-    CHECK(load("") == "stones.dds");
-    CHECK(load("ground_mask.dds").empty());
+    CHECK(load("", layers) == "stones.dds");
+    CHECK(load("ground_mask.dds", layers).empty());
+    CHECK(load("", "").empty());
     std::filesystem::remove(file);
 }
 
