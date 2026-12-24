@@ -70,6 +70,9 @@
 - Caribbean Legend: палубу кораблей больше не закрывает белый лист.
 - Если игре не хватило памяти видеокарты и она закрылась, приложение при следующем открытии говорит об этом и советует
   снизить качество текстур (Android 11 и новее).
+- Магазин, склад и обмен между кораблями: кнопки шага количества больше не выходят за край панели — все шесть, от «−−−»
+  до «+++», видны и нажимаются на обычном телефоне. При обмене между кораблями у количества появились «Все» с обеих
+  сторон.
 
 **English**
 
@@ -139,6 +142,9 @@
 - Caribbean Legend: a white sheet no longer covers the ships' decks.
 - If the game closed because the graphics memory ran out, the app says so when it is next opened and advises a lower
   texture quality (Android 11 and later).
+- Shop, storehouse and exchange between ships: the steps of the amount no longer run past the panel's edge; all six, from
+  «−−−» to «+++», are seen and can be tapped on an ordinary phone. The exchange between ships has «All» on both sides of
+  the amount.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

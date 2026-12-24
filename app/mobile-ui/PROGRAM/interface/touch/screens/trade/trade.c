@@ -148,7 +148,7 @@ void TouchTrade_Quantity(aref game, aref look, aref deal, string label, aref out
 	object quantity = {value = deal.value, min = deal.low, max = deal.high, zones = true, origin = 0,
 	                   lessLabel = UiText("trade.give"), moreLabel = UiText("trade.take"), label = label,
 	                   allLabel = UiText("common.all"), summary = "-", moreReason = "", reason = "",
-	                   disabled = !sti(game.deal.edit), all = true, stack = true, surface = "wood"};
+	                   disabled = !sti(game.deal.edit), all = true, surface = "wood"};
 	aref row = TouchLib_Item(game, "rows", sti(game.deal.row));
 	quantity.origin = row.own;
 	if (sti(game.money))

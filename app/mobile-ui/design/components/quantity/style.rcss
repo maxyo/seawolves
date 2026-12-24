@@ -2,10 +2,11 @@
 c-quantity { display: block; width: 100%; color: @{color.text}; }
 c-quantity.disabled { opacity: 0.55; }
 c-quantity .wrap { position: relative; display: flex; flex-direction: row; align-items: center; gap: 2dp; box-sizing: border-box; width: 100%; height: @{spec.height}dp; }
-c-quantity .grp { display: flex; flex-direction: row; flex: 0 0 auto; gap: 4dp; }
+c-quantity .grp { display: flex; flex-direction: row; flex: 0 1 auto; min-width: 0; gap: 4dp; }
 
-/* steps: a 48×48 plate each, the glyph at the title size: a finger target reads as one on its own */
-c-quantity .step { display: block; flex: 0 0 auto; box-sizing: border-box; width: @{spec.step}dp; height: @{spec.height}dp; border-radius: 8dp;
+/* steps: a 48×48 plate each, the glyph at the title size: a finger target reads as one on its own. In a place too narrow
+   for all of them they share its width, equally and still 48 dp tall: a step never leaves the control */
+c-quantity .step { display: block; flex: 0 1 auto; min-width: 0; box-sizing: border-box; width: @{spec.step}dp; height: @{spec.height}dp; border-radius: 8dp;
     border: 1dp @{color.brass/.45}; background-color: @{color.black/.25};
     text-align: center; white-space: nowrap; font-weight: bold; font-size: @{spec.glyphFont}dp; line-height: @{spec.height}dp; letter-spacing: 1dp;
     color: @{color.brass}; font-effect: shadow(0dp 1dp @{color.black}); }

@@ -726,7 +726,6 @@
      "moreReason": "",
      "origin": 500,
      "reason": "",
-     "stack": true,
      "steps": [
       1,
       10
