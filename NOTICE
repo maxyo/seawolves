@@ -127,7 +127,8 @@ taken from, traced from or derived from game assets):
       an image model (OpenAI gpt-image through ChatGPT, October 2026) from a
       text description, then reduced in size; app/mobile-ui/design/bake_textures.py
       bakes the shading into them. The wood and paper grain beside them
-      (wood-grain.png, paper-grain.png) is noise made by that script.
+      (wood-grain.png, paper-grain.png) is noise made by that script, and so
+      are the materials of a game's own theme in app/mobile-ui/design/themes/.
   app/mobile-ui/design/images/dustoff.png
       the Dustoff studio wordmark shown on the About screen. Its letters were
       set in Righteous by Astigmatic (https://github.com/google/fonts, SIL OFL

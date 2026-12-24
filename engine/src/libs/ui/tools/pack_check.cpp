@@ -2,7 +2,7 @@
 // on the recorded models and states, without a GL context and without game data.
 //
 //   storm_ui_pack_check --pack DIR --fixtures DIR [--only NAME] [--crawl 0|1] [--shard K/N] [--actions FILE]
-//                       [--app-contract FILE] [--flicker FILE] [--prewarm FILE]
+//                       [--app-contract FILE] [--flicker FILE] [--prewarm FILE] [--theme NAME]
 //
 // What a case is, what the crawl taps and what fails a run: ../README.md, "Pack contract check".
 // Exit 0 when every case is clean, 1 otherwise, 2 for bad arguments.
@@ -54,6 +54,7 @@ struct Case
 // The font uses of every document now (src/prewarm.h), for the pack's prewarm list,
 // and the layout width (dp) they were laid out at. The list is made for the common phone: a case of another size
 // (Case::width, height) adds nothing to it.
+std::string g_theme; // --theme: the pack in the look of one game
 std::set<FontUse> g_font_uses;
 double g_layout_width = 0.0;
 bool g_common_size = true;
@@ -187,6 +188,7 @@ class Session
         config.check_taps = true;    // a drawn tap that maps to nothing is an error
         config.trace_actions = true; // the flicker check: every tap's frames until they settle (ActionTrace)
         config.files = files_.get();
+        config.theme = g_theme;
         config.backend = &backend_;
         config.density = 2.625f;
         config.width = c.width > 0.0f ? static_cast<int>(std::lround(c.width * config.density)) : 2400; // 914 x 411 dp
@@ -1328,6 +1330,8 @@ bool ParseOptions(int argc, char **argv, Options &options)
             options.pack = value;
         else if (key == "--fixtures")
             options.fixtures = value;
+        else if (key == "--theme")
+            g_theme = value;
         else if (key == "--only")
             options.only = value;
         else if (key == "--actions")
@@ -1359,7 +1363,8 @@ bool ParseOptions(int argc, char **argv, Options &options)
     {
         std::fprintf(stderr,
                      "usage: storm_ui_pack_check --pack DIR --fixtures DIR [--only NAME] [--crawl 0|1] [--shard K/N] "
-                     "[--actions FILE] [--app-contract FILE] [--flicker FILE] [--prewarm FILE]\n");
+                     "[--actions FILE] [--app-contract FILE] [--flicker FILE] [--prewarm FILE] "
+                     "[--theme NAME]\n");
         return false;
     }
     return true;
@@ -1601,6 +1606,7 @@ int CheckGallery(const fs::path &pack)
     double clock = 0.0;
     std::vector<std::string> errors;
     Config config = CheckConfig(*files, backend, clock);
+    config.theme = g_theme;
     config.on_log = [&errors](LogLevel level, const std::string &line) {
         if (level == LogLevel::Error)
             errors.push_back(line);
@@ -1722,7 +1728,9 @@ int CheckPrewarm(const fs::path &pack, bool whole_run)
 {
     int problems = 0;
     const Json pack_json = Json::parse(Read(pack / "pack.json"), nullptr, false);
-    const std::string listed_path = pack_json.is_object() ? pack_json.value("prewarm", std::string()) : std::string();
+    std::string listed_path = pack_json.is_object() ? pack_json.value("prewarm", std::string()) : std::string();
+    if (const std::string own = "themes/" + g_theme + "/" + listed_path; !g_theme.empty() && fs::exists(pack / own))
+        listed_path = own; // a theme with fonts of its own
     const Json list = listed_path.empty() ? Json() : Json::parse(Read(pack / listed_path), nullptr, false);
     if (!list.is_object() || !list.value("fonts", Json()).is_array() || !list.value("layoutWidth", Json()).is_number())
     {

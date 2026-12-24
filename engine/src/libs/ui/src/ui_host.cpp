@@ -23,6 +23,7 @@
 #include <cstring>
 #include <fstream>
 #include <map>
+#include <set>
 
 namespace storm::ui
 {
@@ -54,6 +55,27 @@ class DirectorySource final : public FileSource
 
   private:
     std::string root_;
+};
+
+// The pack with the files of one theme in the place of the base's.
+class ThemedSource final : public FileSource
+{
+  public:
+    ThemedSource(FileSource &pack, const std::string &theme, const Json &paths)
+        : pack_(pack), folder_("themes/" + theme + "/")
+    {
+        for (const Json &path : paths)
+            own_.insert(path.get<std::string>());
+    }
+    bool Read(const std::string &path, std::vector<uint8_t> &out) override
+    {
+        return pack_.Read(own_.contains(path) ? folder_ + path : path, out);
+    }
+
+  private:
+    FileSource &pack_;
+    std::string folder_;
+    std::set<std::string> own_;
 };
 
 bool ReadJson(FileSource &files, const std::string &path, Json &out, std::string *error)
@@ -359,8 +381,25 @@ bool HostImpl::Start(const Config &config, std::string *error)
             *error = "no render backend given";
         return false;
     }
-    files_ = std::make_unique<PackFiles>(*config.files);
     Rml::SetSystemInterface(&system_);
+    Json pack;
+    if (!ReadJson(*config.files, "pack.json", pack, error))
+        return false;
+    if (!config.theme.empty())
+    {
+        const Json themes = pack.value("themes", Json::object());
+        if (const auto theme = themes.find(config.theme); theme != themes.end())
+        {
+            themed_ = std::make_unique<ThemedSource>(*config.files, config.theme, *theme);
+            config_.files = themed_.get();
+            if (!ReadJson(*config_.files, "pack.json", pack, error)) // its own fonts, when it has them
+                return false;
+        }
+        else
+            Rml::Log::Message(Rml::Log::LT_WARNING, "the UI pack has no theme '%s': the base look is shown",
+                              config.theme.c_str());
+    }
+    files_ = std::make_unique<PackFiles>(*config_.files);
     Rml::SetFileInterface(files_.get());
     renderer_ = std::make_unique<FrameRenderer>(backend_->Interface(), counters_);
     renderer_->Record(config.verify_unchanged);
@@ -375,17 +414,15 @@ bool HostImpl::Start(const Config &config, std::string *error)
     document_instancer_ = std::make_unique<CountedDocumentInstancer>(counters_);
     Rml::Factory::RegisterElementInstancer("body", document_instancer_.get());
 
-    Json pack, components, icons;
-    if (!ReadJson(*config.files, "pack.json", pack, error))
-        return false;
+    Json components, icons;
     const std::string icons_path = pack.value("icons", std::string("icon-atlas/atlas.json"));
-    if (!ReadJson(*config.files, pack.value("components", std::string("components.json")), components, error) ||
-        !ReadJson(*config.files, icons_path, icons, error))
+    if (!ReadJson(*config_.files, pack.value("components", std::string("components.json")), components, error) ||
+        !ReadJson(*config_.files, icons_path, icons, error))
         return false;
     // The pack's pictures and the icon atlas's pages, decoded now: a first draw only uploads them.
-    g_pack = {config.files, {}};
+    g_pack = {config_.files, {}};
     for (const Json &image : pack.value("images", Json::array()))
-        if (!LoadPackImage(*config.files, *backend_, image.get<std::string>(), PackFormat::Rgba8, error))
+        if (!LoadPackImage(*config_.files, *backend_, image.get<std::string>(), PackFormat::Rgba8, error))
             return false;
     const std::string icon_dir = icons_path.substr(0, icons_path.rfind('/') + 1);
     for (const Json &page : icons.value("pages", Json::array()))
@@ -393,7 +430,7 @@ bool HostImpl::Start(const Config &config, std::string *error)
         const std::string file = icon_dir + page.at("file").get<std::string>();
         const int channels = page.at("channels").get<int>();
         const PackFormat format = channels == 1 ? PackFormat::R8 : channels == 2 ? PackFormat::Rg8 : PackFormat::Rgba8;
-        if (!LoadPackImage(*config.files, *backend_, file, format, error))
+        if (!LoadPackImage(*config_.files, *backend_, file, format, error))
             return false;
     }
     settings_ = pack.value("settings", Json::object());
@@ -439,7 +476,7 @@ bool HostImpl::Start(const Config &config, std::string *error)
     for (const auto &entry : string_files.items())
     {
         Json table;
-        if (!ReadJson(*config.files, entry.value().get<std::string>(), table, error))
+        if (!ReadJson(*config_.files, entry.value().get<std::string>(), table, error))
             return false;
         strings_[entry.key()] = std::move(table);
     }
@@ -453,7 +490,7 @@ bool HostImpl::Start(const Config &config, std::string *error)
     if (!layout_path.empty())
     {
         Json layout;
-        if (!ReadJson(*config.files, layout_path, layout, error) || !hud::ParseLayout(layout, layout_, error))
+        if (!ReadJson(*config_.files, layout_path, layout, error) || !hud::ParseLayout(layout, layout_, error))
             return false;
     }
     hud_ = std::make_unique<hud::Hud>(*this);
@@ -471,7 +508,7 @@ bool HostImpl::Start(const Config &config, std::string *error)
     if (const std::string list_path = pack.value("prewarm", std::string()); !list_path.empty())
     {
         Json list;
-        if (!ReadJson(*config.files, list_path, list, error))
+        if (!ReadJson(*config_.files, list_path, list, error))
             return false;
         if (!list.is_object() || !list.value("fonts", Json()).is_array() ||
             !list.value("layoutWidth", Json()).is_number() || list["layoutWidth"].get<double>() <= 0.0)

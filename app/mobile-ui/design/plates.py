@@ -95,7 +95,7 @@ def draw_plate(job):
     width, height = plate["size"]
     size = (round(width * SCALE), round(height * SCALE))
     rng = random.Random(name.split("-")[0])  # pressed and dull are the same piece
-    streak, fine, blot = noise(rng, size, (90, 3)), noise(rng, size, (30, 2)), noise(rng, size, (56, 34))
+    streak, fine, blot = noise(rng, size, shape["streak"]), noise(rng, size, (30, 2)), noise(rng, size, (56, 34))
     half_w = width / 2 - SHADOW["side"]
     half_h = (height - SHADOW["top"] - SHADOW["under"] - foot) / 2
     centre_x, centre_y = width / 2, SHADOW["top"] + half_h

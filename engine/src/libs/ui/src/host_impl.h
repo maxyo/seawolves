@@ -289,6 +289,7 @@ class HostImpl final : public Host, public Services, public screens::Surface, pu
 
     Config config_;
     System system_;
+    std::unique_ptr<FileSource> themed_; // the pack seen through Config::theme
     std::unique_ptr<PackFiles> files_;
     RenderBackend *backend_ = nullptr;
     std::unique_ptr<FrameRenderer> renderer_;

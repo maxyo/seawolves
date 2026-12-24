@@ -624,7 +624,7 @@ class BgfxCapture final : public Capture
 // Command line options (see the top of the file).
 struct Options
 {
-    std::string pack, doc, out = "shot.png", game_root, script, interface;
+    std::string pack, theme, doc, out = "shot.png", game_root, script, interface;
     int views = storm::render::kUiViewCount;
     std::vector<std::string> states;
     int width_dp = 915, height_dp = 412;
@@ -640,6 +640,8 @@ int ParseOptions(int argc, char **argv, Options &options)
         const std::string key = argv[i], value = argv[i + 1];
         if (key == "--pack")
             options.pack = value;
+        else if (key == "--theme")
+            options.theme = value;
         else if (key == "--doc")
             options.doc = value;
         else if (key == "--out")
@@ -674,7 +676,7 @@ int ParseOptions(int argc, char **argv, Options &options)
         std::fprintf(stderr,
                      "usage: storm_ui_shot --pack DIR (--doc FILE | --interface JSON | --state CHANNEL=JSON …) [--size "
                      "WxH] [--density D] [--out PNG] [--game-root DIR] [--safe L,T,R,B] [--script S] [--views N] "
-                     "[--fixture DIR]\n");
+                     "[--fixture DIR] [--theme NAME]\n");
         return 2;
     }
     return 0;
@@ -1160,6 +1162,7 @@ int main(int argc, char **argv)
     storm::ui::Config config;
     config.check_taps = true; // a drawn tap that maps to nothing is an error
     config.files = files.get();
+    config.theme = options.theme;
     config.backend = capture->Backend();
     config.show_errors = true;
     config.verify_unchanged = true;

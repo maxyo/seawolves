@@ -15,10 +15,16 @@
 Sources:  tokens.json, icons.json, capabilities.json, scripts.json, components/*/{spec.json,template.rml,style.rcss},
           screens/<name>/{spec.json,template.rml,style.rcss}, base.rcss, overlay.rml, screen.rml, hud.rml, hud-layout.json,
           gallery/*.rml, fonts/, textures/ (baked from textures-src/ by bake_textures.py), images/,
-          icon-atlas/ (baked from icons.json by bake_icons.py)
+          icon-atlas/ (baked from icons.json by bake_icons.py), themes/<name>/textures/ (bake_textures.py)
 Outputs:  <repo>/build/ui-pack/        the runtime pack the application ships as assets/ui
+
+A theme is the look of one game (tokens.json `themes`, by the key of its engine profile): its colours, its materials
+(bake.json `themes`) and, if it has them, its fonts. The pack holds the files it changes under themes/<name>/, listed in
+pack.json `themes`; the runtime reads those in the place of the base's (engine Config::theme). The markup is the same in
+every theme.
 """
 import argparse
+import fnmatch
 import hashlib
 import json
 import re
@@ -43,6 +49,7 @@ class DesignError(Exception):
 def load_tokens():
     tokens = json.loads((HERE / "tokens.json").read_text(encoding="utf-8"))
     tokens.pop("$comment", None)
+    tokens.pop("themes")  # load_themes
     seen = {}
     for name, value in tokens["color"].items():
         if not re.fullmatch(r"#[0-9a-f]{6}", value):
@@ -51,6 +58,70 @@ def load_tokens():
             raise DesignError(f"tokens.json: color.{name} repeats the value of color.{seen[value]}; one colour, one token")
         seen[value] = name
     return tokens
+
+
+def font_roles(font):
+    """The roles of the text faces: `<role>` names the family, `<role>Files` its files in fonts/."""
+    return [key.removesuffix("Files") for key in font if key.endswith("Files")]
+
+
+def load_themes(tokens):
+    """{theme: the tokens with its own colours and fonts over the base's}."""
+    themes = json.loads((HERE / "tokens.json").read_text(encoding="utf-8"))["themes"]
+    themes.pop("$comment", None)
+    shared = themes.pop("shared")
+    everywhere = {name for name in tokens["color"] if any(fnmatch.fnmatchcase(name, one) for one in shared)}
+    idle = [one for one in shared if not fnmatch.filter(tokens["color"], one)]
+    if idle:
+        raise DesignError(f"tokens.json: themes.shared names no colour: {idle}")
+    themed = {}
+    for theme, groups in themes.items():
+        if not set(groups) <= {"color", "font"}:
+            raise DesignError(f"tokens.json: themes.{theme} may hold `color` and `font` only, got {sorted(groups)}")
+        its = dict(tokens)
+        if "color" in groups:
+            its["color"] = theme_colours(theme, groups["color"], tokens["color"], everywhere)
+        if "font" in groups:
+            its["font"] = theme_fonts(theme, groups["font"], tokens["font"])
+        themed[theme] = its
+    return themed
+
+
+def theme_colours(theme, own, base, everywhere):
+    where = f"tokens.json: themes.{theme}.color"
+    for name, value in own.items():
+        if name not in base:
+            raise DesignError(f"{where}.{name} is no colour of the base palette")
+        if name in everywhere:
+            raise DesignError(f"{where}.{name} is the same in every game (themes.shared)")
+        if not re.fullmatch(r"#[0-9a-f]{6}", value):
+            raise DesignError(f"{where}.{name} must be lower-case #rrggbb, got {value}")
+    left_out = [name for name in base if name not in own and name not in everywhere]
+    if left_out:
+        raise DesignError(f"{where} leaves out {', '.join(left_out)}: the base's would show between its own colours "
+                          "(give it one, or name it in themes.shared)")
+    return {**base, **own}
+
+
+def theme_fonts(theme, own, base):
+    """The fonts of a theme: a role's family and its files come together."""
+    where = f"tokens.json: themes.{theme}.font"
+    known = {role + end for role in font_roles(base) for end in ("", "Files")}
+    if not set(own) <= known:
+        raise DesignError(f"{where}: expected some of {sorted(known)}, got {sorted(set(own) - known)}")
+    for role in font_roles(base):
+        if (role in own) != (f"{role}Files" in own):
+            raise DesignError(f"{where}: {role} and {role}Files go together")
+        for file in own.get(f"{role}Files", []):
+            if not (HERE / "fonts" / file).exists():
+                raise DesignError(f"{where}.{role}Files: no fonts/{file}")
+    return {**base, **own}
+
+
+def theme_prewarm(text, base, own):
+    """The list of the fonts made ahead with a theme's families in the place of the base's."""
+    families = {base[role].lower(): own[role].lower() for role in font_roles(base)}
+    return re.sub(r'(?<="family":")[^"]*', lambda family: families.get(family[0], family[0]), text)
 
 
 def rgb(value):
@@ -104,10 +175,21 @@ def substitute(text, tokens, target, where, extra=None):
 # --------------------------------------------------------------------------- textures
 
 
-def load_bake_specs():
+def laid_over(base, own):
+    """`own` over `base`, key by key also inside."""
+    return base | {key: laid_over(base[key], value) if isinstance(value, dict) and key in base else value
+                   for key, value in own.items()}
+
+
+def load_bake_specs(theme=None):
+    """{texture: its spec}; what a theme draws otherwise (bake.json `themes`) lies over the base's, key by key."""
     specs = json.loads((HERE / "textures-src" / "bake.json").read_text(encoding="utf-8"))
     specs.pop("$comment", None)
-    return specs
+    themes = specs.pop("themes")
+    own = themes.get(theme, {})
+    if not set(own) <= set(specs):
+        raise DesignError(f"bake.json: themes.{theme} names a texture the base has not: {sorted(set(own) - set(specs))}")
+    return laid_over(specs, own)
 
 
 def bake_digest(name, spec, tokens):
@@ -118,19 +200,38 @@ def bake_digest(name, spec, tokens):
         used = [token for metal in spec["colours"].values() for token in metal]
     else:
         digest = hashlib.sha256(b"" if "grain" in spec else (HERE / "textures-src" / name).read_bytes())
-        used = [token for token, _ in spec["shade"]]
+        used = [token for token, _ in spec["shade"]] + spec.get("ground", [])
     colours = {token: tokens["color"][token] for token in used}
     digest.update(json.dumps([spec, colours], sort_keys=True).encode())
     return digest.hexdigest()
 
 
-def check_baked_textures(tokens):
-    """textures/ holds pictures baked by bake_textures.py (Pillow); fail when one is stale."""
-    recorded_path = HERE / "textures" / "baked.json"
-    recorded = json.loads(recorded_path.read_text(encoding="utf-8")) if recorded_path.exists() else {}
-    for name, spec in load_bake_specs().items():
-        if recorded.get(name) != bake_digest(name, spec, tokens) or not (HERE / "textures" / name).exists():
-            raise DesignError(f"textures/{name} is stale (textures-src/{name} or bake.json changed): run mobile-ui/design/bake_textures.py")
+def baked_folders(tokens, themes):
+    """{folder: ({texture: (spec, digest)}, tokens)}: textures/ of the base and, for each theme that changes a texture,
+    themes/<theme>/textures/ with only the changed ones."""
+    digests = lambda theme, its: {name: (spec, bake_digest(name, spec, its)) for name, spec in load_bake_specs(theme).items()}
+    base = digests(None, tokens)
+    folders = {"textures": (base, tokens)}
+    for theme, its in themes.items():
+        changed = {name: baked for name, baked in digests(theme, its).items() if baked[1] != base[name][1]}
+        if changed:
+            folders[f"themes/{theme}/textures"] = (changed, its)
+    return folders
+
+
+def check_baked_textures(tokens, themes):
+    """The texture folders hold pictures baked by bake_textures.py (Pillow); fail when one is stale."""
+    folders = baked_folders(tokens, themes)
+    for folder, (textures, _) in folders.items():
+        recorded_path = HERE / folder / "baked.json"
+        recorded = json.loads(recorded_path.read_text(encoding="utf-8")) if recorded_path.exists() else {}
+        for name, (_, digest) in textures.items():
+            if recorded.get(name) != digest or not (HERE / folder / name).exists():
+                raise DesignError(f"{folder}/{name} is stale (its source, bake.json or a colour changed): run mobile-ui/design/bake_textures.py")
+    left = {path.relative_to(HERE).as_posix() for path in HERE.glob("themes/*/textures/*") if path.name != "baked.json"}
+    left -= {f"{folder}/{name}" for folder, (textures, _) in folders.items() for name in textures}
+    if left:
+        raise DesignError(f"no theme uses {sorted(left)}: run mobile-ui/design/bake_textures.py")
 
 
 IMAGE_REF = re.compile(r"images/[A-Za-z0-9_.-]+")
@@ -1292,7 +1393,7 @@ def build_pack(tokens, components, icon_pack, strings, only=None):
     if not only:
         files.update(hud_pages)
         documents += sorted(hud_pages)
-    fonts = tokens["font"]["bodyFiles"] + tokens["font"]["carvedFiles"] + tokens["font"]["scriptFiles"]
+    fonts = list(dict.fromkeys(file for role in font_roles(tokens["font"]) for file in tokens["font"][f"{role}Files"]))
     # The fonts the screens and the HUD draw, made ahead by the runtime (engine src/libs/ui/src/prewarm.h,
     # Host::Prewarm): written and checked by the engine's storm_ui_pack_check --prewarm over the recorded models.
     prewarm = None
@@ -1324,6 +1425,21 @@ def build_pack(tokens, components, icon_pack, strings, only=None):
         **({"prewarm": prewarm} if prewarm else {}),
     }, ensure_ascii=False, indent=1)
     return files, fonts
+
+
+def add_themes(pack, themed, folders):
+    """Puts into the pack what each theme changes: {theme: its whole pack} -> themes/<theme>/<path> and pack.json `themes`
+    ({theme: [paths]}; its textures are copied by main). The gallery is drawn in the base look only."""
+    listed = {}
+    for theme, files in themed.items():
+        changed = {path: text for path, text in files.items()
+                   if text != pack[path] and not path.startswith("gallery/")}
+        pack.update({f"themes/{theme}/{path}": text for path, text in changed.items()})
+        textures, _ = folders.get(f"themes/{theme}/textures", ({}, None))
+        listed[theme] = sorted(changed) + [f"textures/{name}" for name in sorted(textures)]
+    index = json.loads(pack["pack.json"])
+    index["themes"] = listed
+    pack["pack.json"] = json.dumps(index, ensure_ascii=False, indent=1)
 
 
 def write_tree(root, files):
@@ -1361,7 +1477,8 @@ def main():
     try:
         tokens = load_tokens()
         check_colour_literals()
-        check_baked_textures(tokens)
+        themes = load_themes(tokens)
+        check_baked_textures(tokens, themes)
         check_images()
         only = set(args.only.split(",")) | {"icon"} if args.only else None
         components = load_components(tokens, only)
@@ -1381,6 +1498,15 @@ def main():
         strings = load_strings(args.engine_root, not args.no_engine_check)
         check_hud_contract(args.engine_root, not args.no_engine_check)
         pack, fonts = build_pack(tokens, components + screens, icon_pack, strings, only)
+        if not only:
+            themed = {}
+            for theme, its in themes.items():
+                parts = load_components(its) + load_components(its, root="screens")
+                resolve_shapes(parts, its)
+                themed[theme], its_fonts = build_pack(its, parts, icon_pack, strings)
+                themed[theme]["prewarm.json"] = theme_prewarm(themed[theme]["prewarm.json"], tokens["font"], its["font"])
+                fonts += [font for font in its_fonts if font not in fonts]
+            add_themes(pack, themed, baked_folders(tokens, themes))
     except (DesignError, json.JSONDecodeError, KeyError) as error:
         print(f"design build failed: {error}", file=sys.stderr)
         return 1
@@ -1396,6 +1522,7 @@ def main():
         shutil.copytree(HERE / "textures", args.pack / "textures", ignore=shutil.ignore_patterns("baked.json"))
     if not only:
         shutil.copytree(HERE / "images", args.pack / "images")
+        shutil.copytree(HERE / "themes", args.pack / "themes", ignore=shutil.ignore_patterns("baked.json"), dirs_exist_ok=True)
     shutil.copytree(HERE / "icon-atlas", args.pack / "icon-atlas")
     print(f"pack: {len(pack)} files, {len(components)} components, {len(baked)} icons -> {args.pack}")
     return 0

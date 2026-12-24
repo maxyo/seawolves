@@ -58,6 +58,8 @@ def collect_ui_pack(repo: Path, engine: Path, gallery: bool):
     icon_dir = icons.rpartition('/')[0]
     pictures = set(index.get('images', [])) | {
         f'{icon_dir}/{page["file"]}' for page in json.loads((pack / icons).read_text(encoding='utf-8'))['pages']}
+    # A theme's own material textures, each in the place of a picture of the base.
+    pictures |= {f'themes/{theme}/{path}' for theme, paths in index['themes'].items() for path in paths if path in pictures}
     files = {}
     for path in sorted(pack.rglob('*')):
         if not path.is_file():

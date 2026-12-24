@@ -1,5 +1,7 @@
 #include "engine_ui.hpp"
 
+#include "game_profile.hpp"
+
 namespace storm::android::ui
 {
 // Once the renderer's device is ready: a host on the activity's assets, attached to the frames, given everything the
@@ -45,6 +47,7 @@ storm::ui::Config EngineUi::MakeConfig(const storm::render::SurfaceMetrics &surf
 {
     storm::ui::Config config;
     config.files = &Pack();
+    config.theme = storm::gameProfileFacts().key;
     config.backend = backend_.get();
     config.width = int(surface.width_px);
     config.height = int(surface.height_px);

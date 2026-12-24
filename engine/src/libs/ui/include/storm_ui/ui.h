@@ -54,6 +54,10 @@ enum class LogLevel
 struct Config
 {
     FileSource *files = nullptr; // must outlive the host
+    // The look of one game: a theme of the pack (pack.json "themes", by the key of the game's engine profile), its
+    // files read in the place of the base's. Empty: the base (screens without a game). One the pack has not: the base,
+    // with a warning in the log.
+    std::string theme;
     // Renderer seam, required: BgfxBackend::Create() (backend_bgfx.h). There is no default.
     RenderBackend *backend = nullptr; // must outlive the host
     int width = 0;                    // physical pixels

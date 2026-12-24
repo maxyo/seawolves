@@ -92,6 +92,8 @@
   выбранная строка светится, заголовки колонок и разделов видно сразу, пергамент без полос, текст контрастнее.
 - Шесть разделов (персонаж, корабль, журнал, торговля, нации, предметы) стоят в шапке сразу за лентой «назад», на одном
   месте на всех экранах, а название экрана больше не мельчает; вкладки под ними занимают меньше высоты.
+- Caribbean Legend: мобильный интерфейс в цветах самой игры — почти чёрные потёртые панели, тонкие бледно-золотые рамки,
+  синяя полоса в шапке, серый пергамент. У «Каждому своё» прежний вид.
 - Новые шрифты, каждый на своём месте: заголовки, вкладки и слова кнопок вырезаны капителью, как в самой игре; тексты
   набраны живым книжным шрифтом, который легче читать; имена кораблей и собеседников написаны пером.
 - Кнопки нарисованы заново. Пластина с вырезанными углами только под одним главным действием экрана: латунь, а у опасного
@@ -234,6 +236,8 @@
   selected row, column and section heads seen at once, parchment without stripes, text with more contrast.
 - The six sections (character, ship, journal, trade, nations, items) stand in the header right after the back ribbon,
   at one place on every screen, and a screen's title no longer shrinks; the tabs under them take less height.
+- Caribbean Legend: the mobile interface wears the game's own colours: worn, almost black panels, thin pale gold frames,
+  a blue band in the header, grey parchment. To Each His Own keeps its look.
 - New typefaces, each in its place: titles, tabs and the words of buttons are carved in small capitals, as in the game
   itself; texts are set in a lively book face that is easier to read; names of ships and speakers are written by pen.
 - The buttons are drawn anew. Only the one main action of a screen has a plate with cut corners, brass, or red sealing
