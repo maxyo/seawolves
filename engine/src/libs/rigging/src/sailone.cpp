@@ -70,6 +70,8 @@ SAILONE::~SAILONE()
     STORM_DELETE(sailtrope.rrs[1]);
     TEXTURE_RELEASE(pp->RenderService, surfaceTex);
     TEXTURE_RELEASE(pp->RenderService, m_nGeraldTex);
+    for (EMBLEM &emblem : emblems_)
+        TEXTURE_RELEASE(pp->RenderService, emblem.texture);
 }
 
 void SAILONE::goWave(SAILVERTEX *pv, uint32_t Delta_Time)

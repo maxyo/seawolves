@@ -619,6 +619,8 @@ storm_host_check(ball_splash_lifecycle SOURCES check.cpp ${src}/libs/ball_splash
     OPTIONS -O1 -g ${asan_strict} -fno-omit-frame-pointer CATCH2)
 storm_host_check(sail_normals.fill SOURCES check.cpp ${src}/libs/rigging/src/sail_grid.cpp
     INCLUDES ${src}/libs/rigging/src ${glm_headers} OPTIONS -O1 ${warnings} ${asan_strict} CATCH2)
+storm_host_check(sail_normals.picture SOURCES picture_check.cpp INCLUDES ${src}/libs/rigging/src ${glm_headers}
+    OPTIONS -O1 ${warnings} ${asan_strict} CATCH2)
 storm_host_check(sail_normals.grid SOURCES grid_check.cpp INCLUDES ${glm_headers}
     OPTIONS -O1 ${warnings} ${asan_strict} CATCH2)
 # The sea's wave tree, compiled once for the two checks that read it (the sea library itself needs the renderer).

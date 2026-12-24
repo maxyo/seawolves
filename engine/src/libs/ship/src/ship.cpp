@@ -1556,6 +1556,15 @@ uint64_t SHIP::ProcessMessage(MESSAGE &message)
             core.PostEvent("ShipHullPreviewUpdated", 0, "lsl", ShipType(), paint.c_str(), 1);
         return 1;
     }
+    case MSG_SHIP_PREVIEW_SAIL_PAINT: {
+        ATTRIBUTES *const request = message.AttributePointer();
+        const bool notify = message.Long() != 0;
+        if (!request || !core.Send_Message(sail_id, "lia", MSG_SAIL_PAINT, GetId(), request))
+            return 0;
+        if (notify)
+            core.PostEvent("ShipSailPaintUpdated", 0, "lll", ShipType(), request->GetAttributeClass("node") ? 1 : 0, 1);
+        return 1;
+    }
     case MSG_SHIP_SET_CUSTOM_FLAG: {
         const entid_t flag_entity = message.EntityID();
         if (flag_entity != invalid_entity)

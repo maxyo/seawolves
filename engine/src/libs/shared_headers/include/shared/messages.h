@@ -79,6 +79,11 @@
 // "lsl": the hull's paint, "common/Hull2" (a folder of the ship's textures); not zero: tell when it is on by the
 // event ShipHullPreviewUpdated(ship type, paint, success). 0: the ship has no such paint
 #define MSG_SHIP_PREVIEW_HULL 50316
+// "lal": a request of a screen that paints sails, not zero: tell when it is done by the event
+// ShipSailPaintUpdated(ship type, whether an emblem, success). 0: it cannot be done. The requests (rigging
+// sail_paint.cpp): fabric and sailColor; node, group, side (0 front, 1 back) and emblem {id, x, y, size}, none: taken
+// off; pick, x, y; isolateSail, node, group
+#define MSG_SHIP_PREVIEW_SAIL_PAINT 50317
 #define MSG_SHIP_GET_MODEL 50328 // returns the hull's model entity
 #define MSG_SHIP_GET_SAIL_STATE 50325
 #define MSG_SHIP_CURVES 50400
@@ -386,6 +391,9 @@
 // Caribbean Legend: the camera's azimuth relative to the ship, radians; "e" a float variable to get it into, "f" to set
 #define MSG_SHIP_CAMERA_GET_AY 41900
 #define MSG_SHIP_CAMERA_SET_AY 41901
+// "lfl": where the ship stands in the frame, -1 its left edge .. 1 the right one (a screen covers the rest); not zero:
+// the camera moves by the real time while the game's stands
+#define MSG_SHIP_CAMERA_SET_PAINT_VIEW 41902
 #define MSG_DECK_CAMERA_GET_AY 41910
 // Caribbean Legend's aiming camera: "lf" whether the view's elevation follows the aim, the aim's elevation, radians
 #define MSG_FIRE_CAMERA_SET_AIM_PITCH 41911

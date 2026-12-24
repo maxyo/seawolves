@@ -8,6 +8,8 @@
 #include "vma.hpp"
 
 #include <filesystem>
+#include <optional>
+#include <string>
 
 class VDATA;
 
@@ -197,6 +199,23 @@ class SAIL : public SAIL_BASE
     int GetCharacterForGroup(int grNum) const;
     SAILONE *FindSailFromData(int gn, const char *nodeName, const char *grName) const;
     void SetSailTextures(int32_t grNum, VDATA *pvd) const;
+
+    // A sail by its host node and its group there.
+    struct SAILNAME
+    {
+        entid_t ship{};
+        std::string node;
+        int32_t group{};
+    };
+    std::optional<SAILNAME> hovered_, isolated_; // of a paint screen: outlined; the only one drawn of its ship
+    const GROUPDATA *GroupOfShip(entid_t ship) const;
+    SAILONE *FindNamed(const SAILNAME &name) const;
+    void SetSailEmblems(SAILONE &sail, const ATTRIBUTES *emblems) const;
+    bool Paint(entid_t ship, ATTRIBUTES &request);
+    bool PaintCanvas(entid_t ship, const ATTRIBUTES &request);
+    bool PickSail(entid_t ship, ATTRIBUTES &request);
+    bool Shown(const SAILONE &sail) const;
+    void DrawSail(SAILONE &sail) const;
     void DoRandomsSailsDmg(int chrIdx, int gn, float fDmg);
     void GetSailStatus(int chrIdx, int gn);
 
