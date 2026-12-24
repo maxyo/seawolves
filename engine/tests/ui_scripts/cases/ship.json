@@ -6421,7 +6421,6 @@
        "name": "<yard.bow>",
        "q": {
         "all": false,
-        "dense": true,
         "disabled": false,
         "max": 2,
         "min": 0,
@@ -6436,7 +6435,6 @@
        "name": "<yard.port>",
        "q": {
         "all": false,
-        "dense": true,
         "disabled": false,
         "max": 4,
         "min": 0,
@@ -6451,7 +6449,6 @@
        "name": "<yard.starboard>",
        "q": {
         "all": false,
-        "dense": true,
         "disabled": false,
         "max": 4,
         "min": 0,
@@ -6466,7 +6463,6 @@
        "name": "<yard.stern>",
        "q": {
         "all": false,
-        "dense": true,
         "disabled": false,
         "max": 2,
         "min": 0,
