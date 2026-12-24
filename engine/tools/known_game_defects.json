@@ -1809,6 +1809,20 @@
       "placeholder": "location/jungle12_uv1.dds",
       "drawn_as": "location/rock_cliff11.dds",
       "reason": "The model names the lettered test board as the colour of its ground and its stones, and its vertex colours are the numbers of a painting that is not shipped: their alpha is zero, so the ground would not show at all. The material file's own normal and rma maps are Rock_Cliff11's, the texture the game's earlier builds draw here."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "loc:LosTeques_town",
+      "file": "Resource/Models/Locations/Mine/minentown_locators.gm",
+      "error": "the location has no locator reload::gate",
+      "reason": "The mining town is the only town whose model lacks the locator gate: its way in from the jungle leads to gate_back (Program/locations/init/Cumana.c), and the game's reload puts who comes in at that name without its ending. The engine refuses the unknown place, as the original engine does."
+    },
+    {
+      "game": "caribbean_legend",
+      "scene": "loc:LosTeques_town",
+      "file": "Resource/Models/Locations/Mine/minentown_locators.gm",
+      "error": "error teleportation by location: LosTeques_town  on locator: reload::gate",
+      "reason": "The same defect, as the game's own login script reports it."
     }
   ]
 }
