@@ -26,8 +26,9 @@ enum class TextureContainer : uint8_t
 // The container of a file from its first bytes (at least 8 to recognise TXX).
 TextureContainer DetectTextureContainer(std::span<const uint8_t> head);
 
-// The file of a texture name (relative to the game, backslashes): under resource\textures, without doubled separators,
-// with ".tx" appended unless the name already names a texture file (.tx, .dds, .txx).
+// The file of a texture name (relative to the game, backslashes): under resource\textures, or where a name that starts
+// with "resource\" says (a game's scripts name the sails' skins so); without doubled separators, with ".tx" appended
+// unless the name already names a texture file (.tx, .dds, .txx).
 std::string TextureFilePath(std::string_view name);
 // The file of a texture name among the files that exist (`exists`: a path as TextureFilePath gives it): the named file,
 // else the same base name (without its .png, .tga, .bmp, .jpg, .dds, .txx, .tx) as .dds, .tga.tx, .tx or .txx, the

@@ -29,11 +29,34 @@ TextureContainer DetectTextureContainer(std::span<const uint8_t> head)
     return TextureContainer::Tx;
 }
 
+namespace
+{
+std::string Lower(std::string_view text)
+{
+    std::string lower(text);
+    std::ranges::transform(lower, lower.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    return lower;
+}
+
+// A name given from the game's root ("resource\\skins\\ships\\sails\\x.dds"), by its lower-case form.
+bool FromGameRoot(std::string_view lower)
+{
+    return lower.starts_with("resource\\") || lower.starts_with("resource/");
+}
+
+// A name given from the game's root that is not under resource\textures: it is that file or none.
+bool OutsideTextures(std::string_view name)
+{
+    std::string lower = Lower(name);
+    std::ranges::replace(lower, '/', '\\');
+    return FromGameRoot(lower) && !lower.starts_with("resource\\textures\\");
+}
+} // namespace
+
 std::string TextureFilePath(std::string_view name)
 {
-    std::string lower(name);
-    std::ranges::transform(lower, lower.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    std::string path = lower.starts_with("resource\\textures\\") ? "" : "resource\\textures\\";
+    const std::string lower = Lower(name);
+    std::string path = FromGameRoot(lower) ? "" : "resource\\textures\\";
     path += name;
     if (!lower.ends_with(".tx") && !lower.ends_with(".dds") && !lower.ends_with(".txx"))
         path += ".tx";
@@ -78,6 +101,8 @@ std::optional<std::string> ResolveInFolder(std::string_view name,
 std::optional<std::string> ResolveTextureFile(std::string_view name,
                                               const std::function<bool(const std::string &)> &exists)
 {
+    if (OutsideTextures(name))
+        return ResolveInFolder(name, exists);
     // Caribbean Legend's models name maps in folders that it ships in a folder above ("buildings\x_AO.dds" for the
     // root's x_AO.tga.tx): each folder up to resource\textures is tried in turn.
     std::string path(name);
@@ -101,12 +126,6 @@ std::optional<std::string> ResolveTextureFile(std::string_view name,
 
 namespace
 {
-std::string Lower(std::string_view text)
-{
-    std::string lower(text);
-    std::ranges::transform(lower, lower.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
-    return lower;
-}
 // "Resource\\Textures\\Ships\\Rig1.tga.tx" -> "rig1": the file part without .tx and one image extension.
 std::string BaseName(std::string_view name)
 {
@@ -148,6 +167,8 @@ TextureTree::Found TextureTree::FindNear(std::string_view name) const
 TextureTree::Found TextureTree::Choose(std::string_view name, const std::optional<std::string> &near) const
 {
     Found found;
+    if (OutsideTextures(name))
+        return found;
     const auto entry = by_base_.find(BaseName(name));
     if (entry == by_base_.end())
         return found;

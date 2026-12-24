@@ -225,10 +225,15 @@ void test_names()
     CHECK(TextureFilePath("Particles_New.TXX") == "resource\\textures\\Particles_New.TXX");
     CHECK(TextureFilePath("ships\\deck.dds.bak") == "resource\\textures\\ships\\deck.dds.bak.tx");
 
+    // A name from the game's root is the file it names.
+    CHECK(TextureFilePath("RESOURCE\\Skins\\ships\\canvas.dds") == "RESOURCE\\Skins\\ships\\canvas.dds");
+    CHECK(TextureFilePath("resource/skins/canvas.tga") == "resource/skins/canvas.tga.tx");
+    CHECK(TextureFilePath("resources\\box.dds") == "resource\\textures\\resources\\box.dds");
+
     // The file a name resolves to among the files that exist (lower case here, as a case-blind index answers).
     const std::set<std::string> files{"resource\\textures\\mainmenu\\plantscollection1.tga.tx",
                                       "resource\\textures\\props\\box.dds", "resource\\textures\\wall.tga.tx",
-                                      "resource\\textures\\wall.dds"};
+                                      "resource\\textures\\wall.dds", "resource\\skins\\ships\\canvas.dds"};
     const auto exists = [&files](const std::string &path) {
         std::string lower = path;
         std::ranges::transform(lower, lower.begin(),
@@ -250,6 +255,9 @@ void test_names()
     CHECK(resolved("Props\\old\\box.tga") == "resource\\textures\\Props\\box.dds");
     CHECK(resolved("resource\\textures\\buildings\\wall.png") == "resource\\textures\\wall.dds");
     CHECK(resolved("buildings\\Crate.png") == "none");
+    CHECK(resolved("RESOURCE\\SKINS\\SHIPS\\CANVAS.DDS") == "RESOURCE\\SKINS\\SHIPS\\CANVAS.DDS");
+    CHECK(resolved("resource\\skins\\ships\\canvas.tga") == "resource\\skins\\ships\\canvas.dds");
+    CHECK(resolved("resource\\skins\\ships\\wall.dds") == "none"); // not another folder's file of that name
 
     // A name in no folder it names: the one folder of the game's textures that holds its base name.
     const TextureTree tree({"resource\\textures\\buildings\\dirtK2.dds",
@@ -260,6 +268,7 @@ void test_names()
     CHECK(found("DIRTK2.TGA") == "resource\\textures\\buildings\\DIRTK2.dds");
     CHECK(found("SN_Ships\\1ShipsTextures\\rig1.tga") == "resource\\textures\\ships\\other\\rig1.tga.tx");
     CHECK(found("crate.tga") == "none");
+    CHECK(found("resource\\skins\\dirtK2.dds") == "none");
     // Two folders hold it: none is chosen, both are named.
     const TextureTree::Found both = tree.Find("bump_city.tga");
     CHECK((!both.file && both.folders.size() == 2));
