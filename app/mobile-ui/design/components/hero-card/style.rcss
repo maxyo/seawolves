@@ -1,30 +1,48 @@
-/* C-HeroCard: identity rail of the hero section (wood panel): portrait, name, rank, the roles the person holds,
-   health and energy bars, free points, state lines; the children sit at the bottom. One column of spec.width; where
-   this person's card would be cut in it (a short screen, many posts: the behaviour `fit`), the identity and the
-   figures stand side by side in a wider card. */
+/* C-HeroCard: who the person is. The portrait is a picture as wide as the card, the name, the rank and the posts held on
+   its foot; under it life and energy, then the lines of state (a tall screen adds the other figures). The portrait takes
+   the height the figures leave. Where the figures would be cut under it (a low screen, long words: the behaviour
+   `fit`), they stand beside it in a wider card. */
 c-hero-card {
     position: relative; display: flex; flex-direction: column; box-sizing: border-box; overflow: hidden;
-    width: @{spec.width}dp; height: 100%; gap: @{space.sm}dp; padding: 8dp 2dp 12dp 2dp;
+    width: @{spec.width}dp; height: 100%;
     color: @{color.text}; decorator: image(textures/wood-grain.png repeat), linear-gradient(@{color.woodTop} 0dp, @{color.wood} 64dp);
     shadow: @{color.brassLine/.34} 0 0 0 1dp, @{color.black/.6} 0 3dp 8dp 1dp;
 }
-c-hero-card > .hc-main { display: flex; flex-direction: column; gap: @{space.sm}dp; }
-c-hero-card > .hc-main > .hc-id { display: flex; flex-direction: column; gap: @{space.sm}dp; }
-c-hero-card > .hc-main > .hc-id > .hc-pic { display: flex; flex-direction: row; justify-content: center; }
-c-hero-card > .hc-main > .hc-id > .hc-names { padding: 0 8dp; text-align: center; line-height: 1.25; }
-c-hero-card > .hc-main > .hc-id > .hc-names > .hc-title { font-size: @{type.name}dp; font-weight: bold; }
-c-hero-card > .hc-main > .hc-id > .hc-names > .hc-sub,
-c-hero-card > .hc-main > .hc-id > .hc-names > .hc-roles { font-size: @{type.caption}dp; color: @{color.textSecond}; }
-c-hero-card > .hc-main > .hc-body { display: flex; flex-direction: column; gap: @{space.sm}dp; padding: 0 8dp; }
-c-hero-card > .hc-main > .hc-body > .hc-lines { font-size: @{type.caption}dp; line-height: 1.45; color: @{color.textSecond}; }
-c-hero-card > .hc-main > .hc-body > .hc-lines > .hc-line > .hc-v { color: @{color.text}; }
-c-hero-card > .hc-main > .hc-body > .hc-lines > .hc-line > .hc-v.tone-ok { color: @{color.ok}; }
-c-hero-card > .hc-main > .hc-body > .hc-lines > .hc-line > .hc-v.tone-danger { color: @{color.danger}; }
-c-hero-card > .hc-main > .hc-body > .hc-lines > .hc-line > .hc-v.tone-gold { color: @{color.brass}; }
-c-hero-card > .hc-fill { flex: 1 1 0; }
-c-hero-card > .hc-slot { flex: 0 0 auto; display: flex; flex-direction: column; gap: @{space.sm}dp; padding: 0 8dp; }
-c-hero-card.roomy { width: @{spec.widthRoomy}dp; }
-c-hero-card.roomy > .hc-main { flex-direction: row; align-items: flex-start; }
-c-hero-card.roomy > .hc-main > .hc-id, c-hero-card.roomy > .hc-main > .hc-body { flex: 1 1 0; min-width: 0; }
+c-hero-card > .hc-pic { position: relative; flex: 1 1 0; min-height: 104dp; max-height: 300dp; overflow: hidden; clip: always; background-color: @{color.woodInset}; border-bottom: 1dp @{color.brassLine/.5}; }
+c-hero-card > .hc-pic > .hc-sil { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; }
+c-hero-card > .hc-pic.has-image > .hc-sil { display: none; }
+/* the game's portraits carry a painted frame at their edges: it stays outside */
+c-hero-card > .hc-pic > .hc-face { position: absolute; left: -6dp; top: -6dp; right: -6dp; bottom: -6dp; }
+c-hero-card > .hc-pic.pressed > .hc-face { opacity: 0.8; }
+c-hero-card > .hc-pic > .hc-names { position: absolute; left: 0; right: 0; bottom: 0; padding: 28dp 8dp 6dp 8dp; text-align: center; line-height: 1.2;
+    decorator: linear-gradient(@{color.glass/0}, @{color.glass/.72} 28dp, @{color.glass/.92}); }
+c-hero-card > .hc-pic > .hc-names > .hc-title { font-size: @{type.name}dp; font-weight: bold; }
+c-hero-card > .hc-pic > .hc-names > .hc-sub,
+c-hero-card > .hc-pic > .hc-names > .hc-roles { font-size: @{type.caption}dp; color: @{color.textSecond}; }
+c-hero-card > .hc-body { flex: 0 0 auto; display: flex; flex-direction: column; gap: @{space.xs}dp; padding: @{space.sm}dp; }
+c-hero-card > .hc-body > .hc-lines, c-hero-card > .hc-body > .hc-facts { font-size: @{type.caption}dp; line-height: 1.35; }
+/* a line: what it is at the left, its value at the right edge; together too long, the value goes under */
+c-hero-card > .hc-body .hc-line { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: space-between; column-gap: 4dp; }
+c-hero-card > .hc-body .hc-k { flex: 0 0 auto; color: @{color.textSecond}; }
+c-hero-card > .hc-body .hc-v { flex: 0 0 auto; margin-left: auto; text-align: right; color: @{color.text}; }
+c-hero-card > .hc-body .hc-v.tone-ok { color: @{color.ok}; }
+c-hero-card > .hc-body .hc-v.tone-danger { color: @{color.danger}; }
+c-hero-card > .hc-body .hc-v.tone-gold { color: @{color.brass}; }
+c-hero-card > .hc-body .hc-after { color: @{color.textMuted}; }
 /* A word the game writes in capitals inside a line («ОТЛИЧНОЕ» health): lower case, as a word in a line reads. */
-c-hero-card > .hc-main > .hc-body > .hc-lines > .hc-line > .hc-v.case-lower { text-transform: lowercase; }
+c-hero-card > .hc-body .hc-v.case-lower { text-transform: lowercase; }
+c-hero-card > .hc-body > .hc-facts { display: none; border-top: 1dp @{color.brassLine/.35}; padding-top: @{space.sm}dp; margin-top: @{space.xs}dp; }
+c-hero-card.roomy { flex-direction: row; width: @{spec.widthRoomy}dp; }
+c-hero-card.roomy > .hc-pic { flex: 1 1 0; min-width: 0; min-height: 0; max-height: none; height: 100%; border-bottom-width: 0; }
+c-hero-card.roomy > .hc-pic .hc-roles { display: none; }
+c-hero-card.roomy > .hc-body { flex: 0 0 auto; width: 148dp; }
+
+@media (min-width: @{spec.wideFrom}dp) { c-hero-card { width: @{spec.widthWide}dp; } }
+@media (min-height: @{spec.tallFrom}dp) {
+    c-hero-card { width: @{spec.widthTall}dp; }
+    c-hero-card > .hc-pic > .hc-names > .hc-title { font-size: @{type.title}dp; }
+    c-hero-card > .hc-pic > .hc-names > .hc-sub, c-hero-card > .hc-pic > .hc-names > .hc-roles,
+    c-hero-card > .hc-body > .hc-lines, c-hero-card > .hc-body > .hc-facts { font-size: @{type.body}dp; }
+    c-hero-card > .hc-body { gap: @{space.sm}dp; padding: @{space.lg}dp @{space.panelPadH}dp; }
+    c-hero-card > .hc-body > .hc-facts { display: block; }
+}

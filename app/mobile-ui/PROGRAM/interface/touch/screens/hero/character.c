@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// The character, a hero section (and the card of one person): the identity rail with the game's figures, the skill
-// tables with their points and the game's description of each, the game's two perk groups as a tree each with the
+// The character, a hero section (and the card of one person): the person with the game's figures, the characteristics
+// and skills with the points to spend and the game's description of each, the game's two perk groups as a tree each with the
 // chosen perk described and learned by the game, and the officers on their posts with the game's chooser and
 // dismissal; the header switches between the people of the company.
 
@@ -8,7 +8,7 @@
 #event_handler("UiTap", "TouchCharacter_Tap");
 
 // The adapter's state of the last build (.game), the tab (skills, perks, officers), the perk described (.perk), the
-// skill row described (.help.{table, row (its id)}, absent none), the group asked for until the game shows it
+// skill row described (.help.{table, row (its id)}, absent none), the one points go into (.skill.{table, row}), the group asked for until the game shows it
 // (.wanted, -1 none, 0 personal, 1 ship), the post tapped (.posted, -1), the people's list open (.open), a refused learn tapped
 // (.nudge: its build shows what is missing), the person the HUD asked for (.asked, -1).
 object TouchCharacter;
@@ -92,9 +92,7 @@ void TouchCharacter_Card(aref game, aref view)
 	makearef(bar, card.energy);
 	makearef(figure, from.energy);
 	TouchCharacter_Bar(bar, figure);
-	card.free = "";
-	if (TouchCharacter.tab == "skills" && sti(game.free.skill) > 0) card.free = game.free.skill;
-	aref lines;
+	aref lines, facts;
 	makearef(lines, card.lines);
 	if (from.healthWord != "")
 	{
@@ -114,9 +112,24 @@ void TouchCharacter_Card(aref game, aref view)
 		aref line = TouchCharacter_Line(lines, UiText("hero.salary"), TouchLib_Thousands(sti(from.salary)), "gold");
 		line.after = " " + UiText("hero.per_month");
 	}
+	makearef(facts, card.facts);
+	for (int k = 0; k < TouchLib_Count(game, "card.facts"); k++)
+	{
+		aref fact = TouchLib_Item(game, "card.facts", k);
+		if (fact.caption == from.rank) continue; // stands under the name
+		aref known = TouchLib_Add(facts, "f");
+		known.k = fact.caption;
+		known.v = fact.value;
+	}
+	if (from.reputation != "")
+	{
+		known = TouchLib_Add(facts, "f");
+		known.k = UiText("hero.reputation");
+		known.v = from.reputation;
+	}
 	aref actions;
 	makearef(actions, card.actions);
-	for (int k = 0; k < TouchLib_Count(game, "actions"); k++)
+	for (k = 0; k < TouchLib_Count(game, "actions"); k++)
 	{
 		aref action = TouchLib_Item(game, "actions", k);
 		aref at = TouchLib_Add(actions, "a");
@@ -144,107 +157,118 @@ string TouchCharacter_Facts(aref game)
 	return text;
 }
 
-void TouchCharacter_Column(aref columns, string label, string w, string align)
+// The skills of the table take points now: the characteristics in a new hero's window, else the others while a point is
+// free or one put in this visit may be taken back.
+bool TouchCharacter_Spends(aref game, string table)
 {
-	aref at = TouchLib_Add(columns, "c");
-	at.label = label;
-	at.w = w;
-	if (align != "") at.align = align;
-}
-
-// One skill table (characteristics, personal, ship); with points its rows take the game's arrows.
-void TouchCharacter_Table(aref game, aref view, string table, bool points)
-{
-	aref from;
-	makearef(from, game.tables.(table));
-	bool special = table == "special";
-	aref at, columns, rows;
-	makearef(at, view.(table));
-	makearef(columns, at.columns);
-	makearef(rows, at.rows);
-	string heading = from.heading;
-	if (special) heading = UiText("hero.special");
-	TouchCharacter_Column(columns, heading, "1fr", "");
-	if (points) TouchCharacter_Column(columns, "", "112px", "right");
-	else
-	{
-		if (!special) TouchCharacter_Column(columns, UiText("hero.exp"), "40px", "");
-		if (special) TouchCharacter_Column(columns, "", "32px", "right");
-		else TouchCharacter_Column(columns, "", "28px", "right");
-	}
-	for (int k = 0; k < TouchLib_Count(from, "rows"); k++)
-	{
-		aref row = TouchLib_Item(from, "rows", k);
-		aref cells;
-		aref line = TouchLib_Add(rows, "r");
-		line.id = row.id;
-		makearef(cells, line.cells);
-		// The game names blade and gun skills by pairs ("Rapiers/Swords"): the first word fits the column.
-		string name = row.name;
-		int slash = findSubStr(name, "/", 0);
-		if (!special && slash > 0) name = TouchLib_Trim(TouchLib_Cut(name, 0, slash));
-		aref first = TouchLib_Add(cells, "c");
-		first.text = name;
-		first.lines = 2;
-		if (!points && row.icon != "") { first.icon = row.icon; first.iconSize = 24; }
-		aref cell;
-		if (points)
-		{
-			// Points raise the base: while they are spent the row shows it.
-			cell = TouchLib_Add(cells, "c");
-			cell.text = row.base;
-			cell.arrows = true;
-			cell.noLeft = !(sti(row.added) > 0 || (special && TouchLib_Count(game, "actions") > 0));
-			cell.tone = "gold";
-			if (sti(row.added) > 0) cell.tone = "ok";
-			cell.bold = true;
-			continue;
-		}
-		if (!special)
-		{
-			cell = TouchLib_Add(cells, "c");
-			cell.bar = 100;
-			if (row.experience != "") cell.bar = UiAmount(row.experience, "a skill's experience");
-			cell.barKind = "xp";
-			cell.text = "";
-		}
-		// The value the game uses, green above the base, red below it.
-		int bonus = sti(row.bonus);
-		cell = TouchLib_Add(cells, "c");
-		cell.text = sti(row.base) + bonus;
-		cell.bold = true;
-		if (bonus < 0) cell.tone = "danger";
-		if (bonus > 0) cell.tone = "ok";
-		if (bonus == 0 && !special) cell.tone = "gold";
-	}
-	UiOn(table, "inc");
-	UiOn(table, "dec");
-	UiOn(table, "row");
-}
-
-bool TouchCharacter_Points(aref game)
-{
+	if (table == "special") return sti(game.specialPoints);
+	if (sti(game.specialPoints)) return false;
 	if (sti(game.free.skill) > 0) return true;
 	for (int t = 0; t < 2; t++)
 	{
-		string table = "personal";
-		if (t == 1) table = "ship";
-		for (int k = 0; k < TouchLib_Count(game, "tables." + table + ".rows"); k++)
+		string of = "personal";
+		if (t == 1) of = "ship";
+		for (int k = 0; k < TouchLib_Count(game, "tables." + of + ".rows"); k++)
 		{
-			aref row = TouchLib_Item(game, "tables." + table + ".rows", k);
+			aref row = TouchLib_Item(game, "tables." + of + ".rows", k);
 			if (sti(row.added) != 0) return true;
 		}
 	}
 	return false;
 }
 
+// Green above the base, red below it.
+string TouchCharacter_BonusTone(int bonus)
+{
+	if (bonus > 0) return "ok";
+	if (bonus < 0) return "danger";
+	return "";
+}
+
+// The game names blade and gun skills by pairs ("Rapiers/Swords"): the first word, the whole stands over the description.
+string TouchCharacter_Short(string name)
+{
+	int slash = findSubStr(name, "/", 0);
+	if (slash <= 0) return name;
+	return TouchLib_Trim(TouchLib_Cut(name, 0, slash));
+}
+
+// A figure of the game's group `table` (special, personal, ship): the value the game uses. Its id names the group too.
+void TouchCharacter_Figure(aref cells, string table, aref row)
+{
+	aref cell = TouchLib_Add(cells, "c");
+	cell.id = table + ":" + row.id;
+	cell.name = TouchCharacter_Short(row.name);
+	cell.value = sti(row.base) + sti(row.bonus);
+	cell.tone = TouchCharacter_BonusTone(sti(row.bonus));
+	cell.added = "";
+	if (sti(row.added) > 0) cell.added = TouchCharacter_Signed(sti(row.added));
+	cell.selected = TouchCharacter.skill.table == table && TouchCharacter.skill.row == row.id;
+	if (table == "special") return;
+	cell.icon = row.icon;
+	cell.experience = 100;
+	if (row.experience != "") cell.experience = UiAmount(row.experience, "a skill's experience");
+}
+
+// The points to spend: the skill they go into (the one tapped, else the first that takes them), the base they raise.
+void TouchCharacter_Spend(aref game, aref view)
+{
+	string first = "personal";
+	int free = sti(game.free.skill);
+	if (sti(game.specialPoints)) { first = "special"; free = sti(game.free.special); }
+	int k = -1;
+	if (!TouchCharacter_Spends(game, first)) { TouchCharacter.skill.table = ""; TouchCharacter.skill.row = ""; return; }
+	if (CheckAttribute(&TouchCharacter, "skill.table") && TouchCharacter_Spends(game, TouchCharacter.skill.table))
+		k = TouchLib_Find(game, "tables." + TouchCharacter.skill.table + ".rows", "id", TouchCharacter.skill.row);
+	if (k < 0)
+	{
+		k = 0;
+		if (TouchLib_Count(game, "tables." + first + ".rows") == 0) UiError("character: the game has points and no skill to put them in");
+		aref top = TouchLib_Item(game, "tables." + first + ".rows", 0);
+		TouchCharacter.skill.table = first;
+		TouchCharacter.skill.row = top.id;
+	}
+	string table = TouchCharacter.skill.table;
+	aref row = TouchLib_Item(game, "tables." + table + ".rows", k);
+	aref spend;
+	makearef(spend, view.spend);
+	spend.icon = row.icon;
+	spend.name = TouchCharacter_Short(row.name);
+	spend.free = free;
+	spend.value = row.base;
+	spend.tone = "";
+	if (sti(row.added) > 0) spend.tone = "ok";
+	spend.bonus = "";
+	if (sti(row.bonus) != 0) spend.bonus = TouchCharacter_Signed(sti(row.bonus));
+	spend.bonusTone = TouchCharacter_BonusTone(sti(row.bonus));
+	spend.up = free > 0;
+	spend.down = sti(row.added) > 0 || (table == "special" && TouchLib_Count(game, "actions") > 0);
+	UiOn("skill-about", "");
+	UiOn("skill-points", "inc");
+	UiOn("skill-points", "dec");
+}
+
 void TouchCharacter_Skills(aref game, aref view)
 {
-	bool points = TouchCharacter_Points(game);
-	TouchCharacter_Table(game, view, "special", sti(game.specialPoints));
-	TouchCharacter_Table(game, view, "personal", points);
-	TouchCharacter_Table(game, view, "ship", points);
-	view.points = points;
+	TouchCharacter_Spend(game, view);
+	aref words, columns, column, cells;
+	makearef(words, view.skills.words);
+	makearef(columns, view.skills.columns);
+	for (int k = 0; k < TouchLib_Count(game, "tables.special.rows"); k++)
+		TouchCharacter_Figure(words, "special", TouchLib_Item(game, "tables.special.rows", k));
+	for (int t = 0; t < 2; t++)
+	{
+		string table = "personal";
+		if (t == 1) table = "ship";
+		for (k = 0; k < TouchLib_Count(game, "tables." + table + ".rows"); k++)
+		{
+			if (k < TouchLib_Count(view, "skills.columns")) column = TouchLib_Item(view, "skills.columns", k);
+			else column = TouchLib_Add(columns, "k");
+			makearef(cells, column.cells);
+			TouchCharacter_Figure(cells, table, TouchLib_Item(game, "tables." + table + ".rows", k));
+		}
+	}
+	UiOn("skills", "row");
 }
 
 // k of the perk with that id in game.perks.nodes, -1 none (ids compare without case, as the game's do).
@@ -331,22 +355,12 @@ void TouchCharacter_Links(aref game, aref out, aref links)
 
 void TouchCharacter_Perks(aref ui, aref game, aref view)
 {
-	bool full = sti(game.full);
 	bool ship = sti(game.groupShip);
 	string group = "self";
 	if (ship) group = "ship";
 	int free = sti(game.free.(group));
 	view.perksEmpty = UiText("hero.no_perks");
-	view.perkInfoNudge = false;
-	view.perkInfo = "";
-	if (full)
-	{
-		if (free < 0) free = 0;
-		view.perkInfo = UiText("hero.free_points") + " " + free;
-		if (sti(game.next.(group).rate) > 0)
-			view.perkInfo = view.perkInfo + " · " + UiText("hero.next_point") + " " + TouchLib_Thousands(sti(game.next.(group).exp)) +
-			                " / " + TouchLib_Thousands(sti(game.next.(group).rate));
-	}
+	if (free < 0) free = 0;
 	int count = TouchLib_Count(game, "perks.nodes");
 	bool table = false;
 	for (int k = 0; k < count; k++)
@@ -464,6 +478,7 @@ void TouchCharacter_Detail(aref game, aref view, int selected, int free)
 	TouchCharacter_Links(game, rows, &opens);
 	detail.note = "";
 	if (!external && sti(node.officer)) detail.note = UiText("hero.officer_has");
+	detail.points = "";
 	detail.learn = "";
 	detail.go = "";
 	UiOn("perk-detail", "go");
@@ -484,6 +499,17 @@ void TouchCharacter_Detail(aref game, aref view, int selected, int free)
 		detail.learn.busy = sti(game.learning);
 		UiOn("perk-learn", "click");
 		UiOn("perk-learn", "refused");
+		int rate = sti(game.next.(group).rate);
+		detail.points.free = free;
+		detail.points.next = "";
+		detail.points.value = 0;
+		detail.points.nudge = false;
+		if (rate > 0)
+		{
+			int gained = sti(game.next.(group).exp);
+			detail.points.next = TouchLib_Thousands(gained) + " / " + TouchLib_Thousands(rate);
+			detail.points.value = makeint(gained * 100 / rate);
+		}
 	}
 	// What a refused learn points at, in the build after its tap: the missing perks, or the free points.
 	bool nudge = full && !external && !learned && !can && sti(TouchCharacter.nudge);
@@ -493,7 +519,7 @@ void TouchCharacter_Detail(aref game, aref view, int selected, int free)
 		aref need = TouchLib_Item(detail, "requires", k);
 		need.nudge = !sti(need.met);
 	}
-	view.perkInfoNudge = free <= 0;
+	detail.points.nudge = free <= 0;
 }
 
 string TouchCharacter_Group(bool ship)
@@ -502,51 +528,51 @@ string TouchCharacter_Group(bool ship)
 	return "self";
 }
 
+// The person's place in the game's list of people, -1 when the list shown has them not.
+int TouchCharacter_Listed(aref game, string character)
+{
+	return TouchLib_Find(game, "people", "character", character);
+}
+
 void TouchCharacter_Officers(aref game, aref view)
 {
-	aref posts, frees, passengers;
+	aref posts, passengers;
 	makearef(posts, view.posts);
-	makearef(frees, view.freePosts);
 	makearef(passengers, view.passengers);
-	int total = TouchLib_Count(game, "posts");
-	int taken = 0;
-	for (int k = 0; k < total; k++)
+	for (int k = 0; k < TouchLib_Count(game, "posts"); k++)
 	{
 		aref post = TouchLib_Item(game, "posts", k);
-		aref at;
-		bool selected = sti(TouchCharacter.posted) == sti(post.slot);
-		if (sti(post.character) >= 0)
+		aref at = TouchLib_Add(posts, "p");
+		at.id = post.slot;
+		at.icon = post.icon;
+		at.taken = sti(post.character) >= 0;
+		at.name = post.role;
+		at.meta = "";
+		at.value = "";
+		at.image = "";
+		if (sti(at.taken))
 		{
-			taken++;
-			at = TouchLib_Add(posts, "p");
-			at.id = post.slot;
 			at.name = post.label;
 			at.meta = post.role;
+			at.value = post.skillValue;
 			TouchLib_Copy(at, "image", post, "image");
-			at.selected = selected;
 		}
-		else
-		{
-			at = TouchLib_Add(frees, "f");
-			at.id = post.slot;
-			at.role = post.role;
-			at.icon = post.icon;
-			at.selected = selected;
-		}
+		at.selected = sti(TouchCharacter.posted) == sti(post.slot);
 		UiOn("post-" + post.slot, "");
 	}
-	view.postsCount = taken + " " + UiText("common.of") + " " + total;
 	int count = TouchLib_Count(game, "passengers");
 	for (k = 0; k < count; k++)
 	{
 		aref passenger = TouchLib_Item(game, "passengers", k);
 		at = TouchLib_Add(passengers, "p");
+		at.id = passenger.character;
 		at.name = passenger.label;
 		at.meta = UiText("hero.rank_short") + " " + passenger.rank;
 		TouchLib_Copy(at, "image", passenger, "image");
+		at.shown = TouchCharacter_Listed(game, passenger.character) >= 0;
+		if (sti(at.shown)) UiOn("passenger-" + passenger.character, "");
 	}
-	view.passengersCount = "";
-	if (count > 0) view.passengersCount = count;
+	view.passengersCount = count;
 }
 
 void TouchCharacter_Help(aref ui, aref game, aref view)
@@ -611,6 +637,7 @@ void TouchCharacter_Dialog(aref ui, aref game, aref view)
 		dialog.kind = "officer";
 		dialog.title = remove.label;
 		dialog.subtitle = remove.role;
+		TouchLib_Copy(dialog, "image", remove, "image");
 		makearef(list, dialog.facts);
 		TouchCharacter_Line(list, remove.skill, remove.skillValue, "");
 		TouchCharacter_Line(list, UiText("hero.loyalty"), remove.loyalty, "");
@@ -631,6 +658,7 @@ void TouchCharacter_Dialog(aref ui, aref game, aref view)
 	{
 		dialog.kind = "assign";
 		dialog.title = game.assign.role;
+		dialog.icon = game.assign.icon;
 		dialog.empty = UiText("hero.no_candidates");
 		makearef(list, dialog.rows);
 		for (int k = 0; k < TouchLib_Count(game, "assign.rows"); k++)
@@ -798,6 +826,17 @@ void TouchCharacter_Jump(aref ui, aref game, string id)
 	UiRebuild();
 }
 
+// The person picked is named from this frame; the game shows them a frame later.
+void TouchCharacter_Show(aref ui, aref people, int person)
+{
+	aref subject;
+	makearef(subject, TouchCharacter_View.subject);
+	TouchLib_Subject(subject, people, person, false);
+	UiPredict(&TouchCharacter_View);
+	TouchAdpCharacter_Person(ui, person);
+	UiHold();
+}
+
 void TouchCharacter_Tap()
 {
 	aref ui = GetEventData();
@@ -829,7 +868,7 @@ void TouchCharacter_Tap()
 	}
 	if (sti(game.full))
 	{
-		aref people, subject;
+		aref people;
 		makearef(people, game.people);
 		if (id == "header-subjects-tabs")
 		{
@@ -841,29 +880,47 @@ void TouchCharacter_Tap()
 		int person = TouchLib_SubjectTap(&TouchCharacter, id, verb, sti(game.shown), people);
 		if (person >= 0)
 		{
-			// The person picked is named from this frame; the game shows them a frame later.
-			makearef(subject, TouchCharacter_View.subject);
-			TouchLib_Subject(subject, people, person, false);
-			UiPredict(&TouchCharacter_View);
-			TouchAdpCharacter_Person(ui, person);
-			UiHold();
+			TouchCharacter_Show(ui, people, person);
 			return;
 		}
 		if (id == "header" || TouchLib_StartsWith(id, "header-subject")) return;
 	}
-	if (id == "card") { UiRead(game.card.name, TouchCharacter_Facts(game)); return; }
-	if (id == "special" || id == "personal" || id == "ship")
+	if (TouchLib_StartsWith(id, "passenger-"))
 	{
-		int row = TouchLib_Find(game, "tables." + id + ".rows", "id", value);
-		if (row < 0) return; // the skill tapped is no longer listed
-		if (verb == "row")
-		{
-			TouchCharacter.help.table = id;
-			TouchCharacter.help.row = value;
-			UiRebuild();
-			return;
-		}
-		TouchAdpCharacter_Skill(ui, id, row, verb == "inc");
+		int passenger = TouchCharacter_Listed(game, TouchLib_Cut(id, 10, strlen(id)));
+		if (passenger < 0) return; // the person tapped is no longer listed
+		TouchCharacter.tab = "skills";
+		if (passenger == sti(game.shown)) UiRebuild();
+		else TouchCharacter_Show(ui, people, passenger);
+		return;
+	}
+	if (id == "card") { UiRead(game.card.name, TouchCharacter_Facts(game)); return; }
+	if (id == "skills")
+	{
+		int colon = findSubStr(value, ":", 0);
+		string group = TouchLib_Cut(value, 0, colon);
+		string skill = TouchLib_Cut(value, colon + 1, strlen(value));
+		if (TouchLib_Find(game, "tables." + group + ".rows", "id", skill) < 0) return; // the skill tapped is no longer listed
+		string kind = "help";
+		if (TouchCharacter_Spends(game, group)) kind = "skill"; // chosen for the points; described by the foot's own button
+		TouchCharacter.(kind).table = group;
+		TouchCharacter.(kind).row = skill;
+		UiRebuild();
+		return;
+	}
+	if (id == "skill-about")
+	{
+		TouchCharacter.help.table = TouchCharacter.skill.table;
+		TouchCharacter.help.row = TouchCharacter.skill.row;
+		UiRebuild();
+		return;
+	}
+	if (id == "skill-points")
+	{
+		string table = TouchCharacter.skill.table;
+		int row = TouchLib_Find(game, "tables." + table + ".rows", "id", TouchCharacter.skill.row);
+		if (row < 0) return; // the skill chosen is no longer listed
+		TouchAdpCharacter_Skill(ui, table, row, verb == "inc");
 		UiHold();
 		return;
 	}

@@ -33,3 +33,13 @@ s-perk-detail .pd-mark { position: absolute; left: 19dp; top: 18dp; width: 12dp;
     background-color: @{color.inkAged}; border: 1dp @{color.paperLight/.8}; }
 s-perk-detail .pd-gmark { position: absolute; left: -2dp; top: -2dp; width: 12dp; height: 12dp; border-radius: 6dp; display: flex; align-items: center; justify-content: center;
     background-color: @{color.lapis}; border: 1dp @{color.brassMid}; }
+/* the points free to spend beside the way to the next one; a refused «Изучить» for want of points makes them pulse */
+s-perk-detail .pd-points { flex: 0 0 auto; display: flex; flex-direction: column; gap: 2dp; padding: 4dp 0 2dp 0; border-top: 1dp @{color.brassLine/.35}; }
+s-perk-detail .pd-points-line { display: flex; flex-direction: row; align-items: center; gap: @{space.sm}dp; line-height: 1.2; white-space: nowrap; }
+s-perk-detail .pd-points-word { font-size: @{type.body}dp; color: @{color.textSecond}; }
+s-perk-detail .pd-points-num { font-size: @{type.title}dp; font-weight: bold; color: @{color.brass}; }
+s-perk-detail .pd-points-num.none { color: @{color.textMuted}; }
+s-perk-detail .pd-points-next { flex: 1 1 0; display: flex; flex-direction: row; align-items: center; justify-content: flex-end; gap: 4dp; font-size: @{type.caption}dp; color: @{color.textMuted}; }
+s-perk-detail .pd-points.nudge { animation: 0.8s cubic-in-out 1 pd-points-pulse; }
+s-perk-detail .pd-points.nudge .pd-points-num { color: @{color.danger}; }
+@keyframes pd-points-pulse { 0% { background-color: @{color.dangerLine/0}; } 35% { background-color: @{color.dangerLine/.45}; } 100% { background-color: @{color.dangerLine/0}; } }

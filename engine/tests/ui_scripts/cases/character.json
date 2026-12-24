@@ -1,7 +1,7 @@
 {
  "cases": [
   {
-   "name": "the captain's skills: the card from the game's figures, the tables, the company; a point asked, a skill described",
+   "name": "the captain's skills: the card from the game's figures, the tables, the company; a skill chosen for the points, a point asked, the skill described",
    "capability": "character",
    "model": {
     "schemaVersion": 2,
@@ -757,7 +757,16 @@
       "text": "30",
       "value": 75
      },
-     "free": "2",
+     "facts": [
+      {
+       "k": "Money",
+       "v": "500"
+      },
+      {
+       "k": "<hero.reputation>",
+       "v": "Unknown adventurer"
+      }
+     ],
      "health": {
       "text": "90",
       "value": 75
@@ -775,152 +784,96 @@
       }
      ],
      "portrait": {
-      "kind": "portrait",
-      "texture": "atlas:FACE128_7/face"
+      "texture": "portrait:7",
+      "uv": ""
      },
      "roles": "Captain",
      "sub": "Rank 4",
      "title": "Anne Bonny"
     },
     "dialog": null,
-    "headerSections": " hero ship journal tradebook nations items ",
     "headerSection": "hero",
-    "personal": {
+    "headerSections": " hero ship journal tradebook nations items ",
+    "skills": {
      "columns": [
       {
-       "label": "Personal",
-       "w": "1fr"
+       "cells": [
+        {
+         "added": "",
+         "experience": 40,
+         "icon": "leadership",
+         "id": "personal:Leadership",
+         "name": "Charisma",
+         "selected": true,
+         "tone": "",
+         "value": "12"
+        },
+        {
+         "added": "",
+         "experience": 0,
+         "icon": "wheel",
+         "id": "ship:Sailing",
+         "name": "Sailing",
+         "selected": false,
+         "tone": "",
+         "value": "11"
+        }
+       ]
       },
       {
-       "align": "right",
-       "label": "",
-       "w": "112px"
+       "cells": [
+        {
+         "added": "",
+         "experience": 0,
+         "icon": "rapier",
+         "id": "personal:FencingL",
+         "name": "Rapiers",
+         "selected": false,
+         "tone": "danger",
+         "value": "1"
+        },
+        {
+         "added": "",
+         "experience": 0,
+         "icon": "commerce",
+         "id": "ship:Commerce",
+         "name": "Commerce",
+         "selected": false,
+         "tone": "",
+         "value": "5"
+        }
+       ]
       }
      ],
-     "rows": [
+     "words": [
       {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Charisma"
-        },
-        {
-         "arrows": true,
-         "bold": true,
-         "noLeft": true,
-         "text": "12",
-         "tone": "gold"
-        }
-       ],
-       "id": "Leadership"
+       "added": "",
+       "id": "special:Strength",
+       "name": "Strength",
+       "selected": false,
+       "tone": "",
+       "value": "5"
       },
       {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Rapiers"
-        },
-        {
-         "arrows": true,
-         "bold": true,
-         "noLeft": true,
-         "text": "3",
-         "tone": "gold"
-        }
-       ],
-       "id": "FencingL"
+       "added": "",
+       "id": "special:Agility",
+       "name": "Agility",
+       "selected": false,
+       "tone": "ok",
+       "value": "8"
       }
      ]
     },
-    "points": true,
-    "ship": {
-     "columns": [
-      {
-       "label": "Ship",
-       "w": "1fr"
-      },
-      {
-       "align": "right",
-       "label": "",
-       "w": "112px"
-      }
-     ],
-     "rows": [
-      {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Sailing"
-        },
-        {
-         "arrows": true,
-         "bold": true,
-         "noLeft": true,
-         "text": "11",
-         "tone": "gold"
-        }
-       ],
-       "id": "Sailing"
-      },
-      {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Commerce"
-        },
-        {
-         "arrows": true,
-         "bold": true,
-         "noLeft": true,
-         "text": "5",
-         "tone": "gold"
-        }
-       ],
-       "id": "Commerce"
-      }
-     ]
-    },
-    "special": {
-     "columns": [
-      {
-       "label": "<hero.special>",
-       "w": "1fr"
-      },
-      {
-       "align": "right",
-       "label": "",
-       "w": "32px"
-      }
-     ],
-     "rows": [
-      {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Strength"
-        },
-        {
-         "bold": true,
-         "text": "5"
-        }
-       ],
-       "id": "Strength"
-      },
-      {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Agility"
-        },
-        {
-         "bold": true,
-         "text": "8",
-         "tone": "ok"
-        }
-       ],
-       "id": "Agility"
-      }
-     ]
+    "spend": {
+     "bonus": "",
+     "bonusTone": "",
+     "down": false,
+     "free": "2",
+     "icon": "leadership",
+     "name": "Charisma",
+     "tone": "",
+     "up": true,
+     "value": "12"
     },
     "subject": {
      "label": "Anne Bonny",
@@ -1042,18 +995,24 @@
    "modals": [],
    "events": [
     [
-     "personal",
-     "inc",
-     "Leadership"
+     "skills",
+     "row",
+     "personal:FencingL"
     ],
     [
-     "special",
-     "row",
-     "Agility"
+     "skill-points",
+     "inc",
+     ""
+    ],
+    [
+     "skill-about",
+     "click",
+     ""
     ]
    ],
    "calls": [
-    "send TABLE_SKILL_1#0 select Leadership",
+    "rebuild",
+    "send TABLE_SKILL_1#1 select FencingL",
     "hold",
     "rebuild"
    ]
@@ -1698,7 +1657,14 @@
      }
     ]
    },
-   "notes": {"character": {"character": -1, "position": -1, "tab": "perks", "quest": ""}},
+   "notes": {
+    "character": {
+     "character": -1,
+     "position": -1,
+     "tab": "perks",
+     "quest": ""
+    }
+   },
    "props": {
     "card": {
      "actions": [],
@@ -1706,7 +1672,16 @@
       "text": "30",
       "value": 75
      },
-     "free": "",
+     "facts": [
+      {
+       "k": "Money",
+       "v": "500"
+      },
+      {
+       "k": "<hero.reputation>",
+       "v": "Unknown adventurer"
+      }
+     ],
      "health": {
       "text": "90",
       "value": 75
@@ -1724,8 +1699,8 @@
       }
      ],
      "portrait": {
-      "kind": "portrait",
-      "texture": "atlas:FACE128_7/face"
+      "texture": "portrait:7",
+      "uv": ""
      },
      "roles": "Captain",
      "sub": "Rank 4",
@@ -1749,15 +1724,19 @@
      },
      "note": "",
      "opens": [],
+     "points": {
+      "free": "1",
+      "next": "340 / 1 000",
+      "nudge": false,
+      "value": 34
+     },
      "requires": [],
      "text": "perkcriticalhit (AbilityDescribe.txt)",
      "title": "Critical hit"
     },
     "dialog": null,
-    "headerSections": " hero ship journal tradebook nations items ",
     "headerSection": "hero",
-    "perkInfo": "<hero.free_points> 1 · <hero.next_point> 340 / 1 000",
-    "perkInfoNudge": false,
+    "headerSections": " hero ship journal tradebook nations items ",
     "perksEmpty": "<hero.no_perks>",
     "subject": {
      "label": "Anne Bonny",
@@ -1832,7 +1811,7 @@
         "icon": "perk-basicdefense",
         "kind": "token"
        },
-       "left": 217,
+       "left": 260,
        "name": "Basic defense",
        "other": false,
        "reveal": "",
@@ -1849,7 +1828,7 @@
         "icon": "perk-criticalhit",
         "kind": "token"
        },
-       "left": 155,
+       "left": 174,
        "name": "Critical hit",
        "other": false,
        "reveal": "self:criticalhit",
@@ -2631,7 +2610,14 @@
      }
     ]
    },
-   "notes": {"character": {"character": 12, "position": -1, "tab": "", "quest": ""}},
+   "notes": {
+    "character": {
+     "character": 12,
+     "position": -1,
+     "tab": "",
+     "quest": ""
+    }
+   },
    "props": {
     "card": {
      "actions": [],
@@ -2639,7 +2625,16 @@
       "text": "30",
       "value": 75
      },
-     "free": "2",
+     "facts": [
+      {
+       "k": "Money",
+       "v": "500"
+      },
+      {
+       "k": "<hero.reputation>",
+       "v": "Unknown adventurer"
+      }
+     ],
      "health": {
       "text": "90",
       "value": 75
@@ -2657,152 +2652,96 @@
       }
      ],
      "portrait": {
-      "kind": "portrait",
-      "texture": "atlas:FACE128_7/face"
+      "texture": "portrait:7",
+      "uv": ""
      },
      "roles": "Captain",
      "sub": "Rank 4",
      "title": "Anne Bonny"
     },
     "dialog": null,
-    "headerSections": " hero ship journal tradebook nations items ",
     "headerSection": "hero",
-    "personal": {
+    "headerSections": " hero ship journal tradebook nations items ",
+    "skills": {
      "columns": [
       {
-       "label": "Personal",
-       "w": "1fr"
+       "cells": [
+        {
+         "added": "",
+         "experience": 40,
+         "icon": "leadership",
+         "id": "personal:Leadership",
+         "name": "Charisma",
+         "selected": true,
+         "tone": "",
+         "value": "12"
+        },
+        {
+         "added": "",
+         "experience": 0,
+         "icon": "wheel",
+         "id": "ship:Sailing",
+         "name": "Sailing",
+         "selected": false,
+         "tone": "",
+         "value": "11"
+        }
+       ]
       },
       {
-       "align": "right",
-       "label": "",
-       "w": "112px"
+       "cells": [
+        {
+         "added": "",
+         "experience": 0,
+         "icon": "rapier",
+         "id": "personal:FencingL",
+         "name": "Rapiers",
+         "selected": false,
+         "tone": "danger",
+         "value": "1"
+        },
+        {
+         "added": "",
+         "experience": 0,
+         "icon": "commerce",
+         "id": "ship:Commerce",
+         "name": "Commerce",
+         "selected": false,
+         "tone": "",
+         "value": "5"
+        }
+       ]
       }
      ],
-     "rows": [
+     "words": [
       {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Charisma"
-        },
-        {
-         "arrows": true,
-         "bold": true,
-         "noLeft": true,
-         "text": "12",
-         "tone": "gold"
-        }
-       ],
-       "id": "Leadership"
+       "added": "",
+       "id": "special:Strength",
+       "name": "Strength",
+       "selected": false,
+       "tone": "",
+       "value": "5"
       },
       {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Rapiers"
-        },
-        {
-         "arrows": true,
-         "bold": true,
-         "noLeft": true,
-         "text": "3",
-         "tone": "gold"
-        }
-       ],
-       "id": "FencingL"
+       "added": "",
+       "id": "special:Agility",
+       "name": "Agility",
+       "selected": false,
+       "tone": "ok",
+       "value": "8"
       }
      ]
     },
-    "points": true,
-    "ship": {
-     "columns": [
-      {
-       "label": "Ship",
-       "w": "1fr"
-      },
-      {
-       "align": "right",
-       "label": "",
-       "w": "112px"
-      }
-     ],
-     "rows": [
-      {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Sailing"
-        },
-        {
-         "arrows": true,
-         "bold": true,
-         "noLeft": true,
-         "text": "11",
-         "tone": "gold"
-        }
-       ],
-       "id": "Sailing"
-      },
-      {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Commerce"
-        },
-        {
-         "arrows": true,
-         "bold": true,
-         "noLeft": true,
-         "text": "5",
-         "tone": "gold"
-        }
-       ],
-       "id": "Commerce"
-      }
-     ]
-    },
-    "special": {
-     "columns": [
-      {
-       "label": "<hero.special>",
-       "w": "1fr"
-      },
-      {
-       "align": "right",
-       "label": "",
-       "w": "32px"
-      }
-     ],
-     "rows": [
-      {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Strength"
-        },
-        {
-         "bold": true,
-         "text": "5"
-        }
-       ],
-       "id": "Strength"
-      },
-      {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Agility"
-        },
-        {
-         "bold": true,
-         "text": "8",
-         "tone": "ok"
-        }
-       ],
-       "id": "Agility"
-      }
-     ]
+    "spend": {
+     "bonus": "",
+     "bonusTone": "",
+     "down": false,
+     "free": "2",
+     "icon": "leadership",
+     "name": "Charisma",
+     "tone": "",
+     "up": true,
+     "value": "12"
     },
     "subject": {
      "label": "Anne Bonny",
@@ -3645,7 +3584,16 @@
       "text": "30",
       "value": 75
      },
-     "free": "2",
+     "facts": [
+      {
+       "k": "Money",
+       "v": "500"
+      },
+      {
+       "k": "<hero.reputation>",
+       "v": "Unknown adventurer"
+      }
+     ],
      "health": {
       "text": "90",
       "value": 75
@@ -3663,8 +3611,8 @@
       }
      ],
      "portrait": {
-      "kind": "portrait",
-      "texture": "atlas:FACE128_7/face"
+      "texture": "portrait:7",
+      "uv": ""
      },
      "roles": "Captain",
      "sub": "Rank 4",
@@ -3699,148 +3647,96 @@
        "v": "1 500 <hero.per_month>"
       }
      ],
+     "image": {
+      "kind": "portrait",
+      "texture": "atlas:FACE128_12/face"
+     },
      "kind": "officer",
      "subtitle": "Navigator",
      "title": "Jack Rackham"
     },
-    "headerSections": " hero ship journal tradebook nations items ",
     "headerSection": "hero",
-    "personal": {
+    "headerSections": " hero ship journal tradebook nations items ",
+    "skills": {
      "columns": [
       {
-       "label": "Personal",
-       "w": "1fr"
+       "cells": [
+        {
+         "added": "",
+         "experience": 40,
+         "icon": "leadership",
+         "id": "personal:Leadership",
+         "name": "Charisma",
+         "selected": true,
+         "tone": "",
+         "value": "12"
+        },
+        {
+         "added": "",
+         "experience": 0,
+         "icon": "wheel",
+         "id": "ship:Sailing",
+         "name": "Sailing",
+         "selected": false,
+         "tone": "",
+         "value": "11"
+        }
+       ]
       },
       {
-       "align": "right",
-       "label": "",
-       "w": "112px"
+       "cells": [
+        {
+         "added": "",
+         "experience": 0,
+         "icon": "rapier",
+         "id": "personal:FencingL",
+         "name": "Rapiers",
+         "selected": false,
+         "tone": "danger",
+         "value": "1"
+        },
+        {
+         "added": "",
+         "experience": 0,
+         "icon": "commerce",
+         "id": "ship:Commerce",
+         "name": "Commerce",
+         "selected": false,
+         "tone": "",
+         "value": "5"
+        }
+       ]
       }
      ],
-     "rows": [
+     "words": [
       {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Charisma"
-        },
-        {
-         "arrows": true,
-         "bold": true,
-         "noLeft": true,
-         "text": "12",
-         "tone": "gold"
-        }
-       ],
-       "id": "Leadership"
+       "added": "",
+       "id": "special:Strength",
+       "name": "Strength",
+       "selected": false,
+       "tone": "",
+       "value": "5"
       },
       {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Rapiers"
-        },
-        {
-         "arrows": true,
-         "bold": true,
-         "noLeft": true,
-         "text": "3",
-         "tone": "gold"
-        }
-       ],
-       "id": "FencingL"
+       "added": "",
+       "id": "special:Agility",
+       "name": "Agility",
+       "selected": false,
+       "tone": "ok",
+       "value": "8"
       }
      ]
     },
-    "points": true,
-    "ship": {
-     "columns": [
-      {
-       "label": "Ship",
-       "w": "1fr"
-      },
-      {
-       "align": "right",
-       "label": "",
-       "w": "112px"
-      }
-     ],
-     "rows": [
-      {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Sailing"
-        },
-        {
-         "arrows": true,
-         "bold": true,
-         "noLeft": true,
-         "text": "11",
-         "tone": "gold"
-        }
-       ],
-       "id": "Sailing"
-      },
-      {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Commerce"
-        },
-        {
-         "arrows": true,
-         "bold": true,
-         "noLeft": true,
-         "text": "5",
-         "tone": "gold"
-        }
-       ],
-       "id": "Commerce"
-      }
-     ]
-    },
-    "special": {
-     "columns": [
-      {
-       "label": "<hero.special>",
-       "w": "1fr"
-      },
-      {
-       "align": "right",
-       "label": "",
-       "w": "32px"
-      }
-     ],
-     "rows": [
-      {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Strength"
-        },
-        {
-         "bold": true,
-         "text": "5"
-        }
-       ],
-       "id": "Strength"
-      },
-      {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Agility"
-        },
-        {
-         "bold": true,
-         "text": "8",
-         "tone": "ok"
-        }
-       ],
-       "id": "Agility"
-      }
-     ]
+    "spend": {
+     "bonus": "",
+     "bonusTone": "",
+     "down": false,
+     "free": "2",
+     "icon": "leadership",
+     "name": "Charisma",
+     "tone": "",
+     "up": true,
+     "value": "12"
     },
     "subject": {
      "label": "Anne Bonny",
@@ -5335,7 +5231,16 @@
       "text": "30",
       "value": 75
      },
-     "free": "2",
+     "facts": [
+      {
+       "k": "Money",
+       "v": "500"
+      },
+      {
+       "k": "<hero.reputation>",
+       "v": "Unknown adventurer"
+      }
+     ],
      "health": {
       "text": "90",
       "value": 75
@@ -5353,8 +5258,8 @@
       }
      ],
      "portrait": {
-      "kind": "portrait",
-      "texture": "atlas:FACE128_7/face"
+      "texture": "portrait:7",
+      "uv": ""
      },
      "roles": "Captain",
      "sub": "Rank 4",
@@ -5362,6 +5267,7 @@
     },
     "dialog": {
      "empty": "<hero.no_candidates>",
+     "icon": "grapple",
      "kind": "assign",
      "rows": [
       {
@@ -5389,144 +5295,88 @@
      ],
      "title": "Boatswain"
     },
-    "headerSections": " hero ship journal tradebook nations items ",
     "headerSection": "hero",
-    "personal": {
+    "headerSections": " hero ship journal tradebook nations items ",
+    "skills": {
      "columns": [
       {
-       "label": "Personal",
-       "w": "1fr"
+       "cells": [
+        {
+         "added": "",
+         "experience": 40,
+         "icon": "leadership",
+         "id": "personal:Leadership",
+         "name": "Charisma",
+         "selected": true,
+         "tone": "",
+         "value": "12"
+        },
+        {
+         "added": "",
+         "experience": 0,
+         "icon": "wheel",
+         "id": "ship:Sailing",
+         "name": "Sailing",
+         "selected": false,
+         "tone": "",
+         "value": "11"
+        }
+       ]
       },
       {
-       "align": "right",
-       "label": "",
-       "w": "112px"
+       "cells": [
+        {
+         "added": "",
+         "experience": 0,
+         "icon": "rapier",
+         "id": "personal:FencingL",
+         "name": "Rapiers",
+         "selected": false,
+         "tone": "danger",
+         "value": "1"
+        },
+        {
+         "added": "",
+         "experience": 0,
+         "icon": "commerce",
+         "id": "ship:Commerce",
+         "name": "Commerce",
+         "selected": false,
+         "tone": "",
+         "value": "5"
+        }
+       ]
       }
      ],
-     "rows": [
+     "words": [
       {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Charisma"
-        },
-        {
-         "arrows": true,
-         "bold": true,
-         "noLeft": true,
-         "text": "12",
-         "tone": "gold"
-        }
-       ],
-       "id": "Leadership"
+       "added": "",
+       "id": "special:Strength",
+       "name": "Strength",
+       "selected": false,
+       "tone": "",
+       "value": "5"
       },
       {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Rapiers"
-        },
-        {
-         "arrows": true,
-         "bold": true,
-         "noLeft": true,
-         "text": "3",
-         "tone": "gold"
-        }
-       ],
-       "id": "FencingL"
+       "added": "",
+       "id": "special:Agility",
+       "name": "Agility",
+       "selected": false,
+       "tone": "ok",
+       "value": "8"
       }
      ]
     },
-    "points": true,
-    "ship": {
-     "columns": [
-      {
-       "label": "Ship",
-       "w": "1fr"
-      },
-      {
-       "align": "right",
-       "label": "",
-       "w": "112px"
-      }
-     ],
-     "rows": [
-      {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Sailing"
-        },
-        {
-         "arrows": true,
-         "bold": true,
-         "noLeft": true,
-         "text": "11",
-         "tone": "gold"
-        }
-       ],
-       "id": "Sailing"
-      },
-      {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Commerce"
-        },
-        {
-         "arrows": true,
-         "bold": true,
-         "noLeft": true,
-         "text": "5",
-         "tone": "gold"
-        }
-       ],
-       "id": "Commerce"
-      }
-     ]
-    },
-    "special": {
-     "columns": [
-      {
-       "label": "<hero.special>",
-       "w": "1fr"
-      },
-      {
-       "align": "right",
-       "label": "",
-       "w": "32px"
-      }
-     ],
-     "rows": [
-      {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Strength"
-        },
-        {
-         "bold": true,
-         "text": "5"
-        }
-       ],
-       "id": "Strength"
-      },
-      {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Agility"
-        },
-        {
-         "bold": true,
-         "text": "8",
-         "tone": "ok"
-        }
-       ],
-       "id": "Agility"
-      }
-     ]
+    "spend": {
+     "bonus": "",
+     "bonusTone": "",
+     "down": false,
+     "free": "2",
+     "icon": "leadership",
+     "name": "Charisma",
+     "tone": "",
+     "up": true,
+     "value": "12"
     },
     "subject": {
      "label": "Anne Bonny",
@@ -7157,7 +7007,14 @@
      }
     ]
    },
-   "notes": {"character": {"character": -1, "position": -1, "tab": "perks", "quest": ""}},
+   "notes": {
+    "character": {
+     "character": -1,
+     "position": -1,
+     "tab": "perks",
+     "quest": ""
+    }
+   },
    "props": {
     "card": {
      "actions": [],
@@ -7165,7 +7022,16 @@
       "text": "42",
       "value": 84
      },
-     "free": "",
+     "facts": [
+      {
+       "k": "Вес",
+       "v": "18.4 / 160"
+      },
+      {
+       "k": "<hero.reputation>",
+       "v": "Порядочный человек"
+      }
+     ],
      "health": {
       "text": "112",
       "value": 80
@@ -7189,8 +7055,8 @@
       }
      ],
      "portrait": {
-      "kind": "portrait",
-      "texture": "atlas:FACE128_21/face"
+      "texture": "portrait:21",
+      "uv": ""
      },
      "roles": "",
      "sub": "Ранг 9",
@@ -7224,15 +7090,14 @@
        "state": "open"
       }
      ],
+     "points": null,
      "requires": [],
      "text": "perkbasicdefense (AbilityDescribe.txt)",
      "title": "Навык основной защиты"
     },
     "dialog": null,
-    "headerSections": "",
     "headerSection": "",
-    "perkInfo": "",
-    "perkInfoNudge": false,
+    "headerSections": "",
     "perksEmpty": "<hero.no_perks>",
     "tab": "perks",
     "tabs": [
@@ -7258,7 +7123,7 @@
     "title": "  Персонаж  ",
     "tree": {
      "height": 486,
-     "links": "0 279,390 251,427;0 310,144 255,181;1 248,306 279,343;2 248,60 310,97;0 186,144 241,181;1 217,390 245,427;0 248,144 248,181",
+     "links": "0 291,390 251,427;0 335,144 255,181;1 248,306 291,343;2 248,60 335,97;0 161,144 241,181;1 205,390 245,427;0 248,144 248,181",
      "nodes": [
       {
        "groupIcon": "hero",
@@ -7285,7 +7150,7 @@
         "icon": "perk-advanceddefense",
         "kind": "token"
        },
-       "left": 279,
+       "left": 304,
        "name": "Навык продвинутой защиты",
        "other": false,
        "reveal": "",
@@ -7302,7 +7167,7 @@
         "icon": "perk-criticalhit",
         "kind": "token"
        },
-       "left": 155,
+       "left": 130,
        "name": "Критический удар",
        "other": false,
        "reveal": "",
@@ -7353,7 +7218,7 @@
         "icon": "perk-ironwill",
         "kind": "token"
        },
-       "left": 186,
+       "left": 174,
        "name": "Железная воля",
        "other": false,
        "reveal": "",
@@ -7385,7 +7250,7 @@
         "kind": "item",
         "texture": "atlas:PERK_DISABLE/AdvancedCommerce"
        },
-       "left": 248,
+       "left": 260,
        "name": "AdvancedCommerce (AbilityDescribe.txt)",
        "other": true,
        "reveal": "",
@@ -9082,7 +8947,20 @@
       "text": "50",
       "value": 100
      },
-     "free": "",
+     "facts": [
+      {
+       "k": "Деньги",
+       "v": "1 000"
+      },
+      {
+       "k": "Вес",
+       "v": "6.2 / 150"
+      },
+      {
+       "k": "<hero.reputation>",
+       "v": "Неизвестный авантюрист"
+      }
+     ],
      "health": {
       "text": "100",
       "value": 100
@@ -9106,475 +8984,256 @@
       }
      ],
      "portrait": {
-      "kind": "portrait",
-      "texture": "atlas:FACE128_1/face"
+      "texture": "portrait:1",
+      "uv": ""
      },
      "roles": "",
      "sub": "Ранг 1",
      "title": "Шарль де Мор"
     },
     "dialog": null,
-    "headerSections": "",
     "headerSection": "",
-    "personal": {
+    "headerSections": "",
+    "skills": {
      "columns": [
-      {
-       "label": "Личные",
-       "w": "1fr"
-      },
-      {
-       "label": "<hero.exp>",
-       "w": "40px"
-      },
-      {
-       "align": "right",
-       "label": "",
-       "w": "28px"
-      }
-     ],
-     "rows": [
       {
        "cells": [
         {
+         "added": "",
+         "experience": 0,
          "icon": "leadership",
-         "iconSize": 24,
-         "lines": 2,
-         "text": "Харизма"
+         "id": "personal:Leadership",
+         "name": "Харизма",
+         "selected": false,
+         "tone": "",
+         "value": "10"
         },
         {
-         "bar": 0,
-         "barKind": "xp",
-         "text": ""
-        },
-        {
-         "bold": true,
-         "text": "10",
-         "tone": "gold"
-        }
-       ],
-       "id": "Leadership"
-      },
-      {
-       "cells": [
-        {
-         "icon": "rapier",
-         "iconSize": 24,
-         "lines": 2,
-         "text": "Рапиры"
-        },
-        {
-         "bar": 0,
-         "barKind": "xp",
-         "text": ""
-        },
-        {
-         "bold": true,
-         "text": "10",
-         "tone": "gold"
-        }
-       ],
-       "id": "FencingL"
-      },
-      {
-       "cells": [
-        {
-         "icon": "sabre",
-         "iconSize": 24,
-         "lines": 2,
-         "text": "Сабли"
-        },
-        {
-         "bar": 0,
-         "barKind": "xp",
-         "text": ""
-        },
-        {
-         "bold": true,
-         "text": "10",
-         "tone": "gold"
-        }
-       ],
-       "id": "FencingS"
-      },
-      {
-       "cells": [
-        {
-         "icon": "axe",
-         "iconSize": 24,
-         "lines": 2,
-         "text": "Палаши"
-        },
-        {
-         "bar": 0,
-         "barKind": "xp",
-         "text": ""
-        },
-        {
-         "bold": true,
-         "text": "10",
-         "tone": "gold"
-        }
-       ],
-       "id": "FencingH"
-      },
-      {
-       "cells": [
-        {
-         "icon": "pistol",
-         "iconSize": 24,
-         "lines": 2,
-         "text": "Пистоли"
-        },
-        {
-         "bar": 0,
-         "barKind": "xp",
-         "text": ""
-        },
-        {
-         "bold": true,
-         "text": "10",
-         "tone": "gold"
-        }
-       ],
-       "id": "Pistol"
-      },
-      {
-       "cells": [
-        {
-         "icon": "fortune",
-         "iconSize": 24,
-         "lines": 2,
-         "text": "Везение"
-        },
-        {
-         "bar": 0,
-         "barKind": "xp",
-         "text": ""
-        },
-        {
-         "bold": true,
-         "text": "10",
-         "tone": "gold"
-        }
-       ],
-       "id": "Fortune"
-      },
-      {
-       "cells": [
-        {
-         "icon": "sneak",
-         "iconSize": 24,
-         "lines": 2,
-         "text": "Скрытность"
-        },
-        {
-         "bar": 0,
-         "barKind": "xp",
-         "text": ""
-        },
-        {
-         "bold": true,
-         "text": "10",
-         "tone": "gold"
-        }
-       ],
-       "id": "Sneak"
-      }
-     ]
-    },
-    "points": false,
-    "ship": {
-     "columns": [
-      {
-       "label": "Корабельные",
-       "w": "1fr"
-      },
-      {
-       "label": "<hero.exp>",
-       "w": "40px"
-      },
-      {
-       "align": "right",
-       "label": "",
-       "w": "28px"
-      }
-     ],
-     "rows": [
-      {
-       "cells": [
-        {
+         "added": "",
+         "experience": 0,
          "icon": "wheel",
-         "iconSize": 24,
-         "lines": 2,
-         "text": "Навигация"
-        },
-        {
-         "bar": 0,
-         "barKind": "xp",
-         "text": ""
-        },
-        {
-         "bold": true,
-         "text": "10",
-         "tone": "gold"
+         "id": "ship:Sailing",
+         "name": "Навигация",
+         "selected": false,
+         "tone": "",
+         "value": "10"
         }
-       ],
-       "id": "Sailing"
+       ]
       },
       {
        "cells": [
         {
+         "added": "",
+         "experience": 0,
+         "icon": "rapier",
+         "id": "personal:FencingL",
+         "name": "Рапиры",
+         "selected": false,
+         "tone": "",
+         "value": "10"
+        },
+        {
+         "added": "",
+         "experience": 0,
          "icon": "accuracy",
-         "iconSize": 24,
-         "lines": 2,
-         "text": "Меткость"
-        },
-        {
-         "bar": 0,
-         "barKind": "xp",
-         "text": ""
-        },
-        {
-         "bold": true,
-         "text": "10",
-         "tone": "gold"
+         "id": "ship:Accuracy",
+         "name": "Меткость",
+         "selected": false,
+         "tone": "",
+         "value": "10"
         }
-       ],
-       "id": "Accuracy"
+       ]
       },
       {
        "cells": [
         {
+         "added": "",
+         "experience": 0,
+         "icon": "sabre",
+         "id": "personal:FencingS",
+         "name": "Сабли",
+         "selected": false,
+         "tone": "",
+         "value": "10"
+        },
+        {
+         "added": "",
+         "experience": 0,
          "icon": "cannon",
-         "iconSize": 24,
-         "lines": 2,
-         "text": "Орудия"
-        },
-        {
-         "bar": 0,
-         "barKind": "xp",
-         "text": ""
-        },
-        {
-         "bold": true,
-         "text": "10",
-         "tone": "gold"
+         "id": "ship:Cannons",
+         "name": "Орудия",
+         "selected": false,
+         "tone": "",
+         "value": "10"
         }
-       ],
-       "id": "Cannons"
+       ]
       },
       {
        "cells": [
         {
+         "added": "",
+         "experience": 0,
+         "icon": "axe",
+         "id": "personal:FencingH",
+         "name": "Палаши",
+         "selected": false,
+         "tone": "",
+         "value": "10"
+        },
+        {
+         "added": "",
+         "experience": 0,
          "icon": "grapple",
-         "iconSize": 24,
-         "lines": 2,
-         "text": "Абордаж"
-        },
-        {
-         "bar": 0,
-         "barKind": "xp",
-         "text": ""
-        },
-        {
-         "bold": true,
-         "text": "10",
-         "tone": "gold"
+         "id": "ship:Grappling",
+         "name": "Абордаж",
+         "selected": false,
+         "tone": "",
+         "value": "10"
         }
-       ],
-       "id": "Grappling"
+       ]
       },
       {
        "cells": [
         {
+         "added": "",
+         "experience": 0,
+         "icon": "pistol",
+         "id": "personal:Pistol",
+         "name": "Пистоли",
+         "selected": false,
+         "tone": "",
+         "value": "10"
+        },
+        {
+         "added": "",
+         "experience": 0,
          "icon": "shield",
-         "iconSize": 24,
-         "lines": 2,
-         "text": "Защита"
-        },
-        {
-         "bar": 0,
-         "barKind": "xp",
-         "text": ""
-        },
-        {
-         "bold": true,
-         "text": "10",
-         "tone": "gold"
+         "id": "ship:Defence",
+         "name": "Защита",
+         "selected": false,
+         "tone": "",
+         "value": "10"
         }
-       ],
-       "id": "Defence"
+       ]
       },
       {
        "cells": [
         {
+         "added": "",
+         "experience": 0,
+         "icon": "fortune",
+         "id": "personal:Fortune",
+         "name": "Везение",
+         "selected": false,
+         "tone": "",
+         "value": "10"
+        },
+        {
+         "added": "",
+         "experience": 0,
          "icon": "repair",
-         "iconSize": 24,
-         "lines": 2,
-         "text": "Починка"
-        },
-        {
-         "bar": 0,
-         "barKind": "xp",
-         "text": ""
-        },
-        {
-         "bold": true,
-         "text": "10",
-         "tone": "gold"
+         "id": "ship:Repair",
+         "name": "Починка",
+         "selected": false,
+         "tone": "",
+         "value": "10"
         }
-       ],
-       "id": "Repair"
+       ]
       },
       {
        "cells": [
         {
+         "added": "",
+         "experience": 0,
+         "icon": "sneak",
+         "id": "personal:Sneak",
+         "name": "Скрытность",
+         "selected": false,
+         "tone": "",
+         "value": "10"
+        },
+        {
+         "added": "",
+         "experience": 0,
          "icon": "commerce",
-         "iconSize": 24,
-         "lines": 2,
-         "text": "Торговля"
-        },
-        {
-         "bar": 0,
-         "barKind": "xp",
-         "text": ""
-        },
-        {
-         "bold": true,
-         "text": "10",
-         "tone": "gold"
+         "id": "ship:Commerce",
+         "name": "Торговля",
+         "selected": false,
+         "tone": "",
+         "value": "10"
         }
-       ],
-       "id": "Commerce"
+       ]
+      }
+     ],
+     "words": [
+      {
+       "added": "",
+       "id": "special:Strength",
+       "name": "Сила",
+       "selected": true,
+       "tone": "",
+       "value": "5"
+      },
+      {
+       "added": "",
+       "id": "special:Perception",
+       "name": "Восприятие",
+       "selected": false,
+       "tone": "",
+       "value": "5"
+      },
+      {
+       "added": "",
+       "id": "special:Agility",
+       "name": "Реакция",
+       "selected": false,
+       "tone": "",
+       "value": "5"
+      },
+      {
+       "added": "",
+       "id": "special:Charisma",
+       "name": "Лидерство",
+       "selected": false,
+       "tone": "",
+       "value": "5"
+      },
+      {
+       "added": "",
+       "id": "special:Intellect",
+       "name": "Обучаемость",
+       "selected": false,
+       "tone": "",
+       "value": "5"
+      },
+      {
+       "added": "",
+       "id": "special:Endurance",
+       "name": "Выносливость",
+       "selected": false,
+       "tone": "",
+       "value": "5"
+      },
+      {
+       "added": "",
+       "id": "special:Luck",
+       "name": "Удача",
+       "selected": false,
+       "tone": "",
+       "value": "5"
       }
      ]
     },
-    "special": {
-     "columns": [
-      {
-       "label": "<hero.special>",
-       "w": "1fr"
-      },
-      {
-       "align": "right",
-       "label": "",
-       "w": "112px"
-      }
-     ],
-     "rows": [
-      {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Сила"
-        },
-        {
-         "arrows": true,
-         "bold": true,
-         "noLeft": false,
-         "text": "5",
-         "tone": "gold"
-        }
-       ],
-       "id": "Strength"
-      },
-      {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Восприятие"
-        },
-        {
-         "arrows": true,
-         "bold": true,
-         "noLeft": false,
-         "text": "5",
-         "tone": "gold"
-        }
-       ],
-       "id": "Perception"
-      },
-      {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Реакция"
-        },
-        {
-         "arrows": true,
-         "bold": true,
-         "noLeft": false,
-         "text": "5",
-         "tone": "gold"
-        }
-       ],
-       "id": "Agility"
-      },
-      {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Лидерство"
-        },
-        {
-         "arrows": true,
-         "bold": true,
-         "noLeft": false,
-         "text": "5",
-         "tone": "gold"
-        }
-       ],
-       "id": "Charisma"
-      },
-      {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Обучаемость"
-        },
-        {
-         "arrows": true,
-         "bold": true,
-         "noLeft": false,
-         "text": "5",
-         "tone": "gold"
-        }
-       ],
-       "id": "Intellect"
-      },
-      {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Выносливость"
-        },
-        {
-         "arrows": true,
-         "bold": true,
-         "noLeft": false,
-         "text": "5",
-         "tone": "gold"
-        }
-       ],
-       "id": "Endurance"
-      },
-      {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Удача"
-        },
-        {
-         "arrows": true,
-         "bold": true,
-         "noLeft": false,
-         "text": "5",
-         "tone": "gold"
-        }
-       ],
-       "id": "Luck"
-      }
-     ]
+    "spend": {
+     "bonus": "",
+     "bonusTone": "",
+     "down": true,
+     "free": "3",
+     "icon": "",
+     "name": "Сила",
+     "tone": "",
+     "up": true,
+     "value": "5"
     },
     "tab": "skills",
     "tabs": [
@@ -10369,7 +10028,16 @@
       "text": "30",
       "value": 75
      },
-     "free": "2",
+     "facts": [
+      {
+       "k": "Money",
+       "v": "500"
+      },
+      {
+       "k": "<hero.reputation>",
+       "v": "Unknown adventurer"
+      }
+     ],
      "health": {
       "text": "90",
       "value": 75
@@ -10387,152 +10055,96 @@
       }
      ],
      "portrait": {
-      "kind": "portrait",
-      "texture": "atlas:FACE128_7/face"
+      "texture": "portrait:7",
+      "uv": ""
      },
      "roles": "Captain",
      "sub": "Rank 4",
      "title": "Anne Bonny"
     },
     "dialog": null,
-    "headerSections": " hero ship journal tradebook nations items ",
     "headerSection": "hero",
-    "personal": {
+    "headerSections": " hero ship journal tradebook nations items ",
+    "skills": {
      "columns": [
       {
-       "label": "Personal",
-       "w": "1fr"
+       "cells": [
+        {
+         "added": "",
+         "experience": 40,
+         "icon": "leadership",
+         "id": "personal:Leadership",
+         "name": "Charisma",
+         "selected": true,
+         "tone": "",
+         "value": "12"
+        },
+        {
+         "added": "",
+         "experience": 0,
+         "icon": "wheel",
+         "id": "ship:Sailing",
+         "name": "Sailing",
+         "selected": false,
+         "tone": "",
+         "value": "11"
+        }
+       ]
       },
       {
-       "align": "right",
-       "label": "",
-       "w": "112px"
+       "cells": [
+        {
+         "added": "",
+         "experience": 0,
+         "icon": "rapier",
+         "id": "personal:FencingL",
+         "name": "Rapiers",
+         "selected": false,
+         "tone": "danger",
+         "value": "1"
+        },
+        {
+         "added": "",
+         "experience": 0,
+         "icon": "commerce",
+         "id": "ship:Commerce",
+         "name": "Commerce",
+         "selected": false,
+         "tone": "",
+         "value": "5"
+        }
+       ]
       }
      ],
-     "rows": [
+     "words": [
       {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Charisma"
-        },
-        {
-         "arrows": true,
-         "bold": true,
-         "noLeft": true,
-         "text": "12",
-         "tone": "gold"
-        }
-       ],
-       "id": "Leadership"
+       "added": "",
+       "id": "special:Strength",
+       "name": "Strength",
+       "selected": false,
+       "tone": "",
+       "value": "5"
       },
       {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Rapiers"
-        },
-        {
-         "arrows": true,
-         "bold": true,
-         "noLeft": true,
-         "text": "3",
-         "tone": "gold"
-        }
-       ],
-       "id": "FencingL"
+       "added": "",
+       "id": "special:Agility",
+       "name": "Agility",
+       "selected": false,
+       "tone": "ok",
+       "value": "8"
       }
      ]
     },
-    "points": true,
-    "ship": {
-     "columns": [
-      {
-       "label": "Ship",
-       "w": "1fr"
-      },
-      {
-       "align": "right",
-       "label": "",
-       "w": "112px"
-      }
-     ],
-     "rows": [
-      {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Sailing"
-        },
-        {
-         "arrows": true,
-         "bold": true,
-         "noLeft": true,
-         "text": "11",
-         "tone": "gold"
-        }
-       ],
-       "id": "Sailing"
-      },
-      {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Commerce"
-        },
-        {
-         "arrows": true,
-         "bold": true,
-         "noLeft": true,
-         "text": "5",
-         "tone": "gold"
-        }
-       ],
-       "id": "Commerce"
-      }
-     ]
-    },
-    "special": {
-     "columns": [
-      {
-       "label": "<hero.special>",
-       "w": "1fr"
-      },
-      {
-       "align": "right",
-       "label": "",
-       "w": "32px"
-      }
-     ],
-     "rows": [
-      {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Strength"
-        },
-        {
-         "bold": true,
-         "text": "5"
-        }
-       ],
-       "id": "Strength"
-      },
-      {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Agility"
-        },
-        {
-         "bold": true,
-         "text": "8",
-         "tone": "ok"
-        }
-       ],
-       "id": "Agility"
-      }
-     ]
+    "spend": {
+     "bonus": "",
+     "bonusTone": "",
+     "down": false,
+     "free": "2",
+     "icon": "leadership",
+     "name": "Charisma",
+     "tone": "",
+     "up": true,
+     "value": "12"
     },
     "subject": {
      "label": "Anne Bonny",
@@ -10654,12 +10266,18 @@
    "modals": [],
    "events": [
     [
-     "ship",
+     "skills",
      "row",
-     "Commerce"
+     "ship:Commerce"
+    ],
+    [
+     "skill-about",
+     "click",
+     ""
     ]
    ],
    "calls": [
+    "rebuild",
     "rebuild"
    ],
    "game": {
@@ -10672,7 +10290,16 @@
       "text": "30",
       "value": 75
      },
-     "free": "2",
+     "facts": [
+      {
+       "k": "Money",
+       "v": "500"
+      },
+      {
+       "k": "<hero.reputation>",
+       "v": "Unknown adventurer"
+      }
+     ],
      "health": {
       "text": "90",
       "value": 75
@@ -10690,8 +10317,8 @@
       }
      ],
      "portrait": {
-      "kind": "portrait",
-      "texture": "atlas:FACE128_7/face"
+      "texture": "portrait:7",
+      "uv": ""
      },
      "roles": "Captain",
      "sub": "Rank 4",
@@ -10730,144 +10357,88 @@
      "text": "Commerce text\n\nmore",
      "title": "Commerce"
     },
-    "headerSections": " hero ship journal tradebook nations items ",
     "headerSection": "hero",
-    "personal": {
+    "headerSections": " hero ship journal tradebook nations items ",
+    "skills": {
      "columns": [
       {
-       "label": "Personal",
-       "w": "1fr"
+       "cells": [
+        {
+         "added": "",
+         "experience": 40,
+         "icon": "leadership",
+         "id": "personal:Leadership",
+         "name": "Charisma",
+         "selected": false,
+         "tone": "",
+         "value": "12"
+        },
+        {
+         "added": "",
+         "experience": 0,
+         "icon": "wheel",
+         "id": "ship:Sailing",
+         "name": "Sailing",
+         "selected": false,
+         "tone": "",
+         "value": "11"
+        }
+       ]
       },
       {
-       "align": "right",
-       "label": "",
-       "w": "112px"
+       "cells": [
+        {
+         "added": "",
+         "experience": 0,
+         "icon": "rapier",
+         "id": "personal:FencingL",
+         "name": "Rapiers",
+         "selected": false,
+         "tone": "danger",
+         "value": "1"
+        },
+        {
+         "added": "",
+         "experience": 0,
+         "icon": "commerce",
+         "id": "ship:Commerce",
+         "name": "Commerce",
+         "selected": true,
+         "tone": "",
+         "value": "5"
+        }
+       ]
       }
      ],
-     "rows": [
+     "words": [
       {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Charisma"
-        },
-        {
-         "arrows": true,
-         "bold": true,
-         "noLeft": true,
-         "text": "12",
-         "tone": "gold"
-        }
-       ],
-       "id": "Leadership"
+       "added": "",
+       "id": "special:Strength",
+       "name": "Strength",
+       "selected": false,
+       "tone": "",
+       "value": "5"
       },
       {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Rapiers"
-        },
-        {
-         "arrows": true,
-         "bold": true,
-         "noLeft": true,
-         "text": "3",
-         "tone": "gold"
-        }
-       ],
-       "id": "FencingL"
+       "added": "",
+       "id": "special:Agility",
+       "name": "Agility",
+       "selected": false,
+       "tone": "ok",
+       "value": "8"
       }
      ]
     },
-    "points": true,
-    "ship": {
-     "columns": [
-      {
-       "label": "Ship",
-       "w": "1fr"
-      },
-      {
-       "align": "right",
-       "label": "",
-       "w": "112px"
-      }
-     ],
-     "rows": [
-      {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Sailing"
-        },
-        {
-         "arrows": true,
-         "bold": true,
-         "noLeft": true,
-         "text": "11",
-         "tone": "gold"
-        }
-       ],
-       "id": "Sailing"
-      },
-      {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Commerce"
-        },
-        {
-         "arrows": true,
-         "bold": true,
-         "noLeft": true,
-         "text": "5",
-         "tone": "gold"
-        }
-       ],
-       "id": "Commerce"
-      }
-     ]
-    },
-    "special": {
-     "columns": [
-      {
-       "label": "<hero.special>",
-       "w": "1fr"
-      },
-      {
-       "align": "right",
-       "label": "",
-       "w": "32px"
-      }
-     ],
-     "rows": [
-      {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Strength"
-        },
-        {
-         "bold": true,
-         "text": "5"
-        }
-       ],
-       "id": "Strength"
-      },
-      {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Agility"
-        },
-        {
-         "bold": true,
-         "text": "8",
-         "tone": "ok"
-        }
-       ],
-       "id": "Agility"
-      }
-     ]
+    "spend": {
+     "bonus": "",
+     "bonusTone": "",
+     "down": false,
+     "free": "2",
+     "icon": "commerce",
+     "name": "Commerce",
+     "tone": "",
+     "up": true,
+     "value": "5"
     },
     "subject": {
      "label": "Anne Bonny",
@@ -11744,7 +11315,16 @@
       "text": "30",
       "value": 75
      },
-     "free": "2",
+     "facts": [
+      {
+       "k": "Money",
+       "v": "500"
+      },
+      {
+       "k": "<hero.reputation>",
+       "v": "Unknown adventurer"
+      }
+     ],
      "health": {
       "text": "90",
       "value": 75
@@ -11762,152 +11342,96 @@
       }
      ],
      "portrait": {
-      "kind": "portrait",
-      "texture": "atlas:FACE128_7/face"
+      "texture": "portrait:7",
+      "uv": ""
      },
      "roles": "Captain",
      "sub": "Rank 4",
      "title": "Anne Bonny"
     },
     "dialog": null,
-    "headerSections": " hero ship journal tradebook nations items ",
     "headerSection": "hero",
-    "personal": {
+    "headerSections": " hero ship journal tradebook nations items ",
+    "skills": {
      "columns": [
       {
-       "label": "Personal",
-       "w": "1fr"
+       "cells": [
+        {
+         "added": "",
+         "experience": 40,
+         "icon": "leadership",
+         "id": "personal:Leadership",
+         "name": "Charisma",
+         "selected": true,
+         "tone": "",
+         "value": "12"
+        },
+        {
+         "added": "",
+         "experience": 0,
+         "icon": "wheel",
+         "id": "ship:Sailing",
+         "name": "Sailing",
+         "selected": false,
+         "tone": "",
+         "value": "11"
+        }
+       ]
       },
       {
-       "align": "right",
-       "label": "",
-       "w": "112px"
+       "cells": [
+        {
+         "added": "",
+         "experience": 0,
+         "icon": "rapier",
+         "id": "personal:FencingL",
+         "name": "Rapiers",
+         "selected": false,
+         "tone": "danger",
+         "value": "1"
+        },
+        {
+         "added": "",
+         "experience": 0,
+         "icon": "commerce",
+         "id": "ship:Commerce",
+         "name": "Commerce",
+         "selected": false,
+         "tone": "",
+         "value": "5"
+        }
+       ]
       }
      ],
-     "rows": [
+     "words": [
       {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Charisma"
-        },
-        {
-         "arrows": true,
-         "bold": true,
-         "noLeft": true,
-         "text": "12",
-         "tone": "gold"
-        }
-       ],
-       "id": "Leadership"
+       "added": "",
+       "id": "special:Strength",
+       "name": "Strength",
+       "selected": false,
+       "tone": "",
+       "value": "5"
       },
       {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Rapiers"
-        },
-        {
-         "arrows": true,
-         "bold": true,
-         "noLeft": true,
-         "text": "3",
-         "tone": "gold"
-        }
-       ],
-       "id": "FencingL"
+       "added": "",
+       "id": "special:Agility",
+       "name": "Agility",
+       "selected": false,
+       "tone": "ok",
+       "value": "8"
       }
      ]
     },
-    "points": true,
-    "ship": {
-     "columns": [
-      {
-       "label": "Ship",
-       "w": "1fr"
-      },
-      {
-       "align": "right",
-       "label": "",
-       "w": "112px"
-      }
-     ],
-     "rows": [
-      {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Sailing"
-        },
-        {
-         "arrows": true,
-         "bold": true,
-         "noLeft": true,
-         "text": "11",
-         "tone": "gold"
-        }
-       ],
-       "id": "Sailing"
-      },
-      {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Commerce"
-        },
-        {
-         "arrows": true,
-         "bold": true,
-         "noLeft": true,
-         "text": "5",
-         "tone": "gold"
-        }
-       ],
-       "id": "Commerce"
-      }
-     ]
-    },
-    "special": {
-     "columns": [
-      {
-       "label": "<hero.special>",
-       "w": "1fr"
-      },
-      {
-       "align": "right",
-       "label": "",
-       "w": "32px"
-      }
-     ],
-     "rows": [
-      {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Strength"
-        },
-        {
-         "bold": true,
-         "text": "5"
-        }
-       ],
-       "id": "Strength"
-      },
-      {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Agility"
-        },
-        {
-         "bold": true,
-         "text": "8",
-         "tone": "ok"
-        }
-       ],
-       "id": "Agility"
-      }
-     ]
+    "spend": {
+     "bonus": "",
+     "bonusTone": "",
+     "down": false,
+     "free": "2",
+     "icon": "leadership",
+     "name": "Charisma",
+     "tone": "",
+     "up": true,
+     "value": "12"
     },
     "subject": {
      "label": "Anne Bonny",
@@ -12029,12 +11553,18 @@
    "modals": [],
    "events": [
     [
-     "ship",
+     "skills",
      "row",
-     "Commerce"
+     "ship:Commerce"
+    ],
+    [
+     "skill-about",
+     "click",
+     ""
     ]
    ],
    "calls": [
+    "rebuild",
     "rebuild"
    ],
    "game": {
@@ -12047,7 +11577,16 @@
       "text": "30",
       "value": 75
      },
-     "free": "2",
+     "facts": [
+      {
+       "k": "Money",
+       "v": "500"
+      },
+      {
+       "k": "<hero.reputation>",
+       "v": "Unknown adventurer"
+      }
+     ],
      "health": {
       "text": "90",
       "value": 75
@@ -12065,8 +11604,8 @@
       }
      ],
      "portrait": {
-      "kind": "portrait",
-      "texture": "atlas:FACE128_7/face"
+      "texture": "portrait:7",
+      "uv": ""
      },
      "roles": "Captain",
      "sub": "Rank 4",
@@ -12100,144 +11639,88 @@
      "text": "Commerce text\n\nmore",
      "title": "Commerce"
     },
-    "headerSections": " hero ship journal tradebook nations items ",
     "headerSection": "hero",
-    "personal": {
+    "headerSections": " hero ship journal tradebook nations items ",
+    "skills": {
      "columns": [
       {
-       "label": "Personal",
-       "w": "1fr"
+       "cells": [
+        {
+         "added": "",
+         "experience": 40,
+         "icon": "leadership",
+         "id": "personal:Leadership",
+         "name": "Charisma",
+         "selected": false,
+         "tone": "",
+         "value": "12"
+        },
+        {
+         "added": "",
+         "experience": 0,
+         "icon": "wheel",
+         "id": "ship:Sailing",
+         "name": "Sailing",
+         "selected": false,
+         "tone": "",
+         "value": "11"
+        }
+       ]
       },
       {
-       "align": "right",
-       "label": "",
-       "w": "112px"
+       "cells": [
+        {
+         "added": "",
+         "experience": 0,
+         "icon": "rapier",
+         "id": "personal:FencingL",
+         "name": "Rapiers",
+         "selected": false,
+         "tone": "danger",
+         "value": "1"
+        },
+        {
+         "added": "",
+         "experience": 0,
+         "icon": "commerce",
+         "id": "ship:Commerce",
+         "name": "Commerce",
+         "selected": true,
+         "tone": "",
+         "value": "5"
+        }
+       ]
       }
      ],
-     "rows": [
+     "words": [
       {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Charisma"
-        },
-        {
-         "arrows": true,
-         "bold": true,
-         "noLeft": true,
-         "text": "12",
-         "tone": "gold"
-        }
-       ],
-       "id": "Leadership"
+       "added": "",
+       "id": "special:Strength",
+       "name": "Strength",
+       "selected": false,
+       "tone": "",
+       "value": "5"
       },
       {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Rapiers"
-        },
-        {
-         "arrows": true,
-         "bold": true,
-         "noLeft": true,
-         "text": "3",
-         "tone": "gold"
-        }
-       ],
-       "id": "FencingL"
+       "added": "",
+       "id": "special:Agility",
+       "name": "Agility",
+       "selected": false,
+       "tone": "ok",
+       "value": "8"
       }
      ]
     },
-    "points": true,
-    "ship": {
-     "columns": [
-      {
-       "label": "Ship",
-       "w": "1fr"
-      },
-      {
-       "align": "right",
-       "label": "",
-       "w": "112px"
-      }
-     ],
-     "rows": [
-      {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Sailing"
-        },
-        {
-         "arrows": true,
-         "bold": true,
-         "noLeft": true,
-         "text": "11",
-         "tone": "gold"
-        }
-       ],
-       "id": "Sailing"
-      },
-      {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Commerce"
-        },
-        {
-         "arrows": true,
-         "bold": true,
-         "noLeft": true,
-         "text": "5",
-         "tone": "gold"
-        }
-       ],
-       "id": "Commerce"
-      }
-     ]
-    },
-    "special": {
-     "columns": [
-      {
-       "label": "<hero.special>",
-       "w": "1fr"
-      },
-      {
-       "align": "right",
-       "label": "",
-       "w": "32px"
-      }
-     ],
-     "rows": [
-      {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Strength"
-        },
-        {
-         "bold": true,
-         "text": "5"
-        }
-       ],
-       "id": "Strength"
-      },
-      {
-       "cells": [
-        {
-         "lines": 2,
-         "text": "Agility"
-        },
-        {
-         "bold": true,
-         "text": "8",
-         "tone": "ok"
-        }
-       ],
-       "id": "Agility"
-      }
-     ]
+    "spend": {
+     "bonus": "",
+     "bonusTone": "",
+     "down": false,
+     "free": "2",
+     "icon": "commerce",
+     "name": "Commerce",
+     "tone": "",
+     "up": true,
+     "value": "5"
     },
     "subject": {
      "label": "Anne Bonny",
@@ -12368,14 +11851,24 @@
    "name": "the figures without the Life row the game always writes: the build refuses it, no full bar",
    "capability": "character",
    "like": 0,
-   "without": [["TABLE_OTHER", "Life"]],
+   "without": [
+    [
+     "TABLE_OTHER",
+     "Life"
+    ]
+   ],
    "fails": "character: the game's TABLE_OTHER has no Life row"
   },
   {
    "name": "the figures without the Energy row: refused alike",
    "capability": "character",
    "like": 0,
-   "without": [["TABLE_OTHER", "Energy"]],
+   "without": [
+    [
+     "TABLE_OTHER",
+     "Energy"
+    ]
+   ],
    "fails": "character: the game's TABLE_OTHER has no Energy row"
   },
   {

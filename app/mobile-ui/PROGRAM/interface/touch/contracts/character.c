@@ -17,16 +17,17 @@
 //   actions.a<k>.{id, label, primary, can} (the game's own answer buttons of its start window; none: absent)
 //   free.{skill, special, self, ship} (points to spend); next.{self, ship}.{exp, rate} (towards the next perk point)
 //   groups.{self, ship} (the game's captions of its perk groups, "" none); groupShip (the game shows the ship group)
-//   tables.{special, personal, ship}.{heading, rows.r<j>.{id, name, experience ("" full, else its percent), base,
+//   tables.{special, personal, ship}.{rows.r<j>.{id, name, experience ("" full, else its percent), base,
 //     bonus (the game's effective value minus the base), bonusOk (the game wrote a bonus it can be read from), icon,
 //     added (points put in this visit)}}; specialPoints (characteristics take points: the start window)
 //   perks.{complete (every perk with its links), nodes.n<k>.{id, label, text, ship, learned, officer (an officer
 //     of the hero has it), table (one of the shown group's), image (picture)}, edges.e<k>.{from, to, met}}
 //   learning (a perk is being learned); refused (the perk the game refused in this state, "" none)
-//   posts.p<k>.{slot, post, icon (ours of the post), role, label ("" free), image, character (-1 free)}
-//   passengers.p<k>.{label, rank, image}
+//   posts.p<k>.{slot, post, icon (ours of the post), role, label ("" free), image, character (-1 free), skillValue
+//     (the holder's in the post's key skill, "" free)}
+//   passengers.p<k>.{character, label, rank, image}
 //   window ("" none, "remove", "assign", "message") and with it remove.{slot, label, role, skill, skillValue,
-//     loyalty, salary, can}, assign.{role, rows.r<k>.{key, label, rank, salary, skill, skillValue, image, busy}},
+//     loyalty, salary, can, image}, assign.{role, icon, rows.r<k>.{key, label, rank, salary, skill, skillValue, image, busy}},
 //     message.{title, text}
 extern void TouchAdpCharacter_State(aref ui, aref out);
 // The game's description of skill row k of `table` (special, personal, ship) with what its value is made of:

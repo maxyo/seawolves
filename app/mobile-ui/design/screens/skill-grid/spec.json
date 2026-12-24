@@ -1,0 +1,15 @@
+{
+  "tag": "s-skill-grid",
+  "doc": "Screen part of s-hero: a person's figures at one glance. `words` (the characteristics) stand in a band, the value over its name; `columns` pair a personal skill with a ship skill, each cell its icon beside the value, the name, the experience as a line at the foot. A tap reports `row <id>`.",
+  "props": {
+    "words": {"type": "json", "default": [], "shape": [{"added": "text", "id": "text", "name": "text", "selected": "bool", "tone": "text", "value": "text"}]},
+    "columns": {"type": "json", "default": [], "shape": [{"cells": [{"added": "text", "experience": "int", "icon": "text", "id": "text", "name": "text", "selected": "bool", "tone": "text", "value": "text"}]}]}
+  },
+  "behaviors": ["press"],
+  "constants": {
+    "pressRoot": false,
+    "narrowBelow": 740,
+    "wideFrom": 880,
+    "tallFrom": 560
+  }
+}

@@ -2247,7 +2247,18 @@ static void Hero(const std::string &models)
            "skills, the two perk groups, officers; the card; the sections");
     Expect(surface.props["extras"]["rows"].empty(), "every widget is known: no extras");
 
-    router.OnEvent({"personal", "inc", Drawn(surface, "/personal/rows", 0)});
+    const auto cell = [&](int column) -> const Json & {
+        return surface.props["skills"]["columns"][column]["cells"][0];
+    };
+    Expect(cell(0)["selected"] == true && surface.props["spend"]["down"] == false,
+           "points free: the first skill stands chosen, nothing to take back");
+    router.OnEvent({"skills", "row", cell(1)["id"].get<std::string>()});
+    router.Tick();
+    Expect(surface.commands.empty() && cell(1)["selected"] == true && surface.props["spend"]["name"] == cell(1)["name"],
+           "a skill tapped is chosen for the points: the game is asked nothing");
+    router.OnEvent({"skills", "row", cell(0)["id"].get<std::string>()});
+    router.Tick();
+    router.OnEvent({"skill-points", "inc", ""});
     ExpectEqual(surface.Last(), "widget:lscchar_all\tTABLE_SKILL_1\t0\tselect@4:Leadership",
                 "a point asked selects the skill row first");
     AnswerAll(router, surface, true);
@@ -2258,8 +2269,7 @@ static void Hero(const std::string &models)
     AnswerAll(router, surface, true);
     model.revision += 1;
     router.SetInterface(model);
-    Expect(surface.props["personal"]["rows"][0]["cells"][1]["noLeft"] == false,
-           "a point put in during this visit may be taken back");
+    Expect(surface.props["spend"]["down"] == true, "a point put in during this visit may be taken back");
 
     // A perk: selected, its window opened, then the game's accept.
     router.OnEvent({"header-tabs", "select", "perks1"});
@@ -2695,8 +2705,7 @@ struct ShipRun
     {
         router.OnEvent({"header-tabs", "select", "cargo"});
         Json view = surface.props;
-        Expect(view["list"]["rows"].size() == 3 &&
-                   view["list"]["rows"][1]["sub"] == "Pack 20 \xC2\xB7 Pack weight 1" &&
+        Expect(view["list"]["rows"].size() == 3 && view["list"]["rows"][1]["sub"] == "Pack 20 \xC2\xB7 Pack weight 1" &&
                    view["load"]["text"] == "189" && view["load"]["rest"] == " <common.of> 700 <transfer.cwt>",
                "the goods with their packs, the deadweight: " + view["list"].dump().substr(0, 300));
         router.OnEvent({"goods", "row", Drawn(surface, "/list/rows", 1)});
@@ -2724,9 +2733,8 @@ struct ShipRun
         Answer();
         view = surface.props;
         Expect(view["list"]["rows"].size() == 3 && view["list"]["rows"][1]["name"] == "Gunpowder" &&
-                   view["list"]["rows"][1]["q"]["value"] == 0 &&
-                   view["load"]["before"] == "189 \xE2\x80\xBA " && view["load"]["text"] == "178" &&
-                   view["cargoActions"][1]["label"] == "<ship.overboard> 220",
+                   view["list"]["rows"][1]["q"]["value"] == 0 && view["load"]["before"] == "189 \xE2\x80\xBA " &&
+                   view["load"]["text"] == "178" && view["cargoActions"][1]["label"] == "<ship.overboard> 220",
                "the row stays in its place, the deadweight shows the drop: " + view["load"].dump());
         router.OnEvent({"goods-drop", "click", ""});
         ExpectEqual(surface.Last(), prefix + "QTY_OK_BUTTON\t-1\tpress", "overboard is the game's ok");

@@ -7,14 +7,17 @@
     "portrait": {"type": "text", "default": ""},
     "health": {"type": "json", "default": null, "shape": {"$null": {"text": "text", "value": "int"}}},
     "energy": {"type": "json", "default": null, "shape": {"$null": {"text": "text", "value": "int"}}},
-    "free": {"type": "text", "default": ""},
-    "lines": {"type": "json", "default": [], "shape": [{"after": "text", "casing": "text", "k": "text", "tone": "text", "v": "text"}]}
+    "lines": {"type": "json", "default": [], "shape": [{"after": "text", "casing": "text", "k": "text", "tone": "text", "v": "text"}]},
+    "facts": {"type": "json", "default": [], "shape": [{"k": "text", "v": "text"}], "doc": "the person's other figures, shown where the screen is tall enough for them"}
   },
   "behaviors": ["press", "fit"],
   "constants": {
     "pressRoot": false,
-    "portrait": @{size.tokenLg},
-    "width": 156,
-    "widthRoomy": 316
+    "width": 170,
+    "widthWide": 196,
+    "widthTall": 268,
+    "widthRoomy": 248,
+    "wideFrom": 880,
+    "tallFrom": 560
   }
 }

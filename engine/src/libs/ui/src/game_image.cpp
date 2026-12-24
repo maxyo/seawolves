@@ -314,8 +314,9 @@ class GameImageElement final : public ShadowedElement
         const bool by_atlas = portrait || texture.starts_with(kAtlas);
         if (!entry_ && by_atlas && atlas_reason_.empty() && Store::Get().HasRoot())
         {
-            if (portrait ? Store::Get().Portrait(texture.substr(std::strlen(storm::kLargePortrait)), atlas_, atlas_reason_)
-                         : Store::Get().Atlas(texture.substr(kAtlas.size()), atlas_, atlas_reason_))
+            if (portrait
+                    ? Store::Get().Portrait(texture.substr(std::strlen(storm::kLargePortrait)), atlas_, atlas_reason_)
+                    : Store::Get().Atlas(texture.substr(kAtlas.size()), atlas_, atlas_reason_))
                 entry_ = Store::Get().Request(atlas_.texture);
         }
         else if (!entry_ && !by_atlas && !texture.empty())

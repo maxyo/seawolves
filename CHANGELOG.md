@@ -109,6 +109,14 @@
   кнопками; во вкладке «Трюм» видна загрузка.
 - Окно пушек: калибры из трюма и все четыре борта видны сразу, без прокрутки; доли команды — в две колонки.
 - Гербы для парусов показаны сеткой, выбранный — крупно на парусе; отмечен тот, что уже нанесён.
+- Экран персонажа переработан: слева большой портрет с именем, рангом и должностями, справа сразу все характеристики и
+  навыки с накопленным опытом, без прокрутки. Свободные очки стоят крупно внизу, рядом с большими «−» и «+»: коснитесь
+  навыка и вкладывайте. Касание названия навыка внизу открывает, из чего складывается его значение.
+- В окне нового героя видно, сколько очков осталось.
+- Перки: дерево занимает весь лист, стрелка внизу показывает, что ниже есть ещё; свободные очки и опыт до следующего —
+  над кнопкой «Изучить».
+- Офицеры: все девять должностей в одной сетке, у каждого назначенного виден навык для этой должности; касание
+  пассажира открывает его умения.
 
 **English**
 
@@ -218,6 +226,14 @@
 - The cannons window shows the calibres in the hold and all four sides at once, without scrolling; the crew's shares
   stand in two columns.
 - The emblems for the sails are a grid, the chosen one is shown large on a sail, and the one already applied is marked.
+- The character screen is redone: a large portrait with the name, rank and posts at the left, every attribute and skill
+  with its experience at once at the right, nothing to scroll. The free points stand large at the bottom beside a big
+  − and +: tap a skill and spend. A tap on the skill's name there opens what its value is made of.
+- The window of a new hero shows how many points are left.
+- Perks: the tree takes the whole sheet, an arrow at the bottom says there is more below; the free points and the
+  experience to the next one stand above "Learn".
+- Officers: all nine posts in one grid, each officer with the skill the post is for; a tap on a passenger opens their
+  skills.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

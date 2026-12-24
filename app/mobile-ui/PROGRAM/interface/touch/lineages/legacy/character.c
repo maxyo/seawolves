@@ -172,9 +172,6 @@ void TouchLegCharacter_Table(aref ui, string table, aref out)
 	bool special = table == "special";
 	aref at;
 	makearef(at, out.tables.(table));
-	at.heading = "";
-	if (table == "personal") at.heading = TouchLegCharacter_Group(model, TouchLegCharacter_Caption(ui.data.groups.self));
-	if (table == "ship") at.heading = TouchLegCharacter_Group(model, TouchLegCharacter_Caption(ui.data.groups.ship));
 	aref rows;
 	makearef(rows, at.rows);
 	for (int k = 0; k < TouchLib_Count(model, node + ".rows"); k++)
@@ -202,6 +199,13 @@ void TouchLegCharacter_Table(aref ui, string table, aref out)
 	}
 }
 
+// Our icon of the post: the binding's, a fighter's by its place (three fighters, three blades).
+string TouchLegCharacter_PostIcon(aref ui, int slot, string post)
+{
+	if (CheckAttribute(ui, "data.postIcons." + post)) return ui.data.postIcons.(post);
+	return ui.data.fighters.("f" + (slot - (slot / 3) * 3));
+}
+
 // The officers on their posts (CHARACTERS_SCROLL slots that are posts, character_all.h FillCharactersScroll: a free
 // one has no character) and the passengers that hold none.
 void TouchLegCharacter_Posts(aref ui, aref out)
@@ -221,14 +225,14 @@ void TouchLegCharacter_Posts(aref ui, aref out)
 		at.post = post;
 		at.role = GameInterface.CHARACTERS_SCROLL.(pic).str1;
 		if (TouchLib_StartsWith(at.role, "#")) at.role = TouchLib_Cut(at.role, 1, strlen(at.role));
-		// Our icon of the post: the binding's, a fighter's by its place (three fighters, three blades).
-		at.icon = ui.data.fighters.("f" + (slot - (slot / 3) * 3));
-		if (CheckAttribute(ui, "data.postIcons." + post)) at.icon = ui.data.postIcons.(post);
+		at.icon = TouchLegCharacter_PostIcon(ui, slot, post);
 		at.character = sti(GameInterface.CHARACTERS_SCROLL.(pic).character);
 		at.label = "";
 		at.image = "";
+		at.skillValue = "";
 		if (sti(at.character) <= 0) { at.character = -1; continue; }
 		ref chr = GetCharacter(sti(at.character));
+		at.skillValue = GetSkillValue(chr, "Skill", TouchLegCharacter_PostSkill(ui, chr, post));
 		at.label = GetFullName(chr);
 		TouchLegLib_Face(chr, at);
 	}
@@ -243,6 +247,7 @@ void TouchLegCharacter_Posts(aref ui, aref out)
 		if (CheckAttribute(chr, "prisoned") && sti(chr.prisoned)) continue;
 		if (CheckAttribute(chr, "isfree") && sti(chr.isfree) > 0) continue;
 		at = TouchLib_Add(passengers, "p");
+		at.character = idx;
 		at.label = GetFullName(chr);
 		at.rank = chr.rank;
 		TouchLegLib_Face(chr, at);
@@ -293,10 +298,12 @@ void TouchLegCharacter_Windows(aref ui, aref out)
 		aref at;
 		makearef(at, out.remove);
 		CopyAttributes(at, &remove);
+		TouchLegLib_Face(chr, at);
 	}
 	if (out.window == "assign")
 	{
 		out.assign.role = role;
+		out.assign.icon = TouchLegCharacter_PostIcon(ui, slot, post);
 		aref rows;
 		makearef(rows, out.assign.rows);
 		for (int k = 0; k < TouchLib_Count(model, "PASSENGERSLIST.rows"); k++)
