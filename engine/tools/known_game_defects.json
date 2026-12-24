@@ -1658,13 +1658,6 @@
     },
     {
       "game": "caribbean_legend",
-      "scene": "loc:Cumana_town",
-      "file": "Program/locations/init/Cumana.c (models.always.Objects) and Program/locations/locations_loader.c (LocAutoLoadModels)",
-      "error": "of 'locations\\town_cumana\\town\\cumana_object' has the id",
-      "reason": "Cumana is the only location whose init names its object container (models.always.Objects = \"Cumana_object\") and the loader's folder scan for *_object.gm, which exists for the containers a location does not name, adds the same file again. The second pass meets the first one's ids for all 151 placements of the file, so nothing of the town is missing; the first copy stands."
-    },
-    {
-      "game": "caribbean_legend",
       "scene": "*",
       "file": "Resource/Models/Locations/Town_PortSpein (market object container); Resource/INI/location_objects.json",
       "error": "group 'Market_01_Empty' is not in location_objects.json",

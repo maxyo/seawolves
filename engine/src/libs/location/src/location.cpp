@@ -1220,8 +1220,14 @@ bool Location::AddObjectContainer(const std::string &name, const char *tech, int
     auto *gs = static_cast<VGEOMETRY *>(core.GetService("geometry"));
     if (!gs)
         throw std::runtime_error("No service: geometry");
-    // The container is read for its locators only.
     const std::string containerPath = model.modelspath + name;
+    if (objectContainers.contains(storm::AsciiLower(containerPath)))
+    {
+        // A place that names its container and whose folder is searched for containers too sends it twice.
+        spdlog::info("LocationObjects: container '{}' already stands: not placed again", name);
+        return true;
+    }
+    // The container is read for its locators only.
     GEOS *container = gs->CreateGeometry(containerPath.c_str(), "", LOAD_LABELS_ONLY);
     if (!container)
     {

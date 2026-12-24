@@ -87,6 +87,7 @@
 - Города и острова загружаются быстрее: под загрузочной картинкой текстуры готовят все ядра процессора, а не два, и то,
   без чего место нельзя показать, делается первым. На компьютере готовые текстуры теперь хранятся в кэше до 16 ГБ
   (десятая часть свободного места на диске, но не меньше 3 ГБ), и уже посещённые города не готовятся заново.
+- Caribbean Legend: предметы на улицах Куманы больше не стоят дважды на одном месте.
 
 **English**
 
@@ -173,6 +174,7 @@
 - Towns and islands load faster: under the loading picture textures are prepared on every processor core instead of two,
   and what a place cannot be shown without is made first. On a computer the prepared textures are kept in a cache of up
   to 16 GB (a tenth of the free disk space, at least 3 GB), so towns already visited are not prepared again.
+- Caribbean Legend: the props in the streets of Cumana no longer stand twice in the same place.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 
