@@ -85,8 +85,10 @@ bool Halos::Draw(bgfx::ViewId view, const std::array<float, 3> &centre, const Ha
     bgfx::setUniform(u_halo_shape_, lobes);
     bgfx::setUniform(u_scene_out_, scene_out.data());
     bgfx::setVertexBuffer(0, &buffer);
+    const bool in_camera_range = scene_out[0] > 0.0f && scene_out[1] > 0.0f; // fx_scene_out.sh fxSceneAdded
     bgfx::setState(BGFX_STATE_WRITE_RGB | BGFX_STATE_DEPTH_TEST_LEQUAL | BGFX_STATE_PT_TRISTRIP |
-                   BGFX_STATE_BLEND_FUNC(BGFX_STATE_BLEND_ONE, BGFX_STATE_BLEND_ONE));
+                   BGFX_STATE_BLEND_FUNC(BGFX_STATE_BLEND_ONE,
+                                         in_camera_range ? BGFX_STATE_BLEND_INV_SRC_COLOR : BGFX_STATE_BLEND_ONE));
     bgfx::submit(view, program_);
     return true;
 }

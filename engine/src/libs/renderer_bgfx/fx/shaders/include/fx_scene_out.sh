@@ -4,7 +4,8 @@
 // materials write; otherwise 0, and the colour is written as it is (another target, or a game whose picture holds its
 // display colours). .y: 1 while a game's camera takes this frame's scene (the composite's FX_ACES): the scene and the
 // reflections it reads then hold their light in the camera's range (fx_camera_range.sh), else in the tone curve's
-// (fx_tonemap.sh). Also embedded in Effekseer's material shaders (effekseer/CMakeLists.txt): plain GLSL.
+// (fx_tonemap.sh). .z: 1 for a draw that adds its colour times its alpha to a scene in the camera's range, where an
+// addition is a screen (fxSceneAdded). Also embedded in Effekseer's material shaders (effekseer/CMakeLists.txt): plain GLSL.
 #ifndef FX_SCENE_OUT_SH
 #define FX_SCENE_OUT_SH
 #include "fx_tonemap.sh"
@@ -14,7 +15,13 @@ uniform vec4 u_fxSceneOut;
 // Light times the exposure into the range of the scene's picture (before its gamma), and back.
 vec3 fxSceneCompress(vec3 light)
 {
-    return u_fxSceneOut.y > 0.5 ? fxCompressCamera(light) : fxCompressHdr(light);
+    if (u_fxSceneOut.y > 0.5)
+        return fxCompressCamera(light);
+    vec3 held = fxCompressHdr(light);
+    // A coloured light past the range keeps its hue: cut by the channel, a flame is yellow-green. A game whose picture
+    // holds display colours (x: 0) keeps the plain cut.
+    float peak = max(held.r, max(held.g, held.b));
+    return u_fxSceneOut.x > 0.0 && peak > 1.0 ? held * (1.0 / peak) : held;
 }
 vec3 fxSceneExpand(vec3 held)
 {
@@ -45,5 +52,14 @@ vec3 fxSceneOut(vec3 color)
     if (u_fxSceneOut.x > 0.0)
         return sqrt(clamp(fxSceneCompress(color * color * u_fxSceneOut.x), 0.0, 1.0));
     return color;
+}
+
+// The finished colour of a draw as the blend takes it. The camera's range is not a sum: near white one step of the
+// picture is a great deal of light, and a plain addition reaches white in one channel before the others, a warm glow
+// over a lit wall yellow. A draw that adds to such a scene is blended as a screen instead (ONE, INV_SRC_COLOR: what is
+// there gives way as it nears white), which leaves no factor for the alpha: it is taken here.
+vec4 fxSceneAdded(vec4 color)
+{
+    return vec4(color.rgb * mix(1.0, color.a, u_fxSceneOut.z), color.a);
 }
 #endif

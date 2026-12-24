@@ -773,7 +773,9 @@ void Device::apply_ff_fragment(bool ps_port, bool specialised, uint32_t fog_mode
     fs[3][2] = static_cast<float>(stage_count);
     set_uniform(U_FS, &fs[0][0], 4);
     set_uniform(U_LOD_FADE, lod_fade_, 1);
-    set_uniform(U_SCENE_OUT, scene_out().data(), 1);
+    std::array<float, 4> out = scene_out();
+    out[2] = rs[D3DRS_SRCBLEND] == D3DBLEND_SRCALPHA && screens_scene() ? 1.0f : 0.0f;
+    set_uniform(U_SCENE_OUT, out.data(), 1);
 }
 
 // ---------------------------------------------------------------------------
@@ -799,7 +801,12 @@ uint64_t Device::render_state_bits(D3DPRIMITIVETYPE type, bool *stencil, uint32_
     }
     if (rs[D3DRS_ALPHABLENDENABLE])
     {
-        if (rs[D3DRS_SEPARATEALPHABLENDENABLE])
+        const bool separate = rs[D3DRS_SEPARATEALPHABLENDENABLE];
+        if (screens_scene())
+            bits |= BGFX_STATE_BLEND_FUNC_SEPARATE(BGFX_STATE_BLEND_ONE, BGFX_STATE_BLEND_INV_SRC_COLOR,
+                                                   blend_factor(rs[separate ? D3DRS_SRCBLENDALPHA : D3DRS_SRCBLEND]),
+                                                   blend_factor(rs[separate ? D3DRS_DESTBLENDALPHA : D3DRS_DESTBLEND]));
+        else if (separate)
             bits |= BGFX_STATE_BLEND_FUNC_SEPARATE(blend_factor(rs[D3DRS_SRCBLEND]), blend_factor(rs[D3DRS_DESTBLEND]),
                                                    blend_factor(rs[D3DRS_SRCBLENDALPHA]),
                                                    blend_factor(rs[D3DRS_DESTBLENDALPHA]));

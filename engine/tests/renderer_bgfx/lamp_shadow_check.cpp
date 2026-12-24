@@ -797,6 +797,22 @@ int main()
             expect(std::fabs(px - 64.0) < 1.5 && std::fabs(py - 64.0) < 1.5,
                    "a light's glow is drawn at its light for a camera away from the world's origin", detail);
 
+            // Three warm glows over each other in a scene a game's camera takes: red nears the picture's white and does
+            // not reach it, green stays behind it (added, both are white there).
+            environment::State hours = weather;
+            hours.legacy_materials = false;
+            hours.exposure = 1.0f;
+            hours.grade = environment::CameraGrade{};
+            render::SetSceneEnvironment(hours);
+            const std::vector<render::EffectsHalo> warm(3,
+                                                        {{41.0f, 0.0f, -26.0f}, 0.3f, {1.0f, 0.5f, 0.1f}, 30.0f, {}});
+            glows = harness.render_glows(camera, warm);
+            int red = 0, green = 0;
+            for (size_t i = 0; i < glows.size(); i += 4)
+                red = std::max<int>(red, glows[i + 2]), green = std::max<int>(green, glows[i + 1]);
+            std::snprintf(detail, sizeof(detail), "brightest red %d, green %d", red, green);
+            expect(red > 200 && red < 255 && green < red - 8, "glows over each other keep their colour", detail);
+
             render::SetEffectsDynamicLights({});
             host_check::SetLamps({});
             render::SetEffectsLocationGeometry({});

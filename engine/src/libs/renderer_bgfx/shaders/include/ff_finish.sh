@@ -113,7 +113,7 @@ vec4 ffFinishAt(vec4 color, vec4 fog, vec2 uv0, vec3 specular, vec2 fragCoord)
 #ifndef FF_OPAQUE
     if (killed) discard;
 #endif
-    return color;
+    return fxSceneAdded(color);
 }
 #define ffFinishWith(color, fog, uv0, specular) ffFinishAt(color, fog, uv0, specular, gl_FragCoord.xy)
 #define ffFinish(color) ffFinishWith(color, v_fog, v_texcoord0.xy, v_color1.rgb)

@@ -63,6 +63,7 @@ struct Scene
     uint32_t green = 0, red = 0;
     // The lowest green below white that at least 3 pure green pixels have: one layer of an additive green draw.
     uint8_t green_low = 0;
+    uint32_t warm = 0, yellow = 0; // bright pixels with more red than green, and with no less green than red
     float green_x = 0, green_y = 0;
     uint64_t sum = 0;
 
@@ -129,7 +130,7 @@ struct Scene
         D3DLOCKED_RECT locked{};
         REQUIRE(SUCCEEDED(readback->LockRect(&locked, nullptr, D3DLOCK_READONLY)));
         uint32_t lit = 0;
-        green = red = 0;
+        green = red = warm = yellow = 0;
         green_x = green_y = 0;
         sum = 0;
         std::array<uint32_t, 256> greens{};
@@ -139,6 +140,8 @@ struct Scene
                 const auto *p = static_cast<const uint8_t *>(locked.pBits) + y * locked.Pitch + 4 * x; // B, G, R
                 lit += p[0] > 24 || p[1] > 24 || p[2] > 24;
                 red += p[2] > 64;
+                warm += p[2] > 128 && p[2] > p[1] + 8;
+                yellow += p[2] > 128 && p[1] >= p[2];
                 if (p[1] > 8 && p[1] < 250 && p[0] < 8 && p[2] < 8)
                     ++greens[p[1]];
                 sum += p[0] + p[1] + p[2];
@@ -904,4 +907,39 @@ TEST_CASE("every effect of an installed game loads, plays and draws", "[.corpus]
         s.advance(2);
     }
     std::printf("instances of all effects at their peaks: %d\n", peak_all);
+}
+
+TEST_CASE("additive layers of a warm colour stay warm for a game's camera")
+{
+    // Added in the scene's 8 bits, red and green both reach white where the layers overlap. Read behind the post chain.
+    // Last: it leaves the effects' settings on.
+    Scene &s = scene();
+    s.unload_all();
+    REQUIRE(render::ConfigureEffects(2, {{"fx_bloom", 0}}).errors.empty());
+    serve_light_textures(s);
+    s.served["Parts/RadiarNoise.efkmat"] = invented_material(3, 5, "$F3$(0.6,0.3,0.06)");
+    s.served["Parts/AuraTube.efkmat"] = invented_material(3, 4, "$F3$(0.6,0.3,0.06)");
+    environment::State hours;
+    hours.legacy_materials = false;
+    hours.exposure = 1.5f;
+    hours.grade = environment::CameraGrade{.by_luminance = true};
+    render::SetSceneEnvironment(hours);
+    const efk::EffectId light = efk::LoadEffect("Light.efk");
+    REQUIRE(light != 0);
+    wait_for_materials(s);
+    s.wait_for_textures();
+    do
+        s.frame(1.0f, true);
+    while (render::CurrentEffects().pending);
+    efk::SetRandomSeed(efk::Play(light, {}), 7);
+    s.advance(90);
+    s.frame(1.0f, true);
+    INFO("warm " << s.warm << ", yellow " << s.yellow);
+    CHECK(s.warm > 200);
+    CHECK(s.yellow == 0);
+    render::SetSceneEnvironment(environment::State{});
+    efk::StopAll();
+    s.advance(2);
+    s.served.clear();
+    s.unload_all();
 }

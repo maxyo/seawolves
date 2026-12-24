@@ -776,6 +776,16 @@ std::array<float, 4> Device::scene_out() const
             0.0f, 0.0f};
 }
 
+bool Device::screens_scene() const
+{
+    const DWORD *rs = s.rs;
+    if (!rs[D3DRS_ALPHABLENDENABLE] || rs[D3DRS_BLENDOP] != D3DBLENDOP_ADD || rs[D3DRS_DESTBLEND] != D3DBLEND_ONE ||
+        (rs[D3DRS_SRCBLEND] != D3DBLEND_ONE && rs[D3DRS_SRCBLEND] != D3DBLEND_SRCALPHA))
+        return false;
+    const std::array<float, 4> out = scene_out();
+    return out[0] > 0.0f && out[1] > 0.0f;
+}
+
 uint16_t Device::effects_target_view(const char *name, std::initializer_list<uint16_t> writes,
                                      std::initializer_list<uint16_t> reads)
 {
