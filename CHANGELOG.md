@@ -189,6 +189,11 @@
   сколько это оценили. В списке у каждого корабля своя картинка, число орудий, класс и цена.
 - Верфь: окно починки целиком помещается на телефоне.
 - Caribbean Legend: верфь открывается в новом виде, с суммой покупки с учётом обмена, как её считает игра.
+- Самостоятельный ремонт: у корпуса, мачт и парусов сразу видно, сколько материала нужно всего и докуда хватит того, что
+  есть на борту. Кнопка «Весь корабль» заказывает всё сразу; если мачты не поставить из-за слабого корпуса, экран так и
+  говорит.
+- Алхимия открывается на том, что можно изготовить; такие рецепты стоят первыми, с числом партий. У каждого компонента
+  видно, сколько нужно и сколько есть, недостающее — сверху и красным.
 
 **English**
 
@@ -381,6 +386,10 @@
 - Shipyard: the repair window fits a phone whole.
 - Caribbean Legend: the shipyard opens in the new look, with the sum of the purchase after the exchange as the game
   counts it.
+- Self repair: the hull, the masts and the sails show at once how much material they need in all and how far what is
+  aboard will do. "Whole ship" orders everything at once; when the hull is too weak to carry the masts, the screen says so.
+- Alchemy opens on what can be made; those recipes stand first, with how many batches. Every component shows how much is
+  needed and how much you have, what is missing on top and in red.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

@@ -1,17 +1,28 @@
-/* s-repair: three amount rows (name, quantity, materials) share the height (no empty band above them); the stock and the repair button are fixed at the bottom. */
+/* s-repair: a line for each part (its name and amount on the plate, the slider, what a whole repair takes) sharing the
+   height; the orders of everything and the repair at the bottom. */
 s-repair { display: block; width: 100%; height: 100%; }
-s-repair .rp-main { flex: 1 1 0; min-width: 0; height: 100%; }
+/* on a tablet the lines keep a page's height */
+s-repair .rp-main { flex: 1 1 0; min-width: 0; height: 100%; max-height: 460dp; }
 s-repair .rp-parts { flex: 1 1 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; }
-s-repair .rp-part { flex: 1 0 auto; display: flex; flex-direction: row; align-items: center; gap: @{space.lg}dp; padding: @{space.md}dp @{space.lg}dp; border-bottom: 1dp @{color.brassLine/.22}; }
+s-repair .rp-part { flex: 1 0 auto; display: flex; flex-direction: row; align-items: center; gap: @{space.lg}dp; padding: 2dp @{space.lg}dp; border-bottom: 1dp @{color.brassLine/.22}; }
 s-repair .rp-part:last-child { border-bottom-width: 0; }
 s-repair .rp-part.off { opacity: @{material.disabledOpacity}; }
-s-repair .rp-name { flex: 0 0 200dp; display: flex; flex-direction: row; align-items: center; gap: @{space.md}dp; min-width: 0; }
-s-repair .rp-words { flex: 1 1 0; min-width: 0; }
-s-repair .rp-title { font-size: @{type.name}dp; font-weight: bold; color: @{color.text}; }
-s-repair .rp-now { font-size: @{type.caption}dp; color: @{color.textMuted}; }
 s-repair .rp-q { flex: 1 1 0; min-width: 0; }
-s-repair .rp-need { font-size: @{type.caption}dp; color: @{color.text}; }
-s-repair .rp-need.short { color: @{color.textReason}; }
+/* what a whole repair takes, against the edge the header's stock stands at */
+s-repair .rp-takes { flex: 0 0 140dp; text-align: right; }
+s-repair .rp-count { font-size: @{type.body}dp; line-height: 1.2; font-weight: bold; white-space: nowrap; color: @{color.text}; }
+s-repair .rp-for { width: 100%; text-align: right; font-size: @{type.caption}dp; line-height: 1.2; color: @{color.textMuted}; }
+s-repair .rp-takes.short .rp-count { color: @{color.danger}; }
 s-repair .rp-note { flex: 0 0 auto; padding: 6dp @{space.lg}dp 0 @{space.lg}dp; }
-s-repair .rp-stock { display: flex; flex-direction: row; align-items: center; gap: @{space.sm}dp; }
-s-repair .rp-stock-text { font-size: @{type.body}dp; color: @{color.text}; }
+s-repair .rp-do { min-width: 200dp; }
+
+@media (max-width: 700dp) {
+    s-repair .rp-part { gap: @{space.sm}dp; padding: 0 @{space.md}dp; }
+    s-repair .rp-takes { flex-basis: 108dp; }
+    s-repair .rp-do { min-width: 150dp; }
+}
+/* a low screen (a large interface on a phone): the three lines whole over a lower bar */
+@media (max-height: 340dp) {
+    s-repair .rp-part { padding-top: 0; padding-bottom: 0; }
+    s-repair .screen-bar { padding-top: 2dp; padding-bottom: 2dp; }
+}

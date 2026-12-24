@@ -1692,13 +1692,15 @@ static void Repair(const std::string &models)
            "repair is drawn by the repair screen: " + Json(surface.errors).dump());
     const Json &parts = surface.props["parts"];
     Expect(parts.size() == 3 && parts[0]["q"]["value"] == 75 && parts[0]["q"]["min"] == 0 &&
-               parts[0]["q"]["max"] == 100 && parts[0]["q"]["floor"] == 62 && !parts[0]["q"].contains("ceiling"),
-           "hull: 75 % on the 0…100 % scale from its state, 62 % (75 shown less the 13 the game's order has set); the "
-           "game stops the arrows: " +
+               parts[0]["q"]["max"] == 100 && parts[0]["q"]["floor"] == 62 && parts[0]["q"]["ceiling"] == 80,
+           "hull: 75 % on the 0…100 % scale from its state, 62 % (75 shown less the 13 the game's order has set), to "
+           "the 80 % the planks allow (the game's 67 and the 13 ordered): " +
                parts.dump());
     ExpectEqual(parts[0]["q"]["allLabel"], "<common.all>", "fill to the end is «Все», as everywhere");
-    Expect(parts[2]["short"] == true && parts[2]["need"] == "<repair.no_sailcloth>", "sails without sailcloth say so");
-    Expect(surface.props["stock"][0]["value"] == "40" && surface.props["stock"][1]["value"] == "0",
+    Expect(parts[2]["short"] == true && parts[2]["takes"] == "<repair.sailcloth> 21" &&
+               parts[2]["q"]["ceiling"] == 48 && parts[2]["q"]["moreReason"] == "<repair.no_sailcloth>",
+           "sails without sailcloth: what they need, no way up and why: " + parts[2].dump());
+    Expect(surface.props["stats"][0]["value"] == "40" && surface.props["stats"][1]["value"] == "0",
            "planks and sailcloth in the squadron's holds, the game's");
     ExpectEqual(surface.props["primary"]["sub"], "6 <save.hours> · <repair.planks> 16",
                 "repair button: time and the planks the game says the order takes");
@@ -1736,7 +1738,7 @@ static void Repair(const std::string &models)
     ExpectEqual(surface.Last(), prefix + "REPAIR_OK\t-1\tpress", "repair");
     AnswerAll(router, surface, true);
     router.SetInterface(model);
-    router.OnEvent({"all-ships", "click", ""});
+    router.OnEvent({"all-all", "click", ""});
     ExpectEqual(surface.Last(), prefix + "REPAIR_ALL_SQUADRON\t-1\tpress", "all ships");
     AnswerAll(router, surface, true);
     router.SetInterface(model);
@@ -1900,12 +1902,12 @@ static void Alchemy(const std::string &models)
     Expect(router.Using() == "alchemy" && surface.tag == "s-alchemy" && surface.errors.empty(),
            "alchemy is drawn by its script screen: " + Json(surface.errors).dump());
     Expect(surface.props["extras"]["rows"].empty(), "the window's component table is the screen's, not «Прочее»");
-    router.OnEvent({"recipes", "row", "potion1"});
+    router.OnEvent({"recipe-potion1", "click", ""});
     ExpectEqual(surface.Last(), prefix + "ANDROID_ALCHEMY_RECIPE\t1\tchoose@11:potion1",
                 "another recipe: the scroll's own tap, bound to the opening");
     AnswerAll(router, surface, true);
     surface.commands.clear();
-    router.OnEvent({"recipes", "row", "cartridge"});
+    router.OnEvent({"recipe-cartridge", "click", ""});
     Expect(surface.commands.empty(), "the shown recipe is not chosen again");
     router.OnEvent({"header-back", "click", ""});
     ExpectEqual(surface.Last(), prefix + "EXIT_BTN\t-1\tpress", "back leaves through the game's exit");

@@ -15,40 +15,345 @@
     "screenRevision": 11,
     "screen": "alchemy",
     "widgets": [
-     {"node": "STORECAPTION1", "type": "text", "label": "  Алхимия  ", "value": "1", "index": 0},
-     {"node": "EXIT_BTN", "type": "button", "label": "EXIT_BTN", "index": -1},
-     {"node": "LEFTSCROLLBUTTON", "type": "button", "label": "LEFTSCROLLBUTTON", "index": -1},
-     {"node": "RIGHTSCROLLBUTTON", "type": "button", "label": "RIGHTSCROLLBUTTON", "index": -1},
-     {"node": "TABLE_LIST", "type": "choice", "label": "0\tКомпонент\tСвинцовые пули\t1\t0", "value": "1", "index": 0, "actions": ["select", "activate"], "columnHeaders": ["Предметов", "Назначение", "Наименование предметов", "Необходимо", "Предметов"], "headerCells": [{"text": "Предметов"}, {"text": "Назначение"}, {"text": "Наименование предметов"}, {"text": "Необходимо"}, {"text": "Предметов"}], "cells": [{"text": "0"}, {"text": "Компонент"}, {"text": "Свинцовые пули", "images": [{"source": {"kind": "atlas", "group": "ITEMS_18", "image": "itm2"}}]}, {"text": "1"}, {"text": "0"}]},
-     {"node": "TABLE_LIST", "type": "choice", "label": "28\tКомпонент\tГранулированный порох\t1\t0", "value": "0", "index": 1, "actions": ["select", "activate"], "cells": [{"text": "28"}, {"text": "Компонент"}, {"text": "Гранулированный порох", "images": [{"source": {"kind": "atlas", "group": "ITEMS_18", "image": "itm1"}}]}, {"text": "1"}, {"text": "0"}]},
-     {"node": "TABLE_ADD_ALL_BUTTON", "type": "button", "label": "TABLE_ADD_ALL_BUTTON", "index": -1},
-     {"node": "TABLE_REMOVE_ALL_BUTTON", "type": "button", "label": "TABLE_REMOVE_ALL_BUTTON", "index": -1},
-     {"node": "GETALL_BUTTON", "type": "button", "label": "Результат", "index": -1, "enabled": false},
-     {"node": "ANDROID_ALCHEMY_RECIPE", "type": "choice", "label": "Бумажный патрон", "value": "1", "index": 0, "rowId": "cartridge", "images": [{"source": {"kind": "atlas", "group": "ITEMS_18", "image": "itm8"}}]},
-     {"node": "ANDROID_ALCHEMY_RECIPE", "type": "choice", "label": "Лечебное зелье", "value": "0", "index": 1, "rowId": "potion1", "images": [{"source": {"kind": "atlas", "group": "ITEMS_1", "image": "itm3"}}], "actions": ["choose"]},
-     {"node": "ANDROID_ALCHEMY_RECIPE", "type": "choice", "label": "Ручная граната", "value": "0", "index": 2, "rowId": "grenade", "images": [{"source": {"kind": "atlas", "group": "ITEMS_18", "image": "itm9"}}], "actions": ["choose"]},
-     {"node": "ANDROID_ALCHEMY_RECIPE", "type": "choice", "label": "Противоядие", "value": "0", "index": 3, "rowId": "potion3", "images": [{"source": {"kind": "atlas", "group": "ITEMS_1", "image": "itm5"}}], "actions": ["choose"]}
+     {
+      "node": "STORECAPTION1",
+      "type": "text",
+      "label": "  Алхимия  ",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "EXIT_BTN",
+      "type": "button",
+      "label": "EXIT_BTN",
+      "index": -1
+     },
+     {
+      "node": "LEFTSCROLLBUTTON",
+      "type": "button",
+      "label": "LEFTSCROLLBUTTON",
+      "index": -1
+     },
+     {
+      "node": "RIGHTSCROLLBUTTON",
+      "type": "button",
+      "label": "RIGHTSCROLLBUTTON",
+      "index": -1
+     },
+     {
+      "node": "TABLE_LIST",
+      "type": "choice",
+      "label": "0\tКомпонент\tСвинцовые пули\t1\t0",
+      "value": "1",
+      "index": 0,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "columnHeaders": [
+       "Предметов",
+       "Назначение",
+       "Наименование предметов",
+       "Необходимо",
+       "Предметов"
+      ],
+      "headerCells": [
+       {
+        "text": "Предметов"
+       },
+       {
+        "text": "Назначение"
+       },
+       {
+        "text": "Наименование предметов"
+       },
+       {
+        "text": "Необходимо"
+       },
+       {
+        "text": "Предметов"
+       }
+      ],
+      "cells": [
+       {
+        "text": "0"
+       },
+       {
+        "text": "Компонент"
+       },
+       {
+        "text": "Свинцовые пули",
+        "images": [
+         {
+          "source": {
+           "kind": "atlas",
+           "group": "ITEMS_18",
+           "image": "itm2"
+          }
+         }
+        ]
+       },
+       {
+        "text": "1"
+       },
+       {
+        "text": "0"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_LIST",
+      "type": "choice",
+      "label": "28\tКомпонент\tГранулированный порох\t1\t0",
+      "value": "0",
+      "index": 1,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "text": "28"
+       },
+       {
+        "text": "Компонент"
+       },
+       {
+        "text": "Гранулированный порох",
+        "images": [
+         {
+          "source": {
+           "kind": "atlas",
+           "group": "ITEMS_18",
+           "image": "itm1"
+          }
+         }
+        ]
+       },
+       {
+        "text": "1"
+       },
+       {
+        "text": "0"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_ADD_ALL_BUTTON",
+      "type": "button",
+      "label": "TABLE_ADD_ALL_BUTTON",
+      "index": -1
+     },
+     {
+      "node": "TABLE_REMOVE_ALL_BUTTON",
+      "type": "button",
+      "label": "TABLE_REMOVE_ALL_BUTTON",
+      "index": -1
+     },
+     {
+      "node": "GETALL_BUTTON",
+      "type": "button",
+      "label": "Результат",
+      "index": -1,
+      "enabled": false
+     },
+     {
+      "node": "ANDROID_ALCHEMY_RECIPE",
+      "type": "choice",
+      "label": "Бумажный патрон",
+      "value": "1",
+      "index": 0,
+      "rowId": "cartridge",
+      "images": [
+       {
+        "source": {
+         "kind": "atlas",
+         "group": "ITEMS_18",
+         "image": "itm8"
+        }
+       }
+      ]
+     },
+     {
+      "node": "ANDROID_ALCHEMY_RECIPE",
+      "type": "choice",
+      "label": "Лечебное зелье",
+      "value": "0",
+      "index": 1,
+      "rowId": "potion1",
+      "images": [
+       {
+        "source": {
+         "kind": "atlas",
+         "group": "ITEMS_1",
+         "image": "itm3"
+        }
+       }
+      ],
+      "actions": [
+       "choose"
+      ]
+     },
+     {
+      "node": "ANDROID_ALCHEMY_RECIPE",
+      "type": "choice",
+      "label": "Ручная граната",
+      "value": "0",
+      "index": 2,
+      "rowId": "grenade",
+      "images": [
+       {
+        "source": {
+         "kind": "atlas",
+         "group": "ITEMS_18",
+         "image": "itm9"
+        }
+       }
+      ],
+      "actions": [
+       "choose"
+      ]
+     },
+     {
+      "node": "ANDROID_ALCHEMY_RECIPE",
+      "type": "choice",
+      "label": "Противоядие",
+      "value": "0",
+      "index": 3,
+      "rowId": "potion3",
+      "images": [
+       {
+        "source": {
+         "kind": "atlas",
+         "group": "ITEMS_1",
+         "image": "itm5"
+        }
+       }
+      ],
+      "actions": [
+       "choose"
+      ]
+     }
     ]
    },
    "props": {
-    "parts": {"cols": [{"icon": "chest", "label": "<alchemy.have>"}, {"icon": "potion", "label": "<alchemy.per_batch>"}], "label": "<alchemy.component>", "rows": [{"cells": [{"text": "<alchemy.none>", "tone": "danger"}, "1"], "id": "bullet", "image": {"kind": "item", "texture": "atlas:ITEMS_18/itm1"}, "meta": "", "name": "itmname_bullet (ItemsDescribe.txt)"}, {"cells": ["28", "1"], "id": "gunpowder", "image": {"kind": "item", "texture": "atlas:ITEMS_18/itm2"}, "meta": "", "name": "itmname_gunpowder (ItemsDescribe.txt)"}]},
-    "primary": {"busy": false, "disabled": true, "label": "<alchemy.craft>", "reason": "", "sub": ""},
-    "q": {"all": true, "allLabel": "<alchemy.max>", "disabled": true, "label": "<alchemy.batches>", "max": 1, "min": 0, "steps": [1, 10], "summary": "-", "value": 0},
-    "recipe": {"image": {"kind": "item", "texture": "atlas:ITEMS_18/itm8"}, "info": true, "sub": "× 3 <alchemy.yield> · 101 <alchemy.minutes>", "title": "Бумажный патрон"},
-    "recipes": {"label": "<alchemy.recipe>", "rows": [{"cells": [], "disabled": false, "id": "cartridge", "image": {"kind": "item", "texture": "atlas:ITEMS_18/itm8"}, "meta": "<alchemy.kind_ammo>", "name": "Бумажный патрон", "reason": "", "selected": true}, {"cells": [], "disabled": false, "id": "potion1", "image": {"kind": "item", "texture": "atlas:ITEMS_1/itm3"}, "meta": "", "name": "Лечебное зелье", "reason": "", "selected": false}, {"cells": [], "disabled": false, "id": "grenade", "image": {"kind": "item", "texture": "atlas:ITEMS_18/itm9"}, "meta": "<alchemy.kind_ammo>", "name": "Ручная граната", "reason": "", "selected": false}, {"cells": [], "disabled": false, "id": "potion3", "image": {"kind": "item", "texture": "atlas:ITEMS_1/itm5"}, "meta": "", "name": "Противоядие", "reason": "", "selected": false}]},
+    "parts": [
+     {
+      "have": "0",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_18/itm1"
+      },
+      "meta": "",
+      "name": "itmname_bullet (ItemsDescribe.txt)",
+      "need": "1",
+      "short": true
+     },
+     {
+      "have": "28",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_18/itm2"
+      },
+      "meta": "",
+      "name": "itmname_gunpowder (ItemsDescribe.txt)",
+      "need": "1",
+      "short": false
+     }
+    ],
+    "primary": {
+     "busy": false,
+     "disabled": true,
+     "label": "<alchemy.craft>",
+     "reason": "<alchemy.short> itmname_bullet (ItemsDescribe.txt)",
+     "sub": ""
+    },
+    "q": {
+     "all": false,
+     "disabled": true,
+     "label": "<alchemy.batches>",
+     "max": 1,
+     "min": 0,
+     "steps": [
+      1,
+      10
+     ],
+     "summary": "-",
+     "value": 0
+    },
+    "ready": [],
+    "recipe": {
+     "image": {
+      "kind": "item",
+      "texture": "atlas:ITEMS_18/itm8"
+     },
+     "info": true,
+     "sub": "× 3 <alchemy.yield> · 101 <alchemy.minutes>",
+     "title": "Бумажный патрон"
+    },
+    "short": [
+     {
+      "disabled": false,
+      "id": "recipe-cartridge",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_18/itm8"
+      },
+      "meta": "<alchemy.kind_ammo>",
+      "selected": true,
+      "title": "Бумажный патрон",
+      "value": ""
+     },
+     {
+      "disabled": false,
+      "id": "recipe-potion1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm3"
+      },
+      "meta": "",
+      "selected": false,
+      "title": "Лечебное зелье",
+      "value": ""
+     },
+     {
+      "disabled": false,
+      "id": "recipe-grenade",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_18/itm9"
+      },
+      "meta": "<alchemy.kind_ammo>",
+      "selected": false,
+      "title": "Ручная граната",
+      "value": ""
+     },
+     {
+      "disabled": false,
+      "id": "recipe-potion3",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm5"
+      },
+      "meta": "",
+      "selected": false,
+      "title": "Противоядие",
+      "value": ""
+     }
+    ],
     "title": "Алхимия"
    },
    "modals": [],
    "events": [
     [
-     "recipes",
-     "row",
-     "potion1"
+     "recipe-potion1",
+     "click",
+     ""
     ],
     [
-     "recipes",
-     "row",
-     "cartridge"
+     "recipe-cartridge",
+     "click",
+     ""
     ],
     [
      "info",
@@ -82,27 +387,333 @@
     "screenRevision": 11,
     "screen": "alchemy",
     "widgets": [
-     {"node": "STORECAPTION1", "type": "text", "label": "  Алхимия  ", "value": "1", "index": 0},
-     {"node": "EXIT_BTN", "type": "button", "label": "EXIT_BTN", "index": -1},
-     {"node": "LEFTSCROLLBUTTON", "type": "button", "label": "LEFTSCROLLBUTTON", "index": -1},
-     {"node": "RIGHTSCROLLBUTTON", "type": "button", "label": "RIGHTSCROLLBUTTON", "index": -1},
-     {"node": "TABLE_LIST", "type": "choice", "label": "22\tКомпонент\tСвинцовые пули\t1\t0", "value": "1", "index": 0, "actions": ["select", "activate"], "columnHeaders": ["Предметов", "Назначение", "Наименование предметов", "Необходимо", "Предметов"], "headerCells": [{"text": "Предметов"}, {"text": "Назначение"}, {"text": "Наименование предметов"}, {"text": "Необходимо"}, {"text": "Предметов"}], "cells": [{"text": "22"}, {"text": "Компонент"}, {"text": "Свинцовые пули", "images": [{"source": {"kind": "atlas", "group": "ITEMS_18", "image": "itm2"}}]}, {"text": "1"}, {"text": "0"}]},
-     {"node": "TABLE_LIST", "type": "choice", "label": "28\tКомпонент\tГранулированный порох\t1\t0", "value": "0", "index": 1, "actions": ["select", "activate"], "cells": [{"text": "28"}, {"text": "Компонент"}, {"text": "Гранулированный порох", "images": [{"source": {"kind": "atlas", "group": "ITEMS_18", "image": "itm1"}}]}, {"text": "1"}, {"text": "0"}]},
-     {"node": "TABLE_ADD_ALL_BUTTON", "type": "button", "label": "TABLE_ADD_ALL_BUTTON", "index": -1},
-     {"node": "TABLE_REMOVE_ALL_BUTTON", "type": "button", "label": "TABLE_REMOVE_ALL_BUTTON", "index": -1},
-     {"node": "GETALL_BUTTON", "type": "button", "label": "Результат", "index": -1, "enabled": false},
-     {"node": "ANDROID_ALCHEMY_RECIPE", "type": "choice", "label": "Бумажный патрон", "value": "1", "index": 0, "rowId": "cartridge", "images": [{"source": {"kind": "atlas", "group": "ITEMS_18", "image": "itm8"}}]},
-     {"node": "ANDROID_ALCHEMY_RECIPE", "type": "choice", "label": "Лечебное зелье", "value": "0", "index": 1, "rowId": "potion1", "images": [{"source": {"kind": "atlas", "group": "ITEMS_1", "image": "itm3"}}], "actions": ["choose"]},
-     {"node": "ANDROID_ALCHEMY_RECIPE", "type": "choice", "label": "Ручная граната", "value": "0", "index": 2, "rowId": "grenade", "images": [{"source": {"kind": "atlas", "group": "ITEMS_18", "image": "itm9"}}], "actions": ["choose"]},
-     {"node": "ANDROID_ALCHEMY_RECIPE", "type": "choice", "label": "Противоядие", "value": "0", "index": 3, "rowId": "potion3", "images": [{"source": {"kind": "atlas", "group": "ITEMS_1", "image": "itm5"}}], "actions": ["choose"]}
+     {
+      "node": "STORECAPTION1",
+      "type": "text",
+      "label": "  Алхимия  ",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "EXIT_BTN",
+      "type": "button",
+      "label": "EXIT_BTN",
+      "index": -1
+     },
+     {
+      "node": "LEFTSCROLLBUTTON",
+      "type": "button",
+      "label": "LEFTSCROLLBUTTON",
+      "index": -1
+     },
+     {
+      "node": "RIGHTSCROLLBUTTON",
+      "type": "button",
+      "label": "RIGHTSCROLLBUTTON",
+      "index": -1
+     },
+     {
+      "node": "TABLE_LIST",
+      "type": "choice",
+      "label": "22\tКомпонент\tСвинцовые пули\t1\t0",
+      "value": "1",
+      "index": 0,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "columnHeaders": [
+       "Предметов",
+       "Назначение",
+       "Наименование предметов",
+       "Необходимо",
+       "Предметов"
+      ],
+      "headerCells": [
+       {
+        "text": "Предметов"
+       },
+       {
+        "text": "Назначение"
+       },
+       {
+        "text": "Наименование предметов"
+       },
+       {
+        "text": "Необходимо"
+       },
+       {
+        "text": "Предметов"
+       }
+      ],
+      "cells": [
+       {
+        "text": "22"
+       },
+       {
+        "text": "Компонент"
+       },
+       {
+        "text": "Свинцовые пули",
+        "images": [
+         {
+          "source": {
+           "kind": "atlas",
+           "group": "ITEMS_18",
+           "image": "itm2"
+          }
+         }
+        ]
+       },
+       {
+        "text": "1"
+       },
+       {
+        "text": "0"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_LIST",
+      "type": "choice",
+      "label": "28\tКомпонент\tГранулированный порох\t1\t0",
+      "value": "0",
+      "index": 1,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "text": "28"
+       },
+       {
+        "text": "Компонент"
+       },
+       {
+        "text": "Гранулированный порох",
+        "images": [
+         {
+          "source": {
+           "kind": "atlas",
+           "group": "ITEMS_18",
+           "image": "itm1"
+          }
+         }
+        ]
+       },
+       {
+        "text": "1"
+       },
+       {
+        "text": "0"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_ADD_ALL_BUTTON",
+      "type": "button",
+      "label": "TABLE_ADD_ALL_BUTTON",
+      "index": -1
+     },
+     {
+      "node": "TABLE_REMOVE_ALL_BUTTON",
+      "type": "button",
+      "label": "TABLE_REMOVE_ALL_BUTTON",
+      "index": -1
+     },
+     {
+      "node": "GETALL_BUTTON",
+      "type": "button",
+      "label": "Результат",
+      "index": -1,
+      "enabled": false
+     },
+     {
+      "node": "ANDROID_ALCHEMY_RECIPE",
+      "type": "choice",
+      "label": "Бумажный патрон",
+      "value": "1",
+      "index": 0,
+      "rowId": "cartridge",
+      "images": [
+       {
+        "source": {
+         "kind": "atlas",
+         "group": "ITEMS_18",
+         "image": "itm8"
+        }
+       }
+      ]
+     },
+     {
+      "node": "ANDROID_ALCHEMY_RECIPE",
+      "type": "choice",
+      "label": "Лечебное зелье",
+      "value": "0",
+      "index": 1,
+      "rowId": "potion1",
+      "images": [
+       {
+        "source": {
+         "kind": "atlas",
+         "group": "ITEMS_1",
+         "image": "itm3"
+        }
+       }
+      ],
+      "actions": [
+       "choose"
+      ]
+     },
+     {
+      "node": "ANDROID_ALCHEMY_RECIPE",
+      "type": "choice",
+      "label": "Ручная граната",
+      "value": "0",
+      "index": 2,
+      "rowId": "grenade",
+      "images": [
+       {
+        "source": {
+         "kind": "atlas",
+         "group": "ITEMS_18",
+         "image": "itm9"
+        }
+       }
+      ],
+      "actions": [
+       "choose"
+      ]
+     },
+     {
+      "node": "ANDROID_ALCHEMY_RECIPE",
+      "type": "choice",
+      "label": "Противоядие",
+      "value": "0",
+      "index": 3,
+      "rowId": "potion3",
+      "images": [
+       {
+        "source": {
+         "kind": "atlas",
+         "group": "ITEMS_1",
+         "image": "itm5"
+        }
+       }
+      ],
+      "actions": [
+       "choose"
+      ]
+     }
     ]
    },
    "props": {
-    "parts": {"cols": [{"icon": "chest", "label": "<alchemy.have>"}, {"icon": "potion", "label": "<alchemy.per_batch>"}], "label": "<alchemy.component>", "rows": [{"cells": ["22", "1"], "id": "bullet", "image": {"kind": "item", "texture": "atlas:ITEMS_18/itm1"}, "meta": "", "name": "itmname_bullet (ItemsDescribe.txt)"}, {"cells": ["28", "1"], "id": "gunpowder", "image": {"kind": "item", "texture": "atlas:ITEMS_18/itm2"}, "meta": "", "name": "itmname_gunpowder (ItemsDescribe.txt)"}]},
-    "primary": {"busy": false, "disabled": false, "label": "<alchemy.craft>", "reason": "", "sub": "101 <alchemy.minutes>"},
-    "q": {"all": true, "allLabel": "<alchemy.max>", "disabled": false, "label": "<alchemy.batches>", "max": 22, "min": 0, "steps": [1, 10], "summary": "", "value": 1},
-    "recipe": {"image": {"kind": "item", "texture": "atlas:ITEMS_18/itm8"}, "info": true, "sub": "× 3 <alchemy.yield> · 101 <alchemy.minutes>", "title": "Бумажный патрон"},
-    "recipes": {"label": "<alchemy.recipe>", "rows": [{"cells": [], "disabled": false, "id": "cartridge", "image": {"kind": "item", "texture": "atlas:ITEMS_18/itm8"}, "meta": "<alchemy.kind_ammo>", "name": "Бумажный патрон", "reason": "", "selected": true}, {"cells": [], "disabled": false, "id": "potion1", "image": {"kind": "item", "texture": "atlas:ITEMS_1/itm3"}, "meta": "", "name": "Лечебное зелье", "reason": "", "selected": false}, {"cells": [], "disabled": false, "id": "grenade", "image": {"kind": "item", "texture": "atlas:ITEMS_18/itm9"}, "meta": "<alchemy.kind_ammo>", "name": "Ручная граната", "reason": "", "selected": false}, {"cells": [], "disabled": false, "id": "potion3", "image": {"kind": "item", "texture": "atlas:ITEMS_1/itm5"}, "meta": "", "name": "Противоядие", "reason": "", "selected": false}]},
+    "parts": [
+     {
+      "have": "22",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_18/itm1"
+      },
+      "meta": "",
+      "name": "itmname_bullet (ItemsDescribe.txt)",
+      "need": "1",
+      "short": false
+     },
+     {
+      "have": "28",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_18/itm2"
+      },
+      "meta": "",
+      "name": "itmname_gunpowder (ItemsDescribe.txt)",
+      "need": "1",
+      "short": false
+     }
+    ],
+    "primary": {
+     "busy": false,
+     "disabled": false,
+     "label": "<alchemy.craft>",
+     "reason": "",
+     "sub": "101 <alchemy.minutes>"
+    },
+    "q": {
+     "all": false,
+     "disabled": false,
+     "label": "<alchemy.batches>",
+     "max": 22,
+     "min": 0,
+     "steps": [
+      1,
+      10
+     ],
+     "summary": "",
+     "value": 1
+    },
+    "ready": [
+     {
+      "disabled": false,
+      "id": "recipe-cartridge",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_18/itm8"
+      },
+      "meta": "<alchemy.kind_ammo>",
+      "selected": true,
+      "title": "Бумажный патрон",
+      "value": "22"
+     },
+     {
+      "disabled": false,
+      "id": "recipe-potion1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm3"
+      },
+      "meta": "",
+      "selected": false,
+      "title": "Лечебное зелье",
+      "value": "22"
+     },
+     {
+      "disabled": false,
+      "id": "recipe-potion3",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm5"
+      },
+      "meta": "",
+      "selected": false,
+      "title": "Противоядие",
+      "value": "22"
+     }
+    ],
+    "recipe": {
+     "image": {
+      "kind": "item",
+      "texture": "atlas:ITEMS_18/itm8"
+     },
+     "info": true,
+     "sub": "× 3 <alchemy.yield>",
+     "title": "Бумажный патрон"
+    },
+    "short": [
+     {
+      "disabled": false,
+      "id": "recipe-grenade",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_18/itm9"
+      },
+      "meta": "<alchemy.kind_ammo>",
+      "selected": false,
+      "title": "Ручная граната",
+      "value": ""
+     }
+    ],
     "title": "Алхимия"
    },
    "modals": [],
@@ -136,32 +747,467 @@
     "screenRevision": 11,
     "screen": "alchemy",
     "widgets": [
-     {"node": "STORECAPTION1", "type": "text", "label": "  Алхимия  ", "value": "1", "index": 0},
-     {"node": "EXIT_BTN", "type": "button", "label": "EXIT_BTN", "index": -1},
-     {"node": "LEFTSCROLLBUTTON", "type": "button", "label": "LEFTSCROLLBUTTON", "index": -1},
-     {"node": "RIGHTSCROLLBUTTON", "type": "button", "label": "RIGHTSCROLLBUTTON", "index": -1},
-     {"node": "TABLE_LIST", "type": "choice", "label": "22\tКомпонент\tСвинцовые пули\t1\t0", "value": "1", "index": 0, "actions": ["select", "activate"], "columnHeaders": ["Предметов", "Назначение", "Наименование предметов", "Необходимо", "Предметов"], "headerCells": [{"text": "Предметов"}, {"text": "Назначение"}, {"text": "Наименование предметов"}, {"text": "Необходимо"}, {"text": "Предметов"}], "cells": [{"text": "22"}, {"text": "Компонент"}, {"text": "Свинцовые пули", "images": [{"source": {"kind": "atlas", "group": "ITEMS_18", "image": "itm2"}}]}, {"text": "1"}, {"text": "0"}]},
-     {"node": "TABLE_LIST", "type": "choice", "label": "28\tКомпонент\tГранулированный порох\t1\t0", "value": "0", "index": 1, "actions": ["select", "activate"], "cells": [{"text": "28"}, {"text": "Компонент"}, {"text": "Гранулированный порох", "images": [{"source": {"kind": "atlas", "group": "ITEMS_18", "image": "itm1"}}]}, {"text": "1"}, {"text": "0"}]},
-     {"node": "TABLE_ADD_ALL_BUTTON", "type": "button", "label": "TABLE_ADD_ALL_BUTTON", "index": -1},
-     {"node": "TABLE_REMOVE_ALL_BUTTON", "type": "button", "label": "TABLE_REMOVE_ALL_BUTTON", "index": -1},
-     {"node": "GETALL_BUTTON", "type": "button", "label": "Результат", "index": -1, "enabled": false},
-     {"node": "ANDROID_ALCHEMY_RECIPE", "type": "choice", "label": "Бумажный патрон", "value": "1", "index": 0, "rowId": "cartridge", "images": [{"source": {"kind": "atlas", "group": "ITEMS_18", "image": "itm8"}}]},
-     {"node": "ANDROID_ALCHEMY_RECIPE", "type": "choice", "label": "Лечебное зелье", "value": "0", "index": 1, "rowId": "potion1", "images": [{"source": {"kind": "atlas", "group": "ITEMS_1", "image": "itm3"}}], "actions": ["choose"]},
-     {"node": "ANDROID_ALCHEMY_RECIPE", "type": "choice", "label": "Ручная граната", "value": "0", "index": 2, "rowId": "grenade", "images": [{"source": {"kind": "atlas", "group": "ITEMS_18", "image": "itm9"}}], "actions": ["choose"]},
-     {"node": "ANDROID_ALCHEMY_RECIPE", "type": "choice", "label": "Противоядие", "value": "0", "index": 3, "rowId": "potion3", "images": [{"source": {"kind": "atlas", "group": "ITEMS_1", "image": "itm5"}}], "actions": ["choose"]}
+     {
+      "node": "STORECAPTION1",
+      "type": "text",
+      "label": "  Алхимия  ",
+      "value": "1",
+      "index": 0
+     },
+     {
+      "node": "EXIT_BTN",
+      "type": "button",
+      "label": "EXIT_BTN",
+      "index": -1
+     },
+     {
+      "node": "LEFTSCROLLBUTTON",
+      "type": "button",
+      "label": "LEFTSCROLLBUTTON",
+      "index": -1
+     },
+     {
+      "node": "RIGHTSCROLLBUTTON",
+      "type": "button",
+      "label": "RIGHTSCROLLBUTTON",
+      "index": -1
+     },
+     {
+      "node": "TABLE_LIST",
+      "type": "choice",
+      "label": "22\tКомпонент\tСвинцовые пули\t1\t0",
+      "value": "1",
+      "index": 0,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "columnHeaders": [
+       "Предметов",
+       "Назначение",
+       "Наименование предметов",
+       "Необходимо",
+       "Предметов"
+      ],
+      "headerCells": [
+       {
+        "text": "Предметов"
+       },
+       {
+        "text": "Назначение"
+       },
+       {
+        "text": "Наименование предметов"
+       },
+       {
+        "text": "Необходимо"
+       },
+       {
+        "text": "Предметов"
+       }
+      ],
+      "cells": [
+       {
+        "text": "22"
+       },
+       {
+        "text": "Компонент"
+       },
+       {
+        "text": "Свинцовые пули",
+        "images": [
+         {
+          "source": {
+           "kind": "atlas",
+           "group": "ITEMS_18",
+           "image": "itm2"
+          }
+         }
+        ]
+       },
+       {
+        "text": "1"
+       },
+       {
+        "text": "0"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_LIST",
+      "type": "choice",
+      "label": "28\tКомпонент\tГранулированный порох\t1\t0",
+      "value": "0",
+      "index": 1,
+      "actions": [
+       "select",
+       "activate"
+      ],
+      "cells": [
+       {
+        "text": "28"
+       },
+       {
+        "text": "Компонент"
+       },
+       {
+        "text": "Гранулированный порох",
+        "images": [
+         {
+          "source": {
+           "kind": "atlas",
+           "group": "ITEMS_18",
+           "image": "itm1"
+          }
+         }
+        ]
+       },
+       {
+        "text": "1"
+       },
+       {
+        "text": "0"
+       }
+      ]
+     },
+     {
+      "node": "TABLE_ADD_ALL_BUTTON",
+      "type": "button",
+      "label": "TABLE_ADD_ALL_BUTTON",
+      "index": -1
+     },
+     {
+      "node": "TABLE_REMOVE_ALL_BUTTON",
+      "type": "button",
+      "label": "TABLE_REMOVE_ALL_BUTTON",
+      "index": -1
+     },
+     {
+      "node": "GETALL_BUTTON",
+      "type": "button",
+      "label": "Результат",
+      "index": -1,
+      "enabled": false
+     },
+     {
+      "node": "ANDROID_ALCHEMY_RECIPE",
+      "type": "choice",
+      "label": "Бумажный патрон",
+      "value": "1",
+      "index": 0,
+      "rowId": "cartridge",
+      "images": [
+       {
+        "source": {
+         "kind": "atlas",
+         "group": "ITEMS_18",
+         "image": "itm8"
+        }
+       }
+      ]
+     },
+     {
+      "node": "ANDROID_ALCHEMY_RECIPE",
+      "type": "choice",
+      "label": "Лечебное зелье",
+      "value": "0",
+      "index": 1,
+      "rowId": "potion1",
+      "images": [
+       {
+        "source": {
+         "kind": "atlas",
+         "group": "ITEMS_1",
+         "image": "itm3"
+        }
+       }
+      ],
+      "actions": [
+       "choose"
+      ]
+     },
+     {
+      "node": "ANDROID_ALCHEMY_RECIPE",
+      "type": "choice",
+      "label": "Ручная граната",
+      "value": "0",
+      "index": 2,
+      "rowId": "grenade",
+      "images": [
+       {
+        "source": {
+         "kind": "atlas",
+         "group": "ITEMS_18",
+         "image": "itm9"
+        }
+       }
+      ],
+      "actions": [
+       "choose"
+      ]
+     },
+     {
+      "node": "ANDROID_ALCHEMY_RECIPE",
+      "type": "choice",
+      "label": "Противоядие",
+      "value": "0",
+      "index": 3,
+      "rowId": "potion3",
+      "images": [
+       {
+        "source": {
+         "kind": "atlas",
+         "group": "ITEMS_1",
+         "image": "itm5"
+        }
+       }
+      ],
+      "actions": [
+       "choose"
+      ]
+     }
     ]
    },
    "props": {
-    "parts": {"cols": [{"icon": "chest", "label": "<alchemy.have>"}, {"icon": "potion", "label": "<alchemy.per_batch>"}], "label": "<alchemy.component>", "rows": [{"cells": ["20", "1"], "id": "bullet", "image": {"kind": "item", "texture": "atlas:ITEMS_18/itm1"}, "meta": "", "name": "itmname_bullet (ItemsDescribe.txt)"}, {"cells": ["28", "1"], "id": "gunpowder", "image": {"kind": "item", "texture": "atlas:ITEMS_18/itm2"}, "meta": "", "name": "itmname_gunpowder (ItemsDescribe.txt)"}]},
-    "primary": {"busy": false, "disabled": false, "label": "<alchemy.craft>", "reason": "", "sub": "101 <alchemy.minutes>"},
-    "q": {"all": true, "allLabel": "<alchemy.max>", "disabled": false, "label": "<alchemy.batches>", "max": 20, "min": 0, "steps": [1, 10], "summary": "", "value": 1},
-    "recipe": {"image": {"kind": "item", "texture": "atlas:ITEMS_18/itm8"}, "info": true, "sub": "× 3 <alchemy.yield> · 101 <alchemy.minutes>", "title": "Бумажный патрон"},
-    "recipes": {"label": "<alchemy.recipe>", "rows": [{"cells": [], "disabled": false, "id": "cartridge", "image": {"kind": "item", "texture": "atlas:ITEMS_18/itm8"}, "meta": "<alchemy.kind_ammo>", "name": "Бумажный патрон", "reason": "", "selected": true}, {"cells": [], "disabled": false, "id": "potion1", "image": {"kind": "item", "texture": "atlas:ITEMS_1/itm3"}, "meta": "", "name": "Лечебное зелье", "reason": "", "selected": false}, {"cells": [], "disabled": false, "id": "grenade", "image": {"kind": "item", "texture": "atlas:ITEMS_18/itm9"}, "meta": "<alchemy.kind_ammo>", "name": "Ручная граната", "reason": "", "selected": false}, {"cells": [], "disabled": false, "id": "potion3", "image": {"kind": "item", "texture": "atlas:ITEMS_1/itm5"}, "meta": "", "name": "Противоядие", "reason": "", "selected": false}]},
+    "parts": [
+     {
+      "have": "20",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_18/itm1"
+      },
+      "meta": "",
+      "name": "itmname_bullet (ItemsDescribe.txt)",
+      "need": "1",
+      "short": false
+     },
+     {
+      "have": "28",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_18/itm2"
+      },
+      "meta": "",
+      "name": "itmname_gunpowder (ItemsDescribe.txt)",
+      "need": "1",
+      "short": false
+     }
+    ],
+    "primary": {
+     "busy": false,
+     "disabled": false,
+     "label": "<alchemy.craft>",
+     "reason": "",
+     "sub": "101 <alchemy.minutes>"
+    },
+    "q": {
+     "all": false,
+     "disabled": false,
+     "label": "<alchemy.batches>",
+     "max": 20,
+     "min": 0,
+     "steps": [
+      1,
+      10
+     ],
+     "summary": "",
+     "value": 1
+    },
+    "ready": [
+     {
+      "disabled": false,
+      "id": "recipe-cartridge",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_18/itm8"
+      },
+      "meta": "<alchemy.kind_ammo>",
+      "selected": true,
+      "title": "Бумажный патрон",
+      "value": "20"
+     },
+     {
+      "disabled": false,
+      "id": "recipe-potion1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm3"
+      },
+      "meta": "",
+      "selected": false,
+      "title": "Лечебное зелье",
+      "value": "20"
+     },
+     {
+      "disabled": false,
+      "id": "recipe-potion3",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm5"
+      },
+      "meta": "",
+      "selected": false,
+      "title": "Противоядие",
+      "value": "20"
+     }
+    ],
+    "recipe": {
+     "image": {
+      "kind": "item",
+      "texture": "atlas:ITEMS_18/itm8"
+     },
+     "info": true,
+     "sub": "× 3 <alchemy.yield>",
+     "title": "Бумажный патрон"
+    },
+    "short": [
+     {
+      "disabled": false,
+      "id": "recipe-grenade",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_18/itm9"
+      },
+      "meta": "<alchemy.kind_ammo>",
+      "selected": false,
+      "title": "Ручная граната",
+      "value": ""
+     }
+    ],
     "title": "Алхимия"
    },
    "modals": [],
    "events": [],
    "calls": []
+  },
+  {
+   "name": "opened on a recipe that cannot be made while the grenade can: the grenade is chosen, once",
+   "game": {
+    "TestAlchemyBatches": 0,
+    "TestAlchemyGrenades": 3,
+    "TestHero.items.bullet": 0
+   },
+   "capability": "alchemy",
+   "like": 0,
+   "props": {
+    "parts": [
+     {
+      "have": "0",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_18/itm1"
+      },
+      "meta": "",
+      "name": "itmname_bullet (ItemsDescribe.txt)",
+      "need": "1",
+      "short": true
+     },
+     {
+      "have": "28",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_18/itm2"
+      },
+      "meta": "",
+      "name": "itmname_gunpowder (ItemsDescribe.txt)",
+      "need": "1",
+      "short": false
+     }
+    ],
+    "primary": {
+     "busy": false,
+     "disabled": true,
+     "label": "<alchemy.craft>",
+     "reason": "<alchemy.short> itmname_bullet (ItemsDescribe.txt)",
+     "sub": ""
+    },
+    "q": {
+     "all": false,
+     "disabled": true,
+     "label": "<alchemy.batches>",
+     "max": 1,
+     "min": 0,
+     "steps": [
+      1,
+      10
+     ],
+     "summary": "-",
+     "value": 0
+    },
+    "ready": [
+     {
+      "disabled": false,
+      "id": "recipe-grenade",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_18/itm9"
+      },
+      "meta": "<alchemy.kind_ammo>",
+      "selected": false,
+      "title": "Ручная граната",
+      "value": "3"
+     }
+    ],
+    "recipe": {
+     "image": {
+      "kind": "item",
+      "texture": "atlas:ITEMS_18/itm8"
+     },
+     "info": true,
+     "sub": "× 3 <alchemy.yield> · 101 <alchemy.minutes>",
+     "title": "Бумажный патрон"
+    },
+    "short": [
+     {
+      "disabled": false,
+      "id": "recipe-cartridge",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_18/itm8"
+      },
+      "meta": "<alchemy.kind_ammo>",
+      "selected": true,
+      "title": "Бумажный патрон",
+      "value": ""
+     },
+     {
+      "disabled": false,
+      "id": "recipe-potion1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm3"
+      },
+      "meta": "",
+      "selected": false,
+      "title": "Лечебное зелье",
+      "value": ""
+     },
+     {
+      "disabled": false,
+      "id": "recipe-potion3",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm5"
+      },
+      "meta": "",
+      "selected": false,
+      "title": "Противоядие",
+      "value": ""
+     }
+    ],
+    "title": "Алхимия"
+   },
+   "modals": [],
+   "events": [
+    [
+     "build"
+    ]
+   ],
+   "calls": [
+    "send ANDROID_ALCHEMY_RECIPE#2 choose grenade",
+    "hold",
+    "await"
+   ]
   }
  ]
 }

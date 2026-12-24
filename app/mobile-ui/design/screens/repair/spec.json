@@ -1,12 +1,11 @@
 {
   "tag": "s-repair",
-  "doc": "Self repair (interface `repair`): hull, masts and sails as amount rows with the materials they take, the ship selector in the header, filled by the script interface/touch/screens/repair.c through the shapes of its json props.",
+  "doc": "Self repair (interface `repair`): a line for the hull, the masts and the sails with what each takes, the materials aboard and the ship selector in the header, filled by the script interface/touch/screens/repair.c through the shapes of its json props.",
   "props": {
     "title": {"type": "text", "default": ""},
     "subject": {"type": "json", "default": null, "shape": {"$of": "c-screen.subject"}},
-    "parts": {"type": "json", "default": [], "shape": [{"id": "text", "icon": "text", "label": "text", "now": "text", "need": "text", "short": "bool", "disabled": "bool", "q": {"value": "int", "min": "int", "max": "int", "floor": {"$of": "c-quantity.floor"}, "unit": "text", "summary": "text", "steps": {"$of": "c-quantity.steps"}, "all": "bool", "allLabel": "text", "disabled": "bool"}}]},
-    "stock": {"type": "json", "default": [],
-             "shape": [{"icon": "text", "label": "text", "value": "text"}]},
+    "stats": {"type": "json", "default": [], "shape": {"$of": "c-screen.stats"}},
+    "parts": {"type": "json", "default": [], "shape": [{"id": "text", "icon": "text", "takes": "text", "note": "text", "short": "bool", "disabled": "bool", "q": {"value": "int", "min": "int", "max": "int", "floor": {"$of": "c-quantity.floor"}, "ceiling": {"$of": "c-quantity.ceiling"}, "moreReason": "text", "label": "text", "unit": "text", "summary": "text", "steps": {"$of": "c-quantity.steps"}, "all": "bool", "allLabel": "text", "disabled": "bool"}}]},
     "actions": {"type": "json", "default": [],
                "shape": [{"id": "text", "label": "text", "variant": "text", "disabled": "bool", "reason": "text", "busy": "bool"}]},
     "primary": {"type": "json", "default": null,

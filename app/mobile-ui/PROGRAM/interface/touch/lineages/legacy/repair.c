@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Self repair from the interface repair: the parts' captions REPAIR_QTY_H / _M / _S ("75%", "2/3") with their arrows
-// REPAIR_LEFT_* / REPAIR_RIGHT_*, the time TIME_STR, REPAIR_OK, REPAIR_ALL_SQUADRON and the ships' scroll. The order
+// REPAIR_LEFT_* / REPAIR_RIGHT_*, what a whole repair takes REPAIR_QTY_*_STR, the time TIME_STR, REPAIR_OK,
+// REPAIR_ALL_SHIP, REPAIR_ALL_SQUADRON and the ships' scroll. The order
 // of the ship shown is the game's chr.repair (repair.c: what each part has set, the sails' maximum, the planks and
 // sailcloth it takes); the arrows move it and repair.c ClickRepairArror stops them where the materials end.
 // Implements contracts/repair.c.
@@ -8,6 +9,7 @@
 string TouchLegRepair_Keys[3] = {"hull", "masts", "sails"};
 string TouchLegRepair_Nodes[3] = {"H", "M", "S"};
 string TouchLegRepair_Captions[3] = {"REPAIR_HULL_CAPTION", "REPAIR_MAST_CAPTION", "REPAIR_SAIL_CAPTION"};
+string TouchLegRepair_Needs[3] = {"REPAIR_QTY_HULL_STR", "REPAIR_QTY_MAST_STR", "REPAIR_QTY_SAIL_STR"};
 string TouchLegRepair_Orders[3] = {"hull", "mast", "sail"};
 string TouchLegRepair_Materials[3] = {"planks", "planks", "sailcloth"};
 
@@ -32,10 +34,8 @@ void TouchAdpRepair_State(aref ui, aref out)
 	out.hours = UiAmount(TouchLegLib_Label(model, "TIME_STR"), "TIME_STR");
 	out.confirm = UiOffers("REPAIR_OK", "press");
 	out.reason = model.REPAIR_OK.reason;
-	if (!CheckAttribute(model, "REPAIR_ALL_SQUADRON")) return;
-	aref at;
-	makearef(at, out.all);
-	TouchLegLib_Button(model, "REPAIR_ALL_SQUADRON", at);
+	TouchLegLib_ButtonAs(model, "REPAIR_ALL_SHIP", out, "ship");
+	TouchLegLib_ButtonAs(model, "REPAIR_ALL_SQUADRON", out, "all");
 }
 
 // Part p as its caption writes it with the order set: "75%" (of 100, the sails of the game's maximum) or "2/3" masts.
@@ -59,6 +59,15 @@ void TouchLegRepair_Part(aref model, ref chr, int p, aref at)
 	}
 	at.can = CheckAttribute(model, "REPAIR_LEFT_" + node) && CheckAttribute(model, "REPAIR_RIGHT_" + node);
 	at.material = TouchLegRepair_Materials[p];
+	// "Available: 23/40 ... for the whole repair: 50"
+	at.takes = makeint(TouchLib_Last(TouchLegLib_Label(model, TouchLegRepair_Needs[p])));
+	if (sti(at.takes) < 0) at.takes = 0;
+	// GetLimits counts from the part as it is what the materials not yet ordered do; the masts go up all or not at all
+	at.reach = at.full;
+	if (node == "M") return;
+	string limit = order + "_limit";
+	int reach = sti(chr.repair.(limit)) + sti(chr.repair.(order));
+	if (reach < sti(at.full)) at.reach = reach;
 }
 
 // The arrows of a part move its order by one per press (repair.c ProcessCommandExecute: a click is ±1, the masts'
@@ -80,6 +89,11 @@ void TouchAdpRepair_Set(aref ui, int part, int amount)
 void TouchAdpRepair_Ship(aref ui, int ship)
 {
 	TouchLegLib_Choose(TouchLegLib_Model(ui), "SHIPS_SCROLL", ship);
+}
+
+void TouchAdpRepair_Whole(aref ui)
+{
+	UiSend("REPAIR_ALL_SHIP", "press", "");
 }
 
 void TouchAdpRepair_All(aref ui)

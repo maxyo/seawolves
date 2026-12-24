@@ -11,6 +11,8 @@
 //   batches: how many batches the game can make of them
 extern void TouchAdpAlchemy_State(aref ui, aref out);
 extern void TouchAdpAlchemy_Choose(aref ui, int recipe); // recipes r<k>
+// How many batches of that recipe the game can make of the hero's items now.
+extern int TouchAdpAlchemy_Most(aref ui, string recipe);
 extern int TouchAdpAlchemy_Minutes(aref ui, int batches); // how long the game takes to make that many
 // Makes that many batches of the shown recipe; false when the game makes none.
 extern bool TouchAdpAlchemy_Make(aref ui, int batches);

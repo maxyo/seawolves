@@ -2,7 +2,7 @@
  "$comment": "The self repair's script on a recorded model of the repair window (engine/src/libs/ui/tests/models): the props its view gives the pack screen s-repair and the calls its build and events make. The fake host does not answer: every move counts from the model's figures.",
  "cases": [
   {
-   "name": "13 % of the hull ordered: the hull to 78 and back to 70, the masts, the repair, all ships, the next ship, leaving",
+   "name": "13 % of the hull ordered: the hull to 78 and back to 70, the masts, the repair, the whole ship, all ships, the next ship, leaving",
    "model": {
     "schemaVersion": 2,
     "language": "russian",
@@ -396,10 +396,18 @@
      {
       "busy": false,
       "disabled": false,
-      "id": "all-ships",
+      "id": "all-ship",
+      "label": "<repair.this_ship>",
+      "reason": "",
+      "variant": "secondary"
+     },
+     {
+      "busy": false,
+      "disabled": false,
+      "id": "all-all",
       "label": "<repair.all_ships>",
       "reason": "",
-      "variant": "quiet"
+      "variant": "secondary"
      }
     ],
     "parts": [
@@ -407,40 +415,42 @@
       "disabled": false,
       "icon": "hull",
       "id": "hull",
-      "label": "Корпус судна",
-      "need": "",
-      "now": "<repair.now> 62%",
+      "note": "<repair.whole>",
       "q": {
        "all": true,
        "allLabel": "<common.all>",
+       "ceiling": 80,
        "disabled": false,
        "floor": 62,
+       "label": "Корпус судна",
        "max": 100,
        "min": 0,
+       "moreReason": "<repair.no_planks>",
        "steps": [
         1,
         10
        ],
-       "summary": "-",
+       "summary": "<repair.now> 62 %",
        "unit": "%",
        "value": 75
       },
-      "short": false
+      "short": true,
+      "takes": "<repair.planks> 50"
      },
      {
       "disabled": false,
       "icon": "sail-furled",
       "id": "masts",
-      "label": "Мачты и рангоут",
-      "need": "",
-      "now": "<repair.now> 2 <common.of> 3",
+      "note": "<repair.whole>",
       "q": {
        "all": true,
        "allLabel": "<common.all>",
        "disabled": false,
        "floor": 2,
+       "label": "Мачты и рангоут",
        "max": 3,
        "min": 0,
+       "moreReason": "",
        "steps": [
         1,
         10
@@ -449,22 +459,24 @@
        "unit": "",
        "value": 2
       },
-      "short": false
+      "short": false,
+      "takes": "<repair.planks> 12"
      },
      {
       "disabled": false,
       "icon": "sail-full",
       "id": "sails",
-      "label": "Паруса и такелаж",
-      "need": "<repair.no_sailcloth>",
-      "now": "<repair.now> 48%",
+      "note": "<repair.whole>",
       "q": {
        "all": true,
        "allLabel": "<common.all>",
+       "ceiling": 48,
        "disabled": false,
        "floor": 48,
+       "label": "Паруса и такелаж",
        "max": 100,
        "min": 0,
+       "moreReason": "<repair.no_sailcloth>",
        "steps": [
         1,
         10
@@ -473,7 +485,8 @@
        "unit": "%",
        "value": 48
       },
-      "short": true
+      "short": true,
+      "takes": "<repair.sailcloth> 21"
      }
     ],
     "primary": {
@@ -483,7 +496,7 @@
      "reason": "",
      "sub": "6 <save.hours> · <repair.planks> 16"
     },
-    "stock": [
+    "stats": [
      {
       "icon": "planks",
       "label": "<repair.planks>",
@@ -531,7 +544,12 @@
      ""
     ],
     [
-     "all-ships",
+     "all-ship",
+     "click",
+     ""
+    ],
+    [
+     "all-all",
      "click",
      ""
     ],
@@ -562,18 +580,175 @@
     "rebuild",
     "send REPAIR_OK press ",
     "hold",
+    "send REPAIR_ALL_SHIP press ",
+    "hold",
     "send REPAIR_ALL_SQUADRON press ",
     "hold",
     "send SHIPS_SCROLL#1 select 1:1",
     "hold",
     "back REPAIR_CANCEL"
-   ]
+   ],
+   "modals": []
   },
   {
    "name": "the window marks no row of SHIPS_SCROLL current: the build refuses it, the first row does not stand for it",
    "like": 0,
    "unmark": "SHIPS_SCROLL",
    "fails": "repair: the ships: the game marks none of 2 current"
+  },
+  {
+   "name": "the game left the masts down: the weak hull is named as the cause, once",
+   "like": 0,
+   "props": {
+    "actions": [
+     {
+      "busy": false,
+      "disabled": false,
+      "id": "all-ship",
+      "label": "<repair.this_ship>",
+      "reason": "",
+      "variant": "secondary"
+     },
+     {
+      "busy": false,
+      "disabled": false,
+      "id": "all-all",
+      "label": "<repair.all_ships>",
+      "reason": "",
+      "variant": "secondary"
+     }
+    ],
+    "parts": [
+     {
+      "disabled": false,
+      "icon": "hull",
+      "id": "hull",
+      "note": "<repair.whole>",
+      "q": {
+       "all": true,
+       "allLabel": "<common.all>",
+       "ceiling": 80,
+       "disabled": false,
+       "floor": 62,
+       "label": "Корпус судна",
+       "max": 100,
+       "min": 0,
+       "moreReason": "<repair.no_planks>",
+       "steps": [
+        1,
+        10
+       ],
+       "summary": "<repair.now> 62 %",
+       "unit": "%",
+       "value": 75
+      },
+      "short": true,
+      "takes": "<repair.planks> 50"
+     },
+     {
+      "disabled": false,
+      "icon": "sail-furled",
+      "id": "masts",
+      "note": "<repair.whole>",
+      "q": {
+       "all": true,
+       "allLabel": "<common.all>",
+       "disabled": false,
+       "floor": 2,
+       "label": "Мачты и рангоут",
+       "max": 3,
+       "min": 0,
+       "moreReason": "",
+       "steps": [
+        1,
+        10
+       ],
+       "summary": "<common.of> 3",
+       "unit": "",
+       "value": 2
+      },
+      "short": false,
+      "takes": "<repair.planks> 12"
+     },
+     {
+      "disabled": false,
+      "icon": "sail-full",
+      "id": "sails",
+      "note": "<repair.whole>",
+      "q": {
+       "all": true,
+       "allLabel": "<common.all>",
+       "ceiling": 48,
+       "disabled": false,
+       "floor": 48,
+       "label": "Паруса и такелаж",
+       "max": 100,
+       "min": 0,
+       "moreReason": "<repair.no_sailcloth>",
+       "steps": [
+        1,
+        10
+       ],
+       "summary": "-",
+       "unit": "%",
+       "value": 48
+      },
+      "short": true,
+      "takes": "<repair.sailcloth> 21"
+     }
+    ],
+    "primary": {
+     "busy": false,
+     "disabled": false,
+     "label": "<repair.do>",
+     "reason": "",
+     "sub": "6 <save.hours> · <repair.planks> 16"
+    },
+    "stats": [
+     {
+      "icon": "planks",
+      "label": "<repair.planks>",
+      "value": "40"
+     },
+     {
+      "icon": "sailcloth",
+      "label": "<repair.sailcloth>",
+      "value": "0"
+     }
+    ],
+    "subject": {
+     "label": "Корабль 1",
+     "list": false,
+     "next": true,
+     "prev": false,
+     "sub": "1 <common.of> 2"
+    },
+    "title": "<repair.title>"
+   },
+   "modals": [],
+   "events": [
+    [
+     "masts",
+     "commit",
+     "3"
+    ],
+    [
+     "answer",
+     "waiting"
+    ],
+    [
+     "answer",
+     "applied"
+    ],
+    [
+     "build"
+    ]
+   ],
+   "calls": [
+    "send REPAIR_RIGHT_M press ",
+    "hold",
+    "toast <repair.hull_first>"
+   ]
   }
  ]
 }

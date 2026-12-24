@@ -90,6 +90,11 @@ void TouchAdpAlchemy_Choose(aref ui, int recipe)
 	TouchLegLib_Act(TouchLegLib_Model(ui), "ANDROID_ALCHEMY_RECIPE", recipe, "choose");
 }
 
+int TouchAdpAlchemy_Most(aref ui, string recipe)
+{
+	return AlchemyBatches(recipe, true);
+}
+
 int TouchAdpAlchemy_Minutes(aref ui, int batches)
 {
 	return AlchemyMinutes(batches);

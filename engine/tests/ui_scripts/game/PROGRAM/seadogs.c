@@ -402,8 +402,9 @@ string FlagChangeRefusal()
 // The alchemy of the models (ui/tests/models/alchemy.json, real-alchemy.json): the recipes cartridge (Items[33]), potion1,
 // grenade (34) and potion3 (35), the cartridge of a bullet (36) and a measure of gunpowder (37) a batch; the hero's
 // free items TestHero.items.<id>, the pot NullCharacter.alchemy.Items.<id>. What the game counts is the cases' own
-// (TestAlchemyBatches); making batches takes them off it.
+// (TestAlchemyBatches, of the grenade TestAlchemyGrenades); making batches takes them off it.
 int TestAlchemyBatches;
+int TestAlchemyGrenades;
 
 int GetCharacterFreeItem(ref chr, string id)
 {
@@ -413,6 +414,7 @@ int GetCharacterFreeItem(ref chr, string id)
 
 int AlchemyBatches(string id, bool withHero)
 {
+	if (id == "grenade") return TestAlchemyGrenades;
 	return TestAlchemyBatches;
 }
 
@@ -624,6 +626,9 @@ void Main()
 	Characters[1].repair.mast = 0;
 	Characters[1].repair.sail = 0;
 	Characters[1].repair.sailmax = 100;
+	Characters[1].repair.hull_limit = 67;
+	Characters[1].repair.mast_limit = "3/3";
+	Characters[1].repair.sail_limit = 48;
 	Characters[1].repair.preq = 16;
 	Characters[1].repair.sreq = 0;
 	TestHold.g0 = 40;

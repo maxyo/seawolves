@@ -1,12 +1,13 @@
 {
   "tag": "s-alchemy",
-  "doc": "Alchemy (interface `alchemy`), filled by the script interface/touch/screens/alchemy.c through the shapes of its json props: the known recipes on the left, the shown recipe's components and the number of batches on the right.",
+  "doc": "Alchemy (interface `alchemy`), filled by the script interface/touch/screens/alchemy.c through the shapes of its json props: the known recipes with how many batches of each can be made on the left, the shown recipe with what a batch takes and the hero has, the number of batches and the making on the right.",
   "props": {
     "title": {"type": "text", "default": ""},
-    "recipes": {"type": "json", "default": {}, "shape": {"label": "text", "rows": {"$of": "c-trade-list.rows"}}},
+    "ready": {"type": "json", "default": [], "shape": [{"id": "text", "title": "text", "image": {"$of": "c-row-image.image"}, "meta": "text", "value": "text", "selected": "bool", "disabled": "bool"}]},
+    "short": {"type": "json", "default": [], "shape": [{"id": "text", "title": "text", "image": {"$of": "c-row-image.image"}, "meta": "text", "value": "text", "selected": "bool", "disabled": "bool"}]},
     "recipe": {"type": "json", "default": null, "shape": {"$null": {"title": "text", "sub": "text", "image": {"$of": "c-object-header.image"}, "info": "bool"}}},
-    "parts": {"type": "json", "default": {}, "shape": {"label": "text", "cols": {"$of": "c-trade-list.cols"}, "rows": {"$of": "c-trade-list.rows"}}},
-    "q": {"type": "json", "default": null, "shape": {"$null": {"value": "int", "min": "int", "max": "int", "label": "text", "summary": "text", "steps": {"$of": "c-quantity.steps"}, "all": "bool", "allLabel": "text", "disabled": "bool"}}},
+    "parts": {"type": "json", "default": [], "shape": [{"name": "text", "image": {"$of": "c-row-image.image"}, "meta": "text", "need": "text", "have": "text", "short": "bool"}]},
+    "q": {"type": "json", "default": null, "shape": {"$null": {"value": "int", "min": "int", "max": "int", "label": "text", "summary": "text", "steps": {"$of": "c-quantity.steps"}, "all": "bool", "disabled": "bool"}}},
     "primary": {"type": "json", "default": null,
                "shape": {"$null": {"label": "text", "sub": "text", "disabled": "bool", "reason": "text", "busy": "bool"}}},
     "extras": {"type": "json", "default": {}, "shape": {"$of": "s-extras.extras"}}

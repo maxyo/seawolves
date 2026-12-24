@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
-// Alchemy: the known recipes on the left; on the right the shown recipe, what a batch takes of the hero's items, how
-// many batches to make (up to what the game counts) and the making, with the time the game gives it (pack screen
-// s-alchemy).
+// Alchemy: the known recipes on the left, those that can be made now first, with how many batches of each; on the right
+// the shown recipe, what a batch takes beside what the hero has, how many batches to make (up to what the game counts)
+// and the making, with the time the game gives it (pack screen s-alchemy).
 
 #event_handler("UiBuild", "TouchAlchemy_Build");
 #event_handler("UiTap", "TouchAlchemy_Tap");
 
-// The adapter's state of the last build (.game), the recipe the batches were set for (.shown) and the batches the
-// player set (.batches, -1 not yet: one when the game can make one).
+// The adapter's state of the last build (.game), the recipe the batches were set for (.shown), the batches the player
+// set (.batches, -1 not yet: one when the game can make one), how many batches of each recipe can be made (.most.<key>,
+// asked of the game on opening and after a making) and that a recipe was chosen on opening (.opened).
 object TouchAlchemy;
 object TouchAlchemy_View;
 
@@ -20,55 +21,99 @@ int TouchAlchemy_Batches(aref game)
 	return batches;
 }
 
-void TouchAlchemy_Recipes(aref game, aref view)
+void TouchAlchemy_Count(aref ui, aref game)
 {
-	view.recipes.label = UiText("alchemy.recipe");
-	view.recipes.rows = "";
-	aref rows;
-	makearef(rows, view.recipes.rows);
+	aref most;
+	makearef(most, TouchAlchemy.most);
+	if (GetAttributesNum(most) > 0) return;
 	for (int k = 0; k < TouchLib_Count(game, "recipes"); k++)
 	{
 		aref recipe = TouchLib_Item(game, "recipes", k);
-		aref at = TouchLib_Add(rows, "r");
-		at.id = recipe.key;
-		at.name = recipe.label;
-		TouchLib_Copy(at, "image", recipe, "image");
-		at.meta = "";
-		if (recipe.kind != "") at.meta = UiText(recipe.kind);
-		at.selected = sti(recipe.selected);
-		at.disabled = !sti(recipe.selected) && !sti(recipe.can);
-		at.reason = "";
-		at.cells = "";
+		string key = recipe.key;
+		most.(key) = TouchAdpAlchemy_Most(ui, key);
 	}
 }
 
-void TouchAlchemy_Parts(aref game, aref view)
+// Opened on a recipe that cannot be made while another can: the first of those is chosen, once; the shown
+// frame stays while the game answers.
+void TouchAlchemy_Open(aref ui, aref game)
 {
-	view.parts.label = UiText("alchemy.component");
-	view.parts.cols.c0.label = UiText("alchemy.have");
-	view.parts.cols.c0.icon = "chest";
-	view.parts.cols.c1.label = UiText("alchemy.per_batch");
-	view.parts.cols.c1.icon = "potion";
-	view.parts.rows = "";
+	if (CheckAttribute(&TouchAlchemy, "opened"))
+	{
+		if (TouchAlchemy.opened == "asked" && UiAnswer() == "waiting") UiAwait();
+		else TouchAlchemy.opened = "shown";
+		return;
+	}
+	TouchAlchemy.opened = "shown";
+	if (!CheckAttribute(game, "recipe") || sti(game.batches) > 0) return;
+	for (int k = 0; k < TouchLib_Count(game, "recipes"); k++)
+	{
+		aref recipe = TouchLib_Item(game, "recipes", k);
+		string key = recipe.key;
+		if (sti(TouchAlchemy.most.(key)) == 0 || !sti(recipe.can)) continue;
+		TouchAlchemy.opened = "asked";
+		TouchAdpAlchemy_Choose(ui, k);
+		UiHold();
+		UiAwait();
+		return;
+	}
+}
+
+// The recipes of a group: those that can be made now, or those something is short for.
+void TouchAlchemy_Recipes(aref game, aref view, string group, bool can)
+{
 	aref rows;
-	makearef(rows, view.parts.rows);
+	makearef(rows, view.(group));
+	for (int k = 0; k < TouchLib_Count(game, "recipes"); k++)
+	{
+		aref recipe = TouchLib_Item(game, "recipes", k);
+		string key = recipe.key;
+		int most = sti(TouchAlchemy.most.(key));
+		bool some = most > 0;
+		if (some != can) continue;
+		string id = "recipe-" + key;
+		object row = {id = id, title = recipe.label, meta = "", value = "", selected = sti(recipe.selected),
+		              disabled = !sti(recipe.selected) && !sti(recipe.can)};
+		if (recipe.kind != "") row.meta = UiText(recipe.kind);
+		if (can) row.value = most;
+		aref at = TouchLib_Add(rows, "r");
+		CopyAttributes(at, &row);
+		TouchLib_Copy(at, "image", recipe, "image");
+		UiOn(id, "");
+	}
+	if (GetAttributesNum(rows) == 0) view.(group) = "";
+}
+
+// What a batch takes and what the hero has of it, what is short first; the name of the first of those, "" none.
+string TouchAlchemy_Parts(aref game, aref view)
+{
+	aref parts;
+	makearef(parts, view.parts);
+	string missing = TouchAlchemy_Lines(game, parts, true);
+	TouchAlchemy_Lines(game, parts, false);
+	if (GetAttributesNum(parts) == 0) view.parts = "";
+	return missing;
+}
+
+string TouchAlchemy_Lines(aref game, aref parts, bool short)
+{
+	string missing = "";
 	for (int k = 0; k < TouchLib_Count(game, "parts"); k++)
 	{
 		aref part = TouchLib_Item(game, "parts", k);
-		aref at = TouchLib_Add(rows, "p");
-		at.id = part.key;
+		bool lacks = sti(part.have) < sti(part.per);
+		if (lacks != short) continue;
+		aref at = TouchLib_Add(parts, "p");
 		at.name = part.label;
 		TouchLib_Copy(at, "image", part, "image");
 		at.meta = "";
 		if (sti(part.catalyst)) at.meta = UiText("alchemy.catalyst");
-		if (sti(part.have) > 0) at.cells.c0 = part.have;
-		else
-		{
-			at.cells.c0.text = UiText("alchemy.none");
-			at.cells.c0.tone = "danger";
-		}
-		at.cells.c1 = part.per;
+		at.need = part.per;
+		at.have = part.have;
+		at.short = short;
+		if (short && missing == "") missing = part.label;
 	}
+	return missing;
 }
 
 void TouchAlchemy_Build()
@@ -86,6 +131,7 @@ void TouchAlchemy_Build()
 		TouchAlchemy.shown = shown;
 		TouchAlchemy.batches = -1;
 	}
+	TouchAlchemy_Count(ui, game);
 	int batches = TouchAlchemy_Batches(game);
 	int most = sti(game.batches);
 	aref view;
@@ -93,36 +139,37 @@ void TouchAlchemy_Build()
 	DeleteAttribute(view, "");
 	view.title = game.title;
 	if (view.title == "") view.title = UiText("alchemy.title");
-	TouchAlchemy_Recipes(game, view);
+	TouchAlchemy_Recipes(game, view, "ready", true);
+	TouchAlchemy_Recipes(game, view, "short", false);
+	TouchAlchemy_Open(ui, game);
 	view.recipe = "";
 	if (shown != "")
 	{
-		// The recipe's time for the batches set, for one while none are.
-		int minutes = 1;
-		if (batches > 1) minutes = batches;
 		view.recipe.title = game.recipe.label;
-		view.recipe.sub = "× " + game.recipe.yield + " " + UiText("alchemy.yield") + " · " +
-		                  TouchAdpAlchemy_Minutes(ui, minutes) + " " + UiText("alchemy.minutes");
+		view.recipe.sub = "× " + game.recipe.yield + " " + UiText("alchemy.yield");
+		// the button says the time of the batches set
+		if (batches < 1)
+			view.recipe.sub = view.recipe.sub + " · " + TouchAdpAlchemy_Minutes(ui, 1) + " " + UiText("alchemy.minutes");
 		TouchLib_Copy(view, "recipe.image", game, "recipe.image");
 		view.recipe.info = game.recipe.text != "";
 	}
-	TouchAlchemy_Parts(game, view);
+	string missing = TouchAlchemy_Parts(game, view);
 	int top = most;
 	if (top < 1) top = 1;
-	object q = {value = batches, min = 0, max = top, label = UiText("alchemy.batches"), summary = "", all = true,
-	            allLabel = UiText("alchemy.max"), disabled = most == 0};
+	object q = {value = batches, min = 0, max = top, label = UiText("alchemy.batches"), summary = "", all = false,
+	            disabled = most == 0};
 	if (most == 0) q.summary = "-";
 	q.steps.s0 = 1;
 	q.steps.s1 = 10;
 	aref to;
 	makearef(to, view.q);
 	CopyAttributes(to, &q);
-	object primary = {label = UiText("alchemy.craft"), sub = "", disabled = shown == "" || batches < 1, reason = "",
+	object primary = {label = UiText("alchemy.craft"), sub = "", disabled = shown == "" || batches < 1, reason = missing,
 	                  busy = UiPending("primary")};
+	if (missing != "") primary.reason = UiFill(UiText("alchemy.short"), missing);
 	if (batches > 0) primary.sub = TouchAdpAlchemy_Minutes(ui, batches) + " " + UiText("alchemy.minutes");
 	makearef(to, view.primary);
 	CopyAttributes(to, &primary);
-	UiOn("recipes", "row");
 	UiOn("info", "");
 	UiOn("batches", "change");
 	UiOn("batches", "commit");
@@ -153,18 +200,20 @@ void TouchAlchemy_Tap()
 		// The game makes them in this tap; the next build shows what it left.
 		if (!TouchAdpAlchemy_Make(ui, TouchAlchemy_Batches(game))) UiError("alchemy: the game made no batches");
 		TouchAlchemy.batches = -1;
+		DeleteAttribute(&TouchAlchemy, "most");
 		UiRebuild();
 		return;
 	}
-	if (id != "recipes") UiError("alchemy: no tap of " + id);
+	if (!TouchLib_StartsWith(id, "recipe-")) UiError("alchemy: no tap of " + id);
+	string key = TouchLib_Cut(id, 7, strlen(id));
 	for (int k = 0; k < TouchLib_Count(game, "recipes"); k++)
 	{
 		aref recipe = TouchLib_Item(game, "recipes", k);
-		if (recipe.key != value) continue;
+		if (recipe.key != key) continue;
 		if (sti(recipe.selected) || !sti(recipe.can)) return;
 		TouchAdpAlchemy_Choose(ui, k);
 		UiHold();
 		return;
 	}
-	UiError("alchemy: no recipe " + value);
+	UiError("alchemy: no recipe " + key);
 }
