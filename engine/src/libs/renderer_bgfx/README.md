@@ -259,21 +259,22 @@ once each.
 - The sampler units of the material families (GLES 3.0 guarantees 16; all are taken in some variant, so a new map
   shares a unit only where the families that hold it cannot meet):
 
-  | Unit | plain (`pbr*`) | layered (`pbr_layer*`) |
-  | --- | --- | --- |
-  | 0 | albedo | the base's albedo |
-  | 1 | stage 1 (baked light) | the layer mask |
-  | 2 | emission | the layers' albedo array |
-  | 3, 4 | the puddle's mask and normal map (WET) | the layers' rma and normal arrays |
-  | 5 | the visibility volume | same |
-  | 6 | the point lights' aggregate | same |
-  | 7 | rma map | the base's rma map |
-  | 8 | outdoor surface data (`s_fxSurfaceData`); a room's light in the interior families | same |
-  | 9, 10, 11 | the lamps' grid and shadow faces (LAMPS) | same |
-  | 12 | caustics (the AO volume rides on unit 5 with the visibility) | same |
-  | 13 | the bone palette (skinned) | the model's own stage 1 |
-  | 14 | normal map | the base's normal map |
-  | 15 | the sun's shadow map | same |
+  | Unit | plain (`pbr*`) | layered (`pbr_layer*`) | painted (`pbr_paint*`) |
+  | --- | --- | --- | --- |
+  | 0 | albedo | the base's albedo | - (the placeholder: not read) |
+  | 1 | stage 1 (baked light) | the layer mask | stage 1 (baked light) |
+  | 2 | emission | the layers' albedo array | the slots' and roads' colour array |
+  | 3 | the puddle's mask (WET) | the layers' rma array | the slots' and roads' normal array |
+  | 4 | the puddle's normal map (WET) | the layers' normal array | - |
+  | 5 | the visibility volume | same | same |
+  | 6 | the point lights' aggregate | same | same |
+  | 7 | rma map | the base's rma map | - |
+  | 8 | outdoor surface data (`s_fxSurfaceData`); a room's light in the interior families | same | same |
+  | 9, 10, 11 | the lamps' grid and shadow faces (LAMPS) | same | same |
+  | 12 | caustics (the AO volume rides on unit 5 with the visibility) | same | same |
+  | 13 | the bone palette (skinned) | the model's own stage 1 | - |
+  | 14 | normal map | the base's normal map | - |
+  | 15 | the sun's shadow map | same | same |
 - Terrain blending (Caribbean Legend's `terrain_blending`; «Высокая», `Settings::terrain_blending`): an object marked
   to blend (rocks, stumps, props) takes the colour, roughness and occlusion of the ground it meets, within `height` metres of it
   (varied by `noise`, value noise at 5 per metre), down to `depth` under it, at most `strength`, keeping its own
@@ -334,6 +335,25 @@ once each.
   the chain rebuilt as numbers for rma and normal maps; on a GPU with neither, or without texture arrays, the layered
   materials draw their base (an ERROR says so). A layer file the game does not have is named once by the geometry and
   its layer drawn from the base. Models of the same layers share one set.
+- Painted ground (`render::EffectsPaintedGround`, `effects/painted_ground.hpp`, `shaders/include/ff_painted.sh`): the
+  ground and roads a location's folder paints over its models (`terrain-paint.json`, `spline-roads.json`; read by
+  `scene_data`, made into a mesh by `src/libs/geometry/painted_ground`, whose objects replace the model's in the picture;
+  its shadows, collision and occlusion keep the model's own triangles). Families `pbr_paint`, `pbr_paint_lamps` and
+  `pbr_paint_interior`, with the vertex program `vs_ff_lit_painted`. A vertex (`render::PaintedVertex`) names the four
+  slots of its triangle and their weights, and up to two roads, so a ground is one draw however many palettes and roads it
+  has. A slot's colour counts by its weight times two to the power of its height (the colour map's alpha about the
+  middle, times the file's strength). Slots lie on the model's texture coordinates, on the world seen from above, or on
+  the two of the world's planes the surface faces most (the third plane's share is taken off all three, so a plane comes
+  and goes at no weight). A road's colour covers what lies under it by its mask and its edge's fade; the upper road over the
+  lower.
+  Two arrays of one layer per slot and road, made as the layered materials' (above) at up to 1024: the colour with the
+  height or the edge mask in alpha, and the normal's x and y, the roughness and the occlusion. Their format has an alpha
+  (BC3 or ETC2 RGBA8); alpha is a number of its own and does not weigh in the colour's mips.
+  Reads per pixel: a slot of no weight is not read, a slot's normal map only for a share over 2 %; 2 for a slot on the
+  model's coordinates or from above, 4 on the world's planes, 2 for a road: at most 16 and 4 for the roads. The maps hold
+  the occlusion, so the AO volume is not taken on top. Left out: the depth the game gives its slots by marching their height
+  (a march reads every slot's height at each step, tens of reads a pixel on the picture's largest surface). A map that cannot
+  be read leaves the model's own material and is an ERROR.
 - Light and exposure: the scene environment's (`environment::State`, render::SetSceneEnvironment): its direct light as surfaces take it (`environment::SurfaceLight`),
   the sky's fill above and the ground's below, linear in scene units, plus the emission times its factor; the sum times
   its exposure is compressed into the 8-bit target by the inverse of the composite's expansion (`fx_tonemap.sh`
