@@ -1759,7 +1759,7 @@
       "object": "terra",
       "placeholder": "location/jungle12_uv1.dds",
       "drawn_as": "location/soilrock3.dds",
-      "reason": "The model names the lettered test board as the colour of its ground and its cliff. No painted ground replaces it and the layer masks its material file names are not shipped, so the board would show whole. The material file's own normal and rma maps are SoilRock3's, the texture the game's earlier builds draw here."
+      "reason": "The model names the lettered test board as the colour of its ground and its stones, and its vertex colours are the numbers of a painting that is not shipped: their alpha is zero, so the ground would not show at all. The material file's own normal and rma maps are SoilRock3's, the texture the game's earlier builds draw here."
     },
     {
       "game": "caribbean_legend",
@@ -1768,7 +1768,7 @@
       "object": "terra_rock1",
       "placeholder": "location/jungle12_uv1.dds",
       "drawn_as": "location/rock_cliff11.dds",
-      "reason": "The model names the lettered test board as the colour of its ground and its cliff. No painted ground replaces it and the layer masks its material file names are not shipped, so the board would show whole. The material file's own normal and rma maps are Rock_Cliff11's, the texture the game's earlier builds draw here."
+      "reason": "The model names the lettered test board as the colour of its ground and its stones, and its vertex colours are the numbers of a painting that is not shipped: their alpha is zero, so the ground would not show at all. The material file's own normal and rma maps are Rock_Cliff11's, the texture the game's earlier builds draw here."
     }
   ]
 }

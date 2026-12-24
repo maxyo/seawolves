@@ -65,8 +65,8 @@
   настройки игры.
 - Caribbean Legend: на палубах кораблей снова стоят шлюпки, фонари и другое снаряжение, на корме — доска для имени.
   Когда игрок смотрит вдоль пушек, шлюпки не заслоняют вид.
-- Caribbean Legend: у входов в пещеры в новой сборке земля и скала снова в своих текстурах, а не в разноцветной клетке
-  с буквами, которая осталась в данных самой игры.
+- Caribbean Legend: у части входов в пещеры в новой сборке снова видны земля и камни: в данных самой игры у них
+  осталась пробная текстура, и они не рисовались вовсе.
 - Caribbean Legend: палубу кораблей больше не закрывает белый лист.
 - Если игре не хватило памяти видеокарты и она закрылась, приложение при следующем открытии говорит об этом и советует
   снизить качество текстур (Android 11 и новее).
@@ -134,8 +134,8 @@
   settings ask.
 - Caribbean Legend: boats, lanterns and other fittings stand on the ships' decks again, and a name board on the stern.
   The boats do not block the player's view along the guns.
-- Caribbean Legend: at cave entrances in the new build the ground and the cliff wear their own textures again instead of
-  a coloured checkerboard with letters left in the game's own data.
+- Caribbean Legend: at some cave entrances in the new build the ground and the stones are visible again: the game's own
+  data left a test texture on them, and they were not drawn at all.
 - Caribbean Legend: a white sheet no longer covers the ships' decks.
 - If the game closed because the graphics memory ran out, the app says so when it is next opened and advises a lower
   texture quality (Android 11 and later).
