@@ -174,24 +174,23 @@ static void Saves(const std::string &models)
     ExpectEqual(rows[0]["cells"][1]["text"], "1 <common.month_10> 1654", "in-game date of the record");
     ExpectEqual(rows[0]["cells"][1]["sub"], "10 <common.month_3> 2001",
                 "creation date under it (another year: the year instead of the time)");
-    Expect(surface.props["columns"].size() == 3 && surface.props["columns"][1]["w"] == "120px",
-           "save rows: name, dates in one column, the autosave mark");
+    Expect(surface.props["columns"].size() == 2 && surface.props["columns"][1]["w"] == "120px",
+           "save rows: name, dates in one column");
     const Json detail = surface.props["detail"];
     ExpectEqual(detail.value("preview", std::string()), "save-preview/9/123/706c61796572/6f6c64",
                 "selected record retains its actual embedded preview identity");
     Expect(detail["title"] == "Бухта Бета" && detail["sub"] == "Герой Альфа" && detail["delete"] == true &&
                detail["primary"] == "<save.load>",
            "detail of the chosen record");
-    Expect(detail["facts"].size() == 3 && detail["facts"][0]["v"] == "2 <common.month_10> 1654, 11:20" &&
-               detail["facts"][1]["v"] == "6 <save.hours> 42 <save.minutes>" &&
-               detail["facts"][2]["v"] == "11 <common.month_3> 2001",
-           "in-game date, play time, created");
+    Expect(detail["facts"].size() == 2 && detail["facts"][0]["v"] == "2 <common.month_10> 1654, 11:20" &&
+               detail["facts"][1]["v"] == "6 <save.hours> 42 <save.minutes>",
+           "in-game date with its hour, play time; when it was made is told by the row alone");
 
     router.OnEvent({"saves", "row", Drawn(surface, "/rows", 2)});
     ExpectEqual(surface.props["detail"].value("preview", std::string()), "",
                 "selecting a record without an image clears the previous preview");
     ExpectEqual(surface.props["detail"]["title"], "Остров Гамма", "a row tap chooses the record locally");
-    Expect(surface.commands.empty() && surface.props["detail"]["facts"].size() == 3 &&
+    Expect(surface.commands.empty() && surface.props["detail"]["facts"].size() == 2 &&
                surface.props["detail"]["sub"] == "" &&
                surface.props["detail"]["facts"][1]["v"] == "25 <save.hours> 0 <save.minutes>",
            "nothing sent; every record has its own play time");
@@ -910,8 +909,8 @@ static void Autosaves(const std::string &models)
     router.SetInterface(Load(models, "saves-autosave.json"));
     const Json rows = surface.props["rows"];
     Expect(rows.size() == 4 && rows[0]["cells"][0]["text"] == "<save.autosave>" &&
-               rows[0]["cells"][0]["sub"] == "Герой Альфа · Остров Гамма" && rows[0]["cells"][2]["icon"] == "energy",
-           "autosaves form their own group at the top, named by the string table, marked by the bolt");
+               rows[0]["cells"][0]["sub"] == "Герой Альфа · Остров Гамма",
+           "autosaves form their own group at the top, named by the string table");
     router.OnEvent({"saves", "row", Drawn(surface, "/rows", 0)});
     Expect(surface.props["detail"]["delete"] == false && surface.props["detail"]["title"] == "Остров Гамма" &&
                surface.props["detail"]["sub"] == "<save.autosave> · Герой Альфа",

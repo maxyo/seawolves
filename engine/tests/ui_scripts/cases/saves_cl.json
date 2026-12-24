@@ -819,18 +819,11 @@
    "props": {
     "columns": [
      {
-      "label": "<save.record>",
       "w": "1"
      },
      {
       "align": "right",
-      "label": "<save.game_date>",
       "w": "120px"
-     },
-     {
-      "align": "center",
-      "label": "",
-      "w": "24px"
      }
     ],
     "detail": {
@@ -845,10 +838,6 @@
       {
        "k": "<save.play_time>",
        "v": "1 <save.minutes>"
-      },
-      {
-       "k": "<save.created>",
-       "v": "<save.today>, 21:10"
       }
      ],
      "preview": "",
@@ -868,8 +857,7 @@
         "sub": "<save.today>, 21:10",
         "text": "23 <common.month_9> 1654",
         "tone": "dim"
-       },
-       ""
+       }
       ],
       "disabled": false,
       "id": "file:xxxxx-xxxxxxx/xxxx-xxxxxxxxx - xxxx.xxxxxx",
@@ -1334,18 +1322,11 @@
    "props": {
     "columns": [
      {
-      "label": "<save.record>",
       "w": "1"
      },
      {
       "align": "right",
-      "label": "<save.game_date>",
       "w": "120px"
-     },
-     {
-      "align": "center",
-      "label": "",
-      "w": "24px"
      }
     ],
     "detail": {
@@ -1373,7 +1354,6 @@
         "sub": "xxxxx xx xxx · xxxx-xxxxxxxxx - xxxx",
         "text": "<save.new>"
        },
-       "",
        ""
       ],
       "disabled": false,

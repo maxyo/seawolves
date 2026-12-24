@@ -149,6 +149,8 @@
   большим пальцем, слова соперника ничем не закрыты.
 - Экран отношений держав помещается целиком: отношения всех держав, ваша репутация у каждой и флаги корабля видны без
   прокрутки.
+- Загрузка и сохранение: имя записи всегда вверху карточки, снимок под ним, на маленьком экране кнопка больше не
+  обрезается; в списке осталось больше места названию.
 - Магазин, торговля предметами, сундук, контрабанда, пушки, склад и добыча в колонии выглядят одинаково: справа всегда
   выбранный товар с картинкой, цена продажи и покупки крупно, сколько его у вас и у продавца, описание, количество и
   главная кнопка внизу. При входе сразу выбран первый товар.
@@ -309,6 +311,8 @@
   stand on the cloth under the thumb, nothing covers the opponent's words.
 - The relations of the nations fit the screen whole: every nation, your standing with each and the ship's flags show
   without scrolling.
+- Loading and saving: the save's name always stands at the top of its card with the picture under it, the button is no
+  longer cut on a small screen; the names in the list have more room.
 - The store, the trade of items, the chest, the smugglers, the cannons, the storage and a colony's loot look the same: the
   chosen good with its picture always stands at the right, with the selling and buying price large, how much you and the
   seller have, the description, the amount, and the main button at the bottom. A good is chosen as soon as you come in.

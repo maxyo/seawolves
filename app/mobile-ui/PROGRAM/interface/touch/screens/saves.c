@@ -135,13 +135,6 @@ void TouchSaves_Detail(aref game, aref record)
 		fact.k = UiText("save.play_time");
 		fact.v = TouchSaves_PlayTime(sti(record.minutes));
 	}
-	string created = TouchSaves_Created(record);
-	if (created != "")
-	{
-		fact = TouchLib_Add(facts, "f");
-		fact.k = UiText("save.created");
-		fact.v = created;
-	}
 	detail.primary = UiText("save.load");
 	if (sti(game.saving)) detail.primary = UiText("save.overwrite");
 	if (sti(record.fresh)) detail.primary = UiText("save.save");
@@ -209,20 +202,14 @@ void TouchSaves_View(aref ui, aref game, aref state)
 	DeleteAttribute(&TouchSaves, "");
 	TouchSaves.title = UiText("save.title_load");
 	if (sti(game.saving)) TouchSaves.title = UiText("save.title_save");
-	// Name, the game date with the save's own date under it, the autosave mark: one date column of 120 dp leaves
-	// the name its room beside the detail on a 640 dp screen.
+	// Name, the game date with the save's own date under it: one date column of 120 dp leaves the name its room
+	// beside the detail on a 640 dp screen. No heads over them: a year of the game and a day of ours tell themselves.
 	aref column;
 	makearef(column, TouchSaves.columns.c0);
-	column.label = UiText("save.record");
 	column.w = "1";
 	makearef(column, TouchSaves.columns.c1);
-	column.label = UiText("save.game_date");
 	column.w = "120px";
 	column.align = "right";
-	makearef(column, TouchSaves.columns.c2);
-	column.label = "";
-	column.w = "24px";
-	column.align = "center";
 	object order;
 	TouchSaves_Order(game, &order);
 	int count = GetAttributesNum(&order);
@@ -260,7 +247,6 @@ void TouchSaves_View(aref ui, aref game, aref state)
 			cells.c0.icon = "plus";
 			cells.c0.iconTone = "brass";
 			cells.c1 = "";
-			cells.c2 = "";
 			continue;
 		}
 		string identity = TouchSaves_Identity(record);
@@ -269,10 +255,6 @@ void TouchSaves_View(aref ui, aref game, aref state)
 		// the game date over when it was saved: one column, so the name keeps its room
 		TouchSaves_Cell(cells, TouchSaves_Date(record.gameDate), TouchSaves_Created(record));
 		cells.c1.tone = "dim";
-		if (!sti(record.autosave)) { cells.c2 = ""; continue; }
-		cells.c2.icon = "energy";
-		cells.c2.iconTone = "gold";
-		cells.c2.iconOnly = true;
 	}
 	UiOn("saves", "row");
 	if (chosen >= 0)

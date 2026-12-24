@@ -52,7 +52,7 @@ ui-icon.tone-inkDeep { color: @{color.inkDeep}; }
 ui-icon.tone-wax { color: @{color.wax}; }
 ui-icon.tone-leaf { color: @{color.leaf}; }
 ui-icon.tone-dim { color: @{color.glyphDisabled}; }
-ui-icon.tone-danger { color: @{color.danger}; }
+ui-icon.tone-danger { color: @{color.dangerLine}; }
 ui-icon.tone-paper { color: @{color.text}; }
 ui-icon.tone-green { color: @{color.okPale}; }
 ui-icon.tone-blue { color: @{color.sky}; }

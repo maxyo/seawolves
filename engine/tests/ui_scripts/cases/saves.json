@@ -329,18 +329,11 @@
    "props": {
     "columns": [
      {
-      "label": "<save.record>",
       "w": "1"
      },
      {
       "align": "right",
-      "label": "<save.game_date>",
       "w": "120px"
-     },
-     {
-      "align": "center",
-      "label": "",
-      "w": "24px"
      }
     ],
     "detail": {
@@ -355,10 +348,6 @@
       {
        "k": "<save.play_time>",
        "v": "6 <save.hours> 42 <save.minutes>"
-      },
-      {
-       "k": "<save.created>",
-       "v": "11 <common.month_3> 2001"
       }
      ],
      "preview": "save-preview/9/123/706c61796572/6f6c64",
@@ -378,8 +367,7 @@
         "sub": "10 <common.month_3> 2001",
         "text": "1 <common.month_10> 1654",
         "tone": "dim"
-       },
-       ""
+       }
       ],
       "disabled": false,
       "id": "file:player/Порт Альфа",
@@ -395,8 +383,7 @@
         "sub": "11 <common.month_3> 2001",
         "text": "2 <common.month_10> 1654",
         "tone": "dim"
-       },
-       ""
+       }
       ],
       "disabled": false,
       "id": "file:player/Бухта Бета",
@@ -412,8 +399,7 @@
         "sub": "12 <common.month_3> 2001",
         "text": "3 <common.month_10> 1654",
         "tone": "dim"
-       },
-       ""
+       }
       ],
       "disabled": false,
       "id": "file:player/Остров Гамма",
@@ -797,18 +783,11 @@
    "props": {
     "columns": [
      {
-      "label": "<save.record>",
       "w": "1"
      },
      {
       "align": "right",
-      "label": "<save.game_date>",
       "w": "120px"
-     },
-     {
-      "align": "center",
-      "label": "",
-      "w": "24px"
      }
     ],
     "detail": {
@@ -836,7 +815,6 @@
         "sub": "Герой Альфа · Порт Дельта",
         "text": "<save.new>"
        },
-       "",
        ""
       ],
       "disabled": false,
@@ -853,8 +831,7 @@
         "sub": "10 <common.month_3> 2001",
         "text": "1 <common.month_10> 1654",
         "tone": "dim"
-       },
-       ""
+       }
       ],
       "disabled": false,
       "id": "file:player/Порт Альфа",
@@ -870,8 +847,7 @@
         "sub": "11 <common.month_3> 2001",
         "text": "2 <common.month_10> 1654",
         "tone": "dim"
-       },
-       ""
+       }
       ],
       "disabled": false,
       "id": "file:player/Бухта Бета",
@@ -887,8 +863,7 @@
         "sub": "12 <common.month_3> 2001",
         "text": "3 <common.month_10> 1654",
         "tone": "dim"
-       },
-       ""
+       }
       ],
       "disabled": false,
       "id": "file:player/Остров Гамма",
@@ -1272,18 +1247,11 @@
    "props": {
     "columns": [
      {
-      "label": "<save.record>",
       "w": "1"
      },
      {
       "align": "right",
-      "label": "<save.game_date>",
       "w": "120px"
-     },
-     {
-      "align": "center",
-      "label": "",
-      "w": "24px"
      }
     ],
     "detail": {
@@ -1298,10 +1266,6 @@
       {
        "k": "<save.play_time>",
        "v": "6 <save.hours> 42 <save.minutes>"
-      },
-      {
-       "k": "<save.created>",
-       "v": "11 <common.month_3> 2001"
       }
      ],
      "preview": "",
@@ -1321,11 +1285,6 @@
         "sub": "13 <common.month_3> 2001",
         "text": "4 <common.month_10> 1654",
         "tone": "dim"
-       },
-       {
-        "icon": "energy",
-        "iconOnly": true,
-        "iconTone": "gold"
        }
       ],
       "disabled": false,
@@ -1342,8 +1301,7 @@
         "sub": "10 <common.month_3> 2001",
         "text": "1 <common.month_10> 1654",
         "tone": "dim"
-       },
-       ""
+       }
       ],
       "disabled": false,
       "id": "file:player/Порт Альфа",
@@ -1359,8 +1317,7 @@
         "sub": "11 <common.month_3> 2001",
         "text": "2 <common.month_10> 1654",
         "tone": "dim"
-       },
-       ""
+       }
       ],
       "disabled": false,
       "id": "file:player/Бухта Бета",
@@ -1376,8 +1333,7 @@
         "sub": "12 <common.month_3> 2001",
         "text": "3 <common.month_10> 1654",
         "tone": "dim"
-       },
-       ""
+       }
       ],
       "disabled": false,
       "id": "file:player/Остров Гамма",
@@ -1750,18 +1706,11 @@
    "props": {
     "columns": [
      {
-      "label": "<save.record>",
       "w": "1"
      },
      {
       "align": "right",
-      "label": "<save.game_date>",
       "w": "120px"
-     },
-     {
-      "align": "center",
-      "label": "",
-      "w": "24px"
      }
     ],
     "confirm": {
@@ -1784,10 +1733,6 @@
       {
        "k": "<save.play_time>",
        "v": "6 <save.hours> 42 <save.minutes>"
-      },
-      {
-       "k": "<save.created>",
-       "v": "11 <common.month_3> 2001"
       }
      ],
      "preview": "",
@@ -1807,8 +1752,7 @@
         "sub": "10 <common.month_3> 2001",
         "text": "1 <common.month_10> 1654",
         "tone": "dim"
-       },
-       ""
+       }
       ],
       "disabled": false,
       "id": "file:player/Порт Альфа",
@@ -1824,8 +1768,7 @@
         "sub": "11 <common.month_3> 2001",
         "text": "2 <common.month_10> 1654",
         "tone": "dim"
-       },
-       ""
+       }
       ],
       "disabled": false,
       "id": "file:player/Бухта Бета",
@@ -1841,8 +1784,7 @@
         "sub": "12 <common.month_3> 2001",
         "text": "3 <common.month_10> 1654",
         "tone": "dim"
-       },
-       ""
+       }
       ],
       "disabled": false,
       "id": "file:player/Остров Гамма",

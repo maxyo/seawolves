@@ -4,10 +4,10 @@ s-saves .sv-list { flex: 1 1 0; min-width: 0; height: 100%; }
 s-saves .sv-side { flex: 0 0 280dp; height: 100%; }
 s-saves .sv-note { flex: 0 0 auto; padding: 6dp @{space.lg}dp 6dp @{space.lg}dp; }
 s-saves .sv-grow { flex: 1 1 0; }
-/* The thumbnail sits above the record's name in the space the column has left (48..128dp, the
-   game's square picture kept whole), so the name and facts keep the whole column width; the hero
-   keeps one line so a long name cannot squeeze the picture away. */
-s-saves .sv-preview { position: relative; flex: 1000 1 0; min-height: 48dp; max-height: 128dp; }
+/* The thumbnail takes what the column has left under the facts, the game's square picture kept whole: the record's
+   name stands at the same place whether it has a picture or not, and a low screen gives up the picture, never the
+   button. */
+s-saves .sv-preview { position: relative; flex: 1 1 0; min-height: 0; }
 s-saves .sv-side c-object-header .oh-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Why the chosen record cannot be loaded, said above the button it disables. */
 s-saves .sv-reason { flex: 0 0 auto; font-size: @{type.caption}dp; font-style: italic; color: @{color.textReason}; }
