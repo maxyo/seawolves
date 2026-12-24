@@ -1382,7 +1382,7 @@
         {
           "capability": "wardrobe", "component": "s-reading",
           "look": {
-            "mode": "card", "icon": "", "decline": "quiet", "acceptLabel": "", "declineLabel": "", "acceptRefused": "",
+            "mode": "card", "icon": "", "accept": "primary", "acceptLabel": "", "declineLabel": "", "acceptRefused": "",
             "declineRefused": "", "aside": false
           }
         },
@@ -1390,7 +1390,7 @@
         {
           "capability": "ship_trait", "component": "s-reading",
           "look": {
-            "mode": "card", "icon": "ship", "decline": "quiet", "acceptLabel": "", "declineLabel": "", "acceptRefused": "",
+            "mode": "card", "icon": "ship", "accept": "primary", "acceptLabel": "", "declineLabel": "", "acceptRefused": "",
             "declineRefused": "", "aside": true
           }
         }
@@ -1560,25 +1560,25 @@
         {
           "capability": "card_encounter", "component": "s-reading",
           "look": {
-            "mode": "card", "icon": "spyglass", "decline": "quiet", "acceptLabel": "", "declineLabel": "", "acceptRefused": "", "declineRefused": "reading.cannot_leave", "aside": true
+            "mode": "card", "icon": "spyglass", "accept": "primary", "acceptLabel": "", "declineLabel": "", "acceptRefused": "", "declineRefused": "reading.cannot_leave", "aside": true
           }
         },
         {
           "capability": "card_course", "component": "s-reading",
           "look": {
-            "mode": "card", "icon": "spyglass", "decline": "quiet", "acceptLabel": "", "declineLabel": "", "acceptRefused": "", "declineRefused": "reading.cannot_leave", "aside": true
+            "mode": "card", "icon": "spyglass", "accept": "primary", "acceptLabel": "", "declineLabel": "", "acceptRefused": "", "declineRefused": "reading.cannot_leave", "aside": true
           }
         },
         {
           "capability": "card_leave_battle", "component": "s-reading",
           "look": {
-            "mode": "card", "icon": "swords", "decline": "danger", "acceptLabel": "", "declineLabel": "", "acceptRefused": "", "declineRefused": "reading.cannot_leave", "aside": true
+            "mode": "card", "icon": "swords", "accept": "danger", "acceptLabel": "", "declineLabel": "", "acceptRefused": "", "declineRefused": "reading.cannot_leave", "aside": true
           }
         },
         {
           "capability": "card_wages", "component": "s-reading",
           "look": {
-            "mode": "card", "icon": "money", "decline": "danger", "acceptLabel": "reading.salary_pay", "declineLabel": "reading.salary_refuse",
+            "mode": "card", "icon": "money", "accept": "primary", "acceptLabel": "reading.salary_pay", "declineLabel": "reading.salary_refuse",
             "acceptRefused": "reading.no_money", "declineRefused": "reading.no_choice", "aside": false
           }
         },

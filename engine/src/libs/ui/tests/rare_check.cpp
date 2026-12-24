@@ -45,8 +45,9 @@ static void Card(const std::string &models)
 
     router.SetInterface(Load(models, "reading-leavebattle.json"));
     ExpectEqual(surface.props["icon"], "swords", "leaving a battle: swords");
-    Expect(surface.props["actions"][0]["variant"] == "danger" && surface.props["actions"][0]["label"] == "Остаться",
-           "the other answer is the wax seal");
+    Expect(surface.props["actions"][0]["variant"] == "quiet" && surface.props["actions"][0]["label"] == "Остаться",
+           "staying, the safe answer, is a plain word");
+    Expect(surface.props["actions"][1]["variant"] == "danger", "leaving loses the companions: its plate is the wax seal");
     router.OnEvent({"cancel", "click", ""});
     ExpectEqual(surface.Last(), "widget:leavebattle\tB_CANCEL\t-1\tpress", "the second answer presses B_CANCEL");
 

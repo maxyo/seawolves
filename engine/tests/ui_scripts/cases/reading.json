@@ -375,7 +375,7 @@
       "id": "cancel",
       "label": "Остаться",
       "reason": "",
-      "variant": "danger"
+      "variant": "quiet"
      },
      {
       "busy": false,
@@ -383,7 +383,7 @@
       "id": "ok",
       "label": "Уйти",
       "reason": "",
-      "variant": "primary"
+      "variant": "danger"
      }
     ],
     "icon": "swords",
@@ -480,7 +480,7 @@
       "id": "cancel",
       "label": "<reading.salary_refuse>",
       "reason": "",
-      "variant": "danger"
+      "variant": "quiet"
      },
      {
       "busy": false,

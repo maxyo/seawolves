@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // The reading windows over the running game: a card with the game's answers (and its figures and ‹ › switch), a notice of news under its flags, the
 // interlude's line over its picture, a page of long text with its switch and answers, or nothing for a window the game
-// closes at once. The look of each capability: mode ("card", "notice", "frame", "page", "none"), icon, decline (the variant of the second answer), the string keys
-// acceptLabel and declineLabel (the game's captions where ""), acceptRefused and declineRefused (said of an answer
-// the game does not offer without saying why, "" nothing), aside (a tap beside the card declines) and title (a
-// notice's when the game gives none).
+// closes at once. The look of each capability: mode ("card", "notice", "frame", "page", "none"), icon, accept (the
+// variant of the way on, a card's one plate: "danger" where it cannot be undone), the string keys acceptLabel and
+// declineLabel (the game's captions where ""), acceptRefused and declineRefused (said of an answer the game does not
+// offer without saying why, "" nothing), aside (a tap beside the card declines) and title (a notice's when the game
+// gives none).
 
 #event_handler("UiBuild", "TouchReading_Build");
 #event_handler("UiTap", "TouchReading_Tap");
@@ -68,7 +69,8 @@ void TouchReading_Card(aref ui, aref game)
 	{
 		aref decline;
 		makearef(decline, game.decline);
-		TouchReading_Button(actions, decline, "cancel", look.decline, TouchReading_Key(look, "declineLabel"),
+		// The plate is the way on alone: declining is a plain word.
+		TouchReading_Button(actions, decline, "cancel", "quiet", TouchReading_Key(look, "declineLabel"),
 		                    TouchReading_Key(look, "declineRefused"));
 		if (sti(look.aside) && sti(decline.can)) aside = "cancel";
 	}
@@ -81,7 +83,7 @@ void TouchReading_Card(aref ui, aref game)
 	{
 		aref accept;
 		makearef(accept, game.accept);
-		TouchReading_Button(actions, accept, "ok", "primary", TouchReading_Key(look, "acceptLabel"),
+		TouchReading_Button(actions, accept, "ok", look.accept, TouchReading_Key(look, "acceptLabel"),
 		                    TouchReading_Key(look, "acceptRefused"));
 		// The window's sum is said on the answer that pays it, not in the text.
 		if (game.amount != "")

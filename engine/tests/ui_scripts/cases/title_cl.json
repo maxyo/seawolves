@@ -1,5 +1,5 @@
 {
- "$comment": "The title of a game whose main menu is a window of its own buttons (fixture game-cl: node ids only; every text a placeholder): each command presses the game's button, a button the game greys out sends nothing, its exit question is answered with its own buttons.",
+ "$comment": "The title of a game whose main menu is a window of its own buttons (fixture game-cl: node ids only; every text a placeholder): each command presses the game's button, without a game to go on with the new game is the first way, its exit question is answered with its own buttons.",
  "fixture": "game-cl",
  "cases": [
   {
@@ -89,44 +89,71 @@
     ]
    ],
    "props": {
-    "about": {
-     "id": "about",
-     "label": "<menu.about>"
-    },
-    "buttons": [
-     {
-      "busy": false,
-      "id": "new",
-      "label": "<menu.new_game>"
-     },
-     {
-      "busy": false,
-      "id": "load",
-      "label": "<menu.load>"
-     },
-     {
-      "busy": false,
-      "id": "options",
-      "label": "<menu.settings>"
-     },
-     {
-      "busy": false,
-      "id": "credits",
-      "label": "<menu.credits>"
-     }
-    ],
-    "exit": {
-     "busy": false,
-     "id": "exit",
-     "label": "<menu.exit>"
-    },
-    "primary": {
-     "busy": false,
-     "disabled": false,
-     "id": "continue",
-     "label": "<menu.continue>",
-     "reason": "",
-     "sub": ""
+    "front": {
+     "main": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "continue",
+       "label": "Кнопка Один",
+       "reason": "",
+       "variant": "",
+       "icon": "play",
+       "sub": ""
+      }
+     ],
+     "pairs": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "load",
+       "label": "Кнопка Три",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "new",
+       "label": "Кнопка Два",
+       "reason": "",
+       "variant": ""
+      }
+     ],
+     "rare": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "options",
+       "label": "Кнопка Четыре",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "credits",
+       "label": "Кнопка Пять",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "about",
+       "label": "<menu.about>",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "exit",
+       "label": "Кнопка Шесть",
+       "reason": "",
+       "variant": ""
+      }
+     ]
     }
    },
    "modals": [],
@@ -142,7 +169,7 @@
    ]
   },
   {
-   "name": "a command the game greys out is off and sends nothing",
+   "name": "a game that greys out its way on puts the new game on the plate",
    "capability": "menu_title",
    "folder": "title",
    "model": {
@@ -446,54 +473,86 @@
    },
    "events": [
     [
-     "continue",
+     "new",
      "click",
      ""
     ]
    ],
    "props": {
-    "about": {
-     "id": "about",
-     "label": "<menu.about>"
+    "front": {
+     "main": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "new",
+       "label": "xxxxx xxxx",
+       "reason": "",
+       "variant": ""
+      }
+     ],
+     "pairs": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "load",
+       "label": "xxxxxxxxx",
+       "reason": "",
+       "variant": ""
+      }
+     ],
+     "rare": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "options",
+       "label": "xxxxxxxxx",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "encyclopedia",
+       "label": "xxxxxxxxxxxx",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "credits",
+       "label": "xxxxxx",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "about",
+       "label": "<menu.about>",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "exit",
+       "label": "xxxxx",
+       "reason": "",
+       "variant": ""
+      }
+     ]
     },
-    "buttons": [
-     {
-      "busy": false,
-      "id": "new",
-      "label": "<menu.new_game>"
-     },
-     {
-      "busy": false,
-      "id": "load",
-      "label": "<menu.load>"
-     },
-     {
-      "busy": false,
-      "id": "options",
-      "label": "<menu.settings>"
-     },
-     {
-      "busy": false,
-      "id": "credits",
-      "label": "<menu.credits>"
-     }
-    ],
-    "exit": {
-     "busy": false,
-     "id": "exit",
-     "label": "<menu.exit>"
+    "logo": {
+     "texture": "atlas:logo/en",
+     "uv": ""
     },
-    "primary": {
-     "busy": false,
-     "disabled": true,
-     "id": "continue",
-     "label": "<menu.continue>",
-     "reason": "",
-     "sub": ""
-    }
+    "logoAspect": 2.0
    },
    "modals": [],
-   "calls": []
+   "calls": [
+    "send NEW_GAME press "
+   ]
   },
   {
    "name": "the game's exit question is answered with its own buttons",
@@ -575,51 +634,78 @@
     ]
    ],
    "props": {
-    "about": {
-     "id": "about",
-     "label": "<menu.about>"
+    "front": {
+     "main": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "continue",
+       "label": "Кнопка Один",
+       "reason": "",
+       "variant": "",
+       "icon": "play",
+       "sub": ""
+      }
+     ],
+     "pairs": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "load",
+       "label": "Кнопка Три",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "new",
+       "label": "Кнопка Два",
+       "reason": "",
+       "variant": ""
+      }
+     ],
+     "rare": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "options",
+       "label": "Кнопка Четыре",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "credits",
+       "label": "Кнопка Пять",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "about",
+       "label": "<menu.about>",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "exit",
+       "label": "Кнопка Шесть",
+       "reason": "",
+       "variant": ""
+      }
+     ]
     },
-    "buttons": [
-     {
-      "busy": false,
-      "id": "new",
-      "label": "<menu.new_game>"
-     },
-     {
-      "busy": false,
-      "id": "load",
-      "label": "<menu.load>"
-     },
-     {
-      "busy": false,
-      "id": "options",
-      "label": "<menu.settings>"
-     },
-     {
-      "busy": false,
-      "id": "credits",
-      "label": "<menu.credits>"
-     }
-    ],
     "confirm": {
      "no": "<common.cancel>",
      "preset": "danger",
      "text": "",
      "title": "Строка вопроса",
      "yes": "<menu.exit>"
-    },
-    "exit": {
-     "busy": false,
-     "id": "exit",
-     "label": "<menu.exit>"
-    },
-    "primary": {
-     "busy": false,
-     "disabled": false,
-     "id": "continue",
-     "label": "<menu.continue>",
-     "reason": "",
-     "sub": ""
     }
    },
    "modals": [
@@ -631,7 +717,7 @@
    ]
   },
   {
-   "name": "after a game ended the game hides its new-game button and shows its restart note: the other commands stay",
+   "name": "after a game ended the game hides its new-game button: new game is off with the game's restart note, the other commands stay",
    "capability": "menu_title",
    "folder": "title",
    "model": {
@@ -686,6 +772,11 @@
      ""
     ],
     [
+     "new",
+     "click",
+     ""
+    ],
+    [
      "load",
      "click",
      ""
@@ -712,39 +803,71 @@
     ]
    ],
    "props": {
-    "about": {
-     "id": "about",
-     "label": "<menu.about>"
-    },
-    "buttons": [
-     {
-      "busy": false,
-      "id": "load",
-      "label": "<menu.load>"
-     },
-     {
-      "busy": false,
-      "id": "options",
-      "label": "<menu.settings>"
-     },
-     {
-      "busy": false,
-      "id": "credits",
-      "label": "<menu.credits>"
-     }
-    ],
-    "exit": {
-     "busy": false,
-     "id": "exit",
-     "label": "<menu.exit>"
-    },
-    "primary": {
-     "busy": false,
-     "disabled": false,
-     "id": "continue",
-     "label": "<menu.continue>",
-     "reason": "",
-     "sub": ""
+    "front": {
+     "main": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "continue",
+       "label": "Кнопка Один",
+       "reason": "",
+       "variant": "",
+       "icon": "play",
+       "sub": ""
+      }
+     ],
+     "pairs": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "load",
+       "label": "Кнопка Три",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": true,
+       "id": "new",
+       "label": "<menu.new_game>",
+       "reason": "Строка Семь",
+       "variant": ""
+      }
+     ],
+     "rare": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "options",
+       "label": "Кнопка Четыре",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "credits",
+       "label": "Кнопка Пять",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "about",
+       "label": "<menu.about>",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "exit",
+       "label": "Кнопка Шесть",
+       "reason": "",
+       "variant": ""
+      }
+     ]
     }
    },
    "modals": [],
@@ -756,6 +879,220 @@
     "send CREDITS press ",
     "send QUIT press ",
     "host app-about"
+   ]
+  },
+  {
+   "name": "the title of the game's own buttons under its logo: its captions, each presses its button",
+   "capability": "menu_title",
+   "folder": "title",
+   "model": {
+    "schemaVersion": 2,
+    "language": "russian",
+    "revision": 1,
+    "screen": "mainmenu",
+    "widgets": [
+     {
+      "node": "LOGO",
+      "type": "image",
+      "index": -1,
+      "images": [
+       {
+        "handle": 1,
+        "imageRevision": 1,
+        "source": {
+         "group": "logo",
+         "image": "one",
+         "kind": "atlas"
+        }
+       }
+      ]
+     },
+     {
+      "node": "LOAD_GAME",
+      "type": "button",
+      "label": "Кнопка Загрузить",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "OPTIONS",
+      "type": "button",
+      "label": "Кнопка Настройки",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "ENCYCLOPEDIA",
+      "type": "button",
+      "label": "Кнопка Энциклопедия",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "CREDITS",
+      "type": "button",
+      "label": "Кнопка Авторы",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "QUIT",
+      "type": "button",
+      "label": "Кнопка Выход",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "RESUME_GAME",
+      "type": "button",
+      "label": "Кнопка Продолжить",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     },
+     {
+      "node": "NEW_GAME",
+      "type": "button",
+      "label": "Кнопка Новая",
+      "index": -1,
+      "actions": [
+       "press"
+      ]
+     }
+    ]
+   },
+   "events": [
+    [
+     "continue",
+     "click",
+     ""
+    ],
+    [
+     "new",
+     "click",
+     ""
+    ],
+    [
+     "options",
+     "click",
+     ""
+    ],
+    [
+     "encyclopedia",
+     "click",
+     ""
+    ],
+    [
+     "credits",
+     "click",
+     ""
+    ],
+    [
+     "exit",
+     "click",
+     ""
+    ]
+   ],
+   "props": {
+    "logo": {
+     "texture": "atlas:logo/one",
+     "uv": ""
+    },
+    "logoAspect": 2,
+    "front": {
+     "main": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "continue",
+       "label": "Кнопка Продолжить",
+       "reason": "",
+       "variant": "",
+       "icon": "play",
+       "sub": ""
+      }
+     ],
+     "pairs": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "load",
+       "label": "Кнопка Загрузить",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "new",
+       "label": "Кнопка Новая",
+       "reason": "",
+       "variant": ""
+      }
+     ],
+     "rare": [
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "options",
+       "label": "Кнопка Настройки",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "encyclopedia",
+       "label": "Кнопка Энциклопедия",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "credits",
+       "label": "Кнопка Авторы",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "about",
+       "label": "<menu.about>",
+       "reason": "",
+       "variant": ""
+      },
+      {
+       "busy": false,
+       "disabled": false,
+       "id": "exit",
+       "label": "Кнопка Выход",
+       "reason": "",
+       "variant": ""
+      }
+     ]
+    }
+   },
+   "modals": [],
+   "calls": [
+    "send RESUME_GAME press ",
+    "send NEW_GAME press ",
+    "send OPTIONS press ",
+    "send ENCYCLOPEDIA press ",
+    "send CREDITS press ",
+    "send QUIT press "
    ]
   }
  ]

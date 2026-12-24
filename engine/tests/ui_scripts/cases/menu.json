@@ -132,7 +132,7 @@
      "texture": "interfaces/sl_logo",
      "uv": "0.215,0,0.785,0.797"
     },
-    "logoAspect": 2.86
+    "logoAspect": 2.8599999
    },
    "modals": [],
    "calls": [
@@ -220,7 +220,7 @@
      "texture": "interfaces/sl_logo",
      "uv": "0.215,0,0.785,0.797"
     },
-    "logoAspect": 2.86
+    "logoAspect": 2.8599999
    },
    "modals": [],
    "calls": []
@@ -325,7 +325,7 @@
      "texture": "interfaces/sl_logo",
      "uv": "0.215,0,0.785,0.797"
     },
-    "logoAspect": 2.86
+    "logoAspect": 2.8599999
    },
    "modals": [],
    "calls": [
@@ -412,7 +412,7 @@
      "texture": "interfaces/sl_logo",
      "uv": "0.215,0,0.785,0.797"
     },
-    "logoAspect": 2.86
+    "logoAspect": 2.8599999
    },
    "modals": [],
    "calls": [

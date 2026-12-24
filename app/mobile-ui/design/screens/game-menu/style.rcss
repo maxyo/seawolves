@@ -2,7 +2,10 @@
    is the way out). */
 s-game-menu { display: block; position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
 s-game-menu .gm-scrim { position: absolute; left: 0; top: 0; right: 0; bottom: 0; background-color: @{color.scrim/.3}; }
-s-game-menu .gm-hero { font-size: 40dp; line-height: 1.15; color: @{color.text}; white-space: nowrap; font-effect: shadow(0dp 2dp @{color.black}); }
+s-game-menu .gm-hero { font-size: 32dp; font-family: "@{font.carved}"; font-weight: normal; line-height: 1.2; color: @{color.text}; white-space: nowrap; font-effect: shadow(0dp 2dp @{color.black}); }
 s-game-menu .gm-line { font-size: @{type.body}dp; color: @{color.textSecond}; font-effect: shadow(0dp 1dp @{color.black}); }
 s-game-menu .gm-note { width: 400dp; margin-top: @{space.md}dp; }
 s-game-menu > s-extras > .sx-sheet { top: auto; right: auto; left: 12dp; bottom: 64dp; }
+@media (max-width: 740dp) and (max-height: 330dp) {
+s-game-menu .gm-hero { font-size: 26dp; }
+}

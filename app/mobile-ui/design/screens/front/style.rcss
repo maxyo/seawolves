@@ -14,3 +14,7 @@ s-front .fr-cell { flex: 1 0 40%; }
 /* a long name of a hero and a place ends in an ellipsis instead of leaving the plate */
 s-front .fr-main > c-button > .text { align-items: stretch; text-align: center; }
 s-front .fr-main > c-button > .text > .sub { overflow: hidden; text-overflow: ellipsis; }
+/* a large interface on a small phone: four rows of commands stand close, the head stays clear of the plate */
+@media (max-width: 740dp) and (max-height: 330dp) {
+s-front .fr-foot, s-front .fr-play, s-front .fr-pairs { gap: 0; }
+}
