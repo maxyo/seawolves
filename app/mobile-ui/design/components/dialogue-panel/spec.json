@@ -11,5 +11,5 @@
     "key": {"type": "text", "default": "dialogue"}
   },
   "behaviors": ["press"],
-  "constants": {"pressRoot": false, "next": 40, "wordSpace": "\u00a0 "}
+  "constants": {"pressRoot": false, "next": 40, "few": 4, "wordSpace": "\u00a0 "}
 }

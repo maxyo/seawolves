@@ -1,14 +1,14 @@
 /* C-DialogueReply: one reply of the dialogue, a line of a printed conversation: the red dash hangs before the words. The
    whole box is the button. As a flex item of C-DialoguePanel's replies it takes half the row while its words fit there
-   in halfLines lines (<ui-clamp natural>), else the whole row, and there it is cut after `lines`; a long press shows all
+   in `half` lines (<ui-clamp natural>), else the whole row, and there it is cut after `lines`; a long press shows all
    of it (tip). typed: the answer the player writes, a line of lighter paper with the quill. */
 c-dialogue-reply {
     position: relative; z-index: 0; display: flex; flex-direction: row; align-items: center; box-sizing: border-box;
-    flex: 1 1 auto; min-width: 50%; max-width: 100%; min-height: @{size.touch}dp; padding: 4dp 10dp 4dp 32dp;
+    flex: 1 1 auto; min-width: 50%; max-width: 100%; min-height: @{size.touch}dp; padding: 4dp 6dp 4dp 29dp;
     font-size: @{type.body}dp; line-height: 1.3; color: @{color.ink}; border-radius: @{radius.sm}dp;
 }
 c-dialogue-reply .dr-words { position: relative; flex: 1 1 auto; min-width: 0; display: flex; flex-direction: row; }
-c-dialogue-reply .dr-dash { position: absolute; left: -22dp; top: 9dp; width: 13dp; height: 2dp; background-color: @{color.wax}; }
+c-dialogue-reply .dr-dash { position: absolute; left: -19dp; top: 9dp; width: 12dp; height: 2dp; background-color: @{color.wax}; }
 c-dialogue-reply .dr-text { flex: 1 1 auto; min-width: 0; }
 c-dialogue-reply.pressed { background-color: @{color.inkMuted/.2}; }
 

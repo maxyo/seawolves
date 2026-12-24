@@ -3,6 +3,7 @@
   "props": {
     "title": {"type": "text", "default": ""},
     "note": {"type": "text", "default": ""},
+    "half": {"type": "int", "default": 2, "class": false, "doc": "the lines the words may take in half a row before they take all of it"},
     "typed": {"type": "bool", "default": false, "doc": "the player writes this answer: a field with the quill, the title its proposal"},
     "refused": {"type": "bool", "default": false, "doc": "the note says why the answer written was not taken"},
     "pressed": {"type": "bool", "default": false, "class": false},
@@ -11,5 +12,5 @@
   },
   "classes": {"pressed": "pressed"},
   "behaviors": ["press"],
-  "constants": {"holdMode": "tooltip", "halfLines": 2, "lines": 3, "quill": 22}
+  "constants": {"holdMode": "tooltip", "noteLines": 2, "lines": 3, "quill": 22}
 }
