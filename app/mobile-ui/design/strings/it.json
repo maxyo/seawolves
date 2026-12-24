@@ -562,6 +562,7 @@
   "launcher.result.start_failed": "Con questi file il gioco non parte.",
   "launcher.result.start_no_space": "Spazio insufficiente per avviare il gioco: libera altri {1} MB.",
   "launcher.exit_previous": "L'ultima volta l'app si è chiusa per un errore: {1} ({2}).",
+  "launcher.exit_gpu_memory": "L'ultima volta al gioco è mancata la memoria grafica ({1}). Abbassa la qualità delle texture nelle impostazioni grafiche.",
   "launcher.below_minimum": "Questo telefono è sotto i requisiti minimi: il gioco potrebbe andare molto lento.",
   "launcher.exit.native_crash": "crash del gioco",
   "launcher.exit.crash": "crash dell'app",

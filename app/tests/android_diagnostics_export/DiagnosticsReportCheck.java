@@ -225,6 +225,26 @@ public final class DiagnosticsReportCheck {
                                     "error",
                                     "Previous session ended without a clean exit: started 2026-11-13 18:30:01, pid 4242; its last log line: HUNG HERE"));
             write(new File(logs, "error.prev3.log"), "oldest error\n");
+            // The session that ran out of GPU memory, by its process: not another one's crash.
+            write(
+                    new File(logs, "facts.prev3.log"),
+                    start("2026-11-13 18:20:00.000", 3131)
+                            + fact(
+                                    "2026-11-13 18:21:00.000",
+                                    3131,
+                                    DiagnosticsReport.GPU_OUT_OF_MEMORY,
+                                    "event",
+                                    "error",
+                                    "out of GPU memory"));
+            check(
+                    DiagnosticsReport.recorded(logs, 3131, DiagnosticsReport.GPU_OUT_OF_MEMORY),
+                    "the process that ran out of GPU memory");
+            check(
+                    !DiagnosticsReport.recorded(logs, 5151, DiagnosticsReport.GPU_OUT_OF_MEMORY)
+                            && !DiagnosticsReport.recorded(
+                                    logs, 19252, DiagnosticsReport.GPU_OUT_OF_MEMORY),
+                    "the crash of another process");
+            new File(logs, "facts.prev3.log").delete();
             write(
                     new File(logs, DiagnosticsReport.RUNNING_MARKER),
                     "started 2026-11-13 18:49:54, pid 19252\nheartbeat 1763041794\n");

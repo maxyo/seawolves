@@ -19,14 +19,18 @@ import java.util.Locale;
 /**
  * Reports the previous abnormal process exit once (API 30+). Native crashes, ANRs,
  * Java crashes and low-memory kills are logged with their system description so a
- * tester can attach logcat; in debug builds the launcher shows a short notice (its text is the UI pack's). The diagnostics
+ * tester can attach logcat; the launcher shows a short notice (its text is the UI pack's): of every such exit in debug
+ * builds, of an exhausted GPU memory, which the player can do something about, in release builds too. The diagnostics
  * export lists the whole history ({@link #describe}) with an ANR's trace head.
  */
 final class ExitDiagnostics {
+    /** A native crash that the engine recorded as the graphics driver being out of memory. */
+    static final String GPU_MEMORY = "gpu_memory";
+
     private ExitDiagnostics() {}
 
-    /** The newest unseen abnormal exit as {reason, when} (reason: native_crash, crash, anr, low_memory, resources; when: its
-     *  time in milliseconds, which the launcher writes in the language of its texts), or null. */
+    /** The newest unseen abnormal exit as {reason, when} (reason: native_crash, {@link #GPU_MEMORY}, crash, anr,
+     *  low_memory, resources; when: its time in milliseconds, which the launcher writes in the language of its texts), or null. */
     static String[] takeNotice(Context context) {
         if (Build.VERSION.SDK_INT < 30) return null;
         try {
@@ -46,9 +50,13 @@ final class ExitDiagnostics {
             }
             if (newest != last) seen.edit().putLong("timestamp", newest).apply();
             if (report == null) return null;
-            return new String[] {
-                reasonKey(report.getReason()), Long.toString(report.getTimestamp())
-            };
+            String reason = reasonKey(report.getReason());
+            if (report.getReason() == ApplicationExitInfo.REASON_CRASH_NATIVE
+                    && DiagnosticsReport.recorded(
+                            DiagnosticsExport.engineLogs(context),
+                            report.getPid(),
+                            DiagnosticsReport.GPU_OUT_OF_MEMORY)) reason = GPU_MEMORY;
+            return new String[] {reason, Long.toString(report.getTimestamp())};
         } catch (RuntimeException unavailable) {
             Log.w("StormExit", "Exit history is unavailable", unavailable);
             return null;

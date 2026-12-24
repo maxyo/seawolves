@@ -33,6 +33,9 @@ inline constexpr Kind kSession{"fact.session", Group::Event};        // the star
 inline constexpr Kind kUncleanEnd{"fact.unclean_end", Group::Event}; // how the session before this one ended
 inline constexpr Kind kStallWatchdog{"fact.stall_watchdog", Group::Event};
 inline constexpr Kind kDiagnostics{"fact.diagnostics", Group::Event}; // detailed diagnostics on or off
+// The graphics driver had no memory left and the engine ended the process: the launcher reads it by this logger's name
+// (DiagnosticsReport.GPU_OUT_OF_MEMORY) and says it to the player.
+inline constexpr Kind kGpuOutOfMemory{"fact.gpu_out_of_memory", Group::Event};
 inline constexpr Kind kMemoryAtStart{"fact.memory_at_start", Group::Event};
 inline constexpr Kind kSurface{"fact.surface", Group::Event};
 inline constexpr Kind kThermalLoad{"fact.thermal_load", Group::Event};
@@ -56,7 +59,7 @@ inline constexpr std::array kKinds{kSession,        kUncleanEnd,    kStallWatchd
                                    kSurface,        kThermalLoad,   kBench,         kRenderer,       kRenderBackend,
                                    kEffectsSupport, kEffectsPreset, kFramePacing,   kFrameWork,      kGpuPasses,
                                    kScriptWork,     kMemory,        kThermalStatus, kBackgroundWork, kUpscale,
-                                   kTextureRealize, kRenderThread};
+                                   kTextureRealize, kRenderThread,  kGpuOutOfMemory};
 
 inline const Kind *Find(std::string_view logger)
 {

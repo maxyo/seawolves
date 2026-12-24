@@ -3052,6 +3052,11 @@ struct LauncherRun
         ExpectEqual(surface.props["view"].get<std::string>(), "ready", "ready view");
         ExpectEqual(surface.props["notices"][0]["text"].get<std::string>(), "<launcher.exit_previous>",
                     "previous exit noticed");
+        router.SetState("launcher", LauncherState({{"phase", "ready"},
+                                                   {"hasGame", true},
+                                                   {"exit", {{"reason", "gpu_memory"}, {"when", "today"}}}}));
+        ExpectEqual(surface.props["notices"][0]["text"].get<std::string>(), "<launcher.exit_gpu_memory>",
+                    "an exit for want of GPU memory says what to lower");
         // A phone below the minimum requirements: one warning after the others, on the ready and the setup view, closed
         // by its × (the app stores that); logged when it appears.
         router.SetState("launcher", LauncherState({{"phase", "ready"},

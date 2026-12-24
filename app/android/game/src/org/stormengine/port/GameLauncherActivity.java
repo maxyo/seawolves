@@ -216,10 +216,11 @@ public final class GameLauncherActivity extends UiScreenActivity {
         starting = false;
         // The game runs in its own process: after Play and a crash the player comes back to this
         // launcher (resumed, not created), so the notice of an exit nobody has seen yet is taken
-        // here, each time (logged); shown in debug builds only, release builds keep it in logcat
-        // and the diagnostics export.
+        // here, each time (logged). Release builds show only an exhausted GPU memory, which the
+        // player can lower; the rest stays in logcat and the diagnostics export.
         String[] notice = ExitDiagnostics.takeNotice(this);
-        if (notice != null && DebugBuild.on(this)) exitNotice = notice;
+        if (notice != null && (DebugBuild.on(this) || notice[0].equals(ExitDiagnostics.GPU_MEMORY)))
+            exitNotice = notice;
         belowMinimum = checkMinimum();
         publish();
     }

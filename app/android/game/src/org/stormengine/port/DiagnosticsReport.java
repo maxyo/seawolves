@@ -57,6 +57,9 @@ final class DiagnosticsReport {
     /** The facts' loggers the report reads by name (engine diagnostic_facts.hpp). */
     private static final String SESSION = "fact.session", UNCLEAN_END = "fact.unclean_end";
 
+    /** The engine ended its process because the graphics driver had no memory left (engine diagnostic_facts.hpp). */
+    static final String GPU_OUT_OF_MEMORY = "fact.gpu_out_of_memory";
+
     private static final Set<String> KEPT_TAGS =
             new HashSet<>(Arrays.asList("AndroidRuntime", "libc", "DEBUG"));
 
@@ -456,6 +459,20 @@ final class DiagnosticsReport {
             facts.add(new Fact("?", 0, "report", "event", "error", "UNREADABLE: " + error));
         }
         return facts;
+    }
+
+    /** Whether the game process `pid`, one of the sessions whose logs `engineLogs` keeps, recorded a fact of `logger`. */
+    static boolean recorded(File engineLogs, long pid, String logger) {
+        File[] files =
+                engineLogs.listFiles(
+                        (dir, name) ->
+                                generation(name) >= 0
+                                        && name.substring(0, name.indexOf('.')).equals(FACTS));
+        if (files == null) return false; // no game session yet
+        for (File file : files)
+            for (Fact fact : facts(file))
+                if (fact.pid == pid && fact.logger.equals(logger)) return true;
+        return false;
     }
 
     private static Fact first(List<Fact> facts, String logger) {

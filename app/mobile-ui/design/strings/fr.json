@@ -562,6 +562,7 @@
   "launcher.result.start_failed": "Le jeu ne démarre pas avec ces fichiers.",
   "launcher.result.start_no_space": "Pas assez de place pour lancer le jeu : libérez encore {1} Mo.",
   "launcher.exit_previous": "La dernière fois, l’appli s’est fermée sur une erreur : {1} ({2}).",
+  "launcher.exit_gpu_memory": "La dernière fois, le jeu a manqué de mémoire graphique ({1}). Baissez la qualité des textures dans les réglages graphiques.",
   "launcher.below_minimum": "Ce téléphone est en dessous de la configuration minimale : le jeu peut être très lent.",
   "launcher.exit.native_crash": "plantage du jeu",
   "launcher.exit.crash": "plantage de l’appli",

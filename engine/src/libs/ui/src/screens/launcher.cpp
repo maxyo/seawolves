@@ -541,6 +541,22 @@ class LauncherScreen final : public Screen
         return view;
     }
 
+    // «The app closed with an error: <reason> (<when>)».
+    std::string PreviousExit(const Json &exit, Bindings &bindings)
+    {
+        static const char *const kReasons[] = {
+            StringKey("launcher.exit.native_crash"), StringKey("launcher.exit.crash"), StringKey("launcher.exit.anr"),
+            StringKey("launcher.exit.low_memory"), StringKey("launcher.exit.resources")};
+        const std::string reason = "launcher.exit." + Str(bindings, exit, "reason");
+        const bool known = std::find_if(std::begin(kReasons), std::end(kReasons),
+                                        [&reason](const char *k) { return reason == k; }) != std::end(kReasons);
+        if (!known)
+            bindings.Error("launcher: unknown exit reason " + Str(bindings, exit, "reason"));
+        return Fill(
+            bindings.Text("launcher.exit_previous"),
+            {known ? bindings.Text(reason) : Str(bindings, exit, "reason"), NoBreak(Str(bindings, exit, "when"))});
+    }
+
     // What the last run and the last import left to say, and the phone below the game's minimum.
     void Notices(Json &view, const Json &state, Bindings &bindings)
     {
@@ -550,20 +566,12 @@ class LauncherScreen final : public Screen
         const Json &exit = Obj(bindings, state, "exit");
         if (exit.is_object())
         {
-            static const char *const kReasons[] = {StringKey("launcher.exit.native_crash"),
-                                                   StringKey("launcher.exit.crash"), StringKey("launcher.exit.anr"),
-                                                   StringKey("launcher.exit.low_memory"),
-                                                   StringKey("launcher.exit.resources")};
-            const std::string reason = "launcher.exit." + Str(bindings, exit, "reason");
-            const bool known = std::find_if(std::begin(kReasons), std::end(kReasons),
-                                            [&reason](const char *k) { return reason == k; }) != std::end(kReasons);
-            if (!known)
-                bindings.Error("launcher: unknown exit reason " + Str(bindings, exit, "reason"));
-            view["notices"].push_back(
-                bindings.Notice(Json{{"tone", "warn"},
-                                     {"text", Fill(bindings.Text("launcher.exit_previous"),
-                                                   {known ? bindings.Text(reason) : Str(bindings, exit, "reason"),
-                                                    NoBreak(Str(bindings, exit, "when"))})}}));
+            // Out of GPU memory: the player can do something about this one, so it is said in full.
+            const bool gpu_memory = Str(bindings, exit, "reason") == "gpu_memory";
+            const std::string text = gpu_memory ? Fill(bindings.Text(StringKey("launcher.exit_gpu_memory")),
+                                                       {NoBreak(Str(bindings, exit, "when"))})
+                                                : PreviousExit(exit, bindings);
+            view["notices"].push_back(bindings.Notice(Json{{"tone", "warn"}, {"text", text}}));
         }
         if (!result.is_null())
             view["notices"].push_back(bindings.Notice(result));

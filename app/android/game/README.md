@@ -75,7 +75,8 @@ for a native crash a line that the system's trace is not included); for the late
 it, labelled with its start, pid and how it ended, the engine's facts of that session (`facts.log`: one JSON record a
 line with its kind, group and level, engine `diagnostic_facts.hpp`; periodic summaries thinned evenly within a budget,
 errors repeated word for word folded) and the tails of its log files; and the app's own logcat lines. The report
-reads kinds and levels, never the wording of a log line.
+reads kinds and levels, never the wording of a log line. The launcher reads one of them itself: a native crash whose
+process recorded `fact.gpu_out_of_memory` is told to the player as a want of graphics memory, in release builds too.
 
 «Подробная диагностика» on the About screen (off by default; `diagnostics_detailed` in the settings file) turns on the engine's costly diagnostics for a report (engine
 renderer_bgfx/README.md, «Diagnostics»); the report's Build section says whether it is on.

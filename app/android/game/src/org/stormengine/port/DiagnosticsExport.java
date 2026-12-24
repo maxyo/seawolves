@@ -31,6 +31,12 @@ import java.util.Locale;
 final class DiagnosticsExport {
     private DiagnosticsExport() {}
 
+    /** The engine's logs: fs::GetLogsPath() = storagePaths().user / "Logs", user = <internal storage>/storm (engine
+     *  fs.h, android_runtime.hpp). */
+    static File engineLogs(Context context) {
+        return new File(context.getFilesDir(), "storm/Logs");
+    }
+
     static void share(Context context, JSONObject buildInfo, StormUiView ui) {
         ShareSheet.offer(
                 context, ui, "Diagnostics export", "text/plain", () -> write(context, buildInfo));
@@ -78,9 +84,7 @@ final class DiagnosticsExport {
             Thread.currentThread().interrupt();
             report.logProblem("interrupted");
         }
-        // The engine's logs: fs::GetLogsPath() = storagePaths().user / "Logs", user = <internal
-        // storage>/storm (engine fs.h, android_runtime.hpp).
-        String text = report.finish(new File(context.getFilesDir(), "storm/Logs"));
+        String text = report.finish(engineLogs(context));
         File file =
                 File.createTempFile(
                         "seawolves-diagnostics-" + stamp + "-",
