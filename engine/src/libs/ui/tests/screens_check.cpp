@@ -3067,8 +3067,8 @@ struct LauncherRun
                                                      {"patches", Json::array()}}}}));
         ExpectEqual(surface.props["installed"]["title"].get<std::string>(), "Sea Dogs 1.7.3",
                     "the installed game by its name and version");
-        ExpectEqual(surface.props["installed"]["meta"].get<std::string>(),
-                    "<launcher.language.russian>\n<launcher.gb>", "its languages and size");
+        ExpectEqual(surface.props["installed"]["meta"].get<std::string>(), "<launcher.language.russian>\n<launcher.gb>",
+                    "its languages and size");
         ExpectEqual(surface.props["installed"]["untested"].get<std::string>(), "",
                     "a copy not read for its version says nothing about it");
         surface.texts["launcher.root_untested"] = "<not {1}>";
@@ -3176,8 +3176,7 @@ struct LauncherRun
                                                    {"hasGame", true},
                                                    {"result", {{"key", "textures_lowered"}, {"args", {1}}}}}));
         Expect(surface.props["notices"].size() == 1 && surface.props["notices"][0]["tone"] == Json("ok") &&
-                   surface.props["notices"][0]["text"] ==
-                       Json("<settings.texture_quality>: <settings.texture_medium>"),
+                   surface.props["notices"][0]["text"] == Json("<settings.texture_quality>: <settings.texture_medium>"),
                "and what it is now is said");
         router.SetState("launcher", LauncherState({{"phase", "ready"},
                                                    {"hasGame", true},
@@ -3249,8 +3248,7 @@ struct LauncherRun
                                                    {"hasGame", true},
                                                    {"import", {{"stage", "deleting"}, {"canCancel", false}}}}));
         Expect(surface.props["busy"]["title"].get<std::string>() == "<launcher.stage.deleting>" &&
-                   surface.props["cancel"].is_null() &&
-                   surface.props["view"].get<std::string>() == "busy",
+                   surface.props["cancel"].is_null() && surface.props["view"].get<std::string>() == "busy",
                "deleting the game: said so, nothing to cancel");
 
         router.SetState("launcher", LauncherState({{"phase", "busy"},
@@ -3298,8 +3296,7 @@ struct LauncherRun
             const Json &rows = surface.props["choose"]["rows"];
             Expect(rows[0]["cells"][1] == Json("") && rows[2]["cells"][1] == Json(""),
                    "the tested copy and an unread one are not marked");
-            Expect(rows[1]["cells"][1]["icon"].get<std::string>() == "warning" &&
-                       !rows[1]["disabled"].get<bool>(),
+            Expect(rows[1]["cells"][1]["icon"].get<std::string>() == "warning" && !rows[1]["disabled"].get<bool>(),
                    "a copy no set identifies is marked and can still be chosen");
             router.OnEvent({"roots", "row", "0"});
             ExpectEqual(surface.props["choose"]["chosen"]["untested"].get<std::string>(), "",

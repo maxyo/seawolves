@@ -660,13 +660,12 @@ class LauncherScreen final : public Screen
             if (deleting_)
                 view["question"] = DeleteQuestion(installed, bindings);
         }
-        view["setup"] =
-            Json{{"prompt", bindings.Text(files ? "launcher.replace" : "launcher.need")},
-                 {"folder", bindings.Text("launcher.folder")},
-                 {"archive", bindings.Text("launcher.archive")},
-                 {"archiveMeta", bindings.Text("launcher.archive_meta")},
-                 {"help", bindings.Text("launcher.help")},
-                 {"library", bindings.Text("launcher.library")}};
+        view["setup"] = Json{{"prompt", bindings.Text(files ? "launcher.replace" : "launcher.need")},
+                             {"folder", bindings.Text("launcher.folder")},
+                             {"archive", bindings.Text("launcher.archive")},
+                             {"archiveMeta", bindings.Text("launcher.archive_meta")},
+                             {"help", bindings.Text("launcher.help")},
+                             {"library", bindings.Text("launcher.library")}};
         bindings.On("folder", "", [send](const Event &) { send("folder"); });
         bindings.On("archive", "", [send](const Event &) { send("archive"); });
         bindings.On("help", "", [&bindings](const Event &) {
@@ -735,20 +734,20 @@ class LauncherScreen final : public Screen
             Json mark = "";
             if (!versions.empty())
                 mark = Json{{"icon", "warning"}, {"iconOnly", true}, {"iconTone", "brass"}};
-            rows.push_back(
-                Json{{"cells", Json::array({Json{{"text", RootName(bindings, root)}, {"sub", RootDetail(bindings, root)}},
-                                            std::move(mark)})},
-                     {"selected", id == chosen_},
-                     {"disabled", !ready},
-                     {"reason", ready ? std::string()
-                                      : Fill(bindings.Text("launcher.root_missing"),
-                                             {Join(List(bindings, root, "missing"), ", ")})}});
+            rows.push_back(Json{
+                {"cells", Json::array({Json{{"text", RootName(bindings, root)}, {"sub", RootDetail(bindings, root)}},
+                                       std::move(mark)})},
+                {"selected", id == chosen_},
+                {"disabled", !ready},
+                {"reason",
+                 ready ? std::string()
+                       : Fill(bindings.Text("launcher.root_missing"), {Join(List(bindings, root, "missing"), ", ")})}});
             if (id == chosen_)
-                view["choose"]["chosen"] = Json{
-                    {"title", RootName(bindings, root)},
-                    {"meta", RootDetail(bindings, root, "\n")},
-                    {"untested",
-                     versions.empty() ? std::string() : Fill(bindings.Text("launcher.root_untested"), {versions})}};
+                view["choose"]["chosen"] =
+                    Json{{"title", RootName(bindings, root)},
+                         {"meta", RootDetail(bindings, root, "\n")},
+                         {"untested", versions.empty() ? std::string()
+                                                       : Fill(bindings.Text("launcher.root_untested"), {versions})}};
             ids.push_back(id);
         }
         view["choose"]["columns"] =
