@@ -378,9 +378,9 @@
      ""
     ],
     [
-     "slot-ITEM_1",
-     "click",
-     ""
+     "item-slots",
+     "slot",
+     "ITEM_1"
     ],
     [
      "item-tabs",
@@ -414,7 +414,9 @@
       "reason": "<items.unavailable>",
       "variant": "primary"
      },
-     "facts": [
+     "against": "",
+     "discard": null,
+     "figures": [
       {
        "k": "<items.attack>",
        "v": "60.0"
@@ -426,75 +428,63 @@
       {
        "k": "<items.weight>",
        "v": "2.4"
-      },
-      {
-       "k": "<items.kind>",
-       "v": "Rapiers"
       }
      ],
+     "id": "rapier",
      "image": {
       "kind": "item",
       "texture": "atlas:ITEMS_1/itm1"
      },
-     "sub": "<items.slot_blade> · <items.worn>",
+     "more": [],
+     "sub": "Rapiers",
      "text": "A light blade.",
      "title": "Rapier",
-     "more": []
+     "worn": true
     },
-    "empty": "<items.none>",
-    "headerSections": " items hero ship journal tradebook nations ",
+    "empty": {
+     "icon": "chest",
+     "text": "<items.none>"
+    },
     "headerSection": "items",
+    "headerSections": " items hero ship journal tradebook nations ",
     "rows": [
      {
-      "cells": [
-       {
-        "badge": "check",
-        "image": {
-         "kind": "item",
-         "texture": "atlas:ITEMS_1/itm1"
-        },
-        "text": "Rapier"
-       },
-       "",
-       "2.4"
-      ],
+      "badge": "check",
+      "count": "",
       "id": "rapier",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm1"
+      },
+      "label": "Rapier",
       "selected": true
      },
      {
-      "cells": [
-       {
-        "image": {
-         "kind": "item",
-         "texture": "atlas:ITEMS_1/itm2"
-        },
-        "text": "Dagger"
-       },
-       "",
-       "1.5"
-      ],
+      "badge": "",
+      "count": "",
       "id": "dagger",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm2"
+      },
+      "label": "Dagger",
       "selected": false
      },
      {
-      "cells": [
-       {
-        "image": {
-         "kind": "item",
-         "texture": "atlas:ITEMS_1/itm3"
-        },
-        "text": "Potion"
-       },
-       "×3",
-       "0.6"
-      ],
+      "badge": "",
+      "count": "×3",
       "id": "potion1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm3"
+      },
+      "label": "Potion",
       "selected": false
      }
     ],
     "slots": [
      {
-      "empty": false,
+      "days": "",
       "icon": "sabre",
       "id": "ITEM_1",
       "image": {
@@ -502,70 +492,80 @@
        "texture": "atlas:ITEMS_1/itm1"
       },
       "label": "<items.slot_blade>",
-      "selected": false
+      "selected": false,
+      "takes": true
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "pistol",
       "id": "ITEM_2",
       "label": "<items.slot_gun>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "musket",
       "id": "ITEM_5",
       "label": "<items.slot_musket>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "spyglass",
       "id": "ITEM_3",
       "label": "<items.slot_spyglass>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "shield",
       "id": "ITEM_4",
       "label": "<items.slot_cirass>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "c-ruby",
       "id": "ITEM_6",
       "label": "<items.slot_talisman>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "compass",
       "id": "ITEM_7",
       "label": "<items.slot_tool>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "c-amulet",
       "id": "SLOT_ITEM_1",
       "label": "<items.slot_amulet>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "c-amulet",
       "id": "SLOT_ITEM_2",
       "label": "<items.slot_amulet>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "c-amulet",
       "id": "SLOT_ITEM_3",
       "label": "<items.slot_amulet>",
-      "selected": false
+      "selected": false,
+      "takes": false
      }
     ],
     "stats": [
@@ -1013,9 +1013,9 @@
    },
    "events": [
     [
-     "slot-ITEM_1",
-     "click",
-     ""
+     "item-slots",
+     "slot",
+     "ITEM_1"
     ],
     [
      "item-equip",
@@ -1034,7 +1034,9 @@
       "reason": "<items.unavailable>",
       "variant": "primary"
      },
-     "facts": [
+     "against": "<items.now> Rapier",
+     "discard": null,
+     "figures": [
       {
        "d": "−25.5",
        "dTone": "danger",
@@ -1051,75 +1053,63 @@
        "dTone": "ok",
        "k": "<items.weight>",
        "v": "1.5"
-      },
-      {
-       "k": "<items.kind>",
-       "v": "Rapiers"
       }
      ],
+     "id": "dagger",
      "image": {
       "kind": "item",
       "texture": "atlas:ITEMS_1/itm2"
      },
-     "sub": "<items.slot_blade>",
+     "more": [],
+     "sub": "Rapiers",
      "text": "A short blade.",
      "title": "Dagger",
-     "more": []
+     "worn": false
     },
-    "empty": "<items.none>",
-    "headerSections": " items hero ship journal tradebook nations ",
+    "empty": {
+     "icon": "chest",
+     "text": "<items.none>"
+    },
     "headerSection": "items",
+    "headerSections": " items hero ship journal tradebook nations ",
     "rows": [
      {
-      "cells": [
-       {
-        "badge": "check",
-        "image": {
-         "kind": "item",
-         "texture": "atlas:ITEMS_1/itm1"
-        },
-        "text": "Rapier"
-       },
-       "",
-       "2.4"
-      ],
+      "badge": "check",
+      "count": "",
       "id": "rapier",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm1"
+      },
+      "label": "Rapier",
       "selected": false
      },
      {
-      "cells": [
-       {
-        "image": {
-         "kind": "item",
-         "texture": "atlas:ITEMS_1/itm2"
-        },
-        "text": "Dagger"
-       },
-       "",
-       "1.5"
-      ],
+      "badge": "",
+      "count": "",
       "id": "dagger",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm2"
+      },
+      "label": "Dagger",
       "selected": true
      },
      {
-      "cells": [
-       {
-        "image": {
-         "kind": "item",
-         "texture": "atlas:ITEMS_1/itm3"
-        },
-        "text": "Potion"
-       },
-       "×3",
-       "0.6"
-      ],
+      "badge": "",
+      "count": "×3",
       "id": "potion1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm3"
+      },
+      "label": "Potion",
       "selected": false
      }
     ],
     "slots": [
      {
-      "empty": false,
+      "days": "",
       "icon": "sabre",
       "id": "ITEM_1",
       "image": {
@@ -1127,70 +1117,80 @@
        "texture": "atlas:ITEMS_1/itm1"
       },
       "label": "<items.slot_blade>",
-      "selected": false
+      "selected": false,
+      "takes": true
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "pistol",
       "id": "ITEM_2",
       "label": "<items.slot_gun>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "musket",
       "id": "ITEM_5",
       "label": "<items.slot_musket>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "spyglass",
       "id": "ITEM_3",
       "label": "<items.slot_spyglass>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "shield",
       "id": "ITEM_4",
       "label": "<items.slot_cirass>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "c-ruby",
       "id": "ITEM_6",
       "label": "<items.slot_talisman>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "compass",
       "id": "ITEM_7",
       "label": "<items.slot_tool>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "c-amulet",
       "id": "SLOT_ITEM_1",
       "label": "<items.slot_amulet>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "c-amulet",
       "id": "SLOT_ITEM_2",
       "label": "<items.slot_amulet>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "c-amulet",
       "id": "SLOT_ITEM_3",
       "label": "<items.slot_amulet>",
-      "selected": false
+      "selected": false,
+      "takes": false
      }
     ],
     "stats": [
@@ -1651,7 +1651,9 @@
       "reason": "<items.unavailable>",
       "variant": "primary"
      },
-     "facts": [
+     "against": "",
+     "discard": null,
+     "figures": [
       {
        "k": "<items.attack>",
        "v": "60.0"
@@ -1663,75 +1665,63 @@
       {
        "k": "<items.weight>",
        "v": "2.4"
-      },
-      {
-       "k": "<items.kind>",
-       "v": "Rapiers"
       }
      ],
+     "id": "rapier",
      "image": {
       "kind": "item",
       "texture": "atlas:ITEMS_1/itm1"
      },
-     "sub": "<items.slot_blade> · <items.worn>",
+     "more": [],
+     "sub": "Rapiers",
      "text": "A light blade.",
      "title": "Rapier",
-     "more": []
+     "worn": true
     },
-    "empty": "<items.none>",
-    "headerSections": " items hero ship journal tradebook nations ",
+    "empty": {
+     "icon": "chest",
+     "text": "<items.none>"
+    },
     "headerSection": "items",
+    "headerSections": " items hero ship journal tradebook nations ",
     "rows": [
      {
-      "cells": [
-       {
-        "badge": "check",
-        "image": {
-         "kind": "item",
-         "texture": "atlas:ITEMS_1/itm1"
-        },
-        "text": "Rapier"
-       },
-       "",
-       "2.4"
-      ],
+      "badge": "check",
+      "count": "",
       "id": "rapier",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm1"
+      },
+      "label": "Rapier",
       "selected": true
      },
      {
-      "cells": [
-       {
-        "image": {
-         "kind": "item",
-         "texture": "atlas:ITEMS_1/itm2"
-        },
-        "text": "Dagger"
-       },
-       "",
-       "1.5"
-      ],
+      "badge": "",
+      "count": "",
       "id": "dagger",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm2"
+      },
+      "label": "Dagger",
       "selected": false
      },
      {
-      "cells": [
-       {
-        "image": {
-         "kind": "item",
-         "texture": "atlas:ITEMS_1/itm3"
-        },
-        "text": "Potion"
-       },
-       "×3",
-       "0.6"
-      ],
+      "badge": "",
+      "count": "×3",
       "id": "potion1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm3"
+      },
+      "label": "Potion",
       "selected": false
      }
     ],
     "slots": [
      {
-      "empty": false,
+      "days": "",
       "icon": "sabre",
       "id": "ITEM_1",
       "image": {
@@ -1739,70 +1729,80 @@
        "texture": "atlas:ITEMS_1/itm1"
       },
       "label": "<items.slot_blade>",
-      "selected": false
+      "selected": false,
+      "takes": true
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "pistol",
       "id": "ITEM_2",
       "label": "<items.slot_gun>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "musket",
       "id": "ITEM_5",
       "label": "<items.slot_musket>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "spyglass",
       "id": "ITEM_3",
       "label": "<items.slot_spyglass>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "shield",
       "id": "ITEM_4",
       "label": "<items.slot_cirass>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "c-ruby",
       "id": "ITEM_6",
       "label": "<items.slot_talisman>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "compass",
       "id": "ITEM_7",
       "label": "<items.slot_tool>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "c-amulet",
       "id": "SLOT_ITEM_1",
       "label": "<items.slot_amulet>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "c-amulet",
       "id": "SLOT_ITEM_2",
       "label": "<items.slot_amulet>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "c-amulet",
       "id": "SLOT_ITEM_3",
       "label": "<items.slot_amulet>",
-      "selected": false
+      "selected": false,
+      "takes": false
      }
     ],
     "stats": [
@@ -2258,7 +2258,9 @@
       "reason": "<items.unavailable>",
       "variant": "primary"
      },
-     "facts": [
+     "against": "",
+     "discard": null,
+     "figures": [
       {
        "k": "<items.attack>",
        "v": "60.0"
@@ -2270,75 +2272,63 @@
       {
        "k": "<items.weight>",
        "v": "2.4"
-      },
-      {
-       "k": "<items.kind>",
-       "v": "Rapiers"
       }
      ],
+     "id": "rapier",
      "image": {
       "kind": "item",
       "texture": "atlas:ITEMS_1/itm1"
      },
-     "sub": "<items.slot_blade> · <items.worn>",
+     "more": [],
+     "sub": "Rapiers",
      "text": "A light blade.",
      "title": "Rapier",
-     "more": []
+     "worn": true
     },
-    "empty": "<items.none>",
-    "headerSections": " items hero ship journal tradebook nations ",
+    "empty": {
+     "icon": "chest",
+     "text": "<items.none>"
+    },
     "headerSection": "items",
+    "headerSections": " items hero ship journal tradebook nations ",
     "rows": [
      {
-      "cells": [
-       {
-        "badge": "check",
-        "image": {
-         "kind": "item",
-         "texture": "atlas:ITEMS_1/itm1"
-        },
-        "text": "Rapier"
-       },
-       "",
-       "2.4"
-      ],
+      "badge": "check",
+      "count": "",
       "id": "rapier",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm1"
+      },
+      "label": "Rapier",
       "selected": true
      },
      {
-      "cells": [
-       {
-        "image": {
-         "kind": "item",
-         "texture": "atlas:ITEMS_1/itm2"
-        },
-        "text": "Dagger"
-       },
-       "",
-       "1.5"
-      ],
+      "badge": "",
+      "count": "",
       "id": "dagger",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm2"
+      },
+      "label": "Dagger",
       "selected": false
      },
      {
-      "cells": [
-       {
-        "image": {
-         "kind": "item",
-         "texture": "atlas:ITEMS_1/itm3"
-        },
-        "text": "Potion"
-       },
-       "×3",
-       "0.6"
-      ],
+      "badge": "",
+      "count": "×3",
       "id": "potion1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm3"
+      },
+      "label": "Potion",
       "selected": false
      }
     ],
     "slots": [
      {
-      "empty": false,
+      "days": "",
       "icon": "sabre",
       "id": "ITEM_1",
       "image": {
@@ -2346,70 +2336,80 @@
        "texture": "atlas:ITEMS_1/itm1"
       },
       "label": "<items.slot_blade>",
-      "selected": false
+      "selected": false,
+      "takes": true
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "pistol",
       "id": "ITEM_2",
       "label": "<items.slot_gun>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "musket",
       "id": "ITEM_5",
       "label": "<items.slot_musket>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "spyglass",
       "id": "ITEM_3",
       "label": "<items.slot_spyglass>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "shield",
       "id": "ITEM_4",
       "label": "<items.slot_cirass>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "c-ruby",
       "id": "ITEM_6",
       "label": "<items.slot_talisman>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "compass",
       "id": "ITEM_7",
       "label": "<items.slot_tool>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "c-amulet",
       "id": "SLOT_ITEM_1",
       "label": "<items.slot_amulet>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "c-amulet",
       "id": "SLOT_ITEM_2",
       "label": "<items.slot_amulet>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "c-amulet",
       "id": "SLOT_ITEM_3",
       "label": "<items.slot_amulet>",
-      "selected": false
+      "selected": false,
+      "takes": false
      }
     ],
     "stats": [
@@ -2817,7 +2817,9 @@
       "reason": "<items.unavailable>",
       "variant": "primary"
      },
-     "facts": [
+     "against": "",
+     "discard": null,
+     "figures": [
       {
        "k": "<items.attack>",
        "v": "60.0"
@@ -2829,60 +2831,52 @@
       {
        "k": "<items.weight>",
        "v": "2.4"
-      },
-      {
-       "k": "<items.kind>",
-       "v": "Rapiers"
       }
      ],
+     "id": "rapier",
      "image": {
       "kind": "item",
       "texture": "atlas:ITEMS_1/itm1"
      },
-     "sub": "<items.slot_blade> · <items.worn>",
+     "more": [],
+     "sub": "Rapiers",
      "text": "A light blade.",
      "title": "Rapier",
-     "more": []
+     "worn": true
     },
-    "empty": "<items.none>",
-    "headerSections": " items hero ship journal tradebook nations ",
+    "empty": {
+     "icon": "chest",
+     "text": "<items.none>"
+    },
     "headerSection": "items",
+    "headerSections": " items hero ship journal tradebook nations ",
     "rows": [
      {
-      "cells": [
-       {
-        "badge": "check",
-        "image": {
-         "kind": "item",
-         "texture": "atlas:ITEMS_1/itm1"
-        },
-        "text": "Rapier"
-       },
-       "",
-       "2.4"
-      ],
+      "badge": "check",
+      "count": "",
       "id": "rapier",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm1"
+      },
+      "label": "Rapier",
       "selected": true
      },
      {
-      "cells": [
-       {
-        "image": {
-         "kind": "item",
-         "texture": "atlas:ITEMS_1/itm2"
-        },
-        "text": "Dagger"
-       },
-       "×2",
-       "3.0"
-      ],
+      "badge": "",
+      "count": "×2",
       "id": "dagger",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm2"
+      },
+      "label": "Dagger",
       "selected": false
      }
     ],
     "slots": [
      {
-      "empty": false,
+      "days": "",
       "icon": "sabre",
       "id": "ITEM_1",
       "image": {
@@ -2890,70 +2884,80 @@
        "texture": "atlas:ITEMS_1/itm1"
       },
       "label": "<items.slot_blade>",
-      "selected": false
+      "selected": false,
+      "takes": true
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "pistol",
       "id": "ITEM_2",
       "label": "<items.slot_gun>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "musket",
       "id": "ITEM_5",
       "label": "<items.slot_musket>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "spyglass",
       "id": "ITEM_3",
       "label": "<items.slot_spyglass>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "shield",
       "id": "ITEM_4",
       "label": "<items.slot_cirass>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "c-ruby",
       "id": "ITEM_6",
       "label": "<items.slot_talisman>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "compass",
       "id": "ITEM_7",
       "label": "<items.slot_tool>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "c-amulet",
       "id": "SLOT_ITEM_1",
       "label": "<items.slot_amulet>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "c-amulet",
       "id": "SLOT_ITEM_2",
       "label": "<items.slot_amulet>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "c-amulet",
       "id": "SLOT_ITEM_3",
       "label": "<items.slot_amulet>",
-      "selected": false
+      "selected": false,
+      "takes": false
      }
     ],
     "stats": [
@@ -3390,64 +3394,62 @@
       "reason": "<items.unavailable>",
       "variant": "danger"
      },
-     "facts": [
+     "against": "",
+     "discard": null,
+     "figures": [
       {
        "k": "<items.weight>",
        "v": "0.5"
       },
       {
        "k": "<items.term>",
-       "v": "<items.days_left> 12"
+       "v": "12 / 30"
       }
      ],
+     "id": "amulet2",
      "image": {
       "kind": "item",
       "texture": "atlas:ITEMS_2/itm6"
      },
-     "sub": "<items.slot_amulet> · <items.worn>",
+     "more": [],
+     "sub": "<items.slot_amulet>",
      "text": "A charm that wears out.",
      "title": "Worn charm",
-     "more": []
+     "worn": true
     },
-    "empty": "<items.none>",
-    "headerSections": " items hero ship journal tradebook nations ",
+    "empty": {
+     "icon": "chest",
+     "text": "<items.none>"
+    },
     "headerSection": "items",
+    "headerSections": " items hero ship journal tradebook nations ",
     "rows": [
      {
-      "cells": [
-       {
-        "image": {
-         "kind": "item",
-         "texture": "atlas:ITEMS_2/itm5"
-        },
-        "text": "Charm"
-       },
-       "",
-       "0.5"
-      ],
+      "badge": "",
+      "count": "",
       "id": "amulet1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_2/itm5"
+      },
+      "label": "Charm",
       "selected": false
      },
      {
-      "cells": [
-       {
-        "badge": "check",
-        "image": {
-         "kind": "item",
-         "texture": "atlas:ITEMS_2/itm6"
-        },
-        "text": "Worn charm"
-       },
-       "",
-       "0.5"
-      ],
+      "badge": "check",
+      "count": "",
       "id": "amulet2",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_2/itm6"
+      },
+      "label": "Worn charm",
       "selected": true
      }
     ],
     "slots": [
      {
-      "empty": false,
+      "days": "",
       "icon": "sabre",
       "id": "ITEM_1",
       "image": {
@@ -3455,74 +3457,84 @@
        "texture": "atlas:ITEMS_1/itm1"
       },
       "label": "<items.slot_blade>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "pistol",
       "id": "ITEM_2",
       "label": "<items.slot_gun>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "musket",
       "id": "ITEM_5",
       "label": "<items.slot_musket>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "spyglass",
       "id": "ITEM_3",
       "label": "<items.slot_spyglass>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "shield",
       "id": "ITEM_4",
       "label": "<items.slot_cirass>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "c-ruby",
       "id": "ITEM_6",
       "label": "<items.slot_talisman>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "compass",
       "id": "ITEM_7",
       "label": "<items.slot_tool>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": false,
+      "days": "12 <common.days_short>",
       "icon": "c-amulet",
       "id": "SLOT_ITEM_1",
       "image": {
        "kind": "item",
        "texture": "atlas:ITEMS_2/itm6"
       },
-      "label": "<items.days> 12",
-      "selected": false
+      "label": "<items.slot_amulet>",
+      "selected": false,
+      "takes": true
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "c-amulet",
       "id": "SLOT_ITEM_2",
       "label": "<items.slot_amulet>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "c-amulet",
       "id": "SLOT_ITEM_3",
       "label": "<items.slot_amulet>",
-      "selected": false
+      "selected": false,
+      "takes": false
      }
     ],
     "stats": [
@@ -4007,8 +4019,8 @@
     ]
    ],
    "props": {
-    "headerSections": " items hero ship journal tradebook nations ",
     "headerSection": "",
+    "headerSections": " items hero ship journal tradebook nations ",
     "map": {
      "image": {
       "kind": "item",
@@ -4465,9 +4477,9 @@
    },
    "events": [
     [
-     "slot-ITEM_5",
-     "click",
-     ""
+     "item-slots",
+     "slot",
+     "ITEM_5"
     ]
    ],
    "props": {
@@ -4481,7 +4493,9 @@
       "reason": "<items.unavailable>",
       "variant": "primary"
      },
-     "facts": [
+     "against": "",
+     "discard": null,
+     "figures": [
       {
        "k": "<items.attack>",
        "v": "60.0"
@@ -4493,105 +4507,85 @@
       {
        "k": "<items.weight>",
        "v": "2.4"
-      },
-      {
-       "k": "<items.kind>",
-       "v": "Rapiers"
       }
      ],
+     "id": "rapier",
      "image": {
       "kind": "item",
       "texture": "atlas:ITEMS_1/itm1"
      },
-     "sub": "<items.slot_blade> · <items.worn>",
+     "more": [],
+     "sub": "Rapiers",
      "text": "A light blade.",
      "title": "Rapier",
-     "more": []
+     "worn": true
     },
-    "empty": "<items.none>",
-    "headerSections": " items hero ship journal tradebook nations ",
+    "empty": {
+     "icon": "chest",
+     "text": "<items.none>"
+    },
     "headerSection": "items",
+    "headerSections": " items hero ship journal tradebook nations ",
     "rows": [
      {
-      "cells": [
-       {
-        "badge": "check",
-        "image": {
-         "kind": "item",
-         "texture": "atlas:ITEMS_1/itm1"
-        },
-        "text": "Rapier"
-       },
-       "",
-       "2.4"
-      ],
+      "badge": "check",
+      "count": "",
       "id": "rapier",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm1"
+      },
+      "label": "Rapier",
       "selected": true
      },
      {
-      "cells": [
-       {
-        "image": {
-         "kind": "item",
-         "texture": "atlas:ITEMS_1/itm2"
-        },
-        "text": "Dagger"
-       },
-       "",
-       "1.5"
-      ],
+      "badge": "",
+      "count": "",
       "id": "dagger",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm2"
+      },
+      "label": "Dagger",
       "selected": false
      },
      {
-      "cells": [
-       {
-        "image": {
-         "kind": "item",
-         "texture": "atlas:ITEMS_1/itm3"
-        },
-        "text": "Potion"
-       },
-       "×3",
-       "0.6"
-      ],
+      "badge": "",
+      "count": "×3",
       "id": "potion1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm3"
+      },
+      "label": "Potion",
       "selected": false
      },
      {
-      "cells": [
-       {
-        "image": {
-         "kind": "item",
-         "texture": "atlas:ITEMS_1/itm4"
-        },
-        "text": "Pistol"
-       },
-       "",
-       "3"
-      ],
+      "badge": "",
+      "count": "",
       "id": "pistol1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm4"
+      },
+      "label": "Pistol",
       "selected": false
      },
      {
-      "cells": [
-       {
-        "image": {
-         "kind": "item",
-         "texture": "atlas:ITEMS_1/itm5"
-        },
-        "text": "Musket"
-       },
-       "",
-       "3"
-      ],
+      "badge": "",
+      "count": "",
       "id": "mushket1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm5"
+      },
+      "label": "Musket",
       "selected": false
      }
     ],
     "slots": [
      {
-      "empty": false,
+      "days": "",
       "icon": "sabre",
       "id": "ITEM_1",
       "image": {
@@ -4599,70 +4593,80 @@
        "texture": "atlas:ITEMS_1/itm1"
       },
       "label": "<items.slot_blade>",
-      "selected": false
+      "selected": false,
+      "takes": true
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "pistol",
       "id": "ITEM_2",
       "label": "<items.slot_gun>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "musket",
       "id": "ITEM_5",
       "label": "<items.slot_musket>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "spyglass",
       "id": "ITEM_3",
       "label": "<items.slot_spyglass>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "shield",
       "id": "ITEM_4",
       "label": "<items.slot_cirass>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "c-ruby",
       "id": "ITEM_6",
       "label": "<items.slot_talisman>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "compass",
       "id": "ITEM_7",
       "label": "<items.slot_tool>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "c-amulet",
       "id": "SLOT_ITEM_1",
       "label": "<items.slot_amulet>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "c-amulet",
       "id": "SLOT_ITEM_2",
       "label": "<items.slot_amulet>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "c-amulet",
       "id": "SLOT_ITEM_3",
       "label": "<items.slot_amulet>",
-      "selected": false
+      "selected": false,
+      "takes": false
      }
     ],
     "stats": [
@@ -4729,32 +4733,65 @@
     "title": "  Items  "
    },
    "calls": [
-    "rebuild"
+    "send TABLE_ITEMS#6 select inventory:39:character:1:role:0",
+    "hold"
    ],
    "after": {
-    "empty": "<items.none_fits>",
-    "headerSections": " items hero ship journal tradebook nations ",
+    "detail": {
+     "action": {
+      "busy": false,
+      "disabled": true,
+      "hold": false,
+      "id": "item-equip",
+      "label": "Take off",
+      "reason": "<items.unavailable>",
+      "variant": "primary"
+     },
+     "against": "",
+     "discard": null,
+     "figures": [
+      {
+       "k": "<items.weight>",
+       "v": "15.0"
+      }
+     ],
+     "id": "mushket1",
+     "image": {
+      "kind": "item",
+      "texture": "atlas:ITEMS_1/itm5"
+     },
+     "more": [],
+     "sub": "<items.slot_gun>",
+     "text": "A musket.",
+     "title": "Musket",
+     "worn": false
+    },
+    "empty": {
+     "icon": "musket",
+     "text": "<items.none_fits>"
+    },
+    "filter": {
+     "icon": "musket",
+     "label": "<items.slot_musket>"
+    },
     "headerSection": "items",
+    "headerSections": " items hero ship journal tradebook nations ",
     "rows": [
      {
-      "cells": [
-       {
-        "image": {
-         "kind": "item",
-         "texture": "atlas:ITEMS_1/itm5"
-        },
-        "text": "Musket"
-       },
-       "",
-       "3"
-      ],
+      "badge": "",
+      "count": "",
       "id": "mushket1",
-      "selected": false
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm5"
+      },
+      "label": "Musket",
+      "selected": true
      }
     ],
     "slots": [
      {
-      "empty": false,
+      "days": "",
       "icon": "sabre",
       "id": "ITEM_1",
       "image": {
@@ -4762,70 +4799,80 @@
        "texture": "atlas:ITEMS_1/itm1"
       },
       "label": "<items.slot_blade>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "pistol",
       "id": "ITEM_2",
       "label": "<items.slot_gun>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "musket",
       "id": "ITEM_5",
       "label": "<items.slot_musket>",
-      "selected": true
+      "selected": true,
+      "takes": true
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "spyglass",
       "id": "ITEM_3",
       "label": "<items.slot_spyglass>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "shield",
       "id": "ITEM_4",
       "label": "<items.slot_cirass>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "c-ruby",
       "id": "ITEM_6",
       "label": "<items.slot_talisman>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "compass",
       "id": "ITEM_7",
       "label": "<items.slot_tool>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "c-amulet",
       "id": "SLOT_ITEM_1",
       "label": "<items.slot_amulet>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "c-amulet",
       "id": "SLOT_ITEM_2",
       "label": "<items.slot_amulet>",
-      "selected": false
+      "selected": false,
+      "takes": false
      },
      {
-      "empty": true,
+      "days": "",
       "icon": "c-amulet",
       "id": "SLOT_ITEM_3",
       "label": "<items.slot_amulet>",
-      "selected": false
+      "selected": false,
+      "takes": false
      }
     ],
     "stats": [
@@ -4891,6 +4938,1166 @@
     ],
     "title": "  Items  "
    }
+  },
+  {
+   "name": "nothing chosen: the first thing opens by itself, asked of the game once",
+   "like": 0,
+   "unmark": "TABLE_ITEMS",
+   "events": [
+    [
+     "answer",
+     "applied"
+    ],
+    [
+     "answer",
+     "waiting"
+    ]
+   ],
+   "props": {
+    "detail": {
+     "action": {
+      "busy": false,
+      "disabled": true,
+      "hold": false,
+      "id": "item-equip",
+      "label": "Take off",
+      "reason": "<items.unavailable>",
+      "variant": "primary"
+     },
+     "against": "",
+     "discard": null,
+     "figures": [
+      {
+       "k": "<items.attack>",
+       "v": "60.0"
+      },
+      {
+       "k": "<items.balance>",
+       "v": "1.4"
+      },
+      {
+       "k": "<items.weight>",
+       "v": "2.4"
+      }
+     ],
+     "id": "rapier",
+     "image": {
+      "kind": "item",
+      "texture": "atlas:ITEMS_1/itm1"
+     },
+     "more": [],
+     "sub": "Rapiers",
+     "text": "A light blade.",
+     "title": "Rapier",
+     "worn": true
+    },
+    "empty": {
+     "icon": "chest",
+     "text": "<items.none>"
+    },
+    "headerSection": "items",
+    "headerSections": " items hero ship journal tradebook nations ",
+    "rows": [
+     {
+      "badge": "check",
+      "count": "",
+      "id": "rapier",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm1"
+      },
+      "label": "Rapier",
+      "selected": true
+     },
+     {
+      "badge": "",
+      "count": "",
+      "id": "dagger",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm2"
+      },
+      "label": "Dagger",
+      "selected": false
+     },
+     {
+      "badge": "",
+      "count": "×3",
+      "id": "potion1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm3"
+      },
+      "label": "Potion",
+      "selected": false
+     }
+    ],
+    "slots": [
+     {
+      "days": "",
+      "icon": "sabre",
+      "id": "ITEM_1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm1"
+      },
+      "label": "<items.slot_blade>",
+      "selected": false,
+      "takes": true
+     },
+     {
+      "days": "",
+      "icon": "pistol",
+      "id": "ITEM_2",
+      "label": "<items.slot_gun>",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "musket",
+      "id": "ITEM_5",
+      "label": "<items.slot_musket>",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "spyglass",
+      "id": "ITEM_3",
+      "label": "<items.slot_spyglass>",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "shield",
+      "id": "ITEM_4",
+      "label": "<items.slot_cirass>",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "c-ruby",
+      "id": "ITEM_6",
+      "label": "<items.slot_talisman>",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "compass",
+      "id": "ITEM_7",
+      "label": "<items.slot_tool>",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "c-amulet",
+      "id": "SLOT_ITEM_1",
+      "label": "<items.slot_amulet>",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "c-amulet",
+      "id": "SLOT_ITEM_2",
+      "label": "<items.slot_amulet>",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "c-amulet",
+      "id": "SLOT_ITEM_3",
+      "label": "<items.slot_amulet>",
+      "selected": false,
+      "takes": false
+     }
+    ],
+    "stats": [
+     {
+      "icon": "weight",
+      "value": "4.6 / 140"
+     }
+    ],
+    "subject": {
+     "label": "Anne Bonny",
+     "list": true,
+     "next": true,
+     "open": false,
+     "prev": false,
+     "rows": [
+      {
+       "icon": "hero",
+       "id": "1",
+       "image": {
+        "kind": "portrait",
+        "texture": "atlas:FACE128_7/face"
+       },
+       "label": "Anne Bonny",
+       "meta": "Captain",
+       "selected": true
+      },
+      {
+       "icon": "hero",
+       "id": "9",
+       "image": {
+        "kind": "portrait",
+        "texture": "atlas:FACE128_12/face"
+       },
+       "label": "Jack Rackham",
+       "meta": "Navigator",
+       "selected": false
+      }
+     ],
+     "sub": "1 <common.of> 2",
+     "title": "<hero.subjects>"
+    },
+    "tabs": [
+     {
+      "id": "TABBTN_1",
+      "label": "All",
+      "selected": true
+     },
+     {
+      "id": "TABBTN_2",
+      "label": "Gear",
+      "selected": false
+     },
+     {
+      "id": "TABBTN_3",
+      "label": "Misc",
+      "selected": false
+     },
+     {
+      "id": "TABBTN_4",
+      "label": "Amulets",
+      "selected": false
+     }
+    ],
+    "title": "  Items  "
+   },
+   "calls": [
+    "send TABLE_ITEMS#0 select inventory:7:character:1:role:0",
+    "hold"
+   ]
+  },
+  {
+   "name": "a thing used: the game's window forgets the choice, the same thing opens again",
+   "like": 1,
+   "events": [
+    [
+     "item-equip",
+     "click",
+     ""
+    ],
+    [
+     "unmark",
+     "TABLE_ITEMS"
+    ],
+    [
+     "answer",
+     "applied"
+    ]
+   ],
+   "props": {
+    "detail": {
+     "action": {
+      "busy": false,
+      "disabled": false,
+      "hold": false,
+      "id": "item-equip",
+      "label": "Equip that",
+      "reason": "<items.unavailable>",
+      "variant": "primary"
+     },
+     "against": "<items.now> Rapier",
+     "discard": null,
+     "figures": [
+      {
+       "d": "−25.5",
+       "dTone": "danger",
+       "k": "<items.attack>",
+       "v": "34.5"
+      },
+      {
+       "d": "+0.6",
+       "k": "<items.balance>",
+       "v": "2.0"
+      },
+      {
+       "d": "−0.9",
+       "dTone": "ok",
+       "k": "<items.weight>",
+       "v": "1.5"
+      }
+     ],
+     "id": "dagger",
+     "image": {
+      "kind": "item",
+      "texture": "atlas:ITEMS_1/itm2"
+     },
+     "more": [],
+     "sub": "Rapiers",
+     "text": "A short blade.",
+     "title": "Dagger",
+     "worn": false
+    },
+    "empty": {
+     "icon": "chest",
+     "text": "<items.none>"
+    },
+    "headerSection": "items",
+    "headerSections": " items hero ship journal tradebook nations ",
+    "rows": [
+     {
+      "badge": "check",
+      "count": "",
+      "id": "rapier",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm1"
+      },
+      "label": "Rapier",
+      "selected": false
+     },
+     {
+      "badge": "",
+      "count": "",
+      "id": "dagger",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm2"
+      },
+      "label": "Dagger",
+      "selected": true
+     },
+     {
+      "badge": "",
+      "count": "×3",
+      "id": "potion1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm3"
+      },
+      "label": "Potion",
+      "selected": false
+     }
+    ],
+    "slots": [
+     {
+      "days": "",
+      "icon": "sabre",
+      "id": "ITEM_1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm1"
+      },
+      "label": "<items.slot_blade>",
+      "selected": false,
+      "takes": true
+     },
+     {
+      "days": "",
+      "icon": "pistol",
+      "id": "ITEM_2",
+      "label": "<items.slot_gun>",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "musket",
+      "id": "ITEM_5",
+      "label": "<items.slot_musket>",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "spyglass",
+      "id": "ITEM_3",
+      "label": "<items.slot_spyglass>",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "shield",
+      "id": "ITEM_4",
+      "label": "<items.slot_cirass>",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "c-ruby",
+      "id": "ITEM_6",
+      "label": "<items.slot_talisman>",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "compass",
+      "id": "ITEM_7",
+      "label": "<items.slot_tool>",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "c-amulet",
+      "id": "SLOT_ITEM_1",
+      "label": "<items.slot_amulet>",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "c-amulet",
+      "id": "SLOT_ITEM_2",
+      "label": "<items.slot_amulet>",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "c-amulet",
+      "id": "SLOT_ITEM_3",
+      "label": "<items.slot_amulet>",
+      "selected": false,
+      "takes": false
+     }
+    ],
+    "stats": [
+     {
+      "icon": "weight",
+      "value": "4.6 / 140"
+     }
+    ],
+    "subject": {
+     "label": "Anne Bonny",
+     "list": true,
+     "next": true,
+     "open": false,
+     "prev": false,
+     "rows": [
+      {
+       "icon": "hero",
+       "id": "1",
+       "image": {
+        "kind": "portrait",
+        "texture": "atlas:FACE128_7/face"
+       },
+       "label": "Anne Bonny",
+       "meta": "Captain",
+       "selected": true
+      },
+      {
+       "icon": "hero",
+       "id": "9",
+       "image": {
+        "kind": "portrait",
+        "texture": "atlas:FACE128_12/face"
+       },
+       "label": "Jack Rackham",
+       "meta": "Navigator",
+       "selected": false
+      }
+     ],
+     "sub": "1 <common.of> 2",
+     "title": "<hero.subjects>"
+    },
+    "tabs": [
+     {
+      "id": "TABBTN_1",
+      "label": "All",
+      "selected": true
+     },
+     {
+      "id": "TABBTN_2",
+      "label": "Gear",
+      "selected": false
+     },
+     {
+      "id": "TABBTN_3",
+      "label": "Misc",
+      "selected": false
+     },
+     {
+      "id": "TABBTN_4",
+      "label": "Amulets",
+      "selected": false
+     }
+    ],
+    "title": "  Items  "
+   },
+   "calls": [
+    "send EQUIP_BUTTON press inventory:9:character:1:role:0",
+    "hold",
+    "send TABLE_ITEMS#1 select inventory:9:character:1:role:0",
+    "hold",
+    "await"
+   ],
+   "after": {
+    "detail": {
+     "action": {
+      "busy": false,
+      "disabled": true,
+      "hold": false,
+      "id": "item-equip",
+      "label": "Equip that",
+      "reason": "<items.unavailable>",
+      "variant": "primary"
+     },
+     "against": "<items.now> Rapier",
+     "discard": null,
+     "figures": [
+      {
+       "d": "−25.5",
+       "dTone": "danger",
+       "k": "<items.attack>",
+       "v": "34.5"
+      },
+      {
+       "d": "+0.6",
+       "k": "<items.balance>",
+       "v": "2.0"
+      },
+      {
+       "d": "−0.9",
+       "dTone": "ok",
+       "k": "<items.weight>",
+       "v": "1.5"
+      }
+     ],
+     "id": "dagger",
+     "image": {
+      "kind": "item",
+      "texture": "atlas:ITEMS_1/itm2"
+     },
+     "more": [],
+     "sub": "Rapiers",
+     "text": "A short blade.",
+     "title": "Dagger",
+     "worn": false
+    },
+    "empty": {
+     "icon": "chest",
+     "text": "<items.none>"
+    },
+    "headerSection": "items",
+    "headerSections": " items hero ship journal tradebook nations ",
+    "rows": [
+     {
+      "badge": "check",
+      "count": "",
+      "id": "rapier",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm1"
+      },
+      "label": "Rapier",
+      "selected": false
+     },
+     {
+      "badge": "",
+      "count": "",
+      "id": "dagger",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm2"
+      },
+      "label": "Dagger",
+      "selected": true
+     },
+     {
+      "badge": "",
+      "count": "×3",
+      "id": "potion1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm3"
+      },
+      "label": "Potion",
+      "selected": false
+     }
+    ],
+    "slots": [
+     {
+      "days": "",
+      "icon": "sabre",
+      "id": "ITEM_1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm1"
+      },
+      "label": "<items.slot_blade>",
+      "selected": false,
+      "takes": true
+     },
+     {
+      "days": "",
+      "icon": "pistol",
+      "id": "ITEM_2",
+      "label": "<items.slot_gun>",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "musket",
+      "id": "ITEM_5",
+      "label": "<items.slot_musket>",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "spyglass",
+      "id": "ITEM_3",
+      "label": "<items.slot_spyglass>",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "shield",
+      "id": "ITEM_4",
+      "label": "<items.slot_cirass>",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "c-ruby",
+      "id": "ITEM_6",
+      "label": "<items.slot_talisman>",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "compass",
+      "id": "ITEM_7",
+      "label": "<items.slot_tool>",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "c-amulet",
+      "id": "SLOT_ITEM_1",
+      "label": "<items.slot_amulet>",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "c-amulet",
+      "id": "SLOT_ITEM_2",
+      "label": "<items.slot_amulet>",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "c-amulet",
+      "id": "SLOT_ITEM_3",
+      "label": "<items.slot_amulet>",
+      "selected": false,
+      "takes": false
+     }
+    ],
+    "stats": [
+     {
+      "icon": "weight",
+      "value": "4.6 / 140"
+     }
+    ],
+    "subject": {
+     "label": "Anne Bonny",
+     "list": true,
+     "next": true,
+     "open": false,
+     "prev": false,
+     "rows": [
+      {
+       "icon": "hero",
+       "id": "1",
+       "image": {
+        "kind": "portrait",
+        "texture": "atlas:FACE128_7/face"
+       },
+       "label": "Anne Bonny",
+       "meta": "Captain",
+       "selected": true
+      },
+      {
+       "icon": "hero",
+       "id": "9",
+       "image": {
+        "kind": "portrait",
+        "texture": "atlas:FACE128_12/face"
+       },
+       "label": "Jack Rackham",
+       "meta": "Navigator",
+       "selected": false
+      }
+     ],
+     "sub": "1 <common.of> 2",
+     "title": "<hero.subjects>"
+    },
+    "tabs": [
+     {
+      "id": "TABBTN_1",
+      "label": "All",
+      "selected": true
+     },
+     {
+      "id": "TABBTN_2",
+      "label": "Gear",
+      "selected": false
+     },
+     {
+      "id": "TABBTN_3",
+      "label": "Misc",
+      "selected": false
+     },
+     {
+      "id": "TABBTN_4",
+      "label": "Amulets",
+      "selected": false
+     }
+    ],
+    "title": "  Items  "
+   }
+  },
+  {
+   "name": "nothing carried: one empty state, no sheet",
+   "like": 0,
+   "without": [
+    [
+     "TABLE_ITEMS",
+     "inventory:7:character:1:role:0"
+    ],
+    [
+     "TABLE_ITEMS",
+     "inventory:9:character:1:role:0"
+    ],
+    [
+     "TABLE_ITEMS",
+     "inventory:30:character:1:role:0"
+    ]
+   ],
+   "events": [],
+   "props": {
+    "empty": {
+     "icon": "chest",
+     "text": "<items.none>"
+    },
+    "headerSection": "items",
+    "headerSections": " items hero ship journal tradebook nations ",
+    "rows": [],
+    "slots": [
+     {
+      "days": "",
+      "icon": "sabre",
+      "id": "ITEM_1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm1"
+      },
+      "label": "<items.slot_blade>",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "pistol",
+      "id": "ITEM_2",
+      "label": "<items.slot_gun>",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "musket",
+      "id": "ITEM_5",
+      "label": "<items.slot_musket>",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "spyglass",
+      "id": "ITEM_3",
+      "label": "<items.slot_spyglass>",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "shield",
+      "id": "ITEM_4",
+      "label": "<items.slot_cirass>",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "c-ruby",
+      "id": "ITEM_6",
+      "label": "<items.slot_talisman>",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "compass",
+      "id": "ITEM_7",
+      "label": "<items.slot_tool>",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "c-amulet",
+      "id": "SLOT_ITEM_1",
+      "label": "<items.slot_amulet>",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "c-amulet",
+      "id": "SLOT_ITEM_2",
+      "label": "<items.slot_amulet>",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "c-amulet",
+      "id": "SLOT_ITEM_3",
+      "label": "<items.slot_amulet>",
+      "selected": false,
+      "takes": false
+     }
+    ],
+    "stats": [
+     {
+      "icon": "weight",
+      "value": "4.6 / 140"
+     }
+    ],
+    "subject": {
+     "label": "Anne Bonny",
+     "list": true,
+     "next": true,
+     "open": false,
+     "prev": false,
+     "rows": [
+      {
+       "icon": "hero",
+       "id": "1",
+       "image": {
+        "kind": "portrait",
+        "texture": "atlas:FACE128_7/face"
+       },
+       "label": "Anne Bonny",
+       "meta": "Captain",
+       "selected": true
+      },
+      {
+       "icon": "hero",
+       "id": "9",
+       "image": {
+        "kind": "portrait",
+        "texture": "atlas:FACE128_12/face"
+       },
+       "label": "Jack Rackham",
+       "meta": "Navigator",
+       "selected": false
+      }
+     ],
+     "sub": "1 <common.of> 2",
+     "title": "<hero.subjects>"
+    },
+    "tabs": [
+     {
+      "id": "TABBTN_1",
+      "label": "All",
+      "selected": true
+     },
+     {
+      "id": "TABBTN_2",
+      "label": "Gear",
+      "selected": false
+     },
+     {
+      "id": "TABBTN_3",
+      "label": "Misc",
+      "selected": false
+     },
+     {
+      "id": "TABBTN_4",
+      "label": "Amulets",
+      "selected": false
+     }
+    ],
+    "title": "  Items  "
+   },
+   "calls": []
+  },
+  {
+   "name": "more carried than the limit: the weight in red",
+   "like": 0,
+   "with": [
+    {
+     "node": "Weight_TEXT",
+     "type": "text",
+     "label": "Weight: 152.4 / 140",
+     "value": "1",
+     "index": 0
+    }
+   ],
+   "events": [],
+   "props": {
+    "detail": {
+     "action": {
+      "busy": false,
+      "disabled": false,
+      "hold": false,
+      "id": "item-equip",
+      "label": "Take off",
+      "reason": "<items.unavailable>",
+      "variant": "primary"
+     },
+     "against": "",
+     "discard": null,
+     "figures": [
+      {
+       "k": "<items.attack>",
+       "v": "60.0"
+      },
+      {
+       "k": "<items.balance>",
+       "v": "1.4"
+      },
+      {
+       "k": "<items.weight>",
+       "v": "2.4"
+      }
+     ],
+     "id": "rapier",
+     "image": {
+      "kind": "item",
+      "texture": "atlas:ITEMS_1/itm1"
+     },
+     "more": [],
+     "sub": "Rapiers",
+     "text": "A light blade.",
+     "title": "Rapier",
+     "worn": true
+    },
+    "empty": {
+     "icon": "chest",
+     "text": "<items.none>"
+    },
+    "headerSection": "items",
+    "headerSections": " items hero ship journal tradebook nations ",
+    "rows": [
+     {
+      "badge": "check",
+      "count": "",
+      "id": "rapier",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm1"
+      },
+      "label": "Rapier",
+      "selected": true
+     },
+     {
+      "badge": "",
+      "count": "",
+      "id": "dagger",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm2"
+      },
+      "label": "Dagger",
+      "selected": false
+     },
+     {
+      "badge": "",
+      "count": "×3",
+      "id": "potion1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm3"
+      },
+      "label": "Potion",
+      "selected": false
+     }
+    ],
+    "slots": [
+     {
+      "days": "",
+      "icon": "sabre",
+      "id": "ITEM_1",
+      "image": {
+       "kind": "item",
+       "texture": "atlas:ITEMS_1/itm1"
+      },
+      "label": "<items.slot_blade>",
+      "selected": false,
+      "takes": true
+     },
+     {
+      "days": "",
+      "icon": "pistol",
+      "id": "ITEM_2",
+      "label": "<items.slot_gun>",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "musket",
+      "id": "ITEM_5",
+      "label": "<items.slot_musket>",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "spyglass",
+      "id": "ITEM_3",
+      "label": "<items.slot_spyglass>",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "shield",
+      "id": "ITEM_4",
+      "label": "<items.slot_cirass>",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "c-ruby",
+      "id": "ITEM_6",
+      "label": "<items.slot_talisman>",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "compass",
+      "id": "ITEM_7",
+      "label": "<items.slot_tool>",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "c-amulet",
+      "id": "SLOT_ITEM_1",
+      "label": "<items.slot_amulet>",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "c-amulet",
+      "id": "SLOT_ITEM_2",
+      "label": "<items.slot_amulet>",
+      "selected": false,
+      "takes": false
+     },
+     {
+      "days": "",
+      "icon": "c-amulet",
+      "id": "SLOT_ITEM_3",
+      "label": "<items.slot_amulet>",
+      "selected": false,
+      "takes": false
+     }
+    ],
+    "stats": [
+     {
+      "icon": "weight",
+      "tone": "danger",
+      "value": "152.4 / 140"
+     }
+    ],
+    "subject": {
+     "label": "Anne Bonny",
+     "list": true,
+     "next": true,
+     "open": false,
+     "prev": false,
+     "rows": [
+      {
+       "icon": "hero",
+       "id": "1",
+       "image": {
+        "kind": "portrait",
+        "texture": "atlas:FACE128_7/face"
+       },
+       "label": "Anne Bonny",
+       "meta": "Captain",
+       "selected": true
+      },
+      {
+       "icon": "hero",
+       "id": "9",
+       "image": {
+        "kind": "portrait",
+        "texture": "atlas:FACE128_12/face"
+       },
+       "label": "Jack Rackham",
+       "meta": "Navigator",
+       "selected": false
+      }
+     ],
+     "sub": "1 <common.of> 2",
+     "title": "<hero.subjects>"
+    },
+    "tabs": [
+     {
+      "id": "TABBTN_1",
+      "label": "All",
+      "selected": true
+     },
+     {
+      "id": "TABBTN_2",
+      "label": "Gear",
+      "selected": false
+     },
+     {
+      "id": "TABBTN_3",
+      "label": "Misc",
+      "selected": false
+     },
+     {
+      "id": "TABBTN_4",
+      "label": "Amulets",
+      "selected": false
+     }
+    ],
+    "title": "  Items  "
+   },
+   "calls": []
   },
   {
    "name": "a tap no handler knows fails aloud",

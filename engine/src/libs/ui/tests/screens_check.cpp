@@ -2372,11 +2372,10 @@ static void Items(const std::string &models)
     ExpectEqual(surface.tag, "s-items", "s-items mounted");
     const Json &view = surface.props;
     Expect(view["slots"].size() == 10 && view["slots"][0]["label"] == "<items.slot_blade>" &&
-               view["slots"][0]["image"]["texture"] == "atlas:ITEMS_1/itm1" && view["slots"][1]["empty"] == true,
+               view["slots"][0]["image"]["texture"] == "atlas:ITEMS_1/itm1" && !view["slots"][1].contains("image"),
            "seven slots and the captain's three artefact slots, what she wears drawn by the game's picture");
-    Expect(view["rows"].size() == 3 && view["rows"][0]["cells"][0]["badge"] == "check" &&
-               view["rows"][2]["cells"][1] == "\xC3\x97"
-                                              "3",
+    Expect(view["rows"].size() == 3 && view["rows"][0]["badge"] == "check" && view["rows"][0]["count"] == "" &&
+               view["rows"][2]["count"] == "\u00D73",
            "the list: the worn mark, a count only above one");
     Expect(view["stats"][0]["value"] == "4.6 / 140" && view["subject"]["label"] == "Anne Bonny" &&
                view["tabs"].size() == 4 && view["title"] == "Items",
@@ -2405,14 +2404,14 @@ static void Items(const std::string &models)
             widget.label = "Equip that", widget.row_id = "inventory:9:character:1:role:0";
     router.SetInterface(model);
     Expect(surface.commands.size() == chosen && surface.props["detail"]["title"] == "Dagger" &&
-               surface.props["detail"]["facts"][0]["dTone"] == "danger" &&
-               surface.props["detail"]["facts"][2]["dTone"] == "ok",
+               surface.props["detail"]["figures"][0]["dTone"] == "danger" &&
+               surface.props["detail"]["figures"][2]["dTone"] == "ok",
            "choosing describes, never equips; its figures against the worn rapier");
     router.OnEvent({"items", "row", Drawn(surface, "/rows", 1)});
     Expect(surface.commands.size() == chosen, "choosing it again sends nothing");
 
     // A slot lists what fits it and chooses what it holds.
-    router.OnEvent({"slot-" + surface.props["slots"][0]["id"].get<std::string>(), "click", ""});
+    router.OnEvent({"item-slots", "slot", Drawn(surface, "/slots", 0)});
     ExpectEqual(surface.Last(), "widget:items\tTABLE_ITEMS\t0\tselect@5:inventory:7:character:1:role:0",
                 "the blade slot chooses the rapier it holds");
     AnswerAll(router, surface, true);
@@ -2423,7 +2422,9 @@ static void Items(const std::string &models)
         else if (widget.node == "EQUIP_BUTTON")
             widget.label = "Take off", widget.row_id = "inventory:7:character:1:role:0";
     router.SetInterface(model);
-    Expect(surface.props["rows"].size() == 2 && surface.props["slots"][0]["selected"] == true, "and lists the blades");
+    Expect(surface.props["rows"].size() == 2 && surface.props["slots"][0]["selected"] == true &&
+               surface.props["filter"]["label"] == "<items.slot_blade>",
+           "and lists the blades under its name");
     router.OnEvent({"item-tabs", "select", Drawn(surface, "/tabs", 2)});
     ExpectEqual(surface.Last(), "widget:items\tTABBTN_3\t-1\tpress", "a game category");
     router.Tick();
@@ -2459,8 +2460,7 @@ static void Items(const std::string &models)
     InterfaceModel jack = Load(models, "../flows/items-jack.json");
     jack.revision = model.revision + 2;
     router.SetInterface(jack);
-    Expect(surface.props["subject"]["label"] == "Jack Rackham" && surface.props["rows"][1]["cells"][1] == "\xC3\x97"
-                                                                                                          "2",
+    Expect(surface.props["subject"]["label"] == "Jack Rackham" && surface.props["rows"][1]["count"] == "\u00D72",
            "the game shows his things");
     router.OnEvent({"header", "subject-list", ""});
     Expect(surface.props["subject"]["open"] == true && surface.props["subject"]["rows"].size() == 2,
@@ -2485,6 +2485,25 @@ static void Items(const std::string &models)
     Expect(router.WantsBack(), "back closes the map first");
     router.Back();
     ExpectEqual(surface.Last(), "widget:items\tMAP_EXIT_BTN\t-1\tpress", "back is the map's close");
+
+    // The window opened with nothing chosen: the first thing is open, chosen of the game once.
+    FakeSurface fresh;
+    Router opened(fresh);
+    Scripted(opened);
+    InterfaceModel none = Load(models, "items.json");
+    for (Widget &widget : none.widgets)
+        if (widget.node == "TABLE_ITEMS")
+            widget.value = "0";
+    opened.SetInterface(none);
+    Expect(fresh.props["detail"]["title"] == "Rapier" && fresh.props["rows"][0]["selected"] == true,
+           "never a blank sheet: the first thing is open");
+    ExpectEqual(fresh.Last(), "widget:items\tTABLE_ITEMS\t0\tselect@5:inventory:7:character:1:role:0",
+                "the game is asked to describe it");
+    const size_t asked = fresh.commands.size();
+    AnswerAll(opened, fresh, true);
+    none.revision += 1;
+    opened.SetInterface(none);
+    Expect(fresh.commands.size() == asked, "asked once: a game that does not choose it is not asked again");
 }
 
 // A HUD tap opens the character or the ship screen on its subject (hud::Hud::RequestSubject):
@@ -3930,6 +3949,10 @@ static void Amounts(const std::string &models)
     Expect(!surface.errors.empty() && surface.errors[0].find("TAVERN_PRICE") != std::string::npos,
            "a price caption without its number is an error line: " + Json(surface.errors).dump());
 
+    Expect(ParseDecimal("5.3\u202F") == 5.3 && ParseDecimal("\u202F150") == 150.0 && ParseDecimal(" \u00A02.5\n") == 2.5,
+           "a game's number stands between its spaces");
+    Expect(!ParseDecimal("") && !ParseDecimal("\u202F") && !ParseDecimal("5 / 3") && !ParseDecimal("5 kg"),
+           "a text that is more than a number is none");
     Expect(ParseNumber<int>("12") == 12 && ParseNumber<int>("-3") == -3 && ParseNumber<double>("0.25") == 0.25,
            "a number written alone");
     Expect(!ParseNumber<int>("") && !ParseNumber<int>("3a") && !ParseNumber<int>(" 3") && !ParseNumber<int>("+3") &&

@@ -32,4 +32,8 @@ template <class T> std::optional<T> ParseNumber(std::string_view text)
 // "100%" → 100). nullopt when the text holds no digit ("", "-", "—") or the number does not fit an int.
 std::optional<int> ParseAmount(std::string_view text);
 
+// ParseNumber of a game text: the game's spaces round the number (plain, no-break, narrow no-break: Caribbean Legend
+// writes "5.3 / 150" with narrow ones) and line breaks are not part of it.
+std::optional<double> ParseDecimal(std::string_view text);
+
 } // namespace storm::ui

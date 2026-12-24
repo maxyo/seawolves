@@ -6,7 +6,6 @@
 #include "screen.h"
 #include "script_props.h"
 #include "../numbers.h"
-#include "../text_utf8.h"
 #include "storm_ui/interface_model.h"
 #include "app_ui_names.hpp"
 
@@ -329,7 +328,7 @@ class ScriptScreenImpl final : public Screen, private ScriptCall
     }
     double Number(const std::string &text, const std::string &what) const override
     {
-        if (const std::optional<double> value = ParseNumber<double>(StripWhitespace(text)))
+        if (const std::optional<double> value = ParseDecimal(text))
             return *value;
         throw std::runtime_error("no number in " + what + " ('" + text + "')");
     }

@@ -1,4 +1,4 @@
-// ParseAmount (numbers.h): no screen or text library behind it, the script checks read amounts by it too.
+// ParseAmount, ParseDecimal (numbers.h): no screen or text library behind it, the script checks read amounts by it too.
 #include "numbers.h"
 
 #include <climits>
@@ -72,6 +72,25 @@ std::optional<int> ParseAmount(std::string_view text)
             return std::nullopt;
     }
     return static_cast<int>(negative ? -value : value);
+}
+
+std::optional<double> ParseDecimal(std::string_view text)
+{
+    // The length of what is not the number's at `at`: a space of the game's or a line break; 0 none.
+    const auto blank = [text](size_t at) -> size_t {
+        const char c = text[at];
+        return c == '\t' || c == '\r' || c == '\n' ? 1 : Space(text, at);
+    };
+    size_t from = 0;
+    while (from < text.size() && blank(from) != 0)
+        from += blank(from);
+    size_t end = from;
+    while (end < text.size() && blank(end) == 0)
+        ++end;
+    for (size_t at = end; at < text.size(); at += blank(at))
+        if (blank(at) == 0)
+            return std::nullopt;
+    return ParseNumber<double>(text.substr(from, end - from));
 }
 
 } // namespace storm::ui

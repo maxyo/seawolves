@@ -117,6 +117,10 @@ string GetClampedSaveName(string text, int number)
 // wears (equip.<group>, equip_item.<slot>).
 object Items[8];
 
+// Of the chosen item (inventory.c): how many may be thrown away, whether a quest needs it.
+int iCharQty;
+int bQuestItem;
+
 int GetItemIndex(string id)
 {
 	for (int i = 0; i < 8; i++)

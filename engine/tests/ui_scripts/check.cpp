@@ -342,10 +342,9 @@ struct Calls final : storm::ui::ScriptCall
     }
     double Number(const std::string &text, const std::string &what) const override
     {
-        const size_t at = text.find_first_of("0123456789");
-        if (at == std::string::npos)
-            throw std::runtime_error("no number in " + what);
-        return std::stod(text.substr(at));
+        if (const std::optional<double> value = storm::ui::ParseDecimal(text))
+            return *value;
+        throw std::runtime_error("no number in " + what + " ('" + text + "')");
     }
     std::string Decimal(const std::string &text) const override
     {
@@ -963,7 +962,17 @@ void CheckCases(const char *folder, const std::string &file, const std::string &
         // "like": the model of that case of the file, with no row of the node "unmark" current.
         const Json &source =
             recorded.contains("like") ? fixture.at("cases").at(recorded.at("like").get<size_t>()) : recorded;
-        REQUIRE(storm::ui::ParseInterfaceModel(source.at("model").dump(), model));
+        // "with": widgets the game's window shows besides (a window of its own opened over it), in place of the model's
+        // of the same node.
+        Json window = source.at("model");
+        const Json shown = recorded.value("with", Json::array());
+        Json &widgets = window.at("widgets");
+        std::erase_if(widgets.get_ref<Json::array_t &>(), [&](const Json &widget) {
+            return std::ranges::any_of(shown, [&](const Json &added) { return added.at("node") == widget.at("node"); });
+        });
+        for (const Json &added : shown)
+            widgets.push_back(added);
+        REQUIRE(storm::ui::ParseInterfaceModel(window.dump(), model));
         if (recorded.contains("unmark"))
             for (auto &widget : model.widgets)
                 if (widget.node == recorded.at("unmark").get<std::string>())
@@ -1017,6 +1026,14 @@ void CheckCases(const char *folder, const std::string &file, const std::string &
             {
                 calls.first = false;
                 port.Build(screen, calls.Single(), calls);
+                continue;
+            }
+            // ["unmark", node]: the game's window forgot which row of that node was chosen.
+            if (event.size() == 2 && event[0] == "unmark")
+            {
+                for (auto &widget : calls.widgets)
+                    if (widget.node == event[1].get<std::string>())
+                        widget.value = "0";
                 continue;
             }
             // ["answer", what]: the build of the game's answer to the hold (UiAnswer), on the same model.

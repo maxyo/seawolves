@@ -379,7 +379,7 @@ bool TouchLegItems_Over(string load)
 {
 	int at = findSubStr(load, "/", 0);
 	if (at < 0) return false;
-	return stf(TouchLib_Trim(TouchLib_Cut(load, 0, at))) > stf(TouchLib_Trim(TouchLib_Cut(load, at + 1, strlen(load))));
+	return UiNumber(TouchLib_Cut(load, 0, at), "the weight carried") > UiNumber(TouchLib_Cut(load, at + 1, strlen(load)), "the weight limit");
 }
 
 void TouchAdpItems_State(aref ui, aref out)
