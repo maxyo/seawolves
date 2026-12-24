@@ -1058,7 +1058,7 @@ void Lighting::prepare_sway(DrawPrep &p)
         // A tree bends in its own frame: the wind in the world's xz.
         draw.sway[1][3] = sway_->speed;
         draw.sway[2] = {wind.x, wind.y, sway_->wind_scale, sway_->branch_motion};
-        draw.sway[3] = {sway_->leaf_motion, sway_->detail_distance, sway_->fades ? 1.0f : 0.0f, 0.0f};
+        draw.sway[3] = {sway_->leaf_motion, sway_->detail_distance, sway_->fades ? 1.0f : 0.0f, sway_->trunk_motion};
     }
 }
 
@@ -1613,9 +1613,20 @@ void Lighting::prepare_material(DrawPrep &p)
                                          f.normal_strength, f.transmission, 1.0f}
                         .data(),
                     8, draw.pbr_uniform.begin() + 12);
+        std::copy_n(
+            std::array<float, 8>{
+                f.shade_ao_strength.value_or(-1.0f),
+                p.device.instances && p.device.instances->kind == render::EffectsInstances::Kind::Impostor ? 0.0f
+                                                                                                           : 1.0f,
+                0.0f, 0.0f, f.crown_color[0], f.crown_color[1], f.crown_color[2], f.crown_strength}
+                .data(),
+            8, draw.pbr_uniform.begin() + 36);
     }
     else
+    {
         std::fill(draw.pbr_uniform.begin() + 12, draw.pbr_uniform.begin() + 20, 0.0f);
+        std::fill(draw.pbr_uniform.begin() + 36, draw.pbr_uniform.end(), 0.0f);
+    }
     std::copy(surface.albedo_uv.begin(), surface.albedo_uv.end(), draw.pbr_uniform.begin() + 20);
     // The sea's wetness on a shore material: the level and look of the game's numbers (fs_ff_pbr.sc u_fxPbr[6..7]).
     const bool shore_wet = surface.shore_wetness && shore_wetness_ &&
@@ -1634,10 +1645,10 @@ void Lighting::prepare_material(DrawPrep &p)
                     .data(),
                 4, draw.pbr_uniform.begin() + 32);
         else
-            std::fill(draw.pbr_uniform.begin() + 32, draw.pbr_uniform.end(), 0.0f);
+            std::fill(draw.pbr_uniform.begin() + 32, draw.pbr_uniform.begin() + 36, 0.0f);
     }
     else
-        std::fill(draw.pbr_uniform.begin() + 24, draw.pbr_uniform.end(), 0.0f);
+        std::fill(draw.pbr_uniform.begin() + 24, draw.pbr_uniform.begin() + 36, 0.0f);
     prepare_character_wet(draw, surface);
     draw.layer = draw.painted = false;
     if (surface.painted)
@@ -2100,10 +2111,10 @@ void Lighting::submit(const FfDraw &draw)
     {
         if (!bgfx::isValid(u_pbr_))
         {
-            u_pbr_ = bgfx::createUniform("u_fxPbr", bgfx::UniformType::Vec4, 9);
+            u_pbr_ = bgfx::createUniform("u_fxPbr", bgfx::UniformType::Vec4, 11);
             s_emission_ = bgfx::createUniform("s_fxEmission", bgfx::UniformType::Sampler);
         }
-        bgfx::setUniform(u_pbr_, draw.pbr_uniform.data(), 9);
+        bgfx::setUniform(u_pbr_, draw.pbr_uniform.data(), 11);
         if (draw.pbr_uniform[31] > 0.5f)
         {
             if (!bgfx::isValid(u_character_wet_))

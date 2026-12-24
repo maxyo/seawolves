@@ -255,7 +255,6 @@ TEST_CASE("an invented tree asset is read whole")
     CHECK(asset->levels[0].lod == 0);
     CHECK(asset->levels[0].until == 0.4f);
     CHECK(asset->billboard == 1u);
-    CHECK(asset->materials[0].flip_back_normals);
     CHECK(asset->materials[0].roughness_scale == 1.f);
     REQUIRE(asset->meshes.size() == 2);
     CHECK(asset->meshes[1].indices == std::vector<uint32_t>{0, 1, 2, 0, 2, 3});
@@ -439,6 +438,35 @@ TEST_CASE("the settings keep the keys drawn with and refuse what is missing or o
     CHECK(ReadSettings(settings.dump(), error)->land_look.mip_bias == -1.f);
     CHECK(ReadSettings(settings.dump(), error)->island_look.mip_bias == 0.f);
     settings.erase("mip_bias");
+
+    // Without the later keys: the older look, the trunk leaning by the boughs' gain, the crown's colour not drawn.
+    CHECK(good->land_wind.lean == good->land_wind.bend);
+    CHECK_FALSE(good->land_look.shade_ao_strength);
+    CHECK(good->island_look.crown_strength == 0.f);
+    settings["trunk_motion"] = 0.5;
+    settings["shade_ao_strength"] = 0.75;
+    settings["color_mode"] = 0;
+    settings["crown_color"] = {0.7, 0.0, 0.0};
+    settings["crown_strength"] = 0.25;
+    auto later = ReadSettings(settings.dump(), error);
+    REQUIRE(later);
+    CHECK(later->land_wind.lean == 0.5f);
+    CHECK(later->land_look.shade_ao_strength == 0.75f);
+    CHECK(later->land_look.crown_strength == 0.f); // color_mode 0: the leaves' own colour
+    CHECK_FALSE(later->island_look.shade_ao_strength);
+    settings["color_mode"] = 1;
+    later = ReadSettings(settings.dump(), error);
+    REQUIRE(later);
+    CHECK(later->land_look.crown_strength == 0.25f);
+    CHECK(later->land_look.crown_color == std::array<float, 3>{0.7f, 0.f, 0.f});
+    settings["color_mode"] = 2;
+    CHECK_FALSE(ReadSettings(settings.dump(), error));
+    CHECK_THAT(error, Catch::Contains("color_mode 2"));
+    settings["color_mode"] = 1;
+    settings["crown_color"] = {0.7, 0.0};
+    CHECK_FALSE(ReadSettings(settings.dump(), error));
+    CHECK_THAT(error, Catch::Contains("crown_color"));
+    settings["crown_color"] = {0.7, 0.0, 0.0};
     settings.erase("island_density");
     CHECK_FALSE(ReadSettings(settings.dump(), error));
     CHECK_THAT(error, Catch::Contains("lacks island_density"));

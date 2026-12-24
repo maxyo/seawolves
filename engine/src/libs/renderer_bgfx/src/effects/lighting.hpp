@@ -241,7 +241,7 @@ struct FfDraw
     std::array<shim::BaseTexture *, 7> pbr_maps{};
     bgfx::TextureHandle emission = BGFX_INVALID_HANDLE;
     uint32_t emission_flags = 0;
-    std::array<float, 36> pbr_uniform{};
+    std::array<float, 44> pbr_uniform{};
     // A wet character's material (u_fxPbr[7].w 1): its wetness at 32 heights from its feet up, then its feet's
     // height, 1 / its height, the darkening and the wet roughness (u_fxCharWet).
     std::array<float, 36> character_wet{};

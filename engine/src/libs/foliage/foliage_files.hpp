@@ -29,7 +29,8 @@ struct Settings
     struct Wind
     {
         bool enabled = true;
-        float scale = 0, speed = 0, bend = 0, flutter = 0, detail_distance = 0;
+        // `lean` the trunk's (a file without its key: `bend`), `bend` the boughs', `flutter` the leaves'.
+        float scale = 0, speed = 0, lean = 0, bend = 0, flutter = 0, detail_distance = 0;
     } land_wind, island_wind;
     // How the trees' material looks (as Caribbean Legend's material expects): the albedo through
     // brightness, saturation and contrast about 0.18; the ambient's occlusion the SubsurfaceAo map's alpha to the power
@@ -40,6 +41,10 @@ struct Settings
     {
         float brightness = 1, saturation = 1, contrast = 1, ao_strength = 1, roughness_scale = 1, normal_strength = 1,
               transmission = 0, mip_bias = 0;
+        // A file with this key means its look by newer rules (render::EffectsFoliageLook::shade_ao_strength).
+        std::optional<float> shade_ao_strength;
+        std::array<float, 3> crown_color{}; // with color_mode 1 of such a file: one colour over the leaves' own
+        float crown_strength = 0;
     } land_look, island_look;
     // The trees' sun shadows on land: whether they cast, and how far from the shadowed region's centre (metres).
     struct Shadows
@@ -90,8 +95,7 @@ struct Material
 {
     std::string name;
     bool two_sided = false;
-    bool flip_back_normals = false; // a back face is lit as the side the viewer sees
-    bool billboard = false;         // the last level's atlas of views
+    bool billboard = false; // the last level's atlas of views
     float alpha_cutoff = 0;
     float roughness_scale = 1;                      // times the look's
     std::string color, normal_gloss, subsurface_ao; // texture entries of the archive

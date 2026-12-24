@@ -7,9 +7,9 @@
 // u_fxSway[1]: x seconds (wrapped at effects::kSwaySeconds), y the wind's strength 0..1, z the gusts' gain (1 none),
 //              w foliage: the clock's speed
 // u_fxSway[2]: x by height: the object's lowest y, y 1 / its extent, z how far its top sways at full wind (metres);
-//              foliage: xy the wind's direction in the world's xz, z the wind's gain, w the bend's gain
+//              foliage: xy the wind's direction in the world's xz, z the wind's gain, w the boughs' gain
 // u_fxSway[3]: foliage: x the leaves' flutter gain, y the distance where the motion's detail ends, z 1: all motion
-//              fades out there
+//              fades out there, w the trunk's gain
 uniform vec4 u_fxSway[4];
 
 // A palm's or a tree's sway along the wind, in units of its amplitude: a slow swing, faster and leaning in a strong
@@ -148,14 +148,14 @@ vec3 ffFoliageSway(vec3 p, inout vec3 n, vec4 anchor, vec4 row0, vec4 row1, vec4
     float waveB = ffTreeWave(p, vec4(-0.22, 0.33, 0.29, 2.1), t, 1.4 * phase, slopeB);
     float waveC = ffTreeWave(p, vec4(1.9, 2.4, -1.6, 7.3), t, 2.3 * phase, slopeC);
     // Metres down the wind and across it, before the height's weight.
-    float down = 0.032 * height * gust + 0.008 * bough * waveA + 0.016 * close * waveC;
-    float side = 0.0055 * bough * waveB;
-    vec3 downSlope = 0.008 * bough * slopeA + 0.016 * close * slopeC;
-    vec3 sideSlope = 0.0055 * bough * slopeB;
-    float strength = breeze * u_fxSway[2].w;
-    vec3 gradDown = (weightSlope * down + weight * downSlope) * strength;
-    vec3 gradSide = (weightSlope * side + weight * sideSlope) * strength;
+    float boughs = u_fxSway[2].w;
+    float down = 0.032 * height * gust * u_fxSway[3].w + (0.008 * bough * waveA + 0.016 * close * waveC) * boughs;
+    float side = 0.0055 * bough * waveB * boughs;
+    vec3 downSlope = (0.008 * bough * slopeA + 0.016 * close * slopeC) * boughs;
+    vec3 sideSlope = 0.0055 * bough * boughs * slopeB;
+    vec3 gradDown = (weightSlope * down + weight * downSlope) * breeze;
+    vec3 gradSide = (weightSlope * side + weight * sideSlope) * breeze;
     n = normalize(n - gradDown * dot(downwind, n) - gradSide * dot(crosswind, n)) * length(n);
-    return p + (downwind * down + crosswind * side) * (weight * strength);
+    return p + (downwind * down + crosswind * side) * (weight * breeze);
 }
 #endif

@@ -223,22 +223,43 @@ std::optional<Settings> ReadSettings(std::string_view text, std::string &error)
                             .bend = fields.number("island_sway"),
                             .flutter = fields.number("island_flutter"),
                             .detail_distance = fields.number("island_animation_distance")};
+    settings.land_wind.lean = fields.number_or("trunk_motion", settings.land_wind.bend);
+    settings.island_wind.lean = fields.number_or("island_trunk_motion", settings.island_wind.bend);
     const auto look = [&](const std::string &prefix) {
-        return Settings::Look{.brightness = fields.number((prefix + "brightness").c_str()),
-                              .saturation = fields.number((prefix + "saturation").c_str()),
-                              .contrast = fields.number((prefix + "contrast").c_str()),
-                              .ao_strength = fields.number((prefix + "ao_strength").c_str()),
-                              .roughness_scale = fields.number((prefix + "roughness_scale").c_str()),
-                              .normal_strength = fields.number((prefix + "normal_strength").c_str()),
-                              .transmission = fields.number((prefix + "transmission").c_str()),
-                              .mip_bias = fields.number_or((prefix + "mip_bias").c_str(), 0.0f)};
+        Settings::Look look{.brightness = fields.number((prefix + "brightness").c_str()),
+                            .saturation = fields.number((prefix + "saturation").c_str()),
+                            .contrast = fields.number((prefix + "contrast").c_str()),
+                            .ao_strength = fields.number((prefix + "ao_strength").c_str()),
+                            .roughness_scale = fields.number((prefix + "roughness_scale").c_str()),
+                            .normal_strength = fields.number((prefix + "normal_strength").c_str()),
+                            .transmission = fields.number((prefix + "transmission").c_str()),
+                            .mip_bias = fields.number_or((prefix + "mip_bias").c_str(), 0.0f)};
+        if (!document->contains(prefix + "shade_ao_strength"))
+            return look;
+        look.shade_ao_strength = fields.number((prefix + "shade_ao_strength").c_str());
+        const float mode = fields.number((prefix + "color_mode").c_str());
+        if (mode != 0.f && mode != 1.f)
+            fields.fail("has " + prefix + "color_mode " + std::to_string(mode) + ", which this engine does not know");
+        const json *crown = fields.get((prefix + "crown_color").c_str(), json::value_t::array);
+        if (crown && (crown->size() != 3 || !std::all_of(crown->begin(), crown->end(), [](const json &c) {
+                          return c.is_number() && c.get<float>() >= 0.f;
+                      })))
+            fields.fail("has a " + prefix + "crown_color that is not three colours");
+        look.crown_strength = fields.number((prefix + "crown_strength").c_str());
+        if (!fields.ok() || mode == 0.f)
+            look.crown_strength = 0;
+        else
+            for (size_t i = 0; i < 3; ++i)
+                look.crown_color[i] = (*crown)[i].get<float>();
+        return look;
     };
     settings.land_shadows = {.enabled = fields.boolean("shadows"), .distance = fields.number("shadow_distance")};
     settings.land_look = look("");
     settings.island_look = look("island_");
     for (const Settings::Look *l : {&settings.land_look, &settings.island_look})
         if (fields.ok() && (l->brightness < 0 || l->saturation < 0 || l->contrast <= 0 || l->ao_strength < 0 ||
-                            l->roughness_scale <= 0 || l->normal_strength < 0 || l->transmission < 0))
+                            l->roughness_scale <= 0 || l->normal_strength < 0 || l->transmission < 0 ||
+                            l->shade_ao_strength.value_or(0.f) < 0 || l->crown_strength < 0 || l->crown_strength > 1))
             fields.fail("has a look (brightness .. transmission) out of its range");
     if (fields.ok() && (settings.island_density < 0 || settings.island_density > 1))
         fields.fail("has island_density " + std::to_string(settings.island_density) + " outside 0..1");
@@ -404,7 +425,6 @@ std::optional<Asset> ReadAsset(const zip::Archive &archive, std::string &error)
         Material out;
         out.name = material.text("Name");
         out.two_sided = material.boolean("TwoSided");
-        out.flip_back_normals = material.boolean("FlipBackfaceNormals");
         out.billboard = material.boolean("Billboard");
         out.alpha_cutoff = material.number("AlphaCutoff");
         out.color = material.text("Color");

@@ -61,7 +61,14 @@ and material, the trees whose sphere is outside the view left out), the rest as 
 (renderer_bgfx README, "Instances"). Their material takes `foliage.json`'s land or island look (`Settings::Look`, as
 Caribbean Legend's foliage shaders: the albedo's brightness, saturation and contrast, the SubsurfaceAo map's alpha to
 the power `ao_strength` as the ambient's occlusion, the NormalGloss alpha's roughness and slope, the sun through the
-leaves by the SubsurfaceAo colour; render::EffectsFoliageLook). The meshes move in the wind (`render::EffectsSway::Foliage`, renderer_bgfx
+leaves by the SubsurfaceAo colour; render::EffectsFoliageLook). A file with `shade_ao_strength` was tuned by later
+rules, which the look then follows: `ao_strength` is the leaves' occlusion in the sun and `shade_ao_strength` the one in
+the shade, each a share of the map's up to 1 and a deepening of its dark places above; with `color_mode` 1
+`crown_strength` of the leaves' colour is `crown_color` at their own luminance; the leaves' normals turn to the viewer
+and their faint reflections fade; bark (black in the SubsurfaceAo colour) takes none of the leaves' rules. A file
+without the key keeps the earlier rules, also where it has a crown colour. The files' `sky_*` keys (the crowns darkening
+the sky's light under them), `interaction*` (plants bent by characters) and `*impostor_mip_bias` are not read. The meshes
+move in the wind (`render::EffectsSway::Foliage`, renderer_bgfx
 README "Wind") with `foliage.json`'s land or island gains; the impostors stand still. On land on «Высокая» every tree
 casts the sun's shadow as a still caster of its static layer (`render::SetEffectsFoliageCasters`) when `foliage.json`'s
 `shadows` is on: its coarsest mesh level, the cards cut by their alpha (Jungle6: 1.18M triangles, 53 MB of tiles); the

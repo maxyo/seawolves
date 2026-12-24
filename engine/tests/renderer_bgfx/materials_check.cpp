@@ -608,6 +608,52 @@ TEST_CASE("a tree's look: its subsurface map's alpha to the look's power darkens
     CHECK(dim > 0.35f * open);
 }
 
+TEST_CASE("a tree of the later look: the shade's own occlusion, one crown colour, normals towards the viewer")
+{
+    Harness &h = harness();
+    h.Settle(2);
+    const float sun = h.sun;
+    h.sun = 0.0f; // the ambient alone; nothing hides the sun
+    render::EffectsFoliageLook look{.ao_strength = 0.0f, .shade_ao_strength = 0.0f};
+    render::EffectsSurfaceMaterial leaves{.foliage = &look, .subsurface = h.Texture(0x40808080)}; // alpha 0.25
+    const auto open = h.Render(&leaves);
+    look.shade_ao_strength = 1.0f; // acts out of the sun only
+    const float in_sun = h.Render(&leaves).luma();
+    look.ao_strength = 1.0f; // the map's quarter
+    const float occluded = h.Render(&leaves).luma();
+    look.ao_strength = 2.0f; // deepened: 0.25 squared
+    const float deep = h.Render(&leaves).luma();
+    look.ao_strength = 0.0f;
+    look.crown_color = {0.0f, 0.4f, 0.0f};
+    look.crown_strength = 1.0f;
+    const auto crown = h.Render(&leaves);
+    render::EffectsSurfaceMaterial bark = leaves;
+    bark.subsurface = h.Texture(0x40000000); // black: no light through it, not a leaf
+    const auto trunk = h.Render(&bark);
+    look.crown_strength = 0.0f;
+    h.sun = sun;
+    INFO("open " << open.luma() << ", the shade's in the sun " << in_sun << ", the sun's " << occluded << ", twice "
+                 << deep);
+    CHECK(std::fabs(in_sun - open.luma()) < 2.0f);
+    CHECK(occluded < 0.65f * open.luma());
+    CHECK(deep < 0.65f * occluded);
+    INFO("crown r " << crown.r << " g " << crown.g << ", trunk r " << trunk.r << " g " << trunk.g);
+    CHECK(crown.r < 0.3f * crown.g);
+    CHECK(trunk.r > 0.5f * trunk.g);
+
+    // A leaf seen from its back is lit as the side towards the viewer.
+    h.to_sun = {0.5f, 0.3f, -1.0f}; // on the camera's side
+    const float front = h.Render(&leaves).luma();
+    h.normal = {0.0f, 0.0f, 1.0f};
+    const float back = h.Render(&leaves).luma(), bark_back = h.Render(&bark).luma();
+    leaves.two_sided = true; // its shadow is then looked up on the viewer's side too
+    const float two_sided = h.Render(&leaves).luma();
+    h.normal = {0.0f, 0.0f, -1.0f};
+    INFO("front " << front << ", back " << back << ", two-sided " << two_sided << ", the bark's back " << bark_back);
+    CHECK(back > bark_back + 5.0f);
+    CHECK(two_sided > 0.9f * front);
+}
+
 TEST_CASE("a tree's mip bias moves its albedo's lookup to a coarser level")
 {
     Harness &h = harness();

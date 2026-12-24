@@ -70,6 +70,8 @@ void SunShadows::set_foliage(const render::EffectsLocationGeometry &geometry, fl
     for (const auto &surface : geometry.surfaces)
     {
         const shim::TexStorePtr store = shim::shared_store_of(surface.texture);
+        if (store && store->opaque)
+            continue; // a card without holes (a potted plant's leaves are modelled): solid
         if (!store || location_caster_material(store.get()).cut <= 0.0f)
         {
             render::Log().error("effects: sun shadows: {}: a tree texture has no cut-out alpha: its triangles cast "

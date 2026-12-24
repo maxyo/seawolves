@@ -110,7 +110,10 @@ SAMPLER2D(s_fxPuddleNormal, 4); // its water's normal map (second texture coordi
 //     for the film's drying; [7].w 1 = a wet character (u_fxCharWet)
 // [8] the shore's wetness history over the square at unit 8 (src/effects/shore_wetness.hpp), with [7].z: x, z of its
 //     smallest corner (world), 1 / its side, w the height step between its channels (0: none, the resting state)
-uniform vec4 u_fxPbr[9];
+// [9], [10] a tree of the later look (EffectsFoliageLook::shade_ao_strength; [9].x < 0: none): [9] x the occlusion's
+//     strength in the shade, y 1 = leaf normals are folded towards the viewer; [10] xyz the crown's one colour, w how
+//     much of the leaves' own it replaces
+uniform vec4 u_fxPbr[11];
 // A character's wetness by Caribbean Legend's characters_wetness: [0..7] its wetness at 32 heights from its feet up,
 // [8] x its feet's height (world y), y 1 / its height, z the darkening, w the wet roughness
 uniform vec4 u_fxCharWet[9];
@@ -122,6 +125,19 @@ vec3 ffFoliageAlbedo(vec3 color)
     float luminance = dot(color, vec3(0.2126, 0.7152, 0.0722));
     color = max(mix(vec3_splat(luminance), color, u_fxPbr[3].y), vec3_splat(0.0));
     return clamp(0.18 * pow(color / 0.18, vec3_splat(u_fxPbr[3].z)) * u_fxPbr[3].x, 0.0, 1.0);
+}
+
+// Leaves of one crown colour, keeping their own luminance.
+vec3 ffFoliageCrown(vec3 color)
+{
+    return mix(color, u_fxPbr[10].rgb * (fxLuma(color) / 0.18), u_fxPbr[10].w);
+}
+
+// The later look's occlusion: up to strength 1 a share of the map's, above it the map's deepened where it is dark.
+float ffFoliageOcclusion(float occlusion, float strength)
+{
+    float v = clamp(occlusion, 0.001, 1.0);
+    return strength <= 1.0 ? mix(1.0, v, strength) : mix(v, pow(v, strength), smoothstep(0.15, 0.55, 1.0 - v));
 }
 #endif
 
@@ -217,12 +233,20 @@ void main()
 #endif
 #ifdef FF_PLAIN
     bool foliage = u_fxPbr[4].w > 0.5;
+    bool leaf = false; // of the later look
     vec4 subsurface = vec4(0.0, 0.0, 0.0, 1.0);
     if (foliage)
     {
         subsurface = texture2D(s_fxEmission, uv);
         subsurface.rgb = fxSrgbDecode(subsurface.rgb);
         base = ffFoliageAlbedo(base);
+        // Bark lets no light through: its subsurface colour is black.
+        leaf = u_fxPbr[9].x >= 0.0 && max(max(subsurface.r, subsurface.g), subsurface.b) > 0.0005;
+        if (leaf)
+        {
+            base = clamp(ffFoliageCrown(base), 0.0, 1.0);
+            subsurface.rgb = ffFoliageCrown(subsurface.rgb);
+        }
     }
 #endif
 
@@ -251,6 +275,10 @@ void main()
         relief = 0.5 + (relief - 0.5) * u_fxPbr[4].y;
 #endif
     N = fxPerturbNormal(Ng, gu, gv, relief);
+#endif
+#ifdef FF_PLAIN
+    if (leaf && u_fxPbr[9].y > 0.5)
+        N = normalize(N + V * (2.0 * max(-dot(N, V), 0.0)));
 #endif
     float roughness = u_fxPbr[0].x;
 #if defined(FX_LIGHT_NORMALMAP) && defined(FF_PLAIN)
@@ -285,8 +313,13 @@ void main()
 #endif
 #ifdef FF_PLAIN
     // A tree's own occlusion: the subsurface map's alpha (times the mesh's) to the look's power.
+    float leafShade = 1.0; // a leaf's occlusion out of the sun; `occlusion` is then its in the sun
     if (foliage)
-        occlusion = pow(max(subsurface.a * occlusion, 0.001), u_fxPbr[3].w);
+    {
+        leafShade = ffFoliageOcclusion(subsurface.a * occlusion, u_fxPbr[9].x);
+        occlusion = u_fxPbr[9].x < 0.0 ? pow(max(subsurface.a * occlusion, 0.001), u_fxPbr[3].w)
+                                       : ffFoliageOcclusion(subsurface.a * occlusion, u_fxPbr[3].w);
+    }
 #endif
     // GGX stays finite; the highlight fades out towards full roughness, as the materials were authored (a map's
     // roughness 1 is a matte surface without one).
@@ -369,6 +402,10 @@ void main()
 #endif
     roughness = clamp(roughness, 0.045, 1.0);
     vec2 spec = vec2(roughness, 1.0 - roughness);
+#ifdef FF_PLAIN
+    if (leaf)
+        spec.y = smoothstep(0.0, 0.4, spec.y);
+#endif
 
     float sunReach = ffSunReach(skySeen.y);
     vec3 pointDiffuse;
@@ -394,8 +431,17 @@ void main()
 #endif
     vec3 L = u_fxLight[0].xyz;
     float sunShadow = 0.0;
+#ifdef FF_PLAIN
+    float sunHere = sunReach > 0.0 && (foliage || dot(N, L) > 0.0) ? fxSunShadow(P, Ng) * sunReach : 0.0;
+    if (dot(N, L) > 0.0)
+        sunShadow = sunHere;
+    float leafOcclusion = occlusion;
+    if (leaf)
+        occlusion = mix(leafShade, occlusion, smoothstep(0.15, 0.85, sunHere));
+#else
     if (sunReach > 0.0 && dot(N, L) > 0.0)
         sunShadow = fxSunShadow(P, Ng) * sunReach;
+#endif
     vec3 sun = fxLightColor(u_fxLight[1].rgb);
     // The material's own occlusion shades its direct light too, down to a tenth, or a tree's leaves only in a game
     // whose occlusion is the ambient's (u_fxLight[7].w); the AO volume, a place's, only the ambient.
@@ -411,12 +457,11 @@ void main()
     {
         // The sun through the leaves from behind, strongest looking into it (Caribbean Legend's foliage transmission;
         // its 1 / pi is in our sun's scale).
-        vec3 n = dot(N, V) < 0.0 ? -N : N;
-        float back = max(dot(-n, L), 0.0);
+        float facing = u_fxPbr[9].x < 0.0 ? step(0.0, dot(N, V)) : smoothstep(-0.2, 0.2, dot(N, V));
+        float back = mix(max(dot(N, L), 0.0), max(dot(-N, L), 0.0), facing);
         float forward = pow(max(dot(-L, V), 0.0), 4.0);
-        float shade = sunReach > 0.0 ? fxSunShadow(P, Ng) * sunReach : 0.0;
-        through = sun * subsurface.rgb * (u_fxPbr[3].x * u_fxPbr[4].z * back * (0.15 + 0.35 * forward) * occlusion *
-                                          shade * directShade);
+        through = sun * subsurface.rgb * (u_fxPbr[3].x * u_fxPbr[4].z * back * (0.15 + 0.35 * forward) * leafOcclusion *
+                                          sunHere * directShade);
     }
 #endif
     float ambientShade = occlusion * aoVolume;

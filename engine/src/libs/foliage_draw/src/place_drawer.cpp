@@ -690,16 +690,20 @@ void PlaceDrawer::Draw(const glm::vec3 &offset)
     // The meshes move in the wind; the impostors stand still.
     const Settings::Wind &wind = s.scene == Scene::Island ? GameSettings()->island_wind : GameSettings()->land_wind;
     const Settings::Look &game_look = s.scene == Scene::Land ? GameSettings()->land_look : GameSettings()->island_look;
-    const render::EffectsFoliageLook look{.brightness = game_look.brightness,
-                                          .saturation = game_look.saturation,
-                                          .contrast = game_look.contrast,
-                                          .ao_strength = game_look.ao_strength,
-                                          .roughness_scale = game_look.roughness_scale,
-                                          .normal_strength = game_look.normal_strength,
-                                          .transmission = game_look.transmission,
-                                          .mip_bias = game_look.mip_bias};
+    render::EffectsFoliageLook look{.brightness = game_look.brightness,
+                                    .saturation = game_look.saturation,
+                                    .contrast = game_look.contrast,
+                                    .ao_strength = game_look.ao_strength,
+                                    .roughness_scale = game_look.roughness_scale,
+                                    .normal_strength = game_look.normal_strength,
+                                    .transmission = game_look.transmission,
+                                    .mip_bias = game_look.mip_bias,
+                                    .shade_ao_strength = game_look.shade_ao_strength,
+                                    .crown_color = game_look.crown_color,
+                                    .crown_strength = game_look.crown_strength};
     const render::EffectsSway sway{.kind = render::EffectsSway::Kind::Foliage,
                                    .wind_scale = wind.scale,
+                                   .trunk_motion = wind.lean,
                                    .branch_motion = wind.bend,
                                    .leaf_motion = wind.flutter,
                                    .speed = wind.speed,
@@ -749,8 +753,10 @@ void PlaceDrawer::Draw(const glm::vec3 &offset)
                 surface.roughness = 0.8f;
                 if (textures.subsurface >= 0)
                 {
+                    look.roughness_scale = game_look.roughness_scale * m.roughness_scale;
                     surface.foliage = &look;
                     surface.subsurface = rs.GetTextureFromID(textures.subsurface);
+                    surface.two_sided = look.shade_ao_strength && m.two_sided;
                 }
                 rs.TextureSet(0, textures.color);
                 render::SetEffectsSurfaceMaterial(&surface);
@@ -782,6 +788,8 @@ void PlaceDrawer::Draw(const glm::vec3 &offset)
         surface.normal = rs.GetTextureFromID(asset->normal);
         surface.normal_y_against_v = true;
         surface.roughness = 0.8f;
+        look.roughness_scale =
+            game_look.roughness_scale * asset->asset.materials[asset->impostor->material].roughness_scale;
         surface.foliage = &look;
         surface.subsurface = rs.GetTextureFromID(asset->subsurface);
         rs.TextureSet(0, asset->color);
