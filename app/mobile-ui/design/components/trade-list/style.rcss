@@ -115,7 +115,8 @@ c-trade-list .tl-chosen ~ .tl-slot { flex: 0 0 auto; }
 
 /* a phone of 780 dp: the chips of the name column keep their words («В трюме», «Выгодно»): closer chips, closer columns */
 @media (max-width: @{spec.compactBelow}dp) {
-    c-trade-list .tl-chip { padding: 0 4dp; }
+    /* the words share the room there is */
+    c-trade-list .tl-chip { flex: 1 0 auto; padding: 0 4dp; text-align: center; }
     c-trade-list.prices.dense .tl-head, c-trade-list.prices.dense .tl-line { gap: 7dp; }
     c-trade-list.prices.dense .tl-head > .tl-hq { margin-left: -7dp; }
 }
