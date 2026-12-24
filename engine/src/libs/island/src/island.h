@@ -38,6 +38,17 @@ class ISLAND : public ISLAND_BASE
     bool dynamicLightsOn; 		//dynamic lighting
 
     std::string cModelsDir, cModelsID, cFoamDir;
+    // Trading houses the scripts put on the island's locators, seen from the sea.
+    struct Company
+    {
+        std::string locator;
+        int32_t stage;
+        entid_t model;
+        glm::mat4 place; // on the island's model
+    };
+    std::vector<Company> companies_;
+    bool SetCompany(const std::string &locator, int32_t stage);
+
     std::unique_ptr<storm::foliage::PlaceDrawer> foliage_; // the island's trees, seen from the sea
 
     float fDepthHeight[256];

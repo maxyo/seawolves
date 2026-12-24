@@ -35,6 +35,7 @@
 - Caribbean Legend: в главном меню новой сборки герой стоит на палубе своего корабля, идущего под парусами.
 - Caribbean Legend: в новой сборке музыка начинается с того места, которое задала игра.
 - Caribbean Legend: под водой у портрета героя виден запас воздуха.
+- Caribbean Legend: с моря видны построенные на островах торговые дома.
 
 **English**
 
@@ -68,6 +69,7 @@
 - Caribbean Legend: in the new build's title menu the hero stands on the deck of his ship under sail.
 - Caribbean Legend: in the new build music starts from the place in the track the game chooses.
 - Caribbean Legend: under water the hero's portrait shows how much air is left.
+- Caribbean Legend: trading houses built on the islands are seen from the sea.
 
 ## 1.0.0-alpha.3 — 2026-12-06
 

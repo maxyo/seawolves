@@ -52,6 +52,7 @@
 #define MSG_ISLAND_SET_GEO 50101  // "lis", model_id,island name
 #define MSG_ISLAND_START 50102    // "lis", model_id,island name
 #define MSG_ISLAND_ADD_FORT 50103 // "li", model_id
+#define MSG_ISLAND_SET_COMPANY 50105 // "lsl", locator, stage: the trading house built there; 1 when it is shown
 
 // Sea Reflection Messages
 #define MSG_SEA_REFLECTION_DRAW 50200 // "ls", island name

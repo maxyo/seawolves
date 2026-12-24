@@ -11,11 +11,13 @@
 #include "sea_script_protocol.hpp"
 #include "shared/messages.h"
 #include "shared/sea_ai/script_defines.h"
+#include "string_compare.hpp"
 #include "tga.h"
 #include "fs.h"
 #include "island_zap.hpp"
 
 #include <spdlog/spdlog.h>
+#include <algorithm>
 #include <cstdio>
 #include <fstream>
 #include <limits>
@@ -73,6 +75,10 @@ void ISLAND::Uninit()
     pDepthMap = nullptr;
     delete[] pShadowMap;
     pShadowMap = nullptr;
+
+    for (const Company &company : companies_)
+        core.EraseEntity(company.model);
+    companies_.clear();
 
     if (!bForeignModels)
     {
@@ -181,6 +187,12 @@ void ISLAND::Realize(uint32_t Delta_Time)
         pRS->SetNearFarPlane((j == 0) ? fOldNear : fOldFar * static_cast<float>(j) - fSliceOverlap,
                              fOldFar * static_cast<float>(j + 1));
         pModel->ProcessStage(storm::loading::active ? Stage::loading_realize : Stage::realize, Delta_Time);
+        for (const Company &company : companies_)
+            if (auto *building = static_cast<MODEL *>(core.GetEntityPointer(company.model)))
+            {
+                building->mtx = pModel->mtx * company.place;
+                building->ProcessStage(storm::loading::active ? Stage::loading_realize : Stage::realize, Delta_Time);
+            }
         // The trees' reach is inside the nearest slice (PlaceDrawer::Draw checks it against the far plane): drawn once.
         if (foliage_ && j == 0 && !bDrawReflections)
             foliage_->Draw({0.0f, -fCurrentImmersion, 0.0f});
@@ -300,6 +312,10 @@ uint64_t ISLAND::ProcessMessage(MESSAGE &message)
         foliage_ = storm::foliage::PlaceDrawer::Load(*pRS, cModelsDir, storm::foliage::Scene::Island);
     }
     break;
+    case MSG_ISLAND_SET_COMPANY: {
+        const std::string &locator = message.String();
+        return SetCompany(locator, message.Long());
+    }
     case MSG_ISLAND_START: // from location
         CreateHeightMap(cModelsDir, cModelsID);
         break;
@@ -760,6 +776,50 @@ bool ISLAND::Mount(const std::string_view &fname, const std::string_view &fdir, 
 
 
     return true;
+}
+
+bool ISLAND::SetCompany(const std::string &locator, int32_t stage)
+{
+    const auto known = std::find_if(companies_.begin(), companies_.end(),
+                                    [&](const Company &company) { return company.locator == locator; });
+    if (known != companies_.end() && known->stage == stage)
+        return true;
+
+    auto *island = static_cast<MODEL *>(core.GetEntityPointer(model_id));
+    NODE *root = island ? island->GetNode(0) : nullptr;
+    if (bForeignModels || !root || !root->geo)
+        return false;
+    GEOS::INFO info;
+    root->geo->GetInfo(info);
+    for (int32_t i = 0; i < info.nlabels; i++)
+    {
+        GEOS::LABEL label;
+        root->geo->GetLabel(i, label);
+        if (!label.name || !label.group_name || !storm::iEquals(label.group_name, "SingleModels") ||
+            !storm::iEquals(label.name, locator))
+            continue;
+
+        const std::string model = "object\\Company_" + std::to_string(stage);
+        const entid_t building = core.CreateEntity("MODELR");
+        if (!core.Send_Message(building, "ls", MSG_MODEL_LOAD_GEO, model.c_str()))
+        {
+            core.Trace("Island %s: the trading house '%s' is not loaded", sIslandName.c_str(), model.c_str());
+            core.EraseEntity(building);
+            return false;
+        }
+        glm::mat4 place;
+        memcpy(&place, &label.m, sizeof(place));
+        if (known != companies_.end())
+        {
+            core.EraseEntity(known->model);
+            known->stage = stage;
+            known->model = building;
+        }
+        else
+            companies_.push_back({locator, stage, building, place});
+        return true;
+    }
+    return false;
 }
 
 float ISLAND::Cannon_Trace(int32_t iBallOwner, int32_t iCannonType, const glm::vec3 &vSrc, const glm::vec3 &vDst)
