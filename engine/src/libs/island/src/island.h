@@ -3,6 +3,7 @@
 #include "environment_view.hpp"
 #include "ai_flow_graph.h"
 #include "island_base.h"
+#include "island_town.hpp"
 #include "collide.h"
 #include "renderer.h"
 #include "geometry.h"
@@ -49,6 +50,7 @@ class ISLAND : public ISLAND_BASE
     };
     std::vector<Company> companies_;
     bool SetCompany(const std::string &locator, int32_t stage);
+    storm::island::Town town_;
 
     std::unique_ptr<storm::foliage::PlaceDrawer> foliage_; // the island's trees, seen from the sea
 

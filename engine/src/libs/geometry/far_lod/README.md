@@ -20,6 +20,13 @@ leaves or boards of houses). The new vertices copy their
 corner's normal and baked colour and continue its triangle's texture coordinates. One log line per model gives the
 counts and the time.
 
+## Composed models
+
+A town on an island is hundreds of small models that stand still. `VGEOMETRY::ComposeModel`
+(`src/libs/geometry/src/composed_model.hpp`) puts them together into one model when it loads: the objects that draw
+alike become one object, so the town is a few hundred draws at most, and the model gets far LODs as an island does. The
+composed file exists in memory only, under the folder `composed`; its levels are cached like any other model's.
+
 ## Checks
 
 - `python3 tools/ci/run_host_tests.py --only far_lod`: host checks of the simplifier and the GEOM runtime on

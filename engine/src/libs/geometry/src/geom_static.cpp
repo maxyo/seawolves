@@ -563,10 +563,8 @@ void GEOM::LoadSurfaces(const char *fname)
         return;
     namespace scene = storm::scene_data;
     scene::Report report;
-    const std::string text = srv.ReadMaterialFile(fname);
-    scene::ModelSidecar file = text.empty() ? scene::ModelSidecar{} : scene::ParseModelSidecar(text, report);
+    scene::ModelSidecar file = srv.ReadMaterials(fname, report);
     lod_profile_name_ = file.lod_profile;
-    light_group_ = file.light_group;
     material_file_ = fname;
     texture_presets_ = file.texture_presets;
     decor_paint_atlas_ = file.decor_paint_atlas;
@@ -712,7 +710,7 @@ void GEOM::LoadSurfaces(const char *fname)
                 .color = {f.halo_color[0] * f.halo_intensity, f.halo_color[1] * f.halo_intensity,
                           f.halo_color[2] * f.halo_intensity},
                 .max_distance = f.max_distance,
-                .group = light_group_,
+                .group = entry.light_group,
                 .emitter = emitter});
         }
         if (entry.layer_material)

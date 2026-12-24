@@ -66,6 +66,8 @@
 - Caribbean Legend: в новой сборке музыка начинается с того места, которое задала игра.
 - Caribbean Legend: под водой у портрета героя виден запас воздуха.
 - Caribbean Legend: с моря видны построенные на островах торговые дома.
+- Caribbean Legend: в сборке 2.0.3 с моря снова видны города островов — дома, церкви, склады и причалы, с любого
+  расстояния, в волнах отражаются и они.
 - Caribbean Legend: шляпу героя можно показать и скрыть, а картинка линзы меняется вместе с подзорной трубой.
 - Caribbean Legend: в новой сборке земля джунглей, гротов и берегов нарисована так, как её раскрасила игра: трава,
   глина, камни и песок плавно переходят друг в друга, а тропы лежат на земле с мягкими краями. Прежде вместо неё была
@@ -167,6 +169,8 @@
 - Caribbean Legend: in the new build music starts from the place in the track the game chooses.
 - Caribbean Legend: under water the hero's portrait shows how much air is left.
 - Caribbean Legend: trading houses built on the islands are seen from the sea.
+- Caribbean Legend: in build 2.0.3 the islands' towns are seen from the sea again: houses, churches, stores and piers,
+  at any distance, and reflected in the waves.
 - Caribbean Legend: the hero's hat can be shown and hidden, and the lens picture changes with the spyglass taken.
 - Caribbean Legend: in the new build the ground of jungles, grottoes and shores is drawn as the game paints it: grass,
   clay, stones and sand blend into each other, and paths lie on the ground with soft edges. A coloured checkerboard with

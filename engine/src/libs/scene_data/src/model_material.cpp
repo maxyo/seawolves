@@ -271,6 +271,7 @@ ModelSidecar ParseModelSidecar(std::string_view json, Report &report)
     Json root;
     if (!reader.Parse(json, root))
         return sidecar;
+    std::string light_group;
     reader.Object(root, "$", [&](const std::string &key, const Json &value, const std::string &path) {
         if (key == "lod")
         {
@@ -285,7 +286,7 @@ ModelSidecar ParseModelSidecar(std::string_view json, Report &report)
         }
         if (key == "light_group")
         {
-            reader.String(value, path, sidecar.light_group);
+            reader.String(value, path, light_group);
             return true;
         }
         if (key == "text_locators")
@@ -311,6 +312,9 @@ ModelSidecar ParseModelSidecar(std::string_view json, Report &report)
         });
         return true;
     });
+    for (auto &[name, material] : sidecar.models)
+        if (material.fonar)
+            material.light_group = light_group;
     return sidecar;
 }
 

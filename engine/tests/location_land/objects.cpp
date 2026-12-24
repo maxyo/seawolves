@@ -1,5 +1,5 @@
-// Object containers (location/include/object_library.hpp): the object library's file and the expansion of a container's
-// locators into props. "[corpus]" reads the library of the installed game in $STORM_GAME_DIR.
+// Object containers (object_container/include/object_library.hpp): the object library's file and the expansion of a
+// container's locators into props. "[corpus]" reads the library of the installed game in $STORM_GAME_DIR.
 #include "object_library.hpp"
 #include "prop_lights.hpp"
 

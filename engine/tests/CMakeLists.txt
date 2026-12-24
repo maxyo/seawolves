@@ -262,12 +262,12 @@ storm_host_check(location_light_choice INCLUDES ${glm_headers} ${src}/libs/locat
     OPTIONS -O1 -g ${warnings} ${asan} -fno-omit-frame-pointer CATCH2)
 # The location's side of the land scripts' protocol (location/src); "[corpus]" reads the game in $STORM_GAME_DIR.
 storm_host_check(location_land.check DIRECTORY location_land SOURCES objects.cpp messages.cpp fight.cpp navigation.cpp
-    tactics.cpp props.cpp routes.cpp ${src}/libs/location/src/object_library.cpp ${src}/libs/location/src/prop_collision.cpp
+    tactics.cpp props.cpp routes.cpp ${src}/libs/object_container/src/object_library.cpp ${src}/libs/location/src/prop_collision.cpp
     ${src}/libs/location/src/prop_lights.cpp
     ${src}/libs/location/src/npc_navigation.cpp ${src}/libs/location/src/fight_rules.cpp
     ${src}/libs/location/src/npc_tactics.cpp
     ${src}/libs/location/src/land_protocol.cpp ${src}/libs/core/src/message.cpp
-    INCLUDES ${src}/libs/location/src ${src}/libs/location/include ${util_include} ${glm_headers} ${fmt_headers}
+    INCLUDES ${src}/libs/location/src ${src}/libs/object_container/include ${util_include} ${glm_headers} ${fmt_headers}
              ${storm_json_SOURCE_DIR}/include ${src}/libs/core/include ${src}/libs/shared_headers/include ${src}/libs/renderer_bgfx/include
     DEFINES FMT_HEADER_ONLY OPTIONS -g ${asan_strict} CATCH2)
 storm_check_test(location_land.corpus COMMAND location_land.check "[corpus]" LABELS game)
@@ -275,8 +275,10 @@ storm_check_test(location_land.corpus COMMAND location_land.check "[corpus]" LAB
 # character's interaction sessions.
 storm_host_check(dynamic_objects SOURCES check.cpp character_interaction.cpp ${core_fake_sources}
     ${src}/libs/location/src/dynamic_objects.cpp ${src}/libs/core/src/json_attributes.cpp ${src}/libs/location/src/character_interaction.cpp ${src}/libs/core/src/message.cpp
-    ${src}/libs/location/src/object_library.cpp ${src}/libs/location/src/land_protocol.cpp
-    INCLUDES ${core_fake_includes} ${src}/libs/location/src ${src}/libs/location/include ${util_include} ${glm_headers} ${fmt_headers}
+    ${src}/libs/object_container/src/object_library.cpp ${src}/libs/object_container/src/object_container.cpp
+    ${src}/libs/location/src/land_protocol.cpp
+    INCLUDES ${core_fake_includes} ${src}/libs/location/src ${src}/libs/object_container/include ${src}/libs/geometry/include ${src}/libs/math/include
+             ${util_include} ${glm_headers} ${fmt_headers}
              ${storm_json_SOURCE_DIR}/include ${src}/libs/shared_headers/include
     DEFINES ${core_fake_defines} FMT_HEADER_ONLY OPTIONS -g -Wno-deprecated-declarations ${asan_strict} CATCH2)
 # The effect table and the PLAY messages of libs/effects; "[corpus]" reads the game in $STORM_GAME_DIR.
@@ -570,6 +572,11 @@ storm_host_check(character_skins SOURCES check.cpp ${src}/libs/location/src/char
 # A prefab's texture presets read by scene_data and laid on a surface (geometry/src/texture_preset.hpp).
 storm_host_check(texture_preset OPTIONS ${warnings} LIBS scene_data
     INCLUDES ${src}/libs/geometry/src ${src}/libs/geometry/include ${src}/libs/math/include ${glm_headers} CATCH2)
+# The model composed of a town's houses (geometry/src/composed_model.hpp).
+storm_host_check(composed_model SOURCES check.cpp ${src}/libs/geometry/src/composed_model.cpp
+    INCLUDES ${src}/libs/geometry/src ${src}/libs/geometry/include ${src}/libs/math/include ${src}/libs/util/include
+        ${glm_headers} ${fmt_headers}
+    DEFINES FMT_HEADER_ONLY OPTIONS ${warnings} -Wno-multichar ${asan_strict} LIBS scene_data CATCH2)
 # The scene environment's evaluation as the engine builds it, and the engine's own environment data; "[corpus]"
 # evaluates the presets of the installed game in $STORM_GAME_DIR.
 add_subdirectory(${src}/libs/scene_environment scene_environment_library)

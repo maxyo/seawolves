@@ -266,9 +266,11 @@ class Service final : public GEOM_SERVICE
     {
         return !placeholder.empty() && placeholder == std::string(object) + " " + texture ? "drawn/as.dds" : nullptr;
     }
-    std::string ReadMaterialFile(const char *) override
+    std::string material_file; // the JSON beside every model
+    storm::scene_data::ModelSidecar ReadMaterials(const char *, storm::scene_data::Report &report) override
     {
-        return {};
+        return material_file.empty() ? storm::scene_data::ModelSidecar{}
+                                     : storm::scene_data::ParseModelSidecar(material_file, report);
     }
     std::optional<storm::scene_data::MeshLodProfile> lod_profile; // the game's only profile
     const storm::scene_data::MeshLodProfile *MeshLodProfile(const std::string &) override

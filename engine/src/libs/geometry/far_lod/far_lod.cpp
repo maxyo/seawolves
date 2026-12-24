@@ -185,7 +185,7 @@ bool InFolder(std::string_view model, std::string_view folder)
 
 bool Wanted(std::string_view model, float radius, bool animated)
 {
-    return !animated && (InFolder(model, "islands") || InFolder(model, "ships") ||
+    return !animated && (InFolder(model, "islands") || InFolder(model, "ships") || InFolder(model, kComposedFolder) ||
                          (InFolder(model, "locations") && radius >= kLocationRadius));
 }
 
